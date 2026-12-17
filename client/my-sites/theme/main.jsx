@@ -1333,6 +1333,14 @@ class ThemeSheet extends Component {
 				}
 				<ThemeSiteSelectorModal
 					isOpen={ this.state.isSiteSelectorModalVisible }
+					newSiteTheme={
+						this.props.themeTier?.slug === 'free' && this.props.stylesheet?.startsWith( 'pub/' )
+							? this.props.themeId
+							: undefined
+					}
+					newSiteThemeName={ this.props.name }
+					newSiteStyleVariation={ this.getSelectedStyleVariation()?.slug }
+					onTrack={ this.props.recordTracksEvent }
 					onClose={ ( args ) => {
 						this.setState( { isSiteSelectorModalVisible: false } );
 

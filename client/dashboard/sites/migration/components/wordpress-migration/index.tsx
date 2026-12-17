@@ -214,6 +214,7 @@ export function WordPressMigration( { site }: { site: Site } ) {
 					site={ site }
 					sourceAddress={ sourceAddress }
 					failure={ connectionFailure ?? backToSetupFailure }
+					autoStart={ migration?.status === 'not_started' }
 				/>
 			) }
 			{ migration?.status === 'running' && (

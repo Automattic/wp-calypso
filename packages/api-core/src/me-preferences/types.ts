@@ -42,6 +42,8 @@ export interface A4AFeedbackEntry {
 	lastSkippedAt?: number;
 }
 
+export type ReaderSidebarSection = 'social' | 'lists' | 'tags';
+
 export interface UserPreferences {
 	'account-email-recovery-snoozed-until'?: number;
 	recentSites?: number[];
@@ -81,6 +83,7 @@ export interface UserPreferences {
 	'reader-profile-posts-visibility'?: 'public' | 'hidden';
 	'reader-profile-sites-visibility'?: 'public' | 'hidden';
 	'reader-profile-hidden-sites'?: number[];
+	'reader-sidebar-hidden-sections'?: ReaderSidebarSection[];
 	two_step_security_key_reregister_required?: boolean;
 	'a4a-dashboard-pd-not-approved-popover'?: boolean;
 	'a4a-marketplace-referral-band-folded'?: boolean;

@@ -1,7 +1,7 @@
 import { activeAgencyQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import PartnerDirectoryDashboardContent from '../../../agency/partner-directory/dashboard-content';
-import PartnerDirectoryPage from '../../../agency/partner-directory/partner-directory-page';
+import PartnerDirectoryDashboardContent from '../../../agency/partner-directory/components/dashboard-content';
+import PartnerDirectoryPage from '../../../agency/partner-directory/components/partner-directory-page';
 import {
 	PARTNER_DIRECTORY_DETAILS_ROUTE,
 	PARTNER_DIRECTORY_EXPERTISE_ROUTE,
@@ -9,7 +9,7 @@ import {
 import { useAnalytics } from '../../../app/analytics';
 import { useHelpCenter } from '../../../app/help-center';
 
-export default function AgencyPartnerDirectory() {
+export default function PartnerDirectoryScreen() {
 	const { data: agency } = useQuery( activeAgencyQuery() );
 	const { recordTracksEvent } = useAnalytics();
 	const { setShowHelpCenter, setNavigateToRoute } = useHelpCenter();

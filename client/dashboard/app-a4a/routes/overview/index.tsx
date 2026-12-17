@@ -5,40 +5,37 @@ import { AgencyNotices } from '../../../agency/components/agency-notices';
 import PaymentRiskNotice, {
 	hasPaymentRiskNotice,
 } from '../../../agency/components/payment-risk-notice';
-import PressableUsageLimitNotice, {
-	usePressableUsageLimit,
-} from '../../../agency/components/pressable-usage-limit-notice';
-import MissingPaymentSettingsNotice, {
-	useMissingPaymentSettings,
-} from '../../../agency/earn/missing-payment-settings-notice';
-import { useHasCommissionActivity } from '../../../agency/earn/use-has-commission-activity';
-import { getMarketplaceReferHostingRoute } from '../../../agency/marketplace/paths';
-import { useOnboardingTour } from '../../../agency/onboarding-tour';
+import { useContactSupport } from '../../../agency/hooks/use-contact-support';
+import { REQUIRED_LEAD_MATCHING_FIELDS } from '../../../agency/lead-matching/utils/form-data';
+import { getAnsweredMatchingProfileCount } from '../../../agency/lead-matching/utils/matching-profile-visibility';
+import { useOnboardingTour } from '../../../agency/onboarding-tour/components/onboarding-tour';
 import WelcomeBand, {
 	useWelcomeBandVisibility,
-} from '../../../agency/onboarding-tour/welcome-band';
+} from '../../../agency/onboarding-tour/components/welcome-band';
+import AgencyOverviewContent from '../../../agency/overview/components/overview-content';
+import AgencyOverviewHeader from '../../../agency/overview/components/overview-header';
 import { PROGRAM_INCENTIVES_URL } from '../../../agency/overview/constants';
-import { getAnsweredMatchingProfileCount } from '../../../agency/overview/matching-profile-visibility';
-import AgencyOverviewContent from '../../../agency/overview/overview-content';
-import AgencyOverviewHeader from '../../../agency/overview/overview-header';
-import { REQUIRED_LEAD_MATCHING_FIELDS } from '../../../agency/partner-directory/lead-matching/form-data';
 import {
 	PARTNER_DIRECTORY_LEAD_MATCHING_PREFERENCES_ROUTE,
 	PARTNER_DIRECTORY_ROUTE,
 } from '../../../agency/partner-directory/paths';
-import { useContactSupport } from '../../../agency/support/use-contact-support';
-import {
-	isProPartnerOrHigher,
-	isVipProPartnerOrHigher,
-} from '../../../agency/tiers/get-current-agency-tier';
-import { useScheduleCall } from '../../../agency/tiers/use-schedule-call';
+import MissingPaymentSettingsNotice, {
+	useMissingPaymentSettings,
+} from '../../../agency/payouts/components/missing-payment-settings-notice';
+import PressableUsageLimitNotice, {
+	usePressableUsageLimit,
+} from '../../../agency/pressable/components/pressable-usage-limit-notice';
+import { useHasCommissionActivity } from '../../../agency/referrals/hooks/use-has-commission-activity';
+import { useScheduleCall } from '../../../agency/tiers/hooks/use-schedule-call';
+import { isProPartnerOrHigher, isVipProPartnerOrHigher } from '../../../agency/tiers/utils';
+import { getMarketplaceReferHostingRoute } from '../../../agency/utils/marketplace-paths';
 import { useAnalytics } from '../../../app/analytics';
 import { useLocale } from '../../../app/locale';
 import FlashMessage from '../../../components/flash-message';
 import { PageHeader } from '../../../components/page-header';
 import PageLayout from '../../../components/page-layout';
 
-export default function AgencyOverview() {
+export default function OverviewScreen() {
 	const { data: agency } = useQuery( activeAgencyQuery() );
 	const { recordTracksEvent } = useAnalytics();
 	const { openContactForm } = useContactSupport();

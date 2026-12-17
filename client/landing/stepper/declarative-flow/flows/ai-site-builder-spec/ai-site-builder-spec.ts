@@ -1,6 +1,7 @@
 import config from '@automattic/calypso-config';
 import { browserLocation } from '@automattic/calypso-url';
 import { AI_SITE_BUILDER_SPEC_FLOW, ONBOARDING_FLOW } from '@automattic/onboarding';
+import { isExampleRunsEnabled, parseExampleRunEntry } from '../../../utils/example-run-entry';
 import { stepsWithRequiredLogin } from '../../../utils/steps-with-required-login';
 import { STEPS } from '../../internals/steps';
 import {
@@ -19,6 +20,16 @@ function initialize() {
 
 	// Check for spec_id parameter - if present, redirect to main ai-site-builder flow
 	const queryParams = new URLSearchParams( window.location.search );
+	if ( isExampleRunsEnabled() ) {
+		const exampleEntry = parseExampleRunEntry( queryParams );
+		if ( exampleEntry.kind === 'refused' ) {
+			return [ STEPS.SITE_SPEC ];
+		}
+		if ( exampleEntry.kind === 'start' || exampleEntry.kind === 'resume' ) {
+			return stepsWithRequiredLogin( [ STEPS.SITE_SPEC, STEPS.ERROR ] );
+		}
+	}
+
 	const specId = queryParams.get( 'spec_id' );
 	const shouldEarlyProvisionSite = queryParams.get( 'early_provision_site' ) === '1';
 	const shouldProvisionAtomicSite = queryParams.get( 'provision_target' ) === 'wpcom-atomic';

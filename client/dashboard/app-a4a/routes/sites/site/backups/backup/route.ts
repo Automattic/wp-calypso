@@ -3,18 +3,18 @@ import { __ } from '@wordpress/i18n';
 import { agencySiteBackupsRoute } from '../route';
 
 // `/sites/$siteSlug/backups/$rewindId` – layout hosting the detail view + restore/download flows
-export const agencySiteBackupDetailRoute = createRoute( {
+export const agencySiteBackupRoute = createRoute( {
 	head: () => ( { meta: [ { title: __( 'Backups' ) } ] } ),
 	getParentRoute: () => agencySiteBackupsRoute,
 	path: '$rewindId',
 } );
 
-export const agencySiteBackupDetailIndexRoute = createRoute( {
-	getParentRoute: () => agencySiteBackupDetailRoute,
+export const agencySiteBackupIndexRoute = createRoute( {
+	getParentRoute: () => agencySiteBackupRoute,
 	path: '/',
 } ).lazy( () =>
 	import( '..' ).then( ( d ) =>
-		createLazyRoute( 'agency-site-backup-detail' )( {
+		createLazyRoute( 'agency-site-backup-index' )( {
 			component: d.default,
 		} )
 	)

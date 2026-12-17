@@ -4,7 +4,7 @@ import { __ } from '@wordpress/i18n';
 import { agencyRoute } from '../route';
 
 // `/purchases` – licenses, invoices, and payment methods
-export const marketplacePurchasesRoute = createRoute( {
+export const purchasesRoute = createRoute( {
 	staticData: { requiresAgencyCapability: 'a4a_jetpack_licensing' },
 	head: () => ( {
 		meta: [
@@ -39,12 +39,12 @@ export const marketplacePurchasesRoute = createRoute( {
 	},
 } );
 
-export const marketplacePurchasesIndexRoute = createRoute( {
-	getParentRoute: () => marketplacePurchasesRoute,
+export const purchasesIndexRoute = createRoute( {
+	getParentRoute: () => purchasesRoute,
 	path: '/',
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'marketplace-purchases' )( {
+		createLazyRoute( 'purchases-index' )( {
 			component: d.default,
 		} )
 	)

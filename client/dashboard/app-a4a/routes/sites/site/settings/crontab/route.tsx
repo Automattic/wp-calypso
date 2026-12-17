@@ -23,7 +23,7 @@ export const agencySiteSettingsCrontabIndexRoute = createRoute( {
 	},
 } ).lazy( () =>
 	import( '../../../../../../app-dotcom/routes/sites/site/settings/crontab' ).then( ( d ) =>
-		createLazyRoute( 'agency-site-settings-crontab' )( {
+		createLazyRoute( 'agency-site-settings-crontab-index' )( {
 			component: () => <d.default siteSlug={ agencySiteRoute.useParams().siteSlug } />,
 		} )
 	)

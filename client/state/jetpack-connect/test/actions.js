@@ -125,6 +125,20 @@ describe( '#authorize()', () => {
 			} );
 		} );
 
+		test( 'should send the account confirmation when given', async () => {
+			const spy = vi.fn();
+			const post = vi.spyOn( wpcom.req, 'post' );
+			const { authorize } = actions;
+
+			await authorize( { ...queryObject, account_confirmed: true } )( spy );
+
+			expect( post ).toHaveBeenCalledWith(
+				'/jetpack-blogs/' + client_id + '/authorize',
+				expect.objectContaining( { account_confirmed: true } )
+			);
+			post.mockRestore();
+		} );
+
 		test( 'should dispatch login complete action when request completes', async () => {
 			const spy = vi.fn();
 			const { authorize } = actions;
@@ -423,13 +437,15 @@ describe( '#createAccount()', () => {
 	beforeEach( vi.restoreAllMocks );
 
 	test( 'should resolve with the username and bearer token', async () => {
-		const userData = { username: 'happyuser' };
+		const userData = { username: 'happyuser', email: 'happy@example.com' };
 		const data = { bearer_token: '1234 abcd' };
 		vi.spyOn( wpcom.req, 'post' ).mockImplementation( () => Promise.resolve( data ) );
 
 		await expect( createAccount( userData )( () => {} ) ).resolves.toEqual( {
 			username: userData.username,
 			bearerToken: data.bearer_token,
+			createdAccount: true,
+			email: userData.email,
 		} );
 	} );
 
@@ -469,12 +485,16 @@ describe( '#createSocialAccount()', () => {
 			Promise.resolve( {
 				bearer_token: bearerToken,
 				username,
+				created_account: false,
+				email: 'happy@example.com',
 			} )
 		);
 
 		await expect( createSocialAccount()( () => {} ) ).resolves.toEqual( {
 			bearerToken,
 			username,
+			createdAccount: false,
+			email: 'happy@example.com',
 		} );
 	} );
 } );

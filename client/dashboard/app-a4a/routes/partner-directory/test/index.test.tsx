@@ -5,7 +5,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { render } from '../../../../test-utils';
-import AgencyPartnerDirectory from '../index';
+import PartnerDirectoryScreen from '../index';
 import type { AgencyPartnerDirectoryApplication, AgencyProfile } from '@automattic/api-core';
 
 const API = 'https://public-api.wordpress.com';
@@ -57,12 +57,12 @@ function mockPreferences( preferences: Record< string, unknown > = {} ) {
 		.persist();
 }
 
-describe( '<AgencyPartnerDirectory>', () => {
+describe( '<PartnerDirectoryScreen>', () => {
 	test( 'invites the agency to apply when no application was submitted', async () => {
 		mockAgency( null );
 		mockPreferences();
 
-		render( <AgencyPartnerDirectory /> );
+		render( <PartnerDirectoryScreen /> );
 
 		expect( await screen.findByRole( 'heading', { name: 'How do I start?' } ) ).toBeVisible();
 		expect( screen.getByRole( 'link', { name: 'Apply now' } ) ).toBeVisible();
@@ -77,7 +77,7 @@ describe( '<AgencyPartnerDirectory>', () => {
 		} );
 		mockPreferences();
 
-		render( <AgencyPartnerDirectory /> );
+		render( <PartnerDirectoryScreen /> );
 
 		expect( await screen.findByRole( 'link', { name: 'Edit expertise' } ) ).toBeVisible();
 		expect( screen.getByText( 'Pending' ) ).toBeVisible();
@@ -96,7 +96,7 @@ describe( '<AgencyPartnerDirectory>', () => {
 		} );
 		mockPreferences();
 
-		render( <AgencyPartnerDirectory /> );
+		render( <PartnerDirectoryScreen /> );
 
 		expect(
 			await screen.findByText( 'Your agency wasn’t approved for WordPress.com.' )
@@ -116,7 +116,7 @@ describe( '<AgencyPartnerDirectory>', () => {
 		} );
 		mockPreferences();
 
-		render( <AgencyPartnerDirectory /> );
+		render( <PartnerDirectoryScreen /> );
 
 		expect(
 			await screen.findByText( 'Your agency wasn’t approved for 2 directories.' )
@@ -144,7 +144,7 @@ describe( '<AgencyPartnerDirectory>', () => {
 				.reply( 200, { calypso_preferences: { 'a4a-dashboard-pd-not-approved-popover': true } } );
 		} );
 
-		render( <AgencyPartnerDirectory /> );
+		render( <PartnerDirectoryScreen /> );
 
 		await screen.findByText( 'Your agency wasn’t approved for WordPress.com.' );
 		await userEvent.click( screen.getByRole( 'button', { name: 'Dismiss' } ) );
@@ -166,7 +166,7 @@ describe( '<AgencyPartnerDirectory>', () => {
 		} );
 		mockPreferences( { 'a4a-dashboard-pd-not-approved-popover': true } );
 
-		render( <AgencyPartnerDirectory /> );
+		render( <PartnerDirectoryScreen /> );
 
 		expect( await screen.findByText( 'Not approved' ) ).toBeVisible();
 		expect( screen.queryByRole( 'link', { name: 'Update my expertise' } ) ).not.toBeInTheDocument();
@@ -183,7 +183,7 @@ describe( '<AgencyPartnerDirectory>', () => {
 		} );
 		mockPreferences();
 
-		render( <AgencyPartnerDirectory /> );
+		render( <PartnerDirectoryScreen /> );
 
 		expect(
 			await screen.findByRole( 'heading', {

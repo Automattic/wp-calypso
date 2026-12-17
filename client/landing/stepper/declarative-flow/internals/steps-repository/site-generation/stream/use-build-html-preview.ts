@@ -15,6 +15,7 @@ export function useBuildHtmlPreview(
 ) {
 	const [ loaded, setLoaded ] = useState< {
 		key: string;
+		documentId: string;
 		html: string;
 		assets: PreviewAssets;
 		ready: boolean;
@@ -110,6 +111,7 @@ export function useBuildHtmlPreview(
 				}
 				setLoaded( {
 					key,
+					documentId: body.document_id,
 					html: body.html,
 					ready: body.ready === true,
 					assets: parsePreviewAssets( body.assets, snapshotUrl ),
@@ -189,6 +191,7 @@ export function useBuildHtmlPreview(
 	}, [ revision ] );
 
 	return {
+		documentId: reference && loaded?.key === key ? loaded.documentId : null,
 		html: reference && loaded?.key === key ? loaded.html : null,
 		assets: reference && loaded?.key === key ? loaded.assets : undefined,
 		failed: failedKey === key,

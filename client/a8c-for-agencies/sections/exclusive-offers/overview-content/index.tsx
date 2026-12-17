@@ -8,13 +8,13 @@ import {
 	A4A_WOOPAYMENTS_OVERVIEW_LINK,
 } from 'calypso/a8c-for-agencies/components/sidebar-menu/lib/constants';
 import { MARKETPLACE_TYPE_SESSION_STORAGE_KEY } from 'calypso/a8c-for-agencies/sections/marketplace/hoc/with-marketplace-type';
-import PartnerOffers from 'calypso/dashboard/agency/marketplace/exclusive-offers/partner-offers';
+import PartnerOffers from 'calypso/dashboard/agency/exclusive-offers/components/partner-offers';
 import { useDispatch } from 'calypso/state';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import type {
 	PartnerOffer,
 	PartnerOfferLinks,
-} from 'calypso/dashboard/agency/marketplace/exclusive-offers/types';
+} from 'calypso/dashboard/agency/exclusive-offers/types';
 
 import './style.scss';
 

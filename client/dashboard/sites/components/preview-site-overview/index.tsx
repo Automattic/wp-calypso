@@ -25,7 +25,7 @@ import Grid from '../../../components/grid';
 import UpsellCTAButton from '../../../components/upsell-cta-button';
 import { DomainUpsellIllustraction } from '../../../domains/domain-list/components/domain-upsell-card/upsell-illustration';
 import { formatDate } from '../../../utils/datetime';
-import { dashboardLinkWithBackport } from '../../../utils/link';
+import { dashboardLink } from '../../../utils/link';
 import { useSiteLaunch } from '../../site-launch/hooks/use-site-launch';
 import { withJetpackSso } from '../../static-site-import/utils';
 import SitePreview from '../site-preview';
@@ -239,7 +239,7 @@ export default function PreviewSiteOverview( {
 	const launch = useSiteLaunch( site, {
 		tracksContext: 'site-overview-preview',
 		backTo: siteOverviewUrl,
-		postLaunchUrl: dashboardLinkWithBackport( siteOverviewUrl ),
+		postLaunchUrl: dashboardLink( siteOverviewUrl ),
 		hideFreePlan: true,
 		recordTracksEvent,
 	} );
