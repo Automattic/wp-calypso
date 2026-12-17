@@ -1,7 +1,7 @@
 import { isAutomatticianQuery } from '@automattic/api-queries';
 import config from '@automattic/calypso-config';
 import { BigSkyLogo, SummaryButton } from '@automattic/components';
-import { useHasEnTranslation } from '@automattic/i18n-utils';
+import { useHasEnTranslation, useIsEnglishLocale } from '@automattic/i18n-utils';
 import { Step } from '@automattic/onboarding';
 import { useQuery as useDataQuery } from '@tanstack/react-query';
 import {
@@ -75,10 +75,13 @@ const SetupYourSiteAIStep: StepType = ( { navigation } ) => {
 	const isAiToolEligible =
 		config.isEnabled( 'onboarding/setup-your-site-ai-tool' ) && ! showPromptInput;
 	const hasEnTranslation = useHasEnTranslation();
+	// English only until the Site Setup screen the card opens is ready in other languages.
+	const isEnglishLocale = useIsEnglishLocale();
 	// Only once the card's description and the custom design card's new title are translated,
 	// so two cards never both read "Build with AI".
 	const canOfferAiTool =
 		isAiToolEligible &&
+		isEnglishLocale &&
 		hasEnTranslation( 'Create a custom design' ) &&
 		hasEnTranslation( 'Connect ChatGPT or Claude and build your site by chatting.' );
 	// Only on sites with an active AI Launchpad.
