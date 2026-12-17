@@ -1,5 +1,45 @@
+/**
+ * @vitest-environment jsdom
+ */
+import { act, screen } from '@testing-library/react';
+import { applyMiddleware, createStore } from 'redux';
+import { thunk } from 'redux-thunk';
+import { vi } from 'vitest';
+import wpcom from 'calypso/lib/wp';
+import initialReducer from 'calypso/state/reducer';
 import isJetpackSeoPageAvailable from 'calypso/state/selectors/is-jetpack-seo-page-available';
-import { getBlazeAdvertisingUrl, shouldShowBlazeAdvertisingOption } from '../traffic';
+import siteSettings from 'calypso/state/site-settings/reducer';
+import { receiveSites } from 'calypso/state/sites/actions';
+import ui from 'calypso/state/ui/reducer';
+import { renderWithProvider } from 'calypso/test-helpers/testing-library';
+import Traffic, { getBlazeAdvertisingUrl, shouldShowBlazeAdvertisingOption } from '../traffic';
+
+vi.mock( 'calypso/lib/wp', () => ( { default: { site: vi.fn() } } ) );
+vi.mock( 'calypso/my-sites/site-settings/wrap-settings-form', () => ( {
+	default: () => ( Form ) => Form,
+} ) );
+vi.mock( 'calypso/my-sites/advertising/useAdvertisingUrl', () => ( { default: () => '' } ) );
+vi.mock( 'calypso/components/async-load', () => ( { default: () => null } ) );
+vi.mock( 'calypso/components/data/document-head', () => ( { default: () => null } ) );
+vi.mock( 'calypso/components/data/query-jetpack-modules', () => ( { default: () => null } ) );
+vi.mock( 'calypso/components/inline-support-link', () => ( { default: () => null } ) );
+vi.mock( 'calypso/components/jetpack/jetpack-footer', () => ( { default: () => null } ) );
+vi.mock( 'calypso/lib/analytics/page-view-tracker', () => ( { default: () => null } ) );
+vi.mock( 'calypso/my-sites/site-settings/analytics/form-google-analytics', () => ( {
+	default: () => null,
+} ) );
+vi.mock( 'calypso/my-sites/site-settings/jetpack-dev-mode-notice', () => ( {
+	default: () => null,
+} ) );
+vi.mock( 'calypso/my-sites/site-settings/jetpack-site-stats', () => ( {
+	default: () => <div>Stats card</div>,
+} ) );
+vi.mock( 'calypso/my-sites/site-settings/seo-settings/help', () => ( { default: () => null } ) );
+vi.mock( 'calypso/my-sites/site-settings/seo-settings/site-verification', () => ( {
+	default: () => null,
+} ) );
+vi.mock( 'calypso/my-sites/site-settings/shortlinks', () => ( { default: () => null } ) );
+vi.mock( 'calypso/my-sites/site-settings/sitemaps', () => ( { default: () => null } ) );
 
 const siteId = 123;
 
@@ -115,5 +155,40 @@ describe( 'isJetpackSeoPageAvailable', () => {
 		const state = getState( {} );
 
 		expect( isJetpackSeoPageAvailable( state, siteId ) ).toBe( false );
+	} );
+} );
+
+describe( 'SiteSettingsTraffic', () => {
+	test( 'requests the selected site again when the site list omits it', async () => {
+		const site = {
+			ID: siteId,
+			URL: 'https://example.com',
+			jetpack: true,
+			options: {},
+			capabilities: { manage_options: true },
+		};
+		let respond;
+		const get = vi.fn( () => new Promise( ( resolve ) => ( respond = resolve ) ) );
+		wpcom.site.mockReturnValue( { get } );
+
+		const store = createStore(
+			initialReducer.addReducer( [ 'siteSettings' ], siteSettings ).addReducer( [ 'ui' ], ui ),
+			{
+				currentUser: { capabilities: { [ siteId ]: site.capabilities } },
+				sites: { items: { [ siteId ]: site } },
+				ui: { selectedSiteId: siteId },
+			},
+			applyMiddleware( thunk )
+		);
+		renderWithProvider( <Traffic />, { store } );
+		expect( screen.getByText( 'Stats card' ) ).toBeVisible();
+		expect( get ).not.toHaveBeenCalled();
+
+		act( () => store.dispatch( receiveSites( [] ) ) );
+		expect( screen.queryByText( 'Stats card' ) ).not.toBeInTheDocument();
+		expect( get ).toHaveBeenCalledTimes( 1 );
+
+		await act( async () => respond( site ) );
+		expect( screen.getByText( 'Stats card' ) ).toBeVisible();
 	} );
 } );

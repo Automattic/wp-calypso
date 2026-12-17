@@ -9,6 +9,7 @@ import PromoCardBlock from 'calypso/blocks/promo-card-block';
 import AsyncLoad from 'calypso/components/async-load';
 import DocumentHead from 'calypso/components/data/document-head';
 import QueryJetpackModules from 'calypso/components/data/query-jetpack-modules';
+import QuerySites from 'calypso/components/data/query-sites';
 import EmptyContent from 'calypso/components/empty-content';
 import InlineSupportLink from 'calypso/components/inline-support-link';
 import JetpackFooter from 'calypso/components/jetpack/jetpack-footer';
@@ -32,7 +33,7 @@ import isPrivateSite from 'calypso/state/selectors/is-private-site';
 import isSiteComingSoon from 'calypso/state/selectors/is-site-coming-soon';
 import siteHasFeature from 'calypso/state/selectors/site-has-feature';
 import { getSiteSlug, isJetpackSite } from 'calypso/state/sites/selectors';
-import { getSelectedSiteId } from 'calypso/state/ui/selectors';
+import { getSelectedSite, getSelectedSiteId } from 'calypso/state/ui/selectors';
 
 import './style.scss';
 
@@ -67,6 +68,7 @@ const SiteSettingsTraffic = ( {
 	isJetpackAdmin,
 	isRequestingSettings,
 	isSavingSettings,
+	isSiteMissing,
 	setFieldValue,
 	siteId,
 	siteSlug,
@@ -93,6 +95,8 @@ const SiteSettingsTraffic = ( {
 		<Main fullWidthLayout className="sharing">
 			<DocumentHead title={ translate( 'Traffic' ) } />
 			{ siteId && <QueryJetpackModules siteId={ siteId } /> }
+			{ /* The site list can omit the selected site, which removes it from state. */ }
+			{ isSiteMissing && <QuerySites siteId={ siteId } /> }
 			<Page
 				hasPadding
 				showSidebarToggle={ false }
@@ -186,6 +190,7 @@ const connectComponent = connect( ( state ) => {
 		isAdmin,
 		isJetpack,
 		isJetpackAdmin,
+		isSiteMissing: !! siteId && ! getSelectedSite( state ),
 		siteSlug,
 		shouldShowAdvertisingOption: showAdvertisingOption,
 		showSeoSettings: ! isJetpackSeoPageAvailable( state, siteId ),
