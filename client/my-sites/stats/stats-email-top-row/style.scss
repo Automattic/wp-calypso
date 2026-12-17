@@ -15,6 +15,13 @@ $vertical-margin: 32px;
 		font-family: $sans;
 		padding-top: 10px;
 	}
+	.is-tracking-disabled .highlight-card-count-value {
+		font-size: $font-body;
+		font-family: $sans;
+		color: var(--studio-gray-50);
+		line-height: 1.4;
+		padding-top: 8px;
+	}
 }
 
 .stats__email-detail {
