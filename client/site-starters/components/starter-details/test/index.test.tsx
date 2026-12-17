@@ -616,10 +616,13 @@ describe( 'SiteStarterDetails', () => {
 			await user.click( start );
 			expect( submit ).not.toHaveBeenCalled();
 
-			const [ name, bakeryName, location, background ] = screen.getAllByRole( 'textbox' );
+			const [ name, bakeryName, location, description, background ] =
+				screen.getAllByRole( 'textbox' );
 			expect( name ).toHaveAccessibleName( 'Site name' );
 			expect( bakeryName ).toHaveAccessibleName( nameQuestion.label );
 			expect( location ).toHaveAccessibleName( town.label );
+			expect( description ).toHaveAccessibleName( 'Site description' );
+			expect( description.tagName ).toBe( 'TEXTAREA' );
 			expect( background ).toHaveAccessibleName( story.label );
 			await user.type( name, 'Crumbs' );
 			await user.type( bakeryName, 'Crumbs & Co' );
@@ -630,6 +633,7 @@ describe( 'SiteStarterDetails', () => {
 				expect.anything()
 			);
 			await user.type( location, 'Portland' );
+			await user.type( description, 'A bakery{Enter}in town' );
 			await user.type( background, 'Bread{Enter}Cakes' );
 			await user.click( start );
 
@@ -647,8 +651,10 @@ describe( 'SiteStarterDetails', () => {
 				'answers[1][answer]': 'Crumbs & Co',
 				'answers[2][title]': town.label,
 				'answers[2][answer]': 'Portland',
-				'answers[3][title]': story.label,
-				'answers[3][answer]': 'Bread\nCakes',
+				'answers[3][title]': 'Site description',
+				'answers[3][answer]': 'A bakery\nin town',
+				'answers[4][title]': story.label,
+				'answers[4][answer]': 'Bread\nCakes',
 			} );
 			expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_site_starters_start_click', {
 				slug: starter.slug,
@@ -657,33 +663,45 @@ describe( 'SiteStarterDetails', () => {
 			} );
 		} );
 
-		it( 'asks for a name without starter questions and preserves the locale', async () => {
+		it( 'asks for a name and description without starter questions and preserves the locale', async () => {
 			renderDetails( { locale: 'es' } );
 			await userEvent.click( screen.getByRole( 'button', { name: 'Build on WordPress.com' } ) );
 			const name = screen.getByRole< HTMLInputElement >( 'textbox', { name: 'Site name' } );
 			expect( name ).toBeRequired();
-			expect( screen.getAllByRole( 'textbox' ) ).toHaveLength( 1 );
+			const description = screen.getByRole( 'textbox', { name: 'Site description' } );
+			expect( name ).toAppearBefore( description );
+			expect( description ).not.toBeRequired();
 			expect( name.form ).toHaveAttribute(
 				'action',
 				'/setup/ai-site-builder-spec/site-spec/es?ref=starters'
 			);
 		} );
 
-		it( 'asks for the name only once from full preview', async () => {
+		it( 'asks for the name and description only once from full preview', async () => {
 			const user = userEvent.setup();
 			const siteName = { ...nameQuestion, id: 'site_name', label: 'Name your site' };
+			const siteDescription = {
+				...nameQuestion,
+				id: 'site_description',
+				label: 'Site description',
+				help: 'Tell us what you bake.',
+			};
 			renderDetails( {
 				locale: 'es',
 				isLoggedIn: true,
-				data: { ...starter, questions: [ siteName ] },
+				data: { ...starter, questions: [ siteDescription, siteName ] },
 			} );
 			await user.click( screen.getByRole( 'button', { name: 'Full preview' } ) );
 			const preview = within( await screen.findByRole( 'dialog' ) );
 			await user.click( preview.getByRole( 'button', { name: 'Start with this design' } ) );
 
 			expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
-			expect( screen.getAllByRole( 'textbox' ) ).toHaveLength( 1 );
+			expect( screen.getAllByRole( 'textbox' ) ).toHaveLength( 2 );
 			const name = screen.getByRole< HTMLInputElement >( 'textbox', { name: 'Name your site' } );
+			const description = screen.getByRole( 'textbox', { name: 'Site description' } );
+			expect( name ).toAppearBefore( description );
+			expect( description ).toHaveAccessibleDescription( siteDescription.help );
+			expect( description ).toBeRequired();
 			await user.type( name, '   ' );
 			expect( name ).toBeInvalid();
 			expect( name.form ).toHaveAttribute(
