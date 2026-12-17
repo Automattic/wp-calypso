@@ -28,13 +28,10 @@ export type BuildHtmlPreviewProps = {
 	onImages?: ( images: Record< string, string > ) => void;
 };
 
-type DocumentPacket = {
-	route: string;
-	epoch: string;
+type DocumentPacket = StreamPreview & {
 	title: string;
 	html: string;
 	revision: number;
-	ready: boolean;
 };
 
 type RoutePreview = { reference: StreamPreview; title: string };
@@ -70,8 +67,7 @@ function DocumentLoader( {
 	onDocument: (
 		reference: StreamPreview,
 		title: string,
-		document: PreparedPreviewDocument,
-		ready: boolean
+		document: PreparedPreviewDocument
 	) => void;
 	onAsset: (
 		reference: StreamPreview,
@@ -81,21 +77,21 @@ function DocumentLoader( {
 	) => void;
 	onFailure: ( route: string, failed: boolean ) => void;
 } ) {
-	const { html, assets, failed, ready } = useBuildHtmlPreview( reference, stream );
+	const { html, assets, failed, ready, documentId } = useBuildHtmlPreview( reference, stream );
 	const assetLifetime = useRef< AbortController | null >( null );
 	useEffect( () => {
 		assetLifetime.current = new AbortController();
 		return () => assetLifetime.current?.abort();
 	}, [] );
 	useEffect( () => {
-		if ( html === null ) {
+		if ( html === null || ! documentId ) {
 			return;
 		}
 		const document = preparePreviewDocument( html, assets );
 		if ( document ) {
-			onDocument( reference, title, document, ready );
+			onDocument( { ...reference, documentId, ready }, title, document );
 		}
-	}, [ html, assets, ready, reference, title, onDocument ] );
+	}, [ html, assets, ready, documentId, reference, title, onDocument ] );
 	useEffect( () => {
 		if ( html === null || ! assets ) {
 			return;
@@ -152,7 +148,7 @@ function PreviewScene( {
 	const [ unavailable, setUnavailable ] = useState( false );
 	const [ failures, setFailures ] = useState< Record< string, boolean > >( {} );
 	const onArrival = showsPagesOnArrival( stream.info );
-	const routes = useMemo( () => {
+	const { routes, finalPages } = useMemo( () => {
 		const titles = new Map< string, string >();
 		for ( const page of stream.state.plan?.pages ?? [] ) {
 			const slug = page.slug.replace( /^\/+|\/+$/g, '' );
@@ -173,7 +169,7 @@ function PreviewScene( {
 				titles.set( preview.route, humanizeRoute( preview.route ) );
 			}
 		}
-		return Object.values( stream.state.previews )
+		const pages = Object.values( stream.state.previews )
 			.filter( ( preview ) => preview.route === '/' || titles.has( preview.route ) )
 			.slice( 0, 24 )
 			.sort( ( a, b ) => {
@@ -191,12 +187,21 @@ function PreviewScene( {
 				reference,
 				title: reference.route === '/' ? __( 'Homepage' ) : titles.get( reference.route )!,
 			} ) );
+		// The stream can finish before the frame has fetched the last revision of each page.
+		const readyForTour =
+			stream.state.engineTerminal === 'completed' &&
+			( ! stream.state.plan || stream.state.plan.status === 'completed' ) &&
+			[ '/', ...titles.keys() ].every( ( route ) => stream.state.previews[ route ]?.ready );
+		return {
+			routes: pages,
+			finalPages: readyForTour ? pages.map( ( { reference } ) => reference ) : null,
+		};
 	}, [
 		onArrival,
 		stream.info.graph,
+		stream.state.engineTerminal,
 		stream.state.previews,
-		stream.state.plan?.pages,
-		stream.state.plan?.status,
+		stream.state.plan,
 	] );
 	const references = useRef( new Map< string, StreamPreview >() );
 	references.current = new Map(
@@ -208,6 +213,7 @@ function PreviewScene( {
 		generating: isGenerating,
 		complete: isComplete,
 		finishing: isFinishing,
+		finalPages,
 		early: onArrival,
 		continues: keepsPagesInFinish( stream.info ),
 		waiting: __( 'Your homepage is taking shape.' ),
@@ -238,12 +244,7 @@ function PreviewScene( {
 		}
 	}, [ post ] );
 	const onDocument = useCallback(
-		(
-			reference: StreamPreview,
-			title: string,
-			document: PreparedPreviewDocument,
-			ready: boolean
-		) => {
+		( reference: StreamPreview, title: string, document: PreparedPreviewDocument ) => {
 			if ( references.current.get( reference.route )?.epoch !== reference.epoch ) {
 				return;
 			}
@@ -253,7 +254,7 @@ function PreviewScene( {
 				meaningfulEpochs.current.set( reference.route, reference.epoch );
 			} else if (
 				onArrival &&
-				! ready &&
+				! reference.ready &&
 				meaningfulEpochs.current.get( reference.route ) === reference.epoch
 			) {
 				return;
@@ -263,17 +264,16 @@ function PreviewScene( {
 				old?.html === document.html &&
 				old.epoch === reference.epoch &&
 				old.title === title &&
-				old.ready === ready
+				old.documentId === reference.documentId &&
+				old.ready === reference.ready
 			) {
 				return;
 			}
 			const packet: DocumentPacket = {
-				route: reference.route,
-				epoch: reference.epoch,
+				...reference,
 				title: title.slice( 0, 100 ),
 				html: document.html,
 				revision: ( old?.revision ?? 0 ) + 1,
-				ready,
 			};
 			documents.current.set( reference.route, packet );
 			post( 'render', packet );
@@ -465,7 +465,7 @@ function PreviewScene( {
 	}, [ unavailable ] );
 	useEffect( () => {
 		post( 'config', config.current );
-	}, [ isActive, isGenerating, isComplete, isFinishing, onArrival, post ] );
+	}, [ isActive, isGenerating, isComplete, isFinishing, finalPages, onArrival, post ] );
 
 	useEffect( () => {
 		if ( focus ) {

@@ -34,10 +34,7 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
   // the site. Once it has finished, the camera no longer moves on its own.
   const TOUR_HOLD = 5600;
   let tour = null, tourInterrupted = false, toured = false;
-  // With the preview up, a lull with nothing arriving also starts the walk;
-  // the next arrival ends it so the camera can follow the work instead.
-  const IDLE_MS = 6000;
-  let idleTimer = null, idleWalk = false;
+  let finalPages = null;
   // Set by a capacity rejection; until something is evicted, document updates prune too.
   let pressure = false;
   const viewport = document.createElement('div');
@@ -96,7 +93,7 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
       presentation='showcase';pages.forEach(page=>{page.revealed=true;});
     }
     motions.forEach(animation => animation.cancel()); motions.clear();
-    if (tour) { if (tour.animation) tour.animation.cancel(); tour.animation=null; clearTimeout(tour.read); tour.read=null; }
+    if (tour && tour.animation) { tour.animation.cancel(); tour.animation=null; }
     hidden.forEach(node => { node.style.visibility = ''; }); hidden.clear();
     flightLayer.replaceChildren();
     completions.forEach(cleanup => cleanup()); completions.clear();
@@ -148,7 +145,6 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
   }
   function finishPresentation() {
     presenting=false;
-    setTimeout(startTour,600);
     if (disposed) return;
     if (needsLayout) { needsLayout=false;layout(false); }
     if (pending.size || pages.get('/')?.featurePending) flush();
@@ -161,8 +157,14 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     if (media.matches || complete) {
       presentation='showcase';releaseBufferedPages();layout(false).then(checkCompletion);return;
     }
+    // Direct and starter pages already show side by side while they are written.
+    const final=pagesAreFinal();
+    if (early && !final) return;
     const returning=presentation==='building';
-    if (!returning && !Array.from(pages.values()).some(page=>page.route!=='/' && page.meaningful && !page.revealed)) return;
+    if (!returning && !Array.from(pages.values()).some(page=>page.route!=='/' && page.meaningful && !page.revealed)) {
+      if (final && !tour && !toured) later(startTour,600);
+      return;
+    }
     presenting=true;
     const current=version;
     presentation=returning?'returning':'revealing';
@@ -369,7 +371,7 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
             const animation=image.animate([{opacity:0},{opacity:1}],{duration:720,easing:'cubic-bezier(.4,0,.2,1)'});
             reveals.add(animation);
             animation.finished.catch(() => {}).then(() => reveals.delete(animation));
-            spotlightImage(page,image);
+            spotlightImage(image);
           }
           page.fadeUntil = Math.max(page.fadeUntil,performance.now()+(media.matches ? 0 : 720));
           checkCompletion();
@@ -390,7 +392,8 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     if (page && page.epoch !== packet.epoch && !isFinishOf(packet.epoch,page.epoch)) { removePage(page); page=null; }
     if (!page) page=makePage(packet.route,packet.title,packet.epoch);
     page.epoch=packet.epoch;
-    page.title=packet.title; page.label.textContent=packet.title;page.ready=page.ready || packet.ready===true;
+    page.title=packet.title; page.label.textContent=packet.title;
+    page.documentId=packet.documentId;page.ready=packet.ready===true;
     if (page.html === packet.html) { page.revision=packet.revision; return; }
     const next=parse(packet.html);
     const nextSections=anchors(next);
@@ -432,6 +435,7 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     page.observer.disconnect(); page.position.remove(); page.label.remove(); page.fonts.remove(); pages.delete(page.route);
   }
   function layout(animate,duration=360) {
+    animate=animate && pagesAreFinal();
     const home=pages.get('/');
     if ((complete || media.matches) && (complete || (home && home.ready))) {
       presentation='showcase';releaseBufferedPages();
@@ -608,15 +612,13 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     cancelMotion();
     const arrivals=[];
     pending.forEach(packet => updatePage(packet,arrivals));pending.clear();
+    if (tour && !pagesAreFinal()) stopTour();
     emitStatus(); if (pressure && pruneResources(true)) pressure=false;
     const moving=active && !complete && !document.hidden && !media.matches;
     releaseEarlyPages();
     const selected=homepageArrivals(moving);
     if (early) selected.push(...earlyArrivals(moving));
     else if (moving) selected.push(...arrivals.filter(entry=>entry.page.route!=='/' && entry.page.revealed && presentation==='showcase' && hasSectionContent(entry.node)));
-    // Only something the user can see moving counts as activity for the idle
-    // walk; a re-render that changes nothing on screen must not hold it off.
-    if (selected.length) noteActivity();
     selected.forEach(entry => { entry.node.style.visibility='hidden';hidden.add(entry.node); });
     const current=version;
     if (!moving || !selected.length) { layout(moving).then(()=>{advancePresentation();checkCompletion();});return; }
@@ -656,30 +658,16 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     }
     if (count) page.fadeUntil=Math.max(page.fadeUntil,performance.now()+650);
   }
-  // A picture that has just landed gets a ring that fades out, and the camera
-  // moves to it when it landed off screen on the homepage (no more than once
-  // every few seconds, never while the user or the walk has the camera, and
-  // never after the walk has finished).
-  let lastImageGlide=0;
-  function spotlightImage(page,image) {
+  function spotlightImage(image) {
     const ring=image.animate([
       {boxShadow:'0 0 0 2px color-mix(in srgb,Highlight 45%,transparent)'},
       {boxShadow:'0 0 0 16px color-mix(in srgb,Highlight 0%,transparent)'}
     ],{duration:900,easing:'cubic-bezier(.22,1,.36,1)'});
     reveals.add(ring); ring.finished.catch(() => {}).then(() => reveals.delete(ring));
-    if (tour || toured || tourInterrupted || presenting || page.route!=='/' || page.position.hidden || !page.revealed) return;
-    const now=performance.now();
-    if (now-lastImageGlide<3500) return;
-    const rect=image.getBoundingClientRect(), room=viewport.clientHeight;
-    if (rect.top>=0 && rect.bottom<=room) return;
-    lastImageGlide=now;
-    const maxTop=Math.max(0,scene.offsetHeight-room);
-    glideTo(Math.min(maxTop,Math.max(0,viewport.scrollTop+rect.top-Math.max(0,(room-rect.height)/2))),800);
   }
   function markReady(id, entry, image) {
     if (disposed || resources.get(id)!==entry || entry.ready) return;
     entry.ready=true;
-    if (image) noteActivity();
     pages.forEach(page => {
       applyResources(page);
       if (image && page.html.includes(id)) revealBackgrounds(page, entry.url);
@@ -747,13 +735,19 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
       },Math.min(index++*90,180));
     });
   }
+  function pagesAreFinal() {
+    return finalPages!==null && finalPages.length>0 && !pending.size && pages.size===finalPages.length &&
+      finalPages.every(expected=>{
+        if (!expected || typeof expected.documentId!=='string') return false;
+        const page=pages.get(expected.route);
+        return page && page.meaningful && page.ready && page.epoch===expected.epoch && page.documentId===expected.documentId;
+      });
+  }
   function tourPage() {
     const home=pages.get('/');
     return home && home.meaningful && home.revealed && !home.position.hidden ? home : null;
   }
-  // One camera for the walk, image spotlights and chip taps; a user scroll
-  // (interruptCamera) takes it back until the host moves to the finishing phase.
-  // A cancelled glide still settles: flush() awaits it before the next flight.
+  // The tour and page chips share the camera. A manual scroll interrupts either one.
   let cameraFrame=0, cameraSettle=null;
   function cancelCamera() {
     if (cameraFrame) cancelAnimationFrame(cameraFrame);
@@ -831,15 +825,9 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     send('tour',{title:target.title.slice(0,100)});
     resumeTimer=setTimeout(()=>{ tourInterrupted=false; releaseFocus(); startTour(); },12000);
   }
-  function noteActivity() {
-    idleWalk=false;
-    clearTimeout(idleTimer);
-    if (tour && !finishing) stopTour();
-    if (active && !complete && !document.hidden) idleTimer=setTimeout(()=>{ idleWalk=true; startTour(); },IDLE_MS);
-  }
   function startTour() {
-    if (tour || toured || tourInterrupted || disposed || !(finishing || idleWalk) || complete || !active || document.hidden || media.matches || presenting) return;
-    if (!tourPage()) return;
+    if (tour || toured || tourInterrupted || disposed || complete || !active || document.hidden || media.matches || presenting) return;
+    if (presentation!=='showcase' || !pagesAreFinal() || !tourPage()) return;
     clearTimeout(resumeTimer); resumeTimer=null; focused=false;
     tour={timer:null,read:null,animation:null};
     scene.classList.add('is-touring');
@@ -850,10 +838,9 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     const changed=active!==data.active || complete!==data.complete;
     active=data.active;complete=data.complete;
     const wasFinishing=finishing; finishing=data.finishing===true; early=data.early===true; continues=data.continues===true;
-    if (complete || !active || (wasFinishing && !finishing)) stopTour();
+    finalPages=Array.isArray(data.finalPages)?data.finalPages:null;
+    if (complete || !active || !pagesAreFinal()) stopTour();
     if (finishing && !wasFinishing) { tourInterrupted=false; reframe(); }
-    if (finishing && !complete && active) setTimeout(startTour,600);
-    if (!complete && active) noteActivity();
     if (!complete) completeAt=null;
     waitingText=typeof data.waiting==='string'?data.waiting.slice(0,180):'';
     imageErrorText=typeof data.imageError==='string'?data.imageError.slice(0,180):'';
@@ -896,10 +883,10 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
   viewport.addEventListener('keydown',event=>{if(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End',' '].includes(event.key))interruptCamera();});
   window.addEventListener('message',connect);
   window.addEventListener('resize',reframe);
-  document.addEventListener('visibilitychange',()=>{cancelMotion();cancelReveals();stopTour();cancelCamera();pages.forEach(page=>{page.polishing=false;page.fadeTimer=null;});if(!document.hidden){flush();setTimeout(startTour,600);}});
-  media.addEventListener('change',()=>{cancelMotion();cancelReveals();stopTour();cancelCamera();pages.forEach(page=>{page.polishing=false;page.fadeTimer=null;});flush();setTimeout(startTour,600);});
+  document.addEventListener('visibilitychange',()=>{cancelMotion();cancelReveals();stopTour();cancelCamera();pages.forEach(page=>{page.polishing=false;page.fadeTimer=null;});if(!document.hidden)flush();});
+  media.addEventListener('change',()=>{cancelMotion();cancelReveals();stopTour();cancelCamera();pages.forEach(page=>{page.polishing=false;page.fadeTimer=null;});flush();});
   document.addEventListener('click',event=>event.preventDefault(),true);
   document.addEventListener('submit',event=>event.preventDefault(),true);
-  window.addEventListener('pagehide',()=>{disposed=true;stopTour();cancelCamera();clearTimeout(idleTimer);clearTimeout(resumeTimer);if(homeTimer!==null)clearTimeout(homeTimer);cancelMotion();cancelReveals();pages.forEach(page=>page.observer.disconnect());resources.forEach(asset=>URL.revokeObjectURL(asset.url));resources.clear();if(port)port.close();});
+  window.addEventListener('pagehide',()=>{disposed=true;stopTour();cancelCamera();clearTimeout(resumeTimer);if(homeTimer!==null)clearTimeout(homeTimer);cancelMotion();cancelReveals();pages.forEach(page=>page.observer.disconnect());resources.forEach(asset=>URL.revokeObjectURL(asset.url));resources.clear();if(port)port.close();});
 })();
 `;

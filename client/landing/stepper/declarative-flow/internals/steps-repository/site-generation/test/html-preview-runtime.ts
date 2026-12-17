@@ -1260,6 +1260,7 @@ describe( 'homepage section presentation', () => {
 			route: '/',
 			revision: 1,
 			ready: true,
+			documentId: assetId( 1 ),
 			title: 'Home',
 			epoch: '1:1',
 			html: preparePreviewDocument( first )!.html,
@@ -1269,6 +1270,8 @@ describe( 'homepage section presentation', () => {
 			type: 'render',
 			route: '/story/',
 			revision: 1,
+			ready: true,
+			documentId: assetId( 2 ),
 			title: 'Story',
 			epoch: '1:1',
 			html: preparePreviewDocument( first )!.html,
@@ -1284,6 +1287,18 @@ describe( 'homepage section presentation', () => {
 			.map( ( [ message ] ) => message )
 			.filter( ( message ) => message.type === 'tour' );
 	}
+
+	const finalPages = [
+		{ route: '/', epoch: '1:1', documentId: assetId( 1 ) },
+		{ route: '/story/', epoch: '1:1', documentId: assetId( 2 ) },
+	];
+	const finishing = {
+		type: 'config',
+		active: true,
+		generating: false,
+		complete: false,
+		finishing: true,
+	};
 
 	it( 'drops the chip highlight when the user scrolls away', async () => {
 		await showcaseWithStory();
@@ -1315,11 +1330,12 @@ describe( 'homepage section presentation', () => {
 		} );
 		send( { type: 'focus', route: '/story/' } );
 		writes.length = 0;
-		send( { type: 'config', active: true, generating: true, complete: false, finishing: true } );
+		send( { ...finishing, finalPages } );
 		await vi.advanceTimersByTimeAsync( 1000 );
 		expect( scene.classList.contains( 'is-touring' ) ).toBe( true );
 		expect( tourMessages().pop() ).toMatchObject( { title: 'Home' } );
 		const walked = tourMessages().length;
+		send( { ...finishing, finalPages } );
 		await vi.advanceTimersByTimeAsync( 7000 );
 		expect( scene.classList.contains( 'is-touring' ) ).toBe( false );
 		expect( Math.max( ...writes ) ).toBeGreaterThan( 0 );
@@ -1363,20 +1379,100 @@ describe( 'homepage section presentation', () => {
 		);
 	} );
 
-	it( 'starts the idle walk even while re-renders that change nothing keep arriving', async () => {
+	it( 'keeps final pages still through idle time and finishing until generation completes', async () => {
 		await showcaseWithStory();
-		for ( let revision = 2; revision <= 5; revision++ ) {
-			await vi.advanceTimersByTimeAsync( 2000 );
-			send( {
-				type: 'render',
-				route: '/story/',
-				revision,
-				title: 'Story',
-				epoch: '1:1',
-				html: preparePreviewDocument( first )!.html,
-			} );
-		}
+		await vi.advanceTimersByTimeAsync( 12000 );
+		send( finishing );
+		await vi.advanceTimersByTimeAsync( 12000 );
+		expect( tourMessages() ).toHaveLength( 0 );
+		send( { ...finishing, finalPages } );
 		await vi.advanceTimersByTimeAsync( 1000 );
-		expect( tourMessages().map( ( message ) => message.title ) ).toContain( 'Home' );
+		expect( tourMessages().map( ( message ) => message.title ) ).toEqual( [ 'Home' ] );
+	} );
+
+	it( 'cancels a scheduled tour if generation resumes or the site goes live', async () => {
+		await showcaseWithStory();
+		send( { ...finishing, finalPages } );
+		await vi.advanceTimersByTimeAsync( 300 );
+		send( { ...finishing, generating: true, finishing: false } );
+		await vi.advanceTimersByTimeAsync( 12000 );
+		expect( tourMessages() ).toHaveLength( 0 );
+		send( { ...finishing, finalPages } );
+		await vi.advanceTimersByTimeAsync( 300 );
+		send( { ...finishing, finalPages, complete: true } );
+		await vi.advanceTimersByTimeAsync( 12000 );
+		expect( tourMessages() ).toHaveLength( 0 );
+	} );
+
+	it.each( [ 'Direct', 'starter' ] )(
+		'waits for the last %s document to render before zooming or scrolling',
+		async ( graph ) => {
+			const config = { ...finishing, early: true, continues: graph === 'starter' };
+			const page = (
+				index: number,
+				revision: number,
+				ready: boolean,
+				documentId = finalPages[ index ].documentId
+			) =>
+				send( {
+					type: 'render',
+					...finalPages[ index ],
+					documentId,
+					title: index ? 'Story' : 'Home',
+					revision,
+					ready,
+					html: preparePreviewDocument( first )!.html,
+				} );
+			const scene = document.querySelector< HTMLElement >( '.preview-scene' )!;
+			send( config );
+			send( { type: 'routes', routes: [ '/', '/story/' ] } );
+			page( 0, 1, true );
+			await vi.advanceTimersByTimeAsync( 9000 );
+			expect( scene.dataset.presentation ).toBe( 'building' );
+			send( { ...config, finalPages } );
+			await vi.advanceTimersByTimeAsync( 1000 );
+			expect( tourMessages() ).toHaveLength( 0 );
+			page( 1, 1, true, assetId( 3 ) );
+			await vi.advanceTimersByTimeAsync( 2000 );
+			expect( tourMessages() ).toHaveLength( 0 );
+			page( 1, 2, false );
+			await vi.advanceTimersByTimeAsync( 2000 );
+			expect( tourMessages() ).toHaveLength( 0 );
+			expect( scene.dataset.presentation ).toBe( 'building' );
+			expect( animate.mock.contexts ).not.toContain( document.querySelector( '.preview-page' ) );
+			page( 1, 3, true );
+			await vi.advanceTimersByTimeAsync( 15000 );
+			expect( tourMessages().map( ( message ) => message.title ) ).toEqual( [ 'Home', null ] );
+		}
+	);
+
+	it( 'does not scroll to an offscreen photo that loads during generation', async () => {
+		const viewport = document.querySelector< HTMLElement >( '.preview-viewport' )!;
+		const scene = document.querySelector( '.preview-scene' )!;
+		Object.defineProperty( scene, 'offsetHeight', { configurable: true, value: 4000 } );
+		send( { type: 'config', active: true, generating: true, complete: false, early: true } );
+		send( {
+			type: 'render',
+			route: '/',
+			epoch: '1:1',
+			revision: 1,
+			title: 'Home',
+			html: preparePreviewDocument( first )!.html.replace(
+				'</section>',
+				`<img data-preview-image="${ assetId( 1 ) }"></section>`
+			),
+		} );
+		await vi.advanceTimersByTimeAsync( 4000 );
+		const image = roots[ 0 ].querySelector( 'img' )!;
+		Object.defineProperty( image, 'naturalWidth', { value: 400 } );
+		vi.spyOn( image, 'getBoundingClientRect' ).mockReturnValue( {
+			...image.getBoundingClientRect(),
+			top: 1500,
+			bottom: 1800,
+		} );
+		image.dispatchEvent( new Event( 'load' ) );
+		await vi.advanceTimersByTimeAsync( 1000 );
+		expect( image ).toHaveAttribute( 'data-preview-loaded' );
+		expect( viewport.scrollTop ).toBe( 0 );
 	} );
 } );

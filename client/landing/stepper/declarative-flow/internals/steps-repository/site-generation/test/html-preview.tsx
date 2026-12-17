@@ -71,6 +71,7 @@ it( 'keeps the previous document during an update, but clears it on page, epoch 
 	global.fetch = vi.fn().mockReturnValue( new Promise( () => {} ) );
 	rerender( { ref: { ...reference, documentId: 'b'.repeat( 64 ) }, view: stream } );
 	expect( result.current.html ).toBe( payload.html );
+	expect( result.current.documentId ).toBe( payload.document_id );
 	rerender( { ref: { ...reference, route: '/about/' }, view: stream } );
 	expect( result.current.html ).toBeNull();
 	rerender( { ref: { ...reference, epoch: '1:2' }, view: stream } );
@@ -1258,8 +1259,8 @@ describe( 'a page that loses its content', () => {
 	} );
 } );
 
-describe( 'page order', () => {
-	async function roster( mode: string ) {
+describe( 'preview pages', () => {
+	async function roster( mode: string, overrides: Partial< BuildWowStreamView[ 'state' ] > = {} ) {
 		const port = {
 			onmessage: null as ( ( event: MessageEvent ) => void ) | null,
 			postMessage: vi.fn(),
@@ -1299,10 +1300,11 @@ describe( 'page order', () => {
 				stream={ {
 					...stream,
 					info: { ...stream.info, graph: 'dsl', mode },
-					state: { ...stream.state, plan, previews },
+					state: { ...stream.state, plan, previews, ...overrides },
 				} }
 				isActive
 				isGenerating
+				isFinishing
 				isComplete={ false }
 			/>
 		);
@@ -1314,21 +1316,51 @@ describe( 'page order', () => {
 		await act( async () =>
 			port.onmessage?.( new MessageEvent( 'message', { data: { v: 1, channel, type: 'ready' } } ) )
 		);
-		const routes = port.postMessage.mock.calls
-			.map( ( [ message ] ) => message )
-			.filter( ( message ) => message.type === 'routes' )
-			.at( -1 )?.routes;
+		const messages = port.postMessage.mock.calls.map( ( [ message ] ) => message );
+		const routes = messages.find( ( message ) => message.type === 'routes' ).routes;
+		const finalPages = messages.find( ( message ) => message.type === 'config' ).finalPages;
 		unmount();
 		contentWindow.mockRestore();
 		global.MessageChannel = previousChannel;
-		return routes;
+		return { routes, finalPages };
 	}
 
 	it( 'sends Direct pages in plan order', async () => {
-		expect( await roster( 'direct' ) ).toEqual( [ '/', '/about/', '/community/', '/pastries/' ] );
+		expect( ( await roster( 'direct' ) ).routes ).toEqual( [
+			'/',
+			'/about/',
+			'/community/',
+			'/pastries/',
+		] );
 	} );
 
 	it( 'sends Fast pages in the order they arrived', async () => {
-		expect( await roster( 'fast' ) ).toEqual( [ '/', '/pastries/', '/community/', '/about/' ] );
+		expect( ( await roster( 'fast' ) ).routes ).toEqual( [
+			'/',
+			'/pastries/',
+			'/community/',
+			'/about/',
+		] );
+	} );
+
+	it( 'only offers a tour after generation completes with every planned page ready', async () => {
+		const previews = Object.fromEntries(
+			[ '/', '/about/', '/community/', '/pastries/' ].map( ( route ) => [
+				route,
+				{ ...reference, route, ready: true },
+			] )
+		);
+		const finished = { engineTerminal: 'completed' as const, previews };
+		expect( ( await roster( 'direct', { previews } ) ).finalPages ).toBeNull();
+		expect(
+			( await roster( 'direct', { ...finished, previews: { '/': previews[ '/' ] } } ) ).finalPages
+		).toBeNull();
+		expect(
+			( await roster( 'direct', { ...finished, previews: { ...previews, '/': reference } } ) )
+				.finalPages
+		).toBeNull();
+		expect( ( await roster( 'direct', finished ) ).finalPages ).toEqual(
+			Object.values( previews )
+		);
 	} );
 } );
