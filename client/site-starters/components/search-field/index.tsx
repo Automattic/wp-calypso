@@ -1,7 +1,7 @@
-import { VisuallyHidden } from '@wordpress/components';
-import { useId } from '@wordpress/element';
+import { Button, VisuallyHidden } from '@wordpress/components';
+import { useId, useRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { Icon, search } from '@wordpress/icons';
+import { Icon, closeSmall, search } from '@wordpress/icons';
 import clsx from 'clsx';
 
 import './style.scss';
@@ -25,14 +25,21 @@ export function SearchField( {
 	defaultValue,
 }: SearchFieldProps ) {
 	const id = useId();
+	const inputRef = useRef< HTMLInputElement >( null );
+	const hasClearButton = !! onChange && !! value;
 
 	return (
-		<div className={ clsx( 'site-starters-search-field', className ) }>
+		<div
+			className={ clsx( 'site-starters-search-field', className, {
+				'has-clear-button': hasClearButton,
+			} ) }
+		>
 			<VisuallyHidden as="label" htmlFor={ id }>
 				{ __( 'Search starter projects' ) }
 			</VisuallyHidden>
 			<Icon icon={ search } size={ 20 } />
 			<input
+				ref={ inputRef }
 				id={ id }
 				name={ name }
 				type="search"
@@ -42,6 +49,19 @@ export function SearchField( {
 				placeholder={ __( 'Search starter projects' ) }
 				autoComplete="off"
 			/>
+			{ hasClearButton && (
+				<Button
+					__next40pxDefaultSize
+					className="site-starters-search-field__clear"
+					size="small"
+					icon={ closeSmall }
+					label={ __( 'Clear search' ) }
+					onClick={ () => {
+						onChange( '' );
+						inputRef.current?.focus();
+					} }
+				/>
+			) }
 		</div>
 	);
 }
