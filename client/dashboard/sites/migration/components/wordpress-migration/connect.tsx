@@ -11,11 +11,10 @@ import { Button } from '@wordpress/components';
 import { useInstanceId } from '@wordpress/compose';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { Icon, chevronDown, chevronUp, published } from '@wordpress/icons';
+import { Icon, published } from '@wordpress/icons';
 import { Link, Stack } from '@wordpress/ui';
 import { useEffect, useRef, useState } from 'react';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
-import { ButtonStack } from '../../../../components/button-stack';
 import ClipboardInputControl from '../../../../components/clipboard-input-control';
 import ConfirmModal from '../../../../components/confirm-modal';
 import Notice, { NoticeActionButton } from '../../../../components/notice';
@@ -300,27 +299,31 @@ export function Connect( {
 						</Text>
 					</Stack>
 				) }
-				<Stack
-					direction="column"
-					gap="xs"
-					render={ <ol /> }
-					hidden={ !! connected }
-					className="wordpress-migration__connect-help wordpress-migration__list"
-				>
+				<ol hidden={ !! connected } className="wordpress-migration__steps">
 					{ steps.map( ( step, index ) => (
-						<Text as="li" variant="muted" key={ index }>
-							{ step }
-						</Text>
+						<li key={ index }>
+							<Text>{ step }</Text>
+						</li>
 					) ) }
-				</Stack>
+				</ol>
 				{ isKeyInline && keyField }
+			</Stack>
+			{ actions && (
+				<Stack direction="column" gap="md" className="wordpress-migration__actions">
+					{ actions }
+				</Stack>
+			) }
+			{ /* Hidden, not removed, for the same reason as above. */ }
+			<Stack
+				direction="column"
+				gap="lg"
+				hidden={ connected === 'notice' }
+				className="wordpress-migration__connect-help"
+			>
 				<Stack direction="column" gap="lg">
 					<Button
 						__next40pxDefaultSize
-						variant="tertiary"
-						size="compact"
-						icon={ isShowingFallbacks ? chevronUp : chevronDown }
-						iconPosition="right"
+						variant="link"
 						aria-expanded={ isShowingFallbacks }
 						aria-controls={ isShowingFallbacks ? fallbacksId : undefined }
 						// Its links and key come with the site's details, so it opens once they've loaded.
@@ -370,11 +373,7 @@ export function Connect( {
 					sourceAddress
 				) }
 			</ConfirmModal>
-			{ actions && (
-				<ButtonStack justify="flex-start" wrap>
-					{ actions }
-				</ButtonStack>
-			) }
+
 			{ note }
 		</MigrationSplitLayout>
 	);
@@ -506,10 +505,17 @@ function getConnectStep( {
 			sourceAddress
 		);
 	} else {
-		firstStep = withDomain(
-			/* translators: <domain /> is the domain of the site being migrated, e.g. example.com. */
-			__( 'Install and activate our plugin on <domain />, your current site.' ),
-			sourceAddress
+		firstStep = (
+			<>
+				{ __( 'Install and activate our plugin' ) }
+				<span className="wordpress-migration__step-detail">
+					{ withDomain(
+						/* translators: <domain /> is the domain of the site being migrated, e.g. example.com. */
+						__( 'On <domain />, your current site.' ),
+						sourceAddress
+					) }
+				</span>
+			</>
 		);
 	}
 
