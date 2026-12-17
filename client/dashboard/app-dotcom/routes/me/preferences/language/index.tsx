@@ -7,19 +7,19 @@ import { Notice, Button, CheckboxControl } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { Combobox, Field as UIField, Link, Stack } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useMemo, useState } from 'react';
 import {
 	languagesAsOptions,
 	shouldDisplayCommunityTranslator,
 	getLocaleVariantOrLanguage,
 	CalypsoLanguage,
-	type LanguageOption,
 } from '../../../../../account/language/utils/languages';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
 import { NavigationBlocker } from '../../../../../app/navigation-blocker';
 import { withSnackbar } from '../../../../../app/snackbars/with-snackbar';
 import { Card, CardBody } from '../../../../../components/card';
+import ComboboxControl from '../../../../../components/combobox-control';
 import FlashMessage, { reloadWithFlashMessage } from '../../../../../components/flash-message';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
@@ -143,41 +143,14 @@ export default function PreferencesLanguageScreen() {
 					: undefined;
 
 				return (
-					<UIField.Root>
-						<UIField.Label>{ field.label }</UIField.Label>
-						<Combobox.Root
-							items={ languagesAsOptions }
-							value={ languagesAsOptions.find( ( option ) => option.value === locale ) ?? null }
-							onValueChange={ ( option ) => {
-								if ( option ) {
-									onChange( { [ field.id ]: option.value } );
-								}
-							} }
-							autoHighlight
-						>
-							<Combobox.InputGroup>
-								<Combobox.Input
-									placeholder={ __( 'Select a language' ) }
-									onFocus={ ( event ) => event.currentTarget.select() }
-								/>
-							</Combobox.InputGroup>
-							<Combobox.Popup>
-								<Combobox.Empty>{ __( 'No results found.' ) }</Combobox.Empty>
-								<Combobox.List>
-									<Combobox.ListBody>
-										<Combobox.Collection>
-											{ ( option: LanguageOption ) => (
-												<Combobox.Item key={ option.value } value={ option }>
-													<Combobox.ItemLabel>{ option.label }</Combobox.ItemLabel>
-												</Combobox.Item>
-											) }
-										</Combobox.Collection>
-									</Combobox.ListBody>
-								</Combobox.List>
-							</Combobox.Popup>
-						</Combobox.Root>
-						{ helpText && <UIField.Details>{ helpText }</UIField.Details> }
-					</UIField.Root>
+					<ComboboxControl
+						label={ field.label }
+						value={ locale }
+						options={ languagesAsOptions }
+						onChange={ ( value ) => onChange( { [ field.id ]: value } ) }
+						help={ helpText }
+						placeholder={ __( 'Select a language' ) }
+					/>
 				);
 			},
 		},
