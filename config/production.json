@@ -164,7 +164,7 @@
 		"site-spec/build-wow-blocks-first": false,
 		"site-spec/build-wow-streaming": true,
 		"site-spec/design-candidates": true,
-		"site-spec/example-runs": false,
+		"site-spec/example-runs": true,
 		"site-spec/preview-build": false,
 		"site-starters/directory": false,
 		"ssr/prefetch-timebox": true,
