@@ -10,7 +10,7 @@ import {
 	StarterPreviewDock,
 	type PreviewDevice,
 } from 'calypso/site-starters/components/starter-preview-dock';
-import { StarterPrompt } from 'calypso/site-starters/components/starter-prompt';
+import { StarterPrompt, type StarterAnswer } from 'calypso/site-starters/components/starter-prompt';
 import type { SiteStarterQuestion } from '@automattic/api-core';
 
 import './style.scss';
@@ -21,6 +21,7 @@ type StarterPreviewModalProps = {
 	src: string;
 	previewUrl: string;
 	questions: SiteStarterQuestion[];
+	answered?: StarterAnswer[];
 	device: PreviewDevice;
 	onDeviceChange: ( device: PreviewDevice ) => void;
 	onClose: () => void;
@@ -37,6 +38,7 @@ export function StarterPreviewModal( {
 	src,
 	previewUrl,
 	questions,
+	answered,
 	device,
 	onDeviceChange,
 	onClose,
@@ -115,6 +117,7 @@ export function StarterPreviewModal( {
 						className="site-starter-preview-modal__ask"
 						slug={ slug }
 						questions={ questions }
+						answered={ answered }
 					/>
 					<StarterActions
 						className="site-starter-preview-modal__start"

@@ -1,6 +1,7 @@
 import { BaseControl, TextControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Fragment, useId } from 'react';
+import TextareaAutosize from 'calypso/components/textarea-autosize';
 import { getBuildQuestionTitle } from 'calypso/site-starters/lib/build-questions';
 import type { SiteStarterQuestion, SiteStarterQuestionType } from '@automattic/api-core';
 
@@ -46,11 +47,13 @@ function QuestionLabel( { label, required }: Pick< SiteStarterQuestion, 'label' 
 function QuestionField( {
 	question,
 	index,
+	submitted,
 	value,
 	onChange,
 }: {
 	question: SiteStarterQuestion;
 	index: number;
+	submitted: boolean;
 	value: string;
 	onChange: ( value: string ) => void;
 } ) {
@@ -59,7 +62,7 @@ function QuestionField( {
 	const help = question.help || undefined;
 	const placeholder = question.placeholder || undefined;
 	const type = question.type;
-	const name = `answers[${ index }][answer]`;
+	const name = submitted ? `answers[${ index }][answer]` : undefined;
 
 	switch ( type ) {
 		case 'text':
@@ -83,17 +86,19 @@ function QuestionField( {
 			// Not TextareaControl, which ignores `id`.
 			return (
 				<BaseControl id={ id } label={ label } help={ help }>
-					<textarea
+					<TextareaAutosize
 						className="site-starter-questions__textarea"
 						id={ id }
 						name={ name }
 						maxLength={ 2000 }
-						rows={ 4 }
+						rows={ 2 }
 						placeholder={ placeholder }
 						required={ question.required }
 						aria-describedby={ help ? `${ id }__help` : undefined }
 						value={ value }
-						onChange={ ( event ) => onChange( event.target.value ) }
+						onChange={ ( event: React.ChangeEvent< HTMLTextAreaElement > ) =>
+							onChange( event.target.value )
+						}
 					/>
 				</BaseControl>
 			);
@@ -108,13 +113,28 @@ type StarterQuestionsProps = {
 	questions: SiteStarterQuestion[];
 	answers: StarterAnswers;
 	onChange: ( id: string, value: string ) => void;
+	/** Where these fields start in the submitted answers, when a form splits them into groups. */
+	startIndex?: number;
+	legend?: string;
+	/** Beside the legend, like a link to more questions. */
+	legendAction?: React.ReactNode;
+	/** False when the fields sit outside the form, in a dialog, and the form posts their answers itself. */
+	submitted?: boolean;
 };
 
 /**
  * The starter's questions, in order. Required answers are checked when the user starts from the
  * starter, not while they type.
  */
-export function StarterQuestions( { questions, answers, onChange }: StarterQuestionsProps ) {
+export function StarterQuestions( {
+	questions,
+	answers,
+	onChange,
+	startIndex = 0,
+	legend = __( 'Tell us about your site' ),
+	legendAction,
+	submitted = true,
+}: StarterQuestionsProps ) {
 	const supported = getSupportedQuestions( questions );
 
 	if ( ! supported.length ) {
@@ -124,23 +144,30 @@ export function StarterQuestions( { questions, answers, onChange }: StarterQuest
 	return (
 		<fieldset className="site-starter-questions">
 			<legend className="site-starter-questions__legend">
-				{ __( 'Tell us about your site' ) }
+				<span>{ legend }</span>
+				{ legendAction }
 			</legend>
-			{ supported.map( ( question, index ) => (
-				<Fragment key={ question.id }>
-					<input
-						type="hidden"
-						name={ `answers[${ index }][title]` }
-						value={ getBuildQuestionTitle( question ) }
-					/>
-					<QuestionField
-						question={ question }
-						index={ index }
-						value={ answers[ question.id ] ?? '' }
-						onChange={ ( value ) => onChange( question.id, value ) }
-					/>
-				</Fragment>
-			) ) }
+			{ supported.map( ( question, position ) => {
+				const index = startIndex + position;
+				return (
+					<Fragment key={ question.id }>
+						{ submitted && (
+							<input
+								type="hidden"
+								name={ `answers[${ index }][title]` }
+								value={ getBuildQuestionTitle( question ) }
+							/>
+						) }
+						<QuestionField
+							question={ question }
+							index={ index }
+							submitted={ submitted }
+							value={ answers[ question.id ] ?? '' }
+							onChange={ ( value ) => onChange( question.id, value ) }
+						/>
+					</Fragment>
+				);
+			} ) }
 		</fieldset>
 	);
 }

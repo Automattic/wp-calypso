@@ -10,9 +10,15 @@
 	margin: 0;
 	padding: 0;
 	border: 0;
+
 }
 
 .site-starter-questions__legend {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 16px;
+	width: 100%;
 	margin-bottom: 16px;
 	padding: 0;
 	font-family: $font-sf-pro-display;
