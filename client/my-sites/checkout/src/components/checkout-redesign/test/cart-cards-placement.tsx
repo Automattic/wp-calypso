@@ -140,6 +140,37 @@ describe( 'Where the cart cards go', () => {
 			expect( window.sessionStorage.getItem( 'checkout-redesign-signup-cart' ) ).toBeTruthy();
 		}
 	);
+	it.each( [
+		[ 'single_page_signup', 1280, true ],
+		[ 'single_page_signup', 400, true ],
+		[ 'faster_to_pay', 1280, false ],
+	] as const )( 'loads %s at %ipx in its own layout: %s', async ( variant, width, isSignup ) => {
+		const isUnified = variant === 'single_page_signup';
+		// The cart never arrives, so the loading screen stays.
+		const { container } = render(
+			<ViewportWidthProvider value={ width }>
+				<MockCheckout
+					initialCart={ { ...getBasicCart(), products: [] } }
+					useUndefinedSiteId={ isUnified }
+					cartKey={ isUnified ? 'no-user' : undefined }
+					setCart={ () => new Promise( () => {} ) }
+					additionalProps={ {
+						checkoutRedesignPreview: { variant, includeGiftsAndRenewals: false },
+						sitelessCheckoutType: isUnified ? 'unified' : undefined,
+						isLoggedOutCart: isUnified,
+						productAliasFromUrl: 'personal',
+					} }
+				/>
+			</ViewportWidthProvider>
+		);
+		const has = ( selector: string ) => !! container.querySelector( selector );
+		expect( has( '.is-single-page-signup' ) ).toBe( isSignup );
+		expect( has( '.checkout-main-content .checkout-redesign-loading' ) ).toBe( isSignup );
+		expect( has( '.checkout-sidebar-content .checkout-redesign-loading' ) ).toBe( isSignup );
+		expect( has( '.checkout__main-title' ) ).toBe( ! isSignup );
+		expect( has( '.checkout-loading-sidebar' ) ).toBe( ! isSignup );
+	} );
+
 	it( 'is the summary in Variant 1, with no list of items beside them', async () => {
 		const { container, ...cards } = await renderArm( 'faster_to_pay', 1280 );
 		expect( cards ).toEqual( { count: 1, isInSummary: true, isInForm: false } );

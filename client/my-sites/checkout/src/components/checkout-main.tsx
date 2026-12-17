@@ -554,6 +554,12 @@ export default function CheckoutMain( {
 	} );
 	const checkoutRedesignVariant = checkoutRedesign.variant;
 	const isSignup = checkoutRedesignVariant === 'single_page_signup';
+	// The arm waits for the cart. Until then a signup address already gets
+	// signup's loading screen; if the cart turns out not to fit, control takes over.
+	const shownVariant =
+		signupPlan && checkoutRedesign.source === 'pending'
+			? 'single_page_signup'
+			: checkoutRedesignVariant;
 	const canSaveCart =
 		isSignup &&
 		! isInitialCartLoading &&
@@ -1066,14 +1072,12 @@ export default function CheckoutMain( {
 						paymentProcessors={ paymentProcessors }
 						isLoading={ isCheckoutPageLoading }
 						isValidating={ isCartPendingUpdate }
-						theme={
-							checkoutRedesignVariant === 'control' ? theme : getCheckoutRedesignTheme( theme )
-						}
+						theme={ shownVariant === 'control' ? theme : getCheckoutRedesignTheme( theme ) }
 						selectFirstAvailablePaymentMethod
 						initiallySelectedPaymentMethodId={ initiallySelectedPaymentMethodId }
 					>
 						<CheckoutRedesignIdeasContext.Provider
-							value={ getCheckoutRedesignIdeas( checkoutRedesignVariant ) }
+							value={ getCheckoutRedesignIdeas( shownVariant ) }
 						>
 							<CheckoutMainContent
 								loadingHeader={
@@ -1088,7 +1092,7 @@ export default function CheckoutMain( {
 								isWrongAccountRenewal={ isWrongAccountRenewal }
 								isNonRenewableDomain={ isNonRenewableDomain }
 								isInitialCartLoading={ isInitialCartLoading }
-								checkoutRedesignVariant={ checkoutRedesignVariant }
+								checkoutRedesignVariant={ shownVariant }
 								addItemToCart={ addItemAndLog }
 								changeSelection={ changeSelection }
 								countriesList={ countriesList }
