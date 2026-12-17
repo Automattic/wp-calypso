@@ -4,7 +4,7 @@
 import { siteStarterQuery, siteStartersQuery } from '@automattic/api-queries';
 import { LocaleProvider } from '@automattic/i18n-utils';
 import { QueryClient } from '@tanstack/react-query';
-import { act, fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useMediaQuery } from '@wordpress/compose';
 import { useState } from 'react';
@@ -496,6 +496,38 @@ describe( 'SiteStarterDetails', () => {
 		);
 
 		expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'closes the full preview with the browser’s Back button and stays on the starter', async () => {
+		const routerListener = vi.fn();
+		window.addEventListener( 'popstate', routerListener );
+		renderDetails();
+
+		await userEvent.click( screen.getByRole( 'button', { name: 'Full preview' } ) );
+		await screen.findByRole( 'dialog', { name: 'Full preview of Neighbourhood bakery' } );
+
+		act( () => window.history.back() );
+
+		await waitFor( () => expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument() );
+		expect( screen.getByRole( 'heading', { name: 'Neighbourhood bakery' } ) ).toBeVisible();
+		expect( routerListener ).not.toHaveBeenCalled();
+		window.removeEventListener( 'popstate', routerListener );
+	} );
+
+	it( 'leaves the full preview’s history entry when the dialog closes', async () => {
+		renderDetails();
+
+		await userEvent.click( screen.getByRole( 'button', { name: 'Full preview' } ) );
+		const dialog = await screen.findByRole( 'dialog' );
+		const entry = window.history.state?.siteStarterFullPreview;
+		expect( entry ).toEqual( expect.any( String ) );
+
+		await userEvent.click(
+			within( dialog ).getByRole( 'button', { name: 'Back to Neighbourhood bakery' } )
+		);
+
+		expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
+		await waitFor( () => expect( window.history.state?.siteStarterFullPreview ).not.toBe( entry ) );
 	} );
 
 	it( 'shows screenshots instead of a preview without a preview URL, cover first', async () => {
