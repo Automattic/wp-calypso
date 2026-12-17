@@ -84,6 +84,31 @@ describe( 'usePreviewSite', () => {
 		}
 	);
 
+	it.each( [
+		'https://example.com',
+		'https://wpcomstaging.com.example.com',
+		'https://notwpcomstaging.com',
+		'http://rise.wpcomstaging.com',
+	] )( 'does not show, or lead to, a preview at %s', async ( URL ) => {
+		vi.mocked( fetchClaimablePreviewSite ).mockResolvedValue( { ...UNLAUNCHED, URL } );
+		const { result } = render( 123 );
+
+		await waitFor( () => expect( result.current.isLoading ).toBe( false ) );
+		expect( result.current.previewSite ).toBeUndefined();
+	} );
+
+	it( 'shows a preview that is still at its wordpress.com address', async () => {
+		vi.mocked( fetchClaimablePreviewSite ).mockResolvedValue( {
+			...UNLAUNCHED,
+			URL: 'https://rise.wordpress.com',
+		} );
+		const { result } = render( 123 );
+
+		await waitFor( () =>
+			expect( result.current.previewSite?.address ).toBe( 'rise.wordpress.com' )
+		);
+	} );
+
 	it( 'does not offer a launched site, which is no preview', async () => {
 		vi.mocked( fetchClaimablePreviewSite ).mockResolvedValue( {
 			ID: 123,

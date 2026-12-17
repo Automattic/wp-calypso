@@ -2,6 +2,10 @@ import { claimablePreviewSiteQuery } from '@automattic/api-queries';
 import config from '@automattic/calypso-config';
 import { useQuery } from '@tanstack/react-query';
 
+/** Where previews live. Checkout shows, frames and goes back to nothing else. */
+const isPreviewAddress = ( { protocol, hostname }: URL ) =>
+	protocol === 'https:' && /\.(wpcomstaging|wordpress)\.com$/.test( hostname );
+
 export interface PreviewSite {
 	blogId: number;
 	title: string;
@@ -15,8 +19,8 @@ export interface PreviewSite {
 
 /**
  * The preview site checkout is claiming. None when the flag is off, or when this browser
- * can't claim it, it can't be read or it has already launched: checkout then goes on without
- * showing it, and the claim, which comes before the charge, has the last word.
+ * can't claim it, it can't be read, it has already launched or it isn't at an address of
+ * ours: checkout then goes on without showing it, and the claim, which comes before the charge, has the last word.
  */
 export function usePreviewSite( blogId: number | undefined ): {
 	previewSite: PreviewSite | undefined;
@@ -26,10 +30,11 @@ export function usePreviewSite( blogId: number | undefined ): {
 		...claimablePreviewSiteQuery( blogId ?? 0 ),
 		enabled: !! blogId && config.isEnabled( 'checkout/claim-preview' ),
 	} );
-	if ( data?.launch_status !== 'unlaunched' ) {
+	const url = data?.launch_status === 'unlaunched' ? new URL( data.URL ) : undefined;
+	if ( ! data || ! url || ! isPreviewAddress( url ) ) {
 		return { previewSite: undefined, isLoading };
 	}
-	const address = new URL( data.URL ).host;
+	const address = url.host;
 	return {
 		previewSite: { blogId: data.ID, title: data.name || address, address, url: data.URL },
 		isLoading,
