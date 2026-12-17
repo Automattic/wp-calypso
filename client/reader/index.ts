@@ -40,6 +40,7 @@ import {
 	exportList,
 	listListing,
 } from './list/controller';
+import { readerNext } from './next/controller';
 import { onThisDay } from './on-this-day/controller';
 import { SHELVES_RETIRED_PATH } from './shelves-retired/constants';
 import { redirectMeToCurrentUser, userProfile } from './user-profile/controller';
@@ -69,6 +70,21 @@ export default async function (): Promise< void > {
 
 	// On This Day
 	page( '/reader/on-this-day', redirectLoggedOut, sidebar, onThisDay, makeLayout, clientRender );
+
+	// Read followed posts one at a time, full screen
+	if ( config.isEnabled( 'reader/next' ) ) {
+		page(
+			[
+				'/reader/next',
+				'/reader/next/feeds/:feed(\\d+)/posts/:post(\\d+)',
+				'/reader/next/blogs/:blog(\\d+)/posts/:post(\\d+)',
+			],
+			redirectLoggedOut,
+			readerNext,
+			makeLayout,
+			clientRender
+		);
+	}
 
 	if ( config.isEnabled( 'reader/four-for-four' ) ) {
 		page(
