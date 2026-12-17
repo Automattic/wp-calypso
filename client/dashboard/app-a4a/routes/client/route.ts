@@ -4,7 +4,7 @@ import { redirectAsNotAllowed } from '../../../app/router/redirect';
 import { rootRoute } from '../../../app/router/root';
 
 // `/client` – parent route that guards every agency-client route (blocks agency users).
-export const agencyClientRoute = createRoute( {
+export const clientRoute = createRoute( {
 	getParentRoute: () => rootRoute,
 	path: 'client',
 	beforeLoad: async ( { cause } ) => {

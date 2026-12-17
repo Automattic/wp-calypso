@@ -6,7 +6,7 @@ import Breadcrumbs from '../../../../../app/breadcrumbs';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 
-export default function McpReadToolsScreen() {
+export default function AgencyAIReadScreen() {
 	const recordTracksEvent = useRecordMcpTracksEvent();
 	const { settings, isSaving, save } = useMcpSettings();
 

@@ -5,7 +5,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
-import AgencyPartnerDirectoryDetails from '..';
+import PartnerDirectoryDetailsScreen from '..';
 import PartnerDirectoryDetailsContent from '../../../../../agency/partner-directory/details/details-content';
 import { PARTNER_DIRECTORY_ROUTE } from '../../../../../agency/partner-directory/paths';
 import { NavigationBlockerRegistry } from '../../../../../app/navigation-blocker';
@@ -86,13 +86,13 @@ beforeEach( () => {
 	nock.cleanAll();
 } );
 
-describe( '<AgencyPartnerDirectoryDetails>', () => {
+describe( '<PartnerDirectoryDetailsScreen>', () => {
 	test( 'shows validation errors when saving an empty profile', async () => {
 		mockAgency();
 		mockCountryRegions();
 		mockPreferences();
 
-		render( <AgencyPartnerDirectoryDetails /> );
+		render( <PartnerDirectoryDetailsScreen /> );
 
 		await userEvent.click( await screen.findByRole( 'button', { name: 'Save public profile' } ) );
 
@@ -109,7 +109,7 @@ describe( '<AgencyPartnerDirectoryDetails>', () => {
 		mockCountryRegions();
 		mockPreferences();
 
-		render( <AgencyPartnerDirectoryDetails /> );
+		render( <PartnerDirectoryDetailsScreen /> );
 
 		expect( await screen.findByRole( 'textbox', { name: 'Company name' } ) ).toHaveValue(
 			'Test Agency'
@@ -124,7 +124,7 @@ describe( '<AgencyPartnerDirectoryDetails>', () => {
 		mockCountryRegions();
 		mockPreferences();
 
-		render( <AgencyPartnerDirectoryDetails /> );
+		render( <PartnerDirectoryDetailsScreen /> );
 
 		const bio = await screen.findByRole( 'textbox', { name: 'Company bio' } );
 		expect( screen.getByRole( 'link', { name: 'Cancel' } ) ).toBeVisible();
@@ -169,7 +169,7 @@ describe( '<AgencyPartnerDirectoryDetails>', () => {
 
 		const { router } = render(
 			<>
-				<AgencyPartnerDirectoryDetails />
+				<PartnerDirectoryDetailsScreen />
 				<NavigationBlockerRegistry />
 			</>
 		);

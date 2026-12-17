@@ -16,7 +16,7 @@ import { TipaltiPayoutSettings } from '../../../agency/earn/payout-settings/tipa
 import { PageHeader } from '../../../components/page-header';
 import PageLayout from '../../../components/page-layout';
 import { Text } from '../../../components/text';
-import { earnPayoutSettingsRoute } from './route';
+import { payoutSettingsRoute } from './route';
 
 function PaymentStatusBadge( { agencyId }: { agencyId: number } ) {
 	const { data: payee } = useQuery( tipaltiPayeeQuery( agencyId ) );
@@ -34,11 +34,11 @@ function PaymentStatusBadge( { agencyId }: { agencyId: number } ) {
 	);
 }
 
-export default function EarnPayoutSettings() {
+export default function PayoutSettingsScreen() {
 	// The embedded Tipalti form adds entries to the browser history, so Back links to the
 	// page this one was opened from instead of stepping back through them. Without one (the
 	// sidebar link), it goes to Referrals, where the sidebar's Earn item lands.
-	const { from } = earnPayoutSettingsRoute.useSearch();
+	const { from } = payoutSettingsRoute.useSearch();
 	const { data: agency } = useQuery( activeAgencyQuery() );
 	const agencyId = agency?.id ?? 0;
 

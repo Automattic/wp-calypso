@@ -4,7 +4,7 @@ import { __ } from '@wordpress/i18n';
 import { agencySiteRoute } from '../../../route';
 import { agencySitePerformanceBackendRoute } from '../route';
 
-export const agencySitePerformanceBackendRequestDetailRoute = createRoute( {
+export const agencySitePerformanceBackendRequestsRoute = createRoute( {
 	head: () => ( { meta: [ { title: __( 'Request' ) } ] } ),
 	getParentRoute: () => agencySitePerformanceBackendRoute,
 	path: 'requests',
@@ -26,11 +26,10 @@ export const agencySitePerformanceBackendRequestDetailRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../../../../../../app-dotcom/routes/sites/site/performance/backend/requests' ).then(
 		( d ) =>
-			createLazyRoute( 'agency-site-performance-backend-request-detail' )( {
+			createLazyRoute( 'agency-site-performance-backend-requests' )( {
 				component: () => {
 					const { siteSlug } = agencySiteRoute.useParams();
-					const { method, route, bucket } =
-						agencySitePerformanceBackendRequestDetailRoute.useSearch();
+					const { method, route, bucket } = agencySitePerformanceBackendRequestsRoute.useSearch();
 					return (
 						<d.default siteSlug={ siteSlug } method={ method } route={ route } bucket={ bucket } />
 					);

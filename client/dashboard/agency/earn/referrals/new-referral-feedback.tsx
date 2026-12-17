@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { earnReferralsRoute } from '../../../app-a4a/routes/referrals/route';
+import { referralsRoute } from '../../../app-a4a/routes/referrals/route';
 import { MilestoneFeedbackModal, useMilestoneFeedback } from '../../feedback';
 
 /**
@@ -8,8 +8,7 @@ import { MilestoneFeedbackModal, useMilestoneFeedback } from '../../feedback';
  * skipped it, here or in the previous dashboard, are not asked again.
  */
 export default function NewReferralFeedback() {
-	const { new_referral_order_email: email, flow_type: referralFlow } =
-		earnReferralsRoute.useSearch();
+	const { new_referral_order_email: email, flow_type: referralFlow } = referralsRoute.useSearch();
 	const { shouldAsk } = useMilestoneFeedback( 'referral-completed' );
 	// The answer is saved in the background; until it lands, `shouldAsk` still says yes.
 	const [ isClosed, setIsClosed ] = useState( false );

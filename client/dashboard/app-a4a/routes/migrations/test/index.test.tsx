@@ -7,7 +7,7 @@
 import { screen } from '@testing-library/react';
 import nock from 'nock';
 import { render } from '../../../../test-utils';
-import EarnMigrations from '../index';
+import MigrationsScreen from '../index';
 
 // Empty-state copy rendered by MigrationsCommissionsContent when there are no
 // tagged sites (regardless of eligibility).
@@ -38,7 +38,7 @@ function mockTaggedSites() {
 		.reply( 200, [] );
 }
 
-describe( '<EarnMigrations>', () => {
+describe( '<MigrationsScreen>', () => {
 	beforeEach( () => {
 		// Baseline endpoints the dashboard providers resolve on mount.
 		nock( 'https://public-api.wordpress.com' )
@@ -62,7 +62,7 @@ describe( '<EarnMigrations>', () => {
 		mockAgency();
 		mockTaggedSites();
 
-		render( <EarnMigrations /> );
+		render( <MigrationsScreen /> );
 
 		expect( await screen.findByText( EMPTY_STATE_HEADING ) ).toBeVisible();
 		expect( await screen.findByRole( 'button', { name: TAG_SITES_BUTTON } ) ).toBeVisible();
@@ -72,7 +72,7 @@ describe( '<EarnMigrations>', () => {
 		mockAgency( '2025-08-11' );
 		mockTaggedSites();
 
-		render( <EarnMigrations /> );
+		render( <MigrationsScreen /> );
 
 		expect( await screen.findByText( EMPTY_STATE_HEADING ) ).toBeVisible();
 		expect( screen.queryByRole( 'button', { name: TAG_SITES_BUTTON } ) ).not.toBeInTheDocument();

@@ -44,7 +44,7 @@ function getBenefitLinks( hasProspectReports: boolean, hasReports: boolean ) {
 	return hasReports ? BENEFIT_LINKS_WITH_AMPLIFY_REPORTS : BENEFIT_LINKS_WITH_AMPLIFY;
 }
 
-export default function AgencyTiers() {
+export default function TiersScreen() {
 	const { data: agency } = useQuery( activeAgencyQuery() );
 	const { recordTracksEvent } = useAnalytics();
 	const { openContactForm } = useContactSupport();

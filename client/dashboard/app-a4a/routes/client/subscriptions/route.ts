@@ -1,13 +1,13 @@
 import { createRoute, createLazyRoute } from '@tanstack/react-router';
-import { agencyClientRoute } from '../route';
+import { clientRoute } from '../route';
 
 // `/client/subscriptions` – agency client subscriptions overview
-export const agencyClientSubscriptionsRoute = createRoute( {
-	getParentRoute: () => agencyClientRoute,
+export const clientSubscriptionsRoute = createRoute( {
+	getParentRoute: () => clientRoute,
 	path: 'subscriptions',
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'agency-client-subscriptions' )( {
+		createLazyRoute( 'client-subscriptions' )( {
 			component: d.default,
 		} )
 	)

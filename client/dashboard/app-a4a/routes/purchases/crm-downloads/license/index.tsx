@@ -26,7 +26,7 @@ import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import { Text } from '../../../../../components/text';
 import { TextSkeleton } from '../../../../../components/text-skeleton';
-import { marketplacePurchasesCrmDownloadsRoute } from './route';
+import { purchasesCrmDownloadsRoute } from './route';
 import type { JetpackCrmExtension } from '@automattic/api-core';
 
 const JETPACK_CRM_APP_URL =
@@ -211,7 +211,7 @@ export function CrmDownloadsContent( { licenseKey }: { licenseKey: string } ) {
 	);
 }
 
-export default function CrmDownloads() {
-	const { licenseKey } = marketplacePurchasesCrmDownloadsRoute.useParams();
+export default function PurchasesCrmDownloadsScreen() {
+	const { licenseKey } = purchasesCrmDownloadsRoute.useParams();
 	return <CrmDownloadsContent licenseKey={ licenseKey } />;
 }

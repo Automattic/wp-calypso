@@ -11,23 +11,23 @@ import {
 	canSwitchAgencyDashboard,
 } from '../../agency/lib/dashboard-opt-in';
 import { isAgencyApproved } from '../../agency/marketplace/is-agency-approved';
-import { mcpRoute } from '../../app-a4a/routes/agency/ai/route';
+import { agencyAIRoute } from '../../app-a4a/routes/agency/ai/route';
 import { agencyTeamRoute } from '../../app-a4a/routes/agency/team/route';
 import { devToolsRoute } from '../../app-a4a/routes/dev-tools/route';
-import { learnRoute } from '../../app-a4a/routes/library/route';
+import { libraryRoute } from '../../app-a4a/routes/library/route';
 import {
 	getMarketplaceSections,
 	isMarketplaceSectionAvailable,
 } from '../../app-a4a/routes/marketplace/route';
-import { earnMigrationsRoute } from '../../app-a4a/routes/migrations/route';
-import { agencyPartnerDirectoryRoute } from '../../app-a4a/routes/partner-directory/route';
-import { earnPayoutSettingsRoute } from '../../app-a4a/routes/payout-settings/route';
-import { agencyAmplifyRoute } from '../../app-a4a/routes/prospect-reports/route';
-import { earnReferralsRoute } from '../../app-a4a/routes/referrals/route';
+import { migrationsRoute } from '../../app-a4a/routes/migrations/route';
+import { partnerDirectoryRoute } from '../../app-a4a/routes/partner-directory/route';
+import { payoutSettingsRoute } from '../../app-a4a/routes/payout-settings/route';
+import { prospectReportsRoute } from '../../app-a4a/routes/prospect-reports/route';
+import { referralsRoute } from '../../app-a4a/routes/referrals/route';
 import { hasAnyCapability, isRouteAllowedByCapabilities } from '../../app-a4a/routes/route';
 import { agencySitesRoute } from '../../app-a4a/routes/sites/route';
-import { agencyTiersRoute } from '../../app-a4a/routes/tiers/route';
-import { earnWooPaymentsRoute } from '../../app-a4a/routes/woopayments/route';
+import { tiersRoute } from '../../app-a4a/routes/tiers/route';
+import { wooPaymentsRoute } from '../../app-a4a/routes/woopayments/route';
 import { SidebarExpandableMenuItem, SidebarMenuItem } from '../../components/sidebar-menu';
 import { useAnalytics } from '../analytics';
 import { useAppContext } from '../context';
@@ -35,11 +35,7 @@ import type { AnyRoute } from '@tanstack/react-router';
 
 // The Earn sections in sidebar order. A function for the same reason as
 // `getMarketplaceSections()`.
-export const getEarnSectionRoutes = () => [
-	earnReferralsRoute,
-	earnWooPaymentsRoute,
-	earnPayoutSettingsRoute,
-];
+export const getEarnSectionRoutes = () => [ referralsRoute, wooPaymentsRoute, payoutSettingsRoute ];
 
 export default function AgencySidebar() {
 	const { supports } = useAppContext();
@@ -59,25 +55,25 @@ export default function AgencySidebar() {
 	const canAccessPlugins =
 		!! supports.agency.plugins && hasAnyCapability( capabilities, 'a4a_read_managed_sites' );
 	const canAccessDevTools = !! supports.agency.devTools && canAccess( devToolsRoute );
-	const canAccessMigrations = !! supports.agency.earn && canAccess( earnMigrationsRoute );
-	const canAccessAmplify = !! supports.agency.amplify && canAccess( agencyAmplifyRoute );
+	const canAccessMigrations = !! supports.agency.earn && canAccess( migrationsRoute );
+	const canAccessAmplify = !! supports.agency.amplify && canAccess( prospectReportsRoute );
 	const accessibleMarketplaceSections = getMarketplaceSections().filter( ( section ) =>
 		isMarketplaceSectionAvailable( section, agencySupports, capabilities )
 	);
-	const canAccessLibrary = !! supports.agency.learn && canAccess( learnRoute );
+	const canAccessLibrary = !! supports.agency.learn && canAccess( libraryRoute );
 	const canAccessPartnerDirectory =
-		!! supports.agency.partnerDirectory && canAccess( agencyPartnerDirectoryRoute );
-	const canAccessTiers = !! supports.agency.tiers && canAccess( agencyTiersRoute );
+		!! supports.agency.partnerDirectory && canAccess( partnerDirectoryRoute );
+	const canAccessTiers = !! supports.agency.tiers && canAccess( tiersRoute );
 	const canAccessPayoutSettings =
-		canAccess( earnPayoutSettingsRoute ) && isAgencyApproved( activeAgency );
+		canAccess( payoutSettingsRoute ) && isAgencyApproved( activeAgency );
 	const canAccessEarn =
 		!! supports.agency.earn &&
 		( canAccessPayoutSettings ||
 			getEarnSectionRoutes().some(
-				( route ) => route !== earnPayoutSettingsRoute && canAccess( route )
+				( route ) => route !== payoutSettingsRoute && canAccess( route )
 			) );
 	const canAccessTeam = !! supports.agency.team && canAccess( agencyTeamRoute );
-	const canAccessMcp = !! supports.agency.mcp && canAccess( mcpRoute );
+	const canAccessMcp = !! supports.agency.mcp && canAccess( agencyAIRoute );
 	const canAccessBilling =
 		!! supports.agency.billing && hasAnyCapability( capabilities, 'a4a_jetpack_licensing' );
 
@@ -163,10 +159,10 @@ export default function AgencySidebar() {
 					to="/referrals"
 					activePaths={ [ '/woopayments' ] }
 				>
-					{ canAccess( earnReferralsRoute ) && (
+					{ canAccess( referralsRoute ) && (
 						<SidebarMenuItem to="/referrals">{ __( 'Referrals' ) }</SidebarMenuItem>
 					) }
-					{ canAccess( earnWooPaymentsRoute ) && (
+					{ canAccess( wooPaymentsRoute ) && (
 						<SidebarMenuItem to="/woopayments">{ __( 'WooPayments' ) }</SidebarMenuItem>
 					) }
 					{ canAccessPayoutSettings && (

@@ -12,7 +12,7 @@ const AGENCY_ID = 123;
 
 const mockUseSearch = vi.fn();
 vi.mock( '../../../../app-a4a/routes/referrals/route', () => ( {
-	earnReferralsRoute: { useSearch: () => mockUseSearch() },
+	referralsRoute: { useSearch: () => mockUseSearch() },
 } ) );
 
 function mockApi( feedback: Record< string, unknown > = {} ) {

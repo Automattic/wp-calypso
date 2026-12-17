@@ -5,7 +5,7 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { render } from '../../../../../test-utils';
-import AgencyTeam from '../index';
+import AgencyTeamScreen from '../index';
 
 const API = 'https://public-api.wordpress.com';
 const AGENCY_ID = 123;
@@ -32,12 +32,12 @@ function mockTeam( approvalStatus: string ) {
 }
 
 async function clickInvite() {
-	render( <AgencyTeam /> );
+	render( <AgencyTeamScreen /> );
 	const user = userEvent.setup();
 	await user.click( await screen.findByRole( 'button', { name: 'Invite a team member' } ) );
 }
 
-describe( '<AgencyTeam>', () => {
+describe( '<AgencyTeamScreen>', () => {
 	test( 'shows the approval gate instead of the invite form to a pending agency', async () => {
 		mockTeam( 'pending' );
 

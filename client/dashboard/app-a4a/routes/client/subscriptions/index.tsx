@@ -3,7 +3,7 @@ import FlashMessage from '../../../../components/flash-message';
 import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
 
-export default function AgencyClientSubscriptions() {
+export default function ClientSubscriptionsScreen() {
 	return (
 		<PageLayout
 			header={

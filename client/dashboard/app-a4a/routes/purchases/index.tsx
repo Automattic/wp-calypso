@@ -46,11 +46,11 @@ import PageLayout from '../../../components/page-layout';
 import RouterLinkButton from '../../../components/router-link-button';
 import { DEFAULT_CONFIG } from '../../../sites/site-list/dataviews/views';
 import { hasAnyCapability } from '../route';
-import { marketplacePurchasesRoute } from './route';
+import { purchasesRoute } from './route';
 import type { JetpackLicense } from '@automattic/api-core';
 import type { View } from '@wordpress/dataviews';
 
-export default function MarketplacePurchases() {
+export default function PurchasesScreen() {
 	const locale = useLocale();
 	const { recordTracksEvent } = useAnalytics();
 	const { data: agency } = useQuery( activeAgencyQuery() );
@@ -58,7 +58,7 @@ export default function MarketplacePurchases() {
 	const canRevoke = hasAnyCapability( agency?.user?.capabilities ?? [], 'a4a_revoke_licenses' );
 	const isAgencyOwner = agency?.user?.role === OWNER_ROLE;
 	const pressableUsageLimit = usePressableUsageLimit( agency );
-	const currentSearchParams = marketplacePurchasesRoute.useSearch();
+	const currentSearchParams = purchasesRoute.useSearch();
 	useCheckoutReturn();
 
 	const { view, updateView, resetView } = usePersistentView( {

@@ -103,7 +103,7 @@ const getPurchaseFields = ( products?: AgencyProduct[] ): Field< PurchaseItem >[
 	},
 ];
 
-export default function ReferralOverview() {
+export default function ReferralScreen() {
 	const locale = useLocale();
 	const { referral, agencyId } = useReferral();
 	const { data: commissionPayout, isLoading: isLoadingCommissionPayout } = useQuery(

@@ -55,7 +55,7 @@ function AcceptInviteWaiting() {
 	return <LoadingLogo className="wpcom-site__logo" />;
 }
 
-export default function AcceptTeamInvite( {
+export default function TeamInviteAcceptScreen( {
 	agencyId,
 	inviteId,
 	secret,

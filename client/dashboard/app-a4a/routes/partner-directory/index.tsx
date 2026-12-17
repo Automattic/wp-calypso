@@ -9,7 +9,7 @@ import {
 import { useAnalytics } from '../../../app/analytics';
 import { useHelpCenter } from '../../../app/help-center';
 
-export default function AgencyPartnerDirectory() {
+export default function PartnerDirectoryScreen() {
 	const { data: agency } = useQuery( activeAgencyQuery() );
 	const { recordTracksEvent } = useAnalytics();
 	const { setShowHelpCenter, setNavigateToRoute } = useHelpCenter();

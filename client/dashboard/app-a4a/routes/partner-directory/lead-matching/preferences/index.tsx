@@ -51,7 +51,7 @@ const toComparable = ( formData: LeadMatchingFormData ) =>
  * Every lead matching question on one page, with one Save that goes back to
  * the Lead matching tab.
  */
-export default function AgencyPartnerDirectoryLeadMatchingPreferences() {
+export default function PartnerDirectoryLeadMatchingPreferencesScreen() {
 	const { data: agency } = useQuery( activeAgencyQuery() );
 	const { data: leadMatching } = useQuery( agencyLeadMatchingQuery( agency?.id ?? 0 ) );
 

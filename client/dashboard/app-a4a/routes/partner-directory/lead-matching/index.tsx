@@ -5,7 +5,7 @@ import LeadMatchingSummary from '../../../../agency/partner-directory/lead-match
 import PartnerDirectoryPage from '../../../../agency/partner-directory/partner-directory-page';
 import { useAnalytics } from '../../../../app/analytics';
 
-export default function AgencyPartnerDirectoryLeadMatching() {
+export default function PartnerDirectoryLeadMatchingScreen() {
 	const { data: agency } = useQuery( activeAgencyQuery() );
 	const { data: leadMatching } = useQuery( agencyLeadMatchingQuery( agency?.id ?? 0 ) );
 	const { recordTracksEvent } = useAnalytics();

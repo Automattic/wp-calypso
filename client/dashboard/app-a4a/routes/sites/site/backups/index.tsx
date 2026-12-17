@@ -9,10 +9,10 @@ import {
 import { agencySiteRoute } from '../route';
 import { agencySiteBackupDownloadRoute } from './backup/download/route';
 import { agencySiteBackupRestoreRoute } from './backup/restore/route';
-import { agencySiteBackupDetailRoute } from './backup/route';
+import { agencySiteBackupRoute } from './backup/route';
 import { agencySiteBackupsIndexRoute } from './route';
 
-export default function AgencySiteBackupsListPage() {
+export default function AgencySiteBackupsScreen() {
 	const { siteSlug } = agencySiteRoute.useParams();
 	const router = useRouter();
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
@@ -31,7 +31,7 @@ export default function AgencySiteBackupsListPage() {
 			selectBackup: ( id ) =>
 				id
 					? router.navigate( {
-							to: agencySiteBackupDetailRoute.fullPath,
+							to: agencySiteBackupRoute.fullPath,
 							params: { siteSlug, rewindId: id },
 							search: ( query: Record< string, string > ) => query,
 						} )
