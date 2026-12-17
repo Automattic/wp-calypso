@@ -33,6 +33,7 @@ const NO_PLUGINS_ERROR_CODE = 'rest_cannot_view_plugins';
 
 const getInstallStarterQueryKey = ( siteId: SiteId ) => [ 'woo-bundle-install-starter', siteId ];
 const getInstallMutationKey = ( siteId: SiteId ) => [ 'woo-bundle-install', siteId ];
+const getTransferAwaitedQueryKey = ( siteId: SiteId ) => [ 'woo-bundle-transfer-awaited', siteId ];
 
 const transferCompletedStates: ReadonlyArray< string | null | undefined > = [
 	transferStates.COMPLETE,
@@ -81,6 +82,16 @@ export function useBundlePluginInstall( siteId: SiteId, pluginSlug: string ) {
 		enabled: false,
 		meta: { persist: false },
 	} );
+	// The starter card's wait for its transfer, shared so that the other cards stay blocked until a
+	// status read reports the transfer. That read can come several polls after the response.
+	const { data: isTransferAwaited } = useQuery< boolean >( {
+		queryKey: getTransferAwaitedQueryKey( siteId ),
+		queryFn: () => false,
+		initialData: false,
+		staleTime: Infinity,
+		enabled: false,
+		meta: { persist: false },
+	} );
 
 	const [ isPolling, setIsPolling ] = useState( false );
 	const [ isPollingAfterTransfer, setIsPollingAfterTransfer ] = useState( false );
@@ -104,6 +115,7 @@ export function useBundlePluginInstall( siteId: SiteId, pluginSlug: string ) {
 				setIsPolling( true );
 			}
 			if ( response.status === 'transferring' ) {
+				queryClient.setQueryData( getTransferAwaitedQueryKey( siteId ), true );
 				setHasTransferTimedOut( false );
 				setTransferWaitStartedAt( Date.now() );
 				setAwaitedTransferId( response.transfer_id ?? null );
@@ -152,6 +164,15 @@ export function useBundlePluginInstall( siteId: SiteId, pluginSlug: string ) {
 			dispatch( requestSite( siteId ) );
 		}
 	}, [ isPollingAfterTransfer, isPolling, dispatch, siteId ] );
+
+	// The wait ends on a completed or failed status, on its timeout, or when the card unmounts.
+	useEffect( () => {
+		if ( ! isWaitingForTransfer ) {
+			return;
+		}
+
+		return () => queryClient.setQueryData( getTransferAwaitedQueryKey( siteId ), false );
+	}, [ isWaitingForTransfer, queryClient, siteId ] );
 
 	// The status query stops polling when its own deadline passes, and a retry of the same
 	// transfer does not restart that deadline. The wait needs a poll that lasts as long as it does.
@@ -254,7 +275,7 @@ export function useBundlePluginInstall( siteId: SiteId, pluginSlug: string ) {
 	// The other cards cannot install while one card moves the site to Atomic. Without a starter,
 	// the page loaded during the move, and every card shows the spinner.
 	const isBlockedByOtherCard =
-		( isSiteTransferring || isOtherInstallPending ) &&
+		( isSiteTransferring || isOtherInstallPending || isTransferAwaited ) &&
 		installStarterSlug !== null &&
 		installStarterSlug !== pluginSlug &&
 		! isOwnInstallRunning;
