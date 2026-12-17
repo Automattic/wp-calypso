@@ -328,12 +328,32 @@ describe( 'Where the cart cards go', () => {
 			}
 		);
 
-		it.each( arrivals )(
-			'leads back to the search when nothing was handed over, at %ipx (signed in = %s)',
-			async ( width, isSignedIn ) => {
+		it.each( [ 1280, 400 ] )(
+			'leaves an already signed-in buyer on the existing checkout at %ipx',
+			async ( width ) => {
+				window.localStorage.setItem( 'shoppingCart', JSON.stringify( [ planWithoutDomain ] ) );
+				const { container } = renderDomainSignup( {
+					width,
+					isSignedIn: true,
+					setCart: async () => ( { ...getBasicCart(), products: [ planWithoutDomain ] } ),
+				} );
+				expect(
+					await screen.findByText( planWithoutDomain.product_name, {
+						selector: '.checkout-line-item__title',
+					} )
+				).toBeVisible();
+				expect( container.querySelector( '.is-domain-signup' ) ).toBeNull();
+				expect( screen.queryByText( 'You have no items in your cart' ) ).not.toBeInTheDocument();
+				window.localStorage.removeItem( 'shoppingCart' );
+			}
+		);
+
+		it.each( [ 1280, 400 ] )(
+			'leads back to the search when nothing was handed over, at %ipx',
+			async ( width ) => {
 				const onLeave = vi.fn();
 				const setCart = vi.fn< SetCart >( async () => domainCart );
-				renderDomainSignup( { width, isSignedIn, setCart, onLeave } );
+				renderDomainSignup( { width, isSignedIn: false, setCart, onLeave } );
 
 				expect( await screen.findByText( 'You have no items in your cart' ) ).toBeVisible();
 				await userEvent.click( screen.getByRole( 'button', { name: 'Go back' } ) );

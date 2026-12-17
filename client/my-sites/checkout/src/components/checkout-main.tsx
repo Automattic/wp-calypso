@@ -19,6 +19,7 @@ import { useCheckoutMigrationIntroductoryOfferSticker } from 'calypso/data/site-
 import { recordAddEvent } from 'calypso/lib/analytics/cart';
 import PageViewTracker from 'calypso/lib/analytics/page-view-tracker';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
+import { readDomainSignupCart } from 'calypso/lib/domain-signup-cart';
 import { isWcMobileApp } from 'calypso/lib/mobile-app';
 import useSiteDomains from 'calypso/my-sites/checkout/src/hooks/use-site-domains';
 import useActOnceOnStrings from '../hooks/use-act-once-on-strings';
@@ -306,15 +307,21 @@ export default function CheckoutMain( {
 		purchaseId,
 		isGiftPurchase,
 	} );
-	const domainSignupRequested = isRequestedDomainSignup( {
-		...checkoutContext,
-		preview: checkoutRedesignPreview,
-		cartKey,
-		sitelessCheckoutType,
-		productAlias: productAliasFromUrl,
-		purchaseId,
-		isGiftPurchase,
-	} );
+	const [ hasDomainHandoff ] = useState(
+		() =>
+			checkoutRedesignPreview?.variant === 'single_page_signup_domains' && !! readDomainSignupCart()
+	);
+	const domainSignupRequested =
+		isRequestedDomainSignup( {
+			...checkoutContext,
+			preview: checkoutRedesignPreview,
+			cartKey,
+			sitelessCheckoutType,
+			productAlias: productAliasFromUrl,
+			purchaseId,
+			isGiftPurchase,
+		} ) &&
+		( ( ! user && isLoggedOutCart ) || hasDomainHandoff );
 	const preview =
 		( checkoutRedesignPreview?.variant === 'single_page_signup' && ! signupPlan ) ||
 		( checkoutRedesignPreview?.variant === 'single_page_signup_domains' && ! domainSignupRequested )
