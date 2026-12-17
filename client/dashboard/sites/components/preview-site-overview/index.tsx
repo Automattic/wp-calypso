@@ -75,16 +75,20 @@ function ShareDropdown( { shareUrl, onCopy }: { shareUrl: string; onCopy: () => 
 }
 
 /**
- * The preview site in a small window, scaled to fit, that scrolls under the pointer, under a line
- * saying who can see it, with Share beside it.
+ * A picture of the preview site in a small window, scaled to fit, that opens the site when clicked,
+ * under a line saying who can see it, with Share beside it.
  */
 function PreviewSiteWindow( {
 	url,
+	viewUrl,
 	shareUrl,
+	onView,
 	onCopyShareLink,
 }: {
 	url: string;
+	viewUrl: string;
 	shareUrl?: string;
+	onView: () => void;
 	onCopyShareLink: () => void;
 } ) {
 	const [ resizeListener, { width } ] = useResizeObserver();
@@ -109,9 +113,17 @@ function PreviewSiteWindow( {
 							scale={ scale }
 							width={ PREVIEW_WIDTH }
 							height={ PREVIEW_HEIGHT }
-							interactive
 						/>
 					) }
+					<a
+						className="preview-site-overview__window-link"
+						href={ viewUrl }
+						target="_blank"
+						rel="noopener noreferrer"
+						aria-hidden="true"
+						tabIndex={ -1 }
+						onClick={ onView }
+					/>
 				</div>
 			</div>
 		</VStack>
@@ -312,7 +324,9 @@ export default function PreviewSiteOverview( {
 						<VStack className="preview-site-overview__media" spacing={ 3 }>
 							<PreviewSiteWindow
 								url={ shareUrl ?? site.URL }
+								viewUrl={ viewUrl }
 								shareUrl={ shareUrl }
+								onView={ () => recordClick( 'view_site' ) }
 								onCopyShareLink={ onCopyShareLink }
 							/>
 						</VStack>
