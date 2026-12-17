@@ -193,6 +193,46 @@ describe( 'WordPressMigration', () => {
 		);
 	} );
 
+	test( 'activates the plugin Jetpack already installed on an earlier attempt', async () => {
+		const jetpackConfiguration = {
+			...configuration,
+			available_source_connections: [
+				{
+					...configuration.available_source_connections[ 0 ],
+					can_install_via_jetpack: true,
+					jetpack_install_blog_id: 777,
+				},
+			],
+		};
+		mockApi().get( statusPath ).query( true ).reply( 200, migration( 'not_started' ) );
+		mockApi().get( configurePath ).query( true ).reply( 200, jetpackConfiguration ).persist();
+		mockApi().post( '/rest/v1.2/sites/777/plugins/wpcom-migration/install' ).reply( 400, {
+			error: 'plugin_already_installed',
+			message: 'The plugin is already installed',
+		} );
+		mockApi()
+			.get( '/rest/v1.2/sites/777/plugins' )
+			.query( true )
+			.reply( 200, {
+				plugins: [
+					{ slug: 'wpcom-migration', id: 'wpcom-migration/wpcom_migration', active: false },
+				],
+			} );
+		const activate = mockApi()
+			.post( '/rest/v1.2/sites/777/plugins/wpcom-migration%2Fwpcom_migration', { active: true } )
+			.reply( 200, { slug: 'wpcom-migration', active: true } );
+
+		render( <WordPressMigration site={ site } />, { queryClient } );
+
+		const button = await screen.findByRole( 'button', { name: 'Install the plugin' } );
+		await waitFor( () => expect( button ).toBeEnabled() );
+		await userEvent.click( button );
+
+		expect( await screen.findByText( 'Plugin installed' ) ).toBeVisible();
+		expect( activate.isDone() ).toBe( true );
+		expect( screen.queryByText( 'We couldn’t install the plugin' ) ).not.toBeInTheDocument();
+	} );
+
 	test( 'walks through connecting the source, then follows the migration once it starts', async () => {
 		mockApi().get( statusPath ).query( true ).reply( 200, migration( 'not_started' ) );
 		mockApi().get( configurePath ).query( true ).reply( 200, configuration );

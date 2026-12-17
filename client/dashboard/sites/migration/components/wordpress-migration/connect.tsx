@@ -1,11 +1,12 @@
 import {
 	sitePluginActivateMutation,
+	sitePluginsQuery,
 	sitePluginInstallMutation,
 	siteWordPressMigrationConfigurationQuery,
 	siteWordPressMigrationConfigureMutation,
 	siteWordPressMigrationRunMutation,
 } from '@automattic/api-queries';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@wordpress/components';
 import { useInstanceId } from '@wordpress/compose';
 import { createInterpolateElement } from '@wordpress/element';
@@ -67,7 +68,9 @@ export function Connect( {
 	const jetpackBlogId = connectionOption?.can_install_via_jetpack
 		? connectionOption.jetpack_install_blog_id
 		: null;
-	const isInstalling = installPlugin.isPending || activatePlugin.isPending;
+	const queryClient = useQueryClient();
+	const [ isLookingForPlugin, setIsLookingForPlugin ] = useState( false );
+	const isInstalling = installPlugin.isPending || activatePlugin.isPending || isLookingForPlugin;
 	const hasInstalled = activatePlugin.isSuccess;
 	const installError = installPlugin.error ?? activatePlugin.error;
 	const isConnected = !! connectionOption?.connected;
@@ -84,16 +87,34 @@ export function Connect( {
 			{ onSuccess: () => run.mutate( {} ) }
 		);
 
+	const activateInstalled = ( blogId: number, pluginId: string ) =>
+		activatePlugin.mutate( { siteId: blogId, pluginId }, { onSuccess: () => refetch() } );
+
 	const installViaJetpack = ( blogId: number ) =>
 		installPlugin.mutate(
 			{ siteId: blogId, pluginId: MIGRATION_PLUGIN_SLUG },
 			{
 				// The install replies with the plugin's file in `name`, and without an `id`.
-				onSuccess: ( { id, name } ) =>
-					activatePlugin.mutate(
-						{ siteId: blogId, pluginId: id ?? name },
-						{ onSuccess: () => refetch() }
-					),
+				onSuccess: ( { id, name } ) => activateInstalled( blogId, id ?? name ),
+				// An earlier attempt may have installed it without activating it: activate what's there.
+				onError: async () => {
+					setIsLookingForPlugin( true );
+					try {
+						const { plugins } = await queryClient.fetchQuery( {
+							...sitePluginsQuery( blogId ),
+							staleTime: 0,
+						} );
+						const existing = plugins.find( ( { slug } ) => slug === MIGRATION_PLUGIN_SLUG );
+						if ( existing ) {
+							installPlugin.reset();
+							activateInstalled( blogId, existing.id ?? existing.name );
+						}
+					} catch {
+						// The install's own error stays on screen.
+					} finally {
+						setIsLookingForPlugin( false );
+					}
+				},
 			}
 		);
 
@@ -204,7 +225,7 @@ export function Connect( {
 					) }
 				</Notice>
 			) }
-			{ ( installPlugin.isError || activatePlugin.isError ) && (
+			{ ( installPlugin.isError || activatePlugin.isError ) && ! isLookingForPlugin && (
 				<Notice variant="error" title={ __( 'We couldn’t install the plugin' ) }>
 					<Stack direction="column" gap="xs">
 						{ installError && <span>{ installError.message }</span> }
