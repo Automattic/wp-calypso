@@ -44,7 +44,7 @@ export function TryThemeLoading( { stage, themeName, screenshot, variationPrevie
 			status = __( 'Opening your site…' );
 			break;
 		default:
-			status = __( 'Setting up your site…' );
+			status = __( 'Laying the foundations…' );
 	}
 
 	let image = <div className="try-theme-loading__screenshot is-placeholder" />;
