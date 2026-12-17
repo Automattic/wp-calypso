@@ -18,6 +18,7 @@ type StarterActionsProps = {
 	formId?: string;
 	onCustomize?: () => void;
 	className?: string;
+	variant?: 'primary' | 'secondary';
 	children?: React.ReactNode;
 };
 
@@ -26,6 +27,7 @@ export function StarterActions( {
 	formId,
 	onCustomize,
 	className,
+	variant = 'primary',
 	children,
 }: StarterActionsProps ) {
 	const recordSiteStartersEvent = useRecordSiteStartersEvent();
@@ -33,7 +35,7 @@ export function StarterActions( {
 	const props = {
 		__next40pxDefaultSize: true,
 		className: clsx( 'site-starter-actions__start', className ),
-		variant: 'primary' as const,
+		variant,
 		children: children ?? __( 'Start with this design' ),
 	};
 
