@@ -36,6 +36,7 @@
 		"checkout/redesign-2026": false,
 		"checkout/redesign-2026-qa": false,
 		"checkout/single-page-signup": false,
+		"checkout/single-page-signup-domains": false,
 		"checkout/stripe-upi": true,
 		"cookie-banner": false,
 		"current-site/domain-warning": false,

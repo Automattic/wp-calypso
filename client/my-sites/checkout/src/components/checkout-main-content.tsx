@@ -523,6 +523,7 @@ export default function CheckoutMainContent( {
 	isWrongAccountRenewal,
 	isNonRenewableDomain,
 	isInitialCartLoading,
+	hasNoDomainsToBuy,
 	checkoutRedesignVariant,
 	loadingHeader,
 	onStepChanged,
@@ -550,6 +551,11 @@ export default function CheckoutMainContent( {
 	isWrongAccountRenewal: boolean;
 	isNonRenewableDomain: boolean;
 	isInitialCartLoading: boolean;
+	/**
+	 * Domain signup opened without the search's domains. The signed-out cart can
+	 * still hold older items, which aren't what the buyer came for.
+	 */
+	hasNoDomainsToBuy: boolean;
 	checkoutRedesignVariant: CheckoutRedesignVariant;
 	loadingHeader?: ReactNode;
 	showSitePreview?: boolean;
@@ -884,6 +890,7 @@ export default function CheckoutMainContent( {
 	}
 
 	if (
+		hasNoDomainsToBuy ||
 		shouldShowEmptyCartPage( {
 			responseCart,
 			areWeRedirecting: isRemovingProductFromCart,
@@ -932,7 +939,10 @@ export default function CheckoutMainContent( {
 		<WPCheckoutSidebarContent className="checkout-sidebar-content">
 			{ isLoading &&
 				( redesignIdeas.isSignup ? (
-					<SignupLoadingSummary isLargeViewport={ isLargeViewport } />
+					<SignupLoadingSummary
+						isLargeViewport={ isLargeViewport }
+						hasPlan={ ! redesignIdeas.isDomainSignup }
+					/>
 				) : (
 					<LoadingSidebarContent />
 				) ) }
@@ -1280,7 +1290,8 @@ export default function CheckoutMainContent( {
 										clearDomainContactErrorMessages,
 										translate,
 										shouldDisplayValidationErrors,
-										getCheckoutUrl
+										getCheckoutUrl,
+										redesignIdeas.isDomainSignup
 									);
 									if ( validationResponse ) {
 										// When the contact details change, update the VAT details on the server.

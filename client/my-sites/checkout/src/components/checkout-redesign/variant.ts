@@ -1,4 +1,5 @@
 import config from '@automattic/calypso-config';
+import { hasDomainSignupProducts } from 'calypso/lib/domain-signup-cart';
 import { getSignupPlan, hasSignupProducts } from './signup-plans';
 import type { CartKey, ResponseCart, SitelessCheckoutType } from '@automattic/shopping-cart';
 
@@ -6,6 +7,9 @@ export const CHECKOUT_REDESIGN_FLAG = 'checkout/redesign-2026';
 
 /** Turns on single-page signup's preview. Separate from `CHECKOUT_REDESIGN_FLAG`. */
 export const SINGLE_PAGE_SIGNUP_FLAG = 'checkout/single-page-signup';
+
+/** Turns on single-page signup for domains without a plan. Separate from both. */
+export const DOMAIN_SIGNUP_FLAG = 'checkout/single-page-signup-domains';
 
 /**
  * QA only, never production: with `?checkout_redesign_qa=1` beside a preview
@@ -20,7 +24,7 @@ export function canPreviewGiftsAndRenewals( search: string ): boolean {
 	const variant = getRequestedCheckoutRedesignVariant( search );
 	return (
 		variant !== null &&
-		variant !== 'single_page_signup' &&
+		! getCheckoutRedesignIdeas( variant ).isSignup &&
 		config.isEnabled( CHECKOUT_REDESIGN_QA_FLAG ) &&
 		new URLSearchParams( search ).get( CHECKOUT_REDESIGN_QA_QUERY_ARG ) === '1'
 	);
@@ -35,7 +39,11 @@ export function canPreviewGiftsAndRenewals( search: string ): boolean {
 export const CHECKOUT_REDESIGN_QUERY_ARG = 'checkout_redesign';
 
 export type CheckoutRedesignVariant =
-	'control' | 'faster_to_pay' | 'price_clarity' | 'single_page_signup';
+	| 'control'
+	| 'faster_to_pay'
+	| 'price_clarity'
+	| 'single_page_signup'
+	| 'single_page_signup_domains';
 
 /**
  * The arms, named as the ExPlat experiment's variations. Single-page signup
@@ -57,16 +65,31 @@ export function canPreviewSignup() {
 	return config.isEnabled( SINGLE_PAGE_SIGNUP_FLAG );
 }
 
+/** Whether the flag an arm needs is on. Without a preview, it's the experiment's. */
+export function isVariantFlagOn( variant?: CheckoutRedesignVariant ) {
+	switch ( variant ) {
+		case 'single_page_signup':
+			return canPreviewSignup();
+		case 'single_page_signup_domains':
+			return config.isEnabled( DOMAIN_SIGNUP_FLAG );
+		default:
+			return config.isEnabled( CHECKOUT_REDESIGN_FLAG );
+	}
+}
+
 /**
  * Signup has its own flag. The experiment flag governs the other previews.
  */
 export function getRequestedCheckoutRedesignVariant(
 	search: string
 ): CheckoutRedesignVariant | null {
-	const values = new URLSearchParams( search ).getAll( CHECKOUT_REDESIGN_QUERY_ARG );
+	const params = new URLSearchParams( search );
+	const values = params.getAll( CHECKOUT_REDESIGN_QUERY_ARG );
 	const value = values[ 0 ];
 	if ( value === 'signup' ) {
-		return values.length === 1 && canPreviewSignup() ? 'single_page_signup' : null;
+		const variant =
+			params.get( 'isDomainOnly' ) === '1' ? 'single_page_signup_domains' : 'single_page_signup';
+		return values.length === 1 && isVariantFlagOn( variant ) ? variant : null;
 	}
 	if ( ! config.isEnabled( CHECKOUT_REDESIGN_FLAG ) || config( 'env_id' ) === 'production' ) {
 		return null;
@@ -93,9 +116,7 @@ export function getCheckoutRedesignPreview( search: string ): CheckoutRedesignPr
 	return { variant, includeGiftsAndRenewals: canPreviewGiftsAndRenewals( search ) };
 }
 
-// Cart preparation runs before the server can confirm the contents of the cart.
-// Signed in or out, it's the cart for no site, not a site's.
-export function getRequestedSignupPlan( request: {
+type SignupRequest = {
 	preview: CheckoutRedesignPreview | null;
 	cartKey: CartKey;
 	sitelessCheckoutType?: SitelessCheckoutType;
@@ -106,20 +127,44 @@ export function getRequestedSignupPlan( request: {
 	isGravatarDomain: boolean;
 	isWooMobileApp: boolean;
 	signupFlowName?: string | null;
-} ) {
+};
+
+/**
+ * What both kinds of signup need. Signed in or out, it's the cart for no site,
+ * not a site's.
+ */
+function isNewPurchaseWithoutSite( request: SignupRequest ) {
+	return (
+		typeof request.cartKey !== 'number' &&
+		! request.purchaseId &&
+		! request.isGiftPurchase &&
+		! request.isJetpackNotAtomic &&
+		! request.isGravatarDomain &&
+		! request.isWooMobileApp
+	);
+}
+
+// Cart preparation runs before the server can confirm the contents of the cart,
+// so these two go by the request alone.
+export function isRequestedDomainSignup( request: SignupRequest ): boolean {
+	return (
+		request.preview?.variant === 'single_page_signup_domains' &&
+		isVariantFlagOn( 'single_page_signup_domains' ) &&
+		request.sitelessCheckoutType === 'domainonly' &&
+		! request.productAlias &&
+		isNewPurchaseWithoutSite( request ) &&
+		( ! request.signupFlowName || request.signupFlowName === 'domain' )
+	);
+}
+
+export function getRequestedSignupPlan( request: SignupRequest ) {
 	if ( request.preview?.variant !== 'single_page_signup' || ! canPreviewSignup() ) {
 		return undefined;
 	}
-	if ( request.sitelessCheckoutType !== 'unified' || typeof request.cartKey === 'number' ) {
-		return undefined;
-	}
 	if (
-		request.purchaseId ||
-		request.isGiftPurchase ||
-		request.isJetpackNotAtomic ||
-		request.isGravatarDomain ||
-		request.isWooMobileApp ||
-		request.signupFlowName
+		request.sitelessCheckoutType !== 'unified' ||
+		request.signupFlowName ||
+		! isNewPurchaseWithoutSite( request )
 	) {
 		return undefined;
 	}
@@ -175,7 +220,12 @@ export function isEligibleForCheckoutRedesign( {
 	if ( signupFlowName === 'copy-site' || signupFlowName === 'onboarding-pm' ) {
 		return false;
 	}
-	if ( previewVariant === 'single_page_signup' ) {
+	if ( previewVariant === 'single_page_signup_domains' ) {
+		// `isRequestedDomainSignup` has already settled everything but the cart.
+		if ( ! hasDomainSignupProducts( responseCart.products ) ) {
+			return false;
+		}
+	} else if ( previewVariant === 'single_page_signup' ) {
 		if (
 			sitelessCheckoutType !== 'unified' ||
 			signupFlowName ||
@@ -198,7 +248,10 @@ export function isEligibleForCheckoutRedesign( {
 	if ( hasBundle || mergeable.length > 1 ) {
 		return false;
 	}
-	if ( includeGiftsAndRenewals && previewVariant !== 'single_page_signup' ) {
+	if (
+		includeGiftsAndRenewals &&
+		! getCheckoutRedesignIdeas( previewVariant ?? 'control' ).isSignup
+	) {
 		return true;
 	}
 	if ( responseCart.is_gift_purchase ) {
@@ -213,6 +266,8 @@ const CLASS_NAMES: Record< CheckoutRedesignVariant, string | undefined > = {
 	price_clarity: 'checkout-redesign is-price-clarity',
 	// Variant 1's styles, with its own on top (single-page-signup.scss).
 	single_page_signup: 'checkout-redesign is-faster-to-pay is-single-page-signup',
+	single_page_signup_domains:
+		'checkout-redesign is-faster-to-pay is-single-page-signup is-domain-signup',
 };
 
 /**
@@ -255,8 +310,10 @@ export interface CheckoutRedesignIdeas {
 	hasStepScreens: boolean;
 	/** The summary lists each item as a short row, then the totals and the step's button. */
 	hasSummaryRows: boolean;
-	/** Buying creates the account and the site: the legal line says so, and a domain can be picked before there's a site. */
+	/** Buying creates the account, and with a plan the site: the legal line says so, and a domain can be picked before there's a site. */
 	isSignup: boolean;
+	/** Signup for domains alone: no plan to show, and no site to set up. */
+	isDomainSignup: boolean;
 }
 
 const EXPERIMENT_IDEAS = {
@@ -277,6 +334,7 @@ const EXPERIMENT_IDEAS = {
 		hasStepScreens: false,
 		hasSummaryRows: false,
 		isSignup: false,
+		isDomainSignup: false,
 	},
 	faster_to_pay: {
 		isOnePage: true,
@@ -295,6 +353,7 @@ const EXPERIMENT_IDEAS = {
 		hasStepScreens: false,
 		hasSummaryRows: false,
 		isSignup: false,
+		isDomainSignup: false,
 	},
 	price_clarity: {
 		isOnePage: false,
@@ -313,19 +372,26 @@ const EXPERIMENT_IDEAS = {
 		hasStepScreens: true,
 		hasSummaryRows: true,
 		isSignup: false,
+		isDomainSignup: false,
 	},
+};
+
+const SIGNUP_IDEAS = {
+	...EXPERIMENT_IDEAS.faster_to_pay,
+	hasSummaryRows: true,
+	// Pay is there in its place, with the total on it.
+	hasPinnedTotals: false,
+	isSignup: true,
 };
 
 const IDEAS: Record< CheckoutRedesignVariant, CheckoutRedesignIdeas > = {
 	...EXPERIMENT_IDEAS,
 	// Variant 1 with the cart on the left. What it changes goes here, behind an
 	// idea, so the experiment's arms stay as they are.
-	single_page_signup: {
-		...EXPERIMENT_IDEAS.faster_to_pay,
-		hasSummaryRows: true,
-		// Pay is there in its place, with the total on it.
-		hasPinnedTotals: false,
-		isSignup: true,
+	single_page_signup: SIGNUP_IDEAS,
+	single_page_signup_domains: {
+		...SIGNUP_IDEAS,
+		isDomainSignup: true,
 	},
 };
 
