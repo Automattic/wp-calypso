@@ -26,7 +26,7 @@ export type SiteGenerationStep = {
 };
 
 export type SiteGenerationFailureReason =
-	'missing-parameters' | 'timed-out' | 'build-failed' | 'editor-unavailable';
+	'missing-parameters' | 'timed-out' | 'build-failed' | 'editor-unavailable' | 'home-unavailable';
 
 export type SiteGenerationState = {
 	status: 'working' | 'failed';
@@ -49,7 +49,8 @@ const DSL_GENERATION_TIMEOUT_MS = 5 * 60 * 1000;
 const STEP_TIMER_STORAGE_PREFIX = 'site-generation-step-timer-v1';
 
 type GenerationFailure =
-	{ reason: 'timed-out' | 'editor-unavailable' } | { reason: 'build-failed'; ui: BuildWowUi };
+	| { reason: 'timed-out' | 'editor-unavailable' | 'home-unavailable' }
+	| { reason: 'build-failed'; ui: BuildWowUi };
 
 function getStoredObservedAt(
 	siteIdentifier: string,
@@ -191,16 +192,20 @@ export function useSiteGeneration( {
 				window.clearTimeout( generationTimeout );
 				clearStoredStepTimer( siteIdentifier );
 				const isLocalBuild = Boolean( getBuildWowApiOverride() );
+				const isStarter = response.starter_home_url !== undefined;
 				const previewUrl = isPreview ? getPreviewUrlFromStatus( response.preview_url ) : null;
-				const destination = isLocalBuild
-					? null
-					: ( previewUrl ?? getEditorUrlFromStatus( response.site_editor_url, source ) );
-				if ( ! isLocalBuild && ! destination ) {
-					setFailure( { reason: 'editor-unavailable' } );
-					return;
+				let destination = null;
+				if ( ! isLocalBuild ) {
+					destination = isStarter
+						? getPreviewUrlFromStatus( response.starter_home_url )
+						: ( previewUrl ?? getEditorUrlFromStatus( response.site_editor_url, source ) );
+					if ( ! destination ) {
+						setFailure( { reason: isStarter ? 'home-unavailable' : 'editor-unavailable' } );
+						return;
+					}
 				}
 				setHostState( 'ready' );
-				setCompletionTarget( isLocalBuild || previewUrl ? 'preview' : 'editor' );
+				setCompletionTarget( isLocalBuild || isStarter || previewUrl ? 'preview' : 'editor' );
 				if ( lastStreamInfo ) {
 					const finalStreamInfo = lastStreamInfo;
 					setStreamInfo( ( previous ) =>
