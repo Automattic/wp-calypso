@@ -101,6 +101,7 @@ export default function WpcomTierTable( {
 				enableHiding: false,
 				render: ( { item } ) => (
 					<RadioControl
+						className="dashboard-marketplace-hosting__plan-radio"
 						label={ __( 'Sites' ) }
 						hideLabelFromVision
 						// One name across the rows makes them a single radio group: arrow keys

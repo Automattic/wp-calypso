@@ -431,7 +431,16 @@ export default function WpcomSection( {
 													}
 												/>
 											</div>
-											<Stack direction="column" gap="xs" align="flex-start">
+											<Stack
+												direction="column"
+												gap="xs"
+												align="flex-start"
+												className={
+													hasVolumeTiers
+														? 'dashboard-marketplace-hosting__unit-price-with-discount'
+														: undefined
+												}
+											>
 												<UnitPrice
 													amount={ pricing.pricePerUnit }
 													currency={ plan.currency }

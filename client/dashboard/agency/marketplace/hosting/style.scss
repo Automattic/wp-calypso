@@ -248,6 +248,20 @@
 	flex-shrink: 0;
 }
 
+// The table cell clips what overflows it, which cut the radio's focus ring at
+// the start edge; the padding gives the ring room.
+.dashboard-marketplace-hosting__plan-radio {
+	padding-inline-start: 4px;
+}
+
+// A tiered plan shows the struck price and discount badge under the unit price
+// once a tier is reached; the room stays reserved so the nudge and table below
+// don't move when it appears.
+.dashboard-marketplace-hosting__unit-price-with-discount {
+	// Price 18px, badge 24px and the 4px gap.
+	min-block-size: 46px;
+}
+
 // The savings column of the WordPress.com tier table.
 .dashboard-marketplace-hosting__tier-discount {
 	font-size: 12px;

@@ -109,6 +109,7 @@ export default function PressablePlanTable( {
 				render: ( { item } ) => (
 					<Stack gap="sm" align="center" justify="flex-start" wrap="wrap">
 						<RadioControl
+							className="dashboard-marketplace-hosting__plan-radio"
 							label={ __( 'Plan' ) }
 							hideLabelFromVision
 							// One name across the rows makes them a single radio group: arrow keys
