@@ -503,7 +503,7 @@ function PaymentMethodIcon( { paymentMethod }: { paymentMethod: StoredPaymentMet
 }
 
 function PaymentMethodTitle( { paymentMethod }: { paymentMethod: StoredPaymentMethod } ) {
-	return <Text>{ paymentMethod.name }</Text>;
+	return <Text variant="heading-md">{ paymentMethod.name }</Text>;
 }
 
 function PaymentMethodExpiry( { paymentMethod }: { paymentMethod: StoredPaymentMethod } ) {

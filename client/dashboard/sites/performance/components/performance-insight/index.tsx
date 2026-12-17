@@ -60,11 +60,13 @@ export const PerformanceInsightTitle = ( {
 					alignment={ isMediumScreen ? 'flex-start' : 'center' }
 					direction={ isMediumScreen ? 'column' : 'row' }
 				>
-					<Text>{ insight.title }</Text>
+					<Text variant="heading-md">{ insight.title }</Text>
 					{ insight.displayValue && (
 						<>
-							{ ! isMediumScreen && <Text>&nbsp;&minus;&nbsp;</Text> }
-							<Text intent={ intent }>{ insight.displayValue }</Text>
+							{ ! isMediumScreen && <Text variant="heading-md">&nbsp;&minus;&nbsp;</Text> }
+							<Text variant="heading-md" intent={ intent }>
+								{ insight.displayValue }
+							</Text>
 						</>
 					) }
 				</HStack>

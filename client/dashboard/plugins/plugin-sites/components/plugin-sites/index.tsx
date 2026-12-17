@@ -5,7 +5,6 @@ import { Link } from '@wordpress/ui';
 import { Card, CardBody, CardHeader } from '../../../../components/card';
 import { Notice } from '../../../../components/notice';
 import { SectionHeader } from '../../../../components/section-header';
-import { Text } from '../../../../components/text';
 import { TextBlur } from '../../../../components/text-blur';
 import { PluginIcon } from '../../../components/plugin-icon';
 import { usePlugin } from '../../../hooks/use-plugin';
@@ -49,11 +48,7 @@ export const PluginSites = ( { selectedPluginSlug }: { selectedPluginSlug: strin
 			return isLoadingPlugin ? selectedPluginSlug : __( 'Plugin not found' );
 		};
 
-		return (
-			<TextBlur isBlurred={ ! plugin && isLoadingPlugin }>
-				<Text>{ text() }</Text>
-			</TextBlur>
-		);
+		return <TextBlur isBlurred={ ! plugin && isLoadingPlugin }>{ text() }</TextBlur>;
 	};
 
 	const description = () => {
