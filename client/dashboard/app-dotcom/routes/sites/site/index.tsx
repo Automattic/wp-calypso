@@ -326,9 +326,7 @@ export default function SiteOverviewScreen( {
 					isPreview={ Boolean( site.plan?.is_free ) }
 				/>
 			) }
-			{ preview.isPaused && (
-				<PausedPreviewOverview site={ site } viewUrl={ `/sites/${ site.slug }/paused` } />
-			) }
+			{ preview.isPaused && <PausedPreviewOverview site={ site } /> }
 			{ ! showImportProgress && ! showImportFailed && preview.expiresAt && ! preview.isPaused && (
 				<PreviewSiteOverview
 					site={ site }

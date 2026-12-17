@@ -136,7 +136,6 @@ import { siteMigrationOverviewAssistedRoute } from './sites/site/migration-overv
 import { siteMigrationOverviewRoute } from './sites/site/migration-overview/route';
 import { siteMigrationOverviewShareAccessRoute } from './sites/site/migration-overview/share-access/route';
 import { siteMonitoringRoute } from './sites/site/monitoring/route';
-import { sitePausedRoute } from './sites/site/paused/route';
 import { sitePerformanceBackendDatabaseRoute } from './sites/site/performance/backend/database/route';
 import { sitePerformanceBackendExternalRequestsRoute } from './sites/site/performance/backend/external-requests/route';
 import { sitePerformanceBackendRequestsRoute } from './sites/site/performance/backend/requests/route';
@@ -368,7 +367,6 @@ export const createSitesRoutes = () => {
 		siteOverviewRoute,
 		siteCriticalErrorRoute,
 		siteTrialEndedRoute,
-		sitePausedRoute,
 		siteBuildingInProgressRoute,
 		siteMigrationOverviewRoute,
 		siteMigrationOverviewAssistedRoute,

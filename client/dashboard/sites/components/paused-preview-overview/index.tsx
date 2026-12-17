@@ -26,17 +26,8 @@ import './style.scss';
 
 const RESUMABLE_MS = 90 * 24 * 60 * 60 * 1000;
 
-/**
- * Prototype: the callout for a preview site that was paused because nobody edited it, shown on its
- * Overview and at its own address.
- */
-export default function PausedPreviewOverview( {
-	site,
-	viewUrl,
-}: {
-	site: Site;
-	viewUrl?: string;
-} ) {
+/** Prototype: the Overview of a preview site that was paused because nobody edited it. */
+export default function PausedPreviewOverview( { site }: { site: Site } ) {
 	const locale = useIntlLocale();
 	const { createSuccessNotice } = useDispatch( noticesStore );
 	const isDesktop = useViewportMatch( 'medium' );
@@ -94,11 +85,6 @@ export default function PausedPreviewOverview( {
 				}
 			/>
 			<Stack gap="md" align="center" justify="center">
-				{ viewUrl && (
-					<RouterLinkButton variant="link" to={ viewUrl } target="_blank">
-						{ __( 'View site' ) }
-					</RouterLinkButton>
-				) }
 				<Link openInNewTab href={ wpcomLink( `/export/${ site.slug }` ) }>
 					{ __( 'Export your content' ) }
 				</Link>
@@ -112,5 +98,5 @@ export default function PausedPreviewOverview( {
 		</Stack>
 	);
 
-	return viewUrl && isDesktop ? <EmptyState.Wrapper>{ callout }</EmptyState.Wrapper> : callout;
+	return isDesktop ? <EmptyState.Wrapper>{ callout }</EmptyState.Wrapper> : callout;
 }
