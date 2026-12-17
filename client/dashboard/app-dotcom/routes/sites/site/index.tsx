@@ -211,9 +211,12 @@ export default function SiteOverviewScreen( {
 	const isOpeningPreview = useOpenPreviewWhenReady( siteImport );
 	const preview = useSiteIsPreview( site );
 	const showImportProgress = siteImport?.status === 'moving' || isOpeningPreview;
-	const migrationCompletedNotice = isMigrationCompletedNoticeVisible && (
+	const migrationCompletedNotice = isMigrationCompletedNoticeVisible && ! showImportProgress && (
 		<MigrationCompletedNotice key={ site.ID } site={ site } />
 	);
+	// Arriving from a finished migration's own page, show its notice even when the arbiter picks another.
+	const isArrivingFromMigration =
+		search.migration === 'completed' || siteImport?.status === 'finished';
 	const isSiteCopyCompletedNoticeVisible = useShouldShowSiteCopyCompletedNotice( site );
 	const showFreePlanTrialOffer = useShouldShowFreePlanTrialOffer( site );
 
@@ -263,16 +266,9 @@ export default function SiteOverviewScreen( {
 					{ stagingSiteSyncForNotice && (
 						<StagingSiteSyncNotice site={ site } syncState={ stagingSiteSyncForNotice } />
 					) }
-					{ siteImport &&
-						! showImportProgress &&
-						! showImportFailed &&
-						! preview.isLoading &&
-						! preview.expiresAt && (
-							<StaticSiteImportNotice site={ site } siteImport={ siteImport } />
-						) }
+					{ siteImport && <StaticSiteImportNotice siteImport={ siteImport } /> }
 					{ showImportFailed && <StaticSiteImportFailed site={ site } /> }
-					{ /* With the query string, show the notice even when the arbiter picks another. */ }
-					{ search.migration === 'completed' && migrationCompletedNotice }
+					{ isArrivingFromMigration && migrationCompletedNotice }
 					<SitesNoticeArbiter>
 						{ site.__inaccessible_jetpack_error && (
 							<InaccessibleJetpackNotice
@@ -283,7 +279,7 @@ export default function SiteOverviewScreen( {
 						{ showTwoStepRequiredNotice && <TwoStepRequiredNotice site={ site } /> }
 						{ !! getEmailBlock( site ) && <EmailBlockNotice site={ site } /> }
 						{ isStorageWarningVisible && <StorageWarningBanner site={ site } /> }
-						{ search.migration !== 'completed' && migrationCompletedNotice }
+						{ ! isArrivingFromMigration && migrationCompletedNotice }
 						{ isSiteCopyCompletedNoticeVisible && (
 							<SiteCopyCompletedNotice key={ site.ID } site={ site } />
 						) }

@@ -5,7 +5,6 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
-import { vi } from 'vitest';
 import SiteOverviewScreen from '..';
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../app/context';
 import { render } from '../../../../../test-utils';
@@ -354,7 +353,6 @@ describe( '<SiteOverviewScreen>', () => {
 		const search = {
 			importSessionId: 'abc123',
 			from: 'busybearscleaning.com',
-			platform: 'wix',
 		};
 
 		const session = ( state: string, extra = {} ) => ( {
@@ -364,7 +362,6 @@ describe( '<SiteOverviewScreen>', () => {
 			source_digest: 'digest',
 			preview_summary: { pages: 12 },
 			site_url: '',
-			connectable_domain: 'busybearscleaning.com',
 			...extra,
 		} );
 
@@ -374,8 +371,26 @@ describe( '<SiteOverviewScreen>', () => {
 				.query( true )
 				.reply( 200, { pending: false } );
 
+		// What `/sites` returns; a test sets it to `completedImport` to have the move finished.
+		let currentSite: Site;
+		const completedImport = {
+			...site,
+			site_migration: {
+				type: 'static-import',
+				status_v2: 'completed',
+				source_domain: 'busybearscleaning.com',
+				source_domain_connectable: true,
+				completed_at: Math.floor( Date.now() / 1000 ) - 60,
+			},
+		} as unknown as Site;
+
 		beforeEach( () => {
-			mockSite( site );
+			currentSite = site;
+			nock( 'https://public-api.wordpress.com' )
+				.persist()
+				.get( `/rest/v1.1/sites/${ site.slug }` )
+				.query( true )
+				.reply( 200, () => currentSite );
 			window.history.replaceState( {}, '', `/?${ new URLSearchParams( search ) }` );
 		} );
 
@@ -437,14 +452,18 @@ describe( '<SiteOverviewScreen>', () => {
 
 			await waitFor( () => expect( approve.isDone() ).toBe( true ) );
 			expect( screen.getByRole( 'heading', { name: 'Copying your site' } ) ).toBeVisible();
+			expect( screen.queryByText( 'Your move hasn’t started yet' ) ).not.toBeInTheDocument();
+			expect( screen.queryByText( 'We can’t import this site' ) ).not.toBeInTheDocument();
+			expect( screen.queryByText( 'Your site is ready' ) ).not.toBeInTheDocument();
 		} );
 
-		test( 'offers to connect the kept domain and preview the site once it is ready', async () => {
+		test( 'confirms the finished move with the migration completed notice', async () => {
 			mockNoPreviewSites();
 			nock( 'https://public-api.wordpress.com' )
 				.get( '/wpcom/v2/static-site-import-session/abc123' )
 				.query( true )
 				.reply( 200, session( 'finished', { site_url: site.URL } ) );
+			currentSite = completedImport;
 
 			mockSiteOverview( site );
 			render( <SiteOverviewScreen siteSlug={ site.slug } search={ search } /> );
@@ -452,88 +471,13 @@ describe( '<SiteOverviewScreen>', () => {
 			expect( await screen.findByText( 'Your site is ready' ) ).toBeVisible();
 			expect(
 				screen.getByText(
-					'busybearscleaning.com is copied and live on WordPress.com. Its visitors see your old site until you connect your domain.'
+					'We’ve copied over busybearscleaning.com. Connect your domain name so visitors find the new site.'
 				)
 			).toBeVisible();
-
-			const connect = screen.getByRole( 'link', { name: 'Connect busybearscleaning.com' } );
-			expect( connect ).toHaveAttribute(
+			expect( screen.getByRole( 'link', { name: 'Connect domain name' } ) ).toHaveAttribute(
 				'href',
 				expect.stringContaining( 'initialQuery=busybearscleaning.com' )
 			);
-
-			const preview = screen.getByRole( 'link', { name: /View site/ } );
-			expect( preview ).toHaveAttribute( 'href', site.URL );
-			expect( preview ).toHaveAttribute( 'target', '_blank' );
-		} );
-
-		describe( 'Tracks', () => {
-			beforeEach( () => {
-				mockNoPreviewSites();
-			} );
-
-			const finished = () =>
-				nock( 'https://public-api.wordpress.com' )
-					.get( '/wpcom/v2/static-site-import-session/abc123' )
-					.query( true )
-					.reply( 200, session( 'finished', { site_url: site.URL } ) );
-			const props = { site_id: site.ID, source_platform: 'wix' };
-
-			test( 'records the ready notice being shown once', async () => {
-				finished();
-				mockSiteOverview( site );
-				const { recordTracksEvent } = render(
-					<SiteOverviewScreen siteSlug={ site.slug } search={ search } />
-				);
-
-				await screen.findByText( 'Your site is ready' );
-				const impressions = vi
-					.mocked( recordTracksEvent )
-					.mock.calls.filter(
-						( [ name ] ) => name === 'calypso_dashboard_static_site_import_ready_notice_impression'
-					);
-				expect( impressions ).toEqual( [
-					[ 'calypso_dashboard_static_site_import_ready_notice_impression', props ],
-				] );
-			} );
-
-			test( 'records which button in the ready notice was clicked', async () => {
-				finished();
-				mockSiteOverview( site );
-				const { recordTracksEvent } = render(
-					<SiteOverviewScreen siteSlug={ site.slug } search={ search } />
-				);
-
-				const connect = await screen.findByRole( 'link', {
-					name: 'Connect busybearscleaning.com',
-				} );
-				await userEvent.click( connect );
-				expect( recordTracksEvent ).toHaveBeenCalledWith(
-					'calypso_dashboard_static_site_import_ready_notice_click',
-					{ ...props, action: 'connect_domain' }
-				);
-
-				await userEvent.click( screen.getByRole( 'link', { name: /View site/ } ) );
-				expect( recordTracksEvent ).toHaveBeenCalledWith(
-					'calypso_dashboard_static_site_import_ready_notice_click',
-					{ ...props, action: 'preview_site' }
-				);
-			} );
-
-			test( 'records the ready notice being closed', async () => {
-				finished();
-				mockSiteOverview( site );
-				const { recordTracksEvent } = render(
-					<SiteOverviewScreen siteSlug={ site.slug } search={ search } />
-				);
-
-				await screen.findByText( 'Your site is ready' );
-				await userEvent.click( screen.getByRole( 'button', { name: 'Dismiss' } ) );
-				expect( recordTracksEvent ).toHaveBeenCalledWith(
-					'calypso_dashboard_static_site_import_ready_notice_dismiss',
-					props
-				);
-			} );
 		} );
 
 		test( 'shows the failed move in place of the overview when the move failed', async () => {
@@ -547,12 +491,13 @@ describe( '<SiteOverviewScreen>', () => {
 
 			expect( await screen.findByText( 'Your move stopped' ) ).toBeVisible();
 			expect( screen.getByRole( 'button', { name: 'Let our team move it' } ) ).toBeVisible();
+			expect( screen.queryByText( 'We can’t import this site' ) ).not.toBeInTheDocument();
 		} );
 
 		describe( 'preview site', () => {
 			const shareUrl = 'https://busybears.wpcomstaging.com/?share=code';
 
-			test( 'offers to keep a finished preview in place of the ready notice and the upgrade cards', async () => {
+			test( 'offers to keep a finished preview in place of the upgrade cards', async () => {
 				const previewSite = {
 					...site,
 					slug: 'preview-site.wordpress.com',
@@ -606,7 +551,6 @@ describe( '<SiteOverviewScreen>', () => {
 					);
 					expect( screen.getByText( 'Work on it with AI' ) ).toBeVisible();
 				} );
-				expect( screen.queryByText( 'Your preview is ready' ) ).not.toBeInTheDocument();
 				expect( screen.queryByText( 'Latest activity' ) ).not.toBeInTheDocument();
 			} );
 		} );
@@ -689,6 +633,7 @@ describe( '<SiteOverviewScreen>', () => {
 				.get( '/wpcom/v2/static-site-import-session/abc123' )
 				.query( true )
 				.reply( 200, session( 'finished', { site_url: site.URL } ) );
+			currentSite = completedImport;
 
 			mockSiteOverview( site );
 			render( <SiteOverviewScreen siteSlug={ site.slug } search={ search } /> );
@@ -710,6 +655,7 @@ describe( '<SiteOverviewScreen>', () => {
 			render( <SiteOverviewScreen siteSlug={ site.slug } search={ search } /> );
 
 			expect( await screen.findByText( 'We can’t import this site' ) ).toBeVisible();
+			expect( screen.queryByText( 'Your move stopped' ) ).not.toBeInTheDocument();
 		} );
 	} );
 } );

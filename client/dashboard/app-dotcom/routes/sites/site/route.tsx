@@ -210,7 +210,6 @@ export const siteOverviewRoute = createRoute( {
 		return {
 			importSessionId: asString( search.importSessionId ),
 			from: asString( search.from ),
-			platform: asString( search.platform ),
 			// The router reads `launch=true` as a boolean; a hand-typed string still counts.
 			launch: search.launch === true || search.launch === 'true' ? true : undefined,
 			difmOffer:
