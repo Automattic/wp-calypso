@@ -112,24 +112,18 @@ function isReturningToPage() {
  */
 export function useSignupCartMemory( {
 	isEnabled,
-	isDomainSignup = false,
 	productAlias,
 	isUserComingFromLoginForm,
 }: {
 	/** Whether this is single-page signup. Anything else reads and saves nothing. */
 	isEnabled: boolean;
-	isDomainSignup?: boolean;
 	productAlias: string | null | undefined;
 	/** Whether checkout opened from its sign-in link (`flow=coming_from_login`). */
 	isUserComingFromLoginForm: boolean;
 } ) {
-	const entryKey = isDomainSignup ? 'domains' : productAlias;
-	const alias = isEnabled ? entryKey : undefined;
-	const [ domainCart ] = useState( () =>
-		isEnabled && isDomainSignup ? readDomainSignupCart() : undefined
-	);
+	const alias = isEnabled ? productAlias : undefined;
 	const [ savedCart ] = useState( () =>
-		! isDomainSignup && alias && ( isUserComingFromLoginForm || isReturningToPage() )
+		alias && ( isUserComingFromLoginForm || isReturningToPage() )
 			? readSavedCart( alias )
 			: undefined
 	);
@@ -138,33 +132,51 @@ export function useSignupCartMemory( {
 	const rememberCart = useCallback(
 		( responseCart: ResponseCart ) => {
 			if ( alias && ! isForgotten.current ) {
-				if ( isDomainSignup ) {
-					saveDomainSignupCart(
-						responseCart.products,
-						responseCart.is_coupon_applied ? responseCart.coupon : ''
-					);
-				} else {
-					saveCart( alias, responseCart );
-				}
+				saveCart( alias, responseCart );
 			}
 		},
-		[ alias, isDomainSignup ]
+		[ alias ]
 	);
 	const forgetCart = useCallback( () => {
 		if ( alias ) {
 			isForgotten.current = true;
-			if ( isDomainSignup ) {
-				forgetDomainSignupCart();
-			} else {
-				forgetSavedCart();
-			}
+			forgetSavedCart();
 		}
-	}, [ alias, isDomainSignup ] );
+	}, [ alias ] );
 
-	const planCart = alias === savedCart?.productAlias ? savedCart : undefined;
 	return {
-		savedCart: isDomainSignup ? domainCart : planCart,
+		savedCart: alias === savedCart?.productAlias ? savedCart : undefined,
 		rememberCart,
 		forgetCart,
 	};
+}
+
+/**
+ * The same for a signup with domains and no plan, whose cart the domain search
+ * hands over in the tab. The address names no products, so it's brought back
+ * however checkout was opened.
+ */
+export function useDomainSignupCartMemory( isEnabled: boolean ) {
+	const [ savedCart ] = useState( () => ( isEnabled ? readDomainSignupCart() : undefined ) );
+	const isForgotten = useRef( false );
+
+	const rememberCart = useCallback(
+		( responseCart: ResponseCart ) => {
+			if ( isEnabled && ! isForgotten.current ) {
+				saveDomainSignupCart(
+					responseCart.products,
+					responseCart.is_coupon_applied ? responseCart.coupon : ''
+				);
+			}
+		},
+		[ isEnabled ]
+	);
+	const forgetCart = useCallback( () => {
+		if ( isEnabled ) {
+			isForgotten.current = true;
+			forgetDomainSignupCart();
+		}
+	}, [ isEnabled ] );
+
+	return { savedCart, rememberCart, forgetCart };
 }

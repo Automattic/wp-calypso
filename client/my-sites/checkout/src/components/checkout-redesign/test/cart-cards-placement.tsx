@@ -313,20 +313,17 @@ describe( 'Where the cart cards go', () => {
 			}
 		);
 
-		it.each( arrivals )(
-			'loads without a plan’s place at %ipx (signed in = %s)',
-			( width, isSignedIn ) => {
-				saveDomainSignupCart( domains );
-				const { container } = renderDomainSignup( {
-					width,
-					isSignedIn,
-					setCart: () => new Promise( () => {} ),
-				} );
-				expect( container.querySelector( '.is-domain-signup' ) ).toBeInTheDocument();
-				expect( container.querySelector( '.checkout-redesign-loading' ) ).toBeInTheDocument();
-				expect( container.querySelector( '.checkout-redesign-loading__terms' ) ).toBeNull();
-			}
-		);
+		it( 'loads without a plan’s place', () => {
+			saveDomainSignupCart( domains );
+			const { container } = renderDomainSignup( {
+				width: 1280,
+				isSignedIn: false,
+				setCart: () => new Promise( () => {} ),
+			} );
+			expect( container.querySelector( '.is-domain-signup' ) ).toBeInTheDocument();
+			expect( container.querySelector( '.checkout-redesign-loading' ) ).toBeInTheDocument();
+			expect( container.querySelector( '.checkout-redesign-loading__terms' ) ).toBeNull();
+		} );
 
 		it.each( [ 1280, 400 ] )(
 			'leaves an already signed-in buyer on the existing checkout at %ipx',

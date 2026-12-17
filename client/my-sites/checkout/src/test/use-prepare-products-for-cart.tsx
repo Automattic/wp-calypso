@@ -11,12 +11,14 @@ function renderPrepareProducts( {
 	sitelessCheckoutType,
 	source,
 	aiSessionId,
+	skipProducts,
 }: {
 	productAliasFromUrl?: string;
 	purchaseId?: string;
 	sitelessCheckoutType: SitelessCheckoutType;
 	source?: string;
 	aiSessionId?: string;
+	skipProducts?: boolean;
 } ) {
 	return renderHook( () =>
 		usePrepareProductsForCart( {
@@ -29,6 +31,7 @@ function renderPrepareProducts( {
 			isNoSiteCart: true,
 			source,
 			aiSessionId,
+			skipProducts,
 		} )
 	);
 }
@@ -36,16 +39,10 @@ function renderPrepareProducts( {
 describe( 'usePrepareProductsForCart for WordPress.com siteless checkout', () => {
 	it( 'leaves domain signup preparation to its tab handoff, ignoring legacy storage', () => {
 		window.localStorage.setItem( 'shoppingCart', 'not json' );
-		const { result } = renderHook( () =>
-			usePrepareProductsForCart( {
-				cartKey: 'no-user',
-				productAliasFromUrl: undefined,
-				purchaseId: undefined,
-				sitelessCheckoutType: 'domainonly',
-				isLoggedOutCart: true,
-				skipProducts: true,
-			} )
-		);
+		const { result } = renderPrepareProducts( {
+			sitelessCheckoutType: 'domainonly',
+			skipProducts: true,
+		} );
 		expect( result.current ).toMatchObject( {
 			isLoading: false,
 			error: null,

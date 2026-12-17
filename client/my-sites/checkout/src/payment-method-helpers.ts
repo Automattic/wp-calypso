@@ -62,19 +62,20 @@ export async function createAccount( {
 	siteId: number | undefined;
 	/** Used when the flow before checkout saved no `siteParams`. */
 	defaultSiteParams?: NewSiteParams;
+	/** Off when the buyer gets no site with the account, whatever `siteParams` say. */
 	shouldCreateSite?: boolean;
 	recaptchaClientId: number | undefined;
 } ): Promise< NewUserResponse > {
 	let newSiteParams;
-	try {
-		newSiteParams = shouldCreateSite
-			? JSON.parse( window.localStorage.getItem( 'siteParams' ) || '{}' )
-			: undefined;
-	} catch ( err ) {
-		newSiteParams = {};
-	}
-	if ( shouldCreateSite && defaultSiteParams && ! Object.keys( newSiteParams ?? {} ).length ) {
-		newSiteParams = defaultSiteParams;
+	if ( shouldCreateSite ) {
+		try {
+			newSiteParams = JSON.parse( window.localStorage.getItem( 'siteParams' ) || '{}' );
+		} catch ( err ) {
+			newSiteParams = {};
+		}
+		if ( defaultSiteParams && ! Object.keys( newSiteParams ?? {} ).length ) {
+			newSiteParams = defaultSiteParams;
+		}
 	}
 
 	const isRecaptchaLoaded = typeof recaptchaClientId === 'number';

@@ -19,7 +19,6 @@ import { useCheckoutMigrationIntroductoryOfferSticker } from 'calypso/data/site-
 import { recordAddEvent } from 'calypso/lib/analytics/cart';
 import PageViewTracker from 'calypso/lib/analytics/page-view-tracker';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
-import { readDomainSignupCart } from 'calypso/lib/domain-signup-cart';
 import { isWcMobileApp } from 'calypso/lib/mobile-app';
 import useSiteDomains from 'calypso/my-sites/checkout/src/hooks/use-site-domains';
 import useActOnceOnStrings from '../hooks/use-act-once-on-strings';
@@ -95,6 +94,7 @@ import {
 	isEligibleForCheckoutRedesign,
 	paymentErrorStore,
 	useCheckoutRedesignVariant,
+	useDomainSignupCartMemory,
 	useSignupCartMemory,
 	useMarkSignupCheckout,
 } from './checkout-redesign';
@@ -298,7 +298,7 @@ export default function CheckoutMain( {
 		// sent the buyer: single-page signup carries on after it.
 		signupFlowName: isUserComingFromLoginForm ? null : signupFlow?.name,
 	};
-	const signupPlan = getRequestedSignupPlan( {
+	const signupRequest = {
 		...checkoutContext,
 		preview: checkoutRedesignPreview,
 		cartKey,
@@ -306,34 +306,31 @@ export default function CheckoutMain( {
 		productAlias: productAliasFromUrl,
 		purchaseId,
 		isGiftPurchase,
-	} );
-	const [ hasDomainHandoff ] = useState(
-		() =>
-			checkoutRedesignPreview?.variant === 'single_page_signup_domains' && !! readDomainSignupCart()
+	};
+	const signupPlan = getRequestedSignupPlan( signupRequest );
+	const domainCartMemory = useDomainSignupCartMemory(
+		checkoutRedesignPreview?.variant === 'single_page_signup_domains'
 	);
+	// Someone signed in gets it only with domains handed over in this tab: they
+	// started signed out, then signed in or had their account made here.
 	const domainSignupRequested =
-		isRequestedDomainSignup( {
-			...checkoutContext,
-			preview: checkoutRedesignPreview,
-			cartKey,
-			sitelessCheckoutType,
-			productAlias: productAliasFromUrl,
-			purchaseId,
-			isGiftPurchase,
-		} ) &&
-		( ( ! user && isLoggedOutCart ) || hasDomainHandoff );
-	const preview =
-		( checkoutRedesignPreview?.variant === 'single_page_signup' && ! signupPlan ) ||
-		( checkoutRedesignPreview?.variant === 'single_page_signup_domains' && ! domainSignupRequested )
-			? null
-			: checkoutRedesignPreview;
+		isRequestedDomainSignup( signupRequest ) &&
+		( ( ! user && !! isLoggedOutCart ) || !! domainCartMemory.savedCart );
+	const isSignupRequested = !! signupPlan || domainSignupRequested;
+	const isSignupPreview =
+		!! checkoutRedesignPreview &&
+		getCheckoutRedesignIdeas( checkoutRedesignPreview.variant ).isSignup;
+	const preview = isSignupPreview && ! isSignupRequested ? null : checkoutRedesignPreview;
 
-	const { savedCart, rememberCart, forgetCart } = useSignupCartMemory( {
-		isEnabled: !! signupPlan || domainSignupRequested,
-		isDomainSignup: domainSignupRequested,
+	const planCartMemory = useSignupCartMemory( {
+		isEnabled: !! signupPlan,
 		productAlias: productAliasFromUrl,
 		isUserComingFromLoginForm: !! isUserComingFromLoginForm,
 	} );
+	const { savedCart, rememberCart, forgetCart } = domainSignupRequested
+		? domainCartMemory
+		: planCartMemory;
+	const hasNoDomainsToBuy = domainSignupRequested && ! savedCart;
 
 	const {
 		productsForCart: productsFromUrl,
@@ -384,8 +381,7 @@ export default function CheckoutMain( {
 		isCartPendingUpdate,
 		productsForCart,
 		areCartProductsPreparing,
-		couponCodeFromUrl:
-			domainSignupRequested && ! savedCart ? undefined : savedCart?.coupon || couponCodeFromUrl,
+		couponCodeFromUrl: hasNoDomainsToBuy ? undefined : savedCart?.coupon || couponCodeFromUrl,
 		replaceInitialProducts: domainSignupRequested,
 		applyCoupon,
 		addProductsToCart,
@@ -532,7 +528,7 @@ export default function CheckoutMain( {
 	useMarkSignupCheckout( !! signupPlan );
 	const leaveAfterRemovingProduct = useCallback(
 		( request: CheckoutLeaveRequest ) => {
-			if ( domainSignupRequested && request.hasClearedCart ) {
+			if ( domainSignupRequested ) {
 				forgetCart();
 			}
 			onLeave( request );
@@ -584,16 +580,13 @@ export default function CheckoutMain( {
 			} ),
 	} );
 	const checkoutRedesignVariant = checkoutRedesign.variant;
-	const isDomainSignup = checkoutRedesignVariant === 'single_page_signup_domains';
-	const isSignup = checkoutRedesignVariant === 'single_page_signup' || isDomainSignup;
+	const { isSignup, isDomainSignup, shouldHideCardholderName } =
+		getCheckoutRedesignIdeas( checkoutRedesignVariant );
 	// The arm waits for the cart. Until then a signup address already gets
 	// signup's loading screen; if the cart turns out not to fit, control takes over.
-	const requestedSignupVariant = domainSignupRequested
-		? 'single_page_signup_domains'
-		: 'single_page_signup';
 	const shownVariant =
-		( signupPlan || domainSignupRequested ) && checkoutRedesign.source === 'pending'
-			? requestedSignupVariant
+		isSignupRequested && preview && checkoutRedesign.source === 'pending'
+			? preview.variant
 			: checkoutRedesignVariant;
 	const canSaveCart =
 		isSignup &&
@@ -621,8 +614,7 @@ export default function CheckoutMain( {
 		stripeConfiguration,
 		stripe,
 		storedCards,
-		shouldHideCardholderName:
-			getCheckoutRedesignIdeas( checkoutRedesignVariant ).shouldHideCardholderName,
+		shouldHideCardholderName,
 	} );
 	debug( 'created payment method objects', paymentMethodObjects );
 
@@ -715,9 +707,7 @@ export default function CheckoutMain( {
 			onSiteCreated: setCreatedSiteId,
 			...( isSignup && {
 				shouldCreateSite: ! isDomainSignup,
-				defaultSiteParams: isDomainSignup
-					? undefined
-					: getSignupSiteParams( String( translate( 'My Site' ) ) ),
+				defaultSiteParams: getSignupSiteParams( String( translate( 'My Site' ) ) ),
 				onAccountCreated: ( account ) => recordSignupRegistration( { ...account, isDomainSignup } ),
 			} ),
 			siteSlug: updatedSiteSlug,
@@ -1137,7 +1127,7 @@ export default function CheckoutMain( {
 								isWrongAccountRenewal={ isWrongAccountRenewal }
 								isNonRenewableDomain={ isNonRenewableDomain }
 								isInitialCartLoading={ isInitialCartLoading }
-								hasNoDomainsToBuy={ domainSignupRequested && ! savedCart }
+								hasNoDomainsToBuy={ hasNoDomainsToBuy }
 								checkoutRedesignVariant={ shownVariant }
 								addItemToCart={ addItemAndLog }
 								changeSelection={ changeSelection }

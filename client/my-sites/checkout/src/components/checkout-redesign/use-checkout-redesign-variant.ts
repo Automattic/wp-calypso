@@ -1,12 +1,7 @@
 import config from '@automattic/calypso-config';
 import { useState } from 'react';
 import { useExperiment } from 'calypso/lib/explat';
-import {
-	canPreviewSignup,
-	DOMAIN_SIGNUP_FLAG,
-	CHECKOUT_REDESIGN_FLAG,
-	toCheckoutRedesignVariant,
-} from './variant';
+import { isVariantFlagOn, toCheckoutRedesignVariant } from './variant';
 import type { CheckoutRedesignPreview, CheckoutRedesignVariant } from './variant';
 
 /**
@@ -54,14 +49,7 @@ export function useCheckoutRedesignVariant( {
 	isEligible: boolean;
 	preview?: CheckoutRedesignPreview | null;
 } ): CheckoutRedesign {
-	const [ isFlagOn ] = useState( () => {
-		if ( preview?.variant === 'single_page_signup_domains' ) {
-			return config.isEnabled( DOMAIN_SIGNUP_FLAG );
-		}
-		return preview?.variant === 'single_page_signup'
-			? canPreviewSignup()
-			: config.isEnabled( CHECKOUT_REDESIGN_FLAG );
-	} );
+	const [ isFlagOn ] = useState( () => isVariantFlagOn( preview?.variant ) );
 	const [ isProduction ] = useState( () => config( 'env_id' ) === 'production' );
 	const [ requested ] = useState( () => ( isFlagOn ? ( preview?.variant ?? null ) : null ) );
 	const [ frozenEligibility, setFrozenEligibility ] = useState< boolean | null >( null );

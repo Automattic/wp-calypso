@@ -18,7 +18,7 @@ import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { getLocaleSlug } from 'calypso/lib/i18n-utils';
 import { login } from 'calypso/lib/paths';
 import { addQueryArgs } from 'calypso/lib/route';
-import { getCheckoutRedesignPreview } from '../components/checkout-redesign/variant';
+import { getRequestedCheckoutRedesignVariant } from '../components/checkout-redesign/variant';
 import {
 	isCompleteAndValid,
 	prepareDomainContactValidationRequest,
@@ -49,14 +49,15 @@ const getEmailTakenLoginRedirectMessage = (
 	translate: ReturnType< typeof useTranslate >,
 	getCheckoutUrl: () => string
 ) => {
-	const { href, pathname } = new URL( getCheckoutUrl() );
+	const { href, pathname, search } = new URL( getCheckoutUrl() );
 
 	// Users with a WP.com account should return to the checkout page
 	// once they are logged in to complete the process. The flow for them is
 	// checkout -> login -> checkout.
 	const currentURLQueryParameters = Object.fromEntries( new URL( href ).searchParams.entries() );
+	// Domain signup keeps its cart in the tab instead, so it needs no `cart`.
 	const isDomainSignup =
-		getCheckoutRedesignPreview( new URL( href ).search )?.variant === 'single_page_signup_domains';
+		getRequestedCheckoutRedesignVariant( search ) === 'single_page_signup_domains';
 	if ( isDomainSignup ) {
 		delete currentURLQueryParameters.cart;
 	}

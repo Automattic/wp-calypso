@@ -7,6 +7,8 @@ export const CHECKOUT_REDESIGN_FLAG = 'checkout/redesign-2026';
 
 /** Turns on single-page signup's preview. Separate from `CHECKOUT_REDESIGN_FLAG`. */
 export const SINGLE_PAGE_SIGNUP_FLAG = 'checkout/single-page-signup';
+
+/** Turns on single-page signup for domains without a plan. Separate from both. */
 export const DOMAIN_SIGNUP_FLAG = 'checkout/single-page-signup-domains';
 
 /**
@@ -22,8 +24,7 @@ export function canPreviewGiftsAndRenewals( search: string ): boolean {
 	const variant = getRequestedCheckoutRedesignVariant( search );
 	return (
 		variant !== null &&
-		variant !== 'single_page_signup' &&
-		variant !== 'single_page_signup_domains' &&
+		! getCheckoutRedesignIdeas( variant ).isSignup &&
 		config.isEnabled( CHECKOUT_REDESIGN_QA_FLAG ) &&
 		new URLSearchParams( search ).get( CHECKOUT_REDESIGN_QA_QUERY_ARG ) === '1'
 	);
@@ -64,21 +65,31 @@ export function canPreviewSignup() {
 	return config.isEnabled( SINGLE_PAGE_SIGNUP_FLAG );
 }
 
+/** Whether the flag an arm needs is on. Without a preview, it's the experiment's. */
+export function isVariantFlagOn( variant?: CheckoutRedesignVariant ) {
+	switch ( variant ) {
+		case 'single_page_signup':
+			return canPreviewSignup();
+		case 'single_page_signup_domains':
+			return config.isEnabled( DOMAIN_SIGNUP_FLAG );
+		default:
+			return config.isEnabled( CHECKOUT_REDESIGN_FLAG );
+	}
+}
+
 /**
  * Signup has its own flag. The experiment flag governs the other previews.
  */
 export function getRequestedCheckoutRedesignVariant(
 	search: string
 ): CheckoutRedesignVariant | null {
-	const values = new URLSearchParams( search ).getAll( CHECKOUT_REDESIGN_QUERY_ARG );
+	const params = new URLSearchParams( search );
+	const values = params.getAll( CHECKOUT_REDESIGN_QUERY_ARG );
 	const value = values[ 0 ];
 	if ( value === 'signup' ) {
-		if ( new URLSearchParams( search ).get( 'isDomainOnly' ) === '1' ) {
-			return values.length === 1 && config.isEnabled( DOMAIN_SIGNUP_FLAG )
-				? 'single_page_signup_domains'
-				: null;
-		}
-		return values.length === 1 && canPreviewSignup() ? 'single_page_signup' : null;
+		const variant =
+			params.get( 'isDomainOnly' ) === '1' ? 'single_page_signup_domains' : 'single_page_signup';
+		return values.length === 1 && isVariantFlagOn( variant ) ? variant : null;
 	}
 	if ( ! config.isEnabled( CHECKOUT_REDESIGN_FLAG ) || config( 'env_id' ) === 'production' ) {
 		return null;
@@ -105,8 +116,6 @@ export function getCheckoutRedesignPreview( search: string ): CheckoutRedesignPr
 	return { variant, includeGiftsAndRenewals: canPreviewGiftsAndRenewals( search ) };
 }
 
-// Cart preparation runs before the server can confirm the contents of the cart.
-// Signed in or out, it's the cart for no site, not a site's.
 type SignupRequest = {
 	preview: CheckoutRedesignPreview | null;
 	cartKey: CartKey;
@@ -120,18 +129,30 @@ type SignupRequest = {
 	signupFlowName?: string | null;
 };
 
-export function isRequestedDomainSignup( request: SignupRequest ): boolean {
+/**
+ * What both kinds of signup need. Signed in or out, it's the cart for no site,
+ * not a site's.
+ */
+function isNewPurchaseWithoutSite( request: SignupRequest ) {
 	return (
-		request.preview?.variant === 'single_page_signup_domains' &&
-		config.isEnabled( DOMAIN_SIGNUP_FLAG ) &&
-		request.sitelessCheckoutType === 'domainonly' &&
 		typeof request.cartKey !== 'number' &&
-		! request.productAlias &&
 		! request.purchaseId &&
 		! request.isGiftPurchase &&
 		! request.isJetpackNotAtomic &&
 		! request.isGravatarDomain &&
-		! request.isWooMobileApp &&
+		! request.isWooMobileApp
+	);
+}
+
+// Cart preparation runs before the server can confirm the contents of the cart,
+// so these two go by the request alone.
+export function isRequestedDomainSignup( request: SignupRequest ): boolean {
+	return (
+		request.preview?.variant === 'single_page_signup_domains' &&
+		isVariantFlagOn( 'single_page_signup_domains' ) &&
+		request.sitelessCheckoutType === 'domainonly' &&
+		! request.productAlias &&
+		isNewPurchaseWithoutSite( request ) &&
 		( ! request.signupFlowName || request.signupFlowName === 'domain' )
 	);
 }
@@ -140,16 +161,10 @@ export function getRequestedSignupPlan( request: SignupRequest ) {
 	if ( request.preview?.variant !== 'single_page_signup' || ! canPreviewSignup() ) {
 		return undefined;
 	}
-	if ( request.sitelessCheckoutType !== 'unified' || typeof request.cartKey === 'number' ) {
-		return undefined;
-	}
 	if (
-		request.purchaseId ||
-		request.isGiftPurchase ||
-		request.isJetpackNotAtomic ||
-		request.isGravatarDomain ||
-		request.isWooMobileApp ||
-		request.signupFlowName
+		request.sitelessCheckoutType !== 'unified' ||
+		request.signupFlowName ||
+		! isNewPurchaseWithoutSite( request )
 	) {
 		return undefined;
 	}
@@ -206,12 +221,8 @@ export function isEligibleForCheckoutRedesign( {
 		return false;
 	}
 	if ( previewVariant === 'single_page_signup_domains' ) {
-		if (
-			! config.isEnabled( DOMAIN_SIGNUP_FLAG ) ||
-			sitelessCheckoutType !== 'domainonly' ||
-			( signupFlowName && signupFlowName !== 'domain' ) ||
-			! hasDomainSignupProducts( responseCart.products )
-		) {
+		// `isRequestedDomainSignup` has already settled everything but the cart.
+		if ( ! hasDomainSignupProducts( responseCart.products ) ) {
 			return false;
 		}
 	} else if ( previewVariant === 'single_page_signup' ) {
@@ -239,8 +250,7 @@ export function isEligibleForCheckoutRedesign( {
 	}
 	if (
 		includeGiftsAndRenewals &&
-		previewVariant !== 'single_page_signup' &&
-		previewVariant !== 'single_page_signup_domains'
+		! getCheckoutRedesignIdeas( previewVariant ?? 'control' ).isSignup
 	) {
 		return true;
 	}
@@ -300,8 +310,9 @@ export interface CheckoutRedesignIdeas {
 	hasStepScreens: boolean;
 	/** The summary lists each item as a short row, then the totals and the step's button. */
 	hasSummaryRows: boolean;
-	/** Buying creates the account and the site: the legal line says so, and a domain can be picked before there's a site. */
+	/** Buying creates the account, and with a plan the site: the legal line says so, and a domain can be picked before there's a site. */
 	isSignup: boolean;
+	/** Signup for domains alone: no plan to show, and no site to set up. */
 	isDomainSignup: boolean;
 }
 
