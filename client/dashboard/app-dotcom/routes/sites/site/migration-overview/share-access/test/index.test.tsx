@@ -31,6 +31,10 @@ const site = {
 } as Site;
 
 beforeEach( () => {
+	nock( 'https://s0.wp.com' )
+		.get( /^\/mshots\/v1\// )
+		.reply( 200 )
+		.persist();
 	window.history.replaceState( null, '', '/' );
 	window.sessionStorage.clear();
 } );
@@ -92,10 +96,12 @@ test( 'offers authorization and manual credentials for the saved source without 
 	renderShareAccess();
 
 	expect(
-		screen.getByText( 'Authorize WordPress.com in the WordPress admin for source.example.com.' )
+		screen.getByText(
+			'You’ll go to your WordPress admin on source.example.com to approve it, then come straight back here.'
+		)
 	).toBeVisible();
-	expect( screen.getByRole( 'button', { name: 'Authorize access' } ) ).toBeVisible();
-	expect( screen.getByRole( 'button', { name: 'Share credentials instead' } ) ).toBeVisible();
+	expect( screen.getByRole( 'button', { name: 'Approve access' } ) ).toBeVisible();
+	expect( screen.getByRole( 'button', { name: 'Share a login instead' } ) ).toBeVisible();
 	expect( screen.queryByRole( 'textbox' ) ).not.toBeInTheDocument();
 	expect( screen.queryByRole( 'radio' ) ).not.toBeInTheDocument();
 	expect( screen.queryByRole( 'button', { name: 'Continue' } ) ).not.toBeInTheDocument();
@@ -110,7 +116,7 @@ test( 'falls back to manual credentials when the user asks to authorize and the 
 	const setup = mockAuthorizationSetup().reply( 500, { code: 'failed_to_get_authorization_path' } );
 
 	renderShareAccess();
-	await userEvent.click( screen.getByRole( 'button', { name: 'Authorize access' } ) );
+	await userEvent.click( screen.getByRole( 'button', { name: 'Approve access' } ) );
 
 	expect(
 		await screen.findByRole( 'heading', { name: 'Securely share your credentials' } )
@@ -125,8 +131,8 @@ test.each( [ '', 'https://user:password@source.example.com' ] )(
 		const { router } = render( <ShareAccessForm site={ site } sourceUrl={ sourceUrl } /> );
 
 		expect( screen.getByText( /We couldn’t find a valid source site/ ) ).toBeVisible();
-		expect( screen.getByRole( 'button', { name: 'Authorize access' } ) ).toBeDisabled();
-		expect( screen.getByRole( 'button', { name: 'Share credentials instead' } ) ).toBeDisabled();
+		expect( screen.getByRole( 'button', { name: 'Approve access' } ) ).toBeDisabled();
+		expect( screen.getByRole( 'button', { name: 'Share a login instead' } ) ).toBeDisabled();
 		await userEvent.click( screen.getByRole( 'button', { name: 'Back' } ) );
 		await expectOverview( router );
 	}
@@ -148,7 +154,7 @@ test( 'lets the user choose manual credentials and retry a failed verification',
 
 	renderShareAccess();
 
-	await userEvent.click( screen.getByRole( 'button', { name: 'Share credentials instead' } ) );
+	await userEvent.click( screen.getByRole( 'button', { name: 'Share a login instead' } ) );
 	await userEvent.type( await screen.findByLabelText( 'WordPress admin username' ), 'admin' );
 	await userEvent.type( screen.getByLabelText( 'Password' ), 'test-password' );
 	await userEvent.click( screen.getByRole( 'button', { name: 'Continue' } ) );
@@ -174,7 +180,7 @@ test( 'shares credentials for the address a redirecting source resolves to', asy
 
 	const { router } = renderShareAccess();
 
-	await userEvent.click( screen.getByRole( 'button', { name: 'Share credentials instead' } ) );
+	await userEvent.click( screen.getByRole( 'button', { name: 'Share a login instead' } ) );
 	await userEvent.type( await screen.findByLabelText( 'WordPress admin username' ), 'admin' );
 	await userEvent.type( screen.getByLabelText( 'Password' ), 'test-password' );
 	await userEvent.click( screen.getByRole( 'button', { name: 'Continue' } ) );
@@ -191,7 +197,7 @@ test( 'sets up authorization for the address a redirecting source resolves to', 
 	} );
 
 	renderShareAccess();
-	await userEvent.click( screen.getByRole( 'button', { name: 'Authorize access' } ) );
+	await userEvent.click( screen.getByRole( 'button', { name: 'Approve access' } ) );
 
 	expect(
 		await screen.findByRole( 'heading', { name: 'Securely share your credentials' } )
@@ -247,7 +253,7 @@ test( 'drops an unsolicited authorization return and keeps the access choice', (
 
 	renderShareAccess();
 
-	expect( screen.getByRole( 'button', { name: 'Authorize access' } ) ).toBeVisible();
+	expect( screen.getByRole( 'button', { name: 'Approve access' } ) ).toBeVisible();
 	expect( window.location.hash ).toBe( '' );
 } );
 
@@ -287,13 +293,13 @@ test.each( [
 		{ platform: 'wordpress', platform_data: { is_wpcom: true } },
 		undefined,
 		'This site is already on WordPress.com.',
-		'Authorize access',
+		'Approve access',
 	],
 	[
 		{ platform: 'wix' },
 		'site_is_not_wordpress',
 		'Our migration service is for WordPress sites.',
-		'Share credentials instead',
+		'Share a login instead',
 	],
 ] )(
 	'keeps detected-source ticket handling separate from an explicit help request',

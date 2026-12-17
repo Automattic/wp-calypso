@@ -4,6 +4,7 @@ import {
 } from '@automattic/api-queries';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button } from '@wordpress/components';
+import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
@@ -12,6 +13,8 @@ import { Text } from '../../../../components/text';
 import { WhatToExpect } from '../what-to-expect';
 import { MigrationCard, StatusIcon } from '../wordpress-migration/migration-card';
 import { MIGRATION_STEPS } from '../wordpress-migration/running';
+import { getSourceAddress } from '../wordpress-migration/source-address';
+import { MigrationSplitLayout } from '../wordpress-migration/split-layout';
 import type {
 	Site,
 	WordPressMigrationFinding,
@@ -36,8 +39,8 @@ export function AssistedWordPressMigration( { site }: { site: Site } ) {
 
 	const cancelButton = (
 		<Button
-			// Beside "Share access" while pending, after that the card's only action, so it sits in its footer.
-			variant={ status === 'pending' ? 'secondary' : 'link' }
+			// Beside the way forward while pending, after that the card's only action, so it sits in its footer.
+			variant="link"
 			__next40pxDefaultSize
 			className={ status === 'pending' ? undefined : 'wordpress-migration__note-link' }
 			isBusy={ cancel.isPending }
@@ -93,39 +96,40 @@ function Pending( { site, cancelButton }: { site: Site; cancelButton: React.Reac
 	}
 	const isAfterFailure = !! stoppedBy;
 
+	const sourceAddress = getSourceAddress( migration?.source_url );
 	return (
-		<MigrationCard
+		<MigrationSplitLayout
 			title={
-				isAfterFailure
-					? __( 'Something went wrong, but our team can take it from here' )
-					: __( 'Give our team access to your site' )
+				isAfterFailure ? __( 'Something went wrong' ) : __( 'Give our team access to your site' )
 			}
 			description={
 				isAfterFailure
-					? __(
-							'Your migration ran into an error. Share access to your WordPress site, and our migration specialists will handle everything for you.'
+					? withDomain(
+							/* translators: <domain /> is the domain of the site being migrated, e.g. example.com. */
+							__(
+								'We still can’t connect to <domain />. Give our team access to your site and we’ll move it for you.'
+							),
+							sourceAddress
 						)
 					: __(
 							'To migrate your site for you, our team needs access to your WordPress site. It only takes a minute.'
 						)
 			}
-			decoration={ <StatusIcon status={ isAfterFailure ? 'error' : 'pending' } /> }
-			actions={
-				<>
-					<RouterLinkButton
-						__next40pxDefaultSize
-						variant="primary"
-						to="/sites/$siteSlug/migration-overview/share-access"
-						params={ { siteSlug: site.slug } }
-					>
-						{ __( 'Share access' ) }
-					</RouterLinkButton>
-					{ cancelButton }
-				</>
-			}
+			sourceAddress={ sourceAddress }
 		>
 			{ stoppedBy && <StoppedBy finding={ stoppedBy } phase={ migration?.phase ?? null } /> }
-		</MigrationCard>
+			<Stack direction="column" gap="md" align="stretch">
+				<RouterLinkButton
+					__next40pxDefaultSize
+					variant="primary"
+					to="/sites/$siteSlug/migration-overview/share-access"
+					params={ { siteSlug: site.slug } }
+				>
+					{ isAfterFailure ? __( 'Have our team do this' ) : __( 'Share access' ) }
+				</RouterLinkButton>
+				{ cancelButton }
+			</Stack>
+		</MigrationSplitLayout>
 	);
 }
 
@@ -161,4 +165,10 @@ function StoppedBy( {
 			) }
 		</Stack>
 	);
+}
+
+function withDomain( text: string, sourceAddress: string ) {
+	return createInterpolateElement( text, {
+		domain: <strong>{ sourceAddress }</strong>,
+	} );
 }

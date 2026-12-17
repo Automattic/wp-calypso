@@ -14,6 +14,10 @@ const sourceUrl = 'https://source.example.com';
 
 describe( '/sites/$siteSlug/migration-overview/share-access', () => {
 	function mockMigrationStatus() {
+		nock( 'https://s0.wp.com' )
+			.get( /^\/mshots\/v1\// )
+			.reply( 200 )
+			.persist();
 		nock( 'https://public-api.wordpress.com' )
 			.persist()
 			.get( `/wpcom/v2/sites/${ testSite.ID }/wordpress-migration/status` )
@@ -40,7 +44,7 @@ describe( '/sites/$siteSlug/migration-overview/share-access', () => {
 		renderRoute( `/sites/${ testSite.slug }/migration-overview/share-access` );
 
 		expect(
-			await screen.findByRole( 'heading', { name: 'Authorize access to your WordPress site' } )
+			await screen.findByRole( 'heading', { name: 'Our team needs access to your site' } )
 		).toBeVisible();
 	} );
 

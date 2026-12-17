@@ -10,6 +10,7 @@ export const siteMigrationOverviewShareAccessRoute = createRoute( {
 	head: () => ( { meta: [ { title: __( 'Share access' ) } ] } ),
 	getParentRoute: () => siteRoute,
 	path: 'migration-overview/share-access',
+	staticData: { isFullscreen: true },
 	beforeLoad: async ( { cause, params: { siteSlug } } ) => {
 		if ( cause === 'preload' ) {
 			return;

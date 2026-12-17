@@ -19,15 +19,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocale } from '../../../../../../app/locale';
 import { ButtonStack } from '../../../../../../components/button-stack';
 import Notice from '../../../../../../components/notice';
-import { PageHeader } from '../../../../../../components/page-header';
-import PageLayout from '../../../../../../components/page-layout';
 import { Text } from '../../../../../../components/text';
-import { MigrationCard } from '../../../../../../sites/migration/components/wordpress-migration/migration-card';
+import { MigrationSplitLayout } from '../../../../../../sites/migration/components/wordpress-migration/split-layout';
 import {
 	getMigrationAuthorizationUrl,
 	takeMigrationAuthorization,
 } from '../../../../../../sites/migration/utils';
-import { getSiteDisplayName } from '../../../../../../utils/site-name';
 import type { Site } from '@automattic/api-core';
 import type { FormEvent } from 'react';
 
@@ -310,11 +307,13 @@ export function ShareAccessForm( { site, sourceUrl }: { site: Site; sourceUrl: s
 				),
 			}
 		: {
-				title: __( 'Authorize access to your WordPress site' ),
+				title: __( 'Our team needs access to your site' ),
 				description: sourceLabel
 					? sprintf(
 							/* translators: %s is the address of the site being migrated. */
-							__( 'Authorize WordPress.com in the WordPress admin for %s.' ),
+							__(
+								'You’ll go to your WordPress admin on %s to approve it, then come straight back here.'
+							),
 							sourceLabel
 						)
 					: undefined,
@@ -345,10 +344,10 @@ export function ShareAccessForm( { site, sourceUrl }: { site: Site; sourceUrl: s
 	);
 
 	return (
-		<MigrationCard
+		<MigrationSplitLayout
 			{ ...copy }
+			sourceAddress={ sourceLabel }
 			back={ { label: __( 'Back' ), onClick: goBack, disabled: busy } }
-			note={ help }
 		>
 			{ ! source && (
 				<Notice
@@ -368,16 +367,16 @@ export function ShareAccessForm( { site, sourceUrl }: { site: Site; sourceUrl: s
 						isBusy={ authorizing }
 						disabled={ busy || ! source }
 					>
-						{ connecting || __( 'Authorize access' ) }
+						{ connecting || __( 'Approve access' ) }
 					</Button>
 					<Button
 						__next40pxDefaultSize
-						variant="link"
+						variant="secondary"
 						disabled={ busy || ! source }
 						isBusy={ activeAction === 'share' }
 						onClick={ () => chooseAccess( 'share' ) }
 					>
-						{ __( 'Share credentials instead' ) }
+						{ __( 'Share a login instead' ) }
 					</Button>
 				</ButtonStack>
 			) : (
@@ -436,8 +435,9 @@ export function ShareAccessForm( { site, sourceUrl }: { site: Site; sourceUrl: s
 					</Stack>
 				</form>
 			) }
+			{ help }
 			<VisuallyHidden role="status">{ connecting }</VisuallyHidden>
-		</MigrationCard>
+		</MigrationSplitLayout>
 	);
 }
 
@@ -449,12 +449,10 @@ export default function SiteMigrationOverviewShareAccessScreen( {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { data: migration } = useSuspenseQuery( siteWordPressMigrationStatusQuery( site.ID ) );
 	return (
-		<PageLayout size="small" header={ <PageHeader title={ getSiteDisplayName( site ) } /> }>
-			<ShareAccessForm
-				key={ `${ site.ID }:${ migration.source_url }` }
-				site={ site }
-				sourceUrl={ migration.source_url ?? '' }
-			/>
-		</PageLayout>
+		<ShareAccessForm
+			key={ `${ site.ID }:${ migration.source_url }` }
+			site={ site }
+			sourceUrl={ migration.source_url ?? '' }
+		/>
 	);
 }

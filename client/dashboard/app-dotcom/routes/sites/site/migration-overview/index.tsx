@@ -67,6 +67,11 @@ export default function SiteMigrationOverviewScreen( {
 		return <WordPressMigration site={ site } />;
 	}
 
+	// Waiting on access to the source is its own full page too.
+	if ( isAssistedWordPressMigration( site ) && site.site_migration.status_v2 === 'pending' ) {
+		return <AssistedWordPressMigration site={ site } />;
+	}
+
 	return (
 		<PageLayout size="small" header={ <PageHeader title={ getSiteDisplayName( site ) } /> }>
 			<MigrationView site={ site } />

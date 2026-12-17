@@ -19,6 +19,7 @@ import { Connect } from './connect';
 import { Findings } from './findings';
 import { MigrationCard, MigrationFooter, StatusIcon } from './migration-card';
 import { Running } from './running';
+import { getSourceAddress } from './source-address';
 import type { Site } from '@automattic/api-core';
 
 // How long a completed migration can leave its site locked before we stop asking the user to wait.
@@ -279,13 +280,4 @@ export function WordPressMigration( { site }: { site: Site } ) {
 	const isSplitLayout =
 		( isConnecting && ! isConfigurationPending ) || migration?.status === 'running';
 	return isSplitLayout ? content : <div className="wordpress-migration__page">{ content }</div>;
-}
-
-function getSourceAddress( sourceUrl?: string | null ) {
-	try {
-		const { hostname, pathname } = new URL( sourceUrl ?? '' );
-		return hostname.replace( /^www\./, '' ) + ( pathname === '/' ? '' : pathname );
-	} catch {
-		return '';
-	}
 }
