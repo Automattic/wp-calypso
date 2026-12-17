@@ -2,6 +2,7 @@
 
 // The page sets its own surface: the sidebar is gone on a full-screen route.
 .wordpress-migration-page {
+	position: relative;
 	display: flex;
 	flex-direction: column;
 	min-height: 100vh;
@@ -108,9 +109,11 @@
 
 // The page waiting for the site to be set up: a heading and a bar, centered.
 .wordpress-migration-page__loader {
-	flex: 1;
-	padding-block-end: $grid-unit-80;
+	position: absolute;
+	inset: 0;
 	text-align: center;
+	// The logo above stays reachable.
+	pointer-events: none;
 }
 
 .wordpress-migration-page__loader-bar {

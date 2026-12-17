@@ -30,7 +30,7 @@ export function PreparingMigration() {
 					value={ null }
 				>
 					<Progress.Track>
-						<Progress.Indicator />
+						<Progress.Indicator color="var( --wp-admin-theme-color )" />
 					</Progress.Track>
 				</Progress.Root>
 			</Stack>
