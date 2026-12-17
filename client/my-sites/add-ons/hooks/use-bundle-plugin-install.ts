@@ -169,7 +169,9 @@ export function useBundlePluginInstall( siteId: SiteId, pluginSlug: string ) {
 			return;
 		}
 
-		return () => queryClient.setQueryData( getTransferAwaitedQueryKey( siteId ), false );
+		return () => {
+			queryClient.setQueryData( getTransferAwaitedQueryKey( siteId ), false );
+		};
 	}, [ isWaitingForTransfer, queryClient, siteId ] );
 
 	// The status query stops polling when its own deadline passes, and a retry of the same
