@@ -2,7 +2,11 @@ import { claimablePreviewSiteQuery } from '@automattic/api-queries';
 import config from '@automattic/calypso-config';
 import { useQuery } from '@tanstack/react-query';
 
-/** Where previews live. Checkout shows, frames and goes back to nothing else. */
+/**
+ * Where previews live. The site's ID comes from checkout's address, which anyone can
+ * write, so without this a link to our payment page could show a site elsewhere, and
+ * Back would go to it.
+ */
 const isPreviewAddress = ( { protocol, hostname }: URL ) =>
 	protocol === 'https:' && /\.(wpcomstaging|wordpress)\.com$/.test( hostname );
 
@@ -20,7 +24,8 @@ export interface PreviewSite {
 /**
  * The preview site checkout is claiming. None when the flag is off, or when this browser
  * can't claim it, it can't be read, it has already launched or it isn't at an address of
- * ours: checkout then goes on without showing it, and the claim, which comes before the charge, has the last word.
+ * ours: checkout then goes on without showing it, and the claim, which comes before the
+ * charge, has the last word.
  */
 export function usePreviewSite( blogId: number | undefined ): {
 	previewSite: PreviewSite | undefined;
