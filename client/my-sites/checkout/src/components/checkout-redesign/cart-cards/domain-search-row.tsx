@@ -195,7 +195,8 @@ function DomainSearchSheet( {
 
 	// A domain was added: the sheet has done its job.
 	useEffect( () => {
-		if ( isOpen && domains !== openedWith.current ) {
+		const before = openedWith.current.split( ',' );
+		if ( isOpen && domains.split( ',' ).some( ( name ) => name && ! before.includes( name ) ) ) {
 			setIsOpen( false );
 		}
 	}, [ isOpen, domains ] );
