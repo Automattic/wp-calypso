@@ -6,10 +6,10 @@ import {
 } from '@automattic/api-queries';
 import { createRoute, createLazyRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
-import { parseFromSearch } from '../../../agency/lib/from-search';
-import { pressableLicensesQuery } from '../../../agency/marketplace/hosting/lib/pressable-products';
-import { isAgencyApproved } from '../../../agency/marketplace/is-agency-approved';
-import { agencyLicensesQuery } from '../../../agency/marketplace/lib/wpcom-hosting';
+import { isAgencyApproved } from '../../../agency/approval/utils';
+import { agencyLicensesQuery } from '../../../agency/hosting/utils/wpcom-hosting';
+import { pressableLicensesQuery } from '../../../agency/pressable/utils/products';
+import { parseFromSearch } from '../../../agency/utils/from-search';
 import { dashboardRedirect } from '../../../app/router/redirect';
 import { agencyRoute } from '../route';
 

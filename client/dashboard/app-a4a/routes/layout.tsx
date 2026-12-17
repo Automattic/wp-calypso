@@ -3,12 +3,12 @@ import { AgencyNotices, SharedNoticesProvider } from '../../agency/components/ag
 import EmailVerificationNotice, {
 	useEmailToVerify,
 } from '../../agency/components/email-verification-notice';
-import CrossoverModalHost from '../../agency/crossover';
+import CrossoverModalHost from '../../agency/crossover/components/crossover';
 import WelcomeNotice, {
 	useWelcomeNoticeEligibility,
-} from '../../agency/dashboard-opt-in/welcome-notice';
-import WooDownloadModalHost from '../../agency/marketplace/purchases/woo-download';
-import AgencyOnboardingTour from '../../agency/onboarding-tour';
+} from '../../agency/dashboard-opt-in/components/welcome-notice';
+import WooDownloadModalHost from '../../agency/licenses/components/woo-download';
+import AgencyOnboardingTour from '../../agency/onboarding-tour/components/onboarding-tour';
 import { PageNoticesProvider } from '../../components/page-layout';
 
 // Pages with notices of their own get the shared ones through `AgencyNotices`.

@@ -23,7 +23,7 @@ import type { AnalyticsClient } from '../../../app/analytics';
 import type { AgencySite } from '@automattic/api-core';
 import type { Action } from '@wordpress/dataviews';
 
-const RemoveSiteModal = lazy( () => import( '../remove-site-modal' ) );
+const RemoveSiteModal = lazy( () => import( '../components/remove-site-modal' ) );
 
 export function getAgencyActions( {
 	canIssueLicenses,

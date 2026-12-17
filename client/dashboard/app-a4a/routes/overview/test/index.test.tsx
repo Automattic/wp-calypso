@@ -18,11 +18,11 @@ import {
 	incompleteProfile,
 	makeAgencyProfile,
 	mockLeadMatchingSave,
-} from '../../../../agency/partner-directory/lead-matching/test/fixtures';
+} from '../../../../agency/lead-matching/test/fixtures';
 import { render, queryClient } from '../../../../test-utils';
 import type { Agency, AgencyLeadMatchingProfile } from '@automattic/api-core';
 
-vi.mock( '../../../../agency/earn/use-has-commission-activity', () => ( {
+vi.mock( '../../../../agency/referrals/hooks/use-has-commission-activity', () => ( {
 	useHasCommissionActivity: () => ( { hasActivity: false, isLoading: false } ),
 } ) );
 

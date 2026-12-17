@@ -2,7 +2,7 @@ import { Badge, Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { useRef } from 'react';
 import { Text } from '../../../components/text';
-import { useRecordViewWhenVisible } from '../../lib/use-record-view-once';
+import { useRecordViewWhenVisible } from '../../hooks/use-record-view-once';
 import NewTabLabel from '../new-tab-label';
 import type { ReactNode } from 'react';
 

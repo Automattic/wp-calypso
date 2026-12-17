@@ -8,14 +8,14 @@ import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
 import { useCallback, useRef } from 'react';
-import { DEFAULT_VIEW } from '../../../agency/resources/learn/dataviews/views';
+import ResourceCenter, {
+	getResourceCenterDescription,
+} from '../../../agency/resource-library/components/resource-center';
+import { DEFAULT_VIEW } from '../../../agency/resource-library/dataviews/views';
 import {
 	NO_READ_IDS,
 	READ_RESOURCES_PREFERENCE,
-} from '../../../agency/resources/learn/lib/read-resources';
-import ResourceCenter, {
-	getResourceCenterDescription,
-} from '../../../agency/resources/learn/resource-center';
+} from '../../../agency/resource-library/utils/read-resources';
 import { useAnalytics } from '../../../app/analytics';
 import { usePersistentView } from '../../../app/hooks/use-persistent-view';
 import { withSnackbar } from '../../../app/snackbars/with-snackbar';

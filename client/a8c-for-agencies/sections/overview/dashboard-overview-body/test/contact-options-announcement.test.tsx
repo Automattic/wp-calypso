@@ -11,7 +11,7 @@ import {
 	API,
 	completeProfile,
 	makeAgencyProfile,
-} from 'calypso/dashboard/agency/partner-directory/lead-matching/test/fixtures';
+} from 'calypso/dashboard/agency/lead-matching/test/fixtures';
 import { AnalyticsProvider } from 'calypso/dashboard/app/analytics';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import DashboardOverviewBody from '..';

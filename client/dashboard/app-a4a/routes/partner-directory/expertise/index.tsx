@@ -2,7 +2,7 @@ import { activeAgencyQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
-import PartnerDirectoryExpertiseContent from '../../../../agency/partner-directory/expertise/expertise-content';
+import PartnerDirectoryExpertiseContent from '../../../../agency/partner-directory/components/expertise-form';
 import { PARTNER_DIRECTORY_ROUTE } from '../../../../agency/partner-directory/paths';
 import { useAnalytics } from '../../../../app/analytics';
 import Breadcrumbs from '../../../../app/breadcrumbs';
