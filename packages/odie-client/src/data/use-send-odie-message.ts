@@ -34,9 +34,17 @@ import { getIsAgentsManagerAvailable } from '../utils/is-agents-manager-availabl
 import { requestLoggedOutWpcomOdie } from './request-logged-out-wpcom-odie';
 import { useCurrentSupportInteraction } from './use-current-support-interaction';
 import { useManageSupportInteraction } from '.';
-import type { Chat, HumanSupportFlags, Message, ReturnedChat, SupportInteraction } from '../types';
+import type {
+	Chat,
+	HumanSupportRequest,
+	Message,
+	ReturnedChat,
+	SupportInteraction,
+} from '../types';
 
 const HELP_CENTER_STORE = HelpCenter.register();
+
+type OdieError = { code?: string; data?: { chat_id?: number } };
 
 const getErrorMessageForSiteIdAndInternalMessageId = (
 	selectedSiteId: number | null | undefined,
@@ -90,39 +98,22 @@ export const useSendOdieMessage = ( signal: AbortSignal ) => {
 	const internal_message_id = generateUUID();
 	const queryClient = useQueryClient();
 	const navigate = useNavigate();
-	const [ shouldCreateConversation, setShouldCreateConversation ] = useState< {
-		createdFrom?: string;
-		isFromError?: boolean;
-		escalationOnSecondAttempt?: boolean;
-		flags?: HumanSupportFlags;
-		trigger: boolean;
-	} >( { isFromError: false, trigger: false } );
+	const [ pendingEscalation, setPendingEscalation ] = useState< HumanSupportRequest | null >(
+		null
+	);
 
+	// Zendesk reads the chat ID from context on the next render.
 	useEffect( () => {
-		const {
-			createdFrom = '',
-			isFromError,
-			escalationOnSecondAttempt,
-			flags,
-			trigger,
-		} = shouldCreateConversation;
-
-		if ( trigger ) {
-			requestHumanSupport( {
-				createdFrom,
-				isFromError,
-				escalationOnSecondAttempt,
-				flags: flags ?? NO_HUMAN_SUPPORT_FLAGS,
-			} );
-			setShouldCreateConversation( { createdFrom: undefined, isFromError: false, trigger: false } );
+		if ( pendingEscalation ) {
+			requestHumanSupport( pendingEscalation );
+			setPendingEscalation( null );
 		}
-	}, [ requestHumanSupport, shouldCreateConversation ] );
+	}, [ requestHumanSupport, pendingEscalation ] );
 
 	const {
 		selectedSiteId,
 		version,
 		setChat,
-		setChatStatus,
 		setExperimentVariationName,
 		chat,
 		isUserEligibleForPaidSupport,
@@ -240,9 +231,7 @@ export const useSendOdieMessage = ( signal: AbortSignal ) => {
 						...props,
 					} ) );
 
-					// Trigger the `newConversation` mutation to be run inside `useEffect`, so the latest `chat` state is used.
-					setShouldCreateConversation( {
-						trigger: true,
+					setPendingEscalation( {
 						createdFrom: 'automatic_escalation',
 						isFromError,
 						escalationOnSecondAttempt: hasTriedToEscalateToSupport,
@@ -270,7 +259,24 @@ export const useSendOdieMessage = ( signal: AbortSignal ) => {
 		} ) );
 	};
 
-	return useMutation< ReturnedChat, Error, Message >( {
+	// Odie can save the first question before failing to reply. The proxy can resolve
+	// with the same error body that a direct request rejects with.
+	const rememberHandoffChat = ( response: OdieError & { chat_id?: number } ) => {
+		if ( isLoggedOutSession || odieId || chat.odieId ) {
+			return;
+		}
+
+		const chatId =
+			response.code === 'process_user_message_error' ? response.data?.chat_id : response.chat_id;
+		if ( chatId && Number.isSafeInteger( chatId ) && chatId > 0 ) {
+			setChat( ( prevChat ) => ( {
+				...prevChat,
+				handoffChat: { odieId: chatId, locationKey: location.key },
+			} ) );
+		}
+	};
+
+	return useMutation< ReturnedChat, Error & OdieError, Message, string >( {
 		mutationFn: async ( message: Message ): Promise< ReturnedChat > => {
 			const chatIdSegment = odieId ? `/${ odieId }` : '';
 			// Odie keeps the version a chat started with, so only a new hybrid chat names it.
@@ -346,19 +352,21 @@ export const useSendOdieMessage = ( signal: AbortSignal ) => {
 			} );
 		},
 		onMutate: () => {
-			setChatStatus( 'sending' );
+			setChat( ( prevChat ) => ( { ...prevChat, status: 'sending', handoffChat: undefined } ) );
+			return location.key;
 		},
-		onSuccess: async ( returnedChat ) => {
+		onSuccess: async ( returnedChat, _message, sentFrom ) => {
 			if (
 				! returnedChat.messages ||
 				returnedChat.messages.length === 0 ||
 				! returnedChat.messages[ 0 ].content
 			) {
-				// Handle empty/error response based on user eligibility
+				if ( sentFrom !== location.key ) {
+					return;
+				}
+				rememberHandoffChat( returnedChat );
 				if ( ( isUserEligibleForPaidSupport || !! humanSupportRouting ) && canConnectToZendesk ) {
-					// User is eligible for premium support - transfer to Zendesk
-					// Note: newConversation will add the ODIE_ON_ERROR_TRANSFER_MESSAGE automatically
-					requestHumanSupport( {
+					setPendingEscalation( {
 						createdFrom: 'empty_response_error',
 						isFromError: true,
 						errorReason: `messages: ${ returnedChat.messages
@@ -439,12 +447,13 @@ export const useSendOdieMessage = ( signal: AbortSignal ) => {
 				predicate: ( { queryKey } ) => !! odieId && String( queryKey[ 2 ] ) === odieId,
 			} );
 		},
-		onError: ( error ) => {
-			if ( error instanceof Event && error.type === 'abort' ) {
+		onError: ( error, _message, sentFrom ) => {
+			if ( sentFrom !== location.key || ( error instanceof Event && error.type === 'abort' ) ) {
 				return;
 			}
 
-			const isRateLimitError = error.message.includes( '429' );
+			rememberHandoffChat( error );
+			const isRateLimitError = error.message?.includes( '429' );
 
 			if ( isRateLimitError ) {
 				// Handle rate limit error with standard rate limit message
