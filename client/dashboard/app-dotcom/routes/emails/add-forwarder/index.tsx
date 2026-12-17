@@ -20,6 +20,7 @@ import { useAppContext } from '../../../../app/context';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
 import { Card, CardBody } from '../../../../components/card';
+import ComboboxControl from '../../../../components/combobox-control';
 import Notice from '../../../../components/notice';
 import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
@@ -154,17 +155,20 @@ export default function EmailsAddForwarderScreen() {
 				isValid: { required: true },
 			},
 			{
-				elements: [
-					{
-						label: __( 'Select a domain' ),
-						value: '',
-					},
-					...( eligibleDomains.map( ( domain ) => ( { label: domain, value: domain } ) ) || [] ),
-				],
+				elements: eligibleDomains.map( ( domain ) => ( { label: domain, value: domain } ) ),
 				id: 'domain',
 				label: __( 'Domain' ),
 				type: 'text',
 				isValid: { required: true },
+				Edit: ( { data, field, onChange } ) => (
+					<ComboboxControl
+						label={ field.label }
+						value={ data.domain }
+						options={ field.elements ?? [] }
+						onChange={ ( domain ) => onChange( { domain } ) }
+						placeholder={ __( 'Select a domain' ) }
+					/>
+				),
 			},
 		],
 		[ eligibleDomains ]

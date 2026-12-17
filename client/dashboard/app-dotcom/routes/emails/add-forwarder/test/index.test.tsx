@@ -99,10 +99,11 @@ describe( '<EmailsAddForwarderScreen>', () => {
 				} as EmailAccount,
 			],
 		} );
+		const user = userEvent.setup();
 		render( <EmailsAddForwarderScreen /> );
 
-		expect( await screen.findByLabelText( 'Forward to' ) ).toBeVisible();
-		expect( screen.getByRole( 'option', { name: DOMAIN } ) ).toBeInTheDocument();
+		await user.click( await screen.findByRole( 'combobox', { name: 'Domain' } ) );
+		expect( await screen.findByRole( 'option', { name: DOMAIN } ) ).toBeVisible();
 		expect(
 			screen.queryByText( 'You do not have any domains eligible for email forwarding.' )
 		).not.toBeInTheDocument();
@@ -132,7 +133,8 @@ describe( '<EmailsAddForwarderScreen>', () => {
 		);
 
 		await user.type( await screen.findByLabelText( 'Email address' ), 'hello' );
-		await user.selectOptions( screen.getByLabelText( 'Domain' ), DOMAIN );
+		await user.click( screen.getByRole( 'combobox', { name: 'Domain' } ) );
+		await user.click( await screen.findByRole( 'option', { name: DOMAIN } ) );
 		await user.type( screen.getByLabelText( 'Forward to' ), 'me@example.org{Enter}' );
 		const save = screen.getByRole( 'button', { name: 'Save' } );
 		await waitFor( () => expect( save ).toBeEnabled() );
