@@ -8,7 +8,7 @@ import { agencyRoute } from '../route';
 
 // `/payout-settings` – where and how the agency gets paid. Takes the whole screen around
 // the embedded Tipalti form; `from` is the page the Back link returns to.
-export const earnPayoutSettingsRoute = createRoute( {
+export const payoutSettingsRoute = createRoute( {
 	staticData: {
 		// TODO: replace with a top-level `a4a_read_earnings` capability when one exists.
 		requiresAgencyCapability: [ 'a4a_read_referrals', 'a4a_read_migrations' ],
@@ -31,7 +31,5 @@ export const earnPayoutSettingsRoute = createRoute( {
 		}
 	},
 } ).lazy( () =>
-	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'earn-payout-settings' )( { component: d.default } )
-	)
+	import( '.' ).then( ( d ) => createLazyRoute( 'payout-settings' )( { component: d.default } ) )
 );

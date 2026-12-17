@@ -29,7 +29,7 @@ const DEFAULT_VIEW: View = {
 	fields: [ 'status' ],
 };
 
-export default function ReferralReferralsTab() {
+export default function ReferralOrdersScreen() {
 	const { referral, agencyId } = useReferral();
 	const { data: products } = useQuery( agencyProductsQuery( agencyId ) );
 	const [ view, setView ] = useState< View >( DEFAULT_VIEW );

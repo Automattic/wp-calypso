@@ -6,7 +6,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { render } from '../../../../test-utils';
-import EarnReferrals from '../index';
+import ReferralsScreen from '../index';
 import type { ReferralApiResponse } from '@automattic/api-core';
 
 const BASE = 'https://public-api.wordpress.com';
@@ -66,10 +66,10 @@ function mockEndpoints( {
 
 const newReferralButton = () => screen.queryByRole( 'link', { name: 'New referral' } );
 
-describe( '<EarnReferrals>', () => {
+describe( '<ReferralsScreen>', () => {
 	test( 'offers a new referral to an approved agency, on Hosting in referral mode', async () => {
 		mockEndpoints();
-		const { recordTracksEvent } = render( <EarnReferrals /> );
+		const { recordTracksEvent } = render( <ReferralsScreen /> );
 
 		const button = await screen.findByRole( 'link', { name: 'New referral' } );
 		expect( button ).toHaveAttribute( 'href', '/hosting' );
@@ -83,7 +83,7 @@ describe( '<EarnReferrals>', () => {
 
 	test( 'sends an agency with no referrals to Hosting in referral mode', async () => {
 		mockEndpoints( { referrals: [] } );
-		render( <EarnReferrals /> );
+		render( <ReferralsScreen /> );
 
 		expect( await screen.findByRole( 'link', { name: 'Make a referral' } ) ).toHaveAttribute(
 			'href',
@@ -98,7 +98,7 @@ describe( '<EarnReferrals>', () => {
 
 	test( 'hides the new referral button until the agency is approved', async () => {
 		mockEndpoints( { approvalStatus: 'pending' } );
-		render( <EarnReferrals /> );
+		render( <ReferralsScreen /> );
 
 		expect( await screen.findByText( 'Referrals' ) ).toBeVisible();
 		await waitFor( () => expect( newReferralButton() ).not.toBeInTheDocument() );
@@ -107,7 +107,7 @@ describe( '<EarnReferrals>', () => {
 	test( 'opens the approval gate from Get started and leaves out payout details while in review', async () => {
 		sessionStorage.clear();
 		mockEndpoints( { referrals: [], approvalStatus: 'pending' } );
-		render( <EarnReferrals /> );
+		render( <ReferralsScreen /> );
 
 		await userEvent.click( await screen.findByRole( 'button', { name: 'Get started' } ) );
 
@@ -120,7 +120,7 @@ describe( '<EarnReferrals>', () => {
 
 	test( 'asks for payout details with referral-specific copy, and keeps it on screen', async () => {
 		mockEndpoints( { isPayable: false } );
-		render( <EarnReferrals /> );
+		render( <ReferralsScreen /> );
 
 		expect( await screen.findByText( /You’ve successfully made a client referral/ ) ).toBeVisible();
 		expect( screen.queryByRole( 'button', { name: 'Dismiss' } ) ).not.toBeInTheDocument();
@@ -131,7 +131,7 @@ describe( '<EarnReferrals>', () => {
 
 	test( 'shows why a Not Payable agency with no referrals can’t be paid', async () => {
 		mockEndpoints( { referrals: [], isPayable: false } );
-		render( <EarnReferrals /> );
+		render( <ReferralsScreen /> );
 
 		const reasons = await screen.findAllByText( 'Complete your details in Tipalti to get paid.' );
 		expect( reasons ).toHaveLength( 2 );

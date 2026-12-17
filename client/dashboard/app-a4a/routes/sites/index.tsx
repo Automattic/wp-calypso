@@ -117,7 +117,7 @@ function NeedsSetupDescription( { count }: { count: number } ) {
 	);
 }
 
-export default function AgencySites() {
+export default function AgencySitesScreen() {
 	const { recordTracksEvent } = useAnalytics();
 	const licensesReadyToSetUp = useLicensesReadyToSetUp();
 	const currentSearchParams = agencySitesRoute.useSearch();

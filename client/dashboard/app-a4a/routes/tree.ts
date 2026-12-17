@@ -1,65 +1,59 @@
 import { isEnabled } from '@automattic/calypso-config';
-import { mcpConnectRoute } from './agency/ai/connect/route';
-import { mcpStarterPromptsRoute } from './agency/ai/prompts/route';
-import { mcpReadToolsRoute } from './agency/ai/read/route';
-import { mcpRoute, mcpOverviewRoute } from './agency/ai/route';
-import { mcpWriteToolsRoute } from './agency/ai/write/route';
-import { agencyDashboardOptInRoute } from './agency/dashboard/route';
+import { agencyAIConnectRoute } from './agency/ai/connect/route';
+import { agencyAIPromptsRoute } from './agency/ai/prompts/route';
+import { agencyAIReadRoute } from './agency/ai/read/route';
+import { agencyAIRoute, agencyAIIndexRoute } from './agency/ai/route';
+import { agencyAIWriteRoute } from './agency/ai/write/route';
+import { agencyDashboardRoute } from './agency/dashboard/route';
 import { agencyTeamRoute } from './agency/team/route';
-import {
-	agencyAmplifyLegacyRedirectRoute,
-	agencyAmplifyLegacySubpageRedirectRoute,
-} from './amplify/route';
-import { agencyClientRoute } from './client/route';
-import { agencyClientSubscriptionsRoute } from './client/subscriptions/route';
+import { amplifyLegacyRedirectRoute, amplifyLegacySubpageRedirectRoute } from './amplify/route';
+import { clientRoute } from './client/route';
+import { clientSubscriptionsRoute } from './client/subscriptions/route';
 import { devToolsRoute } from './dev-tools/route';
 import { exclusiveOffersRoute } from './exclusive-offers/route';
 import {
-	marketplaceHostingRoute,
-	marketplaceHostingIndexRoute,
-	marketplaceHostingWpcomRoute,
-	marketplaceHostingPressableRoute,
-	marketplaceHostingVipRoute,
-	marketplaceHostingReferEnterpriseRoute,
-	marketplaceHostingReferPremiumRoute,
+	hostingRoute,
+	hostingIndexRoute,
+	hostingWpcomRoute,
+	hostingPressableRoute,
+	hostingVipRoute,
+	hostingReferEnterpriseHostingRoute,
+	hostingReferPressablePremiumPlanRoute,
 } from './hosting/route';
-import { learnRoute } from './library/route';
+import { libraryRoute } from './library/route';
 import { marketplaceRoute } from './marketplace/route';
-import { earnMigrationsRoute } from './migrations/route';
-import { agencyOverviewRoute } from './overview/route';
-import { agencyPartnerDirectoryDetailsRoute } from './partner-directory/details/route';
-import { agencyPartnerDirectoryExpertiseRoute } from './partner-directory/expertise/route';
-import { agencyPartnerDirectoryLeadMatchingPreferencesRoute } from './partner-directory/lead-matching/preferences/route';
+import { migrationsRoute } from './migrations/route';
+import { overviewRoute } from './overview/route';
+import { partnerDirectoryDetailsRoute } from './partner-directory/details/route';
+import { partnerDirectoryExpertiseRoute } from './partner-directory/expertise/route';
+import { partnerDirectoryLeadMatchingPreferencesRoute } from './partner-directory/lead-matching/preferences/route';
 import {
-	agencyPartnerDirectoryLeadMatchingRoute,
-	agencyPartnerDirectoryLeadMatchingIndexRoute,
+	partnerDirectoryLeadMatchingRoute,
+	partnerDirectoryLeadMatchingIndexRoute,
 } from './partner-directory/lead-matching/route';
-import {
-	agencyPartnerDirectoryRoute,
-	agencyPartnerDirectoryIndexRoute,
-} from './partner-directory/route';
-import { earnPayoutSettingsRoute } from './payout-settings/route';
-import { marketplaceProductsRoute } from './products/route';
-import { agencyAmplifyRoute, agencyAmplifyOverviewRoute } from './prospect-reports/route';
-import { marketplacePurchasesCrmDownloadsRoute } from './purchases/crm-downloads/license/route';
-import { marketplacePurchasesRoute, marketplacePurchasesIndexRoute } from './purchases/route';
-import { marketplaceReferralCheckoutRoute } from './referral-checkout/route';
-import { earnReferralOrdersRoute } from './referrals/referral/orders/route';
-import { earnReferralPurchasesRoute } from './referrals/referral/purchases/route';
-import { earnReferralRoute, earnReferralOverviewRoute } from './referrals/referral/route';
-import { earnReferralsRoute } from './referrals/route';
+import { partnerDirectoryRoute, partnerDirectoryIndexRoute } from './partner-directory/route';
+import { payoutSettingsRoute } from './payout-settings/route';
+import { productsRoute } from './products/route';
+import { prospectReportsRoute, prospectReportsIndexRoute } from './prospect-reports/route';
+import { purchasesCrmDownloadsRoute } from './purchases/crm-downloads/license/route';
+import { purchasesRoute, purchasesIndexRoute } from './purchases/route';
+import { referralCheckoutRoute } from './referral-checkout/route';
+import { referralOrdersRoute } from './referrals/referral/orders/route';
+import { referralPurchasesRoute } from './referrals/referral/purchases/route';
+import { referralRoute, referralIndexRoute } from './referrals/referral/route';
+import { referralsRoute } from './referrals/route';
 import { agencyRoute } from './route';
 import { agencySitesRoute } from './sites/route';
 import { agencySiteBackupDownloadRoute } from './sites/site/backups/backup/download/route';
 import { agencySiteBackupRestoreRoute } from './sites/site/backups/backup/restore/route';
 import {
-	agencySiteBackupDetailRoute,
-	agencySiteBackupDetailIndexRoute,
+	agencySiteBackupRoute,
+	agencySiteBackupIndexRoute,
 } from './sites/site/backups/backup/route';
 import { agencySiteBackupsRoute, agencySiteBackupsIndexRoute } from './sites/site/backups/route';
 import {
 	agencySiteDeploymentsRoute,
-	agencySiteDeploymentsListRoute,
+	agencySiteDeploymentsIndexRoute,
 } from './sites/site/deployments/route';
 import { agencySiteEdgeRulesAddRoute } from './sites/site/edge-rules/add/route';
 import {
@@ -67,12 +61,12 @@ import {
 	agencySiteEdgeRulesIndexRoute,
 } from './sites/site/edge-rules/route';
 import { agencySiteEdgeRulesEditRoute } from './sites/site/edge-rules/rule/edit/route';
-import { agencySiteActivityRoute } from './sites/site/logs/activity/route';
+import { agencySiteLogsActivityRoute } from './sites/site/logs/activity/route';
 import { agencySiteLogsRoute, agencySiteLogsIndexRoute } from './sites/site/logs/route';
 import { agencySiteMonitoringRoute } from './sites/site/monitoring/route';
 import { agencySitePerformanceBackendDatabaseRoute } from './sites/site/performance/backend/database/route';
 import { agencySitePerformanceBackendExternalRequestsRoute } from './sites/site/performance/backend/external-requests/route';
-import { agencySitePerformanceBackendRequestDetailRoute } from './sites/site/performance/backend/requests/route';
+import { agencySitePerformanceBackendRequestsRoute } from './sites/site/performance/backend/requests/route';
 import {
 	agencySitePerformanceBackendRoute,
 	agencySitePerformanceBackendIndexRoute,
@@ -107,7 +101,7 @@ import {
 import { agencySiteSettingsDatabaseRoute } from './sites/site/settings/database/route';
 import { agencySiteSettingsDefensiveModeRoute } from './sites/site/settings/defensive-mode/route';
 import { agencySiteSettingsHundredYearPlanRoute } from './sites/site/settings/hundred-year-plan/route';
-import { agencySiteSettingsPHPRoute } from './sites/site/settings/php/route';
+import { agencySiteSettingsPhpRoute } from './sites/site/settings/php/route';
 import { agencySiteSettingsPrimaryDataCenterRoute } from './sites/site/settings/primary-data-center/route';
 import { agencySiteSettingsRepositoriesConnectRoute } from './sites/site/settings/repositories/connect/route';
 import { agencySiteSettingsRepositoriesManageRoute } from './sites/site/settings/repositories/manage/deployment/route';
@@ -117,7 +111,7 @@ import {
 } from './sites/site/settings/repositories/route';
 import { agencySiteSettingsRoute, agencySiteSettingsIndexRoute } from './sites/site/settings/route';
 import { agencySiteSettingsSftpSshRoute } from './sites/site/settings/sftp-ssh/route';
-import { agencySiteSettingsRedirectRoute } from './sites/site/settings/site-redirect/route';
+import { agencySiteSettingsSiteRedirectRoute } from './sites/site/settings/site-redirect/route';
 import { agencySiteSettingsSiteVisibilityRoute } from './sites/site/settings/site-visibility/route';
 import { agencySiteSettingsStaticFile404Route } from './sites/site/settings/static-file-404/route';
 import { agencySiteSettingsSubscriptionGiftingRoute } from './sites/site/settings/subscription-gifting/route';
@@ -125,72 +119,25 @@ import { agencySiteSettingsTransferSiteRoute } from './sites/site/settings/trans
 import { agencySiteSettingsWebApplicationFirewallRoute } from './sites/site/settings/web-application-firewall/route';
 import { agencySiteSettingsWordPressRoute } from './sites/site/settings/wordpress/route';
 import { agencySiteSettingsWpcomLoginRoute } from './sites/site/settings/wpcom-login/route';
-import { agencyTeamAcceptInviteRoute } from './team/invite/accept/route';
-import { agencyTiersRoute } from './tiers/route';
-import { earnWooPaymentsRoute } from './woopayments/route';
-import { earnWooPaymentsSetupRoute } from './woopayments/setup/site/route';
+import { teamInviteAcceptRoute } from './team/invite/accept/route';
+import { tiersRoute } from './tiers/route';
+import { wooPaymentsRoute } from './woopayments/route';
+import { wooPaymentsSetupRoute } from './woopayments/setup/site/route';
 
 export const createAgencyRoutes = () => [
-	agencyTeamAcceptInviteRoute,
+	teamInviteAcceptRoute,
 	agencyRoute.addChildren( [
-		agencyOverviewRoute,
-		agencyTiersRoute,
-		agencyAmplifyRoute.addChildren( [ agencyAmplifyOverviewRoute ] ),
-		agencyAmplifyLegacyRedirectRoute,
-		agencyAmplifyLegacySubpageRedirectRoute,
-		agencyPartnerDirectoryRoute.addChildren( [
-			agencyPartnerDirectoryIndexRoute,
-			agencyPartnerDirectoryExpertiseRoute,
-			agencyPartnerDirectoryDetailsRoute,
-			agencyPartnerDirectoryLeadMatchingRoute.addChildren( [
-				agencyPartnerDirectoryLeadMatchingIndexRoute,
-				agencyPartnerDirectoryLeadMatchingPreferencesRoute,
-			] ),
-		] ),
-		marketplaceRoute,
-		marketplaceHostingRoute.addChildren( [
-			marketplaceHostingIndexRoute,
-			marketplaceHostingWpcomRoute,
-			marketplaceHostingPressableRoute,
-			marketplaceHostingVipRoute,
-			marketplaceHostingReferEnterpriseRoute,
-			marketplaceHostingReferPremiumRoute,
-		] ),
-		marketplaceProductsRoute,
-		marketplaceReferralCheckoutRoute,
-		marketplacePurchasesRoute.addChildren( [
-			marketplacePurchasesIndexRoute,
-			marketplacePurchasesCrmDownloadsRoute,
-		] ),
-		exclusiveOffersRoute,
-		learnRoute,
-		devToolsRoute,
-		mcpRoute.addChildren( [
-			mcpOverviewRoute,
-			mcpReadToolsRoute,
-			mcpWriteToolsRoute,
-			mcpStarterPromptsRoute,
-			mcpConnectRoute,
-		] ),
+		// Home
+		overviewRoute,
+
+		// Clients
 		agencySitesRoute,
-		agencyTeamRoute,
-		agencyDashboardOptInRoute,
-		earnReferralsRoute,
-		earnWooPaymentsRoute,
-		earnWooPaymentsSetupRoute,
-		earnMigrationsRoute,
-		earnPayoutSettingsRoute,
-		earnReferralRoute.addChildren( [
-			earnReferralOverviewRoute,
-			earnReferralOrdersRoute,
-			earnReferralPurchasesRoute,
-		] ),
 		agencySiteRoute.addChildren( [
 			agencySiteOverviewRoute,
 			agencySiteBackupsRoute.addChildren( [
 				agencySiteBackupsIndexRoute,
-				agencySiteBackupDetailRoute.addChildren( [
-					agencySiteBackupDetailIndexRoute,
+				agencySiteBackupRoute.addChildren( [
+					agencySiteBackupIndexRoute,
 					agencySiteBackupRestoreRoute,
 					agencySiteBackupDownloadRoute,
 				] ),
@@ -209,11 +156,11 @@ export const createAgencyRoutes = () => [
 					agencySitePerformanceBackendWordPressRoute,
 					agencySitePerformanceBackendDatabaseRoute,
 					agencySitePerformanceBackendExternalRequestsRoute,
-					agencySitePerformanceBackendRequestDetailRoute,
+					agencySitePerformanceBackendRequestsRoute,
 				] ),
 			] ),
 			agencySiteMonitoringRoute,
-			agencySiteLogsRoute.addChildren( [ agencySiteLogsIndexRoute, agencySiteActivityRoute ] ),
+			agencySiteLogsRoute.addChildren( [ agencySiteLogsIndexRoute, agencySiteLogsActivityRoute ] ),
 			...( isEnabled( 'hosting/edge-rules' )
 				? [
 						agencySiteEdgeRulesRoute.addChildren( [
@@ -223,7 +170,7 @@ export const createAgencyRoutes = () => [
 						] ),
 					]
 				: [] ),
-			agencySiteDeploymentsRoute.addChildren( [ agencySiteDeploymentsListRoute ] ),
+			agencySiteDeploymentsRoute.addChildren( [ agencySiteDeploymentsIndexRoute ] ),
 			agencySiteSettingsRoute.addChildren( [
 				agencySiteSettingsIndexRoute,
 				agencySiteSettingsTransferSiteRoute,
@@ -239,11 +186,11 @@ export const createAgencyRoutes = () => [
 				agencySiteSettingsSubscriptionGiftingRoute,
 				agencySiteSettingsAgencyRoute,
 				agencySiteSettingsHundredYearPlanRoute,
-				agencySiteSettingsRedirectRoute,
+				agencySiteSettingsSiteRedirectRoute,
 
 				// Server
 				agencySiteSettingsWordPressRoute,
-				agencySiteSettingsPHPRoute,
+				agencySiteSettingsPhpRoute,
 				agencySiteSettingsSftpSshRoute,
 				agencySiteSettingsCrontabRoute.addChildren( [
 					agencySiteSettingsCrontabIndexRoute,
@@ -267,7 +214,62 @@ export const createAgencyRoutes = () => [
 				agencySiteSettingsDefensiveModeRoute,
 			] ),
 		] ),
+		devToolsRoute,
+		migrationsRoute,
+		prospectReportsRoute.addChildren( [ prospectReportsIndexRoute ] ),
+		amplifyLegacyRedirectRoute,
+		amplifyLegacySubpageRedirectRoute,
+
+		// Marketplace
+		marketplaceRoute,
+		hostingRoute.addChildren( [
+			hostingIndexRoute,
+			hostingWpcomRoute,
+			hostingPressableRoute,
+			hostingVipRoute,
+			hostingReferEnterpriseHostingRoute,
+			hostingReferPressablePremiumPlanRoute,
+		] ),
+		productsRoute,
+		purchasesRoute.addChildren( [ purchasesIndexRoute, purchasesCrmDownloadsRoute ] ),
+		exclusiveOffersRoute,
+		referralCheckoutRoute,
+
+		// Grow
+		libraryRoute,
+		partnerDirectoryRoute.addChildren( [
+			partnerDirectoryIndexRoute,
+			partnerDirectoryExpertiseRoute,
+			partnerDirectoryDetailsRoute,
+			partnerDirectoryLeadMatchingRoute.addChildren( [
+				partnerDirectoryLeadMatchingIndexRoute,
+				partnerDirectoryLeadMatchingPreferencesRoute,
+			] ),
+		] ),
+		tiersRoute,
+
+		// Earn
+		referralsRoute,
+		referralRoute.addChildren( [
+			referralIndexRoute,
+			referralOrdersRoute,
+			referralPurchasesRoute,
+		] ),
+		wooPaymentsRoute,
+		wooPaymentsSetupRoute,
+		payoutSettingsRoute,
+
+		// Agency
+		agencyTeamRoute,
+		agencyAIRoute.addChildren( [
+			agencyAIIndexRoute,
+			agencyAIReadRoute,
+			agencyAIWriteRoute,
+			agencyAIPromptsRoute,
+			agencyAIConnectRoute,
+		] ),
+		agencyDashboardRoute,
 	] ),
 ];
 
-export const createAgencyClientRoutes = () => [ agencyClientRoute, agencyClientSubscriptionsRoute ];
+export const createAgencyClientRoutes = () => [ clientRoute, clientSubscriptionsRoute ];

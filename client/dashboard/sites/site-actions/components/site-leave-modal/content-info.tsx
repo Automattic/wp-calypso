@@ -20,7 +20,6 @@ import { ButtonStack } from '../../../../components/button-stack';
 import InlineSupportLink from '../../../../components/inline-support-link';
 import Notice from '../../../../components/notice';
 import RouterLinkButton from '../../../../components/router-link-button';
-import { isDashboardBackport } from '../../../../utils/is-dashboard-backport';
 import type { Purchase, Site, User } from '@automattic/api-core';
 
 interface ContentInfoProps {
@@ -58,19 +57,6 @@ function ContentHasPurchasesCancelable( {
 	};
 
 	const renderManagePurchasesButton = () => {
-		if ( isDashboardBackport() ) {
-			return (
-				<Button
-					{ ...managePurchasesButtonProps }
-					href={
-						purchase
-							? `/purchases/subscriptions/${ site.slug }/${ purchase.ID }`
-							: `/purchases/subscriptions/${ site.slug }`
-					}
-				/>
-			);
-		}
-
 		if ( purchase ) {
 			return (
 				<RouterLinkButton

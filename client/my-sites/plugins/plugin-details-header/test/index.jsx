@@ -27,28 +27,7 @@ vi.mock( '../../plugin-management-v2/hooks/use-plugin-version-info', () => {
 } );
 
 vi.mock( '@automattic/calypso-config', () => {
-	const fn = ( key ) => {
-		if ( 'magnificent_non_en_locales' === key ) {
-			return [
-				'es',
-				'pt-br',
-				'de',
-				'fr',
-				'he',
-				'ja',
-				'it',
-				'nl',
-				'ru',
-				'tr',
-				'id',
-				'zh-cn',
-				'zh-tw',
-				'ko',
-				'ar',
-				'sv',
-			];
-		}
-	};
+	const fn = () => {};
 	fn.isEnabled = vi.fn();
 	return { ...fn, default: fn };
 } );

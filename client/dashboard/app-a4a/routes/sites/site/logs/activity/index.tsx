@@ -16,7 +16,7 @@ import { useSiteTimezoneWithJetpackFallback } from '../../../../../../sites/hook
 import { hasHostingFeature, hasPlanFeature } from '../../../../../../utils/site-features';
 import { agencySiteRoute } from '../../route';
 
-export default function AgencySiteActivity() {
+export default function AgencySiteLogsActivityScreen() {
 	const { siteSlug } = agencySiteRoute.useParams();
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { gmtOffset, timezoneString } = useSiteTimezoneWithJetpackFallback( site );

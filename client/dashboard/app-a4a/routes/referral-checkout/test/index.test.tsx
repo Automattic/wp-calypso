@@ -7,7 +7,7 @@ import nock from 'nock';
 import { vi } from 'vitest';
 import { useShoppingCart } from '../../../../agency/marketplace/products/use-shopping-cart';
 import { render } from '../../../../test-utils';
-import ReferralCheckout from '../index';
+import ReferralCheckoutScreen from '../index';
 
 const API = 'https://public-api.wordpress.com';
 const AGENCY_ID = 123;
@@ -15,7 +15,7 @@ const DEV_SITE_ID = 55;
 
 let mockSearch: { referral_blog_id?: number } = {};
 vi.mock( '../route', () => ( {
-	marketplaceReferralCheckoutRoute: { useSearch: () => mockSearch },
+	referralCheckoutRoute: { useSearch: () => mockSearch },
 } ) );
 
 const products = [
@@ -124,7 +124,7 @@ function fillCart( ...slugs: string[] ) {
 	act( () => result.current.replaceItems( slugs.map( ( slug ) => ( { slug, quantity: 1 } ) ) ) );
 }
 
-describe( '<ReferralCheckout>', () => {
+describe( '<ReferralCheckoutScreen>', () => {
 	beforeEach( () => {
 		sessionStorage.clear();
 		fillCart( 'jetpack-backup-t1' );
@@ -136,7 +136,7 @@ describe( '<ReferralCheckout>', () => {
 
 	test( 'lists the cart with what the client pays and the commission', async () => {
 		mockApi();
-		render( <ReferralCheckout /> );
+		render( <ReferralCheckoutScreen /> );
 
 		expect( await screen.findByText( 'VaultPress Backup 10GB' ) ).toBeVisible();
 		expect( screen.getByText( 'Total your client will pay' ) ).toBeVisible();
@@ -147,7 +147,7 @@ describe( '<ReferralCheckout>', () => {
 	test( 'names a backup storage add-on, not just its size', async () => {
 		fillCart( 'jetpack-backup-addon-storage-10gb-monthly' );
 		mockApi( { catalog: storageProducts } );
-		render( <ReferralCheckout /> );
+		render( <ReferralCheckoutScreen /> );
 
 		expect( await screen.findByText( 'VaultPress Backup Add-on Storage 10GB' ) ).toBeVisible();
 	} );
@@ -155,7 +155,7 @@ describe( '<ReferralCheckout>', () => {
 	test( 'rejects an invalid email without sending', async () => {
 		mockApi();
 		const user = userEvent.setup();
-		render( <ReferralCheckout /> );
+		render( <ReferralCheckoutScreen /> );
 		await screen.findByText( 'VaultPress Backup 10GB' );
 
 		await user.type( screen.getByLabelText( 'Client’s email address' ), 'not-an-email' );
@@ -182,7 +182,7 @@ describe( '<ReferralCheckout>', () => {
 				checkout_url: 'https://wordpress.com/checkout/agency/referral?x=1',
 			} );
 		const user = userEvent.setup();
-		const { router } = render( <ReferralCheckout /> );
+		const { router } = render( <ReferralCheckoutScreen /> );
 		await screen.findByText( 'VaultPress Backup 10GB' );
 
 		await user.type( screen.getByLabelText( 'Client’s email address' ), 'client@example.com' );
@@ -224,7 +224,7 @@ describe( '<ReferralCheckout>', () => {
 				checkout_url: 'https://wordpress.com/checkout/agency/referral?x=1',
 			} );
 		const user = userEvent.setup();
-		render( <ReferralCheckout /> );
+		render( <ReferralCheckoutScreen /> );
 		await screen.findByText( /^3 licenses at .+ each$/ );
 
 		await user.type( screen.getByLabelText( 'Client’s email address' ), 'client@example.com' );
@@ -260,7 +260,7 @@ describe( '<ReferralCheckout>', () => {
 				checkout_url: 'https://wordpress.com/checkout/agency/referral?x=1',
 			} );
 		const user = userEvent.setup();
-		render( <ReferralCheckout /> );
+		render( <ReferralCheckoutScreen /> );
 
 		expect( await screen.findByText( 'Site: dev.example.com' ) ).toBeVisible();
 		// The license is on the monthly product, so the line is billed monthly whatever the saved term says.
@@ -286,7 +286,7 @@ describe( '<ReferralCheckout>', () => {
 			.get( '/wpcom/v2/agency/license/dev-site' )
 			.query( true )
 			.reply( 404, { code: 'not_found', message: 'License not found' } );
-		render( <ReferralCheckout /> );
+		render( <ReferralCheckoutScreen /> );
 
 		expect( await screen.findByText( 'Failed to load the site’s plan.' ) ).toBeVisible();
 		expect( screen.queryByText( 'VaultPress Backup 10GB' ) ).not.toBeInTheDocument();
@@ -309,7 +309,7 @@ describe( '<ReferralCheckout>', () => {
 				checkout_url: 'https://wordpress.com/checkout/agency/referral?x=1',
 			} );
 		const user = userEvent.setup();
-		render( <ReferralCheckout /> );
+		render( <ReferralCheckoutScreen /> );
 		await screen.findByText( 'VaultPress Backup 10GB' );
 
 		await user.type( screen.getByLabelText( 'Client’s email address' ), 'client@example.com' );
@@ -324,7 +324,7 @@ describe( '<ReferralCheckout>', () => {
 	test( 'sends a free cart to the agency checkout, even while an invoice is overdue', async () => {
 		fillCart( 'jetpack-stats-free', 'jetpack-boost-free' );
 		mockApi( { agency: { can_issue_licenses: false }, catalog: freeProducts } );
-		render( <ReferralCheckout /> );
+		render( <ReferralCheckoutScreen /> );
 
 		const url = new URL(
 			( await screen.findByRole( 'link', { name: 'Checkout' } ) ).getAttribute( 'href' ) ?? ''
@@ -339,7 +339,7 @@ describe( '<ReferralCheckout>', () => {
 	test( 'sends a free cart from an agency on the previous billing system to its checkout', async () => {
 		fillCart( 'jetpack-stats-free' );
 		mockApi( { agency: { billing_system: 'legacy' }, catalog: freeProducts } );
-		render( <ReferralCheckout /> );
+		render( <ReferralCheckoutScreen /> );
 
 		const url = new URL(
 			( await screen.findByRole( 'link', { name: 'Checkout' } ) ).getAttribute( 'href' ) ?? ''

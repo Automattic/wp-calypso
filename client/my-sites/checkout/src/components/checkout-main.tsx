@@ -48,6 +48,7 @@ import useRecordCheckoutLoaded from '../hooks/use-record-checkout-loaded';
 import useRemoveFromCartAndRedirect from '../hooks/use-remove-from-cart-and-redirect';
 import { useStoredPaymentMethods } from '../hooks/use-stored-payment-methods';
 import { logStashLoadErrorEvent, logStashEvent, convertErrorToString } from '../lib/analytics';
+import { getApplePayFlowProps } from '../lib/apple-pay-flow';
 import blikProcessor from '../lib/blik-processor';
 import {
 	recaptchaClientIdStore,
@@ -156,6 +157,8 @@ export interface CheckoutMainProps extends CheckoutReturnUrls {
 	isGravatarDomain: boolean;
 	/** A checkout redesign arm to preview, as the host read it from its URL (outside production). */
 	checkoutRedesignPreview?: CheckoutRedesignPreview | null;
+	/** A preview site made without an account, to claim before paying. The purchase is for it. */
+	claimPreviewId?: number;
 	/**
 	 * Whether leaving with `step: 'plans'` goes somewhere the buyer can pick another plan
 	 * (see `useCanChangePlan()`). Defaults to `false`.
@@ -197,6 +200,7 @@ export default function CheckoutMain( {
 	jetpackPurchaseToken,
 	isUserComingFromLoginForm,
 	checkoutRedesignPreview = null,
+	claimPreviewId,
 	onFormSubmittingChange,
 	connectAfterCheckout,
 	fromSiteSlug,
@@ -658,13 +662,15 @@ export default function CheckoutMain( {
 		() => ( {
 			contactDetails,
 			createUserAndSiteBeforeTransaction,
+			claimPreviewId,
 			getThankYouUrl,
 			includeDomainDetails,
 			includeGSuiteDetails,
 			responseCart: addWpcomGiftDetailsToCart( responseCart, wpcomGiftDetails ),
-			// The logged-out cart never learns the ID of a site this checkout
-			// created, so without it a retry after a decline would create another.
-			siteId: ( isSignup ? createdSiteId : undefined ) ?? updatedSiteId,
+			// A preview to claim is the site. Otherwise, the logged-out cart never
+			// learns the ID of a site this checkout created, so without it a retry
+			// after a decline would create another.
+			siteId: claimPreviewId ?? ( isSignup ? createdSiteId : undefined ) ?? updatedSiteId,
 			onSiteCreated: setCreatedSiteId,
 			...( isSignup && {
 				defaultSiteParams: getSignupSiteParams( String( translate( 'My Site' ) ) ),
@@ -683,6 +689,7 @@ export default function CheckoutMain( {
 		[
 			contactDetails,
 			createUserAndSiteBeforeTransaction,
+			claimPreviewId,
 			getThankYouUrl,
 			includeDomainDetails,
 			includeGSuiteDetails,
@@ -926,7 +933,10 @@ export default function CheckoutMain( {
 		const legacyPaymentMethodSlug = translateCheckoutPaymentMethodToTracksPaymentMethod(
 			rawPaymentMethodSlug as CheckoutPaymentMethodSlug
 		);
-		recordTracksEvent( 'calypso_checkout_switch_to_' + legacyPaymentMethodSlug );
+		recordTracksEvent(
+			'calypso_checkout_switch_to_' + legacyPaymentMethodSlug,
+			getApplePayFlowProps( rawPaymentMethodSlug )
+		);
 	}, [] );
 
 	// IMPORTANT NOTE: This will not be called for redirect payment methods like

@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import { screen } from '@testing-library/react';
-import AgencyPartnerDirectoryLeadMatching from '..';
+import PartnerDirectoryLeadMatchingScreen from '..';
 import {
 	completeProfile,
 	mockAgency,
@@ -10,12 +10,12 @@ import {
 } from '../../../../../agency/partner-directory/lead-matching/test/fixtures';
 import { render } from '../../../../../test-utils';
 
-describe( '<AgencyPartnerDirectoryLeadMatching>', () => {
+describe( '<PartnerDirectoryLeadMatchingScreen>', () => {
 	test( 'shows the tabs and a not set up status without preferences', async () => {
 		mockAgency();
 		mockLeadMatching( null );
 
-		render( <AgencyPartnerDirectoryLeadMatching /> );
+		render( <PartnerDirectoryLeadMatchingScreen /> );
 
 		expect( await screen.findByRole( 'tab', { name: 'Lead matching' } ) ).toHaveAttribute(
 			'aria-selected',
@@ -38,7 +38,7 @@ describe( '<AgencyPartnerDirectoryLeadMatching>', () => {
 			service_and_budget: { ...completeProfile.service_and_budget, max_service_level: '' },
 		} );
 
-		render( <AgencyPartnerDirectoryLeadMatching /> );
+		render( <PartnerDirectoryLeadMatchingScreen /> );
 
 		expect( await screen.findByText( '10 of 11 answered' ) ).toBeVisible();
 		expect( screen.getByRole( 'link', { name: 'Update preferences' } ) ).toBeVisible();
@@ -50,7 +50,7 @@ describe( '<AgencyPartnerDirectoryLeadMatching>', () => {
 		mockAgency( false );
 		mockLeadMatching( completeProfile );
 
-		render( <AgencyPartnerDirectoryLeadMatching /> );
+		render( <PartnerDirectoryLeadMatchingScreen /> );
 
 		expect( await screen.findByText( 'Not eligible' ) ).toBeVisible();
 		expect( screen.getByText( 'Not accepting new clients' ) ).toBeVisible();

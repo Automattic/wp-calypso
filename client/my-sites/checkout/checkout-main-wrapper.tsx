@@ -47,6 +47,7 @@ export default function CheckoutMainWrapper( {
 	connectAfterCheckout,
 	fromSiteSlug,
 	adminUrl,
+	claimPreviewId,
 }: {
 	productAliasFromUrl?: string;
 	productSourceFromUrl?: string;
@@ -75,6 +76,7 @@ export default function CheckoutMainWrapper( {
 	 */
 	fromSiteSlug?: string;
 	adminUrl?: string;
+	claimPreviewId?: number;
 } ) {
 	const translate = useTranslate();
 	const locale = useSelector( getCurrentUserLocale );
@@ -159,6 +161,7 @@ export default function CheckoutMainWrapper( {
 								connectAfterCheckout={ connectAfterCheckout }
 								fromSiteSlug={ fromSiteSlug }
 								adminUrl={ adminUrl }
+								claimPreviewId={ claimPreviewId }
 							/>
 						</StripeHookProvider>
 					</CalypsoShoppingCartProvider>

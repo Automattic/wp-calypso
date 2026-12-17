@@ -6,7 +6,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { customLink } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
 import { useAnalytics } from '../../../app/analytics';
-import { earnReferralsRoute } from '../../../app-a4a/routes/referrals/route';
+import { referralsRoute } from '../../../app-a4a/routes/referrals/route';
 import { Notice } from '../../../components/notice';
 
 /**
@@ -17,7 +17,7 @@ import { Notice } from '../../../components/notice';
  */
 export default function NewReferralNotice() {
 	const { new_referral_order_email, new_referral_order_checkout_url, flow_type, link_copied } =
-		earnReferralsRoute.useSearch();
+		referralsRoute.useSearch();
 	const navigate = useNavigate();
 	const { recordTracksEvent } = useAnalytics();
 	const { createSuccessNotice, createErrorNotice } = useDispatch( noticesStore );

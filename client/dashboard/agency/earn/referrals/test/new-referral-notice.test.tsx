@@ -11,7 +11,7 @@ const mockUseSearch = vi.fn();
 const mockNavigate = vi.fn();
 
 vi.mock( '../../../../app-a4a/routes/referrals/route', () => ( {
-	earnReferralsRoute: { useSearch: () => mockUseSearch() },
+	referralsRoute: { useSearch: () => mockUseSearch() },
 } ) );
 
 vi.mock( '@tanstack/react-router', async () => ( {

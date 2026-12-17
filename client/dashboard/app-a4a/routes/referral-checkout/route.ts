@@ -18,7 +18,7 @@ import { agencyRoute } from '../route';
 // names it. Takes the whole screen, like the WordPress.com checkout the paid
 // cart goes to; `from` is the page the Back link returns to. An agency that is
 // not approved yet is sent back to the marketplace.
-export const marketplaceReferralCheckoutRoute = createRoute( {
+export const referralCheckoutRoute = createRoute( {
 	staticData: { requiresAgencyCapability: 'a4a_read_marketplace', isFullscreen: true },
 	head: () => ( {
 		meta: [
@@ -59,7 +59,7 @@ export const marketplaceReferralCheckoutRoute = createRoute( {
 	},
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'marketplace-referral-checkout' )( {
+		createLazyRoute( 'referral-checkout' )( {
 			component: d.default,
 		} )
 	)

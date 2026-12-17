@@ -4,9 +4,9 @@ import { __ } from '@wordpress/i18n';
 import { getPressableOwnershipType } from '../../../agency/marketplace/hosting/lib/pressable-products';
 import { dashboardRedirect, redirectAsNotAllowed } from '../../../app/router/redirect';
 import { exclusiveOffersRoute } from '../exclusive-offers/route';
-import { marketplaceHostingRoute } from '../hosting/route';
-import { marketplaceProductsRoute } from '../products/route';
-import { marketplacePurchasesRoute } from '../purchases/route';
+import { hostingRoute } from '../hosting/route';
+import { productsRoute } from '../products/route';
+import { purchasesRoute } from '../purchases/route';
 import { isRouteAllowedByCapabilities, agencyRoute } from '../route';
 import type { AgencySupports } from '../../../app/context';
 import type { AnyRoute } from '@tanstack/react-router';
@@ -24,13 +24,13 @@ export type MarketplaceSection = {
 // A function, not an array: the routes import the shell, which renders the
 // sidebar, so an array built on import could hold routes not loaded yet.
 export const getMarketplaceSections = (): MarketplaceSection[] => [
-	{ route: marketplaceHostingRoute, supports: 'marketplace', label: () => __( 'Hosting' ) },
+	{ route: hostingRoute, supports: 'marketplace', label: () => __( 'Hosting' ) },
 	{
-		route: marketplaceProductsRoute,
+		route: productsRoute,
 		supports: 'marketplace',
 		label: () => __( 'Plugins and add-ons' ),
 	},
-	{ route: marketplacePurchasesRoute, supports: 'marketplace', label: () => __( 'Purchases' ) },
+	{ route: purchasesRoute, supports: 'marketplace', label: () => __( 'Purchases' ) },
 	{
 		route: exclusiveOffersRoute,
 		supports: 'exclusiveOffers',
@@ -79,7 +79,7 @@ export const marketplaceRoute = createRoute( {
 		const ownsPressable = getPressableOwnershipType( activeAgency ) !== 'none';
 		const destination =
 			( ownsPressable &&
-				availableSections.find( ( section ) => section.route === marketplaceProductsRoute ) ) ||
+				availableSections.find( ( section ) => section.route === productsRoute ) ) ||
 			availableSections[ 0 ];
 
 		if ( ! destination ) {

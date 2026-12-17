@@ -11,7 +11,7 @@ import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
-import AgencyOverview from '..';
+import OverviewScreen from '..';
 import {
 	API,
 	completeProfile,
@@ -60,7 +60,7 @@ function renderOverview( agency = makeAgency(), withSave = false ) {
 		.persist();
 	return render(
 		<>
-			<AgencyOverview />
+			<OverviewScreen />
 			{ withSave && <SaveProfile /> }
 		</>,
 		{ queryClient }
@@ -218,7 +218,7 @@ test( 'announces missing saved contact options only to eligible native partners 
 	} );
 	const leadMatchingQuery = agencyLeadMatchingQuery( agency.id );
 	const announcement = () => screen.queryByText( 'Update your details' );
-	const view = render( <AgencyOverview />, { queryClient: announcementQueryClient } );
+	const view = render( <OverviewScreen />, { queryClient: announcementQueryClient } );
 	expect( announcement() ).not.toBeInTheDocument();
 	await screen.findByText( 'Update your details' );
 	expect( screen.getByRole( 'link', { name: 'Update your details' } ) ).toHaveAttribute(

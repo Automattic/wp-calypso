@@ -8,6 +8,7 @@ import {
 	SITE_MIGRATION_FLOW,
 	STATIC_SITE_IMPORT_FLOW,
 	STATIC_SITE_IMPORT_PREVIEW_FLOW,
+	TRY_THEME_FLOW,
 	ENTREPRENEUR_FLOW,
 	ONBOARDING_FLOW,
 	HUNDRED_YEAR_DOMAIN_FLOW,
@@ -155,6 +156,12 @@ const staticSiteImportFlow: Record< string, () => Promise< { default: FlowV2< an
 			}
 		: {};
 
+// "Try this theme" from the theme showcase.
+const tryThemeFlow: Record< string, () => Promise< { default: FlowV2< any > } > > = {
+	[ TRY_THEME_FLOW ]: () =>
+		import( /* webpackChunkName: "try-theme-flow" */ './flows/try-theme/try-theme' ),
+};
+
 const aiSiteBuilderOnboardingFlows: Record< string, () => Promise< { default: FlowV2< any > } > > =
 	{
 		[ AI_SITE_BUILDER_ONBOARDING_FLOW ]: () =>
@@ -181,4 +188,5 @@ export default {
 	...aiSiteBuilderFlows,
 	...aiSiteBuilderOnboardingFlows,
 	...staticSiteImportFlow,
+	...tryThemeFlow,
 };

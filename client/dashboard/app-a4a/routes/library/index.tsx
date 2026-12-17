@@ -21,13 +21,13 @@ import { usePersistentView } from '../../../app/hooks/use-persistent-view';
 import { withSnackbar } from '../../../app/snackbars/with-snackbar';
 import { PageHeader } from '../../../components/page-header';
 import PageLayout from '../../../components/page-layout';
-import { learnRoute } from './route';
+import { libraryRoute } from './route';
 
-export default function Learn() {
+export default function LibraryScreen() {
 	const { recordTracksEvent } = useAnalytics();
 	const { data } = useSuspenseQuery( agencyEnablementResourcesQuery() );
-	const searchParams = learnRoute.useSearch();
-	const navigate = learnRoute.useNavigate();
+	const searchParams = libraryRoute.useSearch();
+	const navigate = libraryRoute.useNavigate();
 	const router = useRouter();
 	const { view, updateView } = usePersistentView( {
 		slug: 'agency-library',

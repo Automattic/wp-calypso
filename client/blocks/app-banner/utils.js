@@ -5,8 +5,6 @@ export const READER = 'reader';
 export const STATS = 'stats';
 export const HOME = 'home';
 export const ALLOWED_SECTIONS = [ GUTENBERG, NOTES, READER, STATS, HOME ];
-export const ONE_WEEK_IN_MILLISECONDS = 604800000;
-export const ONE_MONTH_IN_MILLISECONDS = 2419200000; // 28 days
 
 // Experiment Configuration
 export const TWO_WEEKS_IN_MILLISECONDS = 1209600000;

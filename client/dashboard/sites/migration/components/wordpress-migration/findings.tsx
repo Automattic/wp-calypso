@@ -135,7 +135,7 @@ export function Findings( {
 
 // Outside the dashboard, where the site's migration lock doesn't send it straight back here.
 function getPlanUpgradeUrl( site: Site ) {
-	const backUrl = redirectToDashboardLink( { supportBackport: true } );
+	const backUrl = redirectToDashboardLink();
 	return addQueryArgs( wpcomLink( '/setup/plan-upgrade/' ), {
 		siteSlug: site.slug,
 		cancel_to: backUrl,

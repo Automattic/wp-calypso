@@ -38,7 +38,7 @@ import FlashMessage from '../../../components/flash-message';
 import { PageHeader } from '../../../components/page-header';
 import PageLayout from '../../../components/page-layout';
 
-export default function AgencyOverview() {
+export default function OverviewScreen() {
 	const { data: agency } = useQuery( activeAgencyQuery() );
 	const { recordTracksEvent } = useAnalytics();
 	const { openContactForm } = useContactSupport();

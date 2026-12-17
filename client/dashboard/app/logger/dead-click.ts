@@ -1,6 +1,5 @@
 import calypsoConfig from '@automattic/calypso-config';
 import { logToLogstash } from 'calypso/lib/logstash';
-import { isDashboardBackport } from '../../utils/is-dashboard-backport';
 import { navigationStore } from '../navigation-blocker/navigation-blocker-store';
 import type { AnyRouter } from '@tanstack/react-router';
 
@@ -189,7 +188,7 @@ function getErrorMessage( reason: unknown ): string {
  * in case one of them is the cause. See `DeadClickKind` for what's reported.
  */
 export function initDeadClickMonitor( router: AnyRouter ): () => void {
-	if ( typeof document === 'undefined' || isDashboardBackport() ) {
+	if ( typeof document === 'undefined' ) {
 		return () => {};
 	}
 

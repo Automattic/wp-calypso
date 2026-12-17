@@ -5,7 +5,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
-import AgencyPartnerDirectoryExpertise from '..';
+import PartnerDirectoryExpertiseScreen from '..';
 import PartnerDirectoryExpertiseContent from '../../../../../agency/partner-directory/expertise/expertise-content';
 import { navigationStore } from '../../../../../app/navigation-blocker/navigation-blocker-store';
 import { render } from '../../../../../test-utils';
@@ -85,11 +85,11 @@ beforeEach( () => {
 	nock.cleanAll();
 } );
 
-describe( '<AgencyPartnerDirectoryExpertise>', () => {
+describe( '<PartnerDirectoryExpertiseScreen>', () => {
 	test( 'invites a new agency to submit an application', async () => {
 		mockAgency();
 
-		render( <AgencyPartnerDirectoryExpertise /> );
+		render( <PartnerDirectoryExpertiseScreen /> );
 
 		expect( await screen.findByRole( 'button', { name: 'Submit my application' } ) ).toBeVisible();
 		expect( screen.getByRole( 'checkbox', { name: 'WordPress.com' } ) ).not.toBeChecked();
@@ -99,7 +99,7 @@ describe( '<AgencyPartnerDirectoryExpertise>', () => {
 	test( 'asks before leaving with unsaved changes', async () => {
 		mockAgency( makeApplication() );
 
-		render( <AgencyPartnerDirectoryExpertise /> );
+		render( <PartnerDirectoryExpertiseScreen /> );
 
 		const feedbackUrl = await screen.findByRole( 'textbox', { name: 'Share customer feedback' } );
 		expect( navigationStore.getSnapshot().shouldBlock ).toBe( false );
@@ -112,7 +112,7 @@ describe( '<AgencyPartnerDirectoryExpertise>', () => {
 	test( 'shows validation errors when submitting an empty form', async () => {
 		mockAgency();
 
-		render( <AgencyPartnerDirectoryExpertise /> );
+		render( <PartnerDirectoryExpertiseScreen /> );
 
 		await userEvent.click( await screen.findByRole( 'button', { name: 'Submit my application' } ) );
 
@@ -125,7 +125,7 @@ describe( '<AgencyPartnerDirectoryExpertise>', () => {
 	test( 'requires client site URLs for newly selected directories', async () => {
 		mockAgency( makeApplication() );
 
-		render( <AgencyPartnerDirectoryExpertise /> );
+		render( <PartnerDirectoryExpertiseScreen /> );
 
 		// Approved directories can't be unselected.
 		expect( await screen.findByRole( 'checkbox', { name: 'WordPress.com' } ) ).toBeDisabled();

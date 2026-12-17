@@ -136,6 +136,12 @@ describe( '<IcannSuspensionNotice>', () => {
 	test( 'links to the contact details page and offers to resend the email', () => {
 		render( <IcannSuspensionNotice domain={ getMockedDomain() } /> );
 
+		expect(
+			screen.getByText( 'If you no longer have access to that address,', { exact: false } )
+		).toBeVisible();
+		expect(
+			screen.queryByText( 'use the button below to resend it', { exact: false } )
+		).not.toBeInTheDocument();
 		expect( screen.getByRole( 'link', { name: 'Change email address' } ) ).toBeVisible();
 		expect( screen.getByRole( 'button', { name: 'Resend email' } ) ).toBeVisible();
 	} );
@@ -149,7 +155,7 @@ describe( '<IcannSuspensionNotice>', () => {
 			screen.queryByRole( 'link', { name: 'Change email address' } )
 		).not.toBeInTheDocument();
 		expect(
-			screen.queryByText( 'If you no longer have access to it', { exact: false } )
+			screen.queryByText( 'If you no longer have access to that address,', { exact: false } )
 		).not.toBeInTheDocument();
 		expect( screen.getByText( 'registrant@example.com' ) ).toBeVisible();
 		expect( screen.getByRole( 'button', { name: 'Resend email' } ) ).toBeVisible();
