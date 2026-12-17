@@ -12,20 +12,22 @@ import { useRowsWithLeaving } from '../rows-with-leaving';
 import { getDomainDeal } from './domain-deal';
 import { DomainSearchRow } from './domain-search-row';
 import { useFreeYearNote } from './free-year-note';
+import { getItemKey, sumOf } from './grouped-items';
 import { BreakAtDots, CartCard, CartItem } from './item';
 import { formatPrice, getDomainLengthDueToday } from './prices';
 import { getRenewalUntil } from './renewal-line';
 import { TermSelect } from './term-select';
 import type { OnChangeItemVariant } from '../../item-variation-picker';
 import type { ResponseCartProduct } from '@automattic/shopping-cart';
+import type { CartBundleLineItem, GroupedCartLineItem } from '@automattic/wpcom-checkout';
 import type { ReactNode } from 'react';
 
 /**
- * Every domain in the cart as a row in one card. In single-page signup it's a
+ * Every domain in the cart as a row in one card, a domain bundle as one row. In single-page signup it's a
  * section of the page, with a heading like the steps' and no box or tiles.
  */
 export function DomainsCard( {
-	products,
+	items,
 	onChangeSelection,
 	getRemove,
 	isDisabled,
@@ -44,14 +46,18 @@ export function DomainsCard( {
 	hasSearch: boolean;
 	/** Whether the search says that the plan makes a domain's first year free. */
 	hasFreeFirstYear?: boolean;
-	products: ResponseCartProduct[];
+	items: GroupedCartLineItem[];
 	onChangeSelection?: OnChangeItemVariant;
-	getRemove: ( product: ResponseCartProduct ) => ReactNode;
+	getRemove: ( item: GroupedCartLineItem ) => ReactNode;
 	isDisabled: boolean;
 } ) {
 	const translate = useTranslate();
 	const { isSignup, isDomainSignup } = useCheckoutRedesignIdeas();
-	const rows = useRowsWithLeaving( products, ( product ) => product.meta );
+	const rows = useRowsWithLeaving( items, getItemKey );
+	const domainCount = rows.reduce(
+		( count, { item } ) => count + ( item.type === 'bundle' ? item.products.length : 1 ),
+		0
+	);
 	// With more than one domain the plan's free year could go to, the cart
 	// decides after a change which one gets it (the dearest, sales included),
 	// so a length can only be priced before the free year.
@@ -60,25 +66,32 @@ export function DomainsCard( {
 		( !! product.is_domain_registration || isDomainTransfer( product ) ) &&
 		! product.is_renewal &&
 		! product.is_gift_purchase;
-	const isFreeYearUnsettled = products.filter( canTakeFreeYear ).length > 1;
+	// A bundle has its own discount and never takes the free year.
+	const isFreeYearUnsettled =
+		items.filter( ( item ) => item.type === 'product' && canTakeFreeYear( item.product ) ).length >
+		1;
 
 	const card = (
 		// The same card with and without domains, so the search keeps its place.
 		<CartCard
 			className={ isSignup ? clsx( 'is-bare', rows.length === 0 && 'is-empty' ) : undefined }
 		>
-			{ rows.map( ( { product, isLeaving, isNew } ) => (
+			{ rows.map( ( { item, isLeaving, isNew } ) => (
 				// Added rows grow in and removed ones fold away.
-				<Reveal key={ product.meta } show={ ! isLeaving } appear={ isNew }>
-					<DomainRow
-						product={ product }
-						onChangeSelection={ onChangeSelection }
-						remove={ getRemove( product ) }
-						isDisabled={ isDisabled || isLeaving }
-						planName={ planName }
-						isPlanDomain={ !! planDomain && planDomain === product.meta }
-						isFreeYearUnsettled={ isFreeYearUnsettled && canTakeFreeYear( product ) }
-					/>
+				<Reveal key={ getItemKey( item ) } show={ ! isLeaving } appear={ isNew }>
+					{ item.type === 'bundle' ? (
+						<BundleRow bundle={ item } remove={ getRemove( item ) } />
+					) : (
+						<DomainRow
+							product={ item.product }
+							onChangeSelection={ onChangeSelection }
+							remove={ getRemove( item ) }
+							isDisabled={ isDisabled || isLeaving }
+							planName={ planName }
+							isPlanDomain={ !! planDomain && planDomain === item.product.meta }
+							isFreeYearUnsettled={ isFreeYearUnsettled && canTakeFreeYear( item.product ) }
+						/>
+					) }
 				</Reveal>
 			) ) }
 			{ hasSearch && (
@@ -98,10 +111,45 @@ export function DomainsCard( {
 			<h2 className="checkout-redesign-cart-cards__section-title">
 				{ rows.length === 0 && ! isDomainSignup
 					? translate( 'Add a domain (optional)' )
-					: translate( 'Your domain', 'Your domains', { count: rows.length } ) }
+					: translate( 'Your domain', 'Your domains', { count: domainCount } ) }
 			</h2>
 			{ card }
 		</section>
+	);
+}
+
+/**
+ * A domain bundle: its price and renewal together, then its domains. They're
+ * bought for a year at the bundle's price, so there's no length to pick.
+ */
+function BundleRow( { bundle, remove }: { bundle: CartBundleLineItem; remove: ReactNode } ) {
+	const translate = useTranslate();
+	const { isSignup } = useCheckoutRedesignIdeas();
+	const { products } = bundle;
+	const { currency } = products[ 0 ];
+	const price = sumOf( products, ( product ) => product.item_subtotal_integer );
+	const regular = sumOf( products, ( product ) => product.item_original_subtotal_integer );
+	const renewal = sumOf( products, ( product ) => product.item_original_cost_integer );
+	return (
+		<CartItem
+			icon={ isSignup ? undefined : globe }
+			name={ translate( 'Domain Bundle' ) }
+			was={ regular > price ? formatPrice( regular, currency ) : undefined }
+			price={ formatPrice( price, currency ) }
+			line={ translate( 'Renews at {{price/}}/year', {
+				components: { price: <strong>{ formatPrice( renewal, currency ) }</strong> },
+			} ) }
+			remove={ remove }
+			note={ regular > price ? translate( 'On sale for the first year' ) : undefined }
+		>
+			{ products.map( ( { uuid, meta } ) => (
+				<div key={ uuid } className="checkout-redesign-cart-cards__item-line">
+					<span>
+						<BreakAtDots text={ meta } />
+					</span>
+				</div>
+			) ) }
+		</CartItem>
 	);
 }
 
