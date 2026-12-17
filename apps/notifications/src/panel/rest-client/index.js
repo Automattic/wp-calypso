@@ -54,7 +54,8 @@ export class Client {
 		// Per tab, the oldest note of an older page the server cut before it added anything.
 		// Asking again would build the same note again, so the tab stops paging there.
 		this.loadMoreStalledAt = {};
-		// The list a list check saw before asking for a head the server then cut.
+		// After a cut head: `list`, what the list check that asked for it saw (null when no check
+		// did), and `built`, the notes the head returned. See isListOfCutHead().
 		this.cutHeadList = null;
 		// Set when the first load was cut before it built anything: only "Try again" reloads it.
 		this.waitingForRetryLoad = false;
@@ -123,7 +124,12 @@ function main() {
 		return debug( 'main: not visible. sleeping.' );
 	}
 
-	if ( this.inbox.length === 1 && this.inbox[ 0 ].action === 'push' ) {
+	if ( this.waitingForRetryLoad ) {
+		// Live updates can't load the list either: a push would ask for the same slow notes.
+		// The list "Try again" loads includes the notes they announced.
+		this.inbox = [];
+		debug( 'main: the list was cut before it loaded; waiting for "Try again"' );
+	} else if ( this.inbox.length === 1 && this.inbox[ 0 ].action === 'push' ) {
 		const message = this.inbox[ 0 ];
 		debug(
 			'main: have one push message with note_id, calling getNote(%d)',
@@ -141,8 +147,6 @@ function main() {
 		debug( 'main: have messages, calling getNotes', messages );
 		this.inbox = [];
 		this.getNotes( undefined, messages );
-	} else if ( this.waitingForRetryLoad ) {
-		debug( 'main: the list was cut before it loaded; waiting for "Try again"' );
 	} else if ( ! notes.length ) {
 		debug( 'main: no notes in local cache, calling getNotes' );
 		this.getNotes();
@@ -391,9 +395,11 @@ function getNotes( before, livePushMessages = [], { listSignature = null, staleI
 		const previousNotes = getAllNotes( store.getState() );
 
 		if ( ! before ) {
-			// The list check that asked for this head, if one did. While the server still lists
-			// the same notes, checks don't ask for a head it cut again (see getNotesList()).
-			this.cutHeadList = incomplete ? listSignature : null;
+			// While the server still lists the same notes, checks don't ask for a head it cut
+			// again (see getNotesList()).
+			this.cutHeadList = incomplete
+				? { list: listSignature, built: getListSignature( data.notes ) }
+				: null;
 			// A head answers a person who opened the panel while it was in flight.
 			this.listCheckAskedByUser = false;
 
@@ -593,10 +599,11 @@ function getNotesList( { fromPanel = false, askedByUser = false } = {} ) {
 		// The last head refresh was cut before it reached all of these notes, and the server
 		// still lists the same ones: asking again would build the same slow notes. Wait for
 		// the list to change, or for the person to open the panel.
-		const listSignature = data.notes.map( ( note ) => `${ note.id }:${ note.note_hash }` ).join();
+		const listSignature = getListSignature( data.notes );
 		askedByUser = askedByUser || this.listCheckAskedByUser;
 		this.listCheckAskedByUser = false;
-		if ( serverHasChanges && ! askedByUser && listSignature === this.cutHeadList ) {
+		if ( serverHasChanges && ! askedByUser && isListOfCutHead( this.cutHeadList, listSignature ) ) {
+			this.cutHeadList = { ...this.cutHeadList, list: listSignature };
 			this.updateLastSeenTime( Number( data.last_seen_time ) );
 			listChecked.call( this, connection );
 			return ready.call( this );
@@ -648,6 +655,26 @@ function getNotesList( { fromPanel = false, askedByUser = false } = {} ) {
 		listChecked.call( this, connection );
 		return ready.call( this );
 	} );
+}
+
+function getListSignature( notes ) {
+	return notes.map( ( note ) => `${ note.id }:${ note.note_hash }` ).join();
+}
+
+// Whether a list check found the list behind the last head the server cut. With no check
+// before that head, as on a first load, it is the list that starts with the notes the head
+// returned: a new or changed note at the top changes that start.
+function isListOfCutHead( cutHead, listSignature ) {
+	if ( ! cutHead ) {
+		return false;
+	}
+	if ( cutHead.list !== null ) {
+		return listSignature === cutHead.list;
+	}
+	return (
+		!! cutHead.built &&
+		( listSignature === cutHead.built || listSignature.startsWith( `${ cutHead.built },` ) )
+	);
 }
 
 /**

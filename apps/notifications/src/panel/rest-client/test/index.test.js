@@ -616,10 +616,63 @@ describe( 'RestClient', () => {
 
 			expect( idsInStore() ).toEqual( fullPage( 10, 100 ).map( ( note ) => note.id ) );
 			expect( hasLoadFailed( store.getState(), 'all' ) ).toBe( false );
-			vi.advanceTimersByTime( 10 * 60 * 1000 );
-			expect( getCalls.filter( ( call ) => call.query.fields !== 'id,note_hash' ) ).toHaveLength(
-				0
-			);
+
+			// The next check finds the same list and doesn't ask for the head again.
+			client.main();
+			expect( getCalls ).toHaveLength( 1 );
+			expect( getCalls[ 0 ].query.fields ).toBe( 'id,note_hash' );
+			getCalls[ 0 ].callback( null, listed );
+			expect( getCalls ).toHaveLength( 1 );
+		} );
+
+		it( "doesn't ask again for a first load the server cut, until the list changes", () => {
+			client.getNotes();
+			getCalls[ 0 ].callback( null, cut( fullPage( 3, 100 ) ) );
+			getCalls.length = 0;
+			const listOf = ( notes ) => ( {
+				notes: notes.map( ( { id, note_hash } ) => ( { id, note_hash } ) ),
+				last_seen_time: 0,
+			} );
+
+			// Checks without live updates list the notes the head never reached.
+			for ( let check = 0; check < 2; check++ ) {
+				client.main();
+				expect( getCalls ).toHaveLength( 1 );
+				getCalls[ 0 ].callback( null, listOf( fullPage( 10, 100 ) ) );
+				expect( getCalls ).toHaveLength( 1 );
+				getCalls.length = 0;
+			}
+
+			// A new note at the top changes the list.
+			client.main();
+			getCalls[ 0 ].callback( null, listOf( [ makeNote( 101 ), ...fullPage( 9, 100 ) ] ) );
+			expect( getCalls ).toHaveLength( 2 );
+			expect( getCalls[ 1 ].query.fields ).not.toBe( 'id,note_hash' );
+			expect( getCalls[ 1 ].query ).not.toHaveProperty( 'before' );
+		} );
+
+		it( 'ignores live updates while it waits for "Try again"', () => {
+			client.getNotes();
+			getCalls[ 0 ].callback( null, cut( [] ) );
+			client.main();
+			pinghubCallback( null, { response: { type: 'open' } } );
+			getCalls.length = 0;
+			const receive = ( message ) =>
+				pinghubCallback( null, {
+					response: { type: 'message', data: JSON.stringify( message ) },
+				} );
+
+			receive( { action: 'push', note_id: 101 } );
+			const main = client.main;
+			client.main = vi.fn();
+			receive( { action: 'push', note_id: 102 } );
+			receive( { action: 'push', note_id: 103 } );
+			client.main = main;
+			client.main();
+			expect( getCalls ).toHaveLength( 0 );
+
+			client.retryLoad();
+			expect( getCalls ).toHaveLength( 1 );
 		} );
 
 		it( 'removes the notes a list check moved out once the cut head has built some', () => {
