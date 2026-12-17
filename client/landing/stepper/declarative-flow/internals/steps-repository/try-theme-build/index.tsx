@@ -64,7 +64,7 @@ const TryThemeBuild: StepType< {
 
 	const [ attempt, setAttempt ] = useState( 0 );
 	const [ outcome, setOutcome ] = useState< Outcome >( { kind: 'building' } );
-	const [ stage, setStage ] = useState< TryThemeStage >( 'creating' );
+	const [ stage, setStage ] = useState< 'checking' | TryThemeStage >( 'checking' );
 
 	// Strict mode mounts effects twice; one site per attempt.
 	const startedAttemptRef = useRef( -1 );
@@ -127,6 +127,7 @@ const TryThemeBuild: StepType< {
 			if ( ! isCurrent() ) {
 				return;
 			}
+			setStage( 'creating' );
 			const siteIdentifier = String( site.siteId );
 			try {
 				// Includes the hand-off wait: a preview from the fleet is the visitor's from the claim
@@ -218,11 +219,14 @@ const TryThemeBuild: StepType< {
 
 	const tryAgain = () => {
 		setOutcome( { kind: 'building' } );
-		setStage( 'creating' );
+		setStage( 'checking' );
 		setAttempt( ( current ) => current + 1 );
 	};
 
 	if ( outcome.kind === 'building' || ! request ) {
+		if ( stage === 'checking' ) {
+			return <Step.Loading title={ __( 'Please wait…' ) } />;
+		}
 		return (
 			<TryThemeLoading
 				stage={ stage }

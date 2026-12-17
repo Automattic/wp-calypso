@@ -146,7 +146,7 @@ describe( 'TryThemeBuild', () => {
 	it( 'makes the site, waits on it, and opens its dashboard Overview', async () => {
 		renderStep();
 
-		expect( screen.getByText( 'Creating your site' ) ).toBeVisible();
+		expect( await screen.findByText( 'Creating your site' ) ).toBeVisible();
 		await waitFor( () =>
 			expect( browserLocation.replace ).toHaveBeenCalledWith(
 				'https://my.wordpress.com/sites/try.wpcomstaging.com'
@@ -278,13 +278,23 @@ describe( 'TryThemeBuild', () => {
 		expect( createTryThemeSite ).not.toHaveBeenCalled();
 	} );
 
-	it( 'explains the preview limit', async () => {
-		( createTryThemeSite as Mock ).mockRejectedValue( {
+	it( 'explains the preview limit without first saying a site is being created', async () => {
+		let refuse: ( error: object ) => void = () => {};
+		( createTryThemeSite as Mock ).mockReturnValue(
+			new Promise( ( _resolve, reject ) => {
+				refuse = reject;
+			} )
+		);
+
+		renderStep();
+
+		expect( screen.getByText( 'Please wait…' ) ).toBeVisible();
+		expect( screen.queryByText( 'Creating your site' ) ).not.toBeInTheDocument();
+
+		refuse( {
 			error: 'preview_site_limit_reached',
 			message: 'You already have 10 preview sites.',
 		} );
-
-		renderStep();
 
 		expect(
 			await screen.findByText( "You've reached the limit for sites you're trying" )
