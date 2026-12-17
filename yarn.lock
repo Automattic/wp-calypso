@@ -1049,6 +1049,7 @@ __metadata:
     "@typescript/native": "npm:typescript@^7.0.2"
     jsdom: "npm:^26.1.0"
     photon: "workspace:^"
+    tslib: "npm:^2.8.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
