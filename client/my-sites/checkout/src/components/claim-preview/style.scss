@@ -39,14 +39,39 @@
 	}
 }
 
-.claim-preview-card__screenshot {
+.claim-preview-picture {
 	aspect-ratio: 16 / 10;
-	border-radius: $radius-medium;
-	display: block;
-	grid-row: 1 / span 2;
-	object-fit: cover;
-	object-position: top;
+	background: var( --studio-gray-5 );
+	overflow: hidden;
 	width: 100%;
+
+	img {
+		display: block;
+		height: 100%;
+		object-fit: cover;
+		object-position: top;
+		width: 100%;
+	}
+
+	iframe {
+		border: 0;
+		display: block;
+		max-width: none;
+		opacity: 0;
+		pointer-events: none;
+		transform-origin: 0 0;
+		transition: opacity 200ms;
+
+		&.is-loaded {
+			opacity: 1;
+		}
+	}
+}
+
+.claim-preview-card__picture {
+	border-radius: $radius-medium;
+	grid-row: 1 / span 2;
+	overflow: hidden;
 
 	@media (max-width: #{ $break-mobile }) {
 		grid-row: auto;
@@ -213,11 +238,13 @@
 	margin-block: 40px 24px;
 	overflow: hidden;
 	width: 100%;
+}
 
-	img {
-		display: block;
-		width: 100%;
-	}
+.claim-preview-live__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+	justify-content: center;
 }
 
 .claim-preview-live__receipt {

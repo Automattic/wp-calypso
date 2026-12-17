@@ -41,7 +41,7 @@ import { PlanCard } from './plan-card';
 import { formatPrice } from './prices';
 import { getRenewalUntil } from './renewal-line';
 import { TermSelect } from './term-select';
-import type { PreviewSite } from '../../claim-preview/preview-sites-stub';
+import type { PreviewSite } from '../../claim-preview/use-preview-site';
 import type { OnChangeItemVariant } from '../../item-variation-picker';
 import type { RemoveProductFromCart, ResponseCartProduct } from '@automattic/shopping-cart';
 import type { ReactNode } from 'react';

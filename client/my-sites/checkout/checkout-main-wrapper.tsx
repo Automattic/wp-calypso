@@ -18,6 +18,7 @@ import {
 import CalypsoShoppingCartProvider from './calypso-shopping-cart-provider';
 import CheckoutQueryClientProvider from './checkout-query-client-provider';
 import { getCheckoutRedesignPreview } from './src/components/checkout-redesign';
+import { getSamplePreview } from './src/components/claim-preview/sample-previews';
 import { logStashLoadErrorEvent } from './src/lib/analytics';
 import useCartKey from './use-cart-key';
 import type { SitelessCheckoutType } from '@automattic/wpcom-checkout';
@@ -162,6 +163,11 @@ export default function CheckoutMainWrapper( {
 								fromSiteSlug={ fromSiteSlug }
 								adminUrl={ adminUrl }
 								claimPreviewId={ claimPreviewId }
+								samplePreview={
+									config( 'env_id' ) === 'production'
+										? undefined
+										: getSamplePreview( claimPreviewId )
+								}
 							/>
 						</StripeHookProvider>
 					</CalypsoShoppingCartProvider>

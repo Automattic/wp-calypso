@@ -176,7 +176,7 @@ import { WpcomGiftDetailsForm, WpcomGiftDetailsSummary } from './wpcom-gift-deta
 import WpcomGiftNextSteps from './wpcom-gift-next-steps';
 import { LogInToCorrectAccountButton, WrongAccountRenewal } from './wrong-account-renewal';
 import type { StepScreens, CheckoutRedesignVariant, ContactTotalChange } from './checkout-redesign';
-import type { PreviewSite } from './claim-preview/preview-sites-stub';
+import type { PreviewSite } from './claim-preview/use-preview-site';
 import type { OnChangeItemVariant } from './item-variation-picker';
 import type {
 	CheckoutPageErrorCallback,

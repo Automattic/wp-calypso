@@ -2,25 +2,37 @@ import { WordPressWordmark } from '@automattic/components';
 import { Button } from '@wordpress/components';
 import { useTranslate } from 'i18n-calypso';
 import { useEffect, useRef } from 'react';
-import type { PreviewSite } from './preview-sites-stub';
+import { SitePicture } from './site-picture';
 
 import './style.scss';
 
-export interface LiveSitePurchase {
+export interface LiveSite {
+	title: string;
+	/** Where anyone can visit it. */
+	address: string;
+	url?: string;
+	screenshotUrl?: string;
+	/** False while WordPress.com is still opening it to visitors. */
+	isLive: boolean;
+	/** A domain bought for it that isn't its address yet. */
+	comingDomain?: string;
+	manageUrl?: string;
 	planName?: string;
-	/** A domain bought along with the plan. */
-	domain?: string;
 	email?: string;
 }
 
-/** PROTOTYPE: the end of the claim flow, in place of the pending and thank-you pages. */
+/** The end of the claim flow: the site, kept and open to everyone. */
 export function SiteLive( {
-	site,
-	purchase: { planName, domain, email },
-}: {
-	site: PreviewSite;
-	purchase: LiveSitePurchase;
-} ) {
+	title,
+	address,
+	url,
+	screenshotUrl,
+	isLive,
+	comingDomain,
+	manageUrl,
+	planName,
+	email,
+}: LiveSite ) {
 	const translate = useTranslate();
 	const headingRef = useRef< HTMLHeadingElement >( null );
 	useEffect( () => headingRef.current?.focus(), [] );
@@ -31,32 +43,51 @@ export function SiteLive( {
 				<WordPressWordmark color="currentColor" size={ { width: 152, height: 24 } } />
 			</header>
 			<div className="claim-preview-live__content">
-				<h1 className="claim-preview-live__heading" ref={ headingRef } tabIndex={ -1 }>
-					{ translate( 'Your site is live' ) }
-				</h1>
-				<p className="claim-preview-live__intro">
-					{ translate( 'Anyone can now visit %(title)s at {{strong}}%(address)s{{/strong}}.', {
-						args: { title: site.title, address: domain ?? site.address },
-						components: { strong: <strong /> },
-					} ) }
-				</p>
-				<Button
-					__next40pxDefaultSize
-					variant="primary"
-					className="claim-preview-live__visit"
-					href={ site.previewUrl }
-					target="_blank"
-					rel="noreferrer"
-				>
-					{ translate( 'Visit your site' ) }
-				</Button>
+				<div role="status">
+					<h1 className="claim-preview-live__heading" ref={ headingRef } tabIndex={ -1 }>
+						{ isLive ? translate( 'Your site is live' ) : translate( 'Your site is going live' ) }
+					</h1>
+					<p className="claim-preview-live__intro">
+						{ isLive
+							? translate( 'Anyone can now visit %(title)s at {{strong}}%(address)s{{/strong}}.', {
+									args: { title, address },
+									components: { strong: <strong /> },
+								} )
+							: translate( 'It’s yours, and we’re opening it to visitors now.' ) }
+						{ comingDomain && (
+							<>
+								{ ' ' }
+								{ translate( '{{strong}}%(domain)s{{/strong}} will be its address soon.', {
+									args: { domain: comingDomain },
+									components: { strong: <strong /> },
+								} ) }
+							</>
+						) }
+					</p>
+				</div>
+				<div className="claim-preview-live__actions">
+					<Button
+						__next40pxDefaultSize
+						variant="primary"
+						href={ isLive ? url : undefined }
+						disabled={ ! isLive }
+						isBusy={ ! isLive }
+						target="_blank"
+						rel="noreferrer"
+					>
+						{ translate( 'Visit your site' ) }
+					</Button>
+					{ manageUrl && (
+						<Button __next40pxDefaultSize variant="secondary" href={ manageUrl }>
+							{ translate( 'Manage your site' ) }
+						</Button>
+					) }
+				</div>
 				<div className="claim-preview-live__screenshot">
-					<img
-						src={ site.screenshotUrl }
-						alt={ translate( 'The home page of %(title)s', {
-							args: { title: site.title },
-							textOnly: true,
-						} ) }
+					<SitePicture
+						url={ isLive ? url : undefined }
+						screenshotUrl={ screenshotUrl }
+						title={ title }
 					/>
 				</div>
 				{ planName && (

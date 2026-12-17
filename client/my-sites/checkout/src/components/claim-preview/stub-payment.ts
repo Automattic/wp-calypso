@@ -6,8 +6,8 @@ type Processors = Record< string, PaymentProcessorFunction >;
 const PAYMENT_MS = 1800;
 
 /**
- * PROTOTYPE: replaces every payment processor, so pressing Pay creates no
- * account, claims no site and charges nothing.
+ * For a sample preview: replaces every payment processor, so pressing Pay
+ * creates no account, claims no site and charges nothing.
  */
 export function stubPaymentProcessors( processors: Processors ): Processors {
 	const pay = async () => {

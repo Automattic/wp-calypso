@@ -28,6 +28,18 @@ export interface WowFunnelPreviewSite {
 }
 
 /**
+ * A preview site made without an account, as checkout shows it to the visitor who can claim it.
+ */
+export interface ClaimablePreviewSite {
+	blog_id: number;
+	title: string;
+	site_url: string;
+	status: 'ready' | 'setting_up';
+	/** The address that lets visitors past Coming Soon; null while the site is being set up. */
+	preview_url: string | null;
+}
+
+/**
  * The user's standing preview sites, listed apart from the pending site because a user may have
  * several and they never hold the funnel's one-site pointer. Absent when there are none.
  */
