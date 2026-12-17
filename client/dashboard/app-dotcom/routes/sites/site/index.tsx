@@ -9,7 +9,7 @@ import { useViewportMatch } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
 import { wordpress } from '@wordpress/icons';
 import clsx from 'clsx';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { useAppContext } from '../../../../app/context';
 import { PerformanceTrackerStop } from '../../../../app/performance-tracking';
@@ -26,6 +26,7 @@ import AgencySiteShareCard from '../../../../sites/components/agency-site-share-
 import { EmailBlockNotice, getEmailBlock } from '../../../../sites/components/email-block-notice';
 import { InaccessibleJetpackNotice } from '../../../../sites/components/inaccessible-jetpack-notice';
 import { SitesNoticeArbiter } from '../../../../sites/components/notice-arbiter';
+import PausedPreviewOverview from '../../../../sites/components/paused-preview-overview';
 import PreviewSiteOverview from '../../../../sites/components/preview-site-overview';
 import SiteActionMenu from '../../../../sites/components/site-action-menu';
 import SiteOverviewFields from '../../../../sites/components/site-overview-fields';
@@ -71,7 +72,32 @@ import type { StaticSiteImportSearch } from '../../../../sites/static-site-impor
 import type { Site } from '@automattic/api-core';
 import './style.scss';
 
-export type SiteOverviewSearch = StaticSiteImportSearch & MigrationCompletedSearch;
+export type SiteOverviewPreviewSearch = { preview?: 'paused' | 'active' };
+
+export type SiteOverviewSearch = StaticSiteImportSearch &
+	MigrationCompletedSearch &
+	SiteOverviewPreviewSearch;
+
+const DAY_IN_MS = 24 * 60 * 60 * 1000;
+const PROTOTYPE_PREVIEW_DAYS = 30;
+
+/** Prototype: the preview state of a site, which `?preview=` can fake on any site. */
+function usePrototypePreview( site: Site, state: SiteOverviewPreviewSearch[ 'preview' ] ) {
+	const preview = useSiteIsPreview( site );
+	const [ now ] = useState( () => Date.now() );
+
+	if ( ! state ) {
+		return { ...preview, isPaused: false };
+	}
+
+	return {
+		...preview,
+		isLoading: false,
+		isPreview: true,
+		expiresAt: preview.expiresAt ?? new Date( now + PROTOTYPE_PREVIEW_DAYS * DAY_IN_MS ),
+		isPaused: state === 'paused',
+	};
+}
 
 const SPACING = {
 	DEFAULT: 6,
@@ -209,7 +235,7 @@ export default function SiteOverviewScreen( {
 		launch: search.launch,
 	} );
 	const isOpeningPreview = useOpenPreviewWhenReady( siteImport );
-	const preview = useSiteIsPreview( site );
+	const preview = usePrototypePreview( site, search.preview );
 	const showImportProgress = siteImport?.status === 'moving' || isOpeningPreview;
 	const migrationCompletedNotice = isMigrationCompletedNoticeVisible && (
 		<MigrationCompletedNotice key={ site.ID } site={ site } />
@@ -254,8 +280,8 @@ export default function SiteOverviewScreen( {
 			header={
 				<PageHeader
 					title={ getSiteDisplayName( site ) }
-					description={ <SiteOverviewFields site={ site } /> }
-					actions={ renderActions() }
+					description={ ! preview.isPaused && <SiteOverviewFields site={ site } /> }
+					actions={ ! preview.isPaused && renderActions() }
 				/>
 			}
 			notices={
@@ -300,7 +326,10 @@ export default function SiteOverviewScreen( {
 					isPreview={ Boolean( site.plan?.is_free ) }
 				/>
 			) }
-			{ ! showImportProgress && ! showImportFailed && preview.expiresAt && (
+			{ preview.isPaused && (
+				<PausedPreviewOverview site={ site } viewUrl={ `/sites/${ site.slug }/paused` } />
+			) }
+			{ ! showImportProgress && ! showImportFailed && preview.expiresAt && ! preview.isPaused && (
 				<PreviewSiteOverview
 					site={ site }
 					expiresAt={ preview.expiresAt }

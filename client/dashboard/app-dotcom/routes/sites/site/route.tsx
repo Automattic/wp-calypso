@@ -44,6 +44,7 @@ import { shouldShowMigrationOverview } from '../../../../utils/site-status';
 import { isSelfHostedJetpackConnected } from '../../../../utils/site-types';
 import { siteDomainsRoute } from './domains/route';
 import { siteBuildingInProgressRoute } from './site-building-in-progress/route';
+import type { SiteOverviewPreviewSearch } from '.';
 import type { DifmOfferSearch } from '../../../../sites/difm/components/difm-offer-card/thank-you';
 import type { MigrationCompletedSearch } from '../../../../sites/migration/components/migration-completed-notice';
 import type { StaticSiteImportSearch } from '../../../../sites/static-site-import/types';
@@ -196,7 +197,10 @@ export const siteOverviewRoute = createRoute( {
 	path: '/',
 	validateSearch: (
 		search
-	): StaticSiteImportSearch & DifmOfferSearch & MigrationCompletedSearch => {
+	): StaticSiteImportSearch &
+		DifmOfferSearch &
+		MigrationCompletedSearch &
+		SiteOverviewPreviewSearch => {
 		const asString = ( value: unknown ) => ( typeof value === 'string' ? value : undefined );
 		return {
 			importSessionId: asString( search.importSessionId ),
@@ -210,6 +214,8 @@ export const siteOverviewRoute = createRoute( {
 					: undefined,
 			source: asString( search.source ),
 			migration: search.migration === 'completed' ? 'completed' : undefined,
+			preview:
+				search.preview === 'paused' || search.preview === 'active' ? search.preview : undefined,
 		};
 	},
 	loaderDeps: ( { search: { importSessionId } } ) => ( { importSessionId } ),
