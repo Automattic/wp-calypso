@@ -21,13 +21,23 @@ describe( 'getStarterPrompt', () => {
 		const prompt = getStarterPrompt( 'neighbourhood-bakery', questions );
 
 		expect( prompt ).toContain( 'copy the neighbourhood-bakery starter site' );
-		expect( prompt ).toContain( 'give me the full preview link' );
-		expect( prompt ).toContain( 'up to three questions at a time' );
-		expect( prompt ).toContain( 'Wait for my answers' );
+		expect( prompt ).toContain( 'up to three' );
+		expect( prompt ).toContain( 'wait for my reply' );
 		expect( prompt ).toContain( 'Don’t make up facts' );
-		expect( prompt ).toContain( 'current expiry date' );
-		expect( prompt ).toContain( 'Give me the launch link' );
+		expect( prompt ).toContain( 'give me the preview link' );
+		expect( prompt ).toContain( 'how to launch the site' );
 		expect( prompt ).not.toMatch( /\n{3}/ );
+	} );
+
+	it( 'ends with the numbered questions', () => {
+		const prompt = getStarterPrompt( 'bakery', [
+			question,
+			{ ...question, id: 'town', label: 'Your town' },
+		] );
+
+		expect( prompt.endsWith( '\n\nQuestions:\n\n1. Your bakery’s name\n2. Your town' ) ).toBe(
+			true
+		);
 	} );
 
 	it( 'treats a starter with only blank questions as one without questions', () => {

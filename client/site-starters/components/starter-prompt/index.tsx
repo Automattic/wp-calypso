@@ -39,27 +39,16 @@ export function getStarterPrompt( slug: string, questions: SiteStarterQuestion[]
 		.filter( ( { label } ) => label.trim() )
 		.map( ( { label }, index ) => `${ index + 1 }. ${ label }` );
 
-	const goal = labels.length
-		? [
-				'Then help me make it mine. These are the questions I need to answer:',
-				labels.join( '\n' ),
-			]
-		: [ 'Then help me make it mine. Find out what the site is for and what I want to change.' ];
+	const ask = labels.length
+		? 'While it copies, use what you already know about me to answer the questions below, and ask me about the rest, up to three at a time.'
+		: 'While it copies, find out what the site is for and what I want to change. Use what you already know about me, and ask me about the rest, up to three questions at a time.';
 
 	return [
-		`Use the WordPress.com connector to copy the ${ slug } starter site. When the copy is ready, check its status and give me the full preview link it returns. The plain site address only shows a Coming Soon page.`,
-		...goal,
-		'Start with what you already know from this chat, your memory of me, and my WordPress.com profile. Tell me what you’ve filled in, so I can correct it.',
-		'Then ask me about the rest, up to three questions at a time. Use your interactive question tool with tappable options if you have one, rather than writing the questions as text. Turn each question into a short choice between common answers or approaches that fit this kind of site. Don’t offer made-up names, places or amounts as options. If a question only works as free text, like my name, ask it in the chat instead.',
-		'Wait for my answers before asking more, and don’t show me the full list. Let me skip anything, or paste a link or text about me instead. If an answer covers a later question, don’t ask that one.',
-		'Then edit the text and images on the site to fit my answers. Don’t make up facts such as prices, reviews or contact details. If I skipped something, replace the sample text with something neutral.',
-		'When you’re done, check the copy’s status again for its current expiry date. Then finish with a short, friendly message that covers:',
-		[
-			'- The preview link, so I can look at the site on my computer and phone.',
-			'- Two or three specific edits you could make next. Tell me I can keep asking you for changes right here.',
-			'- How long the preview will stay up, using the expiry date from the connector. Explain that editing the site’s content or design extends it.',
-			'- How to launch: when I’m happy with the site, I can choose a domain and a paid plan to make it public. Give me the launch link if the connector returned one. Otherwise, tell me to select the “Pick a plan” button in the banner on the preview. Don’t build a link yourself, quote plan prices or push me to buy.',
-		].join( '\n' ),
+		`Use the WordPress.com connector to copy the ${ slug } starter site, and help me make it mine.`,
+		`${ ask } Make them quick to answer, with options to pick from where that makes sense. I can skip any of them, or paste a link or text about me instead. End your message with the questions and wait for my reply.`,
+		'Then edit the text and images to fit my answers. Don’t make up facts about me or my business, and replace sample details I haven’t confirmed with something neutral.',
+		'When you’re done, give me the preview link and tell me how long it will stay up, what you could change next, and how to launch the site when I’m ready.',
+		...( labels.length ? [ 'Questions:', labels.join( '\n' ) ] : [] ),
 	].join( '\n\n' );
 }
 

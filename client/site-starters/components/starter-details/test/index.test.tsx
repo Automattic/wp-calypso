@@ -171,8 +171,8 @@ describe( 'SiteStarterDetails', () => {
 		const prompt = url.searchParams.get( 'q' );
 		expect( url.origin ).toBe( 'https://chatgpt.com' );
 		expect( prompt ).toContain( 'copy the neighbourhood-bakery starter site' );
-		expect( prompt ).toContain( 'Find out what the site is for' );
-		expect( prompt ).not.toContain( 'These are the questions' );
+		expect( prompt ).toContain( 'find out what the site is for' );
+		expect( prompt ).not.toContain( 'Questions:' );
 		expect( claude ).toHaveAttribute( 'href', 'https://claude.ai/new' + url.search );
 
 		const view = within( dialog ).getByRole( 'button', { name: 'View prompt', expanded: false } );
@@ -299,7 +299,7 @@ describe( 'SiteStarterDetails', () => {
 		const href = link.getAttribute( 'href' ) ?? '';
 		expect( href.startsWith( `${ chatUrl }?q=` ) ).toBe( true );
 		expect( new URL( href ).searchParams.get( 'q' ) ).toContain(
-			'\n\n1. What’s your bakery called?\n2. Town & opening hours\n\n'
+			'\n\n1. What’s your bakery called?\n2. Town & opening hours'
 		);
 	} );
 
