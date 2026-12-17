@@ -1,14 +1,23 @@
-// `commonjs` to compile ECMAScript modules to CommonJS; `false` (the default) to keep them.
+// `commonjs` (or `cjs`) to compile ECMAScript modules to CommonJS; `false` (the default) to keep them.
 function modulesOption( opts ) {
+	let modules = false;
 	if ( opts && opts.modules !== undefined ) {
-		return opts.modules;
+		modules = opts.modules;
+	} else if ( typeof process.env.MODULES !== 'undefined' ) {
+		modules = process.env.MODULES === 'esm' ? false : process.env.MODULES;
 	}
 
-	if ( typeof process.env.MODULES !== 'undefined' ) {
-		return process.env.MODULES === 'esm' ? false : process.env.MODULES;
+	if ( modules === 'cjs' ) {
+		return 'commonjs';
 	}
-
-	return false; // Default
+	if ( modules !== false && modules !== 'commonjs' ) {
+		throw new Error(
+			`@automattic/calypso-babel-config: unsupported \`modules\` value ${ JSON.stringify(
+				modules
+			) }. Use \`false\` or \`'commonjs'\`.`
+		);
+	}
+	return modules;
 }
 
 module.exports = ( api, opts ) => ( {
