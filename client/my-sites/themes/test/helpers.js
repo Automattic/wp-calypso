@@ -112,16 +112,33 @@ describe( 'helpers', () => {
 			);
 		} );
 
-		it( 'leaves other themes to signup', () => {
+		it( 'starts a site with a personal or premium WordPress.com theme too', () => {
 			expect(
 				getTryThemeUrl( {
 					id: 'lather',
-					stylesheet: 'premium/lather',
+					stylesheet: 'pub/lather',
 					theme_tier: { slug: 'premium' },
 				} )
+			).toBe( '/setup/try-theme?theme=lather' );
+			expect( getTryThemeUrl( { ...issue, theme_tier: { slug: 'personal' } } ) ).toBe(
+				'/setup/try-theme?theme=issue'
+			);
+		} );
+
+		it( 'leaves partner, bundled and community themes to signup', () => {
+			expect(
+				getTryThemeUrl( {
+					id: 'solarone',
+					stylesheet: 'solarone',
+					theme_tier: { slug: 'partner' },
+				} )
 			).toBeNull();
-			expect( getTryThemeUrl( { ...issue, theme_tier: { slug: 'partner' } } ) ).toBeNull();
+			expect(
+				getTryThemeUrl( { id: 'course', stylesheet: 'pub/course', theme_tier: { slug: 'sensei' } } )
+			).toBeNull();
+			expect( getTryThemeUrl( { ...issue, theme_tier: { slug: 'community' } } ) ).toBeNull();
 			expect( getTryThemeUrl( { ...issue, stylesheet: undefined } ) ).toBeNull();
+			expect( getTryThemeUrl( { ...issue, retired: true } ) ).toBeNull();
 			expect( getTryThemeUrl( undefined ) ).toBeNull();
 		} );
 	} );

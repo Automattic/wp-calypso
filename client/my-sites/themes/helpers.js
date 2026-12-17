@@ -84,15 +84,31 @@ export function localizeThemesPath( path, locale, isLoggedOut = true ) {
 }
 
 /**
+ * Theme tiers the try-theme flow makes sites with: WordPress.com's own themes. Partner and community
+ * themes are installed as marketplace products, and WooCommerce and Sensei ones need their plugins.
+ */
+const TRY_THEME_TIERS = [ 'free', 'personal', 'premium' ];
+
+/**
+ * Whether a new preview site can be made with the theme in the try-theme flow.
+ * @param {string|undefined} stylesheet The theme's stylesheet, such as `pub/issue`.
+ * @param {string|undefined} tierSlug   Its tier's slug, such as `free` or `premium`.
+ * @returns {boolean} Whether it can.
+ */
+export function canTryTheme( stylesheet, tierSlug ) {
+	return TRY_THEME_TIERS.includes( tierSlug ) && /^(pub|premium)\//.test( stylesheet ?? '' );
+}
+
+/**
  * Where a visitor starts a new site with a theme: the try-theme flow, which makes a preview site with
- * the theme and opens its Site Editor, signing the visitor in or up first. Only free themes from
- * WordPress.com (`pub/`), as the Activate picker's Create a new site.
+ * the theme and opens it in the dashboard, signing the visitor in or up first. Not for a retired theme,
+ * nor one canTryTheme() refuses.
  * @param {Object|null|undefined} theme              The theme, as the themes API returns it.
  * @param {string|undefined}      styleVariationSlug The style variation to start with.
  * @returns {string|null} The flow's URL, or null for a theme it doesn't make sites with.
  */
 export function getTryThemeUrl( theme, styleVariationSlug ) {
-	if ( theme?.theme_tier?.slug !== 'free' || ! theme?.stylesheet?.startsWith( 'pub/' ) ) {
+	if ( theme?.retired || ! canTryTheme( theme?.stylesheet, theme?.theme_tier?.slug ) ) {
 		return null;
 	}
 	return addQueryArgs( '/setup/try-theme', {

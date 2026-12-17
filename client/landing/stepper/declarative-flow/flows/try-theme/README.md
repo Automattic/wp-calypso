@@ -17,13 +17,13 @@ flowchart TB
 
 ## Entry points
 
-Every way into a new site with a free WordPress.com (`pub/`) theme leads here, signed in or not:
+Every way into a new site with a WordPress.com theme (a `pub/` or `premium/` stylesheet, in the free, personal or premium tier; `canTryTheme()`) leads here, signed in or not:
 
 - The Activate picker's **Create a new site** on the theme page.
 - **Get started** on the theme page and the showcase (`signup` in `client/my-sites/themes/theme-options.js`, through `getTryThemeUrl()`), for visitors who are signed out or have no site.
 - The badge on the theme's demo site (`<theme>demo.wordpress.com`, in WordPress.com's `theme-demo-sites-display.php`).
 
-Other themes keep `/start/with-theme`.
+Partner, community, WooCommerce and Sensei themes, and retired ones, keep `/start/with-theme`.
 
 ## Steps
 
