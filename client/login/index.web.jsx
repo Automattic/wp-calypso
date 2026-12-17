@@ -12,6 +12,7 @@ import {
 } from 'calypso/controller/shared';
 import LayoutLoggedOut from 'calypso/layout/logged-out';
 import { recordUnifiedAdminPageView } from 'calypso/lib/analytics/record-admin-page-view';
+import chatGPTConnector from './chatgpt-connector';
 import {
 	login,
 	magicLogin,
@@ -72,6 +73,17 @@ const makeLoggedOutLayout = makeLayoutMiddleware( ReduxWrappedLayout );
 
 export default ( router ) => {
 	const lang = getLanguageRouteParam();
+
+	if ( config.isEnabled( 'sign-in-with-chatgpt' ) ) {
+		router(
+			[ '/log-in/chatgpt/connector' ],
+			setLocaleMiddleware(),
+			setMetaTags,
+			setSectionMiddleware( { ...LOGIN_SECTION_DEFINITION, isomorphic: false } ),
+			chatGPTConnector,
+			makeLoggedOutLayout
+		);
+	}
 
 	// The /log-in/desktop routes are only used by the WordPress.com Desktop app.
 	router(
