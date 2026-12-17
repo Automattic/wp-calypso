@@ -90,11 +90,13 @@
 	display: flex;
 	align-items: center;
 	gap: 4px;
-	padding: 2px;
+	padding: 8px;
 
 	> .components-button.has-icon {
-		width: 44px;
-		height: 44px;
+		width: 32px;
+		height: 32px;
+		min-width: 0;
+		padding: 0;
 		justify-content: center;
 		border-radius: 50%;
 		color: var( --studio-gray-100 );
@@ -108,8 +110,8 @@
 	// A plain button in the bar, as tall and round as the others.
 	.site-starter-preview-modal__ask.components-button {
 		width: auto;
-		min-height: 44px;
-		padding-inline: 10px 14px;
+		min-height: 32px;
+		padding-inline: 6px 12px;
 		border-radius: 24px;
 		box-shadow: none;
 		background: transparent;
@@ -129,6 +131,19 @@
 		&:hover:not( :disabled ) {
 			box-shadow: none;
 			background: var( --studio-gray-5 );
+		}
+	}
+
+	// Match the device buttons, which grow for touch.
+	@media ( pointer: coarse ) {
+		> .components-button.has-icon {
+			width: 44px;
+			height: 44px;
+		}
+
+		.site-starter-preview-modal__ask.components-button,
+		.site-starter-preview-modal__start.components-button {
+			min-height: 44px;
 		}
 	}
 }
@@ -153,9 +168,9 @@
 }
 
 .site-starter-preview-modal__start.components-button {
-	min-height: 44px;
+	min-height: 32px;
 	margin-inline-start: auto;
-	padding-inline: 20px;
+	padding-inline: 14px;
 	border-radius: 24px;
 	height: auto;
 	text-align: center;

@@ -20,6 +20,7 @@ export function PreviewDeviceToggle( {
 			className="site-starter-preview-dock__devices"
 			role="group"
 			aria-label={ __( 'Preview device' ) }
+			data-device={ device }
 		>
 			<Button
 				__next40pxDefaultSize
