@@ -32,15 +32,13 @@ function mockSiteApi( site: Site ) {
 }
 
 describe( '<SiteMigrationOverviewScreen>', () => {
-	test( 'waits on a loader while a site just set up as a migration is prepared', async () => {
+	test( 'holds the start back while a site just set up as a migration is prepared', async () => {
 		mockSiteApi( createSite( null ) );
 
 		render( <SiteMigrationOverviewScreen siteSlug={ siteSlug } isPreparing /> );
 
-		expect(
-			await screen.findByRole( 'heading', { name: 'Setting up your new site' } )
-		).toBeVisible();
-		expect( screen.queryByRole( 'button' ) ).not.toBeInTheDocument();
+		expect( await screen.findByText( 'Setting up your new site' ) ).toBeVisible();
+		expect( screen.getByRole( 'button', { name: 'Start the migration' } ) ).toBeDisabled();
 	} );
 
 	test( 'shows migration content when migration is in progress', async () => {
