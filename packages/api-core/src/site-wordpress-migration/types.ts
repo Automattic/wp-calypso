@@ -40,6 +40,8 @@ export type WordPressMigrationSourceConnectionOption = WordPressMigrationSourceC
 	// The source is connected to WordPress.com through Jetpack, which can install our plugin there.
 	can_install_via_jetpack?: boolean;
 	jetpack_install_blog_id?: number | null;
+	// Our plugin is on the source, active or not. With `can_install_via_jetpack` it's inactive, so Jetpack can activate it.
+	installed_on_source?: boolean;
 };
 
 export type WordPressMigrationConfiguration = {
