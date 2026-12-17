@@ -20,6 +20,7 @@ const giftDetails = {
 	buyerEmail: 'ana@example.com',
 	recipientName: ' Lena ',
 	recipientEmail: 'lena@example.com',
+	recipientEmailConfirmation: 'lena@example.com',
 	message: 'Enjoy!',
 };
 
