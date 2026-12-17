@@ -19,7 +19,6 @@ import { SITE_SELECTED_REF } from 'calypso/landing/stepper/constants';
 import { getOnboardingPostCheckoutDestination } from 'calypso/landing/stepper/declarative-flow/helpers/get-onboarding-post-checkout-destination';
 import { withLocale } from 'calypso/landing/stepper/declarative-flow/helpers/with-locale';
 import { getPlanCartItem } from 'calypso/lib/cart-values/cart-items';
-import { hasHttpProtocol } from 'calypso/lib/navigate';
 import { getQueryArgs } from 'calypso/lib/query-args';
 import { getSafeUrl } from 'calypso/lib/site-launch/destination';
 import { addQueryArgs, pathToUrl } from 'calypso/lib/url';
@@ -94,6 +93,16 @@ function dependenciesContainCartItem( dependencies ) {
 	return dependencies.cartItem || dependencies.domainItem || dependencies.cartItems;
 }
 
+// WordPress.com and the first-party sites that send people to `/start/account`.
+const ACCOUNT_REDIRECT_HOSTS = [
+	'wordpress.com',
+	'gravatar.com',
+	'akismet.com',
+	'wordads.co',
+	'woocommerce.com',
+	'agencies.automattic.com',
+];
+
 function getRedirectDestination( dependencies ) {
 	try {
 		const oauth2Redirect = dependencies.oauth2_redirect && new URL( dependencies.oauth2_redirect );
@@ -104,8 +113,15 @@ function getRedirectDestination( dependencies ) {
 		) {
 			return dependencies.oauth2_redirect;
 		} else if ( dependencies.redirect ) {
-			// Login links send their `redirect_to` here, and it can be a custom domain, so only the scheme is checked.
-			return hasHttpProtocol( dependencies.redirect ) ? dependencies.redirect : '/';
+			if (
+				isAllowedRedirectUrl( dependencies.redirect, ACCOUNT_REDIRECT_HOSTS, [
+					/\.wordpress\.com$/,
+				] )
+			) {
+				return dependencies.redirect;
+			}
+
+			return getSafeUrl( dependencies.redirect ) ?? '/';
 		}
 	} catch {
 		return '/';

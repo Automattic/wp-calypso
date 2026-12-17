@@ -45,6 +45,7 @@ import {
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import { loginSocialUser } from 'calypso/state/login/actions';
+import { getRedirectToSanitized } from 'calypso/state/login/selectors';
 import { errorNotice } from 'calypso/state/notices/actions';
 import { fetchOAuth2ClientData } from 'calypso/state/oauth2-clients/actions';
 import { getCurrentOAuth2Client } from 'calypso/state/oauth2-clients/ui/selectors';
@@ -409,15 +410,25 @@ export class UserStep extends Component {
 			id_token: id_token,
 		};
 
-		this.props.loginSocialUser( socialInfo, '' ).finally( () => {
+		const submitSocial = ( queryArgs ) =>
 			this.submit( {
 				service,
 				access_token,
 				id_token,
 				userData,
-				queryArgs: query,
+				queryArgs,
 			} );
-		} );
+
+		this.props.loginSocialUser( socialInfo, query.redirect_to ?? '' ).then(
+			() => {
+				// Existing users are logged in here, without passing through wp-login.php, so only
+				// follow the `redirect_to` the endpoint validated.
+				const { redirect_to, ...rest } = query;
+				const sanitized = this.props.getSanitizedRedirectTo();
+				submitSocial( sanitized ? { ...rest, redirect_to: sanitized } : rest );
+			},
+			() => submitSocial( query )
+		);
 	};
 
 	userCreationComplete() {
@@ -780,6 +791,7 @@ const ConnectedUser = connect(
 		saveSignupStep,
 		submitSignupStep,
 		loginSocialUser,
+		getSanitizedRedirectTo: () => ( dispatch, getState ) => getRedirectToSanitized( getState() ),
 	}
 )( localize( UserStep ) );
 
