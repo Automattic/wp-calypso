@@ -460,7 +460,6 @@ __metadata:
     "@vitejs/plugin-react": "npm:^6.3.1"
     "@wordpress/i18n": "catalog:"
     autoprefixer: "npm:^10.4.0"
-    class-variance-authority: "npm:^0.7.1"
     clsx: "npm:^2.1.1"
     jsdom: "npm:^26.1.0"
     marked: "npm:^16.4.2"
@@ -790,10 +789,9 @@ __metadata:
     "@automattic/calypso-eslint-config": "workspace:^"
     "@automattic/calypso-typescript-config": "workspace:^"
     "@automattic/color-studio": "npm:^4.1.0"
-    "@types/chroma-js": "npm:^2.4.5"
     "@types/node": "npm:^24.19.4"
     "@wordpress/base-styles": "catalog:"
-    chroma-js: "npm:^2.6.0"
+    colord: "npm:^2.14.1"
     postcss: "npm:^8.5.35"
     postcss-custom-properties: "npm:^12.1.11"
     sass: "npm:1.77.8"
@@ -9236,13 +9234,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/chroma-js@npm:^2.4.5":
-  version: 2.4.5
-  resolution: "@types/chroma-js@npm:2.4.5"
-  checksum: 10c0/2860bb40e29bc034464324c53291164d5a665edb6a3f7adff80ef968fe468f3484435a9b7a3735874e979bfd189d026989d9aa6743cb8a7ca0d99b64555904b3
-  languageName: node
-  linkType: hard
-
 "@types/color-name@npm:^1.1.1":
   version: 1.1.1
   resolution: "@types/color-name@npm:1.1.1"
@@ -13024,13 +13015,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"animate.css@npm:^4.1.1":
-  version: 4.1.1
-  resolution: "animate.css@npm:4.1.1"
-  checksum: 10c0/28fcf5a5f502e4c12186846d22aa1cd63b835955160a97116930c78bff8a89135aa5c57f94010252a29456ada7cfc8ed8791cac02521ec6402befaf883937159
-  languageName: node
-  linkType: hard
-
 "ansi-escapes@npm:^4.3.2":
   version: 4.3.2
   resolution: "ansi-escapes@npm:4.3.2"
@@ -14015,16 +13999,15 @@ __metadata:
     "@wordpress/warning": "catalog:"
     "@wp-playground/mcp": "npm:3.1.68"
     "@zip.js/zip.js": "npm:2.8.17"
-    animate.css: "npm:^4.1.1"
     autoprefixer: "npm:^10.4.21"
     autosize: "npm:^4.0.4"
     body-parser: "npm:^1.20.9"
     browser-filesaver: "npm:^1.1.1"
     chalk: "npm:^4.1.2"
-    chroma-js: "npm:^2.6.0"
     circular-dependency-plugin: "npm:^5.2.2"
     clipboard: "npm:^2.0.11"
     clsx: "npm:^2.1.1"
+    colord: "npm:^2.14.1"
     cookie: "npm:^0.7.2"
     cookie-parser: "npm:^1.4.7"
     creditcards: "npm:^3.1.0"
@@ -14340,13 +14323,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"chroma-js@npm:^2.6.0":
-  version: 2.6.0
-  resolution: "chroma-js@npm:2.6.0"
-  checksum: 10c0/6e17f43246f9b3eba8a9db67f5ee9a2d0ef1360077211887da09ec1f0934bb98a358eefaf021003c0bd47cbab540f573a373f362d6b2ba04d0e80ab7677e1640
-  languageName: node
-  linkType: hard
-
 "chrome-trace-event@npm:^1.0.2":
   version: 1.0.2
   resolution: "chrome-trace-event@npm:1.0.2"
@@ -14390,15 +14366,6 @@ __metadata:
   version: 1.2.3
   resolution: "cjs-module-lexer@npm:1.2.3"
   checksum: 10c0/0de9a9c3fad03a46804c0d38e7b712fb282584a9c7ef1ed44cae22fb71d9bb600309d66a9711ac36a596fd03422f5bb03e021e8f369c12a39fa1786ae531baab
-  languageName: node
-  linkType: hard
-
-"class-variance-authority@npm:^0.7.1":
-  version: 0.7.1
-  resolution: "class-variance-authority@npm:0.7.1"
-  dependencies:
-    clsx: "npm:^2.1.1"
-  checksum: 10c0/0f438cea22131808b99272de0fa933c2532d5659773bfec0c583de7b3f038378996d3350683426b8e9c74a6286699382106d71fbec52f0dd5fbb191792cccb5b
   languageName: node
   linkType: hard
 
@@ -14548,7 +14515,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"colord@npm:2.14.1, colord@npm:^2.10.0, colord@npm:^2.14.0":
+"colord@npm:2.14.1, colord@npm:^2.10.0, colord@npm:^2.14.0, colord@npm:^2.14.1":
   version: 2.14.1
   resolution: "colord@npm:2.14.1"
   checksum: 10c0/3c6f000932dbe06dbe0c08d331802db8f69a04a4d9dd488a643f3880d0344e3a675a9c6b294fe1b8a6752c3dc85998d7084fea9b13c64be385764552710c5ce3
@@ -28106,7 +28073,6 @@ __metadata:
     "@tanstack/react-virtual": "npm:^3.14.32"
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
-    "@types/chroma-js": "npm:^2.4.5"
     "@types/cookie": "npm:^0.6.0"
     "@types/debug": "npm:^4.1.13"
     "@types/gtag.js": "npm:^0.0.20"
@@ -28141,12 +28107,10 @@ __metadata:
     "@wordpress/url": "catalog:"
     "@wp-playground/mcp": "npm:3.1.68"
     "@zip.js/zip.js": "npm:2.8.17"
-    animate.css: "npm:^4.1.1"
     autoprefixer: "npm:^10.4.21"
     babel-loader: "npm:^10.1.1"
     calypso: "workspace:^"
     chalk: "npm:^4.1.2"
-    chroma-js: "npm:^2.6.0"
     d3-time-format: "npm:^4.1.1"
     debug: "npm:^4.4.3"
     dotenv: "npm:^16.6.1"
