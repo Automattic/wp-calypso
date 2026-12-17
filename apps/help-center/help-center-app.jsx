@@ -10,7 +10,7 @@ import {
 import { openLinksInNewTab } from '@automattic/help-center/src/embed/links';
 import { getEmbedMode } from '@automattic/help-center/src/embed/protocol';
 import { useEmbeddedHelpCenter } from '@automattic/help-center/src/embed/use-embedded-help-center';
-import { isLocaleRtl, localizeUrl } from '@automattic/i18n-utils';
+import { isLocaleRtl, isTranslatedIncompletely, localizeUrl } from '@automattic/i18n-utils';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import * as i18n from '@wordpress/i18n';
 import { createRoot } from 'react-dom/client';
@@ -160,7 +160,12 @@ async function boot() {
 	// A WordPress page identifies its user to Tracks itself; this one has to.
 	identifyUser( user );
 
-	const locale = getLocaleSlug( user.language );
+	const locale = getLocaleSlug(
+		user.use_fallback_for_incomplete_languages &&
+			isTranslatedIncompletely( user.locale_variant || user.language )
+			? 'en'
+			: user.language
+	);
 
 	await loadTranslations( locale );
 	setDirection( locale );
