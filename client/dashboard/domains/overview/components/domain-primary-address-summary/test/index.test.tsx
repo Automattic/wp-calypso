@@ -73,7 +73,7 @@ describe( 'DomainPrimaryAddressSummary', () => {
 	test( 'sends a site whose plan lacks a custom primary address to the upgrade', async () => {
 		renderSummary();
 
-		const row = await screen.findByRole( 'link', { name: /Primary site address/ } );
+		const row = await screen.findByRole( 'link', { name: /Site address/ } );
 		expect( row ).toHaveTextContent( 'Redirects to example.wordpress.com' );
 		expect( row ).toHaveTextContent( 'Upgrade to make primary' );
 		expect( row.getAttribute( 'href' ) ).toContain( '/setup/plan-upgrade' );
@@ -82,7 +82,7 @@ describe( 'DomainPrimaryAddressSummary', () => {
 	test( 'sends a site whose plan allows it to the site domains page', async () => {
 		renderSummary( { planFeatures: [ 'set-primary-custom-domain' ], isFreePlan: false } );
 
-		const row = await screen.findByRole( 'link', { name: /Primary site address/ } );
+		const row = await screen.findByRole( 'link', { name: /Site address/ } );
 		expect( row ).toHaveTextContent( 'Redirects to example.wordpress.com' );
 		expect( row ).not.toHaveTextContent( 'Upgrade to make primary' );
 		expect( row ).toHaveAttribute( 'href', '/sites/example.wordpress.com/domains' );
@@ -97,7 +97,7 @@ describe( 'DomainPrimaryAddressSummary', () => {
 			],
 		} );
 
-		const row = await screen.findByRole( 'link', { name: /Primary site address/ } );
+		const row = await screen.findByRole( 'link', { name: /Site address/ } );
 		expect( row ).toHaveTextContent( 'Forwards to example.org' );
 		expect( row ).not.toHaveTextContent( 'Redirects to' );
 	} );
@@ -109,7 +109,7 @@ describe( 'DomainPrimaryAddressSummary', () => {
 			isFreePlan: false,
 		} );
 
-		const row = await screen.findByRole( 'link', { name: /Primary site address/ } );
+		const row = await screen.findByRole( 'link', { name: /Site address/ } );
 		expect( within( row ).getByText( 'Primary' ) ).toBeVisible();
 		expect( row ).not.toHaveTextContent( 'Redirects to' );
 	} );
@@ -117,13 +117,13 @@ describe( 'DomainPrimaryAddressSummary', () => {
 	test( 'is not shown for a non-primary domain on a site with a Site Redirect', () => {
 		renderSummary( { isRedirect: true } );
 
-		expect( screen.queryByText( 'Primary site address' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( 'Site address' ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'is not shown for a domain that cannot become primary', () => {
 		renderSummary( { domain: { can_set_as_primary: false } } );
 
-		expect( screen.queryByText( 'Primary site address' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( 'Site address' ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'is not shown for a domain with a connection error', () => {
@@ -133,12 +133,12 @@ describe( 'DomainPrimaryAddressSummary', () => {
 			},
 		} );
 
-		expect( screen.queryByText( 'Primary site address' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( 'Site address' ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'is not shown for a domain-only site', () => {
 		renderSummary( { domain: { is_domain_only_site: true } } );
 
-		expect( screen.queryByText( 'Primary site address' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( 'Site address' ) ).not.toBeInTheDocument();
 	} );
 } );
