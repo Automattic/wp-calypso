@@ -82,7 +82,7 @@
 		"clsx": "^2.1.1",
 		"history": "^5.3.0",
 		"prop-types": "^15.8.1",
-		"react-draggable": "^4.4.6",
+		"react-draggable": "^4.7.2",
 		"react-router-dom": "7.18.7",
 		"smooch": "^5.7.20",
 		"striptags": "^3.2.0",
