@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 
+import { wowFunnelPendingQuery } from '@automattic/api-queries';
 import { screen, waitFor } from '@testing-library/react';
 import nock from 'nock';
 import { onTestFinished, vi } from 'vitest';
@@ -10,6 +11,7 @@ import {
 	mockSite,
 	mockSiteOverview,
 	mockSiteSettings,
+	queryClient,
 	renderRoute,
 	testSite,
 } from '../../../../../test-utils/render-route';
@@ -267,7 +269,7 @@ describe( '/sites/$siteSlug', () => {
 } );
 
 // Not nested above: its preview lookup has to be mocked before mockSiteOverview() mocks the same request.
-describe( '/sites/$siteSlug for a Free Atomic site migrated from WordPress', () => {
+describe( '/sites/$siteSlug for a Free Atomic site that may be a preview', () => {
 	const migratedSite = {
 		...freeSite,
 		is_wpcom_atomic: true,
@@ -318,6 +320,39 @@ describe( '/sites/$siteSlug for a Free Atomic site migrated from WordPress', () 
 
 		expect( await screen.findByRole( 'heading', { name: 'Test Site' } ) ).toBeVisible();
 		expect( screen.getByText( 'Your site preview is ready, only you can see it.' ) ).toBeVisible();
+	} );
+
+	test( 'waits for a fresh answer on a site that was not migrated, so its overview doesn’t swap', async () => {
+		const site = { ...freeSite, is_wpcom_atomic: true } as Site;
+		queryClient.setQueryData(
+			wowFunnelPendingQuery().queryKey,
+			{ pending: false, preview_sites: [] },
+			{ updatedAt: Date.now() - 10 * 60 * 1000 }
+		);
+		const { promise: lookup, resolve: finishLookup } = Promise.withResolvers< void >();
+		const previewLookup = mockPreviewLookup().reply( 200, async () => {
+			await lookup;
+			return {
+				pending: false,
+				preview_sites: [
+					{ blog_id: site.ID, expires_at: Math.floor( Date.now() / 1000 ) + 7 * 24 * 60 * 60 },
+				],
+			};
+		} );
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/rest/v1.1/products/' )
+			.query( true )
+			.reply( 200, {} );
+
+		renderOverview( site );
+
+		await waitFor( () => expect( previewLookup.isDone() ).toBe( true ) );
+		expect( screen.queryByRole( 'heading', { name: 'Test Site' } ) ).not.toBeInTheDocument();
+
+		finishLookup();
+
+		expect( await screen.findByRole( 'heading', { name: 'Test Site' } ) ).toBeVisible();
+		expect( screen.getByText( 'Your site is ready to launch' ) ).toBeVisible();
 	} );
 
 	test( 'renders when the preview lookup fails', async () => {
