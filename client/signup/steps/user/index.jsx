@@ -324,9 +324,9 @@ export class UserStep extends Component {
 			if ( data.queryArgs.redirect_to ) {
 				dependencies.redirect = data.queryArgs.redirect_to;
 			}
-			if ( sanitizedRedirect ) {
-				dependencies.sanitizedRedirect = sanitizedRedirect;
-			}
+			// Written even when empty, so a value from an earlier attempt can't stay in the
+			// dependency store.
+			dependencies.sanitizedRedirect = sanitizedRedirect;
 		}
 		this.props.submitSignupStep(
 			{
