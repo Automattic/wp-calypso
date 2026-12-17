@@ -159,9 +159,8 @@ export default function OverviewCard( {
 						</Heading>
 						<Text
 							variant="body-sm"
-							muted={ ! ( intent === 'warning' || intent === 'error' ) }
 							id={ descriptionId }
-							intent={ intent === 'warning' || intent === 'error' ? intent : undefined }
+							{ ...( intent === 'warning' || intent === 'error' ? { intent } : { muted: true } ) }
 						>
 							<TextBlur isBlurred={ !! isLoading } length={ 20 }>
 								{ description }

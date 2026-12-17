@@ -297,8 +297,7 @@ export function AmplifyScansLeft( {
 		>
 			<Text
 				variant="body-sm"
-				muted={ ! ( status === 'low' ) }
-				intent={ status === 'low' ? 'warning' : undefined }
+				{ ...( status === 'low' ? { intent: 'warning' as const } : { muted: true } ) }
 			>
 				{ sprintf(
 					/* translators: %d: number of reports left this month */
