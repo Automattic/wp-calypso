@@ -7,9 +7,6 @@ const meta: Meta< typeof ActionItem > = {
 	title: 'client/dashboard/ActionList/ActionItem',
 	component: ActionItem,
 	tags: [ 'autodocs' ],
-	parameters: {
-		actions: { argTypesRegex: '^on.*' },
-	},
 };
 
 export default meta;

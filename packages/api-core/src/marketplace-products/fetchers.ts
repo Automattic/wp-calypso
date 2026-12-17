@@ -3,7 +3,7 @@ import { MarketplacePlugin } from './types';
 
 export function fetchMarketplacePlugin( slug: string ): Promise< MarketplacePlugin > {
 	return wpcom.req.get( {
-		path: `/marketplace/products/${ slug }`,
+		path: `/marketplace/products/${ encodeURIComponent( slug ) }`,
 		apiNamespace: 'wpcom/v2',
 	} );
 }

@@ -16,6 +16,7 @@
 	"include": [ "src" ],
 	"exclude": [ "**/docs/*", "**/test/*" ],
 	"references": [
+		{ "path": "../api-core" },
 		{ "path": "../calypso-analytics" },
 		{ "path": "../calypso-url" },
 		{ "path": "../i18n-utils" },

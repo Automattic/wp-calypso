@@ -1,25 +1,70 @@
+/**
+ * @vitest-environment jsdom
+ */
 import fs from 'fs';
 import path from 'path';
 import { isEmpty } from '@automattic/js-utils';
+import { vi } from 'vitest';
 import flows from '../flows';
 import { generateFlows } from '../flows-pure';
 import { getStepModuleLoaders, getStepModuleMap } from '../step-components';
 import steps from '../steps';
 import { generateSteps } from '../steps-pure';
 
-jest.mock( 'calypso/lib/signup/step-actions', () => ( {} ) );
-jest.mock( 'calypso/components/file-picker/component-file-picker', () => <div></div> );
-jest.mock( 'calypso/lib/explat', () => {
+vi.mock( 'calypso/lib/signup/step-actions', () => ( {
+	addPlanToCart: vi.fn(),
+	addWithThemePlanToCart: vi.fn(),
+	addWithPluginPlanToCart: vi.fn(),
+	createAccount: vi.fn(),
+	createSiteOrDomain: vi.fn(),
+	createSiteWithCart: vi.fn(),
+	isPlanFulfilled: vi.fn(),
+	isMailboxFulfilled: vi.fn(),
+	createSiteAndAddDIFMToCart: vi.fn(),
+	submitWebsiteContent: vi.fn(),
+} ) );
+vi.mock( 'calypso/components/file-picker/component-file-picker', () => ( {
+	default: <div></div>,
+} ) );
+vi.mock( 'calypso/lib/explat', () => {
 	() => {
 		return [ false, null ];
 	};
 } );
-jest.mock( '@automattic/calypso-config', () => ( {
-	isEnabled: () => true,
-} ) );
+vi.mock( '@automattic/calypso-config', () =>
+	( ( m ) => ( { ...m, default: m } ) )( {
+		isEnabled: () => true,
+	} )
+);
 
 describe( 'index', () => {
-	// eslint-disable-next-line jest/expect-expect
+	const resume = 'https://public-api.wordpress.com/oauth2-1/authorize?siwc_resume=abc&siwc_sig=def';
+	const claude = { social_service: 'claude' };
+
+	test.each( [
+		[ 'sends a Claude signup with no redirect to /', [ [ 'account', claude, '/' ] ] ],
+		[
+			'keeps the redirect after a Claude signup',
+			[
+				[ 'account', { ...claude, redirect: '/read' }, '/read' ],
+				[ 'account', { ...claude, oauth2_redirect: resume }, resume ],
+			],
+		],
+	] )( '%s', ( name, cases ) => {
+		for ( const [ flowName, dependencies, expected ] of cases ) {
+			const destination = flows.getFlow( flowName ).destination( {
+				flowName,
+				username: 'newuser',
+				bearer_token: 'token',
+				is_new_account: true,
+				...dependencies,
+			} );
+
+			expect( destination ).toBe( expected );
+		}
+	} );
+
+	// eslint-disable-next-line vitest/expect-expect
 	test( 'should not have overlapping step/flow names', () => {
 		const flowNames = Object.keys( flows.getFlows() );
 		const overlappingNames = Object.keys( steps ).filter( ( name ) => flowNames.includes( name ) );
@@ -51,6 +96,7 @@ describe( 'index', () => {
 		expect( [ ...loadedModules ].filter( ( name ) => ! mappedModules.has( name ) ) ).toEqual( [] );
 	} );
 
+	// Loads every step module, which takes a while on a cold cache while other tests run.
 	test( 'Every step module loader should resolve its module', async () => {
 		const unresolvedModules = [];
 		await Promise.all(
@@ -66,7 +112,7 @@ describe( 'index', () => {
 		);
 
 		expect( unresolvedModules ).toEqual( [] );
-	} );
+	}, 30_000 );
 
 	test( 'Every step directory should have a loader, and every loader a step directory', () => {
 		const stepDirectories = fs
@@ -185,5 +231,31 @@ describe( 'index', () => {
 			.map( ( [ flowName ] ) => flowName );
 
 		expect( flowsWithMandatoryIntervalType ).toEqual( [] );
+	} );
+
+	test( 'with-theme sends a paid Personal theme signup to the theme thank-you page', () => {
+		const { destination } = flows.getFlow( 'with-theme', false );
+
+		expect(
+			destination( {
+				siteSlug: 'example.wordpress.com',
+				themeParameter: 'example-theme',
+				themeType: 'personal',
+				cartItems: [ { product_slug: 'personal-bundle' } ],
+			} )
+		).toBe( '/marketplace/thank-you/example.wordpress.com?onboarding=&themes=example-theme' );
+	} );
+
+	test( 'with-theme sends a Personal theme signup without a cart to the design picker', () => {
+		const { destination } = flows.getFlow( 'with-theme', false );
+
+		expect(
+			destination( {
+				siteSlug: 'example.wordpress.com',
+				themeParameter: 'example-theme',
+				themeType: 'personal',
+				cartItems: null,
+			} )
+		).toBe( '/setup/site-setup/design-setup?siteSlug=example.wordpress.com' );
 	} );
 } );

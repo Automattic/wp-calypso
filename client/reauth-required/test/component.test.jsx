@@ -1,45 +1,47 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
 import { render } from '@testing-library/react';
+import { vi } from 'vitest';
 import ReauthRequired from '../component';
 
 const mockListeners = [];
 
-jest.mock( 'calypso/lib/two-step-authorization', () => ( {
-	on: ( event, listener ) => mockListeners.push( listener ),
-	off: () => {},
-	isReauthRequired: () => false,
+vi.mock( 'calypso/lib/two-step-authorization', () =>
+	( ( m ) => ( { ...m, default: m } ) )( {
+		on: ( event, listener ) => mockListeners.push( listener ),
+		off: () => {},
+		isReauthRequired: () => false,
+	} )
+);
+vi.mock( 'calypso/lib/logstash', () => ( {
+	logToLogstash: vi.fn( () => Promise.resolve() ),
 } ) );
-jest.mock( 'calypso/lib/logstash', () => ( {
-	logToLogstash: jest.fn( () => Promise.resolve() ),
-} ) );
-jest.mock( 'calypso/me/reauth-required', () => () => null );
-jest.mock( 'calypso/components/data/document-head', () => () => null );
+vi.mock( 'calypso/me/reauth-required', () => ( { default: () => null } ) );
+vi.mock( 'calypso/components/data/document-head', () => ( { default: () => null } ) );
 
 describe( 'ReauthRequired', () => {
-	const originalLocation = window.location;
-
 	beforeEach( () => {
 		mockListeners.length = 0;
-		jest.spyOn( console, 'warn' ).mockImplementation( () => {} );
+		vi.spyOn( console, 'warn' ).mockImplementation( () => {} );
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 	} );
 
 	afterEach( () => {
-		window.location = originalLocation;
-		jest.restoreAllMocks();
+		vi.restoreAllMocks();
+		jsdom.reconfigure( { url: 'https://example.com/' } );
 	} );
 
 	function completeReauth( redirectTo ) {
-		delete window.location;
-		window.location = {
-			origin: 'https://wordpress.com',
-			search: `?redirect_to=${ encodeURIComponent( redirectTo ) }`,
-			href: 'https://wordpress.com/me/reauth-required',
-		};
+		jsdom.reconfigure( {
+			url: `https://wordpress.com/me/reauth-required?redirect_to=${ encodeURIComponent(
+				redirectTo
+			) }`,
+		} );
 		render( <ReauthRequired /> );
 		mockListeners.forEach( ( listener ) => listener() );
-		return window.location.href;
+		return browserLocation.assign.mock.calls;
 	}
 
 	it.each( [
@@ -47,13 +49,13 @@ describe( 'ReauthRequired', () => {
 		[ 'https://wordpress.com/sites', 'https://wordpress.com/sites' ],
 		[ 'https://my.wordpress.com/sites', 'https://my.wordpress.com/sites' ],
 	] )( 'redirects to trusted destination %s', ( redirectTo, expected ) => {
-		expect( completeReauth( redirectTo ) ).toBe( expected );
+		expect( completeReauth( redirectTo ) ).toEqual( [ [ expected ] ] );
 	} );
 
 	it.each( [ '//evil.com', '/\\evil.com', 'https://evil.com', 'javascript:alert(1)' ] )(
 		'does not redirect to untrusted destination %s',
 		( redirectTo ) => {
-			expect( completeReauth( redirectTo ) ).toBe( 'https://wordpress.com/me/reauth-required' );
+			expect( completeReauth( redirectTo ) ).toEqual( [] );
 		}
 	);
 } );

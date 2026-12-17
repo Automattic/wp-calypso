@@ -46,19 +46,21 @@ export default async function weChatProcessor(
 		includeGSuiteDetails,
 		responseCart,
 		contactDetails,
+		getCheckoutUrl,
+		pendingPageOrigin,
 	} = options;
 	const paymentMethodId = 'wechat';
 
 	recordTransactionBeginAnalytics( { paymentMethodId } );
 
-	const baseURL = new URL(
-		typeof window !== 'undefined' ? window.location.href : 'https://wordpress.com'
-	);
+	const baseURL = new URL( getCheckoutUrl() );
 
 	const thankYouUrl = getThankYouUrl() || 'https://wordpress.com';
 	const successUrl = addUrlToPendingPageRedirect( thankYouUrl, {
 		siteSlug,
 		urlType: 'absolute',
+		getCheckoutUrl,
+		pendingPageOrigin,
 	} );
 
 	// Clear all query params from the base URL:

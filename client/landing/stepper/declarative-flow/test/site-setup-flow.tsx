@@ -1,40 +1,32 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 // @ts-nocheck - TODO: Fix TypeScript issues
 import config from '@automattic/calypso-config';
+import { browserLocation } from '@automattic/calypso-url';
+import { vi } from 'vitest';
 import { clearSignupDestinationCookie } from 'calypso/signup/storageUtils';
 import siteSetupFlow from '../flows/site-setup-flow/site-setup-flow';
 import { useFlowState } from '../internals/state-manager/store';
 import { STEPS } from '../internals/steps';
 import { getFlowLocation, renderFlow } from './helpers';
-// we need to save the original object for later to not affect tests from other files
-const originalLocation = window.location;
 
 // Mock the signup utils
-jest.mock( 'calypso/signup/storageUtils', () => ( {
-	clearSignupDestinationCookie: jest.fn(),
+vi.mock( 'calypso/signup/storageUtils', () => ( {
+	clearSignupDestinationCookie: vi.fn(),
 } ) );
-jest.mock( '../internals/state-manager/store', () => ( { useFlowState: jest.fn() } ) );
+vi.mock( '../internals/state-manager/store', () => ( { useFlowState: vi.fn() } ) );
 
 describe( 'Site Setup Flow', () => {
-	beforeAll( () => {
-		Object.defineProperty( window, 'location', {
-			value: { assign: jest.fn(), replace: jest.fn(), pathname: '' },
-		} );
-	} );
-
-	afterAll( () => {
-		Object.defineProperty( window, 'location', originalLocation );
-	} );
-
 	beforeEach( () => {
-		jest.resetAllMocks();
-		jest.spyOn( config, 'isEnabled' ).mockReturnValue( false );
-		jest.mocked( useFlowState ).mockReturnValue( { get: jest.fn() } );
+		vi.resetAllMocks();
+		vi.spyOn( config, 'isEnabled' ).mockReturnValue( false );
+		vi.mocked( useFlowState ).mockReturnValue( { get: vi.fn() } );
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+		vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
 	} );
 
-	afterEach( () => jest.restoreAllMocks() );
+	afterEach( () => vi.restoreAllMocks() );
 
 	describe( 'when the current step is importListing', () => {
 		it.each(
@@ -46,13 +38,11 @@ describe( 'Site Setup Flow', () => {
 		)(
 			'returns WordPress to address entry (source: "$from", wp-admin: $fromWpAdmin, static import: $staticImport)',
 			( { from, fromWpAdmin, staticImport } ) => {
-				jest
-					.mocked( config.isEnabled )
-					.mockImplementation(
-						( flag ) => staticImport && flag === 'migration/non-wordpress-source'
-					);
+				vi.mocked( config.isEnabled ).mockImplementation(
+					( flag ) => staticImport && flag === 'migration/non-wordpress-source'
+				);
 				const ref = fromWpAdmin ? 'wp-admin-importers-list' : 'new-site-popover';
-				jest.mocked( useFlowState ).mockReturnValue( {
+				vi.mocked( useFlowState ).mockReturnValue( {
 					get: () => ( { entryPoint: fromWpAdmin ? ref : undefined } ),
 				} );
 				const retained = {
@@ -82,7 +72,7 @@ describe( 'Site Setup Flow', () => {
 					dependencies: { platform: 'wordpress', url: 'importerWordpress' },
 				} );
 				const destination = new URL(
-					window.location.assign.mock.lastCall[ 0 ],
+					browserLocation.assign.mock.lastCall[ 0 ],
 					'https://example.com'
 				);
 				expect( destination.pathname ).toBe( '/setup/site-migration/site-migration-identify' );
@@ -102,7 +92,7 @@ describe( 'Site Setup Flow', () => {
 				},
 			} );
 
-			expect( window.location.assign ).toHaveBeenCalledWith(
+			expect( browserLocation.assign ).toHaveBeenCalledWith(
 				'/setup/site-migration/site-migration-identify?siteSlug=example.wordpress.com&siteId=123&manualPlatform=wordpress'
 			);
 		} );
@@ -118,7 +108,7 @@ describe( 'Site Setup Flow', () => {
 				},
 			} );
 
-			expect( window.location.assign ).not.toHaveBeenCalledWith(
+			expect( browserLocation.assign ).not.toHaveBeenCalledWith(
 				expect.stringContaining( '/setup/site-migration/' )
 			);
 			expect( getFlowLocation().path ).toBe( '/importerWordpress' );
@@ -131,7 +121,7 @@ describe( 'Site Setup Flow', () => {
 				currentStep: STEPS.IMPORT_LIST.slug,
 				dependencies: { platform: 'squarespace', url: 'importerSquarespace' },
 			} );
-			expect( window.location.assign ).not.toHaveBeenCalled();
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
 			expect( getFlowLocation().path ).toBe(
 				'/importerSquarespace?origin=site-migration-identify'
 			);
@@ -153,7 +143,7 @@ describe( 'Site Setup Flow', () => {
 				},
 			} );
 
-			expect( window.location.assign ).not.toHaveBeenCalledWith(
+			expect( browserLocation.assign ).not.toHaveBeenCalledWith(
 				expect.stringContaining( '/setup/site-migration/' )
 			);
 		} );
@@ -167,7 +157,7 @@ describe( 'Site Setup Flow', () => {
 				currentStep: STEPS.IMPORT_LIST.slug,
 			} );
 
-			expect( window.location.assign ).toHaveBeenCalledWith(
+			expect( browserLocation.assign ).toHaveBeenCalledWith(
 				expect.stringContaining( '/setup/site-migration' )
 			);
 		} );
@@ -180,7 +170,7 @@ describe( 'Site Setup Flow', () => {
 				currentStep: STEPS.IMPORT_LIST.slug,
 			} );
 
-			expect( window.location.assign ).toHaveBeenCalledWith(
+			expect( browserLocation.assign ).toHaveBeenCalledWith(
 				expect.stringContaining( '/setup/some-flow/some-step' )
 			);
 		} );
@@ -205,8 +195,8 @@ describe( 'Site Setup Flow', () => {
 		it( 'replaces the page with the store and cleans up the run', () => {
 			finishImport( 'siteSlug=example.wordpress.com&siteId=123&playground=abc&intent=woocommerce' );
 
-			expect( window.location.replace ).toHaveBeenCalledWith( '/home/123' );
-			expect( window.location.assign ).not.toHaveBeenCalled();
+			expect( browserLocation.replace ).toHaveBeenCalledWith( '/home/123' );
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
 			expect( clearSignupDestinationCookie ).toHaveBeenCalled();
 			expect( getFlowLocation().path ).not.toContain( 'processing' );
 		} );
@@ -215,14 +205,14 @@ describe( 'Site Setup Flow', () => {
 		it( 'falls back to the site slug for a store without a site ID', () => {
 			finishImport( 'siteSlug=example.wordpress.com&playground=abc&intent=woocommerce' );
 
-			expect( window.location.replace ).toHaveBeenCalledWith( '/home/example.wordpress.com' );
+			expect( browserLocation.replace ).toHaveBeenCalledWith( '/home/example.wordpress.com' );
 		} );
 
 		it( 'exits the flow for any other Playground site', () => {
 			finishImport();
 
-			expect( window.location.replace ).not.toHaveBeenCalled();
-			expect( window.location.assign ).not.toHaveBeenCalled();
+			expect( browserLocation.replace ).not.toHaveBeenCalled();
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
 			expect( clearSignupDestinationCookie ).toHaveBeenCalled();
 			expect( getFlowLocation().path ).toContain( 'processing' );
 		} );
@@ -230,7 +220,7 @@ describe( 'Site Setup Flow', () => {
 
 	describe( 'when finishing the Site Setup Flow', () => {
 		beforeEach( () => {
-			jest.clearAllMocks();
+			vi.clearAllMocks();
 		} );
 
 		it( 'exitFlow should clear signup destination cookie', () => {

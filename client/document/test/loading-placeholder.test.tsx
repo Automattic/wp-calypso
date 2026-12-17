@@ -1,13 +1,14 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { renderToStaticMarkup } from 'react-dom/server';
+import { vi } from 'vitest';
 import Document from '../index';
-import { getBilmurUrl, isBilmurEnabled, isBilmurSpaEnabled } from '../utils/bilmur';
+import { getCalypsoApp, isBilmurSpaEnabled } from '../utils/bilmur';
 import type { ComponentProps } from 'react';
 
-jest.mock( '../utils/bilmur' );
+vi.mock( '../utils/bilmur' );
 
 type DocumentProps = ComponentProps< typeof Document >;
 
@@ -158,65 +159,49 @@ describe( 'Document RTL CSS handling', () => {
 } );
 
 describe( 'Document bilmur', () => {
-	const bilmurUrl = 'https://example.com/bilmur.min.js?w=1';
-
 	afterEach( () => {
-		jest.resetAllMocks();
+		vi.resetAllMocks();
 	} );
 
-	it( 'renders the configuration in an element of its own, apart from the script', () => {
-		jest.mocked( isBilmurEnabled ).mockReturnValue( true );
-		jest.mocked( getBilmurUrl ).mockReturnValue( bilmurUrl );
+	it( 'renders the configuration for bilmur-spa', () => {
+		vi.mocked( isBilmurSpaEnabled ).mockReturnValue( true );
+		vi.mocked( getCalypsoApp ).mockReturnValue( 'main' );
 
-		const html = renderToStaticMarkup( <Document { ...baseProps } sectionName="reader" /> );
+		const html = renderToStaticMarkup( <Document { ...baseProps } /> );
 		const container = document.createElement( 'div' );
 		container.innerHTML = html;
 		const config = container.querySelector< HTMLElement >( '#bilmur' );
-		const script = container.querySelector< HTMLElement >( `script[src="${ bilmurUrl }"]` );
 
 		expect( container.querySelectorAll( '#bilmur' ) ).toHaveLength( 1 );
 		expect( config?.tagName ).toBe( 'META' );
 		expect( { ...config?.dataset } ).toEqual( {
 			provider: 'wordpress.com',
 			service: 'calypso',
-			customproperties: '{"route_name": "reader"}',
+			customproperties: '{"calypso_app": "main"}',
 			siteTz: 'Etc/UTC',
 		} );
-		expect( script?.hasAttribute( 'defer' ) ).toBe( true );
-		expect( { ...script?.dataset } ).toEqual( {} );
+	} );
+} );
+
+describe( 'Document under the Vite dev server', () => {
+	const ssrProps = { ...baseProps, renderedLayout: '<div>Themes</div>', sectionName: 'themes' };
+
+	it( 'hides server-rendered markup until the client reveals it', () => {
+		const html = renderToStaticMarkup( <Document { ...ssrProps } useViteDevServer /> );
+
+		expect( html ).toContain( '[data-calypso-unstyled] #wpcom { opacity: 0; }' );
+		expect( html ).toContain( "root.setAttribute( 'data-calypso-unstyled', '' );" );
 	} );
 
-	it( 'renders neither when the bilmur script is disabled', () => {
-		jest.mocked( isBilmurEnabled ).mockReturnValue( false );
+	it( 'hides nothing without server-rendered markup', () => {
+		const html = renderToStaticMarkup( <Document { ...baseProps } useViteDevServer /> );
 
-		const html = renderToStaticMarkup( <Document { ...baseProps } sectionName="reader" /> );
-
-		expect( html ).not.toContain( 'bilmur' );
+		expect( html ).not.toContain( 'data-calypso-unstyled' );
 	} );
 
-	function mockBilmurSpaEnabled() {
-		jest
-			.mocked( isBilmurSpaEnabled )
-			.mockImplementation( ( entrypointName ) => entrypointName === 'entry-main' );
-	}
+	it( 'hides nothing under webpack', () => {
+		const html = renderToStaticMarkup( <Document { ...ssrProps } /> );
 
-	it( 'leaves the bilmur script off when the client loads bilmur-spa', () => {
-		jest.mocked( isBilmurEnabled ).mockReturnValue( true );
-		jest.mocked( getBilmurUrl ).mockReturnValue( bilmurUrl );
-		mockBilmurSpaEnabled();
-
-		const html = renderToStaticMarkup( <Document { ...baseProps } entrypointName="entry-main" /> );
-
-		expect( html ).toContain( 'id="bilmur"' );
-		expect( html ).not.toContain( bilmurUrl );
-	} );
-
-	it( 'renders the configuration for bilmur-spa where the bilmur script is disabled', () => {
-		jest.mocked( isBilmurEnabled ).mockReturnValue( false );
-		mockBilmurSpaEnabled();
-
-		const html = renderToStaticMarkup( <Document { ...baseProps } entrypointName="entry-main" /> );
-
-		expect( html ).toContain( 'id="bilmur"' );
+		expect( html ).not.toContain( 'data-calypso-unstyled' );
 	} );
 } );

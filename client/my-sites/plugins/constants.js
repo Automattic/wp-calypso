@@ -89,6 +89,7 @@ export const UNLISTED_PLUGINS = [
 	'wp-fusion-lite',
 	'wp-persistent-login',
 	'snap-pixel',
+	'autoblogger',
 ];
 
 export const WPBEGINNER_PLUGINS = [

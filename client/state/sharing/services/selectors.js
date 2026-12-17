@@ -89,8 +89,8 @@ export function getEligibleKeyringServices( state, siteId, type ) {
 			return false;
 		}
 
-		// Omit Google Site Verification, which is only available from the Jetpack UI for now
-		if ( 'google_site_verification' === service.ID ) {
+		// Omit site verification services, which are only available from the Jetpack UI for now
+		if ( 'google_site_verification' === service.ID || 'bing_webmaster' === service.ID ) {
 			return false;
 		}
 

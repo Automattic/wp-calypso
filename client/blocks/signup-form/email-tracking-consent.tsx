@@ -33,6 +33,15 @@ export function useEmailTrackingConsent() {
 	return { isAsked, hasAgreed, setHasAgreed };
 }
 
+/**
+ * The checkbox with its own answer, for forms that can't use the hook. Empty on pages that don't ask.
+ */
+export function EmailTrackingConsentField() {
+	const { isAsked, hasAgreed, setHasAgreed } = useEmailTrackingConsent();
+
+	return isAsked ? <EmailTrackingConsent checked={ hasAgreed } onChange={ setHasAgreed } /> : null;
+}
+
 interface EmailTrackingConsentProps {
 	checked: boolean;
 	onChange: ( checked: boolean ) => void;

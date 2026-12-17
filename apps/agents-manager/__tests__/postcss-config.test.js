@@ -39,6 +39,15 @@ describe( 'Reader Chat PostCSS scoping', () => {
 		} );
 	} );
 
+	it( 'does not expose the Reader Chat entry on window', () => {
+		const readerConfig = getWebpackConfig().find(
+			( webpackConfig ) => webpackConfig.entry[ 'reader-chat' ]
+		);
+
+		expect( readerConfig.output.library ).toBeUndefined();
+		expect( readerConfig.output.libraryTarget ).toBeUndefined();
+	} );
+
 	it( 'prefixes Agenttic component styles with the chat wrapper', () => {
 		const filePath = require.resolve( '@automattic/agenttic-ui/index.css' );
 

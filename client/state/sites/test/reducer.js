@@ -1,4 +1,5 @@
 import deepFreeze from 'deep-freeze';
+import { vi } from 'vitest';
 import {
 	SITE_DELETE_RECEIVE,
 	JETPACK_DISCONNECT_RECEIVE,
@@ -22,11 +23,11 @@ import reducer, { items, requestingAll, requesting, hasAllSitesList } from '../r
 
 describe( 'reducer', () => {
 	beforeAll( () => {
-		jest.spyOn( console, 'warn' ).mockImplementation( () => {} );
+		vi.spyOn( console, 'warn' ).mockImplementation( () => {} );
 	} );
 
 	afterAll( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 	} );
 
 	test( 'should export expected reducer keys', () => {
@@ -133,6 +134,19 @@ describe( 'reducer', () => {
 			expect( state ).toEqual( {
 				2916284: { ID: 2916284, name: 'WordPress.com Example Blog' },
 			} );
+		} );
+
+		test.each( [
+			[ 'ftp://example.com/wp-admin/', '' ],
+			[ 'https:example.com/wp-admin/', 'https://example.com/wp-admin/' ],
+			[ 'https://example.com/wp-admin/', 'https://example.com/wp-admin/' ],
+		] )( 'turns a received admin_url %s into %j', ( adminUrl, expected ) => {
+			const state = items( undefined, {
+				type: SITE_RECEIVE,
+				site: { ID: 2916284, options: { admin_url: adminUrl } },
+			} );
+
+			expect( state[ 2916284 ].options.admin_url ).toBe( expected );
 		} );
 
 		test( 'should accumulate sites', () => {
@@ -515,6 +529,23 @@ describe( 'reducer', () => {
 			const state = deserialize( items, original );
 
 			expect( state ).toBeNull();
+		} );
+
+		test.each( [
+			[ 'ftp://example.com/wp-admin/', false ],
+			[ 'https://example.com/wp-admin/', true ],
+			[ null, true ],
+		] )( 'keeps persisted state with admin_url %s: %s', ( adminUrl, isKept ) => {
+			const original = deepFreeze( {
+				2916284: {
+					ID: 2916284,
+					name: 'WordPress.com Example Blog',
+					options: { admin_url: adminUrl },
+				},
+			} );
+			const state = deserialize( items, original );
+
+			expect( state ).toEqual( isKept ? original : null );
 		} );
 	} );
 

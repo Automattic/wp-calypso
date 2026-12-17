@@ -1,10 +1,11 @@
+import { vi } from 'vitest';
 import { interlaceThemes, shouldEnableThemesColorScheme } from 'calypso/my-sites/themes/helpers';
 
-jest.mock( 'calypso/lib/analytics/ga', () => ( {
-	gaRecordEvent: jest.fn(),
+vi.mock( 'calypso/lib/analytics/ga', () => ( {
+	gaRecordEvent: vi.fn(),
 } ) );
 
-jest.mock( 'calypso/components/theme-tier/constants', () => ( {
+vi.mock( 'calypso/components/theme-tier/constants', () => ( {
 	THEME_TIERS: {
 		free: {},
 		premium: {},
@@ -68,24 +69,13 @@ describe( 'helpers', () => {
 	} );
 
 	describe( 'shouldEnableThemesColorScheme', () => {
-		test( 'enables the themes color scheme for opted-in logged-in users on legacy non-site routes', () => {
+		test( 'enables the themes color scheme for logged-in users on legacy non-site routes', () => {
 			expect(
 				shouldEnableThemesColorScheme( {
 					isSiteRoute: false,
 					isLoggedIn: true,
-					dashboardOptIn: true,
 				} )
 			).toBe( true );
-		} );
-
-		test( 'does not enable the themes color scheme for users who are not opted into dashboard', () => {
-			expect(
-				shouldEnableThemesColorScheme( {
-					isSiteRoute: false,
-					isLoggedIn: true,
-					dashboardOptIn: false,
-				} )
-			).toBe( false );
 		} );
 
 		test( 'does not enable the themes color scheme for logged-out users', () => {
@@ -93,7 +83,6 @@ describe( 'helpers', () => {
 				shouldEnableThemesColorScheme( {
 					isSiteRoute: false,
 					isLoggedIn: false,
-					dashboardOptIn: true,
 				} )
 			).toBe( false );
 		} );
@@ -103,7 +92,6 @@ describe( 'helpers', () => {
 				shouldEnableThemesColorScheme( {
 					isSiteRoute: true,
 					isLoggedIn: true,
-					dashboardOptIn: true,
 				} )
 			).toBe( false );
 		} );

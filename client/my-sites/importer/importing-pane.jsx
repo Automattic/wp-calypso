@@ -63,6 +63,13 @@ export const resourcesRemaining = ( progress ) =>
 		.map( ( { completed, total } ) => total - completed )
 		.reduce( sum, 0 );
 
+// WordPress.com runs the import and, on Atomic only, converts WordPress.com user IDs to the
+// site's own. Users who exist only on the site have `linked_user_ID: false` and keep their ID.
+export const getImportTargetAuthor = ( site, user ) =>
+	site?.options?.is_wpcom_atomic && user.linked_user_ID
+		? { ...user, ID: user.linked_user_ID }
+		: user;
+
 export const hasProgressInfo = ( progress ) => {
 	if ( ! progress ) {
 		return false;
@@ -166,7 +173,11 @@ export class ImportingPane extends PureComponent {
 	};
 
 	handleOnMap = ( source, target ) =>
-		this.props.mapAuthor( this.props.importerStatus.importerId, source, target );
+		this.props.mapAuthor(
+			this.props.importerStatus.importerId,
+			source,
+			getImportTargetAuthor( this.props.site, target )
+		);
 
 	onClickSubstackDone = ( action ) => {
 		this.props.recordTracksEvent( 'calypso_importer_main_done_clicked', {
@@ -235,7 +246,6 @@ export class ImportingPane extends PureComponent {
 
 		let { percentComplete, statusMessage } = this.props.importerStatus;
 		const { progress } = this.props.importerStatus;
-		let blockingMessage;
 
 		if ( this.isError() ) {
 			/**
@@ -283,9 +293,6 @@ export class ImportingPane extends PureComponent {
 							</Progress.Track>
 						</Progress.Root>
 					</div>
-				) }
-				{ blockingMessage && (
-					<div className="importer__import-progress-message">{ blockingMessage }</div>
 				) }
 				<div>
 					<p className="importer__status-message">{ statusMessage }</p>

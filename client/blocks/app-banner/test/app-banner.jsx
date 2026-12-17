@@ -1,9 +1,48 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
-import { getiOSDeepLink, buildDeepLinkFragment } from 'calypso/blocks/app-banner';
-import { NOTES, READER, STATS, getCurrentSection } from 'calypso/blocks/app-banner/utils';
+import { render, screen } from '@testing-library/react';
+import { vi } from 'vitest';
+import { AppBanner, getiOSDeepLink, buildDeepLinkFragment } from 'calypso/blocks/app-banner';
+import { HOME, NOTES, READER, STATS, getCurrentSection } from 'calypso/blocks/app-banner/utils';
+
+vi.mock( 'calypso/components/animated-icon', () => ( { default: () => null } ) );
+vi.mock( 'calypso/lib/analytics/track-component-view', () => ( { default: () => null } ) );
+
+const DESKTOP_USER_AGENT =
+	'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const IPHONE_USER_AGENT =
+	'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
+const ANDROID_USER_AGENT =
+	'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+
+describe( 'AppBanner', () => {
+	const renderBanner = ( userAgent ) =>
+		render(
+			<AppBanner
+				shouldDisplayAppBanner
+				currentSection={ HOME }
+				translate={ ( text ) => text }
+				userAgent={ userAgent }
+			/>
+		);
+
+	test( 'does not render on a desktop browser', () => {
+		renderBanner( DESKTOP_USER_AGENT );
+		expect( screen.queryByText( 'Open in the Jetpack app' ) ).not.toBeInTheDocument();
+	} );
+
+	test( 'renders on an iPhone', () => {
+		renderBanner( IPHONE_USER_AGENT );
+		expect( screen.getByText( 'Open in the Jetpack app' ) ).toBeVisible();
+	} );
+
+	test( 'renders on an Android phone', () => {
+		renderBanner( ANDROID_USER_AGENT );
+		expect( screen.getByText( 'Open in the Jetpack app' ) ).toBeVisible();
+	} );
+} );
 
 describe( 'iOS deep link fragments', () => {
 	test( 'properly encodes tricky fragments', () => {

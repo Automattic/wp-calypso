@@ -1,7 +1,3 @@
-/**
- * @jest-environment jsdom
- */
-
 import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { vi } from 'vitest';
@@ -130,7 +126,9 @@ describe( 'ReviewCard rich-text rows', () => {
 		] );
 
 		const richText = container.querySelector( 'ins' );
-		expect( richText?.querySelector( 'mark.has-inline-color' ) ).toHaveStyle( 'color: red' );
+		expect( richText?.querySelector( 'mark.has-inline-color' ) ).toHaveStyle(
+			'color: rgb(255, 0, 0)'
+		);
 		expect( richText?.querySelector( 'span' ) ).toHaveStyle( 'text-decoration: underline' );
 		expect( richText?.querySelector( 's' ) ).toHaveTextContent( 'removed' );
 		expect( richText?.querySelector( 'sup' ) ).toHaveTextContent( '2' );

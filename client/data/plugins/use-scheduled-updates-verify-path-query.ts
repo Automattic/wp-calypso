@@ -10,7 +10,9 @@ export const useScheduledUpdatesVerifyPathQuery = (
 		queryKey: [ 'verify-path', siteId, path ],
 		queryFn: (): Promise< { available: boolean } > =>
 			wpcomRequest( {
-				path: `/sites/${ siteId }/scheduled-updates/verify-path-status?path=${ path }`,
+				path: `/sites/${ siteId }/scheduled-updates/verify-path-status?path=${ encodeURIComponent(
+					path
+				) }`,
 				method: 'GET',
 				apiNamespace: 'wpcom/v2',
 			} ),

@@ -1,36 +1,68 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
-import { act, render, screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
+import { vi } from 'vitest';
+import { useCheckoutHelpCenter } from 'calypso/my-sites/checkout/src/hooks/use-checkout-help-center';
 import { resolvedRenewalDataStore } from 'calypso/my-sites/checkout/src/lib/checkout-stores';
+import uiReducer from 'calypso/state/ui/reducer';
+import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import CheckoutMasterbar from '../checkout';
 import type { PropsWithChildren } from 'react';
 
-jest.mock( 'calypso/my-sites/checkout/calypso-shopping-cart-provider', () => ( {
+vi.mock( 'calypso/my-sites/checkout/calypso-shopping-cart-provider', () => ( {
 	__esModule: true,
 	default: ( { children }: PropsWithChildren ) => children,
 } ) );
-jest.mock( 'calypso/my-sites/checkout/src/components/leave-checkout-modal', () => ( {
+vi.mock( 'calypso/my-sites/checkout/src/components/leave-checkout-modal', () => ( {
 	LeaveCheckoutModal: () => null,
-	useCheckoutLeaveModal: () => ( { clickClose: jest.fn(), isLeaveDisabled: false } ),
+	useCheckoutLeaveModal: () => ( { clickClose: vi.fn(), isLeaveDisabled: false } ),
 } ) );
-jest.mock( 'calypso/my-sites/checkout/src/hooks/use-checkout-help-center', () => ( {
-	useCheckoutHelpCenter: () => ( { toggleHelpCenter: jest.fn() } ),
+vi.mock( 'calypso/my-sites/checkout/src/hooks/use-checkout-help-center', () => ( {
+	useCheckoutHelpCenter: vi.fn( () => ( { toggleHelpCenter: vi.fn() } ) ),
 } ) );
-jest.mock( 'calypso/lib/analytics/tracks', () => ( { recordTracksEvent: jest.fn() } ) );
-jest.mock( '../masterbar', () => ( {
+vi.mock( 'calypso/my-sites/checkout/calypso-checkout-host-provider', () => ( {
+	__esModule: true,
+	default: ( { children }: PropsWithChildren ) => children,
+} ) );
+vi.mock( 'calypso/lib/analytics/tracks', () => ( { recordTracksEvent: vi.fn() } ) );
+vi.mock( '../masterbar', () => ( {
 	__esModule: true,
 	default: ( { children }: PropsWithChildren ) => <header>{ children }</header>,
 } ) );
 
-function renderAt( url: string ) {
+function renderAt( url: string, { sectionName = 'checkout', isJetpackNotAtomic = false } = {} ) {
 	window.history.pushState( {}, '', url );
-	return render( <CheckoutMasterbar title="Checkout" isLeavingAllowed /> );
+	return renderWithProvider(
+		<CheckoutMasterbar
+			title="Checkout"
+			isLeavingAllowed
+			isJetpackNotAtomic={ isJetpackNotAtomic }
+		/>,
+		{
+			initialState: { ui: { section: { name: sectionName } } },
+			reducers: { ui: uiReducer },
+		}
+	);
 }
 
 describe( 'CheckoutMasterbar', () => {
 	beforeEach( () => {
 		resolvedRenewalDataStore.reset();
+	} );
+
+	it( 'tells the Help Center when it is on checkout itself', () => {
+		renderAt( '/checkout/example.com' );
+
+		expect( useCheckoutHelpCenter ).toHaveBeenLastCalledWith( { isCheckout: true } );
+	} );
+
+	it( 'tells the Help Center when it stays up on the pending page', () => {
+		renderAt( '/checkout/thank-you/example.com/pending/123', {
+			sectionName: 'checkout-pending',
+		} );
+
+		expect( useCheckoutHelpCenter ).toHaveBeenLastCalledWith( { isCheckout: false } );
 	} );
 
 	it( 'links Back to the agency dashboard page the cart came from', () => {
@@ -84,10 +116,9 @@ describe( 'CheckoutMasterbar', () => {
 	} );
 
 	it( 'shows the Akismet logo even when the last selected site is a Jetpack site', () => {
-		window.history.pushState( {}, '', '/checkout/akismet/ak_plus_yearly_2' );
-		const { container } = render(
-			<CheckoutMasterbar title="Checkout" isLeavingAllowed isJetpackNotAtomic />
-		);
+		const { container } = renderAt( '/checkout/akismet/ak_plus_yearly_2', {
+			isJetpackNotAtomic: true,
+		} );
 
 		expect( container.querySelector( '.akismet-logo' ) ).toBeVisible();
 		expect( container.querySelector( '.jetpack-logo' ) ).not.toBeInTheDocument();

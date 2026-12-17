@@ -26,6 +26,7 @@ const receipt = {
 	id: 12345,
 	currency: 'USD',
 	checkout_type: 'unified',
+	amount_integer: 1100,
 	items: [ item ],
 } as Receipt;
 
@@ -35,6 +36,7 @@ describe( 'createReceiptObject', () => {
 			receiptId: '12345',
 			currency: 'USD',
 			checkoutType: 'unified',
+			amountInteger: 1100,
 			purchases: [
 				{
 					delayedProvisioning: false,

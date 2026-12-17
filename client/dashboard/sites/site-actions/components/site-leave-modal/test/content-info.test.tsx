@@ -1,0 +1,335 @@
+/**
+ * @vitest-environment jsdom
+ */
+
+import { act, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import nock from 'nock';
+import { useState } from 'react';
+import { vi } from 'vitest';
+import Snackbars from '../../../../../app/snackbars';
+import { render } from '../../../../../test-utils';
+import ContentInfo from '../content-info';
+import SiteLeaveModal from '../index';
+import type { Site } from '@automattic/api-core';
+
+const CURRENT_USER_ID = 1;
+const OTHER_USER_ID = 2;
+
+const site = {
+	ID: 123,
+	slug: 'example.wordpress.com',
+	name: 'Example',
+	site_owner: OTHER_USER_ID,
+} as Site;
+
+function mockPurchases( purchases: object[] ) {
+	nock( 'https://public-api.wordpress.com' )
+		.get( '/rest/v1.2/upgrades' )
+		.query( { site: site.ID } )
+		.reply( 200, purchases );
+}
+
+function mockSiteCurrentUser( status: number, body: object ) {
+	nock( 'https://public-api.wordpress.com' )
+		.get( `/wp/v2/sites/${ site.ID }/users/me` )
+		.query( true )
+		.reply( status, body );
+}
+
+function purchase( overrides: object = {} ) {
+	return {
+		ID: 555,
+		user_id: CURRENT_USER_ID,
+		product_slug: 'personal-bundle',
+		is_refundable: false,
+		...overrides,
+	};
+}
+
+const renderContent = () => render( <ContentInfo site={ site } onClose={ vi.fn() } /> );
+
+const findManagePurchases = () => screen.findByRole( 'link', { name: 'Manage purchases' } );
+
+// A single blocking purchase links straight to it; several link to the purchase list,
+// filtered to the site.
+const findManagePurchasesHref = async () => ( await findManagePurchases() ).getAttribute( 'href' );
+
+function holdLeaveResponse( success: boolean ) {
+	const response = Promise.withResolvers< [ number, { success: boolean } ] >();
+	let requestCount = 0;
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.post( '/rest/v1.1/sites/123/users/1/delete' )
+		.query( true )
+		.reply( () => {
+			requestCount++;
+			return response.promise;
+		} );
+
+	return {
+		get requestCount() {
+			return requestCount;
+		},
+		finish: () => response.resolve( [ 200, { success } ] ),
+	};
+}
+
+async function confirmLeave( user: ReturnType< typeof userEvent.setup > ) {
+	const checkbox = await screen.findByRole( 'checkbox', {
+		name: 'I understand the consequences of leaving',
+	} );
+	await waitFor( () => expect( checkbox ).toBeEnabled() );
+	await user.click( checkbox );
+}
+
+beforeEach( () => {
+	window.scrollTo = vi.fn();
+} );
+
+describe( '<ContentInfo> purchase blockers', () => {
+	test( 'links straight to the purchase when a single purchase blocks leaving', async () => {
+		mockPurchases( [ purchase( { ID: 555 } ) ] );
+		renderContent();
+
+		expect( await findManagePurchasesHref() ).not.toContain( 'site=' );
+	} );
+
+	test( 'links to the site purchase list when several purchases block leaving', async () => {
+		mockPurchases( [ purchase( { ID: 555 } ), purchase( { ID: 556 } ) ] );
+		renderContent();
+
+		expect( await findManagePurchasesHref() ).toContain( 'site=123' );
+	} );
+
+	test( 'ignores non-refundable premium themes when counting blockers', async () => {
+		mockPurchases( [
+			purchase( { ID: 555 } ),
+			purchase( { ID: 556, product_slug: 'premium_theme', is_refundable: false } ),
+		] );
+		renderContent();
+
+		expect( await findManagePurchasesHref() ).not.toContain( 'site=' );
+	} );
+
+	test( 'counts refundable premium themes as blockers', async () => {
+		mockPurchases( [
+			purchase( { ID: 555 } ),
+			purchase( { ID: 556, product_slug: 'premium_theme', is_refundable: true } ),
+		] );
+		renderContent();
+
+		expect( await findManagePurchasesHref() ).toContain( 'site=123' );
+	} );
+
+	test( 'ignores purchases belonging to other users when counting blockers', async () => {
+		mockPurchases( [ purchase( { ID: 555 } ), purchase( { ID: 556, user_id: OTHER_USER_ID } ) ] );
+		renderContent();
+
+		expect( await findManagePurchasesHref() ).not.toContain( 'site=' );
+	} );
+
+	test( 'offers the leave form when nothing blocks leaving', async () => {
+		mockPurchases( [ purchase( { ID: 556, user_id: OTHER_USER_ID } ) ] );
+		mockSiteCurrentUser( 200, { id: 42, name: 'Test', slug: 'test' } );
+		renderContent();
+
+		expect( await screen.findByRole( 'button', { name: 'Leave site' } ) ).toBeVisible();
+		expect( screen.queryByText( /reassigned to the site owner/ ) ).not.toBeInTheDocument();
+	} );
+
+	test( 'explains who will receive authored content on an Atomic site', async () => {
+		mockPurchases( [] );
+		mockSiteCurrentUser( 200, { id: 42, name: 'Test', slug: 'test' } );
+		render( <ContentInfo site={ { ...site, is_wpcom_atomic: true } } onClose={ vi.fn() } /> );
+
+		expect( await screen.findByText( /reassigned to the site owner/ ) ).toBeVisible();
+	} );
+
+	test( 'sends one leave request when submissions arrive before the pending render', async () => {
+		mockPurchases( [] );
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/wp/v2/sites/123/users/me' )
+			.query( true )
+			.reply( 200, { id: CURRENT_USER_ID } );
+		const leave = holdLeaveResponse( false );
+		const onClose = vi.fn();
+		const { unmount } = render( <ContentInfo site={ site } onClose={ onClose } /> );
+		const user = userEvent.setup();
+		await confirmLeave( user );
+		const submit = screen.getByRole( 'button', { name: 'Leave site' } );
+		await waitFor( () => expect( submit ).toBeEnabled() );
+
+		try {
+			await act( async () => {
+				submit.click();
+				submit.click();
+			} );
+			await waitFor( () => expect( leave.requestCount ).toBeGreaterThan( 0 ) );
+			expect( leave.requestCount ).toBe( 1 );
+
+			await waitFor( () => expect( submit ).toBeDisabled() );
+			await waitFor( () =>
+				expect( screen.getByRole( 'button', { name: 'Cancel' } ) ).toBeDisabled()
+			);
+		} finally {
+			leave.finish();
+			await waitFor( () => expect( onClose ).toHaveBeenCalled() );
+			unmount();
+		}
+		expect( leave.requestCount ).toBe( 1 );
+	} );
+
+	test( 'reports a failed leave if the dialog unmounts during the request', async () => {
+		mockPurchases( [] );
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/wp/v2/sites/123/users/me' )
+			.query( true )
+			.reply( 200, { id: CURRENT_USER_ID } );
+		const leave = holdLeaveResponse( false );
+		const user = userEvent.setup();
+		const onClose = vi.fn();
+		const { unmount, recordTracksEvent } = render(
+			<ContentInfo site={ site } onClose={ onClose } />
+		);
+
+		await confirmLeave( user );
+		const submit = screen.getByRole( 'button', { name: 'Leave site' } );
+		await waitFor( () => expect( submit ).toBeEnabled() );
+		await user.click( submit );
+		await waitFor( () => expect( leave.requestCount ).toBe( 1 ) );
+		await waitFor( () =>
+			expect( screen.getByRole( 'button', { name: 'Cancel' } ) ).toBeDisabled()
+		);
+
+		unmount();
+		leave.finish();
+		await waitFor( () =>
+			expect( recordTracksEvent ).toHaveBeenCalledWith(
+				'calypso_sites_dashboard_site_leave_modal_leave_site_error',
+				{ site_id: site.ID, error: 'Error' }
+			)
+		);
+		expect( onClose ).not.toHaveBeenCalled();
+	} );
+
+	test.each( [
+		{ outcome: 'success', success: true, navigations: [ [ { to: '/sites' } ] ] },
+		{ outcome: 'error', success: false, navigations: [] },
+	] )(
+		'completes a mounted $outcome after one leave request',
+		async ( { success, navigations } ) => {
+			mockPurchases( [] );
+			nock( 'https://public-api.wordpress.com' )
+				.get( '/wp/v2/sites/123/users/me' )
+				.query( true )
+				.reply( 200, { id: CURRENT_USER_ID } );
+			const leave = holdLeaveResponse( success );
+			const onClose = vi.fn();
+			const { router } = render( <ContentInfo site={ site } onClose={ onClose } /> );
+			const navigate = vi.spyOn( router, 'navigate' ).mockResolvedValue();
+			const user = userEvent.setup();
+
+			await confirmLeave( user );
+			const submit = screen.getByRole( 'button', { name: 'Leave site' } );
+			await waitFor( () => expect( submit ).toBeEnabled() );
+			await user.dblClick( submit );
+			await waitFor( () => expect( leave.requestCount ).toBe( 1 ) );
+			await waitFor( () => expect( submit ).toBeDisabled() );
+			await waitFor( () =>
+				expect( screen.getByRole( 'button', { name: 'Cancel' } ) ).toBeDisabled()
+			);
+			expect( leave.requestCount ).toBe( 1 );
+
+			expect( navigate ).not.toHaveBeenCalled();
+			expect( onClose ).not.toHaveBeenCalled();
+
+			leave.finish();
+			await waitFor( () => expect( onClose ).toHaveBeenCalledTimes( 1 ) );
+			expect( navigate.mock.calls ).toEqual( navigations );
+			expect( leave.requestCount ).toBe( 1 );
+		}
+	);
+
+	test.each( [
+		{
+			outcome: 'success',
+			success: true,
+			message: 'You have left example.wordpress.com successfully.',
+		},
+		{ outcome: 'error', success: false, message: 'Failed to leave the site. Please try again.' },
+	] )(
+		'shows the $outcome notice after the leave dialog is dismissed',
+		async ( { success, message } ) => {
+			mockPurchases( [] );
+			nock( 'https://public-api.wordpress.com' )
+				.get( '/wp/v2/sites/123/users/me' )
+				.query( true )
+				.reply( 200, { id: CURRENT_USER_ID } );
+			const leave = holdLeaveResponse( success );
+
+			function LeaveDialog() {
+				const [ isOpen, setIsOpen ] = useState( true );
+				// The form stops listening to its mutation in an effect cleanup, which can run after
+				// the dialog leaves the DOM. `act()` runs it before the test releases the response.
+				const close = () => act( () => setIsOpen( false ) );
+				return (
+					<>
+						<Snackbars />
+						{ isOpen && <SiteLeaveModal site={ site } onClose={ close } /> }
+					</>
+				);
+			}
+
+			const user = userEvent.setup();
+			const { router } = render( <LeaveDialog /> );
+			const navigate = vi.spyOn( router, 'navigate' ).mockResolvedValue();
+			await confirmLeave( user );
+			const submit = screen.getByRole( 'button', { name: 'Leave site' } );
+			await waitFor( () => expect( submit ).toBeEnabled() );
+			await user.click( submit );
+			await waitFor( () => expect( leave.requestCount ).toBe( 1 ) );
+
+			await user.click( screen.getByRole( 'button', { name: 'Close' } ) );
+			expect( screen.queryByRole( 'dialog', { name: 'Leave site' } ) ).not.toBeInTheDocument();
+			leave.finish();
+			const notices = await screen.findAllByText( message );
+			await waitFor( () =>
+				expect(
+					notices.find( ( notice ) => notice.closest( '.dashboard-snackbars' ) )
+				).toBeVisible()
+			);
+			expect( navigate ).not.toHaveBeenCalled();
+		}
+	);
+} );
+
+describe( '<ContentInfo> leave form', () => {
+	beforeEach( () => {
+		mockPurchases( [] );
+	} );
+
+	test( 'lets the user leave once their site user has loaded', async () => {
+		mockSiteCurrentUser( 200, { id: 42, name: 'Test', slug: 'test' } );
+		renderContent();
+
+		const checkbox = await screen.findByRole( 'checkbox', {
+			name: 'I understand the consequences of leaving',
+		} );
+		await waitFor( () => expect( checkbox ).toBeEnabled() );
+		await userEvent.click( checkbox );
+
+		expect( screen.getByRole( 'button', { name: 'Leave site' } ) ).toBeEnabled();
+	} );
+
+	test( 'explains why the user can’t leave when their site can’t be reached', async () => {
+		mockSiteCurrentUser( 403, { code: 'unauthorized', message: 'Could not connect.' } );
+		renderContent();
+
+		expect( await screen.findByText( /We couldn’t reach your site/ ) ).toBeVisible();
+		expect(
+			screen.getByRole( 'checkbox', { name: 'I understand the consequences of leaving' } )
+		).toBeDisabled();
+		expect( screen.getByRole( 'button', { name: 'Leave site' } ) ).toBeDisabled();
+	} );
+} );

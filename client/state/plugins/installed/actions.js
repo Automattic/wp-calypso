@@ -597,6 +597,11 @@ export function receiveAllSitesPlugins( allSitesPlugins ) {
 	};
 }
 
+/**
+ * Lists a site's installed plugins.
+ * @param {number} siteId Site ID
+ * @returns {Function} Thunk whose promise resolves true when the list arrived, false when it didn't
+ */
 export function fetchSitePlugins( siteId ) {
 	return ( dispatch ) => {
 		const defaultAction = {
@@ -607,10 +612,12 @@ export function fetchSitePlugins( siteId ) {
 		const receivePluginsDispatchSuccess = ( data ) => {
 			dispatch( receiveSitePlugins( siteId, data.plugins ) );
 			dispatch( { ...defaultAction, type: PLUGINS_REQUEST_SUCCESS } );
+			return true;
 		};
 
 		const receivePluginsDispatchFail = ( error ) => {
 			dispatch( { ...defaultAction, type: PLUGINS_REQUEST_FAILURE, error } );
+			return false;
 		};
 
 		return wpcom

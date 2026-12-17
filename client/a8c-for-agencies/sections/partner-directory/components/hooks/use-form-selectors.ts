@@ -1,5 +1,5 @@
 import { useTranslate } from 'i18n-calypso';
-import { getAvailableLanguages } from 'calypso/dashboard/agency/partner-directory/options';
+import { getAvailableLanguages } from 'calypso/dashboard/agency/partner-directory/utils/options';
 
 export function reverseMap< T >( obj: Record< string, T > ): Record< string, string > {
 	return Object.fromEntries( Object.entries( obj ).map( ( [ key, value ] ) => [ value, key ] ) );

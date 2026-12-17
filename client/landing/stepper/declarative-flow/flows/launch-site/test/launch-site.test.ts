@@ -1,9 +1,11 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { fetchShoppingCart, launchSite } from '@automattic/api-core';
+import { browserLocation } from '@automattic/calypso-url';
 import { addProductsToCart, clearStepPersistedState } from '@automattic/onboarding';
 import { renderHook } from '@testing-library/react';
+import { type Mock, vi } from 'vitest';
 import { buildDashboardLink } from 'calypso/dashboard/app/routing';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import {
@@ -21,6 +23,8 @@ import type { MinimalRequestCartProduct } from '@automattic/shopping-cart';
 import type { Store } from 'redux';
 
 let mockQuery: Record< string, string > = {};
+// The URL's query string, for a test that repeats a param, which `mockQuery` can't hold.
+let mockSearch: string | undefined;
 let mockOnboard: {
 	domainCartItem?: MinimalRequestCartProduct;
 	domainCartItems?: MinimalRequestCartProduct[];
@@ -40,30 +44,40 @@ let mockUserId: number | null = 1;
 let mockPending: { preview_sites?: { blog_id: number; share_url?: string }[] } | undefined;
 
 // Both packages import themselves while loading, so the real exports are read lazily rather than spread.
-const lazilyOverride = ( moduleName: string, overrides: Record< string, unknown > ) =>
-	new Proxy( overrides, {
-		get: ( target, key: string ) =>
-			key in target ? target[ key ] : jest.requireActual( moduleName )[ key ],
-	} );
+const { lazilyOverride } = vi.hoisted( () => ( {
+	lazilyOverride: async ( moduleName: string, overrides: Record< string, unknown > ) => {
+		const actual = await vi.importActual< Record< string, unknown > >( moduleName );
+		return new Proxy( actual, {
+			get: ( target, key: string ) => ( key in overrides ? overrides[ key ] : target[ key ] ),
+			has: ( target, key ) => key in overrides || key in target,
+		} );
+	},
+} ) );
 
-jest.mock( '@automattic/onboarding', () =>
+vi.mock( '@automattic/onboarding', () =>
 	lazilyOverride( '@automattic/onboarding', {
 		LAUNCH_SITE_FLOW: 'launch-site',
-		addProductsToCart: jest.fn( () => Promise.resolve() ),
-		clearStepPersistedState: jest.fn(),
+		addProductsToCart: vi.fn( () => Promise.resolve() ),
+		clearStepPersistedState: vi.fn(),
 	} )
 );
 
-const mockResetOnboardStore = jest.fn();
+const mockResetOnboardStore = vi.fn();
 
-jest.mock( '@automattic/api-core', () =>
+vi.mock( '@automattic/api-core', () =>
 	lazilyOverride( '@automattic/api-core', {
-		launchSite: jest.fn( () => Promise.resolve() ),
-		fetchShoppingCart: jest.fn( () => Promise.resolve( mockCart ) ),
+		launchSite: vi.fn( () => Promise.resolve() ),
+		fetchShoppingCart: vi.fn( () => Promise.resolve( mockCart ) ),
 	} )
 );
 
-jest.mock( '@tanstack/react-query', () =>
+vi.mock( '@automattic/i18n-utils', () =>
+	lazilyOverride( '@automattic/i18n-utils', {
+		useHasEnTranslation: () => () => true,
+	} )
+);
+
+vi.mock( '@tanstack/react-query', () =>
 	lazilyOverride( '@tanstack/react-query', {
 		useQuery: ( { enabled }: { enabled?: boolean } ) => ( {
 			data: enabled ? mockPending : undefined,
@@ -71,12 +85,12 @@ jest.mock( '@tanstack/react-query', () =>
 	} )
 );
 
-jest.mock( 'calypso/landing/stepper/stores', () => ( {
+vi.mock( 'calypso/landing/stepper/stores', () => ( {
 	ONBOARD_STORE: 'ONBOARD_STORE',
 	SITE_STORE: 'SITE_STORE',
 } ) );
 
-jest.mock( '@wordpress/data', () => {
+vi.mock( '@wordpress/data', () => {
 	const selectors = {
 		getDomainCartItem: () => mockOnboard.domainCartItem,
 		getDomainCartItems: () => mockOnboard.domainCartItems,
@@ -129,33 +143,35 @@ jest.mock( '@wordpress/data', () => {
 	return lazilyOverride( '@wordpress/data', overrides );
 } );
 
-jest.mock( 'calypso/state', () => ( {
+vi.mock( 'calypso/state', () => ( {
 	useSelector: ( selector: ( state: unknown ) => unknown ) =>
 		selector( { productsList: { items: mockProductsList }, currentUser: { id: mockUserId } } ),
 } ) );
 
-jest.mock( 'calypso/components/data/query-products-list', () => ( {
-	useQueryProductsList: jest.fn(),
-} ) );
+vi.mock( 'calypso/components/data/query-products-list', () =>
+	( ( m ) => ( { ...m, default: m } ) )( {
+		useQueryProductsList: vi.fn(),
+	} )
+);
 
-jest.mock( 'calypso/landing/stepper/hooks/use-query', () => ( {
+vi.mock( 'calypso/landing/stepper/hooks/use-query', () => ( {
 	useQuery: () => ( { get: ( key: string ) => mockQuery[ key ] ?? null } ),
 } ) );
 
-jest.mock( 'calypso/landing/stepper/utils/get-current-query-params', () => ( {
-	getCurrentQueryParams: () => new URLSearchParams( mockQuery ),
+vi.mock( 'calypso/landing/stepper/utils/get-current-query-params', () => ( {
+	getCurrentQueryParams: () => new URLSearchParams( mockSearch ?? mockQuery ),
 } ) );
 
-jest.mock( 'calypso/lib/analytics/tracks', () => ( { recordTracksEvent: jest.fn() } ) );
+vi.mock( 'calypso/lib/analytics/tracks', () => ( { recordTracksEvent: vi.fn() } ) );
 
-jest.mock( 'calypso/signup/storageUtils', () => ( {
-	clearSignupCompleteFlowName: jest.fn(),
-	clearSignupCompleteSiteID: jest.fn(),
-	clearSignupCompleteSlug: jest.fn(),
-	clearSignupDestinationCookie: jest.fn(),
-	persistSignupDestination: jest.fn(),
-	setSignupCompleteFlowName: jest.fn(),
-	setSignupCompleteSlug: jest.fn(),
+vi.mock( 'calypso/signup/storageUtils', () => ( {
+	clearSignupCompleteFlowName: vi.fn(),
+	clearSignupCompleteSiteID: vi.fn(),
+	clearSignupCompleteSlug: vi.fn(),
+	clearSignupDestinationCookie: vi.fn(),
+	persistSignupDestination: vi.fn(),
+	setSignupCompleteFlowName: vi.fn(),
+	setSignupCompleteSlug: vi.fn(),
 } ) );
 
 const ALL_STEPS = [
@@ -181,7 +197,7 @@ const storageItem = {
 const launched = { processingResult: ProcessingResult.SUCCESS };
 
 // The submit handler is typed per step; the tests drive it with whatever each step submits.
-const submit = ( currentStep: string, providedDependencies?: unknown, navigate = jest.fn() ) => {
+const submit = ( currentStep: string, providedDependencies?: unknown, navigate = vi.fn() ) => {
 	const { submit: submitStep } = launchSiteFlow.useStepNavigation(
 		currentStep as Parameters< typeof launchSiteFlow.useStepNavigation >[ 0 ],
 		navigate
@@ -217,16 +233,16 @@ const initializeWith = ( site: unknown, domains: unknown[] | Error ) => {
 	return launchSiteFlow.initialize( reduxStore );
 };
 
-const assigned = () => ( window.location.assign as jest.Mock ).mock.calls[ 0 ]?.[ 0 ];
-const replaced = () => ( window.location.replace as jest.Mock ).mock.calls[ 0 ]?.[ 0 ];
+const assigned = () => vi.mocked( browserLocation.assign ).mock.calls[ 0 ]?.[ 0 ];
+const replaced = () => vi.mocked( browserLocation.replace ).mock.calls[ 0 ]?.[ 0 ];
 const checkoutParam = ( name: string ) =>
 	new URL( replaced(), 'http://localhost/' ).searchParams.get( name );
-const originalLocation = window.location;
 
 describe( 'launch-site flow', () => {
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 		mockQuery = { siteSlug: 'example.wordpress.com' };
+		mockSearch = undefined;
 		mockUserId = 1;
 		mockOnboard = {};
 		mockSetupError = {};
@@ -240,16 +256,13 @@ describe( 'launch-site flow', () => {
 				is_privacy_protection_product_purchase_allowed: false,
 			},
 		};
-		Object.defineProperty( window, 'location', {
-			value: {
-				...window.location,
-				href: 'http://localhost/setup/launch-site/domains?siteSlug=example.wordpress.com',
-				search: '?siteSlug=example.wordpress.com',
-				assign: jest.fn(),
-				replace: jest.fn(),
-			},
-			writable: true,
-		} );
+		window.history.replaceState(
+			null,
+			'',
+			'/setup/launch-site/domains?siteSlug=example.wordpress.com'
+		);
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+		vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
 		mockSite = null;
 		mockPending = undefined;
 		mockDomains = [];
@@ -257,8 +270,9 @@ describe( 'launch-site flow', () => {
 		setFlowSteps( ALL_STEPS );
 	} );
 
-	afterAll( () => {
-		Object.defineProperty( window, 'location', { value: originalLocation, writable: true } );
+	afterEach( () => {
+		vi.restoreAllMocks();
+		window.history.replaceState( null, '', '/' );
 	} );
 
 	describe( 'domains', () => {
@@ -349,8 +363,12 @@ describe( 'launch-site flow', () => {
 
 	describe( 'back', () => {
 		const goBack = ( currentStep: string, search: string ) => {
-			window.location.href = `http://localhost/setup/launch-site/${ currentStep }?siteSlug=example.wordpress.com${ search }`;
-			const navigate = jest.fn();
+			window.history.replaceState(
+				null,
+				'',
+				`/setup/launch-site/${ currentStep }?siteSlug=example.wordpress.com${ search }`
+			);
+			const navigate = vi.fn();
 			const { goBack: goBackStep } = launchSiteFlow.useStepNavigation(
 				currentStep as Parameters< typeof launchSiteFlow.useStepNavigation >[ 0 ],
 				navigate
@@ -452,58 +470,30 @@ describe( 'launch-site flow', () => {
 			} );
 		} );
 
-		it( 'lets a preview site skip the plans', () => {
+		it( 'offers a preview site only the paid plans, without a way to skip them', () => {
 			mockSite = freeSite;
-			mockPending = {
-				preview_sites: [ { blog_id: 1, share_url: 'https://example.com/?share=x' } ],
-			};
+			mockPending = { preview_sites: [ { blog_id: 1 } ] };
 
-			expect( launchSiteFlow.useStepsProps?.()[ STEPS.UNIFIED_PLANS.slug ] ).toMatchObject( {
-				skippable: true,
+			const props = launchSiteFlow.useStepsProps?.()[ STEPS.UNIFIED_PLANS.slug ];
+
+			expect( props ).toMatchObject( {
+				intent: 'plans-ai-assembler-paid-only',
+				deemphasizeFreePlan: false,
 			} );
+			expect( props ).not.toHaveProperty( 'skippable' );
 		} );
 
 		it.each( [
 			[ 'a site that is not a preview', { preview_sites: [ { blog_id: 2 } ] } ],
 			[ 'a user without previews', { preview_sites: undefined } ],
-		] )( 'does not let %s skip the plans', ( _name, pending ) => {
+		] )( 'keeps the free plan for %s', ( _name, pending ) => {
 			mockSite = freeSite;
 			mockPending = pending;
 
-			expect( launchSiteFlow.useStepsProps?.()[ STEPS.UNIFIED_PLANS.slug ] ).not.toHaveProperty(
-				'skippable'
-			);
-		} );
+			const props = launchSiteFlow.useStepsProps?.()[ STEPS.UNIFIED_PLANS.slug ];
 
-		it( 'opens the preview at its share link when the plans are skipped', () => {
-			mockSite = freeSite;
-			mockPending = {
-				preview_sites: [ { blog_id: 1, share_url: 'https://example.com/?share=x' } ],
-			};
-
-			const { navigate } = submit( STEPS.UNIFIED_PLANS.slug, {
-				stepName: 'plans',
-				cartItems: null,
-				action: 'skip_plan',
-			} );
-
-			expect( assigned() ).toBe( 'https://example.com/?share=x' );
-			expect( navigate ).not.toHaveBeenCalled();
-			expect( mockOnboard.pendingAction ).toBeUndefined();
-		} );
-
-		it( 'opens the preview’s Overview when a skipped preview has no share link yet', () => {
-			mockSite = freeSite;
-			mockPending = { preview_sites: [ { blog_id: 1 } ] };
-			mockQuery.back_to = '/sites';
-
-			submit( STEPS.UNIFIED_PLANS.slug, {
-				stepName: 'plans',
-				cartItems: null,
-				action: 'skip_plan',
-			} );
-
-			expect( assigned() ).toBe( buildDashboardLink( 'dotcom', '/sites/example.wordpress.com' ) );
+			expect( props ).toMatchObject( { deemphasizeFreePlan: true } );
+			expect( props ).not.toHaveProperty( 'intent' );
 		} );
 
 		it( 'returns to where the user came from on Back when plans is the first step', () => {
@@ -513,7 +503,7 @@ describe( 'launch-site flow', () => {
 			launchSiteFlow.useStepsProps?.()[ STEPS.UNIFIED_PLANS.slug ]?.wrapperProps?.goBack?.();
 
 			expect( assigned() ).toBe( '/sites' );
-			expect( window.location.replace ).not.toHaveBeenCalled();
+			expect( browserLocation.replace ).not.toHaveBeenCalled();
 		} );
 	} );
 
@@ -524,6 +514,7 @@ describe( 'launch-site flow', () => {
 
 			await expect( mockOnboard.pendingAction?.() ).resolves.toEqual( {
 				siteSlug: 'example.wordpress.com',
+				launched: true,
 			} );
 			expect( launchSite ).toHaveBeenCalledWith( 1 );
 		} );
@@ -534,7 +525,7 @@ describe( 'launch-site flow', () => {
 			[ 'stops on the refusal with Free', null, 'preview_site_unpaid' ],
 		] )( 'for a preview nobody has bought, %s', async ( _name, cartItems, outcome ) => {
 			mockSite = freeSite;
-			( launchSite as jest.Mock ).mockRejectedValueOnce(
+			( launchSite as Mock ).mockRejectedValueOnce(
 				Object.assign( new Error( 'Choose a plan' ), { error: 'preview_site_unpaid' } )
 			);
 			submit( STEPS.UNIFIED_PLANS.slug, { cartItems } );
@@ -547,9 +538,22 @@ describe( 'launch-site flow', () => {
 			).resolves.toBe( outcome );
 		} );
 
+		it( 'tells checkout that a preview bought with a plan has not launched yet', async () => {
+			mockSite = freeSite;
+			( launchSite as Mock ).mockRejectedValueOnce(
+				Object.assign( new Error( 'Choose a plan' ), { error: 'preview_site_unpaid' } )
+			);
+			submit( STEPS.UNIFIED_PLANS.slug, { cartItems: [ planItem ] } );
+
+			await expect( mockOnboard.pendingAction?.() ).resolves.toEqual( {
+				siteSlug: 'example.wordpress.com',
+				launched: false,
+			} );
+		} );
+
 		it( 'lets the processing step see a failed launch', async () => {
 			mockSite = freeSite;
-			( launchSite as jest.Mock ).mockRejectedValueOnce( new Error( 'launch failed' ) );
+			( launchSite as Mock ).mockRejectedValueOnce( new Error( 'launch failed' ) );
 			submit( STEPS.UNIFIED_PLANS.slug, { cartItems: null } );
 
 			await expect( mockOnboard.pendingAction?.() ).rejects.toThrow( 'launch failed' );
@@ -570,56 +574,105 @@ describe( 'launch-site flow', () => {
 			} );
 
 			expect( navigate ).toHaveBeenCalledWith( destination );
-			expect( window.location.replace ).not.toHaveBeenCalled();
+			expect( browserLocation.replace ).not.toHaveBeenCalled();
 		} );
 
-		it( 'starts the launch when the flow begins at processing', () => {
-			const { navigate } = submit( STEPS.PROCESSING.slug, {
-				processingResult: ProcessingResult.NO_ACTION,
-			} );
+		it( 'launches once the user confirms', async () => {
+			mockSite = paidSite;
+			setFlowSteps( [ STEPS.SITE_LAUNCH, STEPS.PROCESSING, STEPS.ERROR ] );
+			const { navigate } = submit( STEPS.SITE_LAUNCH.slug );
 
-			expect( mockOnboard.pendingAction ).toBeDefined();
 			expect( navigate ).toHaveBeenCalledWith( STEPS.PROCESSING.slug );
-			expect( window.location.replace ).not.toHaveBeenCalled();
+			await expect( mockOnboard.pendingAction?.() ).resolves.toEqual( {
+				siteSlug: 'example.wordpress.com',
+				launched: true,
+			} );
+			expect( launchSite ).toHaveBeenCalledWith( 1 );
 		} );
+
+		it.each( [
+			[ 'the confirmation', [ STEPS.SITE_LAUNCH, STEPS.PROCESSING, STEPS.ERROR ] ],
+			[ 'the plans', [ STEPS.UNIFIED_PLANS, STEPS.PROCESSING, STEPS.ERROR ] ],
+			[ 'the domains', ALL_STEPS ],
+		] )(
+			'goes back to %s, without launching, when the flow is opened at processing',
+			( _name, steps ) => {
+				mockSite = paidSite;
+				setFlowSteps( steps );
+				const { navigate } = submit( STEPS.PROCESSING.slug, {
+					processingResult: ProcessingResult.NO_ACTION,
+				} );
+
+				expect( mockOnboard.pendingAction ).toBeUndefined();
+				expect( navigate ).toHaveBeenCalledWith( steps[ 0 ].slug, undefined, true );
+				expect( launchSite ).not.toHaveBeenCalled();
+				expect( browserLocation.replace ).not.toHaveBeenCalled();
+			}
+		);
 
 		it( 'lands on the destination when there is nothing to buy', async () => {
 			await submit( STEPS.PROCESSING.slug, launched ).result;
 
-			expect( window.location.assign ).not.toHaveBeenCalled();
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
 			expect( addProductsToCart ).not.toHaveBeenCalled();
-			expect( replaced() ).toBe( '/home/example.wordpress.com?celebrateLaunch=true' );
+			expect( replaced() ).toBe( 'https://example.wordpress.com/wp-admin/?celebrate-launch=true' );
 		} );
 
 		it( 'lands on redirect_to when there is nothing to buy', async () => {
-			mockQuery.redirect_to = '/plugins/example.wordpress.com';
+			mockQuery.redirect_to = 'https://my.wordpress.com/sites/example.wordpress.com';
 			mockQuery.back_to = '/sites';
 
 			await submit( STEPS.PROCESSING.slug, launched ).result;
 
-			expect( replaced() ).toBe( '/plugins/example.wordpress.com?celebrateLaunch=true' );
+			expect( replaced() ).toBe(
+				'https://my.wordpress.com/sites/example.wordpress.com?celebrateLaunch=true'
+			);
 		} );
 
 		it( 'adds the domain and plan to the cart, then goes to checkout', async () => {
 			mockOnboard.domainCartItems = [ domainItem ];
 			mockOnboard.planCartItem = planItem;
-			mockQuery.redirect_to = '/plugins/example.wordpress.com';
+			mockQuery.redirect_to = 'https://my.wordpress.com/sites/example.wordpress.com';
 
 			await submit( STEPS.PROCESSING.slug, launched ).result;
 
-			expect( addProductsToCart ).toHaveBeenCalledWith( 'example.wordpress.com', 'launch-site', [
-				{ ...domainItem, extra: { privacy: true } },
-				planItem,
-			] );
+			expect( addProductsToCart ).toHaveBeenCalledWith(
+				'example.wordpress.com',
+				'launch-site',
+				[ { ...domainItem, extra: { privacy: true } }, planItem ],
+				{ cartKey: undefined }
+			);
 
 			const url = new URL( replaced(), 'http://localhost/' );
 			expect( url.pathname ).toBe( '/checkout/example.wordpress.com' );
 			expect( url.searchParams.get( 'redirect_to' ) ).toBe(
-				'/plugins/example.wordpress.com?celebrateLaunch=true'
+				'https://my.wordpress.com/sites/example.wordpress.com?celebrateLaunch=true'
 			);
 			expect( url.searchParams.get( 'checkoutBackUrl' ) ).toContain( 'skippedCheckout=1' );
 			expect( persistSignupDestination ).toHaveBeenCalledWith(
-				'/plugins/example.wordpress.com?celebrateLaunch=true'
+				'https://my.wordpress.com/sites/example.wordpress.com?celebrateLaunch=true'
+			);
+		} );
+
+		it( 'lands on the Dashboard rather than on a Calypso redirect_to', async () => {
+			mockQuery.redirect_to = '/plugins/example.wordpress.com';
+
+			await submit( STEPS.PROCESSING.slug, launched ).result;
+
+			expect( replaced() ).toBe( 'https://example.wordpress.com/wp-admin/?celebrate-launch=true' );
+		} );
+
+		it( 'pays for a refused preview launch without celebrating when the user leaves checkout', async () => {
+			mockSite = { ...freeSite, URL: 'https://example.wordpress.com' };
+			mockOnboard.planCartItem = planItem;
+
+			await submit( STEPS.PROCESSING.slug, { ...launched, launched: false } ).result;
+
+			expect( checkoutParam( 'redirect_to' ) ).toBe(
+				'https://example.wordpress.com/wp-admin/?celebrate-launch=true'
+			);
+			expect( checkoutParam( 'checkoutBackUrl' ) ).toBe(
+				'https://example.wordpress.com/wp-admin/?skippedCheckout=1'
 			);
 		} );
 
@@ -629,10 +682,32 @@ describe( 'launch-site flow', () => {
 
 			await submit( STEPS.PROCESSING.slug, launched ).result;
 
-			expect( addProductsToCart ).toHaveBeenCalledWith( 'example.wordpress.com', 'launch-site', [
-				planItem,
-				storageItem,
-			] );
+			expect( addProductsToCart ).toHaveBeenCalledWith(
+				'example.wordpress.com',
+				'launch-site',
+				[ planItem, storageItem ],
+				{ cartKey: undefined }
+			);
+		} );
+
+		it( 'tags every cart item with checkout_source, which checkout records on the purchase', async () => {
+			mockQuery.checkout_source = 'wpcom-mcp-preview-site';
+			mockOnboard.domainCartItems = [ domainItem ];
+			mockOnboard.planCartItem = planItem;
+			mockOnboard.productCartItems = [ storageItem ];
+
+			await submit( STEPS.PROCESSING.slug, launched ).result;
+
+			expect( addProductsToCart ).toHaveBeenCalledWith(
+				'example.wordpress.com',
+				'launch-site',
+				[
+					{ ...domainItem, extra: { privacy: true, source: 'wpcom-mcp-preview-site' } },
+					{ ...planItem, extra: { source: 'wpcom-mcp-preview-site' } },
+					{ ...storageItem, extra: { feature_slug: 'storage', source: 'wpcom-mcp-preview-site' } },
+				],
+				{ cartKey: undefined }
+			);
 		} );
 
 		it( 'keeps the chosen domain through a refresh, which only persists the single item', async () => {
@@ -640,14 +715,17 @@ describe( 'launch-site flow', () => {
 
 			await submit( STEPS.PROCESSING.slug, launched ).result;
 
-			expect( addProductsToCart ).toHaveBeenCalledWith( 'example.wordpress.com', 'launch-site', [
-				{ ...domainItem, extra: { privacy: true } },
-			] );
+			expect( addProductsToCart ).toHaveBeenCalledWith(
+				'example.wordpress.com',
+				'launch-site',
+				[ { ...domainItem, extra: { privacy: true } } ],
+				{ cartKey: undefined }
+			);
 		} );
 
 		it( 'still goes to checkout when the cart cannot be updated', async () => {
 			mockOnboard.planCartItem = planItem;
-			( addProductsToCart as jest.Mock ).mockRejectedValueOnce( new Error( 'no cart key' ) );
+			( addProductsToCart as Mock ).mockRejectedValueOnce( new Error( 'no cart key' ) );
 
 			await submit( STEPS.PROCESSING.slug, launched ).result;
 
@@ -657,14 +735,14 @@ describe( 'launch-site flow', () => {
 		} );
 
 		it( 'ignores a plan and domain saved by another flow when this one skips those steps', async () => {
-			setFlowSteps( [ STEPS.PROCESSING, STEPS.ERROR ] );
+			setFlowSteps( [ STEPS.SITE_LAUNCH, STEPS.PROCESSING, STEPS.ERROR ] );
 			mockOnboard.domainCartItems = [ domainItem ];
 			mockOnboard.planCartItem = planItem;
 
 			await submit( STEPS.PROCESSING.slug, launched ).result;
 
 			expect( addProductsToCart ).not.toHaveBeenCalled();
-			expect( replaced() ).toBe( '/home/example.wordpress.com?celebrateLaunch=true' );
+			expect( replaced() ).toBe( 'https://example.wordpress.com/wp-admin/?celebrate-launch=true' );
 		} );
 
 		it( 'ignores a saved plan when this flow skips the plan step', async () => {
@@ -675,9 +753,12 @@ describe( 'launch-site flow', () => {
 
 			await submit( STEPS.PROCESSING.slug, launched ).result;
 
-			expect( addProductsToCart ).toHaveBeenCalledWith( 'example.wordpress.com', 'launch-site', [
-				{ ...domainItem, extra: { privacy: true } },
-			] );
+			expect( addProductsToCart ).toHaveBeenCalledWith(
+				'example.wordpress.com',
+				'launch-site',
+				[ { ...domainItem, extra: { privacy: true } } ],
+				{ cartKey: undefined }
+			);
 		} );
 
 		it( 'never lands on another host through a redirect_to that only looks like a path', async () => {
@@ -685,7 +766,7 @@ describe( 'launch-site flow', () => {
 
 			await submit( STEPS.PROCESSING.slug, launched ).result;
 
-			expect( replaced() ).toBe( '/home/example.wordpress.com?celebrateLaunch=true' );
+			expect( replaced() ).toBe( 'https://example.wordpress.com/wp-admin/?celebrate-launch=true' );
 		} );
 
 		it( 'only adds privacy to the products that support it', async () => {
@@ -693,28 +774,31 @@ describe( 'launch-site flow', () => {
 
 			await submit( STEPS.PROCESSING.slug, launched ).result;
 
-			expect( addProductsToCart ).toHaveBeenCalledWith( 'example.wordpress.com', 'launch-site', [
-				transferItem,
-			] );
+			expect( addProductsToCart ).toHaveBeenCalledWith(
+				'example.wordpress.com',
+				'launch-site',
+				[ transferItem ],
+				{ cartKey: undefined }
+			);
 		} );
 
 		it( 'waits for the cart before going to checkout', async () => {
 			mockOnboard.planCartItem = planItem;
 			let finishAdding = () => {};
-			( addProductsToCart as jest.Mock ).mockImplementationOnce(
+			( addProductsToCart as Mock ).mockImplementationOnce(
 				() => new Promise< void >( ( resolve ) => ( finishAdding = resolve ) )
 			);
 
 			const { result } = submit( STEPS.PROCESSING.slug, launched );
 
-			expect( window.location.replace ).not.toHaveBeenCalled();
+			expect( browserLocation.replace ).not.toHaveBeenCalled();
 			finishAdding();
 			await result;
-			expect( window.location.replace ).toHaveBeenCalled();
+			expect( browserLocation.replace ).toHaveBeenCalled();
 		} );
 
 		describe( 'connecting a domain', () => {
-			const launchDestination = '/home/example.wordpress.com?celebrateLaunch=true';
+			const launchDestination = 'https://example.wordpress.com/wp-admin/?celebrate-launch=true';
 
 			beforeEach( () => {
 				mockSite = paidSite;
@@ -723,7 +807,7 @@ describe( 'launch-site flow', () => {
 			} );
 
 			it( 'lands on the connection setup after checkout', async () => {
-				mockQuery.redirect_to = '/plugins/example.wordpress.com';
+				mockQuery.redirect_to = 'https://my.wordpress.com/sites/example.wordpress.com';
 
 				await submit( STEPS.PROCESSING.slug, launched ).result;
 
@@ -732,7 +816,9 @@ describe( 'launch-site flow', () => {
 					'/checkout/example.wordpress.com'
 				);
 				expect( checkoutParam( 'redirect_to' ) ).toBe( setupUrl );
-				expect( checkoutParam( 'checkoutBackUrl' ) ).toContain( '/plugins/example.wordpress.com' );
+				expect( checkoutParam( 'checkoutBackUrl' ) ).toContain(
+					'https://my.wordpress.com/sites/example.wordpress.com'
+				);
 			} );
 
 			it( 'leaves no cookie behind for a later checkout to land on', async () => {
@@ -744,7 +830,11 @@ describe( 'launch-site flow', () => {
 
 			it( 'lands on the dotcom Dashboard connection setup for a launch from A4A', async () => {
 				mockQuery.dashboard = 'a4a';
-				window.location.search = '?dashboard=a4a';
+				window.history.replaceState(
+					null,
+					'',
+					'/setup/launch-site/processing?siteSlug=example.wordpress.com&dashboard=a4a'
+				);
 
 				await submit( STEPS.PROCESSING.slug, launched ).result;
 
@@ -765,10 +855,12 @@ describe( 'launch-site flow', () => {
 
 				await submit( STEPS.PROCESSING.slug, launched ).result;
 
-				expect( addProductsToCart ).toHaveBeenCalledWith( 'example.wordpress.com', 'launch-site', [
-					mappingItem,
-					planItem,
-				] );
+				expect( addProductsToCart ).toHaveBeenCalledWith(
+					'example.wordpress.com',
+					'launch-site',
+					[ mappingItem, planItem ],
+					{ cartKey: 1 }
+				);
 				expect( checkoutParam( 'redirect_to' ) ).toBe( setupUrl );
 			} );
 
@@ -795,7 +887,7 @@ describe( 'launch-site flow', () => {
 
 			it( 'keeps the launch destination when adding to the cart fails', async () => {
 				mockCart = { products: [] };
-				( addProductsToCart as jest.Mock ).mockRejectedValueOnce( new Error( 'no cart key' ) );
+				( addProductsToCart as Mock ).mockRejectedValueOnce( new Error( 'no cart key' ) );
 
 				await submit( STEPS.PROCESSING.slug, launched ).result;
 
@@ -803,7 +895,7 @@ describe( 'launch-site flow', () => {
 			} );
 
 			it( 'keeps the launch destination, without asking again, when the cart answers with an error', async () => {
-				( fetchShoppingCart as jest.Mock ).mockRejectedValueOnce( new Error( 'offline' ) );
+				( fetchShoppingCart as Mock ).mockRejectedValueOnce( new Error( 'offline' ) );
 
 				await submit( STEPS.PROCESSING.slug, launched ).result;
 
@@ -815,18 +907,47 @@ describe( 'launch-site flow', () => {
 				const unanswered = () => new Promise( () => {} );
 
 				beforeEach( () => {
-					jest.useFakeTimers();
+					vi.useFakeTimers();
 				} );
 
 				afterEach( () => {
-					jest.useRealTimers();
+					vi.useRealTimers();
 				} );
 
 				it( 'asks again and lands on the connection setup once it answers', async () => {
-					( fetchShoppingCart as jest.Mock ).mockReturnValueOnce( unanswered() );
+					( fetchShoppingCart as Mock ).mockReturnValueOnce( unanswered() );
 
 					const { result } = submit( STEPS.PROCESSING.slug, launched );
-					await jest.advanceTimersByTimeAsync( 1000 );
+					await vi.advanceTimersByTimeAsync( 5000 );
+					await result;
+
+					expect( fetchShoppingCart ).toHaveBeenCalledTimes( 2 );
+					expect( checkoutParam( 'redirect_to' ) ).toBe( setupUrl );
+				} );
+
+				// On a slow connection, the cart can answer after more than a second.
+				it( 'waits longer than a second for the cart', async () => {
+					( fetchShoppingCart as Mock ).mockReturnValueOnce(
+						new Promise( ( resolve ) => setTimeout( () => resolve( mockCart ), 2000 ) )
+					);
+
+					const { result } = submit( STEPS.PROCESSING.slug, launched );
+					await vi.advanceTimersByTimeAsync( 2000 );
+					await result;
+
+					expect( fetchShoppingCart ).toHaveBeenCalledTimes( 1 );
+					expect( checkoutParam( 'redirect_to' ) ).toBe( setupUrl );
+				} );
+
+				it( 'lands on the connection setup when an attempt answers after its time limit', async () => {
+					( fetchShoppingCart as Mock )
+						.mockReturnValueOnce(
+							new Promise( ( resolve ) => setTimeout( () => resolve( mockCart ), 6000 ) )
+						)
+						.mockReturnValueOnce( unanswered() );
+
+					const { result } = submit( STEPS.PROCESSING.slug, launched );
+					await vi.advanceTimersByTimeAsync( 6000 );
 					await result;
 
 					expect( fetchShoppingCart ).toHaveBeenCalledTimes( 2 );
@@ -834,13 +955,13 @@ describe( 'launch-site flow', () => {
 				} );
 
 				it( 'keeps the launch destination after three silent attempts', async () => {
-					( fetchShoppingCart as jest.Mock )
+					( fetchShoppingCart as Mock )
 						.mockReturnValueOnce( unanswered() )
 						.mockReturnValueOnce( unanswered() )
 						.mockReturnValueOnce( unanswered() );
 
 					const { result } = submit( STEPS.PROCESSING.slug, launched );
-					await jest.advanceTimersByTimeAsync( 3000 );
+					await vi.advanceTimersByTimeAsync( 15000 );
 					await result;
 
 					expect( fetchShoppingCart ).toHaveBeenCalledTimes( 3 );
@@ -861,7 +982,7 @@ describe( 'launch-site flow', () => {
 	describe( 'entering the flow', () => {
 		it( 'starts from a clean slate at the flow root', () => {
 			renderHook( () =>
-				launchSiteFlow.useSideEffect?.( undefined as unknown as SideEffectStep, jest.fn() )
+				launchSiteFlow.useSideEffect?.( undefined as unknown as SideEffectStep, vi.fn() )
 			);
 
 			expect( mockResetOnboardStore ).toHaveBeenCalled();
@@ -873,7 +994,7 @@ describe( 'launch-site flow', () => {
 		} );
 
 		it( 'keeps the selections on a later step', () => {
-			renderHook( () => launchSiteFlow.useSideEffect?.( STEPS.UNIFIED_PLANS.slug, jest.fn() ) );
+			renderHook( () => launchSiteFlow.useSideEffect?.( STEPS.UNIFIED_PLANS.slug, vi.fn() ) );
 
 			expect( mockResetOnboardStore ).not.toHaveBeenCalled();
 			expect( clearStepPersistedState ).not.toHaveBeenCalled();
@@ -886,7 +1007,7 @@ describe( 'launch-site flow', () => {
 			mockSite = { ...freeSite, URL: 'https://launchcompare4murdmici.wordpress.com' };
 			mockOnboard = { domainCartItem: { product_slug: 'domain_reg', meta: 'launchcompare4.blog' } };
 
-			renderHook( () => launchSiteFlow.useSideEffect?.( STEPS.DOMAIN_SEARCH.slug, jest.fn() ) );
+			renderHook( () => launchSiteFlow.useSideEffect?.( STEPS.DOMAIN_SEARCH.slug, vi.fn() ) );
 
 			expect( mockOnboard.siteUrl ).toBe( 'launchcompare4murdmici.wordpress.com' );
 		} );
@@ -895,7 +1016,7 @@ describe( 'launch-site flow', () => {
 			mockQuery = { siteSlug: 'example.wordpress.com' };
 			mockSite = undefined;
 
-			renderHook( () => launchSiteFlow.useSideEffect?.( STEPS.UNIFIED_PLANS.slug, jest.fn() ) );
+			renderHook( () => launchSiteFlow.useSideEffect?.( STEPS.UNIFIED_PLANS.slug, vi.fn() ) );
 
 			expect( mockOnboard.siteUrl ).toBe( 'example.wordpress.com' );
 		} );
@@ -904,7 +1025,7 @@ describe( 'launch-site flow', () => {
 			mockSite = { ...freeSite, URL: 'https://example.wordpress.com' };
 
 			renderHook( () =>
-				launchSiteFlow.useSideEffect?.( undefined as unknown as SideEffectStep, jest.fn() )
+				launchSiteFlow.useSideEffect?.( undefined as unknown as SideEffectStep, vi.fn() )
 			);
 
 			expect( mockOnboard.siteUrl ).toBeUndefined();
@@ -933,8 +1054,8 @@ describe( 'launch-site flow', () => {
 				steps &&
 					steps.every( ( step ) => 'requiresLoggedInUser' in step && step.requiresLoggedInUser )
 			).toBe( true );
-			expect( window.location.replace ).not.toHaveBeenCalled();
-			expect( window.location.assign ).not.toHaveBeenCalled();
+			expect( browserLocation.replace ).not.toHaveBeenCalled();
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
 			expect( recordTracksEvent ).not.toHaveBeenCalled();
 		} );
 
@@ -948,6 +1069,32 @@ describe( 'launch-site flow', () => {
 		it( 'leaves for the sites list when the site cannot be found', async () => {
 			expect( await launchSiteFlow.initialize( reduxStore ) ).toBe( false );
 			expect( replaced() ).toBe( '/sites' );
+		} );
+
+		it( 'leaves for the sites list when siteId names a different site from siteSlug', async () => {
+			mockQuery.siteId = '2';
+
+			expect( await initializeWith( paidSite, [ customDomain ] ) ).toBe( false );
+			expect( replaced() ).toBe( '/sites' );
+		} );
+
+		it.each( [
+			[ 'siteId', 'siteSlug=example.wordpress.com&siteId=1&siteId=2' ],
+			[ 'siteSlug', 'siteSlug=example.wordpress.com&siteSlug=other.wordpress.com' ],
+		] )( 'leaves for the sites list when the URL repeats %s', async ( _param, search ) => {
+			mockSearch = search;
+
+			expect( await initializeWith( paidSite, [ customDomain ] ) ).toBe( false );
+			expect( replaced() ).toBe( '/sites' );
+		} );
+
+		it( 'goes on when siteId names the same site as siteSlug', async () => {
+			mockQuery.siteId = '1';
+
+			const steps = await initializeWith( paidSite, [ customDomain ] );
+
+			expect( steps && steps.map( ( step ) => step.slug ) ).toContain( STEPS.SITE_LAUNCH.slug );
+			expect( browserLocation.replace ).not.toHaveBeenCalled();
 		} );
 
 		it( 'asks for everything on a free site without a custom domain', async () => {
@@ -971,6 +1118,7 @@ describe( 'launch-site flow', () => {
 			const steps = await initializeWith( paidSite, [ wpcomDomain, customDomain ] );
 
 			expect( steps && steps.map( ( step ) => step.slug ) ).toEqual( [
+				STEPS.SITE_LAUNCH.slug,
 				STEPS.PROCESSING.slug,
 				STEPS.ERROR.slug,
 			] );

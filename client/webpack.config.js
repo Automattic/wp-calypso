@@ -2,6 +2,7 @@
  * WARNING: No ES6 modules here. Not transpiled! *
  */
 
+const fs = require( 'fs' );
 const path = require( 'path' );
 const FileConfig = require( '@automattic/calypso-build/webpack/file-loader' );
 const Minify = require( '@automattic/calypso-build/webpack/minify' );
@@ -11,14 +12,10 @@ const {
 	cssNameFromFilename,
 	shouldTranspileDependency,
 } = require( '@automattic/calypso-build/webpack/util' );
-const ExtensiveLodashReplacementPlugin = require( '@automattic/webpack-extensive-lodash-replacement-plugin' );
 const ReactRefreshWebpackPlugin = require( '@pmmmwh/react-refresh-webpack-plugin' );
 const autoprefixerPlugin = require( 'autoprefixer' );
 const CircularDependencyPlugin = require( 'circular-dependency-plugin' );
-const Dotenv = require( 'dotenv-webpack' );
-const DuplicatePackageCheckerPlugin = require( 'duplicate-package-checker-webpack-plugin' );
 const MomentTimezoneDataPlugin = require( 'moment-timezone-data-webpack-plugin' );
-const pkgDir = require( 'pkg-dir' );
 const webpack = require( 'webpack' );
 const { BundleAnalyzerPlugin } = require( 'webpack-bundle-analyzer' );
 const cacheIdentifier = require( '../build-tools/babel/babel-loader-cache-identifier' );
@@ -37,7 +34,6 @@ const shouldMinify =
 	process.env.MINIFY_JS === 'true' ||
 	( process.env.MINIFY_JS !== 'false' && bundleEnv === 'production' );
 const shouldEmitStats = process.env.EMIT_STATS && process.env.EMIT_STATS !== 'false';
-const shouldCheckForDuplicatePackages = process.env.CHECK_DUPLICATE_PACKAGES === 'true';
 const shouldCheckForCycles = process.env.CHECK_CYCLES === 'true';
 const shouldBuildChunksMap =
 	process.env.BUILD_TRANSLATION_CHUNKS === 'true' ||
@@ -161,17 +157,19 @@ function filterEntrypoints( entrypoints ) {
  * @param {string} pkgName Name of the package to search for.
  */
 function findPackage( pkgName ) {
-	const fullPath = require.resolve( pkgName );
-	const packagePath = pkgDir.sync( fullPath );
-	return packagePath;
+	let dir = path.dirname( require.resolve( pkgName ) );
+	while ( ! fs.existsSync( path.join( dir, 'package.json' ) ) ) {
+		dir = path.dirname( dir );
+	}
+	return dir;
 }
 
 if ( ! process.env.BROWSERSLIST_ENV ) {
 	process.env.BROWSERSLIST_ENV = browserslistEnv;
 }
 
-let outputFilename = '[name].[contenthash].min.js';
-let outputChunkFilename = '[name].[contenthash].min.js';
+let outputFilename = '[name].[contenthash:12].min.js';
+let outputChunkFilename = '[name].[contenthash:12].min.js';
 
 // we should not use chunkhash in development: https://github.com/webpack/webpack-dev-server/issues/377#issuecomment-241258405
 // also we don't minify so dont name them .min.js
@@ -180,9 +178,12 @@ if ( isDevelopment ) {
 	outputChunkFilename = '[name].js';
 }
 
-const cssFilename = cssNameFromFilename( outputFilename ).replace( '[contenthash]', '[chunkhash]' );
+const cssFilename = cssNameFromFilename( outputFilename ).replace(
+	/\[contenthash(:\d+)?\]/,
+	'[chunkhash]'
+);
 const cssChunkFilename = cssNameFromFilename( outputChunkFilename ).replace(
-	'[contenthash]',
+	/\[contenthash(:\d+)?\]/,
 	'[chunkhash]'
 );
 
@@ -259,6 +260,13 @@ const webpackConfig = {
 				test: /\.m?js$/,
 				resolve: { fullySpecified: false },
 			},
+			// number-formatters imports `@wordpress/date` only so WordPress's dependency
+			// extraction lists `wp-date`; it reads `window.wp.date`, which Calypso never sets.
+			// Bundling the import would add moment and moment-timezone to every entry.
+			{
+				include: findPackage( '@automattic/number-formatters' ),
+				resolve: { alias: { '@wordpress/date': false } },
+			},
 			TranspileConfig.loader( {
 				workerCount,
 				configFile: path.resolve( 'babel.config.js' ),
@@ -295,17 +303,15 @@ const webpackConfig = {
 					enableByDefault: config( 'enable_all_sections' ),
 				},
 			},
-			{
-				test: /\.html$/,
-				loader: 'html-loader',
-			},
 			fileLoader,
 		],
 	},
 	resolve: {
 		extensions: [ '.json', '.js', '.mjs', '.jsx', '.ts', '.tsx' ],
 		mainFields: [ 'browser', 'calypso:src', 'module', 'main' ],
-		conditionNames: [ 'calypso:src', 'import', 'module', 'require' ],
+		// '...' keeps webpack's defaults; a hand-written list makes `import` take CommonJS builds.
+		// `import` lets `require()` share a package's ES module build.
+		conditionNames: [ 'calypso:src', '...', 'import' ],
 		alias: Object.assign( {
 			debug: path.resolve( __dirname, '../node_modules/debug' ),
 			store: 'store/dist/store.modern',
@@ -324,7 +330,6 @@ const webpackConfig = {
 	},
 	node: false,
 	plugins: [
-		new Dotenv(),
 		new webpack.DefinePlugin( {
 			'typeof window': JSON.stringify( 'object' ),
 			'process.env.NODE_ENV': JSON.stringify( bundleEnv ),
@@ -350,7 +355,6 @@ const webpackConfig = {
 			filename: `assets.json`,
 			path: path.join( outputDir, 'build' ),
 		} ),
-		shouldCheckForDuplicatePackages && new DuplicatePackageCheckerPlugin(),
 		shouldCheckForCycles &&
 			new CircularDependencyPlugin( {
 				exclude: /node_modules/,
@@ -398,11 +402,6 @@ const webpackConfig = {
 			}
 		} ),
 
-		/*
-		 * Replace `lodash` with `lodash-es`
-		 */
-		new ExtensiveLodashReplacementPlugin(),
-
 		// Equivalent to the CLI flag --progress=profile
 		shouldProfile && new webpack.ProgressPlugin( { profile: true } ),
 
@@ -413,7 +412,6 @@ const webpackConfig = {
 				exclude: [ /node_modules/ ],
 			} ),
 	].filter( Boolean ),
-	externals: [ 'keytar' ],
 
 	...( shouldUsePersistentCache
 		? {

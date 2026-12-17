@@ -1,0 +1,241 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useState } from 'react';
+import wpcomRequest from 'wpcom-proxy-request';
+import { useCorePluginsQuery } from 'calypso/data/plugins/use-core-plugins-query';
+import {
+	getSiteTransferStatusQueryKey,
+	useSiteTransferStatusQuery,
+} from 'calypso/landing/stepper/hooks/use-site-transfer-status-query';
+import { useDispatch } from 'calypso/state';
+import { transferStates } from 'calypso/state/automated-transfer/constants';
+import { requestSite } from 'calypso/state/sites/actions';
+import type { SiteId } from 'calypso/types';
+
+export const POLL_INTERVAL_MS = 5 * 1000;
+export const POLL_TIMEOUT_MS = 2 * 60 * 1000;
+export const TRANSFER_TIMEOUT_MS = 5 * 60 * 1000;
+
+interface InstallResponse {
+	status: 'installed' | 'in_progress' | 'transferring';
+	slug: string;
+	transfer_id?: number;
+}
+
+interface InstallError {
+	message?: string;
+}
+
+export type BundlePluginInstallState =
+	'loading' | 'unknown' | 'not-installed' | 'installing' | 'installed';
+
+// The answer of the plugins endpoint for a site that is not Atomic. Such a site has no plugins.
+const NO_PLUGINS_ERROR_CODE = 'rest_cannot_view_plugins';
+
+const transferCompletedStates: ReadonlyArray< string | null | undefined > = [
+	transferStates.COMPLETE,
+	transferStates.COMPLETED,
+];
+
+const transferFailedStates: ReadonlyArray< string | null | undefined > = [
+	transferStates.ERROR,
+	transferStates.FAILURE,
+	transferStates.REVERTED,
+];
+
+/**
+ * Installs one plugin of the plan's WooCommerce extensions bundle, and reads the plugin's
+ * installed state from the site's plugins.
+ */
+export function useBundlePluginInstall( siteId: SiteId, pluginSlug: string ) {
+	const dispatch = useDispatch();
+	const queryClient = useQueryClient();
+	const plugins = useCorePluginsQuery( siteId );
+	const { refetch } = plugins;
+	// Any status counts: a plugin the owner deactivated is still on the site, so the card must not
+	// offer to install it again.
+	const isPluginInstalled = !! plugins.data?.some(
+		// The `plugin` field is `<directory>/<main file>`, and the directory is the slug.
+		( plugin ) => plugin.plugin.split( '/' )[ 0 ] === pluginSlug
+	);
+	// Without the plugins, the card cannot tell a missing plugin from one the owner deactivated,
+	// and an install request would activate the second one again.
+	const hasPluginsRequestFailed =
+		plugins.isError &&
+		plugins.data === undefined &&
+		( plugins.error as { code?: string } | null )?.code !== NO_PLUGINS_ERROR_CODE;
+	const transfer = useSiteTransferStatusQuery( siteId );
+
+	const [ isPolling, setIsPolling ] = useState( false );
+	const [ isPollingAfterTransfer, setIsPollingAfterTransfer ] = useState( false );
+	const [ hasTimedOut, setHasTimedOut ] = useState( false );
+	const [ transferWaitStartedAt, setTransferWaitStartedAt ] = useState< number | null >( null );
+	const [ awaitedTransferId, setAwaitedTransferId ] = useState< number | null >( null );
+	const [ hasTransferFailed, setHasTransferFailed ] = useState( false );
+	const [ hasTransferTimedOut, setHasTransferTimedOut ] = useState( false );
+	const isWaitingForTransfer = transferWaitStartedAt !== null;
+
+	const mutation = useMutation< InstallResponse, InstallError >( {
+		mutationFn: () =>
+			wpcomRequest< InstallResponse >( {
+				path: `/sites/${ siteId }/woo-bundle-extensions/${ pluginSlug }`,
+				apiNamespace: 'wpcom/v2',
+				method: 'POST',
+			} ),
+		onSuccess: ( response ) => {
+			if ( response.status === 'in_progress' ) {
+				setIsPolling( true );
+			}
+			if ( response.status === 'transferring' ) {
+				setHasTransferTimedOut( false );
+				setTransferWaitStartedAt( Date.now() );
+				setAwaitedTransferId( response.transfer_id ?? null );
+				// The cached status can be `none` from the page load, after the status query has
+				// stopped polling, so the query would not see the new transfer by itself.
+				queryClient.invalidateQueries( {
+					queryKey: getSiteTransferStatusQueryKey( siteId ),
+				} );
+			}
+		},
+		onSettled: () => {
+			refetch( { cancelRefetch: false } );
+		},
+	} );
+
+	useEffect( () => {
+		if ( ! isPolling ) {
+			return;
+		}
+
+		// Both cards share the plugins query. A default refetch cancels the request in flight, so a
+		// poll slower than the gap between two refetches would never land.
+		const interval = setInterval( () => refetch( { cancelRefetch: false } ), POLL_INTERVAL_MS );
+		const timeout = setTimeout( () => {
+			setIsPolling( false );
+			setHasTimedOut( true );
+		}, POLL_TIMEOUT_MS );
+
+		return () => {
+			clearInterval( interval );
+			clearTimeout( timeout );
+		};
+	}, [ isPolling, refetch ] );
+
+	useEffect( () => {
+		if ( isPolling && isPluginInstalled ) {
+			setIsPolling( false );
+		}
+	}, [ isPolling, isPluginInstalled ] );
+
+	// A transfer reports `completed` once its last job is queued, so the read at that moment can
+	// still get the Simple site. The plugin poll ends after the site answers as Atomic, or times out.
+	useEffect( () => {
+		if ( isPollingAfterTransfer && ! isPolling ) {
+			setIsPollingAfterTransfer( false );
+			dispatch( requestSite( siteId ) );
+		}
+	}, [ isPollingAfterTransfer, isPolling, dispatch, siteId ] );
+
+	// The status query stops polling when its own deadline passes, and a retry of the same
+	// transfer does not restart that deadline. The wait needs a poll that lasts as long as it does.
+	const { refetch: refetchTransfer } = transfer;
+	useEffect( () => {
+		if ( ! isWaitingForTransfer ) {
+			return;
+		}
+
+		const interval = setInterval(
+			() => refetchTransfer( { cancelRefetch: false } ),
+			POLL_INTERVAL_MS
+		);
+
+		return () => clearInterval( interval );
+	}, [ isWaitingForTransfer, refetchTransfer ] );
+
+	const transferStatus = transfer.data?.status;
+	const transferStatusReadAt = transfer.dataUpdatedAt;
+	const readTransferId = transfer.data?.transferId ?? null;
+	useEffect( () => {
+		// A status read before the response belongs to an earlier transfer, or to none.
+		if ( transferWaitStartedAt === null || transferStatusReadAt <= transferWaitStartedAt ) {
+			return;
+		}
+
+		// A read after the response can still return the site's previous transfer, when the
+		// database replica it came from does not have the new transfer yet.
+		if (
+			awaitedTransferId !== null &&
+			readTransferId !== null &&
+			readTransferId !== awaitedTransferId
+		) {
+			return;
+		}
+
+		if ( transferCompletedStates.includes( transferStatus ) ) {
+			setTransferWaitStartedAt( null );
+			setIsPolling( true );
+			setIsPollingAfterTransfer( true );
+			// The rest of Calypso reads the site from Redux, which still has the Simple site.
+			dispatch( requestSite( siteId ) );
+		} else if ( transferFailedStates.includes( transferStatus ) ) {
+			setTransferWaitStartedAt( null );
+			setHasTransferFailed( true );
+		}
+	}, [
+		transferWaitStartedAt,
+		transferStatus,
+		transferStatusReadAt,
+		awaitedTransferId,
+		readTransferId,
+		dispatch,
+		siteId,
+	] );
+
+	// After its own transfer timed out, the card offers Install again, even if the status still
+	// reads as a transfer in progress.
+	const isSiteTransferring = !! transfer.data?.isTransferring && ! hasTransferTimedOut;
+
+	// A stuck transfer seen at page load would otherwise keep both cards spinning with no end.
+	// The two conditions overlap from the response to the end of the transfer, so the timer
+	// does not restart between them.
+	const isTimingTransfer = isWaitingForTransfer || isSiteTransferring;
+	useEffect( () => {
+		if ( ! isTimingTransfer ) {
+			return;
+		}
+
+		const timeout = setTimeout( () => {
+			setTransferWaitStartedAt( null );
+			setHasTransferTimedOut( true );
+		}, TRANSFER_TIMEOUT_MS );
+
+		return () => clearTimeout( timeout );
+	}, [ isTimingTransfer ] );
+
+	const { mutate, reset } = mutation;
+	const install = useCallback( () => {
+		setHasTimedOut( false );
+		setHasTransferFailed( false );
+		reset();
+		mutate();
+	}, [ mutate, reset ] );
+
+	let state: BundlePluginInstallState = 'not-installed';
+	if ( isPluginInstalled || mutation.data?.status === 'installed' ) {
+		state = 'installed';
+	} else if ( mutation.isPending || isPolling || isWaitingForTransfer || isSiteTransferring ) {
+		state = 'installing';
+	} else if ( plugins.isLoading ) {
+		state = 'loading';
+	} else if ( hasPluginsRequestFailed ) {
+		state = 'unknown';
+	}
+
+	return {
+		state,
+		install,
+		error: mutation.error,
+		hasTimedOut,
+		hasTransferFailed,
+		hasTransferTimedOut,
+	};
+}

@@ -32,10 +32,26 @@ it( 'builds A2UI’s Basic catalog by default', () => {
 	expect( catalog.functions.has( 'formatString' ) ).toBe( true );
 } );
 
-it( 'keeps A2UI’s validation results without their English messages in a host catalog', () => {
-	const required = createInteractiveUiCatalog( hostCatalog ).functions.get( 'required' );
+it.each( [
+	[ 'required', {} ],
+	[ 'email', {} ],
+	[ 'regex', { pattern: '^a$' } ],
+	[ 'length', { min: 3 } ],
+	[ 'numeric', { min: 3 } ],
+] )(
+	'keeps only %s’s validation result, and takes a missing value as empty, in a host catalog',
+	( name, args ) => {
+		const validate = createInteractiveUiCatalog( hostCatalog ).functions.get( name );
 
-	expect( required?.execute( { value: '' }, {} as DataContext ) ).toEqual( { valid: false } );
+		expect( validate?.schema.safeParse( args ).success ).toBe( true );
+		expect( validate?.execute( args, {} as DataContext ) ).toEqual( { valid: false } );
+	}
+);
+
+it.each( [ 'length', 'numeric' ] )( 'still needs a min or max on %s', ( name ) => {
+	const validate = createInteractiveUiCatalog( hostCatalog ).functions.get( name );
+
+	expect( validate?.schema.safeParse( { value: 'a' } ).success ).toBe( false );
 } );
 
 it( 'adds a catalog’s own components and functions to the basic ones', () => {

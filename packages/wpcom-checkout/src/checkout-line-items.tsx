@@ -27,10 +27,17 @@ import {
 	Theme,
 } from '@automattic/composite-checkout';
 import { useLocale } from '@automattic/i18n-utils';
-import { formatCurrency } from '@automattic/number-formatters';
+import { formatCurrency, formatNumber } from '@automattic/number-formatters';
 import styled from '@emotion/styled';
-import { useTranslate } from 'i18n-calypso';
-import { useState, PropsWithChildren, useRef, Dispatch, SetStateAction } from 'react';
+import { fixMe, useTranslate } from 'i18n-calypso';
+import {
+	useState,
+	PropsWithChildren,
+	useRef,
+	Dispatch,
+	SetStateAction,
+	type ReactNode,
+} from 'react';
 import { A4ATitanInboxMeta, isA4ATitanInboxProduct } from './a4a-titan-inbox';
 import { getLabel, DefaultLineItemSublabel } from './checkout-labels';
 import { type CartBundleLineItem } from './group-bundle-line-items';
@@ -239,27 +246,6 @@ const BundleMemberList = styled.div< { theme?: Theme } >`
 	line-height: 1.4;
 `;
 
-const BundleTermRow = styled.div< { theme?: Theme } >`
-	box-sizing: border-box;
-	width: 100%;
-	border: 1px solid ${ ( props ) => props.theme.colors.borderColor };
-	border-radius: 4px;
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 12px;
-	margin-top: 16px;
-	padding: 16px;
-	color: ${ ( props ) => props.theme.colors.textColorDark };
-	font-size: 14px;
-`;
-
-const BundleTermPrice = styled.span`
-	display: inline-flex;
-	align-items: center;
-	gap: 8px;
-`;
-
 const BundleRenewalNote = styled.div< { theme?: Theme } >`
 	width: 100%;
 	margin: 8px 0;
@@ -417,7 +403,13 @@ function WPCouponLineItem( {
 	);
 }
 
-function EmailMeta( { product, isRenewal }: { product: ResponseCartProduct; isRenewal: boolean } ) {
+export function EmailMeta( {
+	product,
+	isRenewal,
+}: {
+	product: ResponseCartProduct;
+	isRenewal: boolean;
+} ) {
 	const translate = useTranslate();
 
 	if ( isRenewal ) {
@@ -573,7 +565,13 @@ export function BundleLineItem( {
 
 			<LineItemMeta>
 				<LineItemSublabelTitle>
-					{ translate( 'Domain Bundle Registration: billed annually' ) }
+					{ fixMe( {
+						text: 'Domain Bundle Registration: One-year registration, billed annually',
+						newCopy: translate(
+							'Domain Bundle Registration: One-year registration, billed annually'
+						),
+						oldCopy: translate( 'Domain Bundle Registration: billed annually' ),
+					} ) }
 				</LineItemSublabelTitle>
 				{ isBundleDiscounted && (
 					<DiscountCallout>{ translate( 'Discount for first year' ) }</DiscountCallout>
@@ -585,14 +583,6 @@ export function BundleLineItem( {
 					<span key={ product.uuid }>{ product.meta }</span>
 				) ) }
 			</BundleMemberList>
-
-			<BundleTermRow>
-				<span>{ translate( 'One year' ) }</span>
-				<BundleTermPrice>
-					<span>{ bundleTotalDisplay }</span>
-					<Gridicon icon="chevron-down" size={ 16 } aria-hidden="true" />
-				</BundleTermPrice>
-			</BundleTermRow>
 
 			{ /* Bundle members renew at full price, so the renewal amount is the
 			     pre-discount group total. */ }
@@ -651,12 +641,88 @@ export function BundleLineItem( {
 	/* eslint-enable wpcalypso/jsx-classname-namespace */
 }
 
+/**
+ * Identical lines of one product, as one read-only line: the product, the total
+ * for all of them, and the count with the price of one. The count is set before
+ * checkout; `children` holds the term picker when the line keeps one.
+ */
+export function MergedLineItem( {
+	products,
+	className = null,
+	children,
+}: {
+	products: ResponseCartProduct[];
+	className?: string | null;
+	children?: ReactNode;
+} ) {
+	const translate = useTranslate();
+	const { formStatus } = useFormStatus();
+	const isCartUpdating = formStatus === FormStatus.VALIDATING;
+
+	const [ firstProduct ] = products;
+	const label = getLabel( firstProduct );
+	const currency = firstProduct.currency;
+	const format = ( amount: number ) =>
+		formatCurrency( amount, currency, { isSmallestUnit: true, stripZeros: true } );
+	const totalInteger = products.reduce(
+		( total, product ) => total + product.item_subtotal_integer,
+		0
+	);
+	const originalInteger = products.reduce(
+		( total, product ) => total + product.item_original_subtotal_integer,
+		0
+	);
+	const count = products.length;
+
+	/* eslint-disable wpcalypso/jsx-classname-namespace */
+	return (
+		<BundleLineItemWrapper
+			className={ joinClasses( [ className, 'checkout-line-item' ] ) }
+			data-e2e-product-slug={ firstProduct.product_slug }
+			data-product-type={ firstProduct.product_slug }
+		>
+			<LineItemTitle className="checkout-line-item__title">{ label }</LineItemTitle>
+
+			<span className="checkout-line-item__price">
+				{ isCartUpdating ? (
+					<LoadingCopy width="60px" height="16px" noMargin />
+				) : (
+					<LineItemPrice
+						actualAmount={ format( totalInteger ) }
+						crossedOutAmount={
+							totalInteger < originalInteger ? format( originalInteger ) : undefined
+						}
+					/>
+				) }
+			</span>
+
+			<LineItemMeta>
+				<LineItemSublabelTitle>
+					{ translate( 'Quantity: %(count)s at %(price)s each', {
+						args: {
+							count: formatNumber( count ),
+							price: format( firstProduct.item_subtotal_integer ),
+						},
+						comment: '%(price)s is the price of one, such as "$149".',
+					} ) }
+				</LineItemSublabelTitle>
+			</LineItemMeta>
+			<LineItemMeta>
+				<LineItemSublabelAndPrice product={ firstProduct } isCartUpdating={ isCartUpdating } />
+			</LineItemMeta>
+
+			{ children }
+		</BundleLineItemWrapper>
+	);
+	/* eslint-enable wpcalypso/jsx-classname-namespace */
+}
+
 interface ModalCopy {
 	title: string;
 	description: string;
 }
 
-function returnModalCopyForProduct(
+export function returnModalCopyForProduct(
 	product: ResponseCartProduct,
 	translate: ReturnType< typeof useTranslate >,
 	hasBundledDomainInCart: boolean,
@@ -757,7 +823,7 @@ function returnModalCopy(
 				};
 			}
 			const title = String( translate( 'You are about to remove your plan from the cart' ) );
-			let description = '';
+			let description;
 
 			if ( createUserAndSiteBeforeTransaction ) {
 				description = String(
@@ -929,6 +995,22 @@ function ProductTier( { product }: { product: ResponseCartProduct } ) {
 		);
 	}
 	return null;
+}
+
+/**
+ * Whether a product's sublabel breaks down what its quantity buys (extra
+ * storage, P2 members, extra DIFM pages), which a price alone doesn't say.
+ */
+export function hasQuantityBreakdown( product: ResponseCartProduct ): boolean {
+	if ( isP2Plus( product ) || isTieredVolumeSpaceAddon( product ) ) {
+		return true;
+	}
+	return (
+		isDIFMProduct( product ) &&
+		!! product.quantity &&
+		!! product.price_tier_maximum_units &&
+		product.quantity > product.price_tier_maximum_units
+	);
 }
 
 export function LineItemSublabelAndPrice( {
@@ -1265,7 +1347,7 @@ function getApproximateDifferenceInMonths( dateFrom: Date, dateTo: Date ): numbe
 	);
 }
 
-function LineItemExpiryDates( { product }: { product: ResponseCartProduct } ) {
+export function LineItemExpiryDates( { product }: { product: ResponseCartProduct } ) {
 	const locale = useLocale();
 	const translate = useTranslate();
 
@@ -1397,7 +1479,7 @@ const UpgradeCreditHelpIconLink = () => {
 	);
 };
 
-function hasUpgradeCredit( product: ResponseCartProduct ): boolean {
+export function hasUpgradeCredit( product: ResponseCartProduct ): boolean {
 	return (
 		product.cost_overrides?.some(
 			( override ) => override.override_code === 'recent-plan-proration'
@@ -1405,7 +1487,7 @@ function hasUpgradeCredit( product: ResponseCartProduct ): boolean {
 	);
 }
 
-function UpgradeCreditInformation( { product }: { product: ResponseCartProduct } ) {
+export function UpgradeCreditInformation( { product }: { product: ResponseCartProduct } ) {
 	const translate = useTranslate();
 	const origCost = product.item_original_subtotal_integer;
 	const finalCost = product.item_subtotal_integer;

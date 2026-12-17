@@ -79,3 +79,11 @@ export function isSiteMigrationInProgress( item: Site ) {
 
 	return [ 'pending', 'started' ].includes( status );
 }
+
+/**
+ * Whether the site's pages give way to the migration overview. A static site import follows its
+ * move on the site's Overview, so it keeps the site's pages while its copy is delivered.
+ */
+export function shouldShowMigrationOverview( item: Site ) {
+	return item.site_migration.type !== 'static-import' && isSiteMigrationInProgress( item );
+}

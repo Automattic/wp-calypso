@@ -1,9 +1,10 @@
-import { dispatch, select } from '@wordpress/data';
+import { dispatch, select, subscribe } from '@wordpress/data';
 import { type Mock, vi } from 'vitest';
 import {
 	editGlobalStyles,
 	getEditedGlobalStyles,
 	waitForEditedGlobalStyles,
+	waitForMergedGlobalStyles,
 } from '../global-styles';
 
 vi.mock( '@wordpress/core-data', () => ( { store: 'core' } ) );
@@ -18,12 +19,19 @@ const RECORD = { settings: { color: {} }, styles: {} };
 function mockCore( {
 	globalStylesId = 'global-styles-1',
 	record = RECORD as unknown,
+	themeRecord = RECORD as unknown,
 	store = true,
-}: { globalStylesId?: string | null; record?: unknown; store?: boolean } = {} ) {
+}: {
+	globalStylesId?: string | null;
+	record?: unknown;
+	themeRecord?: unknown;
+	store?: boolean;
+} = {} ) {
 	( select as Mock ).mockReturnValue(
 		store
 			? {
 					__experimentalGetCurrentGlobalStylesId: () => globalStylesId,
+					__experimentalGetCurrentThemeBaseGlobalStyles: () => themeRecord,
 					getEditedEntityRecord: () => record,
 				}
 			: undefined
@@ -92,6 +100,65 @@ describe( 'waitForEditedGlobalStyles', () => {
 		mockCore( { record: false } );
 
 		const waiting = waitForEditedGlobalStyles();
+		vi.advanceTimersByTime( 10000 );
+
+		await expect( waiting ).resolves.toBeUndefined();
+	} );
+} );
+
+describe( 'waitForMergedGlobalStyles', () => {
+	beforeEach( () => vi.useFakeTimers() );
+	afterEach( () => vi.useRealTimers() );
+
+	// As the editor merges them: a preset origin the user set replaces the theme's, a border
+	// merges by key, and a background image replaces the theme's.
+	it( "puts the user's edited styles over the theme's", async () => {
+		mockCore( {
+			themeRecord: {
+				settings: { color: { palette: { default: [ 'black' ], theme: [ 'theme-1' ] } } },
+				styles: {
+					color: { text: '#000', background: '#fff' },
+					border: { radius: '4px' },
+					background: { backgroundImage: { id: 1, url: 'theme.jpg' } },
+				},
+			},
+			record: {
+				settings: { color: { palette: { theme: [ 'user-1' ] } } },
+				styles: {
+					color: { text: '#111' },
+					border: { width: '2px' },
+					background: { backgroundImage: { url: 'user.jpg' } },
+				},
+			},
+		} );
+
+		await expect( waitForMergedGlobalStyles() ).resolves.toEqual( {
+			settings: { color: { palette: { default: [ 'black' ], theme: [ 'user-1' ] } } },
+			styles: {
+				color: { text: '#111', background: '#fff' },
+				border: { radius: '4px', width: '2px' },
+				background: { backgroundImage: { url: 'user.jpg' } },
+			},
+		} );
+	} );
+
+	it.each( [
+		[ "the user's styles", { record: false } ],
+		[ "the theme's styles", { themeRecord: null } ],
+	] )( 'waits for %s to load', async ( _, notLoaded ) => {
+		mockCore( notLoaded );
+
+		const waiting = waitForMergedGlobalStyles();
+		mockCore();
+		vi.mocked( subscribe ).mock.calls[ 0 ][ 0 ]();
+
+		await expect( waiting ).resolves.toEqual( RECORD );
+	} );
+
+	it( "gives up when the theme's styles don't load in time", async () => {
+		mockCore( { themeRecord: null } );
+
+		const waiting = waitForMergedGlobalStyles();
 		vi.advanceTimersByTime( 10000 );
 
 		await expect( waiting ).resolves.toBeUndefined();

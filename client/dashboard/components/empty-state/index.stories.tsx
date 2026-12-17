@@ -1,7 +1,6 @@
 import { Meta, StoryObj } from '@storybook/react';
 import { __experimentalText as Text, Button, Icon } from '@wordpress/components';
 import { cog, layout, page, settings } from '@wordpress/icons';
-import upsellIllustration from '../../sites/hosting-feature-gated-with-callout/upsell-illustration.svg';
 import { Callout } from '../callout';
 import EmptyState from './index';
 
@@ -218,7 +217,7 @@ export const WithContainerAndCallout: Story = {
 			<EmptyState.Content>
 				<Callout
 					icon={ settings }
-					image={ upsellIllustration }
+					image="https://live.staticflickr.com/3277/2938134470_c807dc3e47_b.jpg"
 					title="Fine-tune your WordPress site"
 					description={
 						<>

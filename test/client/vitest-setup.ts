@@ -4,14 +4,13 @@ import { TextDecoder, TextEncoder } from 'node:util';
 import { Worker } from 'node:worker_threads';
 import nock from 'nock';
 import ResizeObserver from 'resize-observer-polyfill';
-import { afterAll, vi } from 'vitest';
+import { afterAll, beforeAll, vi } from 'vitest';
 
 const isJsdom = typeof window !== 'undefined';
 const testGlobals = globalThis as unknown as Record< string, unknown >;
 
-// Test helpers shared with tests still on Jest call these.
+// React Testing Library's `waitFor` only advances fake timers when it finds a global `jest`.
 testGlobals.jest = {
-	fn: vi.fn,
 	advanceTimersByTime: ( ms: number ) => vi.advanceTimersByTime( ms ),
 };
 
@@ -29,7 +28,7 @@ if ( isJsdom ) {
 	// jsdom's DOMException comes from another realm, so `instanceof Error` is false under Vitest.
 	Object.setPrototypeOf( globalThis.DOMException.prototype, Error.prototype );
 
-	// jsdom 20 has no `PointerEvent`, which Base UI constructs when a checkbox is clicked.
+	// jsdom has no `PointerEvent`, which Base UI constructs when a checkbox is clicked.
 	if ( typeof window.PointerEvent === 'undefined' ) {
 		testGlobals.PointerEvent = class PointerEvent extends window.MouseEvent {
 			pointerId: number;
@@ -41,11 +40,30 @@ if ( isJsdom ) {
 			}
 		};
 	}
+
+	// jsdom has `ontouchstart` but no `onpointerdown`, so code that picks its event by feature
+	// detection, such as the Popover's click-outside handler, takes a touch path desktop browsers don't.
+	if ( ! ( 'onpointerdown' in document ) ) {
+		Object.defineProperty( window.Document.prototype, 'onpointerdown', {
+			value: null,
+			writable: true,
+			configurable: true,
+		} );
+	}
 }
 
-if ( ! nock.isActive() ) {
+// nock patches `http` and `fetch` on import. Vitest runs no `beforeAll` or `afterAll` in a file
+// whose tests are all skipped, so activate nock in `beforeAll`, or that file's nock stays in `http`.
+// By then the test file has loaded, and if it mocked `fetch` itself, it keeps its mock.
+nock.restore();
+const unpatchedFetch = globalThis.fetch;
+beforeAll( () => {
+	const fetch = globalThis.fetch;
 	nock.activate();
-}
+	if ( fetch !== unpatchedFetch ) {
+		globalThis.fetch = fetch;
+	}
+} );
 // Fail any network requests which aren't mocked.
 nock.disableNetConnect();
 

@@ -2,6 +2,7 @@ import { siteLaunchpadQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
+import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { lock, published } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
@@ -11,8 +12,9 @@ import { wpcomLink } from '../../../../utils/link';
 import { getSiteVisibilityURL } from '../../../../utils/site-url';
 import JetpackConnectionWarningCard from '../../../components/jetpack-connection-warning-card';
 import { useAiLaunchpad } from '../../../hooks/use-ai-launchpad';
-import { useSiteIsPreview } from '../../../site-fields/plan-awaiting-checkout';
+import { useSiteIsPreview } from '../../../hooks/use-site-is-preview';
 import type { Site } from '@automattic/api-core';
+import type { MouseEvent } from 'react';
 
 const CARD_PROPS = {
 	icon: launch,
@@ -117,24 +119,31 @@ function VisibilityCardPreview( { site, shareUrl }: { site: Site; shareUrl?: str
 		<OverviewCard
 			{ ...CARD_PROPS }
 			heading={ __( 'Coming soon' ) }
-			description={ __( 'Visitors see a Coming Soon page.' ) }
-			link={ getSiteVisibilityURL( site ) }
-			action={
-				shareUrl && (
-					<Button
-						variant="primary"
-						size="compact"
-						onClick={ () => {
-							navigator.clipboard.writeText( shareUrl );
-							createSuccessNotice( __( 'Copied the share link to clipboard.' ), {
-								type: 'snackbar',
-							} );
-						} }
-					>
-						{ __( 'Copy share link' ) }
-					</Button>
-				)
+			description={
+				shareUrl
+					? createInterpolateElement(
+							__( 'Visitors see a Coming Soon page. <copyLink>Copy share link</copyLink>' ),
+							{
+								copyLink: (
+									<Button
+										style={ { fontSize: 'inherit' } }
+										variant="link"
+										onClick={ ( event: MouseEvent< HTMLButtonElement > ) => {
+											// The button sits inside the card's link: don't follow it or count a card click.
+											event.preventDefault();
+											event.stopPropagation();
+											navigator.clipboard.writeText( shareUrl );
+											createSuccessNotice( __( 'Copied the share link to clipboard.' ), {
+												type: 'snackbar',
+											} );
+										} }
+									/>
+								),
+							}
+						)
+					: __( 'Visitors see a Coming Soon page.' )
 			}
+			link={ getSiteVisibilityURL( site ) }
 		/>
 	);
 }

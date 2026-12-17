@@ -71,6 +71,11 @@
 	padding: 0;
 }
 
+/* Widen only the link-to-link gap; the gap before the dismiss button stays at --spacing. */
+.action + .action {
+	margin-inline-start: calc( var( --spacing-3 ) - var( --spacing ) );
+}
+
 .action:hover:not( :disabled ) {
 	color: var( --color-foreground );
 	opacity: 0.8;

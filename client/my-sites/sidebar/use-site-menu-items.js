@@ -4,13 +4,11 @@ import { useCurrentRoute } from 'calypso/components/route';
 import domainOnlyFallbackMenu from 'calypso/my-sites/sidebar/static-data/domain-only-fallback-menu';
 import { getAdminMenu } from 'calypso/state/admin-menu/selectors';
 import { getAdminSidebarLayout } from 'calypso/state/admin-sidebar/layout/selectors';
-import { hasDashboardOptIn } from 'calypso/state/dashboard/selectors';
 import { getShouldShowGlobalSidebar } from 'calypso/state/global-sidebar/selectors';
 import { getPluginOnSite } from 'calypso/state/plugins/installed/selectors';
 import { canAnySiteHavePlugins } from 'calypso/state/selectors/can-any-site-have-plugins';
 import { canCurrentUser } from 'calypso/state/selectors/can-current-user';
 import { getCurrentRoute } from 'calypso/state/selectors/get-current-route';
-import { hasSiteWithP2 } from 'calypso/state/selectors/has-site-with-p2';
 import isDomainOnlySite from 'calypso/state/selectors/is-domain-only-site';
 import isAtomicSite from 'calypso/state/selectors/is-site-automated-transfer';
 import isSiteWpcomStaging from 'calypso/state/selectors/is-site-wpcom-staging';
@@ -76,17 +74,11 @@ const useSiteMenuItems = ( layoutDeltaOverride, transformBaseMenu ) => {
 	const shouldShowAddOns = ! isAtomic && ! isStagingSite;
 
 	const hasSiteWithPlugins = useSelector( canAnySiteHavePlugins );
-	const showP2s = useSelector( hasSiteWithP2 );
 
 	const hasUnifiedImporter = isEnabled( 'importer/unified' );
 
-	const dashboardOptIn = useSelector( ( state ) => hasDashboardOptIn( state ) );
-
 	if ( shouldShowGlobalSidebar ) {
-		return globalSidebarMenu( {
-			showP2s: showP2s,
-			hasOptIn: dashboardOptIn,
-		} );
+		return globalSidebarMenu();
 	}
 
 	/**

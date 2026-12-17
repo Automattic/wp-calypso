@@ -21,8 +21,11 @@ export const BlockedZendeskNotice: React.FC = () => {
 	const { setShowSupportDoc } = useDispatch( HELP_CENTER_STORE );
 	const recordTracksEvent = useHelpCenterTracksEvent();
 
+	// Signed out, there's no chat for the browser to block, and the connection check doesn't run.
 	const willShowNotice =
-		! canConnectToZendesk && ( isEligibleForChat || featureConfig.chat.hasPremiumSupport );
+		!! currentUser?.ID &&
+		! canConnectToZendesk &&
+		( isEligibleForChat || featureConfig.chat.hasPremiumSupport );
 
 	useEffect( () => {
 		if ( willShowNotice ) {

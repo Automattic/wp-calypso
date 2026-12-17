@@ -1,14 +1,21 @@
-/** @jest-environment jsdom */
+/** @vitest-environment jsdom */
 import page from '@automattic/calypso-router';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { translate } from 'i18n-calypso';
+import { vi } from 'vitest';
+import {
+	rememberRequestedLink,
+	wasLinkRequested,
+} from 'calypso/state/login/magic-login/requested-links';
 import { HandleEmailedLinkForm } from '../handle-emailed-link-form';
 
-const mockIsWebAuthnSupported = jest.fn();
+const mockIsWebAuthnSupported = vi.fn();
 
-jest.mock( '@automattic/calypso-router', () => jest.fn() );
-jest.mock( '../emailed-login-link-expired', () => () => null );
-jest.mock( 'calypso/lib/webauthn', () => ( {
-	...jest.requireActual( 'calypso/lib/webauthn' ),
+vi.mock( '@automattic/calypso-router', () => ( { default: vi.fn() } ) );
+vi.mock( '../emailed-login-link-expired', () => ( { default: () => null } ) );
+vi.mock( 'calypso/lib/webauthn', async () => ( {
+	...( await vi.importActual( 'calypso/lib/webauthn' ) ),
 	isWebAuthnSupported: () => mockIsWebAuthnSupported(),
 } ) );
 
@@ -31,19 +38,19 @@ function buildInstance( props = {} ) {
 		redirectToSanitized: null,
 		oauth2Client: {},
 		wccomFrom: undefined,
-		rebootAfterLogin: jest.fn(),
-		showMagicLoginLinkExpiredPage: jest.fn(),
+		rebootAfterLogin: vi.fn(),
+		showMagicLoginLinkExpiredPage: vi.fn(),
 		...props,
 	} );
 	// We invoke lifecycle methods directly on an unmounted instance, so stub setState.
-	instance.setState = jest.fn();
+	instance.setState = vi.fn();
 	instance.state = { hasSubmitted: true, isRedirecting: false };
 	return instance;
 }
 
 describe( 'HandleEmailedLinkForm 2FA handoff', () => {
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 		mockIsWebAuthnSupported.mockReturnValue( false );
 	} );
 
@@ -180,13 +187,13 @@ describe( 'HandleEmailedLinkForm view tracking', () => {
 		oauth2Client: {},
 		initialQuery: {},
 		translate: ( text ) => text,
-		fetchMagicLoginAuthenticate: jest.fn(),
-		showMagicLoginLinkExpiredPage: jest.fn(),
-		rebootAfterLogin: jest.fn(),
+		fetchMagicLoginAuthenticate: vi.fn(),
+		showMagicLoginLinkExpiredPage: vi.fn(),
+		rebootAfterLogin: vi.fn(),
 	};
 
 	it( 'records the view event once across re-renders', () => {
-		const recordTracksEvent = jest.fn();
+		const recordTracksEvent = vi.fn();
 		const { rerender } = render(
 			<HandleEmailedLinkForm { ...baseProps } recordTracksEvent={ recordTracksEvent } />
 		);
@@ -197,12 +204,15 @@ describe( 'HandleEmailedLinkForm view tracking', () => {
 
 		expect( recordTracksEvent ).toHaveBeenCalledTimes( 1 );
 		expect( recordTracksEvent ).toHaveBeenCalledWith(
-			'calypso_login_email_link_handle_click_view'
+			'calypso_login_email_link_handle_click_view',
+			{
+				needs_confirmation: true,
+			}
 		);
 	} );
 
 	it( 'does not record the view event when the link is already expired on mount', () => {
-		const recordTracksEvent = jest.fn();
+		const recordTracksEvent = vi.fn();
 
 		render(
 			<HandleEmailedLinkForm { ...baseProps } recordTracksEvent={ recordTracksEvent } isExpired />
@@ -212,12 +222,141 @@ describe( 'HandleEmailedLinkForm view tracking', () => {
 	} );
 
 	it( 'does not record the view event when the link has no token', () => {
-		const recordTracksEvent = jest.fn();
+		const recordTracksEvent = vi.fn();
 
 		render(
 			<HandleEmailedLinkForm { ...baseProps } recordTracksEvent={ recordTracksEvent } token="" />
 		);
 
 		expect( recordTracksEvent ).not.toHaveBeenCalled();
+	} );
+} );
+
+describe( 'HandleEmailedLinkForm confirm-subscription account mismatch', () => {
+	const redirectTo =
+		'https://subscribe.wordpress.com/?key=test&email=bob%40example.com&activate=abc123';
+
+	const mismatchProps = {
+		clientId: '39911',
+		emailAddress: 'bob@example.com',
+		token: 'a-token',
+		redirectTo,
+		redirectToOriginal: redirectTo,
+		transition: true,
+		activate: 'abc123',
+		currentUser: { email: 'alice@example.com', username: 'alice' },
+		oauth2Client: {},
+		initialQuery: {},
+		translate,
+		fetchMagicLoginAuthenticate: vi.fn(),
+		showMagicLoginLinkExpiredPage: vi.fn(),
+		rebootAfterLogin: vi.fn(),
+		recordTracksEvent: vi.fn(),
+	};
+
+	beforeEach( () => {
+		vi.clearAllMocks();
+		window.localStorage.clear();
+		rememberRequestedLink( 'bob@example.com' );
+	} );
+
+	it( 'renders the mismatch warning without auto-submitting and authenticates on confirmation', async () => {
+		const user = userEvent.setup();
+
+		render( <HandleEmailedLinkForm { ...mismatchProps } /> );
+
+		expect( mismatchProps.fetchMagicLoginAuthenticate ).not.toHaveBeenCalled();
+		expect(
+			screen.getByRole( 'heading', { name: 'You’re signed in to a different account' } )
+		).toBeVisible();
+		expect( screen.getByText( /This link confirms the subscription for/ ) ).toHaveTextContent(
+			'bob@example.com'
+		);
+		expect( screen.getByText( /This link confirms the subscription for/ ) ).toHaveTextContent(
+			'alice@example.com'
+		);
+		expect( screen.getByRole( 'link', { name: 'Cancel' } ) ).toHaveAttribute( 'href', '/home' );
+
+		const switchButton = screen.getByRole( 'button', { name: 'Switch accounts and confirm' } );
+		await user.click( switchButton );
+
+		expect( mismatchProps.fetchMagicLoginAuthenticate ).toHaveBeenCalledExactlyOnceWith(
+			'a-token',
+			redirectTo,
+			null
+		);
+	} );
+
+	it( 'auto-submits when the signed-in email matches the subscription link email', () => {
+		render(
+			<HandleEmailedLinkForm
+				{ ...mismatchProps }
+				currentUser={ { email: 'Bob@Example.com', username: 'bob' } }
+			/>
+		);
+
+		expect( mismatchProps.fetchMagicLoginAuthenticate ).toHaveBeenCalledWith(
+			'a-token',
+			redirectTo,
+			null
+		);
+		expect(
+			screen.queryByRole( 'heading', { name: 'You’re signed in to a different account' } )
+		).not.toBeInTheDocument();
+	} );
+
+	it( 'logs in without a click only once per request', () => {
+		render( <HandleEmailedLinkForm { ...mismatchProps } currentUser={ null } /> );
+
+		expect( mismatchProps.fetchMagicLoginAuthenticate ).toHaveBeenCalledTimes( 1 );
+		expect( mismatchProps.recordTracksEvent ).toHaveBeenCalledWith(
+			'calypso_login_email_link_handle_click_view',
+			{ needs_confirmation: false }
+		);
+		expect( wasLinkRequested( 'bob@example.com' ) ).toBe( false );
+	} );
+
+	it( 'keeps the requested link when the URL has no token', () => {
+		render(
+			<HandleEmailedLinkForm { ...mismatchProps } currentUser={ null } token={ undefined } />
+		);
+
+		expect( mismatchProps.fetchMagicLoginAuthenticate ).not.toHaveBeenCalled();
+		expect( wasLinkRequested( 'bob@example.com' ) ).toBe( true );
+	} );
+
+	it( 'names the account on the Gravatar confirmation screen', () => {
+		window.localStorage.clear();
+
+		render(
+			<HandleEmailedLinkForm
+				{ ...mismatchProps }
+				currentUser={ null }
+				oauth2Client={ { id: 1854, icon: 'https://example.com/icon.png', title: 'Gravatar' } }
+			/>
+		);
+
+		expect( mismatchProps.fetchMagicLoginAuthenticate ).not.toHaveBeenCalled();
+		expect( screen.getByText( 'Logging in as bob@example.com' ) ).toBeVisible();
+		expect( screen.getByRole( 'button', { name: 'Continue' } ) ).toBeVisible();
+	} );
+
+	it( 'waits for a click when this browser did not request the link', async () => {
+		const user = userEvent.setup();
+		window.localStorage.clear();
+
+		render( <HandleEmailedLinkForm { ...mismatchProps } currentUser={ null } /> );
+
+		expect( mismatchProps.fetchMagicLoginAuthenticate ).not.toHaveBeenCalled();
+		const button = screen.getByRole( 'button', { name: 'Continue to WordPress.com' } );
+		expect( button ).toBeVisible();
+
+		await user.click( button );
+
+		expect( mismatchProps.fetchMagicLoginAuthenticate ).toHaveBeenCalledExactlyOnceWith(
+			'a-token',
+			redirectTo,
+			null
+		);
 	} );
 } );

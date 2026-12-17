@@ -11,6 +11,7 @@ import { dispatch, resolveSelect, select } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { store as imageStudioStore } from '../store';
 import { ImageStudioMode } from '../types';
+import { isTrustedUrl } from '../utils/parse-error-url';
 import { trackImageStudioError, trackImageStudioImageGenerated } from '../utils/tracking';
 import type { CanvasMetadata, ImageStudioActions } from '../store';
 import type { CurriedImageStudioSelectors, CoreDataDispatch } from '../types/wordpress.d';
@@ -304,7 +305,7 @@ export async function registerUpdateCanvasImageAbility(): Promise< void > {
 						addNotice(
 							notice.message,
 							'warning',
-							notice.upgrade_url
+							notice.upgrade_url && isTrustedUrl( notice.upgrade_url )
 								? [
 										{
 											label: __( 'Upgrade', __i18n_text_domain__ ),

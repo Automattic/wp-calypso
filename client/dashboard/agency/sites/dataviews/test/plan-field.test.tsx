@@ -102,6 +102,10 @@ describe( 'withPressablePlan', () => {
 } );
 
 describe( 'withFullPlanName', () => {
+	beforeEach( () => {
+		nock( API ).persist().get( '/rest/v1.2/upgrades' ).query( true ).reply( 200, [] );
+	} );
+
 	test( 'shows the full name of a WordPress.com plan', () => {
 		const PlanCell = withFullPlanName( { id: 'plan' } ).render!;
 		const site = {

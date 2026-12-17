@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { QueryClient } from '@tanstack/react-query';
 import { act, screen, waitFor } from '@testing-library/react';
@@ -14,7 +14,7 @@ import {
 	incompleteProfile,
 	makeAgencyProfile,
 	mockLeadMatchingSave,
-} from 'calypso/dashboard/agency/partner-directory/lead-matching/test/fixtures';
+} from 'calypso/dashboard/agency/lead-matching/test/fixtures';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import DashboardOverviewBody from '..';
 import type { AgencyTierId } from '@automattic/api-core';

@@ -1,0 +1,42 @@
+@import '@wordpress/base-styles/colors';
+@import '@wordpress/base-styles/variables';
+
+.site-activity-logs__event-icon {
+	color: var(--dashboard__text-muted-color);
+	fill: var(--dashboard__text-muted-color);
+	background-color: var(--wpds-color-background-surface-neutral-strong);
+	box-shadow: inset 0 0 0 1px var(--wpds-color-stroke-surface-neutral);
+	border-radius: $radius-small;
+	padding: 4px;
+	// The icon box is taller than a text line, so pull it up to sit centred on the
+	// first line rather than a few pixels below it.
+	margin-block-start: -4px;
+}
+
+.site-activity-logs__event {
+	color: var(--dashboard__text-color);
+}
+
+.site-activity-logs__event-content {
+	flex: 1 0 0;
+	flex-wrap: wrap;
+	// DataViews table cells are `white-space: nowrap`; without this, long descriptions overflow into the next columns.
+	white-space: normal;
+	overflow-wrap: anywhere;
+
+	> span {
+		color: var(--dashboard__text-muted-color);
+	}
+}
+
+.site-activity-logs__event-title {
+	font-weight: 500;
+}
+
+// Follows the event text on its line; the pill is taller than a line, so it sits on the text's middle.
+.site-activity-logs__event-badge {
+	display: inline-block;
+	margin-inline-start: 8px;
+	margin-block: -4px;
+	vertical-align: middle;
+}

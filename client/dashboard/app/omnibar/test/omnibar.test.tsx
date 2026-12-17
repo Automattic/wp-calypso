@@ -5,11 +5,12 @@
 import { omnibarAgentsManagerEnabledQuery, omnibarSiteIdQuery } from '@automattic/api-queries';
 import { getEmptyResponseCart, getEmptyResponseCartProduct } from '@automattic/shopping-cart';
 import { QueryClient } from '@tanstack/react-query';
-import { screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
+import { onTestFinished, vi } from 'vitest';
 import { render } from '../../../test-utils';
-import { dashboardLink, wpcomLink } from '../../../utils/link';
+import { dashboardLink } from '../../../utils/link';
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../context';
 import { shoppingCartManagerClient } from '../../shopping-cart';
 import OmnibarContainer from '../omnibar';
@@ -31,7 +32,6 @@ const config: AppConfig = {
 	...APP_CONTEXT_DEFAULT_CONFIG,
 	supports: {
 		...APP_CONTEXT_DEFAULT_CONFIG.supports,
-		reader: true,
 		help: true,
 		notifications: true,
 		commandPalette: true,
@@ -128,23 +128,26 @@ const dashboardAdminBarNodes = [
 	},
 	{
 		id: 'help-center',
-		title:
-			'<span title="Help Center"><svg id="help-center-icon" class="ab-icon" width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path fill="currentColor" fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm-1 16v-2h2v2h-2zm2-3v-1.141A3.991 3.991 0 0016 10a4 4 0 00-8 0h2c0-1.103.897-2 2-2s2 .897 2 2-.897 2-2 2a1 1 0 00-1 1v2h2z" /></svg><svg id="help-center-icon-with-notification" class="ab-icon" width="24" height="24" viewBox="0 0 25 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C6.477 2 2 6.477 2 12C2 17.523 6.477 22 12 22C17.523 22 22 17.523 22 12C22 6.477 17.523 2 12 2ZM13 18H11V16H13V18ZM13 13.859V15H11V13C11 12.448 11.448 12 12 12C13.103 12 14 11.103 14 10C14 8.897 13.103 8 12 8C10.897 8 10 8.897 10 10H8C8 7.791 9.791 6 12 6C14.209 6 16 7.791 16 10C16 11.862 14.722 13.413 13 13.859Z" fill="currentColor"/><circle cx="20" cy="3.5" r="4.3" fill="#e65054" stroke="#1d2327" stroke-width="2"/></svg></span>',
+		title: '',
 		parent: 'top-secondary',
 		href: 'https://wordpress.com/help?help-center=home',
 		group: false,
 		meta: {
 			menu_title: '',
 			icon: 'help',
+			title: 'Help Center',
 		},
 	},
 	{
 		id: 'notes',
 		title:
-			'<span title="Manage your notifications"><span id="wpnt-notes-unread-count" class="wpnt-loading wpn-read"></span><span class="noticon noticon-bell ab-icon"></span></span>',
+			'<span id="wpnt-notes-unread-count" class="wpnt-loading wpn-read"></span><span class="noticon noticon-bell ab-icon"></span>',
 		parent: 'top-secondary',
 		href: 'https://wordpress.com/reader/notifications',
 		group: false,
+		meta: {
+			title: 'Manage your notifications',
+		},
 	},
 	{
 		id: 'wp-logo-external',
@@ -259,14 +262,14 @@ const siteAdminBarNodes = [
 	},
 	{
 		id: 'help-center',
-		title:
-			'<span title="Help Center"><svg id="help-center-icon" class="ab-icon" width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path fill="currentColor" fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm-1 16v-2h2v2h-2zm2-3v-1.141A3.991 3.991 0 0016 10a4 4 0 00-8 0h2c0-1.103.897-2 2-2s2 .897 2 2-.897 2-2 2a1 1 0 00-1 1v2h2z" /></svg><svg id="help-center-icon-with-notification" class="ab-icon" width="24" height="24" viewBox="0 0 25 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C6.477 2 2 6.477 2 12C2 17.523 6.477 22 12 22C17.523 22 22 17.523 22 12C22 6.477 17.523 2 12 2ZM13 18H11V16H13V18ZM13 13.859V15H11V13C11 12.448 11.448 12 12 12C13.103 12 14 11.103 14 10C14 8.897 13.103 8 12 8C10.897 8 10 8.897 10 10H8C8 7.791 9.791 6 12 6C14.209 6 16 7.791 16 10C16 11.862 14.722 13.413 13 13.859Z" fill="currentColor"/><circle cx="20" cy="3.5" r="4.3" fill="#e65054" stroke="#1d2327" stroke-width="2"/></svg></span>',
+		title: '',
 		parent: 'top-secondary',
 		href: 'https://wordpress.com/help?help-center=home',
 		group: false,
 		meta: {
 			menu_title: '',
 			icon: 'help',
+			title: 'Help Center',
 		},
 	},
 	{
@@ -336,17 +339,6 @@ const siteAdminBarNodes = [
 		group: false,
 		meta: {
 			menu_title: 'Stats',
-		},
-	},
-	{
-		id: 'free-domain-upsell',
-		title:
-			'<span class="ab-icon" aria-hidden="true"><svg></svg></span><span class="ab-label">Free domain</span>',
-		parent: false,
-		href: 'https://wordpress.com/setup/domain-and-plan?siteSlug=test-site.wordpress.com&ref=omnibar-free-domain',
-		group: false,
-		meta: {
-			menu_title: 'Free domain',
 		},
 	},
 	{
@@ -421,10 +413,13 @@ const siteAdminBarNodes = [
 	{
 		id: 'notes',
 		title:
-			'<span title="Manage your notifications"><span id="wpnt-notes-unread-count" class="wpnt-loading wpn-read"></span><span class="noticon noticon-bell ab-icon"></span></span>',
+			'<span id="wpnt-notes-unread-count" class="wpnt-loading wpn-read"></span><span class="noticon noticon-bell ab-icon"></span>',
 		parent: 'top-secondary',
 		href: 'https://wordpress.com/reader/notifications',
 		group: false,
+		meta: {
+			title: 'Manage your notifications',
+		},
 	},
 	{
 		id: 'wp-logo-external',
@@ -477,7 +472,18 @@ function expectInOrder( elements: HTMLElement[] ) {
 }
 
 describe( '<Omnibar>', () => {
-	afterEach( () => nock.cleanAll() );
+	beforeEach( () => {
+		nock( 'https://public-api.wordpress.com' )
+			.persist()
+			.get( '/rest/v1.1/me' )
+			.query( true )
+			.reply( 200, { ID: 1, username: 'testuser' } );
+		nock( 'https://example.com' )
+			.persist()
+			.get( '/agents-manager/open-state' )
+			.query( true )
+			.reply( 200, {} );
+	} );
 
 	test( 'renders the dashboard admin bar on global pages', async () => {
 		const user = userEvent.setup();
@@ -549,7 +555,6 @@ describe( '<Omnibar>', () => {
 			await within( toolbar ).findByRole( 'button', {
 				name: 'Views over 48 hours. Click for more Stats.',
 			} ),
-			within( toolbar ).getByRole( 'button', { name: 'Free domain' } ),
 			within( toolbar ).getByRole( 'button', { name: 'Launch site' } ),
 			within( toolbar ).getByRole( 'button', { name: '1 update available' } ),
 			within( toolbar ).getByRole( 'button', { name: 'Open command palette' } ),
@@ -562,10 +567,6 @@ describe( '<Omnibar>', () => {
 			within( toolbar ).getByRole( 'button', { name: 'Manage your notifications' } ),
 			within( toolbar ).getByRole( 'button', { name: 'Howdy, Test User' } ),
 		] );
-		expect( within( toolbar ).getByRole( 'button', { name: 'Free domain' } ) ).toHaveAttribute(
-			'href',
-			wpcomLink( '/setup/domain-and-plan?siteSlug=test-site.wordpress.com&ref=omnibar-free-domain' )
-		);
 		expect( within( toolbar ).getByRole( 'button', { name: 'New' } ) ).toHaveAttribute(
 			'href',
 			'https://test-site.wordpress.com/wp-admin/post-new.php?post_type=post'
@@ -582,11 +583,69 @@ describe( '<Omnibar>', () => {
 		] );
 
 		await user.keyboard( '{Escape}' );
+		await waitFor( () =>
+			expect( screen.queryByRole( 'menuitem', { name: 'Visit Site' } ) ).not.toBeInTheDocument()
+		);
 		await user.hover( within( toolbar ).getByRole( 'button', { name: 'Howdy, Test User' } ) );
 
 		expect( await screen.findByRole( 'menuitem', { name: /Edit Profile/ } ) ).toHaveAttribute(
 			'href',
 			dashboardLink( '/me/account' )
 		);
+	} );
+
+	test( 'opens a menu with the keyboard instead of following its link', async () => {
+		const user = userEvent.setup();
+		mockAdminBar( '/dashboard/admin-bar', dashboardAdminBarNodes );
+		renderOmnibar();
+		const trigger = await screen.findByRole( 'button', { name: 'Howdy, Test User' } );
+		const onClick = vi.fn( ( event: MouseEvent ) => event.defaultPrevented );
+		window.addEventListener( 'click', onClick );
+		onTestFinished( () => window.removeEventListener( 'click', onClick ) );
+
+		act( () => trigger.focus() );
+		await user.keyboard( '{Enter}' );
+
+		await waitFor( () =>
+			expect( screen.getByRole( 'menuitem', { name: /Edit Profile/ } ) ).toHaveFocus()
+		);
+		expect( onClick ).toHaveReturnedWith( true );
+
+		await user.keyboard( '{Escape}' );
+		await waitFor( () => expect( trigger ).toHaveFocus() );
+	} );
+
+	test( 'gives the focus back when the pointer leaves a menu', async () => {
+		const user = userEvent.setup();
+		mockAdminBar( '/dashboard/admin-bar', dashboardAdminBarNodes );
+		const field = document.body.appendChild( document.createElement( 'input' ) );
+		onTestFinished( () => field.remove() );
+		renderOmnibar();
+		const trigger = await screen.findByRole( 'button', { name: 'Howdy, Test User' } );
+		act( () => field.focus() );
+
+		await user.hover( trigger );
+		expect( await screen.findByRole( 'menu' ) ).toBeVisible();
+		await user.unhover( trigger );
+
+		await waitFor( () => expect( screen.queryByRole( 'menu' ) ).not.toBeInTheDocument() );
+		expect( field ).toHaveFocus();
+	} );
+
+	test( 'leaves the page clickable while the pointer rests on a menu', async () => {
+		// Some clicks don't move the pointer first, such as those of E2E tests and voice control.
+		const user = userEvent.setup( { skipHover: true } );
+		mockAdminBar( '/dashboard/admin-bar', dashboardAdminBarNodes );
+		const pageButton = document.body.appendChild( document.createElement( 'button' ) );
+		const onClick = vi.fn();
+		pageButton.addEventListener( 'click', onClick );
+		onTestFinished( () => pageButton.remove() );
+		renderOmnibar();
+
+		await user.hover( await screen.findByRole( 'button', { name: 'Howdy, Test User' } ) );
+		expect( await screen.findByRole( 'menu' ) ).toBeVisible();
+		await user.click( pageButton );
+
+		expect( onClick ).toHaveBeenCalledTimes( 1 );
 	} );
 } );

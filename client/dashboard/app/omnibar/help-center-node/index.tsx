@@ -2,15 +2,22 @@ import { omnibarSiteIdQuery } from '@automattic/api-queries';
 import { withSiteContext } from '@automattic/calypso-analytics';
 import { parseAdminBarNodeTitle } from '@automattic/omnibar';
 import { useQuery } from '@tanstack/react-query';
+import { Icon, help } from '@wordpress/icons';
+import clsx from 'clsx';
 import { useCallback, useEffect } from 'react';
 import { useAnalytics } from '../../analytics';
 import { useHelpCenter } from '../../help-center';
-import { adminBarIcon } from '../admin-bar-icon';
 import type { AdminBarNode, OmnibarNode } from '@automattic/omnibar';
 
 import './style.scss';
 
-function HelpCenterIcon( { name, sectionName }: { name?: string; sectionName?: string } ) {
+function HelpCenterIcon( {
+	sectionName,
+	hasUnread,
+}: {
+	sectionName?: string;
+	hasUnread: boolean;
+} ) {
 	const { recordTracksEvent } = useAnalytics();
 	const { data: omnibarSiteId } = useQuery( omnibarSiteIdQuery() );
 
@@ -32,11 +39,16 @@ function HelpCenterIcon( { name, sectionName }: { name?: string; sectionName?: s
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [ sectionName ] );
 
-	return adminBarIcon( name, 'omnibar__help-icon' );
+	return (
+		<span className={ clsx( 'omnibar__help-icon', hasUnread && 'omnibar__help-icon--unread' ) }>
+			<Icon icon={ help } />
+		</span>
+	);
 }
 
 export function useHelpCenterNodeBuilder( { sectionName }: { sectionName?: string } ) {
-	const { isShown: isHelpCenterShown, setShowHelpCenter } = useHelpCenter();
+	const { isShown: isHelpCenterShown, unreadCount, setShowHelpCenter } = useHelpCenter();
+	const hasUnread = unreadCount > 0;
 
 	const nodeBuilder = useCallback(
 		( adminBarNode: AdminBarNode ): Partial< OmnibarNode > => {
@@ -48,13 +60,11 @@ export function useHelpCenterNodeBuilder( { sectionName }: { sectionName?: strin
 				title: menuTitle,
 				tooltip: menuTitle ?? tooltip,
 				href: undefined,
-				icon: (
-					<HelpCenterIcon name={ adminBarNode.meta?.icon ?? 'help' } sectionName={ sectionName } />
-				),
+				icon: <HelpCenterIcon sectionName={ sectionName } hasUnread={ hasUnread } />,
 				onClick: () => setShowHelpCenter( ! isHelpCenterShown ),
 			};
 		},
-		[ sectionName, isHelpCenterShown, setShowHelpCenter ]
+		[ sectionName, hasUnread, isHelpCenterShown, setShowHelpCenter ]
 	);
 
 	return { nodeBuilder };

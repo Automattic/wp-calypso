@@ -30,7 +30,7 @@ export const usePaymentDetailsQuery = ( paymentId: number ) => {
 			if ( selectedSiteId && paymentId ) {
 				return await requestDSP< DetailedPayment >(
 					selectedSiteId,
-					`/payments/${ paymentId }`,
+					`/payments/${ encodeURIComponent( paymentId ) }`,
 					'GET',
 					undefined,
 					'1.1'

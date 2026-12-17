@@ -1,21 +1,21 @@
 import { type Request } from 'express';
-import superagent, { type SuperAgentRequest } from 'superagent';
+import { type Mock, vi } from 'vitest';
 import analytics from '../index';
 
 describe( 'Server-Side Analytics', () => {
 	describe( 'tracks.recordEvent', () => {
 		beforeAll( () => {
-			jest.spyOn( superagent, 'get' ).mockReturnValue( { end: () => {} } as SuperAgentRequest );
-			jest.useFakeTimers();
-			jest.setSystemTime( 1704067200000 );
+			vi.spyOn( globalThis, 'fetch' ).mockResolvedValue( new Response( null ) );
+			vi.useFakeTimers();
+			vi.setSystemTime( 1704067200000 );
 		} );
 
 		afterAll( () => {
-			jest.useRealTimers();
+			vi.useRealTimers();
 		} );
 
 		afterEach( () => {
-			( superagent.get as jest.Mock ).mockClear();
+			( globalThis.fetch as Mock ).mockClear();
 		} );
 
 		const req = {
@@ -37,8 +37,8 @@ describe( 'Server-Side Analytics', () => {
 		test( 'sends an HTTP request to the tracks URL', () => {
 			analytics.tracks.recordEvent( 'calypso_test', { a: 'foo' }, req );
 
-			expect( superagent.get ).toHaveBeenCalled();
-			const url = new URL( ( superagent.get as jest.Mock ).mock.calls[ 0 ][ 0 ] );
+			expect( globalThis.fetch ).toHaveBeenCalled();
+			const url = new URL( ( globalThis.fetch as Mock ).mock.calls[ 0 ][ 0 ] );
 			expect( url.origin ).toBe( 'http://pixel.wp.com' );
 			expect( url.pathname ).toBe( '/t.gif' );
 			expect( url.searchParams.get( '_en' ) ).toBe( 'calypso_test' );
@@ -66,8 +66,8 @@ describe( 'Server-Side Analytics', () => {
 			} as Request;
 			analytics.tracks.recordEvent( 'calypso_user_test', { b: 'bar' }, reqWithCookie );
 
-			expect( superagent.get ).toHaveBeenCalled();
-			const url = new URL( ( superagent.get as jest.Mock ).mock.calls[ 0 ][ 0 ] );
+			expect( globalThis.fetch ).toHaveBeenCalled();
+			const url = new URL( ( globalThis.fetch as Mock ).mock.calls[ 0 ][ 0 ] );
 			expect( url.origin ).toBe( 'http://pixel.wp.com' );
 			expect( url.pathname ).toBe( '/t.gif' );
 			expect( url.searchParams.get( '_en' ) ).toBe( 'calypso_user_test' );
@@ -96,8 +96,8 @@ describe( 'Server-Side Analytics', () => {
 			} as unknown as Request;
 			analytics.tracks.recordEvent( 'calypso_query_test', { c: 'baz' }, reqWithQuery );
 
-			expect( superagent.get ).toHaveBeenCalled();
-			const url = new URL( ( superagent.get as jest.Mock ).mock.calls[ 0 ][ 0 ] );
+			expect( globalThis.fetch ).toHaveBeenCalled();
+			const url = new URL( ( globalThis.fetch as Mock ).mock.calls[ 0 ][ 0 ] );
 			expect( url.origin ).toBe( 'http://pixel.wp.com' );
 			expect( url.pathname ).toBe( '/t.gif' );
 			expect( url.searchParams.get( '_en' ) ).toBe( 'calypso_query_test' );
@@ -118,8 +118,8 @@ describe( 'Server-Side Analytics', () => {
 		test( 'omits an undefined event property', () => {
 			analytics.tracks.recordEvent( 'calypso_test', { a: undefined }, req );
 
-			expect( superagent.get ).toHaveBeenCalled();
-			const url = new URL( ( superagent.get as jest.Mock ).mock.calls[ 0 ][ 0 ] );
+			expect( globalThis.fetch ).toHaveBeenCalled();
+			const url = new URL( ( globalThis.fetch as Mock ).mock.calls[ 0 ][ 0 ] );
 			expect( url.searchParams.get( 'a' ) ).toBeNull();
 		} );
 	} );

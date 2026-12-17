@@ -1,8 +1,10 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
 import { waitFor } from '@testing-library/react';
 import { resolveSelect } from '@wordpress/data';
+import { type Mock, vi } from 'vitest';
 import { clearSignupCompleteFlowName, clearSignupCompleteSlug } from 'calypso/signup/storageUtils';
 import { STEPS } from '../../../internals/steps';
 import { ProcessingResult } from '../../../internals/steps-repository/processing-step/constants';
@@ -10,11 +12,12 @@ import { runFlowNavigation } from '../../../test/helpers';
 import newsletterFlow from '../newsletter';
 
 // Spreading the real module drops its getters, which the data stores need when they register.
-jest.mock( '@wordpress/data', () => {
-	const actual = jest.requireActual( '@wordpress/data' );
-	const resolveSelect = jest.fn();
+vi.mock( '@wordpress/data', async () => {
+	const actual = await vi.importActual< typeof import( '@wordpress/data' ) >( '@wordpress/data' );
+	const resolveSelect = vi.fn();
 	return new Proxy( actual, {
-		get: ( target, key ) => ( key === 'resolveSelect' ? resolveSelect : target[ key ] ),
+		get: ( target, key ) =>
+			key === 'resolveSelect' ? resolveSelect : target[ key as keyof typeof target ],
 	} );
 } );
 
@@ -22,41 +25,24 @@ const ADMIN_URL = 'https://example.wordpress.com/wp-admin/';
 const SITE_SETUP_URL = `${ ADMIN_URL }admin.php?page=site-setup-wp-admin`;
 
 const mockSite = ( options?: Record< string, unknown > ) =>
-	( resolveSelect as jest.Mock ).mockReturnValue( {
-		getSite: jest.fn().mockResolvedValue( options ? { options } : undefined ),
+	( resolveSelect as Mock ).mockReturnValue( {
+		getSite: vi.fn().mockResolvedValue( options ? { options } : undefined ),
 	} );
 
 const runNavigation = ( options: Parameters< typeof runFlowNavigation >[ 1 ] ) =>
 	runFlowNavigation( newsletterFlow, options, 'forward' );
 
 describe( 'Newsletter Flow', () => {
-	const originalLocation = window.location;
-
-	beforeAll( () => {
-		Object.defineProperty( window, 'location', {
-			value: {
-				...originalLocation,
-				assign: jest.fn(),
-				replace: jest.fn(),
-				href: 'https://wordpress.com/setup/newsletter',
-			},
-			writable: true,
-			configurable: true,
-		} );
-	} );
-
-	afterAll( () => {
-		Object.defineProperty( window, 'location', {
-			value: originalLocation,
-			writable: true,
-			configurable: true,
-		} );
-	} );
-
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 		clearSignupCompleteSlug();
 		clearSignupCompleteFlowName();
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+		vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
+	} );
+
+	afterEach( () => {
+		vi.restoreAllMocks();
 	} );
 
 	describe( 'after creating the site', () => {
@@ -73,7 +59,7 @@ describe( 'Newsletter Flow', () => {
 			} );
 
 			await waitFor( () =>
-				expect( window.location.assign ).toHaveBeenCalledWith( SITE_SETUP_URL )
+				expect( browserLocation.assign ).toHaveBeenCalledWith( SITE_SETUP_URL )
 			);
 		} );
 
@@ -91,11 +77,27 @@ describe( 'Newsletter Flow', () => {
 			} );
 
 			await waitFor( () =>
-				expect( window.location.assign ).toHaveBeenCalledWith(
+				expect( browserLocation.assign ).toHaveBeenCalledWith(
 					`/checkout/example.wordpress.com?redirect_to=${ encodeURIComponent(
 						SITE_SETUP_URL
 					) }&signup=1`
 				)
+			);
+		} );
+
+		it( 'celebrates a launch from the Launchpad on the site’s Dashboard', () => {
+			runNavigation( {
+				from: STEPS.PROCESSING,
+				dependencies: {
+					processingResult: ProcessingResult.SUCCESS,
+					siteId: 123,
+					siteSlug: 'example.wordpress.com',
+					goToHome: true,
+				},
+			} );
+
+			expect( browserLocation.replace ).toHaveBeenCalledWith(
+				'https://example.wordpress.com/wp-admin/?celebrate-launch=true'
 			);
 		} );
 
@@ -112,7 +114,7 @@ describe( 'Newsletter Flow', () => {
 			} );
 
 			await waitFor( () =>
-				expect( window.location.assign ).toHaveBeenCalledWith( '/home/example.wordpress.com' )
+				expect( browserLocation.assign ).toHaveBeenCalledWith( '/home/example.wordpress.com' )
 			);
 		} );
 
@@ -124,7 +126,7 @@ describe( 'Newsletter Flow', () => {
 				dependencies: { processingResult: ProcessingResult.SUCCESS, siteId: 123 },
 			} );
 
-			await waitFor( () => expect( window.location.assign ).toHaveBeenCalledWith( '/home/123' ) );
+			await waitFor( () => expect( browserLocation.assign ).toHaveBeenCalledWith( '/home/123' ) );
 		} );
 
 		it.each( [
@@ -135,7 +137,7 @@ describe( 'Newsletter Flow', () => {
 			const destination = runNavigation( { from: STEPS.PROCESSING, dependencies } );
 
 			expect( destination ).toMatchDestination( { step: STEPS.ERROR, query: null } );
-			expect( window.location.assign ).not.toHaveBeenCalled();
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
 		} );
 	} );
 } );

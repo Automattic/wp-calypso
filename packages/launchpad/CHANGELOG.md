@@ -1,10 +1,14 @@
 # Changelog
 
-## Unreleased
+## 2.0.0
 
-- Breaking: Require `@wordpress/api-fetch` ^8.2.0, `@wordpress/base-styles` ^15.1.0, `@wordpress/components` ^45.0.0, `@wordpress/i18n` ^7.2.0, `@wordpress/ui` ^0.27.0 and `@wordpress/url` ^5.2.0.
+- Breaking: Require `@automattic/i18n-utils` ^2.0.0, which no longer installs `@automattic/calypso-config`.
+- When a `manage_subscribers` task comes without a `calypso_path`, link it to the Subscribers tab of the site's wp-admin Newsletter page instead of Calypso's Subscribers screen.
+- When a `customize_welcome_message` task comes without a `calypso_path`, open the wp-admin Newsletter page on its Settings tab.
+- Add the `@automattic/newsletter-urls` dependency, which builds those links.
+- Breaking: Require `@wordpress/api-fetch` ^8.3.0, `@wordpress/base-styles` ^15.2.0, `@wordpress/components` ^45.1.0, `@wordpress/i18n` ^7.3.0, `@wordpress/ui` ^0.28.0 and `@wordpress/url` ^5.3.0.
 - Set `color` alongside `fill` on completed and hovered checklist checkmarks and chevrons, so icons drawn with `currentColor` (such as stroke-drawn `@wordpress/icons`) keep their green and accent colors.
-- Require `@wordpress/icons` ^21.0.0, whose icons are drawn with strokes that take their color from `color` rather than `fill`.
+- Require `@wordpress/icons` ^21.1.0, whose icons are drawn with strokes that take their color from `color` rather than `fill`.
 
 ## 1.3.1
 

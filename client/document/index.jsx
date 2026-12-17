@@ -31,9 +31,9 @@ import { WooTopBarLogo } from 'calypso/landing/stepper/declarative-flow/internal
 import isA8CForAgencies from 'calypso/lib/a8c-for-agencies/is-a8c-for-agencies';
 import { isGravPoweredOAuth2Client, isWooOAuth2Client } from 'calypso/lib/oauth2-clients';
 import { getCachedRuntimeStyles } from 'calypso/server/render/runtime-styles';
-import { jsonStringifyForHtml } from 'calypso/server/sanitize';
+import { jsonLdStringifyForHtml, jsonStringifyForHtml } from 'calypso/server/sanitize';
 import { initialClientsData, gravatarClientData } from 'calypso/state/oauth2-clients/reducer';
-import { isBilmurEnabled, getBilmurUrl, isBilmurSpaEnabled } from './utils/bilmur';
+import { isBilmurSpaEnabled, getCalypsoApp } from './utils/bilmur';
 import { chunkCssLinks } from './utils/chunk';
 
 class Document extends Component {
@@ -75,6 +75,7 @@ class Document extends Component {
 			sectionGroup,
 			sectionName,
 			storeSandboxHelper,
+			structuredData,
 			blackboxHelper,
 			subscriptionManagementSubkey,
 			target,
@@ -126,7 +127,7 @@ class Document extends Component {
 				? `var localeFromRoute = ${ jsonStringifyForHtml( params.lang ?? '' ) };\n`
 				: '' );
 
-		const hasBilmurSpa = isBilmurSpaEnabled( entrypointName );
+		const calypsoApp = getCalypsoApp( entrypointName );
 
 		const isDashboardSection =
 			sectionName === DOTCOM_DASHBOARD_SECTION_DEFINITION.name ||
@@ -205,21 +206,31 @@ class Document extends Component {
 					{ head.metas.map( ( props, index ) => (
 						<meta { ...props } key={ index } />
 					) ) }
-					{ /* `bilmur` and `bilmur-spa` look their configuration up by this `id`. */ }
-					{ ( hasBilmurSpa || isBilmurEnabled() ) && (
+					{ /* `bilmur-spa` looks its configuration up by this `id`. */ }
+					{ isBilmurSpaEnabled() && (
 						<meta
 							id="bilmur"
 							property="bilmur:data"
 							content=""
 							data-provider="wordpress.com"
 							data-service="calypso"
-							data-customproperties={ `{"route_name": "${ sectionName }"}` }
+							data-customproperties={ `{"calypso_app": "${ calypsoApp }"}` }
 							data-site-tz="Etc/UTC"
 						/>
 					) }
 					{ head.links.map( ( props, index ) => (
 						<link { ...props } key={ index } />
 					) ) }
+					{ structuredData && (
+						<script
+							type="application/ld+json"
+							// eslint-disable-next-line react/no-danger
+							dangerouslySetInnerHTML={ { __html: jsonLdStringifyForHtml( structuredData ) } }
+						/>
+					) }
+					{ useViteDevServer && renderedLayout && (
+						<HideUntilStyled inlineScriptNonce={ inlineScriptNonce } />
+					) }
 					{ chunkCssLinks( entrypoint, shouldUseRtlCss ) }
 					{ chunkCssLinks( chunkFiles, shouldUseRtlCss ) }
 					{ chunkFiles.js.map( ( chunk ) => (
@@ -251,6 +262,7 @@ class Document extends Component {
 							<InitialOmnibar
 								user={ user }
 								homeIcon={ dashboard === 'a4a' ? <A4AOmnibarHomeIcon /> : undefined }
+								isSupportSession={ isSupportSession }
 							/>
 						</div>
 					) }
@@ -322,14 +334,6 @@ class Document extends Component {
 							/>
 						) ) }
 
-					{
-						// If `bilmur-spa` is enabled, it handles hard navigation data
-						// reporting itself, and we shouldn't load `bilmur`.
-					 }
-					{ ! hasBilmurSpa && isBilmurEnabled() && (
-						<script nonce={ inlineScriptNonce } defer src={ getBilmurUrl() } />
-					) }
-
 					{ entrypoint?.language?.manifest && (
 						<script nonce={ inlineScriptNonce } src={ entrypoint.language.manifest } />
 					) }
@@ -396,6 +400,42 @@ class Document extends Component {
 		);
 	}
 }
+
+/**
+ * Vite injects a section's styles as its modules run, so server-rendered markup would paint
+ * unstyled until then. This hides the markup until the client calls
+ * `revealServerRenderedMarkup()`. It shows anyway if the page throws or one of its entries fails
+ * to load, or if the client still hasn't rendered 10 seconds after the entries ran. Failed
+ * third-party scripts and rejected promises don't count: an ad blocker causes both on every load.
+ * Without JavaScript, nothing is hidden.
+ */
+function HideUntilStyled( { inlineScriptNonce } ) {
+	const script = `
+		( function () {
+			var root = document.documentElement;
+			function reveal() {
+				root.removeAttribute( 'data-calypso-unstyled' );
+			}
+			root.setAttribute( 'data-calypso-unstyled', '' );
+			addEventListener( 'DOMContentLoaded', function () {
+				setTimeout( reveal, 10000 );
+			} );
+			addEventListener( 'error', function ( event ) {
+				if ( event instanceof ErrorEvent || event.target.type === 'module' ) {
+					reveal();
+				}
+			}, true );
+		} )();
+	`;
+	return (
+		<>
+			<style>{ '[data-calypso-unstyled] #wpcom { opacity: 0; }' }</style>
+			{ /* eslint-disable-next-line react/no-danger */ }
+			<script nonce={ inlineScriptNonce } dangerouslySetInnerHTML={ { __html: script } } />
+		</>
+	);
+}
+
 function LoadingPlaceholder( {
 	app,
 	dashboard,

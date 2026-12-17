@@ -1,6 +1,6 @@
 {
 	"extends": [ "@wordpress/stylelint-config/scss" ],
-	"plugins": [ "@signal-noise/stylelint-scales" ],
+	"plugins": [ "./build-tools/stylelint/scales.mjs" ],
 	"reportInvalidScopeDisables": true,
 	"reportNeedlessDisables": true,
 	"rules": {

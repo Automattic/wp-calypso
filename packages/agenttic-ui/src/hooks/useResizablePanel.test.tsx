@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { animate, frame, useMotionValue } from 'framer-motion';
+import { animate, frame, useMotionValue } from 'motion/react';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -12,8 +12,8 @@ import {
 import type { ChatSize } from '../types';
 
 // Spy on animate while keeping the real implementation so the springs still run.
-vi.mock( 'framer-motion', async ( importOriginal ) => {
-	const actual = await importOriginal< typeof import( 'framer-motion' ) >();
+vi.mock( 'motion/react', async ( importOriginal ) => {
+	const actual = await importOriginal< typeof import( 'motion/react' ) >();
 	return { ...actual, animate: vi.fn( actual.animate ) };
 } );
 const animateSpy = vi.mocked( animate );

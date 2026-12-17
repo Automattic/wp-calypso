@@ -1,13 +1,15 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
+import { vi } from 'vitest';
+import { consumeDirectInstallToken } from 'calypso/my-sites/marketplace/pages/marketplace-product-install/direct-install-token';
 import flows from 'calypso/signup/config/flows';
 import mockedFlows from './fixtures/flows';
 
 describe( 'Signup Flows Configuration', () => {
 	describe( 'getFlow', () => {
 		beforeAll( () => {
-			jest.spyOn( flows, 'getFlows' ).mockReturnValue( mockedFlows );
+			vi.spyOn( flows, 'getFlows' ).mockReturnValue( mockedFlows );
 		} );
 
 		test( 'should return the full flow when the user is not logged in', () => {
@@ -21,7 +23,7 @@ describe( 'Signup Flows Configuration', () => {
 
 	describe( 'excludeSteps', () => {
 		beforeAll( () => {
-			jest.spyOn( flows, 'getFlows' ).mockReturnValue( mockedFlows );
+			vi.spyOn( flows, 'getFlows' ).mockReturnValue( mockedFlows );
 		} );
 
 		afterAll( () => {
@@ -36,7 +38,7 @@ describe( 'Signup Flows Configuration', () => {
 
 	describe( 'site-selected destination', () => {
 		beforeAll( () => {
-			jest.restoreAllMocks();
+			vi.restoreAllMocks();
 		} );
 
 		const getDestination = ( dependencies, localeSlug ) =>
@@ -91,26 +93,122 @@ describe( 'Signup Flows Configuration', () => {
 				} )
 			).toBe( '/sites/example.com' );
 		} );
+
+		test.each( [
+			[ 'the new site', 'https://example.com/wp-admin/' ],
+			[ 'WordPress.com', 'https://wordpress.com/home/example.com' ],
+			[ 'a WordPress.com subdomain', 'https://example.wordpress.com/wp-admin/' ],
+		] )( 'follows a redirect_to on %s', ( _label, redirect_to ) => {
+			expect(
+				getDestination( {
+					siteSlug: 'example.com',
+					redirect_to,
+					cartItems: [ { product_slug: 'personal-bundle' } ],
+				} )
+			).toBe( redirect_to );
+		} );
+
+		test.each( [
+			'javascript:alert(document.domain)',
+			'data:text/html,<script>alert(1)</script>',
+			'https://evil.example/',
+			'//evil.example/',
+			'/\\evil.example/',
+		] )( 'ignores the unsafe redirect_to %s', ( redirect_to ) => {
+			expect(
+				getDestination( {
+					siteSlug: 'example.com',
+					redirect_to,
+					cartItems: [ { product_slug: 'personal-bundle' } ],
+				} )
+			).toBe( '/setup/onboarding/post-checkout-onboarding?siteSlug=example.com&ref=site-selected' );
+		} );
+	} );
+
+	describe( 'free destination', () => {
+		const getDestination = ( dependencies ) =>
+			flows
+				.getFlows()
+				.free.destination( { flowName: 'free', siteSlug: 'example.com', ...dependencies } );
+
+		test( 'ignores a javascript: redirect_to', () => {
+			expect( getDestination( { redirect_to: 'javascript:alert(document.domain)' } ) ).toBe(
+				getDestination( {} )
+			);
+		} );
+	} );
+
+	describe( 'account destination', () => {
+		const getDestination = ( dependencies ) => flows.getFlows().account.destination( dependencies );
+
+		test.each( [
+			[
+				'a custom domain in redirect',
+				{ redirect: 'https://example.com/post/' },
+				'https://example.com/post/',
+			],
+			[ 'a javascript: redirect', { redirect: 'javascript:alert(document.domain)' }, '/' ],
+			[
+				'a javascript: oauth2_redirect on the public API host',
+				{ oauth2_redirect: 'javascript://public-api.wordpress.com/%0Aalert(document.domain)' },
+				'/',
+			],
+		] )( 'with %s', ( _label, dependencies, expected ) => {
+			expect( getDestination( dependencies ) ).toBe( expected );
+		} );
+	} );
+
+	describe( 'with-plugin destination', () => {
+		beforeAll( () => {
+			vi.restoreAllMocks();
+		} );
+		beforeEach( () => {
+			window.sessionStorage.clear();
+		} );
+
+		const getDestination = ( dependencies ) =>
+			flows.getFlows()[ 'with-plugin' ].destination( dependencies );
+
+		test( 'sends a free plugin to its installation page with a stored direct-install token', () => {
+			const destination = new URL(
+				getDestination( { siteSlug: 'example.com', pluginParameter: 'mailpoet' } ),
+				'https://wordpress.com'
+			);
+
+			expect( destination.pathname ).toBe( '/marketplace/plugin/mailpoet/install/example.com' );
+			const token = destination.searchParams.get( 'directInstall' );
+			expect( token ).not.toBe( '1' );
+			expect( consumeDirectInstallToken( token ) ).toBe( true );
+		} );
+
+		test( 'sends a plugin with a billing period to the thank-you page', () => {
+			expect(
+				getDestination( {
+					siteSlug: 'example.com',
+					pluginParameter: 'sensei-pro',
+					pluginBillingPeriod: 'ANNUALLY',
+				} )
+			).toBe( '/marketplace/thank-you/example.com?plugins=sensei-pro' );
+		} );
 	} );
 
 	describe( 'filterDestination with checkout URLs', () => {
 		// Mock the required modules
 		beforeAll( () => {
 			// Mock getQueryArgs to return empty object
-			jest.doMock( 'calypso/lib/query-args', () => ( {
+			vi.doMock( 'calypso/lib/query-args', () => ( {
 				getQueryArgs: () => ( {} ),
 			} ) );
 
 			// Mock pathToUrl to return the path as-is
-			jest.doMock( 'calypso/lib/url', () => ( {
-				addQueryArgs: jest.requireActual( 'calypso/lib/url' ).addQueryArgs,
+			vi.doMock( 'calypso/lib/url', async () => ( {
+				addQueryArgs: ( await vi.importActual( 'calypso/lib/url' ) ).addQueryArgs,
 				pathToUrl: ( path ) => `https://wordpress.com${ path }`,
 			} ) );
 		} );
 
 		test( 'should not add celebrateLaunch=true to the checkout back URL', () => {
-			const flowsModule = require( 'calypso/signup/config/flows' );
-			const { filterDestination } = flowsModule.default;
+			const { filterDestination } = flows;
 
 			const dependencies = {
 				siteSlug: 'test-site',
@@ -130,8 +228,7 @@ describe( 'Signup Flows Configuration', () => {
 		test( 'should return to the plans grid with the plugin params for the with-plugin flow', () => {
 			// getQueryArgs is mocked to return {} above, so this also guards that the params come
 			// from the dependency store rather than the (empty) current URL query.
-			const flowsModule = require( 'calypso/signup/config/flows' );
-			const { filterDestination } = flowsModule.default;
+			const { filterDestination } = flows;
 
 			const dependencies = {
 				siteSlug: 'test-site',
@@ -150,8 +247,7 @@ describe( 'Signup Flows Configuration', () => {
 		} );
 
 		test( 'should return to My Home instead of the post-checkout step for the site-selected flow', () => {
-			const flowsModule = require( 'calypso/signup/config/flows' );
-			const { filterDestination } = flowsModule.default;
+			const { filterDestination } = flows;
 
 			const dependencies = {
 				siteSlug: 'test-site',
@@ -176,8 +272,7 @@ describe( 'Signup Flows Configuration', () => {
 		test( 'should still include an empty billing_period for a free plugin', () => {
 			// A free plugin has no billing period, but billing_period is a required query dependency,
 			// so the back URL must still carry it (empty) or the flow controller rejects the URL.
-			const flowsModule = require( 'calypso/signup/config/flows' );
-			const { filterDestination } = flowsModule.default;
+			const { filterDestination } = flows;
 
 			const dependencies = {
 				siteSlug: 'test-site',

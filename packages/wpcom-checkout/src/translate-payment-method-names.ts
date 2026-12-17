@@ -20,8 +20,6 @@ export function translateWpcomPaymentMethodToCheckoutPaymentMethod(
 			return 'ebanx';
 		case 'WPCOM_Billing_PayPal_Direct':
 			return 'paypal-direct';
-		case 'WPCOM_Billing_PayPal_Express':
-			return 'paypal-express';
 		case 'WPCOM_Billing_PayPal_PPCP':
 			// NOTE: we cannot use the key `paypal` because composite-checkout
 			// ends up using this as an `id`, which overwrites `window.paypal`
@@ -51,6 +49,8 @@ export function translateWpcomPaymentMethodToCheckoutPaymentMethod(
 			return 'stripe-blik';
 		case 'WPCOM_Billing_Stripe_Wallet':
 			return 'stripe-wallet';
+		case 'WPCOM_Billing_Stripe_Gopay':
+			return 'stripe-gopay';
 		default:
 			throw new Error( `Unknown payment method '${ paymentMethod }'` );
 	}
@@ -79,8 +79,6 @@ export function translateCheckoutPaymentMethodToWpcomPaymentMethod(
 			return 'WPCOM_Billing_Ebanx';
 		case 'paypal-direct':
 			return 'WPCOM_Billing_PayPal_Direct';
-		case 'paypal-express':
-			return 'WPCOM_Billing_PayPal_Express';
 		case 'paypal-js':
 			return 'WPCOM_Billing_PayPal_PPCP';
 		case 'stripe':
@@ -109,6 +107,8 @@ export function translateCheckoutPaymentMethodToWpcomPaymentMethod(
 			return 'WPCOM_Billing_Stripe_Blik';
 		case 'stripe-wallet':
 			return 'WPCOM_Billing_Stripe_Wallet';
+		case 'stripe-gopay':
+			return 'WPCOM_Billing_Stripe_Gopay';
 	}
 	return null;
 }
@@ -121,7 +121,6 @@ export function readWPCOMPaymentMethodClass( slug: string ): WPCOMPaymentMethod 
 		case 'WPCOM_Billing_Ebanx_Redirect_Brazil_Pix':
 		case 'WPCOM_Billing_Ebanx_Redirect_Brazil_Pix_Automatico':
 		case 'WPCOM_Billing_PayPal_Direct':
-		case 'WPCOM_Billing_PayPal_Express':
 		case 'WPCOM_Billing_PayPal_PPCP':
 		case 'WPCOM_Billing_Stripe_Payment_Method':
 		case 'WPCOM_Billing_Stripe_Alipay':
@@ -134,6 +133,7 @@ export function readWPCOMPaymentMethodClass( slug: string ): WPCOMPaymentMethod 
 		case 'WPCOM_Billing_Stripe_Upi':
 		case 'WPCOM_Billing_Stripe_Blik':
 		case 'WPCOM_Billing_Stripe_Wallet':
+		case 'WPCOM_Billing_Stripe_Gopay':
 			return slug;
 	}
 	return null;
@@ -154,7 +154,6 @@ export function readCheckoutPaymentMethodSlug( slug: string ): CheckoutPaymentMe
 		case 'pix':
 		case 'pix_automatico':
 		case 'paypal-direct':
-		case 'paypal-express':
 		case 'paypal-js':
 		case 'card':
 		case 'stripe':
@@ -171,6 +170,7 @@ export function readCheckoutPaymentMethodSlug( slug: string ): CheckoutPaymentMe
 		case 'stripe-upi':
 		case 'stripe-blik':
 		case 'stripe-wallet':
+		case 'stripe-gopay':
 			return slug;
 		case 'apple-pay':
 		case 'google-pay':
@@ -207,11 +207,11 @@ export function isRedirectPaymentMethod( slug: CheckoutPaymentMethodSlug ): bool
 		'bancontact',
 		'eps',
 		'ideal',
-		'paypal-express',
 		'paypal-js',
 		'p24',
 		'stripe-blik',
 		'stripe-upi',
+		'stripe-gopay',
 		'wechat',
 	];
 	return redirectPaymentMethods.includes( slug );

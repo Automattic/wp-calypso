@@ -1,20 +1,21 @@
-/** @jest-environment jsdom */
+/** @vitest-environment jsdom */
 import { getPlan, PLAN_PERSONAL } from '@automattic/calypso-products';
+import { browserLocation } from '@automattic/calypso-url';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { vi } from 'vitest';
 import { ThemeTierBadgeContextProvider } from '../theme-tier-badge-context';
 import ThemeTierStyleVariationBadge from '../theme-tier-style-variation-badge';
 
-jest.mock( '@automattic/calypso-products', () => ( {
-	...jest.requireActual( '@automattic/calypso-products' ),
-	getPlan: jest.fn(),
+vi.mock( '@automattic/calypso-products', async () => ( {
+	...( await vi.importActual( '@automattic/calypso-products' ) ),
+	getPlan: vi.fn(),
 } ) );
 
 describe( 'ThemeTierStyleVariationBadge', () => {
 	const siteSlug = 'example.wordpress.com';
 	const siteId = 1;
-	let originalWindowLocation;
 
 	// Create a QueryClient instance
 	const createTestQueryClient = () =>
@@ -38,18 +39,15 @@ describe( 'ThemeTierStyleVariationBadge', () => {
 	};
 
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 
-		originalWindowLocation = global.window.location;
-		delete global.window.location;
-		global.window.location = {
-			href: 'http://wwww.example.com',
-			origin: 'http://www.example.com',
-		};
+		window.history.replaceState( null, '', '/themes/example.wordpress.com' );
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 	} );
 
 	afterEach( () => {
-		global.window.location = originalWindowLocation;
+		vi.restoreAllMocks();
+		window.history.replaceState( null, '', '/' );
 	} );
 
 	test( 'should render upgrade label', () => {
@@ -75,8 +73,8 @@ describe( 'ThemeTierStyleVariationBadge', () => {
 		} );
 
 		await waitFor( () =>
-			expect( global.window.location.href ).toBe(
-				`/checkout/${ siteSlug }/${ PLAN_PERSONAL }?redirect_to=http%3A%2F%2Fwwww.example.com`
+			expect( browserLocation.assign ).toHaveBeenCalledWith(
+				`/checkout/${ siteSlug }/${ PLAN_PERSONAL }?redirect_to=%2Fthemes%2Fexample.wordpress.com`
 			)
 		);
 	} );

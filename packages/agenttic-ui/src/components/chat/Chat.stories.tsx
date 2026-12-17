@@ -1,4 +1,5 @@
 import React from 'react';
+import { fn } from 'storybook/test';
 import { Chat } from './Chat';
 import type { Message } from '../../types';
 import type { Meta, StoryObj } from '@storybook/react';
@@ -48,6 +49,14 @@ const meta = {
 	tags: [ 'autodocs' ],
 	args: {
 		placeholder: 'Ask anything...',
+		onOpen: fn(),
+		onExpand: fn(),
+		onClose: fn(),
+		onStop: fn(),
+		onFreeDragEnd: fn(),
+		onResize: fn(),
+		onResizeEnd: fn(),
+		onChatPositionChange: fn(),
 	},
 	argTypes: {
 		variant: {

@@ -1,12 +1,15 @@
 import { ShoppingCartProvider } from '@automattic/shopping-cart';
 import { useMemo, PropsWithChildren } from 'react';
-import CartMessages from 'calypso/my-sites/checkout/cart/cart-messages';
+import { useSelector } from 'calypso/state';
+import { getSelectedSiteSlug } from 'calypso/state/ui/selectors';
+import { useCalypsoCheckoutNotices } from './calypso-checkout-notices';
 import { cartManagerClient } from './cart-manager-client';
+import CartMessages from './src/components/cart-messages';
+import useCartKey from './use-cart-key';
 
 // A convenience wrapper around ShoppingCartProvider to set the necessary props
 // for calypso and to display error and success messages returned from calls to
 // the cart endpoint.
-// eslint-disable-next-line @typescript-eslint/ban-types
 export default function CalypsoShoppingCartProvider( {
 	children,
 	shouldShowPersistentErrors,
@@ -29,8 +32,26 @@ export default function CalypsoShoppingCartProvider( {
 
 	return (
 		<ShoppingCartProvider managerClient={ cartManagerClient } options={ options }>
-			<CartMessages shouldShowPersistentErrors={ shouldShowPersistentErrors } />
+			<CalypsoCartMessages shouldShowPersistentErrors={ shouldShowPersistentErrors } />
 			{ children }
 		</ShoppingCartProvider>
+	);
+}
+
+function CalypsoCartMessages( {
+	shouldShowPersistentErrors,
+}: {
+	shouldShowPersistentErrors?: boolean;
+} ) {
+	const cartKey = useCartKey();
+	const siteSlug = useSelector( getSelectedSiteSlug );
+	const notices = useCalypsoCheckoutNotices();
+	return (
+		<CartMessages
+			cartKey={ cartKey }
+			siteSlug={ siteSlug }
+			notices={ notices }
+			shouldShowPersistentErrors={ shouldShowPersistentErrors }
+		/>
 	);
 }

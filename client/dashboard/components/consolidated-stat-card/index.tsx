@@ -1,13 +1,12 @@
 import {
-	__experimentalHStack as HStack,
 	__experimentalHeading as Heading,
 	__experimentalText as Text,
-	__experimentalVStack as VStack,
 	Button,
 	Popover,
 } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { info } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { Card, CardBody } from '../card';
 import { TextBlur } from '../text-blur';
@@ -38,13 +37,13 @@ export default function ConsolidatedStatCard( {
 	return (
 		<Card className="consolidated-stat-card">
 			<CardBody>
-				<VStack spacing={ 2 }>
+				<Stack direction="column" gap="sm">
 					<Heading level={ 2 } size={ 20 } weight={ 500 }>
 						<TextBlur isBlurred={ isLoading } length={ 8 }>
 							{ value }
 						</TextBlur>
 					</Heading>
-					<HStack justify="flex-start" spacing={ 1 } expanded={ false }>
+					<Stack gap="xs" align="center" justify="flex-start">
 						<Text variant="muted">{ footerText }</Text>
 						{ popoverContent && (
 							<>
@@ -82,14 +81,14 @@ export default function ConsolidatedStatCard( {
 								) }
 							</>
 						) }
-					</HStack>
+					</Stack>
 					{ footerAction && (
 						// VStack stretches its children, which would centre the button's label.
-						<HStack justify="flex-start" expanded={ false }>
+						<Stack gap="sm" align="center" justify="flex-start">
 							{ footerAction }
-						</HStack>
+						</Stack>
 					) }
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

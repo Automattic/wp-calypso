@@ -1,4 +1,4 @@
-import { parseActivityLogEntryContent } from 'calypso/dashboard/components/logs-activity-formatted-block/api-core-parser';
+import { parseActivityLogEntryContent } from 'calypso/dashboard/sites/activity/components/logs-activity-formatted-block/api-core-parser';
 import makeJsonSchemaParser from 'calypso/lib/make-json-schema-parser';
 import apiResponseSchema from './schema';
 
@@ -61,7 +61,7 @@ export function processItem( item ) {
 			activityTitle: item.summary,
 			activityUnparsedTs: activityDate,
 			activityTs: Date.parse( activityDate ),
-			activityDescription: parseActivityLogEntryContent( item.content ),
+			activityDescription: parseActivityLogEntryContent( item.content, object ),
 			activityMedia: item?.image,
 			activityMeta,
 			baseRewindId: item.base_rewind_id,

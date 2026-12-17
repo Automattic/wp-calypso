@@ -9,7 +9,7 @@ import { useState } from 'react';
 import { useIntlLocale } from '../../../../app/locale';
 import Notice from '../../../../components/notice';
 import UpsellCTAButton from '../../../../components/upsell-cta-button';
-import { formatStorage, getStorageAlertLevel } from '../../../../utils/site-storage';
+import { formatStorage, getStorageAlertLevel } from '../../utils';
 import { AddStorageModal } from '../add-storage-modal';
 import type { Site } from '@automattic/api-core';
 

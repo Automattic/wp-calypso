@@ -1,6 +1,7 @@
 import { useShoppingCart } from '@automattic/shopping-cart';
 import { Popover } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Icon, cart } from '@wordpress/icons';
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { useAnalytics } from '../../analytics';
 import type { Site } from '@automattic/api-core';
@@ -11,15 +12,6 @@ import './style.scss';
 const ShoppingCartNodePanel = lazy(
 	() => import( /* webpackChunkName: "async-omnibar-shopping-cart-panel" */ './panel' )
 );
-
-function CartIcon() {
-	return (
-		<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
-			<path d="M9,20c0,1.1-0.9,2-2,2s-2-0.9-2-2s0.9-2,2-2S9,18.9,9,20z M17,18c-1.1,0-2,0.9-2,2s0.9,2,2,2s2-0.9,2-2S18.1,18,17,18z M17.4,13c0.9,0,1.7-0.7,2-1.6L21,5H7V4c0-1.1-0.9-2-2-2H3v2h2v1v8v2c0,1.1,0.9,2,2,2h12c0-1.1-0.9-2-2-2H7v-2H17.4z" />
-			<circle className="omnibar__cart-dot" cx="20" cy="3" r="3.7" />
-		</svg>
-	);
-}
 
 function ShoppingCartPanel( {
 	siteId,
@@ -86,7 +78,7 @@ export function useShoppingCartNode( { site }: { site?: Site } ): {
 			label: __( 'My shopping cart' ),
 			icon: (
 				<span ref={ anchorRef } className="omnibar__cart-icon">
-					<CartIcon />
+					<Icon icon={ cart } />
 				</span>
 			),
 			onClick: () => {

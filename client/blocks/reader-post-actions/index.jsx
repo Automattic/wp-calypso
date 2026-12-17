@@ -1,11 +1,10 @@
-import { isEnabled } from '@automattic/calypso-config';
 import clsx from 'clsx';
 import PropTypes from 'prop-types';
 import CommentButton from 'calypso/blocks/comment-button';
 import ReaderSaveButton from 'calypso/blocks/reader-save-button';
 import ShareButton from 'calypso/blocks/reader-share';
 import ReaderCommentIcon from 'calypso/reader/components/icons/comment-icon';
-import { canSavePost } from 'calypso/reader/data/saved-posts';
+import { useCanSavePost } from 'calypso/reader/data/saved-posts';
 import LikeButton from 'calypso/reader/like-button';
 import {
 	isCommentsOpen,
@@ -14,7 +13,6 @@ import {
 	isLikeable,
 } from 'calypso/reader/post/capabilities';
 import { useSelector } from 'calypso/state';
-import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import getPrimarySiteId from 'calypso/state/selectors/get-primary-site-id';
 import './style.scss';
 
@@ -31,12 +29,11 @@ const ReaderPostActions = ( {
 	commentsApiDisabled = false,
 } ) => {
 	const hasSites = !! useSelector( getPrimarySiteId );
-	const isLoggedIn = useSelector( isUserLoggedIn );
 	const showShare = isSharable( post );
 	const showReblog = isRebloggable( post, hasSites );
 	const showComments = isCommentsOpen( post ) || post.discussion?.comment_count > 0;
 	const showLikes = isLikeable( post );
-	const showSave = isEnabled( 'reader/saved-posts' ) && isLoggedIn && canSavePost( post );
+	const showSave = useCanSavePost( post );
 	const listClassnames = clsx( 'reader-post-actions', className );
 
 	return (
@@ -56,11 +53,6 @@ const ReaderPostActions = ( {
 						iconSize={ iconSize }
 						isReblogSelection
 					/>
-				</li>
-			) }
-			{ showSave && (
-				<li className="reader-post-actions__item">
-					<ReaderSaveButton post={ post } iconSize={ iconSize } />
 				</li>
 			) }
 			{ showComments && ! commentsApiDisabled && (
@@ -93,6 +85,11 @@ const ReaderPostActions = ( {
 						showZeroCount={ false }
 						likeSource="reader"
 					/>
+				</li>
+			) }
+			{ showSave && (
+				<li className="reader-post-actions__item">
+					<ReaderSaveButton post={ post } iconSize={ iconSize } />
 				</li>
 			) }
 		</ul>

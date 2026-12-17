@@ -1,10 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { SnackbarList } from '@wordpress/components';
 import { useSelect, useDispatch } from '@wordpress/data';
+import { __ } from '@wordpress/i18n';
 import { Icon, published, error } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import type { Snackbar, SnackbarMessage, SnackbarNotice } from './with-snackbar';
+import type { Mutation } from '@tanstack/react-query';
 import './style.scss';
 
 const statusIcon: Record< string, React.JSX.Element > = {
@@ -20,21 +23,57 @@ export default function Snackbars() {
 	// Displays snackbars which have been requested through the `meta` option of
 	// the `useMutation` hook.
 	useEffect( () => {
+		// `useMutation()` hands each render's options to a mutation in flight, so its `meta`
+		// can change before it settles. The message describes what the user did, so use the
+		// snackbar it had when `mutate()` was called.
+		const snackbarsAtStart = new WeakMap< Mutation, Snackbar< unknown, unknown, unknown > >();
+
+		const show = ( result: SnackbarMessage | undefined, outcome: 'success' | 'error' ) => {
+			if ( ! result ) {
+				return;
+			}
+			const notice: SnackbarNotice = typeof result === 'string' ? { message: result } : result;
+			const { message, status = outcome, icon, ...options } = notice;
+			if ( ! message ) {
+				return;
+			}
+			const create = status === 'error' ? createErrorNotice : createSuccessNotice;
+			create( message, {
+				...options,
+				// @wordpress/notices types `icon` as `string | null`, but the runtime and the
+				// list below take a ReactNode.
+				...( icon ? { icon: icon as unknown as string } : {} ),
+				type: 'snackbar',
+			} );
+		};
+
 		return queryClient.getMutationCache().subscribe( ( event ) => {
 			const { type, mutation } = event;
-			if ( type === 'updated' ) {
+			if ( type === 'added' ) {
+				const snackbar = mutation.meta?.snackbar;
+				if ( snackbar ) {
+					snackbarsAtStart.set( mutation, snackbar );
+				}
+			} else if ( type === 'updated' ) {
+				const { variables } = mutation.state;
+				const snackbar = snackbarsAtStart.get( mutation ) ?? mutation.meta?.snackbar;
 				if ( event.action.type === 'success' ) {
-					const message = mutation.meta?.snackbar?.success;
-					if ( message ) {
-						createSuccessNotice( message, { type: 'snackbar' } );
-					}
+					const success = snackbar?.success;
+					show(
+						typeof success === 'function' ? success( event.action.data, variables ) : success,
+						'success'
+					);
 				} else if ( event.action.type === 'error' ) {
-					const error = mutation.meta?.snackbar?.error;
-					const showServerError = typeof error === 'object' && error?.source === 'server';
-					const errorMessage = showServerError ? event.action.error.message : error;
-
-					if ( errorMessage ) {
-						createErrorNotice( errorMessage, { type: 'snackbar' } );
+					const error = snackbar?.error;
+					if ( typeof error === 'function' ) {
+						show( error( event.action.error, variables ), 'error' );
+					} else if ( typeof error === 'object' && 'source' in error ) {
+						show(
+							event.action.error.message || __( 'Something went wrong. Please try again.' ),
+							'error'
+						);
+					} else {
+						show( error, 'error' );
 					}
 				}
 			}
@@ -51,7 +90,7 @@ export default function Snackbars() {
 			return {
 				...notice,
 				className: statusClassName,
-				icon: 'icon' in notice ? notice.icon : icon && <Icon icon={ icon } />,
+				icon: notice.icon ?? ( icon && <Icon icon={ icon } /> ),
 			};
 		} );
 

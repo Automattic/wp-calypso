@@ -6,6 +6,7 @@ import getSuperProps from 'calypso/lib/analytics/super-props';
 import loadDevHelpers from 'calypso/lib/load-dev-helpers';
 import { setCurrentUser } from 'calypso/state/current-user/actions';
 import { setRoute } from 'calypso/state/route/actions';
+import { trackNavigationStart } from './bilmur-spa';
 
 const debug = debugFactory( 'calypso' );
 
@@ -46,7 +47,10 @@ export function setupContextMiddleware() {
 
 		// Break routing and do full load for logout link in /me
 		if ( context.pathname === '/wp-login.php' ) {
-			window.location.href = context.path;
+			const url = new URL( context.path, window.location.href );
+			if ( url.origin === window.location.origin ) {
+				window.location.href = url.href;
+			}
 			return;
 		}
 
@@ -77,6 +81,7 @@ const setAnalyticsMiddleware = ( currentUser, reduxStore ) => {
 
 export function setupMiddlewares( currentUser, reduxStore ) {
 	setupContextMiddleware();
+	page( '*', trackNavigationStart );
 	setRouteMiddleware( reduxStore );
 	setAnalyticsMiddleware( currentUser, reduxStore );
 	loadDevHelpers( reduxStore );

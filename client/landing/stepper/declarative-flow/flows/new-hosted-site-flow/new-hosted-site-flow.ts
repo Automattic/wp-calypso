@@ -1,4 +1,5 @@
 import { isFreeHostingTrial, isDotComPlan } from '@automattic/calypso-products';
+import { browserLocation } from '@automattic/calypso-url';
 import { getLanguageSlugs } from '@automattic/i18n-utils';
 import { clearStepPersistedState, NEW_HOSTED_SITE_FLOW } from '@automattic/onboarding';
 import { MinimalRequestCartProduct } from '@automattic/shopping-cart';
@@ -218,11 +219,15 @@ const hosting: FlowV2< typeof initialize > = {
 							siteId,
 							...( siteSlug ? { siteSlug } : {} ),
 						};
-						if ( studioSiteId ) {
-							destinationParams[ 'redirect_to' ] = addQueryArgs( `/home/${ siteId }`, {
-								studioSiteId,
-								...( autoOpenPush === 'true' && { autoOpenPush: 'true' } ),
-							} );
+						if ( studioSiteId && siteSlug ) {
+							// jetpack-mu-wpcom's Dashboard reads these params and hands off to Studio.
+							destinationParams[ 'redirect_to' ] = addQueryArgs(
+								`https://${ siteSlug }/wp-admin/`,
+								{
+									studioSiteId,
+									...( autoOpenPush === 'true' && { autoOpenPush: 'true' } ),
+								}
+							);
 						} else if ( isWooPartner ) {
 							// For partners, we'll redirect to the WooCommerce admin page
 							destinationParams[ 'redirect_to' ] =
@@ -272,8 +277,8 @@ const hosting: FlowV2< typeof initialize > = {
 								}
 							);
 							return showPurchaseSteps
-								? window.location.replace( checkoutUrl )
-								: window.location.assign( checkoutUrl );
+								? browserLocation.replace( checkoutUrl )
+								: browserLocation.assign( checkoutUrl );
 						}
 
 						return navigate( STEPS.UNIFIED_PLANS.slug );

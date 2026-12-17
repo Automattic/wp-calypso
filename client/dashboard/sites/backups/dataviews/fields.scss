@@ -1,0 +1,15 @@
+.dashboard-backups__list-icon {
+	position: relative;
+	top: 50%;
+	inset-inline-start: 50%;
+	transform: translate( -50%, -50% );
+	color: var( --wpds-color-foreground-content-neutral-weak );
+	fill: var( --wpds-color-foreground-content-neutral-weak );
+}
+
+// The list column is too narrow for the badge beside the content line, so it gets its own
+// line, lined up with the text above it.
+.dashboard-backups__known-threats {
+	display: block;
+	margin-block-start: 4px;
+}

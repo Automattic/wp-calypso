@@ -30,7 +30,7 @@ function mutationSubmitPaymentInfo( {
 	}
 	return wpcom.req.post( {
 		apiNamespace: 'wpcom/v2',
-		path: `/agency-client/agency/${ agencyId }/referrals/${ referralId }`,
+		path: `/agency-client/agency/${ encodeURIComponent( agencyId ) }/referrals/${ encodeURIComponent( referralId ) }`,
 		body: {
 			secret,
 		},

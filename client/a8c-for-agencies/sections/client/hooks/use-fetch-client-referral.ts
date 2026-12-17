@@ -19,7 +19,7 @@ export default function useFetchClientReferral( {
 			wpcom.req.get(
 				{
 					apiNamespace: 'wpcom/v2',
-					path: `/agency-client/agency/${ agencyId }/referrals/${ referralId }`,
+					path: `/agency-client/agency/${ encodeURIComponent( String( agencyId ) ) }/referrals/${ encodeURIComponent( String( referralId ) ) }`,
 				},
 				{
 					secret,

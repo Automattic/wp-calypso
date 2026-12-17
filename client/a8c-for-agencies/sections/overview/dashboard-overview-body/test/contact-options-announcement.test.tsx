@@ -1,16 +1,17 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { QueryClient } from '@tanstack/react-query';
 import { act, screen, waitFor } from '@testing-library/react';
 import nock from 'nock';
 import { createStore } from 'redux';
+import { vi } from 'vitest';
 import { getLeadMatchingProfileQueryKey } from 'calypso/a8c-for-agencies/data/partner-directory/use-lead-matching-profile';
 import {
 	API,
 	completeProfile,
 	makeAgencyProfile,
-} from 'calypso/dashboard/agency/partner-directory/lead-matching/test/fixtures';
+} from 'calypso/dashboard/agency/lead-matching/test/fixtures';
 import { AnalyticsProvider } from 'calypso/dashboard/app/analytics';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import DashboardOverviewBody from '..';
@@ -51,7 +52,7 @@ test( 'announces missing saved contact options only to listed classic partners w
 				: state
 	);
 	const view = renderWithProvider(
-		<AnalyticsProvider client={ { recordTracksEvent: jest.fn(), recordPageView: jest.fn() } }>
+		<AnalyticsProvider client={ { recordTracksEvent: vi.fn(), recordPageView: vi.fn() } }>
 			<DashboardOverviewBody />
 		</AnalyticsProvider>,
 		{ store, queryClient }

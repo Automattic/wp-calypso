@@ -44,6 +44,11 @@ export const STEPS = {
 		asyncComponent: () => import( './steps-repository/education-student-validation' ),
 	},
 
+	EDUCATION_SITE_PICKER: {
+		slug: 'education-site-picker',
+		asyncComponent: () => import( './steps-repository/education-site-picker' ),
+	},
+
 	STUDENT_PLAN_ELIGIBILITY: {
 		slug: 'student-plan-eligibility',
 		asyncComponent: () => import( './steps-repository/student-plan-eligibility' ),
@@ -243,25 +248,15 @@ export const STEPS = {
 		asyncComponent: () => import( './steps-repository/site-migration-check' ),
 	},
 
-	SITE_MIGRATION_CHECKOUT_RETURN: {
-		slug: 'site-migration-checkout-return',
-		asyncComponent: () => import( './steps-repository/site-migration-checkout-return' ),
+	SITE_MIGRATION_PREPARE: {
+		slug: 'site-migration-prepare',
+		asyncComponent: () => import( './steps-repository/site-migration-prepare' ),
 	},
 
 	SITE_MIGRATION_OTHER_PLATFORM_DETECTED_IMPORT: {
 		slug: 'other-platform-detected',
 		asyncComponent: () =>
 			import( './steps-repository/site-migration-other-platform-detected-import' ),
-	},
-
-	SITE_MIGRATION_HOW_TO_MIGRATE: {
-		slug: 'site-migration-how-to-migrate',
-		asyncComponent: () => import( './steps-repository/site-migration-how-to-migrate' ),
-	},
-
-	SITE_MIGRATION_UPGRADE_PLAN: {
-		slug: 'site-migration-upgrade-plan',
-		asyncComponent: () => import( './steps-repository/site-migration-upgrade-plan' ),
 	},
 
 	SITE_MIGRATION_ALREADY_WPCOM: {
@@ -273,19 +268,19 @@ export const STEPS = {
 		asyncComponent: () => import( './steps-repository/site-migration-support-instructions' ),
 	},
 
-	STATIC_SITE_IMPORT_READING: {
-		slug: 'static-site-import-reading',
-		asyncComponent: () =>
-			import(
-				/* webpackChunkName: 'async-step-static-site-import' */ './steps-repository/static-site-import-reading'
-			),
-	},
-
 	STATIC_SITE_IMPORT_PROGRESS: {
 		slug: 'static-site-import-progress',
 		asyncComponent: () =>
 			import(
 				/* webpackChunkName: 'async-step-static-site-import-progress' */ './steps-repository/static-site-import-progress'
+			),
+	},
+
+	STATIC_MIGRATION_PROGRESS: {
+		slug: 'static-migration-progress',
+		asyncComponent: () =>
+			import(
+				/* webpackChunkName: 'async-step-static-migration-progress' */ './steps-repository/static-migration-progress'
 			),
 	},
 
@@ -302,6 +297,14 @@ export const STEPS = {
 	WOW_FUNNEL_HANDOFF: {
 		slug: 'wow-funnel-handoff',
 		asyncComponent: () => import( './steps-repository/wow-funnel-handoff' ),
+	},
+
+	TRY_THEME_BUILD: {
+		slug: 'building',
+		asyncComponent: () =>
+			import(
+				/* webpackChunkName: 'async-step-try-theme-build' */ './steps-repository/try-theme-build'
+			),
 	},
 
 	WOW_FUNNEL_PENDING: {

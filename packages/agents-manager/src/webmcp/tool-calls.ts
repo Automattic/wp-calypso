@@ -4,23 +4,50 @@ import { isRecord } from '../utils/is-record';
 import {
 	APPLY_BLOCK_EDITS_ABILITY_NAME,
 	EDIT_ENTITY_RECORD_ABILITY_NAME,
+	MENU_ENTITY,
 	SHOW_TEMPLATE_ABILITY_NAME,
+	SITE_TITLE_ENTITY,
+	WEBMCP_PRIVATE_FIELDS,
 } from './contracts';
+import { withErrorType } from './error-type';
 import type { Block } from '@wordpress/blocks';
 
 const EDITABLE_POST_TYPES = [ 'post', 'page' ];
-const EDITABLE_POST_FIELDS = [ 'title', 'excerpt' ];
+const TEXT_FIELDS = [ 'title', 'excerpt', 'siteTitle' ];
+const EDITABLE_FIELDS = [
+	...TEXT_FIELDS,
+	'featured_media',
+	'categories',
+	'tags',
+	'menuId',
+	'navigationItems',
+];
 
 export type ToolCallContext = {
 	knownBlockClientIds: Set< string >;
 };
 
-export function rememberBlockClientIds( result: unknown, context: ToolCallContext ): void {
+function createInputError( message: string ): Error {
+	return withErrorType( 'invalid_input', new Error( message ) );
+}
+
+export function getBlockTreeBlocks( result: unknown ): unknown[] | undefined {
 	if (
 		! isRecord( result ) ||
 		! isRecord( result.result ) ||
-		! isRecord( result.result.details )
+		! isRecord( result.result.details ) ||
+		! Array.isArray( result.result.details.blocks )
 	) {
+		return undefined;
+	}
+
+	return result.result.details.blocks;
+}
+
+export function rememberBlockClientIds( result: unknown, context: ToolCallContext ): void {
+	const rootBlocks = getBlockTreeBlocks( result );
+
+	if ( ! rootBlocks ) {
 		return;
 	}
 
@@ -43,7 +70,7 @@ export function rememberBlockClientIds( result: unknown, context: ToolCallContex
 	};
 
 	context.knownBlockClientIds.clear();
-	visit( result.result.details.blocks );
+	visit( rootBlocks );
 }
 
 function prepareApplyBlockEditsInput(
@@ -63,14 +90,20 @@ function prepareApplyBlockEditsInput(
 
 				const blocks = parse( insert.blockMarkup );
 				if ( blocks.length === 0 ) {
-					throw new Error( 'The supplied blockMarkup did not contain any Gutenberg blocks.' );
+					throw createInputError(
+						'The supplied blockMarkup did not contain any Gutenberg blocks.'
+					);
 				}
 
 				const { blockMarkup: _blockMarkup, block: _block, ...placement } = insert;
 
+				// `big-sky/apply-block-edits` inserts at index 0 by default, so without an index here
+				// each block would land above the one before it.
+				const firstIndex = typeof placement.index === 'number' ? placement.index : 0;
+
 				return blocks.map( ( block, offset ) => ( {
 					...placement,
-					...( typeof placement.index === 'number' ? { index: placement.index + offset } : {} ),
+					index: firstIndex + offset,
 					block: toBlockData( block ),
 				} ) );
 			} )
@@ -89,50 +122,71 @@ function prepareApplyBlockEditsInput(
 }
 
 /**
- * Targets the open post, so the WebMCP tool can never reach the full ability's
- * creates, deletes and site-wide edits.
+ * Targets the open post, the site title and an existing menu, so the WebMCP tool can never reach the
+ * full ability's creates, deletes and other site-wide edits.
  */
 function prepareEditEntityRecordInput(
 	input: Record< string, unknown >
 ): Record< string, unknown > {
-	const editor = select( 'core/editor' ) as
-		| {
-				getCurrentPostType?: () => string | undefined;
-				getCurrentPostId?: () => number | string | undefined;
-		  }
-		| undefined;
-	const postType = editor?.getCurrentPostType?.();
-	const postId = editor?.getCurrentPostId?.();
-
-	if ( ! postType || ! EDITABLE_POST_TYPES.includes( postType ) || postId == null ) {
-		throw new Error( 'The editor does not have a post or page open.' );
-	}
-
-	const unknownFields = Object.keys( input ).filter(
-		( key ) => ! EDITABLE_POST_FIELDS.includes( key )
-	);
+	const unknownFields = Object.keys( input ).filter( ( key ) => ! EDITABLE_FIELDS.includes( key ) );
 
 	if ( unknownFields.length ) {
-		throw new Error(
-			`Unknown field: ${ unknownFields.join( ', ' ) }. Use title and excerpt only.`
+		throw createInputError(
+			`Unknown field: ${ unknownFields.join( ', ' ) }. Use ${ EDITABLE_FIELDS.join( ', ' ) } only.`
 		);
 	}
 
-	const record = Object.fromEntries(
-		Object.entries( input ).filter( ( [ , value ] ) => typeof value === 'string' )
-	);
-
-	if ( Object.keys( record ).length !== Object.keys( input ).length ) {
-		throw new Error( 'title and excerpt must be strings.' );
+	if ( TEXT_FIELDS.some( ( field ) => field in input && typeof input[ field ] !== 'string' ) ) {
+		throw createInputError( 'title, excerpt and siteTitle must be strings.' );
 	}
 
-	if ( ! Object.keys( record ).length ) {
-		throw new Error( 'Provide a title or an excerpt.' );
+	const { siteTitle, menuId, navigationItems, ...record } = input;
+	const editEntities = [];
+
+	if ( Object.keys( record ).length ) {
+		const editor = select( 'core/editor' ) as
+			| {
+					getCurrentPostType?: () => string | undefined;
+					getCurrentPostId?: () => number | string | undefined;
+			  }
+			| undefined;
+		const postType = editor?.getCurrentPostType?.();
+		const postId = editor?.getCurrentPostId?.();
+
+		if ( ! postType || ! EDITABLE_POST_TYPES.includes( postType ) || postId == null ) {
+			throw withErrorType(
+				'no_page_open',
+				new Error( 'The editor does not have a post or page open.' )
+			);
+		}
+
+		editEntities.push( { entityType: 'postType', entityName: postType, recordId: postId, record } );
 	}
 
-	return {
-		editEntities: [ { entityType: 'postType', entityName: postType, recordId: postId, record } ],
-	};
+	if ( siteTitle !== undefined ) {
+		editEntities.push( { ...SITE_TITLE_ENTITY, record: { title: siteTitle } } );
+	}
+
+	if ( menuId !== undefined || navigationItems !== undefined ) {
+		if (
+			typeof menuId !== 'number' ||
+			! Number.isInteger( menuId ) ||
+			menuId < 1 ||
+			navigationItems === undefined
+		) {
+			throw createInputError( 'Send menuId, a positive integer, together with navigationItems.' );
+		}
+
+		editEntities.push( { ...MENU_ENTITY, recordId: menuId, record: { navigationItems } } );
+	}
+
+	if ( ! editEntities.length ) {
+		throw createInputError(
+			'Provide a title, an excerpt, a featured_media, categories, tags, a siteTitle, or a menuId with navigationItems.'
+		);
+	}
+
+	return { editEntities };
 }
 
 export function prepareToolInput(
@@ -152,10 +206,27 @@ export function prepareToolInput(
 }
 
 /**
- * Points `show-template`'s Big Sky next step at the WebMCP block-tree tool.
+ * Keeps the ability's private fields out of its result, and points `show-template`'s Big Sky next
+ * step at the WebMCP block-tree tool.
  */
 export function adaptToolResult( abilityName: string, result: unknown ): unknown {
-	return abilityName === SHOW_TEMPLATE_ABILITY_NAME ? toWebMcpToolNames( result ) : result;
+	const publicResult = omitPrivateFields( abilityName, result );
+
+	return abilityName === SHOW_TEMPLATE_ABILITY_NAME
+		? toWebMcpToolNames( publicResult )
+		: publicResult;
+}
+
+function omitPrivateFields( abilityName: string, result: unknown ): unknown {
+	const privateFields = WEBMCP_PRIVATE_FIELDS[ abilityName ];
+
+	if ( ! privateFields || ! isRecord( result ) ) {
+		return result;
+	}
+
+	return Object.fromEntries(
+		Object.entries( result ).filter( ( [ key ] ) => ! privateFields.includes( key ) )
+	);
 }
 
 function toWebMcpToolNames( value: unknown ): unknown {

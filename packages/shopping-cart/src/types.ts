@@ -954,6 +954,13 @@ export interface ResponseCartProductExtra {
 	 */
 	purchaseType?: string;
 
+	/**
+	 * On a manual renewal of a subscription with auto-renew off, whether the
+	 * customer chose to turn auto-renew back on. The server treats a missing
+	 * value as `true`.
+	 */
+	manual_renewal_enable_auto_renew?: boolean;
+
 	afterPurchaseUrl?: string;
 	isJetpackCheckout?: boolean;
 	isAkismetSitelessCheckout?: boolean;
@@ -964,6 +971,12 @@ export interface ResponseCartProductExtra {
 	 * comes with `isWpcomSitelessCheckout`.
 	 */
 	isStudioSitelessCheckout?: boolean;
+	isWpcomGiftSitelessCheckout?: boolean;
+	gift_buyer_name?: string;
+	gift_buyer_email?: string;
+	gift_recipient_name?: string;
+	gift_recipient_email?: string;
+	gift_message?: string;
 	isA4ASitelessCheckout?: boolean;
 	isA4ADevSiteCheckout?: boolean;
 	referral_id?: number;
@@ -974,6 +987,11 @@ export interface ResponseCartProductExtra {
 	 * one cart item per unit instead of merging them.
 	 */
 	cart_item_index?: number;
+
+	/**
+	 * Order in which the line was added, set by the cart endpoint on every line.
+	 */
+	add_sequence?: number;
 
 	/**
 	 * A4A Pressable PHP Memory add-on target domain.
@@ -1007,6 +1025,13 @@ export interface ResponseCartProductExtra {
 	 * This will hide product variant UI elements in checkout ( line item variant dropdown or variant upsells )
 	 */
 	hideProductVariants?: boolean;
+
+	/**
+	 * True when the cart holds one line per unit of a product (kept apart by
+	 * `cart_item_index`) and checkout should show identical lines as one, with
+	 * their count and the price of one.
+	 */
+	mergeIdenticalItems?: boolean;
 }
 
 export interface ResponseCartGiftDetails {
@@ -1024,6 +1049,7 @@ export type SitelessCheckoutType =
 	| 'unified'
 	| 'wpcom'
 	| 'studio'
+	| 'wpcom-gift'
 	| undefined;
 
 /**
@@ -1063,6 +1089,12 @@ export interface RequestCartProductExtra extends ResponseCartProductExtra {
 	 * comes with `isWpcomSitelessCheckout`.
 	 */
 	isStudioSitelessCheckout?: boolean;
+
+	/**
+	 * Marks a product as added by the `/checkout/gift` route. Never comes with
+	 * `isWpcomSitelessCheckout`: the server reads a gift as its own checkout type.
+	 */
+	isWpcomGiftSitelessCheckout?: boolean;
 
 	isAkismetSitelessCheckout?: boolean;
 	isJetpackCheckout?: boolean;

@@ -1,29 +1,31 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
+import { vi } from 'vitest';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { ProcessingResult } from '../../../internals/steps-repository/processing-step/constants';
 import writeNewSite from '../write-new-site';
 
 let mockSearch = '';
 
-jest.mock( '@automattic/onboarding', () => ( {
+vi.mock( '@automattic/onboarding', () => ( {
 	WRITE_NEW_SITE_FLOW: 'write-new-site',
 } ) );
 
-jest.mock( 'calypso/lib/analytics/tracks', () => ( {
-	recordTracksEvent: jest.fn(),
+vi.mock( 'calypso/lib/analytics/tracks', () => ( {
+	recordTracksEvent: vi.fn(),
 } ) );
 
-jest.mock( '../../../../hooks/use-query', () => ( {
+vi.mock( '../../../../hooks/use-query', () => ( {
 	useQuery: () => new URLSearchParams( mockSearch ),
 } ) );
 
-jest.mock( 'calypso/landing/stepper/utils/steps-with-required-login', () => ( {
+vi.mock( 'calypso/landing/stepper/utils/steps-with-required-login', () => ( {
 	stepsWithRequiredLogin: ( steps: unknown ) => steps,
 } ) );
 
-jest.mock( '../../../internals/steps', () => ( {
+vi.mock( '../../../internals/steps', () => ( {
 	STEPS: {
 		SITE_CREATION_STEP: { slug: 'create-site' },
 		PROCESSING: { slug: 'processing' },
@@ -31,7 +33,7 @@ jest.mock( '../../../internals/steps', () => ( {
 } ) );
 
 const submitFor = ( step: 'create-site' | 'processing', providedDependencies: object ) => {
-	const navigate = jest.fn();
+	const navigate = vi.fn();
 	const navigation = writeNewSite.useStepNavigation( step, navigate );
 	const result = navigation.submit?.( {
 		slug: step,
@@ -41,24 +43,14 @@ const submitFor = ( step: 'create-site' | 'processing', providedDependencies: ob
 };
 
 describe( 'write-new-site flow', () => {
-	const originalLocation = window.location;
-
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 		mockSearch = '';
-		Object.defineProperty( window, 'location', {
-			value: { assign: jest.fn(), replace: jest.fn() },
-			writable: true,
-			configurable: true,
-		} );
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 	} );
 
 	afterEach( () => {
-		Object.defineProperty( window, 'location', {
-			value: originalLocation,
-			writable: true,
-			configurable: true,
-		} );
+		vi.restoreAllMocks();
 	} );
 
 	it( 'is registered as a signup flow with built-in auth', () => {
@@ -87,7 +79,7 @@ describe( 'write-new-site flow', () => {
 		} );
 		await result;
 
-		expect( window.location.assign ).toHaveBeenCalledWith(
+		expect( browserLocation.assign ).toHaveBeenCalledWith(
 			'https://example.wordpress.com/wp-admin/admin.php?page=write'
 		);
 		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_write_new_site_flow_site_created', {
@@ -106,7 +98,7 @@ describe( 'write-new-site flow', () => {
 		} );
 		await result;
 
-		expect( window.location.assign ).toHaveBeenCalledWith(
+		expect( browserLocation.assign ).toHaveBeenCalledWith(
 			'https://example.wordpress.com/wp-admin/admin.php?page=write&source=write_editor'
 		);
 		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_write_new_site_flow_site_created', {
@@ -121,7 +113,7 @@ describe( 'write-new-site flow', () => {
 		} );
 		await result;
 
-		expect( window.location.assign ).not.toHaveBeenCalled();
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 		expect( recordTracksEvent ).not.toHaveBeenCalled();
 	} );
 
@@ -132,7 +124,7 @@ describe( 'write-new-site flow', () => {
 		} );
 		await result;
 
-		expect( window.location.assign ).not.toHaveBeenCalled();
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 		expect( recordTracksEvent ).not.toHaveBeenCalled();
 	} );
 } );

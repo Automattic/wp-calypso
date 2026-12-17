@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import {
@@ -8,18 +8,21 @@ import {
 	PRODUCT_JETPACK_BACKUP_T1_YEARLY,
 } from '@automattic/calypso-products';
 import * as page from '@automattic/calypso-router';
+import { browserLocation } from '@automattic/calypso-url';
 import configureStore from 'redux-mock-store';
+import { vi } from 'vitest';
 import { COMPARE_PLANS_QUERY_PARAM } from '../../plans/jetpack-plans/plan-upgrade/constants';
 import {
 	checkoutStudioSiteless,
 	checkoutWpcomSiteless,
 	redirectJetpackLegacyPlans,
 	studentCheckoutRedirect,
+	wpcomGiftThankYou,
 } from '../controller';
 import * as utils from '../utils';
 
-jest.mock( '@automattic/calypso-router' );
-jest.mock( '../utils' );
+vi.mock( '@automattic/calypso-router' );
+vi.mock( '../utils' );
 
 const mockStore = configureStore();
 
@@ -43,8 +46,8 @@ describe( 'redirectJetpackLegacyPlans', () => {
 	let next;
 
 	beforeEach( () => {
-		spy = jest.spyOn( page, 'default' );
-		next = jest.fn();
+		spy = vi.spyOn( page, 'default' );
+		next = vi.fn();
 	} );
 
 	afterEach( () => {
@@ -75,7 +78,7 @@ describe( 'redirectJetpackLegacyPlans', () => {
 
 describe( 'checkoutWpcomSiteless', () => {
 	it( 'renders checkout with the wpcom siteless type', () => {
-		const next = jest.fn();
+		const next = vi.fn();
 		const context = {
 			params: { productSlug: 'ak_pro5h_yearly' },
 			query: {},
@@ -94,7 +97,7 @@ describe( 'checkoutWpcomSiteless', () => {
 
 describe( 'checkoutStudioSiteless', () => {
 	const renderStudioCheckout = ( query, path = '/checkout/studio/studio-cloud-monthly' ) => {
-		const next = jest.fn();
+		const next = vi.fn();
 		const context = {
 			path,
 			params: { productSlug: 'studio-cloud-monthly' },
@@ -145,7 +148,7 @@ describe( 'checkoutStudioSiteless', () => {
 	} );
 
 	it( 'still adds the desktop cancel_to before rendering', () => {
-		const spy = jest.spyOn( page.default, 'replace' ).mockImplementation( () => {} );
+		const spy = vi.spyOn( page.default, 'replace' ).mockImplementation( () => {} );
 		const path = '/checkout/studio/studio-cloud-monthly?studioSiteId=abc';
 		const { wrapper, next } = renderStudioCheckout( { studioSiteId: 'abc' }, path );
 
@@ -159,23 +162,18 @@ describe( 'checkoutStudioSiteless', () => {
 } );
 
 describe( 'studentCheckoutRedirect', () => {
-	const originalLocation = window.location;
-
 	beforeEach( () => {
-		Object.defineProperty( window, 'location', {
-			configurable: true,
-			value: { replace: jest.fn() },
-		} );
+		vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
 	} );
 
 	afterEach( () => {
-		Object.defineProperty( window, 'location', { configurable: true, value: originalLocation } );
+		vi.restoreAllMocks();
 	} );
 
 	it( 'sends /checkout/student to the Student flow with its query', () => {
 		studentCheckoutRedirect( { querystring: 'coupon=SAVE10&ref=edu' } );
 
-		expect( window.location.replace ).toHaveBeenCalledWith(
+		expect( browserLocation.replace ).toHaveBeenCalledWith(
 			'/setup/student?coupon=SAVE10&ref=edu'
 		);
 	} );
@@ -183,6 +181,34 @@ describe( 'studentCheckoutRedirect', () => {
 	it( 'sends /checkout/student without a query to the Student flow', () => {
 		studentCheckoutRedirect( { querystring: '' } );
 
-		expect( window.location.replace ).toHaveBeenCalledWith( '/setup/student' );
+		expect( browserLocation.replace ).toHaveBeenCalledWith( '/setup/student' );
+	} );
+} );
+
+describe( 'wpcomGiftThankYou', () => {
+	it( 'renders the gift thank-you page for the receipt', () => {
+		const next = vi.fn();
+		const context = {
+			params: { receiptId: '456' },
+			store: mockStore( { currentUser: { id: 7 } } ),
+		};
+
+		wpcomGiftThankYou( context, next );
+
+		expect( context.primary.props.children.props.receiptId ).toBe( 456 );
+		expect( next ).toHaveBeenCalled();
+	} );
+
+	it( 'renders the gift thank-you page without a receipt id', () => {
+		const next = vi.fn();
+		const context = {
+			params: { receiptId: ':receiptId' },
+			store: mockStore( { currentUser: { id: 7 } } ),
+		};
+
+		wpcomGiftThankYou( context, next );
+
+		expect( context.primary.props.children.props.receiptId ).toBeUndefined();
+		expect( next ).toHaveBeenCalled();
 	} );
 } );

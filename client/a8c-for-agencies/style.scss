@@ -584,8 +584,12 @@ html {
 
 			&:first-child {
 				text-align: left;
-				padding-inline-start: 16px;
 			}
+		}
+
+		// DataViews insets rows with a leading cell sized by this token, which also sets its scroll fade's ramp.
+		&::before {
+			--wpds-dimension-padding-2xl: 16px;
 		}
 	}
 
@@ -632,6 +636,7 @@ html {
 
 			tr {
 				border-top: none;
+				--dataviews-view-table-row-stroke: transparent;
 			}
 		}
 	}
@@ -657,17 +662,20 @@ html {
 		max-width: none;
 	}
 
-	.redesigned-a8c-table .dataviews-view-table tr {
+	.redesigned-a8c-table .dataviews-view-table tr::before,
+	.redesigned-a8c-table .dataviews-view-table:not(.has-actions) tr::after {
+		width: 16px;
+		min-width: 16px;
+		--wpds-dimension-padding-2xl: 16px;
 
-		td:first-child,
-		th:first-child {
-			padding-inline-start: 16px;
-
-			@include breakpoint-deprecated(">660px") {
-				padding-inline-start: 64px;
-			}
+		@include breakpoint-deprecated(">660px") {
+			width: 64px;
+			min-width: 64px;
+			--wpds-dimension-padding-2xl: 24px;
 		}
+	}
 
+	.redesigned-a8c-table .dataviews-view-table.has-actions tr {
 		td:last-child,
 		th:last-child {
 			padding-inline-end: 16px;

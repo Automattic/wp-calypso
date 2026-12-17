@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import config from '@automattic/calypso-config';
 import { act, screen, waitFor } from '@testing-library/react';
@@ -7,7 +7,9 @@ import userEvent from '@testing-library/user-event';
 import cookie from 'cookie';
 import { applyMiddleware, createStore } from 'redux';
 import { thunk } from 'redux-thunk';
+import { vi } from 'vitest';
 import MockBlackboxChallenge from 'calypso/blocks/login/blackbox-challenge';
+import ErrorNotice from 'calypso/blocks/login/error-notice';
 import LoginForm from 'calypso/blocks/login/login-form';
 import { getBlackboxSessionId } from 'calypso/blocks/login/utils/get-blackbox-session-id';
 import {
@@ -20,16 +22,25 @@ import initialReducer from 'calypso/state/reducer';
 import routeReducer from 'calypso/state/route/reducer';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 
-jest.mock( 'cookie', () => ( {
-	parse: jest.fn( () => ( { last_used_authentication_method: '' } ) ),
-	serialize: jest.fn(),
+vi.mock( '@automattic/calypso-config', async ( importOriginal ) => {
+	const actual = await importOriginal();
+	const isEnabled = ( flag ) => flag === 'sign-in-with-claude' || actual.isEnabled( flag );
+	const mocked = Object.assign( ( key ) => actual.default( key ), actual.default, { isEnabled } );
+	return { ...actual, default: mocked, isEnabled };
+} );
+
+vi.mock( 'cookie', () =>
+	( ( m ) => ( { ...m, default: m } ) )( {
+		parse: vi.fn( () => ( { last_used_authentication_method: '' } ) ),
+		serialize: vi.fn(),
+	} )
+);
+
+vi.mock( 'calypso/blocks/login/utils/get-blackbox-session-id', () => ( {
+	getBlackboxSessionId: vi.fn().mockResolvedValue( undefined ),
 } ) );
 
-jest.mock( 'calypso/blocks/login/utils/get-blackbox-session-id', () => ( {
-	getBlackboxSessionId: jest.fn().mockResolvedValue( undefined ),
-} ) );
-
-jest.mock( 'calypso/blocks/login/blackbox-challenge' );
+vi.mock( 'calypso/blocks/login/blackbox-challenge' );
 
 const render = ( el, options ) =>
 	renderWithProvider( el, { ...options, reducers: { login: loginReducer, route: routeReducer } } );
@@ -345,13 +356,117 @@ describe( 'LoginForm', () => {
 		expect( screen.getByLabelText( /username/i ) ).toHaveValue( 'top@example.com' );
 	} );
 
+	test( 'shows the Claude button', () => {
+		render( <LoginForm /> );
+
+		expect( screen.getByRole( 'button', { name: 'Continue with Claude' } ) ).toBeVisible();
+	} );
+
+	describe( 'social login redirect', () => {
+		const resume =
+			'https://public-api.wordpress.com/oauth2-1/authorize?siwc_resume=abc&siwc_sig=def';
+		const originalFetch = window.fetch;
+		const mockFetch = vi.fn();
+
+		beforeEach( () => {
+			window.fetch = mockFetch;
+		} );
+
+		afterEach( () => {
+			window.fetch = originalFetch;
+			mockFetch.mockReset();
+			window.sessionStorage.clear();
+		} );
+
+		test.each( [
+			[ 'passes the query redirect_to to loginSocialUser for Claude', { prop: resume }, resume ],
+			// An empty redirect_to sends the user to the normal post-login destination.
+			[ 'sends a Claude login with no redirect to the normal destination', {}, '' ],
+			[ 'keeps the redirectTo prop after a Claude login', { prop: '/me', stored: '/read' }, '/me' ],
+			[ 'keeps the stored redirect after a Claude login', { stored: '/read' }, '/read' ],
+		] )( '%s', async ( name, options, expected ) => {
+			const { service = 'claude', prop, stored } = options;
+			if ( stored ) {
+				window.sessionStorage.setItem( 'login_redirect_to', stored );
+			}
+			mockFetch.mockImplementation( async ( url ) => {
+				const isExchange = url.includes( 'action=exchange-social-auth-code' );
+				const data = isExchange ? { access_token: 'GRANT', wpcom_user_id: null } : {};
+				return { ok: true, json: async () => ( { success: true, data } ) };
+			} );
+			const onSuccess = vi.fn();
+
+			render( <LoginForm onSuccess={ onSuccess } />, {
+				initialState: {
+					login: { redirectTo: { original: prop ?? null } },
+					route: { query: { current: {}, initial: { service, code: 'HC', state: 'SS' } } },
+				},
+			} );
+
+			await waitFor( () => expect( onSuccess ).toHaveBeenCalled() );
+			const logins = mockFetch.mock.calls
+				.filter( ( [ url ] ) => url.includes( 'action=social-login-endpoint' ) )
+				.map( ( [ , init ] ) => new URLSearchParams( init.body ) );
+			expect( logins ).toHaveLength( 1 );
+			expect( logins[ 0 ].get( 'service' ) ).toBe( service );
+			expect( logins[ 0 ].get( 'access_token' ) ).toBe( 'GRANT' );
+			expect( logins[ 0 ].get( 'redirect_to' ) ).toBe( expected );
+		} );
+
+		const renderLinkingError = ( {
+			redirectTo,
+			code = 'claude_grant_invalid',
+			isLinking = true,
+		} ) =>
+			render( <ErrorNotice />, {
+				initialState: {
+					login: {
+						requestError: { code, message: 'SERVER-SAYS', field: 'global' },
+						socialAccountLink: { isLinking },
+						redirectTo: { original: redirectTo },
+					},
+					route: { query: { current: {}, initial: {} } },
+				},
+			} );
+
+		test( 'shows Continue to redirectTo on claude_grant_invalid while linking', () => {
+			renderLinkingError( { redirectTo: resume } );
+
+			expect( screen.getByText( 'SERVER-SAYS' ) ).toBeVisible();
+			expect( screen.getByRole( 'link', { name: 'Continue' } ) ).toHaveAttribute( 'href', resume );
+		} );
+
+		test( 'omits Continue for a missing or unsafe redirectTo', () => {
+			const omitted = [
+				{ redirectTo: null },
+				{ redirectTo: '/me', code: 'user_not_found' },
+				{ redirectTo: '/me', isLinking: false },
+				{ redirectTo: 'javascript:alert(1)' },
+				{ redirectTo: '//evil.example/x' },
+				{ redirectTo: '/\\evil.example/x' },
+				{ redirectTo: 'https://evil.example/x' },
+				{ redirectTo: 'http://wordpress.com/log-in' },
+				{ redirectTo: 'me' },
+			];
+			for ( const options of omitted ) {
+				const { unmount } = renderLinkingError( options );
+				expect( screen.getByText( 'SERVER-SAYS' ) ).toBeVisible();
+				expect( screen.queryByRole( 'link', { name: 'Continue' } ) ).not.toBeInTheDocument();
+				unmount();
+			}
+
+			renderLinkingError( { redirectTo: '/me' } );
+			expect( screen.getByRole( 'link', { name: 'Continue' } ) ).toHaveAttribute( 'href', '/me' );
+		} );
+	} );
+
 	describe( 'Blackbox integration', () => {
-		const mockFetch = jest.fn();
+		const mockFetch = vi.fn();
 
 		// authAccountType 'regular' puts the form in password view so submitting
 		// dispatches loginUser() directly (no account-type round-trip).
 		const renderRegularLoginForm = () =>
-			render( <LoginForm isSocialFirst onSuccess={ jest.fn() } redirectTo="" />, {
+			render( <LoginForm isSocialFirst onSuccess={ vi.fn() } redirectTo="" />, {
 				initialState: { login: { authAccountType: 'regular' } },
 			} );
 
@@ -450,7 +565,7 @@ describe( 'LoginForm', () => {
 			getBlackboxSessionId.mockResolvedValue( 'ABCDEFGHIJKLMNOPQRSTuv' );
 			mockFetch.mockResolvedValueOnce( {
 				ok: true,
-				json: jest.fn().mockResolvedValue( { data: { two_step_notification_sent: 'app' } } ),
+				json: vi.fn().mockResolvedValue( { data: { two_step_notification_sent: 'app' } } ),
 			} );
 
 			renderRegularLoginForm();
@@ -467,7 +582,7 @@ describe( 'LoginForm', () => {
 			getBlackboxSessionId.mockResolvedValue( 'ABCDEFGHIJKLMNOPQRSTuv' );
 			mockFetch.mockResolvedValueOnce( {
 				ok: true,
-				json: jest.fn().mockResolvedValue( { data: { two_step_notification_sent: 'app' } } ),
+				json: vi.fn().mockResolvedValue( { data: { two_step_notification_sent: 'app' } } ),
 			} );
 
 			renderRegularLoginForm();
@@ -481,11 +596,11 @@ describe( 'LoginForm', () => {
 		} );
 
 		test( 'resets Blackbox when the login request fails', async () => {
-			window.Blackbox = { reset: jest.fn() };
+			window.Blackbox = { reset: vi.fn() };
 			mockFetch.mockResolvedValueOnce( {
 				ok: false,
 				status: 400,
-				text: jest.fn().mockResolvedValue( '' ),
+				text: vi.fn().mockResolvedValue( '' ),
 			} );
 
 			renderRegularLoginForm();
@@ -514,7 +629,7 @@ describe( 'LoginForm', () => {
 			mockFetch.mockResolvedValue( {
 				ok: false,
 				status: 400,
-				text: jest.fn().mockResolvedValue( '' ),
+				text: vi.fn().mockResolvedValue( '' ),
 			} );
 
 			renderRegularLoginForm();

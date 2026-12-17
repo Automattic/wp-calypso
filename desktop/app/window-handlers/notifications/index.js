@@ -3,10 +3,12 @@ const { ipcMain: ipc, Notification } = require( 'electron' );
 const Config = require( '../../lib/config' );
 const debounce = require( '../../lib/debounce' );
 const isCalypso = require( '../../lib/is-calypso' );
+const isWebURL = require( '../../lib/is-web-url' );
 const log = require( '../../lib/logger' )( 'desktop:notifications' );
 const ViewModel = require( '../../lib/notifications/viewmodel' );
 const Platform = require( '../../lib/platform' );
 const Settings = require( '../../lib/settings' );
+const { isTrustedSender, policies } = require( '../../lib/trusted-sender' );
 
 const webBase = Config.baseURL();
 
@@ -30,7 +32,10 @@ function updateNotificationBadge() {
 }
 
 module.exports = function ( { window, view } ) {
-	ipc.on( 'clear-notices-count', function () {
+	ipc.on( 'clear-notices-count', function ( event ) {
+		if ( ! isTrustedSender( event, 'clear-notices-count', policies.WORDPRESS_COM ) ) {
+			return;
+		}
 		if ( notificationBadgeCount > 0 ) {
 			log.info( 'Notification badge count reset' );
 			notificationBadgeCount = 0;
@@ -38,7 +43,12 @@ module.exports = function ( { window, view } ) {
 		}
 	} );
 
-	ipc.on( 'preferences-changed-notification-badge', function ( _, enabled ) {
+	ipc.on( 'preferences-changed-notification-badge', function ( event, enabled ) {
+		if (
+			! isTrustedSender( event, 'preferences-changed-notification-badge', policies.PREFERENCES )
+		) {
+			return;
+		}
 		if ( ! enabled ) {
 			notificationBadgeCount = 0;
 			updateNotificationBadge();
@@ -103,7 +113,11 @@ module.exports = function ( { window, view } ) {
 					log.info( `Navigating user to URL: ${ navigate }` );
 
 					if ( navigate.startsWith( 'http' ) ) {
-						view.webContents.loadURL( navigate );
+						if ( isWebURL( navigate ) ) {
+							view.webContents.loadURL( navigate );
+						} else {
+							log.warn( `Blocked notification URL: ${ navigate }` );
+						}
 					} else if ( isCalypso( view ) ) {
 						log.info( `Navigating to '${ navigate }'` );
 						view.webContents.send( 'navigate', navigate );

@@ -4,13 +4,12 @@ import type {
 	PasswordValidationResponse,
 	SendVerificationEmailResponse,
 	UserSettings,
-	UserSettingsUpdate,
 } from './types';
 
 export async function updateUserSettings(
-	data: Partial< UserSettings > | UserSettingsUpdate
+	data: Partial< UserSettings >
 ): Promise< Partial< UserSettings > > {
-	const saveableKeys: ( keyof UserSettingsUpdate )[] = [
+	const saveableKeys: ( keyof UserSettings )[] = [
 		'first_name',
 		'last_name',
 		'user_email',
@@ -37,7 +36,6 @@ export async function updateUserSettings(
 		'two_step_enhanced_security',
 		'primary_site_ID',
 		'mcp_abilities',
-		'mcp_approval_bypass',
 		'ai_assistant',
 		'user_email_change_pending',
 	];

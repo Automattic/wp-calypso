@@ -13,6 +13,7 @@ import {
 	AppleLoginButton,
 	GithubSocialButton,
 	PayPalSocialButton,
+	ClaudeSocialButton,
 	UsernameOrEmailButton,
 } from 'calypso/components/social-buttons';
 import { saveEmailTrackingConsentForSocialLogin } from 'calypso/lib/signup/email-tracking-consent';
@@ -35,6 +36,7 @@ class SocialSignupForm extends Component {
 		shouldShowEmailButton: PropTypes.bool,
 		allowedSocialServices: PropTypes.arrayOf( PropTypes.string ),
 		showEnvelopeIcon: PropTypes.bool,
+		hideClaude: PropTypes.bool,
 	};
 
 	static defaultProps = {
@@ -96,6 +98,7 @@ class SocialSignupForm extends Component {
 			isSocialFirst,
 			shouldShowEmailButton,
 			showEnvelopeIcon,
+			hideClaude,
 		} = this.props;
 
 		return [
@@ -124,6 +127,18 @@ class SocialSignupForm extends Component {
 				),
 			},
 			{
+				service: 'claude',
+				enabled: config.isEnabled( 'sign-in-with-claude' ) && ! hideClaude,
+				button: (
+					<ClaudeSocialButton
+						key="social-signup-button-claude"
+						responseHandler={ this.handleSignup }
+						onClick={ this.trackSignupAndRememberRedirect }
+						socialServiceResponse={ socialServiceResponse }
+					/>
+				),
+			},
+			{
 				service: 'github',
 				enabled: true,
 				button: (
@@ -131,7 +146,6 @@ class SocialSignupForm extends Component {
 						key="social-signup-button-github"
 						responseHandler={ this.handleSignup }
 						onClick={ this.trackSignupAndRememberRedirect }
-						socialServiceResponse={ socialServiceResponse }
 					/>
 				),
 			},
@@ -143,7 +157,6 @@ class SocialSignupForm extends Component {
 						key="social-signup-button-paypal"
 						responseHandler={ this.handleSignup }
 						onClick={ this.trackSignupAndRememberRedirect }
-						socialServiceResponse={ socialServiceResponse }
 					/>
 				),
 			},

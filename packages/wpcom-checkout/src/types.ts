@@ -5,7 +5,6 @@ export type { SitelessCheckoutType } from '@automattic/shopping-cart';
 export type {
 	AdConversionDetails,
 	FailedPurchase,
-	PayPalExpressEndpointRequestPayload,
 	TaxVendorInfo,
 	ToSAcceptanceTrackingDetails,
 	TransactionDomainContactDetails,
@@ -56,6 +55,8 @@ export interface TransactionRequest {
 	code?: string | undefined;
 	useForAllSubscriptions?: boolean;
 	eventSource?: string;
+	// How the buyer paid with Apple Pay: 'native' (Safari) or 'qr_code'.
+	applePayFlow?: string;
 }
 
 /**
@@ -165,7 +166,6 @@ export type CheckoutPaymentMethodSlug =
 	// ends up using this as an `id`, which overwrites `window.paypal`
 	// which is the namespace used by the PayPal JS SDK.
 	| 'paypal-js'
-	| 'paypal-express'
 	| 'paypal-direct'
 	| 'sofort'
 	| 'free-purchase'
@@ -180,7 +180,8 @@ export type CheckoutPaymentMethodSlug =
 	| 'google-pay' // a synonym for 'web-pay'
 	| 'stripe-upi'
 	| 'stripe-blik'
-	| 'stripe-wallet';
+	| 'stripe-wallet'
+	| 'stripe-gopay';
 
 /**
  * Payment method slugs as returned by the WPCOM backend.
@@ -192,7 +193,6 @@ export type WPCOMPaymentMethod =
 	| 'WPCOM_Billing_MoneyPress_Stored'
 	| 'WPCOM_Billing_Ebanx'
 	| 'WPCOM_Billing_PayPal_Direct'
-	| 'WPCOM_Billing_PayPal_Express'
 	| 'WPCOM_Billing_PayPal_PPCP'
 	| 'WPCOM_Billing_Stripe_Payment_Method'
 	| 'WPCOM_Billing_Stripe_Alipay'
@@ -206,7 +206,8 @@ export type WPCOMPaymentMethod =
 	| 'WPCOM_Billing_Ebanx_Redirect_Brazil_Pix_Automatico'
 	| 'WPCOM_Billing_Stripe_Upi'
 	| 'WPCOM_Billing_Stripe_Blik'
-	| 'WPCOM_Billing_Stripe_Wallet';
+	| 'WPCOM_Billing_Stripe_Wallet'
+	| 'WPCOM_Billing_Stripe_Gopay';
 
 export type ContactDetailsType = 'gsuite' | 'tax' | 'domain' | 'none';
 

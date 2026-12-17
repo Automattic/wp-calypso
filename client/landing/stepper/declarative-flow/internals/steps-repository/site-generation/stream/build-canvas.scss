@@ -369,6 +369,10 @@ $site-generation-half-beat: 1400ms;
 	overflow: hidden;
 	border: 1px solid var( --color-border-subtle );
 	border-radius: 2px;
+
+	&:has( .site-generation-canvas__image-pending:not( .is-settled ) ) {
+		border-color: transparent;
+	}
 }
 
 .site-generation-canvas__image-picture,
@@ -386,86 +390,19 @@ $site-generation-half-beat: 1400ms;
 	object-fit: contain;
 }
 
-.site-generation-canvas__image-placeholder {
-	border-radius: 0;
-}
-
-// A pending tile says what is being drawn and breathes while it waits, so a
-// slow image generation still reads as work in progress. Transform and
-// opacity only.
 .site-generation-canvas__image-pending {
 	position: relative;
 	display: block;
 	inline-size: 100%;
 	block-size: 100%;
 	overflow: hidden;
-	animation: site-generation-canvas-pulse $site-generation-beat
-		cubic-bezier( 0.645, 0.045, 0.355, 1 ) infinite;
-
-	.site-generation-canvas__image-placeholder {
-		animation: none;
-	}
-
-	&::before {
-		content: '';
-		position: absolute;
-		inset: -20%;
-		background: radial-gradient(
-			circle at 50% 55%,
-			color-mix( in srgb, var( --color-text ) 22%, transparent ),
-			transparent 62%
-		);
-		opacity: 0;
-		animation: site-generation-canvas-wash $site-generation-beat
-			cubic-bezier( 0.645, 0.045, 0.355, 1 ) infinite;
-		animation-delay: inherit;
-		pointer-events: none;
-	}
-
-	// The one being drawn right now breathes faster and says what it is.
-	&.is-generating,
-	&.is-generating::before {
-		animation-duration: $site-generation-half-beat;
-	}
 
 	&.is-generating .site-generation-canvas__image-caption {
 		color: var( --color-text );
 	}
 
-	// Slots the plan decided to leave empty hold still.
-	&.is-settled,
-	&.is-settled::before {
+	&.is-settled .site-generation-canvas__image-placeholder {
 		animation: none;
-	}
-}
-
-@for $i from 1 through 8 {
-	.site-generation-canvas__image:nth-child( #{$i} ) .site-generation-canvas__image-pending {
-		animation-delay: #{( $i - 1 ) * 280}ms;
-	}
-}
-
-@keyframes site-generation-canvas-pulse {
-	0%,
-	100% {
-		transform: translateY( 0 ) scale( 1 );
-	}
-
-	50% {
-		transform: translateY( -2px ) scale( 0.97 );
-	}
-}
-
-@keyframes site-generation-canvas-wash {
-	0%,
-	100% {
-		opacity: 0;
-		transform: scale( 0.7 );
-	}
-
-	50% {
-		opacity: 1;
-		transform: scale( 1 );
 	}
 }
 
@@ -657,9 +594,7 @@ $site-generation-half-beat: 1400ms;
 	.site-generation-canvas__status-activity,
 	.site-generation-canvas__status-check,
 	.site-generation-canvas__brief-chips.site-generation-canvas__page-list
-		li[data-progress='building']::after,
-	.site-generation-canvas__image-pending,
-	.site-generation-canvas__image-pending::before {
+		li[data-progress='building']::after {
 		animation: none;
 	}
 }

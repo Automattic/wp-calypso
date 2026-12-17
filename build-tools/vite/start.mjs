@@ -24,24 +24,6 @@ process.env.NODE_ENV ??= 'development';
 process.env.BROWSERSLIST_ENV ??= 'evergreen';
 process.env.CALYPSO_BUNDLER = 'vite';
 
-// Checks the `engines.node` range: the major version in `.nvmrc`, at or above its minor and patch.
-function checkNodeVersion() {
-	const wanted = fs.readFileSync( path.join( root, '.nvmrc' ), 'utf8' ).trim().replace( /^v/, '' );
-	const [ major, minor, patch ] = wanted.split( '.' ).map( Number );
-	const [ actualMajor, actualMinor, actualPatch ] = process.versions.node
-		.split( '.' )
-		.map( Number );
-	const satisfied =
-		actualMajor === major &&
-		( actualMinor > minor || ( actualMinor === minor && actualPatch >= patch ) );
-	if ( ! satisfied ) {
-		console.error(
-			`Calypso needs Node ^${ wanted } (see .nvmrc), but this is ${ process.version }.`
-		);
-		process.exit( 1 );
-	}
-}
-
 function run( command, args ) {
 	const { status } = spawnSync( command, args, { cwd: root, stdio: 'inherit' } );
 	if ( status !== 0 ) {
@@ -49,7 +31,22 @@ function run( command, args ) {
 	}
 }
 
-checkNodeVersion();
+/**
+ * Counts this start in the `calypso-vite-start` stats group, by config env, to show how much the
+ * Vite scripts are used. The request names nothing but the config env, and never holds up or fails
+ * the start.
+ */
+function bumpUsageStat() {
+	if ( process.env.CI || process.env.DO_NOT_TRACK === '1' ) {
+		return;
+	}
+	const url = `https://pixel.wp.com/g.gif?v=wpcom-no-pv&x_calypso-vite-start=${ calypsoEnv }&t=${ Math.random() }`;
+	fetch( url, { signal: AbortSignal.timeout( 5000 ) } )
+		.then( ( res ) => res.body?.cancel() )
+		.catch( () => {} );
+}
+
+run( process.execPath, [ 'bin/check-node-version.js' ] );
 
 // Builds the workspace packages unless they're built already.
 if (
@@ -79,3 +76,4 @@ await build( devServerBuildConfig() );
 console.log( `Built the server with Vite in ${ Math.round( performance.now() - started ) }ms.` );
 
 createRequire( import.meta.url )( path.join( root, 'build/server-vite.cjs' ) );
+bumpUsageStat();

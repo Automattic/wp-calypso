@@ -8,7 +8,7 @@ import { __ } from '@wordpress/i18n';
 import {
 	NO_READ_IDS,
 	READ_RESOURCES_PREFERENCE,
-} from 'calypso/dashboard/agency/resources/learn/lib/read-resources';
+} from 'calypso/dashboard/agency/resource-library/utils/read-resources';
 import { useDispatch } from 'calypso/state';
 import { errorNotice } from 'calypso/state/notices/actions';
 import type { UserPreferences } from '@automattic/api-core';

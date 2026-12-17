@@ -1,5 +1,5 @@
-import { isEnabled } from '@automattic/calypso-config';
 import { PLAN_ECOMMERCE } from '@automattic/calypso-products';
+import { browserLocation } from '@automattic/calypso-url';
 import { getLanguageSlugs } from '@automattic/i18n-utils';
 import {
 	AI_SITE_BUILDER_FLOW,
@@ -83,15 +83,8 @@ const ENTREPRENEUR_REDIRECT: RedirectRule = {
 	to: `/setup/${ NEW_HOSTED_SITE_FLOW }:lang?`,
 	query: { plan: PLAN_ECOMMERCE },
 	keepAnyLocale: true,
-	shouldRedirect: ( searchParams, pathname ) => {
-		if ( ! isEnabled( 'entrepreneur/redirect-to-commerce-purchase' ) ) {
-			return false;
-		}
-
-		const step = pathname.split( '/' )[ 3 ] ?? '';
-
-		return ! ENTREPRENEUR_POST_SITE_CREATION_STEPS.includes( step );
-	},
+	shouldRedirect: ( searchParams, pathname ) =>
+		! ENTREPRENEUR_POST_SITE_CREATION_STEPS.includes( pathname.split( '/' )[ 3 ] ?? '' ),
 	replace: true,
 };
 
@@ -211,9 +204,9 @@ const redirectPathIfNecessary = ( pathname: string, search: string ) => {
 
 	// Perform the actual redirection
 	if ( route.replace ) {
-		window.location.replace( finalUrl );
+		browserLocation.replace( finalUrl );
 	} else {
-		window.location.href = finalUrl;
+		browserLocation.assign( finalUrl );
 	}
 
 	return true;

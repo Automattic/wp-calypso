@@ -11,4 +11,6 @@ export interface SiteSshKey {
 	 */
 	label?: string;
 	attached_at: string;
+	managed_by?: 'studio';
+	expires_at?: string;
 }

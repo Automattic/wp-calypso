@@ -1,11 +1,11 @@
 import { getTracksAnonymousUserId } from '@automattic/calypso-analytics';
 import { isEnabled } from '@automattic/calypso-config';
+import { browserLocation } from '@automattic/calypso-url';
 import { ENTREPRENEUR_FLOW, SITE_MIGRATION_FLOW } from '@automattic/onboarding';
 import { useDispatch } from '@wordpress/data';
 import { addQueryArgs } from '@wordpress/url';
 import { useEffect, useState } from 'react';
 import { anonIdCache, useCachedAnswers } from 'calypso/data/segmentaton-survey';
-import { HOW_TO_MIGRATE_OPTIONS } from 'calypso/landing/stepper/constants';
 import { useEntrepreneurAdminDestination } from 'calypso/landing/stepper/hooks/use-entrepreneur-admin-destination';
 import { useSiteData } from 'calypso/landing/stepper/hooks/use-site-data';
 import { useSelector } from 'calypso/state';
@@ -88,17 +88,15 @@ const entrepreneurFlow: Flow = {
 						providedDependencies.isMigrationFlow
 					) {
 						const migrationFlowUrl = addQueryArgs(
-							`/setup/${ SITE_MIGRATION_FLOW }/${ STEPS.SITE_CREATION_STEP.slug }`,
+							`/setup/${ SITE_MIGRATION_FLOW }/${ STEPS.SITE_MIGRATION_IDENTIFY.slug }`,
 							{
 								siteSlug: siteSlug || siteSlugDependency,
 								siteId: siteId || siteIdDependency,
 								ref: 'entrepreneur-signup',
-								how: HOW_TO_MIGRATE_OPTIONS.DO_IT_FOR_ME,
-								action: 'migrate',
 							}
 						);
 
-						return window.location.assign( migrationFlowUrl );
+						return browserLocation.assign( migrationFlowUrl );
 					}
 
 					return navigate( STEPS.TRIAL_ACKNOWLEDGE.slug );
@@ -133,31 +131,28 @@ const entrepreneurFlow: Flow = {
 
 					if ( providedDependencies?.pluginsInstalled ) {
 						if ( isMigrationFlow ) {
-							// The trial site already exists, so skip the migration flow's site creation step.
-							// The trial plan has no `install-plugins` feature, so send the user to the
-							// upgrade step. After checkout, `how=difm` routes them to the credentials step.
+							// The trial site is the destination, so the migration flow starts with it picked.
 							const migrationFlowUrl = addQueryArgs(
-								`/setup/${ SITE_MIGRATION_FLOW }/${ STEPS.SITE_MIGRATION_UPGRADE_PLAN.slug }`,
+								`/setup/${ SITE_MIGRATION_FLOW }/${ STEPS.SITE_MIGRATION_IDENTIFY.slug }`,
 								{
 									siteSlug: siteSlug || siteSlugDependency,
 									siteId: siteId || siteIdDependency,
 									ref: 'entrepreneur-signup',
-									how: HOW_TO_MIGRATE_OPTIONS.DO_IT_FOR_ME,
 								}
 							);
 
-							return window.location.assign( migrationFlowUrl );
+							return browserLocation.assign( migrationFlowUrl );
 						}
 
 						if ( entrepreneurAdminDestination ) {
-							return window.location.assign( entrepreneurAdminDestination );
+							return browserLocation.assign( entrepreneurAdminDestination );
 						} else if ( siteAdminUrl ) {
-							return window.location.assign( siteAdminUrl );
+							return browserLocation.assign( siteAdminUrl );
 						}
 
 						// Default to /home if we don't have the site admin URL.
 						// We shouldn't get here, but better safe than sorry.
-						return window.location.assign( `/home/${ siteId }` );
+						return browserLocation.assign( `/home/${ siteId }` );
 					}
 
 					return navigateWithSiteId( STEPS.WAIT_FOR_ATOMIC.slug, {

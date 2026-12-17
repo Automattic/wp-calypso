@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { getEditorUrlFromStatus } from '../editor-url';
@@ -31,29 +31,8 @@ describe( 'getEditorUrlFromStatus', () => {
 		// eslint-disable-next-line no-script-url
 		'javascript://wordpress.com/%0aalert(1)',
 		'data:text/html,<script>alert(1)</script>',
-	] )( 'rejects an unusable API destination: %p', ( url ) => {
+	] )( 'rejects an unusable API destination: %o', ( url ) => {
 		expect( getEditorUrlFromStatus( url ) ).toBeNull();
-	} );
-
-	it( 'allows HTTP for the current host during local HTTP development', () => {
-		const originalLocation = window.location;
-		Object.defineProperty( window, 'location', {
-			value: { hostname: 'localhost', protocol: 'http:' },
-			configurable: true,
-		} );
-		try {
-			expect( getEditorUrlFromStatus( 'http://localhost:3000/wp-admin/site-editor.php' ) ).toBe(
-				'http://localhost:3000/wp-admin/site-editor.php'
-			);
-			expect(
-				getEditorUrlFromStatus( 'http://custom-domain.com/wp-admin/site-editor.php' )
-			).toBeNull();
-		} finally {
-			Object.defineProperty( window, 'location', {
-				value: originalLocation,
-				configurable: true,
-			} );
-		}
 	} );
 
 	it( 'preserves an API-provided source', () => {

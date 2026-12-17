@@ -74,9 +74,9 @@ $data-view-border-color: #f1f1f1;
 			text-wrap: nowrap;
 		}
 
-		.dataviews-view-table tr th:first-child,
-		.dataviews-view-table tr td:first-child {
-			padding-inline-start: 64px;
+		.dataviews-view-table tr::before {
+			width: 64px;
+			min-width: 64px;
 		}
 
 		.dataviews-view-table__row .a4a-text-placeholder {

@@ -13,6 +13,7 @@ export const FREE_FLOW = 'free';
 export const SITE_MIGRATION_FLOW = 'site-migration';
 export const STATIC_SITE_IMPORT_FLOW = 'static-site-import';
 export const STATIC_SITE_IMPORT_PREVIEW_FLOW = 'static-site-import-preview';
+export const TRY_THEME_FLOW = 'try-theme';
 export const COPY_SITE_FLOW = 'copy-site';
 export const BUILD_FLOW = 'build';
 export const WRITE_FLOW = 'write';
@@ -96,7 +97,10 @@ export const isEcommerceFlow = ( flowName: string | null ) => {
 
 export const isNewSiteMigrationFlow = ( flowName: string | null ) => {
 	return Boolean(
-		flowName && [ SITE_MIGRATION_FLOW, STATIC_SITE_IMPORT_FLOW ].includes( flowName )
+		flowName &&
+		[ SITE_MIGRATION_FLOW, STATIC_SITE_IMPORT_FLOW, STATIC_SITE_IMPORT_PREVIEW_FLOW ].includes(
+			flowName
+		)
 	);
 };
 

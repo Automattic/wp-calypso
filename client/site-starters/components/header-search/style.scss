@@ -1,0 +1,37 @@
+// The header's own breakpoint for its wide items ($x-nav-breakpoint-medium-wide in
+// wpcom-template-parts), so the field and Log in appear and hide together.
+$header-wide: 864px;
+
+.site-starters-header-search {
+	display: none;
+	width: 300px;
+	margin: 0;
+	box-sizing: border-box;
+
+	@media ( min-width: $header-wide ) {
+		display: block;
+	}
+}
+
+.site-starters-header-search__icon {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 44px;
+	height: 44px;
+	color: var( --studio-gray-100 );
+
+	svg {
+		fill: currentColor;
+	}
+
+	&:focus-visible {
+		outline: 2px solid var( --wp-admin-theme-color, var( --studio-blue-50 ) );
+		outline-offset: -2px;
+		border-radius: 4px;
+	}
+
+	@media ( min-width: $header-wide ) {
+		display: none;
+	}
+}

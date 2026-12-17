@@ -1,0 +1,794 @@
+/**
+ * @vitest-environment jsdom
+ */
+import { siteStarterQuery, siteStartersQuery } from '@automattic/api-queries';
+import { LocaleProvider } from '@automattic/i18n-utils';
+import { QueryClient } from '@tanstack/react-query';
+import { act, fireEvent, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useMediaQuery } from '@wordpress/compose';
+import { useState } from 'react';
+import { vi } from 'vitest';
+import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
+import { SiteStartersContext } from 'calypso/site-starters/context';
+import { renderWithProvider } from 'calypso/test-helpers/testing-library';
+import { SiteStarterDetails } from '../index';
+import type { SiteStarter, SiteStarterQuestion, SiteStartersResponse } from '@automattic/api-core';
+
+vi.mock( '@wordpress/compose', async ( importOriginal ) => ( {
+	...( await importOriginal< typeof import( '@wordpress/compose' ) >() ),
+	useMediaQuery: vi.fn( () => false ),
+} ) );
+vi.mock( 'calypso/lib/analytics/tracks', () => ( { recordTracksEvent: vi.fn() } ) );
+vi.mock( 'calypso/lib/analytics/page-view-tracker', () => ( { default: () => null } ) );
+vi.mock( 'calypso/components/data/document-head', () => ( {
+	default: ( { title, meta }: { title: string; meta: { content: string }[] } ) => (
+		<div data-testid="document-head" data-title={ title } data-meta={ JSON.stringify( meta ) } />
+	),
+} ) );
+
+const starter: SiteStarter = {
+	id: 1,
+	slug: 'neighbourhood-bakery',
+	title: 'Neighbourhood bakery',
+	excerpt: 'A warm homepage with menu, opening hours and online orders.',
+	content: '<p>Everything a <strong>bakery</strong> needs.</p>',
+	user_prompt: 'Ask the owner for the bakery name.',
+	preview_url: 'https://neighbourhood-bakery-preview.wordpress.com',
+	images: [
+		{
+			id: 456,
+			url: 'https://example.files.wordpress.com/2026/12/cover.png',
+			alt: 'Bakery homepage',
+			width: 1600,
+			height: 1000,
+		},
+		{
+			id: 457,
+			url: 'https://example.files.wordpress.com/2026/12/menu.png',
+			alt: 'Menu section',
+			width: 1600,
+			height: 2400,
+		},
+	],
+	categories: [
+		{ slug: 'food-drink', name: 'Food and drink' },
+		{ slug: 'local-business', name: 'Local business' },
+	],
+	questions: [],
+	link: 'https://wordpress.com/starters/neighbourhood-bakery',
+	modified: '2026-12-14T10:00:00+00:00',
+	locale: 'en',
+};
+
+const nameQuestion: SiteStarterQuestion = {
+	id: 'business_name',
+	type: 'text',
+	label: 'What’s your bakery called?',
+	help: '',
+	placeholder: '',
+	required: true,
+};
+
+const summary = ( slug: string, title: string ) => ( {
+	id: slug.length,
+	slug,
+	title,
+	excerpt: '',
+	image: null,
+	categories: [ 'food-drink' ],
+	modified: '2026-12-14T10:00:00+00:00',
+} );
+
+const related: SiteStartersResponse = {
+	starters: [
+		summary( 'neighbourhood-bakery', 'Neighbourhood bakery' ),
+		summary( 'coffee-shop', 'Coffee shop' ),
+		summary( 'pizzeria', 'Pizzeria' ),
+	],
+	categories: [],
+	total: 3,
+	locale: 'en',
+};
+
+function renderDetails( {
+	locale = 'en',
+	data = starter,
+	relatedData = related,
+	isLoggedIn = false,
+}: {
+	locale?: string;
+	data?: SiteStarter;
+	relatedData?: SiteStartersResponse | null;
+	isLoggedIn?: boolean;
+} = {} ) {
+	const queryClient = new QueryClient( {
+		defaultOptions: { queries: { retry: false, queryFn: () => Promise.reject( new Error() ) } },
+	} );
+	queryClient.setQueryData( siteStarterQuery( locale, data.slug ).queryKey, data );
+	if ( relatedData ) {
+		queryClient.setQueryData(
+			siteStartersQuery( locale, data.categories[ 0 ]?.slug ).queryKey,
+			relatedData
+		);
+	}
+
+	return renderWithProvider(
+		<LocaleProvider localeSlug={ locale }>
+			<SiteStartersContext.Provider value={ { locale, slug: data.slug } }>
+				<SiteStarterDetails />
+			</SiteStartersContext.Provider>
+		</LocaleProvider>,
+		{ queryClient, initialState: isLoggedIn ? { currentUser: { id: 1 } } : undefined }
+	);
+}
+
+const themed: SiteStarter = {
+	...starter,
+	theme: {
+		slug: 'assembler',
+		name: 'Assembler',
+		link: 'https://wordpress.com/theme/assembler',
+	},
+};
+
+function getMeta() {
+	return JSON.parse( screen.getByTestId( 'document-head' ).dataset.meta ?? '[]' );
+}
+
+describe( 'SiteStarterDetails', () => {
+	beforeEach( () => {
+		vi.mocked( useMediaQuery ).mockReturnValue( false );
+		vi.mocked( recordTracksEvent ).mockClear();
+	} );
+
+	it( 'shows the title, excerpt and description', () => {
+		renderDetails();
+
+		expect(
+			screen.getByRole( 'heading', { level: 1, name: 'Neighbourhood bakery' } )
+		).toBeVisible();
+		expect(
+			screen.getByText( 'A warm homepage with menu, opening hours and online orders.' )
+		).toBeVisible();
+		expect( screen.getByText( 'bakery', { selector: 'strong' } ) ).toBeVisible();
+	} );
+
+	it( 'copies the same brief the app links use and keeps the prompt collapsed', async () => {
+		const user = userEvent.setup();
+		const write = vi.spyOn( navigator.clipboard, 'writeText' ).mockResolvedValue( undefined );
+		renderDetails();
+
+		expect( screen.queryByRole( 'link', { name: /Continue in/ } ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'button', { name: 'Copy prompt' } ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'button', { name: 'View prompt' } ) ).not.toBeInTheDocument();
+		expect( write ).not.toHaveBeenCalled();
+		await user.click( screen.getByRole( 'button', { name: 'Build with AI' } ) );
+		const dialog = screen.getByRole( 'dialog', { name: 'Build with AI' } );
+		const chatgpt = within( dialog ).getByRole( 'link', { name: /Continue in ChatGPT/ } );
+		const claude = within( dialog ).getByRole( 'link', { name: /Continue in Claude/ } );
+		const url = new URL( chatgpt.getAttribute( 'href' ) ?? '' );
+		const prompt = url.searchParams.get( 'q' );
+		expect( url.origin ).toBe( 'https://chatgpt.com' );
+		expect( prompt ).toBe(
+			'Use the WordPress.com connector to copy the neighbourhood-bakery starter site. Then, edit the text and images on the site.'
+		);
+		expect( claude ).toHaveAttribute( 'href', 'https://claude.ai/new' + url.search );
+
+		const view = within( dialog ).getByRole( 'button', { name: 'View prompt', expanded: false } );
+		expect( claude ).toAppearBefore( view );
+		expect( within( dialog ).queryByRole( 'textbox' ) ).not.toBeInTheDocument();
+		expect( within( dialog ).getByRole( 'status' ) ).toHaveTextContent(
+			'Prompt copied to your clipboard'
+		);
+		expect( write ).toHaveBeenCalledExactlyOnceWith( prompt );
+
+		claude.addEventListener( 'click', ( event ) => event.preventDefault() );
+		await user.click( claude );
+		expect( write ).toHaveBeenCalledTimes( 1 );
+		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_site_starters_prompt_open', {
+			slug: 'neighbourhood-bakery',
+			category: 'food-drink',
+			locale: 'en',
+			tool: 'claude',
+		} );
+
+		write.mockRestore();
+	} );
+
+	it( 'lets visitors read, copy again, and hide the prompt without leaving the app chooser', async () => {
+		const user = userEvent.setup();
+		const write = vi.spyOn( navigator.clipboard, 'writeText' ).mockResolvedValue( undefined );
+		renderDetails();
+
+		await user.click( screen.getByRole( 'button', { name: 'Build with AI' } ) );
+		const dialog = within( screen.getByRole( 'dialog', { name: 'Build with AI' } ) );
+		const copy = dialog.getByRole( 'button', { name: 'Copy prompt' } );
+		expect( copy ).toBeVisible();
+		expect( copy ).not.toHaveTextContent( /\S/ );
+		await user.click( copy );
+		expect( write ).toHaveBeenCalledTimes( 2 );
+		expect( dialog.getByRole( 'status' ) ).toHaveTextContent( 'Prompt copied again' );
+		expect( dialog.queryByRole( 'textbox' ) ).not.toBeInTheDocument();
+		await user.click( dialog.getByRole( 'button', { name: 'View prompt' } ) );
+		const prompt = dialog.getByRole( 'textbox', { name: 'Starter prompt' } );
+		expect( prompt ).toHaveAttribute( 'dir', 'auto' );
+		expect( prompt ).toHaveAttribute( 'readonly' );
+		expect( prompt ).toHaveValue( write.mock.calls[ 0 ][ 0 ] );
+		expect( write ).toHaveBeenCalledTimes( 2 );
+		expect( copy ).toBeVisible();
+		await user.click( copy );
+		expect( write ).toHaveBeenCalledTimes( 3 );
+		expect( write ).toHaveBeenLastCalledWith( write.mock.calls[ 0 ][ 0 ] );
+		await user.click( dialog.getByRole( 'button', { name: 'Hide prompt', expanded: true } ) );
+		expect( prompt ).not.toBeVisible();
+		expect( dialog.getByRole( 'link', { name: /Continue in Claude/ } ) ).toBeVisible();
+		write.mockRestore();
+	} );
+
+	it( 'keeps the apps available and offers manual copying when the clipboard is blocked', async () => {
+		const user = userEvent.setup();
+		const write = vi
+			.spyOn( navigator.clipboard, 'writeText' )
+			.mockRejectedValueOnce( new Error() )
+			.mockResolvedValue( undefined );
+		renderDetails();
+		await user.click( screen.getByRole( 'button', { name: 'Build with AI' } ) );
+		const dialog = within( screen.getByRole( 'dialog', { name: 'Build with AI' } ) );
+		expect( dialog.getByRole( 'status' ) ).toHaveTextContent( 'Couldn’t copy the prompt' );
+		expect( dialog.getAllByRole( 'link', { name: /Continue in/ } ) ).toHaveLength( 2 );
+		expect( recordTracksEvent ).not.toHaveBeenCalledWith(
+			'calypso_site_starters_prompt_copy',
+			expect.anything()
+		);
+		await user.click( dialog.getByRole( 'button', { name: 'View prompt' } ) );
+		const prompt = dialog.getByRole( 'textbox', { name: 'Starter prompt' } );
+		expect( prompt ).toHaveValue( write.mock.calls[ 0 ][ 0 ] );
+		expect( prompt ).toHaveFocus();
+		expect( prompt ).toHaveProperty( 'selectionStart', 0 );
+		expect( prompt ).toHaveProperty( 'selectionEnd', write.mock.calls[ 0 ][ 0 ].length );
+		await user.click( dialog.getByRole( 'button', { name: 'Copy prompt' } ) );
+		expect( dialog.getByText( 'Prompt copied to your clipboard' ) ).toBeVisible();
+		write.mockRestore();
+	} );
+
+	it( 'ignores an earlier copy result after closing and reopening', async () => {
+		const user = userEvent.setup();
+		let finishCopy: () => void;
+		const pending = new Promise< void >( ( resolve ) => {
+			finishCopy = resolve;
+		} );
+		const write = vi
+			.spyOn( navigator.clipboard, 'writeText' )
+			.mockReturnValueOnce( pending )
+			.mockRejectedValueOnce( new Error() );
+		renderDetails();
+		const build = screen.getByRole( 'button', { name: 'Build with AI' } );
+		await user.click( build );
+		expect( screen.getByText( 'Copying prompt…' ) ).toBeVisible();
+		await user.click( screen.getByRole( 'button', { name: 'Close' } ) );
+		await user.click( build );
+		expect( screen.getByText( 'Couldn’t copy the prompt' ) ).toBeVisible();
+		await act( async () => {
+			finishCopy();
+			await pending;
+		} );
+		expect( screen.getByText( 'Couldn’t copy the prompt' ) ).toBeVisible();
+		expect( write ).toHaveBeenCalledTimes( 2 );
+		write.mockRestore();
+	} );
+
+	it.each( [
+		[ 'ChatGPT', 'https://chatgpt.com/' ],
+		[ 'Claude', 'https://claude.ai/new' ],
+	] )( 'opens a new %s chat that asks the starter’s questions', async ( name, chatUrl ) => {
+		const user = userEvent.setup();
+		const unknown = {
+			...nameQuestion,
+			id: 'style',
+			type: 'select',
+			label: 'Pick a style',
+		} as unknown as SiteStarterQuestion;
+		const blank = { ...nameQuestion, id: 'blank', label: '' };
+		const town = { ...nameQuestion, id: 'town', label: 'Town & opening hours' };
+		renderDetails( { data: { ...starter, questions: [ nameQuestion, unknown, blank, town ] } } );
+
+		await user.click( screen.getByRole( 'button', { name: 'Build with AI' } ) );
+
+		const prompt = [
+			'Use the WordPress.com connector to copy the neighbourhood-bakery starter site. Then, ask the user the following questions:',
+			'1. What’s your bakery called?\n2. Town & opening hours',
+			'Edit the text and images on the site to fit the answers.',
+		].join( '\n\n' );
+		expect(
+			screen.getByRole( 'link', { name: new RegExp( `Continue in ${ name }` ) } )
+		).toHaveAttribute( 'href', `${ chatUrl }?q=${ encodeURIComponent( prompt ) }` );
+	} );
+
+	it( 'uses the same app chooser and automatic copy in full preview', async () => {
+		const user = userEvent.setup();
+		const write = vi.spyOn( navigator.clipboard, 'writeText' ).mockResolvedValue( undefined );
+		renderDetails();
+		await user.click( screen.getByRole( 'button', { name: 'Full preview' } ) );
+		const preview = await screen.findByRole( 'dialog', {
+			name: 'Full preview of Neighbourhood bakery',
+		} );
+		await user.click( within( preview ).getByRole( 'button', { name: 'Build with AI' } ) );
+		const dialog = screen.getByRole( 'dialog', { name: 'Build with AI' } );
+		expect( write ).toHaveBeenCalledExactlyOnceWith(
+			expect.stringContaining( 'copy the neighbourhood-bakery starter site' )
+		);
+		expect(
+			within( dialog ).getByRole( 'button', { name: 'View prompt', expanded: false } )
+		).toBeVisible();
+		expect( within( dialog ).getByRole( 'link', { name: /Connect any AI/ } ) ).toHaveAttribute(
+			'href',
+			'https://wordpress.com/support/mcp/'
+		);
+		await user.click( within( dialog ).getByRole( 'button', { name: 'Close' } ) );
+		expect( preview ).toBeVisible();
+		write.mockRestore();
+	} );
+
+	it( 'shows a single live site in the details and keeps it loaded after full preview', async () => {
+		const user = userEvent.setup();
+		renderDetails();
+		const title = 'Preview of Neighbourhood bakery';
+		const frame = screen.getByTitle( title );
+		const url = new URL( frame.getAttribute( 'src' ) ?? '' );
+		expect( url.origin ).toBe( new URL( starter.preview_url ).origin );
+		expect( url.searchParams.get( 'iframe' ) ).toBe( 'true' );
+		expect( url.searchParams.get( 'hide_claim' ) ).toBe( 'true' );
+		expect( frame ).toHaveAttribute( 'tabindex', '-1' );
+		expect( frame.getAttribute( 'sandbox' ) ).toContain( 'allow-scripts' );
+		expect( frame.getAttribute( 'sandbox' ) ).not.toContain( 'allow-forms' );
+		expect( screen.queryByRole( 'img', { name: 'Menu section' } ) ).not.toBeInTheDocument();
+
+		await user.click( screen.getByRole( 'button', { name: 'Full preview' } ) );
+		const dialog = within( await screen.findByRole( 'dialog' ) );
+		url.searchParams.delete( 'calypso_token' );
+		expect( dialog.getByTitle( title ) ).toHaveAttribute( 'src', url.href );
+		expect( dialog.getByTitle( title ) ).toHaveAttribute(
+			'sandbox',
+			frame.getAttribute( 'sandbox' )
+		);
+		const link = dialog.getByRole( 'link', { name: 'Open in a new tab' } );
+		expect( link ).toHaveAttribute( 'href', starter.preview_url );
+		expect( link ).toHaveAttribute( 'target', '_blank' );
+		await user.click( dialog.getByRole( 'button', { name: 'Back to Neighbourhood bakery' } ) );
+		expect( screen.getByTitle( title ) ).toBe( frame );
+	} );
+
+	it( 'reveals more of the site without resizing the viewport or reloading it', async () => {
+		const user = userEvent.setup();
+		renderDetails();
+		const frame = screen.getByTitle< HTMLIFrameElement >( 'Preview of Neighbourhood bakery' );
+		const url = new URL( frame.src );
+		const token = url.searchParams.get( 'calypso_token' );
+		expect( token ).toBeTruthy();
+		const send = vi.spyOn( frame.contentWindow!, 'postMessage' );
+		const preview = screen.getByRole( 'button', { name: 'Full preview' } );
+		const height = frame.style.height;
+
+		await user.hover( preview );
+		expect( send ).not.toHaveBeenCalled();
+		fireEvent.load( frame );
+		expect( send ).toHaveBeenLastCalledWith(
+			{
+				channel: `preview-${ token }`,
+				type: 'inline-css',
+				inline_css: expect.stringContaining( '-100vh' ),
+			},
+			url.origin
+		);
+		expect( frame.style.height ).toBe( height );
+		expect( frame.src ).toBe( url.href );
+
+		await user.unhover( preview );
+		expect( send ).toHaveBeenLastCalledWith(
+			expect.objectContaining( { inline_css: expect.not.stringContaining( '-100vh' ) } ),
+			url.origin
+		);
+		await user.click( screen.getByRole( 'button', { name: 'Mobile preview' } ) );
+		expect( send ).toHaveBeenLastCalledWith(
+			expect.objectContaining( { inline_css: '' } ),
+			url.origin
+		);
+	} );
+
+	it( 'switches devices in place and keeps the selection across full preview', async () => {
+		const user = userEvent.setup();
+		renderDetails();
+		const title = 'Preview of Neighbourhood bakery';
+		const frame = screen.getByTitle( title );
+		const controls = within( screen.getByRole( 'group', { name: 'Preview device' } ) );
+		const desktop = controls.getByRole( 'button', { name: 'Desktop preview' } );
+		const tablet = controls.getByRole( 'button', { name: 'Tablet preview' } );
+		const mobile = controls.getByRole( 'button', { name: 'Mobile preview' } );
+		expect( desktop ).toHaveAttribute( 'aria-pressed', 'true' );
+		await user.click( tablet );
+		expect( tablet ).toHaveAttribute( 'aria-pressed', 'true' );
+		expect( frame.parentElement?.parentElement ).toHaveAttribute( 'data-device', 'tablet' );
+		await user.click( mobile );
+		expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
+		expect( screen.getByTitle( title ) ).toBe( frame );
+		expect( mobile ).toHaveAttribute( 'aria-pressed', 'true' );
+		expect( desktop ).toHaveAttribute( 'aria-pressed', 'false' );
+		expect( frame.parentElement ).toHaveClass( 'is-phone' );
+
+		await user.click( screen.getByRole( 'button', { name: 'Full preview' } ) );
+		const dialog = within( await screen.findByRole( 'dialog' ) );
+		expect( dialog.getByRole( 'button', { name: 'Mobile preview', pressed: true } ) ).toBeVisible();
+		await user.click( dialog.getByRole( 'button', { name: 'Desktop preview' } ) );
+		await user.click( dialog.getByRole( 'button', { name: 'Back to Neighbourhood bakery' } ) );
+
+		expect( desktop ).toHaveAttribute( 'aria-pressed', 'true' );
+		expect( mobile ).toHaveAttribute( 'aria-pressed', 'false' );
+		expect( screen.getByTitle( title ) ).toBe( frame );
+		expect( frame.parentElement ).not.toHaveClass( 'is-phone' );
+	} );
+
+	it( 'switches device views on the same full preview without replacing the site', async () => {
+		const user = userEvent.setup();
+		renderDetails();
+		await user.click( screen.getByRole( 'button', { name: 'Full preview' } ) );
+		const dialog = within( await screen.findByRole( 'dialog' ) );
+		const desktop = dialog.getByRole( 'button', { name: 'Desktop preview' } );
+		const tablet = dialog.getByRole( 'button', { name: 'Tablet preview' } );
+		const mobile = dialog.getByRole( 'button', { name: 'Mobile preview' } );
+		const frame = dialog.getByTitle( 'Preview of Neighbourhood bakery' );
+		expect( desktop ).toHaveAttribute( 'aria-pressed', 'true' );
+		await user.click( tablet );
+		expect( tablet ).toHaveAttribute( 'aria-pressed', 'true' );
+		expect( frame.parentElement ).toHaveAttribute( 'data-device', 'tablet' );
+		await user.click( mobile );
+		expect( mobile ).toHaveAttribute( 'aria-pressed', 'true' );
+		expect( desktop ).toHaveAttribute( 'aria-pressed', 'false' );
+		expect( frame.parentElement ).toHaveAttribute( 'data-device', 'mobile' );
+		await user.click( desktop );
+		expect( frame.parentElement ).toHaveAttribute( 'data-device', 'desktop' );
+		expect( dialog.getByTitle( 'Preview of Neighbourhood bakery' ) ).toBe( frame );
+	} );
+
+	it( 'starts in mobile view on a phone and scales the desktop layout to fit', async () => {
+		vi.stubGlobal( 'innerWidth', 384 );
+		vi.mocked( useMediaQuery ).mockReturnValue( true );
+		try {
+			const user = userEvent.setup();
+			renderDetails();
+			expect(
+				screen.getByRole( 'button', { name: 'Mobile preview', pressed: true } )
+			).toBeVisible();
+			await user.click( screen.getByRole( 'button', { name: 'Full preview' } ) );
+			const dialog = within( await screen.findByRole( 'dialog' ) );
+			expect(
+				dialog.getByRole( 'button', { name: 'Mobile preview', pressed: true } )
+			).toBeVisible();
+			await user.click( dialog.getByRole( 'button', { name: 'Desktop preview' } ) );
+			const frame = dialog.getByTitle( 'Preview of Neighbourhood bakery' );
+			expect( frame ).toHaveStyle( { width: '1024px', transform: 'scale(0.375)' } );
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	} );
+
+	it( 'opens the full preview without the admin bar, banners or plan badge, and closes it', async () => {
+		renderDetails();
+
+		await userEvent.click( screen.getByRole( 'button', { name: 'Full preview' } ) );
+
+		const dialog = await screen.findByRole( 'dialog', {
+			name: 'Full preview of Neighbourhood bakery',
+		} );
+		const src = new URL(
+			within( dialog ).getByTitle( 'Preview of Neighbourhood bakery' ).getAttribute( 'src' ) ?? ''
+		);
+		expect( src.origin ).toBe( 'https://neighbourhood-bakery-preview.wordpress.com' );
+		[ 'iframe', 'preview', 'hide_banners', 'theme_preview', 'hide_claim' ].forEach( ( flag ) =>
+			expect( src.searchParams.get( flag ) ).toBe( 'true' )
+		);
+		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_site_starters_preview_click', {
+			slug: 'neighbourhood-bakery',
+			category: 'food-drink',
+			locale: 'en',
+		} );
+
+		await userEvent.click(
+			within( dialog ).getByRole( 'button', { name: 'Back to Neighbourhood bakery' } )
+		);
+
+		expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'shows screenshots instead of a preview without a preview URL, cover first', async () => {
+		renderDetails( { data: { ...starter, preview_url: '' } } );
+		expect( screen.queryByTitle( 'Preview of Neighbourhood bakery' ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'group', { name: 'Preview device' } ) ).not.toBeInTheDocument();
+
+		expect( screen.queryByRole( 'button', { name: 'Full preview' } ) ).not.toBeInTheDocument();
+
+		const frame = screen.getByRole( 'region', { name: 'Screenshot' } );
+		expect( within( frame ).getByRole( 'img' ) ).toHaveAttribute( 'alt', 'Bakery homepage' );
+
+		const menuThumbnail = screen.getByRole( 'button', { name: 'Menu section' } );
+		await userEvent.click( menuThumbnail );
+
+		expect( menuThumbnail ).toHaveAttribute( 'aria-pressed', 'true' );
+		expect( within( frame ).getByRole( 'img' ) ).toHaveAttribute(
+			'src',
+			'https://example.files.wordpress.com/2026/12/menu.png?w=1200'
+		);
+	} );
+
+	it( 'keeps the AI button on the page and opens the WordPress.com questions in a phone sheet', async () => {
+		vi.mocked( useMediaQuery ).mockReturnValue( true );
+		renderDetails( { data: { ...starter, questions: [ nameQuestion ] } } );
+		expect( screen.getByRole( 'button', { name: 'Build with AI' } ) ).toBeVisible();
+		await userEvent.click( screen.getByRole( 'button', { name: 'Build on WordPress.com' } ) );
+		const dialog = screen.getByRole( 'dialog', { name: 'Build on WordPress.com' } );
+		expect( within( dialog ).getByRole( 'textbox', { name: nameQuestion.label } ) ).toBeVisible();
+		await userEvent.click( within( dialog ).getByRole( 'button', { name: 'Close' } ) );
+		expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'keeps full preview above the questions when the window narrows', async () => {
+		const user = userEvent.setup();
+		renderDetails( { data: { ...starter, questions: [ nameQuestion ] } } );
+		await user.click( screen.getByRole( 'button', { name: 'Build on WordPress.com' } ) );
+		await user.type( screen.getByRole( 'textbox', { name: nameQuestion.label } ), 'Crumbs' );
+		await user.click( screen.getByRole( 'button', { name: 'Full preview' } ) );
+		const preview = within( await screen.findByRole( 'dialog' ) );
+
+		vi.mocked( useMediaQuery ).mockReturnValue( true );
+		await user.click( preview.getByRole( 'button', { name: 'Tablet preview' } ) );
+		expect( screen.getByRole( 'dialog' ) ).toHaveAccessibleName(
+			'Full preview of Neighbourhood bakery'
+		);
+		await user.click( preview.getByRole( 'button', { name: 'Back to Neighbourhood bakery' } ) );
+		const sheet = screen.getByRole( 'dialog', { name: 'Build on WordPress.com' } );
+		expect( within( sheet ).getByRole( 'textbox', { name: nameQuestion.label } ) ).toHaveValue(
+			'Crumbs'
+		);
+	} );
+
+	it( 'starts with only the starter and keeps the answers out of the address', async () => {
+		renderDetails( { data: { ...starter, questions: [ nameQuestion ] } } );
+
+		expect( screen.queryByRole( 'textbox', { name: nameQuestion.label } ) ).not.toBeInTheDocument();
+		await userEvent.click( screen.getByRole( 'button', { name: 'Build on WordPress.com' } ) );
+		expect( screen.getByRole( 'group', { name: 'Tell us about your site' } ) ).toBeVisible();
+		await userEvent.type( screen.getByRole( 'textbox', { name: nameQuestion.label } ), 'Private' );
+
+		const start = new URL(
+			screen.getByRole( 'link', { name: 'Start with this design' } ).getAttribute( 'href' ) ?? ''
+		);
+		expect( start.searchParams.get( 'starter' ) ).toBe( 'neighbourhood-bakery' );
+		expect( [ ...start.searchParams.keys() ] ).toEqual( [ 'starter' ] );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Back to options' } ) );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Build with AI' } ) );
+		const dialog = screen.getByRole( 'dialog', { name: 'Build with AI' } );
+		const link = within( dialog ).getByRole( 'link', { name: /Continue in Claude/ } );
+		expect( link.getAttribute( 'href' ) ).not.toMatch( /Private/ );
+		await userEvent.click( within( dialog ).getByRole( 'button', { name: 'Close' } ) );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Build on WordPress.com' } ) );
+		expect( screen.getByRole( 'textbox', { name: nameQuestion.label } ) ).toHaveValue( 'Private' );
+	} );
+
+	it( 'asks the starter’s questions without a preview URL', async () => {
+		renderDetails( { data: { ...starter, preview_url: '', questions: [ nameQuestion ] } } );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Build on WordPress.com' } ) );
+
+		expect( screen.getByRole( 'textbox', { name: 'What’s your bakery called?' } ) ).toBeVisible();
+	} );
+
+	it( 'omits the fieldset when all question types are unknown', () => {
+		renderDetails( {
+			data: {
+				...starter,
+				preview_url: '',
+				questions: [ { ...nameQuestion, type: 'select' } as unknown as SiteStarterQuestion ],
+			},
+		} );
+
+		expect(
+			screen.queryByRole( 'group', { name: 'Tell us about your site' } )
+		).not.toBeInTheDocument();
+	} );
+
+	it( 'clears the answers when another starter opens', async () => {
+		const other: SiteStarter = {
+			...starter,
+			slug: 'coffee-shop',
+			title: 'Coffee shop',
+			questions: [ nameQuestion ],
+		};
+		const queryClient = new QueryClient( {
+			defaultOptions: { queries: { retry: false, queryFn: () => Promise.reject( new Error() ) } },
+		} );
+		for ( const data of [ { ...starter, questions: [ nameQuestion ] }, other ] ) {
+			queryClient.setQueryData( siteStarterQuery( 'en', data.slug ).queryKey, data );
+			queryClient.setQueryData( siteStartersQuery( 'en', 'food-drink' ).queryKey, related );
+		}
+
+		function Switcher() {
+			const [ slug, setSlug ] = useState( starter.slug );
+
+			return (
+				<LocaleProvider localeSlug="en">
+					<button onClick={ () => setSlug( other.slug ) }>Switch</button>
+					<SiteStartersContext.Provider value={ { locale: 'en', slug } }>
+						<SiteStarterDetails />
+					</SiteStartersContext.Provider>
+				</LocaleProvider>
+			);
+		}
+
+		renderWithProvider( <Switcher />, { queryClient } );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Build on WordPress.com' } ) );
+
+		await userEvent.type(
+			screen.getByRole( 'textbox', { name: 'What’s your bakery called?' } ),
+			'Crumbs'
+		);
+		await userEvent.click( screen.getByRole( 'button', { name: 'Switch' } ) );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Build on WordPress.com' } ) );
+
+		expect( screen.getByRole( 'heading', { level: 1, name: 'Coffee shop' } ) ).toBeVisible();
+		expect( screen.getByRole( 'textbox', { name: 'What’s your bakery called?' } ) ).toHaveValue(
+			''
+		);
+	} );
+
+	it( 'asks no questions when the starter has none', () => {
+		renderDetails();
+
+		expect(
+			screen.queryByRole( 'group', { name: 'Tell us about your site' } )
+		).not.toBeInTheDocument();
+	} );
+
+	it( 'goes straight to signup from Build on WordPress.com when there are no questions', () => {
+		renderDetails( { data: { ...starter, questions: [] } } );
+
+		expect( screen.getByRole( 'button', { name: 'Build with AI' } ) ).toBeVisible();
+		expect( screen.getByRole( 'link', { name: 'Build on WordPress.com' } ) ).toHaveAttribute(
+			'href',
+			'https://wordpress.com/start/?starter=neighbourhood-bakery'
+		);
+		expect(
+			screen.queryByRole( 'button', { name: 'Build on WordPress.com' } )
+		).not.toBeInTheDocument();
+	} );
+
+	it( 'records a page view with the first category', () => {
+		renderDetails();
+
+		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_site_starters_page_view', {
+			slug: 'neighbourhood-bakery',
+			category: 'food-drink',
+			locale: 'en',
+		} );
+	} );
+
+	it( 'links each category to its page', () => {
+		renderDetails();
+
+		const categories = screen.getByRole( 'list', { name: 'Categories' } );
+		expect( within( categories ).getByRole( 'link', { name: 'Local business' } ) ).toHaveAttribute(
+			'href',
+			'/starters/category/local-business'
+		);
+	} );
+
+	it( 'links to the theme the starter is based on and records the click', async () => {
+		renderDetails( { data: themed } );
+
+		expect( screen.getByText( /Based on the/ ) ).toHaveTextContent(
+			'Based on the Assembler theme'
+		);
+		const link = screen.getByRole( 'link', { name: 'Assembler' } );
+		expect( link ).toHaveAttribute( 'href', 'https://wordpress.com/theme/assembler' );
+
+		link.addEventListener( 'click', ( event ) => event.preventDefault() );
+		await userEvent.click( link );
+
+		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_site_starters_theme_click', {
+			slug: 'neighbourhood-bakery',
+			category: 'food-drink',
+			locale: 'en',
+			theme: 'assembler',
+		} );
+	} );
+
+	it( 'shows the theme above the calls to action and questions', async () => {
+		renderDetails( { data: { ...themed, questions: [ nameQuestion ] } } );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Build on WordPress.com' } ) );
+
+		const theme = screen.getByText( /Based on the/ );
+		for ( const later of [
+			screen.getByRole( 'link', { name: 'Start with this design' } ),
+			screen.getByRole( 'group', { name: 'Tell us about your site' } ),
+		] ) {
+			expect( theme.compareDocumentPosition( later ) ).toBe( Node.DOCUMENT_POSITION_FOLLOWING );
+		}
+	} );
+
+	it( 'adds the locale to the theme link', () => {
+		renderDetails( { locale: 'es', data: themed } );
+
+		expect( screen.getByRole( 'link', { name: 'Assembler' } ) ).toHaveAttribute(
+			'href',
+			'https://wordpress.com/es/theme/assembler'
+		);
+	} );
+
+	it( 'keeps the theme link unprefixed for logged-in users', () => {
+		renderDetails( { locale: 'es', data: themed, isLoggedIn: true } );
+
+		expect( screen.getByRole( 'link', { name: 'Assembler' } ) ).toHaveAttribute(
+			'href',
+			'https://wordpress.com/theme/assembler'
+		);
+	} );
+
+	it.each( [
+		[ 'null', null ],
+		[ 'missing', undefined ],
+	] )( 'shows no theme when it is %s', ( _, theme ) => {
+		renderDetails( { data: { ...starter, theme } } );
+
+		expect( screen.queryByText( /Based on the/ ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'shows the other starters in the first category', () => {
+		renderDetails();
+
+		const section = screen.getByRole( 'region', { name: 'More like this' } );
+		expect( within( section ).getByRole( 'link', { name: /Coffee shop/ } ) ).toHaveAttribute(
+			'href',
+			'/starters/coffee-shop'
+		);
+		expect( within( section ).getByRole( 'link', { name: /Pizzeria/ } ) ).toBeVisible();
+		expect(
+			within( section ).queryByRole( 'link', { name: /Neighbourhood bakery/ } )
+		).not.toBeInTheDocument();
+	} );
+
+	it( 'hides the related starters when no other starter shares the category', () => {
+		renderDetails( {
+			relatedData: { ...related, starters: [ related.starters[ 0 ] ] },
+		} );
+
+		expect( screen.queryByRole( 'region', { name: /More/ } ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'sets the title, the excerpt as description and the cover as Open Graph image', () => {
+		renderDetails();
+
+		expect( screen.getByTestId( 'document-head' ) ).toHaveAttribute(
+			'data-title',
+			'Neighbourhood bakery'
+		);
+		expect( getMeta() ).toEqual(
+			expect.arrayContaining( [
+				{
+					name: 'description',
+					content: 'A warm homepage with menu, opening hours and online orders.',
+				},
+				{
+					property: 'og:image',
+					content: 'https://example.files.wordpress.com/2026/12/cover.png?w=1200',
+				},
+			] )
+		);
+	} );
+
+	it( 'adds the locale to its links', () => {
+		renderDetails( { locale: 'es' } );
+
+		expect( screen.getByRole( 'link', { name: 'Starters' } ) ).toHaveAttribute(
+			'href',
+			'/es/starters'
+		);
+	} );
+} );

@@ -58,6 +58,8 @@ const SetupYourSiteAIStep: StepType = ( { navigation } ) => {
 	// to plain onboarding without the site-spec feature; the card falls back to the
 	// legacy builder there.
 	const planSlug = boughtPlanSlug ?? site?.plan?.product_slug;
+	// With no plan yet the custom design card would open the legacy builder, so it waits.
+	const isPlanPending = ! planSlug && isLoadingSite;
 	const offerBuildWow =
 		config.isEnabled( 'site-spec' ) &&
 		( planSupportsBuildWow( planSlug ) || planBuildsStoreOnBuildWow( planSlug ) );
@@ -265,7 +267,7 @@ const SetupYourSiteAIStep: StepType = ( { navigation } ) => {
 			} ) }
 			decoration={ <BigSkyLogo.CentralLogo heartless /> }
 			onClick={ handleCustomDesignClick }
-			disabled={ isSubmitting }
+			disabled={ isSubmitting || isPlanPending }
 		/>
 	);
 

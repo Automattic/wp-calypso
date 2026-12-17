@@ -1,8 +1,9 @@
 import { fetchUser, isWpError, logoutUser, User } from '@automattic/api-core';
 import { clearQueryClient, disablePersistQueryClient } from '@automattic/api-queries';
 import config from '@automattic/calypso-config';
-import { setUser } from '@automattic/calypso-sentry';
+import { captureException, setUser } from '@automattic/calypso-sentry';
 import { isSupportUserSession } from '@automattic/calypso-support-session';
+import { browserLocation } from '@automattic/calypso-url';
 import { magnificentNonEnLocales } from '@automattic/i18n-utils';
 import {
 	hashKey,
@@ -16,6 +17,7 @@ import {
 import { createContext, useContext, useMemo, useEffect, useRef, useCallback } from 'react';
 import { wpcomLink } from '../../utils/link';
 import { bumpStat } from '../analytics';
+import { navigationStore } from '../navigation-blocker/navigation-blocker-store';
 import { OAUTH_CALLBACK_PATH } from './oauth-callback';
 import { getSavedToken, markOAuthFlow } from './token-storage';
 import type { WPError } from '@automattic/api-core';
@@ -172,7 +174,7 @@ function redirectToOAuth() {
 	sessionStorage.setItem( 'wpcom_oauth_state', state );
 	markOAuthFlow();
 
-	window.location.replace(
+	browserLocation.replace(
 		getOAuthAuthorizeUrl( {
 			state,
 			next: window.location.pathname + window.location.search,
@@ -320,7 +322,7 @@ export function AuthProvider( { children }: { children: React.ReactNode } ) {
 		const currentPath = window.location.href;
 		const path = config( 'wpcom_login_url' ) || wpcomLink( '/log-in' );
 		const loginUrl = `${ path }?redirect_to=${ encodeURIComponent( currentPath ) }`;
-		window.location.href = loginUrl;
+		browserLocation.assign( loginUrl );
 	}, [] );
 
 	// Subscribe to network errors and when errors occur due to being logged
@@ -401,11 +403,7 @@ async function endSession( user: User ): Promise< string > {
 	}
 
 	if ( config.isEnabled( 'oauth' ) && ! configLogoutUrl ) {
-		const state = crypto.randomUUID();
-		sessionStorage.setItem( 'wpcom_oauth_state', state );
-		markOAuthFlow();
-
-		return getOAuthAuthorizeUrl( { state, isLogout: true } );
+		return getAccountChooserUrl();
 	}
 	if ( config.isEnabled( 'always_use_logout_url' ) && configLogoutUrl ) {
 		return configLogoutUrl;
@@ -414,6 +412,14 @@ async function endSession( user: User ): Promise< string > {
 		return await endWpcomSession( user.logout_URL );
 	}
 	return configLogoutUrl || window.location.origin;
+}
+
+function getAccountChooserUrl(): string {
+	const state = crypto.randomUUID();
+	sessionStorage.setItem( 'wpcom_oauth_state', state );
+	markOAuthFlow();
+
+	return getOAuthAuthorizeUrl( { state, isLogout: true } );
 }
 
 async function endWpcomSession( logoutUrl: string ): Promise< string > {
@@ -429,19 +435,85 @@ async function endWpcomSession( logoutUrl: string ): Promise< string > {
 	}
 }
 
+const SESSION_CLEANUP_TIMEOUT_MS = 3000;
+
+/**
+ * Leaves the dashboard once the session is over, dropping what this browser stored for
+ * the user. The dashboard cannot render without a session, so this is a full page load.
+ *
+ * It never rejects and always navigates: someone whose session has already ended must
+ * not be left on a page they cannot use because the cleanup failed or stalled.
+ *
+ * `leave` defaults to a plain page load. Pass one to navigate another way, e.g. past
+ * the router's blockers.
+ */
+export async function redirectAfterSessionEnd(
+	destination: string,
+	leave: ( href: string ) => void = ( href ) => {
+		browserLocation.assign( href );
+	}
+): Promise< void > {
+	let timeout: ReturnType< typeof setTimeout > | undefined;
+	await Promise.race( [
+		clearLocalSession(),
+		new Promise( ( resolve ) => {
+			timeout = setTimeout( resolve, SESSION_CLEANUP_TIMEOUT_MS );
+		} ),
+	] );
+	clearTimeout( timeout );
+
+	leave( destination );
+}
+
+// Each step runs on its own, so one failing doesn't skip the rest: leaving matters more
+// than what is left behind.
+async function clearLocalSession(): Promise< void > {
+	try {
+		disablePersistQueryClient();
+	} catch ( error ) {
+		captureException( error );
+	}
+
+	try {
+		clearQueryClient();
+	} catch ( error ) {
+		captureException( error );
+	}
+
+	try {
+		// Dynamically import Calypso v1 cleanup code because it includes a number
+		// of dependencies we don't want included in the Hosting Dashboard bundle.
+		const { disablePersistence, clearStore } = await import( 'calypso/lib/user/store' );
+		disablePersistence();
+		await clearStore();
+	} catch ( error ) {
+		captureException( error );
+	}
+}
+
 export async function logout( user: User ): Promise< void > {
-	const destination = await endSession( user );
+	if ( ! navigationStore.confirmLeave() ) {
+		return;
+	}
+	navigationStore.clear();
 
-	disablePersistQueryClient();
-	clearQueryClient();
+	await redirectAfterSessionEnd( await endSession( user ) );
+}
 
-	// Dynamically import Calypso v1 cleanup code because it includes a number
-	// of dependencies we don't want included in the Hosting Dashboard bundle.
-	const { disablePersistence, clearStore } = await import( 'calypso/lib/user/store' );
-	disablePersistence();
-	clearStore();
+/**
+ * Sends an OAuth dashboard back through WordPress.com's authorize screen, where the user
+ * can pick another account. Other dashboards log out instead.
+ */
+export async function switchAccount( user: User ): Promise< void > {
+	if ( ! config.isEnabled( 'oauth' ) ) {
+		return logout( user );
+	}
+	if ( ! navigationStore.confirmLeave() ) {
+		return;
+	}
+	navigationStore.clear();
 
-	window.location.href = destination;
+	await redirectAfterSessionEnd( getAccountChooserUrl() );
 }
 
 /**

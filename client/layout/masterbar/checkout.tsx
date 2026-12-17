@@ -15,6 +15,7 @@ import {
 	AGENCY_CHECKOUT_PATH,
 	getAllowedA4ADashboardUrl,
 } from 'calypso/my-sites/checkout/agency-checkout/lib/agency-checkout-params';
+import CalypsoCheckoutHostProvider from 'calypso/my-sites/checkout/calypso-checkout-host-provider';
 import CalypsoShoppingCartProvider from 'calypso/my-sites/checkout/calypso-shopping-cart-provider';
 import {
 	LeaveCheckoutModal,
@@ -23,6 +24,8 @@ import {
 import { useCheckoutHelpCenter } from 'calypso/my-sites/checkout/src/hooks/use-checkout-help-center';
 import { resolvedRenewalDataStore } from 'calypso/my-sites/checkout/src/lib/checkout-stores';
 import { useValueStore } from 'calypso/my-sites/checkout/src/lib/value-store';
+import { useSelector } from 'calypso/state';
+import { getSectionName } from 'calypso/state/ui/selectors';
 import Masterbar from './masterbar';
 
 interface Props {
@@ -40,11 +43,16 @@ const CheckoutMasterbar = ( {
 	isJetpackNotAtomic,
 	siteSlug,
 	isLeavingAllowed,
+	shouldClearCartWhenLeaving,
 	loadHelpCenterIcon,
 	isGravatarDomain,
 }: Props ) => {
-	const leaveModalProps = useCheckoutLeaveModal( { siteUrl: siteSlug ?? '' } );
-	const { helpCenterButtonCopy, helpCenterButtonLink, toggleHelpCenter } = useCheckoutHelpCenter();
+	const leaveModalProps = useCheckoutLeaveModal( { shouldClearCartWhenLeaving } );
+	// The masterbar stays up on the pending and thank-you pages.
+	const isCheckout = useSelector( getSectionName ) === 'checkout';
+	const { helpCenterButtonCopy, helpCenterButtonLink, toggleHelpCenter } = useCheckoutHelpCenter( {
+		isCheckout,
+	} );
 	const isMobileViewport = useViewportMatch( 'small', '<' );
 	const resolvedRenewalData = useValueStore( resolvedRenewalDataStore );
 
@@ -216,9 +224,11 @@ const CheckoutMasterbar = ( {
 export default function CheckoutMasterbarWrapper( props: Props ) {
 	return (
 		<CalypsoShoppingCartProvider>
-			<ThemeProvider theme={ checkoutTheme }>
-				<CheckoutMasterbar { ...props } />
-			</ThemeProvider>
+			<CalypsoCheckoutHostProvider canLeave siteSlug={ props.siteSlug }>
+				<ThemeProvider theme={ checkoutTheme }>
+					<CheckoutMasterbar { ...props } />
+				</ThemeProvider>
+			</CalypsoCheckoutHostProvider>
 		</CalypsoShoppingCartProvider>
 	);
 }

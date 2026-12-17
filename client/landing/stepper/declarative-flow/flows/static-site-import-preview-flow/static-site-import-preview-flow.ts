@@ -1,3 +1,4 @@
+import { browserLocation } from '@automattic/calypso-url';
 import { Onboard } from '@automattic/data-stores';
 import {
 	SITE_MIGRATION_FLOW,
@@ -12,10 +13,11 @@ import { STEPS } from 'calypso/landing/stepper/declarative-flow/internals/steps'
 import { useFlowLocale } from 'calypso/landing/stepper/hooks/use-flow-locale';
 import { useQuery } from 'calypso/landing/stepper/hooks/use-query';
 import { ONBOARD_STORE } from 'calypso/landing/stepper/stores';
-import { stepsWithRequiredLogin } from 'calypso/landing/stepper/utils/steps-with-required-login';
+import { goToCheckout } from 'calypso/landing/stepper/utils/checkout';
+import { stepWithRequiredLogin } from 'calypso/landing/stepper/utils/step-with-required-login';
 import { addQueryArgs, addSchemeIfMissing } from 'calypso/lib/url';
 import { withLocale } from '../../helpers/with-locale';
-import { canUseStaticSiteImport } from '../static-site-import-flow/helpers';
+import { canUseStaticSiteImport } from '../../migration/static-import';
 import type {
 	FlowV2,
 	NavigateV2,
@@ -23,14 +25,14 @@ import type {
 } from 'calypso/landing/stepper/declarative-flow/internals/types';
 import type { ImporterPlatform } from 'calypso/lib/importer/types';
 
-const ALL_STEPS = [
+const STEPS_LIST = [
 	STEPS.SITE_MIGRATION_IDENTIFY,
-	STEPS.STATIC_SITE_IMPORT_READING,
 	STEPS.STATIC_SITE_IMPORT_PROGRESS,
+	STEPS.UNIFIED_PLANS,
 	STEPS.ERROR,
 ];
 
-/** A source as the reading step names it, so the same site typed two ways still matches. */
+/** A source as the progress step names it, so the same site typed two ways still matches. */
 const normalizeSource = ( source = '' ) =>
 	source.trim() ? addSchemeIfMissing( source.trim(), 'https' ).replace( /\/+$/, '' ) : '';
 
@@ -57,14 +59,12 @@ function useSource() {
 
 function initialize() {
 	// A source on the URL skips identification.
-	if ( getSource( new URLSearchParams( window.location.search ) ) ) {
-		return stepsWithRequiredLogin( [
-			STEPS.STATIC_SITE_IMPORT_READING,
-			STEPS.STATIC_SITE_IMPORT_PROGRESS,
-			STEPS.ERROR,
-		] );
-	}
-	return stepsWithRequiredLogin( ALL_STEPS );
+	const first = getSource( new URLSearchParams( window.location.search ) )
+		? STEPS.STATIC_SITE_IMPORT_PROGRESS
+		: STEPS.SITE_MIGRATION_IDENTIFY;
+	return [ first, ...STEPS_LIST.filter( ( step ) => step !== first ) ].map( ( step ) =>
+		stepWithRequiredLogin( step )
+	) as typeof STEPS_LIST;
 }
 
 const staticSiteImportPreview: FlowV2< typeof initialize > = {
@@ -75,26 +75,28 @@ const staticSiteImportPreview: FlowV2< typeof initialize > = {
 	initialize,
 	useStepsProps() {
 		const { get } = useFlowState< typeof initialize >();
-		const { from, platform } = useSource();
-		const started = get( STEPS.STATIC_SITE_IMPORT_READING.slug );
+		const { from } = useSource();
+		const started = get( STEPS.STATIC_SITE_IMPORT_PROGRESS.slug );
 		return {
-			[ STEPS.STATIC_SITE_IMPORT_READING.slug ]: {
-				buildPreview: true,
-				sourceUrl: from || undefined,
+			[ STEPS.SITE_MIGRATION_IDENTIFY.slug ]: {
+				renderV2: true,
+			},
+			// The default grid, without Free: the move needs a paid plan.
+			[ STEPS.UNIFIED_PLANS.slug ]: {
+				isInSignup: true,
+				intent: 'plans-default-wpcom',
+				hideFreePlan: true,
+				// Skipping opens the preview the site was copied onto.
+				skippable: true,
+			},
+			[ STEPS.STATIC_SITE_IMPORT_PROGRESS.slug ]: {
+				from,
 				// Going back to this step picks up the move it started, rather than copying the site again.
 				startedImport:
-					started?.action === 'continue' &&
-					started.previewSiteId &&
+					started?.action === 'started' &&
 					normalizeSource( started.sourceUrl ) === normalizeSource( from )
 						? started
 						: undefined,
-			},
-			[ STEPS.STATIC_SITE_IMPORT_PROGRESS.slug ]: {
-				siteId: started?.action === 'continue' ? started.previewSiteId : undefined,
-				siteSlug: started?.action === 'continue' ? started.previewSiteSlug : undefined,
-				importSessionId: started?.action === 'continue' ? started.importSessionId : undefined,
-				from,
-				platform,
 			},
 		};
 	},
@@ -123,28 +125,45 @@ const staticSiteImportPreview: FlowV2< typeof initialize > = {
 		}, [ urlSource, urlPlatform ] );
 	},
 
-	useStepNavigation( _currentStep, navigate: NavigateV2< typeof ALL_STEPS > ) {
+	useStepNavigation( currentStep, navigate: NavigateV2< typeof STEPS_LIST > ) {
 		const locale = useFlowLocale();
-		const { get, set } = useFlowState< typeof initialize >();
+		const { get, set, sessionId } = useFlowState< typeof initialize >();
 		const { from, platform } = useSource();
+		const query = useQuery();
 
 		const exitFlow = ( to: string ) =>
-			window.location.replace( addQueryArgs( { ref: STATIC_SITE_IMPORT_PREVIEW_FLOW }, to ) );
+			browserLocation.replace( addQueryArgs( { ref: STATIC_SITE_IMPORT_PREVIEW_FLOW }, to ) );
 
 		const siteMigrationUrl = ( slug: string, args: Record< string, string | undefined > ) =>
 			addQueryArgs( args, withLocale( `/setup/${ SITE_MIGRATION_FLOW }/${ slug }`, locale ) );
 
-		const goToPreviewOverview = () => {
-			const started = get( STEPS.STATIC_SITE_IMPORT_READING.slug );
-			if ( started?.action !== 'continue' || ! started.previewSiteSlug ) {
-				return navigate( STEPS.ERROR.slug );
-			}
-			return exitFlow(
-				addQueryArgs(
-					{ importSessionId: started.importSessionId, from, platform },
-					dashboardLink( `/sites/${ started.previewSiteSlug }` )
+		const plansUrl = ( args: Record< string, string > = {} ) =>
+			addQueryArgs(
+				args,
+				withLocale(
+					`/setup/${ STATIC_SITE_IMPORT_PREVIEW_FLOW }/${ STEPS.UNIFIED_PLANS.slug }`,
+					locale
 				)
 			);
+
+		/** A site's Overview, which shows the session's move. */
+		const overviewUrl = ( site: string, importSessionId: string ) =>
+			`${ dashboardLink( `/sites/${ site }` ) }?${ new URLSearchParams( {
+				importSessionId,
+				from,
+				platform,
+			} ) }`;
+
+		const startedMove = () => {
+			const started = get( STEPS.STATIC_SITE_IMPORT_PROGRESS.slug );
+			return started?.action === 'started' && started.previewSiteSlug ? started : undefined;
+		};
+
+		const goToPreviewOverview = ( started = startedMove() ) => {
+			if ( ! started?.previewSiteSlug ) {
+				return navigate( STEPS.ERROR.slug );
+			}
+			return exitFlow( overviewUrl( started.previewSiteSlug, started.importSessionId ) );
 		};
 
 		const goToWordPressMigration = ( source: string, host?: string, isWpcom?: boolean ) =>
@@ -181,7 +200,7 @@ const staticSiteImportPreview: FlowV2< typeof initialize > = {
 						canUseStaticSiteImport( identifiedPlatform as ImporterPlatform, source )
 					) {
 						set( STEPS.SITE_MIGRATION_IDENTIFY.slug, providedDependencies );
-						return navigate( STEPS.STATIC_SITE_IMPORT_READING.slug );
+						return navigate( STEPS.STATIC_SITE_IMPORT_PROGRESS.slug );
 					}
 
 					// Parked, unhealthy and unrecognized sources take the regular migration paths.
@@ -190,12 +209,44 @@ const staticSiteImportPreview: FlowV2< typeof initialize > = {
 					);
 				}
 
-				case STEPS.STATIC_SITE_IMPORT_READING.slug: {
+				case STEPS.UNIFIED_PLANS.slug: {
+					// The preview already holds the copied site: skipping opens its homepage through the share
+					// link, which gets past Coming Soon, or its Overview without one.
+					if ( providedDependencies?.action === 'skip_plan' ) {
+						const previewUrl = query.get( 'previewUrl' );
+						if ( previewUrl && /^https:\/\//i.test( previewUrl ) ) {
+							return browserLocation.replace( previewUrl );
+						}
+						return goToPreviewOverview();
+					}
+					const planCartItem = providedDependencies?.cartItems?.[ 0 ];
+					if ( ! planCartItem?.product_slug ) {
+						return navigate( STEPS.ERROR.slug, { errorReason: 'no_plan_selected' } );
+					}
+					// The plan is for the preview, which already holds the copied site.
+					const started = startedMove();
+					if ( ! started?.previewSiteSlug ) {
+						return navigate( STEPS.ERROR.slug );
+					}
+					return goToCheckout( {
+						flowName: STATIC_SITE_IMPORT_PREVIEW_FLOW,
+						stepName: STEPS.UNIFIED_PLANS.slug,
+						siteSlug: started.previewSiteSlug,
+						plan: planCartItem.product_slug,
+						destination: overviewUrl( started.previewSiteSlug, started.importSessionId ),
+						// The session keeps the started move, which plans needs to skip or buy again.
+						cancelDestination: plansUrl( sessionId ? { sessionId } : {} ),
+						extraQueryParams: { flow: STATIC_SITE_IMPORT_PREVIEW_FLOW },
+					} );
+				}
+
+				case STEPS.STATIC_SITE_IMPORT_PROGRESS.slug: {
 					switch ( providedDependencies.action ) {
+						// The step goes on showing the move, which the flow keeps for going back to it.
+						case 'started':
+							return set( STEPS.STATIC_SITE_IMPORT_PROGRESS.slug, providedDependencies );
 						case 'migrate':
 							return goToWordPressMigration( from );
-						// A preview has no destination to confirm, so its reading step never offers importers.
-						case 'choose_importer':
 						case 'unavailable':
 							return navigate( STEPS.ERROR.slug );
 						// The server won't build a preview, so the customer can still move the site by
@@ -210,22 +261,18 @@ const staticSiteImportPreview: FlowV2< typeof initialize > = {
 									)
 								)
 							);
-					}
-
-					if ( ! providedDependencies.previewSiteSlug ) {
-						return navigate( STEPS.ERROR.slug );
-					}
-					set( STEPS.STATIC_SITE_IMPORT_READING.slug, providedDependencies );
-					if ( ! providedDependencies.previewSiteId ) {
-						return goToPreviewOverview();
-					}
-					return navigate( STEPS.STATIC_SITE_IMPORT_PROGRESS.slug );
-				}
-
-				case STEPS.STATIC_SITE_IMPORT_PROGRESS.slug: {
-					// The share link gets past Coming Soon, so the customer sees the site that was copied.
-					if ( providedDependencies.action === 'finished' && providedDependencies.previewUrl ) {
-						return window.location.replace( providedDependencies.previewUrl );
+						// The copied site is on the preview, so the customer picks a plan to keep it.
+						case 'finished':
+							return navigate(
+								providedDependencies.previewUrl
+									? `${ STEPS.UNIFIED_PLANS.slug }?${ new URLSearchParams( {
+											previewUrl: providedDependencies.previewUrl,
+										} ) }`
+									: STEPS.UNIFIED_PLANS.slug
+							);
+						// The move goes on without the page, and plans is for the preview it's copying onto.
+						case 'continue':
+							return navigate( STEPS.UNIFIED_PLANS.slug );
 					}
 					// The preview's Overview shows how a move ended, and what can be done next.
 					return goToPreviewOverview();

@@ -11,7 +11,10 @@ import { useTranslate } from 'i18n-calypso';
 import { Fragment, useRef } from 'react';
 import isAkismetCheckout from 'calypso/lib/akismet/is-akismet-checkout';
 import isJetpackCheckout from 'calypso/lib/jetpack/is-jetpack-checkout';
-import useCartKey from 'calypso/my-sites/checkout/use-cart-key';
+import {
+	useCheckoutCartKey,
+	useCheckoutReturnUrls,
+} from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
 import {
 	contactDetailsActions,
 	useContactDetails,
@@ -61,7 +64,7 @@ export default function ContactDetailsContainer( {
 	isLoggedOutCart: boolean;
 } ) {
 	const translate = useTranslate();
-	const cartKey = useCartKey();
+	const cartKey = useCheckoutCartKey();
 	const { responseCart } = useShoppingCart( cartKey );
 	const domainNames: string[] = responseCart.products
 		.filter( ( product ) => isDomainProduct( product ) || isDomainTransfer( product ) )
@@ -84,6 +87,7 @@ export default function ContactDetailsContainer( {
 		updateEmail,
 		applyDomainContactValidationResults,
 	} = contactDetailsActions;
+	const { getCheckoutUrl } = useCheckoutReturnUrls();
 	const latestEmailRef = useRef( email?.value ?? '' );
 	latestEmailRef.current = email?.value ?? '';
 	const contactDetails = prepareDomainContactDetails( contactInfo );
@@ -155,11 +159,16 @@ export default function ContactDetailsContainer( {
 								updateEmail( value );
 							} }
 							onBlur={ async ( value ) => {
-								await validateLoggedOutEmailOnBlur( value, translate, ( errors ) => {
-									if ( latestEmailRef.current === value ) {
-										applyDomainContactValidationResults( errors );
-									}
-								} );
+								await validateLoggedOutEmailOnBlur(
+									value,
+									translate,
+									( errors ) => {
+										if ( latestEmailRef.current === value ) {
+											applyDomainContactValidationResults( errors );
+										}
+									},
+									getCheckoutUrl
+								);
 							} }
 							autoComplete="email"
 							isError={ email?.isTouched && ! isValid( email ) }

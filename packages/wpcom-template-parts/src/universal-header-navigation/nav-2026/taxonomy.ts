@@ -227,7 +227,7 @@ export function getNav2026Menus( {
 					items: [
 						{
 							label: __( 'Developer tools', __i18n_text_domain__ ),
-							url: localizeUrl( '//developer.wordpress.com/docs/developer-tools/' ),
+							url: localizeUrl( '//developer.wordpress.com/' ),
 						},
 						{
 							label: __( 'Developer blog', __i18n_text_domain__ ),
@@ -235,7 +235,7 @@ export function getNav2026Menus( {
 							target: '_self',
 						},
 						{
-							label: __( 'Rest API', __i18n_text_domain__ ),
+							label: __( 'REST API', __i18n_text_domain__ ),
 							url: localizeUrl( '//developer.wordpress.com/docs/api/' ),
 						},
 						{
@@ -254,10 +254,6 @@ export function getNav2026Menus( {
 						{
 							label: __( 'Plugins', __i18n_text_domain__ ),
 							url: localizeUrl( '//wordpress.com/plugins', locale, isLoggedIn, true ),
-						},
-						{
-							label: __( 'Patterns', __i18n_text_domain__ ),
-							url: localizeUrl( '//wordpress.com/patterns', locale, isLoggedIn, true ),
 						},
 						{
 							label: __( 'View all features', __i18n_text_domain__ ),

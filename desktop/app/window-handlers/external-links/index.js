@@ -13,8 +13,12 @@ module.exports = function ( { view } ) {
 			return { action: 'allow' };
 		}
 
-		log.info( `Navigating to URL: '${ result.urlToLoad }'` );
-		view.webContents.loadURL( result.urlToLoad );
+		if ( result.urlToLoad ) {
+			log.info( `Navigating to URL: '${ result.urlToLoad }'` );
+			view.webContents.loadURL( result.urlToLoad );
+		} else {
+			log.warn( `Blocked opening URL: '${ url }'` );
+		}
 		return { action: 'deny' };
 	} );
 

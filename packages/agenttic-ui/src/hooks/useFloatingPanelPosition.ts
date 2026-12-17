@@ -1,4 +1,4 @@
-import { animate, type MotionValue, type PanInfo, useDragControls } from 'framer-motion';
+import { animate, type MotionValue, type PanInfo, useDragControls } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { morphSpring } from '../components/animations';
 import {

@@ -1,4 +1,4 @@
-import { animate, type MotionValue, useMotionValue } from 'framer-motion';
+import { animate, type MotionValue, useMotionValue } from 'motion/react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { morphSpring } from '../components/animations';
 import { DEFAULT_BOUNDARY_INSETS, STYLE_CONSTANTS } from '../utils/constants';

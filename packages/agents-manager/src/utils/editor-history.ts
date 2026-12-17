@@ -1,9 +1,9 @@
 /**
  * The site editor's router history, published by `EditorHistoryBridge` for the
- * `editor-navigate` callback — which, being a plain function, cannot read the
- * React context it comes from.
+ * ability callbacks — which, being plain functions, cannot read the React
+ * context it comes from.
  *
- * No history means no client-side router, and the callback navigates the whole
+ * No history means no client-side router, so a callback has to load the whole
  * page instead.
  */
 

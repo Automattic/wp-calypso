@@ -1,26 +1,27 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ComponentProps } from 'react';
+import { vi } from 'vitest';
 import MoreMenuActions from '../index';
 
-const mockMarkAllAsSeen = jest.fn();
+const mockMarkAllAsSeen = vi.fn();
 let mockSeenPostsUiEnabled = true;
-jest.mock( 'calypso/reader/data/seen-posts', () => ( {
+vi.mock( 'calypso/reader/data/seen-posts', () => ( {
 	useMarkAllAsSeenMutation: () => ( { mutate: mockMarkAllAsSeen } ),
 	useSeenPostsPreferenceEnabled: () => mockSeenPostsUiEnabled,
 } ) );
 
-const mockRecordReaderTracksEvent = jest.fn();
-jest.mock( 'calypso/state/reader/analytics/useRecordReaderTracksEvent', () => ( {
+const mockRecordReaderTracksEvent = vi.fn();
+vi.mock( 'calypso/state/reader/analytics/useRecordReaderTracksEvent', () => ( {
 	useRecordReaderTracksEvent: () => mockRecordReaderTracksEvent,
 } ) );
 
-const mockUnsubscribeWithUndo = jest.fn();
-jest.mock( 'calypso/reader/data/site-subscriptions/use-unsubscribe-with-undo', () => ( {
+const mockUnsubscribeWithUndo = vi.fn();
+vi.mock( 'calypso/reader/data/site-subscriptions/use-unsubscribe-with-undo', () => ( {
 	useUnsubscribeWithUndo: () => mockUnsubscribeWithUndo,
 } ) );
 
@@ -63,7 +64,7 @@ async function openMoreActionsMenu( user: ReturnType< typeof userEvent.setup > )
 
 describe( 'MoreMenuActions', () => {
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 		mockSeenPostsUiEnabled = true;
 	} );
 
@@ -188,7 +189,7 @@ describe( 'MoreMenuActions', () => {
 
 		test( 'unsubscribes the feed and notifies the host', async () => {
 			const user = userEvent.setup();
-			const onUnsubscribed = jest.fn();
+			const onUnsubscribed = vi.fn();
 			renderMoreMenuActions( { ...singleFeedProps, onUnsubscribed } );
 
 			await openMoreActionsMenu( user );
@@ -200,6 +201,56 @@ describe( 'MoreMenuActions', () => {
 				source: singleFeedProps.source,
 			} );
 			expect( onUnsubscribed ).toHaveBeenCalled();
+		} );
+	} );
+
+	describe( 'sorting', () => {
+		test( 'renders sort choices and notifies on selection with tracks event', async () => {
+			const user = userEvent.setup();
+			const onSortChange = vi.fn();
+			renderMoreMenuActions( { sortOrder: 'recent', onSortChange } );
+
+			await openMoreActionsMenu( user );
+
+			expect( screen.getByRole( 'menuitemradio', { name: 'Recent' } ) ).toHaveAttribute(
+				'aria-checked',
+				'true'
+			);
+			const alphabeticalItem = screen.getByRole( 'menuitemradio', { name: 'Alphabetical' } );
+			expect( alphabeticalItem ).toHaveAttribute( 'aria-checked', 'false' );
+
+			await user.click( alphabeticalItem );
+
+			expect( onSortChange ).toHaveBeenCalledWith( 'alphabetical' );
+			expect( mockRecordReaderTracksEvent ).toHaveBeenCalledWith(
+				'calypso_reader_sidebar_sort_changed',
+				{ source: defaultProps.source, sort: 'alphabetical' }
+			);
+		} );
+
+		test( 'still renders sort choices on a section header when seen posts UI is disabled', async () => {
+			const user = userEvent.setup();
+			mockSeenPostsUiEnabled = false;
+			renderMoreMenuActions( { sortOrder: 'recent', onSortChange: vi.fn() } );
+
+			await openMoreActionsMenu( user );
+
+			expect(
+				screen.queryByRole( 'menuitem', { name: 'Mark all as read' } )
+			).not.toBeInTheDocument();
+			expect( screen.getByRole( 'menuitemradio', { name: 'Recent' } ) ).toBeEnabled();
+			expect( screen.getByRole( 'menuitemradio', { name: 'Alphabetical' } ) ).toBeEnabled();
+		} );
+
+		test( 'omits sort choices when sort props are not provided', async () => {
+			const user = userEvent.setup();
+			renderMoreMenuActions();
+
+			await openMoreActionsMenu( user );
+
+			expect(
+				screen.queryByRole( 'menuitemradio', { name: 'Alphabetical' } )
+			).not.toBeInTheDocument();
 		} );
 	} );
 } );

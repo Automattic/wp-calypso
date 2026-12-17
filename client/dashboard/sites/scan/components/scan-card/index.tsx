@@ -6,11 +6,9 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 import { shield } from '@wordpress/icons';
 import OverviewCard from '../../../../components/overview-card';
 import { useTimeSince } from '../../../../components/time-since';
-import { isDashboardBackport } from '../../../../utils/is-dashboard-backport';
-import { wpcomLink } from '../../../../utils/link';
 import { isSelfHostedJetpackConnected, isSimple } from '../../../../utils/site-types';
 import JetpackConnectionWarningCard from '../../../components/jetpack-connection-warning-card';
-import HostingFeatureGatedWithOverviewCard from '../../../hosting-feature-gated-with-overview-card';
+import HostingFeatureGatedWithOverviewCard from '../../../hosting-features/components/hosting-feature-gated-with-overview-card';
 import type { SiteScan, Site } from '@automattic/api-core';
 
 const CARD_PROPS = {
@@ -24,9 +22,7 @@ function getScanURL( site: Site ) {
 		return `https://cloud.jetpack.com/scan/${ site.slug }`;
 	}
 
-	return isDashboardBackport()
-		? wpcomLink( `/scan/${ site.slug }` )
-		: `/sites/${ site.slug }/scan/active`;
+	return `/sites/${ site.slug }/scan/active`;
 }
 
 function ScanCardWithThreats( { scanUrl, scan }: { scanUrl: string; scan: SiteScan } ) {

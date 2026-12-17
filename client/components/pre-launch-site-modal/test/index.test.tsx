@@ -1,11 +1,14 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { DomainSubtype } from '@automattic/api-core';
 import { queryClient } from '@automattic/api-queries';
+import { browserLocation } from '@automattic/calypso-url';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type ComponentProps } from 'react';
+import { vi } from 'vitest';
+import { consumeSiteLaunchIntent } from 'calypso/landing/stepper/declarative-flow/internals/steps-repository/site-launch/intent';
 import PreLaunchSiteModal from '../index';
 
 let mockSite: Record< string, unknown >;
@@ -14,8 +17,10 @@ let mockSiteError = false;
 let mockDomainsError = false;
 let mockIsPaid = true;
 
-jest.mock( '@automattic/api-queries', () => ( {
-	queryClient: new ( jest.requireActual( '@tanstack/react-query' ).QueryClient )( {
+vi.mock( '@automattic/api-queries', async () => ( {
+	queryClient: new (
+		await vi.importActual< typeof import( '@tanstack/react-query' ) >( '@tanstack/react-query' )
+	).QueryClient( {
 		defaultOptions: { queries: { retry: false } },
 	} ),
 	siteByIdQuery: ( siteId: number ) => ( {
@@ -38,15 +43,12 @@ jest.mock( '@automattic/api-queries', () => ( {
 	} ),
 } ) );
 
-jest.mock( 'calypso/dashboard/sites/plans', () => ( {
+vi.mock( 'calypso/dashboard/utils/site-plan', () => ( {
+	getSitePlanDisplayName: () => 'Business',
 	isSitePlanPaid: () => mockIsPaid,
 } ) );
 
-jest.mock( 'calypso/dashboard/utils/site-plan', () => ( {
-	getSitePlanDisplayName: () => 'Business',
-} ) );
-
-jest.mock( 'calypso/dashboard/sites/site-preview', () => ( {
+vi.mock( 'calypso/dashboard/sites/components/site-preview', () => ( {
 	__esModule: true,
 	default: () => <div data-testid="site-preview" />,
 } ) );
@@ -54,7 +56,7 @@ jest.mock( 'calypso/dashboard/sites/site-preview', () => ( {
 // Stub the presentational package modal, but keep every prop the bridge is
 // responsible for wiring (name/domain/plan, the launch + close callbacks, and
 // the launching state) observable so this suite can assert the wiring.
-jest.mock( '@automattic/site-launch-modals', () => ( {
+vi.mock( '@automattic/site-launch-modals', () => ( {
 	__esModule: true,
 	PreLaunchModal: ( {
 		siteName,
@@ -103,7 +105,7 @@ function renderBridge( props: Partial< ComponentProps< typeof PreLaunchSiteModal
 		<PreLaunchSiteModal
 			siteId={ 1 }
 			isOpen
-			onClose={ jest.fn() }
+			onClose={ vi.fn() }
 			launchUrl={ LAUNCH_URL }
 			{ ...props }
 		/>
@@ -111,17 +113,13 @@ function renderBridge( props: Partial< ComponentProps< typeof PreLaunchSiteModal
 }
 
 describe( 'PreLaunchSiteModal', () => {
-	const assign = jest.fn();
-
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 		// The mocked queryClient is a module-level singleton, so clear its cache
 		// between tests to keep them isolated and order-independent.
 		queryClient.clear();
-		Object.defineProperty( window, 'location', {
-			configurable: true,
-			value: { assign, pathname: '/home' },
-		} );
+		window.history.replaceState( null, '', '/home' );
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 		mockSite = {
 			ID: 1,
 			name: 'My Site',
@@ -134,6 +132,11 @@ describe( 'PreLaunchSiteModal', () => {
 		mockIsPaid = true;
 	} );
 
+	afterEach( () => {
+		vi.restoreAllMocks();
+		window.history.replaceState( null, '', '/' );
+	} );
+
 	it( 'shows the modal for a paid plan + custom domain site', async () => {
 		renderBridge();
 
@@ -142,7 +145,7 @@ describe( 'PreLaunchSiteModal', () => {
 		expect( screen.getByText( 'example.com' ) ).toBeVisible();
 		// No `plan` on the fixture, so the display-name fallback is what renders.
 		expect( screen.getByText( 'Business' ) ).toBeVisible();
-		expect( assign ).not.toHaveBeenCalled();
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 	} );
 
 	it( 'prefers the plan product name over the display-name fallback', async () => {
@@ -164,20 +167,40 @@ describe( 'PreLaunchSiteModal', () => {
 
 		await user.click( screen.getByRole( 'button', { name: 'Yes, launch site!' } ) );
 
-		expect( assign ).toHaveBeenCalledWith( LAUNCH_URL );
+		const url = new URL(
+			vi.mocked( browserLocation.assign ).mock.calls[ 0 ][ 0 ],
+			'https://wordpress.com'
+		);
+		expect( url.pathname ).toBe( '/setup/launch-site' );
+		expect( url.searchParams.get( 'siteSlug' ) ).toBe( 'example.wordpress.com' );
 		expect( screen.getByTestId( 'pre-launch-modal' ) ).toHaveAttribute( 'data-launching', 'true' );
+	} );
+
+	it( 'lets the launch flow launch without asking again, once', async () => {
+		const user = userEvent.setup();
+		renderBridge();
+
+		await screen.findByTestId( 'pre-launch-modal' );
+		await user.click( screen.getByRole( 'button', { name: 'Yes, launch site!' } ) );
+
+		const token = new URL(
+			vi.mocked( browserLocation.assign ).mock.calls[ 0 ][ 0 ],
+			'https://wordpress.com'
+		).searchParams.get( 'launch_intent' );
+		expect( consumeSiteLaunchIntent( 1, token ) ).toBe( true );
+		expect( consumeSiteLaunchIntent( 1, token ) ).toBe( false );
 	} );
 
 	it( 'passes the caller onClose through to the modal', async () => {
 		const user = userEvent.setup();
-		const onClose = jest.fn();
+		const onClose = vi.fn();
 		renderBridge( { onClose } );
 
 		await screen.findByTestId( 'pre-launch-modal' );
 		await user.click( screen.getByRole( 'button', { name: 'Close' } ) );
 
 		expect( onClose ).toHaveBeenCalledTimes( 1 );
-		expect( assign ).not.toHaveBeenCalled();
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 	} );
 
 	it( 'redirects straight to the launch flow when the plan is not paid', async () => {
@@ -185,7 +208,7 @@ describe( 'PreLaunchSiteModal', () => {
 
 		renderBridge();
 
-		await waitFor( () => expect( assign ).toHaveBeenCalledWith( LAUNCH_URL ) );
+		await waitFor( () => expect( browserLocation.assign ).toHaveBeenCalledWith( LAUNCH_URL ) );
 		expect( screen.queryByTestId( 'pre-launch-modal' ) ).not.toBeInTheDocument();
 	} );
 
@@ -194,7 +217,7 @@ describe( 'PreLaunchSiteModal', () => {
 
 		renderBridge();
 
-		await waitFor( () => expect( assign ).toHaveBeenCalledWith( LAUNCH_URL ) );
+		await waitFor( () => expect( browserLocation.assign ).toHaveBeenCalledWith( LAUNCH_URL ) );
 		expect( screen.queryByTestId( 'pre-launch-modal' ) ).not.toBeInTheDocument();
 	} );
 
@@ -208,7 +231,7 @@ describe( 'PreLaunchSiteModal', () => {
 
 		expect( await screen.findByTestId( 'pre-launch-modal' ) ).toBeVisible();
 		expect( screen.getByText( 'connected.example' ) ).toBeVisible();
-		expect( assign ).not.toHaveBeenCalled();
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 	} );
 
 	it( 'keeps the modal up and never redirects if a later refetch errors', async () => {
@@ -224,7 +247,7 @@ describe( 'PreLaunchSiteModal', () => {
 		} );
 
 		expect( screen.getByTestId( 'pre-launch-modal' ) ).toBeVisible();
-		expect( assign ).not.toHaveBeenCalled();
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 	} );
 
 	it( 'falls back to the launch flow when the domains query errors', async () => {
@@ -232,7 +255,7 @@ describe( 'PreLaunchSiteModal', () => {
 
 		renderBridge();
 
-		await waitFor( () => expect( assign ).toHaveBeenCalledWith( LAUNCH_URL ) );
+		await waitFor( () => expect( browserLocation.assign ).toHaveBeenCalledWith( LAUNCH_URL ) );
 		expect( screen.queryByTestId( 'pre-launch-modal' ) ).not.toBeInTheDocument();
 	} );
 
@@ -241,7 +264,7 @@ describe( 'PreLaunchSiteModal', () => {
 
 		renderBridge();
 
-		await waitFor( () => expect( assign ).toHaveBeenCalledWith( LAUNCH_URL ) );
+		await waitFor( () => expect( browserLocation.assign ).toHaveBeenCalledWith( LAUNCH_URL ) );
 		expect( screen.queryByTestId( 'pre-launch-modal' ) ).not.toBeInTheDocument();
 	} );
 
@@ -252,13 +275,13 @@ describe( 'PreLaunchSiteModal', () => {
 		await Promise.resolve();
 
 		expect( screen.queryByTestId( 'pre-launch-modal' ) ).not.toBeInTheDocument();
-		expect( assign ).not.toHaveBeenCalled();
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 	} );
 
 	it( 'renders nothing while closed', () => {
 		renderBridge( { isOpen: false } );
 
 		expect( screen.queryByTestId( 'pre-launch-modal' ) ).not.toBeInTheDocument();
-		expect( assign ).not.toHaveBeenCalled();
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 	} );
 } );

@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { render, screen } from '@testing-library/react';
@@ -154,5 +154,29 @@ describe( 'getHeadingSubText', () => {
 		expect(
 			getHeadingSubText( { isSocialFirst: false, twoFactorAuthType: 'sms', translate } )
 		).toBeNull();
+	} );
+} );
+
+describe( 'getHeadingSubText focused account link', () => {
+	const translate = ( ( text: string, options?: { args?: Record< string, string > } ) =>
+		Object.entries( options?.args ?? {} ).reduce(
+			( result, [ key, value ] ) => result.replace( `%(${ key })s`, value ),
+			text
+		) ) as unknown as ReturnType< typeof useTranslate >;
+
+	// Catches the link screen showing the social-buttons terms, or losing the email it asks about.
+	test( 'names the existing account in place of the social login terms', () => {
+		const subtext = getHeadingSubText( {
+			isSocialFirst: true,
+			twoFactorAuthType: '',
+			translate,
+			focusedLinkingService: 'claude',
+			focusedLinkingEmail: 'existing@example.com',
+		} );
+
+		expect( subtext?.primary ).toContain( 'existing@example.com' );
+		expect( subtext?.primary ).toContain( 'Confirm it’s you to connect Claude.' );
+		expect( subtext?.primary ).not.toContain( 'By continuing' );
+		expect( subtext?.secondary ).toBeNull();
 	} );
 } );

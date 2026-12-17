@@ -1,10 +1,10 @@
 import fs from 'fs';
 import * as sass from 'sass';
-import { getAdminSchemes, buildAdminThemeColors } from '../bin/prepare-sass-assets';
+import { parseAdminSchemes, buildAdminThemeColors } from '../bin/prepare-sass-assets';
 
 // Built here rather than read from src/__wp-base-styles, which is generated and git-ignored: that file survives branch switches, so asserting against it fails for reasons unrelated to the code under test.
 const schemes = (): Record< string, string > =>
-	getAdminSchemes(
+	parseAdminSchemes(
 		fs.readFileSync( require.resolve( '@wordpress/base-styles/_mixins.scss' ), 'utf8' )
 	);
 

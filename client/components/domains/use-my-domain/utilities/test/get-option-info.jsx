@@ -1,25 +1,26 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { render, screen } from '@testing-library/react';
 import moment from 'moment';
+import { vi } from 'vitest';
 import { domainAvailability } from 'calypso/lib/domains/constants';
 import { getOptionInfo } from '../get-option-info';
 
 const DOMAIN = 'example.com';
 const ELIGIBLE_DATE = '2026-12-01T00:00:00+00:00';
 
-const onAlreadyConnected = jest.fn();
+const onAlreadyConnected = vi.fn();
 
 const getCards = ( status, domainInboundTransferStatusInfo ) => {
 	const [ transfer, connect ] = getOptionInfo( {
 		availability: { status, mappable: 'not_mappable' },
 		domain: DOMAIN,
 		domainInboundTransferStatusInfo,
-		onConnect: jest.fn(),
+		onConnect: vi.fn(),
 		onAlreadyConnected,
-		onTransfer: jest.fn(),
+		onTransfer: vi.fn(),
 	} );
 	return { transfer, connect };
 };
@@ -175,6 +176,27 @@ describe( 'getOptionInfo() Connect card for a domain already connected to the si
 	test( 'stays disabled for a domain connected to another site', () => {
 		const { connect } = getCards( domainAvailability.MAPPED_OTHER_SITE_SAME_USER );
 
+		expect( connect.onSelect ).toBeUndefined();
+	} );
+} );
+
+describe( 'getOptionInfo() for a domain the registry is deleting', () => {
+	test( 'disables both Transfer and Connect even though the domain is mappable', () => {
+		const [ transfer, connect ] = getOptionInfo( {
+			availability: {
+				status: domainAvailability.PENDING_DELETE_NOT_TRANSFERRABLE,
+				mappable: domainAvailability.MAPPABLE,
+			},
+			domain: DOMAIN,
+			onConnect: vi.fn(),
+			onAlreadyConnected,
+			onTransfer: vi.fn(),
+		} );
+
+		expect( transfer.onSelect ).toBeUndefined();
+		expect( renderTopText( transfer ) ).toHaveTextContent(
+			`${ DOMAIN } is being deleted by its registry, so it can't be transferred or connected.`
+		);
 		expect( connect.onSelect ).toBeUndefined();
 	} );
 } );

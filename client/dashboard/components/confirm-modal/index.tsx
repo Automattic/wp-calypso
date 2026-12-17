@@ -1,5 +1,6 @@
-import { Modal, Button, __experimentalVStack as VStack } from '@wordpress/components';
+import { Modal, Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useRef, type ComponentProps } from 'react';
 import { Text } from '../../components/text';
 import { ButtonStack } from '../button-stack';
@@ -63,7 +64,7 @@ export default function ConfirmModal( {
 			onKeyDown={ handleEnter }
 			onRequestClose={ onCancel }
 		>
-			<VStack spacing={ 8 }>
+			<Stack direction="column" gap="2xl">
 				<Text>{ children }</Text>
 				<ButtonStack justify="flex-end">
 					<Button
@@ -87,7 +88,7 @@ export default function ConfirmModal( {
 						{ confirmButtonProps.label }
 					</Button>
 				</ButtonStack>
-			</VStack>
+			</Stack>
 		</Modal>
 	);
 }

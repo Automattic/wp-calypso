@@ -1,0 +1,130 @@
+@import '@wordpress/base-styles/breakpoints';
+@import '@wordpress/base-styles/variables';
+@import '@automattic/typography/styles/variables';
+@import '@automattic/components/src/styles/typography';
+
+.site-starters-category-nav {
+	position: relative;
+	flex: 1 1 auto;
+	min-width: 0;
+	font-family: $font-sf-pro-text;
+
+	ul {
+		display: flex;
+		gap: 8px;
+		margin: 0;
+		list-style: none;
+	}
+
+	li {
+		flex: none;
+	}
+}
+
+// One line: the chips that fit, then the More button. Before the first measure, extra chips are
+// clipped rather than wrapped.
+.site-starters-category-nav__row {
+	display: flex;
+	gap: 8px;
+	overflow: hidden;
+
+	// Room for the focus outline, which the clipping would otherwise cut off.
+	padding: 2px;
+	margin: -2px;
+}
+
+.site-starters-category-nav__measure {
+	position: absolute;
+	inset-block-start: 0;
+	inset-inline-start: 0;
+	display: flex;
+	gap: 8px;
+	visibility: hidden;
+	pointer-events: none;
+}
+
+.site-starters-category-nav__chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	margin: 0;
+	padding-block: 8px;
+	padding-inline: 14px;
+	border: 0;
+	border-radius: $radius-large;
+	background: var( --studio-gray-0 );
+	font-family: inherit;
+	font-size: rem( 14px );
+	line-height: 1.4;
+	white-space: nowrap;
+	text-decoration: none;
+	color: var( --studio-gray-100 );
+	cursor: pointer;
+
+	// The global visited-link colour would otherwise turn a chip you've been to blue.
+	&:visited {
+		color: var( --studio-gray-100 );
+	}
+
+	&:hover {
+		background: var( --studio-gray-5 );
+		color: var( --studio-gray-100 );
+	}
+
+	&:focus-visible {
+		outline: 2px solid var( --wp-admin-theme-color, var( --studio-blue-50 ) );
+		outline-offset: 0;
+	}
+
+	&.is-active,
+	&.is-active:visited,
+	&.is-active:hover {
+		background: var( --studio-gray-100 );
+		color: var( --studio-white );
+	}
+
+	svg {
+		margin-inline-end: -4px;
+		fill: currentColor;
+	}
+}
+
+.site-starters-category-nav__menu {
+	display: flex;
+	flex-direction: column;
+	width: max-content;
+	margin: 0;
+	padding: 8px;
+	list-style: none;
+	font-family: $font-sf-pro-text;
+}
+
+.site-starters-category-nav__menu-item {
+	display: block;
+	padding-block: 8px;
+	padding-inline: 12px;
+	border-radius: $radius-medium;
+	font-size: rem( 14px );
+	line-height: 1.4;
+	white-space: nowrap;
+	text-decoration: none;
+	color: var( --studio-gray-100 );
+
+	&:visited {
+		color: var( --studio-gray-100 );
+	}
+
+	&:hover {
+		background: var( --studio-gray-0 );
+		color: var( --studio-gray-100 );
+	}
+
+	&:focus-visible {
+		outline: 2px solid var( --wp-admin-theme-color, var( --studio-blue-50 ) );
+		outline-offset: -2px;
+	}
+
+	&.is-active {
+		font-weight: 600;
+	}
+}

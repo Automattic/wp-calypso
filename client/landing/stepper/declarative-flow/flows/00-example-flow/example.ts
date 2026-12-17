@@ -1,11 +1,12 @@
+import { browserLocation } from '@automattic/calypso-url';
 import { Onboard, OnboardActions } from '@automattic/data-stores';
 import { updateLaunchpadSettings } from '@automattic/launchpad';
 import { EXAMPLE_FLOW } from '@automattic/onboarding';
 import { dispatch, useDispatch } from '@wordpress/data';
-import { addQueryArgs } from '@wordpress/url';
 import { translate } from 'i18n-calypso';
 import { useLaunchpadDecider } from 'calypso/landing/stepper/declarative-flow/internals/hooks/use-launchpad-decider';
 import { triggerGuidesForStep } from 'calypso/lib/guides/trigger-guides-for-step';
+import { getLaunchDashboardUrl } from 'calypso/lib/site-launch/dashboard-url';
 import {
 	clearSignupDestinationCookie,
 	setSignupCompleteSlug,
@@ -124,12 +125,7 @@ const exampleFlow: FlowV2< typeof initialize > = {
 						} );
 
 						if ( providedDependencies?.goToHome ) {
-							return window.location.replace(
-								addQueryArgs( `/home/${ siteId }`, {
-									celebrateLaunch: true,
-									launchpadComplete: true,
-								} )
-							);
+							return browserLocation.replace( getLaunchDashboardUrl( { siteSlug } ) );
 						}
 
 						if ( providedDependencies?.goToCheckout ) {
@@ -138,7 +134,7 @@ const exampleFlow: FlowV2< typeof initialize > = {
 							setSignupCompleteFlowName( flowName );
 
 							// Replace the processing step with checkout step, so going back goes to Plans.
-							return window.location.replace(
+							return browserLocation.replace(
 								`/checkout/${ encodeURIComponent( siteSlug ) }?redirect_to=${ encodeURIComponent(
 									launchpadUrl
 								) }&signup=1`
@@ -151,7 +147,7 @@ const exampleFlow: FlowV2< typeof initialize > = {
 							siteSlug: siteSlug as string,
 						} );
 
-						return window.location.replace( postFlowUrl );
+						return browserLocation.replace( postFlowUrl );
 					}
 					// handle site creation error.
 					return navigate( 'error' );

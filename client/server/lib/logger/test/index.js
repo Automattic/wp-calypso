@@ -1,12 +1,13 @@
 import fs from 'fs';
 import mockFs from 'mock-fs';
+import { vi } from 'vitest';
 
 let mockStdout;
 let getLogger;
 
-beforeEach( () => {
-	( { getLogger } = require( '../index' ) );
-	mockStdout = jest.spyOn( process.stdout, 'write' ).mockImplementation( () => true );
+beforeEach( async () => {
+	( { getLogger } = await import( '../index' ) );
+	mockStdout = vi.spyOn( process.stdout, 'write' ).mockImplementation( () => true );
 	mockFs( {
 		'/tmp': {
 			'calypso.log': '',
@@ -15,7 +16,7 @@ beforeEach( () => {
 } );
 
 afterEach( () => {
-	jest.resetModules();
+	vi.resetModules();
 	mockStdout.mockRestore();
 	delete process.env.CALYPSO_LOGFILE;
 	mockFs.restore();
@@ -73,6 +74,32 @@ describe( 'Logger', () => {
 			expect.objectContaining( { msg: 'error', level: 50 } ),
 			expect.objectContaining( { msg: 'fatal', level: 60 } ),
 		] );
+	} );
+
+	it( 'Logs only to stdout when the env variable is empty', () => {
+		process.env.CALYPSO_LOGFILE = '';
+
+		getLogger().info( 'info' );
+
+		expect( mockStdout ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'Logs errors with their stack and the child logger fields', () => {
+		const error = new Error( 'boom' );
+		error.code = 'E_BOOM';
+
+		getLogger().child( { reqId: 'abc' } ).error( error );
+
+		expect( JSON.parse( mockStdout.mock.calls[ 0 ][ 0 ] ) ).toEqual(
+			expect.objectContaining( {
+				name: 'calypso',
+				reqId: 'abc',
+				level: 50,
+				msg: 'boom',
+				err: { message: 'boom', name: 'Error', stack: error.stack, code: 'E_BOOM' },
+				v: 0,
+			} )
+		);
 	} );
 
 	it( 'Reuses the same logger', () => {

@@ -69,7 +69,9 @@ export async function maybeUseUnifiedInvite( context: Context, next: () => void 
 
 	try {
 		// Fetch invite data to determine site type
-		const response = await wpcom.req.get( `/sites/${ siteId }/invites/${ inviteKey }` );
+		const response = await wpcom.req.get(
+			`/sites/${ encodeURIComponent( siteId ) }/invites/${ encodeURIComponent( inviteKey ) }`
+		);
 		context.inviteData = response;
 
 		if ( shouldUseUnifiedFlow( response?.blog_details ) ) {

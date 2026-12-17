@@ -22,6 +22,22 @@ describe( 'PureUniversalNavbarFooter', () => {
 		expect( screen.queryByRole( 'link', { name: 'Sitemap' } ) ).not.toBeInTheDocument();
 	} );
 
+	test( 'the 2026 footer links the education program in the footer locale', () => {
+		const { rerender } = render(
+			<PureUniversalNavbarFooter isLoggedIn={ false } locale="en" colorway="white" />
+		);
+		expect( screen.getByRole( 'link', { name: 'Education program' } ) ).toHaveAttribute(
+			'href',
+			'https://wordpress.com/education/'
+		);
+
+		rerender( <PureUniversalNavbarFooter isLoggedIn={ false } locale="es" colorway="white" /> );
+		expect( screen.getByRole( 'link', { name: 'Education program' } ) ).toHaveAttribute(
+			'href',
+			'https://wordpress.com/es/education/'
+		);
+	} );
+
 	test( 'renders the language picker for logged-out visitors only', () => {
 		const { rerender } = render( <PureUniversalNavbarFooter isLoggedIn={ false } locale="en" /> );
 		expect( screen.getByTitle( 'Change Language' ) ).toBeVisible();

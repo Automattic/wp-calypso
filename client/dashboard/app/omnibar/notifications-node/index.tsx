@@ -1,4 +1,5 @@
 import { parseAdminBarNodeTitle } from '@automattic/omnibar';
+import { Icon, bell } from '@wordpress/icons';
 import clsx from 'clsx';
 import { useCallback, useState } from 'react';
 import { omnibarEvents, useOmnibarEvent } from '../events';
@@ -7,17 +8,6 @@ import type { User } from '@automattic/api-core';
 import type { AdminBarNode, OmnibarNode } from '@automattic/omnibar';
 
 import './style.scss';
-
-function BellIcon( { hasUnread }: { hasUnread: boolean } ) {
-	return (
-		<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
-			<path d="M9.9,20h4c0,0.5-0.2,1-0.6,1.4c-0.8,0.8-2,0.8-2.8,0C10.1,21,9.9,20.5,9.9,20z M20,17.5v1H4v-1l0.9-0.7C5.5,16.3,6,15.5,6,15l0-5.5c0-3.3,2.7-6,6-6c3.3,0,6,2.7,6,6V15c0,0.5,0.5,1.4,1.1,1.8L20,17.5z" />
-			{ hasUnread && (
-				<circle className="omnibar__notifications-unread-dot" cx="19.5" cy="4.5" r="3.7" />
-			) }
-		</svg>
-	);
-}
 
 export function useNotificationsNodeBuilder( { user }: { user?: User } ) {
 	const [ hasUnseenNotifications, setHasUnseenNotifications ] = useState(
@@ -53,10 +43,11 @@ export function useNotificationsNodeBuilder( { user }: { user?: User } ) {
 						key={ subscriberAlertPulse }
 						className={ clsx(
 							NOTIFICATIONS_ICON_CLASS,
+							hasUnseenNotifications && 'omnibar__notifications-icon--unread',
 							subscriberAlertPulse > 0 && 'omnibar__notifications-icon--subscriber-pulse'
 						) }
 					>
-						<BellIcon hasUnread={ hasUnseenNotifications } />
+						<Icon icon={ bell } />
 					</span>
 				),
 				onClick: ( event ) => {

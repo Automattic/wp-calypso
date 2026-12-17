@@ -137,9 +137,12 @@
 		border-color: var( --color-neutral-20 );
 	}
 
-	.button.is-primary,
-	.components-button.is-primary {
-		border-color: var( --wp-components-color-accent-darker-20 );
+	.components-button.is-primary:not( .is-destructive ) {
+		border-color: var( --wpds-color-background-interactive-brand-strong );
+
+		&:is( :disabled, [aria-disabled='true'] ) {
+			border-color: var( --wpds-color-background-interactive-brand-strong-disabled );
+		}
 	}
 
 	.button.follow-button.is-following {
@@ -166,12 +169,6 @@
 	.rss-label,
 	.comp-label {
 		color: var( --dashboard__background-color );
-	}
-
-	.search-stream__recommendation-list-item.is-placeholder,
-	.reader__card.card.is-placeholder,
-	.reader__card.card.is-x-post {
-		border-bottom-color: var( --color-border-subtle );
 	}
 
 	.interests-modal__topic-pill.is-selected,

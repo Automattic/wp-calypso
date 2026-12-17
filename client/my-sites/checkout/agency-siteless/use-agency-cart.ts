@@ -4,7 +4,7 @@ import { useCallback } from 'react';
 import {
 	getPressableMemoryTarget,
 	matchesCartEntry,
-} from 'calypso/dashboard/agency/marketplace/products/lib/pressable-memory-addon';
+} from 'calypso/dashboard/agency/pressable/utils/memory-addon';
 import { getBillingProductId } from '../agency-checkout/lib/billing-product-id';
 import { useFilledAgencyCart } from '../agency-checkout/use-filled-agency-cart';
 import type { AgencyCartEntry } from '../agency-checkout/lib/agency-checkout-params';
@@ -40,6 +40,8 @@ export default function useAgencyCart(
 							isA4ASitelessCheckout: true,
 							agency_id: agencyId,
 							cart_item_index: cartItemIndex,
+							// The checkout shows a product's licenses as one line.
+							mergeIdenticalItems: true,
 							...( siteDomain ? { a4a_pressable_site_domain: siteDomain } : {} ),
 						},
 					} )

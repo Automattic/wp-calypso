@@ -4,6 +4,26 @@ import Gridicon from '../templates/gridicons';
 import noticon2gridicon from '../utils/noticon2gridicon';
 
 /**
+ * Return the Reader profile URL for a `user` range representing a real WordPress.com user.
+ * Returns null for site-as-user headers (`id === site_id`) and guest/external users whose
+ * range `id` is omitted or left as a `wp_unique_id()` string.
+ * @param {Object} [range] Notification range object
+ * @returns {string | null} Reader profile URL, or null when the range should fall back to `url`
+ */
+export function getReaderUserProfileUrl( range ) {
+	if (
+		range?.type === 'user' &&
+		Number.isInteger( range.id ) &&
+		range.id > 0 &&
+		range.id !== range.site_id
+	) {
+		return `https://wordpress.com/reader/users/id/${ range.id }`;
+	}
+
+	return null;
+}
+
+/**
  * Create the actual DOM nodes for a given piece of text/ranges and
  * recurse downward into the range tree if necessary.
  * @param {string} new_sub_text Plaintext on which ranges act
@@ -15,7 +35,7 @@ import noticon2gridicon from '../utils/noticon2gridicon';
  */
 function render_range( new_sub_text, new_sub_range, range_info, range_data, options ) {
 	// Its time to build the outer shell of the range we're recursing into.
-	let new_container = null;
+	let new_container;
 	let type_mappings;
 	const new_classes = [];
 
@@ -119,12 +139,13 @@ function render_range( new_sub_text, new_sub_range, range_info, range_data, opti
 			break;
 		case 'button':
 			new_classes.push( 'is-primary' );
-		default:
+		default: {
 			// Most range types fall here
-			if ( options.links && ( range_info.url || range_info_type === 'a' ) ) {
+			const range_url = getReaderUserProfileUrl( range_info ) ?? range_info.url;
+			if ( options.links && ( range_url || range_info_type === 'a' ) ) {
 				// We are a link of some sort...
 				new_container = document.createElement( 'a' );
-				new_container.setAttribute( 'href', range_info.url );
+				new_container.setAttribute( 'href', range_url );
 				if ( range_info.hasOwnProperty( 'class' ) ) {
 					new_classes.push( range_info.class );
 				}
@@ -162,6 +183,7 @@ function render_range( new_sub_text, new_sub_range, range_info, range_data, opti
 				}
 			}
 			break;
+		}
 	}
 
 	if ( new_classes.length > 0 ) {
@@ -181,7 +203,7 @@ function render_range( new_sub_text, new_sub_range, range_info, range_data, opti
  */
 function build_chunks( sub_text, sub_ranges, range_data, container, options ) {
 	let text_start = null;
-	let text_stop = null;
+	let text_stop;
 
 	const ranges = JSON.parse( JSON.stringify( sub_ranges ) ); // clone through serialization
 
@@ -203,7 +225,6 @@ function build_chunks( sub_text, sub_ranges, range_data, container, options ) {
 					document.createTextNode( sub_text.substring( text_start, text_stop ) )
 				);
 				text_start = null;
-				text_stop = null;
 			}
 
 			// At this point we have one or more ranges we could be entering. We need to decide

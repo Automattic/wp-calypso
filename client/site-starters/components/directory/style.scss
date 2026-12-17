@@ -1,0 +1,127 @@
+@import '@wordpress/base-styles/variables';
+@import '@wordpress/base-styles/breakpoints';
+@import '@automattic/typography/styles/variables';
+@import '@automattic/components/src/styles/typography';
+
+.site-starters-directory {
+	background: var( --studio-white );
+	color: var( --studio-gray-100 );
+}
+
+// Wider than the Pattern Library's page width, so the cards have room for bigger thumbnails.
+@mixin site-starters-directory-width {
+	max-width: 1480px;
+	margin-inline: auto;
+	padding-inline: 48px;
+	box-sizing: border-box;
+
+	@media ( max-width: $break-wide ) {
+		padding-inline: 24px;
+	}
+}
+
+.site-starters-directory__header {
+	@include site-starters-directory-width;
+	display: flex;
+	justify-content: space-between;
+	align-items: flex-end;
+	gap: 32px;
+	padding-block-start: 56px;
+	padding-block-end: 40px;
+
+	h1 {
+		margin-block-end: 12px;
+		font-family: $font-recoleta;
+		font-size: clamp( #{rem( 40px )}, 4.4vw, #{rem( 56px )} );
+		font-weight: 400;
+		line-height: 1;
+		letter-spacing: -0.02em;
+	}
+
+	@media ( max-width: $break-medium ) {
+		flex-direction: column;
+		align-items: stretch;
+		gap: 24px;
+		padding-block-start: 40px;
+		padding-block-end: 24px;
+	}
+}
+
+// The chips and the search, in one bar that stays under the site header while the grid scrolls.
+.site-starters-directory__filters {
+	position: sticky;
+	inset-block-start: var( --nav-2026-sticky-offset, 0px );
+	z-index: 2;
+	background: var( --studio-white );
+}
+
+.site-starters-directory__filters-inner {
+	@include site-starters-directory-width;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 24px;
+	padding-block: 16px;
+
+	// On a phone, the search sits on top and the chips scroll sideways under it.
+	@media ( max-width: $break-medium ) {
+		flex-direction: column-reverse;
+		align-items: stretch;
+		gap: 12px;
+		padding-block: 12px;
+	}
+}
+
+.site-starters-directory__description {
+	max-width: 680px;
+	margin: 0;
+	font-family: $font-sf-pro-text;
+	font-size: rem( 16px );
+	line-height: 1.5;
+	color: var( --studio-gray-50 );
+}
+
+.site-starters-directory__search {
+	position: relative;
+	flex: 0 0 300px;
+
+	@media ( max-width: $break-large ) {
+		flex-basis: 220px;
+	}
+
+	@media ( max-width: $break-medium ) {
+		flex-basis: auto;
+	}
+}
+
+.site-starters-directory__body {
+	@include site-starters-directory-width;
+	padding-block-start: 16px;
+	padding-block-end: 96px;
+
+	@media ( max-width: $break-medium ) {
+		padding-block-end: 48px;
+	}
+}
+
+.site-starters-directory__grid {
+	display: grid;
+	grid-template-columns: repeat( 3, minmax( 0, 1fr ) );
+	gap: 32px;
+	margin: 0;
+	list-style: none;
+
+	@media ( max-width: $break-large ) {
+		grid-template-columns: repeat( 2, minmax( 0, 1fr ) );
+	}
+
+	@media ( max-width: $break-small ) {
+		grid-template-columns: minmax( 0, 1fr );
+	}
+}
+
+.site-starters-directory__empty {
+	font-family: $font-sf-pro-text;
+	font-size: rem( 16px );
+	color: var( --studio-gray-60 );
+}

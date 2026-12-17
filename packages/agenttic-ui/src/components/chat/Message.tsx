@@ -1,5 +1,5 @@
 import { __ } from '@wordpress/i18n';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import React from 'react';
 import Markdown from 'react-markdown';
 import { cn } from '../../utils/classNames';

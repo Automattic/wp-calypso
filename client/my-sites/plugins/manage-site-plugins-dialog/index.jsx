@@ -16,14 +16,16 @@ export const ManageSitePluginsDialog = ( { isVisible, onClose, plugin } ) => {
 	const sitesWithPlugins = useSelector( getSelectedOrAllSitesWithPlugins );
 	const siteIds = [ ...new Set( siteObjectsToSiteIds( sitesWithPlugins ) ) ];
 
-	const sitesWithPlugin = useSelector( ( state ) =>
+	const installedSites = useSelector( ( state ) =>
 		getSiteObjectsWithPlugin( state, siteIds, plugin.slug )
 	);
+	const sitesWithPlugin = [ ...installedSites ].sort( byDomain );
 
 	const sites = useSelector( getSelectedOrAllSites );
-	sites.sort( orderByAtomic );
 
-	const sitesToShow = sites.filter( ( item ) => item && ! item?.options?.is_domain_only );
+	const sitesToShow = sites
+		.filter( ( item ) => item && ! item.options?.is_domain_only )
+		.sort( byDomain );
 	const sitesWithoutPlugin = sitesToShow.filter(
 		( site ) => ! sitesWithPlugin.find( ( siteWithPlugin ) => siteWithPlugin.ID === site.ID )
 	);
@@ -60,17 +62,6 @@ export const ManageSitePluginsDialog = ( { isVisible, onClose, plugin } ) => {
 	);
 };
 
-function orderByAtomic( siteA, siteB ) {
-	const { is_wpcom_atomic: siteAAtomic } = siteA?.options ?? {};
-	const { is_wpcom_atomic: siteBAtomic } = siteB?.options ?? {};
-
-	if ( siteAAtomic === siteBAtomic ) {
-		return 0;
-	}
-
-	if ( siteAAtomic && ! siteBAtomic ) {
-		return -1;
-	}
-
-	return 1;
+function byDomain( siteA, siteB ) {
+	return ( siteA?.domain ?? '' ).localeCompare( siteB?.domain ?? '' );
 }

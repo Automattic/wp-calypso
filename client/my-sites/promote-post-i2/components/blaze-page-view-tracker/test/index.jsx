@@ -1,15 +1,16 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import config from '@automattic/calypso-config';
 import { render } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import configureStore from 'redux-mock-store';
+import { vi } from 'vitest';
 import BlazePageViewTracker from '../';
 
-const mockPageViewTrackerProps = jest.fn();
-jest.mock( 'calypso/lib/analytics/page-view-tracker', () => ( {
-	...jest.requireActual( 'calypso/lib/analytics/page-view-tracker' ),
+const mockPageViewTrackerProps = vi.fn();
+vi.mock( 'calypso/lib/analytics/page-view-tracker', async () => ( {
+	...( await vi.importActual( 'calypso/lib/analytics/page-view-tracker' ) ),
 	UnconnectedPageViewTracker: ( props ) => {
 		mockPageViewTrackerProps( props );
 		return null;
@@ -48,24 +49,15 @@ const renderWithRedux = ( ui, state = initialState ) => {
 };
 
 describe( 'BlazePageViewTracker', () => {
-	let originalWindowLocation;
 	beforeAll( () => {
-		originalWindowLocation = global.window.location;
-		delete global.window.location;
-
-		jest
-			.spyOn( config, 'isEnabled' )
-			.mockImplementation( ( flag ) => features.indexOf( flag ) > -1 );
+		vi.spyOn( config, 'isEnabled' ).mockImplementation( ( flag ) => features.indexOf( flag ) > -1 );
 	} );
-	afterAll( () => {
-		global.window.location = originalWindowLocation;
+	afterEach( () => {
+		window.history.replaceState( null, '', '/' );
 	} );
 
 	test( 'should pass correct information to PageViewTracker for Calypso', () => {
-		global.window.location = {
-			href: 'http://example.wordpress.com/advertising/example.wordpress.com',
-			pathname: '/advertising/example.wordpress.com',
-		};
+		window.history.replaceState( null, '', '/advertising/example.wordpress.com' );
 		features = [];
 		mockPageViewTrackerProps.mockClear();
 
@@ -83,10 +75,7 @@ describe( 'BlazePageViewTracker', () => {
 	} );
 
 	test( 'should pass correct information to PageViewTracker for Jetpack', () => {
-		global.window.location = {
-			href: 'http://example.wordpress.com/wp-admin/tools.php',
-			pathname: '/wp-admin/tools.php',
-		};
+		window.history.replaceState( null, '', '/wp-admin/tools.php' );
 		features = [ 'is_running_in_jetpack_site' ];
 		mockPageViewTrackerProps.mockClear();
 

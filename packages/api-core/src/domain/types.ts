@@ -39,6 +39,11 @@ export interface UpdateEmailForwardResponse {
 	verified: boolean;
 }
 
+export interface DomainLegalAgreement {
+	url: string;
+	title: string;
+}
+
 export interface Domain extends DomainSummary {
 	a_records_required_for_mapping?: string[];
 	auth_code_required: boolean;
@@ -67,6 +72,7 @@ export interface Domain extends DomainSummary {
 	};
 	domain_locking_available: boolean;
 	domain_registrant_email: string | null;
+	domain_registration_agreement_url?: string;
 	has_wpcom_nameservers: boolean;
 	is_dnssec_enabled: boolean;
 	is_dnssec_supported: boolean;
@@ -97,7 +103,7 @@ export interface Domain extends DomainSummary {
 	pending_transfer: boolean;
 	whois_update_unmodifiable_fields: string[];
 	renewable_until: string;
-	ssl_status: 'active' | 'inactive' | 'newly_registered' | 'pending' | 'failed';
+	ssl_status: 'active' | 'disabled' | 'inactive' | 'newly_registered' | 'pending' | 'failed' | null;
 	subdomain_part: string;
 	transfer_status: DomainTransferStatus | null;
 	transfer_away_eligible_at: string;

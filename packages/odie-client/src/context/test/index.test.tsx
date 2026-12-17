@@ -7,6 +7,7 @@ import type { CheckoutSupportVariation } from '@automattic/data-stores';
 
 let mockCheckoutSupportVariation: CheckoutSupportVariation | undefined;
 let mockOdieBotNameSlug: string | undefined;
+let mockSupportInteraction: { bot_slug: string } | undefined;
 
 vi.mock( '@automattic/data-stores', () => ( {
 	HelpCenter: { register: () => 'automattic/help-center' },
@@ -33,6 +34,10 @@ vi.mock( '@wordpress/data', () => ( {
 
 vi.mock( 'react-router-dom', () => ( {
 	useNavigate: () => vi.fn(),
+} ) );
+
+vi.mock( '../../data/use-current-support-interaction', () => ( {
+	useCurrentSupportInteraction: () => ( { data: mockSupportInteraction } ),
 } ) );
 
 // Arguments: whether Zendesk chats can be loaded, and whether that is still being checked.
@@ -110,6 +115,7 @@ describe( 'OdieAssistantProvider – Odie events', () => {
 	afterEach( () => {
 		mockCheckoutSupportVariation = undefined;
 		mockOdieBotNameSlug = undefined;
+		mockSupportInteraction = undefined;
 	} );
 
 	it( 'adds the checkout support variation to events from a checkout support chat', () => {
@@ -139,6 +145,29 @@ describe( 'OdieAssistantProvider – Odie events', () => {
 		expect( recordTracksEvent ).toHaveBeenCalledWith(
 			'calypso_odie_test_event',
 			expect.objectContaining( { bot_name_slug: 'automattic-chat-support_a4a' } )
+		);
+	} );
+
+	it( "records the chat's own bot, not the one new chats would get", () => {
+		mockOdieBotNameSlug = 'automattic-chat-support_a4a';
+		mockSupportInteraction = { bot_slug: 'wpcom-workflow-support_chat' };
+
+		renderAndSendEvent();
+
+		expect( recordTracksEvent ).toHaveBeenCalledWith(
+			'calypso_odie_test_event',
+			expect.objectContaining( { bot_name_slug: 'wpcom-workflow-support_chat' } )
+		);
+	} );
+
+	it( 'records the legacy bot for an interaction without a slug', () => {
+		mockSupportInteraction = { bot_slug: '' };
+
+		renderAndSendEvent();
+
+		expect( recordTracksEvent ).toHaveBeenCalledWith(
+			'calypso_odie_test_event',
+			expect.objectContaining( { bot_name_slug: 'wpcom-support-chat' } )
 		);
 	} );
 } );
@@ -198,7 +227,7 @@ describe( 'OdieAssistantProvider – loading human chats from Zendesk', () => {
 describe( 'OdieAssistantProvider – pending request for a human', () => {
 	const request = {
 		createdFrom: 'automatic_escalation',
-		flags: { isEmergency: false, emergencyType: null, routeToEmail: false },
+		flags: { isEmergency: false, emergencyType: null, routeToEmail: false, isUnknownCharge: false },
 	};
 
 	let setPending: ( value: typeof request | null ) => void = () => {};

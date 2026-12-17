@@ -16,6 +16,7 @@ import { decodeEntities } from 'calypso/lib/formatting';
 import { navigate } from 'calypso/lib/navigate';
 import { createAccountUrl } from 'calypso/lib/paths';
 import { PLACEHOLDER_STATE } from 'calypso/reader/comments/constants';
+import { isCommentsOpen } from 'calypso/reader/post/capabilities';
 import { getStreamUrl } from 'calypso/reader/route';
 import { recordAction, recordGaEvent, recordPermalinkClick } from 'calypso/reader/stats';
 import { getUserProfileUrl } from 'calypso/reader/user-profile/user-profile.utils';
@@ -24,6 +25,7 @@ import { recordReaderTracksEvent } from 'calypso/state/reader/analytics/actions'
 import { registerLastActionRequiresLogin } from 'calypso/state/reader-ui/actions';
 import CommentActions from './comment-actions';
 import { CommentLabelsContext } from './comment-labels-context';
+import { CommentPreview } from './comment-preview';
 import PostCommentForm from './form';
 import PostCommentContent from './post-comment-content';
 import PostCommentWithError from './post-comment-with-error';
@@ -41,6 +43,7 @@ class PostComment extends PureComponent {
 			PropTypes.number,
 		] ).isRequired,
 		onReplyClick: PropTypes.func,
+		onPreviewClick: PropTypes.func,
 		depth: PropTypes.number,
 		post: PropTypes.object,
 		maxChildrenToShow: PropTypes.number,
@@ -323,6 +326,7 @@ class PostComment extends PureComponent {
 			hidePingbacksAndTrackbacks,
 			shouldHighlightNew,
 			highlightedCommentIds,
+			currentUser,
 		} = this.props;
 
 		const comment = commentsTree?.[ commentId ]?.data;
@@ -336,6 +340,22 @@ class PostComment extends PureComponent {
 		const haveReplyWithError = ( commentsTree?.[ this.props.commentId ]?.children ?? [] ).some(
 			( childId ) => commentsTree?.[ childId ]?.data?.placeholderState === PLACEHOLDER_STATE.ERROR
 		);
+
+		if ( this.props.onPreviewClick ) {
+			return (
+				<li>
+					<CommentPreview
+						comment={ comment }
+						onOpen={ this.props.onPreviewClick }
+						onReply={ isCommentsOpen( this.props.post ) ? this.handleReply : undefined }
+						onCancel={ this.props.onReplyCancel }
+						isReplying={ this.props.activeReplyCommentId === commentId }
+					/>
+					{ ! haveReplyWithError && this.renderCommentForm() }
+					{ this.renderRepliesList() }
+				</li>
+			);
+		}
 
 		// If it's a pending comment, use the current user as the author
 		if ( comment.isPlaceholder ) {
@@ -371,12 +391,17 @@ class PostComment extends PureComponent {
 
 		const isNew = highlightedCommentIds.includes( commentId );
 		// The animation runs once when the class is added, so unread comments flash as they mount.
+		// The reader's own comment isn't new to them, and it mounts twice: as a placeholder, then
+		// under its saved ID.
 		const isHighlighted =
 			isNew ||
-			( shouldHighlightNew && new Date().getTime() - new Date( comment.date ).getTime() < 10000 );
+			( shouldHighlightNew &&
+				comment.author?.ID !== currentUser?.ID &&
+				new Date().getTime() - new Date( comment.date ).getTime() < 10000 );
 		const canCollapse = this.canCollapse();
 		const { isCollapsed } = this.state;
-		const collapsedCount = canCollapse ? this.getAllChildrenIds( commentId ).length : 0;
+		const collapsedCount =
+			canCollapse && isCollapsed ? this.getAllChildrenIds( commentId ).length : 0;
 
 		const postCommentClassnames = clsx( 'comments__comment', {
 			[ 'depth-' + depth ]: depth <= maxDepth && depth <= 3, // only indent up to 3

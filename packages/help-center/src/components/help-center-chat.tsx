@@ -9,18 +9,25 @@ import { useI18n } from '@wordpress/react-i18n';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useFeatureConfig, useHelpCenterContext } from '../contexts/HelpCenterContext';
 import { useSupportStatus } from '../data/use-support-status';
+import { getEmbedMode } from '../embed/protocol';
 import { useChatStatus, useShouldUseWapuu } from '../hooks';
 import { useHasOpenZendeskChat } from '../hooks/use-has-open-zendesk-chat';
 import { useHelpCenterTracksEvent } from '../hooks/use-help-center-tracks-event';
+import { WOO_HUMAN_SUPPORT_ROUTING } from './woo-human-support-routing-step';
 import type { JSX } from 'react';
 import './help-center-chat.scss';
 
 export function HelpCenterChat( {
 	isLoadingStatus,
 	isUserEligibleForPaidSupport,
+	currentRoute,
 }: {
 	isLoadingStatus: boolean;
 	isUserEligibleForPaidSupport: boolean;
+	/**
+	 * Page the Help Center is used from, which a frame can't read from its own address.
+	 */
+	currentRoute?: string;
 } ): JSX.Element {
 	const navigate = useNavigate();
 	const shouldUseWapuu = useShouldUseWapuu();
@@ -66,13 +73,19 @@ export function HelpCenterChat( {
 
 	useEffect( () => {
 		if ( preventOdieAccess ) {
+			// In a frame the Help Center's own address isn't the page it is used from.
+			const page = new URL(
+				( getEmbedMode() === 'iframe' && currentRoute ) || window.location.href,
+				window.location.href
+			);
+
 			recordTracksEvent( 'calypso_helpcenter_redirect_not_eligible_user_to_homepage', {
-				pathname: window.location.pathname,
-				search: window.location.search,
+				pathname: page.pathname,
+				search: page.search,
 			} );
 			navigate( '/' );
 		}
-	}, [ navigate, preventOdieAccess, recordTracksEvent ] );
+	}, [ currentRoute, navigate, preventOdieAccess, recordTracksEvent ] );
 
 	return (
 		<OdieAssistantProvider
@@ -92,6 +105,9 @@ export function HelpCenterChat( {
 			userFieldFlowName={ userFieldFlowName ?? params.get( 'userFieldFlowName' ) }
 			zendeskConversationTags={ featureConfig.chat.zendeskConversationTags }
 			zendeskIntegrationKey={ featureConfig.chat.zendeskIntegrationKey }
+			humanSupportRouting={
+				featureConfig.chat.humanSupportRouting === 'woo' ? WOO_HUMAN_SUPPORT_ROUTING : null
+			}
 			externalChatProvider={ externalChatProvider }
 			externalChatId={ externalChatId }
 			isUserEligibleForPaidSupport={ isUserEligibleForPaidSupport }

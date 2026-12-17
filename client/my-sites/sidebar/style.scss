@@ -102,6 +102,12 @@ $brand-text: "SF Pro Text", $sans;
 				display: none;
 			}
 
+			.sidebar__heading > .sidebar__menu-icon-svg,
+			.sidebar__menu-item-parent > .sidebar__menu-link > .sidebar__menu-icon-svg {
+				align-self: flex-start;
+				margin-top: 7px;
+			}
+
 			.calypso-notice {
 				.calypso-notice__content,
 				.calypso-notice__action {
@@ -778,7 +784,8 @@ $font-size: rem(14px);
 			transition: none;
 		}
 
-		.dashicons-admin-collapse::before {
+		.dashicons-admin-collapse::before,
+		.collapse-sidebar__toggle .sidebar__menu-icon-svg svg {
 			transform: rotate(180deg);
 		}
 

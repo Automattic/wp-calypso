@@ -4,7 +4,6 @@ import {
 	recordTracksEvent, // eslint-disable-line no-restricted-imports
 	recordTracksPageViewWithPageParams, // eslint-disable-line no-restricted-imports
 } from '@automattic/calypso-analytics';
-import { GlobalChartsProvider } from '@automattic/charts';
 import { resolveDeviceTypeByViewPort } from '@automattic/viewport';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider, type AnyRouter } from '@tanstack/react-router';
@@ -18,6 +17,7 @@ import { AppProvider, useAppContext } from './context';
 import { I18nProvider } from './i18n';
 import { getRouter } from './router';
 import { useSurvicate, useSurvicateVisitTraits } from './survicate';
+import { DashboardThemeProvider } from './theme-provider';
 import type { AppConfig } from './context';
 
 function AnalyticsProviderWithClient( {
@@ -115,14 +115,14 @@ function Layout( { config }: { config: AppConfig } ) {
 				<AuthProvider>
 					<I18nProvider>
 						<AnalyticsProviderWithClient router={ router }>
-							<GlobalChartsProvider>
-								{ withColorScheme(
-									<RouterProvider key={ routerKey } router={ router } context={ { config } } />,
-									{
-										enabled: config.supports.colorScheme,
-									}
-								) }
-							</GlobalChartsProvider>
+							{ withColorScheme(
+								<DashboardThemeProvider enabled={ config.supports.colorScheme }>
+									<RouterProvider key={ routerKey } router={ router } context={ { config } } />
+								</DashboardThemeProvider>,
+								{
+									enabled: config.supports.colorScheme,
+								}
+							) }
 						</AnalyticsProviderWithClient>
 					</I18nProvider>
 				</AuthProvider>

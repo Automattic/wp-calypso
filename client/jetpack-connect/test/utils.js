@@ -1,8 +1,9 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import page from '@automattic/calypso-router';
+import { vi } from 'vitest';
 import { navigate } from 'calypso/lib/navigate';
 import { JPC_PATH_PLANS, JPC_PATH_REMOTE_INSTALL, REMOTE_PATH_AUTH } from '../constants';
 import {
@@ -15,15 +16,17 @@ import {
 	redirect,
 } from '../utils';
 
-jest.mock( '@automattic/calypso-config', () => ( input ) => {
-	const lookupTable = {
-		env_id: 'mocked-test-env-id',
-	};
-	if ( input in lookupTable ) {
-		return lookupTable[ input ];
-	}
-	throw new Error( 'Unrecognized input to mocked config' );
-} );
+vi.mock( '@automattic/calypso-config', () => ( {
+	default: ( input ) => {
+		const lookupTable = {
+			env_id: 'mocked-test-env-id',
+		};
+		if ( input in lookupTable ) {
+			return lookupTable[ input ];
+		}
+		throw new Error( 'Unrecognized input to mocked config' );
+	},
+} ) );
 
 describe( 'addCalypsoEnvQueryArg', () => {
 	test( 'should add config env_id as calypso_env', () => {
@@ -96,26 +99,36 @@ describe( 'getRoleFromScope', () => {
 } );
 
 describe( 'parseAuthorizationQuery', () => {
+	const VALID_QUERY = {
+		_wp_nonce: 'foobar',
+		blogname: 'Just Another WordPress.com Site',
+		client_id: '12345',
+		close_window_after_login: '0',
+		close_window_after_auth: '0',
+		home_url: 'https://yourjetpack.blog',
+		redirect_uri: 'https://yourjetpack.blog/wp-admin/admin.php',
+		scope: 'administrator:34579bf2a3185a47d1b31aab30125d',
+		secret: '640fdbd69f96a8ca9e61',
+		site: 'https://yourjetpack.blog',
+		site_url: 'https://yourjetpack.blog',
+		state: '1',
+	};
+
 	test( 'should return transformed data on valid input', () => {
 		const data = {
-			_wp_nonce: 'foobar',
-			blogname: 'Just Another WordPress.com Site',
-			client_id: '12345',
-			close_window_after_login: '0',
-			close_window_after_auth: '0',
-			home_url: 'https://yourjetpack.blog',
-			redirect_uri: 'https://yourjetpack.blog/wp-admin/admin.php',
-			scope: 'administrator:34579bf2a3185a47d1b31aab30125d',
-			secret: '640fdbd69f96a8ca9e61',
-			site: 'https://yourjetpack.blog',
-			site_url: 'https://yourjetpack.blog',
-			state: '1',
+			...VALID_QUERY,
 			allow_site_connection: '1',
 			installed_ext_success: '1',
 		};
 		const result = parseAuthorizationQuery( data );
 		expect( result ).not.toBeNull();
 		expect( result ).toMatchSnapshot();
+	} );
+
+	test( 'accepts auth_approved but does not pass it on, so it never counts as consent', () => {
+		const result = parseAuthorizationQuery( { ...VALID_QUERY, auth_approved: '1' } );
+		expect( result ).not.toBeNull();
+		expect( result ).not.toHaveProperty( 'authApproved' );
 	} );
 
 	test( 'isPopup, closeWindowAfterLogin, closeWindowAfterAuthorize should be true if string is 1', () => {
@@ -230,13 +243,15 @@ describe( 'authQueryTransformer plugins param', () => {
 	} );
 } );
 
-jest.mock( 'calypso/lib/navigate', () => ( {
-	navigate: jest.fn(),
+vi.mock( 'calypso/lib/navigate', () => ( {
+	navigate: vi.fn(),
 } ) );
 
-jest.mock( '@automattic/calypso-router', () => ( {
-	redirect: jest.fn(),
-} ) );
+vi.mock( '@automattic/calypso-router', () =>
+	( ( m ) => ( { ...m, default: m } ) )( {
+		redirect: vi.fn(),
+	} )
+);
 
 describe( 'redirect', () => {
 	beforeEach( () => {

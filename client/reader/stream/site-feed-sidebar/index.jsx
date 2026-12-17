@@ -5,6 +5,7 @@ import ReaderFeedHeaderFollow from 'calypso/blocks/reader-feed-header/follow';
 import TagLink from 'calypso/blocks/reader-post-card/tag-link';
 import { recordAction, recordGaEvent } from 'calypso/reader/stats';
 import { recordReaderTracksEvent } from 'calypso/state/reader/analytics/actions';
+import { FeedSidebarAuthors } from './authors';
 
 const FeedStreamSidebar = ( {
 	feed,
@@ -12,6 +13,7 @@ const FeedStreamSidebar = ( {
 	postCount,
 	isWideLayout,
 	site,
+	streamItems,
 	streamKey,
 	tags,
 } ) => {
@@ -64,6 +66,7 @@ const FeedStreamSidebar = ( {
 					) }
 				</div>
 			) }
+			<FeedSidebarAuthors streamItems={ streamItems } />
 			{ tags && tags.length > 0 && (
 				<>
 					<div className="reader-tag-sidebar-related-tags">

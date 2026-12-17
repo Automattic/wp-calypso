@@ -1,3 +1,4 @@
+import { browserLocation } from '@automattic/calypso-url';
 import { TRANSFERRING_HOSTED_SITE_FLOW } from '@automattic/onboarding';
 import { useDispatch } from '@wordpress/data';
 import { useDispatch as useReduxDispatch } from 'react-redux';
@@ -33,7 +34,7 @@ const transferringHostedSite: Flow = {
 			isAdminInterfaceWPAdmin( state, siteId )
 		);
 		const exitFlow = ( to: string ) => {
-			window.location.assign( to );
+			browserLocation.assign( to );
 		};
 		const dispatch = useReduxDispatch();
 

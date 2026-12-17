@@ -7,7 +7,6 @@ import {
 import config from '@automattic/calypso-config';
 import { addQueryArgs } from '@wordpress/url';
 import { getCurrentDashboard } from '../app/routing';
-import { isSitePlanTrial, isSitePlanWooHosted } from '../sites/plans';
 import { isDashboardBackport } from './is-dashboard-backport';
 import {
 	dashboardLink,
@@ -22,6 +21,7 @@ import {
 	isStorageUpgradeEligible,
 	isTitanMail,
 } from './purchase';
+import { isSitePlanTrial, isSitePlanWooHosted } from './site-plan';
 import { isSelfHostedJetpackConnected } from './site-types';
 import type { Purchase, Site } from '@automattic/api-core';
 

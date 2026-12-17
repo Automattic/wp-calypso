@@ -1,4 +1,5 @@
 import { wpcom } from '../wpcom-fetcher';
+import { withSafeAdminUrl } from './safe-admin-url';
 import type { Site } from './types';
 
 export interface FetchSiteOptions {
@@ -81,8 +82,9 @@ export async function fetchSite(
 	siteIdOrSlug: number | string,
 	options: FetchSiteOptions = {}
 ): Promise< Site > {
-	return await wpcom.req.get(
+	const site: Site = await wpcom.req.get(
 		{ path: `/sites/${ siteIdOrSlug }` },
 		{ ...options, fields: JOINED_SITE_FIELDS, options: JOINED_SITE_OPTIONS }
 	);
+	return withSafeAdminUrl( site );
 }

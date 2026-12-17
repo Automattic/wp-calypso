@@ -20,6 +20,7 @@ describe( 'isStandardEntryPoint', () => {
 		[ 'jetpack-onboarding', false ],
 		[ 'jetpack-newsletter', false ],
 		[ 'my-jetpack', false ],
+		[ 'sso', false ],
 		[ 'wpcom-connector', false ],
 		[ 'woocommerce-core-profiler', false ],
 		[ 'jetpack-x_y', false ],
@@ -33,7 +34,7 @@ describe( 'isStandardEntryPoint', () => {
 		[ '[unknown]', false ],
 		[ null, false ],
 		[ undefined, false ],
-	] )( '%p → %p', ( from, expected ) => {
+	] )( '%o → %o', ( from, expected ) => {
 		expect( isStandardEntryPoint( from ) ).toBe( expected );
 	} );
 } );
@@ -42,6 +43,7 @@ describe( 'isUnifiedFlow', () => {
 	test.each( [
 		[ 'jetpack-connector', true ],
 		[ 'jetpack-onboarding', true ],
+		[ 'sso', true ],
 		[ 'jetpack_premium_analytics_onboarding', true ],
 		[ 'delete_connection_owner_notice', true ],
 		[ 'my_jetpack_onboarding', true ],
@@ -55,7 +57,7 @@ describe( 'isUnifiedFlow', () => {
 		[ 'wpcom-connector', false ],
 		[ 'jetpack-x_y', false ],
 		[ null, false ],
-	] )( '%p → %p', ( from, expected ) => {
+	] )( '%o → %o', ( from, expected ) => {
 		expect( isUnifiedFlow( from ) ).toBe( expected );
 	} );
 } );
@@ -66,7 +68,7 @@ describe( 'isMigrationEntryPoint', () => {
 		[ 'wpcom_migration_dashboard', true ],
 		[ 'wpcom_migrationother', false ],
 		[ 'wpcom-migration', false ],
-	] )( '%p → %p', ( from, expected ) => {
+	] )( '%o → %o', ( from, expected ) => {
 		expect( isMigrationEntryPoint( from ) ).toBe( expected );
 	} );
 } );

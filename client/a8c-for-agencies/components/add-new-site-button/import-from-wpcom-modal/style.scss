@@ -140,6 +140,12 @@ p.import-from-wpcom-modal__instruction {
 		width: 24px;
 		height: 24px;
 	}
+
+	// DataViews lets clicks pass through the edge cells for their fades; with no fade showing, the row click handler needs them.
+	.dataviews-view-table:not(.has-columns-before) tbody tr::before,
+	.dataviews-view-table:not(.has-columns-after) tbody tr::after {
+		pointer-events: auto;
+	}
 }
 
 .wpcom-sites-table__site-mobile {
