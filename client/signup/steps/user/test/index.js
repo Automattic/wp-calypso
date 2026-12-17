@@ -11,6 +11,7 @@ import { applyMiddleware, createStore } from 'redux';
 import { thunk } from 'redux-thunk';
 import { vi } from 'vitest';
 import SignupForm from 'calypso/blocks/signup-form';
+import flows from 'calypso/signup/config/flows';
 import loginReducer from 'calypso/state/login/reducer';
 import initialReducer from 'calypso/state/reducer';
 import { getSignupProgress } from 'calypso/state/signup/progress/selectors';
@@ -262,7 +263,10 @@ describe( '#signupStep User', () => {
 			vi.restoreAllMocks();
 		} );
 
-		test( 'follows the redirect the login endpoint validated', async () => {
+		const accountDestination = ( dependencies ) =>
+			flows.getFlow( 'account' ).destination( { ...dependencies } );
+
+		test( 'follows a custom domain the login endpoint validated', async () => {
 			const fetch = respondToSocialLogin( true, { redirect_to: 'https://example.com/wp-admin/' } );
 
 			const dependencies = await logInWithGoogle( 'https://example.com/wp-admin/' );
@@ -270,13 +274,13 @@ describe( '#signupStep User', () => {
 			expect( new URLSearchParams( fetch.mock.lastCall[ 1 ].body ).get( 'redirect_to' ) ).toBe(
 				'https://example.com/wp-admin/'
 			);
-			expect( dependencies ).toEqual( { redirect: 'https://example.com/wp-admin/' } );
+			expect( accountDestination( dependencies ) ).toBe( 'https://example.com/wp-admin/' );
 		} );
 
 		test( 'drops a redirect the login endpoint rejected', async () => {
 			respondToSocialLogin( true, {} );
 
-			expect( await logInWithGoogle( 'https://evil.com/' ) ).toBeUndefined();
+			expect( accountDestination( await logInWithGoogle( 'https://evil.com/' ) ) ).toBe( '/' );
 		} );
 
 		test( 'keeps the redirect for a new account, which logs in through wp-login.php', async () => {

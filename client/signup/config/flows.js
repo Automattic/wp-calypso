@@ -1,5 +1,10 @@
 import { isBusiness, isPersonal, isPremium } from '@automattic/calypso-products';
-import { isAllowedRedirectUrl } from '@automattic/calypso-url';
+import {
+	determineUrlType,
+	getUrlParts,
+	isAllowedRedirectUrl,
+	URL_TYPE,
+} from '@automattic/calypso-url';
 import {
 	PERSONAL_THEME,
 	PREMIUM_THEME,
@@ -103,6 +108,17 @@ const ACCOUNT_REDIRECT_HOSTS = [
 	'agencies.automattic.com',
 ];
 
+// The login endpoint already checked this redirect against the hosts the user may go to, which
+// include their own custom domains, so only the scheme is checked here.
+function getServerApprovedRedirect( redirect ) {
+	if ( determineUrlType( redirect ) !== URL_TYPE.ABSOLUTE ) {
+		return getSafeUrl( redirect );
+	}
+
+	const { protocol } = getUrlParts( redirect );
+	return protocol === 'https:' || protocol === 'http:' ? redirect : null;
+}
+
 function getRedirectDestination( dependencies ) {
 	try {
 		const oauth2Redirect = dependencies.oauth2_redirect && new URL( dependencies.oauth2_redirect );
@@ -112,6 +128,8 @@ function getRedirectDestination( dependencies ) {
 			oauth2Redirect.host === 'public-api.wordpress.com'
 		) {
 			return dependencies.oauth2_redirect;
+		} else if ( dependencies.sanitizedRedirect ) {
+			return getServerApprovedRedirect( dependencies.sanitizedRedirect ) ?? '/';
 		} else if ( dependencies.redirect ) {
 			if (
 				isAllowedRedirectUrl( dependencies.redirect, ACCOUNT_REDIRECT_HOSTS, [

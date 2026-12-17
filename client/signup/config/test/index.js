@@ -73,6 +73,28 @@ describe( 'index', () => {
 				[ 'account', { oauth2_redirect: 'https://evil.com/oauth2/authorize' }, '/' ],
 			],
 		],
+		[
+			'follows a redirect the login endpoint approved, even to a custom domain',
+			[
+				[
+					'account',
+					{ redirect: 'https://example.com/', sanitizedRedirect: 'https://example.com/' },
+					'https://example.com/',
+				],
+				[ 'account', { sanitizedRedirect: '/read' }, '/read' ],
+				[ 'account', { sanitizedRedirect: 'javascript:alert(1)' }, '/' ],
+				[ 'account', { sanitizedRedirect: '//evil.com/' }, '/' ],
+			],
+		],
+		[
+			'resumes WordPress.com Connect and Crowdsignal signups only on public-api.wordpress.com',
+			[
+				[ 'wpcc', { oauth2_redirect: resume }, resume ],
+				[ 'crowdsignal', { oauth2_redirect: resume }, resume ],
+				[ 'wpcc', { oauth2_redirect: 'https://evil.com/oauth2/authorize' }, '/' ],
+				[ 'crowdsignal', { oauth2_redirect: 'http://public-api.wordpress.com/oauth2/' }, '/' ],
+			],
+		],
 	] )( '%s', ( name, cases ) => {
 		for ( const [ flowName, dependencies, expected ] of cases ) {
 			const destination = flows.getFlow( flowName ).destination( {

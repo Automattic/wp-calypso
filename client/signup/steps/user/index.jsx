@@ -314,14 +314,19 @@ export class UserStep extends Component {
 		} );
 	};
 
-	submit = ( data ) => {
+	submit = ( { sanitizedRedirect, ...data } ) => {
 		const { flowName, stepName, oauth2Signup } = this.props;
 		const dependencies = {};
 		if ( oauth2Signup ) {
 			dependencies.oauth2_client_id = data.queryArgs.oauth2_client_id;
 			dependencies.oauth2_redirect = data.queryArgs.oauth2_redirect;
-		} else if ( data.queryArgs.redirect_to ) {
-			dependencies.redirect = data.queryArgs.redirect_to;
+		} else {
+			if ( data.queryArgs.redirect_to ) {
+				dependencies.redirect = data.queryArgs.redirect_to;
+			}
+			if ( sanitizedRedirect ) {
+				dependencies.sanitizedRedirect = sanitizedRedirect;
+			}
 		}
 		this.props.submitSignupStep(
 			{
@@ -410,24 +415,21 @@ export class UserStep extends Component {
 			id_token: id_token,
 		};
 
-		const submitSocial = ( queryArgs ) =>
+		const submitSocial = ( sanitizedRedirect ) =>
 			this.submit( {
 				service,
 				access_token,
 				id_token,
 				userData,
-				queryArgs,
+				queryArgs: query,
+				sanitizedRedirect,
 			} );
 
 		this.props.loginSocialUser( socialInfo, query.redirect_to ?? '' ).then(
-			() => {
-				// Existing users are logged in here, without passing through wp-login.php, so only
-				// follow the `redirect_to` the endpoint validated.
-				const { redirect_to, ...rest } = query;
-				const sanitized = this.props.getSanitizedRedirectTo();
-				submitSocial( sanitized ? { ...rest, redirect_to: sanitized } : rest );
-			},
-			() => submitSocial( query )
+			// Existing users are logged in here, without passing through wp-login.php, so keep the
+			// `redirect_to` the endpoint validated, which can be one of their custom domains.
+			() => submitSocial( this.props.getSanitizedRedirectTo() ),
+			() => submitSocial()
 		);
 	};
 
