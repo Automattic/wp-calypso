@@ -359,9 +359,7 @@ describe( 'SiteStarterDetails', () => {
 			'sandbox',
 			frame.getAttribute( 'sandbox' )
 		);
-		const link = dialog.getByRole( 'link', { name: 'Open in a new tab' } );
-		expect( link ).toHaveAttribute( 'href', starter.preview_url );
-		expect( link ).toHaveAttribute( 'target', '_blank' );
+		expect( dialog.queryByRole( 'link', { name: 'Open in a new tab' } ) ).not.toBeInTheDocument();
 		await user.click( dialog.getByRole( 'button', { name: 'Back to Neighbourhood bakery' } ) );
 		expect( screen.getByTitle( title ) ).toBe( frame );
 	} );
@@ -410,12 +408,9 @@ describe( 'SiteStarterDetails', () => {
 		const frame = screen.getByTitle( title );
 		const controls = within( screen.getByRole( 'group', { name: 'Preview device' } ) );
 		const desktop = controls.getByRole( 'button', { name: 'Desktop preview' } );
-		const tablet = controls.getByRole( 'button', { name: 'Tablet preview' } );
 		const mobile = controls.getByRole( 'button', { name: 'Mobile preview' } );
+		expect( controls.getAllByRole( 'button' ) ).toEqual( [ desktop, mobile ] );
 		expect( desktop ).toHaveAttribute( 'aria-pressed', 'true' );
-		await user.click( tablet );
-		expect( tablet ).toHaveAttribute( 'aria-pressed', 'true' );
-		expect( frame.parentElement?.parentElement ).toHaveAttribute( 'data-device', 'tablet' );
 		await user.click( mobile );
 		expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
 		expect( screen.getByTitle( title ) ).toBe( frame );
@@ -441,13 +436,12 @@ describe( 'SiteStarterDetails', () => {
 		await user.click( screen.getByRole( 'button', { name: 'Full preview' } ) );
 		const dialog = within( await screen.findByRole( 'dialog' ) );
 		const desktop = dialog.getByRole( 'button', { name: 'Desktop preview' } );
-		const tablet = dialog.getByRole( 'button', { name: 'Tablet preview' } );
 		const mobile = dialog.getByRole( 'button', { name: 'Mobile preview' } );
 		const frame = dialog.getByTitle( 'Preview of Neighbourhood bakery' );
+		expect(
+			within( dialog.getByRole( 'group', { name: 'Preview device' } ) ).getAllByRole( 'button' )
+		).toEqual( [ desktop, mobile ] );
 		expect( desktop ).toHaveAttribute( 'aria-pressed', 'true' );
-		await user.click( tablet );
-		expect( tablet ).toHaveAttribute( 'aria-pressed', 'true' );
-		expect( frame.parentElement ).toHaveAttribute( 'data-device', 'tablet' );
 		await user.click( mobile );
 		expect( mobile ).toHaveAttribute( 'aria-pressed', 'true' );
 		expect( desktop ).toHaveAttribute( 'aria-pressed', 'false' );
@@ -582,7 +576,7 @@ describe( 'SiteStarterDetails', () => {
 		const preview = within( await screen.findByRole( 'dialog' ) );
 
 		vi.mocked( useMediaQuery ).mockReturnValue( true );
-		await user.click( preview.getByRole( 'button', { name: 'Tablet preview' } ) );
+		await user.click( preview.getByRole( 'button', { name: 'Mobile preview' } ) );
 		expect( screen.getByRole( 'dialog' ) ).toHaveAccessibleName(
 			'Full preview of Neighbourhood bakery'
 		);

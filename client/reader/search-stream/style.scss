@@ -116,16 +116,12 @@
 .search-stream__sort-picker {
 	position: absolute;
 	z-index: z-index("root", ".search-stream__sort-picker");
-	right: 16px;
+	inset-inline-end: 66px;
 	top: 30px;
 	width: 170px;
 
 	@include break-small {
-		right: 0;
-	}
-
-	&.is-wide {
-		right: 45px;
+		inset-inline-end: 50px;
 	}
 
 	.components-toggle-group-control {
@@ -138,10 +134,10 @@
 div.is-section-reader:not(.is-logged-in) {
 	.search-stream__sort-picker {
 		top: 6px;
-		right: 85px;
+		inset-inline-end: 85px;
 
 		@include break-small {
-			right: 70px;
+			inset-inline-end: 70px;
 		}
 	}
 }

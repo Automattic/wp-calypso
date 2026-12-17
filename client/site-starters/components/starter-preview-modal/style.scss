@@ -38,11 +38,6 @@
 	overflow: hidden;
 	background: var( --studio-gray-0 );
 
-	&[data-device="tablet"] .site-starter-preview-modal__frame {
-		width: 768px;
-		margin-inline: auto;
-	}
-
 	// Leave room for the floating toolbar below the phone.
 	@media ( min-width: $break-small + 1 ) {
 		&[data-device="mobile"] {
@@ -95,11 +90,13 @@
 	display: flex;
 	align-items: center;
 	gap: 4px;
-	padding: 2px;
+	padding: 8px;
 
 	> .components-button.has-icon {
-		width: 44px;
-		height: 44px;
+		width: 32px;
+		height: 32px;
+		min-width: 0;
+		padding: 0;
 		justify-content: center;
 		border-radius: 50%;
 		color: var( --studio-gray-100 );
@@ -110,14 +107,15 @@
 		}
 	}
 
-	// A plain button in the bar, as tall and round as the others.
+	// Neutral, not WordPress.com blue, as on the starter page: AI leads in near-black.
 	.site-starter-preview-modal__ask.components-button {
 		width: auto;
-		min-height: 44px;
-		padding-inline: 10px 14px;
+		min-height: 32px;
+		padding-inline: 6px 12px;
 		border-radius: 24px;
 		box-shadow: none;
-		background: transparent;
+		color: var( --studio-white );
+		background: var( --studio-gray-100 );
 		min-width: 0;
 		white-space: normal;
 		text-align: center;
@@ -133,7 +131,27 @@
 
 		&:hover:not( :disabled ) {
 			box-shadow: none;
-			background: var( --studio-gray-5 );
+			color: var( --studio-white );
+			background: var( --studio-gray-80 );
+		}
+
+		&:focus-visible {
+			outline: 2px solid var( --studio-gray-100 );
+			outline-offset: 2px;
+			box-shadow: none;
+		}
+	}
+
+	// Match the device buttons, which grow for touch.
+	@media ( pointer: coarse ) {
+		> .components-button.has-icon {
+			width: 44px;
+			height: 44px;
+		}
+
+		.site-starter-preview-modal__ask.components-button,
+		.site-starter-preview-modal__start.components-button {
+			min-height: 44px;
 		}
 	}
 }
@@ -158,13 +176,31 @@
 }
 
 .site-starter-preview-modal__start.components-button {
-	min-height: 44px;
+	min-height: 32px;
 	margin-inline-start: auto;
-	padding-inline: 20px;
+	padding-inline: 14px;
 	border-radius: 24px;
 	height: auto;
 	text-align: center;
 	white-space: normal;
+
+	// Neutral outline, following the AI button.
+	&.is-primary {
+		color: var( --studio-gray-100 );
+		background: var( --studio-white );
+		box-shadow: inset 0 0 0 1px var( --studio-gray-10 );
+
+		&:hover:not( :disabled ) {
+			color: var( --studio-gray-100 );
+			background: var( --studio-gray-0 );
+			box-shadow: inset 0 0 0 1px var( --studio-gray-30 );
+		}
+
+		&:focus-visible {
+			outline: 2px solid var( --studio-gray-100 );
+			outline-offset: 2px;
+		}
+	}
 
 	@media ( max-width: $break-mobile ) {
 		padding-inline: 12px;
