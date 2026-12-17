@@ -2,7 +2,12 @@ import { siteStartersQuery } from '@automattic/api-queries';
 import { formatNumber } from '@automattic/number-formatters';
 import { useQuery } from '@tanstack/react-query';
 import { VisuallyHidden } from '@wordpress/components';
-import { useDeferredValue, useEffect, useState } from '@wordpress/element';
+import {
+	createInterpolateElement,
+	useDeferredValue,
+	useEffect,
+	useState,
+} from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { preventWidows } from 'calypso/lib/formatting';
 import { CategoryNav } from 'calypso/site-starters/components/category-nav';
@@ -189,10 +194,10 @@ export function SiteStartersDirectory() {
 								id="site-starters-directory-other-results-heading"
 								className="site-starters-directory__empty site-starters-directory__fallback-notice"
 							>
-								{ sprintf(
-									/* translators: %s is a category name, e.g. "Local business". */
-									__( 'No starters match in %s. Showing results from all categories.' ),
-									currentCategory?.name ?? ''
+								{ createInterpolateElement(
+									/* translators: <category /> is a category name, e.g. "Local business". */
+									__( 'No starters match in <category />. Showing results from all categories.' ),
+									{ category: <strong>{ currentCategory?.name ?? '' }</strong> }
 								) }
 							</p>
 						) }

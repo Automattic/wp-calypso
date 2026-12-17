@@ -509,11 +509,11 @@ describe( 'SiteStartersDirectory', () => {
 		);
 
 		expect( screen.getByRole( 'link', { name: /Yoga studio/ } ) ).toBeVisible();
-		expect(
-			screen.getByText(
-				'No starters match in Food and drink. Showing results from all categories.'
-			)
-		).toBeVisible();
+		const notice = screen.getByText( 'Food and drink', { selector: 'strong' } );
+		expect( notice ).toBeVisible();
+		expect( notice.parentElement ).toHaveTextContent(
+			'No starters match in Food and drink. Showing results from all categories.'
+		);
 		expect(
 			screen.queryByRole( 'heading', { name: 'More from other categories' } )
 		).not.toBeInTheDocument();
