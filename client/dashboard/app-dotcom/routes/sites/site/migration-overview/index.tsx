@@ -1,7 +1,7 @@
 import { siteBySlugQuery, siteWordPressMigrationStatusQuery } from '@automattic/api-queries';
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import { AssistedWordPressMigration } from '../../../../../sites/migration/components/assisted-wordpress-migration';
@@ -20,6 +20,11 @@ import {
 import type { Site, WordPressMigrationStatus } from '@automattic/api-core';
 
 const PREPARING_POLL_INTERVAL = 2000;
+const PREPARING_TIMEOUT = 60000;
+
+function isSetUpAsMigration( site: Site ) {
+	return isWordPressMigration( site ) || isAssistedWordPressMigration( site );
+}
 
 export default function SiteMigrationOverviewScreen( {
 	siteSlug,
@@ -34,12 +39,19 @@ export default function SiteMigrationOverviewScreen( {
 		...siteBySlugQuery( siteSlug ),
 		// A site just set up as a migration may take a moment to read as one, so keep asking until it does.
 		refetchInterval: ( { state } ) =>
-			isPreparing && ! ( state.data && isWordPressMigration( state.data ) )
+			isPreparing && ! ( state.data && isSetUpAsMigration( state.data ) )
 				? PREPARING_POLL_INTERVAL
 				: false,
 	} );
 	const migrationInProgress = isSiteMigrationInProgress( site );
-	const isWaitingForMigration = isPreparing && ! isWordPressMigration( site );
+	// Handed to our team in the meantime, a migration is set up all the same, and a site that never becomes one
+	// shouldn't keep this page waiting for good.
+	const [ hasGivenUp, setHasGivenUp ] = useState( false );
+	useEffect( () => {
+		const timeout = setTimeout( () => setHasGivenUp( true ), PREPARING_TIMEOUT );
+		return () => clearTimeout( timeout );
+	}, [] );
+	const isWaitingForMigration = isPreparing && ! isSetUpAsMigration( site ) && ! hasGivenUp;
 
 	// The `beforeLoad` redirect only runs on navigation, so this handles the
 	// migration completing while the page is open (e.g. refetch on window focus).

@@ -4,6 +4,7 @@ import { __ } from '@wordpress/i18n';
 import { dashboardRedirect } from '../../../../../app/router/redirect';
 import {
 	getSiteMigrationState,
+	isAssistedWordPressMigration,
 	isWordPressMigration,
 	shouldShowMigrationOverview,
 } from '../../../../../utils/site-status';
@@ -56,7 +57,11 @@ export const siteMigrationOverviewRoute = createRoute( {
 
 		if (
 			! shouldShowMigrationOverview( site ) &&
-			! ( search.preparing && ! isWordPressMigration( site ) )
+			! (
+				search.preparing &&
+				! isWordPressMigration( site ) &&
+				! isAssistedWordPressMigration( site )
+			)
 		) {
 			throw dashboardRedirect( { to: siteOverviewRoute.fullPath, params: { siteSlug } } );
 		}

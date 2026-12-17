@@ -43,6 +43,26 @@ describe( '<SiteMigrationOverviewScreen>', () => {
 		expect( screen.queryByRole( 'button' ) ).not.toBeInTheDocument();
 	} );
 
+	test( 'does not hold a site handed to our team on the loader', async () => {
+		mockSiteApi( {
+			...createSite( null ),
+			site_migration: { type: 'assisted-wordpress', status_v2: 'pending' },
+		} as unknown as Site );
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/wpcom/v2/sites/1/wordpress-migration/status' )
+			.query( true )
+			.reply( 200, { source_url: 'https://source.example.com', findings: [] } );
+
+		render( <SiteMigrationOverviewScreen siteSlug={ siteSlug } isPreparing /> );
+
+		expect(
+			await screen.findByRole( 'heading', { name: 'Give our team access to your site' } )
+		).toBeVisible();
+		expect(
+			screen.queryByRole( 'heading', { name: 'Setting up your new site' } )
+		).not.toBeInTheDocument();
+	} );
+
 	test( 'shows migration content when migration is in progress', async () => {
 		mockSiteApi( createSite( 'migration-started-diy' ) );
 
