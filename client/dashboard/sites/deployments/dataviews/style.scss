@@ -1,6 +1,15 @@
+.deployment-fields__commit {
+	white-space: normal;
+}
+
 .deployment-fields__commit-message {
 	display: -webkit-box;
 	overflow: hidden;
 	-webkit-box-orient: vertical;
 	-webkit-line-clamp: 3;
+	color: var( --wpds-color-foreground-content-neutral );
+}
+
+.deployment-fields__author {
+	color: var( --wpds-color-foreground-content-neutral );
 }

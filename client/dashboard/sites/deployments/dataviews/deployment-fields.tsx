@@ -74,7 +74,7 @@ export function useFields( {
 					const shortSha = commit_sha?.substring( 0, 7 ) || '';
 
 					return (
-						<Stack direction="column" gap="xs">
+						<Stack direction="column" gap="xs" className="deployment-fields__commit">
 							<Text title={ commit_message } className="deployment-fields__commit-message">
 								{ commit_message }
 							</Text>
@@ -101,7 +101,9 @@ export function useFields( {
 										height={ 16 }
 										style={ { borderRadius: '50%' } }
 									/>
-									<Text variant="body-sm">{ author.name }</Text>
+									<Text variant="body-sm" className="deployment-fields__author">
+										{ author.name }
+									</Text>
 								</HStack>
 								{ item.is_active_deployment && <Badge>{ __( 'Latest Deployment' ) }</Badge> }
 							</Stack>
