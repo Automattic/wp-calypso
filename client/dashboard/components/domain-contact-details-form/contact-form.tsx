@@ -280,17 +280,25 @@ export default function ContactForm( {
 	// A whole-form validation can invalidate a field (e.g. postal code) whose own
 	// validator DataForm won't re-run after another field (e.g. country) changes.
 	// Surface every field's error from the latest response, and gate Save on them.
+	const endpointFieldErrors = useMemo(
+		() =>
+			mapValidationMessagesToFieldErrors(
+				lastValidation && ! lastValidation.result.success
+					? lastValidation.result.messages
+					: undefined
+			),
+		[ lastValidation ]
+	);
 	const serverFieldErrors = useMemo( () => {
-		const errors = mapValidationMessagesToFieldErrors(
-			lastValidation && ! lastValidation.result.success ? lastValidation.result.messages : undefined
-		);
+		const errors = { ...endpointFieldErrors };
 		// When every domain is .fr, keep the endpoint's verdict on the organization
 		// only while it still applies. Nothing requests a new validation when the
 		// name is cleared or the .fr registrant type changes, so a rejection of
 		// another name would stay, and so would the endpoint's own missing-name
 		// error for a .fr company or organization, which the cross-field rule below
 		// derives from the current data. Other TLDs reject a missing name too and
-		// have no such rule here, so with any of them the endpoint's error stays.
+		// have no such rule here, so with any of them the endpoint's error stays
+		// until the endpoint is asked again (see the effect below).
 		if ( hasOnlyFrDomains && errors.organization && lastValidation ) {
 			const validated = lastValidation.item;
 			const isForAnotherName =
@@ -303,7 +311,27 @@ export default function ContactForm( {
 			}
 		}
 		return errors;
-	}, [ lastValidation, hasOnlyFrDomains, normalizedFormData.organization ] );
+	}, [ endpointFieldErrors, lastValidation, hasOnlyFrDomains, normalizedFormData.organization ] );
+
+	// With another TLD, the endpoint's organization error may come from that
+	// TLD's rule or from the .fr one, and its message doesn't say which. Changing
+	// the .fr registrant type doesn't run the organization's validators, so ask
+	// the endpoint again rather than keep a verdict on a registrant type the form
+	// no longer has.
+	const validatedFrRegistrantType = lastValidation
+		? getFrExtra( lastValidation.item ).registrantType
+		: undefined;
+	const shouldRevalidateOrganization =
+		needsFrFields &&
+		! hasOnlyFrDomains &&
+		!! endpointFieldErrors.organization &&
+		validatedFrRegistrantType !== frRegistrantType;
+	useEffect( () => {
+		if ( shouldRevalidateOrganization ) {
+			// The response lands in lastValidation; a failed request keeps the error.
+			asyncValidator( normalizedFormData ).catch( () => {} );
+		}
+	}, [ shouldRevalidateOrganization, asyncValidator, normalizedFormData ] );
 
 	// Cross-field rules go through the same path, not through a field's own
 	// validator: useFormValidity only re-runs a field's validators when that
@@ -339,16 +367,21 @@ export default function ContactForm( {
 	const fieldsContainerRef = useRef< HTMLDivElement >( null );
 	const revealedErrorKeyRef = useRef( '' );
 	const fieldErrorKey = Object.keys( fieldErrors ).sort().join( ',' );
+	// Every field the endpoint flagged, including one the form hides for now
+	// (e.g. a rejection of an organization name the user has since edited), so
+	// the endpoint rejecting that field again doesn't count as new and move focus
+	// away from it while the user types.
 	const revealedServerErrorKeyRef = useRef( '' );
 	const serverFieldErrorKey = Object.keys( serverFieldErrors ).sort().join( ',' );
+	const endpointFieldErrorKey = Object.keys( endpointFieldErrors ).sort().join( ',' );
 	useEffect( () => {
 		if ( ! isDirty || ! fieldErrorKey ) {
 			revealedErrorKeyRef.current = '';
-			revealedServerErrorKeyRef.current = isDirty ? serverFieldErrorKey : '';
+			revealedServerErrorKeyRef.current = isDirty ? endpointFieldErrorKey : '';
 			return;
 		}
 		if ( revealedErrorKeyRef.current === fieldErrorKey ) {
-			revealedServerErrorKeyRef.current = serverFieldErrorKey;
+			revealedServerErrorKeyRef.current = endpointFieldErrorKey;
 			return;
 		}
 		const revealedServerFieldIds = revealedServerErrorKeyRef.current.split( ',' );
@@ -360,7 +393,7 @@ export default function ContactForm( {
 		// Record the keys only once the reveal runs, so a cancelled frame is retried.
 		const raf = requestAnimationFrame( () => {
 			revealedErrorKeyRef.current = fieldErrorKey;
-			revealedServerErrorKeyRef.current = serverFieldErrorKey;
+			revealedServerErrorKeyRef.current = endpointFieldErrorKey;
 			const container = fieldsContainerRef.current;
 			if ( ! container ) {
 				return;
@@ -384,7 +417,7 @@ export default function ContactForm( {
 			}
 		} );
 		return () => cancelAnimationFrame( raf );
-	}, [ isDirty, fieldErrorKey, serverFieldErrorKey ] );
+	}, [ isDirty, fieldErrorKey, serverFieldErrorKey, endpointFieldErrorKey ] );
 
 	return (
 		<Stack direction="column" gap="3xl">
