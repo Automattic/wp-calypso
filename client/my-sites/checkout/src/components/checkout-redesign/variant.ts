@@ -6,6 +6,7 @@ export const CHECKOUT_REDESIGN_FLAG = 'checkout/redesign-2026';
 
 /** Turns on single-page signup's preview. Separate from `CHECKOUT_REDESIGN_FLAG`. */
 export const SINGLE_PAGE_SIGNUP_FLAG = 'checkout/single-page-signup';
+export const DOMAIN_SIGNUP_FLAG = 'checkout/single-page-signup-domains';
 
 /**
  * QA only, never production: with `?checkout_redesign_qa=1` beside a preview
@@ -35,7 +36,11 @@ export function canPreviewGiftsAndRenewals( search: string ): boolean {
 export const CHECKOUT_REDESIGN_QUERY_ARG = 'checkout_redesign';
 
 export type CheckoutRedesignVariant =
-	'control' | 'faster_to_pay' | 'price_clarity' | 'single_page_signup';
+	| 'control'
+	| 'faster_to_pay'
+	| 'price_clarity'
+	| 'single_page_signup'
+	| 'single_page_signup_domains';
 
 /**
  * The arms, named as the ExPlat experiment's variations. Single-page signup
@@ -213,6 +218,8 @@ const CLASS_NAMES: Record< CheckoutRedesignVariant, string | undefined > = {
 	price_clarity: 'checkout-redesign is-price-clarity',
 	// Variant 1's styles, with its own on top (single-page-signup.scss).
 	single_page_signup: 'checkout-redesign is-faster-to-pay is-single-page-signup',
+	single_page_signup_domains:
+		'checkout-redesign is-faster-to-pay is-single-page-signup is-domain-signup',
 };
 
 /**
@@ -257,6 +264,7 @@ export interface CheckoutRedesignIdeas {
 	hasSummaryRows: boolean;
 	/** Buying creates the account and the site: the legal line says so, and a domain can be picked before there's a site. */
 	isSignup: boolean;
+	isDomainSignup: boolean;
 }
 
 const EXPERIMENT_IDEAS = {
@@ -277,6 +285,7 @@ const EXPERIMENT_IDEAS = {
 		hasStepScreens: false,
 		hasSummaryRows: false,
 		isSignup: false,
+		isDomainSignup: false,
 	},
 	faster_to_pay: {
 		isOnePage: true,
@@ -295,6 +304,7 @@ const EXPERIMENT_IDEAS = {
 		hasStepScreens: false,
 		hasSummaryRows: false,
 		isSignup: false,
+		isDomainSignup: false,
 	},
 	price_clarity: {
 		isOnePage: false,
@@ -313,19 +323,25 @@ const EXPERIMENT_IDEAS = {
 		hasStepScreens: true,
 		hasSummaryRows: true,
 		isSignup: false,
+		isDomainSignup: false,
 	},
+};
+
+const SIGNUP_IDEAS = {
+	...EXPERIMENT_IDEAS.faster_to_pay,
+	hasSummaryRows: true,
+	hasPinnedTotals: false,
+	isSignup: true,
 };
 
 const IDEAS: Record< CheckoutRedesignVariant, CheckoutRedesignIdeas > = {
 	...EXPERIMENT_IDEAS,
 	// Variant 1 with the cart on the left. What it changes goes here, behind an
 	// idea, so the experiment's arms stay as they are.
-	single_page_signup: {
-		...EXPERIMENT_IDEAS.faster_to_pay,
-		hasSummaryRows: true,
-		// Pay is there in its place, with the total on it.
-		hasPinnedTotals: false,
-		isSignup: true,
+	single_page_signup: SIGNUP_IDEAS,
+	single_page_signup_domains: {
+		...SIGNUP_IDEAS,
+		isDomainSignup: true,
 	},
 };
 

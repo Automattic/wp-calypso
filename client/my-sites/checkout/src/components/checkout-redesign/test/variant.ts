@@ -285,6 +285,12 @@ describe( 'getCheckoutRedesignClassName', () => {
 			'checkout-redesign is-faster-to-pay is-single-page-signup'
 		);
 	} );
+
+	it( 'scopes domain signup inside the single-page signup styles', () => {
+		expect( getCheckoutRedesignClassName( 'single_page_signup_domains' ) ).toBe(
+			'checkout-redesign is-faster-to-pay is-single-page-signup is-domain-signup'
+		);
+	} );
 } );
 
 describe( 'getCheckoutRedesignIdeas', () => {
@@ -310,6 +316,7 @@ describe( 'getCheckoutRedesignIdeas', () => {
 			hasStepScreens: false,
 			hasSummaryRows: false,
 			isSignup: false,
+			isDomainSignup: false,
 		} );
 	} );
 
@@ -331,6 +338,7 @@ describe( 'getCheckoutRedesignIdeas', () => {
 			hasStepScreens: true,
 			hasSummaryRows: true,
 			isSignup: false,
+			isDomainSignup: false,
 		} );
 	} );
 
@@ -341,6 +349,14 @@ describe( 'getCheckoutRedesignIdeas', () => {
 			hasPinnedTotals: false,
 			isSignup: true,
 		} );
+	} );
+
+	it( 'enables domain behavior only for domain signup', () => {
+		expect( getCheckoutRedesignIdeas( 'single_page_signup_domains' ) ).toEqual( {
+			...getCheckoutRedesignIdeas( 'single_page_signup' ),
+			isDomainSignup: true,
+		} );
+		expect( toCheckoutRedesignVariant( 'single_page_signup_domains' ) ).toBe( 'control' );
 	} );
 } );
 
