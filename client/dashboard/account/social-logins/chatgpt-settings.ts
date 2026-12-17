@@ -6,9 +6,9 @@ import type { SocialLoginConnection } from '@automattic/api-core';
 export function hasOtherLogin( connections: SocialLoginConnection[] ) {
 	return connections.some(
 		( { service } ) =>
+			// The disconnect endpoint excludes Claude even when its button is visible.
 			// Apple is available at login even though Dashboard has no Apple flag.
 			[ 'google', 'apple', 'github' ].includes( service ) ||
-			( service === 'claude' && config.isEnabled( 'sign-in-with-claude' ) ) ||
 			( service === 'paypal' && config.isEnabled( 'sign-in-with-paypal' ) )
 	);
 }

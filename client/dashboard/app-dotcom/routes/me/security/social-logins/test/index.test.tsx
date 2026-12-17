@@ -213,24 +213,15 @@ describe( '<SecuritySocialLoginsScreen>', () => {
 		expect( screen.getByText( /disconnect WordPress.com in ChatGPT/ ) ).toBeVisible();
 	} );
 
-	test.each( [
-		{ counts: true, flags: [ 'sign-in-with-claude' ] },
-		{ counts: false, flags: [] },
-	] )( 'counts Claude as another login when enabled: $counts', async ( { counts, flags } ) => {
-		enableFlags( ...flags );
+	test( 'keeps ChatGPT connected when Claude is the only other passwordless login', async () => {
+		enableFlags( 'sign-in-with-claude' );
 		nock( API )
 			.get( '/rest/v1.1/me/settings' )
 			.query( true )
 			.reply( 200, { is_passwordless_user: true } );
 		renderPage( { connections: [ { service: 'chatgpt' }, { service: 'claude' } ] } );
-		await waitFor( () => {
-			expect( !! screen.queryByText( /Set a password or add another login/ ) ).toBe( ! counts );
-		} );
-		// With Claude off, the ChatGPT row is the only row with a Disconnect button.
-		const buttons = screen.getAllByRole( 'button', { name: 'Disconnect' } );
-		const chatgpt = counts ? buttons[ 1 ] : buttons[ 0 ];
-		expect( buttons ).toHaveLength( counts ? 2 : 1 );
-		expect( chatgpt ).toHaveProperty( 'disabled', ! counts );
+		expect( await screen.findByText( /Set a password or add another login/ ) ).toBeVisible();
+		expect( screen.getAllByRole( 'button', { name: 'Disconnect' } )[ 1 ] ).toBeDisabled();
 	} );
 
 	test( 'protects the last login when the user has no password', async () => {
