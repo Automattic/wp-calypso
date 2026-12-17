@@ -222,6 +222,7 @@
 	}
 
 	@include color-scheme-dark-theme-wpnc-panel;
+	@include color-scheme-dark-theme-help-center;
 }
 
 :root[data-theme='dark'] body.color-scheme.is-reader-dark-mode {
