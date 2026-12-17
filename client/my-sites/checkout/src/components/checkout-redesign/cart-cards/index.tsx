@@ -18,6 +18,7 @@ import {
 	canItemBeRemovedFromCart,
 	getPartnerCoupon,
 	getItemIntroductoryOfferDisplay,
+	groupBundleLineItems,
 	hasQuantityBreakdown,
 	isWpComProductRenewal,
 	returnModalCopyForProduct,
@@ -41,6 +42,7 @@ import { getRenewalUntil } from './renewal-line';
 import { TermSelect } from './term-select';
 import type { OnChangeItemVariant } from '../../item-variation-picker';
 import type { RemoveProductFromCart, ResponseCartProduct } from '@automattic/shopping-cart';
+import type { CartBundleLineItem } from '@automattic/wpcom-checkout';
 import type { ReactNode } from 'react';
 
 /**
@@ -192,6 +194,30 @@ export function CartCards( {
 		);
 	};
 
+	// All or nothing, as today: the cart drops the rest of a bundle that's missing a domain.
+	const getRemoveBundle = ( { groupId, products: members }: CartBundleLineItem ) =>
+		members.every( ( product ) => canItemBeRemovedFromCart( product, responseCart ) ) ? (
+			<RemoveLink
+				name={ String( translate( 'Domain Bundle' ) ) }
+				title={ String( translate( 'Remove domain bundle' ) ) }
+				description={ translate(
+					'Removing this domain bundle will remove its %(domainCount)d domain from your cart.',
+					'Removing this domain bundle will remove all %(domainCount)d domains from your cart.',
+					{ count: members.length, args: { domainCount: members.length } }
+				) }
+				disabled={ isDisabled }
+				onRemove={ () => {
+					recordTracksEvent( 'calypso_domain_bundle_removed_from_cart', {
+						domain_bundle_group_id: groupId,
+						domain_count: members.length,
+					} );
+					Promise.all( members.map( ( { uuid } ) => removeProductFromCart( uuid ) ) ).catch( () => {
+						// CartMessages shows the error.
+					} );
+				} }
+			/>
+		) : undefined;
+
 	const planCards = plans.map( ( product, index ) => (
 		<PlanCard
 			// Changing the term replaces the product (a new uuid); keeping the
@@ -218,9 +244,11 @@ export function CartCards( {
 					siteId={ siteId }
 					hasSearch={ hasDomainSearch }
 					hasFreeFirstYear={ isSignup && plansWithFreeDomain.length > 0 }
-					products={ domains }
+					items={ groupBundleLineItems( domains ) }
 					onChangeSelection={ canChangeTerms ? onChangeSelection : undefined }
-					getRemove={ getRemove }
+					getRemove={ ( item ) =>
+						item.type === 'bundle' ? getRemoveBundle( item ) : getRemove( item.product )
+					}
 					isDisabled={ isDisabled }
 					planName={ plans[ 0 ]?.product_name }
 					planDomain={

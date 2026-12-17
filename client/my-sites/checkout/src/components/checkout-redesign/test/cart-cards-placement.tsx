@@ -386,6 +386,84 @@ describe( 'Where the cart cards go', () => {
 			expect( readDomainSignupCart() ).toBeUndefined();
 		} );
 
+		const bundle = [ 'example.com', 'example.net', 'example.blog' ].map( ( meta, index ) => ( {
+			...domainProduct,
+			cart_item_id: meta,
+			meta,
+			item_original_cost_integer: 2000,
+			item_original_subtotal_integer: 2000,
+			item_subtotal_integer: 500,
+			extra: {
+				domain_bundle_group_id: 'bundle-1',
+				domain_bundle_role: index === 0 ? ( 'primary' as const ) : ( 'companion' as const ),
+				expected_bundle_size: '3',
+			},
+		} ) );
+		const cartProducts = [ ...bundle, domainProduct ];
+
+		it.each( [ 1280, 400 ] )(
+			'shows a domain bundle as one row, removed as a whole, at %ipx',
+			async ( width ) => {
+				saveDomainSignupCart( cartProducts );
+				const setCart = vi.fn< SetCart >( async ( _, { products } ) => ( {
+					...getBasicCart(),
+					products: cartProducts.filter( ( { meta } ) =>
+						products.some( ( product ) => product.meta === meta )
+					),
+				} ) );
+				const { container } = renderDomainSignup( { width, isSignedIn: false, setCart } );
+
+				const title = await waitFor( () => {
+					const found = container.querySelector< HTMLElement >( '.checkout-redesign-cart-cards' );
+					return within( found as HTMLElement ).getByText( 'Domain Bundle' );
+				} );
+				const row = title.closest( '.checkout-redesign-cart-cards__item' ) as HTMLElement;
+				const cards = row.closest( '.checkout-redesign-cart-cards' ) as HTMLElement;
+				for ( const { meta } of bundle ) {
+					expect( within( row ).getByText( meta ) ).toBeVisible();
+				}
+				expect( row ).toHaveTextContent( /R\$\s?60.*R\$\s?15/ );
+				expect( row ).toHaveTextContent( /Renews at R\$\s?60\/year/ );
+				expect( within( row ).queryByRole( 'combobox' ) ).not.toBeInTheDocument();
+				expect( within( cards ).getByText( 'foo.cash' ) ).toBeVisible();
+				expect( within( cards ).getByRole( 'heading', { name: 'Your domains' } ) ).toBeVisible();
+				await userEvent.click(
+					within( row ).getByRole( 'button', { name: 'Remove Domain Bundle' } )
+				);
+				const dialog = await screen.findByRole( 'dialog', { name: 'Remove domain bundle' } );
+				expect( dialog ).toHaveTextContent( 'will remove all 3 domains from your cart' );
+				await userEvent.click( within( dialog ).getByRole( 'button', { name: 'Remove' } ) );
+				await waitFor( () =>
+					expect( screen.queryByText( 'Domain Bundle' ) ).not.toBeInTheDocument()
+				);
+				expect( within( cards ).getByText( 'foo.cash' ) ).toBeVisible();
+				// The cart was never left with part of the bundle.
+				expect(
+					new Set( setCart.mock.calls.map( ( [ , cart ] ) => cart.products.length ) )
+				).toEqual( new Set( [ 4, 1 ] ) );
+				await waitFor( () => expect( readDomainSignupCart()?.products ).toHaveLength( 1 ) );
+			}
+		);
+
+		it( 'lists a domain bundle once in the summary', async () => {
+			saveDomainSignupCart( cartProducts );
+			const { container } = renderDomainSignup( {
+				width: 1280,
+				isSignedIn: false,
+				setCart: async () => ( { ...getBasicCart(), products: cartProducts } ),
+			} );
+
+			const rows = await waitFor( () => {
+				const found = container.querySelectorAll( '.checkout-redesign-order-items__item' );
+				expect( found ).toHaveLength( 2 );
+				return found;
+			} );
+			expect( rows[ 0 ] ).toHaveTextContent(
+				/Domain Bundle.*60.*15.*Renews at R\$\s?60\/year.*example\.com.*example\.net.*example\.blog/
+			);
+			expect( rows[ 1 ] ).toHaveTextContent( 'foo.cash' );
+		} );
+
 		it( 'offers every length but 100 years, which needs the usual checkout', async () => {
 			const lengths = [ 1, 2, 100 ].map( ( years ): ResponseCartProductVariant => ( {
 				product_id: domainProduct.product_id,

@@ -115,6 +115,18 @@ describe( 'useDomainSignupCheckout', () => {
 		] );
 	} );
 
+	it( 'takes a domain bundle there too', async () => {
+		const openCheckout = await open();
+		const extra = { domain_bundle_group_id: 'group' };
+
+		expect( openCheckout( domains.map( ( product ) => ( { ...product, extra } ) ) ) ).toBe( true );
+		expect( assign ).toHaveBeenCalledTimes( 1 );
+		expect( readDomainSignupCart()?.products ).toEqual( [
+			expect.objectContaining( { extra } ),
+			expect.objectContaining( { extra } ),
+		] );
+	} );
+
 	it( 'sends leaving checkout back to the same search', async () => {
 		( await open( { locale: 'fr' } ) )( domains );
 
@@ -150,7 +162,6 @@ describe( 'useDomainSignupCheckout', () => {
 	} );
 
 	it.each( [
-		[ 'a bundle', { extra: { domain_bundle_group_id: 'group' } } ],
 		[ 'a transfer', { product_slug: 'domain_transfer', is_domain_registration: false } ],
 		[ 'a domain move', { product_slug: 'domain_move_internal', is_domain_registration: false } ],
 	] )( 'leaves %s to the usual checkout', async ( _, changes ) => {
