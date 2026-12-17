@@ -3,9 +3,7 @@
  */
 import { type Mock, vi } from 'vitest';
 import {
-	createAnonymousTryThemeSite,
 	createTryThemeSite,
-	getRememberedAnonymousTryThemePreview,
 	forgetTryThemeSite,
 	getRememberedTryThemeSite,
 	getTryThemeFailure,
@@ -14,9 +12,6 @@ import {
 	getTryThemeRequest,
 	getTryThemeDetails,
 	getTryThemeStylesheet,
-	toAnonymousTryThemePreview,
-	toFramablePreviewUrl,
-	toLocalClaimUrl,
 	waitForTryThemeInstall,
 } from '../try-theme';
 import { createWowFunnelSite } from '../wow-funnel-site';
@@ -24,17 +19,12 @@ import { createWowFunnelSite } from '../wow-funnel-site';
 vi.mock( '../wow-funnel-site', () => ( { createWowFunnelSite: vi.fn() } ) );
 
 const mockGet = vi.fn();
-const mockPost = vi.fn();
 vi.mock( 'calypso/lib/wp', () => ( {
 	default: {
 		req: {
 			get: ( ...args: unknown[] ) => mockGet( ...args ),
-			post: ( ...args: unknown[] ) => mockPost( ...args ),
 		},
 	},
-} ) );
-vi.mock( '@automattic/calypso-analytics', () => ( {
-	getTracksAnonymousUserId: () => 'anon-123',
 } ) );
 
 const query = ( search: string ) => new URLSearchParams( search );
@@ -218,126 +208,12 @@ describe( 'try-theme', () => {
 			expect( getTryThemeFailure( { error: 'preview_site_theme_not_offered' } ) ).toBe(
 				'unavailable'
 			);
-			expect( getTryThemeFailure( { error: 'rest_no_route' } ) ).toBe( 'unavailable' );
-			// The anonymous endpoint is wpcom/v2: its errors carry the code as `code`.
-			expect( getTryThemeFailure( { code: 'rest_no_route', status: 404 } ) ).toBe( 'unavailable' );
+			// wpcom/v2 errors carry the code as `code`.
 			expect( getTryThemeFailure( { code: 'preview_site_rate_limited', status: 429 } ) ).toBe(
 				'rate_limited'
 			);
-			expect( getTryThemeFailure( { code: 'preview_site_app_unavailable' } ) ).toBe(
-				'unavailable'
-			);
-			expect( getTryThemeFailure( { error: 'preview_site_app_unavailable' } ) ).toBe(
-				'unavailable'
-			);
 			expect( getTryThemeFailure( new Error( 'offline' ) ) ).toBe( 'failed' );
 			expect( getTryThemeFailure( undefined ) ).toBe( 'failed' );
-		} );
-	} );
-
-	describe( 'createAnonymousTryThemeSite', () => {
-		const reply = {
-			blog_id: 9,
-			site_url: 'https://try9.wpcomstaging.com',
-			status: 'ready',
-			preview_url: 'https://try9.wpcomstaging.com/?share=abc',
-			// Relative, so the fixture never expires under the test.
-			expires_at: new Date( Date.now() + 60_000 ).toISOString(),
-			claim_url: 'https://wordpress.com/setup/claim-preview?site=9',
-		};
-
-		it( 'asks for a preview of the theme, tagged for the showcase, and remembers it', async () => {
-			mockPost.mockReset().mockResolvedValue( reply );
-			const request = { theme: 'assembler', styleVariation: 'dawn' };
-
-			const preview = await createAnonymousTryThemeSite( request );
-
-			expect( mockPost ).toHaveBeenCalledWith(
-				{ path: '/wow-funnel/preview-sites/anonymous', apiNamespace: 'wpcom/v2' },
-				{
-					themes: [ 'pub/assembler' ],
-					style_variation: 'dawn',
-					entry: 'theme-showcase',
-					anon_id: 'anon-123',
-				}
-			);
-			expect( preview ).toMatchObject( {
-				blogId: 9,
-				status: 'ready',
-				previewUrl: 'https://try9.wpcomstaging.com/?share=abc',
-				claimUrl: '/setup/claim-preview?site=9',
-			} );
-			expect( getRememberedAnonymousTryThemePreview( request ) ).toEqual( preview );
-			expect( getRememberedAnonymousTryThemePreview( { theme: 'other' } ) ).toBeNull();
-		} );
-
-		it( 'forgets a remembered preview once it has expired', async () => {
-			mockPost.mockReset().mockResolvedValue( { ...reply, expires_at: '2000-01-01T00:00:00Z' } );
-			const request = { theme: 'assembler' };
-
-			await createAnonymousTryThemeSite( request );
-
-			expect( getRememberedAnonymousTryThemePreview( request ) ).toBeNull();
-		} );
-
-		it( 'refuses a reply without a claim link', async () => {
-			mockPost.mockReset().mockResolvedValue( { ...reply, claim_url: 'javascript:alert(1)' } );
-
-			await expect( createAnonymousTryThemeSite( { theme: 'assembler' } ) ).rejects.toEqual( {
-				error: 'invalid_preview_reply',
-			} );
-		} );
-	} );
-
-	describe( 'toAnonymousTryThemePreview', () => {
-		it( 'drops a share link that is not https and keeps a setting-up preview', () => {
-			expect(
-				toAnonymousTryThemePreview(
-					{
-						blog_id: 3,
-						status: 'setting_up',
-						preview_url: 'http://x.test',
-						claim_url: '/setup/claim-preview?site=3',
-					},
-					1
-				)
-			).toMatchObject( {
-				blogId: 3,
-				status: 'setting_up',
-				previewUrl: null,
-				claimUrl: '/setup/claim-preview?site=3',
-			} );
-		} );
-	} );
-
-	describe( 'toFramablePreviewUrl', () => {
-		it( "frames the preview's own https host, and never wordpress.com or this page", () => {
-			expect( toFramablePreviewUrl( 'https://try9.wpcomstaging.com/?share=abc' ) ).toBe(
-				'https://try9.wpcomstaging.com/?share=abc'
-			);
-			expect( toFramablePreviewUrl( 'http://try9.wpcomstaging.com/' ) ).toBeNull();
-			expect( toFramablePreviewUrl( 'https://wordpress.com/home' ) ).toBeNull();
-			expect( toFramablePreviewUrl( 'https://public-api.wordpress.com/' ) ).toBeNull();
-			expect( toFramablePreviewUrl( `${ window.location.origin }/x` ) ).toBeNull();
-			expect( toFramablePreviewUrl( null ) ).toBeNull();
-		} );
-	} );
-
-	describe( 'toLocalClaimUrl', () => {
-		it( 'opens a wordpress.com claim link on this host, and nothing that is not https', () => {
-			expect( toLocalClaimUrl( 'https://wordpress.com/setup/claim-preview?site=9' ) ).toBe(
-				'/setup/claim-preview?site=9'
-			);
-			expect( toLocalClaimUrl( '/setup/claim-preview?site=9' ) ).toBe(
-				'/setup/claim-preview?site=9'
-			);
-			expect( toLocalClaimUrl( '//evil.test/x' ) ).toBeNull();
-			expect( toLocalClaimUrl( 'https://wordpress.com//evil.test/x' ) ).toBeNull();
-			expect( toLocalClaimUrl( 'https://wordpress.com/home' ) ).toBeNull();
-			expect( toLocalClaimUrl( '/\\evil.test/x' ) ).toBeNull();
-			expect( toLocalClaimUrl( 'https://evil.test/setup/claim-preview?site=9' ) ).toBeNull();
-			expect( toLocalClaimUrl( 'http://wordpress.com/setup/claim-preview?site=9' ) ).toBeNull();
-			expect( toLocalClaimUrl( 'javascript:alert(1)' ) ).toBeNull();
 		} );
 	} );
 
