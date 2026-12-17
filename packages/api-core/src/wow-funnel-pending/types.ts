@@ -44,6 +44,8 @@ export interface ClaimablePreviewSite {
 export interface PreviewSiteGuestLink {
 	guest_url: string;
 	expires_at: string;
+	/** The share link, which any page can frame. Absent until WordPress.com sends it. */
+	preview_url?: string | null;
 }
 
 /**
