@@ -32,6 +32,7 @@ function renderPage( context: RouterContext, page: React.ReactNode ) {
 				category: context.params.category,
 				slug: context.params.slug,
 				search: typeof context.query?.q === 'string' ? context.query.q : undefined,
+				screenshot: Number( context.query?.screenshot ) || undefined,
 			} }
 		>
 			<SiteStartersWrapper hasHeaderSearch={ isStarterPagePath( context.pathname ) }>
