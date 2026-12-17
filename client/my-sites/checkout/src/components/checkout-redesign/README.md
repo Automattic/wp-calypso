@@ -31,7 +31,7 @@ Only WordPress.com checkout, in the classic layout and in onboarding's StepConta
 - the `copy-site` and `onboarding-pm` flows
 - the WordPress.com siteless types `unified`, `wpcom` and `studio`, including the logged-out plan checkout
 
-Logged-out domain-only checkout (`/checkout/no-site?isDomainOnly=1`, siteless type `domainonly`) is in the test.
+Logged-out domain-only checkout (`/checkout/no-site?isDomainOnly=1`, siteless type `domainonly`) is in the test. With `checkout/single-page-signup-domains` on, most buyers from `/start/domain` go to [domain signup](#domain-signup-no-plan) instead, so they leave the test's audience.
 
 `useCheckoutRedesignVariant` settles the arm once the cart has first loaded, and keeps it, so it can't change mid-checkout. Until the arm is settled (cart, site and any ExPlat request), checkout shows its loading screen.
 
@@ -89,6 +89,16 @@ The `isSignup` setting builds on Variant 1. Desktop shows domain search and cont
 - Tracks (`lib/single-page-signup-tracks.ts`): `calypso_checkout_page_view` carries `checkout_variant: single_page_signup`. Creating the account records `calypso_user_registration_complete` and ties the visitor's earlier events to the new user. The pending page records `calypso_signup_complete` and `calypso_new_user_site_creation`. All three use the flow `single-page-signup`, and unlike onboarding's they don't call Google Analytics or the ad platforms.
 - With `?claim_preview=<blog_id>`, checkout claims that preview site (made without an account) once the buyer has an account, and buys for it instead of making a site (`lib/submit-wpcom-transaction.ts`). The secret is in an HttpOnly cookie, set by the preview's claim link. If the claim fails, nothing is charged.
 - `use-renewal-cost.ts` reads regular plan prices from the cart's variants.
+
+### Domain signup (no plan)
+
+`single_page_signup_domains` is single-page signup for people who only want domains. The domain search at `/start/domain` opens it: `/checkout/no-site?isDomainOnly=1&checkout_redesign=signup`. It needs the flag `checkout/single-page-signup-domains`, on in development and wpcalypso only. ExPlat never assigns it.
+
+- It takes one or more new domain registrations and nothing else. Bundles, transfers, domain moves, gifts, renewals and 100-year domains keep the usual checkout, as do searches for an existing site.
+- The buyer gets a domain-only site, as from the usual checkout, so creating the account must never ask for a site.
+- `client/lib/domain-signup-cart.ts` hands the domains and the coupon over in the tab. The address names no products, so a link opened elsewhere has nothing to buy and leads back to the search.
+- Leaving goes to `checkoutBackUrl`, the search the buyer came from, not the pricing page.
+- The `isDomainSignup` idea covers what differs on the page: the loading screen has no plan, the domains' heading never calls them optional, and domains added here aren't marked for unified checkout. It doesn't offer a plan.
 
 Scope signup styles to `.is-single-page-signup` in `single-page-signup.scss`. Keep the experiment's settings unchanged.
 
@@ -165,4 +175,4 @@ The search shows only for a site's cart, since it adds to that site's cart.
 
 ## Removing it
 
-Delete this folder, its flags (`checkout/redesign-2026`, `checkout/redesign-2026-qa` and `checkout/single-page-signup`) from every `config/*.json`, the ExPlat experiment, and the touchpoints listed above. The `isOnePage` option and `getCardholderName` can stay or go; nothing else uses them.
+Delete this folder, its flags (`checkout/redesign-2026`, `checkout/redesign-2026-qa`, `checkout/single-page-signup` and `checkout/single-page-signup-domains`) from every `config/*.json`, the ExPlat experiment, and the touchpoints listed above. The `isOnePage` option and `getCardholderName` can stay or go; nothing else uses them.

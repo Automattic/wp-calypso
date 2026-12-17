@@ -50,7 +50,7 @@ export function DomainsCard( {
 	isDisabled: boolean;
 } ) {
 	const translate = useTranslate();
-	const { isSignup } = useCheckoutRedesignIdeas();
+	const { isSignup, isDomainSignup } = useCheckoutRedesignIdeas();
 	const rows = useRowsWithLeaving( products, ( product ) => product.meta );
 	// With more than one domain the plan's free year could go to, the cart
 	// decides after a change which one gets it (the dearest, sales included),
@@ -96,7 +96,7 @@ export function DomainsCard( {
 	return (
 		<section className="checkout-redesign-cart-cards__section">
 			<h2 className="checkout-redesign-cart-cards__section-title">
-				{ rows.length === 0
+				{ rows.length === 0 && ! isDomainSignup
 					? translate( 'Add a domain (optional)' )
 					: translate( 'Your domain', 'Your domains', { count: rows.length } ) }
 			</h2>

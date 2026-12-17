@@ -932,7 +932,10 @@ export default function CheckoutMainContent( {
 		<WPCheckoutSidebarContent className="checkout-sidebar-content">
 			{ isLoading &&
 				( redesignIdeas.isSignup ? (
-					<SignupLoadingSummary isLargeViewport={ isLargeViewport } />
+					<SignupLoadingSummary
+						isLargeViewport={ isLargeViewport }
+						hasPlan={ ! redesignIdeas.isDomainSignup }
+					/>
 				) : (
 					<LoadingSidebarContent />
 				) ) }

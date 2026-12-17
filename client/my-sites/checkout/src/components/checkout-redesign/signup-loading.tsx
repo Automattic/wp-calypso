@@ -89,9 +89,17 @@ export function SignupLoadingForm( { isLargeViewport }: { isLargeViewport: boole
 /**
  * The summary beside it. It uses the loaded summary's own boxes, so they're
  * already in place when the cart arrives: the plan's card and the totals with
- * Pay, or on a phone the folded summary and the plan's card.
+ * Pay, or on a phone the folded summary and the plan's card. Without a plan,
+ * the summary's card has a domain's row and a phone has no card.
  */
-export function SignupLoadingSummary( { isLargeViewport }: { isLargeViewport: boolean } ) {
+export function SignupLoadingSummary( {
+	isLargeViewport,
+	hasPlan = true,
+}: {
+	isLargeViewport: boolean;
+	/** Off when only domains are being bought. */
+	hasPlan?: boolean;
+} ) {
 	if ( ! isLargeViewport ) {
 		return (
 			<div className="checkout-redesign-loading" aria-hidden>
@@ -99,9 +107,11 @@ export function SignupLoadingSummary( { isLargeViewport }: { isLargeViewport: bo
 					<Row start={ 120 } end={ 50 } />
 				</div>
 				<div className="checkout-redesign-phone-cards">
-					<div className="checkout-redesign-cart-cards__card">
-						<Plan />
-					</div>
+					{ hasPlan && (
+						<div className="checkout-redesign-cart-cards__card">
+							<Plan />
+						</div>
+					) }
 					<DomainSection />
 				</div>
 			</div>
@@ -110,7 +120,14 @@ export function SignupLoadingSummary( { isLargeViewport }: { isLargeViewport: bo
 	return (
 		<div className="checkout-redesign-loading checkout-redesign-summary-rows" aria-hidden>
 			<div className="checkout-redesign-summary-rows__card checkout-redesign-loading__plan">
-				<Plan />
+				{ hasPlan ? (
+					<Plan />
+				) : (
+					<div className="checkout-redesign-loading__lines">
+						<Row start={ 150 } end={ 60 } />
+						<Row start={ 120 } end={ 50 } />
+					</div>
+				) }
 			</div>
 			<div className="checkout-redesign-summary-rows__card is-totals">
 				<div className="checkout-redesign-loading__lines">
