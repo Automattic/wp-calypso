@@ -272,7 +272,6 @@ const TryThemeBuild: StepType< {
 				themeName={ themeDetails?.name }
 				screenshot={ themeDetails?.screenshot }
 				variationPreviewUrl={ variationPreviewUrl }
-				isLoggedIn={ isLoggedIn }
 			/>
 		);
 	}
