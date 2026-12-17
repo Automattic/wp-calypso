@@ -10,6 +10,7 @@ import {
 	useEffect,
 	useRef,
 } from 'react';
+import { useChatGPTSettingsCallback } from 'calypso/dashboard/account/social-logins/callback';
 import { useSelector, useDispatch } from 'calypso/state';
 import { recordTracksEvent } from 'calypso/state/analytics/actions/record';
 import { isFormDisabled as isFormDisabledSelector } from 'calypso/state/login/selectors';
@@ -103,13 +104,20 @@ export const SocialLoginButton = ( {
 	const redirectUri = useSelector(
 		( state: AppState ) => overrideRedirectUri || getRedirectUri( service, state, isLogin )
 	);
+	const settingsCallback = useChatGPTSettingsCallback(
+		service === 'chatgpt' && !! overrideRedirectUri
+	);
+	const initialQuery = useSelector( ( state: AppState ) => state.route?.query?.initial );
 	const {
 		code,
 		service: requestService,
 		state: requestState,
-	} = useSelector( ( state: AppState ) => state.route?.query?.initial ) ?? {};
+	} = settingsCallback ? { ...settingsCallback, service: 'chatgpt' } : ( initialQuery ?? {} );
 
 	const authError = useSelector( ( state: AppState ) => {
+		if ( settingsCallback ) {
+			return settingsCallback.error;
+		}
 		const path = state?.route?.path?.current;
 		const { initial, current } = state?.route?.query ?? {};
 		const initialError = initial?.error;

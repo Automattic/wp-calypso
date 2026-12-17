@@ -1000,6 +1000,25 @@ const assertSection = ( { url, entry, sectionName, sectionGroup, meta } ) => {
 			} );
 		} );
 
+		it.each( [ '/me/security/social-login', '/me/security/social-logins' ] )(
+			'returns to %s without the ChatGPT callback when bootstrap authorization expires',
+			async ( pathname ) => {
+				app.withFailedBootstrapUser( { error: 'authorization_required' } );
+				const { response } = await app.run( {
+					request: {
+						url: pathname + '?service=chatgpt&code=HC&state=SS',
+						get: vi.fn( ( header ) => ( header === 'X-Forwarded-Proto' ? 'https' : undefined ) ),
+					},
+				} );
+				expect( app.getMocks().login ).toHaveBeenCalledWith( {
+					redirectTo: 'https://valid.hostname' + pathname,
+				} );
+				expect( response.redirect ).toHaveBeenCalledTimes( 1 );
+				// Let the pending locale read finish before mockFs is restored.
+				await new Promise( ( resolve ) => setTimeout( resolve, 5 ) );
+			}
+		);
+
 		it( 'gets the redirect url for http requests', async () => {
 			await app.run( {
 				request: {

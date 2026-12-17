@@ -2,6 +2,7 @@ import config from '@automattic/calypso-config';
 import page from '@automattic/calypso-router';
 import { addBreadcrumb, initSentry } from '@automattic/calypso-sentry';
 import { isCalypsoLiveHostname } from '@automattic/calypso-url';
+import { stripChatGPTSettingsCallback } from 'calypso/dashboard/account/social-logins/callback';
 import { tracksEvents } from 'calypso/lib/analytics/tracks';
 import Logger from 'calypso/lib/catch-js-errors';
 import { registerLogger } from 'calypso/lib/catch-js-errors/log';
@@ -65,10 +66,8 @@ export function setupErrorLogger( reduxStore ) {
 
 	let prevPath;
 	page( '*', function ( context, next ) {
-		const path = context.canonicalPath.replace(
-			getSiteFragment( context.canonicalPath ),
-			':siteId'
-		);
+		const cleanPath = stripChatGPTSettingsCallback( context.canonicalPath );
+		const path = cleanPath.replace( getSiteFragment( cleanPath ), ':siteId' );
 		// Also save the context to Sentry for easier debugging.
 		addBreadcrumb( {
 			category: 'navigation',
