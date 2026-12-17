@@ -1,0 +1,128 @@
+import config from '@automattic/calypso-config';
+import { getUrlParts, isAllowedRedirectUrl, isSameOrigin } from '@automattic/calypso-url';
+import { getClaudeConnectorFallbackRedirect } from './claude-connector';
+
+/**
+ * The ChatGPT callback route carries no `redirect_to`, and the stored `login_redirect_to` is spent
+ * when the callback is handled. An existing account (ownership proof, second factor, explicit
+ * Connect) or a new one (signup Continue) still has to reach the destination the person started
+ * from, so it is kept here for as long as the grant can be used.
+ */
+export const SOCIAL_LINK_REDIRECT_KEY = 'login_social_link_redirect_to';
+
+const SOCIAL_LINK_REDIRECT_TTL_MS = 14 * 60 * 1000;
+
+type SocialLinkRedirect = {
+	service: string;
+	redirectTo: string;
+	savedAt: number;
+};
+
+function getStorage(): Storage | null {
+	try {
+		return typeof window !== 'undefined' ? window.sessionStorage : null;
+	} catch {
+		return null;
+	}
+}
+
+const SAFE_REDIRECT_HOSTS = [ 'wordpress.com', 'public-api.wordpress.com' ];
+
+/** A same-origin path, or an https URL on WordPress.com. */
+export function isSafeSocialLinkRedirect( url: unknown ): url is string {
+	if ( typeof url !== 'string' || ! url ) {
+		return false;
+	}
+
+	if ( url.startsWith( '/' ) && ! url.startsWith( '//' ) ) {
+		// Resolving also rejects `/\host`, which browsers read as protocol-relative.
+		return isSameOrigin( url );
+	}
+
+	return (
+		getUrlParts( url ).protocol === 'https:' && isAllowedRedirectUrl( url, SAFE_REDIRECT_HOSTS )
+	);
+}
+
+function isStoredService( service: unknown ): service is 'chatgpt' {
+	return service === 'chatgpt' && config.isEnabled( 'sign-in-with-chatgpt' );
+}
+
+export function saveSocialLinkRedirect( service: unknown, redirectTo: unknown ): void {
+	if ( ! isStoredService( service ) || typeof redirectTo !== 'string' || ! redirectTo ) {
+		return;
+	}
+
+	const record: SocialLinkRedirect = { service, redirectTo, savedAt: Date.now() };
+	try {
+		getStorage()?.setItem( SOCIAL_LINK_REDIRECT_KEY, JSON.stringify( record ) );
+	} catch {}
+}
+
+export function clearSocialLinkRedirect(): void {
+	try {
+		getStorage()?.removeItem( SOCIAL_LINK_REDIRECT_KEY );
+	} catch {}
+}
+
+export function getSocialLinkRedirect( service: unknown, now = Date.now() ): string | null {
+	if ( ! isStoredService( service ) ) {
+		// A destination left by a session with the flag on is dropped once the flag is off.
+		if ( service === 'chatgpt' ) {
+			clearSocialLinkRedirect();
+		}
+		return null;
+	}
+
+	let record: Partial< SocialLinkRedirect > | null;
+	try {
+		record = JSON.parse( getStorage()?.getItem( SOCIAL_LINK_REDIRECT_KEY ) ?? 'null' );
+	} catch {
+		record = null;
+	}
+
+	const age = now - Number( record?.savedAt );
+	if (
+		! record ||
+		record.service !== service ||
+		! isSafeSocialLinkRedirect( record.redirectTo ) ||
+		! ( age >= 0 && age < SOCIAL_LINK_REDIRECT_TTL_MS )
+	) {
+		if ( record ) {
+			clearSocialLinkRedirect();
+		}
+		return null;
+	}
+
+	return record.redirectTo;
+}
+
+/**
+ * The destination of a pending social link: the current one, else the stored Claude connector
+ * request, else the destination stored for a ChatGPT link.
+ */
+export function getSocialLinkFallbackRedirect< T >(
+	redirectTo: T,
+	service: string | null | undefined
+): T | string {
+	const fallback = getClaudeConnectorFallbackRedirect( redirectTo, service );
+	if ( fallback ) {
+		return fallback;
+	}
+
+	return getSocialLinkRedirect( service ) || fallback;
+}
+
+/**
+ * Keeps the destination for a login that leaves the page (a social provider's redirect) and comes
+ * back through its callback.
+ */
+export function rememberLoginRedirect( redirectTo: unknown ): void {
+	if ( typeof redirectTo !== 'string' || ! redirectTo ) {
+		return;
+	}
+
+	try {
+		getStorage()?.setItem( 'login_redirect_to', redirectTo );
+	} catch {}
+}

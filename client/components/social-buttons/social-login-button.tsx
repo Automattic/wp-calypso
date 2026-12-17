@@ -40,6 +40,51 @@ export type SocialLoginButtonProps = {
 	serverMessageErrorCodes?: readonly string[];
 };
 
+// A ChatGPT code is single use. Kept outside the component so that a remount (the login form
+// coming back after a failed signup, React StrictMode) doesn't exchange it again.
+let lastExchangedChatGPTCode: string | null = null;
+
+// Where a ChatGPT sign-in returns: the login callback, and the signup steps from getRedirectUri.
+const CHATGPT_CALLBACK_PATHS = [
+	/^\/log-in\/chatgpt\/callback(?:\/|$)/,
+	/^\/start\/(?:user|user-social|account)(?:\/|$)/,
+	/^\/setup\/ai-site-builder\/user(?:\/|$)/,
+];
+
+/**
+ * Drops the one-time code, state and error from a ChatGPT callback URL once they are handled, so
+ * a reload shows a clean page instead of exchanging a spent code. Other parameters stay.
+ */
+function scrubChatGPTCallback() {
+	if ( typeof window === 'undefined' ) {
+		return;
+	}
+
+	const { pathname, search, hash } = window.location;
+	const params = new URLSearchParams( search );
+	if (
+		params.get( 'service' ) !== 'chatgpt' ||
+		! CHATGPT_CALLBACK_PATHS.some( ( path ) => path.test( pathname ) )
+	) {
+		return;
+	}
+
+	const callbackParams = [ 'code', 'state', 'error', 'error_description' ];
+	if ( ! callbackParams.some( ( key ) => params.has( key ) ) ) {
+		return;
+	}
+
+	callbackParams.forEach( ( key ) => params.delete( key ) );
+	const query = params.toString();
+	const url = pathname + ( query ? `?${ query }` : '' ) + hash;
+	const historyState = window.history.state;
+	window.history.replaceState(
+		historyState?.path ? { ...historyState, path: url } : historyState,
+		'',
+		url
+	);
+}
+
 // This common component was extracted from ./github.tsx, so check that file's history if you need to.
 export const SocialLoginButton = ( {
 	children,
@@ -151,14 +196,46 @@ export const SocialLoginButton = ( {
 		return urlParts[ 0 ];
 	};
 
+	// Read inside the exchange effect without joining its dependencies, so other services keep
+	// exchanging exactly when they did before.
+	const chatGPTCallbackRef = useRef( { authError, onError, handleError } );
+	chatGPTCallbackRef.current = { authError, onError, handleError };
+
 	useEffect( () => {
-		if ( code && requestService === service && ! userHasDisconnected ) {
-			exchangeCodeForToken( code, requestState );
+		if ( ! code || requestService !== service || userHasDisconnected ) {
+			return;
 		}
+
+		// A callback with an error, or without the signed state, is not exchanged at all.
+		if ( service === 'chatgpt' ) {
+			if ( lastExchangedChatGPTCode === code ) {
+				return;
+			}
+			lastExchangedChatGPTCode = code;
+
+			const callback = chatGPTCallbackRef.current;
+			scrubChatGPTCallback();
+
+			if ( callback.authError ) {
+				return;
+			}
+
+			if ( ! requestState ) {
+				if ( ! callback.onError?.() ) {
+					callback.handleError();
+				}
+				return;
+			}
+		}
+
+		exchangeCodeForToken( code, requestState );
 	}, [ code, requestState, requestService, service, userHasDisconnected, exchangeCodeForToken ] );
 
 	useEffect( () => {
 		if ( requestService === service && authError ) {
+			if ( service === 'chatgpt' ) {
+				scrubChatGPTCallback();
+			}
 			if ( onError?.() ) {
 				return;
 			}
@@ -195,6 +272,7 @@ export const SocialLoginButton = ( {
 					className="a8c-components-wp-button social-buttons__button"
 					disabled={ isDisabled }
 					data-social-service={ service }
+					{ ...( service === 'chatgpt' && { 'data-oai-siwc-button': '' } ) }
 					{ ...eventHandlers }
 					variant="secondary"
 					__next40pxDefaultSize

@@ -55,6 +55,7 @@
 		"jetpack/crm-downloads": true,
 		"oauth": true,
 		"plans/scheduled-term-change": true,
+		"sign-in-with-chatgpt": false,
 		"sign-in-with-claude": false,
 		"upgrades/redirect-payments": true
 	},

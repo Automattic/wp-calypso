@@ -19,7 +19,8 @@ import {
 import { getCurrentOAuth2Client } from 'calypso/state/oauth2-clients/ui/selectors';
 import getCurrentQueryArguments from 'calypso/state/selectors/get-current-query-arguments';
 import getCurrentRoute from 'calypso/state/selectors/get-current-route';
-import { getClaudeConnectorFallbackRedirect } from './utils/claude-connector';
+import { isSocialGrantInvalidError } from './utils/focused-social-linking';
+import { getSocialLinkFallbackRedirect } from './utils/social-link-redirect';
 
 const CONTINUE_HOSTS = [ 'wordpress.com', 'public-api.wordpress.com' ];
 
@@ -35,6 +36,8 @@ const isSafeContinueUrl = ( url ) => {
 
 	return getUrlParts( url ).protocol === 'https:' && isAllowedRedirectUrl( url, CONTINUE_HOSTS );
 };
+
+const GRANT_INVALID_SERVICES = { claude_grant_invalid: 'claude', grant_invalid: 'chatgpt' };
 
 class ErrorNotice extends Component {
 	static propTypes = {
@@ -158,12 +161,16 @@ class ErrorNotice extends Component {
 		}
 
 		const { isLinking, redirectTo, translate } = this.props;
-		const continueRedirectTo =
-			error.code === 'claude_grant_invalid'
-				? getClaudeConnectorFallbackRedirect( redirectTo, 'claude' )
-				: redirectTo;
+		const grantService = Object.prototype.hasOwnProperty.call( GRANT_INVALID_SERVICES, error.code )
+			? GRANT_INVALID_SERVICES[ error.code ]
+			: null;
+		const continueRedirectTo = grantService
+			? getSocialLinkFallbackRedirect( redirectTo, grantService )
+			: redirectTo;
 		const canContinue =
-			error.code === 'claude_grant_invalid' && isLinking && isSafeContinueUrl( continueRedirectTo );
+			isSocialGrantInvalidError( error.code ) &&
+			isLinking &&
+			isSafeContinueUrl( continueRedirectTo );
 
 		return (
 			<Notice status="is-error" showDismiss={ false } text={ message }>
