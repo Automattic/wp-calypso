@@ -49,6 +49,11 @@ const useValidCheckoutBackUrl = (
 ): string | undefined => {
 	const queryArgs = useSelector( getInitialQueryArguments ) ?? {};
 	const backUrl = queryArgs[ queryArgName ] as string | undefined;
+	// Domain signup's address names no products, so a link opened without its search needs a way there.
+	const isDomainSignup =
+		sitelessCheckoutType === 'domainonly' &&
+		queryArgs.checkout_redesign === 'signup' &&
+		config.isEnabled( 'checkout/single-page-signup-domains' );
 	const selectedSiteId = useSelector(
 		( state ) => siteId ?? getSiteId( state, siteSlug as string | null )
 	);
@@ -64,6 +69,9 @@ const useValidCheckoutBackUrl = (
 			// We shouldn't be navigated to `start\domain` but to `akismet\plans`
 			if ( ! siteSlug && sitelessCheckoutType === 'akismet' ) {
 				return 'https://akismet.com/pricing';
+			}
+			if ( isDomainSignup ) {
+				return `${ window.location.origin }/start/domain/domain-only`;
 			}
 			// `leaveCheckout` prefers a back URL to `cancel_to`, so the Studio default must not
 			// hide a `cancel_to` it would follow, such as the desktop app's own cancel target.
@@ -85,13 +93,17 @@ const useValidCheckoutBackUrl = (
 		}
 
 		const allowedHosts = getAllowedHosts( siteSlug );
+		if ( isDomainSignup ) {
+			// The picks are kept for this origin, and Calypso Live's isn't the configured one.
+			allowedHosts.push( window.location.hostname );
+		}
 
 		if ( isAllowedRedirectUrl( backUrl, allowedHosts ) ) {
 			return backUrl;
 		}
 
 		return undefined;
-	}, [ backUrl, queryArgName, jetpackSite, siteSlug, sitelessCheckoutType ] );
+	}, [ backUrl, queryArgName, jetpackSite, siteSlug, sitelessCheckoutType, isDomainSignup ] );
 };
 
 export default useValidCheckoutBackUrl;

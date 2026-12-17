@@ -125,6 +125,7 @@ describe( 'useDomainSignupCheckout', () => {
 		const url = getOpenedUrl();
 		expect( url.pathname ).toBe( '/checkout/no-site/fr' );
 		const backUrl = new URL( url.searchParams.get( 'checkoutBackUrl' ) ?? '' );
+		expect( backUrl.origin ).toBe( window.location.origin );
 		expect( backUrl.pathname ).toBe( '/start/domain/domain-only/fr' );
 		expect( Object.fromEntries( backUrl.searchParams ) ).toEqual( {
 			new: 'example',
