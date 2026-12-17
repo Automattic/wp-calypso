@@ -138,10 +138,17 @@ export const usePostCommentsData = ( props ) => {
 		() =>
 			buildCommentsTreeForDisplay( {
 				comments: commentsForDisplay,
+				includeOrphans: props.preview,
 				displayStatus: props.commentsFilterDisplay ?? props.commentsFilter,
 				authorId: currentUserId,
 			} ),
-		[ commentsForDisplay, currentUserId, props.commentsFilter, props.commentsFilterDisplay ]
+		[
+			commentsForDisplay,
+			currentUserId,
+			props.commentsFilter,
+			props.commentsFilterDisplay,
+			props.preview,
+		]
 	);
 	const initialComment = props.startingCommentId
 		? commentsForDisplay.find(
