@@ -9,6 +9,7 @@
 	border-radius: 0;
 	border-block-end: 1px solid var(--color-border-subtle);
 	box-shadow: none;
+	background: transparent;
 
 	.reader-post-card__byline {
 		position: relative;
@@ -118,7 +119,7 @@
 		border-radius: 50%;
 
 		&:hover {
-			background-color: var(--color-neutral-0);
+			background-color: var(--reader-stream-button-hover, var(--color-neutral-0));
 		}
 
 		svg {
@@ -148,7 +149,7 @@
 		}
 
 		&:hover {
-			background: var(--color-neutral-0);
+			background: var(--reader-stream-button-hover, var(--color-neutral-0));
 			color: var(--color-link);
 		}
 
