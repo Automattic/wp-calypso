@@ -1,7 +1,7 @@
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { Card, CardBody } from '../../../../components/card';
@@ -115,7 +115,9 @@ export function BackupDownloadFlow( {
 	return (
 		<Card>
 			<CardBody>
-				<VStack spacing={ 4 }>{ renderStep() }</VStack>
+				<Stack direction="column" gap="lg">
+					{ renderStep() }
+				</Stack>
 			</CardBody>
 		</Card>
 	);

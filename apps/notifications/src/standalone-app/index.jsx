@@ -6,6 +6,7 @@ import { setLocale } from 'i18n-calypso';
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import NotificationApp, { refreshNotes } from '../app';
+import { subscribeUnseenCount } from '../app/client';
 import { openFullViewInNewTab } from '../app/open-full-view';
 import { store } from '../panel/state';
 import { SET_IS_SHOWING } from '../panel/state/action-types';
@@ -23,10 +24,18 @@ const localePattern = /[&?]locale=([\w_-]+)/;
 const match = localePattern.exec( document.location.search );
 const locale = match ? match[ 1 ] : 'en';
 
-const getHostFeatures = () => {
+// The Jetpack notes module on Jetpack and Atomic sites passes no feature list.
+const DEFAULT_FEATURES = {
+	viewSettings: true,
+	fullView: true,
+	markAsUnread: true,
+	markAllAsRead: true,
+};
+
+const getFeatures = () => {
 	const features = new URLSearchParams( document.location.search ).get( 'features' );
 	if ( features === null ) {
-		return null;
+		return DEFAULT_FEATURES;
 	}
 
 	const flags = features.split( ',' );
@@ -37,7 +46,7 @@ const getHostFeatures = () => {
 		markAllAsRead: flags.includes( 'mark-all-as-read' ),
 	};
 };
-const hostFeatures = getHostFeatures();
+const features = getFeatures();
 
 const fetchLocale = async ( localeSlug ) => {
 	try {
@@ -57,17 +66,12 @@ const fetchLocale = async ( localeSlug ) => {
 	} catch {}
 };
 
+const updateBell = ( newNoteCount, latestType ) =>
+	newNoteCount > 0
+		? sendMessage( { action: 'render', num_new: newNoteCount, latest_type: latestType } )
+		: sendMessage( { action: 'renderAllSeen' } );
+
 const ACTION_HANDLERS = {
-	APP_RENDER_NOTES: [
-		( st, { latestType, newNoteCount } ) =>
-			newNoteCount > 0
-				? sendMessage( {
-						action: 'render',
-						num_new: newNoteCount,
-						latest_type: latestType,
-					} )
-				: sendMessage( { action: 'renderAllSeen' } ),
-	],
 	CLOSE_PANEL: [ () => sendMessage( { action: 'togglePanel' } ) ],
 	OPEN_LINK: [ ( st, { href } ) => window.open( href, '_blank', 'noopener' ) ],
 	OPEN_SITE: [
@@ -105,17 +109,12 @@ const ACTION_HANDLERS = {
 	],
 };
 
-const NotesWrapper = ( { wpcom, featuresPromise } ) => {
+const NotesWrapper = ( { wpcom } ) => {
 	useEnableWpCompatOverlaySlot();
 	const [ isShowing, setIsShowing ] = useState( false );
 	const [ isVisible, setIsVisible ] = useState( document.visibilityState === 'visible' );
-	const [ features, setFeatures ] = useState( hostFeatures ?? {} );
 	useIframeClipping( isShowing );
 	const isMobileViewport = useViewportMatch( 'small', '<' );
-
-	useEffect( () => {
-		featuresPromise?.then( setFeatures );
-	}, [ featuresPromise ] );
 
 	debug( 'wrapper state update', { isShowing, isVisible } );
 
@@ -132,6 +131,16 @@ const NotesWrapper = ( { wpcom, featuresPromise } ) => {
 		}
 		store.dispatch( { type: 'APP_REFRESH_NOTES', isVisible } );
 	}, [ isShowing, isVisible ] );
+
+	// NotificationApp only mounts while the panel is open, and the host's bell has to light up for
+	// new notes while it's closed too.
+	useEffect(
+		() =>
+			subscribeUnseenCount( wpcom, updateBell, undefined, {
+				includeNoteContext: features.viewSettings,
+			} ),
+		[ wpcom ]
+	);
 
 	useEffect( () => {
 		if ( isShowing ) {
@@ -269,38 +278,22 @@ const applyAdminThemeVars = () => {
 	);
 };
 
-const render = ( wpcom, featuresPromise ) => {
+const render = ( wpcom ) => {
 	document.body.classList.add( 'font-smoothing-antialiased' );
 	applyAdminThemeVars();
 
 	const root = createRoot( document.getElementsByClassName( 'wpnc__main' )[ 0 ] );
-	root.render( <NotesWrapper wpcom={ wpcom } featuresPromise={ featuresPromise } /> );
-};
-
-const fetchFeatures = async ( wpcom ) => {
-	try {
-		const { teams } = await wpcom.req.get( { path: '/read/teams', apiVersion: '1.2' } );
-		const isAutomattician = teams?.some( ( team ) => team.slug === 'a8c' ) ?? false;
-
-		return {
-			fullView: isAutomattician,
-			markAsUnread: isAutomattician,
-			markAllAsRead: isAutomattician,
-		};
-	} catch {
-		return {};
-	}
+	root.render( <NotesWrapper wpcom={ wpcom } /> );
 };
 
 const init = ( wpcom ) => {
-	const featuresPromise = hostFeatures ? null : fetchFeatures( wpcom );
 	initTracks( wpcom );
 
 	if ( locale && 'en' !== locale ) {
 		fetchLocale( locale );
 	}
 
-	render( wpcom, featuresPromise );
+	render( wpcom );
 };
 
 createClient().then( init );

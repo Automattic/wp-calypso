@@ -1,9 +1,6 @@
-import {
-	Icon,
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { Icon, __experimentalText as Text } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { staging, production } from '../../../../components/icons';
 
 export type EnvironmentType = 'production' | 'staging';
@@ -17,10 +14,10 @@ const Environment = ( { environmentType }: EnvironmentProps ) => {
 	const label = environmentType === 'staging' ? __( 'Staging' ) : __( 'Production' );
 
 	return (
-		<HStack justify="flex-start" spacing={ 2 } expanded={ false } style={ { flexShrink: 0 } }>
+		<Stack gap="sm" align="center" justify="flex-start" style={ { flexShrink: 0 } }>
 			<Icon icon={ icon } size={ 20 } />
 			<Text weight={ 500 }>{ label }</Text>
-		</HStack>
+		</Stack>
 	);
 };
 

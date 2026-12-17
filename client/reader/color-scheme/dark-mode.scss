@@ -3,6 +3,7 @@
 @mixin reader-dark-mode-color-scheme {
 	@include color-scheme-dark-theme-calypso-overrides;
 
+	--reader-stream-button-hover: var( --dashboard-item-selected-hover__background-color );
 	--color-sidebar-menu-hover-background: var( --dashboard-item-selected-hover__background-color );
 	--color-sidebar-menu-hover-text: var( --color-text );
 	--color-sidebar-menu-selected-text: var( --wp-components-color-accent-darker-20 );
@@ -145,7 +146,7 @@
 		}
 	}
 
-	.button.follow-button.is-following {
+	.button.follow-button.is-following:not( .popover__menu-item ) {
 		border-color: var( --color-neutral-20 );
 		color: var( --color-text );
 
@@ -222,6 +223,7 @@
 	}
 
 	@include color-scheme-dark-theme-wpnc-panel;
+	@include color-scheme-dark-theme-help-center;
 }
 
 :root[data-theme='dark'] body.color-scheme.is-reader-dark-mode {

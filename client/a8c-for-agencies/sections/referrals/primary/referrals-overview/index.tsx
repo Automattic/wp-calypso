@@ -21,7 +21,7 @@ import {
 	MARKETPLACE_TYPE_SESSION_STORAGE_KEY,
 	MARKETPLACE_TYPE_REFERRAL,
 } from 'calypso/a8c-for-agencies/sections/marketplace/hoc/with-marketplace-type';
-import { DEFAULT_VIEW } from 'calypso/dashboard/agency/earn/referrals/dataviews/views';
+import { DEFAULT_VIEW } from 'calypso/dashboard/agency/referrals/dataviews/views';
 import LayoutBody from 'calypso/layout/hosting-dashboard/body';
 import LayoutColumn from 'calypso/layout/hosting-dashboard/column';
 import LayoutHeader, {

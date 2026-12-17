@@ -1,12 +1,9 @@
 import { siteRestoreMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import {
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-	Button,
-} from '@wordpress/components';
+import { __experimentalText as Text, Button } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { sprintf, __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
 import { getSiteDisplayUrl } from '../../../../utils/site-url';
@@ -48,7 +45,7 @@ export default function SiteRestoreContentInfo( { site, onClose }: SiteRestoreCo
 
 	return (
 		<form onSubmit={ handleSubmit }>
-			<VStack spacing={ 6 }>
+			<Stack direction="column" gap="xl">
 				<Text as="p">
 					{ createInterpolateElement(
 						/* translators: %s: site domain */
@@ -66,7 +63,7 @@ export default function SiteRestoreContentInfo( { site, onClose }: SiteRestoreCo
 						{ __( 'Restore site' ) }
 					</Button>
 				</ButtonStack>
-			</VStack>
+			</Stack>
 		</form>
 	);
 }

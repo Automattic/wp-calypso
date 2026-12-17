@@ -42,6 +42,15 @@ const hasLoaded: Reducer< boolean, AgentsManagerAction > = ( state = false, acti
 	return state;
 };
 
+// Off until the resolver reads the user's choice, so a failed or skipped read keeps the tools off.
+const isWebMcpDisabled: Reducer< boolean, AgentsManagerAction > = ( state = true, action ) => {
+	switch ( action.type ) {
+		case 'AGENTS_MANAGER_SET_WEBMCP_DISABLED':
+			return action.isWebMcpDisabled;
+	}
+	return state;
+};
+
 const floatingPosition: Reducer< 'left' | 'right', AgentsManagerAction > = (
 	state = 'right',
 	action
@@ -94,6 +103,7 @@ const reducer = combineReducers( {
 	isMinimized,
 	isLoading,
 	hasLoaded,
+	isWebMcpDisabled,
 	floatingPosition,
 	freeDragPosition,
 	floatingSize,

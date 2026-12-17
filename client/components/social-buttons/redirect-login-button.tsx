@@ -4,14 +4,19 @@ import { clearStoredClaudeConnectorRedirect } from 'calypso/blocks/login/utils/c
 import SocialLoginButton, {
 	SocialLoginButtonProps,
 } from 'calypso/components/social-buttons/social-login-button';
+import ChatGPTIcon from 'calypso/components/social-icons/chatgpt';
 import ClaudeIcon from 'calypso/components/social-icons/claude';
 import GitHubIcon from 'calypso/components/social-icons/github';
 import PayPalIcon from 'calypso/components/social-icons/paypal';
+import {
+	getChatGPTConnectorRedirect,
+	withChatGPTConnector,
+} from 'calypso/login/chatgpt-connector/storage';
 
 import '@automattic/components/styles/wp-button-override.scss';
 import './style.scss';
 
-type RedirectService = 'github' | 'paypal' | 'claude';
+type RedirectService = 'github' | 'paypal' | 'claude' | 'chatgpt';
 
 type ServiceConfig = Pick< SocialLoginButtonProps, 'label' | 'serverMessageErrorCodes' > & {
 	Icon: ( props: { isDisabled?: boolean } ) => ReactNode;
@@ -41,6 +46,14 @@ const SERVICES: Record< RedirectService, ServiceConfig > = {
 				redirectUri
 			) }&ux_mode=redirect`,
 		serverMessageErrorCodes: [ 'invalid_auth_code' ],
+	},
+	chatgpt: {
+		label: 'ChatGPT',
+		Icon: ChatGPTIcon,
+		getStartPath: ( redirectUri ) =>
+			`social-oidc/chatgpt/app-authorize?redirect_uri=${ encodeURIComponent(
+				redirectUri
+			) }&ux_mode=redirect`,
 	},
 };
 
@@ -73,7 +86,12 @@ export const createRedirectLoginButton = ( service: RedirectService ) => {
 						clearStoredClaudeConnectorRedirect();
 					}
 
-					browserLocation.assign( getRedirectLoginStartUrl( service, redirectUri ) );
+					const start = getRedirectLoginStartUrl( service, redirectUri );
+					browserLocation.assign(
+						service === 'chatgpt' && rest.isLogin
+							? withChatGPTConnector( start, getChatGPTConnectorRedirect() )
+							: start
+					);
 				} }
 				{ ...rest }
 			/>
@@ -82,3 +100,4 @@ export const createRedirectLoginButton = ( service: RedirectService ) => {
 };
 
 export const ClaudeLoginButton = createRedirectLoginButton( 'claude' );
+export const ChatGPTLoginButton = createRedirectLoginButton( 'chatgpt' );

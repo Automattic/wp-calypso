@@ -313,7 +313,7 @@ __metadata:
     "@wordpress/readable-js-assets-webpack-plugin": "catalog:"
     copy-webpack-plugin: "npm:^14.0.0"
     lodash: "npm:^4.18.1"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     postcss-loader: "npm:^8.2.2"
     postcss-prefix-selector: "npm:^1.16.1"
     react: "npm:^18.3.1"
@@ -347,7 +347,7 @@ __metadata:
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
-    "@testing-library/user-event": "npm:^14.6.14"
+    "@testing-library/user-event": "npm:^14.6.15"
     "@types/react": "npm:^18.3.32"
     "@types/react-dom": "npm:^18.3.7"
     "@typescript/native": "npm:typescript@^7.0.2"
@@ -369,12 +369,12 @@ __metadata:
     "@wordpress/router": "catalog:"
     "@wordpress/url": "catalog:"
     clsx: "npm:^2.1.1"
-    colord: "npm:2.9.4"
+    colord: "npm:2.14.1"
     deepmerge: "npm:^4.3.1"
     fast-average-color: "npm:^9.6.0"
     history: "npm:^5.3.0"
     i18n-calypso: "workspace:^"
-    oxc-parser: "npm:^0.152.0"
+    oxc-parser: "npm:^0.162.0"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-router-dom: "npm:7.18.7"
@@ -398,7 +398,7 @@ __metadata:
     "@wordpress/api-fetch": "catalog:"
     autoprefixer: "npm:^10.4.0"
     marked: "npm:^16.4.2"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
@@ -460,12 +460,11 @@ __metadata:
     "@vitejs/plugin-react": "npm:^6.3.1"
     "@wordpress/i18n": "catalog:"
     autoprefixer: "npm:^10.4.0"
-    class-variance-authority: "npm:^0.7.1"
     clsx: "npm:^2.1.1"
     jsdom: "npm:^26.1.0"
     marked: "npm:^16.4.2"
     motion: "npm:^12.23.12"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-markdown: "npm:^10.1.0"
@@ -473,7 +472,7 @@ __metadata:
     storybook: "npm:^11.0.4"
     typescript: "npm:@typescript/typescript6@^6.0.2"
     unified: "npm:^11.0.5"
-    use-debounce: "npm:^10.0.6"
+    use-debounce: "npm:^10.1.1"
     vite: "npm:^8.3.8"
     vite-plugin-lib-inject-css: "npm:^2.2.2"
     vitest: "npm:^5.1.2"
@@ -626,7 +625,7 @@ __metadata:
     i18n-calypso: "workspace:^"
     moment: "npm:^2.31.0"
     path-browserify: "npm:^1.0.1"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     prop-types: "npm:^15.8.1"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
@@ -662,7 +661,7 @@ __metadata:
     react-dom: "npm:^18.3.1"
     tslib: "npm:^2.8.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    utility-types: "npm:^3.10.0"
+    utility-types: "npm:^3.11.0"
     wpcom-proxy-request: "workspace:^"
   peerDependencies:
     debug: ^4.4.3
@@ -757,7 +756,7 @@ __metadata:
     css-minimizer-webpack-plugin: "npm:^8.0.0"
     gettext-parser: "npm:^6.0.0"
     mini-css-extract-plugin: "npm:^2.10.2"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     postcss-custom-properties: "npm:^12.1.11"
     postcss-loader: "npm:^8.2.2"
     sass: "npm:1.77.8"
@@ -790,11 +789,10 @@ __metadata:
     "@automattic/calypso-eslint-config": "workspace:^"
     "@automattic/calypso-typescript-config": "workspace:^"
     "@automattic/color-studio": "npm:^4.1.0"
-    "@types/chroma-js": "npm:^2.4.5"
     "@types/node": "npm:^24.19.4"
     "@wordpress/base-styles": "catalog:"
-    chroma-js: "npm:^2.6.0"
-    postcss: "npm:^8.5.34"
+    colord: "npm:^2.14.1"
+    postcss: "npm:^8.5.35"
     postcss-custom-properties: "npm:^12.1.11"
     sass: "npm:1.77.8"
     vite: "npm:^8.3.8"
@@ -841,8 +839,8 @@ __metadata:
     "@automattic/calypso-typescript-config": "workspace:^"
     "@automattic/languages": "workspace:^"
     "@automattic/zendesk-client": "workspace:^"
-    "@playwright/browser-chromium": "npm:1.57.0"
-    "@playwright/browser-firefox": "npm:1.57.0"
+    "@playwright/browser-chromium": "npm:1.66.0"
+    "@playwright/browser-firefox": "npm:1.66.0"
     "@types/node": "npm:^24.19.4"
     "@types/react": "npm:^19.3.3"
     "@types/totp-generator": "npm:^0.0.8"
@@ -850,9 +848,9 @@ __metadata:
     "@wordpress/i18n": "catalog:"
     asana-phrase: "npm:^0.0.8"
     chalk: "npm:^4.1.2"
-    mailosaur: "npm:^8.4.0"
+    mailosaur: "npm:^8.8.1"
     nock: "npm:^15.0.7"
-    playwright: "npm:1.57.0"
+    playwright: "npm:1.66.0"
     totp-generator: "npm:^0.0.14"
     tslib: "npm:^2.8.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
@@ -1049,6 +1047,7 @@ __metadata:
     "@typescript/native": "npm:typescript@^7.0.2"
     jsdom: "npm:^26.1.0"
     photon: "workspace:^"
+    tslib: "npm:^2.8.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
@@ -1133,8 +1132,8 @@ __metadata:
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
-    "@testing-library/user-event": "npm:^14.6.14"
-    "@types/canvas-confetti": "npm:^1.6.0"
+    "@testing-library/user-event": "npm:^14.6.15"
+    "@types/canvas-confetti": "npm:^1.9.0"
     "@types/node": "npm:^24.19.4"
     "@types/react": "npm:^19.3.3"
     "@typescript/native": "npm:typescript@^7.0.2"
@@ -1151,15 +1150,15 @@ __metadata:
     "@wordpress/ui": "catalog:"
     "@wordpress/url": "catalog:"
     "@wordpress/warning": "npm:4.3.0"
-    canvas-confetti: "npm:^1.6.0"
+    canvas-confetti: "npm:^1.9.4"
     clsx: "npm:^2.1.1"
-    colord: "npm:2.9.4"
+    colord: "npm:2.14.1"
     debug: "npm:^4.4.3"
     fast-deep-equal: "npm:^3.1.3"
     gridicons: "npm:^3.4.3"
     i18n-calypso: "workspace:^"
     jsdom: "npm:^26.1.0"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     prop-types: "npm:^15.8.1"
     react: "npm:^18.3.1 || ^19.0.0"
     react-dom: "npm:^18.3.1 || ^19.0.0"
@@ -1168,7 +1167,7 @@ __metadata:
     storybook: "npm:^11.0.4"
     tslib: "npm:^2.8.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    utility-types: "npm:^3.10.0"
+    utility-types: "npm:^3.11.0"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.113.0"
@@ -1191,7 +1190,7 @@ __metadata:
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
-    "@testing-library/user-event": "npm:^14.6.14"
+    "@testing-library/user-event": "npm:^14.6.15"
     "@types/prop-types": "npm:^15.7.15"
     "@types/react": "npm:^19.3.3"
     "@typescript/native": "npm:typescript@^7.0.2"
@@ -1265,7 +1264,7 @@ __metadata:
     redux: "npm:^5.0.1"
     tslib: "npm:^2.8.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    utility-types: "npm:^3.10.0"
+    utility-types: "npm:^3.11.0"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
     wpcom-proxy-request: "workspace:^"
@@ -1310,7 +1309,7 @@ __metadata:
     i18n-calypso: "workspace:^"
     jsdom: "npm:^26.1.0"
     photon: "workspace:^"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-intersection-observer: "npm:^9.16.0"
@@ -1319,7 +1318,7 @@ __metadata:
     storybook: "npm:^11.0.4"
     tslib: "npm:^2.8.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    utility-types: "npm:^3.10.0"
+    utility-types: "npm:^3.11.0"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.113.0"
@@ -1400,7 +1399,7 @@ __metadata:
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
-    "@testing-library/user-event": "npm:^14.6.14"
+    "@testing-library/user-event": "npm:^14.6.15"
     "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/base-styles": "catalog:"
     "@wordpress/components": "catalog:"
@@ -1452,7 +1451,7 @@ __metadata:
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
-    "@testing-library/user-event": "npm:^14.6.14"
+    "@testing-library/user-event": "npm:^14.6.15"
     "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/components": "catalog:"
     "@wordpress/data": "catalog:"
@@ -1466,7 +1465,7 @@ __metadata:
     i18n-calypso: "workspace:^"
     jsdom: "npm:^26.1.0"
     moment: "npm:^2.31.0"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     qs: "npm:^6.17.1"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
@@ -1474,7 +1473,7 @@ __metadata:
     resize-observer-polyfill: "npm:^1.5.1"
     storybook: "npm:^11.0.4"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    use-debounce: "npm:^10.0.6"
+    use-debounce: "npm:^10.1.1"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.113.0"
@@ -1618,7 +1617,7 @@ __metadata:
     "@types/react": "npm:^19.3.3"
     "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/compose": "catalog:"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     react: "npm:^18.0.0 || ^19.0.0"
     react-dom: "npm:^18.0.0 || ^19.0.0"
     storybook: "npm:^11.0.4"
@@ -1709,7 +1708,7 @@ __metadata:
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
-    "@testing-library/user-event": "npm:^14.6.14"
+    "@testing-library/user-event": "npm:^14.6.15"
     "@types/prop-types": "npm:^15.7.15"
     "@types/smooch": "npm:^5.6.0"
     "@typescript/native": "npm:typescript@^7.0.2"
@@ -1730,17 +1729,17 @@ __metadata:
     "@wordpress/url": "catalog:"
     clsx: "npm:^2.1.1"
     history: "npm:^5.3.0"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     prop-types: "npm:^15.8.1"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
-    react-draggable: "npm:^4.4.6"
+    react-draggable: "npm:^4.7.2"
     react-router-dom: "npm:7.18.7"
     smooch: "npm:^5.7.20"
     storybook: "npm:^11.0.4"
     striptags: "npm:^3.2.0"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    use-debounce: "npm:^10.0.6"
+    use-debounce: "npm:^10.1.1"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
     wpcom-proxy-request: "workspace:^"
@@ -1756,7 +1755,6 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@automattic/i18n-utils@workspace:packages/i18n-utils"
   dependencies:
-    "@automattic/calypso-config": "workspace:^"
     "@automattic/calypso-eslint-config": "workspace:^"
     "@automattic/calypso-typescript-config": "workspace:^"
     "@automattic/calypso-url": "workspace:^"
@@ -1794,7 +1792,7 @@ __metadata:
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
-    "@testing-library/user-event": "npm:^14.6.14"
+    "@testing-library/user-event": "npm:^14.6.15"
     "@types/react": "npm:^18.3.32"
     "@types/react-dom": "npm:^18.3.7"
     "@typescript/native": "npm:typescript@^7.0.2"
@@ -1873,7 +1871,7 @@ __metadata:
     clsx: "npm:^2.1.1"
     debug: "npm:^4.4.3"
     jsdom: "npm:^26.1.0"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     tslib: "npm:^2.8.1"
@@ -1971,7 +1969,7 @@ __metadata:
     "@automattic/calypso-build": "workspace:^"
     "@automattic/calypso-typescript-config": "workspace:^"
     "@typescript/native": "npm:typescript@^7.0.2"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     redux: "npm:^5.0.1"
@@ -2003,7 +2001,7 @@ __metadata:
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
-    "@testing-library/user-event": "npm:^14.6.14"
+    "@testing-library/user-event": "npm:^14.6.15"
     "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/api-fetch": "catalog:"
     "@wordpress/base-styles": "catalog:"
@@ -2014,7 +2012,7 @@ __metadata:
     clsx: "npm:^2.1.1"
     msw: "npm:^2.1.7"
     msw-storybook-addon: "npm:2.0.7"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     social-logos: "npm:^3.4.4"
@@ -2114,7 +2112,7 @@ __metadata:
     "@automattic/wp-oxc-makepot": "workspace:^"
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/react": "npm:^16.3.3"
-    "@testing-library/user-event": "npm:^14.6.14"
+    "@testing-library/user-event": "npm:^14.6.15"
     "@wordpress/a11y": "catalog:"
     "@wordpress/components": "catalog:"
     "@wordpress/compose": "catalog:"
@@ -2131,7 +2129,7 @@ __metadata:
     debug: "npm:^4.4.3"
     html-webpack-plugin: "npm:^5.6.8"
     i18n-calypso: "workspace:^"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     postcss-custom-properties: "npm:^12.1.11"
     prop-types: "npm:^15.8.1"
     react: "npm:^18.3.1"
@@ -2181,8 +2179,7 @@ __metadata:
     "@wordpress/readable-js-assets-webpack-plugin": "catalog:"
     clsx: "npm:^2.1.1"
     moment: "npm:^2.31.0"
-    new-github-issue-url: "npm:^0.2.1"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     redux: "npm:^5.0.1"
@@ -2217,7 +2214,7 @@ __metadata:
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
-    "@testing-library/user-event": "npm:^14.6.14"
+    "@testing-library/user-event": "npm:^14.6.15"
     "@types/react": "npm:^18.3.32"
     "@types/smooch": "npm:^5.6.0"
     "@typescript/native": "npm:typescript@^7.0.2"
@@ -2274,11 +2271,11 @@ __metadata:
     "@automattic/number-formatters": "npm:^1.4.1"
     "@automattic/wp-oxc-makepot": "workspace:^"
     "@react-spring/web": "npm:10.1.2"
-    "@size-limit/file": "npm:^8.2.6"
+    "@size-limit/file": "npm:^14.3.0"
     "@tanstack/react-query": "npm:^5.83.0"
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/react": "npm:^16.3.3"
-    "@testing-library/user-event": "npm:^14.6.14"
+    "@testing-library/user-event": "npm:^14.6.15"
     "@visx/xychart": "npm:^4.0.0"
     "@wordpress/base-styles": "catalog:"
     "@wordpress/components": "catalog:"
@@ -2298,7 +2295,7 @@ __metadata:
     moment-timezone: "npm:^0.6.6"
     moment-timezone-data-webpack-plugin: "npm:^1.5.1"
     path-browserify: "npm:^1.0.1"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     postcss-prefix-selector: "npm:^1.16.1"
     postcss-selector-parser: "npm:^7.2.1"
     prop-types: "npm:^15.8.1"
@@ -2307,7 +2304,7 @@ __metadata:
     react-redux: "npm:^9.3.1"
     redux: "npm:^5.0.1"
     redux-thunk: "npm:^3.1.0"
-    size-limit: "npm:^8.2.6"
+    size-limit: "npm:^14.3.0"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.113.0"
@@ -2322,12 +2319,10 @@ __metadata:
   dependencies:
     "@automattic/calypso-typescript-config": "workspace:^"
     "@typescript/native": "npm:typescript@^7.0.2"
-    "@wordpress/components": "catalog:"
     "@wordpress/compose": "catalog:"
     "@wordpress/data": "catalog:"
     "@wordpress/i18n": "catalog:"
     "@wordpress/icons": "catalog:"
-    "@wordpress/private-apis": "catalog:"
     "@wordpress/ui": "catalog:"
     react: "npm:^18.3.1 || ^19.0.0"
     react-dom: "npm:^18.3.1 || ^19.0.0"
@@ -2360,7 +2355,7 @@ __metadata:
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
-    "@testing-library/user-event": "npm:^14.6.14"
+    "@testing-library/user-event": "npm:^14.6.15"
     "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/base-styles": "catalog:"
     "@wordpress/components": "catalog:"
@@ -2420,7 +2415,7 @@ __metadata:
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
-    "@testing-library/user-event": "npm:^14.6.14"
+    "@testing-library/user-event": "npm:^14.6.15"
     "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/components": "catalog:"
     "@wordpress/data": "catalog:"
@@ -2434,7 +2429,7 @@ __metadata:
     i18n-calypso: "workspace:^"
     msw: "npm:^2.2.14"
     msw-storybook-addon: "npm:^2.0.7"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     react: "npm:^18.3.1 || ^19.0.0"
     react-dom: "npm:^18.3.1 || ^19.0.0"
     react-redux: "npm:^9.3.1"
@@ -2482,7 +2477,7 @@ __metadata:
     "@wordpress/components": "catalog:"
     clsx: "npm:^2.1.1"
     jsdom: "npm:^26.1.0"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     react: "npm:^18.3.1 || ^19.0.0"
     react-dom: "npm:^18.3.1 || ^19.0.0"
     react-modal: "npm:^3.16.3"
@@ -2523,7 +2518,7 @@ __metadata:
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
-    "@testing-library/user-event": "npm:^14.6.14"
+    "@testing-library/user-event": "npm:^14.6.15"
     "@types/react": "npm:^19.3.3"
     "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/base-styles": "catalog:"
@@ -2536,7 +2531,7 @@ __metadata:
     clsx: "npm:^2.1.1"
     fuse.js: "npm:^6.6.2"
     jsdom: "npm:^26.1.0"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     redux: "npm:^5.0.1"
@@ -2584,7 +2579,7 @@ __metadata:
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
-    "@testing-library/user-event": "npm:^14.6.14"
+    "@testing-library/user-event": "npm:^14.6.15"
     "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/base-styles": "catalog:"
     "@wordpress/components": "catalog:"
@@ -2593,9 +2588,9 @@ __metadata:
     "@wordpress/html-entities": "catalog:"
     "@wordpress/i18n": "catalog:"
     "@wordpress/icons": "catalog:"
-    canvas-confetti: "npm:^1.6.0"
+    canvas-confetti: "npm:^1.9.4"
     jsdom: "npm:^26.1.0"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     storybook: "npm:^11.0.4"
@@ -2821,12 +2816,12 @@ __metadata:
     "@automattic/calypso-storybook": "workspace:^"
     "@automattic/calypso-typescript-config": "workspace:^"
     "@base-ui/react": "npm:^1.9.0"
-    "@microsoft/api-extractor": "npm:^7.60.2"
+    "@microsoft/api-extractor": "npm:^7.61.0"
     "@storybook/react": "npm:^11.0.4"
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
-    "@testing-library/user-event": "npm:^14.6.14"
+    "@testing-library/user-event": "npm:^14.6.15"
     "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/base-styles": "npm:15.2.0"
     "@wordpress/element": "catalog:"
@@ -2839,7 +2834,7 @@ __metadata:
     esbuild: "npm:^0.28.2"
     esbuild-sass-plugin: "npm:^3.7.0"
     jsdom: "npm:^26.1.0"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     postcss-modules: "npm:^6.0.1"
     react: "npm:^18.3.1 || ^19.0.0"
     react-day-picker: "npm:^9.14.0"
@@ -2897,7 +2892,7 @@ __metadata:
     css-loader: "npm:^7.1.5"
     eslint: "npm:^10.16.0"
     jsdom: "npm:^26.1.0"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     react: "npm:^18.3.1 || ^19.0.0"
     react-dom: "npm:^18.3.1 || ^19.0.0"
     sass-embedded: "npm:^1.109.0"
@@ -2980,10 +2975,10 @@ __metadata:
     "@automattic/calypso-eslint-config": "workspace:^"
     "@automattic/calypso-typescript-config": "workspace:^"
     commander: "npm:^5.1.0"
-    gettext-parser: "npm:^4.0.3"
+    gettext-parser: "npm:^4.2.0"
     glob: "npm:^14.0.9"
     i18n-calypso: "workspace:^"
-    oxc-parser: "npm:^0.152.0"
+    oxc-parser: "npm:^0.162.0"
     react: "npm:^18.3.1"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
@@ -3027,7 +3022,7 @@ __metadata:
     clsx: "npm:^2.1.1"
     debug: "npm:^4.4.3"
     fast-deep-equal: "npm:^3.1.3"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     redux: "npm:^5.0.1"
@@ -3063,7 +3058,7 @@ __metadata:
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
-    "@testing-library/user-event": "npm:^14.6.14"
+    "@testing-library/user-event": "npm:^14.6.15"
     "@types/prop-types": "npm:^15.7.15"
     "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/components": "catalog:"
@@ -3072,7 +3067,7 @@ __metadata:
     "@wordpress/react-i18n": "catalog:"
     debug: "npm:^4.4.3"
     i18n-calypso: "workspace:^"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     prop-types: "npm:^15.8.1"
     react: "npm:^18.3.1 || ^19.0.0"
     react-dom: "npm:^18.3.1"
@@ -6221,37 +6216,37 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@microsoft/api-extractor-model@npm:7.33.17":
-  version: 7.33.17
-  resolution: "@microsoft/api-extractor-model@npm:7.33.17"
+"@microsoft/api-extractor-model@npm:7.33.18":
+  version: 7.33.18
+  resolution: "@microsoft/api-extractor-model@npm:7.33.18"
   dependencies:
     "@microsoft/tsdoc": "npm:~0.17.0"
     "@microsoft/tsdoc-config": "npm:~0.18.2"
-    "@rushstack/node-core-library": "npm:5.25.3"
-  checksum: 10c0/0f35f5ea8e9cbacc16dcd3067e61e21bae15c7df5c281c33e8ad19d91836deac59c3263ec449c62f90ec124715f8dc5ff1d38a480ddb4b4b92862e91fa26b93c
+    "@rushstack/node-core-library": "npm:5.25.4"
+  checksum: 10c0/bb7ae8c11916376e48e5db417de47320cee70b0abae8937d04007da54644f868776e00229f89bd650c53ea74aa66d3e277babbf95bfe218bbcfb15aac132ecc5
   languageName: node
   linkType: hard
 
-"@microsoft/api-extractor@npm:^7.60.2":
-  version: 7.60.2
-  resolution: "@microsoft/api-extractor@npm:7.60.2"
+"@microsoft/api-extractor@npm:^7.61.0":
+  version: 7.61.0
+  resolution: "@microsoft/api-extractor@npm:7.61.0"
   dependencies:
-    "@microsoft/api-extractor-model": "npm:7.33.17"
+    "@microsoft/api-extractor-model": "npm:7.33.18"
     "@microsoft/tsdoc": "npm:~0.17.0"
     "@microsoft/tsdoc-config": "npm:~0.18.2"
-    "@rushstack/node-core-library": "npm:5.25.3"
+    "@rushstack/node-core-library": "npm:5.25.4"
     "@rushstack/rig-package": "npm:0.7.4"
-    "@rushstack/terminal": "npm:0.24.9"
-    "@rushstack/ts-command-line": "npm:5.3.19"
+    "@rushstack/terminal": "npm:0.24.10"
+    "@rushstack/ts-command-line": "npm:5.3.20"
     diff: "npm:~8.0.2"
-    minimatch: "npm:10.2.3"
+    minimatch: "npm:~11.0.9"
     resolve: "npm:~1.22.1"
     semver: "npm:~7.7.4"
     source-map: "npm:~0.6.1"
     typescript: "npm:6.0.3"
   bin:
     api-extractor: bin/api-extractor
-  checksum: 10c0/270eaf08abbbb3a98507c2fe124bcf263640d4ebe200c057a1610a062ed7e2f58cb8dba4075797408f77e921d865d54ff298279a3bb4dd4f7b4f004f4863ce21
+  checksum: 10c0/1a30af82c7356c9825cd1a033ffa060073631053cf8ddf415ad81c5f237f454533c2884c75903cdf960c3c5139dbcf9137edd8560f3ec043683ca11323fcbc1a
   languageName: node
   linkType: hard
 
@@ -6433,13 +6428,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-android-arm-eabi@npm:0.152.0":
-  version: 0.152.0
-  resolution: "@oxc-parser/binding-android-arm-eabi@npm:0.152.0"
-  conditions: os=android & cpu=arm
-  languageName: node
-  linkType: hard
-
 "@oxc-parser/binding-android-arm-eabi@npm:0.155.0":
   version: 0.155.0
   resolution: "@oxc-parser/binding-android-arm-eabi@npm:0.155.0"
@@ -6447,10 +6435,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-android-arm64@npm:0.152.0":
-  version: 0.152.0
-  resolution: "@oxc-parser/binding-android-arm64@npm:0.152.0"
-  conditions: os=android & cpu=arm64
+"@oxc-parser/binding-android-arm-eabi@npm:0.162.0":
+  version: 0.162.0
+  resolution: "@oxc-parser/binding-android-arm-eabi@npm:0.162.0"
+  conditions: os=android & cpu=arm
   languageName: node
   linkType: hard
 
@@ -6461,10 +6449,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-darwin-arm64@npm:0.152.0":
-  version: 0.152.0
-  resolution: "@oxc-parser/binding-darwin-arm64@npm:0.152.0"
-  conditions: os=darwin & cpu=arm64
+"@oxc-parser/binding-android-arm64@npm:0.162.0":
+  version: 0.162.0
+  resolution: "@oxc-parser/binding-android-arm64@npm:0.162.0"
+  conditions: os=android & cpu=arm64
   languageName: node
   linkType: hard
 
@@ -6475,10 +6463,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-darwin-x64@npm:0.152.0":
-  version: 0.152.0
-  resolution: "@oxc-parser/binding-darwin-x64@npm:0.152.0"
-  conditions: os=darwin & cpu=x64
+"@oxc-parser/binding-darwin-arm64@npm:0.162.0":
+  version: 0.162.0
+  resolution: "@oxc-parser/binding-darwin-arm64@npm:0.162.0"
+  conditions: os=darwin & cpu=arm64
   languageName: node
   linkType: hard
 
@@ -6489,10 +6477,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-freebsd-x64@npm:0.152.0":
-  version: 0.152.0
-  resolution: "@oxc-parser/binding-freebsd-x64@npm:0.152.0"
-  conditions: os=freebsd & cpu=x64
+"@oxc-parser/binding-darwin-x64@npm:0.162.0":
+  version: 0.162.0
+  resolution: "@oxc-parser/binding-darwin-x64@npm:0.162.0"
+  conditions: os=darwin & cpu=x64
   languageName: node
   linkType: hard
 
@@ -6503,10 +6491,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-linux-arm-gnueabihf@npm:0.152.0":
-  version: 0.152.0
-  resolution: "@oxc-parser/binding-linux-arm-gnueabihf@npm:0.152.0"
-  conditions: os=linux & cpu=arm
+"@oxc-parser/binding-freebsd-x64@npm:0.162.0":
+  version: 0.162.0
+  resolution: "@oxc-parser/binding-freebsd-x64@npm:0.162.0"
+  conditions: os=freebsd & cpu=x64
   languageName: node
   linkType: hard
 
@@ -6517,9 +6505,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-linux-arm-musleabihf@npm:0.152.0":
-  version: 0.152.0
-  resolution: "@oxc-parser/binding-linux-arm-musleabihf@npm:0.152.0"
+"@oxc-parser/binding-linux-arm-gnueabihf@npm:0.162.0":
+  version: 0.162.0
+  resolution: "@oxc-parser/binding-linux-arm-gnueabihf@npm:0.162.0"
   conditions: os=linux & cpu=arm
   languageName: node
   linkType: hard
@@ -6531,10 +6519,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-linux-arm64-gnu@npm:0.152.0":
-  version: 0.152.0
-  resolution: "@oxc-parser/binding-linux-arm64-gnu@npm:0.152.0"
-  conditions: os=linux & cpu=arm64 & libc=glibc
+"@oxc-parser/binding-linux-arm-musleabihf@npm:0.162.0":
+  version: 0.162.0
+  resolution: "@oxc-parser/binding-linux-arm-musleabihf@npm:0.162.0"
+  conditions: os=linux & cpu=arm
   languageName: node
   linkType: hard
 
@@ -6545,10 +6533,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-linux-arm64-musl@npm:0.152.0":
-  version: 0.152.0
-  resolution: "@oxc-parser/binding-linux-arm64-musl@npm:0.152.0"
-  conditions: os=linux & cpu=arm64 & libc=musl
+"@oxc-parser/binding-linux-arm64-gnu@npm:0.162.0":
+  version: 0.162.0
+  resolution: "@oxc-parser/binding-linux-arm64-gnu@npm:0.162.0"
+  conditions: os=linux & cpu=arm64 & libc=glibc
   languageName: node
   linkType: hard
 
@@ -6559,10 +6547,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-linux-ppc64-gnu@npm:0.152.0":
-  version: 0.152.0
-  resolution: "@oxc-parser/binding-linux-ppc64-gnu@npm:0.152.0"
-  conditions: os=linux & cpu=ppc64 & libc=glibc
+"@oxc-parser/binding-linux-arm64-musl@npm:0.162.0":
+  version: 0.162.0
+  resolution: "@oxc-parser/binding-linux-arm64-musl@npm:0.162.0"
+  conditions: os=linux & cpu=arm64 & libc=musl
   languageName: node
   linkType: hard
 
@@ -6573,10 +6561,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-linux-riscv64-gnu@npm:0.152.0":
-  version: 0.152.0
-  resolution: "@oxc-parser/binding-linux-riscv64-gnu@npm:0.152.0"
-  conditions: os=linux & cpu=riscv64 & libc=glibc
+"@oxc-parser/binding-linux-ppc64-gnu@npm:0.162.0":
+  version: 0.162.0
+  resolution: "@oxc-parser/binding-linux-ppc64-gnu@npm:0.162.0"
+  conditions: os=linux & cpu=ppc64 & libc=glibc
   languageName: node
   linkType: hard
 
@@ -6587,10 +6575,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-linux-riscv64-musl@npm:0.152.0":
-  version: 0.152.0
-  resolution: "@oxc-parser/binding-linux-riscv64-musl@npm:0.152.0"
-  conditions: os=linux & cpu=riscv64 & libc=musl
+"@oxc-parser/binding-linux-riscv64-gnu@npm:0.162.0":
+  version: 0.162.0
+  resolution: "@oxc-parser/binding-linux-riscv64-gnu@npm:0.162.0"
+  conditions: os=linux & cpu=riscv64 & libc=glibc
   languageName: node
   linkType: hard
 
@@ -6601,10 +6589,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-linux-s390x-gnu@npm:0.152.0":
-  version: 0.152.0
-  resolution: "@oxc-parser/binding-linux-s390x-gnu@npm:0.152.0"
-  conditions: os=linux & cpu=s390x & libc=glibc
+"@oxc-parser/binding-linux-riscv64-musl@npm:0.162.0":
+  version: 0.162.0
+  resolution: "@oxc-parser/binding-linux-riscv64-musl@npm:0.162.0"
+  conditions: os=linux & cpu=riscv64 & libc=musl
   languageName: node
   linkType: hard
 
@@ -6615,10 +6603,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-linux-x64-gnu@npm:0.152.0":
-  version: 0.152.0
-  resolution: "@oxc-parser/binding-linux-x64-gnu@npm:0.152.0"
-  conditions: os=linux & cpu=x64 & libc=glibc
+"@oxc-parser/binding-linux-s390x-gnu@npm:0.162.0":
+  version: 0.162.0
+  resolution: "@oxc-parser/binding-linux-s390x-gnu@npm:0.162.0"
+  conditions: os=linux & cpu=s390x & libc=glibc
   languageName: node
   linkType: hard
 
@@ -6629,10 +6617,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-linux-x64-musl@npm:0.152.0":
-  version: 0.152.0
-  resolution: "@oxc-parser/binding-linux-x64-musl@npm:0.152.0"
-  conditions: os=linux & cpu=x64 & libc=musl
+"@oxc-parser/binding-linux-x64-gnu@npm:0.162.0":
+  version: 0.162.0
+  resolution: "@oxc-parser/binding-linux-x64-gnu@npm:0.162.0"
+  conditions: os=linux & cpu=x64 & libc=glibc
   languageName: node
   linkType: hard
 
@@ -6643,10 +6631,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-openharmony-arm64@npm:0.152.0":
-  version: 0.152.0
-  resolution: "@oxc-parser/binding-openharmony-arm64@npm:0.152.0"
-  conditions: os=openharmony & cpu=arm64
+"@oxc-parser/binding-linux-x64-musl@npm:0.162.0":
+  version: 0.162.0
+  resolution: "@oxc-parser/binding-linux-x64-musl@npm:0.162.0"
+  conditions: os=linux & cpu=x64 & libc=musl
   languageName: node
   linkType: hard
 
@@ -6657,10 +6645,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-win32-arm64-msvc@npm:0.152.0":
-  version: 0.152.0
-  resolution: "@oxc-parser/binding-win32-arm64-msvc@npm:0.152.0"
-  conditions: os=win32 & cpu=arm64
+"@oxc-parser/binding-openharmony-arm64@npm:0.162.0":
+  version: 0.162.0
+  resolution: "@oxc-parser/binding-openharmony-arm64@npm:0.162.0"
+  conditions: os=openharmony & cpu=arm64
   languageName: node
   linkType: hard
 
@@ -6671,10 +6659,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-win32-ia32-msvc@npm:0.152.0":
-  version: 0.152.0
-  resolution: "@oxc-parser/binding-win32-ia32-msvc@npm:0.152.0"
-  conditions: os=win32 & cpu=ia32
+"@oxc-parser/binding-win32-arm64-msvc@npm:0.162.0":
+  version: 0.162.0
+  resolution: "@oxc-parser/binding-win32-arm64-msvc@npm:0.162.0"
+  conditions: os=win32 & cpu=arm64
   languageName: node
   linkType: hard
 
@@ -6685,16 +6673,23 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-win32-x64-msvc@npm:0.152.0":
-  version: 0.152.0
-  resolution: "@oxc-parser/binding-win32-x64-msvc@npm:0.152.0"
-  conditions: os=win32 & cpu=x64
+"@oxc-parser/binding-win32-ia32-msvc@npm:0.162.0":
+  version: 0.162.0
+  resolution: "@oxc-parser/binding-win32-ia32-msvc@npm:0.162.0"
+  conditions: os=win32 & cpu=ia32
   languageName: node
   linkType: hard
 
 "@oxc-parser/binding-win32-x64-msvc@npm:0.155.0":
   version: 0.155.0
   resolution: "@oxc-parser/binding-win32-x64-msvc@npm:0.155.0"
+  conditions: os=win32 & cpu=x64
+  languageName: node
+  linkType: hard
+
+"@oxc-parser/binding-win32-x64-msvc@npm:0.162.0":
+  version: 0.162.0
+  resolution: "@oxc-parser/binding-win32-x64-msvc@npm:0.162.0"
   conditions: os=win32 & cpu=x64
   languageName: node
   linkType: hard
@@ -6706,17 +6701,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-project/types@npm:^0.152.0":
-  version: 0.152.0
-  resolution: "@oxc-project/types@npm:0.152.0"
-  checksum: 10c0/5958369f7a2d9fb1f8061ab3aa1abf9b3565cc8895e7e8b3800cd08b6d8077d7ddb4e383ff472811a63302954170a2a52c60fcd7cca38e416910c5f39861d0db
-  languageName: node
-  linkType: hard
-
 "@oxc-project/types@npm:^0.155.0":
   version: 0.155.0
   resolution: "@oxc-project/types@npm:0.155.0"
   checksum: 10c0/07227fb2c2e03b07453129f2407b49b165eadaa679a34dad68e0b0526420506cea223431807983413f6968053de873c13b05d3978a9a43cabb3999ca97ba2ec5
+  languageName: node
+  linkType: hard
+
+"@oxc-project/types@npm:^0.162.0":
+  version: 0.162.0
+  resolution: "@oxc-project/types@npm:0.162.0"
+  checksum: 10c0/c56abc0bb0c12f45d29451e95da4b3fe0e14a361d5b6ff4cdc7e3ad4aebf5a4c9e2a3f9ca1e412059b15c7e4ac7fa6f6c1d3bfafa49e9604c202eb34a90bbad3
   languageName: node
   linkType: hard
 
@@ -7125,32 +7120,32 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@playwright/browser-chromium@npm:1.57.0":
-  version: 1.57.0
-  resolution: "@playwright/browser-chromium@npm:1.57.0"
+"@playwright/browser-chromium@npm:1.66.0":
+  version: 1.66.0
+  resolution: "@playwright/browser-chromium@npm:1.66.0"
   dependencies:
-    playwright-core: "npm:1.57.0"
-  checksum: 10c0/a997fb094279b26ff954cb1099ad28c32853e0259b129dc040af75f1eebf1b9aa25957b27e5c7b1f52a70c791944024bcb95139729ac3b9e4a9a033f6420e1ab
+    playwright-core: "npm:1.66.0"
+  checksum: 10c0/6bab397da1765bbf10cb3e8da6bee1b35739d51a3f7ae31230f85f6af800c3b19ded06a2d3b38662b5dd6caeab521b1be477ccff04856d84f1b82534622539d5
   languageName: node
   linkType: hard
 
-"@playwright/browser-firefox@npm:1.57.0":
-  version: 1.57.0
-  resolution: "@playwright/browser-firefox@npm:1.57.0"
+"@playwright/browser-firefox@npm:1.66.0":
+  version: 1.66.0
+  resolution: "@playwright/browser-firefox@npm:1.66.0"
   dependencies:
-    playwright-core: "npm:1.57.0"
-  checksum: 10c0/11fd8978e2a5e4d939f00ea7d989a78c452828cdac16dc3703bb7b9e07c7fdc4657857de73f3bf00c0f13c51e2582ccb7eb21b03e3da262e6006cc8e7ed783bf
+    playwright-core: "npm:1.66.0"
+  checksum: 10c0/5e2d83ba297cc25a0d490ef4d21f7bce3b773a83c4bbfd75e6decc1d8d4c8a0d108006fc99182d5993e1883cfda78bc8914414f255ab187e7767587c45266d3d
   languageName: node
   linkType: hard
 
-"@playwright/test@npm:1.57.0":
-  version: 1.57.0
-  resolution: "@playwright/test@npm:1.57.0"
+"@playwright/test@npm:1.66.0":
+  version: 1.66.0
+  resolution: "@playwright/test@npm:1.66.0"
   dependencies:
-    playwright: "npm:1.57.0"
+    playwright: "npm:1.66.0"
   bin:
     playwright: cli.js
-  checksum: 10c0/35ba4b28be72bf0a53e33dbb11c6cff848fb9a37f49e893ce63a90675b5291ec29a1ba82c8a3b043abaead129400f0589623e9ace2e6a1c8eaa409721ecc3774
+  checksum: 10c0/506a1a4d4edced164783399aa92238cd71bca78ad8d420f29c2cdb4708ca670709e87f3ba31902fb9fc018060170d3fb0afc3e809531295cbdb92812ad853433
   languageName: node
   linkType: hard
 
@@ -8318,9 +8313,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rushstack/node-core-library@npm:5.25.3":
-  version: 5.25.3
-  resolution: "@rushstack/node-core-library@npm:5.25.3"
+"@rushstack/node-core-library@npm:5.25.4":
+  version: 5.25.4
+  resolution: "@rushstack/node-core-library@npm:5.25.4"
   dependencies:
     ajv: "npm:~8.20.0"
     ajv-draft-04: "npm:~1.0.0"
@@ -8335,7 +8330,7 @@ __metadata:
   peerDependenciesMeta:
     "@types/node":
       optional: true
-  checksum: 10c0/1c5d3aaf6bd32c7c5e6f9374cd7122479b2d05a60003734264778c8de660dd3733929b4f82da97580bcb3e84ccb3643ce45fe591e7ea353ffa430be372786310
+  checksum: 10c0/4c0b856e66c5dc8fd89aed98d7f18f7bdb28a7fa2321a6e03880273a1decfbdfbf4d903368adda3cb0b9712c007c545ca3383fb5233ed80647e84ce206ee1f36
   languageName: node
   linkType: hard
 
@@ -8361,11 +8356,11 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rushstack/terminal@npm:0.24.9":
-  version: 0.24.9
-  resolution: "@rushstack/terminal@npm:0.24.9"
+"@rushstack/terminal@npm:0.24.10":
+  version: 0.24.10
+  resolution: "@rushstack/terminal@npm:0.24.10"
   dependencies:
-    "@rushstack/node-core-library": "npm:5.25.3"
+    "@rushstack/node-core-library": "npm:5.25.4"
     "@rushstack/problem-matcher": "npm:0.2.1"
     supports-color: "npm:~8.1.1"
   peerDependencies:
@@ -8373,19 +8368,19 @@ __metadata:
   peerDependenciesMeta:
     "@types/node":
       optional: true
-  checksum: 10c0/7899322bdf8cc1b429288f389b6ae14a27b6756df0ad28adb108c8054d9f2847b0190bbeecc8a199e3fcd6bf55b0430a88582cf05334dc44ed841ee14fc34895
+  checksum: 10c0/289973059e21d952e791416ce776ca42b0e73d17db567ab366243f0e957231a84c134cd15d71c38e0483ed957a5d43ee3f67112e17e1dc17efa1a52b1cbec8ba
   languageName: node
   linkType: hard
 
-"@rushstack/ts-command-line@npm:5.3.19":
-  version: 5.3.19
-  resolution: "@rushstack/ts-command-line@npm:5.3.19"
+"@rushstack/ts-command-line@npm:5.3.20":
+  version: 5.3.20
+  resolution: "@rushstack/ts-command-line@npm:5.3.20"
   dependencies:
-    "@rushstack/terminal": "npm:0.24.9"
+    "@rushstack/terminal": "npm:0.24.10"
     "@types/argparse": "npm:1.0.38"
     argparse: "npm:~1.0.9"
     string-argv: "npm:~0.3.1"
-  checksum: 10c0/58c199f6bd89671bbfb4c4999feff7692d28b1870a9a08640c9bffb9cd547d042598b4e70df3e8c25a156d244e300f0ad0a79e3865d8a2f15b29cd2f80317317
+  checksum: 10c0/588d65a3201e2127b64b4005c15880f40c506fd822f41f489ec363ea1d214d9471492ae27800d54e833f0393ce3b6e20d9fa29af053b8fafdda5eb25fe654873
   languageName: node
   linkType: hard
 
@@ -8499,14 +8494,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@size-limit/file@npm:^8.2.6":
-  version: 8.2.6
-  resolution: "@size-limit/file@npm:8.2.6"
-  dependencies:
-    semver: "npm:7.5.3"
+"@size-limit/file@npm:^14.3.0":
+  version: 14.3.0
+  resolution: "@size-limit/file@npm:14.3.0"
   peerDependencies:
-    size-limit: 8.2.6
-  checksum: 10c0/45f1fa419d1024ec594d9784ad8af28d0bb396502031f05889da74e6d0a249be4a1659efa1124a44bf2332ca9902115ba831638ab61f464488d83f423dd5264f
+    size-limit: 14.3.0
+  checksum: 10c0/65a7e7e1ab06e51598c64334a29472f902f318a7806d639a9e5bdac7612871a45cfc4399fea3e69cff13ebf70d4cf538acf0571acb3605eb380225244bcee26e
   languageName: node
   linkType: hard
 
@@ -9170,12 +9163,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@testing-library/user-event@npm:^14.6.14":
-  version: 14.6.14
-  resolution: "@testing-library/user-event@npm:14.6.14"
+"@testing-library/user-event@npm:^14.6.15":
+  version: 14.6.15
+  resolution: "@testing-library/user-event@npm:14.6.15"
   peerDependencies:
     "@testing-library/dom": ">=7.21.4"
-  checksum: 10c0/98eb0926471aa6c5db751d7338aa5f64cd92281499be54fa7208a49a86c150f8c0fdf38112af9b3c05cc40d2e0f9eaa2f3351e6fef285b36d2cfd8ca24b01b57
+  checksum: 10c0/2575772f3a554c1e54dc1b4e5830d7798a7b755921b6f0fbf98b728bba9a00e37a99decd7ade0efc31311dd59a3ab9c028ddc70e538f77b2f0cea3c0212dc4cb
   languageName: node
   linkType: hard
 
@@ -9224,10 +9217,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/canvas-confetti@npm:^1.6.0":
-  version: 1.6.0
-  resolution: "@types/canvas-confetti@npm:1.6.0"
-  checksum: 10c0/54e43781be2928233b6babfc0962fe30c625011cb91bd0826bceb7ddc2a3eb2c2333e4cc7e08c3bd52641e7fc2df5e1cc104ae905ff221625273375a7ae5e36d
+"@types/canvas-confetti@npm:^1.9.0":
+  version: 1.9.0
+  resolution: "@types/canvas-confetti@npm:1.9.0"
+  checksum: 10c0/ffe2c674d466b8e13472c81ab2a97056f3433fd40a3513dbc1bb76764e4e7c3ff0a2a58d37b16ea6a245c831077c553db321b069dda6572eab59f2be61137b2e
   languageName: node
   linkType: hard
 
@@ -9238,13 +9231,6 @@ __metadata:
     "@types/deep-eql": "npm:*"
     assertion-error: "npm:^2.0.1"
   checksum: 10c0/e0ef1de3b6f8045a5e473e867c8565788c444271409d155588504840ad1a53611011f85072188c2833941189400228c1745d78323dac13fcede9c2b28bacfb2f
-  languageName: node
-  linkType: hard
-
-"@types/chroma-js@npm:^2.4.5":
-  version: 2.4.5
-  resolution: "@types/chroma-js@npm:2.4.5"
-  checksum: 10c0/2860bb40e29bc034464324c53291164d5a665edb6a3f7adff80ef968fe468f3484435a9b7a3735874e979bfd189d026989d9aa6743cb8a7ca0d99b64555904b3
   languageName: node
   linkType: hard
 
@@ -9898,196 +9884,105 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@typescript-eslint/eslint-plugin@npm:8.74.0":
-  version: 8.74.0
-  resolution: "@typescript-eslint/eslint-plugin@npm:8.74.0"
+"@typescript-eslint/eslint-plugin@npm:8.76.0, @typescript-eslint/eslint-plugin@npm:^8.75.0":
+  version: 8.76.0
+  resolution: "@typescript-eslint/eslint-plugin@npm:8.76.0"
   dependencies:
     "@eslint-community/regexpp": "npm:^4.12.2"
-    "@typescript-eslint/scope-manager": "npm:8.74.0"
-    "@typescript-eslint/type-utils": "npm:8.74.0"
-    "@typescript-eslint/utils": "npm:8.74.0"
-    "@typescript-eslint/visitor-keys": "npm:8.74.0"
+    "@typescript-eslint/scope-manager": "npm:8.76.0"
+    "@typescript-eslint/type-utils": "npm:8.76.0"
+    "@typescript-eslint/utils": "npm:8.76.0"
+    "@typescript-eslint/visitor-keys": "npm:8.76.0"
     ignore: "npm:^7.0.5"
     natural-compare: "npm:^1.4.0"
     ts-api-utils: "npm:^2.5.0"
   peerDependencies:
-    "@typescript-eslint/parser": ^8.74.0
+    "@typescript-eslint/parser": ^8.76.0
     eslint: ^8.57.0 || ^9.0.0 || ^10.0.0
     typescript: ">=4.8.4 <6.1.0"
-  checksum: 10c0/dd59788326d9dbb2b204a4ac55fcb6980fe90e94d6fb50e9ff6dd1538a481749b36e78dbd66825b66c63179ce87a1c583251d65f95ef5a40ef50273f2993c9b1
+  checksum: 10c0/8161ed459aa5465eff67f6d6e2c1e5feadceb7e34f09cb7719c98c821f69f1fafff705726cce3cae612453cde0f447a4e52fe0f76030da69dfedd76a38694408
   languageName: node
   linkType: hard
 
-"@typescript-eslint/eslint-plugin@npm:^8.75.0":
-  version: 8.75.0
-  resolution: "@typescript-eslint/eslint-plugin@npm:8.75.0"
+"@typescript-eslint/parser@npm:8.76.0, @typescript-eslint/parser@npm:^8.75.0":
+  version: 8.76.0
+  resolution: "@typescript-eslint/parser@npm:8.76.0"
   dependencies:
-    "@eslint-community/regexpp": "npm:^4.12.2"
-    "@typescript-eslint/scope-manager": "npm:8.75.0"
-    "@typescript-eslint/type-utils": "npm:8.75.0"
-    "@typescript-eslint/utils": "npm:8.75.0"
-    "@typescript-eslint/visitor-keys": "npm:8.75.0"
-    ignore: "npm:^7.0.5"
-    natural-compare: "npm:^1.4.0"
-    ts-api-utils: "npm:^2.5.0"
-  peerDependencies:
-    "@typescript-eslint/parser": ^8.75.0
-    eslint: ^8.57.0 || ^9.0.0 || ^10.0.0
-    typescript: ">=4.8.4 <6.1.0"
-  checksum: 10c0/8742ec29b0027773c5055bc4d22fb28eba664fff8d8a7b0955a2157a6ca90d9a18e5b1ba733980d997ba6fafdd17ffb0de2bf999335d1503edb4b8bc3b2cd94f
-  languageName: node
-  linkType: hard
-
-"@typescript-eslint/parser@npm:8.74.0":
-  version: 8.74.0
-  resolution: "@typescript-eslint/parser@npm:8.74.0"
-  dependencies:
-    "@typescript-eslint/scope-manager": "npm:8.74.0"
-    "@typescript-eslint/types": "npm:8.74.0"
-    "@typescript-eslint/typescript-estree": "npm:8.74.0"
-    "@typescript-eslint/visitor-keys": "npm:8.74.0"
+    "@typescript-eslint/scope-manager": "npm:8.76.0"
+    "@typescript-eslint/types": "npm:8.76.0"
+    "@typescript-eslint/typescript-estree": "npm:8.76.0"
+    "@typescript-eslint/visitor-keys": "npm:8.76.0"
     debug: "npm:^4.4.3"
   peerDependencies:
     eslint: ^8.57.0 || ^9.0.0 || ^10.0.0
     typescript: ">=4.8.4 <6.1.0"
-  checksum: 10c0/76f117f7a241c9b362d64e9a17e741ed9c65a98605c58d4a1c197259c0bdce98d2999b3610d7cc45e2df8809caebfeae77a303f62c776c395dcebb7096144437
+  checksum: 10c0/5f2e1dd6868617a2ddede96a622d9ef2a7ad0a750553811174518ba35bdfa93c4309d19cb090e1c8b48ea219e99a207cf41f1b1378b25704f690f35af4b5dd7f
   languageName: node
   linkType: hard
 
-"@typescript-eslint/parser@npm:^8.75.0":
-  version: 8.75.0
-  resolution: "@typescript-eslint/parser@npm:8.75.0"
+"@typescript-eslint/project-service@npm:8.76.0":
+  version: 8.76.0
+  resolution: "@typescript-eslint/project-service@npm:8.76.0"
   dependencies:
-    "@typescript-eslint/scope-manager": "npm:8.75.0"
-    "@typescript-eslint/types": "npm:8.75.0"
-    "@typescript-eslint/typescript-estree": "npm:8.75.0"
-    "@typescript-eslint/visitor-keys": "npm:8.75.0"
-    debug: "npm:^4.4.3"
-  peerDependencies:
-    eslint: ^8.57.0 || ^9.0.0 || ^10.0.0
-    typescript: ">=4.8.4 <6.1.0"
-  checksum: 10c0/0780d82628444fa8e972976d39dfa7d532b7b2ef739c6d2bbd859410363e00737996b7f54157847f954ad2fd7aea4ff4dbfc7178419f68884c96eed082bb4d89
-  languageName: node
-  linkType: hard
-
-"@typescript-eslint/project-service@npm:8.74.0":
-  version: 8.74.0
-  resolution: "@typescript-eslint/project-service@npm:8.74.0"
-  dependencies:
-    "@typescript-eslint/tsconfig-utils": "npm:^8.74.0"
-    "@typescript-eslint/types": "npm:^8.74.0"
+    "@typescript-eslint/tsconfig-utils": "npm:^8.76.0"
+    "@typescript-eslint/types": "npm:^8.76.0"
     debug: "npm:^4.4.3"
   peerDependencies:
     typescript: ">=4.8.4 <6.1.0"
-  checksum: 10c0/29b6578c3430f25cd90cf8147406785979edc4fbb8d4f7b396b8c48dc7bfc8d3efef40ea276e153982cfd91253d64e8babae66daf1412f47974c13582cb98070
+  checksum: 10c0/5d7cd1a9a3e5286410298ede116b42984366ef36ccc1998ad99e83acd7f9f98e768b8602b2f6d3ca7c292c7efa2522a600b9f862ec5778ee5cad4a4436096e90
   languageName: node
   linkType: hard
 
-"@typescript-eslint/project-service@npm:8.75.0":
-  version: 8.75.0
-  resolution: "@typescript-eslint/project-service@npm:8.75.0"
+"@typescript-eslint/scope-manager@npm:8.76.0, @typescript-eslint/scope-manager@npm:^8.71.2":
+  version: 8.76.0
+  resolution: "@typescript-eslint/scope-manager@npm:8.76.0"
   dependencies:
-    "@typescript-eslint/tsconfig-utils": "npm:^8.75.0"
-    "@typescript-eslint/types": "npm:^8.75.0"
-    debug: "npm:^4.4.3"
+    "@typescript-eslint/types": "npm:8.76.0"
+    "@typescript-eslint/visitor-keys": "npm:8.76.0"
+  checksum: 10c0/693b5d6e790b75dcee5eec8847264dab2bd647bc12e6ec3da2550c3ad2ede0a1217c2af0b360a87bcbd9a11006609644c24581af612d4185c00d156681986d08
+  languageName: node
+  linkType: hard
+
+"@typescript-eslint/tsconfig-utils@npm:8.76.0, @typescript-eslint/tsconfig-utils@npm:^8.76.0":
+  version: 8.76.0
+  resolution: "@typescript-eslint/tsconfig-utils@npm:8.76.0"
   peerDependencies:
     typescript: ">=4.8.4 <6.1.0"
-  checksum: 10c0/636190587ef5f9a4dac16835cb9731b4166d892714ac17d32b5b622488c261adcd44625242ead11cecdf16bc219345bf49fcec9ae68dddc994be521ed047480e
+  checksum: 10c0/f07d48c4a52c2023c6933efa5a53daf250934909baabeabe55a87fef03f0eca1c882125704bbdddce4630f68c879cbe6a9494333cc55e301055e01e59da18826
   languageName: node
   linkType: hard
 
-"@typescript-eslint/scope-manager@npm:8.74.0":
-  version: 8.74.0
-  resolution: "@typescript-eslint/scope-manager@npm:8.74.0"
+"@typescript-eslint/type-utils@npm:8.76.0":
+  version: 8.76.0
+  resolution: "@typescript-eslint/type-utils@npm:8.76.0"
   dependencies:
-    "@typescript-eslint/types": "npm:8.74.0"
-    "@typescript-eslint/visitor-keys": "npm:8.74.0"
-  checksum: 10c0/35039784e5f52cf4c76c23a7f975ec24d3ab4ba8a9f446711532a693d9644bda5f14efab5690aaed8a48353fe35519f6fe42823c61a3a4cc66cb62757e8f5270
-  languageName: node
-  linkType: hard
-
-"@typescript-eslint/scope-manager@npm:8.75.0, @typescript-eslint/scope-manager@npm:^8.71.2":
-  version: 8.75.0
-  resolution: "@typescript-eslint/scope-manager@npm:8.75.0"
-  dependencies:
-    "@typescript-eslint/types": "npm:8.75.0"
-    "@typescript-eslint/visitor-keys": "npm:8.75.0"
-  checksum: 10c0/7943f0a73420ee1a2b69676aff8420d9736e1852bd7ee0c940a8da007ecf23b33e2cb5c7813dc0ffacda551da9cc6fb0a0b34b74bd753e2646bfe3ddff2f0439
-  languageName: node
-  linkType: hard
-
-"@typescript-eslint/tsconfig-utils@npm:8.74.0":
-  version: 8.74.0
-  resolution: "@typescript-eslint/tsconfig-utils@npm:8.74.0"
-  peerDependencies:
-    typescript: ">=4.8.4 <6.1.0"
-  checksum: 10c0/4122b3dece3c47f5bd2eff1eef11ab5d757b8fac0fb5d3a71bf6045bb8aee2938f2a5613ca710fb456a681b118fcfa45983b222ff8a373b892bcd4094fb9d5eb
-  languageName: node
-  linkType: hard
-
-"@typescript-eslint/tsconfig-utils@npm:8.75.0, @typescript-eslint/tsconfig-utils@npm:^8.74.0, @typescript-eslint/tsconfig-utils@npm:^8.75.0":
-  version: 8.75.0
-  resolution: "@typescript-eslint/tsconfig-utils@npm:8.75.0"
-  peerDependencies:
-    typescript: ">=4.8.4 <6.1.0"
-  checksum: 10c0/0e7e59cc79b2d9c60169eda7132dc0cef390fa875faa527f461f9afd9df2ef19ea7b116b01bd36a480496fb79a3ef59964c2bcc1cdc5a496f7747c813e5aaed1
-  languageName: node
-  linkType: hard
-
-"@typescript-eslint/type-utils@npm:8.74.0":
-  version: 8.74.0
-  resolution: "@typescript-eslint/type-utils@npm:8.74.0"
-  dependencies:
-    "@typescript-eslint/types": "npm:8.74.0"
-    "@typescript-eslint/typescript-estree": "npm:8.74.0"
-    "@typescript-eslint/utils": "npm:8.74.0"
+    "@typescript-eslint/types": "npm:8.76.0"
+    "@typescript-eslint/typescript-estree": "npm:8.76.0"
+    "@typescript-eslint/utils": "npm:8.76.0"
     debug: "npm:^4.4.3"
     ts-api-utils: "npm:^2.5.0"
   peerDependencies:
     eslint: ^8.57.0 || ^9.0.0 || ^10.0.0
     typescript: ">=4.8.4 <6.1.0"
-  checksum: 10c0/791c3076ee1494ef4e033d7ae2dd1383e45ef091a5f21689bf06330f7bd24bc068e7793a4a7443d27b80e422fda28be384e78d4f4cef5372545e23a03e1c7b95
+  checksum: 10c0/3348e775ddbdd9f72ed706e30bf1e3c5428189d823f8a2eede882e7cf2de35c1691a9a7595a15ca09248a97992860baf2a5232343043a0977047fcbc91647dbf
   languageName: node
   linkType: hard
 
-"@typescript-eslint/type-utils@npm:8.75.0":
-  version: 8.75.0
-  resolution: "@typescript-eslint/type-utils@npm:8.75.0"
+"@typescript-eslint/types@npm:8.76.0, @typescript-eslint/types@npm:^8.70.0, @typescript-eslint/types@npm:^8.74.0, @typescript-eslint/types@npm:^8.76.0":
+  version: 8.76.0
+  resolution: "@typescript-eslint/types@npm:8.76.0"
+  checksum: 10c0/80c5dd3a655615e9ed5db021bb785f19e753f869befdeb0157e23b01592b83dbd294a6bf1c36153762157affb0cd8b80163c7146818933b0ec6a5a0b3c1508b1
+  languageName: node
+  linkType: hard
+
+"@typescript-eslint/typescript-estree@npm:8.76.0":
+  version: 8.76.0
+  resolution: "@typescript-eslint/typescript-estree@npm:8.76.0"
   dependencies:
-    "@typescript-eslint/types": "npm:8.75.0"
-    "@typescript-eslint/typescript-estree": "npm:8.75.0"
-    "@typescript-eslint/utils": "npm:8.75.0"
-    debug: "npm:^4.4.3"
-    ts-api-utils: "npm:^2.5.0"
-  peerDependencies:
-    eslint: ^8.57.0 || ^9.0.0 || ^10.0.0
-    typescript: ">=4.8.4 <6.1.0"
-  checksum: 10c0/667fba6cb1e8d88469242bf01ea8f05353c6f507687b9616debf9f692f13a504f3cac306fb77c477ed211e3bdaabe0d06394e9823badf677d0a68fca9bef56c8
-  languageName: node
-  linkType: hard
-
-"@typescript-eslint/types@npm:8.74.0":
-  version: 8.74.0
-  resolution: "@typescript-eslint/types@npm:8.74.0"
-  checksum: 10c0/211e96af23e34e61a2d545e9438366ed6c63663fea52d1d6150f293668924df7b76d362e8dcadf47d706fbb4b16159d7f752d1220c8a4ae93706c59f3bc7a123
-  languageName: node
-  linkType: hard
-
-"@typescript-eslint/types@npm:8.75.0, @typescript-eslint/types@npm:^8.70.0, @typescript-eslint/types@npm:^8.74.0, @typescript-eslint/types@npm:^8.75.0":
-  version: 8.75.0
-  resolution: "@typescript-eslint/types@npm:8.75.0"
-  checksum: 10c0/90a63a92ab00ae338ae6aaa9cfe65a2bc2aff154d7bf5e8b46feb723e771b1e62da8bd91a4f177e298105a80e52fb987abcd6bf53d778c2c6eb12e633de89594
-  languageName: node
-  linkType: hard
-
-"@typescript-eslint/typescript-estree@npm:8.74.0":
-  version: 8.74.0
-  resolution: "@typescript-eslint/typescript-estree@npm:8.74.0"
-  dependencies:
-    "@typescript-eslint/project-service": "npm:8.74.0"
-    "@typescript-eslint/tsconfig-utils": "npm:8.74.0"
-    "@typescript-eslint/types": "npm:8.74.0"
-    "@typescript-eslint/visitor-keys": "npm:8.74.0"
+    "@typescript-eslint/project-service": "npm:8.76.0"
+    "@typescript-eslint/tsconfig-utils": "npm:8.76.0"
+    "@typescript-eslint/types": "npm:8.76.0"
+    "@typescript-eslint/visitor-keys": "npm:8.76.0"
     debug: "npm:^4.4.3"
     minimatch: "npm:^11.0.1"
     semver: "npm:^7.7.3"
@@ -10095,84 +9990,39 @@ __metadata:
     ts-api-utils: "npm:^2.5.0"
   peerDependencies:
     "@typescript/native": "*"
+    tsrs: ">=7.1.0-beta.tsrs2"
     typescript: ">=4.8.4 <6.1.0"
   peerDependenciesMeta:
     "@typescript/native":
       optional: true
-  checksum: 10c0/3a76d861615326ae4ee38b3f5b519e6e4d253f54a125a4bb3713ac6ac33dfad8302c29876e491b2bb6a91b7fbd6e32896e7aa45969962388121fb74835fbe45e
-  languageName: node
-  linkType: hard
-
-"@typescript-eslint/typescript-estree@npm:8.75.0":
-  version: 8.75.0
-  resolution: "@typescript-eslint/typescript-estree@npm:8.75.0"
-  dependencies:
-    "@typescript-eslint/project-service": "npm:8.75.0"
-    "@typescript-eslint/tsconfig-utils": "npm:8.75.0"
-    "@typescript-eslint/types": "npm:8.75.0"
-    "@typescript-eslint/visitor-keys": "npm:8.75.0"
-    debug: "npm:^4.4.3"
-    minimatch: "npm:^11.0.1"
-    semver: "npm:^7.7.3"
-    tinyglobby: "npm:^0.2.15"
-    ts-api-utils: "npm:^2.5.0"
-  peerDependencies:
-    "@typescript/native": "*"
-    typescript: ">=4.8.4 <6.1.0"
-  peerDependenciesMeta:
-    "@typescript/native":
+    tsrs:
       optional: true
-  checksum: 10c0/4ef1fd4857e7f920ffa936c00f4b9508bc837b0f50e7c31781913ded9e372facca6eaa2cbe1ec0314512f7b4622668d71b0632ec3e09d5f57f95e3a77d3a4eee
+  checksum: 10c0/7323e203b1b0a8dd056817eae83a06bd975e3dbdbc93c77ca97a31130d882bac385038e71c213c3bb24c69d50aff95a7e0c7afd5fc92b73233195d88df1bd5e3
   languageName: node
   linkType: hard
 
-"@typescript-eslint/utils@npm:8.74.0":
-  version: 8.74.0
-  resolution: "@typescript-eslint/utils@npm:8.74.0"
+"@typescript-eslint/utils@npm:8.76.0, @typescript-eslint/utils@npm:^8.0.0, @typescript-eslint/utils@npm:^8.58.1, @typescript-eslint/utils@npm:^8.70.0, @typescript-eslint/utils@npm:^8.71.2, @typescript-eslint/utils@npm:^8.74.0":
+  version: 8.76.0
+  resolution: "@typescript-eslint/utils@npm:8.76.0"
   dependencies:
     "@eslint-community/eslint-utils": "npm:^4.9.1"
-    "@typescript-eslint/scope-manager": "npm:8.74.0"
-    "@typescript-eslint/types": "npm:8.74.0"
-    "@typescript-eslint/typescript-estree": "npm:8.74.0"
+    "@typescript-eslint/scope-manager": "npm:8.76.0"
+    "@typescript-eslint/types": "npm:8.76.0"
+    "@typescript-eslint/typescript-estree": "npm:8.76.0"
   peerDependencies:
     eslint: ^8.57.0 || ^9.0.0 || ^10.0.0
     typescript: ">=4.8.4 <6.1.0"
-  checksum: 10c0/d20a9921b7a4579aecf2c3198fd5abab05326db4fe8edbce5305dd1eee92c68a360f7c9f860200b2a19a72da5893e479f070d605d8374440d99aec77aeb33b3a
+  checksum: 10c0/f542b8c7a39c1c5052324d3e13e5b32833069e0187ca916ff94d450245d69a889c48c1bcae83544abfd0e3e1ec451bc8813e24255409525cf5d88112a5f25ba5
   languageName: node
   linkType: hard
 
-"@typescript-eslint/utils@npm:8.75.0, @typescript-eslint/utils@npm:^8.0.0, @typescript-eslint/utils@npm:^8.58.1, @typescript-eslint/utils@npm:^8.70.0, @typescript-eslint/utils@npm:^8.71.2, @typescript-eslint/utils@npm:^8.74.0":
-  version: 8.75.0
-  resolution: "@typescript-eslint/utils@npm:8.75.0"
+"@typescript-eslint/visitor-keys@npm:8.76.0":
+  version: 8.76.0
+  resolution: "@typescript-eslint/visitor-keys@npm:8.76.0"
   dependencies:
-    "@eslint-community/eslint-utils": "npm:^4.9.1"
-    "@typescript-eslint/scope-manager": "npm:8.75.0"
-    "@typescript-eslint/types": "npm:8.75.0"
-    "@typescript-eslint/typescript-estree": "npm:8.75.0"
-  peerDependencies:
-    eslint: ^8.57.0 || ^9.0.0 || ^10.0.0
-    typescript: ">=4.8.4 <6.1.0"
-  checksum: 10c0/23b76b5c23c75dc64681285fdf27a3f8704ceae38e720adead5e4a7f680c414a6616c9775b4a263d9ea99ee19030e8ff452300692a58a854088b0f0f221cf818
-  languageName: node
-  linkType: hard
-
-"@typescript-eslint/visitor-keys@npm:8.74.0":
-  version: 8.74.0
-  resolution: "@typescript-eslint/visitor-keys@npm:8.74.0"
-  dependencies:
-    "@typescript-eslint/types": "npm:8.74.0"
+    "@typescript-eslint/types": "npm:8.76.0"
     eslint-visitor-keys: "npm:^5.0.0"
-  checksum: 10c0/8003ed9ff1e00d5a6e44f9c2112b5b210e85e6580f611e8427124587ee85b7c71d66eebc8c52b8b5ad29d02be4e7db9ea5b47fc1f858d463cea1afb369f38999
-  languageName: node
-  linkType: hard
-
-"@typescript-eslint/visitor-keys@npm:8.75.0":
-  version: 8.75.0
-  resolution: "@typescript-eslint/visitor-keys@npm:8.75.0"
-  dependencies:
-    "@typescript-eslint/types": "npm:8.75.0"
-    eslint-visitor-keys: "npm:^5.0.0"
-  checksum: 10c0/9cf3e422719d4ab60f47aea801b5851c24e7af041ac01d1d1a27a9ed307ff332694d7d939e66a0f8cdd5e9152d4ca95103a581316a20704ce8465970996d0cc5
+  checksum: 10c0/00ca55a263f62f054e26b38fb5162797c0930069b05a9358306051fb6b69eb11b383250ec453d208a25fda43730aca803cf6ff486e617c646b4a1681f65d17ce
   languageName: node
   linkType: hard
 
@@ -12848,14 +12698,14 @@ __metadata:
     electron-builder: "npm:26.18.0"
     electron-updater: "npm:6.8.11"
     js-yaml: "npm:5.4.1"
-    playwright: "npm:1.57.0"
+    playwright: "npm:1.66.0"
     semver: "npm:^7.8.6"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.113.0"
     webpack-cli: "npm:^7.3.3"
     winston: "npm:^3.3.3"
-    ws: "npm:^8.23.1"
+    ws: "npm:^8.23.2"
   languageName: unknown
   linkType: soft
 
@@ -13026,13 +12876,6 @@ __metadata:
     json-schema-traverse: "npm:^1.0.0"
     require-from-string: "npm:^2.0.2"
   checksum: 10c0/e7517c426173513a07391be951879932bdf3348feaebd2199f5b901c20f99d60db8cd1591502d4d551dc82f594e82a05c4fe1c70139b15b8937f7afeaed9532f
-  languageName: node
-  linkType: hard
-
-"animate.css@npm:^4.1.1":
-  version: 4.1.1
-  resolution: "animate.css@npm:4.1.1"
-  checksum: 10c0/28fcf5a5f502e4c12186846d22aa1cd63b835955160a97116930c78bff8a89135aa5c57f94010252a29456ada7cfc8ed8791cac02521ec6402befaf883937159
   languageName: node
   linkType: hard
 
@@ -13789,13 +13632,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"bytes-iec@npm:^3.1.1":
-  version: 3.1.1
-  resolution: "bytes-iec@npm:3.1.1"
-  checksum: 10c0/cb553a214d49afe2efb4f9f6f03c0a76dbf2b0db8fe176c1d9943f74b79fb36767938e5f0a60991d870309c96f21e440904dd4f92b54c9c316c88486e6eef025
-  languageName: node
-  linkType: hard
-
 "bytes@npm:^3.1.2, bytes@npm:~3.1.2":
   version: 3.1.2
   resolution: "bytes@npm:3.1.2"
@@ -13989,7 +13825,7 @@ __metadata:
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
-    "@testing-library/user-event": "npm:^14.6.14"
+    "@testing-library/user-event": "npm:^14.6.15"
     "@types/express": "npm:^4.17.25"
     "@types/prismjs": "npm:^1.26.6"
     "@types/react": "npm:19.3.3"
@@ -14027,20 +13863,19 @@ __metadata:
     "@wordpress/warning": "catalog:"
     "@wp-playground/mcp": "npm:3.1.68"
     "@zip.js/zip.js": "npm:2.8.17"
-    animate.css: "npm:^4.1.1"
     autoprefixer: "npm:^10.4.21"
     autosize: "npm:^4.0.4"
     body-parser: "npm:^1.20.9"
     browser-filesaver: "npm:^1.1.1"
     chalk: "npm:^4.1.2"
-    chroma-js: "npm:^2.6.0"
     circular-dependency-plugin: "npm:^5.2.2"
     clipboard: "npm:^2.0.11"
     clsx: "npm:^2.1.1"
+    colord: "npm:^2.14.1"
     cookie: "npm:^0.7.2"
     cookie-parser: "npm:^1.4.7"
     creditcards: "npm:^3.1.0"
-    cronstrue: "npm:^3.11.0"
+    cronstrue: "npm:^3.68.0"
     d3-array: "npm:^3.2.5"
     d3-axis: "npm:^1.0.12"
     d3-scale: "npm:^4.0.2"
@@ -14053,19 +13888,16 @@ __metadata:
     deepmerge: "npm:^4.3.1"
     diff: "npm:^4.0.4"
     dompurify: "npm:3.5.1"
-    dotenv: "npm:^14.3.2"
-    dotenv-webpack: "npm:^10.0.0"
+    dotenv: "npm:^16.6.1"
     draft-js: "patch:draft-js@npm%3A0.11.7#~/.yarn/patches/draft-js-npm-0.11.7-ea66f83002.patch"
     email-validator: "npm:^2.0.4"
     eslint: "npm:^10.16.0"
     express: "npm:^4.22.3"
-    express-async-handler: "npm:^1.1.4"
     express-useragent: "npm:^2.1.0"
     fake-indexeddb: "npm:^6.2.9"
     fast-deep-equal: "npm:^3.1.3"
     fast-json-stable-stringify: "npm:^2.1.0"
-    filesize: "npm:^6.0.1"
-    flag-icons: "npm:^7.5.0"
+    flag-icons: "npm:^7.8.0"
     get-video-id: "npm:^3.1.4"
     hash.js: "npm:^1.1.7"
     he: "npm:^1.2.0"
@@ -14075,7 +13907,7 @@ __metadata:
     ignore-loader: "npm:^0.1.2"
     is-my-json-valid: "npm:^2.20.6"
     jsdom: "npm:^26.1.0"
-    lottie-web: "npm:^5.9.6"
+    lottie-web: "npm:^5.13.0"
     lru: "npm:^3.1.0"
     mock-fs: "npm:^5.5.0"
     moment: "npm:^2.31.0"
@@ -14085,7 +13917,7 @@ __metadata:
     path-browserify: "npm:^1.0.1"
     phone: "npm:^3.1.75"
     photon: "workspace:^"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     postcss-scss: "npm:^4.0.9"
     prismjs: "npm:^1.30.0"
     prop-types: "npm:^15.8.1"
@@ -14121,10 +13953,10 @@ __metadata:
     typescript: "npm:@typescript/typescript6@^6.0.2"
     ua-parser-js: "npm:^0.7.42"
     uplot: "npm:^1.6.32"
-    uplot-react: "npm:^1.1.4"
-    use-debounce: "npm:^10.0.6"
+    uplot-react: "npm:^1.2.4"
+    use-debounce: "npm:^10.1.1"
     util: "npm:^0.12.5"
-    utility-types: "npm:^3.10.0"
+    utility-types: "npm:^3.11.0"
     valid-url: "npm:^1.0.9"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
@@ -14193,10 +14025,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"canvas-confetti@npm:^1.6.0":
-  version: 1.6.0
-  resolution: "canvas-confetti@npm:1.6.0"
-  checksum: 10c0/aac924eef354af1436a270a2f914eb2e127cf4afef908f3204e94016714043743305755207dfb8cd07bfb191f0684e1d1cd53a8bb20846f896d0a7b4270e534f
+"canvas-confetti@npm:^1.9.4":
+  version: 1.9.4
+  resolution: "canvas-confetti@npm:1.9.4"
+  checksum: 10c0/08f11b5fa20b365922108828d7488f9b3eac2afdf39bc478339268c1250b5215df82682d7074520a3f0f72f4728f9703bbc937dcfe793f196b44e6e8ac0b1f7b
   languageName: node
   linkType: hard
 
@@ -14318,7 +14150,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"chokidar@npm:>=3.0.0 <4.0.0, chokidar@npm:^3.5.3, chokidar@npm:^3.6.0":
+"chokidar@npm:>=3.0.0 <4.0.0, chokidar@npm:^3.6.0":
   version: 3.6.0
   resolution: "chokidar@npm:3.6.0"
   dependencies:
@@ -14352,13 +14184,6 @@ __metadata:
   dependencies:
     readdirp: "npm:^5.0.0"
   checksum: 10c0/42fc907cb2a7ff5c9e220f84dae75380a77997f851c2a5e7865a2cf9ae45dd407a23557208cdcdbf3ac8c93341135a1748e4c48c31855f3bfa095e5159b6bdec
-  languageName: node
-  linkType: hard
-
-"chroma-js@npm:^2.6.0":
-  version: 2.6.0
-  resolution: "chroma-js@npm:2.6.0"
-  checksum: 10c0/6e17f43246f9b3eba8a9db67f5ee9a2d0ef1360077211887da09ec1f0934bb98a358eefaf021003c0bd47cbab540f573a373f362d6b2ba04d0e80ab7677e1640
   languageName: node
   linkType: hard
 
@@ -14405,15 +14230,6 @@ __metadata:
   version: 1.2.3
   resolution: "cjs-module-lexer@npm:1.2.3"
   checksum: 10c0/0de9a9c3fad03a46804c0d38e7b712fb282584a9c7ef1ed44cae22fb71d9bb600309d66a9711ac36a596fd03422f5bb03e021e8f369c12a39fa1786ae531baab
-  languageName: node
-  linkType: hard
-
-"class-variance-authority@npm:^0.7.1":
-  version: 0.7.1
-  resolution: "class-variance-authority@npm:0.7.1"
-  dependencies:
-    clsx: "npm:^2.1.1"
-  checksum: 10c0/0f438cea22131808b99272de0fa933c2532d5659773bfec0c583de7b3f038378996d3350683426b8e9c74a6286699382106d71fbec52f0dd5fbb191792cccb5b
   languageName: node
   linkType: hard
 
@@ -14496,13 +14312,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"clsx@npm:^1.1.1":
-  version: 1.2.1
-  resolution: "clsx@npm:1.2.1"
-  checksum: 10c0/34dead8bee24f5e96f6e7937d711978380647e936a22e76380290e35486afd8634966ce300fc4b74a32f3762c7d4c0303f442c3e259f4ce02374eb0c82834f27
-  languageName: node
-  linkType: hard
-
 "cmdk@npm:^1.0.0":
   version: 1.1.1
   resolution: "cmdk@npm:1.1.1"
@@ -14570,14 +14379,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"colord@npm:2.9.4":
-  version: 2.9.4
-  resolution: "colord@npm:2.9.4"
-  checksum: 10c0/c8fb0d7ca4b3488c05d75c5e7b42b0ac84ca4b0a9f5538e74f063c083c1f57c319bcf02bee1b8ff691991c9610e875bafd2eafd5d050e383ad71910afadbf098
-  languageName: node
-  linkType: hard
-
-"colord@npm:^2.10.0, colord@npm:^2.14.0":
+"colord@npm:2.14.1, colord@npm:^2.10.0, colord@npm:^2.14.0, colord@npm:^2.14.1":
   version: 2.14.1
   resolution: "colord@npm:2.14.1"
   checksum: 10c0/3c6f000932dbe06dbe0c08d331802db8f69a04a4d9dd488a643f3880d0344e3a675a9c6b294fe1b8a6752c3dc85998d7084fea9b13c64be385764552710c5ce3
@@ -14978,12 +14780,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"cronstrue@npm:^3.11.0":
-  version: 3.11.0
-  resolution: "cronstrue@npm:3.11.0"
+"cronstrue@npm:^3.68.0":
+  version: 3.68.0
+  resolution: "cronstrue@npm:3.68.0"
   bin:
     cronstrue: bin/cli.js
-  checksum: 10c0/16ecc85750b55df41f16e0f2f10bef81f8954bbcdfc31912e66e2f46cdb0e33c059a7645e9d01080a3f0739d9d88a2a93cb86811597adc07b44255bc94bf118c
+  checksum: 10c0/91ae74e3875abfccc1457329e05e27217f05e64721acaaf9a167cb3e058c4a5b0e0b8afbab20315ab5e859a0058dc052dd452af4502ed4b5ec1f13363e1fcfc6
   languageName: node
   linkType: hard
 
@@ -15872,15 +15674,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"dotenv-defaults@npm:^7.0.0":
-  version: 7.0.0
-  resolution: "dotenv-defaults@npm:7.0.0"
-  dependencies:
-    dotenv: "npm:^18.0.10"
-  checksum: 10c0/a24fe5a3379e594815a76eb505cd847ab74eb4f1ddc73a4c3de49797c50498e40a1dfc66cb02e135ae290fb04ddcc637cb80f4075edd4d57be11a6d39bb12b0b
-  languageName: node
-  linkType: hard
-
 "dotenv-expand@npm:^11.0.6":
   version: 11.0.7
   resolution: "dotenv-expand@npm:11.0.7"
@@ -15890,37 +15683,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"dotenv-webpack@npm:^10.0.0":
-  version: 10.0.0
-  resolution: "dotenv-webpack@npm:10.0.0"
-  dependencies:
-    dotenv-defaults: "npm:^7.0.0"
-  peerDependencies:
-    webpack: ^5
-  checksum: 10c0/9c1bea27fdc12d3c550aaae533673045f0f62204916e7704a98f607ff6ef5a83aab892a99f8bb4a80b887c260669eaf42717814eb095380e8fe3bb9cf60c8204
-  languageName: node
-  linkType: hard
-
-"dotenv@npm:^14.3.2":
-  version: 14.3.2
-  resolution: "dotenv@npm:14.3.2"
-  checksum: 10c0/cb428358aa3a8da735be727f8a9de56e148ddf97d84a75e528039dc90e55787688766e48204a50b8326ba1ebaa6e039584c1019dfc28fa144e68145d8cbe5946
-  languageName: node
-  linkType: hard
-
-"dotenv@npm:^16.4.5":
+"dotenv@npm:^16.4.5, dotenv@npm:^16.6.1":
   version: 16.6.1
   resolution: "dotenv@npm:16.6.1"
   checksum: 10c0/15ce56608326ea0d1d9414a5c8ee6dcf0fffc79d2c16422b4ac2268e7e2d76ff5a572d37ffe747c377de12005f14b3cc22361e79fc7f1061cce81f77d2c973dc
-  languageName: node
-  linkType: hard
-
-"dotenv@npm:^18.0.10":
-  version: 18.0.10
-  resolution: "dotenv@npm:18.0.10"
-  bin:
-    dotenv: dist/cli.cjs
-  checksum: 10c0/f07945aeb35f78fe54495025fb10c155cbefa15bdd04a4063aba8519d2756c647ce43f3e0cacbab1e5a7200376f740cbe3e4e7432571ecf4d99eeade7c1dd3a7
   languageName: node
   linkType: hard
 
@@ -17083,13 +16849,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"express-async-handler@npm:^1.1.4":
-  version: 1.1.4
-  resolution: "express-async-handler@npm:1.1.4"
-  checksum: 10c0/4b48fdf4d3e716a3dba0502186b2f4bc842cea782fde3be351edf5237b936229de036fdc8efd462fd5f0f175d2fb7201f3a5bdea3a957a84b72001ef36b4376e
-  languageName: node
-  linkType: hard
-
 "express-rate-limit@npm:^8.2.1":
   version: 8.7.4
   resolution: "express-rate-limit@npm:8.7.4"
@@ -17352,13 +17111,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"filesize@npm:^6.0.1":
-  version: 6.1.0
-  resolution: "filesize@npm:6.1.0"
-  checksum: 10c0/bb9c90268aa4b6eace09fbabcb1b7337bca636fd1a1281801c375497d327ad1d3b7b30d5d52285eb9f96907a788919d54b4020915ec7ae87aa0203676b83900a
-  languageName: node
-  linkType: hard
-
 "fill-range@npm:^7.1.1":
   version: 7.1.1
   resolution: "fill-range@npm:7.1.1"
@@ -17446,10 +17198,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"flag-icons@npm:^7.5.0":
-  version: 7.5.0
-  resolution: "flag-icons@npm:7.5.0"
-  checksum: 10c0/c81e20c1751833882c95633349ba7e76e74d7d86c317e4ac2bac86589325430a3181913453fa3824edabaa1a84469f7ae4fd50c388027079048a5c3be438874a
+"flag-icons@npm:^7.8.0":
+  version: 7.8.0
+  resolution: "flag-icons@npm:7.8.0"
+  checksum: 10c0/74290d82d38d315aa67db2abcacb0070c2db4169635e0035a15a06bd44646770d164259121a994886b8aaf4aab54c86fb4661879e9750ceafc28c4dd908a6061
   languageName: node
   linkType: hard
 
@@ -17699,31 +17451,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"fsevents@npm:2.3.2":
-  version: 2.3.2
-  resolution: "fsevents@npm:2.3.2"
-  dependencies:
-    node-gyp: "npm:latest"
-  checksum: 10c0/be78a3efa3e181cda3cf7a4637cb527bcebb0bd0ea0440105a3bb45b86f9245b307dc10a2507e8f4498a7d4ec349d1910f4d73e4d4495b16103106e07eee735b
-  conditions: os=darwin
-  languageName: node
-  linkType: hard
-
 "fsevents@npm:^2.3.3, fsevents@npm:~2.3.2, fsevents@npm:~2.3.3":
   version: 2.3.3
   resolution: "fsevents@npm:2.3.3"
   dependencies:
     node-gyp: "npm:latest"
   checksum: 10c0/a1f0c44595123ed717febbc478aa952e47adfc28e2092be66b8ab1635147254ca6cfe1df792a8997f22716d4cbafc73309899ff7bfac2ac3ad8cf2e4ecc3ec60
-  conditions: os=darwin
-  languageName: node
-  linkType: hard
-
-"fsevents@patch:fsevents@npm%3A2.3.2#optional!builtin<compat/fsevents>":
-  version: 2.3.2
-  resolution: "fsevents@patch:fsevents@npm%3A2.3.2#optional!builtin<compat/fsevents>::version=2.3.2&hash=df0bf1"
-  dependencies:
-    node-gyp: "npm:latest"
   conditions: os=darwin
   languageName: node
   linkType: hard
@@ -17920,15 +17653,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"gettext-parser@npm:^4.0.3":
-  version: 4.0.3
-  resolution: "gettext-parser@npm:4.0.3"
+"gettext-parser@npm:^4.2.0":
+  version: 4.2.0
+  resolution: "gettext-parser@npm:4.2.0"
   dependencies:
     content-type: "npm:^1.0.4"
-    encoding: "npm:^0.1.12"
+    encoding: "npm:^0.1.13"
     readable-stream: "npm:^3.6.0"
-    safe-buffer: "npm:^5.2.0"
-  checksum: 10c0/06082d4f6250f9d79fd7f6d07566bc918dfa5918547fd0c3d27dbe00ee05558fe9421933ce03003b9ea32e30d44d5a792bbc4ac67049e431fd4f4273d51374f5
+    safe-buffer: "npm:^5.2.1"
+  checksum: 10c0/15e28f7da173c1a2baa390fede49522b11dbd9ee036acfab5971cf23f917354413cd94ba02cbfdb3d5a19b21471f8ec10b5d439e17a8130c788be18f5377bce7
   languageName: node
   linkType: hard
 
@@ -18219,7 +17952,7 @@ __metadata:
     clsx: "npm:^2.1.1"
     copy-webpack-plugin: "npm:^14.0.0"
     i18n-calypso: "workspace:^"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     webpack: "npm:^5.113.0"
@@ -20009,17 +19742,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"lilconfig@npm:^2.1.0":
-  version: 2.1.0
-  resolution: "lilconfig@npm:2.1.0"
-  checksum: 10c0/64645641aa8d274c99338e130554abd6a0190533c0d9eb2ce7ebfaf2e05c7d9961f3ffe2bfa39efd3b60c521ba3dd24fa236fe2775fc38501bf82bf49d4678b8
-  languageName: node
-  linkType: hard
-
-"lilconfig@npm:^3.1.1, lilconfig@npm:^3.1.3":
-  version: 3.1.4
-  resolution: "lilconfig@npm:3.1.4"
-  checksum: 10c0/20ed0899f58a26b7be69564b8b2f2be770378a242b7bfe2522a9f88056a5cbe2b11ac533c3acdd7c27ce9f8317168040c41c0c037061e9da21e3bbe29393f3f8
+"lilconfig@npm:^3.1.1, lilconfig@npm:^3.1.3, lilconfig@npm:^3.1.4":
+  version: 3.1.5
+  resolution: "lilconfig@npm:3.1.5"
+  checksum: 10c0/9e5790297b6be79f674c216781ba283f692df321c3818964aa22f85f342a66f40858c68056f4ced197a586e8880d35c997f0a2ee1a263baaa81359981d75047d
   languageName: node
   linkType: hard
 
@@ -20283,10 +20009,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"lottie-web@npm:^5.9.6":
-  version: 5.9.6
-  resolution: "lottie-web@npm:5.9.6"
-  checksum: 10c0/694e80629fc839aaafac35cb7cf3589bd3714cb0ffd7ab3594b02d915e18096c64bf074f89edbd727fb3a4b43f176c54e2dc4c1a56d38c7b20918520844946f5
+"lottie-web@npm:^5.13.0":
+  version: 5.13.0
+  resolution: "lottie-web@npm:5.13.0"
+  checksum: 10c0/b463ad462169df3f7e04b7f3716274e269842554f1d72b8303ca7245628f2512982a59ae31698b3d57fbcda886228ae160fcb2aa518c6cecd8a95974db2458ee
   languageName: node
   linkType: hard
 
@@ -20374,12 +20100,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"mailosaur@npm:^8.4.0":
-  version: 8.4.0
-  resolution: "mailosaur@npm:8.4.0"
+"mailosaur@npm:^8.8.1":
+  version: 8.8.1
+  resolution: "mailosaur@npm:8.8.1"
   dependencies:
     https-proxy-agent: "npm:^5.0.0"
-  checksum: 10c0/0f7f6cadca4141602225e8506d469d20f17a0fef53281db5e4157f439cc2b7272f0d545036fb919c650e2c4a51c1be904373a1a44904c2078cf06273deb7f20f
+  checksum: 10c0/65d4d757cbc8e45f64e771f00a479a0aa65491564852e18f21b4e0d5b3e3aa3557e6bfd0ddb8e09d8236a1029f01e390dd2090c8f39bb70fe81a3d2a057bfb0c
   languageName: node
   linkType: hard
 
@@ -21330,7 +21056,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"minimatch@npm:^11.0.1, minimatch@npm:^11.0.5, minimatch@npm:^11.0.8":
+"minimatch@npm:^11.0.1, minimatch@npm:^11.0.5, minimatch@npm:^11.0.8, minimatch@npm:~11.0.9":
   version: 11.0.13
   resolution: "minimatch@npm:11.0.13"
   dependencies:
@@ -21665,12 +21391,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"nanospinner@npm:^1.1.0":
-  version: 1.1.0
-  resolution: "nanospinner@npm:1.1.0"
+"nanospinner@npm:^1.2.2":
+  version: 1.2.2
+  resolution: "nanospinner@npm:1.2.2"
   dependencies:
-    picocolors: "npm:^1.0.0"
-  checksum: 10c0/2f89e48bfb1452b5f3afd8034753bbc45040a6830fec913ec228d7a8a8eab1e2c8193bd41e2203806a1f454907641ffa035b14f3a8462cf374e874eb29fd57f1
+    picocolors: "npm:^1.1.1"
+  checksum: 10c0/07264f63816a8ec24d84ffe216a605cf11dffd8b098d4c5e6790437304b47e10ce4fc341de8dbcfc1b59aa42107f9949c89bcc201239eb61a80e14b6b1a20c90
   languageName: node
   linkType: hard
 
@@ -21709,13 +21435,6 @@ __metadata:
   version: 2.6.2
   resolution: "neo-async@npm:2.6.2"
   checksum: 10c0/c2f5a604a54a8ec5438a342e1f356dff4bc33ccccdb6dc668d94fe8e5eccfc9d2c2eea6064b0967a767ba63b33763f51ccf2cd2441b461a7322656c1f06b3f5d
-  languageName: node
-  linkType: hard
-
-"new-github-issue-url@npm:^0.2.1":
-  version: 0.2.1
-  resolution: "new-github-issue-url@npm:0.2.1"
-  checksum: 10c0/64dcfa7a181c8ac2a33f2329c7167289c4fa9b75e1f47f635f63b99d3f442cbb02f67db9fc56a17774a2a91fa94546889baf54799cb701bd5031377d6793c406
   languageName: node
   linkType: hard
 
@@ -22130,73 +21849,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"oxc-parser@npm:^0.152.0":
-  version: 0.152.0
-  resolution: "oxc-parser@npm:0.152.0"
-  dependencies:
-    "@oxc-parser/binding-android-arm-eabi": "npm:0.152.0"
-    "@oxc-parser/binding-android-arm64": "npm:0.152.0"
-    "@oxc-parser/binding-darwin-arm64": "npm:0.152.0"
-    "@oxc-parser/binding-darwin-x64": "npm:0.152.0"
-    "@oxc-parser/binding-freebsd-x64": "npm:0.152.0"
-    "@oxc-parser/binding-linux-arm-gnueabihf": "npm:0.152.0"
-    "@oxc-parser/binding-linux-arm-musleabihf": "npm:0.152.0"
-    "@oxc-parser/binding-linux-arm64-gnu": "npm:0.152.0"
-    "@oxc-parser/binding-linux-arm64-musl": "npm:0.152.0"
-    "@oxc-parser/binding-linux-ppc64-gnu": "npm:0.152.0"
-    "@oxc-parser/binding-linux-riscv64-gnu": "npm:0.152.0"
-    "@oxc-parser/binding-linux-riscv64-musl": "npm:0.152.0"
-    "@oxc-parser/binding-linux-s390x-gnu": "npm:0.152.0"
-    "@oxc-parser/binding-linux-x64-gnu": "npm:0.152.0"
-    "@oxc-parser/binding-linux-x64-musl": "npm:0.152.0"
-    "@oxc-parser/binding-openharmony-arm64": "npm:0.152.0"
-    "@oxc-parser/binding-win32-arm64-msvc": "npm:0.152.0"
-    "@oxc-parser/binding-win32-ia32-msvc": "npm:0.152.0"
-    "@oxc-parser/binding-win32-x64-msvc": "npm:0.152.0"
-    "@oxc-project/types": "npm:^0.152.0"
-  dependenciesMeta:
-    "@oxc-parser/binding-android-arm-eabi":
-      optional: true
-    "@oxc-parser/binding-android-arm64":
-      optional: true
-    "@oxc-parser/binding-darwin-arm64":
-      optional: true
-    "@oxc-parser/binding-darwin-x64":
-      optional: true
-    "@oxc-parser/binding-freebsd-x64":
-      optional: true
-    "@oxc-parser/binding-linux-arm-gnueabihf":
-      optional: true
-    "@oxc-parser/binding-linux-arm-musleabihf":
-      optional: true
-    "@oxc-parser/binding-linux-arm64-gnu":
-      optional: true
-    "@oxc-parser/binding-linux-arm64-musl":
-      optional: true
-    "@oxc-parser/binding-linux-ppc64-gnu":
-      optional: true
-    "@oxc-parser/binding-linux-riscv64-gnu":
-      optional: true
-    "@oxc-parser/binding-linux-riscv64-musl":
-      optional: true
-    "@oxc-parser/binding-linux-s390x-gnu":
-      optional: true
-    "@oxc-parser/binding-linux-x64-gnu":
-      optional: true
-    "@oxc-parser/binding-linux-x64-musl":
-      optional: true
-    "@oxc-parser/binding-openharmony-arm64":
-      optional: true
-    "@oxc-parser/binding-win32-arm64-msvc":
-      optional: true
-    "@oxc-parser/binding-win32-ia32-msvc":
-      optional: true
-    "@oxc-parser/binding-win32-x64-msvc":
-      optional: true
-  checksum: 10c0/1a4c6e193fa4c18615a8c4da49491df44264e69a14fa2666c3d108c33a6cee2e772f9c71ae94da49a2a99cfdbb6357517daed9d74dae04d55ebb93981b721868
-  languageName: node
-  linkType: hard
-
 "oxc-parser@npm:^0.155.0":
   version: 0.155.0
   resolution: "oxc-parser@npm:0.155.0"
@@ -22261,6 +21913,73 @@ __metadata:
     "@oxc-parser/binding-win32-x64-msvc":
       optional: true
   checksum: 10c0/8c5896a2072cd5f3b2df4e8f3c558f34f81e978557399a599ec49d76f1822e534d2301933e73f6071447bad1ba87e62e34958cd6f56d5fba53aebff27f2c032a
+  languageName: node
+  linkType: hard
+
+"oxc-parser@npm:^0.162.0":
+  version: 0.162.0
+  resolution: "oxc-parser@npm:0.162.0"
+  dependencies:
+    "@oxc-parser/binding-android-arm-eabi": "npm:0.162.0"
+    "@oxc-parser/binding-android-arm64": "npm:0.162.0"
+    "@oxc-parser/binding-darwin-arm64": "npm:0.162.0"
+    "@oxc-parser/binding-darwin-x64": "npm:0.162.0"
+    "@oxc-parser/binding-freebsd-x64": "npm:0.162.0"
+    "@oxc-parser/binding-linux-arm-gnueabihf": "npm:0.162.0"
+    "@oxc-parser/binding-linux-arm-musleabihf": "npm:0.162.0"
+    "@oxc-parser/binding-linux-arm64-gnu": "npm:0.162.0"
+    "@oxc-parser/binding-linux-arm64-musl": "npm:0.162.0"
+    "@oxc-parser/binding-linux-ppc64-gnu": "npm:0.162.0"
+    "@oxc-parser/binding-linux-riscv64-gnu": "npm:0.162.0"
+    "@oxc-parser/binding-linux-riscv64-musl": "npm:0.162.0"
+    "@oxc-parser/binding-linux-s390x-gnu": "npm:0.162.0"
+    "@oxc-parser/binding-linux-x64-gnu": "npm:0.162.0"
+    "@oxc-parser/binding-linux-x64-musl": "npm:0.162.0"
+    "@oxc-parser/binding-openharmony-arm64": "npm:0.162.0"
+    "@oxc-parser/binding-win32-arm64-msvc": "npm:0.162.0"
+    "@oxc-parser/binding-win32-ia32-msvc": "npm:0.162.0"
+    "@oxc-parser/binding-win32-x64-msvc": "npm:0.162.0"
+    "@oxc-project/types": "npm:^0.162.0"
+  dependenciesMeta:
+    "@oxc-parser/binding-android-arm-eabi":
+      optional: true
+    "@oxc-parser/binding-android-arm64":
+      optional: true
+    "@oxc-parser/binding-darwin-arm64":
+      optional: true
+    "@oxc-parser/binding-darwin-x64":
+      optional: true
+    "@oxc-parser/binding-freebsd-x64":
+      optional: true
+    "@oxc-parser/binding-linux-arm-gnueabihf":
+      optional: true
+    "@oxc-parser/binding-linux-arm-musleabihf":
+      optional: true
+    "@oxc-parser/binding-linux-arm64-gnu":
+      optional: true
+    "@oxc-parser/binding-linux-arm64-musl":
+      optional: true
+    "@oxc-parser/binding-linux-ppc64-gnu":
+      optional: true
+    "@oxc-parser/binding-linux-riscv64-gnu":
+      optional: true
+    "@oxc-parser/binding-linux-riscv64-musl":
+      optional: true
+    "@oxc-parser/binding-linux-s390x-gnu":
+      optional: true
+    "@oxc-parser/binding-linux-x64-gnu":
+      optional: true
+    "@oxc-parser/binding-linux-x64-musl":
+      optional: true
+    "@oxc-parser/binding-openharmony-arm64":
+      optional: true
+    "@oxc-parser/binding-win32-arm64-msvc":
+      optional: true
+    "@oxc-parser/binding-win32-ia32-msvc":
+      optional: true
+    "@oxc-parser/binding-win32-x64-msvc":
+      optional: true
+  checksum: 10c0/2574fe7a67408581fdb9f1abd9b36bc171d5c09c8614f91fedf9f26ee5bd0f332f28a0e4830a29b6e0968c62676bcea7ee5c3d8bc9be55e5cb5a4cf48f6c657c
   languageName: node
   linkType: hard
 
@@ -22733,12 +22452,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"playwright-core@npm:1.57.0":
-  version: 1.57.0
-  resolution: "playwright-core@npm:1.57.0"
+"playwright-core@npm:1.66.0":
+  version: 1.66.0
+  resolution: "playwright-core@npm:1.66.0"
   bin:
     playwright-core: cli.js
-  checksum: 10c0/798e35d83bf48419a8c73de20bb94d68be5dde68de23f95d80a0ebe401e3b83e29e3e84aea7894d67fa6c79d2d3d40cc5bcde3e166f657ce50987aaa2421b6a9
+  checksum: 10c0/10db7b6261ce140aed0be988c7d461e7c07b3d280f3a1c8b2c08c9fc8adb95ac3b4a211c6a43be1b84f2f373c9fff6a7d43c7df90dd08ae60dc2bdef99a1af5d
   languageName: node
   linkType: hard
 
@@ -22749,18 +22468,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"playwright@npm:1.57.0":
-  version: 1.57.0
-  resolution: "playwright@npm:1.57.0"
+"playwright@npm:1.66.0":
+  version: 1.66.0
+  resolution: "playwright@npm:1.66.0"
   dependencies:
-    fsevents: "npm:2.3.2"
-    playwright-core: "npm:1.57.0"
-  dependenciesMeta:
-    fsevents:
-      optional: true
+    playwright-core: "npm:1.66.0"
   bin:
     playwright: cli.js
-  checksum: 10c0/ab03c99a67b835bdea9059f516ad3b6e42c21025f9adaa161a4ef6bc7ca716dcba476d287140bb240d06126eb23f889a8933b8f5f1f1a56b80659d92d1358899
+  checksum: 10c0/5d1747bb6f1a51cd0b684ee2f9cdd78c4146e166a9e2619066c66b14fbfc76d15faa4bd744c02ca16a3a9d4e4c39c1541e1d6cc84c37116dbaf25d6c68678932
   languageName: node
   linkType: hard
 
@@ -23323,14 +23038,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"postcss@npm:*, postcss@npm:^8.2.4, postcss@npm:^8.4.21, postcss@npm:^8.4.40, postcss@npm:^8.5.26, postcss@npm:^8.5.32, postcss@npm:^8.5.33, postcss@npm:^8.5.34":
-  version: 8.5.34
-  resolution: "postcss@npm:8.5.34"
+"postcss@npm:*, postcss@npm:^8.2.4, postcss@npm:^8.4.21, postcss@npm:^8.4.40, postcss@npm:^8.5.26, postcss@npm:^8.5.32, postcss@npm:^8.5.33, postcss@npm:^8.5.35":
+  version: 8.5.35
+  resolution: "postcss@npm:8.5.35"
   dependencies:
     nanoid: "npm:^3.3.20"
     picocolors: "npm:^1.1.1"
-    source-map-js: "npm:^1.2.4"
-  checksum: 10c0/8345019777ceeda8c4a9b8c3155840b591ebb63e1b659762f9ea88f897b3d29dd1d0915fca9359704a515b6d49c3a0761ec77a13d469090979c3b405699960d0
+    source-map-js: "npm:^1.3.0"
+  checksum: 10c0/18ccb23e09799740b784e8ed2d17c0a925f5f200b333da39527b6d97ffeac062eff782215c4421f38cfa7b9d1bc7fbe3e9a7a4f211429e62dd6b3b245d95f70a
   languageName: node
   linkType: hard
 
@@ -23706,16 +23421,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-draggable@npm:^4.4.6":
-  version: 4.4.6
-  resolution: "react-draggable@npm:4.4.6"
+"react-draggable@npm:^4.7.2":
+  version: 4.7.2
+  resolution: "react-draggable@npm:4.7.2"
   dependencies:
-    clsx: "npm:^1.1.1"
+    clsx: "npm:^2.1.1"
     prop-types: "npm:^15.8.1"
   peerDependencies:
     react: ">= 16.3.0"
     react-dom: ">= 16.3.0"
-  checksum: 10c0/1e8cf47414a8554caa68447e5f27749bc40e1eabb4806e2dadcb39ab081d263f517d6aaec5231677e6b425603037c7e3386d1549898f9ffcc98a86cabafb2b9a
+  checksum: 10c0/37d4c520582b0777778b3edb1d2871b32ae4881e585bb26e6136b1cc4a3dfc2055334bdbd527b5cab8e33f0c44c428a11db6879ad80f2fe9f34d171db9a1a371
   languageName: node
   linkType: hard
 
@@ -24798,7 +24513,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"safe-buffer@npm:5.2.1, safe-buffer@npm:^5.1.1, safe-buffer@npm:^5.2.0, safe-buffer@npm:^5.2.1, safe-buffer@npm:~5.2.0":
+"safe-buffer@npm:5.2.1, safe-buffer@npm:^5.1.1, safe-buffer@npm:^5.2.1, safe-buffer@npm:~5.2.0":
   version: 5.2.1
   resolution: "safe-buffer@npm:5.2.1"
   checksum: 10c0/6501914237c0a86e9675d4e51d89ca3c21ffd6a31642efeba25ad65720bce6921c9e7e974e5be91a786b25aa058b5303285d3c15dbabf983a919f5f630d349f3
@@ -25182,35 +24897,15 @@ __metadata:
   linkType: hard
 
 "semver@npm:2 || 3 || 4 || 5, semver@npm:^5.5.0":
-  version: 5.7.2
-  resolution: "semver@npm:5.7.2"
+  version: 5.7.3
+  resolution: "semver@npm:5.7.3"
   bin:
     semver: bin/semver
-  checksum: 10c0/e4cf10f86f168db772ae95d86ba65b3fd6c5967c94d97c708ccb463b778c2ee53b914cd7167620950fc07faf5a564e6efe903836639e512a1aa15fbc9667fa25
+  checksum: 10c0/46308a549dd9d9b9dd2b89c47acce5905e81d456d1e105880c07f31a93469fcd4416c9b6cf437cbcad22093ba8371bca2ad6c4a874c6f073af3500645f236979
   languageName: node
   linkType: hard
 
-"semver@npm:7.5.3":
-  version: 7.5.3
-  resolution: "semver@npm:7.5.3"
-  dependencies:
-    lru-cache: "npm:^6.0.0"
-  bin:
-    semver: bin/semver.js
-  checksum: 10c0/4cf3bab7e8cf8c2ae521fc4bcc50a4d6912a836360796b23b9f1c26f45d27a73f870e47664df4770bde0dd60dc4d4781a05fd49fe91d72376ea5519b9e791459
-  languageName: node
-  linkType: hard
-
-"semver@npm:^6.0.0, semver@npm:^6.2.0, semver@npm:^6.3.1":
-  version: 6.3.1
-  resolution: "semver@npm:6.3.1"
-  bin:
-    semver: bin/semver.js
-  checksum: 10c0/e3d79b609071caa78bcb6ce2ad81c7966a46a7431d9d58b8800cfa9cb6a63699b3899a0e4bcce36167a284578212d9ae6942b6929ba4aa5015c079a67751d42d
-  languageName: node
-  linkType: hard
-
-"semver@npm:^7.3.2, semver@npm:^7.3.4, semver@npm:^7.3.5, semver@npm:^7.5.3, semver@npm:^7.6.2, semver@npm:^7.6.3, semver@npm:^7.7.1, semver@npm:^7.7.3, semver@npm:^7.8.5, semver@npm:^7.8.6":
+"semver@npm:7.8.6, semver@npm:^7.3.2, semver@npm:^7.3.4, semver@npm:^7.3.5, semver@npm:^7.5.3, semver@npm:^7.6.2, semver@npm:^7.6.3, semver@npm:^7.7.1, semver@npm:^7.7.3, semver@npm:^7.8.5, semver@npm:^7.8.6":
   version: 7.8.6
   resolution: "semver@npm:7.8.6"
   bin:
@@ -25219,12 +24914,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"semver@npm:~7.7.3, semver@npm:~7.7.4":
-  version: 7.7.4
-  resolution: "semver@npm:7.7.4"
+"semver@npm:^6.0.0, semver@npm:^6.2.0, semver@npm:^6.3.1":
+  version: 6.3.2
+  resolution: "semver@npm:6.3.2"
   bin:
     semver: bin/semver.js
-  checksum: 10c0/5215ad0234e2845d4ea5bb9d836d42b03499546ddafb12075566899fc617f68794bb6f146076b6881d755de17d6c6cc73372555879ec7dce2c2feee947866ad2
+  checksum: 10c0/210073b9a7ca6e854ae003d2a735937ac9bce09b34975f28e1dd4c9fce41c1ebfa11aa2babf25ed72c1c79037db39ef7cfba441d05888d558745f47becc14c8f
   languageName: node
   linkType: hard
 
@@ -25523,19 +25218,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"size-limit@npm:^8.2.6":
-  version: 8.2.6
-  resolution: "size-limit@npm:8.2.6"
+"size-limit@npm:^14.3.0":
+  version: 14.3.0
+  resolution: "size-limit@npm:14.3.0"
   dependencies:
-    bytes-iec: "npm:^3.1.1"
-    chokidar: "npm:^3.5.3"
-    globby: "npm:^11.1.0"
-    lilconfig: "npm:^2.1.0"
-    nanospinner: "npm:^1.1.0"
-    picocolors: "npm:^1.0.0"
+    lilconfig: "npm:^3.1.4"
+    nanospinner: "npm:^1.2.2"
   bin:
     size-limit: bin.js
-  checksum: 10c0/80a3cf1fe3a04a8e90722c2818ca74aadf063b0a88780da01e5c1e32f3b205496e2bd82bec305f81545f18675283cb9ac503e2383e69520d92a04329c8d1d270
+  checksum: 10c0/8a0a7aded1c6b8ef37140e0bca581231d892b3fe46978b9b36c31680108df775105376efca152065a75e1557573d701844e4c68c3e272f6d3d75f045062ac1d8
   languageName: node
   linkType: hard
 
@@ -25593,7 +25284,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"source-map-js@npm:>=0.6.2 <2.0.0, source-map-js@npm:^1.0.1, source-map-js@npm:^1.2.1, source-map-js@npm:^1.2.2, source-map-js@npm:^1.2.4":
+"source-map-js@npm:>=0.6.2 <2.0.0, source-map-js@npm:^1.0.1, source-map-js@npm:^1.2.1, source-map-js@npm:^1.2.2, source-map-js@npm:^1.3.0":
   version: 1.3.0
   resolution: "source-map-js@npm:1.3.0"
   checksum: 10c0/c74634dba914a96d6da21a7adb0a9830f5c42d23e9f63ab7d07d13c1668ea152544ae5ea84de0b111e8c7f1830beb6293587c5649c7e896cb06743b23aba4545
@@ -25794,19 +25485,19 @@ __metadata:
   languageName: node
   linkType: hard
 
-"stream-chain@npm:^4.2.5":
-  version: 4.2.5
-  resolution: "stream-chain@npm:4.2.5"
-  checksum: 10c0/c47e3895344e356d0aa641b08735c9f4cc7486a12275cef9549a114ea0e8348f75443f31f75053eefef0eee620a13bf6e9841479c64954b8d4dcc1a41a5511b8
+"stream-chain@npm:^4.4.2":
+  version: 4.4.2
+  resolution: "stream-chain@npm:4.4.2"
+  checksum: 10c0/171d4f0ee4f4b697a22fed9734ad5e39a1190cb3dc9ffbae5682fd6036dddf3aefd3685a00a935c72b8478c34c800c031c078c2ec382356127df537fad6c30c9
   languageName: node
   linkType: hard
 
-"stream-json@npm:^3.7.0":
-  version: 3.7.0
-  resolution: "stream-json@npm:3.7.0"
+"stream-json@npm:^3.9.0":
+  version: 3.9.0
+  resolution: "stream-json@npm:3.9.0"
   dependencies:
-    stream-chain: "npm:^4.2.5"
-  checksum: 10c0/5f56acbd01245580f947697de546f469c67714656ee31765631972841aed336984a25ebeb70fcb6cccf1c638827a9655d552a4f7a4ab9687bf26463e0cf24394
+    stream-chain: "npm:^4.4.2"
+  checksum: 10c0/07c2691057d874f78bb9dd1453666dbdd4e66819125def54140665677fd344f1156b756c9529aec212e6145bcb9a0c4ff3f5fc794fc607c58aa3881d596febb4
   languageName: node
   linkType: hard
 
@@ -26370,10 +26061,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tar@npm:^8.0.5":
-  version: 8.0.5
-  resolution: "tar@npm:8.0.5"
-  checksum: 10c0/7cd9daf67c4e0892122205185dc76bed338f0c7fde888d87fbb4be3a77dc7ef063eefbf7600da92d12373f0da5d570296ededf201573e09721d83cb225067fc3
+"tar@npm:^8.1.9":
+  version: 8.1.9
+  resolution: "tar@npm:8.1.9"
+  checksum: 10c0/93e9b51c1bf6ad6ab62b230a5684b173b018f5f89f17d2bc9859871145b0e1e2bc41a326be3e71777e91de490fe95507e70876cd18bfa983e622852312e193f3
   languageName: node
   linkType: hard
 
@@ -27013,17 +26704,17 @@ __metadata:
   linkType: hard
 
 "typescript-eslint@npm:^8.70.1":
-  version: 8.74.0
-  resolution: "typescript-eslint@npm:8.74.0"
+  version: 8.76.0
+  resolution: "typescript-eslint@npm:8.76.0"
   dependencies:
-    "@typescript-eslint/eslint-plugin": "npm:8.74.0"
-    "@typescript-eslint/parser": "npm:8.74.0"
-    "@typescript-eslint/typescript-estree": "npm:8.74.0"
-    "@typescript-eslint/utils": "npm:8.74.0"
+    "@typescript-eslint/eslint-plugin": "npm:8.76.0"
+    "@typescript-eslint/parser": "npm:8.76.0"
+    "@typescript-eslint/typescript-estree": "npm:8.76.0"
+    "@typescript-eslint/utils": "npm:8.76.0"
   peerDependencies:
     eslint: ^8.57.0 || ^9.0.0 || ^10.0.0
     typescript: ">=4.8.4 <6.1.0"
-  checksum: 10c0/ece57dc10de3052958ecf1319e6dde7c5650c68596e680c3cf9eaf7d32fbdda9d110ab3c8ca3762d555bd0325517fddc91993639d64d4c8551d9ed21fb07af97
+  checksum: 10c0/b7e7cf09d3f946e9e33ea4d1412854a12ee85c9423b63b121ff18f465cfc6ecffc49c9b73fc16d103e9584ffb0c798587a6143d7a4713729a18c680ab0dc47c4
   languageName: node
   linkType: hard
 
@@ -27380,13 +27071,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"uplot-react@npm:^1.1.4":
-  version: 1.1.4
-  resolution: "uplot-react@npm:1.1.4"
+"uplot-react@npm:^1.2.4":
+  version: 1.2.4
+  resolution: "uplot-react@npm:1.2.4"
   peerDependencies:
     react: ">=16.8.6"
-    uplot: ^1.6.7
-  checksum: 10c0/58126a31ed9b16309a1fcd53289649d557c13406f606162d9fbfe824c48cdd9d0daf275fccd69303d3179582bcd93afa9f2d528a65720a8808b1eb86e7d11372
+    uplot: ^1.6.32
+  checksum: 10c0/d2e5410addd7b3d45e7ae350f67e6357d86fc0d11b57a42d429981e62ad944d3f180792b7ff6b72bf5b06895b6b8c8d607aa9f023123ac7739c1011d0b57a50f
   languageName: node
   linkType: hard
 
@@ -27458,12 +27149,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"use-debounce@npm:^10.0.6":
-  version: 10.0.6
-  resolution: "use-debounce@npm:10.0.6"
+"use-debounce@npm:^10.1.1":
+  version: 10.1.1
+  resolution: "use-debounce@npm:10.1.1"
   peerDependencies:
     react: "*"
-  checksum: 10c0/f0745de48fc344e6f90ea24384f3c79bf0733d06649827241135847abd67ee8db32f523d490c3276bce9f5a6867194ab1c0187bf6b84cabe1dd679037f4a527e
+  checksum: 10c0/0d1b2ff16447651c92ef444be3b7e29608e229c169a90e7cbd1ef13775475734b0910eaf01f2f64dc9f2b1d5dd8cf03042c5a09e230c9bb2ee148a18b5bba074
   languageName: node
   linkType: hard
 
@@ -27526,10 +27217,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"utility-types@npm:^3.10.0":
-  version: 3.10.0
-  resolution: "utility-types@npm:3.10.0"
-  checksum: 10c0/79a6f7ea0cdd4fcafcec8c6e68e1e0cfa657e414b6f1696552d89ae70a3634b12ac6c16b7a0a3bfdb0a222ebc3d9a7649f2de434a78f2d65d318b50f314a85e4
+"utility-types@npm:^3.10.0, utility-types@npm:^3.11.0":
+  version: 3.11.0
+  resolution: "utility-types@npm:3.11.0"
+  checksum: 10c0/2f1580137b0c3e6cf5405f37aaa8f5249961a76d26f1ca8efc0ff49a2fc0e0b2db56de8e521a174d075758e0c7eb3e590edec0832eb44478b958f09914920f19
   languageName: node
   linkType: hard
 
@@ -28246,7 +27937,6 @@ __metadata:
     "@tanstack/react-virtual": "npm:^3.14.32"
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
-    "@types/chroma-js": "npm:^2.4.5"
     "@types/cookie": "npm:^0.6.0"
     "@types/debug": "npm:^4.1.13"
     "@types/gtag.js": "npm:^0.0.20"
@@ -28281,16 +27971,13 @@ __metadata:
     "@wordpress/url": "catalog:"
     "@wp-playground/mcp": "npm:3.1.68"
     "@zip.js/zip.js": "npm:2.8.17"
-    animate.css: "npm:^4.1.1"
     autoprefixer: "npm:^10.4.21"
     babel-loader: "npm:^10.1.1"
     calypso: "workspace:^"
     chalk: "npm:^4.1.2"
-    chroma-js: "npm:^2.6.0"
     d3-time-format: "npm:^4.1.1"
     debug: "npm:^4.4.3"
-    dotenv: "npm:^14.3.2"
-    dotenv-webpack: "npm:^10.0.0"
+    dotenv: "npm:^16.6.1"
     enhanced-resolve: "npm:^5.27.2"
     eslint: "npm:^10.16.0"
     eslint-config-prettier: "npm:^10.2.0"
@@ -28306,20 +27993,20 @@ __metadata:
     eslint-plugin-react-hooks: "npm:^7.1.1"
     eslint-plugin-wpcalypso: "workspace:^"
     fsevents: "npm:^2.3.3"
-    gettext-parser: "npm:^4.0.3"
+    gettext-parser: "npm:^4.2.0"
     globals: "npm:^14.0.0"
     http-proxy-middleware: "npm:^4.2.2"
     husky: "npm:^7.0.4"
     i18n-calypso: "workspace:^"
     jsdom: "npm:^26.1.0"
-    lottie-web: "npm:^5.9.6"
+    lottie-web: "npm:^5.13.0"
     mixedindentlint: "npm:^1.2.0"
     moment: "npm:^2.31.0"
     nock: "npm:^15.0.7"
     npm-run-all2: "npm:^9.1.0"
-    oxc-parser: "npm:^0.152.0"
+    oxc-parser: "npm:^0.162.0"
     photon: "workspace:^"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     postcss-custom-properties: "npm:^12.1.11"
     postcss-rtlcss: "npm:^6.0.0"
     postcss-scss: "npm:^4.0.9"
@@ -28336,7 +28023,7 @@ __metadata:
     sass-loader: "npm:^16.0.8"
     semver: "npm:^7.8.6"
     storybook: "npm:^11.0.4"
-    stream-json: "npm:^3.7.0"
+    stream-json: "npm:^3.9.0"
     stylelint: "npm:^17.16.0"
     stylelint-scss: "npm:^7.5.0"
     swiper: "npm:^12.2.0"
@@ -28382,14 +28069,14 @@ __metadata:
     "@automattic/calypso-eslint-config": "workspace:^"
     "@automattic/calypso-typescript-config": "workspace:^"
     "@ghostery/adblocker-playwright": "npm:2.20.1"
-    "@playwright/browser-chromium": "npm:1.57.0"
-    "@playwright/test": "npm:1.57.0"
+    "@playwright/browser-chromium": "npm:1.66.0"
+    "@playwright/test": "npm:1.66.0"
     "@zip.js/zip.js": "npm:2.8.17"
-    dotenv: "npm:^14.3.2"
+    dotenv: "npm:^16.6.1"
     eslint: "npm:^10.14.0"
     eslint-plugin-playwright: "npm:^2.10.1"
-    mailosaur: "npm:^8.4.0"
-    playwright: "npm:1.57.0"
+    mailosaur: "npm:^8.8.1"
+    playwright: "npm:1.66.0"
     playwright-ctrf-json-reporter: "npm:^0.0.27"
   languageName: unknown
   linkType: soft
@@ -28413,7 +28100,7 @@ __metadata:
     "@babel/runtime": "npm:^8.1.5"
     debug: "npm:^4.4.3"
     jsdom: "npm:^26.1.0"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.113.0"
@@ -28430,7 +28117,7 @@ __metadata:
     "@babel/runtime": "npm:^8.1.5"
     debug: "npm:^4.4.3"
     nock: "npm:^15.0.7"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     superagent: "npm:^10.2.3"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
@@ -28449,7 +28136,7 @@ __metadata:
     "@babel/runtime": "npm:^8.1.5"
     debug: "npm:^4.4.3"
     npm-run-all2: "npm:^9.1.0"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     qs: "npm:^6.17.1"
     webpack: "npm:^5.113.0"
     webpack-cli: "npm:^7.3.3"
@@ -28495,7 +28182,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ws@npm:8.23.2, ws@npm:^8.18.0, ws@npm:^8.18.3, ws@npm:^8.19.0, ws@npm:^8.23.1":
+"ws@npm:8.23.2, ws@npm:^8.18.0, ws@npm:^8.18.3, ws@npm:^8.19.0, ws@npm:^8.23.2":
   version: 8.23.2
   resolution: "ws@npm:8.23.2"
   peerDependencies:

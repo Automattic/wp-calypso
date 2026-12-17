@@ -5,23 +5,22 @@
 import { screen } from '@testing-library/react';
 import nock from 'nock';
 import {
-	mockPreferences,
 	mockDomain,
 	renderRoute,
+	testDomain,
 } from '../../../../../../../../test-utils/render-route';
 import '..';
 
 describe( '/domains/$domainName/forwarding/edit/$forwardingId', () => {
 	beforeEach( () => {
-		mockPreferences();
 		mockDomain();
 		nock( 'https://public-api.wordpress.com' )
-			.get( '/rest/v1.1/sites/all/domain/example.com/redirects' )
+			.get( `/rest/v1.1/sites/all/domain/${ testDomain.domain }/redirects` )
 			.query( true )
 			.reply( 200, [
 				{
 					domain_redirect_id: 1,
-					domain: 'example.com',
+					domain: testDomain.domain,
 					subdomain: '',
 					target_host: 'example.org',
 					target_path: '/',
@@ -34,7 +33,7 @@ describe( '/domains/$domainName/forwarding/edit/$forwardingId', () => {
 	} );
 
 	test( 'renders', async () => {
-		renderRoute( '/domains/example.com/forwarding/edit/1' );
+		renderRoute( `/domains/${ testDomain.domain }/forwarding/edit/1` );
 
 		expect(
 			await screen.findByRole( 'heading', { name: 'Edit domain forwarding' } )

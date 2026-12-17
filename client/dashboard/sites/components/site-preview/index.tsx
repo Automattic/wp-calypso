@@ -20,6 +20,7 @@ export default function SitePreview( {
 	// To do: check why the endpoint returns non-secure URLs when it will
 	// redirect to a secure URL.
 	const secureUrl = url.replace( /^http:\/\//, 'https://' );
+	const separator = secureUrl.includes( '?' ) ? '&' : '/?';
 	return (
 		<iframe
 			// Enabling sandbox disables most features, such as autoplay,
@@ -34,8 +35,9 @@ export default function SitePreview( {
 			title={ __( 'Site Preview' ) }
 			onLoad={ onLoad }
 			// Hide banners + `preview` hides cookie banners + `iframe` hides
-			// admin bar for atomic sites.
-			src={ `${ secureUrl }/?hide_banners=true&preview=true&iframe=true` }
+			// admin bar for atomic sites + `hide_claim` hides the plan offer on
+			// preview sites.
+			src={ `${ secureUrl }${ separator }hide_banners=true&preview=true&iframe=true&hide_claim=true` }
 			style={ {
 				display: 'block',
 				border: 'none',

@@ -1,6 +1,5 @@
 import config from '@automattic/calypso-config';
 import { browserLocation } from '@automattic/calypso-url';
-import { shouldShowSignInWithClaude } from 'calypso/dashboard/utils/sign-in-with-claude';
 import { isClaudeConnectAwaitingLogin } from './pending-claude-connect';
 
 export const CLAUDE_CONNECTOR_REDIRECT_KEY = 'claude_connector_redirect_to';
@@ -146,7 +145,7 @@ export function isClaudeLoginReturn( {
 }: ClaudeLoginPage ): boolean {
 	return Boolean(
 		config.isEnabled( 'signup/social' ) &&
-		shouldShowSignInWithClaude( currentQuery, initialQuery ) &&
+		config.isEnabled( 'sign-in-with-claude' ) &&
 		! isJetpack &&
 		! oauth2Client &&
 		! isWoo &&

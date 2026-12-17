@@ -14,7 +14,7 @@ import {
 	incompleteProfile,
 	makeAgencyProfile,
 	mockLeadMatchingSave,
-} from 'calypso/dashboard/agency/partner-directory/lead-matching/test/fixtures';
+} from 'calypso/dashboard/agency/lead-matching/test/fixtures';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import DashboardOverviewBody from '..';
 import type { AgencyTierId } from '@automattic/api-core';

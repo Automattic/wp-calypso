@@ -8,7 +8,7 @@ import { type Mock, vi } from 'vitest';
 import { logBuildWowEvent, requestBuildWowSite } from 'calypso/landing/stepper/utils/build-wow';
 import { pollForBuildWowStatus } from '../build-status-poller';
 import { getBuildWowApiOverride } from '../poller';
-import { useSiteGeneration } from '../use-site-generation';
+import { startStepTimer, useSiteGeneration } from '../use-site-generation';
 import { SiteGenerationView } from '../view';
 
 vi.mock( '../build-status-poller', async () => ( {
@@ -547,6 +547,19 @@ describe( 'useSiteGeneration', () => {
 		expect( secondRender.result.current.steps[ 2 ].startedAt ).toBe( 1723032220000 );
 	} );
 
+	it( 'continues a first step that started before the screen opened', () => {
+		vi.setSystemTime( 1723032220000 );
+		startStepTimer( '123', STEPS[ 0 ].id, 1723032200000 );
+		const { result } = renderHook( () =>
+			useSiteGeneration( {
+				siteIdentifier: '123',
+				steps: STEPS,
+			} )
+		);
+
+		expect( result.current.steps[ 0 ].startedAt ).toBe( 1723032200000 );
+	} );
+
 	it( 'starts the next observed step at zero', () => {
 		vi.setSystemTime( 1723032220000 );
 		const { result } = renderHook( () =>
@@ -990,6 +1003,41 @@ describe( 'useSiteGeneration', () => {
 	const editorUrl = 'https://custom-domain.com/wp-admin/site-editor.php';
 	const editorDestination = editorUrl + '?source=sites-dashboard';
 	const editorMessage = 'Your site is ready. Opening your editor…';
+
+	it( 'opens the starter homepage without adding editor parameters', () => {
+		const { result } = renderHook( () =>
+			useSiteGeneration( { siteIdentifier: '4242', source: 'sites-dashboard', steps: STEPS } )
+		);
+		const homeUrl = 'https://example.wpcomstaging.com/';
+
+		act( () => {
+			statusPollMock.mock.calls[ 0 ][ 0 ].onReady( {
+				build_status: 'live',
+				starter_home_url: homeUrl,
+				site_editor_url: editorUrl,
+			} );
+		} );
+
+		expect( browserLocation.assign ).toHaveBeenCalledExactlyOnceWith( homeUrl );
+		expect( result.current.isOpeningEditor ).toBe( false );
+	} );
+
+	it( 'offers recovery instead of opening the editor for an invalid starter homepage', () => {
+		const { result } = renderHook( () =>
+			useSiteGeneration( { siteIdentifier: '4242', steps: STEPS } )
+		);
+
+		act( () => {
+			statusPollMock.mock.calls[ 0 ][ 0 ].onReady( {
+				build_status: 'live',
+				starter_home_url: 'http://example.com/',
+				site_editor_url: editorUrl,
+			} );
+		} );
+
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
+		expect( result.current.failureReason ).toBe( 'home-unavailable' );
+	} );
 
 	it.each( [
 		[ true, shareUrl, shareUrl, 'Your site is ready.' ],

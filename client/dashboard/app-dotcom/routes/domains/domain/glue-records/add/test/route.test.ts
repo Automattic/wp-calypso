@@ -4,25 +4,20 @@
 
 import { screen } from '@testing-library/react';
 import nock from 'nock';
-import {
-	mockPreferences,
-	mockDomain,
-	renderRoute,
-} from '../../../../../../../test-utils/render-route';
+import { mockDomain, renderRoute, testDomain } from '../../../../../../../test-utils/render-route';
 import '..';
 
 describe( '/domains/$domainName/glue-records/add', () => {
 	beforeEach( () => {
-		mockPreferences();
 		mockDomain();
 		nock( 'https://public-api.wordpress.com' )
-			.get( '/wpcom/v2/domains/glue-records/example.com/' )
+			.get( `/wpcom/v2/domains/glue-records/${ testDomain.domain }/` )
 			.query( true )
 			.reply( 200, [] );
 	} );
 
 	test( 'renders', async () => {
-		renderRoute( '/domains/example.com/glue-records/add' );
+		renderRoute( `/domains/${ testDomain.domain }/glue-records/add` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Add glue record' } ) ).toBeVisible();
 	} );

@@ -31,7 +31,6 @@ import {
 	mayBeAwaitingAtomicTransfer,
 } from '../../../../sites/utils/atomic-transfers';
 import { getSiteTypeFeatureSupports } from '../../../../sites/utils/type-feature-support';
-import { couldBeUnpaidFunnelSite } from '../../../../sites/utils/wow-funnel';
 import { getActivityLogHiddenGroups, hasHostingFeature } from '../../../../utils/site-features';
 import { getSiteDisplayName } from '../../../../utils/site-name';
 import {
@@ -40,8 +39,11 @@ import {
 	SitePermissionError,
 } from '../../../../utils/site-permissions';
 import { hasSiteTrialEnded } from '../../../../utils/site-plan';
-import { isWordPressMigration, shouldShowMigrationOverview } from '../../../../utils/site-status';
-import { isSelfHostedJetpackConnected } from '../../../../utils/site-types';
+import { shouldShowMigrationOverview } from '../../../../utils/site-status';
+import {
+	couldBeUnpaidFunnelSite,
+	isSelfHostedJetpackConnected,
+} from '../../../../utils/site-types';
 import { siteDomainsRoute } from './domains/route';
 import { siteBuildingInProgressRoute } from './site-building-in-progress/route';
 import type { DifmOfferSearch } from '../../../../sites/difm/components/difm-offer-card/thank-you';
@@ -245,12 +247,13 @@ export const siteOverviewRoute = createRoute( {
 
 			ensureSiteCopyCompletedNoticeData( site ),
 
-			// A migrated site may be an unpaid preview, which gets its own migration notice.
-			isWordPressMigration( site ) &&
-				couldBeUnpaidFunnelSite( site ) &&
-				queryClient.ensureQueryData( { ...wowFunnelPendingQuery(), retry: false } ).catch( () => {
-					// Without the lookup, the regular migration notice shows. Not retried, so it can't hold up the page.
-				} ),
+			// An unpaid preview gets its own Overview.
+			couldBeUnpaidFunnelSite( site ) &&
+				queryClient
+					.fetchQuery( { ...wowFunnelPendingQuery(), staleTime: 0, retry: false } )
+					.catch( () => {
+						// Without the lookup, the regular Overview shows. Not retried, so it can't hold up the page.
+					} ),
 
 			// A move's progress and notices start from where the session is, not from scratch.
 			importSessionId &&

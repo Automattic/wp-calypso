@@ -1,11 +1,10 @@
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { Text } from '../../../../components/text';
 
 export default function ReportFooter() {
 	return (
-		<VStack spacing={ 4 }>
+		<Stack direction="column" gap="lg">
 			<Text as="p">
 				{ __(
 					'The historical performance data and metrics presented in this site are sourced from the Google Chrome User Experience Report (CrUX) dataset, which reflects real-world user experiences and interactions with your site. Realtime data is provided by PageSpeed Insights. This data helps us provide actionable recommendations to improve your site‘s performance.'
@@ -21,6 +20,6 @@ export default function ReportFooter() {
 					{ __( 'Learn more about the Chrome UX Report' ) }
 				</Link>
 			</Text>
-		</VStack>
+		</Stack>
 	);
 }

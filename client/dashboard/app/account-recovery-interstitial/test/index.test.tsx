@@ -102,11 +102,11 @@ function assignExperiment( variationName: string | null = null ) {
 
 describe( '<AccountRecoveryInterstitial>', () => {
 	beforeEach( () => {
+		window.localStorage.clear();
 		assignExperiment();
 	} );
 
 	afterEach( () => {
-		window.localStorage.clear();
 		delete window.isSupportSession;
 	} );
 

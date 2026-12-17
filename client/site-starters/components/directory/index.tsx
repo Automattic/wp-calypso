@@ -2,12 +2,12 @@ import { siteStartersQuery } from '@automattic/api-queries';
 import { formatNumber } from '@automattic/number-formatters';
 import { useQuery } from '@tanstack/react-query';
 import { VisuallyHidden } from '@wordpress/components';
-import { useDeferredValue, useId, useState } from '@wordpress/element';
+import { useDeferredValue, useEffect, useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { Icon, search } from '@wordpress/icons';
 import { preventWidows } from 'calypso/lib/formatting';
 import { CategoryNav } from 'calypso/site-starters/components/category-nav';
 import { SiteStartersPageViewTracker } from 'calypso/site-starters/components/page-view-tracker';
+import { SearchField } from 'calypso/site-starters/components/search-field';
 import { SeoHead } from 'calypso/site-starters/components/seo-head';
 import { StarterCard } from 'calypso/site-starters/components/starter-card';
 import { useSiteStartersContext } from 'calypso/site-starters/context';
@@ -18,8 +18,7 @@ import './style.scss';
 // The first row of the widest grid.
 const ABOVE_THE_FOLD_COUNT = 3;
 
-function matchesSearch( { title, excerpt }: SiteStarterSummary, term: string ) {
-	const normalizedTerm = term.trim().toLocaleLowerCase();
+function matchesSearch( { title, excerpt }: SiteStarterSummary, normalizedTerm: string ) {
 	return (
 		! normalizedTerm ||
 		title.toLocaleLowerCase().includes( normalizedTerm ) ||
@@ -27,48 +26,35 @@ function matchesSearch( { title, excerpt }: SiteStarterSummary, term: string ) {
 	);
 }
 
-function SearchField( {
-	value,
-	onChange,
-}: {
-	value: string;
-	onChange: ( value: string ) => void;
-} ) {
-	const id = useId();
-
-	return (
-		<div className="site-starters-directory__search">
-			<VisuallyHidden as="label" htmlFor={ id }>
-				{ __( 'Search starter projects' ) }
-			</VisuallyHidden>
-			<Icon icon={ search } size={ 20 } />
-			<input
-				id={ id }
-				type="search"
-				value={ value }
-				onChange={ ( event ) => onChange( event.target.value ) }
-				placeholder={ __( 'Search starter projects' ) }
-				autoComplete="off"
-			/>
-		</div>
-	);
-}
-
 export function SiteStartersDirectory() {
-	const { locale, category } = useSiteStartersContext();
+	const { locale, category, search } = useSiteStartersContext();
 	const { data } = useQuery( siteStartersQuery( locale, category ) );
-	const [ searchTerm, setSearchTerm ] = useState( '' );
+	const [ searchTerm, setSearchTerm ] = useState( search ?? '' );
 	const deferredSearchTerm = useDeferredValue( searchTerm );
 
+	// A search from the header arrives as `?q=`. Once the visitor edits it here, the address follows,
+	// so a reload or a shared link shows what they see.
+	useEffect( () => {
+		const url = new URL( window.location.href );
+		if ( ( url.searchParams.get( 'q' ) ?? '' ) === deferredSearchTerm ) {
+			return;
+		}
+		if ( deferredSearchTerm ) {
+			url.searchParams.set( 'q', deferredSearchTerm );
+		} else {
+			url.searchParams.delete( 'q' );
+		}
+		window.history.replaceState( window.history.state, '', url );
+	}, [ deferredSearchTerm ] );
+
 	const allStarters = data?.starters ?? [];
-	const starters = allStarters.filter( ( starter ) =>
-		matchesSearch( starter, deferredSearchTerm )
-	);
+	const normalizedTerm = deferredSearchTerm.trim().toLocaleLowerCase();
+	const starters = allStarters.filter( ( starter ) => matchesSearch( starter, normalizedTerm ) );
 	const categories = data?.categories ?? [];
 	const currentCategory = categories.find( ( { slug } ) => slug === category );
 
 	const description = __(
-		'Real sites, made by people. Make one yours in minutes with your agent.'
+		'Pick a design, then make it yours with your favorite AI app or on WordPress.com.'
 	);
 
 	const title = currentCategory
@@ -102,22 +88,29 @@ export function SiteStartersDirectory() {
 					<h1>{ __( 'Starter projects' ) }</h1>
 					<p className="site-starters-directory__description">{ preventWidows( description ) }</p>
 				</div>
-				<SearchField value={ searchTerm } onChange={ setSearchTerm } />
 			</header>
 
-			<div className="site-starters-directory__body">
-				<aside className="site-starters-directory__sidebar">
-					{ data && (
-						<p className="site-starters-directory__count" aria-live="polite">
-							{ sprintf(
-								/* translators: %s is the number of starters. */
-								_n( '%s result', '%s results', starters.length ),
-								formatNumber( starters.length )
-							) }
-						</p>
-					) }
+			<div className="site-starters-directory__filters">
+				<div className="site-starters-directory__filters-inner">
 					<CategoryNav categories={ categories } currentCategory={ category } />
-				</aside>
+					<SearchField
+						className="site-starters-directory__search"
+						value={ searchTerm }
+						onChange={ setSearchTerm }
+					/>
+				</div>
+			</div>
+
+			<div className="site-starters-directory__body">
+				{ data && (
+					<VisuallyHidden as="p" aria-live="polite">
+						{ sprintf(
+							/* translators: %s is the number of starters. */
+							_n( '%s result', '%s results', starters.length ),
+							formatNumber( starters.length )
+						) }
+					</VisuallyHidden>
+				) }
 
 				<section
 					className="site-starters-directory__results"

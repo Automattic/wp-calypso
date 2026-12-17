@@ -6,7 +6,6 @@ import { HostingFeatures } from '@automattic/api-core';
 import { screen } from '@testing-library/react';
 import nock from 'nock';
 import {
-	mockPreferences,
 	mockSite,
 	mockSiteSettings,
 	renderRoute,
@@ -18,7 +17,10 @@ import type { Site } from '@automattic/api-core';
 
 describe( '/sites/$siteSlug/scan/history', () => {
 	beforeEach( () => {
-		mockPreferences();
+		mockSite( {
+			...testSite,
+			plan: { features: { active: [ HostingFeatures.SCAN_SELF_SERVE ] } },
+		} as unknown as Site );
 		mockSiteSettings();
 		nock( 'https://public-api.wordpress.com' )
 			.persist()
@@ -33,11 +35,6 @@ describe( '/sites/$siteSlug/scan/history', () => {
 	} );
 
 	test( 'renders', async () => {
-		mockSite( {
-			...testSite,
-			plan: { features: { active: [ HostingFeatures.SCAN_SELF_SERVE ] } },
-		} as unknown as Site );
-
 		renderRoute( `/sites/${ testSite.slug }/scan/history` );
 
 		expect( await screen.findByRole( 'heading', { name: 'History' } ) ).toBeVisible();

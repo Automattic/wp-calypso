@@ -2,21 +2,27 @@ import { truncate } from '@automattic/js-utils';
 import { Button, __experimentalHeading as Heading } from '@wordpress/components';
 import { getScrollContainer } from '@wordpress/dom';
 import { external, Icon } from '@wordpress/icons';
+import clsx from 'clsx';
 import { useTranslate } from 'i18n-calypso';
-import { useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import {
+	useLayoutEffect,
+	useMemo,
+	useRef,
+	useState,
+	type ComponentProps,
+	type ReactNode,
+} from 'react';
 import ReaderFeaturedVideo from 'calypso/blocks/reader-featured-video';
-import ContentProcessor from 'calypso/blocks/reader-full-post/content-processor';
+import StoryContent from 'calypso/blocks/reader-full-post/story-content';
 import { SiteIcon } from 'calypso/blocks/site-icon';
 import { decodeEntities } from 'calypso/lib/formatting';
-import { isFeaturedImageInContent } from 'calypso/lib/post-normalizer/utils';
 import resizeImageUrl from 'calypso/lib/resize-image-url';
 import { READER_COMPACT_POST_NO_EXCERPT_FEATURED_MAX_IMAGE_WIDTH } from 'calypso/reader/data/post/sizes';
 import { useAuthorAvatar } from 'calypso/reader/data/user-profile/use-author-avatar';
+import { hasContentMissingFromCard, isCardImageInContent, type CardPost } from './card-content';
 import { FreshlyPressedBadge } from './freshly-pressed-badge';
 import type { UserAvatarInfo } from 'calypso/blocks/user-avatar';
-import type { Post } from 'calypso/reader/data/post';
 
-import 'calypso/blocks/reader-full-post/style.scss';
 import './stream-post.scss';
 
 export function StreamPostIcon( {
@@ -28,17 +34,15 @@ export function StreamPostIcon( {
 }
 
 interface StreamPostProps {
-	post: Post & {
-		content?: string;
+	post: CardPost & {
 		content_no_html?: string;
 		short_excerpt?: string;
 		use_excerpt?: boolean;
-		content_images?: unknown[];
-		featured_image?: string;
-		post_thumbnail?: { URL?: string };
+		is_reddit_post?: boolean;
 	};
 	children: ReactNode;
 	freshlyPressedOn?: string;
+	onExpand?: () => void;
 	onPlay?: () => void;
 	isPlaying?: boolean;
 }
@@ -47,6 +51,7 @@ export function StreamPost( {
 	post,
 	children,
 	freshlyPressedOn,
+	onExpand,
 	onPlay,
 	isPlaying = false,
 }: StreamPostProps ) {
@@ -61,17 +66,33 @@ export function StreamPost( {
 		.replace( /\s*\[(?:…|\.\.\.)\]$/, '…' )
 		.trim();
 	const excerpt = truncate( summary, { length: 175, separator: /\s/, omission: '…' } );
-	const hasMore =
+	const isTextCut =
 		summary !== excerpt ||
 		excerpt.endsWith( '…' ) ||
-		( post.content_no_html?.length ?? 0 ) > excerpt.length ||
-		( post.content_images?.length ?? 0 ) > 1;
-	const canExpand = ! post.use_excerpt && !! post.content && post._state !== 'minimal' && hasMore;
-	const showImage = ! expanded || ( post.featured_image && ! isFeaturedImageInContent( post ) );
-	const image =
+		( post.content_no_html?.length ?? 0 ) > excerpt.length;
+	const canExpand = useMemo(
+		() =>
+			! post.use_excerpt &&
+			!! post.content &&
+			post._state !== 'minimal' &&
+			( isTextCut || hasContentMissingFromCard( post ) ),
+		[ isTextCut, post ]
+	);
+	const showImage = ! expanded || ! isCardImageInContent( post );
+	const imageUrl =
 		showImage && media?.mediaType === 'image' && media.src && media.src !== failedImage
 			? resizeImageUrl( media.src, READER_COMPACT_POST_NO_EXCERPT_FEATURED_MAX_IMAGE_WIDTH, null )
 			: null;
+	const image = imageUrl && (
+		<img
+			src={ imageUrl }
+			loading="lazy"
+			width={ typeof media?.width === 'number' ? media.width : undefined }
+			height={ typeof media?.height === 'number' ? media.height : undefined }
+			alt={ ( typeof media?.alt === 'string' && media.alt ) || translate( 'Featured image' ) }
+			onError={ () => setFailedImage( media?.src ) }
+		/>
+	);
 
 	useLayoutEffect( () => {
 		const content = contentRef.current;
@@ -93,6 +114,7 @@ export function StreamPost( {
 	function toggleContent() {
 		if ( ! expanded ) {
 			initialTop.current = contentRef.current?.getBoundingClientRect().top;
+			onExpand?.();
 		}
 		setExpanded( ! expanded );
 	}
@@ -118,8 +140,15 @@ export function StreamPost( {
 			) }
 			<div ref={ contentRef } tabIndex={ expanded ? -1 : undefined } dir="auto">
 				{ expanded && (
-					<div className="stream-post__content ignore-click">
-						<ContentProcessor content={ post.content } />
+					<div
+						className={ clsx(
+							'stream-post__content ignore-click',
+							post.site_ID && `blog-${ post.site_ID }`,
+							post.feed_ID && `feed-${ post.feed_ID }`,
+							{ 'is-reddit-post': post.is_reddit_post }
+						) }
+					>
+						<StoryContent content={ post.content } />
 					</div>
 				) }
 				{ ( excerpt || canExpand || post.use_excerpt ) && (
@@ -151,23 +180,19 @@ export function StreamPost( {
 					</p>
 				) }
 			</div>
-			{ image && (
-				<a
-					className="stream-post__image"
-					href={ post.URL }
-					target="_blank"
-					rel="noopener noreferrer"
-				>
-					<img
-						src={ image }
-						loading="lazy"
-						width={ typeof media?.width === 'number' ? media.width : undefined }
-						height={ typeof media?.height === 'number' ? media.height : undefined }
-						alt={ ( typeof media?.alt === 'string' && media.alt ) || translate( 'Featured image' ) }
-						onError={ () => setFailedImage( media?.src ) }
-					/>
-				</a>
-			) }
+			{ image &&
+				( post.URL ? (
+					<a
+						className="stream-post__image"
+						href={ post.URL }
+						target="_blank"
+						rel="external noopener noreferrer"
+					>
+						{ image }
+					</a>
+				) : (
+					<div className="stream-post__image">{ image }</div>
+				) ) }
 			{ ! expanded && media?.mediaType === 'video' && (
 				<ReaderFeaturedVideo
 					{ ...media }

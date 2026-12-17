@@ -46,10 +46,7 @@ export default function BillingPurchasesScreen() {
 	const { supports } = useAppContext();
 	// Hosts without a `me` section embed these screens already scoped to a site,
 	// so the site filter is theirs to set rather than the visitor's.
-	const supportsMe = Boolean( supports.me );
-	const supportsMonetizeSubscriptions = Boolean(
-		supports.me && supports.me.billing && supports.me.billing.monetizeSubscriptions
-	);
+	const supportsMe = supports.me;
 	const isSplitCancelRemoveEnabled = useIsSplitCancelRemoveEnabled();
 	const currentSearchParams = billingPurchasesRoute.useSearch();
 
@@ -101,6 +98,7 @@ export default function BillingPurchasesScreen() {
 			? [ 'site', { field: 'renewalPayment', operator: 'is' } ]
 			: [ 'site' ],
 		lockQueryParamFilters: ! supportsMe,
+		syncQueryParamFilters: true,
 	} );
 
 	// A saved view keeps the layout it was saved with, so apply the widths here
@@ -179,7 +177,7 @@ export default function BillingPurchasesScreen() {
 					prefix={ <Breadcrumbs length={ 2 } /> }
 					title={ __( 'Active upgrades' ) }
 					description={
-						supportsMonetizeSubscriptions
+						supportsMe
 							? createInterpolateElement(
 									__(
 										'View and manage your active plans and purchases. Purchases from other WordPress.com sites are in <link>Memberships & donations</link>.'

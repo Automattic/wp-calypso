@@ -320,8 +320,6 @@ function getCurrentSpecFile(): string {
 }
 
 // Tests sharing an Atomic site interfere: 4 at once time out on the ecomm-plan site, 2 hold.
-// Playwright < 1.59 can exceed a project's cap while a worker restarts after a failure:
-// https://github.com/microsoft/playwright/pull/39539
 const ATOMIC_SITE_WORKERS = 2;
 
 // A mixed run's worker total: every site's full share, no more.

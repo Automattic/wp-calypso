@@ -16,5 +16,6 @@ The same code renders in several hosts, and each ships separately. A change can 
 ## The iframe
 
 - Hosts that support clipping can give the standalone app the full viewport. Check overlays in both the full viewport and the narrow legacy iframe.
-- A feature reaches the iframe only when the page that embeds it lists the feature in the iframe's `features` parameter (read in `src/standalone-app/index.jsx`), and only after a release build.
+- The page that embeds the iframe chooses its features with the `features` parameter (read in `src/standalone-app/index.jsx`). Without the parameter, as on Jetpack and Atomic sites, the iframe uses its defaults. Either way, a change reaches the iframe only after a release build.
+- On Jetpack and Atomic sites, the bell script that hosts the iframe (`admin-bar-v2.js` and `.css` in wpcom's notes mu-plugin) loads from the CDN under Jetpack's weekly cache key (`JETPACK_NOTES__CACHE_BUSTER`). A wpcom change to it can take until the next week to reach those sites, so the iframe can meet an older host for a few days, for example one without clipping support. Rule that out before treating a Jetpack-only difference as a bug.
 - If you can't sync a build to a sandbox, say in the PR that the iframe wasn't checked, and give the steps to check it.

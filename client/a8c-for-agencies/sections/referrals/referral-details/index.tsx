@@ -2,7 +2,7 @@ import { useDesktopBreakpoint } from '@automattic/viewport-react';
 import { __experimentalHStack as HStack } from '@wordpress/components';
 import { useTranslate } from 'i18n-calypso';
 import { useMemo, useState } from 'react';
-import SubscriptionStatus from 'calypso/dashboard/agency/earn/referrals/subscription-status';
+import SubscriptionStatus from 'calypso/dashboard/agency/referrals/components/subscription-status';
 import ItemView, { createFeaturePreview } from 'calypso/layout/hosting-dashboard/item-view';
 import ReferralCommissions from './commissions';
 import ReferralPurchasesMobile from './mobile/purchases-mobile';

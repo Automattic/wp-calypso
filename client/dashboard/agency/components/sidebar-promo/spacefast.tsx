@@ -1,6 +1,6 @@
 import { __ } from '@wordpress/i18n';
 import { useCallback } from 'react';
-import SpacefastSymbol from '../spacefast/spacefast-symbol';
+import SpacefastSymbol from '../../spacefast/components/spacefast-symbol';
 import SidebarPromoCard from './sidebar-promo-card';
 import type { SidebarPromoTone } from './sidebar-promo-card';
 import type { RecordTracksEvent } from '../../tiers/types';

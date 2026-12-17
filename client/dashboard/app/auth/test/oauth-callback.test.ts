@@ -8,6 +8,7 @@ import { handleOAuthCallback } from '../oauth-callback';
 
 describe( 'handleOAuthCallback', () => {
 	beforeEach( () => {
+		window.sessionStorage.clear();
 		vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
 	} );
 
@@ -23,7 +24,6 @@ describe( 'handleOAuthCallback', () => {
 		delete window.isSupportSession;
 		store.remove( 'wpcom_token' );
 		store.remove( 'wpcom_token_expires_in' );
-		window.sessionStorage.clear();
 		vi.restoreAllMocks();
 		window.history.replaceState( null, '', '/' );
 	} );

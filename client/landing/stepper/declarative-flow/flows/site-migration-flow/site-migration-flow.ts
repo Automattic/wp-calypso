@@ -1,7 +1,7 @@
 import { browserLocation, getUrlParts, isAllowedRedirectUrl } from '@automattic/calypso-url';
 import { Onboard, type SiteDetails } from '@automattic/data-stores';
 import { localizeUrl, useLocale } from '@automattic/i18n-utils';
-import { SITE_MIGRATION_FLOW } from '@automattic/onboarding';
+import { SITE_MIGRATION_FLOW, WORDPRESS_MIGRATION_FLOW } from '@automattic/onboarding';
 import { canInstallPlugins, type SiteExcerptData } from '@automattic/sites';
 import { useQueryClient } from '@tanstack/react-query';
 import { useDispatch } from '@wordpress/data';
@@ -373,8 +373,7 @@ const siteMigration: FlowV2< typeof initialize > = {
 				},
 				dashboardLink( path )
 			);
-		const migrationPageUrl = ( destinationSlug: string ) =>
-			dashboardUrl( `/sites/${ destinationSlug }/migration-overview` );
+		// The site was only just set up as a migration, so its page waits for it to read as one.
 		// Trying an import again leaves its error out of history, so Back from the Overview skips it.
 		const isRetry = !! urlQueryParams.get( 'importIssue' );
 		const showDestination = ( destinationId: number, destinationSlug: string, from: string ) => {
@@ -543,7 +542,8 @@ const siteMigration: FlowV2< typeof initialize > = {
 								host: host ?? '',
 								isWpcom: !! isWpcom,
 								importIssue: '',
-								preview: '',
+								// A self-hosted WordPress site goes straight to a new preview, without picking a plan.
+								preview: platform === 'wordpress' && ! isWpcom ? '1' : '',
 							} )
 						);
 					}
@@ -776,7 +776,20 @@ const siteMigration: FlowV2< typeof initialize > = {
 							} )
 						);
 					}
-					return browserLocation.replace( migrationPageUrl( result.siteSlug ) );
+					// The migration is followed in its own flow, which reads everything else from the site and its migration.
+					return browserLocation.replace(
+						addQueryArgs(
+							{
+								siteId: result.siteId,
+								ref: entryPoint,
+								flags: urlQueryParams.get( 'flags' ),
+							},
+							withLocale(
+								`/setup/${ WORDPRESS_MIGRATION_FLOW }/${ STEPS.WORDPRESS_MIGRATION.slug }`,
+								locale
+							)
+						)
+					);
 				}
 				// However the import ended, its site's Overview says so and offers what comes next.
 				case STEPS.STATIC_MIGRATION_PROGRESS.slug: {

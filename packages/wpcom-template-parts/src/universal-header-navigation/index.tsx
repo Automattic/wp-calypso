@@ -39,6 +39,7 @@ const DROPDOWN_CLOSE_DELAY = 150;
 const UniversalNavbarHeader = ( {
 	className,
 	hideGetStartedCta = false,
+	actions,
 	isLoggedIn = false,
 	sectionName,
 	logoColor,
@@ -402,7 +403,17 @@ const UniversalNavbarHeader = ( {
 										</>
 									) }
 								</ul>
-								<ul className="x-nav-list x-nav-list__right" role="menu">
+								{ actions && (
+									// Outside the menu lists: a search box isn't a menu item, and hovering those
+									// items blurs what's focused in them, which would drop a search mid-word.
+									<div className="x-nav-actions">{ actions }</div>
+								) }
+								<ul
+									className={ clsx( 'x-nav-list x-nav-list__right', {
+										'is-without-cta': hideGetStartedCta,
+									} ) }
+									role="menu"
+								>
 									{ ! isLoggedIn && (
 										<ClickableItem
 											className="x-nav-item x-nav-item__wide"

@@ -3,17 +3,17 @@
  */
 
 import { screen } from '@testing-library/react';
-import nock from 'nock';
-import { mockUserSettings, renderRoute } from '../../../../../../test-utils/render-route';
+import {
+	mockTeams,
+	mockUserSettings,
+	renderRoute,
+} from '../../../../../../test-utils/render-route';
 import '..';
 
 describe( '/me/notifications/emails', () => {
 	beforeEach( () => {
 		mockUserSettings();
-		nock( 'https://public-api.wordpress.com' )
-			.get( '/rest/v1.2/read/teams' )
-			.query( true )
-			.reply( 200, { number: 0, teams: [] } );
+		mockTeams();
 	} );
 
 	test( 'renders', async () => {

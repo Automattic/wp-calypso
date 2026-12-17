@@ -9,6 +9,7 @@ import {
 	mockPurchase,
 	mockUserSettings,
 	renderRoute,
+	testPurchase,
 } from '../../../../../../../../../test-utils/render-route';
 import '..';
 
@@ -37,14 +38,10 @@ describe( '/me/billing/purchases/$purchaseId/payment-method/change', () => {
 			.get( '/rest/v1.2/me/payment-methods' )
 			.query( true )
 			.reply( 200, [] );
-		nock( 'https://public-api.wordpress.com' )
-			.get( '/rest/v1.1/domains/supported-countries' )
-			.query( true )
-			.reply( 200, [] );
 	} );
 
 	test( 'renders', async () => {
-		renderRoute( '/me/billing/purchases/123/payment-method/change' );
+		renderRoute( `/me/billing/purchases/${ testPurchase.ID }/payment-method/change` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Add payment method' } ) ).toBeVisible();
 	} );

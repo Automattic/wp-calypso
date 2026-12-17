@@ -12,14 +12,9 @@ import {
 } from '@automattic/api-queries';
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import {
-	__experimentalVStack as VStack,
-	Button,
-	TextControl,
-	TextareaControl,
-	VisuallyHidden,
-} from '@wordpress/components';
+import { Button, TextControl, TextareaControl, VisuallyHidden } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocale } from '../../../../../../app/locale';
 import { ButtonStack } from '../../../../../../components/button-stack';
@@ -387,7 +382,7 @@ export function ShareAccessForm( { site, sourceUrl }: { site: Site; sourceUrl: s
 				</ButtonStack>
 			) : (
 				<form onSubmit={ submit }>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						<TextControl
 							__next40pxDefaultSize
 							label={ __( 'WordPress admin username' ) }
@@ -438,7 +433,7 @@ export function ShareAccessForm( { site, sourceUrl }: { site: Site; sourceUrl: s
 								{ loginFailed ? __( 'Continue anyway' ) : __( 'Continue' ) }
 							</Button>
 						</ButtonStack>
-					</VStack>
+					</Stack>
 				</form>
 			) }
 			<VisuallyHidden role="status">{ connecting }</VisuallyHidden>

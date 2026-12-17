@@ -6,7 +6,6 @@ import { chartBar } from '@wordpress/icons';
 import { addQueryArgs } from '@wordpress/url';
 import OverviewCard from '../../../../components/overview-card';
 import { useTimeSince } from '../../../../components/time-since';
-import { isDashboardBackport } from '../../../../utils/is-dashboard-backport';
 import { getSiteVisibilityURL } from '../../../../utils/site-url';
 import JetpackConnectionWarningCard from '../../../components/jetpack-connection-warning-card';
 import HostingFeatureGatedWithOverviewCard from '../../../hosting-features/components/hosting-feature-gated-with-overview-card';
@@ -21,9 +20,7 @@ const CARD_PROPS = {
 };
 
 function getPerformanceUrl( site: Site, device?: string ) {
-	const url = isDashboardBackport()
-		? `/sites/performance/${ site.slug }`
-		: `/sites/${ site.slug }/performance`;
+	const url = `/sites/${ site.slug }/performance`;
 
 	return device && device !== 'mobile' ? addQueryArgs( url, { initialTab: device } ) : url;
 }

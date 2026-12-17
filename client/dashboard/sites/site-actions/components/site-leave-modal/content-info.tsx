@@ -5,14 +5,11 @@ import {
 } from '@automattic/api-queries';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
-import {
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-	Button,
-} from '@wordpress/components';
+import { __experimentalText as Text, Button } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useRef, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { useAuth } from '../../../../app/auth';
@@ -23,7 +20,6 @@ import { ButtonStack } from '../../../../components/button-stack';
 import InlineSupportLink from '../../../../components/inline-support-link';
 import Notice from '../../../../components/notice';
 import RouterLinkButton from '../../../../components/router-link-button';
-import { isDashboardBackport } from '../../../../utils/is-dashboard-backport';
 import type { Purchase, Site, User } from '@automattic/api-core';
 
 interface ContentInfoProps {
@@ -61,19 +57,6 @@ function ContentHasPurchasesCancelable( {
 	};
 
 	const renderManagePurchasesButton = () => {
-		if ( isDashboardBackport() ) {
-			return (
-				<Button
-					{ ...managePurchasesButtonProps }
-					href={
-						purchase
-							? `/purchases/subscriptions/${ site.slug }/${ purchase.ID }`
-							: `/purchases/subscriptions/${ site.slug }`
-					}
-				/>
-			);
-		}
-
 		if ( purchase ) {
 			return (
 				<RouterLinkButton
@@ -95,13 +78,13 @@ function ContentHasPurchasesCancelable( {
 
 	return (
 		<>
-			<VStack spacing={ 0 }>
+			<Stack direction="column">
 				<Text>
 					{ __(
 						'You have active subscriptions associated with this site. These must be cancelled before you can leave the site.'
 					) }
 				</Text>
-			</VStack>
+			</Stack>
 			<ButtonStack justify="flex-end" expanded={ false }>
 				<Button __next40pxDefaultSize variant="tertiary" onClick={ onClose }>
 					{ __( 'Cancel' ) }
@@ -117,13 +100,13 @@ function ContentSiteOwner( { site, onClose }: ContentInfoProps ) {
 
 	return (
 		<>
-			<VStack spacing={ 0 }>
+			<Stack direction="column">
 				<Text>
 					{ __(
 						'You are the owner of this site. To leave you must first transfer ownership to another account.'
 					) }
 				</Text>
-			</VStack>
+			</Stack>
 			<ButtonStack justify="flex-end" expanded={ false }>
 				<Button __next40pxDefaultSize variant="tertiary" onClick={ onClose }>
 					{ __( 'Cancel' ) }
@@ -201,7 +184,7 @@ function ContentLeaveSite( { site, onClose }: ContentInfoProps ) {
 
 	return (
 		<form onSubmit={ handleSubmit }>
-			<VStack spacing={ 6 }>
+			<Stack direction="column" gap="xl">
 				<Text as="p">
 					{ createInterpolateElement(
 						/* translators: <siteDomain />: site domain */
@@ -274,7 +257,7 @@ function ContentLeaveSite( { site, onClose }: ContentInfoProps ) {
 						{ __( 'Leave site' ) }
 					</Button>
 				</ButtonStack>
-			</VStack>
+			</Stack>
 		</form>
 	);
 }
@@ -313,5 +296,9 @@ export default function ContentInfo( { site, onClose }: ContentInfoProps ) {
 		return <ContentLeaveSite site={ site } onClose={ onClose } />;
 	};
 
-	return <VStack spacing={ 6 }>{ renderContent() }</VStack>;
+	return (
+		<Stack direction="column" gap="xl">
+			{ renderContent() }
+		</Stack>
+	);
 }

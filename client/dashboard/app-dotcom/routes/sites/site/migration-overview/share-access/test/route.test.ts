@@ -1,45 +1,41 @@
 /**
  * @vitest-environment jsdom
  */
+
 import { screen, waitFor } from '@testing-library/react';
 import nock from 'nock';
-import {
-	mockPreferences,
-	mockSite,
-	renderRoute,
-	testSite,
-} from '../../../../../../../test-utils/render-route';
+import { mockSite, renderRoute, testSite } from '../../../../../../../test-utils/render-route';
 import '..';
-import '../..';
 import '../../../layout';
+import '../..';
 import type { Site } from '@automattic/api-core';
 
 const sourceUrl = 'https://source.example.com';
 
 describe( '/sites/$siteSlug/migration-overview/share-access', () => {
-	beforeEach( () => {
-		mockPreferences();
+	function mockMigrationStatus() {
 		nock( 'https://public-api.wordpress.com' )
 			.persist()
 			.get( `/wpcom/v2/sites/${ testSite.ID }/wordpress-migration/status` )
 			.query( true )
 			.reply( 200, { source_url: sourceUrl, findings: [] } );
 		nock( 'https://public-api.wordpress.com' )
-			.persist()
-			.get( '/wpcom/v2/imports/analyze-url' )
-			.query( true )
-			.reply( 200, { platform: 'wordpress', url: sourceUrl } );
-		nock( 'https://public-api.wordpress.com' )
 			.get( `/wpcom/v2/sites/${ testSite.ID }/wordpress-migration/configure` )
 			.query( true )
 			.reply( 200, {} );
-	} );
+	}
 
 	test( 'renders', async () => {
 		mockSite( {
 			...testSite,
 			site_migration: { type: 'assisted-wordpress', status_v2: 'pending' },
 		} as unknown as Site );
+		mockMigrationStatus();
+		nock( 'https://public-api.wordpress.com' )
+			.persist()
+			.get( '/wpcom/v2/imports/analyze-url' )
+			.query( true )
+			.reply( 200, { platform: 'wordpress', url: sourceUrl } );
 
 		renderRoute( `/sites/${ testSite.slug }/migration-overview/share-access` );
 
@@ -53,6 +49,7 @@ describe( '/sites/$siteSlug/migration-overview/share-access', () => {
 			...testSite,
 			site_migration: { type: 'wordpress', status_v2: 'pending' },
 		} as unknown as Site );
+		mockMigrationStatus();
 
 		const { router } = renderRoute( `/sites/${ testSite.slug }/migration-overview/share-access` );
 

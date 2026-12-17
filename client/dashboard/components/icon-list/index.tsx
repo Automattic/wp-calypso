@@ -1,4 +1,5 @@
-import { __experimentalVStack as VStack, __experimentalText as Text } from '@wordpress/components';
+import { __experimentalText as Text } from '@wordpress/components';
+import { Stack } from '@wordpress/ui';
 import { Children, forwardRef } from 'react';
 import { Card, CardBody } from '../card';
 import IconListItem from './icon-list-item';
@@ -19,7 +20,7 @@ function UnforwardedIconList(
 		<Card className="icon-list" ref={ ref }>
 			<CardBody>
 				{ ( title || description ) && (
-					<VStack className="icon-list__heading" spacing={ 2 }>
+					<Stack direction="column" gap="sm" className="icon-list__heading">
 						{ title && (
 							<Text size="15px" weight={ 500 } lineHeight="20px">
 								{ title }
@@ -30,11 +31,11 @@ function UnforwardedIconList(
 								{ description }
 							</Text>
 						) }
-					</VStack>
+					</Stack>
 				) }
-				<VStack className="icon-list__items" spacing={ 0 }>
+				<Stack direction="column" className="icon-list__items">
 					{ children }
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

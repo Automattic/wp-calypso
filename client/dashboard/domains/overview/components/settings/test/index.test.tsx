@@ -16,6 +16,7 @@ vi.mock( '@automattic/calypso-support-session', () => ( {
 } ) );
 
 beforeEach( () => {
+	window.sessionStorage.clear();
 	nock( 'https://public-api.wordpress.com' )
 		.persist()
 		.get( '/rest/v1.1/sites/123' )
@@ -36,7 +37,6 @@ beforeEach( () => {
 
 afterEach( () => {
 	( isSupportSession as Mock ).mockReturnValue( false );
-	window.sessionStorage.clear();
 } );
 
 const connected = { subtype: { id: DomainSubtype.DOMAIN_CONNECTION, label: 'Domain Connection' } };

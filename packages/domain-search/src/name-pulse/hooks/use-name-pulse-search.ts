@@ -1,3 +1,4 @@
+import { DomainAvailabilityStatus } from '@automattic/api-core';
 import { useQuery } from '@tanstack/react-query';
 import { useViewportMatch } from '@wordpress/compose';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -6,6 +7,7 @@ import { useDomainSearch } from '../../page/context';
 import {
 	applyNamePulseVerdict,
 	excludeDomains,
+	excludePremium,
 	filterNamePulseSuggestions,
 	generateExactMatches,
 	getAiTopResults,
@@ -75,7 +77,10 @@ const useNamePulseSuggestions = ( {
 	source: Extract< NamePulseSource, 'keyword' | 'ai' >;
 	selectedTlds: readonly string[];
 } ) => {
-	const { queries } = useDomainSearch();
+	const {
+		queries,
+		config: { hidePremiumSuggestions },
+	} = useDomainSearch();
 	const useAi = source === 'ai';
 	const active = show && isSettled;
 	// Sorted so the same endings in any order share a cache entry.
@@ -88,6 +93,7 @@ const useNamePulseSuggestions = ( {
 			query: active ? suggestionsQuery : '',
 			use_ai: useAi,
 			...( requestTlds.length > 0 ? { tlds: requestTlds } : {} ),
+			...( hidePremiumSuggestions ? { allow_premium: false } : {} ),
 		} ),
 		enabled: active,
 	} );
@@ -103,10 +109,13 @@ const useNamePulseSuggestions = ( {
 	}, [ active, data, source, useAi, selectedTlds ] );
 	const names = useMemo( () => rows.map( ( row ) => row.domain_name ), [ rows ] );
 	const verdicts = useNamePulseVerdicts( names, false );
-	const results = useMemo(
-		() => rows.map( ( row ) => applyNamePulseVerdict( row, verdicts[ row.domain_name ] ) ),
-		[ rows, verdicts ]
-	);
+	const results = useMemo( () => {
+		const checked = rows.map( ( row ) =>
+			applyNamePulseVerdict( row, verdicts[ row.domain_name ] )
+		);
+
+		return hidePremiumSuggestions ? excludePremium( checked ) : checked;
+	}, [ rows, verdicts, hidePremiumSuggestions ] );
 
 	return { results, isLoading: show && ( ! isSettled || isPending ), isError: active && isError };
 };
@@ -119,6 +128,7 @@ const useNamePulseSuggestions = ( {
  */
 export const useNamePulseSearch = ( query: string ) => {
 	const { queries, filter, events, currentSiteUrl, currentSiteId, config } = useDomainSearch();
+	const { hidePremiumSuggestions } = config;
 	// The endings picked in the filter, or else the ones the page allows (`?tld=`).
 	const selectedTlds =
 		filter.tlds.length > 0 || ! config.allowedTlds ? filter.tlds : config.allowedTlds;
@@ -217,24 +227,31 @@ export const useNamePulseSearch = ( query: string ) => {
 	const typedDomainAvailability = layout.fqdn ? exactDomainAvailability : undefined;
 	const isTypedDomainError = Boolean( layout.fqdn ) && isExactDomainError;
 
+	const typedDomain = layout.fqdn?.fullDomain;
 	// The exact domain leaves the grid for its own card while it is checked, so
 	// neither its row nor Top results quote a bulk price and a cart button the
 	// notice may be about to contradict. A taken name comes back to the grid.
-	const exactMatch = useMemo(
+	const checkedExactMatch = useMemo(
 		() => getNamePulseExactMatch( exactTarget, exactDomainAvailability, isExactDomainError ),
 		[ exactTarget, exactDomainAvailability, isExactDomainError ]
 	);
-	const exactMatchName = exactMatch?.domainName;
+	const isHiddenPremium =
+		hidePremiumSuggestions &&
+		! typedDomain &&
+		checkedExactMatch?.availability?.status === DomainAvailabilityStatus.AVAILABLE_PREMIUM;
+	const exactMatch = isHiddenPremium ? null : checkedExactMatch;
+	// Set for a hidden premium name too, which must not go back to the grid.
+	const exactMatchName = checkedExactMatch?.domainName;
 
 	// UNKNOWN rows (batch failed or timed out) stay in the grid so the rows
 	// behind them do not slide into view unchecked.
-	const rawExactList = useMemo(
-		() =>
-			exactRows
-				.filter( ( row ) => row.domain_name !== exactMatchName )
-				.map( ( row ) => applyNamePulseVerdict( row, exactVerdicts[ row.domain_name ] ) ),
-		[ exactRows, exactVerdicts, exactMatchName ]
-	);
+	const rawExactList = useMemo( () => {
+		const checked = exactRows
+			.filter( ( row ) => row.domain_name !== exactMatchName )
+			.map( ( row ) => applyNamePulseVerdict( row, exactVerdicts[ row.domain_name ] ) );
+
+		return hidePremiumSuggestions ? excludePremium( checked, typedDomain ) : checked;
+	}, [ exactRows, exactVerdicts, exactMatchName, hidePremiumSuggestions, typedDomain ] );
 
 	const {
 		results: rawKeywordResults,
@@ -368,30 +385,34 @@ export const useNamePulseSearch = ( query: string ) => {
 		setKeptAnchors( { query: settledQuery, names: readyAnchors } );
 	}
 
+	// Every name the page lists, mapped to whether it was found taken.
+	const listedNames = useMemo( () => {
+		const names = new Map< string, boolean >(
+			[ ...rawExactList, ...rawKeywordResults, ...rawCreativeResults ].map( ( result ) => [
+				result.domain_name,
+				result.status === NamePulseDomainStatus.TAKEN,
+			] )
+		);
+
+		if ( exactMatch?.availability ) {
+			names.set( exactMatch.domainName, false );
+		}
+
+		return names;
+	}, [ rawExactList, rawKeywordResults, rawCreativeResults, exactMatch ] );
+
 	const bundleAnchors = useMemo( () => {
 		if ( ! isSettled || keptAnchors?.query !== settledQuery ) {
 			return null;
 		}
 
-		const taken = new Set(
-			[ ...rawExactList, ...rawKeywordResults, ...rawCreativeResults ]
-				.filter( ( result ) => result.status === NamePulseDomainStatus.TAKEN )
-				.map( ( result ) => result.domain_name )
-		);
+		return keptAnchors.names.filter( ( name ) => ! listedNames.get( name ) );
+	}, [ isSettled, keptAnchors, settledQuery, listedNames ] );
 
-		return keptAnchors.names.filter( ( name ) => ! taken.has( name ) );
-	}, [
-		isSettled,
-		keptAnchors,
-		settledQuery,
-		rawExactList,
-		rawKeywordResults,
-		rawCreativeResults,
-	] );
-
-	const revealExact = useCallback(
-		( rows: NamePulseDomainResult[] ) => requestNames( rows.map( ( row ) => row.domain_name ) ),
-		[ requestNames ]
+	const checkVisibleExact = useCallback(
+		( domainNames: string[] ) =>
+			requestNames( domainNames.filter( ( name ) => ! checkedNames.includes( name ) ) ),
+		[ requestNames, checkedNames ]
 	);
 
 	return {
@@ -409,6 +430,7 @@ export const useNamePulseSearch = ( query: string ) => {
 		notice,
 		exactMatch,
 		bundleAnchors,
+		listedNames,
 		exactList,
 		keywordResults,
 		creativeResults,
@@ -420,6 +442,6 @@ export const useNamePulseSearch = ( query: string ) => {
 		isLoadingTop,
 		isLoadingKeyword,
 		isLoadingCreative,
-		revealExact,
+		checkVisibleExact,
 	};
 };

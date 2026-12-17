@@ -179,6 +179,7 @@ export function createTransactionEndpointRequestPayload( {
 	code,
 	useForAllSubscriptions,
 	eventSource,
+	applePayFlow,
 }: TransactionRequest ): WPCOMTransactionEndpointRequestPayload {
 	return {
 		cart,
@@ -209,6 +210,7 @@ export function createTransactionEndpointRequestPayload( {
 			code,
 			use_for_all_subscriptions: useForAllSubscriptions,
 			event_source: eventSource,
+			apple_pay_flow: applePayFlow,
 		},
 		tos: getToSAcceptancePayload(),
 		ad_conversion: getConversionValuesFromCookies(),

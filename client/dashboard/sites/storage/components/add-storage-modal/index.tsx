@@ -10,6 +10,7 @@ import {
 	CustomSelectControl,
 } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { addQueryArgs } from '@wordpress/url';
 import { useState } from 'react';
 import { useIntlLocale } from '../../../../app/locale';
@@ -59,9 +60,9 @@ export function AddStorageModal( { site, isOpen, onClose }: AddStorageModalProps
 	if ( isLoading || ! products || ! purchases || ! mediaStorage ) {
 		return (
 			<Modal title={ __( 'Add more storage' ) } onRequestClose={ onClose }>
-				<VStack spacing={ 4 } alignment="center">
+				<Stack direction="column" gap="lg" align="center" justify="center">
 					<Spinner />
-				</VStack>
+				</Stack>
 			</Modal>
 		);
 	}
@@ -140,10 +141,10 @@ export function AddStorageModal( { site, isOpen, onClose }: AddStorageModalProps
 
 	return (
 		<Modal title={ __( 'Add more storage' ) } onRequestClose={ onClose }>
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				<Text>{ __( 'Make more space for high-quality photos, videos, and other media.' ) }</Text>
 
-				<VStack spacing={ 2 }>
+				<Stack direction="column" gap="sm">
 					<Text weight={ 600 }>{ __( 'Storage add-on' ) }</Text>
 					<CustomSelectControl
 						__next40pxDefaultSize
@@ -153,9 +154,9 @@ export function AddStorageModal( { site, isOpen, onClose }: AddStorageModalProps
 						value={ selectedOption }
 						onChange={ handleSelectChange }
 					/>
-				</VStack>
+				</Stack>
 
-				<VStack spacing={ 2 }>
+				<Stack direction="column" gap="sm">
 					<Text weight={ 600 }>{ __( 'New storage capacity' ) }</Text>
 					<StorageCapacityStat
 						description={ sprintf(
@@ -166,7 +167,7 @@ export function AddStorageModal( { site, isOpen, onClose }: AddStorageModalProps
 						currentCapacityBytes={ planStorageBytes }
 						addOnCapacityBytes={ selectedAddOnStorageBytes }
 					/>
-				</VStack>
+				</Stack>
 
 				<VStack spacing={ 2 } direction="row" justify="flex-end">
 					<Button __next40pxDefaultSize variant="tertiary" onClick={ onClose }>
@@ -181,7 +182,7 @@ export function AddStorageModal( { site, isOpen, onClose }: AddStorageModalProps
 						{ __( 'Buy storage' ) }
 					</Button>
 				</VStack>
-			</VStack>
+			</Stack>
 		</Modal>
 	);
 }

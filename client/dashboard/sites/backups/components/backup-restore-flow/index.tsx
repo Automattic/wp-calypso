@@ -1,7 +1,7 @@
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { useFileBrowserContext } from '../../../../../my-sites/backup/backup-contents-page/file-browser/file-browser-context';
 import { useAnalytics } from '../../../../app/analytics';
@@ -119,7 +119,9 @@ export function BackupRestoreFlow( {
 	return (
 		<Card>
 			<CardBody>
-				<VStack spacing={ 4 }>{ renderStep() }</VStack>
+				<Stack direction="column" gap="lg">
+					{ renderStep() }
+				</Stack>
 			</CardBody>
 		</Card>
 	);
