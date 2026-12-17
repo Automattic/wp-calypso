@@ -141,6 +141,10 @@ function getMeta() {
 }
 
 describe( 'SiteStarterDetails', () => {
+	// The full preview modal is lazy-loaded when it opens. Load it before the tests, so the first
+	// test that opens it doesn't time out waiting for the module to be transformed.
+	beforeAll( () => import( 'calypso/site-starters/components/starter-preview-modal' ) );
+
 	beforeEach( () => {
 		vi.mocked( useMediaQuery ).mockReturnValue( false );
 		vi.mocked( recordTracksEvent ).mockClear();
