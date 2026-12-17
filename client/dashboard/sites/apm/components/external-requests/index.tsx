@@ -16,10 +16,10 @@ export default function ExternalRequests( { merged }: { merged: MergedAggregate 
 		<SlowList
 			title={ __( 'Slowest external requests' ) }
 			avgDescription={ __(
-				'Average response time for outbound calls to each third-party host in the selected period.'
+				'Average time spent waiting for each third-party host in the selected period.'
 			) }
 			maxDescription={ __(
-				'Slowest single outbound call observed to each third-party host in the selected period.'
+				'Longest time recorded waiting for each third-party host in the selected period.'
 			) }
 			items={ toItems( merged.slowest.externals ) }
 		/>
