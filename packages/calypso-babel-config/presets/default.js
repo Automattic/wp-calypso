@@ -22,6 +22,19 @@ function modulesOption( opts ) {
 
 module.exports = ( api, opts ) => ( {
 	presets: [
+		// A preset, listed first so it runs last: after TypeScript has removed type-only exports.
+		...( modulesOption( opts ) === 'commonjs'
+			? [
+					{
+						plugins: [
+							require.resolve( '@babel/plugin-transform-modules-commonjs' ),
+							// `import()` becomes `require()`, and `export * as ns` needs compiling first.
+							require.resolve( '@babel/plugin-transform-dynamic-import' ),
+							require.resolve( '@babel/plugin-transform-export-namespace-from' ),
+						],
+					},
+				]
+			: [] ),
 		[
 			require.resolve( '@babel/preset-typescript' ),
 			// Babel 8 defaults this to true, which keeps imports used only as types unless written as
@@ -50,14 +63,6 @@ module.exports = ( api, opts ) => ( {
 		},
 	],
 	plugins: [
-		...( modulesOption( opts ) === 'commonjs'
-			? [
-					require.resolve( '@babel/plugin-transform-modules-commonjs' ),
-					// `import()` becomes `require()`, and `export * as ns` needs compiling before the transform above.
-					require.resolve( '@babel/plugin-transform-dynamic-import' ),
-					require.resolve( '@babel/plugin-transform-export-namespace-from' ),
-				]
-			: [] ),
 		[
 			require.resolve( '@babel/plugin-transform-runtime' ),
 			{
