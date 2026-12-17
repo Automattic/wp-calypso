@@ -1,6 +1,7 @@
 import { browserLocation } from '@automattic/calypso-url';
 import { useCallback, useEffect } from 'react';
 import { withLocale } from 'calypso/landing/stepper/declarative-flow/helpers/with-locale';
+import { getDomainRegistrations } from 'calypso/lib/cart-values/cart-items';
 import {
 	forgetDomainSignupCart,
 	hasDomainSignupProducts,
@@ -14,7 +15,7 @@ import {
 	setSignupCompleteFlowName,
 } from 'calypso/signup/storageUtils';
 import { getStepUrl } from 'calypso/signup/utils';
-import type { MinimalRequestCartProduct, ShoppingCartManager } from '@automattic/shopping-cart';
+import type { MinimalRequestCartProduct } from '@automattic/shopping-cart';
 
 interface DomainSignupCheckoutOptions {
 	/** Whether this search can continue to single-page signup. Anything else does nothing. */
@@ -23,7 +24,7 @@ interface DomainSignupCheckoutOptions {
 	isLoggedIn: boolean;
 	flowName: string;
 	stepName: string;
-	/** The locale in the address. Empty when signed in, where the account has its own. */
+	/** The locale in the address. */
 	locale: string;
 	query?: string;
 	coupon?: string;
@@ -58,10 +59,13 @@ function getCheckoutUrl( {
 	);
 }
 
-const getDomains = ( manager: ShoppingCartManager ) => {
-	const { products } = manager.getState().responseCart;
-	return products.filter( ( product ) => product.is_domain_registration );
-};
+const getSignedOutCart = () => cartManagerClient.forCartKey( 'no-user' ).getState().responseCart;
+
+/** Keeps the picks for this tab, with the cart's coupon. Returns whether they were saved. */
+function savePicks( products: MinimalRequestCartProduct[] ) {
+	const { coupon, is_coupon_applied } = getSignedOutCart();
+	return saveDomainSignupCart( products, is_coupon_applied ? coupon : '' );
+}
 
 /**
  * Takes the domain search's picks to single-page signup, and brings them back.
@@ -99,23 +103,21 @@ export function useDomainSignupCheckout( {
 		let unsubscribe: ( () => void ) | undefined;
 
 		const keepPicks = () => {
-			const { isPendingUpdate, loadingError, responseCart } = manager.getState();
-			if ( ! isPendingUpdate && ! loadingError ) {
-				saveDomainSignupCart(
-					getDomains( manager ),
-					responseCart.is_coupon_applied ? responseCart.coupon : ''
-				);
+			// A cart that failed to load also counts as pending.
+			if ( ! manager.getState().isPendingUpdate ) {
+				savePicks( getDomainRegistrations( getSignedOutCart() ) );
 			}
 		};
 
 		const restorePicks = async () => {
 			const saved = readDomainSignupCart();
 			await manager.fetchInitialCart();
-			if ( isActive && saved && ! getDomains( manager ).length ) {
-				await manager.actions.replaceProductsInCart( saved.products );
-				if ( saved.coupon ) {
-					await manager.actions.applyCoupon( saved.coupon );
-				}
+			if ( isActive && saved && ! getDomainRegistrations( getSignedOutCart() ).length ) {
+				// Started together, the cart sends both in one request.
+				await Promise.all( [
+					manager.actions.replaceProductsInCart( saved.products ),
+					saved.coupon && manager.actions.applyCoupon( saved.coupon ),
+				] );
 			}
 		};
 
@@ -140,12 +142,7 @@ export function useDomainSignupCheckout( {
 			if ( ! isEnabled || isLoggedIn || ! hasDomainSignupProducts( domainCart ) ) {
 				return false;
 			}
-			const { responseCart } = cartManagerClient.forCartKey( 'no-user' ).getState();
-			const isSaved = saveDomainSignupCart(
-				domainCart,
-				responseCart.is_coupon_applied ? responseCart.coupon : ''
-			);
-			if ( ! isSaved ) {
+			if ( ! savePicks( domainCart ) ) {
 				return false;
 			}
 

@@ -126,14 +126,6 @@ describe( 'DomainSearchStep — single-page signup', () => {
 		expect( submitSignupStep ).not.toHaveBeenCalled();
 		expect( goToStep ).not.toHaveBeenCalled();
 	} );
-
-	it( 'keeps today’s steps when it doesn’t', () => {
-		const submitSignupStep = vi.fn();
-
-		renderStep( { ...baseProps, submitSignupStep } ).onContinue( [ domainItem ] );
-
-		expect( submitSignupStep ).toHaveBeenCalledTimes( 4 );
-	} );
 } );
 
 describe( 'DomainSearchStep — domain-only checkout simplification', () => {

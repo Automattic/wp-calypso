@@ -5,11 +5,7 @@ import { browserLocation } from '@automattic/calypso-url';
 import { createShoppingCartManagerClient, getEmptyResponseCart } from '@automattic/shopping-cart';
 import { act, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
-import {
-	forgetDomainSignupCart,
-	readDomainSignupCart,
-	saveDomainSignupCart,
-} from 'calypso/lib/domain-signup-cart';
+import { readDomainSignupCart, saveDomainSignupCart } from 'calypso/lib/domain-signup-cart';
 import { domainProduct, mockSetCartEndpointWith } from 'calypso/my-sites/checkout/src/test/util';
 import {
 	getSignupCompleteFlowName,
@@ -197,6 +193,7 @@ describe( 'useDomainSignupCheckout', () => {
 			'example.blog',
 		] );
 		expect( readDomainSignupCart()?.coupon ).toBe( 'SAVE' );
+		expect( setCart ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	it( 'keeps the saved picks in step with the cart', async () => {
@@ -223,8 +220,6 @@ describe( 'useDomainSignupCheckout', () => {
 	} );
 
 	it( 'restores nothing when there is nothing saved', async () => {
-		forgetDomainSignupCart();
-
 		await open();
 
 		expect( setCart ).not.toHaveBeenCalled();

@@ -72,17 +72,17 @@ describe( 'useValidCheckoutBackUrl', () => {
 	} );
 } );
 
-describe( 'useValidCheckoutBackUrl on the Studio checkout', () => {
-	function renderSiteless( sitelessCheckoutType: SitelessCheckoutType = 'studio' ) {
-		const queryClient = new QueryClient();
-		const wrapper = ( { children }: { children: ReactNode } ) => (
-			<QueryClientProvider client={ queryClient }>{ children }</QueryClientProvider>
-		);
-		return renderHook( () => useValidCheckoutBackUrl( undefined, { sitelessCheckoutType } ), {
-			wrapper,
-		} );
-	}
+function renderSiteless( sitelessCheckoutType: SitelessCheckoutType = 'studio' ) {
+	const queryClient = new QueryClient();
+	const wrapper = ( { children }: { children: ReactNode } ) => (
+		<QueryClientProvider client={ queryClient }>{ children }</QueryClientProvider>
+	);
+	return renderHook( () => useValidCheckoutBackUrl( undefined, { sitelessCheckoutType } ), {
+		wrapper,
+	} );
+}
 
+describe( 'useValidCheckoutBackUrl on the Studio checkout', () => {
 	beforeEach( () => {
 		vi.clearAllMocks();
 		( useSelector as Mock ).mockImplementation( ( selector ) => selector( {} ) );
@@ -158,13 +158,7 @@ describe( 'useValidCheckoutBackUrl on the Studio checkout', () => {
 describe( 'useValidCheckoutBackUrl on domain signup', () => {
 	const getBackUrl = ( query: Record< string, string > ) => {
 		( getInitialQueryArguments as Mock ).mockReturnValue( query );
-		const wrapper = ( { children }: { children: ReactNode } ) => (
-			<QueryClientProvider client={ new QueryClient() }>{ children }</QueryClientProvider>
-		);
-		return renderHook(
-			() => useValidCheckoutBackUrl( undefined, { sitelessCheckoutType: 'domainonly' } ),
-			{ wrapper }
-		).result.current;
+		return renderSiteless( 'domainonly' ).result.current;
 	};
 
 	beforeEach( () => {

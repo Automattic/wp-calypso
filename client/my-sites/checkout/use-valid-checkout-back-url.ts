@@ -13,6 +13,11 @@ import { getStudioCheckoutParams } from 'calypso/my-sites/checkout/studio-return
 import { useSelector } from 'calypso/state';
 import getInitialQueryArguments from 'calypso/state/selectors/get-initial-query-arguments';
 import { getSiteId } from 'calypso/state/sites/selectors';
+// Not from the folder's index: the masterbar loads this file, and would load all of the redesign with it.
+import {
+	CHECKOUT_REDESIGN_QUERY_ARG,
+	isVariantFlagOn,
+} from './src/components/checkout-redesign/variant';
 import { isJetpackNotAtomicSite, useCheckoutSite } from './src/hooks/use-checkout-site';
 import type { SitelessCheckoutType } from '@automattic/wpcom-checkout';
 
@@ -52,8 +57,8 @@ const useValidCheckoutBackUrl = (
 	// Domain signup's address names no products, so a link opened without its search needs a way there.
 	const isDomainSignup =
 		sitelessCheckoutType === 'domainonly' &&
-		queryArgs.checkout_redesign === 'signup' &&
-		config.isEnabled( 'checkout/single-page-signup-domains' );
+		queryArgs[ CHECKOUT_REDESIGN_QUERY_ARG ] === 'signup' &&
+		isVariantFlagOn( 'single_page_signup_domains' );
 	const selectedSiteId = useSelector(
 		( state ) => siteId ?? getSiteId( state, siteSlug as string | null )
 	);

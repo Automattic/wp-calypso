@@ -5,7 +5,7 @@ export const DomainsMiniCartActions = ( {
 	openFullCart,
 	onContinue,
 	isCartBusy,
-	hideViewCartButton = false,
+	hideViewCartButton,
 }: {
 	openFullCart: () => void;
 	onContinue: () => void;
