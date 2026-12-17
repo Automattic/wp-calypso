@@ -3,10 +3,11 @@ import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
 import { useState } from 'react';
-import { MilestoneFeedbackModal, useMilestoneFeedback } from '../../../../agency/feedback';
+import MilestoneFeedbackModal from '../../../../agency/milestone-feedback/components/milestone-feedback-modal';
+import { useMilestoneFeedback } from '../../../../agency/milestone-feedback/hooks/use-milestone-feedback';
 import PartnerDirectoryDetailsContent, {
 	getDetailsDescription,
-} from '../../../../agency/partner-directory/details/details-content';
+} from '../../../../agency/partner-directory/components/details-form';
 import {
 	PARTNER_DIRECTORY_EXPERTISE_ROUTE,
 	PARTNER_DIRECTORY_ROUTE,

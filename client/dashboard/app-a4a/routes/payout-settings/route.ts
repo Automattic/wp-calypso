@@ -1,8 +1,8 @@
 import { activeAgencyQuery, queryClient } from '@automattic/api-queries';
 import { createRoute, createLazyRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
-import { parseFromSearch } from '../../../agency/lib/from-search';
-import { isAgencyApproved } from '../../../agency/marketplace/is-agency-approved';
+import { isAgencyApproved } from '../../../agency/approval/utils';
+import { parseFromSearch } from '../../../agency/utils/from-search';
 import { dashboardRedirect } from '../../../app/router/redirect';
 import { agencyRoute } from '../route';
 

@@ -3,7 +3,7 @@ import { __ } from '@wordpress/i18n';
 import { useCallback } from 'react';
 import useFetchMcpSettings from 'calypso/a8c-for-agencies/data/mcp-ai/use-fetch-mcp-settings';
 import useSaveMcpSettings from 'calypso/a8c-for-agencies/data/mcp-ai/use-save-mcp-settings';
-import McpTools from 'calypso/dashboard/agency/resources/mcp/tools-content';
+import McpTools from 'calypso/dashboard/agency/mcp/components/tools-content';
 import { useRecordMcpTracksEvent } from '../../use-record-mcp-tracks-event';
 import type { McpSettingsUpdate } from 'calypso/a8c-for-agencies/data/mcp-ai/types';
 

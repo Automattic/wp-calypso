@@ -9,23 +9,23 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
 import { details } from '@wordpress/icons';
 import { useMemo, useState } from 'react';
+import { isAgencyApproved } from '../../../agency/approval/utils';
 import { AgencyNotices } from '../../../agency/components/agency-notices';
+import BankDetailsNotice from '../../../agency/payouts/components/bank-details-notice';
 import MissingPaymentSettingsNotice, {
 	useMissingPaymentSettings,
-} from '../../../agency/earn/missing-payment-settings-notice';
+} from '../../../agency/payouts/components/missing-payment-settings-notice';
 import PayoutStatusNotice, {
 	usePayoutStatusNotice,
-} from '../../../agency/earn/payout-settings/payout-status-notice';
-import BankDetailsNotice from '../../../agency/earn/referrals/bank-details-notice';
-import ConsolidatedViews from '../../../agency/earn/referrals/consolidated-views';
-import { DEFAULT_VIEW } from '../../../agency/earn/referrals/dataviews/views';
-import ReferralsEmptyState from '../../../agency/earn/referrals/empty-state';
-import NewReferralFeedback from '../../../agency/earn/referrals/new-referral-feedback';
-import NewReferralNotice from '../../../agency/earn/referrals/new-referral-notice';
-import ReferralsList from '../../../agency/earn/referrals/referrals-list';
-import { isAgencyApproved } from '../../../agency/marketplace/is-agency-approved';
-import { MARKETPLACE_HOSTING_ROUTE } from '../../../agency/marketplace/paths';
-import { useMarketplaceType } from '../../../agency/marketplace/use-marketplace-type';
+} from '../../../agency/payouts/components/payout-status-notice';
+import { useMarketplaceType } from '../../../agency/referral-mode/hooks/use-marketplace-type';
+import ConsolidatedViews from '../../../agency/referrals/components/consolidated-views';
+import NewReferralFeedback from '../../../agency/referrals/components/new-referral-feedback';
+import NewReferralNotice from '../../../agency/referrals/components/new-referral-notice';
+import ReferralsEmptyState from '../../../agency/referrals/components/referrals-empty-state';
+import ReferralsList from '../../../agency/referrals/components/referrals-list';
+import { DEFAULT_VIEW } from '../../../agency/referrals/dataviews/views';
+import { MARKETPLACE_HOSTING_ROUTE } from '../../../agency/utils/marketplace-paths';
 import { useAnalytics } from '../../../app/analytics';
 import { useLocale } from '../../../app/locale';
 import { DataViewsCard } from '../../../components/dataviews-card';

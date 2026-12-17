@@ -187,6 +187,16 @@
 	}
 }
 
+// Holds the live canvas at its full size, so the first page can render before it is shown.
+.site-generation__live-standby {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	overflow: hidden;
+	visibility: hidden;
+	pointer-events: none;
+}
+
 .site-generation__canvas:has( .site-generation__waiting--live ) {
 	align-items: stretch;
 	padding: 0;

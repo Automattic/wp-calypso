@@ -13,20 +13,20 @@ import { __, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
 import { Stack } from '@wordpress/ui';
 import { Fragment, useMemo, useState } from 'react';
-import { getAvailabilityUpdate } from '../../../../../agency/partner-directory/lead-matching/availability';
-import ContactOptionsPreview from '../../../../../agency/partner-directory/lead-matching/contact-options-preview';
+import ContactOptionsPreview from '../../../../../agency/lead-matching/components/contact-options-preview';
+import LeadMatchingSectionFields from '../../../../../agency/lead-matching/components/section-fields';
+import { getAvailabilityUpdate } from '../../../../../agency/lead-matching/utils/availability';
 import {
 	REQUIRED_LEAD_MATCHING_FIELDS,
 	getAnsweredRequiredFieldCount,
 	getLeadMatchingFormData,
 	getLeadMatchingProfile,
 	type LeadMatchingFormData,
-} from '../../../../../agency/partner-directory/lead-matching/form-data';
-import LeadMatchingSectionFields from '../../../../../agency/partner-directory/lead-matching/section-fields';
+} from '../../../../../agency/lead-matching/utils/form-data';
 import {
 	LEAD_MATCHING_SECTIONS,
 	getLeadMatchingSectionTitle,
-} from '../../../../../agency/partner-directory/lead-matching/sections';
+} from '../../../../../agency/lead-matching/utils/sections';
 import { PARTNER_DIRECTORY_LEAD_MATCHING_ROUTE } from '../../../../../agency/partner-directory/paths';
 import { useAnalytics } from '../../../../../app/analytics';
 import Breadcrumbs from '../../../../../app/breadcrumbs';

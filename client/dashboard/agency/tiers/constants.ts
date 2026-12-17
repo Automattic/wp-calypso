@@ -14,7 +14,7 @@ import {
 	trendingUp,
 	megaphone,
 } from '@wordpress/icons';
-import { getReportAllowance } from '../amplify/constants';
+import { getReportAllowance } from '../prospect-reports/constants';
 import type { Benefit, TierItem } from './types';
 import type { AgencyTierId } from '@automattic/api-core';
 

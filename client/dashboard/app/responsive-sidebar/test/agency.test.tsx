@@ -5,7 +5,7 @@
 import { createRouter } from '@tanstack/react-router';
 import { screen } from '@testing-library/react';
 import nock from 'nock';
-import { getFeatureName } from '../../../agency/amplify/constants';
+import { getFeatureName } from '../../../agency/prospect-reports/constants';
 import { render } from '../../../test-utils';
 import { AppProvider, APP_CONTEXT_DEFAULT_CONFIG } from '../../context';
 import { createRouteTree } from '../../router';

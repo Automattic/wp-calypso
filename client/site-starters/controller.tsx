@@ -1,8 +1,10 @@
 import { isWpError } from '@automattic/api-core';
 import { SiteStartersDirectory } from 'calypso/site-starters/components/directory';
 import { SiteStartersNotFound } from 'calypso/site-starters/components/not-found';
+import { StarterBuildForm } from 'calypso/site-starters/components/starter-build-form';
 import { SiteStarterDetails } from 'calypso/site-starters/components/starter-details';
 import { SiteStartersContext } from 'calypso/site-starters/context';
+import { isStarterPagePath } from 'calypso/site-starters/paths';
 import { SiteStartersWrapper } from 'calypso/site-starters/wrapper';
 import { getCurrentUserLocale } from 'calypso/state/current-user/selectors';
 import type { NotFoundError, RouterContext, RouterNext } from 'calypso/site-starters/types';
@@ -29,20 +31,30 @@ function renderPage( context: RouterContext, page: React.ReactNode ) {
 				locale: getLocale( context ),
 				category: context.params.category,
 				slug: context.params.slug,
+				search: typeof context.query?.q === 'string' ? context.query.q : undefined,
 			} }
 		>
-			<SiteStartersWrapper>{ page }</SiteStartersWrapper>
+			<SiteStartersWrapper hasHeaderSearch={ isStarterPagePath( context.pathname ) }>
+				{ page }
+			</SiteStartersWrapper>
 		</SiteStartersContext.Provider>
 	);
 }
 
 export function renderDirectory( context: RouterContext, next: RouterNext ) {
-	renderPage( context, <SiteStartersDirectory /> );
+	// Each address starts its own search: a category chip clears it, a header search replaces it.
+	const key = `${ context.params.category ?? '' }?${ context.query?.q ?? '' }`;
+	renderPage( context, <SiteStartersDirectory key={ key } /> );
 	next();
 }
 
 export function renderStarter( context: RouterContext, next: RouterNext ) {
 	renderPage( context, <SiteStarterDetails /> );
+	next();
+}
+
+export function renderBuildForm( context: RouterContext, next: RouterNext ) {
+	renderPage( context, <StarterBuildForm /> );
 	next();
 }
 

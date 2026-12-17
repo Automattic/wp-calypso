@@ -1,6 +1,6 @@
 import { createRoute, createLazyRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
-import { isReferralCheckoutUrl } from '../../../agency/earn/referrals/lib/referral-checkout-url';
+import { isReferralCheckoutUrl } from '../../../agency/referrals/utils/checkout-url';
 import { agencyRoute } from '../route';
 
 // `/referrals` – referral commissions

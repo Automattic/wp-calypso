@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
 import PartnerDirectoryExpertiseScreen from '..';
-import PartnerDirectoryExpertiseContent from '../../../../../agency/partner-directory/expertise/expertise-content';
+import PartnerDirectoryExpertiseContent from '../../../../../agency/partner-directory/components/expertise-form';
 import { navigationStore } from '../../../../../app/navigation-blocker/navigation-blocker-store';
 import { render } from '../../../../../test-utils';
 import type { AgencyPartnerDirectoryApplication, AgencyProfile } from '@automattic/api-core';

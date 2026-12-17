@@ -1,6 +1,6 @@
 import { createRoute, createLazyRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
-import { CRM_DOWNLOADS_SEGMENT } from '../../../../../agency/marketplace/paths';
+import { CRM_DOWNLOADS_SEGMENT } from '../../../../../agency/utils/marketplace-paths';
 import { purchasesRoute } from '../../route';
 
 // `/purchases/crm-downloads/$licenseKey` – Jetpack CRM extension downloads

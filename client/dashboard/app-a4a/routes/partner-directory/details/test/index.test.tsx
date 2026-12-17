@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
 import PartnerDirectoryDetailsScreen from '..';
-import PartnerDirectoryDetailsContent from '../../../../../agency/partner-directory/details/details-content';
+import PartnerDirectoryDetailsContent from '../../../../../agency/partner-directory/components/details-form';
 import { PARTNER_DIRECTORY_ROUTE } from '../../../../../agency/partner-directory/paths';
 import { NavigationBlockerRegistry } from '../../../../../app/navigation-blocker';
 import { navigationStore } from '../../../../../app/navigation-blocker/navigation-blocker-store';

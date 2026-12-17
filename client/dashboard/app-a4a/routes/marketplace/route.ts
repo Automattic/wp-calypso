@@ -1,7 +1,7 @@
 import { activeAgencyQuery, queryClient } from '@automattic/api-queries';
 import { createRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
-import { getPressableOwnershipType } from '../../../agency/marketplace/hosting/lib/pressable-products';
+import { getPressableOwnershipType } from '../../../agency/pressable/utils/products';
 import { dashboardRedirect, redirectAsNotAllowed } from '../../../app/router/redirect';
 import { exclusiveOffersRoute } from '../exclusive-offers/route';
 import { hostingRoute } from '../hosting/route';

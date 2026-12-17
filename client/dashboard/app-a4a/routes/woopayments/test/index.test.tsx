@@ -10,7 +10,7 @@ import { render } from '../../../../test-utils';
 import WooPaymentsScreen from '../index';
 // Loaded lazily, with the landing page it imports; importing it here keeps its first load out
 // of the `findByRole` timeout.
-import '../../../../agency/earn/woopayments/landing/learn-more-modal';
+import '../../../../agency/woopayments/components/woopayments-landing/learn-more-modal';
 
 const API = 'https://public-api.wordpress.com';
 const AGENCY_ID = 123;

@@ -11,6 +11,9 @@ import type { SiteGenerationState } from './use-site-generation';
 import type { BuildWowGraph } from 'calypso/landing/stepper/utils/build-wow';
 import type { CSSProperties } from 'react';
 
+// The graph that the server reports for a build that rewrites a starter.
+const STARTER_GRAPH = 'starter';
+
 const WordPressMark = () => <Icon className="site-generation__wordpress-mark" icon={ wordpress } />;
 
 const CheckmarkIcon = (
@@ -136,6 +139,7 @@ function WaitingCanvas( {
 	graph,
 	stream,
 	streamRequested,
+	hasDesign,
 	imageBaseUrl,
 	activityLabel,
 	hostState,
@@ -146,6 +150,7 @@ function WaitingCanvas( {
 	graph?: BuildWowGraph;
 	stream?: BuildWowStreamView | null;
 	streamRequested: boolean;
+	hasDesign: boolean;
 	imageBaseUrl?: string;
 	activityLabel?: string;
 	hostState?: string;
@@ -154,6 +159,7 @@ function WaitingCanvas( {
 	onPreviewTap: () => void;
 } ) {
 	const translate = useTranslate();
+	const [ isHandedOff, setIsHandedOff ] = useState( false );
 	const description =
 		graph === 'dsl'
 			? translate(
@@ -163,32 +169,46 @@ function WaitingCanvas( {
 					'This usually takes a few minutes. No worries, you’ll receive an email when the site is ready.'
 				);
 
-	if ( streamRequested || stream ) {
-		return (
-			<div className="site-generation__waiting site-generation__waiting--live">
-				<BuildWowStreamCanvas
-					activityLabel={ activityLabel }
-					hostState={ hostState }
-					isComplete={ isComplete }
-					onPreviewReady={ onPreviewReady }
-					imageBaseUrl={ imageBaseUrl }
-					reassurance={ String( translate( 'You’ll receive an email when your site is ready.' ) ) }
-					stream={ stream ?? null }
-				/>
-			</div>
-		);
-	}
+	const isLive = streamRequested || Boolean( stream );
+	const showsPlaceholder = ! isLive || ( ! hasDesign && ! isHandedOff );
 
 	return (
-		<div className="site-generation__waiting">
-			<BuildVisualization onTap={ onPreviewTap } />
-			<div className="site-generation__waiting-copy">
-				<h1 className="site-generation__waiting-title">
-					{ translate( 'All good things are worth the wait' ) }
-				</h1>
-				<p className="site-generation__waiting-description">{ description }</p>
-			</div>
-		</div>
+		<>
+			{ showsPlaceholder && (
+				<div className="site-generation__waiting">
+					<BuildVisualization onTap={ onPreviewTap } />
+					<div className="site-generation__waiting-copy">
+						<h1 className="site-generation__waiting-title">
+							{ translate( 'All good things are worth the wait' ) }
+						</h1>
+						<p className="site-generation__waiting-description">{ description }</p>
+					</div>
+				</div>
+			) }
+			{ isLive && (
+				<div
+					className={
+						showsPlaceholder
+							? 'site-generation__live-standby'
+							: 'site-generation__waiting site-generation__waiting--live'
+					}
+				>
+					<BuildWowStreamCanvas
+						activityLabel={ activityLabel }
+						hasDesign={ hasDesign }
+						hostState={ hostState }
+						isComplete={ isComplete }
+						onHandOff={ setIsHandedOff }
+						onPreviewReady={ onPreviewReady }
+						imageBaseUrl={ imageBaseUrl }
+						reassurance={ String(
+							translate( 'You’ll receive an email when your site is ready.' )
+						) }
+						stream={ stream ?? null }
+					/>
+				</div>
+			) }
+		</>
 	);
 }
 
@@ -391,6 +411,7 @@ export function SiteGenerationView( {
 							isComplete={ state.isComplete }
 							onPreviewReady={ onPreviewReady }
 							graph={ graph }
+							hasDesign={ ( state.streamInfo ?? stream?.info )?.graph !== STARTER_GRAPH }
 							imageBaseUrl={ imageBaseUrl }
 							onPreviewTap={ cycleTint }
 							stream={ state.status === 'working' ? stream : null }

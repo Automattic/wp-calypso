@@ -8,11 +8,11 @@ import { __ } from '@wordpress/i18n';
 import { Badge, Stack } from '@wordpress/ui';
 import { AgencyNotices } from '../../../agency/components/agency-notices';
 import FullscreenPage from '../../../agency/components/fullscreen-page';
-import { getAccountStatus } from '../../../agency/earn/payout-settings/get-account-status';
 import PayoutStatusNotice, {
 	usePayoutStatusNotice,
-} from '../../../agency/earn/payout-settings/payout-status-notice';
-import { TipaltiPayoutSettings } from '../../../agency/earn/payout-settings/tipalti-payout-settings';
+} from '../../../agency/payouts/components/payout-status-notice';
+import { TipaltiPayoutSettings } from '../../../agency/payouts/components/tipalti-payout-settings';
+import { getAccountStatus } from '../../../agency/payouts/utils/account-status';
 import { PageHeader } from '../../../components/page-header';
 import PageLayout from '../../../components/page-layout';
 import { Text } from '../../../components/text';

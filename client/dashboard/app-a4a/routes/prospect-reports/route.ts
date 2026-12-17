@@ -2,7 +2,7 @@ import { createRoute, createLazyRoute } from '@tanstack/react-router';
 import {
 	getFeatureName as getAmplifyFeatureName,
 	NEW_REPORT_ACTION as AMPLIFY_NEW_REPORT_ACTION,
-} from '../../../agency/amplify/constants';
+} from '../../../agency/prospect-reports/constants';
 import { agencyRoute } from '../route';
 
 // `/prospect-reports` – prospect-site analyses and reports.

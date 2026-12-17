@@ -4,7 +4,7 @@ import { __ } from '@wordpress/i18n';
 import {
 	canOpenAgencyDashboardPage,
 	canSwitchAgencyDashboard,
-} from '../../../../agency/lib/dashboard-opt-in';
+} from '../../../../agency/dashboard-opt-in/utils';
 import { redirectAsNotAllowed } from '../../../../app/router/redirect';
 import { agencyRoute } from '../../route';
 
