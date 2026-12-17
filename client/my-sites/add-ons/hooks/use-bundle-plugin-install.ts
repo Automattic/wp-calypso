@@ -72,9 +72,7 @@ export function useBundlePluginInstall( siteId: SiteId, pluginSlug: string ) {
 	const transfer = useSiteTransferStatusQuery( siteId );
 	// Each card has its own hook state, so the cards of a site share through the query cache which
 	// card started the install. The value lives as long as the page: a reload loses it.
-	const { data: installStarterSlug, dataUpdatedAt: installStartedAt } = useQuery<
-		string | null
-	>( {
+	const { data: installStarterSlug, dataUpdatedAt: installStartedAt } = useQuery< string | null >( {
 		queryKey: getInstallStarterQueryKey( siteId ),
 		queryFn: () => null,
 		initialData: null,

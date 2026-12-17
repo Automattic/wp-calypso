@@ -465,7 +465,11 @@ describe( 'BundleAddOnCard', () => {
 		transferStatus = 'completed';
 		await elapse( 1000 );
 
-		expect( within( otherCard ).getByRole( 'button', { name: 'Install' } ) ).toBeEnabled();
+		// The clicked card ends its wait in the render after `elapse()`, and React Query tells the
+		// other card on a zero-delay timer, so wait for the render.
+		await waitFor( () =>
+			expect( within( otherCard ).getByRole( 'button', { name: 'Install' } ) ).toBeEnabled()
+		);
 		expect( installRequests() ).toHaveLength( 1 );
 	} );
 
