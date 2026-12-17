@@ -272,6 +272,7 @@ describe( 'launch-site flow', () => {
 
 	afterEach( () => {
 		vi.restoreAllMocks();
+		sessionStorage.clear();
 		window.history.replaceState( null, '', '/' );
 	} );
 

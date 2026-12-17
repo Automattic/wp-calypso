@@ -184,21 +184,28 @@ const DomainSearchStep: StepType< {
 	// For CIAB sites, prefer the site title over the slug for domain suggestions
 	// since the slug is often randomly generated.
 	const siteTitle = isCiab ? siteName : '';
-	const initialQuery = queryParamNew || siteTitle || storedSiteTitle;
-	// A site being launched may have a generated slug too, as every preview site does. Its title
-	// seeds the first search, and the user's own search wins when they come back to the step. A
-	// default title is skipped, and so is one with no Latin letters or digits, which the domain
-	// search rejects. Dots are dropped, or the search would take "Dr. Smith" for a domain name.
-	const launchSiteQuery = siteName.replace( /\./g, '' );
-	const isDefaultTitle = [ 'Site Title', 'My Site', __( 'Site Title' ), __( 'My Site' ) ].includes(
-		siteName
-	);
-	const fallbackQuery =
-		flow === LAUNCH_SITE_FLOW &&
-		! isDefaultTitle &&
-		/[a-z0-9]/i.test( launchSiteQuery.normalize( 'NFD' ) )
-			? launchSiteQuery
-			: undefined;
+	// A site being launched may have a generated slug too, as every preview site does, so the
+	// search starts from its title, which the Dashboard also sends as `new`. A default title is
+	// skipped, and so is one with no Latin letters or digits, which the domain search rejects. A
+	// title with a space can't be a domain name, so its dots are dropped, or the search would take
+	// "Dr. Smith" for one.
+	const getTitleQuery = ( title: string ) => {
+		const name = title.trim();
+		const query = /\s/.test( name ) ? name.replace( /\./g, '' ) : name;
+		const isDefaultTitle = [
+			'Site Title',
+			'My Site',
+			__( 'Site Title' ),
+			__( 'My Site' ),
+		].includes( name );
+		return ! isDefaultTitle && /[a-z0-9]/i.test( query.normalize( 'NFD' ) ) ? query : undefined;
+	};
+	const isLaunchSite = flow === LAUNCH_SITE_FLOW;
+	const initialQuery = isLaunchSite ? undefined : queryParamNew || siteTitle || storedSiteTitle;
+	// The user's own search wins over the title when they come back to the step.
+	const fallbackQuery = isLaunchSite
+		? getTitleQuery( queryParamNew ) || getTitleQuery( siteName )
+		: undefined;
 
 	// eslint-disable-next-line no-nested-ternary
 	const currentSiteUrl = site?.URL ? site.URL : siteSlug ? `https://${ siteSlug }` : undefined;
