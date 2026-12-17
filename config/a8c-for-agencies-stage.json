@@ -41,7 +41,6 @@
 		"a4a-updated-add-new-site": true,
 		"a4a/site-migration": false,
 		"a4a/static-site-import": true,
-		"a4a/wpcom-plan-choice": true,
 		"a8c-for-agencies": true,
 		"ad-tracking": false,
 		"checkout/stripe-upi": true,
