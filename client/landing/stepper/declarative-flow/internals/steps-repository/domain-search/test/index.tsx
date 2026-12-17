@@ -122,6 +122,10 @@ describe( 'DomainSearchStep initial query', () => {
 		sessionStorage.clear();
 	} );
 
+	afterEach( () => {
+		sessionStorage.clear();
+	} );
+
 	it( 'searches for the site title in the launch-site flow', () => {
 		vi.mocked( useSite ).mockReturnValue( {
 			...site,
@@ -129,7 +133,7 @@ describe( 'DomainSearchStep initial query', () => {
 		} as ReturnType< typeof useSite > );
 		renderDomainSearch( LAUNCH_SITE_FLOW );
 
-		expect( screen.getByText( 'query: pedro bakery' ) ).toBeInTheDocument();
+		expect( screen.getByText( 'query: pedro bakery' ) ).toBeVisible();
 	} );
 
 	it( 'keeps the user’s last search over the site title in the launch-site flow', () => {
@@ -140,14 +144,34 @@ describe( 'DomainSearchStep initial query', () => {
 		} as ReturnType< typeof useSite > );
 		renderDomainSearch( LAUNCH_SITE_FLOW );
 
-		expect( screen.getByText( 'query: pedro cakes' ) ).toBeInTheDocument();
+		expect( screen.getByText( 'query: pedro cakes' ) ).toBeVisible();
 	} );
 
 	it( 'searches for the site address in the launch-site flow when the site has no title', () => {
 		vi.mocked( useSite ).mockReturnValue( { ...site, name: ' ' } as ReturnType< typeof useSite > );
 		renderDomainSearch( LAUNCH_SITE_FLOW );
 
-		expect( screen.getByText( 'query: example' ) ).toBeInTheDocument();
+		expect( screen.getByText( 'query: example' ) ).toBeVisible();
+	} );
+
+	it( 'searches for a site title with accented Latin letters in the launch-site flow', () => {
+		vi.mocked( useSite ).mockReturnValue( {
+			...site,
+			name: 'Öö',
+		} as ReturnType< typeof useSite > );
+		renderDomainSearch( LAUNCH_SITE_FLOW );
+
+		expect( screen.getByText( 'query: öö' ) ).toBeVisible();
+	} );
+
+	it( 'searches for the site address in the launch-site flow when the title has no Latin letters or digits', () => {
+		vi.mocked( useSite ).mockReturnValue( {
+			...site,
+			name: 'Пекарня Педро',
+		} as ReturnType< typeof useSite > );
+		renderDomainSearch( LAUNCH_SITE_FLOW );
+
+		expect( screen.getByText( 'query: example' ) ).toBeVisible();
 	} );
 
 	it( 'searches for the site address in other flows', () => {
@@ -157,7 +181,7 @@ describe( 'DomainSearchStep initial query', () => {
 		} as ReturnType< typeof useSite > );
 		renderDomainSearch( DOMAIN_FLOW );
 
-		expect( screen.getByText( 'query: example' ) ).toBeInTheDocument();
+		expect( screen.getByText( 'query: example' ) ).toBeVisible();
 	} );
 
 	it( 'searches for the `new` query argument over the site title', () => {
@@ -167,7 +191,7 @@ describe( 'DomainSearchStep initial query', () => {
 		} as ReturnType< typeof useSite > );
 		renderDomainSearch( LAUNCH_SITE_FLOW, { query: '&new=pedro' } );
 
-		expect( screen.getByText( 'query: pedro' ) ).toBeInTheDocument();
+		expect( screen.getByText( 'query: pedro' ) ).toBeVisible();
 	} );
 } );
 

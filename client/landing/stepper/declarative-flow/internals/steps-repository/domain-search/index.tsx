@@ -180,14 +180,18 @@ const DomainSearchStep: StepType< {
 	);
 	const shouldHidePlansStep = shouldSkipPlansStep( queryParams, planCartItem, flow );
 
+	const siteName = site?.name?.trim() ?? '';
 	// For CIAB sites, prefer the site title over the slug for domain suggestions
 	// since the slug is often randomly generated.
-	const siteTitle = isCiab && site?.name?.trim() ? site.name.trim() : '';
+	const siteTitle = isCiab ? siteName : '';
 	const initialQuery = queryParamNew || siteTitle || storedSiteTitle;
 	// A site being launched may have a generated slug too, as every preview site does. Its title
-	// seeds the first search, and the user's own search wins when they come back to the step.
+	// seeds the first search, and the user's own search wins when they come back to the step. A
+	// title with no Latin letters or digits is skipped, since the domain search rejects it.
 	const fallbackQuery =
-		flow === LAUNCH_SITE_FLOW && site?.name?.trim() ? site.name.trim() : undefined;
+		flow === LAUNCH_SITE_FLOW && /[a-z0-9]/i.test( siteName.normalize( 'NFD' ) )
+			? siteName
+			: undefined;
 
 	// eslint-disable-next-line no-nested-ternary
 	const currentSiteUrl = site?.URL ? site.URL : siteSlug ? `https://${ siteSlug }` : undefined;
