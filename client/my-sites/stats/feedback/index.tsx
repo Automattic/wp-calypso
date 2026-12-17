@@ -14,8 +14,6 @@ import useStatsPurchases from '../hooks/use-stats-purchases';
 import useHighlightsQuery from './use-highlights-query';
 import useOnScreen from './use-on-screen';
 
-// eslint-disable-next-line import/no-extraneous-dependencies
-
 import './style.scss';
 
 const TRACKS_EVENT_DID_PRESENT_FEEDBACK_CARD = 'stats_feedback_action_present_persistent_section';
