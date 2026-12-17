@@ -132,6 +132,11 @@ $site-generation-half-beat: 1400ms;
 	transform: translateY( 24px );
 }
 
+// Without a design brief to fade out, the starter deck handles its own entrance.
+.site-generation-canvas__site:only-child {
+	transition: none;
+}
+
 .site-generation-canvas__design {
 	align-items: center;
 	gap: 16px;

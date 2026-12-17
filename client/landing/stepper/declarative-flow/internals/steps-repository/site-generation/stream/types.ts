@@ -141,15 +141,6 @@ export function isDirectStream( info: Pick< BuildWowStreamInfo, 'graph' | 'mode'
 }
 
 /**
- * Whether a page shows as soon as it arrives, without a plan that names it or
- * a ready homepage. Direct composes its pages side by side, and a starter has
- * all of its pages from the start and never sends a plan.
- */
-export function showsPagesOnArrival( info: Pick< BuildWowStreamInfo, 'graph' | 'mode' > ): boolean {
-	return info.graph === 'starter' || isDirectStream( info );
-}
-
-/**
  * Whether the finishing phase goes on with the pages that the writing phase
  * sent. Every other graph starts its preview over.
  */

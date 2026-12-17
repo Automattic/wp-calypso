@@ -270,6 +270,26 @@ it.each( [
 	expect( onHandOff ).toHaveBeenLastCalledWith( isHandedOff );
 } );
 
+it( 'keeps the starter deck visible when a homepage draft follows a finished inner page', () => {
+	const story = { route: '/story/', documentId: 'a'.repeat( 64 ), epoch: '1:1', ready: true };
+	const home = { route: '/', documentId: 'b'.repeat( 64 ), epoch: '1:0', ready: false };
+	const view = ( withHome: boolean ) => {
+		const stream = streamView( {
+			previews: { '/story/': story, ...( withHome && { '/': home } ) },
+		} );
+		return { ...stream, info: { ...stream.info, graph: 'starter' } };
+	};
+	const { rerender } = render(
+		<BuildWowStreamCanvas hasDesign={ false } stream={ view( false ) } />
+	);
+	act( () => previewProps.current?.onHomeReady?.( true ) );
+	rerender( <BuildWowStreamCanvas hasDesign={ false } stream={ view( true ) } /> );
+	expect( screen.getByRole( 'region', { name: 'Live site build' } ) ).toHaveAttribute(
+		'data-view',
+		'site'
+	);
+} );
+
 it( 'shows placeholders only for undecided design fields while generating', () => {
 	const { rerender } = render( <BuildWowStreamCanvas stream={ streamView( { plan: null } ) } /> );
 	expect( screen.getByRole( 'heading', { name: 'Your site is taking shape' } ) ).toBeVisible();

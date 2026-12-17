@@ -238,7 +238,7 @@ export function htmlPreviewDocument(
 
 export const MAX_PREVIEW_DOCUMENT_BYTES = 1048576;
 
-export type PreparedPreviewDocument = { html: string; meaningful: boolean };
+export type PreparedPreviewDocument = { html: string; meaningful: boolean; imageIds: string[] };
 
 /** The runtime receives asset identities, never signed URLs or authentication. */
 export function preparePreviewDocument(
@@ -259,6 +259,7 @@ export function preparePreviewDocument(
 	}
 	root.querySelectorAll( 'meta' ).forEach( ( node ) => node.remove() );
 	const byUrl = new Map( Object.values( assets ).map( ( asset ) => [ asset.url, asset ] ) );
+	const imageIds = new Set< string >();
 	const rewrite = ( value: string ) =>
 		value.replace( /url\(\s*"([^"\n]*)"\s*\)/gi, ( match, url: string ) => {
 			if ( INLINE_IMAGE.test( url ) ) {
@@ -268,12 +269,16 @@ export function preparePreviewDocument(
 				return 'url("preview-pending:image")';
 			}
 			const asset = byUrl.get( url );
+			if ( asset && IMAGE_MIMES.includes( asset.mime_type ) ) {
+				imageIds.add( asset.id );
+			}
 			return asset ? `url("preview-asset:${ asset.id }")` : 'url("")';
 		} );
 	for ( const image of root.querySelectorAll( 'img' ) ) {
 		const asset = byUrl.get( image.getAttribute( 'src' ) ?? '' );
 		image.removeAttribute( 'src' );
 		if ( asset ) {
+			imageIds.add( asset.id );
 			image.setAttribute( 'data-preview-image', asset.id );
 		} else {
 			image.setAttribute( 'data-preview-pending', '' );
@@ -293,6 +298,6 @@ export function preparePreviewDocument(
 		!! content.querySelector( 'p, img[data-preview-image], section' );
 	const output = root.documentElement.outerHTML;
 	return new Blob( [ output ] ).size <= MAX_PREVIEW_DOCUMENT_BYTES
-		? { html: output, meaningful }
+		? { html: output, meaningful, imageIds: [ ...imageIds ] }
 		: null;
 }
