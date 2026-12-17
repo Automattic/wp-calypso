@@ -21,6 +21,27 @@ export function getSitePlanTermMonths( sitePlan: SitePlanData | null | undefined
 }
 
 /**
+ * The terms, in months, shorter than the current plan's that the plans page
+ * still offers: one of their plans can be scheduled for the current plan's
+ * renewal, or a Happiness Engineer can make the change because the term was
+ * already changed in the last 12 months.
+ */
+export function getScheduledTermChangeMonths(
+	sitePlans: SitePlanData[] | null | undefined
+): Set< number | null > {
+	if ( ! isScheduledTermChangeEnabled() ) {
+		return new Set();
+	}
+	return new Set(
+		sitePlans
+			?.filter(
+				( sitePlan ) => sitePlan.isDelayedDowngradeAvailable || sitePlan.isTermChangeLimited
+			)
+			.map( getSitePlanTermMonths )
+	);
+}
+
+/**
  * Whether the target plan bills on a shorter term than the current one, such as
  * Premium monthly from Premium annual, or Business monthly from Premium annual.
  * This checks the term only: whether the change is made now or at renewal is the

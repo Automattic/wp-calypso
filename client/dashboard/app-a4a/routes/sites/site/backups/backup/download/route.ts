@@ -1,10 +1,10 @@
 import { createRoute, createLazyRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
-import { agencySiteBackupDetailRoute } from '../route';
+import { agencySiteBackupRoute } from '../route';
 
 export const agencySiteBackupDownloadRoute = createRoute( {
 	head: () => ( { meta: [ { title: __( 'Download backup' ) } ] } ),
-	getParentRoute: () => agencySiteBackupDetailRoute,
+	getParentRoute: () => agencySiteBackupRoute,
 	path: 'download',
 	validateSearch: ( search ) => {
 		const downloadId = Number( search.downloadId );

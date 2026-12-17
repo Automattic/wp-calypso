@@ -98,6 +98,7 @@ export default function BillingPurchasesScreen() {
 			? [ 'site', { field: 'renewalPayment', operator: 'is' } ]
 			: [ 'site' ],
 		lockQueryParamFilters: ! supportsMe,
+		syncQueryParamFilters: true,
 	} );
 
 	// A saved view keeps the layout it was saved with, so apply the widths here

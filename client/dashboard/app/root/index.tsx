@@ -16,7 +16,6 @@ import {
 import { setRouteRegion } from 'calypso/lib/bilmur-spa/module';
 import { LoadingLine } from '../../components/loading-line';
 import { PageViewTracker } from '../../components/page-view-tracker';
-import { isDashboardBackport } from '../../utils/is-dashboard-backport';
 import NotFound from '../404';
 import AccountRecoveryInterstitial from '../account-recovery-interstitial';
 import AgentsManagerLoader from '../agents-manager/agents-manager-loader';
@@ -62,8 +61,7 @@ function Root() {
 	);
 	const { name, supports, components, LoadingLogo = WordPressLogo } = useAppContext();
 	const HelpCenter = components.helpCenter ?? DefaultHelpCenter;
-	const isResurrectedWelcomeModalEnabled =
-		supports.resurrectedWelcomeModal && ! isDashboardBackport() && ! isE2ETest();
+	const isResurrectedWelcomeModalEnabled = supports.resurrectedWelcomeModal && ! isE2ETest();
 	const isFetching = useIsFetching();
 	const isMutating = useIsMutating();
 	const router = useRouter();

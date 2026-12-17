@@ -46,7 +46,7 @@ interface GetNewSiteParams {
 	siteIntent?: string;
 	provisionTarget?: string | null;
 	wowFunnel?: string;
-	wowFunnelArgs?: Record< string, string >;
+	wowFunnelArgs?: Record< string, string | string[] >;
 	wowFunnelFromWfm?: boolean;
 }
 
@@ -71,7 +71,7 @@ type NewSiteParams = {
 		site_intent?: string;
 		early_provision_target?: string;
 		wow_funnel?: string;
-		wow_funnel_args?: Record< string, string >;
+		wow_funnel_args?: Record< string, string | string[] >;
 		from_wfm?: 1;
 	};
 	validate: boolean;
@@ -179,7 +179,7 @@ export const createSite = async (
 	provisionTarget?: string | null,
 	aiLaunchpadEnabled?: boolean,
 	wowFunnel?: string,
-	wowFunnelArgs?: Record< string, string >,
+	wowFunnelArgs?: Record< string, string | string[] >,
 	wowFunnelFromWfm?: boolean
 ) => {
 	const siteUrl = storedSiteUrl || domainItem?.domain_name;

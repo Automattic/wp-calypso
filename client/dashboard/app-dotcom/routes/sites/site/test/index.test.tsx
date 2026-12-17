@@ -593,12 +593,12 @@ describe( '<SiteOverviewScreen>', () => {
 					expect(
 						screen.getByRole( 'heading', { name: 'Your site is ready to launch' } )
 					).toBeVisible();
-					expect( screen.getByText( /keep it until January 13, 2027/ ) ).toBeVisible();
+					expect( screen.getByText( /Expires on January 13, 2027/ ) ).toBeVisible();
 					expect( screen.getByRole( 'link', { name: /View site/ } ) ).toHaveAttribute(
 						'href',
 						shareUrl
 					);
-					expect( screen.getByRole( 'link', { name: 'Launch site' } ) ).toHaveAttribute(
+					expect( screen.getByRole( 'link', { name: 'Pick a plan & launch' } ) ).toHaveAttribute(
 						'href',
 						expect.stringMatching(
 							new RegExp( `/setup/launch-site\\?siteSlug=${ previewSite.slug }.*hide_free_plan=1` )

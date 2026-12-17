@@ -1,6 +1,6 @@
-import { capitalize } from '@automattic/js-utils';
 import clsx from 'clsx';
 import { TranslateResult, fixMe } from 'i18n-calypso';
+import { getSocialServiceLabel } from 'calypso/blocks/login/utils/focused-social-linking';
 import { getLoginCopy } from 'calypso/jetpack-connect/connection-content';
 import {
 	isJetpackCloudOAuth2Client,
@@ -249,7 +249,7 @@ export function getHeaderText( {
 	if ( focusedLinkingService && ! twoFactorAuthType && ! twoStepNonce && ! socialConnect ) {
 		headerText = translate( 'Connect %(service)s to your WordPress.com account', {
 			args: {
-				service: capitalize( focusedLinkingService ),
+				service: getSocialServiceLabel( focusedLinkingService ),
 			},
 		} );
 	}
@@ -261,7 +261,7 @@ export function getHeaderText( {
 	if ( socialConnect ) {
 		headerText = translate( 'Connect your %(service)s account', {
 			args: {
-				service: capitalize( linkingSocialService ),
+				service: getSocialServiceLabel( linkingSocialService ),
 			},
 		} );
 	}

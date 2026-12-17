@@ -226,7 +226,7 @@ export async function createWowFunnelSite( {
 	aiLaunchpadEnabled = funnelSlug !== 'blueprint',
 }: {
 	funnelSlug: string;
-	funnelArgs?: Record< string, string >;
+	funnelArgs?: Record< string, string | string[] >;
 	siteTitle?: string;
 	fromWfm?: boolean;
 	aiLaunchpadEnabled?: boolean;

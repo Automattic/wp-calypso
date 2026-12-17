@@ -11,7 +11,6 @@ import { connect } from 'react-redux';
 import DocumentHead from 'calypso/components/data/document-head';
 import SearchInput from 'calypso/components/search';
 import { addQueryArgs } from 'calypso/lib/url';
-import withDimensions from 'calypso/lib/with-dimensions';
 import BlankSuggestions from 'calypso/reader/components/reader-blank-suggestions';
 import ReaderMain from 'calypso/reader/components/reader-main';
 import DiscoverHeaderAndNavigation from 'calypso/reader/discover/components/header-and-navigation';
@@ -24,8 +23,6 @@ import Suggestion from './suggestion';
 import SuggestionProvider from './suggestion-provider';
 import { getSearchPlaceholderText } from './utils';
 import './style.scss';
-
-const WIDE_DISPLAY_CUTOFF = 660;
 
 const updateQueryArg = ( params ) =>
 	page.replace( addQueryArgs( params, window.location.pathname + window.location.search ) );
@@ -88,10 +85,6 @@ class SearchStream extends React.Component {
 	render() {
 		const { query, translate, suggestions } = this.props;
 		const sortOrder = this.props.sort;
-		const wideDisplay = this.props.width > WIDE_DISPLAY_CUTOFF;
-		const toggleGroupControlClasses = wideDisplay
-			? 'search-stream__sort-picker is-wide'
-			: 'search-stream__sort-picker';
 
 		const searchPlaceholderText = getSearchPlaceholderText();
 
@@ -142,7 +135,7 @@ class SearchStream extends React.Component {
 						/>
 					</CompactCard>
 					{ query && (
-						<div className={ toggleGroupControlClasses }>
+						<div className="search-stream__sort-picker">
 							<ToggleGroupControl
 								hideLabelFromVision
 								isBlock
@@ -173,7 +166,6 @@ class SearchStream extends React.Component {
 }
 
 /* eslint-disable */
-// wrapping with Main so that we can use withWidth helper to pass down whole width of Main
 const wrapWithMain = ( Component ) => ( props ) => (
 	<ReaderMain className="search-stream reader-stream is-discover-stream">
 		<Component { ...props } />
@@ -183,4 +175,4 @@ const wrapWithMain = ( Component ) => ( props ) => (
 
 export default connect( null, {
 	recordReaderTracksEvent,
-} )( localize( SuggestionProvider( wrapWithMain( withDimensions( SearchStream ) ) ) ) );
+} )( localize( SuggestionProvider( wrapWithMain( SearchStream ) ) ) );

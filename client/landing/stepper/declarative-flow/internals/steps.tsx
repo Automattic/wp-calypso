@@ -299,6 +299,14 @@ export const STEPS = {
 		asyncComponent: () => import( './steps-repository/wow-funnel-handoff' ),
 	},
 
+	TRY_THEME_BUILD: {
+		slug: 'building',
+		asyncComponent: () =>
+			import(
+				/* webpackChunkName: 'async-step-try-theme-build' */ './steps-repository/try-theme-build'
+			),
+	},
+
 	WOW_FUNNEL_PENDING: {
 		slug: 'wow-funnel-pending',
 		asyncComponent: () => import( './steps-repository/wow-funnel-pending' ),

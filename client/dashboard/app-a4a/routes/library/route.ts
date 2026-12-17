@@ -4,7 +4,7 @@ import { __ } from '@wordpress/i18n';
 import { agencyRoute } from '../route';
 
 // `/library` – guides, articles, and training for agencies
-export const learnRoute = createRoute( {
+export const libraryRoute = createRoute( {
 	staticData: { requiresAgencyCapability: 'a4a_read_learn' },
 	head: () => ( {
 		meta: [
@@ -27,7 +27,7 @@ export const learnRoute = createRoute( {
 	loader: () => queryClient.ensureQueryData( agencyEnablementResourcesQuery() ),
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'resources-learn' )( {
+		createLazyRoute( 'library' )( {
 			component: d.default,
 		} )
 	)

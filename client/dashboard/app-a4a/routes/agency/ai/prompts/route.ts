@@ -1,13 +1,11 @@
 import { createRoute, createLazyRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
-import { mcpRoute } from '../route';
+import { agencyAIRoute } from '../route';
 
-export const mcpStarterPromptsRoute = createRoute( {
+export const agencyAIPromptsRoute = createRoute( {
 	head: () => ( { meta: [ { title: __( 'Starter prompts' ) } ] } ),
-	getParentRoute: () => mcpRoute,
+	getParentRoute: () => agencyAIRoute,
 	path: 'prompts',
 } ).lazy( () =>
-	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'resources-mcp-prompts' )( { component: d.default } )
-	)
+	import( '.' ).then( ( d ) => createLazyRoute( 'agency-ai-prompts' )( { component: d.default } ) )
 );

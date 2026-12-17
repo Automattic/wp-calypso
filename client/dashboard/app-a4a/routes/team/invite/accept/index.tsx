@@ -6,7 +6,7 @@ import { __experimentalText as Text } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useEffect, useRef } from 'react';
-import NoMultiAgencyMessage from '../../../../../agency/team/accept-invite/no-multi-agency-message';
+import NoMultiAgencyMessage from '../../../../../agency/team/components/no-multi-agency-message';
 import { OWNER_ROLE } from '../../../../../agency/team/constants';
 import { useAppContext } from '../../../../../app/context';
 import Notice from '../../../../../components/notice';
@@ -55,7 +55,7 @@ function AcceptInviteWaiting() {
 	return <LoadingLogo className="wpcom-site__logo" />;
 }
 
-export default function AcceptTeamInvite( {
+export default function TeamInviteAcceptScreen( {
 	agencyId,
 	inviteId,
 	secret,

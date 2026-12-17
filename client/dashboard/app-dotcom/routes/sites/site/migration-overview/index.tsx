@@ -9,6 +9,7 @@ import { InProgressContentInfo } from '../../../../../sites/migration/components
 import { PendingContentInfo } from '../../../../../sites/migration/components/pending-content-info';
 import { StartedDIFMContentInfo } from '../../../../../sites/migration/components/started-difm-content-info';
 import { WordPressMigration } from '../../../../../sites/migration/components/wordpress-migration';
+import { PreparingMigration } from '../../../../../sites/migration/components/wordpress-migration/preparing';
 import { getSiteDisplayName } from '../../../../../utils/site-name';
 import {
 	getSiteMigrationState,
@@ -18,16 +19,32 @@ import {
 } from '../../../../../utils/site-status';
 import type { Site, WordPressMigrationStatus } from '@automattic/api-core';
 
-export default function SiteMigrationOverviewScreen( { siteSlug }: { siteSlug: string } ) {
-	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
+const PREPARING_POLL_INTERVAL = 2000;
+
+export default function SiteMigrationOverviewScreen( {
+	siteSlug,
+	isPreparing = false,
+}: {
+	siteSlug: string;
+	isPreparing?: boolean;
+} ) {
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();
+	const { data: site } = useSuspenseQuery( {
+		...siteBySlugQuery( siteSlug ),
+		// A site just set up as a migration may take a moment to read as one, so keep asking until it does.
+		refetchInterval: ( { state } ) =>
+			isPreparing && ! ( state.data && isWordPressMigration( state.data ) )
+				? PREPARING_POLL_INTERVAL
+				: false,
+	} );
 	const migrationInProgress = isSiteMigrationInProgress( site );
+	const isWaitingForMigration = isPreparing && ! isWordPressMigration( site );
 
 	// The `beforeLoad` redirect only runs on navigation, so this handles the
 	// migration completing while the page is open (e.g. refetch on window focus).
 	useEffect( () => {
-		if ( ! migrationInProgress ) {
+		if ( ! migrationInProgress && ! isWaitingForMigration ) {
 			const migration = queryClient.getQueryData< WordPressMigrationStatus >(
 				siteWordPressMigrationStatusQuery( site.ID ).queryKey
 			);
@@ -39,7 +56,16 @@ export default function SiteMigrationOverviewScreen( { siteSlug }: { siteSlug: s
 				viewTransition: false,
 			} );
 		}
-	}, [ migrationInProgress, navigate, siteSlug, site.ID, queryClient ] );
+	}, [ migrationInProgress, isWaitingForMigration, navigate, siteSlug, site.ID, queryClient ] );
+
+	// The WordPress steps lay out their own pages, without the dashboard's header.
+	if ( isWaitingForMigration ) {
+		return <PreparingMigration />;
+	}
+
+	if ( isWordPressMigration( site ) ) {
+		return <WordPressMigration site={ site } />;
+	}
 
 	return (
 		<PageLayout size="small" header={ <PageHeader title={ getSiteDisplayName( site ) } /> }>
@@ -50,10 +76,6 @@ export default function SiteMigrationOverviewScreen( { siteSlug }: { siteSlug: s
 
 // The WordPress views go by the migration type the site reports, the older ones by their flow sticker.
 function MigrationView( { site }: { site: Site } ) {
-	if ( isWordPressMigration( site ) ) {
-		return <WordPressMigration site={ site } />;
-	}
-
 	if ( isAssistedWordPressMigration( site ) ) {
 		return <AssistedWordPressMigration site={ site } />;
 	}

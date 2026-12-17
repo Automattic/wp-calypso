@@ -4,7 +4,7 @@ import { __ } from '@wordpress/i18n';
 import { agencyRoute } from '../route';
 
 // `/overview` – agency overview
-export const agencyOverviewRoute = createRoute( {
+export const overviewRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{
@@ -27,7 +27,7 @@ export const agencyOverviewRoute = createRoute( {
 	},
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'agency-overview' )( {
+		createLazyRoute( 'overview' )( {
 			component: d.default,
 		} )
 	)

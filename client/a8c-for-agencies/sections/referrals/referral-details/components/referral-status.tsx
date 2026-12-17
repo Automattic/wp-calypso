@@ -3,7 +3,7 @@ import { ReactNode } from 'react';
 import {
 	getReferralDisplayStatus,
 	getReferralStatus,
-} from 'calypso/dashboard/agency/earn/referrals/lib/get-referral-status';
+} from 'calypso/dashboard/agency/referrals/utils/referral-status';
 import type { ReferralAPIResponse } from '../../types';
 
 export default function ReferralStatus( {

@@ -99,6 +99,7 @@ import { useUpdateCachedContactDetails } from '../hooks/use-cached-contact-detai
 import { useCheckoutHelpCenter } from '../hooks/use-checkout-help-center';
 import { siteHasPaidPlan, useCheckoutSite } from '../hooks/use-checkout-site';
 import useCouponFieldState from '../hooks/use-coupon-field-state';
+import useRecordApplePayOffered from '../hooks/use-record-apple-pay-offered';
 import useSiteDomains from '../hooks/use-site-domains';
 import {
 	contactDetailsActions,
@@ -141,6 +142,8 @@ import {
 	SummaryCoupon,
 	SummaryPay,
 	SummaryRows,
+	SignupLoadingForm,
+	SignupLoadingSummary,
 	SummaryTotals,
 	useCheckoutRedesignIdeas,
 	useStepScreens,
@@ -520,6 +523,7 @@ export default function CheckoutMainContent( {
 	isWrongAccountRenewal,
 	isNonRenewableDomain,
 	isInitialCartLoading,
+	hasNoDomainsToBuy,
 	checkoutRedesignVariant,
 	loadingHeader,
 	onStepChanged,
@@ -547,6 +551,11 @@ export default function CheckoutMainContent( {
 	isWrongAccountRenewal: boolean;
 	isNonRenewableDomain: boolean;
 	isInitialCartLoading: boolean;
+	/**
+	 * Domain signup opened without the search's domains. The signed-out cart can
+	 * still hold older items, which aren't what the buyer came for.
+	 */
+	hasNoDomainsToBuy: boolean;
 	checkoutRedesignVariant: CheckoutRedesignVariant;
 	loadingHeader?: ReactNode;
 	showSitePreview?: boolean;
@@ -765,6 +774,7 @@ export default function CheckoutMainContent( {
 	};
 
 	useOneDollarOfferTrack( siteId, 'checkout' );
+	useRecordApplePayOffered();
 
 	const isStepContainerV2 = useInitialIsInStepContainerV2FlowContext();
 	const isLargeViewport = useViewportMatch( 'large', '>=' );
@@ -880,6 +890,7 @@ export default function CheckoutMainContent( {
 	}
 
 	if (
+		hasNoDomainsToBuy ||
 		shouldShowEmptyCartPage( {
 			responseCart,
 			areWeRedirecting: isRemovingProductFromCart,
@@ -926,7 +937,15 @@ export default function CheckoutMainContent( {
 
 	const checkoutSummary = (
 		<WPCheckoutSidebarContent className="checkout-sidebar-content">
-			{ isLoading && <LoadingSidebarContent /> }
+			{ isLoading &&
+				( redesignIdeas.isSignup ? (
+					<SignupLoadingSummary
+						isLargeViewport={ isLargeViewport }
+						hasPlan={ ! redesignIdeas.isDomainSignup }
+					/>
+				) : (
+					<LoadingSidebarContent />
+				) ) }
 			{ ! isLoading && (
 				<>
 					{ isPhoneTitleInSummary && hasPageTitle && (
@@ -1149,6 +1168,9 @@ export default function CheckoutMainContent( {
 					isOnePage={ redesignIdeas.isOnePage }
 					store={ stepGroupStore }
 					loadingHeader={ loadingHeader }
+					loadingContent={
+						redesignIdeas.isSignup && <SignupLoadingForm isLargeViewport={ isLargeViewport } />
+					}
 					onStepChanged={ onStepChanged }
 					scrollToStepOnForwardNavigation={
 						! isLargeViewport && ! redesignIdeas.isOnePage && ! redesignIdeas.hasStepScreens
@@ -1268,7 +1290,8 @@ export default function CheckoutMainContent( {
 										clearDomainContactErrorMessages,
 										translate,
 										shouldDisplayValidationErrors,
-										getCheckoutUrl
+										getCheckoutUrl,
+										redesignIdeas.isDomainSignup
 									);
 									if ( validationResponse ) {
 										// When the contact details change, update the VAT details on the server.
@@ -1425,9 +1448,7 @@ export default function CheckoutMainContent( {
 							titleContent: translate( 'Payment method' ),
 							activeStepContent: (
 								<PaymentTabs
-									isList={
-										redesignIdeas.isSignup || ( redesignIdeas.hasPaymentList && ! isLargeViewport )
-									}
+									isList={ redesignIdeas.hasPaymentList && ! isLargeViewport }
 									onPageLoadError={ onPageLoadError }
 									waitForPaymentMethodIds={ [ 'apple-pay', 'google-pay', 'stripe-wallet' ] }
 								/>

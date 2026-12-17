@@ -373,8 +373,9 @@ const siteMigration: FlowV2< typeof initialize > = {
 				},
 				dashboardLink( path )
 			);
+		// The site was only just set up as a migration, so its page waits for it to read as one.
 		const migrationPageUrl = ( destinationSlug: string ) =>
-			dashboardUrl( `/sites/${ destinationSlug }/migration-overview` );
+			dashboardUrl( `/sites/${ destinationSlug }/migration-overview`, { preparing: 'true' } );
 		// Trying an import again leaves its error out of history, so Back from the Overview skips it.
 		const isRetry = !! urlQueryParams.get( 'importIssue' );
 		const showDestination = ( destinationId: number, destinationSlug: string, from: string ) => {
@@ -543,7 +544,8 @@ const siteMigration: FlowV2< typeof initialize > = {
 								host: host ?? '',
 								isWpcom: !! isWpcom,
 								importIssue: '',
-								preview: '',
+								// A self-hosted WordPress site goes straight to a new preview, without picking a plan.
+								preview: platform === 'wordpress' && ! isWpcom ? '1' : '',
 							} )
 						);
 					}

@@ -3,8 +3,9 @@
  */
 import { getEmptyResponseCart } from '@automattic/shopping-cart';
 import { renderHook } from '@testing-library/react';
+import { saveDomainSignupCart } from 'calypso/lib/domain-signup-cart';
 import { domainProduct, planWithoutDomain } from '../../../test/util';
-import { useSignupCartMemory } from '../use-signup-cart-memory';
+import { useDomainSignupCartMemory, useSignupCartMemory } from '../use-signup-cart-memory';
 import type { ResponseCart, ResponseCartProduct } from '@automattic/shopping-cart';
 
 const cartOf = (
@@ -12,8 +13,9 @@ const cartOf = (
 	changes: Partial< ResponseCart > = {}
 ): ResponseCart => ( { ...getEmptyResponseCart(), products, ...changes } );
 
-const open = ( productAlias = 'personal', isEnabled = true ) =>
-	renderHook( () => useSignupCartMemory( { isEnabled, productAlias } ) ).result.current;
+const open = ( productAlias = 'personal', isEnabled = true, isUserComingFromLoginForm = false ) =>
+	renderHook( () => useSignupCartMemory( { isEnabled, productAlias, isUserComingFromLoginForm } ) )
+		.result.current;
 
 let navigationType = 'reload';
 
@@ -33,6 +35,13 @@ describe( 'useSignupCartMemory', () => {
 		expect( open().savedCart ).toBeUndefined();
 		navigationType = 'back_forward';
 		expect( open().savedCart ).toBeDefined();
+	} );
+
+	it( 'brings the cart back on the way back from signing in', () => {
+		open().rememberCart( cartOf( [ planWithoutDomain, domainProduct ] ) );
+		navigationType = 'navigate';
+		expect( open( 'personal', true, true ).savedCart?.products ).toHaveLength( 2 );
+		expect( open( 'premium', true, true ).savedCart ).toBeUndefined();
 	} );
 
 	it( 'brings back the products and the coupon after a refresh', () => {
@@ -142,5 +151,44 @@ describe( 'useSignupCartMemory', () => {
 	] )( 'ignores a damaged cart: %s', ( stored ) => {
 		window.sessionStorage.setItem( 'checkout-redesign-signup-cart', stored );
 		expect( open().savedCart ).toBeUndefined();
+	} );
+} );
+
+describe( 'domain signup cart memory', () => {
+	const openDomains = ( isEnabled = true ) =>
+		renderHook( () => useDomainSignupCartMemory( isEnabled ) ).result.current;
+	it( 'restores the handoff on a first visit, with multiple domain terms and the coupon', () => {
+		navigationType = 'navigate';
+		const products = [
+			{ ...domainProduct, volume: 2 },
+			{ ...domainProduct, meta: 'another.com', volume: 3 },
+		];
+		saveDomainSignupCart( products, 'SALE' );
+		expect( openDomains().savedCart ).toMatchObject( {
+			products: [
+				{ meta: domainProduct.meta, volume: 2 },
+				{ meta: 'another.com', volume: 3 },
+			],
+			coupon: 'SALE',
+		} );
+	} );
+	it( 'neither reads nor saves anywhere else', () => {
+		saveDomainSignupCart( [ domainProduct ] );
+		const stored = JSON.stringify( window.sessionStorage );
+		const elsewhere = openDomains( false );
+		expect( elsewhere.savedCart ).toBeUndefined();
+		elsewhere.rememberCart( cartOf( [] ) );
+		elsewhere.forgetCart();
+		expect( JSON.stringify( window.sessionStorage ) ).toBe( stored );
+	} );
+	it( 'forgets the last removal and prevents a later save from reviving a purchase', () => {
+		const memory = openDomains();
+		memory.rememberCart( cartOf( [ domainProduct ] ) );
+		expect( openDomains().savedCart?.products ).toHaveLength( 1 );
+		memory.rememberCart( cartOf( [] ) );
+		expect( openDomains().savedCart ).toBeUndefined();
+		memory.forgetCart();
+		memory.rememberCart( cartOf( [ domainProduct ] ) );
+		expect( openDomains().savedCart ).toBeUndefined();
 	} );
 } );

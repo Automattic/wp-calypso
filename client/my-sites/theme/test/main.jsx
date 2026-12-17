@@ -20,6 +20,10 @@ vi.mock( '@automattic/odie-client/src/data', () => ( {
 } ) );
 
 vi.mock( 'calypso/lib/analytics/tracks', () => ( {} ) );
+const mockSiteSelectorModal = vi.hoisted( () => vi.fn( () => null ) );
+vi.mock( 'calypso/components/theme-site-selector-modal', () => ( {
+	default: mockSiteSelectorModal,
+} ) );
 vi.mock(
 	'calypso/my-sites/themes/theme-preview',
 	() => import( 'calypso/components/empty-component' )
@@ -114,5 +118,37 @@ describe( 'main', () => {
 			markup = renderToString( <TestComponent store={ store } themeId="invalidthemeid" /> );
 		} ).not.toThrow();
 		expect( markup.includes( 'empty-content' ) ).toBeTruthy();
+	} );
+
+	describe( 'Create a new site, in the Activate picker', () => {
+		// A WordPress.com theme's sheet reads Tracks' anonymous id from the cookies, for its demo.
+		beforeEach( () => {
+			global.document.cookie = '';
+		} );
+
+		const newSiteTheme = ( theme ) => {
+			const store = createReduxStore();
+			setStore( store );
+			store.dispatch( receiveTheme( { ...themeData, id: 'twentysixteen', ...theme }, 'wpcom' ) );
+			mockSiteSelectorModal.mockClear();
+			renderToString( <TestComponent store={ store } themeId="twentysixteen" /> );
+			return mockSiteSelectorModal.mock.lastCall?.[ 0 ].newSiteTheme;
+		};
+
+		test.each( [ 'free', 'personal', 'premium' ] )(
+			'offers a new site with a WordPress.com theme in the %s tier',
+			( tier ) => {
+				expect( newSiteTheme( { theme_tier: { slug: tier } } ) ).toBe( 'twentysixteen' );
+			}
+		);
+
+		test( 'offers none with a partner, retired or other theme', () => {
+			expect( newSiteTheme( { theme_tier: { slug: 'partner' } } ) ).toBeUndefined();
+			expect( newSiteTheme( { theme_tier: { slug: 'sensei' } } ) ).toBeUndefined();
+			expect( newSiteTheme( { theme_tier: { slug: 'free' }, retired: true } ) ).toBeUndefined();
+			expect(
+				newSiteTheme( { theme_tier: { slug: 'free' }, stylesheet: 'twentysixteen' } )
+			).toBeUndefined();
+		} );
 	} );
 } );

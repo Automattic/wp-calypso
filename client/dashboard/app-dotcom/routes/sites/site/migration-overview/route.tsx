@@ -35,7 +35,12 @@ export const siteMigrationOverviewRoute = createRoute( {
 	},
 	getParentRoute: () => siteRoute,
 	path: 'migration-overview',
-	beforeLoad: async ( { cause, params: { siteSlug } } ) => {
+	staticData: { isFullscreen: true },
+	validateSearch: ( search: Record< string, unknown > ) => ( {
+		// Set by the flow that just set the site up as a migration, which the site may not read as yet.
+		preparing: search.preparing === true || search.preparing === 'true' ? true : undefined,
+	} ),
+	beforeLoad: async ( { cause, params: { siteSlug }, search } ) => {
 		if ( cause === 'preload' ) {
 			return;
 		}
@@ -49,7 +54,10 @@ export const siteMigrationOverviewRoute = createRoute( {
 				.catch( () => site );
 		}
 
-		if ( ! shouldShowMigrationOverview( site ) ) {
+		if (
+			! shouldShowMigrationOverview( site ) &&
+			! ( search.preparing && ! isWordPressMigration( site ) )
+		) {
 			throw dashboardRedirect( { to: siteOverviewRoute.fullPath, params: { siteSlug } } );
 		}
 	},
@@ -59,7 +67,12 @@ export const siteMigrationOverviewRoute = createRoute( {
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
 		createLazyRoute( 'site-migration-overview' )( {
-			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
+			component: () => (
+				<d.default
+					siteSlug={ siteRoute.useParams().siteSlug }
+					isPreparing={ !! siteMigrationOverviewRoute.useSearch().preparing }
+				/>
+			),
 		} )
 	)
 );

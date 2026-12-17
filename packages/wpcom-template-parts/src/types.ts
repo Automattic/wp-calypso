@@ -4,6 +4,8 @@ import type { useLocalizeUrl } from '@automattic/i18n-utils';
 export interface HeaderProps {
 	className?: string;
 	hideGetStartedCta?: boolean;
+	/** Shown at the end of the bar on wide screens, before Get started, e.g. a section's own search. */
+	actions?: React.ReactNode;
 	isLoggedIn: boolean;
 	sectionName?: string;
 	logoColor?: string;

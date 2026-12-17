@@ -19,7 +19,9 @@ import {
 } from '@automattic/wpcom-checkout';
 import { useMemo } from 'react';
 import { CheckoutSubmitButtonContent } from '../../components/checkout-submit-button-content';
+import { shouldUseApplePayExpress } from '../../lib/apple-pay-flow';
 import { contactDetailsStore } from '../../lib/checkout-stores';
+import { createApplePayExpressMethod } from '../../payment-methods/apple-pay-express';
 import {
 	createCreditCardPaymentMethodStore,
 	createCreditCardMethod,
@@ -306,21 +308,26 @@ function useCreateApplePay( {
 	stripeConfiguration,
 	stripe,
 	cartKey,
+	isExpress,
 }: {
 	isStripeLoading: boolean;
 	stripeLoadingError: StripeLoadingError;
 	stripeConfiguration: StripeConfiguration | null;
 	stripe: Stripe | null;
 	cartKey: CartKey | undefined;
+	isExpress: boolean;
 } ): PaymentMethod | null {
 	const isStripeReady = ! isStripeLoading && ! stripeLoadingError && stripe && stripeConfiguration;
 	const shouldCreateApplePayMethod = isStripeReady;
 
 	const applePayMethod = useMemo( () => {
-		return shouldCreateApplePayMethod && stripe && stripeConfiguration && cartKey
-			? createApplePayMethod( stripe, stripeConfiguration, cartKey )
-			: null;
-	}, [ shouldCreateApplePayMethod, stripe, stripeConfiguration, cartKey ] );
+		if ( ! shouldCreateApplePayMethod || ! stripe || ! stripeConfiguration || ! cartKey ) {
+			return null;
+		}
+		return isExpress
+			? createApplePayExpressMethod( { stripe, stripeConfiguration, cartKey } )
+			: createApplePayMethod( stripe, stripeConfiguration, cartKey );
+	}, [ shouldCreateApplePayMethod, stripe, stripeConfiguration, cartKey, isExpress ] );
 
 	return applePayMethod;
 }
@@ -521,12 +528,14 @@ export default function useCreatePaymentMethods( {
 
 	const freePaymentMethod = useCreateFree();
 
+	const isApplePayExpress = shouldUseApplePayExpress();
 	const applePayMethod = useCreateApplePay( {
 		isStripeLoading,
 		stripeLoadingError,
 		stripeConfiguration,
 		stripe,
 		cartKey,
+		isExpress: isApplePayExpress,
 	} );
 
 	const googlePayMethod = useCreateGooglePay( {
@@ -568,11 +577,14 @@ export default function useCreatePaymentMethods( {
 		...existingCardMethods,
 		...existingPayPalPPCPMethods,
 		stripeWalletMethod,
-		applePayMethod,
+		! isApplePayExpress && applePayMethod,
 		googlePayMethod,
 		stripeUpiMethod,
 		stripeGopayMethod,
 		...cardAndPayPalMethods,
+		// Nearly every desktop browser offers this one, and checkout selects the
+		// first available method, so it goes after the usual defaults.
+		isApplePayExpress && applePayMethod,
 		idealMethod,
 		blikMethod,
 		sofortMethod,

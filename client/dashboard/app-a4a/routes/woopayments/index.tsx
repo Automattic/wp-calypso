@@ -5,16 +5,16 @@ import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
-import { useIsApprovalGated } from '../../../agency/approval-gate';
+import { useIsApprovalGated } from '../../../agency/approval/components/approval-gate';
 import { AgencyNotices } from '../../../agency/components/agency-notices';
 import MissingPaymentSettingsNotice, {
 	useMissingPaymentSettings,
-} from '../../../agency/earn/missing-payment-settings-notice';
-import AddWooPaymentsToSite from '../../../agency/earn/woopayments/add-woopayments-to-site';
-import CommissionsTable from '../../../agency/earn/woopayments/commissions-table';
-import ConsolidatedViews from '../../../agency/earn/woopayments/consolidated-views';
-import { useDownloadCommissionsReport } from '../../../agency/earn/woopayments/use-download-commissions-report';
-import useWooPaymentsDashboardData from '../../../agency/earn/woopayments/use-woopayments-dashboard-data';
+} from '../../../agency/payouts/components/missing-payment-settings-notice';
+import AddWooPaymentsToSite from '../../../agency/woopayments/components/add-woopayments-to-site';
+import CommissionsTable from '../../../agency/woopayments/components/commissions-table';
+import ConsolidatedViews from '../../../agency/woopayments/components/consolidated-views';
+import { useDownloadCommissionsReport } from '../../../agency/woopayments/hooks/use-download-commissions-report';
+import useWooPaymentsDashboardData from '../../../agency/woopayments/hooks/use-woopayments-dashboard-data';
 import { useAnalytics } from '../../../app/analytics';
 import { useConsumeSearchParams } from '../../../app/hooks/use-consume-search-params';
 import { useLocale } from '../../../app/locale';
@@ -22,23 +22,23 @@ import { DataViewsCard } from '../../../components/dataviews-card';
 import EmptyState from '../../../components/empty-state';
 import { PageHeader } from '../../../components/page-header';
 import PageLayout from '../../../components/page-layout';
-import { earnWooPaymentsSetupRoute } from './setup/site/route';
+import { wooPaymentsSetupRoute } from './setup/site/route';
 
 // Agencies with sites only need the landing content once they open “Learn more”.
 const WooPaymentsLanding = lazy(
 	() =>
 		import(
-			/* webpackChunkName: "async-load-a4a-woopayments-landing" */ '../../../agency/earn/woopayments/landing'
+			/* webpackChunkName: "async-load-a4a-woopayments-landing" */ '../../../agency/woopayments/components/woopayments-landing'
 		)
 );
 const WooPaymentsLearnMoreModal = lazy(
 	() =>
 		import(
-			/* webpackChunkName: "async-load-a4a-woopayments-learn-more-modal" */ '../../../agency/earn/woopayments/landing/learn-more-modal'
+			/* webpackChunkName: "async-load-a4a-woopayments-learn-more-modal" */ '../../../agency/woopayments/components/woopayments-landing/learn-more-modal'
 		)
 );
 
-export default function EarnWooPayments() {
+export default function WooPaymentsScreen() {
 	const { data: agency } = useQuery( activeAgencyQuery() );
 	const agencyId = agency?.id ?? 0;
 
@@ -70,7 +70,7 @@ export default function EarnWooPayments() {
 	const navigateToSiteSetup = useCallback(
 		( siteId: number ) =>
 			router.navigate( {
-				to: earnWooPaymentsSetupRoute.fullPath,
+				to: wooPaymentsSetupRoute.fullPath,
 				params: { siteId: String( siteId ) },
 			} ),
 		[ router ]

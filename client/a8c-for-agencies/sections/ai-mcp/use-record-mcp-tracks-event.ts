@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { useWithMcpAudienceProps } from 'calypso/dashboard/agency/resources/mcp/use-record-mcp-tracks-event';
+import { useWithMcpAudienceProps } from 'calypso/dashboard/agency/mcp/hooks/use-record-mcp-tracks-event';
 import { useDispatch } from 'calypso/state';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
 

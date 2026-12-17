@@ -166,13 +166,13 @@ describe( 'Notifications iframe app', () => {
 	} );
 
 	it(
-		'without host features, enables the three actions and the detailed layout for everyone',
+		'when the host omits features, enables the three actions and the simplified layout',
 		async () => {
 			await openPanel( undefined );
 			expect( host.startup ).toEqual( [ 'tracks', 'render' ] );
 
 			const { default: RestClient } = await import( '../../panel/rest-client' );
-			expect( RestClient ).toHaveBeenCalledWith( { includeNoteContext: false } );
+			expect( RestClient ).toHaveBeenCalledWith( { includeNoteContext: true } );
 			expect( screen.getByRole( 'button', { name: 'Open full view' } ) ).toBeVisible();
 			expect(
 				await screen.findByRole( 'button', { name: 'Mark 21 as read' }, BOOT_WAIT )

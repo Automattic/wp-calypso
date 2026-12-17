@@ -172,7 +172,7 @@ export function WordPressMigration( { site }: { site: Site } ) {
 		</Button>
 	);
 
-	return (
+	const content = (
 		<>
 			{ cancel.isError && ! isFinished && (
 				<Notice
@@ -214,6 +214,7 @@ export function WordPressMigration( { site }: { site: Site } ) {
 					site={ site }
 					sourceAddress={ sourceAddress }
 					failure={ connectionFailure ?? backToSetupFailure }
+					autoStart={ migration?.status === 'not_started' }
 				/>
 			) }
 			{ migration?.status === 'running' && (
@@ -273,6 +274,11 @@ export function WordPressMigration( { site }: { site: Site } ) {
 			) }
 		</>
 	);
+
+	// Connecting and copying take the whole page. What's left reads best in a column of its own.
+	const isSplitLayout =
+		( isConnecting && ! isConfigurationPending ) || migration?.status === 'running';
+	return isSplitLayout ? content : <div className="wordpress-migration__page">{ content }</div>;
 }
 
 function getSourceAddress( sourceUrl?: string | null ) {

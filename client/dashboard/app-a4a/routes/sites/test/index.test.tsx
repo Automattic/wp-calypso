@@ -8,7 +8,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { render } from '../../../../test-utils';
-import AgencySites from '../index';
+import AgencySitesScreen from '../index';
 import type { AgencySite } from '@automattic/api-core';
 
 const BASE = 'https://public-api.wordpress.com';
@@ -89,11 +89,11 @@ function mockEndpoints( pendingSites: unknown[] = [] ) {
 
 const addNewSiteButton = () => screen.findByRole( 'button', { name: 'Add new site' } );
 
-describe( '<AgencySites>', () => {
+describe( '<AgencySitesScreen>', () => {
 	test( 'offers a way to add a new site', async () => {
 		mockEndpoints();
 
-		render( <AgencySites /> );
+		render( <AgencySitesScreen /> );
 
 		expect( await addNewSiteButton() ).toBeVisible();
 	} );
@@ -101,7 +101,7 @@ describe( '<AgencySites>', () => {
 	test( 'opens the add-new-site menu in a dialog', async () => {
 		mockEndpoints();
 
-		render( <AgencySites /> );
+		render( <AgencySitesScreen /> );
 
 		await userEvent.click( await addNewSiteButton() );
 
@@ -113,7 +113,7 @@ describe( '<AgencySites>', () => {
 	test( 'reports opening the add-new-site menu', async () => {
 		mockEndpoints();
 
-		const { recordTracksEvent } = render( <AgencySites /> );
+		const { recordTracksEvent } = render( <AgencySitesScreen /> );
 
 		await userEvent.click( await addNewSiteButton() );
 
@@ -123,7 +123,7 @@ describe( '<AgencySites>', () => {
 	test( 'reports the entry chosen inside the menu', async () => {
 		mockEndpoints();
 
-		const { recordTracksEvent } = render( <AgencySites /> );
+		const { recordTracksEvent } = render( <AgencySitesScreen /> );
 
 		await userEvent.click( await addNewSiteButton() );
 		await userEvent.click(
@@ -139,7 +139,7 @@ describe( '<AgencySites>', () => {
 	test( 'marks a development site in the list', async () => {
 		mockEndpoints();
 
-		render( <AgencySites /> );
+		render( <AgencySitesScreen /> );
 
 		const devRow = await screen.findByRole( 'row', { name: /Second/ } );
 		expect( within( devRow ).getByText( 'Development' ) ).toBeVisible();
@@ -151,7 +151,7 @@ describe( '<AgencySites>', () => {
 	test( 'opens the development site configuration from the menu', async () => {
 		mockEndpoints();
 
-		render( <AgencySites /> );
+		render( <AgencySitesScreen /> );
 
 		await userEvent.click( await addNewSiteButton() );
 		await userEvent.click( await screen.findByRole( 'button', { name: 'Create a site now' } ) );
@@ -165,7 +165,7 @@ describe( '<AgencySites>', () => {
 	test( 'closes the menu once an entry is chosen', async () => {
 		mockEndpoints();
 
-		render( <AgencySites /> );
+		render( <AgencySitesScreen /> );
 
 		await userEvent.click( await addNewSiteButton() );
 		await userEvent.click(
@@ -181,7 +181,7 @@ describe( '<AgencySites>', () => {
 			pendingSite( 8, 'pending', 'wpcom-hosting-x_def' ),
 		] );
 
-		render( <AgencySites /> );
+		render( <AgencySitesScreen /> );
 
 		expect(
 			await screen.findByText( /2 WordPress\.com licenses are ready to set up/ )
@@ -198,7 +198,7 @@ describe( '<AgencySites>', () => {
 		mockEndpoints( { error: 'unauthorized' } as unknown as unknown[] );
 		const queryClient = new QueryClient( { defaultOptions: { queries: { retry: false } } } );
 
-		render( <AgencySites />, { queryClient } );
+		render( <AgencySitesScreen />, { queryClient } );
 
 		// Assert against the cache rather than the screen: the header renders
 		// before the payload lands, so waiting on it would pass either way.
@@ -215,7 +215,7 @@ describe( '<AgencySites>', () => {
 	test( 'says nothing when every license already has its site', async () => {
 		mockEndpoints( [ pendingSite( 7, 'provisioning' ) ] );
 
-		render( <AgencySites /> );
+		render( <AgencySitesScreen /> );
 
 		await screen.findByRole( 'heading', { name: 'Sites' } );
 		expect( screen.queryByText( /ready to set up/ ) ).not.toBeInTheDocument();

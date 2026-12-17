@@ -50,7 +50,7 @@
 	"types": "dist/types",
 	"scripts": {
 		"clean": "tsc --build ./tsconfig.json ./tsconfig-cjs.json --clean && rm -rf dist",
-		"build": "tsc --build ./tsconfig.json ./tsconfig-cjs.json && yarn run -T copy-assets && cp -R styles dist",
+		"build": "tsc --build ./tsconfig.json && tsc --build ./tsconfig-cjs.json && yarn run -T copy-assets && cp -R styles dist",
 		"prepack": "yarn run clean && yarn run build",
 		"watch": "tsc --build ./tsconfig.json --watch",
 		"storybook:start": "storybook dev -p 26838 --open",

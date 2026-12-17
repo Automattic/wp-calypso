@@ -36,7 +36,6 @@ const starter: SiteStarter = {
 	title: 'Neighbourhood bakery',
 	excerpt: 'A warm homepage with menu, opening hours and online orders.',
 	content: '<p>Description</p>',
-	user_prompt: 'Ask the owner for the bakery name.',
 	preview_url: 'https://neighbourhood-bakery-preview.wordpress.com',
 	images: [
 		{
@@ -48,6 +47,16 @@ const starter: SiteStarter = {
 		},
 	],
 	categories: [ { slug: 'food-drink', name: 'Food and drink' } ],
+	questions: [
+		{
+			id: 'business_name',
+			type: 'text',
+			label: 'What’s your bakery called?',
+			help: '',
+			placeholder: 'Sunrise Bakery',
+			required: true,
+		},
+	],
 	link: 'https://wordpress.com/starters/neighbourhood-bakery',
 	modified: '2026-12-14T10:00:00+00:00',
 	locale: 'en',

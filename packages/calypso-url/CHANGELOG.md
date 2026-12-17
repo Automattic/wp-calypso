@@ -1,6 +1,7 @@
 ## 1.4.0
 
 - added `browserLocation`, which tests can spy on to check navigations
+- declare `tslib`, which the CommonJS build requires
 
 ## 1.3.0
 
