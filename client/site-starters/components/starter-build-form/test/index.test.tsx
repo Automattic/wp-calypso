@@ -61,6 +61,10 @@ describe( 'StarterBuildForm', () => {
 		await user.selectOptions( screen.getByRole( 'combobox', { name: 'Starter' } ), 'dentist' );
 		await user.type( screen.getByRole( 'textbox', { name: 'Site name' } ), 'Bright' );
 		await user.type( screen.getByRole( 'textbox', { name: 'City' } ), 'Portland' );
+		await user.type(
+			screen.getByRole( 'textbox', { name: 'Site description' } ),
+			'Family dentistry'
+		);
 		await user.type( screen.getByRole( 'textbox', { name: 'When are you open?' } ), 'Weekdays' );
 		await user.click( screen.getByRole( 'button', { name: 'Add a question' } ) );
 		await user.type( screen.getByRole( 'textbox', { name: 'Question' } ), 'Parking?' );
@@ -76,10 +80,12 @@ describe( 'StarterBuildForm', () => {
 			'answers[0][answer]': 'Bright',
 			'answers[1][title]': 'City',
 			'answers[1][answer]': 'Portland',
-			'answers[2][title]': 'When are you open?',
-			'answers[2][answer]': 'Weekdays',
-			'answers[3][title]': 'Parking?',
-			'answers[3][answer]': 'Out front',
+			'answers[2][title]': 'Site description',
+			'answers[2][answer]': 'Family dentistry',
+			'answers[3][title]': 'When are you open?',
+			'answers[3][answer]': 'Weekdays',
+			'answers[4][title]': 'Parking?',
+			'answers[4][answer]': 'Out front',
 			prompt: 'Calm',
 		} );
 	} );

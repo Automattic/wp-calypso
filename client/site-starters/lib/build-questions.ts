@@ -1,14 +1,26 @@
 import { __ } from '@wordpress/i18n';
 import type { SiteStarterQuestion } from '@automattic/api-core';
 
-// The build API identifies the site name by its English title.
+// Keep the standard titles stable across locales. The build API identifies the site name by title.
 export function getBuildQuestionTitle( { id, label }: SiteStarterQuestion ) {
-	return id === 'site_name' ? 'Site name' : label;
+	switch ( id ) {
+		case 'site_name':
+			return 'Site name';
+		case 'site_description':
+			return 'Site description';
+		default:
+			return label;
+	}
 }
 
 export function getBuildQuestions( questions: SiteStarterQuestion[] ): SiteStarterQuestion[] {
 	const name = questions.find( ( question ) => getBuildQuestionTitle( question ) === 'Site name' );
-	const starterQuestions = questions.filter( ( question ) => question !== name );
+	const description = questions.find(
+		( question ) => getBuildQuestionTitle( question ) === 'Site description'
+	);
+	const starterQuestions = questions.filter(
+		( question ) => question !== name && question !== description
+	);
 
 	return [
 		{
@@ -20,6 +32,14 @@ export function getBuildQuestions( questions: SiteStarterQuestion[] ): SiteStart
 			required: true,
 		},
 		...starterQuestions.filter( ( question ) => question.required ),
+		{
+			id: 'site_description',
+			type: 'textarea',
+			label: __( 'Site description' ),
+			help: description?.help ?? '',
+			placeholder: description?.placeholder ?? '',
+			required: description?.required ?? false,
+		},
 		...starterQuestions.filter( ( question ) => ! question.required ),
 	];
 }
