@@ -28,15 +28,22 @@ export interface WowFunnelPreviewSite {
 }
 
 /**
- * A preview site made without an account, as checkout shows it to the visitor who can claim it.
+ * What anyone can read of a preview site made without an account.
  */
 export interface ClaimablePreviewSite {
-	blog_id: number;
-	title: string;
-	site_url: string;
-	status: 'ready' | 'setting_up';
-	/** The address that lets visitors past Coming Soon; null while the site is being set up. */
-	preview_url: string | null;
+	ID: number;
+	name: string;
+	URL: string;
+	launch_status?: string;
+}
+
+/**
+ * A link that shows an unlaunched preview site, in a frame on wordpress.com, to the browser that can
+ * claim it. It works once, for a few minutes.
+ */
+export interface PreviewSiteGuestLink {
+	guest_url: string;
+	expires_at: string;
 }
 
 /**

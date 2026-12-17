@@ -28,28 +28,41 @@ describe( 'usePreviewSite', () => {
 		vi.mocked( fetchClaimablePreviewSite ).mockReset();
 	} );
 
-	it( 'returns the preview this browser can claim', async () => {
+	it( 'returns the preview to claim', async () => {
 		vi.mocked( fetchClaimablePreviewSite ).mockResolvedValue( {
-			blog_id: 123,
-			title: 'Rise & Shine',
-			site_url: 'https://rise.wpcomstaging.com',
-			status: 'ready',
-			preview_url: 'https://rise.wpcomstaging.com/?share=abc',
+			ID: 123,
+			name: 'Rise & Shine',
+			URL: 'https://rise.wpcomstaging.com',
+			launch_status: 'unlaunched',
 		} );
 		const { result } = render( 123, undefined );
 
 		expect( result.current.isLoading ).toBe( true );
 		await waitFor( () =>
 			expect( result.current.previewSite ).toEqual( {
+				blogId: 123,
 				title: 'Rise & Shine',
 				address: 'rise.wpcomstaging.com',
-				previewUrl: 'https://rise.wpcomstaging.com/?share=abc',
+				url: 'https://rise.wpcomstaging.com',
 			} )
 		);
 	} );
 
 	it( 'lets checkout go on without a preview it cannot read', async () => {
-		vi.mocked( fetchClaimablePreviewSite ).mockRejectedValue( { code: 'rest_no_route' } );
+		vi.mocked( fetchClaimablePreviewSite ).mockRejectedValue( { error: 'unknown_blog' } );
+		const { result } = render( 123, undefined );
+
+		await waitFor( () => expect( result.current.isLoading ).toBe( false ) );
+		expect( result.current.previewSite ).toBeUndefined();
+	} );
+
+	it( 'does not offer a launched site, which is no preview', async () => {
+		vi.mocked( fetchClaimablePreviewSite ).mockResolvedValue( {
+			ID: 123,
+			name: 'Someone else’s site',
+			URL: 'https://example.com',
+			launch_status: 'launched',
+		} );
 		const { result } = render( 123, undefined );
 
 		await waitFor( () => expect( result.current.isLoading ).toBe( false ) );

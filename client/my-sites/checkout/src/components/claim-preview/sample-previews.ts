@@ -1,16 +1,17 @@
 import type { PreviewSite } from './use-preview-site';
 
-const themeDemo = ( title: string, theme: string ): PreviewSite => ( {
+const themeDemo = ( blogId: number, title: string, theme: string ): PreviewSite => ( {
+	blogId,
 	title,
 	address: `${ theme }demo.wordpress.com`,
-	previewUrl: `https://${ theme }demo.wordpress.com/`,
+	url: `https://${ theme }demo.wordpress.com/`,
 	screenshotUrl: `https://i0.wp.com/s2.wp.com/wp-content/themes/pub/${ theme }/screenshot.png?ssl=1`,
 } );
 
 const SAMPLES: Record< number, PreviewSite > = {
-	1: themeDemo( 'Jean-Luc Pâtisserie', 'patisserie' ),
-	2: themeDemo( 'Harbor & Sons', 'pipeline' ),
-	3: themeDemo( 'Yoga with Jenn', 'jenn' ),
+	1: themeDemo( 1, 'Jean-Luc Pâtisserie', 'patisserie' ),
+	2: themeDemo( 2, 'Harbor & Sons', 'pipeline' ),
+	3: themeDemo( 3, 'Yoga with Jenn', 'jenn' ),
 };
 
 /**

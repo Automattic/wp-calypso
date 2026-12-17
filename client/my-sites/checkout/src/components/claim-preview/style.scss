@@ -43,7 +43,16 @@
 	aspect-ratio: 16 / 10;
 	background: var( --studio-gray-5 );
 	overflow: hidden;
+	position: relative;
 	width: 100%;
+
+	// Under the site, until it's there.
+	> svg {
+		fill: var( --studio-gray-30 );
+		inset: 0;
+		margin: auto;
+		position: absolute;
+	}
 
 	img {
 		display: block;
@@ -59,6 +68,7 @@
 		max-width: none;
 		opacity: 0;
 		pointer-events: none;
+		position: relative;
 		transform-origin: 0 0;
 		transition: opacity 200ms;
 

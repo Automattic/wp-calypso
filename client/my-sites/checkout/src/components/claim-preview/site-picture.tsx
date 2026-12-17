@@ -1,4 +1,5 @@
 import { useResizeObserver } from '@wordpress/compose';
+import { Icon, globe } from '@wordpress/icons';
 import { addQueryArgs } from '@wordpress/url';
 import { useTranslate } from 'i18n-calypso';
 import { useState } from 'react';
@@ -28,6 +29,7 @@ export function SitePicture( {
 
 	return (
 		<div className="claim-preview-picture" ref={ ref }>
+			{ ! screenshotUrl && <Icon icon={ globe } size={ 32 } /> }
 			{ screenshotUrl && <img src={ screenshotUrl } alt={ label } /> }
 			{ isFramed && url && (
 				<iframe

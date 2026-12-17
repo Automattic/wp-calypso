@@ -1,4 +1,5 @@
 import {
+	createPreviewSiteGuestLink,
 	discardPreviewSite,
 	fetchClaimablePreviewSite,
 	fetchWowFunnelPending,
@@ -22,8 +23,19 @@ export const claimablePreviewSiteQuery = ( blogId: number ) =>
 		staleTime: 5 * 60 * 1000,
 		// Checkout waits for this, and works without it.
 		retry: false,
-		refetchInterval: ( { state } ) => ( state.data?.status === 'setting_up' ? 3000 : false ),
-		// It has the link that lets anyone see the site.
+		meta: { persist: false },
+	} );
+
+/** A link works once, so it's never reused: each frame that mounts gets its own. */
+export const previewSiteGuestLinkQuery = ( blogId: number ) =>
+	queryOptions( {
+		queryKey: [ 'wow-funnel', 'preview-guest-link', blogId ],
+		queryFn: () => createPreviewSiteGuestLink( blogId ),
+		staleTime: Infinity,
+		gcTime: 0,
+		retry: ( failureCount, error: { code?: string } ) =>
+			error.code === 'preview_site_not_ready' && failureCount < 40,
+		retryDelay: 3000,
 		meta: { persist: false },
 	} );
 

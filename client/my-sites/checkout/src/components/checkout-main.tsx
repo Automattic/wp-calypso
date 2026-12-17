@@ -523,7 +523,7 @@ export default function CheckoutMain( {
 
 	// Leaving single-page signup, by Back or by emptying the cart, goes to the
 	// pricing page. Set from the address, not the arm, which an empty cart ends.
-	useMarkSignupCheckout( !! signupPlan, previewSite?.previewUrl );
+	useMarkSignupCheckout( !! signupPlan, previewSite?.url );
 	const previewDomain = useChosenDomain( responseCart.products );
 	const { isRemovingProductFromCart, removeProductFromCartAndMaybeRedirect } =
 		useRemoveFromCartAndRedirect( cartKey, onLeave );
@@ -982,7 +982,7 @@ export default function CheckoutMain( {
 				setSampleLiveSite( {
 					title: samplePreview.title,
 					address: previewDomain ?? samplePreview.address,
-					url: samplePreview.previewUrl,
+					url: samplePreview.url,
 					screenshotUrl: samplePreview.screenshotUrl,
 					isLive: true,
 					planName: responseCart.products.find( ( product ) =>
