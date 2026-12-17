@@ -61,7 +61,6 @@ import { shouldUseStepContainerV2 } from '../../../helpers/should-use-step-conta
 import { useFlowState, type AnyFlowInitialize } from '../../state-manager/store';
 import {
 	EARLY_PROVISION_TARGET_WPCOM_ATOMIC,
-	getEarlyCreatedSiteId,
 	pollForAtomicProvisioning,
 } from './early-provisioning';
 import { getRequestedSiteName } from './requested-site-name';
@@ -398,31 +397,8 @@ const CreateSite: StepType = function CreateSite( { navigation, flow, data } ) {
 			};
 		}
 
-		// Flow A: The site was early-created during the AI chat session.
-		// Flow B: If early_created_site is absent, the regular createSiteWithCart path below handles creation.
-		const earlyCreatedSite = urlQueryParams.get( 'early_created_site' );
 		const earlyProvisionTarget =
 			urlQueryParams.get( 'provision_target' ) ?? urlQueryParams.get( 'early_provision_target' );
-		const earlyCreatedSiteId = getEarlyCreatedSiteId( flow, earlyCreatedSite );
-
-		if ( earlyCreatedSiteId ) {
-			let siteSlug = String( earlyCreatedSiteId );
-			if ( earlyProvisionTarget === EARLY_PROVISION_TARGET_WPCOM_ATOMIC ) {
-				const atomicSite = await pollForAtomicProvisioning( earlyCreatedSiteId );
-				siteSlug = atomicSite.siteSlug;
-			} else if ( gardenName ) {
-				// Poll until the provisioning is considered complete.
-				// Skip the initial delay since the site may have been provisioning for minutes already.
-				await pollForGardenProvisioning( earlyCreatedSiteId, 22, 5000, 0 );
-			}
-
-			return {
-				siteId: earlyCreatedSiteId,
-				siteSlug,
-				goToCheckout: false,
-				siteCreated: true,
-			};
-		}
 
 		const isCommercePlan = !! planCartItem && isEcommerce( planCartItem );
 
