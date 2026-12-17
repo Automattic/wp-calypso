@@ -232,7 +232,8 @@ export default function PartnerOffers( {
 						label={ __( 'Offer type' ) }
 						value={ filter }
 						hideLabelFromVision
-						isBlock={ false }
+						isBlock
+						isAdaptiveWidth
 						__next40pxDefaultSize
 						__nextHasNoMarginBottom
 						onChange={ handleFilterChange }
