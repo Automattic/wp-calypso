@@ -331,6 +331,9 @@ export default function CheckoutMain( {
 		? domainCartMemory
 		: planCartMemory;
 	const hasNoDomainsToBuy = domainSignupRequested && ! savedCart;
+	// A signed-out buyer's slug is `no-user`, which the pages after payment would
+	// look up as a site. By then domain signup has made the account, and no site.
+	const postCheckoutSiteSlug = domainSignupRequested ? 'no-site' : updatedSiteSlug;
 
 	const {
 		productsForCart: productsFromUrl,
@@ -440,7 +443,7 @@ export default function CheckoutMain( {
 	// post-checkout page decided by `getThankYouUrl` and therefore must be
 	// passed the post-checkout URL before the transaction begins.
 	const getThankYouUrlBase = useGetThankYouUrl( {
-		siteSlug: domainSignupRequested ? 'no-site' : updatedSiteSlug,
+		siteSlug: postCheckoutSiteSlug,
 		siteId,
 		redirectTo,
 		purchaseId,
@@ -710,7 +713,7 @@ export default function CheckoutMain( {
 				defaultSiteParams: getSignupSiteParams( String( translate( 'My Site' ) ) ),
 				onAccountCreated: ( account ) => recordSignupRegistration( { ...account, isDomainSignup } ),
 			} ),
-			siteSlug: updatedSiteSlug,
+			siteSlug: postCheckoutSiteSlug,
 			stripeConfiguration,
 			stripe,
 			recaptchaClientId,
@@ -736,7 +739,7 @@ export default function CheckoutMain( {
 			updatedSiteId,
 			stripe,
 			stripeConfiguration,
-			updatedSiteSlug,
+			postCheckoutSiteSlug,
 			recaptchaClientId,
 			fromSiteSlug,
 			isJetpackNotAtomic,
@@ -945,7 +948,7 @@ export default function CheckoutMain( {
 		purchaseId,
 		feature,
 		isComingFromUpsell,
-		siteSlug: updatedSiteSlug,
+		siteSlug: postCheckoutSiteSlug,
 		sitelessCheckoutType,
 		connectAfterCheckout,
 		adminUrl,
