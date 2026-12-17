@@ -131,13 +131,22 @@ export default function EmailsAddForwarderScreen() {
 		enabled: !! formData.domain,
 	} );
 
-	const { data: dnsData } = useQuery( {
+	const {
+		data: dnsData,
+		isFetchedAfterMount: isDnsFetched,
+		isError: isDnsError,
+	} = useQuery( {
 		...domainDnsQuery( formData.domain ),
 		enabled: !! formData.domain,
 	} );
 
-	const hasMxRecords = ( dnsData?.records ?? [] ).some( ( record ) => record.type === 'MX' );
-	const showMxWarning = !! domainData?.has_wpcom_nameservers && hasMxRecords;
+	// A protected MX record is WordPress.com's own email forwarding, so there's nothing to lose.
+	const hasCustomMxRecords = ( dnsData?.records ?? [] ).some(
+		( record ) => record.type === 'MX' && ! record.protected_field
+	);
+	// If the records can't be loaded, warn anyway: there may be custom ones.
+	const showMxWarning =
+		!! domainData?.has_wpcom_nameservers && ( hasCustomMxRecords || isDnsError );
 
 	const [ mxWarningAcknowledged, setMxWarningAcknowledged ] = useState( false );
 
@@ -185,11 +194,14 @@ export default function EmailsAddForwarderScreen() {
 		],
 	};
 
+	// Cached records may predate a custom MX record, so wait for the current ones.
+	const isLoadingDns = !! formData.domain && ! isDnsFetched;
 	const isBusy =
 		isAddingEmailForwarder ||
 		isLoadingEmailAccounts ||
 		isLoadingDomainMaxForwards ||
-		isLoadingNewForwardingAddresses;
+		isLoadingNewForwardingAddresses ||
+		isLoadingDns;
 	const allFieldsSet = !! formData.localPart && !! formData.domain && !! forwardingAddresses.length;
 	const isDomainMaxForwardsReached =
 		( forwards?.length ?? 0 ) >= ( maxForwards ?? DEFAULT_MAX_DOMAIN_FORWARDS );
@@ -209,11 +221,12 @@ export default function EmailsAddForwarderScreen() {
 		! willDomainMaxForwardsBeReached &&
 		! duplicateForwardAddresses.length &&
 		( ! showMxWarning || mxWarningAcknowledged );
+	const canSubmit = ! isBusy && allFieldsSet && isValid && !! domainData;
 
 	const handleSubmit = ( e: React.FormEvent ) => {
 		e.preventDefault();
 
-		if ( ! isValid ) {
+		if ( ! canSubmit ) {
 			return;
 		}
 
@@ -247,6 +260,13 @@ export default function EmailsAddForwarderScreen() {
 				},
 			}
 		);
+	};
+
+	// Enter adds an address here, but FormTokenField lets it submit the form when the input is empty.
+	const preventSubmitOnEnter = ( event: React.KeyboardEvent ) => {
+		if ( event.key === 'Enter' && event.target instanceof HTMLInputElement ) {
+			event.preventDefault();
+		}
 	};
 
 	if ( isLoadingEmailAccounts ) {
@@ -299,33 +319,35 @@ export default function EmailsAddForwarderScreen() {
 									} }
 								/>
 
-								<FormTokenField
-									__next40pxDefaultSize
-									__nextHasNoMarginBottom
-									label={ __( 'Forward to' ) }
-									__experimentalValidateInput={ ( token ) =>
-										emailValidator.validate( token.trim() )
-									}
-									onInputChange={ ( val ) => {
-										setUntokenizedInput( val );
-									} }
-									value={ formData.forwardingAddresses }
-									onChange={ ( newTokens ) => {
-										// Clear the untokenized input if a new token was added (the value added is what was in the untokenized input)
-										// A token is removed by clicking on Token component's X, so in that case we keep the untokenized input as-is
-										const shouldClearUntokenizedInput =
-											newTokens.length > formData.forwardingAddresses.length;
-
-										if ( shouldClearUntokenizedInput ) {
-											setUntokenizedInput( '' );
+								<div role="presentation" onKeyDown={ preventSubmitOnEnter }>
+									<FormTokenField
+										__next40pxDefaultSize
+										__nextHasNoMarginBottom
+										label={ __( 'Forward to' ) }
+										__experimentalValidateInput={ ( token ) =>
+											emailValidator.validate( token.trim() )
 										}
+										onInputChange={ ( val ) => {
+											setUntokenizedInput( val );
+										} }
+										value={ formData.forwardingAddresses }
+										onChange={ ( newTokens ) => {
+											// Clear the untokenized input if a new token was added (the value added is what was in the untokenized input)
+											// A token is removed by clicking on Token component's X, so in that case we keep the untokenized input as-is
+											const shouldClearUntokenizedInput =
+												newTokens.length > formData.forwardingAddresses.length;
 
-										setFormData( ( data ) => ( {
-											...data,
-											forwardingAddresses: newTokens as string[],
-										} ) );
-									} }
-								/>
+											if ( shouldClearUntokenizedInput ) {
+												setUntokenizedInput( '' );
+											}
+
+											setFormData( ( data ) => ( {
+												...data,
+												forwardingAddresses: newTokens as string[],
+											} ) );
+										} }
+									/>
+								</div>
 
 								{ untokenizedInput.trim() !== '' && ! isUntokenizedInputValidEmail && (
 									<Text intent="error">{ __( 'Please enter a valid email address.' ) }</Text>
@@ -430,7 +452,7 @@ export default function EmailsAddForwarderScreen() {
 										variant="primary"
 										type="submit"
 										isBusy={ isBusy }
-										disabled={ isBusy || ! allFieldsSet || ! isValid || ! domainData }
+										disabled={ ! canSubmit }
 									>
 										{ __( 'Save' ) }
 									</Button>

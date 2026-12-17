@@ -119,7 +119,9 @@ describe( '<EmailsAddForwarderScreen>', () => {
 			} );
 		nock( 'https://public-api.wordpress.com' )
 			.get( `/rest/v1.1/domains/${ DOMAIN }/dns` )
-			.reply( 200, { records: [] } );
+			.reply( 200, {
+				records: [ { type: 'MX', name: `${ DOMAIN }.`, protected_field: true } ],
+			} );
 		nock( 'https://public-api.wordpress.com' )
 			.post( `/rest/v1.1/domains/${ DOMAIN }/email/new` )
 			.reply( 400, { error: 'destination_failed', message: 'The destination was rejected.' } );
@@ -146,6 +148,43 @@ describe( '<EmailsAddForwarderScreen>', () => {
 			'href',
 			'https://wordpress.com/support/contact'
 		);
+	} );
+
+	test( 'keeps Save disabled until the DNS records load and replacing custom MX records is acknowledged', async () => {
+		mockApi();
+		nock( 'https://public-api.wordpress.com' )
+			.get( `/rest/v1.2/domain-details/${ DOMAIN }/` )
+			.reply( 200, {
+				domain: DOMAIN,
+				has_wpcom_nameservers: true,
+				subtype: { id: DomainSubtype.DOMAIN_REGISTRATION, label: 'Domain Registration' },
+			} );
+		const dns = Promise.withResolvers< void >();
+		nock( 'https://public-api.wordpress.com' )
+			.get( `/rest/v1.1/domains/${ DOMAIN }/dns` )
+			.reply( 200, async () => {
+				await dns.promise;
+				return { records: [ { type: 'MX', name: `${ DOMAIN }.`, data: 'mx.example.net.' } ] };
+			} );
+		const user = userEvent.setup();
+		const { queryClient } = render( <EmailsAddForwarderScreen /> );
+
+		await user.type( await screen.findByLabelText( 'Email address' ), 'hello' );
+		await user.selectOptions( screen.getByLabelText( 'Domain' ), DOMAIN );
+		await user.type( screen.getByLabelText( 'Forward to' ), 'me@example.org{Enter}' );
+		// Only the DNS request is still pending.
+		await waitFor( () => expect( queryClient.isFetching() ).toBe( 1 ) );
+		const save = screen.getByRole( 'button', { name: 'Save' } );
+		expect( save ).toBeDisabled();
+
+		dns.resolve();
+		const acknowledge = await screen.findByRole( 'checkbox', {
+			name: /replace my existing email configuration/,
+		} );
+		expect( save ).toBeDisabled();
+
+		await user.click( acknowledge );
+		expect( save ).toBeEnabled();
 	} );
 
 	test( 'keeps the empty state when no domain supports forwarding', async () => {
