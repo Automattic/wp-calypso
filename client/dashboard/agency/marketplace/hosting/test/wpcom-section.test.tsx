@@ -44,13 +44,14 @@ function mockDevSiteModal( approvalStatus = 'approved' ) {
 function renderSection( props: Partial< React.ComponentProps< typeof WpcomSection > > = {} ) {
 	return render(
 		<WpcomSection
-			plan={ plan }
+			plans={ [ plan ] }
 			term="monthly"
 			isReferralMode={ false }
 			ownedSites={ 0 }
 			isOwnedSitesReady
 			isAgencyApproved
 			availableDevSites={ 3 }
+			getCartQuantity={ () => undefined }
 			onAddToCart={ vi.fn() }
 			onOpenCart={ vi.fn() }
 			{ ...props }
@@ -71,13 +72,13 @@ describe( '<WpcomSection>', () => {
 		const onAddToCart = vi.fn();
 		const onOpenCart = vi.fn();
 
-		const { unmount } = renderSection( { cartQuantity: 4, onAddToCart, onOpenCart } );
+		const { unmount } = renderSection( { getCartQuantity: () => 4, onAddToCart, onOpenCart } );
 		await userEvent.click( screen.getByRole( 'button', { name: 'View in cart' } ) );
 		expect( onOpenCart ).toHaveBeenCalled();
 		expect( onAddToCart ).not.toHaveBeenCalled();
 		unmount();
 
-		renderSection( { cartQuantity: 2, onAddToCart, onOpenCart } );
+		renderSection( { getCartQuantity: () => 2, onAddToCart, onOpenCart } );
 		await userEvent.click( screen.getByRole( 'button', { name: 'Update cart to 4 sites' } ) );
 		expect( onAddToCart ).toHaveBeenCalledWith( plan, 4 );
 	} );

@@ -110,6 +110,10 @@ export function getActivePromotion(
 	return promotion;
 }
 
+/** Whether a WordPress.com plan is priced by volume; Personal and Premium sell at one price per site. */
+export const hasWpcomVolumeTiers = ( product: AgencyProduct ) =>
+	!! ( product.tier_monthly_prices?.length || product.tier_yearly_prices?.length );
+
 export interface WpcomTierPrice {
 	units: number;
 	/** The per-site price at this tier, with any active promotion applied. */
@@ -203,6 +207,33 @@ export function getWpcomTieredPrice(
 			: pricePerUnit * quantity,
 		discountPercentage: calculateDiscountPercentage( basePricePerUnit, pricePerUnit ),
 		promotion,
+	};
+}
+
+export interface WpcomPlanPrice extends WpcomTieredPrice {
+	/** Which term the plan is billed on. */
+	billingTerm: TermPricing;
+}
+
+// The price of a WordPress.com plan for the new sites: by volume tier when the
+// plan has tiers, else one price per site on the term the plan is sold on.
+export function getWpcomPlanPrice(
+	product: AgencyProduct,
+	quantity: number,
+	term: TermPricing,
+	ownedSites = 0
+): WpcomPlanPrice {
+	if ( hasWpcomVolumeTiers( product ) ) {
+		return { ...getWpcomTieredPrice( product, quantity, term, ownedSites ), billingTerm: term };
+	}
+	const { price, billingTerm } = getProductPriceInfo( product, term );
+	return {
+		basePricePerUnit: price,
+		pricePerUnit: price,
+		actualCost: price * quantity,
+		discountedCost: price * quantity,
+		discountPercentage: 0,
+		billingTerm,
 	};
 }
 

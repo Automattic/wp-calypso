@@ -20,7 +20,7 @@ import PressableSection from '../../../agency/marketplace/hosting/pressable-sect
 import VipSection from '../../../agency/marketplace/hosting/vip-section';
 import WpcomSection from '../../../agency/marketplace/hosting/wpcom-section';
 import { isAgencyApproved } from '../../../agency/marketplace/is-agency-approved';
-import { getWpcomPlan } from '../../../agency/marketplace/lib/wpcom-hosting';
+import { getWpcomPlans } from '../../../agency/marketplace/lib/wpcom-hosting';
 import MarketplacePromos from '../../../agency/marketplace/marketplace-promos';
 import CartMenu from '../../../agency/marketplace/products/cart-menu';
 import {
@@ -80,7 +80,7 @@ export default function HostingScreen( { section }: { section?: HostingSection }
 	// The host cards show what the agency owns in either mode.
 	const { ownedSites: agencyOwnedWpcomSites } = useOwnedWpcomSites( 'regular' );
 
-	const wpcomPlan = useMemo( () => getWpcomPlan( allProducts ?? [] ), [ allProducts ] );
+	const wpcomPlans = useMemo( () => getWpcomPlans( allProducts ?? [] ), [ allProducts ] );
 
 	const {
 		plan: agencyPressablePlan,
@@ -109,6 +109,7 @@ export default function HostingScreen( { section }: { section?: HostingSection }
 		recordTracksEvent( 'calypso_a4a_marketplace_hosting_add_to_cart', {
 			quantity,
 			item: plan.family_slug,
+			slug: plan.slug,
 			purchase_mode: marketplaceType,
 			term_pricing: termPricing,
 		} );
@@ -140,19 +141,19 @@ export default function HostingScreen( { section }: { section?: HostingSection }
 
 	const renderSection = ( brand: HostingSection ) => {
 		if ( brand === 'wpcom' ) {
-			if ( ! wpcomPlan ) {
+			if ( wpcomPlans.length === 0 ) {
 				return null;
 			}
 			return (
 				<WpcomSection
-					plan={ wpcomPlan }
+					plans={ wpcomPlans }
 					term={ termPricing }
 					isReferralMode={ isReferralMode }
 					ownedSites={ ownedWpcomSites }
 					isOwnedSitesReady={ isOwnedSitesReady }
 					isAgencyApproved={ agencyApproved }
 					availableDevSites={ devLicenses?.available }
-					cartQuantity={ getCartQuantity( wpcomPlan ) }
+					getCartQuantity={ getCartQuantity }
 					onAddToCart={ addToCart }
 					onOpenCart={ openCart }
 				/>

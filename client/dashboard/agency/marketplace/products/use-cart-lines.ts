@@ -6,7 +6,7 @@ import { WPCOM_HOSTING_FAMILY_SLUG } from '../lib/wpcom-hosting';
 import { useAgencyPressablePlan } from '../use-agency-pressable-plan';
 import { useOwnedWpcomSites } from '../use-owned-wpcom-sites';
 import { matchesCartEntry } from './lib/pressable-memory-addon';
-import { getProductPriceInfo, getWpcomTieredPrice } from './lib/product-pricing';
+import { getProductPriceInfo, getWpcomPlanPrice } from './lib/product-pricing';
 import type { TermPricing } from '../use-term-pricing';
 import type { ProductPriceInfo } from './lib/product-pricing';
 import type { ShoppingCartItem } from './use-shopping-cart';
@@ -59,7 +59,7 @@ export function useCartLines( {
 					const priceInfo = getProductPriceInfo( product, term, { applyIntroductoryPrice } );
 					const subtotal =
 						product.family_slug === WPCOM_HOSTING_FAMILY_SLUG
-							? getWpcomTieredPrice( product, item.quantity, term, ownedWpcomSites ).discountedCost
+							? getWpcomPlanPrice( product, item.quantity, term, ownedWpcomSites ).discountedCost
 							: priceInfo.price * item.quantity;
 					return {
 						item,
