@@ -99,8 +99,7 @@ export function StarterPreview( {
 	}, [] );
 
 	const { width, height } = size;
-	// The customization drawer follows its own width. An explicit device keeps its
-	// layout even when the preview is scaled down to a much smaller panel.
+	// An explicit device keeps its layout even when scaled down to a much smaller panel.
 	const naturalWidth = width && width < PHONE_BREAKPOINT ? width : DEVICE_WIDTHS.desktop;
 	const frameWidth = device ? DEVICE_WIDTHS[ device ] : naturalWidth;
 	const scale = width ? width / frameWidth : 1;
