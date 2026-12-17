@@ -248,36 +248,7 @@
 	flex-shrink: 0;
 }
 
-// The WordPress.com volume tiers: total sites on top, the discount below. All
-// in one row when they fit; otherwise two by two, or one per row for an odd
-// count, so no card is left alone on a row.
-.dashboard-marketplace-hosting__tiers-frame {
-	container-type: inline-size;
-}
-
-.dashboard-marketplace-hosting__tiers {
-	display: grid;
-	grid-template-columns: repeat( var( --tier-narrow-columns, 2 ), minmax( 0, 1fr ) );
-	gap: 8px;
-
-	@container ( min-width: 520px ) {
-		grid-template-columns: repeat( var( --tier-count, 4 ), minmax( 0, 1fr ) );
-	}
-}
-
-.dashboard-marketplace-hosting__tier {
-	cursor: pointer;
-
-	&:hover,
-	&:focus-visible {
-		box-shadow: 0 0 0 1px var( --wp-components-color-accent, var( --wp-admin-theme-color ) ) inset;
-	}
-
-	&.is-selected {
-		box-shadow: 0 0 0 2px var( --wp-components-color-accent, var( --wp-admin-theme-color ) ) inset;
-	}
-}
-
+// The savings column of the WordPress.com tier table.
 .dashboard-marketplace-hosting__tier-discount {
 	font-size: 12px;
 	min-block-size: 16px;

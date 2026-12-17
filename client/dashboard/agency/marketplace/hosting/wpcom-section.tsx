@@ -9,7 +9,6 @@ import {
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { check } from '@wordpress/icons';
 import { Badge, Stack } from '@wordpress/ui';
-import clsx from 'clsx';
 import { useCallback, useState } from 'react';
 import { useAnalytics } from '../../../app/analytics';
 import { useLocale } from '../../../app/locale';
@@ -37,15 +36,13 @@ import OptionCards from './option-cards';
 import SelectedPlanCard from './selected-plan-card';
 import StepHeading from './step-heading';
 import { useSessionState } from './use-session-state';
+import WpcomTierTable, { getWpcomTierRanges } from './wpcom-tier-table';
 import type { WpcomTierPrice } from '../products/lib/product-pricing';
 import type { TermPricing } from '../use-term-pricing';
 import type { AgencyProduct, AgencyProductPromotion } from '@automattic/api-core';
-import type { CSSProperties } from 'react';
 
-// Past this many owned sites the volume tiers are all reached; the picker goes away.
+// Past this many owned sites the volume tiers are all reached; the table goes away.
 const MAX_SITES_FOR_TIER_PICKER = 10;
-// The volume tiers the design calls out; the price ladder has one for every count.
-const TIER_CARD_UNITS = [ 2, 5, 7, 10 ];
 const FREE_DEV_LICENSES = 5;
 
 interface WpcomSectionProps {
@@ -272,21 +269,24 @@ export default function WpcomSection( {
 		formatCurrency( term === 'yearly' ? amount / 12 : amount, plan.currency );
 
 	const allTiers = getWpcomTierPrices( plan, term );
-	const tiers = allTiers.filter(
-		( tier ) => TIER_CARD_UNITS.includes( tier.units ) && tier.units > ownedSites
+	// The table counts total sites, owned ones included; ranges the agency has
+	// already passed are left out.
+	const tierRanges = getWpcomTierRanges( allTiers ).filter(
+		( range ) => range.lastUnits === undefined || range.lastUnits > ownedSites
 	);
 	const showTierPicker =
 		hasVolumeTiers && ! isReferralMode && ownedSites < MAX_SITES_FOR_TIER_PICKER;
-	const maxTierUnits = tiers[ tiers.length - 1 ]?.units ?? 0;
-	const isOverMaxTier = quantity + ownedSites > maxTierUnits;
-	const selectedTierUnits = isOverMaxTier ? maxTierUnits : quantity + ownedSites;
-	// Past the last tier every extra site is priced the same, so the last card
-	// stays selected instead of pulling the quantity back down.
+	const totalSites = quantity + ownedSites;
+	const selectedTierRange = [ ...tierRanges ]
+		.reverse()
+		.find( ( range ) => range.units <= totalSites );
+	// A range already reached stays selected instead of pulling the quantity
+	// back down to its first count.
 	const selectTier = ( units: number ) => {
-		if ( units === maxTierUnits && isOverMaxTier ) {
+		if ( selectedTierRange?.units === units ) {
 			return;
 		}
-		setQuantity( units - ownedSites );
+		setQuantity( Math.max( 1, units - ownedSites ) );
 	};
 	const nextTier = getNextTier( allTiers, quantity + ownedSites, pricing.pricePerUnit );
 
@@ -371,19 +371,11 @@ export default function WpcomSection( {
 	};
 	const nudge = getNudge();
 
-	// What one site costs today, as step 2 shows it for the chosen plan.
 	const planOptions = plans.map( ( candidate ) => {
 		const copy = getWpcomPlanCopy( candidate );
 		return {
 			value: candidate.slug,
 			label: copy.label,
-			price: (
-				<UnitPrice
-					amount={ getWpcomPlanPrice( candidate, 1, term ).pricePerUnit }
-					currency={ candidate.currency }
-					term={ term }
-				/>
-			),
 			description: copy.description,
 		};
 	} );
@@ -470,79 +462,14 @@ export default function WpcomSection( {
 											</Stack>
 										</Stack>
 										{ nudge && <Text variant="muted">{ nudge }</Text> }
-										{ showTierPicker && tiers.length > 0 && (
-											<Stack
-												direction="column"
-												gap="sm"
-												className="dashboard-marketplace-hosting__tiers-frame"
-											>
-												<div
-													className="dashboard-marketplace-hosting__tiers"
-													role="group"
-													aria-label={ __( 'Volume tiers' ) }
-													style={
-														{
-															'--tier-count': tiers.length,
-															'--tier-narrow-columns': tiers.length % 2 ? 1 : 2,
-														} as CSSProperties
-													}
-												>
-													{ tiers.map( ( tier ) => {
-														const isSelected = tier.units === selectedTierUnits;
-														return (
-															<Card
-																key={ tier.units }
-																className={ clsx( 'dashboard-marketplace-hosting__tier', {
-																	'is-selected': isSelected,
-																} ) }
-																role="button"
-																aria-pressed={ isSelected }
-																tabIndex={ 0 }
-																onClick={ () => selectTier( tier.units ) }
-																onKeyDown={ ( event: React.KeyboardEvent ) => {
-																	if ( event.key === 'Enter' || event.key === ' ' ) {
-																		event.preventDefault();
-																		selectTier( tier.units );
-																	}
-																} }
-															>
-																<CardBody>
-																	<Stack direction="column" gap="xs">
-																		<Text weight={ 600 }>
-																			{ sprintf(
-																				/* translators: %d is the number of sites. */
-																				_n( '%d site', '%d sites', tier.units ),
-																				tier.units
-																			) }
-																		</Text>
-																		<Text variant="muted" size={ 12 }>
-																			<span>{ getMonthlyUnitPrice( tier.pricePerUnit ) }</span>
-																			{ tier.pricePerUnit < tier.regularPricePerUnit && (
-																				<span>
-																					{ ' ' }
-																					<s>{ getMonthlyUnitPrice( tier.regularPricePerUnit ) }</s>
-																				</span>
-																			) }
-																		</Text>
-																		<Text
-																			size={ 12 }
-																			className="dashboard-marketplace-hosting__tier-discount"
-																		>
-																			{ tier.discountPercentage > 0
-																				? sprintf(
-																						/* translators: %d is the discount percentage. */
-																						__( '%d%% off' ),
-																						tier.discountPercentage
-																					)
-																				: '' }
-																		</Text>
-																	</Stack>
-																</CardBody>
-															</Card>
-														);
-													} ) }
-												</div>
-											</Stack>
+										{ showTierPicker && tierRanges.length > 0 && (
+											<WpcomTierTable
+												ranges={ tierRanges }
+												selectedUnits={ selectedTierRange?.units }
+												currency={ plan.currency }
+												term={ term }
+												onSelect={ selectTier }
+											/>
 										) }
 									</Stack>
 								) }
