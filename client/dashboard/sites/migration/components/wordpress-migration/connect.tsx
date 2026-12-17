@@ -71,7 +71,8 @@ export function Connect( {
 	const queryClient = useQueryClient();
 	const [ isLookingForPlugin, setIsLookingForPlugin ] = useState( false );
 	const isInstalling = installPlugin.isPending || activatePlugin.isPending || isLookingForPlugin;
-	const hasInstalled = activatePlugin.isSuccess;
+	const [ wasAlreadyActive, setWasAlreadyActive ] = useState( false );
+	const hasInstalled = activatePlugin.isSuccess || wasAlreadyActive;
 	const installError = installPlugin.error ?? activatePlugin.error;
 	const isConnected = !! connectionOption?.connected;
 	// A source that refused our key has the plugin, and its step has no install button to point to.
@@ -96,7 +97,7 @@ export function Connect( {
 			{
 				// The install replies with the plugin's file in `name`, and without an `id`.
 				onSuccess: ( { id, name } ) => activateInstalled( blogId, id ?? name ),
-				// An earlier attempt may have installed it without activating it: activate what's there.
+				// It may already be on the source, from an earlier attempt or the owner: use it, activating it if it isn't.
 				onError: async () => {
 					setIsLookingForPlugin( true );
 					try {
@@ -107,7 +108,12 @@ export function Connect( {
 						const existing = plugins.find( ( { slug } ) => slug === MIGRATION_PLUGIN_SLUG );
 						if ( existing ) {
 							installPlugin.reset();
-							activateInstalled( blogId, existing.id ?? existing.name );
+							if ( existing.active ) {
+								setWasAlreadyActive( true );
+								refetch();
+							} else {
+								activateInstalled( blogId, existing.id ?? existing.name );
+							}
 						}
 					} catch {
 						// The install's own error stays on screen.
