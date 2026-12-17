@@ -139,7 +139,7 @@ const WordPressMigration: StepType< { submits: Submit } > = function WordPressMi
 } ) {
 	const { __ } = useI18n();
 	const queryClient = useQueryClient();
-	const { siteId } = useSiteData();
+	const { siteId, siteSlug } = useSiteData();
 	const site = useSiteQuery();
 	const userId = useSelector( getCurrentUserId );
 
@@ -195,8 +195,11 @@ const WordPressMigration: StepType< { submits: Submit } > = function WordPressMi
 		( site.data.capabilities?.manage_options === true || site.data.site_owner === userId );
 	// Unread from the start, and not theirs to read, it's somewhere they shouldn't be: they start their own. A site that
 	// failed to load only counts when the migration was refused too, not when either is just unreachable for now.
+	// Without a site to read, from a link that names none or a site that can't be found, there's no migration to follow.
+	const isSiteless = ! siteId && ( ! siteSlug || site.isError );
 	const isElsewhere =
-		isUnread && ! isAdmin && ( !! site.data || ( site.isError && isRefused( status.error ) ) );
+		isSiteless ||
+		( isUnread && ! isAdmin && ( !! site.data || ( site.isError && isRefused( status.error ) ) ) );
 	const isOutOfTouch =
 		status.isRefetchError && status.errorUpdatedAt - status.dataUpdatedAt > OUT_OF_TOUCH_AFTER;
 
