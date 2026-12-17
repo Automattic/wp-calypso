@@ -6,7 +6,7 @@ import useProductsQuery from 'calypso/a8c-for-agencies/data/marketplace/use-prod
 import useWPCOMOwnedSites from 'calypso/a8c-for-agencies/hooks/use-wpcom-owned-sites';
 import wpcomBulkOptions from 'calypso/a8c-for-agencies/sections/marketplace/lib/wpcom-bulk-options';
 import { calculateTier } from 'calypso/a8c-for-agencies/sections/marketplace/lib/wpcom-bulk-values-utils';
-import { applyPromotionToTotal } from 'calypso/dashboard/agency/marketplace/products/lib/product-pricing';
+import { applyPromotionToTotal } from 'calypso/dashboard/agency/products/utils/product-pricing';
 import { isWooCommerceProduct } from 'calypso/jetpack-cloud/sections/partner-portal/primary/issue-license/lib/woocommerce-product-slug-mapping';
 import { MarketplaceTypeContext } from '../context';
 import usePressableOwnershipType from '../hosting-overview/hooks/use-pressable-ownership-type';

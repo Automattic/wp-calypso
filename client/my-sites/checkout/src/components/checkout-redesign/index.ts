@@ -15,6 +15,7 @@ export { SummaryRows } from './summary-rows';
 export { ORDER_STEP_ID, StepScreenAction, StepTracker, useStepScreens } from './step-screens';
 export type { StepScreens } from './step-screens';
 export { getSignupSiteParams } from './signup-defaults';
+export { SignupLoadingForm, SignupLoadingSummary } from './signup-loading';
 export { useSignupCartMemory } from './use-signup-cart-memory';
 export { useMarkSignupCheckout } from './use-signup-leave';
 export { SummaryTotals } from './summary-totals';

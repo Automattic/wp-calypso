@@ -5,7 +5,7 @@ import '@testing-library/jest-dom';
 import { screen, waitFor } from '@testing-library/react';
 import nock from 'nock';
 import { render } from '../../../../../../test-utils';
-import AcceptTeamInvite from '../index';
+import TeamInviteAcceptScreen from '../index';
 
 const API = 'https://public-api.wordpress.com';
 const INVITE_PATH = '/wpcom/v2/agency/5/user-invites/7';
@@ -31,7 +31,7 @@ function alreadyMemberError() {
 	};
 }
 
-describe( '<AcceptTeamInvite>', () => {
+describe( '<TeamInviteAcceptScreen>', () => {
 	test( 'activates the membership and lands on the overview', async () => {
 		mockUserAgencies( [] );
 		const scope = nock( API )
@@ -39,7 +39,7 @@ describe( '<AcceptTeamInvite>', () => {
 			.reply( 200, { success: true } );
 
 		const { router } = render(
-			<AcceptTeamInvite agencyId={ 5 } inviteId={ 7 } secret="a-secret" />
+			<TeamInviteAcceptScreen agencyId={ 5 } inviteId={ 7 } secret="a-secret" />
 		);
 
 		await waitFor( () => expect( scope.isDone() ).toBe( true ) );
@@ -50,7 +50,7 @@ describe( '<AcceptTeamInvite>', () => {
 		mockUserAgencies( [ { id: 1, name: 'Current Agency' } ] );
 		nock( API ).post( INVITE_PATH ).reply( 403, alreadyMemberError() );
 
-		render( <AcceptTeamInvite agencyId={ 5 } inviteId={ 7 } secret="a-secret" /> );
+		render( <TeamInviteAcceptScreen agencyId={ 5 } inviteId={ 7 } secret="a-secret" /> );
 
 		expect(
 			await screen.findByText( 'You can only join one agency dashboard at a time.' )
@@ -80,7 +80,7 @@ describe( '<AcceptTeamInvite>', () => {
 		] );
 		nock( API ).post( INVITE_PATH ).reply( 403, alreadyMemberError() );
 
-		render( <AcceptTeamInvite agencyId={ 5 } inviteId={ 7 } secret="a-secret" /> );
+		render( <TeamInviteAcceptScreen agencyId={ 5 } inviteId={ 7 } secret="a-secret" /> );
 
 		expect(
 			await screen.findByText(
@@ -101,7 +101,7 @@ describe( '<AcceptTeamInvite>', () => {
 		const scope = nock( API ).post( INVITE_PATH ).reply( 400, { code: 'rest_invalid_param' } );
 
 		const { router } = render(
-			<AcceptTeamInvite agencyId={ 5 } inviteId={ 7 } secret="a-secret" />
+			<TeamInviteAcceptScreen agencyId={ 5 } inviteId={ 7 } secret="a-secret" />
 		);
 
 		await waitFor( () => expect( router.state.location.pathname ).toBe( '/overview' ) );
@@ -131,7 +131,7 @@ describe( '<AcceptTeamInvite>', () => {
 			mockUserAgencies( [] );
 			nock( API ).post( INVITE_PATH ).reply( 400, { code, message } );
 
-			render( <AcceptTeamInvite agencyId={ 5 } inviteId={ 7 } secret="a-secret" /> );
+			render( <TeamInviteAcceptScreen agencyId={ 5 } inviteId={ 7 } secret="a-secret" /> );
 
 			expect( await screen.findByText( 'Invalid invite link' ) ).toBeVisible();
 			expect( screen.getByText( shown ) ).toBeVisible();
@@ -142,7 +142,7 @@ describe( '<AcceptTeamInvite>', () => {
 		mockUserAgencies( [] );
 		const scope = nock( API ).post( INVITE_PATH ).reply( 200, { success: true } );
 
-		render( <AcceptTeamInvite agencyId={ 5 } /> );
+		render( <TeamInviteAcceptScreen agencyId={ 5 } /> );
 
 		expect( await screen.findByText( 'Invalid invite link' ) ).toBeVisible();
 		expect(

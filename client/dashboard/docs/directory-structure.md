@@ -30,6 +30,7 @@ A4A's screens live in `app-a4a/routes/`, in folders that follow the URL the same
 ### Naming
 
 - A route is named for its URL, with the segments in order, the action last and `Route` at the end: `/sites/$siteSlug/settings/crontab/add` is `siteSettingsCrontabAddRoute`. The first segment names the area: `site`, `domain`, `emails`, `plugins`. Under `/me` the section does instead: `billing`, `preferences`, `security`. The exception is `meNotifications`, which would otherwise clash with `/notifications`.
+- In A4A, the `/sites` routes start with `agency`: `agencySitesRoute`, `agencySiteSettingsPhpRoute`.
 - A parameter for one item of a list replaces the list with its singular: `siteRoute`, `domainRoute`, `siteBackupRoute`, `billingPurchaseRoute`. A parameter at the end of the URL is left out: `domainForwardingEditRoute`.
 - An index route adds `Index`: `siteSettingsCrontabIndexRoute`. The exceptions are `siteOverviewRoute` and `domainOverviewRoute`.
 - Acronyms of three or more letters are written like words (`Php`, `Dns`, `Sms`, `Mcp`). Two-letter acronyms stay in capitals (`AI`).

@@ -34,6 +34,7 @@ import {
 } from 'calypso/lib/oauth2-clients';
 import { usePartnerBranding } from 'calypso/lib/partner-branding';
 import { getOnboardingUrl as getPatternLibraryOnboardingUrl } from 'calypso/my-sites/patterns/paths';
+import { isStarterPagePath } from 'calypso/site-starters/paths';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import { getRedirectToOriginal, isTwoFactorEnabled } from 'calypso/state/login/selectors';
 import {
@@ -58,6 +59,10 @@ import { PublicMarketplaceFooter } from './public-marketplace-footer';
 
 import './style.scss';
 
+const loadSiteStartersHeaderSearch = () =>
+	import(
+		/* webpackChunkName: "async-load-calypso-site-starters-header-search" */ 'calypso/site-starters/components/header-search'
+	);
 const loadWooCoreProfiler = () =>
 	import(
 		/* webpackChunkName: "async-load-calypso-layout-masterbar-woo-core-profiler" */ 'calypso/layout/masterbar/woo-core-profiler'
@@ -258,10 +263,17 @@ const LayoutLoggedOut = ( {
 			'themes',
 		].includes( sectionName )
 	) {
+		// On a starter's page, starter search takes the place of Get started.
+		const hasStarterSearch = sectionName === 'site-starters' && isStarterPagePath( currentRoute );
+
 		masterbar = (
 			<Nav2026UniversalHeader
 				isLoggedIn={ isLoggedIn }
 				sectionName={ sectionName }
+				{ ...( hasStarterSearch && {
+					hideGetStartedCta: true,
+					actions: <AsyncLoad require={ loadSiteStartersHeaderSearch } placeholder={ null } />,
+				} ) }
 				{ ...( isThemeShowcaseModern && { logoColor: 'var(--studio-black)' } ) }
 				{ ...( sectionName === 'subscriptions' && { variant: 'minimal' } ) }
 				{ ...( sectionName === 'patterns' && {

@@ -445,6 +445,7 @@ describe( '<ContactForm>', () => {
 			<ContactForm
 				initialData={ caContact }
 				domainNames={ [ 'example.com' ] }
+				agreements={ automatticAgreement }
 				isSubmitting={ false }
 				onSubmit={ vi.fn() }
 				validate={ validate }
@@ -471,6 +472,7 @@ describe( '<ContactForm>', () => {
 			<ContactForm
 				initialData={ caContact }
 				domainNames={ [ 'example.com' ] }
+				agreements={ automatticAgreement }
 				isSubmitting={ false }
 				onSubmit={ vi.fn() }
 				validate={ validate }
@@ -494,6 +496,7 @@ describe( '<ContactForm>', () => {
 			<ContactForm
 				initialData={ caContact }
 				domainNames={ [ 'example.com' ] }
+				agreements={ automatticAgreement }
 				isSubmitting={ false }
 				onSubmit={ vi.fn() }
 				validate={ validate }
@@ -515,6 +518,7 @@ describe( '<ContactForm>', () => {
 			<ContactForm
 				initialData={ { ...caContact, state: '' } }
 				domainNames={ [ 'example.com' ] }
+				agreements={ automatticAgreement }
 				isSubmitting={ false }
 				onSubmit={ vi.fn() }
 				validate={ validate }
@@ -543,6 +547,7 @@ describe( '<ContactForm>', () => {
 			<ContactForm
 				initialData={ { ...caContact, state: '' } }
 				domainNames={ [ 'example.com' ] }
+				agreements={ automatticAgreement }
 				isSubmitting={ false }
 				onSubmit={ vi.fn() }
 				validate={ alwaysValid }
@@ -582,6 +587,7 @@ describe( '<ContactForm>', () => {
 					extra: {},
 				} }
 				domainNames={ [ 'example.com' ] }
+				agreements={ automatticAgreement }
 				isSubmitting={ false }
 				onSubmit={ vi.fn() }
 				validate={ validate }
@@ -607,6 +613,7 @@ describe( '<ContactForm>', () => {
 					extra: {},
 				} }
 				domainNames={ [ 'example.com' ] }
+				agreements={ automatticAgreement }
 				isSubmitting={ false }
 				onSubmit={ vi.fn() }
 				validate={ alwaysValid }

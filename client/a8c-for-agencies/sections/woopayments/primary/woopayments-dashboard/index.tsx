@@ -9,8 +9,8 @@ import { PageBodyPlaceholder } from 'calypso/a8c-for-agencies/components/page-pl
 import MobileSidebarNavigation from 'calypso/a8c-for-agencies/components/sidebar/mobile-sidebar-navigation';
 import { A4A_WOOPAYMENTS_SITE_SETUP_LINK } from 'calypso/a8c-for-agencies/components/sidebar-menu/lib/constants';
 import MissingPaymentSettingsNotice from 'calypso/a8c-for-agencies/sections/referrals/common/missing-payment-settings-notice';
-import AddWooPaymentsToSite from 'calypso/dashboard/agency/earn/woopayments/add-woopayments-to-site';
-import useWooPaymentsDashboardData from 'calypso/dashboard/agency/earn/woopayments/use-woopayments-dashboard-data';
+import AddWooPaymentsToSite from 'calypso/dashboard/agency/woopayments/components/add-woopayments-to-site';
+import useWooPaymentsDashboardData from 'calypso/dashboard/agency/woopayments/hooks/use-woopayments-dashboard-data';
 import LayoutBody from 'calypso/layout/hosting-dashboard/body';
 import LayoutHeader, {
 	LayoutHeaderTitle as Title,

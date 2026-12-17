@@ -14,9 +14,6 @@ import useStatsPurchases from '../hooks/use-stats-purchases';
 import useHighlightsQuery from './use-highlights-query';
 import useOnScreen from './use-on-screen';
 
-// eslint-disable-next-line import/no-extraneous-dependencies
-import 'animate.css';
-
 import './style.scss';
 
 const TRACKS_EVENT_DID_PRESENT_FEEDBACK_CARD = 'stats_feedback_action_present_persistent_section';
@@ -40,10 +37,9 @@ const FEEDBACK_SHOULD_SHOW_PANEL_API_KEY = NOTICES_KEY_SHOW_FLOATING_USER_FEEDBA
 const FEEDBACK_SHOULD_SHOW_PANEL_API_HIBERNATION_DELAY = 3600 * 24 * 30 * 6; // 6 months
 
 // These values control the animation of the floating panel.
-// For available animations see: https://animate.style/
 // The delay value allows the animation to run before the component is removed from the DOM.
-const FEEDBACK_PANEL_ANIMATION_NAME_ENTRY = 'animate__bounceInUp';
-const FEEDBACK_PANEL_ANIMATION_NAME_EXIT = 'animate__fadeOutDownBig';
+const FEEDBACK_PANEL_ANIMATION_NAME_ENTRY = 'is-entering';
+const FEEDBACK_PANEL_ANIMATION_NAME_EXIT = 'is-leaving';
 const FEEDBACK_PANEL_ANIMATION_DELAY_EXIT = 500;
 
 function useNoticeVisibilityHooks( siteId: number ) {
@@ -144,7 +140,7 @@ function FeedbackPanel( {
 	}
 
 	return (
-		<div className={ clsx( 'stats-feedback-panel', 'animate__animated', animationClassName ) }>
+		<div className={ clsx( 'stats-feedback-panel', animationClassName ) }>
 			<Button
 				className="stats-feedback-panel__close-button"
 				onClick={ handleDismissPanel }

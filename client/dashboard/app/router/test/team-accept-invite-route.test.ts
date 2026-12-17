@@ -38,7 +38,7 @@ function runRootGuard( pathname: string ) {
 	} );
 }
 
-describe( 'agencyTeamAcceptInviteRoute', () => {
+describe( 'teamInviteAcceptRoute', () => {
 	test( 'matches the address the invitation email links to', () => {
 		const matches = matchInviteUrl( '/team/invite/accept', {
 			agency_id: '5',

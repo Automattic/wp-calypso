@@ -92,6 +92,7 @@ import MainWrapper from './main-wrapper';
 import {
 	clearAuthApproval,
 	clearPlan,
+	getPersistedAuthApproval,
 	isAuthApprovalPersisted,
 	persistAuthApproval,
 	persistSession,
@@ -233,6 +234,7 @@ export class JetpackAuthorize extends Component {
 	authorize() {
 		this.props.authorize( {
 			_wp_nonce: this.props.authQuery.nonce,
+			account_confirmed: this.hasAccountConfirmation(),
 			client_id: this.props.authQuery.clientId,
 			from: this.props.authQuery.from,
 			jp_version: this.props.authQuery.jpVersion,
@@ -396,7 +398,28 @@ export class JetpackAuthorize extends Component {
 	 */
 	persistApproval() {
 		const { clientId, state } = this.props.authQuery;
-		persistAuthApproval( clientId, state, this.props.user?.username );
+		persistAuthApproval(
+			clientId,
+			state,
+			this.props.user?.username,
+			this.hasAccountConfirmation()
+		);
+	}
+
+	/**
+	 * Whether the user confirmed the WordPress.com account for this connection: they ticked the
+	 * confirmation on Approve, or the approval Calypso recorded for them carries it.
+	 * Never true just because Approve was clicked: WordPress.com must still make its own check.
+	 * @returns {boolean} True when the user confirmed the account.
+	 */
+	hasAccountConfirmation() {
+		// Not `shouldConfirmAccount()`: the tick still counts on "Try again".
+		if ( this.state.isAccountConfirmed && this.getAccountEmailCheck().needsConfirmation ) {
+			return true;
+		}
+		const { clientId, state } = this.props.authQuery;
+		return !! getPersistedAuthApproval( clientId, state, this.props.user?.username )
+			?.accountConfirmed;
 	}
 
 	/**

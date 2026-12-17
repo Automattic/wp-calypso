@@ -3,7 +3,7 @@ import { siteCurrentPlanQuery, siteByIdQuery, sitePurchasesQuery } from '@automa
 import { JetpackLogo } from '@automattic/components/src/logos/jetpack-logo';
 import { useHasEnTranslation } from '@automattic/i18n-utils';
 import { useQuery } from '@tanstack/react-query';
-import { Button, __experimentalText as Text, Icon } from '@wordpress/components';
+import { __experimentalText as Text, Icon } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { wordpress } from '@wordpress/icons';
 import { Link, Tooltip, Stack } from '@wordpress/ui';
@@ -16,7 +16,6 @@ import Grid from '../../../../components/grid';
 import OverviewCard from '../../../../components/overview-card';
 import RouterLinkButton from '../../../../components/router-link-button';
 import { formatDate } from '../../../../utils/datetime';
-import { isDashboardBackport } from '../../../../utils/is-dashboard-backport';
 import { wpcomLink } from '../../../../utils/link';
 import {
 	getJetpackProductsForSite,
@@ -77,18 +76,6 @@ function SeeAllPurchasesLink( { site }: { site: Site } ) {
 	const handleClick = () => {
 		recordTracksEvent( 'calypso_dashboard_site_overview_see_all_purchases_click' );
 	};
-
-	if ( isDashboardBackport() ) {
-		return (
-			<Button
-				variant="link"
-				href={ `/purchases/subscriptions/${ site.slug }` }
-				onClick={ handleClick }
-			>
-				{ __( 'See all purchases' ) }
-			</Button>
-		);
-	}
 
 	if ( ! hasBillingRoutes ) {
 		return (

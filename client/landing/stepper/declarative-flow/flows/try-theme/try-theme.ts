@@ -12,8 +12,8 @@ const STEPS_LIST = [ STEPS.TRY_THEME_BUILD ];
  * "Try this theme" from the theme showcase: `/setup/try-theme?theme=<slug>[&style_variation=<slug>]`
  * makes a new preview site with the theme active.
  *
- * Signed in, the visitor goes to its Site Editor. Signed out, they see the preview before any
- * account step, and keep it through /setup/claim-preview, which signs them up and claims it.
+ * Signed in, the visitor goes to its dashboard Overview. Signed out, they see the preview before
+ * any account step, and keep it through /setup/claim-preview, which signs them up and claims it.
  */
 function initialize() {
 	return STEPS_LIST;

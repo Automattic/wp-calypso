@@ -12,7 +12,7 @@ import { __ } from '@wordpress/i18n';
 import { agencyRoute } from '../route';
 
 // `/woopayments` – WooPayments revenue share
-export const earnWooPaymentsRoute = createRoute( {
+export const wooPaymentsRoute = createRoute( {
 	// TODO: replace with a dedicated WooPayments capability when one exists.
 	staticData: { requiresAgencyCapability: 'a4a_read_referrals' },
 	head: () => ( { meta: [ { title: __( 'WooPayments' ) } ] } ),
@@ -37,5 +37,5 @@ export const earnWooPaymentsRoute = createRoute( {
 		}
 	},
 } ).lazy( () =>
-	import( '.' ).then( ( d ) => createLazyRoute( 'earn-woopayments' )( { component: d.default } ) )
+	import( '.' ).then( ( d ) => createLazyRoute( 'woopayments' )( { component: d.default } ) )
 );

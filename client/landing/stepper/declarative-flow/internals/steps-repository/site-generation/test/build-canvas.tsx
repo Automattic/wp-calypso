@@ -247,6 +247,29 @@ it( 'starts the handoff over when the preview epoch changes', () => {
 	expect( onPreviewReady ).toHaveBeenLastCalledWith( false );
 } );
 
+it.each( [
+	[ 'starter', 'site', true ],
+	[ 'dsl', 'design', false ],
+] )( 'in a %s build, the finishing phase shows the %s', ( graph, shown, isHandedOff ) => {
+	const view = ( documentId: string, epoch: string ) => {
+		const stream = streamView( {
+			previews: { '/': { route: '/', documentId: documentId.repeat( 64 ), epoch, ready: false } },
+		} );
+		return { ...stream, info: { ...stream.info, graph } };
+	};
+	const onHandOff = vi.fn();
+	const { rerender } = render(
+		<BuildWowStreamCanvas onHandOff={ onHandOff } stream={ view( 'a', '1:0' ) } />
+	);
+	act( () => previewProps.current?.onHomeReady?.( true ) );
+	rerender( <BuildWowStreamCanvas onHandOff={ onHandOff } stream={ view( 'b', '1:1' ) } /> );
+	expect( screen.getByRole( 'region', { name: 'Live site build' } ) ).toHaveAttribute(
+		'data-view',
+		shown
+	);
+	expect( onHandOff ).toHaveBeenLastCalledWith( isHandedOff );
+} );
+
 it( 'shows placeholders only for undecided design fields while generating', () => {
 	const { rerender } = render( <BuildWowStreamCanvas stream={ streamView( { plan: null } ) } /> );
 	expect( screen.getByRole( 'heading', { name: 'Your site is taking shape' } ) ).toBeVisible();

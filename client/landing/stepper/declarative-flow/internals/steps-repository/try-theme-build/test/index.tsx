@@ -6,13 +6,13 @@ import { browserLocation } from '@automattic/calypso-url';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type Mock, vi } from 'vitest';
-import { getSiteAdminUrl } from 'calypso/landing/stepper/utils/blueprint-archive-import';
 import {
 	createAnonymousTryThemeSite,
 	createTryThemeSite,
 	getRememberedAnonymousTryThemePreview,
 	getRememberedTryThemeSite,
 	getTryThemeDetails,
+	getTryThemeSiteSlug,
 	waitForTryThemeInstall,
 } from 'calypso/landing/stepper/utils/try-theme';
 import { waitForWowFunnelReady } from 'calypso/landing/stepper/utils/wow-funnel';
@@ -100,9 +100,8 @@ vi.mock( 'calypso/landing/stepper/hooks/use-query', () => ( {
 	useQuery: () => mockQueryParams,
 } ) );
 
-vi.mock( 'calypso/landing/stepper/utils/blueprint-archive-import', () => ( {
-	getSiteAdminUrl: vi.fn(),
-	getSiteEditorUrl: ( adminUrl: string ) => `${ adminUrl }site-editor.php?canvas=edit`,
+vi.mock( 'calypso/dashboard/utils/link', () => ( {
+	dashboardLink: ( path: string ) => `https://my.wordpress.com${ path }`,
 } ) );
 
 vi.mock( 'calypso/landing/stepper/utils/wow-funnel', () => ( {
@@ -123,6 +122,7 @@ vi.mock( 'calypso/landing/stepper/utils/try-theme', async ( importOriginal ) => 
 		forgetTryThemeSite: vi.fn(),
 		getRememberedTryThemeSite: vi.fn(),
 		getTryThemeDetails: vi.fn(),
+		getTryThemeSiteSlug: vi.fn(),
 		waitForTryThemeInstall: vi.fn(),
 	};
 } );
@@ -156,16 +156,16 @@ describe( 'TryThemeBuild', () => {
 		} );
 		( waitForWowFunnelReady as Mock ).mockResolvedValue( undefined );
 		( waitForTryThemeInstall as Mock ).mockResolvedValue( 'active' );
-		( getSiteAdminUrl as Mock ).mockResolvedValue( 'https://try.wpcomstaging.com/wp-admin/' );
+		( getTryThemeSiteSlug as Mock ).mockResolvedValue( 'try.wpcomstaging.com' );
 	} );
 
-	it( 'makes the site, waits on it, and opens its Site Editor', async () => {
+	it( 'makes the site, waits on it, and opens its dashboard Overview', async () => {
 		renderStep();
 
 		expect( screen.getByText( 'Creating your site' ) ).toBeVisible();
 		await waitFor( () =>
 			expect( browserLocation.replace ).toHaveBeenCalledWith(
-				'https://try.wpcomstaging.com/wp-admin/site-editor.php?canvas=edit'
+				'https://my.wordpress.com/sites/try.wpcomstaging.com'
 			)
 		);
 		expect( createTryThemeSite ).toHaveBeenCalledWith( {
@@ -191,7 +191,7 @@ describe( 'TryThemeBuild', () => {
 		);
 	} );
 
-	it( 'opens the Site Editor anyway when the theme is slow to go on', async () => {
+	it( 'opens the site anyway when the theme is slow to go on', async () => {
 		( waitForTryThemeInstall as Mock ).mockResolvedValue( 'timeout' );
 
 		renderStep();

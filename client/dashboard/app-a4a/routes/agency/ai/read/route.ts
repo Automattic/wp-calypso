@@ -1,12 +1,12 @@
 import { createRoute, createLazyRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
-import { ensureMcpSettings, mcpRoute } from '../route';
+import { ensureMcpSettings, agencyAIRoute } from '../route';
 
-export const mcpReadToolsRoute = createRoute( {
+export const agencyAIReadRoute = createRoute( {
 	head: () => ( { meta: [ { title: __( 'Read' ) } ] } ),
-	getParentRoute: () => mcpRoute,
+	getParentRoute: () => agencyAIRoute,
 	path: 'read',
 	loader: ensureMcpSettings,
 } ).lazy( () =>
-	import( '.' ).then( ( d ) => createLazyRoute( 'resources-mcp-read' )( { component: d.default } ) )
+	import( '.' ).then( ( d ) => createLazyRoute( 'agency-ai-read' )( { component: d.default } ) )
 );

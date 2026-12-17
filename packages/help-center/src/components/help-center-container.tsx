@@ -13,7 +13,7 @@ import {
 } from '@wordpress/compose';
 import { useDispatch, useSelect } from '@wordpress/data';
 import clsx from 'clsx';
-import { useRef, useEffect, useCallback, FC, useState, type RefObject } from 'react';
+import { useRef, useEffect, useCallback, FC, useState } from 'react';
 import Draggable, { DraggableProps } from 'react-draggable';
 /**
  * Internal Dependencies
@@ -151,8 +151,7 @@ const HelpCenterContainer: React.FC< Container > = ( {
 		<PersistentRouter>
 			<OptionalDraggable
 				draggable={ ! isMobile && ! isMinimized }
-				// react-draggable's nodeRef type predates React 19's nullable ref objects.
-				nodeRef={ nodeRef as RefObject< HTMLElement > }
+				nodeRef={ nodeRef }
 				handle={ DRAG_HANDLE_SELECTOR }
 				bounds="body"
 			>

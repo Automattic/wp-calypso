@@ -1,8 +1,10 @@
 # Changelog
 
-## Unreleased
+## 2.0.0
 
 - Breaking: Require `@wordpress/compose` ^9.3.0 and `@wordpress/i18n` ^7.3.0.
+- Remove the `@automattic/calypso-config` dependency. `isDefaultLocale` and `isMagnificentLocale` no longer read Calypso's page config, so they also work outside Calypso.
+- `localizeUrl` localizes Terms of Service links on `automattic.com/tos/` for French, German and Spanish.
 
 ## 1.3.0
 
