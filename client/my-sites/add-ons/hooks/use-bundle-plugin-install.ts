@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useState } from 'react';
 import wpcomRequest from 'wpcom-proxy-request';
 import { useCorePluginsQuery } from 'calypso/data/plugins/use-core-plugins-query';
@@ -26,10 +26,12 @@ interface InstallError {
 }
 
 export type BundlePluginInstallState =
-	'loading' | 'unknown' | 'not-installed' | 'installing' | 'installed';
+	'loading' | 'unknown' | 'not-installed' | 'installing' | 'installed' | 'blocked';
 
 // The answer of the plugins endpoint for a site that is not Atomic. Such a site has no plugins.
 const NO_PLUGINS_ERROR_CODE = 'rest_cannot_view_plugins';
+
+const getInstallStarterQueryKey = ( siteId: SiteId ) => [ 'woo-bundle-install-starter', siteId ];
 
 const transferCompletedStates: ReadonlyArray< string | null | undefined > = [
 	transferStates.COMPLETE,
@@ -64,6 +66,16 @@ export function useBundlePluginInstall( siteId: SiteId, pluginSlug: string ) {
 		plugins.data === undefined &&
 		( plugins.error as { code?: string } | null )?.code !== NO_PLUGINS_ERROR_CODE;
 	const transfer = useSiteTransferStatusQuery( siteId );
+	// Each card has its own hook state, so the cards of a site share through the query cache which
+	// card started the install. The value lives as long as the page: a reload loses it.
+	const { data: installStarterSlug } = useQuery< string | null >( {
+		queryKey: getInstallStarterQueryKey( siteId ),
+		queryFn: () => null,
+		initialData: null,
+		staleTime: Infinity,
+		enabled: false,
+		meta: { persist: false },
+	} );
 
 	const [ isPolling, setIsPolling ] = useState( false );
 	const [ isPollingAfterTransfer, setIsPollingAfterTransfer ] = useState( false );
@@ -194,7 +206,7 @@ export function useBundlePluginInstall( siteId: SiteId, pluginSlug: string ) {
 	// reads as a transfer in progress.
 	const isSiteTransferring = !! transfer.data?.isTransferring && ! hasTransferTimedOut;
 
-	// A stuck transfer seen at page load would otherwise keep both cards spinning with no end.
+	// A stuck transfer seen at page load would otherwise keep every card busy with no end.
 	// The two conditions overlap from the response to the end of the transfer, so the timer
 	// does not restart between them.
 	const isTimingTransfer = isWaitingForTransfer || isSiteTransferring;
@@ -216,13 +228,25 @@ export function useBundlePluginInstall( siteId: SiteId, pluginSlug: string ) {
 		setHasTimedOut( false );
 		setHasTransferFailed( false );
 		reset();
+		queryClient.setQueryData( getInstallStarterQueryKey( siteId ), pluginSlug );
 		mutate();
-	}, [ mutate, reset ] );
+	}, [ mutate, reset, queryClient, siteId, pluginSlug ] );
+
+	const isOwnInstallRunning = mutation.isPending || isPolling || isWaitingForTransfer;
+	// The other cards cannot install while one card moves the site to Atomic. Without a starter,
+	// the page loaded during the move, and every card shows the spinner.
+	const isBlockedByOtherCard =
+		isSiteTransferring &&
+		installStarterSlug !== null &&
+		installStarterSlug !== pluginSlug &&
+		! isOwnInstallRunning;
 
 	let state: BundlePluginInstallState = 'not-installed';
 	if ( isPluginInstalled || mutation.data?.status === 'installed' ) {
 		state = 'installed';
-	} else if ( mutation.isPending || isPolling || isWaitingForTransfer || isSiteTransferring ) {
+	} else if ( isBlockedByOtherCard ) {
+		state = 'blocked';
+	} else if ( isOwnInstallRunning || isSiteTransferring ) {
 		state = 'installing';
 	} else if ( plugins.isLoading ) {
 		state = 'loading';
