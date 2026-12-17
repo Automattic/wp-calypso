@@ -91,4 +91,15 @@ describe( '<UpsellCallout>', () => {
 			upsell_feature_id: 'ai-tools',
 		} );
 	} );
+
+	test( 'lands on the given address after checkout and still cancels back to the page', async () => {
+		renderCallout( { redirectTo: 'https://example.wordpress.com/wp-admin/site-editor.php' } );
+
+		const url = await clickUpgrade();
+
+		expect( url.searchParams.get( 'redirect_to' ) ).toBe(
+			'https://example.wordpress.com/wp-admin/site-editor.php'
+		);
+		expect( url.searchParams.get( 'cancel_to' ) ).toBe( pagePath );
+	} );
 } );

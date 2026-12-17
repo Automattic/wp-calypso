@@ -30,6 +30,10 @@ export interface UpsellCalloutProps {
 	 * The purchase source, which the plan upgrade flow passes on to checkout.
 	 */
 	source?: string;
+	/**
+	 * Where the customer lands after checkout. Defaults to the page the upgrade started on.
+	 */
+	redirectTo?: string;
 	tracksProperties?: Record< string, string | number | boolean >;
 }
 
@@ -60,6 +64,7 @@ export default function UpsellCallout( {
 	upsellPlanRequirement: upsellPlanRequirementProp,
 	feature,
 	source,
+	redirectTo,
 	tracksProperties,
 }: UpsellCalloutProps ) {
 	const upsellPlanRequirement = upsellPlanRequirementProp ?? getDefaultPlanRequirement( feature );
@@ -71,7 +76,7 @@ export default function UpsellCallout( {
 			addQueryArgs( wpcomLink( '/setup/plan-upgrade/' ), {
 				siteSlug: site.slug,
 				cancel_to: backUrl,
-				redirect_to: backUrl,
+				redirect_to: redirectTo ?? backUrl,
 				dashboard: getCurrentDashboard(),
 				...( feature && { feature } ),
 				...( source && { source } ),
