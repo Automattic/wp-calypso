@@ -1,7 +1,6 @@
 import { useTranslate } from 'i18n-calypso';
 import { PreviewDomainField } from './preview-domain-field';
 import { PreviewPicture } from './preview-picture';
-import { SitePicture } from './site-picture';
 import type { PreviewSite } from './use-preview-site';
 import type { ReactNode } from 'react';
 
@@ -31,11 +30,7 @@ export function PreviewSiteCard( {
 			</h2>
 			<div className="claim-preview-card__site">
 				<div className="claim-preview-card__picture">
-					{ site.screenshotUrl ? (
-						<SitePicture screenshotUrl={ site.screenshotUrl } title={ site.title } />
-					) : (
-						<PreviewPicture blogId={ site.blogId } title={ site.title } />
-					) }
+					<PreviewPicture blogId={ site.blogId } title={ site.title } />
 				</div>
 				<p className="claim-preview-card__title">{ site.title }</p>
 				<div className="claim-preview-card__domain">

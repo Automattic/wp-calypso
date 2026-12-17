@@ -8,15 +8,13 @@ import './style.scss';
 
 const PAGE_WIDTH = 1280;
 
-/** The top of a site's home page, live and scaled down, or a screenshot of it. */
+/** The top of a site's home page, live and scaled down. */
 export function SitePicture( {
 	url,
-	screenshotUrl,
 	title,
 }: {
 	/** Undefined until the site can be shown. */
 	url?: string;
-	screenshotUrl?: string;
 	title: string;
 } ) {
 	const translate = useTranslate();
@@ -27,12 +25,11 @@ export function SitePicture( {
 	const scale = width / PAGE_WIDTH;
 	const [ loadedUrl, setLoadedUrl ] = useState< string >();
 	const label = translate( 'The home page of %(title)s', { args: { title }, textOnly: true } );
-	const isFramed = ! screenshotUrl && !! url?.startsWith( 'https://' );
+	const isFramed = !! url?.startsWith( 'https://' );
 
 	return (
 		<div className="claim-preview-picture" ref={ ref }>
-			{ ! screenshotUrl && <Icon icon={ globe } size={ 32 } /> }
-			{ screenshotUrl && <img src={ screenshotUrl } alt={ label } /> }
+			<Icon icon={ globe } size={ 32 } />
 			{ isFramed && url && scale > 0 && (
 				<iframe
 					className={ loadedUrl === url ? 'is-loaded' : undefined }

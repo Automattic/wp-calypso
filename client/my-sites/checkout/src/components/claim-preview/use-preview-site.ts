@@ -1,4 +1,5 @@
 import { claimablePreviewSiteQuery } from '@automattic/api-queries';
+import config from '@automattic/calypso-config';
 import { useQuery } from '@tanstack/react-query';
 
 export interface PreviewSite {
@@ -10,25 +11,23 @@ export interface PreviewSite {
 	 * browser past Coming Soon, so its plain address is enough.
 	 */
 	url: string;
-	/** A picture to show in place of the site itself. */
-	screenshotUrl?: string;
 }
 
 /**
- * The preview site checkout is claiming. None when it can't be read or has already
- * launched: checkout then goes on without showing it, and the claim, which comes
+ * The preview site checkout is claiming. None when the flag is off, or when it can't
+ * be read or has already launched: checkout then goes on without showing it, and the claim, which comes
  * before the charge, has the last word.
  */
-export function usePreviewSite(
-	blogId: number | undefined,
-	sample: PreviewSite | undefined
-): { previewSite: PreviewSite | undefined; isLoading: boolean } {
+export function usePreviewSite( blogId: number | undefined ): {
+	previewSite: PreviewSite | undefined;
+	isLoading: boolean;
+} {
 	const { data, isLoading } = useQuery( {
 		...claimablePreviewSiteQuery( blogId ?? 0 ),
-		enabled: !! blogId && ! sample,
+		enabled: !! blogId && config.isEnabled( 'checkout/claim-preview' ),
 	} );
-	if ( sample || data?.launch_status !== 'unlaunched' ) {
-		return { previewSite: sample, isLoading };
+	if ( data?.launch_status !== 'unlaunched' ) {
+		return { previewSite: undefined, isLoading };
 	}
 	const address = new URL( data.URL ).host;
 	return {

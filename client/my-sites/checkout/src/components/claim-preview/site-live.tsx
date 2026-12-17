@@ -6,12 +6,11 @@ import { SitePicture } from './site-picture';
 
 import './style.scss';
 
-export interface LiveSite {
+interface LiveSite {
 	title: string;
 	/** Where anyone can visit it. */
 	address: string;
 	url?: string;
-	screenshotUrl?: string;
 	/** False while WordPress.com is still opening it to visitors. */
 	isLive: boolean;
 	/** A domain bought for it that isn't its address yet. */
@@ -26,7 +25,6 @@ export function SiteLive( {
 	title,
 	address,
 	url,
-	screenshotUrl,
 	isLive,
 	comingDomain,
 	manageUrl,
@@ -84,11 +82,7 @@ export function SiteLive( {
 					) }
 				</div>
 				<div className="claim-preview-live__screenshot">
-					<SitePicture
-						url={ isLive ? url : undefined }
-						screenshotUrl={ screenshotUrl }
-						title={ title }
-					/>
+					<SitePicture url={ isLive ? url : undefined } title={ title } />
 				</div>
 				{ planName && (
 					<p className="claim-preview-live__receipt">

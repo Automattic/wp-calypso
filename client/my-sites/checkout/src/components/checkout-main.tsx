@@ -97,17 +97,12 @@ import {
 	useSignupCartMemory,
 	useMarkSignupCheckout,
 } from './checkout-redesign';
-import { getSignupPlan } from './checkout-redesign/signup-plans';
-import { SiteLive } from './claim-preview/site-live';
-import { stubPaymentProcessors } from './claim-preview/stub-payment';
 import { useChosenDomain } from './claim-preview/use-chosen-domain';
 import { usePreviewSite } from './claim-preview/use-preview-site';
 import { OnChangeItemVariant } from './item-variation-picker';
 import JetpackProRedirectModal from './jetpack-pro-redirect-modal';
 import PrePurchaseNotices from './prepurchase-notices';
 import type { CheckoutRedesignPreview } from './checkout-redesign';
-import type { LiveSite } from './claim-preview/site-live';
-import type { PreviewSite } from './claim-preview/use-preview-site';
 import type { PaymentProcessorOptions } from '../types/payment-processors';
 import type { User } from '@automattic/api-core';
 import type {
@@ -167,8 +162,6 @@ export interface CheckoutMainProps extends CheckoutReturnUrls {
 	checkoutRedesignPreview?: CheckoutRedesignPreview | null;
 	/** A preview site made without an account, to claim before paying. The purchase is for it. */
 	claimPreviewId?: number;
-	/** Shown in place of that preview, for a demo. The payment is then pretend too. */
-	samplePreview?: PreviewSite;
 	/**
 	 * Whether leaving with `step: 'plans'` goes somewhere the buyer can pick another plan
 	 * (see `useCanChangePlan()`). Defaults to `false`.
@@ -211,7 +204,6 @@ export default function CheckoutMain( {
 	isUserComingFromLoginForm,
 	checkoutRedesignPreview = null,
 	claimPreviewId,
-	samplePreview,
 	onFormSubmittingChange,
 	connectAfterCheckout,
 	fromSiteSlug,
@@ -227,11 +219,7 @@ export default function CheckoutMain( {
 	notices,
 }: CheckoutMainProps ) {
 	const translate = useTranslate();
-	const { previewSite, isLoading: isPreviewSiteLoading } = usePreviewSite(
-		claimPreviewId,
-		samplePreview
-	);
-	const [ sampleLiveSite, setSampleLiveSite ] = useState< LiveSite | null >( null );
+	const { previewSite, isLoading: isPreviewSiteLoading } = usePreviewSite( claimPreviewId );
 
 	// A logged-out checkout can create a site along with the account before the
 	// transaction; from then on, the purchase is for that site.
@@ -734,7 +722,7 @@ export default function CheckoutMain( {
 		]
 	);
 
-	const realPaymentProcessors = useMemo(
+	const paymentProcessors = useMemo(
 		() => ( {
 			'apple-pay': ( transactionData: unknown ) =>
 				webPayProcessor( 'apple-pay', transactionData, dataForProcessor ),
@@ -781,11 +769,6 @@ export default function CheckoutMain( {
 				payPalJsProcessor( transactionData, dataForProcessor ),
 		} ),
 		[ dataForProcessor, translate ]
-	);
-	const paymentProcessors = useMemo(
-		() =>
-			samplePreview ? stubPaymentProcessors( realPaymentProcessors ) : realPaymentProcessors,
-		[ samplePreview, realPaymentProcessors ]
 	);
 
 	// Gravatar Theme
@@ -895,10 +878,10 @@ export default function CheckoutMain( {
 		if ( ! isCheckoutPageLoading && ! isSignup ) {
 			forgetSignupPurchase();
 		}
-		if ( ! isCheckoutPageLoading && ! claimPreviewId ) {
+		if ( ! isCheckoutPageLoading && ! previewSite ) {
 			forgetClaimedPreview();
 		}
-	}, [ isCheckoutPageLoading, isSignup, claimPreviewId ] );
+	}, [ isCheckoutPageLoading, isSignup, previewSite ] );
 
 	const onPageLoadError: CheckoutPageErrorCallback = useCallback(
 		( errorType, error, errorData ) => {
@@ -977,27 +960,12 @@ export default function CheckoutMain( {
 	// DO NOT PUT POST-CHECKOUT BEHAVIOR IN HERE! IT'S NOT WHAT YOU THINK!
 	const handlePaymentSubmitted = useCallback(
 		( args: PaymentEventCallbackArguments ) => {
-			if ( samplePreview ) {
-				forgetCart();
-				setSampleLiveSite( {
-					title: samplePreview.title,
-					address: previewDomain ?? samplePreview.address,
-					url: samplePreview.url,
-					screenshotUrl: samplePreview.screenshotUrl,
-					isLive: true,
-					planName: responseCart.products.find( ( product ) =>
-						getSignupPlan( product.product_slug )
-					)?.product_name,
-					email: contactDetails.email?.value || user?.email,
-				} );
-				return;
-			}
 			if ( isSignup ) {
 				forgetCart();
 				rememberSignupPurchase( { isNewUser: createUserAndSiteBeforeTransaction } );
 			}
-			if ( claimPreviewId ) {
-				rememberClaimedPreview( claimPreviewId );
+			if ( previewSite ) {
+				rememberClaimedPreview( previewSite.blogId );
 			}
 			onPaymentSubmittedAndProcessing?.( args );
 			recordTracksEvent( 'calypso_checkout_composite_step_complete', {
@@ -1006,12 +974,7 @@ export default function CheckoutMain( {
 			} );
 		},
 		[
-			samplePreview,
-			claimPreviewId,
-			previewDomain,
-			responseCart,
-			contactDetails,
-			user,
+			previewSite,
 			isSignup,
 			forgetCart,
 			createUserAndSiteBeforeTransaction,
@@ -1064,14 +1027,14 @@ export default function CheckoutMain( {
 		if ( isSignup ) {
 			rememberSignupPurchase( { isNewUser: createUserAndSiteBeforeTransaction } );
 		}
-		if ( claimPreviewId ) {
-			rememberClaimedPreview( claimPreviewId );
+		if ( previewSite ) {
+			rememberClaimedPreview( previewSite.blogId );
 		}
 		notices.showNotice( {
 			status: 'info',
 			content: translate( 'Redirecting to payment partner…' ),
 		} );
-	}, [ isSignup, claimPreviewId, createUserAndSiteBeforeTransaction, notices, translate ] );
+	}, [ isSignup, previewSite, createUserAndSiteBeforeTransaction, notices, translate ] );
 
 	const initiallySelectedPaymentMethodId = getInitiallySelectedPaymentMethodId(
 		responseCart,
@@ -1087,10 +1050,6 @@ export default function CheckoutMain( {
 		} ),
 		[]
 	);
-
-	if ( sampleLiveSite ) {
-		return <SiteLive { ...sampleLiveSite } />;
-	}
 
 	return (
 		<CheckoutHostProvider

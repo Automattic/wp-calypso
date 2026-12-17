@@ -6,7 +6,6 @@ import config from '@automattic/calypso-config';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
-import { getSamplePreview } from '../sample-previews';
 import { usePreviewSite } from '../use-preview-site';
 import type { ReactNode } from 'react';
 
@@ -27,7 +26,7 @@ const render = ( ...args: Parameters< typeof usePreviewSite > ) => {
 describe( 'usePreviewSite', () => {
 	beforeEach( () => {
 		vi.mocked( fetchClaimablePreviewSite ).mockReset();
-		config.enable( 'checkout/claim-preview-samples' );
+		config.enable( 'checkout/claim-preview' );
 	} );
 
 	it( 'returns the preview to claim', async () => {
@@ -37,7 +36,7 @@ describe( 'usePreviewSite', () => {
 			URL: 'https://rise.wpcomstaging.com',
 			launch_status: 'unlaunched',
 		} );
-		const { result } = render( 123, undefined );
+		const { result } = render( 123 );
 
 		expect( result.current.isLoading ).toBe( true );
 		await waitFor( () =>
@@ -52,7 +51,7 @@ describe( 'usePreviewSite', () => {
 
 	it( 'lets checkout go on without a preview it cannot read', async () => {
 		vi.mocked( fetchClaimablePreviewSite ).mockRejectedValue( { error: 'unknown_blog' } );
-		const { result } = render( 123, undefined );
+		const { result } = render( 123 );
 
 		await waitFor( () => expect( result.current.isLoading ).toBe( false ) );
 		expect( result.current.previewSite ).toBeUndefined();
@@ -65,26 +64,22 @@ describe( 'usePreviewSite', () => {
 			URL: 'https://example.com',
 			launch_status: 'launched',
 		} );
-		const { result } = render( 123, undefined );
+		const { result } = render( 123 );
 
 		await waitFor( () => expect( result.current.isLoading ).toBe( false ) );
 		expect( result.current.previewSite ).toBeUndefined();
 	} );
 
-	it( 'asks for nothing without a preview, or with a sample', () => {
-		expect( render( undefined, undefined ).result.current.isLoading ).toBe( false );
-		expect( render( 1, getSamplePreview( 1 ) ).result.current.previewSite?.title ).toBe(
-			'Jean-Luc Pâtisserie'
-		);
+	it( 'shows no preview without the flag, and does not look for it', () => {
+		config.disable( 'checkout/claim-preview' );
+		const { result } = render( 123 );
+
+		expect( result.current ).toEqual( { previewSite: undefined, isLoading: false } );
 		expect( fetchClaimablePreviewSite ).not.toHaveBeenCalled();
 	} );
 
-	it( 'has no samples, whose payment is pretend, without their flag', () => {
-		config.disable( 'checkout/claim-preview-samples' );
-		expect( getSamplePreview( 1 ) ).toBeUndefined();
-	} );
-
-	it( 'has no sample for a real preview', () => {
-		expect( getSamplePreview( 123456789 ) ).toBeUndefined();
+	it( 'asks for nothing without a preview', () => {
+		expect( render( undefined ).result.current.isLoading ).toBe( false );
+		expect( fetchClaimablePreviewSite ).not.toHaveBeenCalled();
 	} );
 } );
