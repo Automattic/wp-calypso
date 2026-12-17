@@ -461,30 +461,27 @@ describe( 'ChatGPT website login', () => {
 		expect( window.sessionStorage.getItem( SOCIAL_LINK_REDIRECT_KEY ) ).toBeNull();
 	} );
 
-	test.each( [
-		[ 'without signin_chatgpt', {}, false ],
-		[ 'with signin_chatgpt=1', { signin_chatgpt: '1' }, true ],
-	] )( 'on the login page %s', ( name, query, shown ) => {
+	test.each( [ true, false ] )( 'ChatGPT login visibility follows the flag (%s)', ( enabled ) => {
+		mockFlags.chatgpt = enabled;
 		const store = createStore(
 			initialReducer
 				.addReducer( [ 'login' ], loginReducer )
 				.addReducer( [ 'route' ], routeReducer ),
-			{ route: { path: { current: '/log-in' }, query: { current: query, initial: query } } },
+			{ route: { path: { current: '/log-in' }, query: { current: {}, initial: {} } } },
 			applyMiddleware( thunk )
 		);
 		renderWithProvider( <LoginForm />, { store } );
 
 		expect( screen.getAllByRole( 'button', { name: 'Continue with Claude' } ).length ).toBe( 1 );
 		expect( screen.queryAllByRole( 'button', { name: 'Continue with ChatGPT' } ).length ).toBe(
-			shown ? 1 : 0
+			enabled ? 1 : 0
 		);
 	} );
 
-	test( 'reaches the signup step on a return that no longer has signin_chatgpt', async () => {
+	test( 'reaches the signup step on return from ChatGPT', async () => {
 		openCallback( 'unknown_user' );
 
 		expect( await findSignupContinue() ).toBeVisible();
-		expect( window.location.search ).not.toContain( 'signin_chatgpt' );
 	} );
 
 	test( 'ignores a stored destination and offers no signup step with the flag off', async () => {

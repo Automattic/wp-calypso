@@ -17,14 +17,11 @@ import {
 	ClaudeSocialButton,
 	UsernameOrEmailButton,
 } from 'calypso/components/social-buttons';
-import { shouldShowSignInWithChatGPT } from 'calypso/dashboard/utils/sign-in-with-chatgpt';
 import { saveEmailTrackingConsentForSocialLogin } from 'calypso/lib/signup/email-tracking-consent';
 import { isWpccFlow } from 'calypso/signup/is-flow';
 import { errorNotice } from 'calypso/state/notices/actions';
 import { getCurrentOAuth2Client } from 'calypso/state/oauth2-clients/ui/selectors';
-import getCurrentQueryArguments from 'calypso/state/selectors/get-current-query-arguments';
 import getCurrentRoute from 'calypso/state/selectors/get-current-route';
-import getInitialQueryArguments from 'calypso/state/selectors/get-initial-query-arguments';
 
 class SocialSignupForm extends Component {
 	static propTypes = {
@@ -42,7 +39,6 @@ class SocialSignupForm extends Component {
 		showEnvelopeIcon: PropTypes.bool,
 		hideClaude: PropTypes.bool,
 		hideChatGPT: PropTypes.bool,
-		showChatGPT: PropTypes.bool,
 	};
 
 	static defaultProps = {
@@ -106,7 +102,6 @@ class SocialSignupForm extends Component {
 			showEnvelopeIcon,
 			hideClaude,
 			hideChatGPT,
-			showChatGPT,
 		} = this.props;
 
 		return [
@@ -148,7 +143,7 @@ class SocialSignupForm extends Component {
 			},
 			{
 				service: 'chatgpt',
-				enabled: showChatGPT && ! hideChatGPT,
+				enabled: config.isEnabled( 'sign-in-with-chatgpt' ) && ! hideChatGPT,
 				button: (
 					<ChatGPTSocialButton
 						key="social-signup-button-chatgpt"
@@ -253,10 +248,6 @@ export default connect(
 	( state ) => ( {
 		currentRoute: getCurrentRoute( state ),
 		oauth2Client: getCurrentOAuth2Client( state ),
-		showChatGPT: shouldShowSignInWithChatGPT(
-			getCurrentQueryArguments( state ),
-			getInitialQueryArguments( state )
-		),
 	} ),
 	{ showErrorNotice: errorNotice }
 )( localize( SocialSignupForm ) );

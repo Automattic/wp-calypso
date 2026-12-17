@@ -9,9 +9,7 @@ import { useRouter } from '@tanstack/react-router';
 import { Icon, __experimentalVStack as VStack } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { Link } from '@wordpress/ui';
-import { getQueryArgs } from '@wordpress/url';
 import { useState } from 'react';
-import { hasChatGPTSettingsCallback } from '../../../../../account/social-logins/callback';
 import {
 	getChatGPTDescription,
 	hasOtherLogin,
@@ -38,7 +36,6 @@ import GitHubIcon from '../../../../../images/github-logo.svg';
 import GoogleIcon from '../../../../../images/google-logo.svg';
 import PayPalIcon from '../../../../../images/paypal-logo.svg';
 import { wpcomLink } from '../../../../../utils/link';
-import { shouldShowSignInWithChatGPT } from '../../../../../utils/sign-in-with-chatgpt';
 import { securitySocialLoginsRoute } from './route';
 import type { SocialLoginButtonProps } from '../../../../../account/social-logins/types';
 import type { SocialLoginConnection, ConnectSocialUserArgs } from '@automattic/api-core';
@@ -204,18 +201,7 @@ function ChatGPTLoginItem( { redirectUri }: { redirectUri?: string } ) {
 	const { data } = useQuery( { ...userSettingsQuery(), enabled: checkPassword } );
 	const blockDisconnect = checkPassword && data?.is_passwordless_user !== false;
 
-	// Until launch, only a URL with `signin_chatgpt=1` offers to connect. A return from ChatGPT
-	// shows the row too, because the row finishes the connection. Connecting clears the query.
-	const [ showConnect ] = useState(
-		() =>
-			typeof window !== 'undefined' &&
-			shouldShowSignInWithChatGPT(
-				getQueryArgs( window.location.href ),
-				hasChatGPTSettingsCallback() && { service: 'chatgpt' }
-			)
-	);
-
-	if ( ! connected && ! showConnect ) {
+	if ( ! connected && ! config.isEnabled( 'sign-in-with-chatgpt' ) ) {
 		return null;
 	}
 

@@ -47,7 +47,7 @@ describe( 'ChatGPT settings callback', () => {
 		expect( hasChatGPTSettingsCallback() ).toBe( true );
 		window.history.replaceState( {}, '', '/me/security' );
 		expect( hasChatGPTSettingsCallback() ).toBe( false );
-		window.history.replaceState( {}, '', '/me/security/social-logins?signin_chatgpt=1' );
+		window.history.replaceState( {}, '', '/me/security/social-logins' );
 		captureChatGPTSettingsCallback();
 		expect( hasChatGPTSettingsCallback() ).toBe( false );
 	} );

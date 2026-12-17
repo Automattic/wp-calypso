@@ -29,7 +29,6 @@ import FormTextInput from 'calypso/components/forms/form-text-input';
 import { getRedirectLoginStartUrl } from 'calypso/components/social-buttons/redirect-login-button';
 import { getRedirectUri } from 'calypso/components/social-buttons/utils';
 import Notice from 'calypso/dashboard/components/notice';
-import { shouldShowSignInWithChatGPT } from 'calypso/dashboard/utils/sign-in-with-chatgpt';
 import { getLocaleSlug } from 'calypso/lib/i18n-utils';
 import {
 	getSignupUrl,
@@ -1617,11 +1616,7 @@ export class LoginForm extends Component {
 				currentRoute={ this.props.currentRoute }
 				from={ this.props.currentQuery?.from }
 				showClaude={ config.isEnabled( 'sign-in-with-claude' ) }
-				showChatGPT={
-					shouldShowSignInWithChatGPT( this.props.currentQuery, this.props.initialQuery ) ||
-					( config.isEnabled( 'sign-in-with-chatgpt' ) &&
-						isConnectorRedirect( this.props.redirectTo ) )
-				}
+				showChatGPT={ config.isEnabled( 'sign-in-with-chatgpt' ) }
 			/>
 		);
 
