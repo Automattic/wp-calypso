@@ -108,7 +108,7 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 	const { slug, title, excerpt, content, images, categories, theme, preview_url } = starter;
 	const primaryCategory = categories[ 0 ];
 	const recordSiteStartersEvent = useRecordSiteStartersEvent();
-	const customization = useStarterCustomization( starter.questions );
+	const customization = useStarterCustomization( getSupportedQuestions( starter.questions ) );
 	const prompt = getStarterPrompt( slug, starter.questions );
 	const isMobile = useMediaQuery( '(max-width: 782px)' );
 	// The preview site doesn't read the visitor's choices yet, so it isn't reloaded with them: that
@@ -121,8 +121,7 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 	const isFullPreviewOpen = !! previewModule;
 	const [ isPreviewHovered, setIsPreviewHovered ] = useState( false );
 	const [ isCustomizing, setIsCustomizing ] = useState( false );
-	// With no questions to ask, Build on WordPress.com goes straight to signup.
-	const hasQuestions = getSupportedQuestions( starter.questions ).length > 0;
+	const hasQuestions = customization.questions.length > 0;
 	const showFields = hasQuestions && ! isMobile && isCustomizing;
 	const changeFullPreview = useCallback( ( next: PreviewModule | null ) => {
 		if (
@@ -187,7 +186,14 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 		window.addEventListener( 'popstate', onPopState, { capture: true } );
 		return () => window.removeEventListener( 'popstate', onPopState, { capture: true } );
 	}, [ isFullPreviewOpen, changeFullPreview ] );
-	const closeDrawer = useCallback( () => setIsCustomizing( false ), [] );
+	const closeCustomization = useCallback( () => setIsCustomizing( false ), [] );
+	const openCustomization = () => {
+		if ( isFullPreviewOpen ) {
+			closeFullPreview();
+		}
+		recordSiteStartersEvent( 'calypso_site_starters_customize_open' );
+		setIsCustomizing( true );
+	};
 
 	return (
 		<div className="site-starter-details">
@@ -278,12 +284,7 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 									className="site-starter-details__customize-toggle"
 									variant={ showFields ? 'tertiary' : 'primary' }
 									aria-haspopup={ isMobile ? 'dialog' : undefined }
-									onClick={ () => {
-										if ( ! showFields ) {
-											recordSiteStartersEvent( 'calypso_site_starters_customize_open' );
-										}
-										setIsCustomizing( ! showFields );
-									} }
+									onClick={ showFields ? closeCustomization : openCustomization }
 								>
 									<Icon icon={ showFields ? arrowLeft : wordpress } size={ 22 } />
 									{ showFields ? __( 'Back to options' ) : __( 'Build on WordPress.com' ) }
@@ -291,8 +292,8 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 							) }
 							{ showFields && (
 								<>
-									<StarterCustomize customization={ customization } />
-									<StarterActions slug={ slug } />
+									<StarterCustomize slug={ slug } customization={ customization } />
+									<StarterActions slug={ slug } formId={ customization.formId } />
 								</>
 							) }
 							{ ! hasQuestions && (
@@ -344,6 +345,7 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 					device={ device }
 					onDeviceChange={ setSelectedDevice }
 					onClose={ closeFullPreview }
+					onCustomize={ customization.formId ? openCustomization : undefined }
 				/>
 			) }
 
@@ -353,7 +355,7 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 					title={ title }
 					previewSrc={ previewSrc }
 					customization={ customization }
-					onClose={ closeDrawer }
+					onClose={ closeCustomization }
 				/>
 			) }
 		</div>

@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 import { siteStarterQuery, siteStartersQuery } from '@automattic/api-queries';
+import { isEnabled } from '@automattic/calypso-config';
 import { LocaleProvider } from '@automattic/i18n-utils';
 import { QueryClient } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
@@ -15,6 +16,10 @@ import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import { SiteStarterDetails } from '../index';
 import type { SiteStarter, SiteStarterQuestion, SiteStartersResponse } from '@automattic/api-core';
 
+vi.mock( '@automattic/calypso-config', async ( importOriginal ) => {
+	const actual = await importOriginal< typeof import( '@automattic/calypso-config' ) >();
+	return { ...actual, isEnabled: vi.fn( actual.isEnabled ) };
+} );
 vi.mock( '@wordpress/compose', async ( importOriginal ) => ( {
 	...( await importOriginal< typeof import( '@wordpress/compose' ) >() ),
 	useMediaQuery: vi.fn( () => false ),
@@ -580,7 +585,116 @@ describe( 'SiteStarterDetails', () => {
 		);
 	} );
 
-	it( 'starts with only the starter and keeps the answers out of the address', async () => {
+	describe( 'when starter builds are enabled', () => {
+		beforeEach( () => {
+			vi.mocked( isEnabled ).mockImplementation( ( flag ) => flag === 'site-spec/example-runs' );
+		} );
+
+		afterEach( () => {
+			vi.mocked( isEnabled ).mockReset();
+		} );
+
+		it.each( [ 'desktop', 'mobile' ] )( 'posts the starter and answers on %s', async ( device ) => {
+			const user = userEvent.setup();
+			vi.mocked( useMediaQuery ).mockReturnValue( device === 'mobile' );
+			const story: SiteStarterQuestion = {
+				...nameQuestion,
+				id: 'story',
+				type: 'textarea',
+				label: 'Your story',
+				required: false,
+			};
+			const town = { ...nameQuestion, id: 'town', label: 'Your town' };
+			renderDetails( { data: { ...starter, questions: [ nameQuestion, story, town ] } } );
+			await user.click( screen.getByRole( 'button', { name: 'Build on WordPress.com' } ) );
+			const start = screen.getByRole< HTMLButtonElement >( 'button', {
+				name: 'Start with this design',
+			} );
+			const form = start.form!;
+			const submit = vi.fn( ( event: Event ) => event.preventDefault() );
+			form.addEventListener( 'submit', submit );
+			await user.click( start );
+			expect( submit ).not.toHaveBeenCalled();
+
+			const [ name, bakeryName, location, background ] = screen.getAllByRole( 'textbox' );
+			expect( name ).toHaveAccessibleName( 'Site name' );
+			expect( bakeryName ).toHaveAccessibleName( nameQuestion.label );
+			expect( location ).toHaveAccessibleName( town.label );
+			expect( background ).toHaveAccessibleName( story.label );
+			await user.type( name, 'Crumbs' );
+			await user.type( bakeryName, 'Crumbs & Co' );
+			await user.click( start );
+			expect( submit ).not.toHaveBeenCalled();
+			expect( recordTracksEvent ).not.toHaveBeenCalledWith(
+				'calypso_site_starters_start_click',
+				expect.anything()
+			);
+			await user.type( location, 'Portland' );
+			await user.type( background, 'Bread{Enter}Cakes' );
+			await user.click( start );
+
+			expect( submit ).toHaveBeenCalledTimes( 1 );
+			expect( form.method ).toBe( 'post' );
+			expect( form ).toHaveAttribute(
+				'action',
+				'/setup/ai-site-builder-spec/site-spec?ref=starters'
+			);
+			expect( Object.fromEntries( new FormData( form ) ) ).toEqual( {
+				starter: starter.slug,
+				'answers[0][title]': 'Site name',
+				'answers[0][answer]': 'Crumbs',
+				'answers[1][title]': nameQuestion.label,
+				'answers[1][answer]': 'Crumbs & Co',
+				'answers[2][title]': town.label,
+				'answers[2][answer]': 'Portland',
+				'answers[3][title]': story.label,
+				'answers[3][answer]': 'Bread\nCakes',
+			} );
+			expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_site_starters_start_click', {
+				slug: starter.slug,
+				category: 'food-drink',
+				locale: 'en',
+			} );
+		} );
+
+		it( 'asks for a name without starter questions and preserves the locale', async () => {
+			renderDetails( { locale: 'es' } );
+			await userEvent.click( screen.getByRole( 'button', { name: 'Build on WordPress.com' } ) );
+			const name = screen.getByRole< HTMLInputElement >( 'textbox', { name: 'Site name' } );
+			expect( name ).toBeRequired();
+			expect( screen.getAllByRole( 'textbox' ) ).toHaveLength( 1 );
+			expect( name.form ).toHaveAttribute(
+				'action',
+				'/setup/ai-site-builder-spec/site-spec/es?ref=starters'
+			);
+		} );
+
+		it( 'asks for the name only once from full preview', async () => {
+			const user = userEvent.setup();
+			const siteName = { ...nameQuestion, id: 'site_name', label: 'Name your site' };
+			renderDetails( {
+				locale: 'es',
+				isLoggedIn: true,
+				data: { ...starter, questions: [ siteName ] },
+			} );
+			await user.click( screen.getByRole( 'button', { name: 'Full preview' } ) );
+			const preview = within( await screen.findByRole( 'dialog' ) );
+			await user.click( preview.getByRole( 'button', { name: 'Start with this design' } ) );
+
+			expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
+			expect( screen.getAllByRole( 'textbox' ) ).toHaveLength( 1 );
+			const name = screen.getByRole< HTMLInputElement >( 'textbox', { name: 'Name your site' } );
+			await user.type( name, '   ' );
+			expect( name ).toBeInvalid();
+			expect( name.form ).toHaveAttribute(
+				'action',
+				'/setup/ai-site-builder-spec/site-spec?ref=starters'
+			);
+			expect( new FormData( name.form! ).get( 'answers[0][title]' ) ).toBe( 'Site name' );
+		} );
+	} );
+
+	it( 'keeps the signup link and AI prompt free of answers when starter builds are off', async () => {
 		renderDetails( { data: { ...starter, questions: [ nameQuestion ] } } );
 
 		expect( screen.queryByRole( 'textbox', { name: nameQuestion.label } ) ).not.toBeInTheDocument();
