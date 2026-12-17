@@ -3,11 +3,11 @@ import config from '@automattic/calypso-config';
 import { getLanguage, isDefaultLocale, isTranslatedIncompletely } from '@automattic/i18n-utils';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
-import { Notice, Button, ComboboxControl, CheckboxControl } from '@wordpress/components';
+import { Notice, Button, CheckboxControl } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { Link, Stack } from '@wordpress/ui';
+import { Link, SearchableSelectControl, Stack } from '@wordpress/ui';
 import { useMemo, useState } from 'react';
 import {
 	languagesAsOptions,
@@ -142,24 +142,20 @@ export default function PreferencesLanguageScreen() {
 					: undefined;
 
 				return (
-					<ComboboxControl
-						__next40pxDefaultSize
-						__nextHasNoMarginBottom
-						value={ field.getValue( { item: fieldData } ) ?? '' }
-						label={ __( 'Interface language' ) }
-						onChange={ ( newValue ) => {
-							onChange( {
-								[ field.id ]: newValue,
-							} );
+					<SearchableSelectControl
+						label={ field.label }
+						items={ languagesAsOptions }
+						value={ languagesAsOptions.find( ( option ) => option.value === locale ) ?? null }
+						onValueChange={ ( option ) => {
+							if ( option ) {
+								onChange( { [ field.id ]: option.value } );
+							}
 						} }
 						placeholder={ __( 'Select a language' ) }
-						options={ field.elements || [] }
-						allowReset={ false } // a language is required so we're not allowing to reset it and have an empty state.
-						help={ helpText }
+						details={ helpText }
 					/>
 				);
 			},
-			elements: languagesAsOptions,
 		},
 		{
 			id: 'use_fallback_for_incomplete_languages',
