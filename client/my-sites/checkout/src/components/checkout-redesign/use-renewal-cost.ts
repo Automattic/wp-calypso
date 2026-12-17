@@ -1,3 +1,4 @@
+import { useCheckoutCartKey } from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
 import { useCheckoutRedesignIdeas } from './ideas-context';
 import { getSignupPlan } from './signup-plans';
 import type { ResponseCartProduct } from '@automattic/shopping-cart';
@@ -25,5 +26,6 @@ export function getLoggedOutRenewalCost( product: ResponseCartProduct ) {
 /** How this checkout reads what an item renews at. */
 export function useRenewalCost() {
 	const { isSignup } = useCheckoutRedesignIdeas();
-	return isSignup ? getLoggedOutRenewalCost : getCartRenewalCost;
+	const isSiteCart = typeof useCheckoutCartKey() === 'number';
+	return isSignup && ! isSiteCart ? getLoggedOutRenewalCost : getCartRenewalCost;
 }

@@ -18,6 +18,7 @@ export default function useRecordCheckoutLoaded( {
 	productAliasFromUrl,
 	checkoutFlow,
 	checkoutVariant,
+	hasSite,
 }: {
 	isLoading: boolean;
 	responseCart: ResponseCart;
@@ -26,6 +27,8 @@ export default function useRecordCheckoutLoaded( {
 	checkoutFlow: string;
 	/** The checkout shown, when it isn't the usual one. */
 	checkoutVariant?: string;
+	/** With a `checkoutVariant`, whether it's for a site the buyer already had. */
+	hasSite?: boolean;
 } ): void {
 	const hasRecordedCheckoutLoad = useRef( false );
 	const { currency } = responseCart;
@@ -41,6 +44,7 @@ export default function useRecordCheckoutLoaded( {
 			is_composite: true,
 			checkout_flow: checkoutFlow,
 			checkout_variant: checkoutVariant,
+			...( checkoutVariant ? { has_site: !! hasSite } : {} ),
 			currency,
 			is_step_container_v2: isStepContainerV2,
 			...( stepperFlow ? { stepper_flow: stepperFlow } : {} ),

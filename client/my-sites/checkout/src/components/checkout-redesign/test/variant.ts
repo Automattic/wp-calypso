@@ -120,6 +120,36 @@ describe( 'getRequestedSignupPlan', () => {
 	it( 'accepts a signed-in purchase', () => {
 		expect( getRequestedSignupPlan( { ...request, cartKey: 'no-site' } ) ).toBeDefined();
 	} );
+	it( 'accepts a plan for a site the buyer has', () => {
+		expect(
+			getRequestedSignupPlan( { ...request, cartKey: 123, sitelessCheckoutType: undefined } )
+		).toBeDefined();
+	} );
+	it.each( [
+		{ preview: null },
+		{ preview: { variant: 'faster_to_pay', includeGiftsAndRenewals: false } as const },
+		{ sitelessCheckoutType: 'jetpack' as const },
+		{ cartKey: 'no-site' as const },
+		{ purchaseId: 123 },
+		{ isGiftPurchase: true },
+		{ isWooMobileApp: true },
+		{ isGravatarDomain: true },
+		{ isJetpackNotAtomic: true },
+		{ isStepContainerV2: true },
+		{ signupFlowName: 'copy-site' },
+		{ signupFlowName: 'onboarding-pm' },
+		{ productAlias: undefined },
+		{ productAlias: 'business,wordpress_seo_premium_monthly' },
+	] )( 'leaves a site’s cart request alone for %o', ( overrides ) => {
+		expect(
+			getRequestedSignupPlan( {
+				...request,
+				cartKey: 123,
+				sitelessCheckoutType: undefined,
+				...overrides,
+			} )
+		).toBeUndefined();
+	} );
 	it.each( [
 		{ preview: null },
 		{ cartKey: 123 },
@@ -198,6 +228,71 @@ describe( 'isEligibleForCheckoutRedesign', () => {
 		for ( const sitelessCheckoutType of [ 'domainonly', 'akismet' ] as const ) {
 			expect( isEligibleForCheckoutRedesign( { ...signup, sitelessCheckoutType } ) ).toBe( false );
 		}
+	} );
+
+	describe( 'a site’s cart', () => {
+		const product = ( product_slug: string, changes = {} ) => ( {
+			...getEmptyResponseCartProduct(),
+			product_slug,
+			...changes,
+		} );
+		const plan = product( 'value_bundle' );
+		const siteCart = {
+			...eligibleArgs,
+			cartKey: 123,
+			responseCart: { ...getEmptyResponseCart(), products: [ plan ] },
+		};
+		const signup = { ...siteCart, previewVariant: 'single_page_signup' as const };
+		const withProducts = ( products: ( typeof plan )[] ) => ( {
+			...signup,
+			responseCart: { ...getEmptyResponseCart(), products },
+		} );
+
+		it( 'gets single-page signup for a plan, with or without new domains', () => {
+			const domain = product( 'dotblog_domain', { is_domain_registration: true } );
+			expect( isEligibleForCheckoutRedesign( signup ) ).toBe( true );
+			expect( isEligibleForCheckoutRedesign( withProducts( [ plan, domain ] ) ) ).toBe( true );
+		} );
+
+		it( 'stays on control for everything single-page signup leaves out', () => {
+			for ( const changes of [
+				{ isJetpackNotAtomic: true },
+				{ isGravatarDomain: true },
+				{ isWooMobileApp: true },
+				{ signupFlowName: 'copy-site' },
+				{ signupFlowName: 'onboarding-pm' },
+				{ sitelessCheckoutType: 'akismet' as const },
+			] ) {
+				expect( isEligibleForCheckoutRedesign( { ...signup, ...changes } ) ).toBe( false );
+			}
+			const member = ( meta: string ) =>
+				product( 'domain_reg', { meta, extra: { domain_bundle_group_id: 'bundle-1' } } );
+			for ( const products of [
+				[],
+				[ product( 'value_bundle', { is_renewal: true } ) ],
+				[ product( 'value_bundle', { is_gift_purchase: true } ) ],
+				[ plan, product( 'wordpress_com_1gb_space_addon_yearly' ) ],
+				[ plan, member( 'example.com' ), member( 'example.net' ) ],
+			] ) {
+				expect( isEligibleForCheckoutRedesign( withProducts( products ) ) ).toBe( false );
+			}
+		} );
+
+		it( 'is as eligible as before for the experiment, whose rules don’t look at the cart key', () => {
+			for ( const previewVariant of [ null, 'faster_to_pay', 'price_clarity' ] as const ) {
+				expect( isEligibleForCheckoutRedesign( { ...siteCart, previewVariant } ) ).toBe( true );
+				expect(
+					isEligibleForCheckoutRedesign( {
+						...siteCart,
+						responseCart: {
+							...getEmptyResponseCart(),
+							products: [ plan, product( 'premium_theme' ) ],
+						},
+						previewVariant,
+					} )
+				).toBe( true );
+			}
+		} );
 	} );
 
 	it( 'requires one new plan even with gift and renewal QA enabled', () => {

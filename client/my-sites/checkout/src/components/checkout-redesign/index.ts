@@ -27,6 +27,7 @@ export {
 	getCheckoutRedesignIdeas,
 	getRequestedSignupPlan,
 	isEligibleForCheckoutRedesign,
+	isExistingSiteCart,
 } from './variant';
 export type {
 	CheckoutRedesignIdeas,

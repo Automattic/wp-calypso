@@ -63,9 +63,9 @@ export function DomainSearchRow( {
 			// The domain is already in checkout's cart; there's nowhere to go next.
 			onContinue: noop,
 			beforeAddDomainToCart: ( product: MinimalRequestCartProduct ) =>
-				isSignup ? getSignupDomain( product ) : product,
+				isSignup && ! siteId ? getSignupDomain( product ) : product,
 		} ),
-		[ setQuery, clearQuery, isSignup ]
+		[ setQuery, clearQuery, isSignup, siteId ]
 	);
 
 	const field = (
