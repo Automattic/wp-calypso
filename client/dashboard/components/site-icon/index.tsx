@@ -52,7 +52,10 @@ export default function SiteIcon( { site, size = 48 }: { site: Site; size?: numb
 	}
 
 	return (
-		<div className={ clsx( 'site-letter', className ) } style={ { ...dims, fontSize: size * 0.5 } }>
+		<div
+			className={ clsx( 'dashboard-site-letter', className ) }
+			style={ { ...dims, fontSize: size * 0.5 } }
+		>
 			<span>{ fallbackInitial }</span>
 		</div>
 	);

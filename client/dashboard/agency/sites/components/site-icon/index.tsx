@@ -33,7 +33,7 @@ export default function AgencySiteIcon( { site, size }: { site: AgencySite; size
 	return (
 		<div
 			aria-hidden="true"
-			className={ clsx( 'site-letter', className ) }
+			className={ clsx( 'dashboard-site-letter', className ) }
 			style={ { width: size, height: size, minWidth: size, fontSize: size * 0.5 } }
 		>
 			<span>{ getSiteName( site ).charAt( 0 ) }</span>

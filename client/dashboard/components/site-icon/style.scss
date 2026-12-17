@@ -2,7 +2,7 @@
 @import '@wordpress/base-styles/variables';
 
 .dashboard-site-icon,
-.site-letter {
+.dashboard-site-letter {
 	border-radius: $radius-medium;
 
 	&.is-small {
@@ -17,7 +17,7 @@
 	background: $white;
 }
 
-.site-letter {
+.dashboard-site-letter {
 	align-items: center;
 	background: color-mix(in srgb, var(--wpds-color-background-interactive-brand-strong) 68%, var(--wpds-color-background-surface-neutral-strong));
 	color: var(--wpds-color-foreground-interactive-brand-strong);
