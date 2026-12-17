@@ -44,7 +44,6 @@
 		"test": "vitest run"
 	},
 	"dependencies": {
-		"@automattic/calypso-config": "workspace:^",
 		"@automattic/calypso-url": "workspace:^",
 		"@automattic/languages": "workspace:^",
 		"@wordpress/compose": "catalog:",
