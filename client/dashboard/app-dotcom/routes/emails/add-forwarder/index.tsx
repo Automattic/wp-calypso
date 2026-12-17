@@ -30,7 +30,6 @@ import {
 	DEFAULT_MAX_DOMAIN_FORWARDS,
 	useDomainMaxForwards,
 } from '../../../../emails/forwarding/hooks/use-domain-max-forwards';
-import { useForwardingAddresses } from '../../../../emails/forwarding/hooks/use-forwarding-addresses';
 import { wpcomLink } from '../../../../utils/link';
 import { emailsRoute } from '../route';
 import type { Field } from '@wordpress/dataviews';
@@ -112,14 +111,22 @@ export default function EmailsAddForwarderScreen() {
 	const forwardingAddresses = formData.forwardingAddresses.concat(
 		isUntokenizedInputValidEmail ? [ untokenizedInput ] : []
 	);
-	const {
-		isLoading: isLoadingNewForwardingAddresses,
-		forwardsByMailbox,
-		newForwardingAddresses,
-	} = useForwardingAddresses( {
-		domains: eligibleDomains,
-		forwardingAddresses,
-	} );
+
+	// Verifying an address on one domain verifies it for all of the user's domains.
+	const verifiedAddresses = useMemo(
+		() =>
+			new Set(
+				( allEmailAccounts ?? [] )
+					.flatMap( ( account ) => account.emails )
+					.filter( ( email ) => email.is_verified )
+					.map( ( email ) => email.target?.toLowerCase() )
+			),
+		[ allEmailAccounts ]
+	);
+	const unverifiedAddresses = forwardingAddresses.filter(
+		( address ) => ! verifiedAddresses.has( address.toLowerCase() )
+	);
+
 	const {
 		isLoading: isLoadingDomainMaxForwards,
 		forwards,
@@ -185,11 +192,7 @@ export default function EmailsAddForwarderScreen() {
 		],
 	};
 
-	const isBusy =
-		isAddingEmailForwarder ||
-		isLoadingEmailAccounts ||
-		isLoadingDomainMaxForwards ||
-		isLoadingNewForwardingAddresses;
+	const isBusy = isAddingEmailForwarder || isLoadingEmailAccounts || isLoadingDomainMaxForwards;
 	const allFieldsSet = !! formData.localPart && !! formData.domain && !! forwardingAddresses.length;
 	const isDomainMaxForwardsReached =
 		( forwards?.length ?? 0 ) >= ( maxForwards ?? DEFAULT_MAX_DOMAIN_FORWARDS );
@@ -198,7 +201,9 @@ export default function EmailsAddForwarderScreen() {
 		( maxForwards ?? DEFAULT_MAX_DOMAIN_FORWARDS );
 
 	const duplicateForwardAddresses = forwardingAddresses.filter( ( addr ) =>
-		forwardsByMailbox.get( mailbox )?.includes( addr )
+		forwards?.some(
+			( { email, forward_address } ) => email === mailbox && forward_address === addr
+		)
 	);
 
 	const { isValid: isFormValid } = useFormValidity( formData, fields, form );
@@ -331,17 +336,17 @@ export default function EmailsAddForwarderScreen() {
 									<Text intent="error">{ __( 'Please enter a valid email address.' ) }</Text>
 								) }
 
-								{ newForwardingAddresses.length > 0 && (
+								{ unverifiedAddresses.length > 0 && (
 									<Notice>
 										{ sprintf(
 											/* Translators: %(emailAddresses)s is the comma-separated list of email addresses the user is attempting to add forwarders for. */
 											_n(
-												"This is the first time you've set up an email forwarder to %(emailAddresses)s. Look out for a verification email to confirm you have access to that email after saving.",
-												"This is the first time you've set up an email forwarder to %(emailAddresses)s. Look out for a verification email to confirm you have access to those emails after saving.",
-												newForwardingAddresses.length
+												'You haven’t verified %(emailAddresses)s yet. After you save, look for a verification email to confirm that you have access to it.',
+												'You haven’t verified %(emailAddresses)s yet. After you save, look for a verification email to confirm that you have access to them.',
+												unverifiedAddresses.length
 											),
 											{
-												emailAddresses: newForwardingAddresses.join( ', ' ),
+												emailAddresses: unverifiedAddresses.join( ', ' ),
 											}
 										) }
 									</Notice>
