@@ -4,6 +4,7 @@
 
 import { isEnabled } from '@automattic/calypso-config';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { type Mock, vi } from 'vitest';
 import { recordAction, recordGaEvent } from 'calypso/reader/stats';
 import { ReaderSidebar } from '../index';
@@ -74,6 +75,10 @@ describe( 'ReaderSidebar', () => {
 		recordReaderTracksEvent: mockRecordReaderTracksEvent,
 		recordTracksEvent: mockRecordTracksEvent,
 		setNextLayoutFocus: vi.fn(),
+		hiddenSections: [] as string[],
+		isSectionVisible: () => true,
+		canEditHiddenSections: true,
+		setSectionHidden: vi.fn(),
 	};
 
 	beforeEach( () => {
@@ -132,6 +137,51 @@ describe( 'ReaderSidebar', () => {
 			render( new ReaderSidebar( defaultProps ).renderSidebarMenu() );
 
 			expect( screen.queryByText( 'Saved' ) ).not.toBeInTheDocument();
+		} );
+	} );
+
+	describe( 'hidden sections', () => {
+		beforeEach( () => {
+			vi.mocked( isEnabled ).mockImplementation(
+				( feature: string ) => feature === 'reader/social'
+			);
+		} );
+
+		it.each( [
+			[ 'social', [ 'Lists', 'Tags' ] ],
+			[ 'lists', [ 'Connections', 'Tags' ] ],
+			[ 'tags', [ 'Connections', 'Lists' ] ],
+		] )(
+			'leaves out only %s when it is hidden and keeps the customize button',
+			( hidden, shown ) => {
+				render(
+					new ReaderSidebar( {
+						...defaultProps,
+						isSectionVisible: ( section: string ) => section !== hidden,
+					} ).renderSidebarMenu()
+				);
+
+				expect(
+					screen.getAllByText( /^(Connections|Lists|Tags)$/ ).map( ( item ) => item.textContent )
+				).toEqual( shown );
+				expect( screen.getByRole( 'button', { name: 'Customize sidebar' } ) ).toBeVisible();
+			}
+		);
+
+		it( 'toggles a section without shifting layout focus to the content', async () => {
+			const user = userEvent.setup();
+			const instance = new ReaderSidebar( { ...defaultProps, hiddenSections: [ 'social' ] } );
+
+			render(
+				// eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
+				<div onClick={ instance.handleClick }>{ instance.renderSidebarMenu() }</div>
+			);
+
+			await user.click( screen.getByRole( 'button', { name: 'Customize sidebar' } ) );
+			await user.click( screen.getByRole( 'checkbox', { name: 'Social feeds' } ) );
+
+			expect( defaultProps.setSectionHidden ).toHaveBeenCalledWith( 'social', false );
+			expect( defaultProps.setNextLayoutFocus ).not.toHaveBeenCalled();
 		} );
 	} );
 
