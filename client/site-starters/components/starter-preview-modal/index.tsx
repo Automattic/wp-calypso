@@ -23,6 +23,7 @@ type StarterPreviewModalProps = {
 	device: PreviewDevice;
 	onDeviceChange: ( device: PreviewDevice ) => void;
 	onClose: () => void;
+	onCustomize?: () => void;
 };
 
 /**
@@ -38,6 +39,7 @@ export function StarterPreviewModal( {
 	device,
 	onDeviceChange,
 	onClose,
+	onCustomize,
 }: StarterPreviewModalProps ) {
 	const { width } = useWindowDimensions();
 	const [ isLoading, setIsLoading ] = useState( true );
@@ -109,7 +111,11 @@ export function StarterPreviewModal( {
 						/>
 					</div>
 					<StarterPrompt className="site-starter-preview-modal__ask" prompt={ prompt } />
-					<StarterActions className="site-starter-preview-modal__start" slug={ slug } />
+					<StarterActions
+						className="site-starter-preview-modal__start"
+						slug={ slug }
+						onCustomize={ onCustomize }
+					/>
 				</div>
 			</StarterPreviewDock>
 		</Modal>

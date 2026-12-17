@@ -73,7 +73,7 @@ export default function ( router: typeof clientRouter ) {
 	register( '/starters', loadDirectory );
 	// Registered before the starter route, which would otherwise match `category` as a slug.
 	register( '/starters/category/:category', checkCategory );
-	// Temporary, for Automatticians: builds from a starter until the starter page can.
+	// The temporary build form for Automatticians also takes custom questions.
 	if ( isEnabled( 'site-spec/example-runs' ) ) {
 		router( '/starters/build', redirectLoggedOut, renderBuildForm, makeLayout, clientRender );
 	}
