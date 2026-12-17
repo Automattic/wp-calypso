@@ -73,7 +73,7 @@ describe( 'useAddOns', () => {
 		expect( Site.useSiteFeatures ).toHaveBeenCalledWith( { siteIdOrSlug: null } );
 	} );
 
-	it( 'returns both plugin add-ons for a site with the bundle feature', () => {
+	it( 'returns the three plugin add-ons for a site with the bundle feature', () => {
 		( Site.useSiteFeatures as Mock ).mockReturnValue( {
 			data: { active: [ WOO_BUNDLE_EXTENSIONS_FEATURE ] },
 		} );
@@ -85,6 +85,7 @@ describe( 'useAddOns', () => {
 		expect( pluginAddOns( result.current ).map( ( addOn ) => addOn?.pluginSlug ) ).toEqual( [
 			'woocommerce-bookings',
 			'woocommerce-subscriptions',
+			'woocommerce-box-office',
 		] );
 	} );
 } );
