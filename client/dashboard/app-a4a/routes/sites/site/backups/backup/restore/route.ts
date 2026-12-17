@@ -1,10 +1,10 @@
 import { createRoute, createLazyRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
-import { agencySiteBackupDetailRoute } from '../route';
+import { agencySiteBackupRoute } from '../route';
 
 export const agencySiteBackupRestoreRoute = createRoute( {
 	head: () => ( { meta: [ { title: __( 'Site restore' ) } ] } ),
-	getParentRoute: () => agencySiteBackupDetailRoute,
+	getParentRoute: () => agencySiteBackupRoute,
 	path: 'restore',
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>

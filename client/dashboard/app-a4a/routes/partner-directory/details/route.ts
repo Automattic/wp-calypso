@@ -7,10 +7,10 @@ import {
 	PARTNER_DIRECTORY_ROUTE,
 } from '../../../../agency/partner-directory/paths';
 import { redirectAsNotAllowed } from '../../../../app/router/redirect';
-import { agencyPartnerDirectoryRoute } from '../route';
+import { partnerDirectoryRoute } from '../route';
 
 // `/partner-directory/details` – the agency's public profile details
-export const agencyPartnerDirectoryDetailsRoute = createRoute( {
+export const partnerDirectoryDetailsRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{
@@ -18,7 +18,7 @@ export const agencyPartnerDirectoryDetailsRoute = createRoute( {
 			},
 		],
 	} ),
-	getParentRoute: () => agencyPartnerDirectoryRoute,
+	getParentRoute: () => partnerDirectoryRoute,
 	path: PARTNER_DIRECTORY_DETAILS_SEGMENT,
 	beforeLoad: async ( { cause } ) => {
 		if ( cause === 'preload' ) {
@@ -39,7 +39,7 @@ export const agencyPartnerDirectoryDetailsRoute = createRoute( {
 		] ),
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'agency-partner-directory-details' )( {
+		createLazyRoute( 'partner-directory-details' )( {
 			component: d.default,
 		} )
 	)

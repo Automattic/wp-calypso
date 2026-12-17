@@ -13,7 +13,7 @@ import { agencyLicensesQuery } from '../../../agency/marketplace/lib/wpcom-hosti
 import { agencyRoute } from '../route';
 
 // `/products` – à la carte products an agency can buy or refer
-export const marketplaceProductsRoute = createRoute( {
+export const productsRoute = createRoute( {
 	staticData: { requiresAgencyCapability: 'a4a_read_marketplace' },
 	head: () => ( {
 		meta: [
@@ -50,7 +50,7 @@ export const marketplaceProductsRoute = createRoute( {
 	},
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'marketplace-products' )( {
+		createLazyRoute( 'products' )( {
 			component: d.default,
 		} )
 	)

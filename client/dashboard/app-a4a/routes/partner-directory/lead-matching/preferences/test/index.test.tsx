@@ -8,7 +8,7 @@ import { dispatch, select } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
 import nock from 'nock';
 import { vi } from 'vitest';
-import AgencyPartnerDirectoryLeadMatchingPreferences from '..';
+import PartnerDirectoryLeadMatchingPreferencesScreen from '..';
 import {
 	getEmptyLeadMatchingFormData,
 	getLeadMatchingProfile,
@@ -38,7 +38,7 @@ beforeEach( () => {
 	window.history.replaceState( null, '', '/' );
 } );
 
-describe( '<AgencyPartnerDirectoryLeadMatchingPreferences>', () => {
+describe( '<PartnerDirectoryLeadMatchingPreferencesScreen>', () => {
 	test( 'keeps real preferences saveable when the optional phone lookup fails', async () => {
 		const user = userEvent.setup();
 		mockAgency();
@@ -53,7 +53,7 @@ describe( '<AgencyPartnerDirectoryLeadMatchingPreferences>', () => {
 		let savedProfile: AgencyLeadMatchingProfile | undefined;
 		mockLeadMatchingSave( ( body ) => ( savedProfile = body ) );
 
-		render( <AgencyPartnerDirectoryLeadMatchingPreferences />, { onCaughtError } );
+		render( <PartnerDirectoryLeadMatchingPreferencesScreen />, { onCaughtError } );
 		const bookingLink = await screen.findByRole( 'textbox', { name: 'Booking link (optional)' } );
 		expect(
 			await screen.findByText( /phone number field is temporarily unavailable/ )
@@ -106,7 +106,7 @@ describe( '<AgencyPartnerDirectoryLeadMatchingPreferences>', () => {
 				return { agency_id: 123, lead_matching_profile: savedProfile };
 			} );
 
-		let view = render( <AgencyPartnerDirectoryLeadMatchingPreferences /> );
+		let view = render( <PartnerDirectoryLeadMatchingPreferencesScreen /> );
 		let phone = await screen.findByRole( 'textbox', { name: 'Phone number (optional)' } );
 		expect( phone ).toHaveValue( '4256559999 ext 12' );
 		expect( screen.getByRole( 'textbox', { name: 'Booking link (optional)' } ) ).toHaveValue(
@@ -123,7 +123,7 @@ describe( '<AgencyPartnerDirectoryLeadMatchingPreferences>', () => {
 		expect( savedProfile.geography_and_language.global_remote ).toBe( false );
 		view.unmount();
 
-		view = render( <AgencyPartnerDirectoryLeadMatchingPreferences /> );
+		view = render( <PartnerDirectoryLeadMatchingPreferencesScreen /> );
 		phone = await screen.findByRole( 'textbox', { name: 'Phone number (optional)' } );
 		expect( phone ).toHaveValue( '911234567 ext 9' );
 		await user.clear( phone );
@@ -132,7 +132,7 @@ describe( '<AgencyPartnerDirectoryLeadMatchingPreferences>', () => {
 		await waitFor( () => expect( scope.isDone() ).toBe( true ) );
 		expect( savedProfile.contact ).toEqual( { phone: '', booking_link: '' } );
 		view.unmount();
-		render( <AgencyPartnerDirectoryLeadMatchingPreferences /> );
+		render( <PartnerDirectoryLeadMatchingPreferencesScreen /> );
 		expect( await screen.findByRole( 'textbox', { name: 'Phone number (optional)' } ) ).toHaveValue(
 			''
 		);
@@ -150,7 +150,7 @@ describe( '<AgencyPartnerDirectoryLeadMatchingPreferences>', () => {
 		);
 		const leadMatchingScope = mockLeadMatchingSave();
 
-		render( <AgencyPartnerDirectoryLeadMatchingPreferences /> );
+		render( <PartnerDirectoryLeadMatchingPreferencesScreen /> );
 
 		await userEvent.click(
 			await screen.findByRole( 'checkbox', { name: 'Accepting new clients' } )
@@ -176,7 +176,7 @@ describe( '<AgencyPartnerDirectoryLeadMatchingPreferences>', () => {
 			savedProfile = body;
 		} );
 
-		render( <AgencyPartnerDirectoryLeadMatchingPreferences /> );
+		render( <PartnerDirectoryLeadMatchingPreferencesScreen /> );
 
 		await userEvent.click(
 			await screen.findByRole( 'checkbox', { name: 'Accepting new clients' } )
@@ -205,7 +205,7 @@ describe( '<AgencyPartnerDirectoryLeadMatchingPreferences>', () => {
 			.reply( 500, { code: 'error', message: 'Error' } );
 		const leadMatchingScope = mockLeadMatchingSave();
 
-		render( <AgencyPartnerDirectoryLeadMatchingPreferences /> );
+		render( <PartnerDirectoryLeadMatchingPreferencesScreen /> );
 
 		await userEvent.click(
 			await screen.findByRole( 'checkbox', { name: 'Accepting new clients' } )
@@ -251,7 +251,7 @@ describe( '<AgencyPartnerDirectoryLeadMatchingPreferences>', () => {
 				sync: { status: 'failed' },
 			} );
 
-		const view = render( <AgencyPartnerDirectoryLeadMatchingPreferences /> );
+		const view = render( <PartnerDirectoryLeadMatchingPreferencesScreen /> );
 
 		const phone = await screen.findByRole( 'textbox', { name: 'Phone number (optional)' } );
 		const booking = screen.getByRole( 'textbox', { name: 'Booking link (optional)' } );

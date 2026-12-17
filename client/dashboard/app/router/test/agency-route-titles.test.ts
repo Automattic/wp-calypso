@@ -10,7 +10,7 @@ import {
 } from '@automattic/api-queries';
 import nock from 'nock';
 import { vi } from 'vitest';
-import { earnReferralRoute } from '../../../app-a4a/routes/referrals/referral/route';
+import { referralRoute } from '../../../app-a4a/routes/referrals/referral/route';
 import { agencySiteRoute } from '../../../app-a4a/routes/sites/site/route';
 import { queryClient } from '../../../test-utils';
 import type { Agency, Referral, Site } from '@automattic/api-core';
@@ -47,12 +47,12 @@ describe( 'agency route titles', () => {
 			.query( true )
 			.reply( 200, { client_data: [] } );
 
-		const loader = earnReferralRoute.options.loader as unknown as ( context: {
+		const loader = referralRoute.options.loader as unknown as ( context: {
 			params: { referralId: string };
 		} ) => Promise< unknown >;
 		const loaderData = await loader( { params: { referralId: '42' } } );
 
-		expect( titleOf( earnReferralRoute, { loaderData } ) ).toBe( 'client@example.com' );
+		expect( titleOf( referralRoute, { loaderData } ) ).toBe( 'client@example.com' );
 		await vi.waitFor( () => expect( payoutRequest.isDone() ).toBe( true ) );
 	} );
 } );

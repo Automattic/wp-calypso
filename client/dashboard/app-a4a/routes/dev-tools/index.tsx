@@ -6,7 +6,7 @@ import { useAnalytics } from '../../../app/analytics';
 import { PageHeader } from '../../../components/page-header';
 import PageLayout from '../../../components/page-layout';
 
-export default function DevTools() {
+export default function DevToolsScreen() {
 	const { recordTracksEvent } = useAnalytics();
 
 	return (

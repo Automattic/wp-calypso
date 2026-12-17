@@ -25,7 +25,7 @@ const LINKS: PartnerOfferLinks = {
 	woopayments: '/woopayments',
 };
 
-export default function ExclusiveOffers() {
+export default function ExclusiveOffersScreen() {
 	const { recordTracksEvent } = useAnalytics();
 	const { updateMarketplaceType } = useMarketplaceType();
 	const isGated = useIsApprovalGated();

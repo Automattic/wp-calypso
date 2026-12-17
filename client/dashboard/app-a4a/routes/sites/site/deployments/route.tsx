@@ -18,7 +18,7 @@ export const agencySiteDeploymentsRoute = createRoute( {
 	)
 );
 
-export const agencySiteDeploymentsListRoute = createRoute( {
+export const agencySiteDeploymentsIndexRoute = createRoute( {
 	getParentRoute: () => agencySiteDeploymentsRoute,
 	path: '/',
 	validateSearch: validateDeploymentsSearch,
@@ -28,11 +28,11 @@ export const agencySiteDeploymentsListRoute = createRoute( {
 	},
 } ).lazy( () =>
 	import( '../../../../../app-dotcom/routes/sites/site/deployments' ).then( ( d ) =>
-		createLazyRoute( 'agency-site-deployments-list' )( {
+		createLazyRoute( 'agency-site-deployments-index' )( {
 			component: () => (
 				<d.default
 					siteSlug={ agencySiteRoute.useParams().siteSlug }
-					search={ agencySiteDeploymentsListRoute.useSearch() }
+					search={ agencySiteDeploymentsIndexRoute.useSearch() }
 				/>
 			),
 		} )

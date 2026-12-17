@@ -57,7 +57,7 @@ const PROMO_LOGOS: Record< HostingSection | 'all', readonly AgencyAnnouncementLo
  * TODO: Still missing from the classic Hosting page:
  * - the guided tour
  */
-export default function MarketplaceHosting( { section }: { section?: HostingSection } ) {
+export default function HostingScreen( { section }: { section?: HostingSection } ) {
 	const { recordTracksEvent } = useAnalytics();
 	const { marketplaceType } = useMarketplaceType();
 	const { termPricing } = useTermPricing();

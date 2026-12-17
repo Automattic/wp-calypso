@@ -91,7 +91,6 @@ export default function SitesScreen( { search = {} }: { search?: SitesSearch } )
 	} );
 
 	const { sites, isLoadingSites, totalItems } = useSiteListQuery( view, {
-		isDefaultView: ! resetView && ! view.search && view.page === 1,
 		isRestoringAccount,
 		isAutomattician,
 	} );

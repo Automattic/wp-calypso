@@ -29,7 +29,7 @@ const DEFAULT_VIEW: View = {
 	fields: [ 'site', 'date', 'total' ],
 };
 
-export default function ReferralPurchases() {
+export default function ReferralPurchasesScreen() {
 	const locale = useLocale();
 	const { referral, agencyId } = useReferral();
 	const { data: products } = useQuery( agencyProductsQuery( agencyId ) );

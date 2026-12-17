@@ -35,7 +35,7 @@ import RouterLinkButton from '../../../components/router-link-button';
 import type { Referral } from '@automattic/api-core';
 import type { Action, View } from '@wordpress/dataviews';
 
-export default function EarnReferrals() {
+export default function ReferralsScreen() {
 	const locale = useLocale();
 	const { data: agency } = useQuery( activeAgencyQuery() );
 	const agencyId = agency?.id ?? 0;

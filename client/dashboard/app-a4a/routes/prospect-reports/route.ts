@@ -6,7 +6,7 @@ import {
 import { agencyRoute } from '../route';
 
 // `/prospect-reports` – prospect-site analyses and reports.
-export const agencyAmplifyRoute = createRoute( {
+export const prospectReportsRoute = createRoute( {
 	staticData: { requiresAgencyCapability: 'a4a_read_amplify' },
 	head: () => ( { meta: [ { title: getAmplifyFeatureName() } ] } ),
 	getParentRoute: () => agencyRoute,
@@ -17,9 +17,11 @@ export const agencyAmplifyRoute = createRoute( {
 	} ),
 } );
 
-export const agencyAmplifyOverviewRoute = createRoute( {
-	getParentRoute: () => agencyAmplifyRoute,
+export const prospectReportsIndexRoute = createRoute( {
+	getParentRoute: () => prospectReportsRoute,
 	path: '/',
 } ).lazy( () =>
-	import( '.' ).then( ( d ) => createLazyRoute( 'agency-amplify' )( { component: d.default } ) )
+	import( '.' ).then( ( d ) =>
+		createLazyRoute( 'prospect-reports-index' )( { component: d.default } )
+	)
 );

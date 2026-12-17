@@ -26,7 +26,7 @@ import { useTermPricing } from '../../../agency/marketplace/use-term-pricing';
 import { useAnalytics } from '../../../app/analytics';
 import { useAuth } from '../../../app/auth';
 import { Notice } from '../../../components/notice';
-import { marketplaceReferralCheckoutRoute } from './route';
+import { referralCheckoutRoute } from './route';
 import '../../../agency/marketplace/referral-checkout/style.scss';
 
 /**
@@ -34,10 +34,10 @@ import '../../../agency/marketplace/referral-checkout/style.scss';
  * agency's development sites. Takes the whole screen like the WordPress.com
  * checkout a paid cart goes to, with a Back link to the page it was opened from.
  */
-export default function ReferralCheckout() {
+export default function ReferralCheckoutScreen() {
 	const { user } = useAuth();
 	const { recordTracksEvent } = useAnalytics();
-	const { from, referral_blog_id: referralBlogId } = marketplaceReferralCheckoutRoute.useSearch();
+	const { from, referral_blog_id: referralBlogId } = referralCheckoutRoute.useSearch();
 	const { data: agency } = useQuery( activeAgencyQuery() );
 	const agencyId = agency?.id ?? 0;
 	const { data: products } = useQuery( agencyProductsQuery( agencyId ) );

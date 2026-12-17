@@ -1,11 +1,12 @@
 import { TimeSince } from '@automattic/components';
 import { debounce } from '@wordpress/compose';
+import clsx from 'clsx';
 import PropTypes from 'prop-types';
 import { Component, createRef } from 'react';
 import ReaderAuthorLink from 'calypso/blocks/reader-author-link';
 import ReaderSiteStreamLink from 'calypso/blocks/reader-site-stream-link';
 import { SiteIcon } from 'calypso/blocks/site-icon';
-import { getPostIcon, getSiteName } from 'calypso/reader/get-helpers';
+import { getBylineNames, getPostIcon, getSiteName } from 'calypso/reader/get-helpers';
 import { isAuthorNameBlocked } from 'calypso/reader/lib/author-name-blocklist';
 import { getStreamUrl } from 'calypso/reader/route';
 import { getPermalinkClickHandlers } from 'calypso/reader/stats';
@@ -116,11 +117,10 @@ class PostByline extends Component {
 		const siteSlug = site?.slug;
 		const siteUrl = site?.URL;
 		const siteName = getSiteName( { site, feed, post } );
-		const hasAuthorName = !! ( post?.author?.name ?? null );
-		const shouldDisplayAuthor =
-			hasAuthorName &&
-			! isAuthorNameBlocked( post.author.name ) &&
-			( ! inline || post.author.name !== siteName );
+		const { showAuthor, siteLabel } = inline
+			? getBylineNames( { author: post.author, siteName, siteUrl: post.site_URL } )
+			: { showAuthor: !! post.author?.name, siteLabel: siteName };
+		const shouldDisplayAuthor = showAuthor && ! isAuthorNameBlocked( post.author.name );
 		const streamUrl = getStreamUrl( feedId, siteId );
 		const icon = feedIcon || site?.icon?.img || ( inline ? getPostIcon( post ) : undefined );
 
@@ -158,7 +158,7 @@ class PostByline extends Component {
 							siteId={ siteId }
 							post={ post }
 						>
-							{ siteName }
+							{ siteLabel }
 						</ReaderSiteStreamLink>
 					)
 				}
@@ -167,7 +167,9 @@ class PostByline extends Component {
 			>
 				{ shouldDisplayAuthor && (
 					<ReaderAuthorLink
-						className="reader-post-card__byline-secondary-item"
+						className={ clsx( 'reader-post-card__byline-secondary-item', {
+							'is-named-like-site': siteLabel !== siteName,
+						} ) }
 						author={ post.author }
 						siteUrl={ streamUrl }
 						post={ post }

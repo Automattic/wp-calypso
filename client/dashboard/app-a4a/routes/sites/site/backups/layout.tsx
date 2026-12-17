@@ -11,7 +11,7 @@ import { Text } from '../../../../../components/text';
 import { BackupFileBrowserProvider } from '../../../../../sites/backups/components/backup-file-browser-provider';
 import { agencySiteRoute } from '../route';
 
-export default function AgencySiteBackups() {
+export default function AgencySiteBackupsLayout() {
 	const { siteSlug } = agencySiteRoute.useParams();
 	const { data: site } = useSuspenseQuery( agencySiteQuery( siteSlug ) );
 

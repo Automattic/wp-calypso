@@ -1,7 +1,6 @@
 import { isEnabled } from '@automattic/calypso-config';
 import { category, Icon, brush, globe } from '@wordpress/icons';
 import { translate } from 'i18n-calypso';
-import { addTransientViewPropertiesToQueryParams } from 'calypso/dashboard/components/site-link/dashboard-v1-sync';
 
 export const SidebarIconPlugins = () => (
 	<svg
@@ -31,7 +30,7 @@ export default function globalSidebarMenu() {
 			title: translate( 'Sites' ),
 			navigationLabel: translate( 'Manage all my sites' ),
 			type: 'menu-item',
-			url: addTransientViewPropertiesToQueryParams( '/sites' ),
+			url: '/sites',
 		},
 		{
 			icon: <Icon icon={ globe } size={ 24 } className="sidebar__menu-icon svg_all-domains" />,

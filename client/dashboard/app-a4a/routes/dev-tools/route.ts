@@ -16,7 +16,7 @@ export const devToolsRoute = createRoute( {
 	path: 'dev-tools',
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'resources-dev-tools' )( {
+		createLazyRoute( 'dev-tools' )( {
 			component: d.default,
 		} )
 	)

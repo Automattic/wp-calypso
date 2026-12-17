@@ -158,6 +158,12 @@ type CanvasPolicy = {
 	rollbackBinding: ( () => void ) | null;
 };
 
+// Only WebMCP passes `toolCallId: null` (`webmcp/non-chat-call-provider.ts`). The chat passes its
+// call's ID, or none.
+export function isChatToolCall( args: unknown ): boolean {
+	return ( args as { toolCallId?: unknown } | undefined )?.toolCallId !== null;
+}
+
 /**
  * Applies the canvas policy to one about-to-run ability, on both dispatch paths.
  * @param name The ability name, in either form.
@@ -187,9 +193,7 @@ function applyCanvasPolicy( name: string, args: unknown ): CanvasPolicy {
 
 	// The chat's page says nothing about a call no chat made. Of these abilities, WebMCP offers
 	// only `apply-block-edits`, which checks its own canvas.
-	const isChatCall = ( args as { toolCallId?: unknown } | undefined )?.toolCallId !== null;
-
-	if ( isChatCall && CANVAS_BOUND_ABILITIES.has( normalizedName ) ) {
+	if ( isChatToolCall( args ) && CANVAS_BOUND_ABILITIES.has( normalizedName ) ) {
 		const move = getBlockingMove();
 		if ( move ) {
 			blockCurrentRequest();

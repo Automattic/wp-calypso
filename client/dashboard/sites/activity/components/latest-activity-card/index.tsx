@@ -10,7 +10,6 @@ import { SummaryButtonCardFooter } from '../../../../components/summary-button-c
 import { TextSkeleton } from '../../../../components/text-skeleton';
 import TimeSince from '../../../../components/time-since';
 import { gridiconToWordPressIcon } from '../../../../utils/gridicons';
-import { isDashboardBackport } from '../../../../utils/is-dashboard-backport';
 import { getActivityLogHiddenGroups } from '../../../../utils/site-features';
 import { isSelfHostedJetpackConnected } from '../../../../utils/site-types';
 import type { ActivityLogEntry, Site } from '@automattic/api-core';
@@ -57,9 +56,7 @@ function getActivityLogUrl( site: Site ) {
 		return `https://cloud.jetpack.com/activity-log/${ site.slug }`;
 	}
 
-	return isDashboardBackport()
-		? `/activity-log/${ site.slug }`
-		: `/sites/${ site.slug }/logs/activity`;
+	return `/sites/${ site.slug }/logs/activity`;
 }
 
 export default function LatestActivityCard( {

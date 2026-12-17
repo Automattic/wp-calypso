@@ -1,9 +1,7 @@
 import page from '@automattic/calypso-router';
 import { addQueryArgs, removeQueryArgs } from '@wordpress/url';
-import i18n from 'i18n-calypso';
 import { dashboardLink } from 'calypso/dashboard/utils/link';
 import { bumpStat } from 'calypso/lib/analytics/mc';
-import { successNotice } from 'calypso/state/notices/actions';
 import { getSelectedSite } from 'calypso/state/ui/selectors';
 import { areHostingFeaturesSupported } from './hosting/features';
 import type { Context as PageJSContext } from '@automattic/calypso-router';
@@ -69,25 +67,6 @@ export function redirectToHostingFeaturesIfNotAtomic( context: PageJSContext, ne
 
 	if ( ! areHostingFeaturesSupported( site ) ) {
 		return page.redirect( addQueryArgs( `/hosting-features/${ site?.slug }`, context.query ) );
-	}
-
-	next();
-}
-
-export function showHostingFeaturesNoticeIfPresent( context: PageJSContext, next: () => void ) {
-	// Update the url and show the notice after a redirect
-	if ( context.query && context.query.hosting_features === 'activated' ) {
-		context.store.dispatch(
-			successNotice( i18n.translate( 'Hosting features activated successfully!' ), {
-				displayOnNextPage: true,
-			} )
-		);
-		// Remove query param without triggering a re-render
-		window.history.replaceState(
-			null,
-			'',
-			removeQueryArgs( window.location.href, 'hosting_features' )
-		);
 	}
 
 	next();

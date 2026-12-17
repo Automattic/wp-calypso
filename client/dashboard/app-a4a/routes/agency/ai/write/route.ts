@@ -1,14 +1,12 @@
 import { createRoute, createLazyRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
-import { ensureMcpSettings, mcpRoute } from '../route';
+import { ensureMcpSettings, agencyAIRoute } from '../route';
 
-export const mcpWriteToolsRoute = createRoute( {
+export const agencyAIWriteRoute = createRoute( {
 	head: () => ( { meta: [ { title: __( 'Write' ) } ] } ),
-	getParentRoute: () => mcpRoute,
+	getParentRoute: () => agencyAIRoute,
 	path: 'write',
 	loader: ensureMcpSettings,
 } ).lazy( () =>
-	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'resources-mcp-write' )( { component: d.default } )
-	)
+	import( '.' ).then( ( d ) => createLazyRoute( 'agency-ai-write' )( { component: d.default } ) )
 );

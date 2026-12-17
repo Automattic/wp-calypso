@@ -30,7 +30,7 @@ import { a4aLink } from '../../../../utils/link';
  * and switching back asks why first, since it moves everyone on the team. Agencies that support
  * placed on the new dashboard can't switch, so they only get the feedback form.
  */
-export default function AgencyDashboardOptIn() {
+export default function AgencyDashboardScreen() {
 	const { recordTracksEvent } = useAnalytics();
 	const { data: agency } = useSuspenseQuery( activeAgencyQuery() );
 	const { mutate, isPending } = useMutation(

@@ -10,7 +10,6 @@ import { vi } from 'vitest';
 import { ColorSchemeProvider } from 'calypso/lib/color-scheme/query-provider';
 import PreferencesAppearance from '..';
 import { render, queryClient } from '../../../../../test-utils';
-import { isDashboardBackport } from '../../../../../utils/is-dashboard-backport';
 
 vi.mock( '@automattic/calypso-config', async () => {
 	const actual = await vi.importActual< typeof import( '@automattic/calypso-config' ) >(
@@ -23,11 +22,6 @@ vi.mock( '@automattic/calypso-config', async () => {
 	};
 } );
 
-vi.mock( '../../../../../utils/is-dashboard-backport', () => ( {
-	isDashboardBackport: vi.fn( () => false ),
-} ) );
-
-const mockIsDashboardBackport = vi.mocked( isDashboardBackport );
 const mockIsEnabled = vi.mocked( isEnabled );
 
 function renderPreferencesAppearance( {
@@ -70,7 +64,6 @@ beforeEach( () => {
 	queryClient.setDefaultOptions( {
 		queries: { retry: false, staleTime: Infinity },
 	} );
-	mockIsDashboardBackport.mockReturnValue( false );
 } );
 
 afterEach( () => {
@@ -102,16 +95,6 @@ test( 'renders when the dark mode rollout flag is enabled, even without prior us
 		'href',
 		'/me/preferences/appearance'
 	);
-} );
-
-test( 'does not render in the Dashboard backport', async () => {
-	mockIsDashboardBackport.mockReturnValue( true );
-
-	renderPreferencesAppearance();
-
-	await waitFor( () => {
-		expect( screen.queryByRole( 'link', { name: /Appearance/i } ) ).not.toBeInTheDocument();
-	} );
 } );
 
 test( 'does not render when the dark mode flag is off', async () => {

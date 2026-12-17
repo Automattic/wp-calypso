@@ -9,7 +9,7 @@ import Breadcrumbs from '../../../../app/breadcrumbs';
 import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
 
-export default function AgencyPartnerDirectoryExpertise() {
+export default function PartnerDirectoryExpertiseScreen() {
 	const { data: agency } = useQuery( activeAgencyQuery() );
 	const { recordTracksEvent } = useAnalytics();
 	const navigate = useNavigate();

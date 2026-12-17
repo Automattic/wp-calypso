@@ -4,7 +4,7 @@ import { isReferralCheckoutUrl } from '../../../agency/earn/referrals/lib/referr
 import { agencyRoute } from '../route';
 
 // `/referrals` – referral commissions
-export const earnReferralsRoute = createRoute( {
+export const referralsRoute = createRoute( {
 	staticData: { requiresAgencyCapability: 'a4a_read_referrals' },
 	head: () => ( { meta: [ { title: __( 'Referrals' ) } ] } ),
 	getParentRoute: () => agencyRoute,
@@ -32,5 +32,5 @@ export const earnReferralsRoute = createRoute( {
 		link_copied: typeof search.link_copied === 'boolean' ? search.link_copied : undefined,
 	} ),
 } ).lazy( () =>
-	import( '.' ).then( ( d ) => createLazyRoute( 'earn-referrals' )( { component: d.default } ) )
+	import( '.' ).then( ( d ) => createLazyRoute( 'referrals' )( { component: d.default } ) )
 );

@@ -179,7 +179,6 @@
 				'@radix-ui/react-popover',
 				'@radix-ui/react-slot',
 				'@radix-ui/react-tooltip',
-				'class-variance-authority',
 				'fast-average-color',
 				'history',
 				'remark-gfm',

@@ -17,7 +17,7 @@ import type { HostingSection, ReferHostingType } from '../../../agency/marketpla
 
 // `/hosting` – hosting plans an agency can buy or refer. Each host
 // has its own URL, as in the classic dashboard, so the section survives a refresh.
-export const marketplaceHostingRoute = createRoute( {
+export const hostingRoute = createRoute( {
 	staticData: { requiresAgencyCapability: 'a4a_read_marketplace' },
 	head: () => ( {
 		meta: [
@@ -69,31 +69,31 @@ const createMarketplaceHostingSectionRoute = ( section: HostingSection ) =>
 				},
 			],
 		} ),
-		getParentRoute: () => marketplaceHostingRoute,
+		getParentRoute: () => hostingRoute,
 		path: section,
 	} ).lazy( () =>
 		import( '.' ).then( ( d ) =>
-			createLazyRoute( `marketplace-hosting-${ section }` )( {
+			createLazyRoute( `hosting-${ section }` )( {
 				component: () => <d.default section={ section } />,
 			} )
 		)
 	);
 
 // `/hosting` – the hosts side by side, each leading to its own page.
-export const marketplaceHostingIndexRoute = createRoute( {
-	getParentRoute: () => marketplaceHostingRoute,
+export const hostingIndexRoute = createRoute( {
+	getParentRoute: () => hostingRoute,
 	path: '/',
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'marketplace-hosting-index' )( {
+		createLazyRoute( 'hosting-index' )( {
 			component: () => <d.default />,
 		} )
 	)
 );
 
-export const marketplaceHostingWpcomRoute = createMarketplaceHostingSectionRoute( 'wpcom' );
-export const marketplaceHostingPressableRoute = createMarketplaceHostingSectionRoute( 'pressable' );
-export const marketplaceHostingVipRoute = createMarketplaceHostingSectionRoute( 'vip' );
+export const hostingWpcomRoute = createMarketplaceHostingSectionRoute( 'wpcom' );
+export const hostingPressableRoute = createMarketplaceHostingSectionRoute( 'pressable' );
+export const hostingVipRoute = createMarketplaceHostingSectionRoute( 'vip' );
 
 // `/hosting/refer-*` – one shared form to refer a client to
 // WordPress VIP or to a Pressable Premium plan, as in the classic dashboard.
@@ -106,20 +106,20 @@ const createReferHostingRoute = ( type: ReferHostingType, title: () => string ) 
 				},
 			],
 		} ),
-		getParentRoute: () => marketplaceHostingRoute,
+		getParentRoute: () => hostingRoute,
 		path: MARKETPLACE_HOSTING_REFER_SEGMENTS[ type ],
 		loader: () => queryClient.ensureQueryData( wooCountryRegionsQuery() ),
 	} ).lazy( () =>
 		import( '../../../agency/marketplace/refer-hosting' ).then( ( d ) =>
-			createLazyRoute( `marketplace-hosting-refer-${ type }` )( {
+			createLazyRoute( `hosting-${ MARKETPLACE_HOSTING_REFER_SEGMENTS[ type ] }` )( {
 				component: () => <d.default type={ type } />,
 			} )
 		)
 	);
 
-export const marketplaceHostingReferEnterpriseRoute = createReferHostingRoute( 'enterprise', () =>
+export const hostingReferEnterpriseHostingRoute = createReferHostingRoute( 'enterprise', () =>
 	__( 'Refer Enterprise Hosting' )
 );
-export const marketplaceHostingReferPremiumRoute = createReferHostingRoute( 'premium', () =>
+export const hostingReferPressablePremiumPlanRoute = createReferHostingRoute( 'premium', () =>
 	__( 'Refer Premium Plan' )
 );
