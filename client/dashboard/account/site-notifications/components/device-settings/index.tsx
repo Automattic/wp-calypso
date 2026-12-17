@@ -5,7 +5,7 @@ import {
 } from '@automattic/api-queries';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
-import { Button, SelectControl, __experimentalText as Text } from '@wordpress/components';
+import { Button, SelectControl } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { Link, Stack } from '@wordpress/ui';
@@ -13,6 +13,7 @@ import { useMemo, useState } from 'react';
 import { SettingsOption, SettingsPanel } from '../../../../../components/settings-panel';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
+import { Text } from '../../../../components/text';
 import { useSiteSettings } from '../../hooks/use-site-settings';
 import { getFieldLabel } from '../../utils/translations';
 import { ApplySettingsToAllSitesConfirmationModal } from '../apply-settings-to-all-sites-confirmation-modal';
@@ -166,7 +167,7 @@ export const DevicesSettings = ( { siteId }: { siteId: number } ) => {
 				isOpen={ isConfirmDialogOpen }
 			/>
 			<Stack direction="column" gap="lg" align="stretch">
-				<Text variant="muted">
+				<Text tone="muted">
 					{ createInterpolateElement(
 						__(
 							'Get instant notifications from your sites directly on your device. Just install the <link>Jetpack app</link>'

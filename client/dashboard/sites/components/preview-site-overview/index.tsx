@@ -3,7 +3,6 @@ import { useQuery } from '@tanstack/react-query';
 import {
 	__experimentalHeading as Heading,
 	__experimentalHStack as HStack,
-	__experimentalText as Text,
 	__experimentalVStack as VStack,
 	Button,
 	Dropdown,
@@ -22,6 +21,7 @@ import { Callout } from '../../../components/callout';
 import { Card } from '../../../components/card';
 import ClipboardInputControl from '../../../components/clipboard-input-control';
 import Grid from '../../../components/grid';
+import { Text } from '../../../components/text';
 import UpsellCTAButton from '../../../components/upsell-cta-button';
 import { DomainUpsellIllustraction } from '../../../domains/domain-list/components/domain-upsell-card/upsell-illustration';
 import { formatDate } from '../../../utils/datetime';
@@ -57,8 +57,8 @@ function ShareDropdown( { shareUrl, onCopy }: { shareUrl: string; onCopy: () => 
 			) }
 			renderContent={ () => (
 				<VStack className="preview-site-overview__share" spacing={ 3 }>
-					<Text weight={ 500 }>{ __( 'Get feedback before you launch' ) }</Text>
-					<Text variant="muted">
+					<Text variant="heading-md">{ __( 'Get feedback before you launch' ) }</Text>
+					<Text tone="muted">
 						{ __( 'Anyone with this link can see your site. Everyone else sees Coming Soon.' ) }
 					</Text>
 					<ClipboardInputControl
@@ -139,7 +139,7 @@ function PreviewDomainCard( {
 			title={ __( 'Your domain is free for a year' ) }
 			titleAs="h2"
 			description={
-				<Text variant="muted">
+				<Text tone="muted">
 					{ __( 'Get a domain of your own, free for the first year with any annual plan.' ) }{ ' ' }
 					{ /* Always mounted, so the text around it never changes shape when the price loads. */ }
 					<strong className="preview-site-overview__saving">
@@ -264,7 +264,7 @@ export default function PreviewSiteOverview( {
 							<Heading level={ 2 } size={ 28 } weight={ 500 } lineHeight="36px">
 								{ __( 'Your site is ready to launch' ) }
 							</Heading>
-							<Text as="p" size={ 15 } lineHeight="24px">
+							<Text variant="body-lg" render={ <p /> }>
 								{ __(
 									'Launching opens it to everyone at your own domain and lets search engines find it. Choose a domain and a plan, and it goes live.'
 								) }
@@ -299,7 +299,7 @@ export default function PreviewSiteOverview( {
 									<ShareDropdown shareUrl={ shareUrl } onCopy={ onCopyShareLink } />
 								) }
 							</HStack>
-							<Text as="p" variant="muted">
+							<Text tone="muted" render={ <p /> }>
 								{ sprintf(
 									/* translators: %s: the date the preview site is deleted, e.g. "January 13, 2027" */
 									__( 'We’ll keep it until %s, and every edit gives you more time.' ),
@@ -337,7 +337,7 @@ export default function PreviewSiteOverview( {
 					title={ __( 'Work on it with AI' ) }
 					titleAs="h2"
 					description={
-						<Text variant="muted">
+						<Text tone="muted">
 							{ __(
 								'Ask ChatGPT, Claude or another AI tool to make changes to your site for you.'
 							) }

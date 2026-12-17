@@ -10,7 +10,6 @@ import {
 	CheckboxControl,
 	TextareaControl,
 	__experimentalHeading as Heading,
-	__experimentalText as Text,
 } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
@@ -20,6 +19,7 @@ import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
 import { Card, CardBody } from '../../../../components/card';
+import { Text } from '../../../../components/text';
 import { useScheduleCall } from '../../../tiers/hooks/use-schedule-call';
 import { getChurnReasons } from '../../utils/churn-reasons';
 import {
@@ -232,9 +232,9 @@ export default function RevokeLicenseModal( { license, closeModal }: RevokeLicen
 					</Stack>
 				</CardBody>
 			</Card>
-			<Text variant="muted">{ __( 'Please note this action cannot be undone.' ) }</Text>
+			<Text tone="muted">{ __( 'Please note this action cannot be undone.' ) }</Text>
 			<Stack direction="column" gap="sm" role="group" aria-labelledby={ reasonsLabelId }>
-				<Text id={ reasonsLabelId } weight={ 500 }>
+				<Text variant="heading-md" id={ reasonsLabelId }>
 					{ sprintf(
 						// translators: %s is the name of the product being revoked.
 						__( 'Can you tell us why %s didn’t meet your needs?' ),

@@ -1,11 +1,12 @@
 import { activeAgencyQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import { Button, ToggleControl, __experimentalText as Text } from '@wordpress/components';
+import { Button, ToggleControl } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useAnalytics } from '../../../../app/analytics';
 import { Card, CardBody, CardDivider, CardHeader } from '../../../../components/card';
 import { SectionHeader } from '../../../../components/section-header';
+import { Text } from '../../../../components/text';
 import { ApprovalGate } from '../../../approval/components/approval-gate';
 import { useReferralToggle } from '../../../referral-mode/hooks/use-referral-toggle';
 import { HOSTING_REFERRAL_COMMISSION_PERCENTAGE } from '../../../referral-mode/utils';
@@ -45,7 +46,7 @@ export default function PressablePremiumGate( { label }: PressablePremiumGatePro
 				<Stack direction="column" gap="lg" align="stretch">
 					<Stack direction="column" gap="sm">
 						<Text>{ label }</Text>
-						<Text variant="muted">
+						<Text tone="muted">
 							{ sprintf(
 								/* translators: %d is the commission percentage. */
 								__(

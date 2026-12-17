@@ -1,7 +1,7 @@
-import { __experimentalText as Text } from '@wordpress/components';
 import { Stack } from '@wordpress/ui';
 import { Children, forwardRef } from 'react';
 import { Card, CardBody } from '../card';
+import { Text } from '../text';
 import IconListItem from './icon-list-item';
 import type { IconListProps } from './types';
 
@@ -21,16 +21,8 @@ function UnforwardedIconList(
 			<CardBody>
 				{ ( title || description ) && (
 					<Stack direction="column" gap="sm" className="icon-list__heading">
-						{ title && (
-							<Text size="15px" weight={ 500 } lineHeight="20px">
-								{ title }
-							</Text>
-						) }
-						{ description && (
-							<Text variant="muted" lineHeight="20px">
-								{ description }
-							</Text>
-						) }
+						{ title && <Text variant="heading-lg">{ title }</Text> }
+						{ description && <Text tone="muted">{ description }</Text> }
 					</Stack>
 				) }
 				<Stack direction="column" className="icon-list__items">

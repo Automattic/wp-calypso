@@ -5,12 +5,7 @@ import {
 } from '@automattic/api-queries';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { speak } from '@wordpress/a11y';
-import {
-	Button,
-	RadioControl,
-	__experimentalHeading as Heading,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { Button, RadioControl, __experimentalHeading as Heading } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
@@ -25,6 +20,7 @@ import { DataViewsCard } from '../../../../components/dataviews-card';
 import InlineSupportLink from '../../../../components/inline-support-link';
 import Notice, { NoticeActionLinkButton } from '../../../../components/notice';
 import RouterLink from '../../../../components/router-link';
+import { Text } from '../../../../components/text';
 import { formatDate, parseDateAsUTC } from '../../../../utils/datetime';
 import ModalStickyFooter from '../../../components/modal-sticky-footer';
 import { openWooDownload } from '../../utils/woo-download-store';
@@ -234,7 +230,7 @@ export default function AssignLicenseModal( {
 					{ productName }
 				</Heading>
 				{ issuedDate && (
-					<Text variant="muted">
+					<Text tone="muted">
 						{ sprintf(
 							/* translators: %s is the date the license was issued. */
 							__( 'Issued %s' ),
@@ -242,7 +238,7 @@ export default function AssignLicenseModal( {
 						) }
 					</Text>
 				) }
-				<Text variant="muted">
+				<Text tone="muted">
 					{ sprintf(
 						/* translators: %s is the license key. */
 						__( 'License key: %s' ),
@@ -250,7 +246,7 @@ export default function AssignLicenseModal( {
 					) }
 				</Text>
 				{ clientEmail && (
-					<Text variant="muted">
+					<Text tone="muted">
 						{ sprintf(
 							/* translators: %s is the email address of the referral's client. */
 							__( 'Client: %s' ),
@@ -350,7 +346,7 @@ export default function AssignLicenseModal( {
 					<Heading level={ 2 } size={ 15 } weight={ 500 }>
 						{ __( 'Select a site' ) }
 					</Heading>
-					<Text variant="muted">
+					<Text tone="muted">
 						{ createInterpolateElement(
 							__(
 								'If you don’t see the site in the list, connect it first via the <a>Sites Dashboard</a>.'

@@ -1,6 +1,6 @@
 import { userPreferenceMutation, userPreferenceQuery } from '@automattic/api-queries';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button, __experimentalText as Text } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { closeSmall } from '@wordpress/icons';
 import { useState } from 'react';
@@ -8,6 +8,7 @@ import { useAnalytics } from '../../../../app/analytics';
 import { useAuth } from '../../../../app/auth';
 import { useLocale } from '../../../../app/locale';
 import { Callout } from '../../../../components/callout';
+import { Text } from '../../../../components/text';
 import UpsellCTAButton from '../../../../components/upsell-cta-button';
 import { useDifmOffer } from '../../hooks/use-difm-offer';
 import { useDifmOfferEngagementTracking } from '../../hooks/use-difm-offer-engagement-tracking';
@@ -98,7 +99,7 @@ export default function DIFMOfferCard( { site }: { site: Site } ) {
 				title={ copy.title }
 				titleAs="h2"
 				description={
-					<Text variant="muted" className="dashboard-difm-offer-card__description">
+					<Text tone="muted" className="dashboard-difm-offer-card__description">
 						{ copy.description }
 					</Text>
 				}

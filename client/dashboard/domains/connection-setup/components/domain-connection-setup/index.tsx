@@ -4,13 +4,14 @@ import {
 	type DomainConnectionSetupModeValue,
 	DomainMappingStatus,
 } from '@automattic/api-core';
-import { __experimentalText as Text, Button, Icon } from '@wordpress/components';
+import { Button, Icon } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { globe } from '@wordpress/icons';
 import { Link, Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { Card, CardBody } from '../../../../components/card';
+import { Text } from '../../../../components/text';
 import ConnectionModeCard from '../connection-mode-card';
 import DNSRecordsDataView from '../dns-records-dataview';
 import DomainConnectCard from '../domain-connect-card';

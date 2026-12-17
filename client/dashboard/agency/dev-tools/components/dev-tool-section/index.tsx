@@ -1,12 +1,8 @@
-import {
-	Button,
-	Icon,
-	__experimentalHeading as Heading,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { Button, Icon, __experimentalHeading as Heading } from '@wordpress/components';
 import { check } from '@wordpress/icons';
 import { Badge, Stack } from '@wordpress/ui';
 import { Card, CardBody, CardMedia } from '../../../../components/card';
+import { Text } from '../../../../components/text';
 import NewTabLabel from '../../../components/new-tab-label';
 import type { CSSProperties, ReactNode } from 'react';
 
@@ -71,9 +67,9 @@ export default function DevToolSection( {
 							</Heading>
 							<Badge intent="draft">{ badge }</Badge>
 						</Stack>
-						<Text weight={ 500 }>{ tagline }</Text>
+						<Text variant="heading-md">{ tagline }</Text>
 					</Stack>
-					<Text size={ 15 }>{ description }</Text>
+					<Text variant="body-lg">{ description }</Text>
 					<Stack
 						direction="column"
 						gap="xs"
@@ -94,9 +90,7 @@ export default function DevToolSection( {
 									size={ 24 }
 									style={ { flexShrink: 0, color: 'var(--wp-admin-theme-color)' } }
 								/>
-								<Text size={ 15 } lineHeight="24px">
-									{ feature }
-								</Text>
+								<Text variant="body-lg">{ feature }</Text>
 							</Stack>
 						) ) }
 					</Stack>

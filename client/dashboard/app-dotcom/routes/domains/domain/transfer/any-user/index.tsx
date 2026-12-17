@@ -5,7 +5,7 @@ import {
 	deleteDomainTransferRequestMutation,
 } from '@automattic/api-queries';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
-import { __experimentalText as Text, Button, Modal } from '@wordpress/components';
+import { Button, Modal } from '@wordpress/components';
 import { DataForm, useFormValidity } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
@@ -20,6 +20,7 @@ import Notice from '../../../../../../components/notice';
 import { PageHeader } from '../../../../../../components/page-header';
 import PageLayout from '../../../../../../components/page-layout';
 import { SectionHeader } from '../../../../../../components/section-header';
+import { Text } from '../../../../../../components/text';
 import { formatDate } from '../../../../../../utils/datetime';
 import { hasGSuiteWithUs, hasTitanMailWithUs } from '../../../../../../utils/domain';
 import { domainRoute } from '../../route';
@@ -122,7 +123,7 @@ export default function DomainTransferToAnyUserScreen() {
 		return (
 			<Stack direction="column" gap="2xl">
 				<Stack direction="column" gap="sm">
-					<Text as="p">
+					<Text render={ <p /> }>
 						{ createInterpolateElement(
 							/* Translators: %s: domain is the domain name */
 							__(
@@ -131,13 +132,13 @@ export default function DomainTransferToAnyUserScreen() {
 							{ domain: <strong>{ domainName }</strong> }
 						) }
 					</Text>
-					<Text as="p">
+					<Text render={ <p /> }>
 						{ __(
 							'The recipient will need to provide updated contact information and accept the request before the domain transfer can be completed.'
 						) }
 					</Text>
 					{ hasEmailWithUs && (
-						<Text as="p">
+						<Text render={ <p /> }>
 							{ sprintf(
 								/* translators: %(domainName)s: the domain name */
 								__(
@@ -264,7 +265,7 @@ export default function DomainTransferToAnyUserScreen() {
 
 		return (
 			<Stack direction="column" gap="2xl">
-				<Text as="p">
+				<Text render={ <p /> }>
 					{ createInterpolateElement(
 						/* Translators: <domain/> is the domain name wrapped in a <strong> tag */
 						__(
@@ -275,15 +276,11 @@ export default function DomainTransferToAnyUserScreen() {
 				</Text>
 				<Stack direction="column" gap="lg">
 					<Stack direction="column" gap="sm">
-						<Text size={ 14 } weight={ 500 }>
-							{ __( 'Transfer recipient' ) }
-						</Text>
+						<Text variant="heading-md">{ __( 'Transfer recipient' ) }</Text>
 						<Text>{ transferEmail }</Text>
 					</Stack>
 					<Stack direction="column" gap="sm">
-						<Text size={ 14 } weight={ 500 }>
-							{ __( 'Valid until' ) }
-						</Text>
+						<Text variant="heading-md">{ __( 'Valid until' ) }</Text>
 						<Text>{ formatDate( expiresAt, locale ) }</Text>
 					</Stack>
 				</Stack>

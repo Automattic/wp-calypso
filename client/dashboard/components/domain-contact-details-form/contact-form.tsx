@@ -5,7 +5,7 @@ import {
 } from '@automattic/api-core';
 import { countryListQuery, statesListQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import { __experimentalText as Text, Button } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { debounce } from '@wordpress/compose';
 import { DataForm, Field, useFormValidity, FormField, FormValidity } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
@@ -16,6 +16,7 @@ import { ButtonStack } from '../button-stack';
 import { Card, CardBody } from '../card';
 import InlineSupportLink from '../inline-support-link';
 import { SectionHeader } from '../section-header';
+import { Text } from '../text';
 import { getCaContactFormFields, getCaContactFormLayout, hasCaDomain } from './ca-contact-fields';
 import { getContactFormFields } from './contact-form-fields';
 import { mapValidationMessagesToFieldErrors } from './contact-validation-utils';
@@ -349,7 +350,7 @@ export default function ContactForm( {
 								/>
 							</div>
 							{ agreements.length === 1 ? (
-								<Text as="p" variant="muted">
+								<Text tone="muted" render={ <p /> }>
 									{ createInterpolateElement(
 										__(
 											'By clicking <strong>Save</strong>, you agree to the applicable <agreementlink/> and confirm that the Transferee has agreed in writing to be bound by the same agreement. You authorize the respective registrar to act as your <agentlink>Designated Agent</agentlink>.'
@@ -367,7 +368,7 @@ export default function ContactForm( {
 								</Text>
 							) : (
 								<Stack direction="column" gap="sm">
-									<Text as="p" variant="muted">
+									<Text tone="muted" render={ <p /> }>
 										{ createInterpolateElement(
 											__(
 												'By clicking <strong>Save</strong>, you agree to the agreements listed below and confirm that the Transferee has agreed in writing to be bound by the same agreements. You authorize the respective registrar to act as your <agentlink>Designated Agent</agentlink>.'

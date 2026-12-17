@@ -1,7 +1,7 @@
-import { __experimentalText as Text } from '@wordpress/components';
 import { Stack } from '@wordpress/ui';
 import { Children, forwardRef } from 'react';
 import { Card, CardBody } from '../card';
+import { Text } from '../text';
 import ActionItem from './action-item';
 import type { ActionListProps } from './types';
 
@@ -21,16 +21,8 @@ function UnforwardedActionList(
 			<CardBody>
 				{ ( title || description ) && (
 					<Stack direction="column" gap="sm" className="action-list__heading">
-						{ title && (
-							<Text size="15px" weight={ 500 } lineHeight="20px">
-								{ title }
-							</Text>
-						) }
-						{ description && (
-							<Text variant="muted" lineHeight="20px">
-								{ description }
-							</Text>
-						) }
+						{ title && <Text variant="heading-lg">{ title }</Text> }
+						{ description && <Text tone="muted">{ description }</Text> }
 					</Stack>
 				) }
 				<Stack direction="column" className="action-list__actions">

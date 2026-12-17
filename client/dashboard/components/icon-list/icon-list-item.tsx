@@ -1,11 +1,11 @@
 import {
 	__experimentalVStack as VStack,
 	__experimentalHStack as HStack,
-	__experimentalText as Text,
 } from '@wordpress/components';
 import { Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { forwardRef } from 'react';
+import { Text } from '../text';
 import type { IconListItemProps, ItemLayout } from './types';
 
 import './icon-list-item.scss';
@@ -56,7 +56,7 @@ function UnforwardedIconListItem(
 	const iconSpacing = densitySpacingMap[ density ];
 	const textSpacing = densitySpacingMap[ density ] / 2;
 	const suffixGap = suffixSpacing ?? densitySpacingMap[ density ];
-	const titleSize = density === 'low' ? '15px' : undefined;
+	const titleVariant = density === 'low' ? 'heading-lg' : 'heading-md';
 
 	const layoutConfig = LAYOUT_CONFIG[ layout ];
 	const { Component: LayoutComponent } = layoutConfig;
@@ -82,10 +82,8 @@ function UnforwardedIconListItem(
 					as="span"
 				>
 					<VStack spacing={ textSpacing } as="span">
-						<Text weight={ 500 } lineHeight="24px" size={ titleSize }>
-							{ title }
-						</Text>
-						{ description && <Text variant="muted">{ description }</Text> }
+						<Text variant={ titleVariant }>{ title }</Text>
+						{ description && <Text tone="muted">{ description }</Text> }
 					</VStack>
 					{ suffix }
 				</LayoutComponent>

@@ -5,7 +5,7 @@ import {
 	domainWhoisQuery,
 } from '@automattic/api-queries';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { __experimentalText as Text, ToggleControl, Button } from '@wordpress/components';
+import { ToggleControl, Button } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
@@ -17,6 +17,7 @@ import { Card, CardBody } from '../../../../components/card';
 import InlineSupportLink from '../../../../components/inline-support-link';
 import Notice from '../../../../components/notice';
 import { SectionHeader } from '../../../../components/section-header';
+import { Text } from '../../../../components/text';
 import { formatDate } from '../../../../utils/datetime';
 import { findRegistrantWhois, getTopLevelOfTld } from '../../../../utils/domain';
 import InternalTransferOptions from '../internal-transfer-options';
@@ -137,7 +138,7 @@ export default function OutboundTransfer( { domain }: { domain: Domain } ) {
 			);
 		}
 
-		return <Text variant="muted">{ message }</Text>;
+		return <Text tone="muted">{ message }</Text>;
 	};
 
 	const renderTransferLock = () => {

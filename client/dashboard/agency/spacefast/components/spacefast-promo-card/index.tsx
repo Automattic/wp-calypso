@@ -1,9 +1,4 @@
-import {
-	Button,
-	Icon,
-	__experimentalHeading as Heading,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { Button, Icon, __experimentalHeading as Heading } from '@wordpress/components';
 import { focus } from '@wordpress/dom';
 import { __ } from '@wordpress/i18n';
 import { check, close, pause, play } from '@wordpress/icons';
@@ -11,6 +6,7 @@ import { Badge, Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { useRef, useState } from 'react';
 import { Card, CardBody } from '../../../../components/card';
+import { Text } from '../../../../components/text';
 import NewTabLabel from '../../../components/new-tab-label';
 import { SPACEFAST_REDEEM_URL } from '../../constants';
 import SpacefastLogo from '../spacefast-logo';
@@ -125,7 +121,7 @@ export default function SpacefastPromoCard( {
 							<Badge intent="stable">{ __( 'New' ) }</Badge>
 							<Badge intent="draft">{ __( 'Build with AI' ) }</Badge>
 						</Stack>
-						<Text size={ 15 }>{ description }</Text>
+						<Text variant="body-lg">{ description }</Text>
 						<Stack
 							direction="column"
 							gap="xs"
@@ -142,9 +138,7 @@ export default function SpacefastPromoCard( {
 									key={ feature }
 								>
 									<Icon icon={ check } size={ 24 } className="a4a-spacefast-promo__check" />
-									<Text size={ 15 } lineHeight="24px">
-										{ feature }
-									</Text>
+									<Text variant="body-lg">{ feature }</Text>
 								</Stack>
 							) ) }
 						</Stack>

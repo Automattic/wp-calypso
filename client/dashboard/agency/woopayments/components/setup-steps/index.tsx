@@ -1,8 +1,9 @@
-import { Button, __experimentalText as Text } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { ActionList } from '../../../../components/action-list';
 import Notice from '../../../../components/notice';
+import { Text } from '../../../../components/text';
 
 interface SetupStepsProps {
 	wpAdminInstallUrl: string;

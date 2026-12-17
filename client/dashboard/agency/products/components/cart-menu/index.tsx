@@ -4,7 +4,6 @@ import {
 	Dropdown,
 	__experimentalHeading as Heading,
 	__experimentalNumberControl as NumberControl,
-	__experimentalText as Text,
 } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { cart } from '@wordpress/icons';
@@ -13,6 +12,7 @@ import { Fragment, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import Divider from '../../../../components/divider';
 import RouterLinkButton from '../../../../components/router-link-button';
+import { Text } from '../../../../components/text';
 import { TextBlur } from '../../../../components/text-blur';
 import { ApprovalGate, useIsApprovalGated } from '../../../approval/components/approval-gate';
 import { useBackHereSearch } from '../../../components/fullscreen-page';
@@ -174,7 +174,7 @@ export default function CartMenu( {
 						<Heading level={ 3 } size={ 13 }>
 							{ __( 'Your cart' ) }
 						</Heading>
-						{ lines.length === 0 && <Text variant="muted">{ __( 'Your cart is empty.' ) }</Text> }
+						{ lines.length === 0 && <Text tone="muted">{ __( 'Your cart is empty.' ) }</Text> }
 						{ orderedLines.map( ( { item, product, priceInfo, subtotal, showsCount }, index ) => {
 							const isWpcomPlan = product.family_slug === WPCOM_HOSTING_FAMILY_SLUG;
 							const maxQuantity = getMaxLicenses( product );
@@ -196,12 +196,12 @@ export default function CartMenu( {
 													: getCartProductName( product ) }
 											</Text>
 											{ item.siteDomain && (
-												<Text variant="muted" size={ 12 }>
+												<Text variant="body-sm" tone="muted">
 													{ item.siteDomain }
 												</Text>
 											) }
 											{ /* The spans keep Google Translate from crashing on sibling text nodes. */ }
-											<Text variant="muted" size={ 12 }>
+											<Text variant="body-sm" tone="muted">
 												<TextBlur
 													isBlurred={
 														! isTotalReady && product.family_slug === WPCOM_HOSTING_FAMILY_SLUG
@@ -229,7 +229,7 @@ export default function CartMenu( {
 												) }
 											</Text>
 											{ showsCount && ! priceInfo.isFree && item.quantity > 1 && (
-												<Text variant="muted" size={ 12 }>
+												<Text variant="body-sm" tone="muted">
 													{ isWpcomPlan ? (
 														// A site's price falls with the volume tier, so it comes from the line's total.
 														<TextBlur isBlurred={ ! isTotalReady }>
@@ -321,10 +321,10 @@ export default function CartMenu( {
 						{ lines.length > 0 && (
 							<>
 								<Stack gap="sm" align="center" justify="space-between">
-									<Text weight={ 600 }>
+									<Text variant="heading-md">
 										{ isReferralMode ? __( 'Total your client will pay:' ) : __( 'Total:' ) }
 									</Text>
-									<Text weight={ 600 }>
+									<Text variant="heading-md">
 										<TextBlur isBlurred={ ! isTotalReady }>
 											{ formatCurrency( total, currency ) + getTermSuffix( term ) }
 										</TextBlur>
@@ -332,8 +332,8 @@ export default function CartMenu( {
 								</Stack>
 								{ isReferralMode && commission > 0 && (
 									<Stack gap="sm" align="center" justify="space-between">
-										<Text variant="muted">{ __( 'Your estimated commission:' ) }</Text>
-										<Text variant="muted">
+										<Text tone="muted">{ __( 'Your estimated commission:' ) }</Text>
+										<Text tone="muted">
 											<TextBlur isBlurred={ ! isTotalReady }>
 												{ formatCurrency( commission, currency ) + getTermSuffix( term ) }
 											</TextBlur>

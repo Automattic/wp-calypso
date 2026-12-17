@@ -6,7 +6,7 @@ import {
 	siteSettingsQuery,
 } from '@automattic/api-queries';
 import { useQuery, useSuspenseQuery, useMutation } from '@tanstack/react-query';
-import { __experimentalText as Text, Button } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
@@ -22,6 +22,7 @@ import Notice, { NoticeActionButton } from '../../../../../../components/notice'
 import { PageHeader } from '../../../../../../components/page-header';
 import PageLayout from '../../../../../../components/page-layout';
 import { SectionHeader } from '../../../../../../components/section-header';
+import { Text } from '../../../../../../components/text';
 import { TextBlur } from '../../../../../../components/text-blur';
 import HostingFeatureGatedWithCallout from '../../../../../../sites/hosting-features/components/hosting-feature-gated-with-callout';
 import { formatDate, formatDateWithOffset } from '../../../../../../utils/datetime';
@@ -150,7 +151,7 @@ export default function SiteSettingsDefensiveModeScreen( { siteSlug }: { siteSlu
 			>
 				<Stack direction="column" gap="sm">
 					{ enabled_by_a11n && (
-						<Text as="p">
+						<Text render={ <p /> }>
 							{ createInterpolateElement(
 								__(
 									'We’ve enabled defensive mode to protect your site. <link>Contact a Happiness Engineer</link> if you need assistance.'
@@ -163,7 +164,7 @@ export default function SiteSettingsDefensiveModeScreen( { siteSlug }: { siteSlu
 					) }
 
 					{ enabledUntil && (
-						<Text as="p">
+						<Text render={ <p /> }>
 							<TextBlur isBlurred={ isLoadingSiteSettings }>
 								{ sprintf(
 									// translators: %s: timestamp, e.g. May 27, 2025 11:02 AM
