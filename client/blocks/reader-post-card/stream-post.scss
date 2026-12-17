@@ -11,6 +11,10 @@
 	box-shadow: none;
 	background: transparent;
 
+	&[tabindex="-1"]:focus {
+		outline: none;
+	}
+
 	.reader-post-card__byline {
 		position: relative;
 		align-items: center;
