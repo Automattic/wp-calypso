@@ -67,7 +67,10 @@ interface UseWPCOMDomainSearchCartOptions {
 	freeForFirstYearTlds?: string[];
 	onContinue( cartItems: ContinuedDomainProduct[] ): void;
 	beforeAddDomainToCart?: ( domain: MinimalRequestCartProduct ) => MinimalRequestCartProduct;
-	/** A domain in the cart that the next one added takes the place of. */
+	/**
+	 * A domain in the cart that the next one added takes the place of. Anything else
+	 * in the cart for that domain, such as its email, goes with it.
+	 */
 	domainToReplace?: string;
 }
 

@@ -43,8 +43,8 @@ export function SitePicture( {
 					} ) }
 					sandbox="allow-scripts allow-same-origin"
 					scrolling="no"
-					// @ts-expect-error React 18 has no inert prop. It's a picture of the site, not the site.
-					inert="true"
+					// It's a picture of the site, not the site.
+					inert
 					width={ PAGE_WIDTH }
 					height={ Math.ceil( height / scale ) }
 					style={ { transform: `scale(${ scale })` } }

@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { fetchClaimablePreviewSite } from '@automattic/api-core';
+import { createPreviewSiteGuestLink, fetchClaimablePreviewSite } from '@automattic/api-core';
 import config from '@automattic/calypso-config';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
@@ -11,6 +11,7 @@ import type { ReactNode } from 'react';
 
 vi.mock( '@automattic/api-core', async ( importOriginal ) => ( {
 	...( await importOriginal< typeof import( '@automattic/api-core' ) >() ),
+	createPreviewSiteGuestLink: vi.fn(),
 	fetchClaimablePreviewSite: vi.fn(),
 } ) );
 
@@ -23,19 +24,25 @@ const render = ( ...args: Parameters< typeof usePreviewSite > ) => {
 	} );
 };
 
+const UNLAUNCHED = {
+	ID: 123,
+	name: 'Rise & Shine',
+	URL: 'https://rise.wpcomstaging.com',
+	launch_status: 'unlaunched',
+};
+
 describe( 'usePreviewSite', () => {
 	beforeEach( () => {
 		vi.mocked( fetchClaimablePreviewSite ).mockReset();
+		vi.mocked( createPreviewSiteGuestLink ).mockReset().mockResolvedValue( {
+			guest_url: 'https://rise.wpcomstaging.com/?wpcom_preview_guest=1',
+			expires_at: '',
+		} );
 		config.enable( 'checkout/claim-preview' );
 	} );
 
 	it( 'returns the preview to claim', async () => {
-		vi.mocked( fetchClaimablePreviewSite ).mockResolvedValue( {
-			ID: 123,
-			name: 'Rise & Shine',
-			URL: 'https://rise.wpcomstaging.com',
-			launch_status: 'unlaunched',
-		} );
+		vi.mocked( fetchClaimablePreviewSite ).mockResolvedValue( UNLAUNCHED );
 		const { result } = render( 123 );
 
 		expect( result.current.isLoading ).toBe( true );
@@ -56,6 +63,26 @@ describe( 'usePreviewSite', () => {
 		await waitFor( () => expect( result.current.isLoading ).toBe( false ) );
 		expect( result.current.previewSite ).toBeUndefined();
 	} );
+
+	it( 'does not show, or lead to, a site this browser cannot claim', async () => {
+		vi.mocked( createPreviewSiteGuestLink ).mockRejectedValue( { code: 'preview_site_not_found' } );
+		vi.mocked( fetchClaimablePreviewSite ).mockResolvedValue( UNLAUNCHED );
+		const { result } = render( 123 );
+
+		await waitFor( () => expect( result.current.isLoading ).toBe( false ) );
+		expect( result.current.previewSite ).toBeUndefined();
+	} );
+
+	it.each( [ 'preview_site_not_ready', 'preview_site_rate_limited' ] )(
+		'shows a preview it can claim when there is no guest link: %s',
+		async ( code ) => {
+			vi.mocked( createPreviewSiteGuestLink ).mockRejectedValue( { code } );
+			vi.mocked( fetchClaimablePreviewSite ).mockResolvedValue( UNLAUNCHED );
+			const { result } = render( 123 );
+
+			await waitFor( () => expect( result.current.previewSite?.blogId ).toBe( 123 ) );
+		}
+	);
 
 	it( 'does not offer a launched site, which is no preview', async () => {
 		vi.mocked( fetchClaimablePreviewSite ).mockResolvedValue( {

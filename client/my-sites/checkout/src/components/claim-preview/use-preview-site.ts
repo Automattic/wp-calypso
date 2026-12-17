@@ -14,9 +14,9 @@ export interface PreviewSite {
 }
 
 /**
- * The preview site checkout is claiming. None when the flag is off, or when it can't
- * be read or has already launched: checkout then goes on without showing it, and the claim, which comes
- * before the charge, has the last word.
+ * The preview site checkout is claiming. None when the flag is off, or when this browser
+ * can't claim it, it can't be read or it has already launched: checkout then goes on without
+ * showing it, and the claim, which comes before the charge, has the last word.
  */
 export function usePreviewSite( blogId: number | undefined ): {
 	previewSite: PreviewSite | undefined;
