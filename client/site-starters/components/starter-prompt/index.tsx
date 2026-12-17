@@ -35,19 +35,20 @@ const AI_TOOLS = [
  * The message the AI app starts with. It isn't translated, since it's written for the agent.
  */
 export function getStarterPrompt( slug: string, questions: SiteStarterQuestion[] ): string {
-	const copyStarter = `Use the WordPress.com connector to copy the ${ slug } starter site.`;
 	const labels = getSupportedQuestions( questions )
 		.filter( ( { label } ) => label.trim() )
 		.map( ( { label }, index ) => `${ index + 1 }. ${ label }` );
 
-	if ( ! labels.length ) {
-		return `${ copyStarter } Then, edit the text and images on the site.`;
-	}
+	const ask = labels.length
+		? 'While it copies, use what you already know about me to answer the questions below, and ask me about the rest, up to three at a time.'
+		: 'While it copies, find out what the site is for and what I want to change. Use what you already know about me, and ask me about the rest, up to three questions at a time.';
 
 	return [
-		`${ copyStarter } Then, ask the user the following questions:`,
-		labels.join( '\n' ),
-		'Edit the text and images on the site to fit the answers.',
+		`Use the WordPress.com connector to copy the ${ slug } starter site, and help me make it mine.`,
+		`${ ask } Make them quick to answer, with options to pick from where that makes sense. I can skip any of them, or paste a link or text about me instead. End your message with the questions and wait for my reply.`,
+		'Then edit the text and images to fit my answers. Don’t make up facts about me or my business, and replace sample details I haven’t confirmed with something neutral.',
+		'When you’re done, give me the preview link and tell me how long it will stay up, what you could change next, and how to launch the site when I’m ready.',
+		...( labels.length ? [ 'Questions:', labels.join( '\n' ) ] : [] ),
 	].join( '\n\n' );
 }
 
