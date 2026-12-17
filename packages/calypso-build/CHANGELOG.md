@@ -2,6 +2,7 @@
 
 ## trunk
 
+- Breaking: `transpile` and the webpack config no longer compile syntax down to the browserslist targets, because `@automattic/calypso-babel-config` dropped `@babel/preset-env`. A build whose targets are older than Calypso's needs to add it to its own Babel config. `transpile --cjs` still compiles modules to CommonJS.
 - Changed: Update `sass-embedded` to 1.109.0. Since Sass 1.92.0, a declaration written after a nested rule stays after it in the CSS instead of moving before it, so a plain declaration after a nested media query now overrides the media query. Move such declarations before the nested rule to keep the earlier result. The webpack Sass loader no longer silences the `mixed-decls` deprecation, which no longer exists.
 - Changed: `shouldTranspileDependency` no longer matches the 23 packages it listed besides `calypso/`. Six are no longer installed, and Babel's `preset-env` leaves the rest unchanged for Calypso's browser targets. A build with older targets that relied on it to downlevel those packages needs its own `include`.
 - Removed: The duplicate package check and its `duplicate-package-checker-webpack-plugin` dependency. It only printed warnings, and `DISABLE_DUPLICATE_PACKAGE_CHECK` no longer has any effect.
