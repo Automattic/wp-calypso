@@ -75,6 +75,21 @@ function getPlanSlugForThemes( state, siteId, minimumPlan ) {
 	return findFirstSimilarPlanKey( minimumPlan, { term: requiredTerm } );
 }
 
+/**
+ * Where Get started goes, for a visitor who is signed out or has no site: a WordPress.com theme gets a
+ * site of its own straight away in the try-theme flow, after signing in or up; others go to signup.
+ * @param {Object} state   Global state tree.
+ * @param {string} themeId The theme.
+ * @param {Object} options The theme's options, such as `styleVariationSlug`.
+ * @returns {string} The URL.
+ */
+export function getSignupUrl( state, themeId, options ) {
+	return (
+		getTryThemeUrl( getTheme( state, 'wpcom', themeId ), options?.styleVariationSlug ) ??
+		getThemeSignupUrl( state, themeId, options )
+	);
+}
+
 function getAllThemeOptions( { translate, isFSEActive } ) {
 	const purchase = {
 		label: translate( 'Purchase', {
@@ -388,10 +403,7 @@ function getAllThemeOptions( { translate, isFSEActive } ) {
 	const signup = {
 		label: signupLabel,
 		extendedLabel: signupLabel,
-		// A free theme from WordPress.com gets a site of its own straight away, after signing in or up.
-		getUrl: ( state, themeId, siteId, options ) =>
-			getTryThemeUrl( getTheme( state, 'wpcom', themeId ), options?.styleVariationSlug ) ??
-			getThemeSignupUrl( state, themeId, options ),
+		getUrl: ( state, themeId, siteId, options ) => getSignupUrl( state, themeId, options ),
 		hideForTheme: ( state, themeId, siteId ) => isUserLoggedIn( state ) && siteId,
 	};
 
