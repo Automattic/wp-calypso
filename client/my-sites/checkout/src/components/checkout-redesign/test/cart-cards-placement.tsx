@@ -24,6 +24,7 @@ import {
 } from '../../../test/util';
 import { MockCheckout } from '../../../test/util/mock-checkout';
 import type { CheckoutRedesignVariant } from '../variant';
+import type { User } from '@automattic/api-core';
 import type { SetCart, SitelessCheckoutType } from '@automattic/shopping-cart';
 import type { ComponentType, ReactNode } from 'react';
 
@@ -244,6 +245,7 @@ describe( 'Where the cart cards go', () => {
 						// Left over in the account from another visit.
 						initialCart={ { ...getBasicCart(), products: [ planWithoutDomain ] } }
 						cartKey={ isSignedIn ? 'no-site' : 'no-user' }
+						user={ isSignedIn ? ( { ID: 1, email: 'buyer@example.com' } as User ) : null }
 						useUndefinedSiteId
 						setCart={ setCart }
 						additionalProps={ {
@@ -297,6 +299,11 @@ describe( 'Where the cart cards go', () => {
 					).toHaveLength( 1 )
 				);
 				expect( screen.queryByText( /your plan/i ) ).not.toBeInTheDocument();
+				const legal = container.querySelector( '.checkout-pay-button-footer' );
+				expect( legal ).toHaveTextContent( /By purchasing, you/ );
+				expect( /you create a WordPress.com account/.test( legal?.textContent ?? '' ) ).toBe(
+					! isSignedIn
+				);
 
 				const sentProducts = setCart.mock.calls.flatMap( ( [ , cart ] ) => cart.products );
 				expect( new Set( sentProducts.map( ( { meta } ) => meta ) ) ).toEqual(
