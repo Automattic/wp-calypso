@@ -19,6 +19,7 @@ import { JPC_A4A_PATH, JPC_PATH_PLANS } from '../constants';
 import { OFFER_RESET_FLOW_TYPES } from '../flow-types';
 import {
 	clearAuthApproval,
+	getPersistedAuthApproval,
 	isAuthApprovalPersisted,
 	isCalypsoStartedConnection,
 	persistAuthApproval,
@@ -1304,6 +1305,7 @@ describe( 'JetpackAuthorize', () => {
 		const OTHER_EMAIL = 'someone@example.com';
 		const unverifiedUser = { ...DEFAULT_PROPS.user, email_verified: false };
 		const otherUser = { ...DEFAULT_PROPS.user, email: OTHER_EMAIL };
+		const unverifiedOtherUser = { ...otherUser, email_verified: false };
 		const flows = [
 			[ 'the default screen', DEFAULT_PROPS.authQuery, {}, 'Approve' ],
 			[
@@ -1363,6 +1365,12 @@ describe( 'JetpackAuthorize', () => {
 
 				await userEvent.click( approve );
 				expect( authorize ).toHaveBeenCalledTimes( 1 );
+				expect( authorize ).toHaveBeenCalledWith(
+					expect.objectContaining( { account_confirmed: true } )
+				);
+				expect( getPersistedAuthApproval( CLIENT_ID, STATE, USERNAME ) ).toEqual( {
+					accountConfirmed: true,
+				} );
 			}
 		);
 
@@ -1379,6 +1387,12 @@ describe( 'JetpackAuthorize', () => {
 			expect( confirmation() ).not.toBeInTheDocument();
 			await userEvent.click( screen.getByRole( 'button', { name: 'Approve' } ) );
 			expect( authorize ).toHaveBeenCalledTimes( 1 );
+			expect( authorize ).toHaveBeenCalledWith(
+				expect.objectContaining( { account_confirmed: false } )
+			);
+			expect( getPersistedAuthApproval( CLIENT_ID, STATE, USERNAME ) ).toEqual( {
+				accountConfirmed: false,
+			} );
 		} );
 
 		test.each( [
@@ -1472,11 +1486,14 @@ describe( 'JetpackAuthorize', () => {
 			const props = {
 				...DEFAULT_PROPS,
 				authorize: vi.fn(),
-				user: { ...otherUser, email_verified: false },
+				user: unverifiedOtherUser,
 			};
 
 			const { rerender } = renderWithRedux( <JetpackAuthorize { ...props } /> );
 			expect( props.authorize ).toHaveBeenCalledTimes( 1 );
+			expect( props.authorize ).toHaveBeenCalledWith(
+				expect.objectContaining( { account_confirmed: false } )
+			);
 			expect( confirmation() ).not.toBeInTheDocument();
 
 			rerender(
@@ -1486,6 +1503,47 @@ describe( 'JetpackAuthorize', () => {
 				/>
 			);
 			expect( confirmation() ).not.toBeInTheDocument();
+		} );
+
+		test( '"Try again" keeps the tick after the recorded approval expired', async () => {
+			const { rerender } = renderWithRedux(
+				<JetpackAuthorize { ...DEFAULT_PROPS } user={ unverifiedOtherUser } />
+			);
+			await userEvent.click( confirmation() );
+
+			clearAuthApproval();
+			rerender(
+				<JetpackAuthorize
+					{ ...DEFAULT_PROPS }
+					user={ unverifiedOtherUser }
+					authorizationData={ {
+						...DEFAULT_PROPS.authorizationData,
+						authorizeError: { message: 'expired_secret' },
+					} }
+					hasExpiredSecretError
+				/>
+			);
+			await userEvent.click( screen.getByRole( 'button', { name: 'Try again' } ) );
+
+			expect( getPersistedAuthApproval( CLIENT_ID, STATE, USERNAME ) ).toEqual( {
+				accountConfirmed: true,
+			} );
+		} );
+
+		test( 'auto-approval sends the confirmation the approval carries, e.g. after signup', () => {
+			persistAuthApproval( CLIENT_ID, STATE, USERNAME, true );
+			const authorize = vi.fn();
+			renderWithRedux(
+				<JetpackAuthorize
+					{ ...DEFAULT_PROPS }
+					authorize={ authorize }
+					user={ unverifiedOtherUser }
+				/>
+			);
+
+			expect( authorize ).toHaveBeenCalledWith(
+				expect.objectContaining( { account_confirmed: true } )
+			);
 		} );
 
 		test.each( [
