@@ -1,5 +1,10 @@
 import { createRequestCartProduct } from '@automattic/shopping-cart';
 import { useCallback, useRef, useState } from 'react';
+import {
+	forgetDomainSignupCart,
+	readDomainSignupCart,
+	saveDomainSignupCart,
+} from 'calypso/lib/domain-signup-cart';
 import { hasSignupProducts } from './signup-plans';
 import type { RequestCartProduct, ResponseCart } from '@automattic/shopping-cart';
 
@@ -107,18 +112,24 @@ function isReturningToPage() {
  */
 export function useSignupCartMemory( {
 	isEnabled,
+	isDomainSignup = false,
 	productAlias,
 	isUserComingFromLoginForm,
 }: {
 	/** Whether this is single-page signup. Anything else reads and saves nothing. */
 	isEnabled: boolean;
+	isDomainSignup?: boolean;
 	productAlias: string | null | undefined;
 	/** Whether checkout opened from its sign-in link (`flow=coming_from_login`). */
 	isUserComingFromLoginForm: boolean;
 } ) {
-	const alias = isEnabled ? productAlias : undefined;
+	const entryKey = isDomainSignup ? 'domains' : productAlias;
+	const alias = isEnabled ? entryKey : undefined;
+	const [ domainCart ] = useState( () =>
+		isEnabled && isDomainSignup ? readDomainSignupCart() : undefined
+	);
 	const [ savedCart ] = useState( () =>
-		alias && ( isUserComingFromLoginForm || isReturningToPage() )
+		! isDomainSignup && alias && ( isUserComingFromLoginForm || isReturningToPage() )
 			? readSavedCart( alias )
 			: undefined
 	);
@@ -127,20 +138,32 @@ export function useSignupCartMemory( {
 	const rememberCart = useCallback(
 		( responseCart: ResponseCart ) => {
 			if ( alias && ! isForgotten.current ) {
-				saveCart( alias, responseCart );
+				if ( isDomainSignup ) {
+					saveDomainSignupCart(
+						responseCart.products,
+						responseCart.is_coupon_applied ? responseCart.coupon : ''
+					);
+				} else {
+					saveCart( alias, responseCart );
+				}
 			}
 		},
-		[ alias ]
+		[ alias, isDomainSignup ]
 	);
 	const forgetCart = useCallback( () => {
 		if ( alias ) {
 			isForgotten.current = true;
-			forgetSavedCart();
+			if ( isDomainSignup ) {
+				forgetDomainSignupCart();
+			} else {
+				forgetSavedCart();
+			}
 		}
-	}, [ alias ] );
+	}, [ alias, isDomainSignup ] );
 
+	const planCart = alias === savedCart?.productAlias ? savedCart : undefined;
 	return {
-		savedCart: alias === savedCart?.productAlias ? savedCart : undefined,
+		savedCart: isDomainSignup ? domainCart : planCart,
 		rememberCart,
 		forgetCart,
 	};

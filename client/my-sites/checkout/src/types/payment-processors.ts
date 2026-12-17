@@ -51,6 +51,7 @@ export interface PaymentProcessorOptions extends CheckoutReturnUrls {
 	 * saved none. Without either, the server sets up the site itself.
 	 */
 	defaultSiteParams?: NewSiteParams;
+	shouldCreateSite?: boolean;
 	contactDetails: ManagedContactDetails | undefined;
 	recaptchaClientId?: number;
 	/**

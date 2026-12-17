@@ -34,6 +34,25 @@ function renderPrepareProducts( {
 }
 
 describe( 'usePrepareProductsForCart for WordPress.com siteless checkout', () => {
+	it( 'leaves domain signup preparation to its tab handoff, ignoring legacy storage', () => {
+		window.localStorage.setItem( 'shoppingCart', 'not json' );
+		const { result } = renderHook( () =>
+			usePrepareProductsForCart( {
+				cartKey: 'no-user',
+				productAliasFromUrl: undefined,
+				purchaseId: undefined,
+				sitelessCheckoutType: 'domainonly',
+				isLoggedOutCart: true,
+				skipProducts: true,
+			} )
+		);
+		expect( result.current ).toMatchObject( {
+			isLoading: false,
+			error: null,
+			productsForCart: [],
+		} );
+		window.localStorage.removeItem( 'shoppingCart' );
+	} );
 	it( 'builds the cart from the URL slug rather than from localStorage', () => {
 		const { result } = renderPrepareProducts( {
 			productAliasFromUrl: 'personal-bundle',

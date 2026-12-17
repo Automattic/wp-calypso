@@ -26,6 +26,7 @@ export {
 	getCheckoutRedesignClassName,
 	getCheckoutRedesignIdeas,
 	getRequestedSignupPlan,
+	isRequestedDomainSignup,
 	isEligibleForCheckoutRedesign,
 } from './variant';
 export type {

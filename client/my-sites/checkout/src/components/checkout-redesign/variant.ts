@@ -1,4 +1,5 @@
 import config from '@automattic/calypso-config';
+import { hasDomainSignupProducts } from 'calypso/lib/domain-signup-cart';
 import { getSignupPlan, hasSignupProducts } from './signup-plans';
 import type { CartKey, ResponseCart, SitelessCheckoutType } from '@automattic/shopping-cart';
 
@@ -22,6 +23,7 @@ export function canPreviewGiftsAndRenewals( search: string ): boolean {
 	return (
 		variant !== null &&
 		variant !== 'single_page_signup' &&
+		variant !== 'single_page_signup_domains' &&
 		config.isEnabled( CHECKOUT_REDESIGN_QA_FLAG ) &&
 		new URLSearchParams( search ).get( CHECKOUT_REDESIGN_QA_QUERY_ARG ) === '1'
 	);
@@ -71,6 +73,11 @@ export function getRequestedCheckoutRedesignVariant(
 	const values = new URLSearchParams( search ).getAll( CHECKOUT_REDESIGN_QUERY_ARG );
 	const value = values[ 0 ];
 	if ( value === 'signup' ) {
+		if ( new URLSearchParams( search ).get( 'isDomainOnly' ) === '1' ) {
+			return values.length === 1 && config.isEnabled( DOMAIN_SIGNUP_FLAG )
+				? 'single_page_signup_domains'
+				: null;
+		}
 		return values.length === 1 && canPreviewSignup() ? 'single_page_signup' : null;
 	}
 	if ( ! config.isEnabled( CHECKOUT_REDESIGN_FLAG ) || config( 'env_id' ) === 'production' ) {
@@ -100,7 +107,7 @@ export function getCheckoutRedesignPreview( search: string ): CheckoutRedesignPr
 
 // Cart preparation runs before the server can confirm the contents of the cart.
 // Signed in or out, it's the cart for no site, not a site's.
-export function getRequestedSignupPlan( request: {
+type SignupRequest = {
 	preview: CheckoutRedesignPreview | null;
 	cartKey: CartKey;
 	sitelessCheckoutType?: SitelessCheckoutType;
@@ -111,7 +118,25 @@ export function getRequestedSignupPlan( request: {
 	isGravatarDomain: boolean;
 	isWooMobileApp: boolean;
 	signupFlowName?: string | null;
-} ) {
+};
+
+export function isRequestedDomainSignup( request: SignupRequest ): boolean {
+	return (
+		request.preview?.variant === 'single_page_signup_domains' &&
+		config.isEnabled( DOMAIN_SIGNUP_FLAG ) &&
+		request.sitelessCheckoutType === 'domainonly' &&
+		typeof request.cartKey !== 'number' &&
+		! request.productAlias &&
+		! request.purchaseId &&
+		! request.isGiftPurchase &&
+		! request.isJetpackNotAtomic &&
+		! request.isGravatarDomain &&
+		! request.isWooMobileApp &&
+		( ! request.signupFlowName || request.signupFlowName === 'domain' )
+	);
+}
+
+export function getRequestedSignupPlan( request: SignupRequest ) {
 	if ( request.preview?.variant !== 'single_page_signup' || ! canPreviewSignup() ) {
 		return undefined;
 	}
@@ -180,7 +205,16 @@ export function isEligibleForCheckoutRedesign( {
 	if ( signupFlowName === 'copy-site' || signupFlowName === 'onboarding-pm' ) {
 		return false;
 	}
-	if ( previewVariant === 'single_page_signup' ) {
+	if ( previewVariant === 'single_page_signup_domains' ) {
+		if (
+			! config.isEnabled( DOMAIN_SIGNUP_FLAG ) ||
+			sitelessCheckoutType !== 'domainonly' ||
+			( signupFlowName && signupFlowName !== 'domain' ) ||
+			! hasDomainSignupProducts( responseCart.products )
+		) {
+			return false;
+		}
+	} else if ( previewVariant === 'single_page_signup' ) {
 		if (
 			sitelessCheckoutType !== 'unified' ||
 			signupFlowName ||
@@ -203,7 +237,11 @@ export function isEligibleForCheckoutRedesign( {
 	if ( hasBundle || mergeable.length > 1 ) {
 		return false;
 	}
-	if ( includeGiftsAndRenewals && previewVariant !== 'single_page_signup' ) {
+	if (
+		includeGiftsAndRenewals &&
+		previewVariant !== 'single_page_signup' &&
+		previewVariant !== 'single_page_signup_domains'
+	) {
 		return true;
 	}
 	if ( responseCart.is_gift_purchase ) {
@@ -330,6 +368,7 @@ const EXPERIMENT_IDEAS = {
 const SIGNUP_IDEAS = {
 	...EXPERIMENT_IDEAS.faster_to_pay,
 	hasSummaryRows: true,
+	// Pay is there in its place, with the total on it.
 	hasPinnedTotals: false,
 	isSignup: true,
 };

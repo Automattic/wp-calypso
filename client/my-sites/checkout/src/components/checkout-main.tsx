@@ -1,5 +1,6 @@
 import { useStripe } from '@automattic/calypso-stripe';
 import colorStudio from '@automattic/color-studio';
+import { Button } from '@automattic/components';
 import { CheckoutProvider, checkoutTheme } from '@automattic/composite-checkout';
 import { Step } from '@automattic/onboarding';
 import { useShoppingCart } from '@automattic/shopping-cart';
@@ -89,6 +90,7 @@ import {
 	getCheckoutRedesignIdeas,
 	getCheckoutRedesignTheme,
 	getRequestedSignupPlan,
+	isRequestedDomainSignup,
 	getSignupSiteParams,
 	isEligibleForCheckoutRedesign,
 	paymentErrorStore,
@@ -305,13 +307,24 @@ export default function CheckoutMain( {
 		purchaseId,
 		isGiftPurchase,
 	} );
+	const domainSignupRequested = isRequestedDomainSignup( {
+		...checkoutContext,
+		preview: checkoutRedesignPreview,
+		cartKey,
+		sitelessCheckoutType,
+		productAlias: productAliasFromUrl,
+		purchaseId,
+		isGiftPurchase,
+	} );
 	const preview =
-		checkoutRedesignPreview?.variant === 'single_page_signup' && ! signupPlan
+		( checkoutRedesignPreview?.variant === 'single_page_signup' && ! signupPlan ) ||
+		( checkoutRedesignPreview?.variant === 'single_page_signup_domains' && ! domainSignupRequested )
 			? null
 			: checkoutRedesignPreview;
 
 	const { savedCart, rememberCart, forgetCart } = useSignupCartMemory( {
-		isEnabled: !! signupPlan,
+		isEnabled: !! signupPlan || domainSignupRequested,
+		isDomainSignup: domainSignupRequested,
 		productAlias: productAliasFromUrl,
 		isUserComingFromLoginForm: !! isUserComingFromLoginForm,
 	} );
@@ -324,6 +337,7 @@ export default function CheckoutMain( {
 	} = usePrepareProductsForCart( {
 		cartKey,
 		productAliasFromUrl: signupPlan?.product ?? productAliasFromUrl,
+		skipProducts: domainSignupRequested,
 		purchaseId,
 		sitelessCheckoutType,
 		isLoggedOutCart,
@@ -364,7 +378,9 @@ export default function CheckoutMain( {
 		isCartPendingUpdate,
 		productsForCart,
 		areCartProductsPreparing,
-		couponCodeFromUrl: savedCart?.coupon || couponCodeFromUrl,
+		couponCodeFromUrl:
+			domainSignupRequested && ! savedCart ? undefined : savedCart?.coupon || couponCodeFromUrl,
+		replaceInitialProducts: domainSignupRequested,
 		applyCoupon,
 		addProductsToCart,
 		addingRenewals,
@@ -422,7 +438,7 @@ export default function CheckoutMain( {
 	// post-checkout page decided by `getThankYouUrl` and therefore must be
 	// passed the post-checkout URL before the transaction begins.
 	const getThankYouUrlBase = useGetThankYouUrl( {
-		siteSlug: updatedSiteSlug,
+		siteSlug: domainSignupRequested ? 'no-site' : updatedSiteSlug,
 		siteId,
 		redirectTo,
 		purchaseId,
@@ -508,8 +524,17 @@ export default function CheckoutMain( {
 	// Leaving single-page signup, by Back or by emptying the cart, goes to the
 	// pricing page. Set from the address, not the arm, which an empty cart ends.
 	useMarkSignupCheckout( !! signupPlan );
+	const leaveAfterRemovingProduct = useCallback(
+		( request: CheckoutLeaveRequest ) => {
+			if ( domainSignupRequested && request.hasClearedCart ) {
+				forgetCart();
+			}
+			onLeave( request );
+		},
+		[ domainSignupRequested, forgetCart, onLeave ]
+	);
 	const { isRemovingProductFromCart, removeProductFromCartAndMaybeRedirect } =
-		useRemoveFromCartAndRedirect( cartKey, onLeave );
+		useRemoveFromCartAndRedirect( cartKey, leaveAfterRemovingProduct );
 
 	const isForBusiness = responseCart?.tax?.location?.is_for_business ?? false;
 
@@ -553,12 +578,16 @@ export default function CheckoutMain( {
 			} ),
 	} );
 	const checkoutRedesignVariant = checkoutRedesign.variant;
-	const isSignup = checkoutRedesignVariant === 'single_page_signup';
+	const isDomainSignup = checkoutRedesignVariant === 'single_page_signup_domains';
+	const isSignup = checkoutRedesignVariant === 'single_page_signup' || isDomainSignup;
 	// The arm waits for the cart. Until then a signup address already gets
 	// signup's loading screen; if the cart turns out not to fit, control takes over.
+	const requestedSignupVariant = domainSignupRequested
+		? 'single_page_signup_domains'
+		: 'single_page_signup';
 	const shownVariant =
-		signupPlan && checkoutRedesign.source === 'pending'
-			? 'single_page_signup'
+		( signupPlan || domainSignupRequested ) && checkoutRedesign.source === 'pending'
+			? requestedSignupVariant
 			: checkoutRedesignVariant;
 	const canSaveCart =
 		isSignup &&
@@ -679,8 +708,11 @@ export default function CheckoutMain( {
 			siteId: claimPreviewId ?? ( isSignup ? createdSiteId : undefined ) ?? updatedSiteId,
 			onSiteCreated: setCreatedSiteId,
 			...( isSignup && {
-				defaultSiteParams: getSignupSiteParams( String( translate( 'My Site' ) ) ),
-				onAccountCreated: recordSignupRegistration,
+				shouldCreateSite: ! isDomainSignup,
+				defaultSiteParams: isDomainSignup
+					? undefined
+					: getSignupSiteParams( String( translate( 'My Site' ) ) ),
+				onAccountCreated: ( account ) => recordSignupRegistration( { ...account, isDomainSignup } ),
 			} ),
 			siteSlug: updatedSiteSlug,
 			stripeConfiguration,
@@ -702,6 +734,7 @@ export default function CheckoutMain( {
 			responseCart,
 			wpcomGiftDetails,
 			isSignup,
+			isDomainSignup,
 			createdSiteId,
 			translate,
 			updatedSiteId,
@@ -954,7 +987,7 @@ export default function CheckoutMain( {
 		( args: PaymentEventCallbackArguments ) => {
 			if ( isSignup ) {
 				forgetCart();
-				rememberSignupPurchase( { isNewUser: createUserAndSiteBeforeTransaction } );
+				rememberSignupPurchase( { isNewUser: createUserAndSiteBeforeTransaction, isDomainSignup } );
 			}
 			onPaymentSubmittedAndProcessing?.( args );
 			recordTracksEvent( 'calypso_checkout_composite_step_complete', {
@@ -962,7 +995,13 @@ export default function CheckoutMain( {
 				step_name: 'payment-method-step',
 			} );
 		},
-		[ isSignup, forgetCart, createUserAndSiteBeforeTransaction, onPaymentSubmittedAndProcessing ]
+		[
+			isSignup,
+			isDomainSignup,
+			forgetCart,
+			createUserAndSiteBeforeTransaction,
+			onPaymentSubmittedAndProcessing,
+		]
 	);
 
 	const handlePaymentError = useCallback(
@@ -1008,13 +1047,13 @@ export default function CheckoutMain( {
 
 	const handlePaymentRedirect = useCallback( () => {
 		if ( isSignup ) {
-			rememberSignupPurchase( { isNewUser: createUserAndSiteBeforeTransaction } );
+			rememberSignupPurchase( { isNewUser: createUserAndSiteBeforeTransaction, isDomainSignup } );
 		}
 		notices.showNotice( {
 			status: 'info',
 			content: translate( 'Redirecting to payment partner…' ),
 		} );
-	}, [ isSignup, createUserAndSiteBeforeTransaction, notices, translate ] );
+	}, [ isSignup, isDomainSignup, createUserAndSiteBeforeTransaction, notices, translate ] );
 
 	const initiallySelectedPaymentMethodId = getInitiallySelectedPaymentMethodId(
 		responseCart,
@@ -1030,6 +1069,17 @@ export default function CheckoutMain( {
 		} ),
 		[]
 	);
+
+	if ( domainSignupRequested && ! savedCart ) {
+		return (
+			<div className="checkout__empty-cart">
+				<p>{ translate( 'Choose a domain to continue to checkout.' ) }</p>
+				<Button primary onClick={ () => onLeave( { hasClearedCart: false } ) }>
+					{ translate( 'Back to domain search' ) }
+				</Button>
+			</div>
+		);
+	}
 
 	return (
 		<CheckoutHostProvider

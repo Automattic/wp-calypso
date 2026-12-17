@@ -53,6 +53,7 @@ export default function usePrepareProductsForCart( {
 	source,
 	aiSessionId,
 	isGiftPurchase,
+	skipProducts = false,
 }: {
 	cartKey: CartKey;
 	productAliasFromUrl: string | null | undefined;
@@ -65,6 +66,7 @@ export default function usePrepareProductsForCart( {
 	source?: string;
 	aiSessionId?: string;
 	isGiftPurchase?: boolean;
+	skipProducts?: boolean;
 } ): PreparedProductsForCart {
 	const [ state, dispatch ] = useReducer( preparedProductsReducer, initialPreparedProductsState );
 
@@ -87,15 +89,17 @@ export default function usePrepareProductsForCart( {
 		);
 	}
 
-	const addHandler = chooseAddHandler( {
-		isLoading: state.isLoading,
-		originalPurchaseId,
-		productAliasFromUrl,
-		sitelessCheckoutType,
-		isLoggedOutCart,
-		isNoSiteCart,
-		isGiftPurchase,
-	} );
+	const addHandler = skipProducts
+		? 'doNotAdd'
+		: chooseAddHandler( {
+				isLoading: state.isLoading,
+				originalPurchaseId,
+				productAliasFromUrl,
+				sitelessCheckoutType,
+				isLoggedOutCart,
+				isNoSiteCart,
+				isGiftPurchase,
+			} );
 	debug( 'isLoading', state.isLoading );
 	debug( 'handler is', addHandler );
 

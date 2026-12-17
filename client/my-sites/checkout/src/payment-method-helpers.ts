@@ -54,6 +54,7 @@ export async function createAccount( {
 	email,
 	siteId,
 	defaultSiteParams,
+	shouldCreateSite = true,
 	recaptchaClientId,
 }: {
 	signupFlowName: string;
@@ -61,15 +62,18 @@ export async function createAccount( {
 	siteId: number | undefined;
 	/** Used when the flow before checkout saved no `siteParams`. */
 	defaultSiteParams?: NewSiteParams;
+	shouldCreateSite?: boolean;
 	recaptchaClientId: number | undefined;
 } ): Promise< NewUserResponse > {
 	let newSiteParams;
 	try {
-		newSiteParams = JSON.parse( window.localStorage.getItem( 'siteParams' ) || '{}' );
+		newSiteParams = shouldCreateSite
+			? JSON.parse( window.localStorage.getItem( 'siteParams' ) || '{}' )
+			: undefined;
 	} catch ( err ) {
 		newSiteParams = {};
 	}
-	if ( defaultSiteParams && ! Object.keys( newSiteParams ?? {} ).length ) {
+	if ( shouldCreateSite && defaultSiteParams && ! Object.keys( newSiteParams ?? {} ).length ) {
 		newSiteParams = defaultSiteParams;
 	}
 
@@ -115,7 +119,7 @@ export async function createAccount( {
 			signup_flow_name: signupFlowName,
 			validate: false,
 			new_site_params: newSiteParams,
-			should_create_site: ! siteId,
+			should_create_site: shouldCreateSite && ! siteId,
 			locale: getLocaleSlug(),
 			client_id: config( 'wpcom_signup_id' ),
 			client_secret: config( 'wpcom_signup_key' ),

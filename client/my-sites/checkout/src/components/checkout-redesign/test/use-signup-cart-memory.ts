@@ -3,6 +3,7 @@
  */
 import { getEmptyResponseCart } from '@automattic/shopping-cart';
 import { renderHook } from '@testing-library/react';
+import { saveDomainSignupCart } from 'calypso/lib/domain-signup-cart';
 import { domainProduct, planWithoutDomain } from '../../../test/util';
 import { useSignupCartMemory } from '../use-signup-cart-memory';
 import type { ResponseCart, ResponseCartProduct } from '@automattic/shopping-cart';
@@ -150,5 +151,43 @@ describe( 'useSignupCartMemory', () => {
 	] )( 'ignores a damaged cart: %s', ( stored ) => {
 		window.sessionStorage.setItem( 'checkout-redesign-signup-cart', stored );
 		expect( open().savedCart ).toBeUndefined();
+	} );
+} );
+
+describe( 'domain signup cart memory', () => {
+	const openDomains = ( isUserComingFromLoginForm = false ) =>
+		renderHook( () =>
+			useSignupCartMemory( {
+				isEnabled: true,
+				isDomainSignup: true,
+				productAlias: undefined,
+				isUserComingFromLoginForm,
+			} )
+		).result.current;
+	it( 'restores the handoff on a first visit and when signing in, with multiple domain terms and the coupon', () => {
+		navigationType = 'navigate';
+		const products = [
+			{ ...domainProduct, volume: 2 },
+			{ ...domainProduct, meta: 'another.com', volume: 3 },
+		];
+		saveDomainSignupCart( products, 'SALE' );
+		expect( openDomains().savedCart ).toMatchObject( {
+			products: [
+				{ meta: domainProduct.meta, volume: 2 },
+				{ meta: 'another.com', volume: 3 },
+			],
+			coupon: 'SALE',
+		} );
+		expect( openDomains( true ).savedCart?.products ).toHaveLength( 2 );
+	} );
+	it( 'forgets the last removal and prevents a later save from reviving a purchase', () => {
+		const memory = openDomains();
+		memory.rememberCart( cartOf( [ domainProduct ] ) );
+		expect( openDomains().savedCart?.products ).toHaveLength( 1 );
+		memory.rememberCart( cartOf( [] ) );
+		expect( openDomains().savedCart ).toBeUndefined();
+		memory.forgetCart();
+		memory.rememberCart( cartOf( [ domainProduct ] ) );
+		expect( openDomains().savedCart ).toBeUndefined();
 	} );
 } );

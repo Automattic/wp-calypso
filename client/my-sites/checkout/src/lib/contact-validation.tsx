@@ -18,6 +18,7 @@ import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { getLocaleSlug } from 'calypso/lib/i18n-utils';
 import { login } from 'calypso/lib/paths';
 import { addQueryArgs } from 'calypso/lib/route';
+import { getCheckoutRedesignPreview } from '../components/checkout-redesign/variant';
 import {
 	isCompleteAndValid,
 	prepareDomainContactValidationRequest,
@@ -54,12 +55,17 @@ const getEmailTakenLoginRedirectMessage = (
 	// once they are logged in to complete the process. The flow for them is
 	// checkout -> login -> checkout.
 	const currentURLQueryParameters = Object.fromEntries( new URL( href ).searchParams.entries() );
+	const isDomainSignup =
+		getCheckoutRedesignPreview( new URL( href ).search )?.variant === 'single_page_signup_domains';
+	if ( isDomainSignup ) {
+		delete currentURLQueryParameters.cart;
+	}
 	const redirectTo = addQueryArgs(
 		{
 			...currentURLQueryParameters,
 			// For /checkout/no-site, ensure cart=no-user is present so that post-login product
 			// loading from localStorage works (needed by the onboarding-registrationless flow).
-			...( pathname.includes( '/checkout/no-site' ) && { cart: 'no-user' } ),
+			...( pathname.includes( '/checkout/no-site' ) && ! isDomainSignup && { cart: 'no-user' } ),
 			flow: 'coming_from_login',
 		},
 		pathname

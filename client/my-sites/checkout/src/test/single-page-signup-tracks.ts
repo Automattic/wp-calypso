@@ -33,6 +33,44 @@ beforeEach( () => {
 	window.sessionStorage.clear();
 } );
 
+it.each( [ true, false ] )( 'records domain signup for a new account: %s', ( isNewUser ) => {
+	const domainReceipt = {
+		...receipt,
+		checkout_type: 'domain-only',
+		items: receipt.items.slice( 1 ),
+	};
+	rememberSignupPurchase( { isNewUser, isDomainSignup: true } );
+	recordSignupComplete( domainReceipt );
+	recordSignupComplete( domainReceipt );
+	expect( recordTracksEvent ).toHaveBeenCalledTimes( 1 );
+	expect( recordTracksEvent ).toHaveBeenCalledWith(
+		'calypso_signup_complete',
+		expect.objectContaining( {
+			flow: 'single-page-signup-domains',
+			checkout_variant: 'single_page_signup_domains',
+			is_new_user: isNewUser,
+			is_new_site: false,
+			domain_count: 1,
+		} )
+	);
+} );
+
+it( 'identifies a domain signup account once across retries', () => {
+	const account = {
+		userId: 43,
+		username: 'domainbuyer',
+		email: 'b@example.com',
+		isDomainSignup: true,
+	};
+	recordSignupRegistration( account );
+	recordSignupRegistration( account );
+	expect( identifyUser ).toHaveBeenCalledTimes( 1 );
+	expect( recordTracksEvent ).toHaveBeenCalledWith(
+		'calypso_user_registration_complete',
+		expect.objectContaining( { flow: 'single-page-signup-domains' } )
+	);
+} );
+
 it( 'identifies the new user and records the registration once', () => {
 	const account = { userId: 42, username: 'quietharbor', email: 'a@example.com' };
 	recordSignupRegistration( account );

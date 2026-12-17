@@ -1,10 +1,12 @@
 import { identifyUser } from '@automattic/calypso-analytics';
 import { resolveDeviceTypeByViewPort } from '@automattic/viewport';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
+import { forgetDomainSignupCart } from 'calypso/lib/domain-signup-cart';
 import type { Receipt } from '@automattic/api-core';
 
 /** The flow single-page signup reports, as its sites' `site_creation_flow` says. */
 const FLOW = 'single-page-signup';
+const DOMAIN_FLOW = 'single-page-signup-domains';
 
 const PURCHASE_KEY = 'checkout-single-page-signup-purchase';
 
@@ -14,9 +16,19 @@ const recordedUserIds = new Set< number >();
  * Tells the pending page, which can load after a redirect, that this tab paid in
  * single-page signup, and whether checkout created the buyer's account.
  */
-export function rememberSignupPurchase( { isNewUser }: { isNewUser: boolean } ) {
+export function rememberSignupPurchase( {
+	isNewUser,
+	isDomainSignup = false,
+}: {
+	isNewUser: boolean;
+	isDomainSignup?: boolean;
+} ) {
 	try {
-		window.sessionStorage.setItem( PURCHASE_KEY, isNewUser ? 'new-user' : 'existing-user' );
+		const purchase = isNewUser ? 'new-user' : 'existing-user';
+		window.sessionStorage.setItem(
+			PURCHASE_KEY,
+			isDomainSignup ? `domains-${ purchase }` : purchase
+		);
 	} catch {}
 }
 
@@ -45,10 +57,12 @@ export function recordSignupRegistration( {
 	userId,
 	username,
 	email,
+	isDomainSignup = false,
 }: {
 	userId: number;
 	username: string;
 	email: string;
+	isDomainSignup?: boolean;
 } ) {
 	if ( recordedUserIds.has( userId ) ) {
 		return;
@@ -56,7 +70,7 @@ export function recordSignupRegistration( {
 	recordedUserIds.add( userId );
 	identifyUser( { ID: userId, username, email } );
 	recordTracksEvent( 'calypso_user_registration_complete', {
-		flow: FLOW,
+		flow: isDomainSignup ? DOMAIN_FLOW : FLOW,
 		type: 'passwordless',
 		device: resolveDeviceTypeByViewPort(),
 	} );
@@ -70,7 +84,30 @@ export function recordSignupRegistration( {
  */
 export function recordSignupComplete( receipt: Receipt ) {
 	const purchase = getSignupPurchase();
-	const isNewUser = purchase === 'new-user';
+	const isDomainSignup = purchase === 'domains-new-user' || purchase === 'domains-existing-user';
+	const isNewUser = purchase === 'new-user' || purchase === 'domains-new-user';
+	if ( isDomainSignup ) {
+		const domains = receipt.items.filter( ( item ) => item.is_domain_registration );
+		if ( ! domains.length || receipt.items.some( ( item ) => item.is_plan ) ) {
+			return;
+		}
+		forgetSignupPurchase();
+		forgetDomainSignupCart();
+		recordTracksEvent( 'calypso_signup_complete', {
+			flow: DOMAIN_FLOW,
+			checkout_variant: 'single_page_signup_domains',
+			blog_id: domains[ 0 ].site_id || undefined,
+			is_new_user: isNewUser,
+			is_new_site: false,
+			has_cart_items: true,
+			domain_product_slug: domains[ 0 ].wpcom_product_slug,
+			domain_count: domains.length,
+			intent: DOMAIN_FLOW,
+			starting_point: DOMAIN_FLOW,
+			framework: 'checkout',
+		} );
+		return;
+	}
 	// A new account's site exists before the payment, so its receipt isn't 'unified'.
 	if ( ! purchase || ( ! isNewUser && receipt.checkout_type !== 'unified' ) ) {
 		return;
