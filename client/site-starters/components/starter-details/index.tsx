@@ -5,7 +5,7 @@ import { Button } from '@wordpress/components';
 import { useMediaQuery } from '@wordpress/compose';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { arrowLeft, fullscreen, Icon, wordpress } from '@wordpress/icons';
+import { arrowLeft, fullscreen, Icon } from '@wordpress/icons';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { LocalizedLink } from 'calypso/my-sites/patterns/components/localized-link';
@@ -274,19 +274,23 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 											'Open this starter in your AI app and tell it what you’d like to change.'
 										) }
 									</p>
-									<StarterPrompt slug={ slug } questions={ starter.questions } />
+									<StarterPrompt
+										className="site-starter-details__ai"
+										slug={ slug }
+										questions={ starter.questions }
+									/>
 								</div>
 							) }
 							{ hasQuestions && (
 								<Button
 									__next40pxDefaultSize
 									className="site-starter-details__customize-toggle"
-									variant={ showFields ? 'tertiary' : 'primary' }
+									variant={ showFields ? 'tertiary' : 'secondary' }
 									aria-haspopup={ isMobile ? 'dialog' : undefined }
 									onClick={ showFields ? closeCustomization : openCustomization }
 								>
-									<Icon icon={ showFields ? arrowLeft : wordpress } size={ 22 } />
-									{ showFields ? __( 'Back to options' ) : __( 'Build on WordPress.com' ) }
+									{ showFields && <Icon icon={ arrowLeft } size={ 22 } /> }
+									{ showFields ? __( 'Back to options' ) : __( 'Start with this design' ) }
 								</Button>
 							) }
 							{ showFields && (
@@ -296,10 +300,11 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 								</>
 							) }
 							{ ! hasQuestions && (
-								<StarterActions className="site-starter-details__customize-toggle" slug={ slug }>
-									<Icon icon={ wordpress } size={ 22 } />
-									{ __( 'Build on WordPress.com' ) }
-								</StarterActions>
+								<StarterActions
+									className="site-starter-details__customize-toggle"
+									variant="secondary"
+									slug={ slug }
+								/>
 							) }
 						</div>
 					</aside>
