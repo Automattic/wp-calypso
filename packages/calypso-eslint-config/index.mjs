@@ -77,12 +77,12 @@ export const restrictedSyntax = [
 			'`using` declarations break in Safari. Release the resource in a `finally` block instead.',
 	},
 	{
-		selector: 'Literal[regex.pattern=/\\(\\?([ims]+(-[ims]*)?|-[ims]+):/]',
+		selector: 'Literal[regex.pattern=/(^|[^\\\\])\\(\\?([ims]+(-[ims]*)?|-[ims]+):/]',
 		message:
 			'Regular expression modifiers like `(?i:…)` break in older browsers. Use flags on the whole expression instead.',
 	},
 	{
-		selector: 'Literal[regex.pattern=/\\(\\?<([^=!>][^>]*)>.*\\(\\?<\\1>/]',
+		selector: 'Literal[regex.pattern=/(^|[^\\\\])\\(\\?<([^=!>][^>]*)>.*[^\\\\]\\(\\?<\\2>/]',
 		message:
 			'Repeating a named capture group breaks in older browsers. Give each group its own name.',
 	},

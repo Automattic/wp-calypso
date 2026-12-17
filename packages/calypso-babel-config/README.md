@@ -23,7 +23,7 @@ module.exports = babelConfig( { importSource: '@emotion/react' } );
 It exports two presets:
 
 - `presets/default`: default preset used in Calypso
-- `presets/dependencies`: formerly compiled selected NPM dependencies down to the browser targets. It no longer applies any transform, and will be removed.
+- `presets/dependencies`: formerly compiled selected NPM dependencies down to the browser targets. It no longer compiles any syntax, so its output doesn't change, and it will be removed.
 
 Example:
 
