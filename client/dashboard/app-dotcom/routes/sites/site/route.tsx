@@ -31,7 +31,6 @@ import {
 	mayBeAwaitingAtomicTransfer,
 } from '../../../../sites/utils/atomic-transfers';
 import { getSiteTypeFeatureSupports } from '../../../../sites/utils/type-feature-support';
-import { couldBeUnpaidFunnelSite } from '../../../../sites/utils/wow-funnel';
 import { getActivityLogHiddenGroups, hasHostingFeature } from '../../../../utils/site-features';
 import { getSiteDisplayName } from '../../../../utils/site-name';
 import {
@@ -41,7 +40,10 @@ import {
 } from '../../../../utils/site-permissions';
 import { hasSiteTrialEnded } from '../../../../utils/site-plan';
 import { shouldShowMigrationOverview } from '../../../../utils/site-status';
-import { isSelfHostedJetpackConnected } from '../../../../utils/site-types';
+import {
+	couldBeUnpaidFunnelSite,
+	isSelfHostedJetpackConnected,
+} from '../../../../utils/site-types';
 import { siteDomainsRoute } from './domains/route';
 import { siteBuildingInProgressRoute } from './site-building-in-progress/route';
 import type { DifmOfferSearch } from '../../../../sites/difm/components/difm-offer-card/thank-you';

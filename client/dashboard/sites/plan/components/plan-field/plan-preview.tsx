@@ -2,7 +2,7 @@ import { __ } from '@wordpress/i18n';
 import { Link } from '@wordpress/ui';
 import { useAnalytics } from '../../../../app/analytics';
 import { Text } from '../../../../components/text';
-import { useSiteIsPreview } from '../../../hooks/use-site-is-preview';
+import { useSiteIsPreview } from '../../../../hooks/use-site-is-preview';
 import { getPreviewBuyUrl } from '../../../utils/wow-funnel';
 import type { Site } from '@automattic/api-core';
 
