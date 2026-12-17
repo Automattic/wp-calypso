@@ -48,7 +48,7 @@ export function TryThemeLoading( {
 				: __( 'Applying your theme…' );
 			break;
 		case 'opening':
-			status = __( 'Opening the editor…' );
+			status = __( 'Opening your site…' );
 			break;
 		default:
 			status = isLoggedIn

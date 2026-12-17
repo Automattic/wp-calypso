@@ -6,11 +6,8 @@ import { useI18n } from '@wordpress/react-i18n';
 import { useEffect, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 import DocumentHead from 'calypso/components/data/document-head';
+import { dashboardLink } from 'calypso/dashboard/utils/link';
 import { useQuery } from 'calypso/landing/stepper/hooks/use-query';
-import {
-	getSiteAdminUrl,
-	getSiteEditorUrl,
-} from 'calypso/landing/stepper/utils/blueprint-archive-import';
 import {
 	PREVIEW_FUNNEL,
 	createAnonymousTryThemeSite,
@@ -23,6 +20,7 @@ import {
 	getTryThemeDetails,
 	getTryThemeFallbackUrl,
 	getTryThemeRequest,
+	getTryThemeSiteSlug,
 	getTryThemeVariationPreviewUrl,
 	waitForTryThemeInstall,
 	type AnonymousTryThemePreview,
@@ -57,8 +55,8 @@ type Outcome =
 
 /**
  * Makes a new preview site with the theme on the URL active: "Try this theme" on the theme
- * showcase. A signed-in visitor waits on it and goes to its Site Editor. A visitor who isn't signed
- * in sees it framed, with "Keep this site", which signs them up and claims it.
+ * showcase. A signed-in visitor waits on it and goes to its dashboard Overview. A visitor who isn't
+ * signed in sees it framed, with "Keep this site", which signs them up and claims it.
  *
  * Everything comes from the URL (`?theme=&style_variation=`), as the showcase links here. A reload
  * waits on the site this tab already made rather than making another.
@@ -176,7 +174,7 @@ const TryThemeBuild: StepType< {
 			try {
 				// Includes the hand-off wait: a preview from the fleet is the visitor's from the claim
 				// (the preview funnel's hand_off_at_claim), so their Jetpack token comes without a
-				// purchase, and this waits for it before the Site Editor's SSO sign-in.
+				// purchase, and this waits for it before opening the site.
 				await waitForWowFunnelReady( { funnelSlug: PREVIEW_FUNNEL, siteIdentifier } );
 				if ( ! isCurrent() ) {
 					return;
@@ -200,7 +198,7 @@ const TryThemeBuild: StepType< {
 				}
 				setStage( 'opening' );
 				// Resolved only now: the address changes when the site becomes Atomic.
-				const adminUrl = await getSiteAdminUrl( siteIdentifier );
+				const siteSlug = await getTryThemeSiteSlug( site );
 				if ( ! isCurrent() ) {
 					return;
 				}
@@ -212,7 +210,7 @@ const TryThemeBuild: StepType< {
 					ms_to_ready: Date.now() - startedAt,
 				} );
 				forgetTryThemeSite();
-				browserLocation.replace( getSiteEditorUrl( adminUrl, { canvasEdit: true } ) );
+				browserLocation.replace( dashboardLink( `/sites/${ siteSlug }` ) );
 			} catch ( error ) {
 				if ( ! isCurrent() ) {
 					return;

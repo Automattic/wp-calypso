@@ -1,5 +1,6 @@
 import { getTracksAnonymousUserId } from '@automattic/calypso-analytics';
 import { addQueryArgs } from '@wordpress/url';
+import { urlToSlug } from 'calypso/lib/url';
 import wpcom from 'calypso/lib/wp';
 import { pollUntil } from './poll-until';
 import { createWowFunnelSite } from './wow-funnel-site';
@@ -14,7 +15,7 @@ import type { WowFunnelPending } from '@automattic/api-core';
  * the theme the funnel args name. The server takes a ready-made site from the fleet when it can,
  * and switches it to the theme.
  *
- * A signed-in visitor's preview is made with /sites/new and opened in the Site Editor. A visitor
+ * A signed-in visitor's preview is made with /sites/new and opened in the dashboard. A visitor
  * who isn't signed in gets one from POST wow-funnel/preview-sites/anonymous instead: it's held by
  * WordPress.com's landing-page app until they keep it, through /setup/claim-preview, by signing up.
  */
@@ -335,6 +336,17 @@ export async function waitForTryThemeInstall(
 	} catch {
 		return 'timeout';
 	}
+}
+
+/**
+ * Fetches the preview site's current slug.
+ */
+export async function getTryThemeSiteSlug( site: TryThemeSite ): Promise< string > {
+	const { URL: url } = ( await wpcom.req.get(
+		{ path: `/sites/${ site.siteId }`, apiVersion: '1.1' },
+		{ fields: 'URL' }
+	) ) as { URL?: string };
+	return ( url && urlToSlug( url ) ) || site.siteSlug;
 }
 
 /**
