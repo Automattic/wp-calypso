@@ -233,6 +233,28 @@ describe( 'WordPressMigration', () => {
 		expect( screen.queryByText( 'We couldn’t install the plugin' ) ).not.toBeInTheDocument();
 	} );
 
+	test( 'skips the install for a plugin that is already active on the source', async () => {
+		const activeConfiguration = {
+			...configuration,
+			available_source_connections: [
+				{ ...configuration.available_source_connections[ 0 ], source_plugin_status: 'active' },
+			],
+		};
+		mockApi().get( statusPath ).query( true ).reply( 200, migration( 'not_started' ) );
+		mockApi().get( configurePath ).query( true ).reply( 200, activeConfiguration ).persist();
+
+		render( <WordPressMigration site={ site } />, { queryClient } );
+
+		expect(
+			await screen.findByRole( 'heading', { name: 'Connect our plugin to start the migration' } )
+		).toBeVisible();
+		expect( screen.queryByText( /Install the plugin/ ) ).not.toBeInTheDocument();
+		expect( screen.getByRole( 'link', { name: /Connect the plugin/ } ) ).toHaveAttribute(
+			'href',
+			configuration.available_source_connections[ 0 ].connect_url
+		);
+	} );
+
 	test( 'activates a plugin the source already has without installing it again', async () => {
 		const jetpackConfiguration = {
 			...configuration,
@@ -241,7 +263,7 @@ describe( 'WordPressMigration', () => {
 					...configuration.available_source_connections[ 0 ],
 					can_install_via_jetpack: true,
 					jetpack_install_blog_id: 777,
-					installed_on_source: true,
+					source_plugin_status: 'inactive',
 				},
 			],
 		};

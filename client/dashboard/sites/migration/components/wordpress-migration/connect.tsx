@@ -71,7 +71,9 @@ export function Connect( {
 	const queryClient = useQueryClient();
 	const [ isLookingForPlugin, setIsLookingForPlugin ] = useState( false );
 	const [ lookupFailed, setLookupFailed ] = useState( false );
-	const isInstalledOnSource = !! connectionOption?.installed_on_source;
+	// Active, it only needs connecting. Inactive, Jetpack can activate it instead of installing it.
+	const isActiveOnSource = connectionOption?.source_plugin_status === 'active';
+	const isInstalledOnSource = connectionOption?.source_plugin_status === 'inactive';
 	const isInstalling = installPlugin.isPending || activatePlugin.isPending || isLookingForPlugin;
 	const [ wasAlreadyActive, setWasAlreadyActive ] = useState( false );
 	const hasInstalled = activatePlugin.isSuccess || wasAlreadyActive;
@@ -138,7 +140,7 @@ export function Connect( {
 	};
 
 	// The plugin connects itself shortly after it's activated, so look for that rather than waiting for a refocus.
-	const isAwaitingConnection = hasInstalled && ! isConnected;
+	const isAwaitingConnection = ( hasInstalled || isActiveOnSource ) && ! isConnected;
 	useEffect( () => {
 		if ( ! isAwaitingConnection ) {
 			return;
@@ -180,6 +182,7 @@ export function Connect( {
 		isStarting,
 		isInstalling,
 		isInstalledOnSource,
+		isActiveOnSource,
 		onInstall: jetpackBlogId ? () => installViaJetpack( jetpackBlogId ) : undefined,
 		onRun: () => run.mutate( {} ),
 		onStart,
@@ -259,7 +262,10 @@ export function Connect( {
 					</Notice>
 				) }
 			{ isAwaitingConnection && (
-				<Notice variant="info" title={ __( 'Plugin installed' ) }>
+				<Notice
+					variant="info"
+					title={ hasInstalled ? __( 'Plugin installed' ) : __( 'The plugin is active' ) }
+				>
 					{ createInterpolateElement(
 						__(
 							'We’re connecting it to WordPress.com. If this takes more than a moment, <link>connect it on your site</link>.'
@@ -381,6 +387,7 @@ function getConnectStep( {
 	isStarting,
 	isInstalling,
 	isInstalledOnSource,
+	isActiveOnSource,
 	onInstall,
 	onRun,
 	onStart,
@@ -394,6 +401,8 @@ function getConnectStep( {
 	isInstalling: boolean;
 	// The source has the plugin but it isn't active, so the button activates it.
 	isInstalledOnSource: boolean;
+	// The plugin is active on the source but not connected, so there's nothing to install.
+	isActiveOnSource: boolean;
 	// Set when the source's Jetpack connection can install our plugin there, which a click does instead of a link.
 	onInstall?: () => void;
 	onRun: () => void;
@@ -565,6 +574,28 @@ function getConnectStep( {
 			),
 			actions: startButton( onStart ),
 			connected: failure ? 'hint' : 'notice',
+		};
+	}
+
+	// Already active on the source, it connects itself shortly: the link to its settings page is for when it doesn't.
+	if ( isActiveOnSource ) {
+		return {
+			...install,
+			title: __( 'Connect our plugin to start the migration' ),
+			actions: (
+				<>
+					{ linkButton( connectionOption?.connect_url, __( 'Connect the plugin ↗' ) ) }
+					{ startButton( onStart, __( 'The plugin is connected, start the migration' ) ) }
+				</>
+			),
+			steps: [
+				withDomain(
+					/* translators: <domain /> is the domain of the site being migrated, e.g. example.com. */
+					__( 'On <domain />, open the plugin’s settings page and connect to WordPress.com.' ),
+					sourceAddress
+				),
+				__( 'Come back here and start the migration.' ),
+			],
 		};
 	}
 
