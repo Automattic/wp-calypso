@@ -125,3 +125,17 @@
 	font-size: rem( 16px );
 	color: var( --studio-gray-60 );
 }
+
+.site-starters-directory__results:has( .site-starters-directory__grid )
+	+ .site-starters-directory__results {
+	margin-block-start: 64px;
+}
+
+.site-starters-directory__results-heading {
+	margin-block: 0 24px;
+	font-family: $font-sf-pro-display;
+	font-size: rem( 20px );
+	font-weight: 600;
+	line-height: 1.3;
+	color: var( --studio-gray-100 );
+}

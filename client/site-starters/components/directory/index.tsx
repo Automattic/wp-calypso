@@ -26,6 +26,24 @@ function matchesSearch( { title, excerpt }: SiteStarterSummary, normalizedTerm: 
 	);
 }
 
+function StarterGrid( {
+	starters,
+	aboveTheFoldCount = ABOVE_THE_FOLD_COUNT,
+}: {
+	starters: SiteStarterSummary[];
+	aboveTheFoldCount?: number;
+} ) {
+	return (
+		<ul className="site-starters-directory__grid">
+			{ starters.map( ( starter, index ) => (
+				<li key={ starter.slug }>
+					<StarterCard starter={ starter } isAboveTheFold={ index < aboveTheFoldCount } />
+				</li>
+			) ) }
+		</ul>
+	);
+}
+
 export function SiteStartersDirectory() {
 	const { locale, category, search } = useSiteStartersContext();
 	const { data } = useQuery( siteStartersQuery( locale, category ) );
@@ -47,11 +65,27 @@ export function SiteStartersDirectory() {
 		window.history.replaceState( window.history.state, '', url );
 	}, [ deferredSearchTerm ] );
 
-	const allStarters = data?.starters ?? [];
 	const normalizedTerm = deferredSearchTerm.trim().toLocaleLowerCase();
-	const starters = allStarters.filter( ( starter ) => matchesSearch( starter, normalizedTerm ) );
+	// A search on a category's page looks through every starter, so it doesn't dead-end there.
+	const isSearchingEverywhere = !! category && !! normalizedTerm;
+	const { data: everyStarterData, isPending: isEveryStarterPending } = useQuery( {
+		...siteStartersQuery( locale ),
+		enabled: isSearchingEverywhere,
+	} );
+
+	const allStarters = data?.starters ?? [];
 	const categories = data?.categories ?? [];
 	const currentCategory = categories.find( ( { slug } ) => slug === category );
+
+	const starters = allStarters.filter( ( starter ) => matchesSearch( starter, normalizedTerm ) );
+	const categorySlugs = new Set( allStarters.map( ( { slug } ) => slug ) );
+	const otherStarters = isSearchingEverywhere
+		? ( everyStarterData?.starters ?? [] ).filter(
+				( starter ) =>
+					! categorySlugs.has( starter.slug ) && matchesSearch( starter, normalizedTerm )
+			)
+		: [];
+	const resultCount = starters.length + otherStarters.length;
 
 	const description = __(
 		'Pick a design, then make it yours with your favorite AI app or on WordPress.com.'
@@ -106,8 +140,8 @@ export function SiteStartersDirectory() {
 					<VisuallyHidden as="p" aria-live="polite">
 						{ sprintf(
 							/* translators: %s is the number of starters. */
-							_n( '%s result', '%s results', starters.length ),
-							formatNumber( starters.length )
+							_n( '%s result', '%s results', resultCount ),
+							formatNumber( resultCount )
 						) }
 					</VisuallyHidden>
 				) }
@@ -120,24 +154,16 @@ export function SiteStartersDirectory() {
 						{ currentCategory?.name ?? __( 'All starters' ) }
 					</VisuallyHidden>
 
-					{ starters.length > 0 && (
-						<ul className="site-starters-directory__grid">
-							{ starters.map( ( starter, index ) => (
-								<li key={ starter.slug }>
-									<StarterCard
-										starter={ starter }
-										isAboveTheFold={ index < ABOVE_THE_FOLD_COUNT }
-									/>
-								</li>
-							) ) }
-						</ul>
-					) }
+					{ starters.length > 0 && <StarterGrid starters={ starters } /> }
 
-					{ data && allStarters.length > 0 && starters.length === 0 && (
-						<p className="site-starters-directory__empty">
-							{ __( 'No starters match your search. Try other words.' ) }
-						</p>
-					) }
+					{ data &&
+						allStarters.length > 0 &&
+						resultCount === 0 &&
+						! ( isSearchingEverywhere && isEveryStarterPending ) && (
+							<p className="site-starters-directory__empty">
+								{ __( 'No starters match your search. Try other words.' ) }
+							</p>
+						) }
 
 					{ data && allStarters.length === 0 && (
 						<p className="site-starters-directory__empty">
@@ -145,6 +171,30 @@ export function SiteStartersDirectory() {
 						</p>
 					) }
 				</section>
+
+				{ otherStarters.length > 0 && (
+					<section
+						className="site-starters-directory__results"
+						aria-labelledby="site-starters-directory-other-results-heading"
+					>
+						<h2
+							id="site-starters-directory-other-results-heading"
+							className="site-starters-directory__results-heading"
+						>
+							{ starters.length > 0
+								? __( 'More from other categories' )
+								: sprintf(
+										/* translators: %s is a category name, e.g. "Local business". */
+										__( 'No %s starters match, but these from other categories do' ),
+										currentCategory?.name ?? ''
+									) }
+						</h2>
+						<StarterGrid
+							starters={ otherStarters }
+							aboveTheFoldCount={ starters.length ? 0 : ABOVE_THE_FOLD_COUNT }
+						/>
+					</section>
+				) }
 			</div>
 		</div>
 	);
