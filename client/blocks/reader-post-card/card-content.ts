@@ -27,7 +27,10 @@ export function isCardImageInContent( post: CardPost ): boolean {
  * the excerpt such as captions, or an image that isn't the one the card shows.
  */
 export function hasContentMissingFromCard( post: CardPost ): boolean {
-	if ( getContentImages( post ).some( ( image ) => ! isCardImage( post, image ) ) ) {
+	// The card shows one image. Count them too, since `isCardImage` ignores the host, so it can match
+	// a different image with the same path.
+	const images = getContentImages( post );
+	if ( images.length > 1 || images.some( ( image ) => ! isCardImage( post, image ) ) ) {
 		return true;
 	}
 	if ( ! post.content ) {

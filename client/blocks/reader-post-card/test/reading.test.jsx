@@ -323,6 +323,11 @@ describe( 'Reading a post from a stream card', () => {
 				'a caption',
 				`<figure>${ img( featured, 'Cover' ) }<figcaption>At dawn</figcaption></figure>`,
 			],
+			[
+				'a second image with the same path on another site',
+				img( 'https://one.example.com/photo.jpg', 'One' ) +
+					img( 'https://i0.wp.com/two.example.com/photo.jpg', 'Two' ),
+			],
 		] )( 'offers Read more for %s', ( _, media ) => {
 			renderArticle( media );
 			expect( readMore() ).toBeVisible();
