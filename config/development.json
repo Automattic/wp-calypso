@@ -209,6 +209,7 @@
 		"safari-idb-mitigation": true,
 		"security/security-checkup": true,
 		"server-side-rendering": true,
+		"sign-in-with-chatgpt": true,
 		"sign-in-with-claude": true,
 		"settings/security/monitor": true,
 		"sign-in-with-apple": true,

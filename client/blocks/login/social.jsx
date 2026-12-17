@@ -9,6 +9,7 @@ import {
 	AppleLoginButton,
 	GithubSocialButton,
 	PayPalSocialButton,
+	ChatGPTSocialButton,
 	ClaudeSocialButton,
 	MagicLoginButton,
 	QrCodeLoginButton,
@@ -24,7 +25,7 @@ import './social.scss';
 // via `trackLoginAndRememberRedirect`. magic-login / qr-code don't — they
 // have their own internal Tracks events and take a plain `onClick` hook,
 // so we fire `calypso_login_method_click` for them directly below.
-const SOCIAL_CLICK_SERVICES = [ 'google', 'apple', 'github', 'paypal', 'claude' ];
+const SOCIAL_CLICK_SERVICES = [ 'google', 'apple', 'github', 'paypal', 'claude', 'chatgpt' ];
 
 class SocialLoginForm extends Component {
 	static propTypes = {
@@ -42,6 +43,7 @@ class SocialLoginForm extends Component {
 		oauth2Client: PropTypes.object,
 		isWoo: PropTypes.bool,
 		showClaude: PropTypes.bool,
+		showChatGPT: PropTypes.bool,
 		currentRoute: PropTypes.string,
 		from: PropTypes.string,
 	};
@@ -86,6 +88,24 @@ class SocialLoginForm extends Component {
 					onError={ this.props.handleSocialError }
 					socialServiceResponse={ this.props.socialServiceResponse }
 					key="social-login-button-claude"
+					isLogin
+				/>
+			),
+		},
+		{
+			service: 'chatgpt',
+			enabled:
+				this.props.showChatGPT &&
+				! this.props.isJetpack &&
+				! this.props.oauth2Client &&
+				! this.props.isWoo,
+			button: (
+				<ChatGPTSocialButton
+					responseHandler={ this.props.handleLogin }
+					onClick={ this.props.trackLoginAndRememberRedirect }
+					onError={ this.props.handleSocialError }
+					socialServiceResponse={ this.props.socialServiceResponse }
+					key="social-login-button-chatgpt"
 					isLogin
 				/>
 			),
