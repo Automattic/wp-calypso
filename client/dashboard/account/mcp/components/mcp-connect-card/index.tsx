@@ -99,11 +99,7 @@ function AccessOffNotice( {
 				variant="info"
 				title={ sprintf(
 					/* translators: %s is the formatted number of sites with MCP access */
-					_n(
-						'MCP access is read-only on %s site',
-						'MCP access is read-only on %s sites',
-						addedSiteCount
-					),
+					_n( 'Access is read-only on %s site', 'Access is read-only on %s sites', addedSiteCount ),
 					formatNumber( addedSiteCount )
 				) }
 			>
@@ -115,7 +111,7 @@ function AccessOffNotice( {
 	return (
 		<Notice
 			variant="warning"
-			title={ isSite ? __( 'MCP access is off for this site' ) : __( 'MCP access is off' ) }
+			title={ __( 'Access is off' ) }
 			actions={
 				<Button
 					__next40pxDefaultSize
@@ -125,13 +121,13 @@ function AccessOffNotice( {
 					isBusy={ isTurningOn }
 					disabled={ isTurningOn }
 				>
-					{ __( 'Turn on MCP access' ) }
+					{ __( 'Turn on access' ) }
 				</Button>
 			}
 		>
 			{ isSite
-				? __( 'Turn it on so your AI tool can start building and updating this site.' )
-				: __( 'Turn it on so your AI tool can start building and updating your sites.' ) }
+				? __( 'Turn it on so your AI agent can start building and updating this site.' )
+				: __( 'Turn it on so your AI agent can start building and updating your sites.' ) }
 		</Notice>
 	);
 }
@@ -170,6 +166,7 @@ export default function McpConnectCard( {
 	onTurnOn,
 	isTurningOn,
 	siteSlug,
+	setupPath,
 }: {
 	mcpEnabled: boolean;
 	addedSiteCount?: number;
@@ -177,6 +174,8 @@ export default function McpConnectCard( {
 	isTurningOn: boolean;
 	/** Shows the card on a site's settings, where the toggle covers only that site. */
 	siteSlug?: string;
+	/** The site's manual setup page, when it differs from its AI agents section. */
+	setupPath?: string;
 } ) {
 	const isSite = siteSlug !== undefined;
 	const { recordTracksEvent } = useAnalytics();
@@ -240,21 +239,7 @@ export default function McpConnectCard( {
 		<Card>
 			<CardBody>
 				<Stack direction="column" gap="lg">
-					<SectionHeader
-						level={ 3 }
-						title={
-							isSite
-								? __( 'Connect your AI tool to this site' )
-								: __( 'Connect an AI tool to your sites' )
-						}
-						description={
-							isSite
-								? __(
-										'Connect ChatGPT, Claude, or another AI tool with our MCP, then ask it to edit, design, and handle everyday site tasks.'
-									)
-								: __( 'Add WordPress.com to your agent, then sign in to approve the connection.' )
-						}
-					/>
+					<SectionHeader level={ 3 } title={ __( 'AI agents' ) } />
 					{ ! mcpEnabled && (
 						<AccessOffNotice
 							isSite={ isSite }
@@ -311,8 +296,8 @@ export default function McpConnectCard( {
 							size="small"
 							to={
 								isSite
-									? `/sites/${ siteSlug }/settings/ai-tools/setup`
-									: '/me/preferences/mcp/setup'
+									? ( setupPath ?? `/sites/${ siteSlug }/settings/connect-ai-agent/setup` )
+									: '/me/ai-agents/connect/setup'
 							}
 						>
 							{ __( 'Manual setup' ) }

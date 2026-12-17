@@ -16,7 +16,7 @@ export const agencySiteSettingsAIToolsReadRoute = createRoute( {
 		] );
 	},
 } ).lazy( () =>
-	import( '../../../../../../../app-dotcom/routes/sites/site/settings/ai-tools/read' ).then(
+	import( '../../../../../../../app-dotcom/routes/sites/site/settings/agent-permissions/read' ).then(
 		( d ) =>
 			createLazyRoute( 'agency-site-settings-ai-tools-read' )( {
 				component: () => <d.default siteSlug={ agencySiteRoute.useParams().siteSlug } />,

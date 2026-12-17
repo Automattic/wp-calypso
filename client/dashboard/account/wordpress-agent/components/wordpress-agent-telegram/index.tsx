@@ -9,10 +9,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Notice, Spinner } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import TelegramLogo from 'calypso/assets/images/logos/telegram.svg';
 import { useAnalytics } from '../../../../app/analytics';
 import { useAuth } from '../../../../app/auth';
 import { Card, CardBody } from '../../../../components/card';
 import { SectionHeader } from '../../../../components/section-header';
+import ChannelTitle from '../channel-title';
 import type { WordPressAgentTelegramAuthPayload } from '@automattic/api-core';
 
 interface WordPressAgentTelegramProps {
@@ -298,7 +300,11 @@ export default function WordPressAgentTelegram( {
 				<CardBody className="wordpress-agent-connection__row">
 					<SectionHeader
 						level={ 3 }
-						title={ __( 'Telegram' ) }
+						title={
+							<ChannelTitle icon={ <img src={ TelegramLogo } alt="" width={ 20 } height={ 20 } /> }>
+								{ __( 'Message on Telegram' ) }
+							</ChannelTitle>
+						}
 						description={ __( 'Message your agent from Telegram for quick updates on the go.' ) }
 					/>
 					<div className="wordpress-agent-telegram__action">

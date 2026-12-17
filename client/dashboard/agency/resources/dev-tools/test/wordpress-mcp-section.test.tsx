@@ -20,7 +20,7 @@ describe( '<WordPressMcpDevToolSection>', () => {
 		const link = screen.getByRole( 'link', { name: /Connect your AI agent/ } );
 		expect( link ).toHaveAttribute(
 			'href',
-			'https://my.wordpress.com/me/preferences/mcp?utm_source=a4a-dev-tools'
+			'https://my.wordpress.com/me/ai-agents/permissions?utm_source=a4a-dev-tools'
 		);
 		expect( link ).toHaveAttribute( 'target', '_blank' );
 

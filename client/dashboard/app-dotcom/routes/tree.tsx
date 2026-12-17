@@ -40,7 +40,18 @@ import { emailsMailboxesReadyRoute } from './emails/mailboxes-ready/domain/route
 import { emailsIndexRoute, emailsRoute } from './emails/route';
 import { emailsSetUpMailboxRoute } from './emails/set-up-mailbox/domain/route';
 import { accountRoute } from './me/account/route';
-import { agentRoute } from './me/agent/route';
+import { agentLegacyRedirectRoute } from './me/agent/route';
+import { aiAgentsConnectRoute, aiAgentsConnectIndexRoute } from './me/ai-agents/connect/route';
+import { aiAgentsConnectSetupRoute } from './me/ai-agents/connect/setup/route';
+import { aiAgentsPermissionsReadRoute } from './me/ai-agents/permissions/read/route';
+import {
+	aiAgentsPermissionsRoute,
+	aiAgentsPermissionsIndexRoute,
+} from './me/ai-agents/permissions/route';
+import { aiAgentsPermissionsSitesRoute } from './me/ai-agents/permissions/sites/route';
+import { aiAgentsPermissionsWriteRoute } from './me/ai-agents/permissions/write/route';
+import { aiAgentsRoute, aiAgentsIndexRoute } from './me/ai-agents/route';
+import { aiAgentsWordPressAgentRoute } from './me/ai-agents/wordpress-agent/route';
 import { appsRedirectRoute } from './me/apps/route';
 import { billingHistoryReceiptRoute } from './me/billing/history/receipt/route';
 import { billingHistoryRoute, billingHistoryIndexRoute } from './me/billing/history/route';
@@ -77,11 +88,10 @@ import { preferencesAppearanceRoute } from './me/preferences/appearance/route';
 import { preferencesBlockedSitesRoute } from './me/preferences/blocked-sites/route';
 import { preferencesDefaultsRoute } from './me/preferences/defaults/route';
 import { preferencesLanguageRoute } from './me/preferences/language/route';
-import { preferencesMcpSitesRoute } from './me/preferences/mcp/mcp-sites/route';
-import { preferencesMcpReadRoute } from './me/preferences/mcp/read/route';
-import { preferencesMcpRoute, preferencesMcpIndexRoute } from './me/preferences/mcp/route';
-import { preferencesMcpSetupRoute } from './me/preferences/mcp/setup/route';
-import { preferencesMcpWriteRoute } from './me/preferences/mcp/write/route';
+import {
+	preferencesMcpLegacyRedirectRoute,
+	preferencesMcpLegacySubpageRedirectRoute,
+} from './me/preferences/mcp/route';
 import { preferencesPrivacyRoute } from './me/preferences/privacy/route';
 import { preferencesReaderRoute } from './me/preferences/reader/route';
 import { preferencesRoute, preferencesIndexRoute } from './me/preferences/route';
@@ -153,15 +163,23 @@ import { siteScanActiveRoute } from './sites/site/scan/active/route';
 import { siteScanHistoryRoute } from './sites/site/scan/history/route';
 import { siteScanRoute, siteScanIndexRoute } from './sites/site/scan/route';
 import { siteSettingsAgencyRoute } from './sites/site/settings/agency/route';
-import { siteSettingsAIToolsReadRoute } from './sites/site/settings/ai-tools/read/route';
+import { siteAIAgentsPermissionsReadRoute } from './sites/site/settings/agent-permissions/read/route';
 import {
-	siteSettingsAIToolsRoute,
-	siteSettingsAIToolsIndexRoute,
+	siteAIAgentsPermissionsRoute,
+	siteAIAgentsPermissionsIndexRoute,
+} from './sites/site/settings/agent-permissions/route';
+import { siteAIAgentsPermissionsWriteRoute } from './sites/site/settings/agent-permissions/write/route';
+import {
+	siteSettingsAIToolsRedirectRoute,
+	siteSettingsAIToolsSubpageRedirectRoute,
 } from './sites/site/settings/ai-tools/route';
-import { siteSettingsAIToolsSetupRoute } from './sites/site/settings/ai-tools/setup/route';
-import { siteSettingsAIToolsWriteRoute } from './sites/site/settings/ai-tools/write/route';
 import { siteSettingsApmRoute } from './sites/site/settings/apm/route';
 import { siteSettingsCachingRoute } from './sites/site/settings/caching/route';
+import {
+	siteAIAgentsConnectRoute,
+	siteAIAgentsConnectIndexRoute,
+} from './sites/site/settings/connect-ai-agent/route';
+import { siteAIAgentsConnectSetupRoute } from './sites/site/settings/connect-ai-agent/setup/route';
 import { siteSettingsCrontabAddRoute } from './sites/site/settings/crontab/add/route';
 import { siteSettingsCrontabEditRoute } from './sites/site/settings/crontab/cron/edit/route';
 import {
@@ -188,6 +206,10 @@ import { siteSettingsSubscriptionGiftingRoute } from './sites/site/settings/subs
 import { siteSettingsTransferSiteRoute } from './sites/site/settings/transfer-site/route';
 import { siteSettingsWebApplicationFirewallRoute } from './sites/site/settings/web-application-firewall/route';
 import { siteSettingsWordPressRoute } from './sites/site/settings/wordpress/route';
+import {
+	siteAIAgentsWordPressAgentRoute,
+	siteAIAgentsWordPressAgentIndexRoute,
+} from './sites/site/settings/wordpress-agent/route';
 import { siteSettingsWpcomLoginRoute } from './sites/site/settings/wpcom-login/route';
 import { siteBuildingInProgressRoute } from './sites/site/site-building-in-progress/route';
 import { siteTrialEndedRoute } from './sites/site/trial-ended/route';
@@ -274,23 +296,17 @@ export const createMeRoutes = () => {
 	if ( isEnabled( 'dark-mode' ) ) {
 		preferencesChildren.push( preferencesAppearanceRoute );
 	}
-	if ( isEnabled( 'mcp-settings' ) ) {
-		preferencesChildren.push(
-			preferencesMcpRoute.addChildren( [
-				preferencesMcpIndexRoute,
-				preferencesMcpSetupRoute,
-				preferencesMcpSitesRoute,
-				preferencesMcpReadRoute,
-				preferencesMcpWriteRoute,
-			] )
-		);
-	}
+	preferencesChildren.push(
+		preferencesMcpLegacyRedirectRoute,
+		preferencesMcpLegacySubpageRedirectRoute
+	);
 	const meRoutes: AnyRoute[] = [
 		meIndexRoute,
 		accountRoute,
 		preferencesRoute.addChildren( preferencesChildren ),
 		mcpLegacyRedirectRoute,
 		mcpLegacySubpageRedirectRoute,
+		agentLegacyRedirectRoute,
 		privacyLegacyRedirectRoute,
 		blockedSitesLegacyRedirectRoute,
 		profileLegacyRedirectRoute,
@@ -356,7 +372,22 @@ export const createMeRoutes = () => {
 	meRoutes.push( appsRedirectRoute, getAppsRedirectRoute );
 
 	if ( isEnabled( 'mcp-settings' ) ) {
-		meRoutes.push( agentRoute );
+		meRoutes.push(
+			aiAgentsRoute.addChildren( [
+				aiAgentsIndexRoute,
+				aiAgentsWordPressAgentRoute,
+				aiAgentsPermissionsRoute.addChildren( [
+					aiAgentsPermissionsIndexRoute,
+					aiAgentsPermissionsSitesRoute,
+					aiAgentsPermissionsReadRoute,
+					aiAgentsPermissionsWriteRoute,
+				] ),
+				aiAgentsConnectRoute.addChildren( [
+					aiAgentsConnectIndexRoute,
+					aiAgentsConnectSetupRoute,
+				] ),
+			] )
+		);
 	}
 
 	return [ meRoute.addChildren( meRoutes ) ];
@@ -423,12 +454,18 @@ export const createSitesRoutes = () => {
 
 		// General
 		siteSettingsSiteVisibilityRoute,
-		siteSettingsAIToolsRoute.addChildren( [
-			siteSettingsAIToolsIndexRoute,
-			siteSettingsAIToolsReadRoute,
-			siteSettingsAIToolsWriteRoute,
-			siteSettingsAIToolsSetupRoute,
+		siteAIAgentsPermissionsRoute.addChildren( [
+			siteAIAgentsPermissionsIndexRoute,
+			siteAIAgentsPermissionsReadRoute,
+			siteAIAgentsPermissionsWriteRoute,
 		] ),
+		siteAIAgentsConnectRoute.addChildren( [
+			siteAIAgentsConnectIndexRoute,
+			siteAIAgentsConnectSetupRoute,
+		] ),
+		siteAIAgentsWordPressAgentRoute.addChildren( [ siteAIAgentsWordPressAgentIndexRoute ] ),
+		siteSettingsAIToolsRedirectRoute,
+		siteSettingsAIToolsSubpageRedirectRoute,
 		siteSettingsSubscriptionGiftingRoute,
 		siteSettingsAgencyRoute,
 		siteSettingsHundredYearPlanRoute,

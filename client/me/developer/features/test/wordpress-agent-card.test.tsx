@@ -46,7 +46,10 @@ describe( 'WordPressAgentCard', () => {
 		expect( screen.queryByRole( 'button', { name: 'Disconnect' } ) ).not.toBeInTheDocument();
 
 		const link = screen.getByRole( 'link', { name: 'Manage connections' } );
-		expect( link ).toHaveAttribute( 'href', 'http://my.localhost:3000/me/agent' );
+		expect( link ).toHaveAttribute(
+			'href',
+			'http://my.localhost:3000/me/ai-agents/wordpress-agent'
+		);
 
 		await user.click( link );
 		expect( mockHandleClickLink ).toHaveBeenCalledTimes( 1 );

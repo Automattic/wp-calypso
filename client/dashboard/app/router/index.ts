@@ -162,7 +162,7 @@ export const getRouter = ( config: AppConfig ) => {
 
 		// Route patterns rather than hrefs: Sentry's own navigation breadcrumbs are
 		// dropped in favour of these (see `beforeBreadcrumb` in calypso-sentry), and
-		// hrefs would carry site slugs and query strings — `/me/agent` alone accepts
+		// hrefs would carry site slugs and query strings — `/me/ai-agents/wordpress-agent` alone accepts
 		// `pair_token`, `token` and `telegram_id`. The specific site is already on
 		// the event as the `site_slug` tag. Normalized so the value joins against
 		// the same route id in RUM and Tracks, which both strip the trailing slash

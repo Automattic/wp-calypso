@@ -192,7 +192,7 @@ describe( '<McpConnectCard />', () => {
 
 		expect( screen.getByRole( 'link', { name: 'Manual setup' } ) ).toHaveAttribute(
 			'href',
-			'/me/preferences/mcp/setup'
+			'/me/ai-agents/connect/setup'
 		);
 	} );
 
@@ -200,7 +200,7 @@ describe( '<McpConnectCard />', () => {
 		const onTurnOn = vi.fn();
 		renderCard( { mcpEnabled: false, onTurnOn } );
 
-		await userEvent.click( screen.getByRole( 'button', { name: 'Turn on MCP access' } ) );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Turn on access' } ) );
 
 		expect( onTurnOn ).toHaveBeenCalled();
 		expect( screen.queryByRole( 'link', { name: 'Manual setup' } ) ).not.toBeInTheDocument();
@@ -209,11 +209,9 @@ describe( '<McpConnectCard />', () => {
 	test( 'says access is read-only, with no button, when sites were added', () => {
 		renderCard( { mcpEnabled: false, addedSiteCount: 6 } );
 
-		expect( screen.getByText( 'MCP access is read-only on 6 sites' ) ).toBeInTheDocument();
-		expect( screen.queryByText( 'MCP access is off' ) ).not.toBeInTheDocument();
-		expect(
-			screen.queryByRole( 'button', { name: 'Turn on MCP access' } )
-		).not.toBeInTheDocument();
+		expect( screen.getByText( 'Access is read-only on 6 sites' ) ).toBeInTheDocument();
+		expect( screen.queryByText( 'Access is off' ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'button', { name: 'Turn on access' } ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'moves focus to the first tile after turning access on', async () => {
@@ -229,7 +227,7 @@ describe( '<McpConnectCard />', () => {
 		}
 		render( <Harness />, { queryClient } );
 
-		await userEvent.click( await screen.findByRole( 'button', { name: 'Turn on MCP access' } ) );
+		await userEvent.click( await screen.findByRole( 'button', { name: 'Turn on access' } ) );
 
 		await waitFor( () => expect( screen.getByRole( 'link', { name: 'ChatGPT' } ) ).toHaveFocus() );
 	} );
@@ -261,27 +259,22 @@ describe( '<McpConnectCard />', () => {
 		expect( document.body ).toHaveFocus();
 	} );
 
-	test( 'on a site, links Manual setup to the site setup page and describes what connected tools can do', () => {
+	test( 'on a site, links Manual setup to the site setup page', () => {
 		renderCard( { siteSlug: 'example.wordpress.com' } );
 
 		expect( screen.getByRole( 'link', { name: 'Manual setup' } ) ).toHaveAttribute(
 			'href',
-			'/sites/example.wordpress.com/settings/ai-tools/setup'
+			'/sites/example.wordpress.com/settings/connect-ai-agent/setup'
 		);
-		expect(
-			screen.getByText(
-				'Connect ChatGPT, Claude, or another AI tool with our MCP, then ask it to edit, design, and handle everyday site tasks.'
-			)
-		).toBeVisible();
 	} );
 
-	test( 'on a site, offers to turn MCP access on for that site', async () => {
+	test( 'on a site, offers to turn access on for that site', async () => {
 		const onTurnOn = vi.fn();
 		renderCard( { siteSlug: 'example.wordpress.com', mcpEnabled: false, onTurnOn } );
 
-		expect( screen.getByText( 'MCP access is off for this site' ) ).toBeVisible();
+		expect( screen.getByText( 'Access is off' ) ).toBeVisible();
 
-		await userEvent.click( screen.getByRole( 'button', { name: 'Turn on MCP access' } ) );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Turn on access' } ) );
 
 		expect( onTurnOn ).toHaveBeenCalled();
 	} );
@@ -289,6 +282,6 @@ describe( '<McpConnectCard />', () => {
 	test( 'hides the MCP-off notice while access is on', () => {
 		renderCard();
 
-		expect( screen.queryByText( 'MCP access is off' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( 'Access is off' ) ).not.toBeInTheDocument();
 	} );
 } );

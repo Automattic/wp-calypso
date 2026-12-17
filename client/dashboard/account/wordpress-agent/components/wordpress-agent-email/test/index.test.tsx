@@ -105,7 +105,7 @@ describe( '<WordPressAgentEmail />', () => {
 
 		const { recordTracksEvent } = render( <WordPressAgentEmail />, { queryClient } );
 
-		expect( screen.getByRole( 'heading', { name: 'Email' } ) ).toBeVisible();
+		expect( screen.getByRole( 'heading', { name: 'Chat via email' } ) ).toBeVisible();
 		expect( screen.getByRole( 'combobox', { name: 'Select site' } ) ).toHaveValue(
 			'Email Agent — email-agent.wordpress.com'
 		);
@@ -147,10 +147,11 @@ describe( '<WordPressAgentEmail />', () => {
 		render( <WordPressAgentEmail />, { queryClient } );
 
 		expect(
-			screen.getByRole( 'heading', {
-				name: 'Agent email isn’t available on this site’s current plan.',
-			} )
+			screen.getByText( 'Agent email isn’t available on this site’s current plan.' )
 		).toBeVisible();
+		expect(
+			screen.getByRole( 'checkbox', { name: 'Enable WordPress Agent email address' } )
+		).toBeDisabled();
 		expect( screen.getByRole( 'link', { name: 'View plans' } ) ).toHaveAttribute(
 			'href',
 			`/sites/${ SITE.slug }/plans`
@@ -180,9 +181,7 @@ describe( '<WordPressAgentEmail />', () => {
 		render( <WordPressAgentEmail />, { queryClient } );
 
 		expect(
-			screen.getByRole( 'heading', {
-				name: 'Agent email is only available on sites hosted on WordPress.com.',
-			} )
+			screen.getByText( 'Agent email is only available on sites hosted on WordPress.com.' )
 		).toBeVisible();
 		expect( screen.queryByRole( 'link', { name: 'View plans' } ) ).not.toBeInTheDocument();
 	} );
@@ -195,10 +194,9 @@ describe( '<WordPressAgentEmail />', () => {
 
 		const { recordTracksEvent } = render( <WordPressAgentEmail />, { queryClient } );
 
-		expect(
-			screen.getByRole( 'heading', { name: 'Turn on the email address for this site’s AI agent.' } )
-		).toBeVisible();
-		await userEvent.click( screen.getByRole( 'button', { name: 'Enable email' } ) );
+		await userEvent.click(
+			screen.getByRole( 'checkbox', { name: 'Enable WordPress Agent email address' } )
+		);
 
 		await waitFor( () => expect( createRequest.isDone() ).toBe( true ) );
 		expect( await screen.findByLabelText( 'Agent email' ) ).toHaveValue(

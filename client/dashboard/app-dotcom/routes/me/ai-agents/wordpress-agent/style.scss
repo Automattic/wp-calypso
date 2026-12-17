@@ -1,0 +1,133 @@
+.wordpress-agent-connection__row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 24px;
+}
+
+.wordpress-agent-slack__loading {
+	display: flex;
+	justify-content: center;
+	padding-block: 48px;
+}
+
+.wordpress-agent-email__address-row {
+	display: grid;
+	grid-template-columns: minmax( 0, 1fr ) auto;
+	align-items: end;
+	gap: 16px;
+}
+
+.wordpress-agent-email__address-row > :first-child {
+	min-width: 0;
+}
+
+.wordpress-agent-email__sender {
+	overflow-wrap: anywhere;
+}
+
+.wordpress-agent-connection__actions {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.wordpress-agent-telegram__action {
+	flex-shrink: 0;
+
+	iframe {
+		display: block;
+		max-width: 100%;
+		// The Telegram embed doesn't declare a color scheme, so it must match here or
+		// browsers paint an opaque backdrop behind the button in the dark theme.
+		color-scheme: light;
+	}
+}
+
+.wordpress-agent-channel-title__icon {
+	display: inline-flex;
+	flex-shrink: 0;
+}
+
+.wordpress-agent-slack__connections-label {
+	margin: 0;
+	font-size: 11px;
+	font-weight: 500;
+	text-transform: uppercase;
+	color: var( --wpds-color-foreground-content-neutral-weak );
+}
+
+.wordpress-agent-slack__workspace {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	padding: 16px;
+	border: 1px solid var( --wpds-color-stroke-surface-neutral );
+	border-radius: 4px;
+	background: var( --wpds-color-background-surface-neutral );
+}
+
+.wordpress-agent-slack__workspace-details {
+	flex: 1;
+	min-width: 0;
+}
+
+.wordpress-agent-slack__workspace-name {
+	margin: 0;
+	font-size: 13px;
+	font-weight: 500;
+	overflow-wrap: anywhere;
+}
+
+.wordpress-agent-slack__install-button.components-button {
+	--slack-brand-color: #4a154b;
+	--slack-brand-color-hover: #611f69;
+
+	gap: 8px;
+	color: #fff;
+	background: var( --slack-brand-color );
+	border-color: var( --slack-brand-color );
+
+	&:hover:not( :disabled ) {
+		background: var( --slack-brand-color-hover );
+		border-color: var( --slack-brand-color-hover );
+		color: #fff;
+	}
+}
+
+@media ( max-width: 480px ) {
+	.wordpress-agent-connection__row {
+		align-items: stretch;
+		flex-direction: column;
+	}
+
+	.wordpress-agent-connection__actions {
+		justify-content: flex-end;
+	}
+
+	.wordpress-agent-email__address-row {
+		grid-template-columns: 1fr;
+		align-items: stretch;
+
+		.components-button {
+			justify-self: start;
+		}
+	}
+}
+
+.wordpress-agent-email__toggle-loading {
+	display: flex;
+	line-height: 16px;
+	align-items: center;
+	gap: 8px;
+}
+
+.wordpress-agent-email__toggle-spinner {
+	display: flex;
+	justify-content: center;
+	width: 32px;
+
+	.components-spinner {
+		margin: 0;
+	}
+}

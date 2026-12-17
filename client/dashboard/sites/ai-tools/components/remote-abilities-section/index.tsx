@@ -182,8 +182,8 @@ export default function RemoteAbilitiesSection( {
 
 	const mutation = useMutation(
 		withSnackbar( userSettingsMutation(), {
-			success: __( 'MCP settings saved.' ),
-			error: __( 'Failed to save MCP settings.' ),
+			success: __( 'Permissions saved.' ),
+			error: __( 'Failed to save permissions.' ),
 		} )
 	);
 
@@ -222,7 +222,7 @@ export default function RemoteAbilitiesSection( {
 				<SectionHeader
 					title={ __( 'Site-published abilities' ) }
 					description={ __(
-						'Choose which abilities this site’s plugins publish to external AI agents.'
+						'Choose which abilities this site’s plugins share with connected agents.'
 					) }
 					level={ 3 }
 				/>

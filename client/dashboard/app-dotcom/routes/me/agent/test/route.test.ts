@@ -10,12 +10,14 @@ import {
 	mockTeams,
 	mockUserSettings,
 	renderRoute,
+	testSite,
 } from '../../../../../test-utils/render-route';
-import '..';
+import '../../ai-agents/wordpress-agent';
 
 describe( '/me/agent', () => {
 	beforeEach( () => {
 		config.enable( 'mcp-settings' );
+		config.enable( 'wordpress-agent-slack' );
 		mockUserSettings();
 		mockSites();
 		mockTeams();
@@ -23,15 +25,24 @@ describe( '/me/agent', () => {
 			.get( '/wpcom/v2/wordpress-agent/slack/connections' )
 			.query( true )
 			.reply( 200, { connections: [] } );
+		nock( 'https://public-api.wordpress.com' )
+			.get( `/rest/v1.1/sites/${ testSite.ID }/big-sky-plugin` )
+			.query( true )
+			.reply( 200, {} );
 	} );
 
 	afterEach( () => {
 		config.disable( 'mcp-settings' );
+		config.disable( 'wordpress-agent-slack' );
 	} );
 
-	test( 'renders', async () => {
-		renderRoute( '/me/agent' );
+	test( 'redirects to the WordPress Agent screen and keeps the connection params', async () => {
+		const { router } = renderRoute( '/me/agent?slack=connected' );
 
 		expect( await screen.findByRole( 'heading', { name: 'WordPress Agent' } ) ).toBeVisible();
+		expect( router.state.location.pathname ).toBe( '/me/ai-agents/wordpress-agent' );
+		expect(
+			await screen.findAllByText( 'WordPress Agent was installed successfully.' )
+		).not.toHaveLength( 0 );
 	} );
 } );

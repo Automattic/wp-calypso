@@ -12,7 +12,7 @@ import {
 	renderRoute,
 	testSite,
 } from '../../../../../../../../test-utils/render-route';
-import '../../../../../../../../app-dotcom/routes/sites/site/settings/ai-tools/setup';
+import '../../../../../../../../app-dotcom/routes/sites/site/settings/connect-ai-agent/setup';
 import '../../../../layout';
 import '../../../../../../layout';
 
@@ -33,6 +33,6 @@ describe( '/sites/$siteSlug/settings/ai-tools/setup', () => {
 
 		renderRoute( `/sites/${ testSite.slug }/settings/ai-tools/setup`, { app: 'a4a' } );
 
-		expect( await screen.findByRole( 'heading', { name: 'Connect AI agent' } ) ).toBeVisible();
+		expect( await screen.findByRole( 'heading', { name: 'Manual setup' } ) ).toBeVisible();
 	} );
 } );

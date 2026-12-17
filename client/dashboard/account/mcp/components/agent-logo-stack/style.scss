@@ -1,0 +1,21 @@
+.mcp-agent-logo-stack {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+
+	.mcp-agent-logo {
+		width: 18px;
+		height: 18px;
+		border-radius: 50%;
+		font-size: 9px;
+
+		& + .mcp-agent-logo {
+			margin-inline-start: -7px;
+		}
+
+		img {
+			width: 11px;
+			height: 11px;
+		}
+	}
+}

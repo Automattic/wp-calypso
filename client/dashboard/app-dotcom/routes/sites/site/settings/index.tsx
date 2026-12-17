@@ -9,7 +9,7 @@ import PageLayout from '../../../../../components/page-layout';
 import { SectionHeader } from '../../../../../components/section-header';
 import { SummaryButtonList } from '../../../../../components/summary-button-list';
 import AgencySettingsSummary from '../../../../../sites/agency/components/agency-summary';
-import AISiteToolsSettingsSummary from '../../../../../sites/ai-tools/components/ai-tools-summary';
+import AIAgentsSettingsSection from '../../../../../sites/ai-agents/components/ai-agents-settings-section';
 import ApmSettingsSummary from '../../../../../sites/apm/components/apm-summary';
 import { useCanViewApm } from '../../../../../sites/apm/utils/backend-access';
 import CachingSettingsSummary from '../../../../../sites/caching/components/caching-summary';
@@ -58,9 +58,6 @@ export default function SiteSettingsScreen( { siteSlug }: { siteSlug: string } )
 						{ siteTypeSupports.settingsGeneralDotcomSiteVisibility ? (
 							<SiteVisibilitySettingsSummary site={ site } />
 						) : null }
-						{ isEnabled( 'wordpress-ai-tools' ) && siteTypeSupports.settingsGeneralAITools ? (
-							<AISiteToolsSettingsSummary site={ site } />
-						) : null }
 						{ siteTypeSupports.settingsGeneralRedirect ? (
 							<SiteRedirectSettingsSummary site={ site } />
 						) : null }
@@ -99,6 +96,9 @@ export default function SiteSettingsScreen( { siteSlug }: { siteSlug: string } )
 				</Stack>
 			) }
 			<SiteActions site={ site } />
+			{ isEnabled( 'wordpress-ai-tools' ) && siteTypeSupports.settingsGeneralAITools && (
+				<AIAgentsSettingsSection site={ site } />
+			) }
 			<DangerZone site={ site } />
 			<PerformanceTrackerStop />
 		</PageLayout>

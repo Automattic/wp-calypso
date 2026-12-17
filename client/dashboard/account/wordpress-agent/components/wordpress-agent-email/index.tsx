@@ -6,18 +6,23 @@ import {
 } from '@automattic/api-queries';
 import { isEnabled } from '@automattic/calypso-config';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button, Notice, Spinner } from '@wordpress/components';
+import { Button, Icon, Spinner, ToggleControl } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { envelope } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { useAuth } from '../../../../app/auth';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { sitePlansRoute } from '../../../../app-dotcom/routes/sites/site/plans/route';
-import { Card, CardBody, CardDivider } from '../../../../components/card';
+import { Card, CardBody } from '../../../../components/card';
 import ClipboardInputControl from '../../../../components/clipboard-input-control';
-import RouterLinkButton from '../../../../components/router-link-button';
+import {
+	Notice,
+	NoticeActionLinkButton,
+	RouterNoticeActionLinkButton,
+} from '../../../../components/notice';
 import { SectionHeader } from '../../../../components/section-header';
 import { Text } from '../../../../components/text';
 import { isSelfHostedJetpackConnected } from '../../../../utils/site-types';
@@ -28,30 +33,68 @@ import {
 	getAgentEmailVCardFileName,
 } from '../../../../utils/wordpress-agent-email';
 import PreferencesLoginSiteDropdown from '../../../components/site-dropdown';
+import ChannelTitle from '../channel-title';
 import type { Site } from '@automattic/api-core';
 
 function getErrorMessage( error: unknown, fallback: string ): string {
 	return error instanceof Error && error.message ? error.message : fallback;
 }
 
-function ViewPlansButton( { site }: { site: Site } ) {
+function ViewPlansAction( { site }: { site: Site } ) {
 	if ( ! isEnabled( 'dashboard/plans' ) ) {
 		return (
-			<Button __next40pxDefaultSize variant="primary" href={ getSitePlanUpgradeUrl( site ) }>
+			<NoticeActionLinkButton variant="solid" href={ getSitePlanUpgradeUrl( site ) }>
 				{ __( 'View plans' ) }
-			</Button>
+			</NoticeActionLinkButton>
 		);
 	}
 
 	return (
-		<RouterLinkButton
-			__next40pxDefaultSize
-			variant="primary"
+		<RouterNoticeActionLinkButton
+			variant="solid"
 			to={ sitePlansRoute.fullPath }
 			params={ { siteSlug: site.slug } }
 		>
 			{ __( 'View plans' ) }
-		</RouterLinkButton>
+		</RouterNoticeActionLinkButton>
+	);
+}
+
+/**
+ * The switch that turns a site's agent email address on or off, replaced by a spinner while busy.
+ */
+function EmailToggle( {
+	checked = false,
+	disabled = true,
+	isBusy = false,
+	onChange = () => {},
+}: {
+	checked?: boolean;
+	disabled?: boolean;
+	isBusy?: boolean;
+	onChange?: ( enabled: boolean ) => void;
+} ) {
+	const label = __( 'Enable WordPress Agent email address' );
+
+	if ( isBusy ) {
+		return (
+			<div className="wordpress-agent-email__toggle-loading">
+				<span className="wordpress-agent-email__toggle-spinner">
+					<Spinner />
+				</span>
+				<span>{ label }</span>
+			</div>
+		);
+	}
+
+	return (
+		<ToggleControl
+			__nextHasNoMarginBottom
+			checked={ checked }
+			disabled={ disabled }
+			label={ label }
+			onChange={ onChange }
+		/>
 	);
 }
 
@@ -66,8 +109,8 @@ function WordPressAgentEmailForSite( { site }: { site: Site } ) {
 	} );
 	const emailMutation = useMutation(
 		withSnackbar( sitePostByEmailSettingsMutation( site ), {
-			success: __( 'WordPress Agent email address enabled.' ),
-			error: __( 'Failed to enable the WordPress Agent email address.' ),
+			success: __( 'WordPress Agent email address settings saved.' ),
+			error: __( 'Failed to save WordPress Agent email address settings.' ),
 		} )
 	);
 
@@ -79,115 +122,87 @@ function WordPressAgentEmailForSite( { site }: { site: Site } ) {
 	const error = pluginQuery.error || settingsQuery.error || emailMutation.error;
 	const isLoading = pluginQuery.isLoading || ( isAvailable && settingsQuery.isLoading );
 
-	const enableEmail = () => {
+	const toggleEmail = ( enabled: boolean ) => {
 		emailMutation.mutate(
-			{ post_by_email_address: 'create' },
+			{ post_by_email_address: enabled ? 'create' : 'delete' },
 			{
 				onSuccess: () => {
-					recordTracksEvent( 'calypso_wordpress_agent_email_enabled', {
-						site_id: site.ID,
-					} );
+					recordTracksEvent(
+						enabled
+							? 'calypso_wordpress_agent_email_enabled'
+							: 'calypso_wordpress_agent_email_disabled',
+						{ site_id: site.ID }
+					);
 				},
 			}
 		);
 	};
 
-	if ( isLoading ) {
-		return (
-			<CardBody className="wordpress-agent-email__loading">
-				<Spinner />
-			</CardBody>
-		);
-	}
-
-	if ( error ) {
-		return (
-			<CardBody>
-				<Notice status="error" isDismissible={ false }>
-					{ getErrorMessage( error, __( 'Could not load this site’s email connection.' ) ) }
-				</Notice>
-			</CardBody>
-		);
-	}
-
-	if ( ! isAvailable && isSelfHostedJetpackConnected( site ) ) {
-		return (
-			<CardBody className="wordpress-agent-connection__row">
-				<SectionHeader
-					level={ 3 }
-					title={ __( 'Agent email is only available on sites hosted on WordPress.com.' ) }
-				/>
-			</CardBody>
-		);
-	}
-
-	if ( ! isAvailable ) {
-		return (
-			<CardBody className="wordpress-agent-connection__row">
-				<SectionHeader
-					level={ 3 }
-					title={ __( 'Agent email isn’t available on this site’s current plan.' ) }
-				/>
-				<ViewPlansButton site={ site } />
-			</CardBody>
-		);
-	}
-
-	if ( ! agentEmailAddress ) {
-		return (
-			<CardBody className="wordpress-agent-connection__row">
-				<SectionHeader
-					level={ 3 }
-					title={ __( 'Turn on the email address for this site’s AI agent.' ) }
-				/>
-				<Button
-					__next40pxDefaultSize
-					variant="primary"
-					onClick={ enableEmail }
-					isBusy={ emailMutation.isPending }
-					disabled={ emailMutation.isPending }
-				>
-					{ __( 'Enable email' ) }
-				</Button>
-			</CardBody>
-		);
-	}
+	const isSelfHosted = ! isAvailable && isSelfHostedJetpackConnected( site );
+	const needsUpgrade =
+		! pluginQuery.isLoading && ! pluginQuery.error && ! isAvailable && ! isSelfHosted;
 
 	return (
-		<CardBody>
-			<Stack direction="column" gap="lg">
-				<div className="wordpress-agent-email__address-row">
-					<ClipboardInputControl
-						label={ __( 'Agent email' ) }
-						value={ agentEmailAddress }
-						readOnly
-						onCopy={ () => {
-							recordTracksEvent( 'calypso_wordpress_agent_email_address_copied', {
-								site_id: site.ID,
-							} );
-						} }
-					/>
-					<Button
-						__next40pxDefaultSize
-						variant="secondary"
-						href={ vCardHref }
-						download={ vCardFileName }
-						onClick={ () => {
-							recordTracksEvent( 'calypso_wordpress_agent_email_vcard_downloaded', {
-								site_id: site.ID,
-							} );
-						} }
-					>
-						{ __( 'Add to contacts' ) }
-					</Button>
-				</div>
-				<Text as="p" variant="muted" className="wordpress-agent-email__sender">
-					{ createInterpolateElement( __( 'Your agent only replies to <email />.' ), {
-						email: <strong>{ user.email }</strong>,
-					} ) }
-				</Text>
-			</Stack>
-		</CardBody>
+		<Stack direction="column" gap="lg">
+			<EmailToggle
+				checked={ Boolean( agentEmailAddress ) }
+				disabled={ ! isAvailable || isLoading || Boolean( error ) || emailMutation.isPending }
+				isBusy={ isLoading || emailMutation.isPending }
+				onChange={ toggleEmail }
+			/>
+			{ error && (
+				<Notice variant="error">
+					{ getErrorMessage( error, __( 'Could not load this site’s email connection.' ) ) }
+				</Notice>
+			) }
+			{ needsUpgrade && (
+				<Notice actions={ <ViewPlansAction site={ site } /> }>
+					{ __( 'Agent email isn’t available on this site’s current plan.' ) }
+				</Notice>
+			) }
+			{ isSelfHosted && ! pluginQuery.isLoading && (
+				<Notice>{ __( 'Agent email is only available on sites hosted on WordPress.com.' ) }</Notice>
+			) }
+			{ ! isLoading && ! error && agentEmailAddress && (
+				<>
+					<Notice>
+						{ __(
+							'Enabling this also enables Post by Email. Disabling it deletes the Post by Email address, so both Post by Email and this WordPress Agent address will stop working.'
+						) }
+					</Notice>
+					<div className="wordpress-agent-email__address-row">
+						<ClipboardInputControl
+							label={ __( 'Agent email' ) }
+							value={ agentEmailAddress }
+							readOnly
+							onCopy={ () => {
+								recordTracksEvent( 'calypso_wordpress_agent_email_address_copied', {
+									site_id: site.ID,
+								} );
+							} }
+						/>
+						<Button
+							__next40pxDefaultSize
+							variant="secondary"
+							href={ vCardHref }
+							download={ vCardFileName }
+							onClick={ () => {
+								recordTracksEvent( 'calypso_wordpress_agent_email_vcard_downloaded', {
+									site_id: site.ID,
+								} );
+							} }
+						>
+							{ __( 'Add to contacts' ) }
+						</Button>
+					</div>
+					<Text as="p" variant="muted" className="wordpress-agent-email__sender">
+						{ createInterpolateElement( __( 'Your agent only replies to <email />.' ), {
+							email: <strong>{ user.email }</strong>,
+						} ) }
+					</Text>
+				</>
+			) }
+		</Stack>
 	);
 }
 
@@ -221,7 +236,11 @@ export default function WordPressAgentEmail() {
 				<Stack direction="column" gap="lg">
 					<SectionHeader
 						level={ 3 }
-						title={ __( 'Email' ) }
+						title={
+							<ChannelTitle icon={ <Icon icon={ envelope } size={ 20 } /> }>
+								{ __( 'Chat via email' ) }
+							</ChannelTitle>
+						}
 						description={ __(
 							'Send your agent instructions, questions, or content to publish. Each site’s agent has a unique, private email address.'
 						) }
@@ -233,19 +252,18 @@ export default function WordPressAgentEmail() {
 						label={ __( 'Select site' ) }
 						isLoading={ sitesResult.isLoading }
 					/>
+					{ selectedSite ? (
+						<WordPressAgentEmailForSite key={ selectedSite.ID } site={ selectedSite } />
+					) : (
+						<EmailToggle isBusy={ sitesResult.isLoading } />
+					) }
 					{ ! sitesResult.isLoading && sites.length === 0 && (
-						<Notice status="info" isDismissible={ false }>
+						<Notice>
 							{ __( 'You do not have any sites that can use a WordPress Agent email address.' ) }
 						</Notice>
 					) }
 				</Stack>
 			</CardBody>
-			{ selectedSite && (
-				<>
-					<CardDivider />
-					<WordPressAgentEmailForSite key={ selectedSite.ID } site={ selectedSite } />
-				</>
-			) }
 		</Card>
 	);
 }

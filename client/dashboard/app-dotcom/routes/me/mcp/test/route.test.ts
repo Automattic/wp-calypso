@@ -10,11 +10,11 @@ import {
 	mockUserSettings,
 	renderRoute,
 } from '../../../../../test-utils/render-route';
-import '../../preferences/mcp';
-import '../../preferences/mcp/mcp-sites';
-import '../../preferences/mcp/read';
-import '../../preferences/mcp/setup';
-import '../../preferences/mcp/write';
+import '../../ai-agents/connect/setup';
+import '../../ai-agents/permissions';
+import '../../ai-agents/permissions/sites';
+import '../../ai-agents/permissions/read';
+import '../../ai-agents/permissions/write';
 
 describe( '/me/mcp', () => {
 	beforeEach( () => {
@@ -29,13 +29,13 @@ describe( '/me/mcp', () => {
 	} );
 
 	test.each( [
-		[ '/me/mcp', '/me/preferences/mcp', 'AI and MCP' ],
-		[ '/me/mcp/read', '/me/preferences/mcp/read', 'Read' ],
-		[ '/me/mcp/write', '/me/preferences/mcp/write', 'Write' ],
-		[ '/me/mcp/mcp-sites', '/me/preferences/mcp/mcp-sites', 'Manage MCP access by site' ],
-		[ '/me/mcp/add-site', '/me/preferences/mcp/mcp-sites', 'Manage MCP access by site' ],
-		[ '/me/mcp/setup', '/me/preferences/mcp/setup', 'Connect AI agent' ],
-		[ '/me/mcp/unknown', '/me/preferences/mcp', 'AI and MCP' ],
+		[ '/me/mcp', '/me/ai-agents/permissions', 'Permissions' ],
+		[ '/me/mcp/read', '/me/ai-agents/permissions/read', 'Read' ],
+		[ '/me/mcp/write', '/me/ai-agents/permissions/write', 'Write' ],
+		[ '/me/mcp/mcp-sites', '/me/ai-agents/permissions/sites', 'Manage access by site' ],
+		[ '/me/mcp/add-site', '/me/ai-agents/permissions/sites', 'Manage access by site' ],
+		[ '/me/mcp/setup', '/me/ai-agents/connect/setup', 'Manual setup' ],
+		[ '/me/mcp/unknown', '/me/ai-agents/permissions', 'Permissions' ],
 	] )( 'redirects %s to %s', async ( from, to, heading ) => {
 		const { router } = renderRoute( from );
 
