@@ -51,6 +51,13 @@ export class Client {
 		this.gettingFilteredNotes = false;
 		// Set when a refresh was asked for while a filtered fetch was in flight.
 		this.filteredRefreshPending = false;
+		// Per tab, the oldest note of an older page the server cut before it added anything.
+		// Asking again would build the same note again, so the tab stops paging there.
+		this.loadMoreStalledAt = {};
+		// The list a list check saw before asking for a head the server then cut.
+		this.cutHeadList = null;
+		// Set when the first load was cut before it built anything: only "Try again" reloads it.
+		this.waitingForRetryLoad = false;
 		this.loadMoreBackoff = {};
 		this.loadMoreTimer = null;
 		this.retries = 0;
@@ -131,6 +138,9 @@ function main() {
 		this.inbox = [];
 		this.getNotes( undefined, messages );
 	} else if ( ! notes.length ) {
+		if ( this.waitingForRetryLoad ) {
+			return debug( 'main: the list was cut before it loaded; waiting for "Try again"' );
+		}
 		debug( 'main: no notes in local cache, calling getNotes' );
 		this.getNotes();
 	} else {
@@ -290,7 +300,7 @@ function finishNotesRequest() {
  * (UNIX epoch seconds) it pages older notes in additively for load-more and
  * never prunes, since an older slice isn't a superset of what's loaded.
  */
-function getNotes( before, livePushMessages = [] ) {
+function getNotes( before, livePushMessages = [], listSignature = null ) {
 	if ( this.notesRequest ) {
 		return;
 	}
@@ -367,7 +377,30 @@ function getNotes( before, livePushMessages = [] ) {
 			return;
 		}
 
+		// The server stopped building the list before it reached the end, to stay within
+		// the request's time or memory limits. Notes past the last one returned were never
+		// looked at, so the page doesn't end the list or say anything about them.
+		const incomplete = !! data.incomplete;
 		const previousNotes = getAllNotes( store.getState() );
+
+		if ( ! before ) {
+			// The list check that asked for this head, if one did. While the server still lists
+			// the same notes, checks don't ask for a head it cut again (see getNotesList()).
+			this.cutHeadList = incomplete ? listSignature : null;
+
+			// A head cut before the server built anything, with no list loaded yet or nothing
+			// left to show, can't be shown or paged from. It fails like a failed first load,
+			// but isn't retried on its own: asking again would build the same slow notes.
+			if ( incomplete && ! data.notes.length && ( ! this.listLoaded || ! previousNotes.length ) ) {
+				this.listLoaded = false;
+				this.noteList = [];
+				this.waitingForRetryLoad = true;
+				store.dispatch( actions.ui.loadNotesFailed() );
+				return;
+			}
+			this.waitingForRetryLoad = false;
+		}
+
 		if ( ! before && ! this.listLoaded ) {
 			this.listLoaded = true;
 			// Stop the polling that retried the first load, now live updates can take over.
@@ -378,7 +411,7 @@ function getNotes( before, livePushMessages = [] ) {
 		store.dispatch( actions.ui.loadedNotes() );
 
 		// Short page (fewer than requested) means the server has nothing more.
-		if ( data.notes.length < parameters.number ) {
+		if ( data.notes.length < parameters.number && ! incomplete ) {
 			this.allNotesLoaded = true;
 		}
 
@@ -390,17 +423,27 @@ function getNotes( before, livePushMessages = [] ) {
 			const viewNotes = this.noteList.length ? this.noteList : getAllNotes( store.getState() );
 			const knownIds = new Set( viewNotes.map( ( n ) => n.id ) );
 			if ( ! data.notes.some( ( n ) => ! knownIds.has( n.id ) ) ) {
-				this.allNotesLoaded = true;
+				if ( incomplete ) {
+					this.loadMoreStalledAt.all = viewNotes[ viewNotes.length - 1 ]?.id;
+				} else {
+					this.allNotesLoaded = true;
+				}
 			}
-		} else {
+		} else if ( data.notes.length || ! incomplete ) {
 			// Prune only within the head window: drop notes missing from it that
-			// are newer than the oldest one returned; keep older paged-in notes.
+			// are newer than the oldest one returned; keep older paged-in notes. On a
+			// cut page these are still the rows the server looked at before it stopped,
+			// except notes from the same second as the oldest one returned: rows are
+			// ordered by time alone, so those can sit past the stop.
 			const headFloor = data.notes.length
 				? Date.parse( data.notes[ data.notes.length - 1 ].timestamp )
 				: -Infinity;
 			const newIds = new Set( data.notes.map( ( n ) => n.id ) );
 			const stale = getAllNotes( store.getState() )
-				.filter( ( n ) => Date.parse( n.timestamp ) >= headFloor && ! newIds.has( n.id ) )
+				.filter( ( n ) => {
+					const time = Date.parse( n.timestamp );
+					return ( incomplete ? time > headFloor : time >= headFloor ) && ! newIds.has( n.id );
+				} )
 				.map( ( n ) => n.id );
 			// Skip pruning while a server-side filter is active: the filtered fetch
 			// loads notes outside this top window, and pruning would remove them
@@ -420,29 +463,39 @@ function getNotes( before, livePushMessages = [] ) {
 			const known = new Set( this.noteList.map( ( n ) => n.id ) );
 			this.noteList = this.noteList.concat( pageList.filter( ( n ) => ! known.has( n.id ) ) );
 			delete this.loadMoreBackoff.all;
-			trackLoadMore( 'all', this.noteList.length, ! this.hasMoreNotes( 'all' ), tracksSurface );
+			trackLoadMore(
+				'all',
+				this.noteList.length,
+				! incomplete && ! this.hasMoreNotes( 'all' ),
+				tracksSurface
+			);
 		} else {
-			// Merge the head over the window, keeping the older paged-in tail.
+			// Merge the head over the window, keeping the older paged-in tail. After a cut
+			// page, the list check may have recorded ids and hashes that were never fetched:
+			// keep the hash of the note in the store and leave out ids that aren't there, so
+			// the next check finds them changed or missing.
 			const headIds = new Set( pageList.map( ( n ) => n.id ) );
 			const removed = new Set( removedIds );
-			const tail = this.noteList.filter( ( n ) => ! headIds.has( n.id ) && ! removed.has( n.id ) );
+			const storedHashes = incomplete
+				? new Map( previousNotes.map( ( n ) => [ n.id, n.note_hash ] ) )
+				: null;
+			const tail = this.noteList
+				.filter(
+					( n ) =>
+						! headIds.has( n.id ) &&
+						! removed.has( n.id ) &&
+						( ! storedHashes || storedHashes.has( n.id ) )
+				)
+				.map( ( n ) => ( storedHashes ? { id: n.id, note_hash: storedHashes.get( n.id ) } : n ) );
 			this.noteList = pageList.concat( tail );
 		}
 
 		store.dispatch( actions.notes.addNotes( data.notes, requestedAt ) );
 		this.updateLastSeenTime( Number( data.last_seen_time ) );
 
-		if ( this.allNotesLoaded ) {
-			/*
-			 * Since we store note data in a local cache, we want to purge the
-			 * data if the notes no longer exist, but only once we've loaded all
-			 * the notes, otherwise we might expunge legitimate entries that
-			 * simply haven't been loaded yet.
-			 */
-			cleanupLocalCache.call( this );
-		}
 		this.retries = 0;
-		if ( ! before ) {
+		// A cut head didn't see every note in the list, so it doesn't count as a check.
+		if ( ! before && ! incomplete ) {
 			listChecked.call( this, connection );
 		}
 		ready.call( this, getLiveFollowCandidates( data.notes, livePushMessages, previousNotes ) );
@@ -456,7 +509,7 @@ function getNotes( before, livePushMessages = [] ) {
 	} );
 }
 
-function getNotesList( { fromPanel = false } = {} ) {
+function getNotesList( { fromPanel = false, askedByUser = false } = {} ) {
 	const notes = getAllNotes( store.getState() );
 	// make sure we have some notes before we run this
 	if ( ! notes.length ) {
@@ -517,6 +570,16 @@ function getNotesList( { fromPanel = false } = {} ) {
 			serverIds.some( ( sId ) => ! localIds.includes( sId ) ) ||
 			serverHashes.some( ( sHash ) => ! localHashes.includes( sHash ) );
 
+		// The last head refresh was cut before it reached all of these notes, and the server
+		// still lists the same ones: asking again would build the same slow notes. Wait for
+		// the list to change, or for the person to open the panel.
+		const listSignature = data.notes.map( ( note ) => `${ note.id }:${ note.note_hash }` ).join();
+		if ( serverHasChanges && ! askedByUser && listSignature === this.cutHeadList ) {
+			this.updateLastSeenTime( Number( data.last_seen_time ) );
+			listChecked.call( this, connection );
+			return ready.call( this );
+		}
+
 		// Prune only within the polled head window: a local note is stale only if
 		// it sits at or above the oldest returned id yet is missing. Older paged-in
 		// notes are kept. (No timestamps here, so the edge is by id position.)
@@ -553,7 +616,7 @@ function getNotesList( { fromPanel = false } = {} ) {
 
 		/* Grab updates/changes from server if they exist */
 		if ( serverHasChanges ) {
-			return this.getNotes();
+			return this.getNotes( undefined, [], listSignature );
 		}
 		listChecked.call( this, connection );
 		return ready.call( this );
@@ -586,6 +649,8 @@ function listChecked( connection ) {
 function setFilter( filterName ) {
 	this.filterName = filterName ?? 'all';
 	this.filter = getFilters()[ this.filterName ]?.query ?? null;
+	// Switching to a tab lets it try a stalled older page once more.
+	delete this.loadMoreStalledAt[ this.filterName ];
 
 	if ( this.filter && this.isVisible ) {
 		this.getFilteredNotes();
@@ -676,6 +741,23 @@ function getFilteredNotes( before ) {
 			return;
 		}
 
+		// See getNotes(): a cut page doesn't end the list, and rows past it were never looked at.
+		const incomplete = !! data.incomplete;
+
+		// A first load cut before it built anything leaves nothing to show or page from.
+		if (
+			! before &&
+			incomplete &&
+			! data.notes.length &&
+			getFilteredNoteIds( store.getState(), key ) === undefined
+		) {
+			store.dispatch( actions.ui.loadNotesFailed( { filter: key } ) );
+			if ( activeTabNeedsFetch ) {
+				this.getFilteredNotes();
+			}
+			return;
+		}
+
 		store.dispatch( actions.notes.addNotes( data.notes, requestedAt ) );
 
 		// Apply the response to the tab it was fetched for (`key`), never the tab
@@ -692,14 +774,22 @@ function getFilteredNotes( before ) {
 			store.dispatch( actions.notes.setFilteredNoteIds( key, appended ) );
 
 			// More only while the page is full, adds new ids (an inclusive
-			// `before` can echo the anchor), and the list is under the cap.
+			// `before` can echo the anchor), and the list is under the cap. A cut page
+			// isn't the end; one that added nothing stops paging at its anchor.
 			this.filteredHasMore[ key ] =
-				fresh.length > 0 &&
-				data.notes.length >= parameters.number &&
+				( incomplete || ( fresh.length > 0 && data.notes.length >= parameters.number ) ) &&
 				appended.length < settings.max_limit;
+			if ( incomplete && ! fresh.length ) {
+				this.loadMoreStalledAt[ key ] = current[ current.length - 1 ];
+			}
 
 			delete this.loadMoreBackoff[ key ];
-			trackLoadMore( key, appended.length, ! this.filteredHasMore[ key ], tracksSurface );
+			trackLoadMore(
+				key,
+				appended.length,
+				! incomplete && ! this.filteredHasMore[ key ],
+				tracksSurface
+			);
 		} else {
 			// Merge the head over the list, keeping the older paged-in tail. Drop
 			// within-head ids the server no longer returns (read/deleted elsewhere).
@@ -707,17 +797,20 @@ function getFilteredNotes( before ) {
 			const serverIdSet = new Set( pageIds );
 			const oldestServerId = pageIds[ pageIds.length - 1 ];
 			const boundary = current.findIndex( ( id ) => id === oldestServerId );
-			const tail = (
-				boundary >= 0 ? current.slice( boundary + 1 ) : current.slice( pageIds.length )
-			).filter( ( id ) => ! serverIdSet.has( id ) );
+			const tail = incomplete
+				? getUnreachedIds( current, data.notes, serverIdSet )
+				: ( boundary >= 0
+						? current.slice( boundary + 1 )
+						: current.slice( pageIds.length )
+					).filter( ( id ) => ! serverIdSet.has( id ) );
 			const merged = pageIds.concat( tail );
 			store.dispatch( actions.notes.setFilteredNoteIds( key, merged ) );
 
-			// First page: a full head implies more older notes. Later refreshes keep
+			// First page: a full or cut head implies more older notes. Later refreshes keep
 			// the load-more exhaustion state instead of resetting it from the head.
 			this.filteredHasMore[ key ] =
 				( current.length === 0
-					? data.notes.length >= parameters.number
+					? data.notes.length >= parameters.number || incomplete
 					: this.filteredHasMore[ key ] ) && merged.length < settings.max_limit;
 		}
 
@@ -729,6 +822,28 @@ function getFilteredNotes( before ) {
 			this.getFilteredNotes();
 		}
 	} );
+}
+
+/**
+ * The cached ids of a filtered tab that a cut head page may not have reached: those not newer
+ * than its oldest note, or all of them when it is empty. The server looked at every row newer
+ * than that note, so a cached id in that range that the page left out no longer belongs to
+ * the tab. Rows are ordered by time alone, so one from the same second may sit past the stop.
+ * @param {number[]} cachedIds The tab's ids before the page, newest first.
+ * @param {Object[]} pageNotes The notes the page returned, newest first.
+ * @param {Set<number>} pageIds The ids of `pageNotes`.
+ * @returns {number[]} The cached ids to keep after the page's, newest first.
+ */
+function getUnreachedIds( cachedIds, pageNotes, pageIds ) {
+	const oldest = pageNotes[ pageNotes.length - 1 ];
+	if ( ! oldest ) {
+		return cachedIds;
+	}
+	const floor = Date.parse( oldest.timestamp );
+	const { allNotes } = getStoredNotes( store.getState() );
+	return cachedIds.filter(
+		( id ) => ! pageIds.has( id ) && ! ( Date.parse( allNotes[ id ]?.timestamp ) > floor )
+	);
 }
 
 /**
@@ -824,25 +939,6 @@ function ready( subscriberNotifications = [] ) {
 	} );
 
 	this.firstRender = false;
-}
-
-/** @type {RegExp} matches keys which may no longer need to exist */
-const obsoleteKeyPattern = /^(note_read_status|reply)_(\d+)/;
-
-const safelyRemoveKey = ( key ) => {
-	try {
-		localStorage.removeItem( key );
-	} catch ( e ) {}
-};
-
-function cleanupLocalCache() {
-	const notes = getAllNotes( store.getState() );
-	const currentNoteIds = notes.map( ( n ) => n.id );
-
-	Object.keys( localStorage )
-		.map( ( key ) => obsoleteKeyPattern.exec( key ) )
-		.filter( ( match ) => match && ! currentNoteIds.includes( match[ 1 ] ) )
-		.forEach( safelyRemoveKey );
 }
 
 /**
@@ -1017,7 +1113,7 @@ function loadMore() {
 	// still has matching notes.
 	if ( this.filter ) {
 		const key = this.filterName;
-		if ( this.gettingFilteredNotes || ! this.filteredHasMore[ key ] ) {
+		if ( this.gettingFilteredNotes || ! this.hasMoreNotes( key ) ) {
 			return;
 		}
 		// Page older notes additively, anchored on the view's oldest. `before` is
@@ -1089,12 +1185,26 @@ function trackLoadMore( filter, total, reachedEnd, surface ) {
 // infinite scroll for good.
 function hasMoreNotes( filterName = this.filterName ) {
 	if ( filterName !== 'all' ) {
-		return this.filteredHasMore[ filterName ] ?? false;
+		const filteredIds = getFilteredNoteIds( store.getState(), filterName ) ?? [];
+		return (
+			( this.filteredHasMore[ filterName ] ?? false ) &&
+			! isLoadMoreStalled.call( this, filterName, filteredIds[ filteredIds.length - 1 ] )
+		);
 	}
 	// Measure this view's own window (`noteList`), not the shared store, which a
 	// filtered fetch can inflate to the cap with notes outside this window.
-	const loaded = this.noteList.length || getAllNotes( store.getState() ).length;
-	return ! this.allNotesLoaded && loaded < settings.max_limit;
+	const viewNotes = this.noteList.length ? this.noteList : getAllNotes( store.getState() );
+	return (
+		! this.allNotesLoaded &&
+		viewNotes.length < settings.max_limit &&
+		! isLoadMoreStalled.call( this, 'all', viewNotes[ viewNotes.length - 1 ]?.id )
+	);
+}
+
+// Whether the tab's older page last came back cut with nothing new, and it still pages from
+// the same note. Paging resumes once the tab's oldest note changes.
+function isLoadMoreStalled( key, oldestId ) {
+	return oldestId !== undefined && this.loadMoreStalledAt[ key ] === oldestId;
 }
 
 // A note marked as unread here keeps that status until the server sends the
@@ -1122,7 +1232,7 @@ function refreshPanelNotes() {
 		this.pendingNotesRequest = refreshPanelNotes;
 		return;
 	}
-	this.getNotesList( { fromPanel: true } );
+	this.getNotesList( { fromPanel: true, askedByUser: true } );
 }
 
 function setVisibility( { isShowing, isVisible } ) {
@@ -1153,6 +1263,8 @@ function setVisibility( { isShowing, isVisible } ) {
 	}
 
 	if ( isVisible && isShowing ) {
+		// Opening the panel or returning to the page lets a stalled tab try its older page once more.
+		this.loadMoreStalledAt = {};
 		// main() sleeps while live updates are connected, so a note whose push never
 		// arrived would stay missing until the panel asks for the list.
 		refreshPanelNotes.call( this );
@@ -1171,6 +1283,7 @@ function setVisibility( { isShowing, isVisible } ) {
  */
 function retryLoad( filterName = 'all' ) {
 	if ( ! getFilters()[ filterName ]?.query ) {
+		this.waitingForRetryLoad = false;
 		store.dispatch( actions.ui.loadNotes() );
 		this.getNotes();
 		return;
