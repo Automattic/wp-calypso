@@ -1,5 +1,5 @@
 import { EmbedContainer } from '@automattic/components';
-import { useEffect, useRef } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import WPiFrameResize from 'calypso/blocks/reader-full-post/wp-iframe-resize';
 import AutoDirection from 'calypso/components/auto-direction';
 import ContentProcessor from './content-processor';
@@ -8,9 +8,9 @@ import './style.scss';
 
 /**
  * Renders a post's body with its embeds, galleries and links set up, for every place the Reader
- * shows a whole post.
+ * shows a whole post. Memoized because every render scans the whole body for embeds.
  */
-export default function StoryContent( { content }: { content?: string } ) {
+function StoryContent( { content }: { content?: string } ) {
 	const containerRef = useRef< HTMLDivElement >( null );
 
 	useEffect(
@@ -28,3 +28,5 @@ export default function StoryContent( { content }: { content?: string } ) {
 		</EmbedContainer>
 	);
 }
+
+export default memo( StoryContent );

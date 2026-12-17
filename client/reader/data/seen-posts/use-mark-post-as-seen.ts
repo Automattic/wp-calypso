@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { useCanMarkSeen } from './use-can-mark-seen';
 import { useMarkAsSeenBlogMutation, useMarkAsSeenMutation } from './use-mutations';
 import type { Post } from 'calypso/reader/data/post';
 
@@ -7,13 +6,13 @@ interface UseMarkPostAsSeenParams {
 	feedId?: number | string;
 	blogId?: number | string;
 	post: Post;
+	isUnread: boolean;
 }
 
 /**
- * Returns a callback that marks the post as seen, if the user can do that and hasn't already.
+ * Returns a callback that marks the post as seen, if it's one the user can mark and hasn't read.
  */
-export function useMarkPostAsSeen( { feedId, blogId, post }: UseMarkPostAsSeenParams ) {
-	const canMarkSeen = useCanMarkSeen( { feedId, blogId, post } );
+export function useMarkPostAsSeen( { feedId, blogId, post, isUnread }: UseMarkPostAsSeenParams ) {
 	const { mutate: markFeedPost } = useMarkAsSeenMutation();
 	const { mutate: markBlogPost } = useMarkAsSeenBlogMutation();
 	// Each request lowers the unread counts, so send one until the post turns seen. After that, the
@@ -27,7 +26,7 @@ export function useMarkPostAsSeen( { feedId, blogId, post }: UseMarkPostAsSeenPa
 	}, [ post.is_seen ] );
 
 	return useCallback( () => {
-		if ( ! canMarkSeen || post.is_seen || hasRequested.current ) {
+		if ( ! isUnread || hasRequested.current ) {
 			return;
 		}
 		hasRequested.current = true;
@@ -47,5 +46,5 @@ export function useMarkPostAsSeen( { feedId, blogId, post }: UseMarkPostAsSeenPa
 				{ onError }
 			);
 		}
-	}, [ canMarkSeen, post, feedId, blogId, markFeedPost, markBlogPost ] );
+	}, [ isUnread, post, feedId, blogId, markFeedPost, markBlogPost ] );
 }

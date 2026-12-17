@@ -70,11 +70,14 @@ export function StreamPost( {
 		summary !== excerpt ||
 		excerpt.endsWith( '…' ) ||
 		( post.content_no_html?.length ?? 0 ) > excerpt.length;
-	const hasMore = useMemo(
-		() => isTextCut || hasContentMissingFromCard( post ),
+	const canExpand = useMemo(
+		() =>
+			! post.use_excerpt &&
+			!! post.content &&
+			post._state !== 'minimal' &&
+			( isTextCut || hasContentMissingFromCard( post ) ),
 		[ isTextCut, post ]
 	);
-	const canExpand = ! post.use_excerpt && !! post.content && post._state !== 'minimal' && hasMore;
 	const showImage = ! expanded || ! isCardImageInContent( post );
 	const imageUrl =
 		showImage && media?.mediaType === 'image' && media.src && media.src !== failedImage

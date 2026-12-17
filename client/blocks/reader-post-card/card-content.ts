@@ -7,32 +7,19 @@ type ContentImage = ImageSource & { mediaType?: string };
 
 export type CardPost = Post & {
 	content?: string;
-	content_images?: ContentImage[];
 	content_media?: ContentImage[];
-	featured_image?: string | null;
 };
-
-const getCardImage = ( { canonical_media: media }: CardPost ) =>
-	media?.mediaType === 'image' ? media.src : undefined;
 
 // `content_media` keeps the original upload's URL, which `content_images` can lose.
 const getContentImages = ( post: CardPost ) =>
-	post.content_media?.filter( ( { mediaType } ) => mediaType === 'image' ) ??
-	post.content_images ??
-	[];
+	post.content_media?.filter( ( { mediaType } ) => mediaType === 'image' ) ?? [];
+
+const isCardImage = ( { canonical_media: media }: CardPost, image: ContentImage ) =>
+	media?.mediaType === 'image' && !! media.src && isSameImage( media.src, image );
 
 /** Whether the image the card shows is also in the post's content. */
 export function isCardImageInContent( post: CardPost ): boolean {
-	const cardImage = getCardImage( post );
-	if ( ! cardImage ) {
-		return false;
-	}
-
-	// An image other than the featured one was picked from the content.
-	return (
-		cardImage !== post.featured_image ||
-		getContentImages( post ).some( ( image ) => isSameImage( cardImage, image ) )
-	);
+	return getContentImages( post ).some( ( image ) => isCardImage( post, image ) );
 }
 
 /**
@@ -40,10 +27,7 @@ export function isCardImageInContent( post: CardPost ): boolean {
  * the excerpt such as captions, or an image that isn't the one the card shows.
  */
 export function hasContentMissingFromCard( post: CardPost ): boolean {
-	const cardImage = getCardImage( post );
-	if (
-		getContentImages( post ).some( ( image ) => ! cardImage || ! isSameImage( cardImage, image ) )
-	) {
+	if ( getContentImages( post ).some( ( image ) => ! isCardImage( post, image ) ) ) {
 		return true;
 	}
 	if ( ! post.content ) {
@@ -54,7 +38,7 @@ export function hasContentMissingFromCard( post: CardPost ): boolean {
 	const cardVideo =
 		post.canonical_media?.mediaType === 'video' ? post.canonical_media.src : undefined;
 	return (
-		!! content.querySelector( 'audio, video, table, blockquote, object, embed' ) ||
+		!! content.querySelector( 'audio, video, table, blockquote' ) ||
 		Array.from( content.querySelectorAll( 'iframe' ) ).some( ( { src } ) => src !== cardVideo ) ||
 		Array.from( content.querySelectorAll( EXCERPT_OMITTED_SELECTOR ) ).some(
 			( { textContent } ) => !! textContent?.trim()

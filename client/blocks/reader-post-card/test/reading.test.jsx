@@ -299,6 +299,10 @@ describe( 'Reading a post from a stream card', () => {
 
 	describe( 'with content the card leaves out', () => {
 		const featured = 'https://example.com/wp-content/uploads/cover.jpg';
+		const withFeatured = {
+			featured_image: featured,
+			post_thumbnail: { URL: featured, width: 800, height: 600 },
+		};
 		const img = ( src, alt ) => `<img src="${ src }" alt="${ alt }" width="800" height="600" />`;
 		const renderArticle = ( media, overrides = {} ) =>
 			renderCard(
@@ -324,24 +328,9 @@ describe( 'Reading a post from a stream card', () => {
 			expect( readMore() ).toBeVisible();
 		} );
 
-		it( 'offers Read more for an image other than the featured one', () => {
-			renderArticle( img( 'https://example.com/lake.jpg', 'Lake' ), {
-				featured_image: featured,
-				post_thumbnail: { URL: featured, width: 800, height: 600 },
-			} );
-			expect( readMore() ).toBeVisible();
-		} );
-
 		it.each( [
 			[ 'its only image', '', {} ],
-			[
-				'a resized copy of the featured image',
-				'-800x600',
-				{
-					featured_image: featured,
-					post_thumbnail: { URL: featured, width: 800, height: 600 },
-				},
-			],
+			[ 'a resized copy of the featured image', '-800x600', withFeatured ],
 		] )( 'omits Read more when the card already shows %s', ( _, suffix, overrides ) => {
 			const src = featured.replace( '.jpg', `${ suffix }.jpg` );
 			renderArticle( `<figure>${ img( src, 'Cover' ) }</figure>`, overrides );
@@ -368,10 +357,7 @@ describe( 'Reading a post from a stream card', () => {
 		);
 
 		it( 'keeps a featured image that is not in the content when expanded', async () => {
-			const { user } = renderArticle( img( 'https://example.com/lake.jpg', 'Lake' ), {
-				featured_image: featured,
-				post_thumbnail: { URL: featured, width: 800, height: 600 },
-			} );
+			const { user } = renderArticle( img( 'https://example.com/lake.jpg', 'Lake' ), withFeatured );
 			await user.click( readMore() );
 			expect( screen.getByRole( 'img', { name: 'Lake' } ) ).toBeVisible();
 			expect( screen.getByRole( 'img', { name: 'Featured image' } ) ).toBeVisible();

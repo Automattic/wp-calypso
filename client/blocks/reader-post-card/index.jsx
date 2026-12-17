@@ -13,11 +13,7 @@ import ReaderSuggestedFollowsDialog from 'calypso/blocks/reader-suggested-follow
 import { withReaderTeams } from 'calypso/components/data/with-reader-teams';
 import { useFeedQuery } from 'calypso/reader/data/feed';
 import DisplayTypes from 'calypso/reader/data/post/display-types';
-import {
-	useIsSeenEnabled,
-	useIsSeenVisible,
-	useMarkPostAsSeen,
-} from 'calypso/reader/data/seen-posts';
+import { useCanMarkSeen, useMarkPostAsSeen } from 'calypso/reader/data/seen-posts';
 import { getCachedIsFollowingPost } from 'calypso/reader/data/site-subscriptions';
 import ReaderFollowButton from 'calypso/reader/follow-button';
 import { READER_DISCOVER } from 'calypso/reader/follow-sources';
@@ -83,7 +79,7 @@ class ReaderPostCard extends Component {
 	};
 
 	hasRecordedOpen = false;
-	needsPageView = undefined; // True from the first expansion, then false once it's sent.
+	needsPageView = false;
 
 	componentDidUpdate() {
 		this.recordPageView();
@@ -117,7 +113,7 @@ class ReaderPostCard extends Component {
 		} );
 	};
 
-	// Counts a view for the blog, as soon as the site it needs has loaded.
+	// Counts a view for the blog, as soon as the site it needs has loaded. `markPostSeen` skips repeats.
 	recordPageView = () => {
 		const { post, site } = this.props;
 		if ( this.needsPageView && site?.ID && ! site.is_error ) {
@@ -127,7 +123,7 @@ class ReaderPostCard extends Component {
 	};
 
 	handleExpand = () => {
-		this.needsPageView ??= true;
+		this.needsPageView = true;
 		this.recordPageView();
 		this.recordOpen();
 	};
@@ -135,8 +131,7 @@ class ReaderPostCard extends Component {
 	recordClickout = ( event, suffix = '_with_modifier' ) => {
 		const [ , source ] =
 			CLICKOUT_SOURCES.find( ( [ selector ] ) => event.target.closest( selector ) ) ?? [];
-		// A right-click also fires `auxclick`, but only opens the context menu.
-		if ( ! source || ( event.type === 'auxclick' && event.button !== 1 ) ) {
+		if ( ! source ) {
 			return;
 		}
 
@@ -368,7 +363,8 @@ class ReaderPostCard extends Component {
 				ref={ this.props.itemRef }
 				className={ classes }
 				onClick={ onClick }
-				onAuxClick={ ( event ) => this.recordClickout( event ) }
+				// A right-click also fires `auxclick`, but only opens the context menu.
+				onAuxClick={ ( event ) => event.button === 1 && this.recordClickout( event ) }
 				tagName="article"
 			>
 				{ ! compact && postByline }
@@ -413,10 +409,8 @@ export default function ReaderPostCardContainer( props ) {
 	const feed = props.feed ?? fetchedFeed;
 	const blogId = props.postKey?.blogId ?? props.post?.site_ID ?? feed?.blog_ID;
 	const seenProps = { feedId, blogId, post: props.post };
-	const isSeenEnabled = useIsSeenEnabled( seenProps );
-	const isSeenVisible = useIsSeenVisible( seenProps );
-	const markAsSeen = useMarkPostAsSeen( seenProps );
-	const isUnread = isSeenEnabled && ! isSeenVisible; // Check isSeenEnabled too, since isSeenVisible is also false when read status is off.
+	const isUnread = useCanMarkSeen( seenProps ) && ! props.post?.is_seen;
+	const markAsSeen = useMarkPostAsSeen( { ...seenProps, isUnread } );
 
 	return (
 		<ConnectedReaderPostCard

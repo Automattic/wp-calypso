@@ -71,8 +71,8 @@
 }
 
 // Hides Jetpack RP in Reader
-:is(.reader-full-post, .stream-post__content) .jp-relatedposts-headline,
-:is(.reader-full-post, .stream-post__content) .jp-relatedposts {
+.reader-full-post .jp-relatedposts-headline,
+.reader-full-post .jp-relatedposts {
 	display: none;
 }
 
@@ -106,30 +106,30 @@
 	}
 }
 
-:is(.reader-full-post, .stream-post__content) .embed-youtube,
-:is(.reader-full-post, .stream-post__content) .embed-vimeo {
-	display: block;
-	margin-bottom: 25px;
-	position: relative;
-	padding: 25px 0 56.25%;
-	// We currently have to use !important here to override the inline style on the Youtube embed
-	// - see https://github.com/Automattic/wp-calypso/issues/9615
-	text-align: initial !important;
+:is(.reader-full-post, .stream-post__content) {
+	.embed-youtube,
+	.embed-vimeo {
+		display: block;
+		margin-bottom: 25px;
+		position: relative;
+		padding: 25px 0 56.25%;
+		// We currently have to use !important here to override the inline style on the Youtube embed
+		// - see https://github.com/Automattic/wp-calypso/issues/9615
+		text-align: initial !important;
 
-	iframe {
-		height: 100%;
-		position: absolute;
-		top: 0;
-		width: 100%;
+		iframe {
+			height: 100%;
+			position: absolute;
+			top: 0;
+			width: 100%;
+		}
 	}
-}
 
-:is(.reader-full-post, .stream-post__content) .embed-vimeo {
-	margin-bottom: 0;
-}
+	.embed-vimeo {
+		margin-bottom: 0;
+	}
 
-:is(.reader-full-post, .stream-post__content) .is-type-wp-embed {
-	iframe {
+	.is-type-wp-embed iframe {
 		width: 100%;
 	}
 }
