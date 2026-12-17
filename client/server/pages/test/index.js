@@ -1368,6 +1368,38 @@ describe( 'main app', () => {
 		} );
 	} );
 
+	describe( 'Reader link-preview tags', () => {
+		const metaSetFor = async ( url ) => {
+			const theStore = createMockStore();
+			app.withReduxStore( theStore );
+			await app.run( { request: { url } } );
+			return theStore.dispatch.mock.calls.find(
+				( [ action ] ) => action.type === 'DOCUMENT_HEAD_META_SET'
+			)[ 0 ].meta;
+		};
+
+		it.each( [ '/reader', '/reader/', '/es/reader' ] )(
+			'gives %s an Open Graph image and keeps it out of search',
+			async ( url ) => {
+				const meta = await metaSetFor( url );
+				expect( meta ).toEqual(
+					expect.arrayContaining( [
+						{ name: 'robots', content: 'noindex' },
+						{ property: 'og:image', content: 'https://s1.wp.com/i/featured/hp-2024-jul.jpg' },
+					] )
+				);
+			}
+		);
+
+		it.each( [ '/reader/feeds/123/posts/456', '/es/reader/feeds/123/posts/456' ] )(
+			'leaves the landing-page tags off %s',
+			async ( url ) => {
+				const meta = await metaSetFor( url );
+				expect( meta ).toEqual( [ { name: 'robots', content: 'noindex' } ] );
+			}
+		);
+	} );
+
 	describe( 'Route /speed-test-tool', () => {
 		it( 'redirects old report links to the localized site speed guide', async () => {
 			const { response } = await app.run( {
