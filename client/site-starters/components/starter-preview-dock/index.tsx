@@ -1,12 +1,12 @@
 import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { desktop, mobile, tablet } from '@wordpress/icons';
+import { desktop, mobile } from '@wordpress/icons';
 import clsx from 'clsx';
 import type { ReactNode } from 'react';
 
 import './style.scss';
 
-export type PreviewDevice = 'desktop' | 'tablet' | 'mobile';
+export type PreviewDevice = 'desktop' | 'mobile';
 
 export function PreviewDeviceToggle( {
 	device,
@@ -30,16 +30,6 @@ export function PreviewDeviceToggle( {
 				aria-pressed={ device === 'desktop' }
 				showTooltip
 				onClick={ () => onChange( 'desktop' ) }
-			/>
-			<Button
-				__next40pxDefaultSize
-				size="compact"
-				icon={ tablet }
-				iconSize={ 18 }
-				label={ __( 'Tablet preview' ) }
-				aria-pressed={ device === 'tablet' }
-				showTooltip
-				onClick={ () => onChange( 'tablet' ) }
 			/>
 			<Button
 				__next40pxDefaultSize

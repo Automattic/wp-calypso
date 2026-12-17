@@ -336,7 +336,6 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 
 			{ previewModule && previewSrc && (
 				<previewModule.StarterPreviewModal
-					previewUrl={ preview_url }
 					slug={ slug }
 					title={ title }
 					src={ previewSrc }

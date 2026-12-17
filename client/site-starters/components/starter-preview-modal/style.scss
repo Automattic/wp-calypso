@@ -38,11 +38,6 @@
 	overflow: hidden;
 	background: var( --studio-gray-0 );
 
-	&[data-device="tablet"] .site-starter-preview-modal__frame {
-		width: 768px;
-		margin-inline: auto;
-	}
-
 	// Leave room for the floating toolbar below the phone.
 	@media ( min-width: $break-small + 1 ) {
 		&[data-device="mobile"] {

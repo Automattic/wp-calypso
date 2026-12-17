@@ -100,8 +100,7 @@
 	}
 
 	@media ( min-width: $break-small + 1 ) {
-		&[data-device='mobile'] .site-starter-preview,
-		&[data-device='tablet'] .site-starter-preview {
+		&[data-device='mobile'] .site-starter-preview {
 			width: auto;
 			height: calc( 100% - 48px );
 			max-height: 780px;
@@ -110,10 +109,6 @@
 			box-shadow:
 				0 0 0 4px var( --studio-gray-100 ),
 				0 8px 24px color-mix( in srgb, var( --studio-black ) 16%, transparent );
-		}
-
-		&[data-device='tablet'] .site-starter-preview {
-			aspect-ratio: 3 / 4;
 		}
 	}
 }
