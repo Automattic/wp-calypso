@@ -5,27 +5,23 @@ export const DomainsMiniCartActions = ( {
 	openFullCart,
 	onContinue,
 	isCartBusy,
-	hideViewCartButton,
 }: {
 	openFullCart: () => void;
 	onContinue: () => void;
 	isCartBusy: boolean;
-	hideViewCartButton?: boolean;
 } ) => {
 	const { __ } = useI18n();
 
 	return (
 		<HStack spacing={ 4 } style={ { width: 'auto' } }>
-			{ ! hideViewCartButton && (
-				<Button
-					className="domains-mini-cart-actions__view-cart"
-					variant="tertiary"
-					__next40pxDefaultSize
-					onClick={ () => openFullCart() }
-				>
-					{ __( 'View cart' ) }
-				</Button>
-			) }
+			<Button
+				className="domains-mini-cart-actions__view-cart"
+				variant="tertiary"
+				__next40pxDefaultSize
+				onClick={ () => openFullCart() }
+			>
+				{ __( 'View cart' ) }
+			</Button>
 			<Button
 				variant="primary"
 				onClick={ () => onContinue() }

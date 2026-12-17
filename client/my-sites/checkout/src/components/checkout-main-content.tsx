@@ -176,7 +176,6 @@ import { WpcomGiftDetailsForm, WpcomGiftDetailsSummary } from './wpcom-gift-deta
 import WpcomGiftNextSteps from './wpcom-gift-next-steps';
 import { LogInToCorrectAccountButton, WrongAccountRenewal } from './wrong-account-renewal';
 import type { StepScreens, CheckoutRedesignVariant, ContactTotalChange } from './checkout-redesign';
-import type { RemoveCheckoutItem } from '../hooks/use-remove-from-cart-and-redirect';
 import type { PreviewSite } from './claim-preview/use-preview-site';
 import type { OnChangeItemVariant } from './item-variation-picker';
 import type {
@@ -184,7 +183,11 @@ import type {
 	StepChangedCallback,
 	PaymentMethod,
 } from '@automattic/composite-checkout';
-import type { MinimalRequestCartProduct, ResponseCart } from '@automattic/shopping-cart';
+import type {
+	RemoveProductFromCart,
+	MinimalRequestCartProduct,
+	ResponseCart,
+} from '@automattic/shopping-cart';
 import type { CountryListItem } from '@automattic/wpcom-checkout';
 import type { TranslateResult } from 'i18n-calypso';
 
@@ -542,7 +545,7 @@ export default function CheckoutMainContent( {
 	paymentMethods: PaymentMethod[];
 	areStoredCardsFiltered?: boolean;
 	isBusinessCardsFilterEmpty?: boolean;
-	removeProductFromCart: RemoveCheckoutItem;
+	removeProductFromCart: RemoveProductFromCart;
 	showErrorMessageBriefly: ( error: TranslateResult ) => void;
 	siteId: number | undefined;
 	siteUrl: string | undefined;
