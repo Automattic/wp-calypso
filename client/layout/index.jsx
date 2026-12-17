@@ -356,6 +356,12 @@ class Layout extends Component {
 					<Nav2026UniversalHeader
 						isLoggedIn={ this.props.isLoggedIn }
 						sectionName={ this.props.sectionName }
+						hideGetStartedCta={
+							// As the theme page: people with a site picked keep the page they know.
+							this.props.sectionName === 'theme' &&
+							config.isEnabled( 'themes/build-actions' ) &&
+							! this.props.siteId
+						}
 					/>
 				) }
 				<MasterbarComponent

@@ -2,7 +2,7 @@ import { useWindowDimensions } from '@automattic/viewport';
 import { Button, Modal, Spinner } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { arrowLeft, external } from '@wordpress/icons';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StarterActions } from 'calypso/site-starters/components/starter-actions';
 import { PREVIEW_SANDBOX } from 'calypso/site-starters/components/starter-preview';
 import {
@@ -16,16 +16,22 @@ import type { SiteStarterQuestion } from '@automattic/api-core';
 import './style.scss';
 
 type StarterPreviewModalProps = {
-	slug: string;
 	title: string;
 	src: string;
 	previewUrl: string;
-	questions: SiteStarterQuestion[];
 	device: PreviewDevice;
 	onDeviceChange: ( device: PreviewDevice ) => void;
 	onClose: () => void;
 	onCustomize?: () => void;
-};
+} & (
+	| { slug: string; questions: SiteStarterQuestion[]; actions?: never }
+	| {
+			/** In place of Build with AI and the start button, e.g. on a theme page. */
+			actions: ReactNode;
+			slug?: never;
+			questions?: never;
+	  }
+);
 
 /**
  * The preview site filling the window, to browse like the real thing. A small bar in the corner goes
@@ -41,6 +47,7 @@ export function StarterPreviewModal( {
 	onDeviceChange,
 	onClose,
 	onCustomize,
+	actions,
 }: StarterPreviewModalProps ) {
 	const { width } = useWindowDimensions();
 	const [ isLoading, setIsLoading ] = useState( true );
@@ -111,16 +118,21 @@ export function StarterPreviewModal( {
 							rel="noopener noreferrer"
 						/>
 					</div>
-					<StarterPrompt
-						className="site-starter-preview-modal__ask"
-						slug={ slug }
-						questions={ questions }
-					/>
-					<StarterActions
-						className="site-starter-preview-modal__start"
-						slug={ slug }
-						onCustomize={ onCustomize }
-					/>
+					{ actions ??
+						( slug !== undefined && questions && (
+							<>
+								<StarterPrompt
+									className="site-starter-preview-modal__ask"
+									slug={ slug }
+									questions={ questions }
+								/>
+								<StarterActions
+									className="site-starter-preview-modal__start"
+									slug={ slug }
+									onCustomize={ onCustomize }
+								/>
+							</>
+						) ) }
 				</div>
 			</StarterPreviewDock>
 		</Modal>

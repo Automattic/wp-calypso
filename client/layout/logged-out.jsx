@@ -270,6 +270,8 @@ const LayoutLoggedOut = ( {
 			<Nav2026UniversalHeader
 				isLoggedIn={ isLoggedIn }
 				sectionName={ sectionName }
+				{ ...( sectionName === 'theme' &&
+					isEnabled( 'themes/build-actions' ) && { hideGetStartedCta: true } ) }
 				{ ...( hasStarterSearch && {
 					hideGetStartedCta: true,
 					actions: <AsyncLoad require={ loadSiteStartersHeaderSearch } placeholder={ null } />,

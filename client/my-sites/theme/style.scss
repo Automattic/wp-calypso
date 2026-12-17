@@ -868,3 +868,164 @@ body.color-scheme.is-themes-dark-mode.is-classic-dark,
 		@include themes-dark-mode-root;
 	}
 }
+
+// The live preview leads, with the theme's details and actions in a narrow column beside it.
+// Outranks the logged-in layout's preview height cap at the top of this file.
+.is-section-theme .theme__sheet .theme__sheet-columns.is-preview-first {
+	@include breakpoint-deprecated( '>960px' ) {
+		grid-template-areas:
+			'preview header'
+			'preview content';
+		grid-template-columns: minmax( 0, 1fr ) 400px;
+		gap: 0 48px;
+		max-width: 1760px;
+		padding: 24px 32px;
+
+		.theme__sheet-column-header {
+			margin-bottom: 16px;
+		}
+
+		.theme__sheet-main-info-title {
+			font-size: 2.75rem;
+			line-height: 1.15;
+		}
+
+		.theme__sheet-main {
+			align-items: stretch;
+			flex-direction: column;
+			gap: 24px;
+		}
+
+		.theme__sheet-content.card {
+			box-shadow: none;
+			background: none;
+			padding: 0;
+			color: var( --color-text-subtle );
+			font-size: $font-body;
+			line-height: 1.6;
+		}
+
+		.theme__sheet-web-preview,
+		.theme__sheet-screenshot {
+			box-shadow: 0 0 0 1px var( --color-border-subtle );
+			width: 100%;
+		}
+
+		.theme__sheet-web-preview .theme-preview__frame-wrapper {
+			// The preview's final size from the start, so nothing moves while it loads.
+			height: calc( 100vh - var( --masterbar-height, 0px ) - 180px );
+			max-height: none;
+
+			.theme-preview__frame {
+				height: 133.333%;
+				max-height: none;
+				max-width: none;
+				transform: scale( 0.75 ) !important;
+				transform-origin: 0 0;
+				width: 133.333%;
+			}
+		}
+	}
+}
+
+.is-section-theme .theme__sheet.is-build-flow > .navigation-header {
+	// Holds the breadcrumb's space while the theme loads, so the page doesn't jump down.
+	min-height: 68px;
+	box-sizing: border-box;
+
+	@include breakpoint-deprecated( '>960px' ) {
+		max-width: 1760px + 2 * 32px;
+		padding-inline: 32px;
+	}
+}
+
+// The starter page's preview bar: device sizes and Full preview, over the preview.
+.is-section-theme .theme__sheet .theme__sheet-web-preview.has-dock {
+	&.is-zoomable {
+		cursor: zoom-in;
+	}
+
+	// The theme fades in once it has loaded, instead of popping in at a different scale.
+	.theme-preview__frame {
+		transition: opacity 0.3s ease-out;
+	}
+
+	.theme-preview__container--loading .theme-preview__frame {
+		opacity: 0;
+	}
+
+	&[data-device="desktop"] .theme-preview__container--loading {
+		.device-switcher__frame {
+			background: var( --theme-screenshot ) top / 100% auto no-repeat;
+		}
+
+		// The screenshot is the loading state, so no pulse or spinner over it.
+		.theme-preview__frame-wrapper {
+			animation: none;
+			opacity: 1;
+			background: none;
+		}
+
+		.theme-preview__frame-message {
+			display: none;
+		}
+	}
+
+	@media ( prefers-reduced-motion: reduce ) {
+		.theme-preview__frame {
+			transition: none;
+		}
+	}
+
+	// The device sizes only apply beside the sidebar, so the narrow layout keeps Full preview only.
+	@include breakpoint-deprecated( '<960px' ) {
+		.site-starter-preview-dock__devices {
+			display: none;
+		}
+	}
+
+	.theme__sheet-preview-dock.site-starter-preview-dock {
+		z-index: 2;
+		flex-direction: row;
+		align-items: center;
+		gap: 4px;
+		padding: 3px;
+	}
+
+	.theme__sheet-full-preview.components-button {
+		gap: 4px;
+		height: auto;
+		min-height: 32px;
+		padding-inline: 8px 12px;
+		border-radius: 24px;
+		color: var( --studio-gray-100 );
+		font-size: $font-body-small;
+
+		@media ( pointer: coarse ) {
+			min-height: 44px;
+		}
+	}
+
+	@include breakpoint-deprecated( '>960px' ) {
+		&[data-device='tablet'],
+		&[data-device='mobile'] {
+			background: var( --studio-gray-0 );
+
+			--device-height: calc( 100vh - var( --masterbar-height, 0px ) - 228px );
+
+			.theme-preview__frame-wrapper {
+				flex: none;
+				width: calc( var( --device-height ) / 2 );
+				height: var( --device-height );
+				margin: 24px auto;
+				border-radius: 24px;
+				box-shadow: 0 0 0 4px var( --studio-gray-100 );
+				overflow: hidden;
+			}
+		}
+
+		&[data-device='tablet'] .theme-preview__frame-wrapper {
+			width: calc( var( --device-height ) * 3 / 4 );
+		}
+	}
+}
