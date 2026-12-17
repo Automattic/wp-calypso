@@ -82,7 +82,7 @@ export const restrictedSyntax = [
 			'Regular expression modifiers like `(?i:…)` break in older browsers. Use flags on the whole expression instead.',
 	},
 	{
-		selector: 'Literal[regex.pattern=/\\(\\?<([A-Za-z_$][\\w$]*)>.*\\(\\?<\\1>/]',
+		selector: 'Literal[regex.pattern=/\\(\\?<([^=!>][^>]*)>.*\\(\\?<\\1>/]',
 		message:
 			'Repeating a named capture group breaks in older browsers. Give each group its own name.',
 	},

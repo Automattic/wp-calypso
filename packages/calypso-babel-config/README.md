@@ -23,7 +23,7 @@ module.exports = babelConfig( { importSource: '@emotion/react' } );
 It exports two presets:
 
 - `presets/default`: default preset used in Calypso
-- `presets/dependencies`: used to transpile selected NPM dependencies from ESnext to the target's ES version.
+- `presets/dependencies`: used for selected NPM dependencies, to import Babel's helpers from `@babel/runtime`.
 
 Example:
 
