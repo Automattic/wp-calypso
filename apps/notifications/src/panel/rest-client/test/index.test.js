@@ -600,21 +600,72 @@ describe( 'RestClient', () => {
 			expect( idsInStore() ).toHaveLength( 10 );
 		} );
 
-		it( 'shows "Try again" when a list check moved every note out and the head comes back empty', () => {
+		it( 'keeps the loaded notes when a list check moved them out and the head comes back empty', () => {
 			seedFirstWindow(); // 100..91
+			const listed = {
+				notes: fullPage( 10, 110 ).map( ( { id, note_hash } ) => ( { id, note_hash } ) ),
+				last_seen_time: 0,
+			};
 
-			// Ten new notes push the loaded ones out of the checked window, so they're removed.
+			// Ten new notes push the loaded ones out of the checked window; the head is cut empty.
+			client.getNotesList();
+			getCalls[ 0 ].callback( null, listed );
+			expect( idsInStore() ).toEqual( fullPage( 10, 100 ).map( ( note ) => note.id ) );
+			getCalls[ 1 ].callback( null, cut( [] ) );
+			getCalls.length = 0;
+
+			expect( idsInStore() ).toEqual( fullPage( 10, 100 ).map( ( note ) => note.id ) );
+			expect( hasLoadFailed( store.getState(), 'all' ) ).toBe( false );
+			vi.advanceTimersByTime( 10 * 60 * 1000 );
+			expect( getCalls.filter( ( call ) => call.query.fields !== 'id,note_hash' ) ).toHaveLength(
+				0
+			);
+		} );
+
+		it( 'removes the notes a list check moved out once the cut head has built some', () => {
+			seedFirstWindow(); // 100..91
 			client.getNotesList();
 			getCalls[ 0 ].callback( null, {
 				notes: fullPage( 10, 110 ).map( ( { id, note_hash } ) => ( { id, note_hash } ) ),
 				last_seen_time: 0,
 			} );
-			getCalls[ 1 ].callback( null, cut( [] ) );
+			getCalls[ 1 ].callback( null, cut( [ makeNote( 110 ) ] ) );
+
+			// Load-more then pages from the cut, not from below the notes it skipped.
+			expect( idsInStore() ).toEqual( [ 110 ] );
+		} );
+
+		it( 'asks for a cut head again when the person opens the panel without live updates', () => {
+			seedFirstWindow(); // 100..91
+			client.isShowing = false;
+			const listed = {
+				notes: fullPage( 10, 102 ).map( ( { id, note_hash } ) => ( { id, note_hash } ) ),
+				last_seen_time: 0,
+			};
+			client.getNotesList();
+			getCalls[ 0 ].callback( null, listed );
+			// 101 is never reached.
+			getCalls[ 1 ].callback( null, cut( [ makeNote( 102 ) ] ) );
 			getCalls.length = 0;
 
-			expect( hasLoadFailed( store.getState(), 'all' ) ).toBe( true );
+			client.setVisibility( { isShowing: true, isVisible: true } );
+			expect( getCalls ).toHaveLength( 1 );
+			getCalls[ 0 ].callback( null, listed );
+			expect( getCalls ).toHaveLength( 2 );
+			expect( getCalls[ 1 ].query ).not.toHaveProperty( 'before' );
+		} );
+
+		it( 'sends no list check while it waits for "Try again"', () => {
+			// A filtered tab puts notes in the store before the list ever loaded.
+			store.dispatch( actions.notes.addNotes( fullPage( 3, 300 ) ) );
+			client.getNotes();
+			getCalls[ 0 ].callback( null, cut( [] ) );
+			getCalls.length = 0;
+
 			vi.advanceTimersByTime( 10 * 60 * 1000 );
 			expect( getCalls ).toHaveLength( 0 );
+			client.retryLoad();
+			expect( getCalls ).toHaveLength( 1 );
 		} );
 
 		it( 'keeps a note from the same second as the oldest one a cut head returned', () => {
@@ -760,6 +811,18 @@ describe( 'RestClient', () => {
 			expect( trackedEvents() ).toEqual( [ { filter: 'unread', total: 10, reached_end: false } ] );
 		} );
 
+		it( 'shows "Try again" on a filtered tab that was empty when a refresh comes back empty', () => {
+			client.setFilter( 'unread' );
+			getCalls[ 0 ].callback( null, { notes: [], last_seen_time: 0 } );
+			getCalls.length = 0;
+
+			client.refreshFilteredNotes();
+			getCalls[ 0 ].callback( null, cut( [] ) );
+
+			expect( hasLoadFailed( store.getState(), UNREAD_KEY ) ).toBe( true );
+			expect( client.hasMoreNotes( UNREAD_KEY ) ).toBe( false );
+		} );
+
 		it( 'keeps a filtered note from the same second as the oldest one a cut refresh returned', () => {
 			client.setFilter( 'unread' );
 			const tied = { ...makeNote( 206 ), timestamp: makeNote( 207 ).timestamp };
@@ -857,6 +920,8 @@ describe( 'RestClient', () => {
 			client.getNotesList();
 			const polled = [ 100, 99, 98, 97, 96, 94, 93, 92, 91, 90 ].map( makeNote );
 			getCalls[ 0 ].callback( null, { notes: polled, last_seen_time: 0 } );
+			// It's removed once the head it asked for is back.
+			getCalls[ 1 ].callback( null, { notes: polled, last_seen_time: 0 } );
 
 			const ids = getAllNotes( store.getState() ).map( ( note ) => note.id );
 			expect( ids ).not.toContain( 95 );
