@@ -61,6 +61,7 @@ export function usePlanExtras( product?: ResponseCartProduct ) {
 		return null;
 	}
 	const rows: { id: PlanExtraId; price: number | null }[] = [];
+	let total = 0;
 	for ( const id of extras ) {
 		if ( id === 'support' ) {
 			rows.push( { id, price: null } );
@@ -72,13 +73,15 @@ export function usePlanExtras( product?: ResponseCartProduct ) {
 		}
 		const price = Math.round( ( yearlyPrice * months ) / 12 );
 		rows.push( { id, price } );
+		total += price;
 	}
-	return { rows, months };
+	return { rows, months, total };
 }
 
 /**
  * Single-page signup's list of what the plan includes, under its term: each
  * extra with Jetpack.com's price for it crossed out, or "Included" without one.
+ * What they come to is part of the totals' "You save".
  */
 export function PlanExtras( { product }: { product: ResponseCartProduct } ) {
 	const translate = useTranslate();
