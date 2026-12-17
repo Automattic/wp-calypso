@@ -6,3 +6,4 @@ export default function calypso( dir: string ): Linter.Config[];
 export const browserGlobals: Linter.Globals;
 export const nodeConfig: Linter.Config;
 export const restrictedImports: Linter.RuleEntry;
+export const restrictedSyntax: { selector: string; message: string }[];

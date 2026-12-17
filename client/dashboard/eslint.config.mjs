@@ -3,7 +3,7 @@ import vitest from '@vitest/eslint-plugin';
 import { defineConfig } from 'eslint/config';
 import jest from 'eslint-plugin-jest';
 import reactPlugin from 'eslint-plugin-react';
-import parent from '../eslint.config.mjs';
+import parent, { restrictedSyntax } from '../eslint.config.mjs';
 import dashboardRules from './eslint-rules/index.mjs';
 
 const snackbarMetaRestriction = {
@@ -260,7 +260,12 @@ export default defineConfig( [
 			],
 			'@tanstack/query/exhaustive-deps': 'error',
 			'dashboard/import-order': 'error',
-			'no-restricted-syntax': [ 'error', snackbarMetaRestriction, handWrittenNoticeRestriction ],
+			'no-restricted-syntax': [
+				'error',
+				...restrictedSyntax,
+				snackbarMetaRestriction,
+				handWrittenNoticeRestriction,
+			],
 		},
 	},
 	{
@@ -310,6 +315,7 @@ export default defineConfig( [
 		rules: {
 			'no-restricted-syntax': [
 				'error',
+				...restrictedSyntax,
 				snackbarMetaRestriction,
 				handWrittenNoticeRestriction,
 				...testTeardownRestrictions,

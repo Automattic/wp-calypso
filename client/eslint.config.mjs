@@ -3,12 +3,15 @@ import calypso, {
 	browserGlobals,
 	nodeConfig,
 	restrictedImports,
+	restrictedSyntax,
 } from '@automattic/calypso-eslint-config';
 import vitest from '@vitest/eslint-plugin';
 import { defineConfig } from 'eslint/config';
 import jest from 'eslint-plugin-jest';
 
 const [ , { patterns } ] = restrictedImports;
+
+export { restrictedSyntax };
 
 export default defineConfig(
 	[
@@ -42,6 +45,7 @@ export default defineConfig(
 				'jest/no-mocks-import': 'off',
 				'no-restricted-syntax': [
 					'error',
+					...restrictedSyntax,
 					{
 						selector: [
 							'CallExpression[callee.name="useSelector"][arguments.length=1] > ArrowFunctionExpression > :matches(ObjectExpression, ArrayExpression)',

@@ -1,4 +1,4 @@
-// @babel/preset-env modules option. `false` for ECMAScript modules.
+// `commonjs` to compile ECMAScript modules to CommonJS; `false` (the default) to keep them.
 function modulesOption( opts ) {
 	if ( opts && opts.modules !== undefined ) {
 		return opts.modules;
@@ -13,13 +13,6 @@ function modulesOption( opts ) {
 
 module.exports = ( api, opts ) => ( {
 	presets: [
-		[
-			require.resolve( '@babel/preset-env' ),
-			{
-				debug: opts.debug ? opts.debug : false,
-				modules: modulesOption( opts ),
-			},
-		],
 		[
 			require.resolve( '@babel/preset-typescript' ),
 			// Babel 8 defaults this to true, which keeps imports used only as types unless written as
@@ -48,6 +41,14 @@ module.exports = ( api, opts ) => ( {
 		},
 	],
 	plugins: [
+		...( modulesOption( opts ) === 'commonjs'
+			? [
+					require.resolve( '@babel/plugin-transform-modules-commonjs' ),
+					// `import()` becomes `require()`, and `export * as ns` needs compiling before the transform above.
+					require.resolve( '@babel/plugin-transform-dynamic-import' ),
+					require.resolve( '@babel/plugin-transform-export-namespace-from' ),
+				]
+			: [] ),
 		[
 			require.resolve( '@babel/plugin-transform-runtime' ),
 			{
