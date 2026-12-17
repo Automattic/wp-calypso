@@ -158,8 +158,8 @@ type CanvasPolicy = {
 	rollbackBinding: ( () => void ) | null;
 };
 
-// WebMCP passes `toolCallId: null` (`webmcp/non-chat-call-provider.ts`). The chat passes its
-// call's ID, or none on the `executeAbility` path, so only `null` marks a call no chat made.
+// Only WebMCP passes `toolCallId: null` (`webmcp/non-chat-call-provider.ts`). The chat passes its
+// call's ID, or none.
 export function isChatToolCall( args: unknown ): boolean {
 	return ( args as { toolCallId?: unknown } | undefined )?.toolCallId !== null;
 }

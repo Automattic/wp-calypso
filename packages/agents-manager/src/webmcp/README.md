@@ -107,9 +107,9 @@ What the code doesn't make obvious:
   `calypso_agents_manager_webmcp_tool_called` event with its `ability_name` and an `outcome` of
   `success` or `error` (a reported failure, a throw, or an abort before the call runs). An error also
   has an `error_type`, listed in `error-type.ts`: `ability_error` is any other failure, an ability's
-  own refusals included. The chat's `calypso_agents_manager_ability_completed` doesn't count WebMCP
-  calls, but a call to a provider ability still fires the `agents-manager-ability-completed` window
-  event.
+  own refusals included. WebMCP calls don't record the chat's
+  `calypso_agents_manager_ability_completed`, but a call to a provider ability still fires the
+  `agents-manager-ability-completed` window event.
 
 ## The tools
 
