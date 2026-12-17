@@ -8,7 +8,6 @@ import { useAnalytics } from '../../../../app/analytics';
 import { getCurrentDashboard } from '../../../../app/routing';
 import Notice, { NoticeActionLinkButton } from '../../../../components/notice';
 import { getDomainConnectionSetupTemplateUrl } from '../../../../utils/domain-url';
-import { isDashboardBackport } from '../../../../utils/is-dashboard-backport';
 import { redirectToDashboardLink, wpcomLink } from '../../../../utils/link';
 import { isWordPressMigration } from '../../../../utils/site-status';
 import { useSiteIsPreview } from '../../../hooks/use-site-is-preview';
@@ -97,9 +96,7 @@ export function MigrationCompletedNotice( { site }: { site: Site } ) {
 	const domainConnectionSetupUrl = getDomainConnectionSetupTemplateUrl();
 
 	let connectDomainUrl;
-	if ( isSourceDomainOnSite && isDashboardBackport() ) {
-		connectDomainUrl = `/domains/mapping/${ site.slug }/setup/${ sourceDomain }`;
-	} else if ( isSourceDomainOnSite && domainConnectionSetupUrl ) {
+	if ( isSourceDomainOnSite && domainConnectionSetupUrl ) {
 		connectDomainUrl = domainConnectionSetupUrl.replace( '%s', sourceDomain );
 	} else {
 		connectDomainUrl = addQueryArgs( wpcomLink( '/setup/domain/use-my-domain' ), {

@@ -19,7 +19,6 @@ import { billingPurchasesRoute } from '../../../../app-dotcom/routes/me/billing/
 import { ButtonStack } from '../../../../components/button-stack';
 import Notice from '../../../../components/notice';
 import RouterLinkButton from '../../../../components/router-link-button';
-import { isDashboardBackport } from '../../../../utils/is-dashboard-backport';
 import { wpcomLink } from '../../../../utils/link';
 import { useSiteIsPreview } from '../../../hooks/use-site-is-preview';
 import {
@@ -97,14 +96,6 @@ function SiteDeleteWarningContent( { site, onClose }: { site: Site; onClose: () 
 			return (
 				<Button { ...buttonProps } href={ site.URL }>
 					{ __( 'Manage P2s' ) }
-				</Button>
-			);
-		}
-
-		if ( isDashboardBackport() ) {
-			return (
-				<Button { ...buttonProps } href={ `/purchases/subscriptions/${ site.slug }` }>
-					{ isTrialSite( site ) ? __( 'Cancel trial' ) : __( 'Manage purchases' ) }
 				</Button>
 			);
 		}

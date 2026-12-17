@@ -30,9 +30,6 @@ vi.mock( '@automattic/calypso-config', async ( importOriginal ) => {
 vi.mock( 'calypso/lib/logstash', () => ( {
 	logToLogstash: vi.fn(),
 } ) );
-vi.mock( '../../../utils/is-dashboard-backport', () => ( {
-	isDashboardBackport: () => false,
-} ) );
 
 const mockedLogToLogstash = vi.mocked( logToLogstash );
 
