@@ -462,15 +462,20 @@ it( 'loads the homepage and named companion routes concurrently without a picker
 	expect( screen.queryByRole( 'combobox' ) ).not.toBeInTheDocument();
 } );
 
-it( 'keeps a stylesheet that holds an inline SVG', () => {
-	const html =
-		'<!doctype html><html><head><style>.mask{mask-image:url(\'data:image/svg+xml;utf8,<svg viewBox="0 0 1 1"><circle r="1"/></svg>\')}.hero{color:teal}</style></head><body><h1>Harbor</h1></body></html>';
-	const output = new DOMParser().parseFromString( htmlPreviewDocument( html ), 'text/html' );
+it.each( [
+	'mask-image:url(\'data:image/svg+xml;utf8,<svg viewBox="0 0 1 1"><circle r="1"/></svg>\')',
+	'mask:no-repeat center/contain url("data:image/svg+xml,%3Csvg viewBox=\'0 0 1 1\'/%3E")',
+] )( 'keeps an image inside a stylesheet, in both previews: %s', ( mask ) => {
+	const html = `<!doctype html><html><head><style>.photo{${ mask }}.hero{color:teal}</style></head><body><h1>Harbor</h1></body></html>`;
+	const kept = `.photo{${ mask.replace( /<(?=[/\w])/g, '\\3c ' ) }}.hero{color:teal}`;
 
-	expect( output.querySelector( 'style' )?.textContent ).toBe(
-		'.mask{mask-image:none}.hero{color:teal}'
-	);
-	expect( output.querySelector( 'svg, circle' ) ).toBeNull();
+	for ( const output of [ htmlPreviewDocument( html ), preparePreviewDocument( html )!.html ] ) {
+		const doc = new DOMParser().parseFromString( output, 'text/html' );
+		expect( doc.querySelector( 'style' )?.textContent ).toBe( kept );
+		expect( doc.querySelector( 'svg, circle' ) ).toBeNull();
+	}
+	expect( htmlPreviewDocument( html ) ).toMatch( /img-src\s+data:;/ );
+	expect( createPreviewFrame().srcDoc ).toContain( 'img-src blob: data:;' );
 } );
 
 it( 'does not let a stylesheet close itself early', () => {

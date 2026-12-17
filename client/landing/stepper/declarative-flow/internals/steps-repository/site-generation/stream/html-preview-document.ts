@@ -76,24 +76,26 @@ function assetSources( assets: PreviewAssets, mimes: string[] ): string {
 			const url = new URL( asset.url );
 			return url.origin + url.pathname;
 		} );
-	return Array.from( new Set( sources ) ).join( ' ' ) || "'none'";
+	return Array.from( new Set( sources ) ).join( ' ' );
 }
+
+// An image inside the stylesheet itself, such as the mask of WordPress's round image style. As a
+// CSS image, even an SVG runs no script and loads nothing.
+const INLINE_IMAGE = /^data:image\//i;
 
 function rewriteCssAssets(
 	css: string,
 	assets: PreviewAssets,
 	preserveImageSlots = false
 ): string {
-	// An inline mask never arrives as an asset, and an empty mask hides the whole element.
-	const unmasked = css.replace(
-		/(\bmask(?:-image)?\s*:\s*)url\(\s*(?:"data:[^"\n]*"|'data:[^'\n]*'|data:[^\s)]*)\s*\)/gi,
-		'$1none'
-	);
 	// The engine emits ordinary url(...) references. CSP also blocks unrecognized URL syntax.
-	return unmasked.replace(
+	return css.replace(
 		/url\(\s*(?:"([^"\n]*)"|'([^'\n]*)'|([^\s)'";]+))\s*\)/gi,
-		( _match, doubleQuoted, singleQuoted, unquoted ) => {
+		( match, doubleQuoted, singleQuoted, unquoted ) => {
 			const source = doubleQuoted ?? singleQuoted ?? unquoted;
+			if ( INLINE_IMAGE.test( source ) ) {
+				return match;
+			}
 			const asset = assets[ source ];
 			if ( asset ) {
 				return `url("${ asset.url }")`;
@@ -224,7 +226,7 @@ export function htmlPreviewDocument(
 	}
 	const policy = root.createElement( 'meta' );
 	policy.httpEquiv = 'Content-Security-Policy';
-	policy.content = `default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src ${ assetSources( assets, IMAGE_MIMES ) }; font-src ${ assetSources( assets, FONT_MIMES ) }; form-action 'none'; base-uri 'none';`;
+	policy.content = `default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src ${ assetSources( assets, IMAGE_MIMES ) } data:; font-src ${ assetSources( assets, FONT_MIMES ) || "'none'" }; form-action 'none'; base-uri 'none';`;
 	const referrer = root.createElement( 'meta' );
 	referrer.name = 'referrer';
 	referrer.content = 'no-referrer';
@@ -258,7 +260,10 @@ export function preparePreviewDocument(
 	root.querySelectorAll( 'meta' ).forEach( ( node ) => node.remove() );
 	const byUrl = new Map( Object.values( assets ).map( ( asset ) => [ asset.url, asset ] ) );
 	const rewrite = ( value: string ) =>
-		value.replace( /url\(\s*"([^"\n]*)"\s*\)/gi, ( _match, url: string ) => {
+		value.replace( /url\(\s*"([^"\n]*)"\s*\)/gi, ( match, url: string ) => {
+			if ( INLINE_IMAGE.test( url ) ) {
+				return match;
+			}
 			if ( url === 'preview-pending:image' ) {
 				return 'url("preview-pending:image")';
 			}
