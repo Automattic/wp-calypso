@@ -1,6 +1,5 @@
 import { useStripe } from '@automattic/calypso-stripe';
 import colorStudio from '@automattic/color-studio';
-import { Button } from '@automattic/components';
 import { CheckoutProvider, checkoutTheme } from '@automattic/composite-checkout';
 import { Step } from '@automattic/onboarding';
 import { useShoppingCart } from '@automattic/shopping-cart';
@@ -1070,17 +1069,6 @@ export default function CheckoutMain( {
 		[]
 	);
 
-	if ( domainSignupRequested && ! savedCart ) {
-		return (
-			<div className="checkout__empty-cart">
-				<p>{ translate( 'Choose a domain to continue to checkout.' ) }</p>
-				<Button primary onClick={ () => onLeave( { hasClearedCart: false } ) }>
-					{ translate( 'Back to domain search' ) }
-				</Button>
-			</div>
-		);
-	}
-
 	return (
 		<CheckoutHostProvider
 			cartKey={ cartKey }
@@ -1142,6 +1130,7 @@ export default function CheckoutMain( {
 								isWrongAccountRenewal={ isWrongAccountRenewal }
 								isNonRenewableDomain={ isNonRenewableDomain }
 								isInitialCartLoading={ isInitialCartLoading }
+								hasNoDomainsToBuy={ domainSignupRequested && ! savedCart }
 								checkoutRedesignVariant={ shownVariant }
 								addItemToCart={ addItemAndLog }
 								changeSelection={ changeSelection }

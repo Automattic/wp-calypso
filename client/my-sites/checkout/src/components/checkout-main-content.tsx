@@ -523,6 +523,7 @@ export default function CheckoutMainContent( {
 	isWrongAccountRenewal,
 	isNonRenewableDomain,
 	isInitialCartLoading,
+	hasNoDomainsToBuy = false,
 	checkoutRedesignVariant,
 	loadingHeader,
 	onStepChanged,
@@ -550,6 +551,11 @@ export default function CheckoutMainContent( {
 	isWrongAccountRenewal: boolean;
 	isNonRenewableDomain: boolean;
 	isInitialCartLoading: boolean;
+	/**
+	 * Domain signup opened without the search's domains. The account's cart can
+	 * still hold older items, which aren't what the buyer came for.
+	 */
+	hasNoDomainsToBuy?: boolean;
 	checkoutRedesignVariant: CheckoutRedesignVariant;
 	loadingHeader?: ReactNode;
 	showSitePreview?: boolean;
@@ -884,6 +890,7 @@ export default function CheckoutMainContent( {
 	}
 
 	if (
+		hasNoDomainsToBuy ||
 		shouldShowEmptyCartPage( {
 			responseCart,
 			areWeRedirecting: isRemovingProductFromCart,

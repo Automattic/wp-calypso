@@ -326,11 +326,12 @@ describe( 'Where the cart cards go', () => {
 			async ( width, isSignedIn ) => {
 				const onLeave = vi.fn();
 				const setCart = vi.fn< SetCart >( async () => domainCart );
-				const { container } = renderDomainSignup( { width, isSignedIn, setCart, onLeave } );
+				renderDomainSignup( { width, isSignedIn, setCart, onLeave } );
 
-				await userEvent.click( screen.getByRole( 'button', { name: 'Back to domain search' } ) );
+				expect( await screen.findByText( 'You have no items in your cart' ) ).toBeVisible();
+				await userEvent.click( screen.getByRole( 'button', { name: 'Go back' } ) );
 				expect( onLeave ).toHaveBeenCalledTimes( 1 );
-				expect( container.querySelector( '.checkout-wrapper' ) ).toBeNull();
+				expect( screen.queryByText( planWithoutDomain.product_name ) ).not.toBeInTheDocument();
 				expect( setCart ).not.toHaveBeenCalled();
 			}
 		);
