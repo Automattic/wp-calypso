@@ -20,7 +20,7 @@ export function PreviewSiteCard( {
 }: {
 	site: PreviewSite;
 	domain?: string;
-	/** The plan gives a domain its first year free, and the address bar says so until one is picked. */
+	/** The plan gives a domain its first year free. Phones say so until one is picked. */
 	hasFreeFirstYear?: boolean;
 	children?: ReactNode;
 } ) {
@@ -43,7 +43,6 @@ export function PreviewSiteCard( {
 							address={ domain ?? site.address }
 							domain={ domain }
 							siteTitle={ site.title }
-							offer={ hasOffer ? String( translate( 'First year free' ) ) : undefined }
 						/>
 					</div>
 					{ hasOffer && (

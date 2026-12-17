@@ -19,13 +19,10 @@ export function PreviewDomainField( {
 	address,
 	domain,
 	siteTitle,
-	offer,
 }: {
 	address: string;
 	domain?: string;
 	siteTitle: string;
-	/** A short reason to pick a domain, beside the action. */
-	offer?: string;
 } ) {
 	const translate = useTranslate();
 	const { hasDomainSearchSheet } = useCheckoutRedesignIdeas();
@@ -69,20 +66,19 @@ export function PreviewDomainField( {
 		};
 	}, [ isInlineSearch ] );
 
-	const label = String( domain ? translate( 'Change domain' ) : translate( 'Choose a domain' ) );
+	const label = String( translate( 'Change domain' ) );
 	const renderAddress = ( open: () => void ) => (
 		<button
 			type="button"
 			className="claim-preview-domain__address"
-			aria-label={ [ address, label, offer ].filter( Boolean ).join( ', ' ) }
+			aria-label={ `${ address }, ${ label }` }
 			onClick={ open }
 		>
 			<Icon icon={ globe } size={ 20 } />
 			<span className="claim-preview-domain__text">
 				<Flash value={ address }>{ address }</Flash>
 			</span>
-			{ /* Words where they fit, a pencil where they'd squeeze the address. */ }
-			{ offer && <span className="claim-preview-domain__offer">{ offer }</span> }
+			{ /* Looks like a button, but the whole bar is one. A pencil where it'd squeeze the address. */ }
 			<span className="claim-preview-domain__action">{ label }</span>
 			<Icon className="claim-preview-domain__pencil" icon={ pencil } size={ 20 } />
 		</button>
