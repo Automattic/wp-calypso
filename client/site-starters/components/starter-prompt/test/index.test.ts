@@ -40,6 +40,20 @@ describe( 'getStarterPrompt', () => {
 		);
 	} );
 
+	it.each( [
+		[ 'with questions', [ question ] ],
+		[ 'without questions', [] ],
+	] )( 'names the question tool only when asked to %s', ( _, questions ) => {
+		const prompt = getStarterPrompt( 'bakery', questions );
+		const toolPrompt = getStarterPrompt( 'bakery', questions, { namesQuestionTool: true } );
+
+		expect( prompt ).not.toContain( 'question tool' );
+		expect( prompt ).toContain( 'End your message with the questions' );
+		expect( toolPrompt ).toContain( 'Use your interactive question tool' );
+		expect( toolPrompt ).toContain( 'Wait for my reply before you continue.' );
+		expect( toolPrompt ).not.toContain( 'End your message with the questions' );
+	} );
+
 	it( 'treats a starter with only blank questions as one without questions', () => {
 		expect( getStarterPrompt( 'bakery', [ { ...question, label: ' ' } ] ) ).toBe(
 			getStarterPrompt( 'bakery', [] )

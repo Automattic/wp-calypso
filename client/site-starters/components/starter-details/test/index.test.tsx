@@ -177,7 +177,12 @@ describe( 'SiteStarterDetails', () => {
 		expect( prompt ).toContain( 'copy the neighbourhood-bakery starter site' );
 		expect( prompt ).toContain( 'find out what the site is for' );
 		expect( prompt ).not.toContain( 'Questions:' );
-		expect( claude ).toHaveAttribute( 'href', 'https://claude.ai/new' + url.search );
+		expect( prompt ).not.toContain( 'interactive question tool' );
+		const claudeUrl = new URL( claude.getAttribute( 'href' ) ?? '' );
+		expect( claudeUrl.origin + claudeUrl.pathname ).toBe( 'https://claude.ai/new' );
+		const claudePrompt = claudeUrl.searchParams.get( 'q' );
+		expect( claudePrompt ).toContain( 'copy the neighbourhood-bakery starter site' );
+		expect( claudePrompt ).toContain( 'interactive question tool' );
 
 		const view = within( dialog ).getByRole( 'button', { name: 'View prompt', expanded: false } );
 		expect( claude ).toAppearBefore( view );
