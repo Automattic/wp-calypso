@@ -1004,6 +1004,41 @@ describe( 'useSiteGeneration', () => {
 	const editorDestination = editorUrl + '?source=sites-dashboard';
 	const editorMessage = 'Your site is ready. Opening your editor…';
 
+	it( 'opens the starter homepage without adding editor parameters', () => {
+		const { result } = renderHook( () =>
+			useSiteGeneration( { siteIdentifier: '4242', source: 'sites-dashboard', steps: STEPS } )
+		);
+		const homeUrl = 'https://example.wpcomstaging.com/';
+
+		act( () => {
+			statusPollMock.mock.calls[ 0 ][ 0 ].onReady( {
+				build_status: 'live',
+				starter_home_url: homeUrl,
+				site_editor_url: editorUrl,
+			} );
+		} );
+
+		expect( browserLocation.assign ).toHaveBeenCalledExactlyOnceWith( homeUrl );
+		expect( result.current.isOpeningEditor ).toBe( false );
+	} );
+
+	it( 'offers recovery instead of opening the editor for an invalid starter homepage', () => {
+		const { result } = renderHook( () =>
+			useSiteGeneration( { siteIdentifier: '4242', steps: STEPS } )
+		);
+
+		act( () => {
+			statusPollMock.mock.calls[ 0 ][ 0 ].onReady( {
+				build_status: 'live',
+				starter_home_url: 'http://example.com/',
+				site_editor_url: editorUrl,
+			} );
+		} );
+
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
+		expect( result.current.failureReason ).toBe( 'home-unavailable' );
+	} );
+
 	it.each( [
 		[ true, shareUrl, shareUrl, 'Your site is ready.' ],
 		[ false, shareUrl, editorDestination, editorMessage ],

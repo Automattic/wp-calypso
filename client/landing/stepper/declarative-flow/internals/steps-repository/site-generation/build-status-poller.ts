@@ -40,6 +40,8 @@ export type BuildWowStatusResponse = {
 	// easy-mode URL.
 	site_editor_url?: string;
 	preview_url?: string;
+	/** Only a completed starter build opens the site's homepage. */
+	starter_home_url?: string;
 	ui?: BuildWowUi;
 	// Present only for a run that opted into the live feed and is eligible.
 	stream?: unknown;
