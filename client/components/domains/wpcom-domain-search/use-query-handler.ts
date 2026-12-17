@@ -15,7 +15,9 @@ const setSessionStorageQuery = ( query: string ) => {
 };
 
 export const clearSessionStorageQuery = () => {
-	sessionStorage.removeItem( SESSION_STORAGE_QUERY_KEY );
+	try {
+		sessionStorage.removeItem( SESSION_STORAGE_QUERY_KEY );
+	} catch {}
 };
 
 /**

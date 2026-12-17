@@ -164,6 +164,26 @@ describe( 'DomainSearchStep initial query', () => {
 		expect( screen.getByText( 'query: öö' ) ).toBeVisible();
 	} );
 
+	it( 'searches for a site title without its dots in the launch-site flow', () => {
+		vi.mocked( useSite ).mockReturnValue( {
+			...site,
+			name: 'Dr. Smith Bakery',
+		} as ReturnType< typeof useSite > );
+		renderDomainSearch( LAUNCH_SITE_FLOW );
+
+		expect( screen.getByText( 'query: dr smith bakery' ) ).toBeVisible();
+	} );
+
+	it( 'searches for the site address in the launch-site flow when the site has a default title', () => {
+		vi.mocked( useSite ).mockReturnValue( {
+			...site,
+			name: 'My Site',
+		} as ReturnType< typeof useSite > );
+		renderDomainSearch( LAUNCH_SITE_FLOW );
+
+		expect( screen.getByText( 'query: example' ) ).toBeVisible();
+	} );
+
 	it( 'searches for the site address in the launch-site flow when the title has no Latin letters or digits', () => {
 		vi.mocked( useSite ).mockReturnValue( {
 			...site,

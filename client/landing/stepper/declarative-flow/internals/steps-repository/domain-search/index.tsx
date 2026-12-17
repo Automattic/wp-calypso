@@ -187,10 +187,17 @@ const DomainSearchStep: StepType< {
 	const initialQuery = queryParamNew || siteTitle || storedSiteTitle;
 	// A site being launched may have a generated slug too, as every preview site does. Its title
 	// seeds the first search, and the user's own search wins when they come back to the step. A
-	// title with no Latin letters or digits is skipped, since the domain search rejects it.
+	// default title is skipped, and so is one with no Latin letters or digits, which the domain
+	// search rejects. Dots are dropped, or the search would take "Dr. Smith" for a domain name.
+	const launchSiteQuery = siteName.replace( /\./g, '' );
+	const isDefaultTitle = [ 'Site Title', 'My Site', __( 'Site Title' ), __( 'My Site' ) ].includes(
+		siteName
+	);
 	const fallbackQuery =
-		flow === LAUNCH_SITE_FLOW && /[a-z0-9]/i.test( siteName.normalize( 'NFD' ) )
-			? siteName
+		flow === LAUNCH_SITE_FLOW &&
+		! isDefaultTitle &&
+		/[a-z0-9]/i.test( launchSiteQuery.normalize( 'NFD' ) )
+			? launchSiteQuery
 			: undefined;
 
 	// eslint-disable-next-line no-nested-ternary

@@ -996,8 +996,10 @@ describe( 'launch-site flow', () => {
 		} );
 
 		it( 'keeps the selections on a later step', () => {
+			sessionStorage.setItem( 'domain-search-query', 'another site' );
 			renderHook( () => launchSiteFlow.useSideEffect?.( STEPS.UNIFIED_PLANS.slug, vi.fn() ) );
 
+			expect( sessionStorage.getItem( 'domain-search-query' ) ).toBe( 'another site' );
 			expect( mockResetOnboardStore ).not.toHaveBeenCalled();
 			expect( clearStepPersistedState ).not.toHaveBeenCalled();
 			expect( clearSignupDestinationCookie ).not.toHaveBeenCalled();
