@@ -57,6 +57,7 @@ import {
 	useWpcomGiftDetails,
 	wpcomGiftDetailsStore,
 } from '../lib/checkout-stores';
+import { forgetClaimedPreview, rememberClaimedPreview } from '../lib/claimed-preview';
 import existingCardProcessor from '../lib/existing-card-processor';
 import existingPayPalPPCPProcessor from '../lib/existing-paypal-ppcp-processor';
 import freePurchaseProcessor from '../lib/free-purchase-processor';
@@ -98,6 +99,8 @@ import {
 	useSignupCartMemory,
 	useMarkSignupCheckout,
 } from './checkout-redesign';
+import { useChosenDomain } from './claim-preview/use-chosen-domain';
+import { usePreviewSite } from './claim-preview/use-preview-site';
 import { OnChangeItemVariant } from './item-variation-picker';
 import JetpackProRedirectModal from './jetpack-pro-redirect-modal';
 import PrePurchaseNotices from './prepurchase-notices';
@@ -218,6 +221,7 @@ export default function CheckoutMain( {
 	notices,
 }: CheckoutMainProps ) {
 	const translate = useTranslate();
+	const { previewSite, isLoading: isPreviewSiteLoading } = usePreviewSite( claimPreviewId );
 
 	// A logged-out checkout can create a site along with the account before the
 	// transaction; from then on, the purchase is for that site.
@@ -528,7 +532,8 @@ export default function CheckoutMain( {
 
 	// Leaving single-page signup, by Back or by emptying the cart, goes to the
 	// pricing page. Set from the address, not the arm, which an empty cart ends.
-	useMarkSignupCheckout( !! signupPlan );
+	useMarkSignupCheckout( !! signupPlan, previewSite?.url );
+	const previewDomain = useChosenDomain( responseCart.products );
 	const leaveAfterRemovingProduct = useCallback(
 		( request: CheckoutLeaveRequest ) => {
 			if ( domainSignupRequested ) {
@@ -873,7 +878,7 @@ export default function CheckoutMain( {
 			isLoading: responseCart.products.length < 1,
 		},
 		{ name: translate( 'Loading countries list' ), isLoading: countriesList.length < 1 },
-		{ name: translate( 'Loading Site' ), isLoading: isSiteLoading },
+		{ name: translate( 'Loading Site' ), isLoading: isSiteLoading || isPreviewSiteLoading },
 		{ name: translate( 'Loading checkout' ), isLoading: checkoutRedesign.isLoading },
 	];
 
@@ -907,7 +912,10 @@ export default function CheckoutMain( {
 		if ( ! isCheckoutPageLoading && ! isSignup ) {
 			forgetSignupPurchase();
 		}
-	}, [ isCheckoutPageLoading, isSignup ] );
+		if ( ! isCheckoutPageLoading && ! previewSite ) {
+			forgetClaimedPreview();
+		}
+	}, [ isCheckoutPageLoading, isSignup, previewSite ] );
 
 	const onPageLoadError: CheckoutPageErrorCallback = useCallback(
 		( errorType, error, errorData ) => {
@@ -990,6 +998,9 @@ export default function CheckoutMain( {
 				forgetCart();
 				rememberSignupPurchase( { isNewUser: createUserAndSiteBeforeTransaction, isDomainSignup } );
 			}
+			if ( previewSite ) {
+				rememberClaimedPreview( previewSite.blogId );
+			}
 			onPaymentSubmittedAndProcessing?.( args );
 			recordTracksEvent( 'calypso_checkout_composite_step_complete', {
 				step: 2,
@@ -997,6 +1008,7 @@ export default function CheckoutMain( {
 			} );
 		},
 		[
+			previewSite,
 			isSignup,
 			isDomainSignup,
 			forgetCart,
@@ -1050,11 +1062,21 @@ export default function CheckoutMain( {
 		if ( isSignup ) {
 			rememberSignupPurchase( { isNewUser: createUserAndSiteBeforeTransaction, isDomainSignup } );
 		}
+		if ( previewSite ) {
+			rememberClaimedPreview( previewSite.blogId );
+		}
 		notices.showNotice( {
 			status: 'info',
 			content: translate( 'Redirecting to payment partner…' ),
 		} );
-	}, [ isSignup, isDomainSignup, createUserAndSiteBeforeTransaction, notices, translate ] );
+	}, [
+		isSignup,
+		isDomainSignup,
+		previewSite,
+		createUserAndSiteBeforeTransaction,
+		notices,
+		translate,
+	] );
 
 	const initiallySelectedPaymentMethodId = getInitiallySelectedPaymentMethodId(
 		responseCart,
@@ -1148,6 +1170,8 @@ export default function CheckoutMain( {
 								showErrorMessageBriefly={ showErrorMessageBriefly }
 								siteId={ updatedSiteId }
 								siteUrl={ updatedSiteSlug }
+								previewSite={ previewSite }
+								previewDomain={ previewDomain }
 							/>
 						</CheckoutRedesignIdeasContext.Provider>
 						{

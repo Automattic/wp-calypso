@@ -10,7 +10,7 @@ export const PREVIEW_SANDBOX =
 	'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox';
 
 // Match the desktop viewport used for the starter library's cover screenshots.
-const DEVICE_WIDTHS = { desktop: 1600, tablet: 768, mobile: 390 };
+const DEVICE_WIDTHS = { desktop: 1600, mobile: 390 };
 // Below this, the preview shows the site's own phone layout at its real size.
 const PHONE_BREAKPOINT = 600;
 

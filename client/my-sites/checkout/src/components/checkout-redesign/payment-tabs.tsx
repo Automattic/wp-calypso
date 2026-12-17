@@ -236,13 +236,19 @@ export function PaymentTabs( {
 									</label>
 									{ method.id === 'card' && cardMethod?.activeContent && (
 										<Reveal show={ isSelected }>
-											<div className="checkout-redesign-payment-list__fields is-card">
+											<div
+												className="checkout-redesign-payment-list__fields is-card"
+												inert={ areMethodsLoading }
+											>
 												{ guard( cardMethod, cardMethod.activeContent ) }
 											</div>
 										</Reveal>
 									) }
 									{ method.id !== 'card' && isSelected && method.activeContent && (
-										<div className="checkout-redesign-payment-list__fields">
+										<div
+											className="checkout-redesign-payment-list__fields"
+											inert={ areMethodsLoading }
+										>
 											{ guard( method, method.activeContent ) }
 										</div>
 									) }
@@ -290,13 +296,20 @@ export function PaymentTabs( {
 			</div>
 			{ cardMethod?.activeContent && (
 				<Reveal show={ selected?.id === 'card' } gap={ 16 }>
-					<div className="checkout-redesign-payment-tabs__fields is-card">
+					<div
+						className="checkout-redesign-payment-tabs__fields is-card"
+						inert={ areMethodsLoading }
+					>
 						{ guard( cardMethod, cardMethod.activeContent ) }
 					</div>
 				</Reveal>
 			) }
 			{ selected && selected.id !== 'card' && selected.activeContent && (
-				<div key={ selected.id } className="checkout-redesign-payment-tabs__fields">
+				<div
+					key={ selected.id }
+					className="checkout-redesign-payment-tabs__fields"
+					inert={ areMethodsLoading }
+				>
 					{ guard( selected, selected.activeContent ) }
 				</div>
 			) }

@@ -78,6 +78,12 @@ export const contactDetailsActions = {
 export const vatDetailsInFormStore = createValueStore< VatDetails >( {} );
 
 /**
+ * Where leaving single-page signup goes when it's keeping a preview site: the
+ * preview. Undefined otherwise.
+ */
+export const claimPreviewUrlStore = createValueStore< string | undefined >( undefined );
+
+/**
  * The client ID of the Google reCAPTCHA widget used when creating an account
  * during a logged-out checkout.
  */

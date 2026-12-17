@@ -33,6 +33,8 @@ import {
 	useCheckoutUser,
 } from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
 import { NON_PRIMARY_DOMAINS_TO_FREE_USERS } from 'calypso/state/current-user/constants';
+import { PreviewDomainTerms } from '../../claim-preview/preview-domain-terms';
+import { PreviewSiteCard } from '../../claim-preview/preview-site-card';
 import { useCheckoutRedesignIdeas } from '../ideas-context';
 import { DomainsCard } from './domains-card';
 import { BreakAtDots, CartCard, CartItem, RemoveLink } from './item';
@@ -40,6 +42,7 @@ import { PlanCard } from './plan-card';
 import { formatPrice } from './prices';
 import { getRenewalUntil } from './renewal-line';
 import { TermSelect } from './term-select';
+import type { PreviewSite } from '../../claim-preview/use-preview-site';
 import type { OnChangeItemVariant } from '../../item-variation-picker';
 import type { RemoveProductFromCart, ResponseCartProduct } from '@automattic/shopping-cart';
 import type { CartBundleLineItem } from '@automattic/wpcom-checkout';
@@ -70,10 +73,16 @@ export function CartCards( {
 	removeProductFromCart,
 	onChangeSelection,
 	show = 'all',
+	preview,
 }: {
 	removeProductFromCart: RemoveProductFromCart;
 	onChangeSelection?: OnChangeItemVariant;
-	show?: 'all' | 'plans-in-summary' | 'all-but-plans';
+	show?: 'all' | 'plans-in-summary' | 'all-but-plans' | 'preview';
+	/**
+	 * The preview site this purchase keeps, and the domain picked for it. Its card
+	 * (`show="preview"`) has the domain and the search, so the others leave them out.
+	 */
+	preview?: { site: PreviewSite; domain?: string };
 } ) {
 	const translate = useTranslate();
 	const cartKey = useCheckoutCartKey();
@@ -112,6 +121,8 @@ export function CartCards( {
 		( a, b ) =>
 			Number( b.meta === firstPlanDomain.current ) - Number( a.meta === firstPlanDomain.current )
 	);
+	const previewProduct = domains.find( ( product ) => product.meta === preview?.domain );
+	const listedDomains = domains.filter( ( product ) => product !== previewProduct );
 	const others = products.filter( ( product ) => ! isNewPlan( product ) && ! isDomain( product ) );
 	const freeDomain = domains.find(
 		( product ) => product.item_subtotal_integer === 0 && product.item_original_cost_integer > 0
@@ -236,25 +247,72 @@ export function CartCards( {
 		return <>{ planCards }</>;
 	}
 
+	const planDomain = plansWithFreeDomain.find( ( plan ) => plan.extra?.domain_to_bundle )?.extra
+		.domain_to_bundle;
+
+	if ( show === 'preview' ) {
+		// No dialog: picking the domain again is just as quick.
+		const removePreviewDomain =
+			previewProduct && ! isDisabled && canItemBeRemovedFromCart( previewProduct, responseCart )
+				? () => {
+						recordTracksEvent( 'calypso_checkout_composite_delete_product', {
+							product_name: previewProduct.product_slug,
+						} );
+						removeProductFromCart( previewProduct.uuid ).catch( () => {
+							// CartMessages shows the error.
+						} );
+					}
+				: undefined;
+		return (
+			preview && (
+				<PreviewSiteCard
+					site={ preview.site }
+					domain={ preview.domain }
+					onRemoveDomain={ removePreviewDomain }
+				>
+					{ previewProduct ? (
+						<PreviewDomainTerms
+							product={ previewProduct }
+							onChangeSelection={ canChangeTerms ? onChangeSelection : undefined }
+							isDisabled={ isDisabled }
+							planName={ plans[ 0 ]?.product_name }
+							isPlanDomain={ !! planDomain && planDomain === previewProduct.meta }
+							isFreeYearUnsettled={ !! planDomain && listedDomains.length > 0 }
+						/>
+					) : (
+						plansWithFreeDomain.length > 0 && (
+							<p className="claim-preview-card__offer">
+								{ translate( 'Pick your own domain. First year is free.' ) }
+							</p>
+						)
+					) }
+				</PreviewSiteCard>
+			)
+		);
+	}
+
+	const hasListedDomains =
+		listedDomains.length > 0 || ( ! preview && plans.length > 0 && hasDomainSearch );
+	if ( preview && show === 'all-but-plans' && ! hasListedDomains && ! others.length ) {
+		return null;
+	}
+
 	return (
 		<div className="checkout-redesign-cart-cards">
 			{ show === 'all' && planCards }
-			{ ( domains.length > 0 || ( plans.length > 0 && hasDomainSearch ) ) && (
+			{ hasListedDomains && (
 				<DomainsCard
 					siteId={ siteId }
-					hasSearch={ hasDomainSearch }
+					hasSearch={ hasDomainSearch && ! preview }
 					hasFreeFirstYear={ isSignup && plansWithFreeDomain.length > 0 }
-					items={ groupBundleLineItems( domains ) }
+					items={ groupBundleLineItems( listedDomains ) }
 					onChangeSelection={ canChangeTerms ? onChangeSelection : undefined }
 					getRemove={ ( item ) =>
 						item.type === 'bundle' ? getRemoveBundle( item ) : getRemove( item.product )
 					}
 					isDisabled={ isDisabled }
 					planName={ plans[ 0 ]?.product_name }
-					planDomain={
-						plansWithFreeDomain.find( ( plan ) => plan.extra?.domain_to_bundle )?.extra
-							.domain_to_bundle
-					}
+					planDomain={ planDomain }
 				/>
 			) }
 			{ others.length > 0 && (

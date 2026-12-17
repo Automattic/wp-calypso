@@ -326,6 +326,12 @@
 		padding: 0;
 	}
 
+	// The lines under an item's name, spaced as the renewals' are.
+	.checkout-redesign-order-items
+		:is( .checkout-redesign-receipt__line, .checkout-redesign-receipt__note ) {
+		line-height: 18px;
+	}
+
 	// The rule between the plan and the first row under it, as between rows.
 	.checkout-redesign-summary-rows__plan:not( :empty )
 		+ .checkout-redesign-order-items
