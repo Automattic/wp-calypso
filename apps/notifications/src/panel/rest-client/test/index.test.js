@@ -655,6 +655,39 @@ describe( 'RestClient', () => {
 			expect( getCalls[ 1 ].query ).not.toHaveProperty( 'before' );
 		} );
 
+		it( 'asks for a cut head again when the panel opens during a list check', () => {
+			seedFirstWindow(); // 100..91
+			client.isShowing = false;
+			const listed = {
+				notes: fullPage( 10, 102 ).map( ( { id, note_hash } ) => ( { id, note_hash } ) ),
+				last_seen_time: 0,
+			};
+			client.getNotesList();
+			getCalls[ 0 ].callback( null, listed );
+			getCalls[ 1 ].callback( null, cut( [ makeNote( 102 ) ] ) ); // 101 is never reached
+			getCalls.length = 0;
+
+			// An automatic check is in flight when the person opens the panel.
+			client.getNotesList();
+			client.setVisibility( { isShowing: true, isVisible: true } );
+			expect( getCalls ).toHaveLength( 1 );
+			getCalls[ 0 ].callback( null, listed );
+			expect( getCalls ).toHaveLength( 2 );
+			expect( getCalls[ 1 ].query ).not.toHaveProperty( 'before' );
+		} );
+
+		it( 'ends paging after a complete short head, even when it removed notes', () => {
+			seedFirstWindow(); // 100..91
+			client.getNotesList();
+			getCalls[ 0 ].callback( null, {
+				notes: fullPage( 10, 110 ).map( ( { id, note_hash } ) => ( { id, note_hash } ) ),
+				last_seen_time: 0,
+			} );
+			getCalls[ 1 ].callback( null, { notes: fullPage( 3, 110 ), last_seen_time: 0 } );
+
+			expect( client.hasMoreNotes( 'all' ) ).toBe( false );
+		} );
+
 		it( 'sends no list check while it waits for "Try again"', () => {
 			// A filtered tab puts notes in the store before the list ever loaded.
 			store.dispatch( actions.notes.addNotes( fullPage( 3, 300 ) ) );
@@ -663,6 +696,8 @@ describe( 'RestClient', () => {
 			getCalls.length = 0;
 
 			vi.advanceTimersByTime( 10 * 60 * 1000 );
+			// Nor when the person comes back to the browser tab.
+			client.refreshNotes();
 			expect( getCalls ).toHaveLength( 0 );
 			client.retryLoad();
 			expect( getCalls ).toHaveLength( 1 );

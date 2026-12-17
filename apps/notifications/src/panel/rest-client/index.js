@@ -60,6 +60,8 @@ export class Client {
 		this.waitingForRetryLoad = false;
 		// True while setVisibility() runs main() for a panel the person opened.
 		this.openingPanel = false;
+		// Set when the person opened the panel while a request was in flight.
+		this.listCheckAskedByUser = false;
 		this.loadMoreBackoff = {};
 		this.loadMoreTimer = null;
 		this.retries = 0;
@@ -415,11 +417,6 @@ function getNotes( before, livePushMessages = [], { listSignature = null, staleI
 		}
 		store.dispatch( actions.ui.loadedNotes() );
 
-		// Short page (fewer than requested) means the server has nothing more.
-		if ( data.notes.length < parameters.number && ! incomplete ) {
-			this.allNotesLoaded = true;
-		}
-
 		let removedIds = [];
 		if ( before ) {
 			// Stop when an older page adds nothing new (an inclusive `before` can
@@ -462,6 +459,12 @@ function getNotes( before, livePushMessages = [], { listSignature = null, staleI
 				store.dispatch( actions.notes.removeNotes( stale ) );
 				removedIds = stale;
 			}
+		}
+
+		// Short page (fewer than requested) means the server has nothing more, even after a
+		// prune above reopened paging.
+		if ( data.notes.length < parameters.number && ! incomplete ) {
+			this.allNotesLoaded = true;
 		}
 
 		// The lightweight id/hash list the polling diff compares against.
@@ -523,13 +526,17 @@ function getNotesList( { fromPanel = false, askedByUser = false } = {} ) {
 	askedByUser = askedByUser || this.openingPanel;
 	const notes = getAllNotes( store.getState() );
 	// make sure we have some notes before we run this
-	if ( ! notes.length ) {
+	if ( ! notes.length || this.waitingForRetryLoad ) {
 		return;
 	}
 
 	if ( this.notesRequest ) {
+		// The check in flight, or the next one, answers for the person.
+		this.listCheckAskedByUser = this.listCheckAskedByUser || askedByUser;
 		return;
 	}
+	askedByUser = askedByUser || this.listCheckAskedByUser;
+	this.listCheckAskedByUser = false;
 	this.notesRequest = fromPanel ? 'panel-check' : 'head';
 
 	const parameters = {
@@ -585,6 +592,8 @@ function getNotesList( { fromPanel = false, askedByUser = false } = {} ) {
 		// still lists the same ones: asking again would build the same slow notes. Wait for
 		// the list to change, or for the person to open the panel.
 		const listSignature = data.notes.map( ( note ) => `${ note.id }:${ note.note_hash }` ).join();
+		askedByUser = askedByUser || this.listCheckAskedByUser;
+		this.listCheckAskedByUser = false;
 		if ( serverHasChanges && ! askedByUser && listSignature === this.cutHeadList ) {
 			this.updateLastSeenTime( Number( data.last_seen_time ) );
 			listChecked.call( this, connection );
