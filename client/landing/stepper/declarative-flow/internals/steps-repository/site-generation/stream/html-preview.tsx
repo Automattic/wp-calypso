@@ -5,7 +5,7 @@ import { BuildHtmlPreviewFallback } from './html-preview-fallback';
 import { createPreviewFrame, isPreviewFrameStatus } from './html-preview-frame';
 import { createPreviewAssetLoader } from './preview-asset-loader';
 import { humanizeRoute, isStarterPageRoute } from './preview-routes';
-import { isDirectStream, keepsPagesInFinish, showsPagesOnArrival } from './types';
+import { isDirectStream, keepsPagesInFinish } from './types';
 import { useBuildHtmlPreview } from './use-build-html-preview';
 import type { PreparedPreviewDocument, PreviewAsset } from './html-preview-document';
 import type { LoadedPreviewAsset } from './preview-asset-loader';
@@ -20,7 +20,7 @@ export type BuildHtmlPreviewProps = {
 	isGenerating: boolean;
 	isComplete: boolean;
 	isFinishing?: boolean;
-	onHomeReady?: ( ready: boolean ) => void;
+	onHomeReady?: ( ready: boolean, hasPlaceholders?: boolean ) => void;
 	onTour?: ( title: string | null ) => void;
 	/** A page the user asked to see; the frame scrolls it into view. */
 	focus?: { route: string; nonce: number } | null;
@@ -32,6 +32,7 @@ type DocumentPacket = StreamPreview & {
 	title: string;
 	html: string;
 	revision: number;
+	imageIds?: string[];
 };
 
 type RoutePreview = { reference: StreamPreview; title: string };
@@ -147,7 +148,8 @@ function PreviewScene( {
 	const [ frame, setFrame ] = useState< ReturnType< typeof createPreviewFrame > | null >( null );
 	const [ unavailable, setUnavailable ] = useState( false );
 	const [ failures, setFailures ] = useState< Record< string, boolean > >( {} );
-	const onArrival = showsPagesOnArrival( stream.info );
+	const onArrival = isDirectStream( stream.info );
+	const starter = stream.info.graph === 'starter';
 	const { routes, finalPages } = useMemo( () => {
 		const titles = new Map< string, string >();
 		for ( const page of stream.state.plan?.pages ?? [] ) {
@@ -161,9 +163,8 @@ function PreviewScene( {
 		// can differ from the confirmed ones, so until then any public page shows.
 		// The completed plan decides, and a page it leaves out goes.
 		const planned = Array.from( titles.keys() );
-		const isProvisional = onArrival && stream.state.plan?.status !== 'completed';
-		const isPageRoute =
-			stream.info.graph === 'starter' ? isStarterPageRoute : isProvisionalDirectRoute;
+		const isProvisional = ( starter || onArrival ) && stream.state.plan?.status !== 'completed';
+		const isPageRoute = starter ? isStarterPageRoute : isProvisionalDirectRoute;
 		for ( const preview of Object.values( stream.state.previews ) ) {
 			if ( isProvisional && ! titles.has( preview.route ) && isPageRoute( preview.route ) ) {
 				titles.set( preview.route, humanizeRoute( preview.route ) );
@@ -198,7 +199,7 @@ function PreviewScene( {
 		};
 	}, [
 		onArrival,
-		stream.info.graph,
+		starter,
 		stream.state.engineTerminal,
 		stream.state.previews,
 		stream.state.plan,
@@ -215,8 +216,9 @@ function PreviewScene( {
 		finishing: isFinishing,
 		finalPages,
 		early: onArrival,
-		continues: keepsPagesInFinish( stream.info ),
+		starter,
 		waiting: __( 'Your homepage is taking shape.' ),
+		nextPage: __( 'Another page is taking shape.' ),
 		imageError: __( 'Image preview unavailable' ),
 	};
 
@@ -273,12 +275,13 @@ function PreviewScene( {
 				...reference,
 				title: title.slice( 0, 100 ),
 				html: document.html,
+				imageIds: starter ? document.imageIds : undefined,
 				revision: ( old?.revision ?? 0 ) + 1,
 			};
 			documents.current.set( reference.route, packet );
 			post( 'render', packet );
 		},
-		[ onArrival, post ]
+		[ onArrival, post, starter ]
 	);
 	// The runtime takes ownership of the bytes it is sent, so a copy is kept first.
 	const captureImage = useCallback( ( source: string, loaded: LoadedPreviewAsset ) => {
@@ -321,9 +324,14 @@ function PreviewScene( {
 						}
 						const loaded = result[ source ];
 						if ( ! loaded ) {
+							if ( starter && IMAGE_MIMES.includes( asset.mime_type ) ) {
+								post( 'image-failed', { id: asset.id } );
+							}
 							return;
 						}
-						captureImage( source, loaded );
+						if ( ! starter ) {
+							captureImage( source, loaded );
+						}
 						const size = Array.from( pendingAssets.current.values() ).reduce(
 							( total, item ) => total + item.bytes.byteLength,
 							0
@@ -338,7 +346,7 @@ function PreviewScene( {
 			retryAssets.current.set( asset.id, request );
 			request();
 		},
-		[ flushAssets, captureImage ]
+		[ flushAssets, captureImage, post, starter ]
 	);
 	const retryRejectedAssets = useCallback( () => {
 		const ids = Array.from( rejectedAssets.current );
@@ -396,7 +404,7 @@ function PreviewScene( {
 				return;
 			}
 			if ( event.data.type === 'status' ) {
-				callback.current?.( event.data.homeReady );
+				callback.current?.( event.data.homeReady, event.data.hasPlaceholders );
 				return;
 			}
 			if ( event.data.type === 'tour' ) {
@@ -465,7 +473,7 @@ function PreviewScene( {
 	}, [ unavailable ] );
 	useEffect( () => {
 		post( 'config', config.current );
-	}, [ isActive, isGenerating, isComplete, isFinishing, finalPages, onArrival, post ] );
+	}, [ isActive, isGenerating, isComplete, isFinishing, finalPages, onArrival, starter, post ] );
 
 	useEffect( () => {
 		if ( focus ) {

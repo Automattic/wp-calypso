@@ -668,11 +668,12 @@ function Canvas( {
 	const epoch = previewEpoch( stream );
 	const [ seenEpoch, setSeenEpoch ] = useState( epoch );
 	if ( epoch !== null && epoch !== seenEpoch ) {
+		// The homepage can take over from an inner page already in the finishing phase.
 		const continues =
 			seenEpoch !== null &&
 			stream !== null &&
 			keepsPagesInFinish( stream.info ) &&
-			isFinishOf( epoch, seenEpoch );
+			( isFinishOf( epoch, seenEpoch ) || isFinishOf( seenEpoch, epoch ) );
 		// A later epoch starts a new build and restores the design brief.
 		if ( seenEpoch !== null && ! continues ) {
 			setHandedOff( false );
@@ -720,13 +721,13 @@ function Canvas( {
 	const brand = brandColor( stream?.state.plan?.palette ?? [] );
 
 	const handleHomeReady = useCallback(
-		( ready: boolean ) => {
+		( ready: boolean, hasPlaceholders = false ) => {
 			setHomeRendered( ready );
-			if ( ready && ! handedOff ) {
-				setHandedOff( true );
+			if ( ready || ! hasDesign ) {
+				setHandedOff( ready || hasPlaceholders );
 			}
 		},
-		[ handedOff ]
+		[ hasDesign ]
 	);
 
 	useEffect( () => {

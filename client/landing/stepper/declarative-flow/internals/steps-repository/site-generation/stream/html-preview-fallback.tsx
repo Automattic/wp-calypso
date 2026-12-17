@@ -20,7 +20,8 @@ function FallbackPage( {
 	title: string;
 	primary?: boolean;
 } ) {
-	const { html, assets, failed } = useBuildHtmlPreview( reference, stream );
+	const isDraft = stream.info.graph === 'starter' && ! reference?.ready;
+	const { html, assets, failed } = useBuildHtmlPreview( isDraft ? undefined : reference, stream );
 	const current = useMemo( () => {
 		if ( html === null || ! preparePreviewDocument( html, assets )?.meaningful ) {
 			return null;
