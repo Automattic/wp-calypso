@@ -591,8 +591,10 @@ export default function CheckoutMain( {
 		isSignupRequested && preview && checkoutRedesign.source === 'pending'
 			? preview.variant
 			: checkoutRedesignVariant;
+	// With nothing handed over, the cart can only hold domains from before.
 	const canSaveCart =
 		isSignup &&
+		! hasNoDomainsToBuy &&
 		! isInitialCartLoading &&
 		! isLoadingCart &&
 		! isCartPendingUpdate &&

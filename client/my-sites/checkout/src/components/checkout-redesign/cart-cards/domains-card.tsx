@@ -124,9 +124,12 @@ function DomainRow( {
 	planName?: string;
 } ) {
 	const translate = useTranslate();
-	const { isSignup } = useCheckoutRedesignIdeas();
+	const { isSignup, isDomainSignup } = useCheckoutRedesignIdeas();
 	const getFreeYearNote = useFreeYearNote();
-	const variants = useGetProductVariants( product );
+	// A 100-year domain needs the usual checkout, so domain signup doesn't offer it.
+	const variants = useGetProductVariants( product ).filter(
+		( { volume } ) => ! isDomainSignup || volume !== 100
+	);
 	const currency = product.currency;
 	const price = product.item_subtotal_integer;
 	const regular = product.item_original_subtotal_integer;

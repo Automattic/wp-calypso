@@ -2,7 +2,8 @@
  * @vitest-environment jsdom
  */
 import config from '@automattic/calypso-config';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { createShoppingCartManagerClient } from '@automattic/shopping-cart';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useViewportMatch } from '@wordpress/compose';
 import { vi } from 'vitest';
@@ -25,7 +26,12 @@ import {
 import { MockCheckout } from '../../../test/util/mock-checkout';
 import type { CheckoutRedesignVariant } from '../variant';
 import type { User } from '@automattic/api-core';
-import type { SetCart, SitelessCheckoutType } from '@automattic/shopping-cart';
+import type {
+	ResponseCartProductVariant,
+	SetCart,
+	ShoppingCartManagerClient,
+	SitelessCheckoutType,
+} from '@automattic/shopping-cart';
 import type { ComponentType, ReactNode } from 'react';
 
 vi.mock( 'calypso/state/sites/plans/selectors/get-plans-by-site', () => ( {
@@ -233,17 +239,20 @@ describe( 'Where the cart cards go', () => {
 			isSignedIn,
 			setCart = async () => domainCart,
 			onLeave,
+			managerClient,
 		}: {
 			width: number;
 			isSignedIn: boolean;
 			setCart?: SetCart;
 			onLeave?: () => void;
+			managerClient?: ShoppingCartManagerClient;
 		} ) {
 			return render(
 				<ViewportWidthProvider value={ width }>
 					<MockCheckout
 						// Left over in the account from another visit.
 						initialCart={ { ...getBasicCart(), products: [ planWithoutDomain ] } }
+						managerClient={ managerClient }
 						cartKey={ isSignedIn ? 'no-site' : 'no-user' }
 						user={ isSignedIn ? ( { ID: 1, email: 'buyer@example.com' } as User ) : null }
 						useUndefinedSiteId
@@ -359,5 +368,54 @@ describe( 'Where the cart cards go', () => {
 				expect( setCart ).not.toHaveBeenCalled();
 			}
 		);
+
+		it( 'doesn’t save an older domain in the cart when nothing was handed over', async () => {
+			// The signed-out cart only lives in memory, so it's from earlier in this visit.
+			const managerClient = createShoppingCartManagerClient( {
+				getCart: async () => getBasicCart(),
+				setCart: async () => ( { ...domainCart, cart_key: 'no-user' } ),
+			} );
+			await managerClient.forCartKey( 'no-user' ).actions.addProductsToCart( [ domainProduct ] );
+			const save = vi.spyOn( Storage.prototype, 'setItem' );
+			renderDomainSignup( { width: 1280, isSignedIn: false, managerClient } );
+
+			expect( await screen.findByText( 'You have no items in your cart' ) ).toBeVisible();
+			// Long enough for checkout to settle, which is when it saves the cart.
+			await act( () => new Promise( ( resolve ) => setTimeout( resolve, 200 ) ) );
+			expect( save ).not.toHaveBeenCalledWith( 'checkout-domain-signup-cart', expect.anything() );
+			expect( readDomainSignupCart() ).toBeUndefined();
+		} );
+
+		it( 'offers every length but 100 years, which needs the usual checkout', async () => {
+			const lengths = [ 1, 2, 100 ].map( ( years ): ResponseCartProductVariant => ( {
+				product_id: domainProduct.product_id,
+				product_slug: domainProduct.product_slug,
+				bill_period_in_months: 12 * years,
+				currency: 'BRL',
+				price_integer: 500 * years,
+				price_before_discounts_integer: 500 * years,
+				introductory_offer_discount_integer: 0,
+				introductory_offer_terms: {},
+				volume: years,
+			} ) );
+			saveDomainSignupCart( [ domainProduct ] );
+			renderDomainSignup( {
+				width: 1280,
+				isSignedIn: false,
+				setCart: async () => ( {
+					...getBasicCart(),
+					products: [ { ...domainProduct, product_variants: lengths } ],
+				} ),
+			} );
+
+			const menu = await screen.findByRole( 'combobox', {
+				name: 'Registration length for foo.cash',
+			} );
+			expect(
+				within( menu )
+					.getAllByRole( 'option' )
+					.map( ( option ) => option.textContent?.split( ',' )[ 0 ] )
+			).toEqual( [ 'One year', 'Two years' ] );
+		} );
 	} );
 } );
