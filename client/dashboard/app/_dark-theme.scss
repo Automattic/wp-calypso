@@ -211,6 +211,16 @@
 		.help-center-chat-history__loading {
 			border-top-color: var( --wpds-color-stroke-surface-neutral );
 		}
+
+		.help-center-chat-history__no-results svg {
+			> rect {
+				filter: invert( 1 );
+			}
+
+			> path {
+				fill: var( --wpds-color-background-surface-neutral-strong );
+			}
+		}
 	}
 }
 
