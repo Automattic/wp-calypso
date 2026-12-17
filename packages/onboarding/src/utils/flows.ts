@@ -11,6 +11,7 @@ export const DOMAIN_FLOW = 'domain';
 export const ENTREPRENEUR_FLOW = 'entrepreneur';
 export const FREE_FLOW = 'free';
 export const SITE_MIGRATION_FLOW = 'site-migration';
+export const WORDPRESS_MIGRATION_FLOW = 'wordpress-migration';
 export const STATIC_SITE_IMPORT_FLOW = 'static-site-import';
 export const STATIC_SITE_IMPORT_PREVIEW_FLOW = 'static-site-import-preview';
 export const TRY_THEME_FLOW = 'try-theme';

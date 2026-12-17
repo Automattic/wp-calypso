@@ -2098,14 +2098,15 @@ describe( 'Site Migration Flow', () => {
 			describe( 'leaving the prepare step', () => {
 				const newSite = { siteId: 456, siteSlug: 'new-site.wordpress.com' };
 
-				it( 'opens the migration page, leaving the prepare step out of history', () => {
+				it( 'follows the migration in its own flow, leaving the prepare step out of history', () => {
 					runNavigation( {
 						from: STEPS.SITE_MIGRATION_PREPARE,
 						query: { ...context, siteId: String( newSite.siteId ) },
-						dependencies: { action: 'wp-migration', siteSlug: newSite.siteSlug },
+						dependencies: { action: 'wp-migration', ...newSite },
 					} );
 					expect( browserLocation.replace ).toMatchURL( {
-						path: dashboardLink( `/sites/${ newSite.siteSlug }/migration-overview` ),
+						path: '/setup/wordpress-migration/wordpress-migration',
+						query: { siteId: String( newSite.siteId ) },
 					} );
 					expect( browserLocation.assign ).not.toHaveBeenCalled();
 				} );

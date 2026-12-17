@@ -113,26 +113,16 @@ describe( 'WordPressMigration', () => {
 		window._sva = undefined;
 	} );
 
-	test( 'asks for the migration survey once per migration, even when the run is resumed', async () => {
+	// The survey waits for the completed migration, so it never interrupts one still copying.
+	test( "doesn't ask for the migration survey while it's running", async () => {
 		const invokeEvent = vi.fn();
 		Object.assign( window, { _sva: { invokeEvent } } );
-		const started = { ...running, started_at: '2026-11-05T10:00:00+00:00' };
-		mockApi().get( statusPath ).query( true ).reply( 200, started );
+		mockApi().get( statusPath ).query( true ).reply( 200, running );
 		mockApi().get( configurePath ).query( true ).reply( 200, configuration ).persist();
 
-		const { unmount } = render( <WordPressMigration site={ site } />, { queryClient } );
-		expect( await screen.findByRole( 'heading', { name: 'Copying your site' } ) ).toBeVisible();
-		expect( invokeEvent ).toHaveBeenCalledTimes( 1 );
-		expect( invokeEvent ).toHaveBeenCalledWith( 'migrationStarted' );
-		unmount();
-
-		// Coming back to the same migration, resumed after a pause, doesn't ask again.
-		queryClient.clear();
-		const resumed = { ...running, started_at: '2026-11-05T11:00:00+00:00' };
-		mockApi().get( statusPath ).query( true ).reply( 200, resumed );
 		render( <WordPressMigration site={ site } />, { queryClient } );
 		expect( await screen.findByRole( 'heading', { name: 'Copying your site' } ) ).toBeVisible();
-		expect( invokeEvent ).toHaveBeenCalledTimes( 1 );
+		expect( invokeEvent ).not.toHaveBeenCalled();
 	} );
 
 	test( 'includes the source path in the in-progress heading', async () => {
