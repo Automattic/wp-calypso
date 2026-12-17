@@ -427,6 +427,8 @@ describe( 'domain signup', () => {
 		expect( isRequestedDomainSignup( { ...request, cartKey: 123 } ) ).toBe( false );
 		expect( isRequestedDomainSignup( { ...request, productAlias: 'business' } ) ).toBe( false );
 		expect( isRequestedDomainSignup( { ...request, isGravatarDomain: true } ) ).toBe( false );
+		mockIsEnabled.mockReturnValue( false );
+		expect( isRequestedDomainSignup( request ) ).toBe( false );
 	} );
 	it( 'accepts multiple new registrations, including premium, and leaves experiment eligibility alone', () => {
 		const product = {
@@ -452,8 +454,6 @@ describe( 'domain signup', () => {
 				responseCart: { ...args.responseCart, products: [ { ...product, volume: 100 } ] },
 			} )
 		).toBe( false );
-		mockIsEnabled.mockReturnValue( false );
-		expect( isEligibleForCheckoutRedesign( args ) ).toBe( false );
 		expect( isEligibleForCheckoutRedesign( { ...args, previewVariant: 'faster_to_pay' } ) ).toBe(
 			true
 		);

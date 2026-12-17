@@ -89,17 +89,16 @@ export default function usePrepareProductsForCart( {
 		);
 	}
 
-	const addHandler = skipProducts
-		? 'doNotAdd'
-		: chooseAddHandler( {
-				isLoading: state.isLoading,
-				originalPurchaseId,
-				productAliasFromUrl,
-				sitelessCheckoutType,
-				isLoggedOutCart,
-				isNoSiteCart,
-				isGiftPurchase,
-			} );
+	const addHandler = chooseAddHandler( {
+		isLoading: state.isLoading,
+		originalPurchaseId,
+		productAliasFromUrl,
+		sitelessCheckoutType,
+		isLoggedOutCart,
+		isNoSiteCart,
+		isGiftPurchase,
+		skipProducts,
+	} );
 	debug( 'isLoading', state.isLoading );
 	debug( 'handler is', addHandler );
 
@@ -199,6 +198,7 @@ function chooseAddHandler( {
 	isLoggedOutCart,
 	isNoSiteCart,
 	isGiftPurchase,
+	skipProducts,
 }: {
 	isLoading: boolean;
 	originalPurchaseId: string | number | null | undefined;
@@ -207,7 +207,12 @@ function chooseAddHandler( {
 	isLoggedOutCart?: boolean;
 	isNoSiteCart?: boolean;
 	isGiftPurchase?: boolean;
+	skipProducts?: boolean;
 } ): AddHandler {
+	if ( skipProducts ) {
+		return 'doNotAdd';
+	}
+
 	// Akismet and some Marketplace products can be renewed in a "siteless" context.
 	// Without a product slug in the URL there is nothing for `addRenewalItems` to
 	// build a cart product from, so fall back to the subscription ID and let the

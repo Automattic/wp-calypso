@@ -96,7 +96,7 @@ The `isSignup` setting builds on Variant 1. Desktop shows domain search and cont
 
 - It takes one or more new domain registrations and nothing else. Bundles, transfers, domain moves, gifts, renewals and 100-year domains keep the usual checkout, as do searches for an existing site.
 - The buyer gets a domain-only site, as from the usual checkout, so creating the account must never ask for a site.
-- `client/lib/domain-signup-cart.ts` hands the domains and the coupon over in the tab. The address names no products, so a link opened elsewhere has nothing to buy and leads back to the search.
+- `client/lib/domain-signup-cart` hands the domains and the coupon over in the tab. The address names no products, so a link opened elsewhere has nothing to buy and leads back to the search.
 - Leaving goes to `checkoutBackUrl`, the search the buyer came from, not the pricing page.
 - The `isDomainSignup` idea covers what differs on the page: the loading screen has no plan, the domains' heading never calls them optional, and domains added here aren't marked for unified checkout. It doesn't offer a plan.
 

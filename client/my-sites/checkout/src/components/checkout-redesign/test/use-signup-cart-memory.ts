@@ -5,7 +5,7 @@ import { getEmptyResponseCart } from '@automattic/shopping-cart';
 import { renderHook } from '@testing-library/react';
 import { saveDomainSignupCart } from 'calypso/lib/domain-signup-cart';
 import { domainProduct, planWithoutDomain } from '../../../test/util';
-import { useSignupCartMemory } from '../use-signup-cart-memory';
+import { useDomainSignupCartMemory, useSignupCartMemory } from '../use-signup-cart-memory';
 import type { ResponseCart, ResponseCartProduct } from '@automattic/shopping-cart';
 
 const cartOf = (
@@ -155,16 +155,9 @@ describe( 'useSignupCartMemory', () => {
 } );
 
 describe( 'domain signup cart memory', () => {
-	const openDomains = ( isUserComingFromLoginForm = false ) =>
-		renderHook( () =>
-			useSignupCartMemory( {
-				isEnabled: true,
-				isDomainSignup: true,
-				productAlias: undefined,
-				isUserComingFromLoginForm,
-			} )
-		).result.current;
-	it( 'restores the handoff on a first visit and when signing in, with multiple domain terms and the coupon', () => {
+	const openDomains = ( isEnabled = true ) =>
+		renderHook( () => useDomainSignupCartMemory( isEnabled ) ).result.current;
+	it( 'restores the handoff on a first visit, with multiple domain terms and the coupon', () => {
 		navigationType = 'navigate';
 		const products = [
 			{ ...domainProduct, volume: 2 },
@@ -178,7 +171,15 @@ describe( 'domain signup cart memory', () => {
 			],
 			coupon: 'SALE',
 		} );
-		expect( openDomains( true ).savedCart?.products ).toHaveLength( 2 );
+	} );
+	it( 'neither reads nor saves anywhere else', () => {
+		saveDomainSignupCart( [ domainProduct ] );
+		const stored = JSON.stringify( window.sessionStorage );
+		const elsewhere = openDomains( false );
+		expect( elsewhere.savedCart ).toBeUndefined();
+		elsewhere.rememberCart( cartOf( [] ) );
+		elsewhere.forgetCart();
+		expect( JSON.stringify( window.sessionStorage ) ).toBe( stored );
 	} );
 	it( 'forgets the last removal and prevents a later save from reviving a purchase', () => {
 		const memory = openDomains();

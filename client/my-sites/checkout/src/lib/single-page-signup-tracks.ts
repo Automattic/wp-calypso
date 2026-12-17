@@ -80,7 +80,8 @@ export function recordSignupRegistration( {
  * Records the events onboarding records when its signup completes, without its
  * Google Analytics and ad platforms' calls, for a plan this tab bought in
  * single-page signup. A buyer who was already signed in gets a new site, not a
- * new account.
+ * new account. `receipt_id` matches it to the purchase's own event, which doesn't
+ * say which checkout it came from.
  */
 export function recordSignupComplete( receipt: Receipt ) {
 	const purchase = getSignupPurchase();
@@ -96,6 +97,7 @@ export function recordSignupComplete( receipt: Receipt ) {
 		recordTracksEvent( 'calypso_signup_complete', {
 			flow: DOMAIN_FLOW,
 			checkout_variant: 'single_page_signup_domains',
+			receipt_id: receipt.id,
 			blog_id: domains[ 0 ].site_id || undefined,
 			is_new_user: isNewUser,
 			is_new_site: false,
@@ -120,6 +122,8 @@ export function recordSignupComplete( receipt: Receipt ) {
 	forgetSignupPurchase();
 	recordTracksEvent( 'calypso_signup_complete', {
 		flow: FLOW,
+		checkout_variant: 'single_page_signup',
+		receipt_id: receipt.id,
 		blog_id: plan.site_id || undefined,
 		is_new_user: isNewUser,
 		is_new_site: true,
