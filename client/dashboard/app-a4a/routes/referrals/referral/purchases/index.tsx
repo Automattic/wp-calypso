@@ -3,13 +3,13 @@ import { useQuery } from '@tanstack/react-query';
 import { filterSortAndPaginate } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
 import { useMemo, useState } from 'react';
-import { useReferral } from '../../../../../agency/earn/referrals/hooks/use-referral';
-import { getProductName } from '../../../../../agency/earn/referrals/lib/get-product-name';
-import { getPurchaseTotal } from '../../../../../agency/earn/referrals/lib/get-purchase-total';
-import { getActivePurchases } from '../../../../../agency/earn/referrals/lib/referral-orders';
-import ReferralNotFound from '../../../../../agency/earn/referrals/referral/not-found';
-import { usePlacePurchaseActions } from '../../../../../agency/earn/referrals/referral/place-purchase';
-import PurchaseSiteDetails from '../../../../../agency/earn/referrals/referral/purchase-site-details';
+import { usePlacePurchaseActions } from '../../../../../agency/referrals/components/place-purchase';
+import PurchaseSiteDetails from '../../../../../agency/referrals/components/purchase-site-details';
+import ReferralNotFound from '../../../../../agency/referrals/components/referral-not-found';
+import { useReferral } from '../../../../../agency/referrals/hooks/use-referral';
+import { getProductName } from '../../../../../agency/referrals/utils/product-name';
+import { getPurchaseTotal } from '../../../../../agency/referrals/utils/purchase-total';
+import { getActivePurchases } from '../../../../../agency/referrals/utils/referral-orders';
 import { useLocale } from '../../../../../app/locale';
 import { DataViews } from '../../../../../components/dataviews';
 import { DataViewsCard } from '../../../../../components/dataviews-card';
@@ -29,7 +29,7 @@ const DEFAULT_VIEW: View = {
 	fields: [ 'site', 'date', 'total' ],
 };
 
-export default function ReferralPurchases() {
+export default function ReferralPurchasesScreen() {
 	const locale = useLocale();
 	const { referral, agencyId } = useReferral();
 	const { data: products } = useQuery( agencyProductsQuery( agencyId ) );

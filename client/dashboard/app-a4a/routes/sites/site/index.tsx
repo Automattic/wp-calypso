@@ -1,14 +1,14 @@
 import { activeAgencyQuery, siteBySlugQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useViewportMatch } from '@wordpress/compose';
+import ActivityCard from '../../../../agency/sites/components/site-activity-card';
+import BackupCard from '../../../../agency/sites/components/site-backup-card';
+import AgencySiteHeaderActions from '../../../../agency/sites/components/site-header-actions';
+import NoAccessCallout from '../../../../agency/sites/components/site-no-access-callout';
+import AgencySitePlanCard from '../../../../agency/sites/components/site-plan-card';
+import ScanCard from '../../../../agency/sites/components/site-scan-card';
 import { getSiteName } from '../../../../agency/sites/dataviews/site-data';
-import { isTeamMemberWithoutSiteAccess } from '../../../../agency/sites/site/access';
-import ActivityCard from '../../../../agency/sites/site/activity-card';
-import BackupCard from '../../../../agency/sites/site/backup-card';
-import AgencySiteHeaderActions from '../../../../agency/sites/site/header-actions';
-import NoAccessCallout from '../../../../agency/sites/site/no-access-callout';
-import AgencySitePlanCard from '../../../../agency/sites/site/plan-card';
-import ScanCard from '../../../../agency/sites/site/scan-card';
+import { isTeamMemberWithoutSiteAccess } from '../../../../agency/sites/utils/access';
 import Grid from '../../../../components/grid';
 import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
@@ -36,7 +36,7 @@ function getGridLayout( {
 	return { columns: 2, rows: 2 };
 }
 
-export default function AgencySiteOverview() {
+export default function AgencySiteOverviewScreen() {
 	const { siteSlug } = agencySiteRoute.useParams();
 	const site = agencySiteRoute.useLoaderData();
 	const { data: fullSite } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );

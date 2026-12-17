@@ -24,7 +24,7 @@ export const agencySiteEdgeRulesIndexRoute = createRoute( {
 	},
 } ).lazy( () =>
 	import( '../../../../../app-dotcom/routes/sites/site/edge-rules' ).then( ( d ) =>
-		createLazyRoute( 'agency-site-edge-rules' )( {
+		createLazyRoute( 'agency-site-edge-rules-index' )( {
 			component: () => <d.default siteSlug={ agencySiteRoute.useParams().siteSlug } />,
 		} )
 	)

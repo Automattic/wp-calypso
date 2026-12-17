@@ -8,7 +8,7 @@ import { useInView } from 'react-intersection-observer';
 import { titleFieldTextOverflowStyles } from '../../../components/site-name';
 import SitePreview from '../../../sites/components/site-preview';
 import { getSiteVisibility, getVisibilityLabels } from '../../../sites/visibility/utils';
-import AgencySiteIcon from '../site-icon';
+import AgencySiteIcon from '../components/site-icon';
 import { getDisplayUrl, getSiteName, getSiteUrl, isUrlOnlySite } from './site-data';
 import type { AgencySite, Site } from '@automattic/api-core';
 import type { Field } from '@wordpress/dataviews';

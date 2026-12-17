@@ -1,3 +1,4 @@
+import { CodeDeploymentData } from '@automattic/api-core';
 import { createCodeDeploymentRunMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
 import { Button, SelectControl, __experimentalText as Text } from '@wordpress/components';
@@ -5,7 +6,6 @@ import { DataForm, Field, NormalizedField } from '@wordpress/dataviews';
 import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useMemo, useState } from 'react';
-import { CodeDeploymentData } from '../../../../../sites/deployments/deployments/use-code-deployments-query';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
 import { getDeploymentTypeFromPath } from '../../utils/deployment-tracks';

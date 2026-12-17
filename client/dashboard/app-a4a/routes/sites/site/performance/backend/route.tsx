@@ -44,7 +44,7 @@ export const agencySitePerformanceBackendIndexRoute = createRoute( {
 	loader: ( { params: { siteSlug } } ) => prefetchAgencyApmAggregate( siteSlug ),
 } ).lazy( () =>
 	import( '../../../../../../app-dotcom/routes/sites/site/performance/backend' ).then( ( d ) =>
-		createLazyRoute( 'agency-site-performance-backend' )( {
+		createLazyRoute( 'agency-site-performance-backend-index' )( {
 			component: () => (
 				<d.default siteSlug={ agencySiteRoute.useParams().siteSlug } tab="overview" />
 			),

@@ -56,6 +56,28 @@
 	}
 }
 
+.reader-sidebar-customize__trigger.components-button {
+	color: var( --color-sidebar-text-alternative );
+
+	&:not( [disabled] ):not( [data-disabled] ) {
+		cursor: pointer;
+	}
+
+	&:hover,
+	&:focus-visible,
+	&.is-opened {
+		background: var( --color-sidebar-menu-hover-background );
+		color: var( --color-sidebar-menu-hover-text );
+	}
+}
+
+.reader-sidebar-customize__popover {
+	.reader-sidebar-customize__content {
+		min-width: 210px;
+		padding: 12px;
+	}
+}
+
 body.is-section-reader {
 	.is-global-sidebar-visible {
 		--content-padding-top: 32px;

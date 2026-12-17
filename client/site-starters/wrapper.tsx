@@ -4,12 +4,20 @@ import { getFooterColorway } from '@automattic/wpcom-template-parts';
 import Main from 'calypso/components/main';
 import { GlobalFooter } from 'calypso/layout/global-footer';
 import { Nav2026UniversalHeader } from 'calypso/layout/nav-2026-universal-header';
+import { HeaderSearch } from 'calypso/site-starters/components/header-search';
 import { useSelector } from 'calypso/state';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 
 import './style.scss';
 
-export const SiteStartersWrapper = ( { children }: React.PropsWithChildren ) => {
+type SiteStartersWrapperProps = React.PropsWithChildren< {
+	/**
+	 * On a starter's page, starter search takes the place of Get started.
+	 */
+	hasHeaderSearch?: boolean;
+} >;
+
+export const SiteStartersWrapper = ( { children, hasHeaderSearch }: SiteStartersWrapperProps ) => {
 	const isLoggedIn = useSelector( isUserLoggedIn );
 	const locale = useLocale();
 	const footerColorway = getFooterColorway(
@@ -23,6 +31,8 @@ export const SiteStartersWrapper = ( { children }: React.PropsWithChildren ) => 
 				<Nav2026UniversalHeader
 					isLoggedIn
 					startUrl={ localizeUrl( 'https://wordpress.com/start', locale, isLoggedIn ) }
+					hideGetStartedCta={ hasHeaderSearch }
+					actions={ hasHeaderSearch ? <HeaderSearch /> : undefined }
 				/>
 			) }
 

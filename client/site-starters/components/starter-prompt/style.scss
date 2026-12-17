@@ -1,0 +1,284 @@
+@import '@wordpress/base-styles/breakpoints';
+@import '@automattic/typography/styles/variables';
+@import '@automattic/components/src/styles/typography';
+
+.site-starter-prompt.components-button {
+	justify-content: center;
+	gap: 8px;
+	width: 100%;
+	min-height: 48px;
+	border-radius: 4px;
+	color: var( --studio-gray-100 );
+	box-shadow: inset 0 0 0 1px var( --studio-gray-10 );
+
+	&:hover:not( :disabled ) {
+		color: var( --studio-gray-100 );
+		background: var( --studio-gray-0 );
+		box-shadow: inset 0 0 0 1px var( --studio-gray-30 );
+	}
+}
+
+.site-starter-prompt__logos {
+	display: flex;
+
+	img {
+		display: block;
+		padding: 2px;
+		border-radius: 50%;
+		background: var( --studio-white );
+		box-shadow: 0 0 0 1px var( --studio-gray-5 );
+
+		& + img {
+			margin-inline-start: -6px;
+		}
+	}
+}
+
+.site-starter-details__options .site-starter-prompt.components-button {
+	font-size: rem( 14px );
+}
+
+// Keep the app choices in place as the prompt expands below them.
+.site-starter-prompt-modal__overlay.components-modal__screen-overlay {
+	z-index: 100001;
+
+	@media ( min-width: $break-small ) {
+		align-items: flex-start;
+		padding-block-start: min( 16dvh, 160px );
+	}
+}
+
+.site-starter-prompt-modal.components-modal__frame {
+	font-family: $font-sf-pro-text;
+	color: var( --studio-gray-100 );
+	max-height: calc( 100dvh - 24px );
+	border-start-start-radius: 16px;
+	border-start-end-radius: 16px;
+
+	@media ( min-width: $break-small ) {
+		width: 480px;
+		max-height: calc( 84dvh - 24px );
+		margin-block-start: 0;
+		border-radius: 16px;
+	}
+
+	.components-modal__content {
+		margin: 0;
+		padding: 24px;
+		padding-block-end: calc( 20px + env( safe-area-inset-bottom ) );
+		overscroll-behavior: contain;
+	}
+
+	.components-button:focus:not( :focus-visible ) {
+		outline: none;
+	}
+
+	.components-button:focus-visible {
+		outline: 2px solid var( --studio-gray-80 );
+		outline-offset: 1px;
+	}
+}
+
+.site-starter-prompt-modal__header {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 16px;
+	margin-block-start: -4px;
+
+	h2 {
+		margin: 0;
+		font-family: $font-recoleta;
+		font-size: rem( 28px );
+		font-weight: 400;
+		line-height: 1.2;
+	}
+}
+
+.site-starter-prompt-modal__close.components-button {
+	justify-content: center;
+	flex: none;
+	width: 44px;
+	height: 44px;
+	margin-inline-end: -10px;
+	border-radius: 50%;
+	color: var( --studio-gray-60 );
+
+	&:hover:not( :disabled ) {
+		color: var( --studio-gray-100 );
+		background: var( --studio-gray-0 );
+	}
+}
+
+.site-starter-prompt-modal__intro {
+	margin: 4px 0 24px;
+	font-size: rem( 15px );
+	line-height: 1.5;
+	color: var( --studio-gray-60 );
+}
+
+.site-starter-prompt-modal__tools {
+	display: grid;
+	gap: 10px;
+}
+
+.site-starter-prompt-modal__tool.components-button.is-secondary {
+	justify-content: flex-start;
+	gap: 14px;
+	height: auto;
+	min-height: 56px;
+	padding: 12px 16px;
+	border-radius: 8px;
+	text-align: start;
+	white-space: normal;
+	font-size: rem( 15px );
+	font-weight: 500;
+	line-height: 1.4;
+	color: var( --studio-gray-100 );
+	box-shadow: inset 0 0 0 1px var( --studio-gray-10 );
+
+	img {
+		flex: none;
+	}
+
+	&:hover:not( :disabled ) {
+		color: var( --studio-gray-100 );
+		background: var( --studio-gray-0 );
+		box-shadow: inset 0 0 0 1px var( --studio-gray-30 );
+
+		.site-starter-prompt-modal__external {
+			color: currentColor;
+		}
+	}
+}
+
+.site-starter-prompt-modal__external {
+	flex: none;
+	margin-inline-start: auto;
+	font-size: rem( 18px );
+	color: var( --studio-gray-50 );
+}
+
+.site-starter-prompt-modal__clipboard {
+	display: grid;
+	grid-template-columns: minmax( 0, 1fr ) auto;
+	align-items: center;
+	column-gap: 12px;
+	margin-block-start: 10px;
+	padding: 12px 16px;
+	border-radius: 8px;
+	background: var( --studio-gray-0 );
+
+	@media ( max-width: $break-mobile ) {
+		grid-template-columns: minmax( 0, 1fr );
+
+		.site-starter-prompt-modal__controls {
+			justify-self: start;
+			margin-inline-start: 32px;
+		}
+	}
+}
+
+.site-starter-prompt-modal__status {
+	display: flex;
+	align-items: flex-start;
+	gap: 14px;
+	font-size: rem( 14px );
+	line-height: 1.5;
+
+	svg {
+		flex: none;
+		color: var( --studio-gray-60 );
+
+		&.is-copied {
+			color: var( --studio-green-50 );
+		}
+	}
+}
+
+.site-starter-prompt-modal__hint {
+	display: block;
+	font-size: rem( 13px );
+	color: var( --studio-gray-60 );
+}
+
+.site-starter-prompt-modal__controls {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	margin-inline-end: -6px;
+
+	.components-button.is-compact {
+		justify-content: center;
+		border-radius: 4px;
+		color: var( --studio-gray-60 );
+
+		&:focus {
+			box-shadow: none;
+		}
+
+		&:hover:not( :disabled, [aria-disabled="true"] ) {
+			color: var( --studio-gray-100 );
+			background: var( --studio-gray-5 );
+		}
+
+		@media ( pointer: coarse ) {
+			min-width: 44px;
+			min-height: 44px;
+		}
+	}
+
+	.site-starter-prompt-modal__toggle {
+		gap: 2px;
+		padding-inline: 6px;
+		font-size: rem( 13px );
+		font-weight: 400;
+	}
+}
+
+.site-starter-prompt-modal__details {
+	grid-column: 1 / -1;
+	min-width: 0;
+	margin-block-start: 12px;
+}
+
+.site-starter-prompt-modal__details .site-starter-prompt-modal__prompt {
+	display: block;
+	box-sizing: border-box;
+	width: 100%;
+	height: clamp( 120px, 24dvh, 240px );
+	padding: 12px;
+	margin: 0;
+	resize: none;
+	overscroll-behavior: contain;
+	border: 1px solid var( --studio-gray-5 );
+	border-radius: 4px;
+	background: var( --studio-white );
+	color: var( --studio-gray-80 );
+	font-family: inherit;
+	font-size: rem( 14px );
+	line-height: 1.5;
+
+	&:focus-visible {
+		outline: 2px solid var( --studio-gray-80 );
+		outline-offset: 1px;
+	}
+}
+
+.site-starter-prompt-modal__footer {
+	margin-block: 20px 0;
+	text-align: center;
+	line-height: 1.5;
+
+	.components-external-link {
+		font-size: rem( 13px );
+		color: var( --studio-gray-60 );
+		text-decoration-color: var( --studio-gray-20 );
+		text-underline-offset: 3px;
+
+		&:hover {
+			color: var( --studio-gray-100 );
+			text-decoration-color: currentColor;
+		}
+	}
+}

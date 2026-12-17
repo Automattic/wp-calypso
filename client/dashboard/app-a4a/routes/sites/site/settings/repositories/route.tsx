@@ -26,7 +26,7 @@ export const agencySiteSettingsRepositoriesIndexRoute = createRoute( {
 	},
 } ).lazy( () =>
 	import( '../../../../../../app-dotcom/routes/sites/site/settings/repositories' ).then( ( d ) =>
-		createLazyRoute( 'agency-site-settings-repositories' )( {
+		createLazyRoute( 'agency-site-settings-repositories-index' )( {
 			component: () => <d.default siteSlug={ agencySiteRoute.useParams().siteSlug } />,
 		} )
 	)

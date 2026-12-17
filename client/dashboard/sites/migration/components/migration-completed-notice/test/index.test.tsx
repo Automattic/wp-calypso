@@ -15,11 +15,6 @@ import { render, queryClient } from '../../../../../test-utils';
 import type { Site } from '@automattic/api-core';
 import type { QueryClient } from '@tanstack/react-query';
 
-let mockIsBackport = false;
-vi.mock( '../../../../../utils/is-dashboard-backport', () => ( {
-	isDashboardBackport: () => mockIsBackport,
-} ) );
-
 // The domain routes only get their `fullPath` once a router builds the real route tree.
 beforeAll( () => {
 	createRouter( {
@@ -96,7 +91,6 @@ beforeEach( () => {
 } );
 afterEach( () => {
 	mockDomainsResponse = [ 200, { domains: [] } ];
-	mockIsBackport = false;
 	window._sva = undefined;
 } );
 
@@ -197,17 +191,6 @@ test( 'links to the connection setup once the domain is on the site', async () =
 
 	await waitFor( () =>
 		expect( getConnectLink() ).toMatch( /\/domains\/example\.com\/domain-connection-setup$/ )
-	);
-} );
-
-test( 'links to the classic connection setup in the Calypso backport', async () => {
-	mockIsBackport = true;
-	mockPreferences();
-	mockDomains( [ { domain: 'example.com', blog_id: siteId } ] );
-	render( <Harness site={ completedSite( { hoursAgo: 1 } ) } /> );
-
-	await waitFor( () =>
-		expect( getConnectLink() ).toBe( '/domains/mapping/example.wpcomstaging.com/setup/example.com' )
 	);
 } );
 

@@ -6,7 +6,7 @@ import { agencyRoute } from '../route';
 
 // `/partner-directory` – layout that shows the tier upsell to agencies
 // below Agency Partner
-export const agencyPartnerDirectoryRoute = createRoute( {
+export const partnerDirectoryRoute = createRoute( {
 	staticData: { requiresAgencyCapability: 'a4a_read_partner_directory' },
 	head: () => ( {
 		meta: [
@@ -20,19 +20,19 @@ export const agencyPartnerDirectoryRoute = createRoute( {
 	loader: () => queryClient.ensureQueryData( activeAgencyQuery() ),
 } ).lazy( () =>
 	import( './layout' ).then( ( d ) =>
-		createLazyRoute( 'agency-partner-directory-layout' )( {
+		createLazyRoute( 'partner-directory' )( {
 			component: d.default,
 		} )
 	)
 );
 
-export const agencyPartnerDirectoryIndexRoute = createRoute( {
-	getParentRoute: () => agencyPartnerDirectoryRoute,
+export const partnerDirectoryIndexRoute = createRoute( {
+	getParentRoute: () => partnerDirectoryRoute,
 	path: '/',
 	loader: () => queryClient.ensureQueryData( activeAgencyQuery() ),
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'agency-partner-directory' )( {
+		createLazyRoute( 'partner-directory-index' )( {
 			component: d.default,
 		} )
 	)

@@ -330,9 +330,9 @@ export default defineConfig( [
 		// These files mocked the router before it was banned. This list should only shrink:
 		// to take a file off it, build the real route tree, as the `routerMock` lint message explains.
 		files: [
-			'agency/earn/referrals/test/new-referral-feedback.test.tsx',
-			'agency/earn/referrals/test/new-referral-notice.test.tsx',
-			'agency/marketplace/products/test/cart-menu.test.tsx',
+			'agency/referrals/components/new-referral-feedback/test/index.test.tsx',
+			'agency/referrals/components/new-referral-notice/test/index.test.tsx',
+			'agency/products/components/cart-menu/test/index.test.tsx',
 			'app-a4a/routes/referral-checkout/test/index.test.tsx',
 			'app-a4a/routes/sites/site/test/index.test.tsx',
 			'app-dotcom/routes/domains/domain/diagnostics/test/index.test.tsx',

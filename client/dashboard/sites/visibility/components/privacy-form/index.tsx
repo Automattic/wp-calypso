@@ -19,7 +19,6 @@ import Notice, {
 	RouterNoticeActionLinkButton,
 } from '../../../../components/notice';
 import { getAddSiteDomainUrl } from '../../../../utils/domain-url';
-import { isDashboardBackport } from '../../../../utils/is-dashboard-backport';
 import { ShareSiteForm } from '../share-site-form';
 import type { Site, SiteSettings } from '@automattic/api-core';
 import type { Field, Form } from '@wordpress/dataviews';
@@ -194,24 +193,18 @@ export function PrivacyForm( { site, settings }: { site: Site; settings: SiteSet
 	};
 
 	// Dashboards without their own domains route (e.g. A4A) send users to the WordPress.com dashboard.
-	const manageDomainsButton =
-		isDashboardBackport() || supports.domains ? (
-			<RouterNoticeActionLinkButton
-				variant="outline"
-				to={
-					isDashboardBackport() ? `/domains/manage/${ site.slug }` : `/sites/${ site.slug }/domains`
-				}
-			>
-				{ __( 'Manage domains' ) }
-			</RouterNoticeActionLinkButton>
-		) : (
-			<NoticeActionLinkButton
-				variant="outline"
-				href={ buildDashboardLink( 'dotcom', `/sites/${ site.slug }/domains` ) }
-			>
-				{ __( 'Manage domains' ) }
-			</NoticeActionLinkButton>
-		);
+	const manageDomainsButton = supports.domains ? (
+		<RouterNoticeActionLinkButton variant="outline" to={ `/sites/${ site.slug }/domains` }>
+			{ __( 'Manage domains' ) }
+		</RouterNoticeActionLinkButton>
+	) : (
+		<NoticeActionLinkButton
+			variant="outline"
+			href={ buildDashboardLink( 'dotcom', `/sites/${ site.slug }/domains` ) }
+		>
+			{ __( 'Manage domains' ) }
+		</NoticeActionLinkButton>
+	);
 
 	return (
 		<>

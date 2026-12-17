@@ -1,13 +1,11 @@
 import { createRoute, createLazyRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
-import { earnReferralRoute } from '../route';
+import { referralRoute } from '../route';
 
-export const earnReferralPurchasesRoute = createRoute( {
+export const referralPurchasesRoute = createRoute( {
 	head: () => ( { meta: [ { title: __( 'Purchases' ) } ] } ),
-	getParentRoute: () => earnReferralRoute,
+	getParentRoute: () => referralRoute,
 	path: 'purchases',
 } ).lazy( () =>
-	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'earn-referral-purchases' )( { component: d.default } )
-	)
+	import( '.' ).then( ( d ) => createLazyRoute( 'referral-purchases' )( { component: d.default } ) )
 );

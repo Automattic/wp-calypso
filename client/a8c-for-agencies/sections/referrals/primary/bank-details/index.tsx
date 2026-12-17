@@ -10,8 +10,8 @@ import {
 	A4A_MIGRATIONS_LINK,
 	A4A_WOOPAYMENTS_LINK,
 } from 'calypso/a8c-for-agencies/components/sidebar-menu/lib/constants';
-import { getAccountStatus } from 'calypso/dashboard/agency/earn/payout-settings/get-account-status';
-import { TipaltiPayoutSettings } from 'calypso/dashboard/agency/earn/payout-settings/tipalti-payout-settings';
+import { TipaltiPayoutSettings } from 'calypso/dashboard/agency/payouts/components/tipalti-payout-settings';
+import { getAccountStatus } from 'calypso/dashboard/agency/payouts/utils/account-status';
 import LayoutBody from 'calypso/layout/hosting-dashboard/body';
 import LayoutHeader, {
 	LayoutHeaderBreadcrumb as Breadcrumb,

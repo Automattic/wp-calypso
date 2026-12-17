@@ -13,7 +13,6 @@ import { billingPurchasesRoute } from '../../../../app-dotcom/routes/me/billing/
 import { ButtonStack } from '../../../../components/button-stack';
 import Notice from '../../../../components/notice';
 import RouterLinkButton from '../../../../components/router-link-button';
-import { isDashboardBackport } from '../../../../utils/is-dashboard-backport';
 import { isRemoved } from '../../../../utils/purchase';
 import type { Site } from '@automattic/api-core';
 
@@ -50,13 +49,7 @@ function PurchasesWarning( {
 
 	let link;
 	if ( hasSinglePurchase ) {
-		link = isDashboardBackport() ? (
-			<Button
-				variant="link"
-				href={ `/me/purchases/${ site.slug }/${ activePurchaseIds[ 0 ] }` }
-				onClick={ onLinkClick }
-			/>
-		) : (
+		link = (
 			<RouterLinkButton
 				variant="link"
 				to={ billingPurchaseRoute.fullPath }
@@ -65,13 +58,7 @@ function PurchasesWarning( {
 			/>
 		);
 	} else {
-		link = isDashboardBackport() ? (
-			<Button
-				variant="link"
-				href={ `/me/purchases?purchaseSiteFilter=${ site.ID }` }
-				onClick={ onLinkClick }
-			/>
-		) : (
+		link = (
 			<RouterLinkButton
 				variant="link"
 				to={ billingPurchasesRoute.fullPath }

@@ -1,13 +1,11 @@
 import { createRoute, createLazyRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
-import { mcpRoute } from '../route';
+import { agencyAIRoute } from '../route';
 
-export const mcpConnectRoute = createRoute( {
+export const agencyAIConnectRoute = createRoute( {
 	head: () => ( { meta: [ { title: __( 'Connect external AI assistant' ) } ] } ),
-	getParentRoute: () => mcpRoute,
+	getParentRoute: () => agencyAIRoute,
 	path: 'connect',
 } ).lazy( () =>
-	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'resources-mcp-connect' )( { component: d.default } )
-	)
+	import( '.' ).then( ( d ) => createLazyRoute( 'agency-ai-connect' )( { component: d.default } ) )
 );
