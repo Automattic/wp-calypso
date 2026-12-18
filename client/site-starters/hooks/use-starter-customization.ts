@@ -1,6 +1,6 @@
 import { isEnabled } from '@automattic/calypso-config';
 import { useId, useState } from 'react';
-import { getBuildQuestions } from 'calypso/site-starters/lib/build-questions';
+import { getSiteQuestions } from 'calypso/site-starters/lib/build-questions';
 import type { SiteStarterQuestion } from '@automattic/api-core';
 import type { StarterAnswers } from 'calypso/site-starters/components/starter-questions';
 
@@ -12,8 +12,7 @@ export type StarterCustomizationState = {
 };
 
 /**
- * The visitor’s answers: the site’s name and description, then the starter’s own questions. Kept
- * while they move between the page’s views.
+ * The visitor’s name and description for their site, kept while they move between the page’s views.
  */
 export function useStarterCustomization(
 	questions: SiteStarterQuestion[]
@@ -24,7 +23,7 @@ export function useStarterCustomization(
 
 	return {
 		formId: canBuild ? formId : undefined,
-		questions: getBuildQuestions( questions ),
+		questions: getSiteQuestions( questions ),
 		answers,
 		updateAnswer: ( id, value ) => setAnswers( ( current ) => ( { ...current, [ id ]: value } ) ),
 	};

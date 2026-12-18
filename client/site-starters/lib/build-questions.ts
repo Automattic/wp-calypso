@@ -20,9 +20,9 @@ function isSiteQuestion( question: SiteStarterQuestion ) {
 
 /**
  * The site's name and description, neither required, so a visitor can start from the design with no
- * answers at all.
+ * answers at all. The starter's own questions are left to the AI prompt.
  */
-function getSiteQuestions( questions: SiteStarterQuestion[] ): SiteStarterQuestion[] {
+export function getSiteQuestions( questions: SiteStarterQuestion[] ): SiteStarterQuestion[] {
 	const name = questions.find( ( question ) => getBuildQuestionTitle( question ) === 'Site name' );
 	const description = questions.find(
 		( question ) => getBuildQuestionTitle( question ) === 'Site description'

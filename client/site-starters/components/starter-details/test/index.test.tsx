@@ -15,6 +15,9 @@ import { getStarterPrompt } from 'calypso/site-starters/components/starter-promp
 import { SiteStartersContext } from 'calypso/site-starters/context';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import { SiteStarterDetails } from '../index';
+// Loaded lazily when the full preview opens; importing it here keeps its first load out of the
+// `findByRole` timeouts.
+import 'calypso/site-starters/components/starter-preview-modal';
 import type { SiteStarter, SiteStarterQuestion, SiteStartersResponse } from '@automattic/api-core';
 
 vi.mock( '@automattic/calypso-config', async ( importOriginal ) => {
@@ -614,14 +617,12 @@ describe( 'SiteStarterDetails', () => {
 				const submit = vi.fn( ( event: Event ) => event.preventDefault() );
 				form.addEventListener( 'submit', submit );
 
-				// The starter's own questions are left to the AI prompt while More details is off.
 				const [ name, description, ...rest ] = screen.getAllByRole( 'textbox' );
 				expect( rest ).toHaveLength( 0 );
 				expect( name ).toHaveAccessibleName( 'Site name' );
 				expect( name ).not.toBeRequired();
 				expect( description ).toHaveAccessibleName( 'Site description' );
 				expect( description.tagName ).toBe( 'TEXTAREA' );
-				expect( screen.queryByRole( 'button', { name: 'More details' } ) ).not.toBeInTheDocument();
 
 				await user.type( name, 'Crumbs' );
 				await user.type( description, 'A bakery{Enter}in town' );
@@ -666,38 +667,6 @@ describe( 'SiteStarterDetails', () => {
 					description: 'A bakery in town',
 				} )
 			);
-		} );
-
-		it( 'asks the starter’s own questions in Make it yours when More details is on', async () => {
-			const user = userEvent.setup();
-			vi.mocked( isEnabled ).mockImplementation( ( flag ) =>
-				[ 'site-spec/example-runs', 'site-starters/more-details' ].includes( flag )
-			);
-			renderDetails( { data: { ...starter, questions: [ nameQuestion, story ] } } );
-			const form = screen.getByRole< HTMLButtonElement >( 'button', {
-				name: 'Start with this design',
-			} ).form!;
-			const submit = vi.fn( ( event: Event ) => event.preventDefault() );
-			form.addEventListener( 'submit', submit );
-
-			await user.click( screen.getByRole( 'button', { name: 'More details' } ) );
-			const dialog = within( screen.getByRole( 'dialog', { name: 'Make it yours' } ) );
-			await user.type( dialog.getByRole( 'textbox', { name: nameQuestion.label } ), 'Crumbs & Co' );
-			await user.type( dialog.getByRole( 'textbox', { name: story.label } ), 'Bread' );
-			await user.click( dialog.getByRole( 'button', { name: 'Start with this design' } ) );
-
-			expect( submit ).toHaveBeenCalledTimes( 1 );
-			expect( Object.fromEntries( new FormData( form ) ) ).toEqual( {
-				starter: starter.slug,
-				'answers[0][title]': 'Site name',
-				'answers[0][answer]': '',
-				'answers[1][title]': 'Site description',
-				'answers[1][answer]': '',
-				'answers[2][title]': nameQuestion.label,
-				'answers[2][answer]': 'Crumbs & Co',
-				'answers[3][title]': story.label,
-				'answers[3][answer]': 'Bread',
-			} );
 		} );
 
 		it( 'asks for a name and description without starter questions and preserves the locale', () => {

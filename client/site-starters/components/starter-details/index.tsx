@@ -275,11 +275,7 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 						</div>
 						<div className="site-starter-details__actions">
 							<div className="site-starter-details__fields" ref={ fieldsRef }>
-								<StarterCustomize
-									slug={ slug }
-									customization={ customization }
-									promptSource={ promptSource }
-								/>
+								<StarterCustomize slug={ slug } customization={ customization } />
 							</div>
 							<div className="site-starter-details__options">
 								<StarterPrompt className="site-starter-details__ai" { ...promptSource } />
