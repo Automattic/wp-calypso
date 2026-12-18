@@ -36,12 +36,12 @@ interface PlanInfo {
 
 export default function CardContent( {
 	planSlug,
-	isRequesting,
-	setIsRequesting,
+	requestedProduct,
+	setRequestedProduct,
 }: {
 	planSlug: string;
-	isRequesting: boolean;
-	setIsRequesting: any;
+	requestedProduct: string | null;
+	setRequestedProduct: ( product: string | null ) => void;
 } ) {
 	const dispatch = useDispatch();
 	const translate = useTranslate();
@@ -153,10 +153,10 @@ export default function CardContent( {
 			),
 	} );
 
-	const onCTAClick = useCallback( async () => {
-		const productSlug =
-			planSlug === PLAN_BUSINESS ? 'wpcom-hosting-business' : 'wpcom-hosting-ecommerce';
+	const productSlug =
+		planSlug === PLAN_BUSINESS ? 'wpcom-hosting-business' : 'wpcom-hosting-ecommerce';
 
+	const onCTAClick = useCallback( async () => {
 		if ( paymentMethodRequired ) {
 			const nextStep = addQueryArgs(
 				{
@@ -171,21 +171,29 @@ export default function CardContent( {
 		}
 
 		// Disable both buttons before a second click in the same tick can issue another license.
-		flushSync( () => setIsRequesting( true ) );
+		flushSync( () => setRequestedProduct( productSlug ) );
 
 		dispatch( recordTracksEvent( getCTAEventName( planSlug ) ) );
 
 		const [ license ] = await issueLicenses( [ { slug: productSlug, quantity: 1 } ] );
 
 		if ( license.status === 'rejected' ) {
-			setIsRequesting( false );
+			setRequestedProduct( null );
 			return;
 		}
 
 		// The buttons stay disabled, as the dashboard can take a moment to load.
 		dispatch( infoNotice( translate( 'A new WordPress.com site is on the way!' ) ) );
 		page.redirect( '/dashboard?provisioning=true' );
-	}, [ planSlug, paymentMethodRequired, setIsRequesting, dispatch, translate, issueLicenses ] );
+	}, [
+		planSlug,
+		productSlug,
+		paymentMethodRequired,
+		setRequestedProduct,
+		dispatch,
+		translate,
+		issueLicenses,
+	] );
 
 	if ( ! plan ) {
 		return null;
@@ -206,7 +214,8 @@ export default function CardContent( {
 					className="wpcom-atomic-hosting__card-button"
 					primary
 					onClick={ onCTAClick }
-					disabled={ isRequesting }
+					busy={ requestedProduct === productSlug }
+					disabled={ requestedProduct !== null }
 				>
 					{ translate( 'Get %(title)s', {
 						args: {

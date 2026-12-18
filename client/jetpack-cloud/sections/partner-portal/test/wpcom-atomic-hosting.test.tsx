@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 import page from '@automattic/calypso-router';
+import { QueryClient, hydrate } from '@tanstack/react-query';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createStore } from 'redux';
@@ -38,14 +39,18 @@ vi.mock( '../layout', () => ( {
 	default: ( { children }: { children: ReactNode } ) => children,
 } ) );
 
-const renderPage = () => {
+const renderPage = ( queryClient = new QueryClient() ) => {
 	const state = {
 		partnerPortal: { partner: { current: { has_valid_payment_method: true } } },
 		currentUser: { user: { jetpack_partner_types: [ 'agency' ] } },
 	};
-	renderWithProvider( <WPCOMAtomicHosting />, { store: createStore( () => state ) } );
+	const { unmount } = renderWithProvider( <WPCOMAtomicHosting />, {
+		store: createStore( () => state ),
+		queryClient,
+	} );
+	const [ business, commerce ] = screen.getAllByRole( 'button', { name: /^Get / } );
 
-	return screen.getAllByRole( 'button', { name: /^Get / } );
+	return { business, commerce, unmount };
 };
 
 describe( 'WPCOMAtomicHosting', () => {
@@ -56,7 +61,7 @@ describe( 'WPCOMAtomicHosting', () => {
 	it( 'keeps both plan buttons disabled until the license is issued, then opens the dashboard', async () => {
 		let resolveRequest: ( license: object ) => void = () => {};
 		mocks.post.mockReturnValue( new Promise( ( resolve ) => ( resolveRequest = resolve ) ) );
-		const [ business, commerce ] = renderPage();
+		const { business, commerce } = renderPage();
 
 		await userEvent.click( business );
 		await userEvent.click( business );
@@ -65,6 +70,8 @@ describe( 'WPCOMAtomicHosting', () => {
 		expect( mocks.post ).toHaveBeenCalledTimes( 1 );
 		expect( business ).toBeDisabled();
 		expect( commerce ).toBeDisabled();
+		expect( business ).toHaveClass( 'is-busy' );
+		expect( commerce ).not.toHaveClass( 'is-busy' );
 		expect( infoNotice ).not.toHaveBeenCalled();
 		expect( page.redirect ).not.toHaveBeenCalled();
 
@@ -81,7 +88,7 @@ describe( 'WPCOMAtomicHosting', () => {
 
 	it( 'ignores a second click in the same tick, on either plan', async () => {
 		mocks.post.mockReturnValue( new Promise( () => {} ) );
-		const [ business, commerce ] = renderPage();
+		const { business, commerce } = renderPage();
 
 		await act( async () => {
 			business.click();
@@ -94,7 +101,7 @@ describe( 'WPCOMAtomicHosting', () => {
 
 	it( 'shows the error and enables the buttons again when the request fails', async () => {
 		mocks.post.mockRejectedValue( new Error( 'License refused.' ) );
-		const [ business, commerce ] = renderPage();
+		const { business, commerce } = renderPage();
 
 		await userEvent.click( business );
 
@@ -103,5 +110,39 @@ describe( 'WPCOMAtomicHosting', () => {
 		expect( commerce ).toBeEnabled();
 		expect( infoNotice ).not.toHaveBeenCalled();
 		expect( page.redirect ).not.toHaveBeenCalled();
+	} );
+
+	it( 'keeps the buttons disabled for a partner who leaves and comes back before the request finishes', async () => {
+		mocks.post.mockReturnValue( new Promise( () => {} ) );
+		const queryClient = new QueryClient();
+		const firstVisit = renderPage( queryClient );
+		await userEvent.click( firstVisit.commerce );
+		firstVisit.unmount();
+
+		const { business, commerce } = renderPage( queryClient );
+
+		expect( business ).toBeDisabled();
+		expect( commerce ).toBeDisabled();
+		expect( commerce ).toHaveClass( 'is-busy' );
+	} );
+
+	it( 'ignores a paused request restored from storage, which never finishes', () => {
+		const queryClient = new QueryClient();
+		hydrate( queryClient, {
+			mutations: [
+				{
+					mutationKey: [ 'partner-portal', 'issue-license' ],
+					state: {
+						status: 'pending',
+						isPaused: true,
+						variables: { product: 'wpcom-hosting-business', quantity: 1 },
+					},
+				},
+			],
+		} );
+
+		const { business } = renderPage( queryClient );
+
+		expect( business ).toBeEnabled();
 	} );
 } );
