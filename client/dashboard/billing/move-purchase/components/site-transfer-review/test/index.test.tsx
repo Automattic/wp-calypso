@@ -5,12 +5,26 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
-import { vi } from 'vitest';
+import { afterEach, vi } from 'vitest';
 import { SiteTransferReview } from '..';
 import { render } from '../../../../../test-utils';
 import type { Purchase, Site, SiteTransferPreview } from '@automattic/api-core';
 
 const API = 'https://public-api.wordpress.com';
+
+const mockSetNewMessagingChat = vi.fn();
+
+vi.mock( '../../../../../app/help-center', () => ( {
+	useHelpCenter: () => ( { setNewMessagingChat: mockSetNewMessagingChat } ),
+} ) );
+
+const mockHasEnTranslation = vi.fn( () => true );
+vi.mock( '@automattic/i18n-utils', async () => ( {
+	...( await vi.importActual< typeof import( '@automattic/i18n-utils' ) >(
+		'@automattic/i18n-utils'
+	) ),
+	useHasEnTranslation: () => mockHasEnTranslation,
+} ) );
 
 const purchase = {
 	ID: 10,
@@ -87,6 +101,10 @@ function mockPreview( preview: SiteTransferPreview ) {
 }
 
 describe( '<SiteTransferReview />', () => {
+	afterEach( () => {
+		mockHasEnTranslation.mockReturnValue( true );
+	} );
+
 	test( 'moves the plan with its bundled domain by default', async () => {
 		mockPreview( makePreview() );
 		const transferScope = nock( API )
@@ -204,6 +222,75 @@ describe( '<SiteTransferReview />', () => {
 
 		expect( await screen.findByText( 'The target site already has a plan.' ) ).toBeVisible();
 		expect( screen.getByRole( 'button', { name: 'Move to Right Site' } ) ).toBeDisabled();
+	} );
+
+	test( 'offers a chat with the move’s details when support has to look at it', async () => {
+		mockPreview(
+			makePreview( {
+				can_transfer: false,
+				blockers: [ { code: 'target_is_atomic', message: 'That site is hosted on Atomic.' } ],
+			} )
+		);
+
+		render(
+			<SiteTransferReview
+				purchase={ purchase }
+				targetSite={ targetSite }
+				onChangeSite={ vi.fn() }
+			/>
+		);
+
+		await userEvent.click( await screen.findByRole( 'button', { name: 'Chat with us' } ) );
+
+		expect( mockSetNewMessagingChat ).toHaveBeenCalledWith(
+			expect.objectContaining( {
+				initialMessage: expect.stringMatching(
+					/Business \(purchase 10\) from wrong\.wordpress\.com to right\.wordpress\.com.*target_is_atomic/
+				),
+				siteId: '100',
+			} )
+		);
+	} );
+
+	test( 'falls back to translated copy until the chat copy is translated', async () => {
+		mockHasEnTranslation.mockReturnValue( false );
+		mockPreview(
+			makePreview( {
+				can_transfer: false,
+				blockers: [ { code: 'target_is_atomic', message: 'That site is hosted on Atomic.' } ],
+			} )
+		);
+
+		render(
+			<SiteTransferReview
+				purchase={ purchase }
+				targetSite={ targetSite }
+				onChangeSite={ vi.fn() }
+			/>
+		);
+
+		expect( await screen.findByRole( 'button', { name: 'Contact support' } ) ).toBeVisible();
+		expect( screen.queryByText( /We can’t move this automatically yet/ ) ).not.toBeInTheDocument();
+	} );
+
+	test( 'leaves the customer to fix a domain-only site themselves', async () => {
+		mockPreview(
+			makePreview( {
+				can_transfer: false,
+				blockers: [ { code: 'target_is_domain_only', message: 'Turn it into a full site first.' } ],
+			} )
+		);
+
+		render(
+			<SiteTransferReview
+				purchase={ purchase }
+				targetSite={ targetSite }
+				onChangeSite={ vi.fn() }
+			/>
+		);
+
+		expect( await screen.findByText( 'Turn it into a full site first.' ) ).toBeVisible();
+		expect( screen.queryByRole( 'button', { name: 'Chat with us' } ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'reloads the preview when it went stale before the move', async () => {
