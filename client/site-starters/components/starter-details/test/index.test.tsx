@@ -14,6 +14,9 @@ import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { SiteStartersContext } from 'calypso/site-starters/context';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import { SiteStarterDetails } from '../index';
+// Loaded lazily when the full preview opens; importing it here keeps its first load out of the
+// `findByRole` timeouts.
+import 'calypso/site-starters/components/starter-preview-modal';
 import type { SiteStarter, SiteStarterQuestion, SiteStartersResponse } from '@automattic/api-core';
 
 vi.mock( '@automattic/calypso-config', async ( importOriginal ) => {
@@ -141,10 +144,6 @@ function getMeta() {
 }
 
 describe( 'SiteStarterDetails', () => {
-	// The full preview modal is lazy-loaded when it opens. Load it before the tests, so the first
-	// test that opens it doesn't time out waiting for the module to be transformed.
-	beforeAll( () => import( 'calypso/site-starters/components/starter-preview-modal' ) );
-
 	beforeEach( () => {
 		vi.mocked( useMediaQuery ).mockReturnValue( false );
 		vi.mocked( recordTracksEvent ).mockClear();
