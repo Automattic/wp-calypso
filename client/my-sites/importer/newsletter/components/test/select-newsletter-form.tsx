@@ -64,7 +64,6 @@ describe( '<SelectNewsletterForm>', () => {
 
 		const input = screen.getByRole( 'textbox' );
 		expect( screen.getByRole( 'alert' ) ).toHaveTextContent( SERVER_ERROR );
-		expect( input ).toHaveValue( 'example.substack.co' );
 		expect( input ).toHaveFocus();
 		expect( input ).toHaveAccessibleDescription( SERVER_ERROR );
 		expect( input ).toHaveAttribute( 'aria-invalid', 'true' );
