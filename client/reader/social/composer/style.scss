@@ -44,7 +44,7 @@
 	}
 
 	&:focus-visible {
-		outline: 2px solid var( --color-primary );
+		outline: 2px solid var( --wpds-color-stroke-focus );
 		outline-offset: 2px;
 	}
 
@@ -190,7 +190,7 @@
 	}
 
 	.social-composer__error {
-		color: var( --color-error-60 );
+		color: var( --wpds-color-foreground-content-error-weak );
 		padding: 0 12px;
 		margin-block: 8px;
 	}
@@ -249,12 +249,12 @@
 		}
 
 		&:hover {
-			color: var( --color-primary );
+			color: var( --wpds-color-foreground-interactive-brand );
 			background-color: var( --studio-blue-0, #f0f6fc );
 		}
 
 		&:focus-visible {
-			outline: 2px solid var( --color-primary );
+			outline: 2px solid var( --wpds-color-stroke-focus );
 			outline-offset: 2px;
 		}
 
@@ -279,11 +279,11 @@
 		font-variant-numeric: tabular-nums;
 
 		&.is-warn {
-			color: var( --color-warning );
+			color: var( --wpds-color-foreground-content-warning-weak );
 		}
 
 		&.is-over {
-			color: var( --color-error-60 );
+			color: var( --wpds-color-foreground-content-error-weak );
 			font-weight: 600;
 		}
 	}
