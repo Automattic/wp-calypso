@@ -212,7 +212,7 @@ describe( '<SiteTransferReview />', () => {
 			} )
 		);
 
-		render(
+		const { recordTracksEvent } = render(
 			<SiteTransferReview
 				purchase={ purchase }
 				targetSite={ targetSite }
@@ -222,6 +222,14 @@ describe( '<SiteTransferReview />', () => {
 
 		expect( await screen.findByText( 'The target site already has a plan.' ) ).toBeVisible();
 		expect( screen.getByRole( 'button', { name: 'Move to Right Site' } ) ).toBeDisabled();
+		expect( recordTracksEvent ).toHaveBeenCalledWith(
+			'calypso_purchases_site_transfer_blocked_site_select',
+			{
+				product_slug: 'business-bundle',
+				target_blog_id: targetSite.ID,
+				blocker_codes: 'target_has_plan',
+			}
+		);
 	} );
 
 	test( 'offers a chat with the move’s details when support has to look at it', async () => {

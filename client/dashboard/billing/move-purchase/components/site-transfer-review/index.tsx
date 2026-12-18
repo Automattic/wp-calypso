@@ -13,7 +13,7 @@ import {
 } from '@wordpress/components';
 import { __, _x, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { billingPurchaseRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
@@ -163,6 +163,20 @@ export function SiteTransferReview( {
 	);
 	// Null until the user changes it, so the default can follow the preview.
 	const [ chosenSelection, setChosenSelection ] = useState< Set< number > | null >( null );
+
+	// Once per site picked, so reloading the preview doesn't count the pick again.
+	const reportedBlockedSiteId = useRef< number | null >( null );
+	useEffect( () => {
+		if ( ! preview?.blockers.length || reportedBlockedSiteId.current === targetSite.ID ) {
+			return;
+		}
+		reportedBlockedSiteId.current = targetSite.ID;
+		recordTracksEvent( 'calypso_purchases_site_transfer_blocked_site_select', {
+			product_slug: purchase.product_slug,
+			target_blog_id: targetSite.ID,
+			blocker_codes: preview.blockers.map( ( issue ) => issue.code ).join( ',' ),
+		} );
+	}, [ preview, targetSite.ID, purchase.product_slug, recordTracksEvent ] );
 
 	if ( isPreviewLoading ) {
 		return (
