@@ -1,4 +1,5 @@
 import { purchaseSiteTransferTargetsQuery, sitesQuery } from '@automattic/api-queries';
+import { useHasEnTranslation } from '@automattic/i18n-utils';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { DataViews, filterSortAndPaginate } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
@@ -14,8 +15,8 @@ import { getSiteDisplayUrl } from '../../../../utils/site-url';
 import { isSiteListedAsTarget } from '../../utils/eligibility';
 import {
 	SiteTransferHelpButton,
-	getSiteTransferHelpText,
 	shouldOfferSiteTransferHelp,
+	useSiteTransferHelpText,
 } from '../site-transfer-help-button';
 import type { Purchase, Site, SiteTransferIssue } from '@automattic/api-core';
 import type { Field, View } from '@wordpress/dataviews';
@@ -40,6 +41,8 @@ export function SelectTargetSite( {
 	onSiteSelect: ( site: Site ) => void;
 } ) {
 	const { recordTracksEvent } = useAnalytics();
+	const hasEnTranslation = useHasEnTranslation();
+	const helpText = useSiteTransferHelpText();
 	const { data: allSites = [], isLoading: isLoadingSites } = useQuery( sitesQuery() );
 	const [ unlistedSiteIds, setUnlistedSiteIds ] = useState< Set< number > >( () => new Set() );
 	const sites = useMemo(
@@ -183,7 +186,7 @@ export function SelectTargetSite( {
 			...siteFields,
 			{
 				id: 'blockers',
-				label: __( 'Can’t move here' ),
+				label: hasEnTranslation( 'Can’t move here' ) ? __( 'Can’t move here' ) : __( 'Status' ),
 				enableSorting: false,
 				render: ( { item } ) => {
 					const blockers = blockersBySiteId.get( item.ID );
@@ -203,7 +206,7 @@ export function SelectTargetSite( {
 				},
 			},
 		],
-		[ siteFields, blockersBySiteId, isChecking ]
+		[ siteFields, blockersBySiteId, isChecking, hasEnTranslation ]
 	);
 
 	if ( purchaseBlockers.length > 0 ) {
@@ -222,8 +225,8 @@ export function SelectTargetSite( {
 						{ issue.message }
 					</Text>
 				) ) }
-				{ shouldOfferSiteTransferHelp( purchaseBlockers ) && (
-					<Text as="p">{ getSiteTransferHelpText() }</Text>
+				{ helpText && shouldOfferSiteTransferHelp( purchaseBlockers ) && (
+					<Text as="p">{ helpText }</Text>
 				) }
 			</Notice>
 		);

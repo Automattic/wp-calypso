@@ -5,7 +5,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
-import { vi } from 'vitest';
+import { afterEach, vi } from 'vitest';
 import { SiteTransferReview } from '..';
 import { render } from '../../../../../test-utils';
 import type { Purchase, Site, SiteTransferPreview } from '@automattic/api-core';
@@ -16,6 +16,14 @@ const mockSetNewMessagingChat = vi.fn();
 
 vi.mock( '../../../../../app/help-center', () => ( {
 	useHelpCenter: () => ( { setNewMessagingChat: mockSetNewMessagingChat } ),
+} ) );
+
+const mockHasEnTranslation = vi.fn( () => true );
+vi.mock( '@automattic/i18n-utils', async () => ( {
+	...( await vi.importActual< typeof import( '@automattic/i18n-utils' ) >(
+		'@automattic/i18n-utils'
+	) ),
+	useHasEnTranslation: () => mockHasEnTranslation,
 } ) );
 
 const purchase = {
@@ -93,6 +101,10 @@ function mockPreview( preview: SiteTransferPreview ) {
 }
 
 describe( '<SiteTransferReview />', () => {
+	afterEach( () => {
+		mockHasEnTranslation.mockReturnValue( true );
+	} );
+
 	test( 'moves the plan with its bundled domain by default', async () => {
 		mockPreview( makePreview() );
 		const transferScope = nock( API )
@@ -238,6 +250,27 @@ describe( '<SiteTransferReview />', () => {
 				siteId: '100',
 			} )
 		);
+	} );
+
+	test( 'falls back to translated copy until the chat copy is translated', async () => {
+		mockHasEnTranslation.mockReturnValue( false );
+		mockPreview(
+			makePreview( {
+				can_transfer: false,
+				blockers: [ { code: 'target_is_atomic', message: 'That site is hosted on Atomic.' } ],
+			} )
+		);
+
+		render(
+			<SiteTransferReview
+				purchase={ purchase }
+				targetSite={ targetSite }
+				onChangeSite={ vi.fn() }
+			/>
+		);
+
+		expect( await screen.findByRole( 'button', { name: 'Contact support' } ) ).toBeVisible();
+		expect( screen.queryByText( /We can’t move this automatically yet/ ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'leaves the customer to fix a domain-only site themselves', async () => {

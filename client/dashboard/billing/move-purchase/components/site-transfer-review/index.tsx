@@ -33,9 +33,9 @@ import {
 	isItemSelected,
 } from '../../utils/selection';
 import {
-	getSiteTransferHelpText,
 	SiteTransferHelpButton,
 	shouldOfferSiteTransferHelp,
+	useSiteTransferHelpText,
 } from '../site-transfer-help-button';
 import type {
 	Purchase,
@@ -128,6 +128,7 @@ export function SiteTransferReview( {
 }: SiteTransferReviewProps ) {
 	const navigate = useNavigate();
 	const { recordTracksEvent } = useAnalytics();
+	const helpText = useSiteTransferHelpText();
 	const {
 		data: preview,
 		error: previewError,
@@ -381,8 +382,8 @@ export function SiteTransferReview( {
 				>
 					<Stack direction="column" gap="sm">
 						<IssueList issues={ preview.blockers } />
-						{ shouldOfferSiteTransferHelp( preview.blockers ) && (
-							<Text as="p">{ getSiteTransferHelpText() }</Text>
+						{ helpText && shouldOfferSiteTransferHelp( preview.blockers ) && (
+							<Text as="p">{ helpText }</Text>
 						) }
 					</Stack>
 				</Notice>

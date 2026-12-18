@@ -1,3 +1,4 @@
+import { useHasEnTranslation } from '@automattic/i18n-utils';
 import { __ } from '@wordpress/i18n';
 import { useAnalytics } from '../../../../app/analytics';
 import { useHelpCenter } from '../../../../app/help-center';
@@ -19,9 +20,16 @@ export function shouldOfferSiteTransferHelp( blockers: SiteTransferIssue[] ): bo
 
 /**
  * Shown with the chat button, so the customer knows what to expect from the chat.
+ * Undefined until it is translated, since the button explains itself without it.
  */
-export const getSiteTransferHelpText = (): string =>
-	__( 'We can’t move this automatically yet. Chat with us and we’ll look at options.' );
+export function useSiteTransferHelpText(): string | undefined {
+	const hasEnTranslation = useHasEnTranslation();
+	return hasEnTranslation(
+		'We can’t move this automatically yet. Chat with us and we’ll look at options.'
+	)
+		? __( 'We can’t move this automatically yet. Chat with us and we’ll look at options.' )
+		: undefined;
+}
 
 /**
  * Opens a chat with a Happiness Engineer about a move that can't happen,
@@ -42,6 +50,7 @@ export function SiteTransferHelpButton( {
 } ) {
 	const { setNewMessagingChat } = useHelpCenter();
 	const { recordTracksEvent } = useAnalytics();
+	const hasEnTranslation = useHasEnTranslation();
 	const codes = blockers.map( ( blocker ) => blocker.code );
 	const sourceName = purchase.site_slug || purchase.domain;
 	const targetName = targetSite ? targetSite.slug : 'another site';
@@ -63,10 +72,10 @@ export function SiteTransferHelpButton( {
 
 	return (
 		<NoticeActionButton variant="outline" onClick={ onClick }>
-			{
-				// translators: Button that opens a chat with support about a subscription that can't be moved to another site.
-				__( 'Chat with us' )
-			}
+			{ hasEnTranslation( 'Chat with us' )
+				? // translators: Button that opens a chat with support about a subscription that can't be moved to another site.
+					__( 'Chat with us' )
+				: __( 'Contact support' ) }
 		</NoticeActionButton>
 	);
 }
