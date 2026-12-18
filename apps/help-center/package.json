@@ -60,7 +60,7 @@
 		"@automattic/calypso-typescript-config": "workspace:^",
 		"@automattic/wp-oxc-makepot": "workspace:^",
 		"@types/react": "^19.3.3",
-		"@typescript/native": "npm:typescript@^7.0.2",
+		"@typescript/native": "npm:typescript@^7.1.2",
 		"@wordpress/dependency-extraction-webpack-plugin": "catalog:",
 		"@wordpress/element": "catalog:",
 		"@wordpress/readable-js-assets-webpack-plugin": "catalog:",
