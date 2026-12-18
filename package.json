@@ -247,7 +247,7 @@
 		"@types/gtag.js": "^0.0.20",
 		"@typescript-eslint/eslint-plugin": "^8.75.0",
 		"@typescript-eslint/parser": "^8.75.0",
-		"@typescript/native": "npm:typescript@^7.0.2",
+		"@typescript/native": "npm:typescript@^7.1.2",
 		"@vitejs/plugin-react": "^6.3.1",
 		"@vitest/eslint-plugin": "^1.6.28",
 		"@wordpress/eslint-plugin": "catalog:",
