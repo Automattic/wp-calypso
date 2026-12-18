@@ -14,6 +14,9 @@ import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { SiteStartersContext } from 'calypso/site-starters/context';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import { SiteStarterDetails } from '../index';
+// Loaded lazily when the full preview opens; importing it here keeps its first load out of the
+// `findByRole` timeouts.
+import 'calypso/site-starters/components/starter-preview-modal';
 import type { SiteStarter, SiteStarterQuestion, SiteStartersResponse } from '@automattic/api-core';
 
 vi.mock( '@automattic/calypso-config', async ( importOriginal ) => {
