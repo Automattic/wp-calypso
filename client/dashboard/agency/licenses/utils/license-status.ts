@@ -1,6 +1,12 @@
 import { JetpackLicenseFilter } from '@automattic/api-core';
+import { isEnabled } from '@automattic/calypso-config';
 import { __ } from '@wordpress/i18n';
 import { parseDateAsUTC } from '../../../utils/datetime';
+import {
+	WPCOM_BUSINESS_PLAN_SLUG,
+	WPCOM_PERSONAL_PLAN_SLUG,
+	WPCOM_PREMIUM_PLAN_SLUG,
+} from '../../hosting/utils/wpcom-hosting';
 import type { JetpackLicense, WooCommerceLicenseSites } from '@automattic/api-core';
 
 export type LicenseStatus = 'assigned' | 'unassigned' | 'revoked';
@@ -168,9 +174,27 @@ export function isRecentlyTransferred( license: JetpackLicense ): boolean {
 	return new Date() < hideAfter;
 }
 
-// Classic lists every WordPress.com hosting product under one name.
+const getWpcomPlanNames = (): Record< string, string > => ( {
+	[ WPCOM_PERSONAL_PLAN_SLUG ]: __( 'WordPress.com Personal' ),
+	[ WPCOM_PREMIUM_PLAN_SLUG ]: __( 'WordPress.com Premium' ),
+	[ WPCOM_BUSINESS_PLAN_SLUG ]: __( 'WordPress.com Business' ),
+} );
+
+// Classic lists every WordPress.com hosting product under one name. With a choice of
+// plans each license names its plan, read from the product slug its key starts with:
+// the store still calls every plan "WordPress.com Site".
 export function getLicenseProductName( license: JetpackLicense ): string {
-	return /^WordPress\.com\b/.test( license.product ) ? __( 'WordPress.com Site' ) : license.product;
+	if ( ! /^WordPress\.com\b/.test( license.product ) ) {
+		return license.product;
+	}
+	if ( isEnabled( 'a4a/wpcom-plan-choice' ) ) {
+		const slug = license.license_key.split( '_' )[ 0 ];
+		const planName = getWpcomPlanNames()[ slug ];
+		if ( planName ) {
+			return planName;
+		}
+	}
+	return __( 'WordPress.com Site' );
 }
 
 export function getSiteHostname( siteUrl: string ): string {
