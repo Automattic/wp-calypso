@@ -269,7 +269,6 @@ export async function requestStarterBuild( {
 		{
 			starter,
 			answers,
-			images: true,
 			...( prompt ? { prompt } : {} ),
 			...( siteId ? { blog_id: siteId } : {} ),
 			...( config.isEnabled( BUILD_WOW_STREAMING_FLAG ) ? { stream_events: true } : {} ),
