@@ -173,6 +173,7 @@ $z-layers: (
 
 		".is-section-woocommerce .global-notices": 999999,
 		".people-list-item.card.is-compact:focus": 1,
+		"body:has( .components-popover .wpnc-app ) .components-modal__screen-overlay": 1000001,
 		".reader-join-conversation-dialog__overlay": 10000001,
 	),
 	".is-section-signup": (
