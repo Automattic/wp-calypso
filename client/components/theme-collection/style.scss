@@ -9,7 +9,7 @@
 		overflow-y: clip;
 	}
 
-	// Swiper's `translate3d(0px, 0, 0)` layer hack, which minification shortens to a 2D `translate`.
+	// Swiper's `translate3d(0px, 0, 0)` layer hack, which Lightning CSS shortens to a 2D `translate`.
 	&.swiper-ios .swiper-slide,
 	&.swiper-android .swiper-slide,
 	.swiper-wrapper {

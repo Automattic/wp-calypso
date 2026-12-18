@@ -1,8 +1,6 @@
-const path = require( 'path' );
 const babelPlugins = require( '@babel/compat-data/plugins' );
 const browserslist = require( 'browserslist' );
 const CssMinimizerPlugin = require( 'css-minimizer-webpack-plugin' );
-const { browserslistToTargets, Features } = require( 'lightningcss' );
 const semver = require( 'semver' );
 const TerserPlugin = require( 'terser-webpack-plugin' );
 
@@ -97,39 +95,12 @@ function chooseTerserEcmaVersion( browsers ) {
 	return 2020;
 }
 
-// The plugin serializes this function and runs it with its own `require`, which can't find
-// `lightningcss` in installs that don't hoist it, so it gets the path resolved here.
-// Lightning CSS keeps a `/*!` license comment only at the start of a file, so append the others
-// it dropped. Appending leaves source map lines untouched.
-async function lightningCssMinify( input, sourceMap, { lightningcssPath, ...options } ) {
-	const [ [ filename, code ] ] = Object.entries( input );
-	const result = require( lightningcssPath ).transform( {
-		minify: true,
-		...options,
-		filename,
-		code: Buffer.from( code ),
-		sourceMap: Boolean( sourceMap ),
-	} );
-	let css = result.code.toString();
-	const dropped = new Set(
-		( String( code ).match( /\/\*![\s\S]*?\*\//g ) ?? [] ).filter(
-			// RTL directives are spent: the RTL stylesheet is generated before minification.
-			( comment ) => ! comment.startsWith( '/*!rtl:' ) && ! css.includes( comment )
-		)
-	);
-	if ( dropped.size ) {
-		css += '\n' + [ ...dropped ].join( '\n' );
-	}
-	return { code: css, map: result.map ? JSON.parse( result.map.toString() ) : undefined };
-}
-lightningCssMinify.supportsWorkerThreads = () => false;
-
 /**
  * Returns an array containing a Terser plugin object to be used in Webpack minification.
  * @see https://github.com/webpack-contrib/terser-webpack-plugin for complete descriptions of options.
  * @param {Object} options Options
  * @param options.terserOptions Options for Terser plugin
- * @param options.cssMinimizerOptions Lightning CSS `transform` options
+ * @param options.cssMinimizerOptions Options for CSS Minimizer plugin
  * @param options.extractComments Whether to extract comments into a separate LICENSE file (defaults to false)
  * @param options.parallel Whether to run minifiers in parallel (defaults to true)
  * @returns {Object[]}     Terser plugin object to be used in Webpack minification.
@@ -154,34 +125,11 @@ module.exports = ( {
 		...terserOptions,
 	};
 	cssMinimizerOptions = {
-		// Browsers older than the browserslist get the same bundle, so don't output syntax they can't
-		// parse. The floor is the oldest that can run Calypso's JavaScript and parse `inset`.
-		targets: browserslistToTargets( [
-			...supportedBrowsers,
-			...browserslist( [
-				'chrome >= 87',
-				'edge >= 87',
-				'firefox >= 90',
-				'opera >= 73',
-				'safari >= 15',
-				'ios_saf >= 15',
-			] ),
-		] ),
-		// The `light-dark()` fallback reads variables set only under a `color-scheme` from the same
-		// stylesheet, which hosts and portals lack. The `:dir()` fallback lists only some RTL locales.
-		// The logical property fallback uses `:dir()`, which needs Chrome 120 and Safari 16.4.
-		exclude: Features.LightDark | Features.DirSelector | Features.LogicalProperties,
+		// cssnano's `:is()` folding also wraps selectors that contain combinators, changing what they
+		// match: `P > :is(.a .b, .c .d)` requires `.b` itself to be a child of `P`, unlike `P > .a .b`.
+		preset: [ 'default', { minifySelectors: { convertToIs: false } } ],
 		...cssMinimizerOptions,
 	};
-
-	const lightningcssPath = require.resolve( 'lightningcss' );
-	// Its `exports` hides `package.json` from a plain `require( 'lightningcss/package.json' )`.
-	const { version } = require( path.join( path.dirname( lightningcssPath ), '../package.json' ) );
-	const cssMinifierId = JSON.stringify( [
-		version,
-		lightningCssMinify.toString(),
-		cssMinimizerOptions,
-	] );
 
 	return [
 		new TerserPlugin( {
@@ -191,24 +139,6 @@ module.exports = ( {
 			terserOptions,
 			minify: TerserPlugin.swcMinify,
 		} ),
-		new CssMinimizerPlugin( {
-			parallel,
-			minify: lightningCssMinify,
-			minimizerOptions: {
-				...cssMinimizerOptions,
-				lightningcssPath,
-			},
-		} ),
-		// `[chunkhash]` is computed before minification, so without this a change to the minifier
-		// leaves CSS file names, which browsers cache for years, as they were.
-		{
-			apply( compiler ) {
-				compiler.hooks.compilation.tap( 'CssMinifierHash', ( compilation ) => {
-					compilation.hooks.chunkHash.tap( 'CssMinifierHash', ( chunk, hash ) =>
-						hash.update( cssMinifierId )
-					);
-				} );
-			},
-		},
+		new CssMinimizerPlugin( { parallel, minimizerOptions: cssMinimizerOptions } ),
 	];
 };

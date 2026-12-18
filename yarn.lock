@@ -760,7 +760,6 @@ __metadata:
     css-loader: "npm:^7.1.5"
     css-minimizer-webpack-plugin: "npm:^8.0.0"
     gettext-parser: "npm:^6.0.0"
-    lightningcss: "npm:^1.33.0"
     mini-css-extract-plugin: "npm:^2.10.2"
     postcss: "npm:^8.5.35"
     postcss-custom-properties: "npm:^12.1.11"
