@@ -12,6 +12,9 @@ interface APIFetchOptions {
 	path: string;
 }
 
+// There are no Hong Kong Chinese guides; Taiwan's are in the same script.
+const GUIDE_LOCALES: Record< string, string > = { 'zh-hk': 'zh-tw' };
+
 interface FetchArticlesOptions {
 	siteId?: number | string;
 	primarySiteId?: number | string;
@@ -26,7 +29,12 @@ const fetchArticlesAPI = async (
 ): Promise< SearchResult[] > => {
 	let searchResultResponse: SearchResult[];
 
-	const queryString = buildQueryString( { query: search, locale, section: sectionName, source } );
+	const queryString = buildQueryString( {
+		query: search,
+		locale: GUIDE_LOCALES[ locale ] ?? locale,
+		section: sectionName,
+		source,
+	} );
 	if ( canAccessWpcomApis() ) {
 		searchResultResponse = ( await wpcomRequest( {
 			path: `/help/search?${ queryString }`,

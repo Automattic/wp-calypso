@@ -25,7 +25,18 @@ function mapWpI18nLangToLocaleSlug( locale: Locale = '' ): Locale {
 		return '';
 	}
 
-	const TARGET_LOCALES = [ 'pt_br', 'pt-br', 'zh_tw', 'zh-tw', 'zh_cn', 'zh-cn', 'zh_sg', 'zh-sg' ];
+	const TARGET_LOCALES = [
+		'pt_br',
+		'pt-br',
+		'zh_tw',
+		'zh-tw',
+		'zh_cn',
+		'zh-cn',
+		'zh_sg',
+		'zh-sg',
+		'zh_hk',
+		'zh-hk',
+	];
 	const lowerCaseLocale = locale.toLowerCase();
 	const formattedLocale = TARGET_LOCALES.includes( lowerCaseLocale )
 		? lowerCaseLocale.replace( '_', '-' )
@@ -52,6 +63,13 @@ function getWpI18nLocaleLang(): string | undefined {
  * @returns lang e.g. "en", "pt-br", "zh-tw"
  */
 export function getWpI18nLocaleSlug(): string | undefined {
+	// A variant's Calypso language file names its parent as `localeSlug`, which Calypso uses.
+	const header = i18n.getLocaleData()?.[ '' ] as
+		{ localeSlug?: unknown; localeVariant?: unknown } | undefined;
+	if ( header?.localeVariant && typeof header.localeSlug === 'string' && header.localeSlug ) {
+		return header.localeSlug;
+	}
+
 	const language = getWpI18nLocaleLang();
 	return mapWpI18nLangToLocaleSlug( language );
 }

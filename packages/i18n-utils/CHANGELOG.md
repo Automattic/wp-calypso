@@ -1,5 +1,9 @@
 # Changelog
 
+## trunk
+
+- `useLocale` and `getWpI18nLocaleSlug` return the parent locale that a variant's Calypso language file declares, as Calypso does, so Singapore Chinese gives `zh-cn` instead of `zh-sg`. Hong Kong Chinese gives `zh-hk` instead of `zh`, as Taiwan and mainland Chinese keep theirs.
+
 ## 2.0.0
 
 - Breaking: Require `@wordpress/compose` ^9.3.0 and `@wordpress/i18n` ^7.3.0.

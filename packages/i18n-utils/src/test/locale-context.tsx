@@ -54,6 +54,16 @@ describe( 'useLocale', () => {
 		expect( result.current ).toBe( 'ar' );
 	} );
 
+	it( "uses the parent locale a variant's language file names", () => {
+		vi.mocked( getLocaleData ).mockImplementation( () => ( {
+			'': { language: 'zh_SG', localeSlug: 'zh-cn', localeVariant: 'zh-sg' },
+		} ) );
+
+		const { result } = renderHook( () => useLocale() );
+
+		expect( result.current ).toBe( 'zh-cn' );
+	} );
+
 	it( 'prefers <LocaleProvider> if both are present', () => {
 		vi.mocked( getLocaleData ).mockImplementation( () => ( {
 			'': { language: 'he' },
