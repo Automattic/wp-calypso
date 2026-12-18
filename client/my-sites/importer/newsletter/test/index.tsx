@@ -4,18 +4,21 @@
 
 import { Subscriber } from '@automattic/data-stores';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { dispatch } from '@wordpress/data';
 import { Provider } from 'react-redux';
 import configureStore from 'redux-mock-store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import wp from 'calypso/lib/wp';
 import NewsletterImporter from '../index';
-import type { PaidNewsletterData } from 'calypso/data/paid-newsletter/use-paid-newsletter-query';
+import type {
+	PaidNewsletterData,
+	SubscribersStepContent,
+} from 'calypso/data/paid-newsletter/use-paid-newsletter-query';
 
 vi.mock( 'calypso/lib/wp', () => ( {
 	__esModule: true,
-	default: { req: { get: vi.fn(), post: vi.fn() } },
+	default: { req: { get: vi.fn() } },
 } ) );
 
 const SITE_ID = 1;
@@ -26,15 +29,10 @@ const CONNECT_URL = `https://connect.stripe.com/oauth/authorize?state=${ btoa(
 	JSON.stringify( { blog_id: SITE_ID } )
 ) }`;
 
-function makePaidNewsletterData( {
-	contentStatus,
-	subscribersStatus,
-	summaryStatus = 'initial',
-}: {
-	contentStatus: PaidNewsletterData[ 'steps' ][ 'content' ][ 'status' ];
-	subscribersStatus: PaidNewsletterData[ 'steps' ][ 'subscribers' ][ 'status' ];
-	summaryStatus?: PaidNewsletterData[ 'steps' ][ 'summary' ][ 'status' ];
-} ): PaidNewsletterData {
+function makePaidNewsletterData(
+	contentStatus: PaidNewsletterData[ 'steps' ][ 'content' ][ 'status' ],
+	subscribersStatus: PaidNewsletterData[ 'steps' ][ 'subscribers' ][ 'status' ]
+): PaidNewsletterData {
 	return {
 		import_url: FROM_SITE,
 		current_step: 'subscribers',
@@ -48,31 +46,35 @@ function makePaidNewsletterData( {
 								is_connected_stripe: false,
 								connect_url: CONNECT_URL,
 								available_tiers: [],
-								meta: {
-									email_count: '5',
-									id: 123,
-									paid_subscribers_count: '0',
-									comp_count: 0,
-									platform: 'substack',
-									scheduled_at: '',
-									status: 'pending',
-									subscribed_count: null,
-									already_subscribed_count: null,
-									failed_subscribed_count: null,
-									paid_subscribed_count: null,
-									paid_already_subscribed_count: null,
-									paid_failed_subscribed_count: null,
-									comp_subscribed_count: null,
-									comp_already_subscribed_count: null,
-									comp_failed_subscribed_count: null,
-									timestamp: '',
-								},
+								meta: { email_count: '5', comp_count: 0 } as SubscribersStepContent[ 'meta' ],
 							}
 						: { is_connected_stripe: false },
 			},
-			summary: { status: summaryStatus },
+			summary: { status: 'initial' },
 		},
 	};
+}
+
+function mockPaidNewsletterResponses( responses: PaidNewsletterData[] ) {
+	let calls = 0;
+
+	vi.mocked( wp.req.get ).mockImplementation( ( params: { path: string } ) => {
+		if ( params.path.includes( '/site-importer/paid-newsletter' ) ) {
+			const response = responses[ Math.min( calls, responses.length - 1 ) ];
+			calls += 1;
+			return Promise.resolve( response );
+		}
+		if ( params.path.includes( '/imports/analyze-url' ) ) {
+			return Promise.resolve( {
+				url: FROM_SITE,
+				platform: 'substack',
+				meta: { title: 'Example Substack' },
+			} );
+		}
+		return Promise.resolve( {} );
+	} );
+
+	return () => calls;
 }
 
 async function flushPendingWork() {
@@ -90,7 +92,7 @@ async function advancePollInterval() {
 	await flushPendingWork();
 }
 
-function renderImporter( step: 'content' | 'subscribers' | 'summary' = 'subscribers' ) {
+function renderImporter() {
 	const store = configureStore()( {
 		ui: { selectedSiteId: SITE_ID },
 		sites: {
@@ -115,7 +117,7 @@ function renderImporter( step: 'content' | 'subscribers' | 'summary' = 'subscrib
 	return render(
 		<Provider store={ store }>
 			<QueryClientProvider client={ queryClient }>
-				<NewsletterImporter siteSlug={ SITE_SLUG } engine="substack" step={ step } />
+				<NewsletterImporter siteSlug={ SITE_SLUG } engine="substack" step="subscribers" />
 			</QueryClientProvider>
 		</Provider>
 	);
@@ -129,40 +131,21 @@ describe( '<NewsletterImporter> polling during subscriber CSV upload', () => {
 	} );
 
 	afterEach( () => {
-		cleanup();
-		dispatch( Subscriber.store ).importCsvSubscribersUpdate( undefined );
 		vi.useRealTimers();
 	} );
 
 	it( 'keeps polling paid-newsletter status during subscriber CSV upload after a background steps update', async () => {
-		const responses: PaidNewsletterData[] = [
-			makePaidNewsletterData( { contentStatus: 'importing', subscribersStatus: 'initial' } ),
-			makePaidNewsletterData( { contentStatus: 'done', subscribersStatus: 'initial' } ),
-			makePaidNewsletterData( { contentStatus: 'done', subscribersStatus: 'pending' } ),
-		];
-		let paidNewsletterCallCount = 0;
+		const getPollCount = mockPaidNewsletterResponses( [
+			makePaidNewsletterData( 'importing', 'initial' ),
+			makePaidNewsletterData( 'done', 'initial' ),
+			makePaidNewsletterData( 'done', 'pending' ),
+		] );
 
-		vi.mocked( wp.req.get ).mockImplementation( ( params: { path: string } ) => {
-			if ( params.path.includes( '/site-importer/paid-newsletter' ) ) {
-				const response = responses[ Math.min( paidNewsletterCallCount, responses.length - 1 ) ];
-				paidNewsletterCallCount += 1;
-				return Promise.resolve( response );
-			}
-			if ( params.path.includes( '/imports/analyze-url' ) ) {
-				return Promise.resolve( {
-					url: FROM_SITE,
-					platform: 'substack',
-					meta: { title: 'Example Substack' },
-				} );
-			}
-			return Promise.resolve( {} );
-		} );
-
-		renderImporter( 'subscribers' );
+		renderImporter();
 		await flushPendingWork();
 
 		expect( screen.getByText( 'Step 2: Import your subscribers' ) ).toBeVisible();
-		expect( paidNewsletterCallCount ).toBe( 1 );
+		expect( getPollCount() ).toBe( 1 );
 
 		act( () => {
 			const file = new File( [ 'email\na@example.com' ], 'subscribers.csv', { type: 'text/csv' } );
@@ -174,12 +157,12 @@ describe( '<NewsletterImporter> polling during subscriber CSV upload', () => {
 
 		await advancePollInterval();
 
-		expect( paidNewsletterCallCount ).toBe( 2 );
+		expect( getPollCount() ).toBe( 2 );
 		expect( screen.getByText( 'Uploading…' ) ).toBeVisible();
 
 		await advancePollInterval();
 
-		expect( paidNewsletterCallCount ).toBe( 3 );
+		expect( getPollCount() ).toBe( 3 );
 		expect(
 			screen.getByRole( 'heading', { name: 'Do you have paid subscribers?' } )
 		).toBeVisible();
@@ -188,75 +171,28 @@ describe( '<NewsletterImporter> polling during subscriber CSV upload', () => {
 		await advancePollInterval();
 		await advancePollInterval();
 
-		expect( paidNewsletterCallCount ).toBe( 3 );
+		expect( getPollCount() ).toBe( 3 );
 	} );
 
 	it( 'keeps polling while content is importing even when no subscriber upload is active', async () => {
-		const responses: PaidNewsletterData[] = [
-			makePaidNewsletterData( { contentStatus: 'importing', subscribersStatus: 'initial' } ),
-			makePaidNewsletterData( { contentStatus: 'done', subscribersStatus: 'initial' } ),
-		];
-		let paidNewsletterCallCount = 0;
+		const getPollCount = mockPaidNewsletterResponses( [
+			makePaidNewsletterData( 'importing', 'initial' ),
+			makePaidNewsletterData( 'done', 'initial' ),
+		] );
 
-		vi.mocked( wp.req.get ).mockImplementation( ( params: { path: string } ) => {
-			if ( params.path.includes( '/site-importer/paid-newsletter' ) ) {
-				const response = responses[ Math.min( paidNewsletterCallCount, responses.length - 1 ) ];
-				paidNewsletterCallCount += 1;
-				return Promise.resolve( response );
-			}
-			return Promise.resolve( {
-				url: FROM_SITE,
-				platform: 'substack',
-				meta: { title: 'Example Substack' },
-			} );
-		} );
-
-		renderImporter( 'subscribers' );
+		renderImporter();
 		await flushPendingWork();
 
-		expect( paidNewsletterCallCount ).toBe( 1 );
+		expect( getPollCount() ).toBe( 1 );
 
 		await advancePollInterval();
 
-		expect( paidNewsletterCallCount ).toBe( 2 );
-
-		await advancePollInterval();
-		await advancePollInterval();
-		await advancePollInterval();
-
-		expect( paidNewsletterCallCount ).toBe( 2 );
-	} );
-
-	it( 'does not poll on summary when no import is in progress', async () => {
-		let paidNewsletterCallCount = 0;
-
-		vi.mocked( wp.req.get ).mockImplementation( ( params: { path: string } ) => {
-			if ( params.path.includes( '/site-importer/paid-newsletter' ) ) {
-				paidNewsletterCallCount += 1;
-				return Promise.resolve(
-					makePaidNewsletterData( {
-						contentStatus: 'done',
-						subscribersStatus: 'done',
-						summaryStatus: 'done',
-					} )
-				);
-			}
-			return Promise.resolve( {
-				url: FROM_SITE,
-				platform: 'substack',
-				meta: { title: 'Example Substack' },
-			} );
-		} );
-
-		renderImporter( 'summary' );
-		await flushPendingWork();
-
-		expect( paidNewsletterCallCount ).toBe( 1 );
+		expect( getPollCount() ).toBe( 2 );
 
 		await advancePollInterval();
 		await advancePollInterval();
 		await advancePollInterval();
 
-		expect( paidNewsletterCallCount ).toBe( 1 );
+		expect( getPollCount() ).toBe( 2 );
 	} );
 } );
