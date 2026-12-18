@@ -9,6 +9,13 @@
 		overflow-y: clip;
 	}
 
+	// Swiper's `translate3d(0px, 0, 0)` layer hack, which minification shortens to a 2D `translate`.
+	&.swiper-ios .swiper-slide,
+	&.swiper-android .swiper-slide,
+	.swiper-wrapper {
+		transform: translateZ(0);
+	}
+
 	.theme-card__info-options {
 		display: none;
 

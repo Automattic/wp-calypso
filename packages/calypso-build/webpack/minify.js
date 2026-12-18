@@ -153,6 +153,8 @@ module.exports = ( {
 		// Its fallback reads variables set only under a `color-scheme` from the same stylesheet,
 		// which hosts and portals lack, so every color would be invalid.
 		exclude: Features.LightDark,
+		// Range syntax needs Safari 16.4 and Chrome 104, older than the browsers Calypso still admits.
+		include: Features.MediaRangeSyntax,
 		...cssMinimizerOptions,
 	};
 
