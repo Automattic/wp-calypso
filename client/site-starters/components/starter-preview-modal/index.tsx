@@ -109,6 +109,8 @@ export function StarterPreviewModal( {
 					<StarterActions
 						className="site-starter-preview-modal__start"
 						slug={ slug }
+						source="full_preview"
+						answered={ answered }
 						onCustomize={ onCustomize }
 					/>
 				</div>

@@ -2,7 +2,12 @@ import { localizeUrl, useLocale } from '@automattic/i18n-utils';
 import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import clsx from 'clsx';
-import { useRecordSiteStartersEvent } from 'calypso/site-starters/hooks/use-record-site-starters-event';
+import {
+	getAnswerCounts,
+	useRecordSiteStartersEvent,
+	type StartClickSource,
+} from 'calypso/site-starters/hooks/use-record-site-starters-event';
+import type { StarterAnswer } from 'calypso/site-starters/components/starter-prompt';
 
 import './style.scss';
 
@@ -15,6 +20,9 @@ function getStartUrl( slug: string, locale: string ): string {
 
 type StarterActionsProps = {
 	slug: string;
+	source: StartClickSource;
+	/** The visitor's answers so far, counted on the start click. */
+	answered?: StarterAnswer[];
 	formId?: string;
 	onCustomize?: () => void;
 	className?: string;
@@ -24,6 +32,8 @@ type StarterActionsProps = {
 
 export function StarterActions( {
 	slug,
+	source,
+	answered = [],
 	formId,
 	onCustomize,
 	className,
@@ -51,7 +61,12 @@ export function StarterActions( {
 		<Button
 			{ ...props }
 			href={ getStartUrl( slug, locale ) }
-			onClick={ () => recordSiteStartersEvent( 'calypso_site_starters_start_click' ) }
+			onClick={ () =>
+				recordSiteStartersEvent( 'calypso_site_starters_start_click', {
+					source,
+					...getAnswerCounts( answered.map( ( { answer } ) => answer ) ),
+				} )
+			}
 		/>
 	);
 }

@@ -278,7 +278,13 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 						</div>
 						<div className="site-starter-details__actions">
 							<div className="site-starter-details__fields" ref={ fieldsRef }>
-								<StarterCustomize slug={ slug } customization={ customization } />
+								<StarterCustomize
+									slug={ slug }
+									customization={ customization }
+									// Once Start with this design in full preview has brought the visitor here, the
+									// start counts as begun there, however they submit.
+									source={ isCustomizing ? 'full_preview' : 'sidebar' }
+								/>
 							</div>
 							<div className="site-starter-details__options">
 								<StarterPrompt className="site-starter-details__ai" { ...promptSource } />
@@ -287,6 +293,8 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 								className="site-starter-details__customize-toggle"
 								variant="secondary"
 								slug={ slug }
+								source="sidebar"
+								answered={ promptSource.answered }
 								formId={ customization.formId }
 							/>
 						</div>

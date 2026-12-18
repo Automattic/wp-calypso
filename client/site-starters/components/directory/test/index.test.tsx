@@ -600,8 +600,193 @@ describe( 'SiteStartersDirectory', () => {
 			slug: 'yoga-studio',
 			category: 'local-business',
 			locale: 'en',
+			source: 'category',
+			position: 2,
 		} );
 
 		document.removeEventListener( 'click', preventNavigation );
+	} );
+
+	describe( 'starter click sources', () => {
+		const preventNavigation = ( event: MouseEvent ) => event.preventDefault();
+
+		beforeEach( () => document.addEventListener( 'click', preventNavigation ) );
+		afterEach( () => document.removeEventListener( 'click', preventNavigation ) );
+
+		it( 'records a click in the full directory', async () => {
+			renderDirectory();
+
+			await userEvent.click( screen.getByRole( 'link', { name: /Neighbourhood bakery/ } ) );
+
+			expect( recordTracksEvent ).toHaveBeenCalledWith(
+				'calypso_site_starters_starter_click',
+				expect.objectContaining( {
+					slug: 'neighbourhood-bakery',
+					source: 'directory',
+					position: 1,
+				} )
+			);
+		} );
+
+		it( 'records a click in search results, counting from the first match', async () => {
+			renderDirectory();
+
+			await userEvent.type(
+				screen.getByRole( 'searchbox', { name: 'Search starter projects' } ),
+				'bookings'
+			);
+			await userEvent.click( screen.getByRole( 'link', { name: /Yoga studio/ } ) );
+
+			expect( recordTracksEvent ).toHaveBeenCalledWith(
+				'calypso_site_starters_starter_click',
+				expect.objectContaining( { slug: 'yoga-studio', source: 'search', position: 1 } )
+			);
+		} );
+
+		it( 'records a click on a starter from another category', async () => {
+			renderCategoryWithEveryStarter();
+
+			await userEvent.type(
+				screen.getByRole( 'searchbox', { name: 'Search starter projects' } ),
+				'o'
+			);
+			await userEvent.click( screen.getByRole( 'link', { name: /Yoga studio/ } ) );
+
+			expect( recordTracksEvent ).toHaveBeenCalledWith(
+				'calypso_site_starters_starter_click',
+				expect.objectContaining( { slug: 'yoga-studio', source: 'other_categories', position: 1 } )
+			);
+		} );
+	} );
+
+	describe( 'search event', () => {
+		beforeEach( () => {
+			vi.useFakeTimers( { shouldAdvanceTime: true } );
+		} );
+
+		afterEach( () => {
+			vi.useRealTimers();
+		} );
+
+		const getSearchCalls = () =>
+			vi
+				.mocked( recordTracksEvent )
+				.mock.calls.filter( ( [ name ] ) => name === 'calypso_site_starters_search' );
+
+		const setup = () => userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
+
+		it( 'records a search once typing pauses, once per term, and never for an empty box', async () => {
+			const user = setup();
+			renderDirectory();
+			const searchField = screen.getByRole( 'searchbox', { name: 'Search starter projects' } );
+
+			await user.type( searchField, ' Bookings ' );
+			act( () => vi.advanceTimersByTime( 999 ) );
+			expect( getSearchCalls() ).toHaveLength( 0 );
+
+			act( () => vi.advanceTimersByTime( 1 ) );
+			expect( getSearchCalls() ).toEqual( [
+				[
+					'calypso_site_starters_search',
+					{
+						slug: undefined,
+						category: undefined,
+						locale: 'en',
+						search_term: 'bookings',
+						result_count: 1,
+						scope: 'all',
+					},
+				],
+			] );
+
+			await user.type( searchField, ' ' );
+			act( () => vi.advanceTimersByTime( 1000 ) );
+			expect( getSearchCalls() ).toHaveLength( 1 );
+
+			await user.clear( searchField );
+			act( () => vi.advanceTimersByTime( 1000 ) );
+			expect( getSearchCalls() ).toHaveLength( 1 );
+
+			await user.type( searchField, 'bookings' );
+			act( () => vi.advanceTimersByTime( 1000 ) );
+			expect( getSearchCalls() ).toHaveLength( 2 );
+		} );
+
+		it( 'records only the term the visitor stopped at', async () => {
+			const user = setup();
+			renderDirectory();
+			const searchField = screen.getByRole( 'searchbox', { name: 'Search starter projects' } );
+
+			await user.type( searchField, 'yo' );
+			act( () => vi.advanceTimersByTime( 500 ) );
+			await user.type( searchField, 'ga' );
+			act( () => vi.advanceTimersByTime( 1000 ) );
+
+			expect( getSearchCalls() ).toEqual( [
+				[
+					'calypso_site_starters_search',
+					expect.objectContaining( { search_term: 'yoga', result_count: 1 } ),
+				],
+			] );
+		} );
+
+		it( 'counts the results from every category on a category page', async () => {
+			const user = setup();
+			renderCategoryWithEveryStarter();
+
+			await user.type( screen.getByRole( 'searchbox', { name: 'Search starter projects' } ), 'o' );
+			act( () => vi.advanceTimersByTime( 1000 ) );
+
+			expect( getSearchCalls() ).toEqual( [
+				[
+					'calypso_site_starters_search',
+					expect.objectContaining( {
+						category: 'food-drink',
+						search_term: 'o',
+						result_count: 2,
+						scope: 'category',
+					} ),
+				],
+			] );
+		} );
+
+		it( 'waits for the results from every category before recording', async () => {
+			const user = setup();
+			const { queryClient } = renderDirectory( {
+				category: 'food-drink',
+				data: { ...response, starters: [ response.starters[ 0 ] ], total: 1 },
+			} );
+
+			await user.type( screen.getByRole( 'searchbox', { name: 'Search starter projects' } ), 'o' );
+			act( () => vi.advanceTimersByTime( 1000 ) );
+			expect( getSearchCalls() ).toHaveLength( 0 );
+
+			act( () => queryClient.setQueryData( siteStartersQuery( 'en' ).queryKey, response ) );
+
+			await waitFor( () =>
+				expect( getSearchCalls() ).toEqual( [
+					[
+						'calypso_site_starters_search',
+						expect.objectContaining( { search_term: 'o', result_count: 2, scope: 'category' } ),
+					],
+				] )
+			);
+		} );
+
+		it( 'counts a search from the address only once the visitor changes it', async () => {
+			const user = setup();
+			renderDirectory( { search: 'Bookings' } );
+			act( () => vi.advanceTimersByTime( 2000 ) );
+			expect( getSearchCalls() ).toHaveLength( 0 );
+
+			const searchField = screen.getByRole( 'searchbox', { name: 'Search starter projects' } );
+			await user.clear( searchField );
+			await user.type( searchField, 'yoga' );
+			act( () => vi.advanceTimersByTime( 1000 ) );
+
+			expect( getSearchCalls() ).toEqual( [
+				[ 'calypso_site_starters_search', expect.objectContaining( { search_term: 'yoga' } ) ],
+			] );
+		} );
 	} );
 } );
