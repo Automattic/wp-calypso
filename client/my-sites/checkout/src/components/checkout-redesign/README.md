@@ -115,6 +115,7 @@ These touchpoints change; everything else must stay inside the folder.
   - sets `is-checkout-redesign` on the body with `BodySectionCssClass` while a redesign arm is on, so the stylesheet can make the checkout header (outside the wrapper) transparent,
   - adds the arm's classes to `WPCheckoutWrapper` in the classic layout,
   - passes `isOnePage` to `CheckoutStepGroup`,
+  - hands its steps to the card form on one page with `useOnePageDetailsCheck`,
   - renders the cart cards and decline recovery when the arm's ideas say so.
 - **`checkout-main.tsx`** also passes `shouldHideCardholderName` to `useCreatePaymentMethods`, and sends a failed payment to `paymentErrorStore` instead of the notice.
 - **`composite-checkout`, `checkout-steps.tsx`:** the `isOnePage` option on `CheckoutStepGroup`, tested in `test/one-page-step-group.tsx`. It's generic and off by default.

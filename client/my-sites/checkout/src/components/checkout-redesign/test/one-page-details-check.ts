@@ -1,5 +1,13 @@
+/**
+ * @vitest-environment jsdom
+ */
+import { renderHook } from '@testing-library/react';
 import { vi } from 'vitest';
-import { checkOnePageDetails, onePageDetailsStore } from '../one-page-details-check';
+import {
+	checkOnePageDetails,
+	onePageDetailsStore,
+	useOnePageDetailsCheck,
+} from '../one-page-details-check';
 import type { CheckoutStepGroupStore } from '@automattic/composite-checkout';
 
 function makeStore( isContactStepComplete: boolean ) {
@@ -33,5 +41,23 @@ describe( 'checkOnePageDetails', () => {
 
 	it( 'does nothing outside one page', () => {
 		expect( () => checkOnePageDetails() ).not.toThrow();
+	} );
+} );
+
+describe( 'useOnePageDetailsCheck', () => {
+	afterEach( () => onePageDetailsStore.reset() );
+
+	it( 'hands over the steps while on one page, and takes them back after', () => {
+		const { store } = makeStore( false );
+		const { unmount } = renderHook( () => useOnePageDetailsCheck( true, store ) );
+		expect( onePageDetailsStore.get() ).toBe( store );
+		unmount();
+		expect( onePageDetailsStore.get() ).toBeNull();
+	} );
+
+	it( 'hands over nothing in any other checkout', () => {
+		const { store } = makeStore( false );
+		renderHook( () => useOnePageDetailsCheck( false, store ) );
+		expect( onePageDetailsStore.get() ).toBeNull();
 	} );
 } );

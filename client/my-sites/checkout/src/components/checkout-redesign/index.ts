@@ -35,7 +35,7 @@ export type {
 	CheckoutRedesignVariant,
 } from './variant';
 export { WalletDetailsFirst } from './wallet-details-first';
-export { checkOnePageDetails, onePageDetailsStore } from './one-page-details-check';
+export { useOnePageDetailsCheck } from './one-page-details-check';
 export { didPayChangeTotal, TotalChangedNotice, totalChangedStore } from './total-changed-notice';
 export type { ContactTotalChange } from './total-changed-notice';
 export { useCartLocationFromForm } from './use-cart-location-from-form';

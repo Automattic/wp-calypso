@@ -148,7 +148,7 @@ import {
 	useCheckoutRedesignIdeas,
 	useStepScreens,
 	WalletDetailsFirst,
-	onePageDetailsStore,
+	useOnePageDetailsCheck,
 	Reveal,
 	useCartLocationFromForm,
 	TotalChangedNotice,
@@ -812,13 +812,7 @@ export default function CheckoutMainContent( {
 	const isTermPickPending = useValueStore( termPickPendingStore );
 	const isContactStepCompleting = useValueStore( contactStepCompletingStore );
 	useCartLocationFromForm( redesignIdeas.isOnePage );
-	useEffect( () => {
-		if ( ! redesignIdeas.isOnePage ) {
-			return;
-		}
-		onePageDetailsStore.set( stepGroupStore );
-		return () => onePageDetailsStore.set( null );
-	}, [ redesignIdeas.isOnePage, stepGroupStore ] );
+	useOnePageDetailsCheck( redesignIdeas.isOnePage, stepGroupStore );
 	// One page (Variant 1): wallets wait for the details first, and Pay says when
 	// checking them changed the total. Elsewhere Pay is as it is.
 	const wrapPay = ( submit: ReactNode ) => {

@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { createValueStore } from 'calypso/my-sites/checkout/src/lib/value-store';
 import type { CheckoutStepGroupStore } from '@automattic/composite-checkout';
 
@@ -8,6 +9,24 @@ const CONTACT_STEP_ID = 'contact-form';
  * and payment are open together; empty otherwise.
  */
 export const onePageDetailsStore = createValueStore< CheckoutStepGroupStore | null >( null );
+
+/**
+ * Hands checkout's steps to `checkOnePageDetails` while the details and
+ * payment are open together. Elsewhere it does nothing.
+ */
+export function useOnePageDetailsCheck( isOnePage: boolean, store: CheckoutStepGroupStore ) {
+	useEffect( () => {
+		if ( ! isOnePage ) {
+			return;
+		}
+		onePageDetailsStore.set( store );
+		return () => {
+			if ( onePageDetailsStore.get() === store ) {
+				onePageDetailsStore.set( null );
+			}
+		};
+	}, [ isOnePage, store ] );
+}
 
 /**
  * A payment method's own fields stopped Pay before it could check the details
