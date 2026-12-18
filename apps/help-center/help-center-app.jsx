@@ -152,9 +152,7 @@ async function boot() {
 	// A WordPress page identifies its user to Tracks itself; this one has to.
 	identifyUser( user );
 
-	// Guide search has no `zh-sg` guides, and the locale comes from the loaded file, so keep `zh-cn`'s.
-	const variant = user.locale_variant === 'zh-sg' ? undefined : user.locale_variant;
-	const language = ( variant || user.language || 'en' ).toLowerCase();
+	const language = ( user.locale_variant || user.language || 'en' ).toLowerCase();
 	let locale =
 		user.use_fallback_for_incomplete_languages && isTranslatedIncompletely( language )
 			? 'en'
