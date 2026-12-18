@@ -6,9 +6,10 @@ import {
 	requestBuildWowSite,
 	requestPreviewBuild,
 } from 'calypso/landing/stepper/utils/build-wow';
-import { pollForBuildWowStatus } from './build-status-poller';
+import { fetchAnonymousBuildWowStatus, pollForBuildWowStatus } from './build-status-poller';
 import {
 	getEditorUrlFromStatus,
+	getClaimUrlFromStatus,
 	getPreviewUrlFromStatus,
 	getSiteGenerationUrl,
 } from './editor-url';
@@ -134,6 +135,7 @@ export function useSiteGeneration( {
 	graph,
 	designCandidate,
 	isPreview = false,
+	isAnonymous = false,
 	completionDelayMs = 0,
 	steps,
 }: {
@@ -146,6 +148,8 @@ export function useSiteGeneration( {
 	/** The design candidate the build continues, so a retry continues it too. */
 	designCandidate?: string;
 	isPreview?: boolean;
+	/** A build on a preview held for a visitor without an account, which they keep at its claim link. */
+	isAnonymous?: boolean;
 	completionDelayMs?: number;
 	steps: Array< Pick< SiteGenerationStep, 'id' | 'label' > >;
 } ): SiteGenerationState {
@@ -184,6 +188,7 @@ export function useSiteGeneration( {
 		);
 		const stopStatusPolling = pollForBuildWowStatus( {
 			siteIdentifier,
+			...( isAnonymous ? { fetchStatus: fetchAnonymousBuildWowStatus } : {} ),
 			onReady: ( response ) => {
 				if ( ready ) {
 					return;
@@ -195,7 +200,13 @@ export function useSiteGeneration( {
 				const isStarter = response.starter_home_url !== undefined;
 				const previewUrl = isPreview ? getPreviewUrlFromStatus( response.preview_url ) : null;
 				let destination = null;
-				if ( ! isLocalBuild ) {
+				if ( isAnonymous ) {
+					destination = getClaimUrlFromStatus( response.claim_url );
+					if ( ! destination ) {
+						setFailure( { reason: 'home-unavailable' } );
+						return;
+					}
+				} else if ( ! isLocalBuild ) {
 					destination = isStarter
 						? getPreviewUrlFromStatus( response.starter_home_url )
 						: ( previewUrl ?? getEditorUrlFromStatus( response.site_editor_url, source ) );
@@ -274,6 +285,7 @@ export function useSiteGeneration( {
 		generationTimeoutMs,
 		siteIdentifier,
 		isPreview,
+		isAnonymous,
 	] );
 
 	const retryBuild = useCallback( async () => {

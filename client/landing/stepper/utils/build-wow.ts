@@ -1,3 +1,4 @@
+import { getTracksAnonymousUserId } from '@automattic/calypso-analytics';
 import config from '@automattic/calypso-config';
 import { addQueryArgs } from '@wordpress/url';
 import { logToLogstash } from 'calypso/lib/logstash';
@@ -272,6 +273,42 @@ export async function requestStarterBuild( {
 			...( prompt ? { prompt } : {} ),
 			...( siteId ? { blog_id: siteId } : {} ),
 			...( config.isEnabled( BUILD_WOW_STREAMING_FLAG ) ? { stream_events: true } : {} ),
+		}
+	);
+}
+
+export type AnonymousStarterBuildResponse = StarterBuildResponse & {
+	/** Where the visitor keeps the site: a checkout that claims it for their account. */
+	claim_url: string;
+};
+
+/**
+ * Copies a starter to a preview site for a visitor with no account and queues its build. The reply
+ * sets the copy's claim cookie, which every later request about the copy sends back.
+ */
+export async function requestAnonymousStarterBuild( {
+	starter,
+	answers,
+	prompt,
+	siteId,
+}: {
+	starter: string;
+	answers: Array< { title: string; answer: string } >;
+	prompt: string;
+	siteId: number | null;
+} ): Promise< AnonymousStarterBuildResponse > {
+	const anonId = getTracksAnonymousUserId();
+	return wpcom.req.post(
+		{
+			path: '/wow-funnel/preview-sites/anonymous/starter-build',
+			apiNamespace: 'wpcom/v2',
+		},
+		{
+			starter,
+			answers,
+			...( prompt ? { prompt } : {} ),
+			...( siteId ? { blog_id: siteId } : {} ),
+			...( anonId ? { anon_id: anonId } : {} ),
 		}
 	);
 }

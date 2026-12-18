@@ -3,7 +3,29 @@
  */
 
 import { vi } from 'vitest';
-import { pollForBuildWowStatus } from '../build-status-poller';
+import wpcom from 'calypso/lib/wp';
+import { fetchAnonymousBuildWowStatus, pollForBuildWowStatus } from '../build-status-poller';
+
+vi.mock( 'calypso/lib/wp', () => ( { default: { req: { post: vi.fn() } } } ) );
+
+describe( 'fetchAnonymousBuildWowStatus', () => {
+	it( 'asks the route that answers to the claim cookie', async () => {
+		const signal = new AbortController().signal;
+		vi.mocked( wpcom.req.post ).mockResolvedValue( { build_status: 'live' } );
+
+		await expect( fetchAnonymousBuildWowStatus( '4242', signal ) ).resolves.toEqual( {
+			build_status: 'live',
+		} );
+		expect( wpcom.req.post ).toHaveBeenCalledWith(
+			{
+				path: '/wow-funnel/preview-sites/anonymous/4242/build-status',
+				apiNamespace: 'wpcom/v2',
+				signal,
+			},
+			{}
+		);
+	} );
+} );
 
 describe( 'pollForBuildWowStatus', () => {
 	beforeEach( () => {

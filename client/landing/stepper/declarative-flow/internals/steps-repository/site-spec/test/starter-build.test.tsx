@@ -2,18 +2,23 @@
  * @vitest-environment jsdom
  */
 import { browserLocation } from '@automattic/calypso-url';
-import { act, render, screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
-import { requestStarterBuild } from 'calypso/landing/stepper/utils/build-wow';
+import {
+	requestAnonymousStarterBuild,
+	requestStarterBuild,
+} from 'calypso/landing/stepper/utils/build-wow';
 import { STARTER_HANDOFF_STORAGE_KEY } from 'calypso/landing/stepper/utils/starter-handoff';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
+import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import StarterBuild from '../starter-build';
 
 vi.mock( 'calypso/lib/analytics/tracks', () => ( { recordTracksEvent: vi.fn() } ) );
 vi.mock( 'calypso/landing/stepper/utils/build-wow', async ( importOriginal ) => ( {
 	...( await importOriginal< typeof import( 'calypso/landing/stepper/utils/build-wow' ) >() ),
 	requestStarterBuild: vi.fn(),
+	requestAnonymousStarterBuild: vi.fn(),
 } ) );
 vi.mock( '../../site-generation', () => ( {
 	SiteGenerationScreen: ( { steps }: { steps: { label: string }[] } ) => (
@@ -23,6 +28,7 @@ vi.mock( '../../site-generation', () => ( {
 vi.mock( 'calypso/components/data/document-head', () => ( { default: () => null } ) );
 
 const request = vi.mocked( requestStarterBuild );
+const anonymousRequest = vi.mocked( requestAnonymousStarterBuild );
 const answers = [ { title: 'Site name', answer: 'Crumbs' } ];
 const response = ( state: 'copying' | 'building' ) => ( {
 	blog_id: 42,
@@ -38,14 +44,18 @@ function store( progress = {} ) {
 	);
 }
 
-const renderBuild = () =>
-	render( <StarterBuild starter="dentist" queryParams={ new URLSearchParams( 'ref=x' ) } /> );
+const renderBuild = ( { isLoggedIn = true } = {} ) =>
+	renderWithProvider(
+		<StarterBuild starter="dentist" queryParams={ new URLSearchParams( 'ref=x' ) } />,
+		{ initialState: { currentUser: { id: isLoggedIn ? 1 : null } } }
+	);
 
 describe( 'StarterBuild', () => {
 	beforeEach( () => {
 		vi.useFakeTimers( { shouldAdvanceTime: true } );
 		request.mockReset();
 		vi.mocked( recordTracksEvent ).mockReset();
+		anonymousRequest.mockReset();
 		vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
 	} );
 
@@ -187,6 +197,85 @@ describe( 'StarterBuild', () => {
 		expect(
 			await screen.findByText( 'This starter has no question for: Your story.' )
 		).toBeVisible();
+		expect( browserLocation.replace ).not.toHaveBeenCalled();
+	} );
+
+	it( 'builds on a preview to claim for a visitor without an account', async () => {
+		store();
+		anonymousRequest.mockResolvedValue( {
+			...response( 'building' ),
+			claim_url: 'https://wordpress.com/checkout/preview-claim/42',
+		} );
+
+		renderBuild( { isLoggedIn: false } );
+		await act( () => vi.advanceTimersByTimeAsync( 0 ) );
+
+		expect( request ).not.toHaveBeenCalled();
+		expect( anonymousRequest ).toHaveBeenCalledWith(
+			expect.objectContaining( { answers, siteId: null } )
+		);
+		expect( screen.getByText( /^Generating .*anonymous=1/ ) ).toBeVisible();
+	} );
+
+	it( 'sends a visitor to sign up when building without an account is refused', async () => {
+		store();
+		anonymousRequest.mockRejectedValue(
+			Object.assign( new Error( 'No route was found.' ), { statusCode: 404 } )
+		);
+
+		renderBuild( { isLoggedIn: false } );
+		await act( () => vi.advanceTimersByTimeAsync( 0 ) );
+
+		expect( browserLocation.replace ).toHaveBeenCalledWith( expect.stringContaining( 'signup=1' ) );
+		expect(
+			JSON.parse( window.sessionStorage.getItem( STARTER_HANDOFF_STORAGE_KEY ) ?? '{}' )
+		).toMatchObject( { answers, isStarted: false, siteId: null, isAnonymous: false } );
+	} );
+
+	it( 'keeps a copy made without an account and shows why its build was refused', async () => {
+		store();
+		anonymousRequest
+			.mockResolvedValueOnce( {
+				...response( 'copying' ),
+				claim_url: 'https://wordpress.com/checkout/preview-claim/42',
+			} )
+			.mockRejectedValueOnce(
+				Object.assign( new Error( 'Too many sites are being built.' ), { statusCode: 429 } )
+			);
+
+		renderBuild( { isLoggedIn: false } );
+		await act( () => vi.advanceTimersByTimeAsync( 5000 ) );
+
+		expect( screen.getByText( 'Too many sites are being built.' ) ).toBeVisible();
+		expect( browserLocation.replace ).not.toHaveBeenCalled();
+		expect(
+			JSON.parse( window.sessionStorage.getItem( STARTER_HANDOFF_STORAGE_KEY ) ?? '{}' )
+		).toMatchObject( { siteId: 42, isAnonymous: true } );
+	} );
+
+	it( 'goes on with a copy made without an account after the visitor signs in', async () => {
+		store( { isStarted: true, siteId: 42, isAnonymous: true } );
+		anonymousRequest.mockResolvedValue( {
+			...response( 'building' ),
+			claim_url: 'https://wordpress.com/checkout/preview-claim/42',
+		} );
+
+		renderBuild( { isLoggedIn: true } );
+		await act( () => vi.advanceTimersByTimeAsync( 0 ) );
+
+		expect( request ).not.toHaveBeenCalled();
+		expect( anonymousRequest ).toHaveBeenCalledWith( expect.objectContaining( { siteId: 42 } ) );
+	} );
+
+	it( 'shows answers that no build would take to a visitor without an account', async () => {
+		store();
+		anonymousRequest.mockRejectedValue(
+			Object.assign( new Error( 'Give the site a shorter name.' ), { statusCode: 400 } )
+		);
+
+		renderBuild( { isLoggedIn: false } );
+
+		expect( await screen.findByText( 'Give the site a shorter name.' ) ).toBeVisible();
 		expect( browserLocation.replace ).not.toHaveBeenCalled();
 	} );
 } );
