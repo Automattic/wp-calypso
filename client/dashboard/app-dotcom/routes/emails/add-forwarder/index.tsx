@@ -217,11 +217,12 @@ export default function EmailsAddForwarderScreen() {
 		! willDomainMaxForwardsBeReached &&
 		! duplicateForwardAddresses.length &&
 		( ! showMxWarning || mxWarningAcknowledged );
+	const canSubmit = ! isBusy && allFieldsSet && isValid && !! domainData;
 
 	const handleSubmit = ( e: React.FormEvent ) => {
 		e.preventDefault();
 
-		if ( ! isValid ) {
+		if ( ! canSubmit ) {
 			return;
 		}
 
@@ -255,6 +256,13 @@ export default function EmailsAddForwarderScreen() {
 				},
 			}
 		);
+	};
+
+	// FormTokenField lets Enter submit the form when its input is empty.
+	const preventSubmitOnEnter = ( event: React.KeyboardEvent ) => {
+		if ( event.key === 'Enter' && event.target instanceof HTMLInputElement ) {
+			event.preventDefault();
+		}
 	};
 
 	if ( isLoadingEmailAccounts ) {
@@ -307,33 +315,35 @@ export default function EmailsAddForwarderScreen() {
 									} }
 								/>
 
-								<FormTokenField
-									__next40pxDefaultSize
-									__nextHasNoMarginBottom
-									label={ __( 'Forward to' ) }
-									__experimentalValidateInput={ ( token ) =>
-										emailValidator.validate( token.trim() )
-									}
-									onInputChange={ ( val ) => {
-										setUntokenizedInput( val );
-									} }
-									value={ formData.forwardingAddresses }
-									onChange={ ( newTokens ) => {
-										// Clear the untokenized input if a new token was added (the value added is what was in the untokenized input)
-										// A token is removed by clicking on Token component's X, so in that case we keep the untokenized input as-is
-										const shouldClearUntokenizedInput =
-											newTokens.length > formData.forwardingAddresses.length;
-
-										if ( shouldClearUntokenizedInput ) {
-											setUntokenizedInput( '' );
+								<div role="presentation" onKeyDown={ preventSubmitOnEnter }>
+									<FormTokenField
+										__next40pxDefaultSize
+										__nextHasNoMarginBottom
+										label={ __( 'Forward to' ) }
+										__experimentalValidateInput={ ( token ) =>
+											emailValidator.validate( token.trim() )
 										}
+										onInputChange={ ( val ) => {
+											setUntokenizedInput( val );
+										} }
+										value={ formData.forwardingAddresses }
+										onChange={ ( newTokens ) => {
+											// Clear the untokenized input if a new token was added (the value added is what was in the untokenized input)
+											// A token is removed by clicking on Token component's X, so in that case we keep the untokenized input as-is
+											const shouldClearUntokenizedInput =
+												newTokens.length > formData.forwardingAddresses.length;
 
-										setFormData( ( data ) => ( {
-											...data,
-											forwardingAddresses: newTokens as string[],
-										} ) );
-									} }
-								/>
+											if ( shouldClearUntokenizedInput ) {
+												setUntokenizedInput( '' );
+											}
+
+											setFormData( ( data ) => ( {
+												...data,
+												forwardingAddresses: newTokens as string[],
+											} ) );
+										} }
+									/>
+								</div>
 
 								{ untokenizedInput.trim() !== '' && ! isUntokenizedInputValidEmail && (
 									<Text intent="error">{ __( 'Please enter a valid email address.' ) }</Text>
@@ -438,7 +448,7 @@ export default function EmailsAddForwarderScreen() {
 										variant="primary"
 										type="submit"
 										isBusy={ isBusy }
-										disabled={ isBusy || ! allFieldsSet || ! isValid || ! domainData }
+										disabled={ ! canSubmit }
 									>
 										{ __( 'Save' ) }
 									</Button>
