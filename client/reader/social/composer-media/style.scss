@@ -51,8 +51,8 @@
 	}
 
 	&:hover {
-		color: var(--studio-blue-50, #3858e9);
-		border-color: var(--studio-blue-50, #3858e9);
+		color: var( --color-primary );
+		border-color: var( --color-primary );
 		background-color: var(--studio-blue-0, #f0f6fc);
 	}
 
@@ -68,7 +68,7 @@
 	}
 
 	&:focus-visible {
-		outline: 2px solid var(--studio-blue-50, #3858e9);
+		outline: 2px solid var( --color-primary );
 		outline-offset: 2px;
 	}
 }
