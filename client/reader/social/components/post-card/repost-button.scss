@@ -16,17 +16,17 @@
 
 	&:hover:not( [aria-disabled='true'] ),
 	&:focus-visible:not( [aria-disabled='true'] ) {
-		color: var( --studio-green-50 );
+		color: var( --color-success );
 		background: var( --studio-gray-0 );
 	}
 
 	&:focus-visible {
-		outline: 2px solid var( --studio-blue-50 );
+		outline: 2px solid var( --wpds-color-stroke-focus );
 		outline-offset: 2px;
 	}
 
 	&.is-reposted {
-		color: var( --studio-green-50 );
+		color: var( --color-success );
 	}
 
 	&.is-pending {
