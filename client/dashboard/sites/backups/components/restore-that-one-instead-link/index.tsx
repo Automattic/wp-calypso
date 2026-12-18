@@ -131,7 +131,7 @@ export function RestoreThatOneInsteadLink( {
 				? formatDate( completedAt, locale, { ...options, timeZone } )
 				: formatDateWithOffset( completedAt, siteSettings.gmt_offset ?? 0, locale, options );
 		backupTime = sprintf(
-			// translators: %1$s is a backup's date, e.g. "October 17, 2026"; %2$s its time and time zone, e.g. "2:30 PM GMT-06:00". Shown when hovering the icon after the link to that backup.
+			// translators: %1$s is a backup's date, e.g. "October 17, 2026"; %2$s its time and time zone, e.g. "2:30 PM GMT-06:00". Shown in a popover after the link to that backup.
 			__( 'Backup from %1$s at %2$s' ),
 			format( { dateStyle: 'long' } ),
 			format( { timeStyle: 'short', timeZoneName: 'longOffset' } )
@@ -144,8 +144,13 @@ export function RestoreThatOneInsteadLink( {
 				// translators: Follows the warning that the backup being viewed has known threats.
 				__( 'Instead, restore the <link>latest backup without known threats</link>.' ),
 				{ link: <RouterLink { ...target } /> }
-			) }{ ' ' }
-			<Infotip>{ backupTime }</Infotip>
+			) }
+			{ backupTime && (
+				<>
+					{ ' ' }
+					<Infotip>{ backupTime }</Infotip>
+				</>
+			) }
 		</>
 	);
 }

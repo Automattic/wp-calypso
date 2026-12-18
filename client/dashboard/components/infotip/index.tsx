@@ -1,7 +1,6 @@
 import { __ } from '@wordpress/i18n';
 import { help } from '@wordpress/icons';
-import { Icon, Popover, VisuallyHidden } from '@wordpress/ui';
-import { clsx } from 'clsx';
+import { Button, Icon, Popover, VisuallyHidden } from '@wordpress/ui';
 import type { ComponentProps, ReactNode } from 'react';
 
 import './style.scss';
@@ -16,10 +15,9 @@ interface InfotipProps {
 	 */
 	icon?: ComponentProps< typeof Icon >[ 'icon' ];
 	/**
-	 * What the popover shows: text, links or anything else. Line breaks in a string are kept.
+	 * What the popover shows: text, links or anything else.
 	 */
 	children: ReactNode;
-	className?: string;
 }
 
 /**
@@ -33,7 +31,6 @@ export function Infotip( {
 	label = __( 'More information' ),
 	icon = help,
 	children,
-	className,
 }: InfotipProps ) {
 	return (
 		<Popover.Root>
@@ -42,7 +39,8 @@ export function Infotip( {
 				delay={ 200 }
 				closeDelay={ 200 }
 				aria-label={ label }
-				className={ clsx( 'dashboard-infotip', className ) }
+				className="dashboard-infotip"
+				render={ <Button variant="unstyled" /> }
 			>
 				<Icon icon={ icon } size={ 20 } />
 			</Popover.Trigger>

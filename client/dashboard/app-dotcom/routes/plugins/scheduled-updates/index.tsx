@@ -6,6 +6,7 @@ import { DataViews, type Field, filterSortAndPaginate, Operator, View } from '@w
 import { __ } from '@wordpress/i18n';
 import { info, plugins, scheduled } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import { useMemo, useState, useCallback } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { PerformanceTrackerStop } from '../../../../app/performance-tracking';
@@ -100,20 +101,15 @@ const getFields = (
 			label: __( 'Plugins' ),
 			getValue: ( { item } ) => item.plugins.length,
 			render: ( { item } ) => (
-				<span
-					style={ {
-						alignItems: 'center',
-						display: 'flex',
-					} }
-				>
-					{ item.plugins.length }&nbsp;
+				<Stack gap="xs" align="center">
+					{ item.plugins.length }
 					<Infotip icon={ info } label={ __( 'Plugins in this schedule' ) }>
 						{ new Intl.ListFormat( getIntlLocale( locale ), {
 							style: 'long',
 							type: 'conjunction',
 						} ).format( item.plugins ) }
 					</Infotip>
-				</span>
+				</Stack>
 			),
 			filterBy: { operators: [] },
 		},

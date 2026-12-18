@@ -2,21 +2,12 @@
 	display: inline-flex;
 	align-items: center;
 	flex-shrink: 0;
-	padding: 0;
-	border: 0;
 	border-radius: var( --wpds-border-radius-sm );
-	background: none;
 	color: inherit;
 	vertical-align: middle;
 	cursor: var( --wpds-cursor-control );
-
-	&:focus-visible {
-		outline: var( --wpds-border-width-focus ) solid var( --wpds-color-stroke-focus );
-		outline-offset: 2px;
-	}
 }
 
 .dashboard-infotip__popup {
 	max-width: min( 320px, var( --available-width, 100vw ) );
-	white-space: pre-line;
 }

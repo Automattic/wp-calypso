@@ -50,7 +50,13 @@ const form = {
 	fields: [ 'active' ],
 };
 
-function CacheTitle( { title, rateLimitReason }: { title: string; rateLimitReason?: string } ) {
+function CacheTitle( {
+	title,
+	rateLimitReason,
+}: {
+	title: string;
+	rateLimitReason: string | false;
+} ) {
 	return (
 		<Stack gap="xs" align="center" render={ <span /> }>
 			{ title }
@@ -212,11 +218,10 @@ export default function SiteSettingsCachingScreen( { siteSlug }: { siteSlug: str
 							<CacheTitle
 								title={ __( 'Global edge cache' ) }
 								rateLimitReason={
-									isClearingEdgeCacheRateLimited
-										? __(
-												'You cleared the global edge cache recently. Please wait a minute and try again.'
-											)
-										: undefined
+									isClearingEdgeCacheRateLimited &&
+									__(
+										'You cleared the global edge cache recently. Please wait a minute and try again.'
+									)
 								}
 							/>
 						}
@@ -244,11 +249,8 @@ export default function SiteSettingsCachingScreen( { siteSlug }: { siteSlug: str
 							<CacheTitle
 								title={ __( 'Object cache' ) }
 								rateLimitReason={
-									isClearingObjectCacheRateLimited
-										? __(
-												'You cleared the object cache recently. Please wait a minute and try again.'
-											)
-										: undefined
+									isClearingObjectCacheRateLimited &&
+									__( 'You cleared the object cache recently. Please wait a minute and try again.' )
 								}
 							/>
 						}
@@ -276,9 +278,8 @@ export default function SiteSettingsCachingScreen( { siteSlug }: { siteSlug: str
 							<CacheTitle
 								title={ __( 'Clear all caches' ) }
 								rateLimitReason={
-									isClearingAllCachesRateLimited
-										? __( 'You cleared all caches recently. Please wait a minute and try again.' )
-										: undefined
+									isClearingAllCachesRateLimited &&
+									__( 'You cleared all caches recently. Please wait a minute and try again.' )
 								}
 							/>
 						}
