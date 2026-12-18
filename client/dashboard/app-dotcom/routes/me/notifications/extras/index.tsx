@@ -119,7 +119,7 @@ export default function MeNotificationsExtrasScreen() {
 					descriptions={ JETPACK_DESCRIPTIONS }
 					sectionTitle={ __( 'Email from Jetpack' ) }
 					sectionDescription={
-						<Text muted>
+						<Text tone="muted">
 							{ __(
 								'Jetpack is a suite of tools connected to your WordPress site, like backups, security, and performance reports.'
 							) }

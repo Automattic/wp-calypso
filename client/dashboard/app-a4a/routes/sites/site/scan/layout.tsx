@@ -21,7 +21,7 @@ export default function AgencySiteScanLayout() {
 					<CardBody>
 						<Stack gap="sm" align="center" justify="flex-start">
 							<Icon icon={ shield } />
-							<Text muted>{ __( 'Scan isn’t enabled for this site.' ) }</Text>
+							<Text tone="muted">{ __( 'Scan isn’t enabled for this site.' ) }</Text>
 						</Stack>
 					</CardBody>
 				</Card>

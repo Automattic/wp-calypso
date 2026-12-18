@@ -52,7 +52,7 @@ function PartnerManagerTitle( { partnerManager }: { partnerManager: AgencyPartne
 			<PartnerManagerAvatar avatarUrl={ partnerManager.avatar_url } />
 			<Stack direction="column">
 				<Text variant="heading-md">{ partnerManager.name }</Text>
-				<Text variant="body-sm" muted>
+				<Text variant="body-sm" tone="muted">
 					{ __( 'Get strategic guidance from your partner manager.' ) }
 				</Text>
 			</Stack>
@@ -71,7 +71,7 @@ function TierFooterSection( {
 } ) {
 	return (
 		<Stack direction="column" gap="sm">
-			<Text variant="heading-sm" muted>
+			<Text variant="heading-sm" tone="muted">
 				{ label }
 			</Text>
 			<Stack gap="sm" align="center" justify="space-between" wrap="wrap">

@@ -40,7 +40,7 @@ export default function SummaryPanel( {
 							const canGoBack = item.step < currentStep && item.step >= firstStep;
 							return (
 								<Stack direction="column" gap="xs" key={ item.label }>
-									<Text variant="body-sm" muted render={ <dt /> }>
+									<Text variant="body-sm" tone="muted" render={ <dt /> }>
 										{ item.label }
 									</Text>
 									<dd style={ { margin: 0 } }>

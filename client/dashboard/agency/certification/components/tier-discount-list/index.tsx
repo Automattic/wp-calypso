@@ -34,7 +34,10 @@ export default function TierDiscountList( {
 								/>
 							) }
 						</Stack>
-						<Text variant={ isCurrent ? 'heading-md' : 'body-md' } muted={ ! isCurrent }>
+						<Text
+							variant={ isCurrent ? 'heading-md' : 'body-md' }
+							tone={ ! isCurrent ? 'muted' : undefined }
+						>
 							{ sprintf(
 								/* translators: %d is a percentage discount */
 								__( '%d%% off' ),

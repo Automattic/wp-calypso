@@ -120,7 +120,7 @@ function LimitsExplainer( {
 	useEffect( () => () => clearTimeout( closeTimer.current ), [] );
 	return (
 		<Stack gap="xs" align="center" justify="flex-start">
-			{ text && <Text muted>{ text }</Text> }
+			{ text && <Text tone="muted">{ text }</Text> }
 			<Button
 				__next40pxDefaultSize
 				ref={ setAnchor }
@@ -174,7 +174,7 @@ function LimitsExplainer( {
 												isCurrent={ isCurrent }
 											/>
 											<Stack direction="column">
-												<Text variant={ variant } muted={ ! isCurrent }>
+												<Text variant={ variant } tone={ ! isCurrent ? 'muted' : undefined }>
 													{ tier.label }
 												</Text>
 												{ isCurrent && (
@@ -183,7 +183,7 @@ function LimitsExplainer( {
 													</Text>
 												) }
 											</Stack>
-											<Text variant={ variant } muted={ ! isCurrent }>
+											<Text variant={ variant } tone={ ! isCurrent ? 'muted' : undefined }>
 												{ sprintf(
 													/* translators: %d: number of reports a month */
 													__( '%d/mo' ),
@@ -260,7 +260,7 @@ export function AmplifyScansLeft( {
 				alignment="center"
 				wrap
 			>
-				<Text variant="body-sm" muted>
+				<Text variant="body-sm" tone="muted">
 					<Text variant="body-sm" className="dashboard-amplify-usage__message-title">
 						{ sprintf(
 							/* translators: %s: a short status, e.g. "You’ve used all 5 reports this month" */
@@ -288,10 +288,7 @@ export function AmplifyScansLeft( {
 			alignment="center"
 			wrap
 		>
-			<Text
-				variant="body-sm"
-				{ ...( status === 'low' ? { intent: 'warning' as const } : { muted: true } ) }
-			>
+			<Text variant="body-sm" tone={ status === 'low' ? 'warning' : 'muted' }>
 				{ sprintf(
 					/* translators: %d: number of reports left this month */
 					_n( '%d report left this month', '%d reports left this month', left ),
@@ -338,7 +335,7 @@ export function AmplifyUsageMeter( {
 						) }
 					</Text>
 					{ resetDate && (
-						<Text muted>
+						<Text tone="muted">
 							<span aria-hidden="true">• </span>
 							{ sprintf(
 								/* translators: %s: date the limit resets, e.g. Nov 1 */
@@ -506,7 +503,7 @@ export function AmplifyUsageCard( {
 						<Stack gap="lg" align="center" justify="center" wrap="wrap">
 							<Stack direction="column" gap="xs" style={ { flex: '1 1 320px' } }>
 								<Text variant="heading-md">{ message.title }</Text>
-								<Text muted>{ message.body }</Text>
+								<Text tone="muted">{ message.body }</Text>
 							</Stack>
 							{ message.action }
 						</Stack>
@@ -568,7 +565,7 @@ export function AmplifyLimitReached( {
 		>
 			<Stack direction="column" gap="xs" align="center" justify="center">
 				<Text variant="heading-lg">{ message.title }</Text>
-				<Text muted>{ message.body }</Text>
+				<Text tone="muted">{ message.body }</Text>
 			</Stack>
 			<Stack gap="md" align="center" justify="center" wrap="wrap">
 				{ message.action }

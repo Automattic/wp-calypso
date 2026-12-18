@@ -120,7 +120,7 @@ const PerformanceInsightTable = ( {
 					case 'link':
 						return <Markdown>{ value.toString() }</Markdown>;
 					case 'score':
-						return <Text intent={ Number( value ) > 6 ? 'error' : 'warning' }>{ value }</Text>;
+						return <Text tone={ Number( value ) > 6 ? 'error' : 'warning' }>{ value }</Text>;
 					default:
 						return <span style={ wrapLongValueStyle }>{ value }</span>;
 				}

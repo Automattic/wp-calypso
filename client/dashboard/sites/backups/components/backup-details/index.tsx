@@ -154,9 +154,9 @@ export function BackupDetails( {
 				<Stack direction="column" gap="sm">
 					<Text variant="heading-md">{ backup.content.text }</Text>
 					<Stack gap="xs" align="center" justify="flex-start">
-						<Text muted>{ formattedTime }</Text>
+						<Text tone="muted">{ formattedTime }</Text>
 						{ backup.actor?.name && (
-							<Text muted>
+							<Text tone="muted">
 								{
 									/* translators: %s is the name of the person/system who performed the backup */
 									sprintf( __( 'by %s' ), backup.actor.name )

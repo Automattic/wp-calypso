@@ -131,7 +131,7 @@ export default function ReferralLogoField( {
 									) }
 								</Text>
 							) ) }
-							<Text variant="body-sm" muted>
+							<Text variant="body-sm" tone="muted">
 								{ __( 'Upload your logo sized at 800px by 320px. JPG or PNG. Max 10 MB.' ) }
 							</Text>
 						</Stack>
@@ -149,7 +149,7 @@ export default function ReferralLogoField( {
 						/>
 					</div>
 					<Stack direction="column" gap="sm" align="flex-start">
-						<Text muted>{ getLabel() }</Text>
+						<Text tone="muted">{ getLabel() }</Text>
 						{ withFilePicker( ( openFileDialog ) => (
 							<Button variant="link" onClick={ openFileDialog }>
 								{ __( 'Use a different logo' ) }
@@ -162,8 +162,8 @@ export default function ReferralLogoField( {
 					</Stack>
 				</Stack>
 			) }
-			{ error && <Text intent="error">{ error }</Text> }
-			<Text variant="body-sm" muted>
+			{ error && <Text tone="error">{ error }</Text> }
+			<Text variant="body-sm" tone="muted">
 				{ __( 'Add a logo to build trust and show this referral comes from you.' ) }
 			</Text>
 		</Stack>

@@ -96,11 +96,13 @@ export function GoogleWorkspaceCard( {
 						) }
 						<Stack gap="xs" align="center" justify="flex-start">
 							<Text variant="heading-lg">{ price }</Text>
-							<Text muted>
+							<Text tone="muted">
 								{ interval === IntervalLength.Annually ? __( '/year' ) : __( '/month' ) }
 							</Text>
 						</Stack>
-						{ ! available && <Text muted>{ __( 'Not available for this domain name.' ) }</Text> }
+						{ ! available && (
+							<Text tone="muted">{ __( 'Not available for this domain name.' ) }</Text>
+						) }
 						{ available && hasFreeTrial && (
 							<div className="google-workspace-card-trial">{ __( '3 month free trial' ) }</div>
 						) }

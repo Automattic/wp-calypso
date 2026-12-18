@@ -195,7 +195,7 @@ export default function WelcomeBand( {
 									: __( 'Your account is ready' ) }
 							</Heading>
 							{ isPending && (
-								<Text muted>
+								<Text tone="muted">
 									{ createInterpolateElement(
 										__(
 											'<strong>We’re reviewing your account</strong>, and <strong>you can book your advisor call now</strong>. Most are approved within one business day.'

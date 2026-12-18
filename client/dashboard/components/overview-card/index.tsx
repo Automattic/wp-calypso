@@ -123,7 +123,7 @@ export default function OverviewCard( {
 				<Stack gap="sm" align="center" justify="space-between">
 					<Stack gap="sm" align="center" justify="center">
 						{ icon && <Icon className="dashboard-overview-card__icon" icon={ icon } /> }
-						<Text variant="heading-sm" muted className="dashboard-overview-card__title">
+						<Text variant="heading-sm" tone="muted" className="dashboard-overview-card__title">
 							{ title }
 						</Text>
 					</Stack>
@@ -160,7 +160,7 @@ export default function OverviewCard( {
 						<Text
 							variant="body-sm"
 							id={ descriptionId }
-							{ ...( intent === 'warning' || intent === 'error' ? { intent } : { muted: true } ) }
+							tone={ intent === 'warning' || intent === 'error' ? intent : 'muted' }
 						>
 							<TextBlur isBlurred={ !! isLoading } length={ 20 }>
 								{ description }

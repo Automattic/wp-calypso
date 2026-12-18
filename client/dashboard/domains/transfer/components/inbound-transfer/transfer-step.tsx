@@ -49,7 +49,7 @@ export const InboundTransferStep = ( {
 							<Text variant="body-lg">{ title }</Text>
 							{ badge }
 						</Stack>
-						{ subtitle && <Text muted>{ subtitle }</Text> }
+						{ subtitle && <Text tone="muted">{ subtitle }</Text> }
 					</Stack>
 					<SegmentedBar
 						style={ {

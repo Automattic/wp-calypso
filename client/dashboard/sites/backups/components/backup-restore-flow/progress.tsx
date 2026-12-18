@@ -62,7 +62,7 @@ function SiteBackupRestoreProgress( {
 				<Text variant="body-xl" id={ labelId }>
 					{ ( isRunning && restoreProgress?.message ) || __( 'Initializing the restore process' ) }
 				</Text>
-				<Text muted>
+				<Text tone="muted">
 					{ sprintf(
 						/* translators: %d is the restore completion percentage. */
 						__( '%d%% completed' ),

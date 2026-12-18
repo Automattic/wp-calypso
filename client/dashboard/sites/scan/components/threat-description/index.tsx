@@ -37,7 +37,7 @@ export function ThreatDescription( { threat, site }: { threat: Threat; site: Sit
 
 		return (
 			<>
-				<Text muted>
+				<Text tone="muted">
 					{
 						/* translators: filename follows in separate line; e.g. "PHP.Injection.5 in: `post.php`" */
 						__( 'Threat found in file:' )
@@ -98,21 +98,21 @@ export function ThreatDescription( { threat, site }: { threat: Threat; site: Sit
 			return (
 				<>
 					{ ! threat.rows && (
-						<Text muted>
+						<Text tone="muted">
 							{ __(
 								'Jetpack Scan cannot automatically fix this threat. We suggest that you resolve the threat manually: ensure that WordPress, your theme, and all of your plugins are up to date, and remove the offending code, theme, or plugin from your site.'
 							) }
 						</Text>
 					) }
 					{ threat.rows && (
-						<Text muted>
+						<Text tone="muted">
 							{ __(
 								'Jetpack Scan cannot automatically fix this threat. We suggest that you resolve the threat manually: ensure that WordPress, your theme, and all of your plugins are up to date, and remove or edit the offending post from your site.'
 							) }
 						</Text>
 					) }
 					{ 'current' === threat.status && isSelfHostedJetpackConnected( site ) && (
-						<Text muted>
+						<Text tone="muted">
 							{ createInterpolateElement(
 								__(
 									'If you need more help to resolve this threat, we recommend <codeable />, a trusted freelancer marketplace of highly vetted WordPress experts. They have identified a select group of security experts to help with these projects. Pricing ranges from $70–120/hour, and you can get a free estimate with no obligation to hire.'
@@ -137,8 +137,8 @@ export function ThreatDescription( { threat, site }: { threat: Threat; site: Sit
 
 		return (
 			<>
-				<Text muted>{ getFixMessage() }</Text>
-				<Text muted>{ threat.fix_description }</Text>
+				<Text tone="muted">{ getFixMessage() }</Text>
+				<Text tone="muted">{ threat.fix_description }</Text>
 			</>
 		);
 	};
@@ -146,7 +146,7 @@ export function ThreatDescription( { threat, site }: { threat: Threat; site: Sit
 	return (
 		<Stack direction="column" gap="lg">
 			{ /* Do not show the threat summarized description if the source is present, it's redundant */ }
-			{ ! threat.source && <Text muted>{ threat.description }</Text> }
+			{ ! threat.source && <Text tone="muted">{ threat.description }</Text> }
 			{ threat.payload_description && <Text>{ threat.payload_description }</Text> }
 			{ threat.source && (
 				<Link openInNewTab href={ threat.source }>

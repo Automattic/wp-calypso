@@ -29,7 +29,7 @@ function InfluencedRevenueStrapline( {
 
 	return (
 		<Stack gap="xs" align="center" justify="flex-start">
-			<Text variant="heading-sm" muted>
+			<Text variant="heading-sm" tone="muted">
 				{ __( 'Influenced revenue' ) }
 			</Text>
 			<Button
@@ -168,7 +168,7 @@ export default function InfluencedRevenue( {
 					<Progress.Indicator color="color-mix( in srgb, var( --wp-admin-theme-color ) 90%, transparent )" />
 				</Progress.Track>
 			</Progress.Root>
-			<Text variant="body-sm" muted style={ { textWrap: 'balance' } }>
+			<Text variant="body-sm" tone="muted" style={ { textWrap: 'balance' } }>
 				{ caption }
 			</Text>
 		</Stack>

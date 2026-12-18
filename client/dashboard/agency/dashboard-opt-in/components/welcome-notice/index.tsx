@@ -186,10 +186,14 @@ export default function WelcomeNotice() {
 									? __( 'Welcome to your new agency portal' )
 									: __( 'Welcome to the new Automattic for Agencies experience' ) }
 							</Heading>
-							<Text muted={ ! isProminent }>{ description }</Text>
+							<Text tone={ ! isProminent ? 'muted' : undefined }>{ description }</Text>
 						</Stack>
 						<Stack direction="column" gap="sm" className="a4a-dashboard-welcome-notice-chapters">
-							<Text variant="heading-sm" muted id="a4a-dashboard-welcome-notice-chapters-label">
+							<Text
+								variant="heading-sm"
+								tone="muted"
+								id="a4a-dashboard-welcome-notice-chapters-label"
+							>
 								{ __( 'In this video' ) }
 							</Text>
 							<ol
@@ -218,7 +222,7 @@ export default function WelcomeNotice() {
 											</Text>
 										</Button>
 										<Text
-											muted
+											tone="muted"
 											className="a4a-dashboard-welcome-notice-chapter-time"
 											aria-hidden="true"
 										>

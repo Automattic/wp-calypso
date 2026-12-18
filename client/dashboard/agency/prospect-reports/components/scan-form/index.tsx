@@ -268,7 +268,7 @@ export function WebsiteAddressPicker( {
 		>
 			{ statusMessage ? (
 				<Text
-					muted
+					tone="muted"
 					render={ <p /> }
 					role="status"
 					className="dashboard-amplify-scan-form__suggestions-status"
@@ -301,7 +301,7 @@ export function WebsiteAddressPicker( {
 								<Text variant="heading-md" truncate>
 									{ site.label }
 								</Text>
-								<Text variant="body-sm" muted truncate className="dashboard-amplify-url">
+								<Text variant="body-sm" tone="muted" truncate className="dashboard-amplify-url">
 									{ site.hostname }
 								</Text>
 							</VStack>

@@ -103,7 +103,7 @@ export default function CertificationDevToolsSection( {
 					</Stack>
 					<Stack direction="column" gap="lg" align="flex-start" justify="flex-start">
 						<Stack direction="column" gap="sm" align="flex-start">
-							<Text variant="heading-sm" muted>
+							<Text variant="heading-sm" tone="muted">
 								{ __( 'Your agency’s discount' ) }
 							</Text>
 							<Stack gap="md" align="center" justify="flex-start" wrap="wrap">

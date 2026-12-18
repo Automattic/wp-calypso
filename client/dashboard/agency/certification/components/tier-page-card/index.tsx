@@ -107,7 +107,7 @@ export default function CertificationTierPageCard( {
 										</Badge>
 									) }
 								</Stack>
-								<Text variant="body-sm" muted style={ { textWrap: 'pretty' } }>
+								<Text variant="body-sm" tone="muted" style={ { textWrap: 'pretty' } }>
 									{ __(
 										'Your developers can show clients their expertise in building secure, scalable, and high-performance WordPress solutions with the Advanced Professional WordPress Developer certification.'
 									) }
@@ -153,7 +153,7 @@ export default function CertificationTierPageCard( {
 						gap="lg"
 						style={ { paddingInlineStart: isSmallViewport ? 0 : '64px' } }
 					>
-						<Text variant="heading-sm" muted>
+						<Text variant="heading-sm" tone="muted">
 							{ __( 'Discount by tier' ) }
 						</Text>
 						<TierDiscountList currentTierId={ tierId } isPromo={ isPromo } />

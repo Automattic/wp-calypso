@@ -65,7 +65,7 @@ export function NameRenderer( {
 	return (
 		<Stack gap="xs" align="center" justify="flex-start">
 			{ muted ? (
-				<Text muted style={ titleFieldTextOverflowStyles }>
+				<Text tone="muted" style={ titleFieldTextOverflowStyles }>
 					{ value }
 				</Text>
 			) : (

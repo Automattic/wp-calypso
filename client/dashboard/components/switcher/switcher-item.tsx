@@ -32,7 +32,7 @@ export default function SwitcherItem( { media, title, description, spacing }: Sw
 			<Stack direction="column">
 				{ titleElement }
 				{ description && (
-					<Text muted truncate className="switcher-item__description">
+					<Text tone="muted" truncate className="switcher-item__description">
 						{ description }
 					</Text>
 				) }

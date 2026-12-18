@@ -91,11 +91,11 @@ export default function RuleItem( {
 		<Layout alignment="topLeft" justify="space-between" spacing={ 4 }>
 			<Stack direction="column" gap="xs">
 				<Text variant="heading-md">{ sentence }</Text>
-				<Text variant="body-sm" muted>
+				<Text variant="body-sm" tone="muted">
 					{ meta.join( ' · ' ) }
 				</Text>
 				{ rule.description && (
-					<Text muted>
+					<Text tone="muted">
 						{ sprintf(
 							/* translators: %s: the reason the rule was added, written by the site owner */
 							__( 'Why: %s' ),

@@ -45,7 +45,7 @@ function WooPaymentsEmptyState( {
 			imageVariant="full-bleed"
 			description={
 				<Stack direction="column" gap="sm">
-					<Text muted>
+					<Text tone="muted">
 						{ __(
 							'Earn 0.05% on Total Payments Volume when your clients use WooPayments — automatically, with no ongoing management.'
 						) }
@@ -133,7 +133,7 @@ export default function WooPaymentsRevenueCard( {
 								{ formatCurrency( currentQuarter?.payout ?? 0, 'USD' ) }
 							</TextBlur>
 						</Text>
-						<Text variant="body-sm" intent="success">
+						<Text variant="body-sm" tone="success">
 							{ __( 'estimated this quarter' ) }
 						</Text>
 					</Stack>

@@ -58,7 +58,7 @@ export function HostingCards() {
 							<Text variant="heading-lg" render={ <p /> }>
 								{ card.title }
 							</Text>
-							<Text muted render={ <p /> }>
+							<Text tone="muted" render={ <p /> }>
 								{ card.description }
 							</Text>
 						</Stack>

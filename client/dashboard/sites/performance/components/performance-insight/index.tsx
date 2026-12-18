@@ -52,7 +52,7 @@ export const PerformanceInsightTitle = ( {
 			} }
 		>
 			<HStack justify="flex-start" alignment={ isMediumScreen ? 'flex-start' : 'center' }>
-				<Text variant="heading-lg" intent={ intent } style={ { flexShrink: 0 } }>
+				<Text variant="heading-lg" tone={ intent } style={ { flexShrink: 0 } }>
 					{ index }
 				</Text>
 				<HStack
@@ -64,7 +64,7 @@ export const PerformanceInsightTitle = ( {
 					{ insight.displayValue && (
 						<>
 							{ ! isMediumScreen && <Text variant="heading-md">&nbsp;&minus;&nbsp;</Text> }
-							<Text variant="heading-md" intent={ intent }>
+							<Text variant="heading-md" tone={ intent }>
 								{ insight.displayValue }
 							</Text>
 						</>

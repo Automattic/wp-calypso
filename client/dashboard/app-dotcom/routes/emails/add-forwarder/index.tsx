@@ -328,7 +328,7 @@ export default function EmailsAddForwarderScreen() {
 								/>
 
 								{ untokenizedInput.trim() !== '' && ! isUntokenizedInputValidEmail && (
-									<Text intent="error">{ __( 'Please enter a valid email address.' ) }</Text>
+									<Text tone="error">{ __( 'Please enter a valid email address.' ) }</Text>
 								) }
 
 								{ newForwardingAddresses.length > 0 && (
@@ -418,7 +418,7 @@ export default function EmailsAddForwarderScreen() {
 								) }
 
 								{ ! allFieldsSet && (
-									<Text muted>
+									<Text tone="muted">
 										{ __(
 											'Enter an email address, select a domain, and add at least one forwarding address to continue.'
 										) }

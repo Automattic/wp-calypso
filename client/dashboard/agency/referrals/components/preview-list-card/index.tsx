@@ -28,7 +28,7 @@ export default function PreviewListCard( {
 			<CardHeader>
 				<SectionHeader title={ title } level={ 3 } />
 			</CardHeader>
-			<CardBody>{ isEmpty ? <Text muted>{ emptyText }</Text> : children }</CardBody>
+			<CardBody>{ isEmpty ? <Text tone="muted">{ emptyText }</Text> : children }</CardBody>
 			{ ! isEmpty && (
 				<SummaryButtonCardFooter title={ seeAllTitle } href={ seeAllHref } density="medium" />
 			) }

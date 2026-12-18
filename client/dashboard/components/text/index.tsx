@@ -4,17 +4,15 @@ import { forwardRef } from 'react';
 
 import './style.scss';
 
-export type TextColorProps =
-	{ muted?: boolean; intent?: never } | { muted?: never; intent?: 'success' | 'warning' | 'error' };
+export type TextTone = 'muted' | 'success' | 'warning' | 'error';
 
-export type BaseTextProps = React.ComponentProps< typeof CoreText > & {
+export type TextProps = React.ComponentProps< typeof CoreText > & {
+	tone?: TextTone;
 	truncate?: boolean;
 };
 
-export type TextProps = BaseTextProps & TextColorProps;
-
 function UnforwardedText(
-	{ muted, truncate, intent, className, ...props }: TextProps,
+	{ tone, truncate, className, ...props }: TextProps,
 	ref: React.ForwardedRef< HTMLSpanElement >
 ) {
 	return (
@@ -23,8 +21,7 @@ function UnforwardedText(
 			{ ...props }
 			className={ clsx(
 				'dashboard-text',
-				intent && `dashboard-text--${ intent }`,
-				muted && 'dashboard-text--muted',
+				tone && `dashboard-text--${ tone }`,
 				truncate && 'dashboard-text--truncate',
 				className
 			) }

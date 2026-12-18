@@ -36,7 +36,7 @@ function LegacyContactDetails( { legacyContactId }: { legacyContactId: number } 
 
 			<dl className="legacy-contact-print__fields">
 				<Stack direction="column" gap="xs" align="flex-start">
-					<Text variant="heading-sm" muted render={ <dt /> }>
+					<Text variant="heading-sm" tone="muted" render={ <dt /> }>
 						{ __( 'Legacy contact email' ) }
 					</Text>
 					<Text variant="body-lg" render={ <dd /> }>
@@ -45,7 +45,7 @@ function LegacyContactDetails( { legacyContactId }: { legacyContactId: number } 
 				</Stack>
 
 				<Stack direction="column" gap="xs" align="flex-start">
-					<Text variant="heading-sm" muted render={ <dt /> }>
+					<Text variant="heading-sm" tone="muted" render={ <dt /> }>
 						{ __( 'Access key' ) }
 					</Text>
 					<dd className="legacy-contact-print__key">{ contact.access_key }</dd>
@@ -53,7 +53,12 @@ function LegacyContactDetails( { legacyContactId }: { legacyContactId: number } 
 			</dl>
 
 			<Stack direction="column" gap="xs" align="flex-start">
-				<Heading level={ 4 } variant="heading-sm" muted className="legacy-contact-print__heading">
+				<Heading
+					level={ 4 }
+					variant="heading-sm"
+					tone="muted"
+					className="legacy-contact-print__heading"
+				>
 					{ __( 'How to claim access' ) }
 				</Heading>
 				<Text variant="body-lg" render={ <p /> }>

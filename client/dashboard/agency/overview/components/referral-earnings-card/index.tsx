@@ -40,7 +40,7 @@ function ReferralEarningsEmptyState( {
 			<Heading level={ 2 } size={ 15 } weight={ 500 } lineHeight="20px">
 				{ __( 'Referral earnings' ) }
 			</Heading>
-			<Text muted>
+			<Text tone="muted">
 				{ __(
 					'Earn 20% recurring commissions on hosting and 50% on plugins when you refer clients through your dashboard.'
 				) }
@@ -126,7 +126,7 @@ export default function ReferralEarningsCard( {
 								{ formatCurrency( currentQuarterExpectedCommission, 'USD' ) }
 							</TextBlur>
 						</Text>
-						<Text variant="body-sm" intent="success">
+						<Text variant="body-sm" tone="success">
 							{ __( 'estimated this quarter' ) }
 						</Text>
 					</Stack>

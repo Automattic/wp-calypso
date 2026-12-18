@@ -158,7 +158,7 @@ function ReportTypeCards( {
 									<RadioIndicator isSelected={ isSelected } />
 									<Stack direction="column" gap="xs">
 										<Text variant="heading-md">{ option.label }</Text>
-										<Text variant="body-sm" muted>
+										<Text variant="body-sm" tone="muted">
 											{ option.description }
 										</Text>
 									</Stack>
@@ -348,7 +348,7 @@ export default function AmplifyReportCreator( {
 									variant="body-sm"
 									render={ <p /> }
 									id={ urlErrorId }
-									intent="error"
+									tone="error"
 									role="alert"
 								>
 									<Stack gap="xs" align="flex-start" justify="flex-start" render={ <span /> }>

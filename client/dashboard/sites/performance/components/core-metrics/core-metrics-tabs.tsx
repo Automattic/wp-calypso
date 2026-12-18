@@ -49,7 +49,7 @@ const CoreMetricsTabs = ( {
 
 				return (
 					<Tab key={ metricKey } tabId={ metricKey }>
-						<Text variant="heading-sm" muted>
+						<Text variant="heading-sm" tone="muted">
 							{ compact ? shortDisplayName : displayName }
 						</Text>
 						<MetricScore

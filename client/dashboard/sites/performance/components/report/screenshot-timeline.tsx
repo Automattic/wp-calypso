@@ -96,7 +96,7 @@ export default function ScreenshotTimeline( { screenshots }: ScreenshotTimelineP
 												/>
 											</Button>
 										</Card>
-										<Text variant="body-sm" muted>
+										<Text variant="body-sm" tone="muted">
 											{ timing }
 										</Text>
 									</Stack>

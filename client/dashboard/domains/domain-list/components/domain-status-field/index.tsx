@@ -84,12 +84,12 @@ export const DomainStatusField = ( {
 					justify="flex-start"
 					style={ isActivating ? { cursor: 'pointer' } : undefined }
 				>
-					<Text { ...( isActivating ? { muted: true } : { intent: domain.domain_status.type } ) }>
+					<Text tone={ isActivating ? 'muted' : domain.domain_status.type }>
 						{ isActivating ? __( 'Activating' ) : label }
 					</Text>
 					{ isActivating && (
 						<Text
-							muted
+							tone="muted"
 							role="img"
 							aria-label={ activationTime }
 							tabIndex={ 0 }

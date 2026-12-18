@@ -35,10 +35,10 @@ function Tab( {
 	return (
 		<Tabs.Tab tabId={ tabId } style={ { height: '100%' } }>
 			<VStack alignment={ isDesktop ? 'flex-start' : 'center' } spacing={ 0 }>
-				<Text variant="heading-sm" muted>
+				<Text variant="heading-sm" tone="muted">
 					{ label }
 				</Text>
-				<Text variant="heading-lg" intent={ intent }>
+				<Text variant="heading-lg" tone={ intent }>
 					{ value }
 				</Text>
 			</VStack>
