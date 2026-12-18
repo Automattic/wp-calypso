@@ -175,6 +175,12 @@ export const SubstackImporter: React.FunctionComponent<
 		}
 	}, [ importerStatus, showConfetti ] );
 
+	const resetImporter = () => {
+		setSubmittedUrl( '' );
+		setStep( stepSlugs[ 0 ] );
+		resetPaidNewsletter( selectedSite.ID, engine, stepSlugs[ 0 ] );
+	};
+
 	const isLoading =
 		isUrlFetching ||
 		isResetPaidNewsletterPending ||
@@ -217,7 +223,7 @@ export const SubstackImporter: React.FunctionComponent<
 						setSubmittedUrl( fromSiteOnContinue );
 						resetPaidNewsletter( selectedSite.ID, engine, stepSlugs[ 0 ], fromSiteOnContinue );
 					} }
-					value={ fromSite || submittedUrl }
+					value={ submittedUrl }
 					isError={
 						isResetPaidNewsletterError ||
 						isSetOriginSiteError ||
@@ -272,20 +278,12 @@ export const SubstackImporter: React.FunctionComponent<
 							onImportExpired={ () => {
 								setStep( stepSlugs[ 0 ] );
 							} }
-							onResetImporter={ () => {
-								setSubmittedUrl( '' );
-								setStep( stepSlugs[ 0 ] );
-								resetPaidNewsletter( selectedSite.ID, engine, stepSlugs[ 0 ] );
-							} }
+							onResetImporter={ resetImporter }
 							steps={ paidNewsletterData.steps }
 							fromSite={ fromSite }
 							showConfetti={ showConfetti }
 							shouldShownConfetti={ setShowConfetti }
-							resetImporter={ function (): void {
-								setSubmittedUrl( '' );
-								setStep( stepSlugs[ 0 ] );
-								resetPaidNewsletter( selectedSite.ID, engine, stepSlugs[ 0 ] );
-							} }
+							resetImporter={ resetImporter }
 						/>
 					) }
 				</>

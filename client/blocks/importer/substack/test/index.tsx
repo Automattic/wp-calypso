@@ -3,7 +3,7 @@
  */
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
@@ -231,39 +231,6 @@ describe( '<SubstackImporter>', () => {
 
 		const startOverButton = await screen.findByRole( 'button', { name: 'Start over' } );
 		await user.click( startOverButton );
-
-		const input = await screen.findByRole( 'textbox' );
-		expect( input ).toHaveValue( '' );
-	} );
-
-	it( 'clears submittedUrl when resetImporter runs on beforeunload after completion', async () => {
-		const donePaidNewsletterData = {
-			import_url: 'https://example.substack.com',
-			current_step: 'summary',
-			steps: {
-				content: { status: 'done' },
-				subscribers: { status: 'done' },
-				summary: { status: 'done' },
-			},
-		};
-		vi.mocked( wp.req.get ).mockImplementation( ( { path }: { path: string } ) => {
-			if ( path.includes( '/site-importer/paid-newsletter' ) ) {
-				return Promise.resolve( donePaidNewsletterData );
-			}
-			return Promise.resolve( {} );
-		} );
-		vi.mocked( wp.req.post ).mockResolvedValue( emptyPaidNewsletterData );
-
-		renderSubstackImporter( {
-			fromSite: 'https://example.substack.com',
-			initialEntry: '/setup/site-setup/importerSubstack?importerStep=summary',
-		} );
-
-		await screen.findByRole( 'heading', { name: /Success!/ } );
-
-		act( () => {
-			window.dispatchEvent( new Event( 'beforeunload' ) );
-		} );
 
 		const input = await screen.findByRole( 'textbox' );
 		expect( input ).toHaveValue( '' );

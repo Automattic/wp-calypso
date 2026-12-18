@@ -16,23 +16,6 @@ type ValidationError = 'email' | 'invalid_url';
 
 const EMAIL_PATTERN = /^[^\s@/:]+@[^\s@/:]+\.[^\s@/:]+$/;
 
-function validateNewsletterUrl( input: string ): ValidationError | null {
-	if ( EMAIL_PATTERN.test( input ) ) {
-		return 'email';
-	}
-
-	if ( ! isValidUrl( input ) ) {
-		return 'invalid_url';
-	}
-
-	const parsedUrl = parseUrl( input );
-	if ( parsedUrl.username || parsedUrl.password || /^\d+(?:\.\d+)*$/.test( parsedUrl.hostname ) ) {
-		return 'invalid_url';
-	}
-
-	return null;
-}
-
 export default function SelectNewsletterForm( {
 	value,
 	isError,
@@ -44,9 +27,19 @@ export default function SelectNewsletterForm( {
 
 	const handleAction = ( fromSite: string ) => {
 		const trimmed = fromSite.trim();
-		const error = validateNewsletterUrl( trimmed );
-		if ( error ) {
-			setValidationError( error );
+		if ( EMAIL_PATTERN.test( trimmed ) ) {
+			setValidationError( 'email' );
+			return;
+		}
+
+		if ( ! isValidUrl( trimmed ) ) {
+			setValidationError( 'invalid_url' );
+			return;
+		}
+
+		const { username, password, hostname } = parseUrl( trimmed );
+		if ( username || password || /^\d+(?:\.\d+)*$/.test( hostname ) ) {
+			setValidationError( 'invalid_url' );
 			return;
 		}
 
@@ -54,35 +47,28 @@ export default function SelectNewsletterForm( {
 	};
 
 	const handleChange = () => {
-		if ( validationError ) {
-			setValidationError( null );
-		}
+		setValidationError( null );
 		onChange?.();
 	};
 
 	const hasError = Boolean( validationError ) || isError;
 
-	const getHelpMessage = () => {
-		if ( validationError === 'email' ) {
-			return __(
-				'That looks like an email address. Enter your Substack newsletter URL, like example.substack.com.'
-			);
-		}
-
-		if ( validationError === 'invalid_url' ) {
-			return __( 'Enter a valid Substack newsletter URL, like example.substack.com.' );
-		}
-
-		if ( isError ) {
-			return __(
-				"We couldn't find a Substack newsletter at that address. Check the URL and try again."
-			);
-		}
-
-		return __(
+	let helpMessage: string;
+	if ( validationError === 'email' ) {
+		helpMessage = __(
+			'That looks like an email address. Enter your Substack newsletter URL, like example.substack.com.'
+		);
+	} else if ( validationError === 'invalid_url' ) {
+		helpMessage = __( 'Enter a valid Substack newsletter URL, like example.substack.com.' );
+	} else if ( isError ) {
+		helpMessage = __(
+			"We couldn't find a Substack newsletter at that address. Check the URL and try again."
+		);
+	} else {
+		helpMessage = __(
 			"Enter your Substack newsletter URL, like example.substack.com. We'll link you to your export settings."
 		);
-	};
+	}
 
 	return (
 		<Card className="select-newsletter-form">
@@ -95,7 +81,7 @@ export default function SelectNewsletterForm( {
 				defaultValue={ value }
 			/>
 			<p className={ clsx( 'select-newsletter-form__help', { 'is-error': hasError } ) }>
-				{ getHelpMessage() }
+				{ helpMessage }
 			</p>
 		</Card>
 	);

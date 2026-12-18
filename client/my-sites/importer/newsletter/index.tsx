@@ -187,7 +187,7 @@ export default function NewsletterImporter( {
 			{ ! fromSite && ! isLoading && (
 				<SelectNewsletterForm
 					onContinue={ redirectFromSite }
-					value={ fromSite || submittedUrl }
+					value={ submittedUrl }
 					isError={
 						isSetOriginSiteError ||
 						isUrlError ||

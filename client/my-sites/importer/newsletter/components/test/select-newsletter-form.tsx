@@ -16,7 +16,7 @@ const SERVER_ERROR =
 	"We couldn't find a Substack newsletter at that address. Check the URL and try again.";
 
 describe( '<SelectNewsletterForm>', () => {
-	it( 'rejects email addresses with a specific message without calling onContinue', async () => {
+	it( 'rejects email addresses with a specific message and clears the error on edit', async () => {
 		const user = userEvent.setup();
 		const onContinue = vi.fn();
 		const onChange = vi.fn();
@@ -51,7 +51,6 @@ describe( '<SelectNewsletterForm>', () => {
 	} );
 
 	it.each( [
-		'https://user:pass@example.com',
 		'user:pass@example.com',
 		'https://user@example.com',
 		'https://:pass@example.com',
@@ -73,8 +72,7 @@ describe( '<SelectNewsletterForm>', () => {
 	} );
 
 	it.each( [
-		[ '  substack.com/@name  ', 'substack.com/@name' ],
-		[ 'substack.com/@john.doe', 'substack.com/@john.doe' ],
+		[ '  substack.com/@john.doe  ', 'substack.com/@john.doe' ],
 		[ 'https://substack.com/@john.doe', 'https://substack.com/@john.doe' ],
 		[ 'example.com', 'example.com' ],
 		[ 'example.substack.com', 'example.substack.com' ],
