@@ -95,7 +95,7 @@
 		"@types/react-dom": "^18.3.7",
 		"@typescript/native": "npm:typescript@^7.0.2",
 		"@wordpress/base-styles": "catalog:",
-		"oxc-parser": "^0.162.0",
+		"oxc-parser": "^0.163.0",
 		"react": "^18.3.1",
 		"react-dom": "^18.3.1",
 		"resize-observer-polyfill": "^1.5.1",
