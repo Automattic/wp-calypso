@@ -154,9 +154,9 @@ module.exports = ( {
 	};
 	cssMinimizerOptions = {
 		targets: browserslistToTargets( supportedBrowsers ),
-		// Its fallback reads variables set only under a `color-scheme` from the same stylesheet,
-		// which hosts and portals lack, so every color would be invalid.
-		exclude: Features.LightDark,
+		// The `light-dark()` fallback reads variables set only under a `color-scheme` from the same
+		// stylesheet, which hosts and portals lack. The `:dir()` fallback lists only some RTL locales.
+		exclude: Features.LightDark | Features.DirSelector,
 		// Range syntax needs Safari 16.4 and Chrome 104, older than the browsers Calypso still admits.
 		include: Features.MediaRangeSyntax,
 		...cssMinimizerOptions,
