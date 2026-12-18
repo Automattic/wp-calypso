@@ -1,9 +1,11 @@
 import { isAutomatticianQuery } from '@automattic/api-queries';
 import config from '@automattic/calypso-config';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { JSDOM } from 'jsdom';
 import { renderToString } from 'react-dom/server';
 import { Provider as ReduxProvider } from 'react-redux';
 import { vi } from 'vitest';
+import { overrideSanitizeSectionRoot } from 'calypso/lib/plugins/sanitize-section-content';
 import { createReduxStore } from 'calypso/state/create-store';
 import { setStore } from 'calypso/state/redux-store';
 import { receiveTheme } from 'calypso/state/themes/actions';
@@ -88,6 +90,8 @@ const TestComponent = ( { themeId, store, teams } ) => {
 };
 
 describe( 'main', () => {
+	beforeAll( () => overrideSanitizeSectionRoot( new JSDOM().window ) );
+
 	const staff = [ { slug: 'a8c' } ];
 	test.each( [
 		[ {}, staff, true, true ],
@@ -153,6 +157,34 @@ describe( 'main', () => {
 		} ).not.toThrow();
 		expect( markup.includes( 'empty-content' ) ).toBeTruthy();
 	} );
+
+	test.each( [ 'descriptionLong', 'supportDocumentation' ] )(
+		'renders %s with only allowed markup',
+		( field ) => {
+			const store = createReduxStore();
+			setStore( store );
+			store.dispatch(
+				receiveTheme(
+					{
+						...themeData,
+						id: 'twentysixteen',
+						[ field ]:
+							'<p class="theme__sheet-content-presentation-image"><img src="https://example.com/a.jpg"></p>' +
+							'<h3>Setup</h3><ul><li><code>Menus</code></li></ul>' +
+							'<p><a href="https://example.com/docs">Docs</a></p>' +
+							'<img src="x" onerror="window.themeSheetHandler()">',
+					},
+					'wpcom'
+				)
+			);
+			const markup = renderToString( <TestComponent store={ store } themeId="twentysixteen" /> );
+			expect( markup ).toContain( '<p class="theme__sheet-content-presentation-image">' );
+			expect( markup ).toContain( '<h3>Setup</h3><ul><li><code>Menus</code></li></ul>' );
+			expect( markup ).toContain( 'href="https://example.com/docs?referrer=wordpress.com"' );
+			expect( markup ).toContain( '<img>' );
+			expect( markup ).not.toContain( 'onerror' );
+		}
+	);
 
 	describe( 'Create a new site, in the Activate picker', () => {
 		// A WordPress.com theme's sheet reads Tracks' anonymous id from the cookies, for its demo.
