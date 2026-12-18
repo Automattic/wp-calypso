@@ -47,14 +47,20 @@ const SettingsTransferSitePageLayout = ( { children }: { children: React.ReactNo
 	);
 };
 
-// TODO: Use Stepper component when the design is ready.
-export default function SiteSettingsTransferSiteScreen( {
-	siteSlug,
-	context,
-}: {
+interface SiteSettingsTransferSiteScreenProps {
 	siteSlug: string;
 	context?: SiteOwnerTransferContext;
-} ) {
+}
+
+export default function SiteSettingsTransferSiteScreen(
+	props: SiteSettingsTransferSiteScreenProps
+) {
+	// The route stays mounted when the site changes, so start over for each site.
+	return <TransferSite key={ props.siteSlug } { ...props } />;
+}
+
+// TODO: Use Stepper component when the design is ready.
+function TransferSite( { siteSlug, context }: SiteSettingsTransferSiteScreenProps ) {
 	const { user } = useAuth();
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const [ newOwnerEmail, setNewOwnerEmail ] = useState( '' );
