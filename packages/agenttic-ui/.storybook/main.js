@@ -17,7 +17,6 @@ const config = {
 	},
 	typescript: {
 		check: false,
-		// `typescript` is TypeScript 6, kept for tools that need its API. Docgen reads types with TypeScript 7.
 		docgenSpecifier: '@typescript/native',
 	},
 	async viteFinal( config ) {
