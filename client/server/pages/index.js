@@ -976,7 +976,7 @@ const renderServerError =
 			entrypoint: req.getFilesForChunkGroup( entrypoint ),
 		};
 
-		res.status( err.status >= 400 ? err.status : 500 ).send( renderJsx( '500', ctx ) );
+		res.status( err.status || 500 ).send( renderJsx( '500', ctx ) );
 	};
 
 /**

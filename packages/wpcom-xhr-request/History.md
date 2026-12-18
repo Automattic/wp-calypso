@@ -2,7 +2,6 @@
 
 ## Unreleased
 
-- Require `superagent` ^10.4.2, which hardens how it handles headers, form fields and redirects. In Node.js, an error for a response whose JSON can't be parsed now has `status` set to the HTTP status, which can be 200; its response headers are left off.
 - Refuse to send a request whose path has a `\` or a `.`/`..` segment before its query (also percent-encoded), or a `#` or control character anywhere, including in the query. The request fails with a 400 `InvalidPathError` (with `data.status` set to 400, like a server error), passed to the callback; without a callback it fails silently. `request()` returns an inert object with no-op `abort()` and `addEventListener()` and an empty `upload` for such a request.
 
 ## 1.3.1 / 2025-10-21
