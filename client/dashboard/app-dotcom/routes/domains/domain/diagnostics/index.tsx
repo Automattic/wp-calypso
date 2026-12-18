@@ -5,9 +5,10 @@ import {
 } from '@automattic/api-queries';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { Button, __experimentalVStack as VStack } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
 import { PerformanceTrackerStop } from '../../../../../app/performance-tracking';
 import { withSnackbar } from '../../../../../app/snackbars/with-snackbar';
@@ -24,7 +25,7 @@ import './style.scss';
 
 const RECORDS_TO_CHECK = [ 'spf', 'dkim1', 'dkim2', 'dmarc' ];
 
-export default function DomainDiagnostics() {
+export default function DomainDiagnosticsScreen() {
 	const { domainName } = domainRoute.useParams();
 	const navigate = useNavigate();
 
@@ -138,11 +139,17 @@ export default function DomainDiagnostics() {
 				} }
 			>
 				<CardBody>
-					<VStack spacing={ 6 }>
+					<Stack direction="column" gap="xl">
 						{ /* Safari drops list semantics from a <ul> whose list-style is none. */ }
-						<VStack as="ul" role="list" className="domain-diagnostics__records" spacing={ 2 }>
+						<Stack
+							direction="column"
+							gap="sm"
+							render={ <ul /> }
+							role="list"
+							className="domain-diagnostics__records"
+						>
 							{ RECORDS_TO_CHECK.map( renderDiagnosticForRecord ) }
-						</VStack>
+						</Stack>
 
 						{ ! emailDnsDiagnostics.is_using_wpcom_name_servers && (
 							<Text>
@@ -188,7 +195,7 @@ export default function DomainDiagnostics() {
 								</Button>
 							) }
 						</ButtonStack>
-					</VStack>
+					</Stack>
 				</CardBody>
 			</Card>
 		);

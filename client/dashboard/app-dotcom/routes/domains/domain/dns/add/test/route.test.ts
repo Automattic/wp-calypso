@@ -4,25 +4,20 @@
 
 import { screen } from '@testing-library/react';
 import nock from 'nock';
-import {
-	mockPreferences,
-	mockDomain,
-	renderRoute,
-} from '../../../../../../../test-utils/render-route';
+import { mockDomain, renderRoute, testDomain } from '../../../../../../../test-utils/render-route';
 import '..';
 
 describe( '/domains/$domainName/dns/add', () => {
 	beforeEach( () => {
-		mockPreferences();
 		mockDomain();
 		nock( 'https://public-api.wordpress.com' )
-			.get( '/rest/v1.1/domains/example.com/dns' )
+			.get( `/rest/v1.1/domains/${ testDomain.domain }/dns` )
 			.query( true )
 			.reply( 200, { records: [] } );
 	} );
 
 	test( 'renders', async () => {
-		renderRoute( '/domains/example.com/dns/add' );
+		renderRoute( `/domains/${ testDomain.domain }/dns/add` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Add a new DNS record' } ) ).toBeVisible();
 	} );

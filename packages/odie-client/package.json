@@ -41,7 +41,7 @@
 	"types": "dist/types",
 	"scripts": {
 		"clean": "tsc --build ./tsconfig.json ./tsconfig-cjs.json --clean && rm -rf dist",
-		"build": "tsc --build ./tsconfig.json ./tsconfig-cjs.json && yarn run -T copy-assets",
+		"build": "tsc --build ./tsconfig.json && tsc --build ./tsconfig-cjs.json && yarn run -T copy-assets",
 		"prepack": "yarn run clean && yarn run build",
 		"test": "vitest run",
 		"watch": "tsc --build ./tsconfig.json --watch"
@@ -70,9 +70,9 @@
 		"react-intersection-observer": "^9.16.0",
 		"react-markdown": "^10.1.0",
 		"react-redux": "^9.3.1",
-		"react-router-dom": "7.18.7",
+		"react-router-dom": "7.18.8",
 		"smooch": "^5.7.20",
-		"tslib": "^2.8.1",
+		"tslib": "^2.9.1",
 		"wpcom-proxy-request": "^7.0.5"
 	},
 	"peerDependencies": {
@@ -84,11 +84,11 @@
 		"@testing-library/dom": "^10.4.2",
 		"@testing-library/jest-dom": "^8.0.0",
 		"@testing-library/react": "^16.3.3",
-		"@testing-library/user-event": "^14.6.14",
+		"@testing-library/user-event": "^14.6.15",
 		"@types/react": "^18.3.32",
 		"@types/smooch": "^5.6.0",
-		"@typescript/native": "npm:typescript@^7.0.2",
-		"jsdom": "^20.0.3",
+		"@typescript/native": "npm:typescript@^7.1.2",
+		"jsdom": "^26.1.0",
 		"react": "^18.3.1",
 		"react-dom": "^18.3.1",
 		"typescript": "npm:@typescript/typescript6@^6.0.2",

@@ -4,9 +4,10 @@ import {
 	siteWordPressTrackVersionsQuery,
 } from '@automattic/api-queries';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { __experimentalVStack as VStack, Button } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { NavigationBlocker } from '../../../../app/navigation-blocker';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
@@ -105,7 +106,7 @@ export function VersionForm( { site, currentVersion, versionSwitch }: VersionFor
 			<CardBody>
 				<form onSubmit={ handleSubmit }>
 					<fieldset disabled={ isSwitching } style={ { border: 0, margin: 0, padding: 0 } }>
-						<VStack spacing={ 4 }>
+						<Stack direction="column" gap="lg">
 							<NavigationBlocker shouldBlock={ isDirty } />
 							<DataForm< VersionFormData >
 								data={ formData }
@@ -125,7 +126,7 @@ export function VersionForm( { site, currentVersion, versionSwitch }: VersionFor
 									{ __( 'Save' ) }
 								</Button>
 							</ButtonStack>
-						</VStack>
+						</Stack>
 					</fieldset>
 				</form>
 			</CardBody>

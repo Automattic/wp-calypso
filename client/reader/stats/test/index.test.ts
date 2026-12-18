@@ -50,14 +50,11 @@ vi.mock( '@automattic/calypso-config', () =>
 describe( 'reader stats', () => {
 	beforeEach( () => {
 		vi.clearAllMocks();
-		// Mock window.location
-		Object.defineProperty( window, 'location', {
-			value: {
-				pathname: '/reader',
-				search: '',
-			},
-			writable: true,
-		} );
+		window.history.replaceState( null, '', '/reader' );
+	} );
+
+	afterEach( () => {
+		window.history.replaceState( null, '', '/' );
 	} );
 
 	describe( 'recordGaEvent', () => {
@@ -472,17 +469,6 @@ describe( 'reader stats', () => {
 	} );
 
 	describe( 'recordFollow', () => {
-		beforeEach( () => {
-			// Mock window.location for follow/unfollow tests
-			Object.defineProperty( window, 'location', {
-				value: {
-					pathname: '/reader',
-					search: '',
-				},
-				writable: true,
-			} );
-		} );
-
 		it( 'should record follow with railcar', () => {
 			const railcar = {
 				railcar: 'test_railcar',
@@ -527,17 +513,6 @@ describe( 'reader stats', () => {
 	} );
 
 	describe( 'recordUnfollow', () => {
-		beforeEach( () => {
-			// Mock window.location for follow/unfollow tests
-			Object.defineProperty( window, 'location', {
-				value: {
-					pathname: '/reader',
-					search: '',
-				},
-				writable: true,
-			} );
-		} );
-
 		it( 'should record unfollow with railcar', () => {
 			const railcar = {
 				railcar: 'test_railcar',

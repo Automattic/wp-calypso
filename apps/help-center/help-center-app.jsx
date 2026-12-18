@@ -7,6 +7,7 @@ import {
 	connectHelpCenterEmbedApp,
 	isMemberSite,
 } from '@automattic/help-center/src/embed/app';
+import { openLinksInNewTab } from '@automattic/help-center/src/embed/links';
 import { getEmbedMode } from '@automattic/help-center/src/embed/protocol';
 import { useEmbeddedHelpCenter } from '@automattic/help-center/src/embed/use-embedded-help-center';
 import { isLocaleRtl, localizeUrl } from '@automattic/i18n-utils';
@@ -25,10 +26,18 @@ import './help-center-app.scss';
 
 // Before anything asynchronous: a page that frames this one waits for it.
 announceEmbeddedFrame();
+// Nothing else is on this page, so a link that loaded here would take the Help Center away.
+openLinksInNewTab();
 
 const mode = getEmbedMode();
 const params = new URLSearchParams( window.location.search );
 const siteId = Number( params.get( 'siteId' ) ) || undefined;
+// What a window opens on. A frame is told by the page that shows it.
+const windowIntent = {
+	link: params.get( 'link' ),
+	postId: params.get( 'postId' ),
+	chat: params.has( 'chat' ),
+};
 const queryClient = new QueryClient();
 const LOGIN_KEY = 'help-center-app-login';
 
@@ -93,7 +102,7 @@ function leaveWindow( error ) {
 }
 
 function App( { user, site, locale } ) {
-	const embedded = useEmbeddedHelpCenter( { mode, site, link: params.get( 'link' ) } );
+	const embedded = useEmbeddedHelpCenter( { mode, site, intent: windowIntent } );
 
 	if ( ! embedded.isReady ) {
 		return null;
@@ -105,6 +114,7 @@ function App( { user, site, locale } ) {
 				locale={ locale }
 				sectionName={ embedded.context?.sectionName || 'wp-admin' }
 				currentRoute={ embedded.context?.currentRoute }
+				selectedBlock={ embedded.context?.selectedBlock }
 				currentUser={ user }
 				site={ site }
 				hasPurchases={ false }

@@ -4,7 +4,6 @@ import { useCurrentRoute } from 'calypso/components/route';
 import domainOnlyFallbackMenu from 'calypso/my-sites/sidebar/static-data/domain-only-fallback-menu';
 import { getAdminMenu } from 'calypso/state/admin-menu/selectors';
 import { getAdminSidebarLayout } from 'calypso/state/admin-sidebar/layout/selectors';
-import { hasDashboardOptIn } from 'calypso/state/dashboard/selectors';
 import { getShouldShowGlobalSidebar } from 'calypso/state/global-sidebar/selectors';
 import { getPluginOnSite } from 'calypso/state/plugins/installed/selectors';
 import { canAnySiteHavePlugins } from 'calypso/state/selectors/can-any-site-have-plugins';
@@ -78,12 +77,8 @@ const useSiteMenuItems = ( layoutDeltaOverride, transformBaseMenu ) => {
 
 	const hasUnifiedImporter = isEnabled( 'importer/unified' );
 
-	const dashboardOptIn = useSelector( ( state ) => hasDashboardOptIn( state ) );
-
 	if ( shouldShowGlobalSidebar ) {
-		return globalSidebarMenu( {
-			hasOptIn: dashboardOptIn,
-		} );
+		return globalSidebarMenu();
 	}
 
 	/**

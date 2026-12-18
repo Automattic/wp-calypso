@@ -4,7 +4,7 @@ import {
 	WPCOM_FEATURES_BACKUPS,
 	getJetpackProductOrPlanDisplayName,
 } from '@automattic/calypso-products';
-import { getUrlParts } from '@automattic/calypso-url';
+import { browserLocation, getUrlParts } from '@automattic/calypso-url';
 import { Button, Card, FormLabel, Gridicon } from '@automattic/components';
 import { Spinner as WPSpinner, Modal } from '@wordpress/components';
 import { getQueryArg } from '@wordpress/url';
@@ -92,6 +92,7 @@ import MainWrapper from './main-wrapper';
 import {
 	clearAuthApproval,
 	clearPlan,
+	getPersistedAuthApproval,
 	isAuthApprovalPersisted,
 	persistAuthApproval,
 	persistSession,
@@ -233,6 +234,7 @@ export class JetpackAuthorize extends Component {
 	authorize() {
 		this.props.authorize( {
 			_wp_nonce: this.props.authQuery.nonce,
+			account_confirmed: this.hasAccountConfirmation(),
 			client_id: this.props.authQuery.clientId,
 			from: this.props.authQuery.from,
 			jp_version: this.props.authQuery.jpVersion,
@@ -397,7 +399,28 @@ export class JetpackAuthorize extends Component {
 	 */
 	persistApproval() {
 		const { clientId, state } = this.props.authQuery;
-		persistAuthApproval( clientId, state, this.props.user?.username );
+		persistAuthApproval(
+			clientId,
+			state,
+			this.props.user?.username,
+			this.hasAccountConfirmation()
+		);
+	}
+
+	/**
+	 * Whether the user confirmed the WordPress.com account for this connection: they ticked the
+	 * confirmation on Approve, or the approval Calypso recorded for them carries it.
+	 * Never true just because Approve was clicked: WordPress.com must still make its own check.
+	 * @returns {boolean} True when the user confirmed the account.
+	 */
+	hasAccountConfirmation() {
+		// Not `shouldConfirmAccount()`: the tick still counts on "Try again".
+		if ( this.state.isAccountConfirmed && this.getAccountEmailCheck().needsConfirmation ) {
+			return true;
+		}
+		const { clientId, state } = this.props.authQuery;
+		return !! getPersistedAuthApproval( clientId, state, this.props.user?.username )
+			?.accountConfirmed;
 	}
 
 	/**
@@ -617,7 +640,7 @@ export class JetpackAuthorize extends Component {
 				const loginHref = targetLoginURL
 					? Object.assign( document.createElement( 'a' ), { href: targetLoginURL } ).href
 					: event?.target?.href;
-				window.location.href = loginHref;
+				browserLocation.assign( loginHref );
 				break;
 			}
 			default:
@@ -625,7 +648,7 @@ export class JetpackAuthorize extends Component {
 					const { redirect_to: redirectTo } = await this.props.logoutUser( targetLoginURL );
 					disablePersistence();
 					await clearStore();
-					window.location.href = redirectTo || '/log-in';
+					browserLocation.assign( redirectTo || '/log-in' );
 				} catch ( error ) {
 					// The logout endpoint might fail if the nonce has expired.
 					// In this case, redirect to wp-login.php?action=logout to get a new nonce generated

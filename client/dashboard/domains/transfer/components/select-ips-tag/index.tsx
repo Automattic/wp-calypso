@@ -1,15 +1,9 @@
 import { ipsTagListQuery, ipsTagMutation } from '@automattic/api-queries';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
-import {
-	Button,
-	FormTokenField,
-	Modal,
-	__experimentalVStack as VStack,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { Button, FormTokenField, Modal, __experimentalText as Text } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { ButtonStack } from '../../../../components/button-stack';
 import Notice from '../../../../components/notice';
@@ -56,7 +50,7 @@ export default function SelectIpsTag( { domain, isDomainLocked }: SelectIpsTagPr
 				title={ __( 'Transfer confirmation' ) }
 				onRequestClose={ () => setIsDialogOpen( false ) }
 			>
-				<VStack spacing={ 6 }>
+				<Stack direction="column" gap="xl">
 					<Text>
 						{ createInterpolateElement(
 							__( 'Please verify you wish to set the registrar for <domain/> to the following:' ),
@@ -96,7 +90,7 @@ export default function SelectIpsTag( { domain, isDomainLocked }: SelectIpsTagPr
 							{ __( 'Submit' ) }
 						</Button>
 					</ButtonStack>
-				</VStack>
+				</Stack>
 			</Modal>
 		);
 	};

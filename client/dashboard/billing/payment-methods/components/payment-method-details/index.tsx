@@ -1,6 +1,6 @@
 import { isRetiredPaymentMethod } from '@automattic/api-core';
-import { __experimentalHStack as HStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { Text } from '../../../../components/text';
 import type { StoredPaymentMethod } from '@automattic/api-core';
 
@@ -12,36 +12,36 @@ export function PaymentMethodDetails( { paymentMethod }: { paymentMethod: Stored
 	if ( isRetiredPaymentMethod( paymentMethod ) ) {
 		const { display_label: label, display_detail: detail } = paymentMethod;
 		return (
-			<HStack>
+			<Stack gap="sm" align="center" justify="space-between">
 				<Text>{ label || paymentMethod.name || __( 'Saved payment method' ) }</Text>
 				{ detail && <Text>{ detail }</Text> }
-			</HStack>
+			</Stack>
 		);
 	}
 
 	if ( 'card_type' in paymentMethod && paymentMethod.card_type ) {
 		return (
-			<HStack justify="flex-start">
+			<Stack gap="sm" align="center" justify="flex-start">
 				<CardName cardType={ paymentMethod.card_type } />
 				<Text>****{ paymentMethod.card_last_4 }</Text>
-			</HStack>
+			</Stack>
 		);
 	}
 
 	if ( paymentMethod.payment_partner.startsWith( 'paypal' ) ) {
 		return (
-			<HStack>
+			<Stack gap="sm" align="center" justify="space-between">
 				<Text>{ paymentMethod.email }</Text>
-			</HStack>
+			</Stack>
 		);
 	}
 
 	if ( paymentMethod.payment_partner === 'razorpay' && 'razorpay_vpa' in paymentMethod ) {
 		return (
-			<HStack>
+			<Stack gap="sm" align="center" justify="space-between">
 				<Text>{ __( 'Unified Payments Interface (UPI)' ) }</Text>
 				<Text>{ paymentMethod.razorpay_vpa }</Text>
-			</HStack>
+			</Stack>
 		);
 	}
 

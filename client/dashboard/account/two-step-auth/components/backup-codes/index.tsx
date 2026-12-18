@@ -1,15 +1,11 @@
 import { userSettingsQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
-import {
-	Button,
-	__experimentalVStack as VStack,
-	__experimentalHStack as HStack,
-} from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import { useAnalytics } from '../../../../app/analytics';
 import { securityTwoStepAuthBackupCodesRoute } from '../../../../app-dotcom/routes/me/security/two-step-auth/backup-codes/route';
 import { ActionList } from '../../../../components/action-list';
@@ -50,10 +46,10 @@ export default function BackupCodes() {
 				<ActionList>
 					<ActionList.ActionItem
 						title={
-							<HStack justify="flex-start" spacing={ 2 } as="span" wrap>
+							<Stack gap="sm" align="center" justify="flex-start" wrap="wrap" render={ <span /> }>
 								<span>{ title }</span>
 								<Badge intent="stable">{ __( 'Verified' ) }</Badge>
-							</HStack>
+							</Stack>
 						}
 						description={ description }
 						actions={ generateButton }
@@ -62,11 +58,13 @@ export default function BackupCodes() {
 			) : (
 				<Card>
 					<CardBody>
-						<VStack spacing={ 4 }>
-							<HStack justify="space-between" alignment="top" spacing={ 6 }>
+						<Stack direction="column" gap="lg">
+							<Stack gap="xl" align="flex-start" justify="space-between">
 								<SectionHeader level={ 3 } title={ title } description={ description } />
-								<VStack style={ { flexShrink: 0 } }>{ generateButton }</VStack>
-							</HStack>
+								<Stack direction="column" gap="sm" style={ { flexShrink: 0 } }>
+									{ generateButton }
+								</Stack>
+							</Stack>
 							<VerifyCodeForm
 								showCancelButton={ false }
 								primaryButtonText={ __( 'Verify' ) }
@@ -89,7 +87,7 @@ export default function BackupCodes() {
 									'New backup codes have been generated, but need to be verified.'
 								) }
 							/>
-						</VStack>
+						</Stack>
 					</CardBody>
 				</Card>
 			) }

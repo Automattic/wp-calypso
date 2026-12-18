@@ -16,6 +16,7 @@ import { store as noticesStore } from '@wordpress/notices';
 import { useMemo } from 'react';
 import Breadcrumbs from '../../../../app/breadcrumbs';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
+import { getContactFormAgreements } from '../../../../components/domain-contact-details-form/agreements';
 import {
 	isCaDomain,
 	mapWhoisExtraToCaContactExtra,
@@ -34,6 +35,7 @@ import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
 import { Text } from '../../../../components/text';
 import { mostCommonValueInArray } from '../../../../utils/collection';
+import { findRegistrantWhois } from '../../../../utils/domain';
 import { domainsIndexRoute } from '../route';
 import { domainsContactInfoRoute } from './route';
 
@@ -75,7 +77,7 @@ const getFieldMapping = ( field: string ) => {
 	return field.replace( /_/, ' ' ).replace( /^(.)/, ( match ) => match.toUpperCase() );
 };
 
-export default function DomainsContactInfo() {
+export default function DomainsContactInfoScreen() {
 	const { createErrorNotice } = useDispatch( noticesStore );
 	const router = useRouter();
 
@@ -232,6 +234,12 @@ export default function DomainsContactInfo() {
 			<ContactForm
 				key={ key }
 				domainNames={ selectedDomains }
+				agreements={ getContactFormAgreements(
+					domainDetails.map( ( domain, index ) => ( {
+						...domain,
+						legal_agreements: findRegistrantWhois( whoisData?.[ index ] )?.legal_agreements,
+					} ) )
+				) }
 				initialData={ initialData }
 				beforeForm={
 					<Notice

@@ -2,9 +2,10 @@ import { Site } from '@automattic/api-core';
 import { sitesQuery } from '@automattic/api-queries';
 import { useFuzzySearch } from '@automattic/search';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { __experimentalVStack as VStack, SearchControl } from '@wordpress/components';
+import { SearchControl } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useDeferredValue, useState } from 'react';
 import { Card, CardBody } from '../../../../components/card';
 import { CollapsibleCard } from '../../../../components/collapsible-card';
@@ -32,14 +33,14 @@ export const SiteListSettings = () => {
 	};
 
 	return (
-		<VStack spacing={ 8 } className="site-list-settings">
+		<Stack direction="column" gap="2xl" className="site-list-settings">
 			<SearchControl
 				value={ search }
 				placeholder={ __( 'Search for a site' ) }
 				onChange={ handleSearchChange }
 				__nextHasNoMarginBottom
 			/>
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				{ filteredSites.map( ( site: Site ) => (
 					<CollapsibleCard key={ site.ID } header={ <SitePreview site={ site } /> }>
 						<SiteSettings siteId={ site.ID } className="site-list-settings__site-settings" />
@@ -63,7 +64,7 @@ export const SiteListSettings = () => {
 						</CardBody>
 					</Card>
 				) }
-			</VStack>
-		</VStack>
+			</Stack>
+		</Stack>
 	);
 };

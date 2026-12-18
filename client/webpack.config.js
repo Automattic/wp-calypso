@@ -2,21 +2,17 @@
  * WARNING: No ES6 modules here. Not transpiled! *
  */
 
+const fs = require( 'fs' );
 const path = require( 'path' );
 const FileConfig = require( '@automattic/calypso-build/webpack/file-loader' );
 const Minify = require( '@automattic/calypso-build/webpack/minify' );
 const SassConfig = require( '@automattic/calypso-build/webpack/sass' );
 const TranspileConfig = require( '@automattic/calypso-build/webpack/transpile' );
-const {
-	cssNameFromFilename,
-	shouldTranspileDependency,
-} = require( '@automattic/calypso-build/webpack/util' );
+const { cssNameFromFilename } = require( '@automattic/calypso-build/webpack/util' );
 const ReactRefreshWebpackPlugin = require( '@pmmmwh/react-refresh-webpack-plugin' );
 const autoprefixerPlugin = require( 'autoprefixer' );
 const CircularDependencyPlugin = require( 'circular-dependency-plugin' );
-const Dotenv = require( 'dotenv-webpack' );
 const MomentTimezoneDataPlugin = require( 'moment-timezone-data-webpack-plugin' );
-const pkgDir = require( 'pkg-dir' );
 const webpack = require( 'webpack' );
 const { BundleAnalyzerPlugin } = require( 'webpack-bundle-analyzer' );
 const cacheIdentifier = require( '../build-tools/babel/babel-loader-cache-identifier' );
@@ -158,9 +154,11 @@ function filterEntrypoints( entrypoints ) {
  * @param {string} pkgName Name of the package to search for.
  */
 function findPackage( pkgName ) {
-	const fullPath = require.resolve( pkgName );
-	const packagePath = pkgDir.sync( fullPath );
-	return packagePath;
+	let dir = path.dirname( require.resolve( pkgName ) );
+	while ( ! fs.existsSync( path.join( dir, 'package.json' ) ) ) {
+		dir = path.dirname( dir );
+	}
+	return dir;
 }
 
 if ( ! process.env.BROWSERSLIST_ENV ) {
@@ -275,14 +273,6 @@ const webpackConfig = {
 				exclude: /node_modules\//,
 				plugins: shouldHotReload ? [ require.resolve( 'react-refresh/babel' ) ] : [],
 			} ),
-			TranspileConfig.loader( {
-				workerCount,
-				presets: [ require.resolve( '@automattic/calypso-babel-config/presets/dependencies' ) ],
-				cacheDirectory: path.resolve( cachePath, 'babel-client' ),
-				cacheIdentifier,
-				cacheCompression: false,
-				include: shouldTranspileDependency,
-			} ),
 			SassConfig.loader( {
 				postCssOptions: {
 					// Do not use postcss.config.js. This ensure we have the final say on how PostCSS is used in calypso.
@@ -329,7 +319,6 @@ const webpackConfig = {
 	},
 	node: false,
 	plugins: [
-		new Dotenv(),
 		new webpack.DefinePlugin( {
 			'typeof window': JSON.stringify( 'object' ),
 			'process.env.NODE_ENV': JSON.stringify( bundleEnv ),

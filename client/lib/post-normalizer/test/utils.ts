@@ -91,6 +91,36 @@ describe( 'isFeaturedImageInContent', () => {
 		expect( isFeaturedImageInContent( post ) ).toEqual( 2 );
 	} );
 
+	test( 'matches original uploads without thumbnail metadata and counts only images', () => {
+		const post = {
+			featured_image: 'https://i0.wp.com/example.com/files/2026/12/photo.jpg?w=600',
+			content_media: [
+				{ mediaType: 'video', src: 'https://example.com/video' },
+				{ mediaType: 'image', src: 'https://example.com/other.jpg' },
+				{
+					mediaType: 'image',
+					src: 'https://cdn.example.com/resized/123.jpg',
+					originalSrc: 'https://example.com/files/2026/12/photo-scaled.jpg',
+				},
+			],
+		};
+		expect( isFeaturedImageInContent( post ) ).toBe( 2 );
+	} );
+
+	test( 'keeps distinct uploads with the same filename in different folders', () => {
+		const post = {
+			featured_image: 'https://example.com/files/2026/12/photo.jpg',
+			content_media: [
+				{
+					mediaType: 'image',
+					src: 'https://cdn.example.com/resized/photo.jpg',
+					originalSrc: 'https://example.com/files/2026/11/photo.jpg',
+				},
+			],
+		};
+		expect( isFeaturedImageInContent( post ) ).toBe( false );
+	} );
+
 	test( 'should not treat a different image with a size-like name as a match', () => {
 		const post = {
 			post_thumbnail: {

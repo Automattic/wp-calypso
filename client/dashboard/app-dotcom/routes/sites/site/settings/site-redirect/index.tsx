@@ -11,7 +11,7 @@ import PageLayout from '../../../../../../components/page-layout';
 import CreateSiteRedirect from '../../../../../../sites/site-redirect/components/create-site-redirect';
 import ManageSiteRedirect from '../../../../../../sites/site-redirect/components/manage-site-redirect';
 
-export default function RedirectsSettings( { siteSlug }: { siteSlug: string } ) {
+export default function SiteSettingsSiteRedirectScreen( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { data: redirect } = useSuspenseQuery( siteRedirectQuery( site.ID ) );
 	const { setShowHelpCenter } = useHelpCenter();

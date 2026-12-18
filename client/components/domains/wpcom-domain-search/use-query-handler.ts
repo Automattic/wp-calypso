@@ -27,32 +27,25 @@ export const useQueryHandler = ( {
 	currentSiteUrl?: string;
 	persistQuery?: boolean;
 } ) => {
-	const [ localQuery, setLocalQuery ] = useState< string | undefined >( () => {
-		if ( externalInitialQuery ) {
-			return externalInitialQuery;
-		}
+	const [ initialQueries ] = useState( () => ( {
+		external: externalInitialQuery,
+		stored: getSessionStorageQuery(),
+		// Remove the current site host's TLD or any WPCOM subdomain suffixes
+		// (e.g. `.wordpress.com`, `.wpcomstaging.com`, `.w.link`, `.tech.blog`, etc)
+		site: currentSiteUrl ? new URL( currentSiteUrl ).host.split( '.' )[ 0 ] : undefined,
+	} ) );
+	const [ userQuery, setUserQuery ] = useState< { value: string | undefined } >();
 
-		const storedQuery = persistQuery ? getSessionStorageQuery() : undefined;
-		if ( storedQuery ) {
-			return storedQuery;
-		}
-
-		if ( currentSiteUrl ) {
-			const currentSiteHost = new URL( currentSiteUrl ).host;
-
-			// Remove the current site host's TLD or any WPCOM subdomain suffixes
-			// (e.g. `.wordpress.com`, `.wpcomstaging.com`, `.w.link`, `.tech.blog`, etc)
-			return currentSiteHost.split( '.' )[ 0 ];
-		}
-
-		// If there's no stored query and there's no current site URL, that means we're not in
-		// a site context (e.g. onboarding). In that case, the initial search query should be undefined.
-		return undefined;
-	} );
+	// Resolved on every render because `persistQuery` can change after mount, once an
+	// experiment assignment loads. Outside a site context (e.g. onboarding) there may be no
+	// initial query at all.
+	const initialQuery =
+		initialQueries.external || ( persistQuery && initialQueries.stored ) || initialQueries.site;
+	const localQuery = userQuery ? userQuery.value : initialQuery;
 
 	const setQuery = useCallback(
 		( query: string ) => {
-			setLocalQuery( query );
+			setUserQuery( { value: query } );
 			if ( persistQuery ) {
 				setSessionStorageQuery( query );
 			}
@@ -62,7 +55,7 @@ export const useQueryHandler = ( {
 
 	const resetQuery = useCallback( () => {
 		clearSessionStorageQuery();
-		setLocalQuery( undefined );
+		setUserQuery( { value: undefined } );
 	}, [] );
 
 	return {

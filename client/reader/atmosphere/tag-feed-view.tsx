@@ -5,6 +5,7 @@ import { useTranslate } from 'i18n-calypso';
 import { useEffect } from 'react';
 import DocumentHead from 'calypso/components/data/document-head';
 import ReaderMain from 'calypso/reader/components/reader-main';
+import { getAtmosphereNetworkLabel } from './helper';
 import { TagFeedPanel } from './tag-feed-panel';
 
 interface Props {
@@ -56,7 +57,13 @@ export function TagFeedView( { connectionId, hashtag }: Props ) {
 
 	return (
 		<ReaderMain className="atmosphere-view">
-			<DocumentHead title={ translate( '#%s ‹ Bluesky ‹ Reader', { args: hashtag } ) } />
+			<DocumentHead
+				title={ translate( '#%(hashtag)s ‹ %(network)s ‹ Reader', {
+					args: { hashtag, network: getAtmosphereNetworkLabel( connection.pds_hostname ) },
+					comment:
+						'%(network)s is a brand name ("Bluesky" or "ATmosphere") and should not be translated.',
+				} ) }
+			/>
 			<TagFeedPanel connection={ connection } hashtag={ hashtag } />
 		</ReaderMain>
 	);

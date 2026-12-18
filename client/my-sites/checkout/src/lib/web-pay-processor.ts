@@ -1,6 +1,8 @@
 import { makeSuccessResponse, makeErrorResponse } from '@automattic/composite-checkout';
 import debugFactory from 'debug';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
+import { costToUSD } from 'calypso/lib/analytics/utils';
+import { smallestUnitToAmount } from 'calypso/lib/analytics/utils/receipt-item-details';
 import { logStashEvent, recordTransactionBeginAnalytics } from '../lib/analytics';
 import getDomainDetails from './get-domain-details';
 import getPostalCode from './get-postal-code';
@@ -14,6 +16,7 @@ import {
 	createTransactionEndpointRequestPayload,
 	createTransactionEndpointCartFromResponseCart,
 } from './translate-cart';
+import type { ApplePayFlow } from './apple-pay-flow';
 import type { PaymentProcessorOptions } from '../types/payment-processors';
 import type { StripeConfiguration } from '@automattic/calypso-stripe';
 import type { PaymentProcessorResponse } from '@automattic/composite-checkout';
@@ -26,6 +29,7 @@ type WebPayTransactionRequest = {
 	stripeConfiguration: StripeConfiguration;
 	paymentMethodToken: string;
 	name: string | undefined;
+	applePayFlow?: ApplePayFlow;
 };
 
 export default async function webPayProcessor(
@@ -36,7 +40,8 @@ export default async function webPayProcessor(
 	if ( ! isValidWebPayTransactionData( submitData ) ) {
 		throw new Error( 'Required purchase data is missing' );
 	}
-	recordTransactionBeginAnalytics( { paymentMethodId: webPaymentType } );
+	const { applePayFlow } = submitData;
+	recordTransactionBeginAnalytics( { paymentMethodId: webPaymentType, applePayFlow } );
 
 	const { includeDomainDetails, includeGSuiteDetails, responseCart, siteId, contactDetails } =
 		transactionOptions;
@@ -59,6 +64,7 @@ export default async function webPayProcessor(
 		} ),
 		paymentMethodType: 'WPCOM_Billing_Stripe_Payment_Method',
 		paymentPartnerProcessorId: transactionOptions.stripeConfiguration?.processor_id,
+		applePayFlow,
 	} );
 	debug( 'submitting web-pay transaction', formattedTransactionData );
 	let paymentIntentId: string | undefined = undefined;
@@ -80,12 +86,16 @@ export default async function webPayProcessor(
 			}
 			return stripeResponse;
 		} )
-		.then( makeSuccessResponse )
+		.then( ( stripeResponse ) => {
+			recordWebPaySuccess( webPaymentType, responseCart, applePayFlow );
+			return makeSuccessResponse( stripeResponse );
+		} )
 		.catch( ( error: Error ) => {
 			debug( 'transaction failed' );
 			recordTracksEvent( 'calypso_checkout_web_pay_transaction_failed', {
 				payment_intent_id: paymentIntentId ?? '',
 				error: error.message,
+				...( applePayFlow ? { apple_pay_flow: applePayFlow } : undefined ),
 			} );
 			logStashEvent( 'calypso_checkout_web_pay_transaction_failed', {
 				payment_intent_id: paymentIntentId ?? '',
@@ -99,6 +109,23 @@ export default async function webPayProcessor(
 			// from the endpoint and not from some bug in the frontend code.
 			return makeErrorResponse( error.message );
 		} );
+}
+
+// Revenue by payment method, and for Apple Pay by flow, so the browsers that
+// gained Apple Pay can be told apart from Safari.
+function recordWebPaySuccess(
+	webPaymentType: 'google-pay' | 'apple-pay',
+	{ total_cost_integer, currency }: PaymentProcessorOptions[ 'responseCart' ],
+	applePayFlow: ApplePayFlow | undefined
+) {
+	const usdValue = costToUSD( smallestUnitToAmount( total_cost_integer, currency ), currency );
+	recordTracksEvent( 'calypso_checkout_web_pay_transaction_success', {
+		payment_method: webPaymentType,
+		total_cost_integer,
+		currency,
+		...( usdValue ? { total_cost_usd: Number( usdValue ) } : undefined ),
+		...( applePayFlow ? { apple_pay_flow: applePayFlow } : undefined ),
+	} );
 }
 
 function isValidWebPayTransactionData(

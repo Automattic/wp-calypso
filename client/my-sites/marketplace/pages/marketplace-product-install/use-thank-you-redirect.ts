@@ -1,5 +1,6 @@
 import { siteByIdQuery } from '@automattic/api-queries';
 import page from '@automattic/calypso-router';
+import { browserLocation } from '@automattic/calypso-url';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { isAtomicTransferredSite } from 'calypso/dashboard/sites/utils/atomic-transfers';
@@ -125,7 +126,7 @@ export function useThankYouRedirect( {
 	// is also when the URL below resolves.
 	useEffect( () => {
 		if ( ! halted && installedPlugin && pluginActive && pluginsUrlFinal ) {
-			window.location.href = pluginsUrlFinal;
+			browserLocation.assign( pluginsUrlFinal );
 		}
 	}, [ halted, installedPlugin, pluginActive, pluginsUrlFinal, siteId, pluginSlug ] );
 

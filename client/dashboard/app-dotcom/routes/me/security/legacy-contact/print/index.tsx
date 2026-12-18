@@ -1,9 +1,9 @@
 import { legacyContactQuery, legacyContactsQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { __experimentalVStack as VStack, Button } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
 import { ButtonStack } from '../../../../../../components/button-stack';
 import { Card, CardBody } from '../../../../../../components/card';
@@ -25,7 +25,7 @@ function LegacyContactDetails( { legacyContactId }: { legacyContactId: number } 
 	};
 
 	return (
-		<VStack spacing={ 6 }>
+		<Stack direction="column" gap="xl">
 			<SectionHeader title={ __( 'Your legacy contact' ) } level={ 3 } />
 			<Text as="p" size={ 15 } lineHeight={ 1.5 }>
 				{ __(
@@ -34,24 +34,24 @@ function LegacyContactDetails( { legacyContactId }: { legacyContactId: number } 
 			</Text>
 
 			<dl className="legacy-contact-print__fields">
-				<VStack spacing={ 1 } alignment="flex-start">
+				<Stack direction="column" gap="xs" align="flex-start">
 					<Text as="dt" upperCase variant="muted" size={ 11 }>
 						{ __( 'Legacy contact email' ) }
 					</Text>
 					<Text as="dd" size={ 15 }>
 						{ contact.contact_email }
 					</Text>
-				</VStack>
+				</Stack>
 
-				<VStack spacing={ 1 } alignment="flex-start">
+				<Stack direction="column" gap="xs" align="flex-start">
 					<Text as="dt" upperCase variant="muted" size={ 11 }>
 						{ __( 'Access key' ) }
 					</Text>
 					<dd className="legacy-contact-print__key">{ contact.access_key }</dd>
-				</VStack>
+				</Stack>
 			</dl>
 
-			<VStack spacing={ 1 } alignment="flex-start">
+			<Stack direction="column" gap="xs" align="flex-start">
 				<Text
 					as="h4"
 					upperCase
@@ -71,18 +71,18 @@ function LegacyContactDetails( { legacyContactId }: { legacyContactId: number } 
 						}
 					) }
 				</Text>
-			</VStack>
+			</Stack>
 
 			<ButtonStack justify="flex-start" className="legacy-contact-print__actions">
 				<Button variant="primary" onClick={ handlePrint }>
 					{ __( 'Print' ) }
 				</Button>
 			</ButtonStack>
-		</VStack>
+		</Stack>
 	);
 }
 
-export default function SecurityLegacyContactPrint() {
+export default function SecurityLegacyContactPrintScreen() {
 	const { data: [ contact ] = [] } = useSuspenseQuery( legacyContactsQuery() );
 
 	return (
@@ -97,14 +97,14 @@ export default function SecurityLegacyContactPrint() {
 					{ contact ? (
 						<LegacyContactDetails legacyContactId={ contact.legacy_contact_id } />
 					) : (
-						<VStack spacing={ 4 } alignment="flex-start">
+						<Stack direction="column" gap="lg" align="flex-start">
 							<Text>{ __( 'You don’t have a legacy contact set up yet.' ) }</Text>
 							<ButtonStack justify="flex-start">
 								<RouterLinkButton variant="primary" to="/me/security/legacy-contact">
 									{ __( 'Back to legacy contact' ) }
 								</RouterLinkButton>
 							</ButtonStack>
-						</VStack>
+						</Stack>
 					) }
 				</CardBody>
 			</Card>

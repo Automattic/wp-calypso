@@ -1,12 +1,8 @@
 import { useNavigate } from '@tanstack/react-router';
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-	Button,
-	Icon,
-} from '@wordpress/components';
+import { Button, Icon } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { wordpress } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { PriceDisplay } from '../../../../components/price-display';
 import { Text } from '../../../../components/text';
 import GoogleLogo from '../../../../images/google-logo.svg';
@@ -88,20 +84,26 @@ export function EmailProviderCards( {
 	return (
 		<div className="email-providers">
 			{ Object.entries( providers ).map( ( [ providerId, provider ] ) => (
-				<VStack className="email-provider" key={ `provider-${ providerId }` } spacing={ 4 }>
+				<Stack
+					direction="column"
+					gap="lg"
+					className="email-provider"
+					key={ `provider-${ providerId }` }
+				>
 					<Icon icon={ provider.logo } size={ 30 } className="email-provider-logo" />
 					<Text as="h2" size={ 28 } lineHeight="40px" className="email-provider-name">
 						{ provider.name }
 					</Text>
 					<Text>{ provider.description }</Text>
-					<VStack
-						spacing={ 2 }
+					<Stack
+						direction="column"
+						gap="sm"
 						justify="flex-start"
 						style={ { minHeight: hasFreeTrial ? '96px' : '76px' } }
 					>
 						{ provider.available ? (
 							<>
-								<HStack alignment="bottomLeft">
+								<Stack gap="sm" align="flex-end" justify="flex-start">
 									<PriceDisplay
 										price={ provider.hasFreeTrial ? 0 : ( provider.product?.cost ?? 0 ) }
 										currency={ provider.product?.currency_code ?? 'USD' }
@@ -113,7 +115,7 @@ export function EmailProviderCards( {
 											discounted
 										/>
 									) }
-								</HStack>
+								</Stack>
 								<Text variant="muted">
 									{ interval === IntervalLength.Annually
 										? __( 'per year, per mailbox, excl. taxes.' )
@@ -136,7 +138,7 @@ export function EmailProviderCards( {
 								{ __( 'Not available for this domain name' ) }
 							</Text>
 						) }
-					</VStack>
+					</Stack>
 					<Button
 						className="email-provider-action"
 						variant="primary"
@@ -166,7 +168,7 @@ export function EmailProviderCards( {
 							alt={ provider.poweredBy.text }
 						/>
 					) }
-				</VStack>
+				</Stack>
 			) ) }
 		</div>
 	);

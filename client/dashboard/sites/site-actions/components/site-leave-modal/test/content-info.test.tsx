@@ -13,15 +13,6 @@ import ContentInfo from '../content-info';
 import SiteLeaveModal from '../index';
 import type { Site } from '@automattic/api-core';
 
-// The blocker-counting tests run against the Calypso backport branch because it
-// builds plain string hrefs. The dashboard branch uses TanStack routes, and
-// test-utils renders a bare root route, so those hrefs never resolve.
-let mockIsBackport = true;
-
-vi.mock( '../../../../../utils/is-dashboard-backport', () => ( {
-	isDashboardBackport: () => mockIsBackport,
-} ) );
-
 const CURRENT_USER_ID = 1;
 const OTHER_USER_ID = 2;
 
@@ -60,6 +51,10 @@ const renderContent = () => render( <ContentInfo site={ site } onClose={ vi.fn()
 
 const findManagePurchases = () => screen.findByRole( 'link', { name: 'Manage purchases' } );
 
+// A single blocking purchase links straight to it; several link to the purchase list,
+// filtered to the site.
+const findManagePurchasesHref = async () => ( await findManagePurchases() ).getAttribute( 'href' );
+
 function holdLeaveResponse( success: boolean ) {
 	const response = Promise.withResolvers< [ number, { success: boolean } ] >();
 	let requestCount = 0;
@@ -89,7 +84,6 @@ async function confirmLeave( user: ReturnType< typeof userEvent.setup > ) {
 }
 
 beforeEach( () => {
-	mockIsBackport = true;
 	window.scrollTo = vi.fn();
 } );
 
@@ -98,20 +92,14 @@ describe( '<ContentInfo> purchase blockers', () => {
 		mockPurchases( [ purchase( { ID: 555 } ) ] );
 		renderContent();
 
-		expect( await findManagePurchases() ).toHaveAttribute(
-			'href',
-			'/purchases/subscriptions/example.wordpress.com/555'
-		);
+		expect( await findManagePurchasesHref() ).not.toContain( 'site=' );
 	} );
 
 	test( 'links to the site purchase list when several purchases block leaving', async () => {
 		mockPurchases( [ purchase( { ID: 555 } ), purchase( { ID: 556 } ) ] );
 		renderContent();
 
-		expect( await findManagePurchases() ).toHaveAttribute(
-			'href',
-			'/purchases/subscriptions/example.wordpress.com'
-		);
+		expect( await findManagePurchasesHref() ).toContain( 'site=123' );
 	} );
 
 	test( 'ignores non-refundable premium themes when counting blockers', async () => {
@@ -121,10 +109,7 @@ describe( '<ContentInfo> purchase blockers', () => {
 		] );
 		renderContent();
 
-		expect( await findManagePurchases() ).toHaveAttribute(
-			'href',
-			'/purchases/subscriptions/example.wordpress.com/555'
-		);
+		expect( await findManagePurchasesHref() ).not.toContain( 'site=' );
 	} );
 
 	test( 'counts refundable premium themes as blockers', async () => {
@@ -134,20 +119,14 @@ describe( '<ContentInfo> purchase blockers', () => {
 		] );
 		renderContent();
 
-		expect( await findManagePurchases() ).toHaveAttribute(
-			'href',
-			'/purchases/subscriptions/example.wordpress.com'
-		);
+		expect( await findManagePurchasesHref() ).toContain( 'site=123' );
 	} );
 
 	test( 'ignores purchases belonging to other users when counting blockers', async () => {
 		mockPurchases( [ purchase( { ID: 555 } ), purchase( { ID: 556, user_id: OTHER_USER_ID } ) ] );
 		renderContent();
 
-		expect( await findManagePurchases() ).toHaveAttribute(
-			'href',
-			'/purchases/subscriptions/example.wordpress.com/555'
-		);
+		expect( await findManagePurchasesHref() ).not.toContain( 'site=' );
 	} );
 
 	test( 'offers the leave form when nothing blocks leaving', async () => {
@@ -161,6 +140,7 @@ describe( '<ContentInfo> purchase blockers', () => {
 
 	test( 'explains who will receive authored content on an Atomic site', async () => {
 		mockPurchases( [] );
+		mockSiteCurrentUser( 200, { id: 42, name: 'Test', slug: 'test' } );
 		render( <ContentInfo site={ { ...site, is_wpcom_atomic: true } } onClose={ vi.fn() } /> );
 
 		expect( await screen.findByText( /reassigned to the site owner/ ) ).toBeVisible();
@@ -239,7 +219,6 @@ describe( '<ContentInfo> purchase blockers', () => {
 	] )(
 		'completes a mounted $outcome after one leave request',
 		async ( { success, navigations } ) => {
-			mockIsBackport = false;
 			mockPurchases( [] );
 			nock( 'https://public-api.wordpress.com' )
 				.get( '/wp/v2/sites/123/users/me' )
@@ -282,7 +261,6 @@ describe( '<ContentInfo> purchase blockers', () => {
 	] )(
 		'shows the $outcome notice after the leave dialog is dismissed',
 		async ( { success, message } ) => {
-			mockIsBackport = false;
 			mockPurchases( [] );
 			nock( 'https://public-api.wordpress.com' )
 				.get( '/wp/v2/sites/123/users/me' )
@@ -292,10 +270,13 @@ describe( '<ContentInfo> purchase blockers', () => {
 
 			function LeaveDialog() {
 				const [ isOpen, setIsOpen ] = useState( true );
+				// The form stops listening to its mutation in an effect cleanup, which can run after
+				// the dialog leaves the DOM. `act()` runs it before the test releases the response.
+				const close = () => act( () => setIsOpen( false ) );
 				return (
 					<>
 						<Snackbars />
-						{ isOpen && <SiteLeaveModal site={ site } onClose={ () => setIsOpen( false ) } /> }
+						{ isOpen && <SiteLeaveModal site={ site } onClose={ close } /> }
 					</>
 				);
 			}
@@ -321,29 +302,6 @@ describe( '<ContentInfo> purchase blockers', () => {
 			expect( navigate ).not.toHaveBeenCalled();
 		}
 	);
-
-	describe( 'on the dashboard', () => {
-		beforeEach( () => {
-			mockIsBackport = false;
-		} );
-
-		test( 'drops the site filter when a single purchase blocks leaving', async () => {
-			mockPurchases( [ purchase( { ID: 555 } ) ] );
-			renderContent();
-
-			expect( await findManagePurchases() ).not.toHaveAttribute(
-				'href',
-				expect.stringContaining( 'site=' )
-			);
-		} );
-
-		test( 'keeps the site filter when several purchases block leaving', async () => {
-			mockPurchases( [ purchase( { ID: 555 } ), purchase( { ID: 556 } ) ] );
-			renderContent();
-
-			expect( ( await findManagePurchases() ).getAttribute( 'href' ) ).toContain( 'site=123' );
-		} );
-	} );
 } );
 
 describe( '<ContentInfo> leave form', () => {

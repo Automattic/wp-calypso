@@ -3,7 +3,11 @@
  */
 
 import { vi } from 'vitest';
-import { createHelpCenterEmbedHost, type HelpCenterEmbedHost } from '../host';
+import {
+	createHelpCenterEmbedHost,
+	type HelpCenterEmbedHost,
+	type HelpCenterEmbedHostEvent,
+} from '../host';
 import { EMBED_MESSAGE_SOURCE } from '../protocol';
 
 const APP_ORIGIN = 'https://wordpress.com';
@@ -32,15 +36,26 @@ function receive( data: object, { origin = APP_ORIGIN, source = getFrame().conte
 describe( 'the Help Center embed host', () => {
 	let host: HelpCenterEmbedHost;
 	const open = vi.fn();
+	const onEvent = vi.fn();
 
 	const opensWindow = () => host.getState().mode === 'popup';
 
+	/**
+	 * Opens the Help Center where cookies don't reach a frame, which is no failure of the frame.
+	 */
+	const openWindow = ( popup: object | null ) => {
+		dispatch( 'WPCOM:3PC:blocked', APP_ORIGIN, getCookieCheck().contentWindow );
+		open.mockReturnValue( popup );
+		host.open();
+	};
+
 	beforeEach( () => {
 		open.mockReset();
+		onEvent.mockReset();
 		vi.stubGlobal( 'open', open );
 		window.localStorage.clear();
 		window.sessionStorage.clear();
-		host = createHelpCenterEmbedHost( { url: APP_URL, siteId: 1 } );
+		host = createHelpCenterEmbedHost( { url: APP_URL, siteId: 1, onEvent } );
 	} );
 
 	afterEach( () => {
@@ -145,6 +160,98 @@ describe( 'the Help Center embed host', () => {
 		expect( url.searchParams.get( 'siteId' ) ).toBe( '1' );
 	} );
 
+	it( 'offers its own window when no click led to it, as when a link to the page opens it', () => {
+		dispatch( 'WPCOM:3PC:blocked', APP_ORIGIN, getCookieCheck().contentWindow );
+
+		expect( host.open( { chat: true }, { offerWindow: true } ) ).toBe( true );
+		expect( open ).not.toHaveBeenCalled();
+		expect( host.getState().shown ).toBe( true );
+
+		const location = { href: 'about:blank' };
+		open.mockReturnValue( { location, focus: vi.fn() } );
+		(
+			document.querySelector( '.help-center-embed__fallback button' ) as HTMLButtonElement
+		 ).click();
+
+		expect( new URL( location.href ).searchParams.get( 'chat' ) ).toBe( '1' );
+		expect( host.getState().shown ).toBe( false );
+	} );
+
+	it( 'tells the app where the person is, and again when that changes', () => {
+		host.setContext( { selectedBlock: 'Image' } );
+		host.open();
+
+		const post = vi.spyOn( getFrame().contentWindow as Window, 'postMessage' );
+
+		receive( { type: 'listening' } );
+		expect( post ).toHaveBeenLastCalledWith(
+			expect.objectContaining( { type: 'hello', context: { selectedBlock: 'Image' } } ),
+			APP_ORIGIN
+		);
+
+		receive( { type: 'ready' } );
+		post.mockClear();
+
+		host.setContext( { selectedBlock: 'Image' } );
+		expect( post ).not.toHaveBeenCalled();
+
+		host.setContext( { selectedBlock: '' } );
+		expect( post ).toHaveBeenLastCalledWith(
+			expect.objectContaining( { type: 'context', context: { selectedBlock: '' } } ),
+			APP_ORIGIN
+		);
+	} );
+
+	it( 'closes on Escape from the page, and gives the focus back to what opened it', () => {
+		const button = document.createElement( 'button' );
+		document.body.append( button );
+		button.focus();
+
+		host.open();
+		receive( { type: 'ready' } );
+		expect( document.activeElement ).toBe( getFrame() );
+
+		document.dispatchEvent( new KeyboardEvent( 'keydown', { key: 'Escape' } ) );
+
+		expect( host.getState().shown ).toBe( false );
+		expect( document.activeElement ).toBe( button );
+		button.remove();
+	} );
+
+	it( 'puts the title of a screen in the frame on the tab, then gives the tab its own back', () => {
+		document.title = 'Dashboard';
+		host.open();
+		receive( { type: 'ready' } );
+
+		receive( { type: 'title', title: 'Chat with support' } );
+		expect( document.title ).toBe( 'Chat with support' );
+
+		receive( { type: 'title' } );
+		expect( document.title ).toBe( 'Dashboard' );
+
+		// A title the page gives itself meanwhile is its own, and stays.
+		receive( { type: 'title', title: 'Chat with support' } );
+		document.title = 'Posts';
+		receive( { type: 'title' } );
+		expect( document.title ).toBe( 'Posts' );
+	} );
+
+	it( "hands the app what it reads from a page's URL, and nothing else", () => {
+		window.history.replaceState(
+			{},
+			'',
+			'/?flags=wapuu&ref=woocommerce-com&page=x&help-center=home'
+		);
+		host.open();
+		window.history.replaceState( {}, '', '/' );
+
+		expect( [ ...new URL( getFrame().src ).searchParams.keys() ].sort() ).toEqual( [
+			'flags',
+			'ref',
+			'siteId',
+		] );
+	} );
+
 	it( 'reports a blocked window, so the entry point can fall back to its link', () => {
 		host.open();
 		receive( { type: 'unavailable' } );
@@ -187,7 +294,7 @@ describe( 'the Help Center embed host', () => {
 	it( 'loads the frame out of sight, and shows it when the app says the Help Center was left open', () => {
 		vi.useFakeTimers();
 		host.destroy();
-		host = createHelpCenterEmbedHost( { url: APP_URL, preload: true } );
+		host = createHelpCenterEmbedHost( { url: APP_URL, preload: true, onEvent } );
 
 		// Not before it knows that cookies reach a frame.
 		vi.advanceTimersByTime( 5000 );
@@ -201,6 +308,8 @@ describe( 'the Help Center embed host', () => {
 		receive( { type: 'ready' } );
 		receive( { type: 'state', shown: true, minimized: false, unreadCount: 1 } );
 		expect( host.getState() ).toMatchObject( { shown: true, unreadCount: 1 } );
+		// The page didn't ask for it.
+		expect( onEvent ).not.toHaveBeenCalled();
 	} );
 
 	it( 'keeps a frame the person just opened while the app still says it is closed', () => {
@@ -276,5 +385,63 @@ describe( 'the Help Center embed host', () => {
 
 		receive( { type: 'close' } );
 		expect( host.getState().shown ).toBe( false );
+	} );
+
+	it.each< [ string, () => void, HelpCenterEmbedHostEvent ] >( [
+		[
+			'a frame it asked for shows the Help Center',
+			() => {
+				host.open();
+				receive( { type: 'ready' } );
+				vi.advanceTimersByTime( 1200 );
+				receive( { type: 'state', shown: true, minimized: false, unreadCount: 0 } );
+				// Asking again while it shows is not another opening.
+				host.open( { link: DOC } );
+				receive( { type: 'state', shown: true, minimized: false, unreadCount: 1 } );
+			},
+			{ type: 'opened', mode: 'iframe', duration: 1200 },
+		],
+		[
+			'the window opened',
+			() => openWindow( { location: { href: 'about:blank' }, focus: vi.fn() } ),
+			{ type: 'opened', mode: 'popup' },
+		],
+		[
+			'the browser blocked the window',
+			() => openWindow( null ),
+			{ type: 'failed', mode: 'popup', reason: 'blocked' },
+		],
+		[
+			'the frame never answered',
+			() => {
+				host.open();
+				getFrame().dispatchEvent( new Event( 'load' ) );
+				vi.advanceTimersByTime( 3000 );
+			},
+			{ type: 'failed', mode: 'iframe', reason: 'blocked', visible: true },
+		],
+		[
+			'the app was not ready in time',
+			() => {
+				host.open();
+				receive( { type: 'loading' } );
+				vi.advanceTimersByTime( 45000 );
+			},
+			{ type: 'failed', mode: 'iframe', reason: 'timeout', visible: true },
+		],
+		[
+			'the app could not run in a frame the person had closed',
+			() => {
+				host.open();
+				host.close();
+				receive( { type: 'unavailable' } );
+			},
+			{ type: 'failed', mode: 'iframe', reason: 'unavailable', visible: false },
+		],
+	] )( 'tells the page that %s', ( _, act, event ) => {
+		vi.useFakeTimers();
+		act();
+
+		expect( onEvent.mock.calls ).toEqual( [ [ event ] ] );
 	} );
 } );

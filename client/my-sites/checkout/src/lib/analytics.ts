@@ -6,6 +6,7 @@ import {
 } from '@automattic/wpcom-checkout';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { logToLogstash } from 'calypso/lib/logstash';
+import type { ApplePayFlow } from './apple-pay-flow';
 import type { CheckoutPaymentMethodSlug } from '@automattic/wpcom-checkout';
 
 function serializeCaughtError(
@@ -135,9 +136,11 @@ export function recordCompositeCheckoutErrorDuringAnalytics( {
 export function recordTransactionBeginAnalytics( {
 	paymentMethodId,
 	useForAllSubscriptions,
+	applePayFlow,
 }: {
 	paymentMethodId: CheckoutPaymentMethodSlug;
 	useForAllSubscriptions?: boolean;
+	applePayFlow?: ApplePayFlow;
 } ): void {
 	try {
 		if ( isRedirectPaymentMethod( paymentMethodId ) ) {
@@ -152,6 +155,7 @@ export function recordTransactionBeginAnalytics( {
 			credits: null,
 			payment_method: translateCheckoutPaymentMethodToWpcomPaymentMethod( paymentMethodId ) || '',
 			...( useForAllSubscriptions ? { use_for_all_subs: useForAllSubscriptions } : undefined ),
+			...( applePayFlow ? { apple_pay_flow: applePayFlow } : undefined ),
 		} );
 		const paymentMethodIdForTracks = paymentMethodId.startsWith( 'existingCard' )
 			? 'existing_card'

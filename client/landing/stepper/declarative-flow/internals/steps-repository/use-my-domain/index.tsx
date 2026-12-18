@@ -24,7 +24,6 @@ import wpcom from 'calypso/lib/wp';
 import CalypsoShoppingCartProvider from 'calypso/my-sites/checkout/calypso-shopping-cart-provider';
 import { siteHasPaidPlan } from 'calypso/signup/steps/site-picker/site-picker-submit';
 import { getCurrentUserSiteCount } from 'calypso/state/current-user/selectors';
-import { hasDashboardOptIn } from 'calypso/state/dashboard/selectors';
 import { useQuery } from '../../../../hooks/use-query';
 import { useOnboardingStepCounter } from '../../../flows/onboarding/use-onboarding-step-counter';
 import { shouldUseStepContainerV2 } from '../../../helpers/should-use-step-container-v2';
@@ -68,7 +67,6 @@ const UseMyDomain: StepType< {
 	const { site } = useSiteData();
 	const backTo = useQuery().get( 'back_to' ) ?? '';
 	const userSiteCount = useSelector( getCurrentUserSiteCount );
-	const dashboardOptIn = useSelector( hasDashboardOptIn );
 
 	const [ useMyDomainMode, setUseMyDomainMode ] = useState< UseMyDomainInputMode >(
 		inputMode.domainInput
@@ -249,7 +247,7 @@ const UseMyDomain: StepType< {
 
 			if ( userSiteCount && userSiteCount > 1 ) {
 				return (
-					<Step.BackButton href={ dashboardOptIn ? dashboardLink( '/sites' ) : '/sites' }>
+					<Step.BackButton href={ dashboardLink( '/sites' ) }>
 						{ __( 'Back to sites' ) }
 					</Step.BackButton>
 				);

@@ -1,10 +1,6 @@
-import {
-	Icon,
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { Icon, __experimentalText as Text } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import { FormattedTime } from '../../../components/formatted-time';
 import { formatYmd } from '../../../utils/datetime';
 import { SeverityBadge, getSeverityLabel } from '../components/severity-badge';
@@ -50,11 +46,11 @@ export function getFields( timezoneString?: string, gmtOffset?: number ): Field<
 			getValue: ( { item } ) => item.status,
 			render: ( { item } ) => {
 				return (
-					<HStack spacing={ 2 } justify="flex-start" wrap>
+					<Stack gap="sm" align="center" justify="flex-start" wrap="wrap">
 						<Badge intent={ getStatusIntent( item.status ) }>
 							{ getStatusLabel( item.status ) }
 						</Badge>
-					</HStack>
+					</Stack>
 				);
 			},
 		},
@@ -86,14 +82,14 @@ export function getFields( timezoneString?: string, gmtOffset?: number ): Field<
 			label: __( 'Details' ),
 			getValue: ( { item } ) => item.title,
 			render: ( { item } ) => (
-				<HStack spacing={ 2 } justify="flex-start">
+				<Stack gap="sm" align="center" justify="flex-start">
 					<Icon
 						className="site-scan-threats__type-icon"
 						icon={ getThreatIcon( item ) }
 						size={ 24 }
 					/>
 					<Text>{ item.title }</Text>
-				</HStack>
+				</Stack>
 			),
 			enableGlobalSearch: true,
 		},

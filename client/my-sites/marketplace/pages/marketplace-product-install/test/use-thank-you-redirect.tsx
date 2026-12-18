@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
 import { waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 import { transferStates } from 'calypso/state/automated-transfer/constants';
@@ -87,27 +88,15 @@ const render = ( overrides?: Partial< Props > ) => {
 };
 
 describe( 'useThankYouRedirect', () => {
-	// jsdom can't navigate, so stand in a plain location object and read back the href the hook sets.
-	let originalLocation: Location;
-
 	beforeEach( () => {
 		vi.clearAllMocks();
 		mockRecoveryProps = undefined;
 		mockFreshSite = null;
-		originalLocation = window.location;
-		Object.defineProperty( window, 'location', {
-			configurable: true,
-			writable: true,
-			value: { ...originalLocation, href: '' },
-		} );
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 	} );
 
 	afterEach( () => {
-		Object.defineProperty( window, 'location', {
-			configurable: true,
-			writable: true,
-			value: originalLocation,
-		} );
+		vi.restoreAllMocks();
 	} );
 
 	it( 'owns activation only in the two recovery windows', () => {
@@ -190,7 +179,7 @@ describe( 'useThankYouRedirect', () => {
 		render( { atomicFlow: true, pluginActive: false } );
 		// Wait for the fresh site to resolve (readiness satisfied), so a premature redirect would fire.
 		await waitFor( () => expect( mockRecoveryProps?.canActivate ).toBe( true ) );
-		expect( window.location.href ).toBe( '' );
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 	} );
 
 	it( 'looks for an uploaded plugin, and owns activating it, once its transfer completes', async () => {
@@ -216,7 +205,7 @@ describe( 'useThankYouRedirect', () => {
 			installedPlugin: { slug: 'uploaded', id: 'uploaded/uploaded' },
 			pluginActive: true,
 		} );
-		await waitFor( () => expect( window.location.href ).toBe( PLUGINS_URL ) );
+		await waitFor( () => expect( browserLocation.assign ).toHaveBeenLastCalledWith( PLUGINS_URL ) );
 	} );
 
 	it( 'does not look for a plugin on an upload that never transferred', async () => {
@@ -235,7 +224,7 @@ describe( 'useThankYouRedirect', () => {
 	it( 'redirects once the plugin is active', async () => {
 		mockFreshSite = ATOMIC_READY;
 		render( { atomicFlow: true, pluginActive: true } );
-		await waitFor( () => expect( window.location.href ).toBe( PLUGINS_URL ) );
+		await waitFor( () => expect( browserLocation.assign ).toHaveBeenLastCalledWith( PLUGINS_URL ) );
 	} );
 
 	it( 'hands the recovery the slug to reinstall should the transfer drop the plugin', async () => {

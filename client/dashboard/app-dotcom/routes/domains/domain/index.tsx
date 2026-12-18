@@ -9,9 +9,9 @@ import { Breadcrumbs } from '@automattic/components/src/breadcrumbs';
 import { formatCurrency } from '@automattic/number-formatters';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { Button, __experimentalHStack as HStack } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import { useMemo } from 'react';
 import { useLocale } from '../../../../app/locale';
 import { PerformanceTrackerStop } from '../../../../app/performance-tracking';
@@ -26,6 +26,7 @@ import PendingPrimaryDomainNotice from '../../../../domains/primary-domain/compo
 import PendingRegistrationNotice from '../../../../domains/registration/components/pending-registration-notice';
 import { useRenewalNote } from '../../../../domains/renewal/components/domain-renewal-summary';
 import RenewalPaymentMethodNotice from '../../../../domains/renewal/components/renewal-payment-method-notice';
+import SslAutoProvisionNotice from '../../../../domains/security/components/ssl-auto-provision-notice';
 import DomainOverviewSslStatus from '../../../../domains/security/components/ssl-status';
 import PointToWpcomNotice from '../../../../domains/transfer/components/point-to-wpcom-notice';
 import TransferredDomainDetails from '../../../../domains/transfer/components/transferred-domain-details';
@@ -36,7 +37,7 @@ import { domainRoute } from './route';
 
 import './style.scss';
 
-export default function DomainOverview() {
+export default function DomainOverviewScreen() {
 	const locale = useLocale();
 	const { domainName } = domainRoute.useParams();
 	const { data: domain } = useSuspenseQuery( domainQuery( domainName ) );
@@ -98,16 +99,12 @@ export default function DomainOverview() {
 									{ label: __( 'Domains' ), href: '/domains' },
 									{ label: domain.domain, href: '' },
 								] }
-								renderItemLink={ ( { href, label, ...rest } ) => (
-									<Link to={ href } { ...rest }>
-										{ label }
-									</Link>
-								) }
+								renderItemLink={ ( { href, label, ...rest } ) => <Link to={ href } { ...rest } /> }
 							/>
 						}
 						title={ wrappableDomainName }
 						description={
-							<HStack spacing={ 2 } alignment="center" justify="flex-start" wrap>
+							<Stack gap="sm" align="center" justify="flex-start" wrap="wrap">
 								{ domain.subtype.id !== DomainSubtype.DOMAIN_REGISTRATION && (
 									<Badge>{ getDomainTypeLabel( domain ) }</Badge>
 								) }
@@ -115,7 +112,7 @@ export default function DomainOverview() {
 								<span>
 									{ [ getRegistrationNote(), renewalNote ].filter( Boolean ).join( ' · ' ) }
 								</span>
-							</HStack>
+							</Stack>
 						}
 						actions={
 							( purchase?.can_explicit_renew || purchase?.is_renewable ) &&
@@ -144,13 +141,14 @@ export default function DomainOverview() {
 					isTldInMaintenance( domain ) && <TLDMaintenanceNotice showGoBackLink={ false } />
 				}
 			>
+				{ domain.is_pending_icann_verification && <IcannSuspensionNotice domain={ domain } /> }
 				<PendingRegistrationNotice domain={ domain } />
 				<RenewalPaymentMethodNotice domain={ domain } purchase={ purchase } />
 				<PointToWpcomNotice domain={ domain } isDisabled={ isTldInMaintenance( domain ) } />
+				<SslAutoProvisionNotice key={ domain.domain } domain={ domain } />
 				{ domain.subtype.id === DomainSubtype.DOMAIN_TRANSFER && (
 					<TransferredDomainDetails domain={ domain } />
 				) }
-				{ domain.is_pending_icann_verification && <IcannSuspensionNotice domain={ domain } /> }
 				<PendingPrimaryDomainNotice domainName={ domain.domain } />
 				{ domain.subtype.id !== DomainSubtype.DOMAIN_TRANSFER && (
 					<>

@@ -1,0 +1,80 @@
+@import 'calypso/assets/stylesheets/shared/functions/z-index';
+@import '@wordpress/base-styles/breakpoints';
+
+// Mirrors the Pattern Library's layout in `client/my-sites/patterns/style.scss`: the page runs
+// under the 2026 navigation.
+.is-section-site-starters {
+	.layout__content {
+		padding: 0;
+		// Unlike `hidden`, `clip` keeps the directory's sidebar sticky.
+		overflow: clip;
+
+		.masterbar {
+			z-index: z-index( 'root', '.main' ) - 1;
+		}
+
+		// Let individual links, including the starter's theme, opt into an underline.
+		:where( & ) a {
+			text-decoration: none;
+		}
+	}
+
+	.layout__primary .main {
+		padding-block-end: 0;
+	}
+
+	.wpcom-global-nav-footer .lp-footer-section {
+		box-sizing: border-box;
+		max-width: 1480px;
+		margin-inline: auto;
+		padding-inline: 48px;
+
+		@media ( max-width: $break-wide ) {
+			padding-inline: 24px;
+		}
+	}
+
+	.wpcom-global-nav-footer.wpcom-global-nav-footer--2026 .lp-footer-section .lp-wrapper {
+		max-width: none;
+	}
+
+	&:has( .site-starter-details ) .wpcom-global-nav-footer .lp-footer-section {
+		max-width: none;
+	}
+
+	@media ( min-width: 1152px ) {
+		.wpcom-global-nav-footer .lp-grid--type-footer.lp-grid--gutter-y-4 {
+			grid-template-columns: repeat( 5, max-content minmax( 24px, 1fr ) ) max-content;
+		}
+	}
+
+	&:has( .x-nav--2026-redesign ) {
+		.layout__content {
+			padding-block-start: 0;
+		}
+
+		.site-starters-directory__header {
+			padding-block-start: calc( 56px + var( --nav-2026-height ) );
+
+			@media ( max-width: $break-medium ) {
+				padding-block-start: calc( 40px + var( --nav-2026-height ) );
+			}
+		}
+
+		.site-starter-details__page {
+			padding-block-start: calc( 40px + var( --nav-2026-height ) );
+
+			@media ( max-width: $break-medium ) {
+				padding-block-start: calc( 24px + var( --nav-2026-height ) );
+			}
+		}
+
+		.site-starters-build-form {
+			padding-block-start: calc( 56px + var( --nav-2026-height ) );
+		}
+
+		.site-starters-not-found {
+			padding-block-start: calc( 96px + var( --nav-2026-height ) );
+		}
+	}
+}

@@ -61,6 +61,10 @@
 	}
 }
 
+.omnibar__stats-trend-bar {
+	fill: currentColor;
+}
+
 .omnibar__stats-panel {
 	display: flex;
 	flex-direction: column;
@@ -81,6 +85,9 @@
 }
 
 .omnibar__stats-panel-bars {
+	// Days run left to right in every language, like the toolbar bars and the Stats chart.
+	/*!rtl:ignore*/
+	direction: ltr;
 	align-items: flex-end;
 	gap: 4px;
 	block-size: 32px;

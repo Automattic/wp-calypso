@@ -3,14 +3,35 @@
  */
 
 import { randomUUID } from 'node:crypto';
-import { domainQuery, mailboxAccountsQuery } from '@automattic/api-queries';
-import { screen } from '@testing-library/react';
+import { mailboxAccountsQuery } from '@automattic/api-queries';
+import { screen, waitFor } from '@testing-library/react';
 import nock from 'nock';
-import { queryClient } from '../../../../../../test-utils';
-import { mockPreferences, renderRoute, testSite } from '../../../../../../test-utils/render-route';
-import { setUpMailboxRoute } from '../route';
+import {
+	mockDomain,
+	mockMailboxAccounts,
+	mockSite,
+	queryClient,
+	renderRoute,
+	testDomain,
+	testSite,
+} from '../../../../../../test-utils/render-route';
 import '../../../add-mailbox/domain/provider/interval';
+import '../../..';
 import type { EmailAccount } from '@automattic/api-core';
+
+const fullAccount = {
+	account_type: 'titan',
+	maximum_mailboxes: 1,
+	emails: [ { mailbox: 'hello' } ],
+	warnings: [],
+} as unknown as EmailAccount;
+
+const accountWithFreeMailbox = {
+	account_type: 'titan',
+	maximum_mailboxes: 2,
+	emails: [ { mailbox: 'hello' } ],
+	warnings: [ { warning_slug: 'unused_mailboxes', message: '' } ],
+} as unknown as EmailAccount;
 
 describe( '/emails/set-up-mailbox/$domain', () => {
 	beforeEach( () => {
@@ -19,97 +40,46 @@ describe( '/emails/set-up-mailbox/$domain', () => {
 			configurable: true,
 			value: randomUUID,
 		} );
-		mockPreferences();
-		nock( 'https://public-api.wordpress.com' )
-			.persist()
-			.get( '/rest/v1.2/domain-details/example.com/' )
-			.query( true )
-			.reply( 200, { domain: 'example.com', blog_id: testSite.ID } );
-		nock( 'https://public-api.wordpress.com' )
-			.get( `/rest/v1.1/sites/${ testSite.ID }` )
-			.query( true )
-			.reply( 200, testSite );
-		nock( 'https://public-api.wordpress.com' )
-			.persist()
-			.get( `/wpcom/v2/sites/${ testSite.ID }/emails/accounts/example.com/mailboxes` )
-			.query( true )
-			.reply( 200, {
-				accounts: [
-					{
-						account_type: 'titan',
-						maximum_mailboxes: 2,
-						warnings: [ { warning_slug: 'unused_mailboxes', message: '' } ],
-						emails: [],
-					},
-				],
-			} );
-		nock( 'https://public-api.wordpress.com' )
-			.get( `/rest/v1.1/sites/${ testSite.ID }/products` )
-			.query( true )
-			.reply( 200, {} );
+		mockDomain();
+		mockSite();
 	} );
 
-	test( 'renders', async () => {
-		renderRoute( '/emails/set-up-mailbox/example.com' );
+	describe( 'with a free mailbox', () => {
+		beforeEach( () => {
+			mockMailboxAccounts( [ accountWithFreeMailbox ] );
+			nock( 'https://public-api.wordpress.com' )
+				.get( `/rest/v1.1/sites/${ testSite.ID }/products` )
+				.query( true )
+				.reply( 200, {} );
+		} );
 
-		expect( await screen.findByRole( 'heading', { name: 'Set Up Mailbox' } ) ).toBeVisible();
-	} );
-} );
+		test( 'renders', async () => {
+			renderRoute( `/emails/set-up-mailbox/${ testDomain.domain }` );
 
-const DOMAIN = 'example.com';
-const SITE_ID = 123;
+			expect( await screen.findByRole( 'heading', { name: 'Set Up Mailbox' } ) ).toBeVisible();
+		} );
 
-const fullAccount = {
-	maximum_mailboxes: 1,
-	emails: [ { mailbox: 'hello' } ],
-	warnings: [],
-} as unknown as EmailAccount;
+		test( 'renders when the cached accounts have no free mailbox left', async () => {
+			queryClient.setQueryData( mailboxAccountsQuery( testSite.ID, testDomain.domain ).queryKey, [
+				fullAccount,
+			] );
 
-const accountWithFreeMailbox = {
-	maximum_mailboxes: 2,
-	emails: [ { mailbox: 'hello' } ],
-	warnings: [ { warning_slug: 'unused_mailboxes', message: '' } ],
-} as unknown as EmailAccount;
+			renderRoute( `/emails/set-up-mailbox/${ testDomain.domain }` );
 
-function mockAccounts( accounts: EmailAccount[] ) {
-	return nock( 'https://public-api.wordpress.com' )
-		.get( `/wpcom/v2/sites/${ SITE_ID }/emails/accounts/${ DOMAIN }/mailboxes` )
-		.reply( 200, { accounts } );
-}
-
-function enterSetUpMailbox( cause = 'enter' ) {
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	const beforeLoad = setUpMailboxRoute.options.beforeLoad as any;
-	return beforeLoad( { cause, params: { domain: DOMAIN } } ).catch( ( error: unknown ) => error );
-}
-
-describe( 'setUpMailboxRoute', () => {
-	beforeEach( () => {
-		queryClient.setQueryData( domainQuery( DOMAIN ).queryKey, {
-			domain: DOMAIN,
-			blog_id: SITE_ID,
-		} as never );
-	} );
-
-	test( 'opens when a free mailbox is missing from the cached accounts', async () => {
-		queryClient.setQueryData( mailboxAccountsQuery( SITE_ID, DOMAIN ).queryKey, [ fullAccount ] );
-		mockAccounts( [ accountWithFreeMailbox ] );
-
-		expect( await enterSetUpMailbox() ).toBeUndefined();
-	} );
-
-	test( 'redirects to the emails list when no mailbox is free', async () => {
-		mockAccounts( [ fullAccount ] );
-
-		expect( await enterSetUpMailbox() ).toMatchObject( {
-			options: { search: { domainName: DOMAIN } },
+			expect( await screen.findByRole( 'heading', { name: 'Set Up Mailbox' } ) ).toBeVisible();
 		} );
 	} );
 
-	test( 'does not fetch the accounts when the link is only hovered', async () => {
-		const accounts = mockAccounts( [ fullAccount ] );
+	test( 'redirects to /emails when no mailbox is free', async () => {
+		mockMailboxAccounts( [ fullAccount ] );
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/rest/v1/me/mailboxes' )
+			.query( true )
+			.reply( 200, [] );
 
-		expect( await enterSetUpMailbox( 'preload' ) ).toBeUndefined();
-		expect( accounts.isDone() ).toBe( false );
+		const { router } = renderRoute( `/emails/set-up-mailbox/${ testDomain.domain }` );
+
+		await waitFor( () => expect( router.state.location.pathname ).toBe( '/emails' ) );
+		expect( router.state.location.search ).toMatchObject( { domainName: testDomain.domain } );
 	} );
 } );

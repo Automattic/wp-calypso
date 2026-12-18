@@ -1,3 +1,5 @@
+import type { DomainLegalAgreement } from '../domain/types';
+
 export type DomainContactDetails = {
 	firstName?: string;
 	lastName?: string;
@@ -229,6 +231,7 @@ export interface WhoisDataEntry {
 	state: string;
 	type: WhoisType;
 	extra?: WhoisContactExtra;
+	legal_agreements?: DomainLegalAgreement[];
 }
 
 export interface WhoisEmailRecord {

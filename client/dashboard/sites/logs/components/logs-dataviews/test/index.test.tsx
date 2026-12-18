@@ -149,8 +149,8 @@ describe( 'SiteLogsDataViews', () => {
 
 		expect( await screen.findByText( 'Auto-refresh' ) ).toBeVisible();
 		// Also verify PHP logs content renders
-		expect( await screen.findByText( 'Hello', {}, { timeout: 5000 } ) ).toBeVisible();
-		expect( await screen.findByText( 'User', {}, { timeout: 5000 } ) ).toBeVisible();
+		expect( await screen.findByText( 'Hello' ) ).toBeVisible();
+		expect( await screen.findByText( 'User' ) ).toBeVisible();
 	} );
 
 	test( 'renders Server logs', async () => {
@@ -171,8 +171,8 @@ describe( 'SiteLogsDataViews', () => {
 
 		expect( await screen.findByText( 'Auto-refresh' ) ).toBeVisible();
 		// Also verify Server logs content renders
-		expect( await screen.findByText( 'GET', {}, { timeout: 5000 } ) ).toBeVisible();
-		expect( await screen.findByText( '/index', {}, { timeout: 5000 } ) ).toBeVisible();
+		expect( await screen.findByText( 'GET' ) ).toBeVisible();
+		expect( await screen.findByText( '/index' ) ).toBeVisible();
 	} );
 
 	// If the parent blocks auto-refresh via onAutoRefreshRequest, the toggle click should be ignored and no analytics event emitted.
@@ -221,7 +221,7 @@ describe( 'SiteLogsDataViews', () => {
 			{ queryClient: appQueryClient }
 		);
 
-		expect( await screen.findByText( '/index', {}, { timeout: 5000 } ) ).toBeVisible();
+		expect( await screen.findByText( '/index' ) ).toBeVisible();
 		const requestsBefore = requestedQueries.length;
 
 		await user.click( screen.getByRole( 'button', { name: 'Add filter' } ) );
@@ -273,7 +273,7 @@ describe( 'SiteLogsDataViews', () => {
 			{ queryClient: appQueryClient }
 		);
 
-		expect( await screen.findByText( '/index', {}, { timeout: 5000 } ) ).toBeVisible();
+		expect( await screen.findByText( '/index' ) ).toBeVisible();
 
 		await user.click( screen.getByRole( 'button', { name: 'Add filter' } ) );
 		await user.click( await screen.findByRole( 'menuitem', { name: 'Request URL' } ) );

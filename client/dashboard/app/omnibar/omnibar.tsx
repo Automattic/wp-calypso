@@ -119,7 +119,7 @@ function ConnectedOmnibar( {
 			stats: createStatsSparklineNodeBuilder( { siteId, resolveHref } ),
 			'launch-site': launchSiteNodeBuilder,
 			...( supports.commandPalette ? {} : { 'command-palette': () => null } ),
-			reader: supports.reader ? createReaderNodeBuilder( { sectionGroup } ) : () => null,
+			reader: createReaderNodeBuilder( { sectionGroup } ),
 			'help-center': supports.help ? helpCenterNodeBuilder : () => null,
 			notes: supports.notifications ? notificationsNodeBuilder : () => null,
 			'my-wpcom-account': createWpcomAccountNodeBuilder(),

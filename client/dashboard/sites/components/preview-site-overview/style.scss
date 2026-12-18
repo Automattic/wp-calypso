@@ -1,0 +1,277 @@
+@import '@wordpress/base-styles/colors';
+@import '@wordpress/base-styles/breakpoints';
+@import '@wordpress/base-styles/mixins';
+@import '@wordpress/base-styles/variables';
+
+.preview-site-overview {
+	overflow: hidden;
+}
+
+.preview-site-overview__launch {
+	padding: $grid-unit-30;
+
+	@include break-medium {
+		padding: $grid-unit-60;
+	}
+}
+
+.preview-site-overview__media {
+	justify-content: center;
+	min-width: 0;
+	padding: $grid-unit-50;
+	background: color-mix( in srgb, var( --wp-admin-theme-color ) 4%, transparent );
+}
+
+.preview-site-overview__window {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	min-width: 0;
+	overflow: hidden;
+	border-radius: $radius-large;
+	box-shadow: $elevation-large;
+	background: var( --wpds-color-background-surface-neutral-strong );
+}
+
+// Who can see the preview, and Share, in a line above the window. Share's own padding hangs past
+// the window's edge, so its icon and label line up with it, as the text does on the left.
+.preview-site-overview__window-bar {
+	justify-content: space-between;
+}
+
+.preview-site-overview__window-notice.preview-site-overview__window-notice {
+	flex: 1;
+	min-width: 0;
+	font-size: 13px;
+	line-height: 20px;
+	color: var( --wpds-color-foreground-content-neutral );
+}
+
+.preview-site-overview__window-share.preview-site-overview__window-share {
+	flex: none;
+	margin-inline-end: -$grid-unit-10;
+}
+
+.preview-site-overview__share {
+	width: 320px;
+	padding: $grid-unit-20;
+}
+
+.preview-site-overview__window-viewport {
+	position: relative;
+	aspect-ratio: 1200 / 750;
+	overflow: hidden;
+}
+
+.preview-site-overview__window-viewport iframe {
+	position: absolute;
+	inset-block-start: 0;
+	inset-inline-start: 0;
+}
+
+.preview-site-overview__window-link {
+	position: absolute;
+	inset: 0;
+}
+
+// The cards under the hero: each fills its grid cell, with its words centered beside its picture,
+// and the picture moves under the words when the card is too narrow for both.
+.preview-site-overview__cards {
+	.dashboard-callout {
+		container-type: inline-size;
+	}
+
+	.dashboard-callout__h-container {
+		height: 100%;
+	}
+
+	.dashboard-callout__content {
+		justify-content: center;
+	}
+
+	.dashboard-callout__image {
+		flex-grow: 1.4;
+		min-height: 192px;
+	}
+
+	@container ( max-width: 440px ) {
+		.dashboard-callout__h-container {
+			flex-direction: column;
+		}
+
+		.dashboard-callout__image {
+			flex: 0 0 192px;
+		}
+	}
+}
+
+// What the free domain saves, picked out of the muted sentence around it.
+.preview-site-overview__saving {
+	font-weight: 500;
+	color: var( --dashboard__text-color );
+}
+
+// A request and its answer, laid out like a chat, filling the Callout's image slot.
+.preview-site-overview__chat {
+	display: flex;
+	flex-direction: column;
+	gap: $grid-unit-15;
+	justify-content: center;
+	box-sizing: border-box;
+	height: 100%;
+	padding: $grid-unit-30;
+	background: color-mix(
+		in srgb,
+		var( --wpds-color-foreground-content-neutral ) 7%,
+		var( --wpds-color-background-surface-neutral-strong )
+	);
+
+	// The Callout stretches a lone image over its slot with a rule as specific as a class and an
+	// element, so this logo needs more than that to keep its own size whichever stylesheet loads last.
+	.preview-site-overview__avatar img {
+		position: static;
+		width: 18px;
+		height: 18px;
+		object-fit: contain;
+	}
+}
+
+.preview-site-overview__bubble {
+	max-width: 80%;
+	margin: 0;
+	padding: $grid-unit-10 $grid-unit-15;
+	border-radius: $radius-large;
+	background: var( --wpds-color-background-surface-neutral-strong );
+	font-size: 13px;
+	line-height: 20px;
+	color: var( --dashboard__text-color );
+
+	// Only the owner's message sits in a bubble: the tool answers in plain text, as chat apps do.
+	&:not( .is-user ) {
+		padding-inline: 0;
+		background: none;
+	}
+
+	&.is-user {
+		align-self: flex-end;
+	}
+
+	strong {
+		font-weight: 500;
+	}
+}
+
+.preview-site-overview__reply {
+	display: flex;
+	gap: $grid-unit-15;
+	align-items: center;
+}
+
+.preview-site-overview__avatar {
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	border-radius: $radius-round;
+	background: var( --wpds-color-background-surface-neutral-strong );
+	animation: preview-site-overview-swap 0.3s ease-out;
+
+	@media ( prefers-reduced-motion: reduce ) {
+		animation: none;
+	}
+}
+
+@keyframes preview-site-overview-swap {
+	from {
+		opacity: 0;
+	}
+}
+
+.preview-site-overview__ask-ai-toggle.preview-site-overview__ask-ai-toggle {
+	gap: $grid-unit-10;
+}
+
+// Each logo on a white disc, overlapping the one before it.
+.preview-site-overview__ask-ai-logos {
+	display: inline-flex;
+	margin-inline-end: $grid-unit-05;
+
+	img {
+		box-sizing: border-box;
+		width: 24px;
+		height: 24px;
+		padding: 4px;
+		border-radius: 50%;
+		background: $white;
+		box-shadow: 0 0 0 1.5px var( --wpds-color-background-surface-neutral-strong ), 0 0 0 2.5px var( --dashboard-surface__border-color );
+		object-fit: contain;
+
+		& + img {
+			margin-inline-start: -8px;
+		}
+	}
+}
+
+// The menu: a short list of the tools, one row each.
+.preview-site-overview__ask-ai-list {
+	min-width: 200px;
+	margin: 0;
+	padding: $grid-unit-05;
+	list-style: none;
+}
+
+.preview-site-overview__ask-ai-item {
+	display: flex;
+	gap: $grid-unit-10;
+	align-items: center;
+	width: 100%;
+	padding: $grid-unit-05 $grid-unit-10;
+	border: 0;
+	border-radius: $radius-small;
+	background: none;
+	font: inherit;
+	font-size: 13px;
+	line-height: 24px;
+	text-align: start;
+	white-space: nowrap;
+	color: var( --wpds-color-foreground-content-neutral );
+	cursor: pointer;
+
+	img,
+	svg {
+		flex: none;
+		width: 20px;
+		height: 20px;
+		object-fit: contain;
+		fill: currentColor;
+	}
+
+	&:hover {
+		background: color-mix( in srgb, var( --wpds-color-foreground-content-neutral ) 6%, transparent );
+	}
+
+	&:focus-visible {
+		outline: var( --wp-admin-border-width-focus ) solid var( --wp-admin-theme-color );
+		outline-offset: -2px;
+	}
+}
+
+.preview-site-overview__ask-ai-divider {
+	margin: $grid-unit-05 $grid-unit-10;
+	border-block-start: 1px solid var( --dashboard-surface__border-color );
+}
+
+// The tools that take pasted instructions, small and quiet at the end of the Copy row.
+.preview-site-overview__ask-ai-paste-logos {
+	display: flex;
+	gap: $grid-unit-05;
+	margin-inline-start: auto;
+	padding-inline-start: $grid-unit-20;
+
+	.preview-site-overview__ask-ai-item & img {
+		width: 16px;
+		height: 16px;
+	}
+}

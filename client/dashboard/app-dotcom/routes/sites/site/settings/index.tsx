@@ -1,8 +1,8 @@
 import { siteBySlugQuery, siteSettingsQuery } from '@automattic/api-queries';
 import { isEnabled } from '@automattic/calypso-config';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { PerformanceTrackerStop } from '../../../../../app/performance-tracking';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
@@ -33,9 +33,8 @@ import SiteVisibilitySettingsSummary from '../../../../../sites/visibility/compo
 import WebApplicationFirewallSettingsSummary from '../../../../../sites/web-application-firewall/components/web-application-firewall-summary';
 import WordPressSettingsSummary from '../../../../../sites/wordpress-version/components/wordpress-version-summary';
 import WpcomLoginSettingsSummary from '../../../../../sites/wpcom-login/components/wpcom-login-summary';
-import type { SiteSettings } from '@automattic/api-core';
 
-export default function SiteSettings( { siteSlug }: { siteSlug: string } ) {
+export default function SiteSettingsScreen( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { data: settings } = useSuspenseQuery( siteSettingsQuery( site.ID ) );
 	const siteTypeSupports = getSiteTypeFeatureSupports( site );
@@ -53,7 +52,7 @@ export default function SiteSettings( { siteSlug }: { siteSlug: string } ) {
 			notices={ <SitesNoticeArbiter /> }
 		>
 			{ siteTypeSupports.settingsGeneral && (
-				<VStack spacing={ 3 }>
+				<Stack direction="column" gap="md">
 					<SectionHeader title={ __( 'General' ) } level={ 3 } />
 					<SummaryButtonList>
 						{ siteTypeSupports.settingsGeneralDotcomSiteVisibility ? (
@@ -70,10 +69,10 @@ export default function SiteSettings( { siteSlug }: { siteSlug: string } ) {
 						<HundredYearPlanSettingsSummary site={ site } settings={ settings } />
 						<PlanSettingsSummary site={ site } />
 					</SummaryButtonList>
-				</VStack>
+				</Stack>
 			) }
 			{ siteTypeSupports.settingsServer && (
-				<VStack spacing={ 3 }>
+				<Stack direction="column" gap="md">
 					<SectionHeader title={ __( 'Server' ) } level={ 3 } />
 					<SummaryButtonList>
 						<WordPressSettingsSummary site={ site } />
@@ -87,17 +86,17 @@ export default function SiteSettings( { siteSlug }: { siteSlug: string } ) {
 						<CachingSettingsSummary site={ site } />
 						{ canViewApm ? <ApmSettingsSummary site={ site } /> : null }
 					</SummaryButtonList>
-				</VStack>
+				</Stack>
 			) }
 			{ siteTypeSupports.settingsSecurity && (
-				<VStack spacing={ 3 }>
+				<Stack direction="column" gap="md">
 					<SectionHeader title={ __( 'Security' ) } level={ 3 } />
 					<SummaryButtonList>
 						<WebApplicationFirewallSettingsSummary site={ site } />
 						<WpcomLoginSettingsSummary site={ site } />
 						<DefensiveModeSettingsSummary site={ site } />
 					</SummaryButtonList>
-				</VStack>
+				</Stack>
 			) }
 			<SiteActions site={ site } />
 			<DangerZone site={ site } />

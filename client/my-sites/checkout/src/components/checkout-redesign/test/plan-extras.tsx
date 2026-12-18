@@ -1,0 +1,91 @@
+/**
+ * @vitest-environment jsdom
+ */
+import { productsQuery } from '@automattic/api-queries';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen } from '@testing-library/react';
+import { planWithoutDomain } from '../../../test/util';
+import { getPlanExtras, getYearlyPrice, PlanExtras } from '../cart-cards/plan-extras';
+import type { Product } from '@automattic/api-core';
+
+const PRICES: Record< string, number > = {
+	jetpack_scan: 11940,
+	jetpack_anti_spam: 11940,
+	jetpack_stats_yearly: 10000,
+};
+const getProducts = ( currency = 'USD' ) =>
+	Object.fromEntries(
+		Object.entries( PRICES ).map( ( [ slug, cost ] ) => [
+			slug,
+			{ product_slug: slug, cost_smallest_unit: cost, currency_code: currency } as Product,
+		] )
+	);
+
+function renderExtras( products: Record< string, Product >, changes = {} ) {
+	const client = new QueryClient( {
+		defaultOptions: { queries: { staleTime: Infinity, retry: false } },
+	} );
+	client.setQueryData( productsQuery( 'jetpack' ).queryKey, products );
+	const product = {
+		...planWithoutDomain,
+		currency: 'USD',
+		months_per_bill_period: 12,
+		...changes,
+	};
+	return render(
+		<QueryClientProvider client={ client }>
+			<PlanExtras product={ product } />
+		</QueryClientProvider>
+	);
+}
+
+describe( 'getYearlyPrice', () => {
+	it( 'has no price in another currency, or without the product', () => {
+		expect( getYearlyPrice( 'security', 'USD', getProducts() ) ).toBe( 11940 );
+		expect( getYearlyPrice( 'security', 'EUR', getProducts() ) ).toBeNull();
+		expect( getYearlyPrice( 'backups', 'USD', getProducts() ) ).toBeNull();
+	} );
+} );
+
+describe( 'getPlanExtras', () => {
+	it( 'lists backups only on the plans the pricing page is clear about', () => {
+		expect( getPlanExtras( 'personal-bundle-3y' ) ).not.toContain( 'backups' );
+		expect( getPlanExtras( 'value_bundle' ) ).not.toContain( 'backups' );
+		expect( getPlanExtras( 'business-bundle' ) ).toContain( 'backups' );
+		expect( getPlanExtras( 'ecommerce-bundle' ) ).toContain( 'backups' );
+	} );
+} );
+
+describe( 'PlanExtras', () => {
+	it( 'shows each price by the year', () => {
+		renderExtras( getProducts() );
+		expect( screen.getAllByRole( 'listitem' ) ).toHaveLength( 2 );
+		expect( screen.getAllByText( '$119.40/yr' ) ).toHaveLength( 2 );
+	} );
+
+	it.each( [
+		[ 1, '$9.95/mo' ],
+		[ 24, '$238.80' ],
+		[ 36, '$358.20' ],
+	] )( 'prices %i months at the yearly price', ( months, price ) => {
+		renderExtras( getProducts(), { months_per_bill_period: months } );
+		expect( screen.getAllByText( price ) ).toHaveLength( 2 );
+	} );
+
+	it( 'lists premium support as included', () => {
+		renderExtras( getProducts(), { product_slug: 'value_bundle' } );
+		expect( screen.getByText( 'Premium support' ).closest( 'li' ) ).toHaveTextContent(
+			/^Premium supportIncluded$/
+		);
+		expect( screen.getByText( '$100/yr' ) ).toBeInTheDocument();
+	} );
+
+	it( 'shows nothing when a price is missing or in another currency', () => {
+		const { jetpack_anti_spam: _antiSpam, ...withoutAntiSpam } = getProducts();
+		for ( const products of [ withoutAntiSpam, getProducts( 'EUR' ) ] ) {
+			const { container, unmount } = renderExtras( products );
+			expect( container ).toBeEmptyDOMElement();
+			unmount();
+		}
+	} );
+} );

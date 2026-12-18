@@ -3,12 +3,10 @@
  */
 
 import { waitFor } from '@testing-library/react';
-import { mockUserSettings, renderRoute } from '../../../../../test-utils/render-route';
+import { renderRoute } from '../../../../../test-utils/render-route';
 
 describe( '/me/get-apps', () => {
 	test( 'redirects to the apps landing page', async () => {
-		mockUserSettings();
-
 		const { router } = renderRoute( '/me/get-apps' );
 		vi.spyOn( router, 'navigate' ).mockResolvedValue();
 

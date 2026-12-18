@@ -63,6 +63,7 @@ import { decodeEntities } from 'calypso/lib/formatting';
 import { PerformanceTrackerStop } from 'calypso/lib/performance-tracking';
 import ActivationModal from 'calypso/my-sites/themes/activation-modal';
 import {
+	canTryTheme,
 	localizeThemesPath,
 	shouldEnableThemesColorScheme,
 	shouldSelectSite,
@@ -73,7 +74,6 @@ import ThemePreview from 'calypso/my-sites/themes/theme-preview';
 import { useSelector } from 'calypso/state';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import { getCurrentUserSiteCount, isUserLoggedIn } from 'calypso/state/current-user/selectors';
-import { hasDashboardOptIn } from 'calypso/state/dashboard/selectors';
 import { successNotice, errorNotice } from 'calypso/state/notices/actions';
 import { getProductsList } from 'calypso/state/products-list/selectors';
 import { canCurrentUser } from 'calypso/state/selectors/can-current-user';
@@ -1334,6 +1334,14 @@ class ThemeSheet extends Component {
 				}
 				<ThemeSiteSelectorModal
 					isOpen={ this.state.isSiteSelectorModalVisible }
+					newSiteTheme={
+						! this.props.retired && canTryTheme( this.props.stylesheet, this.props.themeTier?.slug )
+							? this.props.themeId
+							: undefined
+					}
+					newSiteThemeName={ this.props.name }
+					newSiteStyleVariation={ this.getSelectedStyleVariation()?.slug }
+					onTrack={ this.props.recordTracksEvent }
 					onClose={ ( args ) => {
 						this.setState( { isSiteSelectorModalVisible: false } );
 
@@ -1583,7 +1591,6 @@ export default connect(
 			isThemesColorSchemeEnabled: shouldEnableThemesColorScheme( {
 				isSiteRoute,
 				isLoggedIn,
-				dashboardOptIn: hasDashboardOptIn( state ),
 			} ),
 			siteCount: getCurrentUserSiteCount( state ),
 			isActive: isThemeActive( state, themeId, siteId ),

@@ -1,22 +1,45 @@
 import { DomainSubtype, DomainStatus } from '@automattic/api-core';
 import { userPurchasesQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import { __experimentalVStack as VStack } from '@wordpress/components';
+import { dateI18n } from '@wordpress/date';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useAnalytics } from '../../../../app/analytics';
-import { purchaseSettingsRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
+import { billingPurchaseRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
 import RouterLink from '../../../../components/router-link';
 import { Text } from '../../../../components/text';
+import { useSiteIsPreview } from '../../../../hooks/use-site-is-preview';
 import { canEnableAutoRenew, needsPaymentMethodToAutoRenew } from '../../../../utils/domain';
-import type { DomainSummary } from '@automattic/api-core';
+import type { DomainSummary, Site } from '@automattic/api-core';
+
+function DefaultAddressExpiry( { site }: { site: Site } ) {
+	const { isLoading, isPreview, expiresAt } = useSiteIsPreview( site );
+	let label = '-';
+
+	if ( ! isLoading ) {
+		label =
+			isPreview && expiresAt
+				? sprintf(
+						/* translators: %s is the date the preview site expires, e.g. September 4, 2026. */
+						__( 'Expires on %s' ),
+						dateI18n( 'F j, Y', expiresAt )
+					)
+				: __( 'Free forever' );
+	}
+
+	// Keep the span mounted while loading to avoid a Google Translate crash (react/react#11538).
+	return <span>{ label }</span>;
+}
 
 export const DomainExpiryField = ( {
 	inOverview,
 	domain,
+	site,
 	value,
 }: {
 	inOverview: boolean;
 	domain: DomainSummary;
+	site?: Site;
 	value: string;
 } ) => {
 	const { recordTracksEvent } = useAnalytics();
@@ -38,7 +61,7 @@ export const DomainExpiryField = ( {
 		// Wrapping span are a work around to an issue where Google Translate crashes the page.
 		// A known React issue: react/react#11538
 		if ( domain.subtype.id === DomainSubtype.DEFAULT_ADDRESS ) {
-			return <span>{ __( 'Free forever' ) }</span>;
+			return site ? <DefaultAddressExpiry site={ site } /> : <span>{ __( 'Free forever' ) }</span>;
 		}
 		return <span>-</span>;
 	}
@@ -51,7 +74,7 @@ export const DomainExpiryField = ( {
 		? autoRenewOnLabel
 		: canEnableAutoRenew( domain ) && (
 				<RouterLink
-					to={ purchaseSettingsRoute.fullPath }
+					to={ billingPurchaseRoute.fullPath }
 					params={ { purchaseId: domain.subscription_id } }
 					onClick={ () =>
 						recordTracksEvent( 'calypso_dashboard_domains_turn_on_auto_renew_click', {
@@ -64,7 +87,7 @@ export const DomainExpiryField = ( {
 			);
 
 	return (
-		<VStack justify="flex-start" alignment="left" spacing={ 0 }>
+		<Stack direction="column" align="flex-start" justify="flex-start">
 			<Text intent={ domain.expired ? 'error' : undefined }>
 				{ domain.expired
 					? sprintf(
@@ -75,6 +98,6 @@ export const DomainExpiryField = ( {
 					: value }
 			</Text>
 			{ ! domain.expired && renewLabel && <Text variant="muted">{ renewLabel }</Text> }
-		</VStack>
+		</Stack>
 	);
 };

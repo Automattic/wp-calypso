@@ -1,6 +1,7 @@
 import config from '@automattic/calypso-config';
 import page from '@automattic/calypso-router';
 import { getUrlParts } from '@automattic/calypso-url';
+import { setUpPendingSocialLink } from 'calypso/blocks/login/utils/pending-social-link';
 import { takeSocialConnectHandoff } from 'calypso/lib/login/social-connect-handoff-storage';
 import { isGravPoweredOAuth2Client } from 'calypso/lib/oauth2-clients';
 import { DesktopLoginStart, DesktopLoginFinalize } from 'calypso/login/desktop-login';
@@ -24,6 +25,12 @@ const enhanceContextWithLogin = ( context ) => {
 		query,
 		isServerSide,
 	} = context;
+
+	// Brings back a focused social link (Claude) that a login through another site (Apple, GitHub)
+	// took out of the page. Runs before the handoff below, so that a handed-off link is stored too.
+	if ( ! isServerSide ) {
+		setUpPendingSocialLink( context.store, path );
+	}
 
 	// Process a social login handoff from /start/user.
 	const handoff = isServerSide ? null : takeSocialConnectHandoff();
@@ -213,7 +220,9 @@ export function magicLoginUse( context, next ) {
 
 	const previousQuery = context.state || {};
 
-	const { client_id, email, redirect_to, path, token, transition: isTransition } = previousQuery;
+	const { client_id, redirect_to, path, token, transition: isTransition } = previousQuery;
+	// A whitespace-only address would pass the forms' missing-email check and be sent to the server.
+	const email = typeof previousQuery.email === 'string' ? previousQuery.email.trim() : undefined;
 
 	let activate = '';
 	try {

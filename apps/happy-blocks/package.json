@@ -30,7 +30,7 @@
 		"@automattic/color-studio": "^4.1.0",
 		"@automattic/components": "workspace:^",
 		"@automattic/i18n-utils": "workspace:^",
-		"@automattic/number-formatters": "^1.4.1",
+		"@automattic/number-formatters": "^1.4.2",
 		"@automattic/typography": "workspace:^",
 		"@automattic/wp-oxc-makepot": "workspace:^",
 		"@automattic/wpcom-template-parts": "workspace:^",
@@ -59,7 +59,7 @@
 		"@testing-library/react": "^16.3.3",
 		"@wordpress/readable-js-assets-webpack-plugin": "catalog:",
 		"copy-webpack-plugin": "^14.0.0",
-		"postcss": "^8.5.34",
+		"postcss": "^8.5.35",
 		"webpack": "^5.113.0"
 	}
 }

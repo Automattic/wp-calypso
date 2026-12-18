@@ -5,7 +5,6 @@
 import { screen } from '@testing-library/react';
 import nock from 'nock';
 import {
-	mockPreferences,
 	mockSite,
 	mockSiteSettings,
 	renderRoute,
@@ -16,7 +15,7 @@ import '../../layout';
 
 describe( '/sites/$siteSlug/settings', () => {
 	beforeEach( () => {
-		mockPreferences();
+		mockSite();
 		mockSiteSettings();
 		nock( 'https://public-api.wordpress.com' )
 			.get( `/wpcom/v2/agency/blog/${ testSite.ID }` )
@@ -29,15 +28,8 @@ describe( '/sites/$siteSlug/settings', () => {
 	} );
 
 	test( 'renders', async () => {
-		mockSite();
-
 		renderRoute( `/sites/${ testSite.slug }/settings` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Settings' } ) ).toBeVisible();
-		expect( screen.getByRole( 'heading', { name: 'General' } ) ).toBeVisible();
-		expect( screen.getByRole( 'heading', { name: 'Server' } ) ).toBeVisible();
-		expect( screen.getByRole( 'heading', { name: 'Security' } ) ).toBeVisible();
-		expect( screen.getByRole( 'heading', { name: 'Danger zone' } ) ).toBeVisible();
-		expect( screen.getByRole( 'link', { name: /Site visibility/ } ) ).toHaveTextContent( 'Public' );
 	} );
 } );

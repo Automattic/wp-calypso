@@ -13,6 +13,8 @@ import {
 	AppleLoginButton,
 	GithubSocialButton,
 	PayPalSocialButton,
+	ChatGPTSocialButton,
+	ClaudeSocialButton,
 	UsernameOrEmailButton,
 } from 'calypso/components/social-buttons';
 import { saveEmailTrackingConsentForSocialLogin } from 'calypso/lib/signup/email-tracking-consent';
@@ -35,6 +37,8 @@ class SocialSignupForm extends Component {
 		shouldShowEmailButton: PropTypes.bool,
 		allowedSocialServices: PropTypes.arrayOf( PropTypes.string ),
 		showEnvelopeIcon: PropTypes.bool,
+		hideClaude: PropTypes.bool,
+		hideChatGPT: PropTypes.bool,
 	};
 
 	static defaultProps = {
@@ -96,6 +100,8 @@ class SocialSignupForm extends Component {
 			isSocialFirst,
 			shouldShowEmailButton,
 			showEnvelopeIcon,
+			hideClaude,
+			hideChatGPT,
 		} = this.props;
 
 		return [
@@ -120,6 +126,30 @@ class SocialSignupForm extends Component {
 						onClick={ this.trackSignupAndRememberRedirect }
 						socialServiceResponse={ socialServiceResponse }
 						queryString={ isWpccFlow( flowName ) ? window?.location?.search?.slice( 1 ) : '' }
+					/>
+				),
+			},
+			{
+				service: 'claude',
+				enabled: config.isEnabled( 'sign-in-with-claude' ) && ! hideClaude,
+				button: (
+					<ClaudeSocialButton
+						key="social-signup-button-claude"
+						responseHandler={ this.handleSignup }
+						onClick={ this.trackSignupAndRememberRedirect }
+						socialServiceResponse={ socialServiceResponse }
+					/>
+				),
+			},
+			{
+				service: 'chatgpt',
+				enabled: config.isEnabled( 'sign-in-with-chatgpt' ) && ! hideChatGPT,
+				button: (
+					<ChatGPTSocialButton
+						key="social-signup-button-chatgpt"
+						responseHandler={ this.handleSignup }
+						onClick={ this.trackSignupAndRememberRedirect }
+						socialServiceResponse={ socialServiceResponse }
 					/>
 				),
 			},

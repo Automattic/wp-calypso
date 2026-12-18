@@ -1,0 +1,125 @@
+import {
+	activeAgencyQuery,
+	agencyAnnouncementsQuery,
+	agencyProductsQuery,
+	queryClient,
+	rawUserPreferencesQuery,
+	referralsQuery,
+	wooCountryRegionsQuery,
+} from '@automattic/api-queries';
+import { createRoute, createLazyRoute } from '@tanstack/react-router';
+import { __ } from '@wordpress/i18n';
+import { agencyLicensesQuery } from '../../../agency/hosting/utils/wpcom-hosting';
+import { pressableLicensesQuery } from '../../../agency/pressable/utils/products';
+import { MARKETPLACE_HOSTING_REFER_SEGMENTS } from '../../../agency/utils/marketplace-paths';
+import { agencyRoute } from '../route';
+import type { HostingSection, ReferHostingType } from '../../../agency/utils/marketplace-paths';
+
+// `/hosting` – hosting plans an agency can buy or refer. Each host
+// has its own URL, as in the classic dashboard, so the section survives a refresh.
+export const hostingRoute = createRoute( {
+	staticData: { requiresAgencyCapability: 'a4a_read_marketplace' },
+	head: () => ( {
+		meta: [
+			{
+				title: __( 'Hosting' ),
+			},
+		],
+	} ),
+	getParentRoute: () => agencyRoute,
+	path: 'hosting',
+	loader: async () => {
+		const [ agency ] = await Promise.all( [
+			queryClient.ensureQueryData( activeAgencyQuery() ),
+			queryClient.ensureQueryData( rawUserPreferencesQuery() ),
+		] );
+		if ( agency?.id ) {
+			// The cart total counts the owned WordPress.com sites; warm that
+			// query without holding the page on every license the agency has.
+			queryClient.prefetchQuery( agencyLicensesQuery( agency.id ) );
+			// The referral toggle's commission badge only shows before the first
+			// referral, so the page doesn't wait for the full referrals list.
+			queryClient.prefetchQuery( referralsQuery( agency.id ) );
+			await Promise.all( [
+				queryClient.ensureQueryData( agencyProductsQuery( agency.id ) ),
+				queryClient.ensureQueryData( pressableLicensesQuery( agency.id ) ).catch( () => undefined ),
+				// Loaded up front so the promos don't push the page down when they arrive.
+				// They're optional, so a failure leaves them hidden, not the page.
+				queryClient
+					.ensureQueryData( agencyAnnouncementsQuery( agency.id ) )
+					.catch( () => undefined ),
+			] );
+		}
+	},
+} );
+
+// Host names aren't translated.
+const HOSTING_SECTION_TITLES: Record< HostingSection, string > = {
+	wpcom: 'WordPress.com',
+	pressable: 'Pressable',
+	vip: 'WordPress VIP',
+};
+
+const createMarketplaceHostingSectionRoute = ( section: HostingSection ) =>
+	createRoute( {
+		head: () => ( {
+			meta: [
+				{
+					title: HOSTING_SECTION_TITLES[ section ],
+				},
+			],
+		} ),
+		getParentRoute: () => hostingRoute,
+		path: section,
+	} ).lazy( () =>
+		import( '.' ).then( ( d ) =>
+			createLazyRoute( `hosting-${ section }` )( {
+				component: () => <d.default section={ section } />,
+			} )
+		)
+	);
+
+// `/hosting` – the hosts side by side, each leading to its own page.
+export const hostingIndexRoute = createRoute( {
+	getParentRoute: () => hostingRoute,
+	path: '/',
+} ).lazy( () =>
+	import( '.' ).then( ( d ) =>
+		createLazyRoute( 'hosting-index' )( {
+			component: () => <d.default />,
+		} )
+	)
+);
+
+export const hostingWpcomRoute = createMarketplaceHostingSectionRoute( 'wpcom' );
+export const hostingPressableRoute = createMarketplaceHostingSectionRoute( 'pressable' );
+export const hostingVipRoute = createMarketplaceHostingSectionRoute( 'vip' );
+
+// `/hosting/refer-*` – one shared form to refer a client to
+// WordPress VIP or to a Pressable Premium plan, as in the classic dashboard.
+const createReferHostingRoute = ( type: ReferHostingType, title: () => string ) =>
+	createRoute( {
+		head: () => ( {
+			meta: [
+				{
+					title: title(),
+				},
+			],
+		} ),
+		getParentRoute: () => hostingRoute,
+		path: MARKETPLACE_HOSTING_REFER_SEGMENTS[ type ],
+		loader: () => queryClient.ensureQueryData( wooCountryRegionsQuery() ),
+	} ).lazy( () =>
+		import( '../../../agency/refer-hosting/components/refer-hosting-form' ).then( ( d ) =>
+			createLazyRoute( `hosting-${ MARKETPLACE_HOSTING_REFER_SEGMENTS[ type ] }` )( {
+				component: () => <d.default type={ type } />,
+			} )
+		)
+	);
+
+export const hostingReferEnterpriseHostingRoute = createReferHostingRoute( 'enterprise', () =>
+	__( 'Refer Enterprise Hosting' )
+);
+export const hostingReferPressablePremiumPlanRoute = createReferHostingRoute( 'premium', () =>
+	__( 'Refer Premium Plan' )
+);

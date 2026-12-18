@@ -1,7 +1,6 @@
 import page from '@automattic/calypso-router';
 import { addQueryArgs } from '@wordpress/url';
 import { billingHistory } from 'calypso/me/purchases/paths';
-import SiteOwnerTransfer from 'calypso/sites/settings/administration/tools/transfer-site';
 import { AcceptSiteTransfer } from 'calypso/sites/settings/administration/tools/transfer-site/accept-site-transfer';
 import SiteTransferred from 'calypso/sites/settings/administration/tools/transfer-site/site-transferred';
 import DisconnectSite from './disconnect-site';
@@ -21,11 +20,6 @@ export function disconnectSiteConfirm( context, next ) {
 
 export function manageConnection( context, next ) {
 	context.primary = <ManageConnection />;
-	next();
-}
-
-export function startSiteOwnerTransfer( context, next ) {
-	context.primary = <SiteOwnerTransfer />;
 	next();
 }
 

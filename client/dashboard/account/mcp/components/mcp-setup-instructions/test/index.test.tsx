@@ -42,7 +42,7 @@ describe( '<McpSetupInstructions />', () => {
 
 		expect( screen.getByRole( 'link', { name: /WordPress plugin/ } ) ).toHaveAttribute(
 			'href',
-			'https://cursor.com/marketplace/wordpress'
+			'https://cursor.com/marketplace/wordpress/wordpress-com'
 		);
 		expect( screen.getByText( '/add-plugin wordpress-com' ) ).toBeVisible();
 	} );

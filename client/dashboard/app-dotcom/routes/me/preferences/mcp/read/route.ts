@@ -1,9 +1,9 @@
 import { queryClient, userSettingsQuery } from '@automattic/api-queries';
 import { createRoute, createLazyRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
-import { mcpRoute } from '../route';
+import { preferencesMcpRoute } from '../route';
 
-export const mcpReadRoute = createRoute( {
+export const preferencesMcpReadRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{
@@ -11,14 +11,14 @@ export const mcpReadRoute = createRoute( {
 			},
 		],
 	} ),
-	getParentRoute: () => mcpRoute,
+	getParentRoute: () => preferencesMcpRoute,
 	path: 'read',
 	loader: async () => {
 		await queryClient.ensureQueryData( userSettingsQuery() );
 	},
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'mcp-read' )( {
+		createLazyRoute( 'preferences-mcp-read' )( {
 			component: d.default,
 		} )
 	)

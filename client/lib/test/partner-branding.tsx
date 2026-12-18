@@ -1,3 +1,4 @@
+/// <reference types="vitest/jsdom" />
 /**
  * @vitest-environment jsdom
  */
@@ -42,13 +43,10 @@ vi.mock( '@automattic/calypso-config', () => {
 } );
 
 describe( 'partner-branding', () => {
-	const originalLocation = window.location;
+	const originalUrl = window.location.href;
 
 	function setLocation( hostname: string, search = '' ) {
-		Object.defineProperty( window, 'location', {
-			value: { hostname, search },
-			writable: true,
-		} );
+		jsdom.reconfigure( { url: `https://${ hostname }/${ search }` } );
 	}
 
 	beforeEach( () => {
@@ -63,10 +61,7 @@ describe( 'partner-branding', () => {
 	} );
 
 	afterEach( () => {
-		Object.defineProperty( window, 'location', {
-			value: originalLocation,
-			writable: true,
-		} );
+		jsdom.reconfigure( { url: originalUrl } );
 	} );
 
 	describe( 'getPartnerConfigFromCurrentDomain', () => {

@@ -14,7 +14,7 @@ import 'calypso/state/jetpack-connect/init';
  * @param  {string} userData.username Username
  * @param  {string} userData.password Password
  * @param  {string} userData.email    Email
- * @returns {Promise}                  Resolves to { username, bearerToken }
+ * @returns {Promise}                  Resolves to { username, bearerToken, createdAccount, email }
  */
 export function createAccount( userData ) {
 	return async ( dispatch ) => {
@@ -41,7 +41,12 @@ export function createAccount( userData ) {
 			)( data );
 
 			dispatch( recordTracksEvent( 'calypso_jpc_create_account_success' ) );
-			return { username: userData.username ?? username, bearerToken };
+			return {
+				username: userData.username ?? username,
+				bearerToken,
+				createdAccount: true,
+				email: userData.email,
+			};
 		} catch ( error ) {
 			dispatch(
 				recordTracksEvent( 'calypso_jpc_create_account_error', {

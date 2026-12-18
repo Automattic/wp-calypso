@@ -10,9 +10,9 @@ import type { ThunkDispatch } from 'redux-thunk';
 
 const MarkUnreadButton = ( { note, goBack }: { note: Note; goBack: () => void } ) => {
 	const dispatch = useDispatch< ThunkDispatch< unknown, unknown, UnknownAction > >();
-	const { client, isMarkAsUnreadEnabled } = useAppContext();
+	const { client, features } = useAppContext();
 
-	if ( ! isMarkAsUnreadEnabled ) {
+	if ( ! features.markAsUnread ) {
 		return null;
 	}
 

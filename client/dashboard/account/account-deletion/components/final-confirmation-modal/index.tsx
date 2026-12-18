@@ -1,11 +1,7 @@
-import {
-	Button,
-	Modal,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, Modal, __experimentalText as Text } from '@wordpress/components';
 import { DataForm, Field, useFormValidity } from '@wordpress/dataviews';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { ButtonStack } from '../../../../components/button-stack';
 
@@ -74,7 +70,7 @@ export default function FinalConfirmationModal( {
 			shouldCloseOnClickOutside={ ! isDeleting }
 		>
 			<form onSubmit={ handleSubmit }>
-				<VStack spacing={ 6 }>
+				<Stack direction="column" gap="xl">
 					<Text>
 						{ __(
 							'Please type your username in the field below to confirm. Your account will then be gone forever.'
@@ -108,7 +104,7 @@ export default function FinalConfirmationModal( {
 							{ isDeleting ? __( 'Deleting account…' ) : __( 'Delete account' ) }
 						</Button>
 					</ButtonStack>
-				</VStack>
+				</Stack>
 			</form>
 		</Modal>
 	);

@@ -22,7 +22,7 @@ const FALLBACK_PARAM = 'notifications_fallback';
 
 const NotificationsInbox = lazy( () => import( '@automattic/notifications/src/inbox' ) );
 
-export default function Notifications() {
+export default function NotificationsScreen() {
 	const navigate = useNavigate();
 	const { recordTracksEvent } = useAnalytics();
 	const locale = useLocale();
@@ -96,7 +96,7 @@ export default function Notifications() {
 							selectedNoteId={ noteId }
 							setSelectedNoteId={ setSelectedNoteId }
 							onViewSettings={ () => navigate( { to: '/me/notifications' } ) }
-							isMarkAsUnreadEnabled={ config.isEnabled( 'notifications/mark-as-unread' ) }
+							features={ { markAsUnread: config.isEnabled( 'notifications/mark-as-unread' ) } }
 							tracksSurface="dashboard_page"
 							onFirstLoad={ ( result ) => {
 								if ( ! isFallbackArrival ) {

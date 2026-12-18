@@ -1,8 +1,8 @@
 import { AutomatticLogo } from '@automattic/components/src/logos/automattic-logo';
 import { useLocation } from '@tanstack/react-router';
-import { __experimentalHStack as HStack } from '@wordpress/components';
 import { __, isRTL } from '@wordpress/i18n';
 import { chevronLeft, chevronRight } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import RouterLinkButton from '../../../components/router-link-button';
 import './style.scss';
 
@@ -27,11 +27,11 @@ export default function FullscreenPage( {
 } ) {
 	return (
 		<div className="agency-fullscreen-page">
-			<HStack
-				className="agency-fullscreen-page__top-bar"
+			<Stack
+				gap="xl"
+				align="center"
 				justify="flex-start"
-				spacing={ 6 }
-				expanded={ false }
+				className="agency-fullscreen-page__top-bar"
 			>
 				<AutomatticLogo width={ 183 } height={ 40 } />
 				<RouterLinkButton
@@ -41,7 +41,7 @@ export default function FullscreenPage( {
 				>
 					{ __( 'Back' ) }
 				</RouterLinkButton>
-			</HStack>
+			</Stack>
 			{ children }
 		</div>
 	);

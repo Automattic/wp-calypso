@@ -9,7 +9,6 @@ import {
 	Modal,
 	Icon,
 	__experimentalText as Text,
-	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
 	__experimentalHeading as Heading,
 	CheckboxControl,
@@ -20,7 +19,7 @@ import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, isRTL, sprintf } from '@wordpress/i18n';
 import { chevronRight, chevronLeft } from '@wordpress/icons';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useState, useCallback, useMemo } from 'react';
 import useRewindableActivityLogQuery from '../../../../../data/activity-log/use-rewindable-activity-log-query';
 import { SUCCESSFUL_BACKUP_ACTIVITIES } from '../../../../../lib/jetpack/backup-utils';
@@ -79,8 +78,8 @@ interface EnvironmentLabelProps {
 const EnvironmentLabel = ( { environmentType, siteTitle }: EnvironmentLabelProps ) => {
 	const isSmallViewport = useViewportMatch( 'medium', '<' );
 	return (
-		<VStack spacing={ 1 }>
-			<HStack spacing={ 2 }>
+		<Stack direction="column" gap="xs">
+			<Stack gap="sm" align="center" justify="space-between">
 				<Environment environmentType={ environmentType } />
 				{ siteTitle && ! isSmallViewport && (
 					<Text
@@ -95,8 +94,8 @@ const EnvironmentLabel = ( { environmentType, siteTitle }: EnvironmentLabelProps
 						{ siteTitle }
 					</Text>
 				) }
-			</HStack>
-		</VStack>
+			</Stack>
+		</Stack>
 	);
 };
 interface EnvironmentConfig {
@@ -414,15 +413,16 @@ function StagingSiteSyncModalInner( {
 						),
 					} ) }
 				</Text>
-				<HStack
-					spacing={ 4 }
-					alignment="left"
+				<Stack
+					gap="lg"
+					align="center"
+					justify="flex-start"
 					style={ { height: '40px', marginInlineStart: '-3px' } }
 				>
 					<EnvironmentLabel environmentType={ sourceEnvironment } siteTitle={ sourceSiteTitle } />
 					<DirectionArrow />
 					<EnvironmentLabel environmentType={ targetEnvironment } siteTitle={ targetSiteTitle } />
-				</HStack>
+				</Stack>
 				{ ! shouldDisableGranularSync && (
 					<>
 						<CardDivider />
@@ -435,7 +435,7 @@ function StagingSiteSyncModalInner( {
 				<VStack spacing={ 5 }>
 					{ shouldDisableGranularSync ? (
 						<Notice title={ __( 'All files, folders, and database will be synced' ) }>
-							<VStack spacing={ 2 }>
+							<Stack direction="column" gap="sm">
 								<Text as="p">
 									{ __(
 										'Selective sync is temporarily disabled. Selecting individual items to sync will be enabled automatically once your first backup is complete. Wait a few minutes or run a full sync in the meantime.'
@@ -459,14 +459,14 @@ function StagingSiteSyncModalInner( {
 										) }
 									</Text>
 								) }
-							</VStack>
+							</Stack>
 						</Notice>
 					) : (
-						<VStack spacing={ 0 }>
-							<HStack
-								spacing={ 2 }
+						<Stack direction="column">
+							<Stack
+								gap="sm"
+								align="center"
 								justify="space-between"
-								alignment="center"
 								style={ { padding: '4px 0', marginTop: '-8px' } }
 							>
 								<CheckboxControl
@@ -492,14 +492,14 @@ function StagingSiteSyncModalInner( {
 									__nextHasNoMarginBottom
 									aria-label={ __( 'Select files and folders to sync' ) }
 								/>
-							</HStack>
+							</Stack>
 
 							<div
 								hidden={ ! isFileBrowserVisible }
 								style={ { border: '1px solid #dcdcde', borderRadius: '2px', padding: '12px 24px' } }
 							>
-								<VStack spacing={ 4 }>
-									<HStack>
+								<Stack direction="column" gap="lg">
+									<Stack gap="sm" align="center" justify="space-between">
 										<FileBrowser
 											key={ rewindId }
 											rewindId={ rewindId }
@@ -507,9 +507,9 @@ function StagingSiteSyncModalInner( {
 											siteSlug={ querySiteSlug as string }
 											fileBrowserConfig={ fileBrowserConfig }
 										/>
-									</HStack>
+									</Stack>
 									{ displayBackupDate && (
-										<HStack alignment="left" spacing={ 1 }>
+										<Stack gap="xs" align="center" justify="flex-start">
 											<Text variant="muted">
 												{ createInterpolateElement(
 													__( 'Content from the latest backup: <date />.' ),
@@ -524,13 +524,14 @@ function StagingSiteSyncModalInner( {
 													{ __( 'Create new backup' ) }
 												</RouterLink>
 											</Text>
-										</HStack>
+										</Stack>
 									) }
-								</VStack>
+								</Stack>
 							</div>
-							<HStack
-								alignment="left"
-								spacing={ 2 }
+							<Stack
+								gap="sm"
+								align="center"
+								justify="flex-start"
 								style={ {
 									padding: '16px 0',
 									marginTop: isFileBrowserVisible ? '12px' : '0',
@@ -543,10 +544,10 @@ function StagingSiteSyncModalInner( {
 									checked={ hasWarning }
 									onChange={ handleDatabaseCheckboxChange }
 								/>
-							</HStack>
+							</Stack>
 							{ hasWarning && (
 								<Notice variant="warning" title={ __( 'Warning! Database will be overwritten' ) }>
-									<VStack spacing={ 2 }>
+									<Stack direction="column" gap="sm">
 										<Text as="p">
 											{ __(
 												'Selecting database option will overwrite the site database, including any posts, pages, products, or orders.'
@@ -570,10 +571,10 @@ function StagingSiteSyncModalInner( {
 												) }
 											</Text>
 										) }
-									</VStack>
+									</Stack>
 								</Notice>
 							) }
-						</VStack>
+						</Stack>
 					) }
 
 					{ showDomainConfirmation && (
@@ -593,8 +594,8 @@ function StagingSiteSyncModalInner( {
 							} }
 						/>
 					) }
-					<HStack>
-						<HStack>
+					<Stack gap="sm" align="center" justify="space-between">
+						<Stack gap="sm" align="center" justify="space-between">
 							<Text>
 								{ createInterpolateElement( syncConfig.learnMore, {
 									a: (
@@ -605,7 +606,7 @@ function StagingSiteSyncModalInner( {
 									),
 								} ) }
 							</Text>
-						</HStack>
+						</Stack>
 
 						<ButtonStack justify="flex-end">
 							<Button
@@ -626,7 +627,7 @@ function StagingSiteSyncModalInner( {
 								{ syncConfig.submit }
 							</Button>
 						</ButtonStack>
-					</HStack>
+					</Stack>
 				</VStack>
 			</VStack>
 		</Modal>

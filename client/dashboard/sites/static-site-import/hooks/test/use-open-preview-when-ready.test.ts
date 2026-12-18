@@ -26,7 +26,6 @@ describe( 'useOpenPreviewWhenReady', () => {
 	const unread: StaticSiteImportState = { status: 'moving' };
 	const finishedPreview: StaticSiteImportState = {
 		status: 'finished',
-		isPreview: true,
 		previewUrl: shareUrl,
 	};
 
@@ -67,7 +66,7 @@ describe( 'useOpenPreviewWhenReady', () => {
 		},
 		{
 			name: 'shows the Overview once a finished move turns out not to be a preview',
-			last: { status: 'finished', isPreview: false },
+			last: { status: 'finished' },
 			willOpen: false,
 		},
 	] as { name: string; last: StaticSiteImportState; willOpen: boolean }[] )(

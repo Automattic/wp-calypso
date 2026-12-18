@@ -2,15 +2,10 @@ import { HostingFeatures } from '@automattic/api-core';
 import { siteBySlugQuery, siteEdgeRulesQuery } from '@automattic/api-queries';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import {
-	Button,
-	__experimentalHStack as HStack,
-	__experimentalHeading as Heading,
-	__experimentalVStack as VStack,
-	Spinner,
-} from '@wordpress/components';
+import { Button, __experimentalHeading as Heading, Spinner } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { cloud } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { Fragment } from 'react';
 import { PerformanceTrackerStop } from '../../../../../app/performance-tracking';
 import { Card, CardBody, CardDivider, CardHeader } from '../../../../../components/card';
@@ -73,22 +68,22 @@ function EdgeRulesList( { site }: { site: Site } ) {
 		return groups.map( ( group ) => (
 			<Card key={ group.phase }>
 				<CardHeader>
-					<VStack spacing={ 1 }>
+					<Stack direction="column" gap="xs">
 						<Heading level={ 2 } size={ 15 } weight={ 500 }>
 							{ group.label }
 						</Heading>
 						<Text variant="muted">{ getPhaseDescription( group.phase ) }</Text>
-					</VStack>
+					</Stack>
 				</CardHeader>
 				<CardBody>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						{ group.rules.map( ( rule, index ) => (
 							<Fragment key={ rule.atomic_edge_rule_id }>
 								{ index > 0 && <CardDivider /> }
 								<RuleItem siteId={ site.ID } siteSlug={ site.slug } rule={ rule } />
 							</Fragment>
 						) ) }
-					</VStack>
+					</Stack>
 				</CardBody>
 			</Card>
 		) );
@@ -99,14 +94,14 @@ function EdgeRulesList( { site }: { site: Site } ) {
 			header={
 				<PageHeader
 					title={
-						<HStack as="span" spacing={ 2 } justify="flex-start" expanded={ false }>
+						<Stack gap="sm" align="center" justify="flex-start" render={ <span /> }>
 							<span>{ TITLE() }</span>
 							<UnreleasedBadge />
-						</HStack>
+						</Stack>
 					}
 					description={ DESCRIPTION() }
 					actions={
-						<HStack spacing={ 4 } justify="flex-end" expanded={ false }>
+						<Stack gap="lg" align="center" justify="flex-end">
 							{ quota && (
 								<Text id="edge-rules-quota" variant="muted">
 									{ sprintf(
@@ -127,7 +122,7 @@ function EdgeRulesList( { site }: { site: Site } ) {
 							>
 								{ __( 'Add rule' ) }
 							</Button>
-						</HStack>
+						</Stack>
 					}
 				/>
 			}
@@ -142,7 +137,7 @@ function EdgeRulesList( { site }: { site: Site } ) {
 	);
 }
 
-export default function EdgeRules( { siteSlug }: { siteSlug: string } ) {
+export default function SiteEdgeRulesScreen( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 
 	return (

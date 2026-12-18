@@ -17,7 +17,7 @@
 	"sideEffects": false,
 	"scripts": {
 		"clean": "tsc --build ./tsconfig.json ./tsconfig-cjs.json --clean && rm -rf dist",
-		"build": "tsc --build ./tsconfig.json ./tsconfig-cjs.json && copy-assets",
+		"build": "tsc --build ./tsconfig.json && tsc --build ./tsconfig-cjs.json && copy-assets",
 		"prepack": "yarn run clean && yarn run build",
 		"watch": "tsc --build ./tsconfig.json --watch"
 	},
@@ -51,7 +51,7 @@
 		"@automattic/composite-checkout": "workspace:^",
 		"@automattic/i18n-utils": "workspace:^",
 		"@automattic/js-utils": "workspace:^",
-		"@automattic/number-formatters": "^1.4.1",
+		"@automattic/number-formatters": "^1.4.2",
 		"@automattic/shopping-cart": "workspace:^",
 		"@emotion/styled": "^11.14.1",
 		"@fnando/cnpj": "2.0.0",
@@ -63,7 +63,7 @@
 		"@wordpress/react-i18n": "catalog:",
 		"debug": "^4.4.3",
 		"i18n-calypso": "workspace:^",
-		"postcss": "^8.5.34",
+		"postcss": "^8.5.35",
 		"prop-types": "^15.8.1"
 	},
 	"peerDependencies": {
@@ -78,9 +78,9 @@
 		"@testing-library/dom": "^10.4.2",
 		"@testing-library/jest-dom": "^8.0.0",
 		"@testing-library/react": "^16.3.3",
-		"@testing-library/user-event": "^14.6.14",
+		"@testing-library/user-event": "^14.6.15",
 		"@types/prop-types": "^15.7.15",
-		"@typescript/native": "npm:typescript@^7.0.2",
+		"@typescript/native": "npm:typescript@^7.1.2",
 		"react": "^18.3.1 || ^19.0.0",
 		"react-dom": "^18.3.1",
 		"typescript": "npm:@typescript/typescript6@^6.0.2",

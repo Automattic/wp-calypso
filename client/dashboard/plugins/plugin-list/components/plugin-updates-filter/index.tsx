@@ -1,8 +1,8 @@
 import { formatNumber } from '@automattic/number-formatters';
-import { __experimentalHStack as HStack, Button, Icon } from '@wordpress/components';
+import { Button, Icon } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { closeSmall } from '@wordpress/icons';
-import { Tooltip } from '@wordpress/ui';
+import { Tooltip, Stack } from '@wordpress/ui';
 import { clsx } from 'clsx';
 import { Text } from '../../../../components/text';
 import { PluginListRow } from '../../../types';
@@ -68,9 +68,11 @@ export const PluginUpdatesFilter = ( {
 			<Tooltip.Root>
 				<Tooltip.Trigger
 					render={
-						<HStack
+						<Stack
+							gap="xs"
+							align="center"
+							justify="space-between"
 							className="dataviews-filters__summary-chip"
-							spacing={ 1 }
 							role="button"
 							aria-pressed="false"
 							aria-expanded="false"
@@ -85,7 +87,7 @@ export const PluginUpdatesFilter = ( {
 							>
 								<Icon icon={ closeSmall } />
 							</button>
-						</HStack>
+						</Stack>
 					}
 				/>
 				<Tooltip.Popup>{ __( 'Remove' ) }</Tooltip.Popup>

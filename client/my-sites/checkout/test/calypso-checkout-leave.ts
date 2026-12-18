@@ -144,6 +144,34 @@ describe( 'leaveCheckout', () => {
 			expect( navigate ).toHaveBeenCalledWith( '/plans/test.wordpress.com' );
 		} );
 
+		it( 'should redirect to cancel_to when it is on the certification site', () => {
+			const cancelTo = 'https://wordpresscertifications.com/exam/?status=cancelled&step=1';
+			window.history.replaceState(
+				null,
+				'',
+				`/checkout?cancel_to=${ encodeURIComponent( cancelTo ) }`
+			);
+
+			leaveCheckout( {} );
+
+			expect( browserLocation.assign ).toHaveBeenCalledWith( cancelTo );
+			expect( navigate ).not.toHaveBeenCalled();
+		} );
+
+		it( 'should not redirect to cancel_to on a host that only starts with the certification site', () => {
+			const cancelTo = 'https://wordpresscertifications.com.example.com/';
+			window.history.replaceState(
+				null,
+				'',
+				`/checkout?cancel_to=${ encodeURIComponent( cancelTo ) }`
+			);
+
+			leaveCheckout( {} );
+
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
+			expect( navigate ).toHaveBeenCalledWith( '/start' );
+		} );
+
 		it.each( [
 			'https://my.wordpress.com@evil.example.com/',
 			'https://my.wordpress.com.evil.example.com/',
@@ -248,6 +276,33 @@ describe( 'leaveCheckout', () => {
 			leaveCheckout( { createUserAndSiteBeforeTransaction: true, userHasClearedCart: true } );
 			expect( window.localStorage.getItem( 'siteParams' ) ).toBeNull();
 			expect( window.history.back ).toHaveBeenCalled();
+		} );
+	} );
+
+	describe( 'leaving single-page signup', () => {
+		const signupLeaveUrl = 'https://wordpress.com/fr/pricing/';
+
+		afterEach( () => {
+			window.localStorage.clear();
+		} );
+
+		it( 'goes to the pricing page, not to onboarding or cancel_to', () => {
+			window.history.replaceState( null, '', '/checkout/unified/personal?cancel_to=/start' );
+			leaveCheckout( { signupLeaveUrl } );
+			expect( browserLocation.assign ).toHaveBeenCalledWith( signupLeaveUrl );
+			expect( browserLocation.assign ).toHaveBeenCalledTimes( 1 );
+			expect( navigate ).not.toHaveBeenCalled();
+		} );
+
+		it( 'forgets the emptied logged-out cart on the way', () => {
+			window.localStorage.setItem( 'shoppingCart', '{}' );
+			leaveCheckout( {
+				signupLeaveUrl,
+				createUserAndSiteBeforeTransaction: true,
+				userHasClearedCart: true,
+			} );
+			expect( window.localStorage.getItem( 'shoppingCart' ) ).toBeNull();
+			expect( browserLocation.assign ).toHaveBeenCalledWith( signupLeaveUrl );
 		} );
 	} );
 
