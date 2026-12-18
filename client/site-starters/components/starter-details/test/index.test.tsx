@@ -612,22 +612,13 @@ describe( 'SiteStarterDetails', () => {
 			const form = start.form!;
 			const submit = vi.fn( ( event: Event ) => event.preventDefault() );
 			form.addEventListener( 'submit', submit );
-			await user.click( start );
-			expect( submit ).not.toHaveBeenCalled();
 
-			const [ name, bakeryName, location, background ] = screen.getAllByRole( 'textbox' );
+			const [ name, bakeryName, background, location ] = screen.getAllByRole( 'textbox' );
 			expect( name ).toHaveAccessibleName( 'Site name' );
 			expect( bakeryName ).toHaveAccessibleName( nameQuestion.label );
-			expect( location ).toHaveAccessibleName( town.label );
 			expect( background ).toHaveAccessibleName( story.label );
+			expect( location ).toHaveAccessibleName( town.label );
 			await user.type( name, 'Crumbs' );
-			await user.type( bakeryName, 'Crumbs & Co' );
-			await user.click( start );
-			expect( submit ).not.toHaveBeenCalled();
-			expect( recordTracksEvent ).not.toHaveBeenCalledWith(
-				'calypso_site_starters_start_click',
-				expect.anything()
-			);
 			await user.type( location, 'Portland' );
 			await user.type( background, 'Bread{Enter}Cakes' );
 			await user.click( start );
@@ -643,11 +634,11 @@ describe( 'SiteStarterDetails', () => {
 				'answers[0][title]': 'Site name',
 				'answers[0][answer]': 'Crumbs',
 				'answers[1][title]': nameQuestion.label,
-				'answers[1][answer]': 'Crumbs & Co',
-				'answers[2][title]': town.label,
-				'answers[2][answer]': 'Portland',
-				'answers[3][title]': story.label,
-				'answers[3][answer]': 'Bread\nCakes',
+				'answers[1][answer]': '',
+				'answers[2][title]': story.label,
+				'answers[2][answer]': 'Bread\nCakes',
+				'answers[3][title]': town.label,
+				'answers[3][answer]': 'Portland',
 			} );
 			expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_site_starters_start_click', {
 				slug: starter.slug,
@@ -656,11 +647,30 @@ describe( 'SiteStarterDetails', () => {
 			} );
 		} );
 
+		it( 'starts with no answers, even when the starter marks its questions required', async () => {
+			const user = userEvent.setup();
+			renderDetails( { data: { ...starter, questions: [ nameQuestion ] } } );
+			await user.click( screen.getByRole( 'button', { name: 'Start with this design' } ) );
+			const start = screen.getByRole< HTMLButtonElement >( 'button', {
+				name: 'Start with this design',
+			} );
+			const submit = vi.fn( ( event: Event ) => event.preventDefault() );
+			start.form!.addEventListener( 'submit', submit );
+
+			for ( const field of screen.getAllByRole( 'textbox' ) ) {
+				expect( field ).not.toBeRequired();
+			}
+			expect( screen.queryByText( '(Required)' ) ).not.toBeInTheDocument();
+			await user.click( start );
+
+			expect( submit ).toHaveBeenCalledTimes( 1 );
+		} );
+
 		it( 'asks for a name without starter questions and preserves the locale', async () => {
 			renderDetails( { locale: 'es' } );
 			await userEvent.click( screen.getByRole( 'button', { name: 'Start with this design' } ) );
 			const name = screen.getByRole< HTMLInputElement >( 'textbox', { name: 'Site name' } );
-			expect( name ).toBeRequired();
+			expect( name ).toBeVisible();
 			expect( screen.getAllByRole( 'textbox' ) ).toHaveLength( 1 );
 			expect( name.form ).toHaveAttribute(
 				'action',
@@ -683,8 +693,6 @@ describe( 'SiteStarterDetails', () => {
 			expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
 			expect( screen.getAllByRole( 'textbox' ) ).toHaveLength( 1 );
 			const name = screen.getByRole< HTMLInputElement >( 'textbox', { name: 'Name your site' } );
-			await user.type( name, '   ' );
-			expect( name ).toBeInvalid();
 			expect( name.form ).toHaveAttribute(
 				'action',
 				'/setup/ai-site-builder-spec/site-spec?ref=starters'
