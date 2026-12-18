@@ -7,7 +7,6 @@ import {
 	useRecordSiteStartersEvent,
 	type StartClickSource,
 } from 'calypso/site-starters/hooks/use-record-site-starters-event';
-import type { StarterAnswer } from 'calypso/site-starters/components/starter-prompt';
 
 import './style.scss';
 
@@ -21,8 +20,8 @@ function getStartUrl( slug: string, locale: string ): string {
 type StarterActionsProps = {
 	slug: string;
 	source: StartClickSource;
-	/** The visitor's answers so far, counted on the start click. */
-	answered?: StarterAnswer[];
+	/** The visitor's answer to each question, blank if skipped, counted on the start click. */
+	answers?: string[];
 	formId?: string;
 	onCustomize?: () => void;
 	className?: string;
@@ -33,7 +32,7 @@ type StarterActionsProps = {
 export function StarterActions( {
 	slug,
 	source,
-	answered = [],
+	answers = [],
 	formId,
 	onCustomize,
 	className,
@@ -64,7 +63,7 @@ export function StarterActions( {
 			onClick={ () =>
 				recordSiteStartersEvent( 'calypso_site_starters_start_click', {
 					source,
-					...getAnswerCounts( answered.map( ( { answer } ) => answer ) ),
+					...getAnswerCounts( answers ),
 				} )
 			}
 		/>

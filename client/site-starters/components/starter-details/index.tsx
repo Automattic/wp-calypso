@@ -108,15 +108,13 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 	const primaryCategory = categories[ 0 ];
 	const recordSiteStartersEvent = useRecordSiteStartersEvent();
 	const customization = useStarterCustomization( getSupportedQuestions( starter.questions ) );
-	// What the AI prompt is built from, the visitor's answers included.
+	// The AI prompt carries the name and description the visitor typed, if any.
 	const promptSource = {
 		slug,
-		questions: starter.questions,
-		answered: customization.questions.map( ( { id, label } ) => ( {
-			label,
-			answer: customization.answers[ id ] ?? '',
-		} ) ),
+		name: customization.answers.site_name,
+		description: customization.answers.site_description,
 	};
+	const answers = customization.questions.map( ( { id } ) => customization.answers[ id ] ?? '' );
 	// The preview site doesn't read the visitor's choices yet, so it isn't reloaded with them: that
 	// would only flash it and lose the scroll position.
 	const previewSrc = preview_url ? getPreviewFrameUrl( preview_url ) : undefined;
@@ -294,7 +292,7 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 								variant="secondary"
 								slug={ slug }
 								source="sidebar"
-								answered={ promptSource.answered }
+								answers={ answers }
 								formId={ customization.formId }
 							/>
 						</div>
@@ -335,8 +333,8 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 					slug={ slug }
 					title={ title }
 					src={ previewSrc }
-					questions={ starter.questions }
-					answered={ promptSource.answered }
+					promptSource={ promptSource }
+					answers={ answers }
 					device={ device }
 					onDeviceChange={ setSelectedDevice }
 					onClose={ closeFullPreview }

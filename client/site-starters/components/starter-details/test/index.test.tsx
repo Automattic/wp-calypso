@@ -11,9 +11,13 @@ import { useMediaQuery } from '@wordpress/compose';
 import { useState } from 'react';
 import { vi } from 'vitest';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
+import { getStarterPrompt } from 'calypso/site-starters/components/starter-prompt';
 import { SiteStartersContext } from 'calypso/site-starters/context';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import { SiteStarterDetails } from '../index';
+// Loaded lazily when the full preview opens; importing it here keeps its first load out of the
+// `findByRole` timeouts.
+import 'calypso/site-starters/components/starter-preview-modal';
 import type { SiteStarter, SiteStarterQuestion, SiteStartersResponse } from '@automattic/api-core';
 
 vi.mock( '@automattic/calypso-config', async ( importOriginal ) => {
@@ -174,15 +178,10 @@ describe( 'SiteStarterDetails', () => {
 		const url = new URL( chatgpt.getAttribute( 'href' ) ?? '' );
 		const prompt = url.searchParams.get( 'q' );
 		expect( url.origin ).toBe( 'https://chatgpt.com' );
-		expect( prompt ).toContain( 'copy the neighbourhood-bakery starter site' );
-		expect( prompt ).toContain( 'find out what the site is for' );
-		expect( prompt ).not.toContain( 'Questions:' );
-		expect( prompt ).not.toContain( 'interactive question tool' );
+		expect( prompt ).toBe( getStarterPrompt( { slug: 'neighbourhood-bakery' } ) );
 		const claudeUrl = new URL( claude.getAttribute( 'href' ) ?? '' );
 		expect( claudeUrl.origin + claudeUrl.pathname ).toBe( 'https://claude.ai/new' );
-		const claudePrompt = claudeUrl.searchParams.get( 'q' );
-		expect( claudePrompt ).toContain( 'copy the neighbourhood-bakery starter site' );
-		expect( claudePrompt ).toContain( 'interactive question tool' );
+		expect( claudeUrl.searchParams.get( 'q' ) ).toBe( prompt );
 
 		const view = within( dialog ).getByRole( 'button', { name: 'View prompt', expanded: false } );
 		expect( claude ).toAppearBefore( view );
@@ -322,7 +321,7 @@ describe( 'SiteStarterDetails', () => {
 	it.each( [
 		[ 'ChatGPT', 'https://chatgpt.com/' ],
 		[ 'Claude', 'https://claude.ai/new' ],
-	] )( 'opens a new %s chat that asks the starter’s questions', async ( name, chatUrl ) => {
+	] )( 'opens a new %s chat with the starter prompt', async ( name, chatUrl ) => {
 		const user = userEvent.setup();
 		const unknown = {
 			...nameQuestion,
@@ -339,8 +338,8 @@ describe( 'SiteStarterDetails', () => {
 		const link = screen.getByRole( 'link', { name: new RegExp( `Continue in ${ name }` ) } );
 		const href = link.getAttribute( 'href' ) ?? '';
 		expect( href.startsWith( `${ chatUrl }?q=` ) ).toBe( true );
-		expect( new URL( href ).searchParams.get( 'q' ) ).toContain(
-			'\n\n1. What’s your bakery called?\n2. Town & opening hours'
+		expect( new URL( href ).searchParams.get( 'q' ) ).toBe(
+			getStarterPrompt( { slug: 'neighbourhood-bakery' } )
 		);
 	} );
 
@@ -685,16 +684,24 @@ describe( 'SiteStarterDetails', () => {
 			}
 		);
 
-		it( 'leaves the starter’s own questions to the AI prompt', async () => {
+		it( 'adds only the name and description to the AI prompt', async () => {
 			renderDetails( { data: { ...starter, questions: [ nameQuestion, story ] } } );
 			await userEvent.type( screen.getByRole( 'textbox', { name: 'Site name' } ), 'Crumbs' );
+			await userEvent.type(
+				screen.getByRole( 'textbox', { name: 'Site description' } ),
+				'A bakery in town'
+			);
 			await userEvent.click( screen.getByRole( 'button', { name: 'Build with AI' } ) );
 			const dialog = screen.getByRole( 'dialog', { name: 'Build with AI' } );
 			const link = within( dialog ).getByRole( 'link', { name: /Continue in Claude/ } );
 			const prompt = new URL( link.getAttribute( 'href' ) ?? '' ).searchParams.get( 'q' ) ?? '';
-			expect( prompt ).toContain( 'Site name: Crumbs' );
-			expect( prompt ).toContain( nameQuestion.label );
-			expect( prompt ).toContain( story.label );
+			expect( prompt ).toBe(
+				getStarterPrompt( {
+					slug: 'neighbourhood-bakery',
+					name: 'Crumbs',
+					description: 'A bakery in town',
+				} )
+			);
 		} );
 
 		it( 'asks for a name and description without starter questions and preserves the locale', () => {

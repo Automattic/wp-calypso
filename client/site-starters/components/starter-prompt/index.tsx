@@ -4,12 +4,10 @@ import { useEffect, useId, useRef, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { check, chevronDown, chevronUp, close, copy, Icon, info } from '@wordpress/icons';
 import clsx from 'clsx';
-import { getSupportedQuestions } from 'calypso/site-starters/components/starter-questions';
 import {
 	useRecordSiteStartersEvent,
 	type PromptCopyTrigger,
 } from 'calypso/site-starters/hooks/use-record-site-starters-event';
-import type { SiteStarterQuestion } from '@automattic/api-core';
 
 import './style.scss';
 
@@ -24,72 +22,41 @@ const AI_TOOLS = [
 		key: 'chatgpt',
 		name: 'ChatGPT',
 		logo: LOGO_BASE_URL + 'chatgpt.svg',
-		// ChatGPT shows its own question cards without being asked to.
-		namesQuestionTool: false,
 		getUrl: ( prompt: string ) => `https://chatgpt.com/?q=${ encodeURIComponent( prompt ) }`,
 	},
 	{
 		key: 'claude',
 		name: 'Claude',
 		logo: LOGO_BASE_URL + 'claude.svg',
-		namesQuestionTool: true,
 		getUrl: ( prompt: string ) => `https://claude.ai/new?q=${ encodeURIComponent( prompt ) }`,
 	},
 ];
 
+export type StarterPromptSource = {
+	slug: string;
+	name?: string;
+	description?: string;
+};
+
 /**
- * The message the AI app starts with. It isn't translated, since it's written for the agent.
+ * Hands the starter to the visitor's AI app, plus the site's name and description if they typed
+ * them. It isn't translated, since it's written for the agent.
  */
-export function getStarterPrompt(
-	slug: string,
-	questions: SiteStarterQuestion[],
-	{
-		namesQuestionTool = false,
-		answered = [],
-	}: {
-		namesQuestionTool?: boolean;
-		/** What the visitor already filled in on the page, so the agent doesn't ask again. */
-		answered?: StarterAnswer[];
-	} = {}
-): string {
-	const known = answered.filter( ( { label, answer } ) => label.trim() && answer.trim() );
-	const knownLabels = new Set( known.map( ( { label } ) => label ) );
-	const labels = getSupportedQuestions( questions )
-		.filter( ( { label } ) => label.trim() && ! knownLabels.has( label ) )
-		.map( ( { label }, index ) => `${ index + 1 }. ${ label }` );
-	const facts = known.map( ( { label, answer } ) => `- ${ label }: ${ answer.trim() }` );
-
-	const ask = labels.length
-		? 'While it copies, use what you already know about me to answer the questions below, and ask me about the rest, up to three at a time.'
-		: 'While it copies, find out what the site is for and what I want to change. Use what you already know about me, and ask me about the rest, up to three questions at a time.';
-
-	const how = namesQuestionTool
-		? 'Use your interactive question tool, with options to tap where that makes sense.'
-		: 'Make them quick to answer, with options to pick from where that makes sense.';
-
-	const wait = namesQuestionTool
-		? 'Wait for my reply before you continue.'
-		: 'End your message with the questions and wait for my reply.';
+export function getStarterPrompt( { slug, name = '', description = '' }: StarterPromptSource ) {
+	const details = [
+		name.trim() && `Site name: ${ name.trim() }`,
+		description.trim() && `Site description: ${ description.trim() }`,
+	].filter( Boolean );
 
 	return [
-		`Use the WordPress.com connector to copy the ${ slug } starter site, and help me make it mine.`,
-		`${ ask } ${ how } I can skip any of them, or paste a link or text about me instead. ${ wait }`,
-		'Then edit the text and images to fit my answers. Don’t make up facts about me or my business, and replace sample details I haven’t confirmed with something neutral.',
-		'When you’re done, give me the preview link and tell me how long it will stay up, what you could change next, and how to launch the site when I’m ready.',
-		...( facts.length ? [ 'What I’ve told you already:', facts.join( '\n' ) ] : [] ),
-		...( labels.length ? [ 'Questions:', labels.join( '\n' ) ] : [] ),
+		`Use the WordPress.com connector to copy the ${ slug } starter site, and help me make it mine. Keep your replies short.`,
+		...( details.length ? [ [ 'Here’s what I have so far:', ...details ].join( '\n' ) ] : [] ),
+		'While it copies, ask for a link to my website or a profile of mine, like Instagram or LinkedIn, and use it as a starting point. If I don’t have one, ask me about myself and the site instead. Once you have enough, make the edits right away, without summarizing my answers or asking me to confirm first. Anything on the site can change, not just the text: pages, layout and images. Suggest bigger changes if they’d suit me better. Don’t make up facts about me.',
+		'When it’s ready, give me the preview link and tell me how to launch the site.',
 	].join( '\n\n' );
 }
 
-export type StarterAnswer = { label: string; answer: string };
-
-type StarterPromptSource = {
-	slug: string;
-	questions: SiteStarterQuestion[];
-	answered?: StarterAnswer[];
-};
-
-function AgentLinks( { slug, questions, answered }: StarterPromptSource ) {
+function AgentLinks( { prompt }: { prompt: string } ) {
 	const recordSiteStartersEvent = useRecordSiteStartersEvent();
 	return (
 		<div className="site-starter-prompt-modal__tools">
@@ -99,12 +66,7 @@ function AgentLinks( { slug, questions, answered }: StarterPromptSource ) {
 					key={ tool.key }
 					className="site-starter-prompt-modal__tool"
 					variant="secondary"
-					href={ tool.getUrl(
-						getStarterPrompt( slug, questions, {
-							namesQuestionTool: tool.namesQuestionTool,
-							answered,
-						} )
-					) }
+					href={ tool.getUrl( prompt ) }
 					target="_blank"
 					rel="noopener noreferrer"
 					onClick={ () =>
@@ -137,22 +99,14 @@ function AgentLinks( { slug, questions, answered }: StarterPromptSource ) {
 
 type CopyStatus = 'copying' | 'copied' | 'failed' | 'recopied';
 
-type PromptModalProps = StarterPromptSource & {
+type PromptModalProps = {
 	prompt: string;
 	status: CopyStatus;
 	onCopy: () => void;
 	onClose: () => void;
 };
 
-function PromptModal( {
-	slug,
-	questions,
-	answered,
-	prompt,
-	status,
-	onCopy,
-	onClose,
-}: PromptModalProps ) {
+function PromptModal( { prompt, status, onCopy, onClose }: PromptModalProps ) {
 	const locale = useLocale();
 	const promptId = useId();
 	const promptRef = useRef< HTMLTextAreaElement >( null );
@@ -189,7 +143,7 @@ function PromptModal( {
 			<p className="site-starter-prompt-modal__intro">
 				{ __( 'Choose an app to start a chat about this design.' ) }
 			</p>
-			<AgentLinks slug={ slug } questions={ questions } answered={ answered } />
+			<AgentLinks prompt={ prompt } />
 
 			<div className="site-starter-prompt-modal__clipboard">
 				<div className="site-starter-prompt-modal__status" role="status">
@@ -257,12 +211,10 @@ function PromptModal( {
 
 /** The sidebar and full preview use the same handoff to the visitor's AI app. */
 export function StarterPrompt( {
-	slug,
-	questions,
-	answered,
 	className,
+	...source
 }: StarterPromptSource & { className?: string } ) {
-	const prompt = getStarterPrompt( slug, questions, { answered } );
+	const prompt = getStarterPrompt( source );
 	const recordSiteStartersEvent = useRecordSiteStartersEvent();
 	const [ status, setStatus ] = useState< CopyStatus | null >( null );
 	const attempt = useRef( 0 );
@@ -318,9 +270,6 @@ export function StarterPrompt( {
 			</Button>
 			{ status && (
 				<PromptModal
-					slug={ slug }
-					questions={ questions }
-					answered={ answered }
 					prompt={ prompt }
 					status={ status }
 					onCopy={ () => copyPrompt( 'button' ) }

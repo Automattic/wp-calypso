@@ -7,8 +7,10 @@ import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import { requestStarterBuild } from 'calypso/landing/stepper/utils/build-wow';
 import { STARTER_HANDOFF_STORAGE_KEY } from 'calypso/landing/stepper/utils/starter-handoff';
+import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import StarterBuild from '../starter-build';
 
+vi.mock( 'calypso/lib/analytics/tracks', () => ( { recordTracksEvent: vi.fn() } ) );
 vi.mock( 'calypso/landing/stepper/utils/build-wow', async ( importOriginal ) => ( {
 	...( await importOriginal< typeof import( 'calypso/landing/stepper/utils/build-wow' ) >() ),
 	requestStarterBuild: vi.fn(),
@@ -43,6 +45,7 @@ describe( 'StarterBuild', () => {
 	beforeEach( () => {
 		vi.useFakeTimers( { shouldAdvanceTime: true } );
 		request.mockReset();
+		vi.mocked( recordTracksEvent ).mockReset();
 		vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
 	} );
 
@@ -73,6 +76,66 @@ describe( 'StarterBuild', () => {
 		expect( window.location.pathname ).toBe( '/setup/ai-site-builder-spec/site-generation' );
 		expect( browserLocation.replace ).not.toHaveBeenCalled();
 		expect( window.sessionStorage.getItem( STARTER_HANDOFF_STORAGE_KEY ) ).toBeNull();
+	} );
+
+	it( 'records which starter the site comes from once its build is queued', async () => {
+		store();
+		request
+			.mockResolvedValueOnce( response( 'copying' ) )
+			.mockResolvedValueOnce( response( 'building' ) );
+
+		renderBuild();
+		await act( () => vi.advanceTimersByTimeAsync( 0 ) );
+		expect( recordTracksEvent ).not.toHaveBeenCalled();
+
+		await act( () => vi.advanceTimersByTimeAsync( 5000 ) );
+		expect( recordTracksEvent ).toHaveBeenCalledTimes( 1 );
+		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_site_starters_site_created', {
+			starter: 'dentist',
+			ref: 'x',
+			blog_id: 42,
+			answered_count: 1,
+		} );
+	} );
+
+	it( 'records the site once when a reload continues the same copy', async () => {
+		store( { isStarted: true, siteId: 42 } );
+		request.mockResolvedValue( response( 'building' ) );
+
+		renderBuild();
+		await act( () => vi.advanceTimersByTimeAsync( 0 ) );
+
+		expect( recordTracksEvent ).toHaveBeenCalledTimes( 1 );
+		expect( recordTracksEvent ).toHaveBeenCalledWith(
+			'calypso_site_starters_site_created',
+			expect.objectContaining( { starter: 'dentist', blog_id: 42 } )
+		);
+	} );
+
+	it( 'records the site once when a retry succeeds', async () => {
+		store();
+		request
+			.mockRejectedValueOnce( new Error( 'Refused' ) )
+			.mockResolvedValueOnce( response( 'building' ) );
+
+		renderBuild();
+		await userEvent
+			.setup( { advanceTimers: vi.advanceTimersByTime } )
+			.click( await screen.findByRole( 'button', { name: 'Start again' } ) );
+		await act( () => vi.advanceTimersByTimeAsync( 0 ) );
+
+		expect( request ).toHaveBeenCalledTimes( 2 );
+		expect( recordTracksEvent ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'records no site when the build is refused', async () => {
+		store();
+		request.mockRejectedValue( new Error( 'Refused' ) );
+
+		renderBuild();
+		await screen.findByText( 'Refused' );
+
+		expect( recordTracksEvent ).not.toHaveBeenCalled();
 	} );
 
 	it( 'counts the time of the copy toward the first step', async () => {
