@@ -2,7 +2,7 @@ import { siteAgencyBlogQuery } from '@automattic/api-queries';
 import { formatCurrency } from '@automattic/number-formatters';
 import { useQuery } from '@tanstack/react-query';
 import { useLocation } from '@tanstack/react-router';
-import { __experimentalText as Text, __experimentalVStack as VStack } from '@wordpress/components';
+import { __experimentalVStack as VStack } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { Link } from '@wordpress/ui';
@@ -11,6 +11,7 @@ import Notice, {
 	NoticeActionLinkButton,
 	RouterNoticeActionLinkButton,
 } from '../../../../components/notice';
+import { Text } from '../../../../components/text';
 import { a4aLink } from '../../../../utils/link';
 import AgencyDevelopmentSiteLaunchModal from '../../../site-launch/components/agency-development-site-launch-modal';
 import { SiteLaunchButton } from '../../../site-launch/components/site-launch-button';
@@ -133,10 +134,10 @@ export function LaunchAgencyDevelopmentSiteForm( { site }: { site: Site } ) {
 			}
 		>
 			<VStack spacing={ 5 } alignment="left">
-				<Text as="p">
+				<Text render={ <p /> }>
 					{ __( 'It is hidden from visitors behind a “Coming Soon” notice until it is launched.' ) }
 				</Text>
-				{ shouldShowBillingMessage && <Text as="p">{ billingMessage }</Text> }
+				{ shouldShowBillingMessage && <Text render={ <p /> }>{ billingMessage }</Text> }
 			</VStack>
 		</Notice>
 	);

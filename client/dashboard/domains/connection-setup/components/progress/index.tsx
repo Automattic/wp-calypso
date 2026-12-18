@@ -1,7 +1,8 @@
-import { Icon, __experimentalText as Text } from '@wordpress/components';
+import { Icon } from '@wordpress/components';
 import { check } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
 import clsx from 'clsx';
+import { Text } from '../../../../components/text';
 import type { ProgressStepList, StepNameValue } from '../../types';
 
 import './style.scss';

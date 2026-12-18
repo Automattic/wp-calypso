@@ -1,6 +1,7 @@
-import { __experimentalText as Text, Button } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { Icon } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
+import { Text } from '../../../../components/text';
 import type { ComponentProps, JSX } from 'react';
 
 type MenuItemProps = {
@@ -29,8 +30,8 @@ function MenuItem( {
 					<Icon className="dashboard-add-new-site__menu-item-icon" icon={ icon } />
 				</div>
 				<Stack direction="column" gap="sm">
-					<Text weight="medium">{ title }</Text>
-					<Text variant="muted" as="p">
+					<Text variant="heading-md">{ title }</Text>
+					<Text tone="muted" render={ <p /> }>
 						{ description }
 					</Text>
 					{ children }

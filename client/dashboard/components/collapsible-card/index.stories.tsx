@@ -1,7 +1,7 @@
 import { Meta, StoryObj } from '@storybook/react';
-import { __experimentalText as Text } from '@wordpress/components';
 import { fn } from 'storybook/test';
 import { SectionHeader } from '../section-header';
+import { Text } from '../text';
 import { CollapsibleCard } from './index';
 
 const meta: Meta< typeof CollapsibleCard > = {

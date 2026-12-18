@@ -1,4 +1,3 @@
-import { __experimentalText as Text } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { useLocale } from '../../../../app/locale';
 import { billingPurchasePaymentMethodChangeRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/payment-method/change/route';
@@ -7,6 +6,7 @@ import Notice, {
 	NoticeActionLinkButton,
 	RouterNoticeActionLinkButton,
 } from '../../../../components/notice';
+import { Text } from '../../../../components/text';
 import { formatDate } from '../../../../utils/datetime';
 import { isRegisteredDomain, isTldInMaintenance } from '../../../../utils/domain';
 import {
@@ -235,7 +235,7 @@ export default function RenewalPaymentMethodNotice( {
 			title={ getTitle() }
 			actions={ getAction() }
 		>
-			<Text as="p">{ getMessage() }</Text>
+			<Text render={ <p /> }>{ getMessage() }</Text>
 		</Notice>
 	);
 }

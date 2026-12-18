@@ -1,5 +1,5 @@
 import { speak } from '@wordpress/a11y';
-import { __experimentalText as Text, Button, Icon, VisuallyHidden } from '@wordpress/components';
+import { Button, Icon, VisuallyHidden } from '@wordpress/components';
 import { useCopyToClipboard, useViewportMatch } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
 import { comment, copy, external } from '@wordpress/icons';
@@ -11,6 +11,7 @@ import { useAiToolConnections } from '../../../../account/mcp/hooks/use-ai-tool-
 import { getConnectAgents, HELPER_PROMPT } from '../../../../account/mcp/utils/connect-agents';
 import { useAnalytics } from '../../../../app/analytics';
 import { ActionList } from '../../../../components/action-list';
+import { Text } from '../../../../components/text';
 import { dashboardLink } from '../../../../utils/link';
 import type {
 	AiTool,
@@ -362,7 +363,7 @@ export default function AiToolView( { onBack, width }: { onBack: () => void; wid
 			style={ width ? { width } : undefined }
 		>
 			{ /* Under the modal's own title, one line says what this step is for. It takes focus as the step opens. */ }
-			<Text ref={ introRef } as="p" tabIndex={ -1 }>
+			<Text render={ <p /> } ref={ introRef } tabIndex={ -1 }>
 				{ __(
 					'Connect your AI tool to WordPress.com and allow full access. Then build your site by chatting.'
 				) }

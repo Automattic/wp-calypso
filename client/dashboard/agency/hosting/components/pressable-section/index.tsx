@@ -1,5 +1,5 @@
 import { formatCurrency } from '@automattic/number-formatters';
-import { Button, __experimentalText as Text } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { check } from '@wordpress/icons';
@@ -10,6 +10,7 @@ import { useAnalytics } from '../../../../app/analytics';
 import { Callout } from '../../../../components/callout';
 import { Card, CardBody } from '../../../../components/card';
 import Divider from '../../../../components/divider';
+import { Text } from '../../../../components/text';
 import { useContactSupport } from '../../../hooks/use-contact-support';
 import { PRESSABLE_INTRODUCTORY_OFFER_TERMS_URL } from '../../../overview/constants';
 import PressablePremiumGate from '../../../pressable/components/pressable-premium-gate';
@@ -97,7 +98,7 @@ function ScheduleDemoCallout() {
 			title={ __( 'Want a guided tour? Schedule a demo' ) }
 			titleAs="h3"
 			description={
-				<Text variant="muted">
+				<Text tone="muted">
 					{ __(
 						'Our experts are happy to give you a one-on-one tour of our platform and the free perks that come with Pressable.'
 					) }
@@ -313,11 +314,7 @@ export default function PressableSection( {
 			return (
 				<SelectedPlanCard
 					label={ __( 'Pressable Custom' ) }
-					price={
-						<Text size={ 24 } weight={ 600 }>
-							{ __( 'Custom pricing' ) }
-						</Text>
-					}
+					price={ <Text variant="heading-xl">{ __( 'Custom pricing' ) }</Text> }
 					assurance={
 						isReferralMode
 							? __( 'Commission on every payment your client makes, paid out quarterly.' )
@@ -386,19 +383,17 @@ export default function PressableSection( {
 			<SelectedPlanCard
 				label={ selectedProduct.name }
 				price={
-					<Text size={ 24 } weight={ 600 } className="dashboard-marketplace-hosting__rail-price">
+					<Text variant="heading-xl" className="dashboard-marketplace-hosting__rail-price">
 						<span>{ termPrice.price }</span>
-						<Text as="span" variant="muted" size={ 13 } weight={ 400 }>
-							{ __( '/month' ) }
-						</Text>
+						<Text tone="muted">{ __( '/month' ) }</Text>
 					</Text>
 				}
 				compactPrice={ termPrice.price }
 				notes={
 					<Stack direction="column" gap="xs">
-						{ termPrice.billed && <Text variant="muted">{ termPrice.billed }</Text> }
+						{ termPrice.billed && <Text tone="muted">{ termPrice.billed }</Text> }
 						{ hasIntroductoryDiscount && (
-							<Text variant="muted">
+							<Text tone="muted">
 								<s>{ formatCurrency( priceInfo.regularPrice ?? 0, selectedProduct.currency ) }</s>
 								<span>
 									{ ' · ' +
@@ -414,7 +409,7 @@ export default function PressableSection( {
 							</Text>
 						) }
 						{ isUpgrade && existingPlan && (
-							<Text variant="muted">
+							<Text tone="muted">
 								{ sprintf(
 									/* translators: %s is the name of the plan the agency owns today. */
 									__( 'Replaces your current %s plan.' ),
@@ -455,7 +450,7 @@ export default function PressableSection( {
 				}
 				footnote={
 					hasIntroductoryDiscount ? (
-						<Text variant="muted" size={ 12 }>
+						<Text variant="body-sm" tone="muted">
 							{ createInterpolateElement( __( '*Limited time only. <a>See details</a>' ), {
 								a: (
 									<Link

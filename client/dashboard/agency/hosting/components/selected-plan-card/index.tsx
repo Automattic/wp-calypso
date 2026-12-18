@@ -1,4 +1,4 @@
-import { Icon, __experimentalText as Text } from '@wordpress/components';
+import { Icon } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
 import { check } from '@wordpress/icons';
@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Card, CardBody, CardDivider, CardHeader } from '../../../../components/card';
 import { SectionHeader } from '../../../../components/section-header';
+import { Text } from '../../../../components/text';
 import type { ReactNode } from 'react';
 
 interface SelectedPlanCardProps {
@@ -65,11 +66,11 @@ export default function SelectedPlanCard( {
 						className="dashboard-marketplace-hosting__buy-bar"
 					>
 						<Stack direction="column" className="dashboard-marketplace-hosting__buy-bar-text">
-							<Text weight={ 600 } truncate>
+							<Text variant="heading-md" truncate>
 								{ label }
 							</Text>
 							{ compactPrice && (
-								<Text variant="muted" truncate>
+								<Text tone="muted" truncate>
 									{ sprintf(
 										/* translators: %s is a monthly price, e.g. "US$20.83". */
 										__( '%s/month' ),
@@ -100,7 +101,7 @@ export default function SelectedPlanCard( {
 								<CardDivider />
 								<Stack gap="sm" align="center" justify="flex-start">
 									<Icon icon={ check } className="dashboard-marketplace-hosting__rail-check" />
-									<Text variant="muted">{ assurance }</Text>
+									<Text tone="muted">{ assurance }</Text>
 								</Stack>
 							</>
 						) }

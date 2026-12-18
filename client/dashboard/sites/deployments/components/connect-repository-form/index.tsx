@@ -15,7 +15,6 @@ import {
 	RadioControl,
 	SelectControl,
 	ToggleControl,
-	__experimentalText as Text,
 	Spinner,
 } from '@wordpress/components';
 import { DataForm, Field, type DataFormControlProps } from '@wordpress/dataviews';
@@ -33,6 +32,7 @@ import {
 	useRef,
 } from 'react';
 import { SectionHeader } from '../../../../components/section-header';
+import { Text } from '../../../../components/text';
 import { useInstallGithub } from '../../hooks/use-install-github';
 import { AdvancedWorkflowStyle } from '../advanced-workflow-style';
 import type {
@@ -118,9 +118,7 @@ const RepositorySelector = ( {
 
 	return (
 		<Stack direction="column" gap="sm">
-			<Text weight={ 500 } size="11" style={ { textTransform: 'uppercase' } }>
-				{ __( 'Repository' ) }
-			</Text>
+			<Text variant="heading-sm">{ __( 'Repository' ) }</Text>
 			<div ref={ comboboxRef }>
 				<ComboboxControl
 					__next40pxDefaultSize
@@ -168,9 +166,7 @@ const GithubAccountSelector = ( {
 	return (
 		<Stack direction="column" gap="sm">
 			<Stack gap="sm" align="center" justify="space-between">
-				<Text weight={ 500 } size="11" style={ { textTransform: 'uppercase' } }>
-					{ __( 'GitHub account' ) }
-				</Text>
+				<Text variant="heading-sm">{ __( 'GitHub account' ) }</Text>
 				<Button variant="link" onClick={ onAddGithubAccount }>
 					{ __( 'Add GitHub account' ) }
 				</Button>

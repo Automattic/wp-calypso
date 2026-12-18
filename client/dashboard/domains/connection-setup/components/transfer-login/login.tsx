@@ -1,7 +1,7 @@
 import { domainAvailabilityQuery } from '@automattic/api-queries';
 import { isConnectableDomain } from '@automattic/domain-search';
 import { useQuery } from '@tanstack/react-query';
-import { Button, __experimentalText as Text } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { Link, Stack } from '@wordpress/ui';
@@ -9,6 +9,7 @@ import { useState, useEffect } from 'react';
 import { Card, CardBody } from '../../../../components/card';
 import InlineSupportLink from '../../../../components/inline-support-link';
 import Notice from '../../../../components/notice';
+import { Text } from '../../../../components/text';
 import type { StepComponentProps } from '../../types';
 
 export function Login( {
@@ -36,7 +37,7 @@ export function Login( {
 				<CardBody>
 					<Stack direction="column" gap="lg">
 						{ isOwnershipVerificationFlow && (
-							<Text as="p" lineHeight="20px">
+							<Text render={ <p /> }>
 								{ __( 'We need to confirm that you are authorized to connect this domain.' ) }
 							</Text>
 						) }
@@ -46,7 +47,7 @@ export function Login( {
 						{ ! isLoadingAvailability && (
 							<>
 								{ rootDomainProvider === 'wpcom' && (
-									<Text as="p" lineHeight="20px">
+									<Text render={ <p /> }>
 										{ createInterpolateElement(
 											__(
 												'Open a new browser tab and go to the domain’s settings page. If the domain is under another WordPress.com account, use a different browser, log in to that account and follow the previous instructions. <a>More info can be found here</a>.'
@@ -59,7 +60,7 @@ export function Login( {
 								) }
 								{ rootDomainProvider !== 'wpcom' && (
 									<>
-										<Text as="p" lineHeight="20px">
+										<Text render={ <p /> }>
 											{ createInterpolateElement(
 												__(
 													'Log into your domain provider account (like GoDaddy, NameCheap, 1&1, etc.). If you can’t remember who this is: go to <a>this link</a>, enter your domain and look at <em>Reseller Information</em> or <em>Registrar</em> to see the name of your provider.'
@@ -76,7 +77,7 @@ export function Login( {
 												}
 											) }
 										</Text>
-										<Text as="p" lineHeight="20px">
+										<Text render={ <p /> }>
 											{ sprintf(
 												/* translators: %s: the domain name that the user is connecting to WordPress.com (ex.: example.com) */
 												__(

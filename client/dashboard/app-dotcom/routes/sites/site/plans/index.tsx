@@ -5,7 +5,6 @@ import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import {
 	__experimentalToggleGroupControl as ToggleGroupControl,
 	__experimentalToggleGroupControlOption as ToggleGroupControlOption,
-	__experimentalText as Text,
 	Button,
 	Icon,
 	SelectControl,
@@ -22,6 +21,7 @@ import InlineSupportLink from '../../../../../components/inline-support-link';
 import { Notice } from '../../../../../components/notice';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
+import { Text } from '../../../../../components/text';
 import { FreePlanTrialOfferNotice } from '../../../../../sites/free-plan-trial/components/free-plan-trial-offer-notice';
 import { useShouldShowFreePlanTrialOffer } from '../../../../../sites/free-plan-trial/hooks/use-should-show-free-plan-trial-offer';
 import { dashboardLink, wpcomLink } from '../../../../../utils/link';
@@ -298,7 +298,7 @@ function PlanPrice( {
 						) }
 					</div>
 				</div>
-				<Text className="site-plans__price-note" variant="muted">
+				<Text tone="muted" className="site-plans__price-note">
 					{ renewalNote }
 				</Text>
 			</Stack>
@@ -342,7 +342,7 @@ function PlanPrice( {
 						<sup className="site-plans__price-currency">{ perMonthObj.symbol }</sup>
 					) }
 				</div>
-				<Text className="site-plans__price-note" variant="muted">
+				<Text tone="muted" className="site-plans__price-note">
 					{ billingNote }
 				</Text>
 			</Stack>
@@ -374,7 +374,7 @@ function PlanPrice( {
 				) }
 			</div>
 			{ savingsPercent > 0 && (
-				<Text className="site-plans__price-note" variant="muted">
+				<Text tone="muted" className="site-plans__price-note">
 					{ sprintf(
 						/* translators: %d is the savings percentage, e.g. "25" */
 						__( 'Save %d%% by paying annually' ),
@@ -508,7 +508,7 @@ function PlanCard( {
 				<Stack direction="column" gap="lg">
 					<Stack direction="column" gap="xs" justify="center" className="site-plans__plan-info">
 						<div className="site-plans__plan-header">
-							<Text className="site-plans__plan-name" size={ 20 } weight={ 600 }>
+							<Text variant="heading-xl" className="site-plans__plan-name">
 								{ sitePlan.plan_card_name ?? sitePlan.product_name }
 							</Text>
 							{ /* Coalesce, don't optional-chain; `?.map` trips the Google Translate lint (react/react#11538) */ }
@@ -520,7 +520,7 @@ function PlanCard( {
 								) ) }
 						</div>
 						{ sitePlan.tagline && (
-							<Text className="site-plans__tagline" variant="muted">
+							<Text tone="muted" className="site-plans__tagline">
 								{ sitePlan.tagline }
 							</Text>
 						) }
@@ -658,7 +658,7 @@ function PlanComparisonSection( {
 	return (
 		<section className="site-plans__comparison">
 			<div className="site-plans__comparison-header">
-				<Text size={ 24 } weight={ 600 } className="site-plans__comparison-title">
+				<Text variant="heading-xl" className="site-plans__comparison-title">
 					{ __( 'Compare our plans and find yours' ) }
 				</Text>
 				<BillingIntervalSelector

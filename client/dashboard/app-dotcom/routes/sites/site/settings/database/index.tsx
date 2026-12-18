@@ -1,7 +1,7 @@
 import { HostingFeatures, fetchPhpMyAdminToken } from '@automattic/api-core';
 import { siteBySlugQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { __experimentalText as Text, Button } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
@@ -17,6 +17,7 @@ import InlineSupportLink from '../../../../../../components/inline-support-link'
 import Notice from '../../../../../../components/notice';
 import { PageHeader } from '../../../../../../components/page-header';
 import PageLayout from '../../../../../../components/page-layout';
+import { Text } from '../../../../../../components/text';
 import { ThemedIllustration } from '../../../../../../components/themed-illustration';
 import ResetPasswordModal from '../../../../../../sites/database/components/reset-password-modal';
 import upsellIllustrationDarkUrl from '../../../../../../sites/database/images/upsell-illustration-dark.svg';
@@ -109,10 +110,8 @@ export default function SiteSettingsDatabaseScreen( { siteSlug }: { siteSlug: st
 					<CardBody>
 						<Stack direction="column" gap="lg">
 							<Stack direction="column" gap="sm">
-								<Text size="15px" weight={ 500 } lineHeight="20px">
-									phpMyAdmin
-								</Text>
-								<Text variant="muted" lineHeight="20px">
+								<Text variant="heading-lg">phpMyAdmin</Text>
+								<Text tone="muted">
 									{ __(
 										'phpMyAdmin is a free open source software tool that allows you to administer your site’s MySQL database over the Web.'
 									) }

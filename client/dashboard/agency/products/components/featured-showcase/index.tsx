@@ -1,8 +1,9 @@
 import { formatCurrency } from '@automattic/number-formatters';
-import { Button, __experimentalText as Text } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { check, plugins } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
+import { Text } from '../../../../components/text';
 import Showcase from '../../../components/showcase';
 import woopaymentsLogo from '../../../images/woopayments.svg';
 import {
@@ -111,9 +112,7 @@ export default function FeaturedShowcase( {
 					className="dashboard-marketplace-products__featured-fallback"
 				>
 					<ProductTile product={ product } />
-					<Text size={ 13 } weight={ 600 }>
-						{ getProductShortTitle( product ) }
-					</Text>
+					<Text variant="heading-md">{ getProductShortTitle( product ) }</Text>
 				</Stack>
 			),
 			action: (

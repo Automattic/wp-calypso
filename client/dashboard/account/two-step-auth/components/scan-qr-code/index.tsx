@@ -1,6 +1,5 @@
 import { twoStepAuthAppSetupQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { __experimentalText as Text } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
@@ -10,6 +9,7 @@ import { useAnalytics } from '../../../../app/analytics';
 import { Card, CardBody } from '../../../../components/card';
 import ClipboardInputControl from '../../../../components/clipboard-input-control';
 import { SectionHeader } from '../../../../components/section-header';
+import { Text } from '../../../../components/text';
 import VerifyCodeForm from '../verify-code-form';
 
 export default function ScanQRCode() {

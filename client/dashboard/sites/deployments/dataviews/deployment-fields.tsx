@@ -1,13 +1,10 @@
-import {
-	__experimentalText as Text,
-	__experimentalHStack as HStack,
-	Tooltip,
-} from '@wordpress/components';
+import { __experimentalHStack as HStack, Tooltip } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Badge, Link, Stack } from '@wordpress/ui';
 import { useMemo } from 'react';
 import { useLocale } from '../../../app/locale';
 import RouterLink from '../../../components/router-link';
+import { Text } from '../../../components/text';
 import TimeSince from '../../../components/time-since';
 import { BranchDisplay } from '../components/branch-display';
 import {
@@ -17,6 +14,8 @@ import {
 import { getDeploymentTimeTooltipText } from '../utils/get-deployment-time-tooltip-text';
 import type { DeploymentRunWithDeploymentInfo } from '@automattic/api-core';
 import type { Field } from '@wordpress/dataviews';
+
+import './style.scss';
 
 interface FilterOptions {
 	siteSlug: string;
@@ -67,7 +66,7 @@ export function useFields( {
 				},
 				render: ( { item } ) => {
 					if ( ! item.metadata ) {
-						return <Text variant="muted">{ __( 'No commit info' ) }</Text>;
+						return <Text tone="muted">{ __( 'No commit info' ) }</Text>;
 					}
 
 					const { commit_message, commit_sha, author } = item.metadata;
@@ -75,13 +74,8 @@ export function useFields( {
 					const shortSha = commit_sha?.substring( 0, 7 ) || '';
 
 					return (
-						<Stack direction="column" gap="xs">
-							<Text
-								title={ commit_message }
-								truncate
-								numberOfLines={ 3 }
-								style={ { whiteSpace: 'normal' } }
-							>
+						<Stack direction="column" gap="xs" className="deployment-fields__commit">
+							<Text title={ commit_message } className="deployment-fields__commit-message">
 								{ commit_message }
 							</Text>
 							<Stack
@@ -94,7 +88,7 @@ export function useFields( {
 									openInNewTab
 									href={ `https://github.com/${ installation }/${ repo }/commit/${ commit_sha }` }
 								>
-									<Text as="code" size="small" style={ { color: 'inherit' } }>
+									<Text variant="body-sm" render={ <code /> } style={ { color: 'inherit' } }>
 										{ shortSha }
 									</Text>
 								</Link>
@@ -107,7 +101,9 @@ export function useFields( {
 										height={ 16 }
 										style={ { borderRadius: '50%' } }
 									/>
-									<Text size="small">{ author.name }</Text>
+									<Text variant="body-sm" className="deployment-fields__author">
+										{ author.name }
+									</Text>
 								</HStack>
 								{ item.is_active_deployment && <Badge>{ __( 'Latest Deployment' ) }</Badge> }
 							</Stack>
@@ -152,7 +148,7 @@ export function useFields( {
 				},
 				render: ( { item } ) => {
 					if ( ! item.metadata?.author ) {
-						return <Text variant="muted">{ __( 'Unknown' ) }</Text>;
+						return <Text tone="muted">{ __( 'Unknown' ) }</Text>;
 					}
 					return <Text>{ item.metadata.author.name }</Text>;
 				},

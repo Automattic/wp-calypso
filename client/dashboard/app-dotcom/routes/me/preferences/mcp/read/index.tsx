@@ -2,12 +2,7 @@ import { userSettingsQuery, userSettingsMutation } from '@automattic/api-queries
 import { useFuzzySearch } from '@automattic/search';
 import { useSuspenseQuery, useMutation } from '@tanstack/react-query';
 import { useLocation } from '@tanstack/react-router';
-import {
-	__experimentalText as Text,
-	Button,
-	ToggleControl,
-	SearchControl,
-} from '@wordpress/components';
+import { Button, ToggleControl, SearchControl } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
 import { chevronDown, chevronUp } from '@wordpress/icons';
@@ -36,6 +31,7 @@ import { Card, CardBody } from '../../../../../../components/card';
 import ComponentViewTracker from '../../../../../../components/component-view-tracker';
 import { PageHeader } from '../../../../../../components/page-header';
 import PageLayout from '../../../../../../components/page-layout';
+import { Text } from '../../../../../../components/text';
 import type { McpAbility, McpGroupDescriptor } from '@automattic/api-core';
 
 const TOOL_CATEGORY = 'read' as const;
@@ -242,7 +238,7 @@ export default function PreferencesMcpReadScreen() {
 								__nextHasNoMarginBottom
 								checked={ pageAllEnabled }
 								disabled={ mutation.isPending || ordinaryTools.length === 0 }
-								label={ <Text weight="600">{ __( 'Enable all' ) }</Text> }
+								label={ <Text variant="heading-md">{ __( 'Enable all' ) }</Text> }
 								help={ getMcpBulkHelp( allTools.length - ordinaryTools.length ) }
 								onChange={ handlePageToggle }
 							/>
@@ -285,11 +281,11 @@ export default function PreferencesMcpReadScreen() {
 										{ isDesktop && ! groupHelp ? (
 											<Stack gap="lg" align="center" justify="space-between">
 												<Stack direction="column" gap="xs" style={ { flex: 1, minWidth: 0 } }>
-													<Text truncate weight={ 600 } size={ 14 }>
+													<Text variant="heading-md" truncate>
 														{ label }
 													</Text>
 													{ descriptor?.description && (
-														<Text truncate variant="muted" size={ 12 }>
+														<Text variant="body-sm" tone="muted" truncate>
 															{ descriptor.description }
 														</Text>
 													) }
@@ -306,11 +302,11 @@ export default function PreferencesMcpReadScreen() {
 											<Stack direction="column" gap="sm">
 												<Stack gap="sm" align="center" justify="space-between">
 													<Stack direction="column" gap="xs" style={ { flex: 1, minWidth: 0 } }>
-														<Text truncate weight={ 600 } size={ 14 }>
+														<Text variant="heading-md" truncate>
 															{ label }
 														</Text>
 														{ descriptor?.description && (
-															<Text truncate variant="muted" size={ 12 }>
+															<Text variant="body-sm" tone="muted" truncate>
 																{ descriptor.description }
 															</Text>
 														) }
@@ -375,7 +371,7 @@ export default function PreferencesMcpReadScreen() {
 				) : (
 					<Card>
 						<CardBody>
-							<Text variant="muted">{ __( 'No read tools are available for your account.' ) }</Text>
+							<Text tone="muted">{ __( 'No read tools are available for your account.' ) }</Text>
 						</CardBody>
 					</Card>
 				) }
