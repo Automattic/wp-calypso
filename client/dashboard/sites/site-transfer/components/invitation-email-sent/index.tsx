@@ -9,8 +9,7 @@ import { useEffect, useState } from 'react';
 import { logToLogstash } from 'calypso/lib/logstash';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import Notice from '../../../../components/notice';
-import RouterLink from '../../../../components/router-link';
-import { wpcomLink } from '../../../../utils/link';
+import { dashboardLink, wpcomLink } from '../../../../utils/link';
 import type { Site, SiteOwnerTransferConfirmation } from '@automattic/api-core';
 
 export function InvitationEmailSent( {
@@ -108,14 +107,9 @@ export function InvitationEmailSent( {
 					revokeLink: (
 						<Link openInNewTab href={ wpcomLink( `/people/pending-invites/${ site.slug }` ) } />
 					),
-					// Loading this page with the hash sends the invitation again, so keep it out of the history.
+					// Not a router link: the screen needs a full load to go back to its first step.
 					restartLink: (
-						<RouterLink
-							to={ `/sites/${ site.slug }/settings/transfer-site` }
-							activeOptions={ { exact: true } }
-							reloadDocument
-							replace
-						/>
+						<Link href={ dashboardLink( `/sites/${ site.slug }/settings/transfer-site` ) } />
 					),
 				}
 			) }
