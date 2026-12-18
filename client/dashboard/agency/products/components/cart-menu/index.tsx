@@ -1,3 +1,4 @@
+import { isEnabled } from '@automattic/calypso-config';
 import { formatCurrency } from '@automattic/number-formatters';
 import {
 	Button,
@@ -49,8 +50,10 @@ interface CartMenuProps {
 	onCheckout?: () => void;
 }
 
+// With one WordPress.com plan on offer the cart calls it a site, as the classic
+// dashboard does; with a choice of plans each line names its plan.
 const getCartProductName = ( product: AgencyProduct ) =>
-	product.slug === WPCOM_CREATOR_PLAN_SLUG
+	product.slug === WPCOM_CREATOR_PLAN_SLUG && ! isEnabled( 'a4a/wpcom-plan-choice' )
 		? __( 'WordPress.com Site' )
 		: getProductTitle( product.name );
 
