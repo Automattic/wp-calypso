@@ -96,26 +96,30 @@ function chooseTerserEcmaVersion( browsers ) {
 	return 2020;
 }
 
+// The plugin serializes this function and runs it with its own `require`, which can't find
+// `lightningcss` in installs that don't hoist it, so it gets the path resolved here.
 // Lightning CSS keeps a `/*!` license comment only at the start of a file, so append the others
-// it dropped. Appending leaves source map lines untouched. The plugin serializes this function, so
-// it can only use what it requires itself.
-async function lightningCssMinify( input, sourceMap, minimizerOptions ) {
-	const result = await require( 'css-minimizer-webpack-plugin' ).lightningCssMinify(
-		input,
-		sourceMap,
-		minimizerOptions
-	);
-	const [ code ] = Object.values( input );
+// it dropped. Appending leaves source map lines untouched.
+async function lightningCssMinify( input, sourceMap, { lightningcssPath, ...options } ) {
+	const [ [ filename, code ] ] = Object.entries( input );
+	const result = require( lightningcssPath ).transform( {
+		minify: true,
+		...options,
+		filename,
+		code: Buffer.from( code ),
+		sourceMap: Boolean( sourceMap ),
+	} );
+	let css = result.code.toString();
 	const dropped = new Set(
 		( String( code ).match( /\/\*![\s\S]*?\*\//g ) ?? [] ).filter(
 			// RTL directives are spent: the RTL stylesheet is generated before minification.
-			( comment ) => ! comment.startsWith( '/*!rtl:' ) && ! result.code.includes( comment )
+			( comment ) => ! comment.startsWith( '/*!rtl:' ) && ! css.includes( comment )
 		)
 	);
 	if ( dropped.size ) {
-		result.code += '\n' + [ ...dropped ].join( '\n' );
+		css += '\n' + [ ...dropped ].join( '\n' );
 	}
-	return result;
+	return { code: css, map: result.map ? JSON.parse( result.map.toString() ) : undefined };
 }
 lightningCssMinify.supportsWorkerThreads = () => false;
 
@@ -169,7 +173,10 @@ module.exports = ( {
 		new CssMinimizerPlugin( {
 			parallel,
 			minify: lightningCssMinify,
-			minimizerOptions: cssMinimizerOptions,
+			minimizerOptions: {
+				...cssMinimizerOptions,
+				lightningcssPath: require.resolve( 'lightningcss' ),
+			},
 		} ),
 	];
 };
