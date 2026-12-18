@@ -46,32 +46,23 @@ function mapWpI18nLangToLocaleSlug( locale: Locale = '' ): Locale {
 }
 
 /**
- * Get the lang from the @wordpress/i18n locale data
- * @returns lang e.g. "en_US"
- */
-function getWpI18nLocaleLang(): string | undefined {
-	const localeData = i18n.getLocaleData() || {};
-	const defaultData = localeData[ '' ];
-	if ( ! defaultData || Array.isArray( defaultData ) ) {
-		return '';
-	}
-	return ( defaultData.lang as string ) || ( defaultData.language as string ) || '';
-}
-
-/**
  * Get the lang from the @wordpress/i18n locale data and map the value to the locale slug
  * @returns lang e.g. "en", "pt-br", "zh-tw"
  */
 export function getWpI18nLocaleSlug(): string | undefined {
+	const header = i18n.getLocaleData()?.[ '' ];
+	if ( ! header || Array.isArray( header ) ) {
+		return mapWpI18nLangToLocaleSlug( '' );
+	}
+
 	// A variant's Calypso language file names its parent as `localeSlug`, which Calypso uses.
-	const header = i18n.getLocaleData()?.[ '' ] as
-		{ localeSlug?: unknown; localeVariant?: unknown } | undefined;
-	if ( header?.localeVariant && typeof header.localeSlug === 'string' && header.localeSlug ) {
+	if ( header.localeVariant && typeof header.localeSlug === 'string' && header.localeSlug ) {
 		return header.localeSlug;
 	}
 
-	const language = getWpI18nLocaleLang();
-	return mapWpI18nLangToLocaleSlug( language );
+	return mapWpI18nLangToLocaleSlug(
+		( header.lang as string ) || ( header.language as string ) || ''
+	);
 }
 
 /**

@@ -12,8 +12,8 @@ interface APIFetchOptions {
 	path: string;
 }
 
-// There are no Hong Kong Chinese guides; Taiwan's are in the same script.
-const GUIDE_LOCALES: Record< string, string > = { 'zh-hk': 'zh-tw' };
+// Guides exist only for mainland and Taiwan Chinese: use the one in the same script.
+const GUIDE_LOCALES: Record< string, string > = { 'zh-hk': 'zh-tw', 'zh-sg': 'zh-cn' };
 
 interface FetchArticlesOptions {
 	siteId?: number | string;
