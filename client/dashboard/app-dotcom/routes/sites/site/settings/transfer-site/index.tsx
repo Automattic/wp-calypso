@@ -2,10 +2,10 @@ import { siteBySlugQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { getQueryArg } from '@wordpress/url';
 import React, { useState } from 'react';
 import { useAuth } from '../../../../../../app/auth';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
-import { useConsumeSearchParams } from '../../../../../../app/hooks/use-consume-search-params';
 import { Card, CardBody } from '../../../../../../components/card';
 import InlineSupportLink from '../../../../../../components/inline-support-link';
 import { PageHeader } from '../../../../../../components/page-header';
@@ -47,28 +47,19 @@ const SettingsTransferSitePageLayout = ( { children }: { children: React.ReactNo
 	);
 };
 
-interface SiteSettingsTransferSiteScreenProps {
+// TODO: Use Stepper component when the design is ready.
+export default function SiteSettingsTransferSiteScreen( {
+	siteSlug,
+	context,
+}: {
 	siteSlug: string;
 	context?: SiteOwnerTransferContext;
-}
-
-export default function SiteSettingsTransferSiteScreen(
-	props: SiteSettingsTransferSiteScreenProps
-) {
-	// The route stays mounted when the site changes, so start over for each site.
-	return <TransferSite key={ props.siteSlug } { ...props } />;
-}
-
-// TODO: Use Stepper component when the design is ready.
-function TransferSite( { siteSlug, context }: SiteSettingsTransferSiteScreenProps ) {
+} ) {
 	const { user } = useAuth();
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const [ newOwnerEmail, setNewOwnerEmail ] = useState( '' );
 	const [ currentStep, setCurrentStep ] = useState( 0 );
-	// Reloading with the hash would send the invitation again, even after the owner revoked it.
-	const { 'site-transfer-confirm': confirmationHash } = useConsumeSearchParams( [
-		'site-transfer-confirm',
-	] );
+	const confirmationHash = getQueryArg( window.location.search, 'site-transfer-confirm' );
 
 	const handleBack = () => setCurrentStep( ( step ) => Math.max( step - 1, MIN_STEP ) );
 
@@ -86,7 +77,7 @@ function TransferSite( { siteSlug, context }: SiteSettingsTransferSiteScreenProp
 	if ( confirmationHash ) {
 		return (
 			<SettingsTransferSitePageLayout>
-				<InvitationEmailSent site={ site } confirmationHash={ confirmationHash } />
+				<InvitationEmailSent site={ site } confirmationHash={ confirmationHash as string } />
 			</SettingsTransferSitePageLayout>
 		);
 	}

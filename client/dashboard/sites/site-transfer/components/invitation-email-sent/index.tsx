@@ -107,7 +107,7 @@ export function InvitationEmailSent( {
 					revokeLink: (
 						<Link openInNewTab href={ wpcomLink( `/people/pending-invites/${ site.slug }` ) } />
 					),
-					// Not a router link: the screen needs a full load to go back to its first step.
+					// Not a router link: the screen needs a full load to notice that the hash is gone.
 					restartLink: (
 						<Link href={ dashboardLink( `/sites/${ site.slug }/settings/transfer-site` ) } />
 					),
