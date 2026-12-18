@@ -60,7 +60,7 @@ function loadTranslations( locale ) {
 }
 
 function setDirection( locale ) {
-	document.documentElement.lang = locale;
+	document.documentElement.lang = locale.replace( '_', '-' );
 
 	if ( ! isLocaleRtl( locale ) ) {
 		return;
@@ -159,8 +159,9 @@ async function boot() {
 			: language;
 
 	// Variants without a file of their own, such as `de-at`, use their base language's.
-	if ( ! ( await loadTranslations( locale ) ) ) {
-		locale = locale.split( /[-_]/ )[ 0 ];
+	const baseLocale = locale.split( /[-_]/ )[ 0 ];
+	if ( ! ( await loadTranslations( locale ) ) && baseLocale !== locale ) {
+		locale = baseLocale;
 		await loadTranslations( locale );
 	}
 	setDirection( locale );
