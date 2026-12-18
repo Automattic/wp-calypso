@@ -66,12 +66,15 @@ describe( 'ThemeOpenInMenu', () => {
 			const url = new URL( link.href );
 			expect( url.origin + url.pathname ).toBe( destination );
 			const isStudio = name === 'WordPress Studio';
-			const prompt = expect.any( String );
+			const studioPrompt = {
+				prompt:
+					'Activate the A & B theme (https://wordpress.com/theme/a-b) on this new site. Then ask me what the site is for before customizing its content.',
+			};
+			const publicPrompt = {
+				q: expect.stringContaining( 'A & B theme (https://wordpress.com/theme/a-b)' ),
+			};
 			expect( Object.fromEntries( url.searchParams ) ).toEqual(
-				isStudio ? { prompt } : { q: prompt }
-			);
-			expect( url.searchParams.get( isStudio ? 'prompt' : 'q' ) ).toContain(
-				'A & B theme (https://wordpress.com/theme/a-b)'
+				isStudio ? studioPrompt : publicPrompt
 			);
 			expect( link.target ).toBe( '_blank' );
 			fireEvent.click( link );

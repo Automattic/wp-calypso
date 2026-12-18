@@ -8,9 +8,10 @@ import { Menu } from '@wordpress/ui';
 import { addQueryArgs } from '@wordpress/url';
 import { useTranslate } from 'i18n-calypso';
 import { useState } from 'react';
+import chatgptLogo from 'calypso/assets/images/icons/chatgpt-logo.svg';
+import claudeLogo from 'calypso/assets/images/icons/claude-logo.svg';
 import studioAppLogo from 'calypso/assets/images/icons/studio-app-logo.svg';
 
-const logoBase = 'https://s2.wp.com/wp-content/themes/a8c/jetpack-2026/assets/home/agents/';
 const studioOrigin = 'https://app.wordpress.studio';
 
 function openStudio( event, href, name, prompt ) {
@@ -55,32 +56,34 @@ export default function ThemeOpenInMenu( {
 } ) {
 	const translate = useTranslate();
 	const { data: isAutomattician } = useQuery( isAutomatticianQuery() );
-	const args = { theme: name, url: canonicalUrl.split( '#' )[ 0 ] };
+	const url = canonicalUrl.split( '#' )[ 0 ];
 	const prompt = translate(
 		'Create a new private preview site on WordPress.com using the %(theme)s theme (%(url)s). Ask me what the site is for before you begin. Use the theme’s design and customize the content for my site. Share the preview link when it’s ready.',
-		{ args }
+		{
+			args: { theme: name, url },
+			comment:
+				'Prompt for an AI assistant. %(theme)s is the theme name and %(url)s is its public WordPress.com theme page URL.',
+		}
 	);
 	const assistants = [
 		{
 			id: 'chatgpt',
 			logoSize: 18,
 			name: 'ChatGPT',
-			logo: logoBase + 'chatgpt.svg',
+			logo: chatgptLogo,
 			href: addQueryArgs( 'https://chatgpt.com/', { q: prompt } ),
 		},
 		{
 			id: 'claude',
 			logoSize: 20,
 			name: 'Claude',
-			logo: logoBase + 'claude.svg',
+			logo: claudeLogo,
 			href: addQueryArgs( 'https://claude.ai/new', { q: prompt } ),
 		},
 	];
 	if ( isAutomattician ) {
-		const studioPrompt = translate(
-			'Activate the %(theme)s theme (%(url)s) on this new site. Then ask me what the site is for before customizing its content.',
-			{ args }
-		);
+		// WordPress Studio recognizes the English activation request to extract the theme slug.
+		const studioPrompt = `Activate the ${ name } theme (${ url }) on this new site. Then ask me what the site is for before customizing its content.`;
 		assistants.push( {
 			id: 'studio',
 			logoSize: 16,
