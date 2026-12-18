@@ -34,7 +34,7 @@ const SITE_SLUG = 'example.wordpress.com';
 const SITE_URL = 'https://example.wordpress.com';
 
 const SERVER_ERROR =
-	"We couldn't find a Substack newsletter at that address. Check the URL and try again.";
+	"We couldn't find a Substack newsletter at that address. Check the URL or try one like example.substack.com.";
 
 const emptyPaidNewsletterData = {
 	import_url: '',

@@ -13,7 +13,7 @@ const EMAIL_ERROR =
 	'That looks like an email address. Enter your Substack newsletter URL, like example.substack.com.';
 const INVALID_URL_ERROR = 'Enter a valid Substack newsletter URL, like example.substack.com.';
 const SERVER_ERROR =
-	"We couldn't find a Substack newsletter at that address. Check the URL and try again.";
+	"We couldn't find a Substack newsletter at that address. Check the URL or try one like example.substack.com.";
 
 describe( '<SelectNewsletterForm>', () => {
 	it( 'rejects email addresses with a specific message and clears the error on edit', async () => {

@@ -28,7 +28,7 @@ const SITE_SLUG = 'stepper.wordpress.com';
 const SITE_URL = 'https://stepper.wordpress.com';
 
 const SERVER_ERROR =
-	"We couldn't find a Substack newsletter at that address. Check the URL and try again.";
+	"We couldn't find a Substack newsletter at that address. Check the URL or try one like example.substack.com.";
 
 const emptyPaidNewsletterData = {
 	import_url: '',
