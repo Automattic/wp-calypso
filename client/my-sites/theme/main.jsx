@@ -61,6 +61,7 @@ import PageViewTracker from 'calypso/lib/analytics/page-view-tracker';
 import { ClassicColorSchemeProvider, withColorScheme } from 'calypso/lib/color-scheme';
 import { decodeEntities } from 'calypso/lib/formatting';
 import { PerformanceTrackerStop } from 'calypso/lib/performance-tracking';
+import { sanitizeSectionContent } from 'calypso/lib/plugins/sanitize-section-content';
 import ActivationModal from 'calypso/my-sites/themes/activation-modal';
 import {
 	canTryTheme,
@@ -878,8 +879,9 @@ class ThemeSheet extends Component {
 
 	renderDescription = () => {
 		if ( this.props.descriptionLong ) {
+			const html = sanitizeSectionContent( this.props.descriptionLong );
 			// eslint-disable-next-line react/no-danger
-			return <div dangerouslySetInnerHTML={ { __html: this.props.descriptionLong } } />;
+			return <div dangerouslySetInnerHTML={ { __html: html } } />;
 		}
 		// description doesn't contain any formatting, so we don't need to dangerouslySetInnerHTML
 		return <div>{ this.props.description }</div>;
@@ -997,7 +999,11 @@ class ThemeSheet extends Component {
 		return (
 			<div>
 				<Card className="theme__sheet-content">
-					<div dangerouslySetInnerHTML={ { __html: this.props.supportDocumentation } } />
+					<div
+						dangerouslySetInnerHTML={ {
+							__html: sanitizeSectionContent( this.props.supportDocumentation ),
+						} }
+					/>
 				</Card>
 			</div>
 		);
