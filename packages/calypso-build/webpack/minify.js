@@ -1,3 +1,4 @@
+const path = require( 'path' );
 const babelPlugins = require( '@babel/compat-data/plugins' );
 const browserslist = require( 'browserslist' );
 const CssMinimizerPlugin = require( 'css-minimizer-webpack-plugin' );
@@ -173,6 +174,15 @@ module.exports = ( {
 		...cssMinimizerOptions,
 	};
 
+	const lightningcssPath = require.resolve( 'lightningcss' );
+	// Its `exports` hides `package.json` from a plain `require( 'lightningcss/package.json' )`.
+	const { version } = require( path.join( path.dirname( lightningcssPath ), '../package.json' ) );
+	const cssMinifierId = JSON.stringify( [
+		version,
+		lightningCssMinify.toString(),
+		cssMinimizerOptions,
+	] );
+
 	return [
 		new TerserPlugin( {
 			// SWC handles parallelization internally.
@@ -186,8 +196,19 @@ module.exports = ( {
 			minify: lightningCssMinify,
 			minimizerOptions: {
 				...cssMinimizerOptions,
-				lightningcssPath: require.resolve( 'lightningcss' ),
+				lightningcssPath,
 			},
 		} ),
+		// `[chunkhash]` is computed before minification, so without this a change to the minifier
+		// leaves CSS file names, which browsers cache for years, as they were.
+		{
+			apply( compiler ) {
+				compiler.hooks.compilation.tap( 'CssMinifierHash', ( compilation ) => {
+					compilation.hooks.chunkHash.tap( 'CssMinifierHash', ( chunk, hash ) =>
+						hash.update( cssMinifierId )
+					);
+				} );
+			},
+		},
 	];
 };
