@@ -108,9 +108,13 @@ export function InvitationEmailSent( {
 					revokeLink: (
 						<Link openInNewTab href={ wpcomLink( `/people/pending-invites/${ site.slug }` ) } />
 					),
-					// Loading this page with the hash sends the invitation again, so leave it with a full load.
+					// Loading this page with the hash sends the invitation again, so keep it out of the history.
 					restartLink: (
-						<RouterLink to={ `/sites/${ site.slug }/settings/transfer-site` } reloadDocument />
+						<RouterLink
+							to={ `/sites/${ site.slug }/settings/transfer-site` }
+							reloadDocument
+							replace
+						/>
 					),
 				}
 			) }
