@@ -61,12 +61,19 @@ export default function NewsletterImporter( {
 	const [ autoFetchData, setAutoFetchData ] = useState( false );
 	const [ isUploadingSubscribers, setIsUploadingSubscribers ] = useState( false );
 	const [ fromSite, setFromSite ] = useState( '' );
+	const [ submittedUrl, setSubmittedUrl ] = useState( '' );
 	const completeImportSubscribersTask = useCompleteImportSubscribersTask();
-	const { setOriginSite, isPending: isSetOriginSitePending } = useSetOriginSiteMutation();
 
 	if ( step === 'reset' ) {
 		step = 'content';
 	}
+
+	const {
+		mutate: setOriginSite,
+		isPending: isSetOriginSitePending,
+		isError: isSetOriginSiteError,
+		reset: resetSetOriginSite,
+	} = useSetOriginSiteMutation();
 
 	const { data: paidNewsletterData, isLoading: isPaidNewsletterLoading } = usePaidNewsletterQuery(
 		engine,
@@ -133,14 +140,25 @@ export default function NewsletterImporter( {
 	const nextStepUrl = `/import/newsletter/${ engine }/${ siteSlug }/${ nextStepSlug }`;
 
 	const redirectFromSite = ( fromSiteInput: string ) => {
-		const stepUrl = `/import/newsletter/${ engine }/${ siteSlug }/${ step }`;
-		const { hostname, pathname } = parseUrl( fromSiteInput );
-		const from = pathname.match( /^\/@\w+$/ ) ? hostname + pathname : hostname;
+		setSubmittedUrl( fromSiteInput );
+		setOriginSite(
+			{
+				siteId: selectedSite?.ID ?? 0,
+				engine,
+				currentStep: 'content',
+				originSite: fromSiteInput,
+			},
+			{
+				onSuccess: () => {
+					const stepUrl = `/import/newsletter/${ engine }/${ siteSlug }/${ step }`;
+					const { hostname, pathname } = parseUrl( fromSiteInput );
+					const from = pathname.match( /^\/@\w+$/ ) ? hostname + pathname : hostname;
 
-		setOriginSite( selectedSite?.ID ?? 0, engine, 'content', fromSiteInput );
-		setFromSite( fromSiteInput );
-
-		page( addQueryArgs( stepUrl, { from } ) );
+					setFromSite( fromSiteInput );
+					page( addQueryArgs( stepUrl, { from } ) );
+				},
+			}
+		);
 	};
 
 	// Helps only show the confetti once even if you navigate between the different steps.
@@ -156,6 +174,8 @@ export default function NewsletterImporter( {
 	}, [ importerStatus, showConfetti ] );
 
 	const resetImporter = () => {
+		setSubmittedUrl( '' );
+		resetSetOriginSite();
 		if ( selectedSite?.ID ) {
 			resetPaidNewsletter( selectedSite?.ID, engine, 'content' );
 		}
@@ -176,8 +196,17 @@ export default function NewsletterImporter( {
 			{ ! fromSite && ! isLoading && (
 				<SelectNewsletterForm
 					onContinue={ redirectFromSite }
-					value={ fromSite }
-					isError={ isUrlError || ( !! urlData?.platform && urlData.platform !== engine ) }
+					value={ submittedUrl }
+					isError={
+						isSetOriginSiteError ||
+						isUrlError ||
+						( !! urlData?.platform && urlData.platform !== engine )
+					}
+					onChange={ () => {
+						if ( isSetOriginSiteError ) {
+							resetSetOriginSite();
+						}
+					} }
 				/>
 			) }
 
