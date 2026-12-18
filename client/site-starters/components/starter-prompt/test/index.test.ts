@@ -3,14 +3,17 @@
  */
 import { getStarterPrompt } from '../index';
 
-const FIRST_LINE =
-	'Use the WordPress.com connector to copy the neighbourhood-bakery starter site, and help me make it mine.';
+const PROMPT = [
+	'Use the WordPress.com connector to copy the neighbourhood-bakery starter site, and help me make it mine.',
+	'While it copies, ask for a link to my website or a profile of mine, like Instagram or LinkedIn, and use it as a starting point. If I don’t have one, ask me about myself and the site instead. Once you have enough, make the edits right away, without summarizing my answers or asking me to confirm first. Don’t make up facts about me.',
+	'When it’s ready, give me the preview link and tell me how to launch the site.',
+].join( '\n\n' );
 
 describe( 'getStarterPrompt', () => {
-	it( 'is one line when the visitor hasn’t typed anything', () => {
-		expect( getStarterPrompt( { slug: 'neighbourhood-bakery' } ) ).toBe( FIRST_LINE );
+	it( 'is the same for every starter when the visitor hasn’t typed anything', () => {
+		expect( getStarterPrompt( { slug: 'neighbourhood-bakery' } ) ).toBe( PROMPT );
 		expect( getStarterPrompt( { slug: 'neighbourhood-bakery', name: ' ', description: '' } ) ).toBe(
-			FIRST_LINE
+			PROMPT
 		);
 	} );
 
@@ -21,12 +24,12 @@ describe( 'getStarterPrompt', () => {
 				name: ' Crumbs ',
 				description: 'A bakery in town',
 			} )
-		).toBe( `${ FIRST_LINE }\n\nSite name: Crumbs\nSite description: A bakery in town` );
+		).toBe( `${ PROMPT }\n\nSite name: Crumbs\nSite description: A bakery in town` );
 	} );
 
 	it( 'adds only what was typed', () => {
 		expect( getStarterPrompt( { slug: 'neighbourhood-bakery', description: 'A bakery' } ) ).toBe(
-			`${ FIRST_LINE }\n\nSite description: A bakery`
+			`${ PROMPT }\n\nSite description: A bakery`
 		);
 	} );
 } );

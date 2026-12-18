@@ -37,8 +37,8 @@ export type StarterPromptSource = {
 };
 
 /**
- * One line that hands the starter to the visitor's AI app, plus the site's name and description if
- * they typed them. It isn't translated, since it's written for the agent.
+ * Hands the starter to the visitor's AI app, plus the site's name and description if they typed
+ * them. It isn't translated, since it's written for the agent.
  */
 export function getStarterPrompt( { slug, name = '', description = '' }: StarterPromptSource ) {
 	const details = [
@@ -48,6 +48,8 @@ export function getStarterPrompt( { slug, name = '', description = '' }: Starter
 
 	return [
 		`Use the WordPress.com connector to copy the ${ slug } starter site, and help me make it mine.`,
+		'While it copies, ask for a link to my website or a profile of mine, like Instagram or LinkedIn, and use it as a starting point. If I don’t have one, ask me about myself and the site instead. Once you have enough, make the edits right away, without summarizing my answers or asking me to confirm first. Don’t make up facts about me.',
+		'When it’s ready, give me the preview link and tell me how to launch the site.',
 		...( details.length ? [ details.join( '\n' ) ] : [] ),
 	].join( '\n\n' );
 }

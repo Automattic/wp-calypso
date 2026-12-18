@@ -11,6 +11,7 @@ import { useMediaQuery } from '@wordpress/compose';
 import { useState } from 'react';
 import { vi } from 'vitest';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
+import { getStarterPrompt } from 'calypso/site-starters/components/starter-prompt';
 import { SiteStartersContext } from 'calypso/site-starters/context';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import { SiteStarterDetails } from '../index';
@@ -175,7 +176,7 @@ describe( 'SiteStarterDetails', () => {
 		const prompt = url.searchParams.get( 'q' );
 		expect( url.origin ).toBe( 'https://chatgpt.com' );
 		expect( prompt ).toBe(
-			'Use the WordPress.com connector to copy the neighbourhood-bakery starter site, and help me make it mine.'
+			getStarterPrompt( { slug: 'neighbourhood-bakery' } )
 		);
 		const claudeUrl = new URL( claude.getAttribute( 'href' ) ?? '' );
 		expect( claudeUrl.origin + claudeUrl.pathname ).toBe( 'https://claude.ai/new' );
@@ -287,7 +288,7 @@ describe( 'SiteStarterDetails', () => {
 	it.each( [
 		[ 'ChatGPT', 'https://chatgpt.com/' ],
 		[ 'Claude', 'https://claude.ai/new' ],
-	] )( 'opens a new %s chat with the one-line prompt', async ( name, chatUrl ) => {
+	] )( 'opens a new %s chat with the starter prompt', async ( name, chatUrl ) => {
 		const user = userEvent.setup();
 		const unknown = {
 			...nameQuestion,
@@ -305,7 +306,7 @@ describe( 'SiteStarterDetails', () => {
 		const href = link.getAttribute( 'href' ) ?? '';
 		expect( href.startsWith( `${ chatUrl }?q=` ) ).toBe( true );
 		expect( new URL( href ).searchParams.get( 'q' ) ).toBe(
-			'Use the WordPress.com connector to copy the neighbourhood-bakery starter site, and help me make it mine.'
+			getStarterPrompt( { slug: 'neighbourhood-bakery' } )
 		);
 	} );
 
@@ -663,7 +664,11 @@ describe( 'SiteStarterDetails', () => {
 			const link = within( dialog ).getByRole( 'link', { name: /Continue in Claude/ } );
 			const prompt = new URL( link.getAttribute( 'href' ) ?? '' ).searchParams.get( 'q' ) ?? '';
 			expect( prompt ).toBe(
-				'Use the WordPress.com connector to copy the neighbourhood-bakery starter site, and help me make it mine.\n\nSite name: Crumbs\nSite description: A bakery in town'
+				getStarterPrompt( {
+					slug: 'neighbourhood-bakery',
+					name: 'Crumbs',
+					description: 'A bakery in town',
+				} )
 			);
 		} );
 
