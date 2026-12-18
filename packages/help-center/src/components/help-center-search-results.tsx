@@ -145,7 +145,7 @@ interface SearchResultsSectionProps {
 // Messages are translated when spoken: a page may load its translations after this module.
 function debounceSpeak( {
 	getMessage,
-	priority = 'polite' as 'polite' | 'assertive',
+	priority = 'polite',
 	timeout = 800,
 }: {
 	getMessage: () => string;

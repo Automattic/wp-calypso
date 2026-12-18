@@ -13,15 +13,15 @@ import { HELP_CENTER_STORE } from '../../constants';
 import { useOdieAssistantContext } from '../../context';
 import { AttachmentPreviews } from '../attachment-preview';
 
-const NOTICE_BAD_FORMAT = {
+const getBadFormatNotice = ( onDismiss: () => void ) => ( {
 	icon: <Icon size={ 24 } icon={ error } />,
 	message: __(
 		'Only images, .txt, .log, .csv, .pdf, or .zip files are supported.',
 		__i18n_text_domain__
 	),
 	dismissible: true,
-	onDismiss: () => {},
-};
+	onDismiss,
+} );
 
 const getUploadFailedNotice = ( fileCount: number, onDismiss: () => void ) => ( {
 	icon: <Icon size={ 24 } icon={ error } />,
@@ -101,7 +101,8 @@ export const useAttachmentHandler = () => {
 		zendeskIntegrationKey,
 	} = useOdieAssistantContext();
 	const [ attachmentPreviewFiles, setAttachmentPreviewFiles ] = useState< File[] >( [] );
-	const [ badFormatNotice, setBadFormatNotice ] = useState< typeof NOTICE_BAD_FORMAT >();
+	const [ badFormatNotice, setBadFormatNotice ] =
+		useState< ReturnType< typeof getBadFormatNotice > >();
 	const [ uploadErrorNotice, setUploadErrorNotice ] =
 		useState< ReturnType< typeof getUploadFailedNotice > >();
 
@@ -142,10 +143,7 @@ export const useAttachmentHandler = () => {
 			}
 			setAttachmentPreviewFiles( newAttachmentPreviewFiles );
 			if ( anyUnsupportedFormats ) {
-				setBadFormatNotice( {
-					...NOTICE_BAD_FORMAT,
-					onDismiss: () => setBadFormatNotice( undefined ),
-				} );
+				setBadFormatNotice( getBadFormatNotice( () => setBadFormatNotice( undefined ) ) );
 			}
 		},
 
