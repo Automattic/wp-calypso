@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import { getStreamInfiniteQueryKey } from '@automattic/api-queries';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import nock from 'nock';
 import { Provider } from 'react-redux';
@@ -20,6 +20,7 @@ const LIKES_PATH = '/rest/v1.2/read/liked';
 const RECOMMENDATIONS_SITES_PATH = '/rest/v1.2/read/recommendations/sites';
 
 afterEach( () => {
+	focusManager.setFocused( undefined );
 	nock.cleanAll();
 } );
 
@@ -471,5 +472,59 @@ describe( 'useStreamPendingPosts', () => {
 			} );
 		rerender( { streamKey: 'following' } );
 		expect( result.current.pendingCount ).toBe( 0 );
+	} );
+
+	it( 're-checks for new posts on window focus once the 1-minute staleTime has elapsed', async () => {
+		nock( BASE )
+			.get( LIKES_PATH )
+			.query( true )
+			.reply( 200, {
+				posts: [ apiPost( 2 ), apiPost( 3 ) ],
+				date_range: { after: null, before: null },
+			} );
+
+		const queryClient = makeQueryClient();
+		const { Wrapper } = makeWrapper( queryClient );
+		const items = [ postKey( 2 ), postKey( 3 ) ];
+		const { result } = renderHook(
+			() => useStreamPendingPosts( { streamKey: 'likes', items, shouldPoll: true } ),
+			{ wrapper: Wrapper }
+		);
+
+		await waitFor( () => expect( nock.pendingMocks() ).toHaveLength( 0 ) );
+		expect( result.current.pendingCount ).toBe( 0 );
+
+		// While the poll result is still within the 1-minute staleTime, a focus
+		// event must not trigger an extra network request.
+		const focusRefetch = nock( BASE )
+			.get( LIKES_PATH )
+			.query( true )
+			.reply( 200, {
+				posts: [ apiPost( 1 ), apiPost( 2 ), apiPost( 3 ) ],
+				date_range: { after: null, before: null },
+			} );
+
+		act( () => {
+			focusManager.setFocused( false );
+			focusManager.setFocused( true );
+		} );
+		await Promise.resolve();
+		expect( focusRefetch.isDone() ).toBe( false );
+		expect( result.current.pendingCount ).toBe( 0 );
+
+		// Once stale, returning focus to the tab should immediately poll and
+		// surface the new post without waiting for the next 1-minute interval.
+		act( () => {
+			void queryClient.invalidateQueries( {
+				queryKey: [ 'read', 'stream', 'poll-head', 'likes', null, null, null ],
+				exact: true,
+				refetchType: 'none',
+			} );
+			focusManager.setFocused( false );
+			focusManager.setFocused( true );
+		} );
+
+		await waitFor( () => expect( result.current.pendingCount ).toBe( 1 ) );
+		expect( focusRefetch.isDone() ).toBe( true );
 	} );
 } );
