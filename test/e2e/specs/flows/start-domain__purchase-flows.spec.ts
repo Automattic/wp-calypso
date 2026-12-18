@@ -33,8 +33,8 @@ test.describe(
 
 			await test.step( 'When I enter the domain-only flow', async function () {
 				BrowserManager.setStoreCookie( page, { currency: 'USD' } );
-				// The path production takes. Signed-out buyers go to single-page signup
-				// where its flag is on, as in the wpcalypso build these tests run on.
+				// The usual signup steps. With this flag on, signed-out buyers go to
+				// single-page signup instead, which this test doesn't cover.
 				await page.goto(
 					helperData.getCalypsoURL( '/start/domain', {
 						flags: '-checkout/single-page-signup-domains',
