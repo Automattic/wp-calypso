@@ -28,7 +28,9 @@ export const allowedTags = {
 	},
 	li: {},
 	ol: {},
-	p: {},
+	p: {
+		class: true,
+	},
 	pre: {},
 	span: {},
 	strong: {},

@@ -169,6 +169,7 @@ describe( 'main', () => {
 						...themeData,
 						id: 'twentysixteen',
 						[ field ]:
+							'<p class="theme__sheet-content-presentation-image"><img src="https://example.com/a.jpg"></p>' +
 							'<h3>Setup</h3><ul><li><code>Menus</code></li></ul>' +
 							'<p><a href="https://example.com/docs">Docs</a></p>' +
 							'<img src="x" onerror="window.themeSheetHandler()">',
@@ -177,6 +178,7 @@ describe( 'main', () => {
 				)
 			);
 			const markup = renderToString( <TestComponent store={ store } themeId="twentysixteen" /> );
+			expect( markup ).toContain( '<p class="theme__sheet-content-presentation-image">' );
 			expect( markup ).toContain( '<h3>Setup</h3><ul><li><code>Menus</code></li></ul>' );
 			expect( markup ).toContain( 'href="https://example.com/docs?referrer=wordpress.com"' );
 			expect( markup ).toContain( '<img>' );
