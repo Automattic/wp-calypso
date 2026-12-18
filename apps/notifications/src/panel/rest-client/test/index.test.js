@@ -651,6 +651,30 @@ describe( 'RestClient', () => {
 			expect( getCalls[ 1 ].query ).not.toHaveProperty( 'before' );
 		} );
 
+		it( 'asks for the head when a note changes after older pages filled in a cut first load', () => {
+			client.getNotes();
+			getCalls[ 0 ].callback( null, cut( fullPage( 3, 100 ) ) );
+			client.loadMore();
+			getCalls[ 1 ].callback( null, { notes: fullPage( 10, 98 ), last_seen_time: 0 } );
+			getCalls.length = 0;
+			const listed = fullPage( 10, 100 ).map( ( { id, note_hash } ) => ( { id, note_hash } ) );
+
+			// Everything the server lists is loaded.
+			client.main();
+			getCalls[ 0 ].callback( null, { notes: listed, last_seen_time: 0 } );
+			expect( getCalls ).toHaveLength( 1 );
+			getCalls.length = 0;
+
+			client.main();
+			getCalls[ 0 ].callback( null, {
+				notes: listed.map( ( note ) => ( note.id === 95 ? { ...note, note_hash: 1 } : note ) ),
+				last_seen_time: 0,
+			} );
+			expect( getCalls ).toHaveLength( 2 );
+			expect( getCalls[ 1 ].query.fields ).not.toBe( 'id,note_hash' );
+			expect( getCalls[ 1 ].query ).not.toHaveProperty( 'before' );
+		} );
+
 		it( 'ignores live updates while it waits for "Try again"', () => {
 			client.getNotes();
 			getCalls[ 0 ].callback( null, cut( [] ) );

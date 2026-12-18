@@ -652,6 +652,9 @@ function getNotesList( { fromPanel = false, askedByUser = false } = {} ) {
 				staleIds: this.filter ? [] : notesToRemove,
 			} );
 		}
+		// Older pages have since loaded the notes the cut head missed, so any change from here
+		// on is new.
+		this.cutHeadList = null;
 		listChecked.call( this, connection );
 		return ready.call( this );
 	} );
