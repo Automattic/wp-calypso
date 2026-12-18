@@ -3,6 +3,7 @@ export default function TumblrIcon( { iconSize }: { iconSize: number } ): JSX.El
 	return (
 		<svg
 			aria-label="Tumblr Icon"
+			className="reader-tumblr-icon"
 			fill="#35465c"
 			viewBox="0 0 256 256"
 			width={ iconSize }
