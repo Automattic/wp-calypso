@@ -153,12 +153,22 @@ module.exports = ( {
 		...terserOptions,
 	};
 	cssMinimizerOptions = {
-		targets: browserslistToTargets( supportedBrowsers ),
+		// Older browsers than these get the same bundle, so never output syntax they can't parse.
+		// The floor is the oldest Calypso's server still serves (`unsupported-browser.js`).
+		targets: browserslistToTargets( [
+			...supportedBrowsers,
+			...browserslist( [
+				'chrome >= 80',
+				'edge >= 80',
+				'firefox >= 74',
+				'opera >= 67',
+				'safari >= 14',
+				'ios_saf >= 14',
+			] ),
+		] ),
 		// The `light-dark()` fallback reads variables set only under a `color-scheme` from the same
 		// stylesheet, which hosts and portals lack. The `:dir()` fallback lists only some RTL locales.
 		exclude: Features.LightDark | Features.DirSelector,
-		// Range syntax needs Safari 16.4 and Chrome 104, older than the browsers Calypso still admits.
-		include: Features.MediaRangeSyntax,
 		...cssMinimizerOptions,
 	};
 
