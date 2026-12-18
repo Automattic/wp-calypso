@@ -29,6 +29,7 @@ module.exports = function storybookDefaultConfig( {
 		],
 		typescript: {
 			check: false,
+			docgenSpecifier: '@typescript/native',
 		},
 		webpackFinal: async ( config ) => {
 			config.resolve.alias = {

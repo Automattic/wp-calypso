@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Changed: Docgen reads component types with TypeScript 7, from `@typescript/native`, instead of TypeScript 6. Workspaces that use this config must declare `@typescript/native`.
 - Changed: The `babel` hook returns Calypso's Babel config alone, instead of adding it to the config earlier presets returned. Storybook's only addition was an override that compiled story files down to Chrome 100, Safari 15 and Firefox 91 with `@babel/preset-env`, which Calypso no longer installs, so story files now compile like the rest of Calypso. A `babelDefault` from another preset is no longer kept.
 - Changed: Stop silencing Sass's `mixed-decls` deprecation. `sass-embedded` 1.92 and later removed it and warn that silencing it is obsolete.
 - Removed: The `react-docgen-typescript` options and prop filter. Storybook 11 builds prop tables on the server and ignores them.
