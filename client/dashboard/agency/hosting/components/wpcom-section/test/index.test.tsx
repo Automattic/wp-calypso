@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import '@testing-library/jest-dom';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
@@ -11,6 +11,25 @@ import { render } from '../../../../../test-utils';
 import type { AgencyProduct } from '@automattic/api-core';
 
 const API = 'https://public-api.wordpress.com';
+
+const personal: AgencyProduct = {
+	name: 'WordPress.com Personal',
+	slug: 'wpcom-hosting-personal',
+	product_id: 3350,
+	currency: 'USD',
+	family_slug: 'wpcom-hosting',
+	monthly_price: 6,
+	yearly_price: 48,
+};
+
+const premium: AgencyProduct = {
+	...personal,
+	name: 'WordPress.com Premium',
+	slug: 'wpcom-hosting-premium',
+	product_id: 3352,
+	monthly_price: 12,
+	yearly_price: 96,
+};
 
 const plan: AgencyProduct = {
 	name: 'WordPress.com Business',
@@ -122,5 +141,98 @@ describe( '<WpcomSection>', () => {
 		expect(
 			screen.queryByRole( 'dialog', { name: 'Configure your new site' } )
 		).not.toBeInTheDocument();
+	} );
+
+	describe( 'with a choice of plans', () => {
+		const business: AgencyProduct = {
+			...plan,
+			tier_monthly_prices: [
+				{ units: 5, price: 22.5 },
+				{ units: 10, price: 20 },
+			],
+		};
+		const plans = [ personal, premium, business ];
+		const planRadio = ( name: string ) =>
+			within( screen.getByRole( 'radiogroup', { name: 'Plan' } ) ).getByRole( 'radio', {
+				name: new RegExp( `^${ name }` ),
+			} );
+
+		test( 'shows no plan step with a single plan', () => {
+			mockDevSiteModal();
+			renderSection();
+
+			expect( screen.queryByRole( 'radiogroup', { name: 'Plan' } ) ).not.toBeInTheDocument();
+		} );
+
+		test( 'offers the plans cheapest first, with Business selected', () => {
+			mockDevSiteModal();
+			renderSection( { plans } );
+
+			const radios = within( screen.getByRole( 'radiogroup', { name: 'Plan' } ) ).getAllByRole(
+				'radio'
+			);
+			expect( radios.map( ( radio ) => radio.textContent ) ).toEqual( [
+				expect.stringMatching( /^Personal/ ),
+				expect.stringMatching( /^Premium/ ),
+				expect.stringMatching( /^Business/ ),
+			] );
+			expect( planRadio( 'Business' ) ).toHaveAttribute( 'aria-checked', 'true' );
+		} );
+
+		test( 'sells Personal at one price per site, without the volume tiers', async () => {
+			mockDevSiteModal();
+			const { recordTracksEvent } = renderSection( { plans } );
+			expect( screen.getByText( '1–4 sites' ) ).toBeVisible();
+
+			await userEvent.click( planRadio( 'Personal' ) );
+
+			expect( planRadio( 'Personal' ) ).toHaveAttribute( 'aria-checked', 'true' );
+			expect( recordTracksEvent ).toHaveBeenCalledWith(
+				'calypso_a4a_marketplace_hosting_wpcom_select_plan',
+				{ slug: 'wpcom-hosting-personal' }
+			);
+			expect(
+				screen.getByText( 'Same price for every site. Volume pricing is on Business.' )
+			).toBeVisible();
+			expect( screen.queryByText( '1–4 sites' ) ).not.toBeInTheDocument();
+		} );
+
+		test( 'counts the owned Business sites for Business only', async () => {
+			mockDevSiteModal();
+			renderSection( { plans, ownedSites: 40 } );
+			expect( screen.getByText( 'You own 40 sites' ) ).toBeVisible();
+
+			await userEvent.click( planRadio( 'Premium' ) );
+
+			expect( screen.queryByText( 'You own 40 sites' ) ).not.toBeInTheDocument();
+			expect( screen.getByText( 'How many sites do you need?' ) ).toBeVisible();
+		} );
+
+		test( 'hides the tier table once a single price is left', () => {
+			mockDevSiteModal();
+			const { unmount } = renderSection( { plans, ownedSites: 0 } );
+			expect( screen.getByText( '10 or more sites' ) ).toBeVisible();
+			unmount();
+
+			renderSection( { plans, ownedSites: 12 } );
+			expect( screen.queryByText( '10 or more sites' ) ).not.toBeInTheDocument();
+		} );
+
+		test( 'names the plan that replaces another one in the cart', async () => {
+			mockDevSiteModal();
+			const onAddToCart = vi.fn();
+			renderSection( {
+				plans,
+				getCartQuantity: ( candidate ) => ( candidate.slug === business.slug ? 2 : undefined ),
+				onAddToCart,
+			} );
+
+			await userEvent.click( planRadio( 'Personal' ) );
+			await userEvent.click(
+				screen.getByRole( 'button', { name: 'Update cart to 1 Personal site' } )
+			);
+
+			expect( onAddToCart ).toHaveBeenCalledWith( personal, 1 );
+		} );
 	} );
 } );

@@ -3,8 +3,11 @@ import {
 	getProductBillingTerm,
 	getProductPriceInfo,
 	getTermAvailabilityNote,
+	getWpcomPlanPrice,
 	getWpcomTieredPrice,
 	getWpcomTierPrices,
+	getWpcomTierRanges,
+	hasWpcomVolumeTiers,
 	isFreeProduct,
 } from '../utils/product-pricing';
 import type { AgencyProduct } from '@automattic/api-core';
@@ -200,5 +203,109 @@ describe( 'applyPromotionToTotal', () => {
 		[ 'GBP', 562.5, 421.87 ],
 	] )( 'takes 25%% off %s %s and rounds down to %s', ( currency, amount, expected ) => {
 		expect( applyPromotionToTotal( amount, 25, currency ) ).toBe( expected );
+	} );
+} );
+
+describe( 'WordPress.com plan prices', () => {
+	const personal = product( {
+		slug: 'wpcom-hosting-personal',
+		family_slug: 'wpcom-hosting',
+		monthly_product_id: 3352,
+		yearly_product_id: 3350,
+		monthly_price: 6,
+		yearly_price: 48,
+	} );
+	const business = product( {
+		slug: 'wpcom-hosting-business',
+		family_slug: 'wpcom-hosting',
+		monthly_product_id: 3301,
+		yearly_product_id: 3300,
+		monthly_price: 40,
+		yearly_price: 400,
+		tier_yearly_prices: [
+			{ units: 5, price: 360 },
+			{ units: 8, price: 340 },
+			{ units: 10, price: 320 },
+		],
+	} );
+
+	test( 'only Business is priced by volume', () => {
+		expect( hasWpcomVolumeTiers( business ) ).toBe( true );
+		expect( hasWpcomVolumeTiers( personal ) ).toBe( false );
+	} );
+
+	test( 'groups the Business ladder into ranges of sites at the same price', () => {
+		expect(
+			getWpcomTierRanges( getWpcomTierPrices( business, 'yearly' ) ).map(
+				( { units, lastUnits, pricePerUnit } ) => ( { units, lastUnits, pricePerUnit } )
+			)
+		).toEqual( [
+			{ units: 1, lastUnits: 4, pricePerUnit: 400 },
+			{ units: 5, lastUnits: 7, pricePerUnit: 360 },
+			{ units: 8, lastUnits: 9, pricePerUnit: 340 },
+			{ units: 10, lastUnits: undefined, pricePerUnit: 320 },
+		] );
+	} );
+
+	test( 'prices Business by its volume tier, owned sites included', () => {
+		expect( getWpcomPlanPrice( business, 2, 'yearly', 8 ) ).toEqual( {
+			...getWpcomTieredPrice( business, 2, 'yearly', 8 ),
+			billingTerm: 'yearly',
+		} );
+		expect( getWpcomPlanPrice( business, 2, 'yearly', 8 ).discountedCost ).toBe( 640 );
+	} );
+
+	test( 'prices Personal at one price per site, whatever the agency owns', () => {
+		expect( getWpcomPlanPrice( personal, 3, 'yearly', 40 ) ).toEqual( {
+			basePricePerUnit: 48,
+			pricePerUnit: 48,
+			actualCost: 144,
+			discountedCost: 144,
+			discountPercentage: 0,
+			promotion: undefined,
+			billingTerm: 'yearly',
+		} );
+		expect( getWpcomPlanPrice( personal, 3, 'monthly' ).discountedCost ).toBe( 18 );
+	} );
+
+	test( 'applies an introductory price to a flat plan', () => {
+		const pricing = getWpcomPlanPrice(
+			product( { ...personal, yearly_introductory_price: 36 } ),
+			2,
+			'yearly'
+		);
+		expect( pricing ).toMatchObject( {
+			basePricePerUnit: 48,
+			pricePerUnit: 36,
+			actualCost: 96,
+			discountedCost: 72,
+			discountPercentage: 25,
+		} );
+	} );
+
+	test( 'applies a promotion to a flat plan off the line total, like checkout', () => {
+		const promotion = { price: 36, discount: 25, ends_at: '2999-12-04T00:00:00+00:00' };
+		const pricing = getWpcomPlanPrice(
+			product( { ...personal, yearly_promotion: promotion } ),
+			3,
+			'yearly'
+		);
+		expect( pricing ).toMatchObject( {
+			pricePerUnit: 36,
+			discountedCost: 108,
+			promotion,
+		} );
+	} );
+
+	test( 'bills a flat plan on the term it is sold on', () => {
+		const yearlyOnly = product( {
+			...personal,
+			monthly_product_id: undefined,
+			monthly_price: undefined,
+			monthly_promotion: { price: 1, discount: 50, ends_at: '2999-12-04T00:00:00+00:00' },
+		} );
+		const pricing = getWpcomPlanPrice( yearlyOnly, 1, 'monthly' );
+		expect( pricing.billingTerm ).toBe( 'yearly' );
+		expect( pricing.promotion ).toBeUndefined();
 	} );
 } );

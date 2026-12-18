@@ -1,4 +1,10 @@
-import { getProductListTitle, getProductShortTitle, getProductTitle } from '../utils/product-title';
+import { disable, enable } from '@automattic/calypso-config';
+import {
+	getCartLineName,
+	getProductListTitle,
+	getProductShortTitle,
+	getProductTitle,
+} from '../utils/product-title';
 import type { AgencyProduct } from '@automattic/api-core';
 
 const product = ( name: string, family_slug = 'jetpack-products' ): AgencyProduct => ( {
@@ -60,6 +66,36 @@ describe( 'getProductListTitle', () => {
 		);
 		expect( getProductListTitle( product( 'Pressable 10 Sites', 'pressable-addon' ) ) ).toBe(
 			'10 Sites'
+		);
+	} );
+} );
+
+describe( 'getCartLineName', () => {
+	const wpcom = ( name: string, slug: string ): AgencyProduct => ( {
+		...product( name, 'wpcom-hosting' ),
+		slug,
+	} );
+	const business = wpcom( 'WordPress.com Business', 'wpcom-hosting-business' );
+	const personal = wpcom( 'WordPress.com Personal', 'wpcom-hosting-personal' );
+
+	afterEach( () => {
+		disable( 'a4a/wpcom-plan-choice' );
+	} );
+
+	test( 'calls Business a site while Business is the only plan on offer', () => {
+		disable( 'a4a/wpcom-plan-choice' );
+		expect( getCartLineName( business ) ).toBe( 'WordPress.com Site' );
+	} );
+
+	test( 'names each plan when agencies can choose one', () => {
+		enable( 'a4a/wpcom-plan-choice' );
+		expect( getCartLineName( business ) ).toBe( 'WordPress.com Business' );
+		expect( getCartLineName( personal ) ).toBe( 'WordPress.com Personal' );
+	} );
+
+	test( 'titles other products as before', () => {
+		expect( getCartLineName( product( 'Jetpack VaultPress Backup (10GB)' ) ) ).toBe(
+			'VaultPress Backup 10GB'
 		);
 	} );
 } );
