@@ -31,6 +31,7 @@ import {
 	useCheckoutCartKey,
 	useCheckoutUser,
 } from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
+import { useCheckoutSite } from 'calypso/my-sites/checkout/src/hooks/use-checkout-site';
 import { NON_PRIMARY_DOMAINS_TO_FREE_USERS } from 'calypso/state/current-user/constants';
 import { PreviewDomainTerms } from '../../claim-preview/preview-domain-terms';
 import { PreviewSiteCard } from '../../claim-preview/preview-site-card';
@@ -99,6 +100,7 @@ export function CartCards( {
 	// single-page signup's, where the domain is picked before the site exists.
 	const { isSignup } = useCheckoutRedesignIdeas();
 	const hasDomainSearch = !! siteId || isSignup;
+	const { data: site } = useCheckoutSite( isSignup ? siteId : undefined );
 
 	const isDomain = ( product: ResponseCartProduct ) =>
 		isDomainProduct( product ) || isDomainTransfer( product );
@@ -215,6 +217,7 @@ export function CartCards( {
 			remove={ getRemove( product ) }
 			isDisabled={ isDisabled }
 			isInSummary={ show === 'plans-in-summary' }
+			siteSlug={ site?.slug }
 		/>
 	) );
 	if ( show === 'plans-in-summary' ) {
@@ -278,7 +281,12 @@ export function CartCards( {
 				<DomainsCard
 					siteId={ siteId }
 					hasSearch={ hasDomainSearch && ! preview }
-					hasFreeFirstYear={ isSignup && plansWithFreeDomain.length > 0 }
+					hasFreeFirstYear={
+						isSignup &&
+						plansWithFreeDomain.length > 0 &&
+						// A site may have used its plan's free domain already.
+						( ! siteId || responseCart.next_domain_is_free )
+					}
 					products={ listedDomains }
 					onChangeSelection={ canChangeTerms ? onChangeSelection : undefined }
 					getRemove={ getRemove }

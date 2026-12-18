@@ -7,8 +7,9 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useViewportMatch } from '@wordpress/compose';
 import { vi } from 'vitest';
+import * as Tracks from 'calypso/lib/analytics/tracks';
 import { readDomainSignupCart, saveDomainSignupCart } from 'calypso/lib/domain-signup-cart';
-import { resetCheckoutStores } from '../../../lib/checkout-stores';
+import { resetCheckoutStores, signupCheckoutStore } from '../../../lib/checkout-stores';
 import {
 	countryList,
 	domainProduct,
@@ -52,7 +53,8 @@ const ViewportWidthProvider = (
 async function renderArm(
 	variant: CheckoutRedesignVariant,
 	width: number,
-	sitelessCheckoutType?: SitelessCheckoutType
+	sitelessCheckoutType?: SitelessCheckoutType,
+	productAliasFromUrl?: string
 ) {
 	const isUnified = sitelessCheckoutType === 'unified';
 	const { container } = render(
@@ -61,8 +63,10 @@ async function renderArm(
 				initialCart={ { ...getBasicCart(), products: [ planWithoutDomain ] } }
 				cartKey={ isUnified ? 'no-user' : undefined }
 				useUndefinedSiteId={ isUnified }
+				// Only someone signed in has a site's cart.
+				user={ isUnified ? null : ( { ID: 1, email: 'me@example.com' } as User ) }
 				setCart={
-					isUnified
+					isUnified || productAliasFromUrl
 						? async () => ( { ...getBasicCart(), products: [ planWithoutDomain ] } )
 						: undefined
 				}
@@ -70,7 +74,7 @@ async function renderArm(
 					checkoutRedesignPreview: { variant, includeGiftsAndRenewals: false },
 					sitelessCheckoutType,
 					isLoggedOutCart: isUnified,
-					productAliasFromUrl: isUnified ? 'personal' : undefined,
+					productAliasFromUrl: isUnified ? 'personal' : productAliasFromUrl,
 				} }
 			/>
 		</ViewportWidthProvider>
@@ -181,6 +185,48 @@ describe( 'Where the cart cards go', () => {
 		expect( has( '.checkout__main-title' ) ).toBe( ! isSignup );
 		expect( has( '.checkout-loading-sidebar' ) ).toBe( ! isSignup );
 	} );
+
+	it( 'shows single-page signup for a site the buyer has, with nothing that makes a new one', async () => {
+		const recordTracksEvent = vi.spyOn( Tracks, 'recordTracksEvent' );
+		const { container } = await renderArm( 'single_page_signup', 1280, undefined, 'personal' );
+		expect( container.querySelector( '.is-single-page-signup' ) ).toBeInTheDocument();
+		// Leaving follows `cancel_to` like any site's checkout, not the pricing page.
+		expect( signupCheckoutStore.get() ).toBe( false );
+		expect( window.sessionStorage.getItem( 'checkout-redesign-signup-cart' ) ).toBeNull();
+		const legal = await waitFor( () => {
+			const footer = container.querySelector( '.checkout-pay-button-footer' );
+			expect( footer ).toBeInTheDocument();
+			return footer;
+		} );
+		expect( legal ).not.toHaveTextContent( 'you create a WordPress.com account' );
+		await waitFor( () =>
+			expect( recordTracksEvent ).toHaveBeenCalledWith(
+				'calypso_checkout_page_view',
+				expect.objectContaining( { checkout_variant: 'single_page_signup', has_site: true } )
+			)
+		);
+	} );
+
+	it.each( [
+		[ 'single_page_signup', 'unified', { has_site: false } ],
+		[ 'faster_to_pay', undefined, {} ],
+	] as const )(
+		'says in %s’s page view whether there was a site, for single-page signup only',
+		async ( variant, sitelessCheckoutType, expected ) => {
+			const recordTracksEvent = vi.spyOn( Tracks, 'recordTracksEvent' );
+			await renderArm( variant, 1280, sitelessCheckoutType );
+			const pageView = await waitFor( () => {
+				const call = recordTracksEvent.mock.calls.find(
+					( [ name ] ) => name === 'calypso_checkout_page_view'
+				);
+				expect( call ).toBeDefined();
+				return call?.[ 1 ] as Record< string, unknown >;
+			} );
+			const { has_site } = pageView;
+			expect( has_site === undefined ? {} : { has_site } ).toEqual( expected );
+			expect( signupCheckoutStore.get() ).toBe( variant === 'single_page_signup' );
+		}
+	);
 
 	it( 'is the summary in Variant 1, with no list of items beside them', async () => {
 		const { container, ...cards } = await renderArm( 'faster_to_pay', 1280 );

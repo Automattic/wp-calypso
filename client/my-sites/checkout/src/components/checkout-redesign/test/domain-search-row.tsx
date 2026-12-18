@@ -30,10 +30,10 @@ const domain = {
 	extra: { privacy: true, flow_name: 'checkout' },
 };
 
-function addDomainIn( variant: CheckoutRedesignVariant ) {
+function addDomainIn( variant: CheckoutRedesignVariant, siteId?: number ) {
 	render(
 		<CheckoutRedesignIdeasContext.Provider value={ getCheckoutRedesignIdeas( variant ) }>
-			<DomainSearchRow />
+			<DomainSearchRow siteId={ siteId } />
 		</CheckoutRedesignIdeasContext.Provider>
 	);
 	return events.beforeAddDomainToCart( domain );
@@ -50,6 +50,10 @@ describe( 'a domain added from the checkout search', () => {
 				isUnifiedSitelessCheckout: true,
 			},
 		} );
+	} );
+
+	it( 'isn’t marked for a new site when the buyer has one', () => {
+		expect( addDomainIn( 'single_page_signup', 123 ) ).toEqual( domain );
 	} );
 
 	it.each( [ 'single_page_signup_domains', 'faster_to_pay', 'price_clarity' ] as const )(

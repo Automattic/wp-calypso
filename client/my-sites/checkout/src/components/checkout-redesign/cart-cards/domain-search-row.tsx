@@ -111,10 +111,11 @@ export function DomainSearchField( {
 			// The domain is already in checkout's cart; there's nowhere to go next.
 			onContinue: noop,
 			beforeAddDomainToCart: ( product: MinimalRequestCartProduct ) =>
-				// Without a plan there's no site to set up, so the domain is added as it is.
-				isSignup && ! isDomainSignup ? getSignupDomain( product ) : product,
+				// Without a plan, or for a site the buyer has, there's no site to set up, so the
+				// domain is added as it is.
+				isSignup && ! isDomainSignup && ! siteId ? getSignupDomain( product ) : product,
 		} ),
-		[ setQuery, clearQuery, isSignup, isDomainSignup ]
+		[ setQuery, clearQuery, isSignup, isDomainSignup, siteId ]
 	);
 
 	const field = (

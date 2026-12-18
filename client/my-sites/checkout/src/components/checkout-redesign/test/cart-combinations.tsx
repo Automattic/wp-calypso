@@ -48,9 +48,26 @@ vi.mock( 'calypso/my-sites/checkout/src/hooks/product-variants', () => ( {
 		productVariants.byMeta[ product?.meta ?? '' ] ?? productVariants.list,
 } ) );
 vi.mock( '../cart-cards/domain-search-row', () => ( {
-	DomainSearchRow: ( { siteId }: { siteId?: number } ) => (
-		<div>{ `Domain search for ${ siteId ?? 'no site' }` }</div>
+	DomainSearchRow: ( {
+		siteId,
+		hasFreeFirstYear,
+	}: {
+		siteId?: number;
+		hasFreeFirstYear?: boolean;
+	} ) => (
+		<>
+			<div>{ `Domain search for ${ siteId ?? 'no site' }` }</div>
+			{ hasFreeFirstYear && <div>First year is free</div> }
+		</>
 	),
+} ) );
+vi.mock( 'calypso/my-sites/checkout/src/hooks/use-checkout-site', async ( importOriginal ) => ( {
+	...( await importOriginal<
+		typeof import( 'calypso/my-sites/checkout/src/hooks/use-checkout-site' )
+	>() ),
+	useCheckoutSite: ( id?: number ) => ( {
+		data: id ? { ID: id, slug: 'example.wordpress.com' } : undefined,
+	} ),
 } ) );
 
 /**
@@ -571,6 +588,49 @@ describe( 'The domain search in the cart cards', () => {
 			renderCards( [ planWithoutDomain, domainProduct ] );
 			expect( await screen.findByText( domainProduct.meta ) ).toBeVisible();
 			expect( screen.queryByText( /Domain search/ ) ).not.toBeInTheDocument();
+		}
+	);
+} );
+
+describe( 'Single-page signup for a site the buyer has', () => {
+	beforeEach( () => {
+		host.variant = 'single_page_signup';
+	} );
+	afterEach( () => {
+		host.cartKey = 13579;
+		host.variant = 'control';
+	} );
+
+	it( 'says which site the plan is for', async () => {
+		renderCards( [ planWithoutDomain ] );
+		expect( await screen.findByText( 'example.wordpress.com' ) ).toBeVisible();
+	} );
+
+	it( 'names no site when there isn’t one yet, or in Variant 1', async () => {
+		host.cartKey = 'no-site';
+		renderCards( [ planWithoutDomain ] );
+		await screen.findByText( planWithoutDomain.product_name );
+		expect( screen.queryByText( 'example.wordpress.com' ) ).not.toBeInTheDocument();
+		cleanup();
+		host.cartKey = 13579;
+		host.variant = 'faster_to_pay';
+		renderCards( [ planWithoutDomain ] );
+		await screen.findByText( planWithoutDomain.product_name );
+		expect( screen.queryByText( 'example.wordpress.com' ) ).not.toBeInTheDocument();
+	} );
+
+	it.each( [
+		[ 13579, true, true ],
+		[ 13579, false, false ],
+		// A new site always has its plan's free domain to use.
+		[ 'no-site', false, true ],
+	] as const )(
+		'for cart %s with next_domain_is_free %s, offers a free first year: %s',
+		async ( cartKey, next_domain_is_free, isOffered ) => {
+			host.cartKey = cartKey;
+			renderCards( [ planWithoutDomain ], undefined, undefined, { next_domain_is_free } );
+			await screen.findByText( /Domain search/ );
+			expect( screen.queryAllByText( 'First year is free' ) ).toHaveLength( isOffered ? 1 : 0 );
 		}
 	);
 } );

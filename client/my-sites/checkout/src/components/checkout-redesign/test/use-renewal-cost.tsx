@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 import { renderHook } from '@testing-library/react';
+import { vi } from 'vitest';
 import { domainProduct, planWithoutDomain } from '../../../test/util';
 import { CheckoutRedesignIdeasContext } from '../ideas-context';
 import { getRenewals } from '../summary-renewals';
@@ -9,6 +10,11 @@ import { useRenewalCost } from '../use-renewal-cost';
 import { getCheckoutRedesignIdeas } from '../variant';
 import type { CheckoutRedesignVariant } from '../variant';
 import type { ResponseCartProduct } from '@automattic/shopping-cart';
+
+const host = vi.hoisted( () => ( { cartKey: 'no-user' as 'no-user' | number } ) );
+vi.mock( 'calypso/my-sites/checkout/src/hooks/use-checkout-host', () => ( {
+	useCheckoutCartKey: () => host.cartKey,
+} ) );
 
 // As the server sends it signed out: three years of Personal at the first
 // term's price, and the regular price only in the plan's terms.
@@ -64,6 +70,13 @@ describe( 'useRenewalCost', () => {
 		expect( getCost( domain ) ).toBe( 1300 );
 		expect( getCost( { ...plan, is_renewal: true } ) ).toBe( 9900 );
 		expect( getCost( { ...plan, product_variants: [] } ) ).toBe( 9900 );
+	} );
+
+	it( 'reads the cart’s line item for a site the buyer has', () => {
+		host.cartKey = 123;
+		const getCost = costIn( 'single_page_signup' );
+		host.cartKey = 'no-user';
+		expect( getCost( plan ) ).toBe( 9900 );
 	} );
 
 	it.each( [ 'control', 'faster_to_pay', 'price_clarity' ] as const )(

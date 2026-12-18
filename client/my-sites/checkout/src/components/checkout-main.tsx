@@ -16,6 +16,7 @@ import DOMPurify from 'dompurify';
 import { useTranslate } from 'i18n-calypso';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useCheckoutMigrationIntroductoryOfferSticker } from 'calypso/data/site-migration/use-checkout-migration-introductory-offer-sticker';
+import { useInitialIsInStepContainerV2FlowContext } from 'calypso/layout/utils';
 import { recordAddEvent } from 'calypso/lib/analytics/cart';
 import PageViewTracker from 'calypso/lib/analytics/page-view-tracker';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
@@ -93,6 +94,7 @@ import {
 	isRequestedDomainSignup,
 	getSignupSiteParams,
 	isEligibleForCheckoutRedesign,
+	isExistingSiteCart,
 	paymentErrorStore,
 	useCheckoutRedesignVariant,
 	useDomainSignupCartMemory,
@@ -302,8 +304,11 @@ export default function CheckoutMain( {
 		// sent the buyer: single-page signup carries on after it.
 		signupFlowName: isUserComingFromLoginForm ? null : signupFlow?.name,
 	};
+	const isSiteCart = isExistingSiteCart( { cartKey, sitelessCheckoutType } );
+	const isStepContainerV2 = useInitialIsInStepContainerV2FlowContext();
 	const signupRequest = {
 		...checkoutContext,
+		isStepContainerV2,
 		preview: checkoutRedesignPreview,
 		cartKey,
 		sitelessCheckoutType,
@@ -327,7 +332,8 @@ export default function CheckoutMain( {
 	const preview = isSignupPreview && ! isSignupRequested ? null : checkoutRedesignPreview;
 
 	const planCartMemory = useSignupCartMemory( {
-		isEnabled: !! signupPlan,
+		// The server keeps a site's cart.
+		isEnabled: !! signupPlan && ! isSiteCart,
 		productAlias: productAliasFromUrl,
 		isUserComingFromLoginForm: !! isUserComingFromLoginForm,
 	} );
@@ -532,7 +538,8 @@ export default function CheckoutMain( {
 
 	// Leaving single-page signup, by Back or by emptying the cart, goes to the
 	// pricing page. Set from the address, not the arm, which an empty cart ends.
-	useMarkSignupCheckout( !! signupPlan, previewSite?.url );
+	// A site's checkout is left as any other: `cancel_to`, or the site's plans.
+	useMarkSignupCheckout( !! signupPlan && ! isSiteCart, previewSite?.url );
 	const previewDomain = useChosenDomain( responseCart.products );
 	const leaveAfterRemovingProduct = useCallback(
 		( request: CheckoutLeaveRequest ) => {
@@ -581,6 +588,7 @@ export default function CheckoutMain( {
 			responseCart.products.length > 0 &&
 			isEligibleForCheckoutRedesign( {
 				responseCart,
+				cartKey,
 				sitelessCheckoutType: resolvedSitelessCheckoutType,
 				...checkoutContext,
 				includeGiftsAndRenewals: !! preview?.includeGiftsAndRenewals,
@@ -588,8 +596,13 @@ export default function CheckoutMain( {
 			} ),
 	} );
 	const checkoutRedesignVariant = checkoutRedesign.variant;
-	const { isSignup, isDomainSignup, shouldHideCardholderName } =
-		getCheckoutRedesignIdeas( checkoutRedesignVariant );
+	const {
+		isSignup: isSinglePage,
+		isDomainSignup,
+		shouldHideCardholderName,
+	} = getCheckoutRedesignIdeas( checkoutRedesignVariant );
+	// Buying makes the account when signed out, and with a plan the site.
+	const isSignup = isSinglePage && ! isSiteCart;
 	// The arm waits for the cart. Until then a signup address already gets
 	// signup's loading screen; if the cart turns out not to fit, control takes over.
 	const shownVariant =
@@ -904,7 +917,8 @@ export default function CheckoutMain( {
 		storedCards,
 		productAliasFromUrl,
 		checkoutFlow,
-		checkoutVariant: isSignup ? checkoutRedesignVariant : undefined,
+		checkoutVariant: isSinglePage ? checkoutRedesignVariant : undefined,
+		hasSite: isSiteCart,
 	} );
 
 	// A signup payment left unfinished, like at PayPal, isn't this checkout's.

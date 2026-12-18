@@ -8,7 +8,7 @@ import { termPickPendingStore } from 'calypso/my-sites/checkout/src/lib/checkout
 import { useCheckoutRedesignIdeas } from '../ideas-context';
 import { Reveal } from '../reveal';
 import { Tick } from '../tick';
-import { CartCard, ProductTile } from './item';
+import { BreakAtDots, CartCard, ProductTile } from './item';
 import { PlanExtras } from './plan-extras';
 import { formatPrice, getMonthlyPrice, getRenewalPrice, getSavingPercent } from './prices';
 import type { OnChangeItemVariant, WPCOMProductVariant } from '../../item-variation-picker';
@@ -23,6 +23,7 @@ export function PlanCard( {
 	remove,
 	isDisabled,
 	isInSummary = false,
+	siteSlug,
 }: {
 	product: ResponseCartProduct;
 	hasDomainInCart: boolean;
@@ -30,6 +31,8 @@ export function PlanCard( {
 	remove?: ReactNode;
 	isDisabled: boolean;
 	isInSummary?: boolean;
+	/** The site the plan is for, when the buyer already has it. */
+	siteSlug?: string;
 } ) {
 	const translate = useTranslate();
 	const { isSignup } = useCheckoutRedesignIdeas();
@@ -116,6 +119,22 @@ export function PlanCard( {
 							) }
 						</span>
 					</div>
+					{ siteSlug && (
+						<div className="checkout-redesign-cart-cards__item-line">
+							<span>
+								{ translate( 'For {{site/}}', {
+									components: {
+										site: (
+											<strong>
+												<BreakAtDots text={ siteSlug } />
+											</strong>
+										),
+									},
+									comment: 'The site a plan is bought for, e.g. "For example.wordpress.com"',
+								} ) }
+							</span>
+						</div>
+					) }
 					<div className="checkout-redesign-cart-cards__item-line">
 						<span>{ current && <PlanRenewal variant={ current } currency={ currency } /> }</span>
 						{ remove }

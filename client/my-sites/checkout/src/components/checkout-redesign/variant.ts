@@ -116,6 +116,17 @@ export function getCheckoutRedesignPreview( search: string ): CheckoutRedesignPr
 	return { variant, includeGiftsAndRenewals: canPreviewGiftsAndRenewals( search ) };
 }
 
+/** Whether the cart is for a site the buyer already has, as opposed to one the purchase makes. */
+export function isExistingSiteCart( {
+	cartKey,
+	sitelessCheckoutType,
+}: {
+	cartKey?: CartKey;
+	sitelessCheckoutType?: SitelessCheckoutType;
+} ): boolean {
+	return typeof cartKey === 'number' && ! sitelessCheckoutType;
+}
+
 type SignupRequest = {
 	preview: CheckoutRedesignPreview | null;
 	cartKey: CartKey;
@@ -127,15 +138,13 @@ type SignupRequest = {
 	isGravatarDomain: boolean;
 	isWooMobileApp: boolean;
 	signupFlowName?: string | null;
+	/** Whether checkout is in onboarding's layout (StepContainerV2), which signup has no styles for. */
+	isStepContainerV2?: boolean;
 };
 
-/**
- * What both kinds of signup need. Signed in or out, it's the cart for no site,
- * not a site's.
- */
-function isNewPurchaseWithoutSite( request: SignupRequest ) {
+/** What every kind of signup needs, whatever the cart is for. */
+function isNewPurchase( request: SignupRequest ) {
 	return (
-		typeof request.cartKey !== 'number' &&
 		! request.purchaseId &&
 		! request.isGiftPurchase &&
 		! request.isJetpackNotAtomic &&
@@ -151,21 +160,22 @@ export function isRequestedDomainSignup( request: SignupRequest ): boolean {
 		request.preview?.variant === 'single_page_signup_domains' &&
 		isVariantFlagOn( 'single_page_signup_domains' ) &&
 		request.sitelessCheckoutType === 'domainonly' &&
+		typeof request.cartKey !== 'number' &&
 		! request.productAlias &&
-		isNewPurchaseWithoutSite( request ) &&
+		isNewPurchase( request ) &&
 		( ! request.signupFlowName || request.signupFlowName === 'domain' )
 	);
 }
 
+// The plan is for no site, signed in or out, or for a site the buyer has.
 export function getRequestedSignupPlan( request: SignupRequest ) {
 	if ( request.preview?.variant !== 'single_page_signup' || ! canPreviewSignup() ) {
 		return undefined;
 	}
-	if (
-		request.sitelessCheckoutType !== 'unified' ||
-		request.signupFlowName ||
-		! isNewPurchaseWithoutSite( request )
-	) {
+	const isNoSiteCart =
+		request.sitelessCheckoutType === 'unified' && typeof request.cartKey !== 'number';
+	const isSiteCart = isExistingSiteCart( request ) && ! request.isStepContainerV2;
+	if ( ! ( isNoSiteCart || isSiteCart ) || request.signupFlowName || ! isNewPurchase( request ) ) {
 		return undefined;
 	}
 	return getSignupPlan( request.productAlias );
@@ -186,12 +196,13 @@ export function toCheckoutRedesignVariant(
  * items today's checkout shows together (a domain bundle, merged identical
  * items) keep today's checkout.
  *
- * Single-page signup is the reverse on one point: it covers the plan checkout
- * without a site (`unified`), signed in or out, which the experiment leaves
- * out, and nothing else.
+ * Single-page signup covers the plan checkout without a site (`unified`),
+ * signed in or out, which the experiment leaves out, and a plan for a site the
+ * buyer has. Both only by its own preview, never by the experiment.
  */
 export function isEligibleForCheckoutRedesign( {
 	responseCart,
+	cartKey,
 	sitelessCheckoutType,
 	isJetpackNotAtomic,
 	isGravatarDomain,
@@ -201,6 +212,8 @@ export function isEligibleForCheckoutRedesign( {
 	previewVariant = null,
 }: {
 	responseCart: ResponseCart;
+	/** Only single-page signup needs it, to tell a site's cart. */
+	cartKey?: CartKey;
 	sitelessCheckoutType?: SitelessCheckoutType;
 	isJetpackNotAtomic: boolean;
 	isGravatarDomain: boolean;
@@ -227,7 +240,8 @@ export function isEligibleForCheckoutRedesign( {
 		}
 	} else if ( previewVariant === 'single_page_signup' ) {
 		if (
-			sitelessCheckoutType !== 'unified' ||
+			( sitelessCheckoutType !== 'unified' &&
+				! isExistingSiteCart( { cartKey, sitelessCheckoutType } ) ) ||
 			signupFlowName ||
 			! hasSignupProducts( responseCart.products ) ||
 			responseCart.products.some( ( product ) => product.is_gift_purchase )
@@ -310,7 +324,11 @@ export interface CheckoutRedesignIdeas {
 	hasStepScreens: boolean;
 	/** The summary lists each item as a short row, then the totals and the step's button. */
 	hasSummaryRows: boolean;
-	/** Buying creates the account, and with a plan the site: the legal line says so, and a domain can be picked before there's a site. */
+	/**
+	 * Single-page signup's layout. Buying creates the account, and with a plan the site: the legal
+	 * line says so, and a domain can be picked before there's a site. Not when the cart is for a
+	 * site the buyer has (`isExistingSiteCart`).
+	 */
 	isSignup: boolean;
 	/** Signup for domains alone: no plan to show, and no site to set up. */
 	isDomainSignup: boolean;
