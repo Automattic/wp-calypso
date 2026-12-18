@@ -152,4 +152,15 @@ describe( 'useValidCheckoutBackUrl on the Studio checkout', () => {
 
 		expect( renderSiteless().result.current ).toBe( 'https://wordpress.studio/pricing' );
 	} );
+
+	it( 'accepts a checkoutBackUrl on the certification site', () => {
+		window.history.pushState( {}, '', '/checkout/wpcom/studio-cloud-monthly' );
+		( getInitialQueryArguments as Mock ).mockReturnValue( {
+			checkoutBackUrl: 'https://wordpresscertifications.com/exam/',
+		} );
+
+		expect( renderSiteless( 'wpcom' ).result.current ).toBe(
+			'https://wordpresscertifications.com/exam/'
+		);
+	} );
 } );
