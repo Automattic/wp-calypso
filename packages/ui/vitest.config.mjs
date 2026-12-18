@@ -6,5 +6,7 @@ export default mergeConfig( base, {
 		environment: 'jsdom',
 		// The calendar tests fix "now" at 20:00 UTC, so which day is "today" depends on the time zone.
 		env: { TZ: 'UTC' },
+		// Builds with tsup left `.d.ts` copies of the tests here, which older checkouts still have.
+		exclude: [ '**/.tsup/**' ],
 	},
 } );
