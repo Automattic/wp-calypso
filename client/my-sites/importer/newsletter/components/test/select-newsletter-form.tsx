@@ -37,16 +37,16 @@ describe( '<SelectNewsletterForm>', () => {
 		await user.click( continueButton );
 
 		expect( onContinue ).not.toHaveBeenCalled();
-		const errorText = screen.getByText( EMAIL_ERROR );
-		expect( errorText ).toBeVisible();
-		expect( errorText ).toHaveClass( 'is-error' );
+		const alert = screen.getByRole( 'alert' );
+		expect( alert ).toHaveTextContent( EMAIL_ERROR );
+		expect( alert ).toBeVisible();
 		expect( screen.getByRole( 'group' ) ).toHaveClass( 'is-error' );
 
 		onChange.mockClear();
 		await user.type( input, 'x' );
 
 		expect( onChange ).toHaveBeenCalledTimes( 1 );
-		expect( screen.queryByText( EMAIL_ERROR ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'alert' ) ).not.toBeInTheDocument();
 		expect( screen.getByText( DEFAULT_HELP ) ).toBeVisible();
 		expect( screen.getByRole( 'group' ) ).not.toHaveClass( 'is-error' );
 	} );
@@ -89,13 +89,18 @@ describe( '<SelectNewsletterForm>', () => {
 		expect( screen.queryByText( INVALID_URL_ERROR ) ).not.toBeInTheDocument();
 	} );
 
-	it( 'shows the server error with error styling when isError is true', () => {
-		render( <SelectNewsletterForm value="bad.substack.co" isError onContinue={ vi.fn() } /> );
+	it( 'announces the server error and focuses the input when mounted with isError', () => {
+		render( <SelectNewsletterForm value="example.substack.co" isError onContinue={ vi.fn() } /> );
 
-		expect( screen.getByRole( 'textbox' ) ).toHaveValue( 'bad.substack.co' );
-		const serverError = screen.getByText( SERVER_ERROR );
-		expect( serverError ).toBeVisible();
-		expect( serverError ).toHaveClass( 'is-error' );
+		const alert = screen.getByRole( 'alert' );
+		expect( alert ).toHaveTextContent( SERVER_ERROR );
+		expect( alert ).toBeVisible();
+
+		const input = screen.getByRole( 'textbox' );
+		expect( input ).toHaveValue( 'example.substack.co' );
+		expect( input ).toHaveFocus();
+		expect( input ).toHaveAccessibleDescription( SERVER_ERROR );
+		expect( input ).toHaveAttribute( 'aria-invalid', 'true' );
 		expect( screen.getByRole( 'group' ) ).toHaveClass( 'is-error' );
 	} );
 

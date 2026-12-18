@@ -1,7 +1,6 @@
 import { Card } from '@automattic/components';
 import { useI18n } from '@wordpress/react-i18n';
-import clsx from 'clsx';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import FormTextInputWithAction from 'calypso/components/forms/form-text-input-with-action';
 import { isValidUrl, parseUrl } from 'calypso/lib/importer/url-validation';
 
@@ -23,6 +22,7 @@ export default function SelectNewsletterForm( {
 	onChange,
 }: SelectNewsletterFormProps ) {
 	const { __ } = useI18n();
+	const helpId = useId();
 	const [ validationError, setValidationError ] = useState< ValidationError | null >( null );
 
 	const handleAction = ( fromSite: string ) => {
@@ -79,10 +79,21 @@ export default function SelectNewsletterForm( {
 				action={ __( 'Continue' ) }
 				isError={ hasError }
 				defaultValue={ value }
+				aria-describedby={ helpId }
+				aria-invalid={ hasError }
+				// eslint-disable-next-line jsx-a11y/no-autofocus
+				autoFocus={ isError }
 			/>
-			<p className={ clsx( 'select-newsletter-form__help', { 'is-error': hasError } ) }>
-				{ helpMessage }
-			</p>
+			{ hasError && (
+				<p id={ helpId } role="alert" className="select-newsletter-form__help is-error">
+					{ helpMessage }
+				</p>
+			) }
+			{ ! hasError && (
+				<p id={ helpId } className="select-newsletter-form__help">
+					{ helpMessage }
+				</p>
+			) }
 		</Card>
 	);
 }
