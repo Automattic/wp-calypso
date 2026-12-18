@@ -5,7 +5,7 @@ import { getEmptyResponseCart } from '@automattic/shopping-cart';
 import { render, renderHook, screen } from '@testing-library/react';
 import { useTranslate } from 'i18n-calypso';
 import { vi } from 'vitest';
-import { validateContactDetails } from '../lib/contact-validation';
+import { validateContactDetails, validateLoggedOutEmailOnBlur } from '../lib/contact-validation';
 import { mockUserSignupValidationEndpoint } from './util';
 import type { ManagedContactDetails } from '@automattic/wpcom-checkout';
 import type { ReactNode } from 'react';
@@ -47,5 +47,26 @@ describe( 'the sign-in link for an email that has an account', () => {
 		expect( returnUrl.searchParams.get( 'isDomainOnly' ) ).toBe( '1' );
 		expect( returnUrl.searchParams.get( 'flow' ) ).toBe( 'coming_from_login' );
 		expect( returnUrl.searchParams.get( 'cart' ) ).toBe( cart );
+	} );
+} );
+
+describe( 'checking the email when the field loses focus', () => {
+	const translate = () => renderHook( () => useTranslate() ).result.current;
+
+	it.each( [ 'buyer', 'buyer@', 'buyer@example', 'buyer @example.com' ] )(
+		'says %s is not an email address without asking the server',
+		async ( email ) => {
+			const apply = vi.fn();
+			await validateLoggedOutEmailOnBlur( email, translate(), apply, () => '' );
+			expect( apply ).toHaveBeenCalledWith( {
+				email: [ 'Please enter a valid email address.' ],
+			} );
+		}
+	);
+
+	it( 'says nothing about an empty field', async () => {
+		const apply = vi.fn();
+		await validateLoggedOutEmailOnBlur( '  ', translate(), apply, () => '' );
+		expect( apply ).not.toHaveBeenCalled();
 	} );
 } );

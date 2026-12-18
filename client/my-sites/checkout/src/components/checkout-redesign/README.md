@@ -81,7 +81,7 @@ Variant 1's cards, coupon, decline recovery, no cardholder name, total on Pay, d
 
 The `isSignup` setting builds on Variant 1. Desktop shows domain search and contact details on the left, with the plan, totals and Pay in the summary. On phones the plan sits above the form and Pay comes last. Like Variant 1, it shows the payment methods as tiles on desktop and as a list on phones, and uses Variant 1's billing term radios.
 
-- `signup-plans.ts` keeps the term the address names, so a plain `premium` is one year, picked on purpose (the pricing page opens at three years). It also accepts short names like `premium-2y` and `premium-3y`. Domains start at one year whatever the plan's term, so one that's free with the plan costs nothing today. Changing the plan later leaves domain terms alone.
+- `signup-plans.ts` keeps the term the address names, so a plain `premium` is one year, picked on purpose (the pricing page opens at three years). It also accepts short names like `premium-2y` and `premium-3y`. Domains start at one year whatever the plan's term, so one that's free with the plan costs nothing today. The length menu gives each length's own price, and the note beside it says the first year is free. Changing the plan later leaves domain terms alone.
 - `cart-cards/plan-extras.tsx` shows the standalone value of included extras over the plan term when prices are available in the cart currency. Their total is added to the order's own saving in "You save", with its own line in the breakdown. The crossed-out prices still need legal review.
 - `signup-loading.tsx` is the loading screen, laid out as the page will be. It shows from the first render for a signup address, before the cart can settle the arm; the two arms keep checkout's own.
 - `signup-defaults.ts` marks added domains for unified checkout and supplies Coming Soon settings for the new site. Payment retries reuse the created site.
@@ -118,7 +118,7 @@ These touchpoints change; everything else must stay inside the folder.
   - renders the cart cards and decline recovery when the arm's ideas say so.
 - **`checkout-main.tsx`** also passes `shouldHideCardholderName` to `useCreatePaymentMethods`, and sends a failed payment to `paymentErrorStore` instead of the notice.
 - **`composite-checkout`, `checkout-steps.tsx`:** the `isOnePage` option on `CheckoutStepGroup`, tested in `test/one-page-step-group.tsx`. It's generic and off by default.
-- **The card form** (`payment-methods/credit-card/`, `use-create-payment-methods`): an optional `getCardholderName` (the contact details' name) that hides the name field while there is one and fills it at Pay. Without it, nothing changes.
+- **The card form** (`payment-methods/credit-card/`, `use-create-payment-methods`): an optional `getCardholderName` (the contact details' name) that hides the name field while there is one and fills it at Pay. Without it, nothing changes. Its `onIncompleteFields` runs `checkOnePageDetails` (`one-page-details-check.ts`) when the card's own fields stop Pay, so on one page the details' errors show too; elsewhere it does nothing.
 - **The domain contact form** (`client/components/domains/contact-details-form-fields/`, `domain-contact-details.tsx`): optional props for Variant 1's stacked layout and "Buying for a business?". In that layout a US postcode asks for the number pad, which needs `inputMode` passed through `my-sites/domains/components/form/input.jsx`.
 - **The VAT form** (`vat-form/index.tsx`, `tax-fields.tsx`): an `embedded` variant inside "Buying for a business?" and a `business-link` variant.
 

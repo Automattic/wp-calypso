@@ -13,6 +13,7 @@ import {
 } from '@automattic/calypso-products';
 import { getContactDetailsType } from '@automattic/wpcom-checkout';
 import debugFactory from 'debug';
+import emailValidator from 'email-validator';
 import { useTranslate } from 'i18n-calypso';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { getLocaleSlug } from 'calypso/lib/i18n-utils';
@@ -108,7 +109,14 @@ export async function validateLoggedOutEmailOnBlur(
 	applyDomainContactValidationResults: ( results: ManagedContactDetailsErrors ) => void,
 	getCheckoutUrl: () => string
 ): Promise< void > {
-	if ( ! email.includes( '@' ) ) {
+	const trimmedEmail = email.trim();
+	if ( ! trimmedEmail ) {
+		return;
+	}
+	if ( ! emailValidator.validate( trimmedEmail ) ) {
+		applyDomainContactValidationResults( {
+			email: [ translate( 'Please enter a valid email address.' ) ],
+		} );
 		return;
 	}
 	try {

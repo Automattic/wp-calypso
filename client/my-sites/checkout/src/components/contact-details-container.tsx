@@ -27,6 +27,7 @@ import {
 	prepareDomainContactDetailsErrors,
 	isValid,
 } from '../types/wpcom-store-state';
+import { useCheckoutRedesignIdeas } from './checkout-redesign/ideas-context';
 import DomainContactDetails from './domain-contact-details';
 import TaxFields from './tax-fields';
 import type { DomainContactDetails as DomainContactDetailsData } from '@automattic/shopping-cart';
@@ -64,6 +65,7 @@ export default function ContactDetailsContainer( {
 	isLoggedOutCart: boolean;
 } ) {
 	const translate = useTranslate();
+	const { isSignup } = useCheckoutRedesignIdeas();
 	const cartKey = useCheckoutCartKey();
 	const { responseCart } = useShoppingCart( cartKey );
 	const domainNames: string[] = responseCart.products
@@ -145,7 +147,9 @@ export default function ContactDetailsContainer( {
 			return (
 				<Fragment>
 					<ContactDetailsFormDescription>
-						{ translate( 'Entering your billing information helps us prevent fraud.' ) }
+						{ isSignup
+							? translate( 'We ask for this to help prevent fraud.' )
+							: translate( 'Entering your billing information helps us prevent fraud.' ) }
 					</ContactDetailsFormDescription>
 
 					{ isLoggedOutCart && (

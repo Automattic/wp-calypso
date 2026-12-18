@@ -455,6 +455,25 @@ describe( 'Cart cards when the plan’s free year moves to another domain', () =
 		] );
 	} );
 
+	it( 'prices each length in full in single-page signup, where the note says the first year is free', async () => {
+		const before = host.variant;
+		host.variant = 'single_page_signup';
+		renderCards(
+			[ plan( 'first-example.com' ), domain( 'first-example.com', 1, 0, 1300, true ) ],
+			undefined,
+			vi.fn()
+		);
+		expect( optionNames( await menuFor( 'first-example.com' ) ) ).toEqual( [
+			'One year, $13',
+			'Two years, $26',
+			'Hundred years, $2,000',
+		] );
+		expect(
+			within( await itemOf( 'first-example.com' ) ).getByText( 'Free for the first year' )
+		).toBeVisible();
+		host.variant = before;
+	} );
+
 	it( 'prices each length in full on a monthly plan, which has no free domain', async () => {
 		renderCards(
 			[

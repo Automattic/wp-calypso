@@ -52,3 +52,36 @@ describe.each( [ false, true ] )( 'PaymentTabs with isList %s', ( isList ) => {
 		expect( cardholderName?.closest( '[inert]' ) ).toBeNull();
 	} );
 } );
+
+describe( 'PaymentTabs order', () => {
+	const renderTabs = ( methods: PaymentMethod[] ) => (
+		<CheckoutProvider paymentMethods={ methods } paymentProcessors={ {} }>
+			<PaymentTabs />
+		</CheckoutProvider>
+	);
+	const names = () =>
+		screen
+			.getAllByRole( 'radio' )
+			.map( ( radio ) => radio.getAttribute( 'aria-label' ) ?? radio.textContent );
+
+	it( 'keeps card and PayPal where they first showed when the country puts PayPal first', () => {
+		const card = method( 'card', 'Card' );
+		const paypal = method( 'paypal-js', 'PayPal' );
+		const bancontact = method( 'bancontact', 'Bancontact' );
+		const { rerender } = render( renderTabs( [ card, paypal ] ) );
+		const before = names();
+		expect( before.findIndex( ( name ) => name?.includes( 'Card' ) ) ).toBeLessThan(
+			before.findIndex( ( name ) => name?.includes( 'PayPal' ) )
+		);
+
+		rerender( renderTabs( [ paypal, card, bancontact ] ) );
+
+		const after = names();
+		expect( after.findIndex( ( name ) => name?.includes( 'Card' ) ) ).toBeLessThan(
+			after.findIndex( ( name ) => name?.includes( 'PayPal' ) )
+		);
+		expect( after.findIndex( ( name ) => name?.includes( 'PayPal' ) ) ).toBeLessThan(
+			after.findIndex( ( name ) => name?.includes( 'Bancontact' ) )
+		);
+	} );
+} );
