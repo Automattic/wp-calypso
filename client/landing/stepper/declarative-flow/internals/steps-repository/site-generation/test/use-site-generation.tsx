@@ -1022,8 +1022,8 @@ describe( 'useSiteGeneration', () => {
 		expect( result.current.isOpeningEditor ).toBe( false );
 	} );
 
-	it( 'sends a visitor without an account to keep the site, reading its status with the claim', () => {
-		const claimUrl = 'https://wordpress.com/checkout/preview-claim/4242';
+	it( 'opens the preview for a visitor without an account, reading its status with the claim', () => {
+		const homeUrl = 'https://example.wpcomstaging.com/?share=abc';
 		renderHook( () =>
 			useSiteGeneration( { siteIdentifier: '4242', isAnonymous: true, steps: STEPS } )
 		);
@@ -1032,7 +1032,27 @@ describe( 'useSiteGeneration', () => {
 		act( () => {
 			statusPollMock.mock.calls[ 0 ][ 0 ].onReady( {
 				build_status: 'live',
-				starter_home_url: 'https://example.wpcomstaging.com/',
+				starter_home_url: homeUrl,
+				claim_url: 'https://wordpress.com/checkout/preview-claim/4242',
+			} );
+		} );
+
+		expect( browserLocation.assign ).toHaveBeenCalledExactlyOnceWith( homeUrl );
+	} );
+
+	it.each( [
+		[ 'no preview link', '' ],
+		[ 'a preview link without https', 'http://example.wpcomstaging.com/' ],
+	] )( 'sends a visitor without an account to keep the site given %s', ( _label, homeUrl ) => {
+		const claimUrl = 'https://wordpress.com/checkout/preview-claim/4242';
+		renderHook( () =>
+			useSiteGeneration( { siteIdentifier: '4242', isAnonymous: true, steps: STEPS } )
+		);
+
+		act( () => {
+			statusPollMock.mock.calls[ 0 ][ 0 ].onReady( {
+				build_status: 'live',
+				starter_home_url: homeUrl,
 				claim_url: claimUrl,
 			} );
 		} );
@@ -1067,7 +1087,7 @@ describe( 'useSiteGeneration', () => {
 		[ 'a claim link off WordPress.com', 'https://example.com/checkout/preview-claim/4242' ],
 		[ 'a claim link without https', 'http://wordpress.com/checkout/preview-claim/4242' ],
 	] )(
-		'offers recovery instead of opening the site for a visitor without an account given %s',
+		'offers recovery instead of opening the site for a visitor without an account without a preview link, given %s',
 		( _label, claimUrl ) => {
 			const { result } = renderHook( () =>
 				useSiteGeneration( { siteIdentifier: '4242', isAnonymous: true, steps: STEPS } )
@@ -1076,7 +1096,7 @@ describe( 'useSiteGeneration', () => {
 			act( () => {
 				statusPollMock.mock.calls[ 0 ][ 0 ].onReady( {
 					build_status: 'live',
-					starter_home_url: 'https://example.wpcomstaging.com/',
+					starter_home_url: '',
 					claim_url: claimUrl,
 				} );
 			} );

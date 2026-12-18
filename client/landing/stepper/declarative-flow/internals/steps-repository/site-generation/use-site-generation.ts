@@ -204,7 +204,10 @@ export function useSiteGeneration( {
 				const previewUrl = isPreview ? getPreviewUrlFromStatus( response.preview_url ) : null;
 				let destination = null;
 				if ( isAnonymous ) {
-					destination = getClaimUrlFromStatus( response.claim_url );
+					// The claim link asks them to log in first; the preview's badge offers it once they've looked.
+					destination =
+						getPreviewUrlFromStatus( response.starter_home_url ) ??
+						getClaimUrlFromStatus( response.claim_url );
 					if ( ! destination ) {
 						setFailure( { reason: 'home-unavailable' } );
 						return;
