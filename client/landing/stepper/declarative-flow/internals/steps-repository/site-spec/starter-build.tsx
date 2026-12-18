@@ -8,6 +8,7 @@ import {
 	readStarterHandoff,
 	saveStarterHandoff,
 } from 'calypso/landing/stepper/utils/starter-handoff';
+import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { SiteGenerationScreen } from '../site-generation';
 import { getSiteGenerationUrl } from '../site-generation/editor-url';
 import { startStepTimer } from '../site-generation/use-site-generation';
@@ -74,6 +75,12 @@ export default function StarterBuild( {
 				siteId = response.blog_id;
 
 				if ( response.state === 'building' ) {
+					recordTracksEvent( 'calypso_site_starters_site_created', {
+						starter,
+						ref,
+						blog_id: siteId,
+						answered_count: handoff.answers.length,
+					} );
 					clearStarterDetails();
 					if ( ! abort.signal.aborted ) {
 						startStepTimer( String( siteId ), 'prepare', requestedAt );
