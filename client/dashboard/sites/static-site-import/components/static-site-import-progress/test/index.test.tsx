@@ -13,7 +13,6 @@ import type { StaticSiteImport as StaticSiteImportState } from '@automattic/api-
 const search = {
 	importSessionId: 'abc123',
 	from: 'busybearscleaning.com',
-	platform: 'wix',
 };
 
 function setSearch( values: StaticSiteImportSearch ) {
@@ -35,7 +34,6 @@ const session = ( state: string, extra = {} ) => ( {
 	source_digest: 'digest',
 	preview_summary: { pages: 12 },
 	site_url: '',
-	connectable_domain: 'busybearscleaning.com',
 	...extra,
 } );
 
