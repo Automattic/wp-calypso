@@ -190,27 +190,10 @@
 		}
 	}
 
-	// Don't show text when loading, even if it's info text and the module is empty
+	// Don't show text when loading, even if the module is empty
 	.stats-module.has-no-data &,
 	.stats-module.is-loading & {
 		display: none;
-	}
-
-	// Hidden info box
-	&-info {
-		background: var(--color-neutral-0);
-		box-shadow: inset 0 1px 0 var(--color-neutral-0);
-		color: var(--color-neutral-70);
-		display: none;
-		position: relative;
-
-		.stats-module.is-showing-info & {
-			display: inline-block; // 1
-		}
-
-		.stats-module.is-loading.is-showing-info & {
-			display: none; // 2
-		}
 	}
 
 	ul,

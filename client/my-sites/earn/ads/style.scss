@@ -10,12 +10,6 @@
 
 .earnings_breakdown {
 	padding: 0;
-
-	&.is-showing-info {
-		.module-content-text-info {
-			display: inline-block;
-		}
-	}
 }
 
 .ads__earnings-breakdown-list {
@@ -73,12 +67,6 @@
 .payments_history,
 .earnings_history {
 	padding: 0;
-
-	&.is-showing-info {
-		.module-content-text-info {
-			display: inline-block;
-		}
-	}
 
 	table {
 		@include breakpoint-deprecated( "<480px" ) {
