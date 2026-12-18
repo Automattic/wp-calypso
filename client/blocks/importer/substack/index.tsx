@@ -68,6 +68,7 @@ export const SubstackImporter: React.FunctionComponent<
 	const importerStep = useQuery().get( 'importerStep' );
 
 	const [ autoFetchData, setAutoFetchData ] = useState( false );
+	const [ isUploadingSubscribers, setIsUploadingSubscribers ] = useState( false );
 
 	const completeImportSubscribersTask = useCompleteImportSubscribersTask();
 
@@ -93,7 +94,7 @@ export const SubstackImporter: React.FunctionComponent<
 		importer,
 		step,
 		selectedSite?.ID,
-		autoFetchData,
+		autoFetchData || isUploadingSubscribers,
 		'import-paid-subscribers-stepper'
 	);
 
@@ -235,7 +236,7 @@ export const SubstackImporter: React.FunctionComponent<
 							cardData={ paidNewsletterData.steps[ step ]?.content }
 							engine={ engine }
 							status={ paidNewsletterData.steps[ step ]?.status || 'initial' }
-							setAutoFetchData={ setAutoFetchData }
+							setAutoFetchData={ setIsUploadingSubscribers }
 						/>
 					) }
 					{ step === 'summary' && (
