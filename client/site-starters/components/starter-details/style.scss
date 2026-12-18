@@ -249,11 +249,7 @@
 	inset-block-start: calc( var( --nav-2026-sticky-offset, 0px ) + 24px );
 	display: flex;
 	flex-direction: column;
-	gap: 16px;
-
-	&:has( .site-starter-details__options ) {
-		gap: 8px;
-	}
+	gap: 8px;
 
 	@media ( max-width: $break-medium ) {
 		position: static;
@@ -270,47 +266,27 @@
 	flex-direction: column;
 	gap: 8px;
 	font-family: $font-sf-pro-text;
-
-	h2 {
-		margin: 0;
-		font-family: inherit;
-		font-size: rem( 18px );
-		font-weight: 600;
-		line-height: 1.4;
-	}
-
-	p {
-		margin: 0 0 8px;
-		font-size: rem( 15px );
-		line-height: 1.5;
-		color: var( --studio-gray-60 );
-	}
 }
 
+.site-starter-details__fields {
+	margin-block-end: 16px;
+}
+
+// Neutral, not WordPress.com blue: AI leads in near-black, WordPress.com follows in outline.
 .site-starter-details__customize-toggle.components-button {
 	justify-content: center;
 	min-height: 48px;
 	gap: 8px;
 	border-radius: 4px;
 	font-size: rem( 14px );
+	color: var( --studio-gray-100 );
+	background: var( --studio-white );
+	box-shadow: inset 0 0 0 1px var( --studio-gray-10 );
 
-	// Neutral, not WordPress.com blue: AI leads in near-black, this follows in outline.
-	&.is-secondary {
+	&:hover:not( :disabled ) {
 		color: var( --studio-gray-100 );
-		background: var( --studio-white );
-		box-shadow: inset 0 0 0 1px var( --studio-gray-10 );
-
-		&:hover:not( :disabled ) {
-			color: var( --studio-gray-100 );
-			background: var( --studio-gray-0 );
-			box-shadow: inset 0 0 0 1px var( --studio-gray-30 );
-		}
-	}
-
-	&.is-tertiary {
-		align-self: flex-start;
-		padding-inline: 0 8px;
-		color: var( --studio-gray-80 );
+		background: var( --studio-gray-0 );
+		box-shadow: inset 0 0 0 1px var( --studio-gray-30 );
 	}
 }
 

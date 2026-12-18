@@ -40,11 +40,21 @@ const AI_TOOLS = [
 export function getStarterPrompt(
 	slug: string,
 	questions: SiteStarterQuestion[],
-	{ namesQuestionTool = false }: { namesQuestionTool?: boolean } = {}
+	{
+		namesQuestionTool = false,
+		answered = [],
+	}: {
+		namesQuestionTool?: boolean;
+		/** What the visitor already filled in on the page, so the agent doesn't ask again. */
+		answered?: StarterAnswer[];
+	} = {}
 ): string {
+	const known = answered.filter( ( { label, answer } ) => label.trim() && answer.trim() );
+	const knownLabels = new Set( known.map( ( { label } ) => label ) );
 	const labels = getSupportedQuestions( questions )
-		.filter( ( { label } ) => label.trim() )
+		.filter( ( { label } ) => label.trim() && ! knownLabels.has( label ) )
 		.map( ( { label }, index ) => `${ index + 1 }. ${ label }` );
+	const facts = known.map( ( { label, answer } ) => `- ${ label }: ${ answer.trim() }` );
 
 	const ask = labels.length
 		? 'While it copies, use what you already know about me to answer the questions below, and ask me about the rest, up to three at a time.'
@@ -63,16 +73,20 @@ export function getStarterPrompt(
 		`${ ask } ${ how } I can skip any of them, or paste a link or text about me instead. ${ wait }`,
 		'Then edit the text and images to fit my answers. Don’t make up facts about me or my business, and replace sample details I haven’t confirmed with something neutral.',
 		'When you’re done, give me the preview link and tell me how long it will stay up, what you could change next, and how to launch the site when I’m ready.',
+		...( facts.length ? [ 'What I’ve told you already:', facts.join( '\n' ) ] : [] ),
 		...( labels.length ? [ 'Questions:', labels.join( '\n' ) ] : [] ),
 	].join( '\n\n' );
 }
 
+export type StarterAnswer = { label: string; answer: string };
+
 type StarterPromptSource = {
 	slug: string;
 	questions: SiteStarterQuestion[];
+	answered?: StarterAnswer[];
 };
 
-function AgentLinks( { slug, questions }: StarterPromptSource ) {
+function AgentLinks( { slug, questions, answered }: StarterPromptSource ) {
 	const recordSiteStartersEvent = useRecordSiteStartersEvent();
 	return (
 		<div className="site-starter-prompt-modal__tools">
@@ -82,7 +96,12 @@ function AgentLinks( { slug, questions }: StarterPromptSource ) {
 					key={ tool.key }
 					className="site-starter-prompt-modal__tool"
 					variant="secondary"
-					href={ tool.getUrl( getStarterPrompt( slug, questions, tool ) ) }
+					href={ tool.getUrl(
+						getStarterPrompt( slug, questions, {
+							namesQuestionTool: tool.namesQuestionTool,
+							answered,
+						} )
+					) }
 					target="_blank"
 					rel="noopener noreferrer"
 					onClick={ () =>
@@ -122,7 +141,15 @@ type PromptModalProps = StarterPromptSource & {
 	onClose: () => void;
 };
 
-function PromptModal( { slug, questions, prompt, status, onCopy, onClose }: PromptModalProps ) {
+function PromptModal( {
+	slug,
+	questions,
+	answered,
+	prompt,
+	status,
+	onCopy,
+	onClose,
+}: PromptModalProps ) {
 	const locale = useLocale();
 	const promptId = useId();
 	const promptRef = useRef< HTMLTextAreaElement >( null );
@@ -159,7 +186,7 @@ function PromptModal( { slug, questions, prompt, status, onCopy, onClose }: Prom
 			<p className="site-starter-prompt-modal__intro">
 				{ __( 'Choose an app to start a chat about this design.' ) }
 			</p>
-			<AgentLinks slug={ slug } questions={ questions } />
+			<AgentLinks slug={ slug } questions={ questions } answered={ answered } />
 
 			<div className="site-starter-prompt-modal__clipboard">
 				<div className="site-starter-prompt-modal__status" role="status">
@@ -229,9 +256,10 @@ function PromptModal( { slug, questions, prompt, status, onCopy, onClose }: Prom
 export function StarterPrompt( {
 	slug,
 	questions,
+	answered,
 	className,
 }: StarterPromptSource & { className?: string } ) {
-	const prompt = getStarterPrompt( slug, questions );
+	const prompt = getStarterPrompt( slug, questions, { answered } );
 	const recordSiteStartersEvent = useRecordSiteStartersEvent();
 	const [ status, setStatus ] = useState< CopyStatus | null >( null );
 	const attempt = useRef( 0 );
@@ -288,6 +316,7 @@ export function StarterPrompt( {
 				<PromptModal
 					slug={ slug }
 					questions={ questions }
+					answered={ answered }
 					prompt={ prompt }
 					status={ status }
 					onCopy={ copyPrompt }
