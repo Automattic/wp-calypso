@@ -1,40 +1,29 @@
-import A4ALogo from 'calypso/a8c-for-agencies/components/a4a-logo';
-import wordpressLogo from 'calypso/assets/images/a8c-for-agencies/wpcom-logo.svg';
-import WooLogo from 'calypso/assets/images/icons/Woo_logo_color.svg';
-import JetpackLogo from 'calypso/components/jetpack-logo';
 import {
 	getFeatureCardData,
 	getFeatureSelection,
 	getSecondaryFeatureCardData,
 } from './connection-content';
+import automatticMark from './images/mark-automattic.svg';
+import jetpackMark from './images/mark-jetpack.svg';
+import wooMark from './images/mark-woo.svg';
+import wordpressMark from './images/mark-wordpress.svg';
 import type { FeatureCardData, FeatureCardKey } from './connection-content';
 import type { FeatureCard } from 'calypso/components/connect-screen/features-section';
-import type { ReactNode } from 'react';
 
 /**
- * Render the brand-correct logo for a feature card key.
- *
- * Per the design ask, every card uses a *full* brand mark (not a lone-circle
- * variant). All Jetpack-family cards — the generic family card and every
- * per-plugin override — share the single full Jetpack logo so the section
- * stays visually consistent across plugin combinations; the bullet copy
- * carries the per-plugin specifics. A4A and Woo each use their own full
- * wordmark; the `other` fallback has no logo (the bullet copy is the
- * visual hook on its own).
- *
- * `size={ 32 }` aligns the inline SVG marks with the CSS-enforced
- * `height: 32px` on `<img>` logos in `features-section/style.scss`, so
- * every card's brand mark renders at the same visual height regardless
- * of source.
+ * The round brand mark for a feature card key, the same mark the header
+ * logo uses for that brand. Every Jetpack-family card shares the Jetpack
+ * mark, since its title already names the plugin. The `other` fallback
+ * has no mark.
  */
-function getLogoForCardKey( key: FeatureCardKey ): ReactNode | string | undefined {
+function getLogoForCardKey( key: FeatureCardKey ): string | undefined {
 	switch ( key ) {
 		case 'migration':
-			return wordpressLogo;
+			return wordpressMark;
 		case 'a4a':
-			return <A4ALogo fullA4A size={ 32 } />;
+			return automatticMark;
 		case 'woo':
-			return WooLogo;
+			return wooMark;
 		case 'jetpack':
 		case 'jetpack-backup':
 		case 'jetpack-protect':
@@ -42,63 +31,31 @@ function getLogoForCardKey( key: FeatureCardKey ): ReactNode | string | undefine
 		case 'jetpack-search':
 		case 'jetpack-social':
 		case 'jetpack-videopress':
-			return <JetpackLogo full size={ 32 } />;
+			return jetpackMark;
 		case 'other':
 		default:
 			return undefined;
 	}
 }
 
-export interface ConnectorFeatureCards {
-	cards: FeatureCard[];
-	/**
-	 * Hint for `<FeaturesSection />` that the first card should be rendered
-	 * as a full-width hero on its own row, with the remaining card(s)
-	 * stacked beneath it. Set whenever migration or A4A leads, so the lead
-	 * card is anchored however many supporting cards follow it. Always
-	 * `false` when neither is present.
-	 */
-	heroFirstCard: boolean;
-}
-
 function buildFeatureCards(
 	pluginSlugs: readonly string[],
 	getCardData: ( key: FeatureCardKey ) => FeatureCardData
-): ConnectorFeatureCards {
-	const { cardKeys } = getFeatureSelection( pluginSlugs );
-
-	// `logoAlt` is intentionally omitted: every Jetpack-family card and A4A
-	// pass a React-element logo whose `alt` is rendered by the SVG's own
-	// `<title>` and dropped by `FeaturesSection`'s `renderImage()` helper,
-	// so the prop wouldn't reach the DOM. The Woo card's `<img>` falls back
-	// to `card.title` ("WooCommerce") via the `card.logoAlt || card.title`
-	// chain in the component, which is exactly the value an explicit
-	// override would have supplied.
-	const cards: FeatureCard[] = cardKeys.map( ( key ) => {
-		const { title, description } = getCardData( key );
-		return {
-			id: key,
-			logo: getLogoForCardKey( key ),
-			title,
-			bullets: [ description ],
-		};
-	} );
-
-	return {
-		cards,
-		heroFirstCard: cardKeys.some( ( key ) => key === 'migration' || key === 'a4a' ),
-	};
+): FeatureCard[] {
+	return getFeatureSelection( pluginSlugs ).cardKeys.map( ( key ) => ( {
+		id: key,
+		logo: getLogoForCardKey( key ),
+		...getCardData( key ),
+	} ) );
 }
 
 /**
- * Build the FeaturesSection props for the connector authorize page from
- * the `plugins` query parameter — picks up to three cards, plus the
- * migration hero (per the family-priority rules in `getFeatureSelection`),
- * and resolves each one's logo, title, and one-line description.
+ * Build the FeaturesSection cards for the connector authorize page from
+ * the `plugins` query parameter — picks up to three cards, plus migration
+ * (per the family-priority rules in `getFeatureSelection`), and resolves
+ * each one's mark, title, and one-line description.
  */
-export function getConnectorFeatureCards(
-	pluginSlugs: readonly string[] = []
-): ConnectorFeatureCards {
+export function getConnectorFeatureCards( pluginSlugs: readonly string[] = [] ): FeatureCard[] {
 	return buildFeatureCards( pluginSlugs, getFeatureCardData );
 }
 
@@ -112,6 +69,6 @@ export function getConnectorFeatureCards(
  */
 export function getSecondaryAdminFeatureCards(
 	pluginSlugs: readonly string[] = []
-): ConnectorFeatureCards {
+): FeatureCard[] {
 	return buildFeatureCards( pluginSlugs, getSecondaryFeatureCardData );
 }

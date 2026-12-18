@@ -12,7 +12,7 @@ The plugin slug arrives in the URL as part of the `plugins` query parameter (com
 
 1. **Composite logo** — the header logo shown on the authorize, login, and signup pages
 2. **Subtitle scenario** — one of the pre-composed subtitle strings per surface (auth, login, signup)
-3. **Feature cards** — up to 3 brand-keyed cards in the "what you'll get" section, plus the migration hero when applicable
+3. **Feature cards** — up to 3 brand-keyed cards in the "what you'll get" list, plus migration's card when applicable
 4. **Secondary connection copy** — simplified content for users connecting after the site owner
 
 ```
@@ -44,9 +44,8 @@ login. Pass `connectorPlugins`, never the raw `plugins`, to the helpers here, so
 other entry points never show migration content even when the plugin is active.
 
 Migration alone uses a WordPress header; mixed-plugin connections use the existing
-dynamic connector logo. Its hero card is followed by one card per supporting
-family and does not consume one of the three supporting-card
-slots, so A4A, Woo, and Jetpack can all remain visible. The plugin list sent to
+dynamic connector logo. Its card comes first and doesn't take one of the three
+supporting-card slots, so A4A, Woo, and Jetpack can all remain visible. The plugin list sent to
 authorization and the return URL are unchanged. Legacy hyphenated migration
 entries retain their existing routing.
 
@@ -143,11 +142,11 @@ case 'your-plugin-slug':
 
 #### e. Add a logo mapping (`feature-cards.tsx`)
 
-Add a `case` to `getLogoForCardKey()`. All Jetpack-family cards share the Jetpack logo; Woo and A4A use their own:
+Add a `case` to `getLogoForCardKey()`. Each card shows its brand's round mark, the same one the header logo uses. All Jetpack-family cards share the Jetpack mark; migration, A4A and Woo use their own:
 
 ```typescript
 case 'your-plugin-slug':
-    return <JetpackLogo full size={ 32 } />;
+    return jetpackMark;
 ```
 
 ### 4. Decide if the plugin needs a dedicated subtitle scenario
