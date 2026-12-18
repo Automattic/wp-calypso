@@ -60,12 +60,28 @@ export default function NewsletterImporter( {
 	const selectedSite = useSelector( getSelectedSite ) ?? undefined;
 	const [ autoFetchData, setAutoFetchData ] = useState( false );
 	const [ fromSite, setFromSite ] = useState( '' );
+	const [ submittedUrl, setSubmittedUrl ] = useState( '' );
 	const completeImportSubscribersTask = useCompleteImportSubscribersTask();
-	const { setOriginSite, isPending: isSetOriginSitePending } = useSetOriginSiteMutation();
 
 	if ( step === 'reset' ) {
 		step = 'content';
 	}
+
+	const {
+		setOriginSite,
+		isPending: isSetOriginSitePending,
+		isError: isSetOriginSiteError,
+		reset: resetSetOriginSite,
+	} = useSetOriginSiteMutation( {
+		onSuccess: ( _data, { originSite } ) => {
+			const stepUrl = `/import/newsletter/${ engine }/${ siteSlug }/${ step }`;
+			const { hostname, pathname } = parseUrl( originSite );
+			const from = pathname.match( /^\/@\w+$/ ) ? hostname + pathname : hostname;
+
+			setFromSite( originSite );
+			page( addQueryArgs( stepUrl, { from } ) );
+		},
+	} );
 
 	const { data: paidNewsletterData, isLoading: isPaidNewsletterLoading } = usePaidNewsletterQuery(
 		engine,
@@ -132,14 +148,8 @@ export default function NewsletterImporter( {
 	const nextStepUrl = `/import/newsletter/${ engine }/${ siteSlug }/${ nextStepSlug }`;
 
 	const redirectFromSite = ( fromSiteInput: string ) => {
-		const stepUrl = `/import/newsletter/${ engine }/${ siteSlug }/${ step }`;
-		const { hostname, pathname } = parseUrl( fromSiteInput );
-		const from = pathname.match( /^\/@\w+$/ ) ? hostname + pathname : hostname;
-
+		setSubmittedUrl( fromSiteInput );
 		setOriginSite( selectedSite?.ID ?? 0, engine, 'content', fromSiteInput );
-		setFromSite( fromSiteInput );
-
-		page( addQueryArgs( stepUrl, { from } ) );
 	};
 
 	// Helps only show the confetti once even if you navigate between the different steps.
@@ -155,6 +165,8 @@ export default function NewsletterImporter( {
 	}, [ importerStatus, showConfetti ] );
 
 	const resetImporter = () => {
+		setSubmittedUrl( '' );
+		resetSetOriginSite();
 		if ( selectedSite?.ID ) {
 			resetPaidNewsletter( selectedSite?.ID, engine, 'content' );
 		}
@@ -175,8 +187,17 @@ export default function NewsletterImporter( {
 			{ ! fromSite && ! isLoading && (
 				<SelectNewsletterForm
 					onContinue={ redirectFromSite }
-					value={ fromSite }
-					isError={ isUrlError || ( !! urlData?.platform && urlData.platform !== engine ) }
+					value={ fromSite || submittedUrl }
+					isError={
+						isSetOriginSiteError ||
+						isUrlError ||
+						( !! urlData?.platform && urlData.platform !== engine )
+					}
+					onChange={ () => {
+						if ( isSetOriginSiteError ) {
+							resetSetOriginSite();
+						}
+					} }
 				/>
 			) }
 

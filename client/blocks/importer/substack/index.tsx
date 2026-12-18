@@ -68,10 +68,16 @@ export const SubstackImporter: React.FunctionComponent<
 	const importerStep = useQuery().get( 'importerStep' );
 
 	const [ autoFetchData, setAutoFetchData ] = useState( false );
+	const [ submittedUrl, setSubmittedUrl ] = useState( fromSiteProp ?? '' );
 
 	const completeImportSubscribersTask = useCompleteImportSubscribersTask();
 
-	const { setOriginSite, isPending: isSetOriginSitePending } = useSetOriginSiteMutation();
+	const {
+		setOriginSite,
+		isPending: isSetOriginSitePending,
+		isError: isSetOriginSiteError,
+		reset: resetSetOriginSite,
+	} = useSetOriginSiteMutation();
 
 	/**
 	 * Pass the fromSite prop to the mutation to set the origin site when
@@ -142,7 +148,12 @@ export const SubstackImporter: React.FunctionComponent<
 	);
 
 	const { skipNextStep } = useSkipNextStepMutation();
-	const { resetPaidNewsletter, isPending: isResetPaidNewsletterPending } = useResetMutation();
+	const {
+		resetPaidNewsletter,
+		isPending: isResetPaidNewsletterPending,
+		isError: isResetPaidNewsletterError,
+		reset: resetResetPaidNewsletter,
+	} = useResetMutation();
 
 	const {
 		data: urlData,
@@ -200,10 +211,27 @@ export const SubstackImporter: React.FunctionComponent<
 			{ ( ! fromSite || isResetPaidNewsletterPending ) && ! isLoading && (
 				<SelectNewsletterForm
 					onContinue={ ( fromSiteOnContinue ) => {
+						if ( isSetOriginSiteError ) {
+							resetSetOriginSite();
+						}
+						setSubmittedUrl( fromSiteOnContinue );
 						resetPaidNewsletter( selectedSite.ID, engine, stepSlugs[ 0 ], fromSiteOnContinue );
 					} }
-					value={ fromSite ?? '' }
-					isError={ isUrlError || ( !! urlData?.platform && urlData.platform !== engine ) }
+					value={ fromSite || submittedUrl }
+					isError={
+						isResetPaidNewsletterError ||
+						isSetOriginSiteError ||
+						isUrlError ||
+						( !! urlData?.platform && urlData.platform !== engine )
+					}
+					onChange={ () => {
+						if ( isResetPaidNewsletterError ) {
+							resetResetPaidNewsletter();
+						}
+						if ( isSetOriginSiteError ) {
+							resetSetOriginSite();
+						}
+					} }
 				/>
 			) }
 
@@ -245,6 +273,7 @@ export const SubstackImporter: React.FunctionComponent<
 								setStep( stepSlugs[ 0 ] );
 							} }
 							onResetImporter={ () => {
+								setSubmittedUrl( '' );
 								setStep( stepSlugs[ 0 ] );
 								resetPaidNewsletter( selectedSite.ID, engine, stepSlugs[ 0 ] );
 							} }
@@ -253,6 +282,7 @@ export const SubstackImporter: React.FunctionComponent<
 							showConfetti={ showConfetti }
 							shouldShownConfetti={ setShowConfetti }
 							resetImporter={ function (): void {
+								setSubmittedUrl( '' );
 								setStep( stepSlugs[ 0 ] );
 								resetPaidNewsletter( selectedSite.ID, engine, stepSlugs[ 0 ] );
 							} }
