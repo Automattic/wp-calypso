@@ -11,6 +11,8 @@ There are two admin bar queries from `@automattic/api-queries`:
 
 The current site is held in `omnibarSiteIdQuery()`, a client-only query that the host app writes with `queryClient.setQueryData` (`null` means no site).
 
+While the Agents Everywhere experiment is on, the site's `agents-manager-ai-chat` node has the `is-agents-everywhere` class, and Agents Manager loads the chat on that site's pages (`app/agents-manager/use-should-load-agents-manager.ts`).
+
 ### Which admin bar each page uses
 
 - **Global Dashboard pages, and Calypso pages without a site (e.g. Reader)**: only the dashboard admin bar is used.
