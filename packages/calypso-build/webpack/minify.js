@@ -153,24 +153,22 @@ module.exports = ( {
 		...terserOptions,
 	};
 	cssMinimizerOptions = {
-		// Older browsers than these get the same bundle, so don't output syntax they can't parse.
-		// The floor is the oldest Calypso's server still serves (`unsupported-browser.js`).
+		// Browsers older than the browserslist get the same bundle, so don't output syntax they can't
+		// parse. The floor is the oldest that can run Calypso's JavaScript and parse `inset`.
 		targets: browserslistToTargets( [
 			...supportedBrowsers,
 			...browserslist( [
-				'chrome >= 80',
-				'edge >= 80',
-				'firefox >= 74',
-				'opera >= 67',
-				'safari >= 14',
-				'ios_saf >= 14',
+				'chrome >= 87',
+				'edge >= 87',
+				'firefox >= 90',
+				'opera >= 73',
+				'safari >= 15',
+				'ios_saf >= 15',
 			] ),
 		] ),
 		// The `light-dark()` fallback reads variables set only under a `color-scheme` from the same
 		// stylesheet, which hosts and portals lack. The `:dir()` fallback lists only some RTL locales.
-		// The logical property fallback uses `:dir()`, which drops the rule in Chrome < 120 and
-		// Safari < 16.4. Chrome < 87 and Safari 14.0 already miss the many logical properties in the
-		// source, so also losing the sides merged into `inset` or `padding-inline` is accepted.
+		// The logical property fallback uses `:dir()`, which needs Chrome 120 and Safari 16.4.
 		exclude: Features.LightDark | Features.DirSelector | Features.LogicalProperties,
 		...cssMinimizerOptions,
 	};
