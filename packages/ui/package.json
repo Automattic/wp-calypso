@@ -58,7 +58,7 @@
 	"devDependencies": {
 		"@automattic/calypso-storybook": "workspace:^",
 		"@automattic/calypso-typescript-config": "workspace:^",
-		"@microsoft/api-extractor": "^7.61.0",
+		"@microsoft/api-extractor": "^7.61.1",
 		"@storybook/react": "^11.0.4",
 		"@testing-library/dom": "^10.4.2",
 		"@testing-library/jest-dom": "^8.0.0",

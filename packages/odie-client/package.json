@@ -70,9 +70,9 @@
 		"react-intersection-observer": "^9.16.0",
 		"react-markdown": "^10.1.0",
 		"react-redux": "^9.3.1",
-		"react-router-dom": "7.18.7",
+		"react-router-dom": "7.18.8",
 		"smooch": "^5.7.20",
-		"tslib": "^2.8.1",
+		"tslib": "^2.9.1",
 		"wpcom-proxy-request": "^7.0.5"
 	},
 	"peerDependencies": {
