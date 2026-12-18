@@ -43,6 +43,9 @@ const sendResponse = ( req, settings, fn ) => {
 		if ( error && ! response ) {
 			// Network errors don't say which endpoint they were calling.
 			error.url = settings.url;
+			// superagent attaches the response headers when a body fails to parse; callers may
+			// serialize errors into server-rendered pages.
+			delete error.headers;
 			return fn( error );
 		}
 

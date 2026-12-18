@@ -58,4 +58,18 @@ describe( 'wpcom-xhr-request', () => {
 		expect( error ).toBeNull();
 		expect( scope.isDone() ).toBe( true );
 	} );
+
+	test( 'leaves the response headers off an error for a body that is not JSON', async () => {
+		nock( API ).get( /.*/ ).reply( 200, 'Warning: something<br>{"ID":1}', {
+			'Content-Type': 'application/json',
+			'X-Upstream': 'internal',
+		} );
+
+		const error = await new Promise( ( resolve ) =>
+			request( { path: '/themes/x', method: 'get' }, ( err ) => resolve( err ) )
+		);
+
+		expect( error ).toBeInstanceOf( SyntaxError );
+		expect( error.headers ).toBeUndefined();
+	} );
 } );
