@@ -7,17 +7,14 @@ import type {
 	SubmitHandler,
 } from 'calypso/landing/stepper/declarative-flow/internals/types';
 
-const STEPS_LIST = stepsWithRequiredLogin( [ STEPS.TRY_THEME_BUILD ] );
-
 /**
- * "Try this theme" from the theme showcase: `/setup/try-theme?theme=<slug>[&style_variation=<slug>]`
- * makes a new preview site with the theme active.
- *
- * A visitor who isn't signed in signs up or logs in first, in Stepper's own account step, and comes
- * back here with the same query. The new site opens in its dashboard Overview.
+ * "Try this theme": `/setup/try-theme?theme=<slug>[&style_variation=<slug>][&require_account=1]` (see README).
  */
 function initialize() {
-	return STEPS_LIST;
+	const steps = [ STEPS.TRY_THEME_BUILD ];
+	return new URLSearchParams( window.location.search ).get( 'require_account' ) === '1'
+		? stepsWithRequiredLogin( steps )
+		: steps;
 }
 
 const tryTheme: FlowV2< typeof initialize > = {

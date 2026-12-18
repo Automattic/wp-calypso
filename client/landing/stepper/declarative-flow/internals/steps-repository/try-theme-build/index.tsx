@@ -3,14 +3,18 @@ import { browserLocation } from '@automattic/calypso-url';
 import { Step } from '@automattic/onboarding';
 import { Button, __experimentalHStack as HStack } from '@wordpress/components';
 import { useI18n } from '@wordpress/react-i18n';
+import { addQueryArgs } from '@wordpress/url';
 import { useEffect, useRef, useState } from 'react';
+import { useSelector } from 'react-redux';
 import DocumentHead from 'calypso/components/data/document-head';
 import { dashboardLink } from 'calypso/dashboard/utils/link';
 import { useQuery } from 'calypso/landing/stepper/hooks/use-query';
 import {
 	PREVIEW_FUNNEL,
+	createAnonymousTryThemeSite,
 	createTryThemeSite,
 	forgetTryThemeSite,
+	getAnonymousTryThemeGuestUrl,
 	getRememberedTryThemeSite,
 	getTryThemeErrorCode,
 	getTryThemeFailure,
@@ -19,6 +23,8 @@ import {
 	getTryThemeRequest,
 	getTryThemeSiteSlug,
 	getTryThemeVariationPreviewUrl,
+	isAnonymousTryThemeClosed,
+	waitForAnonymousTryThemeReady,
 	waitForTryThemeInstall,
 	type TryThemeDetails,
 	type TryThemeFailure,
@@ -27,6 +33,7 @@ import {
 	isWowFunnelWaitTimeout,
 	waitForWowFunnelReady,
 } from 'calypso/landing/stepper/utils/wow-funnel';
+import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import { TryThemeLoading, type TryThemeStage } from './loading';
 import type { Step as StepType } from '../../types';
 
@@ -40,6 +47,7 @@ type TryThemeEventProps = {
 	theme: string;
 	style_variation?: string;
 	attempt: number;
+	anonymous?: true;
 };
 
 type Outcome =
@@ -47,8 +55,8 @@ type Outcome =
 
 /**
  * Makes a new preview site with the theme on the URL active: "Try this theme" on the theme
- * showcase. The visitor waits on it and goes to its dashboard Overview. The flow signs a visitor in,
- * or up, before this step.
+ * showcase. A signed-in visitor goes to its dashboard Overview; a signed-out one, to a preview made
+ * without an account (see the flow's README).
  *
  * Everything comes from the URL (`?theme=&style_variation=`), as the showcase links here. A reload
  * waits on the site this tab already made rather than making another.
@@ -61,6 +69,7 @@ const TryThemeBuild: StepType< {
 	const request = getTryThemeRequest( query );
 	const theme = request?.theme;
 	const styleVariation = request?.styleVariation;
+	const isLoggedIn = useSelector( isUserLoggedIn );
 
 	const [ attempt, setAttempt ] = useState( 0 );
 	const [ outcome, setOutcome ] = useState< Outcome >( { kind: 'building' } );
@@ -99,7 +108,69 @@ const TryThemeBuild: StepType< {
 			// Left out without one: Tracks would record null as the string "null".
 			...( styleVariation ? { style_variation: styleVariation } : {} ),
 			attempt,
+			...( isLoggedIn ? {} : { anonymous: true } ),
 		};
+		const reportFailure = ( error: unknown, reason?: string ) => {
+			const failure = getTryThemeFailure( error );
+			recordTracksEvent( 'calypso_theme_try_failed', {
+				...eventProps,
+				reason: reason ?? failure,
+				code: getTryThemeErrorCode( error ),
+				ms_to_fail: Date.now() - startedAt,
+			} );
+			return failure;
+		};
+
+		if ( ! isLoggedIn ) {
+			setStage( 'creating' );
+			( async () => {
+				recordTracksEvent( 'calypso_theme_try_start', eventProps );
+				let site;
+				try {
+					site = await createAnonymousTryThemeSite( tryRequest );
+				} catch ( error ) {
+					if ( ! isCurrent() ) {
+						return;
+					}
+					const isClosed = isAnonymousTryThemeClosed( error );
+					const failure = reportFailure( error, isClosed ? 'anonymous_closed' : undefined );
+					if ( isClosed ) {
+						browserLocation.replace(
+							addQueryArgs( window.location.href, { require_account: '1' } )
+						);
+						return;
+					}
+					setOutcome( { kind: 'failed', failure } );
+					return;
+				}
+
+				const wait = await waitForAnonymousTryThemeReady( site.blogId, {
+					onSteps: ( steps ) => {
+						if ( isCurrent() && steps.site ) {
+							setStage( 'theme' );
+						}
+					},
+					shouldContinue: isCurrent,
+				} );
+				if ( ! isCurrent() ) {
+					return;
+				}
+				setStage( 'opening' );
+				const guestUrl =
+					wait === 'ready' ? await getAnonymousTryThemeGuestUrl( site.blogId ) : null;
+				if ( ! isCurrent() ) {
+					return;
+				}
+				recordTracksEvent( 'calypso_theme_try_ready', {
+					...eventProps,
+					blog_id: site.blogId,
+					theme_install: wait,
+					ms_to_ready: Date.now() - startedAt,
+				} );
+				browserLocation.replace( guestUrl ?? site.url );
+			} )();
+			return;
+		}
 
 		( async () => {
 			let site = getRememberedTryThemeSite( tryRequest );
@@ -111,14 +182,7 @@ const TryThemeBuild: StepType< {
 					if ( ! isCurrent() ) {
 						return;
 					}
-					const failure = getTryThemeFailure( error );
-					recordTracksEvent( 'calypso_theme_try_failed', {
-						...eventProps,
-						reason: failure,
-						code: getTryThemeErrorCode( error ),
-						ms_to_fail: Date.now() - startedAt,
-					} );
-					setOutcome( { kind: 'failed', failure } );
+					setOutcome( { kind: 'failed', failure: reportFailure( error ) } );
 					return;
 				}
 			}
@@ -186,7 +250,7 @@ const TryThemeBuild: StepType< {
 				);
 			}
 		} )();
-	}, [ attempt, navigation, styleVariation, theme ] );
+	}, [ attempt, isLoggedIn, navigation, styleVariation, theme ] );
 
 	// The theme's name and screenshot, for the loading screen, and its tier, for the signup link a
 	// visitor who can't try it is offered. The link waits for it, so a premium theme is never sent to

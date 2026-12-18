@@ -1,5 +1,10 @@
 import { wpcom } from '../wpcom-fetcher';
-import type { ClaimablePreviewSite, PreviewSiteGuestLink, WowFunnelPending } from './types';
+import type {
+	ClaimablePreviewSite,
+	PreviewSiteGuestLink,
+	PreviewSiteOpenStatus,
+	WowFunnelPending,
+} from './types';
 
 export async function fetchWowFunnelPending(): Promise< WowFunnelPending > {
 	return wpcom.req.get( {
@@ -34,5 +39,22 @@ export async function createPreviewSiteGuestLink(
 			apiNamespace: 'wpcom/v2',
 		},
 		{}
+	);
+}
+
+/**
+ * Reads how far a preview site made without an account has got, for the browser that holds its
+ * claim cookie (see `createAnonymousPreviewSite()`).
+ * @param blogId The preview site.
+ */
+export async function fetchPreviewSiteOpenStatus(
+	blogId: number
+): Promise< PreviewSiteOpenStatus > {
+	return wpcom.req.get(
+		{
+			path: `/wow-funnel/preview-sites/${ blogId }/open`,
+			apiNamespace: 'wpcom/v2',
+		},
+		{ format: 'status' }
 	);
 }

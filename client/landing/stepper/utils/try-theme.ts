@@ -1,3 +1,9 @@
+import {
+	createAnonymousPreviewSite,
+	createPreviewSiteGuestLink,
+	fetchPreviewSiteOpenStatus,
+} from '@automattic/api-core';
+import { getTracksAnonymousUserId } from '@automattic/calypso-analytics';
 import { addQueryArgs } from '@wordpress/url';
 import { urlToSlug } from 'calypso/lib/url';
 import wpcom from 'calypso/lib/wp';
@@ -14,8 +20,7 @@ import type { WowFunnelPending } from '@automattic/api-core';
  * the theme the funnel args name. The server takes a ready-made site from the fleet when it can,
  * and switches it to the theme.
  *
- * The preview is made with /sites/new for the signed-in visitor (the flow signs them in, or up,
- * first) and opened in the dashboard.
+ * Signed in, the preview is made with /sites/new; signed out, without an account (see the flow's README).
  */
 
 /** The funnel WordPress.com makes preview sites in. */
@@ -257,6 +262,141 @@ export async function createTryThemeSite( request: TryThemeRequest ): Promise< T
 	const site = { ...created, stylesheet };
 	rememberTryThemeSite( request, site );
 	return site;
+}
+
+function toHttpsUrl( value: unknown ): string | null {
+	try {
+		const url = new URL( typeof value === 'string' ? value : '' );
+		return url.protocol === 'https:' ? url.href : null;
+	} catch {
+		return null;
+	}
+}
+
+function getHttpStatus( error: unknown ): number | undefined {
+	const { status, statusCode } = ( error ?? {} ) as { status?: number; statusCode?: number };
+	return status ?? statusCode;
+}
+
+/** A preview made for a visitor who isn't signed in, and the https link that opens it. */
+export type AnonymousTryThemeSite = { blogId: number; url: string };
+
+/**
+ * Makes a preview site with the theme for a visitor who isn't signed in.
+ * Throws the server's error: isAnonymousTryThemeClosed() says when to sign the visitor in instead.
+ * @param request What to try.
+ * @returns The preview, opened by its share link, or by its claim link while it's set up.
+ */
+export async function createAnonymousTryThemeSite(
+	request: TryThemeRequest
+): Promise< AnonymousTryThemeSite > {
+	const stylesheet = await getTryThemeStylesheet( request.theme );
+	const anonId = getTracksAnonymousUserId();
+	const reply = await createAnonymousPreviewSite( {
+		themes: [ stylesheet ],
+		entry: 'theme-showcase',
+		...( anonId ? { anon_id: anonId } : {} ),
+	} );
+	const blogId = Number( reply?.blog_id );
+	const url = toHttpsUrl( reply?.preview_url ) ?? toHttpsUrl( reply?.claim_url );
+	if ( ! ( blogId > 0 ) || ! url ) {
+		throw { error: 'invalid_preview_reply' };
+	}
+	return { blogId, url };
+}
+
+/** Which parts of an anonymous preview's setup are done, as its status reports them. */
+export type AnonymousTryThemeSteps = Partial< Record< 'site' | 'theme', boolean > >;
+
+/**
+ * How waiting on an anonymous preview ended: `ready` once it can be opened, theme included;
+ * `timeout` when it wasn't in time; `unknown` when its status isn't this browser's to read.
+ */
+export type AnonymousTryThemeWait = 'ready' | 'timeout' | 'unknown';
+
+/**
+ * Waits for an anonymous preview to be ready to open, theme included.
+ * @param blogId  The preview.
+ * @param options How to wait.
+ * @param options.onSteps        Called with the setup's progress on every status read.
+ * @param options.shouldContinue Checked before each read; the wait stops as `timeout` once false.
+ * @param options.intervalMs     Milliseconds between reads.
+ * @param options.maxAttempts    Reads before giving up.
+ * @returns How the wait ended.
+ */
+export async function waitForAnonymousTryThemeReady(
+	blogId: number,
+	{
+		onSteps,
+		shouldContinue = () => true,
+		intervalMs = 2000,
+		maxAttempts = 45,
+	}: {
+		onSteps: ( steps: AnonymousTryThemeSteps ) => void;
+		shouldContinue?: () => boolean;
+		intervalMs?: number;
+		maxAttempts?: number;
+	}
+): Promise< AnonymousTryThemeWait > {
+	try {
+		return await pollUntil< AnonymousTryThemeWait >(
+			async () => {
+				if ( ! shouldContinue() ) {
+					return 'timeout';
+				}
+				let status;
+				try {
+					status = await fetchPreviewSiteOpenStatus( blogId );
+				} catch ( error ) {
+					// The server answers 404 too when the claim cookie doesn't unlock the preview.
+					if ( [ 401, 403, 404 ].includes( getHttpStatus( error ) ?? 0 ) ) {
+						return 'unknown';
+					}
+					throw error;
+				}
+				const steps: AnonymousTryThemeSteps = {};
+				for ( const { key, done } of Array.isArray( status?.steps ) ? status.steps : [] ) {
+					if ( key === 'site' || key === 'theme' ) {
+						steps[ key ] = done === true;
+					}
+				}
+				onSteps( steps );
+				return status?.ready === true ? 'ready' : undefined;
+			},
+			{ intervalMs, maxAttempts }
+		);
+	} catch {
+		return 'timeout';
+	}
+}
+
+/**
+ * A single-use link that opens a ready anonymous preview to this browser, which holds its claim
+ * cookie.
+ * @param blogId The preview.
+ * @returns The https link, or null without one.
+ */
+export async function getAnonymousTryThemeGuestUrl( blogId: number ): Promise< string | null > {
+	try {
+		return toHttpsUrl( ( await createPreviewSiteGuestLink( blogId ) )?.guest_url );
+	} catch {
+		return null;
+	}
+}
+
+/**
+ * Whether WordPress.com won't make an anonymous preview right now: closed (404 `rest_no_route`),
+ * over its limits (429) or without a site to give (503). The visitor can still make one signed in.
+ * @param error What createAnonymousTryThemeSite() threw.
+ * @returns Whether to have the visitor sign in instead.
+ */
+export function isAnonymousTryThemeClosed( error: unknown ): boolean {
+	const status = getHttpStatus( error );
+	return (
+		( status === 404 && getTryThemeErrorCode( error ) === 'rest_no_route' ) ||
+		status === 429 ||
+		status === 503
+	);
 }
 
 /**

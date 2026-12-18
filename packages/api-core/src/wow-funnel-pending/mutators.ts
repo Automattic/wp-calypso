@@ -1,4 +1,5 @@
 import { wpcom } from '../wpcom-fetcher';
+import type { AnonymousPreviewSite, AnonymousPreviewSiteRequest } from './types';
 
 /**
  * Deletes one of the user's unbought preview sites. WordPress.com tears it down in the
@@ -28,5 +29,22 @@ export async function claimPreviewSite( blogId: number ): Promise< { blog_id: nu
 			apiNamespace: 'wpcom/v2',
 		},
 		{}
+	);
+}
+
+/**
+ * Makes a preview site for someone who needn't be signed in. The reply sets the preview's claim secret
+ * in an HttpOnly cookie. WordPress.com rate-limits it by IP address.
+ * @param body What the preview starts from.
+ */
+export async function createAnonymousPreviewSite(
+	body: AnonymousPreviewSiteRequest
+): Promise< AnonymousPreviewSite > {
+	return wpcom.req.post(
+		{
+			path: '/wow-funnel/preview-sites/anonymous',
+			apiNamespace: 'wpcom/v2',
+		},
+		body
 	);
 }
