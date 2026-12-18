@@ -214,9 +214,19 @@ describe( 'SiteStarterDetails', () => {
 		const copy = dialog.getByRole( 'button', { name: 'Copy prompt' } );
 		expect( copy ).toBeVisible();
 		expect( copy ).not.toHaveTextContent( /\S/ );
+		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_site_starters_prompt_copy', {
+			slug: 'neighbourhood-bakery',
+			category: 'food-drink',
+			locale: 'en',
+			trigger: 'auto',
+		} );
 		await user.click( copy );
 		expect( write ).toHaveBeenCalledTimes( 2 );
 		expect( dialog.getByRole( 'status' ) ).toHaveTextContent( 'Prompt copied again' );
+		expect( recordTracksEvent ).toHaveBeenLastCalledWith(
+			'calypso_site_starters_prompt_copy',
+			expect.objectContaining( { trigger: 'button' } )
+		);
 		expect( dialog.queryByRole( 'textbox' ) ).not.toBeInTheDocument();
 		await user.click( dialog.getByRole( 'button', { name: 'View prompt' } ) );
 		const prompt = dialog.getByRole( 'textbox', { name: 'Starter prompt' } );
@@ -249,6 +259,12 @@ describe( 'SiteStarterDetails', () => {
 			'calypso_site_starters_prompt_copy',
 			expect.anything()
 		);
+		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_site_starters_prompt_copy_failed', {
+			slug: 'neighbourhood-bakery',
+			category: 'food-drink',
+			locale: 'en',
+			trigger: 'auto',
+		} );
 		await user.click( dialog.getByRole( 'button', { name: 'View prompt' } ) );
 		const prompt = dialog.getByRole( 'textbox', { name: 'Starter prompt' } );
 		expect( prompt ).toHaveValue( write.mock.calls[ 0 ][ 0 ] );
@@ -257,6 +273,22 @@ describe( 'SiteStarterDetails', () => {
 		expect( prompt ).toHaveProperty( 'selectionEnd', write.mock.calls[ 0 ][ 0 ].length );
 		await user.click( dialog.getByRole( 'button', { name: 'Copy prompt' } ) );
 		expect( dialog.getByText( 'Prompt copied to your clipboard' ) ).toBeVisible();
+		write.mockRestore();
+	} );
+
+	it( 'records which copy the clipboard refused', async () => {
+		const user = userEvent.setup();
+		const write = vi.spyOn( navigator.clipboard, 'writeText' ).mockRejectedValue( new Error() );
+		renderDetails();
+		await user.click( screen.getByRole( 'button', { name: 'Build with AI' } ) );
+		const dialog = within( screen.getByRole( 'dialog', { name: 'Build with AI' } ) );
+		await user.click( dialog.getByRole( 'button', { name: 'Copy prompt' } ) );
+
+		const failures = vi
+			.mocked( recordTracksEvent )
+			.mock.calls.filter( ( [ name ] ) => name === 'calypso_site_starters_prompt_copy_failed' )
+			.map( ( [ , properties ] ) => properties?.trigger );
+		expect( failures ).toEqual( [ 'auto', 'button' ] );
 		write.mockRestore();
 	} );
 
@@ -645,6 +677,9 @@ describe( 'SiteStarterDetails', () => {
 					slug: starter.slug,
 					category: 'food-drink',
 					locale: 'en',
+					source: 'sidebar',
+					question_count: 2,
+					answered_count: 2,
 				} );
 			}
 		);
@@ -712,6 +747,66 @@ describe( 'SiteStarterDetails', () => {
 				'/setup/ai-site-builder-spec/site-spec?ref=starters'
 			);
 			expect( new FormData( name.form! ).get( 'answers[0][title]' ) ).toBe( 'Site name' );
+		} );
+
+		it( 'records a start from full preview once the visitor submits the fields it opened', async () => {
+			const user = userEvent.setup();
+			renderDetails();
+			await user.click( screen.getByRole( 'button', { name: 'Full preview' } ) );
+			const preview = within( await screen.findByRole( 'dialog' ) );
+			await user.click( preview.getByRole( 'button', { name: 'Start with this design' } ) );
+
+			expect( recordTracksEvent ).not.toHaveBeenCalledWith(
+				'calypso_site_starters_start_click',
+				expect.anything()
+			);
+			const name = screen.getByRole< HTMLInputElement >( 'textbox', { name: 'Site name' } );
+			name.form!.addEventListener( 'submit', ( event ) => event.preventDefault() );
+			await user.type( name, 'Crumbs' );
+			await user.click( screen.getByRole( 'button', { name: 'Start with this design' } ) );
+
+			expect( recordTracksEvent ).toHaveBeenCalledWith(
+				'calypso_site_starters_start_click',
+				expect.objectContaining( {
+					source: 'full_preview',
+					question_count: 2,
+					answered_count: 1,
+				} )
+			);
+		} );
+	} );
+
+	describe( 'start clicks when starter builds are off', () => {
+		const preventNavigation = ( event: MouseEvent ) => event.preventDefault();
+
+		beforeEach( () => document.addEventListener( 'click', preventNavigation ) );
+		afterEach( () => document.removeEventListener( 'click', preventNavigation ) );
+
+		it( 'records a start from the sidebar with the answers so far', async () => {
+			renderDetails();
+			await userEvent.type( screen.getByRole( 'textbox', { name: 'Site name' } ), 'Crumbs' );
+			await userEvent.click( screen.getByRole( 'link', { name: 'Start with this design' } ) );
+
+			expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_site_starters_start_click', {
+				slug: 'neighbourhood-bakery',
+				category: 'food-drink',
+				locale: 'en',
+				source: 'sidebar',
+				question_count: 2,
+				answered_count: 1,
+			} );
+		} );
+
+		it( 'records a start from full preview', async () => {
+			renderDetails();
+			await userEvent.click( screen.getByRole( 'button', { name: 'Full preview' } ) );
+			const preview = within( await screen.findByRole( 'dialog' ) );
+			await userEvent.click( preview.getByRole( 'link', { name: 'Start with this design' } ) );
+
+			expect( recordTracksEvent ).toHaveBeenCalledWith(
+				'calypso_site_starters_start_click',
+				expect.objectContaining( { source: 'full_preview', question_count: 2, answered_count: 0 } )
+			);
 		} );
 	} );
 
@@ -888,6 +983,23 @@ describe( 'SiteStarterDetails', () => {
 		expect(
 			within( section ).queryByRole( 'link', { name: /Neighbourhood bakery/ } )
 		).not.toBeInTheDocument();
+	} );
+
+	it( 'records a click on a related starter with its place in the list', async () => {
+		renderDetails();
+		const section = screen.getByRole( 'region', { name: 'More like this' } );
+		const pizzeria = within( section ).getByRole( 'link', { name: /Pizzeria/ } );
+		pizzeria.addEventListener( 'click', ( event ) => event.preventDefault() );
+
+		await userEvent.click( pizzeria );
+
+		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_site_starters_starter_click', {
+			slug: 'pizzeria',
+			category: 'food-drink',
+			locale: 'en',
+			source: 'related',
+			position: 2,
+		} );
 	} );
 
 	it( 'hides the related starters when no other starter shares the category', () => {

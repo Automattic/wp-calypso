@@ -22,6 +22,7 @@ type StarterPreviewModalProps = {
 	title: string;
 	src: string;
 	promptSource: StarterPromptSource;
+	answers: string[];
 	device: PreviewDevice;
 	onDeviceChange: ( device: PreviewDevice ) => void;
 	onClose: () => void;
@@ -37,6 +38,7 @@ export function StarterPreviewModal( {
 	title,
 	src,
 	promptSource,
+	answers,
 	device,
 	onDeviceChange,
 	onClose,
@@ -104,6 +106,8 @@ export function StarterPreviewModal( {
 					<StarterActions
 						className="site-starter-preview-modal__start"
 						slug={ slug }
+						source="full_preview"
+						answers={ answers }
 						onCustomize={ onCustomize }
 					/>
 				</div>

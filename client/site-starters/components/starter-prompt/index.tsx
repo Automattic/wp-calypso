@@ -4,7 +4,10 @@ import { useEffect, useId, useRef, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { check, chevronDown, chevronUp, close, copy, Icon, info } from '@wordpress/icons';
 import clsx from 'clsx';
-import { useRecordSiteStartersEvent } from 'calypso/site-starters/hooks/use-record-site-starters-event';
+import {
+	useRecordSiteStartersEvent,
+	type PromptCopyTrigger,
+} from 'calypso/site-starters/hooks/use-record-site-starters-event';
 
 import './style.scss';
 
@@ -225,7 +228,7 @@ export function StarterPrompt( {
 
 	// Start the write in the click handler while the browser still has a user gesture.
 	// The app links work independently, even if the browser declines clipboard access.
-	const copyPrompt = async () => {
+	const copyPrompt = async ( trigger: PromptCopyTrigger ) => {
 		if ( status === 'copying' ) {
 			return;
 		}
@@ -236,12 +239,13 @@ export function StarterPrompt( {
 		} catch {
 			if ( request === attempt.current ) {
 				setStatus( 'failed' );
+				recordSiteStartersEvent( 'calypso_site_starters_prompt_copy_failed', { trigger } );
 			}
 			return;
 		}
 		if ( request === attempt.current ) {
 			setStatus( status === 'copied' || status === 'recopied' ? 'recopied' : 'copied' );
-			recordSiteStartersEvent( 'calypso_site_starters_prompt_copy' );
+			recordSiteStartersEvent( 'calypso_site_starters_prompt_copy', { trigger } );
 		}
 	};
 
@@ -253,7 +257,7 @@ export function StarterPrompt( {
 				variant="secondary"
 				aria-haspopup="dialog"
 				onClick={ () => {
-					void copyPrompt();
+					void copyPrompt( 'auto' );
 					recordSiteStartersEvent( 'calypso_site_starters_prompt_modal_open' );
 				} }
 			>
@@ -268,7 +272,7 @@ export function StarterPrompt( {
 				<PromptModal
 					prompt={ prompt }
 					status={ status }
-					onCopy={ copyPrompt }
+					onCopy={ () => copyPrompt( 'button' ) }
 					onClose={ () => {
 						// A late clipboard response must not reopen the dialog.
 						attempt.current++;

@@ -114,6 +114,7 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 		name: customization.answers.site_name,
 		description: customization.answers.site_description,
 	};
+	const answers = customization.questions.map( ( { id } ) => customization.answers[ id ] ?? '' );
 	// The preview site doesn't read the visitor's choices yet, so it isn't reloaded with them: that
 	// would only flash it and lose the scroll position.
 	const previewSrc = preview_url ? getPreviewFrameUrl( preview_url ) : undefined;
@@ -275,7 +276,13 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 						</div>
 						<div className="site-starter-details__actions">
 							<div className="site-starter-details__fields" ref={ fieldsRef }>
-								<StarterCustomize slug={ slug } customization={ customization } />
+								<StarterCustomize
+									slug={ slug }
+									customization={ customization }
+									// Once Start with this design in full preview has brought the visitor here, the
+									// start counts as begun there, however they submit.
+									source={ isCustomizing ? 'full_preview' : 'sidebar' }
+								/>
 							</div>
 							<div className="site-starter-details__options">
 								<StarterPrompt className="site-starter-details__ai" { ...promptSource } />
@@ -284,6 +291,8 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 								className="site-starter-details__customize-toggle"
 								variant="secondary"
 								slug={ slug }
+								source="sidebar"
+								answers={ answers }
 								formId={ customization.formId }
 							/>
 						</div>
@@ -325,6 +334,7 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 					title={ title }
 					src={ previewSrc }
 					promptSource={ promptSource }
+					answers={ answers }
 					device={ device }
 					onDeviceChange={ setSelectedDevice }
 					onClose={ closeFullPreview }
