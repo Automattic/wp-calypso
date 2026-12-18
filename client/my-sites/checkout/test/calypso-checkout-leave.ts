@@ -144,6 +144,34 @@ describe( 'leaveCheckout', () => {
 			expect( navigate ).toHaveBeenCalledWith( '/plans/test.wordpress.com' );
 		} );
 
+		it( 'should redirect to cancel_to when it is on the certification site', () => {
+			const cancelTo = 'https://wordpresscertifications.com/exam/?status=cancelled&step=1';
+			window.history.replaceState(
+				null,
+				'',
+				`/checkout?cancel_to=${ encodeURIComponent( cancelTo ) }`
+			);
+
+			leaveCheckout( {} );
+
+			expect( browserLocation.assign ).toHaveBeenCalledWith( cancelTo );
+			expect( navigate ).not.toHaveBeenCalled();
+		} );
+
+		it( 'should not redirect to cancel_to on a host that only starts with the certification site', () => {
+			const cancelTo = 'https://wordpresscertifications.com.example.com/';
+			window.history.replaceState(
+				null,
+				'',
+				`/checkout?cancel_to=${ encodeURIComponent( cancelTo ) }`
+			);
+
+			leaveCheckout( {} );
+
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
+			expect( navigate ).toHaveBeenCalledWith( '/start' );
+		} );
+
 		it.each( [
 			'https://my.wordpress.com@evil.example.com/',
 			'https://my.wordpress.com.evil.example.com/',

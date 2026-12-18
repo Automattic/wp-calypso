@@ -8,7 +8,10 @@ import clsx from 'clsx';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { LocalizedLink } from 'calypso/my-sites/patterns/components/localized-link';
 import { StarterThumbs } from 'calypso/site-starters/components/starter-thumbs';
-import { useRecordSiteStartersEvent } from 'calypso/site-starters/hooks/use-record-site-starters-event';
+import {
+	useRecordSiteStartersEvent,
+	type StarterClickSource,
+} from 'calypso/site-starters/hooks/use-record-site-starters-event';
 import {
 	getResizedImageSrcSet,
 	getResizedImageUrl,
@@ -27,6 +30,9 @@ const CARD_IMAGE_SIZES =
 
 type StarterCardProps = {
 	starter: SiteStarterSummary;
+	/** The list the card is in, and its place there from 1, for the click event. */
+	source: StarterClickSource;
+	position: number;
 	isAboveTheFold?: boolean;
 };
 
@@ -209,7 +215,12 @@ function useCardScreenshots( locale: string, slug: string ) {
 	};
 }
 
-export function StarterCard( { starter, isAboveTheFold = false }: StarterCardProps ) {
+export function StarterCard( {
+	starter,
+	source,
+	position,
+	isAboveTheFold = false,
+}: StarterCardProps ) {
 	const recordSiteStartersEvent = useRecordSiteStartersEvent();
 	const locale = useLocale();
 	const { slug, title, excerpt, image } = starter;
@@ -241,7 +252,13 @@ export function StarterCard( { starter, isAboveTheFold = false }: StarterCardPro
 				href={
 					getStarterPath( slug, false ) + ( open && index > 0 ? `?screenshot=${ index + 1 }` : '' )
 				}
-				onClick={ () => recordSiteStartersEvent( 'calypso_site_starters_starter_click', { slug } ) }
+				onClick={ () =>
+					recordSiteStartersEvent( 'calypso_site_starters_starter_click', {
+						slug,
+						source,
+						position,
+					} )
+				}
 			>
 				<div
 					className={ clsx( 'site-starters-card__image', { 'is-open': open } ) }

@@ -105,4 +105,4 @@ enables the simplified layout and requests `note_context` from the first fetch.
 
 When the parameter is absent, as on Jetpack and Atomic sites, the panel enables
 all four features by default.
-Dashboard and Reader keep their own flags.
+The Dashboard and classic Calypso, including the Reader, choose their own features.

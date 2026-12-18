@@ -215,6 +215,11 @@ export interface DomainSearchConfig {
 	 */
 	showContinueCtaInCart?: boolean;
 	/**
+	 * Leave the "View cart" button out of the mini cart, for flows whose next step is the cart. The
+	 * domain count and total still open it.
+	 */
+	hideViewCartButton?: boolean;
+	/**
 	 * Hide the free *.wordpress.com subdomain skip card and offer only a plain "skip / set up a
 	 * domain later" control. Used by flows whose site never keeps a free subdomain (e.g. the
 	 * atomic funnel, which always transfers to Atomic).

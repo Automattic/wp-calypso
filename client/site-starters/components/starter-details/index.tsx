@@ -5,7 +5,7 @@ import { Button } from '@wordpress/components';
 import { useMediaQuery } from '@wordpress/compose';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { arrowLeft, fullscreen, Icon } from '@wordpress/icons';
+import { fullscreen, Icon } from '@wordpress/icons';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { LocalizedLink } from 'calypso/my-sites/patterns/components/localized-link';
@@ -14,7 +14,6 @@ import { RelatedStarters } from 'calypso/site-starters/components/related-starte
 import { SeoHead } from 'calypso/site-starters/components/seo-head';
 import { StarterActions } from 'calypso/site-starters/components/starter-actions';
 import { StarterCustomize } from 'calypso/site-starters/components/starter-customize';
-import { StarterCustomizeDrawer } from 'calypso/site-starters/components/starter-customize-drawer';
 import { StarterGallery } from 'calypso/site-starters/components/starter-gallery';
 import { StarterPreview } from 'calypso/site-starters/components/starter-preview';
 import {
@@ -109,7 +108,13 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 	const primaryCategory = categories[ 0 ];
 	const recordSiteStartersEvent = useRecordSiteStartersEvent();
 	const customization = useStarterCustomization( getSupportedQuestions( starter.questions ) );
-	const isMobile = useMediaQuery( '(max-width: 782px)' );
+	// The AI prompt carries the name and description the visitor typed, if any.
+	const promptSource = {
+		slug,
+		name: customization.answers.site_name,
+		description: customization.answers.site_description,
+	};
+	const answers = customization.questions.map( ( { id } ) => customization.answers[ id ] ?? '' );
 	// The preview site doesn't read the visitor's choices yet, so it isn't reloaded with them: that
 	// would only flash it and lose the scroll position.
 	const previewSrc = preview_url ? getPreviewFrameUrl( preview_url ) : undefined;
@@ -120,8 +125,6 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 	const isFullPreviewOpen = !! previewModule;
 	const [ isPreviewHovered, setIsPreviewHovered ] = useState( false );
 	const [ isCustomizing, setIsCustomizing ] = useState( false );
-	const hasQuestions = customization.questions.length > 0;
-	const showFields = hasQuestions && ! isMobile && isCustomizing;
 	const changeFullPreview = useCallback( ( next: PreviewModule | null ) => {
 		if (
 			document.startViewTransition &&
@@ -185,7 +188,13 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 		window.addEventListener( 'popstate', onPopState, { capture: true } );
 		return () => window.removeEventListener( 'popstate', onPopState, { capture: true } );
 	}, [ isFullPreviewOpen, changeFullPreview ] );
-	const closeCustomization = useCallback( () => setIsCustomizing( false ), [] );
+	const fieldsRef = useRef< HTMLDivElement >( null );
+	// Start with this design in full preview closes it: carry focus on to the first field.
+	useEffect( () => {
+		if ( isCustomizing && ! isFullPreviewOpen ) {
+			fieldsRef.current?.querySelector< HTMLElement >( 'input, textarea' )?.focus();
+		}
+	}, [ isCustomizing, isFullPreviewOpen ] );
 	const openCustomization = () => {
 		if ( isFullPreviewOpen ) {
 			closeFullPreview();
@@ -266,46 +275,26 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 							{ theme && <StarterTheme theme={ theme } /> }
 						</div>
 						<div className="site-starter-details__actions">
-							{ ! showFields && (
-								<div className="site-starter-details__options">
-									<h2>{ __( 'Make it yours' ) }</h2>
-									<p>
-										{ __(
-											'Open this starter in your AI app and tell it what you’d like to change.'
-										) }
-									</p>
-									<StarterPrompt
-										className="site-starter-details__ai"
-										slug={ slug }
-										questions={ starter.questions }
-									/>
-								</div>
-							) }
-							{ hasQuestions && (
-								<Button
-									__next40pxDefaultSize
-									className="site-starter-details__customize-toggle"
-									variant={ showFields ? 'tertiary' : 'secondary' }
-									aria-haspopup={ isMobile ? 'dialog' : undefined }
-									onClick={ showFields ? closeCustomization : openCustomization }
-								>
-									{ showFields && <Icon icon={ arrowLeft } size={ 22 } /> }
-									{ showFields ? __( 'Back to options' ) : __( 'Start with this design' ) }
-								</Button>
-							) }
-							{ showFields && (
-								<>
-									<StarterCustomize slug={ slug } customization={ customization } />
-									<StarterActions slug={ slug } formId={ customization.formId } />
-								</>
-							) }
-							{ ! hasQuestions && (
-								<StarterActions
-									className="site-starter-details__customize-toggle"
-									variant="secondary"
+							<div className="site-starter-details__fields" ref={ fieldsRef }>
+								<StarterCustomize
 									slug={ slug }
+									customization={ customization }
+									// Once Start with this design in full preview has brought the visitor here, the
+									// start counts as begun there, however they submit.
+									source={ isCustomizing ? 'full_preview' : 'sidebar' }
 								/>
-							) }
+							</div>
+							<div className="site-starter-details__options">
+								<StarterPrompt className="site-starter-details__ai" { ...promptSource } />
+							</div>
+							<StarterActions
+								className="site-starter-details__customize-toggle"
+								variant="secondary"
+								slug={ slug }
+								source="sidebar"
+								answers={ answers }
+								formId={ customization.formId }
+							/>
 						</div>
 					</aside>
 				</div>
@@ -344,21 +333,12 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 					slug={ slug }
 					title={ title }
 					src={ previewSrc }
-					questions={ starter.questions }
+					promptSource={ promptSource }
+					answers={ answers }
 					device={ device }
 					onDeviceChange={ setSelectedDevice }
 					onClose={ closeFullPreview }
 					onCustomize={ customization.formId ? openCustomization : undefined }
-				/>
-			) }
-
-			{ isMobile && isCustomizing && ! isFullPreviewOpen && (
-				<StarterCustomizeDrawer
-					slug={ slug }
-					title={ title }
-					previewSrc={ previewSrc }
-					customization={ customization }
-					onClose={ closeCustomization }
 				/>
 			) }
 		</div>

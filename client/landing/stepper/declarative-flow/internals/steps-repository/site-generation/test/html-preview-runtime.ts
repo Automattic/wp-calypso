@@ -1689,47 +1689,70 @@ describe( 'homepage section presentation', () => {
 		expect( tourMessages() ).toHaveLength( 0 );
 	} );
 
-	it.each( [ 'Direct', 'starter' ] )(
-		'waits for the last %s document to render before zooming or scrolling',
-		async ( graph ) => {
-			const config = { ...finishing, early: graph === 'Direct', starter: graph === 'starter' };
-			const page = (
-				index: number,
-				revision: number,
-				ready: boolean,
-				documentId = finalPages[ index ].documentId
-			) =>
-				send( {
-					type: 'render',
-					...finalPages[ index ],
-					documentId,
-					title: index ? 'Story' : 'Home',
-					revision,
-					ready,
-					html: preparePreviewDocument( first )!.html,
-				} );
-			const scene = document.querySelector< HTMLElement >( '.preview-scene' )!;
-			send( config );
-			send( { type: 'routes', routes: [ '/', '/story/' ] } );
-			page( 0, 1, true );
-			await vi.advanceTimersByTimeAsync( 9000 );
-			expect( scene.dataset.presentation ).toBe( 'building' );
-			send( { ...config, finalPages } );
-			await vi.advanceTimersByTimeAsync( 1000 );
-			expect( tourMessages() ).toHaveLength( 0 );
-			page( 1, 1, true, assetId( 3 ) );
-			await vi.advanceTimersByTimeAsync( 2000 );
-			expect( tourMessages() ).toHaveLength( 0 );
-			page( 1, 2, false );
-			await vi.advanceTimersByTimeAsync( 2000 );
-			expect( tourMessages() ).toHaveLength( 0 );
-			expect( scene.dataset.presentation ).toBe( 'building' );
-			expect( animate.mock.contexts ).not.toContain( document.querySelector( '.preview-page' ) );
-			page( 1, 3, true );
-			await vi.advanceTimersByTimeAsync( 15000 );
-			expect( tourMessages().map( ( message ) => message.title ) ).toEqual( [ 'Home', null ] );
-		}
-	);
+	it( 'waits for the last Direct document to render before zooming or scrolling', async () => {
+		const config = { ...finishing, early: true };
+		const page = (
+			index: number,
+			revision: number,
+			ready: boolean,
+			documentId = finalPages[ index ].documentId
+		) =>
+			send( {
+				type: 'render',
+				...finalPages[ index ],
+				documentId,
+				title: index ? 'Story' : 'Home',
+				revision,
+				ready,
+				html: preparePreviewDocument( first )!.html,
+			} );
+		const scene = document.querySelector< HTMLElement >( '.preview-scene' )!;
+		send( config );
+		send( { type: 'routes', routes: [ '/', '/story/' ] } );
+		page( 0, 1, true );
+		await vi.advanceTimersByTimeAsync( 9000 );
+		expect( scene.dataset.presentation ).toBe( 'building' );
+		send( { ...config, finalPages } );
+		await vi.advanceTimersByTimeAsync( 1000 );
+		expect( tourMessages() ).toHaveLength( 0 );
+		page( 1, 1, true, assetId( 3 ) );
+		await vi.advanceTimersByTimeAsync( 2000 );
+		expect( tourMessages() ).toHaveLength( 0 );
+		page( 1, 2, false );
+		await vi.advanceTimersByTimeAsync( 2000 );
+		expect( tourMessages() ).toHaveLength( 0 );
+		expect( scene.dataset.presentation ).toBe( 'building' );
+		expect( animate.mock.contexts ).not.toContain( document.querySelector( '.preview-page' ) );
+		page( 1, 3, true );
+		await vi.advanceTimersByTimeAsync( 15000 );
+		expect( tourMessages().map( ( message ) => message.title ) ).toEqual( [ 'Home', null ] );
+	} );
+
+	it( 'keeps a finished starter dealt as cards, without a tour', async () => {
+		const config = { ...finishing, starter: true };
+		const scene = document.querySelector< HTMLElement >( '.preview-scene' )!;
+		send( config );
+		send( { type: 'routes', routes: [ '/', '/story/' ] } );
+		finalPages.forEach( ( reference, index ) =>
+			send( {
+				type: 'render',
+				...reference,
+				title: index ? 'Story' : 'Home',
+				revision: 1,
+				ready: true,
+				html: preparePreviewDocument( first )!.html,
+			} )
+		);
+		send( { ...config, finalPages } );
+		await vi.advanceTimersByTimeAsync( 15000 );
+		expect( scene ).toHaveClass( 'is-deck' );
+		expect( scene.dataset.presentation ).toBe( 'building' );
+		send( { ...config, finalPages, complete: true, generating: false, finishing: false } );
+		await vi.advanceTimersByTimeAsync( 15000 );
+		expect( scene ).toHaveClass( 'is-deck' );
+		expect( scene.dataset.presentation ).toBe( 'building' );
+		expect( tourMessages() ).toHaveLength( 0 );
+	} );
 
 	it( 'does not scroll to an offscreen photo that loads during generation', async () => {
 		const viewport = document.querySelector< HTMLElement >( '.preview-viewport' )!;
