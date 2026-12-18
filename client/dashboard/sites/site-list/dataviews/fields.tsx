@@ -37,7 +37,9 @@ function getDefaultFields( { viewType }: { viewType?: string } ): Field< Site >[
 			enableHiding: false,
 			enableGlobalSearch: true,
 			getValue: ( { item } ) => getSiteDisplayName( item ),
-			render: ( { field, item } ) => <Name site={ item } value={ field.getValue( { item } ) } />,
+			render: ( { field, item } ) => (
+				<Name site={ item } value={ field.getValue( { item } ) } showAtomicBadge />
+			),
 		},
 		{
 			id: 'URL',

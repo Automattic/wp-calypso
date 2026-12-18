@@ -9,4 +9,4 @@ export type SiteBlockingStatus =
 	'deleted' | 'migration_pending' | 'migration_started' | 'difm_lite_in_progress' | null;
 
 export type SiteBadge =
-	'redirect' | 'staging' | 'trial' | 'p2' | 'unreachable' | SiteBlockingStatus;
+	'redirect' | 'staging' | 'trial' | 'p2' | 'atomic' | 'unreachable' | SiteBlockingStatus;

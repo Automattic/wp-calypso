@@ -89,4 +89,39 @@ describe( '<Name>', () => {
 		const { container } = render( <Name site={ site } value={ site.name } /> );
 		expect( container ).toHaveTextContent( 'Express service' );
 	} );
+
+	test( 'for Atomic sites, it renders "Atomic" when the Atomic badge is requested', () => {
+		const site = {
+			ID: 1,
+			name: 'name',
+			site_migration: {},
+			is_wpcom_atomic: true,
+			is_wpcom_staging_site: true,
+		} as Site;
+		const { container } = render( <Name site={ site } value={ site.name } showAtomicBadge /> );
+		expect( container ).toHaveTextContent( 'Staging' );
+		expect( container ).toHaveTextContent( 'Atomic' );
+	} );
+
+	test( 'for Atomic sites, it does not render "Atomic" by default', () => {
+		const site = {
+			ID: 1,
+			name: 'name',
+			site_migration: {},
+			is_wpcom_atomic: true,
+		} as Site;
+		const { container } = render( <Name site={ site } value={ site.name } /> );
+		expect( container ).not.toHaveTextContent( 'Atomic' );
+	} );
+
+	test( 'for non-Atomic sites, it does not render "Atomic"', () => {
+		const site = {
+			ID: 1,
+			name: 'name',
+			site_migration: {},
+			is_wpcom_atomic: false,
+		} as Site;
+		const { container } = render( <Name site={ site } value={ site.name } showAtomicBadge /> );
+		expect( container ).not.toHaveTextContent( 'Atomic' );
+	} );
 } );

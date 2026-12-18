@@ -13,14 +13,26 @@ export const titleFieldTextOverflowStyles = {
 	whiteSpace: 'nowrap',
 } as const;
 
-export function Name( { site, value }: { site: Site; value: string } ) {
+export function Name( {
+	site,
+	value,
+	showAtomicBadge = false,
+}: {
+	site: Site;
+	value: string;
+	showAtomicBadge?: boolean;
+} ) {
 	const { ref, inView } = useInView( { triggerOnce: true, fallbackInView: true } );
 	const isUnreachable = useIsSiteUnreachable( site, inView );
 
 	return (
 		<div ref={ ref }>
 			<NameRenderer
-				badges={ [ getSiteBadge( site ), isUnreachable ? 'unreachable' : null ] }
+				badges={ [
+					getSiteBadge( site ),
+					showAtomicBadge && site.is_wpcom_atomic ? 'atomic' : null,
+					isUnreachable ? 'unreachable' : null,
+				] }
 				muted={ site.is_deleted }
 				value={ value }
 			/>
@@ -47,6 +59,8 @@ export function NameRenderer( {
 				return <Badge intent="draft">{ __( 'Trial' ) }</Badge>;
 			case 'p2':
 				return <Badge intent="draft">{ __( 'P2' ) }</Badge>;
+			case 'atomic':
+				return <Badge intent="draft">{ __( 'Atomic' ) }</Badge>;
 			case 'deleted':
 				return <Badge intent="high">{ __( 'Deleted' ) }</Badge>;
 			case 'difm_lite_in_progress':
