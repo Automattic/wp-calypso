@@ -41,18 +41,9 @@ const windowIntent = {
 const queryClient = new QueryClient();
 const LOGIN_KEY = 'help-center-app-login';
 
-/**
- * The locale the Help Center's language files are named after.
- */
-function getLocaleSlug( language = 'en' ) {
-	const slug = language.toLowerCase().replace( '_', '-' );
-
-	return [ 'pt-br', 'zh-tw', 'zh-cn' ].includes( slug ) ? slug : slug.split( '-' )[ 0 ];
-}
-
 function loadTranslations( locale ) {
 	if ( locale === 'en' ) {
-		return Promise.resolve();
+		return Promise.resolve( true );
 	}
 
 	// The language files call `wp.i18n.setLocaleData`, as they do on a WordPress page.
@@ -61,8 +52,9 @@ function loadTranslations( locale ) {
 	return new Promise( ( resolve ) => {
 		const script = document.createElement( 'script' );
 		script.src = `https://widgets.wp.com/help-center/languages/${ locale }-v1.js`;
+		script.onload = () => resolve( true );
 		// English is better than no Help Center.
-		script.onload = script.onerror = () => resolve();
+		script.onerror = () => resolve( false );
 		document.head.append( script );
 	} );
 }
@@ -160,14 +152,17 @@ async function boot() {
 	// A WordPress page identifies its user to Tracks itself; this one has to.
 	identifyUser( user );
 
-	const locale = getLocaleSlug(
-		user.use_fallback_for_incomplete_languages &&
-			isTranslatedIncompletely( user.locale_variant || user.language )
+	const language = ( user.locale_variant || user.language || 'en' ).toLowerCase();
+	let locale =
+		user.use_fallback_for_incomplete_languages && isTranslatedIncompletely( language )
 			? 'en'
-			: user.language
-	);
+			: language;
 
-	await loadTranslations( locale );
+	// Variants without a file of their own, such as `de-at`, use their base language's.
+	if ( ! ( await loadTranslations( locale ) ) ) {
+		locale = locale.split( /[-_]/ )[ 0 ];
+		await loadTranslations( locale );
+	}
 	setDirection( locale );
 	document.title = i18n.__( 'Help Center', __i18n_text_domain__ );
 
