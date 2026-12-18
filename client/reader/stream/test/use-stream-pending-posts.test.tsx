@@ -510,8 +510,8 @@ describe( 'useStreamPendingPosts', () => {
 			focusManager.setFocused( false );
 			await vi.advanceTimersByTimeAsync( 30_000 );
 			focusManager.setFocused( true );
-			await vi.advanceTimersByTimeAsync( 50 );
 		} );
+		expect( queryClient.isFetching() ).toBe( 0 );
 		expect( focusRefetch.isDone() ).toBe( false );
 		expect( result.current.pendingCount ).toBe( 0 );
 

@@ -56,7 +56,7 @@ body.is-section-reader {
 // Allow descendant `position: sticky` (such as the "X new posts" update pill)
 // to pin against the viewport when Reader scrolls the window instead of the
 // global-sidebar panel. Global `.layout__content` sets `overflow: hidden`.
-.layout.is-section-reader:not( .is-global-sidebar-visible ) .layout__content {
+.layout.is-section-reader:not( .is-global-sidebar-visible ) .layout__content:has( .reader-stream ) {
 	overflow-x: clip;
 	overflow-y: visible;
 }
