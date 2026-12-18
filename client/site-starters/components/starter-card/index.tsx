@@ -3,12 +3,11 @@ import { useLocale } from '@automattic/i18n-utils';
 import { formatNumber } from '@automattic/number-formatters';
 import { useQuery } from '@tanstack/react-query';
 import { VisuallyHidden } from '@wordpress/components';
-import { useReducedMotion } from '@wordpress/compose';
 import { __, isRTL, sprintf } from '@wordpress/i18n';
 import clsx from 'clsx';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { LocalizedLink } from 'calypso/my-sites/patterns/components/localized-link';
-import { StarterDeck } from 'calypso/site-starters/components/starter-deck';
+import { StarterThumbs } from 'calypso/site-starters/components/starter-thumbs';
 import {
 	useRecordSiteStartersEvent,
 	type StarterClickSource,
@@ -37,54 +36,37 @@ type StarterCardProps = {
 	isAboveTheFold?: boolean;
 };
 
-const CARD_HOLD_MS = 600;
-// The cover, three interior pages and a phone. Manual browsing can reach a longer gallery.
-const MAX_DECK_SIZE = 5;
-
 type ImageState = 'decoded' | 'failed';
+// Hovering a thumb picks it. Focus, keys and swipes step one at a time.
 type ScreenshotPosition = { mode: 'hover' | 'focus' | 'manual'; index: number };
 
+// How long the thumbs take to rise into place: the last one's delay and rise in the stylesheet,
+// for a strip of up to six.
+const THUMBS_SETTLE_MS = 40 + 5 * 30 + 260;
+
 function useCardScreenshots( locale: string, slug: string ) {
-	const reduceMotion = useReducedMotion();
 	const [ position, setPosition ] = useState< ScreenshotPosition | null >( null );
 	const [ imageStates, setImageStates ] = useState< Map< string, ImageState > >( () => new Map() );
+	const [ thumbStates, setThumbStates ] = useState< Map< string, boolean > >( () => new Map() );
 	const [ visible, setVisible ] = useState( 0 );
+	// Set the moment the pointer arrives, so the screenshots load during the hover delay.
+	const [ wanted, setWanted ] = useState( false );
+	const [ waited, setWaited ] = useState( false );
 	const hoverTimer = useRef< ReturnType< typeof setTimeout > | undefined >( undefined );
 	const touch = useRef< { x: number; y: number } | null >( null );
 	const swiped = useRef( false );
 	const { data } = useQuery( {
 		...siteStarterQuery( locale, slug ),
-		enabled: position !== null,
+		enabled: wanted,
 		retry: false,
 	} );
-	// Keep decoded pages mounted so the deck can close smoothly and reopen without flashing.
-	const images = position !== null || imageStates.size > 0 ? ( data?.images ?? [] ) : [];
+	// Once wanted, the screenshots and thumbs stay mounted, so the strip can slide in and out.
+	const images = wanted ? ( data?.images ?? [] ) : [];
 	const count = images.length;
-	const browsing = position?.mode === 'manual';
+	const thumbsReady = images.every( ( screenshot ) => thumbStates.has( screenshot.url ) );
+	const open = position !== null && count > 1 && ( thumbsReady || waited );
 	const index = position && count ? ( ( position.index % count ) + count ) % count : 0;
 	const state = index === 0 ? 'decoded' : imageStates.get( images[ index ].url );
-	const showDeck = !! position && ! browsing && visible > 0;
-	const autoplay = position?.mode === 'hover' && ! reduceMotion;
-	const canAdvance = autoplay && index + 1 < Math.min( count, MAX_DECK_SIZE );
-
-	// Count from the moment the page is ready. A failed download never stalls the deck.
-	useEffect( () => {
-		if ( ! canAdvance || ! state ) {
-			return;
-		}
-		const advance = () =>
-			setPosition( ( current ) =>
-				current?.mode === 'hover' && current.index === index
-					? { mode: 'hover', index: index + 1 }
-					: current
-			);
-		if ( state === 'failed' ) {
-			advance();
-			return;
-		}
-		const timer = setTimeout( advance, CARD_HOLD_MS );
-		return () => clearTimeout( timer );
-	}, [ canAdvance, state, index ] );
 
 	const markImage = ( url: string, result: ImageState ) => {
 		setImageStates( ( current ) => new Map( current ).set( url, result ) );
@@ -99,27 +81,57 @@ function useCardScreenshots( locale: string, slug: string ) {
 		}
 	};
 
+	// Until the next screenshot is ready, the last good one stays in place.
 	useLayoutEffect( () => {
-		if ( state === 'decoded' ) {
+		if ( ! position ) {
+			setVisible( 0 );
+		} else if ( state === 'decoded' ) {
 			setVisible( index );
 		}
-	}, [ index, state ] );
+	}, [ position, index, state ] );
 
 	useEffect( () => () => clearTimeout( hoverTimer.current ), [] );
+
+	// On a slow connection, open without the last thumbs rather than not at all.
+	const hovered = position !== null;
+	useEffect( () => {
+		if ( ! hovered ) {
+			setWaited( false );
+			return;
+		}
+		const timer = setTimeout( () => setWaited( true ), 600 );
+		return () => clearTimeout( timer );
+	}, [ hovered ] );
+
+	// Names wait until the thumbs have finished rising, or a tooltip rises with its thumb.
+	const [ settled, setSettled ] = useState( false );
+	useEffect( () => {
+		if ( ! open ) {
+			setSettled( false );
+			return;
+		}
+		const timer = setTimeout( () => setSettled( true ), THUMBS_SETTLE_MS );
+		return () => clearTimeout( timer );
+	}, [ open ] );
+
+	const markThumb = ( url: string, loaded: boolean ) => {
+		setThumbStates( ( current ) => new Map( current ).set( url, loaded ) );
+	};
 
 	const reset = () => {
 		clearTimeout( hoverTimer.current );
 		setPosition( null );
 	};
 
-	const preview = ( mode: 'hover' | 'focus' ) =>
-		setPosition( ( current ) => current ?? { mode, index: 1 } );
+	const hoverThumb = ( thumb: number ) =>
+		setPosition( ( current ) => ( current ? { mode: 'hover', index: thumb } : current ) );
 
 	const step = ( delta: number ) => {
 		clearTimeout( hoverTimer.current );
+		setWanted( true );
 		setPosition( ( current ) => ( {
 			mode: 'manual',
-			index: ( current?.mode === 'manual' ? current.index : 0 ) + ( isRTL() ? -delta : delta ),
+			index: ( current ? current.index : index ) + ( isRTL() ? -delta : delta ),
 		} ) );
 	};
 
@@ -127,17 +139,27 @@ function useCardScreenshots( locale: string, slug: string ) {
 		images,
 		index,
 		visible,
-		browsing,
-		showDeck,
+		open,
+		settled,
+		wanted,
+		announce: position?.mode === 'manual' && count > 1,
 		markReady,
 		markImage,
+		markThumb,
+		hoverThumb,
 		imageStates,
-		preloadDeck: autoplay && showDeck,
+		thumbStates,
 		linkProps: {
 			onPointerEnter: ( event: React.PointerEvent ) => {
-				if ( event.pointerType === 'mouse' ) {
-					hoverTimer.current = setTimeout( () => preview( 'hover' ), 80 );
+				if ( event.pointerType !== 'mouse' ) {
+					return;
 				}
+				setWanted( true );
+				// Skip a quick pass over the card on the way somewhere else.
+				hoverTimer.current = setTimeout(
+					() => setPosition( ( current ) => current ?? { mode: 'hover', index: 0 } ),
+					80
+				);
 			},
 			onPointerLeave: ( event: React.PointerEvent ) => {
 				if ( event.pointerType === 'mouse' ) {
@@ -147,7 +169,8 @@ function useCardScreenshots( locale: string, slug: string ) {
 			onBlur: reset,
 			onFocus: ( event: React.FocusEvent< HTMLAnchorElement > ) => {
 				if ( event.currentTarget.matches( ':focus-visible' ) ) {
-					preview( 'focus' );
+					setWanted( true );
+					setPosition( ( current ) => current ?? { mode: 'focus', index: 0 } );
 				}
 			},
 			onKeyDown: ( event: React.KeyboardEvent ) => {
@@ -205,30 +228,30 @@ export function StarterCard( {
 		images,
 		index,
 		visible,
-		browsing,
-		showDeck,
+		open,
+		settled,
+		wanted,
+		announce,
 		markReady,
 		markImage,
+		markThumb,
+		hoverThumb,
 		imageStates,
-		preloadDeck,
+		thumbStates,
 		linkProps,
 		imageProps,
 	} = useCardScreenshots( locale, slug );
 	const imageUrl = image ? getResizedImageUrl( image.url, CARD_IMAGE_WIDTHS[ 1 ] ) : null;
-	// A failed image leaves no gap in the fan. The cover always occupies the first slot.
-	const dealt =
-		showDeck && imageUrl
-			? images
-					.slice( 1, visible + 1 )
-					.filter( ( page ) => imageStates.get( page.url ) === 'decoded' )
-			: [];
 
 	return (
 		<>
 			<LocalizedLink
 				{ ...linkProps }
 				className="site-starters-card"
-				href={ getStarterPath( slug, false ) }
+				// The starter's page opens on the screenshot showing here.
+				href={
+					getStarterPath( slug, false ) + ( open && index > 0 ? `?screenshot=${ index + 1 }` : '' )
+				}
 				onClick={ () =>
 					recordSiteStartersEvent( 'calypso_site_starters_starter_click', {
 						slug,
@@ -237,85 +260,63 @@ export function StarterCard( {
 					} )
 				}
 			>
-				<StarterDeck
-					className={ clsx( 'site-starters-card__image', { 'is-browsing': browsing } ) }
-					size={ dealt.length + 1 }
-					cover={
-						image && imageUrl
-							? {
-									src: imageUrl,
-									srcSet: getResizedImageSrcSet( image.url, CARD_IMAGE_WIDTHS ),
-									sizes: CARD_IMAGE_SIZES,
-									width: image.width,
-									height: image.height,
-									// The title next to it names the link.
-									alt: '',
-									loading: isAboveTheFold ? 'eager' : 'lazy',
-									decoding: 'async',
-								}
-							: undefined
-					}
+				<div
+					className={ clsx( 'site-starters-card__image', { 'is-open': open } ) }
 					{ ...imageProps }
 				>
+					{ image && imageUrl && (
+						<img
+							className="site-starters-card__cover"
+							src={ imageUrl }
+							srcSet={ getResizedImageSrcSet( image.url, CARD_IMAGE_WIDTHS ) }
+							sizes={ CARD_IMAGE_SIZES }
+							width={ image.width }
+							height={ image.height }
+							// The title next to it names the link.
+							alt=""
+							loading={ isAboveTheFold ? 'eager' : 'lazy' }
+							decoding="async"
+						/>
+					) }
 					{ images.map( ( screenshot, i ) => {
-						// Load the remaining shots together once the initial pair is showing.
-						const preload = preloadDeck && i > index && i < MAX_DECK_SIZE;
-						if (
-							i === 0 ||
-							( ! browsing &&
-								! preload &&
-								i !== index &&
-								imageStates.get( screenshot.url ) !== 'decoded' )
-						) {
+						// Every page starts loading on arrival, so scrubbing doesn't wait on them.
+						if ( i === 0 || ! wanted ) {
 							return null;
 						}
-						const phoneUrl = getPhoneScreenshotUrl( screenshot );
-						const src = phoneUrl ?? getResizedImageUrl( screenshot.url, CARD_IMAGE_WIDTHS[ 1 ] );
-						if ( ! src ) {
+						const src =
+							getPhoneScreenshotUrl( screenshot ) ??
+							getResizedImageUrl( screenshot.url, CARD_IMAGE_WIDTHS[ 1 ] );
+						if ( ! src || imageStates.get( screenshot.url ) === 'failed' ) {
 							return null;
 						}
-
-						const slot = dealt.indexOf( screenshot );
-						const slotNumber = slot >= 0 ? slot + 2 : undefined;
-						const screenshotProps = {
-							src,
-							hidden: browsing && i !== visible,
-							onLoad: ( event: React.SyntheticEvent< HTMLImageElement > ) =>
-								markReady( event.currentTarget, screenshot.url ),
-							onError: () => markImage( screenshot.url, 'failed' ),
-						};
-						if ( phoneUrl && ! browsing ) {
-							return (
-								<div
-									key={ screenshot.url }
-									className="site-starter-deck__phone"
-									data-slot={ slotNumber }
-								>
-									<img { ...screenshotProps } alt="" decoding="async" />
-								</div>
-							);
-						}
-
 						return (
 							<img
 								key={ screenshot.url }
-								{ ...screenshotProps }
+								className="site-starters-card__page"
+								src={ src }
+								hidden={ i !== visible }
+								onLoad={ ( event ) => markReady( event.currentTarget, screenshot.url ) }
+								onError={ () => markImage( screenshot.url, 'failed' ) }
 								alt=""
-								className="site-starter-deck__page"
-								data-slot={ slotNumber }
-								fetchPriority={ i === index ? 'high' : 'auto' }
+								fetchPriority={ i === index ? 'high' : 'low' }
 								decoding="async"
 							/>
 						);
 					} ) }
-					{ browsing && images.length > 1 && (
-						<span className="site-starters-card__dots" aria-hidden="true">
-							{ images.map( ( item, i ) => (
-								<span key={ item.id } className={ i === visible ? 'is-current' : undefined } />
-							) ) }
-						</span>
+					{ images.length > 1 && (
+						<StarterThumbs
+							className="site-starters-card__strip"
+							images={ images }
+							current={ index }
+							onHover={ hoverThumb }
+							tooltipDelay={ settled ? 0 : THUMBS_SETTLE_MS }
+							onThumbLoad={ markThumb }
+							isHidden={ ( url ) =>
+								imageStates.get( url ) === 'failed' || thumbStates.get( url ) === false
+							}
+						/>
 					) }
-				</StarterDeck>
+				</div>
 				<div className="site-starters-card__meta">
 					<h3 className="site-starters-card__title">{ title }</h3>
 					{ excerpt && <p className="site-starters-card__excerpt">{ excerpt }</p> }
@@ -324,7 +325,7 @@ export function StarterCard( {
 			{ /* Outside the link, so it isn't read as part of the link's name, and always there, so
 			screen readers pick up its first announcement. */ }
 			<VisuallyHidden aria-live="polite">
-				{ browsing && images.length > 1
+				{ announce
 					? sprintf(
 							/* translators: 1: screenshot number, 2: screenshot count, 3: description. */
 							__( 'Screenshot %1$s of %2$s. %3$s' ),
