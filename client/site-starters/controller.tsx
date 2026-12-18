@@ -60,6 +60,6 @@ export function renderBuildForm( context: RouterContext, next: RouterNext ) {
 }
 
 export function renderNotFound( context: RouterContext, next: RouterNext ) {
-	renderPage( context, <SiteStartersNotFound /> );
+	renderPage( context, <SiteStartersNotFound recordPageView /> );
 	next();
 }

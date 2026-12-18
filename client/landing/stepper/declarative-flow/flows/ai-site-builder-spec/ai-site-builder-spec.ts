@@ -1,6 +1,8 @@
 import config from '@automattic/calypso-config';
 import { browserLocation } from '@automattic/calypso-url';
 import { AI_SITE_BUILDER_SPEC_FLOW, ONBOARDING_FLOW } from '@automattic/onboarding';
+import { useMemo, useState } from 'react';
+import { STEPPER_TRACKS_EVENT_SIGNUP_START } from '../../../constants';
 import { isExampleRunsEnabled, parseExampleRunEntry } from '../../../utils/example-run-entry';
 import { stepsWithRequiredLogin } from '../../../utils/steps-with-required-login';
 import { STEPS } from '../../internals/steps';
@@ -60,11 +62,32 @@ function initialize() {
 	return [ STEPS.SITE_SPEC ];
 }
 
+function getStarterFromUrl(): string | null {
+	if ( ! isExampleRunsEnabled() ) {
+		return null;
+	}
+	const entry = parseExampleRunEntry( window.location.search );
+	return entry.kind === 'start' ? entry.exampleKey : null;
+}
+
 const aiSiteBuilderSpec: FlowV2< typeof initialize > = {
 	name: AI_SITE_BUILDER_SPEC_FLOW,
 	isSignupFlow: true,
 	__experimentalUseBuiltinAuth: true,
 	initialize,
+	useTracksEventProps() {
+		// Read once: the steps take `starter` out of the URL, and new properties would record
+		// a second signup start.
+		const [ starter ] = useState( getStarterFromUrl );
+
+		return useMemo( () => {
+			const signupStartProperties: Record< string, string > = starter ? { starter } : {};
+			return {
+				isLoading: false,
+				eventsProperties: { [ STEPPER_TRACKS_EVENT_SIGNUP_START ]: signupStartProperties },
+			};
+		}, [ starter ] );
+	},
 	useStepNavigation: ( currentStepSlug, navigate ) => {
 		return {
 			submit: ( submittedStep ) => {

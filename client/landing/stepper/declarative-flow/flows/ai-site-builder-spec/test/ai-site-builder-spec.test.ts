@@ -3,7 +3,9 @@
  */
 import config from '@automattic/calypso-config';
 import { browserLocation } from '@automattic/calypso-url';
+import { renderHook } from '@testing-library/react';
 import { vi } from 'vitest';
+import { STEPPER_TRACKS_EVENT_SIGNUP_START } from '../../../../constants';
 import { EXAMPLE_RUN_REFUSED_PARAMS } from '../../../../utils/example-run-entry';
 import { STEPS } from '../../../internals/steps';
 import { ProcessingResult } from '../../../internals/steps-repository/processing-step/constants';
@@ -193,6 +195,50 @@ describe( 'ai-site-builder-spec flow', () => {
 					{ ...STEPS.ERROR, requiresLoggedInUser: true },
 				] );
 			}
+		} );
+
+		describe( 'signup start', () => {
+			const signupStartProps = () =>
+				renderHook( () => aiSiteBuilderSpec.useTracksEventProps!() ).result.current
+					.eventsProperties[ STEPPER_TRACKS_EVENT_SIGNUP_START ];
+
+			it( 'records the starter a visitor comes from', () => {
+				setSearch( '?ref=starters-build&starter=talks-test' );
+
+				expect( signupStartProps() ).toEqual( { starter: 'talks-test' } );
+			} );
+
+			it( 'records no starter without a valid one', () => {
+				for ( const search of [
+					'',
+					'?ref=starters',
+					'?starter=Not_Valid',
+					'?starter=talks-test&spec_id=spec_123',
+					'?example_run=run_abc_1',
+				] ) {
+					setSearch( search );
+
+					expect( signupStartProps() ).toEqual( {} );
+				}
+			} );
+
+			it( 'records no starter while the flag is off', () => {
+				vi.mocked( config.isEnabled ).mockImplementation( ( flag ) => flag === 'site-spec' );
+				setSearch( '?starter=talks-test' );
+
+				expect( signupStartProps() ).toEqual( {} );
+			} );
+
+			it( 'keeps the same properties once the starter leaves the URL', () => {
+				setSearch( '?starter=talks-test' );
+				const { result, rerender } = renderHook( () => aiSiteBuilderSpec.useTracksEventProps!() );
+				const first = result.current;
+
+				setSearch( '?example_run=run_abc_1' );
+				rerender();
+
+				expect( result.current ).toBe( first );
+			} );
 		} );
 
 		it( 'ignores example parameters while the flag is off', () => {

@@ -2,10 +2,14 @@ import { useShoppingCart } from '@automattic/shopping-cart';
 import { useCallback, useState, useRef, useEffect } from 'react';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import type { CheckoutLeaveRequest } from './use-checkout-host';
-import type { CartKey, RemoveProductFromCart, ResponseCart } from '@automattic/shopping-cart';
+import type { CartKey, ResponseCart } from '@automattic/shopping-cart';
+
+export type RemoveCheckoutItem = (
+	item: string | { bundleGroupId: string }
+) => Promise< ResponseCart >;
 
 /**
- * Removes a product from the cart, and leaves checkout through the host's
+ * Removes a product or bundle from the cart, and leaves checkout through the host's
  * `onLeave` when that empties the cart. `CheckoutMain` calls this above its own
  * `CheckoutHostProvider`, so it takes `onLeave` rather than reading it from
  * `useCheckoutLeave()`.
@@ -15,9 +19,9 @@ export default function useRemoveFromCartAndRedirect(
 	onLeave: ( request: CheckoutLeaveRequest ) => void
 ): {
 	isRemovingProductFromCart: boolean;
-	removeProductFromCartAndMaybeRedirect: RemoveProductFromCart;
+	removeProductFromCartAndMaybeRedirect: RemoveCheckoutItem;
 } {
-	const { removeProductFromCart } = useShoppingCart( cartKey );
+	const { removeProductFromCart, replaceProductsInCart, responseCart } = useShoppingCart( cartKey );
 
 	const redirectDueToEmptyCart = useCallback( () => {
 		recordTracksEvent( 'calypso_empty_cart_redirect' );
@@ -33,10 +37,18 @@ export default function useRemoveFromCartAndRedirect(
 	}, [] );
 
 	const [ isRemovingProductFromCart, setIsRemovingFromCart ] = useState< boolean >( false );
-	const removeProductFromCartAndMaybeRedirect = useCallback(
-		( uuid: string ) => {
+	const removeProductFromCartAndMaybeRedirect = useCallback< RemoveCheckoutItem >(
+		( item ) => {
 			setIsRemovingFromCart( true );
-			return removeProductFromCart( uuid )
+			const removal =
+				typeof item === 'string'
+					? removeProductFromCart( item )
+					: replaceProductsInCart(
+							responseCart.products.filter(
+								( product ) => product.extra?.domain_bundle_group_id !== item.bundleGroupId
+							)
+						);
+			return removal
 				.then( ( cart: ResponseCart ) => {
 					if ( cart.products.length === 0 ) {
 						redirectDueToEmptyCart();
@@ -56,7 +68,7 @@ export default function useRemoveFromCartAndRedirect(
 					throw error;
 				} );
 		},
-		[ redirectDueToEmptyCart, removeProductFromCart ]
+		[ redirectDueToEmptyCart, removeProductFromCart, replaceProductsInCart, responseCart.products ]
 	);
 
 	return {

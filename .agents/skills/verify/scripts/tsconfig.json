@@ -1,0 +1,15 @@
+{
+	"extends": "@automattic/calypso-typescript-config/ts-package.json",
+	"compilerOptions": {
+		"rootDir": ".",
+		"noEmit": true,
+		"composite": false,
+		"declaration": false,
+		"declarationMap": false
+	},
+	"include": [ "*.mts" ],
+	"references": [
+		{ "path": "../../../../packages/api-core" },
+		{ "path": "../../../../packages/shopping-cart" }
+	]
+}

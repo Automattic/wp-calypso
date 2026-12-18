@@ -85,7 +85,7 @@ export const siteRoute = createRoute( {
 			return;
 		}
 
-		let site;
+		let site: Site;
 		try {
 			site = await queryClient.ensureQueryData( siteBySlugQuery( siteSlug ) );
 		} catch ( e ) {
@@ -148,7 +148,14 @@ export const siteRoute = createRoute( {
 			! isSupportSession() &&
 			! location.pathname.includes( migrationUrl )
 		) {
-			throw dashboardRedirect( { to: migrationUrl } );
+			// A cached site can outlive its migration, as when arriving from the flow that just finished one. So read it
+			// again before sending anyone to the migration page. A site fetched just now for this navigation is reused.
+			site = await queryClient
+				.fetchQuery( { ...siteBySlugQuery( siteSlug ), staleTime: 1000, retry: false } )
+				.catch( () => site );
+			if ( shouldShowMigrationOverview( site ) ) {
+				throw dashboardRedirect( { to: migrationUrl } );
+			}
 		}
 
 		// Check site type support for matched routes
@@ -203,7 +210,6 @@ export const siteOverviewRoute = createRoute( {
 		return {
 			importSessionId: asString( search.importSessionId ),
 			from: asString( search.from ),
-			platform: asString( search.platform ),
 			// The router reads `launch=true` as a boolean; a hand-typed string still counts.
 			launch: search.launch === true || search.launch === 'true' ? true : undefined,
 			difmOffer:

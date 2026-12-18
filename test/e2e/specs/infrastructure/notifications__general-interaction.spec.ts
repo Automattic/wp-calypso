@@ -122,7 +122,7 @@ test.describe( 'Notifications: General Interactions', { tag: [ tags.CALYPSO_PR ]
 		} );
 
 		await test.step( 'Mark comment as spam', async () => {
-			await notificationsComponent.clickNotificationAction( 'Spam' );
+			await notificationsComponent.spamNotification();
 		} );
 
 		await test.step( 'Trash comment', async () => {

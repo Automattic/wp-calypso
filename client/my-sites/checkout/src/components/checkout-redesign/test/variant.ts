@@ -457,5 +457,18 @@ describe( 'domain signup', () => {
 		expect( isEligibleForCheckoutRedesign( { ...args, previewVariant: 'faster_to_pay' } ) ).toBe(
 			true
 		);
+
+		const extra = { domain_bundle_group_id: 'bundle-1' };
+		const bundleArgs = {
+			...args,
+			responseCart: {
+				...args.responseCart,
+				products: args.responseCart.products.map( ( item ) => ( { ...item, extra } ) ),
+			},
+		};
+		expect( isEligibleForCheckoutRedesign( bundleArgs ) ).toBe( true );
+		expect(
+			isEligibleForCheckoutRedesign( { ...bundleArgs, previewVariant: 'faster_to_pay' } )
+		).toBe( false );
 	} );
 } );

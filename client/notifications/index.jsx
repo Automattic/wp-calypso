@@ -55,9 +55,14 @@ const getIsVisible = () => {
 const isDesktop = config.isEnabled( 'desktop' );
 
 const isRedesignEnabled = config.isEnabled( 'notifications/redesign' );
-const isMarkAsUnreadEnabled = config.isEnabled( 'notifications/mark-as-unread' );
-const isMarkAllAsReadEnabled = config.isEnabled( 'notifications/mark-all-as-read' );
-const isFullViewEnabled = config.isEnabled( 'notifications/full-view' );
+
+const features = {
+	// The simplified list layout.
+	viewSettings: true,
+	markAsUnread: config.isEnabled( 'notifications/mark-as-unread' ),
+	markAllAsRead: config.isEnabled( 'notifications/mark-all-as-read' ),
+	fullView: config.isEnabled( 'notifications/full-view' ),
+};
 
 let notificationAppModule;
 
@@ -128,7 +133,9 @@ const RedesignedNotifications = ( {
 
 		import( '@automattic/notifications/src/app/client' ).then( ( { subscribeUnseenCount } ) => {
 			if ( ! cancelled ) {
-				unsubscribe = subscribeUnseenCount( wpcom, updateUnseenCount );
+				unsubscribe = subscribeUnseenCount( wpcom, updateUnseenCount, undefined, {
+					includeNoteContext: features.viewSettings,
+				} );
 			}
 		} );
 
@@ -154,11 +161,7 @@ const RedesignedNotifications = ( {
 					<NotificationApp
 						locale={ locale }
 						isDismissible={ isMobile }
-						features={ {
-							markAsUnread: isMarkAsUnreadEnabled,
-							markAllAsRead: isMarkAllAsReadEnabled,
-							fullView: isFullViewEnabled,
-						} }
+						features={ features }
 						tracksSurface={ tracksSurface }
 						actionHandlers={ actionHandlers }
 						wpcom={ wpcom }
@@ -202,11 +205,7 @@ const RedesignedNotifications = ( {
 					<NotificationApp
 						locale={ locale }
 						isDismissible={ isMobile }
-						features={ {
-							markAsUnread: isMarkAsUnreadEnabled,
-							markAllAsRead: isMarkAllAsReadEnabled,
-							fullView: isFullViewEnabled,
-						} }
+						features={ features }
 						onOpenFullView={ openFullViewInNewTab }
 						tracksSurface={ tracksSurface }
 						actionHandlers={ actionHandlers }

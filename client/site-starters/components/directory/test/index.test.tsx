@@ -309,6 +309,23 @@ describe( 'SiteStartersDirectory', () => {
 		);
 	} );
 
+	it( 'clears the search with its own button', async () => {
+		renderDirectory();
+
+		const searchField = screen.getByRole( 'searchbox', { name: 'Search starter projects' } );
+		expect( screen.queryByRole( 'button', { name: 'Clear search' } ) ).not.toBeInTheDocument();
+
+		await userEvent.type( searchField, 'bookings' );
+		expect( screen.getByText( '1 result' ) ).toBeVisible();
+
+		await userEvent.click( screen.getByRole( 'button', { name: 'Clear search' } ) );
+
+		expect( searchField ).toHaveValue( '' );
+		expect( searchField ).toHaveFocus();
+		expect( screen.getByText( '2 results' ) ).toBeVisible();
+		expect( screen.queryByRole( 'button', { name: 'Clear search' } ) ).not.toBeInTheDocument();
+	} );
+
 	it( 'starts with a search from the header, and keeps the address in step with the box', async () => {
 		window.history.replaceState( null, '', '/starters?q=bookings' );
 		renderDirectory( { search: 'bookings' } );
@@ -343,7 +360,7 @@ describe( 'SiteStartersDirectory', () => {
 		expect( image.getAttribute( 'srcset' ) ).toContain( 'bakery.png?w=1200 1200w' );
 	} );
 
-	it( 'shows a chip for each top-level category, without counts or subcategories', () => {
+	it( 'shows a chip for every category, subcategories included, the biggest first', () => {
 		renderDirectory();
 
 		const nav = screen.getByRole( 'navigation', { name: 'Starter categories' } );
@@ -356,75 +373,81 @@ describe( 'SiteStartersDirectory', () => {
 			'href',
 			'/starters'
 		);
-		expect( within( nav ).getByRole( 'link', { name: 'Local business' } ) ).toHaveAttribute(
+		expect( within( nav ).getByRole( 'link', { name: 'Food and drink' } ) ).toHaveAttribute(
 			'href',
-			'/starters/category/local-business'
+			'/starters/category/food-drink'
 		);
-		expect( within( nav ).queryByRole( 'heading' ) ).not.toBeInTheDocument();
 		expect(
-			within( nav ).queryByRole( 'link', { name: 'Food and drink' } )
-		).not.toBeInTheDocument();
+			within( nav )
+				.getAllByRole( 'link' )
+				.map( ( link ) => link.textContent )
+		).toEqual( [ 'All', 'Local business', 'Food and drink', 'Portfolio' ] );
+		expect( within( nav ).queryByRole( 'heading' ) ).not.toBeInTheDocument();
 	} );
 
-	it( 'highlights the parent chip on a subcategory page', () => {
-		renderDirectory( {
-			category: 'food-drink',
-			data: {
-				...response,
-				categories: [
-					...response.categories,
-					{ slug: 'photography', name: 'Photography', parent: 'portfolio', count: 0 },
-				],
-			},
-		} );
+	it( 'highlights the chip of the current subcategory', () => {
+		renderDirectory( { category: 'food-drink' } );
 
 		expect(
 			screen.getByRole( 'heading', { level: 2, name: 'Food and drink' } )
 		).toBeInTheDocument();
-		expect( screen.getByRole( 'link', { name: 'Local business' } ) ).toHaveAttribute(
+		expect( screen.getByRole( 'link', { name: 'Food and drink' } ) ).toHaveAttribute(
 			'aria-current',
 			'page'
 		);
-		expect( screen.getByRole( 'link', { name: 'All' } ) ).not.toHaveAttribute( 'aria-current' );
-		expect( screen.queryByRole( 'link', { name: /Photography/ } ) ).not.toBeInTheDocument();
-	} );
-
-	it( 'highlights a category whose parent is missing', () => {
-		renderDirectory( {
-			category: 'orphan',
-			data: {
-				...response,
-				categories: [
-					...response.categories,
-					{ slug: 'orphan', name: 'Orphan', parent: 'gone', count: 1 },
-				],
-			},
-		} );
-
-		expect( screen.getByRole( 'link', { name: 'Orphan' } ) ).toHaveAttribute(
-			'aria-current',
-			'page'
+		expect( screen.getByRole( 'link', { name: 'Local business' } ) ).not.toHaveAttribute(
+			'aria-current'
 		);
 		expect( screen.getByRole( 'link', { name: 'All' } ) ).not.toHaveAttribute( 'aria-current' );
 	} );
 
-	it( 'highlights the top-level chip of a nested category', () => {
-		renderDirectory( {
-			category: 'vegan',
-			data: {
-				...response,
-				categories: [
-					...response.categories,
-					{ slug: 'vegan', name: 'Vegan', parent: 'food-drink', count: 1 },
-				],
-			},
+	function renderCategoryWithEveryStarter() {
+		const bakery = response.starters[ 0 ];
+		const { queryClient } = renderDirectory( {
+			category: 'food-drink',
+			data: { ...response, starters: [ bakery ], total: 1 },
 		} );
+		queryClient.setQueryData( siteStartersQuery( 'en' ).queryKey, response );
+	}
 
-		expect( screen.getByRole( 'link', { name: 'Local business' } ) ).toHaveAttribute(
-			'aria-current',
-			'page'
+	it( 'searches every category from a category page, its own starters first', async () => {
+		renderCategoryWithEveryStarter();
+
+		const searchField = screen.getByRole( 'searchbox', { name: 'Search starter projects' } );
+		await userEvent.type( searchField, 'o' );
+
+		const links = screen.getAllByRole( 'link', { name: /Neighbourhood bakery|Yoga studio/ } );
+		expect( links.map( ( link ) => link.getAttribute( 'href' ) ) ).toEqual( [
+			'/starters/neighbourhood-bakery',
+			'/starters/yoga-studio',
+		] );
+		expect(
+			screen.getByRole( 'heading', { level: 2, name: 'More from other categories' } )
+		).toBeVisible();
+		expect( screen.getByText( '2 results' ) ).toBeVisible();
+	} );
+
+	it( 'shows starters from other categories when none in the category match', async () => {
+		renderCategoryWithEveryStarter();
+
+		await userEvent.type(
+			screen.getByRole( 'searchbox', { name: 'Search starter projects' } ),
+			'bookings'
 		);
-		expect( screen.getByRole( 'link', { name: 'All' } ) ).not.toHaveAttribute( 'aria-current' );
+
+		expect( screen.getByRole( 'link', { name: /Yoga studio/ } ) ).toBeVisible();
+		const notice = screen.getByText( 'Food and drink', { selector: 'strong' } );
+		expect( notice ).toBeVisible();
+		expect( notice.parentElement ).toHaveTextContent(
+			'No starters match in Food and drink. Showing results from all categories.'
+		);
+		expect(
+			screen.queryByRole( 'heading', { name: 'More from other categories' } )
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByText( 'No starters match your search. Try other words.' )
+		).not.toBeInTheDocument();
+		expect( screen.getByText( '1 result' ) ).toBeVisible();
 	} );
 
 	it( 'adds the locale to the links', () => {
@@ -504,8 +527,193 @@ describe( 'SiteStartersDirectory', () => {
 			slug: 'yoga-studio',
 			category: 'local-business',
 			locale: 'en',
+			source: 'category',
+			position: 2,
 		} );
 
 		document.removeEventListener( 'click', preventNavigation );
+	} );
+
+	describe( 'starter click sources', () => {
+		const preventNavigation = ( event: MouseEvent ) => event.preventDefault();
+
+		beforeEach( () => document.addEventListener( 'click', preventNavigation ) );
+		afterEach( () => document.removeEventListener( 'click', preventNavigation ) );
+
+		it( 'records a click in the full directory', async () => {
+			renderDirectory();
+
+			await userEvent.click( screen.getByRole( 'link', { name: /Neighbourhood bakery/ } ) );
+
+			expect( recordTracksEvent ).toHaveBeenCalledWith(
+				'calypso_site_starters_starter_click',
+				expect.objectContaining( {
+					slug: 'neighbourhood-bakery',
+					source: 'directory',
+					position: 1,
+				} )
+			);
+		} );
+
+		it( 'records a click in search results, counting from the first match', async () => {
+			renderDirectory();
+
+			await userEvent.type(
+				screen.getByRole( 'searchbox', { name: 'Search starter projects' } ),
+				'bookings'
+			);
+			await userEvent.click( screen.getByRole( 'link', { name: /Yoga studio/ } ) );
+
+			expect( recordTracksEvent ).toHaveBeenCalledWith(
+				'calypso_site_starters_starter_click',
+				expect.objectContaining( { slug: 'yoga-studio', source: 'search', position: 1 } )
+			);
+		} );
+
+		it( 'records a click on a starter from another category', async () => {
+			renderCategoryWithEveryStarter();
+
+			await userEvent.type(
+				screen.getByRole( 'searchbox', { name: 'Search starter projects' } ),
+				'o'
+			);
+			await userEvent.click( screen.getByRole( 'link', { name: /Yoga studio/ } ) );
+
+			expect( recordTracksEvent ).toHaveBeenCalledWith(
+				'calypso_site_starters_starter_click',
+				expect.objectContaining( { slug: 'yoga-studio', source: 'other_categories', position: 1 } )
+			);
+		} );
+	} );
+
+	describe( 'search event', () => {
+		beforeEach( () => {
+			vi.useFakeTimers( { shouldAdvanceTime: true } );
+		} );
+
+		afterEach( () => {
+			vi.useRealTimers();
+		} );
+
+		const getSearchCalls = () =>
+			vi
+				.mocked( recordTracksEvent )
+				.mock.calls.filter( ( [ name ] ) => name === 'calypso_site_starters_search' );
+
+		const setup = () => userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
+
+		it( 'records a search once typing pauses, once per term, and never for an empty box', async () => {
+			const user = setup();
+			renderDirectory();
+			const searchField = screen.getByRole( 'searchbox', { name: 'Search starter projects' } );
+
+			await user.type( searchField, ' Bookings ' );
+			act( () => vi.advanceTimersByTime( 999 ) );
+			expect( getSearchCalls() ).toHaveLength( 0 );
+
+			act( () => vi.advanceTimersByTime( 1 ) );
+			expect( getSearchCalls() ).toEqual( [
+				[
+					'calypso_site_starters_search',
+					{
+						slug: undefined,
+						category: undefined,
+						locale: 'en',
+						search_term: 'bookings',
+						result_count: 1,
+						scope: 'all',
+					},
+				],
+			] );
+
+			await user.type( searchField, ' ' );
+			act( () => vi.advanceTimersByTime( 1000 ) );
+			expect( getSearchCalls() ).toHaveLength( 1 );
+
+			await user.clear( searchField );
+			act( () => vi.advanceTimersByTime( 1000 ) );
+			expect( getSearchCalls() ).toHaveLength( 1 );
+
+			await user.type( searchField, 'bookings' );
+			act( () => vi.advanceTimersByTime( 1000 ) );
+			expect( getSearchCalls() ).toHaveLength( 2 );
+		} );
+
+		it( 'records only the term the visitor stopped at', async () => {
+			const user = setup();
+			renderDirectory();
+			const searchField = screen.getByRole( 'searchbox', { name: 'Search starter projects' } );
+
+			await user.type( searchField, 'yo' );
+			act( () => vi.advanceTimersByTime( 500 ) );
+			await user.type( searchField, 'ga' );
+			act( () => vi.advanceTimersByTime( 1000 ) );
+
+			expect( getSearchCalls() ).toEqual( [
+				[
+					'calypso_site_starters_search',
+					expect.objectContaining( { search_term: 'yoga', result_count: 1 } ),
+				],
+			] );
+		} );
+
+		it( 'counts the results from every category on a category page', async () => {
+			const user = setup();
+			renderCategoryWithEveryStarter();
+
+			await user.type( screen.getByRole( 'searchbox', { name: 'Search starter projects' } ), 'o' );
+			act( () => vi.advanceTimersByTime( 1000 ) );
+
+			expect( getSearchCalls() ).toEqual( [
+				[
+					'calypso_site_starters_search',
+					expect.objectContaining( {
+						category: 'food-drink',
+						search_term: 'o',
+						result_count: 2,
+						scope: 'category',
+					} ),
+				],
+			] );
+		} );
+
+		it( 'waits for the results from every category before recording', async () => {
+			const user = setup();
+			const { queryClient } = renderDirectory( {
+				category: 'food-drink',
+				data: { ...response, starters: [ response.starters[ 0 ] ], total: 1 },
+			} );
+
+			await user.type( screen.getByRole( 'searchbox', { name: 'Search starter projects' } ), 'o' );
+			act( () => vi.advanceTimersByTime( 1000 ) );
+			expect( getSearchCalls() ).toHaveLength( 0 );
+
+			act( () => queryClient.setQueryData( siteStartersQuery( 'en' ).queryKey, response ) );
+
+			await waitFor( () =>
+				expect( getSearchCalls() ).toEqual( [
+					[
+						'calypso_site_starters_search',
+						expect.objectContaining( { search_term: 'o', result_count: 2, scope: 'category' } ),
+					],
+				] )
+			);
+		} );
+
+		it( 'counts a search from the address only once the visitor changes it', async () => {
+			const user = setup();
+			renderDirectory( { search: 'Bookings' } );
+			act( () => vi.advanceTimersByTime( 2000 ) );
+			expect( getSearchCalls() ).toHaveLength( 0 );
+
+			const searchField = screen.getByRole( 'searchbox', { name: 'Search starter projects' } );
+			await user.clear( searchField );
+			await user.type( searchField, 'yoga' );
+			act( () => vi.advanceTimersByTime( 1000 ) );
+
+			expect( getSearchCalls() ).toEqual( [
+				[ 'calypso_site_starters_search', expect.objectContaining( { search_term: 'yoga' } ) ],
+			] );
+		} );
 	} );
 } );

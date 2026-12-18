@@ -130,6 +130,18 @@ describe( 'useQueryHandler', () => {
 			expect( result.current.query ).toBeUndefined();
 		} );
 
+		it( 'should drop the stored query when persistQuery turns off after mount', () => {
+			sessionStorage.setItem( 'domain-search-query', 'stored-domain' );
+			const { result, rerender } = renderHook(
+				( { persistQuery } ) => useQueryHandler( { persistQuery } ),
+				{ initialProps: { persistQuery: true } }
+			);
+
+			rerender( { persistQuery: false } );
+
+			expect( result.current.query ).toBeUndefined();
+		} );
+
 		it( 'should still seed the query from initialQuery', () => {
 			sessionStorage.setItem( 'domain-search-query', 'stored-domain' );
 			const { result } = renderHook( () =>
