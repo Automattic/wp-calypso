@@ -75,10 +75,6 @@ const mockDomains = ( count: number ) =>
 function mockApis( domains: unknown[], preferences = {} ) {
 	const savedPreferences: Record< string, unknown >[] = [];
 	const scope = nock( 'https://public-api.wordpress.com' ).persist();
-	scope
-		.get( '/rest/v1.2/me/sites' )
-		.query( true )
-		.reply( 200, { sites: [ site ] } );
 	scope.get( `/rest/v1.1/sites/${ site.slug }` ).query( true ).reply( 200, site );
 	scope.get( '/rest/v1.2/all-domains' ).query( true ).reply( 200, { domains } );
 	scope.get( '/wpcom/v2/domains/bulk-actions' ).query( true ).reply( 200, {} );
