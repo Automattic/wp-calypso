@@ -24,6 +24,7 @@ import {
 import { CartCards } from '../cart-cards';
 import { CheckoutRedesignIdeasContext } from '../ideas-context';
 import { getCheckoutRedesignIdeas } from '../variant';
+import type { RemoveCheckoutItem } from '../../../hooks/use-remove-from-cart-and-redirect';
 import type { OnChangeItemVariant, WPCOMProductVariant } from '../../item-variation-picker';
 import type { CheckoutRedesignVariant } from '../variant';
 import type { ResponseCart, ResponseCartProduct } from '@automattic/shopping-cart';
@@ -59,9 +60,7 @@ vi.mock( '../cart-cards/domain-search-row', () => ( {
  */
 function renderCards(
 	products: ResponseCartProduct[],
-	removeProductFromCart = vi.fn< ( uuid: string ) => Promise< ResponseCart > >( async () =>
-		getEmptyResponseCart()
-	),
+	removeProductFromCart = vi.fn< RemoveCheckoutItem >( async () => getEmptyResponseCart() ),
 	onChangeSelection?: OnChangeItemVariant,
 	cartChanges: Partial< ResponseCart > = {}
 ) {
@@ -297,9 +296,7 @@ describe( 'Cart cards for carts the test account can’t make', () => {
 	} );
 
 	it( 'removes a gift all together, with today’s gift dialog', async () => {
-		const removeProductFromCart = vi.fn< ( uuid: string ) => Promise< ResponseCart > >( async () =>
-			getEmptyResponseCart()
-		);
+		const removeProductFromCart = vi.fn< RemoveCheckoutItem >( async () => getEmptyResponseCart() );
 		const giftPlan = { ...planWithoutDomain, uuid: 'gift-plan', is_gift_purchase: true };
 		const giftDomain = {
 			...domainTransferProduct,
