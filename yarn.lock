@@ -374,7 +374,7 @@ __metadata:
     fast-average-color: "npm:^9.6.0"
     history: "npm:^5.3.0"
     i18n-calypso: "workspace:^"
-    oxc-parser: "npm:^0.162.0"
+    oxc-parser: "npm:^0.163.0"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-router-dom: "npm:7.18.7"
@@ -965,7 +965,7 @@ __metadata:
     "@automattic/calypso-config": "workspace:^"
     "@automattic/calypso-typescript-config": "workspace:^"
     "@automattic/calypso-url": "workspace:^"
-    "@sentry/react": "npm:^10.78.0"
+    "@sentry/react": "npm:^10.78.1"
     "@typescript/native": "npm:typescript@^7.1.2"
     jsdom: "npm:^26.1.0"
     react: "npm:^18.3.1"
@@ -2982,7 +2982,7 @@ __metadata:
     gettext-parser: "npm:^4.2.0"
     glob: "npm:^14.0.9"
     i18n-calypso: "workspace:^"
-    oxc-parser: "npm:^0.162.0"
+    oxc-parser: "npm:^0.163.0"
     react: "npm:^18.3.1"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
@@ -5734,9 +5734,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-android-arm-eabi@npm:0.162.0":
-  version: 0.162.0
-  resolution: "@oxc-parser/binding-android-arm-eabi@npm:0.162.0"
+"@oxc-parser/binding-android-arm-eabi@npm:0.163.0":
+  version: 0.163.0
+  resolution: "@oxc-parser/binding-android-arm-eabi@npm:0.163.0"
   conditions: os=android & cpu=arm
   languageName: node
   linkType: hard
@@ -5748,9 +5748,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-android-arm64@npm:0.162.0":
-  version: 0.162.0
-  resolution: "@oxc-parser/binding-android-arm64@npm:0.162.0"
+"@oxc-parser/binding-android-arm64@npm:0.163.0":
+  version: 0.163.0
+  resolution: "@oxc-parser/binding-android-arm64@npm:0.163.0"
   conditions: os=android & cpu=arm64
   languageName: node
   linkType: hard
@@ -5762,9 +5762,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-darwin-arm64@npm:0.162.0":
-  version: 0.162.0
-  resolution: "@oxc-parser/binding-darwin-arm64@npm:0.162.0"
+"@oxc-parser/binding-darwin-arm64@npm:0.163.0":
+  version: 0.163.0
+  resolution: "@oxc-parser/binding-darwin-arm64@npm:0.163.0"
   conditions: os=darwin & cpu=arm64
   languageName: node
   linkType: hard
@@ -5776,9 +5776,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-darwin-x64@npm:0.162.0":
-  version: 0.162.0
-  resolution: "@oxc-parser/binding-darwin-x64@npm:0.162.0"
+"@oxc-parser/binding-darwin-x64@npm:0.163.0":
+  version: 0.163.0
+  resolution: "@oxc-parser/binding-darwin-x64@npm:0.163.0"
   conditions: os=darwin & cpu=x64
   languageName: node
   linkType: hard
@@ -5790,9 +5790,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-freebsd-x64@npm:0.162.0":
-  version: 0.162.0
-  resolution: "@oxc-parser/binding-freebsd-x64@npm:0.162.0"
+"@oxc-parser/binding-freebsd-x64@npm:0.163.0":
+  version: 0.163.0
+  resolution: "@oxc-parser/binding-freebsd-x64@npm:0.163.0"
   conditions: os=freebsd & cpu=x64
   languageName: node
   linkType: hard
@@ -5804,9 +5804,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-linux-arm-gnueabihf@npm:0.162.0":
-  version: 0.162.0
-  resolution: "@oxc-parser/binding-linux-arm-gnueabihf@npm:0.162.0"
+"@oxc-parser/binding-linux-arm-gnueabihf@npm:0.163.0":
+  version: 0.163.0
+  resolution: "@oxc-parser/binding-linux-arm-gnueabihf@npm:0.163.0"
   conditions: os=linux & cpu=arm
   languageName: node
   linkType: hard
@@ -5818,9 +5818,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-linux-arm-musleabihf@npm:0.162.0":
-  version: 0.162.0
-  resolution: "@oxc-parser/binding-linux-arm-musleabihf@npm:0.162.0"
+"@oxc-parser/binding-linux-arm-musleabihf@npm:0.163.0":
+  version: 0.163.0
+  resolution: "@oxc-parser/binding-linux-arm-musleabihf@npm:0.163.0"
   conditions: os=linux & cpu=arm
   languageName: node
   linkType: hard
@@ -5832,9 +5832,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-linux-arm64-gnu@npm:0.162.0":
-  version: 0.162.0
-  resolution: "@oxc-parser/binding-linux-arm64-gnu@npm:0.162.0"
+"@oxc-parser/binding-linux-arm64-gnu@npm:0.163.0":
+  version: 0.163.0
+  resolution: "@oxc-parser/binding-linux-arm64-gnu@npm:0.163.0"
   conditions: os=linux & cpu=arm64 & libc=glibc
   languageName: node
   linkType: hard
@@ -5846,9 +5846,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-linux-arm64-musl@npm:0.162.0":
-  version: 0.162.0
-  resolution: "@oxc-parser/binding-linux-arm64-musl@npm:0.162.0"
+"@oxc-parser/binding-linux-arm64-musl@npm:0.163.0":
+  version: 0.163.0
+  resolution: "@oxc-parser/binding-linux-arm64-musl@npm:0.163.0"
   conditions: os=linux & cpu=arm64 & libc=musl
   languageName: node
   linkType: hard
@@ -5860,9 +5860,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-linux-ppc64-gnu@npm:0.162.0":
-  version: 0.162.0
-  resolution: "@oxc-parser/binding-linux-ppc64-gnu@npm:0.162.0"
+"@oxc-parser/binding-linux-ppc64-gnu@npm:0.163.0":
+  version: 0.163.0
+  resolution: "@oxc-parser/binding-linux-ppc64-gnu@npm:0.163.0"
   conditions: os=linux & cpu=ppc64 & libc=glibc
   languageName: node
   linkType: hard
@@ -5874,9 +5874,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-linux-riscv64-gnu@npm:0.162.0":
-  version: 0.162.0
-  resolution: "@oxc-parser/binding-linux-riscv64-gnu@npm:0.162.0"
+"@oxc-parser/binding-linux-riscv64-gnu@npm:0.163.0":
+  version: 0.163.0
+  resolution: "@oxc-parser/binding-linux-riscv64-gnu@npm:0.163.0"
   conditions: os=linux & cpu=riscv64 & libc=glibc
   languageName: node
   linkType: hard
@@ -5888,9 +5888,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-linux-riscv64-musl@npm:0.162.0":
-  version: 0.162.0
-  resolution: "@oxc-parser/binding-linux-riscv64-musl@npm:0.162.0"
+"@oxc-parser/binding-linux-riscv64-musl@npm:0.163.0":
+  version: 0.163.0
+  resolution: "@oxc-parser/binding-linux-riscv64-musl@npm:0.163.0"
   conditions: os=linux & cpu=riscv64 & libc=musl
   languageName: node
   linkType: hard
@@ -5902,9 +5902,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-linux-s390x-gnu@npm:0.162.0":
-  version: 0.162.0
-  resolution: "@oxc-parser/binding-linux-s390x-gnu@npm:0.162.0"
+"@oxc-parser/binding-linux-s390x-gnu@npm:0.163.0":
+  version: 0.163.0
+  resolution: "@oxc-parser/binding-linux-s390x-gnu@npm:0.163.0"
   conditions: os=linux & cpu=s390x & libc=glibc
   languageName: node
   linkType: hard
@@ -5916,9 +5916,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-linux-x64-gnu@npm:0.162.0":
-  version: 0.162.0
-  resolution: "@oxc-parser/binding-linux-x64-gnu@npm:0.162.0"
+"@oxc-parser/binding-linux-x64-gnu@npm:0.163.0":
+  version: 0.163.0
+  resolution: "@oxc-parser/binding-linux-x64-gnu@npm:0.163.0"
   conditions: os=linux & cpu=x64 & libc=glibc
   languageName: node
   linkType: hard
@@ -5930,9 +5930,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-linux-x64-musl@npm:0.162.0":
-  version: 0.162.0
-  resolution: "@oxc-parser/binding-linux-x64-musl@npm:0.162.0"
+"@oxc-parser/binding-linux-x64-musl@npm:0.163.0":
+  version: 0.163.0
+  resolution: "@oxc-parser/binding-linux-x64-musl@npm:0.163.0"
   conditions: os=linux & cpu=x64 & libc=musl
   languageName: node
   linkType: hard
@@ -5944,9 +5944,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-openharmony-arm64@npm:0.162.0":
-  version: 0.162.0
-  resolution: "@oxc-parser/binding-openharmony-arm64@npm:0.162.0"
+"@oxc-parser/binding-openharmony-arm64@npm:0.163.0":
+  version: 0.163.0
+  resolution: "@oxc-parser/binding-openharmony-arm64@npm:0.163.0"
   conditions: os=openharmony & cpu=arm64
   languageName: node
   linkType: hard
@@ -5958,9 +5958,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-win32-arm64-msvc@npm:0.162.0":
-  version: 0.162.0
-  resolution: "@oxc-parser/binding-win32-arm64-msvc@npm:0.162.0"
+"@oxc-parser/binding-win32-arm64-msvc@npm:0.163.0":
+  version: 0.163.0
+  resolution: "@oxc-parser/binding-win32-arm64-msvc@npm:0.163.0"
   conditions: os=win32 & cpu=arm64
   languageName: node
   linkType: hard
@@ -5972,9 +5972,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-win32-ia32-msvc@npm:0.162.0":
-  version: 0.162.0
-  resolution: "@oxc-parser/binding-win32-ia32-msvc@npm:0.162.0"
+"@oxc-parser/binding-win32-ia32-msvc@npm:0.163.0":
+  version: 0.163.0
+  resolution: "@oxc-parser/binding-win32-ia32-msvc@npm:0.163.0"
   conditions: os=win32 & cpu=ia32
   languageName: node
   linkType: hard
@@ -5986,9 +5986,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-win32-x64-msvc@npm:0.162.0":
-  version: 0.162.0
-  resolution: "@oxc-parser/binding-win32-x64-msvc@npm:0.162.0"
+"@oxc-parser/binding-win32-x64-msvc@npm:0.163.0":
+  version: 0.163.0
+  resolution: "@oxc-parser/binding-win32-x64-msvc@npm:0.163.0"
   conditions: os=win32 & cpu=x64
   languageName: node
   linkType: hard
@@ -6007,10 +6007,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-project/types@npm:^0.162.0":
-  version: 0.162.0
-  resolution: "@oxc-project/types@npm:0.162.0"
-  checksum: 10c0/c56abc0bb0c12f45d29451e95da4b3fe0e14a361d5b6ff4cdc7e3ad4aebf5a4c9e2a3f9ca1e412059b15c7e4ac7fa6f6c1d3bfafa49e9604c202eb34a90bbad3
+"@oxc-project/types@npm:^0.163.0":
+  version: 0.163.0
+  resolution: "@oxc-project/types@npm:0.163.0"
+  checksum: 10c0/3854c040638cf228a38c73fad3bb8822277ad6d2003d614a649f3664d7c7bbb93887b7e5b8084bff27156b726f6491c88dc53aacfd6e6d9cca24588f244fb778
   languageName: node
   linkType: hard
 
@@ -6367,48 +6367,48 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@php-wasm/logger@npm:3.1.68":
-  version: 3.1.68
-  resolution: "@php-wasm/logger@npm:3.1.68"
-  checksum: 10c0/f6d4feb50d3aefcb2d3db81a08f4d2b4cb5072157f271a82bbb59bfc609308ee6aeb3cc23d49fc0e128f8d5adeb3bec9c9e3fec68e5f492a148f0221bc846269
+"@php-wasm/logger@npm:3.1.71":
+  version: 3.1.71
+  resolution: "@php-wasm/logger@npm:3.1.71"
+  checksum: 10c0/13961b760b1cab5e97f203935cfacd0f70cce6830fe03c80e8690b1cc00bb48c8215b6104524c2d94dacfb3e131d153d67ad2d55007c304e1a632eb5bdb7008e
   languageName: node
   linkType: hard
 
-"@php-wasm/progress@npm:3.1.68":
-  version: 3.1.68
-  resolution: "@php-wasm/progress@npm:3.1.68"
+"@php-wasm/progress@npm:3.1.71":
+  version: 3.1.71
+  resolution: "@php-wasm/progress@npm:3.1.71"
   dependencies:
-    "@php-wasm/logger": "npm:3.1.68"
-  checksum: 10c0/00e178341b2e1aa8e60df5fa5abff3e86c364ca25c46e3d7cde448d4e903cf746864aeb0694eb410f9e2df4e262e9fe8eca361acf884a154e5eade1e9073f3b2
+    "@php-wasm/logger": "npm:3.1.71"
+  checksum: 10c0/3c379595a604714ad0100650c3b9369c1c786f2dae2cd2b0dcff06f9ffd101bf6e47cf4df2cb777a68bbd2786441b4264e9a6c302dfbc9a4a3536671cdb0dec1
   languageName: node
   linkType: hard
 
-"@php-wasm/stream-compression@npm:3.1.68":
-  version: 3.1.68
-  resolution: "@php-wasm/stream-compression@npm:3.1.68"
+"@php-wasm/stream-compression@npm:3.1.71":
+  version: 3.1.71
+  resolution: "@php-wasm/stream-compression@npm:3.1.71"
   dependencies:
-    "@php-wasm/util": "npm:3.1.68"
-  checksum: 10c0/ee1702a3e30fa676c1379a8530e9fa8752f2cae53ee07b396685b049982a12fefb2df6c22e9e27495e432566083631d5f8799dac81cc403c44a4ff7d655ec8e4
+    "@php-wasm/util": "npm:3.1.71"
+  checksum: 10c0/501b171a474e7557820a1838ce7b65ac24c758cac93fb66f1f5f2d48d4e4e26895e7482edab0d28e203043e051dedda923f07e3027ff541f72054778984ebb46
   languageName: node
   linkType: hard
 
-"@php-wasm/universal@npm:3.1.68":
-  version: 3.1.68
-  resolution: "@php-wasm/universal@npm:3.1.68"
+"@php-wasm/universal@npm:3.1.71":
+  version: 3.1.71
+  resolution: "@php-wasm/universal@npm:3.1.71"
   dependencies:
-    "@php-wasm/logger": "npm:3.1.68"
-    "@php-wasm/progress": "npm:3.1.68"
-    "@php-wasm/stream-compression": "npm:3.1.68"
-    "@php-wasm/util": "npm:3.1.68"
+    "@php-wasm/logger": "npm:3.1.71"
+    "@php-wasm/progress": "npm:3.1.71"
+    "@php-wasm/stream-compression": "npm:3.1.71"
+    "@php-wasm/util": "npm:3.1.71"
     ini: "npm:4.1.2"
-  checksum: 10c0/b5c0e95f71323e2a392cf5c600cccfcbb2e79ee8e8f1682ae68ec7c11d7a930781ac1f800f9cc879fd5f3c7ec11f71dd9970cdcb69a3d992ed4c58388c63cf91
+  checksum: 10c0/85ac7c1f809cb0d20e56d28779ae10cc2e886aae08078ea028f877ccff1a4b4738d439f365371caa3a809a07e3beb1536491b3210ff62281d27c415faea27a81
   languageName: node
   linkType: hard
 
-"@php-wasm/util@npm:3.1.68":
-  version: 3.1.68
-  resolution: "@php-wasm/util@npm:3.1.68"
-  checksum: 10c0/d8e1c563d10092f13c1bdcfd2efc90749713a648dfcf6bb47662622173c1cf501637aed4772b0cc6d5e5163e9971900002399d59a7eaff972aa057e1ef532559
+"@php-wasm/util@npm:3.1.71":
+  version: 3.1.71
+  resolution: "@php-wasm/util@npm:3.1.71"
+  checksum: 10c0/aca9bf22dd402be9271ee7a767116abfaa9a585c21c696b80b6d6cab05b41ba9bcdfb7a87c1644e3e2b675501d636ade0cc2b98ccda3001f69c9f8a564852e6c
   languageName: node
   linkType: hard
 
@@ -7501,27 +7501,27 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@sentry/browser-utils@npm:10.78.0":
-  version: 10.78.0
-  resolution: "@sentry/browser-utils@npm:10.78.0"
+"@sentry/browser-utils@npm:10.78.1":
+  version: 10.78.1
+  resolution: "@sentry/browser-utils@npm:10.78.1"
   dependencies:
     "@sentry/conventions": "npm:^0.16.0"
-    "@sentry/core": "npm:10.78.0"
-  checksum: 10c0/65338359e98706decec1fbbf1bce466797a1a7470ee3495804b11d7006893bb69871135c89df1da395865e5d38e62b45a164db706e6219b12e6de07fdfd8cceb
+    "@sentry/core": "npm:10.78.1"
+  checksum: 10c0/27cbe723190977b90bf680a328cb7994da7c0841124ac6500dc72b05c1762f94119f341259b13256762067a6d57de6fa3cc894099b2e244cf6cb95aaf4929cf6
   languageName: node
   linkType: hard
 
-"@sentry/browser@npm:10.78.0":
-  version: 10.78.0
-  resolution: "@sentry/browser@npm:10.78.0"
+"@sentry/browser@npm:10.78.1":
+  version: 10.78.1
+  resolution: "@sentry/browser@npm:10.78.1"
   dependencies:
-    "@sentry/browser-utils": "npm:10.78.0"
+    "@sentry/browser-utils": "npm:10.78.1"
     "@sentry/conventions": "npm:^0.16.0"
-    "@sentry/core": "npm:10.78.0"
-    "@sentry/feedback": "npm:10.78.0"
-    "@sentry/replay": "npm:10.78.0"
-    "@sentry/replay-canvas": "npm:10.78.0"
-  checksum: 10c0/0bc4506697806ec4825c53b52d30ee728d6a90b576bb0d03a36262301d99647cf807d5e31aa37e75b62df2866d7a2f9f67200eb772a54eb8762bcf6909f588fb
+    "@sentry/core": "npm:10.78.1"
+    "@sentry/feedback": "npm:10.78.1"
+    "@sentry/replay": "npm:10.78.1"
+    "@sentry/replay-canvas": "npm:10.78.1"
+  checksum: 10c0/25af1febbfeb2199a894d70bd4e387c8b33213b4f2a6833ba053fabd457ec3fcbe6f26f538acf62ede63857d8403cf9796e1ef2dd73434a9f27511493132a7cb
   languageName: node
   linkType: hard
 
@@ -7532,54 +7532,54 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@sentry/core@npm:10.78.0":
-  version: 10.78.0
-  resolution: "@sentry/core@npm:10.78.0"
+"@sentry/core@npm:10.78.1":
+  version: 10.78.1
+  resolution: "@sentry/core@npm:10.78.1"
   dependencies:
     "@sentry/conventions": "npm:^0.16.0"
-  checksum: 10c0/3e6bb2fa8e6860c0e07606bd586eeadf95674c4b610fbcd99efbba437da8a99a1d0c06b0fe4197479eced97a4159ff8e11e6f38db5cdba1b33052695477b8065
+  checksum: 10c0/38fe04405a84f4249dd40240a91ea0473596a4d1a1e37d6cb7bb40e22215f01ac530d35c5a132be913a9819634e35984745eb960259f4183e6e57c75e7197191
   languageName: node
   linkType: hard
 
-"@sentry/feedback@npm:10.78.0":
-  version: 10.78.0
-  resolution: "@sentry/feedback@npm:10.78.0"
+"@sentry/feedback@npm:10.78.1":
+  version: 10.78.1
+  resolution: "@sentry/feedback@npm:10.78.1"
   dependencies:
-    "@sentry/core": "npm:10.78.0"
-  checksum: 10c0/332c0b6f20ae62f0633ec1d7bc024d8d78a9c8648c5a9f55332f899f19159ac0879def6dbb2f2d54907d2cec79245154fd3ae99d2dfc5ca80147b7ca6f18b2d3
+    "@sentry/core": "npm:10.78.1"
+  checksum: 10c0/3e5f041cdddaa823b4ece5e1a405c2f5c4f5701c5a38e00cb3f8877a5385a592f098938407dcfac64d22111456f3b7efec1357b76490af3d01b23286b388fc86
   languageName: node
   linkType: hard
 
-"@sentry/react@npm:^10.78.0":
-  version: 10.78.0
-  resolution: "@sentry/react@npm:10.78.0"
+"@sentry/react@npm:^10.78.1":
+  version: 10.78.1
+  resolution: "@sentry/react@npm:10.78.1"
   dependencies:
-    "@sentry/browser": "npm:10.78.0"
+    "@sentry/browser": "npm:10.78.1"
     "@sentry/conventions": "npm:^0.16.0"
-    "@sentry/core": "npm:10.78.0"
+    "@sentry/core": "npm:10.78.1"
   peerDependencies:
     react: ^16.14.0 || 17.x || 18.x || 19.x
-  checksum: 10c0/188bfb4fe0f2a72932cbb352c9e49d6cd112217d72cd36a6716974a83c6264d973c2c2b95593e7ea45bc3222282276b0b91c0a81db6db966f587a4ee4a01e96f
+  checksum: 10c0/9494e5e079f011c38c2f4922e246df30adec08bd93570e3980e5eae474418e5a3d3056bda8efb1219987c245afe9011cf437ee06956bd524602fc437cf4509e7
   languageName: node
   linkType: hard
 
-"@sentry/replay-canvas@npm:10.78.0":
-  version: 10.78.0
-  resolution: "@sentry/replay-canvas@npm:10.78.0"
+"@sentry/replay-canvas@npm:10.78.1":
+  version: 10.78.1
+  resolution: "@sentry/replay-canvas@npm:10.78.1"
   dependencies:
-    "@sentry/core": "npm:10.78.0"
-    "@sentry/replay": "npm:10.78.0"
-  checksum: 10c0/2e5ad05d46fc02855909c3f15f2bcca21f457df76f8aa1a627f6e2df3f3c27062684582e8b3616ead8797e86e0831f57206c8be22020d07ff933b890e615ef53
+    "@sentry/core": "npm:10.78.1"
+    "@sentry/replay": "npm:10.78.1"
+  checksum: 10c0/d31846493447caf90bef1dd0a8de6780fc3d9c5c2444b3eb4c7320d619884577803157b1e4dbc295d4bad9031832f98a00e6c11815cca2571781fb95934f486d
   languageName: node
   linkType: hard
 
-"@sentry/replay@npm:10.78.0":
-  version: 10.78.0
-  resolution: "@sentry/replay@npm:10.78.0"
+"@sentry/replay@npm:10.78.1":
+  version: 10.78.1
+  resolution: "@sentry/replay@npm:10.78.1"
   dependencies:
-    "@sentry/browser-utils": "npm:10.78.0"
-    "@sentry/core": "npm:10.78.0"
-  checksum: 10c0/a990a0e67020e665d18cd012b700348679334ced7be4c8fc67a27f52e16acf0f6136668ec30c7010c99994a0a21f0d63f53f7446c959a40aa036f2ef22631db1
+    "@sentry/browser-utils": "npm:10.78.1"
+    "@sentry/core": "npm:10.78.1"
+  checksum: 10c0/a8d2db08c70e0a13114a92c932b14be14677ef76183fe54c0bd5f135da2313818b862daf7f731ae831da235cca145d0c1d65e25a028825b5d4a4284ea6e89f96
   languageName: node
   linkType: hard
 
@@ -11751,27 +11751,28 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@wp-playground/mcp@npm:3.1.68":
-  version: 3.1.68
-  resolution: "@wp-playground/mcp@npm:3.1.68"
+"@wp-playground/mcp@npm:3.1.71":
+  version: 3.1.71
+  resolution: "@wp-playground/mcp@npm:3.1.71"
   dependencies:
     "@modelcontextprotocol/sdk": "npm:^1.27.0"
-    "@php-wasm/logger": "npm:3.1.68"
-    "@php-wasm/universal": "npm:3.1.68"
-    "@wp-playground/remote": "npm:3.1.68"
+    "@php-wasm/logger": "npm:3.1.71"
+    "@php-wasm/universal": "npm:3.1.71"
+    "@wp-playground/remote": "npm:3.1.71"
+    file-saver: "npm:^2.0.5"
     postal-mime: "npm:2.7.5"
-    ws: "npm:8.21.0"
+    ws: "npm:8.23.2"
     zod: "npm:^4.3"
   bin:
     wp-playground-mcp: index.js
-  checksum: 10c0/e29c71d9ce4d0ddcdafa0af1fc299175084fd606adbcb93b7d2d5717ff0e3ac3e821884c9e8210ae4b6e4790fe461390ee00bd39360b91673e55c0710110d3e0
+  checksum: 10c0/fa7fe3f9f9b74c6e3f786542940498f9ffdb5739adbd618bb9b7a7aaa6f959a34451d38ec81b6fe138ddf52ca3e7074063769f9e3097ac66ff2a6a563b14d703
   languageName: node
   linkType: hard
 
-"@wp-playground/remote@npm:3.1.68":
-  version: 3.1.68
-  resolution: "@wp-playground/remote@npm:3.1.68"
-  checksum: 10c0/30d37a02b0faadcef48f8b1aa81fe9755dfd4299eece7c07980abac79d573fcbf3ff358b19945a0da55fd827a20b8b80d2b7d3f2fe7db839aa32a492b3b4348c
+"@wp-playground/remote@npm:3.1.71":
+  version: 3.1.71
+  resolution: "@wp-playground/remote@npm:3.1.71"
+  checksum: 10c0/c4c40ecbf3a73b51dd9bf6530a799959cb6683c8e49640cf1d38ba1a0eed02ac0eb5465820c561ac77f2194f3fcb0f1118a65ca26a09fe82cd2729a5fd8c6d61
   languageName: node
   linkType: hard
 
@@ -12963,7 +12964,7 @@ __metadata:
     "@wordpress/ui": "catalog:"
     "@wordpress/url": "catalog:"
     "@wordpress/warning": "catalog:"
-    "@wp-playground/mcp": "npm:3.1.68"
+    "@wp-playground/mcp": "npm:3.1.71"
     "@zip.js/zip.js": "npm:2.8.17"
     autoprefixer: "npm:^10.4.21"
     autosize: "npm:^4.0.4"
@@ -12977,7 +12978,7 @@ __metadata:
     cookie: "npm:^0.7.2"
     cookie-parser: "npm:^1.4.7"
     creditcards: "npm:^3.1.0"
-    cronstrue: "npm:^3.68.0"
+    cronstrue: "npm:^3.69.0"
     d3-array: "npm:^3.2.5"
     d3-axis: "npm:^1.0.12"
     d3-scale: "npm:^4.0.2"
@@ -13861,12 +13862,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"cronstrue@npm:^3.68.0":
-  version: 3.68.0
-  resolution: "cronstrue@npm:3.68.0"
+"cronstrue@npm:^3.69.0":
+  version: 3.69.0
+  resolution: "cronstrue@npm:3.69.0"
   bin:
     cronstrue: bin/cli.js
-  checksum: 10c0/91ae74e3875abfccc1457329e05e27217f05e64721acaaf9a167cb3e058c4a5b0e0b8afbab20315ab5e859a0058dc052dd452af4502ed4b5ec1f13363e1fcfc6
+  checksum: 10c0/c3106f88c85a4f412d1c8fe8b50085a750234913688c4207a47e9e0476fc64125767701576bbe2b9da78c68e24bde358034d6867de81c4e8683edb399a12dfed
   languageName: node
   linkType: hard
 
@@ -14979,13 +14980,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"enhanced-resolve@npm:^5.27.0, enhanced-resolve@npm:^5.27.2":
-  version: 5.27.2
-  resolution: "enhanced-resolve@npm:5.27.2"
+"enhanced-resolve@npm:^5.27.0, enhanced-resolve@npm:^5.27.3":
+  version: 5.27.3
+  resolution: "enhanced-resolve@npm:5.27.3"
   dependencies:
     graceful-fs: "npm:^4.2.4"
     tapable: "npm:^2.3.3"
-  checksum: 10c0/b7a071da3866549b688a8283406f6a3416147a7394157f231177e09a407086f390adbe5ef28be33d81483ce14aa1c6d5c47149c5a1fd75db6a17bdd211bb9246
+  checksum: 10c0/6eb5548c36ce22557ff30a1f59cd78cb8c72e98cc64f61fc93e360d772b004dbd84d73ae4b32da9583527be0dfe8385d01cedd55819891b616aa06108fdbcbea
   languageName: node
   linkType: hard
 
@@ -16180,6 +16181,13 @@ __metadata:
   dependencies:
     flat-cache: "npm:^6.1.23"
   checksum: 10c0/d05eca8794b27824d79a0f1a0bc76b81ca7232b6c9634bc086f365a6d9ddac749c4826b2b2d36bb7ef9ed84fdf0097f34979527daeb9255b4f17673a4ae50fc5
+  languageName: node
+  linkType: hard
+
+"file-saver@npm:^2.0.5":
+  version: 2.0.5
+  resolution: "file-saver@npm:2.0.5"
+  checksum: 10c0/0a361f683786c34b2574aea53744cb70d0a6feb0fa5e3af00f2fcb6c9d40d3049cc1470e38c6c75df24219f247f6fb3076f86943958f580e62ee2ffe897af8b1
   languageName: node
   linkType: hard
 
@@ -20949,30 +20957,30 @@ __metadata:
   languageName: node
   linkType: hard
 
-"oxc-parser@npm:^0.162.0":
-  version: 0.162.0
-  resolution: "oxc-parser@npm:0.162.0"
+"oxc-parser@npm:^0.163.0":
+  version: 0.163.0
+  resolution: "oxc-parser@npm:0.163.0"
   dependencies:
-    "@oxc-parser/binding-android-arm-eabi": "npm:0.162.0"
-    "@oxc-parser/binding-android-arm64": "npm:0.162.0"
-    "@oxc-parser/binding-darwin-arm64": "npm:0.162.0"
-    "@oxc-parser/binding-darwin-x64": "npm:0.162.0"
-    "@oxc-parser/binding-freebsd-x64": "npm:0.162.0"
-    "@oxc-parser/binding-linux-arm-gnueabihf": "npm:0.162.0"
-    "@oxc-parser/binding-linux-arm-musleabihf": "npm:0.162.0"
-    "@oxc-parser/binding-linux-arm64-gnu": "npm:0.162.0"
-    "@oxc-parser/binding-linux-arm64-musl": "npm:0.162.0"
-    "@oxc-parser/binding-linux-ppc64-gnu": "npm:0.162.0"
-    "@oxc-parser/binding-linux-riscv64-gnu": "npm:0.162.0"
-    "@oxc-parser/binding-linux-riscv64-musl": "npm:0.162.0"
-    "@oxc-parser/binding-linux-s390x-gnu": "npm:0.162.0"
-    "@oxc-parser/binding-linux-x64-gnu": "npm:0.162.0"
-    "@oxc-parser/binding-linux-x64-musl": "npm:0.162.0"
-    "@oxc-parser/binding-openharmony-arm64": "npm:0.162.0"
-    "@oxc-parser/binding-win32-arm64-msvc": "npm:0.162.0"
-    "@oxc-parser/binding-win32-ia32-msvc": "npm:0.162.0"
-    "@oxc-parser/binding-win32-x64-msvc": "npm:0.162.0"
-    "@oxc-project/types": "npm:^0.162.0"
+    "@oxc-parser/binding-android-arm-eabi": "npm:0.163.0"
+    "@oxc-parser/binding-android-arm64": "npm:0.163.0"
+    "@oxc-parser/binding-darwin-arm64": "npm:0.163.0"
+    "@oxc-parser/binding-darwin-x64": "npm:0.163.0"
+    "@oxc-parser/binding-freebsd-x64": "npm:0.163.0"
+    "@oxc-parser/binding-linux-arm-gnueabihf": "npm:0.163.0"
+    "@oxc-parser/binding-linux-arm-musleabihf": "npm:0.163.0"
+    "@oxc-parser/binding-linux-arm64-gnu": "npm:0.163.0"
+    "@oxc-parser/binding-linux-arm64-musl": "npm:0.163.0"
+    "@oxc-parser/binding-linux-ppc64-gnu": "npm:0.163.0"
+    "@oxc-parser/binding-linux-riscv64-gnu": "npm:0.163.0"
+    "@oxc-parser/binding-linux-riscv64-musl": "npm:0.163.0"
+    "@oxc-parser/binding-linux-s390x-gnu": "npm:0.163.0"
+    "@oxc-parser/binding-linux-x64-gnu": "npm:0.163.0"
+    "@oxc-parser/binding-linux-x64-musl": "npm:0.163.0"
+    "@oxc-parser/binding-openharmony-arm64": "npm:0.163.0"
+    "@oxc-parser/binding-win32-arm64-msvc": "npm:0.163.0"
+    "@oxc-parser/binding-win32-ia32-msvc": "npm:0.163.0"
+    "@oxc-parser/binding-win32-x64-msvc": "npm:0.163.0"
+    "@oxc-project/types": "npm:^0.163.0"
   dependenciesMeta:
     "@oxc-parser/binding-android-arm-eabi":
       optional: true
@@ -21012,7 +21020,7 @@ __metadata:
       optional: true
     "@oxc-parser/binding-win32-x64-msvc":
       optional: true
-  checksum: 10c0/2574fe7a67408581fdb9f1abd9b36bc171d5c09c8614f91fedf9f26ee5bd0f332f28a0e4830a29b6e0968c62676bcea7ee5c3d8bc9be55e5cb5a4cf48f6c657c
+  checksum: 10c0/1ec878d0db21ee248131bbe3cb009a7d114c135b6ed3bb47c10c2ea46f713abf9e5cba92892fd90c5838fe790cc6f2d083512a86d41912d0fc71cbc1a71b3150
   languageName: node
   linkType: hard
 
@@ -26759,7 +26767,7 @@ __metadata:
     "@wordpress/rich-text": "catalog:"
     "@wordpress/stylelint-config": "catalog:"
     "@wordpress/url": "catalog:"
-    "@wp-playground/mcp": "npm:3.1.68"
+    "@wp-playground/mcp": "npm:3.1.71"
     "@zip.js/zip.js": "npm:2.8.17"
     autoprefixer: "npm:^10.4.21"
     babel-loader: "npm:^10.1.1"
@@ -26768,7 +26776,7 @@ __metadata:
     d3-time-format: "npm:^4.1.1"
     debug: "npm:^4.4.3"
     dotenv: "npm:^16.6.1"
-    enhanced-resolve: "npm:^5.27.2"
+    enhanced-resolve: "npm:^5.27.3"
     eslint: "npm:^10.16.0"
     eslint-config-prettier: "npm:^10.2.0"
     eslint-formatter-checkstyle: "npm:^9.0.1"
@@ -26794,7 +26802,7 @@ __metadata:
     moment: "npm:^2.31.0"
     nock: "npm:^15.0.7"
     npm-run-all2: "npm:^9.1.0"
-    oxc-parser: "npm:^0.162.0"
+    oxc-parser: "npm:^0.163.0"
     photon: "workspace:^"
     postcss: "npm:^8.5.35"
     postcss-custom-properties: "npm:^12.1.11"
