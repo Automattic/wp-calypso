@@ -25,10 +25,17 @@ import '../site-generation/style.scss';
 
 const COPY_TIMEOUT_MS = 15 * 60 * 1000;
 
-/** Closed (404), over its limits (429) or without a copy to give (503). Other refusals stand either way. */
-function isUnavailable( error: unknown ): boolean {
+function statusOf( error: unknown ): number {
 	const { status, statusCode } = ( error ?? {} ) as { status?: number; statusCode?: number };
-	return [ 404, 429, 503 ].includes( status ?? statusCode ?? 0 );
+	return status ?? statusCode ?? 0;
+}
+
+/**
+ * Before a copy exists: closed (404), over its limits (429) or without a copy to give (503). After:
+ * this browser no longer holds the copy (404), so nothing can go on with it. Other refusals stand.
+ */
+function isUnavailable( error: unknown, hasCopy: boolean ): boolean {
+	return ( hasCopy ? [ 404 ] : [ 404, 429, 503 ] ).includes( statusOf( error ) );
 }
 const DEFAULT_RETRY_AFTER_SECONDS = 5;
 
@@ -124,9 +131,10 @@ export default function StarterBuild( {
 				await new Promise( ( resolve ) => setTimeout( resolve, delaySeconds * 1000 ) );
 			}
 		} catch ( error ) {
-			// Building without an account is open only at times and has its own limits. Until a copy
-			// exists, the visitor can still build the usual way, after signing up.
-			if ( isAnonymous && ! siteId && isUnavailable( error ) && ! abort.signal.aborted ) {
+			// Building without an account is open only at times and has its own limits, and a copy is
+			// reachable only with its claim cookie. The visitor can still build the usual way, after
+			// signing up.
+			if ( isAnonymous && isUnavailable( error, !! siteId ) && ! abort.signal.aborted ) {
 				saveStarterHandoff( { ...handoff, isStarted: false, siteId: null, isAnonymous: false } );
 				browserLocation.replace( addQueryArgs( window.location.href, { signup: '1' } ) );
 				return;

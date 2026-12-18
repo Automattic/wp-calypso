@@ -217,8 +217,28 @@ describe( 'StarterBuild', () => {
 		expect( screen.getByText( /^Generating .*anonymous=1/ ) ).toBeVisible();
 	} );
 
-	it( 'sends a visitor to sign up when building without an account is refused', async () => {
-		store();
+	it.each( [ 404, 429, 503 ] )(
+		'sends a visitor to sign up when building without an account is refused with %i',
+		async ( statusCode ) => {
+			store();
+			anonymousRequest.mockRejectedValue(
+				Object.assign( new Error( 'Refused.' ), { statusCode } )
+			);
+
+			renderBuild( { isLoggedIn: false } );
+			await act( () => vi.advanceTimersByTimeAsync( 0 ) );
+
+			expect( browserLocation.replace ).toHaveBeenCalledWith(
+				expect.stringContaining( 'signup=1' )
+			);
+			expect(
+				JSON.parse( window.sessionStorage.getItem( STARTER_HANDOFF_STORAGE_KEY ) ?? '{}' )
+			).toMatchObject( { answers, isStarted: false, siteId: null, isAnonymous: false } );
+		}
+	);
+
+	it( 'sends a visitor to sign up when their browser no longer holds the copy', async () => {
+		store( { isStarted: true, siteId: 42, isAnonymous: true } );
 		anonymousRequest.mockRejectedValue(
 			Object.assign( new Error( 'No route was found.' ), { statusCode: 404 } )
 		);
