@@ -11,7 +11,7 @@ function wrapWithJS( translations, domain = 'default' ) {
 	return `( function( domain, translations ) {
 	const { localeData } = translations;
 	localeData[""].domain = domain;
-	const existing = wp.i18n.getLocaleData( domain );
+	const existing = wp.i18n.getLocaleData ? wp.i18n.getLocaleData( domain ) : {};
 	for ( const key in existing ) {
 		if ( key ) {
 			delete localeData[ key ];
