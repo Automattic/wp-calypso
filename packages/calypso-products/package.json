@@ -60,7 +60,7 @@
 		"tslib": "^2.9.1"
 	},
 	"peerDependencies": {
-		"@wordpress/data": "^11.3.0",
+		"@wordpress/data": "^11.4.1",
 		"react": "^18.3.1 || ^19.0.0"
 	},
 	"devDependencies": {
