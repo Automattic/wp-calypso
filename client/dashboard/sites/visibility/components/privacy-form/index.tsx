@@ -4,7 +4,7 @@ import { useQuery, useMutation } from '@tanstack/react-query';
 import { Button, CheckboxControl } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useLayoutEffect, useMemo, useState } from 'react';
 import { useAppContext } from '../../../../app/context';
@@ -131,9 +131,22 @@ export function PrivacyForm( { site, settings }: { site: Site; settings: SiteSet
 		},
 	} );
 
+	const initialData = useMemo( () => fromSiteSettings( settings ), [ settings ] );
+
 	const mutation = useMutation(
 		withSnackbar( siteSettingsMutation( site.ID ), {
-			success: __( 'Site visibility settings saved.' ),
+			success: ( _data, variables ) => {
+				const newVisibility = fromSiteSettings( variables ).visibility;
+				if ( newVisibility === initialData.visibility ) {
+					return __( 'Site visibility settings saved.' );
+				}
+				return sprintf(
+					/* translators: %1$s: the previous site visibility, e.g. "Coming soon". %2$s: the new site visibility, e.g. "Public". */
+					__( 'Site visibility changed from %1$s to %2$s.' ),
+					getVisibilityLabel( initialData.visibility ),
+					getVisibilityLabel( newVisibility )
+				);
+			},
 			error: __( 'Failed to save site visibility settings.' ),
 		} )
 	);
@@ -147,7 +160,6 @@ export function PrivacyForm( { site, settings }: { site: Site; settings: SiteSet
 		( domain ) => domain.subtype.id !== DomainSubtype.DEFAULT_ADDRESS
 	);
 
-	const initialData = useMemo( () => fromSiteSettings( settings ), [ settings ] );
 	const [ formData, setFormData ] = useState( () => ( {
 		...initialData,
 		preventThirdPartySharing:
@@ -287,7 +299,11 @@ export function PrivacyForm( { site, settings }: { site: Site; settings: SiteSet
 	);
 }
 
-function fromSiteSettings( settings: SiteSettings ): PrivacyFormData {
+function getVisibilityLabel( visibility: PrivacyFormData[ 'visibility' ] ) {
+	return visibilityFields[ 0 ].elements?.find( ( element ) => element.value === visibility )?.label;
+}
+
+function fromSiteSettings( settings: Partial< SiteSettings > ): PrivacyFormData {
 	const blog_public = Number( settings.blog_public );
 	const wpcom_coming_soon = Number( settings.wpcom_coming_soon );
 	const wpcom_public_coming_soon = Number( settings.wpcom_public_coming_soon );
