@@ -124,7 +124,6 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 	const isFullPreviewOpen = !! previewModule;
 	const [ isPreviewHovered, setIsPreviewHovered ] = useState( false );
 	const [ isCustomizing, setIsCustomizing ] = useState( false );
-	const hasQuestions = customization.questions.length > 0;
 	const changeFullPreview = useCallback( ( next: PreviewModule | null ) => {
 		if (
 			document.startViewTransition &&
@@ -189,7 +188,7 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 		return () => window.removeEventListener( 'popstate', onPopState, { capture: true } );
 	}, [ isFullPreviewOpen, changeFullPreview ] );
 	const fieldsRef = useRef< HTMLDivElement >( null );
-	// The button that opened the fields is gone: carry focus on to the first one.
+	// Start with this design in full preview closes it: carry focus on to the first field.
 	useEffect( () => {
 		if ( isCustomizing && ! isFullPreviewOpen ) {
 			fieldsRef.current?.querySelector< HTMLElement >( 'input, textarea' )?.focus();
@@ -275,15 +274,13 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 							{ theme && <StarterTheme theme={ theme } /> }
 						</div>
 						<div className="site-starter-details__actions">
-							{ hasQuestions && (
-								<div className="site-starter-details__fields" ref={ fieldsRef }>
-									<StarterCustomize
-										slug={ slug }
-										customization={ customization }
-										promptSource={ promptSource }
-									/>
-								</div>
-							) }
+							<div className="site-starter-details__fields" ref={ fieldsRef }>
+								<StarterCustomize
+									slug={ slug }
+									customization={ customization }
+									promptSource={ promptSource }
+								/>
+							</div>
 							<div className="site-starter-details__options">
 								<StarterPrompt className="site-starter-details__ai" { ...promptSource } />
 							</div>
@@ -328,7 +325,6 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 
 			{ previewModule && previewSrc && (
 				<previewModule.StarterPreviewModal
-					previewUrl={ preview_url }
 					slug={ slug }
 					title={ title }
 					src={ previewSrc }

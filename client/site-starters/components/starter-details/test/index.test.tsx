@@ -175,9 +175,7 @@ describe( 'SiteStarterDetails', () => {
 		const url = new URL( chatgpt.getAttribute( 'href' ) ?? '' );
 		const prompt = url.searchParams.get( 'q' );
 		expect( url.origin ).toBe( 'https://chatgpt.com' );
-		expect( prompt ).toBe(
-			getStarterPrompt( { slug: 'neighbourhood-bakery' } )
-		);
+		expect( prompt ).toBe( getStarterPrompt( { slug: 'neighbourhood-bakery' } ) );
 		const claudeUrl = new URL( claude.getAttribute( 'href' ) ?? '' );
 		expect( claudeUrl.origin + claudeUrl.pathname ).toBe( 'https://claude.ai/new' );
 		expect( claudeUrl.searchParams.get( 'q' ) ).toBe( prompt );
@@ -357,9 +355,7 @@ describe( 'SiteStarterDetails', () => {
 			'sandbox',
 			frame.getAttribute( 'sandbox' )
 		);
-		const link = dialog.getByRole( 'link', { name: 'Open in a new tab' } );
-		expect( link ).toHaveAttribute( 'href', starter.preview_url );
-		expect( link ).toHaveAttribute( 'target', '_blank' );
+		expect( dialog.queryByRole( 'link', { name: 'Open in a new tab' } ) ).not.toBeInTheDocument();
 		await user.click( dialog.getByRole( 'button', { name: 'Back to Neighbourhood bakery' } ) );
 		expect( screen.getByTitle( title ) ).toBe( frame );
 	} );
@@ -408,12 +404,9 @@ describe( 'SiteStarterDetails', () => {
 		const frame = screen.getByTitle( title );
 		const controls = within( screen.getByRole( 'group', { name: 'Preview device' } ) );
 		const desktop = controls.getByRole( 'button', { name: 'Desktop preview' } );
-		const tablet = controls.getByRole( 'button', { name: 'Tablet preview' } );
 		const mobile = controls.getByRole( 'button', { name: 'Mobile preview' } );
+		expect( controls.getAllByRole( 'button' ) ).toEqual( [ desktop, mobile ] );
 		expect( desktop ).toHaveAttribute( 'aria-pressed', 'true' );
-		await user.click( tablet );
-		expect( tablet ).toHaveAttribute( 'aria-pressed', 'true' );
-		expect( frame.parentElement?.parentElement ).toHaveAttribute( 'data-device', 'tablet' );
 		await user.click( mobile );
 		expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
 		expect( screen.getByTitle( title ) ).toBe( frame );
@@ -439,13 +432,12 @@ describe( 'SiteStarterDetails', () => {
 		await user.click( screen.getByRole( 'button', { name: 'Full preview' } ) );
 		const dialog = within( await screen.findByRole( 'dialog' ) );
 		const desktop = dialog.getByRole( 'button', { name: 'Desktop preview' } );
-		const tablet = dialog.getByRole( 'button', { name: 'Tablet preview' } );
 		const mobile = dialog.getByRole( 'button', { name: 'Mobile preview' } );
 		const frame = dialog.getByTitle( 'Preview of Neighbourhood bakery' );
+		expect(
+			within( dialog.getByRole( 'group', { name: 'Preview device' } ) ).getAllByRole( 'button' )
+		).toEqual( [ desktop, mobile ] );
 		expect( desktop ).toHaveAttribute( 'aria-pressed', 'true' );
-		await user.click( tablet );
-		expect( tablet ).toHaveAttribute( 'aria-pressed', 'true' );
-		expect( frame.parentElement ).toHaveAttribute( 'data-device', 'tablet' );
 		await user.click( mobile );
 		expect( mobile ).toHaveAttribute( 'aria-pressed', 'true' );
 		expect( desktop ).toHaveAttribute( 'aria-pressed', 'false' );
@@ -557,12 +549,16 @@ describe( 'SiteStarterDetails', () => {
 		);
 	} );
 
-	it( 'shows the questions on the page above both buttons on a phone', () => {
+	it( 'asks for a name and description above both buttons on a phone, leaving the starter’s questions to the AI', () => {
 		vi.mocked( useMediaQuery ).mockReturnValue( true );
 		renderDetails( { data: { ...starter, questions: [ nameQuestion ] } } );
 
-		const question = screen.getByRole( 'textbox', { name: nameQuestion.label } );
+		const question = screen.getByRole( 'textbox', { name: 'Site name' } );
 		expect( question ).toBeVisible();
+		expect( question ).toAppearBefore(
+			screen.getByRole( 'textbox', { name: 'Site description' } )
+		);
+		expect( screen.queryByRole( 'textbox', { name: nameQuestion.label } ) ).not.toBeInTheDocument();
 		for ( const later of [
 			screen.getByRole( 'button', { name: 'Build with AI' } ),
 			screen.getByRole( 'link', { name: 'Start with this design' } ),
@@ -574,18 +570,18 @@ describe( 'SiteStarterDetails', () => {
 
 	it( 'keeps the answers through full preview when the window narrows', async () => {
 		const user = userEvent.setup();
-		renderDetails( { data: { ...starter, questions: [ nameQuestion ] } } );
-		await user.type( screen.getByRole( 'textbox', { name: nameQuestion.label } ), 'Crumbs' );
+		renderDetails();
+		await user.type( screen.getByRole( 'textbox', { name: 'Site name' } ), 'Crumbs' );
 		await user.click( screen.getByRole( 'button', { name: 'Full preview' } ) );
 		const preview = within( await screen.findByRole( 'dialog' ) );
 
 		vi.mocked( useMediaQuery ).mockReturnValue( true );
-		await user.click( preview.getByRole( 'button', { name: 'Tablet preview' } ) );
+		await user.click( preview.getByRole( 'button', { name: 'Mobile preview' } ) );
 		expect( screen.getByRole( 'dialog' ) ).toHaveAccessibleName(
 			'Full preview of Neighbourhood bakery'
 		);
 		await user.click( preview.getByRole( 'button', { name: 'Back to Neighbourhood bakery' } ) );
-		expect( screen.getByRole( 'textbox', { name: nameQuestion.label } ) ).toHaveValue( 'Crumbs' );
+		expect( screen.getByRole( 'textbox', { name: 'Site name' } ) ).toHaveValue( 'Crumbs' );
 	} );
 
 	describe( 'when starter builds are enabled', () => {
@@ -750,11 +746,11 @@ describe( 'SiteStarterDetails', () => {
 		} );
 	} );
 
-	it( 'keeps the starter’s answers out of the signup link and the AI prompt when starter builds are off', async () => {
+	it( 'keeps answers out of the signup link but passes them to the AI prompt when starter builds are off', async () => {
 		renderDetails( { data: { ...starter, questions: [ nameQuestion ] } } );
 
 		expect( screen.getByRole( 'group', { name: 'Tell us about your site' } ) ).toBeVisible();
-		await userEvent.type( screen.getByRole( 'textbox', { name: nameQuestion.label } ), 'Private' );
+		await userEvent.type( screen.getByRole( 'textbox', { name: 'Site name' } ), 'Private' );
 
 		const start = new URL(
 			screen.getByRole( 'link', { name: 'Start with this design' } ).getAttribute( 'href' ) ?? ''
@@ -764,29 +760,15 @@ describe( 'SiteStarterDetails', () => {
 		await userEvent.click( screen.getByRole( 'button', { name: 'Build with AI' } ) );
 		const dialog = screen.getByRole( 'dialog', { name: 'Build with AI' } );
 		const link = within( dialog ).getByRole( 'link', { name: /Continue in Claude/ } );
-		expect( link.getAttribute( 'href' ) ).not.toMatch( /Private/ );
+		expect( link.getAttribute( 'href' ) ).toMatch( /Private/ );
 		await userEvent.click( within( dialog ).getByRole( 'button', { name: 'Close' } ) );
-		expect( screen.getByRole( 'textbox', { name: nameQuestion.label } ) ).toHaveValue( 'Private' );
+		expect( screen.getByRole( 'textbox', { name: 'Site name' } ) ).toHaveValue( 'Private' );
 	} );
 
-	it( 'asks the starter’s questions without a preview URL', () => {
-		renderDetails( { data: { ...starter, preview_url: '', questions: [ nameQuestion ] } } );
+	it( 'asks for a name without a preview URL', () => {
+		renderDetails( { data: { ...starter, preview_url: '' } } );
 
-		expect( screen.getByRole( 'textbox', { name: 'What’s your bakery called?' } ) ).toBeVisible();
-	} );
-
-	it( 'omits the fieldset when all question types are unknown', () => {
-		renderDetails( {
-			data: {
-				...starter,
-				preview_url: '',
-				questions: [ { ...nameQuestion, type: 'select' } as unknown as SiteStarterQuestion ],
-			},
-		} );
-
-		expect(
-			screen.queryByRole( 'group', { name: 'Tell us about your site' } )
-		).not.toBeInTheDocument();
+		expect( screen.getByRole( 'textbox', { name: 'Site name' } ) ).toBeVisible();
 	} );
 
 	it( 'clears the answers when another starter opens', async () => {
@@ -819,24 +801,21 @@ describe( 'SiteStarterDetails', () => {
 
 		renderWithProvider( <Switcher />, { queryClient } );
 
-		await userEvent.type(
-			screen.getByRole( 'textbox', { name: 'What’s your bakery called?' } ),
-			'Crumbs'
-		);
+		await userEvent.type( screen.getByRole( 'textbox', { name: 'Site name' } ), 'Crumbs' );
 		await userEvent.click( screen.getByRole( 'button', { name: 'Switch' } ) );
 
 		expect( screen.getByRole( 'heading', { level: 1, name: 'Coffee shop' } ) ).toBeVisible();
-		expect( screen.getByRole( 'textbox', { name: 'What’s your bakery called?' } ) ).toHaveValue(
-			''
-		);
+		expect( screen.getByRole( 'textbox', { name: 'Site name' } ) ).toHaveValue( '' );
 	} );
 
-	it( 'asks no questions when the starter has none', () => {
+	it( 'asks for a name and description when the starter has no questions', () => {
 		renderDetails();
 
-		expect(
-			screen.queryByRole( 'group', { name: 'Tell us about your site' } )
-		).not.toBeInTheDocument();
+		const group = within( screen.getByRole( 'group', { name: 'Tell us about your site' } ) );
+		expect( group.getAllByRole( 'textbox' ) ).toEqual( [
+			group.getByRole( 'textbox', { name: 'Site name' } ),
+			group.getByRole( 'textbox', { name: 'Site description' } ),
+		] );
 	} );
 
 	it( 'goes straight to signup from Start with this design when there are no questions', () => {

@@ -12,7 +12,8 @@ export type StarterCustomizationState = {
 };
 
 /**
- * The visitor's answers to a starter's questions, kept while they move between the page's views.
+ * The visitor’s answers: the site’s name and description, then the starter’s own questions. Kept
+ * while they move between the page’s views.
  */
 export function useStarterCustomization(
 	questions: SiteStarterQuestion[]
@@ -23,7 +24,7 @@ export function useStarterCustomization(
 
 	return {
 		formId: canBuild ? formId : undefined,
-		questions: canBuild ? getBuildQuestions( questions ) : questions,
+		questions: getBuildQuestions( questions ),
 		answers,
 		updateAnswer: ( id, value ) => setAnswers( ( current ) => ( { ...current, [ id ]: value } ) ),
 	};

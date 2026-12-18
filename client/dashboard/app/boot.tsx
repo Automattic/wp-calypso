@@ -15,6 +15,7 @@ import { captureMigrationAuthorization } from '../sites/migration/utils';
 import { AUTH_QUERY_KEY, getOAuthToken, loadInitialUser, requestOAuthToken } from './auth';
 import { handleOAuthCallback } from './auth/oauth-callback';
 import { loadPreferencesHelper } from './dev-tools/preferences';
+import { captureImmediateLogin } from './immediate-login/capture-immediate-login';
 import Layout from './layout';
 import { handleUncaughtError } from './logger';
 import limitTotalSnackbars from './snackbars/limit-total-snackbars';
@@ -40,6 +41,8 @@ function boot( config: AppConfig ) {
 		return;
 	}
 
+	// After the OAuth redirects above, which send the URL on as it is.
+	captureImmediateLogin();
 	loadBilmurSpa();
 	maybeInitializeSupportSession( wpcom );
 	// Outside a session the client already read the token when it was created.

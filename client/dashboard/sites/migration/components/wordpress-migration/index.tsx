@@ -5,7 +5,6 @@ import {
 	siteWordPressMigrationConfigurationQuery,
 	siteWordPressMigrationStatusQuery,
 } from '@automattic/api-queries';
-import { invokeSurvicateEventOnce } from '@automattic/survicate';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { Button } from '@wordpress/components';
@@ -101,16 +100,6 @@ export function WordPressMigration( { site }: { site: Site } ) {
 		refetchOnWindowFocus: isConnecting ? 'always' : false,
 	} );
 
-	// Each migration asks once, whether it started from this page or was already going when the page opened. A run
-	// resumed after a pause is the same migration, so the key is the source rather than when the run started.
-	const isRunning = migration?.status === 'running';
-	const sourceUrl = migration?.source_url;
-	useEffect( () => {
-		if ( isRunning && sourceUrl ) {
-			return invokeSurvicateEventOnce( 'migrationStarted', `${ site.ID }:${ sourceUrl }` );
-		}
-	}, [ isRunning, sourceUrl, site.ID ] );
-
 	// The site is unlocked once the migration completes, so hand over to the overview. The router sends a site that
 	// still reads as migrating straight back here, so only leave once the site itself says it's done: reload it now,
 	// and keep checking in case it lags behind the migration's own status.
@@ -172,7 +161,7 @@ export function WordPressMigration( { site }: { site: Site } ) {
 		</Button>
 	);
 
-	const content = (
+	return (
 		<>
 			{ cancel.isError && ! isFinished && (
 				<Notice
@@ -274,11 +263,6 @@ export function WordPressMigration( { site }: { site: Site } ) {
 			) }
 		</>
 	);
-
-	// Connecting and copying take the whole page. What's left reads best in a column of its own.
-	const isSplitLayout =
-		( isConnecting && ! isConfigurationPending ) || migration?.status === 'running';
-	return isSplitLayout ? content : <div className="wordpress-migration__page">{ content }</div>;
 }
 
 function getSourceAddress( sourceUrl?: string | null ) {

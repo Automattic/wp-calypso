@@ -36,6 +36,22 @@ it( 'preserves multiple domain products, registration options and the coupon', (
 	expect( readDomainSignupCart()?.products[ 0 ] ).not.toHaveProperty( 'is_domain_registration' );
 } );
 
+it( 'preserves what the server needs to price a domain bundle', () => {
+	const extra = {
+		domain_bundle_group_id: 'bundle',
+		domain_bundle_role: 'primary' as const,
+		expected_bundle_size: '2',
+	};
+	saveDomainSignupCart( [
+		{ ...domain, extra },
+		{ ...domain, meta: 'example.com', extra: { ...extra, domain_bundle_role: 'companion' } },
+	] );
+	expect( readDomainSignupCart()?.products.map( ( product ) => product.extra ) ).toEqual( [
+		extra,
+		{ ...extra, domain_bundle_role: 'companion' },
+	] );
+} );
+
 it.each(
 	[
 		[],
@@ -43,7 +59,6 @@ it.each(
 		[ { ...domain, is_renewal: true } ],
 		[ { ...domain, is_gift_purchase: true } ],
 		[ { ...domain, volume: 100 } ],
-		[ { ...domain, extra: { domain_bundle_group_id: 'bundle' } } ],
 		[ { ...domain, extra: { purchaseType: 'renewal' as const } } ],
 	].map( ( products ) => [ products ] )
 )( 'rejects unsupported carts %j', ( products ) => {

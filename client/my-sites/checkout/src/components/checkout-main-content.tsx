@@ -176,17 +176,15 @@ import { WpcomGiftDetailsForm, WpcomGiftDetailsSummary } from './wpcom-gift-deta
 import WpcomGiftNextSteps from './wpcom-gift-next-steps';
 import { LogInToCorrectAccountButton, WrongAccountRenewal } from './wrong-account-renewal';
 import type { StepScreens, CheckoutRedesignVariant, ContactTotalChange } from './checkout-redesign';
+import type { RemoveCheckoutItem } from '../hooks/use-remove-from-cart-and-redirect';
+import type { PreviewSite } from './claim-preview/use-preview-site';
 import type { OnChangeItemVariant } from './item-variation-picker';
 import type {
 	CheckoutPageErrorCallback,
 	StepChangedCallback,
 	PaymentMethod,
 } from '@automattic/composite-checkout';
-import type {
-	RemoveProductFromCart,
-	MinimalRequestCartProduct,
-	ResponseCart,
-} from '@automattic/shopping-cart';
+import type { MinimalRequestCartProduct, ResponseCart } from '@automattic/shopping-cart';
 import type { CountryListItem } from '@automattic/wpcom-checkout';
 import type { TranslateResult } from 'i18n-calypso';
 
@@ -529,6 +527,8 @@ export default function CheckoutMainContent( {
 	onStepChanged,
 	onFormSubmittingChange,
 	showSitePreview = false,
+	previewSite,
+	previewDomain,
 }: {
 	addItemToCart: ( item: MinimalRequestCartProduct ) => void;
 	changeSelection: OnChangeItemVariant;
@@ -542,7 +542,7 @@ export default function CheckoutMainContent( {
 	paymentMethods: PaymentMethod[];
 	areStoredCardsFiltered?: boolean;
 	isBusinessCardsFilterEmpty?: boolean;
-	removeProductFromCart: RemoveProductFromCart;
+	removeProductFromCart: RemoveCheckoutItem;
 	showErrorMessageBriefly: ( error: TranslateResult ) => void;
 	siteId: number | undefined;
 	siteUrl: string | undefined;
@@ -559,8 +559,13 @@ export default function CheckoutMainContent( {
 	checkoutRedesignVariant: CheckoutRedesignVariant;
 	loadingHeader?: ReactNode;
 	showSitePreview?: boolean;
+	/** The preview site this purchase keeps. */
+	previewSite?: PreviewSite;
+	/** The domain picked for it, if any. */
+	previewDomain?: string;
 } ) {
 	const translate = useTranslate();
+	const preview = previewSite && { site: previewSite, domain: previewDomain };
 	const cartKey = useCheckoutCartKey();
 	const {
 		responseCart,
@@ -948,6 +953,14 @@ export default function CheckoutMainContent( {
 				) ) }
 			{ ! isLoading && (
 				<>
+					{ preview && isPhoneSignup && (
+						<CartCards
+							show="preview"
+							preview={ preview }
+							removeProductFromCart={ removeProductFromCart }
+							onChangeSelection={ changeSelection }
+						/>
+					) }
 					{ isPhoneTitleInSummary && hasPageTitle && (
 						<WPCheckoutTitle className="checkout__main-title checkout-redesign-phone-title">
 							{ translate( 'Checkout' ) }
@@ -1084,6 +1097,7 @@ export default function CheckoutMainContent( {
 					{ isPhoneSummaryCard && (
 						<div className="checkout-redesign-phone-cards">
 							<CartCards
+								preview={ preview }
 								removeProductFromCart={ removeProductFromCart }
 								onChangeSelection={ changeSelection }
 							/>
@@ -1179,11 +1193,21 @@ export default function CheckoutMainContent( {
 					<PerformanceTrackerStop />
 					{ infoMessage }
 
+					{ preview && isWideSignup && (
+						<CartCards
+							show="preview"
+							preview={ preview }
+							removeProductFromCart={ removeProductFromCart }
+							onChangeSelection={ changeSelection }
+						/>
+					) }
+
 					{ /* On a phone the cards are already above the form, under the summary card. */ }
 					{ isWideSignup && (
 						<div className="checkout-redesign-form-cards">
 							<CartCards
 								show="all-but-plans"
+								preview={ preview }
 								removeProductFromCart={ removeProductFromCart }
 								onChangeSelection={ changeSelection }
 							/>

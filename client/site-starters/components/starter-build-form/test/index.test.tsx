@@ -89,4 +89,14 @@ describe( 'StarterBuildForm', () => {
 			prompt: 'Calm',
 		} );
 	} );
+
+	it( 'can be sent with no answers, even with an added question', async () => {
+		const user = userEvent.setup();
+		const { container } = renderForm( [ { slug: 'a8c' } ] );
+
+		await user.selectOptions( screen.getByRole( 'combobox', { name: 'Starter' } ), 'dentist' );
+		await user.click( screen.getByRole( 'button', { name: 'Add a question' } ) );
+
+		expect( ( container.querySelector( 'form' ) as HTMLFormElement ).checkValidity() ).toBe( true );
+	} );
 } );

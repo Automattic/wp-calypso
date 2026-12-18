@@ -100,8 +100,7 @@
 	}
 
 	@media ( min-width: $break-small + 1 ) {
-		&[data-device='mobile'] .site-starter-preview,
-		&[data-device='tablet'] .site-starter-preview {
+		&[data-device='mobile'] .site-starter-preview {
 			width: auto;
 			height: calc( 100% - 48px );
 			max-height: 780px;
@@ -110,10 +109,6 @@
 			box-shadow:
 				0 0 0 4px var( --studio-gray-100 ),
 				0 8px 24px color-mix( in srgb, var( --studio-black ) 16%, transparent );
-		}
-
-		&[data-device='tablet'] .site-starter-preview {
-			aspect-ratio: 3 / 4;
 		}
 	}
 }
@@ -254,11 +249,7 @@
 	inset-block-start: calc( var( --nav-2026-sticky-offset, 0px ) + 24px );
 	display: flex;
 	flex-direction: column;
-	gap: 16px;
-
-	&:has( .site-starter-details__options ) {
-		gap: 8px;
-	}
+	gap: 8px;
 
 	@media ( max-width: $break-medium ) {
 		position: static;
@@ -275,21 +266,6 @@
 	flex-direction: column;
 	gap: 8px;
 	font-family: $font-sf-pro-text;
-
-	h2 {
-		margin: 0;
-		font-family: inherit;
-		font-size: rem( 18px );
-		font-weight: 600;
-		line-height: 1.4;
-	}
-
-	p {
-		margin: 0 0 8px;
-		font-size: rem( 15px );
-		line-height: 1.5;
-		color: var( --studio-gray-60 );
-	}
 }
 
 .site-starter-details__fields {

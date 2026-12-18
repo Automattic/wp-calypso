@@ -38,6 +38,11 @@ body.is-reader-page .main.reader-stream {
 			min-width: 0;
 		}
 	}
+
+	// Posts bring their own space below the header line, but tabs don't.
+	.navigation-header ~ .section-nav {
+		margin-block-start: 16px;
+	}
 }
 
 body.is-section-reader div.layout.is-global-sidebar-visible .reader-stream .navigation-header::after {

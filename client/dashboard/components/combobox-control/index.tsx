@@ -31,12 +31,14 @@ export default function ComboboxControl( {
 	help,
 	placeholder,
 }: ComboboxControlProps ) {
+	const selectedOption = options.find( ( option ) => option.value === value ) ?? null;
+
 	return (
 		<Field.Root>
 			<Field.Label>{ label }</Field.Label>
 			<Combobox.Root
 				items={ options }
-				value={ options.find( ( option ) => option.value === value ) ?? null }
+				value={ selectedOption }
 				onValueChange={ ( option ) => {
 					if ( option ) {
 						onChange( option.value );
@@ -48,6 +50,11 @@ export default function ComboboxControl( {
 					<Combobox.Input
 						placeholder={ placeholder }
 						onFocus={ ( event ) => event.currentTarget.select() }
+						onClick={ ( event ) => {
+							if ( event.currentTarget.value === selectedOption?.label ) {
+								event.currentTarget.select();
+							}
+						} }
 					/>
 				</Combobox.InputGroup>
 				<Combobox.Popup>

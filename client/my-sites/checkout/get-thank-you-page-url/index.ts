@@ -58,6 +58,7 @@ import {
 	retrieveSignupDestination,
 } from 'calypso/signup/storageUtils';
 import { PURCHASE_SUCCESS_NOTICE_QUERY_VALUE } from '../checkout-thank-you/purchase-notice-constants';
+import { CERTIFICATION_SITE_HOSTS } from '../src/lib/certification-site-urls';
 import { isWpcomSitelessCheckoutType } from '../src/lib/is-wpcom-siteless-checkout-type';
 import type { Domain } from '@automattic/api-core';
 import type { ResponseCart, ResponseCartProduct } from '@automattic/shopping-cart';
@@ -86,6 +87,7 @@ const allowedExternalSites = [
 	'gravatar.com',
 	'difmrequest.com',
 	...STUDIO_WEB_HOSTS,
+	...CERTIFICATION_SITE_HOSTS,
 ];
 
 /**

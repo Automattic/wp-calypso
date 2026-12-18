@@ -9,6 +9,7 @@ import {
 import page from '@automattic/calypso-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { Provider } from 'react-redux';
 import { applyMiddleware, createStore } from 'redux';
@@ -39,14 +40,17 @@ vi.mock( 'calypso/reader/stream/post-lifecycle', async () => {
 					// eslint-disable-next-line jsx-a11y/click-events-have-key-events
 					<div
 						data-testid={ `post-${ this.props.postKey.postId }` }
-						className={ this.props.isSelected ? 'card is-selected' : 'card' }
+						className={ `card is-stream-post${ this.props.isSelected ? ' is-selected' : '' }` }
 						onClick={ () => this.props.handleClick( {} ) }
 						role="button"
 						tabIndex={ 0 }
 					>
-						<a href="#post" data-testid={ `post-${ this.props.postKey.postId }-link` }>
-							link
-						</a>
+						<a href="#site">Site</a>
+						<span className={ this.props.postKey.postId === 20 ? undefined : 'stream-post__title' }>
+							<a href="#post" data-testid={ `post-${ this.props.postKey.postId }-link` }>
+								link
+							</a>
+						</span>
 						<button
 							type="button"
 							data-testid={ `post-${ this.props.postKey.postId }-comments` }
@@ -459,6 +463,28 @@ describe( 'Stream — keyboard navigation', () => {
 		vi.mocked( page ).mockClear();
 
 		expect( fireEvent.keyDown( link, { key: 'Enter' } ) ).toBe( true );
+		expect( page ).not.toHaveBeenCalled();
+	} );
+
+	it( 'focuses a keyboard-selected titleless card and opens its post with Enter', async () => {
+		await setupAndSelectFirst();
+		fireEvent.keyDown( document, { key: 'j' } );
+		await waitFor( () => expect( screen.getByTestId( 'post-20' ) ).toHaveFocus() );
+		vi.mocked( page ).mockClear();
+		fireEvent.keyDown( screen.getByTestId( 'post-20' ), { key: 'Enter' } );
+		expect( page ).toHaveBeenCalled();
+	} );
+
+	it( 'preserves a deliberately focused byline link on a titleless card', async () => {
+		const user = userEvent.setup();
+		await setupAndSelectFirst();
+		fireEvent.keyDown( document, { key: 'j' } );
+		await waitFor( () => expect( screen.getByTestId( 'post-20' ) ).toHaveFocus() );
+		await user.tab();
+		const link = screen.getByTestId( 'post-20' ).querySelector( 'a' );
+		expect( link ).toHaveFocus();
+		vi.mocked( page ).mockClear();
+		expect( fireEvent.keyDown( link!, { key: 'Enter' } ) ).toBe( true );
 		expect( page ).not.toHaveBeenCalled();
 	} );
 

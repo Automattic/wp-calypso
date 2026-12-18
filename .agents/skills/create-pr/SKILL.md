@@ -63,7 +63,7 @@ On top of the template:
   - "🤖☑️ Tested by the agent on <where> at commit <hash>." Leave it out when you ran no step.
   - If any step is unmarked: "⚠️ The agent didn't run testing <steps>: <why>.", with <steps> such as `step 3` or `steps 2 and 3`. <why> must be one of these, with its details:
     - No dev server serves this checkout, as `browse.cjs` reported, and the Calypso Live preview isn't built yet.
-    - `browse.cjs` couldn't log in, and none of the other ways in [Logging in](../verify/browser.md#logging-in) worked.
+    - `browse.cjs` couldn't log in, and none of the other ways in [Logging in](../verify/browser.md#logging-in) worked. With no internet, a WordPress.com Dashboard step must be run [offline](../verify/browser.md#offline) instead.
     - It needs a state that no test account is in and no [stub](../verify/browser.md#stubbing-responses) can show.
     - It would make a change, and the user didn't offer an account to make it on.
 

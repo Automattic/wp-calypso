@@ -15,6 +15,7 @@ import { getPurchaseExpiryStatusText } from '../../../../billing/purchase-status
 import Grid from '../../../../components/grid';
 import OverviewCard from '../../../../components/overview-card';
 import RouterLinkButton from '../../../../components/router-link-button';
+import { useSiteIsPreview } from '../../../../hooks/use-site-is-preview';
 import { formatDate } from '../../../../utils/datetime';
 import { wpcomLink } from '../../../../utils/link';
 import {
@@ -24,7 +25,6 @@ import {
 } from '../../../../utils/site-plan';
 import { isSelfHostedJetpackConnected } from '../../../../utils/site-types';
 import { getSitePlanUrl } from '../../../../utils/site-url';
-import { useSiteIsPreview } from '../../../hooks/use-site-is-preview';
 import SiteStorageStat from '../../../storage/components/site-storage-stat';
 import { getPreviewBuyUrl } from '../../../utils/wow-funnel';
 import SiteBandwidthStat from './site-bandwidth-stat';
