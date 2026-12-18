@@ -252,7 +252,7 @@ ul.module-header-actions {
 	// Toggle
 	.toggle-services .gridicon {
 		transition: 0.2s transform ease-out;
-		transform: translate3d(0, 0, 0);
+		transform: translateZ(0);
 	}
 
 	.stats-module.is-expanded & .toggle-services .gridicon {

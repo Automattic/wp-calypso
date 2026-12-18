@@ -1,6 +1,7 @@
 const babelPlugins = require( '@babel/compat-data/plugins' );
 const browserslist = require( 'browserslist' );
 const CssMinimizerPlugin = require( 'css-minimizer-webpack-plugin' );
+const { browserslistToTargets } = require( 'lightningcss' );
 const semver = require( 'semver' );
 const TerserPlugin = require( 'terser-webpack-plugin' );
 
@@ -95,12 +96,35 @@ function chooseTerserEcmaVersion( browsers ) {
 	return 2020;
 }
 
+// Lightning CSS keeps a `/*!` license comment only at the start of a file, so append the others
+// it dropped. Appending leaves source map lines untouched. The plugin serializes this function, so
+// it can only use what it requires itself.
+async function lightningCssMinify( input, sourceMap, minimizerOptions ) {
+	const result = await require( 'css-minimizer-webpack-plugin' ).lightningCssMinify(
+		input,
+		sourceMap,
+		minimizerOptions
+	);
+	const [ code ] = Object.values( input );
+	const dropped = new Set(
+		( String( code ).match( /\/\*![\s\S]*?\*\//g ) ?? [] ).filter(
+			// RTL directives are spent: the RTL stylesheet is generated before minification.
+			( comment ) => ! comment.startsWith( '/*!rtl:' ) && ! result.code.includes( comment )
+		)
+	);
+	if ( dropped.size ) {
+		result.code += '\n' + [ ...dropped ].join( '\n' );
+	}
+	return result;
+}
+lightningCssMinify.supportsWorkerThreads = () => false;
+
 /**
  * Returns an array containing a Terser plugin object to be used in Webpack minification.
  * @see https://github.com/webpack-contrib/terser-webpack-plugin for complete descriptions of options.
  * @param {Object} options Options
  * @param options.terserOptions Options for Terser plugin
- * @param options.cssMinimizerOptions Options for CSS Minimizer plugin
+ * @param options.cssMinimizerOptions Lightning CSS `transform` options
  * @param options.extractComments Whether to extract comments into a separate LICENSE file (defaults to false)
  * @param options.parallel Whether to run minifiers in parallel (defaults to true)
  * @returns {Object[]}     Terser plugin object to be used in Webpack minification.
@@ -125,9 +149,7 @@ module.exports = ( {
 		...terserOptions,
 	};
 	cssMinimizerOptions = {
-		// cssnano's `:is()` folding also wraps selectors that contain combinators, changing what they
-		// match: `P > :is(.a .b, .c .d)` requires `.b` itself to be a child of `P`, unlike `P > .a .b`.
-		preset: [ 'default', { minifySelectors: { convertToIs: false } } ],
+		targets: browserslistToTargets( supportedBrowsers ),
 		...cssMinimizerOptions,
 	};
 
@@ -139,6 +161,9 @@ module.exports = ( {
 			terserOptions,
 			minify: TerserPlugin.swcMinify,
 		} ),
-		new CssMinimizerPlugin( { parallel, minimizerOptions: cssMinimizerOptions } ),
+		new CssMinimizerPlugin( {
+			minify: lightningCssMinify,
+			minimizerOptions: cssMinimizerOptions,
+		} ),
 	];
 };
