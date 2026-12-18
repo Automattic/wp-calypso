@@ -45,5 +45,10 @@ export interface OmnibarNodes {
 export interface OmnibarProps {
 	nodes: OmnibarNodes;
 	onClickResponsiveMenu?: () => void;
+	/**
+	 * Called when a link node is clicked, after the node's own `onClick`. Call
+	 * `event.preventDefault()` to handle the navigation, e.g. with a client-side router.
+	 */
+	onClickLink?: ( event: React.MouseEvent, node: OmnibarNode ) => void;
 	className?: string;
 }

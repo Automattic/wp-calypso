@@ -31,6 +31,7 @@ import { NavigationBlockerRegistry } from '../navigation-blocker';
 import Notifications from '../notifications';
 import { getInboxLocation, type NotificationsPanelView } from '../notifications/panel-view';
 import { useOmnibarEvent } from '../omnibar/events';
+import { useOmnibarLinkNavigation } from '../omnibar/navigation';
 import { useSyncOmnibarSite } from '../omnibar/site';
 import ResponsiveSidebar from '../responsive-sidebar';
 import { ResurrectedWelcomeModalGate } from '../resurrected-welcome-modal';
@@ -83,6 +84,7 @@ function Root() {
 	}, [] );
 
 	useSyncOmnibarSite();
+	useOmnibarLinkNavigation();
 	useTrackVisitedAreas();
 	useOmnibarEvent( 'mobileMenu', () => setIsSidebarOpen( ( v ) => ! v ) );
 
