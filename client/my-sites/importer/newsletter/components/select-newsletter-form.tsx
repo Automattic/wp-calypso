@@ -62,7 +62,7 @@ export default function SelectNewsletterForm( {
 		helpMessage = __( 'Enter a valid Substack newsletter URL, like example.substack.com.' );
 	} else if ( isError ) {
 		helpMessage = __(
-			"We couldn't find a Substack newsletter at that address. Check the URL or try one like example.substack.com."
+			"We couldn't find a Substack newsletter at that address. Check the URL and try again."
 		);
 	} else {
 		helpMessage = __(

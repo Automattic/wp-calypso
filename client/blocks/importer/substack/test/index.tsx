@@ -15,7 +15,7 @@ import type { SiteDetails } from '@automattic/data-stores';
 vi.mock( 'calypso/lib/wp', () => ( { default: { req: { get: vi.fn(), post: vi.fn() } } } ) );
 
 const SERVER_ERROR =
-	"We couldn't find a Substack newsletter at that address. Check the URL or try one like example.substack.com.";
+	"We couldn't find a Substack newsletter at that address. Check the URL and try again.";
 const site = { ID: 456, slug: 'stepper.wordpress.com' } as SiteDetails;
 
 function renderImporter( fromSite = '' ) {

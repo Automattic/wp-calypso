@@ -24,7 +24,7 @@ vi.mock( 'calypso/lib/wp', () => ( {
 
 const SITE_SLUG = 'example.wordpress.com';
 const SERVER_ERROR =
-	"We couldn't find a Substack newsletter at that address. Check the URL or try one like example.substack.com.";
+	"We couldn't find a Substack newsletter at that address. Check the URL and try again.";
 const initialState = {
 	ui: { selectedSiteId: 123 },
 	sites: { items: { 123: { ID: 123, slug: SITE_SLUG, URL: `https://${ SITE_SLUG }` } } },
