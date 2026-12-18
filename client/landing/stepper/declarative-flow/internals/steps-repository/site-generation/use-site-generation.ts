@@ -6,9 +6,10 @@ import {
 	requestBuildWowSite,
 	requestPreviewBuild,
 } from 'calypso/landing/stepper/utils/build-wow';
-import { pollForBuildWowStatus } from './build-status-poller';
+import { fetchAnonymousBuildWowStatus, pollForBuildWowStatus } from './build-status-poller';
 import {
 	getEditorUrlFromStatus,
+	getClaimUrlFromStatus,
 	getPreviewUrlFromStatus,
 	getSiteGenerationUrl,
 } from './editor-url';
@@ -41,6 +42,8 @@ export type SiteGenerationState = {
 	isRetryingBuild: boolean;
 	// The live feed the status endpoint advertises for this run, while working.
 	streamInfo?: BuildWowStreamInfo | null;
+	// The latest token for the feed, for a visitor without an account.
+	streamToken?: string | null;
 };
 
 const GENERATION_TIMEOUT_MS = 30 * 60 * 1000;
@@ -134,6 +137,7 @@ export function useSiteGeneration( {
 	graph,
 	designCandidate,
 	isPreview = false,
+	isAnonymous = false,
 	completionDelayMs = 0,
 	steps,
 }: {
@@ -146,6 +150,8 @@ export function useSiteGeneration( {
 	/** The design candidate the build continues, so a retry continues it too. */
 	designCandidate?: string;
 	isPreview?: boolean;
+	/** A build on a preview held for a visitor without an account, which they keep at its claim link. */
+	isAnonymous?: boolean;
 	completionDelayMs?: number;
 	steps: Array< Pick< SiteGenerationStep, 'id' | 'label' > >;
 } ): SiteGenerationState {
@@ -160,6 +166,7 @@ export function useSiteGeneration( {
 	const [ buildAttempt, setBuildAttempt ] = useState( 0 );
 	const [ isRetryingBuild, setIsRetryingBuild ] = useState( false );
 	const [ streamInfo, setStreamInfo ] = useState< BuildWowStreamInfo | null >( null );
+	const [ streamToken, setStreamToken ] = useState< string | null >( null );
 	const isRetryingRef = useRef( false );
 	const completionDelayRef = useRef( completionDelayMs );
 	completionDelayRef.current = completionDelayMs;
@@ -184,6 +191,7 @@ export function useSiteGeneration( {
 		);
 		const stopStatusPolling = pollForBuildWowStatus( {
 			siteIdentifier,
+			...( isAnonymous ? { fetchStatus: fetchAnonymousBuildWowStatus } : {} ),
 			onReady: ( response ) => {
 				if ( ready ) {
 					return;
@@ -195,7 +203,16 @@ export function useSiteGeneration( {
 				const isStarter = response.starter_home_url !== undefined;
 				const previewUrl = isPreview ? getPreviewUrlFromStatus( response.preview_url ) : null;
 				let destination = null;
-				if ( ! isLocalBuild ) {
+				if ( isAnonymous ) {
+					// The claim link asks them to log in first; the preview's badge offers it once they've looked.
+					destination =
+						getPreviewUrlFromStatus( response.starter_home_url ) ??
+						getClaimUrlFromStatus( response.claim_url );
+					if ( ! destination ) {
+						setFailure( { reason: 'home-unavailable' } );
+						return;
+					}
+				} else if ( ! isLocalBuild ) {
 					destination = isStarter
 						? getPreviewUrlFromStatus( response.starter_home_url )
 						: ( previewUrl ?? getEditorUrlFromStatus( response.site_editor_url, source ) );
@@ -253,6 +270,7 @@ export function useSiteGeneration( {
 				setStreamInfo( ( previous ) =>
 					isStreamInfoEqual( previous, nextStreamInfo ) ? previous : nextStreamInfo
 				);
+				setStreamToken( nextStreamInfo?.token ?? null );
 			},
 			onRequestError: ( reason ) =>
 				logBuildWowEvent( 'site_generation_status_request_failed', {
@@ -274,6 +292,7 @@ export function useSiteGeneration( {
 		generationTimeoutMs,
 		siteIdentifier,
 		isPreview,
+		isAnonymous,
 	] );
 
 	const retryBuild = useCallback( async () => {
@@ -360,5 +379,6 @@ export function useSiteGeneration( {
 		retryBuild: canRetryBuild ? retryBuild : null,
 		isRetryingBuild,
 		streamInfo: failureReason ? null : streamInfo,
+		streamToken: failureReason ? null : streamToken,
 	};
 }
