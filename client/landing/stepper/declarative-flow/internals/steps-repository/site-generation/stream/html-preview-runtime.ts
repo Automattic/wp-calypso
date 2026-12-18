@@ -11,12 +11,16 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
   const MAX_ASSETS = 96;
   const MAX_BYTES = 33554432;
   const WIDTH = 1040;
+  const CARD_HEIGHT = WIDTH * 10 / 16;
   // The host redirects at most 2600ms after completion; the 1150ms sheen must start in time.
   const SETTLE_BUDGET = 1250;
   const DECODE_TIMEOUT = 3000;
+  const DEAL_INTERVAL = 440;
+  const CARD_IMAGE_TIMEOUT = 8000;
   const MAX_BACKGROUND_REVEALS = 6;
   const pages = new Map();
   const resources = new Map();
+  const failedImages = new Set();
   const pending = new Map();
   const motions = new Set();
   const hidden = new Set();
@@ -24,20 +28,18 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
   const timers = new Set();
   const reveals = new Set();
   const media = matchMedia('(prefers-reduced-motion: reduce)');
-  let port = null, active = false, complete = false, finishing = false, early = false;
+  let port = null, active = false, complete = false, finishing = false, early = false, starter = false;
+  let dealt = 0, nextDeal = 0, deckEnd = 0;
   let version = 0, bytes = 0, frame = 0, disposed = false;
-  let waitingText = '', imageErrorText = '';
-  let homeReady = false, homeTimer = null;
+  let waitingText = '', nextPageText = '', imageErrorText = '';
+  let homeReady = false, hasPlaceholders = false, homeTimer = null;
   let completeAt = null;
   let presentation = 'building', presenting = false, needsLayout = false;
   // One walk down the homepage and back to its top while the host polishes
   // the site. Once it has finished, the camera no longer moves on its own.
   const TOUR_HOLD = 5600;
   let tour = null, tourInterrupted = false, toured = false;
-  // With the preview up, a lull with nothing arriving also starts the walk;
-  // the next arrival ends it so the camera can follow the work instead.
-  const IDLE_MS = 6000;
-  let idleTimer = null, idleWalk = false;
+  let finalPages = null;
   // Set by a capacity rejection; until something is evicted, document updates prune too.
   let pressure = false;
   const viewport = document.createElement('div');
@@ -64,6 +66,15 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     '.preview-page{position:absolute;left:0;top:0;width:1040px;transform-origin:0 0}',
     '.preview-surface{position:relative;width:1040px;isolation:isolate;background:Canvas;box-shadow:0 1px 4px color-mix(in srgb,CanvasText 10%,transparent)}',
     '.preview-host{display:block;container-type:inline-size;width:1040px}',
+    '.is-deck .preview-page{height:'+CARD_HEIGHT+'px;transition:transform 350ms cubic-bezier(.23,1,.32,1)}',
+    '.is-deck .preview-surface{height:100%;overflow:hidden;border-radius:24px;outline:1px solid rgb(0 0 0 / 8%);outline-offset:-1px;box-shadow:0 0 0 5px white,0 8px 16px rgb(0 0 0 / 10%),0 28px 64px rgb(0 0 0 / 18%)}',
+    '.is-deck .preview-host{height:100%;overflow:clip;transition:filter 520ms ease-in-out,opacity 520ms ease}',
+    '.is-deck .is-pending{animation:preview-deal 420ms cubic-bezier(.23,1,.32,1) backwards}',
+    '@keyframes preview-deal{from{opacity:0;translate:0 60px;rotate:-4deg;scale:.86}}',
+    '.is-deck .is-pending .preview-host{filter:blur(16px);opacity:.82}',
+    '.is-deck .is-empty .preview-host{background:linear-gradient(#d6d9df 0 0) 12% 32%/48% 8%,linear-gradient(#d6d9df 0 0) 10% 46%/36% 8%,linear-gradient(#e4e7eb 0 0) center bottom/100% 32%;background-repeat:no-repeat}',
+    '.is-deck .is-pending .preview-surface:after{content:"";position:absolute;inset:0;background:white;opacity:0;animation:preview-pulse 2.4s ease-in-out infinite}',
+    '@keyframes preview-pulse{50%{opacity:.19}}',
     '.preview-title{position:absolute;font:12px/18px system-ui,sans-serif;color:GrayText;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.preview-waiting{position:absolute;inset:35% 20% auto;text-align:center;color:GrayText;font-size:13px}',
     '.preview-flights{position:absolute;inset:0;pointer-events:none;z-index:5}',
@@ -96,7 +107,7 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
       presentation='showcase';pages.forEach(page=>{page.revealed=true;});
     }
     motions.forEach(animation => animation.cancel()); motions.clear();
-    if (tour) { if (tour.animation) tour.animation.cancel(); tour.animation=null; clearTimeout(tour.read); tour.read=null; }
+    if (tour && tour.animation) { tour.animation.cancel(); tour.animation=null; }
     hidden.forEach(node => { node.style.visibility = ''; }); hidden.clear();
     flightLayer.replaceChildren();
     completions.forEach(cleanup => cleanup()); completions.clear();
@@ -116,12 +127,12 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
   }
   // Direct composes inner pages alongside the homepage: a planned page joins the
   // building scene once it has content, without waiting for homepage readiness.
-  // A page from an earlier epoch waits for its own new document.
+  // After a retry, a page of the earlier attempt waits for its own new document.
   function releaseEarlyPages() {
     const home=pages.get('/');
     if (!early || complete || presentation!=='building' || !home || !home.meaningful) return;
     pages.forEach(page=>{
-      if (page.route==='/' || page.epoch!==home.epoch || !page.meaningful || page.revealed) return;
+      if (page.route==='/' || (page.epoch!==home.epoch && !isFinishOf(home.epoch,page.epoch) && !isFinishOf(page.epoch,home.epoch)) || !page.meaningful || page.revealed) return;
       page.revealed=true;page.position.hidden=false;
     });
   }
@@ -148,21 +159,27 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
   }
   function finishPresentation() {
     presenting=false;
-    setTimeout(startTour,600);
     if (disposed) return;
     if (needsLayout) { needsLayout=false;layout(false); }
     if (pending.size || pages.get('/')?.featurePending) flush();
     else { advancePresentation();checkCompletion(); }
   }
   function advancePresentation() {
-    if (disposed || presenting || !active || document.hidden) return;
+    // A starter's pages stay dealt as cards, finished or not, and are never toured.
+    if (disposed || presenting || !active || document.hidden || starter) return;
     const home=pages.get('/');
     if (!home || !home.meaningful || (!home.ready && !complete && !finishing) || (home.featurePending && !complete && !media.matches)) return;
     if (media.matches || complete) {
       presentation='showcase';releaseBufferedPages();layout(false).then(checkCompletion);return;
     }
+    // Direct pages already show side by side while they are written.
+    const final=pagesAreFinal();
+    if (early && !final) return;
     const returning=presentation==='building';
-    if (!returning && !Array.from(pages.values()).some(page=>page.route!=='/' && page.meaningful && !page.revealed)) return;
+    if (!returning && !Array.from(pages.values()).some(page=>page.route!=='/' && page.meaningful && !page.revealed)) {
+      if (final && !tour && !toured) later(startTour,600);
+      return;
+    }
     presenting=true;
     const current=version;
     presentation=returning?'returning':'revealing';
@@ -197,8 +214,12 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
   }
   function emitStatus() {
     const home = pages.get('/');
-    const ready = !!(home && home.meaningful);
-    if (homeReady !== ready) { homeReady = ready; send('status', { homeReady:ready }); }
+    // Placeholders can take over the canvas, but only a real preview merits the completion delay.
+    const ready = starter ? Array.from(pages.values()).some(page=>page.revealed) : !!(home && home.meaningful);
+    const placeholders=starter && !ready && !complete && rosterOrder.length>0;
+    if (homeReady===ready && hasPlaceholders===placeholders) return;
+    homeReady=ready;hasPlaceholders=placeholders;
+    send('status', placeholders ? {homeReady:false,hasPlaceholders:true} : {homeReady:ready});
   }
   function resourceUrl(id) { const asset=resources.get(id); return asset && asset.ready ? asset.url : ''; }
   const imagePlaceholder='linear-gradient(110deg,color-mix(in srgb,currentColor 9%,transparent),color-mix(in srgb,currentColor 4%,transparent))';
@@ -281,6 +302,7 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     if (!body) return false;
     const copy = body.cloneNode(true);
     copy.querySelectorAll('header,nav,footer,style').forEach(node => node.remove());
+    if (starter) return !!(copy.querySelector('main')?.textContent.trim() || copy.querySelector('h1,h2,img[data-preview-image]'));
     return !!copy.querySelector('h1,h2') && copy.textContent.trim().length >= 30 && !!copy.querySelector('p,section,img[data-preview-image]');
   }
   function nodeKey(node,keyed) {
@@ -318,15 +340,17 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
   }
   function makePage(route, title, epoch) {
     const position = document.createElement('div'); position.className = 'preview-page';
+    position.hidden=starter;
     const surface = document.createElement('div'); surface.className = 'preview-surface';
     const host = document.createElement('div'); host.className = 'preview-host'; host.setAttribute('inert','');
     const shadow = host.attachShadow({mode:'closed'});
     surface.append(host); position.append(surface); scene.insertBefore(position, flightLayer);
     const label = document.createElement('div'); label.className = 'preview-title'; label.textContent = title;
+    label.hidden=starter;
     scene.insertBefore(label, flightLayer);
     const fonts = document.createElement('style'); document.head.append(fonts);
     const familyNames=new Map();familyNames.prefix=String(pages.size)+'-'+Math.random().toString(36).slice(2,10);
-    const page = {familyNames:familyNames,route:route,title:title,epoch:epoch,position:position,surface:surface,host:host,shadow:shadow,label:label,fonts:fonts,ready:false,revealed:route==='/',featured:new Set(),flown:new Set(),sections:new Map(),featurePending:false,stable:false,root:null,html:'',ids:null,meaningful:false,height:0,scale:1,x:0,y:0,polished:false,fadeUntil:0};
+    const page = {familyNames:familyNames,route:route,title:title,epoch:epoch,position:position,surface:surface,host:host,shadow:shadow,label:label,fonts:fonts,ready:false,revealed:!starter && route==='/',featured:new Set(),flown:new Set(),sections:new Map(),featurePending:false,stable:false,root:null,html:'',ids:null,meaningful:false,height:0,scale:1,x:0,y:0,polished:false,fadeUntil:0};
     page.observer = new ResizeObserver(() => {
       if (!page.root || !active) return;
       const height = Math.max(page.root.offsetHeight,page.root.scrollHeight);
@@ -355,6 +379,7 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
       if (hidden.has(node)) node.style.visibility='hidden';
     });
     page.root.querySelectorAll('img[data-preview-image]').forEach(image => {
+      if (starter) image.loading='eager';
       const url = resourceUrl(image.getAttribute('data-preview-image'));
       if (url && image.getAttribute('src') !== url) image.setAttribute('src',url);
       if (image.hasAttribute('data-preview-observed')) return;
@@ -365,32 +390,49 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
         requestAnimationFrame(() => requestAnimationFrame(() => {
           if (!image.isConnected || !image.complete || !image.naturalWidth || image.hasAttribute('data-preview-loaded')) return;
           image.setAttribute('data-preview-loaded','');
+          if (starter) { reframe();return; }
           if (active && !document.hidden && !media.matches) {
             const animation=image.animate([{opacity:0},{opacity:1}],{duration:720,easing:'cubic-bezier(.4,0,.2,1)'});
             reveals.add(animation);
             animation.finished.catch(() => {}).then(() => reveals.delete(animation));
-            spotlightImage(page,image);
+            spotlightImage(image);
           }
           page.fadeUntil = Math.max(page.fadeUntil,performance.now()+(media.matches ? 0 : 720));
           checkCompletion();
         }));
       }
       image.addEventListener('load',reveal);
-      image.addEventListener('error',() => { image.setAttribute('data-preview-error',''); if (!image.getAttribute('alt') && imageErrorText) image.setAttribute('alt',imageErrorText); checkCompletion(); });
+      image.addEventListener('error',() => {
+        image.setAttribute('data-preview-error','');
+        if (!image.getAttribute('alt') && imageErrorText) image.setAttribute('alt',imageErrorText);
+        if (starter) reframe();
+        checkCompletion();
+      });
       if (image.complete) reveal();
     });
   }
+  // An epoch counts the starts of the writing and the finishing phase, such as 1:0.
+  function isFinishOf(epoch, earlier) {
+    const counts=epoch.split(':');
+    return starter && counts[1]==='1' && earlier===counts[0]+':0';
+  }
   function updatePage(packet, arrivals) {
     let page = pages.get(packet.route);
-    if (page && page.epoch !== packet.epoch) { removePage(page); page=null; }
+    if (page?.epoch && page.epoch !== packet.epoch && !isFinishOf(packet.epoch,page.epoch)) { removePage(page); page=null; }
     if (!page) page=makePage(packet.route,packet.title,packet.epoch);
-    page.title=packet.title; page.label.textContent=packet.title;page.ready=page.ready || packet.ready===true;
+    page.epoch=packet.epoch;
+    page.title=packet.title; page.label.textContent=packet.title;
+    page.documentId=packet.documentId;page.ready=packet.ready===true;
+    if (starter && !page.revealed) {
+      page.imageIds=packet.imageIds || [];
+      page.waitUntil=performance.now()+CARD_IMAGE_TIMEOUT;
+    }
     if (page.html === packet.html) { page.revision=packet.revision; return; }
     const next=parse(packet.html);
     const nextSections=anchors(next);
     const nextIds=nextSections ? nextSections.map(node => node.id) : null;
     const oldIds=page.ids;
-    if (page.route==='/') {
+    if (!starter && page.route==='/') {
       const now=performance.now();
       (nextSections || []).forEach(node=>{
         const previous=page.sections.get(node.id);
@@ -412,6 +454,7 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     internal.textContent=imageStyle;
     applyResources(page);
     page.observer.observe(page.root);
+    if (starter) return;
     if (stable && nextIds) {
       const oldSet=new Set(oldIds || []);
       anchors(page.root).forEach(node => { if (!oldSet.has(node.id)) arrivals.push({page:page,node:node}); });
@@ -422,10 +465,124 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     }
   }
   function removePage(page) {
-    if (page.route==='/') { presentation='building';pages.forEach(item=>{item.revealed=item.route==='/';}); }
+    if (page.route==='/' && !starter) { presentation='building';pages.forEach(item=>{item.revealed=item.route==='/';}); }
     page.observer.disconnect(); page.position.remove(); page.label.remove(); page.fonts.remove(); pages.delete(page.route);
   }
+  // Same centers, angles and scales as the 16:10 StarterDeck on the directory cards.
+  // On a portrait canvas, spread the cards down the screen instead.
+  const deckSlots=[
+    [[0,0,-4,.82]],
+    [[-11,-8,-5,.67],[13,11,6,.61]],
+    [[-13,-11,-4,.62],[20,-11,8,.48],[-4,16,2,.54]],
+    [[-13.5,-11,-5,.62],[25,-20,7,.395],[-23.5,22,5,.41],[8,21,-4,.445]]
+  ];
+  const portraitSlots=[
+    [[0,0,-4,.88]],
+    [[-5,-23,-5,.8],[10,23,6,.71]],
+    [[-5,-31,-5,.78],[12,1,7,.64],[-10,33,-4,.67]],
+    [[-6,-36,-5,.76],[14,-12,7,.6],[-16,17,5,.54],[9,37,-4,.64]]
+  ];
+  // Continue below the directory composition, alternating the tilt and offset every row.
+  function nextDeckSlot(index,portrait) {
+    const right=index%2===1;
+    const row=Math.floor(index/2);
+    const offset=row%2?-3:3;
+    if (portrait) return [(right?12:-12)+offset,68+31*index,right?5:-5,.62];
+    const angle=(right?5:-5)*(row%2?-1:1);
+    return [(right?20:-20)+offset,57+37*row+(right?7:0),angle,right ? .42 : .44];
+  }
+  function waitingForImages(page) {
+    if (page.imageIds.some(id=>!resourceUrl(id) && !failedImages.has(id))) return true;
+    const images=page.root.querySelectorAll('img[data-preview-image]:not([data-preview-loaded]):not([data-preview-error])');
+    return Array.from(images).some(image=>!failedImages.has(image.dataset.previewImage));
+  }
+  function layoutDeck() {
+    scene.dataset.presentation=presentation;
+    // Measure before unhiding a card, so it never transitions from its unscaled size.
+    const width=viewport.clientWidth,height=viewport.clientHeight;
+    const now=performance.now(), moving=!media.matches && !complete;
+    let wake=Infinity;
+    waiting.hidden=true;
+    // A route can be announced before its first HTML. Its card survives every draft.
+    for (const route of rosterOrder) {
+      if (!pages.has(route)) makePage(route,'',null);
+    }
+    const home=pages.get('/');
+    const companions=Array.from(pages.values()).filter(page=>page!==home);
+    const cards=[home];
+    function settled(page) {
+      if (page.revealed) return true;
+      if (!page.ready || !page.meaningful) return false;
+      if (now>=page.waitUntil || !waitingForImages(page)) return true;
+      wake=Math.min(wake,page.waitUntil);
+      return false;
+    }
+    function show(page,ready) {
+      if (!page.order) {
+        page.order=++dealt;
+        page.focusAfter=now+DEAL_INTERVAL;
+      }
+      if (!page.revealed && ready) {
+        const due=moving?Math.max(nextDeal,page.focusAfter):0;
+        if (due>now) wake=Math.min(wake,due);
+        else {
+          page.revealed=true;
+          nextDeal=now+(moving?DEAL_INTERVAL:0);
+        }
+      }
+      page.position.hidden=(!active && moving) || (complete && !page.ready);
+      page.position.classList.toggle('is-empty',!page.meaningful);
+      page.position.classList.toggle('is-pending',!page.revealed);
+      page.position.setAttribute('role','img');
+      page.position.setAttribute('aria-label',page.revealed?page.title:page===home?waitingText:nextPageText);
+      if (page.revealed) page.root.setAttribute('data-preview-settled','');
+    }
+    if (home) show(home,settled(home));
+    // Keep one upcoming draft. A different page that finishes first gets its
+    // own slot rather than replacing the draft that is already on screen.
+    let waitingForPage=false, focusing=false;
+    companions.sort((a,b)=>(a.order || dealt+1)-(b.order || dealt+1));
+    for (const page of companions) {
+      const ready=settled(page);
+      if (!page.order && waitingForPage && (focusing || !ready)) continue;
+      show(page,ready);
+      cards.push(page);
+      if (!page.revealed) {
+        waitingForPage=true;
+        if (ready) focusing=true;
+      }
+    }
+    if (Number.isFinite(wake)) later(reframe,wake-now);
+    emitStatus();
+    if (!width || !height) return Promise.resolve();
+    const portrait=height>width*1.1;
+    const size=Math.min(width*.92,height*(portrait ? .73 : 1.44),1320);
+    const layouts=portrait?portraitSlots:deckSlots;
+    const slots=layouts[Math.min(companions.length,layouts.length-1)];
+    const center='translate('+(-WIDTH/2)+'px,'+(-CARD_HEIGHT/2)+'px)';
+    let bottom=height;
+    cards.forEach((page,index)=>{
+      if (!page) return;
+      const [dx,dy,angle,scale]=slots[index] || nextDeckSlot(index-slots.length,portrait);
+      const x=width/2+size*dx/100, y=height/2+size*dy/(portrait?100:160);
+      page.position.style.zIndex=String(index===0?2:index===1?1:index+1);
+      page.position.style.transform='translate('+x+'px,'+y+'px) rotate('+angle+'deg) scale('+size*scale/WIDTH+') '+center;
+      if (!page.position.hidden) {
+        // Leave room for the rotated corners and the shadow below the last card.
+        bottom=Math.max(bottom,Math.ceil(y+size*scale*.38+height*.05));
+      }
+    });
+    const follow=!tourInterrupted && (cameraFrame || viewport.scrollTop>=deckEnd-2);
+    scene.style.height=bottom+'px';
+    const end=bottom-height;
+    if (active && follow && end!==deckEnd) glideTo(end,DEAL_INTERVAL);
+    deckEnd=end;
+    return Promise.resolve();
+  }
   function layout(animate,duration=360) {
+    scene.classList.toggle('is-deck',starter);
+    if (starter) return layoutDeck();
+    animate=animate && pagesAreFinal();
     const home=pages.get('/');
     if ((complete || media.matches) && (complete || (home && home.ready))) {
       presentation='showcase';releaseBufferedPages();
@@ -602,15 +759,14 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     cancelMotion();
     const arrivals=[];
     pending.forEach(packet => updatePage(packet,arrivals));pending.clear();
+    if (tour && !pagesAreFinal()) stopTour();
     emitStatus(); if (pressure && pruneResources(true)) pressure=false;
+    if (starter) { layout(false).then(()=>{advancePresentation();checkCompletion();});return; }
     const moving=active && !complete && !document.hidden && !media.matches;
     releaseEarlyPages();
     const selected=homepageArrivals(moving);
     if (early) selected.push(...earlyArrivals(moving));
     else if (moving) selected.push(...arrivals.filter(entry=>entry.page.route!=='/' && entry.page.revealed && presentation==='showcase' && hasSectionContent(entry.node)));
-    // Only something the user can see moving counts as activity for the idle
-    // walk; a re-render that changes nothing on screen must not hold it off.
-    if (selected.length) noteActivity();
     selected.forEach(entry => { entry.node.style.visibility='hidden';hidden.add(entry.node); });
     const current=version;
     if (!moving || !selected.length) { layout(moving).then(()=>{advancePresentation();checkCompletion();});return; }
@@ -650,34 +806,21 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     }
     if (count) page.fadeUntil=Math.max(page.fadeUntil,performance.now()+650);
   }
-  // A picture that has just landed gets a ring that fades out, and the camera
-  // moves to it when it landed off screen on the homepage (no more than once
-  // every few seconds, never while the user or the walk has the camera, and
-  // never after the walk has finished).
-  let lastImageGlide=0;
-  function spotlightImage(page,image) {
+  function spotlightImage(image) {
     const ring=image.animate([
       {boxShadow:'0 0 0 2px color-mix(in srgb,Highlight 45%,transparent)'},
       {boxShadow:'0 0 0 16px color-mix(in srgb,Highlight 0%,transparent)'}
     ],{duration:900,easing:'cubic-bezier(.22,1,.36,1)'});
     reveals.add(ring); ring.finished.catch(() => {}).then(() => reveals.delete(ring));
-    if (tour || toured || tourInterrupted || presenting || page.route!=='/' || page.position.hidden || !page.revealed) return;
-    const now=performance.now();
-    if (now-lastImageGlide<3500) return;
-    const rect=image.getBoundingClientRect(), room=viewport.clientHeight;
-    if (rect.top>=0 && rect.bottom<=room) return;
-    lastImageGlide=now;
-    const maxTop=Math.max(0,scene.offsetHeight-room);
-    glideTo(Math.min(maxTop,Math.max(0,viewport.scrollTop+rect.top-Math.max(0,(room-rect.height)/2))),800);
   }
   function markReady(id, entry, image) {
     if (disposed || resources.get(id)!==entry || entry.ready) return;
     entry.ready=true;
-    if (image) noteActivity();
     pages.forEach(page => {
       applyResources(page);
-      if (image && page.html.includes(id)) revealBackgrounds(page, entry.url);
+      if (!starter && image && page.html.includes(id)) revealBackgrounds(page, entry.url);
     });
+    if (starter) reframe();
     checkCompletion();
   }
   function addAssets(batch) {
@@ -687,7 +830,7 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     let incoming=0;
     const rejected=[];
     batch.forEach(asset => {
-      if (!asset || !/^[a-f0-9]{64}$/.test(asset.id) || !/^(?:image\/(?:png|jpeg|webp|gif|avif)|font\/woff2?)$/.test(asset.mimeType) || !(asset.bytes instanceof ArrayBuffer) || !asset.bytes.byteLength || asset.bytes.byteLength>8388608) return;
+      if (!asset || !/^[a-f0-9]{64}$/.test(asset.id) || !/^(?:image\/(?:png|jpeg|webp|gif|avif)|font\/(?:woff2?|ttf)|application\/vnd\.ms-opentype)$/.test(asset.mimeType) || !(asset.bytes instanceof ArrayBuffer) || !asset.bytes.byteLength || asset.bytes.byteLength>8388608) return;
       incoming+=asset.bytes.byteLength;
       if (resources.has(asset.id)) return;
       if (incoming>MAX_BYTES) { rejected.push(asset.id); return; }
@@ -717,7 +860,7 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     const budget=Math.max(0,completeAt+SETTLE_BUDGET-now);
     let index=0;
     pages.forEach(page => {
-      if (!page.meaningful || page.polished || page.polishing) return;
+      if (!page.meaningful || (starter && !page.revealed) || page.polished || page.polishing) return;
       // Failed images are settled; missing or still-decoding ones only delay the cue within the budget.
       const images=Array.from(page.root.querySelectorAll('img[data-preview-image]'));
       const unsettled=images.some(image=>!image.hasAttribute('data-preview-loaded') && !image.hasAttribute('data-preview-error'));
@@ -741,13 +884,19 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
       },Math.min(index++*90,180));
     });
   }
+  function pagesAreFinal() {
+    return finalPages!==null && finalPages.length>0 && !pending.size && pages.size===finalPages.length &&
+      finalPages.every(expected=>{
+        if (!expected || typeof expected.documentId!=='string') return false;
+        const page=pages.get(expected.route);
+        return page && page.meaningful && page.ready && page.epoch===expected.epoch && page.documentId===expected.documentId;
+      });
+  }
   function tourPage() {
     const home=pages.get('/');
     return home && home.meaningful && home.revealed && !home.position.hidden ? home : null;
   }
-  // One camera for the walk, image spotlights and chip taps; a user scroll
-  // (interruptCamera) takes it back until the host moves to the finishing phase.
-  // A cancelled glide still settles: flush() awaits it before the next flight.
+  // The tour and page chips share the camera. A manual scroll interrupts either one.
   let cameraFrame=0, cameraSettle=null;
   function cancelCamera() {
     if (cameraFrame) cancelAnimationFrame(cameraFrame);
@@ -825,15 +974,9 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     send('tour',{title:target.title.slice(0,100)});
     resumeTimer=setTimeout(()=>{ tourInterrupted=false; releaseFocus(); startTour(); },12000);
   }
-  function noteActivity() {
-    idleWalk=false;
-    clearTimeout(idleTimer);
-    if (tour && !finishing) stopTour();
-    if (active && !complete && !document.hidden) idleTimer=setTimeout(()=>{ idleWalk=true; startTour(); },IDLE_MS);
-  }
   function startTour() {
-    if (tour || toured || tourInterrupted || disposed || !(finishing || idleWalk) || complete || !active || document.hidden || media.matches || presenting) return;
-    if (!tourPage()) return;
+    if (tour || toured || tourInterrupted || disposed || complete || !active || document.hidden || media.matches || presenting) return;
+    if (presentation!=='showcase' || !pagesAreFinal() || !tourPage()) return;
     clearTimeout(resumeTimer); resumeTimer=null; focused=false;
     tour={timer:null,read:null,animation:null};
     scene.classList.add('is-touring');
@@ -843,13 +986,13 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     if (typeof data.active!=='boolean' || typeof data.generating!=='boolean' || typeof data.complete!=='boolean') return;
     const changed=active!==data.active || complete!==data.complete;
     active=data.active;complete=data.complete;
-    const wasFinishing=finishing; finishing=data.finishing===true; early=data.early===true;
-    if (complete || !active || (wasFinishing && !finishing)) stopTour();
+    const wasFinishing=finishing; finishing=data.finishing===true; early=data.early===true; starter=data.starter===true;
+    finalPages=Array.isArray(data.finalPages)?data.finalPages:null;
+    if (complete || !active || !pagesAreFinal()) stopTour();
     if (finishing && !wasFinishing) { tourInterrupted=false; reframe(); }
-    if (finishing && !complete && active) setTimeout(startTour,600);
-    if (!complete && active) noteActivity();
     if (!complete) completeAt=null;
     waitingText=typeof data.waiting==='string'?data.waiting.slice(0,180):'';
+    nextPageText=typeof data.nextPage==='string'?data.nextPage.slice(0,180):'';
     imageErrorText=typeof data.imageError==='string'?data.imageError.slice(0,180):'';
     if (changed || !active || complete) cancelMotion();
     pages.forEach(page=>{page.polishing=false;page.fadeTimer=null;});
@@ -861,15 +1004,41 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     const data=event.data;
     if (!data || data.v!==1 || data.channel!==channel || typeof data.type!=='string') return;
     if(data.type==='render') {
+      if (data.imageIds!==undefined && (!Array.isArray(data.imageIds) || data.imageIds.length>MAX_ASSETS ||
+        data.imageIds.some(id=>typeof id!=='string' || !/^[a-f0-9]{64}$/.test(id)))) return;
       if (typeof data.route!=='string' || data.route.length>200 || !/^\/[^\s?#\\]*$/.test(data.route) || typeof data.epoch!=='string' || !/^\d+:\d+$/.test(data.epoch) || !Number.isSafeInteger(data.revision) || data.revision<1 || typeof data.html!=='string' || !data.html.length || data.html.length>MAX_HTML || typeof data.title!=='string' || data.title.length>100 || (!pages.has(data.route) && !pending.has(data.route) && pages.size+pending.size>=24))return;
       const previous=pending.get(data.route)||pages.get(data.route);
-      if(previous){const a=previous.epoch.split(':').map(Number),b=data.epoch.split(':').map(Number);if(b[0]<a[0] || (b[0]===a[0] && b[1]<a[1]) || (data.epoch===previous.epoch && data.revision<=previous.revision))return;}
-      if(previous && data.epoch!==previous.epoch)cancelMotion();
+      if(previous?.epoch){
+        const a=previous.epoch.split(':').map(Number),b=data.epoch.split(':').map(Number);
+        if(b[0]<a[0] || (b[0]===a[0] && b[1]<a[1]) || (data.epoch===previous.epoch && data.revision<=previous.revision))return;
+        const continues=data.epoch===previous.epoch || isFinishOf(data.epoch,previous.epoch);
+        if(starter && continues && previous.ready && data.ready!==true)return;
+        if(!continues)cancelMotion();
+      }
       pending.set(data.route,data);if(!active || document.hidden){if(frame)cancelAnimationFrame(frame);frame=0;flush();}else if(!frame)frame=requestAnimationFrame(flush);
+    } else if (starter && data.type==='image-failed' && /^[a-f0-9]{64}$/.test(data.id)) {
+      failedImages.add(data.id);
+      reframe();
     } else if(data.type==='assets')addAssets(data.assets);
     else if(data.type==='config')config(data);
     else if(data.type==='focus' && typeof data.route==='string' && data.route.length<=200 && /^\/[^\s?#\\]*$/.test(data.route))focusPage(data.route);
-    else if(data.type==='routes' && Array.isArray(data.routes) && data.routes.length<=24){if(data.routes.some(route=>typeof route!=='string'||!/^\/[^\s?#\\]*$/.test(route)||route.length>200))return;const reordered=data.routes.join('\n')!==rosterOrder.join('\n');rosterOrder=data.routes.slice();const signature=data.routes.slice().sort().join('\n');if(signature===roster){if(early && reordered && !presenting)layout(false);return;}roster=signature;const removed=Array.from(pages.keys()).some(route=>!data.routes.includes(route));if(removed)cancelMotion();pages.forEach(page=>{if(!data.routes.includes(page.route))removePage(page);});pending.forEach((_,route)=>{if(!data.routes.includes(route))pending.delete(route);});if(pruneResources(true))pressure=false;emitStatus();if(!presenting)layout(false).then(()=>{advancePresentation();checkCompletion();});}
+    else if(data.type==='routes' && Array.isArray(data.routes) && data.routes.length<=24){
+      if(data.routes.some(route=>typeof route!=='string'||!/^\/[^\s?#\\]*$/.test(route)||route.length>200))return;
+      const routes=data.routes.slice();
+      // A starter's first preview can be an inner page, before the homepage has a document.
+      if(starter && routes.length && routes.length<24 && !routes.includes('/'))routes.unshift('/');
+      const reordered=routes.join('\n')!==rosterOrder.join('\n');
+      rosterOrder=routes;
+      const signature=routes.slice().sort().join('\n');
+      if(signature===roster){if(early && reordered && !presenting)layout(false);return;}
+      roster=signature;
+      if(Array.from(pages.keys()).some(route=>!routes.includes(route)))cancelMotion();
+      pages.forEach(page=>{if(!routes.includes(page.route))removePage(page);});
+      pending.forEach((_,route)=>{if(!routes.includes(route))pending.delete(route);});
+      if(pruneResources(true))pressure=false;
+      emitStatus();
+      if(!presenting)layout(false).then(()=>{advancePresentation();checkCompletion();});
+    }
   }
   function connect(event) {
     if(event.source!==parent || event.origin!==parentOrigin || !event.data || event.data.v!==1 || event.data.channel!==channel || event.data.type!=='connect' || event.ports.length!==1 || port)return;
@@ -890,10 +1059,10 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
   viewport.addEventListener('keydown',event=>{if(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End',' '].includes(event.key))interruptCamera();});
   window.addEventListener('message',connect);
   window.addEventListener('resize',reframe);
-  document.addEventListener('visibilitychange',()=>{cancelMotion();cancelReveals();stopTour();cancelCamera();pages.forEach(page=>{page.polishing=false;page.fadeTimer=null;});if(!document.hidden){flush();setTimeout(startTour,600);}});
-  media.addEventListener('change',()=>{cancelMotion();cancelReveals();stopTour();cancelCamera();pages.forEach(page=>{page.polishing=false;page.fadeTimer=null;});flush();setTimeout(startTour,600);});
+  document.addEventListener('visibilitychange',()=>{cancelMotion();cancelReveals();stopTour();cancelCamera();pages.forEach(page=>{page.polishing=false;page.fadeTimer=null;});if(!document.hidden)flush();});
+  media.addEventListener('change',()=>{cancelMotion();cancelReveals();stopTour();cancelCamera();pages.forEach(page=>{page.polishing=false;page.fadeTimer=null;});flush();});
   document.addEventListener('click',event=>event.preventDefault(),true);
   document.addEventListener('submit',event=>event.preventDefault(),true);
-  window.addEventListener('pagehide',()=>{disposed=true;stopTour();cancelCamera();clearTimeout(idleTimer);clearTimeout(resumeTimer);if(homeTimer!==null)clearTimeout(homeTimer);cancelMotion();cancelReveals();pages.forEach(page=>page.observer.disconnect());resources.forEach(asset=>URL.revokeObjectURL(asset.url));resources.clear();if(port)port.close();});
+  window.addEventListener('pagehide',()=>{disposed=true;stopTour();cancelCamera();clearTimeout(resumeTimer);if(homeTimer!==null)clearTimeout(homeTimer);cancelMotion();cancelReveals();pages.forEach(page=>page.observer.disconnect());resources.forEach(asset=>URL.revokeObjectURL(asset.url));resources.clear();if(port)port.close();});
 })();
 `;

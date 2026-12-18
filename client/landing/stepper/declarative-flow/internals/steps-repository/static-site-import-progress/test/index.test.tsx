@@ -181,7 +181,6 @@ describe( 'StaticSiteImportProgressStep', () => {
 	it( 'submits a finished move with the preview’s share link', () => {
 		const submit = renderFinishing( {
 			status: 'finished',
-			isPreview: true,
 			previewUrl: 'https://preview.wpcomstaging.com/?share=abc',
 		} );
 
@@ -195,7 +194,7 @@ describe( 'StaticSiteImportProgressStep', () => {
 	it( 'submits a finished move without a share link once waiting for one ends', () => {
 		vi.useFakeTimers();
 		try {
-			const submit = renderFinishing( { status: 'finished', isPreview: true } );
+			const submit = renderFinishing( { status: 'finished' } );
 			expect( submit ).not.toHaveBeenCalled();
 
 			act( () => vi.advanceTimersByTime( 30000 ) );
@@ -209,7 +208,7 @@ describe( 'StaticSiteImportProgressStep', () => {
 
 	it( 'waits on a move that had finished before the step opened, until the customer continues', async () => {
 		const previewUrl = 'https://preview.wpcomstaging.com/?share=abc';
-		const submit = render( { status: 'finished', isPreview: true, previewUrl } );
+		const submit = render( { status: 'finished', previewUrl } );
 
 		expect( submit ).not.toHaveBeenCalled();
 

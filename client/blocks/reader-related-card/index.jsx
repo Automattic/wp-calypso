@@ -9,10 +9,8 @@ import ReaderFeaturedVideo from 'calypso/blocks/reader-featured-video';
 import ReaderPostOptionsMenu from 'calypso/blocks/reader-post-options-menu';
 import ReaderSuggestedFollowsDialog from 'calypso/blocks/reader-suggested-follows/dialog';
 import { SiteIcon } from 'calypso/blocks/site-icon';
-import { areEqualIgnoringWhitespaceAndCase } from 'calypso/lib/string';
 import { useSite } from 'calypso/reader/data/site';
-import { getSiteDomain } from 'calypso/reader/get-helpers';
-import { isAuthorNameBlocked } from 'calypso/reader/lib/author-name-blocklist';
+import { getBylineNames } from 'calypso/reader/get-helpers';
 import { getPostUrl, getStreamUrl } from 'calypso/reader/route';
 
 const noop = () => {};
@@ -21,17 +19,11 @@ function AuthorAndSiteFollow( { post, site, onSiteClick, followSource, onFollowT
 	const siteUrl = getStreamUrl( post.feed_ID, post.site_ID );
 	const siteName = ( site && site.title ) || post.site_name;
 	const author = post.author;
-	const namesMatch =
-		!! author?.name &&
-		areEqualIgnoringWhitespaceAndCase( String( siteName ), String( author.name ) );
-	const siteDomain =
-		namesMatch && author.wpcom_login && ! isAuthorNameBlocked( author.name )
-			? getSiteDomain( { site: { URL: post.site_URL } } )
-			: undefined;
-	const showSiteDomain =
-		!! siteDomain && siteDomain.toLowerCase() !== author.name.trim().toLowerCase();
-	const showAuthorLink = !! author?.name && ( ! namesMatch || showSiteDomain );
-	const siteLinkLabel = showSiteDomain ? siteDomain : siteName;
+	const { showAuthor, siteLabel } = getBylineNames( {
+		author,
+		siteName,
+		siteUrl: post.site_URL,
+	} );
 
 	return (
 		<div className="reader-related-card__meta">
@@ -44,10 +36,10 @@ function AuthorAndSiteFollow( { post, site, onSiteClick, followSource, onFollowT
 			<div className="reader-related-card__byline">
 				<span className="reader-related-card__byline-site">
 					<a href={ siteUrl } onClick={ onSiteClick } className="reader-related-card__link">
-						{ siteLinkLabel }
+						{ siteLabel }
 					</a>
 				</span>
-				{ showAuthorLink && (
+				{ showAuthor && (
 					<span className="reader-related-card__byline-author">
 						<ReaderAuthorLink
 							author={ post.author }

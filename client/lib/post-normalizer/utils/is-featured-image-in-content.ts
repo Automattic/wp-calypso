@@ -2,7 +2,7 @@ import { getUrlParts } from '@automattic/calypso-url';
 import { isPhotonHost } from 'calypso/lib/post-normalizer/utils/is-photon-host';
 import { isUrlLikelyAnImage } from 'calypso/lib/post-normalizer/utils/is-url-likely-an-image';
 
-interface ImageSource {
+export interface ImageSource {
 	src: string;
 	originalSrc?: string;
 }
@@ -26,6 +26,20 @@ function getPathname( uri: string ): string {
 	return path.replace( WP_IMAGE_VARIANT_SUFFIX, '' );
 }
 
+/** Whether a content image is the image at the URL, or a copy of it in another size or on another host. */
+export function isSameImage( uri: string, { src, originalSrc }: ImageSource ): boolean {
+	if ( src === uri || originalSrc === uri ) {
+		return true;
+	}
+	// Other image URLs may only differ in their query string.
+	if ( ! isUrlLikelyAnImage( uri ) ) {
+		return false;
+	}
+
+	const path = getPathname( uri );
+	return getPathname( src ) === path || ( !! originalSrc && getPathname( originalSrc ) === path );
+}
+
 /** Returns the one-based position of the matching image in the content, or false. */
 export function isFeaturedImageInContent( post: PostWithImages ): false | number {
 	const featured = post.featured_image || post.post_thumbnail?.URL;
@@ -33,16 +47,11 @@ export function isFeaturedImageInContent( post: PostWithImages ): false | number
 		return false;
 	}
 
-	const featuredPath = getPathname( featured );
 	// Only content_media retains the original upload URL. The images list starts with the thumbnail.
 	const images =
 		post.content_media?.filter( ( media ) => media.mediaType === 'image' ) ??
 		post.images?.slice( 1 ) ??
 		[];
-	const index = images.findIndex(
-		( { src, originalSrc } ) =>
-			getPathname( src ) === featuredPath ||
-			( originalSrc && getPathname( originalSrc ) === featuredPath )
-	);
+	const index = images.findIndex( ( image ) => isSameImage( featured, image ) );
 	return index === -1 ? false : index + 1;
 }

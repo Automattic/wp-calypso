@@ -4,7 +4,7 @@
 
 import { agencyQuery } from '@automattic/api-queries';
 import nock from 'nock';
-import { AgencyAccountMismatchError } from '../../../agency/lib/signup-redirect-loop';
+import { AgencyAccountMismatchError } from '../../../agency/account-mismatch/utils';
 import { queryClient } from '../../../test-utils';
 import { a4aLink } from '../../../utils/link';
 import { rootRoute } from '../root';

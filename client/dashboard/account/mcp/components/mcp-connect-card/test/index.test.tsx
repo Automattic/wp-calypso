@@ -49,7 +49,7 @@ describe( '<McpConnectCard />', () => {
 
 		expect( screen.getByRole( 'link', { name: 'Cursor' } ) ).toHaveAttribute(
 			'href',
-			'https://cursor.com/marketplace/wordpress'
+			'https://cursor.com/marketplace/wordpress/wordpress-com'
 		);
 	} );
 

@@ -1,5 +1,5 @@
-import { __experimentalHStack as HStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import type { ReactNode } from 'react';
 
 export default function NewTabLabel( {
@@ -10,9 +10,9 @@ export default function NewTabLabel( {
 	justify?: 'center' | 'flex-start';
 } ) {
 	return (
-		<HStack as="span" spacing={ 1 } justify={ justify } expanded={ false }>
+		<Stack gap="xs" align="center" justify={ justify } render={ <span /> }>
 			<span>{ children }</span>
 			<span aria-label={ __( '(opens in a new tab)' ) }>&#8599;</span>
-		</HStack>
+		</Stack>
 	);
 }

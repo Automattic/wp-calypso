@@ -53,7 +53,7 @@
 	"dependencies": {
 		"@babel/runtime": "^8.1.5",
 		"debug": "^4.4.3",
-		"qs": "^6.17.1"
+		"qs": "^6.17.2"
 	},
 	"devDependencies": {
 		"@automattic/calypso-build": "workspace:^",

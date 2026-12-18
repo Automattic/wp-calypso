@@ -5,11 +5,14 @@ import { LayoutWithGuidedTour as Layout } from 'calypso/a8c-for-agencies/compone
 import LayoutTop from 'calypso/a8c-for-agencies/components/layout/layout-with-payment-notification';
 import MobileSidebarNavigation from 'calypso/a8c-for-agencies/components/sidebar/mobile-sidebar-navigation';
 import { A4A_AGENCY_TIER_LINK } from 'calypso/a8c-for-agencies/components/sidebar-menu/lib/constants';
-import { getFeatureDescription, getFeatureName } from 'calypso/dashboard/agency/amplify/constants';
-import AmplifyContent from 'calypso/dashboard/agency/amplify/content';
-import AmplifyHeaderActions from 'calypso/dashboard/agency/amplify/header-actions';
-import { AmplifyApprovalNotice } from 'calypso/dashboard/agency/amplify/usage-meter';
-import { useAmplifyPage } from 'calypso/dashboard/agency/amplify/use-amplify-page';
+import AmplifyHeaderActions from 'calypso/dashboard/agency/prospect-reports/components/header-actions';
+import AmplifyContent from 'calypso/dashboard/agency/prospect-reports/components/prospect-reports-content';
+import { AmplifyApprovalNotice } from 'calypso/dashboard/agency/prospect-reports/components/usage-meter';
+import {
+	getFeatureDescription,
+	getFeatureName,
+} from 'calypso/dashboard/agency/prospect-reports/constants';
+import { useAmplifyPage } from 'calypso/dashboard/agency/prospect-reports/hooks/use-amplify-page';
 import { AnalyticsProvider } from 'calypso/dashboard/app/analytics';
 import { AuthProvider } from 'calypso/dashboard/app/auth';
 import Snackbars from 'calypso/dashboard/app/snackbars';
@@ -20,7 +23,7 @@ import LayoutHeader, {
 	LayoutHeaderActions as Actions,
 } from 'calypso/layout/hosting-dashboard/header';
 import { useAnalyticsClient } from 'calypso/sites/v2/hooks/use-analytics-client';
-import type { AmplifyNewReportRequest } from 'calypso/dashboard/agency/amplify/types';
+import type { AmplifyNewReportRequest } from 'calypso/dashboard/agency/prospect-reports/types';
 
 import './style.scss';
 

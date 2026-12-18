@@ -23,7 +23,12 @@ import {
 	stateList,
 } from './index';
 import type { Site, User } from '@automattic/api-core';
-import type { CartKey, SetCart, ResponseCart } from '@automattic/shopping-cart';
+import type {
+	CartKey,
+	SetCart,
+	ResponseCart,
+	ShoppingCartManagerClient,
+} from '@automattic/shopping-cart';
 import type { CheckoutNotices } from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
 
 function seedTestSite( client: QueryClient, site?: Partial< Site > ) {
@@ -57,6 +62,7 @@ export function MockCheckout( {
 	cartChanges,
 	additionalProps,
 	setCart,
+	managerClient: existingManagerClient,
 	useUndefinedSiteId,
 	site,
 	cartKey = siteId,
@@ -67,6 +73,8 @@ export function MockCheckout( {
 	cartChanges?: Partial< ResponseCart >;
 	additionalProps?: Partial< PropsOf< typeof CheckoutMain > >;
 	setCart?: SetCart;
+	/** Carts from before checkout opened, in place of `initialCart` and `setCart`. */
+	managerClient?: ShoppingCartManagerClient;
 	useUndefinedSiteId?: boolean;
 	site?: Partial< Site >;
 	cartKey?: CartKey;
@@ -82,10 +90,12 @@ export function MockCheckout( {
 		currency: initialCart.currency,
 		locale: initialCart.locale,
 	} );
-	const managerClient = createShoppingCartManagerClient( {
-		getCart: mockGetCartEndpointWith( { ...initialCart, ...( cartChanges ?? {} ) } ),
-		setCart: setCart || mockSetCartEndpoint,
-	} );
+	const managerClient =
+		existingManagerClient ??
+		createShoppingCartManagerClient( {
+			getCart: mockGetCartEndpointWith( { ...initialCart, ...( cartChanges ?? {} ) } ),
+			setCart: setCart || mockSetCartEndpoint,
+		} );
 
 	return (
 		<ReduxProvider store={ reduxStore }>

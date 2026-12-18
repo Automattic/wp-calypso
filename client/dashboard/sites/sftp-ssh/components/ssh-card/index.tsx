@@ -44,7 +44,6 @@ import ClipboardInputControl from '../../../../components/clipboard-input-contro
 import InlineSupportLink from '../../../../components/inline-support-link';
 import RouterLinkButton from '../../../../components/router-link-button';
 import { SectionHeader } from '../../../../components/section-header';
-import { isDashboardBackport } from '../../../../utils/is-dashboard-backport';
 import { reauthRequiredLink } from '../../../../utils/link';
 import type { SftpUser, SiteSshKey, UserSshKey } from '@automattic/api-core';
 import type { DataFormControlProps, Field } from '@wordpress/dataviews';
@@ -121,17 +120,9 @@ const SshKeyCard = ( {
 const AddSshKeyButton = () => {
 	const { supports } = useAppContext();
 
-	if ( isDashboardBackport() ) {
-		return (
-			<Button variant="secondary" target="_blank" href="/me/security/ssh-key" rel="noreferrer">
-				{ __( 'Add new SSH key ↗' ) }
-			</Button>
-		);
-	}
-
 	// The SSH key settings page only exists in dashboards that register the
 	// `/me/security` routes.
-	if ( ! ( supports.me && supports.me.security ) ) {
+	if ( ! supports.me ) {
 		return null;
 	}
 

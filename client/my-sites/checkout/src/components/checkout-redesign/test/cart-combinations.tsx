@@ -455,6 +455,22 @@ describe( 'Cart cards when the plan’s free year moves to another domain', () =
 		] );
 	} );
 
+	it( 'prices each length in full on a monthly plan, which has no free domain', async () => {
+		renderCards(
+			[
+				{ ...plan( 'first-example.com' ), months_per_bill_period: 1 },
+				domain( 'first-example.com', 2, 2600, 2600, false ),
+			],
+			undefined,
+			vi.fn()
+		);
+		expect( optionNames( await menuFor( 'first-example.com' ) ) ).toEqual( [
+			'One year, $13',
+			'Two years, $26',
+			'Hundred years, $2,000',
+		] );
+	} );
+
 	// Recorded from the cart, with a $13 domain and a $21 one on a first-year
 	// sale: two years of the second makes it the dearest, so the free year moves
 	// to it and the first domain is charged in full.
@@ -557,4 +573,32 @@ describe( 'The domain search in the cart cards', () => {
 			expect( screen.queryByText( /Domain search/ ) ).not.toBeInTheDocument();
 		}
 	);
+} );
+
+describe( 'Cart cards with domains and no plan', () => {
+	beforeEach( () => {
+		host.cartKey = 'no-site';
+		host.variant = 'single_page_signup_domains';
+	} );
+
+	afterEach( () => {
+		host.cartKey = 13579;
+		host.variant = 'control';
+	} );
+
+	it.each( [
+		[ [ domainProduct ], 'Your domain' ],
+		[ [ domainProduct, { ...domainProduct, meta: 'bar.cash' } ], 'Your domains' ],
+	] )( 'lists them with the search and never mentions a plan', async ( products, heading ) => {
+		renderCards( products );
+
+		expect( await screen.findByRole( 'heading', { name: heading } ) ).toBeVisible();
+		for ( const { meta } of products ) {
+			const item = await itemOf( meta );
+			expect( within( item ).getByText( /Renews at/ ) ).toBeVisible();
+			expect( within( item ).getByRole( 'button', { name: /Remove/ } ) ).toBeVisible();
+		}
+		expect( screen.getByText( 'Domain search for no site' ) ).toBeVisible();
+		expect( screen.queryByText( /plan|optional/i ) ).not.toBeInTheDocument();
+	} );
 } );

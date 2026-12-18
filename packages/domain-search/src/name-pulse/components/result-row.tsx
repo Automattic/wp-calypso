@@ -1,12 +1,11 @@
 import { useIsMutating, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Tooltip, __experimentalText as Text } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
-import { createInterpolateElement } from '@wordpress/element';
 import { sprintf } from '@wordpress/i18n';
 import { arrowRight, caution, cart as cartIcon, plus } from '@wordpress/icons';
 import { useI18n } from '@wordpress/react-i18n';
 import clsx from 'clsx';
-import { useEffect, useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo } from 'react';
 import { DomainPriceRule } from '../../hooks/use-suggestion';
 import { useDomainSearch } from '../../page/context';
 import { DomainSearchTrademarkClaimsModal } from '../../ui';
@@ -67,27 +66,17 @@ const Price = ( {
 		? formatNamePulsePrice( 0, currencyCode )
 		: getNamePulseSalePrice( result );
 	const isSale = !! salePrice;
-	let renewal: ReactNode = null;
+	const renewal =
+		isSale && result.renew_cost
+			? sprintf(
+					// translators: %(price)s is the domain renewal price.
+					__( '%(price)s/year renewal' ),
+					{ price: result.renew_cost }
+				)
+			: null;
 
-	if ( isFreeForFirstYear && result.renew_cost ) {
-		renewal = createInterpolateElement(
-			sprintf(
-				// translators: %(price)s is the price of the domain.
-				__( 'For first year. <span>%(price)s/year renewal.</span>' ),
-				{ price: result.renew_cost }
-			),
-			{ span: <span className="name-pulse-row__renewal-price" /> }
-		);
-	} else if ( isSale && ! isFreeForFirstYear ) {
-		renewal = sprintf(
-			// translators: %(price)s is the domain renewal price.
-			__( '%(price)s/year renewal' ),
-			{ price: yearlyPrice }
-		);
-	}
-
-	// A card has room for the whole offer on one line: the regular price struck
-	// through, the sale price, and the renewal price after it.
+	// A card shows the whole offer on one line when it fits: the regular price
+	// struck through, the sale price, and the renewal price after it.
 	if ( variant === 'card' ) {
 		return (
 			<span className="name-pulse-row__price name-pulse-row__price--card">
@@ -103,13 +92,11 @@ const Price = ( {
 				>
 					{ salePrice ?? yearlyPrice }
 				</Text>
-				{ ! isFreeForFirstYear && (
-					<Text size={ 11 } lineHeight="20px">
-						{ isSale ? __( '/first year' ) : __( '/year' ) }
-					</Text>
-				) }
+				<Text size={ 11 } lineHeight="20px">
+					{ isSale ? __( '/first year' ) : __( '/year' ) }
+				</Text>
 				{ renewal && (
-					<Text size={ 11 } lineHeight="20px" variant="muted">
+					<Text className="name-pulse-row__renewal" size={ 11 } lineHeight="20px" variant="muted">
 						{ renewal }
 					</Text>
 				) }
@@ -131,11 +118,9 @@ const Price = ( {
 				>
 					{ salePrice ?? yearlyPrice }
 				</Text>
-				{ ! isFreeForFirstYear && (
-					<Text size={ 12 } variant="muted">
-						{ isSale ? __( '/first year' ) : __( '/year' ) }
-					</Text>
-				) }
+				<Text size={ 12 } variant="muted">
+					{ isSale ? __( '/first year' ) : __( '/year' ) }
+				</Text>
 			</span>
 			{ renewal && (
 				<Text size={ 12 } variant="muted">

@@ -34,7 +34,7 @@ const parseNavigableURL = ( value ) => {
  * It actually waits for a message from within the iFrame.
  * The message will contain the actual height of the iFrame.
  * @param {Element} contentWrapper The content wrapper element.
- * @returns {Function} Remove event listener callback.
+ * @returns {() => void} Remove event listener callback.
  */
 const WPiFrameResize = ( contentWrapper ) => {
 	const receiveEmbedMessage = function ( e ) {

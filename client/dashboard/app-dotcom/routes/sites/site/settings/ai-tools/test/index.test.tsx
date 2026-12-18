@@ -22,6 +22,7 @@ import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../../../app/context';
 import { AGENT_DISCOVERY_EXPERIMENT } from '../../../../../../../sites/ai-tools/hooks/use-is-agent-discovery-treatment';
 import { assignAgentDiscovery } from '../../../../../../../sites/ai-tools/test/assign-agent-discovery';
 import { render, queryClient } from '../../../../../../../test-utils';
+import { dashboardLink } from '../../../../../../../utils/link';
 import type { Site, UserSettings } from '@automattic/api-core';
 
 const site = {
@@ -836,8 +837,11 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 	} );
 
 	describe( 'in the agent discovery experiment', () => {
-		afterEach( () => {
+		beforeEach( () => {
 			window.localStorage.clear();
+		} );
+
+		afterEach( () => {
 			vi.restoreAllMocks();
 		} );
 
@@ -882,7 +886,7 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 				'https://email-assistant.wordpress.com/wp-admin/site-editor.php?canvas=edit&easy-mode=true&ai-open=true'
 			);
 			expect( url.searchParams.get( 'cancel_to' ) ).toBe(
-				`/sites/${ freeSimpleSite.slug }/settings/ai-tools`
+				dashboardLink( `/sites/${ freeSimpleSite.slug }/settings/ai-tools` )
 			);
 			for ( const eventName of [
 				'calypso_dashboard_upsell_impression',

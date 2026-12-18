@@ -67,14 +67,17 @@ const findSnackbarTexts = async () =>
 const stubNavigation = () => vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 
 describe( '<ClaudeLogin>', () => {
+	beforeEach( () => {
+		window.sessionStorage.clear();
+		window.localStorage.clear();
+	} );
+
 	afterEach( () => {
 		vi.restoreAllMocks();
 		act( () => {
 			dispatch( noticesStore ).removeAllNotices( 'snackbar' );
 		} );
 		window.history.pushState( {}, '', '/' );
-		window.sessionStorage.clear();
-		window.localStorage.clear();
 	} );
 
 	test( 'starts the Claude connect flow with the page URL as redirect_uri', async () => {

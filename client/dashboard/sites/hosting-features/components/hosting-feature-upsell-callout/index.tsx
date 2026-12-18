@@ -70,7 +70,7 @@ export default function UpsellCallout( {
 	const upsellPlanRequirement = upsellPlanRequirementProp ?? getDefaultPlanRequirement( feature );
 
 	const handleUpsellClick = () => {
-		const backUrl = redirectToDashboardLink( { supportBackport: true } );
+		const backUrl = redirectToDashboardLink();
 
 		browserLocation.assign(
 			addQueryArgs( wpcomLink( '/setup/plan-upgrade/' ), {

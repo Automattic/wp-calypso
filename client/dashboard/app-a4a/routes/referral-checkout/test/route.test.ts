@@ -10,8 +10,8 @@ import {
 	renderRoute,
 	testAgency,
 } from '../../../../test-utils/render-route';
-import '../../../../agency/marketplace/referral-checkout';
-import '../../../../agency/layout';
+import '..';
+import '../../layout';
 import type { AgencyProductFamily } from '@automattic/api-core';
 
 describe( '/referral-checkout', () => {

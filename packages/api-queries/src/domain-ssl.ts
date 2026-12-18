@@ -1,4 +1,9 @@
-import { fetchSslDetails, isWpError, provisionSslCertificate } from '@automattic/api-core';
+import {
+	autoProvisionSslCertificate,
+	fetchSslDetails,
+	isWpError,
+	provisionSslCertificate,
+} from '@automattic/api-core';
 import { mutationOptions, queryOptions } from '@tanstack/react-query';
 import { domainQuery } from './domain';
 import { queryClient } from './query-client';
@@ -34,6 +39,27 @@ export const provisionSslCertificateMutation = ( domainName: string ) =>
 		meta: { statId: 'domain-ssl-provision' },
 		mutationFn: () => provisionSslCertificate( domainName ),
 		onSettled: () => {
+			queryClient.invalidateQueries( sslDetailsQuery( domainName ) );
+			queryClient.invalidateQueries( { ...domainQuery( domainName ), exact: true } );
+		},
+	} );
+
+export const autoProvisionSslCertificateMutation = ( domainName: string ) =>
+	mutationOptions( {
+		meta: { statId: 'domain-ssl-auto-provision' },
+		mutationFn: () => autoProvisionSslCertificate( domainName ),
+		onSettled: ( result ) => {
+			// The other statuses leave the certificate as it was. A failed order can still move it
+			// between pending and failed, and a request error doesn't say whether an order ran.
+			// `not_needed` means a certificate exists, so the pending or failed state is stale.
+			if (
+				result &&
+				result.status !== 'not_needed' &&
+				result.status !== 'certificate_provisioned' &&
+				result.status !== 'provision_failed'
+			) {
+				return;
+			}
 			queryClient.invalidateQueries( sslDetailsQuery( domainName ) );
 			queryClient.invalidateQueries( { ...domainQuery( domainName ), exact: true } );
 		},

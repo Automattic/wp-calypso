@@ -12,6 +12,9 @@ Runs the entire Calypso, including the multi-site dashboard. These URLs are serv
 - `my.localhost:3000`
   - The main dashboard app.
   - It corresponds to `my.wordpress.com` in production.
+- `my.a4a.localhost:3000`
+  - The A4A dashboard app.
+  - It corresponds to `agencies-beta.automattic.com` in production.
 
 ## `yarn start-dashboard`
 

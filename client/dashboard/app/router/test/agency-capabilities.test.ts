@@ -2,14 +2,14 @@
  * @vitest-environment jsdom
  */
 
+import { payoutSettingsRoute } from '../../../app-a4a/routes/payout-settings/route';
+import { referralsRoute } from '../../../app-a4a/routes/referrals/route';
 import {
-	createAgencyRoutes,
-	earnPayoutSettingsRoute,
-	earnReferralsRoute,
-	earnSectionRoutes,
 	isAllowedByCapabilities,
 	isRouteAllowedByCapabilities,
-} from '../agency';
+} from '../../../app-a4a/routes/route';
+import { createAgencyRoutes } from '../../../app-a4a/routes/tree';
+import { getEarnSectionRoutes } from '../../responsive-sidebar/agency';
 import type { StaticDataRouteOption } from '@tanstack/react-router';
 
 type RouteNode = {
@@ -99,15 +99,15 @@ describe( 'createAgencyRoutes capability coverage', () => {
 	} );
 } );
 
-describe( 'earnSectionRoutes', () => {
+describe( 'getEarnSectionRoutes', () => {
 	const firstAllowed = ( capabilities: string[] ) =>
-		earnSectionRoutes.find( ( route ) => isRouteAllowedByCapabilities( route, capabilities ) );
+		getEarnSectionRoutes().find( ( route ) => isRouteAllowedByCapabilities( route, capabilities ) );
 
 	test( 'sends referral users to Referrals', () => {
-		expect( firstAllowed( [ 'a4a_read_referrals' ] ) ).toBe( earnReferralsRoute );
+		expect( firstAllowed( [ 'a4a_read_referrals' ] ) ).toBe( referralsRoute );
 	} );
 
 	test( 'lets migrations-only users reach Payout settings', () => {
-		expect( firstAllowed( [ 'a4a_read_migrations' ] ) ).toBe( earnPayoutSettingsRoute );
+		expect( firstAllowed( [ 'a4a_read_migrations' ] ) ).toBe( payoutSettingsRoute );
 	} );
 } );

@@ -87,6 +87,21 @@ describe( 'useCheckoutRedesignVariant', () => {
 		expect( result.current.variant ).toBe( 'control' );
 		expect( askedExPlat() ).toBe( false );
 	} );
+	it.each( [ true, false ] )(
+		'keeps domain signup out of ExPlat with its flag enabled = %s',
+		( enabled ) => {
+			mockIsEnabled.mockImplementation(
+				( flag ) => flag === 'checkout/single-page-signup-domains' && enabled
+			);
+			const { result } = renderVariant( {
+				isEligibilityLoading: false,
+				isEligible: true,
+				preview: { variant: 'single_page_signup_domains', includeGiftsAndRenewals: false },
+			} );
+			expect( result.current.variant ).toBe( enabled ? 'single_page_signup_domains' : 'control' );
+			expect( askedExPlat() ).toBe( false );
+		}
+	);
 	it( 'waits for the cart and site before deciding, without asking ExPlat', () => {
 		const { result } = renderVariant( { isEligibilityLoading: true, isEligible: true } );
 		expect( result.current.source ).toBe( 'pending' );

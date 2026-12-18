@@ -1,4 +1,4 @@
-import { isSpacefastPromoEnabled } from '../spacefast/constants';
+import { isSpacefastPromoEnabled } from '../../spacefast/constants';
 import SpacefastSidebarPromo from './spacefast';
 import WordPressMcpSidebarPromo from './wordpress-mcp';
 import type { SidebarPromoTone } from './sidebar-promo-card';

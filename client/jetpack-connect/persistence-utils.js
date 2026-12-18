@@ -51,6 +51,8 @@ const getAuthApprovalCookieName = () =>
 const getAuthApprovalValue = ( clientId, state, username ) =>
 	`${ clientId }:${ state }:${ username }`;
 
+const AUTH_APPROVAL_CONFIRMED_SUFFIX = ':confirmed';
+
 // Lax rather than Strict: this cookie is only read by Calypso's own JavaScript, and
 // some browsers hide Strict cookies from `document.cookie` on a page reached by a
 // cross-site redirect, which is how the remote site sends the user back.
@@ -66,21 +68,48 @@ const getAuthApprovalCookieOptions = ( maxAge ) => ( {
  * to the WordPress.com account `username`, so the authorize page can continue without
  * asking again when the user returns to it, e.g. after signup or re-issuing an expired secret.
  *
+ * `accountConfirmed` records that the user also confirmed this is their WordPress.com
+ * account, so the later authorize request can send `account_confirmed`.
+ *
  * Only call this from a user action in Calypso, never from URL values: anything a
  * link can set must not skip the Approve screen.
  * @param {number} clientId The remote site's WordPress.com blog ID.
  * @param {string} state    The remote site's local user ID, from the authorize URL.
  * @param {string} username The WordPress.com username that approved.
+ * @param {boolean} [accountConfirmed] Whether the user confirmed the WordPress.com account.
  */
-export const persistAuthApproval = ( clientId, state, username ) => {
+export const persistAuthApproval = ( clientId, state, username, accountConfirmed = false ) => {
 	if ( ! clientId || ! state || ! username ) {
 		return;
 	}
 	document.cookie = cookie.serialize(
 		getAuthApprovalCookieName(),
-		getAuthApprovalValue( clientId, state, username ),
+		getAuthApprovalValue( clientId, state, username ) +
+			( accountConfirmed ? AUTH_APPROVAL_CONFIRMED_SUFFIX : '' ),
 		getAuthApprovalCookieOptions( AUTH_APPROVAL_TTL_SECONDS )
 	);
+};
+
+/**
+ * The approval the current WordPress.com user recorded for this site and local user, if any.
+ * @param {number} clientId The remote site's WordPress.com blog ID.
+ * @param {string} state    The remote site's local user ID, from the authorize URL.
+ * @param {string} username The current WordPress.com username.
+ * @returns {?{accountConfirmed: boolean}} The approval, or null if none matches.
+ */
+export const getPersistedAuthApproval = ( clientId, state, username ) => {
+	if ( ! clientId || ! state || ! username ) {
+		return null;
+	}
+	const value = cookie.parse( document.cookie )[ getAuthApprovalCookieName() ];
+	const expected = getAuthApprovalValue( clientId, state, username );
+	if ( value === expected ) {
+		return { accountConfirmed: false };
+	}
+	if ( value === expected + AUTH_APPROVAL_CONFIRMED_SUFFIX ) {
+		return { accountConfirmed: true };
+	}
+	return null;
 };
 
 /**
@@ -90,15 +119,8 @@ export const persistAuthApproval = ( clientId, state, username ) => {
  * @param {string} username The current WordPress.com username.
  * @returns {boolean} True if a matching approval was recorded.
  */
-export const isAuthApprovalPersisted = ( clientId, state, username ) => {
-	if ( ! clientId || ! state || ! username ) {
-		return false;
-	}
-	const cookies = cookie.parse( document.cookie );
-	return (
-		cookies[ getAuthApprovalCookieName() ] === getAuthApprovalValue( clientId, state, username )
-	);
-};
+export const isAuthApprovalPersisted = ( clientId, state, username ) =>
+	null !== getPersistedAuthApproval( clientId, state, username );
 
 /**
  * Removes the approval recorded by `persistAuthApproval()`, once it has been used.

@@ -63,6 +63,7 @@ import { decodeEntities } from 'calypso/lib/formatting';
 import { PerformanceTrackerStop } from 'calypso/lib/performance-tracking';
 import ActivationModal from 'calypso/my-sites/themes/activation-modal';
 import {
+	canTryTheme,
 	localizeThemesPath,
 	shouldEnableThemesColorScheme,
 	shouldSelectSite,
@@ -1333,6 +1334,14 @@ class ThemeSheet extends Component {
 				}
 				<ThemeSiteSelectorModal
 					isOpen={ this.state.isSiteSelectorModalVisible }
+					newSiteTheme={
+						! this.props.retired && canTryTheme( this.props.stylesheet, this.props.themeTier?.slug )
+							? this.props.themeId
+							: undefined
+					}
+					newSiteThemeName={ this.props.name }
+					newSiteStyleVariation={ this.getSelectedStyleVariation()?.slug }
+					onTrack={ this.props.recordTracksEvent }
 					onClose={ ( args ) => {
 						this.setState( { isSiteSelectorModalVisible: false } );
 

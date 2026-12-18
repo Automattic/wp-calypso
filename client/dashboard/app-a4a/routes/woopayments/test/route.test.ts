@@ -8,8 +8,8 @@ import {
 	mockLicenses,
 	renderRoute,
 } from '../../../../test-utils/render-route';
-import '../../../../agency/earn/woopayments';
-import '../../../../agency/layout';
+import '..';
+import '../../layout';
 
 describe( '/woopayments', () => {
 	test( 'renders', async () => {

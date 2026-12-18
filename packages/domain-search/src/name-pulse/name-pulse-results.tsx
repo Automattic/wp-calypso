@@ -36,6 +36,7 @@ export const NamePulseResults = () => {
 		notice,
 		exactMatch,
 		bundleAnchors,
+		listedNames,
 		exactList,
 		keywordResults,
 		creativeResults,
@@ -48,11 +49,15 @@ export const NamePulseResults = () => {
 		isLoadingTop,
 		isLoadingKeyword,
 		isLoadingCreative,
-		revealExact,
+		checkVisibleExact,
 		settledQuery,
 	} = search;
 	const resultSet = useNamePulseSearchTracking( search );
-	const { bundle, isLoading: isLoadingBundle } = useNamePulseBundle( bundleAnchors );
+	const { bundle, isLoading: isLoadingBundle } = useNamePulseBundle( {
+		anchors: bundleAnchors,
+		query: settledQuery,
+		listedNames,
+	} );
 	const skipSuggestion = skippable && ! isFqdnQuery( settledQuery ) && (
 		<NamePulseSkipSuggestion query={ settledQuery } />
 	);
@@ -168,7 +173,7 @@ export const NamePulseResults = () => {
 							results={ exactList }
 							isLoading={ isLoadingTlds }
 							showMoreLabel={ __( 'Show more exact matches' ) }
-							onReveal={ revealExact }
+							onVisibleChange={ checkVisibleExact }
 						/>
 					) }
 					{ layout.suggestions.show && (

@@ -26,7 +26,7 @@ export type SiteGenerationStep = {
 };
 
 export type SiteGenerationFailureReason =
-	'missing-parameters' | 'timed-out' | 'build-failed' | 'editor-unavailable';
+	'missing-parameters' | 'timed-out' | 'build-failed' | 'editor-unavailable' | 'home-unavailable';
 
 export type SiteGenerationState = {
 	status: 'working' | 'failed';
@@ -49,7 +49,8 @@ const DSL_GENERATION_TIMEOUT_MS = 5 * 60 * 1000;
 const STEP_TIMER_STORAGE_PREFIX = 'site-generation-step-timer-v1';
 
 type GenerationFailure =
-	{ reason: 'timed-out' | 'editor-unavailable' } | { reason: 'build-failed'; ui: BuildWowUi };
+	| { reason: 'timed-out' | 'editor-unavailable' | 'home-unavailable' }
+	| { reason: 'build-failed'; ui: BuildWowUi };
 
 function getStoredObservedAt(
 	siteIdentifier: string,
@@ -57,17 +58,30 @@ function getStoredObservedAt(
 	firstObservedAt: number,
 	now: number
 ): number {
-	const storageKey = `${ STEP_TIMER_STORAGE_PREFIX }:${ siteIdentifier }`;
-	const storedStepId = window.sessionStorage.getItem( `${ storageKey }:step` );
-	const storedObservedAt = Number( window.sessionStorage.getItem( `${ storageKey }:observed-at` ) );
-	if ( storedStepId === stepId && storedObservedAt > 0 && storedObservedAt <= now ) {
+	const storedObservedAt = readStepTimer( siteIdentifier, stepId, now );
+	if ( storedObservedAt !== null ) {
 		return storedObservedAt;
 	}
 
+	const storageKey = `${ STEP_TIMER_STORAGE_PREFIX }:${ siteIdentifier }`;
+	const storedStepId = window.sessionStorage.getItem( `${ storageKey }:step` );
 	const observedAt = storedStepId === null ? firstObservedAt : now;
-	window.sessionStorage.setItem( `${ storageKey }:step`, stepId );
-	window.sessionStorage.setItem( `${ storageKey }:observed-at`, String( observedAt ) );
+	startStepTimer( siteIdentifier, stepId, observedAt );
 	return observedAt;
+}
+
+function readStepTimer( siteIdentifier: string, stepId: string, now: number ): number | null {
+	const storageKey = `${ STEP_TIMER_STORAGE_PREFIX }:${ siteIdentifier }`;
+	const observedAt = Number( window.sessionStorage.getItem( `${ storageKey }:observed-at` ) );
+	const isStored = window.sessionStorage.getItem( `${ storageKey }:step` ) === stepId;
+	return isStored && observedAt > 0 && observedAt <= now ? observedAt : null;
+}
+
+/** Let a step's timer go on from a moment before the generation screen opened. */
+export function startStepTimer( siteIdentifier: string, stepId: string, startedAt: number ): void {
+	const storageKey = `${ STEP_TIMER_STORAGE_PREFIX }:${ siteIdentifier }`;
+	window.sessionStorage.setItem( `${ storageKey }:step`, stepId );
+	window.sessionStorage.setItem( `${ storageKey }:observed-at`, String( startedAt ) );
 }
 
 function clearStoredStepTimer( siteIdentifier: string ): void {
@@ -136,7 +150,12 @@ export function useSiteGeneration( {
 	steps: Array< Pick< SiteGenerationStep, 'id' | 'label' > >;
 } ): SiteGenerationState {
 	const [ serverSteps, setServerSteps ] = useState< SiteGenerationStep[] | null >( null );
-	const [ fallbackStartedAt, setFallbackStartedAt ] = useState( Date.now );
+	const [ fallbackStartedAt, setFallbackStartedAt ] = useState( () => {
+		const now = Date.now();
+		return (
+			( siteIdentifier && steps[ 0 ] && readStepTimer( siteIdentifier, steps[ 0 ].id, now ) ) || now
+		);
+	} );
 	const [ failure, setFailure ] = useState< GenerationFailure | null >( null );
 	const [ buildAttempt, setBuildAttempt ] = useState( 0 );
 	const [ isRetryingBuild, setIsRetryingBuild ] = useState( false );
@@ -173,16 +192,20 @@ export function useSiteGeneration( {
 				window.clearTimeout( generationTimeout );
 				clearStoredStepTimer( siteIdentifier );
 				const isLocalBuild = Boolean( getBuildWowApiOverride() );
+				const isStarter = response.starter_home_url !== undefined;
 				const previewUrl = isPreview ? getPreviewUrlFromStatus( response.preview_url ) : null;
-				const destination = isLocalBuild
-					? null
-					: ( previewUrl ?? getEditorUrlFromStatus( response.site_editor_url, source ) );
-				if ( ! isLocalBuild && ! destination ) {
-					setFailure( { reason: 'editor-unavailable' } );
-					return;
+				let destination = null;
+				if ( ! isLocalBuild ) {
+					destination = isStarter
+						? getPreviewUrlFromStatus( response.starter_home_url )
+						: ( previewUrl ?? getEditorUrlFromStatus( response.site_editor_url, source ) );
+					if ( ! destination ) {
+						setFailure( { reason: isStarter ? 'home-unavailable' : 'editor-unavailable' } );
+						return;
+					}
 				}
 				setHostState( 'ready' );
-				setCompletionTarget( isLocalBuild || previewUrl ? 'preview' : 'editor' );
+				setCompletionTarget( isLocalBuild || isStarter || previewUrl ? 'preview' : 'editor' );
 				if ( lastStreamInfo ) {
 					const finalStreamInfo = lastStreamInfo;
 					setStreamInfo( ( previous ) =>

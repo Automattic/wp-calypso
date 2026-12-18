@@ -67,7 +67,10 @@ export async function disableSitePluginAutoupdate(
 
 // Install a plugin by slug
 export async function installSitePlugin( siteId: number, slug: string ): Promise< SitePlugin > {
-	return wpcom.req.post( { path: `/sites/${ siteId }/plugins/new`, apiVersion: '1.2' }, { slug } );
+	return wpcom.req.post( {
+		path: `/sites/${ siteId }/plugins/${ encodeURIComponent( slug ) }/install`,
+		apiVersion: '1.2',
+	} );
 }
 
 // Install and activate a plugin by slug via the WordPress Core (wp/v2) endpoint.

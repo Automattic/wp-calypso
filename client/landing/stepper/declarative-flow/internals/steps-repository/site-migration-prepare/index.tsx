@@ -30,7 +30,7 @@ import type { ImporterPlatform } from 'calypso/lib/importer/types';
 
 export type SiteMigrationPrepareSubmits =
 	/** A WordPress source's migration, set up on its site. */
-	| { action: 'wp-migration'; siteSlug: string }
+	| { action: 'wp-migration'; siteId: number; siteSlug: string }
 	/** A static source's import, started for its site, for the flow to show as it copies. */
 	| {
 			action: 'static-migration';
@@ -103,10 +103,10 @@ const SiteMigrationPrepare: StepType< {
 	} = useMutation( siteWordPressMigrationConfigureMutation( target?.siteId ?? 0 ) );
 
 	// Leaving the step is the same whether it's set up, or already running or with our team.
-	const leaveTo = ( slug: string ) => ( {
+	const leaveTo = ( { siteId: id, siteSlug: slug }: Target ) => ( {
 		onSettled: ( _data: unknown, error: unknown ) => {
 			if ( ! error || isConflict( error ) ) {
-				navigation.submit?.( { action: 'wp-migration', siteSlug: slug } );
+				navigation.submit?.( { action: 'wp-migration', siteId: id, siteSlug: slug } );
 			}
 		},
 	} );
@@ -269,8 +269,8 @@ const SiteMigrationPrepare: StepType< {
 
 	// Configured once the site is known. `useMutation` rebinds to it in its own, earlier effect, so
 	// this one must stay after it.
-	const configureTarget = useEffectEvent( ( { siteSlug: slug, from }: Target ) =>
-		configure( { source_url: from }, leaveTo( slug ) )
+	const configureTarget = useEffectEvent( ( configured: Target ) =>
+		configure( { source_url: configured.from }, leaveTo( configured ) )
 	);
 	useEffect( () => {
 		if ( target ) {
@@ -292,9 +292,7 @@ const SiteMigrationPrepare: StepType< {
 						/>
 					}
 				>
-					<Step.PrimaryButton
-						onClick={ () => configure( lastAttempt, leaveTo( target.siteSlug ) ) }
-					>
+					<Step.PrimaryButton onClick={ () => configure( lastAttempt, leaveTo( target ) ) }>
 						{ __( 'Try again' ) }
 					</Step.PrimaryButton>
 					<Step.SecondaryButton onClick={ () => setShowHelpCenter( true ) }>

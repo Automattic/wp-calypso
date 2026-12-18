@@ -37,4 +37,18 @@ export type SslDetails = {
 	 * The error recorded for the last provisioning attempt.
 	 */
 	last_error?: SslLastError | null;
+	/**
+	 * Unix seconds. Present for up to 1 day after an automatic retry issued the certificate.
+	 */
+	auto_provisioned_at?: number;
+};
+
+export type SslAutoProvisionResult = {
+	status: 'not_needed' | 'throttled' | 'not_ready' | 'certificate_provisioned' | 'provision_failed';
+	data?: {
+		certificate_provisioned: boolean;
+		certificate_expiration_date?: string;
+		auto_provisioned_at?: number;
+		failure_reasons?: SslFailureReason[];
+	};
 };

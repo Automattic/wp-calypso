@@ -68,7 +68,7 @@ export const sitePlansRoute = createRoute( {
 
 Don't call `useParams( { strict: false } )`: its type is a cast, and it returns `{}` in component tests, whose router has no `$siteSlug` route.
 
-Before changing a site screen's props or moving it, update the routes that render it in `app/router/agency.tsx` and `client/sites/v2/`.
+Before changing a site screen's props or moving it, update the routes that render it in `app-a4a/routes/sites/site/` and `client/sites/v2/`.
 
 Other screens render only in dotcom's tree, or with dotcom's route objects, and may read their own route objects. So may the app's sidebars, which render outside any route's component, and only while their section's route matches.
 

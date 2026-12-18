@@ -1,4 +1,5 @@
-import { isMinimized, isSplitScreen } from '../reducer';
+import { setIsWebMcpDisabled } from '../actions';
+import reducer, { isMinimized, isSplitScreen } from '../reducer';
 import { getIsMinimized, getIsSplitScreen } from '../selectors';
 import type { State } from '../reducer';
 
@@ -65,5 +66,15 @@ describe( 'getIsMinimized selector', () => {
 	it( 'returns the slice value', () => {
 		expect( getIsMinimized( { isMinimized: true } as State ) ).toBe( true );
 		expect( getIsMinimized( { isMinimized: false } as State ) ).toBe( false );
+	} );
+} );
+
+describe( 'isWebMcpDisabled reducer slice', () => {
+	it( 'keeps the WebMCP site tools off until the resolver reads the setting', () => {
+		expect( reducer( undefined, { type: '@@INIT' } as never ).isWebMcpDisabled ).toBe( true );
+	} );
+
+	it( 'turns the WebMCP site tools on once the resolver reads the setting', () => {
+		expect( reducer( undefined, setIsWebMcpDisabled( false ) ).isWebMcpDisabled ).toBe( false );
 	} );
 } );

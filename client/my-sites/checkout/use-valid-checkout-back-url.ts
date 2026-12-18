@@ -14,6 +14,10 @@ import { useSelector } from 'calypso/state';
 import getInitialQueryArguments from 'calypso/state/selectors/get-initial-query-arguments';
 import { getSiteId } from 'calypso/state/sites/selectors';
 import { isJetpackNotAtomicSite, useCheckoutSite } from './src/hooks/use-checkout-site';
+import {
+	CERTIFICATION_SITE_HOSTS,
+	CERTIFICATION_SITE_ORIGINS,
+} from './src/lib/certification-site-urls';
 import type { SitelessCheckoutType } from '@automattic/wpcom-checkout';
 
 const getAllowedHosts = ( siteSlug?: string ): string[] => {
@@ -24,6 +28,7 @@ const getAllowedHosts = ( siteSlug?: string ): string[] => {
 		'jetpack.cloud.localhost',
 		'cloud.jetpack.com',
 		...STUDIO_WEB_HOSTS,
+		...CERTIFICATION_SITE_HOSTS,
 		...( hostname ? [ hostname ] : [] ),
 		...( siteSlug ? [ siteSlug.includes( '::' ) ? siteSlug.split( '::' )[ 0 ] : siteSlug ] : [] ),
 	];
@@ -107,6 +112,7 @@ export function getAllowedCancelToUrl( cancelTo: string ): string | undefined {
 			...dashboardOrigins(),
 			...jetpackCloudOrigins( cancelTo ),
 			...STUDIO_WEB_ORIGINS,
+			...CERTIFICATION_SITE_ORIGINS,
 		],
 		window.location.href
 	);

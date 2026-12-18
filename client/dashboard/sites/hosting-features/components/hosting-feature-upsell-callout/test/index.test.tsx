@@ -8,7 +8,7 @@ import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import UpsellCallout from '..';
 import { render } from '../../../../../test-utils';
-import { wpcomLink } from '../../../../../utils/link';
+import { dashboardLink, wpcomLink } from '../../../../../utils/link';
 import type { UpsellCalloutProps } from '..';
 import type { Site } from '@automattic/api-core';
 
@@ -49,8 +49,8 @@ describe( '<UpsellCallout>', () => {
 		expect( url.origin + url.pathname ).toBe( wpcomLink( '/setup/plan-upgrade/' ) );
 		expect( Object.fromEntries( url.searchParams ) ).toEqual( {
 			siteSlug: 'example.wordpress.com',
-			cancel_to: pagePath,
-			redirect_to: pagePath,
+			cancel_to: dashboardLink( pagePath ),
+			redirect_to: dashboardLink( pagePath ),
 			dashboard: 'dotcom',
 			feature: 'big-sky',
 		} );
@@ -74,8 +74,8 @@ describe( '<UpsellCallout>', () => {
 
 		expect( Object.fromEntries( url.searchParams ) ).toEqual( {
 			siteSlug: 'example.wordpress.com',
-			cancel_to: pagePath,
-			redirect_to: pagePath,
+			cancel_to: dashboardLink( pagePath ),
+			redirect_to: dashboardLink( pagePath ),
 			dashboard: 'dotcom',
 			feature: 'big-sky',
 			source: 'agent-discovery-dashboard',
@@ -100,6 +100,6 @@ describe( '<UpsellCallout>', () => {
 		expect( url.searchParams.get( 'redirect_to' ) ).toBe(
 			'https://example.wordpress.com/wp-admin/site-editor.php'
 		);
-		expect( url.searchParams.get( 'cancel_to' ) ).toBe( pagePath );
+		expect( url.searchParams.get( 'cancel_to' ) ).toBe( dashboardLink( pagePath ) );
 	} );
 } );
