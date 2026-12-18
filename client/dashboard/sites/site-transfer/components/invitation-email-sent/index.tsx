@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import { logToLogstash } from 'calypso/lib/logstash';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import Notice from '../../../../components/notice';
+import RouterLink from '../../../../components/router-link';
 import { wpcomLink } from '../../../../utils/link';
 import type { Site, SiteOwnerTransferConfirmation } from '@automattic/api-core';
 
@@ -100,10 +101,16 @@ export function InvitationEmailSent( {
 				'They will need to visit the link included in the email invitation for the site transfer to complete. The invitation will expire in 7 days.'
 			) }{ ' ' }
 			{ createInterpolateElement(
-				__( 'Wrong email address? <link>Revoke the invitation</link> and start again.' ),
+				__(
+					'Wrong email address? <revokeLink>Revoke the invitation</revokeLink> and <restartLink>start again</restartLink>.'
+				),
 				{
-					link: (
+					revokeLink: (
 						<Link openInNewTab href={ wpcomLink( `/people/pending-invites/${ site.slug }` ) } />
+					),
+					// Loading this page with the hash sends the invitation again, so leave it with a full load.
+					restartLink: (
+						<RouterLink to={ `/sites/${ site.slug }/settings/transfer-site` } reloadDocument />
 					),
 				}
 			) }
