@@ -55,6 +55,9 @@ async function setup( mode: 'classic' | 'stepper', ...statuses: string[] ) {
 	);
 	await advance( 10 );
 	await advance( 10 );
+	expect(
+		screen.getByRole( 'heading', { name: 'Step 2: Import your subscribers' } )
+	).toBeVisible();
 	return () => polls;
 }
 
@@ -78,22 +81,25 @@ describe( 'Substack subscriber CSV upload polling (NL-1366)', () => {
 			await advance( 2000 );
 			await advance( 4000 );
 
-			expect( screen.getByText( 'Do you have paid subscribers?' ) ).toBeVisible();
+			expect(
+				screen.getByRole( 'heading', { name: 'Do you have paid subscribers?' } )
+			).toBeVisible();
 			expect( polls() ).toBe( 3 );
 		}
 	);
 
 	it( 'stops polling when a subscriber CSV upload fails', async () => {
-		const polls = await setup( 'classic', 'done/initial' );
+		const polls = await setup( 'classic', 'done/initial', 'done/initial' );
 		act( () => {
 			dispatch( Subscriber.store ).importCsvSubscribersStart( 1, CSV, [], [] );
 		} );
+		await advance( 2000 );
 
 		act( () => {
 			dispatch( Subscriber.store ).importCsvSubscribersStartFailed( 1, { error: 'upload_failed' } );
 		} );
 		await advance( 4000 );
 
-		expect( polls() ).toBe( 1 );
+		expect( polls() ).toBe( 2 );
 	} );
 } );
