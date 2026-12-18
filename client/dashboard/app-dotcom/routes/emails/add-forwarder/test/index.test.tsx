@@ -39,6 +39,19 @@ function mockApi( { accounts }: { accounts?: EmailAccount[] } = {} ) {
 		.persist();
 }
 
+function mockDomainApi() {
+	nock( 'https://public-api.wordpress.com' )
+		.get( `/rest/v1.2/domain-details/${ DOMAIN }/` )
+		.reply( 200, {
+			domain: DOMAIN,
+			has_wpcom_nameservers: true,
+			subtype: { id: DomainSubtype.DOMAIN_REGISTRATION, label: 'Domain Registration' },
+		} );
+	nock( 'https://public-api.wordpress.com' )
+		.get( `/rest/v1.1/domains/${ DOMAIN }/dns` )
+		.reply( 200, { records: [] } );
+}
+
 describe( '<EmailsAddForwarderScreen>', () => {
 	beforeEach( () => {
 		dispatch( noticesStore ).removeAllNotices( 'snackbar' );
@@ -111,16 +124,7 @@ describe( '<EmailsAddForwarderScreen>', () => {
 
 	test( 'offers support when the forwarder can’t be added', async () => {
 		mockApi();
-		nock( 'https://public-api.wordpress.com' )
-			.get( `/rest/v1.2/domain-details/${ DOMAIN }/` )
-			.reply( 200, {
-				domain: DOMAIN,
-				has_wpcom_nameservers: true,
-				subtype: { id: DomainSubtype.DOMAIN_REGISTRATION, label: 'Domain Registration' },
-			} );
-		nock( 'https://public-api.wordpress.com' )
-			.get( `/rest/v1.1/domains/${ DOMAIN }/dns` )
-			.reply( 200, { records: [] } );
+		mockDomainApi();
 		nock( 'https://public-api.wordpress.com' )
 			.post( `/rest/v1.1/domains/${ DOMAIN }/email/new` )
 			.reply( 400, { error: 'destination_failed', message: 'The destination was rejected.' } );
@@ -147,6 +151,38 @@ describe( '<EmailsAddForwarderScreen>', () => {
 		expect( within( snackbar ).getByRole( 'link', { name: 'Support' } ) ).toHaveAttribute(
 			'href',
 			'https://wordpress.com/support/contact'
+		);
+	} );
+
+	// DOTDEV-660
+	test( 'does not save when Enter is pressed in an empty Forward to field', async () => {
+		mockApi();
+		mockDomainApi();
+		const savedDestinations: string[][] = [];
+		nock( 'https://public-api.wordpress.com' )
+			.post( `/rest/v1.1/domains/${ DOMAIN }/email/new`, ( body ) => {
+				savedDestinations.push( body.destinations );
+				return true;
+			} )
+			.reply( 400, { error: 'destination_failed', message: 'The destination was rejected.' } )
+			.persist();
+		const user = userEvent.setup();
+		render( <EmailsAddForwarderScreen /> );
+
+		await user.type( await screen.findByLabelText( 'Email address' ), 'hello' );
+		await user.click( screen.getByRole( 'combobox', { name: 'Domain' } ) );
+		await user.click( await screen.findByRole( 'option', { name: DOMAIN } ) );
+		const forwardTo = screen.getByLabelText( 'Forward to' );
+		await user.type( forwardTo, 'first@example.org{Enter}' );
+		const save = screen.getByRole( 'button', { name: 'Save' } );
+		await waitFor( () => expect( save ).toBeEnabled() );
+
+		await user.type( forwardTo, '{Enter}second@example.org{Enter}' );
+		await waitFor( () => expect( save ).toBeEnabled() );
+		await user.click( save );
+
+		await waitFor( () =>
+			expect( savedDestinations ).toEqual( [ [ 'first@example.org', 'second@example.org' ] ] )
 		);
 	} );
 
