@@ -152,9 +152,10 @@ async function boot() {
 	// A WordPress page identifies its user to Tracks itself; this one has to.
 	identifyUser( user );
 
-	// Support links have no `zh-sg` pages, and the locale comes from the loaded file, so keep `zh-cn`'s.
-	const variant = user.locale_variant === 'zh-sg' ? undefined : user.locale_variant;
-	const language = ( variant || user.language || 'en' ).toLowerCase();
+	// Support links and guide search take the locale from the loaded file, so these load their parent's:
+	// support links have no `zh-sg` pages, and `el-po`'s file names no language.
+	const userLanguage = ( user.locale_variant || user.language || 'en' ).toLowerCase();
+	const language = { 'zh-sg': 'zh-cn', 'el-po': 'el' }[ userLanguage ] ?? userLanguage;
 	let locale =
 		user.use_fallback_for_incomplete_languages && isTranslatedIncompletely( language )
 			? 'en'
