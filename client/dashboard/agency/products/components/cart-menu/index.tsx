@@ -1,4 +1,3 @@
-import { isEnabled } from '@automattic/calypso-config';
 import { formatCurrency } from '@automattic/number-formatters';
 import {
 	Button,
@@ -17,16 +16,13 @@ import RouterLinkButton from '../../../../components/router-link-button';
 import { TextBlur } from '../../../../components/text-blur';
 import { ApprovalGate, useIsApprovalGated } from '../../../approval/components/approval-gate';
 import { useBackHereSearch } from '../../../components/fullscreen-page';
-import {
-	WPCOM_CREATOR_PLAN_SLUG,
-	WPCOM_HOSTING_FAMILY_SLUG,
-} from '../../../hosting/utils/wpcom-hosting';
+import { WPCOM_HOSTING_FAMILY_SLUG } from '../../../hosting/utils/wpcom-hosting';
 import { MARKETPLACE_REFERRAL_CHECKOUT_ROUTE } from '../../../utils/marketplace-paths';
 import { useCartLines } from '../../hooks/use-cart-lines';
 import { canHoldLicenses, getLicenseCountText, getMaxLicenses } from '../../utils/cart-licenses';
 import { getCheckoutUrl, getLegacyCheckoutUrl } from '../../utils/checkout-url';
 import { getTermSuffix } from '../../utils/product-pricing';
-import { getProductTitle } from '../../utils/product-title';
+import { getCartLineName } from '../../utils/product-title';
 import type { TermPricing } from '../../../term-pricing/hooks/use-term-pricing';
 import type { CartItemRef, ShoppingCartItem } from '../../hooks/use-shopping-cart';
 import type { AgencyProduct } from '@automattic/api-core';
@@ -49,13 +45,6 @@ interface CartMenuProps {
 	onSetQuantity?: ( item: CartItemRef, quantity: number ) => void;
 	onCheckout?: () => void;
 }
-
-// With one WordPress.com plan on offer the cart calls it a site, as the classic
-// dashboard does; with a choice of plans each line names its plan.
-const getCartProductName = ( product: AgencyProduct ) =>
-	product.slug === WPCOM_CREATOR_PLAN_SLUG && ! isEnabled( 'a4a/wpcom-plan-choice' )
-		? __( 'WordPress.com Site' )
-		: getProductTitle( product.name );
 
 export default function CartMenu( {
 	items,
@@ -193,10 +182,10 @@ export default function CartMenu( {
 													? sprintf(
 															/* translators: %1$s is the product name, %2$d the quantity. */
 															__( '%1$s x %2$d' ),
-															getCartProductName( product ),
+															getCartLineName( product ),
 															item.quantity
 														)
-													: getCartProductName( product ) }
+													: getCartLineName( product ) }
 											</Text>
 											{ item.siteDomain && (
 												<Text variant="muted" size={ 12 }>
@@ -267,7 +256,7 @@ export default function CartMenu( {
 																: sprintf(
 																		/* translators: %s is the product name. */
 																		__( 'Licenses of %s' ),
-																		getCartProductName( product )
+																		getCartLineName( product )
 																	)
 														}
 														hideLabelFromVision
@@ -298,13 +287,13 @@ export default function CartMenu( {
 														? sprintf(
 																/* translators: %1$s is the product name, %2$s the site the add-on applies to. */
 																__( 'Remove %1$s for %2$s from the cart' ),
-																getCartProductName( product ),
+																getCartLineName( product ),
 																item.siteDomain
 															)
 														: sprintf(
 																/* translators: %s is the product name. */
 																__( 'Remove %s from the cart' ),
-																getCartProductName( product )
+																getCartLineName( product )
 															)
 												}
 												onClick={ () => {

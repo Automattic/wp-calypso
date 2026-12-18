@@ -10,13 +10,10 @@ import { Text } from '../../../../components/text';
 import { TextBlur } from '../../../../components/text-blur';
 import { TextSkeleton } from '../../../../components/text-skeleton';
 import { wpcomLink } from '../../../../utils/link';
-import {
-	WPCOM_CREATOR_PLAN_SLUG,
-	WPCOM_HOSTING_FAMILY_SLUG,
-} from '../../../hosting/utils/wpcom-hosting';
+import { WPCOM_HOSTING_FAMILY_SLUG } from '../../../hosting/utils/wpcom-hosting';
 import { getLicenseCountText } from '../../../products/utils/cart-licenses';
 import { getTermSuffix } from '../../../products/utils/product-pricing';
-import { getProductTitle } from '../../../products/utils/product-title';
+import { getCartLineName } from '../../../products/utils/product-title';
 import type { CartLine } from '../../../products/hooks/use-cart-lines';
 import type { TermPricing } from '../../../term-pricing/hooks/use-term-pricing';
 import type { AgencyProduct } from '@automattic/api-core';
@@ -47,10 +44,7 @@ interface ReferralSummaryProps {
 }
 
 const getLineName = ( product: AgencyProduct, quantity: number ) => {
-	const name =
-		product.slug === WPCOM_CREATOR_PLAN_SLUG
-			? __( 'WordPress.com Site' )
-			: getProductTitle( product.name );
+	const name = getCartLineName( product );
 	return quantity > 1
 		? sprintf(
 				/* translators: %1$s is the product name, %2$d the quantity. */
