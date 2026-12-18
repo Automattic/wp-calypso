@@ -63,8 +63,9 @@ export function getConnectAgents(): ConnectAgent[] {
 			key: 'grok-build',
 			name: 'Grok Build',
 			description: __( 'Formerly Cursor' ),
+			// Grok Build kept the Cursor cube mark.
 			logo: LOGO_BASE_URL + 'cursor.svg',
-			actionLabel: __( 'Copy command' ),
+			actionLabel: __( 'Copy chat command' ),
 			code: GROK_BUILD_COMMAND,
 		},
 		{

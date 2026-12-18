@@ -33,7 +33,7 @@ const CLIENT_DOCUMENTATION: Record< Exclude< McpClient, 'chatgpt' >, string > = 
 		'https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp',
 	'claude-code': 'https://code.claude.com/docs/en/mcp',
 	vscode: 'https://code.visualstudio.com/docs/agent-customization/mcp-servers',
-	'grok-build': 'https://cursor.com/docs/mcp',
+	'grok-build': 'https://docs.grok.com/build/agents-window/mcp',
 	continue: 'https://docs.continue.dev/customize/deep-dives/mcp',
 	default: 'https://modelcontextprotocol.io/docs/develop/connect-remote-servers',
 };
