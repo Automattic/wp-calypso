@@ -98,6 +98,9 @@ export function InvitationEmailSent( {
 		>
 			{ __(
 				'They will need to visit the link included in the email invitation for the site transfer to complete. The invitation will expire in 7 days.'
+			) }{ ' ' }
+			{ __(
+				'If they don’t receive the email shortly, ask them to check their spam folder. If the address is wrong, start the transfer again.'
 			) }
 		</Notice>
 	);
