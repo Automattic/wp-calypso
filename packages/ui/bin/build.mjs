@@ -23,7 +23,16 @@ const options = {
 
 // One after the other: both write the same `index.css`.
 await build( { ...options, format: 'esm', splitting: true } );
-await build( { ...options, format: 'cjs', outExtension: { '.js': '.cjs' } } );
+await build( {
+	...options,
+	format: 'cjs',
+	outExtension: { '.js': '.cjs' },
+	// esbuild exports read-only getters; plain properties, as tsup's output had, let consumers' tests
+	// replace an export in place.
+	footer: {
+		js: "module.exports = Object.defineProperty( { ...module.exports }, '__esModule', { value: true } );",
+	},
+} );
 
 // Roll the declarations `tsc` wrote to `dist/types` into one file: the sources import without
 // file extensions, which Node's resolution can't follow across separate declaration files.
