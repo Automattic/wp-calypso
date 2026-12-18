@@ -153,7 +153,7 @@ module.exports = ( {
 		...terserOptions,
 	};
 	cssMinimizerOptions = {
-		// Older browsers than these get the same bundle, so never output syntax they can't parse.
+		// Older browsers than these get the same bundle, so don't output syntax they can't parse.
 		// The floor is the oldest Calypso's server still serves (`unsupported-browser.js`).
 		targets: browserslistToTargets( [
 			...supportedBrowsers,
@@ -168,7 +168,10 @@ module.exports = ( {
 		] ),
 		// The `light-dark()` fallback reads variables set only under a `color-scheme` from the same
 		// stylesheet, which hosts and portals lack. The `:dir()` fallback lists only some RTL locales.
-		exclude: Features.LightDark | Features.DirSelector,
+		// The logical property fallback uses `:dir()`, which drops the rule in Chrome < 120 and
+		// Safari < 16.4. Kept as written, logical properties already fail before Chrome 87, so
+		// merging physical sides into `inset` or `padding-inline` loses those browsers nothing new.
+		exclude: Features.LightDark | Features.DirSelector | Features.LogicalProperties,
 		...cssMinimizerOptions,
 	};
 
