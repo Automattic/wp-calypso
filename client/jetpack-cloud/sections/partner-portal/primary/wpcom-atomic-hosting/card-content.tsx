@@ -10,14 +10,16 @@ import { Button, JetpackLogo, WooLogo, CloudLogo, Tooltip } from '@automattic/co
 import { formatCurrency } from '@automattic/number-formatters';
 import { useTranslate } from 'i18n-calypso';
 import { useCallback, useRef, useState, type JSX } from 'react';
+import { flushSync } from 'react-dom';
 import useIssueLicenses from 'calypso/jetpack-cloud/sections/partner-portal/hooks/use-issue-licenses';
 import { partnerPortalBasePath } from 'calypso/lib/jetpack/paths';
 import { addQueryArgs } from 'calypso/lib/url';
 import { useDispatch, useSelector } from 'calypso/state';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
-import { infoNotice } from 'calypso/state/notices/actions';
+import { errorNotice, infoNotice } from 'calypso/state/notices/actions';
 import useProductsQuery from 'calypso/state/partner-portal/licenses/hooks/use-products-query';
 import { doesPartnerRequireAPaymentMethod } from 'calypso/state/partner-portal/partner/selectors';
+import { type APIError } from 'calypso/state/partner-portal/types';
 import FeatureItem from './feature-item';
 import './style.scss';
 
@@ -144,9 +146,14 @@ export default function CardContent( {
 
 	const plan = getPlanInfo( planSlug );
 
-	const { issueLicenses } = useIssueLicenses();
+	const { issueLicenses } = useIssueLicenses( {
+		onError: ( error: APIError ) =>
+			dispatch(
+				errorNotice( error.message || translate( 'Something went wrong. Please try again.' ) )
+			),
+	} );
 
-	const onCTAClick = useCallback( () => {
+	const onCTAClick = useCallback( async () => {
 		const productSlug =
 			planSlug === PLAN_BUSINESS ? 'wpcom-hosting-business' : 'wpcom-hosting-ecommerce';
 
@@ -163,14 +170,20 @@ export default function CardContent( {
 			return;
 		}
 
-		setIsRequesting( true );
+		// Disable both buttons before a second click in the same tick can issue another license.
+		flushSync( () => setIsRequesting( true ) );
 
-		dispatch( infoNotice( translate( 'A new WordPress.com site is on the way!' ) ) );
 		dispatch( recordTracksEvent( getCTAEventName( planSlug ) ) );
 
-		issueLicenses( [ { slug: productSlug, quantity: 1 } ] );
+		const [ license ] = await issueLicenses( [ { slug: productSlug, quantity: 1 } ] );
 
-		setIsRequesting( false );
+		if ( license.status === 'rejected' ) {
+			setIsRequesting( false );
+			return;
+		}
+
+		// The buttons stay disabled, as the dashboard can take a moment to load.
+		dispatch( infoNotice( translate( 'A new WordPress.com site is on the way!' ) ) );
 		page.redirect( '/dashboard?provisioning=true' );
 	}, [ planSlug, paymentMethodRequired, setIsRequesting, dispatch, translate, issueLicenses ] );
 
