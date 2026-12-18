@@ -14,14 +14,18 @@ function UpdateNotice( { count = 0, onClick } ) {
 	const counterClasses = clsx( 'reader-update-notice', { 'is-active': isActive } );
 
 	return (
-		<div className="reader-update-notice__wrapper">
+		<div className="reader-update-notice__wrapper" inert={ ! isActive }>
 			<DocumentHead unreadCount={ count } />
 			<button
+				type="button"
 				className={ counterClasses }
-				aria-hidden={ ! isActive }
-				tabIndex={ isActive ? undefined : -1 }
+				disabled={ ! isActive }
 				onClick={ ( event ) => {
 					event.preventDefault();
+					if ( ! isActive ) {
+						return;
+					}
+					event.currentTarget.blur();
 					onClick?.();
 				} }
 			>
