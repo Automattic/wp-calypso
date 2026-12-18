@@ -8,6 +8,7 @@ import {
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { Button, CheckboxControl, FormTokenField, Spinner } from '@wordpress/components';
+import { useViewportMatch } from '@wordpress/compose';
 import { DataForm, useFormValidity } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
@@ -20,6 +21,7 @@ import { useAppContext } from '../../../../app/context';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
 import { Card, CardBody } from '../../../../components/card';
+import ComboboxControl from '../../../../components/combobox-control';
 import Notice from '../../../../components/notice';
 import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
@@ -46,6 +48,7 @@ export interface FormData {
 export default function EmailsAddForwarderScreen() {
 	const { basePath } = useAppContext();
 	const { recordTracksEvent } = useAnalytics();
+	const isNarrow = useViewportMatch( 'small', '<' );
 
 	const { mutate: addEmailForwarder, isPending: isAddingEmailForwarder } = useMutation(
 		withSnackbar( addEmailForwarderMutation(), {
@@ -154,17 +157,20 @@ export default function EmailsAddForwarderScreen() {
 				isValid: { required: true },
 			},
 			{
-				elements: [
-					{
-						label: __( 'Select a domain' ),
-						value: '',
-					},
-					...( eligibleDomains.map( ( domain ) => ( { label: domain, value: domain } ) ) || [] ),
-				],
+				elements: eligibleDomains.map( ( domain ) => ( { label: domain, value: domain } ) ),
 				id: 'domain',
 				label: __( 'Domain' ),
 				type: 'text',
 				isValid: { required: true },
+				Edit: ( { data, field, onChange } ) => (
+					<ComboboxControl
+						label={ field.label }
+						value={ data.domain }
+						options={ field.elements ?? [] }
+						onChange={ ( domain ) => onChange( { domain } ) }
+						placeholder={ __( 'Select a domain' ) }
+					/>
+				),
 			},
 		],
 		[ eligibleDomains ]
@@ -176,10 +182,7 @@ export default function EmailsAddForwarderScreen() {
 			{
 				children: [ 'localPart', 'domain' ],
 				id: 'email_address',
-				layout: {
-					type: 'row' as const,
-					alignment: 'start' as const,
-				},
+				layout: isNarrow ? undefined : { type: 'row' as const, alignment: 'start' as const },
 			},
 			'forwardingAddresses',
 		],
