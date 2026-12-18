@@ -73,7 +73,8 @@ function BuildForm() {
 				{ questions.map( ( question, index ) => {
 					const { id, type } = question;
 					const title = getBuildQuestionTitle( question );
-					const key = id === 'site_name' ? id : `${ summary.slug }-${ id }`;
+					const key =
+						id === 'site_name' || id === 'site_description' ? id : `${ summary.slug }-${ id }`;
 					return (
 						<div key={ key }>
 							<input type="hidden" name={ `answers[${ index }][title]` } value={ title } />
