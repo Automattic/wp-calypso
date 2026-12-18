@@ -114,7 +114,7 @@ function renderSubstackImporter( {
 
 describe( '<SubstackImporter>', () => {
 	beforeEach( () => {
-		vi.clearAllMocks();
+		vi.resetAllMocks();
 		window.history.replaceState( {}, '', '/' );
 		vi.mocked( wp.req.get ).mockImplementation( ( { path }: { path: string } ) => {
 			if ( path.includes( '/site-importer/paid-newsletter' ) ) {
@@ -221,6 +221,7 @@ describe( '<SubstackImporter>', () => {
 		} );
 		expect( screen.queryByRole( 'textbox' ) ).not.toBeInTheDocument();
 
+		// Return empty import_url so SelectNewsletterForm stays mounted and exposes any stale error.
 		resolveRetryPost( emptyPaidNewsletterData );
 
 		const remountedInput = await screen.findByRole( 'textbox' );
@@ -228,7 +229,7 @@ describe( '<SubstackImporter>', () => {
 		expect( screen.queryByText( SERVER_ERROR ) ).not.toBeInTheDocument();
 	} );
 
-	it( 'resets to the content step with an empty URL when starting over from summary', async () => {
+	it( 'resets to the content step with an empty URL and no stale error when starting over from summary', async () => {
 		const user = userEvent.setup();
 		vi.mocked( wp.req.get ).mockImplementation( ( { path }: { path: string } ) => {
 			if ( path.includes( '/site-importer/paid-newsletter' ) ) {
@@ -236,11 +237,12 @@ describe( '<SubstackImporter>', () => {
 			}
 			return Promise.resolve( {} );
 		} );
+		// Reject mount setOriginSite while cached GET data keeps Summary visible, setting a hidden error.
 		vi.mocked( wp.req.post ).mockImplementation( ( { path }: { path: string } ) => {
 			if ( path.endsWith( '/reset' ) ) {
 				return Promise.resolve( emptyPaidNewsletterData );
 			}
-			return Promise.resolve( skippedPaidNewsletterData );
+			return Promise.reject( new Error( 'Invalid import URL' ) );
 		} );
 
 		renderSubstackImporter( {
@@ -249,9 +251,15 @@ describe( '<SubstackImporter>', () => {
 		} );
 
 		const startOverButton = await screen.findByRole( 'button', { name: 'Start over' } );
+		expect( wp.req.post ).toHaveBeenCalledTimes( 1 );
+		expect( wp.req.post ).toHaveBeenCalledWith(
+			expect.objectContaining( { path: `/sites/${ SITE_ID }/site-importer/paid-newsletter` } ),
+			expect.anything()
+		);
 		await user.click( startOverButton );
 
 		const input = await screen.findByRole( 'textbox' );
+		expect( input ).toBeVisible();
 		expect( input ).toHaveValue( '' );
 		expect( new URLSearchParams( window.location.search ).get( 'importerStep' ) ).toBe( 'content' );
 		expect( screen.queryByText( SERVER_ERROR ) ).not.toBeInTheDocument();

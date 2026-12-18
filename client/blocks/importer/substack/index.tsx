@@ -177,6 +177,7 @@ export const SubstackImporter: React.FunctionComponent<
 
 	const resetImporter = () => {
 		setSubmittedUrl( '' );
+		resetSetOriginSite();
 		setStep( stepSlugs[ 0 ] );
 		resetPaidNewsletter( selectedSite.ID, engine, stepSlugs[ 0 ] );
 	};
