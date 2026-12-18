@@ -6,9 +6,6 @@
 .wordpress-migration__progress-message {
 	position: relative;
 	overflow: hidden;
-	// A step's message sits at the end of its row, which a long one shouldn't push out of the column.
-	min-width: 0;
-	text-align: end;
 }
 
 .wordpress-migration__progress-message-line {
@@ -207,61 +204,4 @@
 		flex-direction: column;
 		align-items: flex-start;
 	}
-}
-
-// Without the sidebar, the steps that aren't laid out as a split page sit in a column of their own.
-.wordpress-migration__page {
-	box-sizing: border-box;
-	width: 100%;
-	max-width: 720px;
-	margin-inline: auto;
-	padding: 48px 16px;
-}
-
-// The steps to take, numbered, with the one to do now marked on the left.
-.wordpress-migration__steps {
-	margin: 0;
-	padding: 0;
-	list-style: none;
-	counter-reset: wordpress-migration-step;
-
-	> li {
-		display: grid;
-		grid-template-columns: 24px 1fr;
-		padding-block: 8px;
-		padding-inline: 16px 0;
-		border-inline-start: 2px solid var( --dashboard-surface__border-color );
-		counter-increment: wordpress-migration-step;
-		color: var( --wpds-color-foreground-content-neutral-weak );
-
-		&::before {
-			content: counter( wordpress-migration-step ) '.';
-		}
-
-		&:first-child {
-			border-inline-start-color: var( --wp-admin-theme-color );
-			color: inherit;
-
-			&::before {
-				color: var( --wp-admin-theme-color );
-			}
-		}
-	}
-}
-
-.wordpress-migration__step-detail {
-	display: block;
-	color: var( --wpds-color-foreground-content-neutral-weak );
-}
-
-// The step's action fills the column, and its links sit centered under it.
-.wordpress-migration__actions > .components-button {
-	justify-content: center;
-	width: 100%;
-}
-
-.wordpress-migration__connect-help .wordpress-migration__fallbacks-toggle.components-button {
-	align-self: center;
-	margin: 0;
-	text-decoration: underline;
 }

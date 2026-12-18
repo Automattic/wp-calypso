@@ -1,5 +1,9 @@
 # Changelog
 
+## trunk
+
+- `useLocale` and `getWpI18nLocaleSlug` return `zh-hk` for Hong Kong Chinese translations from `@wordpress/i18n`, as they do for `zh-tw`, `zh-cn` and `zh-sg`, instead of `zh`.
+
 ## 2.0.0
 
 - Breaking: Require `@wordpress/compose` ^9.3.0 and `@wordpress/i18n` ^7.3.0.

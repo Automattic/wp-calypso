@@ -1,8 +1,8 @@
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { IneligibleIndicator } from '../../../../components/ineligible-indicator';
+import { useSiteIsPreview } from '../../../../hooks/use-site-is-preview';
 import { useSiteAwaitingCheckout } from '../../../hooks/use-site-awaiting-checkout';
-import { useSiteIsPreview } from '../../../hooks/use-site-is-preview';
 import { PlanAwaitingCheckout } from './plan-awaiting-checkout';
 import { PlanExpiryStatus } from './plan-expiry-status';
 import { PlanPreview } from './plan-preview';

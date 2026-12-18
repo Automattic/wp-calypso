@@ -15,7 +15,7 @@ import {
 	getSocialAccountLinkEmail,
 } from 'calypso/state/login/selectors';
 import { getOAuth2Client } from 'calypso/state/oauth2-clients/selectors';
-import { redirectJetpack, login, desktopLoginFinalize } from '../controller';
+import { redirectJetpack, login, desktopLoginFinalize, magicLoginUse } from '../controller';
 import { storeDesktopLoginState } from '../desktop-login/state';
 
 vi.mock( 'calypso/state/oauth2-clients/actions', async () => ( {
@@ -326,4 +326,27 @@ describe( 'desktopLoginFinalize', () => {
 			accessToken: undefined,
 		} );
 	} );
+} );
+
+describe( 'magicLoginUse', () => {
+	const use = ( state ) => {
+		const context = { path: '/log-in/link/use', pathname: '/log-in/link/use', state };
+		const next = vi.fn();
+		magicLoginUse( context, next );
+		expect( next ).toHaveBeenCalled();
+		return context.primary.props;
+	};
+
+	it( 'passes the link email on, trimmed', () => {
+		expect( use( { email: ' user@example.com ', token: 'token' } ).emailAddress ).toBe(
+			'user@example.com'
+		);
+	} );
+
+	it.each( [ [ ' ' ], [ '' ], [ undefined ] ] )(
+		'passes no email on when the link email is %j',
+		( email ) => {
+			expect( use( { email, token: 'token' } ).emailAddress ).toBeFalsy();
+		}
+	);
 } );

@@ -48,12 +48,14 @@ export function getSiteQuestions( questions: SiteStarterQuestion[] ): SiteStarte
 	];
 }
 
+/**
+ * A build takes any of the answers, or none: without a site name, the copy keeps the starter's.
+ */
 export function getBuildQuestions( questions: SiteStarterQuestion[] ): SiteStarterQuestion[] {
-	const starterQuestions = questions.filter( ( question ) => ! isSiteQuestion( question ) );
-
 	return [
 		...getSiteQuestions( questions ),
-		...starterQuestions.filter( ( question ) => question.required ),
-		...starterQuestions.filter( ( question ) => ! question.required ),
+		...questions
+			.filter( ( question ) => ! isSiteQuestion( question ) )
+			.map( ( question ) => ( { ...question, required: false } ) ),
 	];
 }

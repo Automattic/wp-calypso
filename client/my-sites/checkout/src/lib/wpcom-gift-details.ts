@@ -45,6 +45,13 @@ export function getWpcomGiftDetailsErrors(
 		errors.recipientEmail = String( translate( 'Please enter a valid email address.' ) );
 	}
 
+	if (
+		details.recipientEmailConfirmation.trim().toLowerCase() !==
+		details.recipientEmail.trim().toLowerCase()
+	) {
+		errors.recipientEmailConfirmation = String( translate( 'The emails don’t match.' ) );
+	}
+
 	if ( details.message.length > WPCOM_GIFT_MESSAGE_MAX_LENGTH ) {
 		errors.message = String( translate( 'Please shorten your message.' ) );
 	}
@@ -101,6 +108,10 @@ export function restoreWpcomGiftDetailsAfterLogin(): void {
 			buyerEmail: typeof parsed.buyerEmail === 'string' ? parsed.buyerEmail : '',
 			recipientName: typeof parsed.recipientName === 'string' ? parsed.recipientName : '',
 			recipientEmail: typeof parsed.recipientEmail === 'string' ? parsed.recipientEmail : '',
+			recipientEmailConfirmation:
+				typeof parsed.recipientEmailConfirmation === 'string'
+					? parsed.recipientEmailConfirmation
+					: '',
 			message: typeof parsed.message === 'string' ? parsed.message : '',
 		} );
 	} catch {

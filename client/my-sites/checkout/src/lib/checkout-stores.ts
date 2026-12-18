@@ -124,6 +124,7 @@ export interface WpcomGiftDetails {
 	buyerEmail: string;
 	recipientName: string;
 	recipientEmail: string;
+	recipientEmailConfirmation: string;
 	message: string;
 }
 
@@ -135,6 +136,7 @@ export const wpcomGiftDetailsStore = createValueStore< WpcomGiftDetails >( {
 	buyerEmail: '',
 	recipientName: '',
 	recipientEmail: '',
+	recipientEmailConfirmation: '',
 	message: '',
 } );
 

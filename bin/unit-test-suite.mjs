@@ -69,6 +69,10 @@ const tscCommands = [
 	{ cmd: 'tsc --noEmit --project build-tools/tsconfig.json', id: 'type_check_build_tools' },
 	{ cmd: 'tsc --noEmit --project client/tsconfig.json', id: 'type_check_client' },
 	{ cmd: 'tsc --noEmit --project test/e2e/tsconfig.json', id: 'type_check_tests' },
+	{
+		cmd: 'tsc --noEmit --project .agents/skills/verify/scripts/tsconfig.json',
+		id: 'type_check_verify_fixtures',
+	},
 	...appsTsconfigs.filter( isTypeCheckedApp ).map( ( path ) => ( {
 		cmd: `tsc --noEmit --project ${ path }`,
 		id: `type_check_apps_${ basename( dirname( path ) ) }`,

@@ -31,7 +31,6 @@ import {
 	mayBeAwaitingAtomicTransfer,
 } from '../../../../sites/utils/atomic-transfers';
 import { getSiteTypeFeatureSupports } from '../../../../sites/utils/type-feature-support';
-import { couldBeUnpaidFunnelSite } from '../../../../sites/utils/wow-funnel';
 import { getActivityLogHiddenGroups, hasHostingFeature } from '../../../../utils/site-features';
 import { getSiteDisplayName } from '../../../../utils/site-name';
 import {
@@ -41,7 +40,10 @@ import {
 } from '../../../../utils/site-permissions';
 import { hasSiteTrialEnded } from '../../../../utils/site-plan';
 import { shouldShowMigrationOverview } from '../../../../utils/site-status';
-import { isSelfHostedJetpackConnected } from '../../../../utils/site-types';
+import {
+	couldBeUnpaidFunnelSite,
+	isSelfHostedJetpackConnected,
+} from '../../../../utils/site-types';
 import { siteDomainsRoute } from './domains/route';
 import { siteBuildingInProgressRoute } from './site-building-in-progress/route';
 import type { DifmOfferSearch } from '../../../../sites/difm/components/difm-offer-card/thank-you';
@@ -83,7 +85,7 @@ export const siteRoute = createRoute( {
 			return;
 		}
 
-		let site;
+		let site: Site;
 		try {
 			site = await queryClient.ensureQueryData( siteBySlugQuery( siteSlug ) );
 		} catch ( e ) {
@@ -146,7 +148,14 @@ export const siteRoute = createRoute( {
 			! isSupportSession() &&
 			! location.pathname.includes( migrationUrl )
 		) {
-			throw dashboardRedirect( { to: migrationUrl } );
+			// A cached site can outlive its migration, as when arriving from the flow that just finished one. So read it
+			// again before sending anyone to the migration page. A site fetched just now for this navigation is reused.
+			site = await queryClient
+				.fetchQuery( { ...siteBySlugQuery( siteSlug ), staleTime: 1000, retry: false } )
+				.catch( () => site );
+			if ( shouldShowMigrationOverview( site ) ) {
+				throw dashboardRedirect( { to: migrationUrl } );
+			}
 		}
 
 		// Check site type support for matched routes
@@ -201,7 +210,6 @@ export const siteOverviewRoute = createRoute( {
 		return {
 			importSessionId: asString( search.importSessionId ),
 			from: asString( search.from ),
-			platform: asString( search.platform ),
 			// The router reads `launch=true` as a boolean; a hand-typed string still counts.
 			launch: search.launch === true || search.launch === 'true' ? true : undefined,
 			difmOffer:

@@ -1,4 +1,3 @@
-@import '@wordpress/base-styles/colors';
 .is-reader-page {
 	.user-hovercard__recommended-blogs {
 		margin-top: 16px;
@@ -18,7 +17,7 @@
 		}
 
 		h5 {
-			color: $gray-700;
+			color: var( --color-text-subtle );
 		}
 	}
 

@@ -1,4 +1,3 @@
-@import '@wordpress/base-styles/colors';
 .is-reader-page {
 	.user-hovercard__primary-blog {
 		position: relative;
@@ -37,7 +36,7 @@
 			letter-spacing: -0.154px;
 			line-height: 1.3;
 			margin: 0;
-			color: $gray-900;
+			color: var( --color-text );
 			overflow: hidden;
 			text-overflow: ellipsis;
 			display: -webkit-box;
@@ -50,7 +49,7 @@
 			font-size: 12px;
 			font-weight: normal;
 			line-height: 1.4;
-			color: $gray-700;
+			color: var( --color-text-subtle );
 			margin: 0;
 			overflow: hidden;
 			text-overflow: ellipsis;
