@@ -85,13 +85,16 @@ function renderNewsletterImporter(
 		applyMiddleware( ignoreThunks )
 	);
 
-	return render(
-		<QueryClientProvider client={ queryClient }>
-			<Provider store={ store }>
-				<NewsletterImporter siteSlug={ SITE_SLUG } engine="substack" step={ step } />
-			</Provider>
-		</QueryClientProvider>
-	);
+	return {
+		...render(
+			<QueryClientProvider client={ queryClient }>
+				<Provider store={ store }>
+					<NewsletterImporter siteSlug={ SITE_SLUG } engine="substack" step={ step } />
+				</Provider>
+			</QueryClientProvider>
+		),
+		queryClient,
+	};
 }
 
 describe( '<NewsletterImporter>', () => {
@@ -176,5 +179,38 @@ describe( '<NewsletterImporter>', () => {
 
 		expect( await screen.findByText( 'Content' ) ).toBeVisible();
 		expect( screen.queryByRole( 'textbox' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'does not navigate if unmounted before setOriginSite resolves', async () => {
+		const user = userEvent.setup();
+		let resolvePost!: ( value: unknown ) => void;
+		vi.mocked( wp.req.post ).mockImplementation(
+			() =>
+				new Promise( ( resolve ) => {
+					resolvePost = resolve;
+				} )
+		);
+
+		const { unmount, queryClient } = renderNewsletterImporter( 'reset' );
+
+		const input = await screen.findByRole( 'textbox' );
+		await user.type( input, 'https://substack.com/@testauthor' );
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+
+		await waitFor( () => {
+			expect( wp.req.post ).toHaveBeenCalled();
+		} );
+
+		unmount();
+
+		resolvePost( {
+			...emptyPaidNewsletterData,
+			import_url: 'https://substack.com/@testauthor',
+		} );
+
+		await waitFor( () => {
+			expect( queryClient.isMutating() ).toBe( 0 );
+		} );
+		expect( page ).not.toHaveBeenCalled();
 	} );
 } );

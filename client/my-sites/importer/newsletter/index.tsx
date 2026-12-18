@@ -68,20 +68,11 @@ export default function NewsletterImporter( {
 	}
 
 	const {
-		setOriginSite,
+		mutate: setOriginSite,
 		isPending: isSetOriginSitePending,
 		isError: isSetOriginSiteError,
 		reset: resetSetOriginSite,
-	} = useSetOriginSiteMutation( {
-		onSuccess: ( _data, { originSite } ) => {
-			const stepUrl = `/import/newsletter/${ engine }/${ siteSlug }/${ step }`;
-			const { hostname, pathname } = parseUrl( originSite );
-			const from = pathname.match( /^\/@\w+$/ ) ? hostname + pathname : hostname;
-
-			setFromSite( originSite );
-			page( addQueryArgs( stepUrl, { from } ) );
-		},
-	} );
+	} = useSetOriginSiteMutation();
 
 	const { data: paidNewsletterData, isLoading: isPaidNewsletterLoading } = usePaidNewsletterQuery(
 		engine,
@@ -149,7 +140,24 @@ export default function NewsletterImporter( {
 
 	const redirectFromSite = ( fromSiteInput: string ) => {
 		setSubmittedUrl( fromSiteInput );
-		setOriginSite( selectedSite?.ID ?? 0, engine, 'content', fromSiteInput );
+		setOriginSite(
+			{
+				siteId: selectedSite?.ID ?? 0,
+				engine,
+				currentStep: 'content',
+				originSite: fromSiteInput,
+			},
+			{
+				onSuccess: () => {
+					const stepUrl = `/import/newsletter/${ engine }/${ siteSlug }/${ step }`;
+					const { hostname, pathname } = parseUrl( fromSiteInput );
+					const from = pathname.match( /^\/@\w+$/ ) ? hostname + pathname : hostname;
+
+					setFromSite( fromSiteInput );
+					page( addQueryArgs( stepUrl, { from } ) );
+				},
+			}
+		);
 	};
 
 	// Helps only show the confetti once even if you navigate between the different steps.

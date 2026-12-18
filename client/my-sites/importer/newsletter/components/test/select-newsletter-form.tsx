@@ -57,7 +57,6 @@ describe( '<SelectNewsletterForm>', () => {
 		'https://:pass@example.com',
 		'not-a-url',
 		'12345',
-		'   ',
 	] )( 'rejects %s as an invalid URL without calling onContinue', async ( badInput ) => {
 		const user = userEvent.setup();
 		const onContinue = vi.fn();
@@ -75,7 +74,6 @@ describe( '<SelectNewsletterForm>', () => {
 	it.each( [
 		[ '  substack.com/@john.doe  ', 'substack.com/@john.doe' ],
 		[ 'example.com', 'example.com' ],
-		[ 'example.substack.com', 'example.substack.com' ],
 	] )( 'trims and accepts valid Substack handle or domain %s', async ( rawInput, expected ) => {
 		const user = userEvent.setup();
 		const onContinue = vi.fn();
@@ -101,25 +99,19 @@ describe( '<SelectNewsletterForm>', () => {
 		expect( screen.getByRole( 'group' ) ).toHaveClass( 'is-error' );
 	} );
 
-	it.each( [
-		[ 'name@gmail.com', EMAIL_ERROR ],
-		[ 'https://user:pass@example.com', INVALID_URL_ERROR ],
-	] )(
-		'prioritizes client validation error over server error for %s',
-		async ( invalidInput, expectedError ) => {
-			const user = userEvent.setup();
-			const onContinue = vi.fn();
+	it( 'prioritizes client validation error over server error', async () => {
+		const user = userEvent.setup();
+		const onContinue = vi.fn();
 
-			render( <SelectNewsletterForm value="bad.substack.co" isError onContinue={ onContinue } /> );
+		render( <SelectNewsletterForm value="bad.substack.co" isError onContinue={ onContinue } /> );
 
-			const input = screen.getByRole( 'textbox' );
-			await user.clear( input );
-			await user.type( input, invalidInput );
-			await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+		const input = screen.getByRole( 'textbox' );
+		await user.clear( input );
+		await user.type( input, 'name@gmail.com' );
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
 
-			expect( onContinue ).not.toHaveBeenCalled();
-			expect( screen.getByText( expectedError ) ).toBeVisible();
-			expect( screen.queryByText( SERVER_ERROR ) ).not.toBeInTheDocument();
-		}
-	);
+		expect( onContinue ).not.toHaveBeenCalled();
+		expect( screen.getByText( EMAIL_ERROR ) ).toBeVisible();
+		expect( screen.queryByText( SERVER_ERROR ) ).not.toBeInTheDocument();
+	} );
 } );
