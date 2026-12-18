@@ -112,6 +112,7 @@ export function InvitationEmailSent( {
 					restartLink: (
 						<RouterLink
 							to={ `/sites/${ site.slug }/settings/transfer-site` }
+							activeOptions={ { exact: true } }
 							reloadDocument
 							replace
 						/>
