@@ -118,7 +118,6 @@ yarn-json-output.json
 
 # Storybook
 storybook-static
-packages/plans-grid-next/static/mockServiceWorker.js
 
 # Playwright
 playwright-report/

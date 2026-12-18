@@ -4,21 +4,20 @@ import LaunchpadInternal from './launchpad-internal';
 import { setRequester } from './wpcom-request';
 import type { Meta, StoryObj } from '@storybook/react';
 
-const queryClient = new QueryClient();
-
-const respondAfter = ( ms: number ) => () =>
-	setRequester( ( { path } ) =>
-		path?.includes( '/launchpad' )
-			? new Promise( ( resolve ) => setTimeout( () => resolve( free as never ), ms ) )
-			: Promise.reject( new Error( `No Storybook fixture for ${ path }` ) )
+// Each story gets its own query client, so it never reuses the previous story's pending request.
+const respondAfter = ( ms: number ) => () => {
+	setRequester(
+		() => new Promise( ( resolve ) => setTimeout( () => resolve( free as never ), ms ) )
 	);
+	return { queryClient: new QueryClient() };
+};
 
 const meta: Meta< typeof LaunchpadInternal > = {
 	title: 'Launchpad/LaunchpadInternal',
 	component: LaunchpadInternal,
 	decorators: [
-		( Story ) => (
-			<QueryClientProvider client={ queryClient }>
+		( Story, { loaded } ) => (
+			<QueryClientProvider client={ loaded.queryClient }>
 				<Story />
 			</QueryClientProvider>
 		),
