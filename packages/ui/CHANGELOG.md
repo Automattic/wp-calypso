@@ -8,7 +8,7 @@
 
 ### Enhancements
 
-- Build the package with tsdown instead of tsup. Its entry points, formats and types are unchanged. `dist` no longer has `index.css.map` or the `_tsup-dts-rollup` declaration files, and has declaration maps instead.
+- Build the package with tsdown instead of tsup. Its entry points, formats and types are unchanged. `dist` no longer has `index.css.map` or the `_tsup-dts-rollup` declaration files, which the package's `exports` didn't include, and has declaration maps instead.
 
 ### Bug Fixes
 
