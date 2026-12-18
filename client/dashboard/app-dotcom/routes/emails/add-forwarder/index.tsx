@@ -8,6 +8,7 @@ import {
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { Button, CheckboxControl, FormTokenField, Spinner } from '@wordpress/components';
+import { useViewportMatch } from '@wordpress/compose';
 import { DataForm, useFormValidity } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
@@ -47,6 +48,7 @@ export interface FormData {
 export default function EmailsAddForwarderScreen() {
 	const { basePath } = useAppContext();
 	const { recordTracksEvent } = useAnalytics();
+	const isNarrow = useViewportMatch( 'small', '<' );
 
 	const { mutate: addEmailForwarder, isPending: isAddingEmailForwarder } = useMutation(
 		withSnackbar( addEmailForwarderMutation(), {
@@ -180,10 +182,7 @@ export default function EmailsAddForwarderScreen() {
 			{
 				children: [ 'localPart', 'domain' ],
 				id: 'email_address',
-				layout: {
-					type: 'row' as const,
-					alignment: 'start' as const,
-				},
+				layout: isNarrow ? undefined : { type: 'row' as const, alignment: 'start' as const },
 			},
 			'forwardingAddresses',
 		],
