@@ -26,6 +26,7 @@ function mockApi( { accounts }: { accounts?: EmailAccount[] } = {} ) {
 					account_type: EmailProvider.Forwarding,
 					can_user_add_email: true,
 					domains: [ { domain: DOMAIN } ],
+					emails: [],
 				},
 			]
 		);
@@ -65,9 +66,7 @@ describe( '<EmailsAddForwarderScreen>', () => {
 		await user.type( forwardTo, 'notanemail{Enter}' );
 
 		// A malformed value is not tokenized, so the verification notice never appears.
-		expect(
-			screen.queryByText( /set up an email forwarder to notanemail/i )
-		).not.toBeInTheDocument();
+		expect( screen.queryByText( /verified notanemail/i ) ).not.toBeInTheDocument();
 		// Instead, an inline error explains the input is invalid.
 		expect( screen.getByText( 'Please enter a valid email address.' ) ).toBeVisible();
 		// The Save button stays disabled because there is no valid forwarding address.
@@ -96,6 +95,7 @@ describe( '<EmailsAddForwarderScreen>', () => {
 					account_type: EmailProvider.Forwarding,
 					can_user_add_email: false,
 					domains: [ { domain: DOMAIN } ],
+					emails: [] as EmailAccount[ 'emails' ],
 				} as EmailAccount,
 			],
 		} );
@@ -148,6 +148,32 @@ describe( '<EmailsAddForwarderScreen>', () => {
 			'href',
 			'https://wordpress.com/support/contact'
 		);
+	} );
+
+	test( 'says which addresses still need to be verified', async () => {
+		mockApi( {
+			accounts: [
+				{
+					account_type: EmailProvider.Forwarding,
+					domains: [ { domain: 'example.net' } ],
+					emails: [
+						{ target: 'verified@example.org', is_verified: true },
+						{ target: 'unverified@example.org', is_verified: false },
+					],
+				} as EmailAccount,
+			],
+		} );
+		const user = userEvent.setup();
+		render( <EmailsAddForwarderScreen /> );
+
+		await user.type(
+			await screen.findByLabelText( 'Forward to' ),
+			'Verified@example.org{Enter}unverified@example.org{Enter}new@example.org{Enter}'
+		);
+
+		expect(
+			screen.getByText( /^You haven’t verified unverified@example.org, new@example.org yet/ )
+		).toBeVisible();
 	} );
 
 	test( 'keeps the empty state when no domain supports forwarding', async () => {
