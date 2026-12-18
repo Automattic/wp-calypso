@@ -233,7 +233,6 @@ export default function SiteSettingsCachingScreen( { siteSlug }: { siteSlug: str
 									isClearingEdgeCacheRateLimited ||
 									isClearingAllCaches
 								}
-								accessibleWhenDisabled
 							>
 								{ __( 'Clear' ) }
 							</Button>
@@ -265,7 +264,6 @@ export default function SiteSettingsCachingScreen( { siteSlug }: { siteSlug: str
 									isClearingObjectCacheRateLimited ||
 									isClearingAllCaches
 								}
-								accessibleWhenDisabled
 							>
 								{ __( 'Clear' ) }
 							</Button>
@@ -291,7 +289,6 @@ export default function SiteSettingsCachingScreen( { siteSlug }: { siteSlug: str
 								onClick={ handleClearAllCaches }
 								isBusy={ isClearingAllCaches }
 								disabled={ isClearingAllCachesRateLimited || isClearingAllCaches }
-								accessibleWhenDisabled
 							>
 								{ __( 'Clear all' ) }
 							</Button>
