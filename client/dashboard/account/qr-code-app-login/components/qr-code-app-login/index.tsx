@@ -1,23 +1,39 @@
-import { recordTracksEvent } from '@automattic/calypso-analytics';
-import { Button, Notice } from '@wordpress/components';
-import { useTranslate } from 'i18n-calypso';
+import {
+	qrCodeAppLoginApproveMutation,
+	qrCodeAppLoginStatusQuery,
+	qrCodeAppLoginTokenMutation,
+} from '@automattic/api-queries';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { Button } from '@wordpress/components';
+import { createInterpolateElement } from '@wordpress/element';
+import { __, sprintf } from '@wordpress/i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useAnalytics } from '../../../../app/analytics';
+import Notice from '../../../../components/notice';
+import { useCountdown } from '../../hooks/use-countdown';
+import { useDocumentVisible } from '../../hooks/use-document-visible';
+import { logQrCodeAppLoginError } from '../../utils';
 import QRCode, { QRCodePlaceholder } from './qr-code';
 import TimerBar from './timer-bar';
-import { useApprove } from './use-approve';
-import { useCountdown } from './use-countdown';
-import { useCreateToken } from './use-create-token';
-import { useDocumentVisible } from './use-document-visible';
-import { useStatus } from './use-status';
+import type { QrCodeAppLoginError } from '../../utils';
+import type { QrCodeAppLoginStatus } from '@automattic/api-core';
 
 import './style.scss';
+
+const POLL_INTERVAL_MS = 2000;
+
+const TERMINAL_STATUSES: ReadonlyArray< QrCodeAppLoginStatus[ 'status' ] > = [
+	'consumed',
+	'expired',
+	'rejected',
+];
 
 interface Props {
 	disabled?: boolean;
 }
 
 export default function QRCodeAppLogin( { disabled = false }: Props ) {
-	const translate = useTranslate();
+	const { recordTracksEvent } = useAnalytics();
 	const [ hasStarted, setHasStarted ] = useState( false );
 	const {
 		mutate: createToken,
@@ -25,16 +41,48 @@ export default function QRCodeAppLogin( { disabled = false }: Props ) {
 		isPending: isCreatingToken,
 		isError: isTokenError,
 		reset: resetCreateToken,
-	} = useCreateToken();
+	} = useMutation( {
+		...qrCodeAppLoginTokenMutation(),
+		onError: ( error: QrCodeAppLoginError ) => logQrCodeAppLoginError( 'create-token', error ),
+	} );
 
 	const isVisible = useDocumentVisible();
-	const { data: statusData, isError: isStatusError } = useStatus( token?.token, isVisible );
+	const {
+		data: statusData,
+		isError: isStatusError,
+		error: statusError,
+	} = useQuery( {
+		...qrCodeAppLoginStatusQuery( token?.token ?? '' ),
+		enabled: !! token,
+		refetchInterval: ( query ) => {
+			if ( ! isVisible ) {
+				return false;
+			}
+			const status = query.state.data?.status;
+			if ( status && TERMINAL_STATUSES.includes( status ) ) {
+				return false;
+			}
+			return POLL_INTERVAL_MS;
+		},
+		refetchIntervalInBackground: false,
+		refetchOnWindowFocus: 'always',
+		refetchOnMount: 'always',
+	} );
+	useEffect( () => {
+		if ( statusError ) {
+			logQrCodeAppLoginError( 'status', statusError );
+		}
+	}, [ statusError ] );
+
 	const countdown = useCountdown( token?.expires );
 
 	const [ wrongNumber, setWrongNumber ] = useState( false );
 	const [ forcedExpired, setForcedExpired ] = useState( false );
 	const [ approveError, setApproveError ] = useState< string | null >( null );
-	const { mutate: approve, isPending: isApproving } = useApprove();
+	const { mutate: approve, isPending: isApproving } = useMutation( {
+		...qrCodeAppLoginApproveMutation(),
+		onError: ( error: QrCodeAppLoginError ) => logQrCodeAppLoginError( 'approve', error ),
+	} );
 
 	const scannedHeadingRef = useRef< HTMLParagraphElement | null >( null );
 	useEffect( () => {
@@ -44,17 +92,20 @@ export default function QRCodeAppLogin( { disabled = false }: Props ) {
 	}, [ statusData?.status ] );
 
 	const firedEventsRef = useRef< Set< string > >( new Set() );
-	const recordOnce = useCallback( ( name: string ) => {
-		if ( firedEventsRef.current.has( name ) ) {
-			return;
-		}
-		firedEventsRef.current.add( name );
-		recordTracksEvent( name );
-	}, [] );
+	const recordOnce = useCallback(
+		( name: string ) => {
+			if ( firedEventsRef.current.has( name ) ) {
+				return;
+			}
+			firedEventsRef.current.add( name );
+			recordTracksEvent( name );
+		},
+		[ recordTracksEvent ]
+	);
 
 	useEffect( () => {
 		recordTracksEvent( 'calypso_qr_app_login_page_view' );
-	}, [] );
+	}, [ recordTracksEvent ] );
 
 	useEffect( () => {
 		if ( token ) {
@@ -106,12 +157,17 @@ export default function QRCodeAppLogin( { disabled = false }: Props ) {
 		return (
 			<div className="qr-code-app-login is-intent">
 				<p className="qr-code-app-login__instructions">
-					{ translate(
+					{ __(
 						'Generate a one-time code to sign in to the WooCommerce app on your phone. The code expires in 2 minutes.'
 					) }
 				</p>
-				<Button variant="primary" disabled={ disabled } onClick={ handleGenerate }>
-					{ translate( 'Generate code' ) }
+				<Button
+					__next40pxDefaultSize
+					variant="primary"
+					disabled={ disabled }
+					onClick={ handleGenerate }
+				>
+					{ __( 'Generate code' ) }
 				</Button>
 			</div>
 		);
@@ -126,7 +182,7 @@ export default function QRCodeAppLogin( { disabled = false }: Props ) {
 		approve(
 			{ token: token.token, chosenNumber },
 			{
-				onError: ( error ) => {
+				onError: ( error: QrCodeAppLoginError ) => {
 					if ( error.code === 'wrong_number' ) {
 						recordTracksEvent( 'calypso_qr_app_login_wrong_number' );
 						setWrongNumber( true );
@@ -139,7 +195,7 @@ export default function QRCodeAppLogin( { disabled = false }: Props ) {
 					recordTracksEvent( 'calypso_qr_app_login_approve_error', {
 						error_code: error.code ?? 'unknown',
 					} );
-					setApproveError( translate( 'Could not confirm sign-in. Please try again.' ) as string );
+					setApproveError( __( 'Could not confirm sign-in. Please try again.' ) );
 				},
 			}
 		);
@@ -150,12 +206,14 @@ export default function QRCodeAppLogin( { disabled = false }: Props ) {
 
 	if ( isRejected ) {
 		return (
-			<div className="qr-code-app-login is-error">
-				<Notice status="error" isDismissible={ false }>
-					{ translate( 'Login was rejected — this sign-in attempt has been cancelled.' ) }
-				</Notice>
-				<Button variant="primary" onClick={ startOver }>
-					{ translate( 'Start over' ) }
+			<div className="qr-code-app-login">
+				<div className="qr-code-app-login__notice">
+					<Notice variant="error">
+						{ __( 'Login was rejected — this sign-in attempt has been cancelled.' ) }
+					</Notice>
+				</div>
+				<Button __next40pxDefaultSize variant="primary" onClick={ startOver }>
+					{ __( 'Start over' ) }
 				</Button>
 			</div>
 		);
@@ -163,12 +221,14 @@ export default function QRCodeAppLogin( { disabled = false }: Props ) {
 
 	if ( isTokenError ) {
 		return (
-			<div className="qr-code-app-login is-error">
-				<Notice status="error" isDismissible={ false }>
-					{ translate( 'Could not generate a sign-in code. Please try again later.' ) }
-				</Notice>
-				<Button variant="primary" onClick={ startOver }>
-					{ translate( 'Start over' ) }
+			<div className="qr-code-app-login">
+				<div className="qr-code-app-login__notice">
+					<Notice variant="error">
+						{ __( 'Could not generate a sign-in code. Please try again later.' ) }
+					</Notice>
+				</div>
+				<Button __next40pxDefaultSize variant="primary" onClick={ startOver }>
+					{ __( 'Start over' ) }
 				</Button>
 			</div>
 		);
@@ -178,21 +238,21 @@ export default function QRCodeAppLogin( { disabled = false }: Props ) {
 		return (
 			<div className="qr-code-app-login">
 				<p className="qr-code-app-login__status" role="status" aria-live="polite">
-					{ translate( 'Sign-in complete.' ) }
+					{ __( 'Sign-in complete.' ) }
 				</p>
 			</div>
 		);
 	}
 
 	const connectionLost = isStatusError && (
-		<p className="qr-code-app-login__error">{ translate( 'Lost connection — retrying…' ) }</p>
+		<p className="qr-code-app-login__error">{ __( 'Lost connection — retrying…' ) }</p>
 	);
 
 	if ( status === 'approved' ) {
 		return (
 			<div className="qr-code-app-login">
 				<p className="qr-code-app-login__status" role="status" aria-live="polite">
-					{ translate( 'Approved — waiting for the app to finish signing in…' ) }
+					{ __( 'Approved — waiting for the app to finish signing in…' ) }
 				</p>
 				{ connectionLost }
 			</div>
@@ -203,22 +263,18 @@ export default function QRCodeAppLogin( { disabled = false }: Props ) {
 
 	if ( isExpired ) {
 		return (
-			<div className="qr-code-app-login is-error">
-				<Notice status="warning" isDismissible={ false }>
-					{ translate( 'This sign-in attempt has expired.' ) }
-				</Notice>
-				<Button variant="primary" onClick={ startOver }>
-					{ translate( 'Start over' ) }
+			<div className="qr-code-app-login">
+				<div className="qr-code-app-login__notice">
+					<Notice variant="warning">{ __( 'This sign-in attempt has expired.' ) }</Notice>
+				</div>
+				<Button __next40pxDefaultSize variant="primary" onClick={ startOver }>
+					{ __( 'Start over' ) }
 				</Button>
 			</div>
 		);
 	}
 
-	if ( status === 'scanned' && statusData ) {
-		const deviceLabel = translate( 'Confirm sign-in on %(device)s', {
-			args: { device: statusData.device },
-			comment: 'device name reported by the mobile app, e.g. "Pixel 7"',
-		} );
+	if ( statusData?.status === 'scanned' ) {
 		return (
 			<div className="qr-code-app-login">
 				<p
@@ -228,29 +284,34 @@ export default function QRCodeAppLogin( { disabled = false }: Props ) {
 					tabIndex={ -1 }
 					ref={ scannedHeadingRef }
 				>
-					{ deviceLabel }
+					{ sprintf(
+						/* translators: %s is the device name reported by the mobile app, e.g. "Pixel 7" */
+						__( 'Confirm sign-in on %s' ),
+						statusData.device
+					) }
 				</p>
 				<p className="qr-code-app-login__instructions">
-					{ translate( 'Tap the number shown on your phone.' ) }
+					{ __( 'Tap the number shown on your phone.' ) }
 				</p>
 				{ approveError && (
-					<Notice status="error" isDismissible={ false }>
-						{ approveError }
-					</Notice>
+					<div className="qr-code-app-login__notice">
+						<Notice variant="error">{ approveError }</Notice>
+					</div>
 				) }
 				<ul className="qr-code-app-login__numbers">
 					{ statusData.numbers.map( ( n ) => (
 						<li key={ n }>
 							<Button
+								__next40pxDefaultSize
 								className="qr-code-app-login__number"
 								variant="secondary"
 								disabled={ isApproving }
 								onClick={ () => handleApprove( n ) }
-								aria-label={
-									translate( 'Confirm sign-in by tapping %(number)s', {
-										args: { number: String( n ) },
-									} ) as string
-								}
+								aria-label={ sprintf(
+									/* translators: %s is a number shown on the phone, e.g. 7 */
+									__( 'Confirm sign-in by tapping %s' ),
+									String( n )
+								) }
 							>
 								{ n }
 							</Button>
@@ -263,12 +324,12 @@ export default function QRCodeAppLogin( { disabled = false }: Props ) {
 	}
 
 	const steps = [
-		translate( 'Open the WooCommerce app on your phone.' ),
-		translate( 'Start the login flow.' ),
-		translate( 'Tap {{strong}}Scan QR code{{/strong}}.', {
-			components: { strong: <strong /> },
+		__( 'Open the WooCommerce app on your phone.' ),
+		__( 'Start the login flow.' ),
+		createInterpolateElement( __( 'Tap <strong>Scan QR code</strong>.' ), {
+			strong: <strong />,
 		} ),
-		translate( 'Point your phone at this screen to scan the code.' ),
+		__( 'Point your phone at this screen to scan the code.' ),
 	];
 
 	return (
@@ -288,7 +349,7 @@ export default function QRCodeAppLogin( { disabled = false }: Props ) {
 					<TimerBar remainingMs={ countdown.remainingMs } totalMs={ countdown.totalMs } />
 				) }
 				{ isCreatingToken && (
-					<p className="qr-code-app-login__status">{ translate( 'Generating code…' ) }</p>
+					<p className="qr-code-app-login__status">{ __( 'Generating code…' ) }</p>
 				) }
 				{ connectionLost }
 			</div>

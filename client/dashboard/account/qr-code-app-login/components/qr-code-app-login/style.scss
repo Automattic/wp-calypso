@@ -1,7 +1,5 @@
-@import "@wordpress/base-styles/variables";
 @import "@wordpress/base-styles/breakpoints";
 @import "@wordpress/base-styles/mixins";
-@import "calypso/assets/stylesheets/shared/mixins/placeholder";
 
 .qr-code-app-login {
 	display: flex;
@@ -39,6 +37,16 @@
 	}
 }
 
+.qr-code-app-login__placeholder {
+	width: 100%;
+	height: 100%;
+	background-color: var(--wpds-color-background-surface-neutral-weak);
+}
+
+.qr-code-app-login__notice {
+	align-self: stretch;
+}
+
 .qr-code-app-login__steps {
 	margin: 0;
 	padding-inline-start: 20px;
@@ -48,36 +56,6 @@
 
 .qr-code-app-login__step {
 	margin-block-end: 8px;
-}
-
-.qr-code-app-login__placeholder {
-	width: 100%;
-	height: 100%;
-	position: relative;
-	background-color: var(--color-neutral-0);
-
-	@include placeholder( --color-neutral-0 );
-
-	:nth-child(2) {
-		inset-inline-start: auto;
-		inset-inline-end: 0;
-	}
-
-	:nth-child(3) {
-		inset-block-start: auto;
-		inset-block-end: 0;
-	}
-}
-
-.qr-code-app-login__corner-box {
-	position: absolute;
-	border: 5px solid var(--color-neutral-0);
-	outline: 5px solid #fff;
-	background-color: var(--color-neutral-0);
-	width: 16px;
-	height: 16px;
-	inset-block-start: 0;
-	inset-inline-start: 0;
 }
 
 .qr-code-app-login__instructions {
@@ -92,14 +70,14 @@
 }
 
 .qr-code-app-login__error {
-	color: var(--color-error);
+	color: var(--wpds-color-foreground-interactive-error);
 }
 
 .qr-code-app-login__timer {
 	width: 300px;
 	max-width: 100%;
 	height: 4px;
-	background: var(--color-neutral-5);
+	background: var(--wpds-color-background-surface-neutral-strong);
 	border-radius: 2px;
 	overflow: hidden;
 }
@@ -107,7 +85,7 @@
 .qr-code-app-login__timer-fill {
 	width: 100%;
 	height: 100%;
-	background: var(--color-primary);
+	background: var(--wpds-color-background-interactive-brand-strong);
 	transform-origin: left;
 	transition: transform 0.25s linear;
 }

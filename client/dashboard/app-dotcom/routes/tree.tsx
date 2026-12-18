@@ -97,6 +97,7 @@ import {
 	securityLegacyContactIndexRoute,
 } from './me/security/legacy-contact/route';
 import { securityPasswordRoute } from './me/security/password/route';
+import { securityQrLoginRoute } from './me/security/qr-login/route';
 import { securityRoute, securityIndexRoute } from './me/security/route';
 import { securitySocialLoginsRoute } from './me/security/social-logins/route';
 import { securitySshKeyRoute } from './me/security/ssh-key/route';
@@ -340,6 +341,7 @@ export const createMeRoutes = () => {
 				securityLegacyContactIndexRoute,
 				securityLegacyContactPrintRoute,
 			] ),
+			securityQrLoginRoute,
 		] )
 	);
 
