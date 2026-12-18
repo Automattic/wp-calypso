@@ -1,7 +1,7 @@
 const babelPlugins = require( '@babel/compat-data/plugins' );
 const browserslist = require( 'browserslist' );
 const CssMinimizerPlugin = require( 'css-minimizer-webpack-plugin' );
-const { browserslistToTargets } = require( 'lightningcss' );
+const { browserslistToTargets, Features } = require( 'lightningcss' );
 const semver = require( 'semver' );
 const TerserPlugin = require( 'terser-webpack-plugin' );
 
@@ -150,6 +150,9 @@ module.exports = ( {
 	};
 	cssMinimizerOptions = {
 		targets: browserslistToTargets( supportedBrowsers ),
+		// Its fallback reads variables set only under a `color-scheme` from the same stylesheet,
+		// which hosts and portals lack, so every color would be invalid.
+		exclude: Features.LightDark,
 		...cssMinimizerOptions,
 	};
 
@@ -162,6 +165,7 @@ module.exports = ( {
 			minify: TerserPlugin.swcMinify,
 		} ),
 		new CssMinimizerPlugin( {
+			parallel,
 			minify: lightningCssMinify,
 			minimizerOptions: cssMinimizerOptions,
 		} ),

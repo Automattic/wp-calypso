@@ -167,7 +167,7 @@ $theme-card-info-margin-top: 16px;
 		left: 50%;
 		position: absolute;
 		top: 50%;
-		transform: translate3d( 0, 0, 0 );
+		transform: translateZ(0);
 		width: 6px;
 	}
 }
