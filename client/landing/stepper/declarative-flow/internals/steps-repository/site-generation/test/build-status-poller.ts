@@ -68,6 +68,32 @@ describe( 'pollForBuildWowStatus', () => {
 		expect( onFailed ).not.toHaveBeenCalled();
 	} );
 
+	it( 'hands on the token a visitor without an account reads the feed with', async () => {
+		const stream = {
+			protocol: 1,
+			blog_id: 4242,
+			run_id: 'run-1',
+			events_url: 'https://public-api.wordpress.com/wpcom/v2/sites/4242/big-sky/build-wow/events',
+			snapshot_url:
+				'https://public-api.wordpress.com/wpcom/v2/sites/4242/big-sky/build-wow/snapshot',
+			token: 'visitor-token',
+		};
+		const onStream = vi.fn();
+
+		pollForBuildWowStatus( {
+			siteIdentifier: '4242',
+			onReady: vi.fn(),
+			onFailed: vi.fn(),
+			onStream,
+			fetchStatus: vi.fn().mockResolvedValue( { build_status: 'delivering', stream } ),
+		} );
+		await vi.advanceTimersByTimeAsync( 0 );
+
+		expect( onStream ).toHaveBeenCalledWith(
+			expect.objectContaining( { runId: 'run-1', token: 'visitor-token' } )
+		);
+	} );
+
 	it( 'calls onFailed and stops polling on a failed status', async () => {
 		const fetchStatus = vi
 			.fn()

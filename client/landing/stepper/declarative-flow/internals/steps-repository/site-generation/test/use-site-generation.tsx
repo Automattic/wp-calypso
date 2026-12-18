@@ -1040,6 +1040,28 @@ describe( 'useSiteGeneration', () => {
 		expect( browserLocation.assign ).toHaveBeenCalledExactlyOnceWith( claimUrl );
 	} );
 
+	it( 'keeps one feed for a visitor without an account while each poll brings a new token', () => {
+		const { result } = renderHook( () =>
+			useSiteGeneration( { siteIdentifier: '4242', isAnonymous: true, steps: STEPS } )
+		);
+		const feed = {
+			protocol: 1,
+			blogId: 4242,
+			runId: 'run-1',
+			capabilities: [],
+			eventsUrl: 'https://public-api.wordpress.com/wpcom/v2/sites/4242/big-sky/build-wow/events',
+			snapshotUrl:
+				'https://public-api.wordpress.com/wpcom/v2/sites/4242/big-sky/build-wow/snapshot',
+		};
+
+		act( () => statusPollMock.mock.calls[ 0 ][ 0 ].onStream( { ...feed, token: 'first' } ) );
+		const firstFeed = result.current.streamInfo;
+		act( () => statusPollMock.mock.calls[ 0 ][ 0 ].onStream( { ...feed, token: 'second' } ) );
+
+		expect( result.current.streamInfo ).toBe( firstFeed );
+		expect( result.current.streamToken ).toBe( 'second' );
+	} );
+
 	it.each( [
 		[ 'no claim link', undefined ],
 		[ 'a claim link off WordPress.com', 'https://example.com/checkout/preview-claim/4242' ],

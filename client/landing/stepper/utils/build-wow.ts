@@ -309,6 +309,7 @@ export async function requestAnonymousStarterBuild( {
 			...( prompt ? { prompt } : {} ),
 			...( siteId ? { blog_id: siteId } : {} ),
 			...( anonId ? { anon_id: anonId } : {} ),
+			...( config.isEnabled( BUILD_WOW_STREAMING_FLAG ) ? { stream_events: true } : {} ),
 		}
 	);
 }

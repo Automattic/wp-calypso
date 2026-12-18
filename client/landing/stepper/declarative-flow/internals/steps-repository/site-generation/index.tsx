@@ -56,9 +56,11 @@ export function SiteGenerationScreen( { steps }: { steps: GenerationSteps } ) {
 		steps,
 		completionDelayMs: previewReady && ! shouldReduceMotion ? 2600 : 0,
 	} );
-	// The feed needs a token for the site, which a visitor without an account can't get.
-	const streamingEnabled = config.isEnabled( BUILD_WOW_STREAMING_FLAG ) && ! isAnonymous;
-	const stream = useBuildWowStream( streamingEnabled ? ( state.streamInfo ?? null ) : null );
+	const streamingEnabled = config.isEnabled( BUILD_WOW_STREAMING_FLAG );
+	const stream = useBuildWowStream(
+		streamingEnabled ? ( state.streamInfo ?? null ) : null,
+		state.streamToken
+	);
 	// The build only asks for a feed; the server may decline it. Show the live
 	// canvas once the status response advertises a stream, even before the
 	// event subscription delivers its first state.

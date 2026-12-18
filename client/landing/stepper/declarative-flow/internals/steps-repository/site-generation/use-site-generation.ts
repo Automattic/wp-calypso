@@ -42,6 +42,8 @@ export type SiteGenerationState = {
 	isRetryingBuild: boolean;
 	// The live feed the status endpoint advertises for this run, while working.
 	streamInfo?: BuildWowStreamInfo | null;
+	// The latest token for the feed, for a visitor without an account.
+	streamToken?: string | null;
 };
 
 const GENERATION_TIMEOUT_MS = 30 * 60 * 1000;
@@ -164,6 +166,7 @@ export function useSiteGeneration( {
 	const [ buildAttempt, setBuildAttempt ] = useState( 0 );
 	const [ isRetryingBuild, setIsRetryingBuild ] = useState( false );
 	const [ streamInfo, setStreamInfo ] = useState< BuildWowStreamInfo | null >( null );
+	const [ streamToken, setStreamToken ] = useState< string | null >( null );
 	const isRetryingRef = useRef( false );
 	const completionDelayRef = useRef( completionDelayMs );
 	completionDelayRef.current = completionDelayMs;
@@ -264,6 +267,7 @@ export function useSiteGeneration( {
 				setStreamInfo( ( previous ) =>
 					isStreamInfoEqual( previous, nextStreamInfo ) ? previous : nextStreamInfo
 				);
+				setStreamToken( nextStreamInfo?.token ?? null );
 			},
 			onRequestError: ( reason ) =>
 				logBuildWowEvent( 'site_generation_status_request_failed', {
@@ -372,5 +376,6 @@ export function useSiteGeneration( {
 		retryBuild: canRetryBuild ? retryBuild : null,
 		isRetryingBuild,
 		streamInfo: failureReason ? null : streamInfo,
+		streamToken: failureReason ? null : streamToken,
 	};
 }
