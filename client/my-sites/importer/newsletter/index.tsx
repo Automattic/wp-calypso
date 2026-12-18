@@ -59,6 +59,7 @@ export default function NewsletterImporter( {
 }: NewsletterImporterProps ) {
 	const selectedSite = useSelector( getSelectedSite ) ?? undefined;
 	const [ autoFetchData, setAutoFetchData ] = useState( false );
+	const [ isUploadingSubscribers, setIsUploadingSubscribers ] = useState( false );
 	const [ fromSite, setFromSite ] = useState( '' );
 	const completeImportSubscribersTask = useCompleteImportSubscribersTask();
 	const { setOriginSite, isPending: isSetOriginSitePending } = useSetOriginSiteMutation();
@@ -71,7 +72,7 @@ export default function NewsletterImporter( {
 		engine,
 		step,
 		selectedSite?.ID,
-		autoFetchData
+		autoFetchData || isUploadingSubscribers
 	);
 	const { content, subscribers } = paidNewsletterData?.steps || {};
 
@@ -210,7 +211,7 @@ export default function NewsletterImporter( {
 									cardData={ paidNewsletterData.steps[ step ]?.content }
 									engine={ engine }
 									status={ paidNewsletterData.steps[ step ]?.status || 'initial' }
-									setAutoFetchData={ setAutoFetchData }
+									setAutoFetchData={ setIsUploadingSubscribers }
 								/>
 							) }
 							{ step === 'summary' && (
