@@ -144,8 +144,9 @@ export function useDomainRow( {
 		variant.productId === product.product_id && ( variant.volume ?? 1 ) === ( product.volume ?? 1 );
 	// Each length with its price. When the plan's domain is the only one that
 	// could take the free year, that's what it costs today; otherwise it's the
-	// cart's own price for the length. A sale the cart confirms on the length in
-	// the cart says so.
+	// cart's own price for the length, and for the length in the cart, what the
+	// cart charges for it today. A sale the cart confirms on the length in the
+	// cart says so.
 	const isPricedToday = isPlanDomain && ! isFreeYearUnsettled;
 	const lengthOption = ( variant: ( typeof variants )[ number ] ) => {
 		const length = variant.variantLabel.noun;
@@ -156,9 +157,12 @@ export function useDomainRow( {
 					'A domain registration length in a menu at its sale price, e.g. "1 year, €2.10 on sale"',
 			} );
 		}
-		const due = isPricedToday
-			? getDomainLengthDueToday( variant, variants, true )
-			: variant.priceInteger;
+		let due = variant.priceInteger;
+		if ( isPricedToday ) {
+			due = getDomainLengthDueToday( variant, variants, true );
+		} else if ( isInCart( variant ) ) {
+			due = price;
+		}
 		return translate( '%(length)s, %(price)s', {
 			args: { length, price: formatPrice( due, currency ) },
 			comment:
