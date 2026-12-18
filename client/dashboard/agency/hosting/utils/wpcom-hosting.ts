@@ -4,6 +4,7 @@ import {
 	JetpackLicenseSortField,
 } from '@automattic/api-core';
 import { jetpackAgencyLicensesQuery } from '@automattic/api-queries';
+import { isEnabled } from '@automattic/calypso-config';
 import type { AgencyProduct, JetpackLicense } from '@automattic/api-core';
 
 export const WPCOM_HOSTING_FAMILY_SLUG = 'wpcom-hosting';
@@ -35,9 +36,12 @@ export const agencyLicensesQuery = ( agencyId: number ) => ( {
 	staleTime: LICENSES_STALE_TIME,
 } );
 
-/** The WordPress.com plans sold on the Hosting page, cheapest first. */
+/** The WordPress.com plans sold on the Hosting page, cheapest first: Business only until the plan choice is on. */
 export function getWpcomPlans( products: AgencyProduct[] ): AgencyProduct[] {
-	return WPCOM_PLAN_SLUGS.flatMap( ( slug ) =>
+	const slugs = isEnabled( 'a4a/wpcom-plan-choice' )
+		? WPCOM_PLAN_SLUGS
+		: [ WPCOM_BUSINESS_PLAN_SLUG ];
+	return slugs.flatMap( ( slug ) =>
 		products.filter(
 			( product ) => product.family_slug === WPCOM_HOSTING_FAMILY_SLUG && product.slug === slug
 		)
