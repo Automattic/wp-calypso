@@ -167,7 +167,7 @@
 		"site-spec/design-candidates": true,
 		"site-spec/example-runs": true,
 		"site-spec/preview-build": false,
-		"site-starters/directory": false,
+		"site-starters/directory": true,
 		"ssr/prefetch-timebox": true,
 		"ssr/sample-log-cache-misses": true,
 		"stats/archive-breakdown": true,
