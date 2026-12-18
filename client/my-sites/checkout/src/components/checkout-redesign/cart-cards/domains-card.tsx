@@ -123,7 +123,7 @@ export function useDomainRow( {
 	planName?: string;
 } ) {
 	const translate = useTranslate();
-	const { isSignup, isDomainSignup } = useCheckoutRedesignIdeas();
+	const { isDomainSignup } = useCheckoutRedesignIdeas();
 	const getFreeYearNote = useFreeYearNote();
 	// A 100-year domain needs the usual checkout, so domain signup doesn't offer it.
 	const variants = useGetProductVariants( product ).filter(
@@ -145,9 +145,8 @@ export function useDomainRow( {
 	// Each length with its price. When the plan's domain is the only one that
 	// could take the free year, that's what it costs today; otherwise it's the
 	// cart's own price for the length. A sale the cart confirms on the length in
-	// the cart says so. Signup's note beside the menu says what the free year
-	// takes off, so its menu gives each length's own price.
-	const isPricedToday = isPlanDomain && ! isFreeYearUnsettled && ! isSignup;
+	// the cart says so.
+	const isPricedToday = isPlanDomain && ! isFreeYearUnsettled;
 	const lengthOption = ( variant: ( typeof variants )[ number ] ) => {
 		const length = variant.variantLabel.noun;
 		if ( deal === 'sale' && isInCart( variant ) ) {
@@ -160,16 +159,11 @@ export function useDomainRow( {
 		const due = isPricedToday
 			? getDomainLengthDueToday( variant, variants, true )
 			: variant.priceInteger;
-		return due === 0
-			? translate( '%(length)s, free', {
-					args: { length },
-					comment: 'A domain registration length in a menu, free today, e.g. "1 year, free"',
-				} )
-			: translate( '%(length)s, %(price)s', {
-					args: { length, price: formatPrice( due, currency ) },
-					comment:
-						'A domain registration length in a menu and what it costs today, e.g. "2 years, €13"',
-				} );
+		return translate( '%(length)s, %(price)s', {
+			args: { length, price: formatPrice( due, currency ) },
+			comment:
+				'A domain registration length in a menu and what it costs today, e.g. "2 years, €13"',
+		} );
 	};
 	let note: ReactNode;
 	if ( deal === 'included' ) {
