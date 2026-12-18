@@ -68,6 +68,11 @@
 	@include breakpoint-deprecated( "<660px" ) {
 		margin: 0 16px;
 	}
+
+	// The stream header leaves no space below its line, which sits 6px lower here.
+	.reader-stream & {
+		padding-block-start: 22px;
+	}
 }
 
 .tag-stream__header-sort-picker {

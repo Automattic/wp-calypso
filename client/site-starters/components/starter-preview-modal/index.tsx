@@ -1,7 +1,7 @@
 import { useWindowDimensions } from '@automattic/viewport';
 import { Button, Modal, Spinner } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
-import { arrowLeft, external } from '@wordpress/icons';
+import { arrowLeft } from '@wordpress/icons';
 import { useState } from 'react';
 import { StarterActions } from 'calypso/site-starters/components/starter-actions';
 import { PREVIEW_SANDBOX } from 'calypso/site-starters/components/starter-preview';
@@ -11,6 +11,7 @@ import {
 	type PreviewDevice,
 } from 'calypso/site-starters/components/starter-preview-dock';
 import { StarterPrompt } from 'calypso/site-starters/components/starter-prompt';
+import type { SiteStarterQuestion } from '@automattic/api-core';
 
 import './style.scss';
 
@@ -18,11 +19,11 @@ type StarterPreviewModalProps = {
 	slug: string;
 	title: string;
 	src: string;
-	previewUrl: string;
-	prompt: string;
+	questions: SiteStarterQuestion[];
 	device: PreviewDevice;
 	onDeviceChange: ( device: PreviewDevice ) => void;
 	onClose: () => void;
+	onCustomize?: () => void;
 };
 
 /**
@@ -33,17 +34,17 @@ export function StarterPreviewModal( {
 	slug,
 	title,
 	src,
-	previewUrl,
-	prompt,
+	questions,
 	device,
 	onDeviceChange,
 	onClose,
+	onCustomize,
 }: StarterPreviewModalProps ) {
 	const { width } = useWindowDimensions();
 	const [ isLoading, setIsLoading ] = useState( true );
 	// On a narrow screen a full-width iframe would still render the mobile layout.
-	const minWidth = device === 'tablet' ? 768 : 1024;
-	const scale = device !== 'mobile' && width > 0 ? Math.min( 1, width / minWidth ) : 1;
+	const minWidth = 1024;
+	const scale = device === 'desktop' && width > 0 ? Math.min( 1, width / minWidth ) : 1;
 
 	// Modal traps focus, returns it on close, closes on Escape (unless a dropdown inside took it) and
 	// stops the page behind from scrolling.
@@ -96,20 +97,17 @@ export function StarterPreviewModal( {
 					/>
 					<div className="site-starter-preview-modal__tools">
 						<PreviewDeviceToggle device={ device } onChange={ onDeviceChange } />
-						<Button
-							__next40pxDefaultSize
-							size="compact"
-							icon={ external }
-							iconSize={ 18 }
-							label={ __( 'Open in a new tab' ) }
-							showTooltip
-							href={ previewUrl }
-							target="_blank"
-							rel="noopener noreferrer"
-						/>
 					</div>
-					<StarterPrompt className="site-starter-preview-modal__ask" prompt={ prompt } />
-					<StarterActions className="site-starter-preview-modal__start" slug={ slug } />
+					<StarterPrompt
+						className="site-starter-preview-modal__ask"
+						slug={ slug }
+						questions={ questions }
+					/>
+					<StarterActions
+						className="site-starter-preview-modal__start"
+						slug={ slug }
+						onCustomize={ onCustomize }
+					/>
 				</div>
 			</StarterPreviewDock>
 		</Modal>

@@ -75,6 +75,32 @@ describe( 'getThankYouPageUrl', () => {
 		window.history.replaceState( null, '', '/' );
 	} );
 
+	it.each( [ 'no-user', 'no-site' ] )(
+		'keeps domain signup on the receipt thank-you route for cart %s',
+		( cartKey ) => {
+			const cart = {
+				...getEmptyResponseCart(),
+				cart_key: cartKey,
+				products: [
+					{
+						...getEmptyResponseCartProduct(),
+						product_slug: 'domain_reg',
+						is_domain_registration: true,
+						meta: 'example.com',
+					},
+				],
+			};
+			expect(
+				getThankYouPageUrl( {
+					...defaultArgs,
+					siteSlug: 'no-site',
+					sitelessCheckoutType: 'domainonly',
+					cart,
+				} )
+			).toBe( '/checkout/thank-you/no-site/:receiptId' );
+		}
+	);
+
 	it( 'redirects to the root page when no site is set', () => {
 		const url = getThankYouPageUrl( defaultArgs );
 		expect( url ).toBe( '/' );

@@ -810,6 +810,9 @@ class SignupForm extends Component {
 							hideClaude={ [ 'jetpack-connect', 'accept-invite' ].includes(
 								this.props.sectionName
 							) }
+							hideChatGPT={ [ 'jetpack-connect', 'accept-invite' ].includes(
+								this.props.sectionName
+							) }
 						/>
 					</>
 				) }

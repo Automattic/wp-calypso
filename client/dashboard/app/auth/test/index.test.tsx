@@ -134,6 +134,16 @@ describe( '<AuthProvider> stats', () => {
 		expect( screen.queryByText( 'signed in' ) ).not.toBeInTheDocument();
 	} );
 
+	test( 'drops ChatGPT callback parameters from a settings login bounce', async () => {
+		config.enable( 'wpcom-user-bootstrap' );
+		const settings = 'https://example.com/me/security/social-logins';
+		window.history.replaceState( null, '', settings + '?service=chatgpt&code=HC&state=SS' );
+		renderAuth();
+		await waitFor( () => expect( browserLocation.assign ).toHaveBeenCalled() );
+		const loginUrl = String( vi.mocked( browserLocation.assign ).mock.calls[ 0 ][ 0 ] );
+		expect( loginUrl.split( 'redirect_to=' )[ 1 ] ).toBe( encodeURIComponent( settings ) );
+	} );
+
 	test( 'bumps a success stat when the user is fetched from the API', async () => {
 		nock( 'https://public-api.wordpress.com' )
 			.get( '/rest/v1.1/me' )
@@ -251,6 +261,20 @@ describe( 'requestOAuthToken', () => {
 	afterEach( () => {
 		config.disable( 'oauth' );
 		delete window.isSupportSession;
+	} );
+
+	test( 'keeps only the settings path in the OAuth return URL after expiry', () => {
+		config.enable( 'oauth' );
+		window.history.replaceState(
+			null,
+			'',
+			'/me/security/social-logins?service=chatgpt&code=HC&state=SS'
+		);
+		expect( requestOAuthToken() ).toBe( true );
+		const authorize = new URL( vi.mocked( browserLocation.replace ).mock.calls[ 0 ][ 0 ] );
+		expect( authorize.searchParams.get( 'redirect_uri' ) ).toBe(
+			'https://example.com/oauth/token?next=%2Fme%2Fsecurity%2Fsocial-logins'
+		);
 	} );
 
 	test( 'sends an OAuth dashboard to get a token', () => {

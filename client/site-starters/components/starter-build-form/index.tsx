@@ -12,17 +12,16 @@ import { useState } from 'react';
 import DocumentHead from 'calypso/components/data/document-head';
 import { SiteStartersNotFound } from 'calypso/site-starters/components/not-found';
 import { useSiteStartersContext } from 'calypso/site-starters/context';
+import {
+	getBuildQuestions,
+	getBuildQuestionTitle,
+} from 'calypso/site-starters/lib/build-questions';
 import { getResizedImageUrl } from 'calypso/site-starters/lib/get-resized-image-url';
-import type { SiteStarter } from '@automattic/api-core';
+import { getStarterBuildPath } from 'calypso/site-starters/paths';
 
 import './style.scss';
 
-const BUILD_URL = '/setup/ai-site-builder-spec/site-spec?ref=starters-build';
 const PREVIEW_IMAGE_WIDTH = 800;
-
-type StarterWithQuestions = SiteStarter & {
-	questions?: { id: string; label: string; required: boolean }[];
-};
 
 type CustomQuestion = { id: number; title: string };
 
@@ -48,10 +47,10 @@ function BuildForm() {
 		return <p>Loading starters…</p>;
 	}
 
-	const questions = ( starter as StarterWithQuestions | undefined )?.questions ?? [];
+	const questions = getBuildQuestions( starter?.questions ?? [] );
 
 	return (
-		<form method="post" action={ BUILD_URL }>
+		<form method="post" action={ getStarterBuildPath( 'starters-build' ) }>
 			<VStack spacing={ 6 }>
 				<SelectControl
 					__next40pxDefaultSize
@@ -71,22 +70,24 @@ function BuildForm() {
 					/>
 				) }
 
-				<input type="hidden" name="answers[0][title]" value="Site name" />
-				<AnswerField label="Site name" name="answers[0][answer]" required />
-
-				{ questions.map( ( { id, label, required }, index ) => (
-					<div key={ `${ summary.slug }-${ id }` }>
-						<input type="hidden" name={ `answers[${ index + 1 }][title]` } value={ label } />
-						<AnswerField
-							label={ label }
-							name={ `answers[${ index + 1 }][answer]` }
-							required={ required }
-						/>
-					</div>
-				) ) }
+				{ questions.map( ( question, index ) => {
+					const { id, type } = question;
+					const title = getBuildQuestionTitle( question );
+					const key = id === 'site_name' ? id : `${ summary.slug }-${ id }`;
+					return (
+						<div key={ key }>
+							<input type="hidden" name={ `answers[${ index }][title]` } value={ title } />
+							<AnswerField
+								label={ title }
+								name={ `answers[${ index }][answer]` }
+								multiline={ type === 'textarea' }
+							/>
+						</div>
+					);
+				} ) }
 
 				{ customQuestions.map( ( { id, title }, index ) => {
-					const name = `answers[${ questions.length + index + 1 }]`;
+					const name = `answers[${ questions.length + index }]`;
 					return (
 						<fieldset key={ id } className="site-starters-build-form__question">
 							<VStack spacing={ 3 }>
@@ -103,7 +104,6 @@ function BuildForm() {
 												current.map( ( row ) => ( row.id === id ? { ...row, title: value } : row ) )
 											)
 										}
-										required
 									/>
 									<Button
 										__next40pxDefaultSize
@@ -118,7 +118,7 @@ function BuildForm() {
 										Remove
 									</Button>
 								</HStack>
-								<AnswerField label="Answer" name={ `${ name }[answer]` } required multiline />
+								<AnswerField label="Answer" name={ `${ name }[answer]` } multiline />
 							</VStack>
 						</fieldset>
 					);
@@ -152,12 +152,10 @@ function BuildForm() {
 function AnswerField( {
 	label,
 	name,
-	required,
 	multiline,
 }: {
 	label: string;
 	name: string;
-	required?: boolean;
 	multiline?: boolean;
 } ) {
 	const [ value, setValue ] = useState( '' );
@@ -165,7 +163,6 @@ function AnswerField( {
 		__nextHasNoMarginBottom: true as const,
 		label,
 		name,
-		required,
 		value,
 		onChange: setValue,
 	};

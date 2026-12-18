@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import { initialStreamState } from '../stream/reducer';
 import { SiteGenerationView, TINT_HOLD_MS } from '../view';
+import type { BuildHtmlPreviewProps } from '../stream/html-preview';
 import type { BuildWowStreamView } from '../stream/use-build-wow-stream';
 import type { SiteGenerationState, SiteGenerationStep } from '../use-site-generation';
 
@@ -25,11 +26,11 @@ vi.mock( 'i18n-calypso', () =>
 );
 
 const previewProps = vi.hoisted( () => ( {
-	current: null as { onHomeReady?: ( ready: boolean ) => void } | null,
+	current: null as BuildHtmlPreviewProps | null,
 } ) );
 
 vi.mock( '../stream/html-preview', () => ( {
-	BuildHtmlPreview: ( props: { onHomeReady?: ( ready: boolean ) => void } ) => {
+	BuildHtmlPreview: ( props: BuildHtmlPreviewProps ) => {
 		previewProps.current = props;
 		return null;
 	},
@@ -112,7 +113,8 @@ describe( 'SiteGenerationView progress and fallback states', () => {
 		expect( container.querySelector( '.site-generation__page-preview' ) ).toBeNull();
 	} );
 
-	it( 'keeps the placeholder for a starter build until its first page can be shown', () => {
+	it( 'hands off to the starter deck before a real preview can trigger the completion delay', () => {
+		const onPreviewReady = vi.fn();
 		const info = {
 			...progressStream.info,
 			graph: 'starter',
@@ -121,6 +123,7 @@ describe( 'SiteGenerationView progress and fallback states', () => {
 		};
 		const { container } = render(
 			<SiteGenerationView
+				onPreviewReady={ onPreviewReady }
 				onReload={ vi.fn() }
 				state={ { ...idleState, status: 'working', steps: [], streamInfo: info } }
 				stream={ { ...progressStream, info } }
@@ -132,11 +135,16 @@ describe( 'SiteGenerationView progress and fallback states', () => {
 		expect( placeholder() ).toBeVisible();
 		expect( screen.queryByText( 'Your site is taking shape' ) ).not.toBeInTheDocument();
 
-		act( () => previewProps.current?.onHomeReady?.( true ) );
-
+		act( () => previewProps.current?.onHomeReady?.( false, true ) );
 		expect( placeholder() ).not.toBeInTheDocument();
+		expect( onPreviewReady ).not.toHaveBeenCalledWith( true );
 		expect( screen.getByRole( 'region', { name: 'Live site build' } ) ).toBeVisible();
 		expect( screen.queryByRole( 'radio' ) ).not.toBeInTheDocument();
+
+		act( () => previewProps.current?.onHomeReady?.( true ) );
+		expect( onPreviewReady ).toHaveBeenLastCalledWith( true );
+		act( () => previewProps.current?.onHomeReady?.( false ) );
+		expect( placeholder() ).toBeVisible();
 	} );
 
 	it( 'shows the planned pages and image slots in the brief, but not section names', () => {

@@ -75,16 +75,20 @@ function ShareDropdown( { shareUrl, onCopy }: { shareUrl: string; onCopy: () => 
 }
 
 /**
- * The preview site in a small window, scaled to fit, that scrolls under the pointer, under a line
- * saying who can see it, with Share beside it.
+ * A picture of the preview site in a small window, scaled to fit, that opens the site when clicked,
+ * under a line saying who can see it, with Share beside it.
  */
 function PreviewSiteWindow( {
 	url,
+	viewUrl,
 	shareUrl,
+	onView,
 	onCopyShareLink,
 }: {
 	url: string;
+	viewUrl: string;
 	shareUrl?: string;
+	onView: () => void;
 	onCopyShareLink: () => void;
 } ) {
 	const [ resizeListener, { width } ] = useResizeObserver();
@@ -109,9 +113,17 @@ function PreviewSiteWindow( {
 							scale={ scale }
 							width={ PREVIEW_WIDTH }
 							height={ PREVIEW_HEIGHT }
-							interactive
 						/>
 					) }
+					<a
+						className="preview-site-overview__window-link"
+						href={ viewUrl }
+						target="_blank"
+						rel="noopener noreferrer"
+						aria-hidden="true"
+						tabIndex={ -1 }
+						onClick={ onView }
+					/>
 				</div>
 			</div>
 		</VStack>
@@ -265,54 +277,49 @@ export default function PreviewSiteOverview( {
 								{ __( 'Your site is ready to launch' ) }
 							</Heading>
 							<Text as="p" size={ 15 } lineHeight="24px">
-								{ __(
-									'Launching opens it to everyone at your own domain and lets search engines find it. Choose a domain and a plan, and it goes live.'
-								) }
-							</Text>
-						</VStack>
-						<VStack alignment="flex-start" spacing={ 3 }>
-							<HStack justify="flex-start" wrap expanded={ false }>
-								<UpsellCTAButton
-									__next40pxDefaultSize
-									size="default"
-									variant="primary"
-									href={ launch.href }
-									disabled={ isLaunchDisabled }
-									isBusy={ launch.isBusy }
-									onClick={ launch.onClick }
-									upsellId="site-overview-preview-launch"
-									upsellFeatureId="plan"
-								>
-									{ __( 'Pick a plan & launch' ) }
-								</UpsellCTAButton>
-								<Button
-									__next40pxDefaultSize
-									variant="tertiary"
-									href={ viewUrl }
-									target="_blank"
-									rel="noopener noreferrer"
-									onClick={ () => recordClick( 'view_site' ) }
-								>
-									{ __( 'View site' ) }
-								</Button>
-								{ isSmallViewport && shareUrl && (
-									<ShareDropdown shareUrl={ shareUrl } onCopy={ onCopyShareLink } />
-								) }
-							</HStack>
-							<Text as="p" variant="muted">
 								{ sprintf(
-									/* translators: %s: the date the preview site is deleted, e.g. "January 13, 2027" */
-									__( 'We’ll keep it until %s, and every edit gives you more time.' ),
+									/* translators: %s: the date the preview site expires, e.g. "January 16, 2027" */
+									__( 'Choose a plan by %s to publish your site to the web.' ),
 									formatDate( expiresAt, locale, { dateStyle: 'long' } )
 								) }
 							</Text>
 						</VStack>
+						<HStack justify="flex-start" wrap expanded={ false }>
+							<UpsellCTAButton
+								__next40pxDefaultSize
+								size="default"
+								variant="primary"
+								href={ launch.href }
+								disabled={ isLaunchDisabled }
+								isBusy={ launch.isBusy }
+								onClick={ launch.onClick }
+								upsellId="site-overview-preview-launch"
+								upsellFeatureId="plan"
+							>
+								{ __( 'Pick a plan & launch' ) }
+							</UpsellCTAButton>
+							<Button
+								__next40pxDefaultSize
+								variant="tertiary"
+								href={ viewUrl }
+								target="_blank"
+								rel="noopener noreferrer"
+								onClick={ () => recordClick( 'view_site' ) }
+							>
+								{ __( 'View site' ) }
+							</Button>
+							{ isSmallViewport && shareUrl && (
+								<ShareDropdown shareUrl={ shareUrl } onCopy={ onCopyShareLink } />
+							) }
+						</HStack>
 					</VStack>
 					{ ! isSmallViewport && (
 						<VStack className="preview-site-overview__media" spacing={ 3 }>
 							<PreviewSiteWindow
 								url={ shareUrl ?? site.URL }
+								viewUrl={ viewUrl }
 								shareUrl={ shareUrl }
+								onView={ () => recordClick( 'view_site' ) }
 								onCopyShareLink={ onCopyShareLink }
 							/>
 						</VStack>

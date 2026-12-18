@@ -1,6 +1,7 @@
 import { BaseControl, TextControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { useId } from 'react';
+import { Fragment, useId } from 'react';
+import { getBuildQuestionTitle } from 'calypso/site-starters/lib/build-questions';
 import type { SiteStarterQuestion, SiteStarterQuestionType } from '@automattic/api-core';
 
 import './style.scss';
@@ -44,10 +45,12 @@ function QuestionLabel( { label, required }: Pick< SiteStarterQuestion, 'label' 
  */
 function QuestionField( {
 	question,
+	index,
 	value,
 	onChange,
 }: {
 	question: SiteStarterQuestion;
+	index: number;
 	value: string;
 	onChange: ( value: string ) => void;
 } ) {
@@ -56,6 +59,7 @@ function QuestionField( {
 	const help = question.help || undefined;
 	const placeholder = question.placeholder || undefined;
 	const type = question.type;
+	const name = `answers[${ index }][answer]`;
 
 	switch ( type ) {
 		case 'text':
@@ -64,6 +68,9 @@ function QuestionField( {
 					__next40pxDefaultSize
 					__nextHasNoMarginBottom
 					id={ id }
+					name={ name }
+					maxLength={ question.id === 'site_name' ? 200 : 2000 }
+					pattern={ question.required ? '.*\\S.*' : undefined }
 					label={ label }
 					help={ help }
 					placeholder={ placeholder }
@@ -79,6 +86,8 @@ function QuestionField( {
 					<textarea
 						className="site-starter-questions__textarea"
 						id={ id }
+						name={ name }
+						maxLength={ 2000 }
 						rows={ 4 }
 						placeholder={ placeholder }
 						required={ question.required }
@@ -117,13 +126,20 @@ export function StarterQuestions( { questions, answers, onChange }: StarterQuest
 			<legend className="site-starter-questions__legend">
 				{ __( 'Tell us about your site' ) }
 			</legend>
-			{ supported.map( ( question ) => (
-				<QuestionField
-					key={ question.id }
-					question={ question }
-					value={ answers[ question.id ] ?? '' }
-					onChange={ ( value ) => onChange( question.id, value ) }
-				/>
+			{ supported.map( ( question, index ) => (
+				<Fragment key={ question.id }>
+					<input
+						type="hidden"
+						name={ `answers[${ index }][title]` }
+						value={ getBuildQuestionTitle( question ) }
+					/>
+					<QuestionField
+						question={ question }
+						index={ index }
+						value={ answers[ question.id ] ?? '' }
+						onChange={ ( value ) => onChange( question.id, value ) }
+					/>
+				</Fragment>
 			) ) }
 		</fieldset>
 	);

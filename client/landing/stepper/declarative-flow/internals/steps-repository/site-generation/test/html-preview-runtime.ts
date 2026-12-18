@@ -86,9 +86,17 @@ function send( data: Record< string, unknown > ) {
 	port.onmessage?.( new MessageEvent( 'message', { data: { v: 1, channel, ...data } } ) );
 }
 
-function render( revision: number, content: string, epoch = '1:1' ) {
+function render( revision: number, content: string, epoch = '1:1', ready = false ) {
 	const prepared = preparePreviewDocument( content )!;
-	send( { type: 'render', route: '/', title: 'Home', epoch, revision, html: prepared.html } );
+	send( {
+		type: 'render',
+		route: '/',
+		title: 'Home',
+		epoch,
+		revision,
+		ready,
+		html: prepared.html,
+	} );
 }
 
 const first =
@@ -144,14 +152,14 @@ it( 'preserves existing sections when shared chrome arrives, and rejects stale r
 
 it( 'updates a starter’s page in place when the finishing phase sends it again', () => {
 	connect();
-	send( { type: 'config', active: false, generating: true, complete: false, continues: true } );
-	render( 3, first, '1:0' );
+	send( { type: 'config', active: false, generating: true, complete: false, starter: true } );
+	render( 3, first, '1:0', true );
 	const section = roots[ 0 ].querySelector( '#welcome' );
-	render( 1, first.replace( 'Real generated', 'Finished' ), '1:1' );
+	render( 1, first.replace( 'Real generated', 'Finished' ), '1:1', true );
 	expect( roots ).toHaveLength( 1 );
 	expect( roots[ 0 ].querySelector( '#welcome' ) ).toBe( section );
 	expect( section?.textContent ).toContain( 'Finished content' );
-	render( 4, first, '1:0' );
+	render( 4, first, '1:0', true );
 	expect( section?.textContent ).toContain( 'Finished content' );
 } );
 
@@ -167,16 +175,16 @@ it.each( [
 			active: false,
 			generating: true,
 			complete: false,
-			early: true,
-			continues: true,
+			starter: true,
 		} );
-		render( 1, first, home );
+		render( 1, first, home, true );
 		send( {
 			type: 'render',
 			route: '/about/',
 			title: 'About',
 			epoch: other,
 			revision: 1,
+			ready: true,
 			html: preparePreviewDocument( first )!.html,
 		} );
 		expect( document.querySelectorAll< HTMLElement >( '.preview-page' )[ 1 ].hidden ).toBe( false );
@@ -310,6 +318,72 @@ describe( 'assets and completion', () => {
 	const imagePage = `<main class="site"><section id="welcome"><h1>A meaningful first homepage</h1><p>Real generated content with an image.</p><img data-preview-image="${ assetId(
 		1
 	) }" alt=""></section></main>`;
+
+	it( 'hands off to the first settled starter page while the homepage waits for photos', async () => {
+		connect();
+		send( { type: 'config', active: false, generating: true, complete: false, starter: true } );
+		render( 1, first );
+		expect( roots ).toHaveLength( 1 );
+		expect( roots[ 0 ].textContent ).toContain( 'A meaningful first homepage' );
+		const cover = document.querySelector< HTMLElement >( '.preview-page' )!;
+		expect( cover ).toHaveClass( 'is-pending' );
+		const page = {
+			type: 'render',
+			route: '/',
+			epoch: '1:1',
+			title: 'Home',
+			revision: 2,
+			ready: true,
+			html: imagePage,
+			imageIds: [ assetId( 1 ) ],
+		};
+		send( page );
+		expect( sentOfType( 'status' ) ).toHaveLength( 0 );
+		send( { ...page, route: '/hours/', title: 'Hours', html: '<main>Hours</main>', imageIds: [] } );
+		const cards = document.querySelectorAll< HTMLElement >( '.is-deck .preview-page' );
+		expect( cards[ 0 ] ).toBe( cover );
+		expect( cover.hidden ).toBe( false );
+		expect( cover ).toHaveClass( 'is-pending' );
+		expect( cards[ 1 ].hidden ).toBe( false );
+		expect( cards[ 1 ] ).not.toHaveClass( 'is-pending' );
+		expect( sentOfType( 'status' ) ).toEqual( [ expect.objectContaining( { homeReady: true } ) ] );
+
+		send( { type: 'assets', assets: [ asset( assetId( 1 ), 'image/png' ) ] } );
+		await vi.advanceTimersByTimeAsync( 100 );
+		expect( cover ).toHaveClass( 'is-pending' );
+		const image = roots[ 0 ].querySelector( 'img' )!;
+		Object.defineProperty( image, 'complete', { value: true } );
+		Object.defineProperty( image, 'naturalWidth', { value: 600 } );
+		image.dispatchEvent( new Event( 'load' ) );
+		await vi.advanceTimersByTimeAsync( 100 );
+		expect( cards[ 0 ].hidden ).toBe( false );
+		expect( cover ).not.toHaveClass( 'is-pending' );
+		render( 3, first );
+		expect( roots[ 0 ].textContent ).toContain( 'Real generated content with an image.' );
+		expect( sentOfType( 'status' ) ).toHaveLength( 1 );
+	} );
+
+	it( 'waits for a starter background and releases the page if it fails to load', async () => {
+		connect();
+		send( { type: 'config', active: false, generating: true, complete: false, starter: true } );
+		const id = assetId( 1 );
+		send( {
+			type: 'render',
+			route: '/',
+			title: 'Home',
+			epoch: '1:1',
+			revision: 1,
+			ready: true,
+			html: `<main style="background-image:url(preview-asset:${ id })">A photo</main>`,
+			imageIds: [ id ],
+		} );
+		const card = document.querySelector< HTMLElement >( '.preview-page' )!;
+		expect( card ).toHaveClass( 'is-pending' );
+		send( { type: 'image-failed', id } );
+		await vi.advanceTimersByTimeAsync( 50 );
+		expect( card.hidden ).toBe( false );
+		expect( card ).not.toHaveClass( 'is-pending' );
+	} );
 
 	it( 'treats a failed image as settled for the completion cue', async () => {
 		await completeWith( imagePage );
@@ -800,6 +874,217 @@ describe( 'homepage section presentation', () => {
 			node.classList.contains( 'preview-flight' )
 		);
 	}
+
+	function starterPage( route: string, ready: boolean, revision: number ) {
+		send( {
+			type: 'render',
+			route,
+			title: route,
+			epoch: '1:0',
+			revision,
+			ready,
+			html: preparePreviewDocument( first.replace( 'Real generated', ready ? 'Final' : 'Draft' ) )!
+				.html,
+		} );
+	}
+
+	it( 'reserves the cover before the homepage has its first draft', async () => {
+		send( { type: 'config', active: true, generating: true, complete: false, starter: true } );
+		send( { type: 'routes', routes: [ '/story/' ] } );
+		starterPage( '/story/', true, 1 );
+		await vi.advanceTimersByTimeAsync( 500 );
+		const [ cover, story ] = document.querySelectorAll< HTMLElement >( '.preview-page' );
+		const positions = [ cover.style.transform, story.style.transform ];
+		expect( cover ).toHaveClass( 'is-empty', 'is-pending' );
+		expect( story ).not.toHaveClass( 'is-pending' );
+
+		send( { type: 'routes', routes: [ '/', '/story/' ] } );
+		starterPage( '/', false, 1 );
+		await vi.advanceTimersByTimeAsync( 50 );
+		expect( cover ).not.toHaveClass( 'is-empty' );
+		expect( cover ).toHaveClass( 'is-pending' );
+		starterPage( '/', true, 2 );
+		await vi.advanceTimersByTimeAsync( 500 );
+		expect( cover ).not.toHaveClass( 'is-pending' );
+		expect( [ cover.style.transform, story.style.transform ] ).toEqual( positions );
+	} );
+
+	it( 'keeps a blurred draft in its slot when another starter page finishes first', async () => {
+		send( { type: 'config', active: true, generating: true, complete: false, starter: true } );
+		const routes = [ '/', '/story/', '/hours/' ];
+		send( { type: 'routes', routes } );
+		for ( const route of routes ) {
+			starterPage( route, false, 1 );
+		}
+		await vi.advanceTimersByTimeAsync( 500 );
+		const [ home, story, hours ] = document.querySelectorAll< HTMLElement >( '.preview-page' );
+		expect( home ).toHaveClass( 'is-pending' );
+		expect( story ).toHaveClass( 'is-pending' );
+		expect( hours.hidden ).toBe( true );
+		expect( document.querySelector( '.preview-title:not([hidden])' ) ).toBeNull();
+		const cover = home.style.transform;
+		const firstSlot = story.style.transform;
+		expect( firstSlot ).not.toBe( cover );
+		expect( roots[ 1 ].textContent ).toContain( 'Draft content' );
+		expect( port.postMessage ).toHaveBeenCalledWith(
+			expect.objectContaining( { type: 'status', homeReady: false, hasPlaceholders: true } )
+		);
+
+		starterPage( '/hours/', true, 2 );
+		await vi.advanceTimersByTimeAsync( 50 );
+		expect( hours.hidden ).toBe( false );
+		expect( hours ).toHaveClass( 'is-pending' );
+		await vi.advanceTimersByTimeAsync( 500 );
+		expect( hours ).not.toHaveClass( 'is-pending' );
+		expect( story ).toHaveClass( 'is-pending' );
+		expect( home ).toHaveClass( 'is-pending' );
+		expect( story.style.transform ).toBe( firstSlot );
+
+		starterPage( '/story/', true, 2 );
+		starterPage( '/', true, 2 );
+		await vi.advanceTimersByTimeAsync( 1000 );
+		expect( document.querySelector( '.is-pending' ) ).toBeNull();
+		expect( roots[ 1 ].textContent ).toContain( 'Final content' );
+		expect( roots ).toHaveLength( 3 );
+		expect( story.style.transform ).toBe( firstSlot );
+		expect( home.style.transform ).toBe( cover );
+		expect( flights() ).toHaveLength( 0 );
+	} );
+
+	it( 'bounds a queued image download without ever bringing a draft into focus', async () => {
+		send( { type: 'config', active: true, generating: true, complete: false, starter: true } );
+		send( { type: 'routes', routes: [ '/', '/story/', '/hours/' ] } );
+		starterPage( '/', false, 1 );
+		starterPage( '/story/', false, 1 );
+		send( {
+			type: 'render',
+			route: '/hours/',
+			title: 'Hours',
+			epoch: '1:0',
+			revision: 1,
+			ready: true,
+			imageIds: [ assetId( 1 ) ],
+			html: preparePreviewDocument( first )!.html,
+		} );
+		await vi.advanceTimersByTimeAsync( 9000 );
+		const [ home, story, hours ] = document.querySelectorAll< HTMLElement >( '.preview-page' );
+		expect( home ).toHaveClass( 'is-pending' );
+		expect( story ).toHaveClass( 'is-pending' );
+		expect( hours.hidden ).toBe( false );
+		expect( hours ).not.toHaveClass( 'is-pending' );
+	} );
+
+	it( 'introduces batched pages blurred, then focuses each once without replacing its card', async () => {
+		send( { type: 'config', active: true, generating: true, complete: false, starter: true } );
+		const routes = [ '/', '/story/', '/hours/' ];
+		send( { type: 'routes', routes } );
+		for ( const route of routes ) {
+			starterPage( route, true, 1 );
+		}
+		const focused = () =>
+			document.querySelectorAll( '.preview-page:not([hidden]):not(.is-pending)' );
+		const pending = () => document.querySelectorAll( '.is-pending:not([hidden])' );
+		await vi.advanceTimersByTimeAsync( 50 );
+		const [ home, story ] = pending();
+		expect( pending() ).toHaveLength( 2 );
+		expect( focused() ).toHaveLength( 0 );
+		await vi.advanceTimersByTimeAsync( 470 );
+		expect( focused()[ 0 ] ).toBe( home );
+		expect( pending() ).toHaveLength( 1 );
+		await vi.advanceTimersByTimeAsync( 470 );
+		expect( focused()[ 1 ] ).toBe( story );
+		const hours = pending()[ 0 ];
+		expect( hours ).toBeDefined();
+		await vi.advanceTimersByTimeAsync( 470 );
+		expect( focused()[ 2 ] ).toBe( hours );
+		expect( pending() ).toHaveLength( 0 );
+		render( 1, first, '1:1', true );
+		await vi.advanceTimersByTimeAsync( 50 );
+		expect( focused()[ 0 ] ).toBe( home );
+		expect( roots ).toHaveLength( 3 );
+	} );
+
+	it.each( [
+		[ 1090, 800 ],
+		[ 350, 476 ],
+	] )(
+		'extends the starter deck downward at %i × %i and follows new cards until a manual scroll',
+		async ( width, height ) => {
+			const viewport = document.querySelector< HTMLElement >( '.preview-viewport' )!;
+			const scene = document.querySelector< HTMLElement >( '.preview-scene' )!;
+			Object.defineProperty( viewport, 'clientWidth', { value: width } );
+			Object.defineProperty( viewport, 'clientHeight', { value: height } );
+			const routes = [
+				'/',
+				'/story/',
+				'/hours/',
+				'/team/',
+				'/visit/',
+				'/shop/',
+				'/events/',
+				'/join/',
+			];
+			send( { type: 'config', active: true, generating: true, complete: false, starter: true } );
+			const addPages = async ( from: number, to: number ) => {
+				send( { type: 'routes', routes: routes.slice( 0, to ) } );
+				routes.slice( from, to ).forEach( ( route ) => starterPage( route, true, 1 ) );
+				await vi.advanceTimersByTimeAsync( 2500 );
+			};
+			const positions = () =>
+				Array.from(
+					scene.querySelectorAll< HTMLElement >( '.preview-page:not([hidden])' ),
+					( card ) => card.style.transform
+				);
+
+			await addPages( 0, 4 );
+			const firstFour = positions();
+			expect( firstFour ).toHaveLength( 4 );
+			expect( viewport.scrollTop ).toBe( 0 );
+			await addPages( 4, 7 );
+			const seven = positions();
+			expect( seven.slice( 0, 4 ) ).toEqual( firstFour );
+			expect( seven ).toHaveLength( 7 );
+			const centers = seven.map( ( transform ) =>
+				Number( transform.match( /translate\([^,]+,\s*([\d.]+)px/ )?.[ 1 ] )
+			);
+			for ( let index = 4; index < centers.length; index++ ) {
+				expect( centers[ index ] ).toBeGreaterThan( Math.max( ...centers.slice( 0, index ) ) );
+			}
+			const bottom = parseFloat( scene.style.height );
+			expect( bottom ).toBeGreaterThan( height );
+			expect( viewport.scrollTop ).toBe( bottom - height );
+
+			viewport.dispatchEvent( new WheelEvent( 'wheel' ) );
+			viewport.scrollTop = 0;
+			await addPages( 7, 8 );
+			expect( parseFloat( scene.style.height ) ).toBeGreaterThan( bottom );
+			expect( viewport.scrollTop ).toBe( 0 );
+			send( { type: 'routes', routes: routes.slice( 0, 4 ) } );
+			expect( parseFloat( scene.style.height ) ).toBe( height );
+		}
+	);
+
+	it( 'drops unfilled slots when the starter roster shrinks or the host finishes', async () => {
+		const config = {
+			type: 'config',
+			active: true,
+			generating: true,
+			complete: false,
+			starter: true,
+		};
+		send( config );
+		const placeholders = () => document.querySelectorAll( '.is-pending:not([hidden])' );
+		send( { type: 'routes', routes: [ '/', '/one/', '/two/' ] } );
+		render( 1, first, '1:0', true );
+		await vi.advanceTimersByTimeAsync( 500 );
+		expect( placeholders() ).toHaveLength( 1 );
+		send( { type: 'routes', routes: [ '/' ] } );
+		expect( placeholders() ).toHaveLength( 0 );
+		send( { type: 'routes', routes: [ '/', '/three/' ] } );
+		expect( placeholders() ).toHaveLength( 1 );
+		send( { ...config, complete: true, generating: false } );
+		expect( placeholders() ).toHaveLength( 0 );
+	} );
 
 	it( 'features the hero received behind the design card once the preview becomes active', async () => {
 		render( 1, first );
@@ -1404,47 +1689,70 @@ describe( 'homepage section presentation', () => {
 		expect( tourMessages() ).toHaveLength( 0 );
 	} );
 
-	it.each( [ 'Direct', 'starter' ] )(
-		'waits for the last %s document to render before zooming or scrolling',
-		async ( graph ) => {
-			const config = { ...finishing, early: true, continues: graph === 'starter' };
-			const page = (
-				index: number,
-				revision: number,
-				ready: boolean,
-				documentId = finalPages[ index ].documentId
-			) =>
-				send( {
-					type: 'render',
-					...finalPages[ index ],
-					documentId,
-					title: index ? 'Story' : 'Home',
-					revision,
-					ready,
-					html: preparePreviewDocument( first )!.html,
-				} );
-			const scene = document.querySelector< HTMLElement >( '.preview-scene' )!;
-			send( config );
-			send( { type: 'routes', routes: [ '/', '/story/' ] } );
-			page( 0, 1, true );
-			await vi.advanceTimersByTimeAsync( 9000 );
-			expect( scene.dataset.presentation ).toBe( 'building' );
-			send( { ...config, finalPages } );
-			await vi.advanceTimersByTimeAsync( 1000 );
-			expect( tourMessages() ).toHaveLength( 0 );
-			page( 1, 1, true, assetId( 3 ) );
-			await vi.advanceTimersByTimeAsync( 2000 );
-			expect( tourMessages() ).toHaveLength( 0 );
-			page( 1, 2, false );
-			await vi.advanceTimersByTimeAsync( 2000 );
-			expect( tourMessages() ).toHaveLength( 0 );
-			expect( scene.dataset.presentation ).toBe( 'building' );
-			expect( animate.mock.contexts ).not.toContain( document.querySelector( '.preview-page' ) );
-			page( 1, 3, true );
-			await vi.advanceTimersByTimeAsync( 15000 );
-			expect( tourMessages().map( ( message ) => message.title ) ).toEqual( [ 'Home', null ] );
-		}
-	);
+	it( 'waits for the last Direct document to render before zooming or scrolling', async () => {
+		const config = { ...finishing, early: true };
+		const page = (
+			index: number,
+			revision: number,
+			ready: boolean,
+			documentId = finalPages[ index ].documentId
+		) =>
+			send( {
+				type: 'render',
+				...finalPages[ index ],
+				documentId,
+				title: index ? 'Story' : 'Home',
+				revision,
+				ready,
+				html: preparePreviewDocument( first )!.html,
+			} );
+		const scene = document.querySelector< HTMLElement >( '.preview-scene' )!;
+		send( config );
+		send( { type: 'routes', routes: [ '/', '/story/' ] } );
+		page( 0, 1, true );
+		await vi.advanceTimersByTimeAsync( 9000 );
+		expect( scene.dataset.presentation ).toBe( 'building' );
+		send( { ...config, finalPages } );
+		await vi.advanceTimersByTimeAsync( 1000 );
+		expect( tourMessages() ).toHaveLength( 0 );
+		page( 1, 1, true, assetId( 3 ) );
+		await vi.advanceTimersByTimeAsync( 2000 );
+		expect( tourMessages() ).toHaveLength( 0 );
+		page( 1, 2, false );
+		await vi.advanceTimersByTimeAsync( 2000 );
+		expect( tourMessages() ).toHaveLength( 0 );
+		expect( scene.dataset.presentation ).toBe( 'building' );
+		expect( animate.mock.contexts ).not.toContain( document.querySelector( '.preview-page' ) );
+		page( 1, 3, true );
+		await vi.advanceTimersByTimeAsync( 15000 );
+		expect( tourMessages().map( ( message ) => message.title ) ).toEqual( [ 'Home', null ] );
+	} );
+
+	it( 'keeps a finished starter dealt as cards, without a tour', async () => {
+		const config = { ...finishing, starter: true };
+		const scene = document.querySelector< HTMLElement >( '.preview-scene' )!;
+		send( config );
+		send( { type: 'routes', routes: [ '/', '/story/' ] } );
+		finalPages.forEach( ( reference, index ) =>
+			send( {
+				type: 'render',
+				...reference,
+				title: index ? 'Story' : 'Home',
+				revision: 1,
+				ready: true,
+				html: preparePreviewDocument( first )!.html,
+			} )
+		);
+		send( { ...config, finalPages } );
+		await vi.advanceTimersByTimeAsync( 15000 );
+		expect( scene ).toHaveClass( 'is-deck' );
+		expect( scene.dataset.presentation ).toBe( 'building' );
+		send( { ...config, finalPages, complete: true, generating: false, finishing: false } );
+		await vi.advanceTimersByTimeAsync( 15000 );
+		expect( scene ).toHaveClass( 'is-deck' );
+		expect( scene.dataset.presentation ).toBe( 'building' );
+		expect( tourMessages() ).toHaveLength( 0 );
+	} );
 
 	it( 'does not scroll to an offscreen photo that loads during generation', async () => {
 		const viewport = document.querySelector< HTMLElement >( '.preview-viewport' )!;

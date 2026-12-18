@@ -15,6 +15,7 @@ import {
 	QueryClient,
 } from '@tanstack/react-query';
 import { createContext, useContext, useMemo, useEffect, useRef, useCallback } from 'react';
+import { stripChatGPTSettingsCallback } from '../../account/social-logins/callback';
 import { wpcomLink } from '../../utils/link';
 import { bumpStat } from '../analytics';
 import { navigationStore } from '../navigation-blocker/navigation-blocker-store';
@@ -177,7 +178,7 @@ function redirectToOAuth() {
 	browserLocation.replace(
 		getOAuthAuthorizeUrl( {
 			state,
-			next: window.location.pathname + window.location.search,
+			next: stripChatGPTSettingsCallback( window.location.pathname + window.location.search ),
 		} )
 	);
 }
@@ -319,7 +320,7 @@ export function AuthProvider( { children }: { children: React.ReactNode } ) {
 			return;
 		}
 
-		const currentPath = window.location.href;
+		const currentPath = stripChatGPTSettingsCallback( window.location.href );
 		const path = config( 'wpcom_login_url' ) || wpcomLink( '/log-in' );
 		const loginUrl = `${ path }?redirect_to=${ encodeURIComponent( currentPath ) }`;
 		browserLocation.assign( loginUrl );

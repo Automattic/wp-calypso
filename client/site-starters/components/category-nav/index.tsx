@@ -25,29 +25,6 @@ type Chip = {
 };
 
 /**
- * Returns the top-level category a category sits under, or the category itself when it is
- * top-level. A category whose parent isn't in the list counts as top-level.
- */
-function getTopLevel( categories: SiteStarterCategory[], slug?: string ) {
-	const seen: SiteStarterCategory[] = [];
-	let current = categories.find( ( category ) => category.slug === slug );
-
-	while ( current && ! seen.includes( current ) ) {
-		seen.push( current );
-		const parentSlug = current.parent;
-		const parent = categories.find( ( category ) => category.slug === parentSlug );
-
-		if ( ! parent ) {
-			return current;
-		}
-
-		current = parent;
-	}
-
-	return seen[ seen.length - 1 ];
-}
-
-/**
  * How many chips fit in the row, leaving room for the More button when some don't. When the
  * selected chip is among the hidden ones, the More button shows its name, so its width changes.
  */
@@ -85,9 +62,9 @@ export function countVisible(
 }
 
 /**
- * One row of chips: All, then the top-level categories, the ones with the most starters first.
- * Chips that don't fit go into a More menu. A subcategory's page highlights the chip of the
- * category it sits under. Every chip is a link, so each view has its own URL.
+ * One row of chips: All, then every category, subcategories included, the ones with the most
+ * starters first. Chips that don't fit go into a More menu. Every chip is a link, so each view has
+ * its own URL.
  */
 export function CategoryNav( { categories, currentCategory }: CategoryNavProps ) {
 	const recordSiteStartersEvent = useRecordSiteStartersEvent();
@@ -95,18 +72,13 @@ export function CategoryNav( { categories, currentCategory }: CategoryNavProps )
 	const measureRef = useRef< HTMLDivElement >( null );
 	const [ visibleCount, setVisibleCount ] = useState( Infinity );
 
-	const isTopLevel = ( { parent }: SiteStarterCategory ) =>
-		! parent || ! categories.some( ( { slug } ) => slug === parent );
-
-	const selectedTop = getTopLevel( categories, currentCategory );
 	const chips: Chip[] = [
 		{ label: __( 'All' ), href: getStartersPath( false ) },
-		...categories
-			.filter( isTopLevel )
+		...[ ...categories ]
 			.sort( ( a, b ) => b.count - a.count )
 			.map( ( { slug, name } ) => ( { slug, label: name, href: getCategoryPath( slug, false ) } ) ),
 	];
-	const selectedIndex = chips.findIndex( ( chip ) => chip.slug === selectedTop?.slug );
+	const selectedIndex = chips.findIndex( ( chip ) => chip.slug === currentCategory );
 	const selectedLabel = chips[ selectedIndex ]?.label ?? '';
 	const chipLabels = chips.map( ( { label } ) => label ).join( '\n' );
 
@@ -155,7 +127,7 @@ export function CategoryNav( { categories, currentCategory }: CategoryNavProps )
 	const isSelectedHidden = selectedIndex >= visibleCount;
 
 	const renderChip = ( chip: Chip ) => {
-		const isActive = chip.slug === selectedTop?.slug;
+		const isActive = chip.slug === currentCategory;
 		return (
 			<li key={ chip.slug ?? 'all' }>
 				<LocalizedLink
@@ -196,7 +168,7 @@ export function CategoryNav( { categories, currentCategory }: CategoryNavProps )
 						renderContent={ ( { onClose } ) => (
 							<ul className="site-starters-category-nav__menu">
 								{ hidden.map( ( chip ) => {
-									const isActive = chip.slug === selectedTop?.slug;
+									const isActive = chip.slug === currentCategory;
 									return (
 										<li key={ chip.slug }>
 											<LocalizedLink

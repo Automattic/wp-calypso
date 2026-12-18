@@ -19,8 +19,8 @@ import { billingPurchasesRoute } from '../../../../app-dotcom/routes/me/billing/
 import { ButtonStack } from '../../../../components/button-stack';
 import Notice from '../../../../components/notice';
 import RouterLinkButton from '../../../../components/router-link-button';
+import { useSiteIsPreview } from '../../../../hooks/use-site-is-preview';
 import { wpcomLink } from '../../../../utils/link';
-import { useSiteIsPreview } from '../../../hooks/use-site-is-preview';
 import {
 	getProductionSiteId,
 	hasStagingSite,

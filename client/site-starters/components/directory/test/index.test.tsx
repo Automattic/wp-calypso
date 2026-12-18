@@ -150,7 +150,6 @@ describe( 'SiteStartersDirectory', () => {
 			...item,
 			categories: [],
 			content: '',
-			user_prompt: '',
 			preview_url: '',
 			questions: [],
 			link: '',
@@ -383,6 +382,23 @@ describe( 'SiteStartersDirectory', () => {
 		);
 	} );
 
+	it( 'clears the search with its own button', async () => {
+		renderDirectory();
+
+		const searchField = screen.getByRole( 'searchbox', { name: 'Search starter projects' } );
+		expect( screen.queryByRole( 'button', { name: 'Clear search' } ) ).not.toBeInTheDocument();
+
+		await userEvent.type( searchField, 'bookings' );
+		expect( screen.getByText( '1 result' ) ).toBeVisible();
+
+		await userEvent.click( screen.getByRole( 'button', { name: 'Clear search' } ) );
+
+		expect( searchField ).toHaveValue( '' );
+		expect( searchField ).toHaveFocus();
+		expect( screen.getByText( '2 results' ) ).toBeVisible();
+		expect( screen.queryByRole( 'button', { name: 'Clear search' } ) ).not.toBeInTheDocument();
+	} );
+
 	it( 'starts with a search from the header, and keeps the address in step with the box', async () => {
 		window.history.replaceState( null, '', '/starters?q=bookings' );
 		renderDirectory( { search: 'bookings' } );
@@ -417,7 +433,7 @@ describe( 'SiteStartersDirectory', () => {
 		expect( image.getAttribute( 'srcset' ) ).toContain( 'bakery.png?w=1200 1200w' );
 	} );
 
-	it( 'shows a chip for each top-level category, without counts or subcategories', () => {
+	it( 'shows a chip for every category, subcategories included, the biggest first', () => {
 		renderDirectory();
 
 		const nav = screen.getByRole( 'navigation', { name: 'Starter categories' } );
@@ -430,75 +446,81 @@ describe( 'SiteStartersDirectory', () => {
 			'href',
 			'/starters'
 		);
-		expect( within( nav ).getByRole( 'link', { name: 'Local business' } ) ).toHaveAttribute(
+		expect( within( nav ).getByRole( 'link', { name: 'Food and drink' } ) ).toHaveAttribute(
 			'href',
-			'/starters/category/local-business'
+			'/starters/category/food-drink'
 		);
-		expect( within( nav ).queryByRole( 'heading' ) ).not.toBeInTheDocument();
 		expect(
-			within( nav ).queryByRole( 'link', { name: 'Food and drink' } )
-		).not.toBeInTheDocument();
+			within( nav )
+				.getAllByRole( 'link' )
+				.map( ( link ) => link.textContent )
+		).toEqual( [ 'All', 'Local business', 'Food and drink', 'Portfolio' ] );
+		expect( within( nav ).queryByRole( 'heading' ) ).not.toBeInTheDocument();
 	} );
 
-	it( 'highlights the parent chip on a subcategory page', () => {
-		renderDirectory( {
-			category: 'food-drink',
-			data: {
-				...response,
-				categories: [
-					...response.categories,
-					{ slug: 'photography', name: 'Photography', parent: 'portfolio', count: 0 },
-				],
-			},
-		} );
+	it( 'highlights the chip of the current subcategory', () => {
+		renderDirectory( { category: 'food-drink' } );
 
 		expect(
 			screen.getByRole( 'heading', { level: 2, name: 'Food and drink' } )
 		).toBeInTheDocument();
-		expect( screen.getByRole( 'link', { name: 'Local business' } ) ).toHaveAttribute(
+		expect( screen.getByRole( 'link', { name: 'Food and drink' } ) ).toHaveAttribute(
 			'aria-current',
 			'page'
 		);
-		expect( screen.getByRole( 'link', { name: 'All' } ) ).not.toHaveAttribute( 'aria-current' );
-		expect( screen.queryByRole( 'link', { name: /Photography/ } ) ).not.toBeInTheDocument();
-	} );
-
-	it( 'highlights a category whose parent is missing', () => {
-		renderDirectory( {
-			category: 'orphan',
-			data: {
-				...response,
-				categories: [
-					...response.categories,
-					{ slug: 'orphan', name: 'Orphan', parent: 'gone', count: 1 },
-				],
-			},
-		} );
-
-		expect( screen.getByRole( 'link', { name: 'Orphan' } ) ).toHaveAttribute(
-			'aria-current',
-			'page'
+		expect( screen.getByRole( 'link', { name: 'Local business' } ) ).not.toHaveAttribute(
+			'aria-current'
 		);
 		expect( screen.getByRole( 'link', { name: 'All' } ) ).not.toHaveAttribute( 'aria-current' );
 	} );
 
-	it( 'highlights the top-level chip of a nested category', () => {
-		renderDirectory( {
-			category: 'vegan',
-			data: {
-				...response,
-				categories: [
-					...response.categories,
-					{ slug: 'vegan', name: 'Vegan', parent: 'food-drink', count: 1 },
-				],
-			},
+	function renderCategoryWithEveryStarter() {
+		const bakery = response.starters[ 0 ];
+		const { queryClient } = renderDirectory( {
+			category: 'food-drink',
+			data: { ...response, starters: [ bakery ], total: 1 },
 		} );
+		queryClient.setQueryData( siteStartersQuery( 'en' ).queryKey, response );
+	}
 
-		expect( screen.getByRole( 'link', { name: 'Local business' } ) ).toHaveAttribute(
-			'aria-current',
-			'page'
+	it( 'searches every category from a category page, its own starters first', async () => {
+		renderCategoryWithEveryStarter();
+
+		const searchField = screen.getByRole( 'searchbox', { name: 'Search starter projects' } );
+		await userEvent.type( searchField, 'o' );
+
+		const links = screen.getAllByRole( 'link', { name: /Neighbourhood bakery|Yoga studio/ } );
+		expect( links.map( ( link ) => link.getAttribute( 'href' ) ) ).toEqual( [
+			'/starters/neighbourhood-bakery',
+			'/starters/yoga-studio',
+		] );
+		expect(
+			screen.getByRole( 'heading', { level: 2, name: 'More from other categories' } )
+		).toBeVisible();
+		expect( screen.getByText( '2 results' ) ).toBeVisible();
+	} );
+
+	it( 'shows starters from other categories when none in the category match', async () => {
+		renderCategoryWithEveryStarter();
+
+		await userEvent.type(
+			screen.getByRole( 'searchbox', { name: 'Search starter projects' } ),
+			'bookings'
 		);
-		expect( screen.getByRole( 'link', { name: 'All' } ) ).not.toHaveAttribute( 'aria-current' );
+
+		expect( screen.getByRole( 'link', { name: /Yoga studio/ } ) ).toBeVisible();
+		const notice = screen.getByText( 'Food and drink', { selector: 'strong' } );
+		expect( notice ).toBeVisible();
+		expect( notice.parentElement ).toHaveTextContent(
+			'No starters match in Food and drink. Showing results from all categories.'
+		);
+		expect(
+			screen.queryByRole( 'heading', { name: 'More from other categories' } )
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByText( 'No starters match your search. Try other words.' )
+		).not.toBeInTheDocument();
+		expect( screen.getByText( '1 result' ) ).toBeVisible();
 	} );
 
 	it( 'adds the locale to the links', () => {
