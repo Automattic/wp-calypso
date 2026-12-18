@@ -181,8 +181,8 @@ const getWpcomPlanNames = (): Record< string, string > => ( {
 } );
 
 // Classic lists every WordPress.com hosting product under one name. With a choice of
-// plans each license names its plan, read from the product slug its key starts with:
-// the store still calls every plan "WordPress.com Site".
+// plans each license names its plan, read from the product slug its key starts with,
+// since the license's product name doesn't tell the plans apart.
 export function getLicenseProductName( license: JetpackLicense ): string {
 	if ( ! /^WordPress\.com\b/.test( license.product ) ) {
 		return license.product;
