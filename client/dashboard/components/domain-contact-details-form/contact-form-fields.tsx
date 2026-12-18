@@ -152,11 +152,11 @@ function EmailNotice() {
 	return (
 		<Notice variant="warning">
 			{ hasEnTranslation(
-				'We’ll send a verification email to this address. If it bounces or isn’t confirmed, the domain name may be suspended until the address is verified. <learnMoreLink>Learn more</learnMoreLink>'
+				'We’ll send a verification email to this address. If you don’t confirm it, the domain name may be suspended until the address is verified. <learnMoreLink>Learn more</learnMoreLink>'
 			)
 				? createInterpolateElement(
 						__(
-							'We’ll send a verification email to this address. If it bounces or isn’t confirmed, the domain name may be suspended until the address is verified. <learnMoreLink>Learn more</learnMoreLink>'
+							'We’ll send a verification email to this address. If you don’t confirm it, the domain name may be suspended until the address is verified. <learnMoreLink>Learn more</learnMoreLink>'
 						),
 						{ learnMoreLink }
 					)
