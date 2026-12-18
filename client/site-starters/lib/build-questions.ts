@@ -6,9 +6,11 @@ export function getBuildQuestionTitle( { id, label }: SiteStarterQuestion ) {
 	return id === 'site_name' ? 'Site name' : label;
 }
 
+/**
+ * A build takes any of the answers, or none: without a site name, the copy keeps the starter's.
+ */
 export function getBuildQuestions( questions: SiteStarterQuestion[] ): SiteStarterQuestion[] {
 	const name = questions.find( ( question ) => getBuildQuestionTitle( question ) === 'Site name' );
-	const starterQuestions = questions.filter( ( question ) => question !== name );
 
 	return [
 		{
@@ -17,9 +19,10 @@ export function getBuildQuestions( questions: SiteStarterQuestion[] ): SiteStart
 			label: name?.label || __( 'Site name' ),
 			help: name?.help ?? '',
 			placeholder: name?.placeholder ?? '',
-			required: true,
+			required: false,
 		},
-		...starterQuestions.filter( ( question ) => question.required ),
-		...starterQuestions.filter( ( question ) => ! question.required ),
+		...questions
+			.filter( ( question ) => question !== name )
+			.map( ( question ) => ( { ...question, required: false } ) ),
 	];
 }

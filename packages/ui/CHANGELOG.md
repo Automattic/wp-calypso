@@ -6,6 +6,15 @@
 - Require `@wordpress/icons` ^21.1.0, whose icons are drawn with strokes that take their color from `color` rather than `fill`.
 - Require `@wordpress/ui` ^0.28.0, `@wordpress/element` ^10.3.0, `@wordpress/i18n` ^7.3.0, `@wordpress/primitives` ^5.3.0 and `@wordpress/base-styles` 15.2.0.
 
+### Bug Fixes
+
+- Type declarations no longer import `@storybook/react`, which the stories' types pulled in.
+- `index.css` can no longer end with a duplicated source map fragment, which happened when its two builds wrote the file at the same time.
+
+### Internal
+
+- Build with esbuild and api-extractor directly instead of tsup.
+
 ## 2.0.0
 
 ### Breaking Changes

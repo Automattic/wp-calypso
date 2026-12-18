@@ -277,48 +277,41 @@ export default function PreviewSiteOverview( {
 								{ __( 'Your site is ready to launch' ) }
 							</Heading>
 							<Text as="p" size={ 15 } lineHeight="24px">
-								{ __(
-									'Launching opens it to everyone at your own domain and lets search engines find it. Choose a domain and a plan, and it goes live.'
-								) }
-							</Text>
-						</VStack>
-						<VStack alignment="flex-start" spacing={ 3 }>
-							<HStack justify="flex-start" wrap expanded={ false }>
-								<UpsellCTAButton
-									__next40pxDefaultSize
-									size="default"
-									variant="primary"
-									href={ launch.href }
-									disabled={ isLaunchDisabled }
-									isBusy={ launch.isBusy }
-									onClick={ launch.onClick }
-									upsellId="site-overview-preview-launch"
-									upsellFeatureId="plan"
-								>
-									{ __( 'Pick a plan & launch' ) }
-								</UpsellCTAButton>
-								<Button
-									__next40pxDefaultSize
-									variant="tertiary"
-									href={ viewUrl }
-									target="_blank"
-									rel="noopener noreferrer"
-									onClick={ () => recordClick( 'view_site' ) }
-								>
-									{ __( 'View site' ) }
-								</Button>
-								{ isSmallViewport && shareUrl && (
-									<ShareDropdown shareUrl={ shareUrl } onCopy={ onCopyShareLink } />
-								) }
-							</HStack>
-							<Text as="p" variant="muted">
 								{ sprintf(
-									/* translators: %s: the date the preview site expires, e.g. "January 13, 2027" */
-									__( 'Expires on %s' ),
+									/* translators: %s: the date the preview site expires, e.g. "January 16, 2027" */
+									__( 'Choose a plan by %s to publish your site to the web.' ),
 									formatDate( expiresAt, locale, { dateStyle: 'long' } )
 								) }
 							</Text>
 						</VStack>
+						<HStack justify="flex-start" wrap expanded={ false }>
+							<UpsellCTAButton
+								__next40pxDefaultSize
+								size="default"
+								variant="primary"
+								href={ launch.href }
+								disabled={ isLaunchDisabled }
+								isBusy={ launch.isBusy }
+								onClick={ launch.onClick }
+								upsellId="site-overview-preview-launch"
+								upsellFeatureId="plan"
+							>
+								{ __( 'Pick a plan & launch' ) }
+							</UpsellCTAButton>
+							<Button
+								__next40pxDefaultSize
+								variant="tertiary"
+								href={ viewUrl }
+								target="_blank"
+								rel="noopener noreferrer"
+								onClick={ () => recordClick( 'view_site' ) }
+							>
+								{ __( 'View site' ) }
+							</Button>
+							{ isSmallViewport && shareUrl && (
+								<ShareDropdown shareUrl={ shareUrl } onCopy={ onCopyShareLink } />
+							) }
+						</HStack>
 					</VStack>
 					{ ! isSmallViewport && (
 						<VStack className="preview-site-overview__media" spacing={ 3 }>

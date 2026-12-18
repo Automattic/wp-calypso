@@ -61,22 +61,6 @@ export function getPreviewBuyUrl( site: Site, launchUrl?: string ): string {
 }
 
 /**
- * Where the owner of a preview site buys it: the plan upgrade flow, offering only the paid plans
- * that keep it, and coming back here when they leave.
- * @param site The preview.
- * @returns The URL to send the owner to.
- */
-export function getPreviewPlansUrl( site: Site ): string {
-	return addQueryArgs( wpcomLink( '/setup/plan-upgrade/plans' ), {
-		siteSlug: site.slug,
-		hide_free_plan: 1,
-		hide_enterprise_plan: 1,
-		back_to: redirectToDashboardLink(),
-		redirect_to: dashboardLink( `/sites/${ site.slug }` ),
-	} );
-}
-
-/**
  * Where the owner of a held site finishes buying it.
  *
  * The funnel's own entry URL, with the run's identity: entering it again resumes that run, at

@@ -74,13 +74,23 @@ describe( 'StarterBuildForm', () => {
 			starter: 'dentist',
 			'answers[0][title]': 'Site name',
 			'answers[0][answer]': 'Bright',
-			'answers[1][title]': 'City',
-			'answers[1][answer]': 'Portland',
-			'answers[2][title]': 'When are you open?',
-			'answers[2][answer]': 'Weekdays',
+			'answers[1][title]': 'When are you open?',
+			'answers[1][answer]': 'Weekdays',
+			'answers[2][title]': 'City',
+			'answers[2][answer]': 'Portland',
 			'answers[3][title]': 'Parking?',
 			'answers[3][answer]': 'Out front',
 			prompt: 'Calm',
 		} );
+	} );
+
+	it( 'can be sent with no answers, even with an added question', async () => {
+		const user = userEvent.setup();
+		const { container } = renderForm( [ { slug: 'a8c' } ] );
+
+		await user.selectOptions( screen.getByRole( 'combobox', { name: 'Starter' } ), 'dentist' );
+		await user.click( screen.getByRole( 'button', { name: 'Add a question' } ) );
+
+		expect( ( container.querySelector( 'form' ) as HTMLFormElement ).checkValidity() ).toBe( true );
 	} );
 } );

@@ -16,7 +16,6 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
   const SETTLE_BUDGET = 1250;
   const DECODE_TIMEOUT = 3000;
   const DEAL_INTERVAL = 440;
-  const DECK_HOLD = 1800;
   const CARD_IMAGE_TIMEOUT = 8000;
   const MAX_BACKGROUND_REVEALS = 6;
   const pages = new Map();
@@ -166,15 +165,10 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     else { advancePresentation();checkCompletion(); }
   }
   function advancePresentation() {
-    if (disposed || presenting || !active || document.hidden) return;
+    // A starter's pages stay dealt as cards, finished or not, and are never toured.
+    if (disposed || presenting || !active || document.hidden || starter) return;
     const home=pages.get('/');
     if (!home || !home.meaningful || (!home.ready && !complete && !finishing) || (home.featurePending && !complete && !media.matches)) return;
-    if (starter && presentation==='building') {
-      if (media.matches || complete || !pagesAreFinal() || Array.from(pages.values()).some(page=>!page.revealed)) return;
-      // Let the last photograph land before opening the finished site for its tour.
-      const hold=nextDeal+DECK_HOLD-performance.now();
-      if (hold>0) { later(advancePresentation,hold);return; }
-    }
     if (media.matches || complete) {
       presentation='showcase';releaseBufferedPages();layout(false).then(checkCompletion);return;
     }
@@ -586,9 +580,8 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     return Promise.resolve();
   }
   function layout(animate,duration=360) {
-    const deck=starter && presentation==='building';
-    scene.classList.toggle('is-deck',deck);
-    if (deck) return layoutDeck();
+    scene.classList.toggle('is-deck',starter);
+    if (starter) return layoutDeck();
     animate=animate && pagesAreFinal();
     const home=pages.get('/');
     if ((complete || media.matches) && (complete || (home && home.ready))) {
@@ -596,11 +589,6 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     }
     scene.dataset.presentation=presentation;
     pages.forEach(page => {
-      if (starter) {
-        page.position.style.zIndex='';
-        page.position.removeAttribute('role');
-        page.position.removeAttribute('aria-label');
-      }
       if (page.root) page.root.toggleAttribute('data-preview-settled',complete);
       page.position.hidden=!page.meaningful || !page.revealed;
       page.label.hidden=page.position.hidden || (page.route==='/' && presentation==='returning');
@@ -617,7 +605,6 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     const mainHeight=Math.max(1,usable-(companionHeight?companionHeight+gap:0));
     const mainWidth=Math.max(1,companions.length && !narrow?(width-gap)/1.6:Math.min(936,width));
     const moves=[],placements=[];
-    if (starter && presentation==='returning' && !tourInterrupted) moves.push(glideTo(0,duration));
     function place(page,x,y,scale) {
       const old=page.position.style.transform;
       const transform='translate('+x+'px,'+y+'px) scale('+scale+')';
