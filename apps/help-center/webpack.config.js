@@ -55,10 +55,8 @@ function getIndividualConfig( options = {} ) {
 				__i18n_text_domain__: JSON.stringify( 'default' ),
 				'process.env.NODE_DEBUG': JSON.stringify( process.env.NODE_DEBUG || false ),
 			} ),
-			// Paths from the repo root, so the app's own files match their references in the POT.
 			new GenerateChunksMapPlugin( {
-				output: path.resolve( `./dist/chunks-map-${ name }.json` ),
-				base_dir: path.join( __dirname, '../..' ),
+				output: path.resolve( './dist/chunks-map.json' ),
 			} ),
 			! standalone &&
 				new DependencyExtractionWebpackPlugin( {

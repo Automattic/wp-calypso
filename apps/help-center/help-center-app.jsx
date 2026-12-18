@@ -10,7 +10,7 @@ import {
 import { openLinksInNewTab } from '@automattic/help-center/src/embed/links';
 import { getEmbedMode } from '@automattic/help-center/src/embed/protocol';
 import { useEmbeddedHelpCenter } from '@automattic/help-center/src/embed/use-embedded-help-center';
-import { isLocaleRtl, isTranslatedIncompletely, localizeUrl } from '@automattic/i18n-utils';
+import { isLocaleRtl, localizeUrl } from '@automattic/i18n-utils';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import * as i18n from '@wordpress/i18n';
 import { createRoot } from 'react-dom/client';
@@ -40,13 +40,19 @@ const windowIntent = {
 };
 const queryClient = new QueryClient();
 const LOGIN_KEY = 'help-center-app-login';
-// Read while the bundle runs: the page versions it with a query string, which the language files
-// share, so a new release doesn't load a cached older file.
-const buildVersion = document.currentScript ? new URL( document.currentScript.src ).search : '';
+
+/**
+ * The locale the Help Center's language files are named after.
+ */
+function getLocaleSlug( language = 'en' ) {
+	const slug = language.toLowerCase().replace( '_', '-' );
+
+	return [ 'pt-br', 'zh-tw', 'zh-cn' ].includes( slug ) ? slug : slug.split( '-' )[ 0 ];
+}
 
 function loadTranslations( locale ) {
 	if ( locale === 'en' ) {
-		return Promise.resolve( true );
+		return Promise.resolve();
 	}
 
 	// The language files call `wp.i18n.setLocaleData`, as they do on a WordPress page.
@@ -54,16 +60,15 @@ function loadTranslations( locale ) {
 
 	return new Promise( ( resolve ) => {
 		const script = document.createElement( 'script' );
-		script.src = `https://widgets.wp.com/help-center/languages/${ locale }-v1.js${ buildVersion }`;
-		script.onload = () => resolve( true );
+		script.src = `https://widgets.wp.com/help-center/languages/${ locale }-v1.js`;
 		// English is better than no Help Center.
-		script.onerror = () => resolve( false );
+		script.onload = script.onerror = () => resolve();
 		document.head.append( script );
 	} );
 }
 
 function setDirection( locale ) {
-	document.documentElement.lang = locale === 'sr_latin' ? 'sr-Latn' : locale.replace( '_', '-' );
+	document.documentElement.lang = locale;
 
 	if ( ! isLocaleRtl( locale ) ) {
 		return;
@@ -155,21 +160,9 @@ async function boot() {
 	// A WordPress page identifies its user to Tracks itself; this one has to.
 	identifyUser( user );
 
-	// Support links and guide search take the locale from the loaded file, so these load their parent's:
-	// support links have no `zh-sg` pages, and `el-po`'s file names no language.
-	const userLanguage = ( user.locale_variant || user.language || 'en' ).toLowerCase();
-	const language = { 'zh-sg': 'zh-cn', 'el-po': 'el' }[ userLanguage ] ?? userLanguage;
-	let locale =
-		user.use_fallback_for_incomplete_languages && isTranslatedIncompletely( language )
-			? 'en'
-			: language;
+	const locale = getLocaleSlug( user.language );
 
-	// Variants without a file of their own, such as `de-at`, use their base language's.
-	const baseLocale = locale.split( /[-_]/ )[ 0 ];
-	if ( ! ( await loadTranslations( locale ) ) && baseLocale !== locale ) {
-		locale = baseLocale;
-		await loadTranslations( locale );
-	}
+	await loadTranslations( locale );
 	setDirection( locale );
 	document.title = i18n.__( 'Help Center', __i18n_text_domain__ );
 

@@ -15,7 +15,6 @@ type Props = {
 	location?: string;
 	isVisible?: boolean;
 	placeholder?: string;
-	inputLabel?: string;
 	onSearch?: ( query: string ) => void;
 	sectionName: string;
 	useSearchControl: boolean;
@@ -32,7 +31,6 @@ const InlineHelpSearchCard = ( {
 	location = 'inline-help-popover',
 	isVisible = true,
 	placeholder,
-	inputLabel,
 	onSearch,
 	sectionName,
 	useSearchControl,
@@ -86,7 +84,6 @@ const InlineHelpSearchCard = ( {
 			initialValue={ searchQuery }
 			onSearch={ searchHelperHandler }
 			placeholder={ placeholder || translate( 'Search for help…' ) }
-			inputLabel={ inputLabel }
 			delaySearch
 			useSearchControl={ useSearchControl }
 		/>

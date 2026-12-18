@@ -142,32 +142,27 @@ interface SearchResultsSectionProps {
 	condition: boolean;
 }
 
-// Messages are translated when spoken: a page may load its translations after this module.
 function debounceSpeak( {
-	getMessage,
-	priority = 'polite',
+	message = '',
+	priority = 'polite' as 'polite' | 'assertive',
 	timeout = 800,
-}: {
-	getMessage: () => string;
-	priority?: 'polite' | 'assertive';
-	timeout?: number;
 } ) {
 	return debounce( () => {
-		speak( getMessage(), priority );
+		speak( message, priority );
 	}, timeout );
 }
 
 const loadingSpeak = debounceSpeak( {
-	getMessage: () => __( 'Loading search results.', __i18n_text_domain__ ),
+	message: __( 'Loading search results.', __i18n_text_domain__ ),
 	timeout: 1500,
 } );
 
 const resultsSpeak = debounceSpeak( {
-	getMessage: () => __( 'Search results loaded.', __i18n_text_domain__ ),
+	message: __( 'Search results loaded.', __i18n_text_domain__ ),
 } );
 
 const errorSpeak = debounceSpeak( {
-	getMessage: () => __( 'No search results found.', __i18n_text_domain__ ),
+	message: __( 'No search results found.', __i18n_text_domain__ ),
 } );
 
 const filterManagePurchaseLink = ( hasPurchases: boolean, isPurchasesSection: boolean ) => {
