@@ -174,10 +174,10 @@ describe( '<NewsletterImporter> polling during subscriber CSV upload', () => {
 		expect( getPollCount() ).toBe( 3 );
 	} );
 
-	it( 'keeps polling while content is importing even when no subscriber upload is active', async () => {
+	it( 'keeps polling while content is importing and stops once idle without a subscriber upload', async () => {
 		const getPollCount = mockPaidNewsletterResponses( [
-			makePaidNewsletterData( 'importing', 'initial' ),
-			makePaidNewsletterData( 'done', 'initial' ),
+			makePaidNewsletterData( 'importing', 'pending' ),
+			makePaidNewsletterData( 'done', 'pending' ),
 		] );
 
 		renderImporter();
