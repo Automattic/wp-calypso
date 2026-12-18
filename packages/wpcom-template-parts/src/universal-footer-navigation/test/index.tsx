@@ -26,13 +26,13 @@ describe( 'PureUniversalNavbarFooter', () => {
 		const { rerender } = render(
 			<PureUniversalNavbarFooter isLoggedIn={ false } locale="en" colorway="white" />
 		);
-		expect( screen.getByRole( 'link', { name: 'WordPress.com Education' } ) ).toHaveAttribute(
+		expect( screen.getByRole( 'link', { name: 'WordPress.com education' } ) ).toHaveAttribute(
 			'href',
 			'https://wordpress.com/education/'
 		);
 
 		rerender( <PureUniversalNavbarFooter isLoggedIn={ false } locale="es" colorway="white" /> );
-		expect( screen.getByRole( 'link', { name: 'WordPress.com Education' } ) ).toHaveAttribute(
+		expect( screen.getByRole( 'link', { name: 'WordPress.com education' } ) ).toHaveAttribute(
 			'href',
 			'https://wordpress.com/es/education/'
 		);

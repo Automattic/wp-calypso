@@ -318,7 +318,7 @@ export function getFooterColumns2026( {
 				},
 				{
 					slug: 'education-program',
-					label: __( 'WordPress.com Education', __i18n_text_domain__ ),
+					label: __( 'WordPress.com education', __i18n_text_domain__ ),
 					url: localizeUrl( 'https://wordpress.com/education/', locale, isLoggedIn ),
 				},
 			],
