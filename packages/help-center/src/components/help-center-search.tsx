@@ -81,6 +81,7 @@ export const HelpCenterSearch = ( { onSearchChange, currentRoute }: HelpCenterSe
 				blogId={ blogId }
 				siteContextSource={ siteContextSource }
 				placeholder={ __( 'Search guides…', __i18n_text_domain__ ) }
+				inputLabel={ __( 'Search', __i18n_text_domain__ ) }
 				sectionName={ sectionName }
 				useSearchControl
 			/>
