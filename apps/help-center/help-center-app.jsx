@@ -40,6 +40,9 @@ const windowIntent = {
 };
 const queryClient = new QueryClient();
 const LOGIN_KEY = 'help-center-app-login';
+// Read while the bundle runs: the page versions it with a query string, which the language files
+// share, so a new release doesn't load a cached older file.
+const buildVersion = document.currentScript ? new URL( document.currentScript.src ).search : '';
 
 function loadTranslations( locale ) {
 	if ( locale === 'en' ) {
@@ -51,7 +54,7 @@ function loadTranslations( locale ) {
 
 	return new Promise( ( resolve ) => {
 		const script = document.createElement( 'script' );
-		script.src = `https://widgets.wp.com/help-center/languages/${ locale }-v1.js`;
+		script.src = `https://widgets.wp.com/help-center/languages/${ locale }-v1.js${ buildVersion }`;
 		script.onload = () => resolve( true );
 		// English is better than no Help Center.
 		script.onerror = () => resolve( false );
