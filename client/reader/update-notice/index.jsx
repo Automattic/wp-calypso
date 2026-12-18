@@ -20,10 +20,6 @@ function UpdateNotice( { count = 0, onClick } ) {
 				className={ counterClasses }
 				disabled={ ! isActive }
 				onClick={ ( event ) => {
-					event.preventDefault();
-					if ( ! isActive ) {
-						return;
-					}
 					event.currentTarget.blur();
 					onClick?.();
 				} }
