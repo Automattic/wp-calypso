@@ -3,7 +3,7 @@ import useHelpCenter from 'calypso/a8c-for-agencies/hooks/use-help-center';
 import PartnerDirectoryDashboardContent, {
 	getProfilePublishFailedMessage,
 	getProfilePublishedMessage,
-} from 'calypso/dashboard/agency/partner-directory/dashboard-content';
+} from 'calypso/dashboard/agency/partner-directory/components/dashboard-content';
 import { useDispatch } from 'calypso/state';
 import { errorNotice, successNotice } from 'calypso/state/notices/actions';
 import {

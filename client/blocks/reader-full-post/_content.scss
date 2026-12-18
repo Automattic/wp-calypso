@@ -57,7 +57,7 @@
 }
 
 // gizmodo fixes
-.reader-full-post.feed-10080096 {
+:is(.reader-full-post, .stream-post__content).feed-10080096 {
 	.align--bleed {
 		display: none;
 	}
@@ -106,30 +106,30 @@
 	}
 }
 
-.reader-full-post .embed-youtube,
-.reader-full-post .embed-vimeo {
-	display: block;
-	margin-bottom: 25px;
-	position: relative;
-	padding: 25px 0 56.25%;
-	// We currently have to use !important here to override the inline style on the Youtube embed
-	// - see https://github.com/Automattic/wp-calypso/issues/9615
-	text-align: initial !important;
+:is(.reader-full-post, .stream-post__content) {
+	.embed-youtube,
+	.embed-vimeo {
+		display: block;
+		margin-bottom: 25px;
+		position: relative;
+		padding: 25px 0 56.25%;
+		// We currently have to use !important here to override the inline style on the Youtube embed
+		// - see https://github.com/Automattic/wp-calypso/issues/9615
+		text-align: initial !important;
 
-	iframe {
-		height: 100%;
-		position: absolute;
-		top: 0;
-		width: 100%;
+		iframe {
+			height: 100%;
+			position: absolute;
+			top: 0;
+			width: 100%;
+		}
 	}
-}
 
-.reader-full-post .embed-vimeo {
-	margin-bottom: 0;
-}
+	.embed-vimeo {
+		margin-bottom: 0;
+	}
 
-.reader-full-post .is-type-wp-embed {
-	iframe {
+	.is-type-wp-embed iframe {
 		width: 100%;
 	}
 }

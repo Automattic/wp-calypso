@@ -224,13 +224,13 @@ const exposureCalls = (
 describe( '<BillingPurchaseCancelScreen>', () => {
 	beforeEach( () => {
 		window.history.replaceState( {}, '', '/?intent=remove' );
+		window.localStorage.clear();
 		assignControl();
 		// A Tracks anonymous id lets ExPlat ask for an assignment straight away, skipping its 5 second wait.
 		document.cookie = 'tk_ai=test-anon-id; path=/';
 	} );
 
 	afterEach( () => {
-		window.localStorage.clear();
 		document.cookie = 'tk_ai=; path=/; max-age=-1';
 	} );
 

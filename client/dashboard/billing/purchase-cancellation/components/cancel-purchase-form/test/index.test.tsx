@@ -84,11 +84,8 @@ describe( '<CancelPurchaseForm />', () => {
 	beforeEach( () => {
 		vi.clearAllMocks();
 		nock( 'https://wpcom.zendesk.com' ).get( '/embeddable/config' ).reply( 200, {} );
-		assignControl();
-	} );
-
-	afterEach( () => {
 		window.localStorage.clear();
+		assignControl();
 	} );
 
 	test( 'asks for a cancellation reason for a Google Workspace purchase', () => {

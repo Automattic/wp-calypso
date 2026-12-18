@@ -55,6 +55,17 @@ describe( 'fetchNamePulseSuggestions', () => {
 		expect( response.errors ).toEqual( [] );
 	} );
 
+	it( 'leaves premium names out when asked to', async () => {
+		const scope = nock( BASE )
+			.get( '/wpcom/v2/domains/name-pulse/suggestions' )
+			.query( ( query ) => query.query === 'coffee' && query.allow_premium === 'false' )
+			.reply( 200, { suggestions: [] } );
+
+		await fetchNamePulseSuggestions( { query: 'coffee', allow_premium: false } );
+
+		expect( scope.isDone() ).toBe( true );
+	} );
+
 	it( 'sends the chosen endings as a comma-separated tlds parameter', async () => {
 		const scope = nock( BASE )
 			.get( '/wpcom/v2/domains/name-pulse/suggestions' )

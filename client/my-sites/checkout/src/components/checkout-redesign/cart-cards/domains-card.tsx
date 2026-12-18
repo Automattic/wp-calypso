@@ -34,7 +34,6 @@ export function DomainsCard( {
 	siteId,
 	hasSearch,
 	hasFreeFirstYear,
-	planMonths,
 }: {
 	planName?: string;
 	/** The domain the cart's plan makes free for its first year, at any length but 100 years. */
@@ -45,15 +44,13 @@ export function DomainsCard( {
 	hasSearch: boolean;
 	/** Whether the search says that the plan makes a domain's first year free. */
 	hasFreeFirstYear?: boolean;
-	/** The plan's term, which a domain added from the search can start at. */
-	planMonths?: number | string | null;
 	products: ResponseCartProduct[];
 	onChangeSelection?: OnChangeItemVariant;
 	getRemove: ( product: ResponseCartProduct ) => ReactNode;
 	isDisabled: boolean;
 } ) {
 	const translate = useTranslate();
-	const { isSignup } = useCheckoutRedesignIdeas();
+	const { isSignup, isDomainSignup } = useCheckoutRedesignIdeas();
 	const rows = useRowsWithLeaving( products, ( product ) => product.meta );
 	// With more than one domain the plan's free year could go to, the cart
 	// decides after a change which one gets it (the dearest, sales included),
@@ -89,7 +86,6 @@ export function DomainsCard( {
 					siteId={ siteId }
 					isFirst={ rows.length === 0 }
 					hasFreeFirstYear={ hasFreeFirstYear }
-					planMonths={ planMonths }
 				/>
 			) }
 		</CartCard>
@@ -100,7 +96,7 @@ export function DomainsCard( {
 	return (
 		<section className="checkout-redesign-cart-cards__section">
 			<h2 className="checkout-redesign-cart-cards__section-title">
-				{ rows.length === 0
+				{ rows.length === 0 && ! isDomainSignup
 					? translate( 'Add a domain (optional)' )
 					: translate( 'Your domain', 'Your domains', { count: rows.length } ) }
 			</h2>
@@ -109,10 +105,10 @@ export function DomainsCard( {
 	);
 }
 
-function DomainRow( {
+/** What a domain's row says and offers: its price, deal, renewal and registration length. */
+export function useDomainRow( {
 	product,
 	onChangeSelection,
-	remove,
 	isDisabled,
 	planName,
 	isPlanDomain,
@@ -123,14 +119,16 @@ function DomainRow( {
 	isFreeYearUnsettled: boolean;
 	product: ResponseCartProduct;
 	onChangeSelection?: OnChangeItemVariant;
-	remove: ReactNode;
 	isDisabled: boolean;
 	planName?: string;
 } ) {
 	const translate = useTranslate();
-	const { isSignup } = useCheckoutRedesignIdeas();
+	const { isDomainSignup } = useCheckoutRedesignIdeas();
 	const getFreeYearNote = useFreeYearNote();
-	const variants = useGetProductVariants( product );
+	// A 100-year domain needs the usual checkout, so domain signup doesn't offer it.
+	const variants = useGetProductVariants( product ).filter(
+		( { volume } ) => ! isDomainSignup || volume !== 100
+	);
 	const currency = product.currency;
 	const price = product.item_subtotal_integer;
 	const regular = product.item_original_subtotal_integer;
@@ -217,32 +215,43 @@ function DomainRow( {
 			: translate( 'Renews at {{price/}}/year', { components } );
 	}
 
+	return {
+		was: regular > price ? formatPrice( regular, currency ) : undefined,
+		price: formatPrice( price, currency ),
+		line,
+		note,
+		/** The registration length in the cart, e.g. "One year". */
+		length: variants.find( isInCart )?.variantLabel.noun,
+		select: ! isGiftOrRenewal &&
+			! product.extra?.hideProductVariants &&
+			variants.length > 1 &&
+			onChangeSelection && (
+				<TermSelect
+					product={ product }
+					variants={ variants }
+					label={ String(
+						translate( 'Registration length for %(domain)s', { args: { domain: product.meta } } )
+					) }
+					optionLabel={ lengthOption }
+					onChangeSelection={ onChangeSelection }
+					isDisabled={ isDisabled }
+				/>
+			),
+	};
+}
+
+function DomainRow( {
+	remove,
+	...props
+}: Parameters< typeof useDomainRow >[ 0 ] & { remove: ReactNode } ) {
+	const { isSignup } = useCheckoutRedesignIdeas();
+	const { length: _length, ...row } = useDomainRow( props );
 	return (
 		<CartItem
+			{ ...row }
 			icon={ isSignup ? undefined : globe }
-			name={ <BreakAtDots text={ product.meta } /> }
-			was={ regular > price ? formatPrice( regular, currency ) : undefined }
-			price={ formatPrice( price, currency ) }
-			line={ line }
+			name={ <BreakAtDots text={ props.product.meta } /> }
 			remove={ remove }
-			note={ note }
-			select={
-				! isGiftOrRenewal &&
-				! product.extra?.hideProductVariants &&
-				variants.length > 1 &&
-				onChangeSelection && (
-					<TermSelect
-						product={ product }
-						variants={ variants }
-						label={ String(
-							translate( 'Registration length for %(domain)s', { args: { domain: product.meta } } )
-						) }
-						optionLabel={ lengthOption }
-						onChangeSelection={ onChangeSelection }
-						isDisabled={ isDisabled }
-					/>
-				)
-			}
 		/>
 	);
 }

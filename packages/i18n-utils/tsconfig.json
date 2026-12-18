@@ -7,9 +7,5 @@
 	},
 	"include": [ "src" ],
 	"exclude": [ "**/test/*" ],
-	"references": [
-		{ "path": "../languages" },
-		{ "path": "../calypso-url" },
-		{ "path": "../calypso-config" }
-	]
+	"references": [ { "path": "../languages" }, { "path": "../calypso-url" } ]
 }

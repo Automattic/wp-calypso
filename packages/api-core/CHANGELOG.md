@@ -1,5 +1,6 @@
 ## Unreleased
 
+- Added `apple_pay_flow` to `WPCOMTransactionEndpointPaymentDetails`, which says how the buyer paid with Apple Pay: `'native'` or `'qr_code'`.
 - Added `getStaticSiteImportHost()`, which reads the host from an address given with or without its scheme.
 - Added helpers that read a static site import session's progress: `getStaticSiteImportStep()`, `getStaticSiteImportOverallProgress()`, `getStaticSiteImportStepProgress()`, the `getStaticSiteImport*Activity()` labels, `getStaticSiteImportCopyCount()`, `formatStaticSiteImportCount()`, `formatStaticSiteImportDuration()` and `decodeStaticSiteImportPath()`.
 - When `fetchIpsTagList()` fails, the error it throws now has the original error as its `cause`.

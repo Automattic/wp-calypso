@@ -67,7 +67,7 @@ export const navigationCommands: Command[] = [
 		searchLabel: __( 'Navigate to User account profile settings' ),
 		path: '/me/account',
 		icon: commentAuthorAvatar,
-		isEnabled: ( supports ) => !! supports.me,
+		isEnabled: ( supports ) => supports.me,
 	},
 	{
 		name: 'dashboard-go-to-preferences',
@@ -75,7 +75,7 @@ export const navigationCommands: Command[] = [
 		searchLabel: __( 'Navigate to account preferences settings appearance language' ),
 		path: '/me/preferences',
 		icon: cog,
-		isEnabled: ( supports ) => !! supports.me,
+		isEnabled: ( supports ) => supports.me,
 	},
 	{
 		name: 'dashboard-go-to-billing',
@@ -83,7 +83,7 @@ export const navigationCommands: Command[] = [
 		searchLabel: __( 'Navigate to billing payment methods active subscriptions' ),
 		path: '/me/billing',
 		icon: payment,
-		isEnabled: ( supports ) => !! ( supports.me && supports.me.billing ),
+		isEnabled: ( supports ) => supports.me,
 	},
 	{
 		name: 'dashboard-go-to-purchases',
@@ -91,7 +91,7 @@ export const navigationCommands: Command[] = [
 		searchLabel: __( 'Navigate to purchases receipts billing history' ),
 		path: '/me/billing/purchases',
 		icon: receipt,
-		isEnabled: ( supports ) => !! ( supports.me && supports.me.billing ),
+		isEnabled: ( supports ) => supports.me,
 	},
 	{
 		name: 'dashboard-go-to-security',
@@ -99,7 +99,7 @@ export const navigationCommands: Command[] = [
 		searchLabel: __( 'Navigate to account security password two-step authentication' ),
 		path: '/me/security',
 		icon: lock,
-		isEnabled: ( supports ) => !! ( supports.me && supports.me.security ),
+		isEnabled: ( supports ) => supports.me,
 	},
 	{
 		name: 'dashboard-go-to-notifications',

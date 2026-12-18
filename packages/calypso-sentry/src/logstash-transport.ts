@@ -1,3 +1,8 @@
+import {
+	redactChatGPTDiagnosticValue,
+	stripChatGPTDiagnosticText,
+	stripChatGPTDiagnosticUrl,
+} from './chatgpt-diagnostics';
 import type * as SentryApi from '@sentry/react';
 
 type Transport = ReturnType< typeof SentryApi.makeFetchTransport >;
@@ -40,7 +45,7 @@ function toSeverity( level: SentryApi.SeverityLevel | undefined ): string {
 }
 
 function formatFrame( frame: SentryApi.StackFrame ): string {
-	return `${ frame.function ?? '?' } (${ frame.filename ?? '?' }:${ frame.lineno ?? '?' }:${
+	return `${ frame.function ?? '?' } (${ stripChatGPTDiagnosticText( frame.filename ?? '?' ) }:${ frame.lineno ?? '?' }:${
 		frame.colno ?? '?'
 	})`;
 }
@@ -82,7 +87,9 @@ function truncate( text: string, maxLength: number ): string {
 }
 
 function toTagValue( value: unknown ): string | undefined {
-	return value === undefined || value === null || value === '' ? undefined : String( value );
+	return value === undefined || value === null || value === ''
+		? undefined
+		: stripChatGPTDiagnosticText( String( value ) );
 }
 
 function toPropertyKey( name: string ): string {
@@ -120,8 +127,10 @@ const SECRET_PARAM_NAME =
 // Covers the query string and fragment (OAuth implicit grants put tokens in
 // the fragment), and relative URLs from fetch breadcrumbs.
 export function redactUrl( url: string ): string {
-	return url.replace( /([?&#])([^=&#]+)=([^&#]*)/g, ( match, separator, name ) =>
-		SECRET_PARAM_NAME.test( name ) ? `${ separator }${ name }=redacted` : match
+	return stripChatGPTDiagnosticUrl( url ).replace(
+		/([?&#])([^=&#]+)=([^&#]*)/g,
+		( match, separator, name ) =>
+			SECRET_PARAM_NAME.test( name ) ? `${ separator }${ name }=redacted` : match
 	);
 }
 
@@ -129,7 +138,22 @@ function redactIfString< T >( value: T ): T {
 	return ( typeof value === 'string' ? redactUrl( value ) : value ) as T;
 }
 
-function redactQueryString( query: NonNullable< SentryApi.Event[ 'request' ] >[ 'query_string' ] ) {
+function redactQueryString(
+	query: NonNullable< SentryApi.Event[ 'request' ] >[ 'query_string' ],
+	url = ''
+) {
+	// Sentry may attach the query separately as a string, pairs or a map.
+	const path = url.split( /[?#]/, 1 )[ 0 ];
+	const search =
+		typeof query === 'string'
+			? query.replace( /^\?/, '' )
+			: new URLSearchParams( query ).toString();
+	if (
+		stripChatGPTDiagnosticUrl( url ) !== url ||
+		stripChatGPTDiagnosticUrl( path + '?' + search ) === path
+	) {
+		return undefined;
+	}
 	if ( typeof query === 'string' ) {
 		return redactUrl( `?${ query }` ).slice( 1 );
 	}
@@ -159,28 +183,32 @@ function serializeExtra( event: SentryApi.Event ) {
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars
 	const { headers, ...request } = event.request ?? {};
 
-	return JSON.stringify( {
-		...event,
-		...( event.request
-			? {
-					request: {
-						...request,
-						url: redactIfString( request.url ),
-						...( request.query_string
-							? { query_string: redactQueryString( request.query_string ) }
-							: {} ),
-					},
-				}
-			: {} ),
-		breadcrumbs: event.breadcrumbs?.slice( -MAX_BREADCRUMBS ).map( redactBreadcrumb ),
-	} );
+	return JSON.stringify(
+		{
+			...event,
+			...( event.request
+				? {
+						request: {
+							...request,
+							url: redactIfString( request.url ),
+							...( request.query_string
+								? { query_string: redactQueryString( request.query_string, request.url ) }
+								: {} ),
+						},
+					}
+				: {} ),
+			breadcrumbs: event.breadcrumbs?.slice( -MAX_BREADCRUMBS ).map( redactBreadcrumb ),
+		},
+		redactChatGPTDiagnosticValue
+	);
 }
 
 export function eventToLogstashPayload( event: SentryApi.Event ): LogstashPayload {
 	// The primary exception is the last one; earlier entries are its causes.
 	const exception = event.exception?.values?.at( -1 );
-	// Sentry writes the capture's mechanism to the first entry, the root cause. Without one,
-	// that entry keeps Sentry's `chained` link marker and the thrown error holds the default.
+	// Sentry writes the capture's mechanism to the thrown error, except for errors caught in its
+	// wrapped callbacks, where it goes to the first entry, the root cause. Otherwise that entry
+	// keeps Sentry's `chained` link marker.
 	const rootMechanism = event.exception?.values?.[ 0 ]?.mechanism;
 	const mechanism = rootMechanism?.type === 'chained' ? exception?.mechanism : rootMechanism;
 	const frames = exception?.stacktrace?.frames;
@@ -192,7 +220,10 @@ export function eventToLogstashPayload( event: SentryApi.Event ): LogstashPayloa
 
 	return {
 		feature: 'calypso_client',
-		message: truncate( message || '(no message)', MAX_MESSAGE_LENGTH ),
+		message: truncate(
+			stripChatGPTDiagnosticText( message ) || '(no message)',
+			MAX_MESSAGE_LENGTH
+		),
 		severity: toSeverity( event.level ),
 		tags: [ 'sentry_transport', ...( calypsoSection ? [ calypsoSection ] : [] ) ],
 		...( Number.isFinite( userId ) && userId > 0 ? { user_id: userId } : {} ),

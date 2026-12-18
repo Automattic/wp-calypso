@@ -11,8 +11,8 @@ import {
 	testSite,
 } from '../../../../../../../test-utils/render-route';
 import '../../../../../../../app-dotcom/routes/sites/site/settings/crontab';
-import '../../../../../../../agency/sites/site';
-import '../../../../../../../agency/layout';
+import '../../../layout';
+import '../../../../../layout';
 
 describe( '/sites/$siteSlug/settings/crontab', () => {
 	test( 'renders', async () => {

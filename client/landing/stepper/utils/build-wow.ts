@@ -240,6 +240,42 @@ export async function requestPreviewBuild(
 	return wpcom.req.post( params, body );
 }
 
+export type StarterBuildResponse = {
+	blog_id: number;
+	site_slug: string;
+	/** `copying`: send the request again with this `blog_id`. `building`: the build status has the rest. */
+	state: 'copying' | 'building';
+	retry_after_seconds: number | null;
+};
+
+/**
+ * Copies a starter to a new site and queues the build that rewrites the copy from the answers.
+ */
+export async function requestStarterBuild( {
+	starter,
+	answers,
+	prompt,
+	siteId,
+}: {
+	starter: string;
+	answers: Array< { title: string; answer: string } >;
+	prompt: string;
+	/** The copy that an earlier response named. Without it, a new site is made. */
+	siteId: number | null;
+} ): Promise< StarterBuildResponse > {
+	return wpcom.req.post(
+		{ path: '/big-sky/starter-build', apiNamespace: 'wpcom/v2' },
+		{
+			starter,
+			answers,
+			images: true,
+			...( prompt ? { prompt } : {} ),
+			...( siteId ? { blog_id: siteId } : {} ),
+			...( config.isEnabled( BUILD_WOW_STREAMING_FLAG ) ? { stream_events: true } : {} ),
+		}
+	);
+}
+
 export async function waitForBuildWowSiteEditorReady(
 	siteIdentifier: string,
 	{ totalTimeoutSeconds = 300, pollIntervalMs = 3000 } = {}

@@ -1612,6 +1612,217 @@ describe( 'RestClient', () => {
 		} );
 	} );
 
+	describe( 'notes whose push was lost while live updates were disconnected', () => {
+		const LAST_SEEN_TIME = Date.UTC( 2026, 4, 1 ) / 1000;
+		const listCalls = () => getCalls.filter( ( call ) => call.path.path === '/notifications/' );
+		const noteCalls = ( id ) =>
+			getCalls.filter( ( call ) => call.path.path === `/notifications/${ id }` );
+		const isListCheck = ( call ) => call.query.fields === 'id,note_hash';
+		const listCheckAnswer = ( startId = 100 ) => ( {
+			notes: fullPage( 10, startId ).map( ( { id, note_hash } ) => ( { id, note_hash } ) ),
+			last_seen_time: LAST_SEEN_TIME,
+		} );
+		const headAnswer = ( startId ) => ( {
+			notes: fullPage( 10, startId ),
+			last_seen_time: LAST_SEEN_TIME,
+		} );
+		const storedIds = () => getAllNotes( store.getState() ).map( ( note ) => note.id );
+		const setVisible = ( isVisible, isShowing = false ) =>
+			client.setVisibility( { isShowing, isVisible } );
+		const drop = () => pinghubCallback( null, { response: { type: 'close' } } );
+		// The client subscribes again after refresh_ms, and a visible tab polls then too.
+		const resubscribe = () => {
+			const previousCallback = pinghubCallback;
+			vi.advanceTimersByTime( 30000 );
+			expect( pinghubCallback ).not.toBe( previousCallback );
+		};
+		const open = () => pinghubCallback( null, { response: { type: 'open' } } );
+		const reconnect = () => {
+			resubscribe();
+			open();
+		};
+		const push = ( noteId ) =>
+			pinghubCallback( null, {
+				response: { type: 'message', data: JSON.stringify( { action: 'push', note_id: noteId } ) },
+			} );
+		// `sent` is every request the test expects so far, so one sent by the last answer fails too.
+		const expectNoMoreRequests = ( sent ) => {
+			expect( getCalls ).toHaveLength( sent );
+			vi.advanceTimersByTime( 180000 );
+			expect( getCalls ).toHaveLength( sent );
+		};
+
+		beforeEach( () => {
+			client.getNotes();
+			getCalls[ 0 ].callback( null, headAnswer( 100 ) );
+			open();
+			getCalls.length = 0;
+		} );
+
+		it( 'sends nothing while a connection that never dropped stays open', () => {
+			setVisible( false );
+			setVisible( true );
+			vi.advanceTimersByTime( 180000 );
+
+			expect( getCalls ).toHaveLength( 0 );
+		} );
+
+		it( 'checks the list when a background tab that reconnected is shown again', () => {
+			setVisible( false );
+			drop();
+			reconnect();
+			vi.advanceTimersByTime( 180000 );
+			expect( getCalls ).toHaveLength( 0 );
+
+			setVisible( true );
+			expect( listCalls() ).toHaveLength( 1 );
+			expect( isListCheck( listCalls()[ 0 ] ) ).toBe( true );
+
+			listCalls()[ 0 ].callback( null, listCheckAnswer() );
+			expectNoMoreRequests( 1 );
+		} );
+
+		it( 'checks the list as soon as a visible tab reconnects', () => {
+			drop();
+			resubscribe();
+			expect( listCalls() ).toHaveLength( 1 );
+			listCalls()[ 0 ].callback( null, listCheckAnswer() );
+
+			open();
+			expect( listCalls() ).toHaveLength( 2 );
+			expect( isListCheck( listCalls()[ 1 ] ) ).toBe( true );
+			listCalls()[ 1 ].callback( null, listCheckAnswer() );
+			expectNoMoreRequests( 2 );
+		} );
+
+		it( 'checks again after a poll sent before the reconnect, which can miss notes', () => {
+			drop();
+			reconnect();
+			expect( listCalls() ).toHaveLength( 1 );
+			listCalls()[ 0 ].callback( null, listCheckAnswer() );
+			expect( listCalls() ).toHaveLength( 1 );
+
+			vi.advanceTimersByTime( 30000 );
+			expect( listCalls() ).toHaveLength( 2 );
+			expect( isListCheck( listCalls()[ 1 ] ) ).toBe( true );
+			listCalls()[ 1 ].callback( null, listCheckAnswer() );
+			expectNoMoreRequests( 2 );
+		} );
+
+		it( 'does not count a check sent before the connection dropped', () => {
+			setVisible( true, true );
+			const [ checkFromBeforeTheDrop ] = listCalls();
+			drop();
+			reconnect();
+			checkFromBeforeTheDrop.callback( null, listCheckAnswer() );
+			expect( listCalls() ).toHaveLength( 1 );
+
+			vi.advanceTimersByTime( 30000 );
+			expect( listCalls() ).toHaveLength( 2 );
+			expect( isListCheck( listCalls()[ 1 ] ) ).toBe( true );
+			listCalls()[ 1 ].callback( null, listCheckAnswer() );
+			expectNoMoreRequests( 2 );
+		} );
+
+		it( 'loads the notes the check finds, and retries after the backoff when that fails', () => {
+			setVisible( false );
+			drop();
+			reconnect();
+			setVisible( true );
+			listCalls()[ 0 ].callback( null, listCheckAnswer( 101 ) );
+			expect( listCalls() ).toHaveLength( 2 );
+			expect( isListCheck( listCalls()[ 1 ] ) ).toBe( false );
+
+			listCalls()[ 1 ].callback( { status: 504 } );
+			vi.advanceTimersByTime( 59999 );
+			expect( getCalls ).toHaveLength( 2 );
+			vi.advanceTimersByTime( 1 );
+			expect( listCalls() ).toHaveLength( 3 );
+
+			listCalls()[ 2 ].callback( null, listCheckAnswer( 101 ) );
+			listCalls()[ 3 ].callback( null, headAnswer( 101 ) );
+			expect( storedIds() ).toContain( 101 );
+			expectNoMoreRequests( 4 );
+		} );
+
+		it( 'waits for the retry instead of checking again when the panel closes', () => {
+			setVisible( false );
+			drop();
+			reconnect();
+			setVisible( true, true );
+			expect( listCalls() ).toHaveLength( 1 );
+			listCalls()[ 0 ].callback( { status: 504 } );
+
+			setVisible( true, false );
+			expect( getCalls ).toHaveLength( 1 );
+			vi.advanceTimersByTime( 60000 );
+			expect( listCalls() ).toHaveLength( 2 );
+		} );
+
+		it( 'fetches a note pushed before the check, and checks the list too', () => {
+			setVisible( false );
+			drop();
+			reconnect();
+			push( 102 );
+
+			setVisible( true );
+			expect( noteCalls( 102 ) ).toHaveLength( 1 );
+			expect( listCalls() ).toHaveLength( 1 );
+			expect( isListCheck( listCalls()[ 0 ] ) ).toBe( true );
+
+			listCalls()[ 0 ].callback( null, listCheckAnswer( 102 ) );
+			listCalls()[ 1 ].callback( null, headAnswer( 102 ) );
+			noteCalls( 102 )[ 0 ].callback( null, { notes: [ makeNote( 102 ) ] } );
+			expect( storedIds() ).toEqual( expect.arrayContaining( [ 101, 102 ] ) );
+			expectNoMoreRequests( 3 );
+		} );
+
+		it( 'fetches a note pushed while the check is on its way', () => {
+			setVisible( false );
+			drop();
+			reconnect();
+			setVisible( true );
+			expect( listCalls() ).toHaveLength( 1 );
+
+			push( 101 );
+			expect( noteCalls( 101 ) ).toHaveLength( 1 );
+			expect( listCalls() ).toHaveLength( 1 );
+
+			listCalls()[ 0 ].callback( null, listCheckAnswer() );
+			noteCalls( 101 )[ 0 ].callback( null, { notes: [ makeNote( 101 ) ] } );
+			expect( storedIds() ).toContain( 101 );
+			expectNoMoreRequests( 2 );
+		} );
+
+		it( 'checks once after the connection reports an error and then closes', () => {
+			setVisible( false );
+			pinghubCallback( null, { response: { type: 'error' } } );
+			drop();
+			reconnect();
+
+			setVisible( true );
+			expect( listCalls() ).toHaveLength( 1 );
+			listCalls()[ 0 ].callback( null, listCheckAnswer() );
+			expectNoMoreRequests( 1 );
+		} );
+
+		it( 'checks as a panel check when the panel opens, so loading older notes waits for it', async () => {
+			setVisible( false );
+			drop();
+			reconnect();
+
+			setVisible( true, true );
+			client.loadMore();
+			expect( listCalls() ).toHaveLength( 1 );
+			expect( isListCheck( listCalls()[ 0 ] ) ).toBe( true );
+
+			listCalls()[ 0 ].callback( null, listCheckAnswer() );
+			await Promise.resolve();
+			expect( listCalls() ).toHaveLength( 2 );
+			expect( listCalls()[ 1 ].query ).toHaveProperty( 'before' );
+		} );
+	} );
+
 	describe( 'notes marked as unread here, when the panel opens', () => {
 		const NOTE_ID = 100;
 		const noteCalls = () =>

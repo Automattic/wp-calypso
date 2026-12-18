@@ -6,6 +6,10 @@
 	// This makes it align with toggle carets in the sidebar.
 	padding-inline-end: calc( #{$grid-unit-15} - 3px );
 
+	> * {
+		min-width: 0;
+	}
+
 	.sidebar-menu-switcher-item__switcher {
 		flex-shrink: 0;
 

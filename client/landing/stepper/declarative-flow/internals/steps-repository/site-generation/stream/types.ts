@@ -133,12 +133,19 @@ export function parseSnapshot( raw: unknown ): BuildWowStreamSnapshot | null {
 }
 
 /**
- * Direct composes inner pages alongside the homepage, so only its runs show a
- * planned page before the homepage is ready. Every other graph and mode, and a
- * run that names none, keeps the homepage-first presentation.
+ * Only a DSL run in Direct mode. Direct composes inner pages alongside the
+ * homepage and revises each one while it streams.
  */
 export function isDirectStream( info: Pick< BuildWowStreamInfo, 'graph' | 'mode' > ): boolean {
 	return info.graph === 'dsl' && info.mode === 'direct';
+}
+
+/**
+ * Whether the finishing phase goes on with the pages that the writing phase
+ * sent. Every other graph starts its preview over.
+ */
+export function keepsPagesInFinish( info: Pick< BuildWowStreamInfo, 'graph' > ): boolean {
+	return info.graph === 'starter';
 }
 
 export function isStreamInfoEqual(

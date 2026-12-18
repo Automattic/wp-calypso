@@ -6,11 +6,19 @@ type SiteStartersEventName =
 	| 'calypso_site_starters_page_view'
 	| 'calypso_site_starters_category_click'
 	| 'calypso_site_starters_starter_click'
-	| 'calypso_site_starters_preview_click';
+	| 'calypso_site_starters_preview_click'
+	| 'calypso_site_starters_theme_click'
+	| 'calypso_site_starters_customize_open'
+	| 'calypso_site_starters_start_click'
+	| 'calypso_site_starters_prompt_copy'
+	| 'calypso_site_starters_prompt_modal_open'
+	| 'calypso_site_starters_prompt_open';
 
 type SiteStartersEventProperties = {
 	slug?: string;
 	category?: string;
+	theme?: string;
+	tool?: string;
 };
 
 /**

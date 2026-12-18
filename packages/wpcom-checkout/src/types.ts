@@ -55,6 +55,8 @@ export interface TransactionRequest {
 	code?: string | undefined;
 	useForAllSubscriptions?: boolean;
 	eventSource?: string;
+	// How the buyer paid with Apple Pay: 'native' (Safari) or 'qr_code'.
+	applePayFlow?: string;
 }
 
 /**

@@ -1,20 +1,12 @@
 import { Link } from '@tanstack/react-router';
-import { isDashboardBackport } from '../../utils/is-dashboard-backport';
 import { canManageSite } from '../../utils/site-permissions';
 import SiteIcon from '../site-icon';
-import { addTransientViewPropertiesToQueryParams } from './dashboard-v1-sync';
 import type { Site } from '@automattic/api-core';
 import type { ComponentProps } from 'react';
 
 function getSiteManagementUrl( site: Site ) {
 	if ( canManageSite( site ) ) {
-		const path = `/sites/${ site.slug }`;
-
-		if ( isDashboardBackport() ) {
-			return addTransientViewPropertiesToQueryParams( path );
-		}
-
-		return path;
+		return `/sites/${ site.slug }`;
 	}
 	return site.options?.admin_url;
 }

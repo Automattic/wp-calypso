@@ -8,10 +8,7 @@ const FileConfig = require( '@automattic/calypso-build/webpack/file-loader' );
 const Minify = require( '@automattic/calypso-build/webpack/minify' );
 const SassConfig = require( '@automattic/calypso-build/webpack/sass' );
 const TranspileConfig = require( '@automattic/calypso-build/webpack/transpile' );
-const {
-	cssNameFromFilename,
-	shouldTranspileDependency,
-} = require( '@automattic/calypso-build/webpack/util' );
+const { cssNameFromFilename } = require( '@automattic/calypso-build/webpack/util' );
 const ReactRefreshWebpackPlugin = require( '@pmmmwh/react-refresh-webpack-plugin' );
 const autoprefixerPlugin = require( 'autoprefixer' );
 const CircularDependencyPlugin = require( 'circular-dependency-plugin' );
@@ -275,14 +272,6 @@ const webpackConfig = {
 				cacheCompression: false,
 				exclude: /node_modules\//,
 				plugins: shouldHotReload ? [ require.resolve( 'react-refresh/babel' ) ] : [],
-			} ),
-			TranspileConfig.loader( {
-				workerCount,
-				presets: [ require.resolve( '@automattic/calypso-babel-config/presets/dependencies' ) ],
-				cacheDirectory: path.resolve( cachePath, 'babel-client' ),
-				cacheIdentifier,
-				cacheCompression: false,
-				include: shouldTranspileDependency,
 			} ),
 			SassConfig.loader( {
 				postCssOptions: {

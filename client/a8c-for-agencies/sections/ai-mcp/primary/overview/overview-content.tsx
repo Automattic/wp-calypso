@@ -9,7 +9,7 @@ import {
 } from 'calypso/a8c-for-agencies/components/sidebar-menu/lib/constants';
 import useFetchMcpSettings from 'calypso/a8c-for-agencies/data/mcp-ai/use-fetch-mcp-settings';
 import useSaveMcpSettings from 'calypso/a8c-for-agencies/data/mcp-ai/use-save-mcp-settings';
-import McpOverview from 'calypso/dashboard/agency/resources/mcp/overview-content';
+import McpOverview from 'calypso/dashboard/agency/mcp/components/overview-content';
 import { useRecordMcpTracksEvent } from '../../use-record-mcp-tracks-event';
 import type { McpSettingsUpdate } from 'calypso/a8c-for-agencies/data/mcp-ai/types';
 

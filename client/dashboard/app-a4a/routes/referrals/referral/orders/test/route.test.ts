@@ -9,8 +9,8 @@ import {
 	mockReferrals,
 	renderRoute,
 } from '../../../../../../test-utils/render-route';
-import '../../../../../../agency/earn/referrals/referral/referrals-tab';
-import '../../../../../../agency/layout';
+import '..';
+import '../../../../layout';
 import type { ReferralApiResponse } from '@automattic/api-core';
 
 const testReferral = {

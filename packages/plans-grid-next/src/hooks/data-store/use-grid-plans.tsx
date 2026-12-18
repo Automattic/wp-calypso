@@ -78,16 +78,14 @@ export const isGridPlanVisible = ( {
 
 	if ( isDisplayingPlansNeededForFeature ) {
 		// Feature-based filtering: Show the plan being evaluated if it includes the selected feature,
-		// or if it's the user's current plan (ignoring billing term length)
+		// or if it's the user's current plan. On another billing term that plan can be bought, so it needs the feature too.
 		if ( selectedFeature && ! selectedPlan ) {
 			const hasFeature = plansWithSelectedFeature
 				? plansWithSelectedFeature.some(
 						( planSlug ) => getPlanClass( planSlug ) === getPlanClass( gridPlanSlug )
 					)
 				: planHasFeature( gridPlanSlug, selectedFeature );
-			const isCurrentPlan =
-				currentPlanSlug && getPlanClass( currentPlanSlug ) === getPlanClass( gridPlanSlug );
-			isVisible = isVisible && ( isCurrentPlan || hasFeature );
+			isVisible = isVisible && ( currentPlanSlug === gridPlanSlug || hasFeature );
 		}
 		// Plan-tier-based filtering: When a specific plan is pre-selected,
 		// show that plan tier and all higher tiers (e.g., if Premium is selected, show Premium + Business + Commerce)

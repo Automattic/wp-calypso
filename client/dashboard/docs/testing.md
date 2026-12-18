@@ -89,8 +89,10 @@ Don't:
 - Mock `@wordpress/data` to check snackbars, as some older tests do.
 - Leave unused mocks: nothing warns you about them. To check one, remove it and run the file.
 - Use `nock.delay()` to test a loading state: on a slow run, the reply can arrive before the check. Make the reply wait for a promise, and resolve it after the check.
+- Write data into the query cache by hand with `setQueryData`, even to make a test faster: mock the request. Seed the cache only as a last resort, when the test checks a cache state that a mocked request can't produce, such as data that's out of date.
 
 ## Traps
 
 - **Creating your own `QueryClient`:** set `staleTime: Infinity`. Otherwise, on a slow run, the component can request the same data twice, and the second request has no mock.
+- **Rendering a screen that reads data with `useSuspenseQuery`:** use `await renderLoaded()`, as the [Domains test](../app-dotcom/routes/domains/test/index.test.tsx) does. With `render()`, the screen suspends, and React holds back what replaces a loading fallback for 300 ms, so every test waits that long. Use `render()` to test a loading state.
 - **Checking the URL after `router.history.push()`:** use `router.history.location.search`. `window.location` updates a moment later, so you could be checking the old URL.

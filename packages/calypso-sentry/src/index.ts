@@ -8,6 +8,8 @@ import { isCalypsoLiveHostname } from '@automattic/calypso-url';
 import { makeLogstashTransport } from './logstash-transport';
 import type * as SentryApi from '@sentry/react';
 
+export { stripChatGPTDiagnosticUrl, redactChatGPTDiagnosticValue } from './chatgpt-diagnostics';
+
 // Static sentry configuration. We add any dynamic values when initializing Sentry.
 const SENTRY_CONFIG: SentryApi.BrowserOptions = {
 	// The SDK stays disabled without a DSN, but events only go to logstash through

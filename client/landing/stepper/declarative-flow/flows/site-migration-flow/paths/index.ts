@@ -91,8 +91,8 @@ export const siteCheckPath = buildPathHelper<
 			siteSlug?: string;
 			/** Why a static source's import couldn't start; blank once the source or destination changes. */
 			importIssue?: StaticImportIssue | '';
-			/** The customer chose a preview, so confirming builds one; blank once the source or destination changes. */
-			preview?: '';
+			/** Confirming builds a preview rather than opening plans. Set for a self-hosted WordPress source; blank once the destination changes. */
+			preview?: '' | '1';
 		};
 	},
 	typeof STEPS.SITE_MIGRATION_CHECK.slug

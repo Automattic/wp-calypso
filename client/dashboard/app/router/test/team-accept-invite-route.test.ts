@@ -5,7 +5,7 @@
 import { createRouter } from '@tanstack/react-router';
 import nock from 'nock';
 import '../../../test-utils';
-import { createAgencyRoutes } from '../agency';
+import { createAgencyRoutes } from '../../../app-a4a/routes/tree';
 import { rootRoute } from '../root';
 
 const API_ROOT = 'https://public-api.wordpress.com';
@@ -38,7 +38,7 @@ function runRootGuard( pathname: string ) {
 	} );
 }
 
-describe( 'agencyTeamAcceptInviteRoute', () => {
+describe( 'teamInviteAcceptRoute', () => {
 	test( 'matches the address the invitation email links to', () => {
 		const matches = matchInviteUrl( '/team/invite/accept', {
 			agency_id: '5',

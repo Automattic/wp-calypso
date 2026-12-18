@@ -41,13 +41,3 @@ We're using Calypso's existing infrastructure, which separates the actual tests 
 - packages/calypso-e2e/src/lib/pages/dashboard-page.ts
 
 The setup itself lacks centralised documentation, IMO, particularly around decrypting the secrets necessary to letting Playwright run Calypso. What we get in return is a system that has already solved many problems (user authentication, etc.).
-
-### Sharing components with the hosting dashboard v1
-
-As we iterate on the new dashboard, we may want to share components with the existing hosting dashboard v1. The idea is to ship new screens and redesigns sooner in the existing dashboard, while we work on the new one. This is a temporary solution until we can fully migrate to the new dashboard.
-
-The new Hosting Dashboard has stricter guidelines (see above) and ESlint rules, for this reason, the shareable components are currently build within the new dashboard. This is not the ideal solution but a pragmatic one.
-
-Shared components:
-
-- `client/dashboard/sites/site-list/components/add-new-site/` - Add new site dropdown/modal content.

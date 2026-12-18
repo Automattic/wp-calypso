@@ -7,7 +7,7 @@ import {
 	UrlFriendlyTermType,
 } from '@automattic/calypso-products';
 import { useMemo } from 'react';
-import { getSitePlanTermMonths, isScheduledTermChangeEnabled } from '../scheduled-term-change';
+import { getScheduledTermChangeMonths } from '../scheduled-term-change';
 import { useFCCARestrictions } from './use-fcca-restrictions';
 import type { SitePlanData } from 'calypso/state/sites/plans/types';
 
@@ -44,15 +44,7 @@ const useFilteredDisplayedIntervals = ( {
 				getPlan( productSlug )?.term || ''
 			);
 
-			const scheduledChangeTermMonths = new Set(
-				isScheduledTermChangeEnabled()
-					? sitePlans
-							?.filter(
-								( sitePlan ) => sitePlan.isDelayedDowngradeAvailable || sitePlan.isTermChangeLimited
-							)
-							.map( getSitePlanTermMonths )
-					: []
-			);
+			const scheduledChangeTermMonths = getScheduledTermChangeMonths( sitePlans );
 
 			filteredIntervals = displayedIntervals.filter( ( intervalType ) => {
 				const intervalInMonths = getBillingMonthsForTerm(

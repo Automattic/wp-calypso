@@ -9,12 +9,14 @@ import { getDefaultSiteSpecConfig, isSiteSpecEnabled, SiteSpecConfig } from './u
 declare global {
 	interface Window {
 		SiteSpec?: {
+			supportsExampleRun?: boolean;
 			init: ( config: {
 				container: string | HTMLElement;
 				agentUrl?: string;
 				agentId?: string;
 				buildSiteUrl?: string;
 				authProvider?: SiteSpecConfig[ 'authProvider' ];
+				exampleRun?: SiteSpecConfig[ 'exampleRun' ];
 				locale?: string;
 				onMessage?: ( message: unknown ) => void;
 				onSpecConfirm?: ( specData: unknown ) => void | Promise< void >;
@@ -71,11 +73,21 @@ export function useSiteSpec( options: UseSiteSpecOptions = {} ) {
 		}
 
 		let containerEl: HTMLElement | null = null;
+		let cancelled = false;
 
 		loadSiteSpecScriptAndCSS()
 			.then( () => {
+				const config = siteSpecConfig || getDefaultSiteSpecConfig();
+				if ( cancelled && config.exampleRun ) {
+					return;
+				}
+
 				if ( ! window.SiteSpec?.init ) {
 					throw new Error( 'SiteSpec init function is not available after loading.' );
+				}
+
+				if ( config.exampleRun && window.SiteSpec.supportsExampleRun !== true ) {
+					return;
 				}
 
 				containerEl = resolveContainer( container );
@@ -88,8 +100,6 @@ export function useSiteSpec( options: UseSiteSpecOptions = {} ) {
 				if ( initialized.has( containerEl ) || containerEl.querySelector( '.site-spec-app' ) ) {
 					return;
 				}
-
-				const config = siteSpecConfig || getDefaultSiteSpecConfig();
 
 				window.SiteSpec.init( {
 					container: containerEl,
@@ -106,9 +116,9 @@ export function useSiteSpec( options: UseSiteSpecOptions = {} ) {
 					} ),
 					...config,
 					locale,
-					onMessage,
-					onSpecConfirm,
-					onError,
+					...( onMessage ? { onMessage } : {} ),
+					...( onSpecConfirm ? { onSpecConfirm } : {} ),
+					...( onError ? { onError } : {} ),
 				} );
 
 				initialized.add( containerEl );
@@ -120,6 +130,7 @@ export function useSiteSpec( options: UseSiteSpecOptions = {} ) {
 			} );
 
 		return () => {
+			cancelled = true;
 			if ( containerEl ) {
 				initialized.delete( containerEl );
 			}

@@ -1,10 +1,10 @@
 import { __experimentalSpacer as Spacer, __experimentalText as Text } from '@wordpress/components';
 import { getQueryArg, removeQueryArgs } from '@wordpress/url';
 import { useCallback, useMemo, useState } from 'react';
-import { DEFAULT_VIEW } from 'calypso/dashboard/agency/resources/learn/dataviews/views';
 import ResourceCenter, {
 	getResourceCenterDescription,
-} from 'calypso/dashboard/agency/resources/learn/resource-center';
+} from 'calypso/dashboard/agency/resource-library/components/resource-center';
+import { DEFAULT_VIEW } from 'calypso/dashboard/agency/resource-library/dataviews/views';
 import { useDispatch, useSelector } from 'calypso/state';
 import { getActiveAgencyId } from 'calypso/state/a8c-for-agencies/agency/selectors';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';

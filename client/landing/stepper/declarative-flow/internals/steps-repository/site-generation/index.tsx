@@ -16,7 +16,16 @@ import { SiteGenerationView } from './view';
 import type { Step as StepType } from '../../types';
 import './style.scss';
 
-const SiteGeneration: StepType = function SiteGeneration() {
+type GenerationSteps = { id: string; label: string }[];
+
+/**
+ * `steps` is the fallback checklist only: the server-computed ui.steps from the status
+ * endpoint is authoritative (labels included, already localized). It covers the moments
+ * before the first response arrives, and backends that do not send the ui block yet. Keep
+ * its IDs aligned with the server so React preserves each progress row when the first
+ * response arrives.
+ */
+export function SiteGenerationScreen( { steps }: { steps: GenerationSteps } ) {
 	const translate = useTranslate();
 	const query = useMemo( () => new URLSearchParams( window.location.search ), [] );
 	const siteIdentifier = query.get( 'siteId' ) || query.get( 'siteSlug' );
@@ -32,22 +41,6 @@ const SiteGeneration: StepType = function SiteGeneration() {
 	const designCandidates = useDesignCandidatesEnabled( !! pickedCandidate );
 	const designCandidate =
 		designCandidates.isEnabled || designCandidates.isLoading ? pickedCandidate : undefined;
-	// Fallback checklist only: the server-computed ui.steps from the status
-	// endpoint is authoritative (labels included, already localized). This
-	// list covers the moments before the first response arrives, and backends
-	// that do not send the ui block yet. Keep these IDs aligned with the server
-	// so React preserves each progress row when the first response arrives.
-	const steps = useMemo(
-		() => [
-			{ id: 'prepare', label: translate( 'Preparing your site' ) },
-			{ id: 'design', label: translate( 'Creating your design' ) },
-			{ id: 'pages', label: translate( 'Building your pages' ) },
-			{ id: 'images', label: translate( 'Adding your images' ) },
-			{ id: 'polish', label: translate( 'Polishing your site' ) },
-			{ id: 'publish', label: translate( 'Doing final checks' ) },
-		],
-		[ translate ]
-	);
 	const [ previewReady, setPreviewReady ] = useState( false );
 	const shouldReduceMotion = useReducedMotion();
 	const state = useSiteGeneration( {
@@ -86,6 +79,23 @@ const SiteGeneration: StepType = function SiteGeneration() {
 			/>
 		</>
 	);
+}
+
+const SiteGeneration: StepType = function SiteGeneration() {
+	const translate = useTranslate();
+	const steps = useMemo(
+		() => [
+			{ id: 'prepare', label: translate( 'Preparing your site' ) },
+			{ id: 'design', label: translate( 'Creating your design' ) },
+			{ id: 'pages', label: translate( 'Building your pages' ) },
+			{ id: 'images', label: translate( 'Adding your images' ) },
+			{ id: 'polish', label: translate( 'Polishing your site' ) },
+			{ id: 'publish', label: translate( 'Doing final checks' ) },
+		],
+		[ translate ]
+	);
+
+	return <SiteGenerationScreen steps={ steps } />;
 };
 
 export default SiteGeneration;

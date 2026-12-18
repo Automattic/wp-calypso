@@ -75,6 +75,32 @@ describe( 'getThankYouPageUrl', () => {
 		window.history.replaceState( null, '', '/' );
 	} );
 
+	it.each( [ 'no-user', 'no-site' ] )(
+		'keeps domain signup on the receipt thank-you route for cart %s',
+		( cartKey ) => {
+			const cart = {
+				...getEmptyResponseCart(),
+				cart_key: cartKey,
+				products: [
+					{
+						...getEmptyResponseCartProduct(),
+						product_slug: 'domain_reg',
+						is_domain_registration: true,
+						meta: 'example.com',
+					},
+				],
+			};
+			expect(
+				getThankYouPageUrl( {
+					...defaultArgs,
+					siteSlug: 'no-site',
+					sitelessCheckoutType: 'domainonly',
+					cart,
+				} )
+			).toBe( '/checkout/thank-you/no-site/:receiptId' );
+		}
+	);
+
 	it( 'redirects to the root page when no site is set', () => {
 		const url = getThankYouPageUrl( defaultArgs );
 		expect( url ).toBe( '/' );
@@ -1650,6 +1676,26 @@ describe( 'getThankYouPageUrl', () => {
 			receiptId: 12342424241,
 			redirectTo: 'https://wordpress.studio.example.com/',
 			sitelessCheckoutType: 'studio',
+		} );
+		expect( url ).toBe( '/checkout/thank-you/no-site/12342424241' );
+	} );
+
+	it( 'returns a redirectTo on the certification site as is', () => {
+		const redirectTo = 'https://wordpresscertifications.com/exam/?status=paid&step=1';
+		const url = getThankYouPageUrl( {
+			...defaultArgs,
+			redirectTo,
+			sitelessCheckoutType: 'wpcom',
+		} );
+		expect( url ).toBe( redirectTo );
+	} );
+
+	it( 'ignores a redirectTo on a host that only starts with the certification site', () => {
+		const url = getThankYouPageUrl( {
+			...defaultArgs,
+			receiptId: 12342424241,
+			redirectTo: 'https://wordpresscertifications.com.example.com/',
+			sitelessCheckoutType: 'wpcom',
 		} );
 		expect( url ).toBe( '/checkout/thank-you/no-site/12342424241' );
 	} );

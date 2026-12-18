@@ -16,7 +16,7 @@ import routeReducer from 'calypso/state/route/reducer';
 import uiReducer from 'calypso/state/ui/reducer';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 
-const mockFlags = vi.hoisted( () => ( { claude: false } ) );
+const mockFlags = vi.hoisted( () => ( { claude: false, chatgpt: false } ) );
 
 vi.mock( '@automattic/calypso-config', () => {
 	const config = vi.fn( ( key ) => {
@@ -34,6 +34,9 @@ vi.mock( '@automattic/calypso-config', () => {
 		}
 		if ( feature === 'sign-in-with-claude' ) {
 			return mockFlags.claude;
+		}
+		if ( feature === 'sign-in-with-chatgpt' ) {
+			return mockFlags.chatgpt;
 		}
 		return false;
 	} );
@@ -53,14 +56,14 @@ const render = ( el, options ) =>
 		reducers: { login: loginReducer, route: routeReducer, ui: uiReducer },
 	} );
 
-const claudeUrl = { route: { query: { current: { signin_claude: '1' }, initial: {} } } };
-
 const renderedServices = ( container ) =>
 	Array.from( container.querySelectorAll( '[data-social-service]' ), ( button ) =>
 		button.getAttribute( 'data-social-service' )
 	);
 
 const userExists = { error: 'user_exists', email: 'a@example.com' };
+
+const routeQuery = ( query ) => ( { route: { query: { current: query, initial: query } } } );
 
 const createTestStore = () =>
 	createStore(
@@ -95,10 +98,15 @@ describe( 'signup with an existing account', () => {
 		window.sessionStorage.clear();
 	} );
 
-	test.each( [ 'redirect', 'notice link' ] )(
-		'hands the Claude grant to the login page outside the URL on the %s',
-		async ( trigger ) => {
-			const socialInfo = { service: 'claude', access_token: 'GRANT', id_token: null };
+	test.each( [
+		[ 'claude', 'redirect' ],
+		[ 'claude', 'notice link' ],
+		[ 'chatgpt', 'redirect' ],
+		[ 'chatgpt', 'notice link' ],
+	] )(
+		'hands the %s grant to the login page outside the URL on the %s',
+		async ( service, trigger ) => {
+			const socialInfo = { service, access_token: 'GRANT', id_token: null };
 			const url = new URL( await goToLogin( trigger, socialInfo ), 'https://wordpress.com' );
 
 			expect( url.pathname ).toBe( '/log-in' );
@@ -111,13 +119,68 @@ describe( 'signup with an existing account', () => {
 describe( 'SocialSignupForm', () => {
 	beforeEach( () => {
 		mockFlags.claude = false;
+		mockFlags.chatgpt = false;
 	} );
 
-	test( 'renders the Claude button when the URL asks for it', () => {
+	test( 'renders the ChatGPT button after Claude', () => {
 		mockFlags.claude = true;
-		const { container } = render( <SocialSignupForm { ...defaultProps } />, {
-			initialState: claudeUrl,
+		mockFlags.chatgpt = true;
+		const { container } = render( <SocialSignupForm { ...defaultProps } /> );
+
+		const button = screen.getByRole( 'button', { name: 'Continue with ChatGPT' } );
+		expect( button ).toBeVisible();
+		expect( button ).toHaveAttribute( 'data-oai-siwc-button' );
+		expect( renderedServices( container ) ).toEqual( [
+			'google',
+			'claude',
+			'chatgpt',
+			'github',
+			'paypal',
+		] );
+	} );
+
+	test( 'hides the ChatGPT button when sign-in-with-chatgpt is off', () => {
+		const { container } = render( <SocialSignupForm { ...defaultProps } /> );
+
+		expect( renderedServices( container ) ).not.toContain( 'chatgpt' );
+	} );
+
+	test( 'finishes a ChatGPT signup on return from ChatGPT', async () => {
+		mockFlags.chatgpt = true;
+		vi.stubGlobal( 'fetch', async () => ( {
+			ok: true,
+			json: async () => ( { success: true, data: { access_token: 'GRANT' } } ),
+		} ) );
+		const handleResponse = vi.fn();
+
+		render( <SocialSignupForm { ...defaultProps } handleResponse={ handleResponse } />, {
+			initialState: routeQuery( { service: 'chatgpt', code: 'HC', state: 'SS' } ),
 		} );
+
+		await waitFor( () => expect( handleResponse ).toHaveBeenCalled() );
+		expect( handleResponse.mock.calls[ 0 ] ).toEqual(
+			expect.arrayContaining( [ 'chatgpt', 'GRANT' ] )
+		);
+		vi.unstubAllGlobals();
+	} );
+
+	test.each( [
+		[ 'on Jetpack connect', 'jetpack-connect' ],
+		[ 'on invites', 'accept-invite' ],
+	] )( 'hides the ChatGPT button %s', ( surface, section ) => {
+		mockFlags.chatgpt = true;
+		const { container } = render(
+			<SignupForm isSocialSignupEnabled submitForm={ vi.fn() } handleSocialResponse={ vi.fn() } />,
+			{ initialState: { ui: { section: { name: section } } } }
+		);
+
+		expect( renderedServices( container ) ).toContain( 'google' );
+		expect( renderedServices( container ) ).not.toContain( 'chatgpt' );
+	} );
+
+	test( 'renders the Claude button when sign-in-with-claude is on', () => {
+		mockFlags.claude = true;
+		const { container } = render( <SocialSignupForm { ...defaultProps } /> );
 
 		const buttons = container.querySelectorAll( '[data-social-service="claude"]' );
 		expect( buttons ).toHaveLength( 1 );
@@ -125,8 +188,7 @@ describe( 'SocialSignupForm', () => {
 		expect( renderedServices( container ) ).toEqual( [ 'google', 'claude', 'github', 'paypal' ] );
 	} );
 
-	// Catches the launch gate hiding the button that exchanges the code, which would end the signup there.
-	test( 'finishes a Claude signup whose return URL has no signin_claude', async () => {
+	test( 'finishes a Claude signup on the return from Claude', async () => {
 		mockFlags.claude = true;
 		vi.stubGlobal( 'fetch', async () => ( {
 			ok: true,
@@ -146,8 +208,7 @@ describe( 'SocialSignupForm', () => {
 		vi.unstubAllGlobals();
 	} );
 
-	test( 'hides the Claude button when the URL does not ask for it', () => {
-		mockFlags.claude = true;
+	test( 'hides the Claude button when sign-in-with-claude is off', () => {
 		const { container } = render( <SocialSignupForm { ...defaultProps } /> );
 
 		expect( renderedServices( container ) ).toEqual( [ 'google', 'github', 'paypal' ] );
@@ -160,7 +221,7 @@ describe( 'SocialSignupForm', () => {
 		mockFlags.claude = true;
 		const { container } = render(
 			<SignupForm isSocialSignupEnabled submitForm={ vi.fn() } handleSocialResponse={ vi.fn() } />,
-			{ initialState: { ...claudeUrl, ui: { section: { name: section } } } }
+			{ initialState: { ui: { section: { name: section } } } }
 		);
 
 		expect( renderedServices( container ) ).toContain( 'google' );

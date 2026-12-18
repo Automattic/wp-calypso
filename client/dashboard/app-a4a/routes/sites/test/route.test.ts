@@ -5,8 +5,8 @@
 import { screen } from '@testing-library/react';
 import nock from 'nock';
 import { mockPendingSites, renderRoute } from '../../../../test-utils/render-route';
-import '../../../../agency/sites';
-import '../../../../agency/layout';
+import '..';
+import '../../layout';
 
 describe( '/sites', () => {
 	test( 'renders', async () => {

@@ -747,7 +747,7 @@ export class RestAPIClient {
 	 *
 	 * @param {number|string} [siteId] Restrict cancellation to this site's Business plan.
 	 * @returns {Promise<any | null>} The cancel response, or null if no Business plan was found.
-	 * @throws {Error} If listing purchases responded with an error.
+	 * @throws {Error} If listing the purchases or cancelling the plan failed.
 	 */
 	async cancelAtomicPlan( siteId?: number | string ): Promise< any | null > {
 		const purchases = await this.getAllPurchases( siteId );
@@ -769,11 +769,17 @@ export class RestAPIClient {
 
 		console.log( `Cancelling Business plan purchase ${ plan.ID } to deprovision Atomic site.` );
 
-		return await this.cancelPurchase( plan.ID, {
+		const response = await this.cancelPurchase( plan.ID, {
 			product_id: plan.product_id,
 			cancel_bundled_domain: 0,
 			email_variant: 'control',
 		} );
+
+		if ( response?.status !== 'completed' ) {
+			throw new Error( `Plan not cancelled: ${ JSON.stringify( response ) }` );
+		}
+
+		return response;
 	}
 
 	/**

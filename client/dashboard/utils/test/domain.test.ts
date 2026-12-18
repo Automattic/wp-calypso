@@ -4,6 +4,7 @@ import {
 	findRegistrantWhois,
 	findPrivacyServiceWhois,
 	getDomainTypeLabel,
+	isDomainRenewable,
 	isGoogleWorkspaceSupportedDomain,
 	isPendingPrimaryDomain,
 } from '../domain';
@@ -60,6 +61,24 @@ describe( 'utils', () => {
 
 		test( 'returns false for a non-primary registration the backend does not report as pending', () => {
 			expect( isPendingPrimaryDomain( baseDomain ) ).toBe( false );
+		} );
+	} );
+
+	describe( 'isDomainRenewable', () => {
+		test( 'returns true for a domain expired in auction', () => {
+			expect(
+				isDomainRenewable( {
+					subtype: { id: DomainSubtype.DOMAIN_REGISTRATION, label: 'Registration' },
+					subscription_id: 'sub123',
+					current_user_is_owner: true,
+					expired: true,
+					domain_status: {
+						id: DomainStatus.EXPIRED_IN_AUCTION,
+						label: 'Expired in auction',
+						type: 'warning',
+					},
+				} as DomainSummary )
+			).toBe( true );
 		} );
 	} );
 

@@ -77,12 +77,7 @@ function seedQueries( postByEmailAddress?: string, site = SITE ) {
 // `sitePlansRoute.fullPath` is only populated once a router builds the real route tree.
 beforeAll( () => {
 	createRouter( {
-		routeTree: rootRoute.addChildren(
-			createSitesRoutes( {
-				...APP_CONTEXT_DEFAULT_CONFIG,
-				supports: { ...APP_CONTEXT_DEFAULT_CONFIG.supports, sites: true },
-			} )
-		),
+		routeTree: rootRoute.addChildren( createSitesRoutes() ),
 		context: { config: APP_CONTEXT_DEFAULT_CONFIG },
 	} );
 } );

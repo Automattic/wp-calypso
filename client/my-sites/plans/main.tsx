@@ -47,6 +47,7 @@ import {
 	getCheckoutAttributionTracksProps,
 	type CheckoutAttribution,
 } from 'calypso/my-sites/plans-features-main/hooks/use-generate-action-callback';
+import { getScheduledTermChangeMonths } from 'calypso/my-sites/plans-features-main/scheduled-term-change';
 import { FeatureBreadcrumb } from 'calypso/sites/hooks/breadcrumbs/use-set-feature-breadcrumb';
 import CurrentPlanPanel from 'calypso/sites/plan/components/current-plan-panel';
 import { useSelector } from 'calypso/state';
@@ -60,6 +61,7 @@ import isSiteWpcomAtomic from 'calypso/state/selectors/is-site-wpcom-atomic';
 import isSiteWPForTeams from 'calypso/state/selectors/is-site-wpforteams';
 import siteHasFeature from 'calypso/state/selectors/site-has-feature';
 import { fetchSitePlans } from 'calypso/state/sites/plans/actions';
+import { getPlansBySiteId } from 'calypso/state/sites/plans/selectors/get-plans-by-site';
 import { isJetpackSite } from 'calypso/state/sites/selectors';
 import { getSelectedSite, getSelectedSiteId } from 'calypso/state/ui/selectors';
 import CalypsoShoppingCartProvider from '../checkout/calypso-shopping-cart-provider';
@@ -119,6 +121,7 @@ interface ConnectedProps {
 	isFreePlan: boolean;
 	isJetpackNotAtomic: boolean | null;
 	isSiteEligibleForMonthlyPlan: boolean;
+	canScheduleMonthlyPlan: boolean;
 	isUntangled: boolean;
 	isWPForTeamsSite: boolean | null;
 	locale: string;
@@ -152,11 +155,12 @@ class PlansComponent extends Component< Props > {
 	}
 
 	isInvalidPlanInterval() {
-		const { isSiteEligibleForMonthlyPlan, intervalType, selectedSite } = this.props;
+		const { canScheduleMonthlyPlan, isSiteEligibleForMonthlyPlan, intervalType, selectedSite } =
+			this.props;
 
 		if ( 'monthly' === intervalType && selectedSite ) {
 			// This is the reason isInvalidPlanInterval even exists and the redirection isn't handled at controller level
-			return ! isSiteEligibleForMonthlyPlan;
+			return ! isSiteEligibleForMonthlyPlan && ! canScheduleMonthlyPlan;
 		}
 	}
 
@@ -500,6 +504,10 @@ const ConnectedPlans = connect(
 			isUntangled: isPlansPageUntangled( state ),
 			isWPForTeamsSite: isSiteWPForTeams( state, selectedSiteId ),
 			isSiteEligibleForMonthlyPlan: isEligibleForWpComMonthlyPlan( state, selectedSiteId ),
+			// The billing dropdown offers monthly to a site that can switch to it at renewal.
+			canScheduleMonthlyPlan:
+				!! selectedSiteId &&
+				getScheduledTermChangeMonths( getPlansBySiteId( state, selectedSiteId )?.data ).has( 1 ),
 			isJetpackNotAtomic: isJetpackSite( state, selectedSiteId, {
 				treatAtomicAsJetpackSite: false,
 			} ),

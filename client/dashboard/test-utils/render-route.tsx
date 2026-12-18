@@ -6,8 +6,10 @@ import { beforeEach, vi } from 'vitest';
 import { ColorSchemeProvider } from 'calypso/lib/color-scheme/query-provider';
 import { AnalyticsProvider } from '../app/analytics';
 import { AUTH_QUERY_KEY, AuthContext } from '../app/auth';
-import { APP_CONTEXT_DEFAULT_CONFIG, AppProvider } from '../app/context';
+import { AppProvider } from '../app/context';
 import { createRouteTree } from '../app/router';
+import { a4aConfig } from '../app-a4a/config';
+import { dotcomConfig } from '../app-dotcom/config';
 import { defaultUser, queryClient } from '.';
 import type { AppConfig } from '../app/context';
 import type {
@@ -26,50 +28,15 @@ import type {
 } from '@automattic/api-core';
 import type { RenderOptions } from '@testing-library/react';
 
-const defaultConfig: AppConfig = {
-	...APP_CONTEXT_DEFAULT_CONFIG,
-	supports: {
-		...APP_CONTEXT_DEFAULT_CONFIG.supports,
-		sites: true,
-		domains: true,
-		plugins: true,
-		emails: true,
-		reader: true,
-		me: {
-			billing: { monetizeSubscriptions: true },
-			security: { sshKey: true },
-			apps: true,
-		},
-		colorScheme: true,
-		darkMode: true,
-	},
-};
-
-const a4aConfig: AppConfig = {
-	...APP_CONTEXT_DEFAULT_CONFIG,
-	name: 'Automattic for Agencies',
-	basePath: '/',
-	mainRoute: '/overview',
-	supports: {
-		...APP_CONTEXT_DEFAULT_CONFIG.supports,
-		agency: {
-			overview: true,
-			tiers: true,
-			partnerDirectory: true,
-			marketplace: true,
-			exclusiveOffers: true,
-			learn: true,
-			mcp: true,
-			amplify: true,
-			devTools: true,
-			sites: true,
-			plugins: true,
-			team: true,
-			earn: true,
-			billing: true,
-		},
-		agencyClient: { subscriptions: true },
-	},
+/**
+ * Root renders these on every page, so each would need its own request mocks. A test that needs one
+ * turns it on with `supports`.
+ */
+const TEST_SUPPORTS: Partial< AppConfig[ 'supports' ] > = {
+	help: false,
+	notifications: false,
+	commandPalette: false,
+	resurrectedWelcomeModal: false,
 };
 
 vi.mock( '@automattic/calypso-config', async ( importOriginal ) => ( {
@@ -171,8 +138,11 @@ export function renderRoute(
 	url: string,
 	{ app = 'dotcom', user = defaultUser, supports, onCaughtError }: RenderRouteOptions = {}
 ) {
-	const appConfig = app === 'a4a' ? a4aConfig : defaultConfig;
-	const config = { ...appConfig, supports: { ...appConfig.supports, ...supports } };
+	const appConfig = app === 'a4a' ? a4aConfig : dotcomConfig;
+	const config = {
+		...appConfig,
+		supports: { ...appConfig.supports, ...TEST_SUPPORTS, ...supports },
+	};
 	queryClient.setQueryData( AUTH_QUERY_KEY, user );
 	mockParentRoutes( app );
 

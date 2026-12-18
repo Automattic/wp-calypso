@@ -10,6 +10,7 @@ import { dispatch, select } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
 import nock from 'nock';
 import { useState } from 'react';
+import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../app/context';
 import { render } from '../../../../../test-utils';
 import SshCard from '../index';
 
@@ -208,7 +209,12 @@ describe( '<SshCard>', () => {
 			.get( '/wpcom/v2/me/ssh-keys' )
 			.reply( 200, userSshKeys );
 
-		return render( <SshCard siteId={ siteId } sftpUsers={ sftpUsers } sshEnabled /> );
+		return render( <SshCard siteId={ siteId } sftpUsers={ sftpUsers } sshEnabled />, {
+			config: {
+				...APP_CONTEXT_DEFAULT_CONFIG,
+				supports: { ...APP_CONTEXT_DEFAULT_CONFIG.supports, me: true },
+			},
+		} );
 	};
 
 	test( 'shows labels of attached keys, with the owner for other users’ keys', async () => {

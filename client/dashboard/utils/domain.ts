@@ -64,8 +64,7 @@ export function isDomainRenewable( domain: DomainSummary ): boolean {
 		! (
 			domain.domain_status.id === DomainStatus.PENDING_RENEWAL ||
 			domain.domain_status.id === DomainStatus.PENDING_TRANSFER ||
-			domain.domain_status.id === DomainStatus.PENDING_REGISTRATION ||
-			domain.domain_status.id === DomainStatus.EXPIRED_IN_AUCTION
+			domain.domain_status.id === DomainStatus.PENDING_REGISTRATION
 		)
 	);
 }
@@ -90,8 +89,7 @@ export function canEnableAutoRenew( domain: DomainSummary ): boolean {
 
 	// Domains in a transitional state (renewal, transfer, or registration in
 	// progress, or past redemption and in auction) must be resolved before
-	// auto-renew is meaningful. This matches the pending states that
-	// `isDomainRenewable` rejects.
+	// auto-renew is meaningful.
 	return ! (
 		domain.domain_status.id === DomainStatus.PENDING_RENEWAL ||
 		domain.domain_status.id === DomainStatus.PENDING_TRANSFER ||

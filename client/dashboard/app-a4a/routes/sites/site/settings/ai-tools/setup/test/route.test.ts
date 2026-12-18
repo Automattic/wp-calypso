@@ -13,8 +13,8 @@ import {
 	testSite,
 } from '../../../../../../../../test-utils/render-route';
 import '../../../../../../../../app-dotcom/routes/sites/site/settings/ai-tools/setup';
-import '../../../../../../../../agency/sites/site';
-import '../../../../../../../../agency/layout';
+import '../../../../layout';
+import '../../../../../../layout';
 
 describe( '/sites/$siteSlug/settings/ai-tools/setup', () => {
 	afterEach( () => {

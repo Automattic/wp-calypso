@@ -102,7 +102,7 @@ describe( '<PersonalDetailsSection>', () => {
 		mockIsAutomattician( false );
 
 		render( <PersonalDetailsSection /> );
-		await screen.findByRole( 'textbox', { name: 'Email address' }, { timeout: 2000 } );
+		await screen.findByRole( 'textbox', { name: 'Email address' } );
 
 		expect( screen.getByRole( 'textbox', { name: 'First name' } ) ).toHaveValue( 'John' );
 		expect( screen.getByRole( 'textbox', { name: 'Last name' } ) ).toHaveValue( 'Doe' );
@@ -131,7 +131,7 @@ describe( '<PersonalDetailsSection>', () => {
 		mockIsAutomattician( false );
 
 		render( <PersonalDetailsSection /> );
-		await screen.findByRole( 'textbox', { name: 'Email address' }, { timeout: 2000 } );
+		await screen.findByRole( 'textbox', { name: 'Email address' } );
 
 		const changes = [
 			[ 'First name', 'Jane' ],
@@ -174,7 +174,7 @@ describe( '<PersonalDetailsSection>', () => {
 		mockIsAutomattician( false );
 
 		render( <PersonalDetailsSection /> );
-		await screen.findByRole( 'textbox', { name: 'Email address' }, { timeout: 2000 } );
+		await screen.findByRole( 'textbox', { name: 'Email address' } );
 
 		expect( screen.getByText( 'Avatar' ) ).toBeVisible();
 		expect( screen.getAllByRole( 'button', { name: 'Change avatar' } )[ 0 ] ).toBeVisible();
@@ -242,12 +242,9 @@ describe( '<PersonalDetailsSection>', () => {
 			expect( confirmInput ).toHaveValue( 'newusername' );
 			expect( confirmInput ).toHaveFocus();
 
-			await waitFor(
-				() => {
-					expect( screen.getByRole( 'button', { name: 'Change username' } ) ).toBeEnabled();
-				},
-				{ timeout: 2000 }
-			);
+			await waitFor( () => {
+				expect( screen.getByRole( 'button', { name: 'Change username' } ) ).toBeEnabled();
+			} );
 		} );
 
 		test( 'confirms an available username once the field is left', async () => {
@@ -263,9 +260,7 @@ describe( '<PersonalDetailsSection>', () => {
 			await user.type( usernameInput, 'newusername' );
 			await user.tab();
 
-			expect(
-				await screen.findByText( 'Nice username!', undefined, { timeout: 2000 } )
-			).toBeVisible();
+			expect( await screen.findByText( 'Nice username!' ) ).toBeVisible();
 		} );
 
 		test( 'shows why a username is not allowed', async () => {
@@ -280,11 +275,7 @@ describe( '<PersonalDetailsSection>', () => {
 			await user.type( usernameInput, 'abc' );
 			await user.tab();
 
-			expect(
-				await screen.findByText( 'Usernames must be at least 4 characters.', undefined, {
-					timeout: 2000,
-				} )
-			).toBeVisible();
+			expect( await screen.findByText( 'Usernames must be at least 4 characters.' ) ).toBeVisible();
 			expect( usernameInput ).toHaveProperty( 'validity.valid', false );
 		} );
 
@@ -311,12 +302,9 @@ describe( '<PersonalDetailsSection>', () => {
 			await user.type( confirmInput, 'newusername' );
 
 			expect( screen.getByText( 'Thanks for confirming your new username!' ) ).toBeVisible();
-			await waitFor(
-				() => {
-					expect( screen.getByRole( 'button', { name: 'Change username' } ) ).toBeEnabled();
-				},
-				{ timeout: 2000 }
-			);
+			await waitFor( () => {
+				expect( screen.getByRole( 'button', { name: 'Change username' } ) ).toBeEnabled();
+			} );
 		} );
 
 		async function openConfirmationDialog( {

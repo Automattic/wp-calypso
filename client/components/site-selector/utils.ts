@@ -1,6 +1,9 @@
 import isJetpackCloud from 'calypso/lib/jetpack/is-jetpack-cloud';
 import type { UserData } from 'calypso/lib/user/user';
 
+export const MANAGE_HIDDEN_SITES_URL =
+	'https://dashboard.wordpress.com/wp-admin/index.php?page=my-blogs&show=hidden';
+
 type SiteCountKey = 'site_count' | 'visible_site_count';
 
 const prependKeyForJetpackCloud = < K extends SiteCountKey >( key: K ): `jetpack_${ K }` =>

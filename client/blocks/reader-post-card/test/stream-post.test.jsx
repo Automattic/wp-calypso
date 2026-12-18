@@ -115,8 +115,10 @@ describe( 'Reader stream posts', () => {
 	} );
 
 	it( 'replaces the preview image with the inline content when reading a photo post', async () => {
+		const image = { src: 'https://example.com/lake.jpg', mediaType: 'image', alt: 'The lake' };
 		const { user } = renderPost( {
-			canonical_media: { src: 'https://example.com/lake.jpg', mediaType: 'image', alt: 'The lake' },
+			canonical_media: image,
+			content_media: [ image ],
 			content:
 				'<p>We made it to the lake.</p><img alt="The lake" src="https://example.com/lake.jpg" />',
 		} );
