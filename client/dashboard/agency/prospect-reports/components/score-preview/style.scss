@@ -183,12 +183,7 @@ html[dir='rtl'] .dashboard-amplify-score-preview__card {
 }
 
 .dashboard-amplify-score-preview__metric > :first-child {
-	padding: 0;
-	border: 0;
-	background: none;
 	color: var( --color-neutral-60 );
-	font: inherit;
-	text-align: start;
 }
 
 .dashboard-amplify-score-preview__metric > strong {

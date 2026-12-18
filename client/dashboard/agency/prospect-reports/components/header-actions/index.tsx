@@ -41,20 +41,6 @@ export default function AmplifyHeaderActions( {
 		return null;
 	}
 
-	const newReportButton = (
-		<Button
-			__next40pxDefaultSize
-			variant="primary"
-			onClick={ () => {
-				recordTracksEvent( 'calypso_a4a_amplify_new_report_click' );
-				setIsNewReportOpen( true );
-			} }
-			disabled={ ! page.canScan }
-		>
-			{ __( 'New report' ) }
-		</Button>
-	);
-
 	return (
 		<Stack gap="sm" align="center" justify="center">
 			{ page.state === 'reports' && (
@@ -69,7 +55,17 @@ export default function AmplifyHeaderActions( {
 					{ __( 'Learn more' ) }
 				</Button>
 			) }
-			{ newReportButton }
+			<Button
+				__next40pxDefaultSize
+				variant="primary"
+				onClick={ () => {
+					recordTracksEvent( 'calypso_a4a_amplify_new_report_click' );
+					setIsNewReportOpen( true );
+				} }
+				disabled={ ! page.canScan }
+			>
+				{ __( 'New report' ) }
+			</Button>
 			{ isNewReportOpen && page.state === 'reports' && (
 				<AmplifyNewReportModal
 					agencyId={ page.agencyId }

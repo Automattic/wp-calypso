@@ -24,7 +24,11 @@ export default function OrderSummary( {
 	return (
 		<Stack gap="xs" align="center" render={ <span /> }>
 			{ summary }
-			<Infotip>{ names.join( '\n' ) }</Infotip>
+			<Infotip>
+				{ names.map( ( name, index ) => (
+					<div key={ index }>{ name }</div>
+				) ) }
+			</Infotip>
 		</Stack>
 	);
 }

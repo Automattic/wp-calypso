@@ -17,26 +17,27 @@ export default function CommissionsCell( { referral }: { referral: Referral } ) 
 		? formatCurrency( currentQuarterExpectedCommission, 'USD' )
 		: formatCurrency( previousQuarterExpectedCommission + currentQuarterExpectedCommission, 'USD' );
 
-	const breakdown = [
-		! areNextAndCurrentPayoutDatesEqual &&
-			sprintf(
-				/* translators: %s is a formatted currency amount */
-				__( 'Previous quarter: %s' ),
-				formatCurrency( previousQuarterExpectedCommission, 'USD' )
-			),
-		sprintf(
-			/* translators: %s is a formatted currency amount */
-			__( 'Current quarter: %s' ),
-			formatCurrency( currentQuarterExpectedCommission, 'USD' )
-		),
-	]
-		.filter( Boolean )
-		.join( '\n' );
-
 	return (
 		<Stack gap="xs" align="center" render={ <span /> }>
 			{ totalPendingCommission }
-			<Infotip>{ breakdown }</Infotip>
+			<Infotip>
+				{ ! areNextAndCurrentPayoutDatesEqual && (
+					<div>
+						{ sprintf(
+							/* translators: %s is a formatted currency amount */
+							__( 'Previous quarter: %s' ),
+							formatCurrency( previousQuarterExpectedCommission, 'USD' )
+						) }
+					</div>
+				) }
+				<div>
+					{ sprintf(
+						/* translators: %s is a formatted currency amount */
+						__( 'Current quarter: %s' ),
+						formatCurrency( currentQuarterExpectedCommission, 'USD' )
+					) }
+				</div>
+			</Infotip>
 		</Stack>
 	);
 }
