@@ -94,7 +94,9 @@ const HandleEmailedLinkFormJetpackConnect: FC< Props > = ( { emailAddress, token
 			return;
 		}
 		setHasSubmitted( true );
-		dispatch( fetchMagicLoginAuthenticate( token, redirectToOriginal ) );
+		dispatch(
+			fetchMagicLoginAuthenticate( token, redirectToOriginal, null, false, null, emailAddress )
+		);
 	};
 
 	useEffect( () => {
