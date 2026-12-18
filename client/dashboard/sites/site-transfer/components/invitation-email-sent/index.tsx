@@ -100,7 +100,7 @@ export function InvitationEmailSent( {
 				'They will need to visit the link included in the email invitation for the site transfer to complete. The invitation will expire in 7 days.'
 			) }{ ' ' }
 			{ createInterpolateElement(
-				__( 'Wrong email address? <link>Revoke the invitation</link> and try again.' ),
+				__( 'Wrong email address? <link>Revoke the invitation</link> and start again.' ),
 				{
 					link: (
 						<Link openInNewTab href={ wpcomLink( `/people/pending-invites/${ site.slug }` ) } />
