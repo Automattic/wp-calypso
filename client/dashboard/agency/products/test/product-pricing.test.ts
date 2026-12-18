@@ -7,7 +7,6 @@ import {
 	getWpcomTieredPrice,
 	getWpcomTierPrices,
 	getWpcomTierRanges,
-	hasWpcomVolumeTiers,
 	isFreeProduct,
 } from '../utils/product-pricing';
 import type { AgencyProduct } from '@automattic/api-core';
@@ -229,11 +228,6 @@ describe( 'WordPress.com plan prices', () => {
 		],
 	} );
 
-	test( 'only Business is priced by volume', () => {
-		expect( hasWpcomVolumeTiers( business ) ).toBe( true );
-		expect( hasWpcomVolumeTiers( personal ) ).toBe( false );
-	} );
-
 	test( 'groups the Business ladder into ranges of sites at the same price', () => {
 		expect(
 			getWpcomTierRanges( getWpcomTierPrices( business, 'yearly' ) ).map(
@@ -306,6 +300,7 @@ describe( 'WordPress.com plan prices', () => {
 		} );
 		const pricing = getWpcomPlanPrice( yearlyOnly, 1, 'monthly' );
 		expect( pricing.billingTerm ).toBe( 'yearly' );
+		expect( pricing.discountedCost ).toBe( 4 );
 		expect( pricing.promotion ).toBeUndefined();
 	} );
 } );

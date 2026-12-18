@@ -157,14 +157,7 @@ describe( '<WpcomSection>', () => {
 				name: new RegExp( `^${ name }` ),
 			} );
 
-		test( 'shows no plan step with a single plan', () => {
-			mockDevSiteModal();
-			renderSection();
-
-			expect( screen.queryByRole( 'radiogroup', { name: 'Plan' } ) ).not.toBeInTheDocument();
-		} );
-
-		test( 'offers the plans cheapest first, with Business selected', () => {
+		test( 'lists the plans with Business selected', () => {
 			mockDevSiteModal();
 			renderSection( { plans } );
 
@@ -195,6 +188,27 @@ describe( '<WpcomSection>', () => {
 				screen.getByText( 'Same price for every site. Volume pricing is on Business.' )
 			).toBeVisible();
 			expect( screen.queryByText( '1–4 sites' ) ).not.toBeInTheDocument();
+		} );
+
+		test( 'prices Personal without waiting for the owned sites', async () => {
+			mockDevSiteModal();
+			renderSection( { plans, isOwnedSitesReady: false } );
+			expect( screen.getByRole( 'button', { name: 'Add 1 site to cart' } ) ).toBeDisabled();
+
+			await userEvent.click( planRadio( 'Personal' ) );
+
+			expect( screen.getByRole( 'button', { name: 'Add 1 site to cart' } ) ).toBeEnabled();
+		} );
+
+		test( 'refers the chosen plan to a client', async () => {
+			mockDevSiteModal();
+			const onAddToCart = vi.fn();
+			renderSection( { plans, isReferralMode: true, onAddToCart } );
+
+			await userEvent.click( planRadio( 'Personal' ) );
+			await userEvent.click( screen.getByRole( 'button', { name: 'Add to referral' } ) );
+
+			expect( onAddToCart ).toHaveBeenCalledWith( personal, 1 );
 		} );
 
 		test( 'counts the owned Business sites for Business only', async () => {

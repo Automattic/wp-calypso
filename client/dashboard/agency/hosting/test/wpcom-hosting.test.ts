@@ -1,4 +1,5 @@
-import { countOwnedWpcomSites, getWpcomBusinessPlan, getWpcomPlans } from '../utils/wpcom-hosting';
+import { disable, enable } from '@automattic/calypso-config';
+import { countOwnedWpcomSites, getWpcomPlans } from '../utils/wpcom-hosting';
 import type { AgencyProduct, JetpackLicense } from '@automattic/api-core';
 
 const product = (
@@ -44,30 +45,37 @@ const license = ( overrides: Partial< JetpackLicense > ): JetpackLicense => ( {
 } );
 
 describe( 'getWpcomPlans', () => {
-	test( 'lists the plans the Hosting page sells, cheapest first', () => {
-		expect( getWpcomPlans( [ business, commerce, premium, personal ] ) ).toEqual( [
-			personal,
-			premium,
-			business,
-		] );
+	afterEach( () => {
+		disable( 'a4a/wpcom-plan-choice' );
 	} );
 
-	test( 'leaves out the plans the products API does not return', () => {
-		expect( getWpcomPlans( [ business ] ) ).toEqual( [ business ] );
-		expect( getWpcomPlans( [] ) ).toEqual( [] );
+	test( 'sells Business only while the plan choice is off', () => {
+		disable( 'a4a/wpcom-plan-choice' );
+		expect( getWpcomPlans( [ personal, premium, business ] ) ).toEqual( [ business ] );
 	} );
 
-	test( 'only takes WordPress.com hosting products', () => {
-		expect(
-			getWpcomPlans( [ product( 'wpcom-hosting-personal', 'pressable-hosting' ), business ] )
-		).toEqual( [ business ] );
-	} );
-} );
+	describe( 'with the plan choice on', () => {
+		beforeEach( () => {
+			enable( 'a4a/wpcom-plan-choice' );
+		} );
 
-describe( 'getWpcomBusinessPlan', () => {
-	test( 'finds Business among the plans', () => {
-		expect( getWpcomBusinessPlan( [ personal, premium, business ] ) ).toBe( business );
-		expect( getWpcomBusinessPlan( [ personal ] ) ).toBeUndefined();
+		test( 'lists the plans the Hosting page sells, cheapest first', () => {
+			expect( getWpcomPlans( [ business, commerce, premium, personal ] ) ).toEqual( [
+				personal,
+				premium,
+				business,
+			] );
+		} );
+
+		test( 'leaves out the plans the products API does not return', () => {
+			expect( getWpcomPlans( [ business ] ) ).toEqual( [ business ] );
+		} );
+
+		test( 'only takes WordPress.com hosting products', () => {
+			expect(
+				getWpcomPlans( [ product( 'wpcom-hosting-personal', 'pressable-hosting' ), business ] )
+			).toEqual( [ business ] );
+		} );
 	} );
 } );
 
