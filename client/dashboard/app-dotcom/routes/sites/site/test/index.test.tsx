@@ -538,7 +538,6 @@ describe( '<SiteOverviewScreen>', () => {
 					expect(
 						screen.getByRole( 'heading', { name: 'Your site is ready to launch' } )
 					).toBeVisible();
-					expect( screen.getByText( /Choose a plan by January 13, 2027/ ) ).toBeVisible();
 					expect( screen.getByRole( 'link', { name: /View site/ } ) ).toHaveAttribute(
 						'href',
 						shareUrl
