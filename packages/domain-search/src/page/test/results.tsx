@@ -853,7 +853,7 @@ describe( 'ResultsPage', () => {
 			).toBeInTheDocument();
 		} );
 
-		it( 'does not render the skip suggestion when searching for a FQDN', async () => {
+		it( 'renders the skip suggestion when searching for a FQDN', async () => {
 			mockGetSuggestionsQuery( {
 				params: { query: 'test.com' },
 				suggestions: [ buildSuggestion( { domain_name: 'test.com' } ) ],
@@ -867,9 +867,9 @@ describe( 'ResultsPage', () => {
 				} ),
 			} );
 
-			const freeSuggestionQuery = mockGetFreeSuggestionQuery( {
+			mockGetFreeSuggestionQuery( {
 				params: { query: 'test.com' },
-				freeSuggestion: buildFreeSuggestion( { domain_name: 'testcom.wordpress.com' } ),
+				freeSuggestion: buildFreeSuggestion( { domain_name: 'test.wordpress.com' } ),
 			} );
 
 			render(
@@ -879,12 +879,9 @@ describe( 'ResultsPage', () => {
 			);
 
 			expect( await screen.findByTitle( 'test.com' ) ).toBeInTheDocument();
-			// Ensure the free suggestion query does not get triggered
-			expect( freeSuggestionQuery.isDone() ).toBe( false );
-			expect( screen.queryByLabelText( 'Loading free domain suggestion' ) ).not.toBeInTheDocument();
 			expect(
-				screen.queryByLabelText( 'Skip purchase and continue with testcom.wordpress.com' )
-			).not.toBeInTheDocument();
+				screen.getByLabelText( 'Skip purchase and continue with test.wordpress.com' )
+			).toBeInTheDocument();
 		} );
 
 		it( 'renders the skip suggestion when searching for an available WordPress.com subdomain', async () => {

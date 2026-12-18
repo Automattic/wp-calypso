@@ -1,7 +1,6 @@
 import { Button, VisuallyHidden, __experimentalVStack as VStack } from '@wordpress/components';
 import { sprintf } from '@wordpress/i18n';
 import { useI18n } from '@wordpress/react-i18n';
-import { isFqdnQuery } from '../helpers';
 import { useDomainSearch } from '../page/context';
 import { DomainSearchNotice } from '../ui';
 import { NamePulseBundleCard, NamePulseBundleCardPlaceholder } from './components/bundle-card';
@@ -58,9 +57,7 @@ export const NamePulseResults = () => {
 		query: settledQuery,
 		listedNames,
 	} );
-	const skipSuggestion = skippable && ! isFqdnQuery( settledQuery ) && (
-		<NamePulseSkipSuggestion query={ settledQuery } />
-	);
+	const skipSuggestion = skippable && <NamePulseSkipSuggestion query={ settledQuery } />;
 	const showSkipSuggestionOnTop = skipSuggestionPlacement === 'top';
 	const { onSearchNoticeSkipClick } = events;
 	const onNoticeSkipClick =

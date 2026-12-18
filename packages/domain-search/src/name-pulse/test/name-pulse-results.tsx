@@ -804,12 +804,24 @@ describe( 'NamePulseResults', () => {
 		expect( screen.queryByRole( 'button', { name: /^Skip purchase/ } ) ).not.toBeInTheDocument();
 	} );
 
-	it( 'has no skip card for a search with an ending, as on the classic page', async () => {
-		render( <NamePulseTestSearch query="icecream.com" skippable /> );
+	it( 'offers to skip for a search with an ending', async () => {
+		render(
+			<NamePulseTestSearch
+				query="icecream.com"
+				skippable
+				freeSuggestion={ async () =>
+					buildFreeSuggestion( { domain_name: 'icecream.wordpress.com' } )
+				}
+			/>
+		);
 
 		await findExactMatchCard();
 
-		expect( screen.queryByRole( 'button', { name: /^Skip purchase/ } ) ).not.toBeInTheDocument();
+		expect(
+			await screen.findByRole( 'button', {
+				name: 'Skip purchase and continue with icecream.wordpress.com',
+			} )
+		).toBeInTheDocument();
 	} );
 
 	it( 'offers to skip with the free subdomain, between the BeforeResults slot and the results', async () => {

@@ -41,7 +41,7 @@ export const useSuggestionsList = () => {
 
 	const { isLoading: isLoadingFreeSuggestion } = useQuery( {
 		...queries.freeSuggestion( freeSuggestionQuery ),
-		enabled: config.skippable && ! isFqdn,
+		enabled: config.skippable,
 	} );
 
 	// The bundle card is keyed on a suggestion in the list, not the typed query
