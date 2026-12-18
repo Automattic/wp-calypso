@@ -13,7 +13,7 @@ import {
 	createAnonymousTryThemeSite,
 	createTryThemeSite,
 	forgetTryThemeSite,
-	getAnonymousTryThemeGuestUrl,
+	getAnonymousTryThemeUrl,
 	getRememberedTryThemeSite,
 	getTryThemeErrorCode,
 	getTryThemeFailure,
@@ -182,9 +182,7 @@ const TryThemeBuild: StepType< {
 				setStage( 'opening' );
 				let url;
 				if ( site.previewUrl ) {
-					const guestUrl =
-						install === 'active' ? await getAnonymousTryThemeGuestUrl( site.siteId ) : null;
-					url = guestUrl ?? site.previewUrl;
+					url = await getAnonymousTryThemeUrl( site );
 				} else {
 					// Resolved only now: the address changes when the site becomes Atomic.
 					url = dashboardLink( `/sites/${ await getTryThemeSiteSlug( site ) }` );

@@ -1,16 +1,12 @@
 /**
  * @vitest-environment jsdom
  */
-import {
-	createAnonymousPreviewSite,
-	createPreviewSiteGuestLink,
-	fetchWowFunnelPending,
-} from '@automattic/api-core';
+import { createAnonymousPreviewSite, fetchWowFunnelPending } from '@automattic/api-core';
 import { type Mock, vi } from 'vitest';
 import {
 	createAnonymousTryThemeSite,
 	createTryThemeSite,
-	getAnonymousTryThemeGuestUrl,
+	getAnonymousTryThemeUrl,
 	isAnonymousTryThemeClosed,
 	forgetTryThemeSite,
 	getRememberedTryThemeSite,
@@ -28,7 +24,6 @@ vi.mock( '../wow-funnel-site', () => ( { createWowFunnelSite: vi.fn() } ) );
 
 vi.mock( '@automattic/api-core', () => ( {
 	createAnonymousPreviewSite: vi.fn(),
-	createPreviewSiteGuestLink: vi.fn(),
 	fetchWowFunnelPending: vi.fn(),
 } ) );
 
@@ -124,18 +119,22 @@ describe( 'try-theme', () => {
 		} );
 	} );
 
-	describe( 'getAnonymousTryThemeGuestUrl', () => {
-		it( 'gives the guest link, or none when it is refused', async () => {
-			( createPreviewSiteGuestLink as Mock ).mockResolvedValueOnce( {
-				guest_url: 'https://try9.wpcomstaging.com/?guest=1',
+	describe( 'getAnonymousTryThemeUrl', () => {
+		it( 'gives the share link a preview has got since it was made, or the address it was made with', async () => {
+			const site = {
+				siteId: 9,
+				siteSlug: 'try9.wpcomstaging.com',
+				previewUrl: 'https://wordpress.com/checkout/x?claim_preview=9',
+			};
+			( fetchWowFunnelPending as Mock ).mockResolvedValueOnce( {
+				preview_sites: [ { blog_id: 9, share_url: 'https://try9.wpcomstaging.com/?share=abc' } ],
 			} );
-			await expect( getAnonymousTryThemeGuestUrl( 9 ) ).resolves.toBe(
-				'https://try9.wpcomstaging.com/?guest=1'
+			await expect( getAnonymousTryThemeUrl( site ) ).resolves.toBe(
+				'https://try9.wpcomstaging.com/?share=abc'
 			);
-			expect( createPreviewSiteGuestLink ).toHaveBeenCalledWith( 9 );
 
-			( createPreviewSiteGuestLink as Mock ).mockRejectedValueOnce( { statusCode: 409 } );
-			await expect( getAnonymousTryThemeGuestUrl( 9 ) ).resolves.toBeNull();
+			( fetchWowFunnelPending as Mock ).mockRejectedValueOnce( { statusCode: 401 } );
+			await expect( getAnonymousTryThemeUrl( site ) ).resolves.toBe( site.previewUrl );
 		} );
 	} );
 

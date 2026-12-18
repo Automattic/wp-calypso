@@ -9,7 +9,7 @@ import { type Mock, vi } from 'vitest';
 import {
 	createAnonymousTryThemeSite,
 	createTryThemeSite,
-	getAnonymousTryThemeGuestUrl,
+	getAnonymousTryThemeUrl,
 	getRememberedTryThemeSite,
 	getTryThemeDetails,
 	getTryThemeSiteSlug,
@@ -112,7 +112,7 @@ vi.mock( 'calypso/landing/stepper/utils/try-theme', async ( importOriginal ) => 
 		createAnonymousTryThemeSite: vi.fn(),
 		createTryThemeSite: vi.fn(),
 		forgetTryThemeSite: vi.fn(),
-		getAnonymousTryThemeGuestUrl: vi.fn(),
+		getAnonymousTryThemeUrl: vi.fn(),
 		getRememberedTryThemeSite: vi.fn(),
 		getTryThemeDetails: vi.fn(),
 		getTryThemeSiteSlug: vi.fn(),
@@ -396,12 +396,10 @@ describe( 'TryThemeBuild', () => {
 		beforeEach( () => {
 			mockIsLoggedIn = false;
 			( createAnonymousTryThemeSite as Mock ).mockResolvedValue( anonymousSite );
-			( getAnonymousTryThemeGuestUrl as Mock ).mockResolvedValue(
-				'https://try9.wpcomstaging.com/?guest=1'
-			);
+			( getAnonymousTryThemeUrl as Mock ).mockResolvedValue( anonymousSite.previewUrl );
 		} );
 
-		it( 'waits for the theme, then opens the preview through a guest link', async () => {
+		it( 'waits for the theme, then opens the preview through its share link', async () => {
 			let finish: ( install: string ) => void = () => {};
 			( waitForTryThemeInstall as Mock ).mockReturnValue(
 				new Promise( ( resolve ) => {
@@ -423,14 +421,11 @@ describe( 'TryThemeBuild', () => {
 			await act( async () => finish( 'active' ) );
 
 			await waitFor( () =>
-				expect( browserLocation.replace ).toHaveBeenCalledWith(
-					'https://try9.wpcomstaging.com/?guest=1'
-				)
+				expect( browserLocation.replace ).toHaveBeenCalledWith( anonymousSite.previewUrl )
 			);
-			expect( getAnonymousTryThemeGuestUrl ).toHaveBeenCalledWith( 9 );
 		} );
 
-		it( "opens the share link when the theme's status can't be read", async () => {
+		it( "opens the preview anyway when the theme's status can't be read", async () => {
 			( waitForTryThemeInstall as Mock ).mockResolvedValue( 'unknown' );
 
 			renderStep();
@@ -438,7 +433,6 @@ describe( 'TryThemeBuild', () => {
 			await waitFor( () =>
 				expect( browserLocation.replace ).toHaveBeenCalledWith( anonymousSite.previewUrl )
 			);
-			expect( getAnonymousTryThemeGuestUrl ).not.toHaveBeenCalled();
 			expect( recordTracksEvent ).toHaveBeenCalledWith(
 				'calypso_theme_try_ready',
 				expect.objectContaining( { anonymous: true, blog_id: 9, theme_install: 'unknown' } )

@@ -1,8 +1,4 @@
-import {
-	createAnonymousPreviewSite,
-	createPreviewSiteGuestLink,
-	fetchWowFunnelPending,
-} from '@automattic/api-core';
+import { createAnonymousPreviewSite, fetchWowFunnelPending } from '@automattic/api-core';
 import { getTracksAnonymousUserId } from '@automattic/calypso-analytics';
 import { addQueryArgs } from '@wordpress/url';
 import { urlToSlug } from 'calypso/lib/url';
@@ -308,17 +304,17 @@ export async function createAnonymousTryThemeSite(
 }
 
 /**
- * A single-use link that opens a ready anonymous preview to this browser, which holds its claim
- * cookie.
- * @param blogId The preview's blog ID.
- * @returns The https link, or null without one.
+ * Where to open an anonymous preview: its share link, whose badge leads to checkout. A preview still
+ * being set up when it was made had none yet, so this reads it again.
+ * @param site The preview site.
+ * @returns The share link, or the address the preview was made with when it can't be read.
  */
-export async function getAnonymousTryThemeGuestUrl( blogId: number ): Promise< string | null > {
-	try {
-		return toHttpsUrl( ( await createPreviewSiteGuestLink( blogId ) )?.guest_url );
-	} catch {
-		return null;
-	}
+export async function getAnonymousTryThemeUrl( site: TryThemeSite ): Promise< string > {
+	const pending = await fetchWowFunnelPending( site.siteId ).catch( () => null );
+	const preview = pending?.preview_sites?.find(
+		( { blog_id } ) => Number( blog_id ) === site.siteId
+	);
+	return toHttpsUrl( preview?.share_url ) ?? site.previewUrl ?? '';
 }
 
 /**
