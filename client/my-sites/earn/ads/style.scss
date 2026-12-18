@@ -11,12 +11,7 @@
 .earnings_breakdown {
 	padding: 0;
 
-	ul.module-header-actions .toggle-info {
-		display: inline-block;
-	}
-
 	&.is-showing-info {
-		ul.module-header-actions .toggle-info::after,
 		.module-content-text-info {
 			display: inline-block;
 		}
@@ -79,12 +74,7 @@
 .earnings_history {
 	padding: 0;
 
-	ul.module-header-actions .toggle-info {
-		display: inline-block;
-	}
-
 	&.is-showing-info {
-		ul.module-header-actions .toggle-info::after,
 		.module-content-text-info {
 			display: inline-block;
 		}

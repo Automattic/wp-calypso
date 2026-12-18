@@ -760,7 +760,7 @@ ul.module-content-list-legend {
 		.chevron-down {
 		vertical-align: middle;
 		transition: 0.2s transform ease-out;
-		transform: translateZ(0);
+		transform: translate3d( 0, 0, 0 );
 	}
 }
 
