@@ -15,7 +15,7 @@ export default function StatList( { stats, isLoading }: { stats: Stat[]; isLoadi
 			{ stats.map( ( stat ) => (
 				<Fragment key={ stat.label }>
 					<Stack gap="sm" align="center" justify="space-between">
-						<Text muted>{ stat.label }</Text>
+						<Text tone="muted">{ stat.label }</Text>
 						<Text variant="heading-md">
 							<TextBlur isBlurred={ !! isLoading } length={ 5 }>
 								{ stat.value }

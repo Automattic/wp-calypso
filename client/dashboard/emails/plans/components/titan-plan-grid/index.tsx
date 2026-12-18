@@ -322,16 +322,18 @@ export function TitanPlanGrid( {
 										discounted
 									/>
 								) }
-								<Text variant="body-lg" muted>
+								<Text variant="body-lg" tone="muted">
 									{ __( '/month' ) }
 								</Text>
 							</Stack>
-							<Text muted>
+							<Text tone="muted">
 								{ interval === IntervalLength.Annually
 									? __( 'per month, per mailbox, billed every 12 months.' )
 									: __( 'per month, per mailbox, billed monthly.' ) }
 							</Text>
-							{ ! available && <Text muted>{ __( 'Not available for this domain name.' ) }</Text> }
+							{ ! available && (
+								<Text tone="muted">{ __( 'Not available for this domain name.' ) }</Text>
+							) }
 						</Stack>
 						<Button
 							__next40pxDefaultSize
@@ -371,12 +373,12 @@ export function TitanPlanGrid( {
 							{ actionLabel }
 						</Button>
 						{ isBlockedByPendingDowngrade && (
-							<Text muted className="email-titan-plan-downgrade-note">
+							<Text tone="muted" className="email-titan-plan-downgrade-note">
 								{ __( 'Cancel your scheduled plan change to pick a different plan.' ) }
 							</Text>
 						) }
 						{ isBlockedByInterval && (
-							<Text muted className="email-titan-plan-downgrade-note">
+							<Text tone="muted" className="email-titan-plan-downgrade-note">
 								{ __( 'Switch back to your current billing period to downgrade.' ) }
 							</Text>
 						) }

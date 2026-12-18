@@ -77,7 +77,7 @@ function EmptyStateTitle( { children }: { children: ReactNode } ) {
 
 function EmptyStateDescription( { children }: { children: ReactNode } ) {
 	return (
-		<Text muted className="dashboard-empty-state__description">
+		<Text tone="muted" className="dashboard-empty-state__description">
 			{ children }
 		</Text>
 	);

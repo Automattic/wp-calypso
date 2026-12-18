@@ -68,7 +68,7 @@ export default function SitePerformanceBackendRequestsScreen( {
 			<PageLayout header={ <PageHeader prefix={ <Breadcrumbs length={ 3 } /> } title={ title } /> }>
 				<Card>
 					<CardBody>
-						<Text muted>
+						<Text tone="muted">
 							{ __( 'No detailed data was captured for this request in the selected timeframe.' ) }
 						</Text>
 					</CardBody>
@@ -91,9 +91,9 @@ export default function SitePerformanceBackendRequestsScreen( {
 							<Stack direction="column" gap="xs" align="flex-start">
 								<Text variant="heading-md">{ title }</Text>
 								{ selected.extra.request.hostname && (
-									<Text muted>{ selected.extra.request.hostname }</Text>
+									<Text tone="muted">{ selected.extra.request.hostname }</Text>
 								) }
-								<Text variant="body-sm" muted>
+								<Text variant="body-sm" tone="muted">
 									{ sprintf(
 										/* translators: %s is a formatted number of transactions. */
 										__( '%s transactions in this minute.' ),

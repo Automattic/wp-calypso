@@ -73,7 +73,7 @@ function ReviewCard( {
 				</Text>
 			</blockquote>
 			<figcaption className="difm-offer-reviews__source">
-				<Text variant="body-sm" muted className="difm-offer-reviews__reviewer">
+				<Text variant="body-sm" tone="muted" className="difm-offer-reviews__reviewer">
 					{ review.reviewer }
 				</Text>
 				{ review.url ? (

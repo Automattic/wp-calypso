@@ -1,5 +1,5 @@
 import { Text } from '../text';
 
 export function IneligibleIndicator() {
-	return <Text muted>-</Text>;
+	return <Text tone="muted">-</Text>;
 }

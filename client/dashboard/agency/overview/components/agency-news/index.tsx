@@ -110,7 +110,7 @@ export function NewsRow( {
 				<AnnouncementEyebrow>{ announcement.eyebrow }</AnnouncementEyebrow>
 				<Text variant="heading-md">{ bindLastWords( announcement.headline ) }</Text>
 				{ isOpen && (
-					<Text variant="body-sm" muted>
+					<Text variant="body-sm" tone="muted">
 						{ announcement.subtitle }
 					</Text>
 				) }

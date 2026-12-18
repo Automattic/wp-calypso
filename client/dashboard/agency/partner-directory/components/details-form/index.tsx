@@ -249,8 +249,8 @@ export default function PartnerDirectoryDetailsContent( {
 							} }
 							help={
 								<Stack direction="column" gap="xs" render={ <span /> }>
-									{ validationError.name && <Text intent="error">{ validationError.name }</Text> }
-									<Text muted>
+									{ validationError.name && <Text tone="error">{ validationError.name }</Text> }
+									<Text tone="muted">
 										{ __(
 											'Include only your company name; save any descriptors for the Company bio section.'
 										) }
@@ -271,8 +271,10 @@ export default function PartnerDirectoryDetailsContent( {
 							} }
 							help={
 								<Stack direction="column" gap="xs" render={ <span /> }>
-									{ validationError.email && <Text intent="error">{ validationError.email }</Text> }
-									<Text muted>{ __( 'Client inquiries and leads will go to this email.' ) }</Text>
+									{ validationError.email && <Text tone="error">{ validationError.email }</Text> }
+									<Text tone="muted">
+										{ __( 'Client inquiries and leads will go to this email.' ) }
+									</Text>
 								</Stack>
 							}
 						/>
@@ -288,7 +290,7 @@ export default function PartnerDirectoryDetailsContent( {
 								updateValidationError( { website: undefined } );
 							} }
 							help={
-								validationError.website && <Text intent="error">{ validationError.website }</Text>
+								validationError.website && <Text tone="error">{ validationError.website }</Text>
 							}
 						/>
 
@@ -304,9 +306,9 @@ export default function PartnerDirectoryDetailsContent( {
 							help={
 								<Stack direction="column" gap="xs" render={ <span /> }>
 									{ validationError.landingPage && (
-										<Text intent="error">{ validationError.landingPage }</Text>
+										<Text tone="error">{ validationError.landingPage }</Text>
 									) }
-									<Text muted>
+									<Text tone="muted">
 										{ __(
 											'Include your custom landing page for leads from Automattic platforms. We’ll direct clients to this page.'
 										) }
@@ -325,8 +327,8 @@ export default function PartnerDirectoryDetailsContent( {
 							} }
 							help={
 								<Stack direction="column" gap="xs" render={ <span /> }>
-									{ validationError.bio && <Text intent="error">{ validationError.bio }</Text> }
-									<Text muted>
+									{ validationError.bio && <Text tone="error">{ validationError.bio }</Text> }
+									<Text tone="muted">
 										{ createInterpolateElement(
 											__( 'Basic Markdown syntax is supported. <a>Learn more about Markdown.</a>' ),
 											{
@@ -348,7 +350,7 @@ export default function PartnerDirectoryDetailsContent( {
 								updateValidationError( { country: undefined } );
 							} }
 							help={
-								validationError.country && <Text intent="error">{ validationError.country }</Text>
+								validationError.country && <Text tone="error">{ validationError.country }</Text>
 							}
 						/>
 
@@ -357,7 +359,7 @@ export default function PartnerDirectoryDetailsContent( {
 								<BaseControl.VisualLabel style={ { marginBottom: 0 } }>
 									{ __( 'Company logo (optional)' ) }
 								</BaseControl.VisualLabel>
-								<Text muted>
+								<Text tone="muted">
 									{ __(
 										'Upload your agency logo sized at 800px by 320px. Format allowed: JPG, PNG'
 									) }
@@ -367,7 +369,7 @@ export default function PartnerDirectoryDetailsContent( {
 								logo={ logoPreviewUrl ?? formData.logoUrl }
 								onPick={ ( file ) => setLogoFile( file ) }
 							/>
-							<Text muted>
+							<Text tone="muted">
 								{ createInterpolateElement( __( 'Need help? <a>View our logo guidelines.</a>' ), {
 									a: supportGuideLink( LOGO_GUIDELINES_URL ),
 								} ) }
@@ -411,7 +413,7 @@ export default function PartnerDirectoryDetailsContent( {
 								} }
 							/>
 							{ validationError.industries && (
-								<Text intent="error">{ validationError.industries }</Text>
+								<Text tone="error">{ validationError.industries }</Text>
 							) }
 						</Stack>
 
@@ -426,9 +428,7 @@ export default function PartnerDirectoryDetailsContent( {
 									updateValidationError( { services: undefined } );
 								} }
 							/>
-							{ validationError.services && (
-								<Text intent="error">{ validationError.services }</Text>
-							) }
+							{ validationError.services && <Text tone="error">{ validationError.services }</Text> }
 						</Stack>
 
 						<Stack direction="column" gap="sm">
@@ -441,9 +441,7 @@ export default function PartnerDirectoryDetailsContent( {
 									updateValidationError( { products: undefined } );
 								} }
 							/>
-							{ validationError.products && (
-								<Text intent="error">{ validationError.products }</Text>
-							) }
+							{ validationError.products && <Text tone="error">{ validationError.products }</Text> }
 						</Stack>
 
 						<Stack direction="column" gap="sm">
@@ -457,7 +455,7 @@ export default function PartnerDirectoryDetailsContent( {
 								} }
 							/>
 							{ validationError.languages && (
-								<Text intent="error">{ validationError.languages }</Text>
+								<Text tone="error">{ validationError.languages }</Text>
 							) }
 						</Stack>
 					</Stack>
@@ -487,7 +485,7 @@ export default function PartnerDirectoryDetailsContent( {
 							} }
 							help={
 								validationError.minimumBudget && (
-									<Text intent="error">{ validationError.minimumBudget }</Text>
+									<Text tone="error">{ validationError.minimumBudget }</Text>
 								)
 							}
 						/>

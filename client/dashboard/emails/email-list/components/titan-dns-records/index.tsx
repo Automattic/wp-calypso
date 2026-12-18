@@ -23,7 +23,7 @@ const DnsRecord = ( { type, note, name, value, help }: DnsRecordProps ) => (
 	<Stack direction="column" gap="sm">
 		<Stack gap="sm" align="center" justify="flex-start">
 			<Text variant="heading-md">{ type }</Text>
-			<Text muted>{ note }</Text>
+			<Text tone="muted">{ note }</Text>
 		</Stack>
 		<div className="titan-dns-records__fields">
 			<ClipboardInputControl label={ __( 'Name' ) } value={ name } readOnly />

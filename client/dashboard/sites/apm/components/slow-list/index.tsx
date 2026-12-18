@@ -68,7 +68,7 @@ export default function SlowList( {
 							{ title }
 						</Heading>
 						<Text variant="heading-2xl">{ formatMs( headline ) }</Text>
-						<Text muted>{ description }</Text>
+						<Text tone="muted">{ description }</Text>
 					</Stack>
 					<ToggleGroupControl
 						value={ metric }

@@ -131,7 +131,7 @@ export default function SwitcherContent< T >( {
 
 		if ( filteredData.length === 0 ) {
 			return (
-				<Text muted className="switcher-content__no-results">
+				<Text tone="muted" className="switcher-content__no-results">
 					{ noResultsText }
 				</Text>
 			);

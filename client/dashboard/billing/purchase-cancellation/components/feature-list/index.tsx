@@ -101,7 +101,7 @@ const CancelPurchaseFeatureList = ( {
 										/>
 										<Stack direction="column" gap="xs">
 											<span>{ item.title }</span>
-											{ item.lossDescription && <Text muted>{ item.lossDescription }</Text> }
+											{ item.lossDescription && <Text tone="muted">{ item.lossDescription }</Text> }
 										</Stack>
 									</Stack>
 								</li>

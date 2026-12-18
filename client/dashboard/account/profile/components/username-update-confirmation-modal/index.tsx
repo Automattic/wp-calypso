@@ -55,7 +55,7 @@ export default function UsernameUpdateConfirmationModal( {
 					<li>{ __( '@mentions of your old username no longer reach you.' ) }</li>
 					<li>{ __( 'Your Gravatar profile address changes.' ) }</li>
 				</ul>
-				<Text muted render={ <p /> }>
+				<Text tone="muted" render={ <p /> }>
 					{ __(
 						'If you only want to change the name people see, edit your display name instead.'
 					) }

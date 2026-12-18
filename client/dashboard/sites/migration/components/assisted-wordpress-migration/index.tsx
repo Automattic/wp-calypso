@@ -152,7 +152,7 @@ function StoppedBy( {
 			</Text>
 			<Text>{ finding.message }</Text>
 			{ step && (
-				<Text muted>
+				<Text tone="muted">
 					{
 						/* translators: %s: the step the migration was on, e.g. Copying. */
 						sprintf( __( 'Step: %s' ), step.label )

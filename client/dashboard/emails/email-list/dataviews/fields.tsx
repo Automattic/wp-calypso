@@ -35,7 +35,7 @@ const emailAddressField: Field< Email > = {
 				) : (
 					<Stack direction="column" gap="sm" justify="flex-start" className="email-redirect-field">
 						<span>{ item.emailAddress }</span>
-						<Text muted>
+						<Text tone="muted">
 							{ sprintf(
 								/* translators: %s is the email messages will be forwarded to. */
 								__( 'forwards to %s' ),
@@ -124,11 +124,11 @@ const statusField: Field< Email > = {
 	label: __( 'Status' ),
 	render: ( { item }: { item: Email } ) => {
 		if ( item.status === 'active' ) {
-			return <Text intent="success">{ __( 'Active' ) }</Text>;
+			return <Text tone="success">{ __( 'Active' ) }</Text>;
 		}
 
 		if ( item.status === 'unverified_forwards' ) {
-			return <Text intent="warning">{ __( 'Pending verification' ) }</Text>;
+			return <Text tone="warning">{ __( 'Pending verification' ) }</Text>;
 		}
 
 		if ( item.status === 'domain_activating' ) {
@@ -138,7 +138,7 @@ const statusField: Field< Email > = {
 						'This domain is still activating. Mail sent to these addresses can bounce until activation finishes, usually within 30 minutes.'
 					) }
 				>
-					<Text intent="warning" tabIndex={ 0 } className="emails-status-with-tooltip">
+					<Text tone="warning" tabIndex={ 0 } className="emails-status-with-tooltip">
 						{ __( 'Activating' ) }
 					</Text>
 				</Tooltip>
@@ -152,7 +152,7 @@ const statusField: Field< Email > = {
 						'This domain is no longer on WordPress.com. Your mailbox keeps working as long as the domain’s email DNS records stay in place.'
 					) }
 				>
-					<Text intent="warning" tabIndex={ 0 } className="emails-status-with-tooltip">
+					<Text tone="warning" tabIndex={ 0 } className="emails-status-with-tooltip">
 						{ __( 'Domain removed' ) }
 					</Text>
 				</Tooltip>
@@ -166,7 +166,7 @@ const statusField: Field< Email > = {
 						'The MX records of this domain do not point to Professional Email, so these mailboxes do not receive email. Add the Professional Email MX records at your DNS host.'
 					) }
 				>
-					<Text intent="error" tabIndex={ 0 } className="emails-status-with-tooltip">
+					<Text tone="error" tabIndex={ 0 } className="emails-status-with-tooltip">
 						{ __( 'Not receiving email' ) }
 					</Text>
 				</Tooltip>
@@ -174,30 +174,30 @@ const statusField: Field< Email > = {
 		}
 
 		if ( item.status === 'google_pending_tos_acceptance' ) {
-			return <Text intent="warning">{ __( 'Action required' ) }</Text>;
+			return <Text tone="warning">{ __( 'Action required' ) }</Text>;
 		}
 
 		if ( item.status === 'suspended' ) {
-			return <Text intent="error">{ __( 'Expired' ) }</Text>;
+			return <Text tone="error">{ __( 'Expired' ) }</Text>;
 		}
 
 		// We can't handle un used mailboxes from a mailbox row because it's tied to the account.
 		if ( item.status === 'unused_mailboxes' ) {
-			return <Text intent="success">{ __( 'Active' ) }</Text>;
+			return <Text tone="success">{ __( 'Active' ) }</Text>;
 		}
 
 		if ( item.status === 'no_subscription' ) {
-			return <Text intent="error">{ __( 'No subscription' ) }</Text>;
+			return <Text tone="error">{ __( 'No subscription' ) }</Text>;
 		}
 
 		if ( item.status === 'pending_deletion' ) {
-			return <Text intent="warning">{ __( 'Pending deletion' ) }</Text>;
+			return <Text tone="warning">{ __( 'Pending deletion' ) }</Text>;
 		}
 
 		if ( item.status === 'deletion_refused' ) {
 			return (
 				<Tooltip text={ item.deletionRefusedMessage }>
-					<Text intent="error" tabIndex={ 0 } className="emails-status-with-tooltip">
+					<Text tone="error" tabIndex={ 0 } className="emails-status-with-tooltip">
 						{ __( 'Action required' ) }
 					</Text>
 				</Tooltip>

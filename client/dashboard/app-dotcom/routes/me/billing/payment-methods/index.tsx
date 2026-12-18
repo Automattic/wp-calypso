@@ -486,7 +486,7 @@ function getFields( {
 				) : (
 					<Stack gap="sm" align="center" justify="flex-start">
 						<Icon icon={ warning } size={ 16 } />
-						<Text intent="warning">{ __( 'Missing information' ) }</Text>
+						<Text tone="warning">{ __( 'Missing information' ) }</Text>
 					</Stack>
 				);
 			},
@@ -520,9 +520,7 @@ function PaymentMethodExpiry( { paymentMethod }: { paymentMethod: StoredPaymentM
 						}
 					) }
 				</Text>
-				{ paymentMethod.is_expired && (
-					<Text intent="warning">{ __( 'Credit card expired' ) }</Text>
-				) }
+				{ paymentMethod.is_expired && <Text tone="warning">{ __( 'Credit card expired' ) }</Text> }
 			</Stack>
 		);
 	}

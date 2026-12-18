@@ -117,7 +117,7 @@ export function EmailProviderCards( {
 										/>
 									) }
 								</Stack>
-								<Text muted>
+								<Text tone="muted">
 									{ interval === IntervalLength.Annually
 										? __( 'per year, per mailbox, excl. taxes.' )
 										: __( 'per month, per mailbox, excl. taxes.' ) }

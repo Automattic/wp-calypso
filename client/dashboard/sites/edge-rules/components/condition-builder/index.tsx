@@ -294,7 +294,7 @@ export default function ConditionBuilder( {
 		<Stack ref={ ref } direction="column" gap="lg">
 			{ conditions.map( ( condition, index ) => (
 				<Fragment key={ condition.id }>
-					{ index > 0 && <Text muted>{ __( 'and' ) }</Text> }
+					{ index > 0 && <Text tone="muted">{ __( 'and' ) }</Text> }
 					<ConditionRow
 						condition={ condition }
 						index={ index }

@@ -81,12 +81,12 @@ export const DomainNameField = ( {
 		<Stack direction="column">
 			<span style={ { ...textOverflowStyles, fontWeight: 500 } }>
 				{ /* Always mounted, even when empty, to dodge a Google Translate DOM crash (react/react#11538). */ }
-				<Text muted>{ showWwwPrefix ? 'www.' : '' }</Text>
+				<Text tone="muted">{ showWwwPrefix ? 'www.' : '' }</Text>
 				{ value }
 			</span>
 			{ isPrimaryBadgeShown && <PrimaryDomainBadge /> }
 			{ note && (
-				<Text muted style={ { ...textOverflowStyles, fontWeight: 'normal' } }>
+				<Text tone="muted" style={ { ...textOverflowStyles, fontWeight: 'normal' } }>
 					{ note }
 				</Text>
 			) }

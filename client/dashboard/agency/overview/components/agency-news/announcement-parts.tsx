@@ -112,7 +112,7 @@ export function AnnouncementDate( { announcement }: { announcement: Announcement
 		<span className="a4a-news-date">
 			<Text variant="heading-md">{ label }</Text>
 			{ note && (
-				<Text variant="body-sm" muted>
+				<Text variant="body-sm" tone="muted">
 					{ note }
 				</Text>
 			) }
@@ -122,7 +122,7 @@ export function AnnouncementDate( { announcement }: { announcement: Announcement
 
 export function AnnouncementEyebrow( { children }: { children: string } ) {
 	return (
-		<Text variant="heading-sm" muted>
+		<Text variant="heading-sm" tone="muted">
 			{ bindLastWords( children ) }
 		</Text>
 	);

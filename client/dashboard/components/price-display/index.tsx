@@ -8,7 +8,7 @@ import './style.scss';
 function Currency( { symbol, discounted }: { symbol: string; discounted: boolean } ) {
 	return (
 		<Text
-			muted={ discounted }
+			tone={ discounted ? 'muted' : undefined }
 			className={ clsx( 'dashboard-price-display__currency', { 'is-discounted': discounted } ) }
 		>
 			{ symbol }
@@ -33,7 +33,7 @@ export function PriceDisplay( {
 				<Currency symbol={ priceObj.symbol } discounted={ discounted } />
 			) : null }
 			<Text
-				muted={ discounted }
+				tone={ discounted ? 'muted' : undefined }
 				className={ clsx( 'dashboard-price-display__amount', { 'is-discounted': discounted } ) }
 			>
 				{ priceObj.integer }

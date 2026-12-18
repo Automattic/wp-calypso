@@ -29,7 +29,7 @@ function Section( {
 						<Heading level={ 2 } variant="heading-xl">
 							{ title }
 						</Heading>
-						<Text muted>{ description }</Text>
+						<Text tone="muted">{ description }</Text>
 					</Stack>
 				</Stack>
 			</CardHeader>

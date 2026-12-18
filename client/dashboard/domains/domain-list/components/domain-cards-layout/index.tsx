@@ -116,12 +116,12 @@ function DomainCard( {
 							style={ textOverflowStyles }
 						>
 							{ /* Always mounted, even when empty, to dodge a Google Translate DOM crash (react/react#11538). */ }
-							<Text muted>{ isPrimaryOnSite && item.primary_is_www ? 'www.' : '' }</Text>
+							<Text tone="muted">{ isPrimaryOnSite && item.primary_is_www ? 'www.' : '' }</Text>
 							{ item.domain }
 						</Heading>
 						{ isPrimaryOnSite && <PrimaryDomainBadge /> }
 						{ note && (
-							<Text muted truncate>
+							<Text tone="muted" truncate>
 								{ note }
 							</Text>
 						) }

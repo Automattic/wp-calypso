@@ -20,7 +20,7 @@ export default function FieldError( {
 		return null;
 	}
 	return (
-		<Text variant="body-sm" render={ createElement( as ) } id={ id } intent="error">
+		<Text variant="body-sm" render={ createElement( as ) } id={ id } tone="error">
 			{ message }
 		</Text>
 	);

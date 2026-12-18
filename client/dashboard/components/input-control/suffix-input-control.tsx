@@ -11,7 +11,7 @@ export default function SuffixInputControl( {
 			{ ...props }
 			suffix={
 				<InputLayout.Slot>
-					<Text muted style={ { whiteSpace: 'nowrap' } }>
+					<Text tone="muted" style={ { whiteSpace: 'nowrap' } }>
 						{ suffix }
 					</Text>
 				</InputLayout.Slot>

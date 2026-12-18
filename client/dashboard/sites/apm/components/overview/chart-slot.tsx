@@ -78,7 +78,7 @@ export default function ChartSlot( {
 							{ __( 'Response time breakdown' ) }
 						</Heading>
 						<Text variant="heading-2xl">{ formatMs( summary.avg_response_ms ) }</Text>
-						<Text muted>
+						<Text tone="muted">
 							{ __(
 								'Average time spent across the database, WordPress core, plugins, external requests, and cache.'
 							) }
@@ -118,7 +118,7 @@ export default function ChartSlot( {
 											opacity: 0.4,
 										} }
 									/>
-									<Text muted>{ formatTooltipTime( date, locale ) }</Text>
+									<Text tone="muted">{ formatTooltipTime( date, locale ) }</Text>
 								</Stack>
 								<Stack direction="column" gap="xs">
 									{ series.map( ( entry ) => {

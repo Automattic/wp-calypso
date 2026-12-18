@@ -220,7 +220,7 @@ export default function LeadMatchingSummary( {
 							key={ section }
 							title={ getLeadMatchingSectionTitle( section ) }
 							description={
-								<Text muted truncate>
+								<Text tone="muted" truncate>
 									{ getSectionDescription( section, formData, isAvailable ) }
 								</Text>
 							}

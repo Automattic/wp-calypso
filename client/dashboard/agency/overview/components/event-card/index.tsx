@@ -34,7 +34,7 @@ export function SingleEventCard( {
 						{ logo && <img src={ logo } alt={ logoAlt ?? '' } width={ 64 } height={ 64 } /> }
 						<Stack direction="column" gap="xs">
 							{ when && (
-								<Text variant="heading-sm" muted>
+								<Text variant="heading-sm" tone="muted">
 									{ when }
 								</Text>
 							) }
@@ -42,7 +42,7 @@ export function SingleEventCard( {
 								{ title }
 							</Heading>
 							{ subtitle && (
-								<Text variant="body-sm" muted>
+								<Text variant="body-sm" tone="muted">
 									{ subtitle }
 								</Text>
 							) }

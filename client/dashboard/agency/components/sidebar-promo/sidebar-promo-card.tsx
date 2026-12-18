@@ -82,7 +82,7 @@ export default function SidebarPromoCard( {
 							</Badge>
 						) }
 					</Stack>
-					<Text variant="body-sm" muted className="a4a-sidebar-promo-card__description">
+					<Text variant="body-sm" tone="muted" className="a4a-sidebar-promo-card__description">
 						{ description }
 					</Text>
 					<Text variant="body-sm" className="a4a-sidebar-promo-card__label">

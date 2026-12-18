@@ -158,7 +158,7 @@ export default function PerformanceInsights( {
 					<Heading level={ 2 } variant="heading-lg">
 						{ __( 'Personalized recommendations' ) }
 					</Heading>
-					<Text muted>{ getSubtitleText( selectedFilter, filteredAudits.length ) }</Text>
+					<Text tone="muted">{ getSubtitleText( selectedFilter, filteredAudits.length ) }</Text>
 				</Stack>
 				<div style={ { width: isDesktop ? '250px' : '100%' } }>
 					<CustomSelectControl

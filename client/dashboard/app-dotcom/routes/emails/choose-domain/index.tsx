@@ -123,7 +123,7 @@ export default function EmailsChooseDomainScreen() {
 			</Text>
 			<Stack direction="column" gap="xl">
 				{ isLoading ? (
-					<Text muted>{ __( 'Loading domains…' ) }</Text>
+					<Text tone="muted">{ __( 'Loading domains…' ) }</Text>
 				) : (
 					<>
 						<ItemGroup className="choose-domain__itemlist" isBordered isSeparated>

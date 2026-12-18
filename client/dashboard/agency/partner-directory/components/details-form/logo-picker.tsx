@@ -52,7 +52,7 @@ export default function LogoPicker( { logo, onPick }: LogoPickerProps ) {
 					</Button>
 				) }
 			/>
-			{ error && <Text intent="error">{ error }</Text> }
+			{ error && <Text tone="error">{ error }</Text> }
 		</Stack>
 	);
 }
