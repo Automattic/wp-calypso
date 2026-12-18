@@ -169,8 +169,8 @@ module.exports = ( {
 		// The `light-dark()` fallback reads variables set only under a `color-scheme` from the same
 		// stylesheet, which hosts and portals lack. The `:dir()` fallback lists only some RTL locales.
 		// The logical property fallback uses `:dir()`, which drops the rule in Chrome < 120 and
-		// Safari < 16.4. Kept as written, logical properties already fail before Chrome 87, so
-		// merging physical sides into `inset` or `padding-inline` loses those browsers nothing new.
+		// Safari < 16.4. Chrome < 87 and Safari 14.0 already miss the many logical properties in the
+		// source, so also losing the sides merged into `inset` or `padding-inline` is accepted.
 		exclude: Features.LightDark | Features.DirSelector | Features.LogicalProperties,
 		...cssMinimizerOptions,
 	};
