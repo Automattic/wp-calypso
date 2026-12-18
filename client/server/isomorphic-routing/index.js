@@ -42,7 +42,7 @@ export function serverRouter( expressApp, setUpRoute, section ) {
 			( err, req, res, next ) => {
 				performanceMark( req.context, 'serverRouter error handler' );
 				req.error = err;
-				res.status( err.status || 404 );
+				res.status( err.status >= 400 ? err.status : 404 );
 				if ( err.status >= 500 ) {
 					req.logger.error( err );
 				} else {
