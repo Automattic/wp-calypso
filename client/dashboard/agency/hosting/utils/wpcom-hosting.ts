@@ -8,7 +8,6 @@ import type { AgencyProduct, JetpackLicense } from '@automattic/api-core';
 
 export const WPCOM_HOSTING_FAMILY_SLUG = 'wpcom-hosting';
 export const PRESSABLE_HOSTING_FAMILY_SLUG = 'pressable-hosting';
-// TODO: The Personal and Premium slugs are pending confirmation from the products API (A4A-4134).
 export const WPCOM_PERSONAL_PLAN_SLUG = 'wpcom-hosting-personal';
 export const WPCOM_PREMIUM_PLAN_SLUG = 'wpcom-hosting-premium';
 export const WPCOM_BUSINESS_PLAN_SLUG = 'wpcom-hosting-business';
