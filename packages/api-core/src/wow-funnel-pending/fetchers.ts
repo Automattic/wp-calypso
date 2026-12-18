@@ -1,16 +1,19 @@
 import { wpcom } from '../wpcom-fetcher';
-import type {
-	ClaimablePreviewSite,
-	PreviewSiteGuestLink,
-	PreviewSiteOpenStatus,
-	WowFunnelPending,
-} from './types';
+import type { ClaimablePreviewSite, PreviewSiteGuestLink, WowFunnelPending } from './types';
 
-export async function fetchWowFunnelPending(): Promise< WowFunnelPending > {
-	return wpcom.req.get( {
-		path: '/wow-funnel/pending',
-		apiNamespace: 'wpcom/v2',
-	} );
+/**
+ * Reads the user's unpaid funnel site and preview sites. Signed out, with `blogId`, it answers with
+ * that preview alone when this browser holds its claim cookie.
+ * @param blogId The preview's blog ID.
+ */
+export async function fetchWowFunnelPending( blogId?: number ): Promise< WowFunnelPending > {
+	return wpcom.req.get(
+		{
+			path: '/wow-funnel/pending',
+			apiNamespace: 'wpcom/v2',
+		},
+		blogId ? { blog_id: blogId } : {}
+	);
 }
 
 /**
@@ -39,22 +42,5 @@ export async function createPreviewSiteGuestLink(
 			apiNamespace: 'wpcom/v2',
 		},
 		{}
-	);
-}
-
-/**
- * Reads how far a preview site made without an account has got, for the browser that holds its
- * claim cookie (see `createAnonymousPreviewSite()`).
- * @param blogId The preview site.
- */
-export async function fetchPreviewSiteOpenStatus(
-	blogId: number
-): Promise< PreviewSiteOpenStatus > {
-	return wpcom.req.get(
-		{
-			path: `/wow-funnel/preview-sites/${ blogId }/open`,
-			apiNamespace: 'wpcom/v2',
-		},
-		{ format: 'status' }
 	);
 }

@@ -33,8 +33,8 @@ export async function claimPreviewSite( blogId: number ): Promise< { blog_id: nu
 }
 
 /**
- * Makes a preview site for someone who needn't be signed in. The reply sets the preview's claim secret
- * in an HttpOnly cookie. WordPress.com rate-limits it by IP address.
+ * Makes a preview site for a signed-out visitor. The reply sets its claim secret in an HttpOnly
+ * cookie. Rate-limited by IP.
  * @param body What the preview starts from.
  */
 export async function createAnonymousPreviewSite(

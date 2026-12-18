@@ -45,6 +45,8 @@ export interface AnonymousPreviewSiteRequest {
 	prompt?: string;
 	/** As `WowFunnelPreviewSiteTheme.theme` names them, such as `pub/<slug>`. */
 	themes?: string[];
+	/** The style variation to apply to the first theme, by its slug. */
+	style_variation?: string;
 	/** Where the visitor came from, for WordPress.com's Tracks. */
 	entry?: string;
 	/** The visitor's Tracks anonymous ID, to link this visit to the account that keeps the preview. */
@@ -67,15 +69,6 @@ export interface AnonymousPreviewSite {
 	 * cookie, `wpcom_preview_claim_<blog_id>`, that later requests about the preview send.
 	 */
 	claim_url: string;
-}
-
-/**
- * How far a preview site made without an account has got. `ready` once its site, theme (installed
- * or failed) and guest key are all done.
- */
-export interface PreviewSiteOpenStatus {
-	ready: boolean;
-	steps: { key: 'site' | 'theme' | 'finish'; done: boolean }[];
 }
 
 /**
@@ -110,4 +103,4 @@ export interface WowFunnelPendingSite extends WowFunnelPreviewSites {
 }
 
 export type WowFunnelPending =
-	WowFunnelPendingSite | ( { pending: false } & WowFunnelPreviewSites );
+	WowFunnelPendingSite | ( { pending?: false } & WowFunnelPreviewSites );

@@ -13,7 +13,6 @@ import {
 	getRememberedTryThemeSite,
 	getTryThemeDetails,
 	getTryThemeSiteSlug,
-	waitForAnonymousTryThemeReady,
 	waitForTryThemeInstall,
 } from 'calypso/landing/stepper/utils/try-theme';
 import { waitForWowFunnelReady } from 'calypso/landing/stepper/utils/wow-funnel';
@@ -23,7 +22,7 @@ import type { ReactNode } from 'react';
 let mockQueryParams = new URLSearchParams();
 let mockIsLoggedIn = true;
 
-vi.mock( 'react-redux', () => ( { useSelector: () => mockIsLoggedIn } ) );
+vi.mock( 'calypso/state', () => ( { useSelector: () => mockIsLoggedIn } ) );
 
 vi.mock( '@automattic/onboarding', () => ( {
 	Step: {
@@ -117,7 +116,6 @@ vi.mock( 'calypso/landing/stepper/utils/try-theme', async ( importOriginal ) => 
 		getRememberedTryThemeSite: vi.fn(),
 		getTryThemeDetails: vi.fn(),
 		getTryThemeSiteSlug: vi.fn(),
-		waitForAnonymousTryThemeReady: vi.fn(),
 		waitForTryThemeInstall: vi.fn(),
 	};
 } );
@@ -170,10 +168,10 @@ describe( 'TryThemeBuild', () => {
 			funnelSlug: 'preview',
 			siteIdentifier: '7',
 		} );
-		expect( waitForTryThemeInstall ).toHaveBeenCalledWith( {
-			siteId: 7,
-			siteSlug: 'try.wordpress.com',
-		} );
+		expect( waitForTryThemeInstall ).toHaveBeenCalledWith(
+			{ siteId: 7, siteSlug: 'try.wordpress.com' },
+			expect.anything()
+		);
 		expect( recordTracksEvent ).toHaveBeenCalledWith(
 			'calypso_theme_try_ready',
 			expect.objectContaining( {
@@ -388,53 +386,58 @@ describe( 'TryThemeBuild', () => {
 	} );
 
 	describe( 'for a visitor who is signed out', () => {
-		const shareUrl = 'https://try9.wpcomstaging.com/?share=abc';
+		const anonymousSite = {
+			siteId: 9,
+			siteSlug: 'try9.wpcomstaging.com',
+			stylesheet: 'pub/assembler',
+			previewUrl: 'https://try9.wpcomstaging.com/?share=abc',
+		};
 
 		beforeEach( () => {
 			mockIsLoggedIn = false;
-			( createAnonymousTryThemeSite as Mock ).mockResolvedValue( { blogId: 9, url: shareUrl } );
+			( createAnonymousTryThemeSite as Mock ).mockResolvedValue( anonymousSite );
 			( getAnonymousTryThemeGuestUrl as Mock ).mockResolvedValue(
 				'https://try9.wpcomstaging.com/?guest=1'
 			);
 		} );
 
 		it( 'waits for the theme, then opens the preview through a guest link', async () => {
-			let finish: ( wait: string ) => void = () => {};
-			( waitForAnonymousTryThemeReady as Mock ).mockImplementation(
-				( _: number, { onSteps }: { onSteps: ( steps: object ) => void } ) => {
-					onSteps( { site: true } );
-					return new Promise( ( resolve ) => {
-						finish = resolve;
-					} );
-				}
+			let finish: ( install: string ) => void = () => {};
+			( waitForTryThemeInstall as Mock ).mockReturnValue(
+				new Promise( ( resolve ) => {
+					finish = resolve;
+				} )
 			);
 
 			renderStep();
 
 			expect( await screen.findByText( 'Applying your theme…' ) ).toBeVisible();
+			expect( createAnonymousTryThemeSite ).toHaveBeenCalledWith( {
+				theme: 'assembler',
+				styleVariation: 'dark',
+			} );
+			expect( waitForTryThemeInstall ).toHaveBeenCalledWith( anonymousSite, expect.anything() );
+			expect( waitForWowFunnelReady ).not.toHaveBeenCalled();
 			expect( browserLocation.replace ).not.toHaveBeenCalled();
 
-			await act( async () => finish( 'ready' ) );
+			await act( async () => finish( 'active' ) );
 
 			await waitFor( () =>
 				expect( browserLocation.replace ).toHaveBeenCalledWith(
 					'https://try9.wpcomstaging.com/?guest=1'
 				)
 			);
-			expect( createAnonymousTryThemeSite ).toHaveBeenCalledWith( {
-				theme: 'assembler',
-				styleVariation: 'dark',
-			} );
 			expect( getAnonymousTryThemeGuestUrl ).toHaveBeenCalledWith( 9 );
-			expect( createTryThemeSite ).not.toHaveBeenCalled();
 		} );
 
-		it( 'opens the share link anyway when the wait ends without the preview being ready', async () => {
-			( waitForAnonymousTryThemeReady as Mock ).mockResolvedValue( 'unknown' );
+		it( "opens the share link when the theme's status can't be read", async () => {
+			( waitForTryThemeInstall as Mock ).mockResolvedValue( 'unknown' );
 
 			renderStep();
 
-			await waitFor( () => expect( browserLocation.replace ).toHaveBeenCalledWith( shareUrl ) );
+			await waitFor( () =>
+				expect( browserLocation.replace ).toHaveBeenCalledWith( anonymousSite.previewUrl )
+			);
 			expect( getAnonymousTryThemeGuestUrl ).not.toHaveBeenCalled();
 			expect( recordTracksEvent ).toHaveBeenCalledWith(
 				'calypso_theme_try_ready',
@@ -442,13 +445,13 @@ describe( 'TryThemeBuild', () => {
 			);
 		} );
 
-		it( 'opens the share link when no guest link can be had', async () => {
-			( waitForAnonymousTryThemeReady as Mock ).mockResolvedValue( 'ready' );
-			( getAnonymousTryThemeGuestUrl as Mock ).mockResolvedValue( null );
+		it( 'waits on the preview this tab already made, rather than making another', async () => {
+			( getRememberedTryThemeSite as Mock ).mockReturnValue( anonymousSite );
 
 			renderStep();
 
-			await waitFor( () => expect( browserLocation.replace ).toHaveBeenCalledWith( shareUrl ) );
+			await waitFor( () => expect( browserLocation.replace ).toHaveBeenCalled() );
+			expect( createAnonymousTryThemeSite ).not.toHaveBeenCalled();
 		} );
 
 		it( 'requires an account first when previews without an account are closed', async () => {
@@ -464,7 +467,6 @@ describe( 'TryThemeBuild', () => {
 					expect.stringContaining( 'require_account=1' )
 				)
 			);
-			expect( createTryThemeSite ).not.toHaveBeenCalled();
 		} );
 	} );
 } );

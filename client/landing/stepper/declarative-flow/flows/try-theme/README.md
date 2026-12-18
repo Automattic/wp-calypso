@@ -10,7 +10,7 @@ active, so the visitor can look around a site of their own on the theme before b
 ```mermaid
 flowchart TB
   A0{"Signed in?"}
-  A0 -- no --> B0["building: wow-funnel/preview-sites/anonymous preview"] --> B2["Wait on wow-funnel/preview-sites/{id}/open?format=status"] --> B1["The preview, through a guest link or its share link"]
+  A0 -- no --> B0["building: wow-funnel/preview-sites/anonymous preview"] --> B1["Wait for the theme in wow-funnel/pending?blog_id=<id>"] --> B2["The preview, through a guest link or its share link"]
   B0 -- "Closed, 429 or 503" --> A1["require_account=1: Stepper's account step, sign up or log in"] --> A2
   A0 -- yes --> A2["building: /sites/new preview, wait for it and the theme"] --> A3["The preview's dashboard Overview"]
   A2 -- "Limit, or can't be made" --> A4["Explains it: your sites, try again, or signup with the theme"]
@@ -32,20 +32,11 @@ Partner, community, WooCommerce and Sensei themes, and retired ones, keep `/star
 | ---------- | -------------------------------------------------------------- |
 | `building` | Loading while the preview is made; then its dashboard Overview |
 
-A visitor who isn't signed in gets a preview without an account, from
-`POST wpcom/v2/wow-funnel/preview-sites/anonymous` with `themes: [ <stylesheet> ]`
-(`createAnonymousPreviewSite()`). Its reply sets the preview's claim cookie, which
-`GET wpcom/v2/wow-funnel/preview-sites/<id>/open?format=status` (`fetchPreviewSiteOpenStatus()`)
-answers to. The theme goes on after the create replies, so the step polls that status until the
-site, theme and guest key are done, showing "Applying <theme>…" once the site is, then opens the
-preview through a guest link (`createPreviewSiteGuestLink()`). Out of time, without a guest link, or
-when the status isn't this browser's to read (401, 403 or 404), it opens the preview's share link, or
-its claim link while it's set up: the theme still switches once its install runs.
-
-When WordPress.com won't make one (closed with a 404 `rest_no_route`, 429 or 503), the step reloads
-the flow with `require_account=1`, which requires a signed-in user (`stepsWithRequiredLogin()`, with
-`__experimentalUseBuiltinAuth`): the visitor goes through Stepper's account step and comes back with
-the same query.
+Signed out, the step makes a preview without an account (`POST wow-funnel/preview-sites/anonymous`),
+which sets its claim cookie, then waits for the theme in `GET wow-funnel/pending?blog_id=<id>` and
+opens the preview through a guest link. On a timeout or a 401/403 it opens the share link (the claim
+link while the preview is set up). On a 404 `rest_no_route`, 429 or 503 from the create it reloads with
+`require_account=1`, which signs the visitor in first. A reload resumes the same preview.
 
 A blank site in the `preview` WoW funnel with `wow_funnel_args.themes` set to the
 theme's stylesheet (`pub/<slug>` or `premium/<slug>`) and `wow_funnel_args.style_variation` to

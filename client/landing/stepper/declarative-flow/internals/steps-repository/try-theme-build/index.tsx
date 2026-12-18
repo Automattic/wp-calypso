@@ -5,7 +5,6 @@ import { Button, __experimentalHStack as HStack } from '@wordpress/components';
 import { useI18n } from '@wordpress/react-i18n';
 import { addQueryArgs } from '@wordpress/url';
 import { useEffect, useRef, useState } from 'react';
-import { useSelector } from 'react-redux';
 import DocumentHead from 'calypso/components/data/document-head';
 import { dashboardLink } from 'calypso/dashboard/utils/link';
 import { useQuery } from 'calypso/landing/stepper/hooks/use-query';
@@ -24,7 +23,6 @@ import {
 	getTryThemeSiteSlug,
 	getTryThemeVariationPreviewUrl,
 	isAnonymousTryThemeClosed,
-	waitForAnonymousTryThemeReady,
 	waitForTryThemeInstall,
 	type TryThemeDetails,
 	type TryThemeFailure,
@@ -33,6 +31,7 @@ import {
 	isWowFunnelWaitTimeout,
 	waitForWowFunnelReady,
 } from 'calypso/landing/stepper/utils/wow-funnel';
+import { useSelector } from 'calypso/state';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import { TryThemeLoading, type TryThemeStage } from './loading';
 import type { Step as StepType } from '../../types';
@@ -103,37 +102,38 @@ const TryThemeBuild: StepType< {
 		// no events, and no redirect away from wherever they went. A site it made stays remembered
 		// for this tab, so coming back waits on it.
 		const isCurrent = () => isMountedRef.current && startedAttemptRef.current === attempt;
+		const isAnonymous = ! isLoggedIn;
 		const eventProps: TryThemeEventProps = {
 			theme,
 			// Left out without one: Tracks would record null as the string "null".
 			...( styleVariation ? { style_variation: styleVariation } : {} ),
 			attempt,
-			...( isLoggedIn ? {} : { anonymous: true } ),
-		};
-		const reportFailure = ( error: unknown, reason?: string ) => {
-			const failure = getTryThemeFailure( error );
-			recordTracksEvent( 'calypso_theme_try_failed', {
-				...eventProps,
-				reason: reason ?? failure,
-				code: getTryThemeErrorCode( error ),
-				ms_to_fail: Date.now() - startedAt,
-			} );
-			return failure;
+			...( isAnonymous ? { anonymous: true } : {} ),
 		};
 
-		if ( ! isLoggedIn ) {
-			setStage( 'creating' );
-			( async () => {
+		( async () => {
+			let site = getRememberedTryThemeSite( tryRequest );
+			if ( site && !! site.previewUrl !== isAnonymous ) {
+				site = null;
+			}
+			if ( ! site ) {
 				recordTracksEvent( 'calypso_theme_try_start', eventProps );
-				let site;
 				try {
-					site = await createAnonymousTryThemeSite( tryRequest );
+					site = isAnonymous
+						? await createAnonymousTryThemeSite( tryRequest )
+						: await createTryThemeSite( tryRequest );
 				} catch ( error ) {
 					if ( ! isCurrent() ) {
 						return;
 					}
-					const isClosed = isAnonymousTryThemeClosed( error );
-					const failure = reportFailure( error, isClosed ? 'anonymous_closed' : undefined );
+					const isClosed = isAnonymous && isAnonymousTryThemeClosed( error );
+					const failure = getTryThemeFailure( error );
+					recordTracksEvent( 'calypso_theme_try_failed', {
+						...eventProps,
+						reason: isClosed ? 'anonymous_closed' : failure,
+						code: getTryThemeErrorCode( error ),
+						ms_to_fail: Date.now() - startedAt,
+					} );
 					if ( isClosed ) {
 						browserLocation.replace(
 							addQueryArgs( window.location.href, { require_account: '1' } )
@@ -141,48 +141,6 @@ const TryThemeBuild: StepType< {
 						return;
 					}
 					setOutcome( { kind: 'failed', failure } );
-					return;
-				}
-
-				const wait = await waitForAnonymousTryThemeReady( site.blogId, {
-					onSteps: ( steps ) => {
-						if ( isCurrent() && steps.site ) {
-							setStage( 'theme' );
-						}
-					},
-					shouldContinue: isCurrent,
-				} );
-				if ( ! isCurrent() ) {
-					return;
-				}
-				setStage( 'opening' );
-				const guestUrl =
-					wait === 'ready' ? await getAnonymousTryThemeGuestUrl( site.blogId ) : null;
-				if ( ! isCurrent() ) {
-					return;
-				}
-				recordTracksEvent( 'calypso_theme_try_ready', {
-					...eventProps,
-					blog_id: site.blogId,
-					theme_install: wait,
-					ms_to_ready: Date.now() - startedAt,
-				} );
-				browserLocation.replace( guestUrl ?? site.url );
-			} )();
-			return;
-		}
-
-		( async () => {
-			let site = getRememberedTryThemeSite( tryRequest );
-			if ( ! site ) {
-				recordTracksEvent( 'calypso_theme_try_start', eventProps );
-				try {
-					site = await createTryThemeSite( tryRequest );
-				} catch ( error ) {
-					if ( ! isCurrent() ) {
-						return;
-					}
-					setOutcome( { kind: 'failed', failure: reportFailure( error ) } );
 					return;
 				}
 			}
@@ -196,14 +154,17 @@ const TryThemeBuild: StepType< {
 			try {
 				// Includes the hand-off wait: a preview from the fleet is the visitor's from the claim
 				// (the preview funnel's hand_off_at_claim), so their Jetpack token comes without a
-				// purchase, and this waits for it before opening the site.
-				await waitForWowFunnelReady( { funnelSlug: PREVIEW_FUNNEL, siteIdentifier } );
-				if ( ! isCurrent() ) {
-					return;
+				// purchase, and this waits for it before opening the site. A signed-out preview has no
+				// owner yet, so it skips this.
+				if ( ! site.previewUrl ) {
+					await waitForWowFunnelReady( { funnelSlug: PREVIEW_FUNNEL, siteIdentifier } );
+					if ( ! isCurrent() ) {
+						return;
+					}
 				}
 				// The theme goes on after the site is ready.
 				setStage( 'theme' );
-				const install = await waitForTryThemeInstall( site );
+				const install = await waitForTryThemeInstall( site, { shouldContinue: isCurrent } );
 				if ( ! isCurrent() ) {
 					return;
 				}
@@ -219,8 +180,15 @@ const TryThemeBuild: StepType< {
 					return;
 				}
 				setStage( 'opening' );
-				// Resolved only now: the address changes when the site becomes Atomic.
-				const siteSlug = await getTryThemeSiteSlug( site );
+				let url;
+				if ( site.previewUrl ) {
+					const guestUrl =
+						install === 'active' ? await getAnonymousTryThemeGuestUrl( site.siteId ) : null;
+					url = guestUrl ?? site.previewUrl;
+				} else {
+					// Resolved only now: the address changes when the site becomes Atomic.
+					url = dashboardLink( `/sites/${ await getTryThemeSiteSlug( site ) }` );
+				}
 				if ( ! isCurrent() ) {
 					return;
 				}
@@ -232,7 +200,7 @@ const TryThemeBuild: StepType< {
 					ms_to_ready: Date.now() - startedAt,
 				} );
 				forgetTryThemeSite();
-				browserLocation.replace( dashboardLink( `/sites/${ siteSlug }` ) );
+				browserLocation.replace( url );
 			} catch ( error ) {
 				if ( ! isCurrent() ) {
 					return;
