@@ -9,7 +9,7 @@
 ### Bug Fixes
 
 - Type declarations no longer import `@storybook/react`, which the stories' types pulled in.
-- `index.css` ends with a valid source map comment instead of a duplicated fragment.
+- `index.css` can no longer end with a duplicated source map fragment, which happened when its two builds wrote the file at the same time.
 
 ### Internal
 
