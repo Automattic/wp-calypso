@@ -1,10 +1,17 @@
 import { QueryClientProvider, QueryClient } from '@tanstack/react-query';
-import { http } from 'msw';
+import free from './fixtures/setup-free';
 import LaunchpadInternal from './launchpad-internal';
-import { launchpadResolver } from './msw/resolver';
+import { setRequester } from './wpcom-request';
 import type { Meta, StoryObj } from '@storybook/react';
 
 const queryClient = new QueryClient();
+
+const respondAfter = ( ms: number ) => () =>
+	setRequester( ( { path } ) =>
+		path?.includes( '/launchpad' )
+			? new Promise( ( resolve ) => setTimeout( () => resolve( free as never ), ms ) )
+			: Promise.reject( new Error( `No Storybook fixture for ${ path }` ) )
+	);
 
 const meta: Meta< typeof LaunchpadInternal > = {
 	title: 'Launchpad/LaunchpadInternal',
@@ -16,11 +23,7 @@ const meta: Meta< typeof LaunchpadInternal > = {
 			</QueryClientProvider>
 		),
 	],
-	parameters: {
-		msw: {
-			handlers: [ http.get( '/wpcom/v2/sites/*/launchpad', launchpadResolver ) ],
-		},
-	},
+	loaders: [ respondAfter( 300 ) ],
 	args: {
 		site: null,
 		siteSlug: 'example.wordpress.com',
@@ -38,11 +41,7 @@ const meta: Meta< typeof LaunchpadInternal > = {
 type Story = StoryObj< typeof meta >;
 export const Default: Story = {};
 export const Loading: Story = {
-	parameters: {
-		msw: {
-			delay: 1000,
-		},
-	},
+	loaders: [ respondAfter( 1000 ) ],
 };
 
 export default meta;

@@ -407,9 +407,6 @@
 		"esbuild": {
 			"built": false
 		},
-		"msw": {
-			"built": false
-		},
 		"unrs-resolver": {
 			"built": false
 		}
