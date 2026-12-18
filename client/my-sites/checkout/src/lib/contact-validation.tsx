@@ -13,7 +13,6 @@ import {
 } from '@automattic/calypso-products';
 import { getContactDetailsType } from '@automattic/wpcom-checkout';
 import debugFactory from 'debug';
-import emailValidator from 'email-validator';
 import { useTranslate } from 'i18n-calypso';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { getLocaleSlug } from 'calypso/lib/i18n-utils';
@@ -109,11 +108,12 @@ export async function validateLoggedOutEmailOnBlur(
 	applyDomainContactValidationResults: ( results: ManagedContactDetailsErrors ) => void,
 	getCheckoutUrl: () => string
 ): Promise< void > {
-	const trimmedEmail = email.trim();
-	if ( ! trimmedEmail ) {
+	if ( ! email.trim() ) {
 		return;
 	}
-	if ( ! emailValidator.validate( trimmedEmail ) ) {
+	// The server says what's wrong with an address that has an "@"; one
+	// without can't be an address, so it's not worth asking.
+	if ( ! email.includes( '@' ) ) {
 		applyDomainContactValidationResults( {
 			email: [ translate( 'Please enter a valid email address.' ) ],
 		} );

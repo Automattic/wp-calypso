@@ -4,6 +4,7 @@
 import { getEmptyResponseCart } from '@automattic/shopping-cart';
 import { render, renderHook, screen } from '@testing-library/react';
 import { useTranslate } from 'i18n-calypso';
+import nock from 'nock';
 import { vi } from 'vitest';
 import { validateContactDetails, validateLoggedOutEmailOnBlur } from '../lib/contact-validation';
 import { mockUserSignupValidationEndpoint } from './util';
@@ -53,7 +54,7 @@ describe( 'the sign-in link for an email that has an account', () => {
 describe( 'checking the email when the field loses focus', () => {
 	const translate = () => renderHook( () => useTranslate() ).result.current;
 
-	it.each( [ 'buyer', 'buyer@', 'buyer@example', 'buyer @example.com' ] )(
+	it.each( [ 'buyer', 'buyer.example.com' ] )(
 		'says %s is not an email address without asking the server',
 		async ( email ) => {
 			const apply = vi.fn();
@@ -63,6 +64,15 @@ describe( 'checking the email when the field loses focus', () => {
 			} );
 		}
 	);
+
+	it( 'leaves an address with an "@" to the server', async () => {
+		nock.cleanAll();
+		const endpoint = mockUserSignupValidationEndpoint( () => [ 200, { success: true } ] );
+		const apply = vi.fn();
+		await validateLoggedOutEmailOnBlur( 'buyer@example', translate(), apply, () => '' );
+		expect( endpoint ).toHaveBeenCalled();
+		expect( apply ).not.toHaveBeenCalled();
+	} );
 
 	it( 'says nothing about an empty field', async () => {
 		const apply = vi.fn();
