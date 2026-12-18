@@ -10,17 +10,6 @@
 
 .earnings_breakdown {
 	padding: 0;
-
-	ul.module-header-actions .toggle-info {
-		display: inline-block;
-	}
-
-	&.is-showing-info {
-		ul.module-header-actions .toggle-info::after,
-		.module-content-text-info {
-			display: inline-block;
-		}
-	}
 }
 
 .ads__earnings-breakdown-list {
@@ -78,17 +67,6 @@
 .payments_history,
 .earnings_history {
 	padding: 0;
-
-	ul.module-header-actions .toggle-info {
-		display: inline-block;
-	}
-
-	&.is-showing-info {
-		ul.module-header-actions .toggle-info::after,
-		.module-content-text-info {
-			display: inline-block;
-		}
-	}
 
 	table {
 		@include breakpoint-deprecated( "<480px" ) {
