@@ -6,7 +6,7 @@ import {
 import { __ } from '@wordpress/i18n';
 import { useState } from 'react';
 import LayoutBanner from 'calypso/a8c-for-agencies/components/layout/banner';
-import { isOnNewAgencyDashboard } from 'calypso/dashboard/agency/lib/dashboard-opt-in';
+import { isOnNewAgencyDashboard } from 'calypso/dashboard/agency/dashboard-opt-in/utils';
 import { buildDashboardLink } from 'calypso/dashboard/app/routing';
 import { useDispatch, useSelector } from 'calypso/state';
 import { getActiveAgency } from 'calypso/state/a8c-for-agencies/agency/selectors';

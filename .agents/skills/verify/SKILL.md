@@ -19,6 +19,7 @@ Prove the change works with evidence, not by reading the code. Pick the checks t
 
 - If `yarn typecheck-client` reports errors your change doesn't explain, e.g. after you pulled `trunk`, the package types may be stale: run `yarn typecheck`.
 - If a package has no `dist/` yet, build it first: `cd packages/<name> && yarn build`.
+- With less than 8 GB of memory, e.g. in a small sandbox, skip `yarn typecheck-client` and `yarn typecheck`. Check with `node -p "os.totalmem() / 2 ** 30"`, and say in the PR that you left the type check to CI.
 - Apps have existing errors, so compare the files you changed with `trunk`. `yarn typecheck-apps` skips the apps CI doesn't check yet, which today is all of them.
 
 **Lint** only the files you changed: `yarn eslint <files>`, `yarn stylelint <files>` for styles.

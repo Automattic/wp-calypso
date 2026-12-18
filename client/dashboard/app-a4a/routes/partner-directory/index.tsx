@@ -1,7 +1,7 @@
 import { activeAgencyQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import PartnerDirectoryDashboardContent from '../../../agency/partner-directory/dashboard-content';
-import PartnerDirectoryPage from '../../../agency/partner-directory/partner-directory-page';
+import PartnerDirectoryDashboardContent from '../../../agency/partner-directory/components/dashboard-content';
+import PartnerDirectoryPage from '../../../agency/partner-directory/components/partner-directory-page';
 import {
 	PARTNER_DIRECTORY_DETAILS_ROUTE,
 	PARTNER_DIRECTORY_EXPERTISE_ROUTE,

@@ -1,9 +1,12 @@
 import { useNavigate } from '@tanstack/react-router';
 import { __, sprintf } from '@wordpress/i18n';
 import { useState } from 'react';
-import { ApprovalGate, useIsApprovalGated } from '../../../../../agency/approval-gate';
-import { useWooPaymentsSiteSetup } from '../../../../../agency/earn/woopayments/hooks/use-woopayments-site-setup';
-import SetupSteps from '../../../../../agency/earn/woopayments/setup/setup-steps';
+import {
+	ApprovalGate,
+	useIsApprovalGated,
+} from '../../../../../agency/approval/components/approval-gate';
+import SetupSteps from '../../../../../agency/woopayments/components/setup-steps';
+import { useWooPaymentsSiteSetup } from '../../../../../agency/woopayments/hooks/use-woopayments-site-setup';
 import { useAnalytics } from '../../../../../app/analytics';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';

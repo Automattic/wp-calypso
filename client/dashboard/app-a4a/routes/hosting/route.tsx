@@ -9,11 +9,11 @@ import {
 } from '@automattic/api-queries';
 import { createRoute, createLazyRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
-import { pressableLicensesQuery } from '../../../agency/marketplace/hosting/lib/pressable-products';
-import { agencyLicensesQuery } from '../../../agency/marketplace/lib/wpcom-hosting';
-import { MARKETPLACE_HOSTING_REFER_SEGMENTS } from '../../../agency/marketplace/paths';
+import { agencyLicensesQuery } from '../../../agency/hosting/utils/wpcom-hosting';
+import { pressableLicensesQuery } from '../../../agency/pressable/utils/products';
+import { MARKETPLACE_HOSTING_REFER_SEGMENTS } from '../../../agency/utils/marketplace-paths';
 import { agencyRoute } from '../route';
-import type { HostingSection, ReferHostingType } from '../../../agency/marketplace/paths';
+import type { HostingSection, ReferHostingType } from '../../../agency/utils/marketplace-paths';
 
 // `/hosting` – hosting plans an agency can buy or refer. Each host
 // has its own URL, as in the classic dashboard, so the section survives a refresh.
@@ -110,7 +110,7 @@ const createReferHostingRoute = ( type: ReferHostingType, title: () => string ) 
 		path: MARKETPLACE_HOSTING_REFER_SEGMENTS[ type ],
 		loader: () => queryClient.ensureQueryData( wooCountryRegionsQuery() ),
 	} ).lazy( () =>
-		import( '../../../agency/marketplace/refer-hosting' ).then( ( d ) =>
+		import( '../../../agency/refer-hosting/components/refer-hosting-form' ).then( ( d ) =>
 			createLazyRoute( `hosting-${ MARKETPLACE_HOSTING_REFER_SEGMENTS[ type ] }` )( {
 				component: () => <d.default type={ type } />,
 			} )

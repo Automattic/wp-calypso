@@ -1,8 +1,8 @@
 import { useNavigate } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
-import McpOverview from '../../../../agency/resources/mcp/overview-content';
-import { useMcpSettings } from '../../../../agency/resources/mcp/use-mcp-settings';
-import { useRecordMcpTracksEvent } from '../../../../agency/resources/mcp/use-record-mcp-tracks-event';
+import McpOverview from '../../../../agency/mcp/components/overview-content';
+import { useMcpSettings } from '../../../../agency/mcp/hooks/use-mcp-settings';
+import { useRecordMcpTracksEvent } from '../../../../agency/mcp/hooks/use-record-mcp-tracks-event';
 import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
 

@@ -10,10 +10,6 @@ import nock from 'nock';
 import { vi } from 'vitest';
 import PartnerDirectoryLeadMatchingPreferencesScreen from '..';
 import {
-	getEmptyLeadMatchingFormData,
-	getLeadMatchingProfile,
-} from '../../../../../../agency/partner-directory/lead-matching/form-data';
-import {
 	API,
 	completeProfile,
 	mockAgency,
@@ -21,7 +17,11 @@ import {
 	mockLeadMatchingSave,
 	mockProfileSave,
 	mockSmsCountryCodes,
-} from '../../../../../../agency/partner-directory/lead-matching/test/fixtures';
+} from '../../../../../../agency/lead-matching/test/fixtures';
+import {
+	getEmptyLeadMatchingFormData,
+	getLeadMatchingProfile,
+} from '../../../../../../agency/lead-matching/utils/form-data';
 import { render, queryClient } from '../../../../../../test-utils';
 import type { AgencyLeadMatchingProfile, AgencyLeadMatchingResponse } from '@automattic/api-core';
 

@@ -99,16 +99,20 @@ test( 'confirms a migration that just finished, with a link to connect its domai
 	const { queryClient: client } = render( <Harness site={ completedSite( { hoursAgo: 1 } ) } /> );
 
 	await waitFor( () => expect( screen.getByText( 'Your site is ready' ) ).toBeInTheDocument() );
-	expect( screen.getByText( 'Connect example.com so visitors land here.' ) ).toBeVisible();
+	expect(
+		screen.getByText(
+			'We’ve copied over example.com. Connect your domain name so visitors find the new site.'
+		)
+	).toBeVisible();
 	await waitForDomains( client );
 	expect( getConnectLink() ).toContain( '/setup/domain/use-my-domain' );
 	expect( getConnectLink() ).toContain( 'initialQuery=example.com' );
 	expect( getConnectLink() ).toContain( 'step=transfer-or-connect' );
 } );
 
-test( 'asks the owner of a preview to choose a plan before connecting its domain', async () => {
-	mockPreferences();
-	const expiresAt = now + 6.5 * 24 * HOUR_IN_SECONDS;
+test( 'confirms the copy on a preview, leaving the next steps to its Overview, until dismissed', async () => {
+	const user = userEvent.setup();
+	const scope = mockPreferences();
 	nock( 'https://public-api.wordpress.com' )
 		.get( '/wpcom/v2/wow-funnel/pending' )
 		.reply( 200, {
@@ -117,8 +121,7 @@ test( 'asks the owner of a preview to choose a plan before connecting its domain
 				{
 					blog_id: siteId,
 					site_slug: 'example.wpcomstaging.com',
-					share_url: 'https://example.wpcomstaging.com/?share=abc',
-					expires_at: expiresAt,
+					expires_at: now + 6.5 * 24 * HOUR_IN_SECONDS,
 				},
 			],
 		} );
@@ -129,59 +132,14 @@ test( 'asks the owner of a preview to choose a plan before connecting its domain
 	} as Site;
 	render( <Harness site={ site } /> );
 
-	expect(
-		await screen.findByText( 'Your site preview is ready, only you can see it.' )
-	).toBeVisible();
-	expect(
-		screen.getByText( /This preview site will be deleted in 7 days without a purchased plan\./ )
-	).toBeVisible();
-	expect( screen.getByRole( 'link', { name: 'Choose a plan' } ) ).toHaveAttribute(
-		'href',
-		expect.stringMatching(
-			/\/setup\/plan-upgrade\/plans\?siteSlug=example\.wpcomstaging\.com&hide_free_plan=1&hide_enterprise_plan=1/
-		)
-	);
-	expect( screen.getByRole( 'link', { name: 'Choose a plan' } ) ).toHaveAttribute(
-		'href',
-		expect.stringContaining( encodeURIComponent( '/sites/example.wpcomstaging.com' ) )
-	);
+	expect( await screen.findByText( 'Copy complete' ) ).toBeVisible();
+	expect( screen.getByText( 'We’ve copied example.com to this new preview site.' ) ).toBeVisible();
 	expect( screen.queryByText( 'Your site is ready' ) ).not.toBeInTheDocument();
-	expect( screen.getByRole( 'link', { name: /View site/ } ) ).toHaveAttribute(
-		'href',
-		'https://example.wpcomstaging.com/?share=abc'
-	);
-	expect( screen.queryByRole( 'button', { name: 'Dismiss' } ) ).not.toBeInTheDocument();
-} );
+	expect( screen.queryByRole( 'link' ) ).not.toBeInTheDocument();
 
-test( 'tells the owner of a preview with hours left that it goes in less than a day', async () => {
-	mockPreferences();
-	nock( 'https://public-api.wordpress.com' )
-		.get( '/wpcom/v2/wow-funnel/pending' )
-		.reply( 200, {
-			pending: false,
-			preview_sites: [
-				{
-					blog_id: siteId,
-					site_slug: 'example.wpcomstaging.com',
-					expires_at: now + 5 * HOUR_IN_SECONDS,
-				},
-			],
-		} );
-	render(
-		<Harness
-			site={
-				{
-					...completedSite( { hoursAgo: 1 } ),
-					is_wpcom_atomic: true,
-					plan: { is_free: true },
-				} as Site
-			}
-		/>
-	);
-
-	expect(
-		await screen.findByText( /will be deleted in less than a day unless a plan is purchased\./ )
-	).toBeVisible();
+	await user.click( screen.getByRole( 'button', { name: 'Dismiss' } ) );
+	expect( screen.queryByText( 'Copy complete' ) ).not.toBeInTheDocument();
+	await waitFor( () => expect( scope.isDone() ).toBe( true ) );
 } );
 
 test( 'links to the connection setup once the domain is on the site', async () => {
@@ -217,6 +175,7 @@ test( 'confirms a migration that just finished even when its domain is already p
 	render( <Harness site={ completedSite( { hoursAgo: 1, url: 'https://example.com' } ) } /> );
 
 	await waitFor( () => expect( screen.getByText( 'Your site is ready' ) ).toBeInTheDocument() );
+	expect( screen.getByText( 'We’ve copied over example.com.' ) ).toBeVisible();
 	expect( screen.queryByRole( 'link', { name: /Connect/ } ) ).not.toBeInTheDocument();
 } );
 
@@ -289,4 +248,37 @@ test( 'asks for the migration survey once per migration, even on a later visit',
 	render( <Harness site={ completedSite( { hoursAgo: 0.5 } ) } /> );
 	await waitFor( () => expect( screen.getByText( 'Your site is ready' ) ).toBeVisible() );
 	expect( invokeEvent ).toHaveBeenCalledTimes( 2 );
+} );
+
+test( 'confirms a static site import, offering a domain when its source has none to connect', async () => {
+	const invokeEvent = vi.fn();
+	Object.assign( window, { _sva: { invokeEvent } } );
+
+	mockPreferences();
+	const site = completedSite( { hoursAgo: 1 } );
+	render(
+		<Harness
+			site={
+				{
+					...site,
+					site_migration: {
+						...site.site_migration,
+						type: 'static-import',
+						source_domain: 'example.wixsite.com',
+						source_domain_connectable: false,
+					},
+				} as Site
+			}
+		/>
+	);
+
+	await waitFor( () => expect( screen.getByText( 'Your site is ready' ) ).toBeVisible() );
+	expect(
+		screen.getByText(
+			'We’ve copied over example.wixsite.com. Choose a domain name so visitors can find this new site.'
+		)
+	).toBeVisible();
+	expect( screen.getByRole( 'link', { name: 'Get a domain' } ) ).toBeVisible();
+	// The survey asks about WordPress migrations.
+	expect( invokeEvent ).not.toHaveBeenCalled();
 } );

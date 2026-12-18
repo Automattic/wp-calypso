@@ -1,11 +1,11 @@
 import { Button, Card } from '@automattic/components';
-import { capitalize } from '@automattic/js-utils';
 import { Spinner } from '@wordpress/components';
 import { localize } from 'i18n-calypso';
 import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import AppleIcon from 'calypso/components/social-icons/apple';
+import ChatGPTIcon from 'calypso/components/social-icons/chatgpt';
 import GoogleIcon from 'calypso/components/social-icons/google';
 import SocialLogo from 'calypso/components/social-logo';
 import { recordTracksEventWithClientId as recordTracksEvent } from 'calypso/state/analytics/actions';
@@ -16,12 +16,14 @@ import {
 	getSocialAccountLinkService,
 	getRedirectToSanitized,
 } from 'calypso/state/login/selectors';
+import { clearStoredClaudeConnectorRedirect } from './utils/claude-connector';
 import {
-	clearStoredClaudeConnectorRedirect,
-	getClaudeConnectorFallbackRedirect,
-} from './utils/claude-connector';
-import { isFocusedSocialLinkingService } from './utils/focused-social-linking';
+	getSocialServiceLabel,
+	isAutoConnectSocialLinkingService,
+	isSocialGrantInvalidError,
+} from './utils/focused-social-linking';
 import { clearPendingSocialLink } from './utils/pending-social-link';
+import { getSocialLinkFallbackRedirect } from './utils/social-link-redirect';
 
 import './social-connect-prompt.scss';
 
@@ -36,11 +38,11 @@ class SocialConnectPrompt extends Component {
 	};
 
 	// The account owner already proved it on the focused link screen (code, password or second
-	// factor), so asking them to click "Connect" again adds nothing.
+	// factor), so asking them to click "Connect" again adds nothing. ChatGPT still asks.
 	state = {
 		isAutoConnecting: Boolean(
 			this.props.linkingSocialAuthInfo &&
-			isFocusedSocialLinkingService( this.props.linkingSocialService )
+			isAutoConnectSocialLinkingService( this.props.linkingSocialService )
 		),
 	};
 
@@ -64,10 +66,7 @@ class SocialConnectPrompt extends Component {
 	connect( { isAutomatic = false } = {} ) {
 		const { linkingSocialAuthInfo, linkingSocialService, onSuccess, redirectTo } = this.props;
 
-		const effectiveRedirectTo = getClaudeConnectorFallbackRedirect(
-			redirectTo,
-			linkingSocialService
-		);
+		const effectiveRedirectTo = getSocialLinkFallbackRedirect( redirectTo, linkingSocialService );
 
 		return this.props.connectSocialUser( linkingSocialAuthInfo, effectiveRedirectTo ).then(
 			() => {
@@ -86,13 +85,14 @@ class SocialConnectPrompt extends Component {
 			( error ) => {
 				// The server no longer holds the grant, or won't link it into this account: retrying
 				// can't succeed, so a later page load shouldn't bring the link back either.
-				if ( error?.code === 'claude_grant_invalid' ) {
+				if ( isSocialGrantInvalidError( error?.code ) ) {
 					clearPendingSocialLink();
 				}
 				this.props.recordTracksEvent( 'calypso_login_social_connect_failure', {
 					social_account_type: linkingSocialService,
 					error_code: error.code,
-					error_message: error.message,
+					// The ChatGPT server message is neutral, but keep it out of analytics regardless.
+					...( linkingSocialService !== 'chatgpt' && { error_message: error.message } ),
 					...( isAutomatic && { is_automatic: true } ),
 				} );
 				return false;
@@ -116,7 +116,7 @@ class SocialConnectPrompt extends Component {
 						<Spinner />
 						<span>
 							{ this.props.translate( 'Connecting your %(service)s account…', {
-								args: { service: capitalize( this.props.linkingSocialService ) },
+								args: { service: getSocialServiceLabel( this.props.linkingSocialService ) },
 							} ) }
 						</span>
 					</div>
@@ -132,6 +132,9 @@ class SocialConnectPrompt extends Component {
 					) }
 					{ this.props.linkingSocialService === 'apple' && (
 						<AppleIcon className="login__social-connect-prompt-logo is-apple" />
+					) }
+					{ this.props.linkingSocialService === 'chatgpt' && (
+						<ChatGPTIcon className="login__social-connect-prompt-logo is-chatgpt" />
 					) }
 					<svg
 						className="login__social-connect-prompt-dots"
@@ -158,7 +161,7 @@ class SocialConnectPrompt extends Component {
 									'You will be able to use %(service)s to log in to WordPress.com.',
 								{
 									args: {
-										service: capitalize( this.props.linkingSocialService ),
+										service: getSocialServiceLabel( this.props.linkingSocialService ),
 										email: this.props.linkingSocialEmail,
 									},
 									comment:
@@ -170,7 +173,7 @@ class SocialConnectPrompt extends Component {
 									'You will be able to use %(service)s to log in to WordPress.com.',
 								{
 									args: {
-										service: capitalize( this.props.linkingSocialService ),
+										service: getSocialServiceLabel( this.props.linkingSocialService ),
 									},
 								}
 							) }

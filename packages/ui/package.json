@@ -64,7 +64,7 @@
 		"@testing-library/jest-dom": "^8.0.0",
 		"@testing-library/react": "^16.3.3",
 		"@testing-library/user-event": "^14.6.15",
-		"@typescript/native": "npm:typescript@^7.0.2",
+		"@typescript/native": "npm:typescript@^7.1.2",
 		"esbuild": "^0.28.2",
 		"esbuild-sass-plugin": "^3.7.0",
 		"jsdom": "^26.1.0",
@@ -76,14 +76,13 @@
 		"storybook": "^11.0.4",
 		"stylelint": "^17.16.0",
 		"stylelint-plugin-logical-css": "^2.1.1",
-		"tsup": "^9.0.0",
 		"typescript": "npm:@typescript/typescript6@^6.0.2",
 		"vite": "^8.3.8",
 		"vitest": "^5.1.2"
 	},
 	"scripts": {
 		"clean": "rm -rf dist",
-		"build": "yarn clean && tsup",
+		"build": "yarn clean && tsc -p tsconfig.build.json && node bin/build.mjs",
 		"prepack": "yarn build",
 		"storybook:start": "storybook dev -p 56851 --open"
 	}

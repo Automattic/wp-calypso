@@ -7,7 +7,7 @@ import { renderHook } from '@testing-library/react';
 import { type MockedFunction, vi } from 'vitest';
 import useFetchAllLicenses from 'calypso/a8c-for-agencies/data/purchases/use-fetch-all-licenses';
 import useFetchSitesWithPlugins from 'calypso/a8c-for-agencies/data/sites/use-fetch-sites-with-plugins';
-import useFetchTaggedSitesForMigration from 'calypso/dashboard/agency/earn/migrations/hooks/use-fetch-tagged-sites-for-migration';
+import useFetchTaggedSitesForMigration from 'calypso/dashboard/agency/migration-commissions/hooks/use-fetch-tagged-sites-for-migration';
 import useHasCommissionActivity from '../use-has-commission-activity';
 
 vi.mock( '@tanstack/react-query', async () => ( {
@@ -19,7 +19,9 @@ vi.mock( '@tanstack/react-query', async () => ( {
 vi.mock( 'calypso/state', () => ( {
 	useSelector: vi.fn( () => 1 ),
 } ) );
-vi.mock( 'calypso/dashboard/agency/earn/migrations/hooks/use-fetch-tagged-sites-for-migration' );
+vi.mock(
+	'calypso/dashboard/agency/migration-commissions/hooks/use-fetch-tagged-sites-for-migration'
+);
 vi.mock( 'calypso/a8c-for-agencies/data/purchases/use-fetch-all-licenses' );
 vi.mock( 'calypso/a8c-for-agencies/data/sites/use-fetch-sites-with-plugins' );
 

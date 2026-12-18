@@ -8,7 +8,7 @@ import {
 import PartnerDirectoryExpertiseContent, {
 	getApplicationSubmitFailedMessage,
 	getApplicationSubmittedMessage,
-} from 'calypso/dashboard/agency/partner-directory/expertise/expertise-content';
+} from 'calypso/dashboard/agency/partner-directory/components/expertise-form';
 import { useDispatch } from 'calypso/state';
 import { errorNotice, successNotice } from 'calypso/state/notices/actions';
 import { PARTNER_DIRECTORY_DASHBOARD_SLUG } from '../constants';

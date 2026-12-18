@@ -13,6 +13,7 @@ import {
 	isPreviewBuildStarted,
 	requestBuildWowSite,
 	requestPreviewBuild,
+	requestStarterBuild,
 } from '../build-wow';
 
 vi.mock( '@automattic/calypso-config', () => ( {
@@ -207,6 +208,33 @@ describe( 'build-wow utilities', () => {
 			await requestBuildWowSite( '123', 'spec-1' );
 
 			expect( post.mock.calls[ 0 ][ 1 ] ).toEqual( { spec_id: 'spec-1' } );
+		} );
+	} );
+
+	describe( 'requestStarterBuild', () => {
+		const post = wpcom.req.post as Mock;
+
+		beforeEach( () => {
+			post.mockReset();
+			post.mockResolvedValue( {} );
+		} );
+
+		it( 'asks for new images on every starter build', async () => {
+			await requestStarterBuild( {
+				starter: 'bakery',
+				answers: [ { title: 'Site name', answer: 'Crumbs' } ],
+				prompt: '',
+				siteId: null,
+			} );
+
+			expect( post ).toHaveBeenCalledWith(
+				{ path: '/big-sky/starter-build', apiNamespace: 'wpcom/v2' },
+				{
+					starter: 'bakery',
+					answers: [ { title: 'Site name', answer: 'Crumbs' } ],
+					images: true,
+				}
+			);
 		} );
 	} );
 

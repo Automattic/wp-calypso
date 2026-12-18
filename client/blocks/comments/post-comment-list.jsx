@@ -269,6 +269,7 @@ class PostCommentList extends Component {
 				onCommentSubmit={ this.onCommentSubmit }
 				depth={ 0 }
 				maxDepth={ this.props.maxDepth }
+				disableRepliesAtMaxDepth={ this.props.preview }
 				showNestingReplyArrow={ this.props.showNestingReplyArrow }
 				shouldHighlightNew={ this.props.shouldHighlightNew }
 				highlightedCommentIds={ this.props.highlightedCommentIds }

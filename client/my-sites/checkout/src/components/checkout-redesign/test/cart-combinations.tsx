@@ -574,3 +574,31 @@ describe( 'The domain search in the cart cards', () => {
 		}
 	);
 } );
+
+describe( 'Cart cards with domains and no plan', () => {
+	beforeEach( () => {
+		host.cartKey = 'no-site';
+		host.variant = 'single_page_signup_domains';
+	} );
+
+	afterEach( () => {
+		host.cartKey = 13579;
+		host.variant = 'control';
+	} );
+
+	it.each( [
+		[ [ domainProduct ], 'Your domain' ],
+		[ [ domainProduct, { ...domainProduct, meta: 'bar.cash' } ], 'Your domains' ],
+	] )( 'lists them with the search and never mentions a plan', async ( products, heading ) => {
+		renderCards( products );
+
+		expect( await screen.findByRole( 'heading', { name: heading } ) ).toBeVisible();
+		for ( const { meta } of products ) {
+			const item = await itemOf( meta );
+			expect( within( item ).getByText( /Renews at/ ) ).toBeVisible();
+			expect( within( item ).getByRole( 'button', { name: /Remove/ } ) ).toBeVisible();
+		}
+		expect( screen.getByText( 'Domain search for no site' ) ).toBeVisible();
+		expect( screen.queryByText( /plan|optional/i ) ).not.toBeInTheDocument();
+	} );
+} );

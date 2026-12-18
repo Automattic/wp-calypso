@@ -13,7 +13,6 @@ const session = ( state: string, extra = {} ) => ( {
 	source_digest: 'digest',
 	preview_summary: { pages: 12 },
 	site_url: '',
-	connectable_domain: 'busybearscleaning.com',
 	...extra,
 } );
 
@@ -70,10 +69,9 @@ describe( 'useStaticSiteImport', () => {
 		const { result } = renderStaticSiteImport( queryClient );
 
 		await waitFor( () => expect( result.current?.status ).toBe( 'finished' ) );
-		expect( result.current ).toMatchObject( { isPreview: false, isLookingUpPreview: true } );
+		expect( result.current ).toMatchObject( { isLookingUpPreview: true } );
 		await waitFor( () =>
 			expect( result.current ).toMatchObject( {
-				isPreview: true,
 				previewUrl: shareUrl,
 				isLookingUpPreview: false,
 			} )

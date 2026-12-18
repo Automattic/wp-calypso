@@ -93,7 +93,7 @@
 		"@testing-library/user-event": "^14.6.15",
 		"@types/react": "^18.3.32",
 		"@types/react-dom": "^18.3.7",
-		"@typescript/native": "npm:typescript@^7.0.2",
+		"@typescript/native": "npm:typescript@^7.1.2",
 		"@wordpress/base-styles": "catalog:",
 		"oxc-parser": "^0.162.0",
 		"react": "^18.3.1",

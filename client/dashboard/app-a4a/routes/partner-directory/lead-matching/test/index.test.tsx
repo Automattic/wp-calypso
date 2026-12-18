@@ -7,7 +7,7 @@ import {
 	completeProfile,
 	mockAgency,
 	mockLeadMatching,
-} from '../../../../../agency/partner-directory/lead-matching/test/fixtures';
+} from '../../../../../agency/lead-matching/test/fixtures';
 import { render } from '../../../../../test-utils';
 
 describe( '<PartnerDirectoryLeadMatchingScreen>', () => {

@@ -9,43 +9,40 @@ import { useViewportMatch } from '@wordpress/compose';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useMemo } from 'react';
+import { isAgencyApproved } from '../../../agency/approval/utils';
 import { AgencyNotices } from '../../../agency/components/agency-notices';
-import PressableUsageLimitNotice, {
-	usePressableUsageLimit,
-} from '../../../agency/components/pressable-usage-limit-notice';
-import HostCards from '../../../agency/marketplace/hosting/host-cards';
-import { getHost } from '../../../agency/marketplace/hosting/hosts';
-import { getPressablePlanName } from '../../../agency/marketplace/hosting/lib/pressable-plans';
-import { getEffectivePressableOwnership } from '../../../agency/marketplace/hosting/lib/pressable-products';
-import PressableSection from '../../../agency/marketplace/hosting/pressable-section';
-import VipSection from '../../../agency/marketplace/hosting/vip-section';
-import WpcomSection from '../../../agency/marketplace/hosting/wpcom-section';
-import { isAgencyApproved } from '../../../agency/marketplace/is-agency-approved';
+import HostCards from '../../../agency/hosting/components/host-cards';
+import PressableSection from '../../../agency/hosting/components/pressable-section';
+import VipSection from '../../../agency/hosting/components/vip-section';
+import WpcomSection from '../../../agency/hosting/components/wpcom-section';
+import { getHost } from '../../../agency/hosting/utils/hosts';
 import {
 	WPCOM_BUSINESS_PLAN_SLUG,
 	getWpcomPlans,
-} from '../../../agency/marketplace/lib/wpcom-hosting';
-import MarketplacePromos from '../../../agency/marketplace/marketplace-promos';
-import CartMenu from '../../../agency/marketplace/products/cart-menu';
-import {
-	useCartOpen,
-	useShoppingCart,
-} from '../../../agency/marketplace/products/use-shopping-cart';
-import ReferralModeBand from '../../../agency/marketplace/referral-mode-band';
-import ReferralToggle from '../../../agency/marketplace/referral-toggle';
-import TermPricingToggle from '../../../agency/marketplace/term-pricing-toggle';
-import { useAgencyPressablePlan } from '../../../agency/marketplace/use-agency-pressable-plan';
-import { useMarketplaceType } from '../../../agency/marketplace/use-marketplace-type';
-import { useOwnedWpcomSites } from '../../../agency/marketplace/use-owned-wpcom-sites';
-import { useTermPricing } from '../../../agency/marketplace/use-term-pricing';
+} from '../../../agency/hosting/utils/wpcom-hosting';
+import PressableUsageLimitNotice, {
+	usePressableUsageLimit,
+} from '../../../agency/pressable/components/pressable-usage-limit-notice';
+import { useAgencyPressablePlan } from '../../../agency/pressable/hooks/use-agency-pressable-plan';
+import { getPressablePlanName } from '../../../agency/pressable/utils/plans';
+import { getEffectivePressableOwnership } from '../../../agency/pressable/utils/products';
+import CartMenu from '../../../agency/products/components/cart-menu';
+import MarketplacePromos from '../../../agency/products/components/marketplace-promos';
+import { useCartOpen, useShoppingCart } from '../../../agency/products/hooks/use-shopping-cart';
+import ReferralModeBand from '../../../agency/referral-mode/components/referral-mode-band';
+import ReferralToggle from '../../../agency/referral-mode/components/referral-toggle';
+import { useMarketplaceType } from '../../../agency/referral-mode/hooks/use-marketplace-type';
+import { useOwnedWpcomSites } from '../../../agency/sites/hooks/use-owned-wpcom-sites';
+import TermPricingToggle from '../../../agency/term-pricing/components/term-pricing-toggle';
+import { useTermPricing } from '../../../agency/term-pricing/hooks/use-term-pricing';
 import { useAnalytics } from '../../../app/analytics';
 import Breadcrumbs from '../../../app/breadcrumbs';
 import { PageHeader } from '../../../components/page-header';
 import PageLayout from '../../../components/page-layout';
-import type { HostingSection } from '../../../agency/marketplace/paths';
+import type { HostingSection } from '../../../agency/utils/marketplace-paths';
 import type { AgencyAnnouncementLogo, AgencyProduct } from '@automattic/api-core';
 
-import '../../../agency/marketplace/hosting/style.scss';
+import '../../../agency/hosting/style.scss';
 
 // The promos each page shows: both hosts on `/hosting`, and only its own on a host's page.
 const PROMO_LOGOS: Record< HostingSection | 'all', readonly AgencyAnnouncementLogo[] > = {

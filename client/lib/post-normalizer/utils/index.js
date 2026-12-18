@@ -3,7 +3,10 @@ export { domForHtml, fragmentForHtml } from 'calypso/lib/post-normalizer/utils/d
 export { externalLinkParagraph } from 'calypso/lib/post-normalizer/utils/external-link-paragraph';
 export { iframeIsAllowed } from 'calypso/lib/post-normalizer/utils/iframe-is-allowed';
 export { isCandidateForCanonicalImage } from 'calypso/lib/post-normalizer/utils/is-candidate-for-canonical-image';
-export { isFeaturedImageInContent } from 'calypso/lib/post-normalizer/utils/is-featured-image-in-content';
+export {
+	isFeaturedImageInContent,
+	isSameImage,
+} from 'calypso/lib/post-normalizer/utils/is-featured-image-in-content';
 export { isPhotonHost } from 'calypso/lib/post-normalizer/utils/is-photon-host';
 export { isUrlLikelyAnImage } from 'calypso/lib/post-normalizer/utils/is-url-likely-an-image';
 export { makeImageURLSafe } from 'calypso/lib/post-normalizer/utils/make-image-url-safe';

@@ -14,9 +14,9 @@ import {
 	getConnectionErrorMessage,
 	getDownloadErrorMessage,
 	getExtensionsErrorMessage,
-} from '../../../../../agency/marketplace/purchases/crm-downloads/errors';
-import { getExtensionDescription } from '../../../../../agency/marketplace/purchases/crm-downloads/extension-descriptions';
-import { isJetpackCrmLicenseKey } from '../../../../../agency/marketplace/purchases/license-status';
+} from '../../../../../agency/licenses/utils/crm-downloads-errors';
+import { getExtensionDescription } from '../../../../../agency/licenses/utils/crm-extension-descriptions';
+import { isJetpackCrmLicenseKey } from '../../../../../agency/licenses/utils/license-status';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
 import { ActionList } from '../../../../../components/action-list';
 import { Card, CardBody } from '../../../../../components/card';

@@ -69,6 +69,11 @@
 	inset-inline-start: 0;
 }
 
+.preview-site-overview__window-link {
+	position: absolute;
+	inset: 0;
+}
+
 // The cards under the hero: each fills its grid cell, with its words centered beside its picture,
 // and the picture moves under the words when the card is too narrow for both.
 .preview-site-overview__cards {
@@ -121,9 +126,13 @@
 		var( --wpds-color-background-surface-neutral-strong )
 	);
 
-	// The Callout stretches a lone image over its slot; this logo keeps its own size.
-	img {
+	// The Callout stretches a lone image over its slot with a rule as specific as a class and an
+	// element, so this logo needs more than that to keep its own size whichever stylesheet loads last.
+	.preview-site-overview__avatar img {
 		position: static;
+		width: 18px;
+		height: 18px;
+		object-fit: contain;
 	}
 }
 
@@ -168,12 +177,6 @@
 	border-radius: $radius-round;
 	background: var( --wpds-color-background-surface-neutral-strong );
 	animation: preview-site-overview-swap 0.3s ease-out;
-
-	img {
-		width: 18px;
-		height: 18px;
-		object-fit: contain;
-	}
 
 	@media ( prefers-reduced-motion: reduce ) {
 		animation: none;

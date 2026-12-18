@@ -47,6 +47,8 @@ export interface AccountLeak {
 	blogs?: string[];
 	/** The error that caused the leak; reduced to its message in the marker. */
 	error?: unknown;
+	/** Set when cancelling the Atomic plan failed, so the site is not being removed. */
+	cancelError?: unknown;
 }
 
 /**
@@ -180,6 +182,7 @@ export function recordAccountLeak( leakDir: string, leak: AccountLeak ): boolean
 			email: leak.email,
 			...( leak.blogs && leak.blogs.length ? { blogs: leak.blogs } : {} ),
 			error: errorMessage( leak.error ),
+			...( leak.cancelError ? { cancelError: errorMessage( leak.cancelError ) } : {} ),
 		};
 		writeFileSync( markerPath( leakDir, key ), JSON.stringify( payload ) + '\n' );
 		return true;
@@ -401,16 +404,23 @@ export async function reapPendingCloses( pendingDir: string, leakDir: string ): 
 
 		// The spec's cancel is best-effort (it warns and continues), so a run where
 		// it failed leaves a deprovision that never started and a close that can
-		// never succeed. Re-issuing it is a no-op once the plan is already gone.
+		// never succeed. Re-issuing it is a no-op once the plan is already gone. A
+		// failure here is recorded, so the CI check still fails the build for it.
+		let cancelError: unknown;
 		try {
 			await client.cancelAtomicPlan();
 		} catch ( error ) {
+			cancelError = error;
 			console.warn( `Error re-cancelling Atomic plan for user ${ record.userID }: ${ error }` );
 		}
 
 		// No `pendingDir`: the reaper is the last stop, so it waits inline for the
 		// full deprovision window rather than deferring again.
-		const accountedFor = await closeAccountAndRecordLeak( client, accountDetails, leakDir );
+		const accountedFor = await closeAccountAndRecordLeak(
+			client,
+			{ ...accountDetails, cancelError },
+			leakDir
+		);
 
 		if ( accountedFor ) {
 			clearPendingClose( pendingDir, record.userID );
@@ -447,7 +457,7 @@ export async function reapPendingCloses( pendingDir: string, leakDir: string ): 
  * fall back to waiting inline.
  *
  * @param {RestAPIClient} client REST API client authenticated as the account.
- * @param {AccountDetails} accountDetails Identity of the account to close.
+ * @param {AccountDetails} accountDetails Identity of the account to close, plus any plan cancellation error to record.
  * @param {string} leakDir Directory where leak markers are written.
  * @param {string} [pendingDir] Directory where deferred closes are recorded.
  * @returns {Promise<boolean>} Whether the account ended up accounted for: closed,
@@ -456,7 +466,7 @@ export async function reapPendingCloses( pendingDir: string, leakDir: string ): 
  */
 export async function closeAccountAndRecordLeak(
 	client: RestAPIClient,
-	accountDetails: AccountDetails,
+	accountDetails: AccountDetails & Pick< AccountLeak, 'cancelError' >,
 	leakDir: string,
 	pendingDir?: string
 ): Promise< boolean > {

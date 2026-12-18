@@ -1,5 +1,5 @@
-import { MARKETPLACE_REFERRAL_CHECKOUT_ROUTE } from '../agency/marketplace/paths';
-import { getSiteLaunchCheckoutUrl } from '../agency/marketplace/products/lib/checkout-url';
+import { getSiteLaunchCheckoutUrl } from '../agency/products/utils/checkout-url';
+import { MARKETPLACE_REFERRAL_CHECKOUT_ROUTE } from '../agency/utils/marketplace-paths';
 import A4AHelpCenter from './help-center';
 import { A4ALoadingLogo } from './loading-logo';
 import A4AOmnibar from './omnibar';

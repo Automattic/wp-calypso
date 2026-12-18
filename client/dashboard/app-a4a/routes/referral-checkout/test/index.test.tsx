@@ -5,7 +5,7 @@ import { act, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
-import { useShoppingCart } from '../../../../agency/marketplace/products/use-shopping-cart';
+import { useShoppingCart } from '../../../../agency/products/hooks/use-shopping-cart';
 import { render } from '../../../../test-utils';
 import ReferralCheckoutScreen from '../index';
 

@@ -31,7 +31,7 @@ Only WordPress.com checkout, in the classic layout and in onboarding's StepConta
 - the `copy-site` and `onboarding-pm` flows
 - the WordPress.com siteless types `unified`, `wpcom` and `studio`, including the logged-out plan checkout
 
-Logged-out domain-only checkout (`/checkout/no-site?isDomainOnly=1`, siteless type `domainonly`) is in the test.
+Logged-out domain-only checkout (`/checkout/no-site?isDomainOnly=1`, siteless type `domainonly`) is in the test. With `checkout/single-page-signup-domains` on, most buyers from `/start/domain` go to [domain signup](#domain-signup-no-plan) instead, so they leave the test's audience.
 
 `useCheckoutRedesignVariant` settles the arm once the cart has first loaded, and keeps it, so it can't change mid-checkout. Until the arm is settled (cart, site and any ExPlat request), checkout shows its loading screen.
 
@@ -82,12 +82,23 @@ Variant 1's cards, coupon, decline recovery, no cardholder name, total on Pay, d
 The `isSignup` setting builds on Variant 1. Desktop shows domain search and contact details on the left, with the plan, totals and Pay in the summary. On phones the plan sits above the form and Pay comes last. Like Variant 1, it shows the payment methods as tiles on desktop and as a list on phones, and uses Variant 1's billing term radios.
 
 - `signup-plans.ts` keeps the term the address names, so a plain `premium` is one year, picked on purpose (the pricing page opens at three years). It also accepts short names like `premium-2y` and `premium-3y`. Domains start at one year whatever the plan's term, so one that's free with the plan costs nothing today. Changing the plan later leaves domain terms alone.
-- `cart-cards/plan-extras.tsx` shows the standalone value of included extras over the plan term when prices are available in the cart currency. The crossed-out prices still need legal review.
+- `cart-cards/plan-extras.tsx` shows the standalone value of included extras over the plan term when prices are available in the cart currency. Their total is added to the order's own saving in "You save", with its own line in the breakdown. The crossed-out prices still need legal review.
+- `signup-loading.tsx` is the loading screen, laid out as the page will be. It shows from the first render for a signup address, before the cart can settle the arm; the two arms keep checkout's own.
 - `signup-defaults.ts` marks added domains for unified checkout and supplies Coming Soon settings for the new site. Payment retries reuse the created site.
 - `use-signup-cart-memory.ts` restores products and the coupon in the same tab for the same plan URL, on a refresh or Back and Forward only: a link from the pricing page starts from its own term. `use-signup-leave.ts` sends every way out (Back, the masterbar's Back, an emptied cart) to wordpress.com/pricing in the visitor's language, never to onboarding or `cancel_to`. Checkout sets `signupCheckoutStore` and Calypso's `leaveCheckout()` reads it.
 - Tracks (`lib/single-page-signup-tracks.ts`): `calypso_checkout_page_view` carries `checkout_variant: single_page_signup`. Creating the account records `calypso_user_registration_complete` and ties the visitor's earlier events to the new user. The pending page records `calypso_signup_complete` and `calypso_new_user_site_creation`. All three use the flow `single-page-signup`, and unlike onboarding's they don't call Google Analytics or the ad platforms.
-- With `?claim_preview=<blog_id>`, checkout claims that preview site (made without an account) once the buyer has an account, and buys for it instead of making a site (`lib/submit-wpcom-transaction.ts`). The secret is in an HttpOnly cookie, set by the preview's claim link. If the claim fails, nothing is charged.
+- With `?claim_preview=<blog_id>`, checkout claims that preview site (made without an account) once the buyer has an account, and buys for it instead of making a site (`lib/submit-wpcom-transaction.ts`). The secret is in an HttpOnly cookie, set by the preview's claim link. If the claim fails, nothing is charged. With the flag `checkout/claim-preview` (development, wpcalypso and stage only), the preview is shown live at the top (`claim-preview/`), with the domain search in its address; if it can't be read, checkout goes on without it. The thank-you page then waits for the site to launch.
 - `use-renewal-cost.ts` reads regular plan prices from the cart's variants.
+
+### Domain signup (no plan)
+
+`single_page_signup_domains` is single-page signup for signed-out people who only want domains. Buyers already signed in keep the existing flow; someone who starts here and signs in partway keeps this tab’s handed-over cart and continues here. The domain search at `/start/domain` opens it: `/checkout/no-site?isDomainOnly=1&checkout_redesign=signup`. It needs the flag `checkout/single-page-signup-domains`, on in development and wpcalypso only. ExPlat never assigns it.
+
+- It takes one or more new domain registrations and nothing else. Bundles, transfers, domain moves, gifts, renewals and 100-year domains keep the usual checkout, as do searches for an existing site.
+- The buyer gets a domain-only site, as from the usual checkout, so creating the account must never ask for a site.
+- `client/lib/domain-signup-cart` hands the domains and the coupon over in the tab. The address names no products, so a link opened elsewhere has nothing to buy and leads back to the search.
+- Leaving goes to `checkoutBackUrl`, the search the buyer came from, not the pricing page.
+- The `isDomainSignup` idea covers what differs on the page: the loading screen has no plan, the domains' heading never calls them optional, and domains added here aren't marked for unified checkout. It doesn't offer a plan.
 
 Scope signup styles to `.is-single-page-signup` in `single-page-signup.scss`. Keep the experiment's settings unchanged.
 
@@ -164,4 +175,4 @@ The search shows only for a site's cart, since it adds to that site's cart.
 
 ## Removing it
 
-Delete this folder, its flags (`checkout/redesign-2026`, `checkout/redesign-2026-qa` and `checkout/single-page-signup`) from every `config/*.json`, the ExPlat experiment, and the touchpoints listed above. The `isOnePage` option and `getCardholderName` can stay or go; nothing else uses them.
+Delete this folder, its flags (`checkout/redesign-2026`, `checkout/redesign-2026-qa`, `checkout/single-page-signup`, `checkout/single-page-signup-domains` and `checkout/claim-preview`) from every `config/*.json`, the ExPlat experiment, and the touchpoints listed above. The `isOnePage` option and `getCardholderName` can stay or go; nothing else uses them.

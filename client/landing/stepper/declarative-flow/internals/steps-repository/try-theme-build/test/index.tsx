@@ -6,35 +6,23 @@ import { browserLocation } from '@automattic/calypso-url';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type Mock, vi } from 'vitest';
-import { getSiteAdminUrl } from 'calypso/landing/stepper/utils/blueprint-archive-import';
 import {
-	createAnonymousTryThemeSite,
 	createTryThemeSite,
-	getRememberedAnonymousTryThemePreview,
 	getRememberedTryThemeSite,
 	getTryThemeDetails,
+	getTryThemeSiteSlug,
 	waitForTryThemeInstall,
 } from 'calypso/landing/stepper/utils/try-theme';
 import { waitForWowFunnelReady } from 'calypso/landing/stepper/utils/wow-funnel';
 import TryThemeBuild from '../index';
-import { THEME_SETTLE_MS } from '../preview';
 import type { ReactNode } from 'react';
 
 let mockQueryParams = new URLSearchParams();
-let mockLoggedIn = true;
-
-vi.mock( 'react-redux', () => ( { useSelector: () => mockLoggedIn } ) );
 
 vi.mock( '@automattic/onboarding', () => ( {
 	Step: {
 		Loading: ( { title }: { title: string } ) => <div>{ title }</div>,
 		TopBar: ( { rightElement }: { rightElement?: ReactNode } ) => <div>{ rightElement }</div>,
-		WideLayout: ( { topBar, children }: { topBar: ReactNode; children: ReactNode } ) => (
-			<div>
-				{ topBar }
-				{ children }
-			</div>
-		),
 		Heading: ( { text, subText }: { text: string; subText?: string } ) => (
 			<div>
 				<h1>{ text }</h1>
@@ -100,9 +88,8 @@ vi.mock( 'calypso/landing/stepper/hooks/use-query', () => ( {
 	useQuery: () => mockQueryParams,
 } ) );
 
-vi.mock( 'calypso/landing/stepper/utils/blueprint-archive-import', () => ( {
-	getSiteAdminUrl: vi.fn(),
-	getSiteEditorUrl: ( adminUrl: string ) => `${ adminUrl }site-editor.php?canvas=edit`,
+vi.mock( 'calypso/dashboard/utils/link', () => ( {
+	dashboardLink: ( path: string ) => `https://my.wordpress.com${ path }`,
 } ) );
 
 vi.mock( 'calypso/landing/stepper/utils/wow-funnel', () => ( {
@@ -117,12 +104,11 @@ vi.mock( 'calypso/landing/stepper/utils/try-theme', async ( importOriginal ) => 
 		await importOriginal< typeof import( 'calypso/landing/stepper/utils/try-theme' ) >();
 	return {
 		...actual,
-		createAnonymousTryThemeSite: vi.fn(),
 		createTryThemeSite: vi.fn(),
-		getRememberedAnonymousTryThemePreview: vi.fn(),
 		forgetTryThemeSite: vi.fn(),
 		getRememberedTryThemeSite: vi.fn(),
 		getTryThemeDetails: vi.fn(),
+		getTryThemeSiteSlug: vi.fn(),
 		waitForTryThemeInstall: vi.fn(),
 	};
 } );
@@ -142,8 +128,6 @@ const renderStep = ( submit = vi.fn() ) => {
 describe( 'TryThemeBuild', () => {
 	beforeEach( () => {
 		vi.clearAllMocks();
-		mockLoggedIn = true;
-		( getRememberedAnonymousTryThemePreview as Mock ).mockReturnValue( null );
 		mockQueryParams = new URLSearchParams( 'theme=assembler&style_variation=dark' );
 		( getRememberedTryThemeSite as Mock ).mockReturnValue( null );
 		( getTryThemeDetails as Mock ).mockResolvedValue( {
@@ -156,16 +140,16 @@ describe( 'TryThemeBuild', () => {
 		} );
 		( waitForWowFunnelReady as Mock ).mockResolvedValue( undefined );
 		( waitForTryThemeInstall as Mock ).mockResolvedValue( 'active' );
-		( getSiteAdminUrl as Mock ).mockResolvedValue( 'https://try.wpcomstaging.com/wp-admin/' );
+		( getTryThemeSiteSlug as Mock ).mockResolvedValue( 'try.wpcomstaging.com' );
 	} );
 
-	it( 'makes the site, waits on it, and opens its Site Editor', async () => {
+	it( 'makes the site, waits on it, and opens its dashboard Overview', async () => {
 		renderStep();
 
-		expect( screen.getByText( 'Creating your site' ) ).toBeVisible();
+		expect( await screen.findByText( 'Creating your site' ) ).toBeVisible();
 		await waitFor( () =>
 			expect( browserLocation.replace ).toHaveBeenCalledWith(
-				'https://try.wpcomstaging.com/wp-admin/site-editor.php?canvas=edit'
+				'https://my.wordpress.com/sites/try.wpcomstaging.com'
 			)
 		);
 		expect( createTryThemeSite ).toHaveBeenCalledWith( {
@@ -191,7 +175,7 @@ describe( 'TryThemeBuild', () => {
 		);
 	} );
 
-	it( 'opens the Site Editor anyway when the theme is slow to go on', async () => {
+	it( 'opens the site anyway when the theme is slow to go on', async () => {
 		( waitForTryThemeInstall as Mock ).mockResolvedValue( 'timeout' );
 
 		renderStep();
@@ -294,13 +278,23 @@ describe( 'TryThemeBuild', () => {
 		expect( createTryThemeSite ).not.toHaveBeenCalled();
 	} );
 
-	it( 'explains the preview limit', async () => {
-		( createTryThemeSite as Mock ).mockRejectedValue( {
+	it( 'explains the preview limit without first saying a site is being created', async () => {
+		let refuse: ( error: object ) => void = () => {};
+		( createTryThemeSite as Mock ).mockReturnValue(
+			new Promise( ( _resolve, reject ) => {
+				refuse = reject;
+			} )
+		);
+
+		renderStep();
+
+		expect( screen.getByText( 'Please wait…' ) ).toBeVisible();
+		expect( screen.queryByText( 'Creating your site' ) ).not.toBeInTheDocument();
+
+		refuse( {
 			error: 'preview_site_limit_reached',
 			message: 'You already have 10 preview sites.',
 		} );
-
-		renderStep();
 
 		expect(
 			await screen.findByText( "You've reached the limit for sites you're trying" )
@@ -381,134 +375,5 @@ describe( 'TryThemeBuild', () => {
 
 		await waitFor( () => expect( browserLocation.replace ).toHaveBeenCalled() );
 		expect( createTryThemeSite ).toHaveBeenCalledTimes( 1 );
-	} );
-	describe( 'not signed in', () => {
-		const preview = {
-			blogId: 9,
-			siteUrl: 'https://try9.wpcomstaging.com',
-			status: 'ready',
-			previewUrl: 'https://try9.wpcomstaging.com/?share=abc',
-			expiresAt: null,
-			claimUrl: '/setup/claim-preview?site=9',
-		};
-
-		beforeEach( () => {
-			mockLoggedIn = false;
-		} );
-
-		it( 'makes an anonymous preview and frames it with a way to keep it', async () => {
-			( createAnonymousTryThemeSite as Mock ).mockResolvedValue( {
-				...preview,
-				createdAt: Date.now() - 60000,
-			} );
-			renderStep();
-
-			expect( await screen.findByTitle( 'Your site preview' ) ).toHaveAttribute(
-				'src',
-				expect.stringContaining( 'https://try9.wpcomstaging.com/?share=abc' )
-			);
-			const keep = screen.getByRole( 'link', { name: 'Keep this site' } );
-			expect( keep ).toHaveAttribute( 'href', '/setup/claim-preview?site=9' );
-			await userEvent.click( keep );
-			expect( recordTracksEvent ).toHaveBeenCalledWith(
-				'calypso_theme_try_keep_click',
-				expect.objectContaining( { blog_id: 9, style_variation: 'dark', logged_in: false } )
-			);
-			expect( createAnonymousTryThemeSite ).toHaveBeenCalledWith( {
-				theme: 'assembler',
-				styleVariation: 'dark',
-			} );
-			expect( createTryThemeSite ).not.toHaveBeenCalled();
-			expect( browserLocation.replace ).not.toHaveBeenCalled();
-			expect( recordTracksEvent ).toHaveBeenCalledWith(
-				'calypso_theme_try_start',
-				expect.objectContaining( { theme: 'assembler', logged_in: false } )
-			);
-			expect( recordTracksEvent ).toHaveBeenCalledWith(
-				'calypso_theme_try_ready',
-				expect.objectContaining( {
-					blog_id: 9,
-					logged_in: false,
-					ms_to_ready: expect.any( Number ),
-				} )
-			);
-		} );
-
-		it( 'waits for the theme before framing a preview it just made', async () => {
-			vi.useFakeTimers( { shouldAdvanceTime: true } );
-			( createAnonymousTryThemeSite as Mock ).mockResolvedValue( {
-				...preview,
-				createdAt: Date.now(),
-			} );
-			renderStep();
-
-			// The preview is on screen (it records its view), still waiting for the theme.
-			await waitFor( () =>
-				expect( recordTracksEvent ).toHaveBeenCalledWith(
-					'calypso_theme_try_preview_view',
-					expect.objectContaining( { blog_id: 9, style_variation: 'dark', attempt: 0 } )
-				)
-			);
-			expect( screen.getByText( 'Creating your site' ) ).toBeVisible();
-			expect( screen.queryByTitle( 'Your site preview' ) ).toBeNull();
-			expect( recordTracksEvent ).not.toHaveBeenCalledWith(
-				'calypso_theme_try_ready',
-				expect.anything()
-			);
-
-			// Then frames it, once the theme has had its time to go on.
-			act( () => {
-				vi.advanceTimersByTime( THEME_SETTLE_MS );
-			} );
-			expect( await screen.findByTitle( 'Your site preview' ) ).toBeVisible();
-			expect( recordTracksEvent ).toHaveBeenCalledWith(
-				'calypso_theme_try_ready',
-				expect.objectContaining( { blog_id: 9, logged_in: false } )
-			);
-			vi.useRealTimers();
-		} );
-
-		it( 'shows the preview this tab already made instead of making another', async () => {
-			( getRememberedAnonymousTryThemePreview as Mock ).mockReturnValue( {
-				...preview,
-				createdAt: Date.now() - 60000,
-			} );
-			renderStep();
-
-			expect( await screen.findByTitle( 'Your site preview' ) ).toBeVisible();
-			expect( createAnonymousTryThemeSite ).not.toHaveBeenCalled();
-			// It was recorded ready when it was made.
-			expect( recordTracksEvent ).not.toHaveBeenCalledWith(
-				'calypso_theme_try_ready',
-				expect.anything()
-			);
-		} );
-
-		it( 'offers signup with the theme where anonymous previews are not available', async () => {
-			// A wpcom/v2 error: the WP REST code is `code`.
-			( createAnonymousTryThemeSite as Mock ).mockRejectedValue( {
-				code: 'rest_no_route',
-				message: 'No route was found matching the URL and request method.',
-				status: 404,
-			} );
-			renderStep();
-
-			await waitFor( () =>
-				expect(
-					screen.getByRole( 'link', { name: 'Start a site with this theme' } )
-				).toHaveAttribute(
-					'href',
-					'/start/with-theme?ref=try-theme&theme=assembler&theme_type=premium&intervalType=yearly&style_variation=dark&premium=true'
-				)
-			);
-			expect( recordTracksEvent ).toHaveBeenCalledWith(
-				'calypso_theme_try_failed',
-				expect.objectContaining( {
-					reason: 'unavailable',
-					code: 'rest_no_route',
-					logged_in: false,
-				} )
-			);
-		} );
 	} );
 } );
