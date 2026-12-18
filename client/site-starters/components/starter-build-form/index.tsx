@@ -71,7 +71,7 @@ function BuildForm() {
 				) }
 
 				{ questions.map( ( question, index ) => {
-					const { id, required, type } = question;
+					const { id, type } = question;
 					const title = getBuildQuestionTitle( question );
 					const key = id === 'site_name' ? id : `${ summary.slug }-${ id }`;
 					return (
@@ -80,7 +80,6 @@ function BuildForm() {
 							<AnswerField
 								label={ title }
 								name={ `answers[${ index }][answer]` }
-								required={ required }
 								multiline={ type === 'textarea' }
 							/>
 						</div>
@@ -105,7 +104,6 @@ function BuildForm() {
 												current.map( ( row ) => ( row.id === id ? { ...row, title: value } : row ) )
 											)
 										}
-										required
 									/>
 									<Button
 										__next40pxDefaultSize
@@ -120,7 +118,7 @@ function BuildForm() {
 										Remove
 									</Button>
 								</HStack>
-								<AnswerField label="Answer" name={ `${ name }[answer]` } required multiline />
+								<AnswerField label="Answer" name={ `${ name }[answer]` } multiline />
 							</VStack>
 						</fieldset>
 					);
@@ -154,12 +152,10 @@ function BuildForm() {
 function AnswerField( {
 	label,
 	name,
-	required,
 	multiline,
 }: {
 	label: string;
 	name: string;
-	required?: boolean;
 	multiline?: boolean;
 } ) {
 	const [ value, setValue ] = useState( '' );
@@ -167,7 +163,6 @@ function AnswerField( {
 		__nextHasNoMarginBottom: true as const,
 		label,
 		name,
-		required,
 		value,
 		onChange: setValue,
 	};
