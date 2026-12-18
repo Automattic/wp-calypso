@@ -582,7 +582,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@automattic/babel-plugin-preserve-i18n@workspace:^, @automattic/babel-plugin-preserve-i18n@workspace:packages/babel-plugin-preserve-i18n":
+"@automattic/babel-plugin-preserve-i18n@workspace:packages/babel-plugin-preserve-i18n":
   version: 0.0.0-use.local
   resolution: "@automattic/babel-plugin-preserve-i18n@workspace:packages/babel-plugin-preserve-i18n"
   dependencies:
@@ -719,7 +719,6 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@automattic/calypso-babel-config@workspace:packages/calypso-babel-config"
   dependencies:
-    "@automattic/babel-plugin-preserve-i18n": "workspace:^"
     "@babel/core": "npm:^8.1.8"
     "@babel/helpers": "npm:^8.1.8"
     "@babel/plugin-transform-duplicate-named-capturing-groups-regex": "npm:^8.1.5"
