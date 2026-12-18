@@ -42,9 +42,10 @@ describe( '<SelectNewsletterForm>', () => {
 		expect( errorText ).toHaveClass( 'is-error' );
 		expect( screen.getByRole( 'group' ) ).toHaveClass( 'is-error' );
 
+		onChange.mockClear();
 		await user.type( input, 'x' );
 
-		expect( onChange ).toHaveBeenCalled();
+		expect( onChange ).toHaveBeenCalledTimes( 1 );
 		expect( screen.queryByText( EMAIL_ERROR ) ).not.toBeInTheDocument();
 		expect( screen.getByText( DEFAULT_HELP ) ).toBeVisible();
 		expect( screen.getByRole( 'group' ) ).not.toHaveClass( 'is-error' );
@@ -73,7 +74,6 @@ describe( '<SelectNewsletterForm>', () => {
 
 	it.each( [
 		[ '  substack.com/@john.doe  ', 'substack.com/@john.doe' ],
-		[ 'https://substack.com/@john.doe', 'https://substack.com/@john.doe' ],
 		[ 'example.com', 'example.com' ],
 		[ 'example.substack.com', 'example.substack.com' ],
 	] )( 'trims and accepts valid Substack handle or domain %s', async ( rawInput, expected ) => {
@@ -91,32 +91,35 @@ describe( '<SelectNewsletterForm>', () => {
 		expect( screen.queryByText( INVALID_URL_ERROR ) ).not.toBeInTheDocument();
 	} );
 
-	it( 'shows the server error when isError is true and prioritizes client validation errors', async () => {
-		const user = userEvent.setup();
-		const onContinue = vi.fn();
-
-		render( <SelectNewsletterForm value="bad.substack.co" isError onContinue={ onContinue } /> );
+	it( 'shows the server error with error styling when isError is true', () => {
+		render( <SelectNewsletterForm value="bad.substack.co" isError onContinue={ vi.fn() } /> );
 
 		expect( screen.getByRole( 'textbox' ) ).toHaveValue( 'bad.substack.co' );
-		expect( screen.getByText( SERVER_ERROR ) ).toBeVisible();
-
-		const input = screen.getByRole( 'textbox' );
-		const continueButton = screen.getByRole( 'button', { name: 'Continue' } );
-
-		await user.clear( input );
-		await user.type( input, 'name@gmail.com' );
-		await user.click( continueButton );
-
-		expect( onContinue ).not.toHaveBeenCalled();
-		expect( screen.getByText( EMAIL_ERROR ) ).toBeVisible();
-		expect( screen.queryByText( SERVER_ERROR ) ).not.toBeInTheDocument();
-
-		await user.clear( input );
-		await user.type( input, 'https://user:pass@example.com' );
-		await user.click( continueButton );
-
-		expect( onContinue ).not.toHaveBeenCalled();
-		expect( screen.getByText( INVALID_URL_ERROR ) ).toBeVisible();
-		expect( screen.queryByText( SERVER_ERROR ) ).not.toBeInTheDocument();
+		const serverError = screen.getByText( SERVER_ERROR );
+		expect( serverError ).toBeVisible();
+		expect( serverError ).toHaveClass( 'is-error' );
+		expect( screen.getByRole( 'group' ) ).toHaveClass( 'is-error' );
 	} );
+
+	it.each( [
+		[ 'name@gmail.com', EMAIL_ERROR ],
+		[ 'https://user:pass@example.com', INVALID_URL_ERROR ],
+	] )(
+		'prioritizes client validation error over server error for %s',
+		async ( invalidInput, expectedError ) => {
+			const user = userEvent.setup();
+			const onContinue = vi.fn();
+
+			render( <SelectNewsletterForm value="bad.substack.co" isError onContinue={ onContinue } /> );
+
+			const input = screen.getByRole( 'textbox' );
+			await user.clear( input );
+			await user.type( input, invalidInput );
+			await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+
+			expect( onContinue ).not.toHaveBeenCalled();
+			expect( screen.getByText( expectedError ) ).toBeVisible();
+			expect( screen.queryByText( SERVER_ERROR ) ).not.toBeInTheDocument();
+		}
+	);
 } );

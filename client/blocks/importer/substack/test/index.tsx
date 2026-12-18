@@ -115,6 +115,7 @@ function renderSubstackImporter( {
 describe( '<SubstackImporter>', () => {
 	beforeEach( () => {
 		vi.clearAllMocks();
+		window.history.replaceState( {}, '', '/' );
 		vi.mocked( wp.req.get ).mockImplementation( ( { path }: { path: string } ) => {
 			if ( path.includes( '/site-importer/paid-newsletter' ) ) {
 				return Promise.resolve( emptyPaidNewsletterData );
@@ -189,6 +190,7 @@ describe( '<SubstackImporter>', () => {
 	it( 'clears setOriginSite error when retrying Continue without editing', async () => {
 		const user = userEvent.setup();
 		let rejectInitialPost!: ( err: Error ) => void;
+		let resolveRetryPost!: ( value: unknown ) => void;
 		vi.mocked( wp.req.post )
 			.mockImplementationOnce(
 				() =>
@@ -196,7 +198,12 @@ describe( '<SubstackImporter>', () => {
 						rejectInitialPost = reject;
 					} )
 			)
-			.mockResolvedValueOnce( emptyPaidNewsletterData );
+			.mockImplementationOnce(
+				() =>
+					new Promise( ( resolve ) => {
+						resolveRetryPost = resolve;
+					} )
+			);
 
 		renderSubstackImporter( { fromSite: 'retry-me.substack.com' } );
 
@@ -210,11 +217,18 @@ describe( '<SubstackImporter>', () => {
 		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
 
 		await waitFor( () => {
-			expect( screen.queryByText( SERVER_ERROR ) ).not.toBeInTheDocument();
+			expect( wp.req.post ).toHaveBeenCalledTimes( 2 );
 		} );
+		expect( screen.queryByRole( 'textbox' ) ).not.toBeInTheDocument();
+
+		resolveRetryPost( emptyPaidNewsletterData );
+
+		const remountedInput = await screen.findByRole( 'textbox' );
+		expect( remountedInput ).toHaveValue( 'retry-me.substack.com' );
+		expect( screen.queryByText( SERVER_ERROR ) ).not.toBeInTheDocument();
 	} );
 
-	it( 'clears submittedUrl when resetting the importer from summary', async () => {
+	it( 'resets to the content step with an empty URL when starting over from summary', async () => {
 		const user = userEvent.setup();
 		vi.mocked( wp.req.get ).mockImplementation( ( { path }: { path: string } ) => {
 			if ( path.includes( '/site-importer/paid-newsletter' ) ) {
@@ -222,7 +236,12 @@ describe( '<SubstackImporter>', () => {
 			}
 			return Promise.resolve( {} );
 		} );
-		vi.mocked( wp.req.post ).mockResolvedValue( emptyPaidNewsletterData );
+		vi.mocked( wp.req.post ).mockImplementation( ( { path }: { path: string } ) => {
+			if ( path.endsWith( '/reset' ) ) {
+				return Promise.resolve( emptyPaidNewsletterData );
+			}
+			return Promise.resolve( skippedPaidNewsletterData );
+		} );
 
 		renderSubstackImporter( {
 			fromSite: 'https://example.substack.com',
@@ -234,5 +253,7 @@ describe( '<SubstackImporter>', () => {
 
 		const input = await screen.findByRole( 'textbox' );
 		expect( input ).toHaveValue( '' );
+		expect( new URLSearchParams( window.location.search ).get( 'importerStep' ) ).toBe( 'content' );
+		expect( screen.queryByText( SERVER_ERROR ) ).not.toBeInTheDocument();
 	} );
 } );

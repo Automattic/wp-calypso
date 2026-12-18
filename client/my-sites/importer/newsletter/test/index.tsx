@@ -156,7 +156,10 @@ describe( '<NewsletterImporter>', () => {
 		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
 
 		await waitFor( () => {
-			expect( wp.req.post ).toHaveBeenCalledTimes( 1 );
+			expect( wp.req.post ).toHaveBeenCalledWith(
+				expect.anything(),
+				expect.objectContaining( { import_url: 'https://substack.com/@testauthor' } )
+			);
 		} );
 		expect( page ).not.toHaveBeenCalled();
 
@@ -171,6 +174,7 @@ describe( '<NewsletterImporter>', () => {
 			);
 		} );
 
+		expect( await screen.findByText( 'Content' ) ).toBeVisible();
 		expect( screen.queryByRole( 'textbox' ) ).not.toBeInTheDocument();
 	} );
 } );
