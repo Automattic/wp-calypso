@@ -50,7 +50,6 @@ export default function AmplifyHeaderActions( {
 				setIsNewReportOpen( true );
 			} }
 			disabled={ ! page.canScan }
-			accessibleWhenDisabled
 		>
 			{ __( 'New report' ) }
 		</Button>

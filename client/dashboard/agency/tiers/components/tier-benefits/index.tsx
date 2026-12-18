@@ -158,7 +158,6 @@ function BenefitRow( {
 						// Tertiary buttons keep the accent color when disabled.
 						style={ { ...buttonProps.style, color: 'var(--color-text-subtle)' } }
 						disabled
-						accessibleWhenDisabled
 					>
 						{ action.label }
 					</Button>

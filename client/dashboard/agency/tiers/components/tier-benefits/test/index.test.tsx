@@ -216,10 +216,7 @@ describe( '<TierBenefits>', () => {
 		);
 		const card = within( essentialBenefits() );
 		expect( card.queryByRole( 'link', { name: 'Generate a report' } ) ).not.toBeInTheDocument();
-		expect( card.getByRole( 'button', { name: 'Generate a report' } ) ).toHaveAttribute(
-			'aria-disabled',
-			'true'
-		);
+		expect( card.getByRole( 'button', { name: 'Generate a report' } ) ).toBeDisabled();
 		expect( card.getByRole( 'link', { name: 'View reports' } ) ).toBeVisible();
 	} );
 
