@@ -10,13 +10,16 @@ import {
 } from '@automattic/onboarding';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { dispatch } from '@wordpress/data';
 import { vi } from 'vitest';
 import { dashboardLink } from 'calypso/dashboard/utils/link';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { useSite } from '../../../../../hooks/use-site';
+import { ONBOARD_STORE } from '../../../../../stores';
 import { renderStep } from '../../test/helpers';
 import DomainSearchStep from '../index';
 import { useNamePulseExperiment } from '../name-pulse-experiment';
+import type { OnboardActions } from '@automattic/data-stores';
 import type { ReactNode } from 'react';
 
 vi.mock( '../../../../../hooks/use-site', () => ( { useSite: vi.fn() } ) );
@@ -32,10 +35,12 @@ vi.mock( 'calypso/components/domains/wpcom-domain-search', () => ( {
 	WPCOMDomainSearch: ( {
 		isFirstDomainFreeForFirstYear,
 		config,
+		query,
 		slots,
 		events,
 	}: {
 		isFirstDomainFreeForFirstYear: boolean;
+		query?: string;
 		config: {
 			showNamePulseSearch?: boolean;
 			showSelectCta?: boolean;
@@ -51,6 +56,7 @@ vi.mock( 'calypso/components/domains/wpcom-domain-search', () => ( {
 			<span>{ config.showNamePulseSearch ? 'name pulse results' : 'classic results' }</span>
 			{ config.hidePremiumSuggestions && <span>premium suggestions hidden</span> }
 			{ config.showSelectCta && <span>select cta</span> }
+			<span>{ `query: ${ query ?? '' }` }</span>
 			<slots.BeforeResults />
 			<slots.BeforeFullCartItems />
 			{ events.onSearchNoticeSkipClick && (
@@ -111,6 +117,151 @@ describe( 'DomainSearchStep free domain promo', () => {
 
 		expect( screen.queryByText( 'promo banner' ) ).not.toBeInTheDocument();
 		expect( screen.queryByText( 'promo text' ) ).not.toBeInTheDocument();
+	} );
+} );
+
+describe( 'DomainSearchStep initial query', () => {
+	beforeEach( () => {
+		sessionStorage.clear();
+	} );
+
+	afterEach( () => {
+		sessionStorage.clear();
+		( dispatch( ONBOARD_STORE ) as OnboardActions ).setSiteTitle( '' );
+	} );
+
+	it( 'searches for the site title in the launch-site flow', () => {
+		vi.mocked( useSite ).mockReturnValue( {
+			...site,
+			name: 'Pedro Bakery',
+		} as ReturnType< typeof useSite > );
+		renderDomainSearch( LAUNCH_SITE_FLOW );
+
+		expect( screen.getByText( 'query: pedro bakery' ) ).toBeVisible();
+	} );
+
+	it( 'keeps the user’s last search over the site title in the launch-site flow', () => {
+		sessionStorage.setItem( 'domain-search-query', 'pedro cakes' );
+		vi.mocked( useSite ).mockReturnValue( {
+			...site,
+			name: 'Pedro Bakery',
+		} as ReturnType< typeof useSite > );
+		renderDomainSearch( LAUNCH_SITE_FLOW );
+
+		expect( screen.getByText( 'query: pedro cakes' ) ).toBeVisible();
+	} );
+
+	it( 'keeps the user’s last search over the `new` query argument in the launch-site flow', () => {
+		sessionStorage.setItem( 'domain-search-query', 'pedro cakes' );
+		vi.mocked( useSite ).mockReturnValue( site as ReturnType< typeof useSite > );
+		renderDomainSearch( LAUNCH_SITE_FLOW, { query: '&new=pedro' } );
+
+		expect( screen.getByText( 'query: pedro cakes' ) ).toBeVisible();
+	} );
+
+	it( 'ignores a site title left in the onboarding store by another flow in the launch-site flow', () => {
+		( dispatch( ONBOARD_STORE ) as OnboardActions ).setSiteTitle( 'Old Newsletter' );
+		vi.mocked( useSite ).mockReturnValue( site as ReturnType< typeof useSite > );
+		renderDomainSearch( LAUNCH_SITE_FLOW );
+
+		expect( screen.getByText( 'query: example' ) ).toBeVisible();
+	} );
+
+	it( 'searches for the site title when the `new` query argument is a default title in the launch-site flow', () => {
+		vi.mocked( useSite ).mockReturnValue( {
+			...site,
+			name: 'Pedro Bakery',
+		} as ReturnType< typeof useSite > );
+		renderDomainSearch( LAUNCH_SITE_FLOW, { query: '&new=My%20Site' } );
+
+		expect( screen.getByText( 'query: pedro bakery' ) ).toBeVisible();
+	} );
+
+	it( 'searches for the site address in the launch-site flow when the site has no title', () => {
+		vi.mocked( useSite ).mockReturnValue( { ...site, name: ' ' } as ReturnType< typeof useSite > );
+		renderDomainSearch( LAUNCH_SITE_FLOW );
+
+		expect( screen.getByText( 'query: example' ) ).toBeVisible();
+	} );
+
+	it( 'searches for a site title with accented Latin letters in the launch-site flow', () => {
+		vi.mocked( useSite ).mockReturnValue( {
+			...site,
+			name: 'Öö',
+		} as ReturnType< typeof useSite > );
+		renderDomainSearch( LAUNCH_SITE_FLOW );
+
+		expect( screen.getByText( 'query: öö' ) ).toBeVisible();
+	} );
+
+	it( 'searches for a site title without its dots in the launch-site flow', () => {
+		vi.mocked( useSite ).mockReturnValue( {
+			...site,
+			name: 'Dr. Smith Bakery',
+		} as ReturnType< typeof useSite > );
+		renderDomainSearch( LAUNCH_SITE_FLOW );
+
+		expect( screen.getByText( 'query: dr smith bakery' ) ).toBeVisible();
+	} );
+
+	it( 'keeps the dots of a site title that is a domain name in the launch-site flow', () => {
+		vi.mocked( useSite ).mockReturnValue( {
+			...site,
+			name: 'PedroBakery.com',
+		} as ReturnType< typeof useSite > );
+		renderDomainSearch( LAUNCH_SITE_FLOW );
+
+		expect( screen.getByText( 'query: pedrobakery.com' ) ).toBeVisible();
+	} );
+
+	it( 'applies the title rules to the `new` query argument in the launch-site flow', () => {
+		vi.mocked( useSite ).mockReturnValue( {
+			...site,
+			name: 'Пекарня',
+		} as ReturnType< typeof useSite > );
+		renderDomainSearch( LAUNCH_SITE_FLOW, { query: `&new=${ encodeURIComponent( 'Пекарня' ) }` } );
+
+		expect( screen.getByText( 'query: example' ) ).toBeVisible();
+	} );
+
+	it( 'searches for the site address in the launch-site flow when the site has a default title', () => {
+		vi.mocked( useSite ).mockReturnValue( {
+			...site,
+			name: 'My Site',
+		} as ReturnType< typeof useSite > );
+		renderDomainSearch( LAUNCH_SITE_FLOW );
+
+		expect( screen.getByText( 'query: example' ) ).toBeVisible();
+	} );
+
+	it( 'searches for the site address in the launch-site flow when the title has no Latin letters or digits', () => {
+		vi.mocked( useSite ).mockReturnValue( {
+			...site,
+			name: 'Пекарня Педро',
+		} as ReturnType< typeof useSite > );
+		renderDomainSearch( LAUNCH_SITE_FLOW );
+
+		expect( screen.getByText( 'query: example' ) ).toBeVisible();
+	} );
+
+	it( 'searches for the site address in other flows', () => {
+		vi.mocked( useSite ).mockReturnValue( {
+			...site,
+			name: 'Pedro Bakery',
+		} as ReturnType< typeof useSite > );
+		renderDomainSearch( DOMAIN_FLOW );
+
+		expect( screen.getByText( 'query: example' ) ).toBeVisible();
+	} );
+
+	it( 'searches for the `new` query argument over the site title', () => {
+		vi.mocked( useSite ).mockReturnValue( {
+			...site,
+			name: 'Pedro Bakery',
+		} as ReturnType< typeof useSite > );
+		renderDomainSearch( LAUNCH_SITE_FLOW, { query: '&new=pedro' } );
+
+		expect( screen.getByText( 'query: pedro' ) ).toBeVisible();
 	} );
 } );
 
