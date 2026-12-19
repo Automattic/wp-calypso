@@ -104,7 +104,7 @@
 		"resize-observer-polyfill": "^1.5.1",
 		"storybook": "^11.0.4",
 		"typescript": "npm:@typescript/typescript6@^6.0.2",
-		"vite": "^8.3.8",
+		"vite": "^8.4.4",
 		"vitest": "^5.1.2",
 		"webpack": "^5.113.0"
 	},
