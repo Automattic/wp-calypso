@@ -661,6 +661,26 @@ describe( '<BillingPurchaseCancelScreen>', () => {
 				expect( router.state.location.pathname ).toBe( '/me/billing/purchases' )
 			);
 		} );
+
+		test( 'asks to confirm losing the domain before it can be canceled', async () => {
+			window.history.replaceState( {}, '', '/?intent=cancel' );
+			const user = userEvent.setup();
+			renderRemoveFlow( { purchase: { ...domainPurchase, is_auto_renew_enabled: true } } );
+
+			await user.click(
+				await screen.findByRole( 'checkbox', {
+					name: 'I’ve reviewed what I’ll lose and want to proceed.',
+				} )
+			);
+			expect( screen.getByRole( 'button', { name: 'Cancel subscription' } ) ).toBeDisabled();
+			await user.click(
+				screen.getByRole( 'checkbox', {
+					name: 'I understand that canceling means that I may lose this domain forever.',
+				} )
+			);
+
+			expect( screen.getByRole( 'button', { name: 'Cancel subscription' } ) ).toBeEnabled();
+		} );
 	} );
 
 	describe( 'saving the cancel flow start', () => {

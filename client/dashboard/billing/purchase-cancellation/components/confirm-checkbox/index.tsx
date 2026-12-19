@@ -6,7 +6,6 @@ import { useHelpCenter } from '../../../../app/help-center';
 import Divider from '../../../../components/divider';
 import { Text } from '../../../../components/text';
 import { DisplayVariant } from '../../../../utils/purchase';
-import { useIsSplitCancelRemoveEnabled } from '../../../hooks/use-is-split-cancel-remove-enabled';
 import { getCheckboxLabel } from '../../utils/get-confirmation-copy';
 import type { CancelPurchaseState } from '../../types';
 import type { Purchase } from '@automattic/api-core';
@@ -27,7 +26,6 @@ export default function ConfirmCheckbox( {
 	onCustomerConfirmedUnderstandingChange,
 }: ConfirmCheckboxProps ) {
 	const isDomainRegistrationPurchase = purchase && purchase.is_domain_registration;
-	const isSplitEnabled = useIsSplitCancelRemoveEnabled();
 	const { setNewMessagingChat } = useHelpCenter();
 
 	const getSupportHeadingText = () => {
@@ -79,7 +77,7 @@ export default function ConfirmCheckbox( {
 			<Divider style={ { color: 'var(--dashboard-header__divider-color)' } } />
 
 			<Stack direction="column" gap="xs">
-				{ isDomainRegistrationPurchase && ! state.surveyShown && ! isSplitEnabled && (
+				{ isDomainRegistrationPurchase && ! state.surveyShown && (
 					<CheckboxControl
 						label={ __( 'I understand that canceling means that I may lose this domain forever.' ) }
 						checked={ state.domainConfirmationConfirmed }
