@@ -408,6 +408,28 @@ describe( '<BillingPurchaseCancelScreen>', () => {
 		await waitFor( () => expect( removal.isDone() ).toBe( true ), { timeout: 5000 } );
 	} );
 
+	test( 'goes to the purchases list after removing a plan from an Atomic site', async () => {
+		nock( 'https://public-api.wordpress.com' )
+			.post( '/rest/v1.1/marketing/survey' )
+			.reply( 200, {} );
+		const removal = nock( 'https://public-api.wordpress.com' )
+			.post( `/wpcom/v2/upgrades/${ purchase.ID }/delete` )
+			.reply( 200, { success: true } );
+		const user = userEvent.setup();
+		const { router } = renderRemoveFlow( {
+			purchase: { ...purchase, domain: 'example.com', will_atomic_revert_after_removal: true },
+		} );
+
+		await startSurvey( user );
+		await finishSurvey( user );
+
+		await waitFor( () => expect( router.state.location.pathname ).toBe( '/me/billing/purchases' ), {
+			timeout: 3000,
+		} );
+		expect( router.state.location.search ).toEqual( {} );
+		await waitFor( () => expect( removal.isDone() ).toBe( true ) );
+	} );
+
 	test( 'refunds a refundable plan opened from a plain cancel link', async () => {
 		window.history.replaceState( {}, '', '/' );
 		nock( 'https://public-api.wordpress.com' )
