@@ -46,6 +46,23 @@ declare const agentsManagerData:
 			site?: { ID?: number; domain?: string };
 			emptyViewHeading?: string;
 			emptyViewHelp?: string;
+			/**
+			 * Set where the site hasn't used the agent yet: the empty view then offers a button
+			 * that sends `prompt` as the user's first message. Each text falls back to this
+			 * package's own wording.
+			 */
+			agentIntro?: {
+				heading?: string;
+				description?: string;
+				buttonLabel?: string;
+				note?: string;
+				prompt?: string;
+				tourUrl?: string;
+				upgradeUrl?: string;
+				upgradeDescription?: string;
+				upgradeLabel?: string;
+				upgradeNote?: string;
+			};
 			/** Set where Big Sky is enabled; AM then sends Big Sky's page context and shows AM's editor suggestions. */
 			bigSkyEnabled?: boolean;
 			/** Set by Jetpack where the Jetpack AI sidebar loads; it then offers its own text and image actions. */
