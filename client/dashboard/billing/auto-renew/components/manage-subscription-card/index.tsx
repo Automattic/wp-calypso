@@ -1,7 +1,6 @@
 import { userPurchaseSetAutoRenewQuery } from '@automattic/api-queries';
 import { useHasEnTranslation } from '@automattic/i18n-utils';
 import { useMutation } from '@tanstack/react-query';
-import { useNavigate } from '@tanstack/react-router';
 import { Notice } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
@@ -9,11 +8,9 @@ import { useState } from 'react';
 import { useAuth } from '../../../../app/auth';
 import { useLocale } from '../../../../app/locale';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
-import { billingPurchaseCancelRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/cancel/route';
 import { Card, CardBody } from '../../../../components/card';
 import ConfirmModal from '../../../../components/confirm-modal';
 import { isIncludedWithPlan, isOneTimePurchase } from '../../../../utils/purchase';
-import { useIsSplitCancelRemoveEnabled } from '../../../hooks/use-is-split-cancel-remove-enabled';
 import { form, getFields } from '../../dataviews';
 import { getDisableAutoRenewWarning } from './get-disable-auto-renew-warning';
 import type { Purchase } from '@automattic/api-core';
@@ -47,18 +44,8 @@ export function ManageSubscriptionCard( { purchase }: { purchase: Purchase } ) {
 		} )
 	);
 	const { user } = useAuth();
-	const navigate = useNavigate();
-	const isSplitCancelRemoveEnabled = useIsSplitCancelRemoveEnabled();
 
 	const disableAutoRenew = () => {
-		if ( isSplitCancelRemoveEnabled ) {
-			navigate( {
-				to: billingPurchaseCancelRoute.fullPath,
-				params: { purchaseId: purchase.ID },
-				search: { intent: 'auto-renew' as const },
-			} );
-			return;
-		}
 		setAutoRenew( { purchaseId: purchase.ID, autoRenew: false } );
 	};
 

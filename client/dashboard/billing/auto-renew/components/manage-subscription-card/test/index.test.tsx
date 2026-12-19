@@ -242,6 +242,19 @@ describe( '<ManageSubscriptionCard>', () => {
 			await waitFor( () => expect( getToggle() ).toBeEnabled() );
 		} );
 
+		test( 'turns off auto-renew and stays on the page', async () => {
+			const scope = nock( API )
+				.post( '/rest/v1.1/upgrades/1/disable-auto-renew' )
+				.reply( 200, { success: true, upgrade: {} } );
+
+			const { router } = render( <ManageSubscriptionCard purchase={ makeRenewingPurchase() } /> );
+
+			await userEvent.click( screen.getByRole( 'checkbox', { name: 'Enable auto-renew' } ) );
+
+			await waitFor( () => expect( scope.isDone() ).toBe( true ) );
+			expect( router.history.location.href ).toBe( '/' );
+		} );
+
 		describe( 'with a scheduled downgrade', () => {
 			const downgradingPurchase = {
 				...domainPurchase,
