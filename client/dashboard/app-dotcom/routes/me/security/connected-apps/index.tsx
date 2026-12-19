@@ -1,3 +1,4 @@
+import { getVersionedTokenId } from '@automattic/api-core';
 import {
 	connectedApplicationsQuery,
 	deleteConnectedApplicationMutation,
@@ -41,7 +42,9 @@ export default function SecurityConnectedAppsScreen() {
 		useMutation(
 			withSnackbar( deleteConnectedApplicationMutation(), {
 				success: ( _data, applicationId ) => {
-					const application = connectedApplications.find( ( { ID } ) => ID === applicationId );
+					const application = connectedApplications.find(
+						( item ) => getVersionedTokenId( item ) === applicationId
+					);
 					return (
 						application &&
 						sprintf(
@@ -58,7 +61,7 @@ export default function SecurityConnectedAppsScreen() {
 	const handleDisconnect = () => {
 		if ( selectedApplicationToRemove ) {
 			recordTracksEvent( 'calypso_dashboard_security_connected_apps_remove_click' );
-			deleteConnectedApplication( selectedApplicationToRemove.ID, {
+			deleteConnectedApplication( getVersionedTokenId( selectedApplicationToRemove ), {
 				onSettled: () => {
 					setSelectedApplicationToRemove( null );
 				},
@@ -166,7 +169,7 @@ export default function SecurityConnectedAppsScreen() {
 			) : (
 				<DataViewsCard>
 					<DataViews< ConnectedApplication >
-						getItemId={ ( item ) => item.ID }
+						getItemId={ getVersionedTokenId }
 						data={ sortedConnectedApplications }
 						fields={ totalItems > 0 ? fields : [] }
 						actions={ actions }
