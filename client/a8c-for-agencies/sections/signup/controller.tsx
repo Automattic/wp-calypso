@@ -1,4 +1,5 @@
 import page, { Callback, Context } from '@automattic/calypso-router';
+import { browserLocation } from '@automattic/calypso-url';
 import debug from 'debug';
 import { useEffect, useState } from 'react';
 import store from 'store';
@@ -93,8 +94,16 @@ export const tokenRedirect: Callback = ( ctx, next ) => {
 	// We didn't get an auth token; take a step back
 	// and ask for authorization from the user again
 	if ( context.hash?.error ) {
-		document.location.replace( A4A_SIGNUP_LINK );
+		browserLocation.replace( A4A_SIGNUP_LINK );
 		return next();
+	}
+
+	const returnedState = context.hash?.state;
+	const expectedState = sessionStorage.getItem( 'wpcom_oauth_state' );
+	sessionStorage.removeItem( 'wpcom_oauth_state' );
+	if ( ! returnedState || ! expectedState || returnedState !== expectedState ) {
+		browserLocation.replace( A4A_SIGNUP_LINK );
+		return;
 	}
 
 	if ( context.hash?.access_token ) {
@@ -107,5 +116,5 @@ export const tokenRedirect: Callback = ( ctx, next ) => {
 		store.set( 'wpcom_token_expires_in', context.hash.expires_in );
 	}
 
-	document.location.replace( A4A_SIGNUP_FINISH_LINK );
+	browserLocation.replace( A4A_SIGNUP_FINISH_LINK );
 };
