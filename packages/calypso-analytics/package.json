@@ -38,6 +38,7 @@
 		"watch": "tsc --build ./tsconfig.json --watch"
 	},
 	"dependencies": {
+		"@automattic/calypso-config": "workspace:^",
 		"@automattic/load-script": "workspace:^",
 		"cookie": "^0.7.2",
 		"debug": "^4.4.3",
