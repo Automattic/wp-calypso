@@ -1,10 +1,10 @@
+import { notificationFollowMutation } from '@automattic/api-queries';
+import { useMutation } from '@tanstack/react-query';
 import { __ } from '@wordpress/i18n';
 import { check, Icon } from '@wordpress/icons';
 import { useState } from 'react';
 import { reportRequestError } from '../../panel/helpers/log-error';
-import useSafe from '../../panel/helpers/use-safe';
 import { bumpStat } from '../../panel/rest-client/bump-stat';
-import { wpcom } from '../../panel/rest-client/wpcom';
 
 export const followStatTypes = {
 	comment: 'note_commented_post',
@@ -23,40 +23,26 @@ export const FollowLink = ( {
 	noteType: keyof typeof followStatTypes;
 	isFollowing: boolean;
 } ) => {
-	const [ isRequestRunning, setIsRequestRunning ] = useState( false );
 	const [ isFollowing, setIsFollowing ] = useState( initialIsFollowing );
-
-	const safeSetIsFollowing = useSafe( setIsFollowing );
-	const safeSetIsRequestRunning = useSafe( setIsRequestRunning );
+	const { mutate, isPending } = useMutation( notificationFollowMutation( site ) );
 
 	function toggleFollowStatus() {
-		if ( isRequestRunning ) {
+		if ( isPending ) {
 			return;
 		}
 
-		const follower = wpcom().site( site ).follow();
-		setIsRequestRunning( true );
-
-		// optimistically update local state
-		const previousState = isFollowing;
 		setIsFollowing( ! isFollowing );
-
-		const updateState = ( error: Error | null, data: { is_following: boolean } ) => {
-			safeSetIsRequestRunning( false );
-			if ( error ) {
-				safeSetIsFollowing( previousState );
+		mutate( ! isFollowing, {
+			onSuccess: ( data ) => setIsFollowing( data.is_following ),
+			onError: ( error ) => {
+				setIsFollowing( isFollowing );
 				reportRequestError( 'follow', error );
-				return;
-			}
-			safeSetIsFollowing( data.is_following );
-		};
+			},
+		} );
 
 		if ( isFollowing ) {
-			follower.del( updateState );
 			bumpStat( 'notes-click-action', 'unfollow' );
 		} else {
-			follower.add( updateState );
-
 			bumpStat( {
 				'notes-click-action': 'follow',
 				follow_source: followStatTypes[ noteType ],

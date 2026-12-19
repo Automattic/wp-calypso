@@ -11,9 +11,9 @@ import { openFullViewInNewTab } from '../app/open-full-view';
 import { store } from '../panel/state';
 import { SET_IS_SHOWING } from '../panel/state/action-types';
 import actions from '../panel/state/actions';
-import { createClient } from '../standalone/client';
 import { receiveMessage, sendMessage } from '../standalone/messaging';
 import { initTracks, recordPanelOpen } from '../standalone/tracks';
+import { createClient } from './client';
 import useIframeClipping from './use-iframe-clipping';
 
 import './style.scss';
