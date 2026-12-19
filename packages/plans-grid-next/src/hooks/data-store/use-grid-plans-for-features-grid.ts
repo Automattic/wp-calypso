@@ -31,6 +31,7 @@ const useGridPlansForFeaturesGrid = ( {
 	usePlansGridRedesignFeatures,
 	usePlansGridRedesignNewDescription,
 	useMcpFeature,
+	showWooBundle,
 	hideFreeDomainBadge,
 	showBillingDescriptionForIncreasedRenewalPrice,
 	showAiCredits,
@@ -58,6 +59,7 @@ const useGridPlansForFeaturesGrid = ( {
 		isDomainOnlySite,
 		reflectStorageSelectionInPlanPrices,
 		usePlansGridRedesignNewDescription,
+		showWooBundle,
 		showBillingDescriptionForIncreasedRenewalPrice,
 	} );
 
@@ -71,6 +73,7 @@ const useGridPlansForFeaturesGrid = ( {
 		showLegacyStorageFeature,
 		usePlansGridRedesignFeatures,
 		useMcpFeature,
+		showWooBundle,
 		hideFreeDomainBadge,
 		showAiCredits,
 	} );
