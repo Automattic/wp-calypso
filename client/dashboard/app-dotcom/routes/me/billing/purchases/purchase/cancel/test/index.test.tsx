@@ -414,12 +414,16 @@ describe( '<BillingPurchaseCancelScreen>', () => {
 			.post( '/rest/v1.1/marketing/survey' )
 			.reply( 200, {} );
 		const refund = nock( 'https://public-api.wordpress.com' )
-			.post( `/wpcom/v2/upgrades/${ purchase.ID }/cancel` )
+			.post( `/wpcom/v2/upgrades/${ purchase.ID }/cancel`, {
+				product_id: 1003,
+				cancel_bundled_domain: false,
+			} )
 			.reply( 200, { status: 'completed' } );
 		const user = userEvent.setup();
 		const { queryClient } = renderRemoveFlow( {
 			purchase: {
 				...purchase,
+				product_id: 1003,
 				is_refundable: true,
 				refund_amount: 96,
 				is_auto_renew_enabled: true,

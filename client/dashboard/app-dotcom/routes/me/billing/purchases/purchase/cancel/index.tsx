@@ -39,7 +39,6 @@ import { useAnalytics } from '../../../../../../../app/analytics';
 import Breadcrumbs from '../../../../../../../app/breadcrumbs';
 import { useLocale } from '../../../../../../../app/locale';
 import { withSnackbar } from '../../../../../../../app/snackbars/with-snackbar';
-import { useIsSplitCancelRemoveEnabled } from '../../../../../../../billing/hooks/use-is-split-cancel-remove-enabled';
 import CancelPurchaseForm from '../../../../../../../billing/purchase-cancellation/components/cancel-purchase-form';
 import CancelPurchaseNotice from '../../../../../../../billing/purchase-cancellation/components/cancel-purchase-notice';
 import CancellationPreSurveyContent from '../../../../../../../billing/purchase-cancellation/components/cancellation-pre-survey-content';
@@ -175,7 +174,6 @@ function CancelPurchaseInner() {
 		enabled: purchaseHasQueryableSite,
 	} );
 	const { data: plans } = useSuspenseQuery( plansQuery() );
-	const isSplitCancelRemoveEnabled = useIsSplitCancelRemoveEnabled();
 	const atSurvey = Boolean( state.confirmationPassed || state.surveyShown );
 	const { isLoading: cancelOptionsIsLoading, showCards: showCancelOptionsCards } =
 		useCancelOptionsExperiment( purchase, atSurvey );
@@ -862,7 +860,6 @@ function CancelPurchaseInner() {
 					options: {
 						product_id: purchase.product_id,
 						cancel_bundled_domain: state.cancelBundledDomain ?? false,
-						email_variant: isSplitCancelRemoveEnabled ? 'treatment' : 'control',
 					},
 				},
 				{
