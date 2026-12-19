@@ -1,33 +1,62 @@
+import { sitesQuery } from '@automattic/api-queries';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { ActionButtons, BackButton, NextButton } from '@automattic/onboarding';
+import { useQuery } from '@tanstack/react-query';
 import { Modal, ButtonGroup } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { useTranslate } from 'i18n-calypso';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import InlineSupportLink from 'calypso/components/inline-support-link';
 import SitesDropdown from 'calypso/components/sites-dropdown';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
+import isJetpackCloud from 'calypso/lib/jetpack/is-jetpack-cloud';
+import { getJetpackSiteCollisions, getUnmappedUrl } from 'calypso/lib/site/utils';
+import { withoutHttp } from 'calypso/lib/url';
 import { useSelector } from 'calypso/state';
 import { getCurrentUserId } from 'calypso/state/current-user/selectors';
 import getSites from 'calypso/state/selectors/get-sites';
 import getIsSiteWPCOM from 'calypso/state/selectors/is-site-wpcom';
-import { getSite } from 'calypso/state/sites/selectors';
 import { getSelectedSite, getSelectedSiteId } from 'calypso/state/ui/selectors';
-
+import type { Site } from '@automattic/api-core';
 import './style.scss';
 
-function useOtherOwnedSiteIDs() {
+// Matches how the Redux selectors compute a site's domain and title.
+function addDomainAndTitle( sites: Site[] ) {
+	const collisions = getJetpackSiteCollisions( sites );
+
+	return sites.map( ( site ) => {
+		const usesUnmappedUrl = site.options?.is_redirect || collisions.includes( site.ID );
+		const domain = withoutHttp( ( usesUnmappedUrl && getUnmappedUrl( site ) ) || site.URL );
+
+		return { ...site, domain, title: site.name?.trim() || domain };
+	} );
+}
+
+function useOtherOwnedSites( isVisible: boolean ) {
 	const targetSiteId = useSelector( getSelectedSiteId );
-	const allSites = useSelector( getSites );
+	const reduxSites = useSelector( getSites );
 	const currentUserId = useSelector( getCurrentUserId );
+	const isJetpack = isJetpackCloud();
 
-	if ( ! allSites ) {
-		return [];
-	}
+	const { data: fetchedSites, isLoading } = useQuery( {
+		...sitesQuery( 'all', { site_visibility: 'all', include_a8c_owned: false } ),
+		enabled: isVisible && isJetpack,
+	} );
 
-	return allSites
-		.filter( ( site ) => site?.ID !== targetSiteId && site?.site_owner === currentUserId )
-		.map( ( site ) => site?.ID );
+	const eligibleSites = useMemo( () => {
+		const sourceSites = isJetpack && fetchedSites ? addDomainAndTitle( fetchedSites ) : reduxSites;
+
+		return sourceSites.filter(
+			( site ): site is NonNullable< typeof site > =>
+				site != null && site.ID !== targetSiteId && site.site_owner === currentUserId
+		);
+	}, [ isJetpack, fetchedSites, reduxSites, targetSiteId, currentUserId ] );
+
+	return {
+		eligibleSites,
+		externalSites: isJetpack && fetchedSites ? eligibleSites : undefined,
+		isLoadingSites: isLoading,
+	};
 }
 
 type MigrateSubscribersModalState = 'selection' | 'confirmation';
@@ -45,10 +74,10 @@ const MigrateSubscribersModal = ( {
 	const targetSite = useSelector( getSelectedSite );
 	const targetSiteId = useSelector( getSelectedSiteId );
 
-	const [ sourceSiteId, setSourceSiteId ] = useState();
+	const [ sourceSiteId, setSourceSiteId ] = useState< number | undefined >();
 	const targetSiteName = targetSite?.name || targetSite?.URL || '';
 
-	const eligibleSiteIDs = useOtherOwnedSiteIDs();
+	const { eligibleSites, externalSites, isLoadingSites } = useOtherOwnedSites( isVisible );
 
 	const modalTitle = translate( 'Migrate subscribers to {{strong}}%(targetSiteName)s{{/strong}}', {
 		args: { targetSiteName: targetSite?.name || targetSite?.URL || '' },
@@ -57,9 +86,10 @@ const MigrateSubscribersModal = ( {
 
 	const [ modalState, setModalState ] = useState< MigrateSubscribersModalState >( 'selection' );
 
-	const selectedSourceSiteId = sourceSiteId || eligibleSiteIDs[ 0 ];
-	const selectedSourceSite = useSelector( ( state ) => getSite( state, selectedSourceSiteId ) );
-	const selectedSourceSiteName = selectedSourceSite?.name || selectedSourceSite?.URL || '';
+	const selectedSourceSite =
+		eligibleSites.find( ( site ) => site.ID === sourceSiteId ) ?? eligibleSites[ 0 ];
+	const selectedSourceSiteId = selectedSourceSite?.ID;
+	const selectedSourceSiteName = selectedSourceSite?.title || selectedSourceSite?.URL || '';
 
 	const isWPCOMSite = useSelector( ( state ) => getIsSiteWPCOM( state, targetSiteId ) );
 
@@ -88,12 +118,14 @@ const MigrateSubscribersModal = ( {
 				</p>
 				<label className="migrate-subscribers-modal__label">{ translate( 'Migrate from' ) }</label>
 				<SitesDropdown
-					key={ sourceSiteId }
-					isPlaceholder={ false }
+					key={ selectedSourceSiteId }
+					isPlaceholder={ isLoadingSites }
+					disabled={ isLoadingSites }
 					selectedSiteId={ selectedSourceSiteId }
 					onSiteSelect={ setSourceSiteId }
+					sites={ externalSites }
 					filter={ ( siteId: number ) => {
-						return eligibleSiteIDs.includes( siteId );
+						return eligibleSites.some( ( site ) => site.ID === siteId );
 					} }
 				/>
 				<p className="migrate-subscribers-modal__form--disclaimer">
@@ -116,7 +148,7 @@ const MigrateSubscribersModal = ( {
 			<NextButton
 				type="submit"
 				className="migrate-subscriber__form-submit-btn"
-				disabled={ ! selectedSourceSiteId }
+				disabled={ ! selectedSourceSiteId || isLoadingSites }
 				onClick={ () => {
 					recordTracksEvent( 'calypso_subscribers_migrate_subscribers_confirmation' );
 					setModalState( 'confirmation' );

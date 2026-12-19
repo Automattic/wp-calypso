@@ -213,7 +213,7 @@ class Site extends Component {
 
 function mapStateToProps( state, ownProps ) {
 	const siteId = ownProps.siteId || ownProps.site?.ID;
-	const site = siteId ? getSite( state, siteId ) : ownProps.site;
+	const site = getSite( state, siteId ) ?? ownProps.site;
 	const siteDomains = getDomainsBySiteId( state, siteId );
 	const customDomains = siteDomains.filter( ( domain ) => ! domain.isWPCOMDomain );
 	const isLoadingDomains =

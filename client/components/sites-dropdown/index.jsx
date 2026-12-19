@@ -27,6 +27,7 @@ export class SitesDropdown extends PureComponent {
 		hasMultipleSites: PropTypes.bool,
 		disabled: PropTypes.bool,
 		hideDeleted: PropTypes.bool,
+		sites: PropTypes.array,
 	};
 
 	static defaultProps = {
@@ -149,6 +150,10 @@ export class SitesDropdown extends PureComponent {
 	};
 
 	render() {
+		const selectedSite = this.props.sites?.find(
+			( site ) => site?.ID === this.state.selectedSiteId
+		);
+
 		return (
 			// eslint-disable-next-line jsx-a11y/no-static-element-interactions
 			<div
@@ -176,6 +181,7 @@ export class SitesDropdown extends PureComponent {
 							<SitePlaceholder />
 						) : (
 							<Site
+								site={ selectedSite }
 								siteId={ this.state.selectedSiteId }
 								indicator={ false }
 								iconSize={ 36 }
@@ -191,6 +197,7 @@ export class SitesDropdown extends PureComponent {
 							onKeyDown={ this.handleKeyDown }
 							onSiteSelect={ this.selectSite }
 							selected={ this.state.selectedSiteId }
+							sites={ this.props.sites }
 							hideSelected
 							filter={ this.siteFilter }
 						/>

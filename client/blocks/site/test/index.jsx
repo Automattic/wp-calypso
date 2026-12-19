@@ -106,4 +106,30 @@ describe( 'Site', () => {
 			).toBeInTheDocument();
 		} );
 	} );
+
+	describe( 'Site source precedence', () => {
+		it( 'prefers the Redux site over ownProps.site when present in Redux', () => {
+			const reduxSite = {
+				...defaultSite,
+				name: 'Redux Site Name',
+			};
+			const store = createStore( {
+				sites: {
+					items: {
+						[ defaultSite.ID ]: reduxSite,
+					},
+				},
+			} );
+			const overridePropSite = {
+				...defaultSite,
+				title: 'Stale Prop Title',
+				domain: 'stale.wordpress.com',
+			};
+
+			renderComponent( { site: overridePropSite, siteId: defaultSite.ID }, store );
+
+			expect( screen.getByText( 'Redux Site Name' ) ).toBeVisible();
+			expect( screen.queryByText( 'Stale Prop Title' ) ).not.toBeInTheDocument();
+		} );
+	} );
 } );
