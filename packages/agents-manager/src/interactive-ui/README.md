@@ -30,7 +30,7 @@ Ticket numbers mark parts still to come.
    and sends it back in the history, so the agent can update the surface.
 3. Once the reply has streamed, the host feeds those messages to the conversation's runtime, which
    shows each surface under its message. Reloading rebuilds the surfaces from history.
-4. A button's event goes to the agent as a context message, `{ "version": "v1.0", "action": … }`,
+4. A button's event goes to the agent as a context message, `{ "version": "1.0", "action": … }`,
    and its `functionCall` runs a catalog function in the browser. While the agent replies or images
    upload, the surfaces' inputs and actions are disabled, without the surfaces going stale. The
    context message is hidden, so the chat shows the event's `userMessage`, if any, as a note instead
@@ -286,7 +286,7 @@ UI. Then ask the agent for a small form, such as "Use wpcom/render-interactive-u
 form with a TextField and a Submit Button."
 
 If the old UI shows, check that you're on the proxy or your sandbox, that the chat has a site and
-that the chat request's `metadata.a2uiRendererCapabilities['v1.0'].supportedCatalogIds` lists
+that the chat request's `metadata.a2uiRendererCapabilities['1.0'].supportedCatalogIds` lists
 exactly the catalog ID your ability checks or your card hint names. If it's missing, look in the
 console for `[AgentsManager] Skipped an interactive UI catalog:`, or your provider doesn't export
 `interactiveUi` ([Jetpack AI sidebar](../../../../apps/agents-manager/AGENTS.md#pitfalls)).
