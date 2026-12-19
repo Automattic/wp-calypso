@@ -1,4 +1,4 @@
-import { Button, Tooltip } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useEffect, useState } from 'react';
@@ -41,32 +41,6 @@ export default function AmplifyHeaderActions( {
 		return null;
 	}
 
-	let disabledReason: string | undefined;
-	if ( ! page.canScan ) {
-		disabledReason =
-			page.usageStatus === 'cap'
-				? __( 'You’ve used all your reports for this month.' )
-				: __( 'Reports unlock once your account is activated.' );
-	}
-	// Always inside the tooltip, which shows nothing without text, so the button keeps its
-	// place in the tree and focus when it becomes disabled.
-	const newReportButton = (
-		<Tooltip text={ disabledReason }>
-			<Button
-				__next40pxDefaultSize
-				variant="primary"
-				onClick={ () => {
-					recordTracksEvent( 'calypso_a4a_amplify_new_report_click' );
-					setIsNewReportOpen( true );
-				} }
-				disabled={ ! page.canScan }
-				accessibleWhenDisabled
-			>
-				{ __( 'New report' ) }
-			</Button>
-		</Tooltip>
-	);
-
 	return (
 		<Stack gap="sm" align="center" justify="center">
 			{ page.state === 'reports' && (
@@ -81,7 +55,17 @@ export default function AmplifyHeaderActions( {
 					{ __( 'Learn more' ) }
 				</Button>
 			) }
-			{ newReportButton }
+			<Button
+				__next40pxDefaultSize
+				variant="primary"
+				onClick={ () => {
+					recordTracksEvent( 'calypso_a4a_amplify_new_report_click' );
+					setIsNewReportOpen( true );
+				} }
+				disabled={ ! page.canScan }
+			>
+				{ __( 'New report' ) }
+			</Button>
 			{ isNewReportOpen && page.state === 'reports' && (
 				<AmplifyNewReportModal
 					agencyId={ page.agencyId }

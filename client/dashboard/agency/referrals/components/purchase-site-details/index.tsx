@@ -1,11 +1,12 @@
 import { localizeUrl } from '@automattic/i18n-utils';
-import { Button, Popover, Tooltip } from '@wordpress/components';
+import { Button, Popover } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { info } from '@wordpress/icons';
 import { Badge, Link, Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { useLocale } from '../../../../app/locale';
+import { Infotip } from '../../../../components/infotip';
 import RouterLinkButton from '../../../../components/router-link-button';
 import { Text } from '../../../../components/text';
 import { formatDate } from '../../../../utils/datetime';
@@ -104,18 +105,17 @@ export default function PurchaseSiteDetails( {
 	}
 
 	const { status, type } = getPurchaseStatus( purchase );
-	const badge = <Badge intent={ type }>{ status }</Badge>;
-
-	let tooltip;
+	let explanation;
 	if ( purchase.status === 'pending' ) {
-		tooltip = licenseKey.startsWith( 'wpcom-hosting' )
+		explanation = licenseKey.startsWith( 'wpcom-hosting' )
 			? __( 'When your client pays, you can initiate this site.' )
 			: __( 'When your client pays, you can assign this product to a site.' );
 	}
 
 	return (
 		<Stack gap="xs" align="center" justify="flex-start">
-			{ tooltip ? <Tooltip text={ tooltip }>{ badge }</Tooltip> : badge }
+			<Badge intent={ type }>{ status }</Badge>
+			{ explanation && <Infotip>{ explanation }</Infotip> }
 			{ isCancelledButActive( purchase ) && (
 				<CancellationInfo expiry={ purchase.subscription?.expiry } />
 			) }
