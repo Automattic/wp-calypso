@@ -5,7 +5,7 @@
 import { GOOGLE_WORKSPACE_BUSINESS_STARTER_YEARLY } from '@automattic/calypso-products';
 import { useFormStatus } from '@automattic/composite-checkout';
 import { ResponseCart } from '@automattic/shopping-cart';
-import { render, screen, within, waitFor, act } from '@testing-library/react';
+import { render, screen, within, waitFor, act, configure } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useViewportMatch } from '@wordpress/compose';
 import React from 'react';
@@ -53,6 +53,10 @@ vi.mock( 'calypso/blocks/login/blackbox-challenge', async () => {
 		},
 	};
 } );
+
+// Most waits here cover loading and rendering the whole checkout, which takes about 200ms on an
+// idle machine but more than RTL's default 1000ms when the CPU is shared with other test workers.
+configure( { asyncUtilTimeout: 3000 } );
 
 // Every keystroke re-renders the whole checkout, so enter each value in one input event.
 async function enterText(
@@ -175,6 +179,43 @@ describe( 'CheckoutMain', () => {
 				} );
 		} );
 	} );
+
+	it( 'shows pending tax as a separate value in the order summary before billing details are set', async () => {
+		const user = userEvent.setup();
+		const { container } = render(
+			<MockCheckout
+				initialCart={ initialCart }
+				cartChanges={ { tax: { display_taxes: false, location: {} }, total_tax_integer: 0 } }
+				setCart={ mockSetCartEndpoint }
+			/>
+		);
+
+		await user.click( await screen.findByRole( 'button', { name: /Purchase Details/ } ) );
+		const pendingTax = await screen.findByText( 'To be calculated' );
+		const summary = container.querySelector( '.checkout__summary-card' );
+		expect( summary ).toContainElement( pendingTax );
+		expect( within( pendingTax.parentElement ).getByText( 'Tax' ) ).toBeVisible();
+		expect( pendingTax ).toBeVisible();
+	} );
+
+	it.each( [ 0, 700 ] )(
+		'omits pending tax when billing details are set and tax is %i',
+		async ( tax ) => {
+			render(
+				<MockCheckout
+					initialCart={ initialCart }
+					cartChanges={ {
+						tax: { display_taxes: true, location: { country_code: 'US', postal_code: '90210' } },
+						total_tax_integer: tax,
+					} }
+					setCart={ mockSetCartEndpoint }
+				/>
+			);
+
+			await screen.findByText( 'Summary' );
+			expect( screen.queryByText( /to be calculated/i ) ).not.toBeInTheDocument();
+		}
+	);
 
 	it( 'renders the total estimated amount when no billing info has been added', async () => {
 		render( <MockCheckout initialCart={ initialCart } setCart={ mockSetCartEndpoint } /> );

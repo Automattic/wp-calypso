@@ -2,7 +2,6 @@
  * @vitest-environment jsdom
  */
 import { DomainAvailabilityStatus } from '@automattic/api-core';
-import { isEnabled } from '@automattic/calypso-config';
 import {
 	AI_SITE_BUILDER_ONBOARDING_FLOW,
 	DOMAIN_FLOW,
@@ -11,38 +10,42 @@ import {
 } from '@automattic/onboarding';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { dispatch } from '@wordpress/data';
 import { vi } from 'vitest';
 import { dashboardLink } from 'calypso/dashboard/utils/link';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { useSite } from '../../../../../hooks/use-site';
+import { ONBOARD_STORE } from '../../../../../stores';
 import { renderStep } from '../../test/helpers';
 import DomainSearchStep from '../index';
+import { useNamePulseExperiment } from '../name-pulse-experiment';
+import type { OnboardActions } from '@automattic/data-stores';
 import type { ReactNode } from 'react';
 
 vi.mock( '../../../../../hooks/use-site', () => ( { useSite: vi.fn() } ) );
-vi.mock( '@automattic/calypso-config', async () => {
-	const actual = await vi.importActual< typeof import( '@automattic/calypso-config' ) >(
-		'@automattic/calypso-config'
-	);
-	const config = Object.assign( vi.fn( actual.default ), actual.default, {
-		isEnabled: vi.fn( actual.isEnabled ),
-	} );
-	return { ...actual, default: config, isEnabled: config.isEnabled };
-} );
 vi.mock( 'calypso/lib/analytics/tracks', () => ( { recordTracksEvent: vi.fn() } ) );
 vi.mock( '../results-experiment', () => ( {
 	useDomainSearchResultsExperiment: () => ( { isLoading: false, variation: 'control' } ),
+} ) );
+vi.mock( '../name-pulse-experiment', () => ( {
+	useNamePulseExperiment: vi.fn( () => ( { isLoading: false, variation: 'control' } ) ),
 } ) );
 
 vi.mock( 'calypso/components/domains/wpcom-domain-search', () => ( {
 	WPCOMDomainSearch: ( {
 		isFirstDomainFreeForFirstYear,
 		config,
+		query,
 		slots,
 		events,
 	}: {
 		isFirstDomainFreeForFirstYear: boolean;
-		config: { showNamePulseSearch?: boolean; hidePremiumSuggestions?: boolean };
+		query?: string;
+		config: {
+			showNamePulseSearch?: boolean;
+			showSelectCta?: boolean;
+			hidePremiumSuggestions?: boolean;
+		};
 		slots: { BeforeResults: () => ReactNode; BeforeFullCartItems: () => ReactNode };
 		events: {
 			onSearchNoticeSkipClick?: ( domainName: string, status: DomainAvailabilityStatus ) => void;
@@ -52,6 +55,8 @@ vi.mock( 'calypso/components/domains/wpcom-domain-search', () => ( {
 			{ isFirstDomainFreeForFirstYear && <span>first year free pricing</span> }
 			<span>{ config.showNamePulseSearch ? 'name pulse results' : 'classic results' }</span>
 			{ config.hidePremiumSuggestions && <span>premium suggestions hidden</span> }
+			{ config.showSelectCta && <span>select cta</span> }
+			<span>{ `query: ${ query ?? '' }` }</span>
 			<slots.BeforeResults />
 			<slots.BeforeFullCartItems />
 			{ events.onSearchNoticeSkipClick && (
@@ -115,48 +120,197 @@ describe( 'DomainSearchStep free domain promo', () => {
 	} );
 } );
 
-describe( 'DomainSearchStep Name Pulse flag', () => {
-	let actualIsEnabled: typeof isEnabled;
-	beforeAll( async () => {
-		( { isEnabled: actualIsEnabled } = await vi.importActual<
-			typeof import( '@automattic/calypso-config' )
-		>( '@automattic/calypso-config' ) );
+describe( 'DomainSearchStep initial query', () => {
+	beforeEach( () => {
+		sessionStorage.clear();
 	} );
-	const setFlag = ( on: boolean ) =>
-		vi
-			.mocked( isEnabled )
-			.mockImplementation( ( name: string ) =>
-				name === 'domain-search/name-pulse-onboarding' ? on : actualIsEnabled( name )
-			);
+
+	afterEach( () => {
+		sessionStorage.clear();
+		( dispatch( ONBOARD_STORE ) as OnboardActions ).setSiteTitle( '' );
+	} );
+
+	it( 'searches for the site title in the launch-site flow', () => {
+		vi.mocked( useSite ).mockReturnValue( {
+			...site,
+			name: 'Pedro Bakery',
+		} as ReturnType< typeof useSite > );
+		renderDomainSearch( LAUNCH_SITE_FLOW );
+
+		expect( screen.getByText( 'query: pedro bakery' ) ).toBeVisible();
+	} );
+
+	it( 'keeps the user’s last search over the site title in the launch-site flow', () => {
+		sessionStorage.setItem( 'domain-search-query', 'pedro cakes' );
+		vi.mocked( useSite ).mockReturnValue( {
+			...site,
+			name: 'Pedro Bakery',
+		} as ReturnType< typeof useSite > );
+		renderDomainSearch( LAUNCH_SITE_FLOW );
+
+		expect( screen.getByText( 'query: pedro cakes' ) ).toBeVisible();
+	} );
+
+	it( 'keeps the user’s last search over the `new` query argument in the launch-site flow', () => {
+		sessionStorage.setItem( 'domain-search-query', 'pedro cakes' );
+		vi.mocked( useSite ).mockReturnValue( site as ReturnType< typeof useSite > );
+		renderDomainSearch( LAUNCH_SITE_FLOW, { query: '&new=pedro' } );
+
+		expect( screen.getByText( 'query: pedro cakes' ) ).toBeVisible();
+	} );
+
+	it( 'ignores a site title left in the onboarding store by another flow in the launch-site flow', () => {
+		( dispatch( ONBOARD_STORE ) as OnboardActions ).setSiteTitle( 'Old Newsletter' );
+		vi.mocked( useSite ).mockReturnValue( site as ReturnType< typeof useSite > );
+		renderDomainSearch( LAUNCH_SITE_FLOW );
+
+		expect( screen.getByText( 'query: example' ) ).toBeVisible();
+	} );
+
+	it( 'searches for the site title when the `new` query argument is a default title in the launch-site flow', () => {
+		vi.mocked( useSite ).mockReturnValue( {
+			...site,
+			name: 'Pedro Bakery',
+		} as ReturnType< typeof useSite > );
+		renderDomainSearch( LAUNCH_SITE_FLOW, { query: '&new=My%20Site' } );
+
+		expect( screen.getByText( 'query: pedro bakery' ) ).toBeVisible();
+	} );
+
+	it( 'searches for the site address in the launch-site flow when the site has no title', () => {
+		vi.mocked( useSite ).mockReturnValue( { ...site, name: ' ' } as ReturnType< typeof useSite > );
+		renderDomainSearch( LAUNCH_SITE_FLOW );
+
+		expect( screen.getByText( 'query: example' ) ).toBeVisible();
+	} );
+
+	it( 'searches for a site title with accented Latin letters in the launch-site flow', () => {
+		vi.mocked( useSite ).mockReturnValue( {
+			...site,
+			name: 'Öö',
+		} as ReturnType< typeof useSite > );
+		renderDomainSearch( LAUNCH_SITE_FLOW );
+
+		expect( screen.getByText( 'query: öö' ) ).toBeVisible();
+	} );
+
+	it( 'searches for a site title without its dots in the launch-site flow', () => {
+		vi.mocked( useSite ).mockReturnValue( {
+			...site,
+			name: 'Dr. Smith Bakery',
+		} as ReturnType< typeof useSite > );
+		renderDomainSearch( LAUNCH_SITE_FLOW );
+
+		expect( screen.getByText( 'query: dr smith bakery' ) ).toBeVisible();
+	} );
+
+	it( 'keeps the dots of a site title that is a domain name in the launch-site flow', () => {
+		vi.mocked( useSite ).mockReturnValue( {
+			...site,
+			name: 'PedroBakery.com',
+		} as ReturnType< typeof useSite > );
+		renderDomainSearch( LAUNCH_SITE_FLOW );
+
+		expect( screen.getByText( 'query: pedrobakery.com' ) ).toBeVisible();
+	} );
+
+	it( 'applies the title rules to the `new` query argument in the launch-site flow', () => {
+		vi.mocked( useSite ).mockReturnValue( {
+			...site,
+			name: 'Пекарня',
+		} as ReturnType< typeof useSite > );
+		renderDomainSearch( LAUNCH_SITE_FLOW, { query: `&new=${ encodeURIComponent( 'Пекарня' ) }` } );
+
+		expect( screen.getByText( 'query: example' ) ).toBeVisible();
+	} );
+
+	it( 'searches for the site address in the launch-site flow when the site has a default title', () => {
+		vi.mocked( useSite ).mockReturnValue( {
+			...site,
+			name: 'My Site',
+		} as ReturnType< typeof useSite > );
+		renderDomainSearch( LAUNCH_SITE_FLOW );
+
+		expect( screen.getByText( 'query: example' ) ).toBeVisible();
+	} );
+
+	it( 'searches for the site address in the launch-site flow when the title has no Latin letters or digits', () => {
+		vi.mocked( useSite ).mockReturnValue( {
+			...site,
+			name: 'Пекарня Педро',
+		} as ReturnType< typeof useSite > );
+		renderDomainSearch( LAUNCH_SITE_FLOW );
+
+		expect( screen.getByText( 'query: example' ) ).toBeVisible();
+	} );
+
+	it( 'searches for the site address in other flows', () => {
+		vi.mocked( useSite ).mockReturnValue( {
+			...site,
+			name: 'Pedro Bakery',
+		} as ReturnType< typeof useSite > );
+		renderDomainSearch( DOMAIN_FLOW );
+
+		expect( screen.getByText( 'query: example' ) ).toBeVisible();
+	} );
+
+	it( 'searches for the `new` query argument over the site title', () => {
+		vi.mocked( useSite ).mockReturnValue( {
+			...site,
+			name: 'Pedro Bakery',
+		} as ReturnType< typeof useSite > );
+		renderDomainSearch( LAUNCH_SITE_FLOW, { query: '&new=pedro' } );
+
+		expect( screen.getByText( 'query: pedro' ) ).toBeVisible();
+	} );
+} );
+
+describe( 'DomainSearchStep Name Pulse experiment', () => {
+	const assignTo = ( variation: ReturnType< typeof useNamePulseExperiment >[ 'variation' ] ) =>
+		vi.mocked( useNamePulseExperiment ).mockReturnValue( { isLoading: false, variation } );
 
 	beforeEach( () => {
 		vi.mocked( useSite ).mockReturnValue( site as ReturnType< typeof useSite > );
 	} );
 
 	afterEach( () => {
-		vi.mocked( isEnabled ).mockImplementation( actualIsEnabled );
+		assignTo( 'control' );
 	} );
 
-	it( 'keeps the classic results in onboarding while the flag is off', () => {
-		setFlag( false );
+	it( 'shows the classic results in control', () => {
+		assignTo( 'control' );
 		renderDomainSearch( ONBOARDING_FLOW );
 
 		expect( screen.getByText( 'classic results' ) ).toBeVisible();
+		expect( screen.queryByText( 'select cta' ) ).not.toBeInTheDocument();
 	} );
 
-	it( 'shows Name Pulse in onboarding when the flag is on', () => {
-		setFlag( true );
+	it( 'shows Name Pulse with the cart buttons in the name_pulse variation', () => {
+		assignTo( 'name_pulse' );
 		renderDomainSearch( ONBOARDING_FLOW );
 
 		expect( screen.getByText( 'name pulse results' ) ).toBeVisible();
 		expect( screen.getByText( 'premium suggestions hidden' ) ).toBeVisible();
+		expect( screen.queryByText( 'select cta' ) ).not.toBeInTheDocument();
 	} );
 
-	it( 'keeps the classic results in other flows when the flag is on', () => {
-		setFlag( true );
-		renderDomainSearch( LAUNCH_SITE_FLOW );
+	it( 'shows Name Pulse with the Select buttons in the name_pulse_select variation', () => {
+		assignTo( 'name_pulse_select' );
+		renderDomainSearch( ONBOARDING_FLOW );
 
-		expect( screen.getByText( 'classic results' ) ).toBeVisible();
+		expect( screen.getByText( 'name pulse results' ) ).toBeVisible();
+		expect( screen.getByText( 'select cta' ) ).toBeVisible();
+	} );
+
+	it( 'holds the search while the assignment loads', () => {
+		vi.mocked( useNamePulseExperiment ).mockReturnValue( {
+			isLoading: true,
+			variation: 'control',
+		} );
+		renderDomainSearch( ONBOARDING_FLOW );
+
+		expect( screen.queryByText( 'classic results' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( 'name pulse results' ) ).not.toBeInTheDocument();
 	} );
 } );
 

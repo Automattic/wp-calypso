@@ -102,7 +102,7 @@
 	.image-wrapper img {
 		border-radius: $radius-large;
 		display: inherit;
-		border: 1px solid $studio-gray-5;
+		border: 1px solid var( --color-border-subtle );
 	}
 }
 
@@ -474,7 +474,7 @@
 		display: flex;
 
 		img {
-			border: 2px solid #fff;
+			border: 2px solid var( --color-surface );
 			border-radius: 50%;
 			height: 24px;
 			width: 24px;

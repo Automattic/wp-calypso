@@ -283,7 +283,10 @@ describe( 'HandleEmailedLinkForm confirm-subscription account mismatch', () => {
 		expect( mismatchProps.fetchMagicLoginAuthenticate ).toHaveBeenCalledExactlyOnceWith(
 			'a-token',
 			redirectTo,
-			null
+			null,
+			false,
+			null,
+			'bob@example.com'
 		);
 	} );
 
@@ -298,7 +301,10 @@ describe( 'HandleEmailedLinkForm confirm-subscription account mismatch', () => {
 		expect( mismatchProps.fetchMagicLoginAuthenticate ).toHaveBeenCalledWith(
 			'a-token',
 			redirectTo,
-			null
+			null,
+			false,
+			null,
+			'bob@example.com'
 		);
 		expect(
 			screen.queryByRole( 'heading', { name: 'You’re signed in to a different account' } )
@@ -356,7 +362,10 @@ describe( 'HandleEmailedLinkForm confirm-subscription account mismatch', () => {
 		expect( mismatchProps.fetchMagicLoginAuthenticate ).toHaveBeenCalledExactlyOnceWith(
 			'a-token',
 			redirectTo,
-			null
+			null,
+			false,
+			null,
+			'bob@example.com'
 		);
 	} );
 } );

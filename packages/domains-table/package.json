@@ -69,7 +69,7 @@
 		"date-fns": "^4.4.0",
 		"i18n-calypso": "workspace:^",
 		"moment": "^2.31.0",
-		"qs": "^6.17.1",
+		"qs": "^6.17.2",
 		"react-intersection-observer": "^9.16.0",
 		"use-debounce": "^10.1.1",
 		"wpcom-proxy-request": "workspace:^"

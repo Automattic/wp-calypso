@@ -3,3 +3,10 @@
 	margin: 0;
 	padding-inline-start: 1.25em;
 }
+
+.move-purchase__select-site {
+	// Let the address shrink below its text width, so it can end in an ellipsis.
+	.dataviews-view-list__field {
+		min-width: 0;
+	}
+}

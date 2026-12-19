@@ -1,13 +1,20 @@
 import { browserLocation } from '@automattic/calypso-url';
+import { addQueryArgs } from '@wordpress/url';
 import { useTranslate } from 'i18n-calypso';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSelector } from 'react-redux';
 import DocumentHead from 'calypso/components/data/document-head';
-import { requestStarterBuild } from 'calypso/landing/stepper/utils/build-wow';
+import {
+	requestAnonymousStarterBuild,
+	requestStarterBuild,
+} from 'calypso/landing/stepper/utils/build-wow';
 import {
 	clearStarterDetails,
 	readStarterHandoff,
 	saveStarterHandoff,
 } from 'calypso/landing/stepper/utils/starter-handoff';
+import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
+import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import { SiteGenerationScreen } from '../site-generation';
 import { getSiteGenerationUrl } from '../site-generation/editor-url';
 import { startStepTimer } from '../site-generation/use-site-generation';
@@ -17,6 +24,19 @@ import type { SiteGenerationState } from '../site-generation/use-site-generation
 import '../site-generation/style.scss';
 
 const COPY_TIMEOUT_MS = 15 * 60 * 1000;
+
+function statusOf( error: unknown ): number {
+	const { status, statusCode } = ( error ?? {} ) as { status?: number; statusCode?: number };
+	return status ?? statusCode ?? 0;
+}
+
+/**
+ * Before a copy exists: closed (404), over its limits (429) or without a copy to give (503). After:
+ * this browser no longer holds the copy (404), so nothing can go on with it. Other refusals stand.
+ */
+function isUnavailable( error: unknown, hasCopy: boolean ): boolean {
+	return ( hasCopy ? [ 404 ] : [ 404, 429, 503 ] ).includes( statusOf( error ) );
+}
 const DEFAULT_RETRY_AFTER_SECONDS = 5;
 
 /**
@@ -50,6 +70,7 @@ export default function StarterBuild( {
 	const abortRef = useRef< AbortController | null >( null );
 	const ref = queryParams.get( 'ref' );
 	const source = queryParams.get( 'source' );
+	const isLoggedIn = useSelector( isUserLoggedIn );
 
 	const build = useCallback( async () => {
 		const handoff = readStarterHandoff( starter );
@@ -63,31 +84,46 @@ export default function StarterBuild( {
 		const requestedAt = Date.now();
 		const deadline = requestedAt + COPY_TIMEOUT_MS;
 		let { siteId } = handoff;
+		// A copy keeps going the way it started, even if the visitor signed in since.
+		const isAnonymous = siteId ? handoff.isAnonymous === true : ! isLoggedIn;
+		const request = isAnonymous ? requestAnonymousStarterBuild : requestStarterBuild;
 
 		setFailureDetail( null );
 		setStartedAt( requestedAt );
-		saveStarterHandoff( { ...handoff, isStarted: true } );
+		saveStarterHandoff( { ...handoff, isStarted: true, isAnonymous } );
 
 		try {
 			while ( ! abort.signal.aborted ) {
-				const response = await requestStarterBuild( { ...handoff, siteId } );
+				const response = await request( { ...handoff, siteId } );
 				siteId = response.blog_id;
 
 				if ( response.state === 'building' ) {
+					recordTracksEvent( 'calypso_site_starters_site_created', {
+						starter,
+						ref,
+						blog_id: siteId,
+						answered_count: handoff.answers.length,
+					} );
 					clearStarterDetails();
 					if ( ! abort.signal.aborted ) {
 						startStepTimer( String( siteId ), 'prepare', requestedAt );
 						window.history.replaceState(
 							window.history.state,
 							'',
-							getSiteGenerationUrl( { siteId, siteSlug: response.site_slug, ref, source } )
+							getSiteGenerationUrl( {
+								siteId,
+								siteSlug: response.site_slug,
+								ref,
+								source,
+								anonymous: isAnonymous,
+							} )
 						);
 						setIsBuilding( true );
 					}
 					return;
 				}
 
-				saveStarterHandoff( { ...handoff, isStarted: true, siteId } );
+				saveStarterHandoff( { ...handoff, isStarted: true, siteId, isAnonymous } );
 				if ( Date.now() > deadline ) {
 					throw new Error( translate( 'Copying the starter is taking too long.' ) );
 				}
@@ -95,13 +131,21 @@ export default function StarterBuild( {
 				await new Promise( ( resolve ) => setTimeout( resolve, delaySeconds * 1000 ) );
 			}
 		} catch ( error ) {
+			// Building without an account is open only at times and has its own limits, and a copy is
+			// reachable only with its claim cookie. The visitor can still build the usual way, after
+			// signing up.
+			if ( isAnonymous && isUnavailable( error, !! siteId ) && ! abort.signal.aborted ) {
+				saveStarterHandoff( { ...handoff, isStarted: false, siteId: null, isAnonymous: false } );
+				browserLocation.replace( addQueryArgs( window.location.href, { signup: '1' } ) );
+				return;
+			}
 			if ( ! abort.signal.aborted ) {
 				setFailureDetail(
 					( error instanceof Error && error.message ) || translate( 'Please try again.' )
 				);
 			}
 		}
-	}, [ ref, source, starter, translate ] );
+	}, [ isLoggedIn, ref, source, starter, translate ] );
 
 	useEffect( () => {
 		const handoff = readStarterHandoff( starter );

@@ -35,6 +35,7 @@ export function SiteGenerationScreen( { steps }: { steps: GenerationSteps } ) {
 	const specId = query.get( 'specId' );
 	const graph = getBuildWowGraph( query );
 	const isPreview = query.get( 'preview' ) === '1';
+	const isAnonymous = query.get( 'anonymous' ) === '1';
 	// A retry sends the pick again only while the picker is on, as the first request did.
 	// The pick is kept while the check runs: the site-spec step added it only for a picker that was on.
 	const pickedCandidate = getDesignCandidate( query.get( 'designCandidate' ) );
@@ -51,11 +52,15 @@ export function SiteGenerationScreen( { steps }: { steps: GenerationSteps } ) {
 		graph,
 		designCandidate,
 		isPreview,
+		isAnonymous,
 		steps,
 		completionDelayMs: previewReady && ! shouldReduceMotion ? 2600 : 0,
 	} );
 	const streamingEnabled = config.isEnabled( BUILD_WOW_STREAMING_FLAG );
-	const stream = useBuildWowStream( streamingEnabled ? ( state.streamInfo ?? null ) : null );
+	const stream = useBuildWowStream(
+		streamingEnabled ? ( state.streamInfo ?? null ) : null,
+		state.streamToken
+	);
 	// The build only asks for a feed; the server may decline it. Show the live
 	// canvas once the status response advertises a stream, even before the
 	// event subscription delivers its first state.

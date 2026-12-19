@@ -226,36 +226,45 @@ describe( 'SiteGeneration recovery', () => {
 				expect.objectContaining( { streamRequested: false, siteSlug: 'example.wordpress.com' } ),
 				undefined
 			);
-			expect( useBuildWowStream ).toHaveBeenCalledWith( null );
+			expect( useBuildWowStream ).toHaveBeenCalledWith( null, undefined );
 		}
 	);
 
-	it.each( [ true, false ] )(
-		'gates a server-advertised stream with streaming enabled: %s',
-		( enabled ) => {
-			vi.mocked( config.isEnabled ).mockReturnValue( enabled );
-			window.history.replaceState( null, '', '?build_wow=1&siteSlug=example.wordpress.com' );
-			mockState = {
-				...mockState,
-				status: 'working',
-				streamInfo: {
-					protocol: 1,
-					blogId: 123,
-					runId: 'run-1',
-					capabilities: [ 'progress' ],
-					eventsUrl: 'https://example.com/events',
-					snapshotUrl: 'https://example.com/snapshot',
-				},
-			};
-			renderStep();
+	it.each( [
+		[ true, '' ],
+		[ false, '' ],
+		[ true, '&anonymous=1' ],
+	] )( 'gates a server-advertised stream with streaming enabled: %s %s', ( enabled, anonymous ) => {
+		vi.mocked( config.isEnabled ).mockReturnValue( enabled );
+		window.history.replaceState(
+			null,
+			'',
+			`?build_wow=1&siteSlug=example.wordpress.com${ anonymous }`
+		);
+		mockState = {
+			...mockState,
+			status: 'working',
+			streamInfo: {
+				protocol: 1,
+				blogId: 123,
+				runId: 'run-1',
+				capabilities: [ 'progress' ],
+				eventsUrl: 'https://example.com/events',
+				snapshotUrl: 'https://example.com/snapshot',
+			},
+			streamToken: 'visitor-token',
+		};
+		renderStep();
 
-			expect( SiteGenerationView ).toHaveBeenCalledWith(
-				expect.objectContaining( { streamRequested: enabled, siteSlug: 'example.wordpress.com' } ),
-				undefined
-			);
-			expect( useBuildWowStream ).toHaveBeenCalledWith( enabled ? mockState.streamInfo : null );
-		}
-	);
+		expect( SiteGenerationView ).toHaveBeenCalledWith(
+			expect.objectContaining( { streamRequested: enabled, siteSlug: 'example.wordpress.com' } ),
+			undefined
+		);
+		expect( useBuildWowStream ).toHaveBeenCalledWith(
+			enabled ? mockState.streamInfo : null,
+			'visitor-token'
+		);
+	} );
 
 	it( 'reloads when checking again after a timeout', () => {
 		mockState.failureReason = 'timed-out';

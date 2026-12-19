@@ -468,7 +468,7 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     if (page.route==='/' && !starter) { presentation='building';pages.forEach(item=>{item.revealed=item.route==='/';}); }
     page.observer.disconnect(); page.position.remove(); page.label.remove(); page.fonts.remove(); pages.delete(page.route);
   }
-  // Same centers, angles and scales as the 16:10 StarterDeck on the directory cards.
+  // Centers, angles and scales for a fan of pages on a 16:10 canvas.
   // On a portrait canvas, spread the cards down the screen instead.
   const deckSlots=[
     [[0,0,-4,.82]],

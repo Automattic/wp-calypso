@@ -5,7 +5,7 @@ import { Button } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import { external } from '@wordpress/icons';
 import { useTranslate, fixMe } from 'i18n-calypso';
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import InlineSupportLink from 'calypso/components/inline-support-link';
 import SubscriberImportLimitNotice from 'calypso/my-sites/subscribers/components/subscriber-import-limit-notice';
 import { SubscribersStepProps } from '../types';
@@ -28,12 +28,11 @@ export default function StepInitial( {
 		};
 	}, [] );
 
-	const prevInProgress = useRef( importSelector?.inProgress );
 	useEffect( () => {
-		if ( ! prevInProgress.current && importSelector?.inProgress ) {
-			setAutoFetchData( true );
-		}
-		prevInProgress.current = importSelector?.inProgress;
+		setAutoFetchData( Boolean( importSelector?.inProgress ) );
+		return () => {
+			setAutoFetchData( false );
+		};
 	}, [ importSelector?.inProgress, setAutoFetchData ] );
 
 	return (

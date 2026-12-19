@@ -52,7 +52,7 @@
 		"@automattic/explat-client": "workspace:^",
 		"@automattic/explat-client-react-helpers": "workspace:^",
 		"@automattic/i18n-utils": "workspace:^",
-		"@automattic/number-formatters": "^1.4.1",
+		"@automattic/number-formatters": "^1.4.2",
 		"@automattic/urls": "workspace:^",
 		"@tanstack/query-core": "^5.83.0",
 		"@tanstack/react-query": "^5.83.0",
@@ -66,7 +66,7 @@
 		"@wordpress/ui": "catalog:",
 		"clsx": "^2.1.1",
 		"moment": "^2.31.0",
-		"qs": "^6.17.1"
+		"qs": "^6.17.2"
 	},
 	"peerDependencies": {
 		"@wordpress/i18n": "^7.3.0",

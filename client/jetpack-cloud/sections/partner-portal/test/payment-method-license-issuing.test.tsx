@@ -11,11 +11,7 @@ import PaymentMethodForm from '../payment-method-form';
 import PaymentMethodAdd from '../primary/payment-method-add';
 import type { ComponentType, ReactNode } from 'react';
 
-const mocks = vi.hoisted( () => ( {
-	issueAndAssignLicenses: vi.fn(),
-	issueLicenses: vi.fn(),
-	hasStableCallback: false,
-} ) );
+const mocks = vi.hoisted( () => ( { issueLicense: vi.fn() } ) );
 
 vi.mock( '@automattic/calypso-router', () => ( {
 	__esModule: true,
@@ -62,20 +58,9 @@ vi.mock( '@wordpress/data', async () => ( {
 	useSelect: () => false,
 } ) );
 
-vi.mock( 'calypso/jetpack-cloud/sections/partner-portal/hooks', () => ( {
-	useReturnUrl: vi.fn(),
-	// A new function every render by default, as in the real hook.
-	useIssueAndAssignLicenses: () => ( {
-		issueAndAssignLicenses: mocks.hasStableCallback
-			? mocks.issueAndAssignLicenses
-			: ( ...args: unknown[] ) => mocks.issueAndAssignLicenses( ...args ),
-		isReady: true,
-	} ),
-} ) );
-
-vi.mock( '../hooks/use-issue-licenses', () => ( {
+vi.mock( 'calypso/state/partner-portal/licenses/hooks/use-issue-license-mutation', () => ( {
 	__esModule: true,
-	default: () => ( { issueLicenses: mocks.issueLicenses, isReady: true } ),
+	default: () => ( { mutateAsync: mocks.issueLicense, isIdle: true } ),
 } ) );
 
 vi.mock( '../payment-methods/hooks/use-create-stored-credit-card', () => ( {
@@ -121,10 +106,7 @@ const renderPage = ( Component: ComponentType, hasCard: boolean ) =>
 
 const addCard = () => userEvent.click( screen.getByRole( 'button', { name: 'Card added' } ) );
 
-const expectNothingIssued = () => {
-	expect( mocks.issueAndAssignLicenses ).not.toHaveBeenCalled();
-	expect( mocks.issueLicenses ).not.toHaveBeenCalled();
-};
+const expectNothingIssued = () => expect( mocks.issueLicense ).not.toHaveBeenCalled();
 
 describe.each( [
 	[ 'PaymentMethodForm', PaymentMethodForm ],
@@ -132,90 +114,50 @@ describe.each( [
 ] )( '%s license issuing', ( _name, Component ) => {
 	beforeEach( () => {
 		vi.clearAllMocks();
-		mocks.hasStableCallback = false;
 	} );
 
 	it.each( [
 		[
 			'products=jetpack-backup-t1:2&site_id=123',
-			'/partner-portal/issue-license?products=jetpack-backup-t1%3A2&site_id=123',
+			'/partner-portal/issue-license?products=jetpack-backup-t1%3A2&site_id=123&review=true',
+		],
+		[
+			'products=jetpack-backup-t1:2&site_id=123&source=dashboard',
+			'/partner-portal/issue-license?products=jetpack-backup-t1%3A2&site_id=123&source=dashboard&review=true',
 		],
 		[ 'source=create-site&product=wpcom-hosting-business', '/partner-portal/create-site' ],
 		[ 'products=jetpack-backup-t1:2&return=/partner-portal/licenses', '/partner-portal/licenses' ],
-	] )( 'sends a partner with a card from ?%s to confirm, issuing nothing', ( query, target ) => {
+	] )( 'sends the partner from ?%s to confirm, issuing nothing', async ( query, target ) => {
 		visit( query );
 
-		const { rerender } = renderPage( Component, true );
+		// With a card already stored, on load.
+		const { rerender, unmount } = renderPage( Component, true );
 		rerender( <Component /> );
+		expect( page.redirect ).toHaveBeenLastCalledWith( target );
+		unmount();
 
-		expectNothingIssued();
-		expect( page.redirect ).toHaveBeenCalledTimes( 1 );
-		expect( page.redirect ).toHaveBeenCalledWith( target );
-	} );
-
-	it.each( [ false, true ] )(
-		'keeps redirecting a partner with a card through nested return URLs (stable callback: %s)',
-		( hasStableCallback ) => {
-			mocks.hasStableCallback = hasStableCallback;
-			const nested =
-				'/partner-portal/payment-methods/add?products=jetpack-scan:1&return=/partner-portal';
-			visit( `products=jetpack-backup-t1:2&return=${ encodeURIComponent( nested ) }` );
-
-			const { rerender } = renderPage( Component, true );
-			expect( page.redirect ).toHaveBeenLastCalledWith( nested );
-
-			window.history.replaceState( {}, '', nested );
-			rerender( <Component /> );
-
-			expectNothingIssued();
-			expect( page.redirect ).toHaveBeenLastCalledWith( '/partner-portal' );
-		}
-	);
-
-	it( 'does not issue products from a URL the partner was redirected to after adding a card', async () => {
-		visit( 'return=/partner-portal/payment-methods/add' );
-
-		const { rerender } = renderPage( Component, false );
-		await addCard();
-
-		visit( 'products=jetpack-backup-t1:2' );
-		rerender( <Component /> );
-
-		expectNothingIssued();
-		expect( page.redirect ).toHaveBeenLastCalledWith(
-			'/partner-portal/issue-license?products=jetpack-backup-t1%3A2'
-		);
-	} );
-
-	it( 'issues the selected products once, after a card is added', async () => {
-		visit( 'products=jetpack-backup-t1:2' );
-
-		const { rerender } = renderPage( Component, false );
-		expectNothingIssued();
-
-		await addCard();
-		rerender( <Component /> );
-
-		expect( mocks.issueAndAssignLicenses ).toHaveBeenCalledTimes( 1 );
-		expect( mocks.issueAndAssignLicenses ).toHaveBeenCalledWith( [
-			{ slug: 'jetpack-backup-t1', quantity: 2 },
-		] );
+		// Without one, only after adding it.
+		vi.mocked( page.redirect ).mockClear();
+		renderPage( Component, false );
 		expect( page.redirect ).not.toHaveBeenCalled();
+		await addCard();
+		expect( page.redirect ).toHaveBeenLastCalledWith( target );
+
+		expectNothingIssued();
 	} );
 
-	it( 'issues the site creation license once, after a card is added', async () => {
-		visit( 'source=create-site&product=wpcom-hosting-business' );
+	it( 'keeps redirecting a partner with a card through nested return URLs', () => {
+		const nested =
+			'/partner-portal/payment-methods/add?products=jetpack-scan:1&return=/partner-portal';
+		visit( `products=jetpack-backup-t1:2&return=${ encodeURIComponent( nested ) }` );
 
-		const { rerender } = renderPage( Component, false );
-		expectNothingIssued();
+		const { rerender } = renderPage( Component, true );
+		expect( page.redirect ).toHaveBeenLastCalledWith( nested );
 
-		await addCard();
+		window.history.replaceState( {}, '', nested );
 		rerender( <Component /> );
 
-		expect( mocks.issueLicenses ).toHaveBeenCalledTimes( 1 );
-		expect( mocks.issueLicenses ).toHaveBeenCalledWith( [
-			{ slug: 'wpcom-hosting-business', quantity: 1 },
-		] );
-		expect( page ).toHaveBeenCalledWith( '/dashboard?provisioning=true' );
+		expectNothingIssued();
+		expect( page.redirect ).toHaveBeenLastCalledWith( '/partner-portal' );
 	} );
 } );
