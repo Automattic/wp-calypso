@@ -46,7 +46,7 @@
 		"vitest": "^5.1.2",
 		"webpack": "^5.113.0",
 		"webpack-cli": "^7.3.3",
-		"winston": "^3.3.3"
+		"winston": "^3.19.0"
 	},
 	"dependencies": {
 		"electron-updater": "6.8.11",
