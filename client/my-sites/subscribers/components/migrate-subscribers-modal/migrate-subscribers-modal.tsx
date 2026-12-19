@@ -48,7 +48,10 @@ function useOtherOwnedSites( isVisible: boolean ) {
 
 		return sourceSites.filter(
 			( site ): site is NonNullable< typeof site > =>
-				site != null && site.ID !== targetSiteId && site.site_owner === currentUserId
+				site != null &&
+				! site.is_deleted &&
+				site.ID !== targetSiteId &&
+				site.site_owner === currentUserId
 		);
 	}, [ isJetpack, fetchedSites, reduxSites, targetSiteId, currentUserId ] );
 

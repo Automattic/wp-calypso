@@ -23,6 +23,7 @@ const TARGET_JETPACK_SITE_ID = 259853795;
 const SIMPLE_SITE_ID = 55205124;
 const REDIRECT_SIMPLE_SITE_ID = 55205125;
 const OTHER_USER_SITE_ID = 99999999;
+const DELETED_SIMPLE_SITE_ID = 55205126;
 
 const createSite = ( ID: number, name: string, slug: string, overrides: object = {} ) => ( {
 	ID,
@@ -66,6 +67,12 @@ const otherUserSimpleSite = createSite(
 	'Someone Else Blog',
 	'someoneelse.wordpress.com',
 	{ site_owner: 777 }
+);
+const deletedOwnedSimpleSite = createSite(
+	DELETED_SIMPLE_SITE_ID,
+	'Deleted Simple Blog',
+	'deletedsimple.wordpress.com',
+	{ is_deleted: true, options: undefined }
 );
 
 function createInitialState( sitesItems: Record< number, object > ) {
@@ -288,5 +295,22 @@ describe( 'MigrateSubscribersModal', () => {
 
 		expect( screen.queryByText( 'Migrate from' ) ).not.toBeInTheDocument();
 		expect( unexpectedScope.isDone() ).toBe( false );
+	} );
+
+	test( 'skips a deleted Simple site returned first on Jetpack Cloud', async () => {
+		vi.mocked( isJetpackCloud ).mockReturnValue( true );
+
+		const scope = nock( 'https://public-api.wordpress.com' )
+			.get( '/rest/v1.2/me/sites' )
+			.query( ( query ) => query.site_visibility === 'all' && query.include_a8c_owned === 'false' )
+			.reply( 200, {
+				sites: [ deletedOwnedSimpleSite, targetJetpackSite, ownedSimpleNonClassicSite ],
+			} );
+
+		renderModal();
+
+		expect( await screen.findByText( 'Old Simple Blog' ) ).toBeVisible();
+		expect( scope.isDone() ).toBe( true );
+		expect( screen.queryByText( 'Deleted Simple Blog' ) ).not.toBeInTheDocument();
 	} );
 } );
