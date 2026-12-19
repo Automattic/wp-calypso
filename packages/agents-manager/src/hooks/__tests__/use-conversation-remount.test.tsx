@@ -27,7 +27,7 @@ vi.mock( '../../contexts', () => ( {
 const reply = ( text: string ) => ( {
 	role: 'agent',
 	kind: 'message',
-	parts: [ { type: 'text', text } ],
+	parts: [ { kind: 'text', text } ],
 	messageId: text,
 	metadata: { serverId: 1, timestamp: 0 },
 } );

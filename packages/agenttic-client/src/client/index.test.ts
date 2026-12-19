@@ -69,6 +69,7 @@ describe( 'Client', () => {
 					jsonrpc: '2.0',
 					id: 'request',
 					result: {
+						kind: 'task',
 						id: 'task',
 						status: { state: 'completed' },
 						ai_credits: aiCredits,
@@ -103,6 +104,7 @@ describe( 'Client', () => {
 				id: 'request',
 				error: { code: -32000, message: errorMessage },
 				result: {
+					kind: 'task',
 					id: 'task',
 					status: {
 						state: 'failed',
@@ -111,8 +113,8 @@ describe( 'Client', () => {
 							role: 'system',
 							messageId: 'failure',
 							parts: [
-								{ type: 'text', text: errorMessage },
-								{ type: 'data', data: { code: 'ai_credit_allowance_exhausted' } },
+								{ kind: 'text', text: errorMessage },
+								{ kind: 'data', data: { code: 'ai_credit_allowance_exhausted' } },
 							],
 						},
 					},
@@ -157,6 +159,7 @@ describe( 'Client', () => {
 			jsonrpc: '2.0',
 			error: { code: -32000, message: errorMessage },
 			result: {
+				kind: 'task',
 				id: 'task',
 				status: {
 					state: 'failed',
@@ -165,8 +168,8 @@ describe( 'Client', () => {
 						role: 'system',
 						messageId: 'failure',
 						parts: [
-							{ type: 'text', text: errorMessage },
-							{ type: 'data', data: { code: 'ai_credit_allowance_unavailable' } },
+							{ kind: 'text', text: errorMessage },
+							{ kind: 'data', data: { code: 'ai_credit_allowance_unavailable' } },
 						],
 					},
 				},
@@ -194,7 +197,12 @@ describe( 'Client', () => {
 	it( 'keeps the successful snapshot in the wait helper', async () => {
 		const payload = {
 			jsonrpc: '2.0',
-			result: { id: 'task', status: { state: 'completed' }, ai_credits: allowanceSnapshot },
+			result: {
+				kind: 'task',
+				id: 'task',
+				status: { state: 'completed' },
+				ai_credits: allowanceSnapshot,
+			},
 		};
 		mockFetch.mockResolvedValueOnce( {
 			ok: true,
@@ -254,7 +262,8 @@ describe( 'Client', () => {
 							jsonrpc: '2.0',
 							id: 'req-wpcom-input',
 							result: {
-								type: 'TaskStatusUpdateEvent',
+								kind: 'status-update',
+								final: true,
 								taskId: 'task-wpcom-input',
 								status: {
 									state: 'input-required',
@@ -264,7 +273,7 @@ describe( 'Client', () => {
 										kind: 'message',
 										parts: [
 											{
-												type: 'data',
+												kind: 'data',
 												data: {
 													toolCallId: 'call-wpcom',
 													toolId: 'test-tool',
@@ -275,9 +284,8 @@ describe( 'Client', () => {
 											},
 										],
 									},
-									final: true,
 								},
-								sessionId: 'session-wpcom',
+								contextId: 'session-wpcom',
 							},
 						} );
 
@@ -299,7 +307,8 @@ describe( 'Client', () => {
 							jsonrpc: '2.0',
 							id: 'req-wpcom-complete',
 							result: {
-								type: 'TaskStatusUpdateEvent',
+								kind: 'status-update',
+								final: true,
 								taskId: 'task-wpcom-input',
 								status: {
 									state: 'completed',
@@ -308,14 +317,13 @@ describe( 'Client', () => {
 										kind: 'message',
 										parts: [
 											{
-												type: 'text',
+												kind: 'text',
 												text: 'Done after tool call.',
 											},
 										],
 									},
-									final: true,
 								},
-								sessionId: 'session-wpcom',
+								contextId: 'session-wpcom',
 							},
 						} );
 
@@ -338,6 +346,37 @@ describe( 'Client', () => {
 			expect( mockFetch ).toHaveBeenCalledTimes( 2 );
 			expect( result.final ).toBe( true );
 			expect( result.text ).toBe( 'Done after tool call.' );
+
+			const [ initialBody, continuationBody ] = mockFetch.mock.calls.map( ( [ , init ] ) =>
+				JSON.parse( init.body )
+			);
+			for ( const body of [ initialBody, continuationBody ] ) {
+				expect( body.method ).toBe( 'message/stream' );
+				expect( Object.keys( body.params ) ).toEqual( [ 'message' ] );
+				expect( body.params.message ).toMatchObject( {
+					kind: 'message',
+					messageId: expect.any( String ),
+					contextId: expect.stringMatching( /^[A-Za-z0-9_.:-]{1,128}$/ ),
+				} );
+				for ( const part of body.params.message.parts ) {
+					expect( part ).toHaveProperty( 'kind' );
+					expect( part ).not.toHaveProperty( 'type' );
+				}
+			}
+			expect( initialBody.params.message ).not.toHaveProperty( 'taskId' );
+			expect( continuationBody.params.message ).toMatchObject( {
+				taskId: 'task-wpcom-input',
+				contextId: initialBody.params.message.contextId,
+				parts: expect.arrayContaining( [
+					{
+						kind: 'data',
+						data: expect.objectContaining( {
+							toolCallId: 'call-wpcom',
+							result: expect.anything(),
+						} ),
+					},
+				] ),
+			} );
 		} );
 
 		it( 'preserves AI credits on a synthetic final agent message', async () => {
@@ -387,7 +426,8 @@ describe( 'Client', () => {
 							jsonrpc: '2.0',
 							id: 'req-apply-edit',
 							result: {
-								type: 'TaskStatusUpdateEvent',
+								kind: 'status-update',
+								final: true,
 								taskId: 'task-apply-edit',
 								status: {
 									state: 'input-required',
@@ -397,7 +437,7 @@ describe( 'Client', () => {
 										kind: 'message',
 										parts: [
 											{
-												type: 'data',
+												kind: 'data',
 												data: {
 													toolCallId: 'call-apply-edit',
 													toolId: 'apply-edit',
@@ -406,7 +446,6 @@ describe( 'Client', () => {
 											},
 										],
 									},
-									final: true,
 								},
 								ai_credits: aiCredits,
 							},
@@ -479,18 +518,18 @@ describe( 'Client', () => {
 					const toolEvent = ( toolCallId: string, taskState: string ) => ( {
 						jsonrpc: '2.0',
 						result: {
-							type: 'TaskStatusUpdateEvent',
+							kind: 'status-update',
+							final: true,
 							taskId: 'task-with-credits',
 							status: {
 								state: taskState,
-								final: true,
 								message: {
 									messageId: toolCallId,
 									role: 'agent',
 									kind: 'message',
 									parts: [
 										{
-											type: 'data',
+											kind: 'data',
 											data: { toolCallId, toolId: 'test-tool', arguments: {} },
 										},
 									],
@@ -505,16 +544,16 @@ describe( 'Client', () => {
 							jsonrpc: '2.0',
 							...( protocolError && { error: { code: -32000, message: 'Agent request failed' } } ),
 							result: {
-								type: 'TaskStatusUpdateEvent',
+								kind: 'status-update',
+								final: true,
 								taskId: 'task-with-credits',
 								status: {
 									state,
-									final: true,
 									message: {
 										messageId: 'terminal-response',
 										role: 'agent',
 										kind: 'message',
-										parts: [ { type: 'text', text: 'Agent request ended' } ],
+										parts: [ { kind: 'text', text: 'Agent request ended' } ],
 									},
 								},
 								ai_credits: aiCredits,
@@ -592,7 +631,8 @@ describe( 'Client', () => {
 							jsonrpc: '2.0',
 							id: 'req-input',
 							result: {
-								type: 'TaskStatusUpdateEvent',
+								kind: 'status-update',
+								final: true,
 								taskId: 'task-input',
 								status: {
 									state: 'input-required',
@@ -602,7 +642,7 @@ describe( 'Client', () => {
 										kind: 'message',
 										parts: [
 											{
-												type: 'data',
+												kind: 'data',
 												data: {
 													toolCallId: 'call-unavailable',
 													toolId: 'available-tool',
@@ -611,9 +651,8 @@ describe( 'Client', () => {
 											},
 										],
 									},
-									final: true,
 								},
-								sessionId: 'session-input',
+								contextId: 'session-input',
 							},
 						} );
 
@@ -672,6 +711,7 @@ describe( 'Client', () => {
 							jsonrpc: '2.0',
 							id: 'test-request-id',
 							result: {
+								kind: 'task',
 								id: 'test-task-id',
 								status: {
 									state: 'input-required',
@@ -681,11 +721,11 @@ describe( 'Client', () => {
 										kind: 'message',
 										parts: [
 											{
-												type: 'text',
+												kind: 'text',
 												text: 'I need to use a tool',
 											},
 											{
-												type: 'data',
+												kind: 'data',
 												data: {
 													toolCallId: 'call-123',
 													toolId: 'test-tool',
@@ -732,7 +772,8 @@ describe( 'Client', () => {
 							jsonrpc: '2.0',
 							id: 'test-request-id-2',
 							result: {
-								type: 'TaskStatusUpdateEvent',
+								kind: 'status-update',
+								final: true,
 								taskId: 'test-task-id',
 								status: {
 									state: 'completed',
@@ -741,12 +782,11 @@ describe( 'Client', () => {
 										kind: 'message',
 										parts: [
 											{
-												type: 'text',
+												kind: 'text',
 												text: 'Task completed!',
 											},
 										],
 									},
-									final: true,
 								},
 							},
 						} );
@@ -827,6 +867,7 @@ describe( 'Client', () => {
 							jsonrpc: '2.0',
 							id: 'test-request-id',
 							result: {
+								kind: 'task',
 								id: 'test-task-id',
 								status: {
 									state: 'input-required',
@@ -836,11 +877,11 @@ describe( 'Client', () => {
 										kind: 'message',
 										parts: [
 											{
-												type: 'text',
+												kind: 'text',
 												text: 'I need to use a tool',
 											},
 											{
-												type: 'data',
+												kind: 'data',
 												data: {
 													toolCallId: 'call-123',
 													toolId: 'test-tool',
@@ -887,7 +928,8 @@ describe( 'Client', () => {
 							jsonrpc: '2.0',
 							id: 'test-request-id-2',
 							result: {
-								type: 'TaskStatusUpdateEvent',
+								kind: 'status-update',
+								final: true,
 								taskId: 'test-task-id',
 								status: {
 									state: 'completed',
@@ -896,12 +938,11 @@ describe( 'Client', () => {
 										kind: 'message',
 										parts: [
 											{
-												type: 'text',
+												kind: 'text',
 												text: 'Task completed!',
 											},
 										],
 									},
-									final: true,
 								},
 							},
 						} );
@@ -981,6 +1022,7 @@ describe( 'Client', () => {
 							jsonrpc: '2.0',
 							id: 'test-request-id-1',
 							result: {
+								kind: 'task',
 								id: 'test-task-id',
 								status: {
 									state: 'input-required',
@@ -990,11 +1032,11 @@ describe( 'Client', () => {
 										kind: 'message',
 										parts: [
 											{
-												type: 'text',
+												kind: 'text',
 												text: 'I need to use the first tool',
 											},
 											{
-												type: 'data',
+												kind: 'data',
 												data: {
 													toolCallId: 'call-first',
 													toolId: 'test-tool',
@@ -1035,7 +1077,8 @@ describe( 'Client', () => {
 							jsonrpc: '2.0',
 							id: 'test-request-id-2',
 							result: {
-								type: 'TaskStatusUpdateEvent',
+								kind: 'status-update',
+								final: true,
 								taskId: 'test-task-id',
 								status: {
 									state: 'input-required',
@@ -1045,11 +1088,11 @@ describe( 'Client', () => {
 										kind: 'message',
 										parts: [
 											{
-												type: 'text',
+												kind: 'text',
 												text: 'I need to use another tool',
 											},
 											{
-												type: 'data',
+												kind: 'data',
 												data: {
 													toolCallId: 'call-second',
 													toolId: 'test-tool',
@@ -1060,7 +1103,6 @@ describe( 'Client', () => {
 											},
 										],
 									},
-									final: true,
 								},
 							},
 						} );
@@ -1095,7 +1137,8 @@ describe( 'Client', () => {
 							jsonrpc: '2.0',
 							id: 'test-request-id-3',
 							result: {
-								type: 'TaskStatusUpdateEvent',
+								kind: 'status-update',
+								final: true,
 								taskId: 'test-task-id',
 								status: {
 									state: 'completed',
@@ -1104,12 +1147,11 @@ describe( 'Client', () => {
 										kind: 'message',
 										parts: [
 											{
-												type: 'text',
+												kind: 'text',
 												text: 'All tasks completed!',
 											},
 										],
 									},
-									final: true,
 								},
 							},
 						} );
@@ -1204,17 +1246,18 @@ describe( 'Client', () => {
 							jsonrpc: '2.0',
 							id: 'test-request-id',
 							result: {
-								type: 'TaskStatusUpdateEvent',
+								kind: 'status-update',
+								final: false,
 								taskId: 'test-task-id',
 								status: {
-									state: 'running',
+									state: 'working',
 									message: {
 										messageId: 'running-message-123',
 										role: 'agent',
 										kind: 'message',
 										parts: [
 											{
-												type: 'data',
+												kind: 'data',
 												data: {
 													toolCallId: 'call-running-123',
 													toolId: 'set_processing_state',
@@ -1225,7 +1268,6 @@ describe( 'Client', () => {
 											},
 										],
 									},
-									final: false,
 								},
 							},
 						} ) }\n\n`;
@@ -1235,7 +1277,8 @@ describe( 'Client', () => {
 							jsonrpc: '2.0',
 							id: 'test-request-id-final',
 							result: {
-								type: 'TaskStatusUpdateEvent',
+								kind: 'status-update',
+								final: true,
 								taskId: 'test-task-id',
 								status: {
 									state: 'completed',
@@ -1244,12 +1287,11 @@ describe( 'Client', () => {
 										kind: 'message',
 										parts: [
 											{
-												type: 'text',
+												kind: 'text',
 												text: 'Task completed successfully!',
 											},
 										],
 									},
-									final: true,
 								},
 							},
 						} ) }\n\n`;
@@ -1299,8 +1341,8 @@ describe( 'Client', () => {
 
 			// Should yield both the running state and completion updates
 			expect( updates ).toHaveLength( 3 ); // Original running, tool execution marker, completion
-			expect( updates[ 0 ].status.state ).toBe( 'running' );
-			expect( updates[ 1 ].status.state ).toBe( 'running' ); // Tool execution marker
+			expect( updates[ 0 ].status.state ).toBe( 'working' );
+			expect( updates[ 1 ].status.state ).toBe( 'working' ); // Tool execution marker
 			expect( updates[ 2 ].status.state ).toBe( 'completed' );
 			expect( updates[ 2 ].final ).toBe( true );
 		} );
@@ -1334,16 +1376,17 @@ describe( 'Client', () => {
 							jsonrpc: '2.0',
 							id: 'test-request-id',
 							result: {
-								type: 'TaskStatusUpdateEvent',
+								kind: 'status-update',
+								final: true,
 								taskId: 'test-task-id',
 								status: {
-									state: 'running',
+									state: 'working',
 									message: {
 										role: 'agent',
 										kind: 'message',
 										parts: [
 											{
-												type: 'data',
+												kind: 'data',
 												data: {
 													toolCallId: 'call-123',
 													toolId: 'unavailable_tool', // Tool not in provider
@@ -1352,7 +1395,6 @@ describe( 'Client', () => {
 											},
 										],
 									},
-									final: true,
 								},
 							},
 						} ) }\n\n`;
@@ -1389,7 +1431,7 @@ describe( 'Client', () => {
 			expect( executedTools ).toHaveLength( 0 );
 			// Should only have the original running state update
 			expect( updates ).toHaveLength( 1 );
-			expect( updates[ 0 ].status.state ).toBe( 'running' );
+			expect( updates[ 0 ].status.state ).toBe( 'working' );
 		} );
 
 		it( 'should not execute an ability from a running status echo', async () => {
@@ -1427,17 +1469,18 @@ describe( 'Client', () => {
 							jsonrpc: '2.0',
 							id: 'test-request-id',
 							result: {
-								type: 'TaskStatusUpdateEvent',
+								kind: 'status-update',
+								final: true,
 								taskId: 'test-task-id',
 								status: {
-									state: 'running',
+									state: 'working',
 									message: {
 										messageId: 'running-message-123',
 										role: 'agent',
 										kind: 'message',
 										parts: [
 											{
-												type: 'data',
+												kind: 'data',
 												data: {
 													toolCallId: 'call-running-123',
 													// Sanitized form of the ability name
@@ -1451,7 +1494,6 @@ describe( 'Client', () => {
 											},
 										],
 									},
-									final: true,
 								},
 							},
 						} ) }\n\n`;
@@ -1484,7 +1526,7 @@ describe( 'Client', () => {
 
 			expect( abilityCalls ).toHaveLength( 0 );
 			expect( updates ).toHaveLength( 1 );
-			expect( updates[ 0 ].status.state ).toBe( 'running' );
+			expect( updates[ 0 ].status.state ).toBe( 'working' );
 		} );
 
 		it( 'should execute only advertised tools when a running message also carries an ability call', async () => {
@@ -1537,17 +1579,18 @@ describe( 'Client', () => {
 							jsonrpc: '2.0',
 							id: 'test-request-id',
 							result: {
-								type: 'TaskStatusUpdateEvent',
+								kind: 'status-update',
+								final: true,
 								taskId: 'test-task-id',
 								status: {
-									state: 'running',
+									state: 'working',
 									message: {
 										messageId: 'running-message-123',
 										role: 'agent',
 										kind: 'message',
 										parts: [
 											{
-												type: 'data',
+												kind: 'data',
 												data: {
 													toolCallId: 'call-tool-1',
 													toolId: 'set_processing_state',
@@ -1557,7 +1600,7 @@ describe( 'Client', () => {
 												},
 											},
 											{
-												type: 'data',
+												kind: 'data',
 												data: {
 													toolCallId: 'call-ability-1',
 													toolId: 'big_sky__apply_block_edits',
@@ -1568,7 +1611,6 @@ describe( 'Client', () => {
 											},
 										],
 									},
-									final: true,
 								},
 							},
 						} ) }\n\n`;
@@ -1625,7 +1667,8 @@ describe( 'Client', () => {
 				jsonrpc: '2.0',
 				id: 'req-dispatchable',
 				result: {
-					type: 'TaskStatusUpdateEvent',
+					kind: 'status-update',
+					final: true,
 					taskId: 'task-dispatchable',
 					status: {
 						state: 'input-required',
@@ -1635,7 +1678,7 @@ describe( 'Client', () => {
 							kind: 'message',
 							parts: [
 								{
-									type: 'data',
+									kind: 'data',
 									data: {
 										toolCallId: 'call-dispatchable',
 										toolId,
@@ -1644,9 +1687,8 @@ describe( 'Client', () => {
 								},
 							],
 						},
-						final: true,
 					},
-					sessionId: 'session-dispatchable',
+					contextId: 'session-dispatchable',
 				},
 			} );
 
@@ -1654,18 +1696,18 @@ describe( 'Client', () => {
 			jsonrpc: '2.0',
 			id: 'req-dispatchable-complete',
 			result: {
-				type: 'TaskStatusUpdateEvent',
+				kind: 'status-update',
+				final: true,
 				taskId: 'task-dispatchable',
 				status: {
 					state: 'completed',
 					message: {
 						role: 'agent',
 						kind: 'message',
-						parts: [ { type: 'text', text: 'Confirmed.' } ],
+						parts: [ { kind: 'text', text: 'Confirmed.' } ],
 					},
-					final: true,
 				},
-				sessionId: 'session-dispatchable',
+				contextId: 'session-dispatchable',
 			},
 		} );
 
@@ -1743,17 +1785,18 @@ describe( 'Client', () => {
 				jsonrpc: '2.0',
 				id: 'req-running-dispatchable',
 				result: {
-					type: 'TaskStatusUpdateEvent',
+					kind: 'status-update',
+					final: true,
 					taskId: 'task-running-dispatchable',
 					status: {
-						state: 'running',
+						state: 'working',
 						message: {
 							messageId: 'running-dispatchable',
 							role: 'agent',
 							kind: 'message',
 							parts: [
 								{
-									type: 'data',
+									kind: 'data',
 									data: {
 										toolCallId: 'call-running',
 										toolId: 'spec_confirm',
@@ -1762,7 +1805,6 @@ describe( 'Client', () => {
 								},
 							],
 						},
-						final: true,
 					},
 				},
 			} );
@@ -1783,7 +1825,7 @@ describe( 'Client', () => {
 
 			expect( executedTools ).toHaveLength( 0 );
 			expect( updates ).toHaveLength( 1 );
-			expect( updates[ 0 ].status.state ).toBe( 'running' );
+			expect( updates[ 0 ].status.state ).toBe( 'working' );
 		} );
 
 		it( 'leaves an input-required update final when the tool matches no list', async () => {
@@ -1839,7 +1881,8 @@ describe( 'Client', () => {
 				jsonrpc: '2.0',
 				id: 'req-mixed',
 				result: {
-					type: 'TaskStatusUpdateEvent',
+					kind: 'status-update',
+					final: true,
 					taskId: 'task-mixed',
 					status: {
 						state: 'input-required',
@@ -1849,7 +1892,7 @@ describe( 'Client', () => {
 							kind: 'message',
 							parts: [
 								{
-									type: 'data',
+									kind: 'data',
 									data: {
 										toolCallId: 'call-known',
 										toolId: 'spec_confirm',
@@ -1857,7 +1900,7 @@ describe( 'Client', () => {
 									},
 								},
 								{
-									type: 'data',
+									kind: 'data',
 									data: {
 										toolCallId: 'call-unknown',
 										toolId: 'some_unknown_tool',
@@ -1866,9 +1909,8 @@ describe( 'Client', () => {
 								},
 							],
 						},
-						final: true,
 					},
-					sessionId: 'session-mixed',
+					contextId: 'session-mixed',
 				},
 			} );
 
@@ -1894,7 +1936,7 @@ describe( 'Client', () => {
 			const continuationBody = JSON.parse( mockFetch.mock.calls[ 1 ][ 1 ].body );
 			const unknownResult = continuationBody.params.message.parts.find(
 				( part: any ) =>
-					part.type === 'data' &&
+					part.kind === 'data' &&
 					part.data?.toolCallId === 'call-unknown' &&
 					// The replayed agent message carries the original call for
 					// the same id; the result part is the one without arguments.
@@ -1942,7 +1984,8 @@ describe( 'Client', () => {
 				jsonrpc: '2.0',
 				id: 'req-ability-mixed',
 				result: {
-					type: 'TaskStatusUpdateEvent',
+					kind: 'status-update',
+					final: true,
 					taskId: 'task-ability-mixed',
 					status: {
 						state: 'input-required',
@@ -1952,7 +1995,7 @@ describe( 'Client', () => {
 							kind: 'message',
 							parts: [
 								{
-									type: 'data',
+									kind: 'data',
 									data: {
 										toolCallId: 'call-dispatchable',
 										toolId: 'spec_confirm',
@@ -1960,7 +2003,7 @@ describe( 'Client', () => {
 									},
 								},
 								{
-									type: 'data',
+									kind: 'data',
 									data: {
 										toolCallId: 'call-ability',
 										toolId: 'big_sky__apply_block_edits',
@@ -1969,9 +2012,8 @@ describe( 'Client', () => {
 								},
 							],
 						},
-						final: true,
 					},
-					sessionId: 'session-ability-mixed',
+					contextId: 'session-ability-mixed',
 				},
 			} );
 
@@ -2029,6 +2071,7 @@ describe( 'Client', () => {
 							jsonrpc: '2.0',
 							id: 'test-request-id',
 							result: {
+								kind: 'task',
 								id: 'test-task-id',
 								status: {
 									state: 'input-required',
@@ -2038,11 +2081,11 @@ describe( 'Client', () => {
 										kind: 'message',
 										parts: [
 											{
-												type: 'text',
+												kind: 'text',
 												text: 'I will process the image',
 											},
 											{
-												type: 'data',
+												kind: 'data',
 												data: {
 													toolCallId: 'call-1',
 													toolId: 'set_processing_state',
@@ -2082,7 +2125,8 @@ describe( 'Client', () => {
 							jsonrpc: '2.0',
 							id: 'test-request-id-2',
 							result: {
-								type: 'TaskStatusUpdateEvent',
+								kind: 'status-update',
+								final: true,
 								taskId: 'test-task-id',
 								status: {
 									state: 'completed',
@@ -2091,12 +2135,11 @@ describe( 'Client', () => {
 										kind: 'message',
 										parts: [
 											{
-												type: 'text',
+												kind: 'text',
 												text: 'Image has been applied!',
 											},
 										],
 									},
-									final: true,
 								},
 							},
 						} );
@@ -2129,11 +2172,11 @@ describe( 'Client', () => {
 				messageId: 'user-msg-1',
 				parts: [
 					{
-						type: 'text' as const,
+						kind: 'text' as const,
 						text: 'Replace the hero with this image',
 					},
 					{
-						type: 'file' as const,
+						kind: 'file' as const,
 						file: {
 							name: 'hero.jpg',
 							mimeType: 'image/jpeg',
@@ -2162,7 +2205,7 @@ describe( 'Client', () => {
 			const continuationParts = continuationBody.params.message.parts;
 
 			// Should contain the file part from the original message in the history
-			const fileParts = continuationParts.filter( ( p: any ) => p.type === 'file' );
+			const fileParts = continuationParts.filter( ( p: any ) => p.kind === 'file' );
 			expect( fileParts ).toHaveLength( 1 );
 			expect( fileParts[ 0 ].file.name ).toBe( 'hero.jpg' );
 			expect( fileParts[ 0 ].file.mimeType ).toBe( 'image/jpeg' );
@@ -2173,7 +2216,7 @@ describe( 'Client', () => {
 	describe( 'Tool result file parts', () => {
 		it( 'sends `__file_parts` from a tool result on the continuation request', async () => {
 			const screenshot = {
-				type: 'file' as const,
+				kind: 'file' as const,
 				file: {
 					name: 'shot.png',
 					mimeType: 'image/png',
@@ -2218,6 +2261,7 @@ describe( 'Client', () => {
 									jsonrpc: '2.0',
 									id: 'test-request-id',
 									result: {
+										kind: 'task',
 										id: 'test-task-id',
 										status: {
 											state: 'input-required',
@@ -2227,7 +2271,7 @@ describe( 'Client', () => {
 												kind: 'message',
 												parts: [
 													{
-														type: 'data',
+														kind: 'data',
 														data: {
 															toolCallId: 'call-1',
 															toolId: 'capture_screenshot',
@@ -2261,7 +2305,8 @@ describe( 'Client', () => {
 									jsonrpc: '2.0',
 									id: 'test-request-id-2',
 									result: {
-										type: 'TaskStatusUpdateEvent',
+										kind: 'status-update',
+										final: true,
 										taskId: 'test-task-id',
 										status: {
 											state: 'completed',
@@ -2270,12 +2315,11 @@ describe( 'Client', () => {
 												kind: 'message',
 												parts: [
 													{
-														type: 'text',
+														kind: 'text',
 														text: 'Done!',
 													},
 												],
 											},
-											final: true,
 										},
 									},
 								} ) }\n\n`
@@ -2301,7 +2345,7 @@ describe( 'Client', () => {
 
 			const continuationBody = JSON.parse( mockFetch.mock.calls[ 1 ][ 1 ].body );
 			const toolResultPart = continuationBody.params.message.parts.find(
-				( p: any ) => p.type === 'data' && p.data?.toolCallId === 'call-1' && 'result' in p.data
+				( p: any ) => p.kind === 'data' && p.data?.toolCallId === 'call-1' && 'result' in p.data
 			);
 
 			expect( toolResultPart ).toBeDefined();
@@ -2341,6 +2385,7 @@ describe( 'Client', () => {
 									jsonrpc: '2.0',
 									id: 'test-request-id',
 									result: {
+										kind: 'task',
 										id: 'test-task-id',
 										status: {
 											state: 'input-required',
@@ -2350,7 +2395,7 @@ describe( 'Client', () => {
 												kind: 'message',
 												parts: [
 													{
-														type: 'data',
+														kind: 'data',
 														data: {
 															toolCallId: 'call-1',
 															toolId: 'plain_tool',
@@ -2383,7 +2428,8 @@ describe( 'Client', () => {
 									jsonrpc: '2.0',
 									id: 'test-request-id-2',
 									result: {
-										type: 'TaskStatusUpdateEvent',
+										kind: 'status-update',
+										final: true,
 										taskId: 'test-task-id',
 										status: {
 											state: 'completed',
@@ -2392,12 +2438,11 @@ describe( 'Client', () => {
 												kind: 'message',
 												parts: [
 													{
-														type: 'text',
+														kind: 'text',
 														text: 'Done!',
 													},
 												],
 											},
-											final: true,
 										},
 									},
 								} ) }\n\n`
@@ -2421,7 +2466,7 @@ describe( 'Client', () => {
 
 			const continuationBody = JSON.parse( mockFetch.mock.calls[ 1 ][ 1 ].body );
 			const toolResultPart = continuationBody.params.message.parts.find(
-				( p: any ) => p.type === 'data' && p.data?.toolCallId === 'call-1' && 'result' in p.data
+				( p: any ) => p.kind === 'data' && p.data?.toolCallId === 'call-1' && 'result' in p.data
 			);
 
 			expect( toolResultPart ).toBeDefined();
@@ -2495,6 +2540,7 @@ describe( 'Client', () => {
 							jsonrpc: '2.0',
 							id: 'test-request-id',
 							result: {
+								kind: 'task',
 								id: 'test-task-id',
 								status: {
 									state: 'input-required',
@@ -2504,7 +2550,7 @@ describe( 'Client', () => {
 										kind: 'message',
 										parts: [
 											{
-												type: 'data',
+												kind: 'data',
 												data: {
 													toolCallId: 'call-123',
 													toolId: 'test/ability', // Exact name
@@ -2544,7 +2590,8 @@ describe( 'Client', () => {
 							jsonrpc: '2.0',
 							id: 'test-request-id-2',
 							result: {
-								type: 'TaskStatusUpdateEvent',
+								kind: 'status-update',
+								final: true,
 								taskId: 'test-task-id',
 								status: {
 									state: 'completed',
@@ -2553,12 +2600,11 @@ describe( 'Client', () => {
 										kind: 'message',
 										parts: [
 											{
-												type: 'text',
+												kind: 'text',
 												text: 'Done!',
 											},
 										],
 									},
-									final: true,
 								},
 							},
 						} );
@@ -2631,6 +2677,7 @@ describe( 'Client', () => {
 							jsonrpc: '2.0',
 							id: 'test-request-id',
 							result: {
+								kind: 'task',
 								id: 'test-task-id',
 								status: {
 									state: 'input-required',
@@ -2640,7 +2687,7 @@ describe( 'Client', () => {
 										kind: 'message',
 										parts: [
 											{
-												type: 'data',
+												kind: 'data',
 												data: {
 													toolCallId: 'call-123',
 													toolId: 'demo__get_user_info', // Sanitized name
@@ -2680,7 +2727,8 @@ describe( 'Client', () => {
 							jsonrpc: '2.0',
 							id: 'test-request-id-2',
 							result: {
-								type: 'TaskStatusUpdateEvent',
+								kind: 'status-update',
+								final: true,
 								taskId: 'test-task-id',
 								status: {
 									state: 'completed',
@@ -2689,12 +2737,11 @@ describe( 'Client', () => {
 										kind: 'message',
 										parts: [
 											{
-												type: 'text',
+												kind: 'text',
 												text: 'Done!',
 											},
 										],
 									},
-									final: true,
 								},
 							},
 						} );
@@ -2786,6 +2833,7 @@ describe( 'Client', () => {
 							jsonrpc: '2.0',
 							id: 'test-request-id',
 							result: {
+								kind: 'task',
 								id: 'test-task-id',
 								status: {
 									state: 'input-required',
@@ -2795,7 +2843,7 @@ describe( 'Client', () => {
 										kind: 'message',
 										parts: [
 											{
-												type: 'data',
+												kind: 'data',
 												data: {
 													toolCallId: 'call-123',
 													toolId: 'test_tool', // Different from ability
@@ -2833,7 +2881,8 @@ describe( 'Client', () => {
 							jsonrpc: '2.0',
 							id: 'test-request-id-2',
 							result: {
-								type: 'TaskStatusUpdateEvent',
+								kind: 'status-update',
+								final: true,
 								taskId: 'test-task-id',
 								status: {
 									state: 'completed',
@@ -2842,12 +2891,11 @@ describe( 'Client', () => {
 										kind: 'message',
 										parts: [
 											{
-												type: 'text',
+												kind: 'text',
 												text: 'Done!',
 											},
 										],
 									},
-									final: true,
 								},
 							},
 						} );
@@ -2918,6 +2966,7 @@ describe( 'Client', () => {
 							jsonrpc: '2.0',
 							id: 'test-request-id',
 							result: {
+								kind: 'task',
 								id: 'test-task-id',
 								status: {
 									state: 'input-required',
@@ -2927,7 +2976,7 @@ describe( 'Client', () => {
 										kind: 'message',
 										parts: [
 											{
-												type: 'data',
+												kind: 'data',
 												data: {
 													toolCallId: 'call-123',
 													toolId: 'failing__ability',
@@ -2965,7 +3014,8 @@ describe( 'Client', () => {
 							jsonrpc: '2.0',
 							id: 'test-request-id-2',
 							result: {
-								type: 'TaskStatusUpdateEvent',
+								kind: 'status-update',
+								final: true,
 								taskId: 'test-task-id',
 								status: {
 									state: 'completed',
@@ -2974,12 +3024,11 @@ describe( 'Client', () => {
 										kind: 'message',
 										parts: [
 											{
-												type: 'text',
+												kind: 'text',
 												text: 'Error handled',
 											},
 										],
 									},
-									final: true,
 								},
 							},
 						} );
@@ -3029,13 +3078,14 @@ describe( 'Client', () => {
 					jsonrpc: '2.0',
 					id: 'test-request-id',
 					result: {
+						kind: 'task',
 						id: 'test-task-id',
 						status: {
 							state: 'completed',
 							message: {
 								role: 'agent',
 								kind: 'message',
-								parts: [ { type: 'text', text: 'ok' } ],
+								parts: [ { kind: 'text', text: 'ok' } ],
 								messageId: 'm-1',
 							},
 						},

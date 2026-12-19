@@ -9,7 +9,7 @@ describe( 'conversationStorage — interactive UI surface', () => {
 
 	it( 'round-trips a reply’s surface through sessionStorage, even without text', async () => {
 		const surface: A2uiDataPart = {
-			type: 'data',
+			kind: 'data',
 			data: [ { version: 'v1.0', deleteSurface: { surfaceId: 'form' } } ],
 			metadata: { mimeType: 'application/a2ui+json', postId: 7 },
 		};

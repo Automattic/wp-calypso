@@ -97,7 +97,7 @@ export function useCanvasMoveAbort( {
 			message: {
 				role: 'agent',
 				kind: 'message',
-				parts: content,
+				parts: content.map( ( { text } ) => ( { kind: 'text' as const, text } ) ),
 				messageId,
 				metadata: { timestamp },
 			},

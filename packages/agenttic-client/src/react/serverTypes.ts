@@ -3,7 +3,7 @@
  * Maps to odie-assistant.php endpoints on WordPress.com
  */
 
-import { isA2uiDataPart } from '../client/utils/core';
+import { restoreA2uiDataPart } from '../client/utils/core';
 import type { FilePart, Message, Part, TextPart } from '../client/types/index';
 
 /**
@@ -156,7 +156,7 @@ export function serverMessageToMessage( serverMessage: ServerMessage ): Message 
 	// Add text content if available
 	if ( serverMessage.content ) {
 		const textPart: TextPart = {
-			type: 'text',
+			kind: 'text',
 			text: serverMessage.content,
 			...( isContextOnly && {
 				metadata: { contentType: 'context' },
@@ -170,7 +170,7 @@ export function serverMessageToMessage( serverMessage: ServerMessage ): Message 
 		for ( const serverFilePart of context.file_parts ) {
 			if ( serverFilePart?.uri ) {
 				const part: FilePart = {
-					type: 'file',
+					kind: 'file',
 					file: {
 						name: 'image',
 						uri: serverFilePart.uri,
@@ -184,8 +184,10 @@ export function serverMessageToMessage( serverMessage: ServerMessage ): Message 
 	}
 
 	// Restore an interactive UI surface as the data part the reply sent it in
-	if ( context && ! Array.isArray( context ) && isA2uiDataPart( context.a2ui ) ) {
-		parts.push( context.a2ui );
+	const a2ui =
+		context && ! Array.isArray( context ) ? restoreA2uiDataPart( context.a2ui ) : undefined;
+	if ( a2ui ) {
+		parts.push( a2ui );
 	}
 
 	// Preserve flags (e.g. forward_to_human_support), sources and the prompt
@@ -211,7 +213,7 @@ export function serverMessageToMessage( serverMessage: ServerMessage ): Message 
 				}
 			}
 			parts.push( {
-				type: 'data',
+				kind: 'data',
 				data,
 			} );
 		}

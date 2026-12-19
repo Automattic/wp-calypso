@@ -39,7 +39,7 @@ let mockConversationConfig:
 				messages: Array< {
 					messageId: string;
 					role: 'user' | 'agent';
-					parts: Array< { type: 'text'; text: string } >;
+					parts: Array< { kind: 'text'; text: string } >;
 					kind: 'message';
 				} >,
 				sessionId: string,
@@ -346,10 +346,10 @@ const mockAgentChat = vi.fn(
 );
 
 vi.mock( '@automattic/agenttic-client', () => ( {
-	extractToolCallsFromMessage: ( message: { parts: Array< { type: string; data?: object } > } ) =>
+	extractToolCallsFromMessage: ( message: { parts: Array< { kind: string; data?: object } > } ) =>
 		message.parts.filter(
-			( { type, data } ) =>
-				type === 'data' &&
+			( { kind, data } ) =>
+				kind === 'data' &&
 				!! data &&
 				'toolCallId' in data &&
 				'toolId' in data &&
@@ -728,12 +728,12 @@ const createToolCallPart = (
 	toolCallId: string,
 	toolId: string = 'big_sky__apply_block_edits'
 ): DataPart => ( {
-	type: 'data',
+	kind: 'data',
 	data: { toolCallId, toolId, arguments: {} },
 } );
 
 const createBlockEditResultPart = ( toolCallId: string ): DataPart => ( {
-	type: 'data',
+	kind: 'data',
 	data: {
 		toolCallId,
 		toolId: 'big_sky__apply_block_edits',
@@ -2984,7 +2984,7 @@ describe( 'OrchestratorChat', () => {
 					{
 						messageId: checkpointMessage.id,
 						role: 'agent',
-						parts: [ { type: 'text', text: checkpointResult } ],
+						parts: [ { kind: 'text', text: checkpointResult } ],
 						kind: 'message',
 					},
 				],
@@ -3896,7 +3896,7 @@ describe( 'OrchestratorChat', () => {
 					{
 						messageId: finalMessage.id,
 						role: 'agent',
-						parts: [ { type: 'text', text: finalMessage.content[ 0 ].text } ],
+						parts: [ { kind: 'text', text: finalMessage.content[ 0 ].text } ],
 						kind: 'message',
 					},
 				],
@@ -3918,7 +3918,7 @@ describe( 'OrchestratorChat', () => {
 					{
 						messageId: finalMessage.id,
 						role: 'agent',
-						parts: [ { type: 'text', text: finalMessage.content[ 0 ].text } ],
+						parts: [ { kind: 'text', text: finalMessage.content[ 0 ].text } ],
 						kind: 'message',
 					},
 				],
@@ -3960,7 +3960,7 @@ describe( 'OrchestratorChat', () => {
 					{
 						messageId: finalMessage.id,
 						role: 'agent',
-						parts: [ { type: 'text', text: finalMessage.content[ 0 ].text } ],
+						parts: [ { kind: 'text', text: finalMessage.content[ 0 ].text } ],
 						kind: 'message',
 					},
 				],
@@ -4000,7 +4000,7 @@ describe( 'OrchestratorChat', () => {
 					{
 						messageId: finalMessage.id,
 						role: 'agent',
-						parts: [ { type: 'text', text: finalMessage.content[ 0 ].text } ],
+						parts: [ { kind: 'text', text: finalMessage.content[ 0 ].text } ],
 						kind: 'message',
 					},
 				],
@@ -4118,7 +4118,7 @@ describe( 'OrchestratorChat', () => {
 					kind: 'message',
 					parts: [
 						{
-							type: 'data',
+							kind: 'data',
 							data: { summary: 'Adjusting my approach…', retryingToolCallId: 'tool-call-1' },
 						},
 					],
@@ -4832,7 +4832,7 @@ describe( 'OrchestratorChat', () => {
 					expect.objectContaining( {
 						role: 'agent',
 						messageId: shown.id,
-						parts: shown.content,
+						parts: [ { kind: 'text', text: shown.content[ 0 ].text } ],
 						metadata: { timestamp: shown.timestamp },
 					} ),
 				] );
@@ -5281,8 +5281,8 @@ describe( 'OrchestratorChat', () => {
 			// The old page's stored result, which the send drops before adding the reply:
 			// the history ends no longer than it started.
 			mockConversationHistory = [
-				{ role: 'user', messageId: 'm-question', parts: [ { type: 'text', text: 'Top 5?' } ] },
-				{ role: 'agent', messageId: 'm-result', parts: [ { type: 'data', data: {} } ] },
+				{ role: 'user', messageId: 'm-question', parts: [ { kind: 'text', text: 'Top 5?' } ] },
+				{ role: 'agent', messageId: 'm-result', parts: [ { kind: 'data', data: {} } ] },
 			];
 			const onSubmit = vi.fn( async () => {
 				mockConversationHistory = [
@@ -5290,7 +5290,7 @@ describe( 'OrchestratorChat', () => {
 					{
 						role: 'agent',
 						messageId: 'm-reply',
-						parts: [ { type: 'text', text: 'Here are your top products.' } ],
+						parts: [ { kind: 'text', text: 'Here are your top products.' } ],
 					},
 				];
 			} );

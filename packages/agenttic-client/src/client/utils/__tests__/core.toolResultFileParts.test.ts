@@ -3,7 +3,7 @@ import { createToolResultDataPart, processToolExecutionResult } from '../core';
 import type { FilePart } from '../../types/index';
 
 const screenshot: FilePart = {
-	type: 'file',
+	kind: 'file',
 	file: {
 		name: 'shot.png',
 		mimeType: 'image/png',
@@ -74,7 +74,7 @@ describe( 'processToolExecutionResult file parts', () => {
 
 	it( 'prefers `__file_parts` when a tool sets both', () => {
 		const other: FilePart = {
-			type: 'file',
+			kind: 'file',
 			file: { name: 'other.png', mimeType: 'image/png', bytes: 'eA==' },
 		};
 

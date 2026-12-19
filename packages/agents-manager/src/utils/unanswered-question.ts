@@ -14,7 +14,7 @@ const newestOf = ( messages: Message[] ): Message | undefined =>
 
 const textOf = ( message: Message ): string =>
 	message.parts
-		.map( ( part ) => ( part.type === 'text' ? part.text : '' ) )
+		.map( ( part ) => ( part.kind === 'text' ? part.text : '' ) )
 		.join( '' )
 		.trim();
 
@@ -52,7 +52,7 @@ export function getUnansweredQuestion(
 
 	const question = newestOf( messages.filter( ( message ) => message.role === 'user' ) );
 	const text = question ? textOf( question ) : '';
-	const hasFiles = !! question?.parts.some( ( part ) => part.type === 'file' );
+	const hasFiles = !! question?.parts.some( ( part ) => part.kind === 'file' );
 	if ( ! text && ! hasFiles ) {
 		return undefined;
 	}

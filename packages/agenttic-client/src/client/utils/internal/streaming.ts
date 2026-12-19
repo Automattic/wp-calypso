@@ -2,9 +2,12 @@ import { extractProgressDataFromMessage, extractTextFromMessage, generateMessage
 import { logger } from '../logger';
 import type {
 	Message,
-	StreamDelta,
 	Task,
+	TaskArtifactUpdateEvent,
+	TaskStatusUpdateEvent,
 	TaskUpdate,
+	TextPart,
+	ToolCallDataPart,
 	ToolCallStreamDelta,
 } from '../../types/index';
 
@@ -102,31 +105,57 @@ export function parseStreamChunk(
  * Options for parsing SSE streams
  */
 export interface ParseSSEStreamOptions {
-	/** Whether to process delta messages for token streaming. Default: false */
+	/** Whether to yield streamed text and tool calls from `artifact-update` events. Default: false */
 	supportDeltas?: boolean;
 }
 
-function getResultTaskId( result: { id?: string; taskId?: string } ): string | undefined {
-	return result.id ?? result.taskId;
-}
-
-function isFinalTaskUpdate( result: {
-	final?: boolean;
-	status?: { state?: string; final?: boolean };
-} ): boolean {
+function isToolCallStreamDelta( data: unknown ): data is ToolCallStreamDelta {
+	const delta = data as Partial< ToolCallStreamDelta > | null | undefined;
 	return (
-		result.final === true ||
-		result.status?.final === true ||
-		result.status?.state === 'completed' ||
-		result.status?.state === 'failed' ||
-		result.status?.state === 'canceled'
+		( delta?.deltaType === 'tool_name' || delta?.deltaType === 'tool_argument' ) &&
+		typeof delta.toolCallId === 'string' &&
+		typeof delta.content === 'string'
 	);
 }
 
+/** A tool call taking shape from its streamed name and argument pieces. */
+interface StreamedToolCall {
+	toolCallId: string;
+	toolName: string;
+	argumentFragments: string[];
+}
+
 /**
- * How long to keep processing delta events before yielding to the browser for
- * a paint. Keeps live token streaming smooth while letting an already-buffered
- * backlog drain in a handful of frames instead of one delta per frame.
+ * The tool call as a data part: its arguments once they parse, or the raw text streamed so far
+ * under `_raw`.
+ * @param toolCall - The streamed tool call
+ * @returns The data part
+ */
+function toToolCallPart( toolCall: StreamedToolCall ): ToolCallDataPart {
+	const raw = toolCall.argumentFragments.join( '' );
+	let args: Record< string, unknown > = {};
+	if ( raw ) {
+		try {
+			args = JSON.parse( raw );
+		} catch {
+			args = { _raw: raw };
+		}
+	}
+	return {
+		kind: 'data',
+		data: { toolCallId: toolCall.toolCallId, toolId: toolCall.toolName, arguments: args },
+	};
+}
+
+function isTerminalState( state: string | undefined ): boolean {
+	return state === 'completed' || state === 'failed' || state === 'canceled';
+}
+
+/**
+ * How long to keep processing artifact updates before yielding to the browser
+ * for a paint. Keeps live token streaming smooth while letting an
+ * already-buffered backlog drain in a handful of frames instead of one chunk
+ * per frame.
  */
 const DELTA_PACING_FRAME_BUDGET_MS = 16;
 
@@ -167,8 +196,45 @@ function waitForNextFrame(): Promise< void > {
 }
 
 /**
- * Parse SSE stream and yield task updates
- * Handles delta messages, regular task updates, and JSON-RPC responses
+ * Build the task update for a `task` or `status-update` result.
+ * @param result        - The result
+ * @param fallbackId    - The task ID to use when the result names none
+ * @returns The task update
+ */
+function toStatusUpdate( result: Task | TaskStatusUpdateEvent, fallbackId: string ): TaskUpdate {
+	const taskId = ( result.kind === 'status-update' ? result.taskId : result.id ) ?? fallbackId;
+	const statusMessage: Message = result.status?.message || {
+		role: 'agent',
+		kind: 'message',
+		parts: [],
+		messageId: generateMessageId(),
+	};
+	const progress = extractProgressDataFromMessage( statusMessage );
+	const final =
+		( result.kind === 'status-update' && result.final === true ) ||
+		isTerminalState( result.status?.state );
+
+	return {
+		id: taskId,
+		...( result.contextId && { contextId: result.contextId } ),
+		status: result.status,
+		final,
+		...( result.ai_credits !== undefined && { aiCredits: result.ai_credits } ),
+		text: extractTextFromMessage( statusMessage ),
+		progressMessage: progress?.summary,
+		progressPhase: progress?.phase,
+		kind: 'status',
+	};
+}
+
+/**
+ * Parse an A2A 0.3 SSE stream and yield task updates.
+ *
+ * `task` and `status-update` results become `status` updates. `artifact-update`
+ * results become `delta` updates whose message holds what has streamed so far:
+ * the reply text, where an `append` chunk adds onto the current artifact and any
+ * other chunk starts a new one, and each tool call taking shape, streamed as its
+ * own artifact of name and argument deltas.
  * @param stream  - The readable stream to parse
  * @param options - Configuration options for parsing
  */
@@ -180,137 +246,138 @@ export async function* parseSSEStream(
 	const reader = stream.getReader();
 	const decoder = new TextDecoder();
 	let buffer = '';
-	// eslint-disable-next-line @typescript-eslint/no-use-before-define
-	const accumulator = new DeltaAccumulator();
 	let currentTaskId: string | null = null;
+	let currentContextId: string | undefined;
+	let artifactId: string | null = null;
+	let artifactText = '';
+	const toolCalls = new Map< string, StreamedToolCall >();
 	let hasProcessedDelta = false;
 	let lastFrameYieldTime = 0;
+
+	const applyToolCallDelta = ( delta: ToolCallStreamDelta, append: boolean ) => {
+		let toolCall = toolCalls.get( delta.toolCallId );
+		if ( ! toolCall || ! append ) {
+			toolCall = { toolCallId: delta.toolCallId, toolName: '', argumentFragments: [] };
+			toolCalls.set( delta.toolCallId, toolCall );
+		}
+		if ( delta.toolCallName ) {
+			toolCall.toolName = delta.toolCallName;
+		} else if ( delta.deltaType === 'tool_name' ) {
+			toolCall.toolName += delta.content;
+		}
+		if ( delta.deltaType === 'tool_argument' && delta.content.length > 0 ) {
+			toolCall.argumentFragments.push( delta.content );
+		}
+	};
+
+	const processArtifactUpdate = ( result: TaskArtifactUpdateEvent ): TaskUpdate | null => {
+		const parts = result.artifact?.parts ?? [];
+		const toolDeltas = parts.flatMap( ( part ) =>
+			part.kind === 'data' && isToolCallStreamDelta( part.data ) ? [ part.data ] : []
+		);
+		const chunk = parts
+			.filter( ( part ): part is TextPart => part.kind === 'text' )
+			.map( ( part ) => part.text )
+			.join( '' );
+
+		let delta: TaskUpdate[ 'delta' ];
+		if ( toolDeltas.length > 0 ) {
+			toolDeltas.forEach( ( toolDelta, index ) =>
+				applyToolCallDelta( toolDelta, result.append === true || index > 0 )
+			);
+			delta = toolDeltas[ toolDeltas.length - 1 ];
+		} else {
+			if ( result.append === true && artifactId === result.artifact?.artifactId ) {
+				artifactText += chunk;
+			} else {
+				artifactId = result.artifact?.artifactId ?? null;
+				artifactText = chunk;
+			}
+			delta = { deltaType: 'content', content: chunk };
+		}
+
+		const taskId = result.taskId ?? currentTaskId;
+		if ( ! taskId ) {
+			return null;
+		}
+
+		return {
+			id: taskId,
+			...( ( result.contextId ?? currentContextId ) && {
+				contextId: result.contextId ?? currentContextId,
+			} ),
+			status: {
+				state: 'working',
+				message: {
+					role: 'agent',
+					kind: 'message',
+					parts: [
+						...( artifactText ? [ { kind: 'text' as const, text: artifactText } ] : [] ),
+						...[ ...toolCalls.values() ].filter( ( call ) => call.toolName ).map( toToolCallPart ),
+					],
+					messageId: generateMessageId(),
+				},
+			},
+			final: false,
+			text: artifactText,
+			kind: 'delta',
+			delta,
+		};
+	};
 
 	const processEvents = async function* (
 		events: Record< string, any >[]
 	): AsyncIterable< TaskUpdate > {
 		for ( let i = 0; i < events.length; i++ ) {
 			const event = events[ i ];
-
-			// Pace delta messages for smoother rendering, but only when the
-			// processing budget since the last frame yield is exhausted —
-			// never one frame per delta, and never delaying the first delta.
-			if ( event.method === 'message/delta' && typeof requestAnimationFrame !== 'undefined' ) {
-				if ( ! hasProcessedDelta ) {
-					lastFrameYieldTime = Date.now();
-				} else if ( Date.now() - lastFrameYieldTime >= DELTA_PACING_FRAME_BUDGET_MS ) {
-					await waitForNextFrame();
-					lastFrameYieldTime = Date.now();
-				}
-				hasProcessedDelta = true;
-			}
+			const result = event.result as
+				Task | TaskStatusUpdateEvent | TaskArtifactUpdateEvent | undefined;
 
 			const streamError = event.error
 				? new Error( `Streaming error: ${ event.error.message }` )
 				: null;
-			if ( streamError && ! event.result?.status ) {
+			if ( streamError && ! ( result && 'status' in result && result.status ) ) {
 				throw streamError;
 			}
 
-			// Handle delta messages
-			if ( supportDeltas && event.method === 'message/delta' && event.params?.delta ) {
-				const delta = event.params.delta as StreamDelta;
-
-				try {
-					let processed = false;
-					if ( isToolCallStreamDelta( delta ) ) {
-						accumulator.processToolCallDelta( delta );
-						processed = true;
-					} else if ( delta.deltaType === 'content' ) {
-						accumulator.processContentDelta( delta.content );
-						processed = true;
+			if ( result?.kind === 'artifact-update' ) {
+				if ( supportDeltas ) {
+					// Pace streamed text for smoother rendering, but only when the
+					// processing budget since the last frame yield is exhausted —
+					// never one frame per chunk, and never delaying the first chunk.
+					if ( typeof requestAnimationFrame !== 'undefined' ) {
+						if ( ! hasProcessedDelta ) {
+							lastFrameYieldTime = Date.now();
+						} else if ( Date.now() - lastFrameYieldTime >= DELTA_PACING_FRAME_BUDGET_MS ) {
+							await waitForNextFrame();
+							lastFrameYieldTime = Date.now();
+						}
+						hasProcessedDelta = true;
 					}
 
-					if ( processed ) {
-						if ( ! currentTaskId && event.params.id ) {
-							currentTaskId = event.params.id;
-						}
-						if ( currentTaskId ) {
-							yield {
-								id: currentTaskId,
-								status: {
-									state: 'working',
-									message: accumulator.getCurrentMessage(),
-								},
-								final: false,
-								text: accumulator.getTextContent(),
-								kind: 'delta',
-								delta,
-							};
-						}
+					const update = processArtifactUpdate( result );
+					if ( update ) {
+						yield update;
 					}
-				} catch ( error ) {
-					// Log error but continue processing
-					logger( 'Failed to process delta: %o', error );
 				}
-			}
-			// Handle regular task updates
-			else if ( event.result && event.result.status ) {
-				const taskId = getResultTaskId( event.result );
-				// Store task ID for delta messages
-				if ( taskId ) {
-					currentTaskId = taskId;
+			} else if (
+				( result?.kind === 'status-update' || result?.kind === 'task' ) &&
+				result.status
+			) {
+				const update = toStatusUpdate( result, currentTaskId ?? '' );
+				if ( update.id ) {
+					currentTaskId = update.id;
 				}
-				// When token streaming is enabled, the final message already contains
-				// the complete text. We can now reset the accumulator since streaming is complete.
-				if ( accumulator.getTextContent() || accumulator.getCurrentMessage().parts.length > 0 ) {
-					accumulator.reset();
+				if ( update.contextId ) {
+					currentContextId = update.contextId;
 				}
-
-				const statusMessage = event.result.status?.message || {
-					role: 'agent',
-					parts: [],
-				};
-				const progress = extractProgressDataFromMessage( statusMessage );
-				const update: TaskUpdate = {
-					id: taskId ?? currentTaskId ?? '',
-					sessionId: event.result.sessionId,
-					status: event.result.status,
-					final: isFinalTaskUpdate( event.result ),
-					...( event.result.ai_credits !== undefined && {
-						aiCredits: event.result.ai_credits,
-					} ),
-					text: extractTextFromMessage( statusMessage ),
-					progressMessage: progress?.summary,
-					progressPhase: progress?.phase,
-					kind: 'status',
-				};
+				// A whole message closes what was being streamed: its text and tool calls are
+				// in the status message, and the next streamed text starts a new artifact.
+				artifactId = null;
+				artifactText = '';
+				toolCalls.clear();
 
 				yield update;
-			}
-			// Handle regular JSON-RPC responses (for non-token-streaming)
-			else if ( event.id && event.result ) {
-				const taskId = getResultTaskId( event.result );
-				// This is a regular response, not a delta
-				if ( taskId ) {
-					currentTaskId = taskId;
-				}
-				if ( event.result.status ) {
-					const statusMessage = event.result.status?.message || {
-						role: 'agent',
-						parts: [],
-					};
-					const progress = extractProgressDataFromMessage( statusMessage );
-					const update: TaskUpdate = {
-						id: taskId ?? currentTaskId ?? '',
-						sessionId: event.result.sessionId,
-						status: event.result.status,
-						final: isFinalTaskUpdate( event.result ),
-						...( event.result.ai_credits !== undefined && {
-							aiCredits: event.result.ai_credits,
-						} ),
-						text: extractTextFromMessage( statusMessage ),
-						progressMessage: progress?.summary,
-						progressPhase: progress?.phase,
-						kind: 'status',
-					};
-					yield update;
-				}
 			}
 
 			if ( streamError ) {
@@ -367,6 +434,7 @@ export async function streamToTask( stream: AsyncIterable< TaskUpdate > ): Promi
 		if ( update.final && update.status ) {
 			finalTask = {
 				id: update.id,
+				...( update.contextId && { contextId: update.contextId } ),
 				status: update.status,
 				...( update.aiCredits !== undefined && { ai_credits: update.aiCredits } ),
 			};
@@ -378,193 +446,4 @@ export async function streamToTask( stream: AsyncIterable< TaskUpdate > ): Promi
 	}
 
 	return finalTask;
-}
-
-function isToolCallStreamDelta( delta: StreamDelta ): delta is ToolCallStreamDelta {
-	return delta.deltaType === 'tool_argument' || delta.deltaType === 'tool_name';
-}
-
-/**
- * Legacy accumulator delta types. These predate the current server wire shape,
- * which uses `deltaType` rather than `type`.
- */
-export interface ContentDelta {
-	type: 'content';
-	content: string;
-}
-
-export interface ToolNameDelta {
-	type: 'tool_name';
-	content: string;
-	toolCallId: string;
-	toolCallIndex: number;
-}
-
-export interface ToolArgumentDelta {
-	type: 'tool_argument';
-	content: string;
-	toolCallId: string;
-	toolCallIndex: number;
-}
-
-export type DeltaMessage = ContentDelta | ToolNameDelta | ToolArgumentDelta;
-
-/**
- * Accumulator for delta messages
- * Manages the state of partial messages during streaming
- */
-export class DeltaAccumulator {
-	private textContent: string = '';
-	private toolCalls: Map<
-		number | string,
-		{
-			toolCallId: string;
-			toolName: string;
-			argumentFragments: string[];
-		}
-	> = new Map();
-
-	/**
-	 * Process a simple content delta (server's actual format)
-	 * @param content - The text content to append
-	 */
-	public processContentDelta( content: string ): void {
-		this.textContent += content;
-	}
-
-	/**
-	 * Process the server's live tool-call delta format.
-	 * @param delta - The tool delta emitted by the streaming endpoint
-	 */
-	public processToolCallDelta( delta: ToolCallStreamDelta ): void {
-		// Key by toolCallId only. The wire protocol guarantees toolCallId on
-		// every tool_argument/tool_name delta, so it's a stable identifier
-		// across all deltas for one call. Mixing in toolCallIndex risks
-		// double-keying the same call if the server omits the index on some
-		// deltas (would key once by number, once by string).
-		const key = delta.toolCallId;
-
-		if ( ! this.toolCalls.has( key ) ) {
-			this.toolCalls.set( key, {
-				toolCallId: delta.toolCallId,
-				toolName: '',
-				argumentFragments: [],
-			} );
-		}
-
-		const toolCall = this.toolCalls.get( key )!;
-		if ( delta.toolCallName ) {
-			toolCall.toolName = delta.toolCallName;
-		} else if ( delta.deltaType === 'tool_name' ) {
-			toolCall.toolName += delta.content;
-		}
-		if ( delta.deltaType === 'tool_argument' && delta.content.length > 0 ) {
-			toolCall.argumentFragments.push( delta.content );
-		}
-	}
-
-	/**
-	 * Process a delta message and accumulate the content (original format)
-	 * @param delta - The delta message to process
-	 */
-	public processDelta( delta: DeltaMessage ): void {
-		switch ( delta.type ) {
-			case 'content':
-				this.textContent += delta.content;
-				break;
-
-			case 'tool_name': {
-				if ( ! this.toolCalls.has( delta.toolCallIndex ) ) {
-					this.toolCalls.set( delta.toolCallIndex, {
-						toolCallId: delta.toolCallId,
-						toolName: '',
-						argumentFragments: [],
-					} );
-				}
-				const toolCall = this.toolCalls.get( delta.toolCallIndex )!;
-				toolCall.toolName += delta.content;
-				break;
-			}
-
-			case 'tool_argument': {
-				if ( ! this.toolCalls.has( delta.toolCallIndex ) ) {
-					this.toolCalls.set( delta.toolCallIndex, {
-						toolCallId: delta.toolCallId,
-						toolName: '',
-						argumentFragments: [],
-					} );
-				}
-				const call = this.toolCalls.get( delta.toolCallIndex )!;
-				call.argumentFragments.push( delta.content );
-				break;
-			}
-		}
-	}
-
-	/**
-	 * Get the accumulated text content
-	 */
-	public getTextContent(): string {
-		return this.textContent;
-	}
-
-	/**
-	 * Get the current accumulated message
-	 * @param role - The role for the message (default: 'agent')
-	 */
-	public getCurrentMessage( role: 'agent' | 'user' = 'agent' ): Message {
-		const parts: any[] = [];
-
-		// Add text content if present
-		if ( this.textContent ) {
-			parts.push( {
-				type: 'text',
-				text: this.textContent,
-			} );
-		}
-
-		// Add tool calls if present
-		for ( const toolCall of this.toolCalls.values() ) {
-			if ( toolCall.toolName ) {
-				// Only add tool call if we have at least the name
-				const argumentsStr = toolCall.argumentFragments.join( '' );
-
-				// Try to parse arguments if we have a complete JSON
-				let args: any = {};
-				if ( argumentsStr ) {
-					try {
-						args = JSON.parse( argumentsStr );
-					} catch {
-						// If parsing fails, we might have incomplete JSON
-						// We'll include the raw string for debugging
-						args = { _raw: argumentsStr };
-					}
-				}
-
-				parts.push( {
-					type: 'data',
-					data: {
-						toolCallId: toolCall.toolCallId,
-						toolId: toolCall.toolName,
-						arguments: args,
-					},
-				} );
-			}
-		}
-
-		return {
-			role,
-			parts,
-			kind: 'message',
-			messageId: generateMessageId(),
-		};
-	}
-
-	/**
-	 * Reset the accumulator
-	 */
-	public reset(): void {
-		this.textContent = '';
-		this.toolCalls.clear();
-	}
 }

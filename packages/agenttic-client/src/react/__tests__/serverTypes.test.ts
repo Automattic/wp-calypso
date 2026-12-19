@@ -21,14 +21,14 @@ describe( 'serverMessageToMessage', () => {
 		);
 
 		expect( message.parts ).toEqual( [
-			{ type: 'text', text: 'hello' },
-			{ type: 'data', data: { promptSource: 'site-setup-checklist', promptSourceId: 'design' } },
+			{ kind: 'text', text: 'hello' },
+			{ kind: 'data', data: { promptSource: 'site-setup-checklist', promptSourceId: 'design' } },
 		] );
 	} );
 
 	it( 'restores an interactive UI surface, even without text, and skips a malformed one', () => {
 		const surface = {
-			type: 'data',
+			kind: 'data',
 			data: [ { version: 'v1.0', deleteSurface: { surfaceId: 'form' } } ],
 			metadata: { mimeType: 'application/a2ui+json', postId: 7 },
 		};
@@ -51,6 +51,6 @@ describe( 'serverMessageToMessage', () => {
 	it( 'adds no data part for a context without flags, sources or prompt source', () => {
 		const message = serverMessageToMessage( buildServerMessage( { url: 'https://example.com' } ) );
 
-		expect( message.parts ).toEqual( [ { type: 'text', text: 'hello' } ] );
+		expect( message.parts ).toEqual( [ { kind: 'text', text: 'hello' } ] );
 	} );
 } );

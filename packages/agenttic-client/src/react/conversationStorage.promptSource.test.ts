@@ -5,7 +5,7 @@ const base = ( messageId: string ): Message => ( {
 	role: 'user',
 	kind: 'message',
 	messageId,
-	parts: [ { type: 'text', text: 'Help me with: design' } ],
+	parts: [ { kind: 'text', text: 'Help me with: design' } ],
 	metadata: { timestamp: 1_700_000_000_000 },
 } );
 
@@ -59,9 +59,9 @@ describe( 'conversationStorage — prompt source', () => {
 			{
 				...base( 'restored' ),
 				parts: [
-					{ type: 'text', text: 'Help me with: design' },
+					{ kind: 'text', text: 'Help me with: design' },
 					{
-						type: 'data',
+						kind: 'data',
 						data: { promptSource: 'site-setup-checklist', promptSourceId: 'design' },
 					},
 				],

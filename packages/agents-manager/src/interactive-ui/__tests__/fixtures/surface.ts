@@ -18,7 +18,7 @@ export const operations = [
 ];
 
 export const surfacePart = {
-	type: 'data' as const,
+	kind: 'data' as const,
 	data: operations,
 	metadata: { mimeType: 'application/a2ui+json' as const },
 };

@@ -15,12 +15,12 @@ import type { Part, TaskUpdate } from '@automattic/agenttic-client';
 
 const streamPart = ( toolCallId: string, args: unknown ): Part =>
 	( {
-		type: 'data',
+		kind: 'data',
 		data: { toolId: STREAM_PAGE_DESIGN_TOOL_ID, toolCallId, arguments: args },
 	} ) as Part;
 
 const update = ( parts: Part[], sessionId?: string ): TaskUpdate =>
-	( { sessionId, status: { message: { parts } } } ) as TaskUpdate;
+	( { contextId: sessionId, status: { message: { parts } } } ) as TaskUpdate;
 
 const streamed = ( toolCallId: string, markup: string, sessionId?: string ) =>
 	handlePageDesignTaskUpdate( update( [ streamPart( toolCallId, { markup } ) ], sessionId ) );
@@ -131,7 +131,7 @@ describe( 'handlePageDesignTaskUpdate', () => {
 
 	// Wire data: the parts may not be a list.
 	it( 'ignores an update whose parts are not a list', async () => {
-		await handlePageDesignTaskUpdate( update( { type: 'text' } as unknown as Part[] ) );
+		await handlePageDesignTaskUpdate( update( { kind: 'text' } as unknown as Part[] ) );
 
 		expect( handler ).not.toHaveBeenCalled();
 	} );
@@ -139,13 +139,13 @@ describe( 'handlePageDesignTaskUpdate', () => {
 	it( 'ignores parts of other kinds and tools, and one with no markup yet', async () => {
 		await handlePageDesignTaskUpdate(
 			update( [
-				{ type: 'text', text: 'hi' } as Part,
+				{ kind: 'text', text: 'hi' } as Part,
 				{
-					type: 'data',
+					kind: 'data',
 					data: { toolId: 'other', toolCallId: 'call-1', arguments: { markup: 'x' } },
 				} as Part,
 				{
-					type: 'data',
+					kind: 'data',
 					data: { toolId: STREAM_PAGE_DESIGN_TOOL_ID, arguments: { markup: 'x' } },
 				} as Part,
 				streamPart( 'call-2', { _raw: '{"sum' } ),
