@@ -290,7 +290,7 @@
 		"semver": "^7.8.6",
 		"storybook": "^11.0.4",
 		"stream-json": "^3.9.0",
-		"stylelint": "^17.16.0",
+		"stylelint": "^18.2.0",
 		"stylelint-scss": "^7.5.0",
 		"tslib": "^2.9.1",
 		"typescript": "npm:@typescript/typescript6@^6.0.2",
