@@ -177,9 +177,6 @@ function CancelPurchaseInner() {
 	} );
 	const { data: plans } = useSuspenseQuery( plansQuery() );
 	const isSplitCancelRemoveEnabled = useIsSplitCancelRemoveEnabled();
-	// Under the split cancel/remove experiment the pre-survey confirmation screen
-	// gates the survey on `confirmationPassed`. Flag-off keeps the legacy
-	// `surveyShown` gate.
 	const atSurvey = Boolean( state.confirmationPassed || state.surveyShown );
 	const { isLoading: cancelOptionsIsLoading, showCards: showCancelOptionsCards } =
 		useCancelOptionsExperiment( purchase, atSurvey );
@@ -310,10 +307,8 @@ function CancelPurchaseInner() {
 		} );
 	};
 	const flowType = getPurchaseCancellationFlowType( purchase );
-	// Intent is set when the user clicks either Cancel or Remove on Purchase
-	// Settings (behind the split cancel/remove experiment). When present,
-	// it drives both the screen variant (copy) and the backend mutation.
-	// When absent (flag-off, old deep link), fall back to today's flowType heuristic.
+	// Intent comes from the URL and sets both the screen copy and the mutation.
+	// Without one, flowType sets them.
 	const cancelSearch = useSearch( { from: billingPurchaseCancelRoute.fullPath } );
 	const intent = getCancelIntentFromSearch( cancelSearch );
 	const displayVariant = getDisplayVariant( intent, flowType );
@@ -378,13 +373,8 @@ function CancelPurchaseInner() {
 		// removed purchases short-circuit here. This matches behavior from before
 		// the server began reporting grace-period purchases as "expired".
 		const hasBeenRemoved = isRemoved( purchase );
-		// When intent is URL-sourced (user clicked Cancel or Remove on Purchase
-		// Settings), the pre-survey confirmation MUST render first — regardless
-		// of prior survey completion cache or removed state. The existing
-		// short-circuit (surveyShown: true when REMOVE_PLAN_STEP is first, or
-		// when the subscription has been removed) bypasses our confirmation
-		// screen. Gate it on intent absence so flag-on users always see the
-		// matching confirmation.
+		// A link with an intent always starts on the confirmation screen. Other links skip
+		// it for a removed purchase, or for a plan removal whose survey is already done.
 		const shortCircuitToSurvey = REMOVE_PLAN_STEP === firstStep || hasBeenRemoved;
 		const surveyShownInitial = intent ? false : shortCircuitToSurvey;
 
@@ -633,11 +623,7 @@ function CancelPurchaseInner() {
 		} );
 	};
 
-	// Single source of truth for the effective flow when intent is URL-sourced
-	// (Purchase Settings Cancel/Remove buttons), the eligibility banner sets
-	// refund intent, or the treatment banner forces auto-renew off on the
-	// default Cancel of a refundable plan. Takes cancelIntent as a parameter
-	// so confirm-click callers can pass the fresh value before setState commits.
+	// Takes cancelIntent because state still has the old value at confirm-click.
 	const computeEffectiveFlowType = (
 		cancelIntent: CancelPurchaseState[ 'cancelIntent' ]
 	): CancelFlowType => {
@@ -646,9 +632,6 @@ function CancelPurchaseInner() {
 		}
 		if ( cancelIntent === 'refund' ) {
 			return CANCEL_FLOW_TYPE.CANCEL_WITH_REFUND;
-		}
-		if ( flowType === CANCEL_FLOW_TYPE.CANCEL_WITH_REFUND && isSplitCancelRemoveEnabled ) {
-			return CANCEL_FLOW_TYPE.CANCEL_AUTORENEW;
 		}
 		return mutationFlowType;
 	};
@@ -1155,7 +1138,7 @@ function CancelPurchaseInner() {
 			survey_responses: enrichedSurveyData( surveyData, purchase ),
 		} );
 
-		if ( flowType === CANCEL_FLOW_TYPE.CANCEL_AUTORENEW && ! isSplitCancelRemoveEnabled ) {
+		if ( flowType === CANCEL_FLOW_TYPE.CANCEL_AUTORENEW ) {
 			cancelPurchaseSurveyCompleted();
 		}
 
@@ -1353,7 +1336,7 @@ function CancelPurchaseInner() {
 	const planName = purchase.is_domain_registration ? purchase.meta : purchase.product_name;
 	const isDomainRemoval = flowType === CANCEL_FLOW_TYPE.REMOVE && purchase.is_domain_registration;
 
-	if ( isDomainRemoval && ! isSplitCancelRemoveEnabled ) {
+	if ( isDomainRemoval ) {
 		return (
 			<PageLayout
 				size="small"

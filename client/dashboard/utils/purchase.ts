@@ -972,7 +972,7 @@ export function getPurchaseCancellationFlowType( purchase: Purchase ): CancelFlo
  * `cancel`      = clicked "Cancel subscription" on Purchase Settings.
  * `remove`      = clicked "Remove subscription / Remove {product}" on Purchase Settings.
  * `auto-renew`  = toggled off auto-renew on Purchase Settings.
- * Absent means flag-off, old deep link, or flow-type heuristic fallback.
+ * Without an intent, the flow type comes from the purchase.
  */
 export type CancelIntent = 'cancel' | 'remove' | 'auto-renew';
 
