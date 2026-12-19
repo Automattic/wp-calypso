@@ -32,6 +32,7 @@ object CalypsoE2ETestsBuildTemplate : Template({
 		text("TEST_GROUP", "")
 		text("CALYPSO_BASE_URL", "")
 		text("DASHBOARD_BASE_URL", "")
+		text("DASHBOARD_A4A_BASE_URL", "")
 		text("DOCKER_IMAGE_BUILD_NUMBER", "")
 		text("EXTRA_ENV_VARS", "")
 		param("IGNORE_TEST_GROUP_FOR_E2E_CHANGES", "false")
@@ -160,6 +161,34 @@ object CalypsoE2ETestsBuildTemplate : Template({
 			dockerImage = "%docker_image_e2e%"
 		}
 
+		bashNodeScript {
+			name = "Determine A4A Dashboard URL"
+			id = "determine_a4a_dashboard_url"
+			scriptContent = """
+				if [[ -n "%DASHBOARD_A4A_BASE_URL%" || -z "%DOCKER_IMAGE_BUILD_NUMBER%" ]]; then
+					echo "No A4A Dashboard preview needed, skipping"
+					exit 0
+				fi
+
+				# Starting a preview takes a while, so skip it for the groups without A4A specs.
+				if [[ "%TEST_GROUP%" != "@a8c-for-agencies" && "%IGNORE_TEST_GROUP_FOR_E2E_CHANGES%" != "true" ]]; then
+					echo "This build doesn't run A4A specs, skipping"
+					exit 0
+				fi
+
+				echo "Getting A4A Dashboard url for build %DOCKER_IMAGE_BUILD_NUMBER%"
+				chmod +x ./bin/get-calypso-live-url.sh
+				# Only the A4A Dashboard spec needs this URL, so a failure here must not stop the others.
+				if ! FINAL_URL=${'$'}(./bin/get-calypso-live-url.sh %DOCKER_IMAGE_BUILD_NUMBER% dashboard-a4a); then
+					echo "##teamcity[message text='Could not get the A4A Dashboard URL, so its spec will fail if it runs.' status='WARNING']"
+					exit 0
+				fi
+
+				echo "DASHBOARD_A4A_BASE_URL: ${'$'}FINAL_URL"
+				echo "##teamcity[setParameter name='DASHBOARD_A4A_BASE_URL' value='${'$'}FINAL_URL']"
+			""".trimIndent()
+			dockerImage = "%docker_image_e2e%"
+		}
 
 		bashNodeScript {
 			name = "Set extra environment variables"
@@ -215,6 +244,8 @@ object CalypsoE2ETestsBuildTemplate : Template({
 				export CALYPSO_BASE_URL="%CALYPSO_BASE_URL%"
 				echo "DASHBOARD_BASE_URL=%DASHBOARD_BASE_URL%"
 				export DASHBOARD_BASE_URL="%DASHBOARD_BASE_URL%"
+				echo "DASHBOARD_A4A_BASE_URL=%DASHBOARD_A4A_BASE_URL%"
+				export DASHBOARD_A4A_BASE_URL="%DASHBOARD_A4A_BASE_URL%"
 				echo "Running Playwright tests for project: %PROJECT%"
 				yarn test:pw:%PROJECT% "${'$'}GREP_FLAG"
 				"""
