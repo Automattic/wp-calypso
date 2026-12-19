@@ -22,7 +22,6 @@ import {
 	billingPurchaseIndexRoute,
 	billingPurchaseRoute,
 } from 'calypso/dashboard/app-dotcom/routes/me/billing/purchases/purchase/route';
-import { billingPurchaseSiteActionsRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/purchases/purchase/site-actions/action/route';
 import {
 	billingPurchasesIndexRoute,
 	billingPurchasesRoute,
@@ -109,7 +108,6 @@ const createRouteTree = () => {
 				billingPurchaseIndexRoute,
 				billingPurchasePaymentMethodChangeRoute,
 				billingPurchaseCancelRoute,
-				billingPurchaseSiteActionsRoute,
 				...( calypsoConfig.isEnabled( 'purchases/site-transfer' )
 					? [ billingPurchaseMoveRoute ]
 					: [] ),

@@ -91,13 +91,6 @@ export default ( router ) => {
 	);
 
 	router(
-		paths.siteActionInterstitial( ':site', ':purchaseId' ),
-		redirectToMultiSiteDashboard(
-			( params ) => `/me/billing/purchases/${ params.purchaseId }/site-level-actions`
-		)
-	);
-
-	router(
 		paths.confirmCancelDomain( ':site', ':purchaseId' ),
 		redirectToMultiSiteDashboard(
 			( params ) => `/me/billing/purchases/${ params.purchaseId }/cancel`
