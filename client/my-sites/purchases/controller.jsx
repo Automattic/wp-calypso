@@ -36,8 +36,6 @@ export const purchaseCancel = dashboardBackport();
 
 export const purchaseChangePaymentMethod = dashboardBackport();
 
-export const purchaseSiteActions = dashboardBackport();
-
 export const purchaseMove = dashboardBackport();
 
 export const paymentMethods = dashboardBackport( 'paymentMethods' );
