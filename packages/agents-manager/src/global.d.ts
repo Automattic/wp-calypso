@@ -50,6 +50,8 @@ declare const agentsManagerData:
 			bigSkyEnabled?: boolean;
 			/** Set by Jetpack where the Jetpack AI sidebar loads; it then offers its own text and image actions. */
 			jetpackAiSidebar?: { enabled?: boolean };
+			/** Set where the site cannot use the agent yet and loads the teaser bundle instead of the chat. */
+			teaser?: import( './components/teaser-dock/types' ).AgentTeaserData;
 	  }
 	| undefined;
 

@@ -67,6 +67,19 @@ A host that renders its own AI chat entry button reads `useAiChatEntryState()` f
 
 A host that owns a dedicated AI experience can set the [document-scoped presentation configuration](src/hooks/custom-actions/README.md#document-scoped-presentation) before loading Agents Manager, to keep the chat open and hide the wp-admin and editor entry toggles. The chat state APIs report the effective open state, and close requests are ignored while `dismissible` is `false`.
 
+### Teaser
+
+In the block editor of a site that cannot use the agent yet, Jetpack loads the `agents-manager-gutenberg-teaser` bundle (`apps/agents-manager`) instead of the chat. It renders `AgentTeaser` from `src/components/teaser-dock`: the agent's entry buttons and panel, with an upgrade prompt where the chat would be. It reads `agentsManagerData.teaser`:
+
+| Field        | Type                | Description                                                                                                                                                                                   |
+| ------------ | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `upgradeUrl` | `string`            | Where the upgrade button goes. Without it, the bundle renders nothing.                                                                                                                        |
+| `videoUrl`   | `string` (optional) | The demo video, which the play button opens in a dialog that plays it muted, on a loop, without controls; the controls appear only if it can't play or gets paused. Absent or empty hides it. |
+| `posterUrl`  | `string` (optional) | The still behind the play button, and the video's poster in the dialog. Absent or empty leaves the browser's default (usually the first frame).                                               |
+| `tourUrl`    | `string` (optional) | Where “Curious? Watch the full tour” goes, in a new tab. Absent or empty hides it.                                                                                                            |
+
+Where `agentsManagerData.teaser` is set, `AGENTS_MANAGER_STORE` neither reads nor saves any of the user's saved preferences (open, docked, minimized and the floating position), which they share across all their sites.
+
 ### Window API
 
 Agents Manager exposes a `window.__agentsManagerActions` API and window events, to control the chat from outside its React tree: a host app, legacy code or a separate bundle. See `src/hooks/custom-actions/README.md`.
