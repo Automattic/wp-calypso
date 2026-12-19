@@ -44,6 +44,7 @@ import AnnotationCanvas from './annotation-canvas';
 import { AspectRatioPicker } from './aspect-ratio-picker';
 import { CanvasControls } from './canvas-controls';
 import { ConfirmationDialog } from './confirmation-dialog';
+import { LazyCropOverlay } from './crop-overlay/lazy';
 import { EditLayout } from './edit-layout';
 import { Footer } from './footer';
 import { GenerateLayout } from './generate-layout';
@@ -52,6 +53,7 @@ import LoadingSpinner from './loading-spinner';
 import { ImageStudioNotice } from './notice';
 import { ImageStudioAltTextSidebar } from './sidebar';
 import { StylePicker } from './style-picker';
+import type { ImageEditModifier } from '../utils/image-edit-modifiers';
 import './style.scss';
 
 // Revert also edits the canvas without the agent, so it gets the same non-AI loading state.
@@ -67,12 +69,14 @@ function ImageStudioAgentChat( {
 	mode,
 	onChatSubmit,
 	credits,
+	hideSuggestions = false,
 }: {
 	agentConfig: UseAgentChatConfig;
 	attachmentId?: number;
 	mode: ImageStudioMode;
 	onChatSubmit?: () => Promise< void > | void;
 	credits: AiCreditsState;
+	hideSuggestions?: boolean;
 } ) {
 	const {
 		notice: creditsNotice,
@@ -231,7 +235,7 @@ function ImageStudioAgentChat( {
 					<AgentUI.Messages />
 					<AgentUI.Footer>
 						{ /* Suggestions load during the credits check but wait for it to show, so they never flash and vanish. */ }
-						{ ! isLimitReached && ! isCheckingCredits && suggestionsComponent }
+						{ ! hideSuggestions && ! isLimitReached && ! isCheckingCredits && suggestionsComponent }
 						<AgentUI.Notice />
 						{ /* Stacked puts the pickers on the same row as the credits meter and send button. */ }
 						<AgentUI.Input
@@ -260,6 +264,7 @@ const ImageStudioAgentUIComponent = ( {
 	onChatSubmit,
 	mode,
 	credits,
+	hideSuggestions,
 }: {
 	agentConfig: UseAgentChatConfig;
 	attachmentId?: number;
@@ -267,6 +272,7 @@ const ImageStudioAgentUIComponent = ( {
 	onChatSubmit?: () => void;
 	mode: ImageStudioMode;
 	credits: AiCreditsState;
+	hideSuggestions?: boolean;
 } ) => {
 	return (
 		<ImageStudioAgentChat
@@ -276,6 +282,7 @@ const ImageStudioAgentUIComponent = ( {
 			mode={ mode }
 			onChatSubmit={ onChatSubmit }
 			credits={ credits }
+			hideSuggestions={ hideSuggestions }
 		/>
 	);
 };
@@ -459,9 +466,18 @@ const ImageStudioContent = withInstanceId(
 		const showProcessingOverlay = isAiProcessing && ! isTransforming;
 		const isAiProcessed = ! isAnnotationSaving && ! isAiProcessing && !! displayImageUrl;
 
+		const mode: ImageStudioMode = memoizedConfig?.attachmentId
+			? ImageStudioMode.Edit
+			: ImageStudioMode.Generate;
+
+		const isCropMode =
+			mode === ImageStudioMode.Edit &&
+			activeToolbarOption === ToolbarOption.Crop &&
+			!! finalDisplayUrl;
+
 		// Enable save keyboard shortcut (Cmd+S / Ctrl+S)
-		// Only enabled when: not processing, image has been edited by AI
-		const isSaveEnabled = ! isAiProcessing && hasUnsavedChanges;
+		// Only enabled when: not processing, image has been edited by AI, crop preview not open
+		const isSaveEnabled = ! isAiProcessing && hasUnsavedChanges && ! isCropMode;
 
 		const handleSaveShortcut = useCallback( () => {
 			handleSave();
@@ -496,10 +512,6 @@ const ImageStudioContent = withInstanceId(
 			setIsExiting,
 		} );
 
-		const mode: ImageStudioMode = memoizedConfig?.attachmentId
-			? ImageStudioMode.Edit
-			: ImageStudioMode.Generate;
-
 		const modalClasses = cn(
 			'image-studio-modal',
 			{
@@ -532,6 +544,61 @@ const ImageStudioContent = withInstanceId(
 			<AnnotationCanvas imageUrl={ finalDisplayUrl } imageElement={ imageRef.current } />
 		) : null;
 
+		const cropButtonRef = useRef< HTMLButtonElement >( null );
+
+		const leaveCropMode = useCallback( () => {
+			setActiveToolbarOption( null );
+			cropButtonRef.current?.focus();
+		}, [] );
+
+		// Drop the crop preview first so the unsaved-changes prompt shows the image it would save.
+		const handleCloseRequest = useCallback( () => {
+			if ( isCropMode ) {
+				setActiveToolbarOption( null );
+			}
+			handleRequestClose();
+		}, [ isCropMode, handleRequestClose ] );
+
+		// The cropper would hide the processing state of a chat request, and can't edit unsupported formats.
+		useEffect( () => {
+			if ( isCropMode && ( ( isAiProcessing && ! isTransforming ) || ! isTransformSupported ) ) {
+				setActiveToolbarOption( null );
+			}
+		}, [ isCropMode, isAiProcessing, isTransforming, isTransformSupported ] );
+
+		const handleCropLoadError = useCallback( () => {
+			leaveCropMode();
+			addNotice(
+				__( 'Could not open the crop tool. Please try again.', __i18n_text_domain__ ),
+				'error'
+			);
+		}, [ addNotice, leaveCropMode ] );
+
+		const handleCropApply = useCallback(
+			async ( modifiers: ImageEditModifier[] ) => {
+				if ( await applyImageTransform( modifiers ) ) {
+					const { activeElement } = document;
+					const isFocusInCrop =
+						activeElement === document.body || !! activeElement?.closest( '.image-studio-crop' );
+					setActiveToolbarOption( null );
+					if ( isFocusInCrop ) {
+						cropButtonRef.current?.focus();
+					}
+				}
+			},
+			[ applyImageTransform ]
+		);
+
+		const cropOverlay = isCropMode ? (
+			<LazyCropOverlay
+				imageUrl={ finalDisplayUrl }
+				disabled={ isAiProcessing || isSaving }
+				onApply={ handleCropApply }
+				onCancel={ leaveCropMode }
+				onLoadError={ handleCropLoadError }
+			/>
+		) : null;
+
 		// Show feedback buttons only for AI-generated/edited images — never for the
 		// original attachment — and not while annotating (suggestions differ there).
 		const isOriginalImage = attachmentId !== null && attachmentId === originalAttachmentId;
@@ -546,7 +613,8 @@ const ImageStudioContent = withInstanceId(
 		// canRevert already checks: originalAttachmentId exists, image changed, not processing
 		const showImageActionsMenu = mode === ImageStudioMode.Edit && canRevert;
 
-		const showCanvasControls = !! finalDisplayUrl && isRenderedImageLoaded && !! isAiProcessed;
+		const showCanvasControls =
+			!! finalDisplayUrl && isRenderedImageLoaded && !! isAiProcessed && ! isCropMode;
 
 		const canvasControls = showCanvasControls ? (
 			<CanvasControls
@@ -569,24 +637,24 @@ const ImageStudioContent = withInstanceId(
 					overlayClassName="image-studio-overlay"
 					className={ modalClasses }
 					__experimentalHideHeader
-					onRequestClose={ handleRequestClose }
+					onRequestClose={ handleCloseRequest }
 					aria-label={ __( 'Image Studio', __i18n_text_domain__ ) }
 				>
 					<div className="image-studio-modal__content">
 						<Header
 							config={ config }
 							mode={ mode }
-							isSaveable={ ! isAiProcessing && hasUnsavedChanges }
+							isSaveable={ isSaveEnabled }
 							isSaving={ isSaving }
 							onSave={ handleSave }
 							setActiveToolbarOption={ setActiveToolbarOption }
 							activeToolbarOption={ activeToolbarOption }
 							onAnnotationUndo={ handleAnnotationUndo }
 							onAnnotationRedo={ handleAnnotationRedo }
-							onTransform={ applyImageTransform }
 							isTransformSupported={ isTransformSupported }
+							cropButtonRef={ cropButtonRef }
 							// Any close from Header flows into the same confirmation logic
-							onClose={ handleRequestClose }
+							onClose={ handleCloseRequest }
 							hasPendingAnnotations={ hasAnnotations }
 							hasUndoneAnnotations={ hasUndoneAnnotations }
 							onClassicMediaEditorNavigation={ onClassicMediaEditorNavigation }
@@ -605,7 +673,7 @@ const ImageStudioContent = withInstanceId(
 								isTransforming={ isTransforming }
 								isAnnotationSaving={ isAnnotationSaving }
 								isAiProcessed={ isAiProcessed }
-								overlay={ annotationOverlay }
+								overlay={ cropOverlay ?? annotationOverlay }
 								showProcessingOverlay={ showProcessingOverlay }
 								canvasControls={ canvasControls }
 								attachmentId={ attachmentId }
@@ -627,6 +695,7 @@ const ImageStudioContent = withInstanceId(
 										onChatSubmit={ handleChatSubmit }
 										mode={ mode }
 										credits={ credits }
+										hideSuggestions={ isCropMode }
 									/>
 								) : (
 									<div className="image-studio-agent-loading">
