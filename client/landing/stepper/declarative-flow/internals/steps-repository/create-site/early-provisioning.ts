@@ -1,4 +1,3 @@
-import { AI_SITE_BUILDER_FLOW } from '@automattic/onboarding';
 import { pollUntil, PollTimeoutError } from 'calypso/landing/stepper/utils/poll-until';
 import { logToLogstash } from 'calypso/lib/logstash';
 import wpcom from 'calypso/lib/wp';
@@ -13,22 +12,6 @@ type AtomicProvisioningSite = {
 		is_wpcom_atomic?: boolean;
 	};
 };
-
-export function getEarlyCreatedSiteId(
-	flow: string | undefined,
-	earlyCreatedSite: string | null
-): number | null {
-	if ( flow !== AI_SITE_BUILDER_FLOW || ! earlyCreatedSite ) {
-		return null;
-	}
-
-	const blogId = parseInt( earlyCreatedSite, 10 );
-	if ( isNaN( blogId ) ) {
-		throw new Error( 'Invalid early_created_site parameter.' );
-	}
-
-	return blogId;
-}
 
 export function getAtomicProvisionedSiteSlug(
 	siteResponse: AtomicProvisioningSite,

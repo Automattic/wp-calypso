@@ -1,11 +1,6 @@
-import { AI_SITE_BUILDER_FLOW } from '@automattic/onboarding';
 import { type Mock, vi } from 'vitest';
 import wpcom from 'calypso/lib/wp';
-import {
-	getAtomicProvisionedSiteSlug,
-	getEarlyCreatedSiteId,
-	pollForAtomicProvisioning,
-} from '../early-provisioning';
+import { getAtomicProvisionedSiteSlug, pollForAtomicProvisioning } from '../early-provisioning';
 
 vi.mock( 'calypso/lib/wp', () => ( {
 	__esModule: true,
@@ -16,20 +11,6 @@ const wpcomGetMock = wpcom.req.get as Mock;
 
 beforeEach( () => {
 	vi.clearAllMocks();
-} );
-
-describe( 'getEarlyCreatedSiteId', () => {
-	it( 'allows WPCOM Atomic provisioning to happen during regular site creation', () => {
-		expect( getEarlyCreatedSiteId( AI_SITE_BUILDER_FLOW, null ) ).toBeNull();
-	} );
-
-	it( 'returns the early-created site ID for WPCOM Atomic early provisioning', () => {
-		expect( getEarlyCreatedSiteId( AI_SITE_BUILDER_FLOW, '255716498' ) ).toBe( 255716498 );
-	} );
-
-	it( 'allows regular AI Site Builder creation when WPCOM Atomic early provisioning is not requested', () => {
-		expect( getEarlyCreatedSiteId( AI_SITE_BUILDER_FLOW, null ) ).toBeNull();
-	} );
 } );
 
 describe( 'getAtomicProvisionedSiteSlug', () => {

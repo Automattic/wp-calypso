@@ -148,7 +148,6 @@ vi.mock( '../../../../helpers/should-use-step-container-v2', () => ( {
 vi.mock( '../../../state-manager/store', () => ( { useFlowState: vi.fn() } ) );
 vi.mock( '../early-provisioning', () => ( {
 	EARLY_PROVISION_TARGET_WPCOM_ATOMIC: 'wpcom-atomic',
-	getEarlyCreatedSiteId: () => null,
 	pollForAtomicProvisioning: vi.fn(),
 } ) );
 
