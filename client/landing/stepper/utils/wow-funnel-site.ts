@@ -62,6 +62,18 @@ export type PendingWowFunnelSite = {
 };
 
 /**
+ * Thrown when the server refuses to build a preview site because the customer already has as many
+ * standing previews as their account allows, so a flow can say why.
+ */
+export class WowFunnelPreviewLimitError extends Error {
+	constructor() {
+		// Shown to the customer on the error step, so a sentence, translated.
+		super( __( 'You’ve reached the limit of free preview sites on your account.' ) );
+		this.name = 'WowFunnelPreviewLimitError';
+	}
+}
+
+/**
  * Ask the server whether this customer already has an unpaid funnel site.
  *
  * The server drops its own pointer as it reads it, so an empty answer means the previous site is
@@ -312,6 +324,12 @@ async function createSiteOrAdoptPending( {
 
 	if ( site ) {
 		return site;
+	}
+
+	// The preview funnel counts its own standing sites and never uses the pending site below.
+	if ( ( creationError as { error?: string } )?.error === 'preview_site_limit_reached' ) {
+		logWowFunnelEvent( 'start_site_preview_limit', { funnel: funnelSlug } );
+		throw new WowFunnelPreviewLimitError();
 	}
 
 	const pending = await fetchPendingWowFunnelSite();

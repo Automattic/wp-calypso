@@ -57,6 +57,7 @@ function SiteSnapshot( {
 	destinationHost,
 	session,
 	step,
+	isStopped,
 }: {
 	/** The address the customer gave. Its screenshot rides two colliding cards until a page is copied. */
 	sourceUrl?: string;
@@ -65,6 +66,8 @@ function SiteSnapshot( {
 	destinationHost?: string;
 	session?: StaticSiteImportSession;
 	step: number;
+	/** The move couldn't start, so the window holds still on the site's address. */
+	isStopped?: boolean;
 } ) {
 	const progress = session?.progress;
 	// Each poll signs the link afresh. Keep the first one so the image doesn't reload every few
@@ -117,8 +120,8 @@ function SiteSnapshot( {
 	return (
 		<figure
 			className={ clsx( 'static-site-import-snapshot', {
-				'is-copying': step <= 1,
-				'is-building': step === 2,
+				'is-copying': ! isStopped && step <= 1,
+				'is-building': ! isStopped && step === 2,
 				'has-image': hasLoaded,
 				'has-pages': isListShown,
 			} ) }
@@ -140,7 +143,7 @@ function SiteSnapshot( {
 					<span />
 					<span />
 				</div>
-				{ sourceUrl && ! isListShown && <CollidingCardsPreview url={ sourceUrl } /> }
+				{ sourceUrl && ! isStopped && ! isListShown && <CollidingCardsPreview url={ sourceUrl } /> }
 				{ isListShown && (
 					<ol
 						ref={ pagesRef }
@@ -188,11 +191,14 @@ function SiteSnapshot( {
 export function StaticSiteImportPreviewWindow( {
 	session,
 	sourceUrl,
+	isStopped,
 }: {
 	/** Absent until the move has started. */
 	session?: StaticSiteImportSession;
 	/** The address of the site being moved, as the customer gave it. */
 	sourceUrl?: string;
+	/** The move couldn't start, so the window holds still on the site's address. */
+	isStopped?: boolean;
 } ) {
 	return (
 		<div className="static-site-import-preview-window">
@@ -202,6 +208,7 @@ export function StaticSiteImportPreviewWindow( {
 				destinationHost={ getStaticSiteImportHost( session?.site_url ) }
 				session={ session }
 				step={ getStaticSiteImportStep( session ) }
+				isStopped={ isStopped }
 			/>
 		</div>
 	);
