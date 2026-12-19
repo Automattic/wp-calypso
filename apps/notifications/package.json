@@ -68,7 +68,7 @@
 		"html-webpack-plugin": "^5.6.8",
 		"postcss": "^8.5.35",
 		"postcss-custom-properties": "^12.1.11",
-		"vite": "^8.3.8",
+		"vite": "^8.4.4",
 		"vitest": "^5.1.2",
 		"webpack": "^5.113.0"
 	}
