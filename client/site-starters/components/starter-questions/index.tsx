@@ -1,6 +1,7 @@
 import { BaseControl, TextControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Fragment, useId } from 'react';
+import TextareaAutosize from 'calypso/components/textarea-autosize';
 import { getBuildQuestionTitle } from 'calypso/site-starters/lib/build-questions';
 import type { SiteStarterQuestion, SiteStarterQuestionType } from '@automattic/api-core';
 
@@ -83,17 +84,19 @@ function QuestionField( {
 			// Not TextareaControl, which ignores `id`.
 			return (
 				<BaseControl id={ id } label={ label } help={ help }>
-					<textarea
+					<TextareaAutosize
 						className="site-starter-questions__textarea"
 						id={ id }
 						name={ name }
 						maxLength={ 2000 }
-						rows={ 4 }
+						rows={ 2 }
 						placeholder={ placeholder }
 						required={ question.required }
 						aria-describedby={ help ? `${ id }__help` : undefined }
 						value={ value }
-						onChange={ ( event ) => onChange( event.target.value ) }
+						onChange={ ( event: React.ChangeEvent< HTMLTextAreaElement > ) =>
+							onChange( event.target.value )
+						}
 					/>
 				</BaseControl>
 			);

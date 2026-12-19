@@ -61,6 +61,7 @@ import PageViewTracker from 'calypso/lib/analytics/page-view-tracker';
 import { ClassicColorSchemeProvider, withColorScheme } from 'calypso/lib/color-scheme';
 import { decodeEntities } from 'calypso/lib/formatting';
 import { PerformanceTrackerStop } from 'calypso/lib/performance-tracking';
+import { sanitizeSectionContent } from 'calypso/lib/plugins/sanitize-section-content';
 import ActivationModal from 'calypso/my-sites/themes/activation-modal';
 import {
 	canTryTheme,
@@ -132,6 +133,7 @@ import ThemeActiveBadge from './theme-active-badge';
 import ThemeDownloadCard from './theme-download-card';
 import ThemeFeaturesCard from './theme-features-card';
 import ThemeNotFoundError from './theme-not-found-error';
+import ThemeOpenInMenu from './theme-open-in-menu';
 import ThemeStyleVariations from './theme-style-variations';
 import ThemeSupportTab from './theme-support-tab';
 
@@ -736,6 +738,40 @@ class ThemeSheet extends Component {
 		);
 	};
 
+	renderOpenInMenu = ( inPreview = false ) => {
+		const {
+			name,
+			isWpcomTheme,
+			retired,
+			softLaunched,
+			canonicalUrl,
+			themeId,
+			themeType,
+			themeTier,
+			recordTracksEvent: track,
+		} = this.props;
+		if (
+			! config.isEnabled( 'themes/start-with-ai' ) ||
+			! name ||
+			! isWpcomTheme ||
+			retired ||
+			softLaunched
+		) {
+			return null;
+		}
+		return (
+			<ThemeOpenInMenu
+				inPreview={ inPreview }
+				name={ name }
+				canonicalUrl={ canonicalUrl }
+				themeId={ themeId }
+				themeType={ themeType }
+				themeTier={ themeTier }
+				recordTracksEvent={ track }
+			/>
+		);
+	};
+
 	renderHeader = () => {
 		const {
 			author,
@@ -782,6 +818,7 @@ class ThemeSheet extends Component {
 					</div>
 					<div className="theme__sheet-main-actions">
 						{ this.renderPreviewButton() }
+						{ this.renderOpenInMenu() }
 						{ shouldRenderButton &&
 							( this.shouldRenderUnlockStyleButton()
 								? this.renderUnlockStyleButton()
@@ -842,8 +879,9 @@ class ThemeSheet extends Component {
 
 	renderDescription = () => {
 		if ( this.props.descriptionLong ) {
+			const html = sanitizeSectionContent( this.props.descriptionLong );
 			// eslint-disable-next-line react/no-danger
-			return <div dangerouslySetInnerHTML={ { __html: this.props.descriptionLong } } />;
+			return <div dangerouslySetInnerHTML={ { __html: html } } />;
 		}
 		// description doesn't contain any formatting, so we don't need to dangerouslySetInnerHTML
 		return <div>{ this.props.description }</div>;
@@ -961,7 +999,11 @@ class ThemeSheet extends Component {
 		return (
 			<div>
 				<Card className="theme__sheet-content">
-					<div dangerouslySetInnerHTML={ { __html: this.props.supportDocumentation } } />
+					<div
+						dangerouslySetInnerHTML={ {
+							__html: sanitizeSectionContent( this.props.supportDocumentation ),
+						} }
+					/>
 				</Card>
 			</div>
 		);
@@ -1382,7 +1424,7 @@ class ThemeSheet extends Component {
 						</div>
 					) }
 				</div>
-				<ThemePreview />
+				<ThemePreview toolbarActions={ this.renderOpenInMenu( true ) } />
 				<PremiumGlobalStylesUpgradeModal
 					checkout={ this.onPremiumGlobalStylesUpgradeModalCheckout }
 					tryStyle={ this.onPremiumGlobalStylesUpgradeModalTryStyle }

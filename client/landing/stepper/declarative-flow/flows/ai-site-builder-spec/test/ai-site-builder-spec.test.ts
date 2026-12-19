@@ -3,7 +3,9 @@
  */
 import config from '@automattic/calypso-config';
 import { browserLocation } from '@automattic/calypso-url';
+import { renderHook } from '@testing-library/react';
 import { vi } from 'vitest';
+import { STEPPER_TRACKS_EVENT_SIGNUP_START } from '../../../../constants';
 import { EXAMPLE_RUN_REFUSED_PARAMS } from '../../../../utils/example-run-entry';
 import { STEPS } from '../../../internals/steps';
 import { ProcessingResult } from '../../../internals/steps-repository/processing-step/constants';
@@ -47,6 +49,16 @@ describe( 'ai-site-builder-spec flow', () => {
 				requiresLoggedInUser: true,
 			} ) )
 		);
+	} );
+
+	it( 'follows a build for a visitor without an account without asking them to sign in', () => {
+		window.history.replaceState(
+			{},
+			'',
+			'/setup/ai-site-builder-spec/site-generation?build_wow=1&siteId=42&anonymous=1'
+		);
+
+		expect( aiSiteBuilderSpec.initialize() ).toEqual( [ STEPS.SITE_GENERATION, STEPS.ERROR ] );
 	} );
 
 	it( 'gives a blueprint-archive run somewhere to wait', () => {
@@ -192,6 +204,69 @@ describe( 'ai-site-builder-spec flow', () => {
 					{ ...STEPS.SITE_SPEC, requiresLoggedInUser: true },
 					{ ...STEPS.ERROR, requiresLoggedInUser: true },
 				] );
+			}
+		} );
+
+		describe( 'signup start', () => {
+			const signupStartProps = () =>
+				renderHook( () => aiSiteBuilderSpec.useTracksEventProps!() ).result.current
+					.eventsProperties[ STEPPER_TRACKS_EVENT_SIGNUP_START ];
+
+			it( 'records the starter a visitor comes from', () => {
+				setSearch( '?ref=starters-build&starter=talks-test' );
+
+				expect( signupStartProps() ).toEqual( { starter: 'talks-test' } );
+			} );
+
+			it( 'records no starter without a valid one', () => {
+				for ( const search of [
+					'',
+					'?ref=starters',
+					'?starter=Not_Valid',
+					'?starter=talks-test&spec_id=spec_123',
+					'?example_run=run_abc_1',
+				] ) {
+					setSearch( search );
+
+					expect( signupStartProps() ).toEqual( {} );
+				}
+			} );
+
+			it( 'records no starter while the flag is off', () => {
+				vi.mocked( config.isEnabled ).mockImplementation( ( flag ) => flag === 'site-spec' );
+				setSearch( '?starter=talks-test' );
+
+				expect( signupStartProps() ).toEqual( {} );
+			} );
+
+			it( 'keeps the same properties once the starter leaves the URL', () => {
+				setSearch( '?starter=talks-test' );
+				const { result, rerender } = renderHook( () => aiSiteBuilderSpec.useTracksEventProps!() );
+				const first = result.current;
+
+				setSearch( '?example_run=run_abc_1' );
+				rerender();
+
+				expect( result.current ).toBe( first );
+			} );
+		} );
+
+		it( 'lets a visitor who filled in a starter form build without signing in', () => {
+			window.sessionStorage.setItem(
+				'wpcom_site_spec_starter_handoff',
+				JSON.stringify( { starter: 'talks-test', answers: [], prompt: '' } )
+			);
+			try {
+				setSearch( '?starter=talks-test' );
+				expect( aiSiteBuilderSpec.initialize() ).toEqual( [ STEPS.SITE_SPEC, STEPS.ERROR ] );
+
+				setSearch( '?starter=talks-test&signup=1' );
+				expect( aiSiteBuilderSpec.initialize() ).toEqual( [
+					{ ...STEPS.SITE_SPEC, requiresLoggedInUser: true },
+					{ ...STEPS.ERROR, requiresLoggedInUser: true },
+				] );
+			} finally {
+				window.sessionStorage.clear();
 			}
 		} );
 

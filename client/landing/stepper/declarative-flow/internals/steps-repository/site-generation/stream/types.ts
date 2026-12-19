@@ -16,6 +16,11 @@ export type BuildWowStreamInfo = {
 	eventsUrl: string;
 	snapshotUrl: string;
 	previewUrl?: string;
+	/**
+	 * For a visitor without an account, who has no token for the site: the status reply hands
+	 * out a short-lived one on every poll.
+	 */
+	token?: string;
 };
 
 export type BuildWowStreamEnvelope = {
@@ -96,6 +101,7 @@ export function parseStreamInfo( raw: unknown ): BuildWowStreamInfo | null {
 		eventsUrl: eventsUrl.href,
 		snapshotUrl: snapshotUrl.href,
 		previewUrl: previewUrl?.origin === snapshotUrl.origin ? previewUrl.href : undefined,
+		token: typeof raw.token === 'string' && raw.token ? raw.token : undefined,
 	};
 }
 
@@ -148,6 +154,7 @@ export function keepsPagesInFinish( info: Pick< BuildWowStreamInfo, 'graph' > ):
 	return info.graph === 'starter';
 }
 
+// The token is left out: a new one comes with every poll, and the feed goes on with the latest.
 export function isStreamInfoEqual(
 	a: BuildWowStreamInfo | null,
 	b: BuildWowStreamInfo | null

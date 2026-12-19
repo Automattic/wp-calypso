@@ -232,7 +232,6 @@ describe( 'build-wow utilities', () => {
 				{
 					starter: 'bakery',
 					answers: [ { title: 'Site name', answer: 'Crumbs' } ],
-					images: true,
 				}
 			);
 		} );

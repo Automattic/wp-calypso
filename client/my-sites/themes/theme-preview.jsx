@@ -22,6 +22,7 @@ class ThemePreview extends Component {
 	static propTypes = {
 		// connected props
 		belowToolbar: PropTypes.element,
+		toolbarActions: PropTypes.node,
 		demoUrl: PropTypes.string,
 		isActivating: PropTypes.bool,
 		isJetpack: PropTypes.bool,
@@ -86,7 +87,9 @@ class ThemePreview extends Component {
 						externalUrl={ demoUrl }
 						belowToolbar={ this.props.belowToolbar }
 						themeOptions={ themeOptions }
-					/>
+					>
+						{ this.props.toolbarActions }
+					</WebPreview>
 				) }
 			</div>
 		);

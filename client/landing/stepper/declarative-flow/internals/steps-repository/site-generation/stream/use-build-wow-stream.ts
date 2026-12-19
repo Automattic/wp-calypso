@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { logBuildWowEvent } from 'calypso/landing/stepper/utils/build-wow';
 import { getBuildWowApiOverride } from '../poller';
 import { subscribeToBuildWowStream } from './subscribe';
@@ -19,8 +19,16 @@ export type BuildWowStreamView = {
  * the feed stops, the last state stays on screen and status polling carries
  * on alone.
  */
-export function useBuildWowStream( info: BuildWowStreamInfo | null ): BuildWowStreamView | null {
+export function useBuildWowStream(
+	info: BuildWowStreamInfo | null,
+	token: string | null = null
+): BuildWowStreamView | null {
 	const [ view, setView ] = useState< BuildWowStreamView | null >( null );
+	// Read on every request, so the feed goes on with the latest token after the first expires.
+	const tokenRef = useRef( token );
+	useEffect( () => {
+		tokenRef.current = token;
+	}, [ token ] );
 
 	useEffect( () => {
 		setView( null );
@@ -39,6 +47,10 @@ export function useBuildWowStream( info: BuildWowStreamInfo | null ): BuildWowSt
 		const authorize = async () => {
 			if ( isLocalFeed ) {
 				return LOCAL_FEED_AUTHORIZATION;
+			}
+			// A visitor without an account has only the token the status reply hands out.
+			if ( tokenRef.current ) {
+				return `Bearer ${ tokenRef.current }`;
 			}
 			try {
 				if ( ! authProvider ) {

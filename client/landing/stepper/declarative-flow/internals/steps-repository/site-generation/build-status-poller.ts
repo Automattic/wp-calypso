@@ -1,3 +1,4 @@
+import wpcom from 'calypso/lib/wp';
 import { fetchSiteEndpoint, reportSafely, startPolling } from './poller';
 import { parseStreamInfo } from './stream/types';
 import type { BuildWowStreamInfo } from './stream/types';
@@ -42,12 +43,14 @@ export type BuildWowStatusResponse = {
 	preview_url?: string;
 	/** Only a completed starter build opens the site's homepage. */
 	starter_home_url?: string;
+	/** Only for a visitor without an account: where they keep the finished site. */
+	claim_url?: string;
 	ui?: BuildWowUi;
 	// Present only for a run that opted into the live feed and is eligible.
 	stream?: unknown;
 };
 
-type FetchStatus = (
+export type FetchStatus = (
 	siteIdentifier: string,
 	signal: AbortSignal
 ) => Promise< BuildWowStatusResponse >;
@@ -58,6 +61,20 @@ const fetchBuildWowStatus: FetchStatus = async ( siteIdentifier, signal ) =>
 		'build-wow/status',
 		signal
 	) ) ?? {};
+
+/**
+ * The status of a build on a preview held for a visitor without an account. The preview's claim
+ * cookie, set when the build started, is what lets this browser read it.
+ */
+export const fetchAnonymousBuildWowStatus: FetchStatus = async ( siteIdentifier, signal ) =>
+	( ( await wpcom.req.post(
+		{
+			path: `/wow-funnel/preview-sites/anonymous/${ encodeURIComponent( siteIdentifier ) }/build-status`,
+			apiNamespace: 'wpcom/v2',
+			signal,
+		},
+		{}
+	) ) as BuildWowStatusResponse | null ) ?? {};
 
 export function pollForBuildWowStatus( {
 	siteIdentifier,
