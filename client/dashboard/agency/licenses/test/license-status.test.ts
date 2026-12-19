@@ -19,6 +19,12 @@ import {
 } from '../utils/license-status';
 import type { JetpackLicense, WooCommerceLicenseSites } from '@automattic/api-core';
 
+const planChoice = vi.hoisted( () => ( { enabled: false } ) );
+
+vi.mock( '@automattic/calypso-config', () => ( {
+	isEnabled: ( flag: string ) => flag === 'a4a/wpcom-plan-choice' && planChoice.enabled,
+} ) );
+
 const baseLicense: JetpackLicense = {
 	license_id: 1,
 	license_key: 'jetpack-backup-t1_abc',
@@ -161,6 +167,46 @@ describe( 'getLicenseProductName', () => {
 
 	test( 'leaves other products alone', () => {
 		expect( getLicenseProductName( license() ) ).toBe( 'Jetpack VaultPress Backup' );
+	} );
+
+	describe( 'with the plan choice on', () => {
+		beforeEach( () => {
+			planChoice.enabled = true;
+		} );
+
+		afterEach( () => {
+			planChoice.enabled = false;
+		} );
+
+		test( 'names each plan from its license key, whatever the store calls it', () => {
+			expect(
+				getLicenseProductName(
+					license( { license_key: 'wpcom-hosting-personal_x', product: 'WordPress.com Site' } )
+				)
+			).toBe( 'WordPress.com Personal' );
+			expect(
+				getLicenseProductName(
+					license( { license_key: 'wpcom-hosting-premium_x', product: 'WordPress.com Site' } )
+				)
+			).toBe( 'WordPress.com Premium' );
+			expect(
+				getLicenseProductName(
+					license( { license_key: 'wpcom-hosting-business_x', product: 'WordPress.com Site' } )
+				)
+			).toBe( 'WordPress.com Business' );
+		} );
+
+		test( 'keeps one name for WordPress.com plans the Hosting page does not sell', () => {
+			expect(
+				getLicenseProductName(
+					license( { license_key: 'wpcom-hosting-commerce_x', product: 'WordPress.com Commerce' } )
+				)
+			).toBe( 'WordPress.com Site' );
+		} );
+
+		test( 'leaves other products alone', () => {
+			expect( getLicenseProductName( license() ) ).toBe( 'Jetpack VaultPress Backup' );
+		} );
 	} );
 } );
 

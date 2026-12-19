@@ -1,3 +1,6 @@
+import { isEnabled } from '@automattic/calypso-config';
+import { __ } from '@wordpress/i18n';
+import { WPCOM_CREATOR_PLAN_SLUG } from '../../hosting/utils/wpcom-hosting';
 import { BACKUP_STORAGE_FAMILY_SLUG } from './product-slugs';
 import type { AgencyProduct } from '@automattic/api-core';
 
@@ -38,4 +41,12 @@ export function getProductListTitle( product: AgencyProduct ): string {
 	return product.family_slug === BACKUP_STORAGE_FAMILY_SLUG
 		? getProductTitle( product.name )
 		: getProductShortTitle( product );
+}
+
+// With one WordPress.com plan on offer a cart line calls it a site, as the classic
+// dashboard does; with a choice of plans each line names its plan.
+export function getCartLineName( product: AgencyProduct ): string {
+	return product.slug === WPCOM_CREATOR_PLAN_SLUG && ! isEnabled( 'a4a/wpcom-plan-choice' )
+		? __( 'WordPress.com Site' )
+		: getProductTitle( product.name );
 }

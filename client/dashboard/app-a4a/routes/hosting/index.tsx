@@ -15,7 +15,7 @@ import PressableSection from '../../../agency/hosting/components/pressable-secti
 import VipSection from '../../../agency/hosting/components/vip-section';
 import WpcomSection from '../../../agency/hosting/components/wpcom-section';
 import { getHost } from '../../../agency/hosting/utils/hosts';
-import { getWpcomPlan } from '../../../agency/hosting/utils/wpcom-hosting';
+import { getWpcomPlans } from '../../../agency/hosting/utils/wpcom-hosting';
 import PressableUsageLimitNotice, {
 	usePressableUsageLimit,
 } from '../../../agency/pressable/components/pressable-usage-limit-notice';
@@ -77,7 +77,7 @@ export default function HostingScreen( { section }: { section?: HostingSection }
 	// The host cards show what the agency owns in either mode.
 	const { ownedSites: agencyOwnedWpcomSites } = useOwnedWpcomSites( 'regular' );
 
-	const wpcomPlan = useMemo( () => getWpcomPlan( allProducts ?? [] ), [ allProducts ] );
+	const wpcomPlans = useMemo( () => getWpcomPlans( allProducts ?? [] ), [ allProducts ] );
 
 	const {
 		plan: agencyPressablePlan,
@@ -106,6 +106,7 @@ export default function HostingScreen( { section }: { section?: HostingSection }
 		recordTracksEvent( 'calypso_a4a_marketplace_hosting_add_to_cart', {
 			quantity,
 			item: plan.family_slug,
+			slug: plan.slug,
 			purchase_mode: marketplaceType,
 			term_pricing: termPricing,
 		} );
@@ -137,19 +138,19 @@ export default function HostingScreen( { section }: { section?: HostingSection }
 
 	const renderSection = ( brand: HostingSection ) => {
 		if ( brand === 'wpcom' ) {
-			if ( ! wpcomPlan ) {
+			if ( wpcomPlans.length === 0 ) {
 				return null;
 			}
 			return (
 				<WpcomSection
-					plan={ wpcomPlan }
+					plans={ wpcomPlans }
 					term={ termPricing }
 					isReferralMode={ isReferralMode }
 					ownedSites={ ownedWpcomSites }
 					isOwnedSitesReady={ isOwnedSitesReady }
 					isAgencyApproved={ agencyApproved }
 					availableDevSites={ devLicenses?.available }
-					cartQuantity={ getCartQuantity( wpcomPlan ) }
+					getCartQuantity={ getCartQuantity }
 					onAddToCart={ addToCart }
 					onOpenCart={ openCart }
 				/>
