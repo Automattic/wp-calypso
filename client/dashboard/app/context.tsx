@@ -39,6 +39,11 @@ export type AppConfig = {
 		help: boolean;
 		notifications: boolean;
 		resurrectedWelcomeModal: boolean;
+		/**
+		 * Runs the agent discovery experiment: assigns the users of eligible sites to it, tags the
+		 * AI tools upgrade in the treatment, and adds AI tools to the site menu where there is one.
+		 */
+		agentDiscovery: boolean;
 		me: boolean;
 		commandPalette: boolean;
 		colorScheme: boolean;
@@ -79,6 +84,7 @@ export const APP_CONTEXT_DEFAULT_CONFIG: AppConfig = {
 		help: false,
 		notifications: false,
 		resurrectedWelcomeModal: false,
+		agentDiscovery: false,
 		me: false,
 		commandPalette: false,
 		colorScheme: false,

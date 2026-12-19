@@ -23,6 +23,7 @@
 	"features": {
 		"100-year-plan/vip": true,
 		"ad-tracking": true,
+		"agent-discovery/force-treatment": false,
 		"akismet/checkout-quantity-dropdown": true,
 		"bilmur-spa": true,
 		"blackbox": true,
