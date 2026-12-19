@@ -1,24 +1,30 @@
-import { __experimentalText as WPText } from '@wordpress/components';
+import { Text as CoreText } from '@wordpress/ui';
 import clsx from 'clsx';
 import { forwardRef } from 'react';
+
 import './style.scss';
 
-export interface TextProps extends React.ComponentProps< typeof WPText > {
-	intent?: 'success' | 'warning' | 'error';
-}
+export type TextTone = 'muted' | 'success' | 'warning' | 'error';
+
+export type TextProps = React.ComponentProps< typeof CoreText > & {
+	tone?: TextTone;
+	truncate?: boolean;
+};
 
 function UnforwardedText(
-	{ intent, lineHeight, size, weight, ...props }: TextProps,
-	ref: React.ForwardedRef< HTMLElement >
+	{ tone, truncate, className, ...props }: TextProps,
+	ref: React.ForwardedRef< HTMLSpanElement >
 ) {
 	return (
-		<WPText
+		<CoreText
 			ref={ ref }
 			{ ...props }
-			lineHeight={ lineHeight || 'unset' }
-			size={ size || 'unset' }
-			weight={ weight || 'unset' }
-			className={ clsx( intent && `dashboard-text--${ intent }`, props.className ) }
+			className={ clsx(
+				'dashboard-text',
+				tone && `dashboard-text--${ tone }`,
+				truncate && 'dashboard-text--truncate',
+				className
+			) }
 		/>
 	);
 }

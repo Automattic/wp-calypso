@@ -157,7 +157,7 @@ export default function ChangePrimaryDomainModal( {
 							{ __( 'Primary site address' ) }
 						</Heading>
 						{ currentAddress && (
-							<Text as="p">
+							<Text render={ <p /> }>
 								{ createInterpolateElement(
 									/* translators: <currentPrimaryDomain /> is the current primary site address, e.g. example.com */
 									__(
@@ -171,7 +171,7 @@ export default function ChangePrimaryDomainModal( {
 					{ wwwError && (
 						<Notice variant="warning">
 							<Stack direction="column" gap="sm">
-								<Text as="p">
+								<Text render={ <p /> }>
 									{ createInterpolateElement(
 										/* translators: <domain /> is the new primary site address, e.g. example.com. <wwwDomain /> is its www address, e.g. www.example.com */
 										__(
@@ -183,7 +183,7 @@ export default function ChangePrimaryDomainModal( {
 										}
 									) }
 								</Text>
-								<Text as="p">{ wwwError.message }</Text>
+								<Text render={ <p /> }>{ wwwError.message }</Text>
 							</Stack>
 						</Notice>
 					) }
