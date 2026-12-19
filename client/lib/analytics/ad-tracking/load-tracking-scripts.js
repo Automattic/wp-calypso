@@ -27,6 +27,8 @@ import {
 import { circularReferenceSafeJSONStringify } from './debug';
 import { setup } from './setup';
 
+let trackingScriptsInitialized = false;
+
 export const loadTrackingScripts = attemptLoad( async () => {
 	setup();
 
@@ -45,13 +47,17 @@ export const loadTrackingScripts = attemptLoad( async () => {
 		debug( 'loadTrackingScripts: [Loaded]', src );
 	}
 
+	// Initialize before reporting load errors so callers waiting on settled() can track.
+	if ( ! trackingScriptsInitialized ) {
+		trackingScriptsInitialized = true;
+		initLoadedTrackingScripts();
+	}
+
 	if ( hasError ) {
 		throw new Error( 'One or more tracking scripts failed to load' );
 	}
 
 	debug( 'loadTrackingScripts: load done' );
-
-	initLoadedTrackingScripts();
 
 	// uses JSON.stringify for consistency with recordOrder()
 	debug(
@@ -195,42 +201,55 @@ function initLoadedTrackingScripts() {
 	debug( 'loadTrackingScripts: init done' );
 }
 
-// Returns a function that has the following behavior:
-// - when called, tries to call `loader` and returns a promise that resolves when load is finished
-// - when `loader` is already in progress, don't issue two concurrent calls: wait for the first to finish
-// - when `loader` fails, DON'T return a rejected promise. Instead, leave it unresolved and let the caller
-//   wait, potentially forever. Next call to the loader function has a chance to succeed and resolve the
-//   promise, for the current and all previous callers. That effectively implements a queue.
+// Keep the load result pending across failed attempts so a retry can release existing callers.
 function attemptLoad( loader ) {
 	let setLoadResult;
 	let loadResult;
+	/** @type {Promise<void>} */
+	let loadAttempt;
 	let status = 'not-loading';
 
 	function initiateLoad() {
-		loadResult = new Promise( ( resolve ) => {
-			setLoadResult = resolve;
-		} );
+		if ( ! loadResult || status === 'loaded' ) {
+			loadResult = new Promise( ( resolve ) => {
+				setLoadResult = resolve;
+			} );
+		}
 
-		loader().then(
+		status = 'loading';
+		const attempt = loader().then(
 			( result ) => {
-				status = 'loaded';
-				setLoadResult( result );
+				if ( loadAttempt === attempt ) {
+					status = 'loaded';
+					setLoadResult( result );
+				}
 			},
 			() => {
-				status = 'not-loading';
+				if ( loadAttempt === attempt ) {
+					status = 'not-loading';
+				}
 			}
 		);
+		loadAttempt = attempt;
 	}
 
-	return ( reload = false ) => {
+	const load = ( reload = false ) => {
 		if ( status === 'not-loading' || reload ) {
-			if ( reload ) {
-				status = 'not-loading';
-			}
 			initiateLoad();
 		}
 		return loadResult;
 	};
+
+	/**
+	 * Waits for the current attempt (starting one if needed), regardless of its outcome.
+	 * @returns {Promise<void>} Resolves when the attempt finishes.
+	 */
+	load.settled = () => {
+		load();
+		return loadAttempt;
+	};
+
+	return load;
 }
 
 /**

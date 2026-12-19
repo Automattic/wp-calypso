@@ -59,7 +59,7 @@ declare global {
 export async function recordOrder( receipt: Receipt ): Promise< void > {
 	await refreshCountryCodeCookieGdpr();
 
-	await loadTrackingScripts();
+	await loadTrackingScripts.settled();
 
 	const usdTotalCost = costToUSD( getReceiptTotal( receipt ), receipt.currency );
 
