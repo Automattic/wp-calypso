@@ -17,7 +17,7 @@ export default function CancelPurchaseNotice( {
 	purchase: Purchase;
 	intent: CancelIntent | null;
 } ) {
-	// Intent-cancel with a refund (flag-on) → promo notice with inline link to
+	// Cancel variant with a refund → promo notice with inline link to
 	// switch the user into the remove flow.
 	if ( displayVariant === 'cancel' && hasAmountAvailableToRefund( purchase ) ) {
 		return <RefundEligibilityNotice mode="refund-eligibility" purchase={ purchase } />;
