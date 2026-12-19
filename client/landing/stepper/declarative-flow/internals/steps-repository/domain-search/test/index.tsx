@@ -40,6 +40,7 @@ vi.mock( 'calypso/components/domains/wpcom-domain-search', () => ( {
 			showNamePulseSearch?: boolean;
 			showSelectCta?: boolean;
 			hidePremiumSuggestions?: boolean;
+			showSkipSuggestionForFqdn?: boolean;
 		};
 		slots: { BeforeResults: () => ReactNode; BeforeFullCartItems: () => ReactNode };
 		events: {
@@ -50,6 +51,7 @@ vi.mock( 'calypso/components/domains/wpcom-domain-search', () => ( {
 			{ isFirstDomainFreeForFirstYear && <span>first year free pricing</span> }
 			<span>{ config.showNamePulseSearch ? 'name pulse results' : 'classic results' }</span>
 			{ config.hidePremiumSuggestions && <span>premium suggestions hidden</span> }
+			{ config.showSkipSuggestionForFqdn && <span>skip card for full domains</span> }
 			{ config.showSelectCta && <span>select cta</span> }
 			<slots.BeforeResults />
 			<slots.BeforeFullCartItems />
@@ -79,7 +81,11 @@ const site = { ID: 123, slug: 'example.wordpress.com', URL: 'https://example.wor
 
 const renderDomainSearch = (
 	flow: string,
-	{ query = '', siteCount = 3 }: { query?: string; siteCount?: number } = {}
+	{
+		query = '',
+		siteCount = 3,
+		isLoggedIn = true,
+	}: { query?: string; siteCount?: number; isLoggedIn?: boolean } = {}
 ) =>
 	renderStep(
 		<DomainSearchStep
@@ -89,7 +95,11 @@ const renderDomainSearch = (
 		/>,
 		{
 			initialEntry: `/domains?siteSlug=example.wordpress.com${ query }`,
-			initialState: { currentUser: { id: 1, user: { ID: 1, site_count: siteCount } } },
+			initialState: {
+				currentUser: isLoggedIn
+					? { id: 1, user: { ID: 1, site_count: siteCount } }
+					: { id: null, user: null },
+			},
 		}
 	);
 
@@ -160,6 +170,30 @@ describe( 'DomainSearchStep Name Pulse experiment', () => {
 
 		expect( screen.queryByText( 'classic results' ) ).not.toBeInTheDocument();
 		expect( screen.queryByText( 'name pulse results' ) ).not.toBeInTheDocument();
+	} );
+} );
+
+describe( 'DomainSearchStep skip card for full domain searches', () => {
+	beforeEach( () => {
+		vi.mocked( useSite ).mockReturnValue( null );
+	} );
+
+	it( 'is shown to a user with no sites', () => {
+		renderDomainSearch( ONBOARDING_FLOW, { siteCount: 0 } );
+
+		expect( screen.getByText( 'skip card for full domains' ) ).toBeVisible();
+	} );
+
+	it( 'is shown to a signed-out user', () => {
+		renderDomainSearch( ONBOARDING_FLOW, { isLoggedIn: false } );
+
+		expect( screen.getByText( 'skip card for full domains' ) ).toBeVisible();
+	} );
+
+	it( 'is hidden from a user with a site', () => {
+		renderDomainSearch( ONBOARDING_FLOW, { siteCount: 1 } );
+
+		expect( screen.queryByText( 'skip card for full domains' ) ).not.toBeInTheDocument();
 	} );
 } );
 

@@ -74,6 +74,7 @@ const DomainSearchUI = (
 	const showNamePulseSearch = isDomainOnlyFlow;
 
 	const isLoggedIn = useSelector( isUserLoggedIn );
+	const userSiteCount = useSelector( getCurrentUserSiteCount );
 	const site = useSelector( getSelectedSite );
 	const dispatch = useDispatch();
 
@@ -326,6 +327,7 @@ const DomainSearchUI = (
 			allowedTlds,
 			skippable:
 				! isDomainOnlyFlow && ! isDomainForGravatarFlow( flowName ) && ! isOnboardingWithEmailFlow,
+			showSkipSuggestionForFqdn: ! userSiteCount,
 			includeOwnedDomainInSuggestions: ! isDomainOnlyFlow,
 			allowsUsingOwnDomain: ! isDomainForGravatarFlow( flowName ) && ! isOnboardingWithEmailFlow,
 			showNamePulseSearch,
@@ -339,6 +341,7 @@ const DomainSearchUI = (
 		isOnboardingWithEmailFlow,
 		allowedTldParam,
 		showNamePulseSearch,
+		userSiteCount,
 	] );
 
 	const slots = useMemo( () => {
@@ -390,8 +393,6 @@ const DomainSearchUI = (
 
 		return __( 'Make it yours with a .com, .blog, or one of 350+ domain options.' );
 	}, [ flowName, __ ] );
-
-	const userSiteCount = useSelector( getCurrentUserSiteCount );
 
 	const { hideBack, backUrl, backLabelText } = useMemo( () => {
 		let backUrl;

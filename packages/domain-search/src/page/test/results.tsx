@@ -853,7 +853,7 @@ describe( 'ResultsPage', () => {
 			).toBeInTheDocument();
 		} );
 
-		it( 'renders the skip suggestion when searching for a FQDN', async () => {
+		it( 'does not render the skip suggestion when searching for a FQDN by default', async () => {
 			mockGetSuggestionsQuery( {
 				params: { query: 'test.com' },
 				suggestions: [ buildSuggestion( { domain_name: 'test.com' } ) ],
@@ -867,9 +867,9 @@ describe( 'ResultsPage', () => {
 				} ),
 			} );
 
-			mockGetFreeSuggestionQuery( {
+			const freeSuggestionQuery = mockGetFreeSuggestionQuery( {
 				params: { query: 'test.com' },
-				freeSuggestion: buildFreeSuggestion( { domain_name: 'test.wordpress.com' } ),
+				freeSuggestion: buildFreeSuggestion( { domain_name: 'testcom.wordpress.com' } ),
 			} );
 
 			render(
@@ -879,8 +879,45 @@ describe( 'ResultsPage', () => {
 			);
 
 			expect( await screen.findByTitle( 'test.com' ) ).toBeInTheDocument();
+			// Ensure the free suggestion query does not get triggered
+			expect( freeSuggestionQuery.isDone() ).toBe( false );
+			expect( screen.queryByLabelText( 'Loading free domain suggestion' ) ).not.toBeInTheDocument();
 			expect(
-				screen.getByLabelText( 'Skip purchase and continue with test.wordpress.com' )
+				screen.queryByLabelText( 'Skip purchase and continue with testcom.wordpress.com' )
+			).not.toBeInTheDocument();
+		} );
+
+		it( 'renders the skip suggestion when searching for a FQDN if showSkipSuggestionForFqdn is set', async () => {
+			mockGetSuggestionsQuery( {
+				params: { query: 'example.com' },
+				suggestions: [ buildSuggestion( { domain_name: 'example.com' } ) ],
+			} );
+
+			mockGetAvailabilityQuery( {
+				params: { domainName: 'example.com' },
+				availability: buildAvailability( {
+					domain_name: 'example.com',
+					status: DomainAvailabilityStatus.AVAILABLE,
+				} ),
+			} );
+
+			mockGetFreeSuggestionQuery( {
+				params: { query: 'example.com' },
+				freeSuggestion: buildFreeSuggestion( { domain_name: 'example.wordpress.com' } ),
+			} );
+
+			render(
+				<TestDomainSearch
+					config={ { skippable: true, showSkipSuggestionForFqdn: true } }
+					query="example.com"
+				>
+					<ResultsPage />
+				</TestDomainSearch>
+			);
+
+			expect( await screen.findByTitle( 'example.com' ) ).toBeInTheDocument();
+			expect(
+				screen.getByLabelText( 'Skip purchase and continue with example.wordpress.com' )
 			).toBeInTheDocument();
 		} );
 
