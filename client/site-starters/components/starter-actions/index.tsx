@@ -24,6 +24,8 @@ type StarterActionsProps = {
 	answers?: string[];
 	formId?: string;
 	onCustomize?: () => void;
+	/** Starts the build here, instead of the form or the signup flow. */
+	onStart?: () => void;
 	className?: string;
 	variant?: 'primary' | 'secondary';
 	children?: React.ReactNode;
@@ -35,6 +37,7 @@ export function StarterActions( {
 	answers = [],
 	formId,
 	onCustomize,
+	onStart,
 	className,
 	variant = 'primary',
 	children,
@@ -47,6 +50,22 @@ export function StarterActions( {
 		variant,
 		children: children ?? __( 'Start with this design' ),
 	};
+
+	if ( onStart ) {
+		return (
+			<Button
+				{ ...props }
+				onClick={ () => {
+					// The form still checks its required fields first.
+					const form = formId ? document.getElementById( formId ) : null;
+					if ( form instanceof HTMLFormElement && ! form.reportValidity() ) {
+						return;
+					}
+					onStart();
+				} }
+			/>
+		);
+	}
 
 	if ( formId ) {
 		return <Button { ...props } type="submit" form={ formId } />;
