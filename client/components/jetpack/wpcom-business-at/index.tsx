@@ -24,6 +24,7 @@ import Main from 'calypso/components/main';
 import Notice from 'calypso/components/notice';
 import NoticeAction from 'calypso/components/notice/notice-action';
 import SpinnerButton from 'calypso/components/spinner-button';
+import { useStartTransfer } from 'calypso/components/transfer-wait/use-start-transfer';
 import PageViewTracker from 'calypso/lib/analytics/page-view-tracker';
 import isJetpackCloud from 'calypso/lib/jetpack/is-jetpack-cloud';
 import useTrackCallback from 'calypso/lib/jetpack/use-track-callback';
@@ -188,21 +189,24 @@ export default function WPCOMBusinessAT( {
 	const onClose = () => setShowDialog( false );
 	const [ isRewindActivating, setIsRewindActivating ] = useState( false );
 
-	// The transferring flow starts the transfer and returns to the product page once the user can
+	// The transferring flow waits for the transfer and returns to the product page once the user can
 	// manage the transferred site.
 	const dispatch = useDispatch();
+	const { startTransfer, isPending: isStartingTransfer } = useStartTransfer( siteId );
 	const initiateAT = useCallback(
 		( { geo_affinity = '' }: { geo_affinity?: string } = {} ) => {
 			setShowDialog( false );
 			const params = new URLSearchParams( {
 				siteId: String( siteId ),
 				redirect_to: content.getProductUrl( siteSlug ),
-				initiate_transfer_context: 'jetpack_product_activation',
-				initiate_transfer_geo_affinity: geo_affinity,
 			} );
-			page( `/setup/transferring-hosted-site?${ params }` );
+			startTransfer( {
+				context: 'jetpack_product_activation',
+				geoAffinity: geo_affinity,
+				onSuccess: () => page( `/setup/transferring-hosted-site?${ params }` ),
+			} );
 		},
-		[ siteId, siteSlug, content ]
+		[ siteId, siteSlug, content, startTransfer ]
 	);
 	const trackInitiateAT = useTrackCallback( initiateAT, 'calypso_jetpack_backup_business_at' );
 
@@ -309,7 +313,7 @@ export default function WPCOMBusinessAT( {
 							<SpinnerButton
 								text={ translate( 'Activate' ) }
 								loadingText={ translate( 'Activating…' ) }
-								loading={ isRewindActivating }
+								loading={ isRewindActivating || isStartingTransfer }
 								onClick={ () => {
 									if ( rewindAtomicDeactivated ) {
 										setIsRewindActivating( true );
@@ -320,7 +324,9 @@ export default function WPCOMBusinessAT( {
 									initiateATOrShowWarnings();
 								} }
 								disabled={
-									( cannotInitiateTransfer && ! rewindAtomicDeactivated ) || isRewindActivating
+									( cannotInitiateTransfer && ! rewindAtomicDeactivated ) ||
+									isRewindActivating ||
+									isStartingTransfer
 								}
 							/>
 						</div>

@@ -1,9 +1,13 @@
 /* eslint-disable no-console */
 import config from '@automattic/calypso-config';
 import { isTransferringHostedSiteCreationFlow, Step } from '@automattic/onboarding';
+import { Button, __experimentalHStack as HStack } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
-import { useEffect } from 'react';
+import { sprintf } from '@wordpress/i18n';
+import { useI18n } from '@wordpress/react-i18n';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import DocumentHead from 'calypso/components/data/document-head';
 import { parseTransferCreatedAt } from 'calypso/components/transfer-wait/transfer-created-at';
 import { useSite } from 'calypso/landing/stepper/hooks/use-site';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
@@ -16,8 +20,10 @@ import type { Step as StepType } from '../../types';
 import type { OnboardSelect } from '@automattic/data-stores';
 
 const WaitForAtomic: StepType = function WaitForAtomic( { navigation, data, flow } ) {
+	const { __ } = useI18n();
 	const [ searchParams ] = useSearchParams();
 	const { submit } = navigation;
+	const [ isAwaitingConfirmation, setIsAwaitingConfirmation ] = useState( false );
 	const {
 		setPendingAction,
 		setProgress: setProgressAction,
@@ -63,14 +69,17 @@ const WaitForAtomic: StepType = function WaitForAtomic( { navigation, data, flow
 		} );
 	};
 
-	const { waitForInitiateTransfer, waitForTransfer, waitForFeature, waitForLatestSiteData } =
-		useWaitForAtomic( { handleTransferFailure, siteId } );
+	const {
+		needsTransferConfirmation,
+		waitForInitiateTransfer,
+		waitForTransfer,
+		waitForFeature,
+		waitForLatestSiteData,
+	} = useWaitForAtomic( { handleTransferFailure, siteId } );
 
-	useEffect( () => {
-		if ( ! siteId ) {
-			return;
-		}
-
+	// Only the customer's click on the confirmation starts a transfer. Without it the step only
+	// waits, because what the check above saw in flight can revert before a second check runs.
+	const startWaiting = ( { isConfirmed = false }: { isConfirmed?: boolean } = {} ) => {
 		const setProgress = ( progress: number ) => {
 			if ( isTransferringHostedSiteCreationFlow( flow ) ) {
 				return;
@@ -81,7 +90,9 @@ const WaitForAtomic: StepType = function WaitForAtomic( { navigation, data, flow
 
 		setPendingAction( async () => {
 			setProgress( 10 );
-			await waitForInitiateTransfer();
+			if ( isConfirmed ) {
+				await waitForInitiateTransfer();
+			}
 			setProgress( 25 );
 			if ( isTransferringHostedSiteCreationFlow( flow ) ) {
 				setTransferStatus( null );
@@ -119,10 +130,69 @@ const WaitForAtomic: StepType = function WaitForAtomic( { navigation, data, flow
 		} );
 
 		submit?.();
+	};
+
+	useEffect( () => {
+		if ( ! siteId ) {
+			return;
+		}
+
+		let isCancelled = false;
+		( async () => {
+			const needsConfirmation = await needsTransferConfirmation();
+			if ( isCancelled ) {
+				return;
+			}
+			if ( needsConfirmation ) {
+				setIsAwaitingConfirmation( true );
+				return;
+			}
+			startWaiting();
+		} )();
+
+		return () => {
+			isCancelled = true;
+		};
 
 		// Only trigger when the siteId changes.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [ siteId ] );
+
+	if ( isAwaitingConfirmation ) {
+		const heading = __( 'Start the site transfer?' );
+		const siteName = site?.name || site?.slug;
+		const subText = siteName
+			? sprintf(
+					/* translators: %s is the name of the site, e.g. "My Blog" */
+					__( 'This moves %s to our hosting infrastructure and takes a few minutes.' ),
+					siteName
+				)
+			: __( 'This moves your site to our hosting infrastructure and takes a few minutes.' );
+
+		return (
+			<>
+				<DocumentHead title={ heading } />
+				<Step.CenteredColumnLayout
+					columnWidth={ 6 }
+					topBar={ <Step.TopBar /> }
+					heading={ <Step.Heading text={ heading } subText={ subText } /> }
+				>
+					<HStack justify="center">
+						<Button
+							__next40pxDefaultSize
+							variant="primary"
+							onClick={ () => {
+								setIsAwaitingConfirmation( false );
+								startWaiting( { isConfirmed: true } );
+							} }
+						>
+							{ __( 'Start transfer' ) }
+						</Button>
+					</HStack>
+				</Step.CenteredColumnLayout>
+			</>
+		);
+	}
 
 	if ( shouldUseStepContainerV2( flow ) ) {
 		return <Step.Loading />;
