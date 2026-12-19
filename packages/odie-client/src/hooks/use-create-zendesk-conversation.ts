@@ -51,7 +51,6 @@ export const useCreateZendeskConversation = () => {
 	const { isPending: isSubmittingZendeskUserFields, mutateAsync: submitUserFields } =
 		useUpdateZendeskUserFields();
 	const { addEventToInteraction, startNewInteraction } = useManageSupportInteraction();
-	const chatId = chat.odieId;
 	const navigate = useNavigate();
 	const location = useLocation();
 	const interactionStatusByUuid = useOpenInteractionStatusMap();
@@ -138,8 +137,6 @@ export const useCreateZendeskConversation = () => {
 
 		// Store previous state to restore on error
 		const previousMessages = [ ...chat.messages, ...firstMessages ];
-		const previousProvider = chat.provider;
-		const previousConversationId = chat.conversationId;
 
 		// Time spent waiting for the Smooch SDK to become ready, and how many
 		// createConversation attempts it took (see the retry loop below).
@@ -147,13 +144,13 @@ export const useCreateZendeskConversation = () => {
 		let smoochWaitedMs = 0;
 		let smoochAttempts = 0;
 
-		// A chat that went straight to a person has no Odie conversation to classify: its question is
-		// in the first message, or nowhere yet. An Odie chat still loaded from before is about
-		// something else, and its tags, with `cl_classified`, would stop Zendesk from classifying the
-		// ticket itself. Chats in the checkout support experiment aren't classified either, so that
-		// none of its groups changes behaviour while it runs.
-		const shouldClassify =
-			!! chatId && ! firstMessage && createdFrom !== 'direct_url' && ! checkoutSupportVariation;
+		// A chat that goes straight to a person can still have an unrelated Odie chat loaded.
+		const isDirectChat = !! firstMessage || createdFrom === 'direct_url';
+		const savedQuestionId =
+			chat.handoffChat?.locationKey === location.key ? chat.handoffChat?.odieId : null;
+		const chatId = isDirectChat ? null : ( chat.odieId ?? savedQuestionId );
+		// Zendesk classifies the ticket itself after a failed first reply or during the checkout experiment.
+		const shouldClassify = ! isDirectChat && !! chat.odieId && ! checkoutSupportVariation;
 		let classificationStatus: TrackedClassificationStatus = shouldClassify ? 'pending' : 'skipped';
 
 		const handleErrorCreatingZendeskConversation = ( errorType: string, error?: unknown ) => {
@@ -169,13 +166,9 @@ export const useCreateZendeskConversation = () => {
 			} );
 
 			setChat( {
+				...chat,
 				messages: [ ...previousMessages, getErrorTryAgainLaterMessage() ],
 				status: 'loaded',
-				provider: previousProvider,
-				conversationId: previousConversationId,
-				odieId: chat.odieId,
-				wpcomUserId: chat.wpcomUserId,
-				clientId: chat.clientId,
 			} );
 		};
 
@@ -190,23 +183,17 @@ export const useCreateZendeskConversation = () => {
 		const classification = shouldClassify && chatId ? requestClassificationTags( chatId ) : null;
 
 		try {
-			trackEvent( 'submitting_zendesk_user_fields', {
-				messaging_initial_message: userFieldMessage || undefined,
+			// Zendesk keeps omitted user fields from earlier conversations.
+			const userFields = {
+				messaging_initial_message: userFieldMessage || '',
 				messaging_site_id: selectedSiteId || null,
-				messaging_ai_chat_id: chatId || undefined,
+				messaging_ai_chat_id: chatId || '',
 				messaging_url: siteUrl,
 				messaging_flow: userFieldFlowName || null,
 				messaging_source: window.location.href,
-			} );
-
-			await submitUserFields( {
-				messaging_initial_message: userFieldMessage || undefined,
-				messaging_site_id: selectedSiteId || null,
-				messaging_ai_chat_id: chatId || undefined,
-				messaging_url: siteUrl,
-				messaging_flow: userFieldFlowName || null,
-				messaging_source: window.location.href,
-			} );
+			};
+			trackEvent( 'submitting_zendesk_user_fields', userFields );
+			await submitUserFields( userFields );
 
 			trackEvent( 'submitted_zendesk_user_fields' );
 		} catch ( error ) {
@@ -350,6 +337,7 @@ export const useCreateZendeskConversation = () => {
 			setChat( ( prevChat ) => ( {
 				...prevChat,
 				conversationId: conversationId,
+				handoffChat: undefined,
 				messages: [
 					...prevChat.messages.filter( ( message ) => ! firstMessages.includes( message ) ),
 					// Without an Odie chat, the user went straight to a human.
