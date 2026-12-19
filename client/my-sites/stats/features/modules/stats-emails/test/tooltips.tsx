@@ -41,6 +41,16 @@ describe( 'OpensTooltipContent', () => {
 		expect( screen.getByText( 'No delivery data for this email.' ) ).toBeInTheDocument();
 		expect( screen.queryByText( /Unique opens/ ) ).not.toBeInTheDocument();
 	} );
+
+	it( 'shows recipients and tracking-off note without unique rate when tracking is disabled', () => {
+		render(
+			<OpensTooltipContent item={ { ...baseItem, total_sends: 100, tracking_disabled: true } } />
+		);
+		expect( screen.getByText( 'Recipients: 100' ) ).toBeInTheDocument();
+		expect( screen.getByText( 'Tracking was turned off for this email.' ) ).toBeInTheDocument();
+		expect( screen.queryByText( /Unique opens/ ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( /0%/ ) ).not.toBeInTheDocument();
+	} );
 } );
 
 describe( 'ClicksTooltipContent', () => {
@@ -63,5 +73,15 @@ describe( 'ClicksTooltipContent', () => {
 		render( <ClicksTooltipContent item={ { ...baseItem, clicks: 1 } } /> );
 		expect( screen.getByText( 'No delivery data for this email.' ) ).toBeInTheDocument();
 		expect( screen.queryByText( /Unique clicks/ ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'shows recipients and tracking-off note without unique rate when tracking is disabled', () => {
+		render(
+			<ClicksTooltipContent item={ { ...baseItem, total_sends: 100, tracking_disabled: true } } />
+		);
+		expect( screen.getByText( 'Recipients: 100' ) ).toBeInTheDocument();
+		expect( screen.getByText( 'Tracking was turned off for this email.' ) ).toBeInTheDocument();
+		expect( screen.queryByText( /Unique clicks/ ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( /0%/ ) ).not.toBeInTheDocument();
 	} );
 } );

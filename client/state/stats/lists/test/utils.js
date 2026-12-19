@@ -2770,6 +2770,58 @@ describe( 'utils', () => {
 						unique_opens: '0',
 						unique_clicks: '0',
 						total_sends: 100,
+						tracking_disabled: false,
+					},
+				] );
+			} );
+
+			test( 'should preserve tracking_disabled while keeping total_sends', () => {
+				expect(
+					normalizers.statsEmailsSummary(
+						{
+							posts: [
+								{
+									id: 6,
+									title: 'Tracking disabled send',
+									date: '2026-01-01 00:00:00',
+									total_sends: 150,
+									opens: 0,
+									clicks: 0,
+									opens_rate: null,
+									clicks_rate: null,
+									unique_opens: 0,
+									unique_clicks: 0,
+									tracking_disabled: true,
+								},
+								{
+									id: 7,
+									title: 'Tracking enabled send',
+									date: '2026-01-02 00:00:00',
+									total_sends: 150,
+									opens: 30,
+									clicks: 4,
+									opens_rate: 20,
+									clicks_rate: 2.67,
+									unique_opens: 30,
+									unique_clicks: 4,
+									tracking_disabled: false,
+								},
+							],
+						},
+						{},
+						10,
+						site
+					)
+				).toMatchObject( [
+					{
+						id: 6,
+						total_sends: 150,
+						tracking_disabled: true,
+					},
+					{
+						id: 7,
+						total_sends: 150,
+						tracking_disabled: false,
 					},
 				] );
 			} );
