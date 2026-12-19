@@ -968,22 +968,13 @@ function CancelPurchaseInner() {
 				queryClient.invalidateQueries( { queryKey: userPurchasesQuery().queryKey } );
 			}, CACHE_GUARD_DURATION_MS );
 
-			// 3. Navigate away — the purchase is gone, so its settings page is no
-			//    longer useful. Atomic-revert removals still route to the purchases
-			//    list so the backup-download notice (with its export CTA) can show;
-			//    everything else follows the site-page / purchases-list rule.
+			// 3. Leave the removed purchase's page. Atomic-revert removals go to the
+			//    purchases list, others to their site page when there is one.
 			invokeSurvicateEvent( 'purchaseRemoved' );
-			const productNoun = getProductNounForCategory( classifyPurchaseForCopy( purchase ) );
 			if ( purchase.will_atomic_revert_after_removal ) {
-				navigate( {
-					to: billingPurchasesRoute.to,
-					search: {
-						removed: productNoun,
-						removedId: purchase.ID,
-						removedDomain: purchase.domain,
-					},
-				} );
+				navigate( { to: billingPurchasesRoute.to } );
 			} else {
+				const productNoun = getProductNounForCategory( classifyPurchaseForCopy( purchase ) );
 				navigateAfterRemoval(
 					sprintf(
 						/* translators: %(productNoun)s is plan/domain/email/theme/plugin/subscription. */
@@ -993,14 +984,8 @@ function CancelPurchaseInner() {
 				);
 			}
 
-			// 4. Fire mutation in background. On failure, restore the purchase to
-			//    the cache and surface an error snackbar (visible on whichever
-			//    destination the user landed on). When the atomic-revert path routed
-			//    to the purchases list, that list also watches userPurchasesQuery for
-			//    reappearance and self-dismisses its notice. The cache guard's
-			//    re-strip happens synchronously inside the QueryCache notify callback,
-			//    so the list's useEffect never observes transient success-path
-			//    reappearances.
+			// 4. Remove the purchase in the background. On failure, put it back in
+			//    the list and show an error snackbar on the page the user is on.
 			removePurchaseMutator
 				.mutateAsync( purchase.ID )
 				.then( () => {

@@ -11,15 +11,12 @@ import { useResizeObserver } from '@wordpress/compose';
 import { filterSortAndPaginate } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useAnalytics } from '../../../../../app/analytics';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
 import { useAppContext } from '../../../../../app/context';
-import { useConsumeSearchParams } from '../../../../../app/hooks/use-consume-search-params';
 import { usePersistentView } from '../../../../../app/hooks/use-persistent-view';
 import { PerformanceTrackerStop } from '../../../../../app/performance-tracking';
-import { useIsSplitCancelRemoveEnabled } from '../../../../../billing/hooks/use-is-split-cancel-remove-enabled';
-import { PurchaseRemovedNotice } from '../../../../../billing/purchase-list/components/purchase-removed-notice';
 import {
 	WIDE_FIELDS,
 	DESKTOP_FIELDS,
@@ -47,18 +44,9 @@ export default function BillingPurchasesScreen() {
 	// Hosts without a `me` section embed these screens already scoped to a site,
 	// so the site filter is theirs to set rather than the visitor's.
 	const supportsMe = supports.me;
-	const isSplitCancelRemoveEnabled = useIsSplitCancelRemoveEnabled();
 	const currentSearchParams = billingPurchasesRoute.useSearch();
 
 	const { data: purchases = [], isLoading: isLoadingPurchases } = useQuery( userPurchasesQuery() );
-	const [ isRemovedNoticeHidden, setIsRemovedNoticeHidden ] = useState( false );
-	const removedNotice = useConsumeSearchParams( [ 'removed', 'removedDomain', 'removedId' ], {
-		when: ( params ) => Boolean( params.removed ),
-		// The removal may have rolled back already, before the page was ready to consume.
-		onConsume: ( { removedId } ) =>
-			setIsRemovedNoticeHidden( purchases.some( ( p ) => p.ID === Number( removedId ) ) ),
-	} );
-	const removedPurchaseId = removedNotice.removedId ? Number( removedNotice.removedId ) : null;
 	const { data: transferredPurchases = [], isLoading: isLoadingTransferredPurchases } = useQuery(
 		userTransferredPurchasesQuery()
 	);
@@ -74,20 +62,6 @@ export default function BillingPurchasesScreen() {
 		} );
 		return [ ...sitesById.values() ];
 	}, [ domains ] );
-
-	// Dismiss the success notice when the background mutation rolls back —
-	// detected by the captured purchase reappearing in the userPurchasesQuery
-	// cache. The cancel page's 15s cache guard re-strips transient stale
-	// refetches synchronously inside the QueryCache notify callback, so this
-	// effect never observes transient success-path reappearances.
-	useEffect( () => {
-		if ( ! removedPurchaseId ) {
-			return;
-		}
-		if ( purchases.some( ( p ) => p.ID === removedPurchaseId ) ) {
-			setIsRemovedNoticeHidden( true );
-		}
-	}, [ purchases, removedPurchaseId ] );
 
 	const [ defaultView, setDefaultView ] = useState( DEFAULT_VIEW );
 	const { view, updateView, resetView } = usePersistentView( {
@@ -213,13 +187,6 @@ export default function BillingPurchasesScreen() {
 				/>
 			}
 		>
-			{ isSplitCancelRemoveEnabled && removedNotice.removed && ! isRemovedNoticeHidden && (
-				<PurchaseRemovedNotice
-					productNoun={ removedNotice.removed ?? '' }
-					atomicDomain={ removedNotice.removedDomain }
-					onClose={ () => setIsRemovedNoticeHidden( true ) }
-				/>
-			) }
 			{ ! isLoading && extraOtherUsersPurchases.length > 0 && (
 				<Notice>
 					{ siteFilterIds.length === 1
