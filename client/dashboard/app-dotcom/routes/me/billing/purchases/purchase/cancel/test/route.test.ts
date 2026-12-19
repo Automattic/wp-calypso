@@ -31,10 +31,6 @@ describe( '/me/billing/purchases/$purchaseId/cancel', () => {
 			.query( true )
 			.reply( 200, [] );
 		nock( 'https://public-api.wordpress.com' )
-			.get( `/rest/v1.2/sites/${ testSite.ID }/domains` )
-			.query( true )
-			.reply( 200, { domains: [] } );
-		nock( 'https://public-api.wordpress.com' )
 			.get( '/wpcom/v2/cancellation-offers' )
 			.query( true )
 			.reply( 200, [] );

@@ -75,9 +75,6 @@ function mockSiteRequests( sitePurchases: object[] = [] ) {
 		.get( `/wpcom/v2/sites/${ purchase.blog_id }/atomic/transfers/latest` )
 		.query( true )
 		.reply( 200, {} )
-		.get( `/rest/v1.2/sites/${ purchase.blog_id }/domains` )
-		.query( true )
-		.reply( 200, { domains: [] } )
 		.get( `/wpcom/v2/sites/${ purchase.blog_id }/rewind/policies` )
 		.query( true )
 		.reply( 200, { policies: null } )
@@ -95,6 +92,19 @@ function mockHasExtended( status: number, body: object ) {
 	return nock( 'https://public-api.wordpress.com' )
 		.get( `/wpcom/v2/upgrades/${ purchase.ID }/has-extended` )
 		.reply( status, body );
+}
+
+function captureSaves() {
+	const saves: nock.Body[] = [];
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.post( '/rest/v1.1/me/preferences' )
+		.reply( 200, async ( request: Request ) => {
+			const body = await request.json();
+			saves.push( body );
+			return body;
+		} );
+	return saves;
 }
 
 function renderRemoveFlow( {
@@ -151,6 +161,23 @@ async function startSurvey(
 ) {
 	await user.click( await screen.findByRole( 'checkbox' ) );
 	await user.click( screen.getByRole( 'button', { name: buttonName } ) );
+}
+
+async function finishSurvey(
+	user: ReturnType< typeof userEvent.setup >,
+	continueButton = 'Continue removal',
+	submitButton = 'Complete removal'
+) {
+	await user.click( await screen.findByRole( 'radio', { name: 'Another reason…' } ) );
+	await user.type(
+		screen.getByRole( 'textbox', { name: 'Can you please specify?' } ),
+		'test reason'
+	);
+	await user.click( screen.getByRole( 'button', { name: continueButton } ) );
+	await user.click(
+		await screen.findByRole( 'radio', { name: "I'm staying here and using the free plan." } )
+	);
+	await user.click( screen.getByRole( 'button', { name: submitButton } ) );
 }
 
 async function pickReason( user: ReturnType< typeof userEvent.setup >, name: string ) {
@@ -369,18 +396,9 @@ describe( '<BillingPurchaseCancelScreen>', () => {
 			.reply( 200, { success: true } );
 		const user = userEvent.setup();
 		renderRemoveFlow( { withSnackbars: true } );
-		await startSurvey( user );
 
-		await user.click( await screen.findByRole( 'radio', { name: 'Another reason…' } ) );
-		await user.type(
-			screen.getByRole( 'textbox', { name: 'Can you please specify?' } ),
-			'test reason'
-		);
-		await user.click( screen.getByRole( 'button', { name: 'Continue removal' } ) );
-		await user.click(
-			await screen.findByRole( 'radio', { name: "I'm staying here and using the free plan." } )
-		);
-		await user.click( screen.getByRole( 'button', { name: 'Complete removal' } ) );
+		await startSurvey( user );
+		await finishSurvey( user );
 
 		const snackbar = await screen.findByRole( 'button', { name: 'Dismiss this notice' } );
 		expect( snackbar ).toHaveTextContent( 'The survey could not be sent.' );
@@ -388,6 +406,81 @@ describe( '<BillingPurchaseCancelScreen>', () => {
 
 		// The removal goes on after a delay and navigates, so let it finish before the next test.
 		await waitFor( () => expect( removal.isDone() ).toBe( true ), { timeout: 5000 } );
+	} );
+
+	test( 'goes to the purchases list after removing a plan from an Atomic site', async () => {
+		nock( 'https://public-api.wordpress.com' )
+			.post( '/rest/v1.1/marketing/survey' )
+			.reply( 200, {} );
+		const removal = nock( 'https://public-api.wordpress.com' )
+			.post( `/wpcom/v2/upgrades/${ purchase.ID }/delete` )
+			.reply( 200, { success: true } );
+		const user = userEvent.setup();
+		const { router } = renderRemoveFlow( {
+			purchase: { ...purchase, domain: 'example.com', will_atomic_revert_after_removal: true },
+		} );
+
+		await startSurvey( user );
+		await finishSurvey( user );
+
+		await waitFor( () => expect( router.state.location.pathname ).toBe( '/me/billing/purchases' ), {
+			timeout: 3000,
+		} );
+		expect( router.state.location.search ).toEqual( {} );
+		await waitFor( () => expect( removal.isDone() ).toBe( true ) );
+	} );
+
+	test( 'refunds a refundable plan opened from a plain cancel link', async () => {
+		window.history.replaceState( {}, '', '/' );
+		nock( 'https://public-api.wordpress.com' )
+			.post( '/rest/v1.1/marketing/survey' )
+			.reply( 200, {} );
+		const refund = nock( 'https://public-api.wordpress.com' )
+			.post( `/wpcom/v2/upgrades/${ purchase.ID }/cancel`, {
+				product_id: 1003,
+				cancel_bundled_domain: false,
+			} )
+			.reply( 200, { status: 'completed' } );
+		const user = userEvent.setup();
+		const { queryClient } = renderRemoveFlow( {
+			purchase: {
+				...purchase,
+				product_id: 1003,
+				is_refundable: true,
+				refund_amount: 96,
+				is_auto_renew_enabled: true,
+			},
+		} );
+
+		await startSurvey( user, 'Cancel subscription' );
+		await finishSurvey( user, 'Continue', 'Continue' );
+
+		await waitFor( () => expect( refund.isDone() ).toBe( true ) );
+		await waitFor( () => expect( queryClient.isMutating() ).toBe( 0 ) );
+	} );
+
+	test( 'saves that the survey is done when a plan is cancelled', async () => {
+		window.history.replaceState( {}, '', '/?intent=cancel' );
+		nock( 'https://public-api.wordpress.com' )
+			.post( `/rest/v1.1/upgrades/${ purchase.ID }/disable-auto-renew` )
+			.reply( 200, { success: true, upgrade: { ...purchase, is_auto_renew_enabled: false } } )
+			.post( '/rest/v1.1/marketing/survey' )
+			.reply( 200, {} );
+		const user = userEvent.setup();
+		const saves = captureSaves();
+		const { queryClient } = renderRemoveFlow( {
+			purchase: { ...purchase, is_auto_renew_enabled: true },
+		} );
+
+		await startSurvey( user, 'Cancel subscription' );
+		await finishSurvey( user, 'Continue', 'Complete' );
+
+		await waitFor( () =>
+			expect( saves ).toContainEqual( {
+				calypso_preferences: { 'cancel-purchase-survey-completed-123': 'true' },
+			} )
+		);
+		await waitFor( () => expect( queryClient.isMutating() ).toBe( 0 ) );
 	} );
 
 	describe( 'cancel options experiment', () => {
@@ -581,15 +674,38 @@ describe( '<BillingPurchaseCancelScreen>', () => {
 			);
 		} );
 
-		test( 'returns to purchases when it was opened from billing', async () => {
+		test( 'asks to confirm, then returns to purchases when it was opened from billing', async () => {
 			const user = userEvent.setup();
 			const { router } = renderRemoveFlow( { purchase: domainPurchase } );
 
+			expect(
+				await screen.findByText( 'Please confirm that you want to remove this domain.' )
+			).toBeVisible();
 			await user.click( await screen.findByRole( 'button', { name: 'Cancel' } ) );
 
 			await waitFor( () =>
 				expect( router.state.location.pathname ).toBe( '/me/billing/purchases' )
 			);
+		} );
+
+		test( 'asks to confirm losing the domain before it can be canceled', async () => {
+			window.history.replaceState( {}, '', '/?intent=cancel' );
+			const user = userEvent.setup();
+			renderRemoveFlow( { purchase: { ...domainPurchase, is_auto_renew_enabled: true } } );
+
+			await user.click(
+				await screen.findByRole( 'checkbox', {
+					name: 'I’ve reviewed what I’ll lose and want to proceed.',
+				} )
+			);
+			expect( screen.getByRole( 'button', { name: 'Cancel subscription' } ) ).toBeDisabled();
+			await user.click(
+				screen.getByRole( 'checkbox', {
+					name: 'I understand that canceling means that I may lose this domain forever.',
+				} )
+			);
+
+			expect( screen.getByRole( 'button', { name: 'Cancel subscription' } ) ).toBeEnabled();
 		} );
 	} );
 
@@ -606,19 +722,6 @@ describe( '<BillingPurchaseCancelScreen>', () => {
 		afterEach( () => {
 			vi.useRealTimers();
 		} );
-
-		function captureSaves() {
-			const saves: nock.Body[] = [];
-			nock( 'https://public-api.wordpress.com' )
-				.persist()
-				.post( '/rest/v1.1/me/preferences' )
-				.reply( 200, async ( request: Request ) => {
-					const body = await request.json();
-					saves.push( body );
-					return body;
-				} );
-			return saves;
-		}
 
 		test( 'saves the start once when the flow starts', async () => {
 			const user = userEvent.setup();

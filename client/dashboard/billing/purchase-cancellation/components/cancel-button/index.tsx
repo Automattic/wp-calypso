@@ -1,7 +1,6 @@
 import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { DisplayVariant } from '../../../../utils/purchase';
-import { useIsSplitCancelRemoveEnabled } from '../../../hooks/use-is-split-cancel-remove-enabled';
 import { getButtonLabels } from '../../utils/get-confirmation-copy';
 import type { CancelPurchaseState } from '../../types';
 import type { Purchase } from '@automattic/api-core';
@@ -28,12 +27,11 @@ export default function CancelButton( {
 	onClick,
 }: CancelButtonProps ) {
 	const isDomainRegistrationPurchase = purchase && purchase.is_domain_registration;
-	const isSplitEnabled = useIsSplitCancelRemoveEnabled();
 
 	const isDisabled =
 		disabled ||
 		( state.cancelBundledDomain && ! state.confirmCancelBundledDomain ) ||
-		( ! isSplitEnabled && isDomainRegistrationPurchase && ! state.domainConfirmationConfirmed ) ||
+		( isDomainRegistrationPurchase && ! state.domainConfirmationConfirmed ) ||
 		( ! state.showDomainOptionsStep && ! state.customerConfirmedUnderstanding );
 
 	const cancelButtonText = includedDomainPurchase

@@ -24,8 +24,7 @@ billing/                                 # Screens live in app-dotcom/routes/me/
 ├── move-purchase/                       # Moving a purchase to another site
 ├── receipts/                            # Billing history DataViews, receipt sections and helpers
 ├── memberships/                         # Monetize subscriptions DataViews
-├── tax-details/                         # Tax details form
-└── hooks/                               # Used by several features
+└── tax-details/                         # Tax details form
 
 app-dotcom/routes/me/billing/
 ├── purchases/index.tsx                  # Purchase list

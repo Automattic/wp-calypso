@@ -4,7 +4,6 @@ import { ToggleControl } from '@wordpress/components';
 import { localize, LocalizeProps } from 'i18n-calypso';
 import { Component } from 'react';
 import { connect } from 'react-redux';
-import { useIsSplitCancelRemoveEnabled } from 'calypso/dashboard/billing/hooks/use-is-split-cancel-remove-enabled';
 import { disableAutoRenew, enableAutoRenew } from 'calypso/lib/purchases/actions';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import { getCurrentUserId } from 'calypso/state/current-user/selectors';
@@ -20,7 +19,6 @@ import {
 	isRechargeable,
 	isRemoved,
 } from '../../lib/raw-purchase-helpers';
-import { cancelPurchase as cancelPurchaseUrl } from '../../paths';
 import AutoRenewDisablingDialog from './auto-renew-disabling-dialog';
 import AutoRenewPaymentMethodDialog from './auto-renew-payment-method-dialog';
 import type { Purchase } from '@automattic/api-core';
@@ -41,7 +39,6 @@ export interface AutoRenewToggleConnectedProps {
 	isEnabled: boolean;
 	currentUserId: number | null;
 	isAtomicSite: boolean;
-	isSplitCancelRemoveEnabled: boolean;
 	siteSlug?: string | null;
 	fetchUserPurchases: ( userId: number ) => Promise< Purchase[] >;
 	recordTracksEvent: (
@@ -186,15 +183,9 @@ class AutoRenewToggle extends Component<
 	};
 
 	onToggleAutoRenew = () => {
-		const { isEnabled, isSplitCancelRemoveEnabled, purchase, siteSlug } = this.props;
+		const { isEnabled } = this.props;
 
 		if ( isEnabled ) {
-			if ( isSplitCancelRemoveEnabled ) {
-				const url = cancelPurchaseUrl( siteSlug ?? '', purchase.ID );
-				page( `${ url }?intent=auto-renew` );
-				return;
-			}
-
 			this.setState( {
 				showAutoRenewDisablingDialog: true,
 			} );
@@ -264,7 +255,7 @@ class AutoRenewToggle extends Component<
 	}
 }
 
-const ConnectedAutoRenewToggle = connect(
+export default connect(
 	( state: IAppState, { purchase, siteSlug }: AutoRenewToggleProps ) => ( {
 		fetchingUserPurchases: isFetchingUserPurchases( state ),
 		isEnabled: purchase.is_auto_renew_enabled,
@@ -279,13 +270,3 @@ const ConnectedAutoRenewToggle = connect(
 		createNotice,
 	}
 )( localize( AutoRenewToggle ) );
-
-export default function AutoRenewToggleWithExperiment( props: AutoRenewToggleProps ) {
-	const isSplitCancelRemoveEnabled = useIsSplitCancelRemoveEnabled();
-	return (
-		<ConnectedAutoRenewToggle
-			{ ...props }
-			isSplitCancelRemoveEnabled={ isSplitCancelRemoveEnabled }
-		/>
-	);
-}

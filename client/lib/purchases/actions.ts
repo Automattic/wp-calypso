@@ -16,7 +16,6 @@ interface CancelResponse {
 interface CancelAndRefundBody {
 	product_id: number;
 	cancel_bundled_domain?: number;
-	email_variant?: string;
 	type?: string;
 	to_product_id?: number;
 }
