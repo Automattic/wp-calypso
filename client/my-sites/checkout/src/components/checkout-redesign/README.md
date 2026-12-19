@@ -115,10 +115,11 @@ These touchpoints change; everything else must stay inside the folder.
   - sets `is-checkout-redesign` on the body with `BodySectionCssClass` while a redesign arm is on, so the stylesheet can make the checkout header (outside the wrapper) transparent,
   - adds the arm's classes to `WPCheckoutWrapper` in the classic layout,
   - passes `isOnePage` to `CheckoutStepGroup`,
+  - hands its steps to the card form on one page with `useOnePageDetailsCheck`,
   - renders the cart cards and decline recovery when the arm's ideas say so.
 - **`checkout-main.tsx`** also passes `shouldHideCardholderName` to `useCreatePaymentMethods`, and sends a failed payment to `paymentErrorStore` instead of the notice.
 - **`composite-checkout`, `checkout-steps.tsx`:** the `isOnePage` option on `CheckoutStepGroup`, tested in `test/one-page-step-group.tsx`. It's generic and off by default.
-- **The card form** (`payment-methods/credit-card/`, `use-create-payment-methods`): an optional `getCardholderName` (the contact details' name) that hides the name field while there is one and fills it at Pay. Without it, nothing changes.
+- **The card form** (`payment-methods/credit-card/`, `use-create-payment-methods`): an optional `getCardholderName` (the contact details' name) that hides the name field while there is one and fills it at Pay. Without it, nothing changes. Its `onIncompleteFields` runs `checkOnePageDetails` (`one-page-details-check.ts`) when the card's own fields stop Pay, so on one page the details' errors show too; elsewhere it does nothing.
 - **The domain contact form** (`client/components/domains/contact-details-form-fields/`, `domain-contact-details.tsx`): optional props for Variant 1's stacked layout and "Buying for a business?". In that layout a US postcode asks for the number pad, which needs `inputMode` passed through `my-sites/domains/components/form/input.jsx`.
 - **The VAT form** (`vat-form/index.tsx`, `tax-fields.tsx`): an `embedded` variant inside "Buying for a business?" and a `business-link` variant.
 
