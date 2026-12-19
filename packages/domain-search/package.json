@@ -69,7 +69,7 @@
 		"qs": "^6.17.2"
 	},
 	"peerDependencies": {
-		"@wordpress/i18n": "^7.3.0",
+		"@wordpress/i18n": "^7.4.1",
 		"react": "^18.3.1 || ^19.0.0"
 	},
 	"devDependencies": {
