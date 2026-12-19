@@ -9,18 +9,19 @@ import {
 	siteBySlugQuery,
 } from '@automattic/api-queries';
 import { useQuery, useSuspenseQuery, useMutation } from '@tanstack/react-query';
-import { __experimentalText as Text, Button, Tooltip } from '@wordpress/components';
+import { __experimentalText as Text, Button } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
-import { useEffect, useState, type JSX } from 'react';
+import { useEffect, useState } from 'react';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
 import { NavigationBlocker } from '../../../../../../app/navigation-blocker';
 import { withSnackbar } from '../../../../../../app/snackbars/with-snackbar';
 import { ActionList } from '../../../../../../components/action-list';
 import { ButtonStack } from '../../../../../../components/button-stack';
 import { Card, CardBody } from '../../../../../../components/card';
+import { Infotip } from '../../../../../../components/infotip';
 import InlineSupportLink from '../../../../../../components/inline-support-link';
 import Notice from '../../../../../../components/notice';
 import { PageHeader } from '../../../../../../components/page-header';
@@ -48,6 +49,21 @@ const form = {
 	layout: { type: 'regular' as const },
 	fields: [ 'active' ],
 };
+
+function CacheTitle( {
+	title,
+	rateLimitReason,
+}: {
+	title: string;
+	rateLimitReason: string | false;
+} ) {
+	return (
+		<Stack gap="xs" align="center" render={ <span /> }>
+			{ title }
+			{ rateLimitReason && <Infotip>{ rateLimitReason }</Infotip> }
+		</Stack>
+	);
+}
 
 export default function SiteSettingsCachingScreen( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
@@ -191,23 +207,6 @@ export default function SiteSettingsCachingScreen( { siteSlug }: { siteSlug: str
 		const isClearingAllCachesRateLimited =
 			isClearingEdgeCacheRateLimited && isClearingObjectCacheRateLimited;
 
-		const wrapMaybeDisabledButtonWithTooltip = (
-			isButtonDisabled: boolean,
-			tooltipText: string,
-			button: JSX.Element
-		) => {
-			if ( ! isButtonDisabled ) {
-				return button;
-			}
-
-			// We must wrap the disabled button in a div so that the hover event reaches the Tooltip component.
-			return (
-				<Tooltip text={ tooltipText } placement="top">
-					<div>{ button }</div>
-				</Tooltip>
-			);
-		};
-
 		return (
 			<Stack direction="column" gap="lg">
 				<ActionList
@@ -215,13 +214,19 @@ export default function SiteSettingsCachingScreen( { siteSlug }: { siteSlug: str
 					description={ __( 'Clearing the cache may temporarily make your site less responsive.' ) }
 				>
 					<ActionList.ActionItem
-						title={ __( 'Global edge cache' ) }
+						title={
+							<CacheTitle
+								title={ __( 'Global edge cache' ) }
+								rateLimitReason={
+									isClearingEdgeCacheRateLimited &&
+									__(
+										'You cleared the global edge cache recently. Please wait a minute and try again.'
+									)
+								}
+							/>
+						}
 						description={ __( 'Edge caching enables faster content delivery.' ) }
-						actions={ wrapMaybeDisabledButtonWithTooltip(
-							isClearingEdgeCacheRateLimited,
-							__(
-								'You cleared the global edge cache recently. Please wait a minute and try again.'
-							),
+						actions={
 							<Button
 								variant="secondary"
 								size="compact"
@@ -236,15 +241,21 @@ export default function SiteSettingsCachingScreen( { siteSlug }: { siteSlug: str
 							>
 								{ __( 'Clear' ) }
 							</Button>
-						) }
+						}
 					/>
 
 					<ActionList.ActionItem
-						title={ __( 'Object cache' ) }
+						title={
+							<CacheTitle
+								title={ __( 'Object cache' ) }
+								rateLimitReason={
+									isClearingObjectCacheRateLimited &&
+									__( 'You cleared the object cache recently. Please wait a minute and try again.' )
+								}
+							/>
+						}
 						description={ __( 'Data is cached using Memcached to reduce database lookups.' ) }
-						actions={ wrapMaybeDisabledButtonWithTooltip(
-							isClearingObjectCacheRateLimited,
-							__( 'You cleared the object cache recently. Please wait a minute and try again.' ),
+						actions={
 							<Button
 								variant="secondary"
 								size="compact"
@@ -258,15 +269,21 @@ export default function SiteSettingsCachingScreen( { siteSlug }: { siteSlug: str
 							>
 								{ __( 'Clear' ) }
 							</Button>
-						) }
+						}
 					/>
 				</ActionList>
 				<ActionList>
 					<ActionList.ActionItem
-						title={ __( 'Clear all caches' ) }
-						actions={ wrapMaybeDisabledButtonWithTooltip(
-							isClearingAllCachesRateLimited,
-							__( 'You cleared all caches recently. Please wait a minute and try again.' ),
+						title={
+							<CacheTitle
+								title={ __( 'Clear all caches' ) }
+								rateLimitReason={
+									isClearingAllCachesRateLimited &&
+									__( 'You cleared all caches recently. Please wait a minute and try again.' )
+								}
+							/>
+						}
+						actions={
 							<Button
 								variant="secondary"
 								size="compact"
@@ -276,7 +293,7 @@ export default function SiteSettingsCachingScreen( { siteSlug }: { siteSlug: str
 							>
 								{ __( 'Clear all' ) }
 							</Button>
-						) }
+						}
 					/>
 				</ActionList>
 			</Stack>

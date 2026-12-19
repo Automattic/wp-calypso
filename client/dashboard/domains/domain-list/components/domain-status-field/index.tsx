@@ -1,12 +1,11 @@
 import { DomainStatus, DomainStatusCta } from '@automattic/api-core';
-import { Tooltip } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { Icon, info } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
 import { domainConnectionSetupRoute } from '../../../../app-dotcom/routes/domains/domain/domain-connection-setup/route';
 import { domainTransferSetupRoute } from '../../../../app-dotcom/routes/domains/domain/domain-transfer-setup/route';
 import { domainOverviewRoute } from '../../../../app-dotcom/routes/domains/domain/route';
 import { billingPurchaseRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
+import { Infotip } from '../../../../components/infotip';
 import RouterLink from '../../../../components/router-link';
 import { Text } from '../../../../components/text';
 import { useDomainSslDetails } from '../../hooks/use-domain-ssl-details';
@@ -73,36 +72,17 @@ export const DomainStatusField = ( {
 			? __( 'Active' )
 			: value;
 
-	const activationTime = __( 'Can take up to 15 minutes' );
-
 	return (
 		<Stack direction="column">
-			<Tooltip text={ isActivating ? activationTime : undefined }>
-				<Stack
-					gap="xs"
-					align="center"
-					justify="flex-start"
-					style={ isActivating ? { cursor: 'pointer' } : undefined }
+			<Stack gap="xs" align="center" justify="flex-start">
+				<Text
+					intent={ isActivating ? undefined : domain.domain_status.type }
+					variant={ isActivating ? 'muted' : undefined }
 				>
-					<Text
-						intent={ isActivating ? undefined : domain.domain_status.type }
-						variant={ isActivating ? 'muted' : undefined }
-					>
-						{ isActivating ? __( 'Activating' ) : label }
-					</Text>
-					{ isActivating && (
-						<Text
-							variant="muted"
-							role="img"
-							aria-label={ activationTime }
-							tabIndex={ 0 }
-							style={ { display: 'flex' } }
-						>
-							<Icon icon={ info } />
-						</Text>
-					) }
-				</Stack>
-			</Tooltip>
+					{ isActivating ? __( 'Activating' ) : label }
+				</Text>
+				{ isActivating && <Infotip>{ __( 'Can take up to 15 minutes' ) }</Infotip> }
+			</Stack>
 			{ ! isActivating && domain.domain_status?.cta && getCtaLink( domain ) }
 		</Stack>
 	);

@@ -14,13 +14,7 @@ import {
 import config from '@automattic/calypso-config';
 import languages from '@automattic/languages';
 import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import {
-	__experimentalText as Text,
-	Button,
-	Icon,
-	ToggleControl,
-	Tooltip,
-} from '@wordpress/components';
+import { __experimentalText as Text, Button, Icon, ToggleControl } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import {
@@ -115,15 +109,10 @@ const features = [
 	__( 'Create beautiful images without leaving WordPress' ),
 ];
 
-const upgradeRequiredText = __( 'Upgrade your plan to enable this setting.' );
 const upgradeRequiredBadge = { text: __( 'Upgrade required' ), intent: 'informational' as const };
 
 function UpgradeRequiredBadge() {
-	return (
-		<Tooltip text={ upgradeRequiredText } placement="top">
-			<Badge intent={ upgradeRequiredBadge.intent }>{ upgradeRequiredBadge.text }</Badge>
-		</Tooltip>
-	);
+	return <Badge intent={ upgradeRequiredBadge.intent }>{ upgradeRequiredBadge.text }</Badge>;
 }
 
 const TELEGRAM_CONNECTION_PATH = '/me/agent';
