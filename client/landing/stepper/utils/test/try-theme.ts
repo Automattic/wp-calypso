@@ -1,9 +1,13 @@
 /**
  * @vitest-environment jsdom
  */
+import { createAnonymousPreviewSite, fetchWowFunnelPending } from '@automattic/api-core';
 import { type Mock, vi } from 'vitest';
 import {
+	createAnonymousTryThemeSite,
 	createTryThemeSite,
+	getAnonymousTryThemeUrl,
+	isAnonymousTryThemeClosed,
 	forgetTryThemeSite,
 	getRememberedTryThemeSite,
 	getTryThemeFailure,
@@ -17,6 +21,15 @@ import {
 import { createWowFunnelSite } from '../wow-funnel-site';
 
 vi.mock( '../wow-funnel-site', () => ( { createWowFunnelSite: vi.fn() } ) );
+
+vi.mock( '@automattic/api-core', () => ( {
+	createAnonymousPreviewSite: vi.fn(),
+	fetchWowFunnelPending: vi.fn(),
+} ) );
+
+vi.mock( '@automattic/calypso-analytics', () => ( {
+	getTracksAnonymousUserId: () => 'anon-123',
+} ) );
 
 const mockGet = vi.fn();
 vi.mock( 'calypso/lib/wp', () => ( {
@@ -92,6 +105,80 @@ describe( 'try-theme', () => {
 		} );
 	} );
 
+	describe( 'isAnonymousTryThemeClosed', () => {
+		it( 'is closed without the route, over its limits or out of sites, and not on other refusals', () => {
+			expect( isAnonymousTryThemeClosed( { statusCode: 404, error: 'rest_no_route' } ) ).toBe(
+				true
+			);
+			expect( isAnonymousTryThemeClosed( { statusCode: 429 } ) ).toBe( true );
+			expect( isAnonymousTryThemeClosed( { statusCode: 503 } ) ).toBe( true );
+			expect( isAnonymousTryThemeClosed( { statusCode: 404, error: 'not_found' } ) ).toBe( false );
+			expect(
+				isAnonymousTryThemeClosed( { statusCode: 400, error: 'preview_site_theme_not_offered' } )
+			).toBe( false );
+		} );
+	} );
+
+	describe( 'getAnonymousTryThemeUrl', () => {
+		it( 'gives the share link a preview has got since it was made, or the address it was made with', async () => {
+			const site = {
+				siteId: 9,
+				siteSlug: 'try9.wpcomstaging.com',
+				previewUrl: 'https://wordpress.com/checkout/x?claim_preview=9',
+			};
+			( fetchWowFunnelPending as Mock ).mockResolvedValueOnce( {
+				preview_sites: [ { blog_id: 9, share_url: 'https://try9.wpcomstaging.com/?share=abc' } ],
+			} );
+			await expect( getAnonymousTryThemeUrl( site ) ).resolves.toBe(
+				'https://try9.wpcomstaging.com/?share=abc'
+			);
+
+			( fetchWowFunnelPending as Mock ).mockRejectedValueOnce( { statusCode: 401 } );
+			await expect( getAnonymousTryThemeUrl( site ) ).resolves.toBe( site.previewUrl );
+		} );
+	} );
+
+	describe( 'createAnonymousTryThemeSite', () => {
+		it( 'makes a preview on the theme, opened by its claim link while it is set up, and remembers it', async () => {
+			( createAnonymousPreviewSite as Mock ).mockResolvedValue( {
+				blog_id: 9,
+				site_url: 'https://try9.wpcomstaging.com',
+				status: 'setting_up',
+				preview_url: null,
+				claim_url: 'https://wordpress.com/checkout/x?claim_preview=9',
+			} );
+			const request = { theme: 'assembler', styleVariation: 'dark' };
+			const site = {
+				siteId: 9,
+				siteSlug: 'try9.wpcomstaging.com',
+				stylesheet: 'pub/assembler',
+				previewUrl: 'https://wordpress.com/checkout/x?claim_preview=9',
+			};
+
+			await expect( createAnonymousTryThemeSite( request ) ).resolves.toEqual( site );
+			expect( createAnonymousPreviewSite ).toHaveBeenCalledWith(
+				expect.objectContaining( {
+					themes: [ 'pub/assembler' ],
+					style_variation: 'dark',
+					anon_id: 'anon-123',
+				} )
+			);
+			expect( getRememberedTryThemeSite( request ) ).toEqual( site );
+		} );
+
+		it( 'refuses a preview without an https link to open it', async () => {
+			( createAnonymousPreviewSite as Mock ).mockResolvedValue( {
+				blog_id: 9,
+				preview_url: 'javascript:alert(1)',
+				claim_url: '',
+			} );
+
+			await expect( createAnonymousTryThemeSite( { theme: 'assembler' } ) ).rejects.toEqual( {
+				error: 'invalid_preview_reply',
+			} );
+		} );
+	} );
+
 	describe( 'createTryThemeSite', () => {
 		it( 'makes a preview from the fleet and remembers it for the same request', async () => {
 			( createWowFunnelSite as Mock ).mockResolvedValue( {
@@ -149,9 +236,14 @@ describe( 'try-theme', () => {
 			],
 		} );
 		const fast = { intervalMs: 0, maxAttempts: 3 };
+		const mockPending = fetchWowFunnelPending as Mock;
+
+		beforeEach( () => {
+			mockPending.mockReset();
+		} );
 
 		it( 'waits until the theme is installed and active', async () => {
-			mockGet
+			mockPending
 				.mockResolvedValueOnce( pending( [ { theme: 'pub/assembler', status: 'installing' } ] ) )
 				.mockResolvedValueOnce( pending( [ { theme: 'pub/assembler', status: 'installed' } ] ) )
 				.mockResolvedValueOnce(
@@ -159,25 +251,29 @@ describe( 'try-theme', () => {
 				);
 
 			expect( await waitForTryThemeInstall( site, fast ) ).toBe( 'active' );
-			expect( mockGet ).toHaveBeenCalledWith( {
-				path: '/wow-funnel/pending',
-				apiNamespace: 'wpcom/v2',
-			} );
+			expect( mockPending ).toHaveBeenCalledWith( 7 );
 		} );
 
 		it( "reports a failed install, of this site's theme only", async () => {
-			mockGet.mockResolvedValue( pending( [ { theme: 'pub/assembler', status: 'failed' } ] ) );
+			mockPending.mockResolvedValue( pending( [ { theme: 'pub/assembler', status: 'failed' } ] ) );
 
 			expect( await waitForTryThemeInstall( site, fast ) ).toBe( 'failed' );
 		} );
 
 		it( 'times out, counting read errors as not yet', async () => {
-			mockGet
+			mockPending
 				.mockRejectedValueOnce( new Error( 'offline' ) )
 				.mockResolvedValue( pending( [ { theme: 'pub/assembler', status: 'installing' } ] ) );
 
 			expect( await waitForTryThemeInstall( site, fast ) ).toBe( 'timeout' );
-			expect( mockGet ).toHaveBeenCalledTimes( 3 );
+			expect( mockPending ).toHaveBeenCalledTimes( 3 );
+		} );
+
+		it( "stops when the statuses aren't this browser's to read", async () => {
+			mockPending.mockRejectedValue( { statusCode: 401, error: 'rest_forbidden' } );
+
+			expect( await waitForTryThemeInstall( site, fast ) ).toBe( 'unknown' );
+			expect( mockPending ).toHaveBeenCalledTimes( 1 );
 		} );
 	} );
 

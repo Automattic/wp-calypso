@@ -38,6 +38,40 @@ export interface ClaimablePreviewSite {
 }
 
 /**
+ * What a preview site made without an account starts from. `prompt` titles a blank preview; `themes`
+ * names the themes to install, the first of which is activated.
+ */
+export interface AnonymousPreviewSiteRequest {
+	prompt?: string;
+	/** As `WowFunnelPreviewSiteTheme.theme` names them, such as `pub/<slug>`. */
+	themes?: string[];
+	/** The style variation to apply to the first theme, by its slug. */
+	style_variation?: string;
+	/** Where the visitor came from, for WordPress.com's Tracks. */
+	entry?: string;
+	/** The visitor's Tracks anonymous ID, to link this visit to the account that keeps the preview. */
+	anon_id?: string;
+}
+
+/**
+ * A preview site made for someone who isn't signed in, held until a person claims it.
+ */
+export interface AnonymousPreviewSite {
+	blog_id: number;
+	site_url: string;
+	status: 'ready' | 'setting_up';
+	/** The share link, which shows the unlaunched site to anyone who has it. Null while setting up. */
+	preview_url: string | null;
+	/** When the preview is taken down unless someone claims it, in ISO 8601. Null while setting up. */
+	expires_at: string | null;
+	/**
+	 * Opens the claim flow. The claim secret isn't in the reply: the response sets it in an HttpOnly
+	 * cookie, `wpcom_preview_claim_<blog_id>`, that later requests about the preview send.
+	 */
+	claim_url: string;
+}
+
+/**
  * A link that shows an unlaunched preview site, in a frame on wordpress.com, to the browser that can
  * claim it. It works once, for a few minutes.
  */
@@ -69,4 +103,4 @@ export interface WowFunnelPendingSite extends WowFunnelPreviewSites {
 }
 
 export type WowFunnelPending =
-	WowFunnelPendingSite | ( { pending: false } & WowFunnelPreviewSites );
+	WowFunnelPendingSite | ( { pending?: false } & WowFunnelPreviewSites );

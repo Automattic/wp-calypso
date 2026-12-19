@@ -3,14 +3,17 @@ import { browserLocation } from '@automattic/calypso-url';
 import { Step } from '@automattic/onboarding';
 import { Button, __experimentalHStack as HStack } from '@wordpress/components';
 import { useI18n } from '@wordpress/react-i18n';
+import { addQueryArgs } from '@wordpress/url';
 import { useEffect, useRef, useState } from 'react';
 import DocumentHead from 'calypso/components/data/document-head';
 import { dashboardLink } from 'calypso/dashboard/utils/link';
 import { useQuery } from 'calypso/landing/stepper/hooks/use-query';
 import {
 	PREVIEW_FUNNEL,
+	createAnonymousTryThemeSite,
 	createTryThemeSite,
 	forgetTryThemeSite,
+	getAnonymousTryThemeUrl,
 	getRememberedTryThemeSite,
 	getTryThemeErrorCode,
 	getTryThemeFailure,
@@ -19,6 +22,7 @@ import {
 	getTryThemeRequest,
 	getTryThemeSiteSlug,
 	getTryThemeVariationPreviewUrl,
+	isAnonymousTryThemeClosed,
 	waitForTryThemeInstall,
 	type TryThemeDetails,
 	type TryThemeFailure,
@@ -27,6 +31,8 @@ import {
 	isWowFunnelWaitTimeout,
 	waitForWowFunnelReady,
 } from 'calypso/landing/stepper/utils/wow-funnel';
+import { useSelector } from 'calypso/state';
+import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import { TryThemeLoading, type TryThemeStage } from './loading';
 import type { Step as StepType } from '../../types';
 
@@ -40,6 +46,7 @@ type TryThemeEventProps = {
 	theme: string;
 	style_variation?: string;
 	attempt: number;
+	anonymous?: true;
 };
 
 type Outcome =
@@ -47,8 +54,8 @@ type Outcome =
 
 /**
  * Makes a new preview site with the theme on the URL active: "Try this theme" on the theme
- * showcase. The visitor waits on it and goes to its dashboard Overview. The flow signs a visitor in,
- * or up, before this step.
+ * showcase. A signed-in visitor goes to its dashboard Overview; a signed-out one, to a preview made
+ * without an account (see the flow's README).
  *
  * Everything comes from the URL (`?theme=&style_variation=`), as the showcase links here. A reload
  * waits on the site this tab already made rather than making another.
@@ -61,6 +68,7 @@ const TryThemeBuild: StepType< {
 	const request = getTryThemeRequest( query );
 	const theme = request?.theme;
 	const styleVariation = request?.styleVariation;
+	const isLoggedIn = useSelector( isUserLoggedIn );
 
 	const [ attempt, setAttempt ] = useState( 0 );
 	const [ outcome, setOutcome ] = useState< Outcome >( { kind: 'building' } );
@@ -94,30 +102,44 @@ const TryThemeBuild: StepType< {
 		// no events, and no redirect away from wherever they went. A site it made stays remembered
 		// for this tab, so coming back waits on it.
 		const isCurrent = () => isMountedRef.current && startedAttemptRef.current === attempt;
+		const isAnonymous = ! isLoggedIn;
 		const eventProps: TryThemeEventProps = {
 			theme,
 			// Left out without one: Tracks would record null as the string "null".
 			...( styleVariation ? { style_variation: styleVariation } : {} ),
 			attempt,
+			...( isAnonymous ? { anonymous: true } : {} ),
 		};
 
 		( async () => {
 			let site = getRememberedTryThemeSite( tryRequest );
+			if ( site && !! site.previewUrl !== isAnonymous ) {
+				site = null;
+			}
 			if ( ! site ) {
 				recordTracksEvent( 'calypso_theme_try_start', eventProps );
 				try {
-					site = await createTryThemeSite( tryRequest );
+					site = isAnonymous
+						? await createAnonymousTryThemeSite( tryRequest )
+						: await createTryThemeSite( tryRequest );
 				} catch ( error ) {
 					if ( ! isCurrent() ) {
 						return;
 					}
+					const isClosed = isAnonymous && isAnonymousTryThemeClosed( error );
 					const failure = getTryThemeFailure( error );
 					recordTracksEvent( 'calypso_theme_try_failed', {
 						...eventProps,
-						reason: failure,
+						reason: isClosed ? 'anonymous_closed' : failure,
 						code: getTryThemeErrorCode( error ),
 						ms_to_fail: Date.now() - startedAt,
 					} );
+					if ( isClosed ) {
+						browserLocation.replace(
+							addQueryArgs( window.location.href, { require_account: '1' } )
+						);
+						return;
+					}
 					setOutcome( { kind: 'failed', failure } );
 					return;
 				}
@@ -132,14 +154,17 @@ const TryThemeBuild: StepType< {
 			try {
 				// Includes the hand-off wait: a preview from the fleet is the visitor's from the claim
 				// (the preview funnel's hand_off_at_claim), so their Jetpack token comes without a
-				// purchase, and this waits for it before opening the site.
-				await waitForWowFunnelReady( { funnelSlug: PREVIEW_FUNNEL, siteIdentifier } );
-				if ( ! isCurrent() ) {
-					return;
+				// purchase, and this waits for it before opening the site. A signed-out preview has no
+				// owner yet, so it skips this.
+				if ( ! site.previewUrl ) {
+					await waitForWowFunnelReady( { funnelSlug: PREVIEW_FUNNEL, siteIdentifier } );
+					if ( ! isCurrent() ) {
+						return;
+					}
 				}
 				// The theme goes on after the site is ready.
 				setStage( 'theme' );
-				const install = await waitForTryThemeInstall( site );
+				const install = await waitForTryThemeInstall( site, { shouldContinue: isCurrent } );
 				if ( ! isCurrent() ) {
 					return;
 				}
@@ -155,8 +180,13 @@ const TryThemeBuild: StepType< {
 					return;
 				}
 				setStage( 'opening' );
-				// Resolved only now: the address changes when the site becomes Atomic.
-				const siteSlug = await getTryThemeSiteSlug( site );
+				let url;
+				if ( site.previewUrl ) {
+					url = await getAnonymousTryThemeUrl( site );
+				} else {
+					// Resolved only now: the address changes when the site becomes Atomic.
+					url = dashboardLink( `/sites/${ await getTryThemeSiteSlug( site ) }` );
+				}
 				if ( ! isCurrent() ) {
 					return;
 				}
@@ -168,7 +198,7 @@ const TryThemeBuild: StepType< {
 					ms_to_ready: Date.now() - startedAt,
 				} );
 				forgetTryThemeSite();
-				browserLocation.replace( dashboardLink( `/sites/${ siteSlug }` ) );
+				browserLocation.replace( url );
 			} catch ( error ) {
 				if ( ! isCurrent() ) {
 					return;
@@ -186,7 +216,7 @@ const TryThemeBuild: StepType< {
 				);
 			}
 		} )();
-	}, [ attempt, navigation, styleVariation, theme ] );
+	}, [ attempt, isLoggedIn, navigation, styleVariation, theme ] );
 
 	// The theme's name and screenshot, for the loading screen, and its tier, for the signup link a
 	// visitor who can't try it is offered. The link waits for it, so a premium theme is never sent to
