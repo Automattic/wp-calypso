@@ -8,9 +8,9 @@ const HOST_CATALOG_ID = 'urn:host:catalog:v1';
 
 function createSurfaceMessages( surfaceId: string, catalogId = BASIC_CATALOG_ID ) {
 	return [
-		{ version: 'v1.0' as const, createSurface: { surfaceId, catalogId } },
+		{ version: '1.0' as const, createSurface: { surfaceId, catalogId } },
 		{
-			version: 'v1.0' as const,
+			version: '1.0' as const,
 			updateComponents: {
 				surfaceId,
 				components: [ { id: 'root', component: 'Text', text: 'Hi' } ],
@@ -345,7 +345,7 @@ it( 'gives the data model of only the surfaces asked for that send it', () => {
 	);
 
 	expect( runtime.getDataModel( [ 'form', 'quiet', 'missing' ] ) ).toEqual( {
-		version: 'v1.0',
+		version: '1.0',
 		surfaces: { form: { name: 'Ada' } },
 	} );
 	expect( runtime.getDataModel( [ 'quiet' ] ) ).toBeUndefined();

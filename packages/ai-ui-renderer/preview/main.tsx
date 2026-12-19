@@ -297,8 +297,8 @@ function App() {
 		} );
 		runtime.processMessages(
 			[
-				{ version: 'v1.0', createSurface: { surfaceId: 'preview', catalogId: BASIC_CATALOG_ID } },
-				{ version: 'v1.0', updateComponents: { surfaceId: 'preview', components } },
+				{ version: '1.0', createSurface: { surfaceId: 'preview', catalogId: BASIC_CATALOG_ID } },
+				{ version: '1.0', updateComponents: { surfaceId: 'preview', components } },
 			],
 			'preview'
 		);
