@@ -303,11 +303,8 @@ function CancelPurchaseInner() {
 	const cancelSearch = useSearch( { from: billingPurchaseCancelRoute.fullPath } );
 	const intent = getCancelIntentFromSearch( cancelSearch );
 	const displayVariant = getDisplayVariant( intent, flowType );
-	// Fire-on-confirm applies to the Cancel and Auto-renew intents — the user
-	// clicked "Cancel" on Purchase Settings or toggled off auto-renew, and we
-	// want the mutation to settle before the survey appears (so the heading can
-	// read "Cancellation confirmed" / "Auto-renew disabled"). Remove, and the
-	// no-intent legacy deep link, defer the mutation to onSurveyComplete.
+	// Cancel and Auto-renew run the mutation before the survey, so its heading can
+	// read "Cancellation confirmed" / "Auto-renew disabled". Otherwise it runs in onSurveyComplete.
 	const fireOnConfirm = intent === 'cancel' || intent === 'auto-renew';
 	const getCancelledSearch = () => ( {
 		cancelled: true as const,
