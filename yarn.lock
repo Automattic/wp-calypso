@@ -5,24 +5,24 @@ __metadata:
   version: 10
   cacheKey: 10c0
 
-"@a2ui/markdown-it@npm:0.2.5, @a2ui/markdown-it@npm:^0.2.5":
-  version: 0.2.5
-  resolution: "@a2ui/markdown-it@npm:0.2.5"
+"@a2ui/markdown-it@npm:0.2.6, @a2ui/markdown-it@npm:^0.2.6":
+  version: 0.2.6
+  resolution: "@a2ui/markdown-it@npm:0.2.6"
   dependencies:
     dompurify: "npm:^3.4.17"
     markdown-it: "npm:^14.2.0"
   peerDependencies:
-    "@a2ui/web_core": ^0.17.0
-  checksum: 10c0/cfbb5ed074bd996a1fe716890186546576eed75aa2a2290f1ef6dfb67e2eeca6bce8fc5cb62ab5f20926c5a064aa0aa5fdd37cb09963f529ba1f6a674190b6b7
+    "@a2ui/web_core": ^0.18.0
+  checksum: 10c0/f344bd9bedd97577c023db9167117f52f2edf7935dce08f10c2e2ed91e253a6bc06ab094a567c653a541fbe12bccc9c2ab5deef6eb4b2d107fdaee2a340d2f65
   languageName: node
   linkType: hard
 
-"@a2ui/react@npm:0.17.0":
-  version: 0.17.0
-  resolution: "@a2ui/react@npm:0.17.0"
+"@a2ui/react@npm:0.17.1":
+  version: 0.17.1
+  resolution: "@a2ui/react@npm:0.17.1"
   dependencies:
-    "@a2ui/markdown-it": "npm:^0.2.5"
-    "@a2ui/web_core": "npm:^0.17.0"
+    "@a2ui/markdown-it": "npm:^0.2.6"
+    "@a2ui/web_core": "npm:^0.18.0"
     clsx: "npm:^2.1.1"
     markdown-it: "npm:^14.2.0"
     zod: "npm:^3.25.76"
@@ -30,13 +30,13 @@ __metadata:
     react: ^17.0.0 || ^18.0.0 || ^19.0.0
     react-dom: ^17.0.0 || ^18.0.0 || ^19.0.0
     zod: ^3.25.76
-  checksum: 10c0/578a07a680c7f006c51acf1b9743d058e9fdfc11d3925b17e4b0c1d30f2644422c50fee336a17afedffa7af38f177be32623118bb6e9f683616005fe6ac0602e
+  checksum: 10c0/5c8e0e5426d4e6a1cae93bc0e265a2d52743ba691d797bd4196bebc5961e8f4eded6e18a3daea4b1df05738d87ea893a6dc2f898f632978a28b4e54238ee6d4e
   languageName: node
   linkType: hard
 
-"@a2ui/web_core@npm:0.17.0, @a2ui/web_core@npm:^0.17.0":
-  version: 0.17.0
-  resolution: "@a2ui/web_core@npm:0.17.0"
+"@a2ui/web_core@npm:0.18.0, @a2ui/web_core@npm:^0.18.0":
+  version: 0.18.0
+  resolution: "@a2ui/web_core@npm:0.18.0"
   dependencies:
     "@lit/context": "npm:^1.1.6"
     "@preact/signals-core": "npm:^1.14.2"
@@ -44,7 +44,7 @@ __metadata:
     validate-color: "npm:^2.2.4"
     zod: "npm:^3.25.76"
     zod-to-json-schema: "npm:^3.25.2"
-  checksum: 10c0/f694d5a5933d588a45b01658990662b5ee0f14354945bd8e37b35893fcee2935be5757913ecdb3ffb520a54d0560a0650fb390e86befee3c2002af23ce5706f2
+  checksum: 10c0/0dc39a6e073781c61a61977f6d66fff9ae3d845b27217afc2f1f00d906d87a6cdd8a938be8235ff6ecd891b6aebce5f4e31f92f85769308dd38f6bda003b133b
   languageName: node
   linkType: hard
 
@@ -489,9 +489,9 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@automattic/ai-ui-renderer@workspace:packages/ai-ui-renderer"
   dependencies:
-    "@a2ui/markdown-it": "npm:0.2.5"
-    "@a2ui/react": "npm:0.17.0"
-    "@a2ui/web_core": "npm:0.17.0"
+    "@a2ui/markdown-it": "npm:0.2.6"
+    "@a2ui/react": "npm:0.17.1"
+    "@a2ui/web_core": "npm:0.18.0"
     "@automattic/calypso-typescript-config": "workspace:^"
     "@automattic/charts": "npm:^4.15.2"
     "@automattic/number-formatters": "npm:^1.4.2"
