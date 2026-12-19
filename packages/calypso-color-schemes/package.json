@@ -29,7 +29,7 @@
 		"@automattic/calypso-eslint-config": "workspace:^",
 		"@automattic/calypso-typescript-config": "workspace:^",
 		"@automattic/color-studio": "^4.1.0",
-		"@types/node": "^24.19.4",
+		"@types/node": "^24.19.5",
 		"@wordpress/base-styles": "catalog:",
 		"colord": "^2.14.1",
 		"postcss": "^8.5.35",
