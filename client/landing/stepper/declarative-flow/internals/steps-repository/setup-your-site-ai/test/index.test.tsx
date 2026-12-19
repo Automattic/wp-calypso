@@ -10,12 +10,11 @@ import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { getSignupCompleteSlug } from 'calypso/signup/storageUtils';
 import { usePlanCartItem } from '../../../../../hooks/use-plan-cart-item';
 import { useSiteData } from '../../../../../hooks/use-site-data';
-import { useAiToolExperiment } from '../ai-tool-experiment';
 import SetupYourSiteAIStep from '../index';
 
 let mockQueryParams = new URLSearchParams();
 let mockUntranslatedTexts: string[] = [];
-let mockAiToolExperiment = { isLoading: false, isTreatment: false };
+let mockIsEnglishLocale = true;
 let mockIsLoadingSite = false;
 
 vi.mock( '@automattic/components', () => ( {
@@ -69,12 +68,7 @@ vi.mock( '@automattic/i18n-utils', async () => ( {
 		'@automattic/i18n-utils'
 	) ),
 	useHasEnTranslation: () => ( text: string ) => ! mockUntranslatedTexts.includes( text ),
-} ) );
-
-vi.mock( '../ai-tool-experiment', () => ( {
-	useAiToolExperiment: vi.fn( ( isEligible: boolean ) =>
-		isEligible ? mockAiToolExperiment : { isLoading: false, isTreatment: false }
-	),
+	useIsEnglishLocale: () => mockIsEnglishLocale,
 } ) );
 
 vi.mock( 'calypso/lib/analytics/tracks', () => ( {
@@ -162,7 +156,7 @@ describe( 'SetupYourSiteAIStep', () => {
 		vi.clearAllMocks();
 		mockQueryParams = new URLSearchParams();
 		mockUntranslatedTexts = [];
-		mockAiToolExperiment = { isLoading: false, isTreatment: false };
+		mockIsEnglishLocale = true;
 		mockIsLoadingSite = false;
 		isEnabled.mockImplementation(
 			( flag: string ) =>
@@ -483,35 +477,9 @@ describe( 'SetupYourSiteAIStep', () => {
 				( flag: string ) => flag !== 'site-spec/build-wow-blocks-first'
 			);
 			setSiteSetupSite();
-			mockAiToolExperiment = { isLoading: false, isTreatment: true };
 		} );
 
-		it( 'assigns the experiment when the step renders', () => {
-			renderStep();
-
-			expect( useAiToolExperiment ).toHaveBeenLastCalledWith( true );
-		} );
-
-		it( 'shows only the two original cards to the control group', () => {
-			mockAiToolExperiment = { isLoading: false, isTreatment: false };
-
-			renderStep();
-
-			expect( getButtonNames() ).toEqual( [
-				'Create a custom design',
-				'Start with a pre-made design',
-			] );
-		} );
-
-		it( 'holds back every card until the assignment is back', () => {
-			mockAiToolExperiment = { isLoading: true, isTreatment: false };
-
-			renderStep();
-
-			expect( screen.queryByRole( 'button' ) ).not.toBeInTheDocument();
-		} );
-
-		it( 'holds back every card while the site loads for the treatment group', () => {
+		it( 'holds back every card while the site loads', () => {
 			mockUseSiteData.mockReturnValue( {
 				site: null,
 				siteSlug: 'example.wordpress.com',
@@ -524,8 +492,22 @@ describe( 'SetupYourSiteAIStep', () => {
 			expect( screen.queryByRole( 'button' ) ).not.toBeInTheDocument();
 		} );
 
-		it( 'does not hold the control group back while the site loads', () => {
-			mockAiToolExperiment = { isLoading: false, isTreatment: false };
+		it( 'does not hold the Woo hosting solutions layout back while the site loads', () => {
+			mockQueryParams = new URLSearchParams( { ref: WOO_HOSTING_SOLUTIONS_REF } );
+			mockUseSiteData.mockReturnValue( {
+				site: null,
+				siteSlug: 'example.wordpress.com',
+				siteId: 0,
+			} );
+			mockIsLoadingSite = true;
+
+			renderStep();
+
+			expect( getButtonNames() ).toEqual( [ 'Build with AI', 'Start with a pre-made design' ] );
+		} );
+
+		it( 'does not hold the cards back while the site loads when the AI tool card is untranslated', () => {
+			mockUntranslatedTexts = [ 'Connect ChatGPT or Claude and build your site by chatting.' ];
 			mockUseSiteData.mockReturnValue( {
 				site: null,
 				siteSlug: 'example.wordpress.com',
@@ -541,7 +523,7 @@ describe( 'SetupYourSiteAIStep', () => {
 			] );
 		} );
 
-		it( 'shows the cards to the treatment group when the site fails to load', () => {
+		it( 'shows only the custom design and pre-made design cards when the site fails to load', () => {
 			mockUseSiteData.mockReturnValue( {
 				site: null,
 				siteSlug: 'example.wordpress.com',
@@ -555,14 +537,6 @@ describe( 'SetupYourSiteAIStep', () => {
 				'Create a custom design',
 				'Start with a pre-made design',
 			] );
-		} );
-
-		it( 'does not assign the Woo hosting solutions layout', () => {
-			mockQueryParams = new URLSearchParams( { ref: WOO_HOSTING_SOLUTIONS_REF } );
-
-			renderStep();
-
-			expect( useAiToolExperiment ).toHaveBeenLastCalledWith( false );
 		} );
 
 		it( 'renders the AI tool card after the template card on a Site Setup site', () => {
@@ -625,7 +599,7 @@ describe( 'SetupYourSiteAIStep', () => {
 			} );
 		} );
 
-		it( 'records the view once, with the card shown, for the treatment group', () => {
+		it( 'records the view once, with the card shown', () => {
 			const { rerender } = renderStep();
 			mockUntranslatedTexts = [ 'Connect ChatGPT or Claude and build your site by chatting.' ];
 			rerender(
@@ -641,7 +615,7 @@ describe( 'SetupYourSiteAIStep', () => {
 			] );
 		} );
 
-		it( 'records the view once the site loads for the treatment group', () => {
+		it( 'records the view once the site loads', () => {
 			mockUseSiteData.mockReturnValue( {
 				site: null,
 				siteSlug: 'example.wordpress.com',
@@ -666,8 +640,8 @@ describe( 'SetupYourSiteAIStep', () => {
 			] );
 		} );
 
-		it( 'records the view without the card for the control group', () => {
-			mockAiToolExperiment = { isLoading: false, isTreatment: false };
+		it( 'records the view without the card on a site without Site Setup', () => {
+			setSiteSetupSite( { wpcom_ai_launchpad_enabled: false } );
 
 			renderStep();
 
@@ -687,14 +661,6 @@ describe( 'SetupYourSiteAIStep', () => {
 					{ ai_tool_shown: true, ref: SITE_SELECTED_REF },
 				],
 			] );
-		} );
-
-		it( 'records no view while the cards are held', () => {
-			mockAiToolExperiment = { isLoading: true, isTreatment: false };
-
-			renderStep();
-
-			expect( viewCalls() ).toEqual( [] );
 		} );
 
 		it( 'records no view for the Woo hosting solutions layout', () => {
@@ -785,6 +751,17 @@ describe( 'SetupYourSiteAIStep', () => {
 			] );
 		} );
 
+		it( 'hides the AI tool card in a language other than English', () => {
+			mockIsEnglishLocale = false;
+
+			renderStep();
+
+			expect( getButtonNames() ).toEqual( [
+				'Create a custom design',
+				'Start with a pre-made design',
+			] );
+		} );
+
 		it( 'falls back to an icon when the ChatGPT logo fails to load', () => {
 			renderStep();
 			const card = screen.getByRole( 'button', { name: 'Build with AI' } );
@@ -797,7 +774,7 @@ describe( 'SetupYourSiteAIStep', () => {
 			expect( card.querySelector( 'svg' ) ).toBeVisible();
 		} );
 
-		it( 'hides the AI tool card and skips the assignment with the feature disabled', () => {
+		it( 'hides the AI tool card and records no view with the feature disabled', () => {
 			isEnabled.mockImplementation(
 				( flag: string ) =>
 					flag !== 'site-spec/build-wow-blocks-first' &&
@@ -806,9 +783,7 @@ describe( 'SetupYourSiteAIStep', () => {
 
 			renderStep();
 
-			expect( useAiToolExperiment ).toHaveBeenLastCalledWith( false );
 			expect( viewCalls() ).toEqual( [] );
-
 			expect( getButtonNames() ).toEqual( [
 				'Create a custom design',
 				'Start with a pre-made design',
