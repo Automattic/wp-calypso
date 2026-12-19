@@ -21942,14 +21942,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"postcss-rtlcss@npm:^6.0.0":
-  version: 6.0.0
-  resolution: "postcss-rtlcss@npm:6.0.0"
+"postcss-rtlcss@npm:^6.1.0":
+  version: 6.1.0
+  resolution: "postcss-rtlcss@npm:6.1.0"
   dependencies:
-    rtlcss: "npm:4.3.0"
+    rtlcss: "npm:4.4.0"
   peerDependencies:
     postcss: ^8.4.21
-  checksum: 10c0/9533d37f017caa8f9135eb8edb567d73871c8619c9920d3ea50d9a02e2abd5d2dbcb8ac03520626df6ba3173217d379fe0a8b9b4f9002cb9c3d3effa08b13d70
+  checksum: 10c0/cdec52d6b74da78b79268ba27021d84c45d767ad173baabbc293dc6967ed0d9af84773831b9f3389725382f1c217f1bcaea9026cce1a417977d1ad5e67ee04eb
   languageName: node
   linkType: hard
 
@@ -23336,9 +23336,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"rtlcss@npm:4.3.0":
-  version: 4.3.0
-  resolution: "rtlcss@npm:4.3.0"
+"rtlcss@npm:4.4.0":
+  version: 4.4.0
+  resolution: "rtlcss@npm:4.4.0"
   dependencies:
     escalade: "npm:^3.1.1"
     picocolors: "npm:^1.0.0"
@@ -23346,7 +23346,7 @@ __metadata:
     strip-json-comments: "npm:^3.1.1"
   bin:
     rtlcss: bin/rtlcss.js
-  checksum: 10c0/ec59db839e1446b4cd6dcef618c8986f00d67e0ac3c2d40bd9041f1909aaacd668072c90849906ca692dea25cd993f46e9188b4c36adfa5bd3eebeb945fb28f2
+  checksum: 10c0/5058371ee53ea6049c43cadb0cbc0f7e5d9d29ed2cc0ecc840c81c506c7f8f966f9c36fb34d5f6fb54bda8be32520733e454bcf1fe63eab53fce735c97b1cfb4
   languageName: node
   linkType: hard
 
@@ -26813,7 +26813,7 @@ __metadata:
     photon: "workspace:^"
     postcss: "npm:^8.5.35"
     postcss-custom-properties: "npm:^12.1.11"
-    postcss-rtlcss: "npm:^6.0.0"
+    postcss-rtlcss: "npm:^6.1.0"
     postcss-scss: "npm:^4.0.9"
     postcss-value-parser: "npm:^4.2.0"
     prettier: "npm:wp-prettier@3.9.6"

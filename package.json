@@ -278,7 +278,7 @@
 		"oxc-parser": "^0.163.0",
 		"postcss": "^8.5.35",
 		"postcss-custom-properties": "^12.1.11",
-		"postcss-rtlcss": "^6.0.0",
+		"postcss-rtlcss": "^6.1.0",
 		"postcss-scss": "^4.0.9",
 		"postcss-value-parser": "^4.2.0",
 		"prettier": "npm:wp-prettier@3.9.6",
