@@ -61,7 +61,6 @@ import {
 	billingPurchaseRoute,
 	billingPurchaseIndexRoute,
 } from './me/billing/purchases/purchase/route';
-import { billingPurchaseSiteActionsRoute } from './me/billing/purchases/purchase/site-actions/action/route';
 import { billingPurchasesRoute, billingPurchasesIndexRoute } from './me/billing/purchases/route';
 import { billingRoute, billingIndexRoute } from './me/billing/route';
 import { billingTaxDetailsRoute } from './me/billing/tax-details/route';
@@ -310,7 +309,6 @@ export const createMeRoutes = () => {
 					billingPurchaseIndexRoute,
 					billingPurchasePaymentMethodChangeRoute,
 					billingPurchaseCancelRoute,
-					billingPurchaseSiteActionsRoute,
 					...( isEnabled( 'purchases/site-transfer' ) ? [ billingPurchaseMoveRoute ] : [] ),
 				] ),
 			] ),

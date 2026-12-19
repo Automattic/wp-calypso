@@ -49,7 +49,6 @@ export const billingPurchaseCancelRoute = createRoute( {
 		search
 	): {
 		intent?: CancelIntent;
-		additionalPurchaseIds?: string;
 		back_to?: 'domain';
 		domain_back_to?: DomainBackTo;
 	} => {
@@ -63,9 +62,6 @@ export const billingPurchaseCancelRoute = createRoute( {
 			search.intent === 'remove' ||
 			search.intent === 'auto-renew'
 				? { intent: search.intent }
-				: {} ),
-			...( typeof search.additionalPurchaseIds === 'string'
-				? { additionalPurchaseIds: search.additionalPurchaseIds }
 				: {} ),
 		};
 	},
