@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import { QueryClient } from '@tanstack/react-query';
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
@@ -41,6 +41,12 @@ const targetJetpackSite = createSite(
 	'Target Jetpack Site',
 	'targetjetpack.example.com',
 	{ jetpack: true, options: { wpcom_admin_interface: 'wp-admin' } }
+);
+const secondOwnedJetpackSite = createSite(
+	259853796,
+	'Second Jetpack Site',
+	'secondjetpack.example.com',
+	{ jetpack: true }
 );
 const ownedSimpleNonClassicSite = createSite(
 	SIMPLE_SITE_ID,
@@ -161,6 +167,7 @@ describe( 'MigrateSubscribersModal', () => {
 			.query( ( query ) => query.site_visibility === 'all' && query.include_a8c_owned === 'false' )
 			.reply( 200, {
 				sites: [
+					deletedOwnedSimpleSite,
 					targetJetpackSite,
 					ownedSimpleNonClassicSite,
 					ownedRedirectNamelessSite,
@@ -170,9 +177,7 @@ describe( 'MigrateSubscribersModal', () => {
 
 		const { migrateSubscribersCallback } = renderModal();
 
-		await waitFor( () => {
-			expect( screen.getByText( 'Old Simple Blog' ) ).toBeVisible();
-		} );
+		expect( await screen.findByText( 'Old Simple Blog' ) ).toBeVisible();
 		expect( scope.isDone() ).toBe( true );
 		expect( screen.getByText( 'oldsimple.wordpress.com' ) ).toBeVisible();
 
@@ -185,6 +190,7 @@ describe( 'MigrateSubscribersModal', () => {
 		expect( screen.getAllByText( 'unmapped.wordpress.com' ) ).toHaveLength( 2 );
 		expect( screen.queryByLabelText( 'targetjetpack.example.com' ) ).not.toBeInTheDocument();
 		expect( screen.queryByText( 'Someone Else Blog' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( 'Deleted Simple Blog' ) ).not.toBeInTheDocument();
 
 		await user.click( screen.getByLabelText( 'unmapped.wordpress.com' ) );
 		await user.click( submitButton );
@@ -206,18 +212,12 @@ describe( 'MigrateSubscribersModal', () => {
 
 	test( 'shows placeholder and disables submit while loading sites on Jetpack Cloud', async () => {
 		vi.mocked( isJetpackCloud ).mockReturnValue( true );
+		const user = userEvent.setup();
 
 		let resolveReply!: () => void;
 		const replyReady = new Promise< void >( ( resolve ) => {
 			resolveReply = resolve;
 		} );
-
-		const secondOwnedJetpackSite = createSite(
-			259853796,
-			'Second Jetpack Site',
-			'secondjetpack.example.com',
-			{ jetpack: true }
-		);
 
 		const scope = nock( 'https://public-api.wordpress.com' )
 			.get( '/rest/v1.2/me/sites' )
@@ -235,16 +235,14 @@ describe( 'MigrateSubscribersModal', () => {
 				},
 			} );
 
-			await userEvent.click( screen.getByText( 'This is an example' ) );
+			await user.click( screen.getByText( 'This is an example' ) );
 			expect( screen.queryByText( 'Second Jetpack Site' ) ).not.toBeInTheDocument();
 			expect( screen.getByRole( 'button', { name: 'Migrate subscribers' } ) ).toBeDisabled();
 		} finally {
 			resolveReply();
 		}
 
-		await waitFor( () => {
-			expect( screen.getByText( 'Old Simple Blog' ) ).toBeVisible();
-		} );
+		expect( await screen.findByText( 'Old Simple Blog' ) ).toBeVisible();
 		expect( scope.isDone() ).toBe( true );
 		expect( screen.getByRole( 'button', { name: 'Migrate subscribers' } ) ).toBeEnabled();
 	} );
@@ -258,7 +256,7 @@ describe( 'MigrateSubscribersModal', () => {
 			.query( true )
 			.reply( 200, { sites: [] } );
 
-		const { dispatch, migrateSubscribersCallback } = renderModal( {
+		const { migrateSubscribersCallback } = renderModal( {
 			sitesItems: {
 				[ TARGET_JETPACK_SITE_ID ]: targetJetpackSite,
 				[ SIMPLE_SITE_ID ]: ownedSimpleNonClassicSite,
@@ -272,14 +270,27 @@ describe( 'MigrateSubscribersModal', () => {
 
 		expect( migrateSubscribersCallback ).toHaveBeenCalledWith( SIMPLE_SITE_ID );
 		expect( unexpectedScope.isDone() ).toBe( false );
+	} );
 
-		// The chosen source can become the destination when the user switches sites.
+	test( 'falls back to another eligible site when the selected source becomes the target site', async () => {
+		vi.mocked( isJetpackCloud ).mockReturnValue( false );
+		const user = userEvent.setup();
+
+		const { dispatch, migrateSubscribersCallback } = renderModal( {
+			sitesItems: {
+				[ TARGET_JETPACK_SITE_ID ]: targetJetpackSite,
+				[ SIMPLE_SITE_ID ]: ownedSimpleNonClassicSite,
+			},
+		} );
+
 		await user.click( screen.getByText( 'Old Simple Blog' ) );
 		await user.click( screen.getAllByLabelText( 'oldsimple.wordpress.com' )[ 1 ] );
 		act( () => void dispatch( setSelectedSiteId( SIMPLE_SITE_ID ) ) );
+
 		await user.click( screen.getByRole( 'button', { name: 'Migrate subscribers' } ) );
 		await user.click( screen.getByRole( 'button', { name: 'Confirm subscriber move' } ) );
-		expect( migrateSubscribersCallback ).toHaveBeenLastCalledWith( TARGET_JETPACK_SITE_ID );
+
+		expect( migrateSubscribersCallback ).toHaveBeenCalledWith( TARGET_JETPACK_SITE_ID );
 	} );
 
 	test( 'does not call /me/sites on Jetpack Cloud when modal is closed', async () => {
@@ -291,26 +302,49 @@ describe( 'MigrateSubscribersModal', () => {
 			.reply( 200, { sites: [] } );
 
 		renderModal( { isVisible: false } );
-		await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
+		await act( async () => {} );
 
 		expect( screen.queryByText( 'Migrate from' ) ).not.toBeInTheDocument();
 		expect( unexpectedScope.isDone() ).toBe( false );
 	} );
 
-	test( 'skips a deleted Simple site returned first on Jetpack Cloud', async () => {
+	test( 'shows an error notice instead of falling back to Redux sites when /me/sites fails, and recovers on retry', async () => {
 		vi.mocked( isJetpackCloud ).mockReturnValue( true );
+		const user = userEvent.setup();
 
-		const scope = nock( 'https://public-api.wordpress.com' )
+		const failScope = nock( 'https://public-api.wordpress.com' )
+			.get( '/rest/v1.2/me/sites' )
+			.query( ( query ) => query.site_visibility === 'all' && query.include_a8c_owned === 'false' )
+			.reply( 500, { error: 'server_error', message: 'Failed to fetch sites' } );
+
+		renderModal( {
+			sitesItems: {
+				[ TARGET_JETPACK_SITE_ID ]: targetJetpackSite,
+				[ secondOwnedJetpackSite.ID ]: secondOwnedJetpackSite,
+			},
+		} );
+
+		const dialog = screen.getByRole( 'dialog' );
+		expect( await within( dialog ).findByText( 'We couldn’t load your sites.' ) ).toBeVisible();
+		expect( failScope.isDone() ).toBe( true );
+		expect( within( dialog ).queryByText( 'Migrate from' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( 'Second Jetpack Site' ) ).not.toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'Migrate subscribers' } ) ).toBeDisabled();
+
+		const retryScope = nock( 'https://public-api.wordpress.com' )
 			.get( '/rest/v1.2/me/sites' )
 			.query( ( query ) => query.site_visibility === 'all' && query.include_a8c_owned === 'false' )
 			.reply( 200, {
-				sites: [ deletedOwnedSimpleSite, targetJetpackSite, ownedSimpleNonClassicSite ],
+				sites: [ targetJetpackSite, ownedSimpleNonClassicSite ],
 			} );
 
-		renderModal();
+		await user.click( screen.getByRole( 'button', { name: 'Try again' } ) );
 
 		expect( await screen.findByText( 'Old Simple Blog' ) ).toBeVisible();
-		expect( scope.isDone() ).toBe( true );
-		expect( screen.queryByText( 'Deleted Simple Blog' ) ).not.toBeInTheDocument();
+		expect( retryScope.isDone() ).toBe( true );
+		expect(
+			within( dialog ).queryByText( 'We couldn’t load your sites.' )
+		).not.toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'Migrate subscribers' } ) ).toBeEnabled();
 	} );
 } );

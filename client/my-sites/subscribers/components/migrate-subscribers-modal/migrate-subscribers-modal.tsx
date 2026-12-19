@@ -2,7 +2,7 @@ import { sitesQuery } from '@automattic/api-queries';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { ActionButtons, BackButton, NextButton } from '@automattic/onboarding';
 import { useQuery } from '@tanstack/react-query';
-import { Modal, ButtonGroup } from '@wordpress/components';
+import { ButtonGroup, Modal, Notice } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { useTranslate } from 'i18n-calypso';
 import { useMemo, useState } from 'react';
@@ -38,13 +38,26 @@ function useOtherOwnedSites( isVisible: boolean ) {
 	const currentUserId = useSelector( getCurrentUserId );
 	const isJetpack = isJetpackCloud();
 
-	const { data: fetchedSites, isLoading } = useQuery( {
+	const {
+		data: fetchedSites,
+		isFetching,
+		isError,
+		refetch,
+	} = useQuery( {
 		...sitesQuery( 'all', { site_visibility: 'all', include_a8c_owned: false } ),
 		enabled: isVisible && isJetpack,
 	} );
 
+	const isLoadingSites = isJetpack && isFetching && ! fetchedSites;
+	const isErrorSites = isJetpack && isError && ! fetchedSites && ! isFetching;
+
 	const eligibleSites = useMemo( () => {
-		const sourceSites = isJetpack && fetchedSites ? addDomainAndTitle( fetchedSites ) : reduxSites;
+		let sourceSites;
+		if ( isJetpack ) {
+			sourceSites = fetchedSites ? addDomainAndTitle( fetchedSites ) : [];
+		} else {
+			sourceSites = reduxSites;
+		}
 
 		return sourceSites.filter(
 			( site ): site is NonNullable< typeof site > =>
@@ -58,7 +71,9 @@ function useOtherOwnedSites( isVisible: boolean ) {
 	return {
 		eligibleSites,
 		externalSites: isJetpack && fetchedSites ? eligibleSites : undefined,
-		isLoadingSites: isLoading,
+		isLoadingSites,
+		isErrorSites,
+		refetchSites: refetch,
 	};
 }
 
@@ -80,7 +95,8 @@ const MigrateSubscribersModal = ( {
 	const [ sourceSiteId, setSourceSiteId ] = useState< number | undefined >();
 	const targetSiteName = targetSite?.name || targetSite?.URL || '';
 
-	const { eligibleSites, externalSites, isLoadingSites } = useOtherOwnedSites( isVisible );
+	const { eligibleSites, externalSites, isLoadingSites, isErrorSites, refetchSites } =
+		useOtherOwnedSites( isVisible );
 
 	const modalTitle = translate( 'Migrate subscribers to {{strong}}%(targetSiteName)s{{/strong}}', {
 		args: { targetSiteName: targetSite?.name || targetSite?.URL || '' },
@@ -119,18 +135,40 @@ const MigrateSubscribersModal = ( {
 						}
 					) }
 				</p>
-				<label className="migrate-subscribers-modal__label">{ translate( 'Migrate from' ) }</label>
-				<SitesDropdown
-					key={ selectedSourceSiteId }
-					isPlaceholder={ isLoadingSites }
-					disabled={ isLoadingSites }
-					selectedSiteId={ selectedSourceSiteId }
-					onSiteSelect={ setSourceSiteId }
-					sites={ externalSites }
-					filter={ ( siteId: number ) => {
-						return eligibleSites.some( ( site ) => site.ID === siteId );
-					} }
-				/>
+				{ isErrorSites ? (
+					<Notice
+						className="migrate-subscribers-modal__error-notice"
+						status="error"
+						isDismissible={ false }
+						actions={ [
+							{
+								label: translate( 'Try again' ),
+								onClick: () => {
+									refetchSites();
+								},
+							},
+						] }
+					>
+						{ translate( 'We couldn’t load your sites.' ) }
+					</Notice>
+				) : (
+					<>
+						<label className="migrate-subscribers-modal__label">
+							{ translate( 'Migrate from' ) }
+						</label>
+						<SitesDropdown
+							key={ selectedSourceSiteId }
+							isPlaceholder={ isLoadingSites }
+							disabled={ isLoadingSites }
+							selectedSiteId={ selectedSourceSiteId }
+							onSiteSelect={ setSourceSiteId }
+							sites={ externalSites }
+							filter={ ( siteId: number ) => {
+								return eligibleSites.some( ( site ) => site.ID === siteId );
+							} }
+						/>
+					</>
+				) }
 				<p className="migrate-subscribers-modal__form--disclaimer">
 					{ createInterpolateElement(
 						translate( 'For more details, take a look at our <Button>support document</Button>.' ),
@@ -151,7 +189,7 @@ const MigrateSubscribersModal = ( {
 			<NextButton
 				type="submit"
 				className="migrate-subscriber__form-submit-btn"
-				disabled={ ! selectedSourceSiteId || isLoadingSites }
+				disabled={ ! selectedSourceSiteId || isLoadingSites || isErrorSites }
 				onClick={ () => {
 					recordTracksEvent( 'calypso_subscribers_migrate_subscribers_confirmation' );
 					setModalState( 'confirmation' );
