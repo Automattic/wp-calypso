@@ -115,9 +115,6 @@ module.exports = ( {
 		// SWC's own default. terser-webpack-plugin 5.6+ switches it to keeping license comments unless set.
 		format: { comments: false },
 		compress: true,
-		mangle: {
-			reserved: [ '__', '_n', '_nx', '_x' ],
-		},
 		ecma: chooseTerserEcmaVersion( supportedBrowsers ),
 		safari10: supportedBrowsers.some(
 			( browser ) => browser.includes( 'safari 10' ) || browser.includes( 'ios_saf 10' )

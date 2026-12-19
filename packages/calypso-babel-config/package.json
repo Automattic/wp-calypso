@@ -21,7 +21,6 @@
 	},
 	"bugs": "https://github.com/Automattic/wp-calypso/issues",
 	"dependencies": {
-		"@automattic/babel-plugin-preserve-i18n": "workspace:^",
 		"@babel/core": "^8.1.5",
 		"@babel/helpers": "^8.1.5",
 		"@babel/plugin-transform-duplicate-named-capturing-groups-regex": "^8.1.5",
