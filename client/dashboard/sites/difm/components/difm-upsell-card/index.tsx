@@ -3,11 +3,10 @@ import { useQuery } from '@tanstack/react-query';
 import { __experimentalText as Text } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Callout } from '../../../../components/callout';
+import RouterLinkButton from '../../../../components/router-link-button';
 import { ThemedIllustration } from '../../../../components/themed-illustration';
-import UpsellCTAButton from '../../../../components/upsell-cta-button';
-import { wpcomLink } from '../../../../utils/link';
-import illustrationDarkUrl from './upsell-illustration-dark.svg';
-import illustrationUrl from './upsell-illustration.svg';
+import illustrationDarkUrl from '../../../ai-tools/images/upsell-illustration-dark.svg';
+import illustrationUrl from '../../../ai-tools/images/upsell-illustration.svg';
 import type { Site } from '@automattic/api-core';
 
 const FOUR_DAYS_IN_MILLISECONDS = 4 * 24 * 60 * 60 * 1000;
@@ -37,31 +36,24 @@ export default function DIFMUpsellCard( { site }: { site: Site } ) {
 
 	return (
 		<Callout
-			title={ __( 'We’ll bring your vision to life' ) }
+			title={ __( 'Build your site with your AI agent' ) }
 			titleAs="h2"
 			description={
 				<Text variant="muted">
 					{ __(
-						'Leave the heavy lifting to us and let our professional builders craft your website.'
+						'Connect Claude, ChatGPT, or another AI agent to your site and let it help you write content, design pages, and get ready to launch.'
 					) }
 				</Text>
 			}
-			image={
-				<ThemedIllustration
-					light={ illustrationUrl }
-					dark={ illustrationDarkUrl }
-					alt={ __( 'Responsive website design' ) }
-				/>
-			}
+			image={ <ThemedIllustration light={ illustrationUrl } dark={ illustrationDarkUrl } /> }
 			imageVariant="full-bleed"
 			actions={
-				<UpsellCTAButton
-					href={ wpcomLink( '/start/do-it-for-me/new-or-existing-site?ref=site-overview' ) }
-					text={ __( 'Build it for me' ) }
+				<RouterLinkButton
+					to={ `/sites/${ site.slug }/settings/ai-tools/setup` }
 					variant="secondary"
-					upsellId="site-overview-difm"
-					upsellFeatureId="site-difm"
-				/>
+				>
+					{ __( 'Connect an agent' ) }
+				</RouterLinkButton>
 			}
 		/>
 	);
