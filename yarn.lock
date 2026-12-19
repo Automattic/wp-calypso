@@ -11825,7 +11825,7 @@ __metadata:
     electron: "npm:42.11.18"
     electron-builder: "npm:26.18.0"
     electron-updater: "npm:6.8.11"
-    js-yaml: "npm:5.4.1"
+    js-yaml: "npm:5.6.0"
     playwright: "npm:1.66.0"
     semver: "npm:^7.8.6"
     vite: "npm:^8.3.8"
@@ -12138,6 +12138,13 @@ __metadata:
   version: 2.0.1
   resolution: "argparse@npm:2.0.1"
   checksum: 10c0/c5640c2d89045371c7cedd6a70212a04e360fd34d6edeae32f6952c63949e3525ea77dbec0289d8213a99bbaeab5abfa860b5c12cf88a2e6cf8106e90dd27a7e
+  languageName: node
+  linkType: hard
+
+"argparse@npm:^3.0.3":
+  version: 3.0.4
+  resolution: "argparse@npm:3.0.4"
+  checksum: 10c0/845346e39e677b46f8558cece7c8dad1f7045f8b86af33356d8565b26a16940bf770a14a51d6da40ce76554a141e0e95b514d055d1da17a2f1b42df7d523fa0f
   languageName: node
   linkType: hard
 
@@ -18367,14 +18374,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"js-yaml@npm:5.4.1":
-  version: 5.4.1
-  resolution: "js-yaml@npm:5.4.1"
+"js-yaml@npm:5.6.0":
+  version: 5.6.0
+  resolution: "js-yaml@npm:5.6.0"
   dependencies:
-    argparse: "npm:^2.0.1"
+    argparse: "npm:^3.0.3"
   bin:
     js-yaml: bin/js-yaml.mjs
-  checksum: 10c0/efe9dfaf222809694d375ad5ecca825561d2432eb55bc0f628911c0dfa4dbce98a71dcbc3252f630208bbdf5f4e9ac363847e4a7f49845b577ae2548b8fcf147
+  checksum: 10c0/ce17a1209c69bdba8725dda4e9a2067eba89461dda23ed24cdfec7dab968b39e5fe1610c5d3cf2ab28588a2c93744ca270bbeb6f50dc618f076e5bd10c94e7fd
   languageName: node
   linkType: hard
 
