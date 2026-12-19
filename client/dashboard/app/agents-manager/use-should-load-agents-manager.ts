@@ -61,7 +61,8 @@ export function getAgentsManagerEligibility(
 
 const SITE_ROUTE = /^\/sites\/[^/]+(?:\/|$)/;
 
-// Jetpack adds this class to the site's chat node while the Agents Everywhere experiment is on.
+// While the Agents Everywhere experiment is on, Jetpack adds this class to the chat node of sites
+// with the WordPress Agent on.
 const selectHasAgentsEverywhere = ( { nodes }: AdminBarResponse ) =>
 	nodes.some(
 		( { id, meta } ) =>
