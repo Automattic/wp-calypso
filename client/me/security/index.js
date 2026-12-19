@@ -1,12 +1,5 @@
 import page from '@automattic/calypso-router';
-import {
-	makeLayout,
-	render as clientRender,
-	redirectToMultiSiteDashboard,
-} from 'calypso/controller';
-import { setupPreferences } from 'calypso/controller/preferences';
-import { sidebar } from 'calypso/me/controller';
-import { qrCodeAppLogin } from './controller';
+import { redirectToMultiSiteDashboard } from 'calypso/controller';
 
 export default function () {
 	page( '/me/security', redirectToMultiSiteDashboard( '/me/security', 'me-security' ) );
@@ -51,12 +44,10 @@ export default function () {
 		redirectToMultiSiteDashboard( '/me/security/ssh-key', 'me-security' )
 	);
 
+	// The WooCommerce mobile app opens this with `origin=woocommerce`. `redirectLoggedOut` sends
+	// signed-out people back to WooCommerce and drops `return_to` before this runs.
 	page(
 		'/me/security/qr-login',
-		setupPreferences,
-		sidebar,
-		qrCodeAppLogin,
-		makeLayout,
-		clientRender
+		redirectToMultiSiteDashboard( '/me/security/qr-login', 'me-security' )
 	);
 }

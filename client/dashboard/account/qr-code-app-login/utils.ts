@@ -1,10 +1,11 @@
+import { logToLogstash } from '@automattic/api-core';
 import config from '@automattic/calypso-config';
-import { logToLogstash } from 'calypso/lib/logstash';
-import type { ApiError } from './types';
 
 type Step = 'create-token' | 'status' | 'approve';
 
-export function logQrAppLoginError( step: Step, error: ApiError ): void {
+export type QrCodeAppLoginError = Error & { code?: string };
+
+export function logQrCodeAppLoginError( step: Step, error: QrCodeAppLoginError ) {
 	logToLogstash( {
 		feature: 'calypso_client',
 		message: `qr-code-app-login: ${ step } failed`,
@@ -16,5 +17,5 @@ export function logQrAppLoginError( step: Step, error: ApiError ): void {
 			code: error.code ?? 'unknown',
 			message: error.message,
 		},
-	} );
+	} ).catch( () => {} );
 }

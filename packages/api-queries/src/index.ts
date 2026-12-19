@@ -11,6 +11,7 @@ export * from './agency-site-tags';
 export * from './agency-woopayments';
 export * from './agency-migrations';
 export * from './akismet-api-key';
+export * from './auth-qr-code-app';
 export * from './big-sky-plugin';
 export * from './cancellation-offers';
 export * from './comments-editor';
