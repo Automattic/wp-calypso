@@ -1,0 +1,29 @@
+@import '@wordpress/base-styles/variables';
+
+// Vertically center the icon (decoration) in solutions cards.
+.cancel-purchase-form__solution-card.summary-button {
+	text-align: start;
+
+	> * {
+		align-items: center;
+	}
+
+	.summary-button-decoration {
+		align-items: center;
+		// Keep the icon from shrinking, so the card text lines up with the free month panel.
+		flex-shrink: 0;
+	}
+}
+
+// The open panel draws the divider below the card.
+.cancel-purchase-form__solution-card.summary-button.components-button.is-confirm-open {
+	border-block-end: none;
+}
+
+// Lines up with the card title: its transparent border, padding, icon, then the gap after it.
+.cancel-purchase-form__free-month-confirm {
+	padding-inline: calc( #{$border-width} + #{$grid-unit-30} + 24px + #{$grid-unit-20} )
+		$grid-unit-30;
+	padding-block-end: $grid-unit-20;
+	border-block-end: 1px solid var( --wpds-color-stroke-surface-neutral-weak );
+}

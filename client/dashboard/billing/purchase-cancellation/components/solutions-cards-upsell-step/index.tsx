@@ -4,6 +4,7 @@ import { englishLocales, localizeUrl, useHasEnTranslation } from '@automattic/i1
 // eslint-disable-next-line no-restricted-imports -- Zendesk eligibility gate for speak-with-support intervention
 import { useCanConnectToZendeskMessaging } from '@automattic/zendesk-client';
 import { Button, Icon, Spinner, type IconType } from '@wordpress/components';
+import { useInstanceId } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
 import {
 	brush,
@@ -23,8 +24,9 @@ import {
 } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
 import { addQueryArgs } from '@wordpress/url';
+import clsx from 'clsx';
 import * as React from 'react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useHelpCenter } from '../../../../app/help-center';
 import { useLocaleSlug } from '../../../../app/locale';
 import { ButtonStack } from '../../../../components/button-stack';
@@ -38,8 +40,10 @@ import {
 	getSolutionsForReason,
 	PRICE_MOTIVATED_REASONS,
 } from '../../utils/get-solutions-for-reason';
-import { getFreeMonthOfferText, getFreeMonthOfferTitle } from '../upsell-step';
+import { FreeMonthConsent, getFreeMonthOfferText, getFreeMonthOfferTitle } from '../upsell-step';
 import type { PlanProduct, Purchase } from '@automattic/api-core';
+
+import './style.scss';
 
 const BUILT_BY_URL = wpcomLink( '/website-design-service/?ref=wpcom-cancel-flow' );
 const BOOK_EXPERT_SESSION_URL = 'https://savvycal.com/CustomerExperience/WordPress-Onboarding';
@@ -71,6 +75,40 @@ function getDecorationForCard( cardId: string ) {
 		return undefined;
 	}
 	return <Icon icon={ icon } size={ 24 } />;
+}
+
+function FreeMonthConfirm( {
+	id,
+	purchase,
+	onConfirm,
+	isBusy,
+}: {
+	id: string;
+	purchase: Purchase;
+	onConfirm?: () => void;
+	isBusy?: boolean;
+} ) {
+	return (
+		<Stack
+			id={ id }
+			direction="column"
+			gap="lg"
+			className="cancel-purchase-form__free-month-confirm"
+		>
+			<FreeMonthConsent purchase={ purchase } ctaText={ __( 'Get a free month' ) } />
+			<ButtonStack justify="flex-start">
+				<Button
+					__next40pxDefaultSize
+					variant="primary"
+					onClick={ onConfirm }
+					disabled={ isBusy }
+					isBusy={ isBusy }
+				>
+					{ __( 'Get a free month' ) }
+				</Button>
+			</ButtonStack>
+		</Stack>
+	);
 }
 
 function isAnnualOrLongerPlan( purchase: Purchase ): boolean {
@@ -302,6 +340,7 @@ type SolutionsCardsUpsellStepProps = {
 	purchase: Purchase;
 	recordEvent?: ( name: string, properties?: Record< string, unknown > ) => void;
 	showFreeMonthOffer?: boolean;
+	willReenableAutoRenew?: boolean;
 	yearlyPlanSlug?: string;
 };
 
@@ -317,8 +356,11 @@ export default function SolutionsCardsUpsellStep( {
 	purchase,
 	recordEvent,
 	showFreeMonthOffer,
+	willReenableAutoRenew,
 	yearlyPlanSlug,
 }: SolutionsCardsUpsellStepProps ) {
+	const [ isFreeMonthConfirmOpen, setIsFreeMonthConfirmOpen ] = useState( false );
+	const freeMonthConfirmId = useInstanceId( SolutionsCardsUpsellStep, 'free-month-confirm' );
 	const reasonSolutions = getSolutionsForReason( cancellationReason );
 	const solutions =
 		showFreeMonthOffer && reasonSolutions
@@ -465,7 +507,11 @@ export default function SolutionsCardsUpsellStep( {
 				browserLocation.assign( dashboardLink( `/sites/${ purchase.site_slug }/domains` ) );
 				break;
 			case 'free-month-offer':
-				onClickFreeMonthOffer?.();
+				if ( willReenableAutoRenew ) {
+					setIsFreeMonthConfirmOpen( ( isOpen ) => ! isOpen );
+				} else {
+					onClickFreeMonthOffer?.();
+				}
 				break;
 			case 'ask-ai-assistant': {
 				const initialMessage =
@@ -496,7 +542,7 @@ export default function SolutionsCardsUpsellStep( {
 				density="medium-low"
 				actions={ cancellationInProgress ? <Spinner /> : undefined }
 			>
-				{ filteredSolutions.map( ( card ) => {
+				{ filteredSolutions.flatMap( ( card ) => {
 					const hasAction = Boolean(
 						card.id === 'speak-with-support' ||
 						card.id === 'ask-ai-assistant' ||
@@ -528,11 +574,15 @@ export default function SolutionsCardsUpsellStep( {
 					);
 					const onClick = getCardOnClick( card.id, hasAction, handleCardAction );
 					const title = getCardTitle( card.id );
+					const hasConfirm = card.id === 'free-month-offer' && willReenableAutoRenew;
+					const isConfirmOpen = hasConfirm && isFreeMonthConfirmOpen;
 
-					return (
+					return [
 						<DashboardSummaryButton
 							key={ card.id }
-							className="cancel-purchase-form__solution-card"
+							className={ clsx( 'cancel-purchase-form__solution-card', {
+								'is-confirm-open': isConfirmOpen,
+							} ) }
 							title={ title }
 							description={ getCardDescription( card.id, planName ) }
 							decoration={ getDecorationForCard( card.id ) }
@@ -540,8 +590,19 @@ export default function SolutionsCardsUpsellStep( {
 							onClick={ onClick }
 							showArrow={ hasAction }
 							disabled={ cancellationInProgress }
-						/>
-					);
+							aria-expanded={ hasConfirm ? isConfirmOpen : undefined }
+							aria-controls={ hasConfirm ? freeMonthConfirmId : undefined }
+						/>,
+						isConfirmOpen ? (
+							<FreeMonthConfirm
+								key={ `${ card.id }-confirm` }
+								id={ freeMonthConfirmId }
+								purchase={ purchase }
+								onConfirm={ onClickFreeMonthOffer }
+								isBusy={ cancellationInProgress }
+							/>
+						) : null,
+					];
 				} ) }
 			</SummaryButtonList>
 			<ButtonStack justify="flex-start">
