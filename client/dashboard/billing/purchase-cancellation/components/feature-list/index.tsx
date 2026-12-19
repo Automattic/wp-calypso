@@ -114,11 +114,7 @@ const CancelPurchaseFeatureList = ( {
 			) }
 			{ cancellationChanges.length > 0 && (
 				<Stack direction="column" gap="sm">
-					<Text as="p">
-						{ purchase.is_plan
-							? __( 'We will also make these changes to your site:' )
-							: __( "Here's what will happen:" ) }
-					</Text>
+					<Text as="p">{ __( 'We will also make these changes to your site:' ) }</Text>
 					<Stack
 						direction="column"
 						gap="xs"

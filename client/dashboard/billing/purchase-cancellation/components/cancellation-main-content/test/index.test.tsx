@@ -2,26 +2,11 @@
  * @vitest-environment jsdom
  */
 
-import config from '@automattic/calypso-config';
 import { screen } from '@testing-library/react';
 import nock from 'nock';
-import { type MockedFunction, vi } from 'vitest';
 import CancellationMainContent from '..';
 import { render } from '../../../../../test-utils';
-import type { Purchase, Domain, AtomicTransfer, Site } from '@automattic/api-core';
-
-vi.mock( '@automattic/calypso-config', () => {
-	const fn = vi.fn( () => '' );
-	return {
-		...Object.assign( fn, {
-			__esModule: true,
-			default: fn,
-			isEnabled: vi.fn( () => false ),
-		} ),
-	};
-} );
-
-const mockedIsEnabled = config.isEnabled as MockedFunction< typeof config.isEnabled >;
+import type { Purchase, Domain, AtomicTransfer } from '@automattic/api-core';
 
 function makePurchase( overrides: Partial< Purchase > = {} ): Purchase {
 	return {
@@ -40,23 +25,6 @@ function makePurchase( overrides: Partial< Purchase > = {} ): Purchase {
 		blog_id: 1,
 		...overrides,
 	} as Purchase;
-}
-
-function makeSite( overrides: Partial< Site > = {} ): Site {
-	return {
-		ID: 1,
-		slug: 'example.com',
-		name: 'Test Site',
-		URL: 'https://example.com',
-		is_wpcom_atomic: false,
-		options: {
-			admin_url: 'https://example.com/wp-admin/',
-			software_version: '6.5',
-			unmapped_url: 'https://example.wordpress.com',
-			wordads: false,
-		},
-		...overrides,
-	} as Site;
 }
 
 const noop = () => {};
@@ -80,12 +48,11 @@ const defaultProps = {
 
 describe( '<CancellationMainContent />', () => {
 	beforeEach( () => {
-		mockedIsEnabled.mockImplementation( () => false );
 		nock( 'https://public-api.wordpress.com' )
 			.persist()
 			.get( '/rest/v1.1/sites/1' )
 			.query( true )
-			.reply( 200, makeSite() )
+			.reply( 200, { ID: 1, slug: 'example.com' } )
 			.get( '/wpcom/v2/sites/1/rewind/policies' )
 			.query( true )
 			.reply( 200, { policies: null } )
@@ -94,181 +61,37 @@ describe( '<CancellationMainContent />', () => {
 			.reply( 200, { ok: true, error: '', size: 0, days_of_backups_saved: 0 } );
 	} );
 
-	test( 'non-primary domain bullets appear when site has custom primary domain and flag is on', () => {
-		mockedIsEnabled.mockImplementation( ( flag ) => flag === 'purchases/split-cancel-remove' );
-
+	test( 'a domain registration shows only the losses in its feature list', () => {
 		render(
 			<CancellationMainContent
 				{ ...defaultProps }
-				purchase={ makePurchase( { is_plan: true } ) }
-				site={ makeSite( {
-					URL: 'https://mycustomdomain.com',
-					options: {
-						admin_url: 'https://mycustomdomain.com/wp-admin/',
-						software_version: '6.5',
-						unmapped_url: 'https://example.wordpress.com',
-					},
-				} ) }
-				wpcomDomain="example.wordpress.com"
-			/>
-		);
-
-		expect(
-			screen.getByText( /mycustomdomain\.com will start forwarding to example\.wordpress\.com/ )
-		).toBeVisible();
-		expect(
-			screen.getByText(
-				/example\.wordpress\.com will become the address people see when they visit your site/
-			)
-		).toBeVisible();
-	} );
-
-	test( 'non-primary domain bullets prefer wpcomDomain prop over site.options.unmapped_url (.home.blog fix)', () => {
-		mockedIsEnabled.mockImplementation( ( flag ) => flag === 'purchases/split-cancel-remove' );
-
-		// Server-side unmapped_url returns .wordpress.com even when the site's free
-		// domain is .home.blog. The wpcomDomain prop, sourced from the loaded
-		// domain list, is the source of truth.
-		render(
-			<CancellationMainContent
-				{ ...defaultProps }
-				purchase={ makePurchase( { is_plan: true } ) }
-				site={ makeSite( {
-					URL: 'https://mycustomdomain.com',
-					options: {
-						admin_url: 'https://mycustomdomain.com/wp-admin/',
-						software_version: '6.5',
-						unmapped_url: 'https://example.wordpress.com',
-					},
-				} ) }
-				wpcomDomain="example.home.blog"
-			/>
-		);
-
-		expect(
-			screen.getByText( /mycustomdomain\.com will start forwarding to example\.home\.blog/ )
-		).toBeVisible();
-		expect(
-			screen.queryByText( /example\.wordpress\.com will become the address/ )
-		).not.toBeInTheDocument();
-	} );
-
-	test( 'WordAds bullet appears when site has wordads enabled and flag is on', () => {
-		mockedIsEnabled.mockImplementation( ( flag ) => flag === 'purchases/split-cancel-remove' );
-
-		render(
-			<CancellationMainContent
-				{ ...defaultProps }
-				purchase={ makePurchase( { is_plan: true } ) }
-				site={ makeSite( {
-					options: {
-						admin_url: 'https://example.com/wp-admin/',
-						software_version: '6.5',
-						unmapped_url: 'https://example.wordpress.com',
-						wordads: true,
-					},
-				} ) }
-			/>
-		);
-
-		expect(
-			screen.getByText( 'You will become ineligible for the WordAds program.' )
-		).toBeVisible();
-	} );
-
-	test( 'marketplace bullets appear when activeMarketplaceSubscriptions is non-empty', () => {
-		mockedIsEnabled.mockImplementation( ( flag ) => flag === 'purchases/split-cancel-remove' );
-
-		const marketplaceSub = makePurchase( {
-			ID: 456,
-			product_name: 'Yoast SEO Premium',
-			product_slug: 'yoast-seo-premium',
-			is_plan: false,
-		} );
-
-		render(
-			<CancellationMainContent
-				{ ...defaultProps }
-				purchase={ makePurchase( { is_plan: true } ) }
-				activeMarketplaceSubscriptions={ [ marketplaceSub ] }
-			/>
-		);
-
-		expect( screen.getByText( 'Yoast SEO Premium will also be removed.' ) ).toBeVisible();
-	} );
-
-	test( 'domain deletion bullets appear when purchase is a domain registration', () => {
-		mockedIsEnabled.mockImplementation( ( flag ) => flag === 'purchases/split-cancel-remove' );
-
-		render(
-			<CancellationMainContent
-				{ ...defaultProps }
-				purchase={ makePurchase( {
-					is_plan: false,
-					is_domain_registration: true,
-					meta: 'mydomain.com',
-				} ) }
-			/>
-		);
-
-		expect(
-			screen.getByText( /All services connected to mydomain\.com will become unreachable/ )
-		).toBeVisible();
-		expect(
-			screen.getByText( /mydomain\.com will become available for someone else to register/ )
-		).toBeVisible();
-	} );
-
-	test( 'Gravatar bullet appears when selectedDomain is a Gravatar domain', () => {
-		mockedIsEnabled.mockImplementation( ( flag ) => flag === 'purchases/split-cancel-remove' );
-
-		render(
-			<CancellationMainContent
-				{ ...defaultProps }
-				purchase={ makePurchase( {
-					is_plan: false,
-					is_domain_registration: true,
-					meta: 'mygravatar.com',
-				} ) }
+				purchase={ makePurchase( { is_plan: false, is_domain_registration: true } ) }
 				selectedDomain={ { is_gravatar_restricted_domain: true } as Domain }
+				purchaseCancelFeatures={ {
+					subscription_id: 123,
+					product_id: 76,
+					product_slug: 'dotblog_domain',
+					is_change_to_monthly: false,
+					features: [
+						{
+							feature_id: 'treatment-domain-privacy',
+							title: 'Privacy protection on your contact info',
+							description: '',
+						},
+						{
+							feature_id: 'treatment-domain-ssl',
+							title: 'Free SSL certificate',
+							description: '',
+						},
+					],
+				} }
 			/>
 		);
 
-		expect(
-			screen.getByText( /This domain is provided at no cost for your Gravatar profile/ )
-		).toBeVisible();
-	} );
-
-	test( 'no extra bullets appear when flag is off even with all conditions true', () => {
-		mockedIsEnabled.mockImplementation( () => false );
-
-		const marketplaceSub = makePurchase( {
-			ID: 456,
-			product_name: 'Yoast SEO Premium',
-			product_slug: 'yoast-seo-premium',
-			is_plan: false,
-		} );
-
-		render(
-			<CancellationMainContent
-				{ ...defaultProps }
-				purchase={ makePurchase( { is_plan: true } ) }
-				site={ makeSite( {
-					URL: 'https://mycustomdomain.com',
-					options: {
-						admin_url: 'https://mycustomdomain.com/wp-admin/',
-						software_version: '6.5',
-						unmapped_url: 'https://example.wordpress.com',
-						wordads: true,
-					},
-				} ) }
-				activeMarketplaceSubscriptions={ [ marketplaceSub ] }
-			/>
-		);
-
-		expect( screen.queryByText( /will start forwarding/ ) ).not.toBeInTheDocument();
-		expect( screen.queryByText( /ineligible for the WordAds program/ ) ).not.toBeInTheDocument();
-		expect( screen.queryByText( /will also be removed/ ) ).not.toBeInTheDocument();
+		expect( screen.getAllByRole( 'listitem' ).map( ( item ) => item.textContent ) ).toEqual( [
+			'Privacy protection on your contact info',
+			'Free SSL certificate',
+		] );
 	} );
 
 	describe( 'Google Workspace access message', () => {
@@ -318,22 +141,6 @@ describe( '<CancellationMainContent />', () => {
 			expect(
 				screen.queryByText( /If you cancel your subscription for mydomain\.com now/ )
 			).not.toBeInTheDocument();
-		} );
-
-		test( 'grace period message appears regardless of the split-cancel-remove flag', () => {
-			mockedIsEnabled.mockImplementation( ( flag ) => flag === 'purchases/split-cancel-remove' );
-
-			render(
-				<CancellationMainContent
-					{ ...defaultProps }
-					purchase={ googleWorkspacePurchase }
-					selectedDomain={ activeGoogleDomain }
-				/>
-			);
-
-			expect(
-				screen.getByText( /you will lose access to all of your Google Workspace features 30 days/ )
-			).toBeVisible();
 		} );
 
 		test( 'suspended subscriptions keep the immediate-loss wording', () => {
@@ -391,9 +198,7 @@ describe( '<CancellationMainContent />', () => {
 		expect( screen.queryByText( 'Room for all your media.' ) ).not.toBeInTheDocument();
 	} );
 
-	test( 'Atomic items still render regardless of flag', () => {
-		mockedIsEnabled.mockImplementation( () => false );
-
+	test( 'a plan on an Atomic site lists the changes to the site', () => {
 		render(
 			<CancellationMainContent
 				{ ...defaultProps }
@@ -402,6 +207,7 @@ describe( '<CancellationMainContent />', () => {
 			/>
 		);
 
+		expect( screen.getByText( 'We will also make these changes to your site:' ) ).toBeVisible();
 		expect( screen.getByText( 'Set your site to private.' ) ).toBeVisible();
 		expect(
 			screen.getByText( /Remove your installed themes, plugins, and their data/ )
