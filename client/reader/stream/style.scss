@@ -37,6 +37,10 @@ body.is-reader-page .main.reader-stream {
 		.reader__content {
 			min-width: 0;
 		}
+
+		.reader-update-notice__wrapper {
+			max-width: calc( 100% - #{ $stream-sidebar-width } - #{ $stream-column-gap } );
+		}
 	}
 
 	// Posts bring their own space below the header line, but tabs don't.

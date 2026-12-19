@@ -10,24 +10,29 @@ import './style.scss';
 function UpdateNotice( { count = 0, onClick } ) {
 	const translate = useTranslate();
 	const cappedUnreadCount = useSelector( getDocumentHeadCappedUnreadCount );
-	const counterClasses = clsx( 'reader-update-notice', { 'is-active': count > 0 } );
+	const isActive = count > 0;
+	const counterClasses = clsx( 'reader-update-notice', { 'is-active': isActive } );
 
 	return (
-		<button
-			className={ counterClasses }
-			onClick={ ( event ) => {
-				event.preventDefault();
-				onClick?.();
-			} }
-		>
+		<div className="reader-update-notice__wrapper" inert={ ! isActive }>
 			<DocumentHead unreadCount={ count } />
-			<Gridicon icon="arrow-up" size={ 18 } />
-			{ translate( '%s new post', '%s new posts', {
-				args: [ cappedUnreadCount ],
-				count,
-				comment: '%s is the number of new posts. For example: "1" or "40+"',
-			} ) }
-		</button>
+			<button
+				type="button"
+				className={ counterClasses }
+				disabled={ ! isActive }
+				onClick={ ( event ) => {
+					event.currentTarget.blur();
+					onClick?.();
+				} }
+			>
+				<Gridicon icon="arrow-up" size={ 18 } />
+				{ translate( '%s new post', '%s new posts', {
+					args: [ cappedUnreadCount ],
+					count,
+					comment: '%s is the number of new posts. For example: "1" or "40+"',
+				} ) }
+			</button>
+		</div>
 	);
 }
 

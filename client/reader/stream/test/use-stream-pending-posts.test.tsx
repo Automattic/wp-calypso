@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import { getStreamInfiniteQueryKey } from '@automattic/api-queries';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import nock from 'nock';
 import { Provider } from 'react-redux';
@@ -20,6 +20,8 @@ const LIKES_PATH = '/rest/v1.2/read/liked';
 const RECOMMENDATIONS_SITES_PATH = '/rest/v1.2/read/recommendations/sites';
 
 afterEach( () => {
+	vi.useRealTimers();
+	focusManager.setFocused( undefined );
 	nock.cleanAll();
 } );
 
@@ -471,5 +473,61 @@ describe( 'useStreamPendingPosts', () => {
 			} );
 		rerender( { streamKey: 'following' } );
 		expect( result.current.pendingCount ).toBe( 0 );
+	} );
+
+	it( 're-checks for new posts on window focus only after the 1-minute staleTime elapses', async () => {
+		vi.useFakeTimers( { shouldAdvanceTime: true } );
+		nock( BASE )
+			.get( LIKES_PATH )
+			.query( true )
+			.reply( 200, {
+				posts: [ apiPost( 2 ), apiPost( 3 ) ],
+				date_range: { after: null, before: null },
+			} );
+
+		const queryClient = makeQueryClient();
+		const { Wrapper } = makeWrapper( queryClient );
+		const items = [ postKey( 2 ), postKey( 3 ) ];
+		const { result } = renderHook(
+			() => useStreamPendingPosts( { streamKey: 'likes', items, shouldPoll: true } ),
+			{ wrapper: Wrapper }
+		);
+
+		await waitFor( () => expect( nock.pendingMocks() ).toHaveLength( 0 ) );
+		expect( result.current.pendingCount ).toBe( 0 );
+
+		const focusRefetch = nock( BASE )
+			.get( LIKES_PATH )
+			.query( true )
+			.reply( 200, {
+				posts: [ apiPost( 1 ), apiPost( 2 ), apiPost( 3 ) ],
+				date_range: { after: null, before: null },
+			} );
+
+		// While the poll result is still within the 1-minute staleTime, returning
+		// focus to the tab must not send an extra request.
+		await act( async () => {
+			focusManager.setFocused( false );
+			await vi.advanceTimersByTimeAsync( 30_000 );
+			focusManager.setFocused( true );
+		} );
+		expect( queryClient.isFetching() ).toBe( 0 );
+		expect( focusRefetch.isDone() ).toBe( false );
+		expect( result.current.pendingCount ).toBe( 0 );
+
+		// Once more than 1 minute has passed in a background tab, returning focus
+		// immediately polls and surfaces the new post.
+		await act( async () => {
+			focusManager.setFocused( false );
+			await vi.advanceTimersByTimeAsync( 61_000 );
+		} );
+		// Background polling stays paused while hidden.
+		expect( focusRefetch.isDone() ).toBe( false );
+
+		act( () => {
+			focusManager.setFocused( true );
+		} );
+		await waitFor( () => expect( result.current.pendingCount ).toBe( 1 ) );
+		expect( focusRefetch.isDone() ).toBe( true );
 	} );
 } );
