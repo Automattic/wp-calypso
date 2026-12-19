@@ -258,4 +258,10 @@ describe( 'index', () => {
 			} )
 		).toBe( '/setup/site-setup/design-setup?siteSlug=example.wordpress.com' );
 	} );
+
+	test( 'onboarding-with-email sets a Professional Email page title', () => {
+		expect( flows.getFlow( 'onboarding-with-email', false ).pageTitle ).toBe(
+			'Professional Email'
+		);
+	} );
 } );

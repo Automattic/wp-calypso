@@ -126,7 +126,10 @@ export function generateFlows( {
 			destination: getEmailSignupFlowDestination,
 			description:
 				'Copy of the onboarding flow that includes non-skippable domain and email steps; the flow is used by the Professional Email landing page',
-			lastModified: '2026-10-24',
+			lastModified: '2026-12-16',
+			get pageTitle() {
+				return translate( 'Professional Email' );
+			},
 			showRecaptcha: true,
 			providesDependenciesInQuery: [ 'tier', 'billing' ],
 			optionalDependenciesInQuery: [ 'tier', 'billing' ],
