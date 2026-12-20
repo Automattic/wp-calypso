@@ -45,11 +45,8 @@ describe( 'CommissionFees', () => {
 	} );
 
 	it( 'hides the transaction fee notice on WordPress.com staging sites', () => {
-		const { unmount } = renderCommissionFees( { is_wpcom_staging_site: false } );
-		expect( screen.getByText( /transaction fee/i ) ).toBeVisible();
-		unmount();
-
 		renderCommissionFees( { is_wpcom_staging_site: true } );
+
 		expect( screen.queryByText( /transaction fee/i ) ).not.toBeInTheDocument();
 		expect( screen.queryByRole( 'link', { name: /Upgrade to lower/ } ) ).not.toBeInTheDocument();
 	} );

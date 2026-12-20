@@ -30,11 +30,7 @@ const CommissionFees = ( {
 	const isAtomicSite = useSelector( ( state ) => isSiteAutomatedTransfer( state, site?.ID ) );
 	const isWpcomStaging = useSelector( ( state ) => isSiteWpcomStaging( state, site?.ID ?? null ) );
 
-	if ( commission === null ) {
-		return null;
-	}
-
-	if ( isWpcomStaging ) {
+	if ( commission === null || isWpcomStaging ) {
 		return null;
 	}
 
