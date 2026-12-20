@@ -1,6 +1,8 @@
-import { Tooltip, __experimentalHeading as Heading } from '@wordpress/components';
+import { __experimentalHeading as Heading } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useLayoutEffect, useRef, useState } from 'react';
+import { Infotip } from '../../../../components/infotip';
 import { severityFor } from '../../utils/score-severity';
 import type { AmplifyMode } from '@automattic/api-core';
 
@@ -277,15 +279,15 @@ function ScoreCard( {
 			<div className="dashboard-amplify-score-preview__metrics">
 				{ perspective.metrics.map( ( metric ) => (
 					<div className="dashboard-amplify-score-preview__metric" key={ metric.label }>
-						{ isExpanded && ! isHidden ? (
-							<Tooltip text={ metric.description } delay={ 200 }>
-								<button type="button" onPointerUp={ ( event ) => event.stopPropagation() }>
-									{ metric.label }
-								</button>
-							</Tooltip>
-						) : (
-							<span>{ metric.label }</span>
-						) }
+						<Stack gap="xs" align="center" render={ <span /> }>
+							{ metric.label }
+							{ isExpanded && ! isHidden && (
+								// Pressing the icon would otherwise also collapse the card.
+								<span onPointerUp={ ( event ) => event.stopPropagation() }>
+									<Infotip>{ metric.description }</Infotip>
+								</span>
+							) }
+						</Stack>
 						<div className="dashboard-amplify-score-preview__bar" aria-hidden="true">
 							<span
 								data-severity={ severityFor( metric.score, metric.max ) }
