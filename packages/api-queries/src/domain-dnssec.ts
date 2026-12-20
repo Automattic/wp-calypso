@@ -8,16 +8,12 @@ export const domainDnssecMutation = ( domain: string ) =>
 	mutationOptions( {
 		meta: { statId: 'domain-dnssec-update' },
 		mutationFn: ( enabled: boolean ) => updateDNSSEC( domain, enabled ),
-		onSuccess: () => {
-			queryClient.invalidateQueries( domainQuery( domain ) );
-		},
+		onSuccess: () => queryClient.invalidateQueries( domainQuery( domain ) ),
 	} );
 
 export const domainCustomDnssecMutation = ( domain: string ) =>
 	mutationOptions( {
 		meta: { statId: 'domain-dnssec-key-set' },
 		mutationFn: ( keys: DNSSECCustomKey[] ) => setCustomDNSSEC( domain, keys ),
-		onSuccess: () => {
-			queryClient.invalidateQueries( domainQuery( domain ) );
-		},
+		onSuccess: () => queryClient.invalidateQueries( domainQuery( domain ) ),
 	} );

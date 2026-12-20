@@ -1,11 +1,13 @@
 /**
  * @vitest-environment jsdom
  */
-import { screen, waitFor, within } from '@testing-library/react';
+import { domainQuery } from '@automattic/api-queries';
+import { useSuspenseQuery } from '@tanstack/react-query';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { DnsSecCustomKeyForm } from '..';
-import { render } from '../../../../../test-utils';
+import { queryClient, render, renderLoaded } from '../../../../../test-utils';
 import type { Domain } from '@automattic/api-core';
 
 const domainName = 'example.com';
@@ -18,11 +20,22 @@ const getDomain = ( customProps: Partial< Domain > = {} ) =>
 		...customProps,
 	} ) as Domain;
 
-function mockDomainRefetch() {
-	nock( 'https://public-api.wordpress.com' )
+function interceptDomain() {
+	return nock( 'https://public-api.wordpress.com' )
 		.get( `/rest/v1.2/domain-details/${ domainName }/` )
-		.query( true )
-		.reply( 200, {} );
+		.query( true );
+}
+
+function domainWithKeys( ...keys: string[] ) {
+	return getDomain( {
+		is_dnssec_enabled: true,
+		dnssec_records: { dnskey: keys.map( ( key ) => `257 3 13 ${ key }` ), ds_data: [] },
+	} );
+}
+
+function DomainKeyForm() {
+	const { data } = useSuspenseQuery( domainQuery( domainName ) );
+	return <DnsSecCustomKeyForm domainName={ domainName } domain={ data } />;
 }
 
 const otherPublicKey =
@@ -39,11 +52,9 @@ const dnskey = ( flags: number, key: string ) => ( {
 } );
 
 function mockSetKeys( cryptokeys: ReturnType< typeof dnskey >[] ) {
-	const request = nock( 'https://public-api.wordpress.com' )
+	return nock( 'https://public-api.wordpress.com' )
 		.put( `/wpcom/v2/domains/dnssec/${ domainName }/`, { data: { cryptokeys } } )
 		.reply( 200, { status: 'success' } );
-	mockDomainRefetch();
-	return request;
 }
 
 async function confirm( user: ReturnType< typeof userEvent.setup >, name: string ) {
@@ -72,26 +83,28 @@ describe( '<DnsSecCustomKeyForm>', () => {
 		expect( emptiedField ).not.toHaveAttribute( 'data-validity-visible' );
 	} );
 
-	test( 'keeps the current keys when adding another one', async () => {
+	test( 'waits for the updated key list before allowing another edit', async () => {
 		const user = userEvent.setup();
-		const request = mockSetKeys( [ dnskey( 257, publicKey ), dnskey( 257, otherPublicKey ) ] );
+		const { promise, resolve } = Promise.withResolvers< void >();
+		interceptDomain().reply( 200, domainWithKeys( publicKey ) );
+		const refresh = interceptDomain().reply( async () => {
+			await promise;
+			return [ 200, domainWithKeys( publicKey, otherPublicKey ) ];
+		} );
+		mockSetKeys( [ dnskey( 257, publicKey ), dnskey( 257, otherPublicKey ) ] );
 
-		render(
-			<DnsSecCustomKeyForm
-				domainName={ domainName }
-				domain={ getDomain( {
-					is_dnssec_enabled: true,
-					dnssec_records: { dnskey: [ `257 3 13 ${ publicKey }` ], ds_data: [] },
-				} ) }
-			/>
-		);
+		await renderLoaded( <DomainKeyForm />, { queryClient } );
+		const remove = screen.getByRole( 'button', { name: 'Remove DNSKEY record 1' } );
 
 		await user.click( screen.getByRole( 'textbox', { name: /public key/i } ) );
 		await user.paste( otherPublicKey );
 		await user.click( screen.getByRole( 'button', { name: 'Add DNSKEY' } ) );
 		await confirm( user, 'Add DNSKEY' );
 
-		await waitFor( () => expect( request.isDone() ).toBe( true ) );
+		await waitFor( () => expect( refresh.isDone() ).toBe( true ) );
+		expect( remove ).toBeDisabled();
+		resolve();
+		expect( await screen.findByRole( 'button', { name: 'Remove DNSKEY record 2' } ) ).toBeEnabled();
 	} );
 
 	test( 'fills in the fields from a pasted DNSKEY record', async () => {
@@ -122,27 +135,40 @@ describe( '<DnsSecCustomKeyForm>', () => {
 		expect( await screen.findByText( /this looks like the digest of a ds record/i ) ).toBeVisible();
 	} );
 
-	test( 'removes one key and keeps the others', async () => {
+	test( 'removes the selected key even if a refresh changes the order', async () => {
 		const user = userEvent.setup();
+		interceptDomain().reply( 200, domainWithKeys( publicKey, otherPublicKey ) );
+		interceptDomain().reply( 200, domainWithKeys( otherPublicKey, publicKey ) );
+		interceptDomain().reply( 200, domainWithKeys( otherPublicKey ) );
 		const request = mockSetKeys( [ dnskey( 257, otherPublicKey ) ] );
 
-		render(
-			<DnsSecCustomKeyForm
-				domainName={ domainName }
-				domain={ getDomain( {
-					is_dnssec_enabled: true,
-					dnssec_records: {
-						dnskey: [ `257 3 13 ${ publicKey }`, `257 3 13 ${ otherPublicKey }` ],
-						ds_data: [],
-					},
-				} ) }
-			/>
-		);
-
+		await renderLoaded( <DomainKeyForm />, { queryClient } );
 		await user.click( screen.getByRole( 'button', { name: 'Remove DNSKEY record 1' } ) );
+		await act( () => queryClient.refetchQueries( domainQuery( domainName ) ) );
+		await waitFor( () =>
+			expect( screen.getByLabelText( 'DNSKEY record 1' ) ).toHaveValue(
+				`257 3 13 ${ otherPublicKey }`
+			)
+		);
 		await confirm( user, 'Remove DNSKEY' );
 
 		await waitFor( () => expect( request.isDone() ).toBe( true ) );
+	} );
+
+	test( 'cancels removal when the selected key disappears during a refresh', async () => {
+		const user = userEvent.setup();
+		interceptDomain().reply( 200, domainWithKeys( publicKey, otherPublicKey ) );
+		interceptDomain().reply( 200, domainWithKeys( otherPublicKey ) );
+
+		await renderLoaded( <DomainKeyForm />, { queryClient } );
+		await user.click( screen.getByRole( 'button', { name: 'Remove DNSKEY record 1' } ) );
+		expect( screen.getByRole( 'dialog' ) ).toBeVisible();
+		await act( () => queryClient.refetchQueries( domainQuery( domainName ) ) );
+
+		await waitFor( () => expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument() );
+		expect( screen.getByRole( 'textbox', { name: 'DNSKEY record 1' } ) ).toHaveValue(
+			`257 3 13 ${ otherPublicKey }`
+		);
 	} );
 
 	test( 'turns DNSSEC off when removing the last key', async () => {
@@ -150,7 +176,6 @@ describe( '<DnsSecCustomKeyForm>', () => {
 		const request = nock( 'https://public-api.wordpress.com' )
 			.delete( `/wpcom/v2/domains/dnssec/${ domainName }/` )
 			.reply( 200, { status: 'success' } );
-		mockDomainRefetch();
 
 		render(
 			<DnsSecCustomKeyForm

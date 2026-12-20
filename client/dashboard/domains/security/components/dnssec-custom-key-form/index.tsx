@@ -83,7 +83,8 @@ const form = {
 	fields: [ 'flags', 'protocol', 'algorithm', 'publicKey' ],
 };
 
-type Confirmation = { action: 'add' } | { action: 'remove'; index: number } | { action: 'reset' };
+type Confirmation =
+	{ action: 'add' } | { action: 'remove'; key: DNSSECCustomKey } | { action: 'reset' };
 
 export function DnsSecCustomKeyForm( { domainName, domain }: DnsSecCustomKeyFormProps ) {
 	const { recordTracksEvent } = useAnalytics();
@@ -258,8 +259,8 @@ export function DnsSecCustomKeyForm( { domainName, domain }: DnsSecCustomKeyForm
 		);
 	};
 
-	const handleRemove = ( index: number ) => {
-		const remainingKeys = readableKeys.filter( ( _key, keyIndex ) => keyIndex !== index );
+	const handleRemove = ( selectedKey: DNSSECCustomKey ) => {
+		const remainingKeys = readableKeys.filter( ( key ) => key !== selectedKey );
 		recordTracksEvent( 'calypso_dashboard_domain_dnssec_custom_key_remove', {
 			domain: domainName,
 			key_count: remainingKeys.length,
@@ -281,7 +282,14 @@ export function DnsSecCustomKeyForm( { domainName, domain }: DnsSecCustomKeyForm
 		resetMutation.mutate( false, { onSettled: () => setConfirming( null ) } );
 	};
 
-	const isRemovingLastKey = confirming?.action === 'remove' && readableKeys.length === 1;
+	const keyToRemove =
+		confirming?.action === 'remove' && hasKeys && canEditKeys
+			? readableKeys.find( ( key ) => isSameKey( key, confirming.key ) )
+			: undefined;
+	if ( confirming?.action === 'remove' && ! keyToRemove ) {
+		setConfirming( null );
+	}
+	const isRemovingLastKey = keyToRemove && readableKeys.length === 1;
 
 	return (
 		<Stack direction="column" gap="lg">
@@ -309,7 +317,9 @@ export function DnsSecCustomKeyForm( { domainName, domain }: DnsSecCustomKeyForm
 									variant="link"
 									isDestructive
 									disabled={ isPending }
-									onClick={ () => setConfirming( { action: 'remove', index } ) }
+									onClick={ () =>
+										setConfirming( { action: 'remove', key: readableKeys[ index ] } )
+									}
 								>
 									{ sprintf(
 										/* translators: %d is the position of the record in a list, starting at 1 */
@@ -396,9 +406,9 @@ export function DnsSecCustomKeyForm( { domainName, domain }: DnsSecCustomKeyForm
 				) }
 			</ConfirmModal>
 			<ConfirmModal
-				isOpen={ confirming?.action === 'remove' }
+				isOpen={ !! keyToRemove }
 				onCancel={ () => setConfirming( null ) }
-				onConfirm={ () => confirming?.action === 'remove' && handleRemove( confirming.index ) }
+				onConfirm={ () => keyToRemove && handleRemove( keyToRemove ) }
 				confirmButtonProps={ {
 					label: __( 'Remove DNSKEY' ),
 					isBusy: isPending,
