@@ -1,0 +1,13 @@
+.dashboard-infotip {
+	display: inline-flex;
+	align-items: center;
+	flex-shrink: 0;
+	border-radius: var( --wpds-border-radius-sm );
+	color: inherit;
+	vertical-align: middle;
+	cursor: var( --wpds-cursor-control );
+}
+
+.dashboard-infotip__popup {
+	max-width: min( 320px, var( --available-width, 100vw ) );
+}
