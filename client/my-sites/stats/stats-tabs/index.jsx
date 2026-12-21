@@ -1,6 +1,5 @@
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import StatTab from './tab';
 
@@ -8,19 +7,6 @@ import './style.scss';
 
 class StatsTabs extends Component {
 	static displayName = 'StatsTabs';
-
-	static propTypes = {
-		children: PropTypes.node,
-		data: PropTypes.array,
-		previousData: PropTypes.array,
-		activeIndex: PropTypes.string,
-		activeKey: PropTypes.string,
-		tabs: PropTypes.array,
-		switchTab: PropTypes.func,
-		selectedTab: PropTypes.string,
-		borderless: PropTypes.bool,
-		aggregate: PropTypes.bool,
-	};
 
 	formatData = ( data, aggregate = false ) => {
 		const { activeIndex, activeKey, tabs } = this.props;

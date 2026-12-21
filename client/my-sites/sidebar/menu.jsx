@@ -8,7 +8,6 @@
 import { isWooExpressPlan, PLAN_ECOMMERCE_TRIAL_MONTHLY } from '@automattic/calypso-products';
 import { isWithinBreakpoint } from '@automattic/viewport';
 import { translate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { useCallback, useRef, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import SidebarCustomIcon from 'calypso/layout/sidebar/custom-icon';
@@ -225,52 +224,6 @@ export const MySitesSidebarUnifiedMenu = ( menuProps ) => {
 			</ExpandableSidebarMenu>
 		</li>
 	);
-};
-
-MySitesSidebarUnifiedMenu.propTypes = {
-	count: PropTypes.number,
-	path: PropTypes.string,
-	slug: PropTypes.string,
-	title: PropTypes.string,
-	icon: PropTypes.string,
-	children: PropTypes.array.isRequired,
-	link: PropTypes.string,
-	selected: PropTypes.bool,
-	sidebarCollapsed: PropTypes.bool,
-	shouldOpenExternalLinksInCurrentTab: PropTypes.bool.isRequired,
-	isUnifiedSiteSidebarVisible: PropTypes.bool,
-	inlineText: PropTypes.string,
-	itemId: PropTypes.string,
-	reassignable: PropTypes.bool,
-	/*
-	Example of children shape:
-	[
-		{
-			"title": "Settings",
-			"url": "https://wp.com",
-			"icon": null,
-			"type": "menu-item"
-		},
-		{
-			"title": "Domains",
-			"url": "https://wp.com",
-			"icon": null,
-			"type": "menu-item"
-		},
-		{
-			"title": "Debug Bar Extender",
-			"url": "https://wp.com",
-			"icon": null,
-			"type": "menu-item"
-		},
-		{
-			"title": "Hosting Configuration",
-			"url": "https://wp.com",
-			"icon": null,
-			"type": "menu-item"
-		}
-	]
-	*/
 };
 
 export default MySitesSidebarUnifiedMenu;

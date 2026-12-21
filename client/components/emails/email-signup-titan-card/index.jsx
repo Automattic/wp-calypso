@@ -3,7 +3,6 @@ import { Button, Card, Gridicon } from '@automattic/components';
 import { Icon, tip } from '@wordpress/icons';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import QueryProductsList from 'calypso/components/data/query-products-list';
@@ -14,20 +13,6 @@ import { getSignupDependencyStore } from 'calypso/state/signup/dependency-store/
 import './style.scss';
 
 class EmailSignupTitanCard extends Component {
-	static propTypes = {
-		addButtonTitle: PropTypes.node.isRequired,
-		buttonStyles: PropTypes.object,
-		email: PropTypes.string,
-		extraClasses: PropTypes.string,
-		hidePrice: PropTypes.bool,
-		onAddButtonClick: PropTypes.func.isRequired,
-		onSkipButtonClick: PropTypes.func.isRequired,
-		product: PropTypes.object,
-		productSlug: PropTypes.string,
-		showChevron: PropTypes.bool,
-		skipButtonTitle: PropTypes.node.isRequired,
-	};
-
 	static defaultProps = {
 		showChevron: false,
 	};

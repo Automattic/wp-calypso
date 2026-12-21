@@ -1,6 +1,5 @@
 import { localize } from 'i18n-calypso';
 import moment from 'moment';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import QuerySiteStats from 'calypso/components/data/query-site-stats';
@@ -15,11 +14,6 @@ import './style.scss';
 
 class PostingActivitySection extends Component {
 	static displayName = 'PostingActivitySection';
-
-	static propTypes = {
-		siteId: PropTypes.number,
-		query: PropTypes.object,
-	};
 
 	getMonthComponents = () => {
 		const { streakData } = this.props;

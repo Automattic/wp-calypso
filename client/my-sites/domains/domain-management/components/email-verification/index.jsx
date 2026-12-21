@@ -1,7 +1,6 @@
 import { Button, Card, Gridicon } from '@automattic/components';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { errorNotice, successNotice } from 'calypso/state/notices/actions';
@@ -9,18 +8,6 @@ import { errorNotice, successNotice } from 'calypso/state/notices/actions';
 import './style.scss';
 
 class EmailVerificationCard extends Component {
-	static propTypes = {
-		changeEmailHref: PropTypes.string,
-		contactEmail: PropTypes.string.isRequired,
-		errorMessage: PropTypes.string.isRequired,
-		headerText: PropTypes.string,
-		verificationExplanation: PropTypes.array.isRequired,
-		resendVerification: PropTypes.func.isRequired,
-		selectedDomainName: PropTypes.string.isRequired,
-		selectedSiteSlug: PropTypes.string.isRequired,
-		compact: PropTypes.bool,
-	};
-
 	state = {
 		submitting: false,
 		emailSent: false,

@@ -1,6 +1,5 @@
 import { Button, Gridicon } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { enhanceWithLocationCounts } from 'calypso/my-sites/google-my-business/utils';
@@ -12,15 +11,6 @@ import { withEnhancers } from 'calypso/state/utils';
 const noop = () => {};
 
 class GoogleMyBusinessSelectLocationButton extends Component {
-	static propTypes = {
-		connectGoogleMyBusinessLocation: PropTypes.func.isRequired,
-		location: PropTypes.object.isRequired,
-		recordTracksEventWithLocationCounts: PropTypes.func.isRequired,
-		siteId: PropTypes.number,
-		translate: PropTypes.func.isRequired,
-		onSelected: PropTypes.func,
-	};
-
 	static defaultProps = {
 		onSelected: noop,
 	};

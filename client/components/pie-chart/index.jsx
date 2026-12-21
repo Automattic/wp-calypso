@@ -2,9 +2,7 @@ import { throttle } from '@wordpress/compose';
 import { select as d3Select, mouse as d3Mouse } from 'd3-selection';
 import { pie as d3Pie, arc as d3Arc } from 'd3-shape';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component, createRef } from 'react';
-import DataType from './data-type';
 import { sortData } from './legend';
 
 import './style.scss';
@@ -36,16 +34,6 @@ function transformData( data, { donut = false, startAngle = -Math.PI, svgSize = 
 }
 
 class PieChart extends Component {
-	static propTypes = {
-		data: PropTypes.arrayOf( DataType ).isRequired,
-		donut: PropTypes.bool,
-		startAngle: PropTypes.number,
-		translate: PropTypes.func.isRequired,
-		title: PropTypes.oneOfType( [ PropTypes.string, PropTypes.func ] ),
-		hasTooltip: PropTypes.bool,
-		svgSize: PropTypes.number,
-	};
-
 	state = {
 		data: null,
 		dataTotal: 0,

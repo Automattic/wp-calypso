@@ -22,7 +22,6 @@
 
 import clsx from 'clsx';
 import { translate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { memo, useCallback, useRef, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import SidebarCustomIcon from 'calypso/layout/sidebar/custom-icon';
@@ -203,39 +202,6 @@ export const MySitesSidebarUnifiedItem = ( {
 			) }
 		</SidebarItem>
 	);
-};
-
-MySitesSidebarUnifiedItem.propTypes = {
-	badge: PropTypes.string,
-	count: PropTypes.number,
-	icon: PropTypes.oneOfType( [ PropTypes.string, PropTypes.element ] ),
-	sectionId: PropTypes.string,
-	slug: PropTypes.string,
-	title: PropTypes.string,
-	showTooltip: PropTypes.bool,
-	url: PropTypes.string,
-	shouldOpenExternalLinksInCurrentTab: PropTypes.bool.isRequired,
-	forceExternalLink: PropTypes.bool,
-	forceShowExternalIcon: PropTypes.bool,
-	forceChevronIcon: PropTypes.bool,
-	trackClickEvent: PropTypes.func,
-	// Optional `signal` from the redesigned `/wpcom/v2/admin-menu` shape.
-	// `null` / undefined = legacy item with no signal data. Type-shape lives
-	// in `client/state/admin-menu/types.ts` (`AdminMenuSignal`).
-	signal: PropTypes.shape( {
-		count: PropTypes.number,
-		numeric_badge: PropTypes.number,
-		badge: PropTypes.string,
-		inline_text: PropTypes.string,
-		inline_icon: PropTypes.string,
-		attention: PropTypes.bool,
-	} ),
-	// Compound itemId from the redesigned endpoint — drives the
-	// `data-wp-admin-sidebar-item-id` attribute the customize mode's
-	// drag-drop reads. Optional; legacy items without it pass through unchanged.
-	itemId: PropTypes.string,
-	// Classifier flag that controls whether customize mode may move this row.
-	reassignable: PropTypes.bool,
 };
 
 export default memo( MySitesSidebarUnifiedItem );

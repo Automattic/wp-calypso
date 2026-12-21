@@ -1,7 +1,6 @@
 import { Card } from '@automattic/components';
 import { formatNumber } from '@automattic/number-formatters';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import QueryWordadsEarnings from 'calypso/components/data/query-wordads-earnings';
@@ -11,11 +10,6 @@ import { getWordAdsEarnings } from 'calypso/state/wordads/earnings/selectors';
 import './earnings.scss';
 
 class WordAdsEarnings extends Component {
-	static propTypes = {
-		siteId: PropTypes.number,
-		earnings: PropTypes.object,
-	};
-
 	checkSize( obj ) {
 		if ( ! obj ) {
 			return 0;

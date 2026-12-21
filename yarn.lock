@@ -2826,7 +2826,7 @@ __metadata:
     "@testing-library/user-event": "npm:^14.6.15"
     "@tsdown/css": "npm:^0.23.10"
     "@typescript/native": "npm:typescript@^7.1.2"
-    "@wordpress/base-styles": "npm:15.2.0"
+    "@wordpress/base-styles": "npm:15.3.1"
     "@wordpress/element": "catalog:"
     "@wordpress/i18n": "catalog:"
     "@wordpress/icons": "catalog:"
@@ -9997,10 +9997,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@wordpress/base-styles@npm:15.2.0":
-  version: 15.2.0
-  resolution: "@wordpress/base-styles@npm:15.2.0"
-  checksum: 10c0/0e091388817cf11e5ac1c732b050dc2fdc2688998624f21637f7c4c10b2f4abc4386d6b5618dc16fe55d401d4cb2edb5f06293409d9c0b2e5c48093aed739054
+"@wordpress/base-styles@npm:15.3.1":
+  version: 15.3.1
+  resolution: "@wordpress/base-styles@npm:15.3.1"
+  checksum: 10c0/0f858f542d084a51091d787ac354c026f45d4720fa2a7a4a8157f311eb49e24568666f09e96466ec3cb677d6320b268a2086230620821d95f466a96cd592709e
   languageName: node
   linkType: hard
 
@@ -11627,7 +11627,7 @@ __metadata:
     webpack: "npm:^5.113.0"
     webpack-cli: "npm:^7.3.3"
     winston: "npm:^3.19.0"
-    ws: "npm:^8.23.2"
+    ws: "npm:^8.23.3"
   languageName: unknown
   linkType: soft
 
@@ -26735,7 +26735,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ws@npm:8.23.2, ws@npm:^8.18.0, ws@npm:^8.18.3, ws@npm:^8.19.0, ws@npm:^8.23.2":
+"ws@npm:8.23.2":
   version: 8.23.2
   resolution: "ws@npm:8.23.2"
   peerDependencies:
@@ -26747,6 +26747,21 @@ __metadata:
     utf-8-validate:
       optional: true
   checksum: 10c0/ed6dbe8af82a68ee3cd4229ad39cd2f292543e179d0625cdb937bcc7aa9ac1978c03379c62656ed1e70c9034ad87daa839b2e2bc835bf3249ec16800addf084e
+  languageName: node
+  linkType: hard
+
+"ws@npm:^8.18.0, ws@npm:^8.18.3, ws@npm:^8.19.0, ws@npm:^8.23.3":
+  version: 8.23.4
+  resolution: "ws@npm:8.23.4"
+  peerDependencies:
+    bufferutil: ^4.0.1
+    utf-8-validate: ">=5.0.2"
+  peerDependenciesMeta:
+    bufferutil:
+      optional: true
+    utf-8-validate:
+      optional: true
+  checksum: 10c0/81233c045521475503b5d7a36d60103bdafbdbb9640ef2c6413e1f11002cc0c88271ddfe0a0df1370e4d8d2021cffeaf25bab16c01eb4b7946f1b1ab0f31b836
   languageName: node
   linkType: hard
 

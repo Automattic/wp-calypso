@@ -1,5 +1,4 @@
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import {
 	PaginationVariant,
@@ -11,20 +10,6 @@ import PaginationPage from './pagination-page';
 import './style.scss';
 
 class Pagination extends Component {
-	static propTypes = {
-		compact: PropTypes.bool,
-		nextLabel: PropTypes.string,
-		page: PropTypes.number.isRequired,
-		pageClick: PropTypes.func.isRequired,
-		perPage: PropTypes.number.isRequired,
-		prevLabel: PropTypes.string,
-		total: PropTypes.number,
-		variant: PropTypes.oneOf( Object.values( PaginationVariant ) ),
-		getPageList: PropTypes.func,
-		paginationLeftIcon: PropTypes.string,
-		paginationRightIcon: PropTypes.string,
-	};
-
 	static defaultProps = {
 		variant: PaginationVariant.outlined,
 		paginationLeftIcon: PaginationLeftDefaultIcon,

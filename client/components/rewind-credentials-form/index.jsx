@@ -5,7 +5,6 @@ import { Button, FormInputValidation, FormLabel, Gridicon } from '@automattic/co
 import { isEmpty } from '@automattic/js-utils';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import QuerySiteCredentials from 'calypso/components/data/query-site-credentials';
@@ -23,16 +22,6 @@ import { getSiteSlug } from 'calypso/state/sites/selectors';
 import './style.scss';
 
 export class RewindCredentialsForm extends Component {
-	static propTypes = {
-		role: PropTypes.string.isRequired,
-		siteId: PropTypes.number,
-		onComplete: PropTypes.func,
-		siteUrl: PropTypes.string,
-		labels: PropTypes.object,
-		requirePath: PropTypes.bool,
-		showNotices: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		labels: {},
 		requirePath: false,

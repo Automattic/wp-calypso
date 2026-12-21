@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { useEffect } from 'react';
 import { useDispatch } from 'react-redux';
 import { requestSiteKeyrings } from 'calypso/state/site-keyrings/actions';
@@ -17,9 +16,5 @@ function QuerySiteKeyrings( { siteId } ) {
 	}, [ siteId ] );
 	return null;
 }
-
-QuerySiteKeyrings.propTypes = {
-	siteId: PropTypes.number,
-};
 
 export default QuerySiteKeyrings;

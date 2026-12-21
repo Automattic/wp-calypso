@@ -1,7 +1,6 @@
 import { ScreenReaderText, Gridicon } from '@automattic/components';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { createRef, Children, Component } from 'react';
 import { hasTouch } from 'calypso/lib/touch-detect';
 
@@ -10,12 +9,6 @@ const noop = () => {};
 import './style.scss';
 
 class SortableList extends Component {
-	static propTypes = {
-		direction: PropTypes.oneOf( [ 'horizontal', 'vertical' ] ),
-		allowDrag: PropTypes.bool,
-		onChange: PropTypes.func,
-	};
-
 	static defaultProps = {
 		direction: 'horizontal',
 		allowDrag: true,

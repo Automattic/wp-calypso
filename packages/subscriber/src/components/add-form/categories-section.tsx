@@ -1,8 +1,14 @@
 import { recordTracksEvent } from '@automattic/calypso-analytics';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { newsletterAdminUrl } from '@automattic/newsletter-urls';
-import { Button, Popover, ToggleControl, FormTokenField } from '@wordpress/components';
-import { createInterpolateElement, useRef, useState } from '@wordpress/element';
+import {
+	__experimentalDropdownContentWrapper as DropdownContentWrapper,
+	Button,
+	Dropdown,
+	ToggleControl,
+	FormTokenField,
+} from '@wordpress/components';
+import { createInterpolateElement, useState } from '@wordpress/element';
 import { info } from '@wordpress/icons';
 import { useI18n } from '@wordpress/react-i18n';
 import type { ComponentProps } from 'react';
@@ -28,8 +34,6 @@ export const CategoriesSection: React.FC< Props > = ( {
 } ) => {
 	const { __ } = useI18n();
 	const [ showCategories, setShowCategories ] = useState( false );
-	const [ showInfoPopover, setShowInfoPopover ] = useState( false );
-	const infoButtonRef = useRef< HTMLButtonElement >( null );
 
 	const handleCategoryChange = ( tokens: Tokens ) => {
 		// Filter out any invalid category names.
@@ -85,38 +89,34 @@ export const CategoriesSection: React.FC< Props > = ( {
 								}
 							) }
 						</p>
-						<Button
-							icon={ info }
-							onClick={ () => setShowInfoPopover( ! showInfoPopover ) }
-							ref={ infoButtonRef }
+						<Dropdown
+							popoverProps={ { placement: 'left', offset: 0, noArrow: false } }
+							renderToggle={ ( { isOpen, onToggle } ) => (
+								<Button icon={ info } aria-expanded={ isOpen } onClick={ onToggle } />
+							) }
+							renderContent={ () => (
+								<DropdownContentWrapper paddingSize="none">
+									<div className="categories-info-popover">
+										<p>
+											{ __(
+												'Adding newsletter categories helps you segment your subscribers more effectively.'
+											) }{ ' ' }
+											<a
+												href={ localizeUrl(
+													isWPCOMSite
+														? 'https://wordpress.com/support/newsletter-settings/enable-newsletter-categories/'
+														: 'https://jetpack.com/newsletter/newsletter-categories/'
+												) }
+												target="_blank"
+												rel="noopener noreferrer"
+											>
+												{ __( 'Learn more' ) }
+											</a>
+										</p>
+									</div>
+								</DropdownContentWrapper>
+							) }
 						/>
-						{ showInfoPopover && infoButtonRef.current && (
-							<Popover
-								anchor={ infoButtonRef.current }
-								onClose={ () => setShowInfoPopover( false ) }
-								position="middle left"
-								noArrow={ false }
-							>
-								<div className="categories-info-popover">
-									<p>
-										{ __(
-											'Adding newsletter categories helps you segment your subscribers more effectively.'
-										) }{ ' ' }
-										<a
-											href={ localizeUrl(
-												isWPCOMSite
-													? 'https://wordpress.com/support/newsletter-settings/enable-newsletter-categories/'
-													: 'https://jetpack.com/newsletter/newsletter-categories/'
-											) }
-											target="_blank"
-											rel="noopener noreferrer"
-										>
-											{ __( 'Learn more' ) }
-										</a>
-									</p>
-								</div>
-							</Popover>
-						) }
 					</div>
 				}
 				checked={ showCategories }

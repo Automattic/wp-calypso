@@ -6,7 +6,6 @@ import Search from '@automattic/search';
 import clsx from 'clsx';
 import debugFactory from 'debug';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import AllSites from 'calypso/blocks/all-sites';
@@ -40,39 +39,6 @@ const noop = () => {};
 const debug = debugFactory( 'calypso:site-selector' );
 
 export class SiteSelector extends Component {
-	static propTypes = {
-		isPlaceholder: PropTypes.bool,
-		isJetpackAgencyDashboard: PropTypes.bool,
-		sites: PropTypes.array,
-		siteBasePath: PropTypes.oneOfType( [ PropTypes.string, PropTypes.bool ] ),
-		wpcomSiteBasePath: PropTypes.oneOfType( [ PropTypes.string, PropTypes.bool ] ),
-		showAddNewSite: PropTypes.bool,
-		showAllSites: PropTypes.bool,
-		indicator: PropTypes.bool,
-		autoFocus: PropTypes.bool,
-		onClose: PropTypes.func,
-		selected: PropTypes.oneOfType( [ PropTypes.number, PropTypes.string ] ),
-		hideSelected: PropTypes.bool,
-		filter: PropTypes.func,
-		groups: PropTypes.bool,
-		keepCurrentSection: PropTypes.bool,
-		onKeyDown: PropTypes.func,
-		onSiteSelect: PropTypes.func,
-		searchControl: PropTypes.node,
-		searchDescribedBy: PropTypes.string,
-		searchPlaceholder: PropTypes.string,
-		sitesPlaceholder: PropTypes.node,
-		selectedSite: PropTypes.object,
-		visibleSites: PropTypes.arrayOf( PropTypes.object ),
-		allSitesPath: PropTypes.string,
-		navigateToSite: PropTypes.func.isRequired,
-		showManageSitesButton: PropTypes.bool,
-		showHiddenSites: PropTypes.bool,
-		maxResults: PropTypes.number,
-		hasSiteWithPlugins: PropTypes.bool,
-		showListBottomAdornment: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		sites: {},
 		showManageSitesButton: false,

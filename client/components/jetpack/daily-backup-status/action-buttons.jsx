@@ -1,5 +1,4 @@
 import { useTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { useDispatch, useSelector } from 'react-redux';
 import Button from 'calypso/components/forms/form-button';
 import { backupDownloadPath, backupRestorePath } from 'calypso/my-sites/backup/paths';
@@ -134,14 +133,5 @@ const ActionButtons = ( {
 		) }
 	</>
 );
-
-ActionButtons.propTypes = {
-	rewindId: PropTypes.string,
-	disabled: PropTypes.bool,
-	isMultiSite: PropTypes.bool,
-	hasWarnings: PropTypes.bool,
-	availableActions: PropTypes.arrayOf( PropTypes.string ),
-	onClickClone: PropTypes.func,
-};
 
 export default ActionButtons;

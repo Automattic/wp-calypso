@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Close the popover of a suggestion badge's "Learn more" button when the button is pressed again. It closed and reopened at once.
 - Breaking: Require `@wordpress/components` ^45.1.0, `@wordpress/compose` ^9.4.1, `@wordpress/data` ^11.4.1, `@wordpress/element` ^10.4.1, `@wordpress/i18n` ^7.4.1, `@wordpress/primitives` ^5.4.1, `@wordpress/react-i18n` ^5.4.1 and `@wordpress/ui` ^0.28.0.
 - Show the stroke-drawn `caution` icon on unavailable results and suggestion errors, since `@wordpress/icons` 21 removes `cautionFilled`.
 - Trim hyphens from domain input without a regular expression that slows down on long runs of hyphens.

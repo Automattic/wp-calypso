@@ -326,7 +326,7 @@
 		"@wordpress/a11y": "5.4.1",
 		"@wordpress/api-fetch": "8.4.1",
 		"@wordpress/autop": "5.4.1",
-		"@wordpress/base-styles": "15.2.0",
+		"@wordpress/base-styles": "15.3.1",
 		"@wordpress/blob": "5.4.1",
 		"@wordpress/block-editor": "patch:@wordpress/block-editor@npm%3A20.2.0#~/.yarn/patches/@wordpress-block-editor-npm-20.2.0-45dc6cadb8.patch",
 		"@wordpress/block-library": "12.3.0",

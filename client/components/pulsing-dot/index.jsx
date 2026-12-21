@@ -1,5 +1,4 @@
 import clsx from 'clsx';
-import { number } from 'prop-types';
 import { Component } from 'react';
 
 import './style.scss';
@@ -37,10 +36,6 @@ class PulsingDot extends Component {
 		return <div className={ className } />;
 	}
 }
-
-PulsingDot.propTypes = {
-	delay: number.isRequired,
-};
 
 PulsingDot.defaultProps = {
 	delay: 0,
