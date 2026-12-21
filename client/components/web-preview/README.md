@@ -12,6 +12,7 @@ This component facilitates the display of iframed content. Basic usage is:
 
 ### Props
 
+- `isContentOnly`: Render the preview inline instead of in a modal.
 - `belowToolbar`: Additional elements to display below the toolbar.
 - `disableTabbing`: Prevents tabbing into the iframe.
 - `showPreview`: Display the preview.
@@ -35,11 +36,10 @@ This component facilitates the display of iframed content. Basic usage is:
 - `loadingMessage`: Optional loading message to display during loading.
 - `iframeTitle`: The iframe's title element, used for accessibility purposes.
 - `hasSidebar`: Makes room for a sidebar if desired.
-- `onDeviceUpdate`: Called after user switches device.
-- `isModalWindow`: Flag that differentiates modal window from inline embeds.
+- `onDeviceUpdate`: Called with the device when the preview mounts and when the user switches device. Only works with `isContentOnly`, since the modal uses its own callback.
 - `frontPageMetaDescription`: The site/post description passed to the SeoPreviewPane.
 - `overridePost`: A post object used to override the selected post in the SEO preview.
-- `toolbarComponent`: A customized Toolbar element.
+- `toolbarComponent`: A component to render instead of the default toolbar, e.g. `toolbarComponent={ PreviewToolbar }`.
 - `fetchpriority`: iframe's fetchpriority.
 - `autoHeight`: Set height based on page content. This requires the page to post its dimensions as a message.
 - `isStickyToolbar`: Whether the toolbar is sticky.
