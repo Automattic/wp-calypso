@@ -59,7 +59,7 @@
 		"@automattic/calypso-router": "workspace:^",
 		"@automattic/calypso-typescript-config": "workspace:^",
 		"@automattic/wp-oxc-makepot": "workspace:^",
-		"@types/react": "^19.3.3",
+		"@types/react": "^19.3.4",
 		"@typescript/native": "npm:typescript@^7.1.2",
 		"@wordpress/dependency-extraction-webpack-plugin": "catalog:",
 		"@wordpress/element": "catalog:",
