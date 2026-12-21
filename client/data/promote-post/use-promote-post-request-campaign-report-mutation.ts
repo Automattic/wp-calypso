@@ -17,7 +17,7 @@ export const useRequestCampaignReportMutation = ( onError: () => void ) => {
 		} ) =>
 			await requestDSP< CampaignReportResult >(
 				siteId,
-				`/stats/${ campaignId }/report`,
+				`/stats/${ encodeURIComponent( campaignId ) }/report`,
 				'POST',
 				body,
 				'1.1'

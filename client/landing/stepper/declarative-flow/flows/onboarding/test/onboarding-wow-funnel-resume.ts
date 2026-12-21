@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
 import { resolveSelect } from '@wordpress/data';
 import { vi } from 'vitest';
 import onboarding from '../onboarding';
@@ -9,7 +10,6 @@ const mockFetchPending = vi.fn();
 const mockHasCartItems = vi.fn();
 const mockAdopt = vi.fn();
 const mockGoToCheckout = vi.fn();
-const mockAssign = vi.fn();
 let mockLoggedIn = true;
 
 vi.mock( 'calypso/landing/stepper/utils/wow-funnel-site', () => ( {
@@ -116,13 +116,7 @@ const PENDING = {
 const store = { getState: () => ( {} ) } as never;
 
 function enterAt( pathname: string ) {
-	delete ( window as unknown as { location?: unknown } ).location;
-	( window as unknown as { location: unknown } ).location = {
-		pathname,
-		search: '?wow_funnel=default',
-		href: `http://calypso.localhost:3000${ pathname }?wow_funnel=default`,
-		assign: mockAssign,
-	};
+	window.history.replaceState( null, '', `${ pathname }?wow_funnel=default` );
 }
 
 /**
@@ -131,6 +125,15 @@ function enterAt( pathname: string ) {
  * is on screen. `false` is initialize's contract for "a redirect is under way, do not start the
  * flow".
  */
+beforeEach( () => {
+	vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+} );
+
+afterEach( () => {
+	vi.restoreAllMocks();
+	window.history.replaceState( null, '', '/' );
+} );
+
 describe( 'wow funnel resume', () => {
 	beforeEach( () => {
 		vi.clearAllMocks();
@@ -167,7 +170,9 @@ describe( 'wow funnel resume', () => {
 		mockHasCartItems.mockResolvedValue( false );
 
 		await expect( onboarding.initialize( store ) ).resolves.toBe( false );
-		expect( mockAssign.mock.calls[ 0 ][ 0 ] ).toContain( '/setup/onboarding/plans' );
+		expect( vi.mocked( browserLocation.assign ).mock.calls[ 0 ][ 0 ] ).toContain(
+			'/setup/onboarding/plans'
+		);
 		expect( mockGoToCheckout ).not.toHaveBeenCalled();
 	} );
 
@@ -180,8 +185,12 @@ describe( 'wow funnel resume', () => {
 		mockFetchPending.mockResolvedValue( { ...PENDING, funnelSlug: 'blueprint' } );
 
 		await expect( onboarding.initialize( store ) ).resolves.toBe( false );
-		expect( mockAssign.mock.calls[ 0 ][ 0 ] ).toContain( '/setup/onboarding/wow-funnel-pending' );
-		expect( mockAssign.mock.calls[ 0 ][ 0 ] ).toContain( 'wow_funnel=default' );
+		expect( vi.mocked( browserLocation.assign ).mock.calls[ 0 ][ 0 ] ).toContain(
+			'/setup/onboarding/wow-funnel-pending'
+		);
+		expect( vi.mocked( browserLocation.assign ).mock.calls[ 0 ][ 0 ] ).toContain(
+			'wow_funnel=default'
+		);
 		expect( mockAdopt ).not.toHaveBeenCalled();
 		expect( mockHasCartItems ).not.toHaveBeenCalled();
 		expect( mockGoToCheckout ).not.toHaveBeenCalled();
@@ -192,7 +201,7 @@ describe( 'wow funnel resume', () => {
 
 		await expect( onboarding.initialize( store ) ).resolves.not.toBe( false );
 		expect( mockGoToCheckout ).not.toHaveBeenCalled();
-		expect( mockAssign ).not.toHaveBeenCalled();
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 	} );
 
 	/**
@@ -207,7 +216,7 @@ describe( 'wow funnel resume', () => {
 		await expect( onboarding.initialize( store ) ).resolves.not.toBe( false );
 		expect( mockFetchPending ).not.toHaveBeenCalled();
 		expect( mockGoToCheckout ).not.toHaveBeenCalled();
-		expect( mockAssign ).not.toHaveBeenCalled();
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 	} );
 
 	/**
@@ -220,7 +229,7 @@ describe( 'wow funnel resume', () => {
 
 		await expect( onboarding.initialize( store ) ).resolves.not.toBe( false );
 		expect( mockFetchPending ).not.toHaveBeenCalled();
-		expect( mockAssign ).not.toHaveBeenCalled();
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 	} );
 
 	/**
@@ -256,13 +265,7 @@ describe( 'preview site owner from a share link', () => {
 
 	beforeEach( () => {
 		vi.clearAllMocks();
-		delete ( window as unknown as { location?: unknown } ).location;
-		( window as unknown as { location: unknown } ).location = {
-			pathname: '/setup/onboarding',
-			search,
-			href: `http://calypso.localhost:3000/setup/onboarding${ search }`,
-			assign: mockAssign,
-		};
+		window.history.replaceState( null, '', `/setup/onboarding${ search }` );
 	} );
 
 	it.each( [
@@ -283,7 +286,7 @@ describe( 'preview site owner from a share link', () => {
 
 		const steps = await onboarding.initialize( store );
 
-		expect( mockAssign.mock.calls[ 0 ]?.[ 0 ] ).toBe( redirect );
+		expect( vi.mocked( browserLocation.assign ).mock.calls[ 0 ]?.[ 0 ] ).toBe( redirect );
 		expect( steps === false ).toBe( Boolean( redirect ) );
 	} );
 } );

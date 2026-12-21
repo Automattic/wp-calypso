@@ -1,9 +1,6 @@
 import { AreaChart, type SeriesData } from '@automattic/charts';
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useIntlLocale } from '../../../../app/locale';
 import { Card, CardBody, CardHeader } from '../../../../components/card';
 import { Text } from '../../../../components/text';
@@ -74,8 +71,8 @@ export default function ChartSlot( {
 	return (
 		<Card>
 			<CardHeader>
-				<HStack wrap spacing={ 4 } justify="space-between" alignment="flex-start">
-					<VStack spacing={ 2 } alignment="flex-start">
+				<Stack gap="lg" align="flex-start" justify="space-between" wrap="wrap">
+					<Stack direction="column" gap="sm" align="flex-start">
 						<Text size="title" weight={ 500 } as="h2">
 							{ __( 'Response time breakdown' ) }
 						</Text>
@@ -87,8 +84,8 @@ export default function ChartSlot( {
 								'Average time spent across the database, WordPress core, plugins, external requests, and cache.'
 							) }
 						</Text>
-					</VStack>
-				</HStack>
+					</Stack>
+				</Stack>
 			</CardHeader>
 			<CardBody>
 				<AreaChart
@@ -108,8 +105,8 @@ export default function ChartSlot( {
 						}
 						const series = Object.values( tooltipData?.datumByKey ?? {} );
 						return (
-							<VStack spacing={ 3 } style={ { padding: '4px 2px', minWidth: 240 } }>
-								<HStack spacing={ 2 } expanded={ false } justify="flex-start">
+							<Stack direction="column" gap="md" style={ { padding: '4px 2px', minWidth: 240 } }>
+								<Stack gap="sm" align="center" justify="flex-start">
 									<Text weight={ 600 }>{ formatTooltipDate( date, locale ) }</Text>
 									<span
 										aria-hidden
@@ -123,13 +120,13 @@ export default function ChartSlot( {
 										} }
 									/>
 									<Text variant="muted">{ formatTooltipTime( date, locale ) }</Text>
-								</HStack>
-								<VStack spacing={ 1 }>
+								</Stack>
+								<Stack direction="column" gap="xs">
 									{ series.map( ( entry ) => {
 										const value = ( entry.datum as { value?: number } ).value ?? 0;
 										return (
-											<HStack key={ entry.key } justify="space-between" spacing={ 3 }>
-												<HStack spacing={ 2 } justify="flex-start" expanded={ false }>
+											<Stack gap="md" align="center" justify="space-between" key={ entry.key }>
+												<Stack gap="sm" align="center" justify="flex-start">
 													<span
 														aria-hidden
 														style={ {
@@ -142,15 +139,15 @@ export default function ChartSlot( {
 														} }
 													/>
 													<Text style={ { whiteSpace: 'nowrap' } }>{ entry.key }</Text>
-												</HStack>
+												</Stack>
 												<Text weight={ 500 } style={ { whiteSpace: 'nowrap' } }>
 													{ formatMsValue( value, locale ) }
 												</Text>
-											</HStack>
+											</Stack>
 										);
 									} ) }
-								</VStack>
-							</VStack>
+								</Stack>
+							</Stack>
 						);
 					} }
 					options={ {

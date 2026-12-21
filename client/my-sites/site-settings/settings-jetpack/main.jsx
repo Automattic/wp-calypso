@@ -1,7 +1,6 @@
 import config from '@automattic/calypso-config';
 import { WPCOM_FEATURES_SCAN_SELF_SERVE } from '@automattic/calypso-products';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { connect, useSelector } from 'react-redux';
 import AdvancedCredentials from 'calypso/components/advanced-credentials';
 import BackupRetentionManagement from 'calypso/components/backup-retention-management';
@@ -17,7 +16,6 @@ import JetpackDevModeNotice from 'calypso/my-sites/site-settings/jetpack-dev-mod
 import SiteSettingsNavigation from 'calypso/my-sites/site-settings/navigation';
 import getCurrentQueryArguments from 'calypso/state/selectors/get-current-query-arguments';
 import isRewindActive from 'calypso/state/selectors/is-rewind-active';
-import isSiteFailedMigrationSource from 'calypso/state/selectors/is-site-failed-migration-source';
 import isSiteWpcomAtomic from 'calypso/state/selectors/is-site-wpcom-atomic';
 import siteHasFeature from 'calypso/state/selectors/site-has-feature';
 import { isJetpackSite } from 'calypso/state/sites/selectors';
@@ -78,13 +76,6 @@ const SiteSettingsJetpack = ( {
 	);
 };
 
-SiteSettingsJetpack.propTypes = {
-	site: PropTypes.object,
-	siteId: PropTypes.number,
-	siteIsJetpack: PropTypes.bool,
-	showCredentials: PropTypes.bool,
-};
-
 export default connect( ( state ) => {
 	const site = getSelectedSite( state );
 	const siteId = getSelectedSiteId( state );
@@ -104,7 +95,6 @@ export default connect( ( state ) => {
 		siteId,
 		siteIsJetpack: isJetpackSite( state, siteId ),
 		showCredentials:
-			isSiteFailedMigrationSource( state, siteId ) ||
 			isRewindActive( state, siteId ) ||
 			siteHasFeature( state, siteId, WPCOM_FEATURES_SCAN_SELF_SERVE ),
 		host,

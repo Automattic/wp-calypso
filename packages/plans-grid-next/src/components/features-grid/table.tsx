@@ -16,6 +16,8 @@ import PlanTagline from './plan-tagline';
 import PreviousFeaturesIncludedTitle from './previous-features-included-title';
 import TopButtons from './top-buttons';
 
+const STICKY_TOP_BUTTONS_GAP = 16;
+
 type TableProps = {
 	currentSitePlanSlug?: string | null;
 	generatedWPComSubdomain: DataResponse< { domain_name: string } >;
@@ -130,7 +132,7 @@ const Table = ( {
 				<StickyContainer
 					stickyClass="is-sticky-top-buttons-row"
 					element="tr"
-					stickyOffset={ stickyRowOffset }
+					stickyOffset={ stickyRowOffset + STICKY_TOP_BUTTONS_GAP }
 					zIndex={ 2 }
 				>
 					{ ( isStuck: boolean ) => (

@@ -76,6 +76,10 @@
 		"depends": [ "gconf2", "gconf-service", "libnotify4", "libxtst6", "libnss3" ],
 		"artifactName": "wordpress.com-linux-deb-${version}.${ext}"
 	},
+	"electronFuses": {
+		"grantFileProtocolExtraPrivileges": false,
+		"resetAdHocDarwinSignature": true
+	},
 	"afterPack": "./bin/after_pack_hook.js",
 	"afterSign": "./bin/after_sign_hook.js"
 }

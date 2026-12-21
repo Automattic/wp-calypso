@@ -58,6 +58,14 @@ export interface UseViewOptions {
 	lockQueryParamFilters?: boolean;
 
 	/**
+	 * Also writes changes to the `queryParamFilterFields` filters back to the URL
+	 * query params, so a filtered list can be bookmarked or shared. A query param
+	 * holds a single value, so a filter on several values is persisted to Calypso
+	 * preferences instead, and its query param is removed.
+	 */
+	syncQueryParamFilters?: boolean;
+
+	/**
 	 * Sanitize the field by removing any invalid or malformed entries and migrating deprecated fields.
 	 */
 	sanitizeFields?: ( fields: View[ 'fields' ] ) => View[ 'fields' ];
@@ -85,6 +93,7 @@ export function useBasePersistentView( {
 	queryParams,
 	queryParamFilterFields = [],
 	lockQueryParamFilters = false,
+	syncQueryParamFilters = false,
 	matches,
 	sanitizeFields,
 	navigate,
@@ -110,13 +119,15 @@ export function useBasePersistentView( {
 
 	// A persisted view only stores `fields` when they differ from the default's,
 	// so screens that adjust the default's fields (e.g. by width) keep doing so.
-	const baseView = useMemo(
-		() =>
-			persistedView && ! ( 'fields' in persistedView )
-				? { ...persistedView, fields: defaultView.fields }
-				: ( persistedView ?? defaultView ),
-		[ persistedView, defaultView ]
-	);
+	const baseView = useMemo( () => {
+		if ( ! persistedView ) {
+			return defaultView;
+		}
+		return withDefaultColumnStyles(
+			'fields' in persistedView ? persistedView : { ...persistedView, fields: defaultView.fields },
+			defaultView
+		);
+	}, [ persistedView, defaultView ] );
 
 	const page = parseInt( queryParams?.page ) || baseView.page || 1;
 	const search = queryParams?.search || baseView.search || '';
@@ -139,7 +150,22 @@ export function useBasePersistentView( {
 		)
 	);
 
-	useEffect( () => {
+	// Changes when a filter's query param is added, removed or changes value.
+	const transientQueryParamFiltersKey = JSON.stringify( [
+		lockQueryParamFilters,
+		transientQueryParamFilterFields.map( ( filterField ) => [
+			filterField,
+			queryParams[ getFilterFieldName( filterField ) ],
+		] ),
+	] );
+
+	// Updated while rendering rather than in an effect, so the list never renders
+	// the new `page` from the URL with the old filters, e.g. after going Back.
+	const [ syncedTransientQueryParamFiltersKey, setSyncedTransientQueryParamFiltersKey ] = useState(
+		transientQueryParamFiltersKey
+	);
+	if ( syncedTransientQueryParamFiltersKey !== transientQueryParamFiltersKey ) {
+		setSyncedTransientQueryParamFiltersKey( transientQueryParamFiltersKey );
 		setTransientFilters(
 			transientQueryParamFilterFields.map( ( filterField ) =>
 				getTransientFilter(
@@ -149,9 +175,7 @@ export function useBasePersistentView( {
 				)
 			)
 		);
-
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [ JSON.stringify( transientQueryParamFilterFields ), lockQueryParamFilters ] );
+	}
 
 	useEffect( () => {
 		if ( ! matches || matches.length === 0 ) {
@@ -196,19 +220,29 @@ export function useBasePersistentView( {
 
 	const updateView = useCallback(
 		( newView: View ) => {
-			const newTransientFilterFields = transientQueryParamFilterFields
-				.filter( ( filterField ) => {
-					const field = getFilterFieldName( filterField );
-					return newView.filters?.some(
-						( filter ) =>
-							filter.field === field &&
-							fastDeepEqual(
-								filter.value,
-								getTransientFilter( filterField, queryParams[ field ], lockQueryParamFilters ).value
-							)
-					);
-				} )
-				.map( getFilterFieldName );
+			const filterQueryParams =
+				syncQueryParamFilters && queryParams
+					? getQueryParamsFromFilters( queryParamFilterFields, newView.filters )
+					: undefined;
+
+			const newTransientFilterFields = filterQueryParams
+				? Object.keys( filterQueryParams ).filter(
+						( field ) => filterQueryParams[ field ] !== undefined
+					)
+				: transientQueryParamFilterFields
+						.filter( ( filterField ) => {
+							const field = getFilterFieldName( filterField );
+							return newView.filters?.some(
+								( filter ) =>
+									filter.field === field &&
+									fastDeepEqual(
+										filter.value,
+										getTransientFilter( filterField, queryParams[ field ], lockQueryParamFilters )
+											.value
+									)
+							);
+						} )
+						.map( getFilterFieldName );
 
 			if ( queryParams ) {
 				const newTransientProperties = {
@@ -216,7 +250,20 @@ export function useBasePersistentView( {
 					search: newView.search,
 				};
 
-				if ( ! fastDeepEqual( newTransientFilterFields, transientFilterFields ) ) {
+				if ( filterQueryParams && haveFilterQueryParamsChanged( queryParams, filterQueryParams ) ) {
+					setTransientFilters(
+						( newView.filters || [] ).filter( ( filter ) =>
+							newTransientFilterFields.includes( filter.field )
+						)
+					);
+					navigate( {
+						search: mergeQueryParamsWithTransientProperties(
+							mergeFilterQueryParams( queryParams, filterQueryParams ),
+							newTransientProperties
+						),
+						replace: true,
+					} );
+				} else if ( ! fastDeepEqual( newTransientFilterFields, transientFilterFields ) ) {
 					setTransientFilters( [] );
 					navigate( {
 						search: mergeQueryParamsWithTransientProperties(
@@ -236,6 +283,17 @@ export function useBasePersistentView( {
 			let viewToPersist = newView;
 			viewToPersist = removeTransientPropertiesFromView( viewToPersist );
 			viewToPersist = removeTransientFiltersFromView( viewToPersist, newTransientFilterFields );
+			viewToPersist = keepPersistedFiltersOverriddenByQueryParams(
+				viewToPersist,
+				baseView,
+				newTransientFilterFields.filter(
+					( field ) =>
+						! filterQueryParams ||
+						! haveFilterQueryParamsChanged( queryParams, {
+							[ field ]: filterQueryParams[ field ],
+						} )
+				)
+			);
 			viewToPersist = removeEmptyFiltersFromView( viewToPersist );
 
 			// Persist view if different from baseView.
@@ -252,7 +310,9 @@ export function useBasePersistentView( {
 			transientProperties,
 			transientFilterFields,
 			transientQueryParamFilterFields,
+			queryParamFilterFields,
 			lockQueryParamFilters,
+			syncQueryParamFilters,
 			navigate,
 			baseView,
 			defaultView,
@@ -260,15 +320,23 @@ export function useBasePersistentView( {
 		]
 	);
 
-	const isViewModified = !! persistedView;
+	// Filters the visitor chose, rather than ones the surrounding page imposes.
+	const hasSyncedQueryParamFilters = syncQueryParamFilters && ! lockQueryParamFilters;
+	const isViewModified =
+		!! persistedView || ( hasSyncedQueryParamFilters && transientFilters.length > 0 );
 
 	const resetView = useCallback( () => {
 		persistView( undefined );
 		navigate( {
-			search: mergeQueryParamsWithTransientProperties( queryParams, { page: 1, search: '' } ),
+			search: mergeQueryParamsWithTransientProperties(
+				hasSyncedQueryParamFilters
+					? clearQueryParamsFromTransientFilters( queryParams, transientFilterFields )
+					: queryParams,
+				{ page: 1, search: '' }
+			),
 			replace: true,
 		} );
-	}, [ persistView, navigate, queryParams ] );
+	}, [ persistView, navigate, queryParams, hasSyncedQueryParamFilters, transientFilterFields ] );
 
 	return { view, updateView, resetView: isViewModified ? resetView : undefined };
 }
@@ -292,6 +360,78 @@ function getTransientFilter(
 	return { field, operator, value, ...lock } as Filter;
 }
 
+/**
+ * The query param value for each field's filter, or `undefined` where the
+ * filter is missing or doesn't fit a single query param.
+ */
+function getQueryParamsFromFilters(
+	filterFields: QueryParamFilterField[],
+	filters: Filter[] = []
+): Record< string, string | number | boolean | undefined > {
+	return Object.fromEntries(
+		filterFields.map( ( filterField ) => {
+			const field = getFilterFieldName( filterField );
+			const filter = filters.find( ( { field: filterFieldName } ) => filterFieldName === field );
+			return [ field, filter && getQueryParamFromFilter( filterField, filter ) ];
+		} )
+	);
+}
+
+function getQueryParamFromFilter(
+	filterField: QueryParamFilterField,
+	{ operator, value }: Filter
+): string | number | boolean | undefined {
+	// `getTransientFilter` reads `true` and `false` as an `is` filter.
+	if ( operator === 'is' && typeof value === 'boolean' ) {
+		return value;
+	}
+	const expectedOperator = typeof filterField === 'string' ? 'isAny' : filterField.operator;
+	if ( operator !== expectedOperator ) {
+		return undefined;
+	}
+	let singleValue: unknown = value;
+	if ( MULTI_SELECTION_OPERATORS.includes( operator ) ) {
+		singleValue = Array.isArray( value ) && value.length === 1 ? value[ 0 ] : undefined;
+	}
+	if ( typeof singleValue === 'number' ) {
+		return singleValue;
+	}
+	if ( typeof singleValue !== 'string' || singleValue === '' ) {
+		return undefined;
+	}
+	// The router quotes a string that reads as a number, e.g. `?site=%22123%22`,
+	// which a route validating it as a number would drop.
+	return String( Number( singleValue ) ) === singleValue ? Number( singleValue ) : singleValue;
+}
+
+function haveFilterQueryParamsChanged(
+	queryParams: Record< string, unknown >,
+	filterQueryParams: Record< string, unknown >
+): boolean {
+	return Object.entries( filterQueryParams ).some(
+		( [ field, value ] ) =>
+			( value === undefined ? undefined : String( value ) ) !==
+			( queryParams[ field ] === undefined ? undefined : String( queryParams[ field ] ) )
+	);
+}
+
+function mergeFilterQueryParams(
+	queryParams: Record< string, unknown >,
+	filterQueryParams: Record< string, unknown >
+) {
+	const newQueryParams = { ...queryParams };
+
+	Object.entries( filterQueryParams ).forEach( ( [ field, value ] ) => {
+		if ( value === undefined ) {
+			delete newQueryParams[ field ];
+		} else {
+			newQueryParams[ field ] = value;
+		}
+	} );
+
+	return newQueryParams;
+}
+
 function removeTransientPropertiesFromView( view: View ): View {
 	const viewToPersist = { ...view };
 
@@ -309,11 +449,39 @@ function removeTransientFiltersFromView( view: View, transientFilterFields: stri
 	};
 }
 
+/**
+ * Keeps the persisted filters on fields whose filter, read from the URL query
+ * params, the visitor left unchanged, so opening a link to a filtered list
+ * doesn't replace the filter they saved.
+ */
+function keepPersistedFiltersOverriddenByQueryParams(
+	view: View,
+	persistedView: View,
+	unchangedTransientFilterFields: string[]
+): View {
+	const persistedFilters = ( persistedView.filters || [] ).filter( ( { field } ) =>
+		unchangedTransientFilterFields.includes( field )
+	);
+	if ( persistedFilters.length === 0 ) {
+		return view;
+	}
+	return { ...view, filters: [ ...persistedFilters, ...( view.filters || [] ) ] };
+}
+
 function removeEmptyFiltersFromView( view: View ): View {
 	if ( ( view.filters || [] ).length === 0 ) {
 		delete view.filters;
 	}
 	return view;
+}
+
+// Users can't change column widths, so they follow the default view's: a persisted
+// copy would keep the widths of the release it was saved in.
+function withDefaultColumnStyles( view: View, defaultView: View ): View {
+	if ( view.type !== 'table' || defaultView.type !== 'table' || ! defaultView.layout?.styles ) {
+		return view;
+	}
+	return { ...view, layout: { ...view.layout, styles: defaultView.layout.styles } };
 }
 
 function removeDefaultFieldsFromView( view: View, defaultView: View ): View {

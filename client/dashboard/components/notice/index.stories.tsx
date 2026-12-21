@@ -1,13 +1,14 @@
 import { Meta, StoryObj } from '@storybook/react';
 import { Link } from '@wordpress/ui';
+import { fn } from 'storybook/test';
 import Notice, { NoticeActionButton, NoticeActionLink } from './index';
 
 const meta: Meta< typeof Notice > = {
 	title: 'client/dashboard/Notice',
 	component: Notice,
 	tags: [ 'autodocs' ],
-	parameters: {
-		actions: { argTypesRegex: '^on.*' },
+	args: {
+		onClose: fn(),
 	},
 };
 
@@ -79,6 +80,5 @@ export const WithoutActions: Story = {
 export const Dismissible: Story = {
 	args: {
 		...defaultArgs,
-		onClose: () => {},
 	},
 };

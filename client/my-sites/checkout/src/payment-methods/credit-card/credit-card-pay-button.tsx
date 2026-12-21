@@ -11,9 +11,8 @@ import { sprintf } from '@wordpress/i18n';
 import { useI18n } from '@wordpress/react-i18n';
 import debugFactory from 'debug';
 import i18n from 'i18n-calypso';
-import { useDispatch } from 'react-redux';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
-import { errorNotice } from 'calypso/state/notices/actions';
+import { useCheckoutNotices } from '../../hooks/use-checkout-host';
 import { useVgsFormSubmit } from '../../hooks/use-vgs-form-submit';
 import { useVgsFormValidation } from '../../hooks/use-vgs-form-validation';
 import { logStashEvent } from '../../lib/analytics';
@@ -25,18 +24,23 @@ import type { ReactNode } from 'react';
 
 const debug = debugFactory( 'calypso:credit-card' );
 
+// The name each card form last took from the contact details.
+const namesFromContactDetails = new WeakMap< CardStoreType, string >();
+
 export default function CreditCardPayButton( {
 	disabled,
 	onClick,
 	store,
 	shouldUseEbanx,
 	submitButtonContent,
+	getCardholderName,
 }: {
 	disabled?: boolean;
 	onClick?: ProcessPayment;
 	store: CardStoreType;
 	shouldUseEbanx?: boolean;
 	submitButtonContent: ReactNode;
+	getCardholderName?: () => string;
 } ) {
 	const { __ } = useI18n();
 	const { stripeConfiguration, stripe } = useStripe();
@@ -56,7 +60,7 @@ export default function CreditCardPayButton( {
 	const cardNumberElement = elements?.getElement( CardNumberElement ) ?? undefined;
 
 	const [ displayFieldsError, setDisplayFieldsError ] = useState( '' );
-	const reduxDispatch = useDispatch();
+	const { showNotice } = useCheckoutNotices();
 	useEffect( () => {
 		if ( displayFieldsError ) {
 			// The invalid fields live in the payment step, which may be scrolled
@@ -66,10 +70,10 @@ export default function CreditCardPayButton( {
 			document
 				.getElementById( PAYMENT_METHOD_STEP_ID )
 				?.scrollIntoView?.( { behavior: 'smooth', block: 'start' } );
-			reduxDispatch( errorNotice( displayFieldsError, { ariaLive: 'assertive', role: 'alert' } ) );
+			showNotice( { status: 'error', content: displayFieldsError, isUrgent: true } );
 			setDisplayFieldsError( '' );
 		}
-	}, [ displayFieldsError, reduxDispatch ] );
+	}, [ displayFieldsError, showNotice ] );
 	// This must be typed as optional because it's injected by cloning the
 	// element in CheckoutSubmitButton, but the uncloned element does not have
 	// this prop yet.
@@ -83,6 +87,16 @@ export default function CreditCardPayButton( {
 		<Button
 			disabled={ disabled }
 			onClick={ async () => {
+				if ( getCardholderName ) {
+					// The card takes the contact's name as it is at this Pay, unless the
+					// shopper has typed a name of their own.
+					const value = store.getState().fields.cardholderName?.value ?? '';
+					if ( ! value || value === namesFromContactDetails.get( store ) ) {
+						const contactName = getCardholderName();
+						store.setFieldValue( 'cardholderName', contactName );
+						namesFromContactDetails.set( store, contactName );
+					}
+				}
 				if ( ! isCreditCardFormValid( store, paymentPartner, __, setDisplayFieldsError ) ) {
 					return;
 				}
@@ -110,7 +124,7 @@ export default function CreditCardPayButton( {
 					}
 					onClick( {
 						stripe,
-						name: cardholderName?.value,
+						name: store.getState().fields.cardholderName?.value,
 						stripeConfiguration,
 						cardNumberElement,
 						paymentPartner,

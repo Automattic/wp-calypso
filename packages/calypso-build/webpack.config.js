@@ -5,13 +5,12 @@ const fs = require( 'fs' );
 const path = require( 'path' );
 const process = require( 'process' );
 const DependencyExtractionWebpackPlugin = require( '@wordpress/dependency-extraction-webpack-plugin' );
-const DuplicatePackageCheckerPlugin = require( 'duplicate-package-checker-webpack-plugin' );
 const webpack = require( 'webpack' );
 const FileConfig = require( './webpack/file-loader' );
 const Minify = require( './webpack/minify' );
 const SassConfig = require( './webpack/sass' );
 const TranspileConfig = require( './webpack/transpile' );
-const { cssNameFromFilename, shouldTranspileDependency } = require( './webpack/util' );
+const { cssNameFromFilename } = require( './webpack/util' );
 // const { workerCount } = require( './webpack.common' ); // todo: shard...
 
 /**
@@ -19,7 +18,6 @@ const { cssNameFromFilename, shouldTranspileDependency } = require( './webpack/u
  */
 const isDevelopment = process.env.NODE_ENV !== 'production';
 const cachePath = path.resolve( '.cache' );
-const shouldCheckForDuplicatePackages = ! process.env.DISABLE_DUPLICATE_PACKAGE_CHECK;
 
 /**
  * Return a webpack config object
@@ -102,12 +100,6 @@ function getWebpackConfig(
 					presets,
 					workerCount,
 				} ),
-				TranspileConfig.loader( {
-					cacheDirectory: path.resolve( cachePath, 'babel' ),
-					include: shouldTranspileDependency,
-					presets: [ require.resolve( '@automattic/calypso-babel-config/presets/dependencies' ) ],
-					workerCount,
-				} ),
 				SassConfig.loader( {
 					postCssOptions: {
 						config: postCssConfigPath,
@@ -140,7 +132,6 @@ function getWebpackConfig(
 				filename: cssFilename,
 				minify: ! isDevelopment,
 			} ),
-			...( shouldCheckForDuplicatePackages ? [ new DuplicatePackageCheckerPlugin() ] : [] ),
 			...( env.WP ? [ new DependencyExtractionWebpackPlugin( { injectPolyfill: true } ) ] : [] ),
 		],
 	};

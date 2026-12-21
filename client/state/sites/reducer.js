@@ -34,6 +34,28 @@ import { plans } from './plans/reducer';
 import { products } from './products/reducer';
 import { sitesSchema, hasAllSitesListSchema } from './schema';
 
+function toHttpUrl( value ) {
+	try {
+		const url = new URL( value );
+		return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : '';
+	} catch {
+		return '';
+	}
+}
+
+// See withSafeAdminUrl() in @automattic/api-core for why.
+function withSafeAdminUrl( site ) {
+	const adminUrl = site.options?.admin_url;
+	if ( ! adminUrl ) {
+		return site;
+	}
+	const safeAdminUrl = toHttpUrl( adminUrl );
+	if ( safeAdminUrl === adminUrl ) {
+		return site;
+	}
+	return { ...site, options: { ...site.options, admin_url: safeAdminUrl } };
+}
+
 /**
  * Tracks all known site objects, indexed by site ID.
  * @param  {Object} state  Current state
@@ -75,7 +97,7 @@ export const items = withSchemaValidation( sitesSchema, ( state = null, action )
 
 			const initialNextState = SITES_RECEIVE === action.type ? {} : state;
 
-			return ( sites ?? [] ).reduce( ( memo, site ) => {
+			return ( sites ?? [] ).map( withSafeAdminUrl ).reduce( ( memo, site ) => {
 				// Bypass if site object hasn't changed
 				if ( isEqual( memo[ site.ID ], site ) ) {
 					return memo;

@@ -52,4 +52,20 @@ describe( '<VisibilityCard>', () => {
 
 		expect( writeText ).toHaveBeenCalledWith( shareUrl );
 	} );
+
+	test( 'copies the share link without following the card’s link', async () => {
+		mockPreview();
+		const user = userEvent.setup();
+
+		const { router, recordTracksEvent } = render( <VisibilityCard site={ preview } /> );
+		const pathname = router.state.location.pathname;
+
+		await user.click( await screen.findByRole( 'button', { name: 'Copy share link' } ) );
+
+		expect( router.state.location.pathname ).toBe( pathname );
+		expect( recordTracksEvent ).not.toHaveBeenCalledWith(
+			'calypso_dashboard_overview_card_click',
+			expect.anything()
+		);
+	} );
 } );

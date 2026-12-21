@@ -1,4 +1,8 @@
-import { getSiteBlockingStatus, isSiteMigrationInProgress } from '../site-status';
+import {
+	getSiteBlockingStatus,
+	isSiteMigrationInProgress,
+	shouldShowMigrationOverview,
+} from '../site-status';
 import type { Site } from '@automattic/api-core';
 
 const siteWith = ( site_migration: Partial< Site[ 'site_migration' ] > ) =>
@@ -44,5 +48,29 @@ describe( 'isSiteMigrationInProgress', () => {
 			isSiteMigrationInProgress( siteWith( { migration_status: 'migration-completed-diy' } ) )
 		).toBe( false );
 		expect( isSiteMigrationInProgress( siteWith( {} ) ) ).toBe( false );
+	} );
+} );
+
+describe( 'shouldShowMigrationOverview', () => {
+	test( 'sends a migrating site to the migration overview', () => {
+		expect(
+			shouldShowMigrationOverview( siteWith( { type: 'wordpress', status_v2: 'started' } ) )
+		).toBe( true );
+		expect(
+			shouldShowMigrationOverview( siteWith( { migration_status: 'migration-started-diy' } ) )
+		).toBe( true );
+		expect( shouldShowMigrationOverview( siteWith( {} ) ) ).toBe( false );
+	} );
+
+	test( 'keeps a static site import on its own pages while its copy is delivered', () => {
+		const delivering = siteWith( {
+			type: 'static-import',
+			status_v2: 'started',
+			migration_status: 'migration-started-diy',
+		} );
+
+		expect( shouldShowMigrationOverview( delivering ) ).toBe( false );
+		// Still a migration everywhere else, such as the Sites list's status.
+		expect( isSiteMigrationInProgress( delivering ) ).toBe( true );
 	} );
 } );

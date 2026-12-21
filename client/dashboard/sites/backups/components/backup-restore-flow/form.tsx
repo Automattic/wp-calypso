@@ -1,10 +1,12 @@
+import { getRefusedKnownThreats } from '@automattic/api-core';
 import { siteBackupRestoreInitiateMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import { Button, __experimentalVStack as VStack } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { useCallback, useId, useState } from 'react';
+import { Stack } from '@wordpress/ui';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
 import Notice from '../../../../components/notice';
@@ -13,7 +15,7 @@ import KnownThreatsNotice from '../known-threats-notice';
 import { useRestoreInsteadFocusRef } from '../restore-that-one-instead-link';
 import WooSubscriptionsNotice from './woo-subscriptions-notice';
 import type { RestoreTrackingProps } from './types';
-import type { RestoreConfig, Site } from '@automattic/api-core';
+import type { BackupKnownThreats, RestoreConfig, Site } from '@automattic/api-core';
 import type { Field } from '@wordpress/dataviews';
 
 const fields: Field< RestoreConfig >[] = [
@@ -70,7 +72,12 @@ function SiteBackupRestoreForm( {
 } ) {
 	const { mutate: restoreMutation, isPending: isRestoreMutationPending } = useMutation(
 		withSnackbar( siteBackupRestoreInitiateMutation( siteId ), {
-			error: __( 'Failed to initiate restore. Please try again.' ),
+			error: ( error: Error & { error?: string } ) =>
+				error.error === 'threats_not_acknowledged'
+					? __(
+							'This backup is known to contain security threats. Acknowledge them to restore it.'
+						)
+					: __( 'Failed to initiate restore. Please try again.' ),
 		} )
 	);
 
@@ -85,6 +92,14 @@ function SiteBackupRestoreForm( {
 
 	const [ hasKnownThreats, setHasKnownThreats ] = useState( false );
 	const [ acknowledged, setAcknowledged ] = useState( false );
+	const acknowledgementRef = useRef< HTMLInputElement | null >( null );
+	const shouldFocusAcknowledgementRef = useRef( false );
+	const [ refusedCounts, setRefusedCounts ] = useState< {
+		rewindId: string;
+		knownThreats: BackupKnownThreats;
+	} | null >( null );
+	const refusedKnownThreats =
+		refusedCounts?.rewindId === rewindId ? refusedCounts.knownThreats : null;
 	const handleKnownThreatsChange = useCallback( ( value: boolean ) => {
 		setHasKnownThreats( value );
 		if ( ! value ) {
@@ -106,6 +121,7 @@ function SiteBackupRestoreForm( {
 			{
 				timestamp: rewindId,
 				config: formData,
+				acknowledgeThreats: hasKnownThreats && acknowledged,
 			},
 			{
 				onSuccess: ( restoreId ) => {
@@ -114,11 +130,30 @@ function SiteBackupRestoreForm( {
 						known_threats_acknowledged: hasKnownThreats && acknowledged,
 					} );
 				},
+				onError: ( error: Error & { error?: string; data?: { known_threats?: unknown } } ) => {
+					if ( error.error === 'threats_not_acknowledged' ) {
+						setAcknowledged( false );
+						// Shows the checkbox even if the notice's own lookup missed the threats.
+						setRefusedCounts( {
+							rewindId,
+							knownThreats: getRefusedKnownThreats( error.data?.known_threats ),
+						} );
+						shouldFocusAcknowledgementRef.current = true;
+					}
+				},
 			}
 		);
 	};
 
 	const isFormValid = Object.values( formData ).some( ( value ) => value );
+	// The checkbox may mount only once the refusal has rendered.
+	useEffect( () => {
+		if ( shouldFocusAcknowledgementRef.current && acknowledgementRef.current ) {
+			shouldFocusAcknowledgementRef.current = false;
+			acknowledgementRef.current.focus();
+		}
+	} );
+
 	const awaitingAcknowledgement = hasKnownThreats && ! acknowledged;
 	const isRestoreDisabled = ! isFormValid || isRestoreMutationPending || awaitingAcknowledgement;
 	const acknowledgementHintId = useId();
@@ -147,7 +182,7 @@ function SiteBackupRestoreForm( {
 
 	return (
 		<form onSubmit={ handleSubmit }>
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				<p ref={ restorePointRef } tabIndex={ -1 }>
 					{ createInterpolateElement(
 						__( 'Choose what to restore from your <restorePointDate /> backup:' ),
@@ -179,6 +214,8 @@ function SiteBackupRestoreForm( {
 					acknowledged={ acknowledged }
 					onAcknowledgedChange={ setAcknowledged }
 					onKnownThreatsChange={ handleKnownThreatsChange }
+					acknowledgementRef={ acknowledgementRef }
+					refusedKnownThreats={ refusedKnownThreats }
 				/>
 
 				<ButtonStack justify="flex-start">
@@ -199,7 +236,7 @@ function SiteBackupRestoreForm( {
 						</Text>
 					) }
 				</ButtonStack>
-			</VStack>
+			</Stack>
 		</form>
 	);
 }

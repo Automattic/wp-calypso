@@ -403,7 +403,13 @@ function WPCouponLineItem( {
 	);
 }
 
-function EmailMeta( { product, isRenewal }: { product: ResponseCartProduct; isRenewal: boolean } ) {
+export function EmailMeta( {
+	product,
+	isRenewal,
+}: {
+	product: ResponseCartProduct;
+	isRenewal: boolean;
+} ) {
 	const translate = useTranslate();
 
 	if ( isRenewal ) {
@@ -716,7 +722,7 @@ interface ModalCopy {
 	description: string;
 }
 
-function returnModalCopyForProduct(
+export function returnModalCopyForProduct(
 	product: ResponseCartProduct,
 	translate: ReturnType< typeof useTranslate >,
 	hasBundledDomainInCart: boolean,
@@ -989,6 +995,22 @@ function ProductTier( { product }: { product: ResponseCartProduct } ) {
 		);
 	}
 	return null;
+}
+
+/**
+ * Whether a product's sublabel breaks down what its quantity buys (extra
+ * storage, P2 members, extra DIFM pages), which a price alone doesn't say.
+ */
+export function hasQuantityBreakdown( product: ResponseCartProduct ): boolean {
+	if ( isP2Plus( product ) || isTieredVolumeSpaceAddon( product ) ) {
+		return true;
+	}
+	return (
+		isDIFMProduct( product ) &&
+		!! product.quantity &&
+		!! product.price_tier_maximum_units &&
+		product.quantity > product.price_tier_maximum_units
+	);
 }
 
 export function LineItemSublabelAndPrice( {
@@ -1325,7 +1347,7 @@ function getApproximateDifferenceInMonths( dateFrom: Date, dateTo: Date ): numbe
 	);
 }
 
-function LineItemExpiryDates( { product }: { product: ResponseCartProduct } ) {
+export function LineItemExpiryDates( { product }: { product: ResponseCartProduct } ) {
 	const locale = useLocale();
 	const translate = useTranslate();
 
@@ -1457,7 +1479,7 @@ const UpgradeCreditHelpIconLink = () => {
 	);
 };
 
-function hasUpgradeCredit( product: ResponseCartProduct ): boolean {
+export function hasUpgradeCredit( product: ResponseCartProduct ): boolean {
 	return (
 		product.cost_overrides?.some(
 			( override ) => override.override_code === 'recent-plan-proration'
@@ -1465,7 +1487,7 @@ function hasUpgradeCredit( product: ResponseCartProduct ): boolean {
 	);
 }
 
-function UpgradeCreditInformation( { product }: { product: ResponseCartProduct } ) {
+export function UpgradeCreditInformation( { product }: { product: ResponseCartProduct } ) {
 	const translate = useTranslate();
 	const origCost = product.item_original_subtotal_integer;
 	const finalCost = product.item_subtotal_integer;

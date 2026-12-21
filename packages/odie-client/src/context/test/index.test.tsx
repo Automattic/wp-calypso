@@ -149,17 +149,10 @@ describe( 'OdieAssistantProvider – Odie events', () => {
 	} );
 
 	it( "records the chat's own bot, not the one new chats would get", () => {
+		mockOdieBotNameSlug = 'automattic-chat-support_a4a';
 		mockSupportInteraction = { bot_slug: 'wpcom-workflow-support_chat' };
 
-		render(
-			<OdieAssistantProvider
-				newInteractionsBotSlug="wpcom-workflow-support_chat"
-				newLoggedOutInteractionsBotSlug="wpcom-workflow-chat_loggedout"
-				currentUser={ { display_name: 'Me', ID: 20 } }
-			>
-				<EventSender />
-			</OdieAssistantProvider>
-		);
+		renderAndSendEvent();
 
 		expect( recordTracksEvent ).toHaveBeenCalledWith(
 			'calypso_odie_test_event',
@@ -176,84 +169,6 @@ describe( 'OdieAssistantProvider – Odie events', () => {
 			'calypso_odie_test_event',
 			expect.objectContaining( { bot_name_slug: 'wpcom-support-chat' } )
 		);
-	} );
-} );
-
-describe( 'OdieAssistantProvider – bot for new chats', () => {
-	const SlugReader = () => {
-		const { newInteractionsBotSlug } = useOdieAssistantContext();
-		return <span data-testid="slug">{ newInteractionsBotSlug }</span>;
-	};
-
-	const renderFor = (
-		currentUser: { display_name: string; ID?: number; email?: string },
-		sectionName?: string
-	) =>
-		render(
-			<OdieAssistantProvider
-				newInteractionsBotSlug="wpcom-workflow-support_chat"
-				newLoggedOutInteractionsBotSlug="wpcom-workflow-chat_loggedout"
-				currentUser={ currentUser }
-				sectionName={ sectionName }
-			>
-				<SlugReader />
-			</OdieAssistantProvider>
-		);
-
-	const slugInUse = () => screen.getByTestId( 'slug' ).textContent;
-
-	afterEach( () => {
-		mockOdieBotNameSlug = undefined;
-	} );
-
-	it( 'sends a sampled user to the Call an HE bot', () => {
-		renderFor( { display_name: 'Me', ID: 20 } );
-
-		expect( slugInUse() ).toBe( 'wpcom-workflow-support_chat_call_an_he' );
-	} );
-
-	it( 'sends an Automattician to the Call an HE bot', () => {
-		renderFor( { display_name: 'Me', ID: 21, email: 'someone@automattic.com' } );
-
-		expect( slugInUse() ).toBe( 'wpcom-workflow-support_chat_call_an_he' );
-	} );
-
-	it( 'keeps a sampled user on the normal bot on checkout', () => {
-		renderFor( { display_name: 'Me', ID: 20 }, 'checkout' );
-
-		expect( slugInUse() ).toBe( 'wpcom-workflow-support_chat' );
-	} );
-
-	it( 'keeps an Automattician on the normal bot on checkout', () => {
-		renderFor( { display_name: 'Me', ID: 21, email: 'someone@automattic.com' }, 'checkout' );
-
-		expect( slugInUse() ).toBe( 'wpcom-workflow-support_chat' );
-	} );
-
-	it( 'sends a sampled user to the Call an HE bot on any other section', () => {
-		renderFor( { display_name: 'Me', ID: 20 }, 'home' );
-
-		expect( slugInUse() ).toBe( 'wpcom-workflow-support_chat_call_an_he' );
-	} );
-
-	it( 'keeps everyone else on the normal bot', () => {
-		renderFor( { display_name: 'Me', ID: 21, email: 'someone@example.com' } );
-
-		expect( slugInUse() ).toBe( 'wpcom-workflow-support_chat' );
-	} );
-
-	it( 'keeps a logged-out user on the normal bot', () => {
-		renderFor( { display_name: 'Me' } );
-
-		expect( slugInUse() ).toBe( 'wpcom-workflow-support_chat' );
-	} );
-
-	it( 'leaves a bot the Help Center chose alone, even for a sampled user', () => {
-		mockOdieBotNameSlug = 'automattic-chat-support_a4a';
-
-		renderFor( { display_name: 'Me', ID: 20 } );
-
-		expect( slugInUse() ).toBe( 'automattic-chat-support_a4a' );
 	} );
 } );
 

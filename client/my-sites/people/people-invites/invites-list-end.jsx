@@ -1,5 +1,4 @@
 import { useTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Fragment, useEffect, useRef } from 'react';
 import { useDispatch } from 'react-redux';
 import ListEnd from 'calypso/components/list-end';
@@ -39,10 +38,5 @@ function InvitesListEnd( { shown, found } ) {
 		</Fragment>
 	);
 }
-
-InvitesListEnd.propTypes = {
-	shown: PropTypes.number,
-	found: PropTypes.number,
-};
 
 export default InvitesListEnd;

@@ -15,6 +15,7 @@ import { translate } from 'i18n-calypso';
 import moment from 'moment';
 import { dashboardLink, wpcomLink } from 'calypso/dashboard/utils/link';
 import { domainAvailability } from 'calypso/lib/domains/constants';
+import { hasNonAsciiCharacters } from 'calypso/lib/domains/has-non-ascii-characters';
 import SetAsPrimaryLink from 'calypso/my-sites/domains/domain-management/settings/set-as-primary/link';
 import {
 	domainAddNew,
@@ -460,6 +461,11 @@ function getAvailabilityNotice(
 
 		case domainAvailability.INVALID_TLD:
 		case domainAvailability.INVALID:
+			if ( hasNonAsciiCharacters( domain ) ) {
+				message = translate( "Internationalized domain names aren't supported." );
+				break;
+			}
+
 			message = translate( 'Sorry, %(domain)s does not appear to be a valid domain name.', {
 				args: { domain: domain },
 			} );
@@ -587,6 +593,18 @@ function getAvailabilityNotice(
 		case domainAvailability.SERVER_TRANSFER_PROHIBITED_NOT_TRANSFERRABLE:
 			message = translate(
 				"Sorry, {{strong}}%(domain)s{{/strong}} can't be transferred due to a transfer lock at the registry.",
+				{
+					args: { domain },
+					components: {
+						strong: <strong />,
+					},
+				}
+			);
+			break;
+
+		case domainAvailability.PENDING_DELETE_NOT_TRANSFERRABLE:
+			message = translate(
+				"{{strong}}%(domain)s{{/strong}} is being deleted by its registry, so it can't be transferred or connected. It can be registered again once the registry releases it.",
 				{
 					args: { domain },
 					components: {

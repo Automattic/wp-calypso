@@ -1,10 +1,6 @@
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-	Button,
-	Modal,
-} from '@wordpress/components';
+import { Button, Modal } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { Card, CardBody } from '../../../../components/card';
 import { Text } from '../../../../components/text';
@@ -33,7 +29,7 @@ export default function ScreenshotTimeline( { screenshots }: ScreenshotTimelineP
 	return (
 		<Card>
 			<CardBody style={ { paddingInlineEnd: '0' } }>
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<Text size={ 15 } weight={ 500 } as="h2">
 						{ __( 'Page load timeline' ) }
 					</Text>
@@ -51,11 +47,15 @@ export default function ScreenshotTimeline( { screenshots }: ScreenshotTimelineP
 						</Modal>
 					) }
 					<div style={ { overflowX: 'auto', overflowY: 'hidden' } }>
-						<HStack spacing={ 4 } justify="flex-start">
+						<Stack gap="lg" align="center" justify="flex-start">
 							{ screenshots.map( ( screenshot, index ) => {
 								const timing = `${ ( screenshot.timing / 1000 ).toFixed( 1 ) }s`;
 								return (
-									<VStack
+									<Stack
+										direction="column"
+										gap="sm"
+										align="center"
+										justify="center"
 										style={ {
 											width: '100px',
 											flexShrink: 0,
@@ -63,8 +63,6 @@ export default function ScreenshotTimeline( { screenshots }: ScreenshotTimelineP
 											paddingInlineEnd: index === screenshots.length - 1 ? '16px' : '0',
 										} }
 										key={ index }
-										spacing={ 2 }
-										alignment="center"
 									>
 										<Card>
 											<Button
@@ -100,12 +98,12 @@ export default function ScreenshotTimeline( { screenshots }: ScreenshotTimelineP
 										<Text size="small" variant="muted">
 											{ timing }
 										</Text>
-									</VStack>
+									</Stack>
 								);
 							} ) }
-						</HStack>
+						</Stack>
 					</div>
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

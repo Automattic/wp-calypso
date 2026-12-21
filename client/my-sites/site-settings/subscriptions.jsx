@@ -1,7 +1,6 @@
 import { CompactCard } from '@automattic/components';
 import { ToggleControl } from '@wordpress/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
 import QueryJetpackConnection from 'calypso/components/data/query-jetpack-connection';
 import FormFieldset from 'calypso/components/forms/form-fieldset';
@@ -87,14 +86,6 @@ Subscriptions.defaultProps = {
 	isSavingSettings: false,
 	isRequestingSettings: true,
 	fields: {},
-};
-
-Subscriptions.propTypes = {
-	onSubmitForm: PropTypes.func.isRequired,
-	handleAutosavingToggle: PropTypes.func.isRequired,
-	isSavingSettings: PropTypes.bool,
-	isRequestingSettings: PropTypes.bool,
-	fields: PropTypes.object,
 };
 
 export default connect( ( state ) => {

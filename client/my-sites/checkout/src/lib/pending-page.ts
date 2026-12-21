@@ -1,7 +1,13 @@
 import page from '@automattic/calypso-router';
-import { determineUrlType, isAllowedRedirectUrl, URL_TYPE } from '@automattic/calypso-url';
+import {
+	browserLocation,
+	determineUrlType,
+	isAllowedRedirectUrl,
+	URL_TYPE,
+} from '@automattic/calypso-url';
 import { STUDIO_WEB_HOSTS } from 'calypso/lib/studio/checkout-urls';
 import { SUCCESS, ERROR, FAILURE, PROCESSING, ASYNC_PENDING } from '../types/order-transaction';
+import { CERTIFICATION_SITE_HOSTS } from './certification-site-urls';
 import type { CheckoutReturnUrls } from '../hooks/use-checkout-host';
 import type { OrderTransaction } from '../types/order-transaction';
 import type { Receipt } from '@automattic/api-core';
@@ -158,10 +164,12 @@ export function absoluteRedirectThroughPending(
 	url: string,
 	options: Omit< PendingPageRedirectOptions, 'urlType' >
 ): void {
-	window.location.href = addUrlToPendingPageRedirect( url, {
-		...options,
-		urlType: 'absolute',
-	} );
+	browserLocation.assign(
+		addUrlToPendingPageRedirect( url, {
+			...options,
+			urlType: 'absolute',
+		} )
+	);
 }
 
 /**
@@ -305,6 +313,7 @@ function isRedirectAllowed( url: string, siteSlug: string | undefined ): boolean
 		'agencies.localhost',
 		'my.pressable.com',
 		...STUDIO_WEB_HOSTS,
+		...CERTIFICATION_SITE_HOSTS,
 		...( siteSlug ? [ siteSlug.includes( '::' ) ? siteSlug.split( '::' )[ 0 ] : siteSlug ] : [] ),
 	];
 

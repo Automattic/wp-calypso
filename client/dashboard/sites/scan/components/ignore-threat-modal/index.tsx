@@ -1,13 +1,9 @@
 import { ignoreThreatMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import {
-	Button,
-	__experimentalVStack as VStack,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { Button, __experimentalText as Text } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useEffect } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
@@ -57,7 +53,7 @@ export function IgnoreThreatModal( { items, closeModal, site }: IgnoreThreatModa
 	};
 
 	return (
-		<VStack spacing={ 4 }>
+		<Stack direction="column" gap="lg">
 			<Text variant="muted">{ __( 'Jetpack will be ignoring the following threat:' ) }</Text>
 			<ThreatsDetailCard threats={ [ threat ] } />
 			<ThreatDescription threat={ threat } site={ site } />
@@ -88,6 +84,6 @@ export function IgnoreThreatModal( { items, closeModal, site }: IgnoreThreatModa
 					{ __( 'Ignore threat' ) }
 				</Button>
 			</ButtonStack>
-		</VStack>
+		</Stack>
 	);
 }

@@ -9,9 +9,9 @@ const SVG_HREF_ATTRIBUTES = [
 	[ XLINK_NS, 'href' ],
 ];
 
-function resolve( href ) {
+function resolve( href, base = document.baseURI ) {
 	try {
-		return new URL( href, document.baseURI ).href;
+		return new URL( href, base ).href;
 	} catch {
 		return null;
 	}
@@ -43,6 +43,14 @@ export default function makeContentLinksSafe( post, dom ) {
 				}
 			} );
 			return;
+		}
+
+		const href = link.getAttribute( 'href' )?.trim();
+		if ( post.URL && href && ! href.startsWith( '#' ) ) {
+			const resolved = resolve( href, post.URL );
+			if ( resolved ) {
+				link.setAttribute( 'href', resolved );
+			}
 		}
 
 		// only accept links that are to http or https sites

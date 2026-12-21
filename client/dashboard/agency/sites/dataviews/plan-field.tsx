@@ -1,9 +1,9 @@
 import { TextBlur } from '../../../components/text-blur';
-import { Plan } from '../../../sites/site-fields';
+import { Plan } from '../../../sites/plan/components/plan-field';
 import { getSitePlanDisplayName } from '../../../utils/site-plan';
 import { isSelfHostedJetpackConnected } from '../../../utils/site-types';
-import { isPressableSite } from '../lib';
-import { usePressableSitesPlan } from '../use-pressable-sites-plan';
+import { usePressableSitesPlan } from '../../pressable/hooks/use-pressable-sites-plan';
+import { isPressableSite } from '../utils/sites';
 import type { AgencySite, Site } from '@automattic/api-core';
 import type { Field } from '@wordpress/dataviews';
 import type { ComponentProps, ComponentType } from 'react';

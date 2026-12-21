@@ -5,7 +5,6 @@ import { Button, FormInputValidation, FormLabel, Gridicon } from '@automattic/co
 import { isEmpty } from '@automattic/js-utils';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import QuerySiteCredentials from 'calypso/components/data/query-site-credentials';
@@ -15,7 +14,7 @@ import FormSelect from 'calypso/components/forms/form-select';
 import FormSettingExplanation from 'calypso/components/forms/form-setting-explanation';
 import FormTextInput from 'calypso/components/forms/form-text-input';
 import FormTextArea from 'calypso/components/forms/form-textarea';
-import { deleteCredentials, updateCredentials } from 'calypso/state/jetpack/credentials/actions';
+import { updateCredentials } from 'calypso/state/jetpack/credentials/actions';
 import getJetpackCredentials from 'calypso/state/selectors/get-jetpack-credentials';
 import getJetpackCredentialsUpdateStatus from 'calypso/state/selectors/get-jetpack-credentials-update-status';
 import { getSiteSlug } from 'calypso/state/sites/selectors';
@@ -23,19 +22,6 @@ import { getSiteSlug } from 'calypso/state/sites/selectors';
 import './style.scss';
 
 export class RewindCredentialsForm extends Component {
-	static propTypes = {
-		role: PropTypes.string.isRequired,
-		siteId: PropTypes.number,
-		allowCancel: PropTypes.bool,
-		allowDelete: PropTypes.bool,
-		onCancel: PropTypes.func,
-		onComplete: PropTypes.func,
-		siteUrl: PropTypes.string,
-		labels: PropTypes.object,
-		requirePath: PropTypes.bool,
-		showNotices: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		labels: {},
 		requirePath: false,
@@ -112,8 +98,6 @@ export class RewindCredentialsForm extends Component {
 			: this.setState( { formErrors: errors } );
 	};
 
-	handleDelete = () => this.props.deleteCredentials( this.props.siteId, this.props.role );
-
 	toggleAdvancedSettings = () =>
 		this.setState( { showAdvancedSettings: ! this.state.showAdvancedSettings } );
 
@@ -139,8 +123,7 @@ export class RewindCredentialsForm extends Component {
 	}
 
 	render() {
-		const { formIsSubmitting, labels, showNotices, onCancel, requirePath, siteId, translate } =
-			this.props;
+		const { formIsSubmitting, labels, showNotices, requirePath, siteId, translate } = this.props;
 		const { showAdvancedSettings, formErrors } = this.state;
 
 		return (
@@ -312,27 +295,6 @@ export class RewindCredentialsForm extends Component {
 					<Button primary disabled={ formIsSubmitting } onClick={ this.handleSubmit }>
 						{ labels.save || translate( 'Save' ) }
 					</Button>
-					{ this.props.allowCancel && (
-						<Button
-							disabled={ formIsSubmitting }
-							onClick={ onCancel }
-							className="rewind-credentials-form__cancel-button"
-						>
-							{ labels.cancel || translate( 'Cancel' ) }
-						</Button>
-					) }
-					{ this.props.allowDelete && (
-						<Button
-							borderless
-							scary
-							disabled={ formIsSubmitting }
-							onClick={ this.handleDelete }
-							className="rewind-credentials-form__delete-button"
-						>
-							<Gridicon icon="trash" size={ 18 } />
-							{ labels.delete || translate( 'Delete' ) }
-						</Button>
-					) }
 				</FormFieldset>
 			</div>
 		);
@@ -345,6 +307,6 @@ const mapStateToProps = ( state, { siteId, role } ) => ( {
 	credentials: getJetpackCredentials( state, siteId, role ),
 } );
 
-export default connect( mapStateToProps, { deleteCredentials, updateCredentials } )(
+export default connect( mapStateToProps, { updateCredentials } )(
 	localize( RewindCredentialsForm )
 );

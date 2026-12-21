@@ -38,7 +38,6 @@ const meta = {
 	argTypes: {
 		size: {
 			control: { type: 'range', min: 24, max: 64, step: 4 },
-			defaultValue: 24,
 		},
 		className: {
 			control: 'text',

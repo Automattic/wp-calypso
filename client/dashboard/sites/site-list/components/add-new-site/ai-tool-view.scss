@@ -1,0 +1,18 @@
+.dashboard-add-new-site-ai-tool {
+	max-width: 100%;
+}
+
+// As wide as the agents' logo badges, so the three titles line up.
+.dashboard-add-new-site-ai-tool__icon {
+	flex: none;
+	width: 32px;
+	fill: currentColor;
+}
+
+// The rows' buttons share a width, so they line up as one column. A minimum, not a fixed width, so a longer
+// translation still fits; 144px fits the longest English label, "Open ChatGPT". Nested to win over the 40px
+// minimum the button's own `has-icon` rule sets.
+.dashboard-add-new-site-ai-tool .dashboard-add-new-site-ai-tool__action.components-button {
+	justify-content: center;
+	min-width: 144px;
+}

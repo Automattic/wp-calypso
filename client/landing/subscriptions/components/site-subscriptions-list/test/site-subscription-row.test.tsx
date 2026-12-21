@@ -11,6 +11,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
+import { MemoryRouter } from 'react-router-dom';
 import { createStore } from 'redux';
 import { vi } from 'vitest';
 import {
@@ -22,6 +23,7 @@ import type { SiteSubscriptionItem } from '@automattic/api-core';
 import type { ReactNode } from 'react';
 
 const mockUnsubscribe = vi.fn();
+const mockSiteSettingsPopover = vi.fn< ( props: Record< string, unknown > ) => null >( () => null );
 
 vi.mock( '@automattic/components', () => ( {
 	ExternalLink: ( { children, ...props }: { children: ReactNode } ) => (
@@ -30,23 +32,25 @@ vi.mock( '@automattic/components', () => ( {
 	TimeSince: () => <span />,
 } ) );
 
-vi.mock( '@automattic/data-stores', () => ( {
-	Reader: {
-		EmailDeliveryFrequency: {
-			Instantly: 'instantly',
+vi.mock( '@automattic/data-stores', async () => {
+	const actual =
+		await vi.importActual< typeof import( '@automattic/data-stores' ) >(
+			'@automattic/data-stores'
+		);
+	return {
+		...actual,
+		SubscriptionManager: {
+			...actual.SubscriptionManager,
+			useIsLoggedIn: () => ( { isLoggedIn: true } ),
+			useSiteDeliveryFrequencyMutation: () => ( { mutate: vi.fn(), isPending: false } ),
+			useSiteEmailMeNewCommentsMutation: () => ( { mutate: vi.fn(), isPending: false } ),
+			useSiteEmailMeNewPostsMutation: () => ( { mutate: vi.fn(), isPending: false } ),
+			useSiteNotifyMeOfNewPostsMutation: () => ( { mutate: vi.fn(), isPending: false } ),
+			useSiteSubscribeMutation: () => ( { mutate: vi.fn(), isPending: false } ),
+			useSiteUnsubscribeMutation: () => ( { mutate: mockUnsubscribe, isPending: false } ),
 		},
-		isValidId: ( id?: number | string | null ) => Number( id ) > 0,
-	},
-	SubscriptionManager: {
-		useIsLoggedIn: () => ( { isLoggedIn: true } ),
-		useSiteDeliveryFrequencyMutation: () => ( { mutate: vi.fn(), isPending: false } ),
-		useSiteEmailMeNewCommentsMutation: () => ( { mutate: vi.fn(), isPending: false } ),
-		useSiteEmailMeNewPostsMutation: () => ( { mutate: vi.fn(), isPending: false } ),
-		useSiteNotifyMeOfNewPostsMutation: () => ( { mutate: vi.fn(), isPending: false } ),
-		useSiteSubscribeMutation: () => ( { mutate: vi.fn(), isPending: false } ),
-		useSiteUnsubscribeMutation: () => ( { mutate: mockUnsubscribe, isPending: false } ),
-	},
-} ) );
+	};
+} );
 
 vi.mock( 'calypso/blocks/site-icon', () =>
 	( ( m ) => ( { ...m, default: m } ) )( {
@@ -83,7 +87,7 @@ vi.mock( 'calypso/state/notices/actions', () => ( {
 } ) );
 
 vi.mock( '../../settings', () => ( {
-	SiteSettingsPopover: () => null,
+	SiteSettingsPopover: ( props: Record< string, unknown > ) => mockSiteSettingsPopover( props ),
 } ) );
 
 const makeQueryClient = () => new QueryClient( { defaultOptions: { queries: { retry: false } } } );
@@ -189,15 +193,21 @@ const makeSiteSubscription = (
 	...overrides,
 } );
 
-const renderRow = ( queryClient: QueryClient, overrides: Partial< SiteSubscriptionItem > = {} ) => {
+const renderRow = (
+	queryClient: QueryClient,
+	overrides: Partial< SiteSubscriptionItem > = {},
+	portal: SubscriptionsPortal = SubscriptionsPortal.Reader
+) => {
 	const store = createStore( ( state = {} ) => state );
 
 	return render(
 		<Provider store={ store }>
 			<QueryClientProvider client={ queryClient }>
-				<SubscriptionManagerContextProvider portal={ SubscriptionsPortal.Reader }>
-					<SiteSubscriptionRow { ...makeSiteSubscription( overrides ) } />
-				</SubscriptionManagerContextProvider>
+				<MemoryRouter>
+					<SubscriptionManagerContextProvider portal={ portal }>
+						<SiteSubscriptionRow { ...makeSiteSubscription( overrides ) } />
+					</SubscriptionManagerContextProvider>
+				</MemoryRouter>
 			</QueryClientProvider>
 		</Provider>
 	);
@@ -263,5 +273,50 @@ describe( 'SiteSubscriptionRow', () => {
 		} );
 
 		expect( screen.getByText( 'Paused' ) ).toBeVisible();
+	} );
+
+	it( 'passes the numeric blogId to SiteSettingsPopover for a connected site', () => {
+		const queryClient = makeQueryClient();
+
+		renderRow( queryClient, { blog_ID: '123' } );
+
+		expect( mockSiteSettingsPopover ).toHaveBeenCalledWith(
+			expect.objectContaining( { blogId: 123 } )
+		);
+	} );
+
+	it.each( [
+		[ 'an RSS feed with null blog_ID', { is_rss: true, blog_ID: null } ],
+		[ 'a disconnected Jetpack site with blog_ID 0', { is_rss: false, blog_ID: 0 } ],
+		[ 'a disconnected Jetpack site with string blog_ID "0"', { is_rss: false, blog_ID: '0' } ],
+		[ 'a subscription with a negative blog_ID', { is_rss: false, blog_ID: -1 } ],
+	] )( 'shows Unavailable and omits blogId for %s', ( _label, overrides ) => {
+		const queryClient = makeQueryClient();
+
+		renderRow( queryClient, {
+			...overrides,
+			delivery_methods: {},
+		} );
+
+		expect( screen.getByText( 'Unavailable' ) ).toBeVisible();
+		expect( screen.queryByText( 'Paused' ) ).not.toBeInTheDocument();
+		expect( mockSiteSettingsPopover ).toHaveBeenCalledWith(
+			expect.objectContaining( { blogId: undefined } )
+		);
+	} );
+
+	it( 'links feed-only rows in the Subscriptions portal to the Reader feed page', () => {
+		const queryClient = makeQueryClient();
+
+		renderRow(
+			queryClient,
+			{ is_rss: false, blog_ID: 0, feed_ID: '456', delivery_methods: {} },
+			SubscriptionsPortal.Subscriptions
+		);
+
+		expect( screen.getByRole( 'link', { name: 'Example Site' } ) ).toHaveAttribute(
+			'href',
+			'/reader/feeds/456'
+		);
 	} );
 } );

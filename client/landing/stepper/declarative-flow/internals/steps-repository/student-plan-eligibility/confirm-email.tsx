@@ -1,3 +1,4 @@
+import { useHasEnTranslation } from '@automattic/i18n-utils';
 import { Step } from '@automattic/onboarding';
 import { sprintf } from '@wordpress/i18n';
 import { useI18n } from '@wordpress/react-i18n';
@@ -22,6 +23,7 @@ type Props = {
 
 const ConfirmEmail = ( { email, onConfirmed, isChecking, checkFailed }: Props ) => {
 	const { __ } = useI18n();
+	const hasEnTranslation = useHasEnTranslation();
 	const dispatch = useDispatch();
 	const isVerified = useSelector( isCurrentUserEmailVerified );
 
@@ -62,13 +64,26 @@ const ConfirmEmail = ( { email, onConfirmed, isChecking, checkFailed }: Props ) 
 	return (
 		<Screen
 			title={ __( 'Confirm your email to get the Student plan' ) }
-			subText={ sprintf(
-				/* translators: %s is the email address of the account. */
-				__(
-					'Open the confirmation link we sent to %s. This page continues on its own once your email is confirmed.'
-				),
-				email
-			) }
+			subText={
+				// Until the new string is translated, other locales keep the previous, translated copy.
+				hasEnTranslation(
+					'Open the confirmation link we sent to %s. We’ll pick up where you left off as soon as you confirm your email.'
+				)
+					? sprintf(
+							/* translators: %s is the email address of the account. */
+							__(
+								'Open the confirmation link we sent to %s. We’ll pick up where you left off as soon as you confirm your email.'
+							),
+							email
+						)
+					: sprintf(
+							/* translators: %s is the email address of the account. */
+							__(
+								'Open the confirmation link we sent to %s. This page continues on its own once your email is confirmed.'
+							),
+							email
+						)
+			}
 		>
 			<UserVerificationChecker />
 			<Step.SecondaryButton

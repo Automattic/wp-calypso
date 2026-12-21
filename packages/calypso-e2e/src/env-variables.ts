@@ -1,5 +1,6 @@
 /* eslint-disable jsdoc/require-jsdoc */
 import crypto from 'crypto';
+import fs from 'fs';
 import path from 'path';
 import { getViewports } from './data-helper';
 import { SupportedEnvVariables, JetpackTarget, AtomicVariation } from './types/env-variables.types';
@@ -53,6 +54,7 @@ class EnvVariables implements SupportedEnvVariables {
 		VIEWPORT_NAME: 'desktop',
 		WOO_BASE_URL: 'https://woocommerce.com',
 		WPCOM_BASE_URL: 'https://wordpress.com',
+		WPCOM_BLOCK_EDITOR_DIST_DIR: '',
 	};
 
 	get VIEWPORT_NAME(): string {
@@ -218,6 +220,28 @@ class EnvVariables implements SupportedEnvVariables {
 		return this.getValidatedUrlEnvVar( 'WPCOM_BASE_URL' );
 	}
 
+	/**
+	 * Returns the absolute path of a wpcom-block-editor build to serve in place of
+	 * widgets.wp.com, or an empty string to load it from widgets.wp.com.
+	 * @example '/agent/test/e2e/.artifacts/wpcom-block-editor'
+	 */
+	get WPCOM_BLOCK_EDITOR_DIST_DIR(): string {
+		const value = process.env.WPCOM_BLOCK_EDITOR_DIST_DIR;
+		if ( ! value ) {
+			return this._defaultEnvVariables.WPCOM_BLOCK_EDITOR_DIST_DIR;
+		}
+
+		// A missing build must stop the run: falling through to widgets.wp.com would
+		// pass a branch on production code.
+		const dir = path.resolve( value );
+		if ( ! fs.statSync( dir, { throwIfNoEntry: false } )?.isDirectory() ) {
+			throw new Error(
+				`Invalid WPCOM_BLOCK_EDITOR_DIST_DIR value: ${ value }.\nYou must provide the directory of a wpcom-block-editor build.`
+			);
+		}
+		return dir;
+	}
+
 	get RUN_ID(): string {
 		const value = process.env.RUN_ID;
 		// Support our Jetpack "mixed" atomic test strategy.
@@ -296,8 +320,6 @@ function getCurrentSpecFile(): string {
 }
 
 // Tests sharing an Atomic site interfere: 4 at once time out on the ecomm-plan site, 2 hold.
-// Playwright < 1.59 can exceed a project's cap while a worker restarts after a failure:
-// https://github.com/microsoft/playwright/pull/39539
 const ATOMIC_SITE_WORKERS = 2;
 
 // A mixed run's worker total: every site's full share, no more.

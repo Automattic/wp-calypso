@@ -1,4 +1,3 @@
-import config from '@automattic/calypso-config';
 import { Button } from '@wordpress/components';
 import clsx from 'clsx';
 import { useTranslate } from 'i18n-calypso';
@@ -11,21 +10,21 @@ import {
 	useEffect,
 	useRef,
 } from 'react';
+import { useChatGPTSettingsCallback } from 'calypso/dashboard/account/social-logins/callback';
 import { useSelector, useDispatch } from 'calypso/state';
 import { recordTracksEvent } from 'calypso/state/analytics/actions/record';
 import { isFormDisabled as isFormDisabledSelector } from 'calypso/state/login/selectors';
-import { getErrorFromHTTPError, postLoginRequest } from 'calypso/state/login/utils';
+import { getErrorFromHTTPError } from 'calypso/state/login/utils';
 import { errorNotice } from 'calypso/state/notices/actions';
+import {
+	exchangeSocialAuthCode,
+	type ExchangeCodeForTokenResponse,
+} from './exchange-social-auth-code';
 import { getRedirectUri, SocialService } from './utils';
 import type { AppState } from 'calypso/types';
 
 import '@automattic/components/styles/wp-button-override.scss';
 import './style.scss';
-
-type ExchangeCodeForTokenResponse = {
-	service: string;
-	access_token: string;
-};
 
 export type SocialLoginButtonProps = {
 	children?: ReactNode;
@@ -34,11 +33,58 @@ export type SocialLoginButtonProps = {
 	icon: ( props: { isDisabled: boolean } ) => ReactNode;
 	responseHandler: ( response: ExchangeCodeForTokenResponse ) => void;
 	onClick?: ( event: MouseEvent< HTMLButtonElement >, redirectUri: string ) => void;
-	socialServiceResponse?: ExchangeCodeForTokenResponse | null;
+	onError?: () => boolean | void;
 	userHasDisconnected?: boolean;
 	isLogin: boolean;
 	overrideRedirectUri?: string;
+	/** Exchange failures whose server message replaces the generic notice. */
+	serverMessageErrorCodes?: readonly string[];
 };
+
+// A ChatGPT code is single use. Kept outside the component so that a remount (the login form
+// coming back after a failed signup, React StrictMode) doesn't exchange it again.
+let lastExchangedChatGPTCode: string | null = null;
+
+// Where a ChatGPT sign-in returns: the login callback, and the signup steps from getRedirectUri.
+const CHATGPT_CALLBACK_PATHS = [
+	/^\/log-in\/chatgpt\/callback(?:\/|$)/,
+	/^\/start\/(?:user|user-social|account)(?:\/|$)/,
+	/^\/setup\/ai-site-builder\/user(?:\/|$)/,
+];
+
+/**
+ * Drops the one-time code, state and error from a ChatGPT callback URL once they are handled, so
+ * a reload shows a clean page instead of exchanging a spent code. Other parameters stay.
+ */
+function scrubChatGPTCallback() {
+	if ( typeof window === 'undefined' ) {
+		return;
+	}
+
+	const { pathname, search, hash } = window.location;
+	const params = new URLSearchParams( search );
+	if (
+		params.get( 'service' ) !== 'chatgpt' ||
+		! CHATGPT_CALLBACK_PATHS.some( ( path ) => path.test( pathname ) )
+	) {
+		return;
+	}
+
+	const callbackParams = [ 'code', 'state', 'error', 'error_description' ];
+	if ( ! callbackParams.some( ( key ) => params.has( key ) ) ) {
+		return;
+	}
+
+	callbackParams.forEach( ( key ) => params.delete( key ) );
+	const query = params.toString();
+	const url = pathname + ( query ? `?${ query }` : '' ) + hash;
+	const historyState = window.history.state;
+	window.history.replaceState(
+		historyState?.path ? { ...historyState, path: url } : historyState,
+		'',
+		url
+	);
+}
 
 // This common component was extracted from ./github.tsx, so check that file's history if you need to.
 export const SocialLoginButton = ( {
@@ -48,22 +94,30 @@ export const SocialLoginButton = ( {
 	icon,
 	responseHandler,
 	onClick,
-	socialServiceResponse,
+	onError,
 	userHasDisconnected,
 	isLogin,
 	overrideRedirectUri,
+	serverMessageErrorCodes,
 }: SocialLoginButtonProps ) => {
 	const translate = useTranslate();
 	const redirectUri = useSelector(
 		( state: AppState ) => overrideRedirectUri || getRedirectUri( service, state, isLogin )
 	);
+	const settingsCallback = useChatGPTSettingsCallback(
+		service === 'chatgpt' && !! overrideRedirectUri
+	);
+	const initialQuery = useSelector( ( state: AppState ) => state.route?.query?.initial );
 	const {
 		code,
 		service: requestService,
 		state: requestState,
-	} = useSelector( ( state: AppState ) => state.route?.query?.initial ) ?? {};
+	} = settingsCallback ? { ...settingsCallback, service: 'chatgpt' } : ( initialQuery ?? {} );
 
 	const authError = useSelector( ( state: AppState ) => {
+		if ( settingsCallback ) {
+			return settingsCallback.error;
+		}
 		const path = state?.route?.path?.current;
 		const { initial, current } = state?.route?.query ?? {};
 		const initialError = initial?.error;
@@ -99,17 +153,11 @@ export const SocialLoginButton = ( {
 
 	const exchangeCodeForToken = useCallback(
 		async ( auth_code: string, auth_state: string ) => {
-			let response;
+			let socialInfo;
 			try {
-				response = await postLoginRequest( 'exchange-social-auth-code', {
-					service,
-					auth_code,
-					state: auth_state,
-					client_id: config( 'wpcom_signup_id' ),
-					client_secret: config( 'wpcom_signup_key' ),
-				} );
+				socialInfo = await exchangeSocialAuthCode( service, auth_code, auth_state );
 			} catch ( httpError ) {
-				const { code: error_code } = getErrorFromHTTPError( httpError as object );
+				const { code: error_code, message } = getErrorFromHTTPError( httpError as object );
 
 				if ( error_code ) {
 					dispatch(
@@ -122,7 +170,20 @@ export const SocialLoginButton = ( {
 					);
 				}
 
-				handleError();
+				if ( onError?.() ) {
+					return;
+				}
+
+				if (
+					error_code &&
+					serverMessageErrorCodes?.includes( error_code ) &&
+					typeof message === 'string' &&
+					message
+				) {
+					dispatch( errorNotice( message ) );
+				} else {
+					handleError();
+				}
 				return;
 			}
 
@@ -133,10 +194,9 @@ export const SocialLoginButton = ( {
 					//starting_point: this.props.startingPoint,
 				} )
 			);
-			const { access_token } = response?.body?.data as ExchangeCodeForTokenResponse;
-			responseHandler( { access_token, service } );
+			responseHandler( socialInfo );
 		},
-		[ dispatch, handleError, service, responseHandler ]
+		[ dispatch, handleError, onError, service, responseHandler, serverMessageErrorCodes ]
 	);
 
 	const stripQueryString = ( url: string ) => {
@@ -144,26 +204,52 @@ export const SocialLoginButton = ( {
 		return urlParts[ 0 ];
 	};
 
-	useEffect( () => {
-		if ( requestService === service && socialServiceResponse?.access_token ) {
-			responseHandler( {
-				access_token: socialServiceResponse.access_token,
-				service,
-			} );
-		}
-	}, [ socialServiceResponse, requestService, service, responseHandler ] );
+	// Read inside the exchange effect without joining its dependencies, so other services keep
+	// exchanging exactly when they did before.
+	const chatGPTCallbackRef = useRef( { authError, onError, handleError } );
+	chatGPTCallbackRef.current = { authError, onError, handleError };
 
 	useEffect( () => {
-		if ( code && requestService === service && ! userHasDisconnected ) {
-			exchangeCodeForToken( code, requestState );
+		if ( ! code || requestService !== service || userHasDisconnected ) {
+			return;
 		}
+
+		// A callback with an error, or without the signed state, is not exchanged at all.
+		if ( service === 'chatgpt' ) {
+			if ( lastExchangedChatGPTCode === code ) {
+				return;
+			}
+			lastExchangedChatGPTCode = code;
+
+			const callback = chatGPTCallbackRef.current;
+			scrubChatGPTCallback();
+
+			if ( callback.authError ) {
+				return;
+			}
+
+			if ( ! requestState ) {
+				if ( ! callback.onError?.() ) {
+					callback.handleError();
+				}
+				return;
+			}
+		}
+
+		exchangeCodeForToken( code, requestState );
 	}, [ code, requestState, requestService, service, userHasDisconnected, exchangeCodeForToken ] );
 
 	useEffect( () => {
 		if ( requestService === service && authError ) {
+			if ( service === 'chatgpt' ) {
+				scrubChatGPTCallback();
+			}
+			if ( onError?.() ) {
+				return;
+			}
 			handleError();
 		}
-	}, [ authError, requestService, service, handleError ] );
+	}, [ authError, requestService, service, handleError, onError ] );
 
 	const handleClick = ( e: MouseEvent< HTMLButtonElement > ) => {
 		errorRef.current = e.currentTarget;
@@ -194,6 +280,7 @@ export const SocialLoginButton = ( {
 					className="a8c-components-wp-button social-buttons__button"
 					disabled={ isDisabled }
 					data-social-service={ service }
+					{ ...( service === 'chatgpt' && { 'data-oai-siwc-button': '' } ) }
 					{ ...eventHandlers }
 					variant="secondary"
 					__next40pxDefaultSize

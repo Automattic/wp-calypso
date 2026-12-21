@@ -24,13 +24,8 @@ export const List = createComponentImplementation(
 			) }
 		>
 			{ props.children.map( ( child ) => (
-				<li
-					key={ typeof child === 'string' ? child : child.id }
-					className="ai-ui-renderer__list-item"
-				>
-					{ typeof child === 'string'
-						? buildChild( child )
-						: buildChild( child.id, child.basePath ) }
+				<li key={ child } className="ai-ui-renderer__list-item">
+					{ buildChild( child ) }
 				</li>
 			) ) }
 		</ul>

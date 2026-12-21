@@ -2,7 +2,6 @@
  * @vitest-environment jsdom
  */
 import { renderHook } from '@testing-library/react';
-import { vi } from 'vitest';
 import usePrepareProductsForCart from '../hooks/use-prepare-products-for-cart';
 import type { SitelessCheckoutType } from '@automattic/wpcom-checkout';
 
@@ -12,30 +11,45 @@ function renderPrepareProducts( {
 	sitelessCheckoutType,
 	source,
 	aiSessionId,
+	skipProducts,
 }: {
 	productAliasFromUrl?: string;
 	purchaseId?: string;
 	sitelessCheckoutType: SitelessCheckoutType;
 	source?: string;
 	aiSessionId?: string;
+	skipProducts?: boolean;
 } ) {
 	return renderHook( () =>
 		usePrepareProductsForCart( {
 			cartKey: 'no-site',
 			productAliasFromUrl,
 			purchaseId,
-			siteSlug: undefined,
 			sitelessCheckoutType,
 			// The siteless route controller always sets this, so the 'wpcom' branch
 			// has to beat the localStorage path.
 			isNoSiteCart: true,
 			source,
 			aiSessionId,
+			skipProducts,
 		} )
 	);
 }
 
 describe( 'usePrepareProductsForCart for WordPress.com siteless checkout', () => {
+	it( 'leaves domain signup preparation to its tab handoff, ignoring legacy storage', () => {
+		window.localStorage.setItem( 'shoppingCart', 'not json' );
+		const { result } = renderPrepareProducts( {
+			sitelessCheckoutType: 'domainonly',
+			skipProducts: true,
+		} );
+		expect( result.current ).toMatchObject( {
+			isLoading: false,
+			error: null,
+			productsForCart: [],
+		} );
+		window.localStorage.removeItem( 'shoppingCart' );
+	} );
 	it( 'builds the cart from the URL slug rather than from localStorage', () => {
 		const { result } = renderPrepareProducts( {
 			productAliasFromUrl: 'personal-bundle',
@@ -88,21 +102,16 @@ describe( 'usePrepareProductsForCart for WordPress.com siteless checkout', () =>
 		expect( result.current.productsForCart[ 0 ].product_slug ).toBe( 'personal-bundle' );
 		expect( result.current.productsForCart[ 0 ].quantity ).toBe( 500 );
 	} );
+} );
 
-	// Without 'wpcom' in `doNotStripProducts`, `useStripProductsFromUrl` rewrites the
-	// URL and the product is lost on reload.
-	it( 'leaves the product in the URL', () => {
-		const replaceState = vi.spyOn( window.history, 'replaceState' );
-		window.history.replaceState( null, '', '/checkout/wpcom/personal-bundle' );
-		replaceState.mockClear();
-
-		renderPrepareProducts( {
+describe( 'usePrepareProductsForCart for gift checkout', () => {
+	it( 'hides the other billing terms', () => {
+		const { result } = renderPrepareProducts( {
 			productAliasFromUrl: 'personal-bundle',
-			sitelessCheckoutType: 'wpcom',
+			sitelessCheckoutType: 'wpcom-gift',
 		} );
 
-		expect( replaceState ).not.toHaveBeenCalled();
-		replaceState.mockRestore();
+		expect( result.current.productsForCart[ 0 ].extra.hideProductVariants ).toBe( true );
 	} );
 } );
 

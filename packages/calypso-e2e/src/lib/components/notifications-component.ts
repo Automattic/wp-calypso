@@ -55,13 +55,30 @@ export class NotificationsComponent {
 	}
 
 	/**
+	 * Marks the open notification's comment as spam.
+	 */
+	async spamNotification(): Promise< void > {
+		await this.removeWithShortcut( 's' );
+	}
+
+	/**
 	 * Trashes the open notification's comment.
-	 *
-	 * Trash lives inside the per-note "Actions" dropdown, whose popover animates
-	 * and can detach mid-interaction. The panel exposes a dedicated `t` shortcut
-	 * for the same action, which is more reliable to drive.
 	 */
 	async trashNotification(): Promise< void > {
-		await this.page.keyboard.press( 't' );
+		await this.removeWithShortcut( 't' );
+	}
+
+	/**
+	 * Presses a shortcut that removes the open notification's comment, and waits for the
+	 * notification to close, which it does once the action succeeds.
+	 *
+	 * Spam and Trash live inside the per-note "Actions" dropdown, whose popover animates
+	 * and can detach mid-interaction. Their shortcuts are more reliable to drive.
+	 *
+	 * @param {string} key The action's shortcut.
+	 */
+	private async removeWithShortcut( key: string ): Promise< void > {
+		await this.page.keyboard.press( key );
+		await this.detailPane.waitFor( { state: 'hidden' } );
 	}
 }

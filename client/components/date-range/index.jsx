@@ -2,8 +2,6 @@ import { Popover } from '@automattic/components';
 import { debounce } from '@wordpress/compose';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import moment from 'moment';
-import PropTypes from 'prop-types';
 import { createRef, Component } from 'react';
 import { withLocalizedMoment } from 'calypso/components/localized-moment';
 import DateRangePicker from './date-range-picker';
@@ -23,43 +21,6 @@ const POPOVER_GUTTER = 16;
 const noop = () => {};
 
 export class DateRange extends Component {
-	static propTypes = {
-		selectedStartDate: PropTypes.oneOfType( [
-			PropTypes.instanceOf( Date ),
-			PropTypes.instanceOf( moment ),
-		] ),
-		selectedEndDate: PropTypes.oneOfType( [
-			PropTypes.instanceOf( Date ),
-			PropTypes.instanceOf( moment ),
-		] ),
-		selectedShortcutId: PropTypes.string,
-		onDateSelect: PropTypes.func,
-		onDateCommit: PropTypes.func,
-		firstSelectableDate: PropTypes.oneOfType( [
-			PropTypes.instanceOf( Date ),
-			PropTypes.instanceOf( moment ),
-		] ),
-		lastSelectableDate: PropTypes.oneOfType( [
-			PropTypes.instanceOf( Date ),
-			PropTypes.instanceOf( moment ),
-		] ),
-		triggerText: PropTypes.func,
-		isCompact: PropTypes.bool,
-		showTriggerClear: PropTypes.bool,
-		renderTrigger: PropTypes.func,
-		renderHeader: PropTypes.func,
-		renderFooter: PropTypes.func,
-		renderInputs: PropTypes.func,
-		displayShortcuts: PropTypes.bool,
-		rootClass: PropTypes.string,
-		useArrowNavigation: PropTypes.bool,
-		overlay: PropTypes.node,
-		customTitle: PropTypes.string,
-		onShortcutClick: PropTypes.func,
-		trackExternalDateChanges: PropTypes.bool,
-		shortcutList: PropTypes.array,
-	};
-
 	static defaultProps = {
 		onDateSelect: noop,
 		onDateCommit: noop,

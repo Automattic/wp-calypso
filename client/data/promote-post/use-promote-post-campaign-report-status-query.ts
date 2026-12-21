@@ -14,7 +14,13 @@ const useCampaignReportStatusQuery = (
 			const results = await requestDSP< {
 				retry: boolean;
 				status: string;
-			} >( siteId, `/stats/${ campaignId }/report/${ reportId }/status`, 'GET', undefined, '1.1' );
+			} >(
+				siteId,
+				`/stats/${ encodeURIComponent( campaignId ) }/report/${ encodeURIComponent( reportId ) }/status`,
+				'GET',
+				undefined,
+				'1.1'
+			);
 			return results;
 		},
 		...queryOptions,

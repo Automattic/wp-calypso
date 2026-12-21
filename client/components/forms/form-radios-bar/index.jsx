@@ -1,6 +1,5 @@
 import { FormLabel } from '@automattic/components';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import FormRadio from 'calypso/components/forms/form-radio';
 import FormRadioWithThumbnail from 'calypso/components/forms/form-radio-with-thumbnail';
 
@@ -34,13 +33,6 @@ const FormRadiosBar = ( { isThumbnail, checked, onChange, items, disabled } ) =>
 			) }
 		</div>
 	);
-};
-
-FormRadiosBar.propTypes = {
-	isThumbnail: PropTypes.bool,
-	checked: PropTypes.string,
-	onChange: PropTypes.func,
-	items: PropTypes.array.isRequired,
 };
 
 export default FormRadiosBar;

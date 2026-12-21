@@ -25,7 +25,18 @@ function mapWpI18nLangToLocaleSlug( locale: Locale = '' ): Locale {
 		return '';
 	}
 
-	const TARGET_LOCALES = [ 'pt_br', 'pt-br', 'zh_tw', 'zh-tw', 'zh_cn', 'zh-cn', 'zh_sg', 'zh-sg' ];
+	const TARGET_LOCALES = [
+		'pt_br',
+		'pt-br',
+		'zh_tw',
+		'zh-tw',
+		'zh_cn',
+		'zh-cn',
+		'zh_sg',
+		'zh-sg',
+		'zh_hk',
+		'zh-hk',
+	];
 	const lowerCaseLocale = locale.toLowerCase();
 	const formattedLocale = TARGET_LOCALES.includes( lowerCaseLocale )
 		? lowerCaseLocale.replace( '_', '-' )

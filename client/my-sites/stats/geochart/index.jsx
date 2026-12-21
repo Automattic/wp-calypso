@@ -1,10 +1,8 @@
-import config from '@automattic/calypso-config';
 import { loadScript } from '@automattic/load-script';
 import { throttle } from '@wordpress/compose';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
 import moment from 'moment';
-import PropTypes from 'prop-types';
 import { createRef, Component } from 'react';
 import { connect } from 'react-redux';
 import QuerySiteStats from 'calypso/components/data/query-site-stats';
@@ -23,23 +21,6 @@ import './style.scss';
 // E.g., https://github.com/themustafaomar/jsvectormap
 
 class StatsGeochart extends Component {
-	static propTypes = {
-		siteId: PropTypes.number,
-		statType: PropTypes.string,
-		query: PropTypes.object,
-		data: PropTypes.array,
-		geoMode: PropTypes.string,
-		kind: PropTypes.string,
-		postId: PropTypes.number,
-		skipQuery: PropTypes.bool,
-		isLoading: PropTypes.bool,
-		numberLabel: PropTypes.string,
-		customHeight: PropTypes.number,
-		isRealTime: PropTypes.bool,
-		minutesLimit: PropTypes.number,
-		currentUserCountryCode: PropTypes.string,
-	};
-
 	static defaultProps = {
 		geoMode: 'country',
 		kind: 'site',
@@ -420,7 +401,6 @@ class StatsGeochart extends Component {
 		if ( window.google && window.google.charts ) {
 			window.google.charts.load( '45', {
 				packages: [ 'geochart' ],
-				mapsApiKey: config( 'google_maps_and_places_api_key' ),
 			} );
 			window.google.charts.setOnLoadCallback( this.drawRegionsMap );
 			clearTimeout( this.timer );

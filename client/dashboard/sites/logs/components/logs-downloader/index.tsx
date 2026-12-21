@@ -5,21 +5,17 @@ import {
 	ServerLogFromEndpoint,
 } from '@automattic/api-core';
 import { TZDate } from '@automattic/ui';
-import {
-	Button,
-	Tooltip,
-	Spinner,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, Spinner } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { download } from '@wordpress/icons';
+import { Tooltip, Stack } from '@wordpress/ui';
 import { format } from 'date-fns';
 import { useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
+import { csvEscape } from '../../../../utils/csv';
 import type { FilterType } from '@automattic/api-core';
 
-import '../../style.scss';
+import './style.scss';
 
 const MAX_LOGS_DOWNLOAD = 10_000;
 const MAX_BATCH_RETRIES = 3;
@@ -46,13 +42,6 @@ type DownloadLogsResult = DownloadLogsSuccess | DownloadLogsError;
 type LogEntry = PHPLogFromEndpoint | ServerLogFromEndpoint;
 
 type ProgressCallback = ( progress: number ) => void;
-
-function csvEscape( value: unknown ): string {
-	const str = value == null ? '' : String( value );
-	const needsQuotes = /[",\n]/.test( str );
-	const escaped = str.replace( /"/g, '""' );
-	return needsQuotes ? `"${ escaped }"` : escaped;
-}
 
 /**
  * Exponential backoff with jitter
@@ -135,7 +124,7 @@ async function downloadSiteLogsOnce( args: {
 
 				if ( rows.length === 0 && batch.length > 0 ) {
 					const headers = Object.keys( batch[ 0 ] ).filter( ( k ) => k !== 'atomic_site_id' );
-					rows.push( headers.join( ',' ) + '\n' );
+					rows.push( headers.map( csvEscape ).join( ',' ) + '\n' );
 				}
 
 				for ( const entry of batch ) {
@@ -262,44 +251,46 @@ export function LogsDownloader( {
 	const label = isDownloading ? __( 'Downloading…' ) : __( 'Download logs' );
 
 	return (
-		<VStack spacing={ 2 }>
-			<HStack spacing={ 2 }>
-				<Tooltip
-					className={ isDownloading ? 'logs-downloader__tooltip' : undefined }
-					text={
-						isDownloading
+		<Stack direction="column" gap="sm">
+			<Stack gap="sm" align="center" justify="space-between">
+				<Tooltip.Root>
+					<Tooltip.Trigger
+						render={
+							<Stack direction="column" gap="sm">
+								{ isDownloading ? (
+									<Spinner
+										style={ {
+											margin: '6px',
+											height: '20px',
+											width: '20px',
+										} }
+									/>
+								) : (
+									<Button
+										aria-label={ label }
+										size="compact"
+										icon={ download }
+										disabled={ isDownloading }
+										onClick={ handleOnClick }
+									/>
+								) }
+							</Stack>
+						}
+					/>
+					<Tooltip.Popup className={ isDownloading ? 'logs-downloader__tooltip' : undefined }>
+						{ isDownloading
 							? sprintf(
 									/* translators: %s: percentage value */
 									__( '%s%% downloaded' ),
 									String( Math.round( progress * 100 ) )
 								)
-							: label
-					}
-				>
-					<VStack>
-						{ isDownloading ? (
-							<Spinner
-								style={ {
-									margin: '6px',
-									height: '20px',
-									width: '20px',
-								} }
-							/>
-						) : (
-							<Button
-								aria-label={ label }
-								size="compact"
-								icon={ download }
-								disabled={ isDownloading }
-								onClick={ handleOnClick }
-							/>
-						) }
-					</VStack>
-				</Tooltip>
+							: label }
+					</Tooltip.Popup>
+				</Tooltip.Root>
 				<div aria-live="polite" className="screen-reader-text">
 					{ isDownloading && `${ Math.round( progress * 100 ) }% downloaded` }
 				</div>
-			</HStack>
-		</VStack>
+			</Stack>
+		</Stack>
 	);
 }

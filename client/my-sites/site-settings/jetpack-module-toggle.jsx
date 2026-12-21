@@ -1,6 +1,5 @@
 import { ToggleControl } from '@wordpress/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import FormSettingExplanation from 'calypso/components/forms/form-setting-explanation';
@@ -19,20 +18,6 @@ class JetpackModuleToggle extends Component {
 		toggleDisabled: false,
 		checked: false,
 		isJetpackSite: false,
-	};
-
-	static propTypes = {
-		siteId: PropTypes.number,
-		moduleSlug: PropTypes.string.isRequired,
-		label: PropTypes.string.isRequired,
-		checked: PropTypes.bool,
-		disabled: PropTypes.bool,
-		toggleDisabled: PropTypes.bool,
-		isJetpackSite: PropTypes.bool,
-		activateModule: PropTypes.func,
-		deactivateModule: PropTypes.func,
-		path: PropTypes.string,
-		onChange: PropTypes.func,
 	};
 
 	handleChange = () => {

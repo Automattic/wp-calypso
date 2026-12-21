@@ -1,16 +1,11 @@
 import autosize from 'autosize';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { createRef, Component } from 'react';
 import FormTextarea from 'calypso/components/forms/form-textarea';
 
 import './style.scss';
 
 export default class TextareaAutosize extends Component {
-	static propTypes = {
-		className: PropTypes.string,
-	};
-
 	textareaRef = createRef();
 
 	componentDidMount() {

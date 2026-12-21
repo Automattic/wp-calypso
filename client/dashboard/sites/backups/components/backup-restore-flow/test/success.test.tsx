@@ -20,7 +20,6 @@ describe( '<SiteBackupRestoreSuccess>', () => {
 		expect( link ).toHaveAttribute( 'target', '_blank' );
 		expect( link ).toHaveAttribute( 'rel', 'noopener noreferrer' );
 
-		link.addEventListener( 'click', ( event ) => event.preventDefault() );
 		await userEvent.click( link );
 		expect( recordTracksEvent ).toHaveBeenCalledWith(
 			'calypso_dashboard_backups_restore_view_website'

@@ -4,12 +4,9 @@ import { Icon, check, info, plus } from '@wordpress/icons';
 import clsx from 'clsx';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useLocalizedMoment } from 'calypso/components/localized-moment';
-import {
-	useFollowSite,
-	useIsSubscribed,
-	useUnfollowSite,
-} from 'calypso/reader/data/site-subscriptions';
+import { useIsSubscribed } from 'calypso/reader/data/site-subscriptions';
 import { useLatestPostDate } from 'calypso/reader/onboarding-rsm/recommended-blogs/use-latest-post-date';
+import { useRecommendedBlogFollow } from './use-recommended-blog-follow';
 import type {
 	RecommendedBlog,
 	RecommendedBlogGroup,
@@ -298,23 +295,14 @@ function FollowablePill( {
 	onIconError: () => void;
 } ) {
 	const isFollowing = useIsSubscribed( { feedId: blog.feed_ID, feedUrl: blog.feed_URL } );
-	const follow = useFollowSite();
-	const unfollow = useUnfollowSite();
-	const isBusy = follow.isPending || unfollow.isPending;
+	const { isBusy, toggleFollow } = useRecommendedBlogFollow( blog, followSource );
 
 	return (
 		<BlogPill
 			blog={ blog }
 			isSelected={ isFollowing }
 			isBusy={ isBusy }
-			onClick={ () => {
-				const params = { feedUrl: blog.feed_URL, source: followSource };
-				if ( isFollowing ) {
-					unfollow.mutate( params );
-				} else {
-					follow.mutate( params );
-				}
-			} }
+			onClick={ () => toggleFollow( isFollowing ) }
 			onIconError={ onIconError }
 		/>
 	);

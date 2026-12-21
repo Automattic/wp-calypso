@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Breaking: Require `@wordpress/compose` ^9.2.0, `@wordpress/data` ^11.2.0 and `@wordpress/react-i18n` ^5.2.0.
+- Breaking: Require `@wordpress/compose` ^9.4.1, `@wordpress/data` ^11.4.1 and `@wordpress/react-i18n` ^5.4.1.
 
 ## 1.0.1
 

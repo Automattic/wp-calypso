@@ -1,5 +1,5 @@
 import { __ } from '@wordpress/i18n';
-import { DataViewsEmptyStateLayout } from 'calypso/dashboard/components/dataviews';
+import { DataViewsEmptyStateLayout } from 'calypso/dashboard/components/dataviews-empty-state-layout';
 import { getSelectedFilters } from './get-selected-filters';
 import type { Filter } from '@wordpress/dataviews';
 

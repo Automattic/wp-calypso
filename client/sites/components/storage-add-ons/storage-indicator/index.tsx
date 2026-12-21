@@ -1,8 +1,8 @@
 import { SiteMediaStorage, AddOns, StorageAddOnSlug } from '@automattic/data-stores';
 import { getLocaleSlug, useTranslate } from 'i18n-calypso';
 import React from 'react';
+import { formatStorage } from 'calypso/dashboard/sites/storage/utils';
 import { getIntlLocale } from 'calypso/dashboard/utils/locale';
-import { formatStorage } from 'calypso/dashboard/utils/site-storage';
 
 import './style.scss';
 

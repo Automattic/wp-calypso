@@ -3,7 +3,7 @@ import { Button } from '@automattic/components';
 import { DesignPreviewImage, isDefaultGlobalStylesVariationSlug } from '@automattic/design-picker';
 import styled from '@emotion/styled';
 import { useTranslate } from 'i18n-calypso';
-import { useCallback, useEffect } from 'react';
+import { useCallback } from 'react';
 import QueryActiveTheme from 'calypso/components/data/query-active-theme';
 import ThankYouProduct from 'calypso/components/thank-you-v2/product';
 import { useActiveThemeQuery } from 'calypso/data/themes/use-active-theme-query';
@@ -91,12 +91,6 @@ export const ThankYouThemeSection = ( {
 			} )
 		);
 	}, [ theme.id, siteId, isOnboardingFlow, dispatch, isActive, sendTrackEvent ] );
-
-	useEffect( () => {
-		if ( isOnboardingFlow ) {
-			handleActivateTheme();
-		}
-	}, [ isOnboardingFlow, handleActivateTheme ] );
 
 	return (
 		<>

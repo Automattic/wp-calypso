@@ -31,6 +31,7 @@ const createMockDomain = ( domain: string, hasSubscription = true ): DomainSumma
 
 const mockDomainsApi = ( domains: DomainSummary[] = [] ) => {
 	nock( 'https://public-api.wordpress.com' )
+		.persist()
 		.get( '/rest/v1.2/all-domains' )
 		.query( true )
 		.reply( 200, { domains } );

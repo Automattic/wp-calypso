@@ -45,7 +45,8 @@ export interface BreadcrumbProps extends React.HTMLAttributes< HTMLElement > {
 	 *
 	 * In order to ensure the correct behavior of the component, make sure that
 	 * the render prop is open for extension:
-	 * - Spread all props onto the underlying element.
+	 * - Spread all props onto the underlying element, including `children`,
+	 *   which hold the item's content. `label` is there for reading only.
 	 * - Forward `ref` prop and merge it with the internal ref, if any.
 	 * - Merge the `style` and `className` props with the internal styles and classes, if any.
 	 * - Chain the event props with the internal event handlers, if any.
@@ -55,12 +56,10 @@ export interface BreadcrumbProps extends React.HTMLAttributes< HTMLElement > {
 	 * ```tsx
 	 * <Breadcrumbs
 	 *   items={ items }
-	 *   renderItemLink={ ( props ) => (
-	 *     <Link to={ props.href }>{ props.label }</Link>
-	 *   ) }
-	 * </Breadcrumbs>
-	 *
-	 * @default ( props ) => <a { ...props }>{ props.label }</a>
+	 *   renderItemLink={ ( { href, label, ...props } ) => <Link to={ href } { ...props } /> }
+	 * />
+	 * ```
+	 * @default ( { label, ...props } ) => <a { ...props } />
 	 */
 	renderItemLink?: (
 		props: BreadcrumbItemProps & {

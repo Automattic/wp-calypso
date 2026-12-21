@@ -1,0 +1,139 @@
+@use './variables' as *;
+
+// Sets the text size itself: the `/credits` card opts out of the chat's message text, so the
+// details read the same in the chat as in the popover.
+.agents-manager-credits-details {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	font-size: 13px;
+	line-height: 1.4;
+
+	// Under the root class, to outrank the chat's margins for a message's `p`.
+	.agents-manager-credits-details__total {
+		margin: 0;
+		font-size: 16px;
+		font-weight: 600;
+		line-height: 1.5;
+	}
+
+	.agents-manager-credits-details__message {
+		margin: 0;
+		color: $credits-muted-foreground;
+		font-size: 12px;
+	}
+
+	// With the column's gap, 20px above the sentence and 12px below it.
+	.agents-manager-credits-details__offer {
+		margin: 8px 0 0;
+		font-size: 13px;
+		font-weight: 400;
+		line-height: 1.4;
+	}
+}
+
+.agents-manager-credits-details__pool {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.agents-manager-credits-details__pool-header {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+}
+
+.agents-manager-credits-details__pool-label {
+	flex: 1;
+	font-weight: 500;
+}
+
+// A balance-only row leads with its amount, so its label is muted instead.
+.agents-manager-credits-details__pool--balance-only .agents-manager-credits-details__pool-label {
+	color: $credits-muted-foreground;
+}
+
+.agents-manager-credits-details__pool-date,
+.agents-manager-credits-details__pool-detail {
+	color: $credits-muted-foreground;
+	font-size: 12px;
+}
+
+.agents-manager-credits-details__pool-percent {
+	font-weight: 600;
+
+	&--exhausted {
+		color: var( --color-error-strong );
+	}
+}
+
+.agents-manager-credits-details__bar {
+	height: 4px;
+	border-radius: 2px;
+	background-color: var( --color-muted );
+	overflow: hidden;
+}
+
+.agents-manager-credits-details__bar-fill {
+	height: 100%;
+	border-radius: inherit;
+	background-color: var( --color-primary );
+}
+
+// Equal shares of one row. Labels don't wrap, so a second button that doesn't fit moves to the
+// next line, where each fills the width.
+.agents-manager-credits-details__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+
+	// The row's class outranks wp's fixed 36px and 40px heights, whichever stylesheet loads last.
+	// The transparent border is the button's edge in forced colours, so the padding is 1px less
+	// than the design's 8px and 12px.
+	.agents-manager-credits-details__cta.components-button {
+		flex: 1;
+		white-space: nowrap;
+		height: auto;
+		padding: 7px 11px;
+		border: 1px solid transparent;
+		border-radius: 4px;
+		font-size: 14px;
+		font-weight: 500;
+		line-height: 1.6;
+		letter-spacing: -0.15px;
+	}
+}
+
+.agents-manager-credits-details__cta.components-button {
+	justify-content: center;
+
+	&.is-primary {
+		background-color: var( --color-primary );
+		color: var( --color-primary-foreground );
+
+		&:hover:not( :disabled ) {
+			background-color: color-mix( in srgb, var( --color-primary ) 85%, #000 );
+		}
+	}
+
+	// Add credits is a filled muted button, not wp's outlined secondary.
+	&.is-secondary {
+		background-color: var( --color-muted );
+		color: var( --color-foreground );
+		box-shadow: none;
+
+		&:hover:not( :disabled ),
+		&:focus:not( :disabled ) {
+			background-color: color-mix( in srgb, var( --color-muted ) 85%, var( --color-foreground ) );
+			color: var( --color-foreground );
+			border-color: transparent;
+			box-shadow: none;
+		}
+
+		// As heavy as the `:focus` reset above, so keyboard focus still draws the ring.
+		&:focus-visible:not( :disabled ) {
+			box-shadow: 0 0 0 2px var( --color-primary );
+		}
+	}
+}

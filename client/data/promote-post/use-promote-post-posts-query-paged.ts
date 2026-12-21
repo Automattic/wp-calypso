@@ -18,41 +18,44 @@ interface PostQueryResultError {
 }
 
 export const getSearchOptionsQueryParams = ( searchOptions: SearchOptions ) => {
-	let searchQueryParams = '';
+	const searchQueryParams: Record< string, string > = {};
 
 	if ( searchOptions.search ) {
-		searchQueryParams += `&title=${ searchOptions.search }`;
+		searchQueryParams.title = searchOptions.search;
 	}
 	if ( searchOptions.filter ) {
 		if ( searchOptions.filter.status && searchOptions.filter.status !== 'all' ) {
-			searchQueryParams += `&status=${ searchOptions.filter.status }`;
+			searchQueryParams.status = searchOptions.filter.status;
 		}
 		if ( searchOptions.filter.postType && searchOptions.filter.postType !== 'all' ) {
-			searchQueryParams += `&filter_post_type=${ searchOptions.filter.postType }`;
+			searchQueryParams.filter_post_type = searchOptions.filter.postType;
 		}
 	}
 	if ( searchOptions.order ) {
-		searchQueryParams += `&order_by=${ searchOptions.order.orderBy }`;
-		searchQueryParams += `&order=${ searchOptions.order.order }`;
+		searchQueryParams.order_by = searchOptions.order.orderBy;
+		searchQueryParams.order = searchOptions.order.order;
 	}
 
 	return searchQueryParams;
 };
 
-async function queryPosts( siteId: number, queryparams: string ) {
-	return await wpcom.req.get( {
-		path: `/sites/${ siteId }/blaze/posts?${ queryparams }`,
-		apiNamespace: config.isEnabled( 'is_running_in_jetpack_site' )
-			? 'jetpack/v4/blaze-app'
-			: 'wpcom/v2',
-	} );
+async function queryPosts( siteId: number, query: Record< string, string | number > ) {
+	return await wpcom.req.get(
+		{
+			path: `/sites/${ siteId }/blaze/posts`,
+			apiNamespace: config.isEnabled( 'is_running_in_jetpack_site' )
+				? 'jetpack/v4/blaze-app'
+				: 'wpcom/v2',
+		},
+		query
+	);
 }
 
 export const usePostsQueryStats = ( siteId: number, queryOptions = {} ) => {
 	return useQuery( {
 		queryKey: [ 'promote-post-posts-stats', siteId ],
 		queryFn: async () => {
-			const postsResponse = await queryPosts( siteId, 'page=1&posts_per_page=1' );
+			const postsResponse = await queryPosts( siteId, { page: 1, posts_per_page: 1 } );
 			return {
 				total_items: postsResponse?.total_items,
 			};
@@ -77,7 +80,7 @@ const usePostsQueryPaged = (
 		queryKey: [ 'promote-post-posts', siteId, searchQueryParams ],
 		queryFn: async ( { pageParam } ) => {
 			// Fetch blazable posts
-			const postsResponse = await queryPosts( siteId, `page=${ pageParam }${ searchQueryParams }` );
+			const postsResponse = await queryPosts( siteId, { page: pageParam, ...searchQueryParams } );
 
 			const {
 				posts,

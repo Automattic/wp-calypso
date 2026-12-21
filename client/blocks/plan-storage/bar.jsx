@@ -2,22 +2,14 @@ import { planHasFeature, FEATURE_UNLIMITED_STORAGE } from '@automattic/calypso-p
 import { ProgressBar } from '@automattic/components';
 import clsx from 'clsx';
 import { getLocaleSlug, localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
+import { formatStorage, getStorageUsagePercent } from 'calypso/dashboard/sites/storage/utils';
 import { getIntlLocale } from 'calypso/dashboard/utils/locale';
-import { formatStorage, getStorageUsagePercent } from 'calypso/dashboard/utils/site-storage';
 
 const ALERT_PERCENT = 80;
 const WARN_PERCENT = 60;
 
 export class PlanStorageBar extends Component {
-	static propTypes = {
-		className: PropTypes.string,
-		mediaStorage: PropTypes.object,
-		displayUpgradeLink: PropTypes.bool,
-		sitePlanSlug: PropTypes.string.isRequired,
-	};
-
 	render() {
 		const { className, displayUpgradeLink, mediaStorage, sitePlanSlug, translate } = this.props;
 

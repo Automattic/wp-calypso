@@ -2,12 +2,19 @@ import { siteBySlugQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useCallback } from 'react';
-import { siteBackupDownloadRoute } from '../../../../../../../app/router/sites';
 import { BackupDownloadPage } from '../../../../../../../sites/backups/components/backup-download-page';
+import { siteBackupDownloadRoute } from './route';
 
-function SiteBackupDownload() {
-	const { siteSlug, rewindId } = siteBackupDownloadRoute.useParams();
-	const { downloadId } = siteBackupDownloadRoute.useSearch();
+export default function SiteBackupDownloadScreen( {
+	siteSlug,
+	rewindId,
+	search = {},
+}: {
+	siteSlug: string;
+	rewindId: string;
+	search?: { downloadId?: number };
+} ) {
+	const { downloadId } = search;
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const router = useRouter();
 
@@ -29,5 +36,3 @@ function SiteBackupDownload() {
 		/>
 	);
 }
-
-export default SiteBackupDownload;

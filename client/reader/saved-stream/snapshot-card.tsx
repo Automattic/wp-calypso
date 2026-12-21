@@ -1,12 +1,11 @@
 import clsx from 'clsx';
 import { useTranslate } from 'i18n-calypso';
-import { Fragment } from 'react';
+import { BylineLayout } from 'calypso/blocks/reader-post-card/byline-layout';
+import { StreamPost } from 'calypso/blocks/reader-post-card/stream-post';
 import ReaderSaveButton from 'calypso/blocks/reader-save-button';
 import { SiteIcon } from 'calypso/blocks/site-icon';
-import AutoDirection from 'calypso/components/auto-direction';
 import getEmbedMetadata from 'calypso/lib/get-video-id';
 import { safeLink } from 'calypso/lib/post-normalizer/utils';
-import resizeImageUrl from 'calypso/lib/resize-image-url';
 import type { Post } from 'calypso/reader/data/post';
 import type { MouseEvent, Ref } from 'react';
 
@@ -18,8 +17,6 @@ interface SavedSnapshotCardProps {
 	itemRef?: Ref< HTMLElement >;
 	handleClick?: () => void;
 }
-
-const IMAGE_WIDTH = 160;
 
 const YOUTUBE_VIDEO_ID = /^[\w-]{11}$/;
 
@@ -85,12 +82,9 @@ export function SavedSnapshotCard( {
 	const siteUrl = typeof post.site_URL === 'string' ? safeLink( post.site_URL ) : undefined;
 	const siteIcon = typeof post.site_icon_url === 'string' ? post.site_icon_url : undefined;
 	const youTubeVideoId = getYouTubeVideoId( url );
-	const featuredImage =
-		! youTubeVideoId && typeof post.featured_image === 'string' && post.featured_image
-			? resizeImageUrl( post.featured_image, { w: IMAGE_WIDTH }, null )
-			: null;
-	const authorName = post.author?.name;
-	const bylineItems = [ authorName, savedDate ].filter( Boolean );
+	const image = ! youTubeVideoId && typeof post.featured_image === 'string' && post.featured_image;
+	const authorName = post.author?.name !== post.site_name ? post.author?.name : undefined;
+	const title = post.title || url;
 
 	const openPage = ( event: MouseEvent< HTMLElement > ) => {
 		const target = event.target as HTMLElement;
@@ -106,86 +100,53 @@ export function SavedSnapshotCard( {
 		// eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
 		<article
 			ref={ itemRef }
-			className={ clsx( 'card reader-post-card saved-snapshot-card', {
+			className={ clsx( 'card reader-post-card is-stream-post saved-snapshot-card', {
 				'is-selected': isSelected,
 			} ) }
 			onClick={ openPage }
 		>
-			<div className="reader-post-card__byline">
-				<SiteIcon iconUrl={ siteIcon } size={ 40 } />
-				<div className="reader-post-card__byline-details">
-					{ post.site_name && (
-						<div className="reader-post-card__byline-site">
-							{ siteUrl ? (
-								<a
-									className="reader-post-card__site reader-post-card__link"
-									href={ siteUrl }
-									target="_blank"
-									rel="noopener noreferrer"
-								>
-									{ post.site_name }
-								</a>
-							) : (
-								<span className="reader-post-card__site reader-post-card__link">
-									{ post.site_name }
-								</span>
-							) }
-						</div>
-					) }
-					{ bylineItems.length > 0 && (
-						<div className="reader-post-card__author-and-timestamp">
-							<span className="reader-post-card__byline-secondary">
-								{ bylineItems.map( ( item, index ) => (
-									<Fragment key={ index }>
-										{ index > 0 && (
-											<span className="reader-post-card__byline-secondary-bullet-wrapper">
-												<span className="reader-post-card__byline-secondary-bullet">·</span>
-											</span>
-										) }
-										<span className="reader-post-card__byline-secondary-item">{ item }</span>
-									</Fragment>
-								) ) }
-							</span>
-						</div>
-					) }
-				</div>
-			</div>
-			<div className="reader-post-card__post">
-				<div className="reader-post-card__post-details">
-					<AutoDirection>
-						<h2 className="reader-post-card__title">
-							{ url ? (
-								<a
-									className="reader-post-card__title-link"
-									href={ url }
-									target="_blank"
-									rel="noopener noreferrer"
-								>
-									{ post.title || url }
-								</a>
-							) : (
-								post.title
-							) }
-						</h2>
-					</AutoDirection>
-					{ post.excerpt && (
-						<AutoDirection>
-							<p className="reader-excerpt">{ post.excerpt }</p>
-						</AutoDirection>
-					) }
-					{ youTubeVideoId && (
-						<SavedYouTubeVideo videoId={ youTubeVideoId } title={ post.title || url || '' } />
-					) }
-					<ul className="reader-post-actions ignore-click">
-						<li className="reader-post-actions__item">
-							<ReaderSaveButton post={ post } iconSize={ 20 } />
-						</li>
-					</ul>
-				</div>
-				{ featuredImage && (
-					<img className="saved-snapshot-card__image" src={ featuredImage } alt="" />
+			<BylineLayout
+				icon={ <SiteIcon iconUrl={ siteIcon } size={ 40 } /> }
+				site={
+					post.site_name &&
+					( siteUrl ? (
+						<a
+							className="reader-post-card__site reader-post-card__link"
+							href={ siteUrl }
+							target="_blank"
+							rel="noopener noreferrer"
+						>
+							{ post.site_name }
+						</a>
+					) : (
+						<span className="reader-post-card__site reader-post-card__link">
+							{ post.site_name }
+						</span>
+					) )
+				}
+			>
+				{ !! authorName && (
+					<span className="reader-post-card__byline-secondary-item">{ authorName }</span>
 				) }
-			</div>
+				{ savedDate && (
+					<span className="reader-post-card__byline-secondary-item">{ savedDate }</span>
+				) }
+			</BylineLayout>
+			<StreamPost
+				post={ {
+					URL: url,
+					title,
+					excerpt: post.excerpt,
+					canonical_media: image ? { src: image, mediaType: 'image' } : undefined,
+				} }
+			>
+				{ youTubeVideoId && <SavedYouTubeVideo videoId={ youTubeVideoId } title={ title || '' } /> }
+				<ul className="reader-post-actions ignore-click">
+					<li className="reader-post-actions__item">
+						<ReaderSaveButton post={ post } iconSize={ 20 } />
+					</li>
+				</ul>
+			</StreamPost>
 		</article>
 	);
 }

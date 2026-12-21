@@ -2,6 +2,8 @@
  * @vitest-environment jsdom
  */
 
+import { browserLocation } from '@automattic/calypso-url';
+import { vi } from 'vitest';
 import { buildStudioCheckoutReturnUrl, openStudioCheckoutReturn } from '../deep-link';
 
 const STUDIO_SITE_ID = 'b419d647-95e0-4b32-95fc-6ee255aa465d';
@@ -79,10 +81,11 @@ describe( 'buildStudioCheckoutReturnUrl', () => {
 
 describe( 'openStudioCheckoutReturn', () => {
 	beforeEach( () => {
-		Object.defineProperty( window, 'location', {
-			value: { href: 'https://wordpress.com/checkout/studio-return' },
-			writable: true,
-		} );
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+	} );
+
+	afterEach( () => {
+		vi.restoreAllMocks();
 	} );
 
 	it( 'navigates to the deep link', () => {
@@ -91,7 +94,7 @@ describe( 'openStudioCheckoutReturn', () => {
 			checkoutResult: 'cancelled',
 		} );
 
-		expect( window.location.href ).toBe(
+		expect( browserLocation.assign ).toHaveBeenCalledWith(
 			`wp-studio://checkout-return?studioSiteId=${ STUDIO_SITE_ID }&checkoutResult=cancelled`
 		);
 	} );

@@ -103,15 +103,18 @@ function mockStatus(
 		.reply( 200, { status, blog_id: 1, followed_blog_ids: followedBlogIds, review } );
 }
 
-function mockReview( verdict: string, delayMs = 0 ) {
+// Pass `held` to keep the request in flight until the test resolves it.
+function mockReview( verdict: string, held?: Promise< void > ) {
 	return nock( API )
 		.post( '/wpcom/v2/read/four-for-four/review' )
-		.delay( delayMs )
-		.reply( 200, {
-			verdict,
-			language: verdict === 'not_english' ? 'es' : 'en',
-			category: verdict === 'not_personal_blog' ? 'commercial' : 'personal',
-			is_cached: false,
+		.reply( 200, async () => {
+			await held;
+			return {
+				verdict,
+				language: verdict === 'not_english' ? 'es' : 'en',
+				category: verdict === 'not_personal_blog' ? 'commercial' : 'personal',
+				is_cached: false,
+			};
 		} );
 }
 
@@ -121,21 +124,23 @@ function mockBlockedFollow() {
 		.reply( 200, { subscribed: false, info: 'blocked' } );
 }
 
-function mockFollow( blogId: number, delayMs = 0 ) {
+function mockFollow( blogId: number, held?: Promise< void > ) {
 	return nock( API )
 		.post(
 			'/rest/v1.1/read/following/mine/new',
 			( body ) => body.url === `https://site${ blogId }.wordpress.com/feed/`
 		)
-		.delay( delayMs )
-		.reply( 200, {
-			subscribed: true,
-			subscription: {
-				ID: 500 + blogId,
-				blog_ID: blogId,
-				feed_ID: blogId * 10,
-				URL: `https://site${ blogId }.wordpress.com/feed/`,
-			},
+		.reply( 200, async () => {
+			await held;
+			return {
+				subscribed: true,
+				subscription: {
+					ID: 500 + blogId,
+					blog_ID: blogId,
+					feed_ID: blogId * 10,
+					URL: `https://site${ blogId }.wordpress.com/feed/`,
+				},
+			};
 		} );
 }
 
@@ -257,7 +262,8 @@ describe( 'FourForFour', () => {
 		const user = userEvent.setup();
 		mockStatus( 'opted_in', [ 3, 4, 5 ] );
 		mockCandidates( [ candidate( 2, 'Second Site' ) ] );
-		const follow = mockFollow( 2, 300 );
+		const followResponse = Promise.withResolvers< void >();
+		const follow = mockFollow( 2, followResponse.promise );
 		const progress = nock( API )
 			.post( '/wpcom/v2/read/four-for-four/progress', { blog_ids: [ 2 ] } )
 			.reply( 200, { status: 'completed', blog_id: 1, followed_blog_ids: [ 3, 4, 5, 2 ] } );
@@ -272,6 +278,7 @@ describe( 'FourForFour', () => {
 		);
 		expect( progress.isDone() ).toBe( false );
 
+		followResponse.resolve();
 		await waitFor( () => expect( follow.isDone() ).toBe( true ) );
 		await waitFor( () => expect( progress.isDone() ).toBe( true ) );
 		expect( await screen.findByRole( 'status' ) ).toHaveTextContent( "You're in!" );
@@ -330,7 +337,8 @@ describe( 'FourForFour', () => {
 		it( 'checks a site with no verdict before showing the list', async () => {
 			mockStatus( 'opted_in', [], null );
 			mockCandidates( [ candidate( 2, 'Second Site' ) ] );
-			const review = mockReview( 'pass', 300 );
+			const reviewResponse = Promise.withResolvers< void >();
+			const review = mockReview( 'pass', reviewResponse.promise );
 
 			renderWithProvider( <FourForFour />, { initialState } );
 
@@ -342,6 +350,7 @@ describe( 'FourForFour', () => {
 				'calypso_reader_four_for_four_review_started'
 			);
 
+			reviewResponse.resolve();
 			expect( await screen.findByRole( 'button', { name: 'Second Site' } ) ).toBeVisible();
 			expect( review.isDone() ).toBe( true );
 			expect( mockRecordReaderTracksEvent ).toHaveBeenCalledWith(
@@ -363,12 +372,13 @@ describe( 'FourForFour', () => {
 			mockStatus( 'opted_in', [], null );
 			mockCandidates( [ candidate( 2, 'Second Site' ) ] );
 			let reviewRequests = 0;
+			const reviewResponse = Promise.withResolvers< void >();
 			nock( API )
 				.persist()
 				.post( '/wpcom/v2/read/four-for-four/review' )
-				.delay( 300 )
-				.reply( 200, () => {
+				.reply( 200, async () => {
 					reviewRequests++;
+					await reviewResponse.promise;
 					return { verdict: 'pass', language: 'en', category: 'personal', is_cached: false };
 				} );
 			const queryClient = createQueryClient();
@@ -384,6 +394,7 @@ describe( 'FourForFour', () => {
 			expect( screen.getByRole( 'status' ) ).toHaveTextContent(
 				'Checking your site to see if it qualifies…'
 			);
+			reviewResponse.resolve();
 			expect( await screen.findByRole( 'button', { name: 'Second Site' } ) ).toBeVisible();
 			expect( reviewRequests ).toBe( 1 );
 		} );
@@ -519,23 +530,32 @@ describe( 'FourForFour', () => {
 			mockCandidates( [ candidate( 2, 'Second Site' ), candidate( 3, 'Third Site' ) ] );
 			mockFollow( 2 );
 			mockFollow( 3 );
+			const firstResponse = Promise.withResolvers< void >();
 			const first = nock( API )
 				.post( '/wpcom/v2/read/four-for-four/progress', { blog_ids: [ 2 ] } )
-				.delay( 300 )
-				.reply( 200, { status: 'opted_in', blog_id: 1, followed_blog_ids: [ 2 ] } );
+				.reply( 200, async () => {
+					await firstResponse.promise;
+					return { status: 'opted_in', blog_id: 1, followed_blog_ids: [ 2 ] };
+				} );
 			const second = nock( API )
 				.post( '/wpcom/v2/read/four-for-four/progress', { blog_ids: [ 3 ] } )
 				.reply( 200, { status: 'opted_in', blog_id: 1, followed_blog_ids: [ 2, 3 ] } );
 
-			renderWithProvider( <FourForFour />, { initialState, queryClient: createQueryClient() } );
+			const queryClient = createQueryClient();
+
+			renderWithProvider( <FourForFour />, { initialState, queryClient } );
 
 			await user.click( await screen.findByRole( 'button', { name: 'Subscribe' } ) );
 			await user.click( screen.getByRole( 'button', { name: 'Third Site' } ) );
 			await user.click( screen.getByRole( 'button', { name: 'Subscribe' } ) );
 
+			// Both follows have succeeded, leaving only the first save in flight.
+			await waitFor( () => expect( first.isDone() ).toBe( true ) );
+			await waitFor( () => expect( queryClient.isMutating() ).toBe( 1 ) );
+
 			// The second save waits for the first to finish.
 			expect( second.isDone() ).toBe( false );
-			await waitFor( () => expect( first.isDone() ).toBe( true ) );
+			firstResponse.resolve();
 			await waitFor( () => expect( second.isDone() ).toBe( true ) );
 			expect( screen.getByRole( 'progressbar' ) ).toHaveAttribute( 'aria-valuenow', '2' );
 		} );

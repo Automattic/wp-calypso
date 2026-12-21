@@ -1,5 +1,5 @@
 import page from '@automattic/calypso-router';
-import { isSameOrigin } from '@automattic/calypso-url';
+import { browserLocation, isSameOrigin } from '@automattic/calypso-url';
 import { logmeinUrl } from 'calypso/lib/logmein';
 import scrollToAnchor from 'calypso/lib/scroll-to-anchor';
 
@@ -44,7 +44,7 @@ function getScrollableContainer( node: HTMLElement ): HTMLElement | undefined {
 }
 
 // Blocks `javascript:`, `data:` and other schemes that would run script on our origin.
-function hasHttpProtocol( path: string ): boolean {
+export function hasHttpProtocol( path: string ): boolean {
 	try {
 		const { protocol } = new URL( path, window.location.href );
 		return protocol === 'http:' || protocol === 'https:';
@@ -62,7 +62,7 @@ export function navigate( path: string, openInNewTab = false, forceReload = fals
 		if ( openInNewTab ) {
 			window.open( path, '_blank' );
 		} else if ( forceReload ) {
-			window.location.href = path;
+			browserLocation.assign( path );
 		} else if ( isCurrentPathOutOfScope( window.location.pathname ) ) {
 			const state = { path };
 			window.history.pushState( state, '', path );
@@ -78,7 +78,7 @@ export function navigate( path: string, openInNewTab = false, forceReload = fals
 				} );
 			}
 		} else if ( ! isRouterRunning() ) {
-			window.location.href = path;
+			browserLocation.assign( path );
 		} else {
 			page.show( path );
 		}

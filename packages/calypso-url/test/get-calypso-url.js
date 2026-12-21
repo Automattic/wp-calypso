@@ -58,23 +58,13 @@ function getCalypsoConfigHostnames() {
 	);
 }
 
-let backupWindow;
-
 function mockCaplysoOriginQueryArg( origin ) {
-	// mock the window.location.search string
-	window.location.search = `?calypso_origin=${ origin }`;
+	window.history.replaceState( null, '', `/?calypso_origin=${ origin }` );
 }
 
 describe( 'getCalypsoUrl', () => {
-	beforeAll( () => {
-		backupWindow = window;
-		Object.defineProperty( window, 'location', {
-			value: { search: '' },
-			writable: true,
-		} );
-	} );
-	afterAll( () => {
-		window = backupWindow;
+	afterEach( () => {
+		window.history.replaceState( null, '', '/' );
 	} );
 
 	test( 'it returns `https://wordpress.com` with no query args', () => {
@@ -89,6 +79,18 @@ describe( 'getCalypsoUrl', () => {
 		expect( getCalypsoUrl() ).toBe( 'https://wordpress.com' );
 
 		mockCaplysoOriginQueryArg( 'https://xsswordpress.com' );
+		expect( getCalypsoUrl() ).toBe( 'https://wordpress.com' );
+
+		mockCaplysoOriginQueryArg( 'https://wpcalypso.wordpress.com.evil.example' );
+		expect( getCalypsoUrl() ).toBe( 'https://wordpress.com' );
+
+		mockCaplysoOriginQueryArg( 'http://container-frisky-fox.calypso.live' );
+		expect( getCalypsoUrl() ).toBe( 'https://wordpress.com' );
+
+		mockCaplysoOriginQueryArg( 'https://container-frisky-fox.calypso.live.evil.example' );
+		expect( getCalypsoUrl() ).toBe( 'https://wordpress.com' );
+
+		mockCaplysoOriginQueryArg( 'https://calypso.localhost.evil.example' );
 		expect( getCalypsoUrl() ).toBe( 'https://wordpress.com' );
 	} );
 

@@ -1238,10 +1238,7 @@ export class EditorPage {
 	async unpublish(): Promise< void > {
 		const editorParent = await this.editor.parent();
 		await this.editorToolbarComponent.switchToDraft();
-
-		// @TODO: eventually refactor this out to a ConfirmationDialogComponent.
-		// Saves the draft
-		await Promise.race( [ this.editorToolbarComponent.clickPublish(), this.confirmUnpublish() ] );
+		await this.editorToolbarComponent.clickPublish();
 
 		// The "Post reverted to draft" snackbar auto-dismisses after ~5s, so
 		// waiting on its dismiss button races the timer. Instead wait for the
@@ -1251,18 +1248,6 @@ export class EditorPage {
 			.locator( '.editor-post-publish-button__button' )
 			.getByText( 'Publish', { exact: true } )
 			.waitFor();
-	}
-
-	/**
-	 * Confirms the unpublish action in some views
-	 */
-	async confirmUnpublish(): Promise< void > {
-		const editorParent = await this.editor.parent();
-		const okButtonLocator = editorParent.getByRole( 'button' ).getByText( 'OK' );
-
-		if ( await okButtonLocator.count() ) {
-			okButtonLocator.click();
-		}
 	}
 
 	/**

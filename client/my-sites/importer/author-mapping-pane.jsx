@@ -1,7 +1,6 @@
 import { recordTracksEvent } from '@automattic/calypso-analytics';
 import { createHigherOrderComponent } from '@wordpress/compose';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 import { connect } from 'react-redux';
 import useUsersQuery from 'calypso/data/users/use-users-query';
@@ -15,22 +14,6 @@ import './author-mapping-pane.scss';
 
 class AuthorMappingPane extends PureComponent {
 	static displayName = 'AuthorMappingPane';
-
-	static propTypes = {
-		onMap: PropTypes.func,
-		onStartImport: PropTypes.func,
-		siteId: PropTypes.number.isRequired,
-		sourceAuthors: PropTypes.arrayOf(
-			PropTypes.shape( {
-				id: PropTypes.string.isRequired,
-				name: PropTypes.string.isRequired,
-				icon: PropTypes.string,
-			} ).isRequired
-		).isRequired,
-		sourceTitle: PropTypes.string.isRequired,
-		targetTitle: PropTypes.string.isRequired,
-		sourceType: PropTypes.string,
-	};
 
 	getFetchOptions = ( options = {} ) => {
 		return Object.assign(
@@ -151,16 +134,17 @@ class AuthorMappingPane extends PureComponent {
 }
 
 const withTotalUsers = createHigherOrderComponent(
-	( Component ) => ( props ) => {
-		const { siteId } = props;
-		const { data } = useUsersQuery( siteId, {
-			authors_only: 1,
-		} );
+	( Component ) =>
+		function WithTotalUsers( props ) {
+			const { siteId } = props;
+			const { data } = useUsersQuery( siteId, {
+				authors_only: 1,
+			} );
 
-		const totalUsers = data?.total ?? 0;
+			const totalUsers = data?.total ?? 0;
 
-		return <Component totalUsers={ totalUsers } { ...props } />;
-	},
+			return <Component totalUsers={ totalUsers } { ...props } />;
+		},
 	'withTotalUsers'
 );
 

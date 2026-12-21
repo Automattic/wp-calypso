@@ -38,7 +38,7 @@ describe( 'SearchBar#Filter', () => {
 			name: 'Filter, no filters applied',
 		} );
 
-		await user.dblClick( filterButton );
+		await user.click( filterButton );
 
 		const tldOption = await screen.findByRole( 'option', { name: '.com' } );
 		await user.click( tldOption );
@@ -87,7 +87,7 @@ describe( 'SearchBar#Filter', () => {
 			name: 'Filter, no filters applied',
 		} );
 
-		await user.dblClick( filterButton );
+		await user.click( filterButton );
 
 		const sldCheckbox = await screen.findByRole( 'checkbox', { name: 'Show exact matches only' } );
 		await user.click( sldCheckbox );
@@ -139,7 +139,7 @@ describe( 'SearchBar#Filter', () => {
 			name: 'Filter, no filters applied',
 		} );
 
-		await user.dblClick( filterButton );
+		await user.click( filterButton );
 
 		const sldCheckbox = await screen.findByRole( 'checkbox', { name: 'Show exact matches only' } );
 		await user.click( sldCheckbox );
@@ -237,7 +237,7 @@ describe( 'SearchBar#Filter', () => {
 				name: 'Filter, no filters applied',
 			} );
 
-			await user.dblClick( filterButton );
+			await user.click( filterButton );
 
 			expect( screen.getByRole( 'option', { name: '.com' } ) ).toBeInTheDocument();
 			expect( screen.getByRole( 'option', { name: '.net' } ) ).toBeInTheDocument();
@@ -282,7 +282,7 @@ describe( 'SearchBar#Filter', () => {
 				name: 'Filter, no filters applied',
 			} );
 
-			await user.dblClick( filterButton );
+			await user.click( filterButton );
 
 			const tldOption = await screen.findByRole( 'option', { name: '.com' } );
 			await user.click( tldOption );

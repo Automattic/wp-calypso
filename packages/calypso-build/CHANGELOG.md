@@ -2,19 +2,25 @@
 
 ## trunk
 
+- Breaking: Remove the `transpile` command and the `@babel/cli` dependency. Compile packages with `tsc` instead, once for ES modules and once with `"module": "commonjs"`.
+- Breaking: The minifier no longer keeps the names `__`, `_n`, `_x` and `_nx`, which only mattered for extracting translation strings from built files. Extract them from source instead. To keep extracting from built files, pass `terserOptions: { mangle: { reserved: [ '__', '_n', '_nx', '_x' ] } }` to `webpack/minify` and add `@automattic/babel-plugin-preserve-i18n` to your Babel config, which `@automattic/calypso-babel-config` no longer runs, and set webpack's `optimization.concatenateModules: false`, since concatenation can rename `__` before the minifier runs: leaving out any of the three still loses strings.
+- Breaking: The webpack config no longer compiles syntax down to the browserslist targets, because `@automattic/calypso-babel-config` dropped `@babel/preset-env`. It compiles only the syntax Calypso's own targets lack. A webpack build whose targets are older than Calypso's needs to add it to its own `babel.config.js`, which then replaces the default one, so keep Calypso's preset too: `presets: [ '@babel/preset-env', '@automattic/calypso-babel-config/presets/default' ]`.
+- Changed: Update `sass-embedded` to 1.109.0. Since Sass 1.92.0, a declaration written after a nested rule stays after it in the CSS instead of moving before it, so a plain declaration after a nested media query now overrides the media query. Move such declarations before the nested rule to keep the earlier result. The webpack Sass loader no longer silences the `mixed-decls` deprecation, which no longer exists.
+- Breaking: Remove `shouldTranspileDependency` from `webpack/util` and the webpack rule that compiled the packages it matched in `node_modules`. It matched only `calypso/`, which webpack resolves to `client/` through its symlink, so the rule never applied to any file. A build that needs packages in `node_modules` compiled needs its own `include`.
+- Removed: The duplicate package check and its `duplicate-package-checker-webpack-plugin` dependency. It only printed warnings, and `DISABLE_DUPLICATE_PACKAGE_CHECK` no longer has any effect.
 - Changed: Resolve `exports` with webpack's default conditions plus `calypso:src`, instead of a fixed list that included `require`. Imports of packages that list `require` before `import`, such as `date-fns` and `framer-motion`, now get their ES module build, which can be tree-shaken, and the `browser`, `development` and `production` conditions now apply. `import` stays in the list, so a `require()` of a package that lists `import` first still gets its ES module build. A package that lists `require` first now gives `import` and `require()` different builds, so code that both imports and `require()`s it bundles two copies.
 - Removed: The `recursive-copy` dependency. `copy-assets` copies the same files with Node.js's built-in `fs`.
 - Added: `build-app-languages` takes `--outputFormat='JS,JSON'` to write both formats in one run.
+- Fixed: `build-app-languages` no longer leaves out the strings of a package file whose name starts another file's name, such as `credits.ts` beside `credits-access.ts`.
 - Breaking: Remove the Jest `matchMedia` mock, `@automattic/calypso-build/jest/mocks/match-media`. No package in this repository uses it any more; Jest setups that do can define `window.matchMedia` themselves.
-- Breaking: Move to Babel 8 (`@babel/core`, `@babel/cli` and `@babel/compat-data` 8), which needs Node.js `^22.18.0 || >=24.11.0`. `transpile` and the webpack config compile with `@automattic/calypso-babel-config`'s Babel 8 presets.
-- Fixed: Depend on `@babel/cli`, which `transpile` runs. It was only found when `@automattic/calypso-babel-config`'s copy was hoisted, so `transpile` failed under pnpm and other installs that don't hoist.
+- Breaking: Move to Babel 8 (`@babel/core` and `@babel/compat-data` 8), which needs Node.js `^22.18.0 || >=24.11.0`. The webpack config compiles with `@automattic/calypso-babel-config`'s Babel 8 presets.
 - Breaking: `--env WP` no longer compiles JSX to `createElement` imported from `@wordpress/element`. JSX now uses React's automatic runtime (`react/jsx-runtime`) as in every other build, which WordPress registers as the `react-jsx-runtime` script since 6.6.
 - Fixed: `minify` reads the `transform-*` feature names from `@babel/compat-data`, which Babel 8 kept, instead of the `proposal-*` names it removed. The chosen Terser `ecma` target is unchanged on Babel 7.
 - Updated dependencies:
   - babel-loader to ^10.1.1 (needs thread-loader 4, below, for `this.utils` in workers)
   - thread-loader to ^4.0.4
   - css-minimizer-webpack-plugin to ^8.0.0 (cssnano 7)
-  - @wordpress/browserslist-config to ^7.2.0
+  - @wordpress/browserslist-config to ^7.4.1
   - @wordpress/dependency-extraction-webpack-plugin to ^7.2.0
 - Changed: `minify` turns off cssnano's `:is()` selector folding, which changes what selectors containing combinators match. Passing your own `preset` in `cssMinimizerOptions` replaces this default and turns folding back on.
 - Updated css-loader to ^7.1.5. The Sass loader keeps css-loader 6's CSS Modules exports (a default object with class names as written), so `import styles from './style.module.scss'` and `styles[ 'is-current' ]` keep working.

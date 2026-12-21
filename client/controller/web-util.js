@@ -1,5 +1,5 @@
 import { createRoot, hydrateRoot } from 'react-dom/client';
-import { withNavigationComplete } from 'calypso/lib/bilmur-spa/main-app';
+import { withNavigationComplete } from 'calypso/lib/bilmur-spa/calypso-router';
 
 // The classic Calypso app mounts into a single, long-lived `#wpcom` container.
 // `createRoot`/`hydrateRoot` must be called exactly once per container; every
@@ -9,7 +9,17 @@ import { withNavigationComplete } from 'calypso/lib/bilmur-spa/main-app';
 let root;
 
 function getLayout( context ) {
-	return withNavigationComplete( context.layout, context.bilmurNavigationKey );
+	return withNavigationComplete( context );
+}
+
+/**
+ * The Vite dev server's Document hides server-rendered markup until its styles are injected.
+ * `import.meta.hot` is only set there, so every other build drops this.
+ */
+export function revealServerRenderedMarkup() {
+	if ( import.meta.hot ) {
+		document.documentElement.removeAttribute( 'data-calypso-unstyled' );
+	}
 }
 
 export function render( context ) {
@@ -17,6 +27,7 @@ export function render( context ) {
 		root = createRoot( document.getElementById( 'wpcom' ) );
 	}
 	root.render( getLayout( context ) );
+	revealServerRenderedMarkup();
 }
 
 export function hydrate( context ) {
@@ -25,4 +36,5 @@ export function hydrate( context ) {
 	} else {
 		root.render( getLayout( context ) );
 	}
+	revealServerRenderedMarkup();
 }

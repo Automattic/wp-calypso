@@ -3,7 +3,8 @@
  */
 import fs from 'fs';
 import path from 'path';
-import chroma from 'chroma-js';
+import { colord, extend } from 'colord';
+import a11yPlugin from 'colord/plugins/a11y';
 import postcssScss from 'postcss-scss';
 import type postcss from 'postcss';
 
@@ -35,7 +36,9 @@ const readDeclarations = ( file: string ) => {
 	return map;
 };
 
-const contrast = ( a: string, b: string ) => chroma.contrast( a, b );
+extend( [ a11yPlugin ] );
+
+const contrast = ( a: string, b: string ) => colord( a ).contrast( b );
 
 const palette = readDeclarations( PALETTE );
 const colorStudio = readDeclarations( COLOR_STUDIO );

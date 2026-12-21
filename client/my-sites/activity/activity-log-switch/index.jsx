@@ -1,6 +1,5 @@
 import { Card, Button } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import getRewindState from 'calypso/state/selectors/get-rewind-state';
@@ -10,36 +9,13 @@ import { getSelectedSiteSlug } from 'calypso/state/ui/selectors';
 import './style.scss';
 
 class ActivityLogSwitch extends Component {
-	static propTypes = {
-		siteId: PropTypes.number.isRequired,
-		redirect: PropTypes.string.isRequired,
-
-		// Connected props
-		siteSlug: PropTypes.string.isRequired,
-		rewindState: PropTypes.string.isRequired,
-		failureReason: PropTypes.string.isRequired,
-
-		// localize
-		translate: PropTypes.func.isRequired,
-	};
-
 	/**
 	 * Renders the main button whose functionality and label varies depending on why Jetpack Backup is unavailable.
 	 * @returns {Object} Primary button.
 	 */
 	getMainButton() {
-		const { siteId, siteSlug, translate, canAutoconfigure } = this.props;
+		const { siteId, siteSlug, translate } = this.props;
 		switch ( this.props.failureReason ) {
-			case 'vp_can_transfer':
-				return (
-					<Button
-						primary
-						href={ `/start/rewind-switch/?siteId=${ siteId }&siteSlug=${ siteSlug }` }
-					>
-						{ translate( 'Switch now' ) }
-					</Button>
-				);
-
 			case 'missing_plan':
 				return (
 					<Button primary href={ `/plans/${ siteSlug }` }>
@@ -50,14 +26,7 @@ class ActivityLogSwitch extends Component {
 			case 'awaitingCredentials':
 			default:
 				return (
-					<Button
-						primary
-						href={
-							canAutoconfigure
-								? `/start/rewind-auto-config/?blogid=${ siteId }&siteSlug=${ siteSlug }`
-								: `/start/rewind-setup/?siteId=${ siteId }&siteSlug=${ siteSlug }`
-						}
-					>
+					<Button primary href={ `/start/rewind-setup/?siteId=${ siteId }&siteSlug=${ siteSlug }` }>
 						{ translate( 'Continue setup' ) }
 					</Button>
 				);
@@ -175,6 +144,5 @@ export default connect( ( state, { siteId } ) => {
 		siteUrl: getSiteUrl( state, siteId ),
 		rewindState: rewindState.state,
 		failureReason: rewindState.reason || '',
-		canAutoconfigure: rewindState.canAutoconfigure,
 	};
 } )( localize( ActivityLogSwitch ) );

@@ -47,6 +47,7 @@ export interface ReferralAPIResponse {
 	products: ReferralPurchase[];
 	status: string;
 	checkout_url: string;
+	link_expires_at?: number | null;
 }
 
 export type ReferralOrderFlowType = 'send' | 'copy';

@@ -232,7 +232,11 @@ describe( 'DomainSuggestionCTA', () => {
 			} );
 
 			render(
-				<TestDomainSearchWithSuggestions query="test-add-to-cart-mutation">
+				<TestDomainSearchWithSuggestions
+					query="test-add-to-cart-mutation"
+					// Keeps the add pending, so the buttons stay busy while the test looks.
+					operationPromise={ new Promise( () => {} ) }
+				>
 					<DomainSuggestionsList>
 						<DomainSuggestionCTA domainName="test-add-to-cart-mutation.com" />
 						<DomainSuggestionCTA domainName="test-add-to-cart-mutation.net" />
@@ -665,7 +669,11 @@ describe( 'DomainSuggestionCTA', () => {
 			} );
 
 			render(
-				<TestDomainSearchWithSuggestions query="test">
+				<TestDomainSearchWithSuggestions
+					query="test"
+					// Keeps the successful add pending, so it stays busy while the test looks.
+					operationPromise={ new Promise( () => {} ) }
+				>
 					<DomainSuggestionsList>
 						<DomainSuggestionCTA domainName="test-error.com" />
 						<DomainSuggestionCTA domainName="test-success.com" />

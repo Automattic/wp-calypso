@@ -5,6 +5,8 @@ import { useTranslate } from 'i18n-calypso';
 import { useMemo, type JSX } from 'react';
 import { useFeedRecommendationsQuery } from 'calypso/data/reader/use-feed-recommendations-query';
 import { ReaderSitesList } from 'calypso/reader/sites-list';
+import { useDispatch } from 'calypso/state';
+import { recordReaderTracksEvent } from 'calypso/state/reader/analytics/actions';
 
 interface RecommendedBlogsProps {
 	userLogin?: string;
@@ -12,6 +14,7 @@ interface RecommendedBlogsProps {
 
 function RecommendedBlogs( { userLogin }: RecommendedBlogsProps ): JSX.Element | null {
 	const translate = useTranslate();
+	const dispatch = useDispatch();
 	const { isLoading, data: recommendedBlogs } = useFeedRecommendationsQuery( userLogin );
 	const shuffledBlogs = useMemo(
 		() =>
@@ -30,6 +33,13 @@ function RecommendedBlogs( { userLogin }: RecommendedBlogsProps ): JSX.Element |
 				<a
 					className="user-hovercard__recommended-blogs-view-all"
 					href={ `/reader/users/${ userLogin }/recommended-blogs` }
+					onClick={ () =>
+						dispatch(
+							recordReaderTracksEvent( 'calypso_reader_user_hovercard_profile_clicked', {
+								source: 'recommended_blogs',
+							} )
+						)
+					}
 				>
 					{ translate( 'View all' ) }
 				</a>

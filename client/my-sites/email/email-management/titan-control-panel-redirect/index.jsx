@@ -1,6 +1,5 @@
 import { Card, Spinner } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import poweredByTitanLogo from 'calypso/assets/images/email-providers/titan/powered-by-titan.svg';
@@ -17,21 +16,6 @@ import getSiteBySlug from 'calypso/state/sites/selectors/get-site-by-slug';
 import './style.scss';
 
 class TitanControlPanelRedirect extends Component {
-	static propTypes = {
-		// Props
-		context: PropTypes.string,
-		domainName: PropTypes.string.isRequired,
-		siteSlug: PropTypes.string.isRequired,
-
-		// Connected props derived from the props above
-		domain: PropTypes.object,
-		siteId: PropTypes.number,
-
-		// Other props added via connect
-		errorNotice: PropTypes.function,
-		translate: PropTypes.function,
-	};
-
 	componentDidMount() {
 		this._fetchTriggered = false;
 	}

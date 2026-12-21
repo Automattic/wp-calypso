@@ -4,7 +4,7 @@
 import config from '@automattic/calypso-config';
 import { SiteDetails } from '@automattic/data-stores';
 import { type Mock, vi } from 'vitest';
-import { getShortDateString, isRunningInWpAdmin } from '../utils';
+import { getShortDateString, getWidgetParams, isRunningInWpAdmin } from '../utils';
 
 describe( 'Promote Post Utils', () => {
 	const timestamp = 1687521600000; // 2023-06-23 12:00:00 GMT+0000
@@ -30,6 +30,20 @@ describe( 'Promote Post Utils', () => {
 } );
 
 vi.mock( '@automattic/calypso-config' );
+
+describe( 'getWidgetParams', () => {
+	test.each( [
+		[ 'post-12_campaign-456', '12', '456' ],
+		[ 'post-12', '12', '' ],
+		[ 'post-12_campaign-456-typo', '12', '' ],
+		[ 'post-x/y_campaign-456', '', '456' ],
+	] )( '%s gives post "%s" and campaign "%s"', ( keyValue, postId, campaignId ) => {
+		expect( getWidgetParams( keyValue ) ).toEqual( {
+			selectedPostId: postId,
+			selectedCampaignId: campaignId,
+		} );
+	} );
+} );
 
 describe( 'isRunningInWpAdmin', () => {
 	it( 'should return true if running in a Jetpack site', () => {

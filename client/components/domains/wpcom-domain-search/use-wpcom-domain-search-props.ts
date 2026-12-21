@@ -33,6 +33,8 @@ export type WPCOMDomainSearchProps = Omit<
 	};
 	isFirstDomainFreeForFirstYear?: boolean;
 	flowAllowsMultipleDomainsInCart: boolean;
+	/** A domain in the cart that the next one added takes the place of. */
+	domainToReplace?: string;
 	analyticsSection: string;
 };
 
@@ -52,6 +54,7 @@ export const useWPCOMDomainSearchProps = ( {
 	flowName,
 	isFirstDomainFreeForFirstYear = false,
 	flowAllowsMultipleDomainsInCart,
+	domainToReplace,
 	analyticsSection,
 	query,
 	config: externalConfig,
@@ -89,6 +92,7 @@ export const useWPCOMDomainSearchProps = ( {
 			flowAllowsMultipleDomainsInCart,
 			onContinue: onContinueWithStepSubmissionTracking,
 			beforeAddDomainToCart: externalBeforeAddDomainToCart,
+			domainToReplace,
 		} );
 
 	const config = useMemo( () => {

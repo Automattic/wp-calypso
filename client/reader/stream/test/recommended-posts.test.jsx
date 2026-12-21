@@ -105,13 +105,26 @@ describe( 'RecommendedPostsWithPosts', () => {
 	} );
 
 	it( 'keeps recommendation slots stable while individual posts load', async () => {
-		nock( BASE ).get( '/rest/v1.1/read/sites/100/posts/1' ).query( true ).delay( 50 ).reply( 200, {
-			ID: 1,
-			site_ID: 100,
-			global_ID: 'global-1',
-			title: 'First recommendation',
-			content: '<p>First recommendation body</p>',
+		let releaseFirstPost = () => {};
+		const firstPostReleased = new Promise( ( resolve ) => {
+			releaseFirstPost = resolve;
 		} );
+		nock( BASE )
+			.get( '/rest/v1.1/read/sites/100/posts/1' )
+			.query( true )
+			.reply( async () => {
+				await firstPostReleased;
+				return [
+					200,
+					{
+						ID: 1,
+						site_ID: 100,
+						global_ID: 'global-1',
+						title: 'First recommendation',
+						content: '<p>First recommendation body</p>',
+					},
+				];
+			} );
 		nock( BASE ).get( '/rest/v1.1/read/sites/100/posts/2' ).query( true ).reply( 200, {
 			ID: 2,
 			site_ID: 100,
@@ -138,8 +151,15 @@ describe( 'RecommendedPostsWithPosts', () => {
 		await waitFor( () =>
 			expect( screen.getByText( 'Second recommendation' ) ).toBeInTheDocument()
 		);
+		const [ firstSlot, secondSlot ] = screen.getAllByRole( 'listitem' );
 		expect( screen.getAllByRole( 'listitem' ) ).toHaveLength( 2 );
-		expect( screen.getByText( 'Loading recommendation' ) ).toBeInTheDocument();
+		expect( firstSlot ).toHaveTextContent( 'Loading recommendation' );
+		expect( secondSlot ).toHaveTextContent( 'Second recommendation' );
+
+		releaseFirstPost();
+
+		await waitFor( () => expect( firstSlot ).toHaveTextContent( 'First recommendation' ) );
+		expect( screen.getAllByRole( 'listitem' ) ).toHaveLength( 2 );
 	} );
 
 	it( 'dismisses the recommended post site with the React Query mutation and updates caches', async () => {

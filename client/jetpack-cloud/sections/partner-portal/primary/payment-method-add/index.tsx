@@ -12,10 +12,7 @@ import CardHeading from 'calypso/components/card-heading';
 import AssignLicenseStepProgress from 'calypso/jetpack-cloud/sections/partner-portal/assign-license-step-progress';
 import CreditCardLoading from 'calypso/jetpack-cloud/sections/partner-portal/credit-card-fields/credit-card-loading';
 import PaymentMethodImage from 'calypso/jetpack-cloud/sections/partner-portal/credit-card-fields/payment-method-image';
-import {
-	useReturnUrl,
-	useIssueAndAssignLicenses,
-} from 'calypso/jetpack-cloud/sections/partner-portal/hooks';
+import { useReturnUrl } from 'calypso/jetpack-cloud/sections/partner-portal/hooks';
 import { assignNewCardProcessor } from 'calypso/jetpack-cloud/sections/partner-portal/payment-methods/assignment-processor-functions';
 import { getStripeConfiguration } from 'calypso/jetpack-cloud/sections/partner-portal/payment-methods/get-stripe-configuration';
 import { useCreateStoredCreditCardMethod } from 'calypso/jetpack-cloud/sections/partner-portal/payment-methods/hooks/use-create-stored-credit-card';
@@ -28,12 +25,9 @@ import { errorNotice, removeNotice, successNotice } from 'calypso/state/notices/
 import { creditCardStore } from 'calypso/state/partner-portal/credit-card-form';
 import { doesPartnerRequireAPaymentMethod } from 'calypso/state/partner-portal/partner/selectors';
 import { fetchStoredCards } from 'calypso/state/partner-portal/stored-cards/actions';
-import { APIError } from 'calypso/state/partner-portal/types';
-import getSites from 'calypso/state/selectors/get-sites';
-import useIssueLicenses from '../../hooks/use-issue-licenses';
 import Layout from '../../layout';
 import LayoutHeader from '../../layout/header';
-import { parseQueryStringProducts } from '../../lib/querystring-products';
+import ensurePartnerPortalReturnUrl from '../../lib/ensure-partner-portal-return-url';
 import type { SiteDetails } from '@automattic/data-stores';
 
 import './style.scss';
@@ -58,8 +52,6 @@ function PaymentMethodAdd( { selectedSite }: { selectedSite?: SiteDetails | null
 		[]
 	);
 
-	const sites = useSelector( getSites );
-
 	const returnQueryArg = ( getQueryArg( window.location.href, 'return' ) ?? '' ).toString();
 	const products = ( getQueryArg( window.location.href, 'products' ) ?? '' ).toString();
 	const product = ( getQueryArg( window.location.href, 'product' ) ?? '' ).toString();
@@ -72,40 +64,7 @@ function PaymentMethodAdd( { selectedSite }: { selectedSite?: SiteDetails | null
 
 	const isSiteCreationFlow = source === 'create-site' && !! product;
 
-	const dispatch = useDispatch();
-	const { issueAndAssignLicenses, isReady: isIssueAndAssignLicensesReady } =
-		useIssueAndAssignLicenses(
-			siteId ? sites.find( ( site ) => site?.ID === parseInt( siteId ) ) : null,
-			{
-				onIssueError: ( error: APIError ) => {
-					if ( error.code === 'missing_valid_payment_method' ) {
-						dispatch(
-							errorNotice(
-								translate(
-									'A primary payment method is required.{{br/}} {{a}}Try adding a new payment method{{/a}} or contact support.',
-									{
-										components: {
-											a: (
-												<a href="/partner-portal/payment-methods/add?return=/partner-portal/issue-license" />
-											),
-											br: <br />,
-										},
-									}
-								)
-							)
-						);
-
-						return;
-					}
-
-					dispatch( errorNotice( error.message ) );
-				},
-				onAssignError: ( error: Error ) =>
-					dispatch( errorNotice( error.message, { isPersistent: true } ) ),
-			}
-		);
-
-	const { issueLicenses } = useIssueLicenses();
+	const currentUrl = window.location.href;
 
 	useReturnUrl( ! paymentMethodRequired );
 
@@ -130,24 +89,15 @@ function PaymentMethodAdd( { selectedSite }: { selectedSite?: SiteDetails | null
 
 	const showSuccessMessage = useCallback(
 		( message: TranslateResult ) => {
-			// We do not want to show overlapping notice with site creation notice.
-			if ( ! isSiteCreationFlow ) {
-				reduxDispatch(
-					successNotice( message, { isPersistent: true, displayOnNextPage: true, duration: 5000 } )
-				);
-			}
+			reduxDispatch(
+				successNotice( message, { isPersistent: true, displayOnNextPage: true, duration: 5000 } )
+			);
 		},
-		[ isSiteCreationFlow, reduxDispatch ]
+		[ reduxDispatch ]
 	);
 
 	const successCallback = useCallback( () => {
-		// returnQueryArg - will make sure the license issuing flow will be resumed
-		// when the user already has a license issued but not assigned, and will
-		// assign the license after adding a payment method.
-		//
-		// product - will make sure there will be a license issuing for that product
-		//
-		// isSiteCreationFlow - will make sure there will be site creation
+		// With somewhere to go back to, refreshing the stored cards triggers the redirect.
 		if ( returnQueryArg || products || isSiteCreationFlow ) {
 			reduxDispatch(
 				fetchStoredCards( {
@@ -159,43 +109,6 @@ function PaymentMethodAdd( { selectedSite }: { selectedSite?: SiteDetails | null
 			page( partnerPortalBasePath( '/payment-methods' ) );
 		}
 	}, [ returnQueryArg, products, isSiteCreationFlow, reduxDispatch ] );
-
-	useEffect( () => {
-		if ( paymentMethodRequired ) {
-			return;
-		}
-
-		// If this is a site creation flow, we will need to resume on the creation of site.
-		if ( isSiteCreationFlow ) {
-			issueLicenses( [ { slug: product, quantity: 1 } ] );
-			page( '/dashboard?provisioning=true' );
-			return;
-		}
-
-		if ( ! products ) {
-			return;
-		}
-
-		dispatch(
-			recordTracksEvent( 'calypso_partner_portal_issue_multiple_licenses_submit', {
-				products,
-			} )
-		);
-
-		const itemsToIssue = parseQueryStringProducts( products );
-		issueAndAssignLicenses( itemsToIssue );
-		// Do not update the dependency array with products since
-		// it gets changed on every product change, which triggers this `useEffect` to run infinitely.
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [ dispatch, issueAndAssignLicenses, paymentMethodRequired ] );
-
-	useEffect( () => {
-		if ( stripeLoadingError ) {
-			reduxDispatch( errorNotice( stripeLoadingError.message ) );
-		}
-	}, [ stripeLoadingError, reduxDispatch ] );
-
-	const elements = useElements();
 
 	const getPreviousPageLink = () => {
 		if ( isSiteCreationFlow ) {
@@ -214,6 +127,34 @@ function PaymentMethodAdd( { selectedSite }: { selectedSite?: SiteDetails | null
 		}
 		return partnerPortalBasePath( '/payment-methods/' );
 	};
+
+	// Never issue licenses from the URL: send the partner to confirm the purchase instead.
+	useEffect( () => {
+		if ( paymentMethodRequired || ( ! products && ! isSiteCreationFlow ) ) {
+			return;
+		}
+
+		if ( returnQueryArg ) {
+			page.redirect( ensurePartnerPortalReturnUrl( returnQueryArg ) );
+			return;
+		}
+
+		page.redirect(
+			isSiteCreationFlow
+				? getPreviousPageLink()
+				: addQueryArgs( { review: 'true' }, getPreviousPageLink() )
+		);
+		// The other values all come from the current URL.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [ paymentMethodRequired, currentUrl ] );
+
+	useEffect( () => {
+		if ( stripeLoadingError ) {
+			reduxDispatch( errorNotice( stripeLoadingError.message ) );
+		}
+	}, [ stripeLoadingError, reduxDispatch ] );
+
+	const elements = useElements();
 
 	return (
 		<Layout className="payment-method-add" title={ translate( 'Payment Methods' ) }>
@@ -277,7 +218,7 @@ function PaymentMethodAdd( { selectedSite }: { selectedSite?: SiteDetails | null
 								<Button
 									className="payment-method-add__back-button"
 									href={ getPreviousPageLink() }
-									disabled={ isStripeLoading || ! isIssueAndAssignLicensesReady }
+									disabled={ isStripeLoading }
 									onClick={ onGoToPaymentMethods }
 								>
 									{ translate( 'Go back' ) }

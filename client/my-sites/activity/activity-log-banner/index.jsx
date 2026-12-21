@@ -1,6 +1,5 @@
 import { Card, ScreenReaderText, Gridicon } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 
 import './style.scss';
@@ -8,15 +7,6 @@ import './style.scss';
 const noop = () => {};
 
 class ActivityLogBanner extends Component {
-	static propTypes = {
-		icon: PropTypes.string,
-		isDismissable: PropTypes.bool.isRequired,
-		onDismissClick: PropTypes.func,
-		status: PropTypes.oneOf( [ 'error', 'info', 'success', 'warning' ] ),
-		title: PropTypes.node.isRequired,
-		translate: PropTypes.func.isRequired,
-	};
-
 	static defaultProps = {
 		isDismissable: false,
 		onDismissClick: noop,

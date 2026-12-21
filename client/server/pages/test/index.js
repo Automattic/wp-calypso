@@ -9,8 +9,6 @@ vi.mock( 'child_process', () =>
 	} )
 );
 
-vi.mock( 'superagent', () => ( { default: vi.fn() } ) );
-
 vi.mock( '@automattic/calypso-config', () => {
 	const impl = vi.fn();
 	impl.isEnabled = vi.fn();
@@ -112,6 +110,8 @@ vi.mock( 'calypso/lib/i18n-utils', () =>
 
 vi.mock( 'calypso/lib/oauth2-clients', () => ( {
 	isWooOAuth2Client: vi.fn(),
+	getOAuth2RedirectUri: vi.fn( () => null ),
+	isMobileAppRedirectUri: vi.fn( () => false ),
 } ) );
 
 const createMockStore = () => ( {
@@ -837,6 +837,49 @@ const assertDefaultContext = ( { url, entry } ) => {
 			} );
 		} );
 	} );
+
+	describe( 'with environment dashboard-production', () => {
+		let customApp;
+
+		beforeAll( async () => {
+			customApp = await buildApp( 'dashboard-production' );
+		} );
+
+		beforeEach( () => {
+			customApp.withServerRender( '' );
+			customApp.withMockFilesystem();
+			customApp.withEvergreenBrowser();
+		} );
+
+		afterEach( () => {
+			customApp.reset();
+		} );
+
+		describe( 'Route /signup', () => {
+			it( 'redirects the A4A dashboard to the classic signup, keeping the raw query', async () => {
+				const { response } = await customApp.run( {
+					request: {
+						url: '/signup?q=black+friday&a=1&a=2',
+						hostname: 'agencies-beta.automattic.com',
+					},
+				} );
+				expect( response.redirect ).toHaveBeenCalledWith(
+					302,
+					'https://agencies.automattic.com/signup?q=black+friday&a=1&a=2'
+				);
+			} );
+
+			it( 'does not redirect other dashboards', async () => {
+				const { response } = await customApp.run( {
+					request: { url: '/signup', hostname: 'my.wordpress.com' },
+				} );
+				expect( response.redirect ).not.toHaveBeenCalledWith(
+					302,
+					expect.stringContaining( 'agencies.automattic.com' )
+				);
+			} );
+		} );
+	} );
 };
 
 const assertSection = ( { url, entry, sectionName, sectionGroup, meta } ) => {
@@ -956,6 +999,25 @@ const assertSection = ( { url, entry, sectionName, sectionGroup, meta } ) => {
 				redirectTo: `https://valid.hostname${ url }`,
 			} );
 		} );
+
+		it.each( [ '/me/security/social-login', '/me/security/social-logins' ] )(
+			'returns to %s without the ChatGPT callback when bootstrap authorization expires',
+			async ( pathname ) => {
+				app.withFailedBootstrapUser( { error: 'authorization_required' } );
+				const { response } = await app.run( {
+					request: {
+						url: pathname + '?service=chatgpt&code=HC&state=SS',
+						get: vi.fn( ( header ) => ( header === 'X-Forwarded-Proto' ? 'https' : undefined ) ),
+					},
+				} );
+				expect( app.getMocks().login ).toHaveBeenCalledWith( {
+					redirectTo: 'https://valid.hostname' + pathname,
+				} );
+				expect( response.redirect ).toHaveBeenCalledTimes( 1 );
+				// Let the pending locale read finish before mockFs is restored.
+				await new Promise( ( resolve ) => setTimeout( resolve, 5 ) );
+			}
+		);
 
 		it( 'gets the redirect url for http requests', async () => {
 			await app.run( {
@@ -1284,6 +1346,81 @@ describe( 'main app', () => {
 		} );
 	} );
 
+	describe( 'Route /reader/notifications', () => {
+		it( 'sends the bell no-cookie fallback to the full page when the switch is on', async () => {
+			app.withConfigEnabled( { 'notifications/no-cookie-full-page': true } );
+			const { response } = await app.run( {
+				request: { url: '/reader/notifications', query: { notifications_fallback: '1' } },
+			} );
+			expect( response.redirect ).toHaveBeenCalledWith(
+				302,
+				'https://my.wordpress.com/notifications?notifications_fallback=1'
+			);
+		} );
+
+		it( 'keeps the fallback on Reader Notifications when the switch is off', async () => {
+			app.withConfigEnabled( { 'notifications/no-cookie-full-page': false } );
+			const { response } = await app.run( {
+				request: { url: '/reader/notifications', query: { notifications_fallback: '1' } },
+			} );
+			expect( response.redirect ).not.toHaveBeenCalled();
+		} );
+
+		it( 'keeps other visits on Reader Notifications', async () => {
+			app.withConfigEnabled( { 'notifications/no-cookie-full-page': true } );
+			const { response } = await app.run( { request: { url: '/reader/notifications' } } );
+			expect( response.redirect ).not.toHaveBeenCalled();
+		} );
+
+		it( 'keeps a marker the bell never writes on Reader Notifications', async () => {
+			app.withConfigEnabled( { 'notifications/no-cookie-full-page': true } );
+			const { response } = await app.run( {
+				request: { url: '/reader/notifications', query: { notifications_fallback: [ '1', '1' ] } },
+			} );
+			expect( response.redirect ).not.toHaveBeenCalled();
+		} );
+
+		it( 'leaves locale-prefixed addresses alone, as the bell never writes them', async () => {
+			app.withConfigEnabled( { 'notifications/no-cookie-full-page': true } );
+			const { response } = await app.run( {
+				request: { url: '/es/reader/notifications', query: { notifications_fallback: '1' } },
+			} );
+			expect( response.redirect ).not.toHaveBeenCalled();
+		} );
+	} );
+
+	describe( 'Reader link-preview tags', () => {
+		const metaSetFor = async ( url ) => {
+			const theStore = createMockStore();
+			app.withReduxStore( theStore );
+			await app.run( { request: { url } } );
+			return theStore.dispatch.mock.calls.find(
+				( [ action ] ) => action.type === 'DOCUMENT_HEAD_META_SET'
+			)[ 0 ].meta;
+		};
+
+		it.each( [ '/reader', '/reader/', '/es/reader' ] )(
+			'gives %s an Open Graph image and keeps it out of search',
+			async ( url ) => {
+				const meta = await metaSetFor( url );
+				expect( meta ).toEqual(
+					expect.arrayContaining( [
+						{ name: 'robots', content: 'noindex' },
+						{ property: 'og:image', content: 'https://s1.wp.com/i/featured/hp-2024-jul.jpg' },
+					] )
+				);
+			}
+		);
+
+		it.each( [ '/reader/feeds/123/posts/456', '/es/reader/feeds/123/posts/456' ] )(
+			'leaves the landing-page tags off %s',
+			async ( url ) => {
+				const meta = await metaSetFor( url );
+				expect( meta ).toEqual( [ { name: 'robots', content: 'noindex' } ] );
+			}
+		);
+	} );
+
 	describe( 'Route /speed-test-tool', () => {
 		it( 'redirects old report links to the localized site speed guide', async () => {
 			const { response } = await app.run( {
@@ -1501,6 +1638,66 @@ describe( 'main app', () => {
 		it( 'redirects to start flow with locale', async () => {
 			const { response } = await app.run( { request: { url: '/new/fr' } } );
 			expect( response.redirect ).toHaveBeenCalledWith( 301, '/start/fr' );
+		} );
+	} );
+
+	describe( 'Route /subscriptions', () => {
+		const emailSubscriptionsUrl = 'https://wordpress.com/email-subscriptions';
+		const managementSubkey = 'm1-1700000000-abcdef0123456789.reader@example.com';
+		const siteSubkey = 'u1-123-1700000000-abcdef0123456789.reader@example.com';
+		const staticSubkey = '0123456789abcdef0123456789abcdef.reader@example.com';
+
+		const runLoggedOut = ( url, subkey ) =>
+			app.run( { request: { url, cookies: subkey ? { subkey } : {} } } );
+
+		it.each( [ '/subscriptions', '/subscriptions/sites', '/subscriptions/site/456' ] )(
+			'lets a management session open %s',
+			async ( url ) => {
+				const { response } = await runLoggedOut( url, managementSubkey );
+				expect( response.redirect ).not.toHaveBeenCalled();
+				expect( app.getMocks().serverRender ).toHaveBeenCalled();
+			}
+		);
+
+		it.each( [
+			'/subscriptions/site/123',
+			'/subscriptions/site/123/',
+			'/subscriptions/site/123/foo',
+		] )( "lets an unsubscribe session open its site's page at %s", async ( url ) => {
+			const { response } = await runLoggedOut( url, siteSubkey );
+			expect( response.redirect ).not.toHaveBeenCalled();
+			expect( app.getMocks().serverRender ).toHaveBeenCalled();
+		} );
+
+		it.each( [
+			'/subscriptions',
+			'/subscriptions/sites',
+			'/subscriptions/site/456',
+			'/subscriptions/site/1234',
+			'/subscriptions/site/12',
+		] )( 'sends an unsubscribe session for site 123 away from %s', async ( url ) => {
+			const { response } = await runLoggedOut( url, siteSubkey );
+			expect( response.redirect ).toHaveBeenCalledWith( emailSubscriptionsUrl );
+		} );
+
+		it.each( [
+			[ 'a static key', staticSubkey ],
+			[ 'an unknown prefix', 'x1-123-1700000000-abcdef.reader@example.com' ],
+			[ 'an unsubscribe session without a site ID', 'u1-abc-1700000000-abcdef.reader@example.com' ],
+			[ 'no cookie', undefined ],
+		] )( 'redirects a visitor with %s', async ( label, subkey ) => {
+			const { response } = await runLoggedOut( '/subscriptions/site/123', subkey );
+			expect( response.redirect ).toHaveBeenCalledWith( emailSubscriptionsUrl );
+		} );
+
+		it.each( [
+			[ '/subscriptions/sites', 'https://wordpress.com/reader/subscriptions' ],
+			[ '/subscriptions/site/456', 'https://wordpress.com/reader/site/subscription/456' ],
+		] )( 'sends logged-in visitors from %s to the Reader', async ( url, destination ) => {
+			const { response } = await app.run( {
+				request: { url, cookies: { wordpress_logged_in: true, subkey: siteSubkey } },
+			} );
+			expect( response.redirect ).toHaveBeenCalledWith( destination );
 		} );
 	} );
 
@@ -1948,6 +2145,38 @@ describe( 'main app', () => {
 
 			expect( request.logger.error ).toHaveBeenCalledWith( { error: 'fake error' } );
 		} );
+	} );
+} );
+
+describe( 'main app outside production', () => {
+	let app;
+
+	beforeAll( async () => {
+		app = await buildApp( 'wpcalypso' );
+	} );
+
+	beforeEach( () => {
+		app.withConfigEnabled( { 'use-translation-chunks': true } );
+		app.withServerRender( '' );
+		app.withMockFilesystem();
+		app.withEvergreenBrowser();
+	} );
+
+	afterEach( () => {
+		vi.clearAllMocks();
+		app.reset();
+	} );
+
+	it.each( [
+		[ 'no cookie', undefined ],
+		[ 'a static key', '0123456789abcdef0123456789abcdef.reader@example.com' ],
+		[ 'an unsubscribe session', 'u1-123-1700000000-abcdef0123456789.reader@example.com' ],
+	] )( 'lets logged-out visitors with %s open /subscriptions/sites', async ( label, subkey ) => {
+		const { response } = await app.run( {
+			request: { url: '/subscriptions/sites', cookies: subkey ? { subkey } : {} },
+		} );
+		expect( response.redirect ).not.toHaveBeenCalled();
+		expect( app.getMocks().serverRender ).toHaveBeenCalled();
 	} );
 } );
 

@@ -14,7 +14,7 @@ import NavTabs from 'calypso/components/section-nav/tabs';
 import {
 	isAtomicTransferInProgress,
 	isAtomicTransferredSite,
-} from 'calypso/dashboard/utils/site-atomic-transfers';
+} from 'calypso/dashboard/sites/utils/atomic-transfers';
 import { isWpMobileApp } from 'calypso/lib/mobile-app';
 import { StagingSiteCreationBanner } from 'calypso/sites/staging-site/components/staging-site-transfer-banner/staging-site-creation-banner';
 import { StagingSiteDeletionBanner } from 'calypso/sites/staging-site/components/staging-site-transfer-banner/staging-site-deletion-banner';

@@ -16,6 +16,11 @@ export type BuildWowStreamInfo = {
 	eventsUrl: string;
 	snapshotUrl: string;
 	previewUrl?: string;
+	/**
+	 * For a visitor without an account, who has no token for the site: the status reply hands
+	 * out a short-lived one on every poll.
+	 */
+	token?: string;
 };
 
 export type BuildWowStreamEnvelope = {
@@ -96,6 +101,7 @@ export function parseStreamInfo( raw: unknown ): BuildWowStreamInfo | null {
 		eventsUrl: eventsUrl.href,
 		snapshotUrl: snapshotUrl.href,
 		previewUrl: previewUrl?.origin === snapshotUrl.origin ? previewUrl.href : undefined,
+		token: typeof raw.token === 'string' && raw.token ? raw.token : undefined,
 	};
 }
 
@@ -132,6 +138,23 @@ export function parseSnapshot( raw: unknown ): BuildWowStreamSnapshot | null {
 	};
 }
 
+/**
+ * Only a DSL run in Direct mode. Direct composes inner pages alongside the
+ * homepage and revises each one while it streams.
+ */
+export function isDirectStream( info: Pick< BuildWowStreamInfo, 'graph' | 'mode' > ): boolean {
+	return info.graph === 'dsl' && info.mode === 'direct';
+}
+
+/**
+ * Whether the finishing phase goes on with the pages that the writing phase
+ * sent. Every other graph starts its preview over.
+ */
+export function keepsPagesInFinish( info: Pick< BuildWowStreamInfo, 'graph' > ): boolean {
+	return info.graph === 'starter';
+}
+
+// The token is left out: a new one comes with every poll, and the feed goes on with the latest.
 export function isStreamInfoEqual(
 	a: BuildWowStreamInfo | null,
 	b: BuildWowStreamInfo | null

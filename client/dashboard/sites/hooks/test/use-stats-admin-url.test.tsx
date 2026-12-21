@@ -68,12 +68,13 @@ describe( 'useStatsAdminUrl', () => {
 		expect( result.current ).toBe( 'https://example.com/wp-admin/admin.php?page=stats' );
 	} );
 
-	test( 'gives no link while the site has not answered, so an early click cannot open classic Stats', () => {
+	test( 'gives no link while the site has not answered, so an early click cannot open classic Stats', async () => {
 		mockPremiumAnalyticsEnabled( true );
 
 		const { result } = renderStatsAdminUrl( site );
 
 		expect( result.current ).toBeUndefined();
+		await waitFor( () => expect( result.current ).toBeDefined() );
 	} );
 
 	test( 'adds the slash an admin URL without a trailing one is missing', async () => {

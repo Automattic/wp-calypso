@@ -2,7 +2,6 @@ import page from '@automattic/calypso-router';
 import { CompactCard } from '@automattic/components';
 import { isDesktop, subscribeIsDesktop } from '@automattic/viewport';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import titleCase from 'to-title-case';
@@ -36,20 +35,6 @@ import { getSelectedSite } from 'calypso/state/ui/selectors';
 import './style.scss';
 
 class TitanManageMailboxes extends Component {
-	static propTypes = {
-		// Props passed to this component
-		selectedDomainName: PropTypes.string.isRequired,
-
-		// Props injected via connect()
-		currentRoute: PropTypes.string.isRequired,
-		domain: PropTypes.object,
-		hasSubscription: PropTypes.bool.isRequired,
-		selectedSite: PropTypes.object.isRequired,
-
-		// Props injected via localize()
-		translate: PropTypes.func.isRequired,
-	};
-
 	state = { isDesktop: isDesktop() };
 	unsubscribe = () => {};
 

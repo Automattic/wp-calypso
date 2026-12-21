@@ -15,6 +15,7 @@ export async function fetchNamePulseSuggestions( {
 	query,
 	use_ai = false,
 	tlds,
+	allow_premium = true,
 }: NamePulseSuggestionsQuery ): Promise< NamePulseSuggestionsResponse > {
 	const response: Partial< NamePulseSuggestionsResponse > = await wpcom.req.get(
 		{
@@ -23,7 +24,7 @@ export async function fetchNamePulseSuggestions( {
 		},
 		{
 			query,
-			allow_premium: 'true',
+			allow_premium: String( allow_premium ),
 			...( use_ai ? { use_ai: 1 } : {} ),
 			...( tlds?.length ? { tlds: tlds.join( ',' ) } : {} ),
 		}

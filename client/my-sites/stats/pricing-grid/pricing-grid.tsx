@@ -1,5 +1,6 @@
 import { PRODUCT_JETPACK_STATS_YEARLY } from '@automattic/calypso-products';
 import page from '@automattic/calypso-router';
+import { browserLocation } from '@automattic/calypso-url';
 import { ProductsList } from '@automattic/data-stores';
 import { getCurrencyObject } from '@automattic/number-formatters';
 import { Button, ExternalLink } from '@wordpress/components';
@@ -246,7 +247,7 @@ export default function PricingGrid( {
 
 		event.preventDefault();
 		setTimeout( () => {
-			window.location.href = url;
+			browserLocation.assign( url );
 		}, TRACKS_FLUSH_DELAY );
 	};
 

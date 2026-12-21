@@ -1,5 +1,6 @@
 import { Badge } from '@automattic/components';
-import { Button } from '@wordpress/components';
+import { Button, VisuallyHidden } from '@wordpress/components';
+import { useInstanceId } from '@wordpress/compose';
 import { Icon } from '@wordpress/icons';
 import clsx from 'clsx';
 import './style.scss';
@@ -15,6 +16,9 @@ export interface SelectItem< T > {
 	value: T;
 	actionText: TranslateResult | null;
 	hidden?: boolean;
+	disabled?: boolean;
+	// Shown under the description of a disabled item and referenced as the button's description.
+	disabledReason?: TranslateResult;
 	isPrimary?: boolean;
 	allItemClickable?: boolean;
 	'aria-label'?: string;
@@ -28,6 +32,8 @@ interface Props< T > {
 }
 
 function SelectItems< T >( { className, items, onSelect, preventWidows }: Props< T > ) {
+	const instanceId = useInstanceId( SelectItems, 'select-items' );
+
 	return (
 		<div className={ clsx( 'select-items', className ) }>
 			{ items.map(
@@ -41,9 +47,11 @@ function SelectItems< T >( { className, items, onSelect, preventWidows }: Props<
 					actionText,
 					value,
 					allItemClickable,
+					disabled,
+					disabledReason,
 					'aria-label': ariaLabel,
 				} ) => (
-					<div key={ key } className="select-items__item">
+					<div key={ key } className={ clsx( 'select-items__item', { 'is-disabled': disabled } ) }>
 						{ ! titleIcon && (
 							<Icon className="select-items__item-icon" icon={ icon } size={ 24 } />
 						) }
@@ -64,6 +72,7 @@ function SelectItems< T >( { className, items, onSelect, preventWidows }: Props<
 								</h2>
 								<div className="select-items__item-description">
 									{ preventWidows( description ) }
+									{ disabled && disabledReason && <p>{ preventWidows( disabledReason ) }</p> }
 								</div>
 							</div>
 							{ actionText && (
@@ -72,14 +81,27 @@ function SelectItems< T >( { className, items, onSelect, preventWidows }: Props<
 									variant="secondary"
 									className="select-items__item-button"
 									onClick={ () => onSelect( value ) }
-									aria-hidden={ allItemClickable ? 'true' : 'false' }
-									tabIndex={ allItemClickable ? -1 : 0 }
+									aria-hidden={ allItemClickable && ! disabled ? 'true' : 'false' }
+									tabIndex={ allItemClickable && ! disabled ? -1 : 0 }
+									disabled={ disabled }
+									accessibleWhenDisabled
+									aria-describedby={
+										disabled && disabledReason
+											? `${ instanceId }-${ key }-disabled-reason`
+											: undefined
+									}
 								>
 									{ actionText }
 								</Button>
 							) }
+							{ disabled && disabledReason && (
+								// The visible copy above is aria-hidden, so the button's description needs its own node.
+								<VisuallyHidden id={ `${ instanceId }-${ key }-disabled-reason` }>
+									{ disabledReason }
+								</VisuallyHidden>
+							) }
 						</div>
-						{ allItemClickable && (
+						{ allItemClickable && ! disabled && (
 							<button
 								className="select-items__item-clickable"
 								onClick={ () => onSelect( value ) }

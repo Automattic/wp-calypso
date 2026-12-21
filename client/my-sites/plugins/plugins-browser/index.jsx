@@ -24,7 +24,6 @@ import useIsVisible from 'calypso/my-sites/plugins/plugins-browser/use-is-visibl
 import { PluginsFAQ } from 'calypso/my-sites/plugins/plugins-faq';
 import SearchBoxHeader from 'calypso/my-sites/plugins/search-box-header';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
-import { hasDashboardOptIn } from 'calypso/state/dashboard/selectors';
 import { useIsJetpackConnectionProblem } from 'calypso/state/jetpack-connection-health/selectors/is-jetpack-connection-problem';
 import { canCurrentUser } from 'calypso/state/selectors/can-current-user';
 import getSelectedOrAllSitesJetpackCanManage from 'calypso/state/selectors/get-selected-or-all-sites-jetpack-can-manage';
@@ -42,6 +41,7 @@ import PluginsDiscoveryPage from '../plugins-discovery-page';
 import PluginsNavigationHeader from '../plugins-navigation-header';
 import PluginsSearchResultPage from '../plugins-search-results-page';
 import SearchCategories from '../search-categories';
+import { getPluginsBrowserDescription } from '../structured-data';
 
 import './style.scss';
 
@@ -126,9 +126,7 @@ const PluginsBrowser = ( {
 	const isPaginated =
 		! isLoggedIn && !! pathname && ! search && isPaginatedCategory( category, lang );
 	const categoryPage = isPaginated ? page : 1;
-	const dashboardOptIn = useSelector( ( state ) => hasDashboardOptIn( state ) );
-	const shouldUseLoggedInView =
-		isEnabled( 'plugins/universal-header' ) && dashboardOptIn ? siteId : isLoggedIn;
+	const shouldUseLoggedInView = isEnabled( 'plugins/universal-header' ) ? siteId : isLoggedIn;
 
 	const isMarketplaceRedesignEnabled = useIsMarketplaceRedesignEnabled();
 
@@ -211,9 +209,7 @@ const PluginsBrowser = ( {
 						? [
 								{
 									name: 'description',
-									content: translate(
-										'Browse 50,000+ free and premium WordPress plugins — SEO, ecommerce, booking, security, and more. Available on Personal plans and up.'
-									),
+									content: getPluginsBrowserDescription( translate ),
 								},
 								{ property: 'og:site_name', content: 'WordPress.com' },
 							]

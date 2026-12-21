@@ -5,7 +5,6 @@ import {
 	siteWordPressMigrationConfigurationQuery,
 	siteWordPressMigrationStatusQuery,
 } from '@automattic/api-queries';
-import { invokeSurvicateEventOnce } from '@automattic/survicate';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { Button } from '@wordpress/components';
@@ -59,7 +58,7 @@ export function WordPressMigration( { site }: { site: Site } ) {
 	// Whatever was last read stays on screen through a failed refresh, so these only cover a migration never read.
 	const isUnreadable = ! migration && !! error;
 	const isForbidden = isUnreadable && isWpError( error ) && error.statusCode === 403;
-	const sourceHost = getSourceHost( migration?.source_url );
+	const sourceAddress = getSourceAddress( migration?.source_url );
 	const cancel = useMutation( siteWordPressMigrationCancelMutation( site.ID ) );
 	const canCancel = ! error && migration?.can_cancel === true;
 	const cancelAction = canCancel && (
@@ -100,16 +99,6 @@ export function WordPressMigration( { site }: { site: Site } ) {
 		// The source is connected on its own site, often in another tab, so check again on coming back to this one.
 		refetchOnWindowFocus: isConnecting ? 'always' : false,
 	} );
-
-	// Each migration asks once, whether it started from this page or was already going when the page opened. A run
-	// resumed after a pause is the same migration, so the key is the source rather than when the run started.
-	const isRunning = migration?.status === 'running';
-	const sourceUrl = migration?.source_url;
-	useEffect( () => {
-		if ( isRunning && sourceUrl ) {
-			return invokeSurvicateEventOnce( 'migrationStarted', `${ site.ID }:${ sourceUrl }` );
-		}
-	}, [ isRunning, sourceUrl, site.ID ] );
 
 	// The site is unlocked once the migration completes, so hand over to the overview. The router sends a site that
 	// still reads as migrating straight back here, so only leave once the site itself says it's done: reload it now,
@@ -212,15 +201,16 @@ export function WordPressMigration( { site }: { site: Site } ) {
 				<Connect
 					note={ note }
 					site={ site }
-					sourceHost={ sourceHost }
+					sourceAddress={ sourceAddress }
 					failure={ connectionFailure ?? backToSetupFailure }
+					autoStart={ migration?.status === 'not_started' }
 				/>
 			) }
 			{ migration?.status === 'running' && (
 				<Running
 					phase={ migration.phase }
 					progress={ migration.progress }
-					sourceHost={ sourceHost }
+					sourceAddress={ sourceAddress }
 					notificationEmails={ migration.notification_emails }
 				/>
 			) }
@@ -275,9 +265,10 @@ export function WordPressMigration( { site }: { site: Site } ) {
 	);
 }
 
-function getSourceHost( sourceUrl?: string | null ) {
+function getSourceAddress( sourceUrl?: string | null ) {
 	try {
-		return new URL( sourceUrl ?? '' ).hostname.replace( /^www\./, '' );
+		const { hostname, pathname } = new URL( sourceUrl ?? '' );
+		return hostname.replace( /^www\./, '' ) + ( pathname === '/' ? '' : pathname );
 	} catch {
 		return '';
 	}

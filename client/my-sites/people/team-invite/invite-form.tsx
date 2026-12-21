@@ -25,6 +25,12 @@ import { useValidationNotifications } from './hooks/use-validation-notifications
 
 const TOKEN_CONTROL_MAX_NUM = 10;
 
+type TokenErrors = Record< string, { message: string } > | undefined;
+
+function getTokenError( tokenErrors: TokenErrors, token: string | undefined ) {
+	return token ? tokenErrors?.[ token ] : undefined;
+}
+
 interface Props {
 	onInviteSuccess?: () => void;
 }
@@ -98,9 +104,15 @@ function InviteForm( props: Props ) {
 		dispatch( recordTracksEvent( 'calypso_invite_people_form_submit' ) );
 	}
 
-	function tokenValidation( i: number, tokenValues: unknown[] ) {
+	function tokenValidation( i: number, tokenValues: string[] ) {
 		if ( tokenValues[ i ] ) {
-			dispatch( validateTokens( siteId, tokenValues, role ) );
+			dispatch(
+				validateTokens(
+					siteId,
+					tokenValues.filter( ( x ) => !! x ),
+					role
+				)
+			);
 		}
 	}
 
@@ -151,7 +163,7 @@ function InviteForm( props: Props ) {
 
 	function checkSubmitReadiness() {
 		const valuesNum = tokenValues.filter( ( x ) => !! x ).length;
-		const valuesErrorNum = tokenValues.filter( ( x ) => tokenErrors && !! tokenErrors[ x ] ).length;
+		const valuesErrorNum = tokenValues.filter( ( x ) => !! getTokenError( tokenErrors, x ) ).length;
 
 		const newReadyForSubmit = ! validationProgress && valuesNum > 0 && valuesNum > valuesErrorNum;
 		setReadyForSubmit( newReadyForSubmit );
@@ -190,33 +202,35 @@ function InviteForm( props: Props ) {
 				explanation={ getRoleLearnMoreLink() }
 			/>
 
-			{ [ ...Array( tokenControlNum ) ].map( ( v, i ) => (
-				<FormFieldset key={ i }>
-					{ ! i && (
-						<FormLabel htmlFor={ `token-${ i }` }>{ translate( 'Email or username' ) }</FormLabel>
-					) }
-					<div className="form-field-wrapper">
-						<FormTextInput
-							id={ `token-${ i }` }
-							name={ `token-${ i }` }
-							value={ tokenValues[ i ] || '' }
-							isError={ tokenErrors && !! tokenErrors[ tokenValues[ i ] ] }
-							placeholder={ emailControlPlaceholder[ i ] || defaultEmailControlPlaceholder }
-							onChange={ ( e: ChangeEvent< HTMLInputElement > ) => {
-								onTokenChange( e.target.value, i );
-							} }
-						/>
-						{ tokenValues[ i ] && tokenErrors && ! tokenErrors[ tokenValues[ i ] ] && (
-							<div className="form-validation-icon">
-								<Icon icon={ check } />
-							</div>
+			{ [ ...Array( tokenControlNum ) ].map( ( v, i ) => {
+				const tokenError = getTokenError( tokenErrors, tokenValues[ i ] );
+
+				return (
+					<FormFieldset key={ i }>
+						{ ! i && (
+							<FormLabel htmlFor={ `token-${ i }` }>{ translate( 'Email or username' ) }</FormLabel>
 						) }
-					</div>
-					{ tokenErrors && tokenErrors[ tokenValues[ i ] ] && (
-						<FormInputValidation isError text={ tokenErrors[ tokenValues[ i ] ]?.message } />
-					) }
-				</FormFieldset>
-			) ) }
+						<div className="form-field-wrapper">
+							<FormTextInput
+								id={ `token-${ i }` }
+								name={ `token-${ i }` }
+								value={ tokenValues[ i ] || '' }
+								isError={ !! tokenError }
+								placeholder={ emailControlPlaceholder[ i ] || defaultEmailControlPlaceholder }
+								onChange={ ( e: ChangeEvent< HTMLInputElement > ) => {
+									onTokenChange( e.target.value, i );
+								} }
+							/>
+							{ tokenValues[ i ] && tokenErrors && ! tokenError && (
+								<div className="form-validation-icon">
+									<Icon icon={ check } />
+								</div>
+							) }
+						</div>
+						{ tokenError && <FormInputValidation isError text={ tokenError.message } /> }
+					</FormFieldset>
+				);
+			} ) }
 
 			{ showContractorCb && (
 				<ContractorSelect

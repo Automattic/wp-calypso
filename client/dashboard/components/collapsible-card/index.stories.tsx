@@ -1,5 +1,6 @@
 import { Meta, StoryObj } from '@storybook/react';
 import { __experimentalText as Text } from '@wordpress/components';
+import { fn } from 'storybook/test';
 import { SectionHeader } from '../section-header';
 import { CollapsibleCard } from './index';
 
@@ -7,8 +8,8 @@ const meta: Meta< typeof CollapsibleCard > = {
 	title: 'client/dashboard/CollapsibleCard',
 	component: CollapsibleCard,
 	tags: [ 'autodocs' ],
-	parameters: {
-		actions: { argTypesRegex: '^on.*' },
+	args: {
+		onToggle: fn(),
 	},
 	decorators: [
 		( Story ) => (

@@ -2,7 +2,8 @@
 
 Account-level purchase management (the purchases list, purchase details,
 cancellation, payment methods, billing history and tax details) lives in the
-Dashboard under `client/dashboard/me/billing-purchases/`. The classic
+Dashboard: its screens under `client/dashboard/app-dotcom/routes/me/billing/`
+and the rest under `client/dashboard/billing/`. The classic
 `/me/purchases/*` and `/me/billing/*` routes registered in `index.js` only
 redirect there so old links keep working.
 

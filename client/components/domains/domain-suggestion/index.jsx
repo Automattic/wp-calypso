@@ -1,29 +1,12 @@
 import { Button, Gridicon } from '@automattic/components';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import DomainProductPrice from 'calypso/components/domains/domain-product-price';
 
 import './style.scss';
 
 class DomainSuggestion extends Component {
-	static propTypes = {
-		buttonContent: PropTypes.node.isRequired,
-		buttonStyles: PropTypes.object,
-		extraClasses: PropTypes.string,
-		onButtonClick: PropTypes.func.isRequired,
-		premiumDomain: PropTypes.object,
-		priceRule: PropTypes.string,
-		price: PropTypes.string,
-		renewPrice: PropTypes.string,
-		domain: PropTypes.string,
-		hidePrice: PropTypes.bool,
-		showChevron: PropTypes.bool,
-		isAdded: PropTypes.bool,
-		ariaLabel: PropTypes.string,
-	};
-
 	static defaultProps = {
 		showChevron: false,
 	};

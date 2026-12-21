@@ -1,7 +1,6 @@
 import { Icon, cloudDownload, external } from '@wordpress/icons';
 import { Button } from '@wordpress/ui';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 import EmotionCacheProvider from 'calypso/components/emotion-cache-provider';
 import ActionList from 'calypso/dashboard/components/action-list';
@@ -9,10 +8,6 @@ import ActionList from 'calypso/dashboard/components/action-list';
 import './style.scss';
 
 class ThemeDownloadCard extends PureComponent {
-	static propTypes = {
-		href: PropTypes.string,
-	};
-
 	render() {
 		const { href, translate } = this.props;
 

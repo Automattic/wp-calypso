@@ -330,6 +330,13 @@ const sections = [
 		isomorphic: true,
 	},
 	{
+		name: 'site-starters',
+		paths: [ '/starters', '/([a-z]{2,3}|[a-z]{2}-[a-z]{2})/starters' ],
+		module: 'calypso/site-starters',
+		enableLoggedOut: true,
+		isomorphic: true,
+	},
+	{
 		name: 'site-redesign',
 		paths: [ '/site-redesign' ],
 		module: 'calypso/my-sites/site-redesign',
@@ -428,7 +435,32 @@ const sections = [
 		enableLoggedOut: true,
 		group: 'me',
 	},
-	// this MUST be the first section for /reader paths so subsequent sections under /reader can override settings
+	// The Reader landing page gets its own link-preview tags (Open Graph and Twitter card). Section
+	// paths match as prefixes, so the trailing `/?$` keeps these tags off every other Reader URL,
+	// such as shared post permalinks. It has to come before the section below, which also matches `/reader`.
+	// Section config can't call translate(), so locale routes like `/es/reader` get this English text.
+	{
+		name: 'reader',
+		paths: [
+			'/reader/?$',
+			'/([a-z]{2,3}|[a-z]{2}-[a-z]{2})/reader/?$', // For locale-specific reader.
+		],
+		module: 'calypso/reader',
+		group: 'reader',
+		enableLoggedOut: true,
+		trackLoadPerformance: true,
+		meta: [
+			{ name: 'robots', content: 'noindex' },
+			{ property: 'og:title', content: 'WordPress.com Reader' },
+			{
+				property: 'og:description',
+				content: 'Follow the blogs, newsletters, and sites you love, all in one place.',
+			},
+			{ property: 'og:image', content: 'https://s1.wp.com/i/featured/hp-2024-jul.jpg' },
+			{ name: 'twitter:card', content: 'summary_large_image' },
+		],
+	},
+	// after the landing-page section above, this MUST be the first section for /reader paths so subsequent sections under /reader can override settings
 	{
 		name: 'reader',
 		paths: [
@@ -617,7 +649,6 @@ const sections = [
 		module: 'calypso/gutenberg/editor',
 		group: 'gutenberg',
 		trackLoadPerformance: true,
-		enableLoggedOut: true,
 		meta: [ { name: 'robots', content: 'noindex' } ],
 	},
 	{

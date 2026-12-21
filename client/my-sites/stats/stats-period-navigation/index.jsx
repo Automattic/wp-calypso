@@ -3,7 +3,6 @@ import config from '@automattic/calypso-config';
 import page from '@automattic/calypso-router';
 import clsx from 'clsx';
 import { localize, withRtl } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import qs from 'qs';
 import { PureComponent } from 'react';
 import { connect } from 'react-redux';
@@ -30,19 +29,6 @@ import { getPathWithUpdatedQueryString } from '../utils';
 import './style.scss';
 
 class StatsPeriodNavigation extends PureComponent {
-	static propTypes = {
-		onPeriodChange: PropTypes.func,
-		showArrows: PropTypes.bool,
-		disablePreviousArrow: PropTypes.bool,
-		disableNextArrow: PropTypes.bool,
-		isRtl: PropTypes.bool,
-		queryParams: PropTypes.object,
-		startDate: PropTypes.bool,
-		endDate: PropTypes.bool,
-		isWithNewDateControl: PropTypes.bool,
-		endContent: PropTypes.node,
-	};
-
 	static defaultProps = {
 		showArrows: true,
 		disablePreviousArrow: false,

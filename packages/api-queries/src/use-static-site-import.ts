@@ -28,10 +28,10 @@ export interface StaticSiteImport {
 	isRefused?: boolean;
 	/** Set when the move is stalled: asks again to name this site as the destination. */
 	retry?: () => void;
-	/** The site is an unpaid preview site, known once the move has finished. */
-	isPreview?: boolean;
 	/** Where a finished preview opens past Coming Soon, once the server has made its share link. */
 	previewUrl?: string;
+	/** A finished move is still finding out whether the site is a preview, or waiting on its share link. */
+	isLookingUpPreview?: boolean;
 }
 
 // The share link is made when the build lands, so a finished preview can briefly read without one.
@@ -45,11 +45,13 @@ const PREVIEW_URL_MAX_POLLS = 10;
  * @param options             Options.
  * @param options.approve     Whether to name the site as the destination. A preview built for the
  *                            move already is, through the funnel, so asking again only risks an error.
+ * @param options.launch      Whether the site goes live once the move lands on it: true for a site
+ *                            this move's checkout created.
  */
 export function useStaticSiteImport(
 	siteId: number,
 	sessionId?: string,
-	{ approve: shouldApprove = true }: { approve?: boolean } = {}
+	{ approve: shouldApprove = true, launch = false }: { approve?: boolean; launch?: boolean } = {}
 ): StaticSiteImport | null {
 	const {
 		data: session,
@@ -80,20 +82,24 @@ export function useStaticSiteImport(
 			return;
 		}
 		hasRequestedApproval.current = true;
-		approve( { sessionId, destinationBlogId: siteId }, { onSettled: () => refetch() } );
-	}, [ approve, refetch, session, sessionId, shouldApprove, siteId ] );
+		approve( { sessionId, destinationBlogId: siteId, launch }, { onSettled: () => refetch() } );
+	}, [ approve, launch, refetch, session, sessionId, shouldApprove, siteId ] );
 
 	// Only a finished move can be a preview with a share link, and the lookup is per user, not per site.
 	const isFinished = Boolean( sessionId ) && session?.state === 'finished';
 
-	// A bought site is launched as its move finishes, so the site read while it ran is out of date.
+	// A site the move launches goes live as its move finishes, so the site read while it ran is out of date.
 	const queryClient = useQueryClient();
 	useEffect( () => {
 		if ( isFinished ) {
 			queryClient.invalidateQueries( siteQueryFilter( siteId ) );
 		}
 	}, [ isFinished, queryClient, siteId ] );
-	const { data: pending } = useQuery( {
+	const {
+		data: pending,
+		isPending: isPendingLoading,
+		isFetching: isFetchingPending,
+	} = useQuery( {
 		...wowFunnelPendingQuery(),
 		enabled: isFinished,
 		staleTime: 0,
@@ -107,6 +113,15 @@ export function useStaticSiteImport(
 	const preview = isFinished
 		? pending?.preview_sites?.find( ( p ) => p.blog_id === siteId )
 		: undefined;
+	const pendingPolls =
+		queryClient.getQueryState( wowFunnelPendingQuery().queryKey )?.dataUpdateCount ?? 0;
+	// A list read before the build landed may not name this site yet, so a refresh still counts.
+	const isLookingUpPreview =
+		isFinished &&
+		! preview?.share_url &&
+		( isPendingLoading ||
+			isFetchingPending ||
+			Boolean( preview && pendingPolls < PREVIEW_URL_MAX_POLLS ) );
 
 	if ( ! sessionId ) {
 		return null;
@@ -125,8 +140,8 @@ export function useStaticSiteImport(
 		return {
 			status: 'finished',
 			session,
-			isPreview: Boolean( preview ),
 			previewUrl: preview?.share_url || undefined,
+			isLookingUpPreview,
 		};
 	}
 	if ( ! session && isPermanentStaticSiteImportError( sessionError ) ) {

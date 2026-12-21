@@ -14,7 +14,7 @@
 }
 
 .login__social-connect-prompt-logo.wordpress {
-	color: var(--color-primary);
+	color: var( --color-primary );
 }
 
 .login__social-connect-prompt-message {
@@ -23,4 +23,13 @@
 
 .login__social-connect-prompt-action .button {
 	width: 100%;
+}
+
+.login__social-connect-prompt-loader {
+	align-items: center;
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	justify-content: center;
+	text-align: center;
 }

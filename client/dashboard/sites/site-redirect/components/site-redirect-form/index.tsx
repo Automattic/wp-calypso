@@ -1,10 +1,10 @@
-import { __experimentalVStack as VStack, Button } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { DataForm, Field, useFormValidity } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState, useMemo } from 'react';
 import { NavigationBlocker } from '../../../../app/navigation-blocker';
 import { ButtonStack } from '../../../../components/button-stack';
-import { validateHostname } from '../../../../domains/name-servers/utils';
 import RedirectInputField from './redirect-input-field';
 
 export interface SiteRedirectFormData {
@@ -50,10 +50,6 @@ export default function SiteRedirectForm( {
 				},
 				isValid: {
 					required: true,
-					custom: ( formData: SiteRedirectFormData ) => {
-						const value = formData.redirect;
-						return validateHostname( value ) ? null : __( 'Please enter a valid hostname' );
-					},
 				},
 			},
 		],
@@ -76,7 +72,7 @@ export default function SiteRedirectForm( {
 
 	return (
 		<form onSubmit={ handleSubmit }>
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				<NavigationBlocker shouldBlock={ ! isUnchanged && ! isSubmitting } />
 				<DataForm< SiteRedirectFormData >
 					data={ formData }
@@ -100,7 +96,7 @@ export default function SiteRedirectForm( {
 					</Button>
 				</ButtonStack>
 				{ children }
-			</VStack>
+			</Stack>
 		</form>
 	);
 }

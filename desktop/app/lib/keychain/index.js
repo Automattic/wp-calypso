@@ -1,36 +1,53 @@
-const { safeStorage } = require( 'electron' );
-const ElectronStore = require( 'electron-store' );
+import fs from 'fs';
+import path from 'path';
+import { app, safeStorage } from 'electron';
 
-const keychainService = 'WordPress.com';
-const encoding = 'utf8';
+// Encrypted bytes aren't valid UTF-8, so they're stored as base64 to survive the JSON file.
+const encoding = 'base64';
 
-const store = new ElectronStore( {
-	name: keychainService,
-	watch: true,
-} );
+function getFile() {
+	return path.join( app.getPath( 'userData' ), 'WordPress.com.json' );
+}
 
-async function write( key, value ) {
+// A missing or damaged file reads as empty: the session saves the cookies again on the next launch.
+function load() {
+	try {
+		return JSON.parse( fs.readFileSync( getFile(), 'utf8' ) );
+	} catch ( error ) {
+		if ( error.code === 'ENOENT' || error instanceof SyntaxError ) {
+			return {};
+		}
+		throw error;
+	}
+}
+
+function save( data ) {
+	fs.writeFileSync( getFile(), JSON.stringify( data, null, '\t' ) );
+}
+
+export async function write( key, value ) {
 	if ( ! safeStorage.isEncryptionAvailable() ) {
 		throw new Error( 'Encryption is not avaialble.' );
 	}
 
-	const buffer = safeStorage.encryptString( value );
-	store.set( key, buffer.toString( encoding ) );
+	const data = load();
+	data[ key ] = safeStorage.encryptString( value ).toString( encoding );
+	save( data );
 }
 
-async function read( key ) {
-	if ( store.has( key ) ) {
-		const buffer = store.get( key );
-		return safeStorage.decryptString( Buffer.from( buffer, encoding ) );
+export async function read( key ) {
+	const data = load();
+	if ( typeof data[ key ] === 'string' ) {
+		return safeStorage.decryptString( Buffer.from( data[ key ], encoding ) );
 	}
 	throw new Error( 'Requested value not found.' );
 }
 
-async function clear() {
-	store.clear();
+export async function clear() {
+	save( {} );
 }
 
-module.exports = {
+export default {
 	clear,
 	write,
 	read,

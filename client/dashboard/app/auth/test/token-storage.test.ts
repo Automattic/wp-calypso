@@ -5,11 +5,14 @@ import store from 'store';
 import { getSavedToken, markOAuthFlow, saveToken } from '../token-storage';
 
 describe( 'token storage', () => {
+	beforeEach( () => {
+		window.sessionStorage.clear();
+	} );
+
 	afterEach( () => {
 		delete window.isSupportSession;
 		store.remove( 'wpcom_token' );
 		store.remove( 'wpcom_token_expires_in' );
-		window.sessionStorage.clear();
 	} );
 
 	test( 'saves the token to localStorage outside a support session', () => {

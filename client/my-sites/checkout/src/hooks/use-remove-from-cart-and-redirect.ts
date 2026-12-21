@@ -1,44 +1,32 @@
 import { useShoppingCart } from '@automattic/shopping-cart';
 import { useCallback, useState, useRef, useEffect } from 'react';
-import { leaveCheckout } from 'calypso/my-sites/checkout/src/lib/leave-checkout';
-import { useSelector } from 'calypso/state';
-import getPreviousRoute from 'calypso/state/selectors/get-previous-route';
-import useValidCheckoutBackUrl from './use-valid-checkout-back-url';
-import type { CartKey, RemoveProductFromCart, ResponseCart } from '@automattic/shopping-cart';
-import type { SitelessCheckoutType } from '@automattic/wpcom-checkout';
+import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
+import type { CheckoutLeaveRequest } from './use-checkout-host';
+import type { CartKey, ResponseCart } from '@automattic/shopping-cart';
 
+export type RemoveCheckoutItem = (
+	item: string | { bundleGroupId: string }
+) => Promise< ResponseCart >;
+
+/**
+ * Removes a product or bundle from the cart, and leaves checkout through the host's
+ * `onLeave` when that empties the cart. `CheckoutMain` calls this above its own
+ * `CheckoutHostProvider`, so it takes `onLeave` rather than reading it from
+ * `useCheckoutLeave()`.
+ */
 export default function useRemoveFromCartAndRedirect(
 	cartKey: CartKey,
-	siteSlug: string | undefined,
-	createUserAndSiteBeforeTransaction: boolean,
-	sitelessCheckoutType: SitelessCheckoutType | undefined,
-	customizedPreviousPath?: string
+	onLeave: ( request: CheckoutLeaveRequest ) => void
 ): {
 	isRemovingProductFromCart: boolean;
-	removeProductFromCartAndMaybeRedirect: RemoveProductFromCart;
+	removeProductFromCartAndMaybeRedirect: RemoveCheckoutItem;
 } {
-	const previousPath = useSelector( getPreviousRoute );
-	const { removeProductFromCart } = useShoppingCart( cartKey );
-
-	// In some cases, the cloud.jetpack.com/pricing page sends a `checkoutBackUrl` url query param to checkout.
-	const forceCheckoutBackUrl = useValidCheckoutBackUrl( siteSlug, { sitelessCheckoutType } );
+	const { removeProductFromCart, replaceProductsInCart, responseCart } = useShoppingCart( cartKey );
 
 	const redirectDueToEmptyCart = useCallback( () => {
-		leaveCheckout( {
-			siteSlug,
-			forceCheckoutBackUrl,
-			createUserAndSiteBeforeTransaction,
-			previousPath: customizedPreviousPath || previousPath,
-			tracksEvent: 'calypso_empty_cart_redirect',
-			userHasClearedCart: true,
-		} );
-	}, [
-		createUserAndSiteBeforeTransaction,
-		siteSlug,
-		forceCheckoutBackUrl,
-		previousPath,
-		customizedPreviousPath,
-	] );
+		recordTracksEvent( 'calypso_empty_cart_redirect' );
+		onLeave( { hasClearedCart: true } );
+	}, [ onLeave ] );
 
 	const isMounted = useRef( true );
 	useEffect( () => {
@@ -49,10 +37,18 @@ export default function useRemoveFromCartAndRedirect(
 	}, [] );
 
 	const [ isRemovingProductFromCart, setIsRemovingFromCart ] = useState< boolean >( false );
-	const removeProductFromCartAndMaybeRedirect = useCallback(
-		( uuid: string ) => {
+	const removeProductFromCartAndMaybeRedirect = useCallback< RemoveCheckoutItem >(
+		( item ) => {
 			setIsRemovingFromCart( true );
-			return removeProductFromCart( uuid )
+			const removal =
+				typeof item === 'string'
+					? removeProductFromCart( item )
+					: replaceProductsInCart(
+							responseCart.products.filter(
+								( product ) => product.extra?.domain_bundle_group_id !== item.bundleGroupId
+							)
+						);
+			return removal
 				.then( ( cart: ResponseCart ) => {
 					if ( cart.products.length === 0 ) {
 						redirectDueToEmptyCart();
@@ -72,7 +68,7 @@ export default function useRemoveFromCartAndRedirect(
 					throw error;
 				} );
 		},
-		[ redirectDueToEmptyCart, removeProductFromCart ]
+		[ redirectDueToEmptyCart, removeProductFromCart, replaceProductsInCart, responseCart.products ]
 	);
 
 	return {

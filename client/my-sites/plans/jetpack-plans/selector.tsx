@@ -50,7 +50,7 @@ const SelectorPage: React.FC< SelectorPageProps > = ( {
 
 	const siteId = useSelector( getSelectedSiteId );
 	const siteSlugState = useSelector( getSelectedSiteSlug ) || '';
-	const { unlinked, purchasetoken, purchaseNonce, site, currency: currencyCodeQp } = urlQueryArgs;
+	const { unlinked, purchasetoken, site, currency: currencyCodeQp } = urlQueryArgs;
 	const siteSlug = siteSlugProp || siteSlugState;
 	const [ currentDuration, setDuration ] = useState< Duration >( defaultDuration );
 	const [ hasRecordedPageView, setHasRecordedPageView ] = useState( false );
@@ -92,7 +92,7 @@ const SelectorPage: React.FC< SelectorPageProps > = ( {
 		}
 	}, [ legacyPlan, dispatch, rootUrl, siteSlug, viewTrackerPath ] );
 
-	const canDoSiteOnlyCheckout = unlinked && !! site && !! ( purchasetoken || purchaseNonce );
+	const canDoSiteOnlyCheckout = unlinked && !! site && !! purchasetoken;
 	useEffect( () => {
 		if ( canDoSiteOnlyCheckout ) {
 			dispatch(

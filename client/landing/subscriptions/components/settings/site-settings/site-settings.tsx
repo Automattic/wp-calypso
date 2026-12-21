@@ -100,7 +100,7 @@ export const SiteSettingsPopover = ( {
 }: SiteSettingsPopoverProps ) => {
 	const translate = useTranslate();
 	const recordViewFeedButtonClicked = useRecordViewFeedButtonClicked();
-	const isWpComSite = Reader.isValidId( blogId );
+	const isWpComSite = Reader.isValidId( blogId ) && Number( blogId ) > 0;
 	return (
 		<SubscriptionsEllipsisMenu
 			popoverClassName="site-settings-popover"

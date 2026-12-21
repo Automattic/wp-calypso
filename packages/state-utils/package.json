@@ -33,22 +33,23 @@
 	"bugs": "https://github.com/Automattic/wp-calypso/issues",
 	"scripts": {
 		"clean": "tsc --build ./tsconfig.json ./tsconfig-cjs.json --clean && rm -rf dist",
-		"build": "tsc --build ./tsconfig.json ./tsconfig-cjs.json",
+		"build": "tsc --build ./tsconfig.json && tsc --build ./tsconfig-cjs.json",
 		"prepack": "yarn run clean && yarn run build",
 		"watch": "tsc --build ./tsconfig.json --watch"
 	},
 	"dependencies": {
 		"@automattic/js-utils": "workspace:^",
-		"@wordpress/is-shallow-equal": "^6.2.0",
-		"@wordpress/warning": "^4.2.0",
+		"@wordpress/is-shallow-equal": "catalog:",
+		"@wordpress/warning": "catalog:",
 		"redux": "^5.0.1",
 		"redux-thunk": "^3.1.0",
-		"tslib": "^2.8.1"
+		"tslib": "^2.9.1"
 	},
 	"devDependencies": {
 		"@automattic/calypso-typescript-config": "workspace:^",
-		"typescript": "^6.0.3",
-		"vite": "^8.3.8",
+		"@typescript/native": "npm:typescript@^7.1.2",
+		"typescript": "npm:@typescript/typescript6@^6.0.2",
+		"vite": "^8.4.4",
 		"vitest": "^5.1.2"
 	}
 }

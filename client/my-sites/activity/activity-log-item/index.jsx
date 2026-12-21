@@ -2,7 +2,6 @@ import { Button, Gridicon, FoldableCard } from '@automattic/components';
 import { withDesktopBreakpoint } from '@automattic/viewport-react';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Fragment, Component } from 'react';
 import { connect } from 'react-redux';
 import { compose } from 'redux';
@@ -24,8 +23,12 @@ import getRequestedRewind from 'calypso/state/selectors/get-requested-rewind';
 import getRewindState from 'calypso/state/selectors/get-rewind-state';
 import getSiteGmtOffset from 'calypso/state/selectors/get-site-gmt-offset';
 import getSiteTimezoneValue from 'calypso/state/selectors/get-site-timezone-value';
-import { getSite } from 'calypso/state/sites/selectors';
+import { getSite, getSiteAdminUrl } from 'calypso/state/sites/selectors';
 import ActivityLogConfirmDialog from '../activity-log-confirm-dialog';
+import {
+	goToKnownThreatsRestorePath,
+	withKnownThreatsRestorePath,
+} from '../known-threats-restore-gate';
 import ActivityActor from './activity-actor';
 import ActivityDescription from './activity-description';
 import ActivityIcon from './activity-icon';
@@ -34,20 +37,6 @@ import ActivityMedia from './activity-media';
 import './style.scss';
 
 class ActivityLogItem extends Component {
-	static propTypes = {
-		className: PropTypes.string,
-
-		siteId: PropTypes.number.isRequired,
-
-		activity: PropTypes.object.isRequired,
-
-		// Connected props
-		siteSlug: PropTypes.string.isRequired,
-
-		// localize
-		translate: PropTypes.func.isRequired,
-	};
-
 	state = {
 		restoreArgs: {
 			themes: true,
@@ -72,12 +61,24 @@ class ActivityLogItem extends Component {
 	confirmBackup = () =>
 		this.props.confirmBackup( this.props.activity.rewindId, this.state.downloadArgs );
 
-	confirmRewind = () =>
+	confirmRewind = () => {
+		const { knownThreatsCheckPending, knownThreatsRestorePath, knownThreatsRestoreHint } =
+			this.props;
+		if ( knownThreatsCheckPending ) {
+			return;
+		}
+		if ( knownThreatsRestorePath ) {
+			this.props.leaveRewindDialog();
+			goToKnownThreatsRestorePath( knownThreatsRestorePath, knownThreatsRestoreHint );
+			return;
+		}
+
 		this.props.confirmRewind(
 			this.props.activity.rewindId,
 			this.props.activity.activityName,
 			this.state.restoreArgs
 		);
+	};
 
 	restoreSettingsChange = ( { target: { name, checked } } ) => {
 		this.setState( {
@@ -200,6 +201,7 @@ class ActivityLogItem extends Component {
 						<div className="activity-log-item__description-content">
 							<ActivityDescription
 								activity={ this.props.activity }
+								adminUrl={ this.props.adminUrl }
 								rewindIsActive={ this.props.rewindIsActive }
 							/>
 						</div>
@@ -260,13 +262,11 @@ class ActivityLogItem extends Component {
 	renderRewindAction = () => {
 		const {
 			activity,
-			canAutoconfigure,
 			createBackup,
 			createRewind,
 			disableBackup,
 			disableRestore,
 			enableClone,
-			siteId,
 			siteSlug,
 			trackAddCreds,
 			translate,
@@ -290,11 +290,7 @@ class ActivityLogItem extends Component {
 				{ showCredentialsButton && (
 					<Button
 						compact={ isCompact }
-						href={
-							canAutoconfigure
-								? `/start/rewind-auto-config/?blogid=${ siteId }&siteSlug=${ siteSlug }`
-								: `${ settingsPath( siteSlug ) }#credentials`
-						}
+						href={ `${ settingsPath( siteSlug ) }#credentials` }
 						onClick={ trackAddCreds }
 					>
 						<Gridicon icon="plus" size={ 18 } />{ ' ' }
@@ -321,17 +317,13 @@ class ActivityLogItem extends Component {
 		if ( this.props.rewindIsActive ) {
 			return null;
 		}
-		const { siteId, siteSlug, trackFixCreds, translate, canAutoconfigure } = this.props;
+		const { siteId, siteSlug, trackFixCreds, translate } = this.props;
 		return (
 			<Button
 				className="activity-log-item__quick-action"
 				primary
 				compact
-				href={
-					canAutoconfigure
-						? `/start/rewind-auto-config/?blogid=${ siteId }&siteSlug=${ siteSlug }`
-						: `/start/rewind-setup/?siteId=${ siteId }&siteSlug=${ siteSlug }`
-				}
+				href={ `/start/rewind-setup/?siteId=${ siteId }&siteSlug=${ siteSlug }` }
 				onClick={ trackFixCreds }
 			>
 				{ translate( 'Fix credentials' ) }
@@ -374,6 +366,8 @@ class ActivityLogItem extends Component {
 						supportLink="https://jetpack.com/support/how-to-rewind"
 						title={ translate( 'Restore Site' ) }
 						disableButton={ this.state.disableRestoreButton || disableRestore }
+						confirmPending={ this.props.knownThreatsCheckPending }
+						confirmDescription={ this.props.knownThreatsRestoreHint }
 					>
 						{ translate( '{{time/}} is the selected point for your site restore.', {
 							components: {
@@ -439,8 +433,8 @@ const mapStateToProps = ( state, { className, activity, siteId } ) => {
 		siteSlug: site.slug,
 		rewindIsActive: 'active' === rewindState.state || 'provisioning' === rewindState.state,
 		missingRewindCredentials: rewindState.state === 'awaitingCredentials',
-		canAutoconfigure: rewindState.canAutoconfigure,
 		site,
+		adminUrl: getSiteAdminUrl( state, siteId ) ?? undefined,
 	};
 };
 
@@ -473,6 +467,7 @@ const mapDispatchToProps = ( dispatch, { activity: { activityId }, siteId } ) =>
 				rewindRequestDismiss( siteId )
 			)
 		),
+	leaveRewindDialog: () => dispatch( rewindRequestDismiss( siteId ) ),
 	confirmBackup: ( rewindId, downloadArgs ) => (
 		scrollTo( { x: 0, y: 0, duration: 250 } ),
 		dispatch(
@@ -501,6 +496,11 @@ const mapDispatchToProps = ( dispatch, { activity: { activityId }, siteId } ) =>
 
 export default compose(
 	connect( mapStateToProps, mapDispatchToProps ),
+	withKnownThreatsRestorePath( ( { siteId, activity, mightRewind } ) => ( {
+		siteId,
+		rewindId: activity?.rewindId,
+		enabled: !! mightRewind,
+	} ) ),
 	withDesktopBreakpoint,
 	withLocalizedMoment,
 	localize

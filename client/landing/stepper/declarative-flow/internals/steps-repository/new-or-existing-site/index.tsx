@@ -8,11 +8,13 @@ import {
 	HUNDRED_YEAR_PLAN_FLOW,
 	StepContainer,
 	DOMAIN_FLOW,
+	EDUCATION_FLOW,
+	STUDENT_FLOW,
 	Step,
 } from '@automattic/onboarding';
-import { Icon } from '@wordpress/components';
+import { Icon, Spinner } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
-import { globe } from '@wordpress/icons';
+import { calendar, globe } from '@wordpress/icons';
 import { useTranslate } from 'i18n-calypso';
 import FormattedHeader from 'calypso/components/formatted-header';
 import { useQuery } from 'calypso/landing/stepper/hooks/use-query';
@@ -20,6 +22,7 @@ import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { preventWidows } from 'calypso/lib/formatting';
 import { ONBOARD_STORE } from '../../../../stores';
 import { shouldUseStepContainerV2 } from '../../../helpers/should-use-step-container-v2';
+import { useStudentPlansToExtend } from '../education-extend-plan/use-student-plan-extension';
 import HundredYearPlanStepWrapper from '../hundred-year-plan-step-wrapper';
 import NewSiteIcon from './icons/new-site';
 import { ChoiceType } from './types';
@@ -85,6 +88,28 @@ const useIntentsForFlow = ( flowName: string ): NewOrExistingSiteIntent[] => {
 					actionText: translate( 'Start a new site' ),
 				},
 			];
+		case EDUCATION_FLOW:
+		case STUDENT_FLOW:
+			return [
+				{
+					key: 'new-site',
+					title: translate( 'A new site' ),
+					description: <p>{ translate( 'Pick a domain name and start a new site.' ) }</p>,
+					icon: <NewSiteIcon />,
+					value: 'new-site',
+					actionText: translate( 'Create a new site' ),
+				},
+				{
+					key: 'existing-site',
+					title: translate( 'One of my free sites' ),
+					description: (
+						<p>{ translate( 'Upgrade a free site you already have to the Student plan.' ) }</p>
+					),
+					icon: <WordPressLogo size={ 24 } />,
+					value: 'existing-site',
+					actionText: translate( 'Select a site' ),
+				},
+			];
 		case DOMAIN_FLOW: {
 			const options = [
 				{
@@ -139,12 +164,48 @@ const useIntentsForFlow = ( flowName: string ): NewOrExistingSiteIntent[] => {
 	}
 };
 
+const useIntentsWithStudentPlans = (
+	flowName: string
+): { intents: NewOrExistingSiteIntent[]; isLoading: boolean } => {
+	const intents = useIntentsForFlow( flowName );
+	const studentPlans = useStudentPlansToExtend( { enabled: flowName === EDUCATION_FLOW } );
+	const translate = useTranslate();
+
+	if ( flowName !== EDUCATION_FLOW ) {
+		return { intents, isLoading: false };
+	}
+
+	// Without the list (still loading, or the request failed) the choice stays as before: a new
+	// site or one of the free sites.
+	if ( ! studentPlans.data?.length ) {
+		return { intents, isLoading: studentPlans.isLoading };
+	}
+
+	// An account with a Student plan extends it instead of buying a second one.
+	const note = translate( 'You already have a Student plan. Extend it instead.' );
+
+	return {
+		intents: [
+			...intents.map( ( intent ) => ( { ...intent, disabled: true, disabledReason: note } ) ),
+			{
+				key: 'extend-plan',
+				title: translate( 'An existing Student plan' ),
+				description: <p>{ translate( 'Add 12 months to the Student plan you already have.' ) }</p>,
+				icon: <Icon icon={ calendar } />,
+				value: 'extend-plan',
+				actionText: translate( 'Extend my plan' ),
+			},
+		],
+		isLoading: false,
+	};
+};
+
 const NewOrExistingSiteStep: StepType< { submits: { newExistingSiteChoice: ChoiceType } } > =
 	function NewOrExistingSiteStep( { navigation, flow } ) {
 		const { submit, goBack } = navigation;
 		const translate = useTranslate();
 
-		const intents = useIntentsForFlow( flow );
+		const { intents, isLoading } = useIntentsWithStudentPlans( flow );
 
 		const onSelect = ( value: ChoiceType ) => {
 			submit?.( { newExistingSiteChoice: value } );
@@ -157,6 +218,9 @@ const NewOrExistingSiteStep: StepType< { submits: { newExistingSiteChoice: Choic
 					return translate( 'Start your legacy' );
 				case DOMAIN_FLOW:
 					return translate( 'Choose how to use your domain' );
+				case EDUCATION_FLOW:
+				case STUDENT_FLOW:
+					return translate( 'Where do you want the Student plan?' );
 				default:
 					return null;
 			}
@@ -181,12 +245,16 @@ const NewOrExistingSiteStep: StepType< { submits: { newExistingSiteChoice: Choic
 					}
 					heading={ <Step.Heading text={ getHeaderText() } subText={ getSubHeaderText() } /> }
 				>
-					<IntentScreen
-						intents={ intents }
-						onSelect={ onSelect }
-						preventWidows={ preventWidows }
-						intentsAlt={ [] }
-					/>
+					{ isLoading ? (
+						<Spinner className="new-or-existing-site__spinner" />
+					) : (
+						<IntentScreen
+							intents={ intents }
+							onSelect={ onSelect }
+							preventWidows={ preventWidows }
+							intentsAlt={ [] }
+						/>
+					) }
 				</Step.CenteredColumnLayout>
 			);
 		}

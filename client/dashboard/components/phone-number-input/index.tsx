@@ -1,13 +1,8 @@
 import { smsCountryCodesQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import {
-	__experimentalHStack as HStack,
-	privateApis,
-	ComboboxControl,
-	Disabled,
-} from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { __dangerousOptInToUnstableAPIsOnlyForCoreModules } from '@wordpress/private-apis';
+import { ValidatedInputControl, Stack } from '@wordpress/ui';
+import ComboboxControl from '../combobox-control';
 import type { ClipboardEventHandler } from 'react';
 
 import './style.scss';
@@ -40,11 +35,6 @@ export default function PhoneNumberInput( {
 	maxLength?: number;
 	onPaste?: ClipboardEventHandler< HTMLInputElement >;
 } ) {
-	const { unlock } = __dangerousOptInToUnstableAPIsOnlyForCoreModules(
-		'I acknowledge private features are not for use in themes or plugins and doing so will break in the next version of WordPress.',
-		'@wordpress/components'
-	);
-	const { ValidatedInputControl } = unlock( privateApis );
 	const { data: smsCountryCodes } = useSuspenseQuery( smsCountryCodesQuery() );
 	const countryCodes =
 		smsCountryCodes?.map( ( countryCode ) => ( {
@@ -52,7 +42,7 @@ export default function PhoneNumberInput( {
 			value: countryCode.code,
 		} ) ) ?? [];
 
-	const onChangeCountryCode = ( value: string | null | undefined ) => {
+	const onChangeCountryCode = ( value: string ) => {
 		const countryCode = smsCountryCodes?.find( ( countryCode ) => countryCode.code === value );
 		if ( ! countryCode ) {
 			return;
@@ -66,36 +56,29 @@ export default function PhoneNumberInput( {
 	};
 
 	return (
-		<HStack className="phone-number-input" spacing={ 4 }>
+		<Stack gap="lg" align="center" justify="space-between" className="phone-number-input">
 			<div className="phone-number-input__country-code-input">
-				<Disabled isDisabled={ isDisabled }>
-					<ComboboxControl
-						label={ __( 'Country code' ) }
-						value={ data.countryCode ?? '' }
-						options={ countryCodes }
-						onChange={ onChangeCountryCode }
-						__next40pxDefaultSize
-						__nextHasNoMarginBottom
-					/>
-				</Disabled>
+				<ComboboxControl
+					label={ __( 'Country code' ) }
+					value={ data.countryCode ?? '' }
+					options={ countryCodes }
+					onChange={ onChangeCountryCode }
+					disabled={ isDisabled }
+				/>
 			</div>
-			<ValidatedInputControl
-				customValidity={ customValidity }
-				__next40pxDefaultSize
-				type="tel"
-				label={ label ?? __( 'Phone number' ) }
-				placeholder={ placeholder }
-				maxLength={ maxLength }
-				onPaste={ onPaste }
-				value={ data.phoneNumber ?? '' }
-				onChange={ ( value: string | undefined ) => {
-					return onChange( {
-						...data,
-						phoneNumber: value ?? '',
-					} );
-				} }
-				disabled={ isDisabled }
-			/>
-		</HStack>
+			<div className="phone-number-input__phone-number-input">
+				<ValidatedInputControl
+					customValidity={ customValidity }
+					type="tel"
+					label={ label ?? __( 'Phone number' ) }
+					placeholder={ placeholder }
+					maxLength={ maxLength }
+					onPaste={ onPaste }
+					value={ data.phoneNumber ?? '' }
+					onValueChange={ ( value ) => onChange( { ...data, phoneNumber: value } ) }
+					disabled={ isDisabled }
+				/>
+			</div>
+		</Stack>
 	);
 }

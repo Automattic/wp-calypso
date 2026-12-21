@@ -24,7 +24,7 @@
 
 - Pages pass their page-specific notices ("page candidates") as children of the arbiter, **ordered by priority** (most urgent first). Eligibility is decided at the call site, not inside the notice.
 - The arbiter renders the **first non-null child**.
-- The arbiter owns "shared candidates" that can appear on any sites page. Today that is the sitewide plan-expiry notice (`client/dashboard/components/site-expiry-notice/`). A shared candidate marked **urgent** (expiry within 7 days, in grace, or a Simple site reverted for an expired plan within the last 30 days) beats every page candidate; a non-urgent one (the early expiry warning) always loses to page candidates. Its eligibility is settled by `ensureSiteExpiryNoticeData()` in the `siteRoute` loader, so it never pops in.
+- The arbiter owns "shared candidates" that can appear on any sites page. Today that is the sitewide plan-expiry notice (`client/dashboard/sites/site-expiry-notice/`). A shared candidate marked **urgent** (expiry within 7 days, in grace, or a Simple site reverted for an expired plan within the last 30 days) beats every page candidate; a non-urgent one (the early expiry warning) always loses to page candidates. Its eligibility is settled by `ensureSiteExpiryNoticeData()` in the `siteRoute` loader, so it never pops in.
 
 ### Rules for notice candidates
 
@@ -54,4 +54,4 @@
 
 ## Site actions
 
-An action on a site that is only a confirmation modal, such as leaving, resetting, deleting or restoring the site, or disconnecting a Jetpack site, goes in `sites/site-actions/components/`, next to the Danger zone and the Site actions list that open most of them. An action with its own screen, or with several parts used from different places, is a sub-feature named for it, with the noun first: `sites/site-transfer`, `sites/site-launch`.
+An action on a site that is only a confirmation modal, such as leaving, resetting, deleting or restoring the site, or disconnecting a Jetpack site, goes in `sites/site-actions/components/`, next to the Danger zone and the Site actions list that open most of them. An action with its own screen, or with several parts used from different places, is a feature named for it, with the noun first: `sites/site-transfer`, `sites/site-launch`.

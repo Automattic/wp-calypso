@@ -26,6 +26,16 @@
 		margin: 0;
 	}
 
+	.student-plan-eligibility__options {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+
+		p {
+			margin: 0;
+		}
+	}
+
 	.student-plan-eligibility__links {
 		display: flex;
 		flex-wrap: wrap;

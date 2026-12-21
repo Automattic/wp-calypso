@@ -1,14 +1,14 @@
 import fs from 'fs';
-import { parseAdminSchemes, getAdminSchemes } from '../bin/prepare-sass-assets';
+import { parseAdminSchemes } from '../bin/prepare-sass-assets';
 
 // Pinned, not shape-matched: which colours ship is the substance of this package, and a shape assertion passes just as happily when every scheme comes back the same wrong hex. A base-styles bump that changes one of these should fail here and be read as news, not noise.
 const EXPECTED_SCHEMES: Record< string, string > = {
 	blue: '#437aa8',
 	coffee: '#916745',
-	ectoplasm: '#646c3e',
-	fresh: '#007cba',
+	ectoplasm: '#606e00',
+	fresh: '#006daa',
 	light: '#007cba',
-	midnight: '#cf4339',
+	midnight: '#bf332b',
 	modern: '#3858e9',
 	ocean: '#567958',
 	sunrise: '#ad631e',
@@ -22,15 +22,6 @@ describe( 'parseAdminSchemes', () => {
 		);
 
 		expect( parseAdminSchemes( source ) ).toEqual( EXPECTED_SCHEMES );
-	} );
-
-	it( 'overrides fresh with the value wp-admin shows, not the one upstream added', () => {
-		const source = fs.readFileSync(
-			require.resolve( '@wordpress/base-styles/_mixins.scss' ),
-			'utf8'
-		);
-
-		expect( getAdminSchemes( source ) ).toEqual( { ...EXPECTED_SCHEMES, fresh: '#3858e9' } );
 	} );
 
 	it( 'throws when the upstream mixin cannot be found', () => {

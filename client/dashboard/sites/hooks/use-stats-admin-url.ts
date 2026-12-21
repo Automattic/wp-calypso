@@ -1,6 +1,6 @@
 import { sitePremiumAnalyticsEnabledQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import { getPremiumAnalyticsPath } from '../../utils/premium-analytics-url';
+import { getPremiumAnalyticsPath } from '../utils/premium-analytics-url';
 
 const STATS_PATH = 'admin.php?page=stats';
 

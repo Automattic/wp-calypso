@@ -1,3 +1,4 @@
+import { browserLocation } from '@automattic/calypso-url';
 import { getUrlOnOrigins, isRelativeUrl } from '../../utils/url';
 import { saveToken } from './token-storage';
 
@@ -21,7 +22,7 @@ export function handleOAuthCallback(): boolean {
 	const expectedState = sessionStorage.getItem( 'wpcom_oauth_state' );
 	sessionStorage.removeItem( 'wpcom_oauth_state' );
 	if ( ! returnedState || ! expectedState || returnedState !== expectedState ) {
-		window.location.replace( '/' );
+		browserLocation.replace( '/' );
 		return true;
 	}
 
@@ -35,7 +36,7 @@ export function handleOAuthCallback(): boolean {
 	// Validate that next is a safe same-origin relative path to prevent DOM XSS
 	// and open redirect via javascript: URIs or absolute URLs to external domains.
 	const { origin, href } = window.location;
-	window.location.replace(
+	browserLocation.replace(
 		( isRelativeUrl( next ) && getUrlOnOrigins( next, [ origin ], href ) ) || '/'
 	);
 

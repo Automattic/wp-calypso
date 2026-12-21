@@ -2,7 +2,6 @@ import { FEATURE_ADVANCED_SEO } from '@automattic/calypso-products';
 import clsx from 'clsx';
 import { CompositeDecorator, Editor, EditorState, Modifier, SelectionState } from 'draft-js';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import siteHasFeature from 'calypso/state/selectors/site-has-feature';
@@ -25,17 +24,6 @@ const Chip = ( onClick ) =>
 	};
 
 export class TitleFormatEditor extends Component {
-	static propTypes = {
-		disabled: PropTypes.bool,
-		placeholder: PropTypes.string,
-		type: PropTypes.object.isRequired,
-		tokens: PropTypes.object.isRequired,
-		onChange: PropTypes.func.isRequired,
-		// Connected props
-		titleData: PropTypes.object,
-		shouldShowSeoArchiveTitleButton: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		disabled: false,
 		placeholder: '',

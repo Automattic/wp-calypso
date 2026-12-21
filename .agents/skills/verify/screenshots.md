@@ -8,7 +8,7 @@ Decide once, without asking the user unless the change leaves it unclear:
 
 - **What to capture:** the state the change is about, e.g. the open modal, the error notice, the row with the new badge. A page that merely loads proves nothing.
 - **Which pages:** one shot per page or state the diff changes. Usually one to three.
-- **Viewport:** the default `1440x1000`. Add `390x844` when the change touches responsive styles or a layout that wraps on mobile.
+- **Viewport:** the default `1440x1000`. Add `390x844` when the change touches responsive styles, a layout that wraps on mobile, or a modal, popover or other overlay.
 - **Crop:** pass `--clip <selector>` to capture only the changed component, e.g. `--clip '.dataviews-wrapper'`. Use a selector you've seen on the page, not a guess (the Dashboard has no `<header>`). Keep the whole viewport when the surrounding layout matters.
 - **Arrow:** on after shots only, pass `--arrow <selector>` to point at the changed element, e.g. a new column header. Skip it when the whole shot is the change, or the change removes something.
 

@@ -33,6 +33,7 @@ const defaultValues: Required< UserPreferences > = {
 	'reader-profile-posts-visibility': 'public',
 	'reader-profile-sites-visibility': 'public',
 	'reader-profile-hidden-sites': [],
+	'reader-sidebar-hidden-sections': [],
 	two_step_security_key_reregister_required: false,
 	'a4a-dashboard-pd-not-approved-popover': false,
 	'a4a-marketplace-referral-band-folded': false,
@@ -48,6 +49,8 @@ const defaultValues: Required< UserPreferences > = {
 	'a4a-dashboard-welcome-notice-seen': '',
 	'a4a-library-read-resources': [],
 	'a4a-crossover-dismissed': [],
+	'agency-program-checkout-redirect-modal-dismissed': false,
+	'agents-manager-webmcp-disabled': false,
 };
 
 const staticPreferenceStatIds: Record< string, string > = {
@@ -70,6 +73,7 @@ const staticPreferenceStatIds: Record< string, string > = {
 	'reader-profile-posts-visibility': 'postvis',
 	'reader-profile-sites-visibility': 'sitevis',
 	'reader-profile-hidden-sites': 'hidsit',
+	'reader-sidebar-hidden-sections': 'hidsec',
 	two_step_security_key_reregister_required: '2fakey',
 	'a4a-dashboard-pd-not-approved-popover': 'a4apd',
 	'a4a-marketplace-referral-band-folded': 'a4aband',
@@ -85,6 +89,8 @@ const staticPreferenceStatIds: Record< string, string > = {
 	'a4a-dashboard-welcome-notice-seen': 'a4adwel',
 	'hosting-dashboard-difm-offer-dismissed': 'difmofr',
 	'a4a-library-read-resources': 'a4aread',
+	'agency-program-checkout-redirect-modal-dismissed': 'jpprorm',
+	'agents-manager-webmcp-disabled': 'amwmcp',
 };
 
 const dynamicPreferenceStatPrefixes: Record< string, string > = {
@@ -97,9 +103,13 @@ const dynamicPreferenceStatPrefixes: Record< string, string > = {
 	'hosting-dashboard-wp-beta-notice-dismissed': 'wpbeta',
 	'hosting-dashboard-domain-dns-default-a-records-notice-dismissed': 'dnsarec',
 	'hosting-dashboard-domain-dns-default-cname-notice-dismissed': 'dnscnam',
+	'cancel-flow-start': 'cncstrt',
+	'free-plan-trial-notice-dismissed': 'trialnt',
+	'free-plan-trial-offer-dismissed': 'trialof',
 	'cancel-purchase-survey-completed': 'cncsvy',
 	'cancellation-offer-accepted-notice-dismissed': 'cncofr',
 	'site-migration-completed-notice-dismissed': 'migdone',
+	'site-copy-completed-notice-dismissed': 'copydone',
 };
 
 function getUserPreferenceMutationStatId(

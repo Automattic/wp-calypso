@@ -2,13 +2,18 @@ import { siteBySlugQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { __ } from '@wordpress/i18n';
 import Breadcrumbs from '../../../../../../../app/breadcrumbs';
-import { siteBackupRestoreRoute } from '../../../../../../../app/router/sites';
 import { PageHeader } from '../../../../../../../components/page-header';
 import PageLayout from '../../../../../../../components/page-layout';
 import { BackupRestoreFlow } from '../../../../../../../sites/backups/components/backup-restore-flow';
+import { siteBackupRestoreRoute } from './route';
 
-function SiteBackupRestore() {
-	const { siteSlug, rewindId } = siteBackupRestoreRoute.useParams();
+export default function SiteBackupRestoreScreen( {
+	siteSlug,
+	rewindId,
+}: {
+	siteSlug: string;
+	rewindId: string;
+} ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 
 	return (
@@ -26,5 +31,3 @@ function SiteBackupRestore() {
 		</PageLayout>
 	);
 }
-
-export default SiteBackupRestore;

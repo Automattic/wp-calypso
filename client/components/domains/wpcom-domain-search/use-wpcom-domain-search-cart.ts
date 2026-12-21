@@ -67,6 +67,11 @@ interface UseWPCOMDomainSearchCartOptions {
 	freeForFirstYearTlds?: string[];
 	onContinue( cartItems: ContinuedDomainProduct[] ): void;
 	beforeAddDomainToCart?: ( domain: MinimalRequestCartProduct ) => MinimalRequestCartProduct;
+	/**
+	 * A domain in the cart that the next one added takes the place of. Anything else
+	 * in the cart for that domain, such as its email, goes with it.
+	 */
+	domainToReplace?: string;
 }
 
 export const useWPCOMDomainSearchCart = ( {
@@ -77,6 +82,7 @@ export const useWPCOMDomainSearchCart = ( {
 	freeForFirstYearTlds,
 	onContinue,
 	beforeAddDomainToCart = ( domain ) => domain,
+	domainToReplace,
 }: UseWPCOMDomainSearchCartOptions ) => {
 	const { responseCart, replaceProductsInCart, removeProductFromCart } = useShoppingCart( cartKey );
 
@@ -230,7 +236,12 @@ export const useWPCOMDomainSearchCart = ( {
 					] );
 				}
 
-				const cartItems = await replaceProductsInCart( [ product, ...responseCart.products ] );
+				const cartItems = await replaceProductsInCart( [
+					product,
+					...responseCart.products.filter(
+						( item ) => ! domainToReplace || item.meta !== domainToReplace
+					),
+				] );
 
 				if ( ! flowAllowsMultipleDomainsInCart ) {
 					return onContinue( cartItems.products.filter( ( item ) => item.meta === domain_name ) );
@@ -272,9 +283,37 @@ export const useWPCOMDomainSearchCart = ( {
 							member.product_slug === product.product_slug && member.domain === product.meta
 					);
 
+				// A member may also belong to another bundle already in the cart. That
+				// bundle then comes up short, and the backend removes all of its other
+				// domains. Keep them as standalone domains at full price instead.
+				const shortenedGroupIds = new Set(
+					responseCart.products
+						.filter( isBundleMember )
+						.map( ( product ) => product.extra?.domain_bundle_group_id )
+						.filter( ( groupId ) => groupId && groupId !== bundle.bundle_group_id )
+				);
+
+				const removeFromShortenedBundle = ( product: ResponseCartProduct ) => {
+					if ( ! shortenedGroupIds.has( product.extra?.domain_bundle_group_id ) ) {
+						return product;
+					}
+
+					const {
+						domain_bundle_group_id,
+						domain_bundle_role,
+						domain_bundle_discount_percent,
+						expected_bundle_size,
+						...extra
+					} = product.extra;
+
+					return { ...product, extra };
+				};
+
 				const cartItems = await replaceProductsInCart( [
 					...bundleProducts,
-					...responseCart.products.filter( ( product ) => ! isBundleMember( product ) ),
+					...responseCart.products
+						.filter( ( product ) => ! isBundleMember( product ) )
+						.map( removeFromShortenedBundle ),
 				] );
 
 				// The backend enforces bundle integrity by silently stripping an
@@ -316,7 +355,9 @@ export const useWPCOMDomainSearchCart = ( {
 
 		const isNextDomainFree = forceFirstNonPremiumDomainToBeFree
 			? freeDomainName === undefined
-			: responseCart.next_domain_is_free;
+			: responseCart.next_domain_is_free ||
+				// The plan's free year goes to whatever replaces the domain that has it.
+				( !! domainToReplace && responseCart.bundled_domain === domainToReplace );
 
 		return {
 			cart,
@@ -337,5 +378,6 @@ export const useWPCOMDomainSearchCart = ( {
 		flowAllowsMultipleDomainsInCart,
 		onContinue,
 		beforeAddDomainToCart,
+		domainToReplace,
 	] );
 };

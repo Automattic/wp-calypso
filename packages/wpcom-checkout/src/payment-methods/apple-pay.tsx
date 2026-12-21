@@ -82,6 +82,8 @@ export function ApplePaySubmitButton( {
 				paymentMethodToken,
 				name,
 				stripeConfiguration,
+				// Calypso's own Apple Pay method for other browsers sends 'qr_code'.
+				applePayFlow: 'native',
 			} );
 		},
 		[ onClick, stripe, stripeConfiguration ]

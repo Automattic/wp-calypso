@@ -119,10 +119,6 @@ describe( 'contact form phone field', () => {
 			.persist();
 	} );
 
-	afterEach( () => {
-		nock.cleanAll();
-	} );
-
 	test( 'seeds the country from the address on load and keeps a manual pick', async () => {
 		const user = userEvent.setup();
 

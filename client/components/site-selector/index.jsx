@@ -6,7 +6,6 @@ import Search from '@automattic/search';
 import clsx from 'clsx';
 import debugFactory from 'debug';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import AllSites from 'calypso/blocks/all-sites';
@@ -27,7 +26,11 @@ import { getSelectedSite } from 'calypso/state/ui/selectors';
 import JetpackAgencyAddSite from '../jetpack/add-new-site-button';
 import SiteSelectorAddSite from './add-site';
 import SitesList from './sites-list';
-import { getUserSiteCountForPlatform, getUserVisibleSiteCountForPlatform } from './utils';
+import {
+	getUserSiteCountForPlatform,
+	getUserVisibleSiteCountForPlatform,
+	MANAGE_HIDDEN_SITES_URL,
+} from './utils';
 
 import './style.scss';
 
@@ -36,36 +39,6 @@ const noop = () => {};
 const debug = debugFactory( 'calypso:site-selector' );
 
 export class SiteSelector extends Component {
-	static propTypes = {
-		isPlaceholder: PropTypes.bool,
-		isJetpackAgencyDashboard: PropTypes.bool,
-		sites: PropTypes.array,
-		siteBasePath: PropTypes.oneOfType( [ PropTypes.string, PropTypes.bool ] ),
-		wpcomSiteBasePath: PropTypes.oneOfType( [ PropTypes.string, PropTypes.bool ] ),
-		showAddNewSite: PropTypes.bool,
-		showAllSites: PropTypes.bool,
-		indicator: PropTypes.bool,
-		autoFocus: PropTypes.bool,
-		onClose: PropTypes.func,
-		selected: PropTypes.oneOfType( [ PropTypes.number, PropTypes.string ] ),
-		hideSelected: PropTypes.bool,
-		filter: PropTypes.func,
-		groups: PropTypes.bool,
-		keepCurrentSection: PropTypes.bool,
-		onKeyDown: PropTypes.func,
-		onSiteSelect: PropTypes.func,
-		searchPlaceholder: PropTypes.string,
-		selectedSite: PropTypes.object,
-		visibleSites: PropTypes.arrayOf( PropTypes.object ),
-		allSitesPath: PropTypes.string,
-		navigateToSite: PropTypes.func.isRequired,
-		showManageSitesButton: PropTypes.bool,
-		showHiddenSites: PropTypes.bool,
-		maxResults: PropTypes.number,
-		hasSiteWithPlugins: PropTypes.bool,
-		showListBottomAdornment: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		sites: {},
 		showManageSitesButton: false,
@@ -392,7 +365,7 @@ export class SiteSelector extends Component {
 
 	renderSites( sites ) {
 		if ( ! this.props.hasAllSitesList ) {
-			return <SitePlaceholder key="site-placeholder" />;
+			return this.props.sitesPlaceholder ?? <SitePlaceholder key="site-placeholder" />;
 		}
 
 		return (
@@ -438,13 +411,16 @@ export class SiteSelector extends Component {
 			>
 				<Search
 					onSearch={ this.onSearch }
+					describedBy={ this.props.searchDescribedBy }
 					placeholder={ this.props.searchPlaceholder }
 					// eslint-disable-next-line jsx-a11y/no-autofocus
 					autoFocus={ this.props.autoFocus }
 					disabled={ ! this.props.hasLoadedSites }
 					onSearchClose={ this.props.onClose }
 					onKeyDown={ this.onKeyDown }
-				/>
+				>
+					{ this.props.searchControl }
+				</Search>
 				<div className="site-selector__sites" ref={ this.setSiteSelectorRef }>
 					{ this.renderAllSites() }
 					{ this.renderSites( sites ) }
@@ -465,7 +441,7 @@ export class SiteSelector extends Component {
 											br: <br />,
 											a: (
 												<a
-													href="https://dashboard.wordpress.com/wp-admin/index.php?page=my-blogs&show=hidden"
+													href={ MANAGE_HIDDEN_SITES_URL }
 													target="_blank"
 													rel="noopener noreferrer"
 												/>

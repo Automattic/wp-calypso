@@ -1,10 +1,11 @@
 import { DomainSubtype } from '@automattic/api-core';
 import { domainsQuery, siteSettingsMutation } from '@automattic/api-queries';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { __experimentalVStack as VStack, Button, CheckboxControl } from '@wordpress/components';
+import { Button, CheckboxControl } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useLayoutEffect, useMemo, useState } from 'react';
 import { useAppContext } from '../../../../app/context';
 import { NavigationBlocker } from '../../../../app/navigation-blocker';
@@ -18,7 +19,6 @@ import Notice, {
 	RouterNoticeActionLinkButton,
 } from '../../../../components/notice';
 import { getAddSiteDomainUrl } from '../../../../utils/domain-url';
-import { isDashboardBackport } from '../../../../utils/is-dashboard-backport';
 import { ShareSiteForm } from '../share-site-form';
 import type { Site, SiteSettings } from '@automattic/api-core';
 import type { Field, Form } from '@wordpress/dataviews';
@@ -193,31 +193,25 @@ export function PrivacyForm( { site, settings }: { site: Site; settings: SiteSet
 	};
 
 	// Dashboards without their own domains route (e.g. A4A) send users to the WordPress.com dashboard.
-	const manageDomainsButton =
-		isDashboardBackport() || supports.domains ? (
-			<RouterNoticeActionLinkButton
-				variant="outline"
-				to={
-					isDashboardBackport() ? `/domains/manage/${ site.slug }` : `/sites/${ site.slug }/domains`
-				}
-			>
-				{ __( 'Manage domains' ) }
-			</RouterNoticeActionLinkButton>
-		) : (
-			<NoticeActionLinkButton
-				variant="outline"
-				href={ buildDashboardLink( 'dotcom', `/sites/${ site.slug }/domains` ) }
-			>
-				{ __( 'Manage domains' ) }
-			</NoticeActionLinkButton>
-		);
+	const manageDomainsButton = supports.domains ? (
+		<RouterNoticeActionLinkButton variant="outline" to={ `/sites/${ site.slug }/domains` }>
+			{ __( 'Manage domains' ) }
+		</RouterNoticeActionLinkButton>
+	) : (
+		<NoticeActionLinkButton
+			variant="outline"
+			href={ buildDashboardLink( 'dotcom', `/sites/${ site.slug }/domains` ) }
+		>
+			{ __( 'Manage domains' ) }
+		</NoticeActionLinkButton>
+	);
 
 	return (
 		<>
 			<Card>
 				<CardBody>
 					<form onSubmit={ handleSubmit } className="dashboard-site-settings-privacy-form">
-						<VStack spacing={ 4 }>
+						<Stack direction="column" gap="lg">
 							<NavigationBlocker shouldBlock={ isDirty } />
 							<DataForm< PrivacyFormData >
 								data={ formData }
@@ -281,7 +275,7 @@ export function PrivacyForm( { site, settings }: { site: Site; settings: SiteSet
 									{ __( 'Save' ) }
 								</Button>
 							</ButtonStack>
-						</VStack>
+						</Stack>
 					</form>
 				</CardBody>
 			</Card>
