@@ -43,6 +43,7 @@ describe( 'Education Flow', () => {
 			STEPS.EDUCATION_STUDENT_VALIDATION.slug,
 			STEPS.NEW_OR_EXISTING_SITE.slug,
 			STEPS.EDUCATION_SITE_PICKER.slug,
+			STEPS.EDUCATION_EXTEND_PLAN.slug,
 			STEPS.DOMAIN_SEARCH.slug,
 			STEPS.USE_MY_DOMAIN.slug,
 			STEPS.SITE_CREATION_STEP.slug,
@@ -90,6 +91,7 @@ describe( 'Education Flow', () => {
 	it.each( [
 		[ 'new-site', STEPS.DOMAIN_SEARCH ],
 		[ 'existing-site', STEPS.EDUCATION_SITE_PICKER ],
+		[ 'extend-plan', STEPS.EDUCATION_EXTEND_PLAN ],
 	] )( 'continues from the new-or-existing choice %s', ( choice, step ) => {
 		const destination = runNavigation( {
 			from: STEPS.NEW_OR_EXISTING_SITE,
@@ -97,6 +99,17 @@ describe( 'Education Flow', () => {
 		} );
 
 		expect( destination ).toMatchDestination( { step, query: null } );
+	} );
+
+	it( 'sends the student to the extended site’s home', () => {
+		runNavigation( {
+			from: STEPS.EDUCATION_EXTEND_PLAN,
+			dependencies: { siteSlug: 'student-site.wordpress.com' },
+		} );
+
+		expect( browserLocation.assign ).toHaveBeenCalledWith(
+			'/home/student-site.wordpress.com?ref=education'
+		);
 	} );
 
 	it( 'sends a student with no free site from the picker to domains', () => {
@@ -134,6 +147,7 @@ describe( 'Education Flow', () => {
 
 	it.each( [
 		[ STEPS.EDUCATION_SITE_PICKER, STEPS.NEW_OR_EXISTING_SITE ],
+		[ STEPS.EDUCATION_EXTEND_PLAN, STEPS.NEW_OR_EXISTING_SITE ],
 		[ STEPS.NEW_OR_EXISTING_SITE, STEPS.EDUCATION_STUDENT_VALIDATION ],
 	] )( 'goes back from the site choice steps to a fixed step', ( from, step ) => {
 		const destination = runFlowNavigation( educationFlow, { from, dependencies: {} }, 'back' );
@@ -367,13 +381,16 @@ describe( 'Education Flow', () => {
 			expect( navigate ).toHaveBeenCalledWith( STEPS.EDUCATION_STUDENT_VALIDATION.slug );
 		} );
 
-		it( 'redirects a deep link to the error step without the Student plan', () => {
-			( dispatch( ONBOARD_STORE ) as OnboardActions ).resetOnboardStore();
+		it.each( [ STEPS.ERROR, STEPS.EDUCATION_EXTEND_PLAN ] )(
+			'redirects a deep link to $slug without the Student plan',
+			( step ) => {
+				( dispatch( ONBOARD_STORE ) as OnboardActions ).resetOnboardStore();
 
-			const navigate = renderSideEffect( STEPS.ERROR.slug );
+				const navigate = renderSideEffect( step.slug );
 
-			expect( navigate ).toHaveBeenCalledWith( STEPS.EDUCATION_STUDENT_VALIDATION.slug );
-		} );
+				expect( navigate ).toHaveBeenCalledWith( STEPS.EDUCATION_STUDENT_VALIDATION.slug );
+			}
+		);
 
 		it( 'does not redirect on the validation step itself', () => {
 			( dispatch( ONBOARD_STORE ) as OnboardActions ).resetOnboardStore();
