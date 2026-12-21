@@ -25,7 +25,10 @@ import { Card, CardBody } from '../../../../components/card';
 import ComboboxControl from '../../../../components/combobox-control';
 import { SectionHeader } from '../../../../components/section-header';
 import { Text } from '../../../../components/text';
-import useDetailsForm, { getDetailsFormData } from '../../hooks/use-details-form';
+import useDetailsForm, {
+	getDetailsFormData,
+	getEmptyDetailsFormData,
+} from '../../hooks/use-details-form';
 import {
 	BUDGET_LOWER_RANGES,
 	getAvailableIndustries,
@@ -37,6 +40,7 @@ import {
 import LinkButton from '../link-button';
 import TokenSelector from '../token-selector';
 import LogoPicker from './logo-picker';
+import useDetailsDraft, { clearDetailsDraft, getDraftedFormData } from './use-details-draft';
 import useDetailsFormValidation from './use-details-form-validation';
 import type { Agency, AgencyProfile } from '@automattic/api-core';
 import type { ReactElement } from 'react';
@@ -83,7 +87,14 @@ export const getDetailsDescription = ( expertiseLink: ReactElement ) =>
 		{ a: expertiseLink }
 	);
 
-export default function PartnerDirectoryDetailsContent( {
+export default function PartnerDirectoryDetailsContent(
+	props: PartnerDirectoryDetailsContentProps
+) {
+	// A different agency starts a fresh form, so one agency's draft can't be saved under another's.
+	return <DetailsForm key={ props.agency.id } { ...props } />;
+}
+
+function DetailsForm( {
 	agency,
 	recordTracksEvent,
 	onSubmitSuccess,
@@ -94,8 +105,15 @@ export default function PartnerDirectoryDetailsContent( {
 	const initialFormData = getDetailsFormData( agency.profile );
 	const hasProfile = initialFormData !== null;
 
-	const { formData, setFormFields } = useDetailsForm( { initialFormData } );
-	const [ savedFormData, setSavedFormData ] = useState( formData );
+	const [ savedFormData, setSavedFormData ] = useState(
+		() => initialFormData ?? getEmptyDetailsFormData()
+	);
+	// A restored draft still differs from the saved profile, so it counts as unsaved.
+	const [ draftedFormData ] = useState( () => getDraftedFormData( agency.id, savedFormData ) );
+	const { formData, setFormFields } = useDetailsForm( {
+		initialFormData: draftedFormData ?? initialFormData,
+	} );
+	useDetailsDraft( agency.id, formData, savedFormData );
 	const { validate, validationError, updateValidationError } = useDetailsFormValidation();
 
 	// A locally picked logo is only uploaded when the form is saved.
@@ -214,6 +232,8 @@ export default function PartnerDirectoryDetailsContent( {
 			},
 			{
 				onSuccess: ( updatedAgency ) => {
+					// The classic app navigates away in onSubmitSuccess, before the draft effect runs.
+					clearDetailsDraft( agency.id );
 					setSavedFormData( { ...formData, logoUrl } );
 					onSubmitSuccess?.( updatedAgency );
 				},
@@ -224,7 +244,12 @@ export default function PartnerDirectoryDetailsContent( {
 
 	const supportGuideLink = ( url: string ) =>
 		openSupportGuide ? (
-			<Button variant="link" onClick={ () => openSupportGuide( url ) } children={ null } />
+			<Button
+				type="button"
+				variant="link"
+				onClick={ () => openSupportGuide( url ) }
+				children={ null }
+			/>
 		) : (
 			<Link openInNewTab href={ url } children={ null } />
 		);
@@ -499,6 +524,7 @@ export default function PartnerDirectoryDetailsContent( {
 
 			<ButtonStack justify="flex-start">
 				<Button
+					type="button"
 					variant="primary"
 					onClick={ submitForm }
 					isBusy={ isSubmitting }

@@ -47,28 +47,32 @@ export function getDetailsFormData( profile?: AgencyProfile | null ): DetailsFor
 	};
 }
 
+export function getEmptyDetailsFormData(): DetailsFormData {
+	return {
+		name: '',
+		email: '',
+		website: '',
+		bioDescription: '',
+		logoUrl: '',
+		landingPageUrl: '',
+		country: '',
+		isGlobal: false,
+		isAvailable: true,
+		industries: [],
+		services: [],
+		products: [],
+		languagesSpoken: [],
+		budgetLowerRange: '0',
+	};
+}
+
 export default function useDetailsForm( {
 	initialFormData,
 }: {
 	initialFormData: DetailsFormData | null;
 } ) {
 	const [ formData, setFormData ] = useState< DetailsFormData >(
-		initialFormData ?? {
-			name: '',
-			email: '',
-			website: '',
-			bioDescription: '',
-			logoUrl: '',
-			landingPageUrl: '',
-			country: '',
-			isGlobal: false,
-			isAvailable: true,
-			industries: [],
-			services: [],
-			products: [],
-			languagesSpoken: [],
-			budgetLowerRange: '0',
-		}
+		initialFormData ?? getEmptyDetailsFormData()
 	);
 
 	const setFormFields = ( fields: Partial< DetailsFormData > ) => {

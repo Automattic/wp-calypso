@@ -13,7 +13,13 @@ type Props = {
 
 export default function Form( { className, title, description, children, autocomplete }: Props ) {
 	return (
-		<form className={ clsx( 'a4a-form', className ) } autoComplete={ autocomplete }>
+		<form
+			className={ clsx( 'a4a-form', className ) }
+			autoComplete={ autocomplete }
+			// Pressing Enter in a field, or clicking a button with no type, submits the form
+			// natively and reloads the page, losing what was entered. Saving is done in JS.
+			onSubmit={ ( event ) => event.preventDefault() }
+		>
 			{ autocomplete === 'off' && (
 				<input autoComplete="off" name="hidden" style={ { display: 'none' } } />
 			) }
