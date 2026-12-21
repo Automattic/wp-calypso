@@ -3,7 +3,6 @@ import { formatNumber } from '@automattic/number-formatters';
 import { Icon, chartBar, trendingUp } from '@wordpress/icons';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { compose } from 'redux';
@@ -20,32 +19,7 @@ import StatsEmptyState from '../stats-empty-state';
 import StatsModulePlaceholder from '../stats-module/placeholder';
 import StatTabs from '../stats-tabs';
 
-const ChartTabShape = PropTypes.shape( {
-	attr: PropTypes.string,
-	gridicon: PropTypes.string,
-	label: PropTypes.string,
-	legendOptions: PropTypes.arrayOf( PropTypes.string ),
-} );
-
 class WordAdsChartTabs extends Component {
-	static propTypes = {
-		activeTab: ChartTabShape,
-		availableLegend: PropTypes.arrayOf( PropTypes.string ),
-		charts: PropTypes.arrayOf( ChartTabShape ),
-		data: PropTypes.arrayOf(
-			PropTypes.shape( {
-				classNames: PropTypes.arrayOf( PropTypes.string ),
-				cpm: PropTypes.number,
-				impressions: PropTypes.number,
-				labelDay: PropTypes.string,
-				period: PropTypes.string,
-				revenue: PropTypes.number,
-			} )
-		),
-		isActiveTabLoading: PropTypes.bool,
-		onChangeLegend: PropTypes.func.isRequired,
-	};
-
 	buildTooltipData( item ) {
 		const tooltipData = [];
 

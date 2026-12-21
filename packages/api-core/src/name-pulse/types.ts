@@ -11,6 +11,9 @@ export interface NamePulseSuggestionsQuery {
 
 	/** Endings without the dot, e.g. `com`. AI suggestions ignore it. */
 	tlds?: string[];
+
+	/** Defaults to true. Premium names can still come back when false, flagged `is_premium`. */
+	allow_premium?: boolean;
 }
 
 export interface NamePulseSuggestion {
@@ -27,6 +30,9 @@ export interface NamePulseSuggestion {
 
 	/** In the currency's main unit. */
 	sale_cost?: number;
+
+	/** Formatted, e.g. "€13.00". */
+	renew_cost?: string;
 
 	currency_code?: string;
 	is_premium?: boolean;
@@ -56,6 +62,9 @@ export interface NamePulseAvailabilityEntry {
 	cost?: string;
 	raw_price?: number;
 	sale_cost?: number;
+
+	/** Formatted, e.g. "$10.00". */
+	renew_cost?: string;
 	currency_code?: string;
 	policy_notices?: PolicyNotice[];
 }

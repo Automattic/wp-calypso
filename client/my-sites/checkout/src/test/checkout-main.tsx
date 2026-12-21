@@ -5,14 +5,13 @@
 import { GOOGLE_WORKSPACE_BUSINESS_STARTER_YEARLY } from '@automattic/calypso-products';
 import { useFormStatus } from '@automattic/composite-checkout';
 import { ResponseCart } from '@automattic/shopping-cart';
-import { render, screen, within, waitFor, act } from '@testing-library/react';
+import { render, screen, within, waitFor, act, configure } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useViewportMatch } from '@wordpress/compose';
 import React from 'react';
 import { type Mock, vi } from 'vitest';
 import * as Tracks from 'calypso/lib/analytics/tracks';
 import { navigate } from 'calypso/lib/navigate';
-import { errorNotice } from 'calypso/state/notices/actions';
 import { isMarketplaceProduct } from 'calypso/state/products-list/selectors';
 import { getPlansBySiteId } from 'calypso/state/sites/plans/selectors/get-plans-by-site';
 import * as PrePurchaseNotices from '../components/prepurchase-notices';
@@ -20,7 +19,9 @@ import {
 	contactDetailsActions,
 	resolvedRenewalDataStore,
 	resetCheckoutStores,
+	wpcomGiftDetailsStore,
 } from '../lib/checkout-stores';
+import { saveWpcomGiftDetailsForLogin } from '../lib/wpcom-gift-details';
 import {
 	domainProduct,
 	planWithoutDomain,
@@ -43,7 +44,6 @@ vi.mock( 'calypso/state/sites/plans/selectors/get-plans-by-site' );
 vi.mock( 'calypso/lib/analytics/utils/refresh-country-code-cookie-gdpr' );
 vi.mock( 'calypso/state/products-list/selectors/is-marketplace-product' );
 vi.mock( 'calypso/lib/navigate' );
-vi.mock( 'calypso/state/notices/actions' );
 vi.mock( 'calypso/blocks/login/blackbox-challenge', async () => {
 	const { useEffect } = await vi.importActual< typeof import( 'react' ) >( 'react' );
 	return {
@@ -54,8 +54,23 @@ vi.mock( 'calypso/blocks/login/blackbox-challenge', async () => {
 	};
 } );
 
+// Most waits here cover loading and rendering the whole checkout, which takes about 200ms on an
+// idle machine but more than RTL's default 1000ms when the CPU is shared with other test workers.
+configure( { asyncUtilTimeout: 3000 } );
+
+// Every keystroke re-renders the whole checkout, so enter each value in one input event.
+async function enterText(
+	user: ReturnType< typeof userEvent.setup >,
+	input: HTMLElement,
+	text: string
+) {
+	await user.click( input );
+	await user.paste( text );
+}
+
 describe( 'CheckoutMain', () => {
 	const initialCart = getBasicCart();
+	const notices = { showNotice: vi.fn(), removeNotice: vi.fn() };
 
 	const mockSetCartEndpoint = mockSetCartEndpointWith( {
 		currency: initialCart.currency,
@@ -68,12 +83,6 @@ describe( 'CheckoutMain', () => {
 		( getPlansBySiteId as Mock ).mockImplementation( () => ( {
 			data: getActivePersonalPlanDataForType( 'yearly' ),
 		} ) );
-		( errorNotice as Mock ).mockImplementation( ( value ) => {
-			return {
-				type: 'errorNotice',
-				value,
-			};
-		} );
 		mockGetSiteDomainsEndpoint( [] );
 		( isMarketplaceProduct as Mock ).mockImplementation( () => false );
 
@@ -170,6 +179,43 @@ describe( 'CheckoutMain', () => {
 				} );
 		} );
 	} );
+
+	it( 'shows pending tax as a separate value in the order summary before billing details are set', async () => {
+		const user = userEvent.setup();
+		const { container } = render(
+			<MockCheckout
+				initialCart={ initialCart }
+				cartChanges={ { tax: { display_taxes: false, location: {} }, total_tax_integer: 0 } }
+				setCart={ mockSetCartEndpoint }
+			/>
+		);
+
+		await user.click( await screen.findByRole( 'button', { name: /Purchase Details/ } ) );
+		const pendingTax = await screen.findByText( 'To be calculated' );
+		const summary = container.querySelector( '.checkout__summary-card' );
+		expect( summary ).toContainElement( pendingTax );
+		expect( within( pendingTax.parentElement ).getByText( 'Tax' ) ).toBeVisible();
+		expect( pendingTax ).toBeVisible();
+	} );
+
+	it.each( [ 0, 700 ] )(
+		'omits pending tax when billing details are set and tax is %i',
+		async ( tax ) => {
+			render(
+				<MockCheckout
+					initialCart={ initialCart }
+					cartChanges={ {
+						tax: { display_taxes: true, location: { country_code: 'US', postal_code: '90210' } },
+						total_tax_integer: tax,
+					} }
+					setCart={ mockSetCartEndpoint }
+				/>
+			);
+
+			await screen.findByText( 'Summary' );
+			expect( screen.queryByText( /to be calculated/i ) ).not.toBeInTheDocument();
+		}
+	);
 
 	it( 'renders the total estimated amount when no billing info has been added', async () => {
 		render( <MockCheckout initialCart={ initialCart } setCart={ mockSetCartEndpoint } /> );
@@ -302,13 +348,15 @@ describe( 'CheckoutMain', () => {
 		} );
 	} );
 
-	it( 'redirects to the plans page if the cart is empty after removing the last product', async () => {
+	it( 'leaves checkout if the cart is empty after removing the last product', async () => {
 		const cartChanges = { products: [ planWithoutDomain ] };
+		const onLeave = vi.fn();
 		render(
 			<MockCheckout
 				initialCart={ initialCart }
 				setCart={ mockSetCartEndpoint }
 				cartChanges={ cartChanges }
+				additionalProps={ { onLeave } }
 			/>
 		);
 		const activeSection = await screen.findByTestId( 'review-order-step--visible' );
@@ -318,17 +366,19 @@ describe( 'CheckoutMain', () => {
 		const user = userEvent.setup();
 		await user.click( removeProductButton );
 		await waitFor( () => {
-			expect( navigate ).toHaveBeenCalledWith( '/plans/foo.com' );
+			expect( onLeave ).toHaveBeenCalledWith( { hasClearedCart: true } );
 		} );
 	} );
 
-	it( 'does not redirect to the plans page after removing a product when it is not the last', async () => {
+	it( 'does not leave checkout after removing a product when it is not the last', async () => {
 		const cartChanges = { products: [ planWithoutDomain, domainProduct ] };
+		const onLeave = vi.fn();
 		render(
 			<MockCheckout
 				initialCart={ initialCart }
 				setCart={ mockSetCartEndpoint }
 				cartChanges={ cartChanges }
+				additionalProps={ { onLeave } }
 			/>
 		);
 		const activeSection = await screen.findByTestId( 'review-order-step--visible' );
@@ -337,9 +387,8 @@ describe( 'CheckoutMain', () => {
 		);
 		const user = userEvent.setup();
 		await user.click( removeProductButton );
-		await waitFor( async () => {
-			expect( navigate ).not.toHaveBeenCalledWith( '/plans/foo.com' );
-		} );
+		await screen.findByText( 'Restore' );
+		expect( onLeave ).not.toHaveBeenCalled();
 	} );
 
 	it( 'does show the option to restore a removed product', async () => {
@@ -394,18 +443,19 @@ describe( 'CheckoutMain', () => {
 		} );
 	} );
 
-	it( 'does not redirect to the plans page if the cart is empty when it loads', async () => {
+	it( 'does not leave checkout if the cart is empty when it loads', async () => {
 		const cartChanges = { products: [] };
+		const onLeave = vi.fn();
 		render(
 			<MockCheckout
 				initialCart={ initialCart }
 				setCart={ mockSetCartEndpoint }
 				cartChanges={ cartChanges }
+				additionalProps={ { onLeave } }
 			/>
 		);
-		await waitFor( async () => {
-			expect( navigate ).not.toHaveBeenCalledWith( '/plans/foo.com' );
-		} );
+		await screen.findByText( 'You have no items in your cart' );
+		expect( onLeave ).not.toHaveBeenCalled();
 	} );
 
 	it( 'does not redirect if the cart is empty when it loads but the url has a plan alias', async () => {
@@ -458,12 +508,15 @@ describe( 'CheckoutMain', () => {
 					setCart={ setCart }
 					cartChanges={ { products: [] } }
 					additionalProps={ { productAliasFromUrl: ':product', sitelessCheckoutType } }
+					notices={ notices }
 				/>
 			);
 
 			await waitFor( () => {
-				expect( errorNotice ).toHaveBeenCalledWith(
-					[
+				expect( notices.showNotice ).toHaveBeenCalledWith( {
+					id: 'checkout-cart-error',
+					status: 'error',
+					content: [
 						expect.objectContaining( {
 							props: expect.objectContaining( {
 								children:
@@ -471,8 +524,7 @@ describe( 'CheckoutMain', () => {
 							} ),
 						} ),
 					],
-					{ id: 'checkout-cart-error' }
-				);
+				} );
 			} );
 			expect( setCart ).not.toHaveBeenCalled();
 		}
@@ -529,6 +581,194 @@ describe( 'CheckoutMain', () => {
 					expect( container ).toHaveTextContent( 'R$42' );
 				} );
 		} );
+	} );
+
+	it( 'shows the gift version of the page for a gift checkout', async () => {
+		const giftPlan = {
+			...planWithoutDomain,
+			extra: { ...planWithoutDomain.extra, isWpcomGiftSitelessCheckout: true },
+		};
+		render(
+			<MockCheckout
+				initialCart={ initialCart }
+				setCart={ mockSetCartEndpoint }
+				cartChanges={ { products: [ giftPlan ] } }
+			/>
+		);
+
+		expect(
+			await screen.findByText(
+				'You’re giving a year of WordPress.com Personal. One payment, no renewals.'
+			)
+		).toBeVisible();
+		expect( await screen.findByText( 'Gift details' ) ).toBeVisible();
+		expect( screen.getByText( 'Billing information' ) ).toBeVisible();
+		expect( screen.getByText( 'Payment' ) ).toBeVisible();
+		expect( screen.getByText( 'One-year gift' ) ).toBeInTheDocument();
+		expect( screen.queryByText( 'Change plan' ) ).not.toBeInTheDocument();
+		expect( screen.getByText( 'No auto-renewal' ) ).toBeInTheDocument();
+		expect( screen.getByText( 'What happens next' ) ).toBeInTheDocument();
+		expect( screen.queryByText( 'Your order' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'lets a gift checkout remove its coupon from the summary', async () => {
+		const giftPlan = {
+			...planWithoutDomain,
+			extra: { ...planWithoutDomain.extra, isWpcomGiftSitelessCheckout: true },
+		};
+		render(
+			<MockCheckout
+				initialCart={ initialCart }
+				setCart={ mockSetCartEndpoint }
+				cartChanges={ { products: [ giftPlan ] } }
+				additionalProps={ { couponCode: 'MYCOUPONCODE', coupon_savings_total_integer: 10 } }
+			/>
+		);
+
+		expect( await screen.findByLabelText( 'Remove coupon' ) ).toBeInTheDocument();
+	} );
+
+	it( 'offers to change the gift plan when the buyer can go back to the plans', async () => {
+		const giftPlan = {
+			...planWithoutDomain,
+			extra: { ...planWithoutDomain.extra, isWpcomGiftSitelessCheckout: true },
+		};
+		render(
+			<MockCheckout
+				initialCart={ initialCart }
+				setCart={ mockSetCartEndpoint }
+				cartChanges={ { products: [ giftPlan ] } }
+				additionalProps={ { canChangePlan: true } }
+			/>
+		);
+
+		expect( await screen.findByText( 'Change plan' ) ).toBeInTheDocument();
+	} );
+
+	it( 'does not continue past the gift details with an invalid recipient email', async () => {
+		const user = userEvent.setup();
+		const giftPlan = {
+			...planWithoutDomain,
+			extra: { ...planWithoutDomain.extra, isWpcomGiftSitelessCheckout: true },
+		};
+		render(
+			<MockCheckout
+				initialCart={ initialCart }
+				setCart={ mockSetCartEndpoint }
+				cartChanges={ { products: [ giftPlan ] } }
+			/>
+		);
+
+		await enterText( user, await screen.findByLabelText( 'Your name' ), 'Ana' );
+		await enterText( user, screen.getByLabelText( 'Your email' ), 'ana@example.com' );
+		await enterText( user, screen.getByLabelText( 'Their name' ), 'Lena' );
+		await enterText( user, screen.getByLabelText( 'Their email' ), 'lena' );
+		await enterText( user, screen.getByLabelText( 'Confirm their email' ), 'lena' );
+		await user.click( screen.getByLabelText( 'Continue with the entered gift details' ) );
+
+		expect( await screen.findByText( 'Please enter a valid email address.' ) ).toBeVisible();
+		expect( screen.getByText( 'For Lena' ) ).toBeInTheDocument();
+	} );
+
+	it( 'does not continue past the gift details when the confirmation differs from their email', async () => {
+		const user = userEvent.setup();
+		const giftPlan = {
+			...planWithoutDomain,
+			extra: { ...planWithoutDomain.extra, isWpcomGiftSitelessCheckout: true },
+		};
+		render(
+			<MockCheckout
+				initialCart={ initialCart }
+				setCart={ mockSetCartEndpoint }
+				cartChanges={ { products: [ giftPlan ] } }
+			/>
+		);
+
+		await enterText( user, await screen.findByLabelText( 'Your name' ), 'Ana' );
+		await enterText( user, screen.getByLabelText( 'Your email' ), 'ana@example.com' );
+		await enterText( user, screen.getByLabelText( 'Their name' ), 'Lena' );
+		await enterText( user, screen.getByLabelText( 'Their email' ), 'lena@example.com' );
+		await enterText( user, screen.getByLabelText( 'Confirm their email' ), 'lena@example.org' );
+		await user.click( screen.getByLabelText( 'Continue with the entered gift details' ) );
+
+		expect( await screen.findByText( 'The emails don’t match.' ) ).toBeVisible();
+		expect( screen.getByLabelText( 'Confirm their email' ) ).toBeVisible();
+		expect( screen.queryByText( 'To: Lena (lena@example.com)' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'prefills the logged-out billing email from the gift details step and clears gift details on unmount', async () => {
+		const user = userEvent.setup();
+		const giftPlan = {
+			...planWithoutDomain,
+			extra: { ...planWithoutDomain.extra, isWpcomGiftSitelessCheckout: true },
+		};
+		const { unmount } = render(
+			<MockCheckout
+				initialCart={ initialCart }
+				setCart={ mockSetCartEndpoint }
+				cartChanges={ { products: [ giftPlan ] } }
+				additionalProps={ { isLoggedOutCart: true } }
+			/>
+		);
+
+		await enterText( user, await screen.findByLabelText( 'Your name' ), ' Ana ' );
+		await enterText( user, screen.getByLabelText( 'Your email' ), ' ana@example.com ' );
+		await enterText( user, screen.getByLabelText( 'Their name' ), ' Lena ' );
+		await enterText( user, screen.getByLabelText( 'Their email' ), 'lena@example.com' );
+		await enterText( user, screen.getByLabelText( 'Confirm their email' ), ' Lena@Example.com ' );
+		await user.click( screen.getByLabelText( 'Continue with the entered gift details' ) );
+
+		expect( await screen.findByText( 'From: Ana (ana@example.com)' ) ).toBeVisible();
+		expect( screen.getByText( 'To: Lena (lena@example.com)' ) ).toBeVisible();
+		expect( screen.getByLabelText( 'Email' ) ).toHaveValue( 'ana@example.com' );
+
+		unmount();
+		expect( wpcomGiftDetailsStore.get().recipientName ).toBe( '' );
+	} );
+
+	it( 'restores saved gift details when returning from the login form', async () => {
+		saveWpcomGiftDetailsForLogin( {
+			buyerName: 'Ana',
+			buyerEmail: 'ana@example.com',
+			recipientName: 'Lena',
+			recipientEmail: 'lena@example.com',
+			recipientEmailConfirmation: 'lena@example.com',
+			message: 'Happy birthday!',
+		} );
+		const giftPlan = {
+			...planWithoutDomain,
+			extra: { ...planWithoutDomain.extra, isWpcomGiftSitelessCheckout: true },
+		};
+		render(
+			<MockCheckout
+				initialCart={ initialCart }
+				setCart={ mockSetCartEndpoint }
+				cartChanges={ { products: [ giftPlan ] } }
+				additionalProps={ { isUserComingFromLoginForm: true } }
+			/>
+		);
+
+		expect( await screen.findByLabelText( 'Their name' ) ).toHaveValue( 'Lena' );
+		expect( screen.getByLabelText( 'Confirm their email' ) ).toHaveValue( 'lena@example.com' );
+		expect( screen.getByLabelText( 'Personal message (optional)' ) ).toHaveValue(
+			'Happy birthday!'
+		);
+	} );
+
+	it( 'does not show the gift version of the page for other checkouts', async () => {
+		render(
+			<MockCheckout
+				initialCart={ initialCart }
+				setCart={ mockSetCartEndpoint }
+				cartChanges={ { products: [ planWithoutDomain ] } }
+			/>
+		);
+
+		expect( await screen.findByText( 'Enter your billing information' ) ).toBeVisible();
+		expect( screen.queryByText( 'One-year gift' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( 'Gift details' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( 'No auto-renewal' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( 'What happens next' ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'adds the product to the siteless cart when the url has an akismet product', async () => {
@@ -877,6 +1117,7 @@ describe( 'CheckoutMain', () => {
 				additionalProps={ additionalProps }
 				initialCart={ initialCart }
 				setCart={ mockSetCartEndpoint }
+				notices={ notices }
 			/>
 		);
 		await waitFor( async () => {
@@ -889,7 +1130,7 @@ describe( 'CheckoutMain', () => {
 		).toBeInTheDocument();
 		// There are two versions of the "Gift" label: one shown at small width and one at wide width.
 		expect( ( await screen.findAllByText( 'Gift' ) ).length ).toBeGreaterThan( 0 );
-		expect( errorNotice ).not.toHaveBeenCalled();
+		expect( notices.showNotice ).not.toHaveBeenCalled();
 	} );
 
 	it.each( [
@@ -1040,12 +1281,13 @@ describe( 'CheckoutMain', () => {
 				cartChanges={ cartChanges }
 				additionalProps={ additionalProps }
 				setCart={ () => Promise.reject( new Error( 'The cart could not be updated' ) ) }
+				notices={ notices }
 			/>
 		);
 		await waitFor( () => {
-			expect( errorNotice ).toHaveBeenCalledWith( expect.anything(), {
-				id: 'checkout-cart-error',
-			} );
+			expect( notices.showNotice ).toHaveBeenCalledWith(
+				expect.objectContaining( { id: 'checkout-cart-error', status: 'error' } )
+			);
 		} );
 	} );
 } );

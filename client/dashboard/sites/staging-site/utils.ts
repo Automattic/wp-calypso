@@ -1,3 +1,6 @@
+import { HostingFeatures } from '@automattic/api-core';
+import { hasHostingFeature } from '../../utils/site-features';
+import { isSiteMigrationInProgress } from '../../utils/site-status';
 import type { Site, StagingSiteSyncState } from '@automattic/api-core';
 
 export const getProductionSiteId = ( site: Site ) =>
@@ -31,3 +34,23 @@ export const hasStagingSiteSyncTimedOut = ( stagingSiteSyncState?: StagingSiteSy
 		Date.now() - stagingSiteSyncState.started_at * 1000 > STAGING_SITE_SYNC_TIMEOUT_MS
 	);
 };
+
+export function canSwitchEnvironment( site: Site ) {
+	if ( isSiteMigrationInProgress( site ) || site.is_a4a_dev_site ) {
+		return false;
+	}
+
+	return hasHostingFeature( site, HostingFeatures.STAGING_SITE );
+}
+
+export function canCreateStagingSite( site: Site ) {
+	if ( isSiteMigrationInProgress( site ) || site.is_a4a_dev_site ) {
+		return false;
+	}
+
+	return (
+		hasHostingFeature( site, HostingFeatures.STAGING_SITE ) &&
+		! site.is_wpcom_staging_site &&
+		! site?.options?.wpcom_staging_blog_ids?.length
+	);
+}

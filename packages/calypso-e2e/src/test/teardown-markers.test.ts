@@ -442,13 +442,14 @@ describe( 'teardown-markers: deferred Atomic closes', () => {
 	 * retry, and the close itself.
 	 *
 	 * @param {unknown} closeReply Body the close endpoint returns.
+	 * @param {unknown[]} purchases Purchases the account still holds.
 	 */
-	function mockReapEndpoints( closeReply: unknown ) {
+	function mockReapEndpoints( closeReply: unknown, purchases: unknown[] = [] ) {
 		nock( 'https://public-api.wordpress.com' ).persist().get( '/rest/v1.1/me' ).reply( 200, me );
 		nock( 'https://public-api.wordpress.com' )
 			.persist()
 			.get( '/rest/v1.2/me/purchases' )
-			.reply( 200, [] );
+			.reply( 200, purchases as nock.Body );
 		return nock( 'https://public-api.wordpress.com' )
 			.persist()
 			.post( '/rest/v1.1/me/account/close' )
@@ -529,7 +530,23 @@ describe( 'teardown-markers: deferred Atomic closes', () => {
 		// Cleared only because the leak is now reported by the marker instead; the
 		// record carries a bearer token and must not outlive its evidence.
 		expect( existsSync( pendingFile( details.userID ) ) ).toBe( false );
-		expect( existsSync( markerFile( details.userID ) ) ).toBe( true );
+		const marker = JSON.parse( readFileSync( markerFile( details.userID ), 'utf8' ) );
+		expect( marker ).not.toHaveProperty( 'cancelError' );
+	} );
+
+	test( 'reap records a refused plan cancellation, so CI can tell it from a slow site removal', async () => {
+		recordPendingClose( pendingDir, { ...details, bearerToken: 'token-2001' } );
+		mockReapEndpoints( { success: false, error: 'unknown_error' }, [
+			{ ID: '111', product_id: '1008', product_slug: 'business-bundle', blog_id: '5' },
+		] );
+		nock( 'https://public-api.wordpress.com' )
+			.post( '/wpcom/v2/purchases/111/cancel' )
+			.reply( 403, { code: 'cannot_cancel', message: 'Upgrade is not cancellable' } );
+
+		await reapPendingCloses( pendingDir, leakDir );
+
+		const marker = JSON.parse( readFileSync( markerFile( details.userID ), 'utf8' ) );
+		expect( marker.cancelError ).toContain( 'cannot_cancel' );
 	} );
 
 	test( 'reap is a no-op when nothing was deferred', async () => {

@@ -4,12 +4,11 @@
 
 import '@testing-library/jest-dom';
 import { HostingFeatures } from '@automattic/api-core';
-import { useSearch } from '@tanstack/react-router';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
-import BackupsListPage from '..';
+import SiteBackupsScreen from '..';
 import { BackupsPage } from '../../../../../../sites/backups/components/backups-page';
 import { render } from '../../../../../../test-utils';
 import type { ActivityLogEntry, Site } from '@automattic/api-core';
@@ -60,20 +59,6 @@ vi.mock(
 		} ),
 	} )
 );
-
-const mockRouterParams = { siteSlug: 'test-site', rewindId: 'rewind-123' };
-
-vi.mock( '@tanstack/react-router', async () => {
-	const actual =
-		await vi.importActual< typeof import( '@tanstack/react-router' ) >( '@tanstack/react-router' );
-
-	return {
-		...actual,
-		useParams: vi.fn( () => {
-			return mockRouterParams;
-		} ),
-	};
-} );
 
 const mockSite: Site = {
 	ID: mockSiteId,
@@ -141,16 +126,12 @@ const summaryTestCases: ReadonlyArray< readonly [ string, string ] > = [
 	[ 'rewind-456', 'Third backup completed successfully' ],
 ];
 
-vi.mock( '../../../../../../app/router/sites', () => ( {
-	siteRoute: {
-		useParams: () => ( { siteSlug: 'test-site' } ),
-	},
-	siteBackupsRoute: {
-		useSearch: () => ( {} ),
-	},
+vi.mock( '../route', () => ( {
 	siteBackupsIndexRoute: {
 		fullPath: '/sites/$siteSlug/backups/',
 	},
+} ) );
+vi.mock( '../backup/restore/route', () => ( {
 	siteBackupRestoreRoute: { fullPath: '/sites/$siteSlug/backups/$rewindId/restore' },
 } ) );
 
@@ -166,7 +147,7 @@ function renderBackupsListPage(
 		timezoneString?: string;
 		requests?: Record< string, unknown >[];
 	} = {},
-	page: ReactElement = <BackupsListPage />
+	page: ReactElement = <SiteBackupsScreen siteSlug="test-site" />
 ) {
 	nock( API_BASE ).get( '/rest/v1.1/sites/test-site' ).query( true ).reply( 200, mockSite );
 
@@ -208,14 +189,25 @@ function renderBackupsListPage(
 		.query( true )
 		.reply( 200, { calypso_preferences: {} } );
 
+	nock( API_BASE )
+		.persist()
+		.get( `/wpcom/v2/sites/${ mockSiteId }/rewind/backups` )
+		.query( true )
+		.reply( 200, [] );
+
+	nock( API_BASE )
+		.persist()
+		.get( `/wpcom/v3/sites/${ mockSiteId }/rewind/backups` )
+		.query( true )
+		.reply( 200, { ok: true, totalPages: 1, backups: [] } );
+
 	return render( page );
 }
 
 test.each( summaryTestCases )(
 	'renders the details section correctly for rewindId %s',
 	async ( rewindId, summary ) => {
-		mockRouterParams.rewindId = rewindId;
-		renderBackupsListPage();
+		renderBackupsListPage( {}, <SiteBackupsScreen siteSlug="test-site" rewindId={ rewindId } /> );
 
 		await waitFor( () => {
 			expect( screen.getAllByText( summary ) ).toHaveLength( 2 );
@@ -223,13 +215,11 @@ test.each( summaryTestCases )(
 	}
 );
 
-// Exercise the shared page with live router search, used by both site and agency wrappers.
+// Exercise the shared page, which reads live router search, as both site and agency wrappers render it.
 function RoutedBackupsPage() {
-	const searchParams = useSearch( { strict: false } );
 	return (
 		<BackupsPage
 			site={ mockSite }
-			searchParams={ searchParams }
 			navigation={ {
 				listPath: '/',
 				selectBackup: () => {},
@@ -258,8 +248,8 @@ test.each( [
 				expect( requests ).toContainEqual(
 					expect.objectContaining( {
 						kind,
-						after: '2025-01-01 00:00:00',
-						before: '2025-01-02 23:59:59',
+						after: new Date( after ).toISOString(),
+						before: new Date( before ).toISOString(),
 					} )
 				);
 			}
@@ -272,7 +262,7 @@ test.each( [
 
 test( 'replaces Backups page 2 and dates together without a follow-up history push', async () => {
 	window.history.replaceState( { __TSR_index: 3 }, '', '/?keep=present' );
-	const backupEntries = Array.from( { length: 21 }, ( _, index ) => ( {
+	const backupEntries = Array.from( { length: 11 }, ( _, index ) => ( {
 		...mockBackupEntries[ 0 ],
 		activity_id: String( index ),
 		rewind_id: `backup-${ index }`,

@@ -14,7 +14,10 @@ const useInlineCss = ( variations?: StyleVariation[], selectedVariation?: StyleV
 		let inlineCss = INJECTED_CSS;
 
 		if ( globalStyles ) {
-			inlineCss += transformStyles( globalStyles ).filter( Boolean ).join( '' );
+			// The SVG entry has no CSS, and `transformStyles` throws on it.
+			inlineCss += transformStyles( globalStyles.filter( ( { css } ) => css ) )
+				.filter( Boolean )
+				.join( '' );
 		}
 
 		if ( variations && selectedVariation ) {

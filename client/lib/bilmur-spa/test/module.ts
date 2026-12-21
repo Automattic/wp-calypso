@@ -19,14 +19,14 @@ vi.mock( '@automattic/calypso-config', () => {
 
 describe( 'bilmur-spa module', () => {
 	let lib: typeof BilmurSpaModule;
-	let module: { init: Mock };
+	let module: { init: Mock; setRouteRegion: Mock };
 	let importModule: Mock;
 
 	beforeEach( async () => {
 		// The library keeps its state at the module level.
 		vi.resetModules();
 		lib = await import( '../module' );
-		module = { init: vi.fn() };
+		module = { init: vi.fn(), setRouteRegion: vi.fn() };
 		importModule = vi.fn().mockResolvedValue( module );
 		mockFeatures = [ 'bilmur-spa' ];
 		mockBeaconOrigin = '';
@@ -82,6 +82,19 @@ describe( 'bilmur-spa module', () => {
 		await lib.loadBilmurSpa( importModule );
 
 		expect( module.init ).toHaveBeenCalledWith( { beaconOrigin: window.location.origin } );
+	} );
+
+	it( 'passes on a route region that was set before the module loaded, and every one after', async () => {
+		const [ before, after ] = [
+			document.createElement( 'main' ),
+			document.createElement( 'main' ),
+		];
+
+		lib.setRouteRegion( before );
+		await lib.loadBilmurSpa( importModule );
+		lib.setRouteRegion( after );
+
+		expect( module.setRouteRegion.mock.calls ).toEqual( [ [ before ], [ after ] ] );
 	} );
 
 	it( 'leaves the app alone when the module fails to load', async () => {

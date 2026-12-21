@@ -18,13 +18,14 @@ const CommentActions = ( {
 	comment: { isPlaceholder },
 	activeReplyCommentId,
 	handleReply,
+	hideReply = false,
 	onReplyCancel,
 	onLikeToggle,
 } ) => {
 	const translate = useTranslate();
 	const spellOutLabels = useContext( CommentLabelsContext );
 	const commentId = comment.ID;
-	const showReplyButton = isCommentsOpen( post );
+	const showReplyButton = ! hideReply && isCommentsOpen( post );
 	const showCancelReplyButton = activeReplyCommentId === commentId;
 	// Spelled out, Cancel takes over Reply's button while the editor is open, so focus stays on it.
 	const swapReplyForCancel = spellOutLabels && showReplyButton && showCancelReplyButton;

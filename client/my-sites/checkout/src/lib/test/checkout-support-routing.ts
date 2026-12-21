@@ -1,5 +1,5 @@
 import { type MockedFunction, vi } from 'vitest';
-import { loadExperimentAssignment } from 'calypso/lib/explat';
+import { loadWpcomExperimentAssignment } from 'calypso/lib/explat';
 import {
 	CHECKOUT_SUPPORT_ASSIGNMENT_TIMEOUT_MS,
 	CHECKOUT_SUPPORT_EXPERIMENT,
@@ -7,11 +7,11 @@ import {
 } from '../checkout-support-routing';
 
 vi.mock( 'calypso/lib/explat', () => ( {
-	loadExperimentAssignment: vi.fn(),
+	loadWpcomExperimentAssignment: vi.fn(),
 } ) );
 
-const mockLoadExperimentAssignment = loadExperimentAssignment as MockedFunction<
-	typeof loadExperimentAssignment
+const mockLoadExperimentAssignment = loadWpcomExperimentAssignment as MockedFunction<
+	typeof loadWpcomExperimentAssignment
 >;
 
 const assignment = ( variationName: string | null ) => ( {

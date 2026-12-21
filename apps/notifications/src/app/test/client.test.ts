@@ -27,11 +27,12 @@ describe( 'subscribeUnseenCount', () => {
 		store.dispatch( {
 			type: 'APP_RENDER_NOTES',
 			newNoteCount: 2,
+			latestType: 'follow',
 			subscriberNotifications,
 		} );
 
 		expect( onCount ).toHaveBeenCalledTimes( 1 );
-		expect( onCount ).toHaveBeenCalledWith( 2 );
+		expect( onCount ).toHaveBeenCalledWith( 2, 'follow' );
 		expect( onSubscriberNotification ).toHaveBeenNthCalledWith( 1, subscriberNotifications[ 0 ] );
 		expect( onSubscriberNotification ).toHaveBeenNthCalledWith( 2, subscriberNotifications[ 1 ] );
 
@@ -52,9 +53,9 @@ describe( 'subscribeUnseenCount', () => {
 		const unsubscribe = subscribeUnseenCount( {}, onCount );
 		const unsubscribeWithCallback = subscribeUnseenCount( {}, vi.fn(), onSubscriberNotification );
 
-		store.dispatch( { type: 'APP_RENDER_NOTES', newNoteCount: 0 } );
+		store.dispatch( { type: 'APP_RENDER_NOTES', newNoteCount: 0, latestType: null } );
 
-		expect( onCount ).toHaveBeenCalledWith( 0 );
+		expect( onCount ).toHaveBeenCalledWith( 0, null );
 		expect( onSubscriberNotification ).not.toHaveBeenCalled();
 
 		unsubscribe();

@@ -21,7 +21,6 @@ const features = {
 	'signup/social': false,
 	'signup/social-first': false,
 	'login/magic-login': false,
-	'bilmur-script': false,
 	'bilmur-spa': false,
 	blackbox: false,
 	'blackbox-login': false,

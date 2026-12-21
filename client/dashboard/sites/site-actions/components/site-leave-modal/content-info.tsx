@@ -5,24 +5,21 @@ import {
 } from '@automattic/api-queries';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
-import {
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-	Button,
-} from '@wordpress/components';
+import { __experimentalText as Text, Button } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { useState } from 'react';
+import { Stack } from '@wordpress/ui';
+import { useRef, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { useAuth } from '../../../../app/auth';
-import { purchaseSettingsRoute, purchasesRoute } from '../../../../app/router/me';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
+import { billingPurchaseRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
+import { billingPurchasesRoute } from '../../../../app-dotcom/routes/me/billing/purchases/route';
 import { ButtonStack } from '../../../../components/button-stack';
 import InlineSupportLink from '../../../../components/inline-support-link';
 import Notice from '../../../../components/notice';
 import RouterLinkButton from '../../../../components/router-link-button';
-import { isDashboardBackport } from '../../../../utils/is-dashboard-backport';
 import type { Purchase, Site, User } from '@automattic/api-core';
 
 interface ContentInfoProps {
@@ -60,24 +57,11 @@ function ContentHasPurchasesCancelable( {
 	};
 
 	const renderManagePurchasesButton = () => {
-		if ( isDashboardBackport() ) {
-			return (
-				<Button
-					{ ...managePurchasesButtonProps }
-					href={
-						purchase
-							? `/purchases/subscriptions/${ site.slug }/${ purchase.ID }`
-							: `/purchases/subscriptions/${ site.slug }`
-					}
-				/>
-			);
-		}
-
 		if ( purchase ) {
 			return (
 				<RouterLinkButton
 					{ ...managePurchasesButtonProps }
-					to={ purchaseSettingsRoute.fullPath }
+					to={ billingPurchaseRoute.fullPath }
 					params={ { purchaseId: purchase.ID } }
 				/>
 			);
@@ -86,7 +70,7 @@ function ContentHasPurchasesCancelable( {
 		return (
 			<RouterLinkButton
 				{ ...managePurchasesButtonProps }
-				to={ purchasesRoute.fullPath }
+				to={ billingPurchasesRoute.fullPath }
 				search={ { site: site.ID } }
 			/>
 		);
@@ -94,13 +78,13 @@ function ContentHasPurchasesCancelable( {
 
 	return (
 		<>
-			<VStack spacing={ 0 }>
+			<Stack direction="column">
 				<Text>
 					{ __(
 						'You have active subscriptions associated with this site. These must be cancelled before you can leave the site.'
 					) }
 				</Text>
-			</VStack>
+			</Stack>
 			<ButtonStack justify="flex-end" expanded={ false }>
 				<Button __next40pxDefaultSize variant="tertiary" onClick={ onClose }>
 					{ __( 'Cancel' ) }
@@ -116,13 +100,13 @@ function ContentSiteOwner( { site, onClose }: ContentInfoProps ) {
 
 	return (
 		<>
-			<VStack spacing={ 0 }>
+			<Stack direction="column">
 				<Text>
 					{ __(
 						'You are the owner of this site. To leave you must first transfer ownership to another account.'
 					) }
 				</Text>
-			</VStack>
+			</Stack>
 			<ButtonStack justify="flex-end" expanded={ false }>
 				<Button __next40pxDefaultSize variant="tertiary" onClick={ onClose }>
 					{ __( 'Cancel' ) }
@@ -145,19 +129,31 @@ function ContentSiteOwner( { site, onClose }: ContentInfoProps ) {
 function ContentLeaveSite( { site, onClose }: ContentInfoProps ) {
 	const router = useRouter();
 	const { recordTracksEvent } = useAnalytics();
+	const isSubmittingRef = useRef( false );
 
 	// It gets external user ID (ID of user entity from site connected via Jetpack) from provided WPCOM user ID.
 	const { data: me, isError: isMeError } = useQuery( siteCurrentUserQuery( site.ID ) );
-	const mutation = useMutation(
-		withSnackbar( siteUserDeleteMutation( site.ID ), {
-			success: sprintf(
-				/* translators: %s: site domain */
-				__( 'You have left %s successfully.' ),
-				site.slug
-			),
-			error: { source: 'server' },
-		} )
-	);
+	const deleteUserOptions = withSnackbar( siteUserDeleteMutation( site.ID ), {
+		success: sprintf(
+			/* translators: %s: site domain */
+			__( 'You have left %s successfully.' ),
+			site.slug
+		),
+		error: { source: 'server' },
+	} );
+	const mutation = useMutation( {
+		...deleteUserOptions,
+		onSuccess: ( ...args ) => {
+			deleteUserOptions.onSuccess?.( ...args );
+			recordTracksEvent( 'calypso_sites_dashboard_site_leave_modal_leave_site_success' );
+		},
+		onError: ( error ) => {
+			recordTracksEvent( 'calypso_sites_dashboard_site_leave_modal_leave_site_error', {
+				site_id: site.ID,
+				error: error.name,
+			} );
+		},
+	} );
 
 	const [ formData, setFormData ] = useState< SiteLeaveFormData >( {
 		confirmed: false,
@@ -167,32 +163,28 @@ function ContentLeaveSite( { site, onClose }: ContentInfoProps ) {
 
 	const handleSubmit = ( e: React.FormEvent ) => {
 		e.preventDefault();
-		if ( ! me || ! isConfirmed ) {
+		if ( ! me || ! isConfirmed || isSubmittingRef.current ) {
 			return;
 		}
 
+		isSubmittingRef.current = true;
 		recordTracksEvent( 'calypso_sites_dashboard_site_leave_modal_leave_site_click' );
 
 		mutation.mutate( me.id, {
 			onSuccess: () => {
-				recordTracksEvent( 'calypso_sites_dashboard_site_leave_modal_leave_site_success' );
 				router.navigate( { to: '/sites' } );
 				onClose();
 			},
-			onError: ( error: Error ) => {
-				recordTracksEvent( 'calypso_sites_dashboard_site_leave_modal_leave_site_error', {
-					site_id: site.ID,
-					error: error.name,
-				} );
-
-				onClose();
+			onError: onClose,
+			onSettled: () => {
+				isSubmittingRef.current = false;
 			},
 		} );
 	};
 
 	return (
 		<form onSubmit={ handleSubmit }>
-			<VStack spacing={ 6 }>
+			<Stack direction="column" gap="xl">
 				<Text as="p">
 					{ createInterpolateElement(
 						/* translators: <siteDomain />: site domain */
@@ -207,6 +199,13 @@ function ContentLeaveSite( { site, onClose }: ContentInfoProps ) {
 						'Leaving will remove your access to the site, including all content, users, domains, upgrades, and anything else you have access to.'
 					) }
 				</Text>
+				{ site.is_wpcom_atomic && (
+					<Text as="p">
+						{ __(
+							'Any content you authored will stay on the site and be reassigned to the site owner.'
+						) }
+					</Text>
+				) }
 				<Text as="p">
 					{ __(
 						'To regain access, a current administrator must re-invite you. Please confirm this is your intent before proceeding.'
@@ -240,20 +239,25 @@ function ContentLeaveSite( { site, onClose }: ContentInfoProps ) {
 					} }
 				/>
 				<ButtonStack justify="flex-end" expanded={ false }>
-					<Button __next40pxDefaultSize variant="tertiary" onClick={ onClose }>
+					<Button
+						__next40pxDefaultSize
+						variant="tertiary"
+						disabled={ mutation.isPending }
+						onClick={ onClose }
+					>
 						{ __( 'Cancel' ) }
 					</Button>
 					<Button
 						__next40pxDefaultSize
 						variant="primary"
 						type="submit"
-						disabled={ ! isConfirmed }
+						disabled={ ! me || ! isConfirmed || mutation.isPending }
 						isBusy={ mutation.isPending }
 					>
 						{ __( 'Leave site' ) }
 					</Button>
 				</ButtonStack>
-			</VStack>
+			</Stack>
 		</form>
 	);
 }
@@ -292,5 +296,9 @@ export default function ContentInfo( { site, onClose }: ContentInfoProps ) {
 		return <ContentLeaveSite site={ site } onClose={ onClose } />;
 	};
 
-	return <VStack spacing={ 6 }>{ renderContent() }</VStack>;
+	return (
+		<Stack direction="column" gap="xl">
+			{ renderContent() }
+		</Stack>
+	);
 }

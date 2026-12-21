@@ -1,12 +1,4 @@
-import {
-	BasicMetrics,
-	BasicMetricsList,
-	BasicMetricsScored,
-	Metrics,
-	PerformanceCategories,
-	PerformanceReport,
-	Scores,
-} from './types';
+import { BasicMetrics, BasicMetricsList, BasicMetricsScored, Metrics, Scores } from './types';
 
 export const BASIC_METRICS_SCORES: Record< string, [ number, number ] > = {
 	cls: [ 0.1, 0.25 ], // https://web.dev/articles/cls
@@ -35,64 +27,9 @@ export function getScore( metric: Metrics, value: number ): Scores {
 	return 'needs-improvement';
 }
 
-/**
- * Get the overall score of the site based on the advanced performance
- * report. If the performance is greater than 0.9, the score is good,
- * @param metrics A record of metrics with their scores
- * @returns The overall score of the site
- */
-function getOveralScore( metrics?: PerformanceReport ): Scores {
-	if ( ! metrics ) {
-		return 'good';
-	}
-
-	return metrics.performance >= 0.9 ? 'good' : 'poor';
-}
-
-/**
- * Helper method that returns if the Score is good or false otherwise
- * @param score The score to check
- * @returns True if the score is good, false otherwise
- */
-function isScoreGood( score: Scores ): boolean {
-	return score === 'good';
-}
-
-export function getPerformanceCategory( metrics?: PerformanceReport ): PerformanceCategories {
-	const overallScore = getOveralScore( metrics );
-	if ( isScoreGood( overallScore ) && metrics?.is_wpcom ) {
-		return 'wpcom-high-performer';
-	}
-	if ( isScoreGood( overallScore ) && ! metrics?.is_wpcom ) {
-		return 'non-wpcom-high-performer';
-	}
-	if ( ! isScoreGood( overallScore ) && metrics?.is_wpcom ) {
-		return 'wpcom-low-performer';
-	}
-	return 'non-wpcom-low-performer';
-}
-
 export function getBasicMetricsScored( metrics: BasicMetrics ) {
 	return ( Object.entries( metrics ) as BasicMetricsList ).reduce( ( acc, [ key, value ] ) => {
 		acc[ key ] = { value: value, score: getScore( key as Metrics, value ) };
 		return acc;
 	}, {} as BasicMetricsScored );
-}
-
-export function getBasicMetricsFromPerfReport( metrics?: any ): BasicMetricsScored | undefined {
-	if ( ! metrics ) {
-		return undefined;
-	}
-
-	const basicMetrics = {
-		cls: metrics.cls,
-		fid: metrics.fid,
-		lcp: metrics.lcp,
-		fcp: metrics.fcp,
-		ttfb: metrics.ttfb,
-		inp: metrics.inp,
-		tbt: metrics.tbt,
-		overall: metrics.overall,
-	};
-	return getBasicMetricsScored( basicMetrics );
 }

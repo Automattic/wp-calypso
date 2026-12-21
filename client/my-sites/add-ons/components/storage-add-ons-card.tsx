@@ -13,8 +13,8 @@ import {
 import { Icon } from '@wordpress/icons';
 import { getLocaleSlug, useTranslate } from 'i18n-calypso';
 import { useEffect, useState } from 'react';
+import { formatStorage } from 'calypso/dashboard/sites/storage/utils';
 import { getIntlLocale } from 'calypso/dashboard/utils/locale';
-import { formatStorage } from 'calypso/dashboard/utils/site-storage';
 import { SiteId } from 'calypso/types';
 
 export interface Props {

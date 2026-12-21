@@ -1,0 +1,15 @@
+@import '@wordpress/base-styles/breakpoints';
+@import '@wordpress/base-styles/mixins';
+
+.domain-overview-title {
+	word-break: break-word;
+	hyphens: none;
+
+	@include break-medium {
+		font-size: 40px;
+	}
+}
+
+.domain-overview-title-tld {
+	white-space: nowrap;
+}

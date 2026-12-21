@@ -11,7 +11,7 @@ const useUserLicenseBySubscriptionQuery = (
 		queryKey,
 		queryFn: async () =>
 			wpcom.req.get( {
-				path: `/jetpack-licensing/user/subscription/${ subscriptionId }`,
+				path: `/jetpack-licensing/user/subscription/${ encodeURIComponent( String( subscriptionId ) ) }`,
 				apiNamespace: 'wpcom/v2',
 			} ),
 		select: mapSingleLicenseApiToLicense,

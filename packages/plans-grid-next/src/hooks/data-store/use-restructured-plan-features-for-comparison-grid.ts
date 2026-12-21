@@ -4,9 +4,13 @@ import {
 	isWooExpressPlan,
 	type FeatureList,
 	FEATURE_CUSTOM_DOMAIN,
+	FEATURE_GUIDED_WEBSITE_BUILDER,
+	FEATURE_GUIDED_WEBSITE_BUILDER_LIMITED,
 } from '@automattic/calypso-products';
 import { useMemo } from '@wordpress/element';
+import { useTranslate } from 'i18n-calypso';
 import { hasTailoredFeatureList } from '../../constants';
+import { getAiCreditsComparisonLabel } from '../../lib/ai-credits';
 import getPlanFeaturesObject from '../../lib/get-plan-features-object';
 import usePlanFeaturesForGridPlans from './use-plan-features-for-grid-plans';
 import type {
@@ -23,6 +27,7 @@ export type UseRestructuredPlanFeaturesForComparisonGrid = ( {
 	intent,
 	showLegacyStorageFeature,
 	selectedFeature,
+	showAiCredits,
 }: {
 	gridPlans: Omit< GridPlan, 'features' >[];
 	allFeaturesList: FeatureList;
@@ -30,6 +35,7 @@ export type UseRestructuredPlanFeaturesForComparisonGrid = ( {
 	intent?: PlansIntent;
 	selectedFeature?: string | null;
 	showLegacyStorageFeature?: boolean;
+	showAiCredits?: boolean;
 } ) => { [ planSlug: string ]: PlanFeaturesForGridPlan };
 
 const useRestructuredPlanFeaturesForComparisonGrid: UseRestructuredPlanFeaturesForComparisonGrid =
@@ -40,7 +46,9 @@ const useRestructuredPlanFeaturesForComparisonGrid: UseRestructuredPlanFeaturesF
 		intent,
 		selectedFeature,
 		showLegacyStorageFeature,
+		showAiCredits,
 	} ) => {
+		const translate = useTranslate();
 		const planFeaturesForGridPlans = usePlanFeaturesForGridPlans( {
 			gridPlans,
 			allFeaturesList,
@@ -179,6 +187,15 @@ const useRestructuredPlanFeaturesForComparisonGrid: UseRestructuredPlanFeaturesF
 						previousPlan !== null ? planFeatureMap[ previousPlan ].jetpackFeatures : [],
 				};
 
+				// Labels follow the list: the experiment copy describes features the experiment
+				// override lists, so pairing it with a curated list mislabels the rows.
+				const featureLabels = planConstantObj.getPlanComparisonFeatureLabels?.( {
+					isExperimentVariant: useDifferentiationFeatures,
+				} );
+				const aiCreditsLabel = showAiCredits
+					? getAiCreditsComparisonLabel( planSlug, translate )
+					: undefined;
+
 				planFeatureMap[ planSlug ] = {
 					wpcomFeatures: [
 						...featuresAvailable.wpcomFeatures,
@@ -199,18 +216,28 @@ const useRestructuredPlanFeaturesForComparisonGrid: UseRestructuredPlanFeaturesF
 						...previousPlanFeatures.jetpackFeatures,
 					],
 					storageFeature: planFeaturesForGridPlans[ planSlug ].storageFeature,
-					// Labels follow the list: the experiment copy describes features the experiment
-					// override lists, so pairing it with a curated list mislabels the rows.
-					comparisonGridFeatureLabels: planConstantObj.getPlanComparisonFeatureLabels?.( {
-						isExperimentVariant: useDifferentiationFeatures,
-					} ),
+					comparisonGridFeatureLabels: aiCreditsLabel
+						? {
+								...featureLabels,
+								[ FEATURE_GUIDED_WEBSITE_BUILDER ]: aiCreditsLabel,
+								[ FEATURE_GUIDED_WEBSITE_BUILDER_LIMITED ]: aiCreditsLabel,
+							}
+						: featureLabels,
 				};
 
 				previousPlan = planSlug;
 			}
 
 			return planFeatureMap;
-		}, [ gridPlans, allFeaturesList, planFeaturesForGridPlans, intent, hasRedeemedDomainCredit ] );
+		}, [
+			gridPlans,
+			allFeaturesList,
+			planFeaturesForGridPlans,
+			intent,
+			hasRedeemedDomainCredit,
+			showAiCredits,
+			translate,
+		] );
 	};
 
 export default useRestructuredPlanFeaturesForComparisonGrid;

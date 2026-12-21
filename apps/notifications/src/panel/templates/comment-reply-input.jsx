@@ -2,6 +2,7 @@ import debugFactory from 'debug';
 import { localize } from 'i18n-calypso';
 import { createRef, Component } from 'react';
 import { connect } from 'react-redux';
+import { getReplyAfterPaste, insertIntoTextarea } from '../../shared/paste-links';
 import repliesCache from '../comment-replies-cache';
 import { modifierKeyIsActive } from '../helpers/input';
 import { recordTracksEvent } from '../helpers/stats';
@@ -91,21 +92,45 @@ class CommentReplyInput extends Component {
 	};
 
 	handleChange = ( event ) => {
+		this.updateValue( event.target.value );
+	};
+
+	handlePaste = ( event ) => {
+		const reply = getReplyAfterPaste( event );
+		if ( ! reply ) {
+			return;
+		}
+
+		event.preventDefault();
+		const element = event.currentTarget;
+
+		if ( insertIntoTextarea( element, reply.pasted, reply.value ) ) {
+			this.updateValue( element.value );
+			return;
+		}
+
+		this.updateValue( reply.value, () => element.setSelectionRange( reply.caret, reply.caret ) );
+	};
+
+	updateValue = ( value, onUpdate ) => {
 		const textarea = this.replyInput.current;
 
 		this.props.disableKeyboardShortcuts();
 
-		this.setState( {
-			value: event.target.value,
-			rowCount: Math.min(
-				4,
-				Math.ceil( ( textarea.scrollHeight * this.state.rowCount ) / textarea.clientHeight )
-			),
-		} );
+		this.setState(
+			{
+				value,
+				rowCount: Math.min(
+					4,
+					Math.ceil( ( textarea.scrollHeight * this.state.rowCount ) / textarea.clientHeight )
+				),
+			},
+			onUpdate
+		);
 
 		// persist the comment reply on local storage
 		if ( this.savedReplyKey ) {
-			repliesCache.setItem( this.savedReplyKey, [ event.target.value, Date.now() ] );
+			repliesCache.setItem( this.savedReplyKey, [ value, Date.now() ] );
 		}
 	};
 
@@ -321,6 +346,7 @@ class CommentReplyInput extends Component {
 					onFocus={ this.handleFocus }
 					onBlur={ this.handleBlur }
 					onChange={ this.handleChange }
+					onPaste={ this.handlePaste }
 				/>
 				{ submitLink }
 				<Suggestions

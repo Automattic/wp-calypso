@@ -8,7 +8,6 @@ import './mocks/wordpress';
 
 const preview: Preview = {
 	parameters: {
-		actions: { argTypesRegex: '^on[A-Z].*' },
 		controls: {
 			matchers: {
 				color: /(background|color)$/i,
@@ -32,17 +31,11 @@ const preview: Preview = {
 				},
 			},
 		},
-		options: {
-			storySort: {
-				order: [ 'Docs', '*' ],
-				method: 'alphabetical',
-			},
-		},
 	},
+	initialGlobals: { theme: 'light' },
 	globalTypes: {
 		theme: {
 			description: 'Agenttic color theme',
-			defaultValue: 'light',
 			toolbar: {
 				title: 'Theme',
 				icon: 'contrast',

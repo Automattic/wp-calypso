@@ -1,7 +1,6 @@
 import { Icon, moreHorizontal as moreHorizontalMobile } from '@wordpress/icons';
 import clsx from 'clsx';
 import { useTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import React, { useMemo } from 'react';
 import titlecase from 'to-title-case';
 import UTMBuilder from '../stats-module-utm-builder/stats-module-utm-builder';
@@ -11,6 +10,7 @@ import Page from './action-page';
 import Promote from './action-promote';
 import Spam from './action-spam';
 import OpenUTMBuilder from './action-utm-builder';
+import { isHttpUrl } from './open-stats-external-url';
 
 function useActionItems( { data, moduleName } ) {
 	return useMemo( () => {
@@ -51,9 +51,11 @@ function useActionItems( { data, moduleName } ) {
 						);
 						break;
 					case 'link':
-						actionItem = (
-							<OpenLink href={ action.data } key={ action.type } moduleName={ moduleNameTitle } />
-						);
+						if ( isHttpUrl( action.data ) ) {
+							actionItem = (
+								<OpenLink href={ action.data } key={ action.type } moduleName={ moduleNameTitle } />
+							);
+						}
 						break;
 					case 'url-builder':
 						actionItem = (
@@ -127,12 +129,6 @@ const StatsListActions = ( {
 			</ul>
 		</>
 	) : null;
-};
-
-StatsListActions.propTypes = {
-	data: PropTypes.object,
-	moduleName: PropTypes.string,
-	children: PropTypes.node,
 };
 
 export default StatsListActions;

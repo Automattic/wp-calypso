@@ -1,4 +1,5 @@
 import { BrowserManager, envVariables } from '../..';
+import { toCalypsoURL } from '../../data-helper';
 import { waitForLocatorAttribute } from '../../element-helper';
 import type { Locator, Page } from 'playwright';
 
@@ -55,14 +56,16 @@ export class LoggedOutHomePage {
 
 	/**
 	 * Clicks the header's "Get started", opening the collapsed header menu first on mobile.
+	 * Does not wait for onboarding to load, since its navigation can take longer to commit
+	 * than the click's action timeout: callers wait for what they expect it to show.
 	 * returns {Promise<void>}
 	 */
 	async clickHeaderGetStarted(): Promise< void > {
 		if ( envVariables.VIEWPORT_NAME === 'mobile' ) {
 			await this.menuMenuItem.click();
-			await this.navigationMenuGetStartedLink.click();
+			await this.navigationMenuGetStartedLink.click( { noWaitAfter: true } );
 		} else {
-			await this.getStartedMenuItem.click();
+			await this.getStartedMenuItem.click( { noWaitAfter: true } );
 		}
 	}
 
@@ -75,7 +78,7 @@ export class LoggedOutHomePage {
 	}
 
 	/**
-	 * Navigates to the logged-out themes showcase page.
+	 * Navigates to the logged-out themes showcase page, on the build under test.
 	 * returns {Promise<void>}
 	 */
 	async exploreThemes(): Promise< void > {
@@ -90,7 +93,8 @@ export class LoggedOutHomePage {
 			}
 		);
 
-		const response = await this.page.goto( new URL( themesHref, this.page.url() ).href, {
+		const themesUrl = toCalypsoURL( new URL( themesHref, this.page.url() ).href );
+		const response = await this.page.goto( themesUrl, {
 			// CI traces in wp-calypso#111117 showed this route can spend over 50s server-side
 			// before the document loads.
 			timeout: 60_000,

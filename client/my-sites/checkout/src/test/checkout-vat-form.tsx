@@ -5,9 +5,8 @@
 import { convertResponseCartToRequestCart } from '@automattic/shopping-cart';
 import { render, screen, waitFor } from '@testing-library/react';
 import nock from 'nock';
-import { type Mock, vi } from 'vitest';
+import { vi } from 'vitest';
 import { useCheckoutHelpCenter } from 'calypso/my-sites/checkout/src/hooks/use-checkout-help-center';
-import { errorNotice } from 'calypso/state/notices/actions';
 import { isMarketplaceProduct } from 'calypso/state/products-list/selectors';
 import { getPlansBySiteId } from 'calypso/state/sites/plans/selectors/get-plans-by-site';
 import { resetCheckoutStores } from '../lib/checkout-stores';
@@ -39,17 +38,6 @@ vi.mock( 'calypso/my-sites/checkout/src/hooks/use-checkout-help-center' );
 vi.mock( 'calypso/lib/analytics/utils/refresh-country-code-cookie-gdpr' );
 vi.mock( 'calypso/state/products-list/selectors/is-marketplace-product' );
 vi.mock( 'calypso/lib/navigate' );
-// Spy on errorNotice so we can assert the message text; keep every other
-// notices action real so the rest of the suite behaves normally.
-vi.mock( 'calypso/state/notices/actions', async () => {
-	const actual = await vi.importActual< typeof import( 'calypso/state/notices/actions' ) >(
-		'calypso/state/notices/actions'
-	);
-	return {
-		...actual,
-		errorNotice: vi.fn( actual.errorNotice ),
-	};
-} );
 
 // These tests seem to be particularly slow (it might be because of using
 // it.each; it's not clear but the timeout might apply to the whole loop
@@ -61,9 +49,11 @@ vi.setConfig( { testTimeout: 12000 } );
 describe( 'Checkout contact step VAT form', () => {
 	const mainCartKey: CartKey = 'foo.com' as CartKey;
 	const initialCart = getBasicCart();
+	const notices = { showNotice: vi.fn(), removeNotice: vi.fn() };
 	const defaultPropsForMockCheckout = {
 		initialCart,
 		cartKey: mainCartKey,
+		notices,
 	};
 
 	getPlansBySiteId.mockImplementation( () => ( {
@@ -801,12 +791,13 @@ describe( 'Checkout contact step VAT form', () => {
 		await user.type( await screen.findByLabelText( 'VAT ID' ), vatId );
 		await user.type( await screen.findByLabelText( 'Organization for VAT' ), vatName );
 		await user.type( await screen.findByLabelText( 'Address for VAT' ), vatAddress );
-		( errorNotice as Mock ).mockClear();
+		notices.showNotice.mockClear();
 		await user.click( screen.getByText( 'Continue to payment' ) );
 		await waitFor( () =>
-			expect( errorNotice ).toHaveBeenCalledWith(
-				expect.stringContaining( 'finish your purchase now without a VAT ID' ),
-				expect.anything()
+			expect( notices.showNotice ).toHaveBeenCalledWith(
+				expect.objectContaining( {
+					content: expect.stringContaining( 'finish your purchase now without a VAT ID' ),
+				} )
 			)
 		);
 	} );
@@ -830,17 +821,17 @@ describe( 'Checkout contact step VAT form', () => {
 		await user.type( await screen.findByLabelText( 'VAT ID' ), vatId );
 		await user.type( await screen.findByLabelText( 'Organization for VAT' ), vatName );
 		await user.type( await screen.findByLabelText( 'Address for VAT' ), vatAddress );
-		( errorNotice as Mock ).mockClear();
+		notices.showNotice.mockClear();
 		await user.click( screen.getByText( 'Continue to payment' ) );
 		await waitFor( () =>
-			expect( errorNotice ).toHaveBeenCalledWith(
-				expect.stringContaining( 'not valid' ),
-				expect.anything()
+			expect( notices.showNotice ).toHaveBeenCalledWith(
+				expect.objectContaining( { content: expect.stringContaining( 'not valid' ) } )
 			)
 		);
-		expect( errorNotice ).not.toHaveBeenCalledWith(
-			expect.stringContaining( 'finish your purchase now without a VAT ID' ),
-			expect.anything()
+		expect( notices.showNotice ).not.toHaveBeenCalledWith(
+			expect.objectContaining( {
+				content: expect.stringContaining( 'finish your purchase now without a VAT ID' ),
+			} )
 		);
 	} );
 } );

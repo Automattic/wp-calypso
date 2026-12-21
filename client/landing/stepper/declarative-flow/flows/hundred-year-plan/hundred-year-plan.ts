@@ -78,7 +78,9 @@ const HundredYearPlanFlow: Flow = {
 						product_slug: PLAN_100_YEARS,
 					},
 				];
-				await addProductsToCart( siteSlug, HUNDRED_YEAR_PLAN_FLOW, productsToAdd );
+				await addProductsToCart( siteSlug, HUNDRED_YEAR_PLAN_FLOW, productsToAdd, {
+					cartKey: Number( siteId ),
+				} );
 
 				return {
 					siteId,

@@ -1,5 +1,4 @@
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 import { connect } from 'react-redux';
 import { withLocalizedMoment } from 'calypso/components/localized-moment';
@@ -15,12 +14,6 @@ import {
 import './style.scss';
 
 class PendingGSuiteTosNotice extends PureComponent {
-	static propTypes = {
-		siteSlug: PropTypes.string.isRequired,
-		domains: PropTypes.array.isRequired,
-		section: PropTypes.string.isRequired,
-	};
-
 	componentDidMount() {
 		this.props.recordShowPendingAccountNotice( {
 			siteSlug: this.props.siteSlug,

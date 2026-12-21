@@ -146,6 +146,31 @@ describe( 'ProcessingStep', () => {
 			} );
 		} );
 
+		// Running the action again asks for the refused item again, so the flow must not offer it.
+		it( 'tells the flow that the cart refused an item', async () => {
+			const stepProps = await runFailingAction( unavailableDomainRejection() );
+
+			expect( stepProps.navigation.submit ).toHaveBeenCalledWith( {
+				processingResult: ProcessingResult.FAILURE,
+				isCartRejection: true,
+			} );
+		} );
+
+		it.each( [
+			{
+				name: 'a failed cart request',
+				error: new CartActionConnectionError( 'Failed to fetch', 'SET_SERVER_CART_ERROR' ),
+			},
+			{ name: 'any other error', error: new Error( 'Site creation failed.' ) },
+		] )( 'does not report $name as a cart refusal', async ( { error } ) => {
+			const stepProps = await runFailingAction( error );
+
+			expect( stepProps.navigation.submit ).toHaveBeenCalledWith( {
+				processingResult: ProcessingResult.FAILURE,
+				isCartRejection: false,
+			} );
+		} );
+
 		it.each( [
 			{
 				name: 'a failed cart request',
@@ -180,6 +205,7 @@ describe( 'ProcessingStep', () => {
 			} );
 			expect( stepProps.navigation.submit ).toHaveBeenCalledWith( {
 				processingResult: ProcessingResult.FAILURE,
+				isCartRejection: true,
 			} );
 			vi.useRealTimers();
 		} );

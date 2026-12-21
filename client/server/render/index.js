@@ -2,13 +2,16 @@ import fs from 'fs';
 import path from 'path';
 import config from '@automattic/calypso-config';
 import { isCalypsoLiveHostname } from '@automattic/calypso-url';
-import { isDefaultLocale, isTranslatedIncompletely } from '@automattic/i18n-utils';
+import {
+	getLanguageSlugs,
+	isDefaultLocale,
+	isTranslatedIncompletely,
+} from '@automattic/i18n-utils';
 import { pick } from '@automattic/js-utils';
 import debugFactory from 'debug';
 import Lru from 'lru';
 import { createElement } from 'react';
 import ReactDomServer from 'react-dom/server';
-import superagent from 'superagent';
 import { logServerEvent } from 'calypso/lib/analytics/statsd-utils';
 import {
 	getLanguageFileUrl,
@@ -121,7 +124,9 @@ export function bumpStat( group, name ) {
 	const statUrl = `http://pixel.wp.com/g.gif?v=wpcom-no-pv&x_${ group }=${ name }&t=${ Math.random() }`;
 
 	if ( process.env.NODE_ENV === 'production' ) {
-		superagent.get( statUrl ).end();
+		fetch( statUrl )
+			.then( ( res ) => res.body?.cancel() )
+			.catch( () => {} );
 	}
 }
 
@@ -229,6 +234,10 @@ function render( element, key, req ) {
 
 const cachedLanguageManifest = {};
 const getLanguageManifest = ( langSlug ) => {
+	if ( ! getLanguageSlugs().includes( langSlug ) ) {
+		return null;
+	}
+
 	const key = `${ langSlug }`;
 
 	if ( ! cachedLanguageManifest[ key ] ) {
@@ -257,11 +266,14 @@ export function attachI18n( context ) {
 		localeSlug = config( 'i18n_default_locale_slug' );
 	}
 
-	if ( ! isDefaultLocale( localeSlug ) ) {
+	const shouldLoadTranslations =
+		! isDefaultLocale( localeSlug ) && getLanguageSlugs().includes( localeSlug );
+
+	if ( shouldLoadTranslations ) {
 		context.i18nLocaleScript = getLanguageFileUrl( localeSlug, 'js', context.languageRevisions );
 	}
 
-	if ( ! isDefaultLocale( localeSlug ) && context.useTranslationChunks ) {
+	if ( shouldLoadTranslations && context.useTranslationChunks ) {
 		context.entrypoint.language = {};
 
 		const languageManifest = getLanguageManifest( localeSlug );

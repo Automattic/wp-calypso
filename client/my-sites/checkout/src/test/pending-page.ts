@@ -3,6 +3,7 @@
  */
 // @ts-nocheck - TODO: Fix TypeScript issues
 import page from '@automattic/calypso-router';
+import { browserLocation } from '@automattic/calypso-url';
 import { vi } from 'vitest';
 import {
 	addUrlToPendingPageRedirect,
@@ -189,6 +190,14 @@ describe( 'addUrlToPendingPageRedirect', () => {
 } );
 
 describe( 'redirectThroughPending', () => {
+	beforeEach( () => {
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+	} );
+
+	afterEach( () => {
+		vi.restoreAllMocks();
+	} );
+
 	it( 'navigates to a relative URL when source is relative', () => {
 		const redirectSpy = vi.fn();
 		vi.mocked( page ).mockImplementation( redirectSpy );
@@ -208,12 +217,6 @@ describe( 'redirectThroughPending', () => {
 	} );
 
 	it( 'navigates to an absolute URL when in absolute mode', () => {
-		Object.defineProperty( window, 'location', {
-			value: {
-				origin: currentWindowOrigin,
-				href: currentWindowOrigin,
-			},
-		} );
 		const finalUrl = 'https://wordpress.com/foo/bar/baz';
 		const siteSlug = 'example2.com';
 		const orderId = '12345';
@@ -222,12 +225,11 @@ describe( 'redirectThroughPending', () => {
 			siteSlug,
 			orderId,
 		} );
-		expect( global.window.location.href ).toEqual(
+		expect( browserLocation.assign ).toHaveBeenCalledWith(
 			`${ currentWindowOrigin }/checkout/thank-you/${ siteSlug }/pending/${ orderId }?redirect_to=${ encodeURIComponent(
 				finalUrl
 			) }&receiptId=${ encodedReceiptPlaceholder }`
 		);
-		delete global.window.location;
 	} );
 } );
 
@@ -289,6 +291,50 @@ describe( 'getRedirectFromPendingPage', () => {
 				receiptId: 12345,
 			} )
 		).toEqual( { url: '/checkout/thank-you/no-site/12345' } );
+	} );
+
+	it( 'returns a url on the certification site as is', () => {
+		const redirectTo = 'https://wordpresscertifications.com/exam/?status=paid&step=1';
+		expect(
+			getRedirectFromPendingPage( {
+				isLoadingOrder: false,
+				redirectTo,
+				receiptId: 12345,
+			} )
+		).toEqual( { url: redirectTo } );
+	} );
+
+	it( 'falls back to the thank-you page for a host that only starts with the certification site', () => {
+		expect(
+			getRedirectFromPendingPage( {
+				isLoadingOrder: false,
+				redirectTo: 'https://wordpresscertifications.com.example.com/',
+				receiptId: 12345,
+			} )
+		).toEqual( { url: '/checkout/thank-you/no-site/12345' } );
+	} );
+
+	it( 'returns the gift thank-you url with the receipt interpolated', () => {
+		const actual = getRedirectFromPendingPage( {
+			isLoadingOrder: false,
+			redirectTo: '/checkout/thank-you/wpcom-gift/:receiptId',
+			receiptId: 12345,
+		} );
+		expect( actual ).toEqual( { url: '/checkout/thank-you/wpcom-gift/12345' } );
+	} );
+
+	it( 'returns the gift thank-you url with the receipt from a successful order', () => {
+		const actual = getRedirectFromPendingPage( {
+			isLoadingOrder: false,
+			redirectTo: '/checkout/thank-you/wpcom-gift/:receiptId',
+			transaction: {
+				orderId: 1,
+				userId: 1,
+				receiptId: 12345,
+				processingStatus: SUCCESS,
+			},
+		} );
+		expect( actual ).toEqual( { url: '/checkout/thank-you/wpcom-gift/12345' } );
 	} );
 
 	it( 'returns a receipt interpolated relative url if there is also a receipt', () => {

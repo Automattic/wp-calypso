@@ -105,6 +105,35 @@ export interface SiteTransferPreview {
 }
 
 /**
+ * A site the purchase might move to. Mirrors one of the blocker lists from
+ * `Site_Transfer::get_target_blockers()`.
+ */
+export interface SiteTransferTarget {
+	blog_id: number;
+	/**
+	 * Why the purchase can't move to this site, with the same codes and messages
+	 * as the preview's `blockers`. Empty when it can.
+	 */
+	blockers: SiteTransferIssue[];
+}
+
+/**
+ * Response of `GET /wpcom/v2/upgrades/{purchase_id}/site-transfer/targets`.
+ */
+export interface SiteTransferTargets {
+	/**
+	 * Why the purchase can't move to any site, e.g. `plan_is_hundred_year`.
+	 * When there are any, no site is checked and `targets` is empty.
+	 */
+	purchase_blockers: SiteTransferIssue[];
+	/**
+	 * The requested sites, except those the user doesn't administer and those
+	 * the purchase could never be meant for, such as a holding site.
+	 */
+	targets: SiteTransferTarget[];
+}
+
+/**
  * Body of `POST /wpcom/v2/upgrades/{purchase_id}/site-transfer`. The purchase
  * in the path is the primary subscription.
  */

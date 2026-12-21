@@ -5,11 +5,12 @@
 import { omnibarAgentsManagerEnabledQuery, omnibarSiteIdQuery } from '@automattic/api-queries';
 import { getEmptyResponseCart, getEmptyResponseCartProduct } from '@automattic/shopping-cart';
 import { QueryClient } from '@tanstack/react-query';
-import { screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
+import { onTestFinished, vi } from 'vitest';
 import { render } from '../../../test-utils';
-import { dashboardLink, wpcomLink } from '../../../utils/link';
+import { dashboardLink } from '../../../utils/link';
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../context';
 import { shoppingCartManagerClient } from '../../shopping-cart';
 import OmnibarContainer from '../omnibar';
@@ -31,7 +32,6 @@ const config: AppConfig = {
 	...APP_CONTEXT_DEFAULT_CONFIG,
 	supports: {
 		...APP_CONTEXT_DEFAULT_CONFIG.supports,
-		reader: true,
 		help: true,
 		notifications: true,
 		commandPalette: true,
@@ -342,17 +342,6 @@ const siteAdminBarNodes = [
 		},
 	},
 	{
-		id: 'free-domain-upsell',
-		title:
-			'<span class="ab-icon" aria-hidden="true"><svg></svg></span><span class="ab-label">Free domain</span>',
-		parent: false,
-		href: 'https://wordpress.com/setup/domain-and-plan?siteSlug=test-site.wordpress.com&ref=omnibar-free-domain',
-		group: false,
-		meta: {
-			menu_title: 'Free domain',
-		},
-	},
-	{
 		id: 'launch-site',
 		title: '<span class="ab-icon"><svg></svg></span><span class="ab-label">Launch site</span>',
 		parent: false,
@@ -483,7 +472,18 @@ function expectInOrder( elements: HTMLElement[] ) {
 }
 
 describe( '<Omnibar>', () => {
-	afterEach( () => nock.cleanAll() );
+	beforeEach( () => {
+		nock( 'https://public-api.wordpress.com' )
+			.persist()
+			.get( '/rest/v1.1/me' )
+			.query( true )
+			.reply( 200, { ID: 1, username: 'testuser' } );
+		nock( 'https://example.com' )
+			.persist()
+			.get( '/agents-manager/open-state' )
+			.query( true )
+			.reply( 200, {} );
+	} );
 
 	test( 'renders the dashboard admin bar on global pages', async () => {
 		const user = userEvent.setup();
@@ -555,7 +555,6 @@ describe( '<Omnibar>', () => {
 			await within( toolbar ).findByRole( 'button', {
 				name: 'Views over 48 hours. Click for more Stats.',
 			} ),
-			within( toolbar ).getByRole( 'button', { name: 'Free domain' } ),
 			within( toolbar ).getByRole( 'button', { name: 'Launch site' } ),
 			within( toolbar ).getByRole( 'button', { name: '1 update available' } ),
 			within( toolbar ).getByRole( 'button', { name: 'Open command palette' } ),
@@ -568,10 +567,6 @@ describe( '<Omnibar>', () => {
 			within( toolbar ).getByRole( 'button', { name: 'Manage your notifications' } ),
 			within( toolbar ).getByRole( 'button', { name: 'Howdy, Test User' } ),
 		] );
-		expect( within( toolbar ).getByRole( 'button', { name: 'Free domain' } ) ).toHaveAttribute(
-			'href',
-			wpcomLink( '/setup/domain-and-plan?siteSlug=test-site.wordpress.com&ref=omnibar-free-domain' )
-		);
 		expect( within( toolbar ).getByRole( 'button', { name: 'New' } ) ).toHaveAttribute(
 			'href',
 			'https://test-site.wordpress.com/wp-admin/post-new.php?post_type=post'
@@ -588,11 +583,69 @@ describe( '<Omnibar>', () => {
 		] );
 
 		await user.keyboard( '{Escape}' );
+		await waitFor( () =>
+			expect( screen.queryByRole( 'menuitem', { name: 'Visit Site' } ) ).not.toBeInTheDocument()
+		);
 		await user.hover( within( toolbar ).getByRole( 'button', { name: 'Howdy, Test User' } ) );
 
 		expect( await screen.findByRole( 'menuitem', { name: /Edit Profile/ } ) ).toHaveAttribute(
 			'href',
 			dashboardLink( '/me/account' )
 		);
+	} );
+
+	test( 'opens a menu with the keyboard instead of following its link', async () => {
+		const user = userEvent.setup();
+		mockAdminBar( '/dashboard/admin-bar', dashboardAdminBarNodes );
+		renderOmnibar();
+		const trigger = await screen.findByRole( 'button', { name: 'Howdy, Test User' } );
+		const onClick = vi.fn( ( event: MouseEvent ) => event.defaultPrevented );
+		window.addEventListener( 'click', onClick );
+		onTestFinished( () => window.removeEventListener( 'click', onClick ) );
+
+		act( () => trigger.focus() );
+		await user.keyboard( '{Enter}' );
+
+		await waitFor( () =>
+			expect( screen.getByRole( 'menuitem', { name: /Edit Profile/ } ) ).toHaveFocus()
+		);
+		expect( onClick ).toHaveReturnedWith( true );
+
+		await user.keyboard( '{Escape}' );
+		await waitFor( () => expect( trigger ).toHaveFocus() );
+	} );
+
+	test( 'gives the focus back when the pointer leaves a menu', async () => {
+		const user = userEvent.setup();
+		mockAdminBar( '/dashboard/admin-bar', dashboardAdminBarNodes );
+		const field = document.body.appendChild( document.createElement( 'input' ) );
+		onTestFinished( () => field.remove() );
+		renderOmnibar();
+		const trigger = await screen.findByRole( 'button', { name: 'Howdy, Test User' } );
+		act( () => field.focus() );
+
+		await user.hover( trigger );
+		expect( await screen.findByRole( 'menu' ) ).toBeVisible();
+		await user.unhover( trigger );
+
+		await waitFor( () => expect( screen.queryByRole( 'menu' ) ).not.toBeInTheDocument() );
+		expect( field ).toHaveFocus();
+	} );
+
+	test( 'leaves the page clickable while the pointer rests on a menu', async () => {
+		// Some clicks don't move the pointer first, such as those of E2E tests and voice control.
+		const user = userEvent.setup( { skipHover: true } );
+		mockAdminBar( '/dashboard/admin-bar', dashboardAdminBarNodes );
+		const pageButton = document.body.appendChild( document.createElement( 'button' ) );
+		const onClick = vi.fn();
+		pageButton.addEventListener( 'click', onClick );
+		onTestFinished( () => pageButton.remove() );
+		renderOmnibar();
+
+		await user.hover( await screen.findByRole( 'button', { name: 'Howdy, Test User' } ) );
+		expect( await screen.findByRole( 'menu' ) ).toBeVisible();
+		await user.click( pageButton );
+
+		expect( onClick ).toHaveBeenCalledTimes( 1 );
 	} );
 } );

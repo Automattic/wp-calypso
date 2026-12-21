@@ -8,7 +8,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Button, Modal, Spinner } from '@wordpress/components';
 import { chevronLeft, close } from '@wordpress/icons';
 import clsx from 'clsx';
-import { getLocaleSlug, translate } from 'i18n-calypso';
+import { translate } from 'i18n-calypso';
 import { useState, useEffect, useRef } from 'react';
 import AsyncLoad from 'calypso/components/async-load';
 import { ConfirmDialog, DialogContent, DialogFooter } from 'calypso/components/confirm-dialog';
@@ -27,6 +27,7 @@ import {
 import InterestsModal from 'calypso/reader/onboarding-rsm/interests-modal';
 import { getPackBlogs } from 'calypso/reader/onboarding-rsm/interests-modal/get-pack-blogs';
 import { getTopicGroups } from 'calypso/reader/onboarding-rsm/interests-modal/topic-groups';
+import { isRecommendedBlogsLocale } from 'calypso/reader/onboarding-rsm/recommended-blogs/locale';
 import SubscribeModal from 'calypso/reader/onboarding-rsm/subscribe-modal';
 import WelcomeModal from 'calypso/reader/onboarding-rsm/welcome-modal';
 import { useDispatch, useSelector } from 'calypso/state';
@@ -59,10 +60,6 @@ const loadRecommendedBlogsStep = () =>
 	import(
 		/* webpackChunkName: "async-load-calypso-reader-onboarding-recommended-blogs" */ 'calypso/reader/onboarding-rsm/recommended-blogs-step'
 	).then( ( module ) => ( { default: module.RecommendedBlogsStep } ) );
-
-// The researched recommendations are English blogs, so other locales keep the
-// earlier discover step.
-const isRecommendedBlogsLocale = () => getLocaleSlug()?.startsWith( 'en' ) ?? false;
 
 const ReaderOnboardingRsm = ( {
 	onRender,

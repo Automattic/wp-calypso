@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import isA8CForAgencies from 'calypso/lib/a8c-for-agencies/is-a8c-for-agencies';
 import isJetpackCloud from 'calypso/lib/jetpack/is-jetpack-cloud';
 
@@ -152,11 +151,6 @@ const Favicons = ( { environmentFaviconURL, brand } ) => {
 			{ favicons() }
 		</>
 	);
-};
-
-Favicons.propTypes = {
-	environmentFaviconURL: PropTypes.string.isRequired,
-	brand: PropTypes.oneOf( [ 'a4a', 'jetpack', 'wordpress' ] ),
 };
 
 export default Favicons;

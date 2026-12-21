@@ -161,7 +161,7 @@
 		}
 	}
 
-	.wpnc__hr-separator {
+	.wpnc__hr {
 		border: none;
 		border-top: 1px solid var( --wpnc-divider__color, #{$gray-100} );
 	}
@@ -342,8 +342,9 @@
 		font-weight: 500;
 	}
 
+	// The gray of the muted date beside it, which the dark theme remaps.
 	.wpnc__user-description-separator {
-		color: $gray-700;
+		color: var(--wp-components-color-gray-700, #{$gray-700});
 	}
 
 	a {
@@ -487,6 +488,20 @@
 	}
 }
 
+// Between the actions that keep the comment and those that remove it.
+.wpnc__actions-divider {
+	align-self: center;
+	flex: 0 0 auto;
+	width: 1px;
+	height: 20px;
+	margin: 0 4px;
+	background-color: var(--color-neutral-10, #c3c4c7);
+
+	@include ui-mixins.when-dark-theme {
+		background-color: var(--wpds-color-stroke-surface-neutral-strong);
+	}
+}
+
 .wpnc__actions-menu-dropdown {
 	flex-shrink: 0;
 
@@ -519,6 +534,11 @@
 	position: relative;
 	color: var(--wp-components-color-gray-600, #{$gray-600});
 
+	// The dark theme maps gray-600 to a border color; match the other note actions.
+	@include ui-mixins.when-dark-theme {
+		color: var(--wpnc-action__color);
+	}
+
 	// The unread dot where `bellUnread` drew it, 5px right of and above the icon's center, with
 	// a ring in the background color to separate it from the bell.
 	&::after {
@@ -544,7 +564,7 @@
 	}
 }
 
-.wpnc__actions-menu .components-menu-group + .components-menu-group {
+.wpnc__actions-menu .components-menu-group + .components-menu-group::before {
 	border-top-color: var( --wpnc-divider__color, #{$gray-100} );
 }
 
@@ -640,8 +660,10 @@
 		--wpnc-action__color-hover: var( --dashboard__text-color, #f0f0f1 );
 		// The dark theme maps the neutral tokens but not a disabled solid button's,
 		// which would stay light; map them onto its grays for the reply send button.
+		/* stylelint-disable plugin-wpds/no-setting-wpds-custom-properties -- TODO: Migrate away from overriding design system tokens. */
 		--wpds-color-background-interactive-neutral-strong-disabled: var( --wp-components-color-gray-200, #3a3a3a );
 		--wpds-color-foreground-interactive-neutral-strong-disabled: var( --wp-components-color-gray-600, #8a8a8a );
+		/* stylelint-enable plugin-wpds/no-setting-wpds-custom-properties */
 
 		// Code blocks: a subtly raised surface against the dark panel, with a
 		// neutral border and light text that keeps AA contrast.

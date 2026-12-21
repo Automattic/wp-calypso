@@ -1,10 +1,10 @@
 import { OnboardSelect } from '@automattic/data-stores';
 import { BUILD_FLOW } from '@automattic/onboarding';
 import { useSelect } from '@wordpress/data';
-import { addQueryArgs } from '@wordpress/url';
 import { useMemo, useRef } from 'react';
 import { skipLaunchpad } from 'calypso/landing/stepper/utils/skip-launchpad';
 import { triggerGuidesForStep } from 'calypso/lib/guides/trigger-guides-for-step';
+import { getLaunchDashboardUrl } from 'calypso/lib/site-launch/dashboard-url';
 import { STEPPER_TRACKS_EVENT_SIGNUP_STEP_START } from '../../../constants';
 import { useExitFlow } from '../../../hooks/use-exit-flow';
 import { useSiteIdParam } from '../../../hooks/use-site-id-param';
@@ -71,10 +71,7 @@ const build: Flow = {
 				case 'processing':
 					if ( providedDependencies?.goToHome && providedDependencies?.siteSlug ) {
 						return window.location.replace(
-							addQueryArgs( `/home/${ siteId ?? providedDependencies?.siteSlug }`, {
-								celebrateLaunch: true,
-								launchpadComplete: true,
-							} )
+							getLaunchDashboardUrl( { siteSlug: providedDependencies.siteSlug as string } )
 						);
 					}
 

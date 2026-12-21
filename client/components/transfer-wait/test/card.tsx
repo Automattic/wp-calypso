@@ -193,6 +193,84 @@ describe( 'TransferWaitCard', () => {
 		} );
 	} );
 
+	it( 'offers no help while the wait is on time', () => {
+		render(
+			<TransferWaitCard
+				transferStatus={ transferStates.ACTIVE }
+				fallbackStep={ 1 }
+				onGetHelp={ vi.fn() }
+			/>
+		);
+		act( () => vi.advanceTimersByTime( 30_000 ) );
+		expect( screen.queryByRole( 'button', { name: 'Get help' } ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'offers help as soon as a stage runs long', () => {
+		const onGetHelp = vi.fn();
+		render(
+			<TransferWaitCard
+				transferStatus={ transferStates.ACTIVE }
+				fallbackStep={ 1 }
+				onGetHelp={ onGetHelp }
+			/>
+		);
+		act( () => vi.advanceTimersByTime( 45_000 ) );
+		expect( screen.getByText( /taking longer than usual/ ) ).toBeVisible();
+
+		fireEvent.click( screen.getByRole( 'button', { name: 'Get help' } ) );
+		expect( onGetHelp ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'counts a stage from the transfer start, so a refresh does not hide help again', () => {
+		render(
+			<TransferWaitCard
+				transferStatus={ transferStates.ACTIVE }
+				fallbackStep={ 1 }
+				startedAt={ Date.now() - 120_000 }
+				onGetHelp={ vi.fn() }
+			/>
+		);
+		expect( screen.getByRole( 'button', { name: 'Get help' } ) ).toBeVisible();
+	} );
+
+	it( 'offers help once the wait has timed out', () => {
+		render(
+			<TransferWaitCard
+				transferStatus={ transferStates.ACTIVE }
+				siteSlug="example.wordpress.com"
+				hasTimedOut
+				onGetHelp={ vi.fn() }
+			/>
+		);
+		expect( screen.getByRole( 'button', { name: 'Get help' } ) ).toBeVisible();
+	} );
+
+	it( 'shows help alongside the way out when the finishing stage stalls', () => {
+		render(
+			<TransferWaitCard
+				transferStatus={ transferStates.COMPLETE }
+				fallbackStep={ 1 }
+				siteSlug="example.wordpress.com"
+				onGetHelp={ vi.fn() }
+			/>
+		);
+		act( () => vi.advanceTimersByTime( 95_000 ) );
+		expect( screen.getByRole( 'link', { name: 'Go to your plugins' } ) ).toBeVisible();
+		expect( screen.getByRole( 'button', { name: 'Get help' } ) ).toBeVisible();
+	} );
+
+	it( 'offers no help when the caller does not ask for it', () => {
+		render(
+			<TransferWaitCard
+				transferStatus={ transferStates.ACTIVE }
+				fallbackStep={ 1 }
+				isPluginInstall={ false }
+			/>
+		);
+		act( () => vi.advanceTimersByTime( 300_000 ) );
+		expect( screen.queryByRole( 'button', { name: 'Get help' } ) ).not.toBeInTheDocument();
+	} );
+
 	it( 'offers the way out while the transfer is still running, once the wait has timed out', () => {
 		render(
 			<TransferWaitCard

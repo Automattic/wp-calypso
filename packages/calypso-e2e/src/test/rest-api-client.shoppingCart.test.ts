@@ -4,7 +4,7 @@
  * removeCartProducts posts it back without the products matching a keyword.
  */
 import nock from 'nock';
-import { describe, expect, test, beforeEach, afterAll, vi } from 'vitest';
+import { describe, expect, test, beforeEach, vi } from 'vitest';
 import { RestAPIClient, BEARER_TOKEN_URL } from '../rest-api-client';
 import { SecretsManager } from '../secrets';
 import type { Secrets } from '../secrets';
@@ -94,8 +94,6 @@ describe( 'RestAPIClient: shopping cart', function () {
 
 	beforeEach( function () {
 		nock.cleanAll();
-		// A request no interceptor matches must fail, not reach the real API.
-		nock.disableNetConnect();
 		nock( BEARER_TOKEN_URL )
 			.persist()
 			.post( /.*/ )
@@ -103,10 +101,6 @@ describe( 'RestAPIClient: shopping cart', function () {
 				success: true,
 				data: { bearer_token: 'abcdefghijklmn', token_links: [] },
 			} );
-	} );
-
-	afterAll( function () {
-		nock.enableNetConnect();
 	} );
 
 	test( 'getShoppingCart returns the site cart', async function () {

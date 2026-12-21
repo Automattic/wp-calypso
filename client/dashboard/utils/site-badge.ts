@@ -1,4 +1,4 @@
-import { isSitePlanTrial } from '../sites/plans';
+import { isSitePlanTrial } from './site-plan';
 import { getSiteBlockingStatus } from './site-status';
 import { isP2 } from './site-types';
 import type { SiteBadge } from '../types';

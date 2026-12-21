@@ -1,5 +1,4 @@
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 
 import './style.scss';
 
@@ -16,12 +15,6 @@ const FullWidthSection = ( { children, className, enabled = false } ) => {
 			<div className="full-width-section__content">{ children }</div>
 		</div>
 	);
-};
-
-FullWidthSection.propTypes = {
-	children: PropTypes.node,
-	className: PropTypes.string,
-	enabled: PropTypes.bool,
 };
 
 export default FullWidthSection;

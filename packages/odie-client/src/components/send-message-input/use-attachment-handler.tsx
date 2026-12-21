@@ -7,7 +7,7 @@ import {
 import { DropZone } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import { useCallback, useState } from '@wordpress/element';
-import { __, _n } from '@wordpress/i18n';
+import { __ } from '@wordpress/i18n';
 import { error, image, Icon } from '@wordpress/icons';
 import { HELP_CENTER_STORE } from '../../constants';
 import { useOdieAssistantContext } from '../../context';
@@ -25,12 +25,10 @@ const NOTICE_BAD_FORMAT = {
 
 const getUploadFailedNotice = ( fileCount: number, onDismiss: () => void ) => ( {
 	icon: <Icon size={ 24 } icon={ error } />,
-	message: _n(
-		"We couldn't send this file. Please try again.",
-		"We couldn't send these files. Please try again.",
-		fileCount,
-		__i18n_text_domain__
-	),
+	message:
+		1 === fileCount
+			? __( "We couldn't send this file. Please try again.", __i18n_text_domain__ )
+			: __( "We couldn't send these files. Please try again.", __i18n_text_domain__ ),
 	dismissible: true,
 	onDismiss,
 } );

@@ -4,6 +4,7 @@
 import { transferDomainToSite } from '@automattic/api-core';
 import { Site } from '@automattic/data-stores';
 import { addProductsToCart, createSite } from '@automattic/onboarding';
+import { CartActionConnectionError, CartActionResponseError } from '@automattic/shopping-cart';
 import { render, waitFor } from '@testing-library/react';
 import { type Mock, vi } from 'vitest';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
@@ -220,11 +221,11 @@ describe( 'create-site', () => {
 			},
 		} ) );
 		await runStep( { flow: 'site-migration' } );
-		const handoff = { from: 'https://source.example.com' };
-		flowStateStore.migrationHandoff = handoff;
+		const sourceUrl = 'https://source.example.com';
+		flowStateStore.migrationSourceUrl = sourceUrl;
 		await pendingAction!();
 		expect( createSite ).toHaveBeenCalledTimes( 1 );
-		expect( flowStateStore.migrationHandoff ).toEqual( handoff );
+		expect( flowStateStore.migrationSourceUrl ).toEqual( sourceUrl );
 	} );
 
 	// Nothing scopes the record to one run — the onboarding flow doesn't declare
@@ -317,10 +318,85 @@ describe( 'create-site', () => {
 		await expect( runStep() ).resolves.toMatchObject( { goToCheckout: true } );
 
 		expect( transferDomainToSite ).not.toHaveBeenCalled();
-		expect( addProductsToCart ).toHaveBeenCalledWith( 'brand-new.wordpress.com', 'onboarding', [
-			mockPlanCartItem,
-			registeredMove,
-		] );
+		expect( addProductsToCart ).toHaveBeenCalledWith(
+			'brand-new.wordpress.com',
+			'onboarding',
+			[ mockPlanCartItem, registeredMove ],
+			{ cartKey: 111, throwOnError: true }
+		);
+	} );
+
+	// The cart helper ignores a cart key that is not a number and looks up the slug again.
+	it( 'passes the cart key as a number when /sites/new sends the blog ID as a string', async () => {
+		( createSite as Mock ).mockResolvedValueOnce( {
+			siteId: '111',
+			siteSlug: 'brand-new.wordpress.com',
+			domainItem: undefined,
+		} );
+		mockPlanCartItem = { product_slug: 'personal-bundle' };
+
+		await runStep();
+
+		expect( addProductsToCart ).toHaveBeenCalledWith(
+			'brand-new.wordpress.com',
+			'onboarding',
+			[ mockPlanCartItem ],
+			{ cartKey: 111, throwOnError: true }
+		);
+	} );
+
+	// Checkout opens the site's cart, so an empty one sends the user to an empty checkout.
+	describe( 'when the products cannot be added to the cart', () => {
+		beforeEach( () => {
+			mockPlanCartItem = { product_slug: 'personal-bundle' };
+		} );
+
+		it( 'adds them on a second try after the cart could not be reached', async () => {
+			( addProductsToCart as Mock ).mockRejectedValueOnce(
+				new CartActionConnectionError( 'request timed out', 'timeout' )
+			);
+
+			await expect( runStep() ).resolves.toMatchObject( { goToCheckout: true } );
+
+			expect( addProductsToCart ).toHaveBeenCalledTimes( 2 );
+		} );
+
+		it( 'rejects when the second try fails too', async () => {
+			const error = new CartActionConnectionError( 'request timed out', 'timeout' );
+			( addProductsToCart as Mock ).mockRejectedValueOnce( error ).mockRejectedValueOnce( error );
+
+			await expect( runStep() ).rejects.toBe( error );
+
+			expect( addProductsToCart ).toHaveBeenCalledTimes( 2 );
+		} );
+
+		// A refusal names the item the server will not take, and asking again gets the same answer.
+		it( 'rejects without a second try when the server refused an item', async () => {
+			const error = new CartActionResponseError( 'That domain is not available.', 'domain_taken' );
+			( addProductsToCart as Mock ).mockRejectedValueOnce( error );
+
+			await expect( runStep() ).rejects.toBe( error );
+
+			expect( addProductsToCart ).toHaveBeenCalledTimes( 1 );
+		} );
+
+		// The error step's Try again runs the step again, so the products land in the same site.
+		it( 'adds them to the site it already made when the step runs again', async () => {
+			( addProductsToCart as Mock )
+				.mockRejectedValueOnce( new CartActionConnectionError( 'request timed out', 'timeout' ) )
+				.mockRejectedValueOnce( new CartActionConnectionError( 'request timed out', 'timeout' ) );
+
+			await expect( runStep() ).rejects.toThrow( 'request timed out' );
+			await expect( pendingAction!() ).resolves.toMatchObject( { siteId: 111 } );
+
+			expect( createSite ).toHaveBeenCalledTimes( 1 );
+			expect( addProductsToCart ).toHaveBeenLastCalledWith(
+				'brand-new.wordpress.com',
+				'onboarding',
+				[ mockPlanCartItem ],
+				{ cartKey: 111, throwOnError: true }
+			);
+		} );
 	} );
 
 	// The site works without the domain, so a failed move must not stop the signup.

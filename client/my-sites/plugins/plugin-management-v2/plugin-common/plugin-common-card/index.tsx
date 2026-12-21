@@ -81,6 +81,11 @@ export default function PluginCommonCard( {
 							<span className="plugin-common-card__overlay"></span>
 						</div>
 					) }
+					{ columnKeys[ 'plan' ] && (
+						<div className="plugin-common-card__site-data">
+							{ rowFormatter( { columnKey: 'plan', item, isSmallScreen: true } ) }
+						</div>
+					) }
 					{ columnKeys[ 'update' ] &&
 						rowFormatter( {
 							columnKey: 'update',

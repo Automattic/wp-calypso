@@ -10,51 +10,53 @@ import { SummaryButtonCardFooter } from '../../../../components/summary-button-c
 import { TextSkeleton } from '../../../../components/text-skeleton';
 import TimeSince from '../../../../components/time-since';
 import { gridiconToWordPressIcon } from '../../../../utils/gridicons';
-import { isDashboardBackport } from '../../../../utils/is-dashboard-backport';
 import { getActivityLogHiddenGroups } from '../../../../utils/site-features';
 import { isSelfHostedJetpackConnected } from '../../../../utils/site-types';
 import type { ActivityLogEntry, Site } from '@automattic/api-core';
 import type { Field } from '@wordpress/dataviews';
 import './style.scss';
 
-const fields: Field< ActivityLogEntry >[] = [
-	{
-		id: 'gridicon',
-		render: ( { item } ) => (
-			<Icon
-				icon={ gridiconToWordPressIcon( item.gridicon ) }
-				size={ 32 }
-				className="dashboard-overview-latest-activity-card__icon"
-			/>
-		),
-	},
-	{
-		id: 'content_text',
-		getValue: ( { item } ) => item.content.text,
-	},
-	{
-		id: 'summary',
-		getValue: ( { item } ) => item.summary,
-	},
-	{
-		id: 'published',
-		getValue: ( { item } ) => item.published,
-		render: ( { item } ) => <TimeSince timestamp={ item.published } />,
-	},
-	{
-		id: 'actor_name',
-		getValue: ( { item } ) => item.actor.name,
-	},
-];
+function getFields(): Field< ActivityLogEntry >[] {
+	return [
+		{
+			id: 'gridicon',
+			render: ( { item } ) => (
+				<Icon
+					icon={ gridiconToWordPressIcon( item.gridicon ) }
+					size={ 32 }
+					className="dashboard-overview-latest-activity-card__icon"
+				/>
+			),
+		},
+		{
+			id: 'content_text',
+			getValue: ( { item } ) => item.content.text,
+		},
+		{
+			id: 'summary',
+			label: __( 'Event' ),
+			getValue: ( { item } ) => item.summary,
+		},
+		{
+			id: 'published',
+			label: __( 'Date' ),
+			getValue: ( { item } ) => item.published,
+			render: ( { item } ) => <TimeSince timestamp={ item.published } />,
+		},
+		{
+			id: 'actor_name',
+			label: __( 'User' ),
+			getValue: ( { item } ) => item.actor.name,
+		},
+	];
+}
 
 function getActivityLogUrl( site: Site ) {
 	if ( isSelfHostedJetpackConnected( site ) ) {
 		return `https://cloud.jetpack.com/activity-log/${ site.slug }`;
 	}
 
-	return isDashboardBackport()
-		? `/activity-log/${ site.slug }`
-		: `/sites/${ site.slug }/logs/activity`;
+	return `/sites/${ site.slug }/logs/activity`;
 }
 
 export default function LatestActivityCard( {
@@ -93,7 +95,7 @@ export default function LatestActivityCard( {
 				) : (
 					<DataViews< ActivityLogEntry >
 						data={ data }
-						fields={ fields }
+						fields={ getFields() }
 						view={ view }
 						onChangeView={ () => {} }
 						getItemId={ ( item ) => item.activity_id }

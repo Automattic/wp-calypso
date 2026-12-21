@@ -17,10 +17,13 @@ function mockRestoreRequest( status = 200 ) {
 	nock( 'https://public-api.wordpress.com' )
 		.post( `/wpcom/v2/sites/${ siteId }/hosting/restore-plan-software` )
 		.times( 2 )
-		.reply( ( _uri, _body, callback ) => {
-			requests.count++;
-			requests.respond = () => callback( null, [ status, {} ] );
-		} );
+		.reply(
+			() =>
+				new Promise( ( resolve ) => {
+					requests.count++;
+					requests.respond = () => resolve( [ status, {} ] );
+				} )
+		);
 	return requests;
 }
 

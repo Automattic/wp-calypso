@@ -1,0 +1,7 @@
+.dashboard-sidebar__menu {
+	padding: 2px; // provides space for focus rings
+}
+
+.components-button.dashboard-sidebar__back-button {
+	color: var( --dashboard-menu-item__color );
+}

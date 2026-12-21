@@ -3,7 +3,7 @@
 .static-site-import-stage-progress {
 	display: flex;
 	flex-direction: column;
-	gap: 24px;
+	gap: 20px;
 }
 
 .static-site-import-stage-progress__bar {
@@ -16,7 +16,7 @@
 	overflow: hidden;
 	height: 6px;
 	border-radius: 3px;
-	background: var( --color-border-subtle );
+	background: var( --wpds-color-stroke-surface-neutral, var( --color-border-subtle ) );
 }
 
 .static-site-import-stage-progress__fill {
@@ -35,7 +35,7 @@
 .static-site-import-stage-progress__stages {
 	display: flex;
 	flex-direction: column;
-	gap: 16px;
+	gap: 12px;
 	margin: 0;
 	padding: 0;
 	list-style: none;
@@ -46,9 +46,10 @@
 	align-items: center;
 	justify-content: space-between;
 	gap: 16px;
-	min-height: 24px;
-	font-size: 1rem;
-	line-height: 24px;
+	min-height: 20px;
+	font-size: $font-size-medium;
+	line-height: 20px;
+	letter-spacing: -0.078px;
 }
 
 .static-site-import-stage-progress__label {
@@ -56,13 +57,22 @@
 	color: var( --wpds-color-foreground-content-neutral, var( --color-text ) );
 }
 
+// A stage that hasn't started yet.
+.static-site-import-stage-progress__stage:not( .is-done, .is-current )
+	.static-site-import-stage-progress__label {
+	color: var( --wpds-color-foreground-content-neutral-weak, var( --color-text-subtle ) );
+}
+
 .static-site-import-stage-progress__detail {
 	display: flex;
 	align-items: center;
 	justify-content: flex-end;
-	gap: 6px;
+	gap: 4px;
 	min-width: 0;
 	color: var( --wpds-color-foreground-content-neutral-weak, var( --color-text-subtle ) );
+	font-size: $font-size-small;
+	line-height: 16px;
+	letter-spacing: 0;
 	font-variant-numeric: tabular-nums;
 	text-align: end;
 
@@ -100,10 +110,6 @@
 		padding-inline-end: 8px;
 		font-size: $font-size-medium;
 		line-height: 20px;
-
-		&:not( .is-done, .is-current ) .static-site-import-stage-progress__label {
-			color: var( --wpds-color-foreground-content-neutral-weak, var( --color-text-subtle ) );
-		}
 	}
 
 	// Always two lines tall, so what's below stays put as the current stage's activity changes.

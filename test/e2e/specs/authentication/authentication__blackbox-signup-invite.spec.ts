@@ -30,6 +30,7 @@ test.describe( 'Signup: Blackbox invite accept', { tag: [ tags.AUTHENTICATION ] 
 	skipIfMailosaurLimitReached();
 	const credentials = SecretsManager.secrets.testAccounts.defaultUser;
 	const siteID = credentials.testSites?.primary?.id as number;
+	const inviteRole = 'Editor';
 
 	const accountsToCleanup: { user: NewUserResponse[ 'body' ]; password: string; email: string }[] =
 		[];
@@ -84,7 +85,7 @@ test.describe( 'Signup: Blackbox invite accept', { tag: [ tags.AUTHENTICATION ] 
 		// Track before the call: createInvite can create the invite server-side
 		// and still throw, so the email must be queued for teardown regardless.
 		createdInviteEmails.push( testUser.email );
-		await restAPIClient.createInvite( siteID, { email: [ testUser.email ], role: 'Editor' } );
+		await restAPIClient.createInvite( siteID, { email: [ testUser.email ], role: inviteRole } );
 
 		const message = await clientEmail.getLastMatchingMessage( {
 			inboxId: testUser.inboxId,
@@ -164,6 +165,16 @@ test.describe( 'Signup: Blackbox invite accept', { tag: [ tags.AUTHENTICATION ] 
 		await test.step( 'Then the account is created', async function () {
 			expect( newUserDetails.body.user_id ).toBeTruthy();
 			expect( newUserDetails.body.bearer_token ).toBeTruthy();
+		} );
+
+		await test.step( 'And I land in the site’s wp-admin as its new member', async function () {
+			// Signup redirects to the site's wp-admin. Closing the context mid-navigation
+			// can leave Chromium's context disposal unanswered, timing out teardown:
+			// https://github.com/Altinn/altinn-studio/pull/21665
+			const siteHost = new URL( `https://${ credentials.testSites?.primary?.url }` ).hostname;
+			await page.waitForURL(
+				( url ) => url.hostname === siteHost && url.pathname.startsWith( '/wp-admin/' )
+			);
 		} );
 	} );
 

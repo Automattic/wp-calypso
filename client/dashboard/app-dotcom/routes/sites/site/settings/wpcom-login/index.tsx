@@ -15,11 +15,11 @@ import Notice from '../../../../../../components/notice';
 import { PageHeader } from '../../../../../../components/page-header';
 import PageLayout from '../../../../../../components/page-layout';
 import HostingFeatureGatedWithCallout from '../../../../../../sites/hosting-features/components/hosting-feature-gated-with-callout';
+import { isJetpackModuleAvailable } from '../../../../../../sites/utils/jetpack-modules';
 import SsoForm from '../../../../../../sites/wpcom-login/components/sso-form';
-import { isJetpackModuleAvailable } from '../../../../../../utils/site-jetpack-modules';
 import { isSimple } from '../../../../../../utils/site-types';
 
-export default function WpcomLoginSettings( { siteSlug }: { siteSlug: string } ) {
+export default function SiteSettingsWpcomLoginScreen( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { data: jetpackModules } = useQuery( {
 		...siteJetpackModulesQuery( site.ID ),

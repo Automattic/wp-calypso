@@ -1,7 +1,6 @@
 import { isEmpty } from '@automattic/js-utils';
 import clsx from 'clsx';
 import { select as d3Select } from 'd3-selection';
-import PropTypes from 'prop-types';
 import { createRef, Component } from 'react';
 
 /**
@@ -16,13 +15,6 @@ import { createRef, Component } from 'react';
  * phase' (i.e. in 'componentDidMount' and 'componentDidUpdate' methods).
  */
 export default class D3Base extends Component {
-	static propTypes = {
-		className: PropTypes.string,
-		data: PropTypes.any, // required to detect changes in data
-		drawChart: PropTypes.func.isRequired,
-		getParams: PropTypes.func.isRequired,
-	};
-
 	state = {
 		data: null,
 		params: null,

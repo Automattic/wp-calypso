@@ -3,8 +3,8 @@ import { Progress } from '@wordpress/ui';
 import clsx from 'clsx';
 import { getLocaleSlug, useTranslate } from 'i18n-calypso';
 import { FC, PropsWithChildren, useId } from 'react';
+import { formatStorage } from 'calypso/dashboard/sites/storage/utils';
 import { getIntlLocale } from 'calypso/dashboard/utils/locale';
-import { formatStorage } from 'calypso/dashboard/utils/site-storage';
 
 interface Props {
 	mediaStorage: SiteMediaStorage;

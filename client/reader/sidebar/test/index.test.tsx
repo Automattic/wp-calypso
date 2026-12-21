@@ -4,6 +4,7 @@
 
 import { isEnabled } from '@automattic/calypso-config';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { type Mock, vi } from 'vitest';
 import { recordAction, recordGaEvent } from 'calypso/reader/stats';
 import { ReaderSidebar } from '../index';
@@ -20,6 +21,9 @@ vi.mock( '@automattic/calypso-config', () => {
 } );
 
 vi.mock( 'calypso/reader/components/app-title', () => ( { default: () => <div>Reader</div> } ) );
+vi.mock( '../reader-sidebar-collapse-toggle', () => ( {
+	ReaderSidebarCollapseToggle: () => <button type="button">Collapse sidebar</button>,
+} ) );
 vi.mock( 'calypso/reader/sidebar/reader-sidebar-recent', () => ( {
 	default: () => <div>Following</div>,
 } ) );
@@ -60,12 +64,21 @@ describe( 'ReaderSidebar', () => {
 		isFollowingOpen: false,
 		isListsOpen: false,
 		isTagsOpen: false,
+		hasListsPreference: false,
+		hasReceivedRemotePreferences: true,
+		hasTagsPreference: false,
+		openListsVisibility: vi.fn(),
+		openTagsVisibility: vi.fn(),
 		toggleFollowingVisibility: vi.fn(),
 		toggleListsVisibility: vi.fn(),
 		toggleTagsVisibility: vi.fn(),
 		recordReaderTracksEvent: mockRecordReaderTracksEvent,
 		recordTracksEvent: mockRecordTracksEvent,
 		setNextLayoutFocus: vi.fn(),
+		hiddenSections: [] as string[],
+		isSectionVisible: () => true,
+		canEditHiddenSections: true,
+		setSectionHidden: vi.fn(),
 	};
 
 	beforeEach( () => {
@@ -127,6 +140,51 @@ describe( 'ReaderSidebar', () => {
 		} );
 	} );
 
+	describe( 'hidden sections', () => {
+		beforeEach( () => {
+			vi.mocked( isEnabled ).mockImplementation(
+				( feature: string ) => feature === 'reader/social'
+			);
+		} );
+
+		it.each( [
+			[ 'social', [ 'Lists', 'Tags' ] ],
+			[ 'lists', [ 'Connections', 'Tags' ] ],
+			[ 'tags', [ 'Connections', 'Lists' ] ],
+		] )(
+			'leaves out only %s when it is hidden and keeps the customize button',
+			( hidden, shown ) => {
+				render(
+					new ReaderSidebar( {
+						...defaultProps,
+						isSectionVisible: ( section: string ) => section !== hidden,
+					} ).renderSidebarMenu()
+				);
+
+				expect(
+					screen.getAllByText( /^(Connections|Lists|Tags)$/ ).map( ( item ) => item.textContent )
+				).toEqual( shown );
+				expect( screen.getByRole( 'button', { name: 'Customize sidebar' } ) ).toBeVisible();
+			}
+		);
+
+		it( 'toggles a section without shifting layout focus to the content', async () => {
+			const user = userEvent.setup();
+			const instance = new ReaderSidebar( { ...defaultProps, hiddenSections: [ 'social' ] } );
+
+			render(
+				// eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
+				<div onClick={ instance.handleClick }>{ instance.renderSidebarMenu() }</div>
+			);
+
+			await user.click( screen.getByRole( 'button', { name: 'Customize sidebar' } ) );
+			await user.click( screen.getByRole( 'checkbox', { name: 'Social feeds' } ) );
+
+			expect( defaultProps.setSectionHidden ).toHaveBeenCalledWith( 'social', false );
+			expect( defaultProps.setNextLayoutFocus ).not.toHaveBeenCalled();
+		} );
+	} );
+
 	describe( 'title actions', () => {
 		it( 'links to the new subscription page and to search', () => {
 			const instance = new ReaderSidebar( defaultProps );
@@ -153,6 +211,67 @@ describe( 'ReaderSidebar', () => {
 				'is-selected'
 			);
 		} );
+	} );
+
+	describe( 'openExpandableMenuForCurrentTagOrList', () => {
+		const routeCases = [
+			{
+				section: 'Tags',
+				path: '/tag/wordpress',
+				prefProp: 'hasTagsPreference',
+				openProp: 'openTagsVisibility',
+				toggleProp: 'toggleTagsVisibility',
+			},
+			{
+				section: 'Lists',
+				path: '/reader/list/alice/favorites',
+				prefProp: 'hasListsPreference',
+				openProp: 'openListsVisibility',
+				toggleProp: 'toggleListsVisibility',
+			},
+		] as const;
+
+		it.each( routeCases )(
+			'keeps $section closed on its route when a saved preference already exists or preferences have not loaded',
+			( { path, prefProp, openProp, toggleProp } ) => {
+				const savedClosedSidebar = new ReaderSidebar( {
+					...defaultProps,
+					path,
+					[ prefProp ]: true,
+				} );
+				savedClosedSidebar.setState = vi.fn();
+				savedClosedSidebar.openExpandableMenuForCurrentTagOrList();
+
+				expect( defaultProps[ openProp ] ).not.toHaveBeenCalled();
+				expect( defaultProps[ toggleProp ] ).not.toHaveBeenCalled();
+
+				const unloadingSidebar = new ReaderSidebar( {
+					...defaultProps,
+					path,
+					hasReceivedRemotePreferences: false,
+				} );
+				unloadingSidebar.setState = vi.fn();
+				unloadingSidebar.openExpandableMenuForCurrentTagOrList();
+
+				expect( defaultProps[ openProp ] ).not.toHaveBeenCalled();
+				expect( defaultProps[ toggleProp ] ).not.toHaveBeenCalled();
+			}
+		);
+
+		it.each( routeCases )(
+			'delegates $section route auto-open to the non-persisting open action when no preference is saved',
+			( { path, openProp, toggleProp } ) => {
+				const sidebar = new ReaderSidebar( {
+					...defaultProps,
+					path,
+				} );
+				sidebar.setState = vi.fn();
+				sidebar.openExpandableMenuForCurrentTagOrList();
+
+				expect( defaultProps[ openProp ] ).toHaveBeenCalledTimes( 1 );
+				expect( defaultProps[ toggleProp ] ).not.toHaveBeenCalled();
+			}
+		);
 	} );
 
 	describe( 'handleSidebarMenuClick', () => {

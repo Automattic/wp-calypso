@@ -62,6 +62,15 @@ export const link = withSchemaValidation( linkSchema, ( state = [], action ) => 
 						( accuLink ) => accuLink.rel !== 'canonical' || isEqual( accuLink, newLink )
 					);
 				}
+				// Likewise, there is one alternate URL per language.
+				if ( newLink.rel === 'alternate' && newLink.hrefLang ) {
+					accuState = accuState.filter(
+						( accuLink ) =>
+							accuLink.rel !== 'alternate' ||
+							accuLink.hrefLang !== newLink.hrefLang ||
+							isEqual( accuLink, newLink )
+					);
+				}
 				const isNew = ! accuState.some( ( accuLink ) => isEqual( accuLink, newLink ) );
 				return isNew ? [ ...accuState, newLink ] : accuState;
 			}, state );

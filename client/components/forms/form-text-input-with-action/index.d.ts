@@ -1,6 +1,7 @@
-import { ReactNode, Ref, FC } from 'react';
+import { AriaAttributes, ReactNode, Ref, FC } from 'react';
 
-export interface FormTextInputWithActionProps {
+export interface FormTextInputWithActionProps extends AriaAttributes {
+	autoFocus?: boolean;
 	className?: string;
 	clearOnSubmit?: boolean;
 	action?: ReactNode;

@@ -6,8 +6,14 @@ import SegmentedControl from './';
 export default {
 	title: 'Unaudited/SegmentedControl',
 	component: SegmentedControl,
+	// Storybook's docgen doesn't read `propTypes`, so the component's props are listed here.
+	// The demos below only pass `compact` through, so the others have no control.
 	argTypes: {
-		compact: { control: 'boolean' },
+		compact: { control: 'boolean', table: { type: { summary: 'bool' } } },
+		className: { control: false, table: { type: { summary: 'string' } } },
+		primary: { control: false, table: { type: { summary: 'bool' } } },
+		style: { control: false, table: { type: { summary: 'object' } } },
+		children: { control: false, type: { required: true }, table: { type: { summary: 'node' } } },
 	},
 };
 

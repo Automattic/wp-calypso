@@ -219,6 +219,26 @@ export function EmbeddedAgentUISuggestions( {
 	);
 }
 
+function EmbeddedNoticeAction( { action }: { action: NonNullable< NoticeConfig[ 'action' ] > } ) {
+	if ( action.href !== undefined ) {
+		return (
+			<a
+				href={ action.href }
+				target={ action.target }
+				rel={ action.rel }
+				onClick={ action.onClick }
+			>
+				{ action.label }
+			</a>
+		);
+	}
+	return (
+		<button type="button" onClick={ action.onClick }>
+			{ action.label }
+		</button>
+	);
+}
+
 function EmbeddedNotice( { notice, className }: { notice: NoticeConfig; className?: string } ) {
 	return (
 		<div
@@ -231,22 +251,8 @@ function EmbeddedNotice( { notice, className }: { notice: NoticeConfig; classNam
 				.join( ' ' ) }
 		>
 			<span>{ notice.message }</span>
-			{ notice.action?.href !== undefined ? (
-				<a
-					href={ notice.action.href }
-					target={ notice.action.target }
-					rel={ notice.action.rel }
-					onClick={ notice.action.onClick }
-				>
-					{ notice.action.label }
-				</a>
-			) : (
-				notice.action && (
-					<button type="button" onClick={ notice.action.onClick }>
-						{ notice.action.label }
-					</button>
-				)
-			) }
+			{ notice.action && <EmbeddedNoticeAction action={ notice.action } /> }
+			{ notice.secondaryAction && <EmbeddedNoticeAction action={ notice.secondaryAction } /> }
 		</div>
 	);
 }

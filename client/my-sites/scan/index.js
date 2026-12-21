@@ -16,7 +16,6 @@ import {
 	scanHistory,
 } from 'calypso/my-sites/scan/controller';
 import { wpcomJetpackScanAtomicTransfer } from 'calypso/my-sites/scan/wpcom-atomic-transfer';
-import isJetpackSectionEnabledForSite from 'calypso/state/selectors/is-jetpack-section-enabled-for-site';
 import isAtomicSite from 'calypso/state/selectors/is-site-automated-transfer';
 import getIsSiteWPCOM from 'calypso/state/selectors/is-site-wpcom';
 import { getSelectedSiteId } from 'calypso/state/ui/selectors';
@@ -26,12 +25,11 @@ const notFoundIfNotEnabled =
 	( context, next ) => {
 		const state = context.store.getState();
 		const siteId = getSelectedSiteId( state );
-		const showJetpackSection = isJetpackSectionEnabledForSite( state, siteId );
 		const disabled = allowOnAtomic
 			? getIsSiteWPCOM( state, siteId ) && ! isAtomicSite( state, siteId )
 			: getIsSiteWPCOM( state, siteId );
 
-		if ( disabled || ( ! isJetpackCloud() && ! showJetpackSection ) ) {
+		if ( disabled || ( ! isJetpackCloud() && ! siteId ) ) {
 			return notFound( context, next );
 		}
 

@@ -7,6 +7,7 @@ import type {
 
 export { CHARTS_CATALOG_DOCUMENT, CHARTS_CATALOG_ID } from './utils/charts-catalog';
 export { LAYOUT_CATALOG_DOCUMENT, LAYOUT_CATALOG_ID } from './utils/layout-catalog';
+export { INFORMATION_CATALOG_DOCUMENT, INFORMATION_CATALOG_ID } from './utils/information-catalog';
 export { getInteractiveUiOperation } from './utils/operation';
 
 export type InteractiveUiActionMode = 'agent' | 'tool-call';

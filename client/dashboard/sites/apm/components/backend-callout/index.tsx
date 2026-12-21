@@ -2,8 +2,8 @@ import { HostingFeatures } from '@automattic/api-core';
 import { __ } from '@wordpress/i18n';
 import { chartBar } from '@wordpress/icons';
 import { ThemedIllustration } from '../../../../components/themed-illustration';
-import illustrationDarkUrl from '../../../performance/components/upsell-illustration/upsell-illustration-dark.svg';
-import illustrationUrl from '../../../performance/components/upsell-illustration/upsell-illustration.svg';
+import illustrationDarkUrl from '../../../performance/images/upsell-illustration-dark.svg';
+import illustrationUrl from '../../../performance/images/upsell-illustration.svg';
 
 export function getBackendCalloutProps() {
 	return {

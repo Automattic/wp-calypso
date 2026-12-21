@@ -1,5 +1,4 @@
 import { useTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { FreeTrialPriceInformation } from 'calypso/my-sites/email/email-providers-comparison/price/price-information';
 
 import './style.scss';
@@ -18,10 +17,6 @@ const EmailProductPrice = ( { product } ) => {
 			<FreeTrialPriceInformation className="email-product-price__free-price" product={ product } />
 		</div>
 	);
-};
-
-EmailProductPrice.propTypes = {
-	price: PropTypes.string,
 };
 
 export default EmailProductPrice;

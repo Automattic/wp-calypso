@@ -1119,6 +1119,7 @@ object PlaywrightTestDashboardPRMatrix : BuildType({
 				+:client/dashboard/**
 				+:packages/**
 				+:test/e2e/specs/dashboard/**
+				+:.yarnrc.yml
 			""".trimIndent()
 		}
 	}

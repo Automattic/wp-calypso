@@ -13,3 +13,9 @@ export type LegendData = {
 	value: number | string;
 	color: string;
 };
+
+export interface HTTPCodeSerie {
+	statusCode: number;
+	label: string;
+	showInLegend?: boolean;
+}

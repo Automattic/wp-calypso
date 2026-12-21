@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 
 const noop = () => {};
@@ -52,10 +51,6 @@ class CloseOnEscape extends Component {
 		return null;
 	}
 }
-
-CloseOnEscape.propTypes = {
-	onEscape: PropTypes.func,
-};
 
 CloseOnEscape.defaultProps = {
 	onEscape: noop,

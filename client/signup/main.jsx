@@ -30,6 +30,7 @@ import {
 	recordSignupPlanChange,
 	SIGNUP_DOMAIN_ORIGIN,
 } from 'calypso/lib/analytics/signup';
+import { hasHttpProtocol } from 'calypso/lib/navigate';
 import {
 	isWooOAuth2Client,
 	isGravatarOAuth2Client,
@@ -439,7 +440,7 @@ class Signup extends Component {
 
 		// If the filtered destination is different from the flow destination (e.g. changes to checkout), then save the flow destination so the user ultimately arrives there
 		if ( destination !== filteredDestination ) {
-			persistSignupDestination( destination );
+			persistSignupDestination( hasHttpProtocol( destination ) ? destination : '/' );
 			setSignupCompleteSlug( dependencies.siteSlug );
 			setSignupCompleteFlowName( this.props.flowName );
 		}
@@ -667,7 +668,10 @@ class Signup extends Component {
 		}
 	};
 
-	handleDestination( dependencies, destination ) {
+	handleDestination( dependencies, flowDestination ) {
+		// The flows check their own destinations. This keeps a new flow from running a `javascript:` URL.
+		const destination = hasHttpProtocol( flowDestination ) ? flowDestination : '/';
+
 		if ( this.props.isLoggedIn ) {
 			// don't use page.js for external URLs (eg redirect to new site after signup)
 			if ( /^https?:\/\//.test( destination ) ) {

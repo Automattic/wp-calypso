@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { useState } from 'react';
 import useUsersQuery from 'calypso/data/users/use-users-query';
 import SwitcherShell from './switcher-shell';
@@ -71,15 +70,6 @@ const AuthorSelector = ( {
 			{ children }
 		</SwitcherShell>
 	);
-};
-
-AuthorSelector.propTypes = {
-	allowSingleUser: PropTypes.bool,
-	exclude: PropTypes.oneOfType( [ PropTypes.arrayOf( PropTypes.number ), PropTypes.func ] ),
-	onSelect: PropTypes.func,
-	popoverPosition: PropTypes.string,
-	siteId: PropTypes.number.isRequired,
-	transformAuthor: PropTypes.func,
 };
 
 export default AuthorSelector;

@@ -1,6 +1,5 @@
 import { Card } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import SectionHeader from 'calypso/components/section-header';
@@ -12,18 +11,6 @@ import StatsTab from '../stats-tabs/tab';
 import './style.scss';
 
 class StatsSiteOverview extends Component {
-	static propTypes = {
-		siteId: PropTypes.number,
-		siteSlug: PropTypes.string,
-		period: PropTypes.string,
-		date: PropTypes.string,
-		path: PropTypes.string.isRequired,
-		query: PropTypes.object,
-		summaryData: PropTypes.object,
-		insights: PropTypes.bool,
-		title: PropTypes.string,
-	};
-
 	isValueLow = ( value ) => {
 		return ! value || 0 === value;
 	};

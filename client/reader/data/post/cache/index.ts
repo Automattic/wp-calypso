@@ -1,7 +1,11 @@
 import { postLikesQuery, readerPostQuery } from '@automattic/api-queries';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { createElement, useMemo } from 'react';
-import { runFastRules, runSlowRules } from 'calypso/reader/data/post/normalization';
+import {
+	needsSlowNormalization,
+	runFastRules,
+	runSlowRules,
+} from 'calypso/reader/data/post/normalization';
 import readerContentWidth from 'calypso/reader/lib/content-width';
 import { isSavedSnapshotPost, keyForPost, keyToString } from 'calypso/reader/post-key';
 import { updateConversationFollowStatus } from 'calypso/state/reader/conversations/actions';
@@ -484,13 +488,18 @@ export const syncNormalizedPostCache = (
 };
 
 const scheduleSlowNormalization = ( queryClient: QueryClient, normalizedPosts: Post[] ) => {
+	const postsNeedingSlowNormalization = normalizedPosts.filter( needsSlowNormalization );
+	if ( ! postsNeedingSlowNormalization.length ) {
+		return;
+	}
+
 	let queue = slowNormalizationQueues.get( queryClient );
 	if ( ! queue ) {
 		queue = { postsByKey: new Map(), scheduled: false };
 		slowNormalizationQueues.set( queryClient, queue );
 	}
 
-	for ( const post of normalizedPosts ) {
+	for ( const post of postsNeedingSlowNormalization ) {
 		const key = cacheKeyForPost( post );
 		if ( key ) {
 			queue.postsByKey.set( key, post );

@@ -25,20 +25,10 @@ import { useStableCallback } from 'calypso/lib/use-stable-callback';
 import { convertErrorToString } from '../lib/analytics';
 import type { WPCOMProductVariant } from '../components/item-variation-picker';
 import type { ResponseCartProduct, ResponseCartProductVariant } from '@automattic/shopping-cart';
-import type { SitePlanData } from 'calypso/state/sites/plans/types';
 
 const debug = debugFactory( 'calypso:composite-checkout:product-variants' );
 
 const isError = ( err: unknown ): err is Error => err instanceof Error;
-
-export type { SitePlanData };
-
-export interface SitesPlansResult {
-	data: SitePlanData[] | null;
-	hasLoadedFromServer: boolean;
-	isRequesting: boolean;
-	error: unknown;
-}
 
 export type VariantFilterCallback = ( variant: WPCOMProductVariant ) => boolean;
 

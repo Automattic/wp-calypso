@@ -6,12 +6,16 @@ vi.mock( '@wordpress/data', () => ( { select: vi.fn() } ) );
 
 const mockedSelect = select as Mock;
 
-function mockStores( postId: number | undefined ) {
+function mockStores(
+	postId: number | undefined,
+	postType = 'page',
+	attributes: Record< string, unknown > = { title: 'About' }
+) {
 	const stores: Record< string, unknown > = {
 		'core/editor': {
 			getCurrentPostId: () => postId,
-			getCurrentPostType: () => 'page',
-			getEditedPostAttribute: ( attribute: string ) => ( attribute === 'title' ? 'About' : '' ),
+			getCurrentPostType: () => postType,
+			getEditedPostAttribute: ( attribute: string ) => attributes[ attribute ],
 			getCurrentPostAttribute: ( attribute: string ) =>
 				attribute === 'status' ? 'publish' : undefined,
 		},
@@ -35,7 +39,8 @@ describe( 'getEditorStateCallback', () => {
 	it( 'returns the open post with its saved status, and every unsaved record', () => {
 		mockStores( 12 );
 
-		expect( getEditorStateCallback() ).toEqual( {
+		// Strict: a field the post type lacks is left out, not set to `undefined`.
+		expect( getEditorStateCallback() ).toStrictEqual( {
 			result: {
 				success: true,
 				message: 'Read the editor state.',
@@ -49,6 +54,20 @@ describe( 'getEditorStateCallback', () => {
 				},
 			},
 			returnToAgent: true,
+		} );
+	} );
+
+	it( "includes a post's featured image, categories and tags as edited", () => {
+		mockStores( 7, 'post', { title: 'News', featured_media: 12, categories: [ 3 ], tags: [] } );
+
+		expect( getEditorStateCallback().result.details?.open ).toEqual( {
+			id: 7,
+			type: 'post',
+			title: 'News',
+			status: 'publish',
+			featured_media: 12,
+			categories: [ 3 ],
+			tags: [],
 		} );
 	} );
 

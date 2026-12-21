@@ -4,6 +4,7 @@
 
 import { getAiLaunchpadStatus } from '@automattic/api-core';
 import page from '@automattic/calypso-router';
+import { browserLocation } from '@automattic/calypso-url';
 import { fetchLaunchpad } from '@automattic/launchpad';
 import { QueryClient } from '@tanstack/react-query';
 import configureStore from 'redux-mock-store';
@@ -11,6 +12,7 @@ import { thunk } from 'redux-thunk';
 import { vi } from 'vitest';
 import { prefetchHomeLayout } from 'calypso/data/home/use-home-layout-query';
 import { getLoggedInLandingPage } from 'calypso/lib/landing-page';
+import isSiteBigSkyTrial from 'calypso/state/sites/plans/selectors/is-site-big-sky-trial';
 import { canCurrentUserUseCustomerHome } from 'calypso/state/sites/selectors';
 import { getSelectedSite } from 'calypso/state/ui/selectors';
 import { maybeRedirect, redirectToLandingPage } from '../controller';
@@ -121,8 +123,7 @@ describe( 'redirectToLandingPage', () => {
 	it( 'sends an absolute hosting-dashboard destination through a full page load', async () => {
 		const destination = 'https://my.wordpress.com/sites';
 		getLoggedInLandingPage.mockResolvedValue( destination );
-		const assign = vi.fn();
-		Object.defineProperty( window, 'location', { value: { assign }, configurable: true } );
+		const assign = vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 		const next = vi.fn();
 
 		redirectToLandingPage( buildContext(), next );
@@ -135,8 +136,7 @@ describe( 'redirectToLandingPage', () => {
 
 	it( 'carries the querystring across to an absolute destination', async () => {
 		getLoggedInLandingPage.mockResolvedValue( 'https://my.wordpress.com/sites' );
-		const assign = vi.fn();
-		Object.defineProperty( window, 'location', { value: { assign }, configurable: true } );
+		const assign = vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 		const next = vi.fn();
 
 		redirectToLandingPage( buildContext( { querystring: 'verified=1' } ), next );
@@ -198,27 +198,17 @@ describe( 'maybeRedirect', () => {
 		queryClient: new QueryClient(),
 	} );
 
-	const originalLocation = window.location;
-
 	beforeEach( () => {
 		vi.clearAllMocks();
 		canCurrentUserUseCustomerHome.mockReturnValue( true );
 		vi.spyOn( page, 'redirect' ).mockImplementation( () => {} );
 		vi.spyOn( page, 'replace' ).mockImplementation( () => {} );
-		Object.defineProperty( window, 'location', {
-			value: { assign: vi.fn(), replace: vi.fn() },
-			writable: true,
-			configurable: true,
-		} );
+		vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
 	} );
 
 	afterEach( () => {
 		vi.restoreAllMocks();
-		Object.defineProperty( window, 'location', {
-			value: originalLocation,
-			writable: true,
-			configurable: true,
-		} );
+		window.history.replaceState( null, '', '/' );
 	} );
 
 	it( 'sends no-guidance sites to the wp-admin dashboard', async () => {
@@ -232,7 +222,7 @@ describe( 'maybeRedirect', () => {
 
 		await maybeRedirect( buildSiteContext(), next );
 
-		expect( window.location.replace ).toHaveBeenCalledWith(
+		expect( browserLocation.replace ).toHaveBeenCalledWith(
 			'https://example.wordpress.com/wp-admin/index.php'
 		);
 		expect( fetchLaunchpad ).not.toHaveBeenCalled();
@@ -240,7 +230,7 @@ describe( 'maybeRedirect', () => {
 	} );
 
 	it( 'keeps the launch celebration when sending a site to the wp-admin dashboard', async () => {
-		window.location.href = 'https://wordpress.com/home/test.wordpress.com?celebrateLaunch=true';
+		window.history.replaceState( null, '', '/home/test.wordpress.com?celebrateLaunch=true' );
 		getSelectedSite.mockReturnValueOnce( {
 			ID: 1,
 			launch_status: 'launched',
@@ -250,16 +240,93 @@ describe( 'maybeRedirect', () => {
 
 		await maybeRedirect( buildSiteContext(), vi.fn() );
 
-		expect( window.location.replace ).toHaveBeenCalledWith(
+		expect( browserLocation.replace ).toHaveBeenCalledWith(
 			'https://example.wordpress.com/wp-admin/index.php?celebrate-launch=true'
 		);
+	} );
+
+	describe( 'with celebrateLaunch=true', () => {
+		const dashboard = 'https://example.wordpress.com/wp-admin/index.php?celebrate-launch=true';
+
+		beforeEach( () => {
+			window.history.replaceState( null, '', '/home/test.wordpress.com?celebrateLaunch=true' );
+		} );
+
+		afterEach( () => {
+			getAiLaunchpadStatus.mockReset().mockReturnValue( null );
+			isSiteBigSkyTrial.mockReset().mockReturnValue( false );
+			getSelectedSite.mockReset().mockReturnValue( { ID: 1, launch_status: 'launched' } );
+		} );
+
+		it.each( [
+			[
+				'an AI Launchpad site still in Site Setup',
+				{ wpcom_ai_launchpad_enabled: true },
+				() => getAiLaunchpadStatus.mockReturnValue( 'active' ),
+			],
+			[ 'a legacy launchpad site', {}, () => {} ],
+			[ 'a Big Sky trial site', {}, () => isSiteBigSkyTrial.mockReturnValue( true ) ],
+			[
+				'a course page',
+				{},
+				() => {
+					window.history.replaceState(
+						null,
+						'',
+						'/home/test.wordpress.com?celebrateLaunch=true&courseSlug=blogging-quick-start'
+					);
+				},
+			],
+		] )( 'celebrates %s on the wp-admin dashboard', async ( _, options, setUp ) => {
+			setUp();
+			getSelectedSite.mockReturnValue( {
+				ID: 1,
+				launch_status: 'launched',
+				capabilities: { manage_options: true },
+				options,
+			} );
+			fetchLaunchpad.mockResolvedValue( { launchpad_screen: 'off' } );
+			const next = vi.fn();
+
+			await maybeRedirect( buildSiteContext(), next );
+
+			expect( browserLocation.replace ).toHaveBeenCalledTimes( 1 );
+			expect( browserLocation.replace ).toHaveBeenCalledWith( dashboard );
+			expect( fetchLaunchpad ).not.toHaveBeenCalled();
+			expect( next ).not.toHaveBeenCalled();
+		} );
+
+		it( 'still sends a user who cannot use My Home to Stats', async () => {
+			canCurrentUserUseCustomerHome.mockReturnValue( false );
+
+			await maybeRedirect( buildSiteContext(), vi.fn() );
+
+			expect( page.redirect ).toHaveBeenCalledWith( '/stats/day/test.wordpress.com' );
+			expect( browserLocation.replace ).not.toHaveBeenCalled();
+		} );
+
+		it( 'does not celebrate any other value', async () => {
+			window.history.replaceState( null, '', '/home/test.wordpress.com?celebrateLaunch=domain' );
+			getSelectedSite.mockReturnValue( {
+				ID: 1,
+				launch_status: 'launched',
+				capabilities: { manage_options: true },
+				options: { wpcom_ai_launchpad_no_guidance: true },
+			} );
+
+			await maybeRedirect( buildSiteContext(), vi.fn() );
+
+			expect( browserLocation.replace ).toHaveBeenCalledWith(
+				'https://example.wordpress.com/wp-admin/index.php'
+			);
+		} );
 	} );
 
 	it.each( [
 		[ 'no-guidance', { wpcom_ai_launchpad_no_guidance: true } ],
 		[ 'active AI Launchpad', { wpcom_ai_launchpad_enabled: true } ],
 	] )( 'keeps %s sites on My Home with legacyHome=1', async ( _, options ) => {
-		window.location.href = 'https://wordpress.com/home/test.wordpress.com?legacyHome=1';
+		window.history.replaceState( null, '', '/home/test.wordpress.com?legacyHome=1' );
 		fetchLaunchpad.mockResolvedValue( { launchpad_screen: 'off' } );
 		getAiLaunchpadStatus.mockReturnValueOnce(
 			options.wpcom_ai_launchpad_enabled ? 'active' : null
@@ -274,7 +341,7 @@ describe( 'maybeRedirect', () => {
 
 		await maybeRedirect( buildSiteContext(), next );
 
-		expect( window.location.replace ).not.toHaveBeenCalled();
+		expect( browserLocation.replace ).not.toHaveBeenCalled();
 		expect( next ).toHaveBeenCalled();
 	} );
 
@@ -289,7 +356,7 @@ describe( 'maybeRedirect', () => {
 
 		await maybeRedirect( buildSiteContext(), next );
 
-		expect( window.location.replace ).toHaveBeenCalledWith(
+		expect( browserLocation.replace ).toHaveBeenCalledWith(
 			'https://example.wordpress.com/wp-admin/index.php'
 		);
 		expect( fetchLaunchpad ).not.toHaveBeenCalled();
@@ -310,7 +377,7 @@ describe( 'maybeRedirect', () => {
 
 		await maybeRedirect( buildSiteContext(), next );
 
-		expect( window.location.replace ).toHaveBeenCalledWith(
+		expect( browserLocation.replace ).toHaveBeenCalledWith(
 			'https://example.wordpress.com/wp-admin/index.php'
 		);
 		expect( next ).not.toHaveBeenCalled();
@@ -328,7 +395,7 @@ describe( 'maybeRedirect', () => {
 
 		await maybeRedirect( buildSiteContext(), next );
 
-		expect( window.location.replace ).not.toHaveBeenCalled();
+		expect( browserLocation.replace ).not.toHaveBeenCalled();
 		expect( next ).toHaveBeenCalled();
 	} );
 

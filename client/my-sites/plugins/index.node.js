@@ -13,6 +13,7 @@ import {
 	validatePlugin,
 	skipIfLoggedIn,
 	setBrowsePluginsNoindex,
+	setStructuredData,
 } from './controller-logged-out';
 
 export default function ( router ) {
@@ -27,6 +28,7 @@ export default function ( router ) {
 		setupPreferences,
 		fetchPlugins,
 		setEnglishCanonicalUrl,
+		setStructuredData,
 		browsePlugins,
 		makeLayout
 	);
@@ -39,6 +41,7 @@ export default function ( router ) {
 		setupPreferences,
 		fetchCategoryPlugins,
 		setEnglishCanonicalUrl,
+		setStructuredData,
 		setBrowsePluginsNoindex,
 		browsePlugins,
 		makeLayout
@@ -52,6 +55,7 @@ export default function ( router ) {
 		setupPreferences,
 		fetchPlugin,
 		setEnglishCanonicalUrl,
+		setStructuredData,
 		browsePluginsOrPlugin,
 		makeLayout
 	);

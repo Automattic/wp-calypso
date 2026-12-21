@@ -10,9 +10,11 @@ module.exports = [
 		// trunk. #112995 trims moment-timezone data out of this bundle and will
 		// bring the real size back down; revert this bump once that lands.
 		limit: '570 KiB',
+		gzip: true,
 	},
 	{
 		path: path.join( __dirname, 'dist/widget-loader.min.js' ),
 		limit: '10 KiB',
+		gzip: true,
 	},
 ];

@@ -7,6 +7,7 @@ import api from 'calypso/server/api';
 import config from 'calypso/server/config';
 import analytics from 'calypso/server/lib/analytics';
 import loggerMiddleware from 'calypso/server/middleware/logger';
+import { translationChunkScripts } from 'calypso/server/middleware/translation-chunks';
 import pages from 'calypso/server/pages';
 import pwa from 'calypso/server/pwa';
 import geoipHeaderMiddleware from '../middleware/geoip-header.ts';
@@ -108,7 +109,9 @@ export default function setup() {
 	app.use( pwa() );
 
 	// attach the static file server to serve the `public` dir
-	app.use( '/calypso', express.static( path.resolve( __dirname, '..', '..', '..', 'public' ) ) );
+	const publicDir = path.resolve( __dirname, '..', '..', '..', 'public' );
+	app.use( '/calypso', express.static( publicDir ) );
+	app.use( '/calypso/languages', translationChunkScripts( path.join( publicDir, 'languages' ) ) );
 
 	// loaded when we detect stats blockers - see lib/analytics/index.js
 	app.get( '/nostats.js', function ( request, response ) {

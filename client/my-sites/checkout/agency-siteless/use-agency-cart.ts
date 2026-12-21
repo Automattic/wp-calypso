@@ -4,7 +4,7 @@ import { useCallback } from 'react';
 import {
 	getPressableMemoryTarget,
 	matchesCartEntry,
-} from 'calypso/dashboard/agency/marketplace/products/lib/pressable-memory-addon';
+} from 'calypso/dashboard/agency/pressable/utils/memory-addon';
 import { getBillingProductId } from '../agency-checkout/lib/billing-product-id';
 import { useFilledAgencyCart } from '../agency-checkout/use-filled-agency-cart';
 import type { AgencyCartEntry } from '../agency-checkout/lib/agency-checkout-params';

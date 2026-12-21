@@ -1,3 +1,4 @@
+import { browserLocation } from '@automattic/calypso-url';
 import { useSelect } from '@wordpress/data';
 import clsx from 'clsx';
 import { useEffect, useState, type JSX } from 'react';
@@ -6,6 +7,7 @@ import { useLoginUrlForFlow } from 'calypso/landing/stepper/hooks/use-login-url-
 import { STEPPER_INTERNAL_STORE } from 'calypso/landing/stepper/stores';
 import kebabCase from 'calypso/landing/stepper/utils/kebabCase';
 import { StepperPerformanceTrackerStop } from 'calypso/landing/stepper/utils/performance-tracking';
+import { NavigationComplete, trackNavigationStart } from 'calypso/lib/bilmur-spa/react-router';
 import SignupHeader from 'calypso/signup/signup-header';
 import { useSelector } from 'calypso/state';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
@@ -29,10 +31,12 @@ const StepRoute = ( { step, flow, isResolving = false, renderStep, navigate }: S
 	// In render rather than an effect: a child's effects run before this component's, and the step
 	// reads this during its own first render.
 	useState( () => recordStepRouteMount( step.slug ) );
-	const { pathname } = useLocation();
+	const { pathname, search } = useLocation();
 	const basePath = useHref( '/' ).replace( /\/$/, '' );
 	const path = `${ basePath }${ pathname }`;
-	const route = `${ basePath }/${ flow.variantSlug ?? flow.name }/${ step.slug }/:lang?`;
+	const routeName = `${ basePath }/${ flow.variantSlug ?? flow.name }/${ step.slug }`;
+	const route = `${ routeName }/:lang?`;
+	trackNavigationStart( routeName, path, search );
 	const userIsLoggedIn = useSelector( isUserLoggedIn );
 	const stepContent = renderStep( step );
 	const stepData = useSelect(
@@ -61,7 +65,7 @@ const StepRoute = ( { step, flow, isResolving = false, renderStep, navigate }: S
 
 	useEffect( () => {
 		if ( shouldAuthUser && ! useBuiltItInAuth ) {
-			window.location.assign( loginUrl );
+			browserLocation.assign( loginUrl );
 		}
 	}, [ loginUrl, shouldAuthUser, useBuiltItInAuth ] );
 
@@ -95,6 +99,7 @@ const StepRoute = ( { step, flow, isResolving = false, renderStep, navigate }: S
 					<SignupHeader pageTitle={ flow.title } />
 					{ stepContent }
 					<StepperPerformanceTrackerStop flow={ flow.name } step={ step.slug } />
+					{ ! isResolving && <NavigationComplete pathname={ path } /> }
 				</>
 			) }
 		</div>

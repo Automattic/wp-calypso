@@ -168,13 +168,13 @@ export const useFollowSite = ( recommendedSiteInfo?: RecommendedSiteInfo ) => {
 
 			return context;
 		},
-		onSuccess: async ( follow, params, context ) => {
-			await baseMutation.onSuccess?.( follow, withFollowingSource( params ), context );
+		onSuccess: ( follow, params, context ) => {
+			void baseMutation.onSuccess?.( follow, withFollowingSource( params ), context );
 			patchReadSiteFollowStatus( queryClient, follow.feed_URL, true );
 			if ( follow.blog_ID ) {
 				patchReadSiteFollowStatusByBlogId( queryClient, follow.blog_ID, true );
 			}
-			await invalidateFollowSensitiveCaches( queryClient );
+			void invalidateFollowSensitiveCaches( queryClient );
 
 			if ( recommendedSiteInfo ) {
 				removeRecommendedSiteFromCache( queryClient, {
@@ -249,9 +249,9 @@ export const useUnfollowSite = () => {
 
 			return context;
 		},
-		onSuccess: async ( response, params, context ) => {
-			await baseMutation.onSuccess?.( response, withFollowingSource( params ), context );
-			await invalidateFollowSensitiveCaches( queryClient );
+		onSuccess: ( response, params, context ) => {
+			void baseMutation.onSuccess?.( response, withFollowingSource( params ), context );
+			void invalidateFollowSensitiveCaches( queryClient );
 		},
 		onError: ( error, params, context ) => {
 			baseMutation.onError?.( error, withFollowingSource( params ), context );

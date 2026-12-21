@@ -1,17 +1,11 @@
 import { Tooltip } from '@wordpress/components';
 import { Icon, external } from '@wordpress/icons';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 import { gaRecordEvent } from 'calypso/lib/analytics/ga';
+import { isHttpUrl } from './open-stats-external-url';
 
 class StatsActionLink extends PureComponent {
-	static propTypes = {
-		href: PropTypes.string,
-		moduleName: PropTypes.string,
-		translate: PropTypes.func,
-	};
-
 	onClick = ( event ) => {
 		event.stopPropagation();
 		gaRecordEvent(
@@ -23,8 +17,8 @@ class StatsActionLink extends PureComponent {
 	render() {
 		const { href, translate } = this.props;
 
-		// Don't draw the link UI if the href value is empty.
-		if ( href === null ) {
+		// Don't draw the link UI unless the href is an http(s) URL.
+		if ( ! isHttpUrl( href ) ) {
 			return '';
 		}
 

@@ -9,9 +9,11 @@ import loginReducer from 'calypso/state/login/reducer';
 import siteConnectionReducer from 'calypso/state/site-connection/reducer';
 import uiReducer from 'calypso/state/ui/reducer';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
+import { clearAuthApproval, getPersistedAuthApproval } from '../persistence-utils';
 import { JetpackSignup } from '../signup.jsx';
 
 vi.mock( 'calypso/components/data/document-head', () => ( { default: () => 'DocumentHead' } ) );
+vi.mock( 'calypso/signup/wpcom-login-form', () => ( { default: () => null } ) );
 vi.mock( 'calypso/components/social-buttons/google', () => ( {
 	default: () => 'GoogleSocialButton',
 } ) );
@@ -46,7 +48,6 @@ const DEFAULT_PROPS = deepFreeze( {
 		userAlreadyConnected: false,
 	},
 	authQuery: {
-		authApproved: false,
 		blogname: 'Example Blog',
 		clientId: CLIENT_ID,
 		from: 'banner-44-slide-1-dashboard',
@@ -269,6 +270,68 @@ describe( 'JetpackSignup', () => {
 				} ),
 			} )
 		);
+	} );
+
+	test.each( [
+		[ 'with', `email@${ SITE_SLUG }`, `email@${ SITE_SLUG }`, true ],
+		[ 'without', 'someone-else@example.com', `email@${ SITE_SLUG }`, false ],
+		[ 'without knowing', `email@${ SITE_SLUG }`, undefined, false ],
+	] )(
+		"records the approval after signup %s the site user's email",
+		async ( _, email, userEmail, confirmed ) => {
+			const createAccount = vi.fn().mockResolvedValue( {
+				username: 'newuser',
+				bearerToken: 'token',
+				createdAccount: true,
+				email,
+			} );
+			const signupRef = createRef();
+
+			render(
+				<JetpackSignup
+					ref={ signupRef }
+					{ ...DEFAULT_PROPS }
+					authQuery={ { ...DEFAULT_PROPS.authQuery, userEmail } }
+					createAccount={ createAccount }
+				/>
+			);
+
+			await act( async () => {
+				signupRef.current.handleSubmitSignup( null, { extra: {} } );
+			} );
+
+			expect( getPersistedAuthApproval( CLIENT_ID, '1', 'newuser' ) ).toEqual( {
+				accountConfirmed: confirmed,
+			} );
+			clearAuthApproval();
+		}
+	);
+
+	test( 'records no account confirmation when social signup logs in to an existing account', async () => {
+		const createSocialAccount = vi.fn().mockResolvedValue( {
+			username: 'olduser',
+			bearerToken: 'token',
+			createdAccount: false,
+			email: `email@${ SITE_SLUG }`,
+		} );
+		const signupRef = createRef();
+
+		render(
+			<JetpackSignup
+				ref={ signupRef }
+				{ ...DEFAULT_PROPS }
+				createSocialAccount={ createSocialAccount }
+			/>
+		);
+
+		await act( async () => {
+			signupRef.current.handleSocialResponse( 'google', 'access', 'id' );
+		} );
+
+		expect( getPersistedAuthApproval( CLIENT_ID, '1', 'olduser' ) ).toEqual( {
+			accountConfirmed: false,
+		} );
+		clearAuthApproval();
 	} );
 
 	describe( 'isUnifiedConnectionFlow', () => {

@@ -251,6 +251,41 @@ describe( 'Messages', () => {
 		expect( onClick ).toHaveBeenCalledOnce();
 	} );
 
+	it( 'renders a titled `errorNotice` with two link actions as a card with two links', async () => {
+		const onPrimaryClick = vi.fn();
+		const onSecondaryClick = vi.fn();
+		await render( {
+			messages: [ userMessage( 'Make it orange' ) ],
+			errorNotice: {
+				title: 'Your message wasn’t sent',
+				message: 'Upgrade or add credits to keep working.',
+				action: { label: 'Upgrade', href: '/checkout/upgrade', onClick: onPrimaryClick },
+				secondaryAction: {
+					label: 'Add credits',
+					href: '/checkout/credits',
+					onClick: onSecondaryClick,
+				},
+			},
+		} );
+
+		const card = container.querySelector( `[data-slot="messages"] .${ styles.errorCard }` )!;
+		const links = Array.from( card.querySelectorAll( 'a' ) );
+		expect( links.map( ( link ) => [ link.textContent, link.getAttribute( 'href' ) ] ) ).toEqual( [
+			[ 'Upgrade', '/checkout/upgrade' ],
+			[ 'Add credits', '/checkout/credits' ],
+		] );
+		expect( links.every( ( link ) => link.target === '_blank' ) ).toBe( true );
+		expect( card.textContent ).toContain( 'Upgrade or add credits to keep working.' );
+		links.forEach( ( link ) =>
+			link.addEventListener( 'click', ( event ) => event.preventDefault() )
+		);
+		await act( async () => links[ 0 ].click() );
+		expect( onPrimaryClick ).toHaveBeenCalledOnce();
+		expect( onSecondaryClick ).not.toHaveBeenCalled();
+		await act( async () => links[ 1 ].click() );
+		expect( onSecondaryClick ).toHaveBeenCalledOnce();
+	} );
+
 	it( 'renders a titled `errorNotice` without an action as a plain card', async () => {
 		await render( {
 			messages: [ userMessage( 'Make it orange' ) ],

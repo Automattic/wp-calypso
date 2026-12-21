@@ -136,6 +136,19 @@ describe( 'reducer', () => {
 			} );
 		} );
 
+		test.each( [
+			[ 'ftp://example.com/wp-admin/', '' ],
+			[ 'https:example.com/wp-admin/', 'https://example.com/wp-admin/' ],
+			[ 'https://example.com/wp-admin/', 'https://example.com/wp-admin/' ],
+		] )( 'turns a received admin_url %s into %j', ( adminUrl, expected ) => {
+			const state = items( undefined, {
+				type: SITE_RECEIVE,
+				site: { ID: 2916284, options: { admin_url: adminUrl } },
+			} );
+
+			expect( state[ 2916284 ].options.admin_url ).toBe( expected );
+		} );
+
 		test( 'should accumulate sites', () => {
 			const original = deepFreeze( {
 				2916284: { ID: 2916284, name: 'WordPress.com Example Blog' },
@@ -516,6 +529,23 @@ describe( 'reducer', () => {
 			const state = deserialize( items, original );
 
 			expect( state ).toBeNull();
+		} );
+
+		test.each( [
+			[ 'ftp://example.com/wp-admin/', false ],
+			[ 'https://example.com/wp-admin/', true ],
+			[ null, true ],
+		] )( 'keeps persisted state with admin_url %s: %s', ( adminUrl, isKept ) => {
+			const original = deepFreeze( {
+				2916284: {
+					ID: 2916284,
+					name: 'WordPress.com Example Blog',
+					options: { admin_url: adminUrl },
+				},
+			} );
+			const state = deserialize( items, original );
+
+			expect( state ).toEqual( isKept ? original : null );
 		} );
 	} );
 

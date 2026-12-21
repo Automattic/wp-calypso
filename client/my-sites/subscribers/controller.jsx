@@ -1,3 +1,4 @@
+import { browserLocation } from '@automattic/calypso-url';
 import isJetpackCloud from 'calypso/lib/jetpack/is-jetpack-cloud';
 import {
 	ADD_SUBSCRIBERS_HASH,
@@ -46,5 +47,5 @@ export function redirectToNewsletter( context, next ) {
 	// modal on the bare hash, so carry the intent rather than the exact string.
 	const hash = window.location.hash.startsWith( ADD_SUBSCRIBERS_HASH ) ? ADD_SUBSCRIBERS_HASH : '';
 
-	window.location.replace( `${ newsletterUrl }${ hash }` );
+	browserLocation.replace( `${ newsletterUrl }${ hash }` );
 }

@@ -46,6 +46,18 @@ it( 'authorizes a WordPress.com feed with the signed-in WordPress.com credential
 	expect( mockCreateAuthProvider ).toHaveBeenCalledWith( 123 );
 } );
 
+it( 'authorizes a visitor without an account with the latest token, and mints no credential', async () => {
+	( getBuildWowApiOverride as Mock ).mockReturnValue( null );
+	const { rerender } = renderHook( ( { token } ) => useBuildWowStream( info, token ), {
+		initialProps: { token: 'first' },
+	} );
+	rerender( { token: 'second' } );
+
+	await expect( subscribedAuthorize()() ).resolves.toBe( 'Bearer second' );
+	expect( subscribeToBuildWowStream ).toHaveBeenCalledTimes( 1 );
+	expect( mockCreateAuthProvider ).not.toHaveBeenCalled();
+} );
+
 it( 'sends a placeholder, and mints no credential, for a feed from a local status server', async () => {
 	( getBuildWowApiOverride as Mock ).mockReturnValue( 'http://127.0.0.1:4001/api/calypso' );
 	renderHook( () => useBuildWowStream( info ) );

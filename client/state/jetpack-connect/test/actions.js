@@ -125,6 +125,20 @@ describe( '#authorize()', () => {
 			} );
 		} );
 
+		test( 'should send the account confirmation when given', async () => {
+			const spy = vi.fn();
+			const post = vi.spyOn( wpcom.req, 'post' );
+			const { authorize } = actions;
+
+			await authorize( { ...queryObject, account_confirmed: true } )( spy );
+
+			expect( post ).toHaveBeenCalledWith(
+				'/jetpack-blogs/' + client_id + '/authorize',
+				expect.objectContaining( { account_confirmed: true } )
+			);
+			post.mockRestore();
+		} );
+
 		test( 'should dispatch login complete action when request completes', async () => {
 			const spy = vi.fn();
 			const { authorize } = actions;
@@ -322,6 +336,32 @@ describe( '#validateSSONonce()', () => {
 	} );
 } );
 
+describe( 'SSO requests with a site ID from the URL', () => {
+	let sentPaths;
+
+	beforeEach( () => {
+		sentPaths = new Set();
+	} );
+
+	useNock( ( nock ) => {
+		nock( 'https://public-api.wordpress.com:443' )
+			.persist()
+			.post( ( uri ) => !! sentPaths.add( uri ) )
+			.reply( 200, {} );
+	} );
+
+	test.each( [
+		{ name: 'validateSSONonce', action: actions.validateSSONonce, endpoint: 'sso-validate' },
+		{ name: 'authorizeSSO', action: actions.authorizeSSO, endpoint: 'sso-authorize' },
+	] )( '$name keeps the site ID inside its path segment', async ( { action, endpoint } ) => {
+		for ( const siteId of [ 'x\\..\\..\\other\\route?a=b&', 'x/../../other/route', '1?a=b&' ] ) {
+			await action( siteId, 'nonce', 'https://example.com' )( vi.fn() );
+		}
+
+		expect( [ ...sentPaths ] ).toEqual( [ `/rest/v1.1/jetpack-blogs/1%3Fa%3Db%26/${ endpoint }` ] );
+	} );
+} );
+
 describe( '#authorizeSSO()', () => {
 	const siteId = '123456';
 	const ssoNonce = '123456789';
@@ -397,13 +437,15 @@ describe( '#createAccount()', () => {
 	beforeEach( vi.restoreAllMocks );
 
 	test( 'should resolve with the username and bearer token', async () => {
-		const userData = { username: 'happyuser' };
+		const userData = { username: 'happyuser', email: 'happy@example.com' };
 		const data = { bearer_token: '1234 abcd' };
 		vi.spyOn( wpcom.req, 'post' ).mockImplementation( () => Promise.resolve( data ) );
 
 		await expect( createAccount( userData )( () => {} ) ).resolves.toEqual( {
 			username: userData.username,
 			bearerToken: data.bearer_token,
+			createdAccount: true,
+			email: userData.email,
 		} );
 	} );
 
@@ -443,12 +485,16 @@ describe( '#createSocialAccount()', () => {
 			Promise.resolve( {
 				bearer_token: bearerToken,
 				username,
+				created_account: false,
+				email: 'happy@example.com',
 			} )
 		);
 
 		await expect( createSocialAccount()( () => {} ) ).resolves.toEqual( {
 			bearerToken,
 			username,
+			createdAccount: false,
+			email: 'happy@example.com',
 		} );
 	} );
 } );

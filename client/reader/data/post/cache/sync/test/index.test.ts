@@ -51,7 +51,7 @@ describe( 'syncPostCache', () => {
 		} );
 	} );
 
-	it( 'applies slow normalization results after the fast cache write', async () => {
+	it( 'applies slow normalization results after the fast cache write when an image lacks dimensions', async () => {
 		const queryClient = makeQueryClient();
 
 		syncPostCache( queryClient, [
@@ -59,7 +59,7 @@ describe( 'syncPostCache', () => {
 				ID: 1,
 				site_ID: 100,
 				global_ID: 'global-1',
-				content: '<p>Hello slow normalization</p>',
+				content: '<p>Hello slow normalization</p><img src="https://example.com/unknown.jpg" />',
 			},
 		] );
 
@@ -83,7 +83,8 @@ describe( 'syncPostCache', () => {
 			ID: 1,
 			site_ID: 100,
 			global_ID: 'global-1',
-			content: '<p>Hello duplicate slow normalization</p>',
+			content:
+				'<p>Hello duplicate slow normalization</p><img src="https://example.com/unknown.jpg" />',
 		};
 
 		syncPostCache( queryClient, [ post ] );
@@ -95,6 +96,60 @@ describe( 'syncPostCache', () => {
 			} );
 		} );
 		expect( mockWaitForImagesToLoad ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'skips slow normalization for text-only posts and posts whose image dimensions are already known', async () => {
+		const queryClient = makeQueryClient();
+
+		syncPostCache( queryClient, [
+			{
+				ID: 1,
+				site_ID: 100,
+				global_ID: 'global-text',
+				content: '<p>No images here</p>',
+			},
+			{
+				ID: 2,
+				site_ID: 100,
+				global_ID: 'global-known',
+				featured_image: 'https://example.files.wordpress.com/2026/01/hero.jpg',
+				post_thumbnail: {
+					URL: 'https://example.files.wordpress.com/2026/01/hero.jpg',
+					width: 1200,
+					height: 800,
+				},
+				content:
+					'<p>Known image dimensions</p>' +
+					'<img src="https://example.files.wordpress.com/2026/01/inline.jpg?w=800&h=600" />',
+			},
+			{
+				ID: 3,
+				site_ID: 100,
+				global_ID: 'global-unknown',
+				content: '<p>Unknown image</p><img src="https://example.com/unknown.jpg" />',
+			},
+		] );
+
+		await waitFor( () => {
+			expect( getCachedPost( queryClient, { blogId: 100, postId: 3 } ) ).toMatchObject( {
+				slow_cache_test_marker: true,
+			} );
+		} );
+
+		expect( mockWaitForImagesToLoad ).toHaveBeenCalledTimes( 1 );
+		expect( mockWaitForImagesToLoad ).toHaveBeenCalledWith( expect.objectContaining( { ID: 3 } ) );
+		expect( getCachedPost( queryClient, { blogId: 100, postId: 2 } )?.images ).toEqual( [
+			{
+				src: 'https://example.files.wordpress.com/2026/01/hero.jpg?quality=80&strip=info&w=600',
+				width: 1200,
+				height: 800,
+			},
+			{
+				src: 'https://example.files.wordpress.com/2026/01/inline.jpg?quality=80&strip=info&w=600',
+				width: 800,
+				height: 600,
+			},
+		] );
 	} );
 
 	it( 'reloads posts marked as stale before writing them into the canonical post cache', async () => {

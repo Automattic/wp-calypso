@@ -22,9 +22,6 @@ if ( process.env.NODE_ENV == null ) {
 if ( process.env.BROWSERSLIST_ENV == null ) {
 	process.env.BROWSERSLIST_ENV = 'wpcom';
 }
-if ( process.env.DISABLE_DUPLICATE_PACKAGE_CHECK == null ) {
-	process.env.DISABLE_DUPLICATE_PACKAGE_CHECK = true;
-}
 
 const { argv } = yargs( hideBin( process.argv ) ).options( {
 	sync: { type: 'boolean', default: false, implies: 'remotePath' },

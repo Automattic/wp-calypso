@@ -2,7 +2,6 @@ import page from '@automattic/calypso-router';
 import { isWithinBreakpoint, subscribeIsWithinBreakpoint } from '@automattic/viewport';
 import clsx from 'clsx';
 import debugModule from 'debug';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import SeoPreviewPane from 'calypso/components/seo-preview-pane';
 import SpinnerLine from 'calypso/components/spinner-line';
@@ -448,82 +447,6 @@ export default class WebPreviewContent extends Component {
 		);
 	}
 }
-
-WebPreviewContent.propTypes = {
-	// Additional elements to display below the toolbar
-	belowToolbar: PropTypes.element,
-	// Prevents tabbing into the iframe.
-	disableTabbing: PropTypes.bool,
-	// Display the preview
-	showPreview: PropTypes.bool,
-	// Show external link button
-	showExternal: PropTypes.bool,
-	// Show external link with clipboard input
-	showUrl: PropTypes.bool,
-	// Show close button
-	showClose: PropTypes.bool,
-	// Show SEO button
-	showSEO: PropTypes.bool,
-	// Show device viewport switcher
-	showDeviceSwitcher: PropTypes.bool,
-	// Show edit button
-	showEdit: PropTypes.bool,
-	// Show edit the header link button
-	showEditHeaderLink: PropTypes.bool,
-	// The URL for the edit button
-	editUrl: PropTypes.string,
-	// The URL that should be displayed in the iframe
-	previewUrl: PropTypes.string,
-	// The URL for the external link button
-	externalUrl: PropTypes.string,
-	// The markup to display in the iframe
-	previewMarkup: PropTypes.string,
-	// The viewport device to show initially
-	defaultViewportDevice: PropTypes.string,
-	// Elements to render on the right side of the toolbar
-	children: PropTypes.node,
-	// The function to call when the iframe is loaded. Will be passed the iframe document object.
-	// Only called if using previewMarkup.
-	onLoad: PropTypes.func,
-	// Called when the iframe's location updates
-	onLocationUpdate: PropTypes.func,
-	// Called when the preview is closed, either via the 'X' button or the escape key
-	onClose: PropTypes.func,
-	// Called when the edit button is clicked
-	onEdit: PropTypes.func,
-	// Optional loading message to display during loading
-	loadingMessage: PropTypes.node,
-	// The iframe's title element, used for accessibility purposes
-	iframeTitle: PropTypes.string,
-	// Makes room for a sidebar if desired
-	hasSidebar: PropTypes.bool,
-	// Called after user switches device
-	onDeviceUpdate: PropTypes.func,
-	// Flag that differentiates modal window from inline embeds
-	isModalWindow: PropTypes.bool,
-	// The site/post description passed to the SeoPreviewPane
-	frontPageMetaDescription: PropTypes.string,
-	// A post object used to override the selected post in the SEO preview
-	overridePost: PropTypes.object,
-	// A customized Toolbar element
-	toolbarComponent: PropTypes.elementType,
-	// iframe's fetchpriority.
-	fetchpriority: PropTypes.string,
-	// Set height based on page content. This requires the page to post it's dimensions as message.
-	autoHeight: PropTypes.bool,
-	// The toolbar should sticky or not
-	isStickyToolbar: PropTypes.bool,
-	// Fixes the viewport width of the iframe if provided.
-	fixedViewportWidth: PropTypes.number,
-	// Injects CSS in the iframe after the content is loaded.
-	inlineCss: PropTypes.string,
-	// Uses the CSS selector to scroll to it
-	scrollToSelector: PropTypes.string,
-	// disable the redirection due to the timeout
-	disableTimeoutRedirect: PropTypes.bool,
-	themeId: PropTypes.string,
-	themeOptions: PropTypes.object,
-};
 
 WebPreviewContent.defaultProps = {
 	belowToolbar: null,

@@ -3,7 +3,7 @@ import { Button } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { Notice } from '../../../../components/notice';
-import { getPerformanceStatus } from '../../../../utils/site-performance';
+import { getPerformanceStatus } from '../../utils';
 
 export default function CoreMetricsPerformance( {
 	value,

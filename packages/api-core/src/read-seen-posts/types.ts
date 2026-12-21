@@ -24,7 +24,7 @@ export interface ReadSeenPostsFeedParams {
 export interface ReadSeenPostsBlogParams {
 	blogId: number;
 	postIds: number[];
-	source: ReadSeenPostsSource;
+	source: ReadSeenPostsSource | 'notification-web';
 }
 
 /**

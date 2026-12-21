@@ -1,47 +1,38 @@
 /**
  * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
 import { dispatch, select } from '@wordpress/data';
 import React from 'react';
-import { type Mock, vi } from 'vitest';
+import { vi } from 'vitest';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
-import { ONBOARD_STORE } from '../../../../stores';
+import { ONBOARD_STORE, USER_STORE } from '../../../../stores';
 import { STEPS } from '../../../internals/steps';
 import { ProcessingResult } from '../../../internals/steps-repository/processing-step/constants';
 import { getFlowLocation, runFlowNavigation } from '../../../test/helpers';
 import educationFlow, { STUDENT_PLAN_SLUG } from '../education';
 import type { StepperStep } from '../../../internals/types';
-import type { OnboardActions } from '@automattic/data-stores';
+import type { OnboardActions, UserActions } from '@automattic/data-stores';
 
 const runNavigation = ( options: Parameters< typeof runFlowNavigation >[ 1 ] ) =>
 	runFlowNavigation( educationFlow, options, 'forward' );
 
+const setSiteCount = ( siteCount: number ) =>
+	( dispatch( USER_STORE ) as UserActions ).receiveCurrentUser( {
+		ID: 1,
+		site_count: siteCount,
+	} as Parameters< UserActions[ 'receiveCurrentUser' ] >[ 0 ] );
+
 describe( 'Education Flow', () => {
-	const originalLocation = window.location;
-
-	beforeAll( () => {
-		Object.defineProperty( window, 'location', {
-			value: {
-				...originalLocation,
-				assign: vi.fn(),
-				replace: vi.fn(),
-				href: 'https://wordpress.com/setup/education',
-			},
-			writable: true,
-			configurable: true,
-		} );
-	} );
-
-	afterAll( () => {
-		Object.defineProperty( window, 'location', {
-			value: originalLocation,
-			writable: true,
-			configurable: true,
-		} );
-	} );
-
 	beforeEach( () => {
 		vi.clearAllMocks();
+		setSiteCount( 0 );
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+		vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
+	} );
+
+	afterEach( () => {
+		vi.restoreAllMocks();
 	} );
 
 	it( 'initializes the education steps with required login and no plan in the cart yet', () => {
@@ -50,6 +41,9 @@ describe( 'Education Flow', () => {
 
 		expect( slugs ).toEqual( [
 			STEPS.EDUCATION_STUDENT_VALIDATION.slug,
+			STEPS.NEW_OR_EXISTING_SITE.slug,
+			STEPS.EDUCATION_SITE_PICKER.slug,
+			STEPS.EDUCATION_EXTEND_PLAN.slug,
 			STEPS.DOMAIN_SEARCH.slug,
 			STEPS.USE_MY_DOMAIN.slug,
 			STEPS.SITE_CREATION_STEP.slug,
@@ -75,6 +69,90 @@ describe( 'Education Flow', () => {
 		expect( select( ONBOARD_STORE ).getPlanCartItem() ).toEqual( {
 			product_slug: STUDENT_PLAN_SLUG,
 		} );
+	} );
+
+	it( 'lets a student with sites choose between a new site and one of their free sites', () => {
+		setSiteCount( 2 );
+
+		const destination = runNavigation( {
+			from: STEPS.EDUCATION_STUDENT_VALIDATION,
+			dependencies: { inviteCodeValidated: true },
+		} );
+
+		expect( destination ).toMatchDestination( {
+			step: STEPS.NEW_OR_EXISTING_SITE,
+			query: null,
+		} );
+		expect( select( ONBOARD_STORE ).getPlanCartItem() ).toEqual( {
+			product_slug: STUDENT_PLAN_SLUG,
+		} );
+	} );
+
+	it.each( [
+		[ 'new-site', STEPS.DOMAIN_SEARCH ],
+		[ 'existing-site', STEPS.EDUCATION_SITE_PICKER ],
+		[ 'extend-plan', STEPS.EDUCATION_EXTEND_PLAN ],
+	] )( 'continues from the new-or-existing choice %s', ( choice, step ) => {
+		const destination = runNavigation( {
+			from: STEPS.NEW_OR_EXISTING_SITE,
+			dependencies: { newExistingSiteChoice: choice },
+		} );
+
+		expect( destination ).toMatchDestination( { step, query: null } );
+	} );
+
+	it( 'sends the student to the extended site’s home', () => {
+		runNavigation( {
+			from: STEPS.EDUCATION_EXTEND_PLAN,
+			dependencies: { siteSlug: 'student-site.wordpress.com' },
+		} );
+
+		expect( browserLocation.assign ).toHaveBeenCalledWith(
+			'/home/student-site.wordpress.com?ref=education'
+		);
+	} );
+
+	it( 'sends a student with no free site from the picker to domains', () => {
+		const destination = runNavigation( {
+			from: STEPS.EDUCATION_SITE_PICKER,
+			dependencies: { createNewSite: true },
+		} );
+
+		expect( destination ).toMatchDestination( { step: STEPS.DOMAIN_SEARCH, query: null } );
+	} );
+
+	it( 'sends the picked free site to checkout with the Student plan and the coupon', () => {
+		runNavigation( {
+			from: STEPS.EDUCATION_SITE_PICKER,
+			dependencies: { siteSlug: 'student-site.wordpress.com', siteId: 456 },
+			query: { coupon: 'EDU50' },
+		} );
+
+		const checkoutUrl = new URL(
+			vi.mocked( browserLocation.assign ).mock.calls[ 0 ][ 0 ],
+			'https://wordpress.com'
+		);
+
+		expect( checkoutUrl.pathname ).toBe(
+			`/checkout/student-site.wordpress.com/${ STUDENT_PLAN_SLUG }`
+		);
+		expect( checkoutUrl.searchParams.get( 'redirect_to' ) ).toBe(
+			'/home/student-site.wordpress.com?ref=education'
+		);
+		expect( checkoutUrl.searchParams.get( 'coupon' ) ).toBe( 'EDU50' );
+		const backUrl = new URL( checkoutUrl.searchParams.get( 'checkoutBackUrl' ) ?? '' );
+		expect( backUrl.pathname ).toBe( '/setup/education/education-site-picker' );
+		expect( backUrl.searchParams.get( 'coupon' ) ).toBe( 'EDU50' );
+	} );
+
+	it.each( [
+		[ STEPS.EDUCATION_SITE_PICKER, STEPS.NEW_OR_EXISTING_SITE ],
+		[ STEPS.EDUCATION_EXTEND_PLAN, STEPS.NEW_OR_EXISTING_SITE ],
+		[ STEPS.NEW_OR_EXISTING_SITE, STEPS.EDUCATION_STUDENT_VALIDATION ],
+	] )( 'goes back from the site choice steps to a fixed step', ( from, step ) => {
+		const destination = runFlowNavigation( educationFlow, { from, dependencies: {} }, 'back' );
+
+		expect( destination ).toMatchDestination( { step, query: null } );
 	} );
 
 	it( 'does not advance past validation without the validated marker', () => {
@@ -147,7 +225,7 @@ describe( 'Education Flow', () => {
 		} );
 
 		const checkoutUrl = new URL(
-			( window.location.replace as Mock ).mock.calls[ 0 ][ 0 ],
+			vi.mocked( browserLocation.replace ).mock.calls[ 0 ][ 0 ],
 			'https://wordpress.com'
 		);
 
@@ -171,7 +249,7 @@ describe( 'Education Flow', () => {
 		} );
 
 		const checkoutUrl = new URL(
-			( window.location.replace as Mock ).mock.calls[ 0 ][ 0 ],
+			vi.mocked( browserLocation.replace ).mock.calls[ 0 ][ 0 ],
 			'https://wordpress.com'
 		);
 
@@ -190,7 +268,7 @@ describe( 'Education Flow', () => {
 		} );
 
 		const checkoutUrl = new URL(
-			( window.location.replace as Mock ).mock.calls[ 0 ][ 0 ],
+			vi.mocked( browserLocation.replace ).mock.calls[ 0 ][ 0 ],
 			'https://wordpress.com'
 		);
 
@@ -303,13 +381,16 @@ describe( 'Education Flow', () => {
 			expect( navigate ).toHaveBeenCalledWith( STEPS.EDUCATION_STUDENT_VALIDATION.slug );
 		} );
 
-		it( 'redirects a deep link to the error step without the Student plan', () => {
-			( dispatch( ONBOARD_STORE ) as OnboardActions ).resetOnboardStore();
+		it.each( [ STEPS.ERROR, STEPS.EDUCATION_EXTEND_PLAN ] )(
+			'redirects a deep link to $slug without the Student plan',
+			( step ) => {
+				( dispatch( ONBOARD_STORE ) as OnboardActions ).resetOnboardStore();
 
-			const navigate = renderSideEffect( STEPS.ERROR.slug );
+				const navigate = renderSideEffect( step.slug );
 
-			expect( navigate ).toHaveBeenCalledWith( STEPS.EDUCATION_STUDENT_VALIDATION.slug );
-		} );
+				expect( navigate ).toHaveBeenCalledWith( STEPS.EDUCATION_STUDENT_VALIDATION.slug );
+			}
+		);
 
 		it( 'does not redirect on the validation step itself', () => {
 			( dispatch( ONBOARD_STORE ) as OnboardActions ).resetOnboardStore();

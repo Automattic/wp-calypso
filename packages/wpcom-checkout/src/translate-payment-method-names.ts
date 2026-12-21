@@ -49,6 +49,8 @@ export function translateWpcomPaymentMethodToCheckoutPaymentMethod(
 			return 'stripe-blik';
 		case 'WPCOM_Billing_Stripe_Wallet':
 			return 'stripe-wallet';
+		case 'WPCOM_Billing_Stripe_Gopay':
+			return 'stripe-gopay';
 		default:
 			throw new Error( `Unknown payment method '${ paymentMethod }'` );
 	}
@@ -105,6 +107,8 @@ export function translateCheckoutPaymentMethodToWpcomPaymentMethod(
 			return 'WPCOM_Billing_Stripe_Blik';
 		case 'stripe-wallet':
 			return 'WPCOM_Billing_Stripe_Wallet';
+		case 'stripe-gopay':
+			return 'WPCOM_Billing_Stripe_Gopay';
 	}
 	return null;
 }
@@ -129,6 +133,7 @@ export function readWPCOMPaymentMethodClass( slug: string ): WPCOMPaymentMethod 
 		case 'WPCOM_Billing_Stripe_Upi':
 		case 'WPCOM_Billing_Stripe_Blik':
 		case 'WPCOM_Billing_Stripe_Wallet':
+		case 'WPCOM_Billing_Stripe_Gopay':
 			return slug;
 	}
 	return null;
@@ -165,6 +170,7 @@ export function readCheckoutPaymentMethodSlug( slug: string ): CheckoutPaymentMe
 		case 'stripe-upi':
 		case 'stripe-blik':
 		case 'stripe-wallet':
+		case 'stripe-gopay':
 			return slug;
 		case 'apple-pay':
 		case 'google-pay':
@@ -205,6 +211,7 @@ export function isRedirectPaymentMethod( slug: CheckoutPaymentMethodSlug ): bool
 		'p24',
 		'stripe-blik',
 		'stripe-upi',
+		'stripe-gopay',
 		'wechat',
 	];
 	return redirectPaymentMethods.includes( slug );

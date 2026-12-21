@@ -5,3 +5,16 @@
 	height: 100vh;
 	height: 100dvh;
 }
+
+.site-spec-example-run {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.site-spec-example-run__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+	margin-top: 8px;
+}

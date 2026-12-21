@@ -1,11 +1,7 @@
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-	Icon,
-	Spinner,
-} from '@wordpress/components';
+import { Icon, Spinner } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { border, published } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { Text } from '../../../../components/text';
 import useLoadingSteps from '../../hooks/use-loading-steps';
 
@@ -70,13 +66,13 @@ export default function ReportLoading( {
 	};
 
 	return (
-		<VStack justify="flex-start">
+		<Stack direction="column" gap="sm" justify="flex-start">
 			{ steps.map( ( heading, index ) => (
-				<HStack justify="flex-start" key={ index } spacing={ 1 }>
+				<Stack gap="xs" align="center" justify="flex-start" key={ index }>
 					{ getIcon( index, step ) }
 					<Text>{ heading }</Text>
-				</HStack>
+				</Stack>
 			) ) }
-		</VStack>
+		</Stack>
 	);
 }

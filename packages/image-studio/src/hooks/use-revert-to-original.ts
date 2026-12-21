@@ -45,9 +45,13 @@ export function useRevertToOriginal( {
 	// Ref to keep originalAttachmentId fresh for callbacks (avoids stale closure issues)
 	const originalAttachmentIdRef = useRef< number | null >( null );
 
-	const { updateImageStudioCanvas, resetCanvasHistory, setCanvasMetadata, addNotice } = useDispatch(
-		imageStudioStore
-	) as ImageStudioActions;
+	const {
+		updateImageStudioCanvas,
+		resetCanvasHistory,
+		setCanvasMetadata,
+		addNotice,
+		setImageStudioAiProcessing,
+	} = useDispatch( imageStudioStore ) as ImageStudioActions;
 
 	// Ref to keep addNotice stable for callbacks (avoids unnecessary re-renders)
 	const addNoticeRef = useRef( addNotice );
@@ -101,6 +105,8 @@ export function useRevertToOriginal( {
 			return;
 		}
 
+		// Blocks rotate, flip and file navigation, which would race the draft cleanup below.
+		setImageStudioAiProcessing( { source: 'revert', value: true } );
 		try {
 			// Fetch URL from WordPress attachment record (not the store's originalImageUrl
 			// which gets updated after annotations)
@@ -144,8 +150,15 @@ export function useRevertToOriginal( {
 			);
 		} finally {
 			isRevertingRef.current = false;
+			setImageStudioAiProcessing( { source: 'revert', value: false } );
 		}
-	}, [ deleteDraftsExcept, updateImageStudioCanvas, resetCanvasHistory, setCanvasMetadata ] );
+	}, [
+		deleteDraftsExcept,
+		updateImageStudioCanvas,
+		resetCanvasHistory,
+		setCanvasMetadata,
+		setImageStudioAiProcessing,
+	] );
 
 	return {
 		handleRevertToOriginal,

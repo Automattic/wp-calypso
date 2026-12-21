@@ -8,7 +8,6 @@ import { useQuery } from '@tanstack/react-query';
 import { Page } from '@wordpress/admin-ui';
 import isEqual from 'fast-deep-equal/es6';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component, Fragment, createRef } from 'react';
 import { connect, useSelector } from 'react-redux';
 import TimeMismatchWarning from 'calypso/blocks/time-mismatch-warning';
@@ -90,44 +89,6 @@ import './style.scss';
 const PAGE_SIZE = 20;
 
 class ActivityLog extends Component {
-	static propTypes = {
-		restoreProgress: PropTypes.shape( {
-			errorCode: PropTypes.string.isRequired,
-			failureReason: PropTypes.string.isRequired,
-			message: PropTypes.string.isRequired,
-			percent: PropTypes.number.isRequired,
-			restoreId: PropTypes.number,
-			status: PropTypes.oneOf( [
-				'finished',
-				'queued',
-				'running',
-
-				// These are other VP restore statuses.
-				// We should _never_ see them for Activity Log rewinds
-				// 'aborted',
-				// 'fail',
-				// 'success',
-				// 'success-with-errors',
-			] ).isRequired,
-			rewindId: PropTypes.string.isRequired,
-		} ),
-		backupProgress: PropTypes.object,
-		changePeriod: PropTypes.func,
-		requestedRestoreId: PropTypes.string,
-		rewindRequestDismiss: PropTypes.func.isRequired,
-		rewindRestore: PropTypes.func.isRequired,
-		createBackup: PropTypes.func.isRequired,
-		siteId: PropTypes.number,
-		siteTitle: PropTypes.string,
-		slug: PropTypes.string,
-
-		// localize
-		moment: PropTypes.func.isRequired,
-		translate: PropTypes.func.isRequired,
-		isMultisite: PropTypes.bool,
-		hideRewindProgress: PropTypes.bool,
-	};
-
 	state = {
 		initialFilterBarY: 0,
 		masterBarHeight: 0,
@@ -601,9 +562,9 @@ class ActivityLog extends Component {
 		const { context, rewindState } = this.props;
 
 		const rewindNoThanks = context?.query?.[ 'rewind-redirect' ] ?? '';
-		const rewindIsNotReady =
-			[ 'uninitialized', 'awaitingCredentials' ].includes( rewindState.state ) ||
-			'vp_can_transfer' === rewindState.reason;
+		const rewindIsNotReady = [ 'uninitialized', 'awaitingCredentials' ].includes(
+			rewindState.state
+		);
 
 		return (
 			<Main fullWidthLayout>

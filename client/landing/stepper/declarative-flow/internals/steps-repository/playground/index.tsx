@@ -1,4 +1,5 @@
 import config from '@automattic/calypso-config';
+import { browserLocation } from '@automattic/calypso-url';
 import { ONBOARDING_FLOW, Step } from '@automattic/onboarding';
 import { Button } from '@wordpress/components';
 import { close } from '@wordpress/icons';
@@ -185,7 +186,7 @@ export const PlaygroundStep: StepType = ( { navigation, flow, stepName } ) => {
 
 		recordLeaveModalEvent( 'calypso_playground_leave_modal_continue', activeModal );
 		setIsBusy( true );
-		navigateAfterTracksFlush( () => window.location.assign( WOO_START_HOSTS_URL ) );
+		navigateAfterTracksFlush( () => browserLocation.assign( WOO_START_HOSTS_URL ) );
 	};
 
 	usePlaygroundWebMcp( {

@@ -19,15 +19,17 @@ import { useCheckoutMigrationIntroductoryOfferSticker } from 'calypso/data/site-
 import { recordAddEvent } from 'calypso/lib/analytics/cart';
 import PageViewTracker from 'calypso/lib/analytics/page-view-tracker';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
+import { isWcMobileApp } from 'calypso/lib/mobile-app';
 import useSiteDomains from 'calypso/my-sites/checkout/src/hooks/use-site-domains';
-import { useDispatch } from 'calypso/state';
-import { errorNotice, infoNotice } from 'calypso/state/notices/actions';
 import useActOnceOnStrings from '../hooks/use-act-once-on-strings';
 import useAddProductsFromUrl from '../hooks/use-add-products-from-url';
 import useCheckoutFlowTrackKey from '../hooks/use-checkout-flow-track-key';
 import {
 	CheckoutHostProvider,
 	type CheckoutReturnUrls,
+	type CheckoutLeaveRequest,
+	type CheckoutQuantityChange,
+	type CheckoutNotices,
 	type CheckoutSignupFlow,
 } from '../hooks/use-checkout-host';
 import { isJetpackNotAtomicSite, useCheckoutSite } from '../hooks/use-checkout-site';
@@ -46,33 +48,63 @@ import useRecordCheckoutLoaded from '../hooks/use-record-checkout-loaded';
 import useRemoveFromCartAndRedirect from '../hooks/use-remove-from-cart-and-redirect';
 import { useStoredPaymentMethods } from '../hooks/use-stored-payment-methods';
 import { logStashLoadErrorEvent, logStashEvent, convertErrorToString } from '../lib/analytics';
+import { getApplePayFlowProps } from '../lib/apple-pay-flow';
 import blikProcessor from '../lib/blik-processor';
 import {
 	recaptchaClientIdStore,
 	resolvedRenewalDataStore,
 	useContactDetails,
+	useWpcomGiftDetails,
+	wpcomGiftDetailsStore,
 } from '../lib/checkout-stores';
+import { forgetClaimedPreview, rememberClaimedPreview } from '../lib/claimed-preview';
 import existingCardProcessor from '../lib/existing-card-processor';
 import existingPayPalPPCPProcessor from '../lib/existing-paypal-ppcp-processor';
 import freePurchaseProcessor from '../lib/free-purchase-processor';
 import genericRedirectProcessor from '../lib/generic-redirect-processor';
+import { getCheckoutSiteSlug } from '../lib/get-checkout-site-slug';
 import { getSitelessCheckoutTypeFromCart } from '../lib/get-siteless-checkout-type-from-cart';
-import { isWpcomSitelessCheckoutType } from '../lib/is-wpcom-siteless-checkout-type';
 import multiPartnerCardProcessor from '../lib/multi-partner-card-processor';
 import { payPalJsProcessor } from '../lib/paypal-js-processor';
 import { pixAutomaticoProcessor } from '../lib/pix-automatico-processor';
 import { pixProcessor } from '../lib/pix-processor';
+import {
+	forgetSignupPurchase,
+	recordSignupRegistration,
+	rememberSignupPurchase,
+} from '../lib/single-page-signup-tracks';
 import stripeWalletProcessor from '../lib/stripe-wallet-processor';
 import { translateResponseCartToWPCOMCart } from '../lib/translate-cart';
 import upiProcessor from '../lib/upi-processor';
 import { useValueStore } from '../lib/value-store';
 import weChatProcessor from '../lib/we-chat-processor';
 import webPayProcessor from '../lib/web-pay-processor';
+import {
+	addWpcomGiftDetailsToCart,
+	restoreWpcomGiftDetailsAfterLogin,
+} from '../lib/wpcom-gift-details';
 import { CheckoutLoadingPlaceholder } from './checkout-loading-placeholder';
 import CheckoutMainContent from './checkout-main-content';
+import {
+	CheckoutRedesignIdeasContext,
+	getCheckoutRedesignIdeas,
+	getCheckoutRedesignTheme,
+	getRequestedSignupPlan,
+	isRequestedDomainSignup,
+	getSignupSiteParams,
+	isEligibleForCheckoutRedesign,
+	paymentErrorStore,
+	useCheckoutRedesignVariant,
+	useDomainSignupCartMemory,
+	useSignupCartMemory,
+	useMarkSignupCheckout,
+} from './checkout-redesign';
+import { useChosenDomain } from './claim-preview/use-chosen-domain';
+import { usePreviewSite } from './claim-preview/use-preview-site';
 import { OnChangeItemVariant } from './item-variation-picker';
 import JetpackProRedirectModal from './jetpack-pro-redirect-modal';
 import PrePurchaseNotices from './prepurchase-notices';
+import type { CheckoutRedesignPreview } from './checkout-redesign';
 import type { PaymentProcessorOptions } from '../types/payment-processors';
 import type { User } from '@automattic/api-core';
 import type {
@@ -106,11 +138,12 @@ export interface CheckoutMainProps extends CheckoutReturnUrls {
 	isLoggedOutCart?: boolean;
 	isNoSiteCart?: boolean;
 	isGiftPurchase?: boolean;
+	/** Whether this is an agency paying for its own cart (see `useIsAgencyPurchase()`). */
+	isAgencyPurchase?: boolean;
 	sitelessCheckoutType?: SitelessCheckoutType;
 	jetpackSiteSlug?: string;
 	jetpackPurchaseToken?: string;
 	isUserComingFromLoginForm?: boolean;
-	customizedPreviousPath?: string;
 	/** Reports whether the form is SUBMITTING, including payment preparation and transaction processing. */
 	onFormSubmittingChange?: ( isFormSubmitting: boolean ) => void;
 	connectAfterCheckout?: boolean;
@@ -127,6 +160,26 @@ export interface CheckoutMainProps extends CheckoutReturnUrls {
 	signupFlow: CheckoutSignupFlow | null;
 	/** Whether checkout shows Gravatar's branding, for a Gravatar domain purchase. */
 	isGravatarDomain: boolean;
+	/** A checkout redesign arm to preview, as the host read it from its URL (outside production). */
+	checkoutRedesignPreview?: CheckoutRedesignPreview | null;
+	/** A preview site made without an account, to claim before paying. The purchase is for it. */
+	claimPreviewId?: number;
+	/**
+	 * Whether leaving with `step: 'plans'` goes somewhere the buyer can pick another plan
+	 * (see `useCanChangePlan()`). Defaults to `false`.
+	 */
+	canChangePlan?: boolean;
+	/** Takes the buyer wherever they go when they leave without paying (see `useCheckoutLeave()`). */
+	onLeave: ( request: CheckoutLeaveRequest ) => void;
+	/** Logs the buyer out, then sends them to `redirectTo` (see `useCheckoutLogOut()`). */
+	logOut: ( redirectTo: string ) => void;
+	/**
+	 * Called with the product in the cart and its quantity when the cart loads and after each
+	 * change, even if they're the same (see `useCheckoutQuantityChange()`).
+	 */
+	onQuantityChange: ( change: CheckoutQuantityChange ) => void;
+	/** Shows the buyer notices, like payment errors (see `useCheckoutNotices()`). */
+	notices: CheckoutNotices;
 }
 
 export default function CheckoutMain( {
@@ -146,11 +199,13 @@ export default function CheckoutMain( {
 	isLoggedOutCart,
 	isNoSiteCart,
 	isGiftPurchase,
+	isAgencyPurchase,
 	sitelessCheckoutType,
 	jetpackSiteSlug,
 	jetpackPurchaseToken,
 	isUserComingFromLoginForm,
-	customizedPreviousPath,
+	checkoutRedesignPreview = null,
+	claimPreviewId,
 	onFormSubmittingChange,
 	connectAfterCheckout,
 	fromSiteSlug,
@@ -159,8 +214,14 @@ export default function CheckoutMain( {
 	pendingPageOrigin,
 	signupFlow,
 	isGravatarDomain,
+	canChangePlan,
+	onLeave,
+	logOut,
+	onQuantityChange,
+	notices,
 }: CheckoutMainProps ) {
 	const translate = useTranslate();
+	const { previewSite, isLoading: isPreviewSiteLoading } = usePreviewSite( claimPreviewId );
 
 	// A logged-out checkout can create a site along with the account before the
 	// transaction; from then on, the purchase is for that site.
@@ -213,51 +274,81 @@ export default function CheckoutMain( {
 	} )();
 
 	const { stripe, stripeConfiguration, isStripeLoading, stripeLoadingError } = useStripe();
-	const reduxDispatch = useDispatch();
-
-	const updatedSiteSlug = useMemo( () => {
-		if ( sitelessCheckoutType === 'jetpack' ) {
-			return jetpackSiteSlug;
-		}
-
-		// These siteless checkouts have no site, so siteSlug would otherwise fall
-		// back to "no-user".
-		if (
-			sitelessCheckoutType === 'akismet' ||
-			sitelessCheckoutType === 'marketplace' ||
-			sitelessCheckoutType === 'unified' ||
-			isWpcomSitelessCheckoutType( sitelessCheckoutType )
-		) {
-			return undefined;
-		}
-
-		return siteSlug;
-	}, [ jetpackSiteSlug, sitelessCheckoutType, siteSlug ] );
+	const updatedSiteSlug = getCheckoutSiteSlug( {
+		siteSlug,
+		sitelessCheckoutType,
+		jetpackSiteSlug,
+	} );
 
 	const showErrorMessageBriefly = useCallback(
 		( error: TranslateResult ) => {
 			debug( 'error', error );
-			reduxDispatch(
-				errorNotice( error || translate( 'An error occurred during your purchase.' ), {
-					duration: 5000,
-				} )
-			);
+			notices.showNotice( {
+				status: 'error',
+				content: error || translate( 'An error occurred during your purchase.' ),
+				duration: 5000,
+			} );
 		},
-		[ reduxDispatch, translate ]
+		[ notices, translate ]
 	);
 
 	const countriesList = useCountryList();
 
+	const checkoutContext = {
+		isJetpackNotAtomic,
+		isGravatarDomain,
+		isWooMobileApp: isWcMobileApp(),
+		// `flow=coming_from_login` is the sign-in link's way back, not a flow that
+		// sent the buyer: single-page signup carries on after it.
+		signupFlowName: isUserComingFromLoginForm ? null : signupFlow?.name,
+	};
+	const signupRequest = {
+		...checkoutContext,
+		preview: checkoutRedesignPreview,
+		cartKey,
+		sitelessCheckoutType,
+		productAlias: productAliasFromUrl,
+		purchaseId,
+		isGiftPurchase,
+	};
+	const signupPlan = getRequestedSignupPlan( signupRequest );
+	const domainCartMemory = useDomainSignupCartMemory(
+		checkoutRedesignPreview?.variant === 'single_page_signup_domains'
+	);
+	// Someone signed in gets it only with domains handed over in this tab: they
+	// started signed out, then signed in or had their account made here.
+	const domainSignupRequested =
+		isRequestedDomainSignup( signupRequest ) &&
+		( ( ! user && !! isLoggedOutCart ) || !! domainCartMemory.savedCart );
+	const isSignupRequested = !! signupPlan || domainSignupRequested;
+	const isSignupPreview =
+		!! checkoutRedesignPreview &&
+		getCheckoutRedesignIdeas( checkoutRedesignPreview.variant ).isSignup;
+	const preview = isSignupPreview && ! isSignupRequested ? null : checkoutRedesignPreview;
+
+	const planCartMemory = useSignupCartMemory( {
+		isEnabled: !! signupPlan,
+		productAlias: productAliasFromUrl,
+		isUserComingFromLoginForm: !! isUserComingFromLoginForm,
+	} );
+	const { savedCart, rememberCart, forgetCart } = domainSignupRequested
+		? domainCartMemory
+		: planCartMemory;
+	const hasNoDomainsToBuy = domainSignupRequested && ! savedCart;
+	// A signed-out buyer's slug is `no-user`, which the pages after payment would
+	// look up as a site. By then domain signup has made the account, and no site.
+	const postCheckoutSiteSlug = domainSignupRequested ? 'no-site' : updatedSiteSlug;
+
 	const {
-		productsForCart,
+		productsForCart: productsFromUrl,
 		isLoading: areCartProductsPreparing,
 		error: cartProductPrepError,
 		addingRenewals,
 	} = usePrepareProductsForCart( {
 		cartKey,
-		productAliasFromUrl,
+		productAliasFromUrl: signupPlan?.product ?? productAliasFromUrl,
+		skipProducts: domainSignupRequested,
 		purchaseId,
-		siteSlug: updatedSiteSlug,
 		sitelessCheckoutType,
 		isLoggedOutCart,
 		isNoSiteCart,
@@ -267,6 +358,7 @@ export default function CheckoutMain( {
 		aiSessionId: aiSessionIdFromUrl,
 		isGiftPurchase,
 	} );
+	const productsForCart = savedCart?.products ?? productsFromUrl;
 
 	const {
 		applyCoupon,
@@ -296,7 +388,8 @@ export default function CheckoutMain( {
 		isCartPendingUpdate,
 		productsForCart,
 		areCartProductsPreparing,
-		couponCodeFromUrl,
+		couponCodeFromUrl: hasNoDomainsToBuy ? undefined : savedCart?.coupon || couponCodeFromUrl,
+		replaceInitialProducts: domainSignupRequested,
 		applyCoupon,
 		addProductsToCart,
 		addingRenewals,
@@ -319,6 +412,14 @@ export default function CheckoutMain( {
 		resolvedRenewalDataStore.set( { sitelessCheckoutType: resolvedSitelessCheckoutType } );
 		return () => resolvedRenewalDataStore.reset();
 	}, [ isRenewalBySubscriptionId, isInitialCartLoading, resolvedSitelessCheckoutType ] );
+
+	useEffect( () => {
+		if ( isUserComingFromLoginForm ) {
+			restoreWpcomGiftDetailsAfterLogin();
+		}
+	}, [ isUserComingFromLoginForm ] );
+
+	useEffect( () => () => wpcomGiftDetailsStore.reset(), [] );
 
 	const checkoutFlow = useCheckoutFlowTrackKey( {
 		hasJetpackSiteSlug: !! jetpackSiteSlug,
@@ -346,7 +447,7 @@ export default function CheckoutMain( {
 	// post-checkout page decided by `getThankYouUrl` and therefore must be
 	// passed the post-checkout URL before the transaction begins.
 	const getThankYouUrlBase = useGetThankYouUrl( {
-		siteSlug: updatedSiteSlug,
+		siteSlug: postCheckoutSiteSlug,
 		siteId,
 		redirectTo,
 		purchaseId,
@@ -407,12 +508,11 @@ export default function CheckoutMain( {
 		cartProductPrepError,
 	].filter( isValueTruthy );
 	useActOnceOnStrings( errorsToDisplay, () => {
-		reduxDispatch(
-			errorNotice(
-				errorsToDisplay.map( ( message ) => <p key={ message }>{ message }</p> ),
-				{ id: 'checkout-cart-error' }
-			)
-		);
+		notices.showNotice( {
+			id: 'checkout-cart-error',
+			status: 'error',
+			content: errorsToDisplay.map( ( message ) => <p key={ message }>{ message }</p> ),
+		} );
 	} );
 
 	const responseCartErrors = responseCart.messages?.errors ?? [];
@@ -430,14 +530,21 @@ export default function CheckoutMain( {
 		[ ...responseCartErrors, cartLoadingError, cartProductPrepError ].filter( isValueTruthy )
 			.length > 0;
 
+	// Leaving single-page signup, by Back or by emptying the cart, goes to the
+	// pricing page. Set from the address, not the arm, which an empty cart ends.
+	useMarkSignupCheckout( !! signupPlan, previewSite?.url );
+	const previewDomain = useChosenDomain( responseCart.products );
+	const leaveAfterRemovingProduct = useCallback(
+		( request: CheckoutLeaveRequest ) => {
+			if ( domainSignupRequested ) {
+				forgetCart();
+			}
+			onLeave( request );
+		},
+		[ domainSignupRequested, forgetCart, onLeave ]
+	);
 	const { isRemovingProductFromCart, removeProductFromCartAndMaybeRedirect } =
-		useRemoveFromCartAndRedirect(
-			cartKey,
-			updatedSiteSlug,
-			createUserAndSiteBeforeTransaction,
-			sitelessCheckoutType,
-			customizedPreviousPath
-		);
+		useRemoveFromCartAndRedirect( cartKey, leaveAfterRemovingProduct );
 
 	const isForBusiness = responseCart?.tax?.location?.is_for_business ?? false;
 
@@ -465,6 +572,47 @@ export default function CheckoutMain( {
 		} );
 	} );
 
+	const checkoutRedesign = useCheckoutRedesignVariant( {
+		// Jetpack eligibility comes from the site, which loads separately.
+		isEligibilityLoading: isInitialCartLoading || isSiteLoading,
+		preview,
+		// An empty cart shows the empty cart page, not an arm.
+		isEligible:
+			responseCart.products.length > 0 &&
+			isEligibleForCheckoutRedesign( {
+				responseCart,
+				sitelessCheckoutType: resolvedSitelessCheckoutType,
+				...checkoutContext,
+				includeGiftsAndRenewals: !! preview?.includeGiftsAndRenewals,
+				previewVariant: preview?.variant,
+			} ),
+	} );
+	const checkoutRedesignVariant = checkoutRedesign.variant;
+	const { isSignup, isDomainSignup, shouldHideCardholderName } =
+		getCheckoutRedesignIdeas( checkoutRedesignVariant );
+	// The arm waits for the cart. Until then a signup address already gets
+	// signup's loading screen; if the cart turns out not to fit, control takes over.
+	const shownVariant =
+		isSignupRequested && preview && checkoutRedesign.source === 'pending'
+			? preview.variant
+			: checkoutRedesignVariant;
+	// With nothing handed over, the cart can only hold domains from before.
+	const canSaveCart =
+		isSignup &&
+		! hasNoDomainsToBuy &&
+		! isInitialCartLoading &&
+		! isLoadingCart &&
+		! isCartPendingUpdate &&
+		! cartLoadingError;
+	useEffect( () => {
+		if ( canSaveCart ) {
+			rememberCart( responseCart );
+		}
+	}, [ canSaveCart, rememberCart, responseCart ] );
+
+	// A failed payment belongs to this visit: opening checkout again starts clean.
+	useEffect( () => () => paymentErrorStore.set( null ), [] );
+
 	const currentTaxCountryCode = responseCart.tax.location.country_code;
 
 	const paymentMethodObjects = useCreatePaymentMethods( {
@@ -476,6 +624,7 @@ export default function CheckoutMain( {
 		stripeConfiguration,
 		stripe,
 		storedCards,
+		shouldHideCardholderName,
 	} );
 	debug( 'created payment method objects', paymentMethodObjects );
 
@@ -489,6 +638,7 @@ export default function CheckoutMain( {
 		( allowedPaymentMethods.includes( 'card' ) && isLoadingStoredCards );
 
 	const contactDetails = useContactDetails();
+	const wpcomGiftDetails = useWpcomGiftDetails();
 	const recaptchaClientId = useValueStore( recaptchaClientIdStore );
 
 	const paymentMethods = arePaymentMethodsLoading
@@ -550,18 +700,27 @@ export default function CheckoutMain( {
 	);
 	const includeDomainDetails = contactDetailsType === 'domain';
 	const includeGSuiteDetails = contactDetailsType === 'gsuite';
+
 	const dataForProcessor: PaymentProcessorOptions = useMemo(
 		() => ( {
 			contactDetails,
 			createUserAndSiteBeforeTransaction,
+			claimPreviewId,
 			getThankYouUrl,
 			includeDomainDetails,
 			includeGSuiteDetails,
-			reduxDispatch,
-			responseCart,
-			siteId: updatedSiteId,
+			responseCart: addWpcomGiftDetailsToCart( responseCart, wpcomGiftDetails ),
+			// A preview to claim is the site. Otherwise, the logged-out cart never
+			// learns the ID of a site this checkout created, so without it a retry
+			// after a decline would create another.
+			siteId: claimPreviewId ?? ( isSignup ? createdSiteId : undefined ) ?? updatedSiteId,
 			onSiteCreated: setCreatedSiteId,
-			siteSlug: updatedSiteSlug,
+			...( isSignup && {
+				shouldCreateSite: ! isDomainSignup,
+				defaultSiteParams: getSignupSiteParams( String( translate( 'My Site' ) ) ),
+				onAccountCreated: ( account ) => recordSignupRegistration( { ...account, isDomainSignup } ),
+			} ),
+			siteSlug: postCheckoutSiteSlug,
 			stripeConfiguration,
 			stripe,
 			recaptchaClientId,
@@ -574,15 +733,20 @@ export default function CheckoutMain( {
 		[
 			contactDetails,
 			createUserAndSiteBeforeTransaction,
+			claimPreviewId,
 			getThankYouUrl,
 			includeDomainDetails,
 			includeGSuiteDetails,
-			reduxDispatch,
 			responseCart,
+			wpcomGiftDetails,
+			isSignup,
+			isDomainSignup,
+			createdSiteId,
+			translate,
 			updatedSiteId,
 			stripe,
 			stripeConfiguration,
-			updatedSiteSlug,
+			postCheckoutSiteSlug,
 			recaptchaClientId,
 			fromSiteSlug,
 			isJetpackNotAtomic,
@@ -623,6 +787,8 @@ export default function CheckoutMain( {
 				genericRedirectProcessor( 'eps', transactionData, dataForProcessor ),
 			'stripe-upi': ( transactionData: unknown ) =>
 				upiProcessor( transactionData, dataForProcessor, translate ),
+			'stripe-gopay': ( transactionData: unknown ) =>
+				genericRedirectProcessor( 'stripe-gopay', transactionData, dataForProcessor ),
 			'stripe-blik': ( transactionData: unknown ) =>
 				blikProcessor( transactionData, dataForProcessor, translate ),
 			'stripe-wallet': ( transactionData: unknown ) =>
@@ -712,7 +878,8 @@ export default function CheckoutMain( {
 			isLoading: responseCart.products.length < 1,
 		},
 		{ name: translate( 'Loading countries list' ), isLoading: countriesList.length < 1 },
-		{ name: translate( 'Loading Site' ), isLoading: isSiteLoading },
+		{ name: translate( 'Loading Site' ), isLoading: isSiteLoading || isPreviewSiteLoading },
+		{ name: translate( 'Loading checkout' ), isLoading: checkoutRedesign.isLoading },
 	];
 
 	if ( shouldSetMigrationSticker ) {
@@ -737,7 +904,18 @@ export default function CheckoutMain( {
 		storedCards,
 		productAliasFromUrl,
 		checkoutFlow,
+		checkoutVariant: isSignup ? checkoutRedesignVariant : undefined,
 	} );
+
+	// A signup payment left unfinished, like at PayPal, isn't this checkout's.
+	useEffect( () => {
+		if ( ! isCheckoutPageLoading && ! isSignup ) {
+			forgetSignupPurchase();
+		}
+		if ( ! isCheckoutPageLoading && ! previewSite ) {
+			forgetClaimedPreview();
+		}
+	}, [ isCheckoutPageLoading, isSignup, previewSite ] );
 
 	const onPageLoadError: CheckoutPageErrorCallback = useCallback(
 		( errorType, error, errorData ) => {
@@ -780,7 +958,7 @@ export default function CheckoutMain( {
 		purchaseId,
 		feature,
 		isComingFromUpsell,
-		siteSlug: updatedSiteSlug,
+		siteSlug: postCheckoutSiteSlug,
 		sitelessCheckoutType,
 		connectAfterCheckout,
 		adminUrl,
@@ -803,7 +981,10 @@ export default function CheckoutMain( {
 		const legacyPaymentMethodSlug = translateCheckoutPaymentMethodToTracksPaymentMethod(
 			rawPaymentMethodSlug as CheckoutPaymentMethodSlug
 		);
-		recordTracksEvent( 'calypso_checkout_switch_to_' + legacyPaymentMethodSlug );
+		recordTracksEvent(
+			'calypso_checkout_switch_to_' + legacyPaymentMethodSlug,
+			getApplePayFlowProps( rawPaymentMethodSlug )
+		);
 	}, [] );
 
 	// IMPORTANT NOTE: This will not be called for redirect payment methods like
@@ -813,13 +994,27 @@ export default function CheckoutMain( {
 	// DO NOT PUT POST-CHECKOUT BEHAVIOR IN HERE! IT'S NOT WHAT YOU THINK!
 	const handlePaymentSubmitted = useCallback(
 		( args: PaymentEventCallbackArguments ) => {
+			if ( isSignup ) {
+				forgetCart();
+				rememberSignupPurchase( { isNewUser: createUserAndSiteBeforeTransaction, isDomainSignup } );
+			}
+			if ( previewSite ) {
+				rememberClaimedPreview( previewSite.blogId );
+			}
 			onPaymentSubmittedAndProcessing?.( args );
 			recordTracksEvent( 'calypso_checkout_composite_step_complete', {
 				step: 2,
 				step_name: 'payment-method-step',
 			} );
 		},
-		[ onPaymentSubmittedAndProcessing ]
+		[
+			previewSite,
+			isSignup,
+			isDomainSignup,
+			forgetCart,
+			createUserAndSiteBeforeTransaction,
+			onPaymentSubmittedAndProcessing,
+		]
 	);
 
 	const handlePaymentError = useCallback(
@@ -836,7 +1031,15 @@ export default function CheckoutMain( {
 				translate( 'An error occurred during your purchase.' )
 			);
 
-			reduxDispatch( errorNotice( errorNoticeText, { id: 'checkout-payment-error' } ) );
+			if ( getCheckoutRedesignIdeas( checkoutRedesignVariant ).hasPaymentErrorRecovery ) {
+				paymentErrorStore.set( { message: transactionError, paymentMethodId } );
+			} else {
+				notices.showNotice( {
+					id: 'checkout-payment-error',
+					status: 'error',
+					content: errorNoticeText,
+				} );
+			}
 
 			recordTracksEvent( 'calypso_checkout_payment_error', {
 				error_code: null,
@@ -852,12 +1055,28 @@ export default function CheckoutMain( {
 				error_message: String( transactionError ),
 			} );
 		},
-		[ reduxDispatch, translate ]
+		[ notices, translate, checkoutRedesignVariant ]
 	);
 
 	const handlePaymentRedirect = useCallback( () => {
-		reduxDispatch( infoNotice( translate( 'Redirecting to payment partner…' ) ) );
-	}, [ reduxDispatch, translate ] );
+		if ( isSignup ) {
+			rememberSignupPurchase( { isNewUser: createUserAndSiteBeforeTransaction, isDomainSignup } );
+		}
+		if ( previewSite ) {
+			rememberClaimedPreview( previewSite.blogId );
+		}
+		notices.showNotice( {
+			status: 'info',
+			content: translate( 'Redirecting to payment partner…' ),
+		} );
+	}, [
+		isSignup,
+		isDomainSignup,
+		previewSite,
+		createUserAndSiteBeforeTransaction,
+		notices,
+		translate,
+	] );
 
 	const initiallySelectedPaymentMethodId = getInitiallySelectedPaymentMethodId(
 		responseCart,
@@ -881,9 +1100,15 @@ export default function CheckoutMain( {
 			user={ user }
 			sitelessCheckoutType={ sitelessCheckoutType }
 			isGiftPurchase={ isGiftPurchase }
+			isAgencyPurchase={ isAgencyPurchase }
 			getCheckoutUrl={ getCheckoutUrl }
 			pendingPageOrigin={ pendingPageOrigin }
 			signupFlow={ signupFlow }
+			canChangePlan={ canChangePlan }
+			onLeave={ onLeave }
+			logOut={ logOut }
+			onQuantityChange={ onQuantityChange }
+			notices={ notices }
 		>
 			<Step.StepContainerV2Provider value={ stepContainerV2Context }>
 				{ /* Waits for the cart when the path depends on it: a later path change records a second view. */ }
@@ -909,39 +1134,46 @@ export default function CheckoutMain( {
 						paymentProcessors={ paymentProcessors }
 						isLoading={ isCheckoutPageLoading }
 						isValidating={ isCartPendingUpdate }
-						theme={ theme }
+						theme={ shownVariant === 'control' ? theme : getCheckoutRedesignTheme( theme ) }
 						selectFirstAvailablePaymentMethod
 						initiallySelectedPaymentMethodId={ initiallySelectedPaymentMethodId }
 					>
-						<CheckoutMainContent
-							loadingHeader={
-								<CheckoutLoadingPlaceholder
-									checkoutLoadingConditions={ checkoutLoadingConditions }
-								/>
-							}
-							onStepChanged={ handleStepChanged }
-							onFormSubmittingChange={ onFormSubmittingChange }
-							customizedPreviousPath={ customizedPreviousPath }
-							isRemovingProductFromCart={ isRemovingProductFromCart }
-							areThereErrors={ areThereErrors }
-							isWrongAccountRenewal={ isWrongAccountRenewal }
-							isNonRenewableDomain={ isNonRenewableDomain }
-							isInitialCartLoading={ isInitialCartLoading }
-							addItemToCart={ addItemAndLog }
-							changeSelection={ changeSelection }
-							countriesList={ countriesList }
-							createUserAndSiteBeforeTransaction={ createUserAndSiteBeforeTransaction }
-							infoMessage={ <PrePurchaseNotices /> }
-							isLoggedOutCart={ !! isLoggedOutCart }
-							onPageLoadError={ onPageLoadError }
-							paymentMethods={ paymentMethods }
-							areStoredCardsFiltered={ areStoredCardsFiltered }
-							isBusinessCardsFilterEmpty={ isBusinessCardsFilterEmpty }
-							removeProductFromCart={ removeProductFromCartAndMaybeRedirect }
-							showErrorMessageBriefly={ showErrorMessageBriefly }
-							siteId={ updatedSiteId }
-							siteUrl={ updatedSiteSlug }
-						/>
+						<CheckoutRedesignIdeasContext.Provider
+							value={ getCheckoutRedesignIdeas( shownVariant ) }
+						>
+							<CheckoutMainContent
+								loadingHeader={
+									<CheckoutLoadingPlaceholder
+										checkoutLoadingConditions={ checkoutLoadingConditions }
+									/>
+								}
+								onStepChanged={ handleStepChanged }
+								onFormSubmittingChange={ onFormSubmittingChange }
+								isRemovingProductFromCart={ isRemovingProductFromCart }
+								areThereErrors={ areThereErrors }
+								isWrongAccountRenewal={ isWrongAccountRenewal }
+								isNonRenewableDomain={ isNonRenewableDomain }
+								isInitialCartLoading={ isInitialCartLoading }
+								hasNoDomainsToBuy={ hasNoDomainsToBuy }
+								checkoutRedesignVariant={ shownVariant }
+								addItemToCart={ addItemAndLog }
+								changeSelection={ changeSelection }
+								countriesList={ countriesList }
+								createUserAndSiteBeforeTransaction={ createUserAndSiteBeforeTransaction }
+								infoMessage={ <PrePurchaseNotices /> }
+								isLoggedOutCart={ !! isLoggedOutCart }
+								onPageLoadError={ onPageLoadError }
+								paymentMethods={ paymentMethods }
+								areStoredCardsFiltered={ areStoredCardsFiltered }
+								isBusinessCardsFilterEmpty={ isBusinessCardsFilterEmpty }
+								removeProductFromCart={ removeProductFromCartAndMaybeRedirect }
+								showErrorMessageBriefly={ showErrorMessageBriefly }
+								siteId={ updatedSiteId }
+								siteUrl={ updatedSiteSlug }
+								previewSite={ previewSite }
+								previewDomain={ previewDomain }
+							/>
+						</CheckoutRedesignIdeasContext.Provider>
 						{
 							// Redirect modal is displayed mainly to all the agency partners who are purchasing Jetpack plans
 							<JetpackProRedirectModal

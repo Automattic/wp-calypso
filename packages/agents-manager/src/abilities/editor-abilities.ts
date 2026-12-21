@@ -21,6 +21,7 @@ import { editEntityRecordAbility } from './edit-entity-record';
 import { editorNavigateAbility } from './editor-navigate';
 import { getBlockTreeAbility } from './get-block-tree';
 import { getEditorStateAbility } from './get-editor-state';
+import { getGlobalStylesAbility } from './get-global-styles';
 import { openHelpCenterAbility } from './open-help-center';
 import { openPageAbility } from './open-page';
 import { restoreCheckpointAbility } from './restore-checkpoint';
@@ -48,6 +49,7 @@ export const EDITOR_ABILITIES: Ability[] = [
 	streamPageDesignAbility,
 	getBlockTreeAbility,
 	getEditorStateAbility,
+	getGlobalStylesAbility,
 	showTemplateAbility,
 ];
 

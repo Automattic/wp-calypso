@@ -95,6 +95,7 @@ export function ChatFooter( {
 						icon={ notice.icon }
 						message={ notice.message }
 						action={ notice.action }
+						secondaryAction={ notice.secondaryAction }
 						dismissible={ notice.dismissible }
 						onDismiss={ notice.onDismiss }
 						status={ notice.status }

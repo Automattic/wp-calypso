@@ -2,13 +2,13 @@
  * @vitest-environment jsdom
  */
 
-import { queryClient, siteAbilitiesQuery, userSettingsQuery } from '@automattic/api-queries';
+import { siteAbilitiesQuery, userSettingsQuery } from '@automattic/api-queries';
 import '@testing-library/jest-dom';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
-import { render } from '../../../../../test-utils';
+import { render, queryClient } from '../../../../../test-utils';
 import RemoteAbilitiesSection from '../index';
 import type { Site, SiteAbility, UserSettings } from '@automattic/api-core';
 
@@ -94,12 +94,15 @@ function mockCatalogFailure( activeSite: Site ) {
 }
 
 function mockRemoteGroupsSave( activeSite: Site, expectedGroups: Record< string, boolean > ) {
+	// Saving loads the catalog again.
+	nock( 'https://public-api.wordpress.com' )
+		.get( `/rest/v1.1/jetpack-blogs/${ activeSite.ID }/rest-api/` )
+		.query( true )
+		.reply( 200, { data: catalog } );
+
 	return nock( 'https://public-api.wordpress.com' )
-		.post( '/rest/v1.1/me/settings', ( body ) => {
-			expect( body.mcp_abilities.sites ).toHaveLength( 1 );
-			expect( body.mcp_abilities.sites[ 0 ].blog_id ).toBe( activeSite.ID );
-			expect( body.mcp_abilities.sites[ 0 ].remote_groups ).toEqual( expectedGroups );
-			return true;
+		.post( '/rest/v1.1/me/settings', {
+			mcp_abilities: { sites: [ { blog_id: activeSite.ID, remote_groups: expectedGroups } ] },
 		} )
 		.reply( 200, {
 			mcp_abilities: {
@@ -133,7 +136,6 @@ function getPluginExpander( plugin: string ) {
 
 beforeEach( () => {
 	window.location.hash = '';
-	queryClient.clear();
 	queryClient.setDefaultOptions( {
 		queries: {
 			retry: false,
@@ -145,6 +147,11 @@ beforeEach( () => {
 			retry: false,
 		},
 	} );
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/rest/v1.2/read/teams' )
+		.query( true )
+		.reply( 200, { number: 0, teams: [] } );
 } );
 
 describe( '<RemoteAbilitiesSection>', () => {
@@ -216,6 +223,7 @@ describe( '<RemoteAbilitiesSection>', () => {
 	} );
 
 	test( 'saved ability-level keys fold into their namespace card instead of creating new cards', () => {
+		mockCatalogFailure( JETPACK_SITE );
 		seed( {
 			remoteGroups: {
 				'write:akismet/check-comment': true,

@@ -1103,15 +1103,12 @@ describe( 'atmosphere fetchers', () => {
 
 		it( 'forwards interaction_settings on the request body when provided', async () => {
 			const scope = nock( BASE )
-				.post( '/wpcom/v2/reader/atmosphere/connections/42/posts', ( body ) => {
-					expect( body ).toMatchObject( {
-						text: 'Hello',
-						interaction_settings: {
-							reply_allow: { kind: 'combo', following: true },
-							allow_quotes: false,
-						},
-					} );
-					return true;
+				.post( '/wpcom/v2/reader/atmosphere/connections/42/posts', {
+					text: 'Hello',
+					interaction_settings: {
+						reply_allow: { kind: 'combo', following: true },
+						allow_quotes: false,
+					},
 				} )
 				.reply( 200, {
 					post: { uri: 'at://did/app.bsky.feed.post/abc', cid: 'bafy', rkey: 'abcde12345xyz' },
@@ -1131,10 +1128,7 @@ describe( 'atmosphere fetchers', () => {
 
 		it( 'omits interaction_settings when caller does not provide it', async () => {
 			const scope = nock( BASE )
-				.post( '/wpcom/v2/reader/atmosphere/connections/42/posts', ( body ) => {
-					expect( body.interaction_settings ).toBeUndefined();
-					return true;
-				} )
+				.post( '/wpcom/v2/reader/atmosphere/connections/42/posts', { text: 'Hello' } )
 				.reply( 200, {
 					post: { uri: 'at://did/app.bsky.feed.post/abc', cid: 'bafy', rkey: 'abcde12345xyz' },
 				} );
