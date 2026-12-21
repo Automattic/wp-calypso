@@ -122,7 +122,7 @@ failing to do so, will make your package work correctly in the dev build but tre
 
 If your package requires compilation, the `package.json` `build` script should compile the package:
 
-- If it contains code that needs to be compiled, use `tsc --build ./tsconfig.json ./tsconfig-cjs.json`, which compiles `src/` to `dist/esm` (ECMAScript Modules) and `dist/cjs` (CommonJS). Copy both config files from a similar package: `packages/viewport` for TypeScript, `packages/popup-monitor` for JavaScript. Also, add `@automattic/calypso-typescript-config`, `@typescript/native` and `typescript` to `devDependencies`.
+- If it contains code that needs to be compiled, use `tsc --build ./tsconfig.json ./tsconfig-cjs.json`, which compiles `src/` to `dist/esm` (ECMAScript Modules) and `dist/cjs` (CommonJS). Copy both config files from a similar package: `packages/viewport` for TypeScript, `packages/popup-monitor` for JavaScript. Also, add `@automattic/calypso-typescript-config`, `@typescript/native` and `typescript` to `devDependencies`. TypeScript packages also need `tslib` in `dependencies` if their compiled files import it.
 - If it contains [assets](https://github.com/Automattic/wp-calypso/blob/d709f0e79ba29f2feb35690d275087179b18f632/packages/calypso-build/bin/copy-assets.js#L17-L25) (eg `.scss`) then append `&& copy-assets` to the `build` script and add `@automattic/calypso-build` to `devDependencies`.
 
 `package.json` is linted using ESLint. Run `yarn eslint packages/*/package.json apps/*/package.json` to validate them.
