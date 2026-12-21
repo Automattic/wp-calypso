@@ -39,7 +39,7 @@
 		"catch-js-errors": true,
 		"checkout/apple-pay-all-browsers": true,
 		"checkout/claim-preview": false,
-		"checkout/redesign-2026": false,
+		"checkout/redesign-2026": true,
 		"checkout/redesign-2026-qa": false,
 		"checkout/single-page-signup": true,
 		"checkout/single-page-signup-domains": true,
