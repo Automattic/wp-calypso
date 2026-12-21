@@ -16,6 +16,8 @@ export interface SelectItem< T > {
 	actionText: TranslateResult | null;
 	hidden?: boolean;
 	disabled?: boolean;
+	// Shown under the description of a disabled item, and read as the button's description.
+	disabledReason?: TranslateResult;
 	isPrimary?: boolean;
 	allItemClickable?: boolean;
 	'aria-label'?: string;
@@ -43,6 +45,7 @@ function SelectItems< T >( { className, items, onSelect, preventWidows }: Props<
 					value,
 					allItemClickable,
 					disabled,
+					disabledReason,
 					'aria-label': ariaLabel,
 				} ) => (
 					<div key={ key } className={ clsx( 'select-items__item', { 'is-disabled': disabled } ) }>
@@ -66,6 +69,7 @@ function SelectItems< T >( { className, items, onSelect, preventWidows }: Props<
 								</h2>
 								<div className="select-items__item-description">
 									{ preventWidows( description ) }
+									{ disabled && disabledReason && <p>{ preventWidows( disabledReason ) }</p> }
 								</div>
 							</div>
 							{ actionText && (
@@ -78,6 +82,7 @@ function SelectItems< T >( { className, items, onSelect, preventWidows }: Props<
 									tabIndex={ allItemClickable && ! disabled ? -1 : 0 }
 									disabled={ disabled }
 									accessibleWhenDisabled
+									description={ disabled && disabledReason ? String( disabledReason ) : undefined }
 								>
 									{ actionText }
 								</Button>

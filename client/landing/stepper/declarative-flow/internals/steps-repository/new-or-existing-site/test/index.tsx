@@ -66,14 +66,15 @@ describe( 'NewOrExistingSite in the education flow', () => {
 		const extend = await screen.findByRole( 'button', { name: /Extend my plan/ } );
 		const newSite = screen.getByRole( 'button', { name: /Create a new site/ } );
 
-		expect( newSite ).toHaveAttribute( 'aria-disabled', 'true' );
-		expect( screen.getByRole( 'button', { name: /Select a site/ } ) ).toHaveAttribute(
-			'aria-disabled',
-			'true'
-		);
-		expect(
-			screen.getAllByText( 'You already have a Student plan. Extend it instead.' )
-		).toHaveLength( 2 );
+		const freeSite = screen.getByRole( 'button', { name: /Select a site/ } );
+		const reason = 'You already have a Student plan. Extend it instead.';
+
+		for ( const disabledChoice of [ newSite, freeSite ] ) {
+			expect( disabledChoice ).toHaveAttribute( 'aria-disabled', 'true' );
+			// The visible text sits in an aria-hidden block, so the button carries it.
+			expect( disabledChoice ).toHaveAccessibleDescription( reason );
+		}
+		expect( extend ).not.toHaveAccessibleDescription( reason );
 
 		await userEvent.click( newSite );
 		expect( submit ).not.toHaveBeenCalled();

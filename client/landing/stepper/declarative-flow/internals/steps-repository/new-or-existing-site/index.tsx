@@ -186,16 +186,7 @@ const useIntentsWithStudentPlans = (
 
 	return {
 		intents: [
-			...intents.map( ( intent ) => ( {
-				...intent,
-				description: (
-					<>
-						{ intent.description }
-						<p>{ note }</p>
-					</>
-				),
-				disabled: true,
-			} ) ),
+			...intents.map( ( intent ) => ( { ...intent, disabled: true, disabledReason: note } ) ),
 			{
 				key: 'extend-plan',
 				title: translate( 'An existing Student plan' ),
