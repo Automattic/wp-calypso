@@ -76,5 +76,5 @@ Find tools that will help you bring accessibility into your workflow.
 - [VoiceOver for iOS](https://www.apple.com/accessibility/vision/): Built-in screenreader for iOS.
 - [Chrome Vox](http://www.chromevox.com/): A screenreader for ChromeOS.
 - [WCAG 2.0 Cheat Sheet](http://www.w3.org/2009/cheatsheet/#wcag2) A simplified look at WCAG 2.0.
-- [An Alt Text Decision Tree](https://www.w3.org/TR/html-alt-techniques/#tree): A decision tree for deciding when and how to implement alt text in your work on the web. This is a work in progress by the editors of the HTML5 spec, but it's extremely useful in its current form.
+- [An Alt Text Decision Tree](https://www.w3.org/WAI/tutorials/images/decision-tree/): A decision tree for deciding when and how to implement alt text in your work on the web, from the W3C Web Accessibility Initiative.
 
