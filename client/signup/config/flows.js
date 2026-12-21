@@ -1,5 +1,10 @@
 import { isBusiness, isPersonal, isPremium } from '@automattic/calypso-products';
-import { isAllowedRedirectUrl } from '@automattic/calypso-url';
+import {
+	determineUrlType,
+	getUrlParts,
+	isAllowedRedirectUrl,
+	URL_TYPE,
+} from '@automattic/calypso-url';
 import {
 	PERSONAL_THEME,
 	PREMIUM_THEME,
@@ -19,7 +24,6 @@ import { SITE_SELECTED_REF } from 'calypso/landing/stepper/constants';
 import { getOnboardingPostCheckoutDestination } from 'calypso/landing/stepper/declarative-flow/helpers/get-onboarding-post-checkout-destination';
 import { withLocale } from 'calypso/landing/stepper/declarative-flow/helpers/with-locale';
 import { getPlanCartItem } from 'calypso/lib/cart-values/cart-items';
-import { hasHttpProtocol } from 'calypso/lib/navigate';
 import { getQueryArgs } from 'calypso/lib/query-args';
 import { getSafeUrl } from 'calypso/lib/site-launch/destination';
 import { addQueryArgs, pathToUrl } from 'calypso/lib/url';
@@ -94,6 +98,28 @@ function dependenciesContainCartItem( dependencies ) {
 	return dependencies.cartItem || dependencies.domainItem || dependencies.cartItems;
 }
 
+// WordPress.com and the first-party sites that send people to `/start/account`.
+const ACCOUNT_REDIRECT_HOSTS = [
+	'wordpress.com',
+	'gravatar.com',
+	'akismet.com',
+	'wordads.co',
+	'woocommerce.com',
+	'agencies.automattic.com',
+];
+
+// The login endpoint approved this redirect with `wp_validate_redirect()`, which allows WordPress.com,
+// Automattic sites and every site WordPress.com hosts, custom domains included, not only the user's
+// own sites. Only the scheme is checked here.
+function getServerApprovedRedirect( redirect ) {
+	if ( determineUrlType( redirect ) !== URL_TYPE.ABSOLUTE ) {
+		return getSafeUrl( redirect );
+	}
+
+	const { protocol } = getUrlParts( redirect );
+	return protocol === 'https:' || protocol === 'http:' ? redirect : null;
+}
+
 function getRedirectDestination( dependencies ) {
 	try {
 		const oauth2Redirect = dependencies.oauth2_redirect && new URL( dependencies.oauth2_redirect );
@@ -103,9 +129,18 @@ function getRedirectDestination( dependencies ) {
 			oauth2Redirect.host === 'public-api.wordpress.com'
 		) {
 			return dependencies.oauth2_redirect;
+		} else if ( dependencies.sanitizedRedirect ) {
+			return getServerApprovedRedirect( dependencies.sanitizedRedirect ) ?? '/';
 		} else if ( dependencies.redirect ) {
-			// Login links send their `redirect_to` here, and it can be a custom domain, so only the scheme is checked.
-			return hasHttpProtocol( dependencies.redirect ) ? dependencies.redirect : '/';
+			if (
+				isAllowedRedirectUrl( dependencies.redirect, ACCOUNT_REDIRECT_HOSTS, [
+					/\.wordpress\.com$/,
+				] )
+			) {
+				return dependencies.redirect;
+			}
+
+			return getSafeUrl( dependencies.redirect ) ?? '/';
 		}
 	} catch {
 		return '/';
