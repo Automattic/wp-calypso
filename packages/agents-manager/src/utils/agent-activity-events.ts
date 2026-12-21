@@ -32,6 +32,19 @@ export type AbilityCompletedDetail = {
 };
 
 /**
+ * A reply arrived with the card that lists changes the agent saved from the
+ * backend. Those writes never pass through the browser, so this is the only
+ * word a page gets that what it shows may be out of date.
+ */
+export const SITE_CHANGED_EVENT = 'agents-manager-site-changed';
+
+/** What `SITE_CHANGED_EVENT` carries in `detail`. */
+export type SiteChangedDetail = {
+	/** The ID of the card's surface, unique to the reply that carried it. */
+	surfaceId: string;
+};
+
+/**
  * Broadcast one of the turn events.
  * @param eventName Which one.
  */
@@ -47,4 +60,12 @@ export function broadcastTurnEvent(
  */
 export function broadcastAbilityCompleted( detail: AbilityCompletedDetail ): void {
 	window.dispatchEvent( new CustomEvent( ABILITY_COMPLETED_EVENT, { detail } ) );
+}
+
+/**
+ * Broadcast that the agent saved changes from the backend.
+ * @param detail Which reply's card says so.
+ */
+export function broadcastSiteChanged( detail: SiteChangedDetail ): void {
+	window.dispatchEvent( new CustomEvent( SITE_CHANGED_EVENT, { detail } ) );
 }

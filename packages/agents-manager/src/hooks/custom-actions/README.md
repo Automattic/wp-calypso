@@ -97,13 +97,14 @@ Dispatched by `useChatOpenCloseEvents`, which also records `calypso_agents_manag
 
 ## Agent activity
 
-Three more window events say what the agent is _doing_, for hosts that render their own editing surface around the chat: whether a turn is in flight, and when an ability has finished, so anything it wrote has landed. Big Sky's easy mode, for example, holds its own navigation while the agent works, shows what changed once the turn ends, and follows an ability that moves the editor.
+Four more window events say what the agent is _doing_, for hosts that render their own editing surface around the chat: whether a turn is in flight, when an ability has finished, so anything it wrote has landed, and when the agent saved changes from the backend. Big Sky's easy mode, for example, holds its own navigation while the agent works, shows what changed once the turn ends, and follows an ability that moves the editor.
 
 | Event                              | `detail`                        | Fires when                                                                                                                                            |
 | ---------------------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `agents-manager-turn-started`      | —                               | A turn began — a message was sent and the agent is working on it.                                                                                     |
 | `agents-manager-turn-ended`        | —                               | The turn finished or was aborted.                                                                                                                     |
 | `agents-manager-ability-completed` | `{ name: string, ok: boolean }` | An ability ran to completion, after it resolved or threw so anything it wrote has landed. `ok` is `false` when it threw or answered `success: false`. |
+| `agents-manager-site-changed`      | `{ surfaceId: string }`         | A reply arrived with wpcom's card of the changes a server tool saved, so a page that shows them may be out of date. Once per card, never for history. |
 
 The turn events are edges, not state: they fire on the change, so a listener that arrives mid-turn hears nothing until that turn ends. The turn is taken from the agent manager rather than from the chat, which is one route in the dock and can unmount while the stream carries on — a turn that ends while the chat is away has its end announced when the chat comes back, and until then a listener is told the agent is still working.
 
@@ -119,6 +120,8 @@ window.addEventListener( 'agents-manager-ability-completed', ( event ) => {
 ```
 
 Defined in `utils/agent-activity-events.ts`.
+
+`agents-manager-site-changed` is how a wp-admin screen catches up: server tools write without passing through the browser, and one tool ID covers a facade's reads and its writes, so only wpcom knows a call wrote. It puts a card that lists the changes under the turn's reply, as an interactive UI surface whose ID starts with `site-changes-`, and `utils/site-changes-broadcast.ts` announces it. On wp-admin screens outside the editors, `utils/wp-admin-stale-screen.ts` then reloads the screen once the turn has ended, or shows a notice that offers the reload when the user has typed since it loaded.
 
 ## Initial values
 
