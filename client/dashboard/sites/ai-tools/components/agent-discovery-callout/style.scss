@@ -1,5 +1,5 @@
 // The agent's own blue, as on its button in the editor.
-.dashboard-callout:has( .agent-discovery-callout__video )
+.dashboard-callout:has( .agent-discovery-callout__note )
 	.dashboard-callout__content
 	> :first-child {
 	color: var( --wp-admin-theme-color );
@@ -18,8 +18,16 @@
 .agent-discovery-callout__video .agent-discovery-callout__play {
 	position: absolute;
 	inset: 0;
+	width: 40px;
 	margin: auto;
 	border-radius: 50%;
+
+	// The callout stretches an image's `svg` over its column.
+	svg {
+		position: static;
+		width: 24px;
+		height: 24px;
+	}
 }
 
 .agent-discovery-callout__dialog-video {

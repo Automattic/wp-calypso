@@ -22,6 +22,7 @@ import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../../../app/context';
 import { AGENT_DISCOVERY_EXPERIMENT } from '../../../../../../../sites/ai-tools/hooks/use-is-agent-discovery-treatment';
 import { assignAgentDiscovery } from '../../../../../../../sites/ai-tools/test/assign-agent-discovery';
 import { render, queryClient } from '../../../../../../../test-utils';
+import { dashboardLink } from '../../../../../../../utils/link';
 import type { Site, UserSettings } from '@automattic/api-core';
 
 const site = {
@@ -836,8 +837,11 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 	} );
 
 	describe( 'in the agent discovery experiment', () => {
-		afterEach( () => {
+		beforeEach( () => {
 			window.localStorage.clear();
+		} );
+
+		afterEach( () => {
 			vi.restoreAllMocks();
 		} );
 
@@ -874,7 +878,7 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 			assignAgentDiscovery( 'wp_agent_promotion' );
 			const { container } = renderUpgrade( freeSimpleSite );
 
-			expect( screen.getByText( 'Meet the WordPress Agent' ) ).toBeVisible();
+			expect( screen.getByRole( 'heading', { name: 'Meet the WordPress Agent' } ) ).toBeVisible();
 			expect(
 				screen.getByText( 'Included in every paid plan, with a 14-day money-back guarantee.' )
 			).toBeVisible();
@@ -909,15 +913,15 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 			const url = await clickUpgrade( freeSimpleSite, 'Upgrade to use the WordPress Agent' );
 
 			expect( url.pathname ).toBe( '/setup/plan-upgrade' );
-			expect( url.searchParams.get( 'siteSlug' ) ).toBe( freeSimpleSite.slug );
-			expect( url.searchParams.get( 'feature' ) ).toBe( 'big-sky' );
-			expect( url.searchParams.get( 'source' ) ).toBe( 'agent-discovery-dashboard' );
-			expect( url.searchParams.get( 'redirect_to' ) ).toBe(
-				'https://email-assistant.wordpress.com/wp-admin/site-editor.php?canvas=edit&easy-mode=true&ai-open=true'
-			);
-			expect( url.searchParams.get( 'cancel_to' ) ).toBe(
-				`/sites/${ freeSimpleSite.slug }/settings/ai-tools`
-			);
+			expect( Object.fromEntries( url.searchParams ) ).toEqual( {
+				siteSlug: freeSimpleSite.slug,
+				feature: 'big-sky',
+				source: 'agent-discovery-dashboard',
+				cancel_to: dashboardLink( `/sites/${ freeSimpleSite.slug }/settings/ai-tools` ),
+				redirect_to:
+					'https://email-assistant.wordpress.com/wp-admin/site-editor.php?canvas=edit&easy-mode=true&ai-open=true',
+				dashboard: 'dotcom',
+			} );
 			for ( const eventName of [
 				'calypso_dashboard_upsell_impression',
 				'calypso_dashboard_upsell_click',

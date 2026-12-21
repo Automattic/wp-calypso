@@ -80,6 +80,7 @@ export default function AgentDiscoveryCallout( { site }: { site: Site } ) {
 		<Callout
 			icon={ sparkle }
 			title={ __( 'Meet the WordPress Agent' ) }
+			titleAs="h3"
 			description={
 				<Text>
 					{ __(
@@ -97,7 +98,12 @@ export default function AgentDiscoveryCallout( { site }: { site: Site } ) {
 						upsellFeatureId="ai-tools"
 						tracksProperties={ { variation: AGENT_DISCOVERY_TREATMENT } }
 					/>
-					<Text variant="muted" size={ 12 } lineHeight="16px">
+					<Text
+						className="agent-discovery-callout__note"
+						variant="muted"
+						size={ 12 }
+						lineHeight="16px"
+					>
 						{ __( 'Included in every paid plan, with a 14-day money-back guarantee.' ) }
 					</Text>
 				</>

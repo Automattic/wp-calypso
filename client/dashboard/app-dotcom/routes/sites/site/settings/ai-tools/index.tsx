@@ -274,7 +274,8 @@ export default function SiteSettingsAIToolsScreen( { siteSlug }: { siteSlug: str
 	const isEnabled = pluginStatus?.enabled ?? false;
 	const isAvailable = pluginStatus?.available ?? false;
 	const isFreeTrial = pluginStatus?.on_free_trial ?? false;
-	const isAgentDiscoveryTreatment = useIsAgentDiscoveryTreatment( site );
+	// The treatment introduces the agent in place of the upgrade callout and the locked agent settings.
+	const showAgentDiscovery = useIsAgentDiscoveryTreatment( site ) && ! isAvailable;
 
 	const [ isConfirmModalOpen, setIsConfirmModalOpen ] = useState( false );
 
@@ -457,7 +458,7 @@ export default function SiteSettingsAIToolsScreen( { siteSlug }: { siteSlug: str
 	const renderSettings = () => {
 		return (
 			<>
-				{ isAgentDiscoveryTreatment && <AgentDiscoveryCallout site={ site } /> }
+				{ showAgentDiscovery && <AgentDiscoveryCallout site={ site } /> }
 				{ config.isEnabled( 'mcp-settings' ) && (
 					<>
 						<McpConnectCard
@@ -508,7 +509,7 @@ export default function SiteSettingsAIToolsScreen( { siteSlug }: { siteSlug: str
 				{ ! isAvailable && showFreePlanTrialOffer && (
 					<FreePlanTrialOfferNotice site={ site } surface="ai-tools" />
 				) }
-				{ ! isAvailable && ! showFreePlanTrialOffer && ! isAgentDiscoveryTreatment && (
+				{ ! isAvailable && ! showFreePlanTrialOffer && ! showAgentDiscovery && (
 					<UpsellCallout
 						site={ site }
 						feature={ HostingFeatures.BIG_SKY }
@@ -527,7 +528,7 @@ export default function SiteSettingsAIToolsScreen( { siteSlug }: { siteSlug: str
 						}
 					/>
 				) }
-				{ ! isAgentDiscoveryTreatment && (
+				{ ! showAgentDiscovery && (
 					<>
 						<Card className={ ! isAvailable ? 'ai-tools-settings__locked-card' : undefined }>
 							<CardBody>
