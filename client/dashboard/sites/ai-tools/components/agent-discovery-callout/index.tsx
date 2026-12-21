@@ -77,38 +77,35 @@ function DemoVideo() {
  */
 export default function AgentDiscoveryCallout( { site }: { site: Site } ) {
 	return (
-		<Callout
-			icon={ sparkle }
-			title={ __( 'Meet the WordPress Agent' ) }
-			titleAs="h3"
-			description={
-				<Text lineHeight="20px">
-					{ __(
-						'Describe your site idea — the Agent builds it and helps you run it. Ask to swap colors, try a new layout, or rewrite a headline, and it happens.'
-					) }
-				</Text>
-			}
-			actions={
-				<>
-					<UpsellCTAButton
-						text={ __( 'Upgrade to use the WordPress Agent' ) }
-						variant="primary"
-						onClick={ () => browserLocation.assign( getAgentDiscoveryUpgradeUrl( site ) ) }
-						upsellId="ai-tools"
-						upsellFeatureId="ai-tools"
-						tracksProperties={ { variation: AGENT_DISCOVERY_TREATMENT } }
-					/>
-					<Text
-						className="agent-discovery-callout__note"
-						variant="muted"
-						size={ 12 }
-						lineHeight="16px"
-					>
-						{ __( 'Included in every paid plan, with a 14-day money-back guarantee.' ) }
+		<div className="agent-discovery-callout">
+			<Callout
+				icon={ sparkle }
+				title={ __( 'Meet the WordPress Agent' ) }
+				titleAs="h3"
+				description={
+					<Text lineHeight="20px">
+						{ __(
+							'Describe your site idea — the Agent builds it and helps you run it. Ask to swap colors, try a new layout, or rewrite a headline, and it happens.'
+						) }
 					</Text>
-				</>
-			}
-			image={ <DemoVideo /> }
-		/>
+				}
+				actions={
+					<>
+						<UpsellCTAButton
+							text={ __( 'Upgrade to use the WordPress Agent' ) }
+							variant="primary"
+							onClick={ () => browserLocation.assign( getAgentDiscoveryUpgradeUrl( site ) ) }
+							upsellId="ai-tools"
+							upsellFeatureId="ai-tools"
+							tracksProperties={ { variation: AGENT_DISCOVERY_TREATMENT } }
+						/>
+						<Text variant="muted" size={ 12 } lineHeight="16px">
+							{ __( 'Included in every paid plan, with a 14-day money-back guarantee.' ) }
+						</Text>
+					</>
+				}
+				image={ <DemoVideo /> }
+			/>
+		</div>
 	);
 }
