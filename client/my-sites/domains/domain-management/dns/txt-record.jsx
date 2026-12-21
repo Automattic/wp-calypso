@@ -1,7 +1,6 @@
 import { FormInputValidation, FormLabel } from '@automattic/components';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import FormFieldset from 'calypso/components/forms/form-fieldset';
 import FormTextInput from 'calypso/components/forms/form-text-input';
@@ -9,13 +8,6 @@ import FormTextInputWithAffixes from 'calypso/components/forms/form-text-input-w
 import FormTextarea from 'calypso/components/forms/form-textarea';
 
 class TxtRecord extends Component {
-	static propTypes = {
-		fieldValues: PropTypes.object.isRequired,
-		onChange: PropTypes.func.isRequired,
-		selectedDomainName: PropTypes.string.isRequired,
-		show: PropTypes.bool.isRequired,
-	};
-
 	getValidationErrorMessage( value ) {
 		const { translate } = this.props;
 

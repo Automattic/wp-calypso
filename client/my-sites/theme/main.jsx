@@ -34,7 +34,6 @@ import { addQueryArgs, getQueryArg } from '@wordpress/url';
 import clsx from 'clsx';
 import { localize, getLocaleSlug, useTranslate } from 'i18n-calypso';
 import photon from 'photon';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import titlecase from 'to-title-case';
@@ -223,62 +222,6 @@ function BlueprintCtaButton( {
 
 class ThemeSheet extends Component {
 	static displayName = 'ThemeSheet';
-
-	static propTypes = {
-		themeId: PropTypes.string,
-		name: PropTypes.string,
-		author: PropTypes.string,
-		screenshot: PropTypes.string,
-		screenshots: PropTypes.array,
-		description: PropTypes.string,
-		descriptionLong: PropTypes.oneOfType( [
-			PropTypes.string,
-			PropTypes.bool, // happens if no content: false
-		] ),
-		supportDocumentation: PropTypes.oneOfType( [
-			PropTypes.string,
-			PropTypes.bool, // happens if no content: false
-		] ),
-		download: PropTypes.string,
-		taxonomies: PropTypes.object,
-		stylesheet: PropTypes.string,
-		retired: PropTypes.bool,
-		// Connected props
-		isLoggedIn: PropTypes.bool,
-		isThemesColorSchemeEnabled: PropTypes.bool,
-		siteCount: PropTypes.number,
-		isActive: PropTypes.bool,
-		isThemePurchased: PropTypes.bool,
-		isAtomic: PropTypes.bool,
-		isStandaloneJetpack: PropTypes.bool,
-		isSiteRoute: PropTypes.bool,
-		siteId: PropTypes.number,
-		siteSlug: PropTypes.string,
-		backPath: PropTypes.string,
-		isWpcomTheme: PropTypes.bool,
-		softLaunched: PropTypes.bool,
-		// eslint-disable-next-line camelcase -- passed through from the wpcom theme API.
-		has_blueprint: PropTypes.bool,
-		// A dotcomblueprints post slug (string); numeric blueprint-library ids are also tolerated.
-		// eslint-disable-next-line camelcase -- passed through from the wpcom theme API.
-		blueprint_id: PropTypes.oneOfType( [ PropTypes.string, PropTypes.number ] ),
-		defaultOption: PropTypes.shape( {
-			label: PropTypes.string,
-			action: PropTypes.func,
-			getUrl: PropTypes.func,
-		} ),
-		secondaryOption: PropTypes.shape( {
-			label: PropTypes.string,
-			action: PropTypes.func,
-			getUrl: PropTypes.func,
-		} ),
-		isExternallyManagedTheme: PropTypes.bool,
-		isSiteEligibleForManagedExternalThemes: PropTypes.bool,
-		installTheme: PropTypes.func,
-		canUserEditThemeOptions: PropTypes.bool,
-		siteEditorUrl: PropTypes.string,
-		themeInstallId: PropTypes.string,
-	};
 
 	static defaultProps = {
 		section: '',

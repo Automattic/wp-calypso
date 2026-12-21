@@ -6,7 +6,6 @@ import {
 import { Card } from '@automattic/components';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import PlanStorageBar from 'calypso/blocks/plan-storage/bar';
@@ -37,24 +36,6 @@ const formatSize = ( bytes ) => {
 };
 
 class MediaSettingsPerformance extends Component {
-	static propTypes = {
-		fields: PropTypes.object,
-		handleAutosavingToggle: PropTypes.func.isRequired,
-		isRequestingSettings: PropTypes.bool,
-		isSavingSettings: PropTypes.bool,
-		onChangeField: PropTypes.func.isRequired,
-		siteId: PropTypes.number.isRequired,
-		siteIsAtomic: PropTypes.bool,
-
-		// Connected props
-		isVideoPressActive: PropTypes.bool,
-		hasVideoPress: PropTypes.bool,
-		mediaStorageLimit: PropTypes.number,
-		mediaStorageUsed: PropTypes.number,
-		sitePlanSlug: PropTypes.string,
-		siteSlug: PropTypes.string,
-	};
-
 	renderVideoSettings() {
 		const { isRequestingSettings, isSavingSettings, siteIsAtomic, siteId, translate } = this.props;
 		const isRequestingOrSaving = isRequestingSettings || isSavingSettings;

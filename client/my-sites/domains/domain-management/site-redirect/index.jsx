@@ -4,7 +4,6 @@ import { SITE_REDIRECT } from '@automattic/urls';
 import { createHigherOrderComponent } from '@wordpress/compose';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect, useSelector } from 'react-redux';
 import FormButton from 'calypso/components/forms/form-button';
@@ -36,12 +35,6 @@ import { getSelectedSite } from 'calypso/state/ui/selectors';
 import './style.scss';
 
 class SiteRedirect extends Component {
-	static propTypes = {
-		location: PropTypes.object.isRequired,
-		selectedDomainName: PropTypes.string.isRequired,
-		selectedSite: PropTypes.object.isRequired,
-	};
-
 	state = {
 		redirectUrl: this.props.location.value,
 	};

@@ -3,7 +3,6 @@ import { TITAN_MAIL_YEARLY_SLUG } from '@automattic/calypso-products';
 import page from '@automattic/calypso-router';
 import { Badge } from '@automattic/components';
 import { useTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { useEffect, useState } from 'react';
 import titleCase from 'to-title-case';
 import DocumentHead from 'calypso/components/data/document-head';
@@ -87,13 +86,6 @@ const UpgradeNavItem = ( { currentRoute, domain, selectedSiteId, selectedSiteSlu
 			) }
 		</VerticalNavItem>
 	);
-};
-
-UpgradeNavItem.propTypes = {
-	currentRoute: PropTypes.string,
-	domain: PropTypes.object.isRequired,
-	selectedSiteId: PropTypes.number,
-	selectedSiteSlug: PropTypes.string.isRequired,
 };
 
 function getAccount( accounts ) {
@@ -398,16 +390,5 @@ function EmailPlan( {
 		</>
 	);
 }
-
-EmailPlan.propTypes = {
-	domain: PropTypes.object.isRequired,
-	selectedSite: PropTypes.object.isRequired,
-	source: PropTypes.string,
-	context: PropTypes.string,
-	hideHeader: PropTypes.bool,
-	hideHeaderCake: PropTypes.bool,
-	hidePlanActions: PropTypes.bool,
-	hideMailPoetUpsell: PropTypes.bool,
-};
 
 export default EmailPlan;

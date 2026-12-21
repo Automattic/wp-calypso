@@ -1,6 +1,5 @@
 import { Card } from '@automattic/components';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 
 import './style.scss';
 
@@ -19,9 +18,5 @@ const StatsPagePlaceholder = ( props ) => (
 		</Card>
 	</div>
 );
-
-StatsPagePlaceholder.propTypes = {
-	className: PropTypes.string,
-};
 
 export default StatsPagePlaceholder;

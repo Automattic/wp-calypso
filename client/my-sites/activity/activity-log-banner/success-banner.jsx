@@ -1,6 +1,5 @@
 import { Button } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 import { connect } from 'react-redux';
 import { compose } from 'redux';
@@ -35,26 +34,6 @@ const ms = ( ts ) =>
 		: ts;
 
 class SuccessBanner extends PureComponent {
-	static propTypes = {
-		applySiteOffset: PropTypes.func.isRequired,
-		siteId: PropTypes.number.isRequired,
-		siteUrl: PropTypes.string.isRequired,
-		timestamp: PropTypes.string,
-		backupUrl: PropTypes.string,
-		downloadCount: PropTypes.number,
-		downloadId: PropTypes.number,
-		context: PropTypes.string,
-
-		// connect
-		dismissRestoreProgress: PropTypes.func.isRequired,
-		dismissBackupProgress: PropTypes.func.isRequired,
-		recordTracksEvent: PropTypes.func.isRequired,
-
-		// localize
-		moment: PropTypes.func.isRequired,
-		translate: PropTypes.func.isRequired,
-	};
-
 	handleDismiss = () =>
 		this.props.backupUrl
 			? this.props.dismissBackupProgress( this.props.siteId, this.props.downloadId )

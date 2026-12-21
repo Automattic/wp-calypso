@@ -1,7 +1,6 @@
 import { Button, Gridicon } from '@automattic/components';
 import { CALYPSO_CONTACT } from '@automattic/urls';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import StatsNavigation from 'calypso/blocks/stats-navigation';
@@ -25,14 +24,6 @@ import { withEnhancers } from 'calypso/state/utils';
 import './style.scss';
 
 class GoogleMyBusinessStats extends Component {
-	static propTypes = {
-		locationData: PropTypes.object,
-		recordTracksEvent: PropTypes.func.isRequired,
-		siteId: PropTypes.number,
-		siteSlug: PropTypes.string,
-		translate: PropTypes.func.isRequired,
-	};
-
 	trackUpdateListingClick = () => {
 		this.props.recordTracksEvent( 'calypso_google_my_business_stats_update_listing_button_click' );
 	};

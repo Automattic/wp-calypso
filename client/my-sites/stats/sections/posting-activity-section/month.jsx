@@ -1,17 +1,9 @@
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { withLocalizedMoment } from 'calypso/components/localized-moment';
 import Week from './week';
 
 class PostTrendsMonth extends Component {
-	static propTypes = {
-		startDate: PropTypes.object.isRequired,
-		streakData: PropTypes.object,
-		max: PropTypes.number,
-		moment: PropTypes.func,
-	};
-
 	getWeekComponents() {
 		const { moment } = this.props;
 		const monthStart = moment( this.props.startDate ).locale( 'en' );
