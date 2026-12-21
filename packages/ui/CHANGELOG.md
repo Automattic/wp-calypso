@@ -4,7 +4,7 @@
 
 - `Badge`: Remove component. Use `Badge` from `@wordpress/ui` instead.
 - Require `@wordpress/icons` ^21.2.1, whose icons are drawn with strokes that take their color from `color` rather than `fill`.
-- Require `@wordpress/ui` ^0.28.0, `@wordpress/element` ^10.4.1, `@wordpress/i18n` ^7.4.1, `@wordpress/primitives` ^5.4.1 and `@wordpress/base-styles` 15.2.0.
+- Require `@wordpress/ui` ^0.28.0, `@wordpress/element` ^10.4.1, `@wordpress/i18n` ^7.4.1, `@wordpress/primitives` ^5.4.1 and `@wordpress/base-styles` 15.3.1.
 
 ### Enhancements
 
