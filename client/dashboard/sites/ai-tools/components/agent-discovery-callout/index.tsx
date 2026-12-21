@@ -82,7 +82,7 @@ export default function AgentDiscoveryCallout( { site }: { site: Site } ) {
 			title={ __( 'Meet the WordPress Agent' ) }
 			titleAs="h3"
 			description={
-				<Text>
+				<Text lineHeight="20px">
 					{ __(
 						'Describe your site idea — the Agent builds it and helps you run it. Ask to swap colors, try a new layout, or rewrite a headline, and it happens.'
 					) }
