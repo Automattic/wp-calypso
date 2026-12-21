@@ -21,12 +21,14 @@ interface PreferencesLoginSiteDropdownProps {
 	label?: string;
 	hideLabelFromVision?: boolean;
 	isLoading?: boolean;
+	itemClassName?: string;
 }
 
 export default function PreferencesLoginSiteDropdown( {
 	sites,
 	value,
 	onChange,
+	itemClassName,
 	label = '',
 	hideLabelFromVision = false,
 	isLoading = false,
@@ -63,6 +65,7 @@ export default function PreferencesLoginSiteDropdown( {
 			onChange={ onChange }
 			options={ options }
 			isLoading={ isLoading }
+			itemClassName={ itemClassName }
 			renderOption={ ( { site } ) => (
 				<Stack gap="md" align="center" justify="flex-start">
 					<SiteIcon site={ site } size={ 32 } />

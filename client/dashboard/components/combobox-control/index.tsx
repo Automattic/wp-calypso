@@ -18,6 +18,7 @@ type ComboboxControlProps< T extends Option > = {
 	disabled?: boolean;
 	hideLabelFromVision?: boolean;
 	isLoading?: boolean;
+	itemClassName?: string;
 	onChange: ( value: string ) => void;
 	help?: ReactNode;
 	placeholder?: string;
@@ -35,6 +36,7 @@ export default function ComboboxControl< T extends Option >( {
 	value,
 	options,
 	onChange,
+	itemClassName,
 	help,
 	placeholder,
 	renderOption,
@@ -100,6 +102,7 @@ export default function ComboboxControl< T extends Option >( {
 								{ ( option: T ) => (
 									<Combobox.Item
 										key={ option.value }
+										className={ itemClassName }
 										value={ option }
 										style={ { alignItems: 'center' } }
 									>
