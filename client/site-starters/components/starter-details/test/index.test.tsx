@@ -104,11 +104,13 @@ function renderDetails( {
 	data = starter,
 	relatedData = related,
 	isLoggedIn = false,
+	screenshot,
 }: {
 	locale?: string;
 	data?: SiteStarter;
 	relatedData?: SiteStartersResponse | null;
 	isLoggedIn?: boolean;
+	screenshot?: number;
 } = {} ) {
 	const queryClient = new QueryClient( {
 		defaultOptions: { queries: { retry: false, queryFn: () => Promise.reject( new Error() ) } },
@@ -123,7 +125,7 @@ function renderDetails( {
 
 	return renderWithProvider(
 		<LocaleProvider localeSlug={ locale }>
-			<SiteStartersContext.Provider value={ { locale, slug: data.slug } }>
+			<SiteStartersContext.Provider value={ { locale, slug: data.slug, screenshot } }>
 				<SiteStarterDetails />
 			</SiteStartersContext.Provider>
 		</LocaleProvider>,
@@ -562,6 +564,33 @@ describe( 'SiteStarterDetails', () => {
 
 		expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
 		await waitFor( () => expect( window.history.state?.siteStarterFullPreview ).not.toBe( entry ) );
+	} );
+
+	it( 'shows thumbs under the live preview that swap in each screenshot', async () => {
+		renderDetails();
+		const thumbs = screen.getByRole( 'group', { name: 'Screenshots' } );
+		const live = within( thumbs ).getByRole( 'button', { name: 'Bakery homepage' } );
+		expect( live ).toHaveAttribute( 'aria-pressed', 'true' );
+		expect( screen.queryByRole( 'img', { name: 'Menu section' } ) ).not.toBeInTheDocument();
+
+		await userEvent.click( within( thumbs ).getByRole( 'button', { name: 'Menu section' } ) );
+		expect( screen.getByRole( 'img', { name: 'Menu section' } ) ).toBeVisible();
+		expect( new URL( window.location.href ).searchParams.get( 'screenshot' ) ).toBe( '2' );
+		// The live preview stays loaded underneath.
+		expect( screen.getByTitle( 'Preview of Neighbourhood bakery' ) ).toBeInTheDocument();
+
+		await userEvent.click( live );
+		expect( screen.queryByRole( 'img', { name: 'Menu section' } ) ).not.toBeInTheDocument();
+		expect( new URL( window.location.href ).searchParams.has( 'screenshot' ) ).toBe( false );
+	} );
+
+	it( 'opens on the screenshot a card was showing', () => {
+		renderDetails( { screenshot: 2 } );
+		expect( screen.getByRole( 'img', { name: 'Menu section' } ) ).toBeVisible();
+		expect( screen.getByRole( 'button', { name: 'Menu section' } ) ).toHaveAttribute(
+			'aria-pressed',
+			'true'
+		);
 	} );
 
 	it( 'shows screenshots instead of a preview without a preview URL, cover first', async () => {

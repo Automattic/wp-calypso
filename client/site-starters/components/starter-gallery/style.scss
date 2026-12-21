@@ -29,49 +29,11 @@
 	}
 }
 
+// Laid out like the thumbs under the live preview.
 .site-starter-gallery__thumbnails {
-	display: grid;
-	grid-template-columns: repeat( 5, minmax( 0, 1fr ) );
 	gap: 12px;
-	margin: 0;
-	list-style: none;
 
-	@media ( max-width: $break-small ) {
-		grid-template-columns: repeat( 3, minmax( 0, 1fr ) );
-	}
-}
-
-.site-starter-gallery__thumbnail {
-	display: block;
-	width: 100%;
-	aspect-ratio: 16 / 10;
-	padding: 0;
-	overflow: hidden;
-	border: 0;
-	border-radius: $radius-small;
-	background: var( --studio-gray-0 );
-	box-shadow: 0 0 0 1px var( --studio-gray-5 );
-	cursor: pointer;
-	transition: box-shadow 0.15s ease-out;
-
-	&:hover {
-		box-shadow: 0 0 0 1px var( --studio-gray-20 );
-	}
-
-	&.is-selected {
-		box-shadow: 0 0 0 2px var( --studio-gray-100 );
-	}
-
-	&:focus-visible {
-		outline: 2px solid var( --wp-admin-theme-color, var( --studio-blue-50 ) );
-		outline-offset: 2px;
-	}
-
-	img {
-		display: block;
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-		object-position: top center;
+	.site-starter-thumbs__thumb {
+		flex-basis: 72px;
 	}
 }
