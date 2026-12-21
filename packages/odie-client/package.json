@@ -66,7 +66,6 @@
 		"@wordpress/url": "catalog:",
 		"clsx": "^2.1.1",
 		"motion": "^12.23.12",
-		"react-markdown": "^10.1.0",
 		"react-router-dom": "7.18.8",
 		"smooch": "^5.7.20",
 		"tslib": "^2.9.1",
@@ -88,6 +87,7 @@
 		"jsdom": "^26.1.0",
 		"react": "^18.3.1",
 		"react-dom": "^18.3.1",
+		"react-markdown": "^10.1.0",
 		"typescript": "npm:@typescript/typescript6@^6.0.2",
 		"vite": "^8.4.4",
 		"vitest": "^5.1.2"
