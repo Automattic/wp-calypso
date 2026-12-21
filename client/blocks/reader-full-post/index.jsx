@@ -6,7 +6,6 @@ import { isDefaultLocale } from '@automattic/i18n-utils';
 import { pickBy } from '@automattic/js-utils';
 import clsx from 'clsx';
 import { fixMe, translate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { createRef, Component, useMemo } from 'react';
 import { connect } from 'react-redux';
 import Comments from 'calypso/blocks/comments';
@@ -68,17 +67,6 @@ import ReaderFullPostUnavailable from './unavailable';
 const inputTags = [ 'INPUT', 'SELECT', 'TEXTAREA' ];
 
 export class FullPostView extends Component {
-	static propTypes = {
-		post: PropTypes.object,
-		onClose: PropTypes.func,
-		referralPost: PropTypes.object,
-		referralStream: PropTypes.string,
-		canMarkSeen: PropTypes.bool,
-		layout: PropTypes.oneOf( [ 'default', 'recent' ] ),
-		currentPath: PropTypes.string,
-		commentsApiDisabled: PropTypes.bool,
-	};
-
 	hasScrolledToCommentAnchor = false;
 	hasAutoMarkedAsSeen = false;
 	readerMainWrapper = createRef();

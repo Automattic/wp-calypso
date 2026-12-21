@@ -1,5 +1,4 @@
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { createRef, Component } from 'react';
 import { connect } from 'react-redux';
 import { getAtomicSiteMediaViaProxyRetry } from 'calypso/lib/get-atomic-site-media';
@@ -23,28 +22,6 @@ import ImageEditorCrop from './image-editor-crop';
 const noop = () => {};
 
 export class ImageEditorCanvas extends Component {
-	static propTypes = {
-		src: PropTypes.string,
-		mimeType: PropTypes.string,
-		transform: PropTypes.shape( {
-			degrees: PropTypes.number,
-			scaleX: PropTypes.number,
-			scaleY: PropTypes.number,
-		} ),
-		crop: PropTypes.shape( {
-			topRatio: PropTypes.number,
-			leftRatio: PropTypes.number,
-			widthRatio: PropTypes.number,
-			heightRatio: PropTypes.number,
-		} ),
-		setImageEditorCropBounds: PropTypes.func,
-		setImageEditorImageHasLoaded: PropTypes.func,
-		onLoadError: PropTypes.func,
-		isImageLoaded: PropTypes.bool,
-		showCrop: PropTypes.bool,
-		widthLimit: PropTypes.number,
-	};
-
 	static defaultProps = {
 		transform: {
 			degrees: 0,
