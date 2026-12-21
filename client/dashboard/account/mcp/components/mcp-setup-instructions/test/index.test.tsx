@@ -35,16 +35,13 @@ describe( '<McpSetupInstructions />', () => {
 		).not.toBeInTheDocument();
 	} );
 
-	test( 'links Cursor to the WordPress plugin and gives the chat command', async () => {
+	test( 'gives Grok Build the chat command that adds the plugin', async () => {
 		render( <McpSetupInstructions /> );
 
-		await chooseAgent( 'Cursor' );
+		await chooseAgent( 'Grok Build' );
 
-		expect( screen.getByRole( 'link', { name: /WordPress plugin/ } ) ).toHaveAttribute(
-			'href',
-			'https://cursor.com/marketplace/wordpress/wordpress-com'
-		);
 		expect( screen.getByText( '/add-plugin wordpress-com' ) ).toBeVisible();
+		expect( screen.queryByRole( 'link', { name: /WordPress plugin/ } ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'shows the VS Code config under its own key', async () => {

@@ -3,11 +3,12 @@ import { __ } from '@wordpress/i18n';
 export const MCP_SERVER_NAME = 'wpcom-mcp';
 export const MCP_SERVER_URL = 'https://public-api.wordpress.com/wpcom/v2/mcp/v1';
 export const CLAUDE_CODE_COMMAND = `claude mcp add --transport http ${ MCP_SERVER_NAME } ${ MCP_SERVER_URL }`;
+// Run in a Grok Build chat. It installs the WordPress.com plugin from its directory.
+export const GROK_BUILD_COMMAND = '/add-plugin wordpress-com';
 
 // The WordPress listings in each client's directory.
 export const CLAUDE_CONNECTOR_URL = 'https://wp.me/claude';
 export const CHATGPT_PLUGIN_URL = 'https://wp.me/chatgpt';
-export const CURSOR_PLUGIN_URL = 'https://cursor.com/marketplace/wordpress/wordpress-com';
 
 // Opens VS Code's own install prompt, so there is no shell command to quote.
 // The link format from the VS Code docs. vscode.dev hands the config to the installed app.
@@ -59,12 +60,13 @@ export function getConnectAgents(): ConnectAgent[] {
 			code: CLAUDE_CODE_COMMAND,
 		},
 		{
-			key: 'cursor',
-			name: 'Cursor',
-			description: __( 'AI code editor' ),
+			key: 'grok-build',
+			name: 'Grok Build',
+			description: __( 'Formerly Cursor' ),
+			// Grok Build kept the Cursor cube mark.
 			logo: LOGO_BASE_URL + 'cursor.svg',
-			actionLabel: __( 'Add plugin' ),
-			href: CURSOR_PLUGIN_URL,
+			actionLabel: __( 'Copy chat command' ),
+			code: GROK_BUILD_COMMAND,
 		},
 		{
 			key: 'vscode',
