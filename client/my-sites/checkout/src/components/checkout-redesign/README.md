@@ -92,7 +92,7 @@ The `isSignup` setting builds on Variant 1. Desktop shows domain search and cont
 
 ### Domain signup (no plan)
 
-`single_page_signup_domains` is single-page signup for signed-out people who only want domains. Buyers already signed in keep the existing flow; someone who starts here and signs in partway keeps this tab’s handed-over cart and continues here. The domain search at `/start/domain` opens it: `/checkout/no-site?isDomainOnly=1&checkout_redesign=signup`. It needs the flag `checkout/single-page-signup-domains`, on in development, wpcalypso, stage and production. ExPlat never assigns it.
+`single_page_signup_domains` is single-page signup for signed-out people who only want domains. Buyers already signed in keep the existing flow; someone who starts here and signs in partway keeps this tab’s handed-over cart and continues here. The domain search at `/start/domain` opens it: `/checkout/no-site?isDomainOnly=1&checkout_redesign=signup`. It needs the flag `checkout/single-page-signup-domains`, on in development, wpcalypso and stage. ExPlat never assigns it.
 
 - It takes one or more new domain registrations and nothing else. A domain bundle shows as one row, removed as a whole. Transfers, domain moves, gifts, renewals and 100-year domains keep the usual checkout, as do searches for an existing site.
 - The buyer gets a domain-only site, as from the usual checkout, so creating the account must never ask for a site.
