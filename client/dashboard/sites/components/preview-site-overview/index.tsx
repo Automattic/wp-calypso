@@ -1,18 +1,11 @@
 import { productsQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import {
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-	Button,
-	Dropdown,
-} from '@wordpress/components';
+import { __experimentalText as Text, Button, Dropdown } from '@wordpress/components';
 import { useReducedMotion, useResizeObserver, useViewportMatch } from '@wordpress/compose';
-import { useDispatch } from '@wordpress/data';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { share } from '@wordpress/icons';
-import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import { useEffect, useState } from 'react';
 import { getConnectAgents } from '../../../account/mcp/utils/connect-agents';
 import { useAnalytics } from '../../../app/analytics';
@@ -55,7 +48,7 @@ function ShareDropdown( { shareUrl, onCopy }: { shareUrl: string; onCopy: () => 
 				</Button>
 			) }
 			renderContent={ () => (
-				<VStack className="preview-site-overview__share" spacing={ 3 }>
+				<Stack direction="column" gap="md" className="preview-site-overview__share">
 					<Text weight={ 500 }>{ __( 'Get feedback before you launch' ) }</Text>
 					<Text variant="muted">
 						{ __( 'Anyone with this link can see your site. Everyone else sees Coming Soon.' ) }
@@ -67,7 +60,7 @@ function ShareDropdown( { shareUrl, onCopy }: { shareUrl: string; onCopy: () => 
 						readOnly
 						onCopy={ onCopy }
 					/>
-				</VStack>
+				</Stack>
 			) }
 		/>
 	);
@@ -159,6 +152,7 @@ function PreviewDomainCard( {
 					variant="secondary"
 					href={ launchHref }
 					disabled={ disabled }
+					accessibleWhenDisabled
 					isBusy={ isBusy }
 					onClick={ onChoose }
 				>
@@ -218,7 +212,6 @@ export default function PreviewSiteOverview( {
 } ) {
 	const { recordTracksEvent } = useAnalytics();
 	const locale = useLocale();
-	const { createSuccessNotice } = useDispatch( noticesStore );
 	const isSmallViewport = useViewportMatch( 'medium', '<' );
 	const isSingleColumn = useViewportMatch( 'large', '<' );
 	const viewUrl = shareUrl ?? withJetpackSso( site.URL );
@@ -242,11 +235,10 @@ export default function PreviewSiteOverview( {
 
 	const onCopyShareLink = () => {
 		recordClick( 'copy_share_link' );
-		createSuccessNotice( __( 'Copied the share link to clipboard.' ), { type: 'snackbar' } );
 	};
 
 	return (
-		<VStack alignment="stretch" spacing={ isSmallViewport ? 4 : 6 }>
+		<Stack direction="column" align="stretch" gap={ isSmallViewport ? 'lg' : 'xl' }>
 			<div className="preview-site-overview">
 				<Callout
 					title={ __( 'Your site is ready to launch' ) }
@@ -279,13 +271,14 @@ export default function PreviewSiteOverview( {
 						</Text>
 					}
 					actions={
-						<HStack justify="flex-start" wrap expanded={ false }>
+						<Stack gap="sm" align="center" wrap="wrap">
 							<UpsellCTAButton
 								__next40pxDefaultSize
 								size="default"
 								variant="primary"
 								href={ launch.href }
 								disabled={ isLaunchDisabled }
+								accessibleWhenDisabled
 								isBusy={ launch.isBusy }
 								onClick={ launch.onClick }
 								upsellId="site-overview-preview-launch"
@@ -293,18 +286,28 @@ export default function PreviewSiteOverview( {
 							>
 								{ __( 'Pick a plan & launch' ) }
 							</UpsellCTAButton>
+							<Button
+								__next40pxDefaultSize
+								variant="secondary"
+								href={ viewUrl }
+								target="_blank"
+								rel="noopener noreferrer"
+								onClick={ () => recordClick( 'view_site' ) }
+							>
+								{ __( 'View site' ) }
+							</Button>
 							{ shareUrl && <ShareDropdown shareUrl={ shareUrl } onCopy={ onCopyShareLink } /> }
-						</HStack>
+						</Stack>
 					}
 					image={
 						! isSmallViewport && (
-							<VStack className="preview-site-overview__media" justify="center">
+							<Stack direction="column" justify="center" className="preview-site-overview__media">
 								<PreviewSiteWindow
 									url={ shareUrl ?? site.URL }
 									viewUrl={ viewUrl }
 									onView={ () => recordClick( 'view_site' ) }
 								/>
-							</VStack>
+							</Stack>
 						)
 					}
 					imageVariant="full-bleed"
@@ -351,6 +354,6 @@ export default function PreviewSiteOverview( {
 				/>
 			</Grid>
 			{ launch.modal }
-		</VStack>
+		</Stack>
 	);
 }

@@ -26,6 +26,11 @@ $preview-width: 560px;
 	align-self: center;
 }
 
+// The hero stacks its words above the thumbnail when the card is too narrow for both side by side.
+.preview-site-overview .dashboard-callout {
+	container-type: inline-size;
+}
+
 // The thumbnail, with the same space on every side.
 .preview-site-overview .dashboard-callout__image {
 	flex: 0 1 calc( #{$preview-width} + 2 * var( --wpds-dimension-padding-3xl ) );
@@ -45,7 +50,7 @@ $preview-width: 560px;
 	overflow: hidden;
 	border: var( --wpds-border-width-xs ) solid var( --wpds-color-stroke-surface-neutral );
 	border-radius: var( --wpds-border-radius-lg );
-	box-shadow: var( --wpds-shadow-outer-lg );
+	box-shadow: var( --wpds-shadow-outer-xs );
 }
 
 .preview-site-overview__share {
@@ -181,5 +186,25 @@ $preview-width: 560px;
 		& + img {
 			margin-inline-start: -8px;
 		}
+	}
+}
+
+// After the rules it overrides.
+@container ( max-width: 960px ) {
+	.preview-site-overview .dashboard-callout__h-container {
+		flex-direction: column;
+	}
+
+	.preview-site-overview .dashboard-callout__content {
+		align-self: stretch;
+	}
+
+	.preview-site-overview .dashboard-callout__image {
+		flex: none;
+	}
+
+	.preview-site-overview__window {
+		max-width: $preview-width;
+		margin-inline: auto;
 	}
 }
