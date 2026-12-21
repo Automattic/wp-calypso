@@ -4,7 +4,6 @@ import requestExternalAccess from '@automattic/request-external-access';
 import { Button } from '@wordpress/components';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { cloneElement, Component, Fragment } from 'react';
 import { connect } from 'react-redux';
 import AppleIcon from 'calypso/components/social-icons/apple';
@@ -21,18 +20,6 @@ const connectUrlPopupFLow =
 const noop = () => {};
 
 export class AppleLoginButton extends Component {
-	static propTypes = {
-		isFormDisabled: PropTypes.bool,
-		redirectUri: PropTypes.string.isRequired,
-		responseHandler: PropTypes.func.isRequired,
-		isLogin: PropTypes.bool,
-		scope: PropTypes.string,
-		uxMode: PropTypes.string,
-		socialServiceResponse: PropTypes.object,
-		queryString: PropTypes.string,
-		translate: PropTypes.func.isRequired,
-	};
-
 	static defaultProps = {
 		onClick: noop,
 		scope: 'name email',

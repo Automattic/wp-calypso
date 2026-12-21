@@ -1,7 +1,6 @@
 import config from '@automattic/calypso-config';
 import { getUrlParts, isAllowedRedirectUrl, isSameOrigin } from '@automattic/calypso-url';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import Notice from 'calypso/components/notice';
@@ -64,14 +63,6 @@ const GRANT_INVALID_SERVICES = { claude_grant_invalid: 'claude', grant_invalid: 
 class ErrorNotice extends Component {
 	// Terminal login failures clear storage before the notice renders. Retain only the decline action.
 	connectorDestination = getChatGPTConnectorRedirect();
-
-	static propTypes = {
-		createAccountError: PropTypes.object,
-		requestAccountError: PropTypes.object,
-		requestError: PropTypes.object,
-		twoFactorAuthRequestError: PropTypes.object,
-		locale: PropTypes.string,
-	};
 
 	componentDidUpdate( prevProps ) {
 		const receiveNewError = ( key ) => this.props[ key ] !== prevProps[ key ];

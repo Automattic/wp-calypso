@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 
 /**
@@ -20,11 +19,6 @@ function tryLogin( requestUrl, initalDelay, attempt ) {
 }
 
 export default class WpadminAutoLogin extends Component {
-	static propTypes = {
-		site: PropTypes.object,
-		delay: PropTypes.number,
-	};
-
 	static defaultProps = {
 		delay: 3000,
 	};

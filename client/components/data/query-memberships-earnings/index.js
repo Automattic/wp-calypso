@@ -1,14 +1,8 @@
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { requestEarnings } from 'calypso/state/memberships/earnings/actions';
 
 class QueryMembershipsEarnings extends Component {
-	static propTypes = {
-		siteId: PropTypes.number.isRequired,
-		requestEarnings: PropTypes.func,
-	};
-
 	request() {
 		if ( this.props.requesting ) {
 			return;

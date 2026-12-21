@@ -1,9 +1,13 @@
 import { formatCurrency } from '@automattic/number-formatters';
-import { Button, Popover } from '@wordpress/components';
+import {
+	__experimentalDropdownContentWrapper as DropdownContentWrapper,
+	Button,
+	Dropdown,
+} from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { info } from '@wordpress/icons';
 import { Progress, Stack } from '@wordpress/ui';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import InlineSupportLink from '../../../../components/inline-support-link';
 import { Text } from '../../../../components/text';
 import { getAllTiers, TARGET_INFLUENCED_REVENUE } from '../../constants';
@@ -20,57 +24,76 @@ function InfluencedRevenueStrapline( {
 }: {
 	recordTracksEvent: RecordTracksEvent;
 } ) {
-	const [ showPopover, setShowPopover ] = useState( false );
-
-	const openInfo = () => {
-		setShowPopover( true );
-		recordTracksEvent( 'calypso_a4a_agency_tier_influenced_revenue_info_open' );
-	};
+	const [ anchor, setAnchor ] = useState< HTMLDivElement | null >( null );
+	const [ isPopoverOpen, setIsPopoverOpen ] = useState( false );
+	const dropdownRef = useRef< HTMLDivElement >( null );
 
 	return (
-		<Stack gap="xs" align="center" justify="flex-start">
+		<Stack ref={ setAnchor } gap="xs" align="center" justify="flex-start">
 			<Text variant="muted" size={ 11 } weight={ 500 } lineHeight="16px" upperCase>
 				{ __( 'Influenced revenue' ) }
 			</Text>
-			<Button
-				size="small"
-				icon={ info }
-				iconSize={ 16 }
-				label={ __( 'More information about influenced revenue' ) }
-				onClick={ openInfo }
+			<Dropdown
+				ref={ dropdownRef }
+				open={ isPopoverOpen }
+				focusOnMount
+				popoverProps={ {
+					anchor,
+					placement: 'bottom-start',
+					offset: 12,
+					onFocusOutside: () => {
+						// Dropdown stays open when focus moves to a dialog, such as the Help Center.
+						if ( ! dropdownRef.current?.contains( document.activeElement ) ) {
+							setIsPopoverOpen( false );
+						}
+					},
+				} }
+				onToggle={ ( willOpen ) => {
+					setIsPopoverOpen( willOpen );
+					if ( willOpen ) {
+						recordTracksEvent( 'calypso_a4a_agency_tier_influenced_revenue_info_open' );
+					}
+				} }
+				renderToggle={ ( { isOpen, onToggle } ) => (
+					<Button
+						size="small"
+						icon={ info }
+						iconSize={ 16 }
+						label={ __( 'More information about influenced revenue' ) }
+						aria-expanded={ isOpen }
+						onClick={ onToggle }
+					/>
+				) }
+				renderContent={ () => (
+					<DropdownContentWrapper paddingSize="none">
+						<Stack direction="column" gap="md" style={ { width: '280px', padding: '8px' } }>
+							<Text size={ 13 } lineHeight="20px">
+								{ __(
+									'Influenced revenue is revenue connected to your agency’s direct influence through referrals, client purchases, and managed sites using Automattic products.'
+								) }
+							</Text>
+							<Text size={ 13 } lineHeight="20px">
+								{ __(
+									'Earn commissions by referring Automattic products to your clients, receive revenue share from WooPayments transactions, and unlock savings through volume discounts on bulk purchases.'
+								) }
+							</Text>
+							<Text size={ 13 } lineHeight="20px">
+								<InlineSupportLink
+									supportLink={ LEARN_MORE_URL }
+									forceOpenInHelpCenter
+									onClick={ () =>
+										recordTracksEvent(
+											'calypso_a4a_agency_tier_influenced_revenue_learn_more_click'
+										)
+									}
+								>
+									{ __( 'Learn more' ) }
+								</InlineSupportLink>
+							</Text>
+						</Stack>
+					</DropdownContentWrapper>
+				) }
 			/>
-			{ showPopover && (
-				<Popover
-					offset={ 12 }
-					placement="bottom-start"
-					focusOnMount
-					onClose={ () => setShowPopover( false ) }
-				>
-					<Stack direction="column" gap="md" style={ { width: '280px', padding: '8px' } }>
-						<Text size={ 13 } lineHeight="20px">
-							{ __(
-								'Influenced revenue is revenue connected to your agency’s direct influence through referrals, client purchases, and managed sites using Automattic products.'
-							) }
-						</Text>
-						<Text size={ 13 } lineHeight="20px">
-							{ __(
-								'Earn commissions by referring Automattic products to your clients, receive revenue share from WooPayments transactions, and unlock savings through volume discounts on bulk purchases.'
-							) }
-						</Text>
-						<Text size={ 13 } lineHeight="20px">
-							<InlineSupportLink
-								supportLink={ LEARN_MORE_URL }
-								forceOpenInHelpCenter
-								onClick={ () =>
-									recordTracksEvent( 'calypso_a4a_agency_tier_influenced_revenue_learn_more_click' )
-								}
-							>
-								{ __( 'Learn more' ) }
-							</InlineSupportLink>
-						</Text>
-					</Stack>
-				</Popover>
-			) }
 		</Stack>
 	);
 }

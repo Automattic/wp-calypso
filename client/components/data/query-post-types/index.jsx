@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { requestPostTypes } from 'calypso/state/post-types/actions';
@@ -22,9 +21,5 @@ function QueryPostTypes( { siteId } ) {
 
 	return null;
 }
-
-QueryPostTypes.propTypes = {
-	siteId: PropTypes.number.isRequired,
-};
 
 export default QueryPostTypes;

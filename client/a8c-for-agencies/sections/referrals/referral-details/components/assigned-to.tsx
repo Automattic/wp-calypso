@@ -173,7 +173,12 @@ const AssignedTo = ( { referralId, purchase, handleAssignToSite, data, isFetchin
 						title=""
 						wrapperRef={ wrapperRef }
 						offset={ 8 }
-						onFocusOutside={ () => setShowPopover( false ) }
+						onFocusOutside={ () => {
+							// The trigger closes the popover itself.
+							if ( ! wrapperRef.current?.contains( document.activeElement ) ) {
+								setShowPopover( false );
+							}
+						} }
 					>
 						<div tabIndex={ -1 } ref={ popoverContentRef }>
 							{ cancellationInfo }

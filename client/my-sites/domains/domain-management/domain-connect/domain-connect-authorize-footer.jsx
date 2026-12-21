@@ -1,17 +1,9 @@
 import { Button, Gridicon } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { actionType } from './constants';
 
 class DomainConnectAuthorizeFooter extends Component {
-	static propTypes = {
-		isPlaceholder: PropTypes.bool,
-		onClose: PropTypes.func,
-		onConfirm: PropTypes.func,
-		showAction: PropTypes.oneOf( Object.keys( actionType ) ),
-	};
-
 	static defaultProps = {
 		isPlaceholder: false,
 	};

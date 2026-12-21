@@ -1,5 +1,4 @@
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import ReaderFeaturedImage from 'calypso/blocks/reader-featured-image';
 import { getImagesFromPostToDisplay } from 'calypso/reader/data/post/normalization';
 import {
@@ -84,10 +83,6 @@ const ReaderFeaturedImages = ( { post, postUrl, canonicalMedia, isCompactPost, h
 	}
 
 	return <ul className={ classNames }>{ listItems }</ul>;
-};
-
-ReaderFeaturedImages.propTypes = {
-	post: PropTypes.object.isRequired,
 };
 
 export default ReaderFeaturedImages;

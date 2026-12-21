@@ -1,7 +1,6 @@
 import { Button } from '@automattic/components';
 import clsx from 'clsx';
 import { localize, translate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { createRef, Component } from 'react';
 import { connect } from 'react-redux';
 import ReaderCommentRepostIcon from 'calypso/reader/components/icons/comment-repost';
@@ -27,11 +26,6 @@ const createShareMenuEvent = () => {
 export const READER_SHARE_MENU_CLOSE = createShareMenuEvent();
 
 class ReaderShare extends Component {
-	static propTypes = {
-		iconSize: PropTypes.number,
-		showReblogLabel: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		position: 'bottom',
 		iconSize: 20,

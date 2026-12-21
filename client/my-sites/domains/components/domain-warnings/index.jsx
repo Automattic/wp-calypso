@@ -12,7 +12,6 @@ import {
 } from '@automattic/urls';
 import _debug from 'debug';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 import { connect } from 'react-redux';
 import { withLocalizedMoment } from 'calypso/components/localized-moment';
@@ -56,15 +55,6 @@ const isAuctionLocked = ( domain ) =>
 	domain.aftermarketAuction && ! domain.isRenewable && ! domain.isPendingRenewal;
 
 export class DomainWarnings extends PureComponent {
-	static propTypes = {
-		domains: PropTypes.array,
-		allowedRules: PropTypes.array,
-		domain: PropTypes.object,
-		isCompact: PropTypes.bool,
-		siteIsUnlaunched: PropTypes.bool,
-		selectedSite: PropTypes.oneOfType( [ PropTypes.object, PropTypes.bool ] ),
-	};
-
 	static defaultProps = {
 		isCompact: false,
 		allowedRules: [

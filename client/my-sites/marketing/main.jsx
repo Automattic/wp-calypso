@@ -1,5 +1,4 @@
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
 import DocumentHead from 'calypso/components/data/document-head';
 import QueryJetpackModules from 'calypso/components/data/query-jetpack-modules';
@@ -31,12 +30,6 @@ export const Sharing = ( { contentComponent, siteId, isP2Hub, translate } ) => {
 			{ contentComponent }
 		</Main>
 	);
-};
-
-Sharing.propTypes = {
-	contentComponent: PropTypes.node,
-	siteId: PropTypes.number,
-	translate: PropTypes.func,
 };
 
 export default connect( ( state ) => {

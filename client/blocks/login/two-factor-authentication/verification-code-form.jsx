@@ -2,7 +2,6 @@ import { Card, FormInputValidation, FormLabel } from '@automattic/components';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { Button } from '@wordpress/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import ActionPanelLink from 'calypso/components/action-panel/link';
@@ -27,21 +26,6 @@ import TwoFactorActions from './two-factor-actions';
 import './verification-code-form.scss';
 
 class VerificationCodeForm extends Component {
-	static propTypes = {
-		formUpdate: PropTypes.func.isRequired,
-		isEnhancedSecurityEnabled: PropTypes.bool,
-		isGravPoweredClient: PropTypes.bool,
-		loginUserWithTwoFactorVerificationCode: PropTypes.func.isRequired,
-		onSuccess: PropTypes.func.isRequired,
-		recordTracksEvent: PropTypes.func.isRequired,
-		sendSmsCode: PropTypes.func.isRequired,
-		switchTwoFactorAuthType: PropTypes.func.isRequired,
-		translate: PropTypes.func.isRequired,
-		twoFactorAuthRequestError: PropTypes.object,
-		twoFactorAuthType: PropTypes.string.isRequired,
-		verificationCodeInputPlaceholder: PropTypes.string,
-	};
-
 	state = {
 		twoStepCode: '',
 		isDisabled: true,

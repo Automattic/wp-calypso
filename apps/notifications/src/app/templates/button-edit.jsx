@@ -1,6 +1,5 @@
 import { __ } from '@wordpress/i18n';
 import { pencil as edit } from '@wordpress/icons';
-import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
 import { getEditCommentLink } from '../../panel/helpers/notes';
 import { editComment } from '../../panel/state/ui/actions';
@@ -19,11 +18,6 @@ const EditButton = ( { editComment, note } ) => {
 			title={ __( 'Edit comment' ) }
 		/>
 	);
-};
-
-EditButton.propTypes = {
-	editComment: PropTypes.func.isRequired,
-	note: PropTypes.object.isRequired,
 };
 
 export default connect( null, { editComment } )( EditButton );

@@ -1,7 +1,6 @@
 import { Spinner, ExternalLink } from '@automattic/components';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component, Fragment } from 'react';
 import { connect } from 'react-redux';
 import { loadmShotsPreview } from 'calypso/lib/mshots';
@@ -14,15 +13,6 @@ import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import './site-importer-site-preview.scss';
 
 class SiteImporterSitePreview extends Component {
-	static propTypes = {
-		siteURL: PropTypes.string.isRequired,
-		importData: PropTypes.object,
-		isLoading: PropTypes.bool,
-		startImport: PropTypes.func,
-		resetImport: PropTypes.func,
-		site: PropTypes.object,
-	};
-
 	state = {
 		sitePreviewImage: '',
 		sitePreviewFailed: false,

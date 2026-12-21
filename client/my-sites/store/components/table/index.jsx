@@ -1,6 +1,5 @@
 import { Card } from '@automattic/components';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 
 const Table = ( {
 	className,
@@ -30,13 +29,6 @@ const Table = ( {
 			</div>
 		</Card>
 	);
-};
-
-Table.propTypes = {
-	className: PropTypes.string,
-	compact: PropTypes.bool,
-	horizontalScroll: PropTypes.bool,
-	header: PropTypes.node,
 };
 
 export default Table;

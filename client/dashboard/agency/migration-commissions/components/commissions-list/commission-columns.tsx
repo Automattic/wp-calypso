@@ -1,8 +1,13 @@
-import { Button, Popover, __experimentalText as Text } from '@wordpress/components';
+import {
+	__experimentalDropdownContentWrapper as DropdownContentWrapper,
+	Button,
+	Dropdown,
+	__experimentalText as Text,
+} from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { info } from '@wordpress/icons';
 import { Badge, Stack } from '@wordpress/ui';
-import { useState, ComponentProps } from 'react';
+import { ComponentProps } from 'react';
 import { formatDate } from '../../../../utils/datetime';
 import { urlToSlug } from '../../../../utils/url';
 
@@ -30,9 +35,6 @@ export const ReviewStatusColumn = ( {
 	reviewStatus: string;
 	rejectionReason?: string;
 } ) => {
-	const [ isPopoverVisible, setIsPopoverVisible ] = useState( false );
-	const [ infoButtonAnchor, setInfoButtonAnchor ] = useState< HTMLButtonElement | null >( null );
-
 	// Don't show a badge if status is empty
 	if ( ! reviewStatus ) {
 		return null;
@@ -73,28 +75,28 @@ export const ReviewStatusColumn = ( {
 		return (
 			<Stack gap="xs" align="center" justify="flex-start">
 				{ badge }
-				<Button
-					ref={ setInfoButtonAnchor }
-					size="small"
-					icon={ info }
-					iconSize={ 18 }
-					label={ __( 'View ineligibility reason' ) }
-					onClick={ () => setIsPopoverVisible( ( visible ) => ! visible ) }
+				<Dropdown
+					focusOnMount
+					popoverProps={ { placement: 'bottom', offset: 12 } }
+					renderToggle={ ( { isOpen, onToggle } ) => (
+						<Button
+							size="small"
+							icon={ info }
+							iconSize={ 18 }
+							label={ __( 'View ineligibility reason' ) }
+							aria-expanded={ isOpen }
+							onClick={ onToggle }
+						/>
+					) }
+					renderContent={ () => (
+						<DropdownContentWrapper paddingSize="none">
+							<Stack direction="column" gap="xs" className="migrations-commission-status-popover">
+								<Text weight={ 600 }>{ __( 'Ineligibility reason' ) }</Text>
+								<Text>{ rejectionReason }</Text>
+							</Stack>
+						</DropdownContentWrapper>
+					) }
 				/>
-				{ isPopoverVisible && (
-					<Popover
-						anchor={ infoButtonAnchor }
-						offset={ 12 }
-						placement="bottom"
-						focusOnMount
-						onClose={ () => setIsPopoverVisible( false ) }
-					>
-						<Stack direction="column" gap="xs" className="migrations-commission-status-popover">
-							<Text weight={ 600 }>{ __( 'Ineligibility reason' ) }</Text>
-							<Text>{ rejectionReason }</Text>
-						</Stack>
-					</Popover>
-				) }
 			</Stack>
 		);
 	}

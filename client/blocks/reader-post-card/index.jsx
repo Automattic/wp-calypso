@@ -2,7 +2,6 @@ import { Card } from '@automattic/components';
 import { truncate } from '@automattic/js-utils';
 import clsx from 'clsx';
 import { translate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { compose } from 'redux';
@@ -42,28 +41,6 @@ const CLICKOUT_SOURCES = [
 ];
 
 class ReaderPostCard extends Component {
-	static propTypes = {
-		currentRoute: PropTypes.string,
-		post: PropTypes.object.isRequired,
-		site: PropTypes.object,
-		feed: PropTypes.object,
-		isSelected: PropTypes.bool,
-		onClick: PropTypes.func,
-		onCommentClick: PropTypes.func,
-		handleClick: PropTypes.func,
-		showSiteName: PropTypes.bool,
-		postKey: PropTypes.object,
-		compact: PropTypes.bool,
-		isDiscoverStream: PropTypes.bool,
-		teams: PropTypes.array,
-		isUnread: PropTypes.bool,
-		markAsSeen: PropTypes.func,
-		fixedHeaderHeight: PropTypes.number,
-		streamKey: PropTypes.string,
-		commentsApiDisabled: PropTypes.bool,
-		showBylineSecondarySiteLink: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		onClick: noop,
 		onCommentClick: noop,

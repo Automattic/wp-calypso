@@ -6,7 +6,6 @@ import clsx from 'clsx';
 import isEqual from 'fast-deep-equal/es6';
 import { localize, translate } from 'i18n-calypso';
 import moment from 'moment';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { compose } from 'redux';
@@ -67,27 +66,6 @@ const memoizedQuery = memoizeLast( ( period, endOf ) => ( {
 } ) );
 
 class StatsEmailDetail extends Component {
-	static propTypes = {
-		path: PropTypes.string,
-		siteId: PropTypes.number,
-		givenSiteId: PropTypes.string,
-		postId: PropTypes.number,
-		statType: PropTypes.string,
-		translate: PropTypes.func,
-		context: PropTypes.object,
-		isRequestingStats: PropTypes.bool,
-		countViews: PropTypes.array,
-		siteSlug: PropTypes.string,
-		showViewLink: PropTypes.bool,
-		previewUrl: PropTypes.string,
-		post: PropTypes.object,
-		hasValidDate: PropTypes.bool,
-		lastScreen: PropTypes.shape( {
-			text: PropTypes.string,
-			url: PropTypes.string,
-		} ),
-	};
-
 	state = {
 		showPreview: false,
 		activeTab: null,

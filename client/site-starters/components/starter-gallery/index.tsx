@@ -1,6 +1,6 @@
-import { __, sprintf } from '@wordpress/i18n';
-import clsx from 'clsx';
+import { __ } from '@wordpress/i18n';
 import { useState } from 'react';
+import { StarterThumbs } from 'calypso/site-starters/components/starter-thumbs';
 import {
 	getResizedImageSrcSet,
 	getResizedImageUrl,
@@ -10,7 +10,6 @@ import type { SiteStarterGalleryImage } from '@automattic/api-core';
 import './style.scss';
 
 const MAIN_IMAGE_WIDTHS = [ 800, 1200, 1600 ];
-const THUMBNAIL_WIDTH = 240;
 
 // Matches the gallery column in the details page's style.scss.
 const MAIN_IMAGE_SIZES = '(min-width: 1440px) 820px, (min-width: 960px) 60vw, 100vw';
@@ -18,14 +17,22 @@ const MAIN_IMAGE_SIZES = '(min-width: 1440px) 820px, (min-width: 960px) 60vw, 10
 type StarterGalleryProps = {
 	images: SiteStarterGalleryImage[];
 	title: string;
+	/** The screenshot to open on, counting from 0. */
+	initialIndex?: number;
+	onSelect?: ( index: number ) => void;
 };
 
 /**
  * The cover, then the rest of the screenshots as thumbnails that switch the large view. Tall
  * screenshots scroll inside the large view.
  */
-export function StarterGallery( { images, title }: StarterGalleryProps ) {
-	const [ selectedIndex, setSelectedIndex ] = useState( 0 );
+export function StarterGallery( {
+	images,
+	title,
+	initialIndex = 0,
+	onSelect,
+}: StarterGalleryProps ) {
+	const [ selectedIndex, setSelectedIndex ] = useState( initialIndex );
 	const selected = images[ selectedIndex ] ?? images[ 0 ];
 	const selectedUrl = selected ? getResizedImageUrl( selected.url, MAIN_IMAGE_WIDTHS[ 1 ] ) : null;
 
@@ -55,43 +62,16 @@ export function StarterGallery( { images, title }: StarterGalleryProps ) {
 			</div>
 
 			{ images.length > 1 && (
-				<ul className="site-starter-gallery__thumbnails" aria-label={ __( 'Screenshots' ) }>
-					{ images.map( ( image, index ) => {
-						const thumbnailUrl = getResizedImageUrl( image.url, THUMBNAIL_WIDTH );
-
-						return (
-							<li key={ image.id }>
-								<button
-									type="button"
-									className={ clsx( 'site-starter-gallery__thumbnail', {
-										'is-selected': index === selectedIndex,
-									} ) }
-									aria-pressed={ index === selectedIndex }
-									aria-label={
-										image.alt ||
-										sprintf(
-											/* translators: %d is the screenshot's position, starting at 1. */
-											__( 'Screenshot %d' ),
-											index + 1
-										)
-									}
-									onClick={ () => setSelectedIndex( index ) }
-								>
-									{ thumbnailUrl && (
-										<img
-											src={ thumbnailUrl }
-											width={ image.width }
-											height={ image.height }
-											alt=""
-											loading="lazy"
-											decoding="async"
-										/>
-									) }
-								</button>
-							</li>
-						);
-					} ) }
-				</ul>
+				<StarterThumbs
+					className="site-starter-gallery__thumbnails"
+					label={ __( 'Screenshots' ) }
+					images={ images }
+					current={ selectedIndex }
+					onPick={ ( index ) => {
+						setSelectedIndex( index );
+						onSelect?.( index );
+					} }
+				/>
 			) }
 		</div>
 	);

@@ -2,7 +2,6 @@ import { SegmentedControl } from '@automattic/components';
 import { Icon } from '@wordpress/icons';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { intervals } from './constants';
 
 import './intervals.scss';
@@ -40,16 +39,6 @@ const Intervals = ( props ) => {
 			} ) }
 		</SegmentedControl>
 	);
-};
-
-Intervals.propTypes = {
-	className: PropTypes.string,
-	pathTemplate: PropTypes.string,
-	selected: PropTypes.string.isRequired,
-	standalone: PropTypes.bool,
-	intervalValues: PropTypes.array,
-	onChange: PropTypes.func,
-	icon: PropTypes.object,
 };
 
 export default localize( Intervals );

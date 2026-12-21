@@ -23,9 +23,13 @@ import {
 } from 'calypso/site-starters/components/starter-preview-dock';
 import { StarterPrompt } from 'calypso/site-starters/components/starter-prompt';
 import { getSupportedQuestions } from 'calypso/site-starters/components/starter-questions';
+import { getThumbUrl, StarterThumbs } from 'calypso/site-starters/components/starter-thumbs';
 import { SiteStartersContext, useSiteStartersContext } from 'calypso/site-starters/context';
 import { useRecordSiteStartersEvent } from 'calypso/site-starters/hooks/use-record-site-starters-event';
 import { useStarterCustomization } from 'calypso/site-starters/hooks/use-starter-customization';
+import { getResizedImageUrl } from 'calypso/site-starters/lib/get-resized-image-url';
+import { getPhoneScreenshotUrl } from 'calypso/site-starters/lib/phone-screenshot';
+import { preloadImage, preloadWhenIdle } from 'calypso/site-starters/lib/preload-images';
 import { getPreviewFrameUrl } from 'calypso/site-starters/lib/preview-frame-url';
 import { getCategoryPath, getStartersPath } from 'calypso/site-starters/paths';
 import { useSelector } from 'calypso/state';
@@ -103,6 +107,10 @@ function StarterTheme( { theme }: { theme: SiteStarterTheme } ) {
 	);
 }
 
+// The screenshot as shown over the preview: phone shots at full size for their crop.
+const getStageUrl = ( image: SiteStarter[ 'images' ][ number ] ) =>
+	getPhoneScreenshotUrl( image ) ?? getResizedImageUrl( image.url, 1600 );
+
 function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 	const { slug, title, excerpt, content, images, categories, theme, preview_url } = starter;
 	const primaryCategory = categories[ 0 ];
@@ -121,6 +129,32 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 	const isPhone = useMediaQuery( '(max-width: 600px)' );
 	const [ selectedDevice, setSelectedDevice ] = useState< PreviewDevice >();
 	const device = selectedDevice ?? ( isPhone ? 'mobile' : 'desktop' );
+	// The first thumb is the live preview; the rest swap in a screenshot. A card opens the page on
+	// the screenshot it was showing.
+	const { screenshot: openingScreenshot } = useSiteStartersContext();
+	const [ shot, setShot ] = useState( () =>
+		openingScreenshot && openingScreenshot <= images.length ? openingScreenshot - 1 : 0
+	);
+	const pickShot = ( next: number ) => {
+		setShot( next );
+		const url = new URL( window.location.href );
+		if ( next > 0 ) {
+			url.searchParams.set( 'screenshot', String( next + 1 ) );
+		} else {
+			url.searchParams.delete( 'screenshot' );
+		}
+		window.history.replaceState( window.history.state, '', url );
+	};
+	const shown = shot > 0 ? images[ shot ] : undefined;
+	const shownSrc = shown && getStageUrl( shown );
+	// Once the page has loaded, fetch the other screenshots while the browser is idle, so a
+	// click on a thumb shows its screenshot straight away.
+	useEffect( () => {
+		if ( ! previewSrc ) {
+			return;
+		}
+		return preloadWhenIdle( images.slice( 1 ).map( getStageUrl ) );
+	}, [ images, previewSrc ] );
 	const [ previewModule, setPreviewModule ] = useState< PreviewModule | null >( null );
 	const isFullPreviewOpen = !! previewModule;
 	const [ isPreviewHovered, setIsPreviewHovered ] = useState( false );
@@ -227,44 +261,82 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 					<div className="site-starter-details__stage">
 						{ previewSrc ? (
 							<>
-								<div className="site-starter-details__viewport" data-device={ device }>
-									<StarterPreview
-										src={ previewSrc }
-										title={ title }
-										device={ device }
-										isHovered={ isPreviewHovered && ! isFullPreviewOpen }
-									/>
-								</div>
-								<StarterPreviewDock
-									className="site-starter-details__dock"
-									transitionActive={ ! isFullPreviewOpen }
-								>
-									<PreviewDeviceToggle device={ device } onChange={ setSelectedDevice } />
-									<Button
-										__next40pxDefaultSize
-										size="compact"
-										className="site-starter-details__full-preview"
-										aria-haspopup="dialog"
-										onPointerEnter={ ( event: React.PointerEvent ) =>
-											setIsPreviewHovered( event.pointerType === 'mouse' )
-										}
-										onPointerLeave={ () => setIsPreviewHovered( false ) }
-										onClick={ () => {
-											recordSiteStartersEvent( 'calypso_site_starters_preview_click' );
-											// Load the dialog before capturing the toolbar's view transition. If its
-											// chunk is gone, say after a deploy, the site opens in a new tab instead.
-											loadPreview().then( openFullPreview, () =>
-												window.open( preview_url, '_blank', 'noopener,noreferrer' )
-											);
-										} }
+								{ /* Bounds the Full preview button's click area to the preview, not the thumbs. */ }
+								<div className="site-starter-details__frame">
+									<div className="site-starter-details__viewport" data-device={ device }>
+										<StarterPreview
+											src={ previewSrc }
+											title={ title }
+											device={ device }
+											isHovered={ isPreviewHovered && ! isFullPreviewOpen && ! shown }
+										/>
+										{ /* Over the live preview, which stays loaded underneath. */ }
+										{ shown && shownSrc && (
+											<img
+												key={ shown.url }
+												className="site-starter-details__screenshot"
+												src={ shownSrc }
+												// The thumb is already loaded: it stands in until the full image arrives.
+												style={ { backgroundImage: `url(${ getThumbUrl( shown ) })` } }
+												fetchPriority="high"
+												alt={ shown.alt ?? '' }
+											/>
+										) }
+									</div>
+									<StarterPreviewDock
+										className="site-starter-details__dock"
+										transitionActive={ ! isFullPreviewOpen }
 									>
-										<Icon icon={ fullscreen } size={ 18 } />
-										{ __( 'Full preview' ) }
-									</Button>
-								</StarterPreviewDock>
+										<PreviewDeviceToggle
+											device={ device }
+											onChange={ ( next: PreviewDevice ) => {
+												// Switching device is about the live site, so go back to it.
+												pickShot( 0 );
+												setSelectedDevice( next );
+											} }
+										/>
+										<Button
+											__next40pxDefaultSize
+											size="compact"
+											className="site-starter-details__full-preview"
+											aria-haspopup="dialog"
+											onPointerEnter={ ( event: React.PointerEvent ) =>
+												setIsPreviewHovered( event.pointerType === 'mouse' )
+											}
+											onPointerLeave={ () => setIsPreviewHovered( false ) }
+											onClick={ () => {
+												recordSiteStartersEvent( 'calypso_site_starters_preview_click' );
+												// Load the dialog before capturing the toolbar's view transition. If its
+												// chunk is gone, say after a deploy, the site opens in a new tab instead.
+												loadPreview().then( openFullPreview, () =>
+													window.open( preview_url, '_blank', 'noopener,noreferrer' )
+												);
+											} }
+										>
+											<Icon icon={ fullscreen } size={ 18 } />
+											{ __( 'Full preview' ) }
+										</Button>
+									</StarterPreviewDock>
+								</div>
+								{ images.length > 1 && (
+									<StarterThumbs
+										className="site-starter-details__thumbs"
+										label={ __( 'Screenshots' ) }
+										images={ images }
+										current={ shot }
+										onPick={ pickShot }
+										// Pointing at a thumb is a strong hint: start its screenshot now.
+										onHover={ ( i ) => i > 0 && preloadImage( getStageUrl( images[ i ] ) ) }
+									/>
+								) }
 							</>
 						) : (
-							<StarterGallery images={ images } title={ title } />
+							<StarterGallery
+								images={ images }
+								title={ title }
+								initialIndex={ shot }
+								onSelect={ pickShot }
+							/>
 						) }
 					</div>
 

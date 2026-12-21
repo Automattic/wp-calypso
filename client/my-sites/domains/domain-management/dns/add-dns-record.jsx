@@ -3,7 +3,6 @@ import { ExternalLink } from '@automattic/components';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { DNS_RECORDS_ADD, DNS_RECORDS_EDITING_OR_DELETING } from '@automattic/urls';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component, Fragment } from 'react';
 import { connect } from 'react-redux';
 import QueryDomainDns from 'calypso/components/data/query-domain-dns';
@@ -25,12 +24,6 @@ import DnsAddNew from './dns-add-new';
 import './add-dns-record.scss';
 
 class AddDnsRecord extends Component {
-	static propTypes = {
-		dns: PropTypes.object.isRequired,
-		selectedDomainName: PropTypes.string.isRequired,
-		selectedSite: PropTypes.oneOfType( [ PropTypes.object, PropTypes.bool ] ).isRequired,
-	};
-
 	getRecordBeingEdited() {
 		const { dns } = this.props;
 		const searchParams = new URLSearchParams( window.location.search );

@@ -60,7 +60,7 @@
 		"@automattic/calypso-eslint-config": "workspace:^",
 		"@automattic/languages": "workspace:^",
 		"@automattic/wp-oxc-makepot": "workspace:^",
-		"@types/react": "^19.3.3",
+		"@types/react": "^19.3.4",
 		"@wordpress/dependency-extraction-webpack-plugin": "catalog:",
 		"autoprefixer": "^10.4.21",
 		"gettext-parser": "^6.0.0",
