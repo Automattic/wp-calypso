@@ -1,8 +1,6 @@
 import { sortBy } from '@automattic/js-utils';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import LegendItem from 'calypso/components/legend-item';
-import DataType from './data-type';
 
 const NUM_COLOR_SECTIONS = 3;
 
@@ -16,13 +14,6 @@ export function sortData( data ) {
 }
 
 class PieChartLegend extends Component {
-	static propTypes = {
-		data: PropTypes.arrayOf( DataType ).isRequired,
-		onlyPercent: PropTypes.bool,
-		fixedOrder: PropTypes.bool,
-		svgElement: PropTypes.element,
-	};
-
 	state = {
 		data: null,
 		dataTotal: 0,

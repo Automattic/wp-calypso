@@ -2,7 +2,6 @@ import { recordTracksEvent } from '@automattic/calypso-analytics';
 import config from '@automattic/calypso-config';
 import { Card } from '@automattic/components';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { Component, cloneElement } from 'react';
 import {
 	GoogleSocialButton,
@@ -28,26 +27,6 @@ import './social.scss';
 const SOCIAL_CLICK_SERVICES = [ 'google', 'apple', 'github', 'paypal', 'claude', 'chatgpt' ];
 
 class SocialLoginForm extends Component {
-	static propTypes = {
-		handleLogin: PropTypes.func.isRequired,
-		handleSocialError: PropTypes.func,
-		trackLoginAndRememberRedirect: PropTypes.func.isRequired,
-		socialServiceResponse: PropTypes.object,
-		magicLoginLink: PropTypes.string,
-		qrLoginLink: PropTypes.string,
-		isSocialFirst: PropTypes.bool,
-		lastUsedAuthenticationMethod: PropTypes.string,
-		resetLastUsedAuthenticationMethod: PropTypes.func,
-		isJetpack: PropTypes.bool,
-		allowedSocialServices: PropTypes.arrayOf( PropTypes.string ),
-		oauth2Client: PropTypes.object,
-		isWoo: PropTypes.bool,
-		showClaude: PropTypes.bool,
-		showChatGPT: PropTypes.bool,
-		currentRoute: PropTypes.string,
-		from: PropTypes.string,
-	};
-
 	socialLoginButtons = [
 		{
 			service: 'google',

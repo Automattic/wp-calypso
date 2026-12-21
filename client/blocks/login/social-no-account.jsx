@@ -3,7 +3,6 @@ import { localizeUrl } from '@automattic/i18n-utils';
 import { capitalize } from '@automattic/js-utils';
 import { Button } from '@wordpress/components';
 import { useTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { useLayoutEffect } from 'react';
 import { useDispatch } from 'react-redux';
 import { useLoginContext } from 'calypso/login/login-context';
@@ -127,13 +126,3 @@ export default function SocialNoAccount( {
 		</form>
 	);
 }
-
-SocialNoAccount.propTypes = {
-	service: PropTypes.string.isRequired,
-	// The social identity's email, when the server sent it.
-	email: PropTypes.string,
-	isCreatingAccount: PropTypes.bool,
-	createError: PropTypes.node,
-	onCreateAccount: PropTypes.func.isRequired,
-	onHasAccount: PropTypes.func.isRequired,
-};

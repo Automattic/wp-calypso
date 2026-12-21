@@ -1,5 +1,4 @@
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { compose } from 'redux';
@@ -10,20 +9,6 @@ import ReaderPostEllipsisMenu from './reader-post-ellipsis-menu';
 import './style.scss';
 
 class ReaderPostOptionsMenu extends Component {
-	static propTypes = {
-		post: PropTypes.object,
-		feed: PropTypes.object,
-		followSource: PropTypes.string,
-		openSuggestedFollows: PropTypes.func,
-		showFollow: PropTypes.bool,
-		showVisitPost: PropTypes.bool,
-		showReportPost: PropTypes.bool,
-		showReportSite: PropTypes.bool,
-		showEditPost: PropTypes.bool,
-		showConversationFollow: PropTypes.bool,
-		teams: PropTypes.array,
-	};
-
 	render() {
 		const {
 			post,

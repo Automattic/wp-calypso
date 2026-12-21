@@ -1,5 +1,3 @@
-import PropTypes from 'prop-types';
-
 /**
  * @param {{ className?: string }} props
  */
@@ -26,10 +24,6 @@ export function VisaLogo( { className } ) {
 		</svg>
 	);
 }
-
-VisaLogo.propTypes = {
-	className: PropTypes.string,
-};
 
 /**
  * @param {{ className?: string }} props
@@ -100,10 +94,6 @@ export function CBLogo( { className } ) {
 	);
 }
 
-CBLogo.propTypes = {
-	className: PropTypes.string,
-};
-
 /**
  * @param {{ className?: string }} props
  */
@@ -132,10 +122,6 @@ export function MastercardLogo( { className } ) {
 	);
 }
 
-MastercardLogo.propTypes = {
-	className: PropTypes.string,
-};
-
 /**
  * @param {{ className?: string }} props
  */
@@ -158,10 +144,6 @@ export function AmexLogo( { className } ) {
 		</svg>
 	);
 }
-
-AmexLogo.propTypes = {
-	className: PropTypes.string,
-};
 
 /**
  * @param {{ className?: string }} props
@@ -198,10 +180,6 @@ export function JcbLogo( { className } ) {
 	);
 }
 
-JcbLogo.propTypes = {
-	className: PropTypes.string,
-};
-
 /**
  * @param {{ className?: string }} props
  */
@@ -237,10 +215,6 @@ export function DinersLogo( { className } ) {
 	);
 }
 
-DinersLogo.propTypes = {
-	className: PropTypes.string,
-};
-
 /**
  * @param {{ className?: string }} props
  */
@@ -272,10 +246,6 @@ export function UnionpayLogo( { className } ) {
 	);
 }
 
-UnionpayLogo.propTypes = {
-	className: PropTypes.string,
-};
-
 /**
  * @param {{ className?: string }} props
  */
@@ -302,7 +272,3 @@ export function DiscoverLogo( { className } ) {
 		</svg>
 	);
 }
-
-DiscoverLogo.propTypes = {
-	className: PropTypes.string,
-};

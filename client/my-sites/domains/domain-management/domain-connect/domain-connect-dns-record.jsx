@@ -1,15 +1,8 @@
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import DnsRecordsListItem from '../dns-records/item';
 
 class DomainConnectDnsRecord extends Component {
-	static propTypes = {
-		index: PropTypes.number,
-		domain: PropTypes.string,
-		dnsRecord: PropTypes.object,
-	};
-
 	getName = ( record ) => {
 		const { name, service, protocol, type } = record;
 		const { domain } = this.props;

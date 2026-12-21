@@ -1,6 +1,5 @@
 import clsx from 'clsx';
 import { translate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { withLocalizedMoment } from 'calypso/components/localized-moment';
@@ -15,14 +14,6 @@ import { UNITS } from '../constants';
 import { formatValue, getDelta } from '../utils';
 
 class StoreStatsWidgetList extends Component {
-	static propTypes = {
-		data: PropTypes.array.isRequired,
-		deltas: PropTypes.array.isRequired,
-		query: PropTypes.object.isRequired,
-		selectedDate: PropTypes.string.isRequired,
-		widgets: PropTypes.array.isRequired,
-	};
-
 	render() {
 		const { data, deltas, query, selectedDate, widgets, moment } = this.props;
 		const { unit } = query;

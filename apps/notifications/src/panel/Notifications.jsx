@@ -1,5 +1,4 @@
 import debugFactory from 'debug';
-import PropTypes from 'prop-types';
 import { createContext, PureComponent } from 'react';
 import { Provider } from 'react-redux';
 import repliesCache from './comment-replies-cache';
@@ -31,18 +30,6 @@ export const refreshNotes = () => client && client.refreshNotes.call( client );
 export const RestClientContext = createContext( client );
 
 export class Notifications extends PureComponent {
-	static propTypes = {
-		customEnhancer: PropTypes.func,
-		actionHandlers: PropTypes.object,
-		isShowing: PropTypes.bool,
-		isVisible: PropTypes.bool,
-		locale: PropTypes.string,
-		receiveMessage: PropTypes.func,
-		wpcom: PropTypes.object.isRequired,
-		forceLocale: PropTypes.bool,
-		tracksSurface: PropTypes.string,
-	};
-
 	static defaultProps = {
 		customEnhancer: ( a ) => a,
 		actionHandlers: {},

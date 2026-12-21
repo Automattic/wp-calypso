@@ -17,7 +17,6 @@ import {
 	TYPE_ALL,
 	TYPE_JETPACK_PRO,
 	TERM_MONTHLY,
-	getPlans,
 	TYPE_PRO,
 	WPCOM_FEATURES_WORDADS,
 	TYPE_WOOEXPRESS_MEDIUM,
@@ -29,7 +28,6 @@ import {
 	TYPE_STUDENT,
 	FEATURE_LEGACY_STORAGE_200GB,
 } from '@automattic/calypso-products';
-import PropTypes from 'prop-types';
 import { Component, Fragment } from 'react';
 import { connect } from 'react-redux';
 import { withLocalizedMoment } from 'calypso/components/localized-moment';
@@ -59,14 +57,7 @@ import VideoAudioPosts from './video-audio-posts';
 
 import './style.scss';
 
-const PLANS_LIST = getPlans();
-
 export class ProductPurchaseFeaturesList extends Component {
-	static propTypes = {
-		plan: PropTypes.oneOf( Object.keys( PLANS_LIST ) ).isRequired,
-		isPlaceholder: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		isPlaceholder: false,
 	};

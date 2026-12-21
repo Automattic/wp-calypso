@@ -1,11 +1,10 @@
 import { Button, MaterialIcon } from '@automattic/components';
 import { sprintf } from '@wordpress/i18n';
 import { useI18n } from '@wordpress/react-i18n';
-import PropTypes from 'prop-types';
 import { useCallback } from 'react';
 import CardHeading from 'calypso/components/card-heading';
 import ConnectDomainStepWrapper from './connect-domain-step-wrapper';
-import { modeType, stepSlug, stepsHeading } from './constants';
+import { stepsHeading } from './constants';
 
 import './style.scss';
 
@@ -65,12 +64,3 @@ export default function ConnectDomainStepDCStart( {
 		/>
 	);
 }
-
-ConnectDomainStepDCStart.propTypes = {
-	className: PropTypes.string.isRequired,
-	pageSlug: PropTypes.oneOf( Object.values( stepSlug ) ).isRequired,
-	mode: PropTypes.oneOf( Object.values( modeType ) ).isRequired,
-	onNextStep: PropTypes.func.isRequired,
-	progressStepList: PropTypes.object.isRequired,
-	setPage: PropTypes.func.isRequired,
-};

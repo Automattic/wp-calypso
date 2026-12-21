@@ -1,5 +1,4 @@
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 
 const ActionPanelFigure = ( { inlineBodyText = false, align = 'right', children } ) => {
 	const figureClasses = clsx(
@@ -9,11 +8,6 @@ const ActionPanelFigure = ( { inlineBodyText = false, align = 'right', children 
 	);
 
 	return <div className={ figureClasses }>{ children }</div>;
-};
-
-ActionPanelFigure.propTypes = {
-	inlineBodyText: PropTypes.bool, // above `480px` does figure align with body text (below title)
-	align: PropTypes.string,
 };
 
 export default ActionPanelFigure;

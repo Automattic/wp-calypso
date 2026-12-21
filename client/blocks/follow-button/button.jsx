@@ -1,5 +1,4 @@
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { createElement, Component } from 'react';
 import ReaderFollowFeedIcon from 'calypso/reader/components/icons/follow-feed-icon';
 import ReaderFollowingFeedIcon from 'calypso/reader/components/icons/following-feed-icon';
@@ -9,20 +8,6 @@ import './style.scss';
 const noop = () => {};
 
 class FollowButton extends Component {
-	static propTypes = {
-		following: PropTypes.bool.isRequired,
-		onFollowToggle: PropTypes.func,
-		iconSize: PropTypes.number,
-		tagName: PropTypes.oneOfType( [ PropTypes.string, PropTypes.func ] ),
-		disabled: PropTypes.bool,
-		followLabel: PropTypes.string,
-		followingLabel: PropTypes.string,
-		followIcon: PropTypes.object,
-		followingIcon: PropTypes.object,
-		hasButtonStyle: PropTypes.bool,
-		isButtonOnly: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		following: false,
 		onFollowToggle: noop,

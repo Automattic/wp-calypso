@@ -1,13 +1,8 @@
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component, Fragment } from 'react';
 import { trademarkDecisionText } from './trademark-constants';
 
 class TrademarkClaim extends Component {
-	static propTypes = {
-		trademarkClaim: PropTypes.object.isRequired,
-	};
-
 	renderItemLabel = ( label ) => (
 		<span className="trademark-claims-notice__claim-item-label">{ label + ': ' }</span>
 	);

@@ -1,7 +1,6 @@
 import { localizeUrl } from '@automattic/i18n-utils';
 import { TRANSFER_DOMAIN_REGISTRATION } from '@automattic/urls';
 import { translate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import {
 	domainManagementEdit,
 	domainManagementEditContactInfo,
@@ -40,8 +39,3 @@ export default function TransferOutWarning( { domainName, selectedSiteSlug } ) {
 		</p>
 	);
 }
-
-TransferOutWarning.propTypes = {
-	domainName: PropTypes.string.isRequired,
-	selectedSiteSlug: PropTypes.string.isRequired,
-};

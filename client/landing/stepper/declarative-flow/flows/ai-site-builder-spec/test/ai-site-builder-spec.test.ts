@@ -51,6 +51,16 @@ describe( 'ai-site-builder-spec flow', () => {
 		);
 	} );
 
+	it( 'follows a build for a visitor without an account without asking them to sign in', () => {
+		window.history.replaceState(
+			{},
+			'',
+			'/setup/ai-site-builder-spec/site-generation?build_wow=1&siteId=42&anonymous=1'
+		);
+
+		expect( aiSiteBuilderSpec.initialize() ).toEqual( [ STEPS.SITE_GENERATION, STEPS.ERROR ] );
+	} );
+
 	it( 'gives a blueprint-archive run somewhere to wait', () => {
 		window.history.replaceState(
 			{},
@@ -239,6 +249,25 @@ describe( 'ai-site-builder-spec flow', () => {
 
 				expect( result.current ).toBe( first );
 			} );
+		} );
+
+		it( 'lets a visitor who filled in a starter form build without signing in', () => {
+			window.sessionStorage.setItem(
+				'wpcom_site_spec_starter_handoff',
+				JSON.stringify( { starter: 'talks-test', answers: [], prompt: '' } )
+			);
+			try {
+				setSearch( '?starter=talks-test' );
+				expect( aiSiteBuilderSpec.initialize() ).toEqual( [ STEPS.SITE_SPEC, STEPS.ERROR ] );
+
+				setSearch( '?starter=talks-test&signup=1' );
+				expect( aiSiteBuilderSpec.initialize() ).toEqual( [
+					{ ...STEPS.SITE_SPEC, requiresLoggedInUser: true },
+					{ ...STEPS.ERROR, requiresLoggedInUser: true },
+				] );
+			} finally {
+				window.sessionStorage.clear();
+			}
 		} );
 
 		it( 'ignores example parameters while the flag is off', () => {

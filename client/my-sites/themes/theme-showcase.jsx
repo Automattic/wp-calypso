@@ -5,7 +5,6 @@ import page from '@automattic/calypso-router';
 import { pickBy } from '@automattic/js-utils';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { createRef, Component } from 'react';
 import { InView } from 'react-intersection-observer';
 import { connect } from 'react-redux';
@@ -69,13 +68,6 @@ import './theme-showcase.scss';
 const loadJitm = () =>
 	import( /* webpackChunkName: "async-load-calypso-blocks-jitm" */ 'calypso/blocks/jitm' );
 
-const optionShape = PropTypes.shape( {
-	label: PropTypes.string,
-	header: PropTypes.string,
-	getUrl: PropTypes.func,
-	action: PropTypes.func,
-} );
-
 class ThemeShowcase extends Component {
 	state = {
 		isDesignThemeModalVisible: false,
@@ -93,30 +85,6 @@ class ThemeShowcase extends Component {
 		this.subjectFilters = this.getSubjectFilters( props );
 		this.subjectTermTable = getSubjectsFromTermTable( props.filterToTermTable );
 	}
-
-	static propTypes = {
-		tier: PropTypes.oneOf( [ '', ...Object.keys( THEME_TIERS ) ] ),
-		search: PropTypes.string,
-		isCollectionView: PropTypes.bool,
-		pathName: PropTypes.string,
-		// Connected props
-		options: PropTypes.objectOf( optionShape ),
-		defaultOption: optionShape,
-		secondaryOption: optionShape,
-		getScreenshotOption: PropTypes.func,
-		siteCanInstallThemes: PropTypes.bool,
-		siteCount: PropTypes.number,
-		siteSlug: PropTypes.string,
-		upsellBanner: PropTypes.any,
-		loggedOutComponent: PropTypes.bool,
-		isSiteRoute: PropTypes.bool,
-		isAtomicSite: PropTypes.bool,
-		isJetpackSite: PropTypes.bool,
-		isSiteECommerceFreeTrial: PropTypes.bool,
-		isSiteWooExpress: PropTypes.bool,
-		isSiteWooExpressOrEcomFreeTrial: PropTypes.bool,
-		isThemesColorSchemeEnabled: PropTypes.bool,
-	};
 
 	static defaultProps = {
 		tier: '',

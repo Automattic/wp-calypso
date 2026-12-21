@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { useEffect } from 'react';
 import { useDispatch } from 'react-redux';
 import { fetchInstallInstructions } from 'calypso/state/plugins/premium/actions';
@@ -21,9 +20,5 @@ function QueryPluginKeys( { siteId } ) {
 
 	return null;
 }
-
-QueryPluginKeys.propTypes = {
-	siteId: PropTypes.number.isRequired,
-};
 
 export default QueryPluginKeys;

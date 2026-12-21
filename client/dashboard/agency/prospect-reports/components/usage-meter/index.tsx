@@ -1,6 +1,7 @@
 import {
+	__experimentalDropdownContentWrapper as DropdownContentWrapper,
 	Button,
-	Popover,
+	Dropdown,
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
@@ -98,7 +99,6 @@ function LimitsExplainer( {
 } ) {
 	const tiersPath = tiersLink?.tiersPath ?? '/tiers';
 	const [ openedBy, setOpenedBy ] = useState< 'hover' | 'click' | null >( null );
-	const [ anchor, setAnchor ] = useState< HTMLButtonElement | null >( null );
 	const closeTimer = useRef< ReturnType< typeof setTimeout > | undefined >( undefined );
 	const { recordTracksEvent } = useAnalytics();
 	const allowances = getTierAllowances();
@@ -125,113 +125,117 @@ function LimitsExplainer( {
 					{ text }
 				</Text>
 			) }
-			<Button
-				__next40pxDefaultSize
-				ref={ setAnchor }
-				size="small"
-				icon={ info }
-				iconSize={ 16 }
-				label={ label ?? __( 'More information about monthly reports' ) }
-				// The popover opens on hover, so a tooltip would only collide with it.
-				showTooltip={ false }
-				aria-expanded={ !! openedBy }
-				onMouseEnter={ () => open( 'hover' ) }
-				onMouseLeave={ closeSoon }
-				onClick={ () => ( openedBy === 'click' ? setOpenedBy( null ) : open( 'click' ) ) }
-			/>
-			{ openedBy && (
-				<Popover
-					anchor={ anchor }
-					offset={ 8 }
-					placement="bottom-end"
-					focusOnMount={ openedBy === 'click' ? 'firstElement' : false }
-					onClose={ () => setOpenedBy( null ) }
-					onMouseEnter={ () => open( 'hover' ) }
-					onMouseLeave={ closeSoon }
-				>
-					<Stack direction="column" gap="md" style={ { width: '280px', padding: '12px' } }>
-						<Text size={ 13 } weight={ 600 }>
-							{ __( 'Monthly reports by tier' ) }
-						</Text>
-						<VStack spacing={ 0.5 }>
-							{ allowances
-								.map( ( tier, index ) => ( { ...tier, level: index + 1 } ) )
-								.reverse()
-								.map( ( tier ) => {
-									const isCurrent = !! tierId && tier.tiers.includes( tierId );
-									const variant = isCurrent ? undefined : 'muted';
-									const weight = isCurrent ? 600 : undefined;
-									return (
-										<Grid
-											key={ tier.label }
-											templateColumns="16px minmax( 0, 1fr ) auto"
-											gap="sm"
-											align="center"
-											style={ {
-												padding: '6px 8px',
-												borderRadius: '4px',
-												background: isCurrent
-													? 'color-mix( in srgb, var( --color-primary ) 8%, transparent )'
-													: undefined,
-											} }
-										>
-											<TierBars
-												level={ tier.level }
-												levels={ allowances.length }
-												isCurrent={ isCurrent }
-											/>
-											<Stack direction="column">
-												<Text size={ 13 } lineHeight="17px" weight={ weight } variant={ variant }>
-													{ tier.label }
-												</Text>
-												{ isCurrent && (
-													<Text
-														size={ 11 }
-														lineHeight="14px"
-														weight={ 500 }
-														color="var( --color-primary )"
-													>
-														{ __( 'Your tier' ) }
+			<Dropdown
+				open={ !! openedBy }
+				onClose={ () => setOpenedBy( null ) }
+				focusOnMount={ openedBy === 'click' ? 'firstElement' : false }
+				popoverProps={ {
+					placement: 'bottom-end',
+					offset: 8,
+					onMouseEnter: () => open( 'hover' ),
+					onMouseLeave: closeSoon,
+				} }
+				renderToggle={ () => (
+					<Button
+						__next40pxDefaultSize
+						size="small"
+						icon={ info }
+						iconSize={ 16 }
+						label={ label ?? __( 'More information about monthly reports' ) }
+						// The popover opens on hover, so a tooltip would only collide with it.
+						showTooltip={ false }
+						aria-expanded={ !! openedBy }
+						onMouseEnter={ () => open( 'hover' ) }
+						onMouseLeave={ closeSoon }
+						onClick={ () => ( openedBy === 'click' ? setOpenedBy( null ) : open( 'click' ) ) }
+					/>
+				) }
+				renderContent={ () => (
+					<DropdownContentWrapper paddingSize="none">
+						<Stack direction="column" gap="md" style={ { width: '280px', padding: '12px' } }>
+							<Text size={ 13 } weight={ 600 }>
+								{ __( 'Monthly reports by tier' ) }
+							</Text>
+							<VStack spacing={ 0.5 }>
+								{ allowances
+									.map( ( tier, index ) => ( { ...tier, level: index + 1 } ) )
+									.reverse()
+									.map( ( tier ) => {
+										const isCurrent = !! tierId && tier.tiers.includes( tierId );
+										const variant = isCurrent ? undefined : 'muted';
+										const weight = isCurrent ? 600 : undefined;
+										return (
+											<Grid
+												key={ tier.label }
+												templateColumns="16px minmax( 0, 1fr ) auto"
+												gap="sm"
+												align="center"
+												style={ {
+													padding: '6px 8px',
+													borderRadius: '4px',
+													background: isCurrent
+														? 'color-mix( in srgb, var( --color-primary ) 8%, transparent )'
+														: undefined,
+												} }
+											>
+												<TierBars
+													level={ tier.level }
+													levels={ allowances.length }
+													isCurrent={ isCurrent }
+												/>
+												<Stack direction="column">
+													<Text size={ 13 } lineHeight="17px" weight={ weight } variant={ variant }>
+														{ tier.label }
 													</Text>
-												) }
-											</Stack>
-											<Text size={ 13 } weight={ weight } variant={ variant }>
-												{ sprintf(
-													/* translators: %d: number of reports a month */
-													__( '%d/mo' ),
-													tier.scans
-												) }
-											</Text>
-										</Grid>
-									);
-								} ) }
-						</VStack>
-						<Text size={ 13 } lineHeight="20px">
-							<Button
-								__next40pxDefaultSize
-								variant="link"
-								href={ tiersPath }
-								onClick={ ( event: MouseEvent ) => {
-									recordTracksEvent( 'calypso_a4a_amplify_usage_info_tiers_click' );
-									if (
-										tiersLink?.onNavigate &&
-										event.button === 0 &&
-										! event.metaKey &&
-										! event.ctrlKey &&
-										! event.shiftKey &&
-										! event.altKey
-									) {
-										event.preventDefault();
-										tiersLink.onNavigate( tiersPath );
-									}
-								} }
-							>
-								{ __( 'Learn about tier benefits' ) }
-							</Button>
-						</Text>
-					</Stack>
-				</Popover>
-			) }
+													{ isCurrent && (
+														<Text
+															size={ 11 }
+															lineHeight="14px"
+															weight={ 500 }
+															color="var( --color-primary )"
+														>
+															{ __( 'Your tier' ) }
+														</Text>
+													) }
+												</Stack>
+												<Text size={ 13 } weight={ weight } variant={ variant }>
+													{ sprintf(
+														/* translators: %d: number of reports a month */
+														__( '%d/mo' ),
+														tier.scans
+													) }
+												</Text>
+											</Grid>
+										);
+									} ) }
+							</VStack>
+							<Text size={ 13 } lineHeight="20px">
+								<Button
+									__next40pxDefaultSize
+									variant="link"
+									href={ tiersPath }
+									onClick={ ( event: MouseEvent ) => {
+										recordTracksEvent( 'calypso_a4a_amplify_usage_info_tiers_click' );
+										if (
+											tiersLink?.onNavigate &&
+											event.button === 0 &&
+											! event.metaKey &&
+											! event.ctrlKey &&
+											! event.shiftKey &&
+											! event.altKey
+										) {
+											event.preventDefault();
+											tiersLink.onNavigate( tiersPath );
+										}
+									} }
+								>
+									{ __( 'Learn about tier benefits' ) }
+								</Button>
+							</Text>
+						</Stack>
+					</DropdownContentWrapper>
+				) }
+			/>
 		</Stack>
 	);
 }

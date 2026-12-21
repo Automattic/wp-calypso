@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { isTyping, modifierKeyIsActive } from '../../panel/helpers/input';
@@ -31,18 +30,6 @@ const dispatch = ( event, action ) => {
 
 export class HotkeyContainer extends Component {
 	static contextType = NoteOpenContext;
-
-	static propTypes = {
-		shortcuts: PropTypes.arrayOf(
-			PropTypes.shape( {
-				action: PropTypes.func.isRequired,
-				hotkey: PropTypes.string.isRequired,
-				withModifiers: PropTypes.bool,
-			} )
-		),
-		shortcutScope: PropTypes.shape( { current: PropTypes.object } ),
-		children: PropTypes.node,
-	};
 
 	componentDidMount() {
 		window.addEventListener( 'keydown', this.handleKeyDown, false );

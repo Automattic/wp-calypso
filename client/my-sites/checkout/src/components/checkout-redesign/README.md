@@ -9,8 +9,8 @@ Control is unchanged. Everything specific to the redesign is in this folder, so 
 
 ## Turning it on
 
-- The flag `checkout/redesign-2026` is on in development and wpcalypso only; it's off in production, stage, horizon and test.
-- With the flag on in production, eligible shoppers are assigned to `control`, `faster_to_pay` (Variant 1) or `price_clarity` (Variant 2) by the ExPlat experiment `calypso_checkout_redesign_202612` (`use-checkout-redesign-variant.ts`). **That name is a placeholder: it must match the experiment created in ExPlat, variation names included, before the flag turns on.**
+- The flag `checkout/redesign-2026` is on in development, wpcalypso, stage and production, and off in horizon and test.
+- With the flag on in production, eligible shoppers are assigned to `control`, `faster_to_pay` (Variant 1) or `price_clarity` (Variant 2) by the ExPlat experiment `calypso_checkout_redesign_202612` (`use-checkout-redesign-variant.ts`).
 - To preview an arm outside production, add `?checkout_redesign=v1`, `v2` or `control` (on calypso.live, also `?flags=checkout/redesign-2026`). A preview never asks ExPlat, so it never counts in the experiment; in production it's ignored.
 - To preview gifts and renewals in an arm (they stay on control for live traffic), add `?checkout_redesign_qa=1` beside a preview arm. It needs the flag `checkout/redesign-2026-qa`, on in development and wpcalypso only (on calypso.live, add it to `?flags=`).
 

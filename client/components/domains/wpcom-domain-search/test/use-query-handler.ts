@@ -61,6 +61,29 @@ describe( 'useQueryHandler', () => {
 		expect( result.current.query ).toBe( 'stored-domain' );
 	} );
 
+	it( 'should initialize with fallbackQuery over currentSiteUrl', () => {
+		const { result } = renderHook( () =>
+			useQueryHandler( {
+				fallbackQuery: 'Site Title',
+				currentSiteUrl: 'https://test-site.wordpress.com',
+			} )
+		);
+		expect( result.current.query ).toBe( 'site title' );
+	} );
+
+	it( 'should initialize with query from sessionStorage over fallbackQuery', () => {
+		sessionStorage.setItem( 'domain-search-query', 'stored-domain' );
+		const { result } = renderHook( () => useQueryHandler( { fallbackQuery: 'Site Title' } ) );
+		expect( result.current.query ).toBe( 'stored-domain' );
+	} );
+
+	it( 'should initialize with initialQuery over fallbackQuery', () => {
+		const { result } = renderHook( () =>
+			useQueryHandler( { initialQuery: 'initial', fallbackQuery: 'Site Title' } )
+		);
+		expect( result.current.query ).toBe( 'initial' );
+	} );
+
 	it( 'should update query and sessionStorage when setQuery is called', () => {
 		const { result } = renderHook( () => useQueryHandler( {} ) );
 

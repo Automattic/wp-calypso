@@ -1,5 +1,6 @@
 import { __ } from '@wordpress/i18n';
-import { Combobox, Field } from '@wordpress/ui';
+import { search } from '@wordpress/icons';
+import { Combobox, Field, Icon, Input, InputLayout, Spinner } from '@wordpress/ui';
 import type { ReactNode } from 'react';
 
 type Option = {
@@ -7,10 +8,17 @@ type Option = {
 	value: string;
 };
 
-type ComboboxControlProps = {
+type ComboboxControlProps< T extends Option > = {
 	label: string;
 	value: string | undefined;
-	options: Option[];
+	options: T[];
+	renderOption?: ( option: T ) => ReactNode;
+	// Only an explicit reset emits an empty value. Deleting the search text keeps the selection.
+	allowReset?: boolean;
+	disabled?: boolean;
+	hideLabelFromVision?: boolean;
+	isLoading?: boolean;
+	itemClassName?: string;
 	onChange: ( value: string ) => void;
 	help?: ReactNode;
 	placeholder?: string;
@@ -23,25 +31,53 @@ type ComboboxControlProps = {
  * Keeps search inline like ComboboxControl from `@wordpress/components`
  * and floats the results over the form like SearchableSelectControl from `@wordpress/ui`.
  */
-export default function ComboboxControl( {
+export default function ComboboxControl< T extends Option >( {
 	label,
 	value,
 	options,
 	onChange,
+	itemClassName,
 	help,
 	placeholder,
-}: ComboboxControlProps ) {
+	renderOption,
+	allowReset = false,
+	disabled,
+	hideLabelFromVision,
+	isLoading,
+}: ComboboxControlProps< T > ) {
 	const selectedOption = options.find( ( option ) => option.value === value ) ?? null;
+	const input =
+		isLoading || allowReset ? (
+			<Input
+				prefix={
+					<InputLayout.Slot padding="minimal">
+						<Icon icon={ search } />
+					</InputLayout.Slot>
+				}
+				suffix={
+					<InputLayout.Slot padding="minimal">
+						{ isLoading ? (
+							<Spinner />
+						) : (
+							<Combobox.Clear tabIndex={ 0 } aria-label={ __( 'Reset' ) } />
+						) }
+					</InputLayout.Slot>
+				}
+			/>
+		) : undefined;
 
 	return (
 		<Field.Root>
-			<Field.Label>{ label }</Field.Label>
+			<Field.Label hideFromVision={ hideLabelFromVision }>{ label }</Field.Label>
 			<Combobox.Root
 				items={ options }
+				disabled={ disabled || isLoading }
 				value={ selectedOption }
-				onValueChange={ ( option ) => {
+				onValueChange={ ( option, { reason } ) => {
 					if ( option ) {
 						onChange( option.value );
+					} else if ( allowReset && reason === 'clear-press' ) {
+						onChange( '' );
 					}
 				} }
 				autoHighlight
@@ -49,6 +85,7 @@ export default function ComboboxControl( {
 				<Combobox.InputGroup>
 					<Combobox.Input
 						placeholder={ placeholder }
+						render={ input }
 						onFocus={ ( event ) => event.currentTarget.select() }
 						onClick={ ( event ) => {
 							if ( event.currentTarget.value === selectedOption?.label ) {
@@ -62,9 +99,16 @@ export default function ComboboxControl( {
 					<Combobox.List>
 						<Combobox.ListBody>
 							<Combobox.Collection>
-								{ ( option: Option ) => (
-									<Combobox.Item key={ option.value } value={ option }>
-										<Combobox.ItemLabel>{ option.label }</Combobox.ItemLabel>
+								{ ( option: T ) => (
+									<Combobox.Item
+										key={ option.value }
+										className={ itemClassName }
+										value={ option }
+										style={ { alignItems: 'center' } }
+									>
+										<Combobox.ItemLabel>
+											{ renderOption ? renderOption( option ) : option.label }
+										</Combobox.ItemLabel>
 									</Combobox.Item>
 								) }
 							</Combobox.Collection>

@@ -1,28 +1,11 @@
 import { Count, Gridicon } from '@automattic/components';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 import { preload } from 'calypso/sections-helper';
 
 import './item.scss';
 
 class NavItem extends PureComponent {
-	static propTypes = {
-		itemType: PropTypes.string,
-		path: PropTypes.string,
-		selected: PropTypes.bool,
-		tabIndex: PropTypes.number,
-		onClick: PropTypes.func,
-		onKeyPress: PropTypes.func,
-		isExternalLink: PropTypes.bool,
-		disabled: PropTypes.bool,
-		count: PropTypes.oneOfType( [ PropTypes.number, PropTypes.bool ] ),
-		compactCount: PropTypes.bool,
-		className: PropTypes.string,
-		preloadSectionName: PropTypes.string,
-		forwardedRef: PropTypes.oneOfType( [ PropTypes.func, PropTypes.object ] ),
-	};
-
 	_preloaded = false;
 
 	preload = () => {

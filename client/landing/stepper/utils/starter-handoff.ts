@@ -40,6 +40,8 @@ export interface StarterHandoff extends StarterDetails {
 	isStarted: boolean;
 	/** The site that the starter is being copied to. */
 	siteId: number | null;
+	/** Whether the copy is a preview held for a visitor without an account. */
+	isAnonymous?: boolean;
 }
 
 /**
@@ -58,6 +60,7 @@ export function readStarterHandoff( starter: string ): StarterHandoff | null {
 			...normalizeStarterDetails( stored ),
 			isStarted: stored.isStarted === true,
 			siteId: Number.isSafeInteger( stored.siteId ) ? stored.siteId : null,
+			isAnonymous: stored.isAnonymous === true,
 		};
 	} catch {
 		return null;

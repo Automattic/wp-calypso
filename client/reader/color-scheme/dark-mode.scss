@@ -252,6 +252,10 @@
 		fill: var( --color-text );
 	}
 
+	.social-post-card.components-surface.components-card {
+		background: transparent;
+	}
+
 	@include color-scheme-dark-theme-wpnc-panel;
 	@include color-scheme-dark-theme-help-center;
 }

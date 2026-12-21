@@ -13,7 +13,6 @@ import {
 } from '@automattic/components';
 import { isEmpty } from '@automattic/js-utils';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
 import UpsellNudge from 'calypso/blocks/upsell-nudge';
 import FormFieldset from 'calypso/components/forms/form-fieldset';
@@ -142,16 +141,6 @@ const SpamFilteringSettings = ( {
 			</FormFieldset>
 		</FoldableCard>
 	);
-};
-
-SpamFilteringSettings.propTypes = {
-	dirtyFields: PropTypes.array,
-	fields: PropTypes.object,
-	hasAkismetKeyError: PropTypes.bool,
-	isRequestingSettings: PropTypes.bool,
-	isSavingSettings: PropTypes.bool,
-	settings: PropTypes.object,
-	siteSlug: PropTypes.string,
 };
 
 export default connect( ( state, { dirtyFields, fields } ) => {

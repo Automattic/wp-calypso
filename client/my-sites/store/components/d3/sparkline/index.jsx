@@ -2,7 +2,6 @@ import clsx from 'clsx';
 import { extent as d3Extent } from 'd3-array';
 import { scaleLinear as d3ScaleLinear } from 'd3-scale';
 import { line as d3Line } from 'd3-shape';
-import PropTypes from 'prop-types';
 import D3Base from '../base';
 
 const Sparkline = ( {
@@ -61,16 +60,6 @@ const Sparkline = ( {
 			getParams={ getParams }
 		/>
 	);
-};
-
-Sparkline.propTypes = {
-	aspectRatio: PropTypes.number,
-	className: PropTypes.string,
-	data: PropTypes.array.isRequired,
-	highlightIndex: PropTypes.number,
-	highlightRadius: PropTypes.number,
-	margin: PropTypes.object,
-	maxHeight: PropTypes.number,
 };
 
 export default Sparkline;

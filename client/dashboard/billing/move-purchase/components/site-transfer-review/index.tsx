@@ -13,7 +13,7 @@ import {
 } from '@wordpress/components';
 import { __, _x, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { billingPurchaseRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
@@ -32,6 +32,11 @@ import {
 	isBundledItem,
 	isItemSelected,
 } from '../../utils/selection';
+import {
+	SiteTransferHelpButton,
+	shouldOfferSiteTransferHelp,
+	useSiteTransferHelpText,
+} from '../site-transfer-help-button';
 import type {
 	Purchase,
 	Site,
@@ -123,6 +128,7 @@ export function SiteTransferReview( {
 }: SiteTransferReviewProps ) {
 	const navigate = useNavigate();
 	const { recordTracksEvent } = useAnalytics();
+	const helpText = useSiteTransferHelpText();
 	const {
 		data: preview,
 		error: previewError,
@@ -157,6 +163,20 @@ export function SiteTransferReview( {
 	);
 	// Null until the user changes it, so the default can follow the preview.
 	const [ chosenSelection, setChosenSelection ] = useState< Set< number > | null >( null );
+
+	// Once per site picked, so reloading the preview doesn't count the pick again.
+	const reportedBlockedSiteId = useRef< number | null >( null );
+	useEffect( () => {
+		if ( ! preview?.blockers.length || reportedBlockedSiteId.current === targetSite.ID ) {
+			return;
+		}
+		reportedBlockedSiteId.current = targetSite.ID;
+		recordTracksEvent( 'calypso_purchases_site_transfer_blocked_site_select', {
+			product_slug: purchase.product_slug,
+			target_blog_id: targetSite.ID,
+			blocker_codes: preview.blockers.map( ( issue ) => issue.code ).join( ',' ),
+		} );
+	}, [ preview, targetSite.ID, purchase.product_slug, recordTracksEvent ] );
 
 	if ( isPreviewLoading ) {
 		return (
@@ -364,8 +384,22 @@ export function SiteTransferReview( {
 						productTitle,
 						targetSite.name
 					) }
+					actions={
+						shouldOfferSiteTransferHelp( preview.blockers ) && (
+							<SiteTransferHelpButton
+								purchase={ purchase }
+								targetSite={ targetSite }
+								blockers={ preview.blockers }
+							/>
+						)
+					}
 				>
-					<IssueList issues={ preview.blockers } />
+					<Stack direction="column" gap="sm">
+						<IssueList issues={ preview.blockers } />
+						{ helpText && shouldOfferSiteTransferHelp( preview.blockers ) && (
+							<Text as="p">{ helpText }</Text>
+						) }
+					</Stack>
 				</Notice>
 			) }
 			{ preview.blockers.length === 0 && warnings.length > 0 && (

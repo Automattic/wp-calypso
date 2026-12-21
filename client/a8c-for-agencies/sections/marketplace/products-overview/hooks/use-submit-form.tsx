@@ -1,5 +1,4 @@
 import page from '@automattic/calypso-router';
-import { getQueryArg } from '@wordpress/url';
 import { useTranslate } from 'i18n-calypso';
 import { useCallback } from 'react';
 import { A4A_PAYMENT_METHODS_ADD_LINK } from 'calypso/a8c-for-agencies/components/sidebar-menu/lib/constants';
@@ -92,32 +91,20 @@ const useSubmitForm = ( { selectedSite, suggestedProductSlugs, onSuccessCallback
 
 			maybeTrackUnsuggestedSelection( licensesToIssue );
 
-			const fromDashboard = getQueryArg( window.location.href, 'source' ) === 'sitesdashboard';
-
-			// If we need a payment method, redirect now to have the user enter one
+			// Without a payment method, send the user to add one, then back here to confirm the purchase.
 			if ( paymentMethodRequired ) {
-				const nextStep = addQueryArgs(
-					{
-						products: serializedLicenses,
-						...( selectedSite?.ID && { site_id: selectedSite?.ID } ),
-						...( fromDashboard && { source: 'sitesdashboard' } ),
-					},
-					A4A_PAYMENT_METHODS_ADD_LINK
+				page(
+					addQueryArgs(
+						{ return: window.location.pathname + window.location.search },
+						A4A_PAYMENT_METHODS_ADD_LINK
+					)
 				);
-
-				page( nextStep );
 				return;
 			}
 
 			issueAndAssignLicenses( licensesToIssue );
 		},
-		[
-			dispatch,
-			issueAndAssignLicenses,
-			maybeTrackUnsuggestedSelection,
-			paymentMethodRequired,
-			selectedSite?.ID,
-		]
+		[ dispatch, issueAndAssignLicenses, maybeTrackUnsuggestedSelection, paymentMethodRequired ]
 	);
 
 	return {

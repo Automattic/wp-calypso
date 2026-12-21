@@ -1,14 +1,9 @@
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 
 const SVG_SIZE = 300;
 
 class PieChartPlaceholder extends Component {
-	static propTypes = {
-		title: PropTypes.oneOfType( [ PropTypes.string, PropTypes.func ] ),
-	};
-
 	static defaultProps = {
 		title: null,
 	};

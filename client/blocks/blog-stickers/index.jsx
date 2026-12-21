@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import BlogStickersList from 'calypso/blocks/blog-stickers/list';
 import InfoPopover from 'calypso/components/info-popover';
 import { useBlogStickersQuery } from './use-blog-stickers-query';
@@ -21,10 +20,6 @@ const BlogStickers = ( { blogId } ) => {
 			) }
 		</div>
 	);
-};
-
-BlogStickers.propTypes = {
-	blogId: PropTypes.number.isRequired,
 };
 
 export default BlogStickers;

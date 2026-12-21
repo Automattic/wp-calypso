@@ -2,7 +2,6 @@ import { isEnabled } from '@automattic/calypso-config';
 import { CompactCard } from '@automattic/components';
 import { once } from '@automattic/js-utils';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import JetpackPluginUpdateWarning from 'calypso/blocks/jetpack-plugin-update-warning';
@@ -87,12 +86,6 @@ const bytesToFilesizeRange = ( bytes ) => {
 const JETPACK_IMPORT_MIN_PLUGIN_VERSION = '12.1';
 
 export class SectionImport extends Component {
-	static propTypes = {
-		site: PropTypes.object,
-		engine: PropTypes.string,
-		fromSite: PropTypes.string,
-	};
-
 	state = {
 		latestSuccessImport: null,
 	};
