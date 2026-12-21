@@ -1,0 +1,49 @@
+@import '@wordpress/base-styles/variables';
+
+.dashboard-gift-promo-bar {
+	position: fixed;
+	inset-block-end: 0;
+	inset-inline: 0;
+	z-index: 99;
+	display: flex;
+	align-items: center;
+	padding-block-start: $grid-unit-05;
+	padding-inline: $grid-unit-15 $grid-unit-05;
+	padding-block-end: calc( $grid-unit-05 + env( safe-area-inset-bottom, 0px ) );
+	--wp-components-color-accent: #fff;
+	color: #fff;
+	background: linear-gradient( to bottom, #a38aa8 0%, #253071 50% );
+
+	img {
+		margin-inline-end: 20px;
+	}
+
+	p {
+		flex: 1;
+		margin: 0;
+		font-size: $font-size-small;
+		line-height: 16px;
+	}
+
+	a,
+	.components-button {
+		color: inherit;
+	}
+
+	a {
+		text-decoration: none;
+
+		&:hover,
+		&:focus-visible {
+			text-decoration: underline;
+		}
+	}
+
+	body:has( .dashboard-responsive-sidebar.is-open ) & {
+		display: none;
+	}
+}
+
+body:has( .dashboard-gift-promo-bar ) .dashboard-page-layout {
+	padding-block-end: calc( 76px + env( safe-area-inset-bottom, 0px ) );
+}
