@@ -20,7 +20,6 @@ import {
 } from '../../utils';
 import { isAttachment } from '../../utils/csat';
 import BotMessageActions from './bot-message-actions';
-import CustomALink from './custom-a-link';
 import { GetSupport } from './get-support';
 import { MarkdownOrChildren } from './mardown-or-children';
 import Sources from './sources';
@@ -132,9 +131,6 @@ export const UserMessage = ( {
 				<MarkdownOrChildren
 					messageContent={ messageContent() }
 					allowImages={ isAttachment( message ) }
-					components={ {
-						a: ( props: React.ComponentProps< 'a' > ) => <CustomALink { ...props } />,
-					} }
 				/>
 			</div>
 			{ !! message.context?.file_parts?.length && (
