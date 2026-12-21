@@ -27,7 +27,7 @@ export const PaymentMethodLogos = styled.span`
 `;
 
 export function PaymentLogo( { brand, isSummary }: { brand: string; isSummary?: boolean } ) {
-	let cardFieldIcon = null;
+	let cardFieldIcon;
 
 	switch ( brand ) {
 		case 'visa':
@@ -87,7 +87,8 @@ export function PaymentLogo( { brand, isSummary }: { brand: string; isSummary?: 
 			);
 			break;
 		default:
-			cardFieldIcon = brand === 'unknown' && isSummary ? null : <LockIconGraphic />;
+			cardFieldIcon =
+				brand === 'unknown' && isSummary ? null : <LockIconGraphic isSummary={ isSummary } />;
 	}
 
 	return cardFieldIcon;
@@ -106,9 +107,10 @@ const BrandLogo = styled.span< { isSummary?: boolean } >`
 	}
 `;
 
-const LockIconGraphic = styled( LockIcon )`
-	display: block;
-	position: absolute;
+const LockIconGraphic = styled( LockIcon )< { isSummary?: boolean } >`
+	display: inline-block;
+	vertical-align: middle;
+	position: ${ ( props ) => ( props.isSummary ? 'static' : 'absolute' ) };
 	right: 10px;
 	top: 14px;
 	width: 20px;

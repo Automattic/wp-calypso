@@ -1,3 +1,5 @@
+import { browserLocation } from '@automattic/calypso-url';
+
 const ALLOWED_PROTOCOLS = [ 'http:', 'https:' ];
 
 /**
@@ -32,7 +34,7 @@ const parseNavigableURL = ( value ) => {
  * It actually waits for a message from within the iFrame.
  * The message will contain the actual height of the iFrame.
  * @param {Element} contentWrapper The content wrapper element.
- * @returns {Function} Remove event listener callback.
+ * @returns {() => void} Remove event listener callback.
  */
 const WPiFrameResize = ( contentWrapper ) => {
 	const receiveEmbedMessage = function ( e ) {
@@ -92,7 +94,7 @@ const WPiFrameResize = ( contentWrapper ) => {
 					targetURL.host === sourceURL.host &&
 					document.activeElement === source
 				) {
-					window.top.location.href = targetURL.href;
+					browserLocation.assign( targetURL.href );
 				}
 			}
 		}

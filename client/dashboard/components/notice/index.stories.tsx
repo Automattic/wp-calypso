@@ -1,13 +1,14 @@
 import { Meta, StoryObj } from '@storybook/react';
-import { Button, ExternalLink } from '@wordpress/components';
-import Notice from './index';
+import { Link } from '@wordpress/ui';
+import { fn } from 'storybook/test';
+import Notice, { NoticeActionButton, NoticeActionLink } from './index';
 
 const meta: Meta< typeof Notice > = {
 	title: 'client/dashboard/Notice',
 	component: Notice,
 	tags: [ 'autodocs' ],
-	parameters: {
-		actions: { argTypesRegex: '^on.*' },
+	args: {
+		onClose: fn(),
 	},
 };
 
@@ -19,14 +20,18 @@ const defaultArgs = {
 	title: 'Title',
 	children: (
 		<>
-			Hello, I’m a notice with an inline <ExternalLink href="#">link</ExternalLink>.
+			Hello, I’m a notice with an inline{ ' ' }
+			<Link href="#" openInNewTab>
+				link
+			</Link>
+			.
 		</>
 	),
 	actions: (
 		<>
-			<Button variant="primary">Label</Button>
-			<Button variant="secondary">Label</Button>
-			<Button variant="link">Label</Button>
+			<NoticeActionButton variant="solid">Label</NoticeActionButton>
+			<NoticeActionButton variant="outline">Label</NoticeActionButton>
+			<NoticeActionLink href="#">Label</NoticeActionLink>
 		</>
 	),
 };
@@ -65,27 +70,6 @@ export const Error: Story = {
 	},
 };
 
-export const LowDensity: Story = {
-	args: {
-		...defaultArgs,
-		density: 'low',
-	},
-};
-
-export const MediumDensity: Story = {
-	args: {
-		...defaultArgs,
-		density: 'medium',
-	},
-};
-
-export const HighDensity: Story = {
-	args: {
-		...defaultArgs,
-		density: 'high',
-	},
-};
-
 export const WithoutActions: Story = {
 	args: {
 		...defaultArgs,
@@ -96,6 +80,5 @@ export const WithoutActions: Story = {
 export const Dismissible: Story = {
 	args: {
 		...defaultArgs,
-		onClose: () => {},
 	},
 };

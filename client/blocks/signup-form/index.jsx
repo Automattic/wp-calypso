@@ -5,7 +5,6 @@ import { Spinner } from '@wordpress/components';
 import clsx from 'clsx';
 import debugModule from 'debug';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { FormDivider } from 'calypso/blocks/authentication';
@@ -14,6 +13,7 @@ import Notice from 'calypso/components/notice';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import formState from 'calypso/lib/form-state';
 import { getLocaleSlug } from 'calypso/lib/i18n-utils';
+import { storeSocialConnectHandoff } from 'calypso/lib/login/social-connect-handoff-storage';
 import { isGravatarOAuth2Client } from 'calypso/lib/oauth2-clients';
 import { login, lostPassword } from 'calypso/lib/paths';
 import { isExistingAccountError } from 'calypso/lib/signup/is-existing-account-error';
@@ -32,6 +32,7 @@ import getWccomFrom from 'calypso/state/selectors/get-wccom-from';
 import isWooJPCFlow from 'calypso/state/selectors/is-woo-jpc-flow';
 import { resetSignup } from 'calypso/state/signup/actions';
 import { getSectionName } from 'calypso/state/ui/selectors';
+import { EmailTrackingConsentField } from './email-tracking-consent';
 import PasswordlessSignupForm from './passwordless';
 import SocialSignupForm from './social';
 
@@ -53,47 +54,6 @@ const resetAnalyticsData = () => {
 };
 
 class SignupForm extends Component {
-	static propTypes = {
-		className: PropTypes.string,
-		disableBlurValidation: PropTypes.bool,
-		disableContinueAsUser: PropTypes.bool,
-		disabled: PropTypes.bool,
-		disableSubmitButton: PropTypes.bool,
-		displayNameInput: PropTypes.bool,
-		displayUsernameInput: PropTypes.bool,
-		email: PropTypes.string,
-		flowName: PropTypes.string,
-		goToNextStep: PropTypes.func,
-		handleCreateAccountError: PropTypes.func,
-		handleCreateAccountSuccess: PropTypes.func,
-		handleLogin: PropTypes.func,
-		handleSocialResponse: PropTypes.func,
-		horizontal: PropTypes.bool,
-		isPasswordless: PropTypes.bool,
-		isSocialFirst: PropTypes.bool,
-		isSocialSignupEnabled: PropTypes.bool,
-		locale: PropTypes.string,
-		positionInFlow: PropTypes.number,
-		redirectToAfterLoginUrl: PropTypes.string,
-		save: PropTypes.func,
-		shouldDisplayUserExistsError: PropTypes.bool,
-		signupDependencies: PropTypes.object,
-		step: PropTypes.object,
-		submitButtonLabel: PropTypes.string,
-		submitButtonLoadingLabel: PropTypes.string,
-		submitForm: PropTypes.func,
-		submitting: PropTypes.bool,
-		suggestedUsername: PropTypes.string.isRequired,
-		translate: PropTypes.func.isRequired,
-		useConnectScreenActions: PropTypes.bool,
-		disableTosText: PropTypes.bool,
-		allowedSocialServices: PropTypes.arrayOf( PropTypes.string ),
-
-		// Connected props
-		oauth2Client: PropTypes.object,
-		sectionName: PropTypes.string,
-	};
-
 	static defaultProps = {
 		displayNameInput: false,
 		displayUsernameInput: true,
@@ -101,6 +61,7 @@ class SignupForm extends Component {
 		isPasswordless: false,
 		isSocialSignupEnabled: false,
 		isSocialFirst: false,
+		askEmailTrackingConsent: false,
 		horizontal: false,
 		shouldDisplayUserExistsError: false,
 	};
@@ -208,17 +169,8 @@ class SignupForm extends Component {
 			// Reset the signup step so that we don't re trigger this logic when the user goes back from login screen.
 			this.props.resetSignup();
 
-			const loginLink = this.getLoginLink( { emailAddress: userExistsError.email } );
-			page(
-				addQueryArgs(
-					{
-						service: this.props.step?.service,
-						access_token: this.props.step?.access_token,
-						id_token: this.props.step?.id_token,
-					},
-					loginLink
-				)
-			);
+			storeSocialConnectHandoff( { email: userExistsError.email, ...socialInfo } );
+			page( this.getLoginLink( { emailAddress: userExistsError.email } ) );
 		}
 	}
 
@@ -608,7 +560,7 @@ class SignupForm extends Component {
 			components: {
 				tosLink: (
 					<a
-						href={ localizeUrl( 'https://wordpress.com/tos/' ) }
+						href={ localizeUrl( 'https://automattic.com/tos/' ) }
 						onClick={ this.handleTosClick }
 						target="_blank"
 						rel="noopener noreferrer"
@@ -652,16 +604,13 @@ class SignupForm extends Component {
 										onClick={ ( event ) => {
 											event.preventDefault();
 											recordTracksEvent( 'calypso_signup_social_existing_user_login_link_click' );
-											page(
-												addQueryArgs(
-													{
-														service: this.props.step?.service,
-														access_token: this.props.step?.access_token,
-														id_token: this.props.step?.id_token,
-													},
-													loginLink
-												)
-											);
+											storeSocialConnectHandoff( {
+												email: userExistsError.email,
+												service: this.props.step?.service,
+												access_token: this.props.step?.access_token,
+												id_token: this.props.step?.id_token,
+											} );
+											page( loginLink );
 										} }
 									/>
 								),
@@ -782,6 +731,8 @@ class SignupForm extends Component {
 				) }
 				{ ! isGravatar && (
 					<>
+						{ /* One answer for the email and the social options below. */ }
+						{ this.props.askEmailTrackingConsent && <EmailTrackingConsentField /> }
 						<PasswordlessSignupForm
 							stepName={ this.props.stepName }
 							flowName={ this.props.flowName }
@@ -813,6 +764,12 @@ class SignupForm extends Component {
 							compact
 							disableTosText
 							allowedSocialServices={ this.props.allowedSocialServices }
+							hideClaude={ [ 'jetpack-connect', 'accept-invite' ].includes(
+								this.props.sectionName
+							) }
+							hideChatGPT={ [ 'jetpack-connect', 'accept-invite' ].includes(
+								this.props.sectionName
+							) }
 						/>
 					</>
 				) }

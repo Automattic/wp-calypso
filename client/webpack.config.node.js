@@ -5,7 +5,6 @@
 const path = require( 'path' );
 const FileConfig = require( '@automattic/calypso-build/webpack/file-loader' );
 const TranspileConfig = require( '@automattic/calypso-build/webpack/transpile' );
-const { shouldTranspileDependency } = require( '@automattic/calypso-build/webpack/util' );
 const webpack = require( 'webpack' );
 const { BundleAnalyzerPlugin } = require( 'webpack-bundle-analyzer' );
 const nodeExternals = require( 'webpack-node-externals' );
@@ -22,8 +21,6 @@ const { workerCount } = require( './webpack.common' );
 const isDevelopment = bundleEnv === 'development';
 const devTarget = process.env.DEV_TARGET || 'evergreen';
 const shouldEmitStats = process.env.EMIT_STATS && process.env.EMIT_STATS !== 'false';
-const shouldEmitStatsWithReasons = process.env.EMIT_STATS === 'withreasons';
-const shouldConcatenateModules = process.env.CONCATENATE_MODULES !== 'false';
 const cacheDirectory = path.resolve( '.cache', 'babel-server' );
 
 const fileLoader = FileConfig.loader( {
@@ -55,11 +52,6 @@ function getExternals() {
 				// Bundle the `@automattic/number-formatters` package as it comes from Jetpack and
 				// is also safe to bundle although it's not a monorepo package.
 				/^@automattic\/number-formatters(\/|$)/,
-
-				// bundle the core-js polyfills. We pick only a very small subset of the library
-				// to polyfill a few things that are not supported by the latest LTS Node.js,
-				// and this avoids shipping the entire library which is fairly big.
-				/^core-js\//,
 
 				// Ensure that file-loader files imported from packages in node_modules are
 				// _not_ externalized and can be processed by the fileLoader.
@@ -104,7 +96,7 @@ const webpackConfig = {
 	},
 	mode: isDevelopment ? 'development' : 'production',
 	optimization: {
-		concatenateModules: shouldConcatenateModules,
+		concatenateModules: true,
 		minimize: false,
 	},
 	module: {
@@ -138,14 +130,6 @@ const webpackConfig = {
 				cacheCompression: false,
 				exclude: /node_modules\//,
 			} ),
-			TranspileConfig.loader( {
-				workerCount,
-				presets: [ require.resolve( '@automattic/calypso-babel-config/presets/dependencies' ) ],
-				cacheDirectory,
-				cacheIdentifier,
-				cacheCompression: false,
-				include: shouldTranspileDependency,
-			} ),
 			fileLoader,
 			{
 				test: /\.(sc|sa|c)ss$/,
@@ -156,7 +140,9 @@ const webpackConfig = {
 	resolve: {
 		extensions: [ '.json', '.js', '.mjs', '.jsx', '.ts', '.tsx' ],
 		mainFields: [ 'calypso:src', 'module', 'main' ],
-		conditionNames: [ 'calypso:src', 'import', 'module', 'require' ],
+		// '...' keeps webpack's defaults; a hand-written list makes `import` take CommonJS builds.
+		// `import` lets `require()` share a package's ES module build.
+		conditionNames: [ 'calypso:src', '...', 'import' ],
 		alias: {
 			'@automattic/calypso-config': 'calypso/server/config',
 		},
@@ -175,7 +161,7 @@ const webpackConfig = {
 				statsFilename: path.join( __dirname, 'stats-server.json' ),
 				statsOptions: {
 					source: false,
-					reasons: shouldEmitStatsWithReasons,
+					reasons: false,
 					optimizationBailout: false,
 					chunkOrigins: false,
 					chunkGroups: true,

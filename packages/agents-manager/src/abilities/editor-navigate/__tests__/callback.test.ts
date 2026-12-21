@@ -1,43 +1,43 @@
-/**
- * @jest-environment jsdom
- */
 import { dispatch, select, subscribe } from '@wordpress/data';
+import { type Mock, type Mocked, vi } from 'vitest';
 import { getEditorHistory } from '../../../utils/editor-history';
 import { isEditorPage } from '../../../utils/is-editor-page';
-import { editorNavigate, editorNavigateCallback } from '../callback';
+import { editorNavigate, editorNavigateCallback, navigateEditorWithoutSaving } from '../callback';
 import type { EditorNavigateIO } from '../callback';
 
-jest.mock( '@wordpress/data', () => ( {
-	select: jest.fn( () => undefined ),
-	dispatch: jest.fn( () => undefined ),
-	resolveSelect: jest.fn( () => undefined ),
-	subscribe: jest.fn( () => () => {} ),
+vi.mock( '@wordpress/data', () => ( {
+	select: vi.fn( () => undefined ),
+	dispatch: vi.fn( () => undefined ),
+	resolveSelect: vi.fn( () => undefined ),
+	subscribe: vi.fn( () => () => {} ),
 } ) );
-jest.mock( '@wordpress/core-data', () => ( { store: 'core' } ) );
+vi.mock( '@wordpress/core-data', () => ( { store: 'core' } ) );
 // Pulled in by the shared menu reader; the block registry plays no part here.
-jest.mock( '@wordpress/blocks', () => ( {} ) );
-jest.mock( '../../../utils/is-editor-page', () => ( { isEditorPage: jest.fn( () => true ) } ) );
-jest.mock( '../../../utils/editor-history', () => ( { getEditorHistory: jest.fn() } ) );
+vi.mock( '@wordpress/blocks', () => ( {} ) );
+vi.mock( '../../../utils/is-editor-page', () => ( { isEditorPage: vi.fn( () => true ) } ) );
+vi.mock( '../../../utils/editor-history', () => ( { getEditorHistory: vi.fn() } ) );
 
-const navigate = jest.fn().mockResolvedValue( undefined );
+const navigate = vi.fn().mockResolvedValue( undefined );
+
+const departing = { clientId: 'departing-block', templateId: 'theme//page' };
 
 function createIO( overrides: Partial< EditorNavigateIO > = {} ) {
 	return {
-		saveEverything: jest.fn().mockResolvedValue( undefined ),
-		getHistory: jest.fn().mockReturnValue( { navigate } ),
-		waitForPage: jest.fn().mockResolvedValue( true ),
-		closeCommandPalette: jest.fn(),
-		getPostContentClientId: jest.fn().mockReturnValue( 'departing-block' ),
-		getLoadedPageId: jest.fn().mockReturnValue( 456 ),
-		restorePostContentEditing: jest.fn().mockResolvedValue( undefined ),
-		refreshNavigationBlocks: jest.fn().mockResolvedValue( 2 ),
-		navigateWholePage: jest.fn(),
+		saveEverything: vi.fn().mockResolvedValue( undefined ),
+		getHistory: vi.fn().mockReturnValue( { navigate } ),
+		waitForPage: vi.fn().mockResolvedValue( true ),
+		closeCommandPalette: vi.fn(),
+		getPostContent: vi.fn().mockReturnValue( departing ),
+		getLoadedPageId: vi.fn().mockReturnValue( 456 ),
+		restorePostContentEditing: vi.fn().mockResolvedValue( undefined ),
+		refreshNavigationBlocks: vi.fn().mockResolvedValue( 2 ),
+		navigateWholePage: vi.fn(),
 		...overrides,
-	} as jest.Mocked< EditorNavigateIO >;
+	} as Mocked< EditorNavigateIO >;
 }
 
 beforeEach( () => {
-	jest.clearAllMocks();
+	vi.clearAllMocks();
 	// The flow reads the URL for `wp_theme_preview`, so tests must not inherit
 	// one another's location.
 	window.history.replaceState( {}, '', '/wp-admin/site-editor.php' );
@@ -54,7 +54,7 @@ describe( 'editorNavigate', () => {
 		expect( io.waitForPage ).toHaveBeenCalledWith( 123 );
 		// Restored against the block being left, so the wait cannot settle on
 		// the departing page's tree.
-		expect( io.restorePostContentEditing ).toHaveBeenCalledWith( 'departing-block' );
+		expect( io.restorePostContentEditing ).toHaveBeenCalledWith( departing );
 		expect( io.closeCommandPalette ).toHaveBeenCalled();
 		expect( result.result.error ).toBeUndefined();
 		expect( result ).toMatchObject( {
@@ -66,27 +66,26 @@ describe( 'editorNavigate', () => {
 	// Reading the departure state before the save would name a page the editor
 	// has since left, skipping the restore on a switch that really happened.
 	it( 'reads the page it is leaving after the save settles', async () => {
-		const getLoadedPageId = jest.fn().mockReturnValue( 123 );
+		const getLoadedPageId = vi.fn().mockReturnValue( 123 );
 		const io = createIO( {
 			getLoadedPageId,
-			saveEverything: jest.fn( async () => {
+			saveEverything: vi.fn( async () => {
 				getLoadedPageId.mockReturnValue( 789 );
 			} ),
 		} );
 
 		await editorNavigate( io, { path: '/page/123' } );
 
-		expect( io.restorePostContentEditing ).toHaveBeenCalledWith( 'departing-block' );
+		expect( io.restorePostContentEditing ).toHaveBeenCalledWith( departing );
 	} );
 
 	it( 'skips the post-content restore when the page is already open', async () => {
-		const io = createIO( { getLoadedPageId: jest.fn().mockReturnValue( 123 ) } );
+		const io = createIO( { getLoadedPageId: vi.fn().mockReturnValue( 123 ) } );
 
 		const result = await editorNavigate( io, { path: '/page/123' } );
 
 		expect( navigate ).toHaveBeenCalledWith( '/page/123?canvas=edit' );
-		// Nothing switched, so waiting for a replacement block would only
-		// stall the reply until the timeout.
+		// Nothing switched, so there is nothing to restore.
 		expect( io.restorePostContentEditing ).not.toHaveBeenCalled();
 		expect( result.result.success ).toBe( true );
 	} );
@@ -94,11 +93,11 @@ describe( 'editorNavigate', () => {
 	it( 'still restores when the editor was holding a non-page of the same id', async () => {
 		// Ids repeat across post types, so "already open" means the page, not
 		// whatever else happens to carry that number.
-		const io = createIO( { getLoadedPageId: jest.fn().mockReturnValue( undefined ) } );
+		const io = createIO( { getLoadedPageId: vi.fn().mockReturnValue( undefined ) } );
 
 		await editorNavigate( io, { path: '/page/123' } );
 
-		expect( io.restorePostContentEditing ).toHaveBeenCalledWith( 'departing-block' );
+		expect( io.restorePostContentEditing ).toHaveBeenCalledWith( departing );
 	} );
 
 	it( 'carries wp_theme_preview through, so navigating stays in the preview', async () => {
@@ -117,7 +116,7 @@ describe( 'editorNavigate', () => {
 
 	it( 'carries wp_theme_preview through the full-page fallback too', async () => {
 		window.history.replaceState( {}, '', '/wp-admin/post.php?wp_theme_preview=twentytwentyfive' );
-		const io = createIO( { getHistory: jest.fn().mockReturnValue( undefined ) } );
+		const io = createIO( { getHistory: vi.fn().mockReturnValue( undefined ) } );
 
 		await editorNavigate( io, { path: '/page/123' } );
 
@@ -129,12 +128,12 @@ describe( 'editorNavigate', () => {
 	it( 'saves before navigating, so pending edits are not lost', async () => {
 		const order: string[] = [];
 		const io = createIO( {
-			saveEverything: jest.fn( async () => {
+			saveEverything: vi.fn( async () => {
 				order.push( 'save' );
 			} ),
-			getHistory: jest
+			getHistory: vi
 				.fn()
-				.mockReturnValue( { navigate: jest.fn( async () => void order.push( 'navigate' ) ) } ),
+				.mockReturnValue( { navigate: vi.fn( async () => void order.push( 'navigate' ) ) } ),
 		} );
 
 		await editorNavigate( io, { path: '/page/123' } );
@@ -174,7 +173,7 @@ describe( 'editorNavigate', () => {
 	} );
 
 	it( 'refuses to report success when the editor never loads the page', async () => {
-		const io = createIO( { waitForPage: jest.fn().mockResolvedValue( false ) } );
+		const io = createIO( { waitForPage: vi.fn().mockResolvedValue( false ) } );
 
 		const result = await editorNavigate( io, { path: '/page/7' } );
 
@@ -189,7 +188,7 @@ describe( 'editorNavigate', () => {
 	} );
 
 	it( 'falls back to a whole-page load when there is no router', async () => {
-		const io = createIO( { getHistory: jest.fn().mockReturnValue( undefined ) } );
+		const io = createIO( { getHistory: vi.fn().mockReturnValue( undefined ) } );
 
 		const result = await editorNavigate( io, { path: '/page/9' } );
 
@@ -206,7 +205,7 @@ describe( 'editorNavigate', () => {
 
 	it( 'keeps a whole-page load inside a subdirectory install', async () => {
 		window.history.replaceState( {}, '', '/wordpress/wp-admin/post.php?post=9&action=edit' );
-		const io = createIO( { getHistory: jest.fn().mockReturnValue( undefined ) } );
+		const io = createIO( { getHistory: vi.fn().mockReturnValue( undefined ) } );
 
 		await editorNavigate( io, { path: '/page/9' } );
 
@@ -216,7 +215,7 @@ describe( 'editorNavigate', () => {
 	} );
 
 	it( 'omits the canvas from a whole-page load of the pages list', async () => {
-		const io = createIO( { getHistory: jest.fn().mockReturnValue( undefined ) } );
+		const io = createIO( { getHistory: vi.fn().mockReturnValue( undefined ) } );
 
 		await editorNavigate( io, { path: 'all-pages' } );
 
@@ -265,7 +264,7 @@ describe( 'editorNavigate', () => {
 	// source binding would read the arrival as the user leaving.
 	it( 'says it navigated when a step after the route change fails', async () => {
 		const io = createIO( {
-			restorePostContentEditing: jest.fn().mockRejectedValue( new Error( 'restore failed' ) ),
+			restorePostContentEditing: vi.fn().mockRejectedValue( new Error( 'restore failed' ) ),
 		} );
 
 		const result = await editorNavigate( io, { path: '/page/3' } );
@@ -276,7 +275,7 @@ describe( 'editorNavigate', () => {
 
 	it( 'reports a failed save as an error instead of claiming arrival', async () => {
 		const io = createIO( {
-			saveEverything: jest.fn().mockRejectedValue( new Error( 'save failed' ) ),
+			saveEverything: vi.fn().mockRejectedValue( new Error( 'save failed' ) ),
 		} );
 
 		const result = await editorNavigate( io, { path: '/page/3' } );
@@ -290,9 +289,9 @@ describe( 'editorNavigate', () => {
 
 	it( 'names the pages list, not “that page”, when the list fails to open', async () => {
 		const io = createIO( {
-			getHistory: jest
+			getHistory: vi
 				.fn()
-				.mockReturnValue( { navigate: jest.fn().mockRejectedValue( new Error( 'boom' ) ) } ),
+				.mockReturnValue( { navigate: vi.fn().mockRejectedValue( new Error( 'boom' ) ) } ),
 		} );
 
 		const result = await editorNavigate( io, { path: 'all-pages' } );
@@ -329,7 +328,7 @@ describe( 'editorNavigateCallback', () => {
 	} );
 
 	it( 'refuses to navigate when the editor is not open', async () => {
-		( isEditorPage as jest.Mock ).mockReturnValue( false );
+		( isEditorPage as Mock ).mockReturnValue( false );
 
 		const result = await editorNavigateCallback( { path: '/page/123' } );
 
@@ -337,84 +336,252 @@ describe( 'editorNavigateCallback', () => {
 		expect( result.result.error ).toContain( 'editor is not open' );
 	} );
 
-	// Every other test injects the IO, so this is the only cover for the
+	// Every other test injects the IO, so these are the only cover for the
 	// wiring itself: the stores each step actually reads and writes.
-	it( 'saves, routes, and re-enables the destination through the real stores', async () => {
-		( isEditorPage as jest.Mock ).mockReturnValue( true );
+	describe( 'through the stores', () => {
+		const saveEditedEntityRecord = vi.fn();
+		const editEntityRecord = vi.fn();
+		const setBlockEditingMode = vi.fn();
+		const closeCommandPalette = vi.fn();
 
-		const navigate = jest.fn().mockResolvedValue( undefined );
-		const saveEditedEntityRecord = jest.fn().mockResolvedValue( undefined );
-		const editEntityRecord = jest.fn();
-		const setBlockEditingMode = jest.fn();
-		const closeCommandPalette = jest.fn();
-		const listeners: ( () => void )[] = [];
+		let editor: {
+			pageId: number;
+			templateId: string;
+			renderingMode: string;
+			content: string;
+			clientId?: string;
+			mode: string;
+			blocks: string[];
+		};
+		let listeners: [ () => void, string ][];
 
-		let currentPostId = 456;
-		let postContentClientId = 'departing-block';
+		/** Changes the editor, and notifies the one store the change is in. */
+		const update = async ( storeName: string, changes: Partial< typeof editor > ) => {
+			Object.assign( editor, changes );
+			listeners.forEach( ( [ listener, name ] ) => name === storeName && listener() );
 
-		( getEditorHistory as jest.Mock ).mockReturnValue( { navigate } );
-		( subscribe as jest.Mock ).mockImplementation( ( listener: () => void ) => {
-			listeners.push( listener );
-			return () => {};
+			await vi.advanceTimersByTimeAsync( 0 );
+		};
+
+		/** Starts the navigation, up to its wait for the page. */
+		const open = async () => {
+			const onSettled = vi.fn();
+			editorNavigateCallback( { path: '/page/123' } ).then( onSettled );
+
+			await vi.advanceTimersByTimeAsync( 0 );
+
+			return onSettled;
+		};
+
+		beforeEach( () => {
+			vi.useFakeTimers();
+			editor = {
+				pageId: 456,
+				...departing,
+				renderingMode: 'template-locked',
+				content: '<!-- wp:paragraph /-->',
+				mode: 'contentOnly',
+				blocks: [ 'paragraph' ],
+			};
+			listeners = [];
+
+			( isEditorPage as Mock ).mockReturnValue( true );
+			( getEditorHistory as Mock ).mockReturnValue( { navigate } );
+			( subscribe as Mock ).mockImplementation( ( listener: () => void, name: string ) => {
+				listeners.push( [ listener, name ] );
+				return () => {};
+			} );
+			( select as Mock ).mockImplementation( ( store: string ) => {
+				switch ( store ) {
+					case 'core':
+						return {
+							__experimentalGetDirtyEntityRecords: () => [
+								{ kind: 'postType', name: 'page', key: 456 },
+								{ kind: 'postType', name: 'wp_navigation', key: 7 },
+							],
+						};
+					case 'core/editor':
+						return {
+							getCurrentPostId: () => editor.pageId,
+							getCurrentPostType: () => 'page',
+							getCurrentTemplateId: () => editor.templateId,
+							getEditedPostContent: () => editor.content,
+							getRenderingMode: () => editor.renderingMode,
+						};
+					case 'core/block-editor':
+						return {
+							getBlocksByName: ( name: string ) =>
+								name === 'core/post-content' && editor.clientId ? [ editor.clientId ] : [],
+							getBlockEditingMode: () => editor.mode,
+							getBlocks: ( clientId: string ) =>
+								clientId === ( editor.clientId ?? '' ) ? editor.blocks : [ 'template-block' ],
+						};
+				}
+			} );
+			( dispatch as Mock ).mockImplementation( ( store: string ) => {
+				switch ( store ) {
+					case 'core':
+						return { editEntityRecord, saveEditedEntityRecord };
+					case 'core/commands':
+						return { close: closeCommandPalette };
+					case 'core/block-editor':
+						return {
+							setBlockEditingMode,
+							__unstableMarkNextChangeAsNotPersistent: vi.fn(),
+						};
+				}
+			} );
 		} );
-		( select as jest.Mock ).mockImplementation( ( store: string ) => {
-			switch ( store ) {
-				case 'core':
-					return {
-						__experimentalGetDirtyEntityRecords: () => [
-							{ kind: 'postType', name: 'page', key: 456 },
-							{ kind: 'postType', name: 'wp_navigation', key: 7 },
-						],
-					};
-				case 'core/editor':
-					return {
-						getCurrentPostId: () => currentPostId,
-						getCurrentPostType: () => 'page',
-					};
-				case 'core/block-editor':
-					return {
-						getBlocksByName: ( name: string ) =>
-							name === 'core/post-content' ? [ postContentClientId ] : [],
-						getBlockEditingMode: () => 'contentOnly',
-					};
+
+		afterEach( () => {
+			vi.useRealTimers();
+		} );
+
+		it( 'saves, routes, and re-enables the destination', async () => {
+			const onSettled = await open();
+
+			// The editor settles on the destination, which brings its own block.
+			await update( 'core/editor', { pageId: 123, clientId: 'arriving-block' } );
+
+			expect( saveEditedEntityRecord ).toHaveBeenCalledWith( 'postType', 'page', 456, {
+				throwOnError: true,
+			} );
+			// Menus follow core's save, which publishes them instead of leaving a
+			// menu built this turn as a draft.
+			expect( editEntityRecord ).toHaveBeenCalledWith( 'postType', 'wp_navigation', 7, {
+				status: 'publish',
+			} );
+			expect( editEntityRecord ).toHaveBeenCalledTimes( 1 );
+			expect( navigate ).toHaveBeenCalledWith( '/page/123?canvas=edit' );
+			expect( closeCommandPalette ).toHaveBeenCalled();
+			expect( setBlockEditingMode ).toHaveBeenCalledWith( 'arriving-block', 'default' );
+			expect( onSettled.mock.calls[ 0 ][ 0 ].result.success ).toBe( true );
+		} );
+
+		it.each( [ 'contentOnly', 'default' ] )(
+			'does not wait for a new block when the pages share a template, in %s mode',
+			async ( mode ) => {
+				const onSettled = await open();
+
+				await update( 'core/editor', { pageId: 123, mode } );
+
+				expect( onSettled ).toHaveBeenCalled();
+				expect( setBlockEditingMode ).toHaveBeenCalledWith( departing.clientId, 'default' );
 			}
-		} );
-		( dispatch as jest.Mock ).mockImplementation( ( store: string ) => {
-			switch ( store ) {
-				case 'core':
-					return { editEntityRecord, saveEditedEntityRecord };
-				case 'core/commands':
-					return { close: closeCommandPalette };
-				case 'core/block-editor':
-					return {
-						setBlockEditingMode,
-						__unstableMarkNextChangeAsNotPersistent: jest.fn(),
-					};
-			}
+		);
+
+		it( 'waits for the new block of another template, and for core to restrict it', async () => {
+			const onSettled = await open();
+
+			await update( 'core/editor', { pageId: 123, templateId: 'theme//wide' } );
+			await update( 'core/block-editor', {
+				clientId: 'arriving-block',
+				mode: 'default',
+				blocks: [],
+			} );
+			expect( onSettled ).not.toHaveBeenCalled();
+
+			await update( 'core/block-editor', { mode: 'contentOnly' } );
+			expect( onSettled ).toHaveBeenCalled();
+			expect( setBlockEditingMode ).toHaveBeenCalledWith( 'arriving-block', 'default' );
 		} );
 
-		const pending = editorNavigateCallback( { path: '/page/123' } );
-		await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
+		it( "waits for the page's blocks in a kept block", async () => {
+			const onSettled = await open();
 
-		// The editor settles on the destination, which brings its own block.
-		currentPostId = 123;
-		postContentClientId = 'arriving-block';
-		listeners.forEach( ( listener ) => listener() );
+			await update( 'core/editor', { pageId: 123, blocks: [] } );
+			expect( onSettled ).not.toHaveBeenCalled();
 
-		const result = await pending;
-
-		expect( saveEditedEntityRecord ).toHaveBeenCalledWith( 'postType', 'page', 456, {
-			throwOnError: true,
+			await update( 'core/block-editor', { blocks: [ 'paragraph' ] } );
+			expect( onSettled ).toHaveBeenCalled();
 		} );
-		// Menus follow core's save, which publishes them instead of leaving a
-		// menu built this turn as a draft.
-		expect( editEntityRecord ).toHaveBeenCalledWith( 'postType', 'wp_navigation', 7, {
-			status: 'publish',
+
+		it( 'does not wait for the blocks of an empty page', async () => {
+			const onSettled = await open();
+
+			await update( 'core/editor', { pageId: 123, blocks: [], content: '\n' } );
+
+			expect( onSettled ).toHaveBeenCalled();
 		} );
-		expect( editEntityRecord ).toHaveBeenCalledTimes( 1 );
-		expect( navigate ).toHaveBeenCalledWith( '/page/123?canvas=edit' );
-		expect( closeCommandPalette ).toHaveBeenCalled();
-		expect( setBlockEditingMode ).toHaveBeenCalledWith( 'arriving-block', 'default' );
-		expect( result.result.success ).toBe( true );
+
+		it( 'restores nothing, and does not wait, while the template stays hidden', async () => {
+			Object.assign( editor, { clientId: undefined, renderingMode: 'post-only' } );
+			const onSettled = await open();
+
+			await update( 'core/editor', { pageId: 123 } );
+
+			expect( onSettled ).toHaveBeenCalled();
+			expect( setBlockEditingMode ).not.toHaveBeenCalled();
+		} );
+
+		it( 'waits for the block of a page opened from another template', async () => {
+			Object.assign( editor, { templateId: '', renderingMode: 'post-only', mode: 'disabled' } );
+			const onSettled = await open();
+
+			await update( 'core/editor', { pageId: 123, clientId: undefined } );
+			await update( 'core/editor', { templateId: departing.templateId } );
+			expect( onSettled ).not.toHaveBeenCalled();
+
+			await update( 'core/block-editor', { clientId: 'arriving-block' } );
+			expect( setBlockEditingMode ).toHaveBeenCalledWith( 'arriving-block', 'default' );
+		} );
+
+		it( 'waits for the block of a blank page when the tree was empty before too', async () => {
+			Object.assign( editor, { clientId: undefined, blocks: [], content: '' } );
+			const onSettled = await open();
+
+			await update( 'core/editor', { pageId: 123 } );
+			expect( onSettled ).not.toHaveBeenCalled();
+
+			await update( 'core/block-editor', { clientId: 'arriving-block' } );
+			expect( setBlockEditingMode ).toHaveBeenCalledWith( 'arriving-block', 'default' );
+		} );
+
+		it( 'does not take two unknown templates for the same one', async () => {
+			editor.templateId = '';
+			const onSettled = await open();
+
+			await update( 'core/editor', { pageId: 123 } );
+
+			expect( onSettled ).not.toHaveBeenCalled();
+		} );
+
+		it( 'restores the kept block once the template catches up', async () => {
+			const onSettled = await open();
+
+			await update( 'core/editor', { pageId: 123, templateId: '' } );
+			expect( onSettled ).not.toHaveBeenCalled();
+
+			await update( 'core/editor', { templateId: departing.templateId } );
+			expect( setBlockEditingMode ).toHaveBeenCalledWith( departing.clientId, 'default' );
+		} );
+
+		it( 'opens a page with no post-content block, and restores nothing', async () => {
+			editor.clientId = undefined;
+			const onSettled = await open();
+
+			await update( 'core/editor', { pageId: 123 } );
+			await vi.runAllTimersAsync();
+
+			expect( onSettled.mock.calls[ 0 ][ 0 ].result.success ).toBe( true );
+			expect( setBlockEditingMode ).not.toHaveBeenCalled();
+		} );
+	} );
+} );
+
+describe( 'navigateEditorWithoutSaving', () => {
+	it( 'moves without saving the unsaved changes, and answers with the summary', async () => {
+		const saveEditedEntityRecord = vi.fn();
+		( getEditorHistory as Mock ).mockReturnValue( { navigate } );
+		( select as Mock ).mockReturnValue( {
+			__experimentalGetDirtyEntityRecords: () => [ { kind: 'postType', name: 'page', key: 456 } ],
+		} );
+		( dispatch as Mock ).mockReturnValue( { saveEditedEntityRecord } );
+
+		const { result } = await navigateEditorWithoutSaving( 'all-pages', 'Opened the pages list.' );
+
+		expect( navigate ).toHaveBeenCalledWith( '/page' );
+		expect( saveEditedEntityRecord ).not.toHaveBeenCalled();
+		expect( result ).toMatchObject( { success: true, message: 'Opened the pages list.' } );
 	} );
 } );

@@ -1,7 +1,15 @@
 import { getTracksAnonymousUserId } from '@automattic/calypso-analytics';
 import config from '@automattic/calypso-config';
-import { recordRegistration } from 'calypso/lib/analytics/signup';
 import { getLocaleSlug } from 'calypso/lib/i18n-utils';
+import {
+	forgetSavedEmailTrackingConsent,
+	getEmailTrackingConsentPayload,
+} from 'calypso/lib/signup/email-tracking-consent';
+import {
+	extractSocialAccountIdentity,
+	postSocialAccountRequest,
+	recordSocialAccountRegistration,
+} from 'calypso/lib/signup/social-account';
 import getToSAcceptancePayload from 'calypso/lib/tos-acceptance-tracking';
 import wpcom from 'calypso/lib/wp';
 import { setSignupIsNewUser } from 'calypso/signup/storageUtils';
@@ -9,54 +17,24 @@ import type {
 	AccountCreationAPIResponse,
 	CreateAccountParams,
 	CreateWPCOMAccountParams,
-	CreateSocialAccountParams,
 } from './type';
 
 function recordNewAccountCreation( params: {
 	response: AccountCreationAPIResponse;
 	flowName: string;
-	username: string;
 	signupType: 'social' | 'default';
 } ) {
 	if ( ! ( 'error' in params.response ) ) {
-		const { response, flowName, signupType, username } = params;
-		const email = response?.email;
-		const userId = response?.signup_sandbox_user_id || response?.user_id;
+		const { response, flowName, signupType } = params;
 		const urlParams = new URLSearchParams( window.location.search );
 		const variationName = urlParams.get( 'variationName' );
 
-		const registrationUserData = {
-			ID: userId,
-			username,
-			email,
-		};
-
-		recordRegistration( {
-			userData: registrationUserData,
+		recordSocialAccountRegistration( {
+			response,
 			flow: variationName ? `${ flowName }-${ variationName }` : flowName,
 			type: signupType,
 		} );
 	}
-}
-
-function createSocialAccount( {
-	service,
-	access_token,
-	id_token,
-	userData,
-}: CreateSocialAccountParams ) {
-	return wpcom.req.post( '/users/social/new', {
-		service,
-		access_token,
-		id_token,
-		signup_flow_name: 'TBD',
-		locale: getLocaleSlug(),
-		client_id: config( 'wpcom_signup_id' ),
-		client_secret: config( 'wpcom_signup_key' ),
-		...userData,
-		tos: getToSAcceptancePayload(),
-		anon_id: getTracksAnonymousUserId(),
-	} );
 }
 
 function createNewAccount( {
@@ -81,6 +59,7 @@ function createNewAccount( {
 				client_secret: config( 'wpcom_signup_key' ),
 				tos: getToSAcceptancePayload(),
 				anon_id: getTracksAnonymousUserId(),
+				...getEmailTrackingConsentPayload(),
 			},
 			recaptchaDidntLoad ? { 'g-recaptcha-error': 'recaptcha_didnt_load' } : null,
 			recaptchaFailed ? { 'g-recaptcha-error': 'recaptcha_failed' } : null,
@@ -102,12 +81,14 @@ export async function createAccount( {
 	let response: AccountCreationAPIResponse;
 
 	if ( service ) {
-		response = await createSocialAccount( {
+		response = await postSocialAccountRequest< AccountCreationAPIResponse >( {
 			service,
 			access_token,
 			id_token,
+			signup_flow_name: 'TBD',
 			userData,
 		} );
+		forgetSavedEmailTrackingConsent();
 	} else {
 		response = await createNewAccount( {
 			userData,
@@ -126,12 +107,10 @@ export async function createAccount( {
 		return { ...response };
 	}
 
-	const username = response?.signup_sandbox_username || response?.username;
-	const userId = response?.signup_sandbox_user_id || response?.user_id;
+	const { ID: userId } = extractSocialAccountIdentity( response );
 	recordNewAccountCreation( {
 		response,
 		flowName,
-		username,
 		signupType: service ? 'social' : 'default',
 	} );
 

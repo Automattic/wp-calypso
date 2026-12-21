@@ -1,12 +1,12 @@
-import { isSupportSession } from '@automattic/calypso-support-session';
+import { isSupportNextSession, isSupportSession } from '@automattic/calypso-support-session';
 import { Omnibar } from '@automattic/omnibar';
 import { __ } from '@wordpress/i18n';
 import { useEffect, useState } from 'react';
 import { useAppContext } from '../app/context';
 import { omnibarEvents } from '../app/omnibar/events';
+import { useHelpCenterNodeBuilder } from '../app/omnibar/help-center-node';
+import { createLogoutNodeBuilder } from '../app/omnibar/logout-node';
 import { InitialOmnibar } from '../app/omnibar/omnibar';
-import { useHelpCenterNodeBuilder } from '../app/omnibar/plugin-help-center';
-import { createLogoutNodeBuilder } from '../app/omnibar/plugin-logout';
 import {
 	RESPONSIVE_MENU_NODE_ID,
 	trackOmnibarNodes,
@@ -69,7 +69,9 @@ export default function A4AOmnibar( { user }: { user?: User } ) {
 	}, [] );
 
 	const authUser = useOmnibarUser( { user, enabled: hydrated } );
-	const helpCenterNodeBuilder = useHelpCenterNodeBuilder( { sectionName: 'dashboard' } );
+	const { nodeBuilder: helpCenterNodeBuilder } = useHelpCenterNodeBuilder( {
+		sectionName: 'dashboard',
+	} );
 
 	const nodes: OmnibarNodes = {
 		home: {
@@ -78,7 +80,7 @@ export default function A4AOmnibar( { user }: { user?: User } ) {
 			icon: <A4AOmnibarHomeIcon />,
 			href: mainRoute,
 		},
-		plugins:
+		userNodes:
 			authUser && supports.help
 				? [
 						{
@@ -102,7 +104,13 @@ export default function A4AOmnibar( { user }: { user?: User } ) {
 	};
 
 	if ( ! hydrated ) {
-		return <InitialOmnibar user={ user } homeIcon={ <A4AOmnibarHomeIcon /> } />;
+		return (
+			<InitialOmnibar
+				user={ user }
+				homeIcon={ <A4AOmnibarHomeIcon /> }
+				isSupportSession={ isSupportNextSession() }
+			/>
+		);
 	}
 
 	return (

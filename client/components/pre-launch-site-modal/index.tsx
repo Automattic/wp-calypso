@@ -1,12 +1,14 @@
 import { DomainSubtype } from '@automattic/api-core';
 import { queryClient, siteByIdQuery, domainsQuery } from '@automattic/api-queries';
+import { browserLocation } from '@automattic/calypso-url';
 import { PreLaunchModal } from '@automattic/site-launch-modals';
 import { QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { useResizeObserver } from '@wordpress/compose';
+import { addQueryArgs } from '@wordpress/url';
 import { useEffect, useState } from 'react';
-import { isSitePlanPaid } from 'calypso/dashboard/sites/plans';
-import SitePreview from 'calypso/dashboard/sites/site-preview';
-import { getSitePlanDisplayName } from 'calypso/dashboard/utils/site-plan';
+import SitePreview from 'calypso/dashboard/sites/components/site-preview';
+import { isSitePlanPaid, getSitePlanDisplayName } from 'calypso/dashboard/utils/site-plan';
+import { createSiteLaunchIntent } from 'calypso/landing/stepper/declarative-flow/internals/steps-repository/site-launch/intent';
 
 import './style.scss';
 
@@ -24,9 +26,10 @@ interface PreLaunchSiteModalProps {
 /**
  * Gates the classic "launch site" surfaces behind the pre-launch modal.
  *
- * A paid plan + custom domain makes the launch flow auto-skip its steps and
- * launch immediately, so those sites get a confirmation modal first (on confirm
- * we redirect to `launchUrl`). Every other site goes straight to `launchUrl`.
+ * A paid plan + custom domain leaves the launch flow nothing to pick, so those
+ * sites confirm here instead (on confirm we redirect to `launchUrl` with a
+ * one-time launch intent, which lets the flow launch without asking again).
+ * Every other site goes straight to `launchUrl`.
  */
 function PreLaunchSiteModalContent( {
 	siteId,
@@ -56,7 +59,7 @@ function PreLaunchSiteModalContent( {
 		( siteResult.isSuccess || siteResult.isError ) &&
 		( domainsResult.isSuccess || domainsResult.isError );
 	// A "custom domain" is any non-default address, mirroring the launch flow's
-	// domain-skip rule (`isDomainFulfilled` / `! isWPCOMDomain`) so confirming
+	// domain-skip rule (`getLaunchSiteSteps` / `! wpcom_domain`) so confirming
 	// "launch" never drops the user onto a domain step.
 	const customDomains = ( domainsResult.data ?? [] ).filter(
 		( domain ) => domain.subtype.id !== DomainSubtype.DEFAULT_ADDRESS
@@ -82,7 +85,7 @@ function PreLaunchSiteModalContent( {
 
 	useEffect( () => {
 		if ( decision === 'redirect' && launchUrl ) {
-			window.location.assign( launchUrl );
+			browserLocation.assign( launchUrl );
 		}
 	}, [ decision, launchUrl ] );
 
@@ -102,7 +105,9 @@ function PreLaunchSiteModalContent( {
 			onClose={ onClose }
 			onLaunch={ () => {
 				setIsRedirecting( true );
-				window.location.assign( launchUrl );
+				browserLocation.assign(
+					addQueryArgs( launchUrl, { launch_intent: createSiteLaunchIntent( site.ID ) } )
+				);
 			} }
 			preview={
 				site.URL ? (

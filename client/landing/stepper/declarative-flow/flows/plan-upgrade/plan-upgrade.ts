@@ -1,17 +1,20 @@
-import { isAllowedRedirectUrl } from '@automattic/calypso-url';
+import { isWooHostedPlan } from '@automattic/calypso-products';
+import { browserLocation, isAllowedRedirectUrl } from '@automattic/calypso-url';
 import { PLAN_UPGRADE_FLOW } from '@automattic/onboarding';
 import { encodeProductForUrl } from '@automattic/wpcom-checkout';
 import { resolveSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { addQueryArgs } from '@wordpress/url';
-import { dashboardLink, dashboardOrigins } from 'calypso/dashboard/utils/link';
+import { dashboardLink } from 'calypso/dashboard/utils/link';
 import { STEPS } from 'calypso/landing/stepper/declarative-flow/internals/steps';
 import { FlowV2, SubmitHandler } from 'calypso/landing/stepper/declarative-flow/internals/types';
 import { useQuery } from 'calypso/landing/stepper/hooks/use-query';
+import { useSite } from 'calypso/landing/stepper/hooks/use-site';
 import { SITE_STORE } from 'calypso/landing/stepper/stores';
 import { getCurrentQueryParams } from 'calypso/landing/stepper/utils/get-current-query-params';
 import { stepsWithRequiredLogin } from 'calypso/landing/stepper/utils/steps-with-required-login';
 import { goToLandingPage } from 'calypso/lib/landing-page';
+import { getSafeUrl } from 'calypso/lib/site-launch/destination';
 import { isExternal } from 'calypso/lib/url';
 import { clearSignupDestinationCookie } from 'calypso/signup/storageUtils';
 import type { Store } from 'redux';
@@ -51,7 +54,7 @@ async function initialize( reduxStore: Store ) {
 	const hasAccess = await checkUserHasAccess();
 
 	if ( ! hasAccess ) {
-		goToLandingPage( reduxStore, ( destination ) => window.location.assign( destination ) );
+		goToLandingPage( reduxStore, ( destination ) => browserLocation.assign( destination ) );
 		return false;
 	}
 
@@ -71,16 +74,17 @@ const planUpgradeFlow: FlowV2< typeof initialize > = {
 		const selectedFeature = query.get( 'feature' ) ?? undefined;
 		const backTo = query.get( 'back_to' ) ?? query.get( 'cancel_to' ) ?? undefined;
 		const siteHostname = query.get( 'siteSlug' )?.split( '::' )[ 0 ];
+		const site = useSite();
+		// Woo Hosted stores can only move between Woo Hosted plans, which come monthly and yearly.
+		const isWooHosted = isWooHostedPlan( site?.plan?.product_slug ?? '' );
 
-		// Validate back_to to prevent open redirect - must not be external (expect for allowed origins).
-		const isValidBackTo = dashboardOrigins().some( ( origin ) => backTo?.startsWith( origin ) );
 		// The site's own host, such as its wp-admin, is safe: initialize() only runs for sites the user manages.
 		const isSiteBackTo =
 			!! backTo && !! siteHostname && isAllowedRedirectUrl( backTo, [ siteHostname ] );
 		const safeBackTo =
-			backTo && ( ! isExternal( backTo ) || isValidBackTo || isSiteBackTo )
+			backTo && ( ! isExternal( backTo ) || getSafeUrl( backTo ) || isSiteBackTo )
 				? backTo
-				: dashboardLink( '/sites' );
+				: ( isWooHosted && site?.options?.admin_url ) || dashboardLink( '/sites' );
 
 		return {
 			[ STEPS.UNIFIED_PLANS.slug ]: {
@@ -95,10 +99,18 @@ const planUpgradeFlow: FlowV2< typeof initialize > = {
 				// Pass the feature parameter for feature-based plan filtering
 				selectedFeature,
 
+				hideFreePlan: query.get( 'hide_free_plan' ) === '1',
+				hideEnterprisePlan: query.get( 'hide_enterprise_plan' ) === '1',
+
+				...( isWooHosted && {
+					intent: 'plans-woo-hosted',
+					displayedIntervals: [ 'monthly', 'yearly' ],
+				} ),
+
 				// Provide a custom back handler that goes to back_to or /sites
 				wrapperProps: {
 					goBack: () => {
-						window.location.assign( safeBackTo );
+						browserLocation.assign( safeBackTo );
 					},
 				},
 			},
@@ -109,6 +121,7 @@ const planUpgradeFlow: FlowV2< typeof initialize > = {
 		const query = useQuery();
 		const siteSlug = query.get( 'siteSlug' );
 		const redirectTo = query.get( 'redirect_to' );
+		const source = query.get( 'source' );
 
 		const extraProducts = query.get( 'products' );
 
@@ -149,15 +162,17 @@ const planUpgradeFlow: FlowV2< typeof initialize > = {
 										{ upgrade: 1 }
 									: { redirect_to: redirectTo || dashboardLink( '/sites' ) } ),
 								cancel_to: currentPath,
+								// Checkout records it as the purchase's source.
+								...( source && { source } ),
 							} );
 
-							window.location.assign( finalUrl );
+							browserLocation.assign( finalUrl );
 						}
 						return;
 					}
 
 					// If no cart items, something went wrong - redirect to sites
-					window.location.assign( dashboardLink( '/sites' ) );
+					browserLocation.assign( dashboardLink( '/sites' ) );
 					break;
 				}
 			}

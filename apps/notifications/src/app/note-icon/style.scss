@@ -1,3 +1,4 @@
+@use 'calypso/assets/stylesheets/shared/mixins/dark-theme' as ui-mixins;
 @import '@wordpress/base-styles/colors';
 
 // Nudge the icon down so it visually aligns with the cap-height of adjacent
@@ -12,6 +13,11 @@
 	overflow: hidden;
 }
 
+// A list row centers the icon on its name and site instead.
+.wpnc__user.is-list-item .wpnc__user-icon {
+	margin-block: 0;
+}
+
 .wpnc__note-icon {
 	position: relative;
 	height: 100%;
@@ -24,5 +30,10 @@
 	.wpnc__note-icon-placeholder {
 		background: $gray-100;
 		border-radius: 50%;
+
+		// A faint slot, as the light gray is on a light surface.
+		@include ui-mixins.when-dark-theme {
+			background: color-mix(in srgb, var(--wpds-color-foreground-content-neutral) 12%, transparent);
+		}
 	}
 }

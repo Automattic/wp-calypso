@@ -121,8 +121,12 @@ export interface Site {
 	lang: string;
 	launch_status: string | boolean;
 	site_migration: {
-		type?: 'wordpress' | 'blogvault' | 'assisted';
+		type?: 'wordpress' | 'assisted' | 'assisted-wordpress' | 'static-import';
 		status_v2?: 'pending' | 'started' | 'in_progress' | 'completed';
+		source_domain?: string;
+		completed_at?: number | null; // Unix timestamp (seconds)
+		/** Whether the owner can connect `source_domain`, unlike a builder's free address (name.wixsite.com). */
+		source_domain_connectable?: boolean;
 		migration_status?: string;
 		in_progress: boolean;
 		is_complete: boolean;

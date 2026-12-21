@@ -53,7 +53,7 @@ const MutedBellIcon = () => (
 	</div>
 );
 
-const EllipsisMenu = () => {
+const EllipsisMenu = ( { canMinimize = true }: { canMinimize?: boolean } ) => {
 	const { __ } = useI18n();
 	const navigate = useNavigate();
 	const { recentConversations } = useGetHistoryChats();
@@ -94,18 +94,20 @@ const EllipsisMenu = () => {
 		>
 			{ ( { onClose } ) => (
 				<>
-					<MenuGroup>
-						<MenuItem
-							icon={ lineSolid }
-							iconPosition="left"
-							onClick={ () => {
-								setIsMinimized( true );
-								onClose();
-							} }
-						>
-							{ __( 'Minimize', __i18n_text_domain__ ) }
-						</MenuItem>
-					</MenuGroup>
+					{ canMinimize && (
+						<MenuGroup>
+							<MenuItem
+								icon={ lineSolid }
+								iconPosition="left"
+								onClick={ () => {
+									setIsMinimized( true );
+									onClose();
+								} }
+							>
+								{ __( 'Minimize', __i18n_text_domain__ ) }
+							</MenuItem>
+						</MenuGroup>
+					) }
 					<MenuGroup>
 						<MenuItem
 							icon={ comment }
@@ -152,7 +154,7 @@ const EllipsisMenu = () => {
 
 const useHeaderText = () => {
 	const { __ } = useI18n();
-	const { pathname } = useLocation();
+	const { pathname, search } = useLocation();
 	const { data: currentSupportInteraction } = useCurrentSupportInteraction();
 	const { launcherContext } = useHelpCenterContext();
 	const hasEnTranslation = useHasEnTranslation();
@@ -160,6 +162,10 @@ const useHeaderText = () => {
 	const isConversationWithZendesk = currentSupportInteraction?.events.some(
 		( event ) => event.event_source === 'zendesk'
 	);
+	// A chat that goes straight to a person is the support team's from the start, even before its
+	// Zendesk conversation exists. Once that's being created, `direct-zd-chat` replaces `provider`.
+	const params = new URLSearchParams( search );
+	const isDirectChat = params.get( 'provider' ) === 'zendesk' || params.has( 'direct-zd-chat' );
 	// Same gate as the greeting, plus the title's own translation so a locale
 	// never shows an English title over a localized panel.
 	const isPlansPresales =
@@ -180,7 +186,7 @@ const useHeaderText = () => {
 			case '/success':
 				return __( 'Message Submitted', __i18n_text_domain__ );
 			case '/odie':
-				if ( isConversationWithZendesk ) {
+				if ( isConversationWithZendesk || isDirectChat ) {
 					return __( 'Support Team', __i18n_text_domain__ );
 				}
 				return isPlansPresales
@@ -193,7 +199,7 @@ const useHeaderText = () => {
 			default:
 				return __( 'Help Center', __i18n_text_domain__ );
 		}
-	}, [ __, isConversationWithZendesk, isPlansPresales, pathname ] );
+	}, [ __, isConversationWithZendesk, isDirectChat, isPlansPresales, pathname ] );
 };
 
 const HeaderText = () => {
@@ -217,7 +223,7 @@ const HeaderText = () => {
 	);
 };
 
-const HelpCenterHeader = ( { onDismiss }: Header ) => {
+const HelpCenterHeader = ( { onDismiss, hasPanelControls = true }: Header ) => {
 	const { __ } = useI18n();
 	const location = useLocation();
 	const { setIsMinimized } = useDispatch( HELP_CENTER_STORE );
@@ -281,9 +287,8 @@ const HelpCenterHeader = ( { onDismiss }: Header ) => {
 				{ shouldShowBackButton ? <BackButton /> : null }
 				<HeaderText />
 				{ isOdieRoute && <ZendeskStagingBadge /> }
-				{ featureConfig.header.ellipsisMenu ? (
-					<EllipsisMenu />
-				) : (
+				{ featureConfig.header.ellipsisMenu && <EllipsisMenu canMinimize={ hasPanelControls } /> }
+				{ ! featureConfig.header.ellipsisMenu && hasPanelControls && (
 					<Button
 						label={ __( 'Minimize Help Center', __i18n_text_domain__ ) }
 						tooltipPosition="top left"
@@ -292,13 +297,15 @@ const HelpCenterHeader = ( { onDismiss }: Header ) => {
 					/>
 				) }
 
-				<Button
-					className="help-center-header__close"
-					label={ __( 'Close Help Center', __i18n_text_domain__ ) }
-					tooltipPosition="top left"
-					icon={ close }
-					onClick={ onDismiss }
-				/>
+				{ hasPanelControls && (
+					<Button
+						className="help-center-header__close"
+						label={ __( 'Close Help Center', __i18n_text_domain__ ) }
+						tooltipPosition="top left"
+						icon={ close }
+						onClick={ onDismiss }
+					/>
+				) }
 			</Flex>
 		</CardHeader>
 	);

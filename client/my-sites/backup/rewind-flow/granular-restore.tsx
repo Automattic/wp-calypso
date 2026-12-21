@@ -1,10 +1,13 @@
+import { getRefusedKnownThreats } from '@automattic/api-core';
 import config from '@automattic/calypso-config';
 import { Button, Card, Gridicon } from '@automattic/components';
+import { speak } from '@wordpress/a11y';
 import { Button as WordPressButton } from '@wordpress/components';
 import { useCallback, useEffect, useState } from '@wordpress/element';
 import { Icon, arrowLeft, backup, chevronDown, chevronRight } from '@wordpress/icons';
+import clsx from 'clsx';
 import { useTranslate } from 'i18n-calypso';
-import { FunctionComponent } from 'react';
+import { FunctionComponent, useId, useRef } from 'react';
 import restoreSuccessImage from 'calypso/assets/images/illustrations/jetpack-restore-success.svg';
 import JetpackReviewPrompt from 'calypso/blocks/jetpack-review-prompt';
 import QueryJetpackCredentialsStatus from 'calypso/components/data/query-jetpack-credentials-status';
@@ -42,12 +45,14 @@ import isSiteAutomatedTransfer from 'calypso/state/selectors/is-site-automated-t
 import { getSiteSlug } from 'calypso/state/sites/selectors';
 import { backupContentsPath } from '../paths';
 import Error from './error';
+import KnownThreatsNotice, { getKnownThreatsTracksProps } from './known-threats-notice';
 import GranularRestoreLoading from './loading-placeholder/granular-restore';
 import ProgressBar from './progress-bar';
 import RewindFlowNotice, { RewindFlowNoticeLevel } from './rewind-flow-notice';
 import CheckYourEmail from './rewind-flow-notice/check-your-email';
 import MissingCredentials from './steps/missing-credentials';
 import WooSubscriptionsNotice from './woo-subscriptions-notice';
+import type { BackupKnownThreats } from '@automattic/api-core';
 import type { RestoreProgress } from 'calypso/state/data-layer/wpcom/activity-log/rewind/restore-status/type';
 import type { RewindState } from 'calypso/state/data-layer/wpcom/sites/rewind/type';
 
@@ -166,6 +171,8 @@ const BackupGranularRestoreFlow: FunctionComponent< Props > = ( {
 		percent: restorePercent,
 		currentEntry,
 		status,
+		errorCode,
+		knownThreats,
 	} = useSelector( ( state ) => getRestoreProgress( state, siteId ) || ( {} as RestoreProgress ) );
 
 	const { fileBrowserState } = useFileBrowserContext();
@@ -173,13 +180,41 @@ const BackupGranularRestoreFlow: FunctionComponent< Props > = ( {
 	const browserSelectedList = fileBrowserState.getSelectedList( Number( rewindId ) );
 
 	const [ loading, setLoading ] = useState( true );
+	const [ hasKnownThreats, setHasKnownThreats ] = useState( false );
+	const [ acknowledgedRewindId, setAcknowledgedRewindId ] = useState< string | null >( null );
+	const acknowledged = acknowledgedRewindId === rewindId;
+	const onAcknowledgedChange = useCallback(
+		( value: boolean ) => setAcknowledgedRewindId( value ? rewindId : null ),
+		[ rewindId ]
+	);
+	const awaitingAcknowledgement = hasKnownThreats && ! acknowledged;
+	const acknowledgementHintId = useId();
+	const acknowledgementHint = translate(
+		'To restore this backup, confirm that you understand it contains known threats.'
+	) as string;
 
 	const requestRestore = useCallback( () => {
 		const includePaths = browserCheckList.includeList.map( ( item ) => item.id ).join( ',' );
 		const excludePaths = browserCheckList.excludeList.map( ( item ) => item.id ).join( ',' );
 
-		dispatch( rewindGranularRestore( siteId, rewindId, includePaths, excludePaths ) );
-	}, [ browserCheckList.excludeList, browserCheckList.includeList, dispatch, rewindId, siteId ] );
+		dispatch(
+			rewindGranularRestore(
+				siteId,
+				rewindId,
+				includePaths,
+				excludePaths,
+				hasKnownThreats && acknowledged
+			)
+		);
+	}, [
+		acknowledged,
+		browserCheckList.excludeList,
+		browserCheckList.includeList,
+		dispatch,
+		hasKnownThreats,
+		rewindId,
+		siteId,
+	] );
 
 	useEffect( () => {
 		if ( rewindState.state === 'uninitialized' ) {
@@ -245,9 +280,12 @@ const BackupGranularRestoreFlow: FunctionComponent< Props > = ( {
 		dispatch(
 			recordTracksEvent( 'calypso_jetpack_granular_restore_confirm', {
 				has_credentials: hasCredentials,
+				...getKnownThreatsTracksProps( hasKnownThreats, acknowledged ),
 			} )
 		);
 	}, [
+		acknowledged,
+		hasKnownThreats,
 		isPreflightEnabled,
 		credentialsAreValid,
 		dispatch,
@@ -256,6 +294,50 @@ const BackupGranularRestoreFlow: FunctionComponent< Props > = ( {
 		siteId,
 		refetchPreflightStatus,
 	] );
+
+	const acknowledgementRef = useRef< HTMLInputElement | null >( null );
+	const shouldFocusAcknowledgementRef = useRef( false );
+	// Set when the server refused to restore without the acknowledgement; shown under the checkbox.
+	const [ refusalMessage, setRefusalMessage ] = useState< string | null >( null );
+	// Kept per backup, as the next restore request clears them from the store.
+	const [ refusedCounts, setRefusedCounts ] = useState< {
+		rewindId: string;
+		knownThreats: BackupKnownThreats;
+	} | null >( null );
+	const refusedKnownThreats =
+		refusedCounts?.rewindId === rewindId ? refusedCounts.knownThreats : null;
+	const onAcknowledgementChange = useCallback(
+		( value: boolean ) => {
+			onAcknowledgedChange( value );
+			if ( value ) {
+				setRefusalMessage( null );
+			}
+		},
+		[ onAcknowledgedChange ]
+	);
+
+	useEffect( () => {
+		if ( restoreInitiated && errorCode === 'threats_not_acknowledged' ) {
+			const refusal = translate(
+				"The restore didn't start because this backup is known to contain security threats. To restore it anyway, check the box."
+			) as string;
+			setRestoreInitiated( false );
+			setUserHasRequestedRestore( false );
+			onAcknowledgedChange( false );
+			setRefusalMessage( refusal );
+			setRefusedCounts( { rewindId, knownThreats: getRefusedKnownThreats( knownThreats ) } );
+			speak( refusal, 'assertive' );
+			shouldFocusAcknowledgementRef.current = true;
+		}
+	}, [ errorCode, knownThreats, onAcknowledgedChange, restoreInitiated, rewindId, translate ] );
+
+	// The confirm screen, and its checkbox, mount again after the refusal.
+	useEffect( () => {
+		if ( shouldFocusAcknowledgementRef.current && acknowledgementRef.current ) {
+			shouldFocusAcknowledgementRef.current = false;
+			acknowledgementRef.current.focus();
+		}
+	} );
 
 	const onCancel = useCallback( () => {
 		dispatch(
@@ -380,7 +462,7 @@ const BackupGranularRestoreFlow: FunctionComponent< Props > = ( {
 			}
 			return null;
 		}
-		let displayItems: FileBrowserCheckListInfo[] = [];
+		let displayItems: FileBrowserCheckListInfo[];
 		let extendedItems: FileBrowserCheckListInfo[] = [];
 		if ( items.length > fileDisplayLimit ) {
 			displayItems = items.slice( 0, fileDisplayLimit );
@@ -484,6 +566,21 @@ const BackupGranularRestoreFlow: FunctionComponent< Props > = ( {
 					rewindId={ rewindId }
 					includesDatabase={ hasSelectedTables }
 				/>
+				<KnownThreatsNotice
+					siteId={ siteId }
+					rewindId={ rewindId }
+					requireAcknowledgement
+					acknowledged={ acknowledged }
+					onAcknowledgedChange={ onAcknowledgementChange }
+					onKnownThreatsChange={ setHasKnownThreats }
+					acknowledgementRef={ acknowledgementRef }
+					acknowledgementError={ refusalMessage }
+					refusedKnownThreats={ refusedKnownThreats }
+					// "Cancel" comes between the checkbox and the restore button.
+					acknowledgedMessage={
+						translate( 'You can now restore this backup with "Restore now", below.' ) as string
+					}
+				/>
 				<>
 					{ backupCurrentlyInProgress && (
 						<RewindFlowNotice
@@ -499,9 +596,23 @@ const BackupGranularRestoreFlow: FunctionComponent< Props > = ( {
 					<Button className="rewind-flow__back-button" href={ goBackUrl } onClick={ onCancel }>
 						{ translate( 'Cancel' ) }
 					</Button>
-					<Button className="rewind-flow__primary-button" primary onClick={ onConfirm }>
+					{ /* The reason shows beside the button, which also takes it as its description. */ }
+					<Button
+						className={ clsx( 'rewind-flow__primary-button', {
+							disabled: awaitingAcknowledgement,
+						} ) }
+						primary
+						onClick={ awaitingAcknowledgement ? undefined : onConfirm }
+						aria-disabled={ awaitingAcknowledgement || undefined }
+						aria-describedby={ awaitingAcknowledgement ? acknowledgementHintId : undefined }
+					>
 						{ translate( 'Restore now' ) }
 					</Button>
+					{ awaitingAcknowledgement && (
+						<p className="rewind-flow__acknowledgement-hint" id={ acknowledgementHintId }>
+							{ acknowledgementHint }
+						</p>
+					) }
 				</div>
 				<Interval onTick={ refreshBackups } period={ EVERY_FIVE_SECONDS } />
 			</>

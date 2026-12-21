@@ -99,7 +99,6 @@ export function getProductSlugFromContext( context: Context ): string | undefine
 
 export function isContextJetpackSitelessCheckout( context: Context ): boolean {
 	const hasJetpackPurchaseToken = Boolean( context.query.purchasetoken );
-	const hasJetpackPurchaseNonce = Boolean( context.query.purchaseNonce );
 	const isUserComingFromLoginForm = context.query?.flow === 'coming_from_login';
 	const isUserComingFromPlansPage = [ 'jetpack-plans', 'jetpack-connect-plans' ].includes(
 		context.query?.source
@@ -113,14 +112,18 @@ export function isContextJetpackSitelessCheckout( context: Context ): boolean {
 	if ( ! isLoggedOut && ! isUserComingFromLoginForm && ! isUserComingFromPlansPage ) {
 		return false;
 	}
-	if ( ! hasJetpackPurchaseToken && ! hasJetpackPurchaseNonce ) {
+	if ( ! hasJetpackPurchaseToken ) {
 		return false;
 	}
 	return true;
 }
 
-export function isContextSourceMyJetpack( context: Context ): boolean {
-	return context.query?.source === 'my-jetpack';
+/**
+ * Whether the checkout `source` sends a logged-out buyer of a Jetpack product to
+ * siteless checkout instead of the login page. See `redirectMyJetpack()`.
+ */
+export function isSitelessCheckoutSource( context: Context ): boolean {
+	return [ 'my-jetpack', 'jetpack_premium_analytics_upsell' ].includes( context.query?.source );
 }
 
 export function getAffiliateCouponLabel(): string {

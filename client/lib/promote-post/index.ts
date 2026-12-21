@@ -298,20 +298,14 @@ export const requestDSP = async < T >(
 ): Promise< T > => {
 	const URL_BASE = `/sites/${ siteId }/wordads/dsp/api/v${ apiVersion }`;
 
-	let requestBody = body;
-	let path = `${ URL_BASE }${ apiUri }`;
+	const path = `${ URL_BASE }${ apiUri }`;
 
-	// Merges the query params into the requestBody, and removes them from the path variable
-	// Query params in the path causes problems on Jetpack sites using plain permalinks
-	if ( path.indexOf( '?' ) > 0 ) {
-		const search = path.substring( path.indexOf( '?' ) );
-		path = path.substring( 0, path.indexOf( '?' ) );
-
-		const queryParams = Object.fromEntries( new URLSearchParams( search ) );
-		requestBody = {
-			...requestBody,
-			...queryParams,
-		};
+	// IDs in `apiUri` come from URLs and API responses, so a `..` or `\` segment could reach another endpoint.
+	// Query params go in `body`: in the path they break Jetpack sites using plain permalinks.
+	const isSafeSegment = ( segment: string ) =>
+		/^[\w.-]*$/.test( segment ) && segment !== '.' && segment !== '..';
+	if ( ! path.split( '/' ).every( isSafeSegment ) ) {
+		throw new Error( 'Invalid DSP request path' );
 	}
 
 	const params: wpcomRequestParams = {
@@ -328,13 +322,13 @@ export const requestDSP = async < T >(
 
 	switch ( method ) {
 		case 'POST':
-			return await wpcom.req.post( params, requestBody );
+			return await wpcom.req.post( params, body );
 		case 'PUT':
-			return await wpcom.req.put( params, requestBody );
+			return await wpcom.req.put( params, body );
 		case 'DELETE':
-			return await wpcom.req.del( params, requestBody );
+			return await wpcom.req.del( params, body );
 		default:
-			return await wpcom.req.get( params, requestBody );
+			return await wpcom.req.get( params, body );
 	}
 };
 

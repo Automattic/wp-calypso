@@ -1,3 +1,4 @@
+import { fn } from 'storybook/test';
 import { CheckIcon } from '../icons/CheckIcon';
 import { StylesIcon } from '../icons/StylesIcon';
 import { XIcon } from '../icons/XIcon';
@@ -11,6 +12,9 @@ const meta = {
 		layout: 'padded',
 	},
 	tags: [ 'autodocs' ],
+	args: {
+		onDismiss: fn(),
+	},
 } satisfies Meta< typeof Notice >;
 
 export default meta;
@@ -43,7 +47,6 @@ export const Dismissible: Story = {
 	args: {
 		message: 'Click the X to dismiss this notice.',
 		dismissible: true,
-		onDismiss: () => console.log( 'Notice dismissed' ),
 	},
 };
 

@@ -1,18 +1,19 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { vi } from 'vitest';
 import { renderWithProvider } from '../../../../../test-helpers/testing-library';
 import { PaidPlanPaidDomainDialog } from '../paid-plan-paid-domain-dialog';
 
-jest.mock( 'calypso/lib/analytics/tracks', () => ( {
-	recordTracksEvent: jest.fn(),
+vi.mock( 'calypso/lib/analytics/tracks', () => ( {
+	recordTracksEvent: vi.fn(),
 } ) );
 
-jest.mock( '../components/paid-domain-suggested-plan-section', () => () => (
-	<div data-testid="suggested-plan-section" />
-) );
+vi.mock( '../components/paid-domain-suggested-plan-section', () => ( {
+	default: () => <div data-testid="suggested-plan-section" />,
+} ) );
 
 describe( 'PaidPlanPaidDomainDialog', () => {
 	const defaultProps = {
@@ -21,12 +22,12 @@ describe( 'PaidPlanPaidDomainDialog', () => {
 			isLoading: false,
 			result: { domain_name: 'yourgroovysite.wordpress.com' },
 		},
-		onFreePlanSelected: jest.fn(),
-		onPlanSelected: jest.fn(),
+		onFreePlanSelected: vi.fn(),
+		onPlanSelected: vi.fn(),
 	};
 
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 	} );
 
 	test( 'shows the onboarding copy and drops the domain by default', async () => {
@@ -42,5 +43,14 @@ describe( 'PaidPlanPaidDomainDialog', () => {
 		await userEvent.click( screen.getByRole( 'button', { name: 'Continue with Free plan' } ) );
 		expect( defaultProps.onFreePlanSelected ).toHaveBeenCalledTimes( 1 );
 		expect( defaultProps.onFreePlanSelected ).not.toHaveBeenCalledWith( true );
+	} );
+
+	test( 'shows the connected domain move copy without the free domain year', () => {
+		renderWithProvider( <PaidPlanPaidDomainDialog { ...defaultProps } isConnectedDomainMove /> );
+
+		expect(
+			screen.getByText( "To move your connected domain to this site, you'll need a paid plan." )
+		).toBeVisible();
+		expect( screen.queryByText( /first year free/ ) ).toBeNull();
 	} );
 } );

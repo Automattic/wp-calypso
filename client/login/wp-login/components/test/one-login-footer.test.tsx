@@ -1,7 +1,7 @@
 /**
  * Run with:
  * yarn test-client client/login/wp-login/components/test/one-login-footer.test.tsx
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { screen } from '@testing-library/react';
 import oauth2ClientsReducer from 'calypso/state/oauth2-clients/reducer';
@@ -22,6 +22,12 @@ describe( 'OneLoginFooter', () => {
 	test( 'renders the route to signup when showSignupPrompt is set', () => {
 		renderFooter( { showSignupPrompt: true } );
 		expect( screen.getByRole( 'link', { name: 'Sign up' } ) ).toBeVisible();
+	} );
+
+	test( 'words the route to signup as "Create an account" when isNewHereSignupPrompt is set', () => {
+		renderFooter( { showSignupPrompt: true, isNewHereSignupPrompt: true } );
+		expect( screen.getByRole( 'link', { name: 'Create an account' } ) ).toBeVisible();
+		expect( screen.queryByRole( 'link', { name: 'Sign up' } ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'omits the route to signup when showSignupPrompt is unset', () => {

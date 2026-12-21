@@ -1,5 +1,7 @@
+import { fetchIsAutomattician } from '@automattic/api-queries';
 import config from '@automattic/calypso-config';
 import { isEcommercePlan } from '@automattic/calypso-products';
+import { browserLocation } from '@automattic/calypso-url';
 import { Onboard } from '@automattic/data-stores';
 import { AI_SITE_BUILDER_ONBOARDING_FLOW, clearStepPersistedState } from '@automattic/onboarding';
 import { MinimalRequestCartProduct } from '@automattic/shopping-cart';
@@ -20,20 +22,19 @@ import {
 	clearSignupCompleteSlug,
 	clearSignupCompleteSiteID,
 } from 'calypso/signup/storageUtils';
+import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import { setSelectedSiteId } from 'calypso/state/ui/actions';
+import { AUTOMATTICIAN_CHECK_DEADLINE_MS } from '../../../hooks/use-design-candidates-enabled';
 import { useQuery } from '../../../hooks/use-query';
 import { ONBOARD_STORE, SITE_STORE } from '../../../stores';
-import {
-	BUILD_WOW_SITE_SPEC_PATH,
-	commerceUsesBuildWow,
-	getBuildWowSiteSpecUrl,
-	getBuildWowStreamQueryArgs,
-	isBuildWowStreamRequested,
-} from '../../../utils/build-wow';
+import { getBuildWowSiteSpecUrl, PREVIEW_BUILD_FLAG } from '../../../utils/build-wow';
 import { planSupportsBuildWow } from '../../../utils/build-wow-plans';
 import { stepsWithRequiredLogin } from '../../../utils/steps-with-required-login';
 import { STEPS } from '../../internals/steps';
-import { ProcessingResult } from '../../internals/steps-repository/processing-step/constants';
+import {
+	getProcessingErrorReason,
+	ProcessingResult,
+} from '../../internals/steps-repository/processing-step/constants';
 import type { FlowV2, SubmitHandler } from '../../internals/types';
 import type { DomainSuggestion } from '@automattic/api-core';
 import type { OnboardActions, OnboardSelect } from '@automattic/data-stores';
@@ -54,7 +55,6 @@ function getBuildWowDestination( {
 	source,
 	prompt,
 	specId,
-	streamEvents,
 }: {
 	siteSlug: string;
 	siteId: number | string;
@@ -62,22 +62,64 @@ function getBuildWowDestination( {
 	source: string | null;
 	prompt: string;
 	specId: string | null;
-	streamEvents: boolean;
 } ): string {
-	const specUrl = getBuildWowSiteSpecUrl( {
-		siteSlug,
-		siteId,
-		ref,
-		source,
-		prompt,
-		graph: 'dsl',
-		streamEvents,
-	} );
+	const specUrl = getBuildWowSiteSpecUrl( { siteSlug, siteId, ref, source, prompt, graph: 'dsl' } );
 
 	return specId ? addQueryArgs( specUrl, { spec_id: specId } ) : specUrl;
 }
 
+/**
+ * Whether this visit builds on a preview first and pays later: everyone with the flag, and only
+ * Automatticians without it. Without the flag, only a logged-in visitor waits for the check, and
+ * no longer than the deadline. A logged-out Automattician is asked to log in by the paid funnel,
+ * and the login returns here.
+ */
+async function shouldStartWithPreviewBuild( reduxStore: Store ): Promise< boolean > {
+	if ( ! config.isEnabled( 'site-spec' ) ) {
+		return false;
+	}
+	if ( config.isEnabled( PREVIEW_BUILD_FLAG ) ) {
+		return true;
+	}
+	if ( ! isUserLoggedIn( reduxStore.getState() ) ) {
+		return false;
+	}
+
+	let timer: ReturnType< typeof setTimeout > | undefined;
+	try {
+		return await Promise.race( [
+			fetchIsAutomattician(),
+			new Promise< boolean >( ( resolve ) => {
+				timer = setTimeout( () => resolve( false ), AUTOMATTICIAN_CHECK_DEADLINE_MS );
+			} ),
+		] );
+	} catch {
+		return false;
+	} finally {
+		clearTimeout( timer );
+	}
+}
+
 async function initialize( reduxStore: Store ) {
+	// A preview build skips domain, plan and checkout: the spec step builds the site on a new
+	// preview, and the preview's badge leads to the launch flow, where the user pays to keep it.
+	// The spec flow asks for the login itself. A spec_id is not carried over: with no site, the
+	// spec step starts a new interview rather than confirming one.
+	if ( await shouldStartWithPreviewBuild( reduxStore ) ) {
+		const query = new URLSearchParams( window.location.search );
+		browserLocation.replace(
+			getBuildWowDestination( {
+				siteSlug: '',
+				siteId: '',
+				ref: query.get( 'ref' ),
+				source: query.get( 'source' ),
+				prompt: query.get( 'prompt' ) ?? '',
+				specId: null,
+			} )
+		);
+		return false;
+	}
+
 	const { resetOnboardStore } = dispatch( ONBOARD_STORE ) as OnboardActions;
 
 	await resetOnboardStore();
@@ -94,7 +136,6 @@ async function initialize( reduxStore: Store ) {
 		STEPS.UNIFIED_PLANS,
 		STEPS.SITE_CREATION_STEP,
 		STEPS.PROCESSING,
-		STEPS.WAIT_FOR_COMMERCE_ATOMIC,
 		STEPS.ERROR,
 	] );
 }
@@ -196,43 +237,6 @@ const aiSiteBuilderOnboarding: FlowV2< typeof initialize > = {
 			const { slug, providedDependencies } = submittedStep;
 
 			switch ( slug ) {
-				case STEPS.WAIT_FOR_COMMERCE_ATOMIC.slug: {
-					if ( ! providedDependencies.ready ) {
-						return navigate( STEPS.ERROR.slug );
-					}
-
-					const siteSlug = query.get( 'siteSlug' );
-					const destination = query.get( 'redirect_to' );
-					if ( ! siteSlug || ! destination ) {
-						return navigate( STEPS.ERROR.slug );
-					}
-
-					// Only for checkouts started before build-wow skipped this wait, which
-					// persisted it as the destination. The signup destination cookie lives 24h
-					// and redirect payments return later, so remove it a few days after deploy.
-					if ( destination.startsWith( `${ BUILD_WOW_SITE_SPEC_PATH }?` ) ) {
-						window.location.replace( destination );
-						return;
-					}
-
-					let editorUrl: URL;
-					try {
-						editorUrl = new URL( destination );
-					} catch {
-						return navigate( STEPS.ERROR.slug );
-					}
-					if (
-						! siteSlug.endsWith( '.wordpress.com' ) ||
-						editorUrl.protocol !== 'https:' ||
-						editorUrl.hostname !== siteSlug ||
-						editorUrl.pathname !== '/wp-admin/site-editor.php'
-					) {
-						return navigate( STEPS.ERROR.slug );
-					}
-
-					window.location.replace( editorUrl.toString() );
-					return;
-				}
 				case STEPS.DOMAIN_SEARCH.slug: {
 					if ( ! providedDependencies ) {
 						throw new Error( 'No provided dependencies found' );
@@ -266,16 +270,28 @@ const aiSiteBuilderOnboarding: FlowV2< typeof initialize > = {
 					return navigate( STEPS.SITE_CREATION_STEP.slug );
 				}
 
+				// create-site creates a site as soon as it mounts, so it must not stay in history,
+				// where a Back would reach it.
 				case STEPS.SITE_CREATION_STEP.slug:
-					return navigate( STEPS.PROCESSING.slug );
+					return navigate( STEPS.PROCESSING.slug, undefined, true );
 
 				case STEPS.PROCESSING.slug: {
-					if ( providedDependencies.processingResult === ProcessingResult.FAILURE ) {
-						return navigate( STEPS.ERROR.slug );
+					// NO_ACTION follows a reload or a Back from checkout, after initialize has reset
+					// the onboard store. Nothing failed, so the customer picks a plan again, which is
+					// also where checkoutBackUrl leads. The processing step has no timeout, so
+					// returning here would leave the customer on the spinner.
+					if ( providedDependencies.processingResult === ProcessingResult.NO_ACTION ) {
+						return navigate( STEPS.UNIFIED_PLANS.slug, undefined, true );
 					}
 
 					if ( providedDependencies.processingResult !== ProcessingResult.SUCCESS ) {
-						return;
+						return navigate(
+							STEPS.ERROR.slug,
+							{
+								errorReason: getProcessingErrorReason( providedDependencies.processingResult ),
+							},
+							true
+						);
 					}
 
 					if ( ! providedDependencies.goToCheckout ) {
@@ -286,43 +302,34 @@ const aiSiteBuilderOnboarding: FlowV2< typeof initialize > = {
 					const siteSlug = ( providedDependencies.siteSlug || getSignupCompleteSlug() ) as string;
 
 					if ( ! siteId || ! siteSlug ) {
-						return navigate( STEPS.ERROR.slug );
+						return navigate( STEPS.ERROR.slug, { errorReason: 'processing_missing_site' }, true );
 					}
 
 					const site = await resolveSelect( SITE_STORE ).getSite( siteId );
 
 					if ( ! site || ! site.URL ) {
-						return navigate( STEPS.ERROR.slug );
+						return navigate( STEPS.ERROR.slug, { errorReason: 'site_lookup_failed' }, true );
 					}
 
 					// The build-wow endpoint prepares the site itself, so the Big Sky editor
 					// preparation is only for the legacy site editor destination. The build-wow
 					// destination lives in the ai-site-builder-spec flow, which bounces to plain
 					// onboarding without the site-spec feature.
-					const isCommerce = !! planCartItem && isEcommercePlan( planCartItem.product_slug );
+					const planSlug = planCartItem?.product_slug;
 					const useBuildWow =
 						config.isEnabled( 'site-spec' ) &&
-						( planSupportsBuildWow( planCartItem?.product_slug ) ||
-							( isCommerce && ( await commerceUsesBuildWow( siteId ) ) ) );
+						!! planSlug &&
+						( planSupportsBuildWow( planSlug ) || isEcommercePlan( planSlug ) );
 
 					const prompt =
 						query.get( 'prompt' ) || window.sessionStorage.getItem( 'stored_ai_prompt' ) || '';
 					const source = query.get( 'source' );
 					const ref = query.get( 'ref' );
 					const specId = query.get( 'spec_id' );
-					const streamEvents = isBuildWowStreamRequested( query );
 					window.sessionStorage.removeItem( 'stored_ai_prompt' );
 
 					const destination = useBuildWow
-						? getBuildWowDestination( {
-								siteSlug,
-								siteId,
-								ref,
-								source,
-								prompt,
-								specId,
-								streamEvents,
-							} )
+						? getBuildWowDestination( { siteSlug, siteId, ref, source, prompt, specId } )
 						: await prepareSiteEditorDestination( {
 								site,
 								siteId,
@@ -343,7 +350,6 @@ const aiSiteBuilderOnboarding: FlowV2< typeof initialize > = {
 						...( source && { source } ),
 						...( ref && { ref } ),
 						...( specId && { spec_id: specId } ),
-						...getBuildWowStreamQueryArgs( streamEvents ),
 					};
 					const checkoutBackUrl = pathToUrl(
 						addQueryArgs(
@@ -362,20 +368,11 @@ const aiSiteBuilderOnboarding: FlowV2< typeof initialize > = {
 					setSignupCompleteFlowName( flowName );
 					setSignupCompleteSiteID( siteId );
 
-					// Only the legacy editor lives on the site, so only it waits for the
-					// Commerce transfer. Build-wow reuses that transfer and builds once it ends.
-					const checkoutDestination =
-						isCommerce && ! useBuildWow
-							? addQueryArgs(
-									`/setup/${ AI_SITE_BUILDER_ONBOARDING_FLOW }/${ STEPS.WAIT_FOR_COMMERCE_ATOMIC.slug }`,
-									{ siteId, siteSlug, redirect_to: destination }
-								)
-							: destination;
-					persistSignupDestination( checkoutDestination );
+					persistSignupDestination( destination );
 
-					return window.location.assign(
+					return browserLocation.assign(
 						addQueryArgs( `/checkout/${ encodeURIComponent( siteSlug ) }`, {
-							redirect_to: checkoutDestination,
+							redirect_to: destination,
 							checkoutBackUrl,
 							checkoutBackUrlDomains,
 							signup: 1,

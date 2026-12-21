@@ -265,6 +265,15 @@ html.touch #wpnc-panel {
 	font-size: 13px;
 }
 
+// Redesign: the panel's popover portals to the body at z-index 1000000, above
+// the 100000 of a modal, so a modal the panel opens would show behind it.
+body:has( .components-popover .wpnc-app ) .components-modal__screen-overlay {
+	z-index: z-index(
+		'root',
+		'body:has( .components-popover .wpnc-app ) .components-modal__screen-overlay'
+	);
+}
+
 div.reader-notifications__panel {
 	position: relative;
 

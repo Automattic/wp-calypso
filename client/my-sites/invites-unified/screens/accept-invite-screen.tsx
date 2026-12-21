@@ -21,7 +21,6 @@ import { login } from 'calypso/lib/paths';
 import { getRedirectAfterAccept, isSameEmail } from 'calypso/my-sites/invites/utils';
 import { useDispatch } from 'calypso/state';
 import { getCurrentUser } from 'calypso/state/current-user/selectors';
-import { hasDashboardOptIn } from 'calypso/state/dashboard/selectors/has-dashboard-opt-in';
 import { acceptInvite } from 'calypso/state/invites/actions';
 import { infoNotice, errorNotice } from 'calypso/state/notices/actions';
 import { hideMasterbar } from 'calypso/state/ui/actions';
@@ -153,7 +152,6 @@ export function AcceptInviteScreen( { invite }: AcceptInviteScreenProps ) {
 	const [ isSubmitting, setIsSubmitting ] = useState( false );
 
 	const user = useSelector( getCurrentUser );
-	const dashboardOptIn = useSelector( hasDashboardOptIn );
 	const emailVerificationSecret =
 		new URLSearchParams( window.location.search ).get( 'email_verification_secret' ) || undefined;
 
@@ -204,7 +202,7 @@ export function AcceptInviteScreen( { invite }: AcceptInviteScreenProps ) {
 		try {
 			const legacyInvite = toLegacyInvite( invite );
 			await dispatch( acceptInvite( legacyInvite, emailVerificationSecret ) );
-			const redirectUrl = getRedirectAfterAccept( legacyInvite, dashboardOptIn );
+			const redirectUrl = getRedirectAfterAccept( legacyInvite );
 			navigate( redirectUrl );
 		} catch ( error ) {
 			setIsSubmitting( false );
@@ -213,7 +211,7 @@ export function AcceptInviteScreen( { invite }: AcceptInviteScreenProps ) {
 				errorNotice( errorMessage || translate( 'There was a problem accepting the invitation.' ) )
 			);
 		}
-	}, [ dispatch, invite, emailVerificationSecret, dashboardOptIn, trackingProps, translate ] );
+	}, [ dispatch, invite, emailVerificationSecret, trackingProps, translate ] );
 
 	const handleDecline = useCallback( () => {
 		recordTracksEvent( 'calypso_invite_accept_logged_in_decline_button_click', trackingProps );
@@ -293,7 +291,7 @@ export function AcceptInviteScreen( { invite }: AcceptInviteScreenProps ) {
 								components: {
 									tosLink: (
 										<a
-											href={ localizeUrl( 'https://wordpress.com/tos/' ) }
+											href={ localizeUrl( 'https://automattic.com/tos/' ) }
 											target="_blank"
 											rel="noreferrer"
 										/>

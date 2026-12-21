@@ -1,63 +1,96 @@
+import { useSelect } from '@wordpress/data';
 import { useEffect } from '@wordpress/element';
-import { canExposeWebMcpTools, getWebMcpModelContext } from '../webmcp/eligibility';
+import { AGENTS_MANAGER_STORE } from '../stores';
+import { getWebMcpModelContext, isWpAdminScreen } from '../webmcp/eligibility';
 import type { ToolProvider } from '../extension-types';
+import type { LoadedProviders } from '../utils/load-external-providers';
+import type { AgentsManagerSelect } from '@automattic/data-stores';
 
-const RECONCILIATION_INTERVAL_MS = 2000;
+// A site with no agent provider still offers the flagged abilities in the abilities registries.
+const NO_TOOL_PROVIDER: ToolProvider = {
+	getAbilities: async () => [],
+	executeAbility: async ( name ) => {
+		throw new Error( `No tool provider runs ${ name }` );
+	},
+};
 
 export default function useWebMcpTools( {
-	toolProvider,
+	providers,
 	scope,
 }: {
-	toolProvider?: ToolProvider;
+	providers: Pick< LoadedProviders, 'toolProvider' > | null;
 	scope: string;
 } ): void {
+	const isDisabled = useSelect( ( select ) => {
+		const store = select( AGENTS_MANAGER_STORE ) as AgentsManagerSelect;
+
+		return store.getAgentsManagerState().isWebMcpDisabled;
+	}, [] );
+
 	useEffect( () => {
-		if ( ! toolProvider || ! canExposeWebMcpTools() ) {
+		// Every tool belongs to a wp-admin screen.
+		if ( isDisabled || ! providers || ! isWpAdminScreen() ) {
 			return;
 		}
 
+		const toolProvider = providers.toolProvider ?? NO_TOOL_PROVIDER;
+
 		const modelContext = getWebMcpModelContext();
+
 		if ( ! modelContext ) {
 			return;
 		}
 
 		let disposed = false;
-		let interval: ReturnType< typeof setInterval > | undefined;
+		let unsubscribe: ( () => void ) | undefined;
 		let adapter: import( '../webmcp/types' ).WebMcpAdapter | undefined;
 
 		import( /* webpackChunkName: "am-webmcp" */ '../webmcp/adapter' )
-			.then( ( { createWebMcpAdapter, createWebMcpToolProvider } ) => {
-				if ( disposed ) {
-					return;
-				}
+			.then(
+				( {
+					createWebMcpAdapter,
+					subscribeToRegistryAbilities,
+					withBlockEditCorrections,
+					withOpenPageGuard,
+					withRegistryAbilities,
+					withServerAbilities,
+					withoutChatToolCalls,
+				} ) => {
+					if ( disposed ) {
+						return;
+					}
 
-				adapter = createWebMcpAdapter( {
-					toolProvider: createWebMcpToolProvider( toolProvider ),
-					modelContext,
-				} );
-				adapter.sync().catch( ( error ) => {
-					// eslint-disable-next-line no-console
-					console.warn( '[AgentsManager] Failed to synchronize WebMCP tools:', error );
-				} );
-
-				interval = setInterval( () => {
-					adapter?.sync().catch( ( error ) => {
-						// eslint-disable-next-line no-console
-						console.warn( '[AgentsManager] Failed to synchronize WebMCP tools:', error );
+					adapter = createWebMcpAdapter( {
+						toolProvider: withOpenPageGuard(
+							withServerAbilities(
+								withBlockEditCorrections(
+									withRegistryAbilities( withoutChatToolCalls( toolProvider ) )
+								)
+							)
+						),
+						modelContext,
 					} );
-				}, RECONCILIATION_INTERVAL_MS );
-			} )
+
+					const sync = () => {
+						adapter?.sync().catch( ( error ) => {
+							// eslint-disable-next-line no-console
+							console.warn( '[AgentsManager] Failed to synchronize WebMCP tools:', error );
+						} );
+					};
+
+					sync();
+					unsubscribe = subscribeToRegistryAbilities( sync );
+				}
+			)
 			.catch( ( error ) => {
 				// eslint-disable-next-line no-console
-				console.warn( '[AgentsManager] Failed to load the WebMCP experiment:', error );
+				console.warn( '[AgentsManager] Failed to load the WebMCP tools:', error );
 			} );
 
 		return () => {
 			disposed = true;
-			if ( interval ) {
-				clearInterval( interval );
-			}
+			unsubscribe?.();
 			adapter?.dispose();
 		};
-	}, [ scope, toolProvider ] );
+	}, [ isDisabled, scope, providers ] );
 }

@@ -4,18 +4,25 @@ Build and deployment layer for the Help Center on Simple and Atomic sites. Most 
 
 ## Overview
 
-This app takes `@automattic/help-center` and bundles it into 6 separate webpack entry points deployed to `widgets.wp.com/help-center/`. Jetpack enqueues these bundles on various types of websites and pages (editor, wp-admin, logged out pages (/support and /forums))
+This app takes `@automattic/help-center` and bundles it into 9 separate webpack entry points deployed to `widgets.wp.com/help-center/`. Jetpack enqueues these bundles on various types of websites and pages (editor, wp-admin, logged out pages (/support and /forums))
 
 ## Entry Points
 
-| Entry point                              | Context                                      |
-| ---------------------------------------- | -------------------------------------------- |
-| `help-center-gutenberg.js`               | Gutenberg editor (connected)                 |
-| `help-center-gutenberg-disconnected.js`  | Gutenberg editor (disconnected from Jetpack) |
-| `help-center-wp-admin.js`                | wp-admin bar (connected)                     |
-| `help-center-wp-admin-disconnected.js`   | wp-admin bar (disconnected from Jetpack)     |
-| `help-center-customizer.js`              | Customizer                                   |
-| `help-center-logged-out.js`              | Logged-out view                              |
+| Entry point                             | Context                                      |
+| --------------------------------------- | -------------------------------------------- |
+| `help-center-gutenberg.js`              | Gutenberg editor (connected)                 |
+| `help-center-gutenberg-disconnected.js` | Gutenberg editor (disconnected from Jetpack) |
+| `help-center-wp-admin.js`               | wp-admin bar (connected)                     |
+| `help-center-wp-admin-disconnected.js`  | wp-admin bar (disconnected from Jetpack)     |
+| `help-center-customizer.js`             | Customizer                                   |
+| `help-center-logged-out.js`             | Logged-out view                              |
+| `help-center-wp-admin-embed.js`         | wp-admin bar (Help Center embedded)          |
+| `help-center-gutenberg-embed.js`        | Gutenberg editor (Help Center embedded)      |
+| `help-center-app.js`                    | The Help Center's own page (`index.html`)    |
+
+The two `*-embed` entry points don't bundle the Help Center. They show the one that runs on WordPress.com, in a frame or in its own window, and answer the page's code and `?help-center=` links that open it (`embed-launcher.js`; see "Embedded from its own page" in `packages/help-center/AGENTS.md`). In the editor the entry point is the toolbar's Help button, or the admin bar's icon where the admin bar shows there (`gutenberg-entry-point.jsx`). Jetpack loads them on WoA sites behind its `help-center-iframe-popup` feature flag, with `window.helpCenterEmbed` set.
+
+`help-center-app` is the Help Center they show. Unlike the others it builds a page (`index.html`, from `help-center-app.ejs`), bundles what WordPress otherwise provides, and loads its own translations. WordPress.com serves that page as `wordpress.com/widgets/help-center/`.
 
 Each entry point is a standalone JS file in the app root (e.g., `help-center-gutenberg.js`) that imports from `@automattic/help-center` and wires up the environment-specific bootstrap logic.
 
@@ -53,7 +60,7 @@ This deploys the Help Center bundles and language files for Jetpack consumption 
 For PRs that **only** touch `apps/help-center/` (build config, entry point wiring):
 
 ```markdown
-## Testing Instructions
+## How to Test
 
 1. Sandbox `widgets.wp.com` (the sites themselves do not need sandboxing).
 2. Run `cd apps/help-center && yarn dev --sync`.

@@ -1,8 +1,9 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { render, screen, act } from '@testing-library/react';
 import { Provider } from 'react-redux';
+import { vi } from 'vitest';
 import Client from '../../../panel/rest-client';
 import { init as initWpcom } from '../../../panel/rest-client/wpcom';
 import { init as initStore } from '../../../panel/state';
@@ -27,7 +28,7 @@ const makeNote = ( id: number, label: string, type = 'comment' ) => ( {
 
 const page = ( ids: number[] ) => ids.map( ( id ) => makeNote( id, `note ${ id }` ) );
 
-describe( 'load-more after a tab switch (integration)', () => {
+describe( 'NoteList load-more (integration)', () => {
 	let getCalls: Array< {
 		query: Record< string, unknown >;
 		callback: ( e: unknown, d: unknown ) => void;
@@ -40,7 +41,7 @@ describe( 'load-more after a tab switch (integration)', () => {
 	} );
 
 	beforeEach( () => {
-		jest.useFakeTimers();
+		vi.useFakeTimers();
 		store = initStore();
 		getCalls = [];
 		initWpcom( {
@@ -57,8 +58,8 @@ describe( 'load-more after a tab switch (integration)', () => {
 	} );
 
 	afterEach( () => {
-		jest.clearAllTimers();
-		jest.useRealTimers();
+		vi.clearAllTimers();
+		vi.useRealTimers();
 	} );
 
 	const list = ( filterName: FilterName ) => (
@@ -76,6 +77,23 @@ describe( 'load-more after a tab switch (integration)', () => {
 	);
 
 	const unreadCall = () => getCalls.find( ( c ) => c.query.unread );
+
+	it( 'shows each note once when the next page includes the cursor', async () => {
+		render( list( 'unread' as FilterName ) );
+		const notes = page( [ 12, 11, 10, 9, 8, 7, 6, 5, 4, 3 ] );
+		await act( async () => {
+			getCalls[ 0 ].callback( null, { notes, last_seen_time: 0 } );
+			await vi.advanceTimersByTimeAsync( 0 );
+		} );
+		expect( getCalls[ 1 ].query.before ).toBe( Date.parse( notes[ 9 ].timestamp ) / 1000 );
+		await act( async () => {
+			getCalls[ 1 ].callback( null, { notes: page( [ 3, 2, 1 ] ), last_seen_time: 0 } );
+			await vi.advanceTimersByTimeAsync( 0 );
+		} );
+		expect( screen.getAllByText( 'note 3' ) ).toHaveLength( 1 );
+		expect( screen.getAllByText( /^note \d+$/ ) ).toHaveLength( 12 );
+		expect( getCalls ).toHaveLength( 2 );
+	} );
 
 	// The reported bug: 16 comments, first 10 shown, load more in flight, switch
 	// away and back — the next 6 were fetched but dropped, so they never appeared.

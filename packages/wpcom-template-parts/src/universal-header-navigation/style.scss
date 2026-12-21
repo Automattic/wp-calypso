@@ -5,8 +5,9 @@
 @import '@automattic/typography/styles/variables';
 
 $lp-font-stack-emoji: 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol';
-$lp-font-stack-default: -apple-system, 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'Helvetica',
-	'Arial', sans-serif, $lp-font-stack-emoji;
+$lp-font-stack-default:
+	-apple-system, 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'Helvetica', 'Arial', sans-serif,
+	$lp-font-stack-emoji;
 $x-content-font-stack: $lp-font-stack-default;
 $studio-blue-15: #e5f4ff;
 
@@ -177,7 +178,7 @@ $lp-font-weight-bold: 600;
 $lp-font-weight-semi-bold: 600;
 $lp-font-weight-medium: 500;
 $lp-font-weight-regular: 400;
-$lp-chevron-content-right: "\203A";
+$lp-chevron-content-right: '\203A';
 $lp-chevron-content-down: '\25BE';
 $x-nav-breakpoint-small: $lp-breakpoint-S;
 
@@ -204,7 +205,7 @@ $x-nav-height: $x-nav-padding-top + $x-nav-item-height + $x-nav-item-padding-x-w
 	justify-content: space-between;
 	height: $x-nav-height;
 	padding: 0;
-	color: unquote("rgb(var(--lp-color-primary, #{$x-nav-item-default-color}))"); /* 1 */
+	color: unquote( 'rgb(var(--lp-color-primary, #{$x-nav-item-default-color}))' ); /* 1 */
 }
 
 .x-nav-list {
@@ -238,6 +239,21 @@ $x-nav-height: $x-nav-padding-top + $x-nav-item-height + $x-nav-item-padding-x-w
 	position: relative;
 }
 
+// A section's own control (a search box), pushed to the end of the bar next to the links.
+.x-nav-actions {
+	align-self: center;
+	flex: none;
+	margin-inline-start: auto;
+}
+
+// Without Get started, the last link keeps the gap Get started would have kept. Narrower, the menu
+// button is last and brings its own.
+@media ( min-width: $x-nav-breakpoint-medium-wide ) {
+	.x-nav-list__right.is-without-cta {
+		margin-inline-end: 24px;
+	}
+}
+
 button.x-nav-link.x-link {
 	cursor: pointer;
 }
@@ -248,7 +264,7 @@ button.x-nav-link.x-link {
 }
 
 .x-nav-link {
-	$offset-bottom: round(( $x-nav-item-height - $x-nav-item-line-height ) * 0.5);
+	$offset-bottom: round( ( $x-nav-item-height - $x-nav-item-line-height ) * 0.5 );
 	$offset-top: $x-nav-padding-top +
 		( $x-nav-item-height - $x-nav-item-line-height - $offset-bottom );
 	position: relative;
@@ -303,7 +319,9 @@ button.x-nav-link.x-link {
 .x-nav-link__primary {
 	padding-right: $x-nav-item-padding-x-narrow + $x-nav-padding-x-narrow;
 	padding-left: $x-nav-item-padding-x-narrow * 2;
-	color: unquote("rgb( var( --lp-color-nav-item-primary, var(--lp-color-primary, #{$x-nav-item-default-color} ) ) )") !important; /* 1, 2 */
+	color: unquote(
+		'rgb( var( --lp-color-nav-item-primary, var(--lp-color-primary, #{$x-nav-item-default-color} ) ) )'
+	) !important; /* 1, 2 */
 
 	&:hover,
 	&:active {
@@ -354,7 +372,7 @@ button.x-nav-link.x-link {
 	/* rtl:ignore */
 	text-align: right;
 	white-space: nowrap;
-	transform: translate(-1px, -10px) scale(0.65); /* 4 */
+	transform: translate( -1px, -10px ) scale( 0.65 ); /* 4 */
 	transform-origin: 100% 0;
 }
 
@@ -442,7 +460,7 @@ $x-dropdown-item-line-height: 19px;
 		content: '';
 		position: absolute;
 		top: 0;
-		left: round(( $x-dropdown-background-width - 36px ) * 0.5);
+		left: round( ( $x-dropdown-background-width - 36px ) * 0.5 );
 		border-radius: 2px;
 		background: inherit;
 		width: 36px;
@@ -471,8 +489,8 @@ $x-dropdown-item-line-height: 19px;
 	box-shadow: 0 9px 48px rgb( 16 21 23 / 25% );
 	width: 210px;
 	pointer-events: none;
-	transition: all 150ms cubic-bezier(0.1, 0.6, 0.2, 1);
-	transform: translateY(-6px) scale(0.9);
+	transition: all 150ms cubic-bezier( 0.1, 0.6, 0.2, 1 );
+	transform: translateY( -6px ) scale( 0.9 );
 	transform-origin: 29px 0;
 
 	&[aria-hidden='false'] {
@@ -583,7 +601,7 @@ $x-menu-heading-line-height-wide: $x-menu-heading-font-size-wide + 7px; /* 1 */
 	background: $studio-white;
 	font-size: $x-menu-item-font-size-narrow;
 	line-height: $x-menu-item-line-height-narrow;
-	transform: scale(0);
+	transform: scale( 0 );
 	transform-origin: calc( 100% - 19px ) 15px; /* 2 */
 	pointer-events: none;
 	transition: transform 0.35s ease-in-out;
@@ -600,7 +618,7 @@ $x-menu-heading-line-height-wide: $x-menu-heading-font-size-wide + 7px; /* 1 */
 	}
 
 	.x-menu__open & {
-		transform: scale(1);
+		transform: scale( 1 );
 		pointer-events: all;
 	}
 }
@@ -907,6 +925,10 @@ $x-menu-heading-line-height-wide: $x-menu-heading-font-size-wide + 7px; /* 1 */
 			fill: #fff;
 		}
 
+		.lpc-header-nav-wrapper .masterbar .x-nav--2026-redesign .x-nav-item {
+			color: var( --dashboard__text-color, #fff );
+		}
+
 		.x-dropdown-link.x-dropdown-link {
 			&:hover,
 			&:focus {
@@ -1131,10 +1153,7 @@ $x-menu-2026-admin-bar-mobile: 46px;
 		margin-inline-start: 21px;
 		margin-inline-end: 15px;
 		padding: 0 $x-nav-2026-cta-padding-x !important;
-		background-color: var(
-			--x-nav-2026-cta-fill,
-			#{$studio-wordpress-blue-50}
-		) !important;
+		background-color: var( --x-nav-2026-cta-fill, #{$studio-wordpress-blue-50} ) !important;
 		color: var( --x-nav-2026-cta-ink, #{$studio-white} ) !important;
 		border: 1px solid var( --x-nav-2026-cta-fill, #{$studio-wordpress-blue-50} );
 		border-radius: 3px;
@@ -1306,7 +1325,9 @@ $x-menu-2026-admin-bar-mobile: 46px;
 	.masterbar:has( .x-nav--2026-redesign ) {
 	z-index: 3;
 	// Raise instantly, keeping the blur exit's own delay intact.
-	transition: backdrop-filter $x-nav-2026-transition 0.12s, z-index 0s;
+	transition:
+		backdrop-filter $x-nav-2026-transition 0.12s,
+		z-index 0s;
 }
 
 // Desktop dropdown — one persistent panel easing its height between menus.
@@ -1333,7 +1354,9 @@ $x-menu-2026-admin-bar-mobile: 46px;
 	visibility: hidden;
 	pointer-events: none;
 	// The z-index drop on close waits for the fade-out.
-	transition: visibility $x-nav-2026-transition, z-index 0s 0.22s;
+	transition:
+		visibility $x-nav-2026-transition,
+		z-index 0s 0.22s;
 
 	&::after {
 		display: none;
@@ -1352,7 +1375,6 @@ $x-menu-2026-admin-bar-mobile: 46px;
 				height var( --x-dropdown-2026-close-duration ) var( --x-dropdown-2026-easing ),
 				z-index 0s;
 		}
-
 	}
 }
 
@@ -1448,6 +1470,22 @@ $x-menu-2026-admin-bar-mobile: 46px;
 		display: contents;
 	}
 
+	// The second row takes whatever a stacked group needs beyond the shared rows,
+	// so the group's height never stretches the first row.
+	.x-dropdown-subcategories--has-stacked-group {
+		grid-template-rows: auto 1fr;
+	}
+
+	// A stacked group is one grid item spanning every row: its subcategories
+	// follow their own heights instead of lining up with the other columns.
+	.x-dropdown-column-group--stacked {
+		display: flex;
+		flex-direction: column;
+		row-gap: 32px;
+		grid-column: var( --column-index, auto );
+		grid-row: 1 / -1;
+	}
+
 	.x-dropdown-subcategory {
 		grid-column: var( --column-index, auto );
 		grid-row: var( --row-index, auto );
@@ -1532,6 +1570,10 @@ $x-menu-2026-admin-bar-mobile: 46px;
 		vertical-align: 2px;
 	}
 
+	.x-dropdown-subcategory-title .x-dropdown-badge-new {
+		text-transform: none;
+		letter-spacing: normal;
+	}
 }
 
 /* Leaves-WordPress.com marker; shared by the 2026 desktop dropdown and mobile menu. */
@@ -1585,8 +1627,8 @@ $x-menu-2026-admin-bar-mobile: 46px;
 	--x-menu-2026-stagger-offset: 32px; // nav items' left slide-in distance
 	--x-menu-2026-stagger-duration: 0.3s; // each nav item's slide-in duration
 	--x-menu-2026-stagger-step: 0.018s; // per-item delay step (× --stagger-index)
-	--x-menu-2026-drill-fade: opacity 0.27s var( --x-menu-2026-easing ),
-		visibility 0.27s var( --x-menu-2026-easing );
+	--x-menu-2026-drill-fade:
+		opacity 0.27s var( --x-menu-2026-easing ), visibility 0.27s var( --x-menu-2026-easing );
 
 	/* Shared header geometry — title and fading-out nav list both derive their vertical position from these so they can't drift apart (recolour-in-place needs the title to land on the tapped word). */
 	--x-menu-2026-header-pad-block: 12px; // header's vertical padding
@@ -1933,7 +1975,6 @@ $x-menu-2026-admin-bar-mobile: 46px;
 		letter-spacing: 0.005em;
 		text-transform: uppercase;
 		color: $studio-gray-30;
-
 	}
 
 	// Each group is its own <ul>, so scope the flush-top exception to the
@@ -1967,6 +2008,11 @@ $x-menu-2026-admin-bar-mobile: 46px;
 		background: $x-nav-2026-badge-new-bg;
 		border-radius: 4px;
 		vertical-align: 1px;
+	}
+
+	.x-menu-mobile-dropdown-subtitle .x-menu-mobile-dropdown-badge-new {
+		text-transform: none;
+		letter-spacing: normal;
 	}
 
 	/* Footer overlays the scroller's bottom (translucent + blurred, like the header) so the nav list scrolls beneath; the scroller pads its bottom by the footer's measured height. */

@@ -35,7 +35,9 @@ module.exports = function ( configPath, defaultOpts ) {
 	const realSecretsPath = path.resolve( configPath, 'secrets.json' );
 	const emptySecretsPath = path.resolve( configPath, 'empty-secrets.json' );
 	const secretsPath = fs.existsSync( realSecretsPath ) ? realSecretsPath : emptySecretsPath;
-	const enabledFeatures = opts.enabledFeatures ? opts.enabledFeatures.split( ',' ) : [];
+	const enabledFeatures = [ opts.enabledFeatures, process.env.ACTIVE_FEATURE_FLAGS ]
+		.filter( Boolean )
+		.flatMap( ( list ) => list.split( ',' ) );
 	const disabledFeatures = opts.disabledFeatures ? opts.disabledFeatures.split( ',' ) : [];
 
 	configFiles.forEach( function ( file ) {
@@ -64,7 +66,7 @@ module.exports = function ( configPath, defaultOpts ) {
 	// `protocol`, `hostname` and `port` config values can be overridden by env variables
 	data.protocol = process.env.PROTOCOL || data.protocol;
 	data.hostname = process.env.HOST || data.hostname;
-	data.port = process.env.PORT || data.port;
+	data.port = process.env.PORT || opts.defaultPort || data.port;
 
 	const serverData = Object.assign( {}, data, getDataFromFile( secretsPath ) );
 	const clientData = Object.assign( {}, data );

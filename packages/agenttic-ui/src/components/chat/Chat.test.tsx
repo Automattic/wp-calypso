@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type AgentUIContextValue, AgentUIProvider } from '../../context/AgentUIContext';
 import { Chat } from './Chat';
 import type { ChatState } from '../../types';
-import type { MotionValue } from 'framer-motion';
+import type { MotionValue } from 'motion/react';
 
 // Capture every animate() call so we can assert what the minimize effect drives
 // the `y` motion value toward. Framer's spring physics run on rAF and cannot be
@@ -26,8 +26,8 @@ const { animateMock, dragStartSpy, floatingDragProps } = vi.hoisted( () => ( {
 		} | null;
 	},
 } ) );
-vi.mock( 'framer-motion', async () => {
-	const actual = await vi.importActual< typeof import( 'framer-motion' ) >( 'framer-motion' );
+vi.mock( 'motion/react', async () => {
+	const actual = await vi.importActual< typeof import( 'motion/react' ) >( 'motion/react' );
 	const { createElement } = await import( 'react' );
 	return {
 		...actual,
@@ -645,6 +645,54 @@ describe( 'legacy Chat composer props', () => {
 			);
 			expect( onSubmit ).toHaveBeenCalledOnce();
 			expect( onSubmit ).toHaveBeenCalledWith( 'keep my draft' );
+		}
+	);
+} );
+
+describe( 'Chat error notice', () => {
+	let container: HTMLDivElement;
+	let root: Root;
+
+	beforeEach( () => {
+		container = document.createElement( 'div' );
+		document.body.appendChild( container );
+		root = createRoot( container );
+	} );
+
+	afterEach( async () => {
+		await act( async () => root.unmount() );
+		container.remove();
+	} );
+
+	it.each( [ 'embedded', 'floating' ] as const )(
+		'renders `errorNotice` in the %s message list',
+		async ( variant ) => {
+			await act( async () =>
+				root.render(
+					<AgentUIProvider value={ contextValue }>
+						<Chat
+							messages={ [
+								{
+									id: 'user-1',
+									role: 'user',
+									content: [ { type: 'text', text: 'Make it orange' } ],
+									timestamp: 1,
+									archived: false,
+									showIcon: false,
+								},
+							] }
+							isProcessing={ false }
+							onSubmit={ () => {} }
+							variant={ variant }
+							floatingChatState="expanded"
+							errorNotice={ { message: 'You’re out of site credits.' } }
+						/>
+					</AgentUIProvider>
+				)
+			);
+			expect(
+				container.querySelector( '[data-slot="messages"] [data-slot="notice"]' )?.textContent
+			).toBe( 'You’re out of site credits.' );
 		}
 	);
 } );

@@ -1,14 +1,10 @@
 import { Button } from '@automattic/components';
 import requestExternalAccess from '@automattic/request-external-access';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component, Fragment } from 'react';
 import { connect } from 'react-redux';
 import QueryKeyringServices from 'calypso/components/data/query-keyring-services';
-import {
-	deleteStoredKeyringConnection,
-	requestKeyringConnections,
-} from 'calypso/state/sharing/keyring/actions';
+import { requestKeyringConnections } from 'calypso/state/sharing/keyring/actions';
 import {
 	getKeyringConnectionsByName,
 	isKeyringConnectionsFetching,
@@ -18,22 +14,6 @@ import { getKeyringServiceByName } from 'calypso/state/sharing/services/selector
 const noop = () => {};
 
 class KeyringConnectButton extends Component {
-	static propTypes = {
-		service: PropTypes.oneOfType( [
-			PropTypes.shape( {
-				ID: PropTypes.string.isRequired,
-				connect_URL: PropTypes.string.isRequired,
-			} ),
-			PropTypes.bool,
-		] ),
-		isFetching: PropTypes.bool,
-		keyringConnections: PropTypes.array,
-		onClick: PropTypes.func,
-		onConnect: PropTypes.func,
-		forceReconnect: PropTypes.bool,
-		primary: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		onClick: noop,
 		onConnect: noop,
@@ -208,7 +188,6 @@ export default connect(
 		};
 	},
 	{
-		deleteStoredKeyringConnection,
 		requestKeyringConnections,
 	}
 )( localize( KeyringConnectButton ) );

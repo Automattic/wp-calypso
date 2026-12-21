@@ -1,6 +1,6 @@
 /**
  * This is required to prevent "ReferenceError: window is not defined"
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 // @ts-nocheck - TODO: Fix TypeScript issues
 
@@ -24,6 +24,7 @@ import {
 	ResponseCart,
 	CartKey,
 } from '@automattic/shopping-cart';
+import { type Mock, vi } from 'vitest';
 import { getDashboardFromQuery } from 'calypso/dashboard/app/routing';
 import isJetpackCloud from 'calypso/lib/jetpack/is-jetpack-cloud';
 import { addQueryArgs } from 'calypso/lib/url';
@@ -31,24 +32,25 @@ import getThankYouPageUrl, {
 	getAllowedExternalRedirectHosts,
 } from 'calypso/my-sites/checkout/get-thank-you-page-url';
 
-jest.mock( 'calypso/lib/jetpack/is-jetpack-cloud', () => jest.fn() );
-jest.mock( '@automattic/calypso-products', () => ( {
-	...( jest.requireActual( '@automattic/calypso-products' ) as object ),
-	redirectCheckoutToWpAdmin: jest.fn(),
+vi.mock( 'calypso/lib/jetpack/is-jetpack-cloud', () => ( { default: vi.fn() } ) );
+vi.mock( '@automattic/calypso-products', async () => ( {
+	...( ( await vi.importActual< typeof import( '@automattic/calypso-products' ) >(
+		'@automattic/calypso-products'
+	) ) as object ),
+	redirectCheckoutToWpAdmin: vi.fn(),
 } ) );
-jest.mock( 'calypso/dashboard/app/routing', () => ( {
-	getDashboardFromQuery: jest.fn(),
+vi.mock( 'calypso/dashboard/app/routing', () => ( {
+	getDashboardFromQuery: vi.fn(),
 } ) );
-jest.mock( '@automattic/calypso-config', () => {
-	// In tests, '@automattic/calypso-config' is module-mapped to
-	// `client/server/config/index.js`, a CJS module whose module.exports is the
-	// config function itself (with isEnabled/enable/etc. attached).
-	const actualConfigFn = jest.requireActual( '@automattic/calypso-config' );
-	const configFn = jest.fn( ( key ) => actualConfigFn( key ) );
+vi.mock( '@automattic/calypso-config', async () => {
+	const { default: actualConfigFn } = await vi.importActual<
+		typeof import( '@automattic/calypso-config' )
+	>( '@automattic/calypso-config' );
+	const configFn = vi.fn( ( key ) => actualConfigFn( key ) );
 	// Preserve attached methods (isEnabled, enable, disable, etc.) so consumers
 	// like `config.isEnabled(...)` keep working through the spy.
 	Object.assign( configFn, actualConfigFn );
-	return configFn;
+	return { ...configFn, default: configFn };
 } );
 
 const samplePurchaseId = 12342424241;
@@ -58,36 +60,46 @@ function getMockCart(): ResponseCart {
 }
 
 const defaultArgs = {
-	getUrlFromCookie: jest.fn( () => undefined ),
-	saveUrlToCookie: jest.fn(),
+	getUrlFromCookie: vi.fn( () => undefined ),
+	saveUrlToCookie: vi.fn(),
 };
-
-function mockWindowLocation(): void {
-	delete global.window.location;
-	global.window = Object.create( window );
-	global.window.location = {
-		ancestorOrigins: null,
-		hash: null,
-		host: 'wordpress.com',
-		port: '80',
-		protocol: 'https:',
-		hostname: 'dummy.com',
-		href: 'http://wordpress.com/checkout/jetpack/jetpack_backup_daily',
-		origin: 'http://wordpress.com/checkout/jetpack/jetpack_backup_daily',
-		pathname: null,
-		search: null,
-		assign: null,
-		reload: null,
-		replace: null,
-	};
-}
 
 describe( 'getThankYouPageUrl', () => {
 	beforeEach( () => {
-		jest.mocked( isJetpackCloud ).mockReturnValue( false );
-		jest.mocked( redirectCheckoutToWpAdmin ).mockReturnValue( false );
-		jest.mocked( getDashboardFromQuery ).mockReturnValue( undefined );
+		vi.mocked( isJetpackCloud ).mockReturnValue( false );
+		vi.mocked( redirectCheckoutToWpAdmin ).mockReturnValue( false );
+		vi.mocked( getDashboardFromQuery ).mockReturnValue( undefined );
 	} );
+
+	afterEach( () => {
+		window.history.replaceState( null, '', '/' );
+	} );
+
+	it.each( [ 'no-user', 'no-site' ] )(
+		'keeps domain signup on the receipt thank-you route for cart %s',
+		( cartKey ) => {
+			const cart = {
+				...getEmptyResponseCart(),
+				cart_key: cartKey,
+				products: [
+					{
+						...getEmptyResponseCartProduct(),
+						product_slug: 'domain_reg',
+						is_domain_registration: true,
+						meta: 'example.com',
+					},
+				],
+			};
+			expect(
+				getThankYouPageUrl( {
+					...defaultArgs,
+					siteSlug: 'no-site',
+					sitelessCheckoutType: 'domainonly',
+					cart,
+				} )
+			).toBe( '/checkout/thank-you/no-site/:receiptId' );
+		}
+	);
 
 	it( 'redirects to the root page when no site is set', () => {
 		const url = getThankYouPageUrl( defaultArgs );
@@ -219,7 +231,7 @@ describe( 'getThankYouPageUrl', () => {
 	} );
 
 	it( 'redirects to the Jetpack Redirect API if checkout is on Jetpack Cloud and there is a non-atomic jetpack product', () => {
-		jest.mocked( isJetpackCloud ).mockReturnValue( true );
+		vi.mocked( isJetpackCloud ).mockReturnValue( true );
 		const url = getThankYouPageUrl( {
 			...defaultArgs,
 			siteSlug: 'foo.bar',
@@ -233,7 +245,7 @@ describe( 'getThankYouPageUrl', () => {
 	} );
 
 	it( 'redirects to the Jetpack Redirect API if checkout is on Jetpack Cloud and there is a non-atomic jetpack product in the cart', () => {
-		jest.mocked( isJetpackCloud ).mockReturnValue( true );
+		vi.mocked( isJetpackCloud ).mockReturnValue( true );
 		const url = getThankYouPageUrl( {
 			...defaultArgs,
 			siteSlug: 'foo.bar',
@@ -255,7 +267,7 @@ describe( 'getThankYouPageUrl', () => {
 	} );
 
 	it( 'redirects to the Jetpack Redirect API if checkout is on Jetpack Cloud and there is a non-atomic Jetpack Security plan', () => {
-		jest.mocked( isJetpackCloud ).mockReturnValue( true );
+		vi.mocked( isJetpackCloud ).mockReturnValue( true );
 		const url = getThankYouPageUrl( {
 			...defaultArgs,
 			siteSlug: 'foo.bar',
@@ -269,7 +281,7 @@ describe( 'getThankYouPageUrl', () => {
 	} );
 
 	it( 'redirects to the Jetpack Redirect API if checkout is on Jetpack Cloud and there is a non-atomic Jetpack Security plan is in the cart', () => {
-		jest.mocked( isJetpackCloud ).mockReturnValue( true );
+		vi.mocked( isJetpackCloud ).mockReturnValue( true );
 		const url = getThankYouPageUrl( {
 			...defaultArgs,
 			siteSlug: 'foo.bar',
@@ -291,7 +303,7 @@ describe( 'getThankYouPageUrl', () => {
 	} );
 
 	it( 'redirects to the Jetpack Redirect API if checkout is on Jetpack Cloud and there is a non-atomic Jetpack Complete plan is in the cart', () => {
-		jest.mocked( isJetpackCloud ).mockReturnValue( true );
+		vi.mocked( isJetpackCloud ).mockReturnValue( true );
 		const url = getThankYouPageUrl( {
 			...defaultArgs,
 			siteSlug: 'foo.bar',
@@ -313,8 +325,8 @@ describe( 'getThankYouPageUrl', () => {
 	} );
 
 	it( 'redirects to the sites wp-admin if checkout is on Jetpack Cloud and if redirectCheckoutToWpAdmin() flag is true and there is a non-atomic jetpack product and adminPageRedirect is omitted', () => {
-		jest.mocked( isJetpackCloud ).mockReturnValue( true );
-		jest.mocked( redirectCheckoutToWpAdmin ).mockReturnValue( true );
+		vi.mocked( isJetpackCloud ).mockReturnValue( true );
+		vi.mocked( redirectCheckoutToWpAdmin ).mockReturnValue( true );
 		const adminUrl = 'https://my.site/wp-admin/';
 		const url = getThankYouPageUrl( {
 			...defaultArgs,
@@ -337,8 +349,8 @@ describe( 'getThankYouPageUrl', () => {
 	it.each( [ 'jetpack_pro_yearly', 'jetpack_pro_bi_yearly' ] )(
 		'redirects to My Jetpack if checkout is on Jetpack Cloud and if redirectCheckoutToWpAdmin() flag is true and %s is in the cart',
 		( productSlug ) => {
-			jest.mocked( isJetpackCloud ).mockReturnValue( true );
-			jest.mocked( redirectCheckoutToWpAdmin ).mockReturnValue( true );
+			vi.mocked( isJetpackCloud ).mockReturnValue( true );
+			vi.mocked( redirectCheckoutToWpAdmin ).mockReturnValue( true );
 			const url = getThankYouPageUrl( {
 				...defaultArgs,
 				siteSlug: 'foo.bar',
@@ -359,8 +371,8 @@ describe( 'getThankYouPageUrl', () => {
 	);
 
 	it( 'redirects to the sites wp-admin with adminPageRedirect if checkout is on Jetpack Cloud and if redirectCheckoutToWpAdmin() flag is true and there is a non-atomic jetpack product and adminPageRedirect is supplied', () => {
-		jest.mocked( isJetpackCloud ).mockReturnValue( true );
-		jest.mocked( redirectCheckoutToWpAdmin ).mockReturnValue( true );
+		vi.mocked( isJetpackCloud ).mockReturnValue( true );
+		vi.mocked( redirectCheckoutToWpAdmin ).mockReturnValue( true );
 		const adminUrl = 'https://my.site/wp-admin/';
 		const adminPageRedirect = 'admin.php?page=jetpack-backup';
 		const url = getThankYouPageUrl( {
@@ -383,8 +395,8 @@ describe( 'getThankYouPageUrl', () => {
 	} );
 
 	it( 'redirects to the sites wp-admin if checkout is on Jetpack Cloud and if redirectCheckoutToWpAdmin() flag is true and there is a non-atomic jetpack product and redirectTo is defined', () => {
-		jest.mocked( isJetpackCloud ).mockReturnValue( true );
-		jest.mocked( redirectCheckoutToWpAdmin ).mockReturnValue( true );
+		vi.mocked( isJetpackCloud ).mockReturnValue( true );
+		vi.mocked( redirectCheckoutToWpAdmin ).mockReturnValue( true );
 		const adminUrl = 'https://my.site/wp-admin/';
 		const url = getThankYouPageUrl( {
 			...defaultArgs,
@@ -663,7 +675,7 @@ describe( 'getThankYouPageUrl', () => {
 	} );
 
 	it( 'does not redirect to url from cookie if cart contains a Google Apps product without a domain receipt', () => {
-		const getUrlFromCookie = jest.fn( () => '/cookie' );
+		const getUrlFromCookie = vi.fn( () => '/cookie' );
 		const cart = {
 			...getMockCart(),
 			products: [
@@ -683,7 +695,7 @@ describe( 'getThankYouPageUrl', () => {
 	} );
 
 	it( 'does redirect to url from cookie if cart contains a Google Apps product with a domain receipt', () => {
-		const getUrlFromCookie = jest.fn( () => '/cookie' );
+		const getUrlFromCookie = vi.fn( () => '/cookie' );
 		const cart = {
 			...getMockCart(),
 			products: [
@@ -706,7 +718,7 @@ describe( 'getThankYouPageUrl', () => {
 	} );
 
 	it( 'Redirects to root if there is no purchase and cart contains a Google Apps product without a domain receipt', () => {
-		const getUrlFromCookie = jest.fn( () => '/cookie' );
+		const getUrlFromCookie = vi.fn( () => '/cookie' );
 		const cart = {
 			...getMockCart(),
 			products: [
@@ -728,7 +740,7 @@ describe( 'getThankYouPageUrl', () => {
 	} );
 
 	it( 'redirects to afterPurchaseUrl if set even if there is a url from a cookie', () => {
-		const getUrlFromCookie = jest.fn( () => '/cookie' );
+		const getUrlFromCookie = vi.fn( () => '/cookie' );
 		const cart = {
 			...getMockCart(),
 			products: [
@@ -749,7 +761,7 @@ describe( 'getThankYouPageUrl', () => {
 	} );
 
 	it( 'redirects to url from cookie with notice type set to "purchase-success"', () => {
-		const getUrlFromCookie = jest.fn( () => '/cookie' );
+		const getUrlFromCookie = vi.fn( () => '/cookie' );
 		const cart = {
 			...getMockCart(),
 			products: [
@@ -769,17 +781,13 @@ describe( 'getThankYouPageUrl', () => {
 	} );
 
 	it( 'Should store the current URL in the redirect cookie when called from the editor', () => {
-		const saveUrlToCookie = jest.fn();
+		const saveUrlToCookie = vi.fn();
 		const cart = {
 			...getMockCart(),
 			products: [],
 		};
-		const url = 'http://localhost/editor';
-		Object.defineProperty( window, 'location', {
-			value: {
-				href: url,
-			},
-		} );
+		window.history.replaceState( null, '', '/editor' );
+		const url = window.location.href;
 		getThankYouPageUrl( {
 			...defaultArgs,
 			siteSlug: 'foo.bar',
@@ -791,7 +799,7 @@ describe( 'getThankYouPageUrl', () => {
 	} );
 
 	it( 'Should store the thank you URL in the redirect cookie when called from the editor with an e-commerce plan', () => {
-		const saveUrlToCookie = jest.fn();
+		const saveUrlToCookie = vi.fn();
 		const cart = {
 			...getMockCart(),
 			products: [
@@ -812,7 +820,7 @@ describe( 'getThankYouPageUrl', () => {
 	} );
 
 	it( 'redirects to url from cookie followed by purchase id if there is no site', () => {
-		const getUrlFromCookie = jest.fn( () => '/cookie' );
+		const getUrlFromCookie = vi.fn( () => '/cookie' );
 		const cart = {
 			...getMockCart(),
 			cart_key: 'no-site' as CartKey,
@@ -834,7 +842,7 @@ describe( 'getThankYouPageUrl', () => {
 	} );
 
 	it( 'redirects to url from cookie followed by receipt id if there is no site', () => {
-		const getUrlFromCookie = jest.fn( () => '/cookie' );
+		const getUrlFromCookie = vi.fn( () => '/cookie' );
 		const cart = {
 			...getMockCart(),
 			cart_key: 'no-site' as CartKey,
@@ -851,7 +859,7 @@ describe( 'getThankYouPageUrl', () => {
 	} );
 
 	it( 'redirects to url from cookie followed by receipt id if there is a site but wpcom_signup_complete_flow_name from session storage is equal to "domain"', () => {
-		const getUrlFromCookie = jest.fn( () => '/cookie' );
+		const getUrlFromCookie = vi.fn( () => '/cookie' );
 		window.sessionStorage.setItem( 'wpcom_signup_complete_flow_name', 'domain' );
 		const cart = {
 			...getMockCart(),
@@ -873,7 +881,7 @@ describe( 'getThankYouPageUrl', () => {
 	} );
 
 	it( 'redirects to url from cookie followed by receipt id placeholder if there is no site', () => {
-		const getUrlFromCookie = jest.fn( () => '/cookie' );
+		const getUrlFromCookie = vi.fn( () => '/cookie' );
 		const cart = {
 			...getMockCart(),
 			cart_key: 'no-site' as CartKey,
@@ -894,7 +902,7 @@ describe( 'getThankYouPageUrl', () => {
 	} );
 
 	it( 'redirects to url from cookie followed by placeholder receiptId if there is no site, and there is no receipt', () => {
-		const getUrlFromCookie = jest.fn( () => '/cookie' );
+		const getUrlFromCookie = vi.fn( () => '/cookie' );
 		const cart = {
 			...getMockCart(),
 			cart_key: 'no-site' as CartKey,
@@ -915,7 +923,7 @@ describe( 'getThankYouPageUrl', () => {
 	} );
 
 	it( 'redirects to url from cookie followed by receipt id and Gravatar domain parameter', () => {
-		const getUrlFromCookie = jest.fn( () => '/cookie' );
+		const getUrlFromCookie = vi.fn( () => '/cookie' );
 		const cart = {
 			...getMockCart(),
 			cart_key: 'no-site' as CartKey,
@@ -974,7 +982,7 @@ describe( 'getThankYouPageUrl', () => {
 	} );
 
 	it( 'redirects to thank-you page with dashboard query param if present', () => {
-		jest.mocked( getDashboardFromQuery ).mockReturnValue( 'a4a' );
+		vi.mocked( getDashboardFromQuery ).mockReturnValue( 'a4a' );
 		const cart = {
 			...getMockCart(),
 			cart_key: 'no-site' as CartKey,
@@ -1134,38 +1142,38 @@ describe( 'getThankYouPageUrl', () => {
 		// eslint-disable-next-line @typescript-eslint/no-explicit-any
 		const domains: any[] = [
 			{
-				name: 'domain-with-gsuite.com',
-				currentUserCanAddEmail: true,
-				googleAppsSubscription: { status: 'active' },
+				domain: 'domain-with-gsuite.com',
+				current_user_can_add_email: true,
+				google_apps_subscription: { status: 'active' },
 			},
 			{
-				name: 'domain-with-titan.com',
-				currentUserCanAddEmail: true,
-				titanMailSubscription: { status: 'active' },
+				domain: 'domain-with-titan.com',
+				current_user_can_add_email: true,
+				titan_mail_subscription: { status: 'active' },
 			},
 			{
-				name: 'domain-eligible.com',
-				currentUserCanAddEmail: true,
+				domain: 'domain-eligible.com',
+				current_user_can_add_email: true,
 			},
 			{
-				name: 'domain-eligible-primary.com',
-				currentUserCanAddEmail: true,
-				isPrimary: true,
+				domain: 'domain-eligible-primary.com',
+				current_user_can_add_email: true,
+				primary_domain: true,
 			},
 			{
-				name: 'domain-eligible-for-free-trial.com',
-				currentUserCanAddEmail: true,
-				titanMailSubscription: { isEligibleForIntroductoryOffer: true },
+				domain: 'domain-eligible-for-free-trial.com',
+				current_user_can_add_email: true,
+				titan_mail_subscription: { is_eligible_for_introductory_offer: true },
 			},
 			{
-				name: 'domain-expired.com',
-				currentUserCanAddEmail: true,
+				domain: 'domain-expired.com',
+				current_user_can_add_email: true,
 				expired: true,
 			},
 			{
-				name: 'invalid.wpcomstaging.com',
-				currentUserCanAddEmail: true,
-				isWpcomStagingDomain: true,
+				domain: 'invalid.wpcomstaging.com',
+				current_user_can_add_email: true,
+				is_wpcom_staging_domain: true,
 			},
 		];
 
@@ -1393,6 +1401,89 @@ describe( 'getThankYouPageUrl', () => {
 
 			expect( url ).toBe( `/checkout/thank-you/foo.bar/${ samplePurchaseId }` );
 		} );
+
+		describe( 'domain choice', () => {
+			const freeTrialDomain = ( domain: string, details: object = {} ) => ( {
+				domain,
+				current_user_can_add_email: true,
+				primary_domain: false,
+				registration_date: '2024-01-01T00:00:00+00:00',
+				titan_mail_subscription: { is_eligible_for_introductory_offer: true },
+				...details,
+			} );
+
+			// eslint-disable-next-line @typescript-eslint/no-explicit-any
+			const upsellUrlFor = ( siteDomains: any[] ) =>
+				getThankYouPageUrl( {
+					...defaultArgs,
+					cart: {
+						...getMockCart(),
+						products: [ { ...getEmptyResponseCartProduct(), product_slug: PLAN_PERSONAL } ],
+					},
+					domains: siteDomains,
+					receiptId: samplePurchaseId,
+					siteSlug: 'foo.bar',
+				} );
+			const upsellUrlForDomain = ( domain: string ) =>
+				`/checkout/offer-professional-email/${ domain }/${ samplePurchaseId }/foo.bar`;
+
+			it( "offers the site's own domain first", () => {
+				expect(
+					upsellUrlFor( [
+						freeTrialDomain( 'primary.com', { primary_domain: true } ),
+						freeTrialDomain( 'foo.bar' ),
+					] )
+				).toBe( upsellUrlForDomain( 'foo.bar' ) );
+			} );
+
+			it( 'offers the primary domain before a more recent one', () => {
+				expect(
+					upsellUrlFor( [
+						freeTrialDomain( 'newer.com', { registration_date: '2025-01-01T00:00:00+00:00' } ),
+						freeTrialDomain( 'primary.com', { primary_domain: true } ),
+					] )
+				).toBe( upsellUrlForDomain( 'primary.com' ) );
+			} );
+
+			it( 'offers the most recently registered domain when none is primary', () => {
+				expect(
+					upsellUrlFor( [
+						freeTrialDomain( 'older.com' ),
+						freeTrialDomain( 'newer.com', { registration_date: '2025-01-01T00:00:00+00:00' } ),
+					] )
+				).toBe( upsellUrlForDomain( 'newer.com' ) );
+			} );
+
+			it.each( [
+				[ 'is expired', { expired: true } ],
+				[ 'is a staging domain', { is_wpcom_staging_domain: true } ],
+				[ 'already has Google Workspace', { google_apps_subscription: { status: 'active' } } ],
+				[
+					'already has Professional Email',
+					{
+						titan_mail_subscription: {
+							status: 'suspended',
+							is_eligible_for_introductory_offer: true,
+						},
+					},
+				],
+				[ "the user can't add email to", { current_user_can_add_email: false } ],
+			] )( 'skips a domain that %s', ( _case, details ) => {
+				expect(
+					upsellUrlFor( [ freeTrialDomain( 'foo.bar', details ), freeTrialDomain( 'other.com' ) ] )
+				).toBe( upsellUrlForDomain( 'other.com' ) );
+			} );
+
+			it( 'counts Google Workspace with another provider as no email', () => {
+				expect(
+					upsellUrlFor( [
+						freeTrialDomain( 'foo.bar', {
+							google_apps_subscription: { status: 'other_provider' },
+						} ),
+					] )
+				).toBe( upsellUrlForDomain( 'foo.bar' ) );
+			} );
+		} );
 	} );
 
 	it( 'redirects to thank-you page if jetpack is in the cart', () => {
@@ -1549,6 +1640,95 @@ describe( 'getThankYouPageUrl', () => {
 		expect( url ).toBe( '/checkout/thank-you/no-site/12342424241' );
 	} );
 
+	it( 'ignores a non-http redirectTo that names the site as its host', () => {
+		const url = getThankYouPageUrl( {
+			...defaultArgs,
+			siteSlug: 'foo.bar',
+			receiptId: 12342424241,
+			redirectTo: 'javascript://foo.bar/%0Aalert(1)',
+		} );
+		expect( url ).not.toContain( 'javascript:' );
+	} );
+
+	it( 'ignores a non-http redirectTo that names an allowed host', () => {
+		const url = getThankYouPageUrl( {
+			...defaultArgs,
+			siteSlug: 'foo.bar',
+			receiptId: 12342424241,
+			redirectTo: 'javascript://jetpack.com/%0Aalert(1)',
+		} );
+		expect( url ).not.toContain( 'javascript:' );
+	} );
+
+	it( 'returns a Studio redirectTo as is, keeping the receipt placeholder for the pending page', () => {
+		const redirectTo = 'https://app.wordpress.studio/purchase-complete?receipt=:receiptId';
+		const url = getThankYouPageUrl( {
+			...defaultArgs,
+			redirectTo,
+			sitelessCheckoutType: 'studio',
+		} );
+		expect( url ).toBe( redirectTo );
+	} );
+
+	it( 'ignores a redirectTo on a host that only starts with a Studio host', () => {
+		const url = getThankYouPageUrl( {
+			...defaultArgs,
+			receiptId: 12342424241,
+			redirectTo: 'https://wordpress.studio.example.com/',
+			sitelessCheckoutType: 'studio',
+		} );
+		expect( url ).toBe( '/checkout/thank-you/no-site/12342424241' );
+	} );
+
+	it( 'returns a redirectTo on the certification site as is', () => {
+		const redirectTo = 'https://wordpresscertifications.com/exam/?status=paid&step=1';
+		const url = getThankYouPageUrl( {
+			...defaultArgs,
+			redirectTo,
+			sitelessCheckoutType: 'wpcom',
+		} );
+		expect( url ).toBe( redirectTo );
+	} );
+
+	it( 'ignores a redirectTo on a host that only starts with the certification site', () => {
+		const url = getThankYouPageUrl( {
+			...defaultArgs,
+			receiptId: 12342424241,
+			redirectTo: 'https://wordpresscertifications.com.example.com/',
+			sitelessCheckoutType: 'wpcom',
+		} );
+		expect( url ).toBe( '/checkout/thank-you/no-site/12342424241' );
+	} );
+
+	describe( 'for a gift checkout', () => {
+		it( 'redirects to the gift thank you page', () => {
+			const url = getThankYouPageUrl( {
+				...defaultArgs,
+				receiptId: 12342424241,
+				sitelessCheckoutType: 'wpcom-gift',
+			} );
+			expect( url ).toBe( '/checkout/thank-you/wpcom-gift/12342424241' );
+		} );
+
+		it( 'redirects to the gift thank you page with a placeholder receipt id when there is no receipt yet', () => {
+			const url = getThankYouPageUrl( {
+				...defaultArgs,
+				sitelessCheckoutType: 'wpcom-gift',
+			} );
+			expect( url ).toBe( '/checkout/thank-you/wpcom-gift/:receiptId' );
+		} );
+
+		it( 'redirects to the redirectTo url when there is one', () => {
+			const url = getThankYouPageUrl( {
+				...defaultArgs,
+				receiptId: 12342424241,
+				redirectTo: '/home',
+				sitelessCheckoutType: 'wpcom-gift',
+			} );
+			expect( url ).toBe( '/home' );
+		} );
+	} );
+
 	it( 'redirects to the jetpack checkout thank you with `no_product` when jetpack checkout arg is set and the cart is empty', () => {
 		const url = getThankYouPageUrl( {
 			...defaultArgs,
@@ -1585,7 +1765,7 @@ describe( 'getThankYouPageUrl', () => {
 
 		it( 'Does not offers discounted annual business plan for tailored flows (https://wp.me/p58i-cBr).', () => {
 			[ NEWSLETTER_FLOW ].forEach( ( flowName ) => {
-				const getUrlFromCookie = jest.fn( () => '/cookie' );
+				const getUrlFromCookie = vi.fn( () => '/cookie' );
 
 				// set a tailored flow name
 				sessionStorage.setItem( 'wpcom_signup_complete_flow_name', flowName );
@@ -1709,7 +1889,6 @@ describe( 'getThankYouPageUrl', () => {
 		// Triggered when `connectAfterCheckout: true`, `adminUrl` is set, `fromSiteSlug` is set,
 		// and `siteSlug` is falsy(undefined).
 		it( "redirects to the site's wp-admin `connect_url_redirect` url to initiate Jetpack connection", () => {
-			mockWindowLocation();
 			const adminUrl = 'https://my.site/wp-admin/';
 			const fromSiteSlug = 'my.site';
 			const productSlug = 'jetpack_backup_daily';
@@ -1734,7 +1913,7 @@ describe( 'getThankYouPageUrl', () => {
 				receiptId: 'invalid receipt ID' as any,
 			} );
 
-			const redirectAfterAuth = `https://wordpress.com/checkout/jetpack/thank-you/licensing-pending-async-activation/${ productSlug }?fromSiteSlug=${ fromSiteSlug }&productSlug=${ productSlug }`;
+			const redirectAfterAuth = `${ window.location.origin }/checkout/jetpack/thank-you/licensing-pending-async-activation/${ productSlug }?fromSiteSlug=${ fromSiteSlug }&productSlug=${ productSlug }`;
 
 			expect( url ).toBe(
 				addQueryArgs(
@@ -1748,7 +1927,6 @@ describe( 'getThankYouPageUrl', () => {
 		} );
 
 		it( "Connect-after-checkout flow redirects to the site's wp-admin `connect_url_redirect` url, along with a `redirect_to` query param when available", () => {
-			mockWindowLocation();
 			const adminUrl = 'https://my.site/wp-admin/';
 			const fromSiteSlug = 'my.site';
 			const productSlug = 'jetpack_backup_daily';
@@ -1774,7 +1952,7 @@ describe( 'getThankYouPageUrl', () => {
 				redirectTo: 'https://foo.bar/some-path?with-args=yes',
 			} );
 
-			const redirectAfterAuth = `https://wordpress.com/checkout/jetpack/thank-you/licensing-pending-async-activation/${ productSlug }?fromSiteSlug=${ fromSiteSlug }&productSlug=${ productSlug }&redirect_to=https%3A%2F%2Ffoo.bar%2Fsome-path%3Fwith-args%3Dyes`;
+			const redirectAfterAuth = `${ window.location.origin }/checkout/jetpack/thank-you/licensing-pending-async-activation/${ productSlug }?fromSiteSlug=${ fromSiteSlug }&productSlug=${ productSlug }&redirect_to=https%3A%2F%2Ffoo.bar%2Fsome-path%3Fwith-args%3Dyes`;
 
 			expect( url ).toBe(
 				addQueryArgs(
@@ -2032,7 +2210,7 @@ describe( 'getThankYouPageUrl', () => {
 
 	describe( 'Unified siteless checkout', () => {
 		it( 'should redirect to the cookie URL with siteId when cookie contains post-checkout-onboarding path', () => {
-			const getUrlFromCookie = jest.fn(
+			const getUrlFromCookie = vi.fn(
 				() => '/setup/onboarding-unified/post-checkout-onboarding/step'
 			);
 			const siteId = 12345;
@@ -2048,7 +2226,7 @@ describe( 'getThankYouPageUrl', () => {
 		} );
 
 		it( 'should append siteId to existing query parameters when cookie URL already has them', () => {
-			const getUrlFromCookie = jest.fn(
+			const getUrlFromCookie = vi.fn(
 				() => '/setup/onboarding-unified/post-checkout-onboarding?existing=param'
 			);
 			const siteId = 67890;
@@ -2066,7 +2244,7 @@ describe( 'getThankYouPageUrl', () => {
 		} );
 
 		it( 'should return /?checkout_type=unified fallback when cookie URL does not contain post-checkout-onboarding path even if siteSlug is provided', () => {
-			const getUrlFromCookie = jest.fn( () => '/some/other/path' );
+			const getUrlFromCookie = vi.fn( () => '/some/other/path' );
 			const siteId = 12345;
 
 			const url = getThankYouPageUrl( {
@@ -2081,7 +2259,7 @@ describe( 'getThankYouPageUrl', () => {
 		} );
 
 		it( 'should return /?checkout_type=unified fallback when no cookie URL is available even if siteSlug is provided', () => {
-			const getUrlFromCookie = jest.fn( () => undefined );
+			const getUrlFromCookie = vi.fn( () => undefined );
 			const siteId = 12345;
 
 			const url = getThankYouPageUrl( {
@@ -2096,7 +2274,7 @@ describe( 'getThankYouPageUrl', () => {
 		} );
 
 		it( 'should return /?checkout_type=unified fallback when cookie URL is empty string even if siteSlug is provided', () => {
-			const getUrlFromCookie = jest.fn( () => '' );
+			const getUrlFromCookie = vi.fn( () => '' );
 			const siteId = 12345;
 
 			const url = getThankYouPageUrl( {
@@ -2111,9 +2289,7 @@ describe( 'getThankYouPageUrl', () => {
 		} );
 
 		it( 'should redirect to checkout thank you page when cart has ecommerce plan', () => {
-			const getUrlFromCookie = jest.fn(
-				() => '/setup/onboarding-unified/post-checkout-onboarding'
-			);
+			const getUrlFromCookie = vi.fn( () => '/setup/onboarding-unified/post-checkout-onboarding' );
 			const siteId = 12345;
 			const receiptId = 67890;
 			const cart = {
@@ -2139,9 +2315,7 @@ describe( 'getThankYouPageUrl', () => {
 		} );
 
 		it( 'should follow normal cookie logic when cart has non-ecommerce plan', () => {
-			const getUrlFromCookie = jest.fn(
-				() => '/setup/onboarding-unified/post-checkout-onboarding'
-			);
+			const getUrlFromCookie = vi.fn( () => '/setup/onboarding-unified/post-checkout-onboarding' );
 			const siteId = 12345;
 			const cart = {
 				...getMockCart(),
@@ -2165,9 +2339,7 @@ describe( 'getThankYouPageUrl', () => {
 		} );
 
 		it( 'should append :siteId placeholder when cookie URL contains post-checkout-onboarding path but siteId is undefined', () => {
-			const getUrlFromCookie = jest.fn(
-				() => '/setup/onboarding-unified/post-checkout-onboarding'
-			);
+			const getUrlFromCookie = vi.fn( () => '/setup/onboarding-unified/post-checkout-onboarding' );
 
 			const url = getThankYouPageUrl( {
 				...defaultArgs,
@@ -2180,7 +2352,7 @@ describe( 'getThankYouPageUrl', () => {
 		} );
 
 		it( 'should append :siteId placeholder after existing query params when siteId is undefined', () => {
-			const getUrlFromCookie = jest.fn(
+			const getUrlFromCookie = vi.fn(
 				() => '/setup/onboarding-unified/post-checkout-onboarding?existing=param'
 			);
 
@@ -2197,9 +2369,7 @@ describe( 'getThankYouPageUrl', () => {
 		} );
 
 		it( 'should use :siteId placeholder in ecommerce thank-you URL when siteId is undefined', () => {
-			const getUrlFromCookie = jest.fn(
-				() => '/setup/onboarding-unified/post-checkout-onboarding'
-			);
+			const getUrlFromCookie = vi.fn( () => '/setup/onboarding-unified/post-checkout-onboarding' );
 			const receiptId = 67890;
 			const cart = {
 				...getMockCart(),
@@ -2226,8 +2396,14 @@ describe( 'getThankYouPageUrl', () => {
 } );
 
 describe( 'getAllowedExternalRedirectHosts', () => {
-	const mockedConfig = config as unknown as jest.Mock;
-	const actualConfig = jest.requireActual( '@automattic/calypso-config' );
+	const mockedConfig = config as unknown as Mock;
+	let actualConfig: typeof config;
+
+	beforeAll( async () => {
+		( { default: actualConfig } = await vi.importActual<
+			typeof import( '@automattic/calypso-config' )
+		>( '@automattic/calypso-config' ) );
+	} );
 
 	afterEach( () => {
 		mockedConfig.mockImplementation( ( key ) => actualConfig( key ) );
@@ -2247,6 +2423,13 @@ describe( 'getAllowedExternalRedirectHosts', () => {
 		const hosts = getAllowedExternalRedirectHosts();
 		expect( hosts ).toContain( 'my.wordpress.com' );
 		expect( hosts ).toContain( 'jetpack.com' );
+	} );
+
+	it( 'includes the Studio return hosts in every environment', () => {
+		mockConfig( undefined );
+		const hosts = getAllowedExternalRedirectHosts();
+		expect( hosts ).toContain( 'wordpress.studio' );
+		expect( hosts ).toContain( 'app.wordpress.studio' );
 	} );
 
 	it( 'appends entries from checkout_additional_allowed_redirect_hosts', () => {

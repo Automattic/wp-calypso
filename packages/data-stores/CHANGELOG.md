@@ -4,7 +4,9 @@
 
 ### Breaking changes
 
+- Require `@wordpress/api-fetch` ^8.4.1, `@wordpress/data` ^11.4.1, `@wordpress/data-controls` ^5.4.1, `@wordpress/deprecated` ^5.4.1, `@wordpress/element` ^10.4.1, `@wordpress/i18n` ^7.4.1, `@wordpress/primitives` ^5.4.1 and `@wordpress/url` ^5.4.1.
 - Move the Launchpad query and mutation hooks (`useLaunchpad`, `useSortedLaunchpadTasks`, `updateLaunchpadSettings`, `useLaunchpadDismisser`, `fetchLaunchpad`, and their types) to `@automattic/launchpad`.
+- Remove the onboard store's readymade-template state: the `setSelectedReadymadeTemplate` action, the `getSelectedReadymadeTemplate` selector, the `ReadymadeTemplate` type and `SiteIntent.ReadyMadeTemplate`. The flow they served has been removed.
 
 ## 3.2.2
 

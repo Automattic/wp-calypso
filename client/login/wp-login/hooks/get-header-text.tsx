@@ -1,6 +1,6 @@
-import { capitalize } from '@automattic/js-utils';
 import clsx from 'clsx';
 import { TranslateResult, fixMe } from 'i18n-calypso';
+import { getSocialServiceLabel } from 'calypso/blocks/login/utils/focused-social-linking';
 import { getLoginCopy } from 'calypso/jetpack-connect/connection-content';
 import {
 	isJetpackCloudOAuth2Client,
@@ -20,6 +20,14 @@ interface Props {
 	isManualRenewalImmediateLoginAttempt: boolean;
 	socialConnect: boolean;
 	linkingSocialService: string;
+	/**
+	 * The service being linked on the focused "confirm it's you" screen, when that screen shows.
+	 */
+	focusedLinkingService?: string | null;
+	/**
+	 * Whether Claude gets connected to the account this login is for.
+	 */
+	isClaudeConnectPending?: boolean;
 	action: string;
 	oauth2Client: ReturnType< typeof getOAuth2Client >;
 	currentQuery: ReturnType< typeof getCurrentQueryArguments >;
@@ -33,8 +41,9 @@ interface Props {
 	isBlazePro?: boolean;
 	isFromAkismet?: boolean;
 	isFromPassport?: boolean;
+	isFromStudioCheckout?: boolean;
 	isFromAutomatticForAgenciesPlugin?: boolean;
-	isFromJetpackConnector?: boolean;
+	isUnifiedConnectionFlow?: boolean;
 	connectorPlugins?: string[];
 	partnerConfig?: PartnerConfig | null;
 	isGravPoweredClient?: boolean;
@@ -102,6 +111,8 @@ export function getHeaderText( {
 	isManualRenewalImmediateLoginAttempt,
 	socialConnect,
 	linkingSocialService,
+	focusedLinkingService,
+	isClaudeConnectPending,
 	action,
 	oauth2Client,
 	isWooJPC,
@@ -111,8 +122,9 @@ export function getHeaderText( {
 	isBlazePro,
 	isFromAkismet,
 	isFromPassport,
+	isFromStudioCheckout,
 	isFromAutomatticForAgenciesPlugin,
-	isFromJetpackConnector,
+	isUnifiedConnectionFlow,
 	connectorPlugins,
 	partnerConfig,
 	isGravPoweredClient,
@@ -137,7 +149,7 @@ export function getHeaderText( {
 	let headerText = translate( 'Log in to your account' );
 
 	if ( isSocialFirst ) {
-		if ( isFromJetpackConnector ) {
+		if ( isUnifiedConnectionFlow ) {
 			// In the unified connection flow the site is already registered by
 			// the time the user lands on the login page, so the H1 stays
 			// neutral. The plugin set is forwarded so the resolver can pick
@@ -161,6 +173,8 @@ export function getHeaderText( {
 				clientName = 'Akismet';
 			} else if ( isFromPassport ) {
 				clientName = 'Passport';
+			} else if ( isFromStudioCheckout ) {
+				clientName = 'WordPress Studio';
 			} else if ( mobileAppClientName ) {
 				clientName = mobileAppClientName;
 			} else if ( isBlazeProOAuth2Client( oauth2Client ) ) {
@@ -232,10 +246,22 @@ export function getHeaderText( {
 		headerText = translate( 'Two-Step Authentication' );
 	}
 
+	if ( focusedLinkingService && ! twoFactorAuthType && ! twoStepNonce && ! socialConnect ) {
+		headerText = translate( 'Connect %(service)s to your WordPress.com account', {
+			args: {
+				service: getSocialServiceLabel( focusedLinkingService ),
+			},
+		} );
+	}
+
+	if ( isClaudeConnectPending && ! twoFactorAuthType && ! twoStepNonce && ! socialConnect ) {
+		headerText = translate( 'Log in to connect %(service)s', { args: { service: 'Claude' } } );
+	}
+
 	if ( socialConnect ) {
 		headerText = translate( 'Connect your %(service)s account', {
 			args: {
-				service: capitalize( linkingSocialService ),
+				service: getSocialServiceLabel( linkingSocialService ),
 			},
 		} );
 	}

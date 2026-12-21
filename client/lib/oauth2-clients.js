@@ -94,6 +94,7 @@ export const isCiabOAuth2Client = ( oauth2Client ) => {
 };
 
 const JETPACK_APP_URI_SCHEME = 'jetpack://';
+const WORDPRESS_APP_URI_SCHEME = 'wordpress://';
 
 // The redirect_uri reaches the login page nested inside redirect_to, where it is
 // often multiply percent-encoded (e.g. `jetpack%253A%252F%252F...`). Decode until
@@ -115,8 +116,9 @@ const fullyDecode = ( value ) => {
 	return decoded;
 };
 
-// Reads the app's OAuth2 callback (redirect_uri) out of a login query. It is
-// nested inside redirect_to, but may also appear as a direct query param.
+// Reads the app's OAuth2 callback (redirect_uri) out of a login or signup query.
+// It may appear as a direct query param, nested inside redirect_to (login), or
+// nested inside oauth2_redirect (signup, see getSignupUrl).
 export const getOAuth2RedirectUri = ( query ) => {
 	if ( ! query ) {
 		return null;
@@ -124,16 +126,35 @@ export const getOAuth2RedirectUri = ( query ) => {
 	if ( typeof query.redirect_uri === 'string' ) {
 		return query.redirect_uri;
 	}
-	if ( typeof query.redirect_to !== 'string' ) {
-		return null;
+	for ( const param of [ 'redirect_to', 'oauth2_redirect' ] ) {
+		if ( typeof query[ param ] !== 'string' ) {
+			continue;
+		}
+		const redirectUri = getQueryArg( query[ param ], 'redirect_uri' );
+		if ( typeof redirectUri === 'string' ) {
+			return redirectUri;
+		}
 	}
-	const redirectUri = getQueryArg( query.redirect_to, 'redirect_uri' );
-	return typeof redirectUri === 'string' ? redirectUri : null;
+	return null;
 };
 
 export const isJetpackAppRedirectUri = ( redirectUri ) => {
 	return (
 		typeof redirectUri === 'string' &&
 		fullyDecode( redirectUri ).toLowerCase().startsWith( JETPACK_APP_URI_SCHEME )
+	);
+};
+
+// True when the redirect_uri targets either WordPress.com mobile app (WordPress or Jetpack).
+// Both drive login/signup through a system auth session whose user agent lacks the
+// `wp-iphone`/`wp-android` token, so the redirect_uri scheme is the only reliable app signal
+// on that surface.
+export const isMobileAppRedirectUri = ( redirectUri ) => {
+	if ( typeof redirectUri !== 'string' ) {
+		return false;
+	}
+	const decoded = fullyDecode( redirectUri ).toLowerCase();
+	return (
+		decoded.startsWith( JETPACK_APP_URI_SCHEME ) || decoded.startsWith( WORDPRESS_APP_URI_SCHEME )
 	);
 };

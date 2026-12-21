@@ -1,3 +1,19 @@
+## Unreleased
+
+- Breaking: `Breadcrumbs` passes each item's content to `renderItemLink` as `children`, and in its menu the menu item's props too. Spread them onto the link instead of rendering `label`, and chain `onClick`.
+- Breaking: Remove `Menu`, a wrapper around a private component that `@wordpress/components` has deprecated and will remove. Use `Menu` from `@wordpress/ui`.
+- Add a dependency on `@automattic/api-core`, for the static site import progress components shared by the Dashboard and signup. The package's entry point doesn't export them.
+- Breaking: Require `@wordpress/base-styles` ^15.2.0, `@wordpress/components` ^45.1.0, `@wordpress/compose` ^9.4.1, `@wordpress/data` ^11.4.1, `@wordpress/date` 6.4.1, `@wordpress/element` ^10.4.1, `@wordpress/html-entities` 5.4.1, `@wordpress/i18n` ^7.4.1, `@wordpress/primitives` ^5.4.1, `@wordpress/private-apis` ^3.4.1, `@wordpress/react-i18n` ^5.4.1, `@wordpress/ui` ^0.28.0, `@wordpress/url` ^5.4.1 and `@wordpress/warning` 4.4.1.
+- `NoticeBanner`: show the stroke-drawn `caution` icon for a `level` it doesn't recognize, since `@wordpress/icons` 21 removes `cautionFilled`. Warnings keep the `info` icon.
+- `HorizontalBarList`: draw folder rows with the `folder` icon, the drawing `@wordpress/icons` 20 called `file`.
+- Require `canvas-confetti` ^1.9.4.
+- Require `colord` 2.14.1.
+- Require `@wordpress/icons` ^21.2.1, whose icons are drawn with strokes that take their color from `color` rather than `fill`, and which adds `folder`.
+- `SummaryButton`: set `color` alongside `fill` on the navigation and decoration icons, so icons drawn with `currentColor` (such as stroke-drawn `@wordpress/icons`) take the same grey, and the accent color on hover.
+- `FoldableCard`: set `color` alongside `fill` on the expand chevron, so its stroke-drawn icon keeps the dark grey, and the light grey when disabled.
+- `FlowQuestion`, `HorizontalBarList`, `ImageCarousel` and `NoticeBanner`: set `color` alongside `fill` on their icons, so stroke-drawn icons keep their hover, status and button colors.
+- `ImageCarousel`: show `caption` exactly as given, rather than stripping tags from it. `addImageCarousel` now reads Jetpack's caption HTML as text, so tags are dropped and entities such as `&#8217;` are decoded.
+
 ## 5.0.0
 
 ### Breaking Changes

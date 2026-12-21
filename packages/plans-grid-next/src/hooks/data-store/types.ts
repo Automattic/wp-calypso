@@ -16,6 +16,11 @@ export interface UseGridPlansParams {
 	isInSignup?: boolean;
 	isSubdomainNotGenerated?: boolean; // If the subdomain generation is unsuccessful we do not show the free plan
 	selectedFeature?: string | null;
+	/**
+	 * The plans that include `selectedFeature`, from the site's feature data. When set, it decides
+	 * which plans show for the feature in place of the plan definitions.
+	 */
+	plansWithSelectedFeature?: string[];
 	selectedPlan?: PlanSlug;
 	showLegacyStorageFeature?: boolean;
 	siteId?: number | null;
@@ -46,34 +51,30 @@ export interface UseGridPlansParams {
 	 */
 	reflectStorageSelectionInPlanPrices?: boolean;
 	/**
-	 * When true, use the no-AI feature set for the rolled-out pricing differentiation cohort.
-	 */
-	useVar42NoAiFeatures?: boolean;
-	/**
 	 * When true, use the pricing-grid redesign feature set for plan cards.
 	 */
 	usePlansGridRedesignFeatures?: boolean;
 	/**
-	 * When true, show plan-scoped feature pills. AI-labeled pills are suppressed.
+	 * When true, show the AI agents (MCP) feature on the plan cards, in place of premium themes.
 	 */
-	showPricingDifferentiationFeaturePills?: boolean;
+	useMcpFeature?: boolean;
 	/**
-	 * When true, use the focused_new_copy taglines for plan headers.
+	 * When true, hide the "Free" badge on the Personal plan's custom domain feature.
 	 */
-	useFocusedNewCopyTaglines?: boolean;
+	hideFreeDomainBadge?: boolean;
 	/**
 	 * When true, use the pricing grid redesign taglines for plan headers.
 	 */
 	usePlansGridRedesignNewDescription?: boolean;
 	/**
-	 * When true, use cohort feature lists and comparison grid copy.
-	 */
-	isExperimentVariant?: boolean;
-	/**
 	 * Renewal-pricing experiment flag, threaded to the pricing hook so the current
 	 * plan's headline matches the renewal-vs-intro treatment.
 	 */
 	showBillingDescriptionForIncreasedRenewalPrice?: string | null;
+	/**
+	 * When true, show each plan's monthly AI credits in place of the guided website builder.
+	 */
+	showAiCredits?: boolean;
 }
 
 export type UseGridPlansType = (

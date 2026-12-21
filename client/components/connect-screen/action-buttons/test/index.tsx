@@ -1,15 +1,16 @@
-/** @jest-environment jsdom */
+/** @vitest-environment jsdom */
 import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
+import { vi } from 'vitest';
 import { ActionButtons } from '../index';
 
 describe( 'ActionButtons', () => {
-	const mockPrimaryClick = jest.fn();
-	const mockSecondaryClick = jest.fn();
-	const mockTertiaryClick = jest.fn();
+	const mockPrimaryClick = vi.fn();
+	const mockSecondaryClick = vi.fn();
+	const mockTertiaryClick = vi.fn();
 
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 	} );
 
 	describe( 'basic rendering', () => {
@@ -173,6 +174,20 @@ describe( 'ActionButtons', () => {
 				/>
 			);
 			expect( screen.getByRole( 'button', { name: 'Decline' } ) ).toBeDisabled();
+		} );
+	} );
+
+	describe( 'links', () => {
+		it( 'renders the primary action as a link when primaryHref is set', () => {
+			render( <ActionButtons primaryLabel="Accept" primaryHref="https://example.test/accept" /> );
+			const link = screen.getByRole( 'link', { name: 'Accept' } );
+			expect( link ).toHaveAttribute( 'href', 'https://example.test/accept' );
+			expect( link ).not.toHaveAttribute( 'target' );
+		} );
+
+		it( 'renders the tertiary action as a link when tertiaryHref is set', () => {
+			render( <ActionButtons primaryLabel="Accept" tertiaryLabel="Later" tertiaryHref="/later" /> );
+			expect( screen.getByRole( 'link', { name: 'Later' } ) ).toHaveAttribute( 'href', '/later' );
 		} );
 	} );
 } );

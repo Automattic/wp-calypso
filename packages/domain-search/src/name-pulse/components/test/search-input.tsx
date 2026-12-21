@@ -1,21 +1,32 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
+import { type Mock, vi } from 'vitest';
 import { TestDomainSearch } from '../../../test-helpers/renderer';
 import { NamePulseSearchInput } from '../search-input';
+
+const hasEnTranslation = vi.hoisted( () => vi.fn( () => true ) );
+
+vi.mock( '@automattic/i18n-utils', async ( importOriginal ) => ( {
+	...( await importOriginal< typeof import( '@automattic/i18n-utils' ) >() ),
+	useHasEnTranslation: () => hasEnTranslation,
+} ) );
 
 const StatefulSearch = ( {
 	onQueryChange,
 	onQueryClear,
+	showNamePulseTypedExamples = true,
 }: {
-	onQueryChange: jest.Mock;
-	onQueryClear: jest.Mock;
+	onQueryChange: Mock;
+	onQueryClear: Mock;
+	showNamePulseTypedExamples?: boolean;
 } ) => {
 	const [ query, setQuery ] = useState( '' );
 
 	return (
 		<TestDomainSearch
 			query={ query }
+			config={ { showNamePulseTypedExamples } }
 			events={ {
 				onQueryChange: ( value: string ) => {
 					onQueryChange( value );
@@ -30,8 +41,8 @@ const StatefulSearch = ( {
 };
 
 const renderInput = () => {
-	const onQueryChange = jest.fn();
-	const onQueryClear = jest.fn();
+	const onQueryChange = vi.fn();
+	const onQueryClear = vi.fn();
 	const user = userEvent.setup();
 
 	render( <StatefulSearch onQueryChange={ onQueryChange } onQueryClear={ onQueryClear } /> );
@@ -39,7 +50,7 @@ const renderInput = () => {
 	return { onQueryChange, onQueryClear, user, input: screen.getByRole( 'searchbox' ) };
 };
 
-const queriesSet = ( onQueryChange: jest.Mock ) =>
+const queriesSet = ( onQueryChange: Mock ) =>
 	onQueryChange.mock.calls.map( ( [ value ] ) => value );
 
 describe( 'NamePulseSearchInput', () => {
@@ -102,12 +113,69 @@ describe( 'NamePulseSearchInput', () => {
 	} );
 
 	it( 'scrolls to the top of the page when the query is edited', async () => {
-		const scrollTo = jest.spyOn( window, 'scrollTo' ).mockImplementation( () => {} );
+		const scrollTo = vi.spyOn( window, 'scrollTo' ).mockImplementation( () => {} );
 		const { user, input } = renderInput();
 
 		await user.type( input, 'x' );
 
 		expect( scrollTo ).toHaveBeenCalledWith( { top: 0 } );
 		scrollTo.mockRestore();
+	} );
+
+	it( 'types example searches hidden from assistive technology until the user types', async () => {
+		vi.useFakeTimers();
+		try {
+			const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
+			const { container } = render(
+				<StatefulSearch onQueryChange={ vi.fn() } onQueryClear={ vi.fn() } />
+			);
+			const typedExample = () =>
+				container.querySelector( '.name-pulse-search-input__typed-example' );
+
+			act( () => vi.advanceTimersByTime( 400 ) );
+
+			expect( typedExample() ).toHaveAttribute( 'aria-hidden', 'true' );
+			expect( typedExample()?.textContent ).toBe( 'Search' );
+			expect( screen.getByRole( 'searchbox', { name: 'Search for a domain' } ) ).toHaveAttribute(
+				'placeholder',
+				'Search a domain or describe your idea'
+			);
+
+			await user.type( screen.getByRole( 'searchbox' ), 'x' );
+			act( () => vi.advanceTimersByTime( 5000 ) );
+
+			expect( typedExample() ).not.toBeInTheDocument();
+		} finally {
+			vi.useRealTimers();
+		}
+	} );
+
+	it( 'keeps the Search… placeholder and types no examples unless the page turns them on', () => {
+		render(
+			<StatefulSearch
+				onQueryChange={ vi.fn() }
+				onQueryClear={ vi.fn() }
+				showNamePulseTypedExamples={ false }
+			/>
+		);
+
+		expect( screen.getByRole( 'searchbox' ) ).toHaveAttribute( 'placeholder', 'Search…' );
+		expect(
+			document.querySelector( '.name-pulse-search-input__typed-example' )
+		).not.toBeInTheDocument();
+	} );
+
+	it( 'keeps the Search… placeholder and types no examples until they are translated', () => {
+		hasEnTranslation.mockReturnValue( false );
+		try {
+			const { input } = renderInput();
+
+			expect( input ).toHaveAttribute( 'placeholder', 'Search…' );
+			expect(
+				document.querySelector( '.name-pulse-search-input__typed-example' )
+			).not.toBeInTheDocument();
+		} finally {
+			hasEnTranslation.mockReturnValue( true );
+		}
 	} );
 } );

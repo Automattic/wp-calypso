@@ -1,5 +1,4 @@
 import { combineReducers } from '@wordpress/data';
-import { PerSiteLastActivity, PerSiteRouterHistory } from './types';
 import type { AgentsManagerAction } from './actions';
 import type { Reducer } from 'redux';
 
@@ -27,28 +26,6 @@ export const isMinimized: Reducer< boolean, AgentsManagerAction > = ( state = fa
 	return state;
 };
 
-const routerHistory: Reducer< PerSiteRouterHistory | undefined, AgentsManagerAction > = (
-	state,
-	action
-) => {
-	switch ( action.type ) {
-		case 'AGENTS_MANAGER_SET_ROUTER_HISTORY':
-			return action.history;
-	}
-	return state;
-};
-
-const lastActivity: Reducer< PerSiteLastActivity | undefined, AgentsManagerAction > = (
-	state,
-	action
-) => {
-	switch ( action.type ) {
-		case 'AGENTS_MANAGER_SET_LAST_ACTIVITY':
-			return action.lastActivity;
-	}
-	return state;
-};
-
 const isLoading: Reducer< boolean, AgentsManagerAction > = ( state = false, action ) => {
 	switch ( action.type ) {
 		case 'AGENTS_MANAGER_SET_LOADING':
@@ -61,6 +38,15 @@ const hasLoaded: Reducer< boolean, AgentsManagerAction > = ( state = false, acti
 	switch ( action.type ) {
 		case 'AGENTS_MANAGER_SET_HAS_LOADED':
 			return action.hasLoaded;
+	}
+	return state;
+};
+
+// Off until the resolver reads the user's choice, so a failed or skipped read keeps the tools off.
+const isWebMcpDisabled: Reducer< boolean, AgentsManagerAction > = ( state = true, action ) => {
+	switch ( action.type ) {
+		case 'AGENTS_MANAGER_SET_WEBMCP_DISABLED':
+			return action.isWebMcpDisabled;
 	}
 	return state;
 };
@@ -115,10 +101,9 @@ const reducer = combineReducers( {
 	isOpen,
 	isDocked,
 	isMinimized,
-	routerHistory,
-	lastActivity,
 	isLoading,
 	hasLoaded,
+	isWebMcpDisabled,
 	floatingPosition,
 	freeDragPosition,
 	floatingSize,

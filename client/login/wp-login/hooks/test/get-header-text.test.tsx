@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { render } from '@testing-library/react';
@@ -96,5 +96,62 @@ describe( 'getHeaderText client-name casing', () => {
 		expect( clientName ).toBeVisible();
 		expect( clientName ).not.toHaveClass( 'is-exact-case' );
 		expect( clientName ).toHaveTextContent( 'crowdsignal' );
+	} );
+
+	test( 'names WordPress Studio when the login returns to the Studio checkout', () => {
+		const headerText = getHeaderText( {
+			isSocialFirst: true,
+			twoFactorAuthType: null,
+			isManualRenewalImmediateLoginAttempt: false,
+			socialConnect: false,
+			linkingSocialService: '',
+			action: 'login',
+			currentQuery: {},
+			oauth2Client: { id: 0 },
+			isFromStudioCheckout: true,
+			translate: translate as unknown as ( arg0: string, arg1?: object ) => TranslateResult,
+		} as Parameters< typeof getHeaderText >[ 0 ] );
+		const { container } = render( <div>{ headerText }</div> );
+		const clientName = container.querySelector( '.wp-login__one-login-header-client-name' );
+
+		expect( clientName ).toHaveClass( 'is-exact-case' );
+		expect( clientName ).toHaveTextContent( 'WordPress Studio' );
+	} );
+} );
+
+describe( 'getHeaderText focused account link', () => {
+	const headerFor = ( overrides: Partial< Parameters< typeof getHeaderText >[ 0 ] > ) =>
+		getHeaderText( {
+			isSocialFirst: true,
+			twoFactorAuthType: null,
+			isManualRenewalImmediateLoginAttempt: false,
+			socialConnect: false,
+			linkingSocialService: '',
+			action: '',
+			currentQuery: {},
+			oauth2Client: null,
+			translate: translate as unknown as ( arg0: string, arg1?: object ) => TranslateResult,
+			...overrides,
+		} as Parameters< typeof getHeaderText >[ 0 ] );
+
+	// Catches the Claude link screen reverting to the generic "Log in to WordPress.com" title.
+	test( 'asks to connect the service while its account link waits for proof of ownership', () => {
+		expect( headerFor( { focusedLinkingService: 'claude' } ) ).toBe(
+			'Connect Claude to your WordPress.com account'
+		);
+	} );
+
+	// Catches the link title covering the second factor or the connect step that follow it.
+	test( 'leaves the two-step and connect steps their own titles', () => {
+		expect(
+			headerFor( { focusedLinkingService: 'claude', twoFactorAuthType: 'authenticator' } )
+		).toBe( 'Continue with an authentication code' );
+		expect(
+			headerFor( {
+				focusedLinkingService: 'claude',
+				socialConnect: true,
+				linkingSocialService: 'claude',
+			} )
+		).toBe( 'Connect your Claude account' );
 	} );
 } );

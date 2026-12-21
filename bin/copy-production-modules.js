@@ -1,13 +1,16 @@
 const fs = require( 'fs' );
 const path = require( 'path' );
-const rcopy = require( 'recursive-copy' );
 const yargs = require( 'yargs' );
+const serverDeps = require( '../client/package.json' ).dependencies;
 
 const args = yargs
 	.usage( 'Usage: $0' )
 	.default( 'list', 'build/modules.json' )
 	.default( 'dest', 'build' )
 	.boolean( 'debug' ).argv;
+
+// Node never loads type declarations, and refuses to run TypeScript from `node_modules/`.
+const UNUSED_FILE = /\.[cm]?tsx?$/i;
 
 function debug( message ) {
 	args.debug && console.log( message );
@@ -74,19 +77,18 @@ function processPackage( pkgName, context ) {
 	// read package's package.json
 	const pkgJson = JSON.parse( fs.readFileSync( pkgFolder + '/package.json' ) );
 
-	// collect dependencies from various fields
-	const depFields = [ 'dependencies', 'peerDependencies', 'optionalDependencies' ];
-	const pkgDeps = depFields.flatMap( ( type ) => Object.keys( pkgJson[ type ] || {} ) );
-	// Anything the package itself marks as optional may legitimately be missing.
-	// `optionalDependencies` matters for packages that list one prebuilt binary per
-	// platform, such as esbuild: only the current platform's is ever installed, so
-	// treating them as required fails everywhere.
-	const optionalPkgDeps = [
-		...Object.keys( pkgJson.optionalDependencies || {} ),
-		...Object.keys( pkgJson.peerDependenciesMeta || {} ).filter(
-			( dep ) => pkgJson.peerDependenciesMeta[ dep ].optional === true
+	// Optional peers ship only if the server lists them as dependencies; the rest are installed
+	// for development, e.g. @wordpress/theme's vite and stylelint integrations.
+	const pkgDeps = [
+		...Object.keys( pkgJson.dependencies || {} ),
+		...Object.keys( pkgJson.peerDependencies || {} ).filter(
+			( dep ) => pkgJson.peerDependenciesMeta?.[ dep ]?.optional !== true || dep in serverDeps
 		),
+		...Object.keys( pkgJson.optionalDependencies || {} ),
 	];
+	// `optionalDependencies` may legitimately be missing: packages such as esbuild list one
+	// prebuilt binary per platform, and only the current platform's is ever installed.
+	const optionalPkgDeps = Object.keys( pkgJson.optionalDependencies || {} );
 
 	// bail out if package has no dependencies
 	if ( ! pkgDeps.length ) {
@@ -129,8 +131,17 @@ function shipDependencies( pkgList ) {
 
 	fs.mkdirSync( destDir, { recursive: true } );
 	for ( const pkgName of pkgList ) {
-		rcopy( path.join( 'node_modules', pkgName ), path.join( destDir, pkgName ), {
-			overwrite: true,
+		fs.cpSync( path.join( 'node_modules', pkgName ), path.join( destDir, pkgName ), {
+			recursive: true,
+			verbatimSymlinks: true,
+			// Leave dotfiles such as .npmignore behind, but keep dot-named folders like .bin.
+			filter: ( src ) => {
+				const name = path.basename( src );
+				return (
+					( ! name.startsWith( '.' ) && ! UNUSED_FILE.test( name ) ) ||
+					fs.lstatSync( src ).isDirectory()
+				);
+			},
 		} );
 	}
 }

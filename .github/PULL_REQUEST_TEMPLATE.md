@@ -1,48 +1,68 @@
 <!--
-Link a related GitHub/Linear issue to this PR. If the PR does not immediately resolve the issue,
-for example, it requires a separate deployment to production, avoid
-using the "fixes" keyword. Consider using "part of" instead.
+Link the related GitHub or Linear issue:
+- "Fixes #123" or "Fixes LIN-123" when merging resolves it.
+- "Part of LIN-123" when it doesn't, e.g. it still needs a separate deploy.
+- Remove the line when there is no issue.
 -->
 
 Fixes #
 
-## Proposed Changes
-
-*
-
-## Why are these changes being made?
 <!--
-It's easy to see what a PR does but much harder to find out why it was made,
-particularly when researching old changes in history. Record an explanation of
-the motivation behind this change and how it will help.
+If the change adds new translatable strings, add this warning here, so someone remembers the label (see the String Freeze section of docs/i18n.md):
+
+> [!IMPORTANT]
+> This PR introduces new translatable strings. To ship them translated, add the `[Status] String Freeze` label as soon as they are final.
 -->
 
-*
-
-## Testing Instructions
+## What
 
 <!--
-Add as many details as possible to help others reproduce the issue and test the fix.
-"Before / After" screenshots can also be very helpful when the change is visual.
+- One sentence in the imperative saying what changes for users or developers, e.g. "Show the PHP version of Simple sites in the Sites list and site overview."
+- When behaviour differs by case, add a short bulleted list (about five items at most) or a small before/after table.
+- Code changes go under Details, except in a refactor, where what moves where is the change.
+- For a change users can see (UI, or new or changed translatable strings), add "Before / After" screenshots after the text: reviewers check the expected state against them, and the a8ci18n bot asks for a screenshot of new strings for translators.
 -->
 
-*
-
-## Pre-merge Checklist
+## Why
 
 <!--
-Complete applicable items on this checklist **before** merging into trunk. Inapplicable items can be left unchecked.
-
-Both the PR author and reviewer are responsible for ensuring the checklist is completed.
+Why this change was needed: at most two short paragraphs, in the past tense. It's easy to see what a PR does but much harder to find out why it was made, particularly when researching old changes in history.
+- The first, one to three sentences without identifiers from the code (function, file or endpoint names), says what was wrong or the goal the change serves, and who was affected and how often (say so if it was rare).
+- The second says how the code worked before and what caused the problem, or for a change of approach what the old approach cost, only as much as a reader needs to follow it.
+- Stop there: the fix belongs in What, and measurements, examples, scope decisions and limitations in Details.
+- Connect the sentences (because, so, but, however).
+- Restate the motivation of the linked issue and earlier PRs in your own words: don't leave the reason behind a link, which may be private or stop working.
 -->
 
-- [ ] Has the general commit checklist been followed? (PCYsg-hS-p2)
-- [ ] [Have you written new tests](https://github.com/Automattic/wp-calypso/blob/trunk/docs/testing/index.md) for your changes?
-- [ ] Have you tested the feature in Simple (P9HQHe-k8-p2), Atomic (P9HQHe-jW-p2), and self-hosted Jetpack sites (PCYsg-g6b-p2)?
-- [ ] Have you checked for TypeScript, React or other console errors?
-- [ ] For UI changes, have you tested the affected components in [dark mode](https://github.com/Automattic/wp-calypso/blob/trunk/docs/dark-mode.md)?
-- [ ] Have you tested accessibility for your changes? Ensure the feature remains usable with various user agents (e.g., browsers), interfaces (e.g., keyboard navigation), and assistive technologies (e.g., screen readers) (PCYsg-S3g-p2).
-- [ ] Have you used memoizing on expensive computations? More info in [Memoizing with create-selector](https://github.com/Automattic/wp-calypso/blob/trunk/packages/state-utils/src/create-selector/README.md) and [Using memoizing selectors](https://react-redux.js.org/api/hooks#using-memoizing-selectors) and [Our Approach to Data](https://github.com/Automattic/wp-calypso/blob/trunk/docs/our-approach-to-data.md)
-- [ ] Have we added the "[Status] String Freeze" label as soon as any new strings were ready for translation (p4TIVU-5Jq-p2)?
-    - [ ] For UI changes, have we tested the change in various languages (for example, ES, PT, FR, or DE)? The length of text and words vary significantly between languages. 
-- [ ] For changes affecting Jetpack: Have we added the "[Status] Needs Privacy Updates" label if this pull request changes what data or activity we track or use (p4TIVU-aUh-p2)?
+## Details
+
+<!--
+Everything What and Why leave out, so nothing is dropped:
+- Which components, hooks, selectors, endpoints or feature flags change and how.
+- Trade-offs, rejected alternatives and scope decisions.
+- Measurements and case-by-case walkthroughs.
+- Work left for a follow-up.
+State the rollout order here when changes must ship in a particular sequence. Remove this section when What already names everything the diff does.
+-->
+
+<details>
+<summary>Details</summary>
+
+-
+
+</details>
+
+## How to Test
+
+<!--
+Steps a reviewer can follow on Calypso Live or a local dev server:
+- Keep each step to one action and its result: where to go, what to do, and what to expect. Start with any setup it needs (site, account, flag).
+- For a fix, also say what happens without it.
+- If the change runs in more than one app (for example Dashboard and A4A, or Calypso and Jetpack Cloud), include steps for each.
+- List any companion patches above step 1 and say which steps or environments need each patch. Link public PRs, and reference private PRs by the private links, such as 12345-ghe-Automattic/wpcom.
+- Don't list tests or CI runs; the checks already show them.
+- Run every step before asking for review, then add one short line naming the commit and where you ran them.
+- Skip a step only when you can't run it (for example, it needs access you don't have, or changes something you can't undo): keep it in the list and say after the steps why you skipped it.
+-->
+
+1.

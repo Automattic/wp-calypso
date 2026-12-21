@@ -17,7 +17,6 @@ import JetpackDevModeNotice from 'calypso/my-sites/site-settings/jetpack-dev-mod
 import SiteSettingsNavigation from 'calypso/my-sites/site-settings/navigation';
 import getCurrentQueryArguments from 'calypso/state/selectors/get-current-query-arguments';
 import isRewindActive from 'calypso/state/selectors/is-rewind-active';
-import isSiteFailedMigrationSource from 'calypso/state/selectors/is-site-failed-migration-source';
 import isSiteWpcomAtomic from 'calypso/state/selectors/is-site-wpcom-atomic';
 import siteHasFeature from 'calypso/state/selectors/site-has-feature';
 import { isJetpackSite } from 'calypso/state/sites/selectors';
@@ -104,7 +103,6 @@ export default connect( ( state ) => {
 		siteId,
 		siteIsJetpack: isJetpackSite( state, siteId ),
 		showCredentials:
-			isSiteFailedMigrationSource( state, siteId ) ||
 			isRewindActive( state, siteId ) ||
 			siteHasFeature( state, siteId, WPCOM_FEATURES_SCAN_SELF_SERVE ),
 		host,

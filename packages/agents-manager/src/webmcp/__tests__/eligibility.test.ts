@@ -1,37 +1,11 @@
-import {
-	canExposeWebMcpTools,
-	getWebMcpModelContext,
-	isWebMcpExperimentEnabled,
-} from '../eligibility';
+import { vi } from 'vitest';
+import { getWebMcpModelContext, isAbilityOnCurrentScreen } from '../eligibility';
+import type { Ability } from '@wordpress/abilities';
 
 describe( 'WebMCP eligibility', () => {
-	beforeEach( () => {
-		document.body.className = 'site-editor-php';
-		window.history.replaceState( {}, '', '/' );
-		delete ( globalThis as { agentsManagerData?: unknown } ).agentsManagerData;
-		Object.defineProperty( document, 'modelContext', { configurable: true, value: undefined } );
-		Object.defineProperty( navigator, 'modelContext', { configurable: true, value: undefined } );
-	} );
-
-	it( 'is default-off and uses the server-provided development mode', () => {
-		expect( isWebMcpExperimentEnabled() ).toBe( false );
-
-		window.history.replaceState( {}, '', '/?webmcp=1' );
-		( globalThis as { agentsManagerData?: unknown } ).agentsManagerData = {
-			isDevMode: false,
-		};
-		expect( isWebMcpExperimentEnabled() ).toBe( false );
-
-		window.history.replaceState( {}, '', '/' );
-		( globalThis as { agentsManagerData?: unknown } ).agentsManagerData = {
-			isDevMode: true,
-		};
-		expect( isWebMcpExperimentEnabled() ).toBe( true );
-	} );
-
 	it( 'prefers document.modelContext and falls back to navigator.modelContext', () => {
-		const documentContext = { registerTool: jest.fn() };
-		const navigatorContext = { registerTool: jest.fn() };
+		const documentContext = { registerTool: vi.fn() };
+		const navigatorContext = { registerTool: vi.fn() };
 
 		expect(
 			getWebMcpModelContext( { modelContext: documentContext }, { modelContext: navigatorContext } )
@@ -41,34 +15,48 @@ describe( 'WebMCP eligibility', () => {
 		).toBe( navigatorContext );
 		expect( getWebMcpModelContext( {}, {} ) ).toBeUndefined();
 	} );
+} );
 
-	it( 'is a no-op in unsupported browsers', () => {
-		( globalThis as { agentsManagerData?: unknown } ).agentsManagerData = {
-			isDevMode: true,
-		};
-		expect( canExposeWebMcpTools() ).toBe( false );
-	} );
+describe( 'WebMCP ability screens', () => {
+	const createAbility = ( webmcp: Record< string, unknown > ) =>
+		( { name: 'example/tool', meta: { webmcp } } ) as unknown as Ability;
 
-	it( 'is a no-op on non-editor routes', () => {
-		( globalThis as { agentsManagerData?: unknown } ).agentsManagerData = {
-			isDevMode: true,
-		};
+	beforeEach( () => {
 		document.body.className = 'wp-admin';
-		Object.defineProperty( document, 'modelContext', {
-			configurable: true,
-			value: { registerTool: jest.fn() },
-		} );
-		expect( canExposeWebMcpTools() ).toBe( false );
+		window.pagenow = 'woocommerce_page_wc-orders';
 	} );
 
-	it( 'qualifies only when enabled in a supported editor and browser', () => {
-		( globalThis as { agentsManagerData?: unknown } ).agentsManagerData = {
-			isDevMode: true,
-		};
-		Object.defineProperty( document, 'modelContext', {
-			configurable: true,
-			value: { registerTool: jest.fn() },
-		} );
-		expect( canExposeWebMcpTools() ).toBe( true );
+	afterEach( () => {
+		delete window.pagenow;
+	} );
+
+	it( 'keeps an ability without screens to the editors', () => {
+		const ability = createAbility( { public: true } );
+
+		expect( isAbilityOnCurrentScreen( ability ) ).toBe( false );
+
+		document.body.className = 'site-editor-php';
+		expect( isAbilityOnCurrentScreen( ability ) ).toBe( true );
+	} );
+
+	it( 'shows an ability only on the screens it lists', () => {
+		expect(
+			isAbilityOnCurrentScreen(
+				createAbility( { public: true, screens: [ 'woocommerce_page_wc-orders' ] } )
+			)
+		).toBe( true );
+		expect(
+			isAbilityOnCurrentScreen( createAbility( { public: true, screens: [ 'edit-product' ] } ) )
+		).toBe( false );
+	} );
+
+	it( 'hides a listed ability outside wp-admin', () => {
+		delete window.pagenow;
+
+		expect(
+			isAbilityOnCurrentScreen(
+				createAbility( { public: true, screens: [ 'woocommerce_page_wc-orders' ] } )
+			)
+		).toBe( false );
 	} );
 } );

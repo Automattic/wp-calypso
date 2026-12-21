@@ -1,12 +1,8 @@
-/*
- * These tests shouldn't require the jsdom environment,
- * but we're waiting for this PR to merge:
- * https://github.com/WordPress/gutenberg/pull/20486
- *
- * @jest-environment jsdom
+/**
+ * @vitest-environment jsdom
  */
-
-import { dispatch, select, subscribe } from '@wordpress/data';
+import { dispatch, resolveSelect, select, subscribe } from '@wordpress/data';
+import { type Mock, vi } from 'vitest';
 import { AtomicSoftwareStatus, AtomicSoftwareStatusError, register, STORE_KEY } from '..';
 import wpcomRequest from '../../wpcom-request';
 import {
@@ -20,10 +16,10 @@ import {
 import { SiteDetails } from '../types';
 import type { State } from '../reducer';
 
-jest.mock( '../../wpcom-request', () => ( {
+vi.mock( '../../wpcom-request', () => ( {
 	__esModule: true,
-	default: jest.fn(),
-	canAccessWpcomApis: jest.fn( () => true ),
+	default: vi.fn(),
+	canAccessWpcomApis: vi.fn( () => true ),
 } ) );
 
 let store: ReturnType< typeof register >;
@@ -33,8 +29,10 @@ beforeAll( () => {
 } );
 
 beforeEach( () => {
-	( wpcomRequest as jest.Mock ).mockReset();
+	( wpcomRequest as Mock ).mockReset();
 	dispatch( store ).reset();
+	// `reset()` keeps resolver results, so a selector an earlier test resolved wouldn't fetch again.
+	dispatch( store ).invalidateResolutionForStore();
 } );
 
 describe( 'getBundledPluginSlug', () => {
@@ -92,7 +90,7 @@ describe( 'getSite', () => {
 			URL: 'http://mytestsite12345.wordpress.com',
 		};
 
-		( wpcomRequest as jest.Mock ).mockResolvedValue( apiResponse );
+		( wpcomRequest as Mock ).mockResolvedValue( apiResponse );
 
 		const listenForStateUpdate = () => {
 			return new Promise( ( resolve ) => {
@@ -132,7 +130,7 @@ describe( 'getSite', () => {
 			URL: 'http://mytestsite12345.wordpress.com',
 		};
 
-		( wpcomRequest as jest.Mock ).mockResolvedValue( apiResponse );
+		( wpcomRequest as Mock ).mockResolvedValue( apiResponse );
 
 		const listenForStateUpdate = () => {
 			return new Promise( ( resolve ) => {
@@ -153,7 +151,12 @@ describe( 'getSite', () => {
 		expect( select( store ).getSite( ID ) ).toEqual( apiResponse );
 	} );
 
-	it( 'resolves the state when called with secondary wordpress domain', async () => {
+	// An Atomic site with a custom domain keeps its old `.wordpress.com` address, but its details
+	// show only the custom domain and its `wpcomstaging.com` address.
+	it.each( [
+		[ 'its secondary wordpress domain', 'http://mytestsite123456.wordpress.com' ],
+		[ 'an address its details do not show', 'http://mytestsite123456.wpcomstaging.com' ],
+	] )( 'resolves the state when called with %s', async ( _, unmappedUrl ) => {
 		const slug = 'mytestsite123456.wordpress.com';
 		const apiResponse = {
 			ID: 1,
@@ -161,11 +164,11 @@ describe( 'getSite', () => {
 			description: '',
 			URL: 'http://customdomain.com',
 			options: {
-				unmapped_url: 'http://mytestsite123456.wordpress.com',
+				unmapped_url: unmappedUrl,
 			},
 		};
 
-		( wpcomRequest as jest.Mock ).mockResolvedValue( apiResponse );
+		( wpcomRequest as Mock ).mockResolvedValue( apiResponse );
 
 		const listenForStateUpdate = () => {
 			return new Promise( ( resolve ) => {
@@ -186,6 +189,28 @@ describe( 'getSite', () => {
 		expect( select( store ).getSite( slug ) ).toEqual( apiResponse );
 	} );
 
+	it( 'stops finding a site by its old address when a new request with that address fails', async () => {
+		const slug = 'mytestsite123456.wordpress.com';
+		( wpcomRequest as Mock ).mockResolvedValue( {
+			ID: 1,
+			name: 'My test site',
+			description: '',
+			URL: 'http://customdomain.com',
+			options: { unmapped_url: 'http://mytestsite123456.wpcomstaging.com' },
+		} );
+		await resolveSelect( store ).getSite( slug );
+
+		( wpcomRequest as Mock ).mockRejectedValue( {
+			status: 403,
+			error: 'unauthorized',
+			message: 'User cannot access this private blog.',
+		} );
+		dispatch( store ).invalidateResolution( 'getSite', [ slug ] );
+		await resolveSelect( store ).getSite( slug );
+
+		expect( select( store ).getSite( slug ) ).toBeUndefined();
+	} );
+
 	it( 'resolves the state via an API call and caches the resolver on fail', async () => {
 		const slug = 'mytestsite12345.wordpress.com';
 		const apiResponse = {
@@ -194,7 +219,7 @@ describe( 'getSite', () => {
 			message: 'Unknown blog',
 		};
 
-		( wpcomRequest as jest.Mock ).mockRejectedValue( apiResponse );
+		( wpcomRequest as Mock ).mockRejectedValue( apiResponse );
 
 		const listenForStateUpdate = () => {
 			// The subscribe function in wordpress/data stores only updates when state changes,
@@ -239,7 +264,7 @@ describe( 'requiresUpgrade', () => {
 				},
 			},
 		};
-		( wpcomRequest as jest.Mock ).mockResolvedValue( apiResponse );
+		( wpcomRequest as Mock ).mockResolvedValue( apiResponse );
 
 		// First call returns undefined
 		expect( select( store ).getSite( 'plan' ) ).toEqual( undefined );
@@ -277,7 +302,7 @@ describe( 'requiresUpgrade', () => {
 				},
 			},
 		};
-		( wpcomRequest as jest.Mock ).mockResolvedValue( apiResponse );
+		( wpcomRequest as Mock ).mockResolvedValue( apiResponse );
 
 		// First call returns undefined
 		expect( select( store ).getSite( 'plan' ) ).toEqual( undefined );
@@ -438,7 +463,7 @@ describe( 'siteHasFeature', () => {
 			},
 		};
 
-		( wpcomRequest as jest.Mock ).mockResolvedValue( apiResponse );
+		( wpcomRequest as Mock ).mockResolvedValue( apiResponse );
 
 		const listenForStateUpdate = () => {
 			return new Promise( ( resolve ) => {

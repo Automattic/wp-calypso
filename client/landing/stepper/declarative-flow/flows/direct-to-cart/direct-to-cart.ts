@@ -1,3 +1,4 @@
+import { browserLocation } from '@automattic/calypso-url';
 import { DIRECT_TO_CART_FLOW } from '@automattic/onboarding';
 import { MinimalRequestCartProduct } from '@automattic/shopping-cart';
 import { dispatch } from '@wordpress/data';
@@ -16,7 +17,10 @@ import { useQuery } from '../../../hooks/use-query';
 import { ONBOARD_STORE, SITE_STORE } from '../../../stores';
 import { stepsWithRequiredLogin } from '../../../utils/steps-with-required-login';
 import { STEPS } from '../../internals/steps';
-import { ProcessingResult } from '../../internals/steps-repository/processing-step/constants';
+import {
+	getProcessingErrorReason,
+	ProcessingResult,
+} from '../../internals/steps-repository/processing-step/constants';
 import { appendReturnSignals, buildChainedCheckoutUrl } from './build-checkout-url';
 import { resolveResumability, type SitePlanStatusResult } from './resolve-resumability';
 import { resumeKey, writeResumeRecord } from './resume-storage';
@@ -72,7 +76,7 @@ async function initialize() {
 
 	const sanitizedRedirect = sanitizeDirectToCartRedirect( params.redirectTo );
 	if ( params.redirectTo && ! sanitizedRedirect ) {
-		let host = '';
+		let host;
 		try {
 			host = new URL( params.redirectTo ).hostname;
 		} catch {
@@ -98,7 +102,7 @@ async function initialize() {
 			? appendReturnSignals( sanitizedRedirect, resume.siteSlug )
 			: `/home/${ resume.siteSlug }`;
 		// replace(), not assign(): the back button shouldn't re-run the flow.
-		window.location.replace( externalRedirect );
+		browserLocation.replace( externalRedirect );
 		return [];
 	}
 
@@ -117,7 +121,7 @@ async function initialize() {
 			coupon: params.coupon,
 		} );
 		// replace(), not assign(): the back button shouldn't re-run the flow.
-		window.location.replace( checkoutUrl );
+		browserLocation.replace( checkoutUrl );
 		return [];
 	}
 
@@ -169,7 +173,9 @@ const flow: FlowV2< typeof initialize > = {
 
 				case STEPS.PROCESSING.slug: {
 					if ( providedDependencies.processingResult !== ProcessingResult.SUCCESS ) {
-						return navigate( STEPS.ERROR.slug );
+						return navigate( STEPS.ERROR.slug, {
+							errorReason: getProcessingErrorReason( providedDependencies.processingResult ),
+						} );
 					}
 
 					const { siteSlug, siteId } = providedDependencies;
@@ -183,7 +189,7 @@ const flow: FlowV2< typeof initialize > = {
 							extra: { flow: DIRECT_TO_CART_FLOW },
 							tags: [ 'direct_to_cart', 'calypso_direct_to_cart_missing_site_slug' ],
 						} );
-						return navigate( STEPS.ERROR.slug );
+						return navigate( STEPS.ERROR.slug, { errorReason: 'processing_missing_site' } );
 					}
 
 					// Record resumability for future re-visits.
@@ -220,7 +226,7 @@ const flow: FlowV2< typeof initialize > = {
 						setSignupCompleteSiteID( siteId );
 					}
 
-					window.location.replace( checkoutUrl );
+					browserLocation.replace( checkoutUrl );
 					return;
 				}
 

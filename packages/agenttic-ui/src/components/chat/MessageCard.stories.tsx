@@ -1,3 +1,4 @@
+import { fn } from 'storybook/test';
 import { MessageCard } from './MessageCard';
 import type { Meta, StoryObj } from '@storybook/react';
 
@@ -8,6 +9,9 @@ const meta = {
 		layout: 'padded',
 	},
 	tags: [ 'autodocs' ],
+	args: {
+		onClick: fn(),
+	},
 	argTypes: {
 		title: {
 			control: 'text',

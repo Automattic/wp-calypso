@@ -1,11 +1,24 @@
 import config from '@automattic/calypso-config';
 import page from '@automattic/calypso-router';
-import { addBreadcrumb, initSentry } from '@automattic/calypso-sentry';
+import {
+	addBreadcrumb,
+	initSentry,
+	redactChatGPTDiagnosticValue,
+	stripChatGPTDiagnosticUrl,
+} from '@automattic/calypso-sentry';
+import { isCalypsoLiveHostname } from '@automattic/calypso-url';
+import { stripChatGPTSettingsCallback } from 'calypso/dashboard/account/social-logins/callback';
 import { tracksEvents } from 'calypso/lib/analytics/tracks';
 import Logger from 'calypso/lib/catch-js-errors';
+import { registerLogger } from 'calypso/lib/catch-js-errors/log';
 import { getSiteFragment } from 'calypso/lib/route';
 import { getCurrentUserId } from 'calypso/state/current-user/selectors';
 import { getSelectedSiteId, getSectionName } from 'calypso/state/ui/selectors';
+
+export function getDiagnosticPath( rawPath ) {
+	const path = stripChatGPTDiagnosticUrl( stripChatGPTSettingsCallback( rawPath ) );
+	return path.replace( getSiteFragment( path ), ':siteId' );
+}
 
 export function setupErrorLogger( reduxStore ) {
 	// Add a bit of metadata from the redux store to the sentry event.
@@ -29,7 +42,10 @@ export function setupErrorLogger( reduxStore ) {
 	// never happen.)
 	initSentry( { beforeSend, userId: getCurrentUserId( reduxStore.getState() ) } );
 
-	if ( ! config.isEnabled( 'catch-js-errors' ) ) {
+	if (
+		! config.isEnabled( 'catch-js-errors' ) ||
+		isCalypsoLiveHostname( window.location.hostname )
+	) {
 		return;
 	}
 
@@ -38,7 +54,7 @@ export function setupErrorLogger( reduxStore ) {
 	const errorLogger = new Logger();
 
 	// Save errorLogger to a singleton for use in arbitrary logging.
-	require( 'calypso/lib/catch-js-errors/log' ).registerLogger( errorLogger );
+	registerLogger( errorLogger );
 
 	// Save data to JS error logger
 	errorLogger.saveDiagnosticData( {
@@ -54,16 +70,20 @@ export function setupErrorLogger( reduxStore ) {
 		};
 	} );
 
-	tracksEvents.on( 'record-event', ( eventName, lastTracksEvent ) =>
-		errorLogger.saveExtraData( { lastTracksEvent } )
-	);
+	tracksEvents.on( 'record-event', ( eventName, properties ) => {
+		// Sanitize the diagnostic copy without changing the event shared with Tracks.
+		const lastTracksEvent = Object.fromEntries(
+			Object.entries( properties ).map( ( [ key, value ] ) => [
+				key,
+				redactChatGPTDiagnosticValue( key, value ),
+			] )
+		);
+		errorLogger.saveExtraData( { lastTracksEvent } );
+	} );
 
 	let prevPath;
 	page( '*', function ( context, next ) {
-		const path = context.canonicalPath.replace(
-			getSiteFragment( context.canonicalPath ),
-			':siteId'
-		);
+		const path = getDiagnosticPath( context.canonicalPath );
 		// Also save the context to Sentry for easier debugging.
 		addBreadcrumb( {
 			category: 'navigation',

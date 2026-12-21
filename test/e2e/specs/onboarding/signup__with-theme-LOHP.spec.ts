@@ -58,6 +58,24 @@ test.describe(
 				themeSlug = await flowLOHPThemeSignup.loggedOutThemesPage.startWithFirstTheme();
 			} );
 
+			await test.step( 'Then I am asked to create an account to try the theme', async function () {
+				await expect( page ).toHaveURL( /\/setup\/try-theme.*[?&]theme=/ );
+				await expect( page.getByRole( 'button', { name: 'Continue with Google' } ) ).toBeVisible();
+			} );
+
+			// Trying a theme makes a site before any plan, so the paid signup starts from its own URL.
+			await test.step( 'When I start a paid signup with the theme', async function () {
+				await page.goto(
+					helperData.getCalypsoURL( '/start/with-theme', {
+						ref: 'calypshowcase',
+						theme: themeSlug as string,
+						theme_type: 'free',
+						intervalType: 'yearly',
+					} ),
+					{ waitUntil: 'domcontentloaded' }
+				);
+			} );
+
 			await test.step( 'Then I see the "Create your account" page', async function () {
 				await expect( flowLOHPThemeSignup.userSignupPage.createYourAccountHeading ).toBeVisible();
 			} );
@@ -121,8 +139,10 @@ test.describe(
 				} );
 			} );
 
-			await test.step( 'Then I see my WordPress.com account home page', async function () {
-				await expect( flowLOHPThemeSignup.myHomePage.heading ).toBeVisible( { timeout: 60000 } );
+			await test.step( 'Then I land on Site Setup', async function () {
+				await page.waitForURL( /wp-admin\/admin\.php\?page=site-setup-wp-admin/, {
+					timeout: 60000,
+				} );
 			} );
 
 			await test.step( 'And my site is using the theme I selected at sign up', async function () {

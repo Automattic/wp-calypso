@@ -12,6 +12,7 @@ import AsyncLoad from 'calypso/components/async-load';
 import AsyncHelpCenterFab from 'calypso/components/help-center-fab/async';
 import { withCurrentRoute } from 'calypso/components/route';
 import SympathyDevWarning from 'calypso/components/sympathy-dev-warning';
+import { isUnifiedFlow } from 'calypso/jetpack-connect/entry-points';
 import { GlobalFooter } from 'calypso/layout/global-footer';
 import MasterbarLoggedOut from 'calypso/layout/masterbar/logged-out';
 import OauthClientMasterbar from 'calypso/layout/masterbar/oauth-client';
@@ -33,6 +34,7 @@ import {
 } from 'calypso/lib/oauth2-clients';
 import { usePartnerBranding } from 'calypso/lib/partner-branding';
 import { getOnboardingUrl as getPatternLibraryOnboardingUrl } from 'calypso/my-sites/patterns/paths';
+import { isStarterPagePath } from 'calypso/site-starters/paths';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import { getRedirectToOriginal, isTwoFactorEnabled } from 'calypso/state/login/selectors';
 import {
@@ -57,6 +59,10 @@ import { PublicMarketplaceFooter } from './public-marketplace-footer';
 
 import './style.scss';
 
+const loadSiteStartersHeaderSearch = () =>
+	import(
+		/* webpackChunkName: "async-load-calypso-site-starters-header-search" */ 'calypso/site-starters/components/header-search'
+	);
 const loadWooCoreProfiler = () =>
 	import(
 		/* webpackChunkName: "async-load-calypso-layout-masterbar-woo-core-profiler" */ 'calypso/layout/masterbar/woo-core-profiler'
@@ -86,6 +92,7 @@ const HELP_CENTER_FAB_SECTIONS = [
 	'plugins',
 	'reader',
 	'site-profiler',
+	'site-starters',
 	'theme',
 	'themes',
 ];
@@ -220,7 +227,7 @@ const LayoutLoggedOut = ( {
 		'is-theme-showcase-modern': isThemeShowcaseModern,
 	};
 
-	let masterbar = null;
+	let masterbar;
 
 	// TODO: figure out how refreshColorScheme is used in the rest of the app, and remove this.
 	useEffect( () => {
@@ -250,22 +257,22 @@ const LayoutLoggedOut = ( {
 			'plugins',
 			'reader',
 			'site-profiler',
+			'site-starters',
 			'subscriptions',
 			'theme',
 			'themes',
 		].includes( sectionName )
 	) {
-		const nonMonochromeSections = [ 'plugins', 'reader', 'themes', 'theme' ];
-		const isMonochromeNav =
-			isEnabled( 'site-profiler/metrics' ) && ! nonMonochromeSections.includes( sectionName );
+		// On a starter's page, starter search takes the place of Get started.
+		const hasStarterSearch = sectionName === 'site-starters' && isStarterPagePath( currentRoute );
 
 		masterbar = (
 			<Nav2026UniversalHeader
 				isLoggedIn={ isLoggedIn }
 				sectionName={ sectionName }
-				className={ clsx( { 'is-style-monochrome': isMonochromeNav } ) }
-				{ ...( isMonochromeNav && {
-					logoColor: 'white',
+				{ ...( hasStarterSearch && {
+					hideGetStartedCta: true,
+					actions: <AsyncLoad require={ loadSiteStartersHeaderSearch } placeholder={ null } />,
 				} ) }
 				{ ...( isThemeShowcaseModern && { logoColor: 'var(--studio-black)' } ) }
 				{ ...( sectionName === 'subscriptions' && { variant: 'minimal' } ) }
@@ -322,8 +329,13 @@ const LayoutLoggedOut = ( {
 					<AsyncLoad require={ loadA8cForAgenciesStyle } placeholder={ null } />
 				) }
 				<div id="content" className="layout__content">
-					<AsyncLoad require={ loadGlobalNotices } placeholder={ null } id="notices" />
-					<div id="primary" className="layout__primary">
+					<AsyncLoad
+						require={ loadGlobalNotices }
+						placeholder={ null }
+						loadFailureFallback={ null }
+						id="notices"
+					/>
+					<div id="primary" className="layout__primary" data-bilmur-route-region="">
 						{ primary }
 					</div>
 					<div id="secondary" className="layout__secondary">
@@ -350,7 +362,7 @@ const LayoutLoggedOut = ( {
 					</>
 				) }
 
-				{ [ 'patterns', 'reader' ].includes( sectionName ) && (
+				{ [ 'patterns', 'reader', 'site-starters' ].includes( sectionName ) && (
 					<GlobalFooter
 						currentRoute={ currentRoute }
 						isLoggedIn={ isLoggedIn }
@@ -443,7 +455,7 @@ export default withCurrentRoute(
 			);
 			const isJetpackConnectorLogin =
 				isJetpackLogin &&
-				( redirectFromParam === 'jetpack-connector' || currentQuery?.from === 'jetpack-connector' );
+				( isUnifiedFlow( redirectFromParam ) || isUnifiedFlow( currentQuery?.from ) );
 
 			return {
 				isAkismet,

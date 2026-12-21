@@ -1,6 +1,6 @@
-import { getAgentsManagerInlineData } from '../utils/get-agents-manager-inline-data';
 import { isEditorPage } from '../utils/is-editor-page';
 import type { WebMcpModelContext } from './types';
+import type { Ability } from '@wordpress/abilities';
 
 type ModelContextHost = {
 	modelContext?: unknown;
@@ -12,10 +12,6 @@ function isModelContext( value: unknown ): value is WebMcpModelContext {
 		typeof value === 'object' &&
 		typeof ( value as WebMcpModelContext ).registerTool === 'function'
 	);
-}
-
-export function isWebMcpExperimentEnabled(): boolean {
-	return getAgentsManagerInlineData()?.isDevMode === true;
 }
 
 export function getWebMcpModelContext(
@@ -37,6 +33,17 @@ export function getWebMcpModelContext(
 	return undefined;
 }
 
-export function canExposeWebMcpTools(): boolean {
-	return isWebMcpExperimentEnabled() && isEditorPage() && !! getWebMcpModelContext();
+// Calypso, the Dashboard and the site's frontend don't set `pagenow`.
+export function isWpAdminScreen(): boolean {
+	return !! window.pagenow;
+}
+
+export function isAbilityOnCurrentScreen( ability: Ability ): boolean {
+	const screens: unknown = ability.meta?.webmcp?.screens;
+
+	if ( ! Array.isArray( screens ) ) {
+		return isEditorPage();
+	}
+
+	return isWpAdminScreen() && screens.includes( window.pagenow );
 }

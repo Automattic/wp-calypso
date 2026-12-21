@@ -62,7 +62,7 @@ import {
 // minimal size for the two-column layout to show without cut off
 // 64 is padding, 8 is margin
 export const WIDE_DISPLAY_CUTOFF = 950 + 64 * 2 + 8 * 2;
-const GUESSED_POST_HEIGHT = 600;
+const GUESSED_POST_HEIGHT = 360;
 const noop = () => {};
 const pagesByKey = new Map();
 const inputTags = [ 'INPUT', 'SELECT', 'TEXTAREA' ];
@@ -133,7 +133,6 @@ class ReaderStream extends Component {
 		isDiscoverStream: PropTypes.bool,
 		isMain: PropTypes.bool,
 		onUpdatesShown: PropTypes.func,
-		placeholderFactory: PropTypes.func,
 		recsStreamKey: PropTypes.string,
 		restoreScroll: PropTypes.bool,
 		hideDefaultEmptyContentIfMissing: PropTypes.bool,
@@ -242,11 +241,14 @@ class ReaderStream extends Component {
 		const node = listNode?.querySelector( '.card.is-selected' );
 
 		if ( node ) {
-			// Skip anchors inside .user-avatar to avoid triggering hovercard.
-			const firstLink = node.querySelector( 'a:not(.user-avatar a)' );
-
-			if ( firstLink ) {
-				firstLink.focus();
+			const titleLink = node.querySelector( '.stream-post__title a' );
+			if ( node.classList.contains( 'is-stream-post' ) && ! titleLink ) {
+				node.tabIndex = -1;
+				node.focus();
+			} else {
+				// Skip anchors inside .user-avatar to avoid triggering hovercard.
+				const firstLink = titleLink ?? node.querySelector( 'a:not(.user-avatar a)' );
+				firstLink?.focus();
 			}
 		}
 	};
@@ -361,7 +363,7 @@ class ReaderStream extends Component {
 	}
 
 	handleKeydown = ( event ) => {
-		if ( this.props.notificationsOpen ) {
+		if ( this.props.notificationsOpen || event.target.closest?.( '.stream-post__content' ) ) {
 			return;
 		}
 
@@ -390,6 +392,16 @@ class ReaderStream extends Component {
 
 			// Open selection.
 			case 'Enter': {
+				// Keep keyboard activation on the focused control.
+				if ( event.target.closest( 'button' ) ) {
+					return;
+				}
+				// A snapshot opens in a new tab, and so does its focused title link.
+				if ( this.props.selectedPostKey?.snapshotId ) {
+					event.preventDefault();
+				} else if ( event.target.closest( 'a[href]' ) ) {
+					return;
+				}
 				return this.handleOpenSelection();
 			}
 
@@ -572,25 +584,7 @@ class ReaderStream extends Component {
 		const { items } = this.props;
 		const count = items.length === 0 ? INITIAL_FETCH : PER_FETCH;
 
-		return times( count, ( i ) => {
-			if ( this.props.placeholderFactory ) {
-				return this.props.placeholderFactory( { key: 'feed-post-placeholder-' + i } );
-			}
-			return <PostPlaceholder key={ 'feed-post-placeholder-' + i } />;
-		} );
-	};
-
-	// Light-weight loading hint shown above the list while the user-triggered
-	// refetch (e.g. clicking the "X new posts" pill) is in flight. Two skeleton
-	// rows are enough to communicate "new posts are coming" without pushing the
-	// existing list too far down.
-	renderRefreshingPlaceholders = () => {
-		return times( 2, ( i ) => {
-			if ( this.props.placeholderFactory ) {
-				return this.props.placeholderFactory( { key: 'refresh-placeholder-' + i } );
-			}
-			return <PostPlaceholder key={ 'refresh-placeholder-' + i } />;
-		} );
+		return times( count, ( i ) => <PostPlaceholder key={ 'feed-post-placeholder-' + i } /> );
 	};
 
 	renderAppPromo = ( index ) => {
@@ -717,10 +711,12 @@ class ReaderStream extends Component {
 
 		// TODO: `following` probably shouldn't be added as a class to every stream, but style selectors need
 		// to be updated before we can remove it.
-		let baseClassnames = clsx( 'following', this.props.className );
+		let baseClassnames = clsx( 'following', this.props.className, {
+			'reader-stream': ! this.props.useCompactCards,
+		} );
 		const SidebarContent =
 			typeof this.props.streamSidebar === 'function'
-				? this.props.streamSidebar( wideDisplay )
+				? this.props.streamSidebar( wideDisplay, items )
 				: null;
 
 		if ( hasNoPosts ) {
@@ -842,7 +838,10 @@ class ReaderStream extends Component {
 		}
 
 		return (
-			<TopLevel className={ baseClassnames } wideLayout={ this.props.wideLayout }>
+			<TopLevel
+				className={ baseClassnames }
+				{ ...( this.props.isMain && { wideLayout: this.props.wideLayout } ) }
+			>
 				<div ref={ this.overlayRef } className="stream__init-overlay" />
 				<UpdateNotice count={ this.props.pendingCount } onClick={ this.showUpdates } />
 				{ this.props.children }
@@ -931,13 +930,8 @@ const withStreamPosts = ( WrappedComponent ) =>
 		// `saved` only changes when the user saves or unsaves, which refetches it. A
 		// poll would still hold a post the user just unsaved and offer it back as new.
 		const shouldPoll =
-			! [
-				'search',
-				'custom_recs_posts_with_images',
-				'discover',
-				'shelf_discover',
-				'saved',
-			].includes( streamType ) && ! props.forcePlaceholders;
+			! [ 'search', 'custom_recs_posts_with_images', 'discover', 'saved' ].includes( streamType ) &&
+			! props.forcePlaceholders;
 
 		const {
 			pendingCount,

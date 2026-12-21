@@ -1,10 +1,14 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { renderToStaticMarkup } from 'react-dom/server';
+import { vi } from 'vitest';
 import Document from '../index';
+import { getCalypsoApp, isBilmurSpaEnabled } from '../utils/bilmur';
 import type { ComponentProps } from 'react';
+
+vi.mock( '../utils/bilmur' );
 
 type DocumentProps = ComponentProps< typeof Document >;
 
@@ -31,7 +35,6 @@ const baseProps: DocumentProps = {
 	},
 	env: 'development',
 	featuresHelper: false,
-	feedbackURL: '',
 	head: { title: 'Test', metas: [], links: [] },
 	i18nLocaleScript: '',
 	initialQueryState: null,
@@ -73,6 +76,20 @@ describe( 'Document LoadingPlaceholder', () => {
 		expect( html ).not.toContain( 'wpcom-site__logo' );
 		expect( html ).toContain( 'wpcom-loading__boot' );
 	} );
+
+	it( 'shows the Woo logo in the stepper loader on the Playground step with the WooCommerce intent', () => {
+		const html = renderToStaticMarkup( <Document { ...baseProps } isPlaygroundWoo /> );
+
+		expect( html ).toContain( 'woo-top-bar-logo' );
+		expect( html ).not.toContain( 'step-container-v2__top-bar-wordpress-logo' );
+	} );
+
+	it( 'shows the WordPress.com logo in the stepper loader on the Playground step without the WooCommerce intent', () => {
+		const html = renderToStaticMarkup( <Document { ...baseProps } isPlaygroundWoo={ false } /> );
+
+		expect( html ).not.toContain( 'woo-top-bar-logo' );
+		expect( html ).toContain( 'step-container-v2__top-bar-wordpress-logo' );
+	} );
 } );
 
 describe( 'Document RTL CSS handling', () => {
@@ -94,7 +111,6 @@ describe( 'Document RTL CSS handling', () => {
 			<Document
 				{ ...baseProps }
 				badge="dev"
-				feedbackURL="https://github.com/Automattic/wp-calypso/issues/"
 				lang="ar"
 				entrypoint={ {
 					...baseProps.entrypoint,
@@ -117,7 +133,6 @@ describe( 'Document RTL CSS handling', () => {
 			<Document
 				{ ...baseProps }
 				badge="dev"
-				feedbackURL="https://github.com/Automattic/wp-calypso/issues/"
 				lang="ar"
 				entrypoint={ {
 					...baseProps.entrypoint,
@@ -136,15 +151,57 @@ describe( 'Document RTL CSS handling', () => {
 	it( 'renders the helper in LTR dev mode so it can appear after a runtime RTL switch', () => {
 		delete process.env.BUILD_RTL_CSS;
 
-		const html = renderToStaticMarkup(
-			<Document
-				{ ...baseProps }
-				badge="dev"
-				feedbackURL="https://github.com/Automattic/wp-calypso/issues/"
-			/>
-		);
+		const html = renderToStaticMarkup( <Document { ...baseProps } badge="dev" /> );
 
 		expect( html ).toContain( 'var RTL_CSS_ENABLED = false' );
 		expect( html ).toContain( 'RTLCSS off: set BUILD_RTL_CSS=true' );
+	} );
+} );
+
+describe( 'Document bilmur', () => {
+	afterEach( () => {
+		vi.resetAllMocks();
+	} );
+
+	it( 'renders the configuration for bilmur-spa', () => {
+		vi.mocked( isBilmurSpaEnabled ).mockReturnValue( true );
+		vi.mocked( getCalypsoApp ).mockReturnValue( 'main' );
+
+		const html = renderToStaticMarkup( <Document { ...baseProps } /> );
+		const container = document.createElement( 'div' );
+		container.innerHTML = html;
+		const config = container.querySelector< HTMLElement >( '#bilmur' );
+
+		expect( container.querySelectorAll( '#bilmur' ) ).toHaveLength( 1 );
+		expect( config?.tagName ).toBe( 'META' );
+		expect( { ...config?.dataset } ).toEqual( {
+			provider: 'wordpress.com',
+			service: 'calypso',
+			customproperties: '{"calypso_app": "main"}',
+			siteTz: 'Etc/UTC',
+		} );
+	} );
+} );
+
+describe( 'Document under the Vite dev server', () => {
+	const ssrProps = { ...baseProps, renderedLayout: '<div>Themes</div>', sectionName: 'themes' };
+
+	it( 'hides server-rendered markup until the client reveals it', () => {
+		const html = renderToStaticMarkup( <Document { ...ssrProps } useViteDevServer /> );
+
+		expect( html ).toContain( '[data-calypso-unstyled] #wpcom { opacity: 0; }' );
+		expect( html ).toContain( "root.setAttribute( 'data-calypso-unstyled', '' );" );
+	} );
+
+	it( 'hides nothing without server-rendered markup', () => {
+		const html = renderToStaticMarkup( <Document { ...baseProps } useViteDevServer /> );
+
+		expect( html ).not.toContain( 'data-calypso-unstyled' );
+	} );
+
+	it( 'hides nothing under webpack', () => {
+		const html = renderToStaticMarkup( <Document { ...ssrProps } /> );
+
+		expect( html ).not.toContain( 'data-calypso-unstyled' );
 	} );
 } );

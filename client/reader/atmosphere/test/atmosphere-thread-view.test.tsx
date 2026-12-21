@@ -1,31 +1,34 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import page from '@automattic/calypso-router';
 import { QueryClient } from '@tanstack/react-query';
 import { screen, waitFor } from '@testing-library/react';
 import nock from 'nock';
+import { type Mock, vi } from 'vitest';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import { AtmosphereThreadView } from '../atmosphere-thread-view';
 import type React from 'react';
 
-jest.mock(
-	'calypso/reader/components/reader-main',
-	() =>
-		function ReaderMain( { children }: { children: React.ReactNode } ) {
-			return <div>{ children }</div>;
-		}
-);
+vi.mock( 'calypso/reader/components/reader-main', () => ( {
+	default: function ReaderMain( { children }: { children: React.ReactNode } ) {
+		return <div>{ children }</div>;
+	},
+} ) );
 
-jest.mock( 'calypso/state/reader/analytics/actions', () => ( {
+vi.mock( 'calypso/state/reader/analytics/actions', () => ( {
 	recordReaderTracksEvent: () => ( { type: '@@TEST/NOOP' } ),
 } ) );
 
-jest.mock( 'calypso/components/data/document-head', () => () => null );
+vi.mock( 'calypso/components/data/document-head', () => ( {
+	default: ( { title }: { title: string } ) => (
+		<div data-testid="document-head-title">{ title }</div>
+	),
+} ) );
 
-jest.mock( '@automattic/calypso-router', () => {
-	const replace = jest.fn();
-	const fn = jest.fn() as jest.Mock & { replace: jest.Mock };
+vi.mock( '@automattic/calypso-router', () => {
+	const replace = vi.fn();
+	const fn = vi.fn() as Mock & { replace: Mock };
 	fn.replace = replace;
 	return { __esModule: true, default: fn };
 } );
@@ -44,8 +47,8 @@ function makeClient() {
 
 describe( 'AtmosphereThreadView', () => {
 	beforeEach( () => {
-		( page as unknown as jest.Mock ).mockClear();
-		( page.replace as jest.Mock ).mockClear();
+		( page as unknown as Mock ).mockClear();
+		( page.replace as Mock ).mockClear();
 	} );
 	afterEach( () => nock.cleanAll() );
 
@@ -132,6 +135,48 @@ describe( 'AtmosphereThreadView', () => {
 			queryClient: makeClient(),
 		} );
 
+		await waitFor( () =>
+			expect( screen.getAllByText( /Post unavailable/i ).length ).toBeGreaterThan( 0 )
+		);
+	} );
+
+	it.each( [
+		[ 'Bluesky', 'morel.us-east.host.bsky.network' ],
+		[ 'ATmosphere', 'pds.example.com' ],
+	] )( 'names %s in the browser title for the PDS host %s', async ( network, pdsHostname ) => {
+		nock( 'https://public-api.wordpress.com' )
+			.get( listUrl )
+			.reply( 200, {
+				connections: [
+					{
+						id: 7,
+						did: 'did:plc:viewer',
+						handle: 'viewer.bsky.social',
+						display_name: 'Viewer',
+						avatar: null,
+						pds_hostname: pdsHostname,
+					},
+				],
+			} );
+		nock( 'https://public-api.wordpress.com' )
+			.get( threadUrl )
+			.query( true )
+			.reply( 200, {
+				thread: {
+					type: 'not_found',
+					uri: `at://${ DID }/app.bsky.feed.post/${ RKEY }`,
+				},
+			} );
+
+		renderWithProvider( <AtmosphereThreadView connectionId={ 7 } did={ DID } rkey={ RKEY } />, {
+			queryClient: makeClient(),
+		} );
+
+		await waitFor( () =>
+			expect( screen.getByTestId( 'document-head-title' ) ).toHaveTextContent(
+				`viewer.bsky.social ‹ ${ network } ‹ Reader`
+			)
+		);
 		await waitFor( () =>
 			expect( screen.getAllByText( /Post unavailable/i ).length ).toBeGreaterThan( 0 )
 		);

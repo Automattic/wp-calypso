@@ -1,7 +1,8 @@
-import { Dropdown, Tooltip, Button } from '@wordpress/components';
+import { Dropdown, Button } from '@wordpress/components';
 import { useMediaQuery, useInstanceId } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
 import { calendar } from '@wordpress/icons';
+import { Tooltip } from '@wordpress/ui';
 import { useMemo, useState } from 'react';
 import { parseYmdLocal, formatYmd, formatSiteYmd } from '../../utils/datetime';
 import { DateRangeContent } from './date-range-content';
@@ -10,6 +11,7 @@ import type { PresetId } from './utils';
 import './style.scss';
 
 export type DateRangePickerProps = {
+	// Browser-local Dates carrying site calendar days. onChange returns the same representation.
 	start: Date;
 	end: Date;
 	onChange: ( next: { start: Date; end: Date } ) => void;
@@ -49,29 +51,34 @@ export function DateRangePicker( {
 		<Dropdown
 			popoverProps={ { className: 'daterange-popover' } }
 			renderToggle={ ( { onToggle, isOpen } ) => (
-				<Tooltip text={ __( 'Select a date range' ) } placement="top">
-					<div className="daterange-input__toggle">
-						<Button
-							type="button"
-							variant="tertiary"
-							onClick={ onToggle }
-							aria-haspopup="dialog"
-							aria-expanded={ isOpen }
-							aria-label={ sprintf(
-								/* Translators: %s: date range label */
-								__( 'Date range: %s. Activate to open calendar.' ),
-								label
-							) }
-							className="daterange-input__field"
-							icon={ calendar }
-							iconPosition="right"
-						>
-							<span aria-hidden="true" className="daterange-input__text">
-								{ label }
-							</span>
-						</Button>
-					</div>
-				</Tooltip>
+				<Tooltip.Root>
+					<Tooltip.Trigger
+						render={
+							<div className="daterange-input__toggle">
+								<Button
+									type="button"
+									variant="tertiary"
+									onClick={ onToggle }
+									aria-haspopup="dialog"
+									aria-expanded={ isOpen }
+									aria-label={ sprintf(
+										/* Translators: %s: date range label */
+										__( 'Date range: %s. Activate to open calendar.' ),
+										label
+									) }
+									className="daterange-input__field"
+									icon={ calendar }
+									iconPosition="right"
+								>
+									<span aria-hidden="true" className="daterange-input__text">
+										{ label }
+									</span>
+								</Button>
+							</div>
+						}
+					/>
+					<Tooltip.Popup>{ __( 'Select a date range' ) }</Tooltip.Popup>
+				</Tooltip.Root>
 			) }
 			renderContent={ ( { onClose } ) => (
 				<DateRangePickerInner
@@ -147,7 +154,6 @@ function DateRangePickerInner( {
 			setFromStr={ setFromStr }
 			setToStr={ setToStr }
 			timezoneString={ timezoneString }
-			gmtOffset={ gmtOffset }
 			onChange={ onChange }
 			onClose={ onClose }
 			compositeActiveId={ compositeActiveId }

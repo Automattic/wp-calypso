@@ -1,6 +1,6 @@
 # Education Flow
 
-Signup flow for the WordPress.com Education Program: validates a student invite code, then sends the user through domain selection and checkout with the Student plan preselected. Lives at `/setup/education`.
+Signup flow for the WordPress.com Education Program: validates a student invite code, then sends the user through domain selection and checkout with the Student plan preselected. A user who already has sites can instead upgrade one of their free sites. Lives at `/setup/education`.
 
 ## Testing instructions
 
@@ -10,7 +10,8 @@ Signup flow for the WordPress.com Education Program: validates a student invite 
 4. Edge: enter an invalid code — an inline "Invitation code not found" error shows and the same code stays submittable.
 5. Edge: refresh on the processing screen — you're routed back into the flow, not to the error page.
 6. Edge: open `/setup/education/domains` directly in a fresh session — you're redirected back to the invite code step.
-7. Open `/setup/education?code=EDU123` — the invite code field is prefilled with `EDU123` and the button is enabled, but nothing is submitted until you press it. The prefill survives the login/signup redirect.
+7. With an account that has sites: after validating the code you choose between "A new site" and "One of my free sites". "One of my free sites" lists only the free sites you manage (no paid plan, staging site, P2, Jetpack or domain-only site); picking one opens checkout for that site with the Student plan. With no free site, the step offers "Create a new site" instead.
+8. Open `/setup/education?code=EDU123` — the invite code field is prefilled with `EDU123` and the button is enabled, but nothing is submitted until you press it. The prefill survives the login/signup redirect.
 
 ## Owned by
 

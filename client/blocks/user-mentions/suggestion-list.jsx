@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import UserMentionsSuggestion from 'calypso/blocks/user-mentions/suggestion';
 import PopoverMenu from 'calypso/components/popover-menu';
 import PopoverMenuItem from 'calypso/components/popover-menu/item';
@@ -41,19 +40,5 @@ const UserMentionsSuggestionList = ( {
 		) ) }
 	</PopoverMenu>
 );
-
-UserMentionsSuggestionList.propTypes = {
-	onClick: PropTypes.func,
-	onClose: PropTypes.func,
-	query: PropTypes.string,
-	popoverContext: PropTypes.object,
-	popoverPosition: PropTypes.shape( {
-		top: PropTypes.number,
-		left: PropTypes.number,
-		positionClass: PropTypes.oneOf( [ 'top', 'right', 'bottom', 'left' ] ),
-	} ),
-	selectedSuggestionId: PropTypes.number,
-	suggestions: PropTypes.array,
-};
 
 export default UserMentionsSuggestionList;

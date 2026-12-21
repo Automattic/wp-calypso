@@ -1,10 +1,71 @@
+import { browserLocation } from '@automattic/calypso-url';
+import { Visibility } from '@automattic/data-stores';
+import { __ } from '@wordpress/i18n';
 import { addQueryArgs } from '@wordpress/url';
+import { pathToUrl } from 'calypso/lib/url';
 import {
 	setSignupCompleteSlug,
 	persistSignupDestination,
 	setSignupCompleteFlowName,
 	setSignupCompleteStepName,
 } from 'calypso/signup/storageUtils';
+
+export const goToUnifiedCheckout = ( {
+	flowName,
+	plan,
+	userIsLoggedIn,
+	destination,
+	cancelDestination,
+	siteIntent,
+}: {
+	flowName: string;
+	plan: string;
+	userIsLoggedIn: boolean;
+	destination: string;
+	cancelDestination: string;
+	siteIntent?: string;
+} ) => {
+	const siteParams = {
+		blog_name: '',
+		blog_title: __( 'My Site' ),
+		public: Visibility.PublicNotIndexed,
+		options: {
+			site_creation_flow: flowName,
+			wpcom_public_coming_soon: 1,
+			...( siteIntent && { site_intent: siteIntent } ),
+		},
+		find_available_url: true,
+		validate: false,
+	};
+
+	try {
+		window.localStorage.setItem( 'siteParams', JSON.stringify( siteParams ) );
+	} catch {
+		// Checkout can use its default site settings when storage is unavailable.
+	}
+
+	setSignupCompleteFlowName( flowName );
+	persistSignupDestination( destination );
+
+	const currentQuery = new URLSearchParams( window.location.search );
+	// Checkout takes the page's place in history, as with `goToCheckout()`, so leaving it back to the
+	// page doesn't leave checkout behind that page's Back.
+	browserLocation.replace(
+		addQueryArgs( `/checkout/unified/${ encodeURIComponent( plan ) }`, {
+			...Object.fromEntries(
+				[ 'coupon', 'ref', 'source' ]
+					.filter( ( param ) => currentQuery.has( param ) )
+					.map( ( param ) => [ param, currentQuery.get( param ) ] )
+			),
+			flow: flowName,
+			redirect_to: destination,
+			cancel_to: cancelDestination,
+			// Once checkout has created the account, cancelling ignores cancel_to.
+			checkoutBackUrl: pathToUrl( cancelDestination ),
+			...( ! userIsLoggedIn && { signup: 1 } ),
+		} )
+	);
+};
 
 interface GoToCheckoutProps {
 	flowName: string;
@@ -52,7 +113,7 @@ export const goToCheckout = ( {
 	// If the flag forceRedirection is true, we also go to the checkout page via redirection.
 	// The theme upsell link does not work with siteId and requires a siteSlug.
 	// See https://github.com/Automattic/wp-calypso/pull/64899
-	window.location.replace(
+	browserLocation.replace(
 		addQueryArgs( `/checkout/${ encodeURIComponent( siteSlug ) }${ productSlugs }`, params )
 	);
 };

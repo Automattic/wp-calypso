@@ -1,0 +1,64 @@
+@use '@automattic/typography/styles/variables' as *;
+@use '@wordpress/base-styles/breakpoints' as *;
+
+.comment-preview {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 36px;
+
+	.components-button.is-link {
+		color: var(--color-text);
+		text-decoration: none;
+		font-size: $font-body-small;
+		font-weight: 400;
+		height: auto;
+		white-space: normal;
+		line-height: 1.4;
+
+		&:hover {
+			color: var(--color-link);
+		}
+	}
+
+	.comment-preview__open {
+		flex: 1;
+		min-width: 0;
+		text-align: start;
+		justify-content: flex-start;
+		min-height: 32px;
+
+		span {
+			display: -webkit-box;
+			-webkit-box-orient: vertical;
+			-webkit-line-clamp: 2;
+			overflow: hidden;
+			overflow-wrap: anywhere;
+		}
+
+		strong {
+			font-weight: 600;
+			margin-inline-end: 3px;
+		}
+	}
+
+	.comment-preview__time,
+	.comment-preview__reply.components-button {
+		color: var(--color-text-subtle);
+		font-size: rem(13px);
+		white-space: nowrap;
+	}
+
+	.comment-preview__reply.components-button {
+		min-height: 36px;
+		font-weight: 500;
+		padding-inline: 6px;
+		margin-inline-end: -6px;
+	}
+
+	@media (max-width: $break-small) {
+		.comment-preview__time {
+			display: none;
+		}
+	}
+}

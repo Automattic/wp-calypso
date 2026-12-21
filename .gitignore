@@ -2,7 +2,6 @@
 .sass-cache
 .babel-cache
 .superpowers/
-.vagrant
 .unison
 .env
 .DS_Store
@@ -119,11 +118,8 @@ yarn-json-output.json
 
 # Storybook
 storybook-static
+**/.storybook/storybook.lock
 packages/plans-grid-next/static/mockServiceWorker.js
-
-# PHPUnit cache
-.phpunit.result.cache
-.phpunit.cache
 
 # Playwright
 playwright-report/

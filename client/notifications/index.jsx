@@ -12,15 +12,15 @@
 import config from '@automattic/calypso-config';
 import page from '@automattic/calypso-router';
 import { localizeUrl } from '@automattic/i18n-utils';
+import { openFullViewInNewTab } from '@automattic/notifications/src/app/open-full-view';
 import { Dropdown } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import clsx from 'clsx';
 import debugFactory from 'debug';
 import { useTranslate } from 'i18n-calypso';
-import { Component, Suspense, lazy, useCallback, useEffect, useMemo } from 'react';
-import { connect, useDispatch, useSelector } from 'react-redux';
+import { Component, Suspense, lazy, useEffect, useMemo } from 'react';
+import { connect } from 'react-redux';
 import localStorageHelper from 'store';
-import { useQueryPreferences } from 'calypso/components/data/query-preferences';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import wpcom from 'calypso/lib/wp';
 import { requestAdminMenu as requestAdminMenuAction } from 'calypso/state/admin-menu/actions';
@@ -28,8 +28,6 @@ import { recordTracksEvent as recordTracksEventAction } from 'calypso/state/anal
 import { setUnseenCount } from 'calypso/state/notifications/actions';
 import { didForceRefresh } from 'calypso/state/notifications-panel/actions';
 import { shouldForceRefresh } from 'calypso/state/notifications-panel/selectors';
-import { savePreference } from 'calypso/state/preferences/actions';
-import { getPreference, hasReceivedRemotePreferences } from 'calypso/state/preferences/selectors';
 import getCurrentLocaleSlug from 'calypso/state/selectors/get-current-locale-slug';
 import getCurrentLocaleVariant from 'calypso/state/selectors/get-current-locale-variant';
 import getCurrentRoute from 'calypso/state/selectors/get-current-route';
@@ -58,7 +56,13 @@ const isDesktop = config.isEnabled( 'desktop' );
 
 const isRedesignEnabled = config.isEnabled( 'notifications/redesign' );
 
-const isViewSettingsEnabled = config.isEnabled( 'notifications/view-settings' );
+const features = {
+	// The simplified list layout.
+	viewSettings: true,
+	markAsUnread: config.isEnabled( 'notifications/mark-as-unread' ),
+	markAllAsRead: config.isEnabled( 'notifications/mark-all-as-read' ),
+	fullView: config.isEnabled( 'notifications/full-view' ),
+};
 
 let notificationAppModule;
 
@@ -82,6 +86,8 @@ const refreshNotes = () => notificationAppModule?.then( ( module ) => module.ref
 const debug = debugFactory( 'notifications:panel' );
 
 const getMasterbarBell = () => document.querySelector( '.omnibar__notifications' );
+
+const isDedicatedReaderRoute = ( route ) => route?.startsWith( '/reader/notifications' );
 
 const Notifications3PCNotice = ( { className } ) => {
 	const translate = useTranslate();
@@ -117,29 +123,9 @@ const RedesignedNotifications = ( {
 	actionHandlers,
 	closePanel,
 	updateUnseenCount,
+	tracksSurface,
 } ) => {
 	const isMobile = useViewportMatch( 'small', '<' );
-	const reduxDispatch = useDispatch();
-
-	useQueryPreferences();
-
-	const hasPreferences = useSelector( hasReceivedRemotePreferences );
-	const layoutStyle = useSelector( ( state ) =>
-		getPreference( state, 'notifications-layout-style' )
-	);
-	const viewSettingsSeen = useSelector( ( state ) =>
-		getPreference( state, 'notifications-view-settings-seen' )
-	);
-
-	const preferences = useMemo(
-		() => ( hasPreferences ? { layoutStyle, viewSettingsSeen } : undefined ),
-		[ hasPreferences, layoutStyle, viewSettingsSeen ]
-	);
-
-	const handlePreferenceChange = useCallback(
-		( key, value ) => reduxDispatch( savePreference( key, value ) ),
-		[ reduxDispatch ]
-	);
 
 	useEffect( () => {
 		let unsubscribe;
@@ -147,7 +133,9 @@ const RedesignedNotifications = ( {
 
 		import( '@automattic/notifications/src/app/client' ).then( ( { subscribeUnseenCount } ) => {
 			if ( ! cancelled ) {
-				unsubscribe = subscribeUnseenCount( wpcom, updateUnseenCount );
+				unsubscribe = subscribeUnseenCount( wpcom, updateUnseenCount, undefined, {
+					includeNoteContext: features.viewSettings,
+				} );
 			}
 		} );
 
@@ -173,9 +161,8 @@ const RedesignedNotifications = ( {
 					<NotificationApp
 						locale={ locale }
 						isDismissible={ isMobile }
-						isViewSettingsEnabled={ isViewSettingsEnabled }
-						preferences={ preferences }
-						onPreferenceChange={ handlePreferenceChange }
+						features={ features }
+						tracksSurface={ tracksSurface }
 						actionHandlers={ actionHandlers }
 						wpcom={ wpcom }
 					/>
@@ -218,9 +205,9 @@ const RedesignedNotifications = ( {
 					<NotificationApp
 						locale={ locale }
 						isDismissible={ isMobile }
-						isViewSettingsEnabled={ isViewSettingsEnabled }
-						preferences={ preferences }
-						onPreferenceChange={ handlePreferenceChange }
+						features={ features }
+						onOpenFullView={ openFullViewInNewTab }
+						tracksSurface={ tracksSurface }
 						actionHandlers={ actionHandlers }
 						wpcom={ wpcom }
 					/>
@@ -251,16 +238,18 @@ export class Notifications extends Component {
 					// range_info.context from the notes API can be hyphenated, which Tracks rejects.
 					const suffix = tracksEvent.toLowerCase().replace( /[^a-z0-9_]+/g, '_' );
 					this.props.recordTracksEventAction( 'calypso_notifications_' + suffix, {
+						surface: this.getTracksSurface(),
 						link: href,
 					} );
 				}
-				window.open( href, '_blank' );
+				window.open( href, '_blank', 'noopener' );
 			},
 		],
 		OPEN_POST: [
 			( store, { siteId, postId } ) => {
 				this.props.checkToggle();
 				this.props.recordTracksEventAction( 'calypso_notifications_open_post', {
+					surface: this.getTracksSurface(),
 					site_id: siteId,
 					post_id: postId,
 				} );
@@ -271,6 +260,7 @@ export class Notifications extends Component {
 			( store, { siteId, postId, commentId } ) => {
 				this.props.checkToggle();
 				this.props.recordTracksEventAction( 'calypso_notifications_open_comment', {
+					surface: this.getTracksSurface(),
 					site_id: siteId,
 					post_id: postId,
 					comment_id: commentId,
@@ -282,6 +272,7 @@ export class Notifications extends Component {
 			( store, { siteId } ) => {
 				this.props.checkToggle();
 				this.props.recordTracksEventAction( 'calypso_notifications_open_site', {
+					surface: this.getTracksSurface(),
 					site_id: siteId,
 				} );
 				page( `/reader/blogs/${ siteId }` );
@@ -297,6 +288,7 @@ export class Notifications extends Component {
 			( store, { siteId, postId, commentId } ) => {
 				this.props.checkToggle();
 				this.props.recordTracksEventAction( 'calypso_notifications_edit_comment', {
+					surface: this.getTracksSurface(),
 					site_id: siteId,
 					post_id: postId,
 					comment_id: commentId,
@@ -308,6 +300,7 @@ export class Notifications extends Component {
 			( store, { siteId, href } ) => {
 				this.props.checkToggle();
 				this.props.recordTracksEventAction( 'calypso_notifications_answer_prompt', {
+					surface: this.getTracksSurface(),
 					site_id: siteId,
 				} );
 				window.open( href, '_blank' );
@@ -487,6 +480,12 @@ export class Notifications extends Component {
 		}
 	};
 
+	getTracksSurface() {
+		return isDedicatedReaderRoute( this.props.currentRoute )
+			? 'calypso_reader_page'
+			: 'calypso_panel';
+	}
+
 	postServiceWorkerMessage = ( message ) => {
 		if ( ! ( 'serviceWorker' in window.navigator ) ) {
 			return;
@@ -499,13 +498,15 @@ export class Notifications extends Component {
 
 	render() {
 		const localeSlug = this.props.currentLocaleSlug || config( 'i18n_default_locale_slug' );
-		const isDedicatedReaderPage = this.props.currentRoute?.startsWith( '/reader/notifications' );
+		const isDedicatedReaderPage = isDedicatedReaderRoute( this.props.currentRoute );
+		const tracksSurface = this.getTracksSurface();
 
 		if ( isRedesignEnabled ) {
 			const redesigned = (
 				<RedesignedNotifications
 					isShowing={ this.props.isShowing }
 					isDedicatedReaderPage={ isDedicatedReaderPage }
+					tracksSurface={ tracksSurface }
 					locale={ localeSlug }
 					actionHandlers={ this.actionHandlers }
 					closePanel={ this.closePanel }
@@ -553,8 +554,8 @@ export class Notifications extends Component {
 							actionHandlers={ this.actionHandlers }
 							isShowing={ this.props.isShowing }
 							isVisible={ this.state.isVisible }
-							isViewSettingsEnabled={ config.isEnabled( 'notifications/view-settings' ) }
 							locale={ localeSlug }
+							tracksSurface={ tracksSurface }
 							wpcom={ wpcom }
 						/>
 					</Suspense>

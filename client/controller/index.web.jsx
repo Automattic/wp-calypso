@@ -1,14 +1,15 @@
 import config from '@automattic/calypso-config';
-import { isJetpackPlanSlug, isJetpackProductSlug } from '@automattic/calypso-products';
 import page from '@automattic/calypso-router';
 import { isSupportSession } from '@automattic/calypso-support-session';
+import { browserLocation } from '@automattic/calypso-url';
 import {
 	getLanguage,
 	getLanguageSlugs,
 	removeLocaleFromPathLocaleInFront,
 } from '@automattic/i18n-utils';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { removeQueryArgs } from '@wordpress/url';
+import { useEnableWpCompatOverlaySlot } from '@wordpress/ui';
+import { addQueryArgs, removeQueryArgs } from '@wordpress/url';
 import { translate, fixMe } from 'i18n-calypso';
 import { Provider as ReduxProvider } from 'react-redux';
 import { isCookieAuthMissing } from 'wpcom-proxy-request';
@@ -16,6 +17,7 @@ import CalypsoI18nProvider from 'calypso/components/calypso-i18n-provider';
 import EmptyContent from 'calypso/components/empty-content';
 import MomentProvider from 'calypso/components/localized-moment/provider';
 import { RouteProvider } from 'calypso/components/route';
+import { stripChatGPTSettingsCallback } from 'calypso/dashboard/account/social-logins/callback';
 import { dashboardLink } from 'calypso/dashboard/utils/link';
 import Layout from 'calypso/layout';
 import LayoutLoggedOut from 'calypso/layout/logged-out';
@@ -25,21 +27,15 @@ import { logToLogstash } from 'calypso/lib/logstash';
 import { navigate } from 'calypso/lib/navigate';
 import { createAccountUrl, login } from 'calypso/lib/paths';
 import { CalypsoReactQueryDevtools } from 'calypso/lib/react-query-devtools-helper';
-import { addQueryArgs, getSiteFragment } from 'calypso/lib/route';
+import { getSiteFragment } from 'calypso/lib/route';
 import { getLogoutUrl, rawCurrentUserFetch } from 'calypso/lib/user/shared-utils';
-import {
-	getProductSlugFromContext,
-	isContextSourceMyJetpack,
-} from 'calypso/my-sites/checkout/utils';
 import { isUserLoggedIn, getCurrentUser } from 'calypso/state/current-user/selectors';
-import { hasDashboardForcedOptIn } from 'calypso/state/dashboard/selectors';
 import {
 	getImmediateLoginEmail,
 	getImmediateLoginLocale,
 } from 'calypso/state/immediate-login/selectors';
 import { canCurrentUser } from 'calypso/state/selectors/can-current-user';
 import { getSiteAdminUrl, getSiteHomeUrl, getSiteOption } from 'calypso/state/sites/selectors';
-import { setSelectedSiteId } from 'calypso/state/ui/actions/set-sites.js';
 import { getSelectedSite, getSelectedSiteId } from 'calypso/state/ui/selectors';
 import { makeLayoutMiddleware } from './shared.jsx';
 import { hydrate, render } from './web-util.js';
@@ -66,6 +62,7 @@ export const ProviderWrappedLayout = ( {
 	renderHeaderSection,
 	redirectUri,
 } ) => {
+	useEnableWpCompatOverlaySlot();
 	const state = store.getState();
 	const userLoggedIn = isUserLoggedIn( state );
 
@@ -230,7 +227,7 @@ function buildLoginParameters( context, state ) {
 	const siteFragment = site || blog || blog_id || getSiteFragment( context.path );
 
 	const loginParameters = {
-		redirectTo: context.path,
+		redirectTo: stripChatGPTSettingsCallback( context.path ),
 		site: siteFragment,
 	};
 
@@ -285,7 +282,7 @@ export async function redirectLoggedOut( context, next ) {
 	}
 
 	if ( ! isUserLoggedIn( state ) && isWooCommerceQrLoginContext( context ) ) {
-		window.location = getWooMobileLoginFallbackUrl( context );
+		browserLocation.assign( getWooMobileLoginFallbackUrl( context ) );
 		return;
 	}
 
@@ -351,7 +348,7 @@ export async function redirectLoggedOut( context, next ) {
 	}
 
 	// force full page reload to avoid SSR hydration issues.
-	window.location = login( buildLoginParameters( context, state ) );
+	browserLocation.assign( login( buildLoginParameters( context, state ) ) );
 	return;
 }
 
@@ -370,37 +367,6 @@ export function redirectLoggedOutToSignup( context, next ) {
 	}
 
 	return page.redirect( createAccountUrl( { redirectTo: context.path, ref: 'reader-lp' } ) );
-}
-
-/**
- * Middleware to redirect users coming from My Jetpack when necessary
- * @see pbNhbs-ag3-p2
- * @param   {Object}   context Context object
- * @param   {Function} next    Calls next middleware
- * @returns {void}
- */
-export function redirectMyJetpack( context, next ) {
-	const state = context.store.getState();
-	const productSlug = getProductSlugFromContext( context );
-	// Strip the slug's quantity suffix, for upgradable quantity based products.
-	const product = productSlug.replace( /:-q-\d+/, '' );
-	const isJetpackProduct = isJetpackPlanSlug( product ) || isJetpackProductSlug( product );
-
-	if ( isJetpackProduct && ! isUserLoggedIn( state ) && isContextSourceMyJetpack( context ) ) {
-		// Redirect to the siteless checkout page
-		const redirectUrl = addQueryArgs(
-			{
-				connect_after_checkout: true,
-				from_site_slug: context.query.site,
-				admin_url: context.query.redirect_to.split( '?' )[ 0 ],
-			},
-			context.path.replace( /checkout\/[^?/]+\//, 'checkout/jetpack/' )
-		);
-		page( redirectUrl );
-		return;
-	}
-
-	next();
 }
 
 /**
@@ -552,12 +518,10 @@ export const notFound = ( context, next ) => {
 };
 
 /**
- * Middleware to set the selected site ID based on the `origin_site_id` query parameter.
+ * Middleware to remove the `origin_site_id` query parameter.
  */
 export const setSelectedSiteIdByOrigin = ( context, next ) => {
-	const originSiteId = ( context.query.origin_site_id ?? '' ).trim();
-	if ( originSiteId ) {
-		context.store.dispatch( setSelectedSiteId( originSiteId ) );
+	if ( context.query.origin_site_id !== undefined ) {
 		context.page.replace( removeQueryArgs( context.canonicalPath, 'origin_site_id' ) );
 	}
 	next();
@@ -584,22 +548,15 @@ export const redirectIfDuplicatedView = ( wpAdminPath ) => async ( context, next
 };
 
 /**
- * Middleware to redirect a user to the multi-site dashboard if the value of
- * `hosting-dashboard-opt-in` is configured to `forced-opt-in`, or if the
- * optional `shouldForceRedirect` predicate returns `true`. The predicate lets
- * callers redirect users who are not in the dashboard rollout when a page can
- * no longer be safely served by the classic UI (e.g. behind a feature flag).
+ * Middleware that sends the user to a page of the multi-site dashboard, keeping the query
+ * string. Used for classic URLs whose screens now only live in the dashboard, so that old
+ * links keep working.
+ * @param {string|Function} path The dashboard path, or a function of the route params and query that returns it.
+ * @param {string} stat The `dashboard-redirect` stat to bump.
  */
-export const maybeRedirectToMultiSiteDashboard =
-	( path, shouldForceRedirect ) => ( context, next ) => {
-		const state = context.store.getState();
-		const isForcedOptIn = hasDashboardForcedOptIn( state );
-		if ( isForcedOptIn || shouldForceRedirect?.( context ) ) {
-			const redirectUrl = typeof path === 'function' ? path( context.params, context.query ) : path;
-			bumpStat( 'dashboard-redirect', isForcedOptIn ? 'forced-opt-in' : 'feature-flag' );
-			window.location.replace( dashboardLink( redirectUrl ?? context.path ) );
-			return;
-		}
+export const redirectToMultiSiteDashboard = ( path, stat ) => ( context ) => {
+	const dashboardPath = typeof path === 'function' ? path( context.params, context.query ) : path;
 
-		next();
-	};
+	bumpStat( 'dashboard-redirect', stat );
+	browserLocation.replace( dashboardLink( addQueryArgs( dashboardPath, context.query ) ) );
+};

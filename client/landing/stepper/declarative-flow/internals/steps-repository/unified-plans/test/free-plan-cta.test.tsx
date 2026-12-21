@@ -1,39 +1,37 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { DOMAIN_FLOW, LAUNCH_SITE_FLOW, ONBOARDING_FLOW } from '@automattic/onboarding';
-import { screen, waitFor } from '@testing-library/react';
+import { screen } from '@testing-library/react';
+import { vi } from 'vitest';
 import { renderStep } from '../../test/helpers';
 import UnifiedPlansStep, { type UnifiedPlansStepProps } from '../unified-plans-step';
 
 let mockPlansFeaturesMainProps: Record< string, unknown > = {};
 
-jest.mock( 'calypso/my-sites/plans-features-main', () => ( {
+vi.mock( 'calypso/my-sites/plans-features-main', () => ( {
 	__esModule: true,
 	default: ( props: Record< string, unknown > ) => {
 		mockPlansFeaturesMainProps = props;
 		return null;
 	},
 } ) );
-jest.mock(
-	'calypso/signup/step-wrapper',
-	() =>
-		( { stepContent }: { stepContent: React.ReactNode } ) =>
-			stepContent
+vi.mock( 'calypso/signup/step-wrapper', () => ( {
+	default: ( { stepContent }: { stepContent: React.ReactNode } ) => stepContent,
+} ) );
+vi.mock( 'calypso/components/marketing-message', () => ( { default: () => null } ) );
+vi.mock( 'calypso/lib/wp', () =>
+	( ( m ) => ( { ...m, default: m } ) )( { req: { post: () => {} } } )
 );
-jest.mock( 'calypso/components/marketing-message', () => () => null );
-jest.mock( 'calypso/lib/wp', () => ( { req: { post: () => {} } } ) );
 
 const noop = () => {};
 
 const renderV2Step = ( {
 	flowName,
 	paidDomainName,
-	useStepContainerV2 = true,
 }: {
 	flowName: string;
 	paidDomainName?: string;
-	useStepContainerV2?: boolean;
 } ) => {
 	const props = {
 		flowName,
@@ -45,7 +43,7 @@ const renderV2Step = ( {
 			domainItem: paidDomainName ? { meta: paidDomainName } : undefined,
 		},
 		deemphasizeFreePlan: true,
-		useStepContainerV2,
+		useStepContainerV2: true,
 		wrapperProps: { goBack: noop },
 	} as unknown as UnifiedPlansStepProps;
 
@@ -63,7 +61,6 @@ describe( 'UnifiedPlansStep free plan CTA', () => {
 
 			expect( screen.getByText( /start with a free plan/i ) ).toBeVisible();
 			expect( mockPlansFeaturesMainProps.renderFreePlanCtaInStepContainerV2 ).toBe( false );
-			expect( mockPlansFeaturesMainProps.isInStepContainerV2 ).toBe( true );
 		} );
 
 		it( 'hands the free plan CTA to the plans grid with a paid domain', () => {
@@ -71,12 +68,6 @@ describe( 'UnifiedPlansStep free plan CTA', () => {
 
 			expect( screen.queryByText( /start with a free plan/i ) ).not.toBeInTheDocument();
 			expect( mockPlansFeaturesMainProps.renderFreePlanCtaInStepContainerV2 ).toBe( true );
-		} );
-
-		it( 'tells the plans grid that legacy /start/launch-site is not in StepContainerV2', async () => {
-			renderV2Step( { flowName: LAUNCH_SITE_FLOW, useStepContainerV2: false } );
-
-			await waitFor( () => expect( mockPlansFeaturesMainProps.isInStepContainerV2 ).toBe( false ) );
 		} );
 	} );
 

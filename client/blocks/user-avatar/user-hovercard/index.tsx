@@ -7,6 +7,8 @@ import { createInterpolateElement } from '@wordpress/element';
 import { useTranslate } from 'i18n-calypso';
 import { useEffect, type JSX } from 'react';
 import UserAvatarDefaultIcon from 'calypso/reader/components/icons/user-avatar-default-icon';
+import { useDispatch } from 'calypso/state';
+import { recordReaderTracksEvent } from 'calypso/state/reader/analytics/actions';
 import { UserAvatarInfo } from '..';
 import PrimaryBlogCard from './primary-blog-card';
 import { useGravatarProfileV3Query } from './queries/use-gravatar-profile-v3-query';
@@ -20,7 +22,12 @@ interface UserHovercardProps {
 
 export default function UserHovercard( props: UserHovercardProps ): JSX.Element | null {
 	const translate = useTranslate();
+	const dispatch = useDispatch();
 	const { user: userProp, onUserLoaded } = props;
+
+	useEffect( () => {
+		dispatch( recordReaderTracksEvent( 'calypso_reader_user_hovercard_opened' ) );
+	}, [ dispatch ] );
 	const wpcomIdOrLogin = userProp.wpcom_id || userProp.wpcom_login;
 	const classNames = 'user-hovercard ignore-click';
 	const displayName = translate( 'User Profile: %s', {

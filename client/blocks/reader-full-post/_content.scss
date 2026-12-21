@@ -19,6 +19,7 @@
 // Import styles for the Jetpack Podcast Episode block. The block's own
 // stylesheet is not loaded in the Reader, so its styles are ported here.
 @import "podcast-episode";
+@import "rating-star";
 
 .reader-full-post__story-content {
 	@extend %rendered-block-content;
@@ -56,7 +57,7 @@
 }
 
 // gizmodo fixes
-.reader-full-post.feed-10080096 {
+:is(.reader-full-post, .stream-post__content).feed-10080096 {
 	.align--bleed {
 		display: none;
 	}
@@ -101,34 +102,34 @@
 	.image-wrapper img {
 		border-radius: $radius-large;
 		display: inherit;
-		border: 1px solid $studio-gray-5;
+		border: 1px solid var( --color-border-subtle );
 	}
 }
 
-.reader-full-post .embed-youtube,
-.reader-full-post .embed-vimeo {
-	display: block;
-	margin-bottom: 25px;
-	position: relative;
-	padding: 25px 0 56.25%;
-	// We currently have to use !important here to override the inline style on the Youtube embed
-	// - see https://github.com/Automattic/wp-calypso/issues/9615
-	text-align: initial !important;
+:is(.reader-full-post, .stream-post__content) {
+	.embed-youtube,
+	.embed-vimeo {
+		display: block;
+		margin-bottom: 25px;
+		position: relative;
+		padding: 25px 0 56.25%;
+		// We currently have to use !important here to override the inline style on the Youtube embed
+		// - see https://github.com/Automattic/wp-calypso/issues/9615
+		text-align: initial !important;
 
-	iframe {
-		height: 100%;
-		position: absolute;
-		top: 0;
-		width: 100%;
+		iframe {
+			height: 100%;
+			position: absolute;
+			top: 0;
+			width: 100%;
+		}
 	}
-}
 
-.reader-full-post .embed-vimeo {
-	margin-bottom: 0;
-}
+	.embed-vimeo {
+		margin-bottom: 0;
+	}
 
-.reader-full-post .is-type-wp-embed {
-	iframe {
+	.is-type-wp-embed iframe {
 		width: 100%;
 	}
 }
@@ -473,7 +474,7 @@
 		display: flex;
 
 		img {
-			border: 2px solid #fff;
+			border: 2px solid var( --color-surface );
 			border-radius: 50%;
 			height: 24px;
 			width: 24px;
@@ -526,11 +527,11 @@
 			position: absolute;
 			width: 24px;
 			top: 1px;
+		}
+	}
 
 	.jetpack-blogging-prompt__text {
 		font-size: $font-title-medium;
 		margin-bottom: 24px;
-	}
-		}
 	}
 }

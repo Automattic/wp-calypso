@@ -1,13 +1,16 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { useDispatch } from 'react-redux';
+import { vi } from 'vitest';
 import { updateBackupRetention } from 'calypso/state/rewind/retention/actions';
 import getBackupCurrentSiteSize from 'calypso/state/rewind/selectors/get-backup-current-site-size';
 import getBackupRetentionDays from 'calypso/state/rewind/selectors/get-backup-retention-days';
 import getRewindBytesAvailable from 'calypso/state/rewind/selectors/get-rewind-bytes-available';
 import BackupRetentionManagement from '../index';
+import { consumePendingRetention, setPendingRetention } from '../pending-retention';
 
 const GB_IN_BYTES = 2 ** 30;
 const EXAMPLE_SITE_SLUG = 'mysite.example';
@@ -20,68 +23,76 @@ const EXAMPLE_ADDON_STORAGE_INFO = {
 };
 
 // Mock dependencies
-jest.mock( 'react-redux', () => ( {
-	...jest.requireActual( 'react-redux' ),
-	useSelector: jest.fn( ( func ) => func() ),
-	useDispatch: () => jest.fn(),
+vi.mock( 'react-redux', async () => ( {
+	...( await vi.importActual( 'react-redux' ) ),
+	useSelector: vi.fn( ( func ) => func() ),
+	useDispatch: () => vi.fn(),
 } ) );
 
-jest.mock( 'i18n-calypso', () => ( {
-	...jest.requireActual( 'i18n-calypso' ),
-	useTranslate: jest.fn( () => ( text ) => text ),
+vi.mock( 'i18n-calypso', async () => ( {
+	...( await vi.importActual( 'i18n-calypso' ) ),
+	useTranslate: vi.fn( () => ( text ) => text ),
 } ) );
 
-jest.mock( 'calypso/components/data/query-site-products', () => () => 'query-site-products' );
-jest.mock( 'calypso/state/ui/selectors', () => ( {
-	getSelectedSiteId: jest.fn().mockImplementation( () => EXAMPLE_SITE_ID ),
+vi.mock( 'calypso/components/data/query-site-products', () => ( {
+	default: () => 'query-site-products',
+} ) );
+// A hash URL, as jsdom doesn't implement other navigations.
+vi.mock( 'calypso/my-sites/plans/jetpack-plans/get-purchase-url-callback', () => ( {
+	buildCheckoutURL: () => '#checkout',
 } ) );
 
-jest.mock( 'calypso/state/rewind/selectors/is-requesting-rewind-policies', () =>
-	jest.fn().mockImplementation( () => false )
-);
-
-jest.mock( 'calypso/state/rewind/selectors/is-requesting-rewind-size', () =>
-	jest.fn().mockImplementation( () => false )
-);
-
-jest.mock( 'calypso/state/rewind/selectors/get-activity-log-visible-days', () =>
-	jest.fn().mockImplementation( () => 30 )
-);
-
-jest.mock( 'calypso/state/rewind/selectors/get-backup-retention-days', () =>
-	jest.fn().mockImplementation( () => 30 )
-);
-
-jest.mock( 'calypso/state/rewind/selectors/get-rewind-bytes-available', () =>
-	jest.fn().mockImplementation( () => 10 * GB_IN_BYTES )
-);
-
-jest.mock( 'calypso/state/rewind/selectors/get-backup-retention-update-status', () =>
-	jest.fn().mockImplementation( () => 'unsubmitted' )
-);
-
-jest.mock( 'react-redux', () => ( {
-	...jest.requireActual( 'react-redux' ),
-	useSelector: jest.fn().mockImplementation( ( selector ) => selector() ),
-	useDispatch: jest.fn().mockImplementation( () => () => {} ),
+vi.mock( 'calypso/state/ui/selectors', () => ( {
+	getSelectedSiteId: vi.fn().mockImplementation( () => EXAMPLE_SITE_ID ),
 } ) );
 
-jest.mock( 'calypso/state/rewind/selectors/get-backup-current-site-size', () =>
-	jest.fn().mockImplementation( () => GB_IN_BYTES )
-);
+vi.mock( 'calypso/state/rewind/selectors/is-requesting-rewind-policies', () => ( {
+	default: vi.fn().mockImplementation( () => false ),
+} ) );
 
-jest.mock( 'calypso/state/sites/selectors/get-site-slug', () =>
-	jest.fn().mockImplementation( () => EXAMPLE_SITE_SLUG )
-);
+vi.mock( 'calypso/state/rewind/selectors/is-requesting-rewind-size', () => ( {
+	default: vi.fn().mockImplementation( () => false ),
+} ) );
 
-jest.mock( 'calypso/components/backup-storage-space/usage-warning/use-upsell-slug', () =>
-	jest.fn().mockImplementation( () => EXAMPLE_ADDON_STORAGE_INFO )
-);
+vi.mock( 'calypso/state/rewind/selectors/get-activity-log-visible-days', () => ( {
+	default: vi.fn().mockImplementation( () => 30 ),
+} ) );
+
+vi.mock( 'calypso/state/rewind/selectors/get-backup-retention-days', () => ( {
+	default: vi.fn().mockImplementation( () => 30 ),
+} ) );
+
+vi.mock( 'calypso/state/rewind/selectors/get-rewind-bytes-available', () => ( {
+	default: vi.fn().mockImplementation( () => 10 * GB_IN_BYTES ),
+} ) );
+
+vi.mock( 'calypso/state/rewind/selectors/get-backup-retention-update-status', () => ( {
+	default: vi.fn().mockImplementation( () => 'unsubmitted' ),
+} ) );
+
+vi.mock( 'react-redux', async () => ( {
+	...( await vi.importActual( 'react-redux' ) ),
+	useSelector: vi.fn().mockImplementation( ( selector ) => selector() ),
+	useDispatch: vi.fn().mockImplementation( () => () => {} ),
+} ) );
+
+vi.mock( 'calypso/state/rewind/selectors/get-backup-current-site-size', () => ( {
+	default: vi.fn().mockImplementation( () => GB_IN_BYTES ),
+} ) );
+
+vi.mock( 'calypso/state/sites/selectors/get-site-slug', () => ( {
+	default: vi.fn().mockImplementation( () => EXAMPLE_SITE_SLUG ),
+} ) );
+
+vi.mock( 'calypso/components/backup-storage-space/usage-warning/use-upsell-slug', () => ( {
+	default: vi.fn().mockImplementation( () => EXAMPLE_ADDON_STORAGE_INFO ),
+} ) );
 
 describe( 'BackupRetentionManagement', () => {
 	describe( 'purchase and update flow', () => {
 		beforeEach( () => {
-			jest.clearAllMocks();
+			vi.clearAllMocks();
+			window.sessionStorage.clear();
 		} );
 
 		test( 'should not update automatically when storagePurchased prop is not passed', () => {
@@ -89,7 +100,7 @@ describe( 'BackupRetentionManagement', () => {
 			const retentionOptionName = /7 days/;
 
 			// Mock dispatch
-			const mockedDispatch = jest.fn();
+			const mockedDispatch = vi.fn();
 			useDispatch.mockReturnValue( mockedDispatch );
 
 			// Render component
@@ -109,7 +120,7 @@ describe( 'BackupRetentionManagement', () => {
 			const retentionOptionName = /7 days/;
 
 			// Mock dispatch
-			const mockedDispatch = jest.fn();
+			const mockedDispatch = vi.fn();
 			useDispatch.mockReturnValue( mockedDispatch );
 
 			// Render component
@@ -133,6 +144,8 @@ describe( 'BackupRetentionManagement', () => {
 			const retentionSelected = 30;
 			const retentionOptionName = /30 days/;
 
+			setPendingRetention( EXAMPLE_SITE_ID, retentionSelected );
+
 			// Set current plan to 7 days, so it differ from the retention selected
 			getBackupRetentionDays.mockReturnValue( 7 );
 
@@ -143,7 +156,7 @@ describe( 'BackupRetentionManagement', () => {
 			getBackupCurrentSiteSize.mockReturnValue( GB_IN_BYTES );
 
 			// Mock dispatch
-			const mockedDispatch = jest.fn();
+			const mockedDispatch = vi.fn();
 			useDispatch.mockReturnValue( mockedDispatch );
 
 			// Render component
@@ -160,15 +173,71 @@ describe( 'BackupRetentionManagement', () => {
 			);
 		} );
 
+		test.each( [
+			[ 'no checkout was started', null, 7, 30 ],
+			[ 'the checkout was for another site', [ 456, 30 ], 7, 30 ],
+			[ 'the checkout was for another retention', [ EXAMPLE_SITE_ID, 120 ], 7, 30 ],
+			[ 'the retention is lower than the current one', [ EXAMPLE_SITE_ID, 7 ], 30, 7 ],
+		] )( 'should only preselect the retention when %s', ( _, pending, current, requested ) => {
+			if ( pending ) {
+				setPendingRetention( ...pending );
+			}
+			getBackupRetentionDays.mockReturnValue( current );
+			getRewindBytesAvailable.mockReturnValue( 1000 * GB_IN_BYTES );
+			getBackupCurrentSiteSize.mockReturnValue( GB_IN_BYTES );
+
+			const mockedDispatch = vi.fn();
+			useDispatch.mockReturnValue( mockedDispatch );
+
+			render( <BackupRetentionManagement defaultRetention={ requested } storagePurchased /> );
+
+			expect(
+				screen.getByRole( 'radio', { name: new RegExp( `${ requested } days` ) } )
+			).toBeChecked();
+			expect( mockedDispatch ).not.toHaveBeenCalledWith(
+				updateBackupRetention( EXAMPLE_SITE_ID, requested )
+			);
+		} );
+
+		test( 'should remember the chosen retention when going to checkout', async () => {
+			getBackupRetentionDays.mockReturnValue( 7 );
+			getRewindBytesAvailable.mockReturnValue( 10 * GB_IN_BYTES );
+			useDispatch.mockReturnValue( vi.fn() );
+
+			render( <BackupRetentionManagement defaultRetention={ 120 } /> );
+			await userEvent.click( screen.getByRole( 'button', { name: 'Purchase and update' } ) );
+
+			expect( consumePendingRetention( EXAMPLE_SITE_ID, 120 ) ).toBe( true );
+		} );
+
+		test( 'should update automatically only once per checkout', () => {
+			setPendingRetention( EXAMPLE_SITE_ID, 30 );
+			getBackupRetentionDays.mockReturnValue( 7 );
+			getRewindBytesAvailable.mockReturnValue( 100 * GB_IN_BYTES );
+
+			const mockedDispatch = vi.fn();
+			useDispatch.mockReturnValue( mockedDispatch );
+
+			const element = <BackupRetentionManagement defaultRetention={ 30 } storagePurchased />;
+			render( element ).unmount();
+			render( element );
+
+			const update = updateBackupRetention( EXAMPLE_SITE_ID, 30 );
+			const updates = mockedDispatch.mock.calls.filter( ( [ { type } ] ) => type === update.type );
+			expect( updates ).toEqual( [ [ update ] ] );
+		} );
+
 		test( 'should not update automatically when storagePurchased is true and retention passed is current plan', () => {
 			const retentionSelected = 30;
 			const retentionOptionName = /30 days/;
+
+			setPendingRetention( EXAMPLE_SITE_ID, retentionSelected );
 
 			// Set current plan to 30 days, so it is the same from the retention selected
 			getBackupRetentionDays.mockReturnValue( 30 );
 
 			// Mock dispatch
-			const mockedDispatch = jest.fn();
+			const mockedDispatch = vi.fn();
 			useDispatch.mockReturnValue( mockedDispatch );
 
 			// Render component
@@ -193,6 +262,8 @@ describe( 'BackupRetentionManagement', () => {
 			const retentionSelected = 30;
 			const retentionOptionName = /30 days/;
 
+			setPendingRetention( EXAMPLE_SITE_ID, retentionSelected );
+
 			// Set current plan to 7 days, so it is different from the retention selected
 			getBackupRetentionDays.mockReturnValue( 7 );
 
@@ -203,7 +274,7 @@ describe( 'BackupRetentionManagement', () => {
 			getBackupCurrentSiteSize.mockReturnValue( GB_IN_BYTES );
 
 			// Mock dispatch
-			const mockedDispatch = jest.fn();
+			const mockedDispatch = vi.fn();
 			useDispatch.mockReturnValue( mockedDispatch );
 
 			// Render component

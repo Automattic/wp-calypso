@@ -176,6 +176,10 @@ export function isExpiredWithNoAutoRenewAttemptsLeft( purchase: Purchase ): bool
 	return isExpiredAndInGracePeriod( purchase ) && purchase.is_past_last_auto_renew_attempt_date;
 }
 
+export function isRetryingFailedRenewal( purchase: Purchase ): boolean {
+	return purchase.is_past_first_auto_renew_attempt_date && mightStillAutoRenew( purchase );
+}
+
 export function isIncludedWithPlan( purchase: Purchase ) {
 	return 'included' === purchase.expiry_status;
 }
@@ -371,6 +375,31 @@ export function isStudioCodeHoldingSitePurchase( purchase: Purchase ): boolean {
 	return purchase.is_attached_to_holding_site && purchase.product_type === 'studio_code';
 }
 
+export function isGiftedPlanPurchase( purchase: Purchase ): boolean {
+	return (
+		purchase.is_attached_to_holding_site &&
+		isDotcomPlan( purchase ) &&
+		! isA4ABillingDragonPurchase( purchase )
+	);
+}
+
+export function isReceivedGiftPurchase(
+	purchase: Purchase
+): purchase is Purchase & { wpcom_gift_buyer_name: string } {
+	return Boolean( purchase.wpcom_gift_buyer_name );
+}
+
+export function isReceivedGiftStillPrepaid(
+	purchase: Purchase
+): purchase is Purchase & { wpcom_gift_buyer_name: string } {
+	return (
+		isReceivedGiftPurchase( purchase ) &&
+		! purchase.is_rechargeable &&
+		! purchase.is_renewal &&
+		! isExpiredOrRemoved( purchase )
+	);
+}
+
 /**
  * Whether site-scoped endpoints can be called for this purchase's `blog_id`.
  *
@@ -484,10 +513,10 @@ export function getTitleForDisplay( purchase: Purchase, includeProductType = tru
 		purchase.renewal_price_tier_usage_quantity &&
 		purchase.renewal_price_tier_usage_quantity > 1
 	) {
-		/* translators: %(productName)s is the product name "Akismet Pro", %(requests)d is a number of requests/month */
-		return sprintf( __( '%(productName)s (%(requests)d requests/month)' ), {
+		/* translators: %(productName)s is the product name "Akismet Pro", %(requests)s is a formatted number of requests/month */
+		return sprintf( __( '%(productName)s (%(requests)s requests/month)' ), {
 			productName: purchase.product_name.replace( /\s*\(.*$/, '' ).trim(),
-			requests: 500 * purchase.renewal_price_tier_usage_quantity,
+			requests: formatNumber( 500 * purchase.renewal_price_tier_usage_quantity ),
 		} );
 	}
 
@@ -504,7 +533,19 @@ export function getTitleForDisplay( purchase: Purchase, includeProductType = tru
 	return purchase.product_name;
 }
 
+export function getGiftTitleForDisplay( purchase: Purchase, recipientName?: string ): string {
+	const productName = getTitleForDisplay( purchase, false );
+	return recipientName
+		? // translators: %(productName)s is a plan name like "WordPress.com Premium", %(recipientName)s is the name of the person receiving the gift
+			sprintf( __( 'Gift: %(productName)s for %(recipientName)s' ), { productName, recipientName } )
+		: // translators: %(productName)s is a plan name like "WordPress.com Premium"
+			sprintf( __( 'Gift: %(productName)s' ), { productName } );
+}
+
 export function getTitleForListDisplay( purchase: Purchase, includeProductType = true ): string {
+	if ( isGiftedPlanPurchase( purchase ) ) {
+		return getGiftTitleForDisplay( purchase );
+	}
 	if ( purchase.is_domain_registration && purchase.meta ) {
 		if ( purchase.is_hundred_year_domain ) {
 			// translators: %s is the domain name, e.g. "100-Year Domain Registration: example.com"
@@ -853,6 +894,18 @@ export const getIncludedDomainPurchase = (
 
 export function hasAmountAvailableToRefund( purchase: Purchase ) {
 	return purchase.refund_amount > 0;
+}
+
+/**
+ * Returns the refund for an instant downgrade to `toProductId`, or 0 if
+ * `refund_options` omits that product. Use this instead of
+ * `total_refund_amount`, which is the larger refund for removing the plan.
+ */
+export function getDowngradeRefundAmount( purchase: Purchase, toProductId?: number ): number {
+	return (
+		purchase.refund_options?.find( ( option ) => option.to_product_id === toProductId )
+			?.refund_amount ?? 0
+	);
 }
 
 /**

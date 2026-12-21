@@ -7,18 +7,21 @@ import clsx from 'clsx';
 import { useTranslate } from 'i18n-calypso';
 import React, { ChangeEvent, FormEvent, useState, useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
-import { CAPTURE_URL_RGX } from 'calypso/blocks/import/util';
 import FormFieldset from 'calypso/components/forms/form-fieldset';
 import FormSettingExplanation from 'calypso/components/forms/form-setting-explanation';
 import FormTextInput from 'calypso/components/forms/form-text-input';
-import getValidationMessage from './url-validation-message-helper';
+import { getUrlValidationError, getValidationMessage } from './url-validation-message-helper';
+import WordPressComPageMessage from './wordpress-com-page-message';
 import type { OnInputChange, OnInputEnter } from './types';
+import type { UrlValidationErrorReason } from './url-validation-message-helper';
 import type { FunctionComponent, ReactNode } from 'react';
 
 interface Props {
 	dontHaveSiteAddressLabel?: string;
 	hasError?: boolean;
+	isBusy?: boolean;
 	hideImporterListLink?: boolean;
+	initialUrl?: string;
 	label?: ReactNode;
 	nextLabelText?: string;
 	onDontHaveSiteAddressClick?: ( url?: string ) => void;
@@ -33,11 +36,13 @@ const CaptureInput: FunctionComponent< Props > = ( props ) => {
 		onInputChange,
 		onDontHaveSiteAddressClick,
 		hasError,
+		isBusy,
 		skipInitialChecking,
 		label,
 		placeholder = 'artfulbaker.blog',
 		dontHaveSiteAddressLabel,
 		hideImporterListLink = false,
+		initialUrl,
 		nextLabelText,
 	} = props;
 
@@ -45,7 +50,9 @@ const CaptureInput: FunctionComponent< Props > = ( props ) => {
 	const [ urlValue, setUrlValue ] = useState( '' );
 	const [ isValid, setIsValid ] = useState( false );
 	const [ submitted, setSubmitted ] = useState( false );
-	const [ validationMessage, setValidationMessage ] = useState( '' );
+	const [ validationError, setValidationError ] = useState< UrlValidationErrorReason | null >(
+		null
+	);
 	const lastInvalidValue = useRef< string | undefined >( undefined );
 	const showValidationMsg = hasError || ( submitted && ! isValid );
 	const { search } = useLocation();
@@ -53,31 +60,34 @@ const CaptureInput: FunctionComponent< Props > = ( props ) => {
 	useEffect( () => checkInitSubmissionState(), [] );
 
 	function checkInitSubmissionState() {
-		const urlValue = new URLSearchParams( search ).get( 'from' ) || '';
+		const urlValue = initialUrl ?? new URLSearchParams( search ).get( 'from' ) ?? '';
 		if ( skipInitialChecking ) {
 			setUrlValue( urlValue );
-			if ( urlValue ) {
-				validateUrl( urlValue );
+			if ( urlValue && validateUrl( urlValue ) === 'wordpress_com_page' ) {
+				setSubmitted( true );
 			}
 			return;
 		}
 
 		if ( urlValue ) {
-			const isValid = CAPTURE_URL_RGX.test( urlValue );
-			if ( isValid && ! hasError ) {
+			const error = getUrlValidationError( urlValue );
+			if ( ! error && ! hasError ) {
 				onInputEnter( urlValue );
 				setSubmitted( true );
 			} else {
 				setUrlValue( urlValue );
+				if ( error && validateUrl( urlValue ) === 'wordpress_com_page' ) {
+					setSubmitted( true );
+				}
 			}
 		}
 	}
 
 	function validateUrl( url: string ) {
-		const isValid = CAPTURE_URL_RGX.test( url );
-		setIsValid( isValid );
-		const tempValidationMessage = isValid ? '' : getValidationMessage( url, translate );
-		setValidationMessage( tempValidationMessage );
+		const error = getUrlValidationError( url );
+		setIsValid( ! error );
+		setValidationError( error );
+		return error;
 	}
 
 	function onChange( e: ChangeEvent< HTMLInputElement > ) {
@@ -90,17 +100,30 @@ const CaptureInput: FunctionComponent< Props > = ( props ) => {
 
 	function onFormSubmit( e: FormEvent< HTMLFormElement > ) {
 		e.preventDefault();
+		if ( isBusy ) {
+			return;
+		}
 		if ( isValid ) {
 			onInputEnter( urlValue );
 		}
 		setSubmitted( true );
 
-		if ( ! isValid && urlValue?.length > 4 && urlValue !== lastInvalidValue.current ) {
+		const error = urlValue ? getUrlValidationError( urlValue ) : null;
+		if ( error && urlValue.length > 4 && urlValue !== lastInvalidValue.current ) {
 			lastInvalidValue.current = urlValue;
-			recordTracksEvent( 'calypso_importer_capture_input_invalid', {
-				url: urlValue,
-			} );
+			// Recorded on submit, once per distinct invalid value.
+			recordTracksEvent( 'calypso_importer_capture_input_invalid', { error_code: error } );
 		}
+	}
+
+	function renderValidationMessage() {
+		if ( validationError === 'wordpress_com_page' ) {
+			return <WordPressComPageMessage />;
+		}
+
+		return validationError
+			? getValidationMessage( validationError, translate )
+			: translate( 'Please enter a valid website address. You can copy and paste.' );
 	}
 
 	return (
@@ -118,6 +141,7 @@ const CaptureInput: FunctionComponent< Props > = ( props ) => {
 					autoComplete="off"
 					autoCorrect="off"
 					spellCheck="false"
+					readOnly={ isBusy }
 					value={ urlValue }
 					placeholder={ placeholder }
 					onChange={ onChange }
@@ -127,17 +151,16 @@ const CaptureInput: FunctionComponent< Props > = ( props ) => {
 					<span className={ clsx( { 'is-error': showValidationMsg } ) }>
 						{ showValidationMsg && (
 							<>
-								<Icon icon={ info } size={ 20 } />{ ' ' }
-								{ validationMessage
-									? validationMessage
-									: translate( 'Please enter a valid website address. You can copy and paste.' ) }
+								<Icon icon={ info } size={ 20 } /> { renderValidationMessage() }
 							</>
 						) }
 					</span>
 				</FormSettingExplanation>
 			</FormFieldset>
 
-			<NextButton type="submit">{ nextLabelText ?? translate( 'Continue' ) }</NextButton>
+			<NextButton type="submit" isBusy={ isBusy } aria-disabled={ isBusy }>
+				{ nextLabelText ?? translate( 'Continue' ) }
+			</NextButton>
 
 			<div className="action-buttons__importer-list">
 				{ ! hideImporterListLink &&
@@ -148,7 +171,12 @@ const CaptureInput: FunctionComponent< Props > = ( props ) => {
 						{
 							button: createElement( Button, {
 								borderless: true,
-								onClick: () => onDontHaveSiteAddressClick( isValid ? urlValue : undefined ),
+								'aria-disabled': isBusy,
+								onClick: () => {
+									if ( ! isBusy ) {
+										onDontHaveSiteAddressClick( isValid ? urlValue : undefined );
+									}
+								},
 							} ),
 						}
 					) }

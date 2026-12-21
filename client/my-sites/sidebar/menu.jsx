@@ -40,7 +40,6 @@ export const MySitesSidebarUnifiedMenu = ( menuProps ) => {
 		inlineText,
 		itemId,
 		reassignable,
-		...props
 	} = menuProps;
 	const reduxDispatch = useDispatch();
 	const sectionId = 'SIDEBAR_SECTION_' + slug;
@@ -133,7 +132,7 @@ export const MySitesSidebarUnifiedMenu = ( menuProps ) => {
 		if ( ! isUnifiedSiteSidebarVisible ) {
 			return false;
 		}
-		return item?.parent === 'jetpack' && item?.url?.startsWith( 'https://jetpack.com' );
+		return item?.parent === 'jetpack' && item?.url?.startsWith( 'https://jetpack.com/' );
 	};
 
 	return (
@@ -148,7 +147,6 @@ export const MySitesSidebarUnifiedMenu = ( menuProps ) => {
 				hideExpandableIcon
 				inlineText={ inlineText }
 				href={ link }
-				{ ...props }
 				disableFlyout={ isCustomizing }
 				tabIndex={ isCustomizing ? -1 : undefined }
 				prependContent={
@@ -204,7 +202,18 @@ export const MySitesSidebarUnifiedMenu = ( menuProps ) => {
 					return (
 						<MySitesSidebarUnifiedItem
 							key={ `${ item.title }-${ index }` }
-							{ ...item }
+							badge={ item.badge }
+							count={ item.count }
+							icon={ item.icon }
+							inlineIcon={ item.inlineIcon }
+							slug={ item.slug }
+							title={ item.title }
+							url={ item.url }
+							signal={ item.signal }
+							itemId={ item.itemId }
+							reassignable={ item.reassignable }
+							forceExternalLink={ item.forceExternalLink }
+							forceChevronIcon={ item.forceChevronIcon }
 							selected={ isSelected }
 							trackClickEvent={ trackClickEvent }
 							isSubItem

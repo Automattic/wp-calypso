@@ -9,7 +9,7 @@ export type DomainTransferRequest = {
 
 export async function updateDomainLock( domain: string, enabled: boolean ): Promise< void > {
 	return wpcom.req.post( {
-		path: `/domains/${ domain }/transfer`,
+		path: `/domains/${ encodeURIComponent( domain ) }/transfer`,
 		body: {
 			domainStatus: JSON.stringify( {
 				command: enabled ? 'lock' : 'unlock',
@@ -20,7 +20,7 @@ export async function updateDomainLock( domain: string, enabled: boolean ): Prom
 
 export async function requestTransferCode( domain: string ): Promise< void > {
 	return wpcom.req.post( {
-		path: `/domains/${ domain }/transfer`,
+		path: `/domains/${ encodeURIComponent( domain ) }/transfer`,
 		body: {
 			domainStatus: JSON.stringify( {
 				command: 'only-send-code',
@@ -31,7 +31,7 @@ export async function requestTransferCode( domain: string ): Promise< void > {
 
 export async function saveIpsTag( domain: string, ipsTag: string ): Promise< void > {
 	return wpcom.req.post( {
-		path: `/domains/${ domain }/transfer`,
+		path: `/domains/${ encodeURIComponent( domain ) }/transfer`,
 		body: {
 			domainStatus: JSON.stringify( {
 				command: 'set-ips-tag',
@@ -54,7 +54,7 @@ export async function fetchIpsTagList(): Promise< IpsTag[] > {
 		}
 		return await response.json();
 	} catch ( error ) {
-		throw new Error( errorMessage );
+		throw new Error( errorMessage, { cause: error } );
 	}
 }
 
@@ -63,7 +63,7 @@ export async function fetchDomainTransferRequest(
 	siteId: number
 ): Promise< DomainTransferRequest | null > {
 	return wpcom.req.get( {
-		path: `/sites/${ siteId }/domains/${ domain }/transfer-to-any-user`,
+		path: `/sites/${ siteId }/domains/${ encodeURIComponent( domain ) }/transfer-to-any-user`,
 	} );
 }
 
@@ -73,7 +73,7 @@ export async function updateDomainTransferRequest(
 	email: string
 ): Promise< void > {
 	return wpcom.req.post( {
-		path: `/sites/${ siteId }/domains/${ domain }/transfer-to-any-user`,
+		path: `/sites/${ siteId }/domains/${ encodeURIComponent( domain ) }/transfer-to-any-user`,
 		body: { email },
 	} );
 }
@@ -83,7 +83,7 @@ export async function deleteDomainTransferRequest(
 	siteId: number
 ): Promise< void > {
 	return wpcom.req.post( {
-		path: `/sites/${ siteId }/domains/${ domain }/transfer-to-any-user/delete`,
+		path: `/sites/${ siteId }/domains/${ encodeURIComponent( domain ) }/transfer-to-any-user/delete`,
 	} );
 }
 
@@ -93,7 +93,7 @@ export async function domainTransferToUser(
 	userId: string
 ): Promise< void > {
 	return wpcom.req.post( {
-		path: `/sites/${ siteId }/domains/${ domain }/transfer-to-user/${ userId }`,
+		path: `/sites/${ siteId }/domains/${ encodeURIComponent( domain ) }/transfer-to-user/${ userId }`,
 	} );
 }
 
@@ -103,7 +103,7 @@ export async function transferDomainToSite(
 	targetSiteId: number
 ): Promise< void > {
 	return wpcom.req.post( {
-		path: `/sites/${ siteId }/domains/${ domain }/transfer-to-site/${ targetSiteId }`,
+		path: `/sites/${ siteId }/domains/${ encodeURIComponent( domain ) }/transfer-to-site/${ targetSiteId }`,
 	} );
 }
 

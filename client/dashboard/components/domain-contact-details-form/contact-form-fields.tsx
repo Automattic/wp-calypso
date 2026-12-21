@@ -1,14 +1,11 @@
 import { smsCountryCodesQuery } from '@automattic/api-queries';
+import { useHasEnTranslation } from '@automattic/i18n-utils';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import {
-	CheckboxControl,
-	// eslint-disable-next-line wpcalypso/no-unsafe-wp-apis
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { CheckboxControl, __experimentalText as Text } from '@wordpress/components';
 import { type Field, type DataFormControlProps } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { Link, Stack } from '@wordpress/ui';
 import { useEffect, useState } from 'react';
 import InlineSupportLink from '../inline-support-link';
 import Notice from '../notice';
@@ -139,6 +136,44 @@ function OrganizationNotice() {
 	);
 }
 
+function EmailNotice() {
+	const hasEnTranslation = useHasEnTranslation();
+	const icannLink = (
+		<Link
+			href="https://www.icann.org/resources/pages/contact-verification-2013-05-03-en"
+			openInNewTab
+			rel="noopener noreferrer"
+		>
+			ICANN
+		</Link>
+	);
+	const learnMoreLink = <InlineSupportLink supportContext="update-contact-information-verify" />;
+
+	return (
+		<Notice variant="warning">
+			{ hasEnTranslation(
+				'We’ll send a verification email to this address. If you don’t confirm it, the domain name may be suspended until the address is verified. <learnMoreLink>Learn more</learnMoreLink>'
+			)
+				? createInterpolateElement(
+						__(
+							'We’ll send a verification email to this address. If you don’t confirm it, the domain name may be suspended until the address is verified. <learnMoreLink>Learn more</learnMoreLink>'
+						),
+						{ learnMoreLink }
+					)
+				: createInterpolateElement(
+						sprintf(
+							/* translators: %s: ICANN acronym */
+							__(
+								'<external>%s</external> requires accurate contact information for registrants. This information will be validated after purchase. Failure to validate your contact information will result in domain suspension.'
+							),
+							'ICANN'
+						),
+						{ external: icannLink }
+					) }
+		</Notice>
+	);
+}
+
 export const getContactFormFields = (
 	countryList: CountryListItem[] | undefined,
 	statesList: StatesListItem[] | undefined,
@@ -190,6 +225,14 @@ export const getContactFormFields = (
 			},
 		},
 		{
+			id: 'emailNotice',
+			label: __( 'Email notice' ),
+			// DataForm skips a field without an Edit control, even a read-only one.
+			type: 'text',
+			readOnly: true,
+			render: EmailNotice,
+		},
+		{
 			id: 'phone',
 			label: __( 'Phone' ),
 			type: 'text',
@@ -217,7 +260,7 @@ export const getContactFormFields = (
 			Edit: ( { field, onChange, data, hideLabelFromVision } ) => {
 				const { id, getValue } = field;
 				return (
-					<HStack spacing={ 0 } alignment="start" justify="flex-start">
+					<Stack align="start" justify="flex-start">
 						<CheckboxControl
 							__nextHasNoMarginBottom
 							label=""
@@ -238,7 +281,7 @@ export const getContactFormFields = (
 								) }
 							</Text>
 						) }
-					</HStack>
+					</Stack>
 				);
 			},
 		},

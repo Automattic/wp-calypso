@@ -1,21 +1,28 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { screen } from '@testing-library/react';
 import deepFreeze from 'deep-freeze';
+import { vi } from 'vitest';
 import themes from 'calypso/state/themes/reducer';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import { ThemesList } from '../';
 
 const noop = () => {};
 
-jest.mock( 'calypso/components/theme', () => ( { theme } ) => (
-	<div data-testid={ `theme-${ theme.id }` } />
-) );
+let mockRedesignEligible = false;
+vi.mock( 'calypso/my-sites/site-redesign/design-your-own-card', () => ( {
+	DesignYourOwnCard: () =>
+		mockRedesignEligible ? <a href="/site-redesign/example">Design Your Own</a> : null,
+} ) );
 
-jest.mock( 'react-redux', () => ( {
-	...jest.requireActual( 'react-redux' ),
+vi.mock( 'calypso/components/theme', () => ( {
+	default: ( { theme } ) => <div data-testid={ `theme-${ theme.id }` } />,
+} ) );
+
+vi.mock( 'react-redux', async () => ( {
+	...( await vi.importActual( 'react-redux' ) ),
 	useSelector: () => false,
 } ) );
 
@@ -45,6 +52,27 @@ const defaultProps = deepFreeze( {
 const render = ( el, options ) => renderWithProvider( el, { ...options, reducers: { themes } } );
 
 describe( 'ThemesList', () => {
+	beforeEach( () => {
+		mockRedesignEligible = false;
+	} );
+
+	test( 'offers redesign before the first theme', () => {
+		mockRedesignEligible = true;
+		const { container } = render( <ThemesList { ...defaultProps } /> );
+		expect( container.firstChild.firstChild ).toBe(
+			screen.getByRole( 'link', { name: 'Design Your Own' } )
+		);
+	} );
+
+	test.each( [ { searchTerm: 'blog' }, { tabFilter: 'my-themes' } ] )(
+		'leaves redesign out of filtered views: %o',
+		( props ) => {
+			mockRedesignEligible = true;
+			render( <ThemesList { ...defaultProps } { ...props } /> );
+			expect( screen.queryByRole( 'link', { name: 'Design Your Own' } ) ).toBeNull();
+		}
+	);
+
 	test( 'should render a div with a className of "themes-list"', () => {
 		const { container } = render( <ThemesList { ...defaultProps } /> );
 		expect( container ).toMatchSnapshot();

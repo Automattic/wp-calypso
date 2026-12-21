@@ -88,6 +88,8 @@ export const DEFAULT_CONTEXT_VALUE: DomainSearchContextType = {
 		numberOfDomainsResultsPerPage: 10,
 		showBundleSuggestions: false,
 		showNamePulseSearch: false,
+		showNamePulseTypedExamples: false,
+		hidePremiumSuggestions: false,
 		priceRules: {
 			hidePrice: false,
 			oneTimePrice: false,
@@ -281,6 +283,7 @@ export const useDomainSearchContextValue = ( {
 			setQuery,
 			slots,
 			currentSiteUrl,
+			currentSiteId,
 			filter,
 			setFilter: ( filter ) => {
 				setFilter( filter );

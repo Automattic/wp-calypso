@@ -1,13 +1,15 @@
 import page from '@automattic/calypso-router';
+import { browserLocation } from '@automattic/calypso-url';
 import { isEmpty } from '@automattic/js-utils';
 import clsx from 'clsx';
 import emailValidator from 'email-validator';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component, Fragment } from 'react';
 import { connect } from 'react-redux';
 import AsyncLoad from 'calypso/components/async-load';
 import Notice from 'calypso/components/notice';
+import { getRedirectLoginStartUrl } from 'calypso/components/social-buttons/redirect-login-button';
+import { getRedirectUri } from 'calypso/components/social-buttons/utils';
 import isAkismetRedirect from 'calypso/lib/akismet/is-akismet-redirect';
 import getGravatarOAuth2Flow from 'calypso/lib/get-gravatar-oauth2-flow';
 import { getSignupUrl, pathWithLeadingSlash } from 'calypso/lib/login';
@@ -21,27 +23,28 @@ import {
 import isPassportRedirect from 'calypso/lib/passport/is-passport-redirect';
 import { login } from 'calypso/lib/paths';
 import { isWebAuthnSupported } from 'calypso/lib/webauthn';
+import VerifyLoginCode from 'calypso/login/magic-login/verify-login-code';
 import GravPoweredLoginBlockHeader from 'calypso/login/wp-login/gravatar/grav-powered-login-block-header';
+import { recordTracksEventWithClientId as recordTracksEvent } from 'calypso/state/analytics/actions';
 import { sendEmailLogin } from 'calypso/state/auth/actions';
 import { redirectToLogout } from 'calypso/state/current-user/actions';
 import { getCurrentUser, isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import { wasManualRenewalImmediateLoginAttempted } from 'calypso/state/immediate-login/selectors';
 import { rebootAfterLogin } from 'calypso/state/login/actions';
-import { hideMagicLoginRequestForm } from 'calypso/state/login/magic-login/actions';
 import {
 	getAuthAccountType,
 	getRedirectToOriginal,
+	getRedirectToSanitized,
 	getLastCheckedUsernameOrEmail,
 	getRequestNotice,
 	getRequestError,
 	getTwoFactorNotificationSent,
+	getTwoFactorSupportedAuthTypes,
 	isTwoFactorEnabled,
-	isTwoFactorAuthTypeSupported,
 	getSocialAccountIsLinking,
 	getSocialAccountLinkService,
 } from 'calypso/state/login/selectors';
 import { isPasswordlessAccount } from 'calypso/state/login/utils';
-import { logoutUser } from 'calypso/state/logout/actions';
 import { errorNotice as errorNoticeAction } from 'calypso/state/notices/actions';
 import { getCurrentOAuth2Client } from 'calypso/state/oauth2-clients/ui/selectors';
 import getCurrentQueryArguments from 'calypso/state/selectors/get-current-query-arguments';
@@ -50,15 +53,25 @@ import getInitialQueryArguments from 'calypso/state/selectors/get-initial-query-
 import getIsUserAccountEmailUpdateRedirect from 'calypso/state/selectors/get-is-user-account-email-update-redirect';
 import getIsWCCOM from 'calypso/state/selectors/get-is-wccom';
 import getIsWoo from 'calypso/state/selectors/get-is-woo';
+import getMagicLoginPublicToken from 'calypso/state/selectors/get-magic-login-public-token';
 import getPartnerSlugFromQuery from 'calypso/state/selectors/get-partner-slug-from-query';
 import getWccomFrom from 'calypso/state/selectors/get-wccom-from';
 import isFetchingMagicLoginEmail from 'calypso/state/selectors/is-fetching-magic-login-email';
 import isMagicLoginEmailRequested from 'calypso/state/selectors/is-magic-login-email-requested';
 import isWooJPCFlow from 'calypso/state/selectors/is-woo-jpc-flow';
+import ClaudeConnectReturn from './claude-connect-return';
 import ContinueAsUser from './continue-as-user';
 import ErrorNotice from './error-notice';
 import LoginForm from './login-form';
 import SignupExistingAccountNotice from './signup-existing-account-notice';
+import { getDefaultTwoFactorAuthType } from './two-factor-authentication/get-default-two-factor-auth-type';
+import { getClaudeConnectorFallbackRedirect } from './utils/claude-connector';
+import { isFocusedSocialLinkingService } from './utils/focused-social-linking';
+import {
+	awaitClaudeConnectReturn,
+	getClaudeConnectReturn,
+	isClaudeConnectAwaitingLogin,
+} from './utils/pending-claude-connect';
 import { shouldUseMagicCode } from './utils/should-use-magic-code';
 
 import './style.scss';
@@ -77,47 +90,17 @@ const loadTwoFactorContent = () =>
 	);
 
 class Login extends Component {
-	static propTypes = {
-		disableAutoFocus: PropTypes.bool,
-		isLinking: PropTypes.bool,
-		isJetpack: PropTypes.bool.isRequired,
-		isFromAkismet: PropTypes.bool,
-		isFromPassport: PropTypes.bool,
-		isUserAccountEmailUpdateRedirect: PropTypes.bool,
-		isFromAutomatticForAgenciesPlugin: PropTypes.bool,
-		isManualRenewalImmediateLoginAttempt: PropTypes.bool,
-		lostPasswordLink: PropTypes.node,
-		linkingSocialService: PropTypes.string,
-		oauth2Client: PropTypes.object,
-		rebootAfterLogin: PropTypes.func.isRequired,
-		requestNotice: PropTypes.object,
-		sendEmailLogin: PropTypes.func.isRequired,
-		socialConnect: PropTypes.bool,
-		socialService: PropTypes.string,
-		socialServiceResponse: PropTypes.object,
-		twoFactorAuthType: PropTypes.string,
-		twoFactorEnabled: PropTypes.bool,
-		twoFactorNotificationSent: PropTypes.string,
-		isSecurityKeySupported: PropTypes.bool,
-		userEmail: PropTypes.string,
-		onSocialConnectStart: PropTypes.func,
-		onTwoFactorRequested: PropTypes.func,
-		signupUrl: PropTypes.string,
-		redirectTo: PropTypes.string,
-		loginEmailAddress: PropTypes.string,
-		action: PropTypes.string,
-		isGravPoweredClient: PropTypes.bool,
-		isGravPoweredLoginPage: PropTypes.bool,
-		emailRequested: PropTypes.bool,
-		isSendingEmail: PropTypes.bool,
-		isWooJPC: PropTypes.bool,
-		isWCCOM: PropTypes.bool,
-		isWoo: PropTypes.bool,
-		from: PropTypes.string,
-	};
-
 	state = {
 		isBrowserSupported: isWebAuthnSupported(),
+		// Back from connecting Claude to the account that just logged in. Read once, because the
+		// stored record goes away before this page does.
+		claudeConnectReturn:
+			this.props.socialService === 'claude' && this.props.currentUser
+				? getClaudeConnectReturn()
+				: null,
+		isClaudeConnectPending: false,
+		isNoAccountView: false,
+		isEnteringLoginCode: false,
 	};
 
 	static defaultProps = {
@@ -125,6 +108,12 @@ class Login extends Component {
 	};
 
 	componentDidMount() {
+		if ( isClaudeConnectAwaitingLogin() ) {
+			// After mount, because the server-rendered page can't know.
+			// eslint-disable-next-line react/no-did-mount-set-state
+			this.setState( { isClaudeConnectPending: true } );
+		}
+
 		if ( ! this.props.twoFactorEnabled && this.props.twoFactorAuthType ) {
 			// Disallow access to the 2FA pages unless the user has 2FA enabled
 			page(
@@ -155,12 +144,14 @@ class Login extends Component {
 			window.scrollTo( 0, 0 );
 		}
 
+		// The focused account link screen sends its own code, and a link would leave the app.
 		if (
 			! prevProps.accountType &&
 			! this.props.requestError?.code &&
-			isPasswordlessAccount( this.props.accountType )
+			isPasswordlessAccount( this.props.accountType ) &&
+			! this.props.isFocusedSocialLinking
 		) {
-			this.props.sendEmailLogin();
+			this.sendPasswordlessLogin();
 		}
 
 		if (
@@ -173,9 +164,18 @@ class Login extends Component {
 			} );
 		}
 
-		// Passwordless email link sent.
-		if ( prevProps.isSendingEmail && this.props.emailRequested ) {
-			this.handleTwoFactorRequested( 'link' );
+		// Passwordless email link sent. The focused account link screen enters its code in place.
+		if (
+			prevProps.isSendingEmail &&
+			this.props.emailRequested &&
+			! this.props.isFocusedSocialLinking
+		) {
+			if ( this.state.isClaudeConnectPending ) {
+				// eslint-disable-next-line react/no-did-update-set-state
+				this.setState( { isEnteringLoginCode: true } );
+			} else {
+				this.handleTwoFactorRequested( 'link' );
+			}
 		}
 
 		const usernameOnlyRequired = this.props.currentQuery?.username_only === 'true';
@@ -208,6 +208,50 @@ class Login extends Component {
 			page( magicLoginUrl );
 		}
 	}
+
+	// A link opens in another tab, which doesn't know that Claude should be connected, so that login
+	// gets a code to enter here.
+	sendPasswordlessLogin = () => {
+		if ( this.state.isClaudeConnectPending ) {
+			this.sendLoginCode();
+		} else {
+			this.props.sendEmailLogin( {} );
+		}
+	};
+
+	sendLoginCode = ( { isResend = false } = {} ) => {
+		this.props.recordTracksEvent( 'calypso_login_social_link_send_code', {
+			social_account_type: 'claude',
+			origin: 'login-form',
+			is_resend: isResend,
+		} );
+		this.props.sendEmailLogin( { tokenType: 'code' } );
+	};
+
+	handleLoginCodeVerified = () => {
+		this.props.recordTracksEvent( 'calypso_login_social_link_code_success', {
+			social_account_type: 'claude',
+			origin: 'login-form',
+		} );
+		this.handleValidLogin();
+	};
+
+	// A fresh login page, which still knows that Claude should be connected.
+	handleUseDifferentAccount = ( event ) => {
+		event?.preventDefault?.();
+		this.props.recordTracksEvent( 'calypso_login_social_link_use_different_account', {
+			social_account_type: 'claude',
+			origin: 'login-form',
+		} );
+		browserLocation.assign(
+			login( {
+				locale: this.props.locale,
+				redirectTo: this.props.redirectTo || undefined,
+			} )
+		);
+	};
+
+	handleNoAccountFound = () => this.setState( { isNoAccountView: true } );
 
 	sendMagicLoginLink = ( options = {} ) => {
 		this.props.sendEmailLogin( options );
@@ -248,7 +292,6 @@ class Login extends Component {
 			page(
 				login( {
 					isJetpack: this.props.isJetpack,
-					// If no notification is sent, the user is using the authenticator for 2FA by default
 					twoFactorAuthType: authType,
 					locale: this.props.locale,
 					// Pass oauth2 and redirectTo query params so that we can get the correct signup url for the user
@@ -260,7 +303,6 @@ class Login extends Component {
 			page(
 				login( {
 					isJetpack: this.props.isJetpack,
-					// If no notification is sent, the user is using the authenticator for 2FA by default
 					twoFactorAuthType: authType,
 					locale: this.props.locale,
 					from: this.props.currentQuery?.from,
@@ -279,17 +321,13 @@ class Login extends Component {
 
 	handleValidLogin = () => {
 		if ( this.props.twoFactorEnabled ) {
-			let defaultAuthType;
-			if (
-				this.state.isBrowserSupported &&
-				this.props.isSecurityKeySupported &&
-				this.props.twoFactorNotificationSent !== 'push'
-			) {
-				defaultAuthType = 'webauthn';
-			} else {
-				defaultAuthType = this.props.twoFactorNotificationSent.replace( 'none', 'authenticator' );
-			}
-			this.handleTwoFactorRequested( defaultAuthType );
+			this.handleTwoFactorRequested(
+				getDefaultTwoFactorAuthType( {
+					supportedAuthTypes: this.props.twoFactorSupportedAuthTypes,
+					notificationSent: this.props.twoFactorNotificationSent,
+					isWebAuthnSupportedByBrowser: this.state.isBrowserSupported,
+				} )
+			);
 		} else if ( this.props.isLinking ) {
 			this.handleSocialConnectStart();
 		} else {
@@ -310,9 +348,21 @@ class Login extends Component {
 	};
 
 	rebootAfterLogin = () => {
-		this.props.rebootAfterLogin( {
-			social_service_connected: this.props.socialConnect,
-		} );
+		let nextUrl;
+
+		if ( isClaudeConnectAwaitingLogin() ) {
+			awaitClaudeConnectReturn(
+				getClaudeConnectorFallbackRedirect( this.props.redirectToSanitized, 'claude' )
+			);
+			nextUrl = this.props.claudeStartUrl;
+		}
+
+		this.props.rebootAfterLogin(
+			{
+				social_service_connected: this.props.socialConnect,
+			},
+			nextUrl
+		);
 	};
 
 	getSignupLinkComponent = () => {
@@ -377,12 +427,17 @@ class Login extends Component {
 		);
 	}
 
+	isTwoFactorStep() {
+		const { twoFactorAuthType, twoFactorEnabled } = this.props;
+
+		return Boolean( twoFactorEnabled && twoFactorAuthType );
+	}
+
 	renderContent() {
 		const {
 			domain,
 			isJetpack,
 			twoFactorAuthType,
-			twoFactorEnabled,
 			twoFactorNotificationSent,
 			socialConnect,
 			socialService,
@@ -393,6 +448,7 @@ class Login extends Component {
 			handleUsernameChange,
 			signupUrl,
 			lostPasswordLink,
+			isSocialAboveForm,
 			isWCCOM,
 			isBlazePro,
 			translate,
@@ -433,7 +489,7 @@ class Login extends Component {
 			);
 		}
 
-		if ( twoFactorEnabled && twoFactorAuthType ) {
+		if ( this.isTwoFactorStep() ) {
 			return (
 				<Fragment>
 					<AsyncLoad
@@ -479,6 +535,32 @@ class Login extends Component {
 			);
 		}
 
+		if ( this.state.claudeConnectReturn ) {
+			return (
+				<ClaudeConnectReturn
+					code={ currentQuery?.code }
+					state={ currentQuery?.state }
+					redirectTo={ this.state.claudeConnectReturn.redirectTo }
+					startUrl={ this.props.claudeStartUrl }
+				/>
+			);
+		}
+
+		if ( this.state.isEnteringLoginCode && this.props.magicLoginPublicToken ) {
+			return (
+				<div className="login__social-link-confirm is-code-step">
+					<VerifyLoginCode
+						publicToken={ this.props.magicLoginPublicToken }
+						usernameOrEmail={ this.props.usernameOrEmail }
+						isNewAccount={ false }
+						onResendEmail={ () => this.sendLoginCode( { isResend: true } ) }
+						onAuthenticated={ this.handleLoginCodeVerified }
+						onUseDifferentAccount={ this.handleUseDifferentAccount }
+					/>
+				</div>
+			);
+		}
+
 		if ( this.showContinueAsUser() ) {
 			if ( isWCCOM || isBlazePro ) {
 				return (
@@ -516,12 +598,18 @@ class Login extends Component {
 				handleUsernameChange={ handleUsernameChange }
 				signupUrl={ signupUrl }
 				lostPasswordLink={ lostPasswordLink }
-				sendMagicLoginLink={ this.sendMagicLoginLink }
+				isSocialAboveForm={ isSocialAboveForm }
+				sendMagicLoginLink={
+					this.state.isClaudeConnectPending ? this.sendPasswordlessLogin : this.sendMagicLoginLink
+				}
 				isFromAkismet={ this.props.isFromAkismet }
 				isFromPassport={ this.props.isFromPassport }
 				isUserAccountEmailUpdateRedirect={ isUserAccountEmailUpdateRedirect }
 				isSendingEmail={ this.props.isSendingEmail }
 				isSocialFirst={ isSocialFirst } // TODO just not gravatar
+				isClaudeConnectPending={ this.state.isClaudeConnectPending }
+				onNoAccountFound={ this.handleNoAccountFound }
+				onClaudeReturnSettled={ this.props.onClaudeReturnSettled }
 				isJetpack={ isJetpack }
 				isFromAutomatticForAgenciesPlugin={ isFromAutomatticForAgenciesPlugin }
 				loginButtonText={
@@ -533,8 +621,25 @@ class Login extends Component {
 		);
 	}
 
+	isFocusedSocialLinkingView() {
+		const { action, isFocusedSocialLinking, socialConnect } = this.props;
+
+		return Boolean(
+			isFocusedSocialLinking && ! socialConnect && ! action && ! this.isTwoFactorStep()
+		);
+	}
+
 	renderFooter() {
-		return ! this.showContinueAsUser() && this.props.footer;
+		// The focused account link screen carries its own links, and the footer's lost-password
+		// and signup links would leave the app and drop the pending link.
+		return (
+			! this.showContinueAsUser() &&
+			! this.isFocusedSocialLinkingView() &&
+			! this.state.claudeConnectReturn &&
+			! this.state.isNoAccountView &&
+			! this.state.isEnteringLoginCode &&
+			this.props.footer
+		);
 	}
 
 	render() {
@@ -587,8 +692,9 @@ class Login extends Component {
 				     client gets this. */ }
 				{ isGravPoweredClient && <SignupExistingAccountNotice /> }
 
-				{ /* For Woo, we render the ErrrorNotice component in login-form.jsx */ }
-				{ ! isWCCOM && <ErrorNotice locale={ locale } /> }
+				{ /* For Woo, we render the ErrrorNotice component in login-form.jsx, which the
+				     two-factor step doesn't render. */ }
+				{ ( ! isWCCOM || this.isTwoFactorStep() ) && <ErrorNotice locale={ locale } /> }
 
 				{ this.renderNotice() }
 
@@ -604,15 +710,21 @@ export default connect(
 	( state ) => ( {
 		accountType: getAuthAccountType( state ),
 		redirectTo: getRedirectToOriginal( state ),
+		redirectToSanitized: getRedirectToSanitized( state ),
+		claudeStartUrl: getRedirectLoginStartUrl( 'claude', getRedirectUri( 'claude', state, true ) ),
+		magicLoginPublicToken: getMagicLoginPublicToken( state ),
 		usernameOrEmail: getLastCheckedUsernameOrEmail( state ),
 		currentUser: getCurrentUser( state ),
 		requestNotice: getRequestNotice( state ),
 		twoFactorEnabled: isTwoFactorEnabled( state ),
 		twoFactorNotificationSent: getTwoFactorNotificationSent( state ),
+		twoFactorSupportedAuthTypes: getTwoFactorSupportedAuthTypes( state ),
 		oauth2Client: getCurrentOAuth2Client( state ),
 		isLinking: getSocialAccountIsLinking( state ),
+		isFocusedSocialLinking:
+			getSocialAccountIsLinking( state ) &&
+			isFocusedSocialLinkingService( getSocialAccountLinkService( state ) ),
 		isManualRenewalImmediateLoginAttempt: wasManualRenewalImmediateLoginAttempted( state ),
-		isSecurityKeySupported: isTwoFactorAuthTypeSupported( state, 'webauthn' ),
 		linkingSocialService: getSocialAccountLinkService( state ),
 		partnerSlug: getPartnerSlugFromQuery( state ),
 		isFromAkismet: isAkismetRedirect(
@@ -642,11 +754,10 @@ export default connect(
 	} ),
 	{
 		rebootAfterLogin,
-		hideMagicLoginRequestForm,
 		sendEmailLogin,
-		logoutUser,
 		redirectToLogout,
 		errorNoticeAction,
+		recordTracksEvent,
 	},
 	( stateProps, dispatchProps, ownProps ) => ( {
 		...ownProps,

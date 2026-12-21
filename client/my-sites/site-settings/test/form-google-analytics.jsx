@@ -1,18 +1,6 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
-jest.mock( 'calypso/lib/analytics/page-view-tracker', () => () => 'PageViewTracker' );
-jest.mock( 'calypso/blocks/upsell-nudge', () =>
-	jest.fn( () => <div data-testid="UpsellNudge" /> )
-);
-jest.mock( 'calypso/components/notice', () => () => 'Notice' );
-jest.mock( 'calypso/components/notice/notice-action', () => () => 'NoticeAction' );
-jest.mock( 'calypso/components/data/query-jetpack-modules', () => () => 'QueryJetpackModules' );
-jest.mock(
-	'calypso/my-sites/site-settings/jetpack-module-toggle',
-	() => () => 'JetpackModuleToggle'
-);
-
 import {
 	PLAN_FREE,
 	PLAN_PREMIUM,
@@ -24,15 +12,25 @@ import {
 	PLAN_JETPACK_FREE,
 	PLAN_JETPACK_PERSONAL,
 	PLAN_JETPACK_PERSONAL_MONTHLY,
-	PLAN_JETPACK_SECURITY_DAILY,
 } from '@automattic/calypso-products';
 import { render, screen } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { createStore } from 'redux';
+import { vi } from 'vitest';
 import UpsellNudge from 'calypso/blocks/upsell-nudge';
 import { GoogleAnalyticsForm } from '../analytics/form-google-analytics';
 import GoogleAnalyticsJetpackForm from '../analytics/form-google-analytics-jetpack';
 import GoogleAnalyticsSimpleForm from '../analytics/form-google-analytics-simple';
+
+vi.mock( 'calypso/blocks/upsell-nudge', () => ( {
+	default: vi.fn( () => <div data-testid="UpsellNudge" /> ),
+} ) );
+vi.mock( 'calypso/components/data/query-jetpack-modules', () => ( {
+	default: () => 'QueryJetpackModules',
+} ) );
+vi.mock( 'calypso/my-sites/site-settings/jetpack-module-toggle', () => ( {
+	default: () => 'JetpackModuleToggle',
+} ) );
 
 function renderWithStore( element ) {
 	const store = createStore( ( state ) => state, {} );
@@ -59,13 +57,13 @@ const store = createStore( ( state ) => state );
 
 describe( 'GoogleAnalyticsForm basic tests', () => {
 	beforeAll( () => {
-		window.matchMedia = jest.fn().mockImplementation( ( query ) => {
+		window.matchMedia = vi.fn().mockImplementation( ( query ) => {
 			return {
 				matches: true,
 				media: query,
 				onchange: null,
-				addListener: jest.fn(),
-				removeListener: jest.fn(),
+				addListener: vi.fn(),
+				removeListener: vi.fn(),
 			};
 		} );
 	} );
@@ -147,7 +145,7 @@ describe( 'UpsellNudge should get appropriate plan constant for both forms', () 
 	);
 
 	test.each( [ PLAN_JETPACK_FREE, PLAN_JETPACK_PERSONAL, PLAN_JETPACK_PERSONAL_MONTHLY ] )(
-		`Jetpack Security for (%s)`,
+		`Jetpack plans page for (%s)`,
 		( product_slug ) => {
 			renderWithStore(
 				<Provider store={ store }>
@@ -157,8 +155,10 @@ describe( 'UpsellNudge should get appropriate plan constant for both forms', () 
 			expect( screen.queryByTestId( 'UpsellNudge' ) ).toBeVisible();
 			expect( UpsellNudge ).toHaveBeenCalled();
 			expect( UpsellNudge.mock.lastCall[ 0 ] ).toEqual(
-				expect.objectContaining( { plan: PLAN_JETPACK_SECURITY_DAILY } )
+				expect.objectContaining( { href: expect.stringMatching( /^\/plans\// ) } )
 			);
+			// A `plan` would open one-click checkout for it instead of following the link.
+			expect( UpsellNudge.mock.lastCall[ 0 ].plan ).toBeUndefined();
 		}
 	);
 } );

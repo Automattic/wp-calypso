@@ -30,7 +30,7 @@ import {
 import { createHigherOrderComponent } from '@wordpress/compose';
 import { chevronDown, chevronUp, Icon, external } from '@wordpress/icons';
 import { __dangerousOptInToUnstableAPIsOnlyForCoreModules } from '@wordpress/private-apis';
-import { addQueryArgs, hasQueryArg } from '@wordpress/url';
+import { addQueryArgs, getQueryArg } from '@wordpress/url';
 import clsx from 'clsx';
 import { localize, getLocaleSlug, useTranslate } from 'i18n-calypso';
 import photon from 'photon';
@@ -54,25 +54,27 @@ import NavigationHeader from 'calypso/components/navigation-header';
 import PremiumGlobalStylesUpgradeModal from 'calypso/components/premium-global-styles-upgrade-modal';
 import ThemeSiteSelectorModal from 'calypso/components/theme-site-selector-modal';
 import ThemeTierBadge from 'calypso/components/theme-tier/theme-tier-badge';
-import { getProductionSiteId } from 'calypso/dashboard/utils/site-staging-site';
+import { getProductionSiteId } from 'calypso/dashboard/sites/staging-site/utils';
 import { HOSTING_THEME_SELCETED_HASH } from 'calypso/hosting/constants';
 import { withCompleteLaunchpadTasksWithNotice } from 'calypso/launchpad/hooks/with-complete-launchpad-tasks-with-notice';
 import PageViewTracker from 'calypso/lib/analytics/page-view-tracker';
 import { ClassicColorSchemeProvider, withColorScheme } from 'calypso/lib/color-scheme';
 import { decodeEntities } from 'calypso/lib/formatting';
 import { PerformanceTrackerStop } from 'calypso/lib/performance-tracking';
+import { sanitizeSectionContent } from 'calypso/lib/plugins/sanitize-section-content';
 import ActivationModal from 'calypso/my-sites/themes/activation-modal';
 import {
+	canTryTheme,
 	localizeThemesPath,
 	shouldEnableThemesColorScheme,
 	shouldSelectSite,
 } from 'calypso/my-sites/themes/helpers';
+import { consumeThemeActivationToken } from 'calypso/my-sites/themes/theme-activation-token';
 import { connectOptions } from 'calypso/my-sites/themes/theme-options';
 import ThemePreview from 'calypso/my-sites/themes/theme-preview';
 import { useSelector } from 'calypso/state';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import { getCurrentUserSiteCount, isUserLoggedIn } from 'calypso/state/current-user/selectors';
-import { hasDashboardOptIn } from 'calypso/state/dashboard/selectors';
 import { successNotice, errorNotice } from 'calypso/state/notices/actions';
 import { getProductsList } from 'calypso/state/products-list/selectors';
 import { canCurrentUser } from 'calypso/state/selectors/can-current-user';
@@ -131,6 +133,7 @@ import ThemeActiveBadge from './theme-active-badge';
 import ThemeDownloadCard from './theme-download-card';
 import ThemeFeaturesCard from './theme-features-card';
 import ThemeNotFoundError from './theme-not-found-error';
+import ThemeOpenInMenu from './theme-open-in-menu';
 import ThemeStyleVariations from './theme-style-variations';
 import ThemeSupportTab from './theme-support-tab';
 
@@ -355,8 +358,15 @@ class ThemeSheet extends Component {
 	}
 
 	maybeAutoActivate() {
-		const { defaultOption } = this.props;
-		if ( defaultOption?.key === 'activate' && hasQueryArg( window.location.href, 'activating' ) ) {
+		const { defaultOption, siteId, themeId } = this.props;
+		if (
+			defaultOption?.key === 'activate' &&
+			consumeThemeActivationToken(
+				getQueryArg( window.location.href, 'activating' ),
+				themeId,
+				siteId
+			)
+		) {
 			this.onButtonClick();
 		}
 	}
@@ -728,6 +738,40 @@ class ThemeSheet extends Component {
 		);
 	};
 
+	renderOpenInMenu = ( inPreview = false ) => {
+		const {
+			name,
+			isWpcomTheme,
+			retired,
+			softLaunched,
+			canonicalUrl,
+			themeId,
+			themeType,
+			themeTier,
+			recordTracksEvent: track,
+		} = this.props;
+		if (
+			! config.isEnabled( 'themes/start-with-ai' ) ||
+			! name ||
+			! isWpcomTheme ||
+			retired ||
+			softLaunched
+		) {
+			return null;
+		}
+		return (
+			<ThemeOpenInMenu
+				inPreview={ inPreview }
+				name={ name }
+				canonicalUrl={ canonicalUrl }
+				themeId={ themeId }
+				themeType={ themeType }
+				themeTier={ themeTier }
+				recordTracksEvent={ track }
+			/>
+		);
+	};
+
 	renderHeader = () => {
 		const {
 			author,
@@ -774,6 +818,7 @@ class ThemeSheet extends Component {
 					</div>
 					<div className="theme__sheet-main-actions">
 						{ this.renderPreviewButton() }
+						{ this.renderOpenInMenu() }
 						{ shouldRenderButton &&
 							( this.shouldRenderUnlockStyleButton()
 								? this.renderUnlockStyleButton()
@@ -834,8 +879,9 @@ class ThemeSheet extends Component {
 
 	renderDescription = () => {
 		if ( this.props.descriptionLong ) {
+			const html = sanitizeSectionContent( this.props.descriptionLong );
 			// eslint-disable-next-line react/no-danger
-			return <div dangerouslySetInnerHTML={ { __html: this.props.descriptionLong } } />;
+			return <div dangerouslySetInnerHTML={ { __html: html } } />;
 		}
 		// description doesn't contain any formatting, so we don't need to dangerouslySetInnerHTML
 		return <div>{ this.props.description }</div>;
@@ -953,7 +999,11 @@ class ThemeSheet extends Component {
 		return (
 			<div>
 				<Card className="theme__sheet-content">
-					<div dangerouslySetInnerHTML={ { __html: this.props.supportDocumentation } } />
+					<div
+						dangerouslySetInnerHTML={ {
+							__html: sanitizeSectionContent( this.props.supportDocumentation ),
+						} }
+					/>
 				</Card>
 			</div>
 		);
@@ -1228,7 +1278,7 @@ class ThemeSheet extends Component {
 
 			const { isAtomic, siteSlug, themeId } = this.props;
 			if ( ! isAtomic ) {
-				const newSiteSlug = siteSlug.replace( /\b.wordpress.com/, '.wpcomstaging.com' );
+				const newSiteSlug = siteSlug.replace( '.wordpress.com', '.wpcomstaging.com' );
 				return page( `/theme/${ themeId }/${ newSiteSlug }` );
 			}
 		}
@@ -1313,7 +1363,12 @@ class ThemeSheet extends Component {
 					title={ analyticsPageTitle }
 					properties={ { is_logged_in: isLoggedIn } }
 				/>
-				<AsyncLoad require={ loadGlobalNotices } placeholder={ null } id="notices" />
+				<AsyncLoad
+					require={ loadGlobalNotices }
+					placeholder={ null }
+					loadFailureFallback={ null }
+					id="notices"
+				/>
 				{
 					siteId && (
 						<QueryActiveTheme siteId={ siteId } />
@@ -1321,6 +1376,14 @@ class ThemeSheet extends Component {
 				}
 				<ThemeSiteSelectorModal
 					isOpen={ this.state.isSiteSelectorModalVisible }
+					newSiteTheme={
+						! this.props.retired && canTryTheme( this.props.stylesheet, this.props.themeTier?.slug )
+							? this.props.themeId
+							: undefined
+					}
+					newSiteThemeName={ this.props.name }
+					newSiteStyleVariation={ this.getSelectedStyleVariation()?.slug }
+					onTrack={ this.props.recordTracksEvent }
 					onClose={ ( args ) => {
 						this.setState( { isSiteSelectorModalVisible: false } );
 
@@ -1361,7 +1424,7 @@ class ThemeSheet extends Component {
 						</div>
 					) }
 				</div>
-				<ThemePreview />
+				<ThemePreview toolbarActions={ this.renderOpenInMenu( true ) } />
 				<PremiumGlobalStylesUpgradeModal
 					checkout={ this.onPremiumGlobalStylesUpgradeModalCheckout }
 					tryStyle={ this.onPremiumGlobalStylesUpgradeModalTryStyle }
@@ -1570,7 +1633,6 @@ export default connect(
 			isThemesColorSchemeEnabled: shouldEnableThemesColorScheme( {
 				isSiteRoute,
 				isLoggedIn,
-				dashboardOptIn: hasDashboardOptIn( state ),
 			} ),
 			siteCount: getCurrentUserSiteCount( state ),
 			isActive: isThemeActive( state, themeId, siteId ),

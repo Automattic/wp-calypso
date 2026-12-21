@@ -23,6 +23,23 @@ import {
 import { expect, tags, test } from '../../lib/pw-base';
 import { apiCloseAccount } from '../shared';
 
+/**
+ * A theme in WordPress.com's premium tier, from the public themes API.
+ */
+async function getPremiumThemeSlug(): Promise< string > {
+	const response = await fetch(
+		'https://public-api.wordpress.com/rest/v1.2/themes?tier=premium&number=20'
+	);
+	const { themes } = ( await response.json() ) as {
+		themes: Array< { id: string; theme_tier?: { slug?: string } } >;
+	};
+	const theme = themes.find( ( { theme_tier } ) => theme_tier?.slug === 'premium' );
+	if ( ! theme ) {
+		throw new Error( 'No premium-tier theme found' );
+	}
+	return theme.id;
+}
+
 test.describe(
 	'Lifecycle: Personal theme signup, onboard, launch and cancel subscription',
 	{ tag: [ tags.CALYPSO_RELEASE ] },
@@ -68,7 +85,29 @@ test.describe(
 			await test.step( 'Select a Personal theme and start signup', async () => {
 				const loggedOutThemesPage = new LoggedOutThemesPage( page );
 				await loggedOutThemesPage.filterBy( 'Personal' );
-				themeSlug = await loggedOutThemesPage.startWithFirstTheme();
+				// The showcase's Get started takes WordPress.com themes, premium ones too, to the
+				// try-theme flow, which makes a preview site before any plan. This lifecycle covers
+				// signup with a premium-tier theme and the Personal plan, which /start/with-theme still
+				// runs (as try-theme's fallback). The Personal plan includes premium-tier themes, and
+				// signup sends those to the marketplace thank-you page that a later step checks.
+				// Personal-tier themes go straight to design setup instead (see `getWithThemeDestination`).
+				// The URL is the one the showcase's Get started had for it (getThemeSignupUrl()).
+				await expect(
+					loggedOutThemesPage.firstThemeCard.getByRole( 'link', { name: 'Get started' } ).first()
+				).toHaveAttribute( 'href', /\/setup\/try-theme\?theme=/, { timeout: 10 * 1000 } );
+
+				themeSlug = await getPremiumThemeSlug();
+				await page.goto(
+					DataHelper.getCalypsoURL( '/start/with-theme', {
+						ref: 'calypshowcase',
+						theme: themeSlug,
+						theme_type: 'premium',
+						intervalType: 'yearly',
+						// As getThemeSignupUrl() marks a premium theme: the domains step sets it up as one.
+						premium: 'true',
+					} ),
+					{ waitUntil: 'domcontentloaded' }
+				);
 			} );
 
 			await test.step( 'Sign up as new user', async () => {
@@ -114,10 +153,22 @@ test.describe(
 				await cartCheckoutPage.purchase( { timeout: 90 * 1000 } );
 			} );
 
-			await test.step( 'Installs theme in Marketplace thank you page', async () => {
+			await test.step( 'Activates theme in Marketplace thank you page', async () => {
+				const activate = page.getByRole( 'button', { name: 'Activate this design' } );
+				const customize = page.getByText( 'Customize this design' );
+
+				// Site creation can already have set the theme, so the page may open on Customize.
+				await activate
+					.or( customize )
+					.first()
+					.waitFor( { timeout: 30 * 1000 } );
+				if ( await activate.isVisible() ) {
+					await activate.click();
+				}
+
 				// Marketplace theme install can lag after purchase; bound it at 30s
 				// so a stuck install fails here instead of consuming the whole test.
-				await page.getByText( 'Customize this design' ).waitFor( { timeout: 30 * 1000 } );
+				await customize.waitFor( { timeout: 30 * 1000 } );
 			} );
 
 			await test.step( 'Checks the active theme', async () => {

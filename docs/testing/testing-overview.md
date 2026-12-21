@@ -1,21 +1,21 @@
 ## Server side tests
 
-This test configuration contains unit tests that verify code located in `server` top level folder.
+This test configuration contains unit tests that verify code located in the `client/server` folder.
 
 It supports automatic test discovery. We only need to put a test file into a `test` subfolder, next to the files we want to test.
 
-Tests can be run in 3 different modes:
+Tests can be run in 2 different modes:
 
 ```bash
 > # run the entire server suite
 > yarn run test-server
-> # run a configuration customized to work with continuous integration
-> yarn run test-server:ci
 > # run tests in watch mode, by default it executes tests for the modified files only
-> yarn run test-client:watch
+> yarn run test-server:watch
 ```
 
 Those tests are executed on every push on continuous integration (we use TeamCity). This is why all individual tests need to be blazing fast. Please note that network connection is disabled for this configuration.
+
+The server tests run on Vitest, as do the `build-tools` tests (`yarn run test-build-tools`). Arguments are Vitest's, for example a path to run a subset of the tests.
 
 _Check also how to write [unit tests](unit-tests.md)._
 
@@ -25,39 +25,35 @@ This test configuration contains unit and component tests that verify code locat
 
 It supports automatic test discovery. We only need to put a test file into a `test` subfolder, next to the files we want to test.
 
-Tests can be run in 3 different modes:
+Tests can be run in 2 different modes:
 
 ```bash
 > # run the entire client suite
 > yarn run test-client
-> # run a configuration customized to work with continuous integration
-> yarn run test-server:ci
 > # run tests in watch mode, by default it executes tests for the modified files only
 > yarn run test-client:watch
 ```
 
 They are executed on every push on continuous integration (TeamCity). This is why all individual tests need to be blazing fast. Please note that network connection is disabled for this configuration.
 
+The client tests run on Vitest. Arguments are Vitest's, for example a path to run a subset of the tests. Import `vi` from `vitest` instead of using the `jest` global.
+
 Often your changes will affect other parts of the application, so it's a good idea to run all the unit tests locally before checking in.
 
 _Check also how to write [unit tests](unit-tests.md) and [component tests](component-tests.md)._
 
-## Integration tests
+## Package tests
 
-This test configuration contains integration tests that verify code located in `bin`, `client`, `server` and `test` top level folders. They should test how a group of components or a larger part of business logic works together.
-
-It supports automatic test discovery. We only need to put a test file into a `integration` subfolder, next to the files we want to test.
-
-Tests can be run in 2 different modes:
+This test configuration contains unit tests for the packages in the `packages` top level folder. They run on Vitest: each package with tests has a `vitest.config.*`. Test files go in a `test` subfolder, as in `client`.
 
 ```bash
-> # run the entire integration suite
-> yarn run test-integration
-> # run a configuration customized to work with continuous integration
-> yarn run test-integration:ci
+> # run every package's tests; arguments are Vitest's, for example a path
+> yarn run test-packages [ path ]
+> # watch the packages' tests
+> yarn run test-packages:watch [ path ]
+> # run one package's tests, if it has a `test` script
+> yarn workspace <package name> test
 ```
-
-They run daily on continuous integration (TeamCity), because they can use network connection or memory intensive processing and therefore can have longer runtime.
 
 ## End-to-end tests
 

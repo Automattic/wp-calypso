@@ -1,3 +1,7 @@
+## Unreleased
+
+- Breaking: Require `@wordpress/compose` ^9.4.1.
+
 ## 1.0.3
 
 - Use an npm-installable `@wordpress/compose` dependency range for package consumers.

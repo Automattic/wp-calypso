@@ -1,3 +1,4 @@
+import { browserLocation } from '@automattic/calypso-url';
 import { updateLaunchpadSettings } from '@automattic/launchpad';
 
 type SkipLaunchpadProps = {
@@ -17,6 +18,6 @@ export const skipLaunchpad = async ( {
 	}
 
 	if ( redirectToHome ) {
-		return window.location.assign( `/home/${ siteIdOrSlug }` );
+		return browserLocation.assign( `/home/${ siteIdOrSlug }` );
 	}
 };

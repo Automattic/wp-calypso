@@ -1,0 +1,224 @@
+@import '@wordpress/base-styles/breakpoints';
+@import '@wordpress/base-styles/mixins';
+$static-site-import-fullscreen-panel-grid: url( "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cpath d='M0 36.5h72M36.5 0v72' stroke='%23000' stroke-opacity='.5' stroke-dasharray='1 3'/%3E%3Cpath d='M31 36.5h11M36.5 31v11' stroke='%23000'/%3E%3C/svg%3E" );
+
+// A blue panel the window onto the site sits in.
+@mixin static-site-import-fullscreen-panel {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 24px 16px;
+	border-radius: 16px;
+	position: relative;
+	isolation: isolate;
+	overflow: hidden;
+	background-color: var( --wp-admin-theme-color );
+
+	// A grid of dotted lines with a cross where they meet, drawn by a mask so its color stays a
+	// variable, and a slightly brighter copy of it that a band of light sweeps across like a wave.
+	&::before,
+	&::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		background-color: color-mix( in srgb, var( --studio-white ) 14%, transparent );
+		-webkit-mask-image: $static-site-import-fullscreen-panel-grid;
+		mask-image: $static-site-import-fullscreen-panel-grid;
+		-webkit-mask-size: 72px 72px;
+		mask-size: 72px 72px;
+	}
+
+	&::after {
+		background-color: color-mix( in srgb, var( --studio-white ) 18%, transparent );
+		-webkit-mask-image:
+			$static-site-import-fullscreen-panel-grid,
+			linear-gradient( 115deg, transparent 35%, var( --studio-white ) 50%, transparent 65% );
+		mask-image:
+			$static-site-import-fullscreen-panel-grid,
+			linear-gradient( 115deg, transparent 35%, var( --studio-white ) 50%, transparent 65% );
+		-webkit-mask-size:
+			72px 72px,
+			300% 300%;
+		mask-size:
+			72px 72px,
+			300% 300%;
+		-webkit-mask-repeat: repeat, no-repeat;
+		mask-repeat: repeat, no-repeat;
+		-webkit-mask-position:
+			0 0,
+			100% 100%;
+		mask-position:
+			0 0,
+			100% 100%;
+		-webkit-mask-composite: source-in;
+		mask-composite: intersect;
+		opacity: 0;
+	}
+
+	@media ( prefers-reduced-motion: no-preference ) {
+		&::after {
+			opacity: 1;
+			animation: static-site-import-fullscreen-panel__wave 6s ease-in-out infinite;
+		}
+	}
+}
+
+// While the copy is built, a frosted curtain with a blue edge comes down over the site and reveals it.
+@mixin static-site-import-fullscreen-panel-curtain {
+	@media ( prefers-reduced-motion: no-preference ) {
+		.static-site-import-snapshot.is-building .static-site-import-snapshot__scan {
+			opacity: 1;
+			background: color-mix( in srgb, var( --color-surface ) 20%, transparent );
+			-webkit-backdrop-filter: blur( 2px );
+			backdrop-filter: blur( 2px );
+			border-block-start: 1px solid var( --wp-admin-theme-color );
+			animation: static-site-import-fullscreen-panel__curtain 12s ease-in-out forwards;
+		}
+	}
+}
+
+@keyframes static-site-import-fullscreen-panel__wave {
+	from {
+		-webkit-mask-position:
+			0 0,
+			100% 100%;
+		mask-position:
+			0 0,
+			100% 100%;
+	}
+
+	to {
+		-webkit-mask-position:
+			0 0,
+			0% 0%;
+		mask-position:
+			0 0,
+			0% 0%;
+	}
+}
+
+@keyframes static-site-import-fullscreen-panel__curtain {
+	from {
+		transform: translateY( 0 );
+	}
+
+	to {
+		transform: translateY( calc( 100% + 24px ) );
+	}
+}
+
+// Sized like the signup step's top bar and content padding, so the two screens line up.
+$top-bar-height: 56px;
+$content-block-padding: 32px;
+
+// Covers the whole window, over the dashboard's masterbar and sidebar.
+.static-site-import-fullscreen {
+	position: fixed;
+	inset: 0;
+	z-index: 10000;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	background: var( --dashboard__background-color, var( --color-surface ) );
+}
+
+.static-site-import-fullscreen__top-bar {
+	display: flex;
+	align-items: center;
+	box-sizing: border-box;
+	height: $top-bar-height;
+	padding-inline: 16px;
+
+	@include break-small {
+		padding-inline: 24px;
+	}
+}
+
+.static-site-import-fullscreen__logo {
+	height: 24px;
+	color: var( --color-text );
+
+	&.is-wordmark {
+		display: none;
+
+		@include break-small {
+			display: block;
+		}
+	}
+
+	&.is-compact {
+		@include break-small {
+			display: none;
+		}
+	}
+}
+
+// The steps on the left; on wide screens, a blue panel pinned to the right half of the window.
+.static-site-import-fullscreen__split {
+	display: flex;
+	flex-direction: column;
+	gap: 48px;
+	padding: $content-block-padding 16px;
+
+	@include break-small {
+		padding-inline: 24px;
+	}
+
+	@include break-large {
+		box-sizing: border-box;
+		width: 50%;
+		// Centered in the window, like the panel, by leaving the same room below as the top bar takes above.
+		min-height: calc( 100vh - 2 * #{$top-bar-height} );
+		padding-block: 0 $top-bar-height;
+		justify-content: center;
+	}
+}
+
+.static-site-import-fullscreen__main {
+	width: 100%;
+	max-width: 432px;
+	margin-inline: auto;
+}
+
+.static-site-import-fullscreen__title {
+	font-family: var( --dashboard-h1__font-family );
+	font-size: 2rem;
+	font-weight: var( --dashboard-h1__font-weight );
+	line-height: 1.25;
+	text-wrap: pretty;
+
+	@include break-large {
+		font-size: 2.75rem;
+		line-height: 1.18;
+		letter-spacing: 0.2px;
+	}
+}
+
+.static-site-import-fullscreen__description {
+	text-wrap: pretty;
+
+	@include break-large {
+		font-size: 1rem;
+		line-height: 1.5;
+	}
+}
+
+.static-site-import-fullscreen__panel {
+	@include static-site-import-fullscreen-panel;
+	@include static-site-import-fullscreen-panel-curtain;
+
+	@include break-large {
+		position: fixed;
+		inset-block: 24px;
+		inset-inline-end: 24px;
+		width: calc( 50% - 36px );
+		box-sizing: border-box;
+	}
+
+	.static-site-import-preview-window {
+		width: 100%;
+		// The site shows at the engine's 4:3 screenshot, so on short screens the window narrows to keep
+		// it, with its address bar, inside the panel.
+		max-width: min( 640px, calc( ( 100vh - 160px ) * 4 / 3 ) );
+	}
+}

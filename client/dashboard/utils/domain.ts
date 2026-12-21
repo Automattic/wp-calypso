@@ -5,12 +5,15 @@ import {
 	DomainStatus,
 	DomainTypes,
 } from '@automattic/api-core';
+import { __ } from '@wordpress/i18n';
 import { isAfter, subMinutes, subDays } from 'date-fns';
+import { isExpiring } from './purchase';
 import { hasPlanFeature } from './site-features';
 import { userHasFlag } from './user';
 import type {
 	Domain,
 	DomainSummary,
+	Purchase,
 	Site,
 	User,
 	WhoisDataEntry,
@@ -33,6 +36,22 @@ export function isRecentlyRegistered( registrationDate: string, numberOfMinutes 
 	);
 }
 
+// The type shown under a domain's name. Anything else keeps the label from the API.
+export function getDomainTypeLabel( domain: Pick< DomainSummary, 'subtype' > ) {
+	switch ( domain.subtype.id ) {
+		case DomainSubtype.DOMAIN_REGISTRATION:
+			return __( 'Registered with us' );
+		case DomainSubtype.DOMAIN_CONNECTION:
+			return __( 'Connected domain name' );
+		case DomainSubtype.DOMAIN_TRANSFER:
+			return __( 'Domain name transfer' );
+		case DomainSubtype.DEFAULT_ADDRESS:
+			return __( 'Included site address' );
+		default:
+			return domain.subtype.label;
+	}
+}
+
 export function isDomainRenewable( domain: DomainSummary ): boolean {
 	// Only registered domains can be manually renewed
 	if ( ! isRegisteredDomain( domain ) ) {
@@ -45,8 +64,7 @@ export function isDomainRenewable( domain: DomainSummary ): boolean {
 		! (
 			domain.domain_status.id === DomainStatus.PENDING_RENEWAL ||
 			domain.domain_status.id === DomainStatus.PENDING_TRANSFER ||
-			domain.domain_status.id === DomainStatus.PENDING_REGISTRATION ||
-			domain.domain_status.id === DomainStatus.EXPIRED_IN_AUCTION
+			domain.domain_status.id === DomainStatus.PENDING_REGISTRATION
 		)
 	);
 }
@@ -71,14 +89,26 @@ export function canEnableAutoRenew( domain: DomainSummary ): boolean {
 
 	// Domains in a transitional state (renewal, transfer, or registration in
 	// progress, or past redemption and in auction) must be resolved before
-	// auto-renew is meaningful. This matches the pending states that
-	// `isDomainRenewable` rejects.
+	// auto-renew is meaningful.
 	return ! (
 		domain.domain_status.id === DomainStatus.PENDING_RENEWAL ||
 		domain.domain_status.id === DomainStatus.PENDING_TRANSFER ||
 		domain.domain_status.id === DomainStatus.PENDING_REGISTRATION ||
 		domain.domain_status.id === DomainStatus.EXPIRED_IN_AUCTION
 	);
+}
+
+/**
+ * Returns true if auto-renew is on for the domain but its subscription will
+ * still lapse, because there is no payment method to charge (e.g. it was paid
+ * with credits). The backend reports such a purchase as `manual-renew` or
+ * `expiring` rather than `auto-renewing`.
+ */
+export function needsPaymentMethodToAutoRenew(
+	domain: Pick< DomainSummary, 'auto_renewing' | 'expired' >,
+	purchase?: Purchase
+): boolean {
+	return domain.auto_renewing && ! domain.expired && !! purchase && isExpiring( purchase );
 }
 
 export function isDomainInGracePeriod( domain: DomainSummary ) {
@@ -109,58 +139,6 @@ export function isValidNameServerSubdomain( nameServerSubdomain: string ): boole
 	}
 
 	return true;
-}
-
-export function shouldUpgradeToMakeDomainPrimary( {
-	domain,
-	site,
-	user,
-}: {
-	domain: DomainSummary;
-	site: Site;
-	user: User;
-} ) {
-	return (
-		( domain.subtype.id === DomainSubtype.DOMAIN_CONNECTION ||
-			domain.subtype.id === DomainSubtype.DOMAIN_REGISTRATION ) &&
-		! domain.primary_domain &&
-		userHasFlag( user, 'calypso_allow_nonprimary_domains_without_plan' ) &&
-		!! site.plan?.is_free &&
-		! hasPlanFeature( site, DotcomFeatures.SET_PRIMARY_CUSTOM_DOMAIN )
-	);
-}
-
-export function canSetAsPrimary( {
-	domain,
-	site,
-	user,
-}: {
-	domain: DomainSummary;
-	site: Site;
-	user: User;
-} ): boolean {
-	return (
-		domain.can_set_as_primary &&
-		! domain.primary_domain &&
-		domain.domain_status.id !== DomainStatus.CONNECTION_ERROR &&
-		! shouldUpgradeToMakeDomainPrimary( {
-			domain,
-			site,
-			user,
-		} )
-	);
-}
-
-export function canSetAsPrimaryIgnoringSsl( {
-	domain,
-	site,
-	user,
-}: {
-	domain: DomainSummary;
-	site: Site;
-	user: User;
-} ): boolean {
-	return canSetAsPrimary( { domain, site, user } ) && ! ( site.options?.is_redirect ?? false );
 }
 
 export function hasGSuiteWithUs( domain: Domain ) {
@@ -402,8 +380,10 @@ export function isGoogleWorkspaceSupportedDomain( domain: Domain ) {
 		return true;
 	}
 
+	// A domain that already has Google Workspace with us can add more mailboxes,
+	// wherever its name servers point.
 	const isHostedOnWpcom =
-		isRegisteredDomain( domain ) && ( domain.has_wpcom_nameservers || hasGSuiteWithUs( domain ) );
+		hasGSuiteWithUs( domain ) || ( isRegisteredDomain( domain ) && domain.has_wpcom_nameservers );
 	if (
 		! isHostedOnWpcom &&
 		! ( domain.type === DomainTypes.MAPPED && domain.has_wpcom_nameservers )
@@ -416,6 +396,25 @@ export function isGoogleWorkspaceSupportedDomain( domain: Domain ) {
 
 export function isTldInMaintenance( domain: Domain ) {
 	return domain.tld_maintenance_end_time > 0;
+}
+
+export function canUserSetPrimaryDomain( site: Site, user: User ): boolean {
+	const primaryWithPlanOnly = userHasFlag( user, 'calypso_allow_nonprimary_domains_without_plan' );
+	return (
+		! ( primaryWithPlanOnly && site.plan?.is_free ) &&
+		hasPlanFeature( site, DotcomFeatures.SET_PRIMARY_CUSTOM_DOMAIN )
+	);
+}
+
+export function isPrimaryDomainCandidate( domain: DomainSummary ): boolean {
+	return (
+		( domain.subtype.id === DomainSubtype.DOMAIN_REGISTRATION ||
+			domain.subtype.id === DomainSubtype.DOMAIN_CONNECTION ||
+			domain.subtype.id === DomainSubtype.DEFAULT_ADDRESS ) &&
+		domain.can_set_as_primary &&
+		! domain.primary_domain &&
+		domain.domain_status.id !== DomainStatus.CONNECTION_ERROR
+	);
 }
 
 /**

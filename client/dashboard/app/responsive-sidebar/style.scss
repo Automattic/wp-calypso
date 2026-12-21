@@ -6,6 +6,8 @@
 	top: var(--masterbar-height);
 	inset-inline-start: 0;
 	height: calc(100vh - var(--masterbar-height) );
+	// The visible height on iPhone Safari, so the promo isn't under its toolbar.
+	height: calc(100dvh - var(--masterbar-height) );
 	width: $sidebar-width;
 	transform: translateX( -100% );
 	transition: transform 0.3s ease-in;
@@ -14,7 +16,6 @@
 
 	&.is-open {
 		transform: translateX( 0 );
-		overflow-y: auto;
 	}
 }
 

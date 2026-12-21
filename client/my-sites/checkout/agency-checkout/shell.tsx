@@ -6,8 +6,8 @@ import { useTranslate } from 'i18n-calypso';
 import { useSelector } from 'calypso/state';
 import { getCurrentUserLocale } from 'calypso/state/current-user/selectors';
 import CalypsoShoppingCartProvider from '../calypso-shopping-cart-provider';
+import CartMessageCleanup from '../cart-message-cleanup';
 import CheckoutQueryClientProvider from '../checkout-query-client-provider';
-import CartMessageCleanup from '../src/components/cart-message-cleanup';
 import type { ReactNode } from 'react';
 
 import './style.scss';

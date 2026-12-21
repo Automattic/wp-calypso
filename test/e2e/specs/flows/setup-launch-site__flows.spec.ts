@@ -195,7 +195,7 @@ test.describe(
 			} );
 
 			await test.step( 'And I start with the free plan', async function () {
-				await pageSignupPickPlan.startWithFreePlan();
+				await pageSignupPickPlan.startWithFreePlan( new RegExp( '.*/wp-admin.*' ) );
 			} );
 
 			await test.step( 'Then I see the launch celebration modal', async function () {

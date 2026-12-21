@@ -1,0 +1,10 @@
+// The global reset strips list bullets; the username change dialog needs them back.
+.dashboard-username-change-list {
+	list-style: disc;
+	margin: 0;
+	padding-inline-start: 1.5em;
+
+	li + li {
+		margin-block-start: 4px;
+	}
+}

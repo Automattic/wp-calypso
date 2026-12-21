@@ -1,34 +1,26 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
+ * @vitest-environment-options {"url": "http://localhost/"}
  */
 import page from '@automattic/calypso-router';
+import { browserLocation } from '@automattic/calypso-url';
+import { type MockInstance, vi } from 'vitest';
 import { navigate } from '..';
 
 describe( 'navigate', () => {
-	let originalLocation: Location;
-	let showSpy: jest.SpyInstance;
+	let showSpy: MockInstance;
+	let openSpy: MockInstance;
 
 	beforeEach( () => {
-		originalLocation = window.location;
-		Object.defineProperty( window, 'location', {
-			configurable: true,
-			writable: true,
-			value: {
-				href: 'http://localhost/sites',
-				origin: 'http://localhost',
-				pathname: '/sites',
-			},
-		} );
-		showSpy = jest.spyOn( page, 'show' ).mockImplementation( () => undefined as never );
+		window.history.replaceState( null, '', '/sites' );
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+		showSpy = vi.spyOn( page, 'show' ).mockImplementation( () => undefined as never );
+		openSpy = vi.spyOn( window, 'open' ).mockImplementation( () => null );
 	} );
 
 	afterEach( () => {
-		Object.defineProperty( window, 'location', {
-			configurable: true,
-			writable: true,
-			value: originalLocation,
-		} );
-		showSpy.mockRestore();
+		vi.restoreAllMocks();
+		window.history.replaceState( null, '', '/' );
 		page.current = '';
 	} );
 
@@ -37,7 +29,7 @@ describe( 'navigate', () => {
 
 		navigate( '/me/account' );
 
-		expect( window.location.href ).toBe( '/me/account' );
+		expect( browserLocation.assign ).toHaveBeenCalledWith( '/me/account' );
 		expect( showSpy ).not.toHaveBeenCalled();
 	} );
 
@@ -47,6 +39,29 @@ describe( 'navigate', () => {
 		navigate( '/me/account' );
 
 		expect( showSpy ).toHaveBeenCalledWith( '/me/account' );
-		expect( window.location.href ).toBe( 'http://localhost/sites' );
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
+	} );
+
+	it( 'opens external https URLs', () => {
+		navigate( 'https://example.com/' );
+
+		expect( openSpy ).toHaveBeenCalledWith( expect.stringContaining( 'example.com' ), '_self' );
+	} );
+
+	it.each( [
+		'javascript:alert(1)',
+		'JaVaScRiPt:%0Aalert(1)',
+		' javascript:alert(1)',
+		'data:text/html,<script>alert(1)</script>',
+	] )( 'does not navigate to %s', ( path ) => {
+		page.current = '/sites';
+
+		navigate( path );
+		navigate( path, true );
+		navigate( path, false, true );
+
+		expect( openSpy ).not.toHaveBeenCalled();
+		expect( showSpy ).not.toHaveBeenCalled();
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 	} );
 } );

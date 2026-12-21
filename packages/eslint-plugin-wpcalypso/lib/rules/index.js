@@ -28,6 +28,7 @@ module.exports = {
 	'no-conditional-text-nodes-with-siblings': adapt(
 		require( './no-conditional-text-nodes-with-siblings' )
 	),
+	'no-fake-window-location': adapt( require( './no-fake-window-location' ) ),
 	'no-return-text-nodes': adapt( require( './no-return-text-nodes' ) ),
 	'post-message-no-wildcard-targets': adapt( require( './post-message-no-wildcard-targets' ) ),
 	'redux-no-bound-selectors': adapt( require( './redux-no-bound-selectors' ) ),

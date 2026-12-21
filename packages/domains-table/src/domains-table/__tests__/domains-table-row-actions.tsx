@@ -1,18 +1,17 @@
-/**
- * @jest-environment jsdom
- */
 import page from '@automattic/calypso-router';
 import { screen, act, waitFor } from '@testing-library/react';
+import { vi } from 'vitest';
+import '@testing-library/jest-dom/vitest';
 import { renderWithProvider } from '../../test-utils';
 import { ResponseDomain } from '../../utils/types';
 import { DomainsTableStateContext } from '../domains-table';
 import { DomainsTableRowActions } from '../domains-table-row-actions';
 
-jest.mock( '@automattic/calypso-router' );
+vi.mock( '@automattic/calypso-router' );
 
 // Mock context value to avoid network requests from useGenerateDomainsTableState hooks
 const mockContextValue = {
-	onDomainAction: jest.fn(),
+	onDomainAction: vi.fn(),
 	userCanSetPrimaryDomains: false,
 	updatingDomain: null,
 	domainStatusPurchaseActions: undefined,
@@ -159,5 +158,35 @@ describe( 'change site address action', () => {
 		await openMenu( { domain: { ...siteAddressDomain, isSuspendedSite: true } } );
 
 		expect( screen.queryByText( 'Change site address' ) ).not.toBeInTheDocument();
+	} );
+} );
+
+describe( 'renew action for a domain in auction', () => {
+	const openMenu = async ( domainProps: Partial< ResponseDomain > ) => {
+		const auctionDomain = {
+			...domain,
+			subscriptionId: '123',
+			currentUserCanManage: true,
+			aftermarketAuction: true,
+			...domainProps,
+		} as ResponseDomain;
+
+		render( <DomainsTableRowActions { ...defaultProps } domain={ auctionDomain } /> );
+
+		await act( async () => {
+			screen.getByRole( 'button', { name: 'Domain actions' } ).click();
+		} );
+	};
+
+	test( 'is shown while the domain is renewable', async () => {
+		await openMenu( { isRenewable: true, isRedeemable: false } );
+
+		await waitFor( () => expect( screen.getByText( 'Renew now' ) ).toBeVisible() );
+	} );
+
+	test( 'is hidden when the domain is only redeemable', async () => {
+		await openMenu( { isRenewable: false, isRedeemable: true } );
+
+		expect( screen.queryByText( 'Renew now' ) ).not.toBeInTheDocument();
 	} );
 } );

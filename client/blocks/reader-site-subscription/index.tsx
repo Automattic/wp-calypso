@@ -4,7 +4,7 @@ import { Gridicon, WordPressLogo } from '@automattic/components';
 import { Reader } from '@automattic/data-stores';
 import { Button } from '@wordpress/components';
 import { useTranslate } from 'i18n-calypso';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useDispatch } from 'react-redux';
 import JetpackColophon from 'calypso/components/jetpack-colophon';
 import { Notice, NoticeType } from 'calypso/landing/subscriptions/components/notice';
@@ -48,9 +48,15 @@ const useHandleSubscriptionNotFoundError = ( transition?: boolean ) => {
 
 type ReaderSiteSubscriptionProps = {
 	transition?: boolean;
+	// Extra content under the site icon. The Reader passes its site icon link here, so the
+	// standalone subscriptions app, which shares this block, does not bundle it.
+	renderSiteIconAction?: ( blogId: number ) => ReactNode;
 };
 
-const ReaderSiteSubscription = ( { transition }: ReaderSiteSubscriptionProps ) => {
+const ReaderSiteSubscription = ( {
+	transition,
+	renderSiteIconAction,
+}: ReaderSiteSubscriptionProps ) => {
 	const translate = useTranslate();
 	const { data, isLoading, error, navigate } = useSiteSubscription();
 
@@ -63,6 +69,7 @@ const ReaderSiteSubscription = ( { transition }: ReaderSiteSubscriptionProps ) =
 	return (
 		<div className="site-subscription-page">
 			<Button
+				__next40pxDefaultSize
 				className="site-subscription-page__back-button"
 				onClick={ () => navigate( Path.ManageAllSubscriptions ) }
 				icon={ <Gridicon icon="chevron-left" size={ 12 } /> }
@@ -95,6 +102,7 @@ const ReaderSiteSubscription = ( { transition }: ReaderSiteSubscriptionProps ) =
 							deliveryMethods={ data.delivery_methods }
 							url={ data.URL }
 							paymentDetails={ data.payment_details }
+							renderSiteIconAction={ renderSiteIconAction }
 						/>
 					) }
 				</div>

@@ -1,10 +1,3 @@
-// `logToLogstash` fires a real HTTPS request to the wpcom logstash
-// endpoint. Mute it so the optimistic-mutation onError tests don't
-// trigger an unmocked nock request.
-jest.mock( 'calypso/lib/logstash', () => ( {
-	logToLogstash: jest.fn(),
-} ) );
-
 import {
 	PENDING_FEDIVERSE_POST_URI,
 	readerFediverseKeys,

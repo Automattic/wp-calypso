@@ -39,7 +39,6 @@ import UserVerificationChecker from 'calypso/lib/user/verification-checker';
 import { isFetchingAdminColor } from 'calypso/state/admin-color/selectors';
 import { loadTrackingTool } from 'calypso/state/analytics/actions';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
-import { hasDashboardOptIn } from 'calypso/state/dashboard/selectors';
 import { getSidebarType, SidebarType } from 'calypso/state/global-sidebar/selectors';
 import { isUserNewerThan, WEEK_IN_MILLISECONDS } from 'calypso/state/guided-tours/contexts';
 import { getCurrentOAuth2Client } from 'calypso/state/oauth2-clients/ui/selectors';
@@ -75,7 +74,6 @@ import { shouldLoadInlineHelp, handleScroll, clearSidebarScrollStyles } from './
 import '@automattic/components/src/button/style.scss';
 import '@automattic/components/src/card/style.scss';
 
-import 'calypso/reader/color-scheme/dark-mode.scss';
 import './masterbar/omnibar.scss';
 import './style.scss';
 
@@ -361,7 +359,7 @@ class Layout extends Component {
 					/>
 				) }
 				<MasterbarComponent
-					siteId={ this.props.siteIdForLaunch }
+					siteId={ this.props.siteId }
 					section={ this.props.sectionGroup }
 					sectionGroup={ this.props.sectionGroup }
 					isCheckout={ this.props.sectionName === 'checkout' }
@@ -494,13 +492,18 @@ class Layout extends Component {
 							messagePath={ `calypso:${ this.props.sectionJitmPath }:admin_notices` }
 						/>
 					) }
-					<AsyncLoad require={ loadGlobalNotices } placeholder={ null } id="notices" />
+					<AsyncLoad
+						require={ loadGlobalNotices }
+						placeholder={ null }
+						loadFailureFallback={ null }
+						id="notices"
+					/>
 					{ ! ( this.props.needsColorScheme && this.props.isFetchingColorScheme ) && (
 						<>
 							<div id="secondary" className="layout__secondary" role="navigation">
 								{ this.props.secondary }
 							</div>
-							<div id="primary" className="layout__primary">
+							<div id="primary" className="layout__primary" data-bilmur-route-region="">
 								{ this.props.primary }
 							</div>
 						</>
@@ -551,9 +554,9 @@ export default withCurrentRoute(
 
 		const siteId = getSelectedSiteId( state );
 		// Falls back to using the user's primary site if no site has been selected
-		// by the user yet. Only consumed by the masterbar launch button and the
-		// site launch celebration modal — other layout logic (sidebar type,
-		// universal header, color scheme, jetpack detection) must keep using the
+		// by the user yet. Only consumed by the site launch celebration modal —
+		// other layout logic (sidebar type, universal header, color scheme, the
+		// checkout masterbar's branding and close URL) must keep using the
 		// actually-selected site.
 		const siteIdForLaunch =
 			siteId || getMostRecentlySelectedSiteId( state ) || getPrimarySiteId( state );
@@ -625,8 +628,6 @@ export default withCurrentRoute(
 			currentRoute.startsWith( '/start/domain-for-gravatar' ) ||
 			( isCheckoutSection && hasGravatarDomainQueryParam( state ) );
 
-		const dashboardOptIn = hasDashboardOptIn( state );
-
 		const isEnabledThemeUniversalHeader =
 			config.isEnabled( 'themes/universal-header' ) &&
 			[ 'themes', 'theme' ].includes( sectionName );
@@ -644,9 +645,7 @@ export default withCurrentRoute(
 			( ! config.isEnabled( 'marketplace-redesign' ) || ! isLoggedIn );
 
 		const hasUniversalHeader =
-			dashboardOptIn &&
-			! siteId &&
-			( isEnabledThemeUniversalHeader || isEnabledPluginsUniversalHeader );
+			! siteId && ( isEnabledThemeUniversalHeader || isEnabledPluginsUniversalHeader );
 
 		return {
 			masterbarIsHidden,

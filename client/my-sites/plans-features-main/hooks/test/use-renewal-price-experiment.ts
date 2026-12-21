@@ -1,35 +1,12 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
-
-jest.mock( '@automattic/data-stores', () => ( {
-	Plans: {
-		usePlans: jest.fn(),
-	},
-} ) );
-jest.mock( '@automattic/i18n-utils', () => ( {
-	useLocale: jest.fn(),
-} ) );
-jest.mock( 'calypso/landing/stepper/utils/get-flow-from-url', () => ( {
-	getFlowFromURL: jest.fn( () => null ),
-} ) );
-jest.mock( 'calypso/lib/akismet/is-akismet-checkout', () => jest.fn( () => false ) );
-jest.mock( 'calypso/lib/explat', () => ( {
-	useExperiment: jest.fn(),
-} ) );
-jest.mock( 'calypso/lib/jetpack/is-jetpack-checkout', () => jest.fn( () => false ) );
-jest.mock( 'calypso/signup/storageUtils', () => ( {
-	getSignupCompleteFlowName: jest.fn( () => null ),
-} ) );
-jest.mock( 'calypso/state', () => ( {
-	useSelector: jest.fn(),
-} ) );
 
 import { Plans } from '@automattic/data-stores';
 import { useLocale } from '@automattic/i18n-utils';
 import { renderHook } from '@testing-library/react';
+import { type Mock, vi } from 'vitest';
 import isAkismetCheckout from 'calypso/lib/akismet/is-akismet-checkout';
-import { useExperiment } from 'calypso/lib/explat';
 import isJetpackCheckout from 'calypso/lib/jetpack/is-jetpack-checkout';
 import { getSignupCompleteFlowName } from 'calypso/signup/storageUtils';
 import { useSelector } from 'calypso/state';
@@ -38,14 +15,34 @@ import {
 	isRenewalPricingTreatment,
 } from '../use-renewal-price-experiment';
 
+vi.mock( '@automattic/data-stores', () => ( {
+	Plans: {
+		usePlans: vi.fn(),
+	},
+} ) );
+vi.mock( '@automattic/i18n-utils', () => ( {
+	useLocale: vi.fn(),
+} ) );
+vi.mock( 'calypso/landing/stepper/utils/get-flow-from-url', () => ( {
+	getFlowFromURL: vi.fn( () => null ),
+} ) );
+vi.mock( 'calypso/lib/akismet/is-akismet-checkout', () => ( { default: vi.fn( () => false ) } ) );
+vi.mock( 'calypso/lib/jetpack/is-jetpack-checkout', () => ( { default: vi.fn( () => false ) } ) );
+vi.mock( 'calypso/signup/storageUtils', () => ( {
+	getSignupCompleteFlowName: vi.fn( () => null ),
+} ) );
+vi.mock( 'calypso/state', () => ( {
+	useSelector: vi.fn(),
+} ) );
+
 function mockPlansWithCurrency( currencyCode: string | undefined ) {
-	( Plans.usePlans as jest.Mock ).mockReturnValue( {
+	( Plans.usePlans as Mock ).mockReturnValue( {
 		data: currencyCode ? { plan: { pricing: { currencyCode } } } : undefined,
 	} );
 }
 
 function mockUserDate( date: string | null ) {
-	( useSelector as jest.Mock ).mockImplementation( ( selector ) =>
+	( useSelector as Mock ).mockImplementation( ( selector ) =>
 		selector( {
 			currentUser: {
 				id: date !== null ? 1 : null,
@@ -57,14 +54,13 @@ function mockUserDate( date: string | null ) {
 
 describe( 'useRenewalPricingExperiment', () => {
 	beforeEach( () => {
-		jest.resetAllMocks();
-		( useLocale as jest.Mock ).mockReturnValue( 'en' );
+		vi.resetAllMocks();
+		( useLocale as Mock ).mockReturnValue( 'en' );
 		mockPlansWithCurrency( 'USD' );
 		mockUserDate( null );
-		( isAkismetCheckout as jest.Mock ).mockReturnValue( false );
-		( isJetpackCheckout as jest.Mock ).mockReturnValue( false );
-		( getSignupCompleteFlowName as jest.Mock ).mockReturnValue( null );
-		( useExperiment as jest.Mock ).mockReturnValue( [ false, null ] );
+		( isAkismetCheckout as Mock ).mockReturnValue( false );
+		( isJetpackCheckout as Mock ).mockReturnValue( false );
+		( getSignupCompleteFlowName as Mock ).mockReturnValue( null );
 	} );
 
 	it( 'returns crossed_price for logged-out users when all conditions are met', () => {
@@ -72,109 +68,22 @@ describe( 'useRenewalPricingExperiment', () => {
 		expect( result.current ).toEqual( [ false, 'crossed_price' ] );
 	} );
 
-	it( 'blocks V1 until V2 is not loading', () => {
-		( useExperiment as jest.Mock ).mockReturnValue( [ true, null ] );
-		const { result } = renderHook( () => useRenewalPricingExperiment() );
-		expect( result.current ).toEqual( [ true, null ] );
-	} );
-
-	it( 'blocks when V2 non-USD is loading', () => {
-		mockPlansWithCurrency( 'EUR' ); // non-USD → V2 non-USD is eligible and may be loading
-		( useExperiment as jest.Mock )
-			.mockReturnValueOnce( [ false, null ] ) // V2 USD: ineligible for EUR, returns immediately
-			.mockReturnValueOnce( [ true, null ] ); // V2 non-USD: eligible, still loading
-		const { result } = renderHook( () => useRenewalPricingExperiment() );
-		expect( result.current ).toEqual( [ true, null ] );
-	} );
-
-	it( 'falls back to V1 when V2 is loaded and assignment is null (control)', () => {
-		( useExperiment as jest.Mock ).mockReturnValue( [ false, null ] );
-		const { result } = renderHook( () => useRenewalPricingExperiment() );
-		expect( result.current ).toEqual( [ false, 'crossed_price' ] );
-	} );
-
-	it( 'uses V2 USD variationName when assigned', () => {
-		( useExperiment as jest.Mock )
-			.mockReturnValueOnce( [ false, { variationName: 'usd_variant' } ] ) // V2 USD assigned
-			.mockReturnValueOnce( [ false, null ] ); // V2 non-USD not assigned
-		const { result } = renderHook( () => useRenewalPricingExperiment() );
-		expect( result.current ).toEqual( [ false, 'usd_variant' ] );
-	} );
-
-	it( 'uses V2 non-USD variationName when assigned', () => {
-		mockPlansWithCurrency( 'EUR' );
-		( useExperiment as jest.Mock )
-			.mockReturnValueOnce( [ false, null ] ) // V2 USD not assigned
-			.mockReturnValueOnce( [ false, { variationName: 'non_usd_variant' } ] ); // V2 non-USD assigned
-		const { result } = renderHook( () => useRenewalPricingExperiment() );
-		expect( result.current ).toEqual( [ false, 'non_usd_variant' ] );
-	} );
-
-	it( 'uses V1 when both V2s are ineligible', () => {
-		( isJetpackCheckout as jest.Mock ).mockReturnValue( true ); // makes both V2s ineligible by isEligibleForExperiment
-		const { result } = renderHook( () => useRenewalPricingExperiment() );
-		expect( result.current ).toEqual( [ false, null ] ); // V1 also ineligible because Jetpack checkout is excluded
-	} );
-
 	describe( 'locale gating', () => {
-		it( 'disqualifies non-English locales from V1 and V2 USD', () => {
-			( useLocale as jest.Mock ).mockReturnValue( 'fr' );
-			// V2 non-USD is eligible for non-EN locale; mock returns null (control/not assigned)
+		it( 'disqualifies non-English locales', () => {
+			( useLocale as Mock ).mockReturnValue( 'fr' );
 			const { result } = renderHook( () => useRenewalPricingExperiment() );
 			expect( result.current ).toEqual( [ false, null ] );
 		} );
 
-		it( 'qualifies English locale for V1', () => {
-			( useLocale as jest.Mock ).mockReturnValue( 'en' );
+		it( 'qualifies English locale', () => {
+			( useLocale as Mock ).mockReturnValue( 'en' );
 			const { result } = renderHook( () => useRenewalPricingExperiment() );
 			expect( result.current[ 1 ] ).toBe( 'crossed_price' );
-		} );
-
-		it( 'skips V2 USD API call for non-EN locale', () => {
-			( useLocale as jest.Mock ).mockReturnValue( 'fr' );
-			renderHook( () => useRenewalPricingExperiment() );
-			expect( useExperiment ).toHaveBeenNthCalledWith(
-				1,
-				'wpcom_renewal_pricing_increase_v2_usd_202604_v2',
-				expect.objectContaining( { isEligible: false } )
-			);
-		} );
-
-		it( 'makes V2 non-USD API call for non-EN locale regardless of currency', () => {
-			( useLocale as jest.Mock ).mockReturnValue( 'fr' );
-			// USD currency — normally ineligible for non-USD experiment, but non-EN locale overrides
-			mockPlansWithCurrency( 'USD' );
-			renderHook( () => useRenewalPricingExperiment() );
-			expect( useExperiment ).toHaveBeenNthCalledWith(
-				2,
-				'wpcom_renewal_pricing_increase_v2_non_usd_202604_v1',
-				expect.objectContaining( { isEligible: true } )
-			);
-		} );
-
-		it( 'non-EN locale with V2 non-USD assignment returns that assignment', () => {
-			( useLocale as jest.Mock ).mockReturnValue( 'fr' );
-			( useExperiment as jest.Mock )
-				.mockReturnValueOnce( [ false, null ] ) // V2 USD: ineligible
-				.mockReturnValueOnce( [ false, { variationName: 'non_usd_variant' } ] ); // V2 non-USD assigned
-			const { result } = renderHook( () => useRenewalPricingExperiment() );
-			expect( result.current ).toEqual( [ false, 'non_usd_variant' ] );
-		} );
-
-		it( 'non-EN locale does not wait for plans to load before calling V2 non-USD API', () => {
-			( useLocale as jest.Mock ).mockReturnValue( 'fr' );
-			mockPlansWithCurrency( undefined ); // plans not yet loaded
-			renderHook( () => useRenewalPricingExperiment() );
-			expect( useExperiment ).toHaveBeenNthCalledWith(
-				2,
-				'wpcom_renewal_pricing_increase_v2_non_usd_202604_v1',
-				expect.objectContaining( { isEligible: true } )
-			);
 		} );
 	} );
 
 	describe( 'currency gating', () => {
-		it( 'disqualifies non-USD currencies from V1', () => {
+		it( 'disqualifies non-USD currencies', () => {
 			mockPlansWithCurrency( 'EUR' );
 			const { result } = renderHook( () => useRenewalPricingExperiment() );
 			expect( result.current ).toEqual( [ false, null ] );
@@ -185,53 +94,17 @@ describe( 'useRenewalPricingExperiment', () => {
 			const { result } = renderHook( () => useRenewalPricingExperiment() );
 			expect( result.current ).toEqual( [ false, null ] );
 		} );
-
-		it( 'skips V2 non-USD API call for EN + USD users', () => {
-			// EN locale + USD currency → both conditions for non-USD experiment fail
-			renderHook( () => useRenewalPricingExperiment() );
-			expect( useExperiment ).toHaveBeenNthCalledWith(
-				2,
-				'wpcom_renewal_pricing_increase_v2_non_usd_202604_v1',
-				expect.objectContaining( { isEligible: false } )
-			);
-		} );
-
-		it( 'skips V2 USD API call for non-USD users', () => {
-			mockPlansWithCurrency( 'EUR' );
-			renderHook( () => useRenewalPricingExperiment() );
-			expect( useExperiment ).toHaveBeenNthCalledWith(
-				1,
-				'wpcom_renewal_pricing_increase_v2_usd_202604_v2',
-				expect.objectContaining( { isEligible: false } )
-			);
-		} );
-
-		it( 'skips both V2 API calls for EN locale when plans are not loaded', () => {
-			// EN locale: V2 USD needs currency=USD (not loaded), V2 non-USD needs currency≠USD (unknown)
-			mockPlansWithCurrency( undefined );
-			renderHook( () => useRenewalPricingExperiment() );
-			expect( useExperiment ).toHaveBeenNthCalledWith(
-				1,
-				'wpcom_renewal_pricing_increase_v2_usd_202604_v2',
-				expect.objectContaining( { isEligible: false } )
-			);
-			expect( useExperiment ).toHaveBeenNthCalledWith(
-				2,
-				'wpcom_renewal_pricing_increase_v2_non_usd_202604_v1',
-				expect.objectContaining( { isEligible: false } )
-			);
-		} );
 	} );
 
 	describe( 'checkout type gating', () => {
 		it( 'disqualifies Akismet checkout', () => {
-			( isAkismetCheckout as jest.Mock ).mockReturnValue( true );
+			( isAkismetCheckout as Mock ).mockReturnValue( true );
 			const { result } = renderHook( () => useRenewalPricingExperiment() );
 			expect( result.current ).toEqual( [ false, null ] );
 		} );
 
 		it( 'disqualifies Jetpack checkout', () => {
-			( isJetpackCheckout as jest.Mock ).mockReturnValue( true );
+			( isJetpackCheckout as Mock ).mockReturnValue( true );
 			const { result } = renderHook( () => useRenewalPricingExperiment() );
 			expect( result.current ).toEqual( [ false, null ] );
 		} );
@@ -254,7 +127,7 @@ describe( 'useRenewalPricingExperiment', () => {
 		} );
 
 		it( 'falls back to flow from storage', () => {
-			( getSignupCompleteFlowName as jest.Mock ).mockReturnValue( 'onboarding-pm' );
+			( getSignupCompleteFlowName as Mock ).mockReturnValue( 'onboarding-pm' );
 			const { result } = renderHook( () => useRenewalPricingExperiment() );
 			expect( result.current ).toEqual( [ false, null ] );
 		} );
@@ -306,7 +179,7 @@ describe( 'isRenewalPricingTreatment', () => {
 		expect( isRenewalPricingTreatment( undefined ) ).toBe( false );
 	} );
 
-	it( 'returns true for unrelated variation names', () => {
-		expect( isRenewalPricingTreatment( 'anything' ) ).toBe( true );
+	it( 'returns false for unrelated variation names', () => {
+		expect( isRenewalPricingTreatment( 'anything' ) ).toBe( false );
 	} );
 } );

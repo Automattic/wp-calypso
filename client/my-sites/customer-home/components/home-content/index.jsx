@@ -21,7 +21,6 @@ import { usePurchasePlanNotification } from 'calypso/landing/stepper/declarative
 import TrackComponentView from 'calypso/lib/analytics/track-component-view';
 import { setDomainNotice } from 'calypso/lib/domains/set-domain-notice';
 import { preventWidows } from 'calypso/lib/formatting';
-import { getQueryArgs } from 'calypso/lib/query-args';
 import { FEATURE_SUPPORT } from 'calypso/my-sites/customer-home/cards/constants';
 import Primary from 'calypso/my-sites/customer-home/locations/primary';
 import Secondary from 'calypso/my-sites/customer-home/locations/secondary';
@@ -29,7 +28,6 @@ import Tertiary from 'calypso/my-sites/customer-home/locations/tertiary';
 import WooCommerceHomePlaceholder from 'calypso/my-sites/customer-home/wc-home-placeholder';
 import { domainManagementEdit } from 'calypso/my-sites/domains/paths';
 import { bumpStat, composeAnalytics, recordTracksEvent } from 'calypso/state/analytics/actions';
-import { hasDashboardOptIn } from 'calypso/state/dashboard/selectors';
 import { verifyIcannEmail } from 'calypso/state/domains/management/actions';
 import { withJetpackConnectionProblem } from 'calypso/state/jetpack-connection-health/selectors/is-jetpack-connection-problem';
 import {
@@ -40,19 +38,13 @@ import { canCurrentUser } from 'calypso/state/selectors/can-current-user';
 import getRequest from 'calypso/state/selectors/get-request';
 import isFetchingJetpackModules from 'calypso/state/selectors/is-fetching-jetpack-modules';
 import isJetpackModuleActive from 'calypso/state/selectors/is-jetpack-module-active';
-import isUserRegistrationDaysWithinRange from 'calypso/state/selectors/is-user-registration-days-within-range';
 import { getDomainsBySiteId } from 'calypso/state/sites/domains/selectors';
 import { launchSite } from 'calypso/state/sites/launch/actions';
 import { getIsSiteLaunchCelebrationModalOpen } from 'calypso/state/sites/launch/selectors';
 import { isSiteOnWooExpressEcommerceTrial } from 'calypso/state/sites/plans/selectors';
-import {
-	canCurrentUserUseCustomerHome,
-	getSitePlan,
-	getSiteOption,
-} from 'calypso/state/sites/selectors';
+import { canCurrentUserUseCustomerHome, getSiteOption } from 'calypso/state/sites/selectors';
 import isJetpackSite from 'calypso/state/sites/selectors/is-jetpack-site';
 import { getSelectedSite, getSelectedSiteId } from 'calypso/state/ui/selectors';
-import openSyncUrlInStudio from './studio-deeplink';
 
 import './style.scss';
 
@@ -71,13 +63,11 @@ const HomeContent = ( {
 	site,
 	siteId,
 	trackViewSiteAction,
-	trackStudioSyncConnectSite,
 	isSiteWooExpressEcommerceTrial,
 	ssoModuleActive,
 	fetchingJetpackModules,
 	handleVerifyIcannEmail,
 	isAdmin,
-	dashboardOptIn,
 } ) => {
 	const celebrateLaunchModalIsOpen = useSelector( ( state ) =>
 		getIsSiteLaunchCelebrationModalOpen( state, siteId )
@@ -128,22 +118,6 @@ const HomeContent = ( {
 		}
 	}, [ emailDnsDiagnostics ] );
 
-	useEffect( () => {
-		const queryArgs = getQueryArgs();
-		const studioSiteId = queryArgs.studioSiteId;
-		const autoOpenPush = queryArgs.autoOpenPush === 'true';
-
-		if ( ! studioSiteId ) {
-			return;
-		}
-		trackStudioSyncConnectSite( {
-			click: false,
-			blogId: siteId,
-			studioSiteId,
-		} );
-		openSyncUrlInStudio( studioSiteId, siteId, autoOpenPush );
-	}, [ siteId, trackStudioSyncConnectSite ] );
-
 	const isFirstSecondaryCardInPrimaryLocation =
 		Array.isArray( layout?.primary ) &&
 		layout.primary.length === 0 &&
@@ -190,13 +164,8 @@ const HomeContent = ( {
 				{ translate( 'View site' ) }
 			</Button>
 			{ isAdmin && ! isP2 && (
-				<Button
-					primary
-					href={
-						dashboardOptIn ? dashboardLink( `/sites/${ site.slug }` ) : `/overview/${ site.slug }`
-					}
-				>
-					{ dashboardOptIn ? translate( 'Hosting Dashboard' ) : translate( 'Hosting Overview' ) }
+				<Button primary href={ dashboardLink( `/sites/${ site.slug }` ) }>
+					{ translate( 'Hosting Dashboard' ) }
 				</Button>
 			) }
 		</>
@@ -297,38 +266,6 @@ const HomeContent = ( {
 		);
 	};
 
-	const renderStudioSyncNotice = () => {
-		const studioSiteId = getQueryArgs().studioSiteId;
-		const autoOpenPush = getQueryArgs().autoOpenPush === 'true';
-		if ( ! studioSiteId ) {
-			return null;
-		}
-
-		return (
-			<Notice
-				className="customer-home__studio-sync-notice"
-				text={ translate( 'Open your Studio site to start syncing.' ) }
-				icon="sync"
-				showDismiss={ false }
-				status="is-info"
-			>
-				<NoticeAction
-					onClick={ () => {
-						trackStudioSyncConnectSite( {
-							click: true,
-							blogId: siteId,
-							studioSiteId,
-						} );
-						openSyncUrlInStudio( studioSiteId, siteId, autoOpenPush );
-					} }
-					external
-				>
-					{ translate( 'Open Studio' ) }
-				</NoticeAction>
-			</Notice>
-		);
-	};
-
 	return (
 		<div className="customer-home__main">
 			{ siteId && <QuerySiteDomains siteId={ siteId } /> }
@@ -346,7 +283,6 @@ const HomeContent = ( {
 				/>
 			) : null }
 
-			{ renderStudioSyncNotice() }
 			{ renderUnverifiedEmailNotice() }
 			{ renderDnsSettingsDiagnosticNotice() }
 
@@ -380,10 +316,8 @@ const mapStateToProps = ( state ) => {
 
 	return {
 		site: getSelectedSite( state ),
-		sitePlan: getSitePlan( state, siteId ),
 		siteId,
 		isJetpack: isJetpackSite( state, siteId ),
-		isNew7DUser: isUserRegistrationDaysWithinRange( state, null, 0, 7 ),
 		canUserUseCustomerHome: canCurrentUserUseCustomerHome( state, siteId ),
 		isStaticHomePage: 'page' === getSiteOption( state, siteId, 'show_on_front' ),
 		hasWooCommerceInstalled: !! ( installedWooCommercePlugin && installedWooCommercePlugin.active ),
@@ -393,7 +327,6 @@ const mapStateToProps = ( state ) => {
 		fetchingJetpackModules: !! isFetchingJetpackModules( state, siteId ),
 		isSiteLaunching: getRequest( state, launchSite( siteId ) )?.isLoading ?? false,
 		isAdmin: canCurrentUser( state, siteId, 'manage_options' ),
-		dashboardOptIn: hasDashboardOptIn( state ),
 	};
 };
 
@@ -405,16 +338,8 @@ const trackViewSiteAction = ( isStaticHomePage ) =>
 		bumpStat( 'calypso_customer_home', 'my_site_view_site' )
 	);
 
-const trackStudioSyncConnectSite = ( { click = false, blogId, studioSiteId } ) =>
-	recordTracksEvent( 'calypso_studio_sync_connect_site', {
-		click,
-		blog_id: blogId,
-		studio_site_id: studioSiteId,
-	} );
-
 const mapDispatchToProps = {
 	trackViewSiteAction,
-	trackStudioSyncConnectSite,
 	verifyIcannEmail,
 };
 
@@ -424,7 +349,6 @@ const mergeProps = ( stateProps, dispatchProps, ownProps ) => {
 		...ownProps,
 		...stateProps,
 		trackViewSiteAction: () => dispatchProps.trackViewSiteAction( isStaticHomePage ),
-		trackStudioSyncConnectSite: dispatchProps.trackStudioSyncConnectSite,
 		handleVerifyIcannEmail: dispatchProps.verifyIcannEmail,
 	};
 };

@@ -189,16 +189,22 @@ object CalypsoE2ETestsBuildTemplate : Template({
 
 				# Resolve the Playwright grep flag. When IGNORE_TEST_GROUP_FOR_E2E_CHANGES is
 				# "true", adapt TEST_GROUP to the changed E2E files (union with changed specs,
-				# or run all but @p2 on a non-spec change; see bin/e2e-grep-flag.sh for the P2
-				# cases); otherwise use TEST_GROUP as is.
+				# or run all but @p2 and @content-blocker on a non-spec change; see
+				# bin/e2e-grep-flag.sh for the P2 cases); otherwise use TEST_GROUP as is. With no
+				# TEST_GROUP, run all tests but @content-blocker, which has its own scheduled build.
 				if [[ "%IGNORE_TEST_GROUP_FOR_E2E_CHANGES%" == "true" ]]; then
-					GREP_FLAG=${'$'}(TEST_GROUP="%TEST_GROUP%" ./bin/e2e-grep-flag.sh)
+					# The script always prints a flag, so a failure must not fall through to
+					# running every test.
+					GREP_FLAG=${'$'}(TEST_GROUP="%TEST_GROUP%" ./bin/e2e-grep-flag.sh) || {
+						echo "bin/e2e-grep-flag.sh failed; not running tests." >&2
+						exit 1
+					}
 				elif [[ -n "%TEST_GROUP%" ]]; then
 					GREP_FLAG="--grep=%TEST_GROUP%"
 				else
-					GREP_FLAG=""
+					GREP_FLAG="--grep-invert=@content-blocker(\s|${'$'})"
 				fi
-				echo "Playwright grep flag: ${'$'}{GREP_FLAG:-(none, running all tests)}"
+				echo "Playwright grep flag: ${'$'}GREP_FLAG"
 
 				cd test/e2e
 				# Clear any stale teardown-leak markers from a reused checkout before this run.
@@ -210,7 +216,7 @@ object CalypsoE2ETestsBuildTemplate : Template({
 				echo "DASHBOARD_BASE_URL=%DASHBOARD_BASE_URL%"
 				export DASHBOARD_BASE_URL="%DASHBOARD_BASE_URL%"
 				echo "Running Playwright tests for project: %PROJECT%"
-				yarn test:pw:%PROJECT% ${'$'}GREP_FLAG
+				yarn test:pw:%PROJECT% "${'$'}GREP_FLAG"
 				"""
 			dockerImage = "%docker_image_e2e%"
 		}
@@ -238,10 +244,29 @@ object CalypsoE2ETestsBuildTemplate : Template({
 					echo "E2E TEARDOWN LEAK - ${'$'}PENDING_COUNT deferred account close(s) were not completed."
 					echo "##teamcity[buildProblem description='E2E teardown leak: ${'$'}PENDING_COUNT deferred close(s) not completed' identity='e2e_teardown_pending']"
 				fi
+				# Atomic-only leaks warn (the wpcom sweeper closes them once the site is gone); a failed plan cancellation or any other marker fails the build.
+				ATOMIC_MARKERS=""
+				OTHER_MARKERS=""
 				if [ -n "${'$'}MARKERS" ]; then
-					COUNT=${'$'}( printf '%s\n' "${'$'}MARKERS" | wc -l | tr -d ' ' )
+					while IFS= read -r marker; do
+						if node -e 'const m = JSON.parse( require( "fs" ).readFileSync( process.argv[ 1 ], "utf8" ) ); process.exit( typeof m.error === "string" && m.error.includes( "atomic-site" ) && ! m.cancelError ? 0 : 1 );' "${'$'}marker" 2>/dev/null; then
+							ATOMIC_MARKERS="${'$'}ATOMIC_MARKERS${'$'}marker"${'$'}'\n'
+						else
+							OTHER_MARKERS="${'$'}OTHER_MARKERS${'$'}marker"${'$'}'\n'
+						fi
+					done <<< "${'$'}MARKERS"
+				fi
+				if [ -n "${'$'}ATOMIC_MARKERS" ]; then
+					ATOMIC_COUNT=${'$'}( printf '%s' "${'$'}ATOMIC_MARKERS" | wc -l | tr -d ' ' )
+					echo "E2E TEARDOWN WARNING - the following test users were not closed because their Atomic site was still being removed:"
+					printf '%s' "${'$'}ATOMIC_MARKERS" | while IFS= read -r marker; do cat "${'$'}marker" 2>/dev/null || true; done
+					echo "##teamcity[message text='E2E teardown: ${'$'}ATOMIC_COUNT Atomic test user(s) left for the wpcom sweeper' status='WARNING']"
+					echo "##teamcity[buildStatus text='{build.status.text}; ${'$'}ATOMIC_COUNT Atomic test user(s) left for the wpcom sweeper']"
+				fi
+				if [ -n "${'$'}OTHER_MARKERS" ]; then
+					COUNT=${'$'}( printf '%s' "${'$'}OTHER_MARKERS" | wc -l | tr -d ' ' )
 					echo "E2E TEARDOWN LEAK - the following test users were not closed (their blogs leak with them):"
-					printf '%s\n' "${'$'}MARKERS" | while IFS= read -r marker; do cat "${'$'}marker" 2>/dev/null || true; done
+					printf '%s' "${'$'}OTHER_MARKERS" | while IFS= read -r marker; do cat "${'$'}marker" 2>/dev/null || true; done
 					# A buildProblem service message fails the build regardless of the runner exit code
 					# (nonZeroExitCode = false). Do NOT add 'exit 1': this ALWAYS step must leave green runs green.
 					echo "##teamcity[buildProblem description='E2E teardown leak: ${'$'}COUNT test user(s) not closed - see %PROJECT%/output' identity='e2e_teardown_leak']"
@@ -255,20 +280,15 @@ object CalypsoE2ETestsBuildTemplate : Template({
 			id = "upload_ctrf_report"
 			scriptContent = """
 				export E2E_SECRETS_KEY="%E2E_SECRETS_ENCRYPTION_KEY_CURRENT%"
-				aws configure set aws_access_key_id %CALYPSO_E2E_DASHBOARD_AWS_S3_ACCESS_KEY_ID%
-				aws configure set aws_secret_access_key %CALYPSO_E2E_DASHBOARD_AWS_S3_SECRET_ACCESS_KEY%
 
 				# Find and upload CTRF report if it exists
 				CTRF_REPORT=${'$'}(find test/e2e/output -name "ctrf-report-*.json" -type f | head -n 1)
 
 				if [[ -n "${'$'}CTRF_REPORT" ]]; then
 					echo "Found CTRF report: ${'$'}CTRF_REPORT"
-					aws s3 cp "${'$'}CTRF_REPORT" %CALYPSO_E2E_DASHBOARD_AWS_S3_ROOT%/reports/ctrf/
-					echo "CTRF report uploaded successfully (deprecated)"
-
 					AWS_ACCESS_KEY_ID=%A8C_TEST_REPORTS_S3_ACCESS_KEY% \
 					AWS_SECRET_ACCESS_KEY=%A8C_TEST_REPORTS_S3_SECRET_ACCESS_KEY% \
-						aws s3 cp "${'$'}CTRF_REPORT" %A8C_TEST_REPORTS_S3_ROOT%/reports/ctrf/wp-calypso/
+						aws s3 cp "${'$'}CTRF_REPORT" %A8C_TEST_REPORTS_S3_ROOT%/reports/ctrf/calypso/
 					echo "CTRF report uploaded successfully"
 				else
 					echo "No CTRF report found, skipping upload"

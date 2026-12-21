@@ -4,7 +4,6 @@ import { Component } from 'react';
 import { connect } from 'react-redux';
 import QueryCanonicalTheme from 'calypso/components/data/query-canonical-theme';
 import WebPreview from 'calypso/components/web-preview';
-import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import isSiteWPForTeams from 'calypso/state/selectors/is-site-wpforteams';
 import { getSiteSlug, isJetpackSite } from 'calypso/state/sites/selectors';
 import { hideThemePreview } from 'calypso/state/themes/actions';
@@ -23,6 +22,7 @@ class ThemePreview extends Component {
 	static propTypes = {
 		// connected props
 		belowToolbar: PropTypes.element,
+		toolbarActions: PropTypes.node,
 		demoUrl: PropTypes.string,
 		isActivating: PropTypes.bool,
 		isJetpack: PropTypes.bool,
@@ -87,7 +87,9 @@ class ThemePreview extends Component {
 						externalUrl={ demoUrl }
 						belowToolbar={ this.props.belowToolbar }
 						themeOptions={ themeOptions }
-					/>
+					>
+						{ this.props.toolbarActions }
+					</WebPreview>
 				) }
 			</div>
 		);
@@ -132,5 +134,5 @@ export default connect(
 			],
 		};
 	},
-	{ hideThemePreview, recordTracksEvent }
+	{ hideThemePreview }
 )( localize( ConnectedThemePreview ) );

@@ -3,10 +3,12 @@ import { createHigherOrderComponent } from '@wordpress/compose';
 import { localize } from 'i18n-calypso';
 import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
+import { connect } from 'react-redux';
 import useUsersQuery from 'calypso/data/users/use-users-query';
 import AuthorMapping from 'calypso/my-sites/importer/author-mapping-item';
 import ImporterActionButton from 'calypso/my-sites/importer/importer-action-buttons/action-button';
 import ImporterActionButtonContainer from 'calypso/my-sites/importer/importer-action-buttons/container';
+import { getSiteDomain } from 'calypso/state/sites/selectors';
 
 class AuthorMappingPane extends PureComponent {
 	static displayName = 'AuthorMappingPane';
@@ -44,70 +46,52 @@ class AuthorMappingPane extends PureComponent {
 		);
 	};
 
-	getMappingDescription = ( numSourceUsers, numTargetUsers, targetTitle, sourceType ) => {
+	getMappingDescription = ( numSourceUsers, numTargetUsers, siteDomain ) => {
 		if ( numTargetUsers === 1 && numSourceUsers === 1 ) {
 			return this.props.translate(
-				'There is one author on your %(sourceType)s site. ' +
-					"Because you're the only author on {{b}}%(destinationSiteTitle)s{{/b}}, " +
-					'all imported content will be assigned to you. ' +
-					'Click {{em}}Import{{/em}} to proceed.',
+				"Your file is ready to be imported into {{strong}}%(siteDomain)s{{/strong}}. We'll assign you as the author of all imported content.",
 				{
 					args: {
-						sourceType: sourceType,
-						destinationSiteTitle: targetTitle,
+						siteDomain: siteDomain,
 					},
 					components: {
-						b: <strong />,
-						em: <em />,
+						strong: <strong />,
 					},
 				}
 			);
 		} else if ( numTargetUsers === 1 && numSourceUsers > 1 ) {
 			return this.props.translate(
-				'There are multiple authors on your %(sourceType)s site. ' +
-					"Because you're the only author on {{b}}%(destinationSiteTitle)s{{/b}}, " +
-					'all imported content will be assigned to you. ' +
-					'Click {{em}}Import{{/em}} to proceed.',
+				"Your file is ready to be imported into {{strong}}%(siteDomain)s{{/strong}}. As you're the only author on the new site, we'll assign all imported content to you.",
 				{
 					args: {
-						sourceType: sourceType,
-						destinationSiteTitle: targetTitle,
+						siteDomain: siteDomain,
 					},
 					components: {
-						b: <strong />,
-						em: <em />,
+						strong: <strong />,
 					},
 				}
 			);
 		} else if ( numTargetUsers > 1 && numSourceUsers === 1 ) {
 			return this.props.translate(
-				'There are multiple authors on your site. ' +
-					'Please reassign the authors of the imported items to an existing ' +
-					'user on {{b}}%(destinationSiteTitle)s{{/b}}, then click {{em}}Import{{/em}}.',
+				"Your file is ready to be imported into {{strong}}%(siteDomain)s{{/strong}}. Please reassign content from your original site's author to a user on this site.",
 				{
 					args: {
-						sourceType: 'WordPress',
-						destinationSiteTitle: targetTitle,
+						siteDomain: siteDomain,
 					},
 					components: {
-						b: <strong />,
-						em: <em />,
+						strong: <strong />,
 					},
 				}
 			);
 		} else if ( numTargetUsers > 1 && numSourceUsers > 1 ) {
 			return this.props.translate(
-				'There are multiple authors on your %(sourceType)s site. ' +
-					'Please reassign the authors of the imported items to an existing ' +
-					'user on {{b}}%(destinationSiteTitle)s{{/b}}, then click {{em}}Import{{/em}}.',
+				"Your file is ready to be imported into {{strong}}%(siteDomain)s{{/strong}}. Please reassign content from your original site's authors to users on this site.",
 				{
 					args: {
-						sourceType: 'WordPress',
-						destinationSiteTitle: targetTitle,
+						siteDomain: siteDomain,
 					},
 					components: {
-						b: <strong />,
-						em: <em />,
+						strong: <strong />,
 					},
 				}
 			);
@@ -126,7 +110,7 @@ class AuthorMappingPane extends PureComponent {
 			onMap,
 			onStartImport,
 			siteId,
-			sourceType,
+			siteDomain,
 			totalUsers,
 		} = this.props;
 
@@ -135,8 +119,7 @@ class AuthorMappingPane extends PureComponent {
 		const mappingDescription = this.getMappingDescription(
 			sourceAuthors.length,
 			totalUsers,
-			targetTitle,
-			sourceType
+			siteDomain
 		);
 
 		return (
@@ -187,4 +170,6 @@ const withTotalUsers = createHigherOrderComponent( ( Component ) => {
 	return WithTotalUsers;
 }, 'withTotalUsers' );
 
-export default localize( withTotalUsers( AuthorMappingPane ) );
+export default connect( ( state, ownProps ) => ( {
+	siteDomain: getSiteDomain( state, ownProps.siteId ),
+} ) )( localize( withTotalUsers( AuthorMappingPane ) ) );

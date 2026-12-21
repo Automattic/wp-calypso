@@ -1,29 +1,7 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 // @ts-nocheck - TODO: Fix TypeScript issues
-/**
- * Default mock implementations
- */
-jest.mock( 'react-redux', () => ( {
-	useSelector: jest.fn(),
-} ) );
-jest.mock( '@automattic/data-stores', () => ( {
-	...jest.requireActual( '@automattic/data-stores' ),
-	Plans: {
-		useCurrentPlan: jest.fn(),
-		useCurrentPlanExpiryDate: jest.fn(),
-		usePricingMetaForGridPlans: jest.fn(),
-	},
-} ) );
-jest.mock( 'i18n-calypso', () => ( {
-	useTranslate: () => jest.fn( ( text ) => text ),
-	localize: jest.fn(),
-	translate: jest.fn(),
-} ) );
-jest.mock( '@wordpress/data' );
-jest.mock( '../use-generate-action-callback', () => () => jest.fn() );
-
 import {
 	PLAN_BUSINESS,
 	PLAN_BUSINESS_2_YEARS,
@@ -35,12 +13,49 @@ import {
 	PLAN_HOSTING_TRIAL_MONTHLY,
 	PLAN_PERSONAL,
 	PLAN_PERSONAL_MONTHLY,
+	PLAN_PREMIUM,
+	PLAN_PREMIUM_2_YEARS,
 	PLAN_PREMIUM_MONTHLY,
 } from '@automattic/calypso-products';
 import { Plans } from '@automattic/data-stores';
 import { renderHook } from '@testing-library/react';
 import { useSelector } from 'react-redux';
+import { type Mock, vi } from 'vitest';
+import { isScheduledTermChangeEnabled } from '../../scheduled-term-change';
 import useGenerateActionHook from '../use-generate-action-hook';
+
+/**
+ * Default mock implementations
+ */
+vi.mock( 'react-redux', async ( importOriginal ) => ( {
+	...( await importOriginal< typeof import( 'react-redux' ) >() ),
+	useSelector: vi.fn(),
+} ) );
+vi.mock( '@automattic/data-stores', async () => ( {
+	...( await vi.importActual< typeof import( '@automattic/data-stores' ) >(
+		'@automattic/data-stores'
+	) ),
+	Plans: {
+		useCurrentPlan: vi.fn(),
+		useCurrentPlanExpiryDate: vi.fn(),
+		usePricingMetaForGridPlans: vi.fn(),
+	},
+} ) );
+vi.mock( 'i18n-calypso', () =>
+	( ( m ) => ( { ...m, default: m } ) )( {
+		useTranslate: () => vi.fn( ( text ) => text ),
+		localize: vi.fn(),
+		translate: vi.fn(),
+	} )
+);
+vi.mock( '@wordpress/data' );
+vi.mock( '../use-generate-action-callback', () => ( { default: () => vi.fn() } ) );
+vi.mock( '../../scheduled-term-change', async () => ( {
+	...( await vi.importActual< typeof import( '../../scheduled-term-change' ) >(
+		'../../scheduled-term-change'
+	) ),
+	isScheduledTermChangeEnabled: vi.fn(),
+} ) );
 
 describe( 'useGenerateActionHook', () => {
 	const mockSiteId = 100;
@@ -93,9 +108,9 @@ describe( 'useGenerateActionHook', () => {
 		} );
 
 	beforeEach( () => {
-		jest.resetAllMocks();
+		vi.resetAllMocks();
 
-		( useSelector as jest.Mock ).mockImplementation( ( selector ) =>
+		( useSelector as Mock ).mockImplementation( ( selector ) =>
 			selector( {
 				ui: {},
 				sites: {
@@ -111,8 +126,8 @@ describe( 'useGenerateActionHook', () => {
 			} )
 		);
 
-		( Plans.useCurrentPlan as jest.Mock ).mockImplementation( () => null );
-		( Plans.usePricingMetaForGridPlans as jest.Mock ).mockImplementation( () => ( {} ) );
+		( Plans.useCurrentPlan as Mock ).mockImplementation( () => null );
+		( Plans.usePricingMetaForGridPlans as Mock ).mockImplementation( () => ( {} ) );
 	} );
 
 	it( 'should handle enterprise plans', () => {
@@ -179,7 +194,7 @@ describe( 'useGenerateActionHook', () => {
 	 * for how to restore this test.
 	 */
 	it.skip( 'should handle signup actions for business plan with ineligible free hosting trial', () => {
-		( useSelector as jest.Mock ).mockImplementation( ( selector ) =>
+		( useSelector as Mock ).mockImplementation( ( selector ) =>
 			selector( {
 				ui: {},
 				current_user: {
@@ -232,7 +247,7 @@ describe( 'useGenerateActionHook', () => {
 	} );
 
 	it( 'should handle current free plan', () => {
-		( Plans.useCurrentPlan as jest.Mock ).mockReturnValue( { planSlug: PLAN_FREE } );
+		( Plans.useCurrentPlan as Mock ).mockReturnValue( { planSlug: PLAN_FREE } );
 
 		const { result } = renderHook( () =>
 			useGenerateActionHook( { isInSignup: false, isLaunchPage: false } )
@@ -245,7 +260,7 @@ describe( 'useGenerateActionHook', () => {
 	} );
 
 	it( 'should handle upgrade with sticky buttons', () => {
-		( Plans.useCurrentPlan as jest.Mock ).mockReturnValue( {
+		( Plans.useCurrentPlan as Mock ).mockReturnValue( {
 			planSlug: PLAN_PERSONAL,
 		} );
 
@@ -264,7 +279,7 @@ describe( 'useGenerateActionHook', () => {
 	} );
 
 	it( 'should handle upgrade to longer billing period - annual', () => {
-		( Plans.useCurrentPlan as jest.Mock ).mockReturnValue( {
+		( Plans.useCurrentPlan as Mock ).mockReturnValue( {
 			planSlug: PLAN_BUSINESS_MONTHLY,
 		} );
 
@@ -281,7 +296,7 @@ describe( 'useGenerateActionHook', () => {
 	} );
 
 	it( 'should handle upgrade to longer billing period - Biennial', () => {
-		( Plans.useCurrentPlan as jest.Mock ).mockReturnValue( {
+		( Plans.useCurrentPlan as Mock ).mockReturnValue( {
 			planSlug: PLAN_BUSINESS_MONTHLY,
 		} );
 
@@ -298,7 +313,7 @@ describe( 'useGenerateActionHook', () => {
 	} );
 
 	it( 'should handle upgrade to longer billing period - Triennial', () => {
-		( Plans.useCurrentPlan as jest.Mock ).mockReturnValue( {
+		( Plans.useCurrentPlan as Mock ).mockReturnValue( {
 			planSlug: PLAN_BUSINESS_MONTHLY,
 		} );
 
@@ -315,10 +330,10 @@ describe( 'useGenerateActionHook', () => {
 	} );
 
 	it( 'should handle current plan for plan owner', () => {
-		( Plans.useCurrentPlan as jest.Mock ).mockReturnValue( {
+		( Plans.useCurrentPlan as Mock ).mockReturnValue( {
 			planSlug: PLAN_BUSINESS,
 		} );
-		( useSelector as jest.Mock ).mockImplementation( currentPlanIsOwnerMockSelector );
+		( useSelector as Mock ).mockImplementation( currentPlanIsOwnerMockSelector );
 
 		const { result } = renderHook( () =>
 			useGenerateActionHook( {
@@ -334,10 +349,10 @@ describe( 'useGenerateActionHook', () => {
 	} );
 
 	it( 'should handle current plan for non-plan owner', () => {
-		( Plans.useCurrentPlan as jest.Mock ).mockReturnValue( {
+		( Plans.useCurrentPlan as Mock ).mockReturnValue( {
 			planSlug: PLAN_BUSINESS,
 		} );
-		( useSelector as jest.Mock ).mockImplementation( currentPlanIsNotOwnerMockSelector );
+		( useSelector as Mock ).mockImplementation( currentPlanIsNotOwnerMockSelector );
 
 		const { result } = renderHook( () =>
 			useGenerateActionHook( {
@@ -353,13 +368,11 @@ describe( 'useGenerateActionHook', () => {
 	} );
 
 	it( 'should handle expired current plan for plan owner', () => {
-		( Plans.useCurrentPlan as jest.Mock ).mockReturnValue( {
+		( Plans.useCurrentPlan as Mock ).mockReturnValue( {
 			planSlug: PLAN_BUSINESS,
 		} );
-		( useSelector as jest.Mock ).mockImplementation( currentPlanIsOwnerMockSelector );
-		( Plans.useCurrentPlanExpiryDate as jest.Mock ).mockReturnValue(
-			new Date( Date.now() - 86400000 )
-		); // yesterday
+		( useSelector as Mock ).mockImplementation( currentPlanIsOwnerMockSelector );
+		( Plans.useCurrentPlanExpiryDate as Mock ).mockReturnValue( new Date( Date.now() - 86400000 ) ); // yesterday
 
 		const { result } = renderHook( () =>
 			useGenerateActionHook( {
@@ -375,10 +388,10 @@ describe( 'useGenerateActionHook', () => {
 	} );
 
 	it( 'should handle current plan for domainFromHomeUpsellFlow', () => {
-		( Plans.useCurrentPlan as jest.Mock ).mockReturnValue( {
+		( Plans.useCurrentPlan as Mock ).mockReturnValue( {
 			planSlug: PLAN_BUSINESS,
 		} );
-		( useSelector as jest.Mock ).mockImplementation( ( selector ) =>
+		( useSelector as Mock ).mockImplementation( ( selector ) =>
 			selector( {
 				ui: {},
 				sites: {
@@ -404,10 +417,10 @@ describe( 'useGenerateActionHook', () => {
 	} );
 
 	it( 'should handle higher plan for non-plan owner', () => {
-		( Plans.useCurrentPlan as jest.Mock ).mockReturnValue( {
+		( Plans.useCurrentPlan as Mock ).mockReturnValue( {
 			planSlug: PLAN_BUSINESS,
 		} );
-		( useSelector as jest.Mock ).mockImplementation( currentPlanIsNotOwnerMockSelector );
+		( useSelector as Mock ).mockImplementation( currentPlanIsNotOwnerMockSelector );
 
 		const { result } = renderHook( () =>
 			useGenerateActionHook( {
@@ -423,7 +436,7 @@ describe( 'useGenerateActionHook', () => {
 	} );
 
 	it( 'should handle business trial upgrade', () => {
-		( Plans.useCurrentPlan as jest.Mock ).mockReturnValue( {
+		( Plans.useCurrentPlan as Mock ).mockReturnValue( {
 			planSlug: PLAN_HOSTING_TRIAL_MONTHLY,
 		} );
 
@@ -437,7 +450,7 @@ describe( 'useGenerateActionHook', () => {
 	} );
 
 	it( 'should handle downgrade actions', () => {
-		( useSelector as jest.Mock ).mockImplementation( ( selector ) =>
+		( useSelector as Mock ).mockImplementation( ( selector ) =>
 			selector( {
 				ui: {},
 				sites: {
@@ -473,7 +486,7 @@ describe( 'useGenerateActionHook', () => {
 		expect( action.primary.variant ).toBe( 'secondary' );
 	} );
 	it( 'should offer a term upgrade on the current plan tier in the plans-upgrade intent', () => {
-		( Plans.useCurrentPlan as jest.Mock ).mockReturnValue( {
+		( Plans.useCurrentPlan as Mock ).mockReturnValue( {
 			planSlug: PLAN_PERSONAL_MONTHLY,
 		} );
 
@@ -495,7 +508,7 @@ describe( 'useGenerateActionHook', () => {
 	} );
 
 	it( 'should show the current plan as owned in the plans-upgrade intent when the term matches', () => {
-		( Plans.useCurrentPlan as jest.Mock ).mockReturnValue( {
+		( Plans.useCurrentPlan as Mock ).mockReturnValue( {
 			planSlug: PLAN_PERSONAL_MONTHLY,
 		} );
 
@@ -514,10 +527,10 @@ describe( 'useGenerateActionHook', () => {
 	} );
 
 	it( 'should offer a higher tier at the same term in the plans-upgrade intent', () => {
-		( Plans.useCurrentPlan as jest.Mock ).mockReturnValue( {
+		( Plans.useCurrentPlan as Mock ).mockReturnValue( {
 			planSlug: PLAN_PERSONAL_MONTHLY,
 		} );
-		( useSelector as jest.Mock ).mockImplementation( currentPlanIsOwnerMockSelector );
+		( useSelector as Mock ).mockImplementation( currentPlanIsOwnerMockSelector );
 
 		const { result } = renderHook( () =>
 			useGenerateActionHook( {
@@ -535,5 +548,217 @@ describe( 'useGenerateActionHook', () => {
 
 		expect( action.primary.text ).toBe( 'Upgrade' );
 		expect( action.primary.status ).toBe( 'enabled' );
+	} );
+
+	describe( 'scheduled term changes', () => {
+		const scheduledOnly = {
+			availableForDowngrade: true,
+			isDelayedDowngradeAvailable: true,
+			isInstantDowngradeAvailable: false,
+		};
+		const mockSitePlans = ( data ) =>
+			( useSelector as Mock ).mockImplementation( ( selector ) =>
+				selector( {
+					ui: {},
+					sites: { items: [], plans: { [ mockSiteId ]: { data } } },
+					route: { query: { current: { get_domain: null } } },
+				} )
+			);
+
+		beforeEach( () => {
+			( isScheduledTermChangeEnabled as Mock ).mockReturnValue( true );
+		} );
+
+		it( 'offers a shorter term as a change at renewal', () => {
+			mockSitePlans( [
+				{ productSlug: PLAN_PREMIUM, interval: 365, currentPlan: true },
+				{ productSlug: PLAN_PREMIUM_MONTHLY, interval: 31, ...scheduledOnly },
+			] );
+
+			const { result } = renderHook( () =>
+				useGenerateActionHook( { siteId: mockSiteId, isInSignup: false, isLaunchPage: false } )
+			);
+			const action = result.current( {
+				planSlug: PLAN_PREMIUM_MONTHLY,
+				availableForPurchase: false,
+			} );
+
+			expect( action.primary.text ).toBe( 'Switch at renewal' );
+			expect( action.primary.variant ).toBe( 'secondary' );
+		} );
+
+		it( 'labels the monthly plan as a downgrade inside the refund window', () => {
+			mockSitePlans( [
+				{ productSlug: PLAN_PREMIUM, interval: 365, currentPlan: true },
+				{
+					productSlug: PLAN_PREMIUM_MONTHLY,
+					interval: 31,
+					...scheduledOnly,
+					isInstantDowngradeAvailable: true,
+				},
+			] );
+
+			const { result } = renderHook( () =>
+				useGenerateActionHook( { siteId: mockSiteId, isInSignup: false, isLaunchPage: false } )
+			);
+			const action = result.current( {
+				planSlug: PLAN_PREMIUM_MONTHLY,
+				availableForPurchase: false,
+			} );
+
+			expect( action.primary.text ).toBe( 'Downgrade' );
+		} );
+
+		it( 'labels the monthly plan as a downgrade when the current plan has expired', () => {
+			mockSitePlans( [
+				{ productSlug: PLAN_PREMIUM, interval: 365, currentPlan: true },
+				{
+					productSlug: PLAN_PREMIUM_MONTHLY,
+					interval: 31,
+					...scheduledOnly,
+					isDelayedDowngradeAvailable: false,
+				},
+			] );
+
+			const { result } = renderHook( () =>
+				useGenerateActionHook( { siteId: mockSiteId, isInSignup: false, isLaunchPage: false } )
+			);
+			const action = result.current( {
+				planSlug: PLAN_PREMIUM_MONTHLY,
+				availableForPurchase: false,
+			} );
+
+			expect( action.primary.text ).toBe( 'Downgrade' );
+		} );
+
+		it( 'offers support for a term change limited to once every 12 months', () => {
+			mockSitePlans( [
+				{ productSlug: PLAN_PREMIUM, interval: 365, currentPlan: true, userIsOwner: true },
+				{
+					productSlug: PLAN_PREMIUM_MONTHLY,
+					interval: 31,
+					availableForDowngrade: true,
+					isDelayedDowngradeAvailable: false,
+					isInstantDowngradeAvailable: false,
+					isTermChangeLimited: true,
+				},
+			] );
+
+			const { result } = renderHook( () =>
+				useGenerateActionHook( { siteId: mockSiteId, isInSignup: false, isLaunchPage: false } )
+			);
+			const action = result.current( {
+				planSlug: PLAN_PREMIUM_MONTHLY,
+				availableForPurchase: false,
+			} );
+
+			expect( action.primary.text ).toBe( 'Contact support' );
+			expect( action.primary.variant ).toBe( 'secondary' );
+		} );
+
+		it( 'labels a lower tier plan on the same billing term as a downgrade', () => {
+			mockSitePlans( [
+				{ productSlug: PLAN_BUSINESS, interval: 365, currentPlan: true },
+				{ productSlug: PLAN_PREMIUM, interval: 365, ...scheduledOnly },
+			] );
+
+			const { result } = renderHook( () =>
+				useGenerateActionHook( { siteId: mockSiteId, isInSignup: false, isLaunchPage: false } )
+			);
+			const action = result.current( { planSlug: PLAN_PREMIUM, availableForPurchase: false } );
+
+			expect( action.primary.text ).toBe( 'Downgrade' );
+		} );
+
+		it( 'keeps the downgrade label without the feature flag', () => {
+			( isScheduledTermChangeEnabled as Mock ).mockReturnValue( false );
+			mockSitePlans( [
+				{ productSlug: PLAN_PREMIUM, interval: 365, currentPlan: true },
+				{ productSlug: PLAN_PREMIUM_MONTHLY, interval: 31, ...scheduledOnly },
+			] );
+
+			const { result } = renderHook( () =>
+				useGenerateActionHook( { siteId: mockSiteId, isInSignup: false, isLaunchPage: false } )
+			);
+			const action = result.current( {
+				planSlug: PLAN_PREMIUM_MONTHLY,
+				availableForPurchase: false,
+			} );
+
+			expect( action.primary.text ).toBe( 'Downgrade' );
+		} );
+
+		it( 'marks only the exact product a scheduled change lands on', () => {
+			mockSitePlans( [
+				{ productSlug: PLAN_PREMIUM_2_YEARS, interval: 730, currentPlan: true },
+				{ productSlug: PLAN_PREMIUM, interval: 365, ...scheduledOnly },
+				{ productSlug: PLAN_PREMIUM_MONTHLY, interval: 31, ...scheduledOnly },
+			] );
+
+			const { result } = renderHook( () =>
+				useGenerateActionHook( {
+					siteId: mockSiteId,
+					isInSignup: false,
+					isLaunchPage: false,
+					isDelayedDowngradePending: true,
+					delayedDowngradeToProductSlug: PLAN_PREMIUM_MONTHLY,
+				} )
+			);
+
+			const target = result.current( {
+				planSlug: PLAN_PREMIUM_MONTHLY,
+				availableForPurchase: false,
+			} );
+			expect( target.primary.text ).toBe( 'Changing at renewal' );
+			expect( target.primary.status ).toBe( 'disabled' );
+
+			const otherTerm = result.current( { planSlug: PLAN_PREMIUM, availableForPurchase: false } );
+			expect( otherTerm.primary.text ).toBe( 'Switch at renewal' );
+		} );
+
+		it( 'replaces "Contact support" with a change at renewal for a scheduled-only target', () => {
+			mockSitePlans( [
+				{ productSlug: PLAN_PREMIUM, interval: 365, currentPlan: true },
+				{ productSlug: PLAN_PREMIUM_MONTHLY, interval: 31, ...scheduledOnly },
+			] );
+			( Plans.useCurrentPlan as Mock ).mockReturnValue( { planSlug: PLAN_PREMIUM } );
+
+			const { result } = renderHook( () =>
+				useGenerateActionHook( { siteId: mockSiteId, isInSignup: false, isLaunchPage: false } )
+			);
+			const action = result.current( {
+				planSlug: PLAN_PREMIUM_MONTHLY,
+				availableForPurchase: true,
+				currentPlanBillingPeriod: 365,
+				billingPeriod: 31,
+			} );
+
+			expect( action.primary.text ).toBe( 'Switch at renewal' );
+		} );
+
+		it( 'offers a higher tier on a shorter term now inside the refund window', () => {
+			mockSitePlans( [
+				{ productSlug: PLAN_PREMIUM, interval: 365, currentPlan: true },
+				{
+					productSlug: PLAN_BUSINESS_MONTHLY,
+					interval: 31,
+					...scheduledOnly,
+					isInstantDowngradeAvailable: true,
+				},
+			] );
+			( Plans.useCurrentPlan as Mock ).mockReturnValue( { planSlug: PLAN_PREMIUM } );
+
+			const { result } = renderHook( () =>
+				useGenerateActionHook( { siteId: mockSiteId, isInSignup: false, isLaunchPage: false } )
+			);
+			const action = result.current( {
+				planSlug: PLAN_BUSINESS_MONTHLY,
+				availableForPurchase: true,
+				currentPlanBillingPeriod: 365,
+				billingPeriod: 31,
+			} );
+
+			expect( action.primary.text ).toBe( 'Switch now' );
+		} );
 	} );
 } );

@@ -49,7 +49,7 @@ export type UseFreeTrialPlanSlugs = ( {
 	[ Type in PlanType ]?: PlanSlug;
 };
 
-const isGridPlanVisible = ( {
+export const isGridPlanVisible = ( {
 	hiddenPlans: {
 		hideFreePlan,
 		hidePersonalPlan,
@@ -62,6 +62,7 @@ const isGridPlanVisible = ( {
 	planSlugsForIntent,
 	selectedPlan,
 	selectedFeature,
+	plansWithSelectedFeature,
 	currentPlanSlug,
 }: {
 	hiddenPlans?: HiddenPlans;
@@ -70,18 +71,21 @@ const isGridPlanVisible = ( {
 	planSlugsForIntent: PlanSlug[];
 	selectedPlan?: PlanSlug;
 	selectedFeature?: string | null;
+	plansWithSelectedFeature?: string[];
 	currentPlanSlug?: PlanSlug;
 } ): boolean => {
 	let isVisible = planSlugsForIntent.includes( gridPlanSlug );
 
 	if ( isDisplayingPlansNeededForFeature ) {
 		// Feature-based filtering: Show the plan being evaluated if it includes the selected feature,
-		// or if it's the user's current plan (ignoring billing term length)
+		// or if it's the user's current plan. On another billing term that plan can be bought, so it needs the feature too.
 		if ( selectedFeature && ! selectedPlan ) {
-			const hasFeature = planHasFeature( gridPlanSlug, selectedFeature );
-			const isCurrentPlan =
-				currentPlanSlug && getPlanClass( currentPlanSlug ) === getPlanClass( gridPlanSlug );
-			isVisible = isVisible && ( isCurrentPlan || hasFeature );
+			const hasFeature = plansWithSelectedFeature
+				? plansWithSelectedFeature.some(
+						( planSlug ) => getPlanClass( planSlug ) === getPlanClass( gridPlanSlug )
+					)
+				: planHasFeature( gridPlanSlug, selectedFeature );
+			isVisible = isVisible && ( currentPlanSlug === gridPlanSlug || hasFeature );
 		}
 		// Plan-tier-based filtering: When a specific plan is pre-selected,
 		// show that plan tier and all higher tiers (e.g., if Premium is selected, show Premium + Business + Commerce)
@@ -275,7 +279,7 @@ export const usePlanTypesWithIntent = ( {
 			planTypes = [ TYPE_FREE, TYPE_PERSONAL, TYPE_PREMIUM, TYPE_BUSINESS, TYPE_ECOMMERCE ];
 			break;
 		case 'plans-playground':
-			planTypes = [ TYPE_PERSONAL, TYPE_PREMIUM, TYPE_BUSINESS, TYPE_ECOMMERCE ];
+			planTypes = [ TYPE_FREE, TYPE_PERSONAL, TYPE_PREMIUM, TYPE_BUSINESS, TYPE_ECOMMERCE ];
 			break;
 		case 'plans-playground-premium':
 			// This plan intent is currently not utilized but will be soon
@@ -320,6 +324,7 @@ const useGridPlans: UseGridPlansType = ( {
 	intent,
 	selectedPlan,
 	selectedFeature,
+	plansWithSelectedFeature,
 	hiddenPlans,
 	isInSignup,
 	eligibleForFreeHostingTrial,
@@ -332,7 +337,6 @@ const useGridPlans: UseGridPlansType = ( {
 	taglineOverrides,
 	isDomainOnlySite,
 	reflectStorageSelectionInPlanPrices,
-	useFocusedNewCopyTaglines,
 	usePlansGridRedesignNewDescription,
 	showBillingDescriptionForIncreasedRenewalPrice,
 } ) => {
@@ -418,7 +422,7 @@ const useGridPlans: UseGridPlansType = ( {
 		const availableForPurchase = !! ( isInSignup || plansAvailabilityForPurchase?.[ planSlug ] );
 		const isCurrentPlan = sitePlanSlug ? isSamePlan( sitePlanSlug, planSlug ) : false;
 
-		let tagline: TranslateResult = '';
+		let tagline: TranslateResult;
 		let hasIntentSpecificTagline = false;
 		if ( 'plans-newsletter' === intent ) {
 			tagline = planConstantObj.getNewsletterTagLine?.() ?? '';
@@ -453,12 +457,13 @@ const useGridPlans: UseGridPlansType = ( {
 		}
 
 		/*
-		 * The focused copy is written for the standard WordPress.com plans, so it only replaces a
-		 * tagline that is not already specific to this surface: an intent that supplies its own
-		 * (newsletter, blog onboarding, Woo hosting solutions), or a plan outside the wpcom group
-		 * that overrides getPlanTagline -- P2 Free, which is TYPE_FREE but GROUP_P2, is the live case.
+		 * The focused and redesign copy are written for the standard WordPress.com plans, so they
+		 * only replace a tagline that is not already specific to this surface: an intent that
+		 * supplies its own (newsletter, blog onboarding, Woo hosting solutions), or a plan outside
+		 * the wpcom group that overrides getPlanTagline -- P2 Free, which is TYPE_FREE but
+		 * GROUP_P2, is the live case.
 		 */
-		if ( useFocusedNewCopyTaglines && ! hasIntentSpecificTagline && isWpComPlan( planSlug ) ) {
+		if ( ! hasIntentSpecificTagline && isWpComPlan( planSlug ) ) {
 			const existingTagline = tagline;
 			if ( isFreePlan( planSlug ) ) {
 				tagline =
@@ -499,7 +504,11 @@ const useGridPlans: UseGridPlansType = ( {
 			}
 		}
 
-		if ( usePlansGridRedesignNewDescription ) {
+		if (
+			usePlansGridRedesignNewDescription &&
+			! hasIntentSpecificTagline &&
+			isWpComPlan( planSlug )
+		) {
 			const existingTagline = tagline;
 			if ( isFreePlan( planSlug ) ) {
 				tagline =
@@ -568,6 +577,7 @@ const useGridPlans: UseGridPlansType = ( {
 			planSlugsForIntent,
 			selectedPlan,
 			selectedFeature,
+			plansWithSelectedFeature,
 			currentPlanSlug: sitePlanSlug,
 			hiddenPlans,
 			isDisplayingPlansNeededForFeature,

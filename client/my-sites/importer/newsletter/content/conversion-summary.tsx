@@ -1,7 +1,19 @@
 import { localizeUrl } from '@automattic/i18n-utils';
+import { formatNumber } from '@automattic/number-formatters';
 import { createInterpolateElement } from '@wordpress/element';
-import { __, sprintf } from '@wordpress/i18n';
-import { video, verse, page, file, Icon, audio, gallery, post, code, help } from '@wordpress/icons';
+import { __, _n, sprintf } from '@wordpress/i18n';
+import {
+	video,
+	verse,
+	page,
+	folder,
+	Icon,
+	audio,
+	gallery,
+	post,
+	code,
+	help,
+} from '@wordpress/icons';
 import InlineSupportLink from 'calypso/components/inline-support-link';
 import { useResetMutation } from 'calypso/data/paid-newsletter/use-reset-mutation';
 import ImporterActionButton from 'calypso/my-sites/importer/importer-action-buttons/action-button';
@@ -31,6 +43,7 @@ interface ConversionSummaryProps {
 			attachmentsNumber?: number;
 			unsupportedFileTypes?: UnsupportedFilesType;
 			postErrors?: PostErrorsType;
+			failedImagesCount?: number;
 		};
 	};
 }
@@ -81,6 +94,47 @@ const UnsupportedFilesMessage = ( {
 						strong: <strong />,
 					}
 				) }
+			</p>
+		</div>
+	);
+};
+
+const FailedImagesMessage = ( { count }: { count: number } ) => {
+	if ( count <= 0 ) {
+		return null;
+	}
+
+	const message = sprintf(
+		/* translators: %s is the formatted number of images that could not be downloaded */
+		_n(
+			"We couldn't download %s image from your original site. After the import finishes, upload it to your <mediaLink>media library</mediaLink> and add it back using the <imageBlockLink>Image block</imageBlockLink>.",
+			"We couldn't download %s images from your original site. After the import finishes, upload them to your <mediaLink>media library</mediaLink> and add them back using the <imageBlockLink>Image block</imageBlockLink>.",
+			count
+		),
+		formatNumber( count )
+	);
+
+	return (
+		<div className="conversion-summary__failed-images">
+			<p>
+				{ createInterpolateElement( message, {
+					mediaLink: (
+						<InlineSupportLink
+							supportLink={ localizeUrl( 'https://wordpress.com/support/media/' ) }
+							showIcon={ false }
+							supportPostId={ 853 }
+						/>
+					),
+					imageBlockLink: (
+						<InlineSupportLink
+							supportLink={ localizeUrl(
+								'https://wordpress.com/support/wordpress-editor/blocks/image-block/'
+							) }
+							showIcon={ false }
+							supportPostId={ 148378 }
+						/>
+					),
+				} ) }
 			</p>
 		</div>
 	);
@@ -233,11 +287,13 @@ const ConversionSummary = ( {
 	const attachments = importerStatus?.customData?.attachmentsNumber || 0;
 	const unsupportedFiles = importerStatus?.customData?.unsupportedFileTypes || {};
 	const postErrors = importerStatus?.customData?.postErrors || {};
+	const failedImagesCount = importerStatus?.customData?.failedImagesCount || 0;
 
 	const hasUnsupportedFiles = Object.keys( unsupportedFiles ).length > 0;
 	const hasPostErrors = Object.keys( postErrors ).length > 0;
+	const hasFailedImages = failedImagesCount > 0;
 
-	const hasIssues = hasUnsupportedFiles || hasPostErrors;
+	const hasIssues = hasUnsupportedFiles || hasPostErrors || hasFailedImages;
 
 	return (
 		<div className="importer__conversion-summary-pane">
@@ -257,7 +313,7 @@ const ConversionSummary = ( {
 					{ posts > 0 && <SummaryStat count={ posts } label={ __( 'Posts' ) } icon={ verse } /> }
 					{ pages > 0 && <SummaryStat count={ pages } label={ __( 'Pages' ) } icon={ page } /> }
 					{ attachments > 0 && (
-						<SummaryStat count={ attachments } label={ __( 'Media items' ) } icon={ file } />
+						<SummaryStat count={ attachments } label={ __( 'Media items' ) } icon={ folder } />
 					) }
 				</div>
 			</div>
@@ -269,6 +325,7 @@ const ConversionSummary = ( {
 						{ hasUnsupportedFiles && (
 							<UnsupportedFilesMessage unsupportedFileTypes={ unsupportedFiles } />
 						) }
+						{ hasFailedImages && <FailedImagesMessage count={ failedImagesCount } /> }
 						{ hasPostErrors && <PostErrorsMessage postErrors={ postErrors } /> }
 					</div>
 				</>

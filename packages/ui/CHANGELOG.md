@@ -3,6 +3,17 @@
 ### Breaking Changes
 
 - `Badge`: Remove component. Use `Badge` from `@wordpress/ui` instead.
+- Require `@wordpress/icons` ^21.2.1, whose icons are drawn with strokes that take their color from `color` rather than `fill`.
+- Require `@wordpress/ui` ^0.28.0, `@wordpress/element` ^10.4.1, `@wordpress/i18n` ^7.4.1, `@wordpress/primitives` ^5.4.1 and `@wordpress/base-styles` 15.2.0.
+
+### Enhancements
+
+- Build the package with tsdown instead of tsup. Its entry points, formats and types are unchanged. `dist` no longer has `index.css.map` or the `_tsup-dts-rollup` declaration files, which the package's `exports` didn't include, and has declaration maps instead.
+
+### Bug Fixes
+
+- Type declarations no longer import `@storybook/react`, which the stories' types pulled in.
+- `index.css` can no longer end with a duplicated source map fragment, which happened when its two builds wrote the file at the same time.
 
 ## 2.0.0
 

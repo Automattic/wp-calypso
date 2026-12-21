@@ -1,9 +1,8 @@
-import { ProgressBar } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Progress } from '@wordpress/ui';
 import { addQueryArgs } from '@wordpress/url';
 import clsx from 'clsx';
 import React, { useEffect, useRef, useState } from 'react';
-import { connect } from 'react-redux';
 import { UrlData } from 'calypso/blocks/import/types';
 import FormattedHeader from 'calypso/components/formatted-header';
 import StepProgress from 'calypso/components/step-progress';
@@ -24,8 +23,6 @@ import Summary from 'calypso/my-sites/importer/newsletter/summary';
 import { EngineTypes } from 'calypso/my-sites/importer/newsletter/types';
 import { getImporterStatus } from 'calypso/my-sites/importer/newsletter/utils';
 import { useCompleteImportSubscribersTask } from 'calypso/my-sites/subscribers/hooks/use-complete-import-subscribers-task';
-import { resetImport, startImport } from 'calypso/state/imports/actions';
-import { importSite } from 'calypso/state/imports/site-importer/actions';
 import { Importer, ImporterBaseProps } from '../types';
 import { getStepsProgress } from './utils';
 
@@ -50,7 +47,9 @@ function getTitle( engine: EngineTypes, urlData?: UrlData ) {
 	return __( 'Import your newsletter' );
 }
 
-export const SubstackImporter: React.FunctionComponent< ImporterBaseProps > = ( props ) => {
+export const SubstackImporter: React.FunctionComponent<
+	Omit< ImporterBaseProps, 'importSite' | 'startImport' | 'resetImport' >
+> = ( props ) => {
 	const importer: Importer = 'substack';
 	const engine = importer;
 
@@ -69,10 +68,17 @@ export const SubstackImporter: React.FunctionComponent< ImporterBaseProps > = ( 
 	const importerStep = useQuery().get( 'importerStep' );
 
 	const [ autoFetchData, setAutoFetchData ] = useState( false );
+	const [ isUploadingSubscribers, setIsUploadingSubscribers ] = useState( false );
+	const [ submittedUrl, setSubmittedUrl ] = useState( fromSiteProp ?? '' );
 
 	const completeImportSubscribersTask = useCompleteImportSubscribersTask();
 
-	const { setOriginSite, isPending: isSetOriginSitePending } = useSetOriginSiteMutation();
+	const {
+		setOriginSite,
+		isPending: isSetOriginSitePending,
+		isError: isSetOriginSiteError,
+		reset: resetSetOriginSite,
+	} = useSetOriginSiteMutation();
 
 	/**
 	 * Pass the fromSite prop to the mutation to set the origin site when
@@ -94,7 +100,7 @@ export const SubstackImporter: React.FunctionComponent< ImporterBaseProps > = ( 
 		importer,
 		step,
 		selectedSite?.ID,
-		autoFetchData,
+		autoFetchData || isUploadingSubscribers,
 		'import-paid-subscribers-stepper'
 	);
 
@@ -143,7 +149,12 @@ export const SubstackImporter: React.FunctionComponent< ImporterBaseProps > = ( 
 	);
 
 	const { skipNextStep } = useSkipNextStepMutation();
-	const { resetPaidNewsletter, isPending: isResetPaidNewsletterPending } = useResetMutation();
+	const {
+		resetPaidNewsletter,
+		isPending: isResetPaidNewsletterPending,
+		isError: isResetPaidNewsletterError,
+		reset: resetResetPaidNewsletter,
+	} = useResetMutation();
 
 	const {
 		data: urlData,
@@ -165,6 +176,13 @@ export const SubstackImporter: React.FunctionComponent< ImporterBaseProps > = ( 
 		}
 	}, [ importerStatus, showConfetti ] );
 
+	const resetImporter = () => {
+		setSubmittedUrl( '' );
+		resetSetOriginSite();
+		setStep( stepSlugs[ 0 ] );
+		resetPaidNewsletter( selectedSite.ID, engine, stepSlugs[ 0 ] );
+	};
+
 	const isLoading =
 		isUrlFetching ||
 		isResetPaidNewsletterPending ||
@@ -175,7 +193,15 @@ export const SubstackImporter: React.FunctionComponent< ImporterBaseProps > = ( 
 		return (
 			<div className={ clsx( 'newsletter-importer', 'newsletter-importer__step-' + step ) }>
 				<div className="step-container-v2--loading import-layout__center">
-					<ProgressBar className="step-container-v2--loading__progress-bar" />
+					<Progress.Root
+						className="step-container-v2--loading__progress-bar"
+						aria-label={ __( 'Loading…' ) }
+						value={ null }
+					>
+						<Progress.Track>
+							<Progress.Indicator />
+						</Progress.Track>
+					</Progress.Root>
 				</div>
 			</div>
 		);
@@ -193,10 +219,27 @@ export const SubstackImporter: React.FunctionComponent< ImporterBaseProps > = ( 
 			{ ( ! fromSite || isResetPaidNewsletterPending ) && ! isLoading && (
 				<SelectNewsletterForm
 					onContinue={ ( fromSiteOnContinue ) => {
+						if ( isSetOriginSiteError ) {
+							resetSetOriginSite();
+						}
+						setSubmittedUrl( fromSiteOnContinue );
 						resetPaidNewsletter( selectedSite.ID, engine, stepSlugs[ 0 ], fromSiteOnContinue );
 					} }
-					value={ fromSite ?? '' }
-					isError={ isUrlError || ( !! urlData?.platform && urlData.platform !== engine ) }
+					value={ submittedUrl }
+					isError={
+						isResetPaidNewsletterError ||
+						isSetOriginSiteError ||
+						isUrlError ||
+						( !! urlData?.platform && urlData.platform !== engine )
+					}
+					onChange={ () => {
+						if ( isResetPaidNewsletterError ) {
+							resetResetPaidNewsletter();
+						}
+						if ( isSetOriginSiteError ) {
+							resetSetOriginSite();
+						}
+					} }
 				/>
 			) }
 
@@ -228,7 +271,7 @@ export const SubstackImporter: React.FunctionComponent< ImporterBaseProps > = ( 
 							cardData={ paidNewsletterData.steps[ step ]?.content }
 							engine={ engine }
 							status={ paidNewsletterData.steps[ step ]?.status || 'initial' }
-							setAutoFetchData={ setAutoFetchData }
+							setAutoFetchData={ setIsUploadingSubscribers }
 						/>
 					) }
 					{ step === 'summary' && (
@@ -237,18 +280,12 @@ export const SubstackImporter: React.FunctionComponent< ImporterBaseProps > = ( 
 							onImportExpired={ () => {
 								setStep( stepSlugs[ 0 ] );
 							} }
-							onResetImporter={ () => {
-								setStep( stepSlugs[ 0 ] );
-								resetPaidNewsletter( selectedSite.ID, engine, stepSlugs[ 0 ] );
-							} }
+							onResetImporter={ resetImporter }
 							steps={ paidNewsletterData.steps }
 							fromSite={ fromSite }
 							showConfetti={ showConfetti }
 							shouldShownConfetti={ setShowConfetti }
-							resetImporter={ function (): void {
-								setStep( stepSlugs[ 0 ] );
-								resetPaidNewsletter( selectedSite.ID, engine, stepSlugs[ 0 ] );
-							} }
+							resetImporter={ resetImporter }
 						/>
 					) }
 				</>
@@ -257,8 +294,4 @@ export const SubstackImporter: React.FunctionComponent< ImporterBaseProps > = ( 
 	);
 };
 
-export default connect( null, {
-	importSite,
-	startImport,
-	resetImport,
-} )( SubstackImporter );
+export default SubstackImporter;

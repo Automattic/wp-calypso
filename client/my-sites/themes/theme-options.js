@@ -16,7 +16,12 @@ import { connect } from 'react-redux';
 import { compose, bindActionCreators } from 'redux';
 import { THEME_TIERS } from 'calypso/components/theme-tier/constants';
 import withIsFSEActive from 'calypso/data/themes/with-is-fse-active';
-import { localizeThemesPath, shouldSelectSite } from 'calypso/my-sites/themes/helpers';
+import {
+	getTryThemeUrl,
+	localizeThemesPath,
+	shouldSelectSite,
+} from 'calypso/my-sites/themes/helpers';
+import { getThemeActivationToken } from 'calypso/my-sites/themes/theme-activation-token';
 import { getCurrentUserSiteCount, isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import { canCurrentUser } from 'calypso/state/selectors/can-current-user';
 import getCustomizeUrl from 'calypso/state/selectors/get-customize-url';
@@ -70,6 +75,21 @@ function getPlanSlugForThemes( state, siteId, minimumPlan ) {
 	return findFirstSimilarPlanKey( minimumPlan, { term: requiredTerm } );
 }
 
+/**
+ * Where Get started goes, for a visitor who is signed out or has no site: a WordPress.com theme gets a
+ * site of its own straight away in the try-theme flow, after signing in or up; others go to signup.
+ * @param {Object} state   Global state tree.
+ * @param {string} themeId The theme.
+ * @param {Object} options The theme's options, such as `styleVariationSlug`.
+ * @returns {string} The URL.
+ */
+export function getSignupUrl( state, themeId, options ) {
+	return (
+		getTryThemeUrl( getTheme( state, 'wpcom', themeId ), options?.styleVariationSlug ) ??
+		getThemeSignupUrl( state, themeId, options )
+	);
+}
+
 function getAllThemeOptions( { translate, isFSEActive } ) {
 	const purchase = {
 		label: translate( 'Purchase', {
@@ -85,7 +105,7 @@ function getAllThemeOptions( { translate, isFSEActive } ) {
 			const redirectTo = encodeURIComponent(
 				addQueryArgs( `/theme/${ themeId }/${ slug }`, {
 					style_variation: options?.styleVariationSlug,
-					activating: true,
+					activating: getThemeActivationToken( themeId, siteId ),
 				} )
 			);
 
@@ -214,7 +234,9 @@ function getAllThemeOptions( { translate, isFSEActive } ) {
 			const slug = getSiteSlug( state, siteId );
 
 			const redirectTo = encodeURIComponent(
-				addQueryArgs( `${ origin }/theme/${ themeId }/${ slug }`, { activating: true } )
+				addQueryArgs( `${ origin }/theme/${ themeId }/${ slug }`, {
+					activating: getThemeActivationToken( themeId, siteId ),
+				} )
 			);
 
 			const currentPlanSlug = getSitePlanSlug( state, siteId );
@@ -381,7 +403,7 @@ function getAllThemeOptions( { translate, isFSEActive } ) {
 	const signup = {
 		label: signupLabel,
 		extendedLabel: signupLabel,
-		getUrl: ( state, themeId, siteId, options ) => getThemeSignupUrl( state, themeId, options ),
+		getUrl: ( state, themeId, siteId, options ) => getSignupUrl( state, themeId, options ),
 		hideForTheme: ( state, themeId, siteId ) => isUserLoggedIn( state ) && siteId,
 	};
 

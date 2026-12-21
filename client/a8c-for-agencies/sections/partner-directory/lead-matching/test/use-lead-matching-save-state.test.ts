@@ -1,8 +1,9 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { act, renderHook, waitFor } from '@testing-library/react';
+import { vi } from 'vitest';
 import {
 	createDefaultLeadMatchingDetails,
 	mapLeadMatchingDetailsToProfile,
@@ -22,7 +23,7 @@ describe( 'useLeadMatchingSaveState', () => {
 			...formData,
 			regions: [ 'americas' ],
 		};
-		const onSubmit = jest.fn();
+		const onSubmit = vi.fn();
 
 		const { result, rerender } = renderHook(
 			( currentFormData ) =>
@@ -47,7 +48,7 @@ describe( 'useLeadMatchingSaveState', () => {
 			...formData,
 			regions: [ 'americas' ],
 		};
-		const onSubmit = jest.fn().mockResolvedValue( createResponse( updatedFormData ) );
+		const onSubmit = vi.fn().mockResolvedValue( createResponse( updatedFormData ) );
 
 		const { result, rerender } = renderHook(
 			( currentFormData ) =>
@@ -75,13 +76,19 @@ describe( 'useLeadMatchingSaveState', () => {
 		} );
 	} );
 
-	it( 'runs a save on exit when there are unsaved changes', async () => {
+	it( 'runs a save on exit and keeps skipped contacts unsaved', async () => {
 		const formData = createDefaultLeadMatchingDetails();
 		const updatedFormData = {
 			...formData,
 			regions: [ 'americas' ],
+			phoneNumber: '+44abc1234',
 		};
-		const onSubmit = jest.fn().mockResolvedValue( createResponse( updatedFormData ) );
+		const response = createResponse( updatedFormData );
+		response.lead_matching_profile.contact = { booking_link: '' };
+		const onSubmit = vi.fn().mockResolvedValue( {
+			...response,
+			ignored_contact_fields: [ 'phone' ],
+		} );
 
 		const { result, rerender } = renderHook(
 			( currentFormData ) =>
@@ -105,6 +112,8 @@ describe( 'useLeadMatchingSaveState', () => {
 			profile: null,
 			source: 'exit',
 		} );
+		expect( result.current.saveStatus ).toBe( 'unsaved' );
+		expect( result.current.hasUnsavedChanges ).toBe( true );
 	} );
 
 	it( 'marks the save as error when sync fails', async () => {
@@ -113,7 +122,7 @@ describe( 'useLeadMatchingSaveState', () => {
 			...formData,
 			regions: [ 'americas' ],
 		};
-		const onSubmit = jest.fn().mockResolvedValue( {
+		const onSubmit = vi.fn().mockResolvedValue( {
 			...createResponse( updatedFormData ),
 			sync: {
 				status: 'failed',
@@ -150,7 +159,7 @@ describe( 'useLeadMatchingSaveState', () => {
 				accepting_work: ! profile.availability.accepting_work,
 			},
 		};
-		const onSubmit = jest.fn();
+		const onSubmit = vi.fn();
 
 		const { result, rerender } = renderHook(
 			( currentProfile ) =>

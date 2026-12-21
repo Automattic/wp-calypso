@@ -1,22 +1,36 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { ComponentProps } from 'react';
+import { vi } from 'vitest';
 import {
 	FeedRecommendation,
 	useFeedRecommendationsQuery,
 } from 'calypso/data/reader/use-feed-recommendations-query';
 import { ReaderSitesList } from 'calypso/reader/sites-list';
+import { recordTracksEvent } from 'calypso/state/analytics/actions';
+import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import RecommendedBlogs from '../index';
 
-jest.mock( 'calypso/data/reader/use-feed-recommendations-query', () => ( {
-	useFeedRecommendationsQuery: jest.fn(),
+vi.mock( 'calypso/state/analytics/actions', async () => {
+	const actual = await vi.importActual< typeof import( 'calypso/state/analytics/actions' ) >(
+		'calypso/state/analytics/actions'
+	);
+	return {
+		...actual,
+		recordTracksEvent: vi.fn( actual.recordTracksEvent ),
+	};
+} );
+
+vi.mock( 'calypso/data/reader/use-feed-recommendations-query', () => ( {
+	useFeedRecommendationsQuery: vi.fn(),
 } ) );
 
-const mockUseFeedRecommendationsQuery = jest.mocked( useFeedRecommendationsQuery );
+const mockUseFeedRecommendationsQuery = vi.mocked( useFeedRecommendationsQuery );
 
-jest.mock( 'calypso/reader/sites-list', () => ( {
+vi.mock( 'calypso/reader/sites-list', () => ( {
 	ReaderSitesList: ( {
 		sites,
 		variant,
@@ -50,7 +64,11 @@ function createBlog( overrides: Partial< FeedRecommendation > = {} ): FeedRecomm
 
 describe( 'RecommendedBlogs', () => {
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
+	} );
+
+	afterEach( () => {
+		window.history.pushState( {}, '', '/' );
 	} );
 
 	test( 'renders spinner when loading', () => {
@@ -60,7 +78,7 @@ describe( 'RecommendedBlogs', () => {
 			isFetched: false,
 		} );
 
-		render( <RecommendedBlogs userLogin="testuser" /> );
+		renderWithProvider( <RecommendedBlogs userLogin="testuser" /> );
 
 		expect( document.querySelector( '.wp-spinner-wrapper' ) ).toBeVisible();
 		expect( screen.queryByTestId( 'reader-sites-list' ) ).not.toBeInTheDocument();
@@ -73,7 +91,7 @@ describe( 'RecommendedBlogs', () => {
 			isFetched: true,
 		} );
 
-		render( <RecommendedBlogs userLogin="testuser" /> );
+		renderWithProvider( <RecommendedBlogs userLogin="testuser" /> );
 
 		expect( screen.getByTestId( 'reader-sites-list' ) ).toBeVisible();
 		expect( document.querySelector( '.wp-spinner-wrapper' ) ).not.toBeInTheDocument();
@@ -86,7 +104,7 @@ describe( 'RecommendedBlogs', () => {
 			isFetched: true,
 		} );
 
-		render( <RecommendedBlogs userLogin="testuser" /> );
+		renderWithProvider( <RecommendedBlogs userLogin="testuser" /> );
 
 		const list = screen.getByTestId( 'reader-sites-list' );
 		expect( list ).toHaveAttribute( 'data-variant', 'compact' );
@@ -105,7 +123,7 @@ describe( 'RecommendedBlogs', () => {
 			isFetched: true,
 		} );
 
-		render( <RecommendedBlogs userLogin="testuser" /> );
+		renderWithProvider( <RecommendedBlogs userLogin="testuser" /> );
 
 		const items = screen.getByTestId( 'reader-sites-list' ).querySelectorAll( 'p' );
 		expect( items ).toHaveLength( 3 );
@@ -123,10 +141,34 @@ describe( 'RecommendedBlogs', () => {
 			isFetched: true,
 		} );
 
-		render( <RecommendedBlogs userLogin="testuser" /> );
+		renderWithProvider( <RecommendedBlogs userLogin="testuser" /> );
 
 		const items = screen.getByTestId( 'reader-sites-list' ).querySelectorAll( 'p' );
 		expect( items ).toHaveLength( 1 );
 		expect( screen.getByText( 'Valid Blog' ) ).toBeVisible();
+	} );
+
+	test( 'tracks profile click when clicking View all recommended blogs', async () => {
+		window.history.pushState( {}, '', '/discover/freshly-pressed' );
+		mockUseFeedRecommendationsQuery.mockReturnValue( {
+			isLoading: false,
+			data: [ createBlog() ],
+			isFetched: true,
+		} );
+		const user = userEvent.setup();
+
+		renderWithProvider( <RecommendedBlogs userLogin="testuser" /> );
+
+		const viewAllLink = screen.getByRole( 'link', { name: 'View all' } );
+		viewAllLink.addEventListener( 'click', ( event ) => event.preventDefault() );
+		await user.click( viewAllLink );
+
+		expect( recordTracksEvent ).toHaveBeenCalledWith(
+			'calypso_reader_user_hovercard_profile_clicked',
+			expect.objectContaining( {
+				source: 'recommended_blogs',
+				ui_algo: 'freshly-pressed',
+			} )
+		);
 	} );
 } );

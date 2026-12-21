@@ -1,10 +1,13 @@
+import { productsQuery } from '@automattic/api-queries';
 import page from '@automattic/calypso-router';
 import { Button, FormInputValidation, Gridicon, SelectDropdown } from '@automattic/components';
+import { localizeUrl } from '@automattic/i18n-utils';
+import { JETPACK_CONTACT_SUPPORT } from '@automattic/urls';
+import { useQuery } from '@tanstack/react-query';
 import clsx from 'clsx';
 import { useTranslate, TranslateResult } from 'i18n-calypso';
 import { FC, useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import footerCardImg from 'calypso/assets/images/jetpack/licensing-card.webp';
-import QueryProducts from 'calypso/components/data/query-products-list';
 import LicensingActivation from 'calypso/components/jetpack/licensing-activation';
 import PageViewTracker from 'calypso/lib/analytics/page-view-tracker';
 import { addQueryArgs, urlToSlug } from 'calypso/lib/url';
@@ -12,13 +15,9 @@ import { useSelector, useDispatch } from 'calypso/state';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import { getCurrentUserName } from 'calypso/state/current-user/selectors';
 import { requestUpdateJetpackCheckoutSupportTicket } from 'calypso/state/jetpack-checkout/actions';
-import {
-	isProductsListFetching as getIsProductListFetching,
-	getProductName,
-	getProductsList,
-} from 'calypso/state/products-list/selectors';
 import getJetpackCheckoutSupportTicketDestinationSiteId from 'calypso/state/selectors/get-jetpack-checkout-support-ticket-destination-site-id';
 import getJetpackCheckoutSupportTicketIncompatibleProductIds from 'calypso/state/selectors/get-jetpack-checkout-support-ticket-incompatible-products';
+import getJetpackCheckoutSupportTicketReasonCode from 'calypso/state/selectors/get-jetpack-checkout-support-ticket-reason-code';
 import getSupportTicketRequestStatus from 'calypso/state/selectors/get-jetpack-checkout-support-ticket-status';
 import getJetpackSites from 'calypso/state/selectors/get-jetpack-sites';
 
@@ -46,10 +45,6 @@ type Product = {
 	product_slug: string;
 };
 
-interface ProductsList {
-	[ P: string ]: Product;
-}
-
 const LicensingActivationThankYou: FC< Props > = ( {
 	productSlug,
 	receiptId = 0,
@@ -63,11 +58,11 @@ const LicensingActivationThankYou: FC< Props > = ( {
 
 	const hasProductInfo = productSlug !== 'no_product';
 
-	const productName = useSelector( ( state ) =>
-		hasProductInfo ? getProductName( state, productSlug ) : null
-	);
-	const productsList: ProductsList = useSelector( getProductsList );
-	const isProductListFetching = useSelector( getIsProductListFetching );
+	const { data: productsList, isLoading: isProductListFetching } = useQuery( {
+		...productsQuery( 'jetpack' ),
+		enabled: hasProductInfo,
+	} );
+	const productName = hasProductInfo ? productsList?.[ productSlug ]?.product_name : null;
 	const userName = useSelector( getCurrentUserName );
 	const jetpackSites = useSelector( getJetpackSites ) as JetpackSite[];
 
@@ -80,6 +75,9 @@ const LicensingActivationThankYou: FC< Props > = ( {
 	);
 	const incompatibleProductIds = useSelector( ( state ) =>
 		getJetpackCheckoutSupportTicketIncompatibleProductIds( state, jetpackTemporarySiteId )
+	);
+	const reasonCode = useSelector( ( state ) =>
+		getJetpackCheckoutSupportTicketReasonCode( state, jetpackTemporarySiteId )
 	);
 
 	const [ selectedSite, setSelectedSite ] = useState( '' );
@@ -172,12 +170,34 @@ const LicensingActivationThankYou: FC< Props > = ( {
 			);
 		}
 		if ( supportTicketRequestStatus === 'success' && destinationSiteId !== undefined ) {
-			if ( incompatibleProductIds.length ) {
-				const incompatibleProductKey = Object.keys( productsList ).find( ( productKey ) =>
-					incompatibleProductIds.includes( productsList[ productKey ].product_id )
+			const contactSupportLink = (
+				<a
+					href={ localizeUrl( JETPACK_CONTACT_SUPPORT ) }
+					target="_blank"
+					rel="noopener noreferrer"
+				/>
+			);
+			if ( destinationSiteId === 0 && reasonCode === 'jetpack_pro_lower_limits' ) {
+				return setError(
+					translate(
+						"This site has a Jetpack product that includes more than Jetpack Pro, so Pro can't replace it. You can use this license on another site, or {{a}}contact us{{/a}}.",
+						{ components: { a: contactSupportLink } }
+					)
 				);
+			}
+			if ( destinationSiteId === 0 && reasonCode === 'jetpack_pro_other_owner' ) {
+				return setError(
+					translate(
+						"A Jetpack product on this site belongs to another WordPress.com account, so Jetpack Pro can't be activated here. {{a}}Contact us{{/a}} and we'll help you sort it out.",
+						{ components: { a: contactSupportLink } }
+					)
+				);
+			}
+			if ( incompatibleProductIds.length ) {
 				const incompatibleProductName =
-					productsList[ incompatibleProductKey as keyof ProductsList ].product_name;
+					Object.values( productsList ?? {} ).find( ( product ) =>
+						incompatibleProductIds.includes( product.product_id )
+					)?.product_name ?? '';
 				return setError(
 					translate(
 						"I'm sorry, you cannot activate %(productName)s on {{strong}}%(selectedSite)s{{/strong}} because that site already has a subscription to %(incompatibleProductName)s.",
@@ -230,6 +250,7 @@ const LicensingActivationThankYou: FC< Props > = ( {
 		productName,
 		productsList,
 		productSlug,
+		reasonCode,
 		redirectTo,
 		selectedSite,
 		supportTicketRequestStatus,
@@ -288,7 +309,6 @@ const LicensingActivationThankYou: FC< Props > = ( {
 				properties={ { product_slug: productSlug } }
 				title="Checkout > Jetpack Thank You Licensing Auto Activation"
 			/>
-			{ hasProductInfo && <QueryProducts type="jetpack" /> }
 			<LicensingActivation
 				title={
 					source === 'connect-after-checkout' ? (

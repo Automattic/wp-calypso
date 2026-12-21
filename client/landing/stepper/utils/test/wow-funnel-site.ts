@@ -1,9 +1,12 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { createSite } from '@automattic/onboarding';
+import { type Mock, vi } from 'vitest';
+import { logToLogstash } from 'calypso/lib/logstash';
 import {
 	adoptWowFunnelSite,
+	createWowFunnelSite,
 	discardPendingWowFunnelSite,
 	fetchPendingWowFunnelSite,
 	forgetWowFunnelRun,
@@ -11,10 +14,10 @@ import {
 	wowFunnelSiteHasCartItems,
 } from '../wow-funnel-site';
 
-const mockGet = jest.fn();
-const mockPost = jest.fn();
+const mockGet = vi.fn();
+const mockPost = vi.fn();
 
-jest.mock( 'calypso/lib/wp', () => ( {
+vi.mock( 'calypso/lib/wp', () => ( {
 	__esModule: true,
 	default: {
 		req: {
@@ -24,13 +27,17 @@ jest.mock( 'calypso/lib/wp', () => ( {
 	},
 } ) );
 
+vi.mock( 'calypso/lib/logstash', () => ( {
+	logToLogstash: vi.fn().mockResolvedValue( undefined ),
+} ) );
+
 // The barrels this module pulls in for site creation are irrelevant to the throttle helpers, and
 // loading them for real drags i18n-calypso into the test.
-jest.mock( '@automattic/onboarding', () => ( {
+vi.mock( '@automattic/onboarding', () => ( {
 	ONBOARDING_FLOW: 'onboarding',
-	createSite: jest.fn(),
+	createSite: vi.fn(),
 } ) );
-jest.mock( '@automattic/data-stores/src/site/types', () => ( {
+vi.mock( '@automattic/data-stores/src/site/types', () => ( {
 	Visibility: { PublicNotIndexed: 0 },
 } ) );
 
@@ -157,8 +164,70 @@ describe( 'discardPendingWowFunnelSite', () => {
 	} );
 } );
 
+describe( 'createWowFunnelSite', () => {
+	const mockCreateSite = createSite as Mock;
+	// createSite's positional argument that turns the AI Launchpad on.
+	const AI_LAUNCHPAD_ARG = 17;
+
+	beforeEach( () => {
+		mockCreateSite.mockReset();
+	} );
+
+	it( 'returns the new site’s ID as a number, though /sites/new sends a string', async () => {
+		mockCreateSite.mockResolvedValue( { siteId: '789', siteSlug: 'preview.wordpress.com' } );
+
+		await expect( createWowFunnelSite( { funnelSlug: 'preview' } ) ).resolves.toEqual( {
+			siteId: 789,
+			siteSlug: 'preview.wordpress.com',
+		} );
+		expect( mockCreateSite.mock.calls[ 0 ][ AI_LAUNCHPAD_ARG ] ).toBe( true );
+	} );
+
+	it( 'logs the server’s reason for refusing the site', async () => {
+		mockCreateSite.mockRejectedValue(
+			Object.assign( new Error( 'Too many' ), {
+				error: 'preview_site_limit_reached',
+				statusCode: 409,
+			} )
+		);
+
+		await expect(
+			createWowFunnelSite( { funnelSlug: 'preview', funnelArgs: { source: 'migration' } } )
+		).rejects.toThrow( 'Too many' );
+		expect( logToLogstash ).toHaveBeenCalledWith(
+			expect.objectContaining( {
+				properties: expect.objectContaining( {
+					type: 'wow_funnel_create_site_error',
+					funnel: 'preview',
+					source: 'migration',
+					code: 'preview_site_limit_reached',
+					status: 409,
+				} ),
+			} )
+		);
+	} );
+
+	it( 'refuses a site without an ID', async () => {
+		mockCreateSite.mockResolvedValue( { siteId: undefined, siteSlug: '' } );
+
+		await expect( createWowFunnelSite( { funnelSlug: 'preview' } ) ).rejects.toThrow();
+	} );
+
+	it( 'keeps the regular landing for a run that imports an existing site', async () => {
+		mockCreateSite.mockResolvedValue( { siteId: '789', siteSlug: 'preview.wordpress.com' } );
+
+		await createWowFunnelSite( { funnelSlug: 'blueprint' } );
+		await createWowFunnelSite( { funnelSlug: 'preview', aiLaunchpadEnabled: false } );
+
+		expect( mockCreateSite.mock.calls.map( ( call ) => call[ AI_LAUNCHPAD_ARG ] ) ).toEqual( [
+			false,
+			false,
+		] );
+	} );
+} );
+
 describe( 'startWowFunnelSite when the server holds a pending site', () => {
-	const mockCreateSite = createSite as jest.Mock;
+	const mockCreateSite = createSite as Mock;
 
 	beforeEach( () => {
 		// The module keeps a resolved start per run in memory, so an earlier test's site would be

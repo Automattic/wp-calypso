@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { vi } from 'vitest';
 import { buildCartItem } from '../../../test-helpers/factories/cart';
 import { TestDomainSearchWithCart } from '../../../test-helpers/renderer';
 import { MockMutation } from '../../../test-helpers/utils';
@@ -23,9 +24,34 @@ describe( 'MiniCart', () => {
 		).toBeInTheDocument();
 	} );
 
+	it( 'shows the View cart button by default', () => {
+		render(
+			<TestDomainSearchWithCart initialCartItems={ [ buildCartItem() ] }>
+				<MiniCart />
+			</TestDomainSearchWithCart>
+		);
+
+		expect( screen.getByText( 'View cart' ) ).toBeInTheDocument();
+	} );
+
+	it( 'leaves out only the View cart button when the flow hides it', () => {
+		render(
+			<TestDomainSearchWithCart
+				initialCartItems={ [ buildCartItem() ] }
+				config={ { hideViewCartButton: true } }
+			>
+				<MiniCart />
+			</TestDomainSearchWithCart>
+		);
+
+		expect( screen.queryByText( 'View cart' ) ).not.toBeInTheDocument();
+		expect( screen.getByText( 'Continue' ) ).toBeInTheDocument();
+		expect( screen.getByLabelText( /Click to view the cart/ ) ).toBeInTheDocument();
+	} );
+
 	it( 'calls onContinue when the continue button is clicked', async () => {
 		const fireEvent = userEvent.setup();
-		const onContinue = jest.fn();
+		const onContinue = vi.fn();
 
 		render(
 			<TestDomainSearchWithCart initialCartItems={ [ buildCartItem() ] } events={ { onContinue } }>

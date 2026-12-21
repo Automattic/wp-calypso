@@ -51,10 +51,10 @@ export const getPostType = ( type: string ) => {
 };
 
 export const getWidgetParams = ( keyValue: string ) => {
-	const postPartial = keyValue?.split( '_' )[ 0 ];
-	const campaignPartial = keyValue?.split( '_' )[ 1 ];
-	const selectedPostId = postPartial?.split( '-' )[ 1 ] || '';
-	const selectedCampaignId = campaignPartial?.split( '-' )[ 1 ] || '';
+	const [ postPartial, campaignPartial ] = keyValue?.split( '_' ) ?? [];
+	// The IDs go to the Blaze widget, so anything but a whole number counts as missing.
+	const selectedPostId = postPartial?.match( /^post-(\d+)$/ )?.[ 1 ] ?? '';
+	const selectedCampaignId = campaignPartial?.match( /^campaign-(\d+)$/ )?.[ 1 ] ?? '';
 	return {
 		selectedPostId,
 		selectedCampaignId,

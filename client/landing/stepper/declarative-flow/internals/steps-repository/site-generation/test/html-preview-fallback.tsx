@@ -1,6 +1,7 @@
-/** @jest-environment jsdom */
+/** @vitest-environment jsdom */
 
 import { act, render, screen } from '@testing-library/react';
+import { type Mock, vi } from 'vitest';
 import { BuildHtmlPreviewFallback } from '../stream/html-preview-fallback';
 import { initialStreamState } from '../stream/reducer';
 import type { StreamPreview } from '../stream/reducer';
@@ -44,7 +45,7 @@ const stream: BuildWowStreamView = {
 const content =
 	'<main class="site"><section id="welcome"><h1>A warm welcome to our bakery</h1><p>Good things are taking shape here.</p></section></main>';
 const originalFetch = global.fetch;
-let fetchMock: jest.Mock;
+let fetchMock: Mock;
 
 function documentResponse( route: string, html = content, runId = 'run-1', epoch = '1:1' ) {
 	return {
@@ -55,6 +56,7 @@ function documentResponse( route: string, html = content, runId = 'run-1', epoch
 			epoch,
 			route,
 			document_id: 'b'.repeat( 64 ),
+			ready: true,
 			format: 'dsl-html',
 			html: `<html><head></head><body>${ html }</body></html>`,
 			assets: {},
@@ -63,7 +65,7 @@ function documentResponse( route: string, html = content, runId = 'run-1', epoch
 }
 
 beforeEach( () => {
-	fetchMock = jest
+	fetchMock = vi
 		.fn()
 		.mockImplementation( async ( url: string ) =>
 			documentResponse( new URL( url ).searchParams.get( 'route' )! )
@@ -73,7 +75,7 @@ beforeEach( () => {
 
 afterEach( () => {
 	global.fetch = originalFetch;
-	jest.useRealTimers();
+	vi.useRealTimers();
 } );
 
 it( 'shows the homepage first and actual named pages without a selector', async () => {
@@ -132,6 +134,35 @@ it( 'never fetches templates or routes absent from the plan', async () => {
 	).toEqual( [ '/', '/our-story/' ] );
 } );
 
+it( 'shows every page of a starter, and keeps them when the finishing phase starts', async () => {
+	const starter = ( epoch: string ): BuildWowStreamView => ( {
+		...stream,
+		info: { ...stream.info, graph: 'starter' },
+		state: {
+			...stream.state,
+			plan: null,
+			previews: {
+				'/': { ...reference( '/', epoch ), ready: true },
+				'/classes/yin/': { ...reference( '/classes/yin/', epoch ), ready: true },
+				'/_templates/page/': { ...reference( '/_templates/page/', epoch ), ready: true },
+				'/still-writing/': reference( '/still-writing/', epoch ),
+			},
+		},
+	} );
+	fetchMock.mockImplementation( async ( url: string ) =>
+		documentResponse( new URL( url ).searchParams.get( 'route' )!, content, 'run-1', '1:0' )
+	);
+	const { rerender } = render( <BuildHtmlPreviewFallback stream={ starter( '1:0' ) } /> );
+	const homepage = await screen.findByTitle( 'Homepage — static preview' );
+	const page = await screen.findByTitle( 'Yin — static preview' );
+	expect( screen.getAllByRole( 'heading' ) ).toHaveLength( 2 );
+
+	fetchMock.mockReturnValue( new Promise( () => {} ) );
+	rerender( <BuildHtmlPreviewFallback stream={ starter( '1:1' ) } /> );
+	expect( screen.getByTitle( 'Homepage — static preview' ) ).toBe( homepage );
+	expect( screen.getByTitle( 'Yin — static preview' ) ).toBe( page );
+} );
+
 it( 'keeps a waiting homepage when a secondary page arrives first', async () => {
 	render(
 		<BuildHtmlPreviewFallback
@@ -181,7 +212,7 @@ it( 'does not present header-only or omitted documents as available pages', asyn
 } );
 
 it( 'retains the last valid document through failed updates', async () => {
-	jest.useFakeTimers();
+	vi.useFakeTimers();
 	const { rerender } = render( <BuildHtmlPreviewFallback stream={ stream } /> );
 	const iframe = await screen.findByTitle( 'Homepage — static preview' );
 	const previous = iframe.getAttribute( 'srcdoc' );
@@ -198,7 +229,7 @@ it( 'retains the last valid document through failed updates', async () => {
 		/>
 	);
 	await act( async () => {
-		await jest.advanceTimersByTimeAsync( 8000 );
+		await vi.advanceTimersByTimeAsync( 8000 );
 	} );
 	expect( screen.getByTitle( 'Homepage — static preview' ) ).toBe( iframe );
 	expect( iframe.getAttribute( 'srcdoc' ) ).toBe( previous );

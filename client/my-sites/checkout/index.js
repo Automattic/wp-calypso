@@ -1,12 +1,14 @@
+import { isEnabled } from '@automattic/calypso-config';
 import page from '@automattic/calypso-router';
 import {
 	makeLayout,
 	redirectLoggedOut,
-	redirectMyJetpack,
 	render as clientRender,
 	setLocaleMiddleware,
 } from 'calypso/controller';
+import { giftClaim } from 'calypso/gift-claim';
 import { recordSiftScienceUser } from 'calypso/lib/siftscience';
+import { STUDENT_CHECKOUT_PATH } from 'calypso/lib/signup/student-flow-redirect';
 import { loggedInSiteSelection, noSite, siteSelection } from 'calypso/my-sites/controller';
 import { getProfessionalEmailCheckoutUpsellPath } from 'calypso/my-sites/email/paths';
 import {
@@ -17,6 +19,8 @@ import {
 	checkoutMarketplaceSiteless,
 	checkoutUnifiedSiteless,
 	checkoutWpcomSiteless,
+	checkoutStudioSiteless,
+	checkoutGiftSiteless,
 	checkoutA4ASiteless,
 	checkoutA4AAgencySiteless,
 	checkoutA4AAgencySite,
@@ -30,7 +34,10 @@ import {
 	licensingThankYouAutoActivationCompleted,
 	jetpackCheckoutThankYou,
 	giftThankYou,
+	wpcomGiftThankYou,
 	redirectJetpackLegacyPlans,
+	redirectJetpackSiteCheckoutWithoutPurchaseToken,
+	redirectMyJetpack,
 	redirectToSupportSession,
 	upsellNudge,
 	upsellRedirect,
@@ -39,10 +46,20 @@ import {
 	transferDomainToAnyUser,
 	checkoutFailedPurchases,
 	refreshUserSession,
+	studentCheckoutRedirect,
 	studioCheckoutReturn,
 } from './controller';
 
 export default function () {
+	// Before every other checkout route: the claim key in the URL must not reach Sift, and
+	// the gift checkout route would read `claim` as a product slug.
+	page(
+		[ '/checkout/gift/claim/:blogId/:key', '/checkout/gift/claim', '/checkout/gift/claim/*' ],
+		giftClaim,
+		makeLayout,
+		clientRender
+	);
+
 	page( '/checkout*', recordSiftScienceUser );
 
 	// Jetpack siteless checkout works logged-out, so do not include redirectLoggedOut or siteSelection.
@@ -138,6 +155,7 @@ export default function () {
 	page(
 		`/checkout/jetpack/:siteSlug/:productSlug`,
 		setLocaleMiddleware(),
+		redirectJetpackSiteCheckoutWithoutPurchaseToken,
 		checkout,
 		makeLayout,
 		clientRender
@@ -291,8 +309,31 @@ export default function () {
 		clientRender
 	);
 
-	// The no-site post-checkout route is for purchases not tied to a site so do
-	// not include the `siteSelection` middleware.
+	// The Studio-branded entry to the same siteless checkout, logged-in only like /checkout/wpcom.
+	page(
+		'/checkout/studio/:productSlug',
+		setLocaleMiddleware(),
+		redirectLoggedOut,
+		noSite,
+		checkoutStudioSiteless,
+		makeLayout,
+		clientRender
+	);
+
+	// Buying a new plan as a gift for someone else.
+	if ( isEnabled( 'checkout/wpcom-gift' ) ) {
+		page(
+			'/checkout/gift/:productSlug',
+			setLocaleMiddleware(),
+			noSite,
+			checkoutGiftSiteless,
+			makeLayout,
+			clientRender
+		);
+	}
+
+	// The renewal gift post-checkout route is for purchases not tied to a site
+	// so do not include the `siteSelection` middleware.
 	page( '/checkout/gift/thank-you/:site', giftThankYou, makeLayout, clientRender );
 
 	page(
@@ -308,6 +349,17 @@ export default function () {
 		refreshUserSession, // Load user session into state in userless checkout
 		redirectLoggedOut,
 		checkoutPending,
+		makeLayout,
+		clientRender
+	);
+
+	// Before the `:site` route, which would read `wpcom-gift` as a site.
+	page(
+		'/checkout/thank-you/wpcom-gift/:receiptId?',
+		refreshUserSession, // Load user session into state in userless checkout
+		redirectLoggedOut,
+		noSite,
+		wpcomGiftThankYou,
 		makeLayout,
 		clientRender
 	);
@@ -372,6 +424,9 @@ export default function () {
 		makeLayout,
 		clientRender
 	);
+
+	// Also ahead of `/checkout/:domainOrProduct`, which would read `student` as a product slug.
+	page( STUDENT_CHECKOUT_PATH, studentCheckoutRedirect );
 
 	page( '/checkout/no-site/:lang?', noSite, checkout, makeLayout, clientRender );
 
@@ -495,8 +550,8 @@ export default function () {
 		clientRender
 	);
 
-	// Gift purchases work without a site, so do not include the `siteSelection`
-	// middleware.
+	// Renewal gift purchases work without a site, so do not include the
+	// `siteSelection` middleware.
 	page( '/checkout/:product/gift/:purchaseId', noSite, checkout, makeLayout, clientRender );
 
 	page(

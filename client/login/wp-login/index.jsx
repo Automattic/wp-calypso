@@ -1,7 +1,9 @@
+import config from '@automattic/calypso-config';
 import page from '@automattic/calypso-router';
 import { Gridicon } from '@automattic/components';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { ExternalLink } from '@wordpress/components';
+import isShallowEqual from '@wordpress/is-shallow-equal';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
 import PropTypes from 'prop-types';
@@ -10,9 +12,17 @@ import { connect } from 'react-redux';
 import LoginBlock from 'calypso/blocks/login';
 import PasswordResetSuccessNotice from 'calypso/blocks/login/password-reset-success-notice';
 import SignupExistingAccountNotice from 'calypso/blocks/login/signup-existing-account-notice';
+import {
+	getClaudeConnectorAutoStartRedirect,
+	isClaudeLoginReturn,
+} from 'calypso/blocks/login/utils/claude-connector';
+import { isFocusedSocialLinkingService } from 'calypso/blocks/login/utils/focused-social-linking';
+import { isClaudeConnectAwaitingLogin } from 'calypso/blocks/login/utils/pending-claude-connect';
+import AsyncLoad from 'calypso/components/async-load';
 import DocumentHead from 'calypso/components/data/document-head';
 import LocaleSuggestions from 'calypso/components/locale-suggestions';
 import Main from 'calypso/components/main';
+import { parseGiftClaimPath } from 'calypso/gift-claim/claim-path';
 import isAkismetRedirect from 'calypso/lib/akismet/is-akismet-redirect';
 import {
 	isJetpackCloudOAuth2Client,
@@ -26,6 +36,7 @@ import {
 import { detectPartnerConfig, getPartnerFormattedWindowTitle } from 'calypso/lib/partner-branding';
 import isPassportRedirect from 'calypso/lib/passport/is-passport-redirect';
 import { login, lostPassword } from 'calypso/lib/paths';
+import { isStudioCheckoutRedirect } from 'calypso/lib/studio/checkout-urls';
 import { getHeaderText } from 'calypso/login/wp-login/hooks/get-header-text';
 import {
 	recordPageViewWithClientId as recordPageView,
@@ -34,7 +45,13 @@ import {
 } from 'calypso/state/analytics/actions';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import { wasManualRenewalImmediateLoginAttempted } from 'calypso/state/immediate-login/selectors';
-import { getRedirectToOriginal } from 'calypso/state/login/selectors';
+import {
+	getRedirectToOriginal,
+	getSocialAccountIsLinking,
+	getSocialAccountLinkEmail,
+	getSocialAccountLinkService,
+	getTwoFactorAuthNonce,
+} from 'calypso/state/login/selectors';
 import { getCurrentOAuth2Client } from 'calypso/state/oauth2-clients/ui/selectors';
 import getCurrentLocaleSlug from 'calypso/state/selectors/get-current-locale-slug';
 import getCurrentQueryArguments from 'calypso/state/selectors/get-current-query-arguments';
@@ -48,6 +65,7 @@ import isWooJPCFlow, {
 	isWooCommercePaymentsOnboardingFlow,
 } from 'calypso/state/selectors/is-woo-jpc-flow';
 import { withEnhancers } from 'calypso/state/utils';
+import { getConnectionFlowFromRedirectTo } from '../connection-flow';
 import LoginContextProvider, { LoginContext } from '../login-context';
 import OneLoginFooter from './components/one-login-footer';
 import OneLoginLayout from './components/one-login-layout';
@@ -56,6 +74,11 @@ import getHeadingSubText from './hooks/get-heading-subtext';
 import getNoThanksRedirectUrl from './hooks/get-no-thanks-redirect';
 
 import './style.scss';
+
+const loadGiftAttachedNotice = () =>
+	import(
+		/* webpackChunkName: "async-load-calypso-gift-claim-gift-attached-notice" */ 'calypso/gift-claim/gift-attached-notice'
+	);
 
 export class Login extends Component {
 	static propTypes = {
@@ -71,8 +94,10 @@ export class Login extends Component {
 		socialServiceResponse: PropTypes.object,
 		translate: PropTypes.func.isRequired,
 		twoFactorAuthType: PropTypes.string,
+		hasTwoFactorEmailNonce: PropTypes.bool,
 		action: PropTypes.string,
 		isGravPoweredClient: PropTypes.bool,
+		isWoo: PropTypes.bool,
 	};
 
 	static defaultProps = { isJetpack: false, isLoginView: true };
@@ -80,6 +105,7 @@ export class Login extends Component {
 
 	state = {
 		usernameOrEmail: '',
+		isClaudeReturnSettled: false,
 	};
 
 	constructor( props ) {
@@ -105,9 +131,12 @@ export class Login extends Component {
 		// List all props that affect the heading text
 		const headingProps = [
 			'twoFactorAuthType',
+			'hasTwoFactorEmailNonce',
 			'isManualRenewalImmediateLoginAttempt',
 			'socialConnect',
 			'linkingSocialService',
+			'focusedLinkingService',
+			'focusedLinkingEmail',
 			'action',
 			'oauth2Client',
 			'isWooJPC',
@@ -117,16 +146,24 @@ export class Login extends Component {
 			'isBlazePro',
 			'isFromAkismet',
 			'isFromPassport',
+			'isFromStudioCheckout',
 			'isFromAutomatticForAgenciesPlugin',
-			'isFromJetpackConnector',
+			'isUnifiedConnectionFlow',
 			'connectorPlugins',
 			'partnerConfig',
 			'isGravPoweredClient',
+			'isLoginView',
+			'isUserLoggedIn',
+			'redirectTo',
 			'currentQuery',
 			'translate',
 		];
 
-		const headingChanged = headingProps.some( ( key ) => this.props[ key ] !== prevProps[ key ] );
+		// By content, because connectorPlugins is a new array on every store update, and a needless
+		// update would replace the heading of a screen that set its own, e.g. the login code screen.
+		const headingChanged = headingProps.some(
+			( key ) => ! isShallowEqual( this.props[ key ], prevProps[ key ] )
+		);
 
 		if ( headingChanged ) {
 			this.updateHeadingText();
@@ -156,6 +193,12 @@ export class Login extends Component {
 
 	handleUsernameChange( usernameOrEmail ) {
 		this.setState( { usernameOrEmail } );
+	}
+
+	handleClaudeReturnSettled = () => this.setState( { isClaudeReturnSettled: true } );
+
+	isPassingThrough() {
+		return this.props.isClaudeTransition && ! this.state.isClaudeReturnSettled;
 	}
 
 	renderI18nSuggestions() {
@@ -221,6 +264,41 @@ export class Login extends Component {
 		);
 	}
 
+	/**
+	 * The same link on the form: on the email field's label row for the stacked login, at every
+	 * width, otherwise on the password field's for desktop, with the footer's hidden there.
+	 */
+	getLostPasswordFormLink() {
+		if ( this.props.twoFactorAuthType ) {
+			return null;
+		}
+
+		return (
+			<a className="login__form-lost-password" { ...this.getLostPasswordLinkProps() }>
+				{ this.props.translate( 'Lost your password?' ) }
+			</a>
+		);
+	}
+
+	/**
+	 * The main WordPress.com login, for logged-out visitors, stacks the social buttons above the
+	 * form. Partner, OAuth2, connection, Akismet and Studio checkout logins keep the side-by-side
+	 * layout.
+	 */
+	isStackedLogin() {
+		return (
+			this.props.isLoginView &&
+			! this.props.isUserLoggedIn &&
+			! this.props.isGravPoweredClient &&
+			! this.props.isJetpack &&
+			! this.props.isUnifiedConnectionFlow &&
+			! this.props.oauth2Client &&
+			! this.props.isWoo &&
+			! this.props.isFromAkismet &&
+			! this.props.isFromStudioCheckout
+		);
+	}
+
 	getLoginLink() {
 		return (
 			<a
@@ -256,7 +334,7 @@ export class Login extends Component {
 		);
 	}
 
-	renderContent( isSocialFirst ) {
+	renderContent( isSocialFirst, hasSignupLinkBelowButtons ) {
 		const {
 			clientId,
 			domain,
@@ -285,6 +363,27 @@ export class Login extends Component {
 			! currentRoute.startsWith( '/log-in/webauthn' ) &&
 			! currentRoute.startsWith( '/log-in/backup' );
 
+		const isStackedLogin = this.isStackedLogin();
+
+		// Gravatar-powered clients and Woo render their own lost-password link.
+		const lostPasswordFormLink =
+			hasSignupLinkBelowButtons && ! this.props.isWoo ? this.getLostPasswordFormLink() : undefined;
+
+		const footer = isGravPoweredLoginPage ? (
+			<GravPoweredLoginBlockFooter />
+		) : (
+			<OneLoginFooter
+				isLoginView={ isLoginView }
+				signupUrl={ signupUrl }
+				showSignupPrompt={ hasSignupLinkBelowButtons }
+				isNewHereSignupPrompt={ isStackedLogin }
+				lostPasswordLink={ isStackedLogin ? undefined : this.getLostPasswordLink() }
+				lostPasswordLinkMobileOnly={ !! lostPasswordFormLink }
+				loginLink={ this.getLoginLink() }
+				supportLink={ this.getSupportLink() }
+			/>
+		);
+
 		return (
 			<LoginBlock
 				action={ action }
@@ -299,18 +398,10 @@ export class Login extends Component {
 				socialServiceResponse={ socialServiceResponse }
 				domain={ domain }
 				fromSite={ fromSite }
-				footer={
-					isGravPoweredLoginPage ? (
-						<GravPoweredLoginBlockFooter />
-					) : (
-						<OneLoginFooter
-							isLoginView={ isLoginView }
-							lostPasswordLink={ this.getLostPasswordLink() }
-							loginLink={ this.getLoginLink() }
-							supportLink={ this.getSupportLink() }
-						/>
-					)
-				}
+				lostPasswordLink={ lostPasswordFormLink }
+				isSocialAboveForm={ isStackedLogin }
+				footer={ this.isPassingThrough() ? null : footer }
+				onClaudeReturnSettled={ this.handleClaudeReturnSettled }
 				locale={ locale }
 				handleUsernameChange={ this.handleUsernameChange.bind( this ) }
 				signupUrl={ signupUrl }
@@ -322,7 +413,7 @@ export class Login extends Component {
 	updateHeadingText() {
 		const { translate } = this.props;
 		const { headingText, subHeadingPrimary, subHeadingSecondary } = getInitialHeadingState(
-			this.props,
+			{ ...this.props, isClaudeConnectPending: isClaudeConnectAwaitingLogin() },
 			translate
 		);
 
@@ -358,11 +449,30 @@ export class Login extends Component {
 		// TODO: remove isGravPoweredClient when login pages are unified.
 		const isSocialFirst = ! isGravPoweredClient;
 
+		const isStackedLogin = this.isStackedLogin();
+
+		// In desktop layouts, the signup link goes below the buttons and "Lost your password?" goes on
+		// the form. Mobile layouts keep both in the top bar and footer. Gravatar-powered logins have their own layout.
+		const hasSignupLinkBelowButtons =
+			this.props.isLoginView && ! this.props.isUserLoggedIn && ! isGravPoweredClient;
+
+		const giftClaim = config.isEnabled( 'checkout/wpcom-gift' )
+			? parseGiftClaimPath( this.props.redirectTo )
+			: null;
+
 		// Each returns null when it has nothing to say.
 		const notices = (
 			<>
 				<PasswordResetSuccessNotice />
 				<SignupExistingAccountNotice />
+				{ giftClaim && (
+					<AsyncLoad
+						require={ loadGiftAttachedNotice }
+						placeholder={ null }
+						blogId={ giftClaim.blogId }
+						claimKey={ giftClaim.claimKey }
+					/>
+				) }
 			</>
 		);
 
@@ -370,6 +480,7 @@ export class Login extends Component {
 			<Main
 				className={ clsx( 'wp-login__main', {
 					'is-social-first': isSocialFirst,
+					'is-stacked-login': isStackedLogin,
 					'is-generic-oauth': isGenericOauth,
 					'is-jetpack': isJetpack,
 				} ) }
@@ -378,7 +489,7 @@ export class Login extends Component {
 
 				<DocumentHead
 					title={ getPartnerFormattedWindowTitle(
-						translate( 'Log In', { textOnly: true } ),
+						translate( 'Log in', { textOnly: true } ),
 						partnerConfig
 					) }
 					skipTitleFormatting
@@ -393,25 +504,35 @@ export class Login extends Component {
 					] }
 				/>
 
-				<div className="wp-login__container">{ this.renderContent( isSocialFirst ) }</div>
+				<div className="wp-login__container">
+					{ this.renderContent( isSocialFirst, hasSignupLinkBelowButtons ) }
+				</div>
 
 				{ ! isGravPoweredClient && this.renderI18nSuggestions() }
 			</Main>
 		);
 
 		const isLostPasswordView = action === 'lostpassword' || action === 'jetpack/lostpassword';
+		// The login form sits beside the social buttons, so it needs the wider, centered layout.
+		// Lost password and two-step screens follow the layout's default: the 432px account
+		// template, or centered with a logo above the title.
+		const isLoginFormView = ! isLostPasswordView && ! this.props.twoFactorAuthType;
 
 		return (
 			<>
 				{ ! isGravPoweredClient && (
 					<OneLoginLayout
 						isJetpack={ isJetpack }
-						isFromJetpackConnector={ this.props.isFromJetpackConnector }
+						isUnifiedConnectionFlow={ this.props.isUnifiedConnectionFlow }
 						connectorPlugins={ this.props.connectorPlugins }
 						signupUrl={ this.props.signupUrl }
 						isLostPasswordView={ isLostPasswordView }
+						columnWidth={ isLoginFormView && ! isStackedLogin ? 6 : undefined }
+						isCentered={ ( isLoginFormView && ! isStackedLogin ) || undefined }
+						// The footer carries the route to signup on desktop instead.
+						signupLinkMobileOnly={ hasSignupLinkBelowButtons }
+						isPassingThrough={ this.isPassingThrough() }
 						noThanksRedirectUrl={ this.getNoThanksRedirectUrl() }
-						subHeadingProminent={ this.props.isFromJetpackConnector && ! isLostPasswordView }
 						notice={ notices }
 						linkLogoToHome
 					>
@@ -427,6 +548,7 @@ export class Login extends Component {
 function getInitialHeadingState( props, translate ) {
 	const {
 		twoFactorAuthType,
+		hasTwoFactorEmailNonce,
 		isManualRenewalImmediateLoginAttempt,
 		socialConnect,
 		linkingSocialService,
@@ -439,23 +561,34 @@ function getInitialHeadingState( props, translate ) {
 		isBlazePro,
 		isFromAkismet,
 		isFromPassport,
+		isFromStudioCheckout,
 		isFromAutomatticForAgenciesPlugin,
-		isFromJetpackConnector,
+		isUnifiedConnectionFlow,
 		connectorPlugins,
 		partnerConfig,
 		isGravPoweredClient,
 		currentQuery,
 		isUserLoggedIn: isLoggedIn,
+		focusedLinkingService,
+		focusedLinkingEmail,
+		isClaudeConnectPending,
 	} = props;
 
 	const isSocialFirst = ! isGravPoweredClient;
+
+	// The focused "confirm it's you" link screen only replaces the login form itself.
+	const isFocusedLinkingView =
+		Boolean( focusedLinkingService ) && ! twoFactorAuthType && ! socialConnect && ! action;
 
 	const headingText = getHeaderText( {
 		isSocialFirst,
 		twoFactorAuthType,
 		isManualRenewalImmediateLoginAttempt,
 		socialConnect,
-		linkingSocialService,
+		// Only the focused services name themselves here, so others keep today's heading.
+		linkingSocialService: linkingSocialService ?? focusedLinkingService,
+		focusedLinkingService: isFocusedLinkingView ? focusedLinkingService : null,
+		isClaudeConnectPending: isClaudeConnectPending && ! isFocusedLinkingView,
 		action,
 		oauth2Client,
 		isWooJPC,
@@ -465,8 +598,9 @@ function getInitialHeadingState( props, translate ) {
 		isBlazePro,
 		isFromAkismet,
 		isFromPassport,
+		isFromStudioCheckout,
 		isFromAutomatticForAgenciesPlugin,
-		isFromJetpackConnector,
+		isUnifiedConnectionFlow,
 		connectorPlugins,
 		partnerConfig,
 		isGravPoweredClient,
@@ -478,19 +612,44 @@ function getInitialHeadingState( props, translate ) {
 	const headingSubText = getHeadingSubText( {
 		isSocialFirst,
 		twoFactorAuthType,
+		hasTwoFactorEmailNonce,
 		action,
 		translate,
 		isWooJPC,
 		partnerConfig,
-		isFromJetpackConnector,
+		isUnifiedConnectionFlow,
 		connectorPlugins,
+		focusedLinkingService: isFocusedLinkingView ? focusedLinkingService : null,
+		focusedLinkingEmail: isFocusedLinkingView ? focusedLinkingEmail : null,
 	} );
+
+	if (
+		isSocialFirst &&
+		props.isLoginView &&
+		! isLoggedIn &&
+		! action &&
+		currentQuery?.lostpassword_flow !== 'true' &&
+		config.isEnabled( 'checkout/wpcom-gift' ) &&
+		parseGiftClaimPath( props.redirectTo )
+	) {
+		return {
+			headingText,
+			subHeadingPrimary: translate( 'Log in to your WordPress.com account to claim your gift.' ),
+			subHeadingSecondary: headingSubText?.primary,
+		};
+	}
 
 	return {
 		headingText,
 		subHeadingPrimary: headingSubText?.primary,
 		subHeadingSecondary: headingSubText?.secondary,
 	};
+}
+
+function isOnWayToOrFromClaude( loginPage ) {
+	return Boolean(
+		getClaudeConnectorAutoStartRedirect( loginPage ) || isClaudeLoginReturn( loginPage )
+	);
 }
 
 const LoginWithContext = ( props ) => {
@@ -511,41 +670,60 @@ const LoginWithContext = ( props ) => {
 	);
 };
 
-const trimString = ( s ) => s.trim();
-
 export default connect(
 	( state, props ) => {
 		const currentQuery = getCurrentQueryArguments( state );
 		const oauth2Client = getCurrentOAuth2Client( state );
 		const currentRoute = getCurrentRoute( state );
 
-		const redirectParams = new URLSearchParams( getRedirectToOriginal( state )?.split( '?' )[ 1 ] );
-		const connectorFromParam = redirectParams.get( 'from' ) || currentQuery?.from;
-		const isFromJetpackConnector = connectorFromParam === 'jetpack-connector';
-		const connectorPlugins = isFromJetpackConnector
-			? ( redirectParams.get( 'plugins' ) || currentQuery?.plugins || '' )
-					.split( ',' )
-					.map( trimString )
-					.filter( Boolean )
-			: [];
+		const { isUnifiedConnectionFlow, connectorPlugins } = getConnectionFlowFromRedirectTo(
+			getRedirectToOriginal( state ),
+			currentQuery
+		);
+
+		const linkService = getSocialAccountLinkService( state );
+		const socialAccountIsLinking = getSocialAccountIsLinking( state );
+		const hasFocusedLink = socialAccountIsLinking && isFocusedSocialLinkingService( linkService );
+
+		const isLoginView =
+			! props.twoFactorAuthType &&
+			! props.socialConnect &&
+			// React lost password screen.
+			! currentRoute.includes( '/lostpassword' ) &&
+			// When user clicks on the signup link, it changes the route but it doesn't immediately render the signup page
+			// So we need to check if the current route is not the signup route to avoid flickering
+			! currentRoute.includes( '/start' );
+
+		// Someone already logged in gets the choice to continue as that account instead.
+		const isClaudeTransition =
+			isLoginView &&
+			! isUserLoggedIn( state ) &&
+			isOnWayToOrFromClaude( {
+				currentQuery,
+				currentRoute,
+				initialQuery: getInitialQueryArguments( state ),
+				isJetpack: props.isJetpack,
+				isWoo: getIsWoo( state ),
+				oauth2Client,
+				redirectTo: getRedirectToOriginal( state ),
+				socialAccountIsLinking,
+				socialService: props.socialService,
+			} );
 
 		return {
+			isClaudeTransition,
+			focusedLinkingService: hasFocusedLink ? linkService : null,
+			focusedLinkingEmail: hasFocusedLink ? getSocialAccountLinkEmail( state ) : null,
 			locale: getCurrentLocaleSlug( state ),
 			oauth2Client,
-			isLoginView:
-				! props.twoFactorAuthType &&
-				! props.socialConnect &&
-				// React lost password screen.
-				! currentRoute.includes( '/lostpassword' ) &&
-				// When user clicks on the signup link, it changes the route but it doesn't immediately render the signup page
-				// So we need to check if the current route is not the signup route to avoid flickering
-				! currentRoute.includes( '/start' ),
+			isLoginView,
 			emailQueryParam:
 				currentQuery.email_address || getInitialQueryArguments( state ).email_address,
 			isFromAkismet: isAkismetRedirect(
 				new URLSearchParams( getRedirectToOriginal( state )?.split( '?' )[ 1 ] ).get( 'back' )
 			),
 			isFromPassport: isPassportRedirect( getRedirectToOriginal( state ) ),
+			isFromStudioCheckout: isStudioCheckoutRedirect( getRedirectToOriginal( state ) ),
 			isWooJPC: isWooJPCFlow( state ),
 			isWCCOM: getIsWCCOM( state ),
 			isWoo: getIsWoo( state ),
@@ -568,11 +746,12 @@ export default connect(
 				'automattic-for-agencies-client' === getCurrentQueryArguments( state )?.from ||
 				'automattic-for-agencies-client' ===
 					new URLSearchParams( getRedirectToOriginal( state )?.split( '?' )[ 1 ] ).get( 'from' ),
-			isFromJetpackConnector,
+			isUnifiedConnectionFlow,
 			connectorPlugins,
 			partnerConfig: detectPartnerConfig( oauth2Client ),
 			isManualRenewalImmediateLoginAttempt: wasManualRenewalImmediateLoginAttempted( state ),
 			isUserLoggedIn: isUserLoggedIn( state ),
+			hasTwoFactorEmailNonce: !! getTwoFactorAuthNonce( state, 'email' ),
 			isWooPaymentsFlow: isWooCommercePaymentsOnboardingFlow( state ),
 		};
 	},

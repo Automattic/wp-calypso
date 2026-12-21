@@ -1,11 +1,16 @@
-import config from '@automattic/calypso-config';
+import { browserLocation } from '@automattic/calypso-url';
 import { Step } from '@automattic/onboarding';
-import { getSessionId as getPostHogSessionId } from '@automattic/posthog';
 import { useDispatch } from '@wordpress/data';
 import { addQueryArgs } from '@wordpress/url';
 import { useTranslate } from 'i18n-calypso';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import DocumentHead from 'calypso/components/data/document-head';
+import {
+	AUTOMATTICIAN_CHECK_DEADLINE_MS,
+	DESIGN_PICKER_QUERY_ARG,
+	useDesignCandidatesEnabled,
+} from 'calypso/landing/stepper/hooks/use-design-candidates-enabled';
+import { usePreviewBuildEnabled } from 'calypso/landing/stepper/hooks/use-preview-build-enabled';
 import { useQuery } from 'calypso/landing/stepper/hooks/use-query';
 import { ONBOARD_STORE, SITE_STORE } from 'calypso/landing/stepper/stores';
 import {
@@ -28,11 +33,19 @@ import {
 import {
 	getBuildWowGraph,
 	getBuildWowSiteIdentifier,
-	getBuildWowStreamQueryArgs,
-	isBuildWowStreamRequested,
+	isBuildWowRunForSite,
+	isPreviewBuildStarted,
 	logBuildWowEvent,
+	getDesignCandidate,
+	rememberBuildWowInterview,
 	requestBuildWowSite,
+	requestPreviewBuild,
 } from 'calypso/landing/stepper/utils/build-wow';
+import {
+	isExampleRunsEnabled,
+	parseExampleRunEntry,
+} from 'calypso/landing/stepper/utils/example-run-entry';
+import { readStarterHandoff } from 'calypso/landing/stepper/utils/starter-handoff';
 import {
 	getWowFunnelDest,
 	getWowFunnelHandoffUrl,
@@ -45,14 +58,16 @@ import { useSiteSpec } from 'calypso/lib/site-spec';
 import {
 	getBlueprintSiteSpecConfig,
 	getBuildWowSiteSpecConfig,
-	getCiabSiteSpecConfig,
 	getEarlyProvisionSiteSpecConfig,
 	type SiteSpecConfig,
 } from 'calypso/lib/site-spec/utils';
-import wpcom from 'calypso/lib/wp';
+import { getSiteGenerationUrl } from '../site-generation/editor-url';
 import { buildEarlyProvisionDestination } from './early-provisioning';
+import ExampleRunStep from './example-run';
 import type { Step as StepType } from '../../types';
 import './style.scss';
+
+const StarterBuild = lazy( () => import( './starter-build' ) );
 
 // How long the Simple build waits for the blueprint lookup before it runs the interview
 // regardless. The lookup is one small GET; the interview must not hang on it.
@@ -99,25 +114,20 @@ function getSpecId( specData: unknown ): string {
 	return getSpecId( specRecord.data ) || getSpecId( specRecord.detail );
 }
 
-type ActiveFlow = 'build-wow' | 'early-provision' | 'ciab' | 'default';
+type ActiveFlow = 'build-wow' | 'early-provision' | 'default';
 
 function getActiveFlow( {
 	shouldBuildWow,
 	shouldProvisionAtomicSite,
-	isCiab,
 }: {
 	shouldBuildWow: boolean;
 	shouldProvisionAtomicSite: boolean;
-	isCiab: boolean;
 } ): ActiveFlow {
 	if ( shouldBuildWow ) {
 		return 'build-wow';
 	}
 	if ( shouldProvisionAtomicSite ) {
 		return 'early-provision';
-	}
-	if ( isCiab ) {
-		return 'ciab';
 	}
 	return 'default';
 }
@@ -139,26 +149,48 @@ function logEarlyProvisionEvent(
 	} ).catch( () => {} );
 }
 
-const SiteSpec: StepType = function SiteSpec( { navigation } ) {
+const OrdinarySiteSpec: StepType = function OrdinarySiteSpec( { navigation } ) {
 	const translate = useTranslate();
 	const queryParams = useQuery();
 	const querySource = queryParams.get( 'source' );
-	const isCiab = !! querySource && querySource.startsWith( 'ciab-' );
 	const shouldEarlyProvisionSite = queryParams.get( 'early_provision_site' ) === '1';
 	const shouldProvisionAtomicSite =
 		shouldEarlyProvisionSite || queryParams.get( 'provision_target' ) === 'wpcom-atomic';
 	const shouldBuildWow = queryParams.get( 'build_wow' ) === '1';
-	const activeFlow = getActiveFlow( { shouldBuildWow, shouldProvisionAtomicSite, isCiab } );
+	const activeFlow = getActiveFlow( { shouldBuildWow, shouldProvisionAtomicSite } );
 	const atomicProvisionSpecId = shouldProvisionAtomicSite
 		? ( queryParams.get( 'spec_id' ) ?? '' )
 		: '';
-	const buildWowSpecId = shouldBuildWow ? ( queryParams.get( 'spec_id' ) ?? '' ) : '';
+	// Read once, on arrival: the interview below leaves its own mark, which must not turn a
+	// spec this page was not sent into one it confirms.
+	const [ isBuildWowRun ] = useState(
+		() =>
+			shouldBuildWow &&
+			isBuildWowRunForSite( {
+				siteSlug: queryParams.get( 'siteSlug' ),
+				siteId: queryParams.get( 'siteId' ),
+			} )
+	);
+	// A spec carried on the URL is confirmed on arrival, so it is only honoured on a run
+	// this browser started; otherwise the customer gets the interview and confirms in it.
+	const buildWowSpecId = isBuildWowRun ? ( queryParams.get( 'spec_id' ) ?? '' ) : '';
 	const buildWowSiteIdentifier = getBuildWowSiteIdentifier( {
 		siteSlug: queryParams.get( 'siteSlug' ),
 		siteId: queryParams.get( 'siteId' ),
 	} );
+	// With no site given, the spec builds on a new preview site, which only some users may do.
+	const previewBuild = usePreviewBuildEnabled( shouldBuildWow && ! buildWowSiteIdentifier );
+	const isPreviewBuildEnabled = previewBuild.isEnabled;
+	// An Automattician gets the design picker on every build-wow run while the flag is off.
+	// `?design_picker=0` turns it off for one run. A carried spec with a picked design starts the
+	// build with no interview, so the step waits for the answer and does not drop the pick.
+	const hasCarriedPick =
+		!! buildWowSpecId && !! getDesignCandidate( queryParams.get( 'design_candidate' ) );
+	const designCandidates = useDesignCandidatesEnabled(
+		shouldBuildWow && queryParams.get( DESIGN_PICKER_QUERY_ARG ) !== '0',
+		hasCarriedPick ? undefined : AUTOMATTICIAN_CHECK_DEADLINE_MS
+	);
 
-	const ciabSiteCreationPromiseRef = useRef< Promise< number | null > | null >( null );
 	// A Simple-site blueprint build: the Playground import on the site itself, no Atomic
 	// transfer, and a hand-off to the site's own wp-admin. Everything else about the run — the
 	// blueprint-aware interview, the wait on the processing screen, the spec apply — is shared.
@@ -182,7 +214,6 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 		siteSlug: queryParams.get( 'siteSlug' ),
 		siteId: queryParams.get( 'siteId' ),
 	} );
-	const messageCountRef = useRef( 0 );
 	const isSubmittingRef = useRef( false );
 	const blueprintImportStartedRef = useRef( false );
 	// A Simple build whose partner hand-off settled everything the blueprint's interview
@@ -218,69 +249,6 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 		[ setSiteSetupError ]
 	);
 
-	const handleCiabMessage = useCallback( () => {
-		messageCountRef.current += 1;
-		if ( messageCountRef.current !== 1 ) {
-			return;
-		}
-		ciabSiteCreationPromiseRef.current = ( async () => {
-			try {
-				const response = ( await wpcom.req.post(
-					{
-						path: '/sites/new',
-						apiVersion: '1.1',
-					},
-					{},
-					{
-						client_id: config( 'wpcom_signup_id' ),
-						client_secret: config( 'wpcom_signup_key' ),
-						garden_name: 'commerce',
-						garden_partner_name: 'woo',
-						blog_title: '',
-						blog_name: '',
-						options: {
-							site_creation_flow: 'ai-site-builder',
-							trigger_backend_build: false,
-						},
-					}
-				) ) as { blog_details: { blogid: number } };
-
-				return response?.blog_details?.blogid ?? null;
-			} catch ( error ) {
-				// eslint-disable-next-line no-console
-				console.error( 'Failed to create garden site:', error );
-				return null;
-			}
-		} )();
-	}, [] );
-
-	const handleCiabSpecConfirm = useCallback( async ( specData: unknown ) => {
-		if ( isSubmittingRef.current ) {
-			return;
-		}
-
-		isSubmittingRef.current = true;
-
-		const specId = getSpecId( specData );
-		const blogId = ciabSiteCreationPromiseRef.current
-			? await ciabSiteCreationPromiseRef.current
-			: null;
-
-		let url = `/setup/ai-site-builder/?create_garden_site=1&trigger_backend_build=0&spec_id=${ encodeURIComponent(
-			specId
-		) }`;
-		if ( blogId ) {
-			url += `&early_created_site=${ encodeURIComponent( blogId ) }`;
-		}
-
-		const phSessionId = getPostHogSessionId();
-		if ( phSessionId ) {
-			url += `&_ph=${ encodeURIComponent( phSessionId ) }`;
-		}
-
-		window.location.href = url;
-	}, [] );
-
 	const handleEarlyProvisionSpecConfirm = useCallback(
 		( specData: unknown ) => {
 			if ( isSubmittingRef.current ) {
@@ -297,11 +265,9 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 				return;
 			}
 
-			const phSessionId = getPostHogSessionId();
 			const source = queryParams.get( 'source' );
 			const destination = buildEarlyProvisionDestination( {
 				specId,
-				phSessionId,
 				source,
 			} );
 
@@ -309,7 +275,7 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 				spec_id: specId,
 				destination_path: '/setup/ai-site-builder/',
 			} );
-			window.location.href = destination;
+			browserLocation.assign( destination );
 		},
 		[ queryParams ]
 	);
@@ -331,7 +297,7 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 				return;
 			}
 
-			if ( ! buildWowSiteIdentifier ) {
+			if ( ! buildWowSiteIdentifier && ! isPreviewBuildEnabled ) {
 				logBuildWowEvent( 'spec_confirm_missing_site', { spec_id: specId } );
 				failBuildWow( 'build_wow_missing_site', 'No target site was given for the build.' );
 				return;
@@ -340,21 +306,78 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 			const specConfirmStartTime = Date.now();
 			const elapsedMs = () => Date.now() - specConfirmStartTime;
 			let responseBlogId: number | undefined;
+			// The design the user picked in the site-spec widget, only while the picker is on. The
+			// server builds a picked design on the DSL graph when it can continue it, and designs
+			// the site again when it cannot (for example after the design expired), so the graph
+			// stays the one asked for and a retry can send the same pick.
+			const designCandidate = designCandidates.isEnabled
+				? getDesignCandidate(
+						( specData as { designCandidateId?: unknown } | null )?.designCandidateId
+					)
+				: undefined;
 			const graph = getBuildWowGraph( queryParams );
-			const streamEvents = isBuildWowStreamRequested( queryParams );
 
 			try {
 				logBuildWowEvent( 'spec_confirm_request_start', {
 					spec_id: specId,
 					site_identifier: buildWowSiteIdentifier,
+					graph: graph ?? null,
+					design_candidate: designCandidate ?? null,
 				} );
+
+				const ref = queryParams.get( 'ref' );
+				const source = queryParams.get( 'source' );
+
+				if ( ! buildWowSiteIdentifier ) {
+					const response = await requestPreviewBuild( specId, graph, designCandidate );
+					responseBlogId = response.blog_id;
+					const destination = isPreviewBuildStarted( response )
+						? getSiteGenerationUrl( {
+								siteId: response.blog_id,
+								siteSlug: response.site_slug,
+								specId,
+								ref,
+								source,
+								graph,
+								designCandidate,
+								preview: true,
+							} )
+						: null;
+
+					logBuildWowEvent(
+						'spec_confirm_response',
+						{
+							spec_id: specId,
+							site_identifier: response.site_slug ?? null,
+							elapsed_ms: elapsedMs(),
+							build_status: response.state,
+						},
+						response.blog_id
+					);
+
+					if ( ! destination ) {
+						throw new Error( response.reason_code || 'The build could not be started.' );
+					}
+
+					logBuildWowEvent(
+						'site_generation_redirect',
+						{
+							spec_id: specId,
+							site_identifier: response.site_slug ?? null,
+							elapsed_ms: elapsedMs(),
+						},
+						response.blog_id
+					);
+					browserLocation.replace( destination );
+					return;
+				}
 
 				const response = await requestBuildWowSite(
 					buildWowSiteIdentifier,
 					specId,
 					graph,
 					undefined,
-					streamEvents
+					designCandidate
 				);
 				responseBlogId = response.blog_id;
 
@@ -373,9 +396,6 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 					response.blog_id
 				);
 
-				const ref = queryParams.get( 'ref' );
-				const source = queryParams.get( 'source' );
-
 				logBuildWowEvent(
 					'site_generation_redirect',
 					{
@@ -385,16 +405,18 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 					},
 					responseBlogId
 				);
-				window.location.href = addQueryArgs( '/setup/ai-site-builder-spec/site-generation', {
-					build_wow: '1',
-					...( response.blog_id ? { siteId: response.blog_id } : {} ),
-					siteSlug: buildWowSiteIdentifier,
-					specId,
-					...( ref ? { ref } : {} ),
-					...( source ? { source } : {} ),
-					...( graph ? { graph } : {} ),
-					...getBuildWowStreamQueryArgs( streamEvents ),
-				} );
+				browserLocation.assign(
+					addQueryArgs( '/setup/ai-site-builder-spec/site-generation', {
+						build_wow: '1',
+						...( response.blog_id ? { siteId: response.blog_id } : {} ),
+						siteSlug: buildWowSiteIdentifier,
+						specId,
+						...( ref ? { ref } : {} ),
+						...( source ? { source } : {} ),
+						...( graph ? { graph } : {} ),
+						...( designCandidate ? { designCandidate } : {} ),
+					} )
+				);
 			} catch ( error ) {
 				const message = error instanceof Error ? error.message : String( error );
 				logBuildWowEvent(
@@ -410,12 +432,22 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 				failBuildWow( 'build_wow_request_failed', message );
 			}
 		},
-		[ buildWowSiteIdentifier, failBuildWow, queryParams ]
+		[
+			buildWowSiteIdentifier,
+			failBuildWow,
+			isPreviewBuildEnabled,
+			queryParams,
+			designCandidates.isEnabled,
+		]
 	);
 
 	// Without a target site nothing can be built, so there is no point loading the widget
 	// and letting the customer finish an interview that cannot be confirmed.
-	const isBuildWowMissingSite = activeFlow === 'build-wow' && ! buildWowSiteIdentifier;
+	const isBuildWowMissingSite =
+		activeFlow === 'build-wow' &&
+		! buildWowSiteIdentifier &&
+		! previewBuild.isLoading &&
+		! isPreviewBuildEnabled;
 
 	useEffect( () => {
 		if ( isBuildWowMissingSite ) {
@@ -424,14 +456,45 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 		}
 	}, [ isBuildWowMissingSite, failBuildWow ] );
 
+	// The interview is the customer's own act, so a spec it confirms and hands back here
+	// is honoured even though the signup marks are gone by then.
+	useEffect( () => {
+		if ( activeFlow === 'build-wow' && ! buildWowSpecId && buildWowSiteIdentifier ) {
+			rememberBuildWowInterview( buildWowSiteIdentifier );
+		}
+	}, [ activeFlow, buildWowSpecId, buildWowSiteIdentifier ] );
+
+	useEffect( () => {
+		if (
+			activeFlow === 'build-wow' &&
+			! previewBuild.isLoading &&
+			! isBuildWowMissingSite &&
+			! isBuildWowRun
+		) {
+			logBuildWowEvent( 'spec_page_unmarked_arrival', {
+				site_identifier: buildWowSiteIdentifier,
+				has_spec_id: !! queryParams.get( 'spec_id' ),
+			} );
+		}
+	}, [
+		activeFlow,
+		buildWowSiteIdentifier,
+		isBuildWowMissingSite,
+		isBuildWowRun,
+		previewBuild.isLoading,
+		queryParams,
+	] );
+
 	// Start the Atomic transfer while the customer is still in the interview, so the build
 	// doesn't wait on it after confirm. Entries that skipped the post-checkout chooser (the
 	// sites dashboard's "Create with AI") have not asked for it yet. A failure is left to
-	// the confirm request, which asks again and routes its error.
+	// the confirm request, which asks again and routes its error. Only on a run this
+	// browser started: the transfer re-tags the site, so a link must not start it.
 	const hasStartedBuildWowTransferRef = useRef( false );
 	useEffect( () => {
 		if (
 			activeFlow !== 'build-wow' ||
+			! isBuildWowRun ||
 			buildWowSpecId ||
 			! buildWowSiteIdentifier ||
 			hasStartedBuildWowTransferRef.current
@@ -452,11 +515,20 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 					error: error instanceof Error ? error.message : String( error ),
 				} );
 			} );
-	}, [ activeFlow, buildWowSpecId, buildWowSiteIdentifier ] );
+	}, [ activeFlow, isBuildWowRun, buildWowSpecId, buildWowSiteIdentifier ] );
 
 	useEffect( () => {
-		if ( activeFlow === 'build-wow' && buildWowSpecId && buildWowSiteIdentifier ) {
-			handleBuildWowSpecConfirm( { spec_id: buildWowSpecId } );
+		if (
+			activeFlow === 'build-wow' &&
+			buildWowSpecId &&
+			buildWowSiteIdentifier &&
+			! designCandidates.isLoading
+		) {
+			// The widget's build URL carries the design the user picked.
+			handleBuildWowSpecConfirm( {
+				spec_id: buildWowSpecId,
+				designCandidateId: queryParams.get( 'design_candidate' ) ?? undefined,
+			} );
 		} else if ( activeFlow === 'early-provision' && atomicProvisionSpecId ) {
 			handleEarlyProvisionSpecConfirm( { spec_id: atomicProvisionSpecId } );
 		}
@@ -467,6 +539,8 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 		atomicProvisionSpecId,
 		handleBuildWowSpecConfirm,
 		handleEarlyProvisionSpecConfirm,
+		queryParams,
+		designCandidates.isLoading,
 	] );
 
 	// Blueprint archive import: the transfer-to-Atomic + archive restore runs in
@@ -529,8 +603,7 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 							blueprintArchiveSiteIdentifier,
 							specId,
 							getBuildWowGraph( queryParams ),
-							blueprintArchiveSlug,
-							isBuildWowStreamRequested( queryParams )
+							blueprintArchiveSlug
 						);
 						logBlueprintArchiveEvent( 'redirect_site_generation', {
 							site_identifier: blueprintArchiveSiteIdentifier,
@@ -545,7 +618,6 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 								siteSlug: blueprintArchiveSiteIdentifier,
 								specId,
 								...( ref ? { ref } : {} ),
-								...getBuildWowStreamQueryArgs( isBuildWowStreamRequested( queryParams ) ),
 							} ),
 						};
 					}
@@ -748,6 +820,12 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 		// so the interview widget would only flash (and open a fresh spec session) before
 		// the redirect.
 		siteSpecStep = <Step.Loading />;
+	} else if (
+		activeFlow === 'build-wow' &&
+		( designCandidates.isLoading || previewBuild.isLoading )
+	) {
+		// The widget reads its config once, so it waits for the Automattician checks.
+		siteSpecStep = <Step.Loading />;
 	} else if ( activeFlow === 'build-wow' ) {
 		siteSpecStep = (
 			<SiteSpecContainer
@@ -757,7 +835,7 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 					ref: queryParams.get( 'ref' ),
 					source: querySource,
 					graph: getBuildWowGraph( queryParams ),
-					streamEvents: isBuildWowStreamRequested( queryParams ),
+					designPicker: designCandidates.isEnabled,
 				} ) }
 				onSpecConfirm={ handleBuildWowSpecConfirm }
 			/>
@@ -788,14 +866,6 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 				onSpecConfirm={ handleBlueprintArchiveSpecConfirm }
 			/>
 		);
-	} else if ( activeFlow === 'ciab' ) {
-		siteSpecStep = (
-			<SiteSpecContainer
-				siteSpecConfig={ getCiabSiteSpecConfig() }
-				onMessage={ handleCiabMessage }
-				onSpecConfirm={ handleCiabSpecConfirm }
-			/>
-		);
 	}
 
 	return (
@@ -804,6 +874,33 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 			{ siteSpecStep }
 		</>
 	);
+};
+
+const SiteSpec: StepType = function SiteSpec( props ) {
+	const queryParams = useQuery();
+	const exampleEntry = isExampleRunsEnabled() ? parseExampleRunEntry( queryParams ) : null;
+
+	// Someone who filled in the starter's form has already chosen to build. Decided once, because
+	// the build clears the form's answers when it starts.
+	const [ starterToBuild ] = useState( () =>
+		exampleEntry?.kind === 'start' && ! exampleEntry.siteId
+			? readStarterHandoff( exampleEntry.exampleKey )?.starter
+			: undefined
+	);
+
+	if ( starterToBuild ) {
+		return (
+			<Suspense fallback={ null }>
+				<StarterBuild starter={ starterToBuild } queryParams={ queryParams } />
+			</Suspense>
+		);
+	}
+
+	if ( exampleEntry && exampleEntry.kind !== 'none' ) {
+		return <ExampleRunStep entry={ exampleEntry } queryParams={ queryParams } />;
+	}
+
+	return <OrdinarySiteSpec { ...props } />;
 };
 
 export default SiteSpec;

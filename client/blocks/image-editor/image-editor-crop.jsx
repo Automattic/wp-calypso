@@ -1,6 +1,5 @@
 import clsx from 'clsx';
 import isEqual from 'fast-deep-equal/es6';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import Draggable from 'calypso/components/draggable';
@@ -22,30 +21,6 @@ import getImageEditorOriginalAspectRatio from 'calypso/state/selectors/get-image
 const noop = () => {};
 
 class ImageEditorCrop extends Component {
-	static propTypes = {
-		degrees: PropTypes.number,
-		bounds: PropTypes.shape( {
-			topBound: PropTypes.number,
-			leftBound: PropTypes.number,
-			bottomBound: PropTypes.number,
-			rightBound: PropTypes.number,
-		} ),
-		crop: PropTypes.shape( {
-			topRatio: PropTypes.number,
-			leftRatio: PropTypes.number,
-			widthRatio: PropTypes.number,
-			heightRatio: PropTypes.number,
-		} ),
-		aspectRatio: PropTypes.string,
-		imageEditorCrop: PropTypes.func,
-		imageEditorComputedCrop: PropTypes.func,
-		minCropSize: PropTypes.shape( {
-			width: PropTypes.number,
-			height: PropTypes.number,
-		} ),
-		imageEditorHasChanges: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		degrees: 0,
 		bounds: {
@@ -149,8 +124,6 @@ class ImageEditorCrop extends Component {
 
 		let imageWidth;
 		let imageHeight;
-		let finalWidth = newWidth;
-		let finalHeight = newHeight;
 
 		switch ( aspectRatio ) {
 			case AspectRatios.ORIGINAL: {
@@ -194,8 +167,8 @@ class ImageEditorCrop extends Component {
 
 		const ratio = Math.min( newWidth / imageWidth, newHeight / imageHeight );
 
-		finalWidth = imageWidth * ratio;
-		finalHeight = imageHeight * ratio;
+		const finalWidth = imageWidth * ratio;
+		const finalHeight = imageHeight * ratio;
 
 		if ( newValues.hasOwnProperty( 'top' ) ) {
 			newValues.top = newState.bottom - finalHeight;

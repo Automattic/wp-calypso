@@ -9,8 +9,6 @@ import { withCurrentRoute } from 'calypso/components/route';
 import GlobalSidebar from 'calypso/layout/global-sidebar';
 import SidebarItem from 'calypso/layout/sidebar/item';
 import SidebarMenu from 'calypso/layout/sidebar/menu';
-import HostingDashboardOptInBanner from 'calypso/my-sites/hosting-dashboard-opt-in-banner';
-import { hasDashboardOptIn, isAdvancedNoticeVisible } from 'calypso/state/dashboard/selectors';
 import { getShouldShowCollapsedGlobalSidebar } from 'calypso/state/global-sidebar/selectors';
 import { AppState } from 'calypso/types';
 import { SidebarIconPlugins } from '../../sidebar/static-data/global-sidebar-menu';
@@ -20,12 +18,10 @@ import './style.scss';
 interface Props {
 	path: string;
 	isCollapsed: boolean;
-	hasOptIn: boolean;
-	showAdvancedNotice: boolean;
 }
 const managePluginsPattern = /^\/plugins\/(manage|active|inactive|updates)/;
 
-const PluginsSidebar = ( { path, isCollapsed, hasOptIn, showAdvancedNotice }: Props ) => {
+const PluginsSidebar = ( { path, isCollapsed }: Props ) => {
 	const translate = useTranslate();
 
 	const [ previousPath, setPreviousPath ] = useState( path );
@@ -47,10 +43,9 @@ const PluginsSidebar = ( { path, isCollapsed, hasOptIn, showAdvancedNotice }: Pr
 					"Enhance your site's features with plugins, or schedule updates to fit your needs."
 				)
 			}
-			footer={ showAdvancedNotice && ! isCollapsed && <HostingDashboardOptInBanner /> }
 		>
 			<SidebarMenu>
-				{ ! ( isEnabled( 'plugins/universal-header' ) && hasOptIn ) && (
+				{ ! isEnabled( 'plugins/universal-header' ) && (
 					<SidebarItem
 						className="sidebar__menu-item--plugins"
 						link="/plugins"
@@ -85,7 +80,7 @@ const PluginsSidebar = ( { path, isCollapsed, hasOptIn, showAdvancedNotice }: Pr
 					customIcon={ <SidebarIconCalendar /> }
 				/>
 
-				{ isEnabled( 'plugins/universal-header' ) && hasOptIn && (
+				{ isEnabled( 'plugins/universal-header' ) && (
 					<SidebarItem
 						className="sidebar__menu-item--plugins"
 						link="/plugins"
@@ -119,8 +114,6 @@ export default withCurrentRoute(
 
 		return {
 			isCollapsed: shouldShowCollapsedGlobalSidebar,
-			hasOptIn: hasDashboardOptIn( state ),
-			showAdvancedNotice: isAdvancedNoticeVisible( state ),
 		};
 	} )( PluginsSidebar )
 );

@@ -1,12 +1,11 @@
 import { getTracksAnonymousUserId } from '@automattic/calypso-analytics';
 import { isEnabled } from '@automattic/calypso-config';
+import { browserLocation } from '@automattic/calypso-url';
 import { ENTREPRENEUR_FLOW, SITE_MIGRATION_FLOW } from '@automattic/onboarding';
 import { useDispatch } from '@wordpress/data';
 import { addQueryArgs } from '@wordpress/url';
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { anonIdCache, useCachedAnswers } from 'calypso/data/segmentaton-survey';
-import { HOW_TO_MIGRATE_OPTIONS } from 'calypso/landing/stepper/constants';
 import { useEntrepreneurAdminDestination } from 'calypso/landing/stepper/hooks/use-entrepreneur-admin-destination';
 import { useSiteData } from 'calypso/landing/stepper/hooks/use-site-data';
 import { useSelector } from 'calypso/state';
@@ -15,10 +14,6 @@ import { getSiteAdminUrl } from 'calypso/state/sites/selectors';
 import { ONBOARD_STORE } from '../../../stores';
 import { stepsWithRequiredLogin } from '../../../utils/steps-with-required-login';
 import { STEPS } from '../../internals/steps';
-import {
-	SESSION_KEY_FROM_PLAYGROUND_PUBLISH,
-	SESSION_KEY_PLAYGROUND_ID,
-} from '../../internals/steps-repository/playground/lib/constants';
 import { ProcessingResult } from '../../internals/steps-repository/processing-step/constants';
 import { ENTREPRENEUR_TRIAL_SURVEY_KEY } from '../../internals/steps-repository/segmentation-survey';
 import type { Flow, ProvidedDependencies, StepperStep } from '../../internals/types';
@@ -31,33 +26,6 @@ const entrepreneurFlow: Flow = {
 	isSignupFlow: true,
 
 	useSteps() {
-		const [ searchParams ] = useSearchParams();
-
-		useEffect( () => {
-			if ( searchParams.get( 'from' ) === 'playground-publish' ) {
-				sessionStorage.setItem( SESSION_KEY_FROM_PLAYGROUND_PUBLISH, '1' );
-			}
-			const playgroundId = searchParams.get( 'playground' );
-			if ( playgroundId ) {
-				sessionStorage.setItem( SESSION_KEY_PLAYGROUND_ID, playgroundId );
-			}
-		}, [ searchParams ] );
-
-		const isPlaygroundPublish =
-			searchParams.get( 'from' ) === 'playground-publish' ||
-			sessionStorage.getItem( SESSION_KEY_FROM_PLAYGROUND_PUBLISH ) === '1';
-
-		// When launched from the Playground publish flow skip straight to site
-		// creation — the WC trial is provisioned in SITE_CREATION_STEP regardless.
-		if ( isPlaygroundPublish ) {
-			return stepsWithRequiredLogin( [
-				STEPS.SITE_CREATION_STEP,
-				STEPS.PROCESSING,
-				STEPS.IMPORTER_PLAYGROUND,
-				STEPS.ERROR,
-			] );
-		}
-
 		// Replacing the `segmentation-survey` slug with `start` as having the
 		// word `survey` in the address bar might discourage users from continuing.
 		const surveyStep = {
@@ -120,17 +88,15 @@ const entrepreneurFlow: Flow = {
 						providedDependencies.isMigrationFlow
 					) {
 						const migrationFlowUrl = addQueryArgs(
-							`/setup/${ SITE_MIGRATION_FLOW }/${ STEPS.SITE_CREATION_STEP.slug }`,
+							`/setup/${ SITE_MIGRATION_FLOW }/${ STEPS.SITE_MIGRATION_IDENTIFY.slug }`,
 							{
 								siteSlug: siteSlug || siteSlugDependency,
 								siteId: siteId || siteIdDependency,
 								ref: 'entrepreneur-signup',
-								how: HOW_TO_MIGRATE_OPTIONS.DO_IT_FOR_ME,
-								action: 'migrate',
 							}
 						);
 
-						return window.location.assign( migrationFlowUrl );
+						return browserLocation.assign( migrationFlowUrl );
 					}
 
 					return navigate( STEPS.TRIAL_ACKNOWLEDGE.slug );
@@ -165,44 +131,28 @@ const entrepreneurFlow: Flow = {
 
 					if ( providedDependencies?.pluginsInstalled ) {
 						if ( isMigrationFlow ) {
-							// The trial site already exists, so skip the migration flow's site creation step.
-							// The trial plan has no `install-plugins` feature, so send the user to the
-							// upgrade step. After checkout, `how=difm` routes them to the credentials step.
+							// The trial site is the destination, so the migration flow starts with it picked.
 							const migrationFlowUrl = addQueryArgs(
-								`/setup/${ SITE_MIGRATION_FLOW }/${ STEPS.SITE_MIGRATION_UPGRADE_PLAN.slug }`,
+								`/setup/${ SITE_MIGRATION_FLOW }/${ STEPS.SITE_MIGRATION_IDENTIFY.slug }`,
 								{
 									siteSlug: siteSlug || siteSlugDependency,
 									siteId: siteId || siteIdDependency,
 									ref: 'entrepreneur-signup',
-									how: HOW_TO_MIGRATE_OPTIONS.DO_IT_FOR_ME,
 								}
 							);
 
-							return window.location.assign( migrationFlowUrl );
+							return browserLocation.assign( migrationFlowUrl );
 						}
 
 						if ( entrepreneurAdminDestination ) {
-							return window.location.assign( entrepreneurAdminDestination );
+							return browserLocation.assign( entrepreneurAdminDestination );
 						} else if ( siteAdminUrl ) {
-							return window.location.assign( siteAdminUrl );
+							return browserLocation.assign( siteAdminUrl );
 						}
 
 						// Default to /home if we don't have the site admin URL.
 						// We shouldn't get here, but better safe than sorry.
-						return window.location.assign( `/home/${ siteId }` );
-					}
-
-					const storedPlaygroundId = sessionStorage.getItem( SESSION_KEY_PLAYGROUND_ID );
-					if (
-						sessionStorage.getItem( SESSION_KEY_FROM_PLAYGROUND_PUBLISH ) === '1' &&
-						storedPlaygroundId
-					) {
-						return navigateWithSiteId(
-							addQueryArgs( STEPS.IMPORTER_PLAYGROUND.slug, {
-								siteSlug: siteSlug || siteSlugDependency,
-								playground: storedPlaygroundId,
-							} )
-						);
+						return browserLocation.assign( `/home/${ siteId }` );
 					}
 
 					return navigateWithSiteId( STEPS.WAIT_FOR_ATOMIC.slug, {
@@ -225,16 +175,6 @@ const entrepreneurFlow: Flow = {
 						siteId: siteId || siteIdDependency,
 						siteSlug: siteSlug || siteSlugDependency,
 					} );
-				}
-
-				case STEPS.IMPORTER_PLAYGROUND.slug: {
-					// Import complete — clear Playground session flags before leaving.
-					sessionStorage.removeItem( SESSION_KEY_FROM_PLAYGROUND_PUBLISH );
-					sessionStorage.removeItem( SESSION_KEY_PLAYGROUND_ID );
-					if ( siteAdminUrl ) {
-						return window.location.assign( siteAdminUrl );
-					}
-					return window.location.assign( `/home/${ siteId }` );
 				}
 			}
 			return providedDependencies;

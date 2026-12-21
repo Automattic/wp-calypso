@@ -1,5 +1,5 @@
 /**
- * @jest-environment node
+ * @vitest-environment node
  */
 
 import fs from 'fs';
@@ -16,6 +16,7 @@ const configDir = path.resolve( clientDir, '..', 'config' );
 const LOGIN_FORM_SECTIONS = [ 'accept-invite', 'jetpack-connect', 'login', 'signup', 'stepper' ];
 
 const LOGIN_FORM_CALL_SITES = {
+	'blocks/login/login-form.jsx': 'login',
 	'jetpack-connect/signup.jsx': 'jetpack-connect',
 	'landing/stepper/declarative-flow/internals/steps-repository/__user/index.tsx': 'stepper',
 	'login/desktop-login/finalize.tsx': 'login',
@@ -116,10 +117,11 @@ describe( 'CALYPSO_ONLY_HOSTNAMES', () => {
 		expect( stale ).toEqual( [] );
 	} );
 
+	// Reads every client source file, which is slow while other tests run.
 	test( 'call sites all belong to a section in LOGIN_FORM_SECTIONS', () => {
 		expect( findLoginFormCallSites() ).toEqual( Object.keys( LOGIN_FORM_CALL_SITES ).sort() );
 		expect( [ ...new Set( Object.values( LOGIN_FORM_CALL_SITES ) ) ].sort() ).toEqual(
 			LOGIN_FORM_SECTIONS
 		);
-	} );
+	}, 30_000 );
 } );

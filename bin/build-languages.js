@@ -41,6 +41,14 @@ function createLanguagesDir() {
 	return fs.mkdirSync( OUTPUT_PATH, { recursive: true } );
 }
 
+// A chunk script left by an older build would shadow the one the server builds from the chunk's
+// JSON file, because the static file server answers first.
+function removeChunkScripts() {
+	fs.readdirSync( OUTPUT_PATH )
+		.filter( ( file ) => file.endsWith( '.js' ) && ! file.endsWith( '-language-manifest.js' ) )
+		.forEach( ( file ) => fs.rmSync( path.join( OUTPUT_PATH, file ) ) );
+}
+
 // Get module reference
 function getModuleReference( module ) {
 	// Rewrite module from `packages/` to match references in POT
@@ -107,6 +115,7 @@ async function downloadLanguages( languageRevisions ) {
 // Split language translations into chunks
 function buildLanguageChunks( downloadedLanguages, languageRevisions ) {
 	console.log( 'Building language chunks...' );
+	removeChunkScripts();
 
 	const successfullyDownloadedLanguages = downloadedLanguages.filter( ( { failed } ) => ! failed );
 	const unsuccessfullyDownloadedLanguages = downloadedLanguages.filter( ( { failed } ) => failed );
@@ -159,17 +168,28 @@ function buildLanguageChunks( downloadedLanguages, languageRevisions ) {
 		// CHUNKS_MAP_PATTERN is relative to the project root, while require is relative to current dir. Hence the `../`
 		const chunksMap = require( '../' + CHUNKS_MAP_PATTERN );
 
+		// Maps an extensionless module path to the first ref that starts with `<path>.`, so each
+		// lookup doesn't scan every ref.
+		const refsByModulePath = new Map();
+		for ( const ref of Object.keys( translationsByRef ) ) {
+			for ( let dot = ref.indexOf( '.' ); dot !== -1; dot = ref.indexOf( '.', dot + 1 ) ) {
+				const modulePath = ref.slice( 0, dot );
+				if ( /\.\w+/.test( modulePath ) ) {
+					break;
+				}
+				if ( ! refsByModulePath.has( modulePath ) ) {
+					refsByModulePath.set( modulePath, ref );
+				}
+			}
+		}
+
 		const chunks = {};
 		for ( const [ chunkName, modules ] of Object.entries( chunksMap ) ) {
 			const strings = new Set();
 
 			modules.forEach( ( modulePath ) => {
 				modulePath = getModuleReference( modulePath );
-				const key = /\.\w+/.test( modulePath )
-					? modulePath
-					: Object.keys( translationsByRef ).find(
-							( ref ) => ref.indexOf( modulePath + '.' ) === 0
-						);
+				const key = /\.\w+/.test( modulePath ) ? modulePath : refsByModulePath.get( modulePath );
 
 				if ( ! key ) {
 					return;
@@ -211,8 +231,10 @@ function buildLanguageChunks( downloadedLanguages, languageRevisions ) {
 				.update( manifestJsonDataFingerprint )
 				.digest( 'hex' );
 
-			// Trim hash in language revisions to 5 characters to reduce file size
-			languageRevisionsHashes[ langSlug ] = manifestJsonDataRaw.hash.substr( 0, 5 );
+			// Language revisions keep a prefix of the hash to reduce file size. The prefix is the
+			// manifest's cache key, and manifests are cached for years, so it has to be long enough
+			// that two builds never share one.
+			languageRevisionsHashes[ langSlug ] = manifestJsonDataRaw.hash.slice( 0, 8 );
 
 			const manifestJsonData = JSON.stringify( manifestJsonDataRaw );
 			const manifestFilepathJson = path.join(
@@ -229,24 +251,13 @@ function buildLanguageChunks( downloadedLanguages, languageRevisions ) {
 			} );
 			fs.writeFileSync( manifestFilepathJs, manifestJsData );
 
-			// Write language translation chunks
+			// Write language translation chunks. The server serves their `.js` form from these files.
 			Object.entries( languageChunks ).forEach( ( [ chunkFilename, chunkTranslations ] ) => {
 				const chunkId = path.basename( chunkFilename, path.extname( chunkFilename ) );
-				const chunkJsonData = JSON.stringify( chunkTranslations );
-				const chunkJsData = `var i18nTranslationChunks = i18nTranslationChunks || {}; i18nTranslationChunks[${ JSON.stringify(
-					chunkId
-				) }] = ${ chunkJsonData }`;
-
-				const chunkFilenameJson = chunkId + '.json';
-				const chunkFilepathJson = path.join( OUTPUT_PATH, `${ langSlug }-${ chunkFilenameJson }` );
-				fs.writeFileSync( chunkFilepathJson, chunkJsonData );
-
-				const chunkFilepathJs = path.format( {
-					...path.parse( chunkFilepathJson ),
-					base: null,
-					ext: '.js',
-				} );
-				fs.writeFileSync( chunkFilepathJs, chunkJsData );
+				fs.writeFileSync(
+					path.join( OUTPUT_PATH, `${ langSlug }-${ chunkId }.json` ),
+					JSON.stringify( chunkTranslations )
+				);
 			} );
 		} );
 

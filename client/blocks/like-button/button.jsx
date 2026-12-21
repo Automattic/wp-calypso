@@ -1,29 +1,11 @@
 import { omitBy } from '@automattic/js-utils';
 import clsx from 'clsx';
 import { localize, translate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { createElement, PureComponent } from 'react';
 import LikeIcons from './icons';
 import './style.scss';
 
 class LikeButton extends PureComponent {
-	static propTypes = {
-		liked: PropTypes.bool,
-		showZeroCount: PropTypes.bool,
-		likeCount: PropTypes.number,
-		showLabel: PropTypes.bool,
-		tagName: PropTypes.oneOfType( [ PropTypes.string, PropTypes.object ] ),
-		onLikeToggle: PropTypes.func,
-		likedLabel: PropTypes.string,
-		iconSize: PropTypes.number,
-		animateLike: PropTypes.bool,
-		postId: PropTypes.number,
-		slug: PropTypes.string,
-		icon: PropTypes.object,
-		defaultLabel: PropTypes.string,
-		showTooltip: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		liked: false,
 		showZeroCount: false,
@@ -64,6 +46,7 @@ class LikeButton extends PureComponent {
 			onMouseLeave,
 			icon,
 			defaultLabel,
+			label,
 			showTooltip,
 		} = this.props;
 		const showLikeCount = likeCount > 0 || showZeroCount;
@@ -85,7 +68,7 @@ class LikeButton extends PureComponent {
 		const labelElement = (
 			<span className="like-button__label">
 				<span className="like-button__label-count">
-					{ showLikeCount ? likeCount : defaultLabel }
+					{ label ?? ( showLikeCount ? likeCount : defaultLabel ) }
 				</span>
 			</span>
 		);

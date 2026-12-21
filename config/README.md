@@ -25,11 +25,11 @@ The config files contain a features object that can be used to determine whether
 
 Please make sure to add new feature flags alphabetically so they are easy to find and add any new feature flags in all config files (client.json, development.json, production.json, horizon.json, stage.json, test.json, wpcalypso.json).
 
-You can search for feature flags by partial string or regular expression with the [bin/feature-search.js](bin/feature-search.js) tool.
+You can search for feature flags by partial name with the [bin/feature-search.js](bin/feature-search.js) tool.
 
 Run `yarn feature-search [search]` from the root calypso directory to see example searches.
 
-You can also activate feature flags only in your development environment. To do this, create a `.env` file in the root folder of the cloned repository. Add the variable `ACTIVE_FEATURE_FLAGS`, and specify the feature flags you want to activate, as a string separated by commas. For more details of how to create the `.env` file, see <https://github.com/mrsteele/dotenv-webpack#create-a-env-file>.
+You can also activate feature flags only in your development environment. To do this, create a `.env` file in the root folder of the cloned repository. Add the variable `ACTIVE_FEATURE_FLAGS`, and specify the feature flags you want to activate, as a string separated by commas. They add to any `ENABLE_FEATURES` set in the shell, so use `ENABLE_FEATURES=<flag> yarn start` for a one-off flag: an `ACTIVE_FEATURE_FLAGS` set in the shell replaces the `.env` list. `DISABLE_FEATURES` wins over both. Quote a value that contains `#`, which otherwise starts a comment.
 
 ### Progression of Environments
 

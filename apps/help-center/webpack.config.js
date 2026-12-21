@@ -3,16 +3,25 @@ const getBaseWebpackConfig = require( '@automattic/calypso-build/webpack.config.
 const DependencyExtractionWebpackPlugin = require( '@wordpress/dependency-extraction-webpack-plugin' );
 const ReadableJsAssetsWebpackPlugin = require( '@wordpress/readable-js-assets-webpack-plugin' );
 const CopyPlugin = require( 'copy-webpack-plugin' );
+const HtmlWebpackPlugin = require( 'html-webpack-plugin' );
 const webpack = require( 'webpack' );
 const GenerateChunksMapPlugin = require( '../../build-tools/webpack/generate-chunks-map-plugin' );
 
 const isDevelopment = process.env.NODE_ENV !== 'production';
 
 function getIndividualConfig( options = {} ) {
-	const { name, env, argv, injectPolyfill = true } = options;
+	// A standalone entry gets a page of its own and bundles what WordPress otherwise provides.
+	const { name, env, argv, injectPolyfill = true, standalone = false } = options;
 
 	const outputPath = path.join( __dirname, 'dist' );
-	const webpackConfig = getBaseWebpackConfig( env, argv );
+	// Chunk URLs carry no `?ver` query, unlike the entries, so chunk files need a content hash to
+	// bust CDN and browser caches. Passing the name to the base config gives the CSS chunks it
+	// derives from it the hash too. Every entry also emits into the shared `dist/`, and the hash
+	// keeps one entry's chunks from overwriting another's.
+	const webpackConfig = getBaseWebpackConfig( standalone ? { ...env, WP: false } : env, {
+		...argv,
+		'output-chunk-filename': '[id].[contenthash:8].min.js',
+	} );
 
 	return {
 		...webpackConfig,
@@ -22,7 +31,6 @@ function getIndividualConfig( options = {} ) {
 			...webpackConfig.output,
 			path: outputPath,
 			filename: '[name].min.js', // dynamic filename
-			chunkFilename: `[id].[contenthash:8].min.js`,
 			library: 'helpCenter',
 		},
 		resolve: {
@@ -33,11 +41,6 @@ function getIndividualConfig( options = {} ) {
 				// together (e.g. the Site Editor). See smooch-shim.js.
 				smooch$: path.join( __dirname, '../../build-tools/webpack/smooch-shim.js' ),
 			},
-		},
-		optimization: {
-			...webpackConfig.optimization,
-			// disable module concatenation so that instances of `__()` are not renamed
-			concatenateModules: false,
 		},
 		plugins: [
 			...webpackConfig.plugins.filter(
@@ -50,43 +53,30 @@ function getIndividualConfig( options = {} ) {
 			new GenerateChunksMapPlugin( {
 				output: path.resolve( './dist/chunks-map.json' ),
 			} ),
-			new DependencyExtractionWebpackPlugin( {
-				injectPolyfill,
-				outputFilename: '[name].asset.json',
-				outputFormat: 'json',
-				requestToExternal( request ) {
-					// The extraction logic will only extract a package if requestToExternal
-					// explicitly returns undefined for the given request. Null
-					// shortcuts the logic such that the package will be bundled instead.
-					if ( request === '@wordpress/react-i18n' ) {
-						return null;
-					}
-
-					// Externalize the `react-dom/client` subpath to WordPress's `ReactDOM`
-					// global so `createRoot` comes from the same React that WordPress provides.
-					// The default extraction only maps bare `react-dom`, so this subpath would
-					// otherwise bundle our own react-dom (React 19), which reads React internals
-					// off the host's React and throws ("Cannot read properties of undefined").
-					if ( request === 'react-dom/client' ) {
-						return 'ReactDOM';
-					}
-
-					// Bundle @wordpress/dataviews and @wordpress/ui instead of externalizing.
-					// These are only used by HelpCenterA4AContactForm which is lazy-loaded,
-					// so we don't want them listed as dependencies for the main entry point.
-					if ( request === '@wordpress/dataviews' || request === '@wordpress/ui' ) {
-						return null;
-					}
-				},
-				requestToHandle( request ) {
-					// `react-dom/client` is externalized to the `ReactDOM` global above; point its
-					// script dependency at the existing `react-dom` handle since the request name
-					// itself is not a registered handle.
-					if ( request === 'react-dom/client' ) {
-						return 'react-dom';
-					}
-				},
-			} ),
+			! standalone &&
+				new DependencyExtractionWebpackPlugin( {
+					injectPolyfill,
+					outputFilename: '[name].asset.json',
+					outputFormat: 'json',
+					requestToExternal( request ) {
+						// The extraction logic will only extract a package if requestToExternal
+						// explicitly returns undefined for the given request. Null
+						// shortcuts the logic such that the package will be bundled instead.
+						if ( request === '@wordpress/react-i18n' ) {
+							return null;
+						}
+					},
+				} ),
+			standalone &&
+				new HtmlWebpackPlugin( {
+					filename: path.join( outputPath, 'index.html' ),
+					template: path.join( __dirname, `${ name }.ejs` ),
+					// WordPress.com serves the page from its own host; the assets stay on this one.
+					publicPath: 'https://widgets.wp.com/help-center/',
+					hash: true,
+					inject: false,
+					scriptLoading: 'blocking',
+				} ),
 			new ReadableJsAssetsWebpackPlugin(),
 			new CopyPlugin( {
 				patterns: [
@@ -96,7 +86,7 @@ function getIndividualConfig( options = {} ) {
 					},
 				],
 			} ),
-		],
+		].filter( Boolean ),
 	};
 }
 
@@ -119,6 +109,14 @@ function getWebpackConfig( env = { source: '' }, argv = {} ) {
 		getIndividualConfig( { env, argv, name: 'help-center-customizer' } ),
 		getIndividualConfig( { env, argv, name: 'help-center-gutenberg-disconnected' } ),
 		getIndividualConfig( { env, argv, name: 'help-center-logged-out' } ),
+		getIndividualConfig( { env, argv, name: 'help-center-gutenberg-embed' } ),
+		getIndividualConfig( { env, argv, name: 'help-center-app', standalone: true } ),
+		getIndividualConfig( {
+			env,
+			argv,
+			injectPolyfill: false,
+			name: 'help-center-wp-admin-embed',
+		} ),
 		getIndividualConfig( {
 			env,
 			argv,

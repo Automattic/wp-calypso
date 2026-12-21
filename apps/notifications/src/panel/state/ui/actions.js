@@ -3,10 +3,9 @@ import {
 	EDIT_COMMENT,
 	NOTES_LOADED,
 	NOTES_LOADING,
+	NOTES_LOAD_FAILED,
 	SELECT_NOTE,
 	SET_LAYOUT,
-	SET_LAYOUT_STYLE,
-	SET_VIEW_SETTINGS_SEEN,
 	UNDO_ACTION,
 	VIEW_SETTINGS,
 	CLOSE_SHORTCUTS_POPOVER,
@@ -39,6 +38,16 @@ export const loadedNotes = ( { filter = null } = {} ) => ( {
 	filter,
 } );
 
+// A tab's first load failed, so it has nothing to show. Like loadedNotes, it ends
+// the loading state. See the `loadFailed` reducer.
+/**
+ * @param {{ filter?: string | null }} [options]
+ */
+export const loadNotesFailed = ( { filter = null } = {} ) => ( {
+	type: NOTES_LOAD_FAILED,
+	filter,
+} );
+
 export const selectNote = ( noteId ) => ( {
 	type: SELECT_NOTE,
 	noteId,
@@ -47,22 +56,6 @@ export const selectNote = ( noteId ) => ( {
 export const setLayout = ( layout ) => ( {
 	type: SET_LAYOUT,
 	layout,
-} );
-
-/**
- * @param {'detailed' | 'simplified'} layoutStyle
- */
-export const setLayoutStyle = ( layoutStyle ) => ( {
-	type: SET_LAYOUT_STYLE,
-	layoutStyle,
-} );
-
-/**
- * @param {boolean} viewSettingsSeen
- */
-export const setViewSettingsSeen = ( viewSettingsSeen ) => ( {
-	type: SET_VIEW_SETTINGS_SEEN,
-	viewSettingsSeen,
 } );
 
 export const undoAction = ( noteId ) => ( {
@@ -110,10 +103,9 @@ export default {
 	closePanel,
 	loadNotes,
 	loadedNotes,
+	loadNotesFailed,
 	selectNote,
 	setLayout,
-	setLayoutStyle,
-	setViewSettingsSeen,
 	undoAction,
 	unselectNote,
 	viewSettings,

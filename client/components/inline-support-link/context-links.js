@@ -169,14 +169,17 @@ const contextLinks = {
 		post_id: 420896,
 	},
 	'hosting-cron': {
-		link: 'https://developer.wordpress.com/docs/developer-tools/server-cron-jobs/',
-		post_id: 129967,
-		blog_id: DEVELOPER_WORDPRESS_BLOG_ID,
+		link: 'https://wordpress.com/support/cron-jobs/',
+		post_id: 454849,
 	},
 	'hosting-elasticsearch': {
 		link: 'https://developer.wordpress.com/docs/elasticsearch/elasticsearch-queries/',
 		post_id: 99387,
 		blog_id: DEVELOPER_WORDPRESS_BLOG_ID,
+	},
+	'hosting-restore-plan-software': {
+		link: 'https://wordpress.com/support/restore-default-plugins-and-themes/',
+		post_id: 276526,
 	},
 	import: {
 		link: 'https://wordpress.com/support/import/',
@@ -699,6 +702,10 @@ const contextLinks = {
 	'sell-online-paypal': {
 		link: 'https://wordpress.com/support/pay-with-paypal/',
 		post_id: 168671,
+	},
+	'update-contact-information-verify': {
+		link: 'https://wordpress.com/support/domains/update-contact-information/#verify-your-domain-contact-information',
+		post_id: 3441,
 	},
 	'update-contact-information-email-or-name-changes': {
 		link: 'https://wordpress.com/support/domains/update-contact-information/#email-or-name-changes',

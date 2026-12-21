@@ -1,7 +1,8 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
+import { vi } from 'vitest';
 import wpcom from 'calypso/lib/wp';
 import { SITE_RECEIVE } from 'calypso/state/action-types';
 import {
@@ -48,7 +49,7 @@ describe( '#dismissUrl()', () => {
 
 describe( '#retryAuth()', () => {
 	test( 'should dispatch redirect action when called', () => {
-		const spy = jest.fn();
+		const spy = vi.fn();
 		const { retryAuth } = actions;
 		const url = 'http://example.com';
 
@@ -66,13 +67,14 @@ describe( '#authorize()', () => {
 	const queryObject = {
 		_wp_nonce: 'nonce',
 		client_id: '12345678',
+		from: 'my_jetpack_onboarding',
 		redirect_uri: 'https://example.com/',
 		scope: 'auth',
 		secret: '1234abcd',
 		state: 12345678,
 	};
 	const code = 'abcdefghi1234';
-	const { _wp_nonce, client_id, redirect_uri, scope, secret, state } = queryObject;
+	const { _wp_nonce, client_id, from, redirect_uri, scope, secret, state } = queryObject;
 
 	describe( 'success', () => {
 		const mySitesPath = '/rest/v1.1/me/sites';
@@ -85,6 +87,7 @@ describe( '#authorize()', () => {
 					redirect_uri,
 					scope,
 					state,
+					from,
 				} )
 				.reply( 200, { code }, { 'Content-Type': 'application/json' } );
 
@@ -95,6 +98,7 @@ describe( '#authorize()', () => {
 					state,
 					redirect_uri,
 					secret,
+					from,
 				} )
 				.reply(
 					200,
@@ -110,7 +114,7 @@ describe( '#authorize()', () => {
 		} );
 
 		test( 'should dispatch authorize request action when thunk triggered', () => {
-			const spy = jest.fn();
+			const spy = vi.fn();
 			const { authorize } = actions;
 
 			authorize( queryObject )( spy );
@@ -121,8 +125,22 @@ describe( '#authorize()', () => {
 			} );
 		} );
 
+		test( 'should send the account confirmation when given', async () => {
+			const spy = vi.fn();
+			const post = vi.spyOn( wpcom.req, 'post' );
+			const { authorize } = actions;
+
+			await authorize( { ...queryObject, account_confirmed: true } )( spy );
+
+			expect( post ).toHaveBeenCalledWith(
+				'/jetpack-blogs/' + client_id + '/authorize',
+				expect.objectContaining( { account_confirmed: true } )
+			);
+			post.mockRestore();
+		} );
+
 		test( 'should dispatch login complete action when request completes', async () => {
-			const spy = jest.fn();
+			const spy = vi.fn();
 			const { authorize } = actions;
 
 			await authorize( queryObject )( spy );
@@ -135,7 +153,7 @@ describe( '#authorize()', () => {
 		} );
 
 		test( 'should dispatch authorize receive action when request completes', async () => {
-			const spy = jest.fn();
+			const spy = vi.fn();
 			const { authorize } = actions;
 
 			await authorize( queryObject )( spy );
@@ -151,7 +169,7 @@ describe( '#authorize()', () => {
 		} );
 
 		test( 'should dispatch sites receive action when request completes', async () => {
-			const spy = jest.fn();
+			const spy = vi.fn();
 			const { authorize } = actions;
 
 			await authorize( queryObject )( spy );
@@ -162,7 +180,7 @@ describe( '#authorize()', () => {
 		} );
 
 		test( 'should dispatch authorize receive site list action when request completes', async () => {
-			const spy = jest.fn();
+			const spy = vi.fn();
 			const { authorize } = actions;
 
 			await authorize( queryObject )( spy );
@@ -182,6 +200,7 @@ describe( '#authorize()', () => {
 					redirect_uri,
 					scope,
 					state,
+					from,
 				} )
 				.reply(
 					400,
@@ -194,7 +213,7 @@ describe( '#authorize()', () => {
 		} );
 
 		test( 'should dispatch authorize receive action when request completes', async () => {
-			const spy = jest.fn();
+			const spy = vi.fn();
 			const { authorize } = actions;
 
 			await authorize( queryObject )( spy );
@@ -259,7 +278,7 @@ describe( '#validateSSONonce()', () => {
 		} );
 
 		test( 'should dispatch validate action when thunk triggered', () => {
-			const spy = jest.fn();
+			const spy = vi.fn();
 			const { validateSSONonce } = actions;
 
 			validateSSONonce( siteId, ssoNonce )( spy );
@@ -270,7 +289,7 @@ describe( '#validateSSONonce()', () => {
 		} );
 
 		test( 'should dispatch receive action when request completes', async () => {
-			const spy = jest.fn();
+			const spy = vi.fn();
 			const { validateSSONonce } = actions;
 
 			await validateSSONonce( siteId, ssoNonce )( spy );
@@ -301,7 +320,7 @@ describe( '#validateSSONonce()', () => {
 		} );
 
 		test( 'should dispatch receive action when request completes', async () => {
-			const spy = jest.fn();
+			const spy = vi.fn();
 			const { validateSSONonce } = actions;
 
 			await validateSSONonce( siteId, ssoNonce )( spy );
@@ -314,6 +333,32 @@ describe( '#validateSSONonce()', () => {
 				type: JETPACK_CONNECT_SSO_VALIDATION_ERROR,
 			} );
 		} );
+	} );
+} );
+
+describe( 'SSO requests with a site ID from the URL', () => {
+	let sentPaths;
+
+	beforeEach( () => {
+		sentPaths = new Set();
+	} );
+
+	useNock( ( nock ) => {
+		nock( 'https://public-api.wordpress.com:443' )
+			.persist()
+			.post( ( uri ) => !! sentPaths.add( uri ) )
+			.reply( 200, {} );
+	} );
+
+	test.each( [
+		{ name: 'validateSSONonce', action: actions.validateSSONonce, endpoint: 'sso-validate' },
+		{ name: 'authorizeSSO', action: actions.authorizeSSO, endpoint: 'sso-authorize' },
+	] )( '$name keeps the site ID inside its path segment', async ( { action, endpoint } ) => {
+		for ( const siteId of [ 'x\\..\\..\\other\\route?a=b&', 'x/../../other/route', '1?a=b&' ] ) {
+			await action( siteId, 'nonce', 'https://example.com' )( vi.fn() );
+		}
+
+		expect( [ ...sentPaths ] ).toEqual( [ `/rest/v1.1/jetpack-blogs/1%3Fa%3Db%26/${ endpoint }` ] );
 	} );
 } );
 
@@ -333,7 +378,7 @@ describe( '#authorizeSSO()', () => {
 		} );
 
 		test( 'should dispatch validate action when thunk triggered', () => {
-			const spy = jest.fn();
+			const spy = vi.fn();
 			const { authorizeSSO } = actions;
 
 			authorizeSSO( siteId, ssoNonce, ssoUrl )( spy );
@@ -344,7 +389,7 @@ describe( '#authorizeSSO()', () => {
 		} );
 
 		test( 'should dispatch receive action when request completes', async () => {
-			const spy = jest.fn();
+			const spy = vi.fn();
 			const { authorizeSSO } = actions;
 
 			await authorizeSSO( siteId, ssoNonce, ssoUrl )( spy );
@@ -370,7 +415,7 @@ describe( '#authorizeSSO()', () => {
 		} );
 
 		test( 'should dispatch receive action when request completes', async () => {
-			const spy = jest.fn();
+			const spy = vi.fn();
 			const { authorizeSSO } = actions;
 
 			await authorizeSSO( siteId, ssoNonce, ssoUrl )( spy );
@@ -389,23 +434,25 @@ describe( '#authorizeSSO()', () => {
 describe( '#createAccount()', () => {
 	const { createAccount } = actions;
 
-	beforeEach( jest.restoreAllMocks );
+	beforeEach( vi.restoreAllMocks );
 
 	test( 'should resolve with the username and bearer token', async () => {
-		const userData = { username: 'happyuser' };
+		const userData = { username: 'happyuser', email: 'happy@example.com' };
 		const data = { bearer_token: '1234 abcd' };
-		jest.spyOn( wpcom.req, 'post' ).mockImplementation( () => Promise.resolve( data ) );
+		vi.spyOn( wpcom.req, 'post' ).mockImplementation( () => Promise.resolve( data ) );
 
 		await expect( createAccount( userData )( () => {} ) ).resolves.toEqual( {
 			username: userData.username,
 			bearerToken: data.bearer_token,
+			createdAccount: true,
+			email: userData.email,
 		} );
 	} );
 
 	test( 'should reject with the error', async () => {
 		const userData = { username: 'happyuser' };
 		const error = { code: 'user_exists' };
-		jest.spyOn( wpcom.req, 'post' ).mockImplementation( () => Promise.reject( error ) );
+		vi.spyOn( wpcom.req, 'post' ).mockImplementation( () => Promise.reject( error ) );
 
 		await expect( createAccount( userData )( () => {} ) ).rejects.toBe( error );
 	} );
@@ -414,7 +461,7 @@ describe( '#createAccount()', () => {
 describe( '#createSocialAccount()', () => {
 	const { createSocialAccount } = actions;
 
-	beforeEach( jest.restoreAllMocks );
+	beforeEach( vi.restoreAllMocks );
 
 	test( 'should reject with the error', async () => {
 		const error = {
@@ -422,7 +469,7 @@ describe( '#createSocialAccount()', () => {
 			error: 'an_error_code',
 			message: 'An error message',
 		};
-		jest.spyOn( wpcom.req, 'post' ).mockImplementation( () => Promise.reject( error ) );
+		vi.spyOn( wpcom.req, 'post' ).mockImplementation( () => Promise.reject( error ) );
 
 		await expect( createSocialAccount()( () => {} ) ).rejects.toEqual( {
 			code: error.error,
@@ -434,16 +481,20 @@ describe( '#createSocialAccount()', () => {
 	test( 'should resolve with the username and bearer token', async () => {
 		const bearerToken = 'foobar';
 		const username = 'a_happy_user';
-		jest.spyOn( wpcom.req, 'post' ).mockImplementation( () =>
+		vi.spyOn( wpcom.req, 'post' ).mockImplementation( () =>
 			Promise.resolve( {
 				bearer_token: bearerToken,
 				username,
+				created_account: false,
+				email: 'happy@example.com',
 			} )
 		);
 
 		await expect( createSocialAccount()( () => {} ) ).resolves.toEqual( {
 			bearerToken,
 			username,
+			createdAccount: false,
+			email: 'happy@example.com',
 		} );
 	} );
 } );

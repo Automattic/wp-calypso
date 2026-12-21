@@ -1,16 +1,20 @@
 import { useViewportMatch } from '@wordpress/compose';
 import { setLocaleData } from '@wordpress/i18n';
+import { useEnableWpCompatOverlaySlot } from '@wordpress/ui';
 import debugFactory from 'debug';
 import { setLocale } from 'i18n-calypso';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import NotificationApp, { refreshNotes } from '../app';
-import { logError } from '../panel/helpers/log-error';
+import { subscribeUnseenCount } from '../app/client';
+import { openFullViewInNewTab } from '../app/open-full-view';
 import { store } from '../panel/state';
 import { SET_IS_SHOWING } from '../panel/state/action-types';
 import actions from '../panel/state/actions';
 import { createClient } from '../standalone/client';
 import { receiveMessage, sendMessage } from '../standalone/messaging';
+import { initTracks, recordPanelOpen } from '../standalone/tracks';
+import useIframeClipping from './use-iframe-clipping';
 
 import './style.scss';
 
@@ -19,9 +23,30 @@ const debug = debugFactory( 'notifications:standalone-app' );
 const localePattern = /[&?]locale=([\w_-]+)/;
 const match = localePattern.exec( document.location.search );
 const locale = match ? match[ 1 ] : 'en';
-const features =
-	new URLSearchParams( document.location.search ).get( 'features' )?.split( ',' ) ?? [];
-const isViewSettingsEnabled = features.includes( 'view-settings' );
+
+// The Jetpack notes module on Jetpack and Atomic sites passes no feature list.
+const DEFAULT_FEATURES = {
+	viewSettings: true,
+	fullView: true,
+	markAsUnread: true,
+	markAllAsRead: true,
+};
+
+const getFeatures = () => {
+	const features = new URLSearchParams( document.location.search ).get( 'features' );
+	if ( features === null ) {
+		return DEFAULT_FEATURES;
+	}
+
+	const flags = features.split( ',' );
+	return {
+		viewSettings: flags.includes( 'view-settings' ),
+		fullView: flags.includes( 'full-view' ),
+		markAsUnread: flags.includes( 'mark-as-unread' ),
+		markAllAsRead: flags.includes( 'mark-all-as-read' ),
+	};
+};
+const features = getFeatures();
 
 const fetchLocale = async ( localeSlug ) => {
 	try {
@@ -41,43 +66,32 @@ const fetchLocale = async ( localeSlug ) => {
 	} catch {}
 };
 
+const updateBell = ( newNoteCount, latestType ) =>
+	newNoteCount > 0
+		? sendMessage( { action: 'render', num_new: newNoteCount, latest_type: latestType } )
+		: sendMessage( { action: 'renderAllSeen' } );
+
 const ACTION_HANDLERS = {
-	APP_RENDER_NOTES: [
-		( st, { latestType, newNoteCount } ) =>
-			newNoteCount > 0
-				? sendMessage( {
-						action: 'render',
-						num_new: newNoteCount,
-						latest_type: latestType,
-					} )
-				: sendMessage( { action: 'renderAllSeen' } ),
-	],
 	CLOSE_PANEL: [ () => sendMessage( { action: 'togglePanel' } ) ],
-	OPEN_LINK: [ ( st, { href } ) => window.open( href, '_blank' ) ],
+	OPEN_LINK: [ ( st, { href } ) => window.open( href, '_blank', 'noopener' ) ],
 	OPEN_SITE: [
 		( st, { siteId, href } ) => {
 			sendMessage( { action: 'openSite', siteId } );
-			window.open( href, '_blank' );
+			window.open( href, '_blank', 'noopener' );
 		},
 	],
 	OPEN_POST: [
 		( st, { siteId, postId, href } ) => {
 			sendMessage( { action: 'openPost', siteId, postId } );
-			window.open( href, '_blank' );
+			window.open( href, '_blank', 'noopener' );
 		},
 	],
 	OPEN_COMMENT: [
 		( st, { siteId, postId, commentId, href } ) => {
 			sendMessage( { action: 'openComment', siteId, postId, commentId } );
-			window.open( href, '_blank' );
+			window.open( href, '_blank', 'noopener' );
 		},
 	],
-	// Note: the host widescreen resize is driven from the detail pane's
-	// `.is-open` class via a MutationObserver in NotesWrapper, not from the
-	// panel's SELECT_NOTE → SET_LAYOUT chain. The app dispatches SELECT_NOTE on
-	// open but never on close (it closes via React state), so SET_LAYOUT only
-	// ever fires 'widescreen' and never 'narrow' — observing the class lets us
-	// resize the iframe both ways and stays in sync with the side-by-side CSS.
 	VIEW_SETTINGS: [ () => window.open( 'https://wordpress.com/me/notifications' ) ],
 	CLOSE_SHORTCUTS_POPOVER: [ () => sendMessage( { action: 'closeShortcutsPopover' } ) ],
 	TOGGLE_SHORTCUTS_POPOVER: [ () => sendMessage( { action: 'toggleShortcutsPopover' } ) ],
@@ -96,14 +110,11 @@ const ACTION_HANDLERS = {
 };
 
 const NotesWrapper = ( { wpcom } ) => {
+	useEnableWpCompatOverlaySlot();
 	const [ isShowing, setIsShowing ] = useState( false );
 	const [ isVisible, setIsVisible ] = useState( document.visibilityState === 'visible' );
-	const [ preferences, setPreferences ] = useState();
+	useIframeClipping( isShowing );
 	const isMobileViewport = useViewportMatch( 'small', '<' );
-
-	if ( locale && 'en' !== locale ) {
-		fetchLocale( locale );
-	}
 
 	debug( 'wrapper state update', { isShowing, isVisible } );
 
@@ -121,6 +132,22 @@ const NotesWrapper = ( { wpcom } ) => {
 		store.dispatch( { type: 'APP_REFRESH_NOTES', isVisible } );
 	}, [ isShowing, isVisible ] );
 
+	// NotificationApp only mounts while the panel is open, and the host's bell has to light up for
+	// new notes while it's closed too.
+	useEffect(
+		() =>
+			subscribeUnseenCount( wpcom, updateBell, undefined, {
+				includeNoteContext: features.viewSettings,
+			} ),
+		[ wpcom ]
+	);
+
+	useEffect( () => {
+		if ( isShowing ) {
+			recordPanelOpen();
+		}
+	}, [ isShowing ] );
+
 	// The card sits inside a wider iframe, so the host can't detect clicks on
 	// the empty area around it. Dismiss from inside instead: close on any click
 	// outside the two panes. (Not gated on `isShowing` — when the panel is
@@ -131,12 +158,15 @@ const NotesWrapper = ( { wpcom } ) => {
 				return;
 			}
 			// The panes' own popovers (the Actions menu with its Settings /
-			// Keyboard shortcuts items, and the shortcuts popover) portal to the
-			// iframe body, outside the panes. Treat them as inside, otherwise this
-			// mousedown closes the panel before the menu item's click fires and
-			// those actions appear to do nothing.
+			// Keyboard shortcuts items, and the shortcuts popover) and modals (Mark
+			// all as read asks first in one) portal to the iframe body, outside the
+			// panes. Treat them as inside, otherwise this mousedown closes the panel
+			// before the menu item's or button's click fires and those actions
+			// appear to do nothing.
 			if (
-				event.target.closest( '.wpnc-app__list-pane, .wpnc-app__detail-pane, .components-popover' )
+				event.target.closest(
+					'.wpnc-app__list-pane, .wpnc-app__detail-pane, .components-popover, .components-modal__screen-overlay'
+				)
 			) {
 				return;
 			}
@@ -192,35 +222,19 @@ const NotesWrapper = ( { wpcom } ) => {
 		const handleVisibilityChange = () => setIsVisible( document.visibilityState === 'visible' );
 
 		document.addEventListener( 'visibilitychange', handleVisibilityChange );
-		window.addEventListener( 'message', receiveMessage( handleMessages ) );
+		const onMessage = receiveMessage( handleMessages );
+		window.addEventListener( 'message', onMessage );
 
 		// Let the host know the iframe has booted and is ready to be toggled.
-		sendMessage( { action: 'iFrameReady' } );
+		sendMessage( { action: 'iFrameReady', supportsPanelInsets: true } );
 
 		sendMessage( { action: 'widescreen', widescreen: true } );
+
+		return () => {
+			document.removeEventListener( 'visibilitychange', handleVisibilityChange );
+			window.removeEventListener( 'message', onMessage );
+		};
 	}, [] );
-
-	useEffect( () => {
-		if ( ! isViewSettingsEnabled ) {
-			return;
-		}
-
-		wpcom.req
-			.get( '/me/preferences' )
-			.then( ( { calypso_preferences } ) =>
-				setPreferences( {
-					layoutStyle: calypso_preferences?.[ 'notifications-layout-style' ],
-					viewSettingsSeen: calypso_preferences?.[ 'notifications-view-settings-seen' ],
-				} )
-			)
-			.catch( logError );
-	}, [ wpcom ] );
-
-	const handlePreferenceChange = useCallback(
-		( key, value ) =>
-			wpcom.req.post( '/me/preferences', { calypso_preferences: { [ key ]: value } } ),
-		[ wpcom ]
-	);
 
 	if ( ! isShowing ) {
 		return null;
@@ -232,10 +246,9 @@ const NotesWrapper = ( { wpcom } ) => {
 			locale={ locale }
 			wpcom={ wpcom }
 			isDismissible={ isMobileViewport }
-			isViewSettingsEnabled={ isViewSettingsEnabled }
-			isSimplifiedNoteEnabled={ isViewSettingsEnabled }
-			preferences={ preferences }
-			onPreferenceChange={ handlePreferenceChange }
+			constrainTabbing
+			features={ features }
+			onOpenFullView={ openFullViewInNewTab }
 		/>
 	);
 };
@@ -273,18 +286,13 @@ const render = ( wpcom ) => {
 	root.render( <NotesWrapper wpcom={ wpcom } /> );
 };
 
-const setTracksUser = ( wpcom ) => {
-	wpcom.req
-		.get( '/me', { fields: 'ID,username' } )
-		.then( ( { ID, username } ) => {
-			window._tkq = window._tkq || [];
-			window._tkq.push( [ 'identifyUser', ID, username ] );
-		} )
-		.catch( () => {} );
-};
-
 const init = ( wpcom ) => {
-	setTracksUser( wpcom );
+	initTracks( wpcom );
+
+	if ( locale && 'en' !== locale ) {
+		fetchLocale( locale );
+	}
+
 	render( wpcom );
 };
 

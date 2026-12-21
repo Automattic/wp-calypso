@@ -25,6 +25,8 @@ module.exports.loader = ( { includePaths, postCssOptions } ) => ( {
 				url: {
 					filter: ( path ) => ! path.startsWith( '/' ),
 				},
+				// Keep css-loader 6's default object with kebab-case keys (`styles[ 'is-current' ]`).
+				modules: { auto: true, namedExport: false, exportLocalsConvention: 'as-is' },
 			},
 		},
 		{
@@ -41,7 +43,6 @@ module.exports.loader = ( { includePaths, postCssOptions } ) => ( {
 				sassOptions: ( loaderContext ) => ( {
 					loadPaths: includePaths,
 					quietDeps: true,
-					silenceDeprecations: [ 'mixed-decls' ],
 					...( loaderContext.resourcePath.endsWith( '.css' ) ? { syntax: 'scss' } : {} ),
 				} ),
 			},

@@ -1,8 +1,8 @@
+import WebpackRTLPlugin from '../src';
 const fs = require( 'fs' );
 const path = require( 'path' );
 const MiniCssExtractPlugin = require( 'mini-css-extract-plugin' );
 const webpack = require( 'webpack' );
-const WebpackRTLPlugin = require( '../src' );
 
 const baseConfig = {
 	mode: 'development',
@@ -338,14 +338,11 @@ describe( 'Webpack RTL Plugin', () => {
 		} );
 
 		it( 'should contain the correct content', () => {
-			const contentJs = fs.readFileSync( mainBundlePath, 'utf-8' );
 			const contentCss = fs.readFileSync( cssOndemandBundlePath, 'utf-8' );
 			const contentRtlCss = fs.readFileSync( rtlCssOndemandBundlePath, 'utf-8' );
 
 			expect( contentCss ).toContain( 'padding-left: 10px;' );
 			expect( contentRtlCss ).toContain( 'padding-right: 10px;' );
-			expect( contentJs ).toContain( '".js?ver="' );
-			expect( contentJs ).toContain( '".css?ver="' );
 		} );
 	} );
 } );

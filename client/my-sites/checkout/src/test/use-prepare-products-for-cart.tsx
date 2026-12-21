@@ -1,11 +1,9 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { renderHook } from '@testing-library/react';
 import usePrepareProductsForCart from '../hooks/use-prepare-products-for-cart';
 import type { SitelessCheckoutType } from '@automattic/wpcom-checkout';
-
-jest.mock( 'calypso/my-sites/checkout/use-cart-key' );
 
 function renderPrepareProducts( {
 	productAliasFromUrl,
@@ -13,29 +11,45 @@ function renderPrepareProducts( {
 	sitelessCheckoutType,
 	source,
 	aiSessionId,
+	skipProducts,
 }: {
 	productAliasFromUrl?: string;
 	purchaseId?: string;
 	sitelessCheckoutType: SitelessCheckoutType;
 	source?: string;
 	aiSessionId?: string;
+	skipProducts?: boolean;
 } ) {
 	return renderHook( () =>
 		usePrepareProductsForCart( {
+			cartKey: 'no-site',
 			productAliasFromUrl,
 			purchaseId,
-			siteSlug: undefined,
 			sitelessCheckoutType,
 			// The siteless route controller always sets this, so the 'wpcom' branch
 			// has to beat the localStorage path.
 			isNoSiteCart: true,
 			source,
 			aiSessionId,
+			skipProducts,
 		} )
 	);
 }
 
 describe( 'usePrepareProductsForCart for WordPress.com siteless checkout', () => {
+	it( 'leaves domain signup preparation to its tab handoff, ignoring legacy storage', () => {
+		window.localStorage.setItem( 'shoppingCart', 'not json' );
+		const { result } = renderPrepareProducts( {
+			sitelessCheckoutType: 'domainonly',
+			skipProducts: true,
+		} );
+		expect( result.current ).toMatchObject( {
+			isLoading: false,
+			error: null,
+			productsForCart: [],
+		} );
+		window.localStorage.removeItem( 'shoppingCart' );
+	} );
 	it( 'builds the cart from the URL slug rather than from localStorage', () => {
 		const { result } = renderPrepareProducts( {
 			productAliasFromUrl: 'personal-bundle',
@@ -57,7 +71,18 @@ describe( 'usePrepareProductsForCart for WordPress.com siteless checkout', () =>
 		expect( result.current.productsForCart[ 0 ].extra.isWpcomSitelessCheckout ).toBe( true );
 	} );
 
-	it( 'only the wpcom type sets isWpcomSitelessCheckout', () => {
+	it( 'marks a Studio product as both a WordPress.com and a Studio siteless checkout', () => {
+		const { result } = renderPrepareProducts( {
+			productAliasFromUrl: 'studio-cloud-monthly',
+			sitelessCheckoutType: 'studio',
+		} );
+
+		expect( result.current.productsForCart ).toHaveLength( 1 );
+		expect( result.current.productsForCart[ 0 ].extra.isWpcomSitelessCheckout ).toBe( true );
+		expect( result.current.productsForCart[ 0 ].extra.isStudioSitelessCheckout ).toBe( true );
+	} );
+
+	it( 'only the wpcom and studio types set isWpcomSitelessCheckout', () => {
 		const { result } = renderPrepareProducts( {
 			productAliasFromUrl: 'ak_pro5h_yearly',
 			sitelessCheckoutType: 'akismet',
@@ -65,6 +90,7 @@ describe( 'usePrepareProductsForCart for WordPress.com siteless checkout', () =>
 
 		expect( result.current.productsForCart[ 0 ].extra.isWpcomSitelessCheckout ).toBeFalsy();
 		expect( result.current.productsForCart[ 0 ].extra.isAkismetSitelessCheckout ).toBe( true );
+		expect( result.current.productsForCart[ 0 ].extra.isStudioSitelessCheckout ).toBeFalsy();
 	} );
 
 	it( 'reads the quantity from a :-q- suffix on the URL slug', () => {
@@ -76,21 +102,16 @@ describe( 'usePrepareProductsForCart for WordPress.com siteless checkout', () =>
 		expect( result.current.productsForCart[ 0 ].product_slug ).toBe( 'personal-bundle' );
 		expect( result.current.productsForCart[ 0 ].quantity ).toBe( 500 );
 	} );
+} );
 
-	// Without 'wpcom' in `doNotStripProducts`, `useStripProductsFromUrl` rewrites the
-	// URL and the product is lost on reload.
-	it( 'leaves the product in the URL', () => {
-		const replaceState = jest.spyOn( window.history, 'replaceState' );
-		window.history.replaceState( null, '', '/checkout/wpcom/personal-bundle' );
-		replaceState.mockClear();
-
-		renderPrepareProducts( {
+describe( 'usePrepareProductsForCart for gift checkout', () => {
+	it( 'hides the other billing terms', () => {
+		const { result } = renderPrepareProducts( {
 			productAliasFromUrl: 'personal-bundle',
-			sitelessCheckoutType: 'wpcom',
+			sitelessCheckoutType: 'wpcom-gift',
 		} );
 
-		expect( replaceState ).not.toHaveBeenCalled();
-		replaceState.mockRestore();
+		expect( result.current.productsForCart[ 0 ].extra.hideProductVariants ).toBe( true );
 	} );
 } );
 
@@ -214,5 +235,56 @@ describe( 'usePrepareProductsForCart purchase attribution', () => {
 		} );
 
 		expect( result.current.productsForCart[ 0 ].extra.ai_session_id ).toBeUndefined();
+	} );
+} );
+
+describe( 'usePrepareProductsForCart for invalid product aliases', () => {
+	it.each( [
+		':product',
+		':',
+		'personal-bundle,:product',
+		'personal-bundle,',
+		',personal-bundle',
+	] )(
+		'reports a preparation error for %s without creating any cart products',
+		( productAliasFromUrl ) => {
+			const { result } = renderPrepareProducts( {
+				productAliasFromUrl,
+				sitelessCheckoutType: 'jetpack',
+			} );
+
+			expect( result.current.isLoading ).toBe( false );
+			expect( result.current.error ).toBe(
+				`I tried and failed to create products matching the identifier '${ productAliasFromUrl }'`
+			);
+			expect( result.current.productsForCart ).toEqual( [] );
+		}
+	);
+
+	it( 'leaves unknown nonempty product slugs for the cart API to validate', () => {
+		const { result } = renderPrepareProducts( {
+			productAliasFromUrl: 'foobar',
+			sitelessCheckoutType: 'jetpack',
+		} );
+
+		expect( result.current.error ).toBeNull();
+		expect( result.current.productsForCart[ 0 ].product_slug ).toBe( 'foobar' );
+	} );
+
+	it( 'preserves aliases, metadata, quantities, and multiple products', () => {
+		const { result } = renderPrepareProducts( {
+			productAliasFromUrl: 'domain-mapping:example.com,theme:ovation:-q-2',
+			sitelessCheckoutType: 'wpcom',
+		} );
+
+		expect( result.current.error ).toBeNull();
+		expect( result.current.productsForCart ).toEqual( [
+			expect.objectContaining( {
+				product_slug: 'domain_map',
+				meta: 'example.com',
+				quantity: null,
+			} ),
+			expect.objectContaining( { product_slug: 'premium_theme', meta: 'ovation', quantity: 2 } ),
+		] );
 	} );
 } );

@@ -11,26 +11,28 @@ import {
 	createSofortMethod,
 	createAlipayMethod,
 	createStripeUpiMethod,
+	createStripeGopayMethod,
 	isValueTruthy,
 	translateCheckoutPaymentMethodToWpcomPaymentMethod,
 	type StoredPaymentMethod,
 	type ContactDetailsType,
 } from '@automattic/wpcom-checkout';
 import { useMemo } from 'react';
-import useCartKey from 'calypso/my-sites/checkout/use-cart-key';
 import { CheckoutSubmitButtonContent } from '../../components/checkout-submit-button-content';
+import { shouldUseApplePayExpress } from '../../lib/apple-pay-flow';
 import { contactDetailsStore } from '../../lib/checkout-stores';
+import { createApplePayExpressMethod } from '../../payment-methods/apple-pay-express';
 import {
 	createCreditCardPaymentMethodStore,
 	createCreditCardMethod,
 } from '../../payment-methods/credit-card';
 import { createFreePaymentMethod } from '../../payment-methods/free-purchase';
-import { createPayPalMethod } from '../../payment-methods/paypal';
 import { createPayPal } from '../../payment-methods/paypal-js';
 import {
 	createPixPaymentMethod,
 	createPixAutomaticoPaymentMethod,
 } from '../../payment-methods/pix';
+import { createStripeWalletMethod } from '../../payment-methods/stripe-wallet';
 import { createWeChatMethod } from '../../payment-methods/wechat';
 import useCreateExistingCards from './use-create-existing-cards';
 import useCreateExistingPayPalPPCP from './use-create-existing-paypal-ppcp';
@@ -42,20 +44,6 @@ import type { ReactNode } from 'react';
 
 export { useCreateExistingCards };
 export { default as useCreateExistingPayPalPPCP } from './use-create-existing-paypal-ppcp';
-
-export function useCreatePayPalExpress( {
-	labelText,
-	shouldShowTaxFields,
-}: {
-	labelText?: string | null;
-	shouldShowTaxFields?: boolean;
-} ): PaymentMethod | null {
-	const paypalMethod = useMemo(
-		() => createPayPalMethod( { labelText, shouldShowTaxFields } ),
-		[ labelText, shouldShowTaxFields ]
-	);
-	return paypalMethod;
-}
 
 export function useCreatePayPalPPCP( {
 	hasExistingPayPalPPCPMethods,
@@ -78,6 +66,7 @@ export function useCreateCreditCard( {
 	initialUseForAllSubscriptions,
 	allowUseForAllSubscriptions,
 	hasExistingCardMethods,
+	shouldHideCardholderName,
 }: {
 	currency: string | null;
 	isStripeLoading: boolean;
@@ -88,8 +77,22 @@ export function useCreateCreditCard( {
 	initialUseForAllSubscriptions?: boolean;
 	allowUseForAllSubscriptions?: boolean;
 	hasExistingCardMethods?: boolean;
+	shouldHideCardholderName?: boolean;
 } ): PaymentMethod | null {
 	const shouldLoadStripeMethod = ! isStripeLoading && ! stripeLoadingError;
+	// The name from the contact details only. When there isn't one (a
+	// billing-only cart has no name fields), the card form asks for it, as
+	// today's checkout does.
+	const getCardholderName = useMemo(
+		() =>
+			shouldHideCardholderName && ! shouldUseEbanx
+				? () => {
+						const { firstName, lastName } = contactDetailsStore.get();
+						return [ firstName?.value, lastName?.value ].filter( Boolean ).join( ' ' );
+					}
+				: undefined,
+		[ shouldHideCardholderName, shouldUseEbanx ]
+	);
 	const stripePaymentMethodStore = useMemo(
 		() =>
 			createCreditCardPaymentMethodStore( {
@@ -110,6 +113,7 @@ export function useCreateCreditCard( {
 						submitButtonContent,
 						allowUseForAllSubscriptions,
 						hasExistingCardMethods,
+						getCardholderName,
 					} )
 				: null,
 		[
@@ -121,6 +125,7 @@ export function useCreateCreditCard( {
 			submitButtonContent,
 			allowUseForAllSubscriptions,
 			hasExistingCardMethods,
+			getCardholderName,
 		]
 	);
 	return stripeMethod;
@@ -303,21 +308,26 @@ function useCreateApplePay( {
 	stripeConfiguration,
 	stripe,
 	cartKey,
+	isExpress,
 }: {
 	isStripeLoading: boolean;
 	stripeLoadingError: StripeLoadingError;
 	stripeConfiguration: StripeConfiguration | null;
 	stripe: Stripe | null;
 	cartKey: CartKey | undefined;
+	isExpress: boolean;
 } ): PaymentMethod | null {
 	const isStripeReady = ! isStripeLoading && ! stripeLoadingError && stripe && stripeConfiguration;
 	const shouldCreateApplePayMethod = isStripeReady;
 
 	const applePayMethod = useMemo( () => {
-		return shouldCreateApplePayMethod && stripe && stripeConfiguration && cartKey
-			? createApplePayMethod( stripe, stripeConfiguration, cartKey )
-			: null;
-	}, [ shouldCreateApplePayMethod, stripe, stripeConfiguration, cartKey ] );
+		if ( ! shouldCreateApplePayMethod || ! stripe || ! stripeConfiguration || ! cartKey ) {
+			return null;
+		}
+		return isExpress
+			? createApplePayExpressMethod( { stripe, stripeConfiguration, cartKey } )
+			: createApplePayMethod( stripe, stripeConfiguration, cartKey );
+	}, [ shouldCreateApplePayMethod, stripe, stripeConfiguration, cartKey, isExpress ] );
 
 	return applePayMethod;
 }
@@ -365,6 +375,40 @@ function useCreateStripeUpi( {
 	);
 }
 
+function useCreateStripeGopay(): PaymentMethod | null {
+	return useMemo(
+		() => createStripeGopayMethod( { submitButtonContent: <CheckoutSubmitButtonContent /> } ),
+		[]
+	);
+}
+
+function useCreateStripeWallet( {
+	isStripeLoading,
+	stripeLoadingError,
+	stripeConfiguration,
+	stripe,
+	responseCart,
+}: {
+	isStripeLoading: boolean;
+	stripeLoadingError: StripeLoadingError;
+	stripeConfiguration: StripeConfiguration | null;
+	stripe: Stripe | null;
+	responseCart: ReturnType< typeof useShoppingCart >[ 'responseCart' ];
+} ): PaymentMethod | null {
+	const isReady =
+		! isStripeLoading &&
+		! stripeLoadingError &&
+		stripe &&
+		stripeConfiguration &&
+		isEnabled( 'checkout/stripe-wallet' );
+
+	return useMemo( () => {
+		return isReady && stripe && stripeConfiguration
+			? createStripeWalletMethod( { stripe, stripeConfiguration, responseCart } )
+			: null;
+	}, [ isReady, stripe, stripeConfiguration, responseCart ] );
+}
+
 /**
  * Create all possible payment methods.
  *
@@ -379,6 +423,7 @@ function useCreateStripeUpi( {
  * dependent JS library is not loaded or if Apple Pay is not available).
  */
 export default function useCreatePaymentMethods( {
+	cartKey,
 	contactDetailsType,
 	currentTaxCountryCode,
 	isStripeLoading,
@@ -386,7 +431,9 @@ export default function useCreatePaymentMethods( {
 	stripeConfiguration,
 	stripe,
 	storedCards,
+	shouldHideCardholderName,
 }: {
+	cartKey: CartKey;
 	contactDetailsType: ContactDetailsType;
 	currentTaxCountryCode: string | undefined;
 	isStripeLoading: boolean;
@@ -394,8 +441,8 @@ export default function useCreatePaymentMethods( {
 	stripeConfiguration: StripeConfiguration | null;
 	stripe: Stripe | null;
 	storedCards: StoredPaymentMethod[];
+	shouldHideCardholderName?: boolean;
 } ): PaymentMethod[] {
-	const cartKey = useCartKey();
 	const { responseCart } = useShoppingCart( cartKey );
 	const { currency } = responseCart;
 
@@ -457,7 +504,6 @@ export default function useCreatePaymentMethods( {
 	const hasExistingPayPalPPCPMethods =
 		existingPayPalPPCPMethods && existingPayPalPPCPMethods.length > 0;
 
-	const paypalExpressMethod = useCreatePayPalExpress( {} );
 	const paypalPPCPMethod = useCreatePayPalPPCP( { hasExistingPayPalPPCPMethods } );
 
 	const shouldUseEbanx = responseCart.allowed_payment_methods.includes(
@@ -477,16 +523,19 @@ export default function useCreatePaymentMethods( {
 		allowUseForAllSubscriptions,
 		submitButtonContent: <CheckoutSubmitButtonContent />,
 		hasExistingCardMethods,
+		shouldHideCardholderName,
 	} );
 
 	const freePaymentMethod = useCreateFree();
 
+	const isApplePayExpress = shouldUseApplePayExpress();
 	const applePayMethod = useCreateApplePay( {
 		isStripeLoading,
 		stripeLoadingError,
 		stripeConfiguration,
 		stripe,
 		cartKey,
+		isExpress: isApplePayExpress,
 	} );
 
 	const googlePayMethod = useCreateGooglePay( {
@@ -502,13 +551,22 @@ export default function useCreatePaymentMethods( {
 		stripeLoadingError,
 	} );
 
+	const stripeGopayMethod = useCreateStripeGopay();
+
+	const stripeWalletMethod = useCreateStripeWallet( {
+		isStripeLoading,
+		stripeLoadingError,
+		stripeConfiguration,
+		stripe,
+		responseCart,
+	} );
+
 	// In Germany, PayPal is the preferred option, so we display it before
 	// credit cards. See https://wp.me/pxLjZ-9aA
 	const shouldPreferPayPal = currentTaxCountryCode?.toUpperCase() === 'DE';
-	const payPalMethods = [ paypalExpressMethod, paypalPPCPMethod ];
 	const cardAndPayPalMethods = shouldPreferPayPal
-		? [ ...payPalMethods, stripeMethod, freePaymentMethod ]
-		: [ stripeMethod, freePaymentMethod, ...payPalMethods ];
+		? [ paypalPPCPMethod, stripeMethod, freePaymentMethod ]
+		: [ stripeMethod, freePaymentMethod, paypalPPCPMethod ];
 
 	// The order of this array is the order that Payment Methods will be
 	// displayed in Checkout, although not all payment methods here will be
@@ -518,10 +576,15 @@ export default function useCreatePaymentMethods( {
 	return [
 		...existingCardMethods,
 		...existingPayPalPPCPMethods,
-		applePayMethod,
+		stripeWalletMethod,
+		! isApplePayExpress && applePayMethod,
 		googlePayMethod,
 		stripeUpiMethod,
+		stripeGopayMethod,
 		...cardAndPayPalMethods,
+		// Nearly every desktop browser offers this one, and checkout selects the
+		// first available method, so it goes after the usual defaults.
+		isApplePayExpress && applePayMethod,
 		idealMethod,
 		blikMethod,
 		sofortMethod,

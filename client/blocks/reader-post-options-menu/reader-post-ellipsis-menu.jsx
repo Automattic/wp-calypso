@@ -1,7 +1,6 @@
 import page from '@automattic/calypso-router';
 import { pencil as edit, external, Icon, seen, published, unseen } from '@wordpress/icons';
 import { fixMe, localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import ConversationFollowButton from 'calypso/blocks/conversation-follow-button';
@@ -9,7 +8,6 @@ import EllipsisMenu from 'calypso/components/ellipsis-menu';
 import PopoverMenuItem from 'calypso/components/popover-menu/item';
 import ReaderFollowConversationIcon from 'calypso/reader/components/icons/follow-conversation-icon';
 import { useCanMarkSeen, withSeenPostsMutations } from 'calypso/reader/data/seen-posts';
-import ReaderFollowButton from 'calypso/reader/follow-button';
 import { READER_POST_OPTIONS_MENU } from 'calypso/reader/follow-sources';
 import { isAutomatticTeamMember } from 'calypso/reader/lib/teams';
 import { isConversationFollowable } from 'calypso/reader/post/capabilities';
@@ -19,25 +17,11 @@ import * as PostUtils from 'calypso/state/posts/utils';
 import { recordReaderTracksEvent } from 'calypso/state/reader/analytics/actions';
 import { blockSite } from 'calypso/state/reader/site-blocks/actions';
 import ReaderPostOptionsMenuBlogStickers from './blog-stickers';
+import FollowButtonWithUndo from './follow-button-with-undo';
 
 const noop = () => {};
 
 class ReaderPostEllipsisMenu extends Component {
-	static propTypes = {
-		post: PropTypes.object,
-		feed: PropTypes.object,
-		followSource: PropTypes.string,
-		openSuggestedFollows: PropTypes.func,
-		showFollow: PropTypes.bool,
-		showVisitPost: PropTypes.bool,
-		showEditPost: PropTypes.bool,
-		showConversationFollow: PropTypes.bool,
-		showReportPost: PropTypes.bool,
-		showReportSite: PropTypes.bool,
-		teams: PropTypes.array,
-		canMarkSeen: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		followSource: READER_POST_OPTIONS_MENU,
 		openSuggestedFollows: noop,
@@ -249,11 +233,12 @@ class ReaderPostEllipsisMenu extends Component {
 				onClick={ this.stopPropagation }
 			>
 				{ this.props.showFollow && (
-					<ReaderFollowButton
+					<FollowButtonWithUndo
 						tagName={ PopoverMenuItem }
 						feedId={ feedId }
 						siteId={ siteId }
 						siteUrl={ post.feed_URL || post.site_URL }
+						siteName={ post.site_name }
 						followSource={ followSource }
 						iconSize={ 24 }
 						followingLabel={ translate( 'Subscribed' ) }

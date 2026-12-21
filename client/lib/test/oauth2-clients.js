@@ -4,6 +4,7 @@ import {
 	isSharedMobileAppOAuth2Client,
 	getOAuth2RedirectUri,
 	isJetpackAppRedirectUri,
+	isMobileAppRedirectUri,
 } from 'calypso/lib/oauth2-clients';
 
 describe( 'oauth2-clients mobile app helpers', () => {
@@ -60,6 +61,15 @@ describe( 'oauth2-clients mobile app helpers', () => {
 			expect( getOAuth2RedirectUri( query ) ).toBe( 'jetpack://oauth2-callback' );
 		} );
 
+		test( 'extracts redirect_uri nested inside oauth2_redirect on signup pages', () => {
+			const query = {
+				oauth2_client_id: '11',
+				oauth2_redirect:
+					'https://public-api.wordpress.com/oauth2/authorize?client_id=11&response_type=code&redirect_uri=jetpack%3A%2F%2Foauth2-callback',
+			};
+			expect( getOAuth2RedirectUri( query ) ).toBe( 'jetpack://oauth2-callback' );
+		} );
+
 		test( 'prefers a direct redirect_uri query param when present', () => {
 			const query = { redirect_uri: 'wordpress://oauth2-callback', redirect_to: 'https://x/?y=1' };
 			expect( getOAuth2RedirectUri( query ) ).toBe( 'wordpress://oauth2-callback' );
@@ -88,6 +98,26 @@ describe( 'oauth2-clients mobile app helpers', () => {
 			expect( isJetpackAppRedirectUri( '' ) ).toBe( false );
 			expect( isJetpackAppRedirectUri( null ) ).toBe( false );
 			expect( isJetpackAppRedirectUri( undefined ) ).toBe( false );
+		} );
+	} );
+
+	describe( 'isMobileAppRedirectUri', () => {
+		test( 'is true for both the jetpack:// and wordpress:// app schemes', () => {
+			expect( isMobileAppRedirectUri( 'jetpack://oauth2-callback' ) ).toBe( true );
+			expect( isMobileAppRedirectUri( 'wordpress://oauth2-callback' ) ).toBe( true );
+			expect( isMobileAppRedirectUri( 'WORDPRESS://oauth2-callback' ) ).toBe( true );
+		} );
+
+		test( 'is true even when singly or multiply percent-encoded', () => {
+			expect( isMobileAppRedirectUri( 'wordpress%3A%2F%2Foauth2-callback' ) ).toBe( true );
+			expect( isMobileAppRedirectUri( 'jetpack%253A%252F%252Foauth2-callback' ) ).toBe( true );
+		} );
+
+		test( 'is false for non-app schemes and empty values', () => {
+			expect( isMobileAppRedirectUri( 'https://wordpress.com/oauth2-callback' ) ).toBe( false );
+			expect( isMobileAppRedirectUri( '' ) ).toBe( false );
+			expect( isMobileAppRedirectUri( null ) ).toBe( false );
+			expect( isMobileAppRedirectUri( undefined ) ).toBe( false );
 		} );
 	} );
 } );

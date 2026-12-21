@@ -1,9 +1,23 @@
 import { useTranslate } from 'i18n-calypso';
 import { useMemo } from 'react';
 import EmptyContent from 'calypso/components/empty-content';
-import { getAgencySiteCheckoutParams } from '../agency-checkout/lib/agency-checkout-params';
+import useCartKey from 'calypso/my-sites/checkout/use-cart-key';
+import { useSelector } from 'calypso/state';
+import { getCurrentUser } from 'calypso/state/current-user/selectors';
+import {
+	getAgencySiteCheckoutExitUrl,
+	getAgencySiteCheckoutParams,
+} from '../agency-checkout/lib/agency-checkout-params';
 import { AgencyCheckoutPlaceholder, AgencyCheckoutShell } from '../agency-checkout/shell';
-import CheckoutMain from '../src/components/checkout-main';
+import CalypsoCheckoutMain from '../calypso-checkout-main';
+import {
+	getCalypsoCheckoutUrl,
+	getCalypsoPendingPageOrigin,
+} from '../calypso-checkout-return-urls';
+import {
+	useCalypsoCheckoutSignupFlow,
+	useCalypsoIsGravatarDomain,
+} from '../calypso-checkout-signup-flow';
 import useSitePlanCart from './use-site-plan-cart';
 
 interface Props {
@@ -19,12 +33,17 @@ interface Props {
  * after payment and the page the Back link leads to from the query string.
  */
 function AgencySiteCheckoutContent( { siteId, siteSlug, productSlug }: Props ) {
+	const cartKey = useCartKey();
+	const signupFlow = useCalypsoCheckoutSignupFlow();
+	const isGravatarDomain = useCalypsoIsGravatarDomain();
+	const user = useSelector( getCurrentUser );
 	const translate = useTranslate();
 	const { term, redirectTo, cancelTo } = useMemo(
 		() => getAgencySiteCheckoutParams( window.location.search, siteSlug ),
 		[ siteSlug ]
 	);
-	const { isReady, error } = useSitePlanCart( siteId, productSlug, term );
+	const exitUrl = useMemo( () => getAgencySiteCheckoutExitUrl( window.location.search ), [] );
+	const { isReady, error } = useSitePlanCart( siteId, productSlug, term, exitUrl );
 
 	if ( error ) {
 		return <EmptyContent title={ translate( 'Error' ) } line={ error } />;
@@ -35,10 +54,17 @@ function AgencySiteCheckoutContent( { siteId, siteSlug, productSlug }: Props ) {
 	}
 
 	return (
-		<CheckoutMain
+		<CalypsoCheckoutMain
+			cartKey={ cartKey }
+			user={ user }
 			sitelessCheckoutType="a4a"
+			isAgencyPurchase
+			getCheckoutUrl={ getCalypsoCheckoutUrl }
+			pendingPageOrigin={ getCalypsoPendingPageOrigin( 'a4a' ) }
+			signupFlow={ signupFlow }
+			isGravatarDomain={ isGravatarDomain }
 			redirectTo={ redirectTo }
-			customizedPreviousPath={ cancelTo }
+			previousPath={ cancelTo }
 			siteSlug={ siteSlug }
 			siteId={ siteId }
 		/>

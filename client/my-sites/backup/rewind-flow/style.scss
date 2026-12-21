@@ -36,7 +36,6 @@
 	flex-grow: 1;
 	font-size: $font-body-small;
 	text-align: right;
-	text-decoration-line: underline;
 }
 
 .rewind-flow__learn-about a {
@@ -187,6 +186,18 @@ a.rewind-flow-notice__title-warning:visited {
 	&--centered {
 		text-align: center;
 	}
+}
+
+// Why Restore is off, beside the buttons (it wraps under them on narrow screens).
+.rewind-flow__acknowledgement-hint {
+	display: inline-block;
+	margin: 0;
+	margin-inline-start: 12px;
+	// The buttons sit at the top of the row and are 40px tall; centre the line on them.
+	margin-block-start: 10px;
+	vertical-align: top;
+	font-size: 0.875rem;
+	color: var( --color-text-subtle );
 }
 
 .rewind-flow-expired__primary-button {

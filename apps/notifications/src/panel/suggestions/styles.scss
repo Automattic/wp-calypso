@@ -1,4 +1,5 @@
 @use '@automattic/typography/styles/variables' as typography;
+@use 'calypso/assets/stylesheets/shared/mixins/dark-theme' as ui-mixins;
 
 $base-background-color: var(--color-surface, #fff);
 $list-background: var(--color-surface, #fff);
@@ -88,6 +89,42 @@ $box-shadow: 0 5px 6px color-mix(in srgb, var(--color-neutral-10, #c3c4c7) 50%, 
 
 		small {
 			color: var(--color-text-inverted);
+		}
+	}
+}
+
+// The Dashboard's dark theme maps the `--color-*` tokens above to tints close to
+// its surface, which leaves the names and borders unreadable. Use its WPDS tokens.
+.wpnc-app .wpnc__suggestions {
+	@include ui-mixins.when-dark-theme {
+		color: var(--wpds-color-foreground-content-neutral);
+		border-color: var(--wpds-color-stroke-surface-neutral-strong);
+		box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+
+		ul li {
+			border-bottom-color: var(--wpds-color-stroke-surface-neutral);
+		}
+
+		small {
+			color: var(--wpds-color-foreground-content-neutral-weak);
+		}
+
+		strong {
+			background: var(--wpds-color-background-interactive-brand-weak-active);
+		}
+
+		.cur {
+			background: var(--wpds-color-background-interactive-brand-strong);
+			color: var(--wpds-color-foreground-interactive-brand-strong);
+
+			strong,
+			small {
+				color: inherit;
+			}
+
+			strong {
+				background: color-mix(in srgb, currentColor 20%, transparent);
+			}
 		}
 	}
 }

@@ -34,6 +34,7 @@ const SCREENSHOT_PATH = path.join( __dirname, '../results/screenshot.png' );
 const WP_DEBUG_LOG = path.resolve( __dirname, '../results/app.log' );
 
 const BASE_URL = process.env.WP_DESKTOP_BASE_URL?.replace( /\/$/, '' ) ?? 'https://wordpress.com';
+const BASE_ORIGIN = new URL( BASE_URL ).origin;
 const LAUNCH_ARGS = [ '--disable-http-cache', '--start-maximized' ];
 
 // Linux CI lacks Electron's SUID sandbox setup.
@@ -82,8 +83,6 @@ async function assertLoadedExpectedPage( window ) {
 }
 
 describe( 'User Can log in', () => {
-	jest.setTimeout( 60000 );
-
 	let mainWindow;
 	let electronApp;
 	let consoleStream;
@@ -113,8 +112,7 @@ describe( 'User Can log in', () => {
 		// Find main window. Playwright has problems identifying the main window when using `firstWindow`, so we
 		// iterate over all windows and find it by URL.
 		for ( const window of await electronApp.windows() ) {
-			const windowUrl = await window.url();
-			if ( windowUrl.startsWith( BASE_URL ) ) {
+			if ( URL.parse( await window.url() )?.origin === BASE_ORIGIN ) {
 				mainWindow = window;
 				break;
 			}
@@ -141,9 +139,11 @@ describe( 'User Can log in', () => {
 		const loginButton = await mainWindow.waitForSelector(
 			'a:has-text("Log in with WordPress.com")'
 		);
-		const href = await loginButton.getAttribute( 'href' );
+		const url = new URL( await loginButton.getAttribute( 'href' ), BASE_URL );
 		// eslint-disable-next-line jest/no-standalone-expect
-		expect( href ).toBe( '/desktop-start-login' );
+		expect( url.pathname ).toBe( '/desktop-start-login' );
+		// eslint-disable-next-line jest/no-standalone-expect
+		expect( url.searchParams.get( 'state' ) ).toBeTruthy();
 	} );
 
 	skipIfOAuthLogin( 'Log in with username and password', async function () {

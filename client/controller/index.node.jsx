@@ -81,7 +81,6 @@ export const redirectInvalidLanguage = () => {};
 export const redirectLoggedOut = () => {};
 export const redirectLoggedOutToSignup = () => {};
 export const redirectToDashboard = () => {};
-export const redirectMyJetpack = () => {};
 export const redirectWithoutLocaleParamIfLoggedIn = () => {};
 // eslint-disable-next-line no-unused-vars
 export const redirectIfCurrentUserCannot = ( capability ) => () => {};
@@ -96,4 +95,4 @@ export const setSelectedSiteIdByOrigin = () => {};
 // eslint-disable-next-line no-unused-vars
 export const redirectIfDuplicatedView = ( wpAdminPath ) => () => {};
 // eslint-disable-next-line no-unused-vars
-export const maybeRedirectToMultiSiteDashboard = ( path, shouldForceRedirect ) => () => {};
+export const redirectToMultiSiteDashboard = ( path, stat ) => () => {};

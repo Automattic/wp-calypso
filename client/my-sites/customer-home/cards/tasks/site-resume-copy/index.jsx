@@ -11,7 +11,7 @@ import Task from 'calypso/my-sites/customer-home/cards/tasks/task';
 import { getSite, getSiteOption } from 'calypso/state/sites/selectors';
 import { getSelectedSiteId, getSelectedSiteSlug } from 'calypso/state/ui/selectors';
 
-const SiteResumeCopy = ( { siteSlug, sourceSite, sourceSiteSlug } ) => {
+const SiteResumeCopy = ( { siteId, siteSlug, sourceSite, sourceSiteSlug } ) => {
 	const translate = useTranslate();
 	const [ isAddingProducts, setIsAddingProducts ] = useState( false );
 	const { resumeSiteCopy } = useSiteCopy( sourceSite );
@@ -30,7 +30,7 @@ const SiteResumeCopy = ( { siteSlug, sourceSite, sourceSiteSlug } ) => {
 			actionOnClick={ async () => {
 				recordTracksEvent( 'calypso_resume_copy_site_click' );
 				setIsAddingProducts( true );
-				await resumeSiteCopy( siteSlug );
+				await resumeSiteCopy( siteSlug, siteId );
 				navigate(
 					`/setup/copy-site/resuming?sourceSlug=${ sourceSiteSlug }&siteSlug=${ siteSlug }`
 				);
@@ -44,6 +44,7 @@ const SiteResumeCopy = ( { siteSlug, sourceSite, sourceSiteSlug } ) => {
 const mapStateToProps = ( state ) => {
 	const sourceSiteSlug = getSiteOption( state, getSelectedSiteId( state ), 'site_source_slug' );
 	return {
+		siteId: getSelectedSiteId( state ),
 		siteSlug: getSelectedSiteSlug( state ),
 		sourceSite: getSite( state, sourceSiteSlug ),
 		sourceSiteSlug,

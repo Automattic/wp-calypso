@@ -2,7 +2,8 @@ import { HTML_PREVIEW_RUNTIME } from './html-preview-runtime';
 
 export type PreviewFrameStatus =
 	| { v: 1; channel: string; type: 'ready' }
-	| { v: 1; channel: string; type: 'status'; homeReady: boolean }
+	| { v: 1; channel: string; type: 'status'; homeReady: boolean; hasPlaceholders?: boolean }
+	| { v: 1; channel: string; type: 'tour'; title: string | null }
 	| { v: 1; channel: string; type: 'evicted' | 'rejected'; ids: string[] };
 
 function randomKey(): string {
@@ -26,7 +27,7 @@ export function createPreviewFrame() {
 		`script-src 'nonce-${ nonce }'`,
 		"script-src-attr 'none'",
 		"style-src 'unsafe-inline'",
-		'img-src blob:',
+		'img-src blob: data:',
 		'font-src blob:',
 		"connect-src 'none'",
 		"frame-src 'none'",
@@ -53,7 +54,13 @@ export function isPreviewFrameStatus(
 		message.v === 1 &&
 		message.channel === channel &&
 		( message.type === 'ready' ||
-			( message.type === 'status' && typeof message.homeReady === 'boolean' ) ||
+			( message.type === 'status' &&
+				typeof message.homeReady === 'boolean' &&
+				( message.hasPlaceholders === undefined ||
+					typeof message.hasPlaceholders === 'boolean' ) ) ||
+			( message.type === 'tour' &&
+				( message.title === null ||
+					( typeof message.title === 'string' && message.title.length <= 100 ) ) ) ||
 			( ( message.type === 'evicted' || message.type === 'rejected' ) &&
 				Array.isArray( message.ids ) &&
 				message.ids.length <= 96 &&

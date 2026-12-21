@@ -13,7 +13,6 @@ import {
 	SummaryLine,
 	SummaryDetails,
 } from 'calypso/my-sites/checkout/src/components/summary-details';
-import { useMobileCheckoutStickySummaryExperiment } from 'calypso/my-sites/checkout/src/hooks/use-mobile-checkout-sticky-summary-experiment';
 import CreditCardFields from './credit-card-fields';
 import CreditCardPayButton from './credit-card-pay-button';
 import { useCreditCardStoreState } from './store';
@@ -56,25 +55,6 @@ const CreditCardLabel: React.FC< {
 };
 
 function CreditCardLogos( { currency }: { currency: string | null } ) {
-	const { isMobileCheckoutStickySummary } = useMobileCheckoutStickySummaryExperiment();
-
-	// VISA / MasterCard / AMEX + a "+N" pill (Figma 3971:13250). N counts only what
-	// the control strip advertises for this currency (CB on EUR, JCB on JPY) — the
-	// pill is a claim about accepted cards, so it must not overcount.
-	if ( isMobileCheckoutStickySummary ) {
-		const overflowCount = currency === 'EUR' || currency === 'JPY' ? 1 : 0;
-		return (
-			<PaymentMethodLogos className="credit-card__logos">
-				<VisaLogo />
-				<MastercardLogo />
-				<AmexLogo />
-				{ overflowCount > 0 && (
-					<span className="credit-card__logos-overflow">{ `+${ overflowCount }` }</span>
-				) }
-			</PaymentMethodLogos>
-		);
-	}
-
 	return (
 		<PaymentMethodLogos className="credit-card__logos">
 			{ currency === 'EUR' && <CBLogo className="has-background" /> }
@@ -94,6 +74,7 @@ export function createCreditCardMethod( {
 	submitButtonContent,
 	allowUseForAllSubscriptions,
 	hasExistingCardMethods,
+	getCardholderName,
 }: {
 	currency: string | null;
 	store: CardStoreType;
@@ -102,6 +83,10 @@ export function createCreditCardMethod( {
 	submitButtonContent: ReactNode;
 	allowUseForAllSubscriptions?: boolean;
 	hasExistingCardMethods?: boolean | undefined;
+	/**
+	 * Hides the cardholder name field and fills the name from this instead.
+	 */
+	getCardholderName?: () => string;
 } ): PaymentMethod {
 	return {
 		id: 'card',
@@ -116,6 +101,7 @@ export function createCreditCardMethod( {
 				shouldUseEbanx={ shouldUseEbanx }
 				shouldShowTaxFields={ shouldShowTaxFields }
 				allowUseForAllSubscriptions={ allowUseForAllSubscriptions }
+				shouldHideCardholderName={ !! getCardholderName }
 			/>
 		),
 		submitButton: (
@@ -123,6 +109,7 @@ export function createCreditCardMethod( {
 				store={ store }
 				shouldUseEbanx={ shouldUseEbanx }
 				submitButtonContent={ submitButtonContent }
+				getCardholderName={ getCardholderName }
 			/>
 		),
 		inactiveContent: <CreditCardSummary store={ store } />,

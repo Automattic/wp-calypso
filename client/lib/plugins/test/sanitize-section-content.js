@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { JSDOM } from 'jsdom';
 import fixtures from '../malformed-html-fixtures';
@@ -45,6 +45,13 @@ const runTests = ( isSSR = false ) => {
 
 	test( 'should not break when no attributes present', () =>
 		expect( clean( '<p></p>' ) ).toBe( '<p></p>' ) );
+
+	test( 'should keep line breaks and preformatted text without their attributes', () =>
+		expect(
+			clean(
+				'<pre class="brush" onclick="f()">a = 1;\nb = 2;</pre><p>One<br style="clear:both">Two</p>'
+			)
+		).toBe( '<pre>a = 1;\nb = 2;</pre><p>One<br>Two</p>' ) );
 
 	test( 'should not strip allowed attributes', () =>
 		expect( clean( '<img alt="graphic">' ) ).toBe( '<img alt="graphic">' ) );
@@ -229,4 +236,38 @@ describe( 'Content Sanitizer should work on client-side', () => {
 
 describe( 'Content Sanitizer should work on server-side', () => {
 	runTests( true );
+} );
+
+// Browsers let parsed markup shadow DOM properties, which jsdom doesn't: a form field named
+// `parentNode` replaces its form's `parentNode`, and an element named `body` the document's.
+describe( 'Content Sanitizer with markup that shadows DOM properties', () => {
+	class ShadowingParser {
+		parseFromString( html, type ) {
+			const doc = new window.DOMParser().parseFromString( html, type );
+			for ( const element of doc.querySelectorAll( '[name]' ) ) {
+				Object.defineProperty( element.form ?? doc, element.getAttribute( 'name' ), {
+					value: element,
+					configurable: true,
+				} );
+			}
+			return doc;
+		}
+	}
+
+	beforeAll( () =>
+		overrideSanitizeSectionRoot( {
+			DOMParser: ShadowingParser,
+			document: window.document,
+			Document: window.Document,
+			Element: window.Element,
+			Node: window.Node,
+			NodeFilter: window.NodeFilter,
+		} )
+	);
+	afterAll( () => overrideSanitizeSectionRoot( window ) );
+
+	test.each( fixtures.filter( ( { title } ) => /clobbering/i.test( title ) ) )(
+		'$title',
+		( { payload, expected } ) => expect( clean( payload ) ).toBe( expected )
+	);
 } );

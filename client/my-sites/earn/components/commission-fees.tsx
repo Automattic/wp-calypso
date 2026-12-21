@@ -4,6 +4,7 @@ import { useTranslate } from 'i18n-calypso';
 import { preventWidows } from 'calypso/lib/formatting';
 import { useSelector } from 'calypso/state';
 import isSiteAutomatedTransfer from 'calypso/state/selectors/is-site-automated-transfer';
+import isSiteWpcomStaging from 'calypso/state/selectors/is-site-wpcom-staging';
 import { isJetpackSite } from 'calypso/state/sites/selectors';
 import { getSelectedSite } from 'calypso/state/ui/selectors';
 import { getUpsellReturnUrl } from '../upsell-return-url';
@@ -27,8 +28,9 @@ const CommissionFees = ( {
 	const site = useSelector( getSelectedSite );
 	const isJetpack = useSelector( ( state ) => isJetpackSite( state, site?.ID ) );
 	const isAtomicSite = useSelector( ( state ) => isSiteAutomatedTransfer( state, site?.ID ) );
+	const isWpcomStaging = useSelector( ( state ) => isSiteWpcomStaging( state, site?.ID ?? null ) );
 
-	if ( commission === null ) {
+	if ( commission === null || isWpcomStaging ) {
 		return null;
 	}
 
@@ -56,7 +58,7 @@ const CommissionFees = ( {
 			{ preventWidows(
 				<>
 					{ translate(
-						'With your current plan, the transaction fee for payments is %(commissionFee)d% (+ {{link}}Stripe fees{{/link}}).',
+						'With your current plan, the transaction fee for payments is %(commissionFee)d% (+ {{link}}Stripe fees{{/link}}; currency exchange fees can apply).',
 						{
 							args: {
 								commissionFee: commission * 100,

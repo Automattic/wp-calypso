@@ -9,6 +9,7 @@ import { connect, useSelector } from 'react-redux';
 import InfiniteScroll from 'calypso/components/infinite-scroll';
 import Theme from 'calypso/components/theme';
 import withIsFSEActive from 'calypso/data/themes/with-is-fse-active';
+import { DesignYourOwnCard } from 'calypso/my-sites/site-redesign/design-your-own-card';
 import SearchMoreOptions from 'calypso/my-sites/themes/search-results-modern/search-more-options';
 import { getWooMyCustomThemeOptions } from 'calypso/my-sites/themes/theme-options';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
@@ -196,6 +197,7 @@ export const ThemesList = ( {
 
 	return (
 		<div className="themes-list" ref={ themesListRef }>
+			{ ! searchTerm && tabFilter !== 'my-themes' && <DesignYourOwnCard /> }
 			{ _themes.map( ( theme, index ) => (
 				<ThemeBlock
 					key={ 'theme-block' + index }
@@ -242,7 +244,6 @@ ThemesList.propTypes = {
 	getButtonOptions: PropTypes.func,
 	getScreenshotUrl: PropTypes.func,
 	onScreenshotClick: PropTypes.func.isRequired,
-	onStyleVariationClick: PropTypes.func,
 	onMoreButtonClick: PropTypes.func,
 	onMoreButtonItemClick: PropTypes.func,
 	getActionLabel: PropTypes.func,
@@ -266,7 +267,6 @@ ThemesList.propTypes = {
 
 export function ThemeBlock( props ) {
 	const { theme, index, tabFilter, tier } = props;
-	const [ selectedStyleVariation, setSelectedStyleVariation ] = useState( null );
 
 	if ( isEmpty( theme ) ) {
 		return null;
@@ -281,20 +281,13 @@ export function ThemeBlock( props ) {
 			key={ `theme-${ theme.id }` }
 			buttonContents={
 				// Allow theme to override button options.
-				theme.buttonOptions
-					? theme.buttonOptions
-					: props.getButtonOptions( theme.id, selectedStyleVariation )
+				theme.buttonOptions ? theme.buttonOptions : props.getButtonOptions( theme.id )
 			}
 			screenshotClickUrl={ props.getScreenshotUrl?.( theme.id, {
 				tabFilter,
 				tierFilter: tier,
-				styleVariationSlug: selectedStyleVariation?.slug,
 			} ) }
 			onScreenshotClick={ props.onScreenshotClick }
-			onStyleVariationClick={ ( themeId, themeIndex, variation ) => {
-				setSelectedStyleVariation( variation );
-				props.onStyleVariationClick?.( themeId, themeIndex, variation );
-			} }
 			onMoreButtonClick={ props.onMoreButtonClick }
 			onMoreButtonItemClick={ props.onMoreButtonItemClick }
 			actionLabel={ props.getActionLabel( theme.id ) }
@@ -307,7 +300,6 @@ export function ThemeBlock( props ) {
 			bookmarkRef={ bookmarkRef }
 			siteId={ siteId }
 			softLaunched={ theme.soft_launched }
-			selectedStyleVariation={ selectedStyleVariation }
 		/>
 	);
 }

@@ -1,0 +1,149 @@
+.wpcom-stats-sparkline {
+	vertical-align: middle;
+}
+
+.omnibar .omnibar__menu.omnibar__stats-sparkline {
+	padding-inline: 10px;
+
+	@media ( max-width: 781px ) {
+		display: none;
+	}
+}
+
+.omnibar .omnibar__menu svg.wpcom-stats-sparkline {
+	width: auto;
+	height: auto;
+}
+
+.wpcom-stats-sparkline-bar {
+	fill: currentColor;
+}
+
+.wpcom-stats-sparkline-arrow {
+	fill: currentColor;
+}
+
+.wpcom-stats-sparkline-label {
+	fill: currentColor;
+}
+
+.wpcom-stats-sparkline-accessible-label {
+	border: 0;
+	clip: rect( 1px, 1px, 1px, 1px );
+	clip-path: inset( 50% );
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	padding: 0;
+	position: absolute;
+	white-space: nowrap;
+	width: 1px;
+}
+
+.omnibar__menu:hover,
+.omnibar__menu:focus-visible {
+	.wpcom-stats-sparkline {
+		overflow: visible;
+	}
+
+	.wpcom-stats-sparkline-peak {
+		opacity: 1;
+	}
+}
+
+.omnibar .omnibar__menu svg.omnibar__stats-trend {
+	display: block;
+	width: auto;
+	height: auto;
+
+	&.is-hidden {
+		display: none;
+	}
+}
+
+.omnibar__stats-trend-bar {
+	fill: currentColor;
+}
+
+.omnibar__stats-panel {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	box-sizing: border-box;
+	min-inline-size: 200px;
+	padding-block: 6px;
+	font-size: 13px;
+	line-height: 1.4;
+}
+
+.omnibar__stats-panel-title {
+	font-size: 11px;
+	font-weight: 500;
+	line-height: 16px;
+	text-transform: uppercase;
+	opacity: 0.75;
+}
+
+.omnibar__stats-panel-bars {
+	// Days run left to right in every language, like the toolbar bars and the Stats chart.
+	/*!rtl:ignore*/
+	direction: ltr;
+	align-items: flex-end;
+	gap: 4px;
+	block-size: 32px;
+
+	// display: flex overrides the hidden attribute's display: none.
+	&:not( [hidden] ) {
+		display: flex;
+	}
+}
+
+.omnibar__stats-panel-bar {
+	flex: 1;
+	border-radius: 2px 2px 0 0;
+	background: currentColor;
+	transform-origin: bottom;
+
+	@media ( prefers-reduced-motion: no-preference ) {
+		animation: omnibar-stats-panel-grow 400ms cubic-bezier( 0.2, 0, 0, 1 ) both;
+	}
+}
+
+.omnibar__stats-panel-metrics {
+	margin: 0;
+
+	&:not( [hidden] ) {
+		display: flex;
+	}
+
+	> div {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+	}
+
+	dt {
+		font-size: 12px;
+		line-height: 16px;
+		opacity: 0.75;
+	}
+
+	dd {
+		margin: 0;
+		font-size: 20px;
+		font-weight: 500;
+		line-height: 24px;
+		font-variant-numeric: tabular-nums;
+	}
+}
+
+@keyframes omnibar-stats-panel-grow {
+	from {
+		transform: scaleY( 0 );
+	}
+}
+
+.omnibar__stats-panel-error {
+	margin: 0;
+	opacity: 0.75;
+}

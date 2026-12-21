@@ -1,21 +1,50 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { PRODUCT_AI_CREDITS_LIFETIME, PRODUCT_STUDIO_CODE_AI_CREDITS } from '@automattic/api-core';
 import { PLAN_PREMIUM } from '@automattic/calypso-products';
-import { checkoutTheme } from '@automattic/composite-checkout';
+import { CheckoutProvider } from '@automattic/composite-checkout';
 import { getEmptyResponseCart, getEmptyResponseCartProduct } from '@automattic/shopping-cart';
-import { ThemeProvider } from '@emotion/react';
 import { render, screen } from '@testing-library/react';
+import { vi } from 'vitest';
 import CheckoutPayButtonFooter from '../checkout-pay-button-footer';
+import { CheckoutRedesignIdeasContext } from '../checkout-redesign/ideas-context';
+import { getCheckoutRedesignIdeas } from '../checkout-redesign/variant';
+import type { CheckoutRedesignVariant } from '../checkout-redesign/variant';
+import type { PaymentMethod } from '@automattic/composite-checkout';
 import type { ResponseCart } from '@automattic/shopping-cart';
 
-function renderFooter( cart: ResponseCart ) {
+const host = vi.hoisted( () => ( { user: null as { ID: number } | null } ) );
+vi.mock( 'calypso/my-sites/checkout/src/hooks/use-checkout-host', () => ( {
+	useCheckoutUser: () => host.user,
+} ) );
+
+function makePaymentMethod( id: string ): PaymentMethod {
+	return {
+		id,
+		paymentProcessorId: id,
+		label: id,
+		submitButton: <button />,
+		getAriaLabel: () => id,
+	};
+}
+
+function renderFooter(
+	cart: ResponseCart,
+	selectedPaymentMethodId = 'card',
+	variant: CheckoutRedesignVariant = 'control'
+) {
 	return render(
-		<ThemeProvider theme={ checkoutTheme }>
-			<CheckoutPayButtonFooter cart={ cart } />
-		</ThemeProvider>
+		<CheckoutProvider
+			paymentMethods={ [ makePaymentMethod( 'card' ), makePaymentMethod( 'free-purchase' ) ] }
+			paymentProcessors={ {} }
+			initiallySelectedPaymentMethodId={ selectedPaymentMethodId }
+		>
+			<CheckoutRedesignIdeasContext.Provider value={ getCheckoutRedesignIdeas( variant ) }>
+				<CheckoutPayButtonFooter cart={ cart } />
+			</CheckoutRedesignIdeasContext.Provider>
+		</CheckoutProvider>
 	);
 }
 
@@ -60,6 +89,21 @@ describe( 'CheckoutPayButtonFooter', () => {
 		expect( wrapper?.childElementCount ).toBe( 4 );
 	} );
 
+	it( 'omits the SSL line when the free purchase method is selected', () => {
+		const { container } = renderFooter( getEmptyResponseCart(), 'free-purchase' );
+
+		expect( screen.queryByText( /SSL secure payment/ ) ).not.toBeInTheDocument();
+		// 3 direct children: divider, legal notice, processor notice.
+		const wrapper = container.querySelector( '.checkout-pay-button-footer' );
+		expect( wrapper?.childElementCount ).toBe( 3 );
+	} );
+
+	it( 'shows the SSL line on a free cart when a card is selected', () => {
+		renderFooter( getEmptyResponseCart(), 'card' );
+
+		expect( screen.getByText( /SSL secure payment/ ) ).toBeVisible();
+	} );
+
 	it( 'links the AI Credits Guidelines for a cart containing Studio Code AI Credits', () => {
 		renderFooter( cartWith( PLAN_PREMIUM, PRODUCT_STUDIO_CODE_AI_CREDITS ) );
 
@@ -95,5 +139,32 @@ describe( 'CheckoutPayButtonFooter', () => {
 		const wrapper = container.querySelector( '.checkout-pay-button-footer' );
 		expect( screen.getByText( /Your payment will be processed by/ ) ).toBeVisible();
 		expect( wrapper?.lastElementChild ).toHaveClass( 'checkout-processor-notice' );
+	} );
+
+	describe( 'when buying creates an account', () => {
+		const accountLine = /you create a WordPress\.com account/;
+
+		afterEach( () => {
+			host.user = null;
+		} );
+
+		it( 'says so in single-page signup', () => {
+			renderFooter( cartWith( PLAN_PREMIUM ), 'card', 'single_page_signup' );
+			expect( screen.getByText( accountLine ) ).toBeVisible();
+		} );
+
+		it( 'leaves it out for someone logged in', () => {
+			host.user = { ID: 1 };
+			renderFooter( cartWith( PLAN_PREMIUM ), 'card', 'single_page_signup' );
+			expect( screen.queryByText( accountLine ) ).not.toBeInTheDocument();
+		} );
+
+		it.each( [ 'control', 'faster_to_pay', 'price_clarity' ] as const )(
+			'leaves it out of %s',
+			( variant ) => {
+				renderFooter( cartWith( PLAN_PREMIUM ), 'card', variant );
+				expect( screen.queryByText( accountLine ) ).not.toBeInTheDocument();
+			}
+		);
 	} );
 } );

@@ -1,8 +1,9 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { act, renderHook } from '@testing-library/react';
+import { vi } from 'vitest';
 import { clearSessionStorageQuery, useQueryHandler } from '../use-query-handler';
 
 describe( 'useQueryHandler', () => {
@@ -60,6 +61,29 @@ describe( 'useQueryHandler', () => {
 		expect( result.current.query ).toBe( 'stored-domain' );
 	} );
 
+	it( 'should initialize with fallbackQuery over currentSiteUrl', () => {
+		const { result } = renderHook( () =>
+			useQueryHandler( {
+				fallbackQuery: 'Site Title',
+				currentSiteUrl: 'https://test-site.wordpress.com',
+			} )
+		);
+		expect( result.current.query ).toBe( 'site title' );
+	} );
+
+	it( 'should initialize with query from sessionStorage over fallbackQuery', () => {
+		sessionStorage.setItem( 'domain-search-query', 'stored-domain' );
+		const { result } = renderHook( () => useQueryHandler( { fallbackQuery: 'Site Title' } ) );
+		expect( result.current.query ).toBe( 'stored-domain' );
+	} );
+
+	it( 'should initialize with initialQuery over fallbackQuery', () => {
+		const { result } = renderHook( () =>
+			useQueryHandler( { initialQuery: 'initial', fallbackQuery: 'Site Title' } )
+		);
+		expect( result.current.query ).toBe( 'initial' );
+	} );
+
 	it( 'should update query and sessionStorage when setQuery is called', () => {
 		const { result } = renderHook( () => useQueryHandler( {} ) );
 
@@ -112,7 +136,7 @@ describe( 'useQueryHandler', () => {
 	it( 'should handle sessionStorage errors gracefully', () => {
 		const mockError = new Error( 'Storage access denied' );
 		const originalGetItem = Storage.prototype.getItem;
-		Storage.prototype.getItem = jest.fn().mockImplementation( () => {
+		Storage.prototype.getItem = vi.fn().mockImplementation( () => {
 			throw mockError;
 		} );
 
@@ -126,6 +150,18 @@ describe( 'useQueryHandler', () => {
 		it( 'should not seed the query from sessionStorage', () => {
 			sessionStorage.setItem( 'domain-search-query', 'stored-domain' );
 			const { result } = renderHook( () => useQueryHandler( { persistQuery: false } ) );
+			expect( result.current.query ).toBeUndefined();
+		} );
+
+		it( 'should drop the stored query when persistQuery turns off after mount', () => {
+			sessionStorage.setItem( 'domain-search-query', 'stored-domain' );
+			const { result, rerender } = renderHook(
+				( { persistQuery } ) => useQueryHandler( { persistQuery } ),
+				{ initialProps: { persistQuery: true } }
+			);
+
+			rerender( { persistQuery: false } );
+
 			expect( result.current.query ).toBeUndefined();
 		} );
 

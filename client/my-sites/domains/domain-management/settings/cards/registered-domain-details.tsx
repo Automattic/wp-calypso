@@ -120,7 +120,7 @@ const RegisteredDomainDetails = ( {
 			! domain.currentUserCanManage ||
 			( ! domain.isRenewable && ! domain.isRedeemable ) ||
 			( ! isLoadingPurchase && ! purchase ) ||
-			domain.aftermarketAuction
+			( domain.aftermarketAuction && ! domain.isRenewable )
 		);
 	};
 

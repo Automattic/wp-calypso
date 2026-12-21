@@ -7,7 +7,10 @@ export const useCancelCampaignMutation = ( onError: () => void ) => {
 	const queryClient = useQueryClient();
 	const mutation = useMutation( {
 		mutationFn: async ( { siteId, campaignId }: { siteId: number; campaignId: number } ) =>
-			await requestDSP< { results: Campaign[] } >( siteId, `/campaigns/${ campaignId }/stop` ),
+			await requestDSP< { results: Campaign[] } >(
+				siteId,
+				`/campaigns/${ encodeURIComponent( campaignId ) }/stop`
+			),
 		onSuccess( data, { siteId } ) {
 			queryClient.invalidateQueries( {
 				queryKey: [ 'promote-post-campaigns', siteId ],

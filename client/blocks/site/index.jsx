@@ -3,14 +3,12 @@ import { isEnabled } from '@automattic/calypso-config';
 import { Icon, chevronDown } from '@wordpress/icons';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import SiteIcon from 'calypso/blocks/site-icon';
 import SiteIndicator from 'calypso/my-sites/site-indicator';
 import SitesMigrationTrialBadge from 'calypso/sites-dashboard/components/sites-migration-trial-badge';
 import SitesStagingBadge from 'calypso/sites-dashboard/components/sites-staging-badge';
-import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import isAtomicSite from 'calypso/state/selectors/is-site-automated-transfer';
 import isSiteP2Hub from 'calypso/state/selectors/is-site-p2-hub';
 import isSiteWPForTeams from 'calypso/state/selectors/is-site-wpforteams';
@@ -47,24 +45,6 @@ class Site extends Component {
 		isP2Hub: false,
 		isSiteP2: false,
 		defaultIcon: null,
-	};
-
-	static propTypes = {
-		href: PropTypes.string,
-		externalLink: PropTypes.bool,
-		indicator: PropTypes.bool,
-		onSelect: PropTypes.func,
-		onMouseEnter: PropTypes.func,
-		onMouseLeave: PropTypes.func,
-		isSelected: PropTypes.bool,
-		isHighlighted: PropTypes.bool,
-		site: PropTypes.object,
-		siteId: PropTypes.number,
-		showChevronDownIcon: PropTypes.bool,
-		isP2Hub: PropTypes.bool,
-		isSiteP2: PropTypes.bool,
-		defaultIcon: PropTypes.node,
-		iconSize: PropTypes.number,
 	};
 
 	onSelect = ( event ) => {
@@ -234,6 +214,4 @@ function mapStateToProps( state, ownProps ) {
 	};
 }
 
-export default connect( mapStateToProps, {
-	recordTracksEvent,
-} )( localize( Site ) );
+export default connect( mapStateToProps, {} )( localize( Site ) );

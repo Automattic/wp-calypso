@@ -1,3 +1,4 @@
+import { browserLocation } from '@automattic/calypso-url';
 import { addQueryArgs } from '@wordpress/url';
 
 // The Studio desktop app registers this scheme with the OS. Navigating to it prompts the browser
@@ -9,7 +10,7 @@ const CHECKOUT_RETURN_ACTION = 'checkout-return';
 export type StudioCheckoutResult = 'success' | 'cancelled';
 
 export interface StudioCheckoutReturnParams {
-	studioSiteId: string;
+	studioSiteId?: string;
 	checkoutResult: StudioCheckoutResult;
 	studioReturnTo?: string;
 }
@@ -17,10 +18,10 @@ export interface StudioCheckoutReturnParams {
 /**
  * Builds the `wp-studio://` URL that hands the user back to Studio after checkout.
  *
- * The payload is deliberately minimal: `studioSiteId` is the only value Studio cannot derive, and
- * `checkoutResult` distinguishes the two outcomes. Everything else — the purchased quantity, the
- * receipt, the resulting credit balance — must come from the API, because any web page can navigate
- * to this URL and Studio therefore cannot trust it as proof of purchase.
+ * The payload is deliberately minimal: the Studio params are the only values Studio cannot derive,
+ * and `checkoutResult` distinguishes the two outcomes. Everything else — the purchased quantity,
+ * the receipt, the resulting credit balance — must come from the API, because any web page can
+ * navigate to this URL and Studio therefore cannot trust it as proof of purchase.
  */
 export function buildStudioCheckoutReturnUrl( {
 	studioSiteId,
@@ -28,7 +29,7 @@ export function buildStudioCheckoutReturnUrl( {
 	studioReturnTo,
 }: StudioCheckoutReturnParams ): string {
 	return addQueryArgs( `${ STUDIO_URL_SCHEME }://${ CHECKOUT_RETURN_ACTION }`, {
-		studioSiteId,
+		...( studioSiteId ? { studioSiteId } : {} ),
 		checkoutResult,
 		...( studioReturnTo ? { studioReturnTo } : {} ),
 	} );
@@ -37,12 +38,10 @@ export function buildStudioCheckoutReturnUrl( {
 /**
  * Hands off to Studio.
  *
- * Unlike the site-creation round trip in
- * `calypso/my-sites/customer-home/components/home-content/studio-deeplink`, this does not retry the
- * legacy `wpcom-local-dev://` scheme. Any Studio build old enough to need that scheme predates the
- * `checkout-return` handler, so the retry could never succeed — it would only cost a second browser
- * dialog for users without Studio installed.
+ * This does not retry the legacy `wpcom-local-dev://` scheme. Any Studio build old enough to need
+ * that scheme predates the `checkout-return` handler, so the retry could never succeed — it would
+ * only cost a second browser dialog for users without Studio installed.
  */
 export function openStudioCheckoutReturn( params: StudioCheckoutReturnParams ): void {
-	window.location.href = buildStudioCheckoutReturnUrl( params );
+	browserLocation.assign( buildStudioCheckoutReturnUrl( params ) );
 }

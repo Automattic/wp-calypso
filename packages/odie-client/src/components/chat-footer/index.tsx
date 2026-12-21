@@ -1,8 +1,8 @@
 import { Notice, animations, ChatInput, AgentUIProvider } from '@automattic/agenttic-ui';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { IntroSuggestions } from '../message/intro-suggestions';
 import './style.scss';
-import type { Transition } from 'framer-motion';
+import type { Transition } from 'motion/react';
 import type { ComponentProps } from 'react';
 
 type AgentUIFooterProps = ComponentProps< typeof ChatInput > & {

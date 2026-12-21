@@ -35,13 +35,18 @@
 	],
 	"scripts": {
 		"clean": "rm -rf dist",
-		"build": "transpile",
+		"build": "tsc --build ./tsconfig.json ./tsconfig-cjs.json",
 		"prepack": "yarn run clean && yarn run build"
 	},
 	"dependencies": {
 		"events": "^3.3.0"
 	},
 	"devDependencies": {
-		"@automattic/calypso-typescript-config": "workspace:^"
+		"@automattic/calypso-typescript-config": "workspace:^",
+		"@typescript/native": "npm:typescript@^7.1.2",
+		"jsdom": "^26.1.0",
+		"typescript": "npm:@typescript/typescript6@^6.0.2",
+		"vite": "^8.4.4",
+		"vitest": "^5.1.2"
 	}
 }

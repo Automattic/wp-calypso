@@ -2,11 +2,10 @@ import { combineReducers } from 'redux';
 import {
 	NOTES_LOADED,
 	NOTES_LOADING,
+	NOTES_LOAD_FAILED,
 	SELECT_NOTE,
 	SET_IS_SHOWING,
 	SET_FILTER,
-	SET_LAYOUT_STYLE,
-	SET_VIEW_SETTINGS_SEEN,
 	ENABLE_KEYBOARD_SHORTCUTS,
 	DISABLE_KEYBOARD_SHORTCUTS,
 } from '../action-types';
@@ -16,7 +15,7 @@ export const isLoading = ( state = true, { type } ) => {
 		return true;
 	}
 
-	if ( NOTES_LOADED === type ) {
+	if ( NOTES_LOADED === type || NOTES_LOAD_FAILED === type ) {
 		return false;
 	}
 
@@ -40,18 +39,31 @@ export const filteredLoading = ( state = null, { type, filter } ) => {
 		return filter;
 	}
 
-	if ( NOTES_LOADED === type ) {
+	if ( NOTES_LOADED === type || NOTES_LOAD_FAILED === type ) {
 		return null;
 	}
 
 	return state;
 };
 
-export const layoutStyle = ( state = 'simplified', action ) =>
-	SET_LAYOUT_STYLE === action.type ? action.layoutStyle : state;
+// Tabs whose first load failed, keyed by tab name (`all` for the unfiltered list).
+// Such a tab shows an error with "Try again" instead of a spinner. It stays set
+// while the load is retried, so the error doesn't flash away during each retry,
+// and clears once a load for that tab succeeds.
+export const loadFailed = ( state = {}, { type, filter } ) => {
+	const tabName = filter ?? 'all';
 
-export const viewSettingsSeen = ( state = null, action ) =>
-	SET_VIEW_SETTINGS_SEEN === action.type ? action.viewSettingsSeen : state;
+	if ( NOTES_LOAD_FAILED === type && ! state[ tabName ] ) {
+		return { ...state, [ tabName ]: true };
+	}
+
+	if ( NOTES_LOADED === type && state[ tabName ] ) {
+		const { [ tabName ]: cleared, ...rest } = state;
+		return rest;
+	}
+
+	return state;
+};
 
 export const isPanelOpen = ( state = false, { type, isShowing } ) =>
 	SET_IS_SHOWING === type ? isShowing : state;
@@ -63,14 +75,6 @@ export const selectedNoteId = ( state = null, { type, noteId } ) => {
 
 	if ( SET_FILTER === type ) {
 		return null;
-	}
-
-	return state;
-};
-
-export const lastSelectedNoteId = ( state = null, { type, noteId } ) => {
-	if ( SELECT_NOTE === type && noteId ) {
-		return noteId;
 	}
 
 	return state;
@@ -106,12 +110,10 @@ export const shortcutsPopoverIsOpen = ( state = false, { type } ) => {
 export default combineReducers( {
 	isLoading,
 	filteredLoading,
+	loadFailed,
 	isPanelOpen,
-	layoutStyle,
 	selectedNoteId,
-	lastSelectedNoteId,
 	filterName,
 	keyboardShortcutsAreEnabled,
 	shortcutsPopoverIsOpen,
-	viewSettingsSeen,
 } );

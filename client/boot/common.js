@@ -13,10 +13,13 @@ import debugFactory from 'debug';
 import Modal from 'react-modal';
 import store from 'store';
 import emailVerification from 'calypso/components/email-verification';
+import { captureChatGPTSettingsCallback } from 'calypso/dashboard/account/social-logins/callback';
 import { isAllowedA4ADashboardHostname } from 'calypso/dashboard/app-a4a/routing';
 import isA8CForAgencies from 'calypso/lib/a8c-for-agencies/is-a8c-for-agencies';
 import { initializeAnalytics } from 'calypso/lib/analytics/init';
 import getSuperProps from 'calypso/lib/analytics/super-props';
+import { trackNavigationStart } from 'calypso/lib/bilmur-spa/main-app';
+import { loadBilmurSpa } from 'calypso/lib/bilmur-spa/module';
 import DesktopListeners from 'calypso/lib/desktop-listeners';
 import detectHistoryNavigation from 'calypso/lib/detect-history-navigation';
 import isJetpackCloud from 'calypso/lib/jetpack/is-jetpack-cloud';
@@ -32,7 +35,7 @@ import { initializeCurrentUser } from 'calypso/lib/user/shared-utils';
 import { onDisablePersistence } from 'calypso/lib/user/store';
 import { setSupportSessionReduxStore } from 'calypso/lib/user/support-user-interop';
 import { setupRoutes } from 'calypso/sections-middleware';
-import { createReduxStore } from 'calypso/state';
+import { createReduxStore } from 'calypso/state/create-store';
 import { setCurrentUser } from 'calypso/state/current-user/actions';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import { getInitialState, getStateFromCache, persistOnChange } from 'calypso/state/initial-state';
@@ -91,7 +94,10 @@ const setupContextMiddleware = ( reduxStore, reactQueryClient ) => {
 
 		// Break routing and do full load for logout link in /me
 		if ( context.pathname === '/wp-login.php' ) {
-			window.location.href = context.path;
+			const url = new URL( context.path, window.location.href );
+			if ( url.origin === window.location.origin ) {
+				window.location.href = url.href;
+			}
 			return;
 		}
 
@@ -128,12 +134,12 @@ function saveOauthFlags() {
 		return;
 	}
 
-	const oauthFlag = flags.split( ',' ).find( ( flag ) => /^[+-]?oauth$/.test( flag ) );
-	if ( ! oauthFlag ) {
+	const loginModeFlag = flags.split( ',' ).find( ( flag ) => /^[+-]?oauth$/.test( flag ) );
+	if ( ! loginModeFlag ) {
 		return;
 	}
 
-	window.sessionStorage.setItem( 'flags', oauthFlag );
+	window.sessionStorage.setItem( 'flags', loginModeFlag );
 }
 
 function authorizePath() {
@@ -166,7 +172,7 @@ function authorizePath() {
 }
 
 const JP_CLOUD_PUBLIC_ROUTES = [ '/pricing', '/plans', '/features/comparison' ];
-const A4A_PUBLIC_ROUTES = [ '/signup' ];
+const A4A_PUBLIC_ROUTES = [ '/signup', '/error' ];
 
 const oauthTokenMiddleware = () => {
 	if ( config.isEnabled( 'oauth' ) ) {
@@ -255,6 +261,7 @@ const setupMiddlewares = ( currentUser, reduxStore, reactQueryClient ) => {
 	debug( 'Executing Calypso setup middlewares.' );
 
 	setupContextMiddleware( reduxStore, reactQueryClient );
+	page( '*', trackNavigationStart );
 	oauthTokenMiddleware();
 	setupRoutes();
 	setRouteMiddleware();
@@ -354,6 +361,8 @@ const boot = async ( currentUser, registerRoutes ) => {
 };
 
 export const bootApp = async ( appName, registerRoutes ) => {
+	captureChatGPTSettingsCallback();
+	loadBilmurSpa();
 	const user = await initializeCurrentUser();
 	debug( `Starting ${ appName }. Let's do this.` );
 	await boot( user, registerRoutes );

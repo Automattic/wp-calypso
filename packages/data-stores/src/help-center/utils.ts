@@ -14,13 +14,24 @@ const memoryStore: Preferences[ 'calypso_preferences' ] = {
 };
 
 let helpCenterAppId: string | undefined;
+let helpCenterWindowId: string | undefined;
 
-export function setHelpCenterAppId( appId: string | undefined ): void {
+/**
+ * @param appId    Keeps a product's Help Center state apart from WordPress.com's.
+ * @param windowId Set where the Help Center has a window of its own, which keeps apart whether it
+ *                 is open: a window that is open mustn't open the panel on another page.
+ */
+export function setHelpCenterAppId( appId: string | undefined, windowId?: string ): void {
 	helpCenterAppId = appId;
+	helpCenterWindowId = windowId;
 }
 
 function scopedKey( key: string ): string {
-	return helpCenterAppId ? `${ key }_${ helpCenterAppId }` : key;
+	// The screen the Help Center was left on follows the person between the panel and a window.
+	const windowId = key === 'help_center_router_history' ? undefined : helpCenterWindowId;
+	const scope = [ helpCenterAppId, windowId ].filter( Boolean ).join( '_' );
+
+	return scope ? `${ key }_${ scope }` : key;
 }
 
 /**
@@ -39,9 +50,16 @@ function readScoped< T extends keyof Preferences[ 'calypso_preferences' ] >(
 
 export function deleteValuesSafely(): void {
 	try {
-		window.localStorage.removeItem( PREFERENCES_KEY + scopedKey( 'help_center_open' ) );
-		window.localStorage.removeItem( PREFERENCES_KEY + scopedKey( 'help_center_minimized' ) );
-		window.localStorage.removeItem( PREFERENCES_KEY + scopedKey( 'help_center_router_history' ) );
+		// An app reads the shared values when it has none of its own, so they go too. Otherwise one
+		// saved before the user was known would keep reopening the Help Center.
+		for ( const key of [
+			'help_center_open',
+			'help_center_minimized',
+			'help_center_router_history',
+		] ) {
+			window.localStorage.removeItem( PREFERENCES_KEY + scopedKey( key ) );
+			window.localStorage.removeItem( PREFERENCES_KEY + key );
+		}
 	} catch ( error ) {
 		memoryStore.help_center_open = undefined;
 		memoryStore.help_center_minimized = false;

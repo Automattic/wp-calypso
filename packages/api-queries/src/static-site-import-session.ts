@@ -3,10 +3,12 @@ import {
 	createStaticSiteImportSession,
 	fetchStaticSiteImportSession,
 	isWpError,
+	requestStaticSiteImportHandoff,
 } from '@automattic/api-core';
 import { mutationOptions, queryOptions } from '@tanstack/react-query';
 import type {
 	ApproveStaticSiteImportSessionParams,
+	StaticSiteImportHandoffParams,
 	StaticSiteImportSession,
 	StaticSiteImportState,
 } from '@automattic/api-core';
@@ -24,14 +26,30 @@ export const staticSiteImportSessionQuery = ( sessionId: string ) =>
 export const isPermanentStaticSiteImportError = ( error: unknown ) =>
 	isWpError( error ) && error.status < 500;
 
+/**
+ * How long a session that has been read keeps being polled through 4xx errors. One failed poll would
+ * otherwise freeze a move that is still running on its last state.
+ */
+const POLL_THROUGH_ERRORS_FOR = 60000;
+
 export const pollStaticSiteImportSessionUntil =
 	( states: readonly StaticSiteImportState[] ) =>
-	( query: { state: { data?: StaticSiteImportSession; error?: unknown } } ) => {
-		if ( isPermanentStaticSiteImportError( query.state.error ) ) {
-			return false;
+	( query: {
+		state: {
+			data?: StaticSiteImportSession;
+			error?: unknown;
+			dataUpdatedAt?: number;
+			errorUpdatedAt?: number;
+		};
+	} ) => {
+		const { data, error, dataUpdatedAt = 0, errorUpdatedAt = 0 } = query.state;
+		if ( isPermanentStaticSiteImportError( error ) ) {
+			// A session never read can't be, but one read before may only have failed this once.
+			if ( ! data || errorUpdatedAt - dataUpdatedAt > POLL_THROUGH_ERRORS_FOR ) {
+				return false;
+			}
 		}
-		const state = query.state.data?.state;
-		return state && states.includes( state ) ? false : POLL_INTERVAL;
+		return data?.state && states.includes( data.state ) ? false : POLL_INTERVAL;
 	};
 
 export const createStaticSiteImportSessionMutation = () =>
@@ -45,4 +63,11 @@ export const approveStaticSiteImportSessionMutation = () =>
 		meta: { statId: 'static-site-import-approve' },
 		mutationFn: ( params: ApproveStaticSiteImportSessionParams ) =>
 			approveStaticSiteImportSession( params ),
+	} );
+
+export const staticSiteImportHandoffMutation = () =>
+	mutationOptions( {
+		meta: { statId: 'static-site-import-handoff' },
+		mutationFn: ( params: StaticSiteImportHandoffParams ) =>
+			requestStaticSiteImportHandoff( params ),
 	} );

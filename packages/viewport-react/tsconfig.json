@@ -1,3 +1,12 @@
 {
-	"extends": "@automattic/calypso-typescript-config/js-package.json"
+	"extends": "@automattic/calypso-typescript-config/js-package.json",
+	"compilerOptions": {
+		"declarationDir": "dist/types",
+		"noEmit": false,
+		"outDir": "dist/esm",
+		"rootDir": "src"
+	},
+	"include": [ "src", "types.d.ts" ],
+	"exclude": [ "**/test/*" ],
+	"references": [ { "path": "../viewport" } ]
 }

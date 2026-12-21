@@ -11,6 +11,7 @@ import styled from '@emotion/styled';
 import { useTranslate } from 'i18n-calypso';
 import { useEffect, useCallback, useState, useMemo } from 'react';
 import { preventWidows } from 'calypso/lib/formatting';
+import { useCheckoutQuantityChange } from '../../hooks/use-checkout-host';
 import type { AkismetProQuantityDropDownProps } from './types';
 import type { FunctionComponent } from 'react';
 
@@ -86,9 +87,6 @@ const Dropdown = styled.div`
 	position: relative;
 	width: 100%;
 	margin: 16px 0;
-	> ${ Option } {
-		border-radius: 3px;
-	}
 `;
 
 const OptionList = styled.ul`
@@ -98,7 +96,7 @@ const OptionList = styled.ul`
 	margin: 0;
 	box-shadow: rgba( 0, 0, 0, 0.16 ) 0px 1px 4px;
 
-	${ Option } {
+	.item-variant-option {
 		margin-top: -1px;
 
 		&:last-child {
@@ -144,6 +142,7 @@ export const AkismetProQuantityDropDown: FunctionComponent< AkismetProQuantityDr
 	isOpen,
 } ) => {
 	const translate = useTranslate();
+	const onQuantityChange = useCheckoutQuantityChange();
 	const { dropdownOptions, AkBusinessDropdownPosition } = useMemo( () => {
 		const dropdownOptions = [
 			preventWidows( translate( '500 spam calls/mo, up to 1 site' ) ),
@@ -250,7 +249,7 @@ export const AkismetProQuantityDropDown: FunctionComponent< AkismetProQuantityDr
 	);
 
 	useEffect( () => {
-		// When the cart changes, update the dropdown and the url.
+		// When the cart changes, update the dropdown and tell the host.
 		const { uuid, product_slug, product_id, quantity } = responseCart.products[ 0 ];
 
 		// only allow valid quantity in cart (1 - 4 || null)
@@ -260,20 +259,10 @@ export const AkismetProQuantityDropDown: FunctionComponent< AkismetProQuantityDr
 
 		setSelectedQuantity( validatedDropdownQuantity );
 
-		// Update the product-slug quantity value in the url
-		const urlQuantityPart = quantity ? `:-q-${ quantity ?? 1 }` : '';
-		const newUrl =
-			window.location.protocol +
-			'//' +
-			window.location.host +
-			'/checkout/akismet' +
-			`/${ product_slug }` +
-			urlQuantityPart +
-			window.location.search +
-			window.location.hash;
-		window.history.replaceState( null, '', newUrl );
+		onQuantityChange( { productSlug: product_slug, quantity } );
 	}, [
 		onChangeAkProQuantity,
+		onQuantityChange,
 		responseCart.products,
 		validatedCartQuantity,
 		validatedDropdownQuantity,
@@ -418,7 +407,9 @@ export const AkismetProQuantityDropDown: FunctionComponent< AkismetProQuantityDr
 							<Option
 								key={ `quantity-${ index + 1 }` }
 								className={
-									index + 1 === selectedQuantity ? 'item-variant-option--selected' : undefined
+									index + 1 === selectedQuantity
+										? 'item-variant-option item-variant-option--selected'
+										: 'item-variant-option'
 								}
 								role="option"
 								aria-selected={ index + 1 === selectedQuantity }

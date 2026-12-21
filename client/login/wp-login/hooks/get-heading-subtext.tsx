@@ -1,16 +1,27 @@
 import { localizeUrl } from '@automattic/i18n-utils';
 import { type LocalizeProps } from 'i18n-calypso';
+import { getTwoFactorHelpText } from 'calypso/blocks/login/two-factor-authentication/get-two-factor-help-text';
+import { getSocialServiceLabel } from 'calypso/blocks/login/utils/focused-social-linking';
 import { getLoginCopy } from 'calypso/jetpack-connect/connection-content';
 import type { PartnerConfig } from 'calypso/lib/partner-branding';
 
 interface Props {
 	isSocialFirst: boolean;
 	twoFactorAuthType: string;
+	hasTwoFactorEmailNonce?: boolean;
 	action?: string;
 	isWooJPC?: boolean;
 	partnerConfig?: PartnerConfig | null;
-	isFromJetpackConnector?: boolean;
+	isUnifiedConnectionFlow?: boolean;
 	connectorPlugins?: string[];
+	/**
+	 * The service being linked on the focused "confirm it's you" screen, when that screen shows.
+	 */
+	focusedLinkingService?: string | null;
+	/**
+	 * The email of the existing account that the focused link screen asks the user to confirm.
+	 */
+	focusedLinkingEmail?: string | null;
 	translate: LocalizeProps[ 'translate' ];
 }
 
@@ -20,15 +31,43 @@ interface Props {
 const getHeadingSubText = ( {
 	isSocialFirst,
 	twoFactorAuthType,
+	hasTwoFactorEmailNonce,
 	action,
 	translate,
 	isWooJPC,
 	partnerConfig,
-	isFromJetpackConnector,
+	isUnifiedConnectionFlow,
 	connectorPlugins,
+	focusedLinkingService,
+	focusedLinkingEmail,
 }: Props ) => {
-	if ( ! isSocialFirst || twoFactorAuthType ) {
+	if ( ! isSocialFirst ) {
 		return null;
+	}
+
+	if ( twoFactorAuthType ) {
+		const primary = getTwoFactorHelpText( twoFactorAuthType, !! hasTwoFactorEmailNonce, translate );
+
+		return primary ? { primary, secondary: null } : null;
+	}
+
+	// The focused link screen has no social buttons, so the terms that cover them don't apply.
+	if ( focusedLinkingService && focusedLinkingEmail && 'lostpassword' !== action ) {
+		return {
+			primary: translate(
+				'You already have a WordPress.com account for {{strong}}%(email)s{{/strong}}. Confirm it’s you to connect %(service)s.',
+				{
+					args: {
+						email: focusedLinkingEmail,
+						service: getSocialServiceLabel( focusedLinkingService ),
+					},
+					components: {
+						strong: <strong />,
+					},
+				}
+			),
+			secondary: null,
+		};
 	}
 
 	const tos = (
@@ -40,7 +79,7 @@ const getHeadingSubText = ( {
 							components: {
 								tosLink: (
 									<a
-										href={ localizeUrl( 'https://wordpress.com/tos/' ) }
+										href={ localizeUrl( 'https://automattic.com/tos/' ) }
 										target="_blank"
 										rel="noopener noreferrer"
 									/>
@@ -61,7 +100,7 @@ const getHeadingSubText = ( {
 							components: {
 								tosLink: (
 									<a
-										href={ localizeUrl( 'https://wordpress.com/tos/' ) }
+										href={ localizeUrl( 'https://automattic.com/tos/' ) }
 										target="_blank"
 										rel="noopener noreferrer"
 									/>
@@ -79,13 +118,13 @@ const getHeadingSubText = ( {
 		</span>
 	);
 
-	// Unified connection flow (jetpack-connector): a prominent, dotcom-styled
+	// Unified connection flow: a prominent, dotcom-styled
 	// subtitle sourced from the shared resolver sits between the H1 and the
 	// existing ToS line. The resolver returns the family-driven benefit
 	// clause for the active plugin set; the ToS keeps its established
 	// subtle styling underneath. Lostpassword keeps the standard
 	// reset-instructions copy.
-	if ( isFromJetpackConnector && 'lostpassword' !== action ) {
+	if ( isUnifiedConnectionFlow && 'lostpassword' !== action ) {
 		return {
 			primary: getLoginCopy( connectorPlugins ).subtitle,
 			secondary: tos,

@@ -1,5 +1,6 @@
 import { isMagnificentLocale, addLocaleToPath } from '@automattic/i18n-utils';
 import { mapValues } from '@automattic/js-utils';
+import { addQueryArgs } from '@wordpress/url';
 import titlecase from 'to-title-case';
 import { THEME_TIERS } from 'calypso/components/theme-tier/constants';
 import { gaRecordEvent } from 'calypso/lib/analytics/ga';
@@ -73,7 +74,47 @@ export function localizeThemesPath( path, locale, isLoggedOut = true ) {
 		return addLocaleToPath( path, locale );
 	}
 
+	// Stepper keeps the query from step to step, through its account step, and logged-out Calypso
+	// reads its language from `?locale=`.
+	if ( path.startsWith( '/setup/try-theme' ) ) {
+		return addQueryArgs( path, { locale } );
+	}
+
 	return path;
+}
+
+/**
+ * Theme tiers the try-theme flow makes sites with: WordPress.com's own themes. Partner and community
+ * themes are installed as marketplace products, and WooCommerce and Sensei ones need their plugins.
+ */
+const TRY_THEME_TIERS = [ 'free', 'personal', 'premium' ];
+
+/**
+ * Whether a new preview site can be made with the theme in the try-theme flow.
+ * @param {string|undefined} stylesheet The theme's stylesheet, such as `pub/issue`.
+ * @param {string|undefined} tierSlug   Its tier's slug, such as `free` or `premium`.
+ * @returns {boolean} Whether it can.
+ */
+export function canTryTheme( stylesheet, tierSlug ) {
+	return TRY_THEME_TIERS.includes( tierSlug ) && /^(pub|premium)\//.test( stylesheet ?? '' );
+}
+
+/**
+ * Where a visitor starts a new site with a theme: the try-theme flow, which makes a preview site with
+ * the theme and opens it in the dashboard, signing the visitor in or up first. Not for a retired theme,
+ * nor one canTryTheme() refuses.
+ * @param {Object|null|undefined} theme              The theme, as the themes API returns it.
+ * @param {string|undefined}      styleVariationSlug The style variation to start with.
+ * @returns {string|null} The flow's URL, or null for a theme it doesn't make sites with.
+ */
+export function getTryThemeUrl( theme, styleVariationSlug ) {
+	if ( theme?.retired || ! canTryTheme( theme?.stylesheet, theme?.theme_tier?.slug ) ) {
+		return null;
+	}
+	return addQueryArgs( '/setup/try-theme', {
+		theme: theme.id,
+		...( styleVariationSlug && { style_variation: styleVariationSlug } ),
+	} );
 }
 
 export function addOptionsToGetUrl( options, { tabFilter, tierFilter, styleVariationSlug } ) {
@@ -212,6 +253,6 @@ export function shouldSelectSite( { isLoggedIn, siteCount, siteId } ) {
 	return isLoggedIn && ! siteId && siteCount > 1;
 }
 
-export function shouldEnableThemesColorScheme( { isSiteRoute, isLoggedIn, dashboardOptIn } ) {
-	return ! isSiteRoute && isLoggedIn && dashboardOptIn;
+export function shouldEnableThemesColorScheme( { isSiteRoute, isLoggedIn } ) {
+	return ! isSiteRoute && isLoggedIn;
 }

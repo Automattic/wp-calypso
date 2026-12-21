@@ -9,16 +9,27 @@ const SVG_HREF_ATTRIBUTES = [
 	[ XLINK_NS, 'href' ],
 ];
 
-function resolve( href ) {
+function resolve( href, base = document.baseURI ) {
 	try {
-		return new URL( href, document.baseURI ).href;
+		return new URL( href, base ).href;
 	} catch {
 		return null;
 	}
 }
 
+// An SVG animation rewrites its target's attribute after the rules have run, so one aimed at an
+// `href` can turn a checked link into any URL at all.
+function animatesHref( animation ) {
+	const name = ( animation.getAttribute( 'attributeName' ) ?? '' ).trim().toLowerCase();
+	return name === 'href' || name.endsWith( ':href' );
+}
+
 export default function makeContentLinksSafe( post, dom ) {
-	const links = Array.from( dom.querySelectorAll( 'a' ) );
+	Array.from( dom.querySelectorAll( 'animate, set' ) )
+		.filter( animatesHref )
+		.forEach( ( animation ) => animation.remove() );
+
+	const links = Array.from( dom.querySelectorAll( 'a, area' ) );
 	links.forEach( ( link ) => {
 		// An SVG anchor's `href` IDL property is an `SVGAnimatedString`, not a resolved URL, so it
 		// never matches and every link -- safe ones included -- would be stripped. Resolve the
@@ -32,6 +43,14 @@ export default function makeContentLinksSafe( post, dom ) {
 				}
 			} );
 			return;
+		}
+
+		const href = link.getAttribute( 'href' )?.trim();
+		if ( post.URL && href && ! href.startsWith( '#' ) ) {
+			const resolved = resolve( href, post.URL );
+			if ( resolved ) {
+				link.setAttribute( 'href', resolved );
+			}
 		}
 
 		// only accept links that are to http or https sites

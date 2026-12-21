@@ -5,7 +5,7 @@ export function updateConnectionModeAndGetMappingStatus(
 	domainName: string,
 	connectionMode: string | null
 ): Promise< DomainMappingStatus > {
-	return wpcom.req.post( `/domains/${ domainName }/mapping-status`, {
+	return wpcom.req.post( `/domains/${ encodeURIComponent( domainName ) }/mapping-status`, {
 		mode: connectionMode,
 	} );
 }

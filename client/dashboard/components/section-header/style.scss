@@ -14,7 +14,7 @@
 
 .dashboard-section-header__heading {
 	margin-block: 0;
-	font-weight: $font-weight-medium;
+	font-weight: var(--wpds-typography-font-weight-emphasis, 600);
 
 	.dashboard-section-header.is-level-1 & {
 		font-family: var( --dashboard-h1__font-family );
@@ -50,7 +50,8 @@
 	}
 
 	svg {
-		fill: $gray-700;
+		color: var(--wpds-color-foreground-content-neutral-weak);
+		fill: currentColor;
 		flex-shrink: 0;
 		width: $grid-unit-30;
 		height: $grid-unit-30;

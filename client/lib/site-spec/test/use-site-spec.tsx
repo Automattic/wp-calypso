@@ -1,36 +1,40 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { waitFor } from '@testing-library/react';
+import { type Mock, vi } from 'vitest';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
+import { loadSiteSpecScriptAndCSS } from '../script-loader';
 import { useSiteSpec } from '../use-site-spec';
 import type { SiteSpecConfig } from '../utils';
 
-jest.mock( '@automattic/agents-manager/src/auth/calypso-auth-provider', () => {
-	const provider = jest.fn();
+vi.mock( '@automattic/agents-manager/src/auth/calypso-auth-provider', () => {
+	const provider = vi.fn();
 	return {
-		createCalypsoAuthProvider: jest.fn( () => provider ),
+		createCalypsoAuthProvider: vi.fn( () => provider ),
 		mockAuthProvider: provider,
 	};
 } );
 
-jest.mock( '../script-loader', () => ( {
-	loadSiteSpecScriptAndCSS: jest.fn( () => Promise.resolve() ),
-	resetSiteSpecScriptState: jest.fn(),
+vi.mock( '../script-loader', () => ( {
+	loadSiteSpecScriptAndCSS: vi.fn( () => Promise.resolve() ),
+	resetSiteSpecScriptState: vi.fn(),
 } ) );
 
-jest.mock( '../utils', () => ( {
-	...jest.requireActual( '../utils' ),
-	isSiteSpecEnabled: jest.fn( () => true ),
+vi.mock( '../utils', async () => ( {
+	...( await vi.importActual< typeof import( '../utils' ) >( '../utils' ) ),
+	isSiteSpecEnabled: vi.fn( () => true ),
 } ) );
 
-jest.mock( '@automattic/i18n-utils', () => ( {
+vi.mock( '@automattic/i18n-utils', () => ( {
 	useLocale: () => 'en',
 } ) );
 
-const { createCalypsoAuthProvider, mockAuthProvider } = jest.requireMock(
-	'@automattic/agents-manager/src/auth/calypso-auth-provider'
-);
+const { createCalypsoAuthProvider, mockAuthProvider } =
+	( await import( '@automattic/agents-manager/src/auth/calypso-auth-provider' ) ) as unknown as {
+		createCalypsoAuthProvider: Mock;
+		mockAuthProvider: Mock;
+	};
 
 function TestComponent( { siteSpecConfig }: { siteSpecConfig?: SiteSpecConfig } ) {
 	useSiteSpec( { container: '#site-spec', siteSpecConfig } );
@@ -42,7 +46,7 @@ const LOGGED_OUT_STATE = { currentUser: { id: null } };
 
 describe( 'useSiteSpec', () => {
 	beforeEach( () => {
-		window.SiteSpec = { init: jest.fn() };
+		window.SiteSpec = { init: vi.fn() };
 		createCalypsoAuthProvider.mockClear();
 	} );
 
@@ -81,7 +85,7 @@ describe( 'useSiteSpec', () => {
 	} );
 
 	it( 'lets a config-provided auth provider override the default', async () => {
-		const customAuthProvider = jest.fn();
+		const customAuthProvider = vi.fn();
 		renderWithProvider( <TestComponent siteSpecConfig={ { authProvider: customAuthProvider } } />, {
 			initialState: LOGGED_IN_STATE,
 		} );
@@ -91,5 +95,41 @@ describe( 'useSiteSpec', () => {
 				expect.objectContaining( { authProvider: customAuthProvider } )
 			)
 		);
+	} );
+
+	it( 'still initializes when siteSpecConfig changes while the script is loading', async () => {
+		const loadMock = loadSiteSpecScriptAndCSS as Mock;
+		let resolveFirstLoad: () => void = () => {};
+		const initSpy = vi.fn();
+
+		delete window.SiteSpec;
+		// First effect starts loading the script; second effect sees the <script> tag already in DOM
+		// and resolves immediately while window.SiteSpec is still undefined.
+		loadMock
+			.mockImplementationOnce(
+				() =>
+					new Promise< void >( ( resolve ) => {
+						resolveFirstLoad = resolve;
+					} )
+			)
+			.mockResolvedValueOnce( undefined );
+
+		const warnSpy = vi.spyOn( console, 'warn' ).mockImplementation( () => {} );
+
+		const { rerender } = renderWithProvider(
+			<TestComponent siteSpecConfig={ { agentId: 'agent-1' } } />,
+			{ initialState: LOGGED_IN_STATE }
+		);
+
+		rerender( <TestComponent siteSpecConfig={ { agentId: 'agent-2' } } /> );
+		await waitFor( () => expect( loadMock ).toHaveBeenCalledTimes( 2 ) );
+
+		window.SiteSpec = { init: initSpy };
+		resolveFirstLoad();
+
+		await waitFor( () => expect( initSpy ).toHaveBeenCalledTimes( 1 ) );
+
+		warnSpy.mockRestore();
+		loadMock.mockResolvedValue( undefined );
 	} );
 } );

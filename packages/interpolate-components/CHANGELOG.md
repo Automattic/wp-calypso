@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Changed: With `throwErrors`, the interpolation error now has the original error as its `cause`.
+- Fixed: The built package no longer loads `@babel/runtime`, which it did without declaring it.
+
 ## [1.2.2]
 
 - Declare React 19 compatibility for package consumers (#111721).

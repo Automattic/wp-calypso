@@ -155,6 +155,27 @@ export interface DomainAvailability {
 	 * @example [ "exact-match", "tld-exact" ]
 	 */
 	match_reasons?: string[];
+
+	/**
+	 * Whether the domain offered as a move is only connected to WordPress.com, not registered with it
+	 */
+	is_connected_domain?: boolean;
+
+	/**
+	 * ID of the site the domain is removed from if the move proceeds
+	 * @example 123456
+	 */
+	will_remove_from_site?: number;
+
+	/**
+	 * Whether the owner's email subscriptions for the domain move along with it
+	 */
+	moves_email_subscriptions?: boolean;
+
+	/**
+	 * Whether the destination site needs a plan with domain mapping before it can receive the domain
+	 */
+	requires_plan?: boolean;
 }
 
 export enum DomainAvailabilityStatus {
@@ -186,6 +207,7 @@ export enum DomainAvailabilityStatus {
 	MAPPED_SAME_SITE_REGISTRABLE = 'mapped_to_same_site_registrable',
 	NOT_AVAILABLE = 'not_available',
 	NOT_REGISTRABLE = 'available_but_not_registrable',
+	PENDING_DELETE_NOT_TRANSFERRABLE = 'pending_delete_not_transferrable',
 	PURCHASES_DISABLED = 'domain_registration_unavailable',
 	RECENT_REGISTRATION_LOCK_NOT_TRANSFERRABLE = 'recent_registration_lock_not_transferrable',
 	RECENTLY_UNMAPPED = 'recently_mapped',

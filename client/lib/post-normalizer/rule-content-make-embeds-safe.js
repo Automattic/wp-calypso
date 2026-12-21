@@ -21,6 +21,8 @@ function doesNotNeedSandbox( iframe ) {
 	return trustedHosts.some( ( trustedHost ) => `.${ iframeHost }`.endsWith( '.' + trustedHost ) );
 }
 
+const withoutQuery = ( url ) => url.split( /[?#]/ )[ 0 ];
+
 export default function makeEmbedsSafe( post, dom ) {
 	if ( ! dom ) {
 		throw new Error( 'this transform must be used as part of withContentDOM' );
@@ -29,7 +31,14 @@ export default function makeEmbedsSafe( post, dom ) {
 	const iframes = dom.querySelectorAll( 'iframe' );
 
 	Array.from( iframes ).forEach( function ( iframe ) {
-		if ( ! ( iframe.src ?? '' ).startsWith( 'http' ) ) {
+		// A `src` that resolves to the page itself would load the Reader inside the post; however
+		// it's spelled (empty, a query or fragment, padded with control characters), compare the
+		// resolved URL. An `iframe` inside SVG has no `.src`.
+		const src = iframe.src ?? '';
+		if (
+			! src.startsWith( 'http' ) ||
+			withoutQuery( src ) === withoutQuery( iframe.ownerDocument.URL )
+		) {
 			iframe.parentNode.removeChild( iframe );
 			return;
 		}
@@ -49,13 +58,11 @@ export default function makeEmbedsSafe( post, dom ) {
 		}
 	} );
 
-	if ( post.is_external || post.is_jetpack ) {
-		const embeds = dom.querySelectorAll( 'embed,object' );
-
-		Array.from( embeds ).forEach( function ( embed ) {
-			embed.parentNode.removeChild( embed );
-		} );
-	}
+	// These load an unsandboxed frame or plugin. Don't go by `is_external` or `is_jetpack`: the
+	// single-post API sends Jetpack and Atomic posts with neither set.
+	Array.from( dom.querySelectorAll( 'embed,object' ) ).forEach( function ( embed ) {
+		embed.parentNode.removeChild( embed );
+	} );
 
 	return post;
 }

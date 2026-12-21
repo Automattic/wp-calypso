@@ -20,6 +20,7 @@ const useGridPlansForComparisonGrid = ( {
 	isDisplayingPlansNeededForFeature,
 	isSubdomainNotGenerated,
 	selectedFeature,
+	plansWithSelectedFeature,
 	selectedPlan,
 	showLegacyStorageFeature,
 	siteId,
@@ -28,12 +29,9 @@ const useGridPlansForComparisonGrid = ( {
 	useFreeTrialPlanSlugs,
 	isDomainOnlySite,
 	reflectStorageSelectionInPlanPrices,
-	useVar42NoAiFeatures,
-	showPricingDifferentiationFeaturePills,
-	useFocusedNewCopyTaglines,
 	usePlansGridRedesignNewDescription,
-	isExperimentVariant,
 	showBillingDescriptionForIncreasedRenewalPrice,
+	showAiCredits,
 }: UseGridPlansParams ): GridPlan[] | null => {
 	const gridPlans = useGridPlans( {
 		allFeaturesList,
@@ -44,6 +42,7 @@ const useGridPlansForComparisonGrid = ( {
 		isDisplayingPlansNeededForFeature,
 		isSubdomainNotGenerated,
 		selectedFeature,
+		plansWithSelectedFeature,
 		selectedPlan,
 		siteId,
 		showLegacyStorageFeature,
@@ -52,7 +51,6 @@ const useGridPlansForComparisonGrid = ( {
 		useFreeTrialPlanSlugs,
 		isDomainOnlySite,
 		reflectStorageSelectionInPlanPrices,
-		useFocusedNewCopyTaglines,
 		usePlansGridRedesignNewDescription,
 		showBillingDescriptionForIncreasedRenewalPrice,
 	} );
@@ -64,9 +62,7 @@ const useGridPlansForComparisonGrid = ( {
 		intent,
 		selectedFeature,
 		showLegacyStorageFeature,
-		useVar42NoAiFeatures,
-		showPricingDifferentiationFeaturePills,
-		isExperimentVariant,
+		showAiCredits,
 	} );
 
 	return useMemo( () => {

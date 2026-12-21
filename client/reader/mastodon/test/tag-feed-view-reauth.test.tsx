@@ -1,35 +1,35 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
 import { QueryClient } from '@tanstack/react-query';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
+import { type Mock, type MockInstance, vi } from 'vitest';
 import * as noticeActions from 'calypso/state/notices/actions';
 import * as readerAnalytics from 'calypso/state/reader/analytics/actions';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import { MastodonTagFeedView } from '../tag-feed-view';
 import type React from 'react';
 
-jest.mock( 'calypso/lib/logstash', () => ( { logToLogstash: jest.fn() } ) );
+vi.mock( 'calypso/lib/logstash', () => ( { logToLogstash: vi.fn() } ) );
 
-jest.mock(
-	'calypso/reader/components/reader-main',
-	() =>
-		function ReaderMain( { children }: { children: React.ReactNode } ) {
-			return <div>{ children }</div>;
-		}
-);
+vi.mock( 'calypso/reader/components/reader-main', () => ( {
+	default: function ReaderMain( { children }: { children: React.ReactNode } ) {
+		return <div>{ children }</div>;
+	},
+} ) );
 
-jest.mock( 'calypso/components/data/document-head', () => () => null );
+vi.mock( 'calypso/components/data/document-head', () => ( { default: () => null } ) );
 
-jest.mock( '../tag-feed-panel', () => ( {
+vi.mock( '../tag-feed-panel', () => ( {
 	MastodonTagFeedPanel: () => <div>Mastodon tag feed placeholder</div>,
 } ) );
 
-jest.mock( '@automattic/calypso-router', () => {
-	const replace = jest.fn();
-	const fn = jest.fn() as jest.Mock & { replace: jest.Mock };
+vi.mock( '@automattic/calypso-router', () => {
+	const replace = vi.fn();
+	const fn = vi.fn() as Mock & { replace: Mock };
 	fn.replace = replace;
 	return { __esModule: true, default: fn };
 } );
@@ -59,9 +59,8 @@ function mockConnections() {
 }
 
 describe( 'MastodonTagFeedView reauth gate', () => {
-	let assignMock: jest.Mock;
-	let originalLocation: Location;
-	let trackSpy: jest.SpyInstance;
+	let assignMock: MockInstance;
+	let trackSpy: MockInstance;
 
 	beforeAll( () => {
 		global.IntersectionObserver = class IntersectionObserver {
@@ -77,33 +76,19 @@ describe( 'MastodonTagFeedView reauth gate', () => {
 	} );
 
 	beforeEach( () => {
-		trackSpy = jest
+		trackSpy = vi
 			.spyOn( readerAnalytics, 'recordReaderTracksEvent' )
 			.mockImplementation( () => ( { type: '@@TEST/NOOP' } ) as never );
 
-		originalLocation = window.location;
-		assignMock = jest.fn();
-		Object.defineProperty( window, 'location', {
-			configurable: true,
-			writable: true,
-			value: {
-				...originalLocation,
-				pathname: `/reader/mastodon/42/tag/${ HASHTAG }`,
-				search: '',
-				assign: assignMock,
-			},
-		} );
+		window.history.replaceState( null, '', `/reader/mastodon/42/tag/${ HASHTAG }` );
+		assignMock = vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 		window.sessionStorage.clear();
 	} );
 
 	afterEach( () => {
 		nock.cleanAll();
-		jest.restoreAllMocks();
-		Object.defineProperty( window, 'location', {
-			configurable: true,
-			writable: true,
-			value: originalLocation,
-		} );
+		vi.restoreAllMocks();
+		window.history.replaceState( null, '', '/' );
 	} );
 
 	it( 'renders the gate overlay when auth-status reports needs_reauth: true', async () => {
@@ -200,7 +185,7 @@ describe( 'MastodonTagFeedView reauth gate', () => {
 
 	it( 'surfaces an error notice when the authorize endpoint fails', async () => {
 		const user = userEvent.setup();
-		const errorSpy = jest.spyOn( noticeActions, 'errorNotice' );
+		const errorSpy = vi.spyOn( noticeActions, 'errorNotice' );
 
 		mockConnections();
 		nock( BASE ).get( `${ listUrl }/42/auth-status` ).reply( 200, { needs_reauth: true } );

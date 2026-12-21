@@ -1,5 +1,5 @@
 import { __ } from '@wordpress/i18n';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import React, { useEffect, useRef } from 'react';
 import { morphSpring } from '../animations';
 import { BigSkyIcon } from '../icons/BigSkyIcon';

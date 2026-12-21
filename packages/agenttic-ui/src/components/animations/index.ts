@@ -1,4 +1,4 @@
-import type { Transition, Variants } from 'framer-motion';
+import type { Transition, Variants } from 'motion/react';
 
 // Spring physics configuration for smooth morphing
 export const springConfig: Transition = {

@@ -29,11 +29,11 @@ export interface PriceRulesConfig {
 	freeForFirstYearTlds?: string[];
 }
 
-const getPriceRuleForSuggestion = ( {
+export const getPriceRuleForSuggestion = ( {
 	suggestion,
 	priceRules,
 }: {
-	suggestion: DomainSuggestion;
+	suggestion: Pick< DomainSuggestion, 'domain_name' | 'is_premium' | 'product_slug' >;
 	priceRules: PriceRulesConfig;
 } ) => {
 	if ( priceRules.hidePrice ) {

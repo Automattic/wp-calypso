@@ -1,23 +1,20 @@
 import './style.scss';
 import config from '@automattic/calypso-config';
 import page from '@automattic/calypso-router';
-import { Gridicon, EmbedContainer } from '@automattic/components';
+import { Gridicon } from '@automattic/components';
 import { isDefaultLocale } from '@automattic/i18n-utils';
 import { pickBy } from '@automattic/js-utils';
 import clsx from 'clsx';
 import { fixMe, translate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { createRef, Component, useMemo } from 'react';
 import { connect } from 'react-redux';
 import Comments from 'calypso/blocks/comments';
 import { COMMENTS_FILTER_ALL } from 'calypso/blocks/comments/comments-filters';
 import ReaderFullPostFeaturedImage from 'calypso/blocks/reader-full-post/featured-image';
 import { scrollToComments } from 'calypso/blocks/reader-full-post/scroll-to-comments';
-import WPiFrameResize from 'calypso/blocks/reader-full-post/wp-iframe-resize';
 import ReaderPostActions from 'calypso/blocks/reader-post-actions';
 import TagsList from 'calypso/blocks/reader-post-card/tags-list';
 import ReaderSuggestedFollowsDialog from 'calypso/blocks/reader-suggested-follows/dialog';
-import AutoDirection from 'calypso/components/auto-direction';
 import DocumentHead from 'calypso/components/data/document-head';
 import { withPostLikes } from 'calypso/components/data/post-likes';
 import PostExcerpt from 'calypso/components/post-excerpt';
@@ -25,7 +22,7 @@ import {
 	RelatedPostsFromSameSite,
 	RelatedPostsFromOtherSites,
 } from 'calypso/components/related-posts';
-import { isFeaturedImageInContent } from 'calypso/lib/post-normalizer/utils';
+import { safeLink } from 'calypso/lib/post-normalizer/utils';
 import ReaderBackButton from 'calypso/reader/components/back-button';
 import ReaderMain from 'calypso/reader/components/reader-main';
 import { usePostCommentsApiDisabled } from 'calypso/reader/data/comments';
@@ -51,11 +48,8 @@ import { useStreamPostKeySelection } from 'calypso/reader/stream/use-stream-post
 import { getPostTitleFallback, showSelectedPost } from 'calypso/reader/utils';
 import XPostHelper, { isXPost } from 'calypso/reader/xpost-helper';
 import { useSelector } from 'calypso/state';
+import { successNotice } from 'calypso/state/notices/actions';
 import { getCalypsoQueryClient } from 'calypso/state/query-client';
-import {
-	setViewingFullPostKey,
-	unsetViewingFullPostKey,
-} from 'calypso/state/reader/viewing/actions';
 import getCurrentLocaleSlug from 'calypso/state/selectors/get-current-locale-slug';
 import getPreviousPath from 'calypso/state/selectors/get-previous-path';
 import getPreviousRoute from 'calypso/state/selectors/get-previous-route';
@@ -63,32 +57,20 @@ import getCurrentStream from 'calypso/state/selectors/get-reader-current-stream'
 import isNotificationsOpen from 'calypso/state/selectors/is-notifications-open';
 import { disableAppBanner, enableAppBanner } from 'calypso/state/ui/actions';
 import ReaderFullPostActionBar from './action-bar';
-import ContentProcessor from './content-processor';
 import ReaderFullPostHeader from './header';
 import ReaderFullPostContentPlaceholder from './placeholders/content';
 import ReaderFullPostNavigation from './post-navigation';
 import ScrollTracker from './scroll-tracker';
+import StoryContent from './story-content';
 import ReaderFullPostUnavailable from './unavailable';
 
 const inputTags = [ 'INPUT', 'SELECT', 'TEXTAREA' ];
 
 export class FullPostView extends Component {
-	static propTypes = {
-		post: PropTypes.object,
-		onClose: PropTypes.func,
-		referralPost: PropTypes.object,
-		referralStream: PropTypes.string,
-		canMarkSeen: PropTypes.bool,
-		layout: PropTypes.oneOf( [ 'default', 'recent' ] ),
-		currentPath: PropTypes.string,
-		commentsApiDisabled: PropTypes.bool,
-	};
-
 	hasScrolledToCommentAnchor = false;
 	hasAutoMarkedAsSeen = false;
 	readerMainWrapper = createRef();
 	commentsWrapper = createRef();
-	postContentWrapper = createRef();
 	mountedPath;
 
 	state = {
@@ -97,6 +79,18 @@ export class FullPostView extends Component {
 
 	openSuggestedFollowsModal = ( followClicked ) => {
 		this.setState( { isSuggestedFollowsModalOpen: followClicked } );
+	};
+	showFollowSuccessNotice = ( following, siteName ) => {
+		if ( ! siteName ) {
+			return;
+		}
+
+		this.props.successNotice(
+			following
+				? translate( 'Success! You are now subscribed to "%s".', { args: siteName } )
+				: translate( 'Success! You are now unsubscribed from "%s".', { args: siteName } ),
+			{ duration: 3000 }
+		);
 	};
 	onCloseSuggestedFollowModal = () => {
 		this.setState( { isSuggestedFollowsModalOpen: false } );
@@ -119,10 +113,6 @@ export class FullPostView extends Component {
 		if ( this.hasCommentAnchor && ! this.hasScrolledToCommentAnchor ) {
 			this.scrollToComments();
 		}
-
-		// Adds WPiFrameResize listener for setting the corect height in embedded iFrames.
-		this.stopResize =
-			this.postContentWrapper.current && WPiFrameResize( this.postContentWrapper.current );
 
 		document.querySelector( 'body' ).classList.add( 'is-reader-full-post' );
 
@@ -200,9 +190,6 @@ export class FullPostView extends Component {
 	}
 
 	componentWillUnmount() {
-		this.props.unsetViewingFullPostKey( keyForPost( this.props.post ) );
-		// Remove WPiFrameResize listener.
-		this.stopResize?.();
 		this.props.enableAppBanner(); // reset the app banner
 		document.querySelector( 'body' ).classList.remove( 'is-reader-full-post' );
 		this.trackReadingTime();
@@ -550,9 +537,6 @@ export class FullPostView extends Component {
 		) {
 			markPostSeen( post, site );
 			this.hasSentPageView = true;
-
-			// mark post as currently viewing
-			this.props.setViewingFullPostKey( keyForPost( post ) );
 		}
 
 		if ( ! this.hasLoaded && post && post._state !== 'pending' ) {
@@ -696,9 +680,9 @@ export class FullPostView extends Component {
 		return (
 			<button
 				type="button"
-				className="reader-full-post__seen-button"
-				title={ label }
+				className="reader-full-post__seen-button tooltip"
 				aria-label={ label }
+				data-tooltip={ label }
 				onClick={ post.is_seen ? this.markAsUnseen : this.markAsSeen }
 			>
 				<Gridicon icon={ post.is_seen ? 'not-visible' : 'visible' } size={ 18 } />
@@ -805,26 +789,18 @@ export class FullPostView extends Component {
 									feedUrl={ feedUrl }
 									siteUrl={ post.site_URL }
 									onFollowToggle={ this.openSuggestedFollowsModal }
+									onFollowSuccess={ ( following ) =>
+										this.showFollowSuccessNotice( following, siteName )
+									}
 								/>
 							) }
 
-							{ post.featured_image && ! isFeaturedImageInContent( post ) && (
-								<ReaderFullPostFeaturedImage post={ post } maxWidth={ contentWidth } />
-							) }
+							<ReaderFullPostFeaturedImage post={ post } maxWidth={ contentWidth } />
 							{ isLoading && <ReaderFullPostContentPlaceholder /> }
 							{ post.use_excerpt ? (
 								<PostExcerpt content={ post.better_excerpt ? post.better_excerpt : post.excerpt } />
 							) : (
-								<EmbedContainer>
-									<AutoDirection>
-										<div
-											ref={ this.postContentWrapper }
-											className="reader-full-post__story-content-container"
-										>
-											<ContentProcessor content={ post.content } />
-										</div>
-									</AutoDirection>
-								</EmbedContainer>
+								<StoryContent content={ post.content } />
 							) }
 
 							{ post.use_excerpt && <PostExcerptLink siteName={ siteName } postUrl={ post.URL } /> }
@@ -961,9 +937,8 @@ const getPostSiteId = ( { post } ) =>
 const ConnectedFullPostView = connect( mapStateToFullPostProps, {
 	disableAppBanner,
 	enableAppBanner,
-	setViewingFullPostKey,
-	unsetViewingFullPostKey,
 	showSelectedPost,
+	successNotice,
 } )(
 	withSite(
 		withPostLikes( withPostLikeActions( withSeenPostsMutations( FullPostView ) ) ),
@@ -1059,6 +1034,9 @@ function navigationUrlFor( post, postKey ) {
 		if ( xMeta?.postURL ) {
 			return xMeta.postURL;
 		}
+	}
+	if ( postKey.snapshotId ) {
+		return ( postKey.url && safeLink( postKey.url ) ) || '#';
 	}
 	if ( postKey.feedId ) {
 		return `/reader/feeds/${ postKey.feedId }/posts/${ postKey.postId }`;

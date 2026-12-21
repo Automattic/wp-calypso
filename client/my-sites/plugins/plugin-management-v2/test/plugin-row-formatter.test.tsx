@@ -1,13 +1,16 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 // @ts-nocheck - TODO: Fix TypeScript issues
 import { WPCOM_FEATURES_INSTALL_PLUGINS } from '@automattic/calypso-products';
+import page from '@automattic/calypso-router';
 import userEvent from '@testing-library/user-event';
 import moment from 'moment';
 import React from 'react';
+import { vi } from 'vitest';
 import documentHead from 'calypso/state/document-head/reducer';
 import marketplace from 'calypso/state/marketplace/reducer';
+import { installPlugin } from 'calypso/state/plugins/installed/actions';
 import plugins from 'calypso/state/plugins/reducer';
 import productsList from 'calypso/state/products-list/reducer';
 import siteConnection from 'calypso/state/site-connection/reducer';
@@ -15,6 +18,12 @@ import { reducer as ui } from 'calypso/state/ui/reducer';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import PluginRowFormatter from '../plugin-row-formatter';
 import { site, plugin, paidPlugin } from './utils/constants';
+
+vi.mock( '@automattic/calypso-router', () => ( { default: vi.fn() } ) );
+vi.mock( 'calypso/state/plugins/installed/actions', async ( importOriginal ) => ( {
+	...( await importOriginal() ),
+	installPlugin: vi.fn( () => ( { type: 'TEST_INSTALL_PLUGIN' } ) ),
+} ) );
 
 const initialReduxState = {
 	siteConnection: { items: { [ site.ID ]: true } },
@@ -60,13 +69,13 @@ const props = {
 
 describe( '<PluginRowFormatter>', () => {
 	beforeAll( () => {
-		window.matchMedia = jest.fn().mockImplementation( ( query ) => {
+		window.matchMedia = vi.fn().mockImplementation( ( query ) => {
 			return {
 				matches: true,
 				media: query,
 				onchange: null,
-				addListener: jest.fn(),
-				removeListener: jest.fn(),
+				addListener: vi.fn(),
+				removeListener: vi.fn(),
 			};
 		} );
 	} );
@@ -170,6 +179,168 @@ describe( '<PluginRowFormatter>', () => {
 
 		const [ autoManagedSite ] = getAllByText( 'Install' );
 		expect( autoManagedSite ).toBeInTheDocument();
+	} );
+
+	describe( 'install button label', () => {
+		const renderInstallButton = ( siteOverrides, activeFeatures ) => {
+			props.columnKey = 'install';
+			const siteInState = { ...site, ...siteOverrides };
+			return render(
+				<PluginRowFormatter
+					{ ...props }
+					selectedSite={ { ...siteInState, canUpdateFiles: true } }
+				/>,
+				{
+					sites: {
+						items: { [ site.ID ]: siteInState },
+						features: { [ site.ID ]: { data: { active: activeFeatures } } },
+					},
+				}
+			);
+		};
+		const adminUrl = 'https://example.com/wp-admin/';
+		const atomic = {
+			jetpack: true,
+			options: { ...site.options, admin_url: adminUrl, is_wpcom_atomic: true },
+		};
+		const simple = {
+			jetpack: false,
+			options: { ...site.options, admin_url: adminUrl, is_wpcom_simple: true },
+		};
+		const selfHostedJetpack = { jetpack: true, options: { ...site.options, admin_url: adminUrl } };
+		const standaloneJetpackProduct = {
+			jetpack: false,
+			options: {
+				...site.options,
+				admin_url: adminUrl,
+				jetpack_connection_active_plugins: [ 'jetpack-backup' ],
+			},
+		};
+		const simpleWithPluginsPlan = {
+			...simple,
+			plan: { expired: false, features: { active: [ WPCOM_FEATURES_INSTALL_PLUGINS ] } },
+		};
+		const simpleWithExpiredPluginsPlan = {
+			...simple,
+			plan: { expired: true, features: { active: [ WPCOM_FEATURES_INSTALL_PLUGINS ] } },
+		};
+
+		beforeEach( () => {
+			page.mockClear();
+			installPlugin.mockClear();
+		} );
+
+		test( 'installs in place on an Atomic site whose plan allows plugins', async () => {
+			const { getByRole } = renderInstallButton( atomic, [ WPCOM_FEATURES_INSTALL_PLUGINS ] );
+
+			await userEvent.click( getByRole( 'button', { name: 'Install' } ) );
+
+			expect( page ).not.toHaveBeenCalled();
+			expect( installPlugin ).toHaveBeenCalledWith(
+				site.ID,
+				expect.objectContaining( { slug: plugin.slug } )
+			);
+		} );
+
+		test.each( [
+			[
+				'Install in wp-admin',
+				'a Simple site whose plan allows plugins',
+				simpleWithPluginsPlan,
+				'plugins.php',
+			],
+			[
+				'Install in wp-admin',
+				'a self-hosted Jetpack site',
+				selfHostedJetpack,
+				'plugin-install.php',
+			],
+			[
+				'Install in wp-admin',
+				'a site with only a standalone Jetpack product',
+				standaloneJetpackProduct,
+				'plugin-install.php',
+			],
+			[
+				'Upgrade to install',
+				'an Atomic site whose plan does not allow plugins',
+				atomic,
+				'plugin-install.php',
+			],
+			[
+				'Upgrade to install',
+				'a Simple site whose plan does not allow plugins',
+				simple,
+				'plugins.php',
+			],
+			[
+				'Upgrade to install',
+				'a Simple site whose plan with plugins has expired',
+				simpleWithExpiredPluginsPlan,
+				'plugins.php',
+			],
+		] )(
+			'links "%s" to the wp-admin plugin search for %s',
+			( label, _description, siteOverrides, path ) => {
+				const { getByRole } = renderInstallButton( siteOverrides, [] );
+				const link = getByRole( 'link', { name: label } );
+
+				expect( link ).toHaveAttribute(
+					'href',
+					`${ adminUrl }${ path }?s=${ plugin.slug }&tab=search&type=term`
+				);
+				expect( link ).toHaveAttribute( 'target', '_blank' );
+			}
+		);
+
+		test( 'opens the plugin page when the site has no known wp-admin address', async () => {
+			const { getByRole } = renderInstallButton(
+				{ ...simpleWithPluginsPlan, options: { is_wpcom_simple: true } },
+				[]
+			);
+
+			await userEvent.click( getByRole( 'button', { name: 'Go to plugin page' } ) );
+
+			expect( page ).toHaveBeenCalledWith( `/plugins/${ plugin.slug }/${ site.slug }` );
+		} );
+	} );
+
+	describe( 'plan column', () => {
+		const renderPlan = ( siteInState ) => {
+			props.columnKey = 'plan';
+			return render( <PluginRowFormatter { ...props } selectedSite={ siteInState } />, {
+				sites: { items: { [ site.ID ]: siteInState }, features: {} },
+			} );
+		};
+
+		test( 'shows the plan name', () => {
+			const { getByText } = renderPlan( {
+				...site,
+				jetpack: false,
+				plan: { product_name_short: 'Business', expired: false },
+			} );
+
+			expect( getByText( 'Business' ) ).toBeVisible();
+		} );
+
+		test( 'shows "Free" when the plan has expired', () => {
+			const { getByText } = renderPlan( {
+				...site,
+				jetpack: false,
+				plan: { product_name_short: 'Business', expired: true },
+			} );
+
+			expect( getByText( 'Free' ) ).toBeVisible();
+		} );
+
+		test( 'shows "Self-hosted" for a self-hosted Jetpack site', () => {
+			const { getByText } = renderPlan( {
+				...site,
+				plan: { product_name_short: 'Free', expired: false },
+			} );
+
+			expect( getByText( 'Self-hosted' ) ).toBeVisible();
+		} );
 	} );
 
 	test( 'should render correctly and show disabled upgrade button', () => {

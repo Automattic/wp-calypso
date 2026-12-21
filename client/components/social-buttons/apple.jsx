@@ -86,18 +86,23 @@ export class AppleLoginButton extends Component {
 		}
 
 		if ( ! window.AppleID ) {
-			await loadScript( appleClientUrl );
+			await loadScript( appleClientUrl ).catch( () => {} );
 		}
 
-		const oauth2State = String( Math.floor( Math.random() * 10e9 ) );
-		window.sessionStorage.setItem( 'siwa_state', oauth2State );
+		// Content blockers block Apple's script or serve an empty stand-in; the button then does nothing.
+		if ( ! window.AppleID ) {
+			return null;
+		}
+
+		const nonce = crypto.randomUUID();
+		window.sessionStorage.setItem( 'siwa_state', nonce );
 
 		window.AppleID.auth.init( {
 			clientId: config( 'apple_oauth_client_id' ),
 			scope: this.props.scope,
 			redirectURI: this.props.redirectUri,
 			state: JSON.stringify( {
-				oauth2State,
+				oauth2State: nonce,
 				originalUrlPath: this.props.isLogin ? null : window?.location?.pathname,
 				queryString: this.props.queryString,
 			} ),
@@ -123,7 +128,7 @@ export class AppleLoginButton extends Component {
 		}
 
 		if ( this.getUxMode() === 'redirect' ) {
-			this.loadAppleClient().then( ( AppleID ) => AppleID.auth.signIn() );
+			this.loadAppleClient().then( ( AppleID ) => AppleID?.auth.signIn() );
 			return;
 		}
 	};

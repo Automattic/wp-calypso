@@ -1,9 +1,6 @@
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-	__experimentalInputControl as InputControl,
-} from '@wordpress/components';
+import { __experimentalInputControl as InputControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import type { FocusEvent } from 'react';
 
 type DateInputsProps = {
@@ -17,7 +14,6 @@ type DateInputsProps = {
 	stack?: boolean;
 	justify?:
 		'flex-start' | 'flex-end' | 'center' | 'space-between' | 'space-around' | 'space-evenly';
-	containerStyle?: React.CSSProperties;
 	onFromFocus?: ( e: FocusEvent< HTMLInputElement > ) => void;
 	onToFocus?: ( e: FocusEvent< HTMLInputElement > ) => void;
 	onFromBlur?: ( e: FocusEvent< HTMLInputElement > ) => void;
@@ -34,7 +30,6 @@ export function DateInputs( {
 	toStyle,
 	stack = false,
 	justify = 'flex-start',
-	containerStyle,
 	onFromFocus,
 	onToFocus,
 	onFromBlur,
@@ -42,7 +37,7 @@ export function DateInputs( {
 }: DateInputsProps ) {
 	if ( stack ) {
 		return (
-			<VStack as="div" spacing={ 2 } className="daterange-inputs" style={ containerStyle }>
+			<Stack direction="column" gap="sm" render={ <div /> } className="daterange-inputs">
 				<InputControl
 					type="date"
 					label={ __( 'Start date' ) }
@@ -79,18 +74,17 @@ export function DateInputs( {
 					style={ { width: '100%', ...( toStyle || {} ) } }
 					__next40pxDefaultSize
 				/>
-			</VStack>
+			</Stack>
 		);
 	}
 
 	return (
-		<HStack
-			as="div"
-			spacing={ 8 }
+		<Stack
+			gap="2xl"
+			align="center"
 			justify={ justify }
+			render={ <div /> }
 			className="daterange-inputs"
-			wrap={ false }
-			style={ containerStyle }
 		>
 			<InputControl
 				type="date"
@@ -128,6 +122,6 @@ export function DateInputs( {
 				style={ toStyle }
 				__next40pxDefaultSize
 			/>
-		</HStack>
+		</Stack>
 	);
 }

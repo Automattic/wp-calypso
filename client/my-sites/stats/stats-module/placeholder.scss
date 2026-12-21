@@ -26,7 +26,6 @@
 .stats-module.is-loading {
 	// Hide elements
 	.module-header .site-icon,
-	.module-header .toggle-info,
 	.chart,
 	.module-content-table,
 	.stats-popular__item {
@@ -44,13 +43,12 @@
 		}
 	}
 
-	// Make text invisible
 	.module-content-list-header .label,
 	.module-content-list-header .value,
 	.module-header-title,
 	ul.module-content-tabs li:hover .label,
 	ul.module-content-tabs li.module-tab.is-selected:hover .label {
-		color: color-mix(in srgb, var(--color-surface) 0%, transparent);
+		color: inherit;
 	}
 }
 

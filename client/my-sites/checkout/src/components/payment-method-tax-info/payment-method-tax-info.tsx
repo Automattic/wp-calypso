@@ -151,11 +151,14 @@ export function TaxInfoArea( {
 	brand,
 	storedDetailsId,
 	paymentPartnerProcessorId,
+	isEditLink = false,
 }: {
 	last4?: string;
 	brand?: string;
 	storedDetailsId: string;
 	paymentPartnerProcessorId: string;
+	/** Just an "Edit" link, for a card that already shows where it's billed. */
+	isEditLink?: boolean;
 } ) {
 	const translate = useTranslate();
 	const { formStatus } = useFormStatus();
@@ -215,17 +218,26 @@ export function TaxInfoArea( {
 
 	return (
 		<div className="payment-method-tax-info">
-			<span className="payment-method-tax-info__address">
-				{ translate( 'Billing information:', { textOnly: true } ) }
-			</span>
+			{ ! isEditLink && (
+				<span className="payment-method-tax-info__address">
+					{ translate( 'Billing information:', { textOnly: true } ) }
+				</span>
+			) }
 			<Button
 				scary={ ! isTaxInfoComplete }
 				borderless
 				className="payment-method-tax-info__edit-button"
 				onClick={ openDialog }
 				disabled={ formStatus !== FormStatus.READY }
+				aria-label={
+					isEditLink ? translate( 'Edit billing information', { textOnly: true } ) : undefined
+				}
 			>
-				<TaxInfoButtonContents taxInfoFromServer={ taxInfoFromServer } />
+				{ isEditLink && isTaxInfoComplete ? (
+					translate( 'Edit' )
+				) : (
+					<TaxInfoButtonContents taxInfoFromServer={ taxInfoFromServer } />
+				) }
 			</Button>
 			<PaymentMethodEditDialog
 				paymentMethodSummary={

@@ -2,7 +2,6 @@ import { Gridicon } from '@automattic/components';
 import clsx from 'clsx';
 import debugFactory from 'debug';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import DropZone from 'calypso/components/drop-zone';
@@ -16,14 +15,6 @@ import './style.scss';
 const debug = debugFactory( 'calypso:upload-drop-zone' );
 
 class UploadDropZone extends Component {
-	static propTypes = {
-		doUpload: PropTypes.func.isRequired,
-		disabled: PropTypes.bool,
-		onFileTooLarge: PropTypes.func,
-		// Connected
-		siteId: PropTypes.number,
-	};
-
 	onFileSelect = ( files ) => {
 		const { translate, siteId, doUpload } = this.props;
 

@@ -1,22 +1,31 @@
-jest.mock( '@wordpress/blocks', () => ( {
-	createBlock: jest.fn( ( name, attributes ) => ( { name, attributes, innerBlocks: [] } ) ),
-	parse: jest.fn( () => [ { name: 'core/navigation-link', attributes: {}, innerBlocks: [] } ] ),
-	serialize: jest.fn( ( blocks ) => `<!-- ${ blocks.length } items -->` ),
-} ) );
-jest.mock( '../../../utils/block-ids', () => ( {
-	getMenuItemAttributes: jest.fn(),
-	resolveClientId: jest.fn(),
-} ) );
-jest.mock( '../../../utils/navigation-menu', () => ( {
-	NAVIGATION_LINK_BLOCK: 'core/navigation-link',
-	NAVIGATION_SUBMENU_BLOCK: 'core/navigation-submenu',
-	readMenuItems: jest.fn(),
-} ) );
-
 import { parse } from '@wordpress/blocks';
+import { type Mock, vi } from 'vitest';
 import { getMenuItemAttributes, resolveClientId } from '../../../utils/block-ids';
+import { getBlock, getBlockRootClientId, getBlocks } from '../../../utils/editor-blocks';
 import { readMenuItems } from '../../../utils/navigation-menu';
 import { buildNavigationItems } from '../navigation-items';
+
+vi.mock( '@wordpress/blocks', () => ( {
+	createBlock: vi.fn( ( name, attributes ) => ( { name, attributes, innerBlocks: [] } ) ),
+	parse: vi.fn( () => [ { name: 'core/navigation-link', attributes: {}, innerBlocks: [] } ] ),
+	serialize: vi.fn( ( blocks ) => `<!-- ${ blocks.length } items -->` ),
+} ) );
+vi.mock( '../../../utils/block-ids', () => ( {
+	getMenuItemAttributes: vi.fn(),
+	resolveClientId: vi.fn(),
+} ) );
+vi.mock( '../../../utils/editor-blocks', () => ( {
+	getBlock: vi.fn(),
+	getBlockRootClientId: vi.fn(),
+	getBlocks: vi.fn(),
+} ) );
+vi.mock( '../../../utils/navigation-menu', () => ( {
+	isSameMenuId: ( a: unknown, b: unknown ) => String( a ) === String( b ),
+	NAVIGATION_BLOCK: 'core/navigation',
+	NAVIGATION_LINK_BLOCK: 'core/navigation-link',
+	NAVIGATION_SUBMENU_BLOCK: 'core/navigation-submenu',
+	readMenuItems: vi.fn(),
+} ) );
 
 const item = (
 	clientId: string,
@@ -33,7 +42,7 @@ const item = (
 const SUBMENU = 'core/navigation-submenu';
 
 const withMenu = ( items: unknown[] | null ) =>
-	( readMenuItems as jest.Mock ).mockResolvedValue( items );
+	( readMenuItems as Mock ).mockResolvedValue( items );
 
 /** What the page structure kept for the agent's short ids. */
 const withPageStructure = ( {
@@ -43,8 +52,21 @@ const withPageStructure = ( {
 	clientIds?: Record< string, string >;
 	menuItemAttributes?: Record< string, Record< string, unknown > >;
 } ) => {
-	( resolveClientId as jest.Mock ).mockImplementation( ( id ) => clientIds[ id ] ?? id );
-	( getMenuItemAttributes as jest.Mock ).mockImplementation( ( id ) => menuItemAttributes[ id ] );
+	( resolveClientId as Mock ).mockImplementation( ( id ) => clientIds[ id ] ?? id );
+	( getMenuItemAttributes as Mock ).mockImplementation( ( id ) => menuItemAttributes[ id ] );
+};
+
+/** A menu the editor renders under the Navigation block `nav`: each parent's children, in order. */
+const withRenderedMenu = ( ref: number, children: Record< string, string[] > ) => {
+	( getBlock as Mock ).mockImplementation( ( clientId ) =>
+		clientId === 'nav' ? { name: 'core/navigation', attributes: { ref } } : undefined
+	);
+	( getBlocks as Mock ).mockImplementation( ( parent ) =>
+		( children[ parent ] ?? [] ).map( ( clientId ) => ( { clientId } ) )
+	);
+	( getBlockRootClientId as Mock ).mockImplementation( ( clientId ) =>
+		Object.keys( children ).find( ( parent ) => children[ parent ].includes( clientId ) )
+	);
 };
 
 /** The labels of the rebuilt menu, in order. */
@@ -61,8 +83,9 @@ const attributesOf = ( record: Record< string, unknown >, index = 0 ) =>
 	( record.blocks as { attributes: Record< string, unknown > }[] )[ index ].attributes;
 
 beforeEach( () => {
-	jest.clearAllMocks();
+	vi.clearAllMocks();
 	withPageStructure( {} );
+	withRenderedMenu( 10, {} );
 	withMenu( null );
 } );
 
@@ -212,6 +235,35 @@ describe( 'clientId', () => {
 		await expect(
 			buildNavigationItems( 10, { navigationItems: [ { clientId: 'gone', label: 'New' } ] } )
 		).rejects.toThrow( 'Navigation items not found: gone' );
+	} );
+
+	// The editor renders a menu's record items under other clientIds, which
+	// WebMCP's block tree hands out. Two items here link to the same page.
+	it( 'finds a rendered item by its position, among items sharing a page', async () => {
+		withMenu( [
+			item( 'shop', 'Shop', { id: 5 } ),
+			item( 'deals', 'Deals', { id: 5 }, [ item( 'gifts', 'Gifts' ) ] ),
+		] );
+		withRenderedMenu( 10, { nav: [ 'shop-view', 'deals-view' ], 'deals-view': [ 'gifts-view' ] } );
+
+		const result = await buildNavigationItems( 10, {
+			navigationItems: [
+				{ clientId: 'deals-view', label: 'Offers' },
+				{ clientId: 'gifts-view' },
+				{ clientId: 'shop-view' },
+			],
+		} );
+
+		expect( clientIdsOf( result ) ).toEqual( [ 'deals', 'gifts', 'shop' ] );
+		expect( labelsOf( result ) ).toEqual( [ 'Offers', 'Gifts', 'Shop' ] );
+	} );
+
+	it( "does not map a rendered item of another menu onto this one's", async () => {
+		withRenderedMenu( 11, { nav: [ 'about-view' ] } );
+
+		await expect(
+			buildNavigationItems( 10, { navigationItems: [ { clientId: 'about-view' } ] } )
+		).rejects.toThrow( 'Navigation items not found: about-view' );
 	} );
 
 	// The label names the other item, so the ranking decides; it then relabels.
@@ -442,7 +494,7 @@ describe( 'raw menu edits', () => {
 	} );
 
 	// Anything but serialized blocks would persist while the editor kept its own.
-	it.each( [ null, 7 ] )( 'refuses content that is not a string: %p', async ( content ) => {
+	it.each( [ null, 7 ] )( 'refuses content that is not a string: %o', async ( content ) => {
 		await expect( buildNavigationItems( 10, { content } ) ).rejects.toThrow(
 			'content must be a string'
 		);

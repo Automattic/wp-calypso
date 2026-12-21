@@ -1,4 +1,3 @@
-import { getAgentManager } from '@automattic/agenttic-client';
 import {
 	type MarkdownComponents,
 	type MarkdownExtensions,
@@ -33,6 +32,7 @@ import { isEditorPage } from '../../utils/is-editor-page';
 import { isReaderChatAgent } from '../../utils/is-reader-chat-agent';
 import { isWooAiProvider } from '../../utils/is-woo-ai-provider';
 import lazyComponent from '../../utils/lazy-component';
+import { isSiteEditorContext } from '../../utils/site-editor-context';
 import { recordAgentsManagerTracksEvent, recordBigSkyTracksEvent } from '../../utils/tracks';
 import AgentHistory from '../agent-history';
 import { type Options as ChatHeaderOptions } from '../chat-header';
@@ -44,6 +44,7 @@ import ZendeskChat from '../zendesk-chat';
 import type {
 	AbilitiesSetupHook,
 	GetChatComponent,
+	LoadedProviders,
 	UseSuggestionsHook,
 	SiteBuildUtils,
 	TransformMessages,
@@ -60,6 +61,12 @@ const PageDesignRenderer = lazyComponent(
 	() => import( /* webpackChunkName: "am-page-design-renderer" */ '../page-design-renderer' )
 );
 
+// Opts into the router's private API, so it loads only on the one surface that
+// uses it. Mounted here because WebMCP navigates with the chat closed too.
+const EditorHistoryBridge = lazyComponent(
+	() => import( /* webpackChunkName: "am-editor-history-bridge" */ '../editor-history-bridge' )
+);
+
 interface Props {
 	/** Suggestions displayed when the chat is empty. */
 	emptyViewSuggestions?: Suggestion[];
@@ -73,6 +80,8 @@ interface Props {
 	useSuggestions?: UseSuggestionsHook;
 	/** Get a chat component by type for rendering in agent messages. */
 	getChatComponent?: GetChatComponent;
+	/** The providers' interactive UI catalogs. */
+	interactiveUiCatalogs?: LoadedProviders[ 'interactiveUiCatalogs' ];
 	/** Utilities for site building flow (e.g., progress tracking, site preview). */
 	siteBuildUtils?: SiteBuildUtils;
 	transformMessages?: TransformMessages;
@@ -88,6 +97,7 @@ export default function AgentDock( {
 	markdownExtensions = {},
 	useProviderAbilitiesSetup,
 	getChatComponent,
+	interactiveUiCatalogs,
 	useSuggestions,
 	siteBuildUtils,
 	transformMessages,
@@ -228,14 +238,6 @@ export default function AgentDock( {
 	// Persist the reader-chat open state across page loads (no-op for other agents).
 	useReaderChatPersistence();
 
-	const handleAbort = useCallback( () => {
-		const agentManager = getAgentManager();
-
-		if ( agentManager.hasAgent( agentId ) ) {
-			agentManager.abortCurrentRequest( agentId );
-		}
-	}, [ agentId ] );
-
 	const handleChatHasMessagesChange = useCallback(
 		( hasMessages: boolean ) => setIsOrchestratorChatEmpty( ! hasMessages ),
 		[]
@@ -273,7 +275,7 @@ export default function AgentDock( {
 				is_zendesk: false,
 			} );
 
-			handleAbort();
+			// `AgentSetup` stops the previous reply if the session changed.
 			navigate( '/chat' );
 		}
 	};
@@ -424,6 +426,7 @@ export default function AgentDock( {
 			useProviderAbilitiesSetup={ useProviderAbilitiesSetup }
 			useSuggestions={ useSuggestions }
 			getChatComponent={ getChatComponent }
+			interactiveUiCatalogs={ interactiveUiCatalogs }
 			siteBuildUtils={ siteBuildUtils }
 			transformMessages={ transformMessages }
 			useCheckpoint={ useCheckpoint }
@@ -450,7 +453,6 @@ export default function AgentDock( {
 			chatHeaderOptions={ chatHeaderOptions }
 			isDocked={ isDocked }
 			isOpen={ chatIsOpen }
-			onAbort={ handleAbort }
 			onClose={ handleClose }
 			onExpand={ handleExpand }
 			onSelectConversation={ handleSelectConversation }
@@ -459,7 +461,6 @@ export default function AgentDock( {
 
 	const SupportGuideRoute = (
 		<SupportGuide
-			onAbort={ handleAbort }
 			onClose={ handleClose }
 			onExpand={ handleExpand }
 			isDocked={ isDocked }
@@ -472,6 +473,7 @@ export default function AgentDock( {
 		<>
 			<EditorAiChatButton onClose={ handleClose } onOpenChat={ openChat } />
 			{ isEditorPage() && <PageDesignRenderer /> }
+			{ isSiteEditorContext() && <EditorHistoryBridge /> }
 			{ isChatVisible &&
 				createAgentPortal(
 					// NOTE: Use route state to pass data that needs to be accessed throughout the app.

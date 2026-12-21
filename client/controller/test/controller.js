@@ -1,110 +1,80 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
-import * as page from '@automattic/calypso-router';
+import { browserLocation } from '@automattic/calypso-url';
 import configureStore from 'redux-mock-store';
-import { dashboardLink } from 'calypso/dashboard/utils/link';
-import addQueryArgs from 'calypso/lib/url/add-query-args';
-import {
-	maybeRedirectToMultiSiteDashboard,
-	redirectLoggedOut,
-	redirectMyJetpack,
-} from '../index.web';
+import { vi } from 'vitest';
+import { redirectLoggedOut, redirectToMultiSiteDashboard } from '../index.web';
 
-jest.mock( '@automattic/calypso-router' );
-jest.mock( 'wpcom-proxy-request', () => ( {
-	isCookieAuthMissing: jest.fn( () => false ),
+vi.mock( '@automattic/calypso-router' );
+vi.mock( 'wpcom-proxy-request', () =>
+	( ( m ) => ( { ...m, default: m } ) )( {
+		isCookieAuthMissing: vi.fn( () => false ),
+	} )
+);
+vi.mock( 'calypso/dashboard/utils/link', () => ( {
+	dashboardLink: vi.fn( ( path ) => `https://my.wordpress.com${ path }` ),
 } ) );
-jest.mock( 'calypso/dashboard/utils/link', () => ( {
-	dashboardLink: jest.fn( ( path ) => `https://my.wordpress.com${ path }` ),
-} ) );
-jest.mock( 'calypso/lib/analytics/mc', () => ( { bumpStat: jest.fn() } ) );
+vi.mock( 'calypso/lib/analytics/mc', () => ( { bumpStat: vi.fn() } ) );
 
 const mockStore = configureStore();
 
-describe( 'maybeRedirectToMultiSiteDashboard', () => {
-	// `config/test.json` enables `dashboard/enable-percentage-rollout`, which now
-	// enrols every user, so `forced-opt-out` is the only way to be unenrolled.
-	const targetPath = ( params ) => `/emails/choose-email-solution/${ params.domain }`;
-
-	const buildContext = ( optIn ) => ( {
-		store: mockStore( {
-			currentUser: { id: 99 },
-			preferences: {
-				remoteValues: optIn ? { 'hosting-dashboard-opt-in': { value: optIn } } : {},
-			},
-		} ),
-		params: { domain: 'example.com', site: 'example.wordpress.com' },
-		query: {},
-		path: '/email/example.com/purchase/example.wordpress.com',
-	} );
-
-	const originalLocation = Object.getOwnPropertyDescriptor( window, 'location' );
-	let next;
-	let locationReplace;
-
+describe( 'redirectToMultiSiteDashboard', () => {
 	beforeEach( () => {
-		next = jest.fn();
-		locationReplace = jest.fn();
-		Object.defineProperty( window, 'location', {
-			configurable: true,
-			writable: true,
-			value: { replace: locationReplace },
-		} );
-		dashboardLink.mockClear();
+		vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
 	} );
 
 	afterEach( () => {
-		Object.defineProperty( window, 'location', originalLocation );
+		vi.restoreAllMocks();
 	} );
 
-	it( 'does not redirect when the flag is disabled and the user is not enrolled', () => {
-		maybeRedirectToMultiSiteDashboard( targetPath, () => false )(
-			buildContext( 'forced-opt-out' ),
-			next
-		);
+	it( 'redirects to the given dashboard path', () => {
+		redirectToMultiSiteDashboard( '/emails', 'email-list' )( { params: {}, query: {} } );
 
-		expect( locationReplace ).not.toHaveBeenCalled();
-		expect( next ).toHaveBeenCalled();
+		expect( browserLocation.replace ).toHaveBeenCalledWith( 'https://my.wordpress.com/emails' );
 	} );
 
-	it( 'redirects to the flag target when the predicate returns true', () => {
-		maybeRedirectToMultiSiteDashboard( targetPath, () => true )( buildContext(), next );
+	it( 'builds the dashboard path from the route params and keeps the query string', () => {
+		redirectToMultiSiteDashboard(
+			( params ) => `/domains/${ params.domain }?back_to=site-domains`,
+			'domain-page'
+		)( { params: { domain: 'example.com' }, query: { foo: 'bar' } } );
 
-		expect( locationReplace ).toHaveBeenCalledWith(
-			'https://my.wordpress.com/emails/choose-email-solution/example.com'
+		expect( browserLocation.replace ).toHaveBeenCalledWith(
+			'https://my.wordpress.com/domains/example.com?back_to=site-domains&foo=bar'
 		);
-		expect( next ).not.toHaveBeenCalled();
-	} );
-
-	it( 'redirects force-enrolled users even when the flag is disabled', () => {
-		maybeRedirectToMultiSiteDashboard( targetPath, () => false )(
-			buildContext( 'forced-opt-in' ),
-			next
-		);
-
-		expect( locationReplace ).toHaveBeenCalledWith(
-			'https://my.wordpress.com/emails/choose-email-solution/example.com'
-		);
-		expect( next ).not.toHaveBeenCalled();
 	} );
 } );
 
 describe( 'redirectLoggedOut', () => {
-	const originalLocation = Object.getOwnPropertyDescriptor( window, 'location' );
 	let next;
 
 	beforeEach( () => {
-		next = jest.fn();
-		Object.defineProperty( window, 'location', {
-			value: '',
-			writable: true,
-		} );
+		next = vi.fn();
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 	} );
 
 	afterEach( () => {
-		Object.defineProperty( window, 'location', originalLocation );
+		vi.restoreAllMocks();
+	} );
+
+	it( 'returns to clean settings if a ChatGPT callback arrives after logout', async () => {
+		const pathname = '/me/security/social-login';
+		await redirectLoggedOut(
+			{
+				store: mockStore( { currentUser: { id: null } } ),
+				pathname,
+				path: pathname + '?service=chatgpt&code=HC&state=SS',
+				params: {},
+				query: { service: 'chatgpt', code: 'HC', state: 'SS' },
+			},
+			next
+		);
+		expect( browserLocation.assign ).toHaveBeenCalledExactlyOnceWith(
+			'/log-in?redirect_to=%2Fme%2Fsecurity%2Fsocial-login'
+		);
+		expect( next ).not.toHaveBeenCalled();
 	} );
 
 	it( 'redirects Woo-origin QR login requests back to the Woo mobile login fallback', async () => {
@@ -125,7 +95,9 @@ describe( 'redirectLoggedOut', () => {
 
 		await redirectLoggedOut( context, next );
 
-		expect( window.location ).toBe( 'https://woocommerce.test/mobilelogin/?wpcom_auth=missing' );
+		expect( browserLocation.assign ).toHaveBeenCalledWith(
+			'https://woocommerce.test/mobilelogin/?wpcom_auth=missing'
+		);
 		expect( next ).not.toHaveBeenCalled();
 	} );
 
@@ -147,14 +119,14 @@ describe( 'redirectLoggedOut', () => {
 
 		await redirectLoggedOut( context, next );
 
-		expect( window.location ).toBe( 'https://woocommerce.com/mobilelogin/?wpcom_auth=missing' );
+		expect( browserLocation.assign ).toHaveBeenCalledWith(
+			'https://woocommerce.com/mobilelogin/?wpcom_auth=missing'
+		);
 		expect( next ).not.toHaveBeenCalled();
 	} );
 
 	it( 'removes return_to from Woo-origin QR login URLs for logged-in users', async () => {
-		const replaceState = jest
-			.spyOn( window.history, 'replaceState' )
-			.mockImplementation( () => {} );
+		const replaceState = vi.spyOn( window.history, 'replaceState' ).mockImplementation( () => {} );
 		const context = {
 			store: mockStore( {
 				currentUser: {
@@ -209,7 +181,7 @@ describe( 'redirectLoggedOut', () => {
 
 			await redirectLoggedOut( context, next );
 
-			expect( window.location ).toBe(
+			expect( browserLocation.assign ).toHaveBeenCalledWith(
 				'/log-in/fr?redirect_to=%2Fme%2Fpurchases&email_address=jane%40example.com'
 			);
 			expect( next ).not.toHaveBeenCalled();
@@ -222,7 +194,7 @@ describe( 'redirectLoggedOut', () => {
 
 			await redirectLoggedOut( context, next );
 
-			expect( window.location ).toBe(
+			expect( browserLocation.assign ).toHaveBeenCalledWith(
 				'/log-in/fr?redirect_to=%2Fme%2Fpurchases&email_address=jane%40example.com'
 			);
 		} );
@@ -230,84 +202,9 @@ describe( 'redirectLoggedOut', () => {
 		it( 'omits both parameters when neither the query nor the store has them', async () => {
 			await redirectLoggedOut( buildImmediateLoginContext(), next );
 
-			expect( window.location ).toBe( '/log-in?redirect_to=%2Fme%2Fpurchases' );
+			expect( browserLocation.assign ).toHaveBeenCalledWith(
+				'/log-in?redirect_to=%2Fme%2Fpurchases'
+			);
 		} );
-	} );
-} );
-
-describe( 'redirectMyJetpack', () => {
-	let pageSpy;
-	let next;
-
-	const query = {
-		site: 'example.com',
-		redirect_to: encodeURIComponent( 'http://example.com/wp-admin/admin.php?page=my-jetpack' ),
-		source: 'my-jetpack',
-	};
-
-	const context = {
-		store: mockStore( {
-			currentUser: {
-				id: null,
-			},
-			ui: {
-				selectedSiteId: null,
-			},
-		} ),
-		query,
-		params: {
-			// These properties are parsed from the path
-			domainOrProduct: 'jetpack_backup_t1_yearly',
-			product: '196967475',
-		},
-		path: addQueryArgs( query, `/checkout/123123/jetpack_backup_t1_yearly` ),
-		pathname: '/checkout/123123/jetpack_backup_t1_yearly',
-	};
-
-	beforeEach( () => {
-		pageSpy = jest.spyOn( page, 'default' );
-		next = jest.fn();
-	} );
-
-	afterEach( () => {
-		pageSpy.mockRestore();
-		next.mockRestore();
-	} );
-
-	it( 'should redirect checkout with site id to siteless checkout if user is not logged in', () => {
-		const redirectUrl = addQueryArgs(
-			{
-				connect_after_checkout: true,
-				from_site_slug: context.query.site,
-				admin_url: context.query.redirect_to.split( '?' )[ 0 ],
-			},
-			context.path.replace( /checkout\/[^?/]+\//, 'checkout/jetpack/' )
-		);
-
-		redirectMyJetpack( context, next );
-
-		expect( pageSpy ).toHaveBeenCalledWith( redirectUrl );
-		expect( next ).not.toHaveBeenCalled();
-	} );
-
-	it( 'should redirect checkout with site slug to siteless checkout if user is not logged in', () => {
-		const contextWithSiteSlug = {
-			...context,
-			path: addQueryArgs( query, `/checkout/example.com/jetpack_backup_t1_yearly` ),
-			pathname: '/checkout/example.com/jetpack_backup_t1_yearly',
-		};
-		const redirectUrl = addQueryArgs(
-			{
-				connect_after_checkout: true,
-				from_site_slug: context.query.site,
-				admin_url: context.query.redirect_to.split( '?' )[ 0 ],
-			},
-			context.path.replace( /checkout\/[^?/]+\//, 'checkout/jetpack/' )
-		);
-
-		redirectMyJetpack( contextWithSiteSlug, next );
-
-		expect( pageSpy ).toHaveBeenCalledWith( redirectUrl );
-		expect( next ).not.toHaveBeenCalled();
 	} );
 } );

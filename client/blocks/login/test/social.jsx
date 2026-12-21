@@ -1,19 +1,22 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
 import { screen, fireEvent } from '@testing-library/react';
+import { vi } from 'vitest';
 import SocialLoginForm from 'calypso/blocks/login/social';
 import loginReducer from 'calypso/state/login/reducer';
 import routeReducer from 'calypso/state/route/reducer';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 
-const mockRecordTracksEvent = jest.fn();
-jest.mock( '@automattic/calypso-analytics', () => ( {
+const mockRecordTracksEvent = vi.fn();
+const mockFlags = vi.hoisted( () => ( { chatgpt: false } ) );
+vi.mock( '@automattic/calypso-analytics', () => ( {
 	recordTracksEvent: ( ...args ) => mockRecordTracksEvent( ...args ),
 } ) );
 
-jest.mock( '@automattic/calypso-config', () => {
-	const config = jest.fn( ( key ) => {
+vi.mock( '@automattic/calypso-config', () => {
+	const config = vi.fn( ( key ) => {
 		if ( key === 'wpcom_signup_id' ) {
 			return 'test-id';
 		}
@@ -22,19 +25,22 @@ jest.mock( '@automattic/calypso-config', () => {
 		}
 		return null;
 	} );
-	config.isEnabled = jest.fn( ( feature ) => {
+	config.isEnabled = vi.fn( ( feature ) => {
 		if ( feature === 'sign-in-with-paypal' ) {
 			return true;
 		}
+		if ( feature === 'sign-in-with-chatgpt' ) {
+			return mockFlags.chatgpt;
+		}
 		return false;
 	} );
-	return config;
+	return { ...config, default: config };
 } );
 
 const defaultProps = {
-	handleLogin: jest.fn(),
-	trackLoginAndRememberRedirect: jest.fn(),
-	resetLastUsedAuthenticationMethod: jest.fn(),
+	handleLogin: vi.fn(),
+	trackLoginAndRememberRedirect: vi.fn(),
+	resetLastUsedAuthenticationMethod: vi.fn(),
 	currentRoute: '/log-in',
 	from: 'lohp',
 };
@@ -42,9 +48,132 @@ const defaultProps = {
 const render = ( el, options ) =>
 	renderWithProvider( el, { ...options, reducers: { login: loginReducer, route: routeReducer } } );
 
+const renderedServices = ( container ) =>
+	Array.from( container.querySelectorAll( '[data-social-service]' ), ( button ) =>
+		button.getAttribute( 'data-social-service' )
+	);
+
 describe( 'SocialLoginForm', () => {
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
+		mockFlags.chatgpt = false;
+	} );
+
+	afterEach( () => {
+		vi.restoreAllMocks();
+	} );
+
+	test( 'renders the Claude button when asked to', () => {
+		const { container } = render( <SocialLoginForm { ...defaultProps } showClaude /> );
+
+		const buttons = container.querySelectorAll( '[data-social-service="claude"]' );
+		expect( buttons ).toHaveLength( 1 );
+		expect( buttons[ 0 ] ).toHaveTextContent( 'Continue with Claude' );
+		expect( renderedServices( container ) ).toEqual( [ 'google', 'claude', 'github', 'paypal' ] );
+	} );
+
+	test( 'hides the Claude button by default', () => {
+		const { container } = render( <SocialLoginForm { ...defaultProps } /> );
+
+		expect( renderedServices( container ) ).toEqual( [ 'google', 'github', 'paypal' ] );
+	} );
+
+	test( 'tracks Claude clicks and impressions like other social methods', () => {
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+		render(
+			<SocialLoginForm
+				{ ...defaultProps }
+				showClaude
+				isSocialFirst
+				lastUsedAuthenticationMethod="claude"
+			/>
+		);
+
+		fireEvent.click( screen.getByText( 'Continue with Claude' ).closest( 'button' ) );
+
+		expect( defaultProps.trackLoginAndRememberRedirect ).toHaveBeenCalledWith(
+			expect.anything(),
+			true
+		);
+		expect( mockRecordTracksEvent ).not.toHaveBeenCalledWith(
+			'calypso_login_method_click',
+			expect.anything()
+		);
+		expect( mockRecordTracksEvent ).toHaveBeenCalledWith( 'calypso_login_method_impression', {
+			path: '/log-in',
+			from: 'lohp',
+			method: 'claude',
+			badge_view: true,
+		} );
+	} );
+
+	test.each( [
+		[ 'for Gravatar OAuth2 clients', { oauth2Client: { id: 1854 } } ],
+		[ 'for Woo OAuth2 clients', { oauth2Client: { id: 50916 } } ],
+		[ 'for A4A OAuth2 clients', { oauth2Client: { id: 95932 } } ],
+		[ 'for Jetpack Cloud OAuth2 clients', { oauth2Client: { id: 69041 } } ],
+		[ 'for other OAuth2 clients', { oauth2Client: { id: 12345 } } ],
+		[ 'when a partner allow-list omits it', { allowedSocialServices: [ 'paypal', 'google' ] } ],
+		[ 'on Woo flows without an OAuth2 client', { isWoo: true } ],
+		[ 'on Jetpack login', { isJetpack: true } ],
+	] )( 'hides the Claude button %s', ( surface, props ) => {
+		const { container } = render( <SocialLoginForm { ...defaultProps } showClaude { ...props } /> );
+
+		expect( renderedServices( container ) ).toContain( 'google' );
+		expect( renderedServices( container ) ).not.toContain( 'claude' );
+	} );
+
+	test( 'renders the ChatGPT button after Claude when asked to', () => {
+		mockFlags.chatgpt = true;
+		const { container } = render( <SocialLoginForm { ...defaultProps } showClaude showChatGPT /> );
+
+		const button = screen.getByRole( 'button', { name: 'Continue with ChatGPT' } );
+		expect( button ).toBeVisible();
+		expect( button ).toHaveAttribute( 'data-oai-siwc-button' );
+		expect( renderedServices( container ) ).toEqual( [
+			'google',
+			'claude',
+			'chatgpt',
+			'github',
+			'paypal',
+		] );
+	} );
+
+	test( 'hides the ChatGPT button by default', () => {
+		mockFlags.chatgpt = true;
+		const { container } = render( <SocialLoginForm { ...defaultProps } showClaude /> );
+
+		expect( renderedServices( container ) ).toEqual( [ 'google', 'claude', 'github', 'paypal' ] );
+	} );
+
+	test( 'hands a ChatGPT callback error to handleSocialError', () => {
+		mockFlags.chatgpt = true;
+		const handleSocialError = vi.fn( () => true );
+		const query = { service: 'chatgpt', error: 'access_denied' };
+		render(
+			<SocialLoginForm { ...defaultProps } showChatGPT handleSocialError={ handleSocialError } />,
+			{
+				initialState: { route: { query: { initial: query, current: query } } },
+			}
+		);
+
+		expect( handleSocialError ).toHaveBeenCalled();
+		expect( screen.queryByText( /Something went wrong/ ) ).not.toBeInTheDocument();
+	} );
+
+	test.each( [
+		[ 'for OAuth2 clients', { oauth2Client: { id: 12345 } } ],
+		[ 'when a partner allow-list omits it', { allowedSocialServices: [ 'paypal', 'google' ] } ],
+		[ 'on Woo flows without an OAuth2 client', { isWoo: true } ],
+		[ 'on Jetpack login', { isJetpack: true } ],
+	] )( 'hides the ChatGPT button %s', ( surface, props ) => {
+		mockFlags.chatgpt = true;
+		const { container } = render(
+			<SocialLoginForm { ...defaultProps } showChatGPT { ...props } />
+		);
+
+		expect( renderedServices( container ) ).toContain( 'google' );
+		expect( renderedServices( container ) ).not.toContain( 'chatgpt' );
 	} );
 
 	test( 'renders Google social login button', () => {

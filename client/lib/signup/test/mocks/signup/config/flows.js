@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import flows from './flows-pure';
 
 export default {
@@ -7,7 +8,8 @@ export default {
 		return flows[ flowName ];
 	},
 
-	excludeStep: jest.fn(),
-	resetExcludedStep: jest.fn(),
-	resetExcludedSteps: jest.fn(),
+	excludedSteps: [],
+	excludeStep: vi.fn(),
+	resetExcludedStep: vi.fn(),
+	resetExcludedSteps: vi.fn(),
 };

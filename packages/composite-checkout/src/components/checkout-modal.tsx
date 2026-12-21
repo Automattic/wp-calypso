@@ -42,6 +42,7 @@ export default function CheckoutModal( {
 			<CheckoutModalContent className="checkout-modal__content" onClick={ preventClose }>
 				<Button
 					className="checkout-modal__button--close"
+					aria-label={ __( 'Close' ) }
 					onClick={ () => {
 						handleActionAndClose( cancelAction, closeModal );
 					} }
@@ -162,7 +163,6 @@ const CheckoutModalContent = styled.div`
 		top: 13px;
 		cursor: pointer;
 		padding: 0;
-	}
 	}
 `;
 
