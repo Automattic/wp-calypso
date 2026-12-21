@@ -1,7 +1,7 @@
 import config from '@automattic/calypso-config';
 import page from '@automattic/calypso-router';
 import { omit, isEmpty } from '@automattic/js-utils';
-import { isNewsletterFlow } from '@automattic/onboarding';
+import { Step, isNewsletterFlow } from '@automattic/onboarding';
 import { Button } from '@wordpress/components';
 import clsx from 'clsx';
 import { localize, fixMe } from 'i18n-calypso';
@@ -59,9 +59,9 @@ import { getIsOnboardingAffiliateFlow } from 'calypso/state/signup/flow/selector
 import { saveSignupStep, submitSignupStep } from 'calypso/state/signup/progress/actions';
 import './style.scss';
 
-const loadGiftAttachedNotice = () =>
+const loadGiftSignupLayout = () =>
 	import(
-		/* webpackChunkName: "async-load-calypso-gift-claim-gift-attached-notice" */ 'calypso/gift-claim/gift-attached-notice'
+		/* webpackChunkName: "async-load-calypso-gift-claim-gift-signup-layout" */ 'calypso/gift-claim/gift-signup-layout'
 	);
 
 // Wrapper component to set headers in login context
@@ -695,20 +695,38 @@ export class UserStep extends Component {
 		const noThanksRedirectUrl = getNoThanksRedirectUrl( { currentQuery: query } );
 
 		const headerText = this.getHeaderText();
-		let subHeaderText = getHeadingSubText( {
+		const subHeaderText = getHeadingSubText( {
 			isSocialFirst: true,
 			twoFactorAuthType: false,
 			translate: this.props.translate,
 			isWooJPC: this.props.isWooJPC,
 		} );
+		const loginUrl = this.getLoginUrl();
+		const linkLogoToHome = this.props.flowName === 'account';
+		const signupForm = this.renderSignupForm();
 
 		if ( giftClaim ) {
-			subHeaderText = {
-				primary: this.props.translate(
-					'You need a WordPress.com account to claim your gift. It’s free.'
-				),
-				secondary: subHeaderText?.primary,
-			};
+			return (
+				<LoginContextProvider
+					initialHeading={ headerText }
+					initialSubHeading={ subHeaderText?.primary }
+					initialSubHeadingSecondary={ subHeaderText?.secondary }
+				>
+					<AsyncLoad
+						require={ loadGiftSignupLayout }
+						placeholder={ <Step.Loading /> }
+						blogId={ giftClaim.blogId }
+						claimKey={ giftClaim.claimKey }
+						defaultHeaderText={ headerText }
+						defaultSubHeaderText={ subHeaderText }
+						loginUrl={ loginUrl }
+						noThanksRedirectUrl={ noThanksRedirectUrl }
+						linkLogoToHome={ linkLogoToHome }
+					>
+						{ signupForm }
+					</AsyncLoad>
+				</LoginContextProvider>
+			);
 		}
 
 		return (
@@ -721,21 +739,11 @@ export class UserStep extends Component {
 					<OneLoginLayout
 						isJetpack={ false }
 						isSectionSignup
-						loginUrl={ this.getLoginUrl() }
+						loginUrl={ loginUrl }
 						noThanksRedirectUrl={ noThanksRedirectUrl }
-						linkLogoToHome={ this.props.flowName === 'account' }
-						notice={
-							giftClaim && (
-								<AsyncLoad
-									require={ loadGiftAttachedNotice }
-									placeholder={ null }
-									blogId={ giftClaim.blogId }
-									claimKey={ giftClaim.claimKey }
-								/>
-							)
-						}
+						linkLogoToHome={ linkLogoToHome }
 					>
-						{ this.renderSignupForm() }
+						{ signupForm }
 					</OneLoginLayout>
 				</LoginContextWrapper>
 			</LoginContextProvider>
