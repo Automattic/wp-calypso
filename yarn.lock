@@ -722,10 +722,7 @@ __metadata:
     "@babel/core": "npm:^8.1.8"
     "@babel/helpers": "npm:^8.1.8"
     "@babel/plugin-transform-duplicate-named-capturing-groups-regex": "npm:^8.1.5"
-    "@babel/plugin-transform-dynamic-import": "npm:^8.1.5"
     "@babel/plugin-transform-explicit-resource-management": "npm:^8.1.5"
-    "@babel/plugin-transform-export-namespace-from": "npm:^8.1.5"
-    "@babel/plugin-transform-modules-commonjs": "npm:^8.1.5"
     "@babel/plugin-transform-react-pure-annotations": "npm:^8.1.5"
     "@babel/plugin-transform-regexp-modifiers": "npm:^8.1.5"
     "@babel/plugin-transform-runtime": "npm:^8.1.6"
@@ -745,7 +742,6 @@ __metadata:
     "@automattic/calypso-typescript-config": "workspace:^"
     "@automattic/languages": "workspace:^"
     "@automattic/webpack-rtl-plugin": "workspace:^"
-    "@babel/cli": "npm:^8.1.8"
     "@babel/compat-data": "npm:^8.1.7"
     "@babel/core": "npm:^8.1.8"
     "@swc/core": "npm:^1.11.24"
@@ -782,7 +778,6 @@ __metadata:
     build-app-languages: ./bin/build-app-languages.js
     calypso-build: ./bin/calypso-build.js
     copy-assets: ./bin/copy-assets.js
-    transpile: ./bin/transpile.js
   languageName: unknown
   linkType: soft
 
@@ -951,7 +946,10 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@automattic/calypso-router@workspace:packages/calypso-router"
   dependencies:
+    "@automattic/calypso-typescript-config": "workspace:^"
+    "@typescript/native": "npm:typescript@^7.1.2"
     jsdom: "npm:^26.1.0"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   languageName: unknown
@@ -1838,9 +1836,10 @@ __metadata:
   resolution: "@automattic/interpolate-components@workspace:packages/interpolate-components"
   dependencies:
     "@automattic/calypso-typescript-config": "workspace:^"
-    "@babel/runtime": "npm:^8.1.8"
+    "@typescript/native": "npm:typescript@^7.1.2"
     react: "npm:>=16.14.0"
     react-dom: "npm:^18.3.1"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   peerDependencies:
@@ -2037,9 +2036,10 @@ __metadata:
   resolution: "@automattic/load-script@workspace:packages/load-script"
   dependencies:
     "@automattic/calypso-typescript-config": "workspace:^"
-    "@babel/runtime": "npm:^8.1.8"
+    "@typescript/native": "npm:typescript@^7.1.2"
     debug: "npm:^4.4.3"
     jsdom: "npm:^26.1.0"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   languageName: unknown
@@ -2194,9 +2194,10 @@ __metadata:
   resolution: "@automattic/oauth-token@workspace:packages/oauth-token"
   dependencies:
     "@automattic/calypso-typescript-config": "workspace:^"
-    "@babel/runtime": "npm:^8.1.8"
+    "@typescript/native": "npm:typescript@^7.1.2"
     cookie: "npm:^0.7.2"
     store: "npm:^2.0.12"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
   languageName: unknown
   linkType: soft
 
@@ -2454,8 +2455,10 @@ __metadata:
   resolution: "@automattic/popup-monitor@workspace:packages/popup-monitor"
   dependencies:
     "@automattic/calypso-typescript-config": "workspace:^"
+    "@typescript/native": "npm:typescript@^7.1.2"
     events: "npm:^3.3.0"
     jsdom: "npm:^26.1.0"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   languageName: unknown
@@ -2499,8 +2502,9 @@ __metadata:
   dependencies:
     "@automattic/calypso-typescript-config": "workspace:^"
     "@automattic/popup-monitor": "workspace:^"
-    "@babel/runtime": "npm:^8.1.8"
+    "@typescript/native": "npm:typescript@^7.1.2"
     debug: "npm:^4.4.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   languageName: unknown
@@ -2923,9 +2927,11 @@ __metadata:
     "@automattic/viewport": "workspace:^"
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/react": "npm:^16.3.3"
+    "@typescript/native": "npm:typescript@^7.1.2"
     "@wordpress/compose": "catalog:"
     react: "npm:^18.3.1 || ^19.0.0"
     react-dom: "npm:^18.3.1 || ^19.0.0"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   peerDependencies:
@@ -3151,24 +3157,6 @@ __metadata:
     react-dom: ^18.3.1 || ^19.0.0
   languageName: unknown
   linkType: soft
-
-"@babel/cli@npm:^8.1.8":
-  version: 8.1.8
-  resolution: "@babel/cli@npm:8.1.8"
-  dependencies:
-    "@jridgewell/trace-mapping": "npm:^0.3.31"
-    chokidar: "npm:^6.0.1"
-    commander: "npm:^15.1.0"
-    convert-source-map: "npm:^2.0.0"
-    glob: "npm:^15.0.3"
-    slash: "npm:^5.1.0"
-  peerDependencies:
-    "@babel/core": ^8.0.0
-  bin:
-    babel: bin/babel.js
-  checksum: 10c0/1c05d96fc54aa4fc496167cf63deec316f59000efa863f082bc7187949f6bbae959117fdd79a720490eba2f03735b14163560b761db711b8bbf4699dd286ced1
-  languageName: node
-  linkType: hard
 
 "@babel/code-frame@npm:^7.0.0, @babel/code-frame@npm:^7.10.4, @babel/code-frame@npm:^7.16.7, @babel/code-frame@npm:^7.29.7":
   version: 7.29.7
@@ -3586,17 +3574,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@babel/plugin-transform-dynamic-import@npm:^8.1.5":
-  version: 8.1.5
-  resolution: "@babel/plugin-transform-dynamic-import@npm:8.1.5"
-  dependencies:
-    "@babel/helper-plugin-utils": "npm:^8.1.5"
-  peerDependencies:
-    "@babel/core": ^8.0.0
-  checksum: 10c0/cec504e1e41033116b2dc7b914c6da6ed8ba12e45588733aa9058ee6c194e8e8ccbf822d234616db51650229c0e04e16bdc64a9b396070d326b0d1cc8ca5d315
-  languageName: node
-  linkType: hard
-
 "@babel/plugin-transform-explicit-resource-management@npm:^8.1.5":
   version: 8.1.5
   resolution: "@babel/plugin-transform-explicit-resource-management@npm:8.1.5"
@@ -3606,17 +3583,6 @@ __metadata:
   peerDependencies:
     "@babel/core": ^8.0.0
   checksum: 10c0/f6643f4ecbe765dc750fdb7bc8426e2df7d95788ce06485e903462db2231c169373059a9ab37ba558cde5547af5f2943dd1a52782e28c087926314470825fe26
-  languageName: node
-  linkType: hard
-
-"@babel/plugin-transform-export-namespace-from@npm:^8.1.5":
-  version: 8.1.5
-  resolution: "@babel/plugin-transform-export-namespace-from@npm:8.1.5"
-  dependencies:
-    "@babel/helper-plugin-utils": "npm:^8.1.5"
-  peerDependencies:
-    "@babel/core": ^8.0.0
-  checksum: 10c0/0891dff92dc7949a247a8d7ddd08cbc48c1b5ef1618f3136cefd5e1eecf0db2525ac7ec1a3be427f8aa46fefcd6cae8af51318dd00753cad9e5139a3fbdf00b4
   languageName: node
   linkType: hard
 
@@ -13103,15 +13069,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"chokidar@npm:^6.0.1":
-  version: 6.0.1
-  resolution: "chokidar@npm:6.0.1"
-  dependencies:
-    readdirp: "npm:^5.1.1"
-  checksum: 10c0/ee86c3ff04447f367a59f9b2233f2d3940d53a3a634c4e48a681df0d7829b957dfe2d7b60328bea5553eb763a2a8785aa67f8b65ee70a085fe60050068dd3b7a
-  languageName: node
-  linkType: hard
-
 "chrome-trace-event@npm:^1.0.2":
   version: 1.0.2
   resolution: "chrome-trace-event@npm:1.0.2"
@@ -13347,13 +13304,6 @@ __metadata:
   version: 14.0.3
   resolution: "commander@npm:14.0.3"
   checksum: 10c0/755652564bbf56ff2ff083313912b326450d3f8d8c85f4b71416539c9a05c3c67dbd206821ca72635bf6b160e2afdefcb458e86b317827d5cb333b69ce7f1a24
-  languageName: node
-  linkType: hard
-
-"commander@npm:^15.1.0":
-  version: 15.1.0
-  resolution: "commander@npm:15.1.0"
-  checksum: 10c0/dd1013291d3e8779c726313616fa23174abc962182d0894ac73017c55d8b1ffe4a72401d91a1173974050536576896dc5279db07d37f929dbad469a16a12c54e
   languageName: node
   linkType: hard
 
@@ -16586,16 +16536,6 @@ __metadata:
     minipass: "npm:^7.1.3"
     path-scurry: "npm:^3.0.0"
   checksum: 10c0/61f17b5cdf8dc26d3e6a5d98a407bf97fcec862fb6c1fb06c3531b348a309431f6c9c1622ce499dee13ecf454e92a06507139f5e14ddad53caadd3ff7c0ed4ac
-  languageName: node
-  linkType: hard
-
-"glob@npm:^15.0.3":
-  version: 15.0.9
-  resolution: "glob@npm:15.0.9"
-  dependencies:
-    minimatch: "npm:^11.0.19"
-    path-scurry: "npm:^4.1.4"
-  checksum: 10c0/7b00f74a2428daf5b2c15f2166e2534f17772357e98c4fdf50ec35901e79e77823405d70a5d88312f7a6816f516a175f95b02dbeba1ed1a50b4a0806aad43d3d
   languageName: node
   linkType: hard
 
@@ -19899,7 +19839,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"minimatch@npm:^11.0.1, minimatch@npm:^11.0.19, minimatch@npm:^11.0.5, minimatch@npm:^11.0.8":
+"minimatch@npm:^11.0.1, minimatch@npm:^11.0.5, minimatch@npm:^11.0.8":
   version: 11.0.19
   resolution: "minimatch@npm:11.0.19"
   dependencies:
@@ -21059,13 +20999,6 @@ __metadata:
     lru-cache: "npm:^11.0.0"
     minipass: "npm:^7.1.2"
   checksum: 10c0/3256223b51952732bc5460f574143d7d9904cd6d68fac3072906162c90e9f27fdf6f3fe812287e65a876f92d73c12a58368b28749ed07a58bdb04dc76f60a938
-  languageName: node
-  linkType: hard
-
-"path-scurry@npm:^4.1.4":
-  version: 4.1.4
-  resolution: "path-scurry@npm:4.1.4"
-  checksum: 10c0/1b2d384af74caf9ea0d4c0ab97a5c81333648b87b86f94cf6ab9b0d01392218ea6a35854ef4f734a0745d6ed7ae61ca86270dcf62bf491cd8c79b42ee23d37b9
   languageName: node
   linkType: hard
 
@@ -22561,7 +22494,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"readdirp@npm:^5.0.0, readdirp@npm:^5.1.1":
+"readdirp@npm:^5.0.0":
   version: 5.1.1
   resolution: "readdirp@npm:5.1.1"
   checksum: 10c0/5e99755684b9104761e48801828f4d2614efa33b1698629929c5985184dc63a7f8233c827832c40dc7be16b00cc871d303cf9de396d2fb74b9465ee2aa2424a1
@@ -26732,15 +26665,13 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "wpcom-proxy-request@workspace:packages/wpcom-proxy-request"
   dependencies:
-    "@automattic/calypso-build": "workspace:^"
     "@automattic/calypso-typescript-config": "workspace:^"
-    "@babel/runtime": "npm:^8.1.8"
+    "@typescript/native": "npm:typescript@^7.1.2"
     debug: "npm:^4.4.3"
     jsdom: "npm:^26.1.0"
-    postcss: "npm:^8.5.35"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
-    webpack: "npm:^5.113.0"
     wp-error: "npm:^1.3.0"
   languageName: unknown
   linkType: soft
@@ -26749,16 +26680,14 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "wpcom-xhr-request@workspace:packages/wpcom-xhr-request"
   dependencies:
-    "@automattic/calypso-build": "workspace:^"
     "@automattic/calypso-typescript-config": "workspace:^"
-    "@babel/runtime": "npm:^8.1.8"
+    "@typescript/native": "npm:typescript@^7.1.2"
     debug: "npm:^4.4.3"
     nock: "npm:^15.0.7"
-    postcss: "npm:^8.5.35"
     superagent: "npm:^10.2.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
-    webpack: "npm:^5.113.0"
     wp-error: "npm:^1.3.0"
   languageName: unknown
   linkType: soft
@@ -26767,14 +26696,13 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "wpcom@workspace:packages/wpcom.js"
   dependencies:
-    "@automattic/calypso-build": "workspace:^"
     "@automattic/calypso-eslint-config": "workspace:^"
     "@automattic/calypso-typescript-config": "workspace:^"
-    "@babel/runtime": "npm:^8.1.8"
+    "@typescript/native": "npm:typescript@^7.1.2"
     debug: "npm:^4.4.3"
     npm-run-all2: "npm:^9.1.0"
-    postcss: "npm:^8.5.35"
     qs: "npm:^6.17.2"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     webpack: "npm:^5.113.0"
     webpack-cli: "npm:^7.3.3"
     wpcom-proxy-request: "workspace:^"

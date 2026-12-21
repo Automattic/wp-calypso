@@ -1,25 +1,3 @@
-// `commonjs` (or `cjs`) to compile ECMAScript modules to CommonJS; `false` (the default) to keep them.
-function modulesOption( opts ) {
-	let modules = false;
-	if ( opts && opts.modules !== undefined ) {
-		modules = opts.modules;
-	} else if ( typeof process.env.MODULES !== 'undefined' ) {
-		modules = process.env.MODULES === 'esm' ? false : process.env.MODULES;
-	}
-
-	if ( modules === 'cjs' ) {
-		return 'commonjs';
-	}
-	if ( modules !== false && modules !== 'commonjs' ) {
-		throw new Error(
-			`@automattic/calypso-babel-config: unsupported \`modules\` value ${ JSON.stringify(
-				modules
-			) }. Use \`false\` or \`'commonjs'\`.`
-		);
-	}
-	return modules;
-}
-
 module.exports = ( api, opts ) => ( {
 	presets: [
 		// Listed first so it runs last, after TypeScript, where `@babel/preset-env` used to run.
@@ -29,14 +7,6 @@ module.exports = ( api, opts ) => ( {
 				require.resolve( '@babel/plugin-transform-explicit-resource-management' ),
 				require.resolve( '@babel/plugin-transform-regexp-modifiers' ),
 				require.resolve( '@babel/plugin-transform-duplicate-named-capturing-groups-regex' ),
-				...( modulesOption( opts ) === 'commonjs'
-					? [
-							require.resolve( '@babel/plugin-transform-modules-commonjs' ),
-							// `import()` becomes `require()`, and `export * as ns` needs compiling first.
-							require.resolve( '@babel/plugin-transform-dynamic-import' ),
-							require.resolve( '@babel/plugin-transform-export-namespace-from' ),
-						]
-					: [] ),
 			],
 		},
 		[
