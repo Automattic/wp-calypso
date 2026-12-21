@@ -1,7 +1,6 @@
 import { productsQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import {
-	__experimentalHeading as Heading,
 	__experimentalHStack as HStack,
 	__experimentalText as Text,
 	__experimentalVStack as VStack,
@@ -11,7 +10,7 @@ import {
 import { useReducedMotion, useResizeObserver, useViewportMatch } from '@wordpress/compose';
 import { useDispatch } from '@wordpress/data';
 import { createInterpolateElement } from '@wordpress/element';
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 import { share } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
 import { useEffect, useState } from 'react';
@@ -19,7 +18,6 @@ import { getConnectAgents } from '../../../account/mcp/utils/connect-agents';
 import { useAnalytics } from '../../../app/analytics';
 import { useLocale } from '../../../app/locale';
 import { Callout } from '../../../components/callout';
-import { Card } from '../../../components/card';
 import ClipboardInputControl from '../../../components/clipboard-input-control';
 import Grid from '../../../components/grid';
 import UpsellCTAButton from '../../../components/upsell-cta-button';
@@ -36,6 +34,7 @@ import './style.scss';
 
 const PREVIEW_WIDTH = 1200;
 const PREVIEW_HEIGHT = 750;
+const DAY_IN_MS = 24 * 60 * 60 * 1000;
 
 type PreviewClickAction = 'view_site' | 'copy_share_link' | 'find_domain';
 
@@ -43,16 +42,16 @@ type PreviewClickAction = 'view_site' | 'copy_share_link' | 'find_domain';
 function ShareDropdown( { shareUrl, onCopy }: { shareUrl: string; onCopy: () => void } ) {
 	return (
 		<Dropdown
-			popoverProps={ { placement: 'bottom-end' } }
+			popoverProps={ { placement: 'bottom-start' } }
 			renderToggle={ ( { isOpen, onToggle } ) => (
 				<Button
-					className="preview-site-overview__window-share"
-					size="small"
+					__next40pxDefaultSize
+					variant="tertiary"
 					icon={ share }
 					aria-expanded={ isOpen }
 					onClick={ onToggle }
 				>
-					{ __( 'Share' ) }
+					{ __( 'Share preview' ) }
 				</Button>
 			) }
 			renderContent={ () => (
@@ -74,59 +73,42 @@ function ShareDropdown( { shareUrl, onCopy }: { shareUrl: string; onCopy: () => 
 	);
 }
 
-/**
- * A picture of the preview site in a small window, scaled to fit, that opens the site when clicked,
- * under a line saying who can see it, with Share beside it.
- */
+/** A picture of the preview site, scaled to fit, that opens the site when clicked. */
 function PreviewSiteWindow( {
 	url,
 	viewUrl,
-	shareUrl,
 	onView,
-	onCopyShareLink,
 }: {
 	url: string;
 	viewUrl: string;
-	shareUrl?: string;
 	onView: () => void;
-	onCopyShareLink: () => void;
 } ) {
 	const [ resizeListener, { width } ] = useResizeObserver();
 	const scale = width ? width / PREVIEW_WIDTH : 0;
 
 	return (
-		<VStack spacing={ 2 }>
-			<HStack className="preview-site-overview__window-bar" spacing={ 2 }>
-				<Text className="preview-site-overview__window-notice">
-					{ shareUrl
-						? __( 'Only you and people with the share link can see this preview' )
-						: __( 'Only you can see this preview' ) }
-				</Text>
-				{ shareUrl && <ShareDropdown shareUrl={ shareUrl } onCopy={ onCopyShareLink } /> }
-			</HStack>
-			<div className="preview-site-overview__window">
-				<div className="preview-site-overview__window-viewport">
-					{ resizeListener }
-					{ !! scale && (
-						<SitePreview
-							url={ url }
-							scale={ scale }
-							width={ PREVIEW_WIDTH }
-							height={ PREVIEW_HEIGHT }
-						/>
-					) }
-					<a
-						className="preview-site-overview__window-link"
-						href={ viewUrl }
-						target="_blank"
-						rel="noopener noreferrer"
-						aria-hidden="true"
-						tabIndex={ -1 }
-						onClick={ onView }
+		<div className="preview-site-overview__window">
+			<div className="preview-site-overview__window-viewport">
+				{ resizeListener }
+				{ !! scale && (
+					<SitePreview
+						url={ url }
+						scale={ scale }
+						width={ PREVIEW_WIDTH }
+						height={ PREVIEW_HEIGHT }
 					/>
-				</div>
+				) }
+				<a
+					className="preview-site-overview__window-link"
+					href={ viewUrl }
+					target="_blank"
+					rel="noopener noreferrer"
+					aria-hidden="true"
+					tabIndex={ -1 }
+					onClick={ onView }
+				/>
 			</div>
-		</VStack>
+		</div>
 	);
 }
 
@@ -148,20 +130,20 @@ function PreviewDomainCard( {
 
 	return (
 		<Callout
-			title={ __( 'Your domain is free for a year' ) }
+			title={ __( 'The perfect domain awaits' ) }
 			titleAs="h2"
 			description={
 				<Text variant="muted">
 					{ __( 'Get a domain of your own, free for the first year with any annual plan.' ) }{ ' ' }
 					{ /* Always mounted, so the text around it never changes shape when the price loads. */ }
-					<strong className="preview-site-overview__saving">
+					<span>
 						{ dotComCost &&
 							sprintf(
 								/* translators: %s: what a .com domain costs for a year, e.g. "$13" */
 								__( 'You save %s.' ),
 								dotComCost
 							) }
-					</strong>
+					</span>
 				</Text>
 			}
 			image={
@@ -206,14 +188,14 @@ function AiChatExample( { siteName }: { siteName: string } ) {
 
 	return (
 		<div className="preview-site-overview__chat" aria-hidden="true">
-			<p className="preview-site-overview__bubble is-user">
+			<p className="preview-site-overview__bubble">
 				{ __( 'Add an About page that tells my story, and link it in the menu.' ) }
 			</p>
 			<div className="preview-site-overview__reply">
 				<span className="preview-site-overview__avatar" key={ agent.key }>
 					<img src={ agent.logo } alt="" />
 				</span>
-				<p className="preview-site-overview__bubble">
+				<p className="preview-site-overview__reply-text">
 					{ createInterpolateElement(
 						__( 'Done. <site /> has a new About page, and it’s in your menu.' ),
 						{ site: <strong>{ siteName }</strong> }
@@ -240,6 +222,7 @@ export default function PreviewSiteOverview( {
 	const isSmallViewport = useViewportMatch( 'medium', '<' );
 	const isSingleColumn = useViewportMatch( 'large', '<' );
 	const viewUrl = shareUrl ?? withJetpackSso( site.URL );
+	const daysLeft = Math.max( 1, Math.ceil( ( expiresAt.getTime() - Date.now() ) / DAY_IN_MS ) );
 
 	const recordClick = ( action: PreviewClickAction ) =>
 		recordTracksEvent( 'calypso_dashboard_site_overview_preview_click', {
@@ -264,26 +247,38 @@ export default function PreviewSiteOverview( {
 
 	return (
 		<VStack alignment="stretch" spacing={ isSmallViewport ? 4 : 6 }>
-			<Card className="preview-site-overview">
-				<Grid columns={ isSingleColumn ? 1 : 2 } align="stretch">
-					<VStack
-						className="preview-site-overview__launch"
-						alignment="flex-start"
-						justify="center"
-						spacing={ 6 }
-					>
-						<VStack alignment="flex-start" spacing={ 3 }>
-							<Heading level={ 2 } size={ 28 } weight={ 500 } lineHeight="36px">
-								{ __( 'Your site is ready to launch' ) }
-							</Heading>
-							<Text as="p" size={ 15 } lineHeight="24px">
-								{ sprintf(
-									/* translators: %s: the date the preview site expires, e.g. "January 16, 2027" */
-									__( 'Choose a plan by %s to publish your site to the web.' ),
-									formatDate( expiresAt, locale, { dateStyle: 'long' } )
+			<div className="preview-site-overview">
+				<Callout
+					title={ __( 'Your site is ready to launch' ) }
+					titleAs="h2"
+					description={
+						<Text variant="muted">
+							<span>
+								{ shareUrl
+									? __(
+											'This is a private preview: only you and people with the share link can see it.'
+										)
+									: __( 'This is a private preview: only you can see it for now.' ) }
+							</span>
+							<br />
+							<span>
+								{ createInterpolateElement(
+									sprintf(
+										/* translators: 1: days left before the preview site is deleted, 2: the date it is deleted, e.g. "January 16, 2027". Keep <date></date> around the date. */
+										_n(
+											'You have %1$d day, until <date>%2$s</date>, to pick a plan before it’s deleted.',
+											'You have %1$d days, until <date>%2$s</date>, to pick a plan before it’s deleted.',
+											daysLeft
+										),
+										daysLeft,
+										formatDate( expiresAt, locale, { dateStyle: 'long' } )
+									),
+									{ date: <strong /> }
 								) }
-							</Text>
-						</VStack>
+							</span>
+						</Text>
+					}
+					actions={
 						<HStack justify="flex-start" wrap expanded={ false }>
 							<UpsellCTAButton
 								__next40pxDefaultSize
@@ -298,34 +293,23 @@ export default function PreviewSiteOverview( {
 							>
 								{ __( 'Pick a plan & launch' ) }
 							</UpsellCTAButton>
-							<Button
-								__next40pxDefaultSize
-								variant="tertiary"
-								href={ viewUrl }
-								target="_blank"
-								rel="noopener noreferrer"
-								onClick={ () => recordClick( 'view_site' ) }
-							>
-								{ __( 'View site' ) }
-							</Button>
-							{ isSmallViewport && shareUrl && (
-								<ShareDropdown shareUrl={ shareUrl } onCopy={ onCopyShareLink } />
-							) }
+							{ shareUrl && <ShareDropdown shareUrl={ shareUrl } onCopy={ onCopyShareLink } /> }
 						</HStack>
-					</VStack>
-					{ ! isSmallViewport && (
-						<VStack className="preview-site-overview__media" spacing={ 3 }>
-							<PreviewSiteWindow
-								url={ shareUrl ?? site.URL }
-								viewUrl={ viewUrl }
-								shareUrl={ shareUrl }
-								onView={ () => recordClick( 'view_site' ) }
-								onCopyShareLink={ onCopyShareLink }
-							/>
-						</VStack>
-					) }
-				</Grid>
-			</Card>
+					}
+					image={
+						! isSmallViewport && (
+							<VStack className="preview-site-overview__media" justify="center">
+								<PreviewSiteWindow
+									url={ shareUrl ?? site.URL }
+									viewUrl={ viewUrl }
+									onView={ () => recordClick( 'view_site' ) }
+								/>
+							</VStack>
+						)
+					}
+					imageVariant="full-bleed"
+				/>
+			</div>
 			<Grid
 				className="preview-site-overview__cards"
 				columns={ isSingleColumn ? 1 : 2 }
