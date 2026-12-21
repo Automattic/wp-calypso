@@ -1,0 +1,78 @@
+// One entry per change: the editor's "Updated" check, the summary, then its links on a muted row.
+.agents-manager-saved-changes {
+	display: flex;
+	flex-direction: column;
+	gap: 0.625rem;
+	color: var( --color-foreground );
+	font-size: 14px;
+	line-height: 1.5;
+}
+
+// `.agenttic` outranks Agenttic's list and list item spacing.
+.agenttic .agents-manager-saved-changes__list {
+	display: flex;
+	flex-direction: column;
+	gap: 0.625rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.agenttic .agents-manager-saved-changes__item {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.625rem;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+}
+
+.agents-manager-saved-changes__icon {
+	flex-shrink: 0;
+	width: 20px;
+	height: 20px;
+	padding: 1px;
+	border-radius: 50%;
+	background-color: #3858e8;
+	fill: var( --color-white, #fff );
+}
+
+.agents-manager-saved-changes__text {
+	display: flex;
+	flex-direction: column;
+	gap: 0.125rem;
+	min-width: 0;
+}
+
+.agents-manager-saved-changes__summary {
+	overflow-wrap: anywhere;
+}
+
+// Each change's links share one row under its summary, so they wrap together.
+.agents-manager-saved-changes__links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 0.875rem;
+	font-size: 13px;
+
+	&:empty {
+		display: none;
+	}
+}
+
+// `.agenttic` outranks Agenttic's link styles.
+.agenttic .agents-manager-saved-changes__link {
+	color: var( --color-muted-foreground );
+	text-decoration: underline;
+	text-underline-offset: 2px;
+
+	&:hover,
+	&:focus-visible {
+		color: var( --color-foreground );
+	}
+}
+
+// The reload line sits under the entries, past the check.
+.agents-manager-saved-changes .agents-manager-stale-screen-reload {
+	padding-inline-start: calc( 20px + 0.625rem );
+}

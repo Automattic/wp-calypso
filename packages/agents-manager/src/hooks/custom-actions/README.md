@@ -121,7 +121,7 @@ window.addEventListener( 'agents-manager-ability-completed', ( event ) => {
 
 Defined in `utils/agent-activity-events.ts`.
 
-`agents-manager-site-changed` is how a wp-admin screen catches up: server tools write without passing through the browser, and one tool ID covers a facade's reads and its writes, so only wpcom knows a call wrote. It puts a card that lists the changes under the turn's reply, as an interactive UI surface whose ID starts with `site-changes-`, and `utils/site-changes-broadcast.ts` announces it. On wp-admin screens outside the editors, `utils/wp-admin-stale-screen.ts` then reloads the screen once the turn has ended. When the user has typed since it loaded, the chat offers the reload under that card instead (`components/stale-screen-reload`), as a reload would discard their input.
+`agents-manager-site-changed` is how a wp-admin screen catches up: server tools write without passing through the browser, and one tool ID covers a facade's reads and its writes, so only wpcom knows a call wrote. It puts a card that lists the changes under the turn's reply, as an interactive UI surface whose ID starts with `site-changes-` and whose component is `AgentsManagerSavedChanges` (`components/saved-changes`), and `utils/site-changes-broadcast.ts` announces it. On wp-admin screens outside the editors, `utils/wp-admin-stale-screen.ts` then reloads the screen once the turn has ended. When the user has typed since it loaded, the card offers the reload instead (`components/stale-screen-reload`), as a reload would discard their input.
 
 ## Initial values
 

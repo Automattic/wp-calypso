@@ -21,19 +21,18 @@ export function StaleScreenReload( { surfaceId }: Props ) {
 		return null;
 	}
 
+	const { hasUnsavedEdits, reload } = pendingReload;
+
 	return (
-		<div className="agents-manager-stale-screen-reload" role="status">
-			<p className="agents-manager-stale-screen-reload__text">
-				{ pendingReload.hasUnsavedEdits
-					? __(
-							'This screen has unsaved changes and doesn’t show this yet. Reloading discards them.',
-							__i18n_text_domain__
-						)
-					: __( 'This screen doesn’t show this yet.', __i18n_text_domain__ ) }
-			</p>
-			<Button variant="secondary" size="compact" onClick={ pendingReload.reload }>
-				{ __( 'Reload', __i18n_text_domain__ ) }
+		<p className="agents-manager-stale-screen-reload" role="status">
+			{ hasUnsavedEdits
+				? __( 'This page has unsaved edits.', __i18n_text_domain__ )
+				: __( 'This page is out of date.', __i18n_text_domain__ ) }{ ' ' }
+			<Button variant="link" onClick={ reload }>
+				{ hasUnsavedEdits
+					? __( 'Reload anyway', __i18n_text_domain__ )
+					: __( 'Reload', __i18n_text_domain__ ) }
 			</Button>
-		</div>
+		</p>
 	);
 }

@@ -58,11 +58,11 @@ describe( 'StaleScreenReload', () => {
 		render( <StaleScreenReload surfaceId="site-changes-1" /> );
 		const reload = changeSiteAfterTypingIn( '#blogname' );
 
-		expect( screen.getByRole( 'status' ) ).toHaveTextContent( 'Reloading discards them.' );
+		expect( screen.getByRole( 'status' ) ).toHaveTextContent( 'This page has unsaved edits.' );
 
 		await userEvent
 			.setup( { advanceTimers: vi.advanceTimersByTime } )
-			.click( screen.getByRole( 'button', { name: 'Reload' } ) );
+			.click( screen.getByRole( 'button', { name: 'Reload anyway' } ) );
 		expect( reload ).toHaveBeenCalledTimes( 1 );
 	} );
 
@@ -70,10 +70,8 @@ describe( 'StaleScreenReload', () => {
 		render( <StaleScreenReload surfaceId="site-changes-1" /> );
 		changeSiteAfterTypingIn( '#chat-input' );
 
-		expect( screen.getByRole( 'status' ) ).toHaveTextContent(
-			'This screen doesn’t show this yet.'
-		);
-		expect( screen.getByRole( 'status' ) ).not.toHaveTextContent( 'discards' );
+		expect( screen.getByRole( 'status' ) ).toHaveTextContent( 'This page is out of date.' );
+		expect( screen.getByRole( 'button', { name: 'Reload' } ) ).toBeVisible();
 	} );
 
 	it( 'shows nothing under another card', () => {
