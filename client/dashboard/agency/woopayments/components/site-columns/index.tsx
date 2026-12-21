@@ -1,10 +1,15 @@
 import { localizeUrl } from '@automattic/i18n-utils';
 import { formatCurrency } from '@automattic/number-formatters';
-import { __experimentalText as Text, Button, Popover } from '@wordpress/components';
+import {
+	__experimentalDropdownContentWrapper as DropdownContentWrapper,
+	__experimentalText as Text,
+	Button,
+	Dropdown,
+} from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { info } from '@wordpress/icons';
 import { Badge, Stack } from '@wordpress/ui';
-import { memo, useState, ComponentProps } from 'react';
+import { memo, ComponentProps } from 'react';
 import { urlToSlug } from '../../../../utils/url';
 import type { RecordTracksEvent } from '../../types';
 import type { WooPaymentsData } from '@automattic/api-core';
@@ -149,9 +154,6 @@ export const CommissionEligibilityColumn = ( {
 	siteId: number;
 	woopaymentsData?: WooPaymentsData;
 } ) => {
-	const [ showPopover, setShowPopover ] = useState( false );
-	const [ infoIconAnchor, setInfoIconAnchor ] = useState< HTMLButtonElement | null >( null );
-
 	// Don't show eligibility status if WooPayments is not active.
 	if ( state !== 'active' ) {
 		return <EmptyValueIndicator />;
@@ -199,28 +201,24 @@ export const CommissionEligibilityColumn = ( {
 		<Stack gap="sm" align="center" justify="flex-start">
 			<Badge intent={ statusProps.statusType }>{ statusProps.statusText }</Badge>
 			{ statusProps.showInfoIcon && (
-				<>
-					<Button
-						ref={ setInfoIconAnchor }
-						size="small"
-						icon={ info }
-						iconSize={ 16 }
-						__next40pxDefaultSize
-						aria-label={ __( 'More information about commission eligibility' ) }
-						onClick={ () => setShowPopover( ( visible ) => ! visible ) }
-					/>
-					{ showPopover && (
-						<Popover
-							anchor={ infoIconAnchor }
-							placement="bottom"
-							offset={ 12 }
-							focusOnMount
-							onFocusOutside={ () => setShowPopover( false ) }
-						>
-							{ popoverContent }
-						</Popover>
+				<Dropdown
+					focusOnMount
+					popoverProps={ { placement: 'bottom', offset: 12 } }
+					renderToggle={ ( { isOpen, onToggle } ) => (
+						<Button
+							size="small"
+							icon={ info }
+							iconSize={ 16 }
+							__next40pxDefaultSize
+							aria-label={ __( 'More information about commission eligibility' ) }
+							aria-expanded={ isOpen }
+							onClick={ onToggle }
+						/>
 					) }
-				</>
+					renderContent={ () => (
+						<DropdownContentWrapper paddingSize="none">{ popoverContent }</DropdownContentWrapper>
+					) }
+				/>
 			) }
 		</Stack>
 	);
