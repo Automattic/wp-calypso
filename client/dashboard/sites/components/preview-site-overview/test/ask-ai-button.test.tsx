@@ -13,7 +13,9 @@ const siteUrl = 'https://preview-site.wordpress.com';
 
 async function chooseTool( user: ReturnType< typeof userEvent.setup >, name: RegExp ) {
 	await user.click( screen.getByRole( 'button', { name: 'Ask AI' } ) );
-	await user.click( await screen.findByRole( 'menuitem', { name } ) );
+	const item = await screen.findByRole( 'menuitem', { name } );
+	await user.click( item );
+	return item;
 }
 
 const getNotices = () =>
@@ -24,13 +26,12 @@ const getNotices = () =>
 describe( '<AskAiButton>', () => {
 	test( 'starts a chat about the site in the chosen tool', async () => {
 		const user = userEvent.setup();
-		const open = vi.spyOn( window, 'open' ).mockReturnValue( null );
 		const onChoose = vi.fn();
 		render( <AskAiButton siteUrl={ siteUrl } onChoose={ onChoose } /> );
 
-		await chooseTool( user, /^ChatGPT/ );
+		const item = await chooseTool( user, /^ChatGPT/ );
 
-		const url = new URL( open.mock.calls[ 0 ][ 0 ] as string );
+		const url = new URL( item.getAttribute( 'href' ) ?? '' );
 		expect( url.origin ).toBe( 'https://chatgpt.com' );
 		expect( url.searchParams.get( 'q' ) ).toContain( siteUrl );
 		expect( onChoose ).toHaveBeenCalledWith( 'chatgpt' );

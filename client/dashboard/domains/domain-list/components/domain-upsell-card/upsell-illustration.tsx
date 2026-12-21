@@ -25,7 +25,7 @@ export const DomainUpsellIllustraction = ( {
 		preserveAspectRatio="xMinYMin slice"
 	>
 		{ title && <title>{ title }</title> }
-		{ /* The ground and its dots continue above the viewBox, for a card taller than the drawing. */ }
+		{ /* The ground continues above the viewBox, for callers that set overflow: visible to fill a taller area. */ }
 		<G clipPath="url(#clip0_8083_30798)">
 			<Rect
 				y="-192"

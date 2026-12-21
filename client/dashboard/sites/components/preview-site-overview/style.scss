@@ -116,7 +116,7 @@
 		overflow: hidden;
 		container-type: inline-size;
 
-		// As tall as the AI picture, unless that would cut off the address. The dots fill the rest.
+		// The width limit keeps the address from being cut off. The dots fill the space above.
 		> svg {
 			inset-block-end: 0;
 			/* stylelint-disable-next-line unit-allowed-list -- sized to the picture's area, its query container */
@@ -140,7 +140,6 @@
 	}
 }
 
-// The homepage's MCP picture: a stack of photos, one selected, between a request and its result.
 .preview-site-overview__ai {
 	display: flex;
 	align-items: center;
@@ -151,7 +150,6 @@
 	container-type: size;
 }
 
-// A square with room around it.
 .preview-site-overview__ai-scene {
 	position: relative;
 	flex: none;
@@ -187,6 +185,7 @@
 	inset-block: 9% 4px;
 	inset-inline-end: 4%;
 	box-sizing: border-box;
+	// The photo's own shape.
 	aspect-ratio: 260 / 339;
 	border: var( --wpds-border-width-xs ) solid var( --wpds-color-stroke-interactive-brand );
 
@@ -254,7 +253,6 @@
 	}
 }
 
-// The support pages' "Choose your AI tool" menu.
 .preview-site-overview__ask-ai {
 	// The popover fits its content, so a percentage would be no limit.
 	width: min( 580px, calc( 100vw - #{2 * $grid-unit-20} ) );
@@ -267,20 +265,22 @@
 
 .preview-site-overview__ask-ai-menu {
 	display: grid;
-	grid-template-columns: 1fr;
+	grid-template-columns: minmax( 0, 1fr );
 	gap: var( --wpds-dimension-gap-xs ) var( --wpds-dimension-gap-sm );
 
 	@include break-small {
-		grid-template-columns: 1fr 1fr;
+		grid-template-columns: repeat( 2, minmax( 0, 1fr ) );
 	}
 
 	.components-menu-item__button.components-button {
-		height: 56px;
+		height: auto;
+		min-height: 56px;
 		padding: var( --wpds-dimension-padding-sm ) var( --wpds-dimension-padding-md );
 	}
 
 	.components-menu-item__item {
 		gap: var( --wpds-dimension-gap-md );
+		white-space: normal;
 	}
 }
 

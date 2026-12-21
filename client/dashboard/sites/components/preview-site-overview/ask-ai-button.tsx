@@ -22,8 +22,7 @@ import {
 } from '../../../account/mcp/utils/connect-agents';
 import { dashboardLink } from '../../../utils/link';
 
-const logoOf = ( key: string ) =>
-	getConnectAgents().find( ( agent ) => agent.key === key )?.logo ?? '';
+const logoOf = ( key: string ) => getConnectAgents().find( ( agent ) => agent.key === key )?.logo;
 
 /** The tools pictured on the button. */
 const TOGGLE_LOGOS = [ 'chatgpt', 'claude', 'cursor' ];
@@ -43,7 +42,7 @@ type Tool = { key: string; name: string; description: string; logo?: string } & 
 
 /**
  * The message an AI tool starts with: work on this site through the WordPress.com connector,
- * after connecting it if it isn't yet. The same wording as the support pages' "Ask AI to do this".
+ * after connecting it if it isn't yet.
  */
 function getPrompt( siteUrl: string ) {
 	return sprintf(
@@ -56,7 +55,7 @@ function getPrompt( siteUrl: string ) {
 	);
 }
 
-/** The support pages' "Choose your AI tool" menu: the same tools, order and wording. */
+/** Modeled on the support pages' "Choose your AI tool" menu. */
 function getTools( prompt: string ): Tool[] {
 	return [
 		{
@@ -129,6 +128,7 @@ export default function AskAiButton( {
 	onChoose: ( tool: string ) => void;
 } ) {
 	const titleId = useId();
+	const introId = useId();
 	const { createErrorNotice, createSuccessNotice } = useDispatch( noticesStore );
 
 	const copyText = async ( { key, text }: { key: string; text: string } ) => {
@@ -153,9 +153,7 @@ export default function AskAiButton( {
 
 	const choose = ( tool: Tool ) => {
 		onChoose( tool.key );
-		if ( tool.href !== undefined ) {
-			window.open( tool.href, '_blank', 'noopener,noreferrer' );
-		} else {
+		if ( tool.text !== undefined ) {
 			copyText( tool );
 		}
 	};
@@ -187,7 +185,7 @@ export default function AskAiButton( {
 						<Text id={ titleId } weight={ 600 }>
 							{ __( 'Choose your AI tool' ) }
 						</Text>
-						<Text variant="muted">
+						<Text id={ introId } variant="muted">
 							{ __(
 								'We copy a short starter message. Your AI tool asks what you want to do, then does the steps for you.'
 							) }
@@ -198,10 +196,16 @@ export default function AskAiButton( {
 						role="menu"
 						orientation="both"
 						aria-labelledby={ titleId }
+						aria-describedby={ introId }
 					>
 						{ getTools( getPrompt( siteUrl ) ).map( ( tool ) => (
 							<MenuItem
 								key={ tool.key }
+								{ ...( tool.href !== undefined && {
+									href: tool.href,
+									target: '_blank',
+									rel: 'noopener noreferrer',
+								} ) }
 								onClick={ () => {
 									choose( tool );
 									onClose();
