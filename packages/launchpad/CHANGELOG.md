@@ -1,5 +1,9 @@
 # Changelog
 
+## trunk
+
+- Breaking: Require `@wordpress/i18n` ^7.4.1.
+
 ## 2.0.0
 
 - Breaking: Require `@automattic/i18n-utils` ^2.0.0, which no longer installs `@automattic/calypso-config`.
