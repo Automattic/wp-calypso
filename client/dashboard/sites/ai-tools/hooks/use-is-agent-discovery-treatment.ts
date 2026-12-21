@@ -1,8 +1,10 @@
 import { DotcomPlans } from '@automattic/api-core';
 import { isEnabled } from '@automattic/calypso-config';
+import { englishLocales } from '@automattic/i18n-utils';
 import { addQueryArgs } from '@wordpress/url';
 import { useExperiment } from 'calypso/lib/explat';
 import { useAppContext } from '../../../app/context';
+import { useLocale } from '../../../app/locale';
 import { isP2, isSimple } from '../../../utils/site-types';
 import type { Site } from '@automattic/api-core';
 
@@ -40,8 +42,10 @@ export function getAgentDiscoveryUpgradeRedirect( site: Site ): string {
 
 export function useIsAgentDiscoveryTreatment( site: Site ): boolean {
 	const { supports } = useAppContext();
+	const locale = useLocale();
 	const isEligible =
 		supports.agentDiscovery &&
+		englishLocales.includes( locale ) &&
 		site.plan?.product_slug === DotcomPlans.FREE_PLAN &&
 		isSimple( site ) &&
 		! isP2( site ) &&

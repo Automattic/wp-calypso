@@ -7,6 +7,7 @@ import { renderHook } from '@testing-library/react';
 import { vi } from 'vitest';
 import { useExperiment } from 'calypso/lib/explat';
 import { APP_CONTEXT_DEFAULT_CONFIG, AppProvider } from '../../../../app/context';
+import { useLocale } from '../../../../app/locale';
 import {
 	AGENT_DISCOVERY_EXPERIMENT,
 	AGENT_DISCOVERY_FORCE_TREATMENT_FLAG,
@@ -18,7 +19,12 @@ vi.mock( 'calypso/lib/explat', () => ( {
 	useExperiment: vi.fn(),
 } ) );
 
+vi.mock( '../../../../app/locale', () => ( {
+	useLocale: vi.fn(),
+} ) );
+
 const mockUseExperiment = vi.mocked( useExperiment );
+const mockUseLocale = vi.mocked( useLocale );
 
 const freeSimpleSite = {
 	ID: 123,
@@ -53,6 +59,7 @@ function renderTreatmentHook( site: Site, agentDiscovery = true ) {
 describe( 'useIsAgentDiscoveryTreatment', () => {
 	beforeEach( () => {
 		mockUseExperiment.mockReset();
+		mockUseLocale.mockReturnValue( 'en' );
 	} );
 
 	test.each( [
@@ -86,6 +93,22 @@ describe( 'useIsAgentDiscoveryTreatment', () => {
 			isEligible: false,
 		} );
 		expect( result.current ).toBe( false );
+	} );
+
+	test.each( [
+		[ true, 'en-gb' ],
+		[ false, 'de' ],
+	] )( 'sets eligibility to %s for the %s locale', ( isEligible, locale ) => {
+		mockUseLocale.mockReturnValue( locale );
+		mockUseExperiment.mockReturnValue( [
+			false,
+			createExperimentAssignment( 'wp_agent_promotion' ),
+		] );
+
+		const { result } = renderTreatmentHook( freeSimpleSite );
+
+		expect( mockUseExperiment ).toHaveBeenCalledWith( AGENT_DISCOVERY_EXPERIMENT, { isEligible } );
+		expect( result.current ).toBe( isEligible );
 	} );
 
 	test( 'keeps an eligible site out of the experiment in an app that does not run it', () => {
