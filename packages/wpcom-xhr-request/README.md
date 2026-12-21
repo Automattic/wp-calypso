@@ -116,5 +116,5 @@ mechanism.
 MIT – Copyright Automattic 2014
 
 [wpcom.js]: https://www.npmjs.com/package/wpcom
-[superagent]: https://visionmedia.github.io/superagent/
+[superagent]: https://forwardemail.github.io/superagent/
 [node-wpcom-oauth]: https://github.com/Automattic/node-wpcom-oauth

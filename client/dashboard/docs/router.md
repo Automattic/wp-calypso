@@ -2,7 +2,7 @@
 
 ## Overview
 
-The dashboard uses the [@tanstack/react-router](https://tanstack.router.dev/) library for routing. This is a modern, type-safe routing solution that provides a declarative API for defining routes, with support for features like nested routes, loaders, and more.
+The dashboard uses the [@tanstack/react-router](https://tanstack.com/router/latest) library for routing. This is a modern, type-safe routing solution that provides a declarative API for defining routes, with support for features like nested routes, loaders, and more.
 
 ## Architecture
 
