@@ -8,11 +8,11 @@ import { lock, published } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
 import { launch } from '../../../../components/icons';
 import OverviewCard from '../../../../components/overview-card';
+import { useSiteIsPreview } from '../../../../hooks/use-site-is-preview';
 import { wpcomLink } from '../../../../utils/link';
 import { getSiteVisibilityURL } from '../../../../utils/site-url';
 import JetpackConnectionWarningCard from '../../../components/jetpack-connection-warning-card';
 import { useAiLaunchpad } from '../../../hooks/use-ai-launchpad';
-import { useSiteIsPreview } from '../../../hooks/use-site-is-preview';
 import type { Site } from '@automattic/api-core';
 import type { MouseEvent } from 'react';
 

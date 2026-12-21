@@ -3,7 +3,6 @@ import { loadScript } from '@automattic/load-script';
 import { Button } from '@wordpress/components';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { cloneElement, Component, Fragment } from 'react';
 import { connect } from 'react-redux';
 import wpcomRequest from 'wpcom-proxy-request';
@@ -21,17 +20,6 @@ import './style.scss';
 const noop = () => {};
 
 export class GoogleSocialButton extends Component {
-	static propTypes = {
-		isFormDisabled: PropTypes.bool,
-		onClick: PropTypes.func,
-		recordTracksEvent: PropTypes.func.isRequired,
-		redirectUri: PropTypes.string,
-		responseHandler: PropTypes.func.isRequired,
-		isLogin: PropTypes.bool,
-		translate: PropTypes.func.isRequired,
-		uxMode: PropTypes.string,
-	};
-
 	static defaultProps = {
 		onClick: noop,
 	};
@@ -45,7 +33,7 @@ export class GoogleSocialButton extends Component {
 	componentDidMount() {
 		if (
 			this.props.authCodeFromRedirect &&
-			[ 'github', 'paypal', 'claude' ].indexOf( this.props.serviceFromRedirect ) === -1
+			[ 'github', 'paypal', 'claude', 'chatgpt' ].indexOf( this.props.serviceFromRedirect ) === -1
 		) {
 			this.handleAuthorizationCode( {
 				auth_code: this.props.authCodeFromRedirect,

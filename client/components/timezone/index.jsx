@@ -1,5 +1,4 @@
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import QueryTimezones from 'calypso/components/data/query-timezones';
@@ -70,13 +69,6 @@ class Timezone extends Component {
 Timezone.defaultProps = {
 	onSelect: noop,
 	includeManualOffsets: true,
-};
-
-Timezone.propTypes = {
-	selectedZone: PropTypes.string,
-	onSelect: PropTypes.func,
-	includeManualOffsets: PropTypes.bool,
-	id: PropTypes.string,
 };
 
 export default connect( ( state ) => ( {

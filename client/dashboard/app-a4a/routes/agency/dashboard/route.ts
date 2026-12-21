@@ -4,13 +4,13 @@ import { __ } from '@wordpress/i18n';
 import {
 	canOpenAgencyDashboardPage,
 	canSwitchAgencyDashboard,
-} from '../../../../agency/lib/dashboard-opt-in';
+} from '../../../../agency/dashboard-opt-in/utils';
 import { redirectAsNotAllowed } from '../../../../app/router/redirect';
 import { agencyRoute } from '../../route';
 
 // `/agency/dashboard` – which dashboard the agency uses; only the owner can change it. Agencies
 // that can't switch see only the feedback form here.
-export const agencyDashboardOptInRoute = createRoute( {
+export const agencyDashboardRoute = createRoute( {
 	head: ( { loaderData }: { loaderData?: { canSwitch: boolean } } ) => ( {
 		meta: [
 			{ title: loaderData?.canSwitch === false ? __( 'Feedback' ) : __( 'Classic dashboard' ) },
@@ -33,7 +33,7 @@ export const agencyDashboardOptInRoute = createRoute( {
 	} ),
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'agency-dashboard-opt-in' )( {
+		createLazyRoute( 'agency-dashboard' )( {
 			component: d.default,
 		} )
 	)

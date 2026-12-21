@@ -317,7 +317,7 @@ describe( '/sites/$siteSlug for a Free Atomic site migrated from WordPress', () 
 		finishLookup();
 
 		expect( await screen.findByRole( 'heading', { name: 'Test Site' } ) ).toBeVisible();
-		expect( screen.getByText( 'Your site preview is ready, only you can see it.' ) ).toBeVisible();
+		expect( screen.getByText( 'Copy complete' ) ).toBeVisible();
 	} );
 
 	test( 'renders when the preview lookup fails', async () => {

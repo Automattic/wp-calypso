@@ -49,6 +49,11 @@ export const STEPS = {
 		asyncComponent: () => import( './steps-repository/education-site-picker' ),
 	},
 
+	EDUCATION_EXTEND_PLAN: {
+		slug: 'education-extend-plan',
+		asyncComponent: () => import( './steps-repository/education-extend-plan' ),
+	},
+
 	STUDENT_PLAN_ELIGIBILITY: {
 		slug: 'student-plan-eligibility',
 		asyncComponent: () => import( './steps-repository/student-plan-eligibility' ),
@@ -284,6 +289,14 @@ export const STEPS = {
 			),
 	},
 
+	WORDPRESS_MIGRATION: {
+		slug: 'wordpress-migration',
+		asyncComponent: () =>
+			import(
+				/* webpackChunkName: 'async-step-wordpress-migration' */ './steps-repository/wordpress-migration'
+			),
+	},
+
 	PICK_SITE: {
 		slug: 'sitePicker',
 		asyncComponent: () => import( './steps-repository/site-picker' ),
@@ -297,6 +310,14 @@ export const STEPS = {
 	WOW_FUNNEL_HANDOFF: {
 		slug: 'wow-funnel-handoff',
 		asyncComponent: () => import( './steps-repository/wow-funnel-handoff' ),
+	},
+
+	TRY_THEME_BUILD: {
+		slug: 'building',
+		asyncComponent: () =>
+			import(
+				/* webpackChunkName: 'async-step-try-theme-build' */ './steps-repository/try-theme-build'
+			),
 	},
 
 	WOW_FUNNEL_PENDING: {

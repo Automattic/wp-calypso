@@ -2,27 +2,11 @@ import { Gridicon, ExternalLink } from '@automattic/components';
 import { omit } from '@automattic/js-utils';
 import { Icon } from '@wordpress/components';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 
 const noop = () => {};
 
 export default class PopoverMenuItem extends Component {
-	static propTypes = {
-		href: PropTypes.string,
-		disabled: PropTypes.bool,
-		className: PropTypes.string,
-		isSelected: PropTypes.bool,
-		icon: PropTypes.oneOfType( [ PropTypes.object, PropTypes.string, PropTypes.element ] ),
-		useWordPressIcon: PropTypes.bool,
-		iconSize: PropTypes.number,
-		focusOnHover: PropTypes.bool,
-		onClick: PropTypes.func,
-		onMouseOver: PropTypes.func,
-		isExternalLink: PropTypes.bool,
-		itemComponent: PropTypes.elementType,
-	};
-
 	static defaultProps = {
 		isSelected: false,
 		focusOnHover: true,

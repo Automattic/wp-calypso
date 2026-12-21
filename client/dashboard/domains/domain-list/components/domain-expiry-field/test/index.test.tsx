@@ -6,7 +6,7 @@ import { screen } from '@testing-library/react';
 import nock from 'nock';
 import { DomainExpiryField } from '..';
 import { render } from '../../../../../test-utils';
-import type { DomainSummary } from '@automattic/api-core';
+import type { DomainSummary, Site } from '@automattic/api-core';
 
 const getMockedDomain = ( customProps: Partial< DomainSummary > = {} ): DomainSummary =>
 	( {
@@ -28,6 +28,69 @@ describe( '<DomainExpiryField>', () => {
 			.get( '/rest/v1.2/upgrades' )
 			.query( true )
 			.reply( 200, [] );
+	} );
+
+	describe( 'default address', () => {
+		const domain = getMockedDomain( {
+			expiry: null,
+			subtype: { id: DomainSubtype.DEFAULT_ADDRESS, label: 'Included site address' },
+		} );
+		const atomicFreeSite = { ID: 123, is_wpcom_atomic: true, plan: { is_free: true } } as Site;
+
+		test( 'shows the expiry date for a preview site', async () => {
+			nock( 'https://public-api.wordpress.com' )
+				.get( '/wpcom/v2/wow-funnel/pending' )
+				.query( true )
+				.reply( 200, {
+					pending: false,
+					preview_sites: [
+						{ blog_id: atomicFreeSite.ID, expires_at: Date.UTC( 2027, 0, 13, 12 ) / 1000 },
+					],
+				} );
+
+			render(
+				<DomainExpiryField
+					inOverview={ false }
+					domain={ domain }
+					site={ atomicFreeSite }
+					value=""
+				/>
+			);
+
+			expect( screen.queryByText( 'Free forever' ) ).not.toBeInTheDocument();
+			expect( await screen.findByText( 'Expires on January 13, 2027' ) ).toBeVisible();
+			expect( screen.queryByText( 'Free forever' ) ).not.toBeInTheDocument();
+		} );
+
+		test( 'shows "Free forever" immediately for a non-Atomic Free site', () => {
+			const site = { ...atomicFreeSite, is_wpcom_atomic: false };
+
+			render( <DomainExpiryField inOverview={ false } domain={ domain } site={ site } value="" /> );
+
+			expect( screen.getByText( 'Free forever' ) ).toBeVisible();
+		} );
+
+		test( 'shows "Free forever" for an Atomic Free site that is not a preview', async () => {
+			const pendingRequest = nock( 'https://public-api.wordpress.com' )
+				.get( '/wpcom/v2/wow-funnel/pending' )
+				.query( true )
+				.reply( 200, {
+					pending: false,
+					preview_sites: [ { blog_id: 456, expires_at: Date.UTC( 2027, 0, 13, 12 ) / 1000 } ],
+				} );
+
+			render(
+				<DomainExpiryField
+					inOverview={ false }
+					domain={ domain }
+					site={ atomicFreeSite }
+					value=""
+				/>
+			);
+
+			expect( await screen.findByText( 'Free forever' ) ).toBeVisible();
+			expect( pendingRequest.isDone() ).toBe( true );
+		} );
 	} );
 
 	test( 'offers "Turn on auto-renew" for an active domain with auto-renew off', () => {

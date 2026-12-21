@@ -53,25 +53,25 @@
 		"@automattic/calypso-config": "workspace:^",
 		"@automattic/components": "workspace:^",
 		"@automattic/i18n-utils": "workspace:^",
-		"@automattic/number-formatters": "^1.4.1",
+		"@automattic/number-formatters": "^1.4.2",
 		"@automattic/shopping-cart": "workspace:^",
 		"@automattic/urls": "workspace:^",
 		"i18n-calypso": "workspace:^",
-		"tslib": "^2.8.1"
+		"tslib": "^2.9.1"
 	},
 	"peerDependencies": {
-		"@wordpress/data": "^11.3.0",
+		"@wordpress/data": "^11.4.1",
 		"react": "^18.3.1 || ^19.0.0"
 	},
 	"devDependencies": {
 		"@automattic/calypso-typescript-config": "workspace:^",
-		"@types/react": "^19.3.3",
-		"@typescript/native": "npm:typescript@^7.0.2",
+		"@types/react": "^19.3.4",
+		"@typescript/native": "npm:typescript@^7.1.2",
 		"@wordpress/data": "catalog:",
 		"react": "^18.3.1",
 		"react-dom": "^18.3.1",
 		"typescript": "npm:@typescript/typescript6@^6.0.2",
-		"vite": "^8.3.8",
+		"vite": "^8.4.4",
 		"vitest": "^5.1.2"
 	}
 }

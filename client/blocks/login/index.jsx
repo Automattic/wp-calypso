@@ -4,7 +4,6 @@ import { isEmpty } from '@automattic/js-utils';
 import clsx from 'clsx';
 import emailValidator from 'email-validator';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component, Fragment } from 'react';
 import { connect } from 'react-redux';
 import AsyncLoad from 'calypso/components/async-load';
@@ -91,48 +90,6 @@ const loadTwoFactorContent = () =>
 	);
 
 class Login extends Component {
-	static propTypes = {
-		disableAutoFocus: PropTypes.bool,
-		isLinking: PropTypes.bool,
-		isFocusedSocialLinking: PropTypes.bool,
-		isJetpack: PropTypes.bool.isRequired,
-		isFromAkismet: PropTypes.bool,
-		isFromPassport: PropTypes.bool,
-		isUserAccountEmailUpdateRedirect: PropTypes.bool,
-		isFromAutomatticForAgenciesPlugin: PropTypes.bool,
-		isManualRenewalImmediateLoginAttempt: PropTypes.bool,
-		lostPasswordLink: PropTypes.node,
-		isSocialAboveForm: PropTypes.bool,
-		linkingSocialService: PropTypes.string,
-		oauth2Client: PropTypes.object,
-		rebootAfterLogin: PropTypes.func.isRequired,
-		requestNotice: PropTypes.object,
-		sendEmailLogin: PropTypes.func.isRequired,
-		socialConnect: PropTypes.bool,
-		socialService: PropTypes.string,
-		socialServiceResponse: PropTypes.object,
-		twoFactorAuthType: PropTypes.string,
-		twoFactorEnabled: PropTypes.bool,
-		twoFactorNotificationSent: PropTypes.string,
-		twoFactorSupportedAuthTypes: PropTypes.arrayOf( PropTypes.string ),
-		userEmail: PropTypes.string,
-		onClaudeReturnSettled: PropTypes.func,
-		onSocialConnectStart: PropTypes.func,
-		onTwoFactorRequested: PropTypes.func,
-		signupUrl: PropTypes.string,
-		redirectTo: PropTypes.string,
-		loginEmailAddress: PropTypes.string,
-		action: PropTypes.string,
-		isGravPoweredClient: PropTypes.bool,
-		isGravPoweredLoginPage: PropTypes.bool,
-		emailRequested: PropTypes.bool,
-		isSendingEmail: PropTypes.bool,
-		isWooJPC: PropTypes.bool,
-		isWCCOM: PropTypes.bool,
-		isWoo: PropTypes.bool,
-		from: PropTypes.string,
-	};
-
 	state = {
 		isBrowserSupported: isWebAuthnSupported(),
 		// Back from connecting Claude to the account that just logged in. Read once, because the

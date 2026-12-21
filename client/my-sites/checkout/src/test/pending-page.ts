@@ -293,6 +293,27 @@ describe( 'getRedirectFromPendingPage', () => {
 		).toEqual( { url: '/checkout/thank-you/no-site/12345' } );
 	} );
 
+	it( 'returns a url on the certification site as is', () => {
+		const redirectTo = 'https://wordpresscertifications.com/exam/?status=paid&step=1';
+		expect(
+			getRedirectFromPendingPage( {
+				isLoadingOrder: false,
+				redirectTo,
+				receiptId: 12345,
+			} )
+		).toEqual( { url: redirectTo } );
+	} );
+
+	it( 'falls back to the thank-you page for a host that only starts with the certification site', () => {
+		expect(
+			getRedirectFromPendingPage( {
+				isLoadingOrder: false,
+				redirectTo: 'https://wordpresscertifications.com.example.com/',
+				receiptId: 12345,
+			} )
+		).toEqual( { url: '/checkout/thank-you/no-site/12345' } );
+	} );
+
 	it( 'returns the gift thank-you url with the receipt interpolated', () => {
 		const actual = getRedirectFromPendingPage( {
 			isLoadingOrder: false,

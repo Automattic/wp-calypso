@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import SocialLogo from 'calypso/components/social-logo';
 import MediumLogo from './logos/medium';
 import SubstackLogo from './logos/substack';
@@ -45,10 +44,6 @@ const ImporterLogo = ( { icon } ) => {
 			viewBox="0 0 24 24"
 		/>
 	);
-};
-
-ImporterLogo.propTypes = {
-	icon: PropTypes.string,
 };
 
 export default ImporterLogo;

@@ -6,21 +6,30 @@ import { DataViews, filterSortAndPaginate } from '@wordpress/dataviews';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { isAgencyApproved } from '../../../agency/approval/utils';
+import { matchesCartEntry } from '../../../agency/pressable/utils/memory-addon';
 import {
 	isPressablePlanLicense,
 	pressableLicensesQuery,
-} from '../../../agency/marketplace/hosting/lib/pressable-products';
-import { isAgencyApproved } from '../../../agency/marketplace/is-agency-approved';
-import MarketplacePromos from '../../../agency/marketplace/marketplace-promos';
-import CartMenu from '../../../agency/marketplace/products/cart-menu';
+} from '../../../agency/pressable/utils/products';
+import CartMenu from '../../../agency/products/components/cart-menu';
 import CategoryTiles, {
 	CategoryMark,
 	isProductCategory,
 	isTileValue,
-} from '../../../agency/marketplace/products/category-tiles';
-import FeaturedShowcase from '../../../agency/marketplace/products/featured-showcase';
-import FeaturedShowcaseSkeleton from '../../../agency/marketplace/products/featured-showcase-skeleton';
-import { matchesCartEntry } from '../../../agency/marketplace/products/lib/pressable-memory-addon';
+} from '../../../agency/products/components/category-tiles';
+import FeaturedShowcase from '../../../agency/products/components/featured-showcase';
+import FeaturedShowcaseSkeleton from '../../../agency/products/components/featured-showcase/featured-showcase-skeleton';
+import MarketplacePromos from '../../../agency/products/components/marketplace-promos';
+import ProductCardSkeleton from '../../../agency/products/components/product-card-skeleton';
+import ProductDetailsModal from '../../../agency/products/components/product-details-modal';
+import ProductStoreCard from '../../../agency/products/components/product-store-card';
+import {
+	getProductCartRef,
+	parseCartEntries,
+	useCartOpen,
+	useShoppingCart,
+} from '../../../agency/products/hooks/use-shopping-cart';
 import {
 	getBrandLabels,
 	getCategoryShortLabels,
@@ -29,7 +38,7 @@ import {
 	getProductType,
 	getTypeLabels,
 	isPressableAddon,
-} from '../../../agency/marketplace/products/lib/product-categories';
+} from '../../../agency/products/utils/product-categories';
 import {
 	getFeaturedProducts,
 	getItemId,
@@ -37,43 +46,34 @@ import {
 	getProductId,
 	getProductListItems,
 	getProductSections,
-} from '../../../agency/marketplace/products/lib/product-groups';
-import { isFreeProduct } from '../../../agency/marketplace/products/lib/product-pricing';
-import { getProductSearchText } from '../../../agency/marketplace/products/lib/product-search';
-import ProductCardSkeleton from '../../../agency/marketplace/products/product-card-skeleton';
-import ProductDetailsModal from '../../../agency/marketplace/products/product-details-modal';
-import ProductStoreCard from '../../../agency/marketplace/products/product-store-card';
-import {
-	getProductCartRef,
-	parseCartEntries,
-	useCartOpen,
-	useShoppingCart,
-} from '../../../agency/marketplace/products/use-shopping-cart';
-import ReferralModeBand from '../../../agency/marketplace/referral-mode-band';
-import ReferralToggle from '../../../agency/marketplace/referral-toggle';
-import TermPricingToggle from '../../../agency/marketplace/term-pricing-toggle';
-import { useMarketplaceType } from '../../../agency/marketplace/use-marketplace-type';
-import { useTermPricing } from '../../../agency/marketplace/use-term-pricing';
+} from '../../../agency/products/utils/product-groups';
+import { isFreeProduct } from '../../../agency/products/utils/product-pricing';
+import { getProductSearchText } from '../../../agency/products/utils/product-search';
+import ReferralModeBand from '../../../agency/referral-mode/components/referral-mode-band';
+import ReferralToggle from '../../../agency/referral-mode/components/referral-toggle';
+import { useMarketplaceType } from '../../../agency/referral-mode/hooks/use-marketplace-type';
+import TermPricingToggle from '../../../agency/term-pricing/components/term-pricing-toggle';
+import { useTermPricing } from '../../../agency/term-pricing/hooks/use-term-pricing';
 import { useAnalytics } from '../../../app/analytics';
 import { useIntlLocale } from '../../../app/locale';
 import Grid from '../../../components/grid';
 import { PageHeader } from '../../../components/page-header';
 import PageLayout from '../../../components/page-layout';
 import { SectionHeader } from '../../../components/section-header';
-import { marketplaceProductsRoute } from './route';
-import type { TileValue } from '../../../agency/marketplace/products/category-tiles';
+import { productsRoute } from './route';
+import type { TileValue } from '../../../agency/products/components/category-tiles';
 import type {
 	ProductBrand,
 	ProductCategory,
-} from '../../../agency/marketplace/products/lib/product-categories';
+} from '../../../agency/products/utils/product-categories';
 import type {
 	ProductListItem,
 	ProductSection,
-} from '../../../agency/marketplace/products/lib/product-groups';
+} from '../../../agency/products/utils/product-groups';
 import type { AgencyAnnouncementLogo, AgencyProduct } from '@automattic/api-core';
 import type { Field, View } from '@wordpress/dataviews';
 
-import '../../../agency/marketplace/products/style.scss';
+import '../../../agency/products/style.scss';
 
 const PROMO_LOGOS: readonly AgencyAnnouncementLogo[] = [ 'jetpack', 'woo' ];
 
@@ -113,7 +113,7 @@ const PRODUCT_GRID_COLUMNS = 'repeat( auto-fill, minmax( 300px, 1fr ) )';
 
 // TODO: Still missing from the classic Products page:
 // - the guided tour
-export default function MarketplaceProducts() {
+export default function ProductsScreen() {
 	const { recordTracksEvent } = useAnalytics();
 	const isSmallScreen = useViewportMatch( 'small', '<' );
 	const { marketplaceType, updateMarketplaceType } = useMarketplaceType();
@@ -141,7 +141,7 @@ export default function MarketplaceProducts() {
 			: marketplaceProducts.filter( ( product ) => ! isPressableAddon( product ) );
 	}, [ allProducts, showPressableAddons ] );
 
-	const searchParams = marketplaceProductsRoute.useSearch() as ProductsSearchParams;
+	const searchParams = productsRoute.useSearch() as ProductsSearchParams;
 	const {
 		items: cartItems,
 		hasItem,

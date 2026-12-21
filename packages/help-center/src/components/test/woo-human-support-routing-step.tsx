@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import apiFetch from '@wordpress/api-fetch';
 import { MemoryRouter, useNavigate } from 'react-router-dom';
 import { vi } from 'vitest';
+import { HelpCenterRequiredContextProvider } from '../../contexts/HelpCenterContext';
 import { WooHumanSupportRoutingStep } from '../woo-human-support-routing-step';
 import type { WooHandoff } from '../../data/use-woo-handoff';
 import type { WooHandoffData } from '../../human-routing/woo-handoff';
@@ -98,8 +99,15 @@ const CaptureNavigate = () => {
 	return null;
 };
 
-/** The chat's support interaction, which the Help Center opens with its ID in the route. */
-const renderStep = ( humanSupportRequest = request, interactionId: string | null = null ) => {
+/**
+ * The chat's support interaction, which the Help Center opens with its ID in the route, and the
+ * product of the page the Help Center was opened from.
+ */
+const renderStep = (
+	humanSupportRequest = request,
+	interactionId: string | null = null,
+	pageProductSlug?: string
+) => {
 	const queryClient = new QueryClient( { defaultOptions: { mutations: { retry: false } } } );
 
 	return render(
@@ -112,12 +120,20 @@ const renderStep = ( humanSupportRequest = request, interactionId: string | null
 		{
 			wrapper: ( { children } ) => (
 				<QueryClientProvider client={ queryClient }>
-					<MemoryRouter
-						initialEntries={ [ interactionId ? `/odie?id=${ interactionId }` : '/odie' ] }
+					<HelpCenterRequiredContextProvider
+						value={ {
+							currentUser: { ID: 1 } as never,
+							sectionName: 'help-center',
+							productSlug: pageProductSlug,
+						} }
 					>
-						<CaptureNavigate />
-						{ children }
-					</MemoryRouter>
+						<MemoryRouter
+							initialEntries={ [ interactionId ? `/odie?id=${ interactionId }` : '/odie' ] }
+						>
+							<CaptureNavigate />
+							{ children }
+						</MemoryRouter>
+					</HelpCenterRequiredContextProvider>
 				</QueryClientProvider>
 			),
 		}
@@ -351,6 +367,28 @@ describe( 'WooHumanSupportRoutingStep', () => {
 			siteUrl: 'https://two.example',
 			ticketFields: { 25254766: 'woocommerce_subscriptions' },
 		} );
+	} );
+
+	/** Opened from a product page, the merchant doesn't have to pick the product again (WCCOM-3353). */
+	it( 'starts with Technical support and the product of the page it was opened from', async () => {
+		renderStep( request, null, 'woocommerce-subscriptions' );
+
+		await userEvent.selectOptions( screen.getByLabelText( 'Store' ), 'https://two.example' );
+		await userEvent.click( continueButton() );
+
+		expect( lastDecision() ).toMatchObject( {
+			route: 'chat',
+			row_id: 12,
+			question: 'technical-support',
+			product: 'woocommerce-subscriptions',
+		} );
+	} );
+
+	/** A merchant who doesn't have the page's product may have a presales question, so nothing is picked. */
+	it( "asks as before when the merchant doesn't have the page's product", () => {
+		renderStep( request, null, 'woocommerce-bookings' );
+
+		expect( question() ).toHaveValue( '' );
 	} );
 
 	/**

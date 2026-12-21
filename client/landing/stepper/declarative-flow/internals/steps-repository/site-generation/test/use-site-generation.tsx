@@ -6,9 +6,9 @@ import { browserLocation } from '@automattic/calypso-url';
 import { act, render, renderHook, screen } from '@testing-library/react';
 import { type Mock, vi } from 'vitest';
 import { logBuildWowEvent, requestBuildWowSite } from 'calypso/landing/stepper/utils/build-wow';
-import { pollForBuildWowStatus } from '../build-status-poller';
+import { fetchAnonymousBuildWowStatus, pollForBuildWowStatus } from '../build-status-poller';
 import { getBuildWowApiOverride } from '../poller';
-import { useSiteGeneration } from '../use-site-generation';
+import { startStepTimer, useSiteGeneration } from '../use-site-generation';
 import { SiteGenerationView } from '../view';
 
 vi.mock( '../build-status-poller', async () => ( {
@@ -547,6 +547,19 @@ describe( 'useSiteGeneration', () => {
 		expect( secondRender.result.current.steps[ 2 ].startedAt ).toBe( 1723032220000 );
 	} );
 
+	it( 'continues a first step that started before the screen opened', () => {
+		vi.setSystemTime( 1723032220000 );
+		startStepTimer( '123', STEPS[ 0 ].id, 1723032200000 );
+		const { result } = renderHook( () =>
+			useSiteGeneration( {
+				siteIdentifier: '123',
+				steps: STEPS,
+			} )
+		);
+
+		expect( result.current.steps[ 0 ].startedAt ).toBe( 1723032200000 );
+	} );
+
 	it( 'starts the next observed step at zero', () => {
 		vi.setSystemTime( 1723032220000 );
 		const { result } = renderHook( () =>
@@ -990,6 +1003,125 @@ describe( 'useSiteGeneration', () => {
 	const editorUrl = 'https://custom-domain.com/wp-admin/site-editor.php';
 	const editorDestination = editorUrl + '?source=sites-dashboard';
 	const editorMessage = 'Your site is ready. Opening your editor…';
+
+	it( 'opens the starter homepage without adding editor parameters', () => {
+		const { result } = renderHook( () =>
+			useSiteGeneration( { siteIdentifier: '4242', source: 'sites-dashboard', steps: STEPS } )
+		);
+		const homeUrl = 'https://example.wpcomstaging.com/';
+
+		act( () => {
+			statusPollMock.mock.calls[ 0 ][ 0 ].onReady( {
+				build_status: 'live',
+				starter_home_url: homeUrl,
+				site_editor_url: editorUrl,
+			} );
+		} );
+
+		expect( browserLocation.assign ).toHaveBeenCalledExactlyOnceWith( homeUrl );
+		expect( result.current.isOpeningEditor ).toBe( false );
+	} );
+
+	it( 'opens the preview for a visitor without an account, reading its status with the claim', () => {
+		const homeUrl = 'https://example.wpcomstaging.com/?share=abc';
+		renderHook( () =>
+			useSiteGeneration( { siteIdentifier: '4242', isAnonymous: true, steps: STEPS } )
+		);
+
+		expect( statusPollMock.mock.calls[ 0 ][ 0 ].fetchStatus ).toBe( fetchAnonymousBuildWowStatus );
+		act( () => {
+			statusPollMock.mock.calls[ 0 ][ 0 ].onReady( {
+				build_status: 'live',
+				starter_home_url: homeUrl,
+				claim_url: 'https://wordpress.com/checkout/preview-claim/4242',
+			} );
+		} );
+
+		expect( browserLocation.assign ).toHaveBeenCalledExactlyOnceWith( homeUrl );
+	} );
+
+	it.each( [
+		[ 'no preview link', '' ],
+		[ 'a preview link without https', 'http://example.wpcomstaging.com/' ],
+	] )( 'sends a visitor without an account to keep the site given %s', ( _label, homeUrl ) => {
+		const claimUrl = 'https://wordpress.com/checkout/preview-claim/4242';
+		renderHook( () =>
+			useSiteGeneration( { siteIdentifier: '4242', isAnonymous: true, steps: STEPS } )
+		);
+
+		act( () => {
+			statusPollMock.mock.calls[ 0 ][ 0 ].onReady( {
+				build_status: 'live',
+				starter_home_url: homeUrl,
+				claim_url: claimUrl,
+			} );
+		} );
+
+		expect( browserLocation.assign ).toHaveBeenCalledExactlyOnceWith( claimUrl );
+	} );
+
+	it( 'keeps one feed for a visitor without an account while each poll brings a new token', () => {
+		const { result } = renderHook( () =>
+			useSiteGeneration( { siteIdentifier: '4242', isAnonymous: true, steps: STEPS } )
+		);
+		const feed = {
+			protocol: 1,
+			blogId: 4242,
+			runId: 'run-1',
+			capabilities: [],
+			eventsUrl: 'https://public-api.wordpress.com/wpcom/v2/sites/4242/big-sky/build-wow/events',
+			snapshotUrl:
+				'https://public-api.wordpress.com/wpcom/v2/sites/4242/big-sky/build-wow/snapshot',
+		};
+
+		act( () => statusPollMock.mock.calls[ 0 ][ 0 ].onStream( { ...feed, token: 'first' } ) );
+		const firstFeed = result.current.streamInfo;
+		act( () => statusPollMock.mock.calls[ 0 ][ 0 ].onStream( { ...feed, token: 'second' } ) );
+
+		expect( result.current.streamInfo ).toBe( firstFeed );
+		expect( result.current.streamToken ).toBe( 'second' );
+	} );
+
+	it.each( [
+		[ 'no claim link', undefined ],
+		[ 'a claim link off WordPress.com', 'https://example.com/checkout/preview-claim/4242' ],
+		[ 'a claim link without https', 'http://wordpress.com/checkout/preview-claim/4242' ],
+	] )(
+		'offers recovery instead of opening the site for a visitor without an account without a preview link, given %s',
+		( _label, claimUrl ) => {
+			const { result } = renderHook( () =>
+				useSiteGeneration( { siteIdentifier: '4242', isAnonymous: true, steps: STEPS } )
+			);
+
+			act( () => {
+				statusPollMock.mock.calls[ 0 ][ 0 ].onReady( {
+					build_status: 'live',
+					starter_home_url: '',
+					claim_url: claimUrl,
+				} );
+			} );
+
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
+			expect( result.current.failureReason ).toBe( 'home-unavailable' );
+		}
+	);
+
+	it( 'offers recovery instead of opening the editor for an invalid starter homepage', () => {
+		const { result } = renderHook( () =>
+			useSiteGeneration( { siteIdentifier: '4242', steps: STEPS } )
+		);
+
+		act( () => {
+			statusPollMock.mock.calls[ 0 ][ 0 ].onReady( {
+				build_status: 'live',
+				starter_home_url: 'http://example.com/',
+				site_editor_url: editorUrl,
+			} );
+		} );
+
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
+		expect( result.current.failureReason ).toBe( 'home-unavailable' );
+	} );
 
 	it.each( [
 		[ true, shareUrl, shareUrl, 'Your site is ready.' ],

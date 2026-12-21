@@ -1,7 +1,6 @@
 import { ExternalLink } from '@automattic/components';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import QueryJetpackConnection from 'calypso/components/data/query-jetpack-connection';
@@ -25,12 +24,6 @@ class Sitemaps extends Component {
 		isSavingSettings: false,
 		isRequestingSettings: true,
 		fields: {},
-	};
-
-	static propTypes = {
-		isSavingSettings: PropTypes.bool,
-		isRequestingSettings: PropTypes.bool,
-		fields: PropTypes.object,
 	};
 
 	isSitePublic() {

@@ -3,7 +3,12 @@
  */
 import { wowFunnelPendingQuery } from '@automattic/api-queries';
 import { isEnabled } from '@automattic/calypso-config';
-import { PLAN_FREE, PLAN_PERSONAL, PLAN_STUDENT } from '@automattic/calypso-products';
+import {
+	PLAN_FREE,
+	PLAN_PERSONAL,
+	PLAN_PERSONAL_MONTHLY,
+	PLAN_STUDENT,
+} from '@automattic/calypso-products';
 import page from '@automattic/calypso-router';
 import { useCurrentPlan } from '@automattic/data-stores/src/plans';
 import { QueryClient } from '@tanstack/react-query';
@@ -148,6 +153,56 @@ describe( 'Plans page', () => {
 			);
 
 			expect( page.redirect ).toHaveBeenCalledWith( expectedPath );
+		}
+	);
+
+	it.each( [
+		[ 'stays on monthly', true, true, false ],
+		[ 'goes to yearly without the scheduled term change flag', false, true, true ],
+		[ 'goes to yearly when no monthly plan can be scheduled', true, false, true ],
+	] )(
+		'a site on an annual plan that can switch to monthly at renewal %s',
+		( _, isFlagEnabled, isDelayedDowngradeAvailable, shouldRedirect ) => {
+			vi.mocked( isEnabled ).mockImplementation(
+				( flag ) => isFlagEnabled && flag === 'plans/scheduled-term-change'
+			);
+			vi.mocked( useCurrentPlan ).mockReturnValue( { productSlug: PLAN_PERSONAL } as never );
+
+			renderWithProvider(
+				<PlansWrapper
+					context={ { path: '/plans/monthly/example.wordpress.com', querystring: '' } as never }
+					intervalType="monthly"
+				/>,
+				{
+					initialState: {
+						...initialState,
+						sites: {
+							items: {
+								[ SITE_ID ]: {
+									...initialState.sites.items[ SITE_ID ],
+									URL: 'https://example.wordpress.com',
+									plan: { product_slug: PLAN_PERSONAL, user_is_owner: true },
+								},
+							},
+							plans: {
+								[ SITE_ID ]: {
+									data: [
+										{ currentPlan: true, productSlug: PLAN_PERSONAL, interval: 365 },
+										{
+											productSlug: PLAN_PERSONAL_MONTHLY,
+											interval: 31,
+											isDelayedDowngradeAvailable,
+										},
+									],
+								},
+							},
+						},
+					},
+					reducers: { ui: uiReducer, purchases: purchasesReducer },
+				}
+			);
+
+			expect( page.redirect ).toHaveBeenCalledTimes( shouldRedirect ? 1 : 0 );
 		}
 	);
 

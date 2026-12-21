@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { recordReaderTracksEvent } from 'calypso/state/reader/analytics/actions';
@@ -11,17 +10,6 @@ import './style.scss';
 const noop = () => {};
 
 class ConversationFollowButtonContainer extends Component {
-	static propTypes = {
-		siteId: PropTypes.number.isRequired,
-		postId: PropTypes.number.isRequired,
-		onFollowToggle: PropTypes.func,
-		tagName: PropTypes.oneOfType( [ PropTypes.string, PropTypes.func ] ),
-		post: PropTypes.object, // for stats only
-		followSource: PropTypes.string,
-		followIcon: PropTypes.object,
-		followingIcon: PropTypes.object,
-	};
-
 	static defaultProps = {
 		onFollowToggle: noop,
 		followIcon: null,

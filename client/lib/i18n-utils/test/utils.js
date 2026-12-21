@@ -24,66 +24,6 @@ vi.mock( '@automattic/i18n-utils/src/locale-context', async () => {
 	};
 } );
 
-vi.mock( '@automattic/calypso-config', () => ( {
-	default: ( key ) => {
-		if ( 'i18n_default_locale_slug' === key ) {
-			return 'en';
-		}
-
-		if ( 'support_site_locales' === key ) {
-			return [ 'en', 'es', 'de', 'ja', 'pt-br' ];
-		}
-
-		if ( 'forum_locales' === key ) {
-			return [ 'en', 'es', 'de', 'ja', 'pt-br', 'th' ];
-		}
-
-		if ( 'magnificent_non_en_locales' === key ) {
-			return [
-				'es',
-				'pt-br',
-				'de',
-				'fr',
-				'he',
-				'ja',
-				'it',
-				'nl',
-				'ru',
-				'tr',
-				'id',
-				'zh-cn',
-				'zh-tw',
-				'ko',
-				'ar',
-				'sv',
-			];
-		}
-
-		if ( 'jetpack_com_locales' === key ) {
-			return [
-				'en',
-				'ar',
-				'de',
-				'es',
-				'fr',
-				'he',
-				'id',
-				'it',
-				'ja',
-				'ko',
-				'nl',
-				'pt-br',
-				'ro',
-				'ru',
-				'sv',
-				'tr',
-				'zh-cn',
-				'zh-tw',
-			];
-		}
-	},
-} ) );
-
 describe( 'utils', () => {
 	describe( '#isDefaultLocale', () => {
 		test( 'should return false when a non-default locale provided', () => {

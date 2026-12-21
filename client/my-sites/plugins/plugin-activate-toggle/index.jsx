@@ -1,6 +1,5 @@
 import { Gridicon } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { ACTIVATE_PLUGIN, DEACTIVATE_PLUGIN } from 'calypso/lib/plugins/constants';
@@ -134,12 +133,6 @@ export class PluginActivateToggle extends Component {
 		);
 	}
 }
-
-PluginActivateToggle.propTypes = {
-	site: PropTypes.object.isRequired,
-	plugin: PropTypes.object.isRequired,
-	disabled: PropTypes.bool,
-};
 
 PluginActivateToggle.defaultProps = {
 	disabled: false,

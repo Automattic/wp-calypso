@@ -7,7 +7,7 @@ import PageLayout from '../../../../../../../components/page-layout';
 import { BackupRestoreFlow } from '../../../../../../../sites/backups/components/backup-restore-flow';
 import { agencySiteBackupRestoreRoute } from './route';
 
-export default function AgencySiteBackupRestore() {
+export default function AgencySiteBackupRestoreScreen() {
 	const { siteSlug, rewindId } = agencySiteBackupRestoreRoute.useParams();
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 

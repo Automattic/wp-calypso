@@ -1,5 +1,4 @@
 import { Gridicon } from '@automattic/components';
-import PropTypes from 'prop-types';
 import { preventWidows } from 'calypso/lib/formatting';
 
 import './style.scss';
@@ -13,10 +12,6 @@ function EmailProviderFeature( { title } ) {
 		</div>
 	);
 }
-
-EmailProviderFeature.propTypes = {
-	title: PropTypes.string.isRequired,
-};
 
 /**
  * @param {{ features: Array< import('react').ReactNode >; logos?: Array< { image: string; imageAltText?: string; title?: string } > }} props
@@ -42,11 +37,5 @@ function EmailProviderFeatures( { features, logos } ) {
 		</div>
 	);
 }
-
-EmailProviderFeatures.propTypes = {
-	features: PropTypes.arrayOf( PropTypes.oneOfType( [ PropTypes.node, PropTypes.string ] ) )
-		.isRequired,
-	logos: PropTypes.arrayOf( PropTypes.object ),
-};
 
 export default EmailProviderFeatures;

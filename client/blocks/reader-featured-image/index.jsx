@@ -6,7 +6,6 @@
 import './style.scss';
 import clsx from 'clsx';
 import { useTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
 import cssSafeUrl from 'calypso/lib/css-safe-url';
 import resizeImageUrl from 'calypso/lib/resize-image-url';
@@ -193,12 +192,6 @@ const ReaderFeaturedImage = ( {
 			{ children }
 		</a>
 	);
-};
-
-ReaderFeaturedImage.propTypes = {
-	canonicalMedia: PropTypes.object,
-	href: PropTypes.string,
-	onClick: PropTypes.func,
 };
 
 const mapStateToProps = ( state, ownProps ) => {

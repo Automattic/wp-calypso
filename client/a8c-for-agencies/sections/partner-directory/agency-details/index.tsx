@@ -16,13 +16,13 @@ import PartnerDirectoryDetailsContent, {
 	getLogoUploadFailedMessage,
 	getProfileSavedMessage,
 	getProfileSaveFailedMessage,
-} from 'calypso/dashboard/agency/partner-directory/details/details-content';
+} from 'calypso/dashboard/agency/partner-directory/components/details-form';
 import { useDispatch } from 'calypso/state';
 import { errorNotice, successNotice } from 'calypso/state/notices/actions';
 import { PARTNER_DIRECTORY_AGENCY_EXPERTISE_SLUG } from '../constants';
 import usePartnerDirectoryHost from '../hooks/use-partner-directory-host';
 import type { Agency as AgencyPayload } from '@automattic/api-core';
-import type { DetailsSubmitFailure } from 'calypso/dashboard/agency/partner-directory/details/details-content';
+import type { DetailsSubmitFailure } from 'calypso/dashboard/agency/partner-directory/components/details-form';
 
 const AgencyDetailsForm = () => {
 	const dispatch = useDispatch();

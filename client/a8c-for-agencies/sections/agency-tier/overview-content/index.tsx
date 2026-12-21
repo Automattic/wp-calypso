@@ -11,12 +11,12 @@ import {
 } from 'calypso/a8c-for-agencies/components/sidebar-menu/lib/constants';
 import { isPathAllowed } from 'calypso/a8c-for-agencies/lib/permission';
 import { A4A_REPORTS_LINK } from 'calypso/a8c-for-agencies/sections/reports/constants';
-import { NEW_REPORT_ACTION } from 'calypso/dashboard/agency/amplify/constants';
-import { useProspectReportsBenefit } from 'calypso/dashboard/agency/amplify/use-prospect-reports-benefit';
-import CertificationTierPageCard from 'calypso/dashboard/agency/certification/tier-page-card';
-import InfluencedRevenue from 'calypso/dashboard/agency/tiers/influenced-revenue';
-import TierBenefits from 'calypso/dashboard/agency/tiers/tier-benefits';
-import TierCards from 'calypso/dashboard/agency/tiers/tier-cards';
+import CertificationTierPageCard from 'calypso/dashboard/agency/certification/components/tier-page-card';
+import { NEW_REPORT_ACTION } from 'calypso/dashboard/agency/prospect-reports/constants';
+import { useProspectReportsBenefit } from 'calypso/dashboard/agency/prospect-reports/hooks/use-prospect-reports-benefit';
+import InfluencedRevenue from 'calypso/dashboard/agency/tiers/components/influenced-revenue';
+import TierBenefits from 'calypso/dashboard/agency/tiers/components/tier-benefits';
+import TierCards from 'calypso/dashboard/agency/tiers/components/tier-cards';
 import Divider from 'calypso/dashboard/components/divider';
 import { useDispatch, useSelector } from 'calypso/state';
 import { getActiveAgency } from 'calypso/state/a8c-for-agencies/agency/selectors';

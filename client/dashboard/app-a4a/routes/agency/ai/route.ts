@@ -12,17 +12,17 @@ export async function ensureMcpSettings() {
 	}
 }
 
-export const mcpRoute = createRoute( {
+export const agencyAIRoute = createRoute( {
 	staticData: { requiresAgencyCapability: 'a4a_read_learn' },
 	head: () => ( { meta: [ { title: __( 'AI and MCP' ) } ] } ),
 	getParentRoute: () => agencyRoute,
 	path: 'agency/ai',
 } );
 
-export const mcpOverviewRoute = createRoute( {
-	getParentRoute: () => mcpRoute,
+export const agencyAIIndexRoute = createRoute( {
+	getParentRoute: () => agencyAIRoute,
 	path: '/',
 	loader: ensureMcpSettings,
 } ).lazy( () =>
-	import( '.' ).then( ( d ) => createLazyRoute( 'resources-mcp' )( { component: d.default } ) )
+	import( '.' ).then( ( d ) => createLazyRoute( 'agency-ai-index' )( { component: d.default } ) )
 );

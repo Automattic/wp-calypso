@@ -5,7 +5,6 @@ import { Spinner } from '@wordpress/components';
 import clsx from 'clsx';
 import debugModule from 'debug';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { FormDivider } from 'calypso/blocks/authentication';
@@ -55,48 +54,6 @@ const resetAnalyticsData = () => {
 };
 
 class SignupForm extends Component {
-	static propTypes = {
-		className: PropTypes.string,
-		disableBlurValidation: PropTypes.bool,
-		disableContinueAsUser: PropTypes.bool,
-		disabled: PropTypes.bool,
-		disableSubmitButton: PropTypes.bool,
-		displayNameInput: PropTypes.bool,
-		displayUsernameInput: PropTypes.bool,
-		email: PropTypes.string,
-		flowName: PropTypes.string,
-		goToNextStep: PropTypes.func,
-		handleCreateAccountError: PropTypes.func,
-		handleCreateAccountSuccess: PropTypes.func,
-		handleLogin: PropTypes.func,
-		handleSocialResponse: PropTypes.func,
-		horizontal: PropTypes.bool,
-		isPasswordless: PropTypes.bool,
-		isSocialFirst: PropTypes.bool,
-		askEmailTrackingConsent: PropTypes.bool,
-		isSocialSignupEnabled: PropTypes.bool,
-		locale: PropTypes.string,
-		positionInFlow: PropTypes.number,
-		redirectToAfterLoginUrl: PropTypes.string,
-		save: PropTypes.func,
-		shouldDisplayUserExistsError: PropTypes.bool,
-		signupDependencies: PropTypes.object,
-		step: PropTypes.object,
-		submitButtonLabel: PropTypes.string,
-		submitButtonLoadingLabel: PropTypes.string,
-		submitForm: PropTypes.func,
-		submitting: PropTypes.bool,
-		suggestedUsername: PropTypes.string.isRequired,
-		translate: PropTypes.func.isRequired,
-		useConnectScreenActions: PropTypes.bool,
-		disableTosText: PropTypes.bool,
-		allowedSocialServices: PropTypes.arrayOf( PropTypes.string ),
-
-		// Connected props
-		oauth2Client: PropTypes.object,
-		sectionName: PropTypes.string,
-	};
-
 	static defaultProps = {
 		displayNameInput: false,
 		displayUsernameInput: true,
@@ -808,6 +765,9 @@ class SignupForm extends Component {
 							disableTosText
 							allowedSocialServices={ this.props.allowedSocialServices }
 							hideClaude={ [ 'jetpack-connect', 'accept-invite' ].includes(
+								this.props.sectionName
+							) }
+							hideChatGPT={ [ 'jetpack-connect', 'accept-invite' ].includes(
 								this.props.sectionName
 							) }
 						/>

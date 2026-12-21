@@ -2,7 +2,6 @@ import { recordTracksEvent } from '@automattic/calypso-analytics';
 import config from '@automattic/calypso-config';
 import { Icon, Button, ButtonGroup } from '@wordpress/components';
 import { chartBar, trendingUp } from '@wordpress/icons';
-import PropTypes from 'prop-types';
 import { useDispatch } from 'react-redux';
 import Legend from 'calypso/components/chart/legend';
 import IntervalDropdown from 'calypso/components/stats-interval-dropdown';
@@ -87,17 +86,6 @@ const ChartHeader = ( {
 			) }
 		</div>
 	);
-};
-
-ChartHeader.propTypes = {
-	activeTab: PropTypes.object,
-	controls: PropTypes.node,
-	activeLegend: PropTypes.arrayOf( PropTypes.string ),
-	availableLegend: PropTypes.arrayOf( PropTypes.string ),
-	onLegendClick: PropTypes.func,
-	charts: PropTypes.array,
-	chartType: PropTypes.oneOf( [ 'line', 'bar' ] ).isRequired,
-	onChartTypeChange: PropTypes.func.isRequired,
 };
 
 export default ChartHeader;

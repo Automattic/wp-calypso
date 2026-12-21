@@ -1,8 +1,6 @@
 import { Card, FormInputValidation, FormLabel } from '@automattic/components';
-import { capitalize } from '@automattic/js-utils';
 import { Button } from '@wordpress/components';
 import { useTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { useEffect, useState } from 'react';
 import { connect } from 'react-redux';
 import FormPasswordInput from 'calypso/components/forms/form-password-input';
@@ -14,6 +12,7 @@ import { resetMagicLoginRequestForm } from 'calypso/state/login/magic-login/acti
 import getMagicLoginPublicToken from 'calypso/state/selectors/get-magic-login-public-token';
 import getMagicLoginRequestEmailError from 'calypso/state/selectors/get-magic-login-request-email-error';
 import isFetchingMagicLoginEmail from 'calypso/state/selectors/is-fetching-magic-login-email';
+import { getSocialServiceLabel } from './utils/focused-social-linking';
 
 /**
  * Proves ownership of an existing account before a social identity (e.g. Claude) is connected to
@@ -115,7 +114,7 @@ export const SocialLinkConfirm = ( {
 		);
 	}
 
-	const serviceName = capitalize( service );
+	const serviceName = getSocialServiceLabel( service );
 
 	// The server won't email a code (or link) to some accounts, e.g. ones that turned login links
 	// off. They can still prove ownership with their password or the service they signed up with.
@@ -229,24 +228,6 @@ export const SocialLinkConfirm = ( {
 			</Card>
 		</form>
 	);
-};
-
-SocialLinkConfirm.propTypes = {
-	service: PropTypes.string.isRequired,
-	email: PropTypes.string.isRequired,
-	redirectTo: PropTypes.string,
-	canUsePassword: PropTypes.bool,
-	password: PropTypes.string,
-	passwordError: PropTypes.node,
-	isPasswordFormDisabled: PropTypes.bool,
-	isPasswordSubmitBlocked: PropTypes.bool,
-	challenge: PropTypes.node,
-	onPasswordChange: PropTypes.func.isRequired,
-	onPasswordSubmit: PropTypes.func.isRequired,
-	onCodeVerified: PropTypes.func.isRequired,
-	onUseDifferentAccount: PropTypes.func.isRequired,
-	// Other social logins that can prove ownership instead, rendered under "Or confirm with".
-	socialButtons: PropTypes.node,
 };
 
 export default connect(

@@ -10,7 +10,7 @@ import PageLayout from '../../../../../components/page-layout';
 import { Text } from '../../../../../components/text';
 import { agencySiteRoute } from '../route';
 
-export default function AgencySiteScan() {
+export default function AgencySiteScanLayout() {
 	const { siteSlug } = agencySiteRoute.useParams();
 	const { data: site } = useSuspenseQuery( agencySiteQuery( siteSlug ) );
 

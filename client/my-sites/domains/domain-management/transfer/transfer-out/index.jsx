@@ -2,7 +2,6 @@ import page from '@automattic/calypso-router';
 import { omit } from '@automattic/js-utils';
 import { localize } from 'i18n-calypso';
 import moment from 'moment';
-import PropTypes from 'prop-types';
 import { createElement, Component, Fragment } from 'react';
 import { connect } from 'react-redux';
 import QueryDomainInfo from 'calypso/components/data/query-domain-info';
@@ -24,13 +23,6 @@ import Unlocked from './unlocked.jsx';
 import './style.scss';
 
 class Transfer extends Component {
-	static propTypes = {
-		domains: PropTypes.array.isRequired,
-		selectedDomainName: PropTypes.string.isRequired,
-		selectedSite: PropTypes.oneOfType( [ PropTypes.object, PropTypes.bool ] ).isRequired,
-		wapiDomainInfo: PropTypes.object.isRequired,
-	};
-
 	renderSection() {
 		const topLevelOfTld = getTopLevelOfTld( this.props.selectedDomainName );
 		const { locked, transferProhibited } = this.props.wapiDomainInfo.data;

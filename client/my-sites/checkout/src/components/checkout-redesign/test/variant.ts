@@ -7,6 +7,7 @@ import {
 	getCheckoutRedesignIdeas,
 	getRequestedCheckoutRedesignVariant,
 	isEligibleForCheckoutRedesign,
+	isRequestedDomainSignup,
 	getRequestedSignupPlan,
 	toCheckoutRedesignVariant,
 } from '../variant';
@@ -95,7 +96,6 @@ describe( 'toCheckoutRedesignVariant', () => {
 describe( 'getRequestedSignupPlan', () => {
 	const request = {
 		preview: { variant: 'single_page_signup', includeGiftsAndRenewals: false },
-		isLoggedOutCart: true,
 		cartKey: 'no-user',
 		sitelessCheckoutType: 'unified',
 		productAlias: 'premium',
@@ -118,10 +118,12 @@ describe( 'getRequestedSignupPlan', () => {
 			expect( getRequestedSignupPlan( { ...request, productAlias } ) ).toBeDefined();
 		}
 	);
+	it( 'accepts a signed-in purchase', () => {
+		expect( getRequestedSignupPlan( { ...request, cartKey: 'no-site' } ) ).toBeDefined();
+	} );
 	it.each( [
 		{ preview: null },
-		{ cartKey: 'no-site' as const },
-		{ isLoggedOutCart: false },
+		{ cartKey: 123 },
 		{ sitelessCheckoutType: 'domainonly' as const },
 		{ purchaseId: 123 },
 		{ isGiftPurchase: true },
@@ -176,7 +178,7 @@ describe( 'isEligibleForCheckoutRedesign', () => {
 		}
 	} );
 
-	it( 'covers the logged-out plan checkout, and nothing else, for single-page signup', () => {
+	it( 'covers the plan checkout without a site, and nothing else, for single-page signup', () => {
 		const plan = { ...getEmptyResponseCartProduct(), product_slug: 'personal-bundle' };
 		const signup = {
 			...eligibleArgs,
@@ -186,6 +188,13 @@ describe( 'isEligibleForCheckoutRedesign', () => {
 		expect( isEligibleForCheckoutRedesign( { ...signup, sitelessCheckoutType: 'unified' } ) ).toBe(
 			true
 		);
+		expect(
+			isEligibleForCheckoutRedesign( {
+				...signup,
+				sitelessCheckoutType: 'unified',
+				signupFlowName: 'onboarding-unified',
+			} )
+		).toBe( false );
 		expect( isEligibleForCheckoutRedesign( signup ) ).toBe( false );
 		for ( const sitelessCheckoutType of [ 'domainonly', 'akismet' ] as const ) {
 			expect( isEligibleForCheckoutRedesign( { ...signup, sitelessCheckoutType } ) ).toBe( false );
@@ -277,6 +286,12 @@ describe( 'getCheckoutRedesignClassName', () => {
 			'checkout-redesign is-faster-to-pay is-single-page-signup'
 		);
 	} );
+
+	it( 'scopes domain signup inside the single-page signup styles', () => {
+		expect( getCheckoutRedesignClassName( 'single_page_signup_domains' ) ).toBe(
+			'checkout-redesign is-faster-to-pay is-single-page-signup is-domain-signup'
+		);
+	} );
 } );
 
 describe( 'getCheckoutRedesignIdeas', () => {
@@ -302,6 +317,7 @@ describe( 'getCheckoutRedesignIdeas', () => {
 			hasStepScreens: false,
 			hasSummaryRows: false,
 			isSignup: false,
+			isDomainSignup: false,
 		} );
 	} );
 
@@ -323,6 +339,7 @@ describe( 'getCheckoutRedesignIdeas', () => {
 			hasStepScreens: true,
 			hasSummaryRows: true,
 			isSignup: false,
+			isDomainSignup: false,
 		} );
 	} );
 
@@ -333,6 +350,14 @@ describe( 'getCheckoutRedesignIdeas', () => {
 			hasPinnedTotals: false,
 			isSignup: true,
 		} );
+	} );
+
+	it( 'enables domain behavior only for domain signup', () => {
+		expect( getCheckoutRedesignIdeas( 'single_page_signup_domains' ) ).toEqual( {
+			...getCheckoutRedesignIdeas( 'single_page_signup' ),
+			isDomainSignup: true,
+		} );
+		expect( toCheckoutRedesignVariant( 'single_page_signup_domains' ) ).toBe( 'control' );
 	} );
 } );
 
@@ -369,6 +394,81 @@ describe( 'canPreviewGiftsAndRenewals', () => {
 				sitelessCheckoutType: 'akismet',
 				includeGiftsAndRenewals: true,
 			} )
+		).toBe( false );
+	} );
+} );
+
+describe( 'domain signup', () => {
+	beforeEach( () => mockIsEnabled.mockReturnValue( true ) );
+	it( 'needs its own flag and a domain-only request', () => {
+		mockIsEnabled.mockImplementation( ( flag ) => flag === 'checkout/single-page-signup-domains' );
+		expect(
+			getRequestedCheckoutRedesignVariant( '?isDomainOnly=1&checkout_redesign=signup' )
+		).toBe( 'single_page_signup_domains' );
+		expect( getRequestedCheckoutRedesignVariant( '?checkout_redesign=signup' ) ).toBeNull();
+		mockIsEnabled.mockReturnValue( false );
+		expect(
+			getRequestedCheckoutRedesignVariant( '?isDomainOnly=1&checkout_redesign=signup' )
+		).toBeNull();
+	} );
+	it( 'prepares no-site domains without accepting another host or product URL', () => {
+		const request = {
+			preview: { variant: 'single_page_signup_domains' as const, includeGiftsAndRenewals: false },
+			cartKey: 'no-user' as const,
+			sitelessCheckoutType: 'domainonly' as const,
+			isJetpackNotAtomic: false,
+			isGravatarDomain: false,
+			isWooMobileApp: false,
+		};
+		expect( isRequestedDomainSignup( request ) ).toBe( true );
+		expect(
+			isRequestedDomainSignup( { ...request, cartKey: 'no-site', signupFlowName: 'domain' } )
+		).toBe( true );
+		expect( isRequestedDomainSignup( { ...request, cartKey: 123 } ) ).toBe( false );
+		expect( isRequestedDomainSignup( { ...request, productAlias: 'business' } ) ).toBe( false );
+		expect( isRequestedDomainSignup( { ...request, isGravatarDomain: true } ) ).toBe( false );
+		mockIsEnabled.mockReturnValue( false );
+		expect( isRequestedDomainSignup( request ) ).toBe( false );
+	} );
+	it( 'accepts multiple new registrations, including premium, and leaves experiment eligibility alone', () => {
+		const product = {
+			...getEmptyResponseCartProduct(),
+			product_slug: 'dotblog_domain',
+			is_domain_registration: true,
+			meta: 'example.blog',
+			extra: { premium: true },
+		};
+		const args = {
+			...eligibleArgs,
+			previewVariant: 'single_page_signup_domains' as const,
+			sitelessCheckoutType: 'domainonly' as const,
+			responseCart: {
+				...getEmptyResponseCart(),
+				products: [ product, { ...product, meta: 'another.blog' } ],
+			},
+		};
+		expect( isEligibleForCheckoutRedesign( args ) ).toBe( true );
+		expect(
+			isEligibleForCheckoutRedesign( {
+				...args,
+				responseCart: { ...args.responseCart, products: [ { ...product, volume: 100 } ] },
+			} )
+		).toBe( false );
+		expect( isEligibleForCheckoutRedesign( { ...args, previewVariant: 'faster_to_pay' } ) ).toBe(
+			true
+		);
+
+		const extra = { domain_bundle_group_id: 'bundle-1' };
+		const bundleArgs = {
+			...args,
+			responseCart: {
+				...args.responseCart,
+				products: args.responseCart.products.map( ( item ) => ( { ...item, extra } ) ),
+			},
+		};
+		expect( isEligibleForCheckoutRedesign( bundleArgs ) ).toBe( true );
+		expect(
+			isEligibleForCheckoutRedesign( { ...bundleArgs, previewVariant: 'faster_to_pay' } )
 		).toBe( false );
 	} );
 } );

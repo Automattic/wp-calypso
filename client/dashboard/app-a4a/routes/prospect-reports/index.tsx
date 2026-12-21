@@ -1,28 +1,31 @@
 import { useNavigate } from '@tanstack/react-router';
+import { AgencyNotices } from '../../../agency/components/agency-notices';
+import AmplifyHeaderActions from '../../../agency/prospect-reports/components/header-actions';
+import AmplifyContent from '../../../agency/prospect-reports/components/prospect-reports-content';
+import { AmplifyApprovalNotice } from '../../../agency/prospect-reports/components/usage-meter';
 import {
 	getFeatureDescription,
 	getFeatureName,
 	NEW_REPORT_ACTION,
-} from '../../../agency/amplify/constants';
-import AmplifyContent from '../../../agency/amplify/content';
-import AmplifyHeaderActions from '../../../agency/amplify/header-actions';
-import { AmplifyApprovalNotice } from '../../../agency/amplify/usage-meter';
-import { useAmplifyPage } from '../../../agency/amplify/use-amplify-page';
-import { AgencyNotices } from '../../../agency/components/agency-notices';
+} from '../../../agency/prospect-reports/constants';
+import { useAmplifyPage } from '../../../agency/prospect-reports/hooks/use-amplify-page';
 import { PageHeader } from '../../../components/page-header';
 import PageLayout from '../../../components/page-layout';
-import { agencyAmplifyRoute } from './route';
-import type { AmplifyNewReportRequest, AmplifyTiersLink } from '../../../agency/amplify/types';
+import { prospectReportsRoute } from './route';
+import type {
+	AmplifyNewReportRequest,
+	AmplifyTiersLink,
+} from '../../../agency/prospect-reports/types';
 
 import './style.scss';
 
-export default function AgencyAmplify() {
+export default function ProspectReportsScreen() {
 	const page = useAmplifyPage();
 	const navigate = useNavigate();
 	const tiersLink: AmplifyTiersLink = {
 		onNavigate: ( path ) => navigate( { to: path as '/tiers' } ),
 	};
-	const { action } = agencyAmplifyRoute.useSearch();
+	const { action } = prospectReportsRoute.useSearch();
 	const newReportRequest: AmplifyNewReportRequest = {
 		isRequested: action === NEW_REPORT_ACTION,
 		onClear: () =>

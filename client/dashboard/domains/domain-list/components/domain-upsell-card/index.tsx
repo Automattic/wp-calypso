@@ -72,7 +72,7 @@ const DomainUpsellCardContent = ( {
 		domainLabel = suggestedDomain.domain_name;
 	}
 
-	const backUrl = redirectToDashboardLink( { supportBackport: true } );
+	const backUrl = redirectToDashboardLink();
 	const chooseYourOwnUrl = wpcomLink(
 		getDomainAndPlanUpsellUrl( {
 			siteSlug: site.slug,

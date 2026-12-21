@@ -1,5 +1,3 @@
-import { isDashboardBackport } from '../../utils/is-dashboard-backport';
-import { wpcomLink } from '../../utils/link';
 import { isSelfHostedJetpackConnected } from '../../utils/site-types';
 import { buildTimeRangeInSeconds } from '../logs/utils';
 import type { Site } from '@automattic/api-core';
@@ -9,9 +7,7 @@ export function getBackupUrl( site: Site ) {
 		return `https://cloud.jetpack.com/backup/${ site.slug }`;
 	}
 
-	return isDashboardBackport()
-		? wpcomLink( `/backup/${ site.slug }` )
-		: `/sites/${ site.slug }/backups`;
+	return `/sites/${ site.slug }/backups`;
 }
 
 /**

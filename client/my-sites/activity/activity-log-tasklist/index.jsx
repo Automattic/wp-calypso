@@ -3,7 +3,6 @@
 import page from '@automattic/calypso-router';
 import { Card } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import PopoverMenuItem from 'calypso/components/popover-menu/item';
@@ -41,32 +40,6 @@ const union = ( ...arrays ) => [ ...new Set( [].concat( ...arrays ) ) ];
 const MAX_UPDATED_TO_SHOW = 3;
 
 class ActivityLogTasklist extends Component {
-	static propTypes = {
-		siteId: PropTypes.number,
-		siteSlug: PropTypes.string,
-		plugins: PropTypes.arrayOf( PropTypes.object ), // Plugins updated and those with pending updates
-		themes: PropTypes.arrayOf( PropTypes.object ), // Themes to update
-		core: PropTypes.arrayOf( PropTypes.object ), // New WP core version
-		siteAdminUrl: PropTypes.string,
-		jetpackNonAtomic: PropTypes.bool,
-
-		// Connected props
-		siteName: PropTypes.string.isRequired,
-		trackUpdateAll: PropTypes.func.isRequired,
-		goToPage: PropTypes.func.isRequired,
-		updateSingle: PropTypes.func.isRequired,
-		trackUpdate: PropTypes.func.isRequired,
-		trackDismissAll: PropTypes.func.isRequired,
-		trackDismiss: PropTypes.func.isRequired,
-		goManagePlugins: PropTypes.func.isRequired,
-
-		// Localize
-		translate: PropTypes.func.isRequired,
-		showErrorNotice: PropTypes.func.isRequired,
-		showInfoNotice: PropTypes.func.isRequired,
-		showSuccessNotice: PropTypes.func.isRequired,
-	};
-
 	state = {
 		dismissed: [],
 		queued: [],

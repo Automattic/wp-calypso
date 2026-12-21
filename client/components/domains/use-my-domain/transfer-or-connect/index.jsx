@@ -2,7 +2,6 @@ import page from '@automattic/calypso-router';
 import { Card } from '@automattic/components';
 import { withShoppingCart } from '@automattic/shopping-cart';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { useEffect, useState } from 'react';
 import { connect } from 'react-redux';
 import QueryProductsList from 'calypso/components/data/query-products-list';
@@ -154,19 +153,6 @@ export function DomainTransferOrConnect( {
 		</div>
 	);
 }
-
-DomainTransferOrConnect.propTypes = {
-	availability: PropTypes.object,
-	defaultConnectHandler: PropTypes.func,
-	defaultTransferHandler: PropTypes.func,
-	domain: PropTypes.string.isRequired,
-	isSignupStep: PropTypes.bool,
-	onConnect: PropTypes.func,
-	onAlreadyConnected: PropTypes.func,
-	onTransfer: PropTypes.func,
-	selectedSite: PropTypes.object,
-	transferDomainUrl: PropTypes.string,
-};
 
 const recordTransferButtonClickInUseYourDomain = ( domain_name ) =>
 	recordTracksEvent( 'calypso_use_your_domain_transfer_click', { domain_name } );

@@ -2,26 +2,163 @@
 @import '@wordpress/base-styles/variables';
 @import '@automattic/typography/styles/variables';
 @import '@automattic/components/src/styles/typography';
-@import 'calypso/my-sites/patterns/mixins';
 
 .site-starter-details {
 	background: var( --studio-white );
 	color: var( --studio-gray-100 );
 }
 
+.site-starter-details__page,
+.site-starter-details .site-starters-related__inner {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: none;
+	padding-inline: 48px;
+
+	@media ( max-width: $break-wide ) {
+		padding-inline: 24px;
+	}
+}
+
 .site-starter-details__page {
-	@include patterns-page-width;
-	display: flex;
-	flex-direction: column;
-	gap: 32px;
-	padding-block-start: 40px;
-	padding-block-end: 80px;
+	display: grid;
+	grid-template-columns: minmax( 0, 1fr ) 360px;
+	// Long questionnaires should leave the description directly below the preview.
+	grid-template-rows: auto auto 1fr;
+	align-items: start;
+	gap: 24px 48px;
+	padding-block-start: 32px;
+	padding-block-end: 64px;
+
+	@media ( max-width: $break-large ) {
+		grid-template-columns: minmax( 0, 1fr ) 300px;
+		column-gap: 32px;
+	}
 
 	@media ( max-width: $break-medium ) {
-		gap: 24px;
-		padding-block-start: 24px;
-		padding-block-end: 48px;
+		display: flex;
+		flex-direction: column;
+		gap: 32px;
+		padding-block-start: 16px;
+		padding-block-end: 40px;
 	}
+}
+
+.site-starter-details__main {
+	display: contents;
+
+	// On a phone: navigation, title, preview, then the build options.
+	@media ( max-width: $break-medium ) {
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+	}
+}
+
+.site-starter-details__stage {
+	position: relative;
+	display: grid;
+	grid-template-columns: minmax( 0, 1fr );
+	min-width: 0;
+
+	@media ( max-width: $break-medium ) {
+		order: 2;
+		align-self: stretch;
+	}
+}
+
+.site-starter-details__frame {
+	position: relative;
+	display: grid;
+	grid-template-columns: minmax( 0, 1fr );
+	min-width: 0;
+}
+
+// Keep the preview and dock in the same grid cell so changing devices never
+// moves the controls or the content below the site.
+.site-starter-details__viewport {
+	--preview-clearance: 112px;
+
+	position: relative;
+	grid-area: 1 / 1;
+	display: grid;
+	grid-template: minmax( 0, 1fr ) / minmax( 0, 1fr );
+	place-items: center;
+	width: 100%;
+	aspect-ratio: 16 / 10;
+	max-height: max(
+		40svh,
+		calc( 100svh - var( --nav-2026-sticky-offset, 0px ) - var( --preview-clearance ) )
+	);
+	overflow: hidden;
+	border-radius: 8px;
+	background: var( --studio-gray-0 );
+
+	.site-starter-preview {
+		width: 100%;
+		height: 100%;
+	}
+
+	.site-starter-details__screenshot {
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		object-position: top center;
+		background: var( --studio-white ) top center / cover no-repeat;
+	}
+
+	// The preview's inner border, redrawn over the screenshot that covers it.
+	&:has( > .site-starter-details__screenshot )::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: 2;
+		border-radius: inherit;
+		box-shadow: inset 0 0 0 1px color-mix( in srgb, var( --studio-black ) 7%, transparent );
+		pointer-events: none;
+	}
+
+	@media ( max-width: $break-medium ) {
+		--preview-clearance: 288px;
+	}
+
+	@media ( max-width: $break-small ) {
+		aspect-ratio: 3 / 4;
+	}
+
+	@media ( min-width: $break-small + 1 ) {
+		&[data-device='mobile'] .site-starter-preview {
+			width: auto;
+			height: calc( 100% - 48px );
+			max-height: 780px;
+			aspect-ratio: 1 / 2;
+			border-radius: 24px;
+			box-shadow:
+				0 0 0 4px var( --studio-gray-100 ),
+				0 8px 24px color-mix( in srgb, var( --studio-black ) 16%, transparent );
+		}
+	}
+}
+
+.site-starter-details__thumbs {
+	gap: 12px;
+	margin-block-start: 12px;
+
+	.site-starter-thumbs__thumb {
+		flex-basis: 72px;
+	}
+}
+
+.site-starter-details__stage-bar {
+	grid-column: 1 / -1;
+	align-self: stretch;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 16px;
 }
 
 .site-starter-details__breadcrumb {
@@ -43,54 +180,207 @@
 	}
 }
 
-.site-starter-details__main {
-	display: grid;
-	grid-template-columns: minmax( 0, 1fr ) 340px;
-	align-items: start;
-	gap: 48px;
+.site-starter-details__dock.site-starter-preview-dock {
+	position: static;
+	grid-area: 1 / 1;
+	place-self: end;
+	z-index: 1;
+	flex-direction: row;
+	align-items: center;
+	margin: 24px;
+	padding: 3px;
+	gap: 4px;
+	max-width: calc( 100% - 48px );
+	box-sizing: border-box;
 
-	@media ( max-width: $break-large ) {
-		grid-template-columns: minmax( 0, 1fr ) 300px;
-		gap: 32px;
+	@media ( max-width: $break-small ) {
+		margin: 12px;
+		max-width: calc( 100% - 24px );
+	}
+}
+
+.site-starter-details__dock .site-starter-details__full-preview.components-button {
+	position: static;
+	gap: 4px;
+	height: auto;
+	min-height: 32px;
+	padding-inline: 8px 12px;
+	border-radius: 24px;
+	color: var( --studio-gray-100 );
+	font-size: rem( 13px );
+
+	// Extend the click target to the preview, behind the device buttons.
+	&::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		cursor: zoom-in;
 	}
 
-	@media ( max-width: $break-medium ) {
-		grid-template-columns: minmax( 0, 1fr );
+	@media ( pointer: coarse ) {
+		min-height: 44px;
 	}
 }
 
 .site-starter-details__sidebar {
-	position: sticky;
-	inset-block-start: calc( var( --nav-2026-height, 0px ) + 24px );
+	grid-column: 2;
+	grid-row: 2 / span 2;
+	align-self: stretch;
 	display: flex;
 	flex-direction: column;
-	gap: 20px;
+	gap: 24px;
 
 	@media ( max-width: $break-medium ) {
-		position: static;
-		// The title and the call to action come before the screenshots on small screens.
-		order: -1;
+		display: contents;
+	}
+}
+
+.site-starter-details__intro {
+	padding-block-end: 8px;
+
+	@media ( max-width: $break-medium ) {
+		order: 1;
+		padding-block-end: 0;
 	}
 }
 
 .site-starter-details__title {
+	margin: 0;
 	font-family: $font-recoleta;
-	font-size: rem( 40px );
+	font-size: rem( 32px );
 	font-weight: 400;
-	line-height: 1.1;
-	letter-spacing: -0.5px;
+	line-height: 1.15;
+	letter-spacing: -0.25px;
 
 	@media ( max-width: $break-medium ) {
-		font-size: rem( 32px );
+		font-size: rem( 28px );
 	}
 }
 
 .site-starter-details__excerpt {
-	margin: 0;
+	margin-block: 12px 0;
 	font-family: $font-sf-pro-text;
 	font-size: rem( 16px );
 	line-height: 1.5;
 	color: var( --studio-gray-60 );
+}
+
+.site-starter-details__theme {
+	margin: 12px 0 0;
+	font-family: $font-sf-pro-text;
+	font-size: rem( 14px );
+	line-height: 1.5;
+	color: var( --studio-gray-60 );
+
+	a {
+		color: var( --studio-gray-100 );
+		text-decoration: underline;
+
+		&:hover,
+		&:focus-visible {
+			text-decoration-thickness: 2px;
+		}
+	}
+}
+
+.site-starter-details__actions {
+	position: sticky;
+	inset-block-start: calc( var( --nav-2026-sticky-offset, 0px ) + 24px );
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+
+	@media ( max-width: $break-medium ) {
+		position: static;
+		order: 3;
+	}
+
+	@media ( max-height: 600px ) {
+		position: static;
+	}
+}
+
+.site-starter-details__options {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	font-family: $font-sf-pro-text;
+}
+
+.site-starter-details__fields {
+	margin-block-end: 16px;
+}
+
+// Neutral, not WordPress.com blue: AI leads in near-black, WordPress.com follows in outline.
+.site-starter-details__customize-toggle.components-button {
+	justify-content: center;
+	min-height: 48px;
+	gap: 8px;
+	border-radius: 4px;
+	font-size: rem( 14px );
+	color: var( --studio-gray-100 );
+	background: var( --studio-white );
+	box-shadow: inset 0 0 0 1px var( --studio-gray-10 );
+
+	&:hover:not( :disabled ) {
+		color: var( --studio-gray-100 );
+		background: var( --studio-gray-0 );
+		box-shadow: inset 0 0 0 1px var( --studio-gray-30 );
+	}
+}
+
+.site-starter-details__options .site-starter-prompt.site-starter-details__ai.components-button {
+	color: var( --studio-white );
+	background: var( --studio-gray-100 );
+	box-shadow: none;
+
+	&:hover:not( :disabled ) {
+		color: var( --studio-white );
+		background: var( --studio-gray-80 );
+		box-shadow: none;
+	}
+
+	&:focus-visible {
+		outline: 2px solid var( --studio-gray-100 );
+		outline-offset: 2px;
+		box-shadow: none;
+	}
+}
+
+.site-starter-details__lower {
+	grid-column: 1;
+	grid-row: 3;
+	display: grid;
+	grid-template-columns: minmax( 0, 1fr );
+	margin-block-start: 24px;
+	align-items: start;
+	gap: 48px;
+	padding-block-start: 32px;
+	border-block-start: 1px solid var( --studio-gray-5 );
+	font-family: $font-sf-pro-text;
+
+	@media ( max-width: $break-medium ) {
+		gap: 32px;
+		margin-block-start: 0;
+	}
+
+	h2 {
+		margin-block-end: 12px;
+		font-family: $font-sf-pro-text;
+		font-size: rem( 18px );
+		font-weight: 600;
+		line-height: 1.4;
+	}
+}
+
+.site-starter-details__about {
+	display: flex;
+	flex-direction: column;
+	gap: 32px;
+}
+
+.site-starter-details__facts h2 {
+	font-size: rem( 16px );
 }
 
 .site-starter-details__categories {
@@ -107,9 +397,8 @@
 	padding-inline: 12px;
 	border: 1px solid var( --studio-gray-10 );
 	border-radius: $radius-full;
-	font-family: $font-sf-pro-text;
-	font-size: rem( 13px );
-	line-height: 1.4;
+	font-size: rem( 16px );
+	line-height: 1.5;
 	color: var( --studio-gray-90 );
 
 	&:hover,
@@ -119,20 +408,7 @@
 	}
 }
 
-.site-starter-details__description {
-	max-width: 720px;
-
-	h2 {
-		margin-block-end: 16px;
-		font-family: $font-sf-pro-display;
-		font-size: rem( 22px );
-		font-weight: 500;
-		line-height: 1.3;
-	}
-}
-
 .site-starter-details__content {
-	font-family: $font-sf-pro-text;
 	font-size: rem( 16px );
 	line-height: 1.6;
 	color: var( --studio-gray-80 );
@@ -143,6 +419,35 @@
 
 	> :last-child {
 		margin-block-end: 0;
+	}
+
+	h3,
+	dt {
+		font-size: inherit;
+		font-weight: 600;
+	}
+
+	h3 {
+		margin-block-start: 32px;
+	}
+
+	dl {
+		display: grid;
+		grid-template-columns: minmax( 120px, 1fr ) 3fr;
+		gap: 12px 24px;
+
+		@media ( max-width: $break-small ) {
+			grid-template-columns: 1fr;
+			gap: 4px;
+		}
+	}
+
+	dd {
+		margin: 0;
+
+		@media ( max-width: $break-small ) {
+			margin-block-end: 16px;
+		}
 	}
 
 	ul,

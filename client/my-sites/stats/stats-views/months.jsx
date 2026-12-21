@@ -2,20 +2,10 @@ import page from '@automattic/calypso-router';
 import { Popover } from '@automattic/components';
 import { formatNumber, formatNumberCompact } from '@automattic/number-formatters';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { createRef, createElement, PureComponent } from 'react';
 import { withLocalizedMoment } from 'calypso/components/localized-moment';
 
 class Month extends PureComponent {
-	static propTypes = {
-		isHeader: PropTypes.bool,
-		className: PropTypes.string,
-		value: PropTypes.oneOfType( [ PropTypes.string, PropTypes.number ] ),
-		position: PropTypes.string,
-		translate: PropTypes.func,
-		href: PropTypes.string,
-	};
-
 	state = {
 		showPopover: false,
 	};

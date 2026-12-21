@@ -1,6 +1,6 @@
 ## Unreleased
 
-- Breaking: Require `@wordpress/compose` ^9.3.0.
+- Breaking: Require `@wordpress/compose` ^9.4.1.
 - Remove the unused `use-subscription` dependency.
 
 ## 8.0.0

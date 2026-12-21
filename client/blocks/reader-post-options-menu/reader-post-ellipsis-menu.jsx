@@ -1,7 +1,6 @@
 import page from '@automattic/calypso-router';
 import { pencil as edit, external, Icon, seen, published, unseen } from '@wordpress/icons';
 import { fixMe, localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import ConversationFollowButton from 'calypso/blocks/conversation-follow-button';
@@ -23,21 +22,6 @@ import FollowButtonWithUndo from './follow-button-with-undo';
 const noop = () => {};
 
 class ReaderPostEllipsisMenu extends Component {
-	static propTypes = {
-		post: PropTypes.object,
-		feed: PropTypes.object,
-		followSource: PropTypes.string,
-		openSuggestedFollows: PropTypes.func,
-		showFollow: PropTypes.bool,
-		showVisitPost: PropTypes.bool,
-		showEditPost: PropTypes.bool,
-		showConversationFollow: PropTypes.bool,
-		showReportPost: PropTypes.bool,
-		showReportSite: PropTypes.bool,
-		teams: PropTypes.array,
-		canMarkSeen: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		followSource: READER_POST_OPTIONS_MENU,
 		openSuggestedFollows: noop,

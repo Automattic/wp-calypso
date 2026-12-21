@@ -49,7 +49,7 @@ export const agencySiteSettingsIndexRoute = createRoute( {
 	path: '/',
 } ).lazy( () =>
 	import( '../../../../../app-dotcom/routes/sites/site/settings' ).then( ( d ) =>
-		createLazyRoute( 'agency-site-settings' )( {
+		createLazyRoute( 'agency-site-settings-index' )( {
 			component: () => <d.default siteSlug={ agencySiteRoute.useParams().siteSlug } />,
 		} )
 	)

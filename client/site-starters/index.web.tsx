@@ -4,12 +4,14 @@ import { getLanguageRouteParam } from '@automattic/i18n-utils';
 import {
 	clientRouter,
 	makeLayout,
+	redirectLoggedOut,
 	redirectWithoutLocaleParamInFrontIfLoggedIn,
 	render as clientRender,
 } from 'calypso/controller/index.web';
 import {
 	getLocale,
 	isNotFoundError,
+	renderBuildForm,
 	renderDirectory,
 	renderNotFound,
 	renderStarter,
@@ -38,7 +40,14 @@ function checkCategory( context: RouterContext, next: RouterNext ) {
 function checkStarter( context: RouterContext, next: RouterNext ) {
 	context.queryClient
 		.fetchQuery( siteStarterQuery( getLocale( context ), context.params.slug ) )
-		.then( () => renderStarter( context, next ) )
+		.then( () => {
+			// Opening a starter from another page in the browser (a "More like this" card at the
+			// bottom) starts at its top, as a full page load would.
+			if ( ! context.init ) {
+				window.scrollTo( 0, 0 );
+			}
+			renderStarter( context, next );
+		} )
 		.catch( ( error ) =>
 			isNotFoundError( error ) ? renderNotFound( context, next ) : next( error )
 		);
@@ -64,5 +73,9 @@ export default function ( router: typeof clientRouter ) {
 	register( '/starters', loadDirectory );
 	// Registered before the starter route, which would otherwise match `category` as a slug.
 	register( '/starters/category/:category', checkCategory );
+	// The temporary build form for Automatticians also takes custom questions.
+	if ( isEnabled( 'site-spec/example-runs' ) ) {
+		router( '/starters/build', redirectLoggedOut, renderBuildForm, makeLayout, clientRender );
+	}
 	register( '/starters/:slug', checkStarter );
 }

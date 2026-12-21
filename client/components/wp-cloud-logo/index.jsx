@@ -1,5 +1,3 @@
-import PropTypes from 'prop-types';
-
 function WPCloudLogo( { className = 'wpcloud-logo', size = 72 } ) {
 	return (
 		<svg
@@ -48,10 +46,5 @@ function WPCloudLogo( { className = 'wpcloud-logo', size = 72 } ) {
 		</svg>
 	);
 }
-
-WPCloudLogo.propTypes = {
-	className: PropTypes.string,
-	size: PropTypes.number,
-};
 
 export default WPCloudLogo;

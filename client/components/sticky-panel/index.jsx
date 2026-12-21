@@ -1,7 +1,6 @@
 import { isMobile } from '@automattic/viewport';
 import { debounce, throttle } from '@wordpress/compose';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { Component, createRef } from 'react';
 import afterLayoutFlush from 'calypso/lib/after-layout-flush';
 
@@ -10,10 +9,6 @@ import './style.scss';
 const RESIZE_RATE_IN_MS = 200;
 
 const hasIntersectionObserver = typeof window !== 'undefined' && 'IntersectionObserver' in window;
-
-const commonPropTypes = {
-	minLimit: PropTypes.oneOfType( [ PropTypes.bool, PropTypes.number ] ),
-};
 
 const commonDefaultProps = {
 	minLimit: false,
@@ -81,7 +76,6 @@ function isWindowTooSmall( minLimit ) {
 class StickyPanelWithIntersectionObserver extends Component {
 	static displayName = 'StickyPanel';
 
-	static propTypes = commonPropTypes;
 	static defaultProps = commonDefaultProps;
 
 	state = {
@@ -170,7 +164,6 @@ class StickyPanelWithIntersectionObserver extends Component {
 class StickyPanelWithScrollEvent extends Component {
 	static displayName = 'StickyPanel';
 
-	static propTypes = commonPropTypes;
 	static defaultProps = commonDefaultProps;
 
 	state = {

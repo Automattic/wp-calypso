@@ -272,6 +272,7 @@ describe( 'launch-site flow', () => {
 
 	afterEach( () => {
 		vi.restoreAllMocks();
+		sessionStorage.clear();
 		window.history.replaceState( null, '', '/' );
 	} );
 
@@ -981,12 +982,14 @@ describe( 'launch-site flow', () => {
 
 	describe( 'entering the flow', () => {
 		it( 'starts from a clean slate at the flow root', () => {
+			sessionStorage.setItem( 'domain-search-query', 'another site' );
 			renderHook( () =>
 				launchSiteFlow.useSideEffect?.( undefined as unknown as SideEffectStep, vi.fn() )
 			);
 
 			expect( mockResetOnboardStore ).toHaveBeenCalled();
 			expect( clearStepPersistedState ).toHaveBeenCalledWith( 'launch-site' );
+			expect( sessionStorage.getItem( 'domain-search-query' ) ).toBeNull();
 			expect( clearSignupDestinationCookie ).toHaveBeenCalled();
 			expect( clearSignupCompleteFlowName ).toHaveBeenCalled();
 			expect( clearSignupCompleteSlug ).toHaveBeenCalled();
@@ -994,8 +997,10 @@ describe( 'launch-site flow', () => {
 		} );
 
 		it( 'keeps the selections on a later step', () => {
+			sessionStorage.setItem( 'domain-search-query', 'another site' );
 			renderHook( () => launchSiteFlow.useSideEffect?.( STEPS.UNIFIED_PLANS.slug, vi.fn() ) );
 
+			expect( sessionStorage.getItem( 'domain-search-query' ) ).toBe( 'another site' );
 			expect( mockResetOnboardStore ).not.toHaveBeenCalled();
 			expect( clearStepPersistedState ).not.toHaveBeenCalled();
 			expect( clearSignupDestinationCookie ).not.toHaveBeenCalled();

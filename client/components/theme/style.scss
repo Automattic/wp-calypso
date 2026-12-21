@@ -127,9 +127,8 @@ $theme-info-height: 54px;
 	min-height: 375%;
 	width: 357%;
 	max-width: 357%;
-	transform: scale(0.28);
+	transform: translateY(-10px) scale(0.28);
 	transform-origin: top left;
-	translate: 0 -10px;
 	pointer-events: none;
 }
 
