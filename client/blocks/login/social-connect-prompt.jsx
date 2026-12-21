@@ -1,7 +1,6 @@
 import { Button, Card } from '@automattic/components';
 import { Spinner } from '@wordpress/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import AppleIcon from 'calypso/components/social-icons/apple';
@@ -28,15 +27,6 @@ import { getSocialLinkFallbackRedirect } from './utils/social-link-redirect';
 import './social-connect-prompt.scss';
 
 class SocialConnectPrompt extends Component {
-	static propTypes = {
-		linkingSocialAuthInfo: PropTypes.object,
-		linkingSocialEmail: PropTypes.string,
-		linkingSocialService: PropTypes.string,
-		onSuccess: PropTypes.func.isRequired,
-		redirectTo: PropTypes.string,
-		translate: PropTypes.func.isRequired,
-	};
-
 	// The account owner already proved it on the focused link screen (code, password or second
 	// factor), so asking them to click "Connect" again adds nothing. ChatGPT still asks.
 	state = {

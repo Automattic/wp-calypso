@@ -17,7 +17,6 @@ import clsx from 'clsx';
 import cookie from 'cookie';
 import emailValidator from 'email-validator';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component, Fragment } from 'react';
 import { connect } from 'react-redux';
 import { FormDivider } from 'calypso/blocks/authentication';
@@ -128,58 +127,6 @@ import './login-form.scss';
 const SOCIAL_LINK_CONFIRM_SERVICES = [ 'google', 'apple', 'github' ];
 
 export class LoginForm extends Component {
-	static propTypes = {
-		accountType: PropTypes.string,
-		blackbox: PropTypes.shape( {
-			isSubmitBlocked: PropTypes.bool.isRequired,
-			challenge: PropTypes.node.isRequired,
-			getSessionId: PropTypes.func.isRequired,
-			reset: PropTypes.func.isRequired,
-		} ).isRequired,
-		disableAutoFocus: PropTypes.bool,
-		sendEmailLogin: PropTypes.func.isRequired,
-		formUpdate: PropTypes.func.isRequired,
-		getAuthAccountType: PropTypes.func.isRequired,
-		hasAccountTypeLoaded: PropTypes.bool.isRequired,
-		isFormDisabled: PropTypes.bool,
-		loginUser: PropTypes.func.isRequired,
-		loginSocialUser: PropTypes.func.isRequired,
-		createSocialUserFailed: PropTypes.func.isRequired,
-		handleUsernameChange: PropTypes.func,
-		oauth2Client: PropTypes.object,
-		onSuccess: PropTypes.func.isRequired,
-		redirectTo: PropTypes.string,
-		requestError: PropTypes.object,
-		resetAuthAccountType: PropTypes.func.isRequired,
-		socialAccountIsLinking: PropTypes.bool,
-		socialAccountLinkEmail: PropTypes.string,
-		socialAccountLinkService: PropTypes.string,
-		socialService: PropTypes.string,
-		socialServiceResponse: PropTypes.object,
-		translate: PropTypes.func.isRequired,
-		userEmail: PropTypes.string,
-		locale: PropTypes.string,
-		claudeStartUrl: PropTypes.string,
-		currentQuery: PropTypes.object,
-		initialQuery: PropTypes.object,
-		sendMagicLoginLink: PropTypes.func,
-		isSendingEmail: PropTypes.bool,
-		cancelSocialAccountConnectLinking: PropTypes.func,
-		isJetpack: PropTypes.bool,
-		isUserAccountEmailUpdateRedirect: PropTypes.bool,
-		loginButtonText: PropTypes.string,
-		lostPasswordLink: PropTypes.node,
-		isSocialAboveForm: PropTypes.bool,
-		isGravatarFixedAccountLogin: PropTypes.bool.isRequired,
-		isGravPoweredClient: PropTypes.bool,
-		// Whether Claude gets connected to the account this login is for.
-		isClaudeConnectPending: PropTypes.bool,
-		// Called when the form gives way to the choice between a new and an existing account.
-		onNoAccountFound: PropTypes.func,
-		// Called when a return from Claude needs the person to do something on this page.
-		onClaudeReturnSettled: PropTypes.func,
-	};
-
 	state = {
 		isFormDisabledWhileLoading: true,
 		usernameOrEmail: this.props.socialAccountLinkEmail || this.props.userEmail || '',

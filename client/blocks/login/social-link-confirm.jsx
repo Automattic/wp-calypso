@@ -1,7 +1,6 @@
 import { Card, FormInputValidation, FormLabel } from '@automattic/components';
 import { Button } from '@wordpress/components';
 import { useTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { useEffect, useState } from 'react';
 import { connect } from 'react-redux';
 import FormPasswordInput from 'calypso/components/forms/form-password-input';
@@ -229,24 +228,6 @@ export const SocialLinkConfirm = ( {
 			</Card>
 		</form>
 	);
-};
-
-SocialLinkConfirm.propTypes = {
-	service: PropTypes.string.isRequired,
-	email: PropTypes.string.isRequired,
-	redirectTo: PropTypes.string,
-	canUsePassword: PropTypes.bool,
-	password: PropTypes.string,
-	passwordError: PropTypes.node,
-	isPasswordFormDisabled: PropTypes.bool,
-	isPasswordSubmitBlocked: PropTypes.bool,
-	challenge: PropTypes.node,
-	onPasswordChange: PropTypes.func.isRequired,
-	onPasswordSubmit: PropTypes.func.isRequired,
-	onCodeVerified: PropTypes.func.isRequired,
-	onUseDifferentAccount: PropTypes.func.isRequired,
-	// Other social logins that can prove ownership instead, rendered under "Or confirm with".
-	socialButtons: PropTypes.node,
 };
 
 export default connect(

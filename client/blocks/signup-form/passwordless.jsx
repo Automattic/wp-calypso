@@ -9,7 +9,6 @@ import {
 import { debounce } from '@wordpress/compose';
 import emailValidator from 'email-validator';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { withBlackboxProtection } from 'calypso/blocks/login/with-blackbox-protection';
@@ -30,30 +29,6 @@ import { saveSignupStep, submitSignupStep } from 'calypso/state/signup/progress/
 import SignupSubmitButton from './signup-submit-button';
 
 class PasswordlessSignupForm extends Component {
-	static propTypes = {
-		blackbox: PropTypes.shape( {
-			isSubmitBlocked: PropTypes.bool.isRequired,
-			challenge: PropTypes.node.isRequired,
-			getSessionId: PropTypes.func.isRequired,
-			reset: PropTypes.func.isRequired,
-		} ).isRequired,
-		locale: PropTypes.string,
-		inputPlaceholder: PropTypes.string,
-		submitButtonLabel: PropTypes.oneOfType( [ PropTypes.string, PropTypes.node ] ),
-		submitButtonLoadingLabel: PropTypes.oneOfType( [ PropTypes.string, PropTypes.node ] ),
-		userEmail: PropTypes.string,
-		labelText: PropTypes.string,
-		onInputBlur: PropTypes.func,
-		onInputChange: PropTypes.func,
-		onCreateAccountError: PropTypes.func,
-		onCreateAccountSuccess: PropTypes.func,
-		disableTosText: PropTypes.bool,
-		termsAfterActions: PropTypes.bool,
-		useConnectScreenActions: PropTypes.bool,
-		// Names the signup's origin to the backend, which picks the activation email and its link.
-		activationEmailFrom: PropTypes.string,
-	};
-
 	static defaultProps = {
 		locale: 'en',
 		useConnectScreenActions: false,
