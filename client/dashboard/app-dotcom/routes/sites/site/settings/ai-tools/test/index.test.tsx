@@ -58,10 +58,10 @@ const freeSimpleSite = {
 	capabilities: { manage_options: true },
 } as Site;
 
-async function clickUpgrade( activeSite: Site ) {
+async function clickUpgrade( activeSite: Site, name = 'Upgrade plan' ) {
 	window.history.replaceState( null, '', `/sites/${ activeSite.slug }/settings/ai-tools` );
 	vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
-	await userEvent.click( screen.getByRole( 'button', { name: 'Upgrade plan' } ) );
+	await userEvent.click( screen.getByRole( 'button', { name } ) );
 	return new URL( vi.mocked( browserLocation.assign ).mock.calls[ 0 ][ 0 ] as string );
 }
 
@@ -870,13 +870,47 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 			return { request, answer };
 		}
 
-		test( 'adds the source and the variation to the upgrade of a Free Simple site in the treatment', async () => {
+		test( 'introduces the agent to a Free Simple site in the treatment, in place of the upgrade callout and the locked settings', async () => {
+			assignAgentDiscovery( 'wp_agent_promotion' );
+			const { container } = renderUpgrade( freeSimpleSite );
+
+			expect( screen.getByText( 'Meet the WordPress Agent' ) ).toBeVisible();
+			expect(
+				screen.getByText( 'Included in every paid plan, with a 14-day money-back guarantee.' )
+			).toBeVisible();
+			expect(
+				screen.queryByText( 'Your dream site is just a prompt away' )
+			).not.toBeInTheDocument();
+			expect( screen.queryByRole( 'button', { name: 'Upgrade plan' } ) ).not.toBeInTheDocument();
+			expect( container.querySelectorAll( '.ai-tools-settings__locked-card' ) ).toHaveLength( 0 );
+			expect( screen.queryByText( 'Upgrade required' ) ).not.toBeInTheDocument();
+			expect(
+				screen.queryByRole( 'checkbox', { name: 'Enable WordPress Agent' } )
+			).not.toBeInTheDocument();
+			expect( screen.getByRole( 'heading', { name: 'External AI agent access' } ) ).toBeVisible();
+
+			// jsdom does not play media.
+			const play = vi.spyOn( HTMLMediaElement.prototype, 'play' ).mockResolvedValue();
+			await userEvent.click(
+				screen.getByRole( 'button', {
+					name: 'Play the demo video: See the WordPress Agent in action',
+				} )
+			);
+			expect(
+				screen.getByRole( 'dialog', { name: 'See the WordPress Agent in action' } )
+			).toBeVisible();
+			expect( play ).toHaveBeenCalledTimes( 1 );
+		} );
+
+		test( 'sends an upgrade in the treatment through checkout to the Site Editor, with the source and the variation', async () => {
 			assignAgentDiscovery( 'wp_agent_promotion' );
 			const { recordTracksEvent } = renderUpgrade( freeSimpleSite );
 
-			const url = await clickUpgrade( freeSimpleSite );
+			const url = await clickUpgrade( freeSimpleSite, 'Upgrade to use the WordPress Agent' );
 
-			expect( url.pathname ).toBe( '/setup/plan-upgrade/' );
+			expect( url.pathname ).toBe( '/setup/plan-upgrade' );
+			expect( url.searchParams.get( 'siteSlug' ) ).toBe( freeSimpleSite.slug );
+			expect( url.searchParams.get( 'feature' ) ).toBe( 'big-sky' );
 			expect( url.searchParams.get( 'source' ) ).toBe( 'agent-discovery-dashboard' );
 			expect( url.searchParams.get( 'redirect_to' ) ).toBe(
 				'https://email-assistant.wordpress.com/wp-admin/site-editor.php?canvas=edit&easy-mode=true&ai-open=true'
@@ -896,27 +930,21 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 			}
 		} );
 
-		test( 'leaves the upgrade of a Free Simple site in control unchanged', async () => {
+		test( 'leaves the page of a Free Simple site in control unchanged', () => {
 			assignAgentDiscovery( null );
-			const { recordTracksEvent } = renderUpgrade( freeSimpleSite );
+			const { recordTracksEvent, container } = renderUpgrade( freeSimpleSite );
 
-			const url = await clickUpgrade( freeSimpleSite );
-
-			expect( url.pathname ).toBe( '/setup/plan-upgrade/' );
-			expect( url.searchParams.has( 'source' ) ).toBe( false );
-			expect( url.searchParams.get( 'redirect_to' ) ).toBe( url.searchParams.get( 'cancel_to' ) );
-			for ( const eventName of [
-				'calypso_dashboard_upsell_impression',
-				'calypso_dashboard_upsell_click',
-			] ) {
-				expect( recordTracksEvent ).toHaveBeenCalledWith( eventName, {
-					upsell_id: 'ai-tools',
-					upsell_feature_id: 'ai-tools',
-				} );
-			}
+			expect( screen.getByText( 'Your dream site is just a prompt away' ) ).toBeVisible();
+			expect( screen.getByRole( 'button', { name: 'Upgrade plan' } ) ).toBeVisible();
+			expect( screen.queryByText( 'Meet the WordPress Agent' ) ).not.toBeInTheDocument();
+			expect( container.querySelectorAll( '.ai-tools-settings__locked-card' ) ).toHaveLength( 3 );
+			expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_dashboard_upsell_impression', {
+				upsell_id: 'ai-tools',
+				upsell_feature_id: 'ai-tools',
+			} );
 		} );
 
-		test( 'shows the upgrade callout while the assignment loads and tags the upgrade once it is the treatment', async () => {
+		test( 'shows the upgrade callout while the assignment loads and the agent once it is the treatment', async () => {
 			const { request, answer } = holdAssignment();
 			const { recordTracksEvent } = renderUpgrade( freeSimpleSite );
 			await waitFor( () => expect( request.isDone() ).toBe( true ) );
@@ -930,15 +958,18 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 			answer( 'wp_agent_promotion' );
 			// Wait for the held assignment, which the screen's own request is loading.
 			await act( () => loadExperimentAssignment( AGENT_DISCOVERY_EXPERIMENT ) );
-			const url = await clickUpgrade( freeSimpleSite );
+			const url = await clickUpgrade( freeSimpleSite, 'Upgrade to use the WordPress Agent' );
 
 			expect( url.searchParams.get( 'source' ) ).toBe( 'agent-discovery-dashboard' );
+			expect( screen.queryByRole( 'button', { name: 'Upgrade plan' } ) ).not.toBeInTheDocument();
+			// One for each callout: the first without a variation, the agent's with it.
 			const impressions = vi
 				.mocked( recordTracksEvent )
 				.mock.calls.filter(
 					( [ eventName ] ) => eventName === 'calypso_dashboard_upsell_impression'
 				);
-			expect( impressions ).toHaveLength( 1 );
+			expect( impressions ).toHaveLength( 2 );
+			expect( impressions[ 1 ][ 1 ] ).toMatchObject( { variation: 'wp_agent_promotion' } );
 		} );
 	} );
 } );

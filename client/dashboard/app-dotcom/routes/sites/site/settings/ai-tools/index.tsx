@@ -70,13 +70,9 @@ import { SectionHeader } from '../../../../../../components/section-header';
 import SummaryButton from '../../../../../../components/summary-button';
 import { SummaryButtonList } from '../../../../../../components/summary-button-list';
 import { ThemedIllustration } from '../../../../../../components/themed-illustration';
+import AgentDiscoveryCallout from '../../../../../../sites/ai-tools/components/agent-discovery-callout';
 import { collectNamespaces } from '../../../../../../sites/ai-tools/components/remote-abilities-section';
-import {
-	AGENT_DISCOVERY_TREATMENT,
-	AGENT_DISCOVERY_UPGRADE_SOURCE,
-	getAgentDiscoveryUpgradeRedirect,
-	useIsAgentDiscoveryTreatment,
-} from '../../../../../../sites/ai-tools/hooks/use-is-agent-discovery-treatment';
+import { useIsAgentDiscoveryTreatment } from '../../../../../../sites/ai-tools/hooks/use-is-agent-discovery-treatment';
 import upsellIllustrationDarkUrl from '../../../../../../sites/ai-tools/images/upsell-illustration-dark.svg';
 import upsellIllustrationUrl from '../../../../../../sites/ai-tools/images/upsell-illustration.svg';
 import { FreePlanTrialOfferNotice } from '../../../../../../sites/free-plan-trial/components/free-plan-trial-offer-notice';
@@ -461,6 +457,7 @@ export default function SiteSettingsAIToolsScreen( { siteSlug }: { siteSlug: str
 	const renderSettings = () => {
 		return (
 			<>
+				{ isAgentDiscoveryTreatment && <AgentDiscoveryCallout site={ site } /> }
 				{ config.isEnabled( 'mcp-settings' ) && (
 					<>
 						<McpConnectCard
@@ -511,19 +508,12 @@ export default function SiteSettingsAIToolsScreen( { siteSlug }: { siteSlug: str
 				{ ! isAvailable && showFreePlanTrialOffer && (
 					<FreePlanTrialOfferNotice site={ site } surface="ai-tools" />
 				) }
-				{ ! isAvailable && ! showFreePlanTrialOffer && (
+				{ ! isAvailable && ! showFreePlanTrialOffer && ! isAgentDiscoveryTreatment && (
 					<UpsellCallout
 						site={ site }
 						feature={ HostingFeatures.BIG_SKY }
 						upsellId="ai-tools"
 						upsellPlanRequirement="any"
-						source={ isAgentDiscoveryTreatment ? AGENT_DISCOVERY_UPGRADE_SOURCE : undefined }
-						redirectTo={
-							isAgentDiscoveryTreatment ? getAgentDiscoveryUpgradeRedirect( site ) : undefined
-						}
-						tracksProperties={
-							isAgentDiscoveryTreatment ? { variation: AGENT_DISCOVERY_TREATMENT } : undefined
-						}
 						upsellTitle={ __( 'Your dream site is just a prompt away' ) }
 						upsellDescription={ __(
 							'Get WordPress Agent to help you build, edit, and redesign your site with ease.'
@@ -537,73 +527,83 @@ export default function SiteSettingsAIToolsScreen( { siteSlug }: { siteSlug: str
 						}
 					/>
 				) }
-				<Card className={ ! isAvailable ? 'ai-tools-settings__locked-card' : undefined }>
-					<CardBody>
-						<Stack direction="column" gap="lg">
-							<SectionHeader
-								title={ __( 'WordPress Agent' ) }
-								description={ __( 'Helps with site setup, content, design, and more.' ) }
-								actions={ ! isAvailable ? <UpgradeRequiredBadge /> : undefined }
-								level={ 3 }
-							/>
-							<ToggleControl
-								__nextHasNoMarginBottom
-								checked={ isEnabled }
-								disabled={ ! isAvailable || mutation.isPending }
-								label={ __( 'Enable WordPress Agent' ) }
-								onChange={ handleToggle }
-							/>
-						</Stack>
-					</CardBody>
-					{ ! isEnabled && (
-						<CardFooter className="ai-tools-settings__features-footer">
-							<Stack
-								direction="column"
-								gap="xs"
-								render={ <ul /> }
-								style={ { padding: 0, margin: 0 } }
-							>
-								{ features.map( ( feature, i ) => (
-									<Stack gap="md" align="center" justify="flex-start" render={ <li /> } key={ i }>
-										<Icon
-											icon={ check }
-											style={ {
-												flexShrink: 0,
-												alignSelf: 'flex-start',
-												color: 'var(--dashboard__foreground-color-success)',
-											} }
-										/>
-										<Text>{ feature }</Text>
+				{ ! isAgentDiscoveryTreatment && (
+					<>
+						<Card className={ ! isAvailable ? 'ai-tools-settings__locked-card' : undefined }>
+							<CardBody>
+								<Stack direction="column" gap="lg">
+									<SectionHeader
+										title={ __( 'WordPress Agent' ) }
+										description={ __( 'Helps with site setup, content, design, and more.' ) }
+										actions={ ! isAvailable ? <UpgradeRequiredBadge /> : undefined }
+										level={ 3 }
+									/>
+									<ToggleControl
+										__nextHasNoMarginBottom
+										checked={ isEnabled }
+										disabled={ ! isAvailable || mutation.isPending }
+										label={ __( 'Enable WordPress Agent' ) }
+										onChange={ handleToggle }
+									/>
+								</Stack>
+							</CardBody>
+							{ ! isEnabled && (
+								<CardFooter className="ai-tools-settings__features-footer">
+									<Stack
+										direction="column"
+										gap="xs"
+										render={ <ul /> }
+										style={ { padding: 0, margin: 0 } }
+									>
+										{ features.map( ( feature, i ) => (
+											<Stack
+												gap="md"
+												align="center"
+												justify="flex-start"
+												render={ <li /> }
+												key={ i }
+											>
+												<Icon
+													icon={ check }
+													style={ {
+														flexShrink: 0,
+														alignSelf: 'flex-start',
+														color: 'var(--dashboard__foreground-color-success)',
+													} }
+												/>
+												<Text>{ feature }</Text>
+											</Stack>
+										) ) }
 									</Stack>
-								) ) }
-							</Stack>
-						</CardFooter>
-					) }
-				</Card>
-				<EmailAssistantCard
-					site={ site }
-					recordTracksEvent={ recordTracksEvent }
-					isAgentEnabled={ isEnabled }
-					disabled={ ! isAvailable }
-				/>
-				{ config.isEnabled( 'dolly/telegram' ) && (
-					<div className={ ! isAvailable ? 'ai-tools-settings__locked-card' : undefined }>
-						<SummaryButton
-							href={ TELEGRAM_CONNECTION_PATH }
-							title={ __( 'Connect WordPress Agent to Telegram' ) }
-							description={ __(
-								'Connect your WordPress.com account to Telegram. This connection is shared across multiple sites.'
+								</CardFooter>
 							) }
-							decoration={ <Icon icon={ send } size={ 24 } /> }
-							onClick={ () => {
-								recordTracksEvent( 'calypso_dashboard_ai_tool_connect_telegram_click', {
-									site_id: site.ID,
-								} );
-							} }
-							badges={ ! isAvailable ? [ upgradeRequiredBadge ] : undefined }
+						</Card>
+						<EmailAssistantCard
+							site={ site }
+							recordTracksEvent={ recordTracksEvent }
+							isAgentEnabled={ isEnabled }
 							disabled={ ! isAvailable }
 						/>
-					</div>
+						{ config.isEnabled( 'dolly/telegram' ) && (
+							<div className={ ! isAvailable ? 'ai-tools-settings__locked-card' : undefined }>
+								<SummaryButton
+									href={ TELEGRAM_CONNECTION_PATH }
+									title={ __( 'Connect WordPress Agent to Telegram' ) }
+									description={ __(
+										'Connect your WordPress.com account to Telegram. This connection is shared across multiple sites.'
+									) }
+									decoration={ <Icon icon={ send } size={ 24 } /> }
+									onClick={ () => {
+										recordTracksEvent( 'calypso_dashboard_ai_tool_connect_telegram_click', {
+											site_id: site.ID,
+										} );
+									} }
+									badges={ ! isAvailable ? [ upgradeRequiredBadge ] : undefined }
+									disabled={ ! isAvailable }
+								/>
+							</div>
+						) }
+					</>
 				) }
 				{ isFreeTrial && (
 					<ConfirmModal

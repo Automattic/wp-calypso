@@ -1,5 +1,4 @@
 import { DotcomFeatures, DotcomPlans, getPlanNames } from '@automattic/api-core';
-import { browserLocation } from '@automattic/calypso-url';
 import { __experimentalText as Text } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { settings } from '@wordpress/icons';
@@ -26,15 +25,6 @@ export interface UpsellCalloutProps {
 	upsellDescription?: CalloutProps[ 'description' ];
 	upsellPlanRequirement?: 'any' | 'business-or-commerce';
 	feature?: HostingFeatureSlug;
-	/**
-	 * The purchase source, which the plan upgrade flow passes on to checkout.
-	 */
-	source?: string;
-	/**
-	 * Where the customer lands after checkout. Defaults to the page the upgrade started on.
-	 */
-	redirectTo?: string;
-	tracksProperties?: Record< string, string | number | boolean >;
 }
 
 const DEV_TOOLS_FEATURES: HostingFeatureSlug[] = [
@@ -63,25 +53,19 @@ export default function UpsellCallout( {
 	upsellDescription,
 	upsellPlanRequirement: upsellPlanRequirementProp,
 	feature,
-	source,
-	redirectTo,
-	tracksProperties,
 }: UpsellCalloutProps ) {
 	const upsellPlanRequirement = upsellPlanRequirementProp ?? getDefaultPlanRequirement( feature );
 
 	const handleUpsellClick = () => {
 		const backUrl = redirectToDashboardLink();
 
-		browserLocation.assign(
-			addQueryArgs( wpcomLink( '/setup/plan-upgrade/' ), {
-				siteSlug: site.slug,
-				cancel_to: backUrl,
-				redirect_to: redirectTo ?? backUrl,
-				dashboard: getCurrentDashboard(),
-				...( feature && { feature } ),
-				...( source && { source } ),
-			} )
-		);
+		window.location.href = addQueryArgs( wpcomLink( '/setup/plan-upgrade/' ), {
+			siteSlug: site.slug,
+			cancel_to: backUrl,
+			redirect_to: backUrl,
+			dashboard: getCurrentDashboard(),
+			...( feature && { feature } ),
+		} );
 	};
 
 	const defaultProps = {
@@ -129,7 +113,6 @@ export default function UpsellCallout( {
 					onClick={ handleUpsellClick }
 					upsellId={ upsellId }
 					upsellFeatureId={ upsellFeatureId ?? upsellId }
-					tracksProperties={ tracksProperties }
 				/>
 			}
 		/>

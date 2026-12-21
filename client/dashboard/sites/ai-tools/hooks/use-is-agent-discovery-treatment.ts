@@ -1,10 +1,12 @@
-import { DotcomPlans } from '@automattic/api-core';
+import { DotcomPlans, HostingFeatures } from '@automattic/api-core';
 import { isEnabled } from '@automattic/calypso-config';
 import { englishLocales } from '@automattic/i18n-utils';
 import { addQueryArgs } from '@wordpress/url';
 import { useExperiment } from 'calypso/lib/explat';
 import { useAppContext } from '../../../app/context';
 import { useLocale } from '../../../app/locale';
+import { getCurrentDashboard } from '../../../app/routing';
+import { redirectToDashboardLink, wpcomLink } from '../../../utils/link';
 import { isP2, isSimple } from '../../../utils/site-types';
 import type { Site } from '@automattic/api-core';
 
@@ -24,19 +26,22 @@ export const AGENT_DISCOVERY_TREATMENT = 'wp_agent_promotion';
 export const AGENT_DISCOVERY_FORCE_TREATMENT_FLAG = 'agent-discovery/force-treatment';
 
 /**
- * The purchase source that the AI tools upgrade link carries for the treatment.
+ * Where the treatment's upgrade goes: the plans step, then checkout, then the Site Editor with
+ * the agent open, as the paid plans' AI Editor menu item opens it. The source is recorded on
+ * the purchase, which switches the agent on. Leaving the plans step returns to the current page.
  */
-export const AGENT_DISCOVERY_UPGRADE_SOURCE = 'agent-discovery-dashboard';
-
-/**
- * Where the treatment's upgrade lands after checkout: the Site Editor with the agent open,
- * as the paid plans' AI Editor menu item opens it.
- */
-export function getAgentDiscoveryUpgradeRedirect( site: Site ): string {
-	return addQueryArgs( `${ site.options?.admin_url }site-editor.php`, {
-		canvas: 'edit',
-		'easy-mode': 'true',
-		'ai-open': 'true',
+export function getAgentDiscoveryUpgradeUrl( site: Site ): string {
+	return addQueryArgs( wpcomLink( '/setup/plan-upgrade' ), {
+		siteSlug: site.slug,
+		feature: HostingFeatures.BIG_SKY,
+		source: 'agent-discovery-dashboard',
+		cancel_to: redirectToDashboardLink(),
+		redirect_to: addQueryArgs( `${ site.options?.admin_url }site-editor.php`, {
+			canvas: 'edit',
+			'easy-mode': 'true',
+			'ai-open': 'true',
+		} ),
+		dashboard: getCurrentDashboard(),
 	} );
 }
 
