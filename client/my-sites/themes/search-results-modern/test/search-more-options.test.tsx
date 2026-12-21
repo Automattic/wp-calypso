@@ -60,6 +60,10 @@ describe( 'SearchMoreOptions', () => {
 			'href',
 			'https://wordpress.com/website-design-service/?ref=no-themes'
 		);
+		expect( screen.getByRole( 'link', { name: 'Hire an expert' } ) ).toHaveAttribute(
+			'rel',
+			'external'
+		);
 		expect( screen.getByRole( 'link', { name: 'Upload theme' } ) ).toHaveAttribute(
 			'href',
 			'/start/business'

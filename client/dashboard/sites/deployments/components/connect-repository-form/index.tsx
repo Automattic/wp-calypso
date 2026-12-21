@@ -11,7 +11,6 @@ import { useQuery, useSuspenseQuery, UseMutationResult } from '@tanstack/react-q
 import { useNavigate } from '@tanstack/react-router';
 import {
 	Button,
-	ComboboxControl,
 	RadioControl,
 	SelectControl,
 	ToggleControl,
@@ -32,6 +31,7 @@ import {
 	useCallback,
 	useRef,
 } from 'react';
+import ComboboxControl from '../../../../components/combobox-control';
 import { SectionHeader } from '../../../../components/section-header';
 import { useInstallGithub } from '../../hooks/use-install-github';
 import { AdvancedWorkflowStyle } from '../advanced-workflow-style';
@@ -123,34 +123,24 @@ const RepositorySelector = ( {
 			</Text>
 			<div ref={ comboboxRef }>
 				<ComboboxControl
-					__next40pxDefaultSize
-					__nextHasNoMarginBottom
 					allowReset
 					label={ __( 'Repository' ) }
 					hideLabelFromVision
-					expandOnFocus={ false }
-					value={ currentValue === '' ? '' : currentValue?.toString() || '' }
-					onChange={ ( value ) => {
-						if ( ! value ) {
-							onChange( { [ id ]: '' } );
-							return;
-						}
-						onChange( { [ id ]: Number( value ) } );
-					} }
-					options={ field.elements || [] }
+					value={ currentValue?.toString() ?? '' }
+					onChange={ ( value ) => onChange( { [ id ]: value ? Number( value ) : '' } ) }
+					options={ field.elements ?? [] }
 					placeholder={ __( 'Select a repository' ) }
 					help={ description }
-					__experimentalRenderItem={ ( { item } ) => {
-						if ( item.private ) {
-							return (
-								<Stack gap="xs" align="center" justify="flex-start">
-									<Text style={ { color: 'currentColor' } }>{ item.label }</Text>
-									<Icon icon={ lock } size={ 16 } />
-								</Stack>
-							);
-						}
-						return <Text style={ { color: 'currentColor' } }>{ item.label }</Text>;
-					} }
+					renderOption={ ( item ) =>
+						'private' in item && item.private ? (
+							<Stack gap="xs" align="center" justify="flex-start">
+								{ item.label }
+								<Icon icon={ lock } size={ 16 } />
+							</Stack>
+						) : (
+							item.label
+						)
+					}
 				/>
 			</div>
 		</Stack>
