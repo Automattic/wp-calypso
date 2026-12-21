@@ -31,6 +31,11 @@ export type HelpCenterRequiredInformation = {
 	 */
 	product?: HelpCenterProduct;
 	/**
+	 * Slug of the product whose page the Help Center was opened from, when the host page sets one.
+	 * WooCommerce.com sets it on its product pages.
+	 */
+	productSlug?: string;
+	/**
 	 * Page the launcher was opened from, when the host page sets one. Tailors the greeting and title.
 	 */
 	launcherContext?: string;
