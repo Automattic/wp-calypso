@@ -98,7 +98,11 @@ export default function ComboboxControl< T extends Option >( {
 						<Combobox.ListBody>
 							<Combobox.Collection>
 								{ ( option: T ) => (
-									<Combobox.Item key={ option.value } value={ option }>
+									<Combobox.Item
+										key={ option.value }
+										value={ option }
+										style={ { alignItems: 'center' } }
+									>
 										<Combobox.ItemLabel>
 											{ renderOption ? renderOption( option ) : option.label }
 										</Combobox.ItemLabel>
