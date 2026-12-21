@@ -1,9 +1,14 @@
-import { Button, Dropdown, Icon } from '@wordpress/components';
+import { Button, Dropdown, MenuGroup, MenuItem, NavigableMenu } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
 import { chevronDown, copy } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
 import { MCP_SERVER_URL, getConnectAgents } from '../../../account/mcp/utils/connect-agents';
+
+const logoOf = ( key: string ) => getConnectAgents().find( ( agent ) => agent.key === key )?.logo;
+
+/** The tools pictured on the button. */
+const TOGGLE_LOGOS = [ 'chatgpt', 'claude', 'cursor' ];
 
 /**
  * The message an AI tool starts with: work on this site through the WordPress.com connector,
@@ -19,11 +24,6 @@ function getPrompt( siteUrl: string ) {
 		MCP_SERVER_URL
 	);
 }
-
-const logoOf = ( key: string ) => getConnectAgents().find( ( agent ) => agent.key === key )?.logo;
-
-/** Tools shown on the Copy instructions row: they take the instructions pasted in. */
-const PASTE_TOOLS = [ 'cursor', 'vscode' ];
 
 /**
  * "Ask AI": opens ChatGPT or Claude with a message about the site, or copies that message to
@@ -60,19 +60,20 @@ export default function AskAiButton( {
 
 	return (
 		<Dropdown
-			popoverProps={ { placement: 'bottom-start', offset: 4 } }
+			popoverProps={ { placement: 'bottom-start' } }
+			contentClassName="components-dropdown-menu__popover"
 			renderToggle={ ( { isOpen, onToggle } ) => (
 				<Button
 					__next40pxDefaultSize
 					variant="secondary"
-					className="preview-site-overview__ask-ai-toggle"
 					icon={ chevronDown }
 					iconPosition="right"
+					aria-haspopup="true"
 					aria-expanded={ isOpen }
 					onClick={ onToggle }
 				>
 					<span className="preview-site-overview__ask-ai-logos" aria-hidden="true">
-						{ [ 'chatgpt', 'claude', 'cursor' ].map( ( key ) => (
+						{ TOGGLE_LOGOS.map( ( key ) => (
 							<img key={ key } src={ logoOf( key ) } alt="" />
 						) ) }
 					</span>
@@ -80,36 +81,25 @@ export default function AskAiButton( {
 				</Button>
 			) }
 			renderContent={ ( { onClose } ) => (
-				<ul className="preview-site-overview__ask-ai-list">
-					{ chats.map( ( chat ) => (
-						<li key={ chat.key }>
-							<button
-								type="button"
-								className="preview-site-overview__ask-ai-item"
-								onClick={ () => openChat( chat.key, chat.href, onClose ) }
-							>
-								<img src={ logoOf( chat.key ) } alt="" />
+				<NavigableMenu className="components-dropdown-menu__menu" role="menu">
+					<MenuGroup>
+						{ chats.map( ( chat ) => (
+							<MenuItem key={ chat.key } onClick={ () => openChat( chat.key, chat.href, onClose ) }>
 								{ chat.name }
-							</button>
-						</li>
-					) ) }
-					<li className="preview-site-overview__ask-ai-divider" role="separator" />
-					<li>
-						<button
-							type="button"
-							className="preview-site-overview__ask-ai-item"
+							</MenuItem>
+						) ) }
+					</MenuGroup>
+					<MenuGroup>
+						<MenuItem
+							icon={ copy }
+							iconPosition="left"
+							info={ __( 'Paste them into any other AI tool.' ) }
 							onClick={ () => copyInstructions( onClose ) }
 						>
-							<Icon icon={ copy } size={ 20 } />
 							{ __( 'Copy instructions' ) }
-							<span className="preview-site-overview__ask-ai-paste-logos" aria-hidden="true">
-								{ PASTE_TOOLS.map( ( key ) => (
-									<img key={ key } src={ logoOf( key ) } alt="" />
-								) ) }
-							</span>
-						</button>
-					</li>
-				</ul>
+						</MenuItem>
+					</MenuGroup>
+				</NavigableMenu>
 			) }
 		/>
 	);
