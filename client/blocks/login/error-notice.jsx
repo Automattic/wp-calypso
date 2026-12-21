@@ -131,6 +131,15 @@ class ErrorNotice extends Component {
 			return null;
 		}
 
+		// LoginForm asks to create an account with Continue instead.
+		if (
+			error.code === 'unknown_user' &&
+			error.service === 'chatgpt' &&
+			config.isEnabled( 'sign-in-with-chatgpt' )
+		) {
+			return null;
+		}
+
 		let message = error.message;
 
 		const signupUrl = this.getSignupUrl();
