@@ -1,5 +1,4 @@
 import { useTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import Notice from 'calypso/components/notice';
 
 const EmailExistingForwardsNotice = ( { domainsWithForwards, selectedDomainName } ) => {
@@ -22,11 +21,6 @@ const EmailExistingForwardsNotice = ( { domainsWithForwards, selectedDomainName 
 			) }
 		</Notice>
 	);
-};
-
-EmailExistingForwardsNotice.propTypes = {
-	domainsWithForwards: PropTypes.arrayOf( PropTypes.string ).isRequired,
-	selectedDomainName: PropTypes.string.isRequired,
 };
 
 export default EmailExistingForwardsNotice;

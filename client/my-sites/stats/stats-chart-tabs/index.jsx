@@ -4,7 +4,6 @@ import { withMobileBreakpoint } from '@automattic/viewport-react';
 import clsx from 'clsx';
 import { localize, translate } from 'i18n-calypso';
 import moment from 'moment';
-import PropTypes from 'prop-types';
 import { Component, useRef } from 'react';
 import { connect } from 'react-redux';
 import { compose } from 'redux';
@@ -40,13 +39,6 @@ const loadLineChart = () =>
 		/* webpackChunkName: "async-load-calypso-my-sites-stats-components-line-chart" */ 'calypso/my-sites/stats/components/line-chart'
 	);
 
-const ChartTabShape = PropTypes.shape( {
-	attr: PropTypes.string,
-	gridicon: PropTypes.string,
-	label: PropTypes.string,
-	legendOptions: PropTypes.arrayOf( PropTypes.string ),
-} );
-
 const getChartType = memoize( readChartType );
 
 // Define chart type change event names
@@ -62,36 +54,6 @@ const CHART_TYPE_EVENTS = {
 };
 
 class StatModuleChartTabs extends Component {
-	static propTypes = {
-		slug: PropTypes.string,
-		queryParams: PropTypes.object,
-		activeLegend: PropTypes.arrayOf( PropTypes.string ),
-		activeTab: ChartTabShape,
-		availableLegend: PropTypes.arrayOf( PropTypes.string ),
-		charts: PropTypes.arrayOf( ChartTabShape ),
-		className: PropTypes.string,
-		counts: PropTypes.arrayOf(
-			PropTypes.shape( {
-				comments: PropTypes.number,
-				labelDay: PropTypes.string,
-				likes: PropTypes.number,
-				period: PropTypes.string,
-				posts: PropTypes.number,
-				visitors: PropTypes.number,
-				views: PropTypes.number,
-			} )
-		),
-		isActiveTabLoading: PropTypes.bool,
-		hasActiveTabError: PropTypes.bool,
-		onChangeLegend: PropTypes.func.isRequired,
-		chartContainerRef: PropTypes.object,
-		primaryColor: PropTypes.string,
-		secondaryColor: PropTypes.string,
-		siteId: PropTypes.number,
-		recordTracksEvent: PropTypes.func.isRequired,
-		isBreakpointActive: PropTypes.bool,
-	};
-
 	state = {
 		chartType: getChartType( this.props.siteId, this.props.isBreakpointActive ),
 	};

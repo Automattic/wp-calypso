@@ -3,7 +3,6 @@ import { FormLabel } from '@automattic/components';
 import { sortBy, isEmpty } from '@automattic/js-utils';
 import { localize } from 'i18n-calypso';
 import moment from 'moment';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { compose } from 'redux';
@@ -39,18 +38,6 @@ const noop = () => {};
 
 class SiteImporterInputPane extends Component {
 	static displayName = 'SiteImporterSitePreview';
-
-	static propTypes = {
-		description: PropTypes.node,
-		importerStatus: PropTypes.shape( {
-			importerState: PropTypes.string.isRequired,
-			percentComplete: PropTypes.number,
-		} ),
-		onStartImport: PropTypes.func,
-		disabled: PropTypes.bool,
-		site: PropTypes.object,
-		fromSite: PropTypes.string,
-	};
 
 	static defaultProps = { description: null, onStartImport: noop };
 

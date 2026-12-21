@@ -1,15 +1,8 @@
 import clsx from 'clsx';
 import { select as d3Select } from 'd3-selection';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 
 export default class D3Base extends Component {
-	static propTypes = {
-		className: PropTypes.string,
-		drawChart: PropTypes.func.isRequired,
-		getParams: PropTypes.func.isRequired,
-	};
-
 	componentDidMount() {
 		window.addEventListener( 'resize', this.draw );
 	}

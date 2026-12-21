@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import PropTypes from 'prop-types';
 import { useRef } from 'react';
 import { useSelector } from 'react-redux';
 import wpcom from 'calypso/lib/wp';
@@ -53,10 +52,6 @@ export default function ( WrappedComponent ) {
 			/>
 		);
 	}
-
-	WithItemsToUpdate.propTypes = {
-		siteId: PropTypes.number.isRequired,
-	};
 
 	return WithItemsToUpdate;
 }

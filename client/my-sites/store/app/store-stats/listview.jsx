@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import titlecase from 'to-title-case';
@@ -20,15 +19,6 @@ const listType = {
 };
 
 class StoreStatsListView extends Component {
-	static propTypes = {
-		path: PropTypes.string.isRequired,
-		selectedDate: PropTypes.string,
-		siteId: PropTypes.number,
-		type: PropTypes.string.isRequired,
-		unit: PropTypes.string.isRequired,
-		slug: PropTypes.string.isRequired,
-	};
-
 	render() {
 		const { siteId, slug, selectedDate, type, unit, queryParams } = this.props;
 		const { topListQuery } = getQueries( unit, selectedDate, { topListQuery: { limit: 100 } } );

@@ -1,6 +1,5 @@
 import { Card, Button } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import getRewindState from 'calypso/state/selectors/get-rewind-state';
@@ -10,19 +9,6 @@ import { getSelectedSiteSlug } from 'calypso/state/ui/selectors';
 import './style.scss';
 
 class ActivityLogSwitch extends Component {
-	static propTypes = {
-		siteId: PropTypes.number.isRequired,
-		redirect: PropTypes.string.isRequired,
-
-		// Connected props
-		siteSlug: PropTypes.string.isRequired,
-		rewindState: PropTypes.string.isRequired,
-		failureReason: PropTypes.string.isRequired,
-
-		// localize
-		translate: PropTypes.func.isRequired,
-	};
-
 	/**
 	 * Renders the main button whose functionality and label varies depending on why Jetpack Backup is unavailable.
 	 * @returns {Object} Primary button.
