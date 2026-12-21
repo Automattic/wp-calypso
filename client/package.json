@@ -182,7 +182,6 @@
 		"photon": "workspace:^",
 		"postcss": "^8.5.35",
 		"prismjs": "^1.30.0",
-		"prop-types": "^15.8.1",
 		"qrcode.react": "^3.1.0",
 		"qs": "^6.17.2",
 		"react": "19.3.1",

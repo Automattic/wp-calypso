@@ -1,6 +1,5 @@
 import { Button, Gridicon } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
 import { recordTracksEvent as recordTracksEventAction } from 'calypso/state/analytics/actions';
 import getCurrentRouteParameterized from 'calypso/state/selectors/get-current-route-parameterized';
@@ -137,19 +136,6 @@ const SharingServiceAction = ( {
 			<span>{ label }</span>
 		</Button>
 	);
-};
-
-SharingServiceAction.propTypes = {
-	isConnecting: PropTypes.bool,
-	isDisconnecting: PropTypes.bool,
-	isRefreshing: PropTypes.bool,
-	onAction: PropTypes.func,
-	removableConnections: PropTypes.arrayOf( PropTypes.object ),
-	service: PropTypes.object.isRequired,
-	status: PropTypes.string,
-	translate: PropTypes.func,
-	recordTracksEvent: PropTypes.func,
-	isExpanded: PropTypes.bool,
 };
 
 export default connect(

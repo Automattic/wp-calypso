@@ -1,7 +1,6 @@
 import { localizeUrl } from '@automattic/i18n-utils';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import { isUnifiedFlow } from './entry-points';
@@ -133,16 +132,6 @@ function JetpackConnectDisclaimer( props ) {
 		</Component>
 	);
 }
-
-JetpackConnectDisclaimer.propTypes = {
-	companyName: PropTypes.string,
-	siteName: PropTypes.string.isRequired,
-	from: PropTypes.string,
-	isWooJPC: PropTypes.bool,
-	buttonText: PropTypes.string,
-	as: PropTypes.elementType,
-	className: PropTypes.string,
-};
 
 export default connect( null, {
 	recordTracksEvent,

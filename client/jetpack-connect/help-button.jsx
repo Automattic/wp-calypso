@@ -1,5 +1,4 @@
 import { useTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { useCallback } from 'react';
 import { useDispatch } from 'react-redux';
 import LoggedOutFormLinkItem from 'calypso/components/logged-out-form/link-item';
@@ -25,8 +24,3 @@ export default function JetpackConnectHelpButton( { label, url } ) {
 		</LoggedOutFormLinkItem>
 	);
 }
-
-JetpackConnectHelpButton.propTypes = {
-	label: PropTypes.string,
-	url: PropTypes.string,
-};

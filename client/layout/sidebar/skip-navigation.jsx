@@ -1,14 +1,8 @@
 import { Button } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 
 class SkipNavigation extends Component {
-	static propTypes = {
-		skipToElementId: PropTypes.string,
-		displayText: PropTypes.string,
-	};
-
 	onClick = ( event ) => {
 		event.preventDefault();
 		const element = document.getElementById( this.props.skipToElementId );

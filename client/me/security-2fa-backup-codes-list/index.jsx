@@ -2,7 +2,6 @@ import { Button, Gridicon, FormLabel, Tooltip } from '@automattic/components';
 import { saveAs } from 'browser-filesaver';
 import Clipboard from 'clipboard';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { createRef, Component } from 'react';
 import { connect } from 'react-redux';
 import { compose } from 'redux';
@@ -21,10 +20,6 @@ class Security2faBackupCodesList extends Component {
 
 	static defaultProps = {
 		backupCodes: [],
-	};
-
-	static propTypes = {
-		onNextStep: PropTypes.func.isRequired,
 	};
 
 	state = {

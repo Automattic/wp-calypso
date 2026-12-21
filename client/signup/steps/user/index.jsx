@@ -5,7 +5,6 @@ import { isNewsletterFlow } from '@automattic/onboarding';
 import { Button } from '@wordpress/components';
 import clsx from 'clsx';
 import { localize, fixMe } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 import { connect } from 'react-redux';
 import SignupForm from 'calypso/blocks/signup-form';
@@ -150,15 +149,6 @@ function isOauth2RedirectValid( oauth2Redirect ) {
 }
 
 export class UserStep extends Component {
-	static propTypes = {
-		flowName: PropTypes.string,
-		oauth2Client: PropTypes.object,
-		translate: PropTypes.func,
-		subHeaderText: PropTypes.string,
-		isSocialSignupEnabled: PropTypes.bool,
-		initialContext: PropTypes.object,
-	};
-
 	static defaultProps = {
 		isSocialSignupEnabled: false,
 	};

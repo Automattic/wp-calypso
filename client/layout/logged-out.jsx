@@ -3,7 +3,6 @@ import { Step } from '@automattic/onboarding';
 import { getFooterColorway } from '@automattic/wpcom-template-parts';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { useEffect, useMemo } from 'react';
 import { connect, useSelector } from 'react-redux';
 import { CookieBannerContainerSSR } from 'calypso/blocks/cookie-banner';
@@ -396,16 +395,6 @@ const LayoutLoggedOut = ( {
 };
 
 LayoutLoggedOut.displayName = 'LayoutLoggedOut';
-LayoutLoggedOut.propTypes = {
-	primary: PropTypes.element,
-	secondary: PropTypes.element,
-	// Connected props
-	currentRoute: PropTypes.string,
-	masterbarIsHidden: PropTypes.bool,
-	section: PropTypes.oneOfType( [ PropTypes.bool, PropTypes.object ] ),
-	redirectUri: PropTypes.string,
-	showOAuth2Layout: PropTypes.bool,
-};
 
 export default withCurrentRoute(
 	connect(

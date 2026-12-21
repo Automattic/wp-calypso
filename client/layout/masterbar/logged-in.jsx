@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import AsyncLoad from 'calypso/components/async-load';
@@ -11,13 +10,6 @@ const loadCheckout = () =>
 	import( /* webpackChunkName: "async-load-calypso-layout-masterbar-checkout" */ './checkout.tsx' );
 
 class MasterbarLoggedIn extends Component {
-	static propTypes = {
-		isCheckoutPending: PropTypes.bool,
-		isCheckoutFailed: PropTypes.bool,
-		loadHelpCenterIcon: PropTypes.bool,
-		isGravatarDomain: PropTypes.bool,
-	};
-
 	render() {
 		const {
 			isCheckoutPending,
