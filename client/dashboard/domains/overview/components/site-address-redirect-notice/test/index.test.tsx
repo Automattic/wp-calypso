@@ -9,11 +9,12 @@ import {
 	type User,
 } from '@automattic/api-core';
 import { domainForwardingQuery, siteByIdQuery } from '@automattic/api-queries';
+import { QueryClient } from '@tanstack/react-query';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import SiteAddressRedirectNotice from '..';
-import { defaultUser, queryClient, render } from '../../../../../test-utils';
+import { defaultUser, render } from '../../../../../test-utils';
 
 const userRequiringPlan = {
 	...defaultUser,
@@ -50,6 +51,8 @@ function renderNotice( {
 		...customDomain,
 	} as Domain;
 
+	// Without an infinite stale time, the queries refetch on mount and make unmocked requests.
+	const queryClient = new QueryClient( { defaultOptions: { queries: { staleTime: Infinity } } } );
 	queryClient.setQueryData( siteByIdQuery( domain.blog_id ).queryKey, {
 		ID: 123,
 		slug: new URL( siteUrl ).host,
@@ -70,10 +73,6 @@ function renderNotice( {
 }
 
 describe( 'SiteAddressRedirectNotice', () => {
-	afterEach( () => {
-		queryClient.clear();
-	} );
-
 	test( 'asks a site without a paid plan to upgrade', async () => {
 		renderNotice();
 

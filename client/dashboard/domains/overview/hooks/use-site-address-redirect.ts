@@ -32,21 +32,18 @@ function getHost( url?: string ) {
  * Returns null when the domain overview has nothing to say about it.
  */
 export function useSiteAddressRedirect( domain: Domain ): SiteAddressRedirect | null {
+	const canBeSiteAddress =
+		! domain.is_domain_only_site && siteAddressTypes.includes( domain.subtype.id );
 	const { data: site } = useQuery( {
 		...siteByIdQuery( domain.blog_id ),
-		enabled: ! domain.is_domain_only_site,
+		enabled: canBeSiteAddress,
 	} );
 	const { data: forwards } = useQuery( {
 		...domainForwardingQuery( domain.domain ),
-		enabled: ! domain.is_domain_only_site && ! domain.primary_domain,
+		enabled: canBeSiteAddress && ! domain.primary_domain,
 	} );
 
-	if (
-		! site ||
-		! canManageSite( site ) ||
-		domain.is_domain_only_site ||
-		! siteAddressTypes.includes( domain.subtype.id )
-	) {
+	if ( ! canBeSiteAddress || ! site || ! canManageSite( site ) ) {
 		return null;
 	}
 
