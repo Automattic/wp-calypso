@@ -22,6 +22,7 @@ import IcannSuspensionNotice from '../../../../domains/contact-details/component
 import DangerZone from '../../../../domains/overview/components/danger-zone';
 import DomainOverviewRegistration from '../../../../domains/overview/components/registration';
 import DomainOverviewSettings from '../../../../domains/overview/components/settings';
+import SiteAddressRedirectNotice from '../../../../domains/overview/components/site-address-redirect-notice';
 import PendingPrimaryDomainNotice from '../../../../domains/primary-domain/components/pending-primary-domain-notice';
 import PendingRegistrationNotice from '../../../../domains/registration/components/pending-registration-notice';
 import { useRenewalNote } from '../../../../domains/renewal/components/domain-renewal-summary';
@@ -150,6 +151,7 @@ export default function DomainOverviewScreen() {
 					<TransferredDomainDetails domain={ domain } />
 				) }
 				<PendingPrimaryDomainNotice domainName={ domain.domain } />
+				<SiteAddressRedirectNotice domain={ domain } isDisabled={ isTldInMaintenance( domain ) } />
 				{ domain.subtype.id !== DomainSubtype.DOMAIN_TRANSFER && (
 					<>
 						<DomainOverviewRegistration
