@@ -289,6 +289,7 @@ export const useSendOdieMessage = ( signal: AbortSignal ) => {
 				...( checkoutSupportVariation && { checkoutSupportVariation } ),
 			};
 
+			const files = message.context?.file_parts;
 			const token =
 				isAgentAvailable && currentUser?.ID ? await getAgentToken( currentUser.ID ) : null;
 
@@ -300,6 +301,7 @@ export const useSendOdieMessage = ( signal: AbortSignal ) => {
 					token,
 					botSlug,
 					text: String( message.content ),
+					files,
 					odieId: odieId ? Number( odieId ) : null,
 					sessionId: chat.sessionId,
 					version,
@@ -308,6 +310,11 @@ export const useSendOdieMessage = ( signal: AbortSignal ) => {
 					onText: ( text ) =>
 						setChat( ( prevChat ) => withStreamingMessage( prevChat, text, streamingMessageId ) ),
 				} );
+			}
+
+			// `/odie/chat` would drop the files and answer without them.
+			if ( files?.length ) {
+				throw new Error( 'Files can only be sent through the agent endpoint.' );
 			}
 
 			if ( canAccessWpcomApis() ) {

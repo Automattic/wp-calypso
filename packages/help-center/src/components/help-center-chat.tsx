@@ -118,6 +118,7 @@ export function HelpCenterChat( {
 			launcherContext={ launcherContext }
 			aiDisclosureLine={ featureConfig.aiDisclosureLine?.( __ ) }
 			isAgentEnabled={ config.isEnabled( 'help-center/agent-chat' ) }
+			areAgentFilesEnabled={ config.isEnabled( 'help-center/agent-chat-files' ) }
 		>
 			<div className="help-center__container-chat">
 				<OdieAssistant />
