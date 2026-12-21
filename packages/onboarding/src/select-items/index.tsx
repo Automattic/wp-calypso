@@ -15,6 +15,7 @@ export interface SelectItem< T > {
 	value: T;
 	actionText: TranslateResult | null;
 	hidden?: boolean;
+	disabled?: boolean;
 	isPrimary?: boolean;
 	allItemClickable?: boolean;
 	'aria-label'?: string;
@@ -41,9 +42,10 @@ function SelectItems< T >( { className, items, onSelect, preventWidows }: Props<
 					actionText,
 					value,
 					allItemClickable,
+					disabled,
 					'aria-label': ariaLabel,
 				} ) => (
-					<div key={ key } className="select-items__item">
+					<div key={ key } className={ clsx( 'select-items__item', { 'is-disabled': disabled } ) }>
 						{ ! titleIcon && (
 							<Icon className="select-items__item-icon" icon={ icon } size={ 24 } />
 						) }
@@ -72,14 +74,16 @@ function SelectItems< T >( { className, items, onSelect, preventWidows }: Props<
 									variant="secondary"
 									className="select-items__item-button"
 									onClick={ () => onSelect( value ) }
-									aria-hidden={ allItemClickable ? 'true' : 'false' }
-									tabIndex={ allItemClickable ? -1 : 0 }
+									aria-hidden={ allItemClickable && ! disabled ? 'true' : 'false' }
+									tabIndex={ allItemClickable && ! disabled ? -1 : 0 }
+									disabled={ disabled }
+									accessibleWhenDisabled
 								>
 									{ actionText }
 								</Button>
 							) }
 						</div>
-						{ allItemClickable && (
+						{ allItemClickable && ! disabled && (
 							<button
 								className="select-items__item-clickable"
 								onClick={ () => onSelect( value ) }

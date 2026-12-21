@@ -1,0 +1,48 @@
+.education-extend-plan {
+	.components-notice {
+		margin: 0 0 16px;
+	}
+}
+
+.education-extend-plan__plans {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	margin: 0;
+	list-style: none;
+}
+
+.education-extend-plan__plan {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 8px;
+	padding: 24px;
+	border: 1px solid var(--studio-gray-5);
+	border-radius: 4px;
+}
+
+.education-extend-plan__site {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	overflow-wrap: anywhere;
+
+	span {
+		color: var(--studio-gray-60);
+	}
+}
+
+.education-extend-plan__dates {
+	margin: 0;
+}
+
+.education-extend-plan__spinner {
+	display: block;
+	margin: 0 auto;
+}
+
+.education-extend-plan__empty,
+.education-extend-plan__done {
+	text-align: center;
+}
