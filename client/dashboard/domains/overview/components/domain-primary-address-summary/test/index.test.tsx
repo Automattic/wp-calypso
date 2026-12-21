@@ -7,35 +7,21 @@ import {
 	type Domain,
 	type DomainForwarding,
 	type Site,
-	type User,
 } from '@automattic/api-core';
 import { domainForwardingQuery, siteByIdQuery } from '@automattic/api-queries';
 import { QueryClient } from '@tanstack/react-query';
-import { screen, within } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import DomainPrimaryAddressSummary from '..';
-import { defaultUser, render } from '../../../../../test-utils';
-
-const userRequiringPlan = {
-	...defaultUser,
-	meta: {
-		data: { flags: { active_flags: [ 'calypso_allow_nonprimary_domains_without_plan' ] } },
-	},
-} as unknown as User;
+import { render } from '../../../../../test-utils';
 
 function renderSummary( {
 	domain: customDomain = {},
-	planFeatures = [],
-	isFreePlan = true,
 	isRedirect = false,
 	forwards = [],
-	user = userRequiringPlan,
 }: {
 	domain?: Partial< Domain >;
-	planFeatures?: string[];
-	isFreePlan?: boolean;
 	isRedirect?: boolean;
 	forwards?: Partial< DomainForwarding >[];
-	user?: User;
 } = {} ) {
 	const domain = {
 		domain: 'example.com',
@@ -57,8 +43,6 @@ function renderSummary( {
 		slug: 'example.wordpress.com',
 		URL: 'https://example.wordpress.com',
 		capabilities: { manage_options: true },
-		plan: { is_free: isFreePlan, features: { active: planFeatures } },
-		site_migration: {},
 		options: { is_redirect: isRedirect },
 	} as unknown as Site );
 	queryClient.setQueryData(
@@ -66,25 +50,15 @@ function renderSummary( {
 		forwards as DomainForwarding[]
 	);
 
-	return render( <DomainPrimaryAddressSummary domain={ domain } />, { queryClient, user } );
+	return render( <DomainPrimaryAddressSummary domain={ domain } />, { queryClient } );
 }
 
 describe( 'DomainPrimaryAddressSummary', () => {
-	test( 'sends a site whose plan lacks a custom primary address to the upgrade', async () => {
+	test( 'names the site address that the domain redirects to', async () => {
 		renderSummary();
 
-		const row = await screen.findByRole( 'link', { name: /Site address/ } );
-		expect( row ).toHaveTextContent( 'Redirects to example.wordpress.com' );
-		expect( row ).toHaveTextContent( 'Upgrade to make primary' );
-		expect( row.getAttribute( 'href' ) ).toContain( '/setup/plan-upgrade' );
-	} );
-
-	test( 'sends a site whose plan allows it to the site domains page', async () => {
-		renderSummary( { planFeatures: [ 'set-primary-custom-domain' ], isFreePlan: false } );
-
-		const row = await screen.findByRole( 'link', { name: /Site address/ } );
-		expect( row ).toHaveTextContent( 'Redirects to example.wordpress.com' );
-		expect( row ).not.toHaveTextContent( 'Upgrade to make primary' );
+		const row = await screen.findByRole( 'link', { name: /Redirects to/ } );
+		expect( row ).toHaveTextContent( 'example.wordpress.com' );
 		expect( row ).toHaveAttribute( 'href', '/sites/example.wordpress.com/domains' );
 	} );
 
@@ -97,33 +71,35 @@ describe( 'DomainPrimaryAddressSummary', () => {
 			],
 		} );
 
-		const row = await screen.findByRole( 'link', { name: /Site address/ } );
-		expect( row ).toHaveTextContent( 'Forwards to example.org' );
-		expect( row ).not.toHaveTextContent( 'Redirects to' );
+		const row = await screen.findByRole( 'link', { name: /Forwards to/ } );
+		expect( row ).toHaveTextContent( 'example.org' );
+		expect( screen.queryByText( 'Redirects to' ) ).not.toBeInTheDocument();
 	} );
 
-	test( 'marks the primary domain as primary', async () => {
-		renderSummary( {
-			domain: { primary_domain: true },
-			planFeatures: [ 'set-primary-custom-domain' ],
-			isFreePlan: false,
-		} );
+	test( 'marks the primary domain as the primary site address', async () => {
+		renderSummary( { domain: { primary_domain: true } } );
 
-		const row = await screen.findByRole( 'link', { name: /Site address/ } );
-		expect( within( row ).getByText( 'Primary' ) ).toBeVisible();
-		expect( row ).not.toHaveTextContent( 'Redirects to' );
+		const row = await screen.findByRole( 'link', { name: /Primary site address/ } );
+		expect( row ).toHaveAttribute( 'href', '/sites/example.wordpress.com/domains' );
+		expect( screen.queryByText( 'Redirects to' ) ).not.toBeInTheDocument();
+	} );
+
+	test( 'is not shown for a domain that does not point to WordPress.com', () => {
+		renderSummary( { domain: { points_to_wpcom: false } } );
+
+		expect( screen.queryByText( 'Redirects to' ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'is not shown for a non-primary domain on a site with a Site Redirect', () => {
 		renderSummary( { isRedirect: true } );
 
-		expect( screen.queryByText( 'Site address' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( 'Redirects to' ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'is not shown for a domain that cannot become primary', () => {
 		renderSummary( { domain: { can_set_as_primary: false } } );
 
-		expect( screen.queryByText( 'Site address' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( 'Redirects to' ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'is not shown for a domain with a connection error', () => {
@@ -133,12 +109,12 @@ describe( 'DomainPrimaryAddressSummary', () => {
 			},
 		} );
 
-		expect( screen.queryByText( 'Site address' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( 'Redirects to' ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'is not shown for a domain-only site', () => {
 		renderSummary( { domain: { is_domain_only_site: true } } );
 
-		expect( screen.queryByText( 'Site address' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( 'Redirects to' ) ).not.toBeInTheDocument();
 	} );
 } );
