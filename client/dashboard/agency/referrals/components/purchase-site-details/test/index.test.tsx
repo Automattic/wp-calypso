@@ -78,6 +78,21 @@ describe( '<PurchaseSiteDetails>', () => {
 		);
 	} );
 
+	test( 'closes the cancellation popover when its button is pressed again', async () => {
+		render(
+			<PurchaseSiteDetails purchase={ createPurchase( { subscription: cancelledSubscription } ) } />
+		);
+
+		await userEvent.click( infoButton() );
+		expect( await screen.findByText( /remain active until/ ) ).toBeInTheDocument();
+
+		await userEvent.click( infoButton() );
+
+		await waitFor( () =>
+			expect( screen.queryByText( /remain active until/ ) ).not.toBeInTheDocument()
+		);
+	} );
+
 	test( 'explains why an unpaid purchase cannot be placed yet', () => {
 		render( <PurchaseSiteDetails purchase={ createPurchase( { status: 'pending' } ) } /> );
 

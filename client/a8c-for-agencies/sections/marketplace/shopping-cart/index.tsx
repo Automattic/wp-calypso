@@ -1,6 +1,11 @@
 import page from '@automattic/calypso-router';
 import { Button } from '@automattic/components';
+import {
+	__experimentalDropdownContentWrapper as DropdownContentWrapper,
+	Dropdown,
+} from '@wordpress/components';
 import { Icon } from '@wordpress/icons';
+import { useTranslate } from 'i18n-calypso';
 import { useContext } from 'react';
 import {
 	A4A_MARKETPLACE_CHECKOUT_LINK,
@@ -36,6 +41,7 @@ export default function ShoppingCart( {
 	setShowCart,
 	toggleCart,
 }: Props ) {
+	const translate = useTranslate();
 	const { paymentMethodRequired } = usePaymentMethod();
 
 	const { marketplaceType } = useContext( MarketplaceTypeContext );
@@ -49,32 +55,39 @@ export default function ShoppingCart( {
 		onCheckout();
 	};
 
+	const closeCart = () => {
+		setShowCart( false );
+		window.history.replaceState( null, '', window.location.pathname + window.location.search );
+	};
+
 	return (
-		<div className="shopping-cart">
-			<Button className="shopping-cart__button" onClick={ toggleCart } borderless>
-				<Icon className="shopping-cart__button-icon" icon={ <ShoppingCartIcon /> } />
+		<Dropdown
+			className="shopping-cart"
+			open={ showCart }
+			onClose={ closeCart }
+			expandOnMobile
+			headerTitle={ translate( 'Your cart' ) }
+			popoverProps={ { noArrow: false, offset: 24 } }
+			renderToggle={ () => (
+				<Button className="shopping-cart__button" onClick={ toggleCart } borderless>
+					<Icon className="shopping-cart__button-icon" icon={ <ShoppingCartIcon /> } />
 
-				{ items.length > 0 && (
-					<span className="shopping-cart__button-badge">{ items.length }</span>
-				) }
-			</Button>
-
-			{ showCart && (
-				<ShoppingCartMenu
-					onClose={ () => {
-						setShowCart( false );
-						window.history.replaceState(
-							null,
-							'',
-							window.location.pathname + window.location.search
-						);
-					} }
-					items={ items }
-					onCheckout={ handleOnCheckout }
-					onRemoveItem={ onRemoveItem }
-					onSetItemQuantity={ onSetItemQuantity }
-				/>
+					{ items.length > 0 && (
+						<span className="shopping-cart__button-badge">{ items.length }</span>
+					) }
+				</Button>
 			) }
-		</div>
+			renderContent={ () => (
+				<DropdownContentWrapper paddingSize="none">
+					<ShoppingCartMenu
+						onClose={ closeCart }
+						items={ items }
+						onCheckout={ handleOnCheckout }
+						onRemoveItem={ onRemoveItem }
+						onSetItemQuantity={ onSetItemQuantity }
+					/>
+				</DropdownContentWrapper>
+			) }
+		/>
 	);
 }

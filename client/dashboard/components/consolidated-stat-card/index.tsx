@@ -1,13 +1,13 @@
 import {
+	__experimentalDropdownContentWrapper as DropdownContentWrapper,
 	__experimentalHeading as Heading,
 	__experimentalText as Text,
 	Button,
-	Popover,
+	Dropdown,
 } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { info } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
-import { useState } from 'react';
 import { Card, CardBody } from '../card';
 import { TextBlur } from '../text-blur';
 import type { ReactNode } from 'react';
@@ -31,9 +31,6 @@ export default function ConsolidatedStatCard( {
 	popoverContent,
 	isLoading = false,
 }: ConsolidatedStatCardProps ) {
-	const [ showPopover, setShowPopover ] = useState( false );
-	const [ infoAnchor, setInfoAnchor ] = useState< HTMLButtonElement | null >( null );
-
 	return (
 		<Card className="consolidated-stat-card">
 			<CardBody>
@@ -46,40 +43,36 @@ export default function ConsolidatedStatCard( {
 					<Stack gap="xs" align="center" justify="flex-start">
 						<Text variant="muted">{ footerText }</Text>
 						{ popoverContent && (
-							<>
-								<Button
-									size="small"
-									icon={ info }
-									iconSize={ 18 }
-									ref={ setInfoAnchor }
-									title={ __( 'Click to learn more' ) }
-									aria-label={
-										popoverTitle
-											? sprintf(
-													/* translators: %s is the name of the stat, e.g. "Total payouts" */
-													__( 'Learn more about %s' ),
-													popoverTitle
-												)
-											: __( 'Learn more' )
-									}
-									onClick={ () => setShowPopover( ( visible ) => ! visible ) }
-								/>
-								{ showPopover && (
-									<Popover
-										anchor={ infoAnchor }
-										placement="bottom"
-										offset={ 12 }
-										shift
-										resize={ false }
-										focusOnMount
-										onFocusOutside={ () => setShowPopover( false ) }
-									>
+							<Dropdown
+								focusOnMount
+								popoverProps={ { placement: 'bottom', offset: 12, shift: true, resize: false } }
+								renderToggle={ ( { isOpen, onToggle } ) => (
+									<Button
+										size="small"
+										icon={ info }
+										iconSize={ 18 }
+										title={ __( 'Click to learn more' ) }
+										aria-label={
+											popoverTitle
+												? sprintf(
+														/* translators: %s is the name of the stat, e.g. "Total payouts" */
+														__( 'Learn more about %s' ),
+														popoverTitle
+													)
+												: __( 'Learn more' )
+										}
+										aria-expanded={ isOpen }
+										onClick={ onToggle }
+									/>
+								) }
+								renderContent={ () => (
+									<DropdownContentWrapper paddingSize="none">
 										<div className="consolidated-stat-card__popover-content">
 											{ popoverContent }
 										</div>
-									</Popover>
+									</DropdownContentWrapper>
 								) }
-							</>
+							/>
 						) }
 					</Stack>
 					{ footerAction && (
