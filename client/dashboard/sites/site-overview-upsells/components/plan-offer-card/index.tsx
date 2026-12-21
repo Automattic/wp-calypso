@@ -113,6 +113,8 @@ export default function PlanOfferCard( {
 	const freeDomainName = suggestedDomain?.is_premium ? undefined : suggestedDomain?.domain_name;
 	const { data: purchases } = useQuery( sitePurchasesQuery( site.ID ) );
 	const { data: mediaStorage } = useQuery( siteMediaStorageQuery( site.ID ) );
+	// A Free site with a storage add-on can already have more than Personal includes.
+	const addsStorage = ! mediaStorage || mediaStorage.max_storage_bytes < PERSONAL_STORAGE_BYTES;
 	const { isLoading: isLoadingPrice, priceLabel } = usePersonalMonthlyPriceLabel( site );
 	const planLinkProps = usePlanLinkProps( site );
 	const featuresLabelId = useId();
@@ -172,20 +174,22 @@ export default function PlanOfferCard( {
 								} ) }
 							</Feature>
 							<Feature>{ __( 'No ads on your site' ) }</Feature>
-							<Feature>
-								{ mediaStorage
-									? sprintf(
-											/* translators: %1$s: Personal's storage, such as "6 GB"; %2$s: the site's storage today, such as "1 GB" */
-											__( '%1$s storage, up from %2$s' ),
-											formatStorage( PERSONAL_STORAGE_BYTES, locale ),
-											formatStorage( mediaStorage.max_storage_bytes, locale )
-										)
-									: sprintf(
-											/* translators: %s: Personal's storage, such as "6 GB" */
-											__( '%s storage' ),
-											formatStorage( PERSONAL_STORAGE_BYTES, locale )
-										) }
-							</Feature>
+							{ addsStorage && (
+								<Feature>
+									{ mediaStorage
+										? sprintf(
+												/* translators: %1$s: Personal's storage, such as "6 GB"; %2$s: the site's storage today, such as "1 GB" */
+												__( '%1$s storage, up from %2$s' ),
+												formatStorage( PERSONAL_STORAGE_BYTES, locale ),
+												formatStorage( mediaStorage.max_storage_bytes, locale )
+											)
+										: sprintf(
+												/* translators: %s: Personal's storage, such as "6 GB" */
+												__( '%s storage' ),
+												formatStorage( PERSONAL_STORAGE_BYTES, locale )
+											) }
+								</Feature>
+							) }
 						</VStack>
 					</VStack>
 					<HStack spacing={ 3 } justify="flex-start" wrap>

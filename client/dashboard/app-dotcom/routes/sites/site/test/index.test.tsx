@@ -725,7 +725,13 @@ describe( '<SiteOverviewScreen>', () => {
 			plans = freeAndPersonalPlans,
 			purchases = [],
 			domainSuggestions = [],
-		}: { plans?: object; purchases?: object[]; domainSuggestions?: object[] } = {} ) {
+			maxStorageBytes = 1024 ** 3,
+		}: {
+			plans?: object;
+			purchases?: object[];
+			domainSuggestions?: object[];
+			maxStorageBytes?: number;
+		} = {} ) {
 			nock.cleanAll();
 			mockOverviewApis( plans, purchases );
 			nock( 'https://public-api.wordpress.com' )
@@ -733,6 +739,7 @@ describe( '<SiteOverviewScreen>', () => {
 				.get( '/rest/v1.1/domains/suggestions' )
 				.query( true )
 				.reply( 200, domainSuggestions );
+			mockMediaStorage( freeSite, { max_storage_bytes: maxStorageBytes } );
 			mockSite( freeSite );
 			mockSiteOverview( freeSite );
 		}
@@ -835,6 +842,25 @@ describe( '<SiteOverviewScreen>', () => {
 			);
 			await waitFor( () =>
 				expect( screen.queryAllByText( 'See all purchases' ) ).toHaveLength( count )
+			);
+		} );
+
+		test.each( [
+			[ 'compares Personal’s storage with a smaller limit', 1, [ '6 GB storage, up from 1 GB' ] ],
+			[ 'leaves out storage when the site already has more', 11, [] ],
+		] )( '%s in plan_offer', async ( _, maxStorageGb, storageLines ) => {
+			assignVariations( { [ PLAN_OFFER_EXPERIMENT ]: 'plan_offer' } );
+			mockFreeSite( { maxStorageBytes: maxStorageGb * 1024 ** 3 } );
+
+			render( <SiteOverviewScreen siteSlug={ site.slug } /> );
+
+			const features = await screen.findByRole( 'list', { name: 'Personal adds' } );
+			await waitFor( () =>
+				expect(
+					within( features )
+						.queryAllByText( /storage/ )
+						.map( ( line ) => line.textContent )
+				).toEqual( storageLines )
 			);
 		} );
 
