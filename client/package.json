@@ -242,7 +242,7 @@
 		"@typescript/native": "npm:typescript@^7.1.2",
 		"autoprefixer": "^10.4.21",
 		"colord": "^2.14.1",
-		"eslint": "^10.16.0",
+		"eslint": "^10.17.0",
 		"ignore-loader": "^0.1.2",
 		"postcss-scss": "^4.0.9",
 		"react-refresh": "^0.19.0",
