@@ -9953,17 +9953,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@wordpress/admin-ui@npm:^3.3.0":
-  version: 3.3.0
-  resolution: "@wordpress/admin-ui@npm:3.3.0"
+"@wordpress/admin-ui@npm:^3.4.1":
+  version: 3.4.1
+  resolution: "@wordpress/admin-ui@npm:3.4.1"
   dependencies:
-    "@wordpress/components": "npm:^45.1.0"
-    "@wordpress/element": "npm:^10.3.0"
-    "@wordpress/i18n": "npm:^7.3.0"
-    "@wordpress/private-apis": "npm:^3.3.0"
-    "@wordpress/route": "npm:^0.27.0"
-    "@wordpress/style-runtime": "npm:^0.17.0"
-    "@wordpress/ui": "npm:^0.28.0"
+    "@wordpress/components": "npm:^45.2.1"
+    "@wordpress/element": "npm:^10.4.1"
+    "@wordpress/i18n": "npm:^7.4.1"
+    "@wordpress/route": "npm:^0.28.1"
+    "@wordpress/style-runtime": "npm:^0.18.1"
+    "@wordpress/ui": "npm:^0.29.1"
     clsx: "npm:^2.1.1"
   peerDependencies:
     "@types/react": ^18 || ^19
@@ -9975,7 +9974,7 @@ __metadata:
       optional: true
     "@types/react-dom":
       optional: true
-  checksum: 10c0/8654754956f61c77a503a9605f4bc6e030e567752bd4b0208f5840568777f4152696454204bbe6657f70f851f7cfdaaf5ec98b3a71044337970c633f93a9454a
+  checksum: 10c0/905c00dfca275ac3e4cc46641463e6776559dd29f8cf3d5b7891fe3bf8fc90fac874debc87cde3d90b02884b70d5980050bab398825786f814a65ec73922d663
   languageName: node
   linkType: hard
 
@@ -10011,49 +10010,49 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@wordpress/block-editor@npm:20.2.0":
-  version: 20.2.0
-  resolution: "@wordpress/block-editor@npm:20.2.0"
+"@wordpress/block-editor@npm:20.3.1":
+  version: 20.3.1
+  resolution: "@wordpress/block-editor@npm:20.3.1"
   dependencies:
     "@react-spring/web": "npm:^10.1.2"
-    "@wordpress/a11y": "npm:^5.3.0"
-    "@wordpress/base-styles": "npm:^15.2.0"
-    "@wordpress/blob": "npm:^5.3.0"
-    "@wordpress/block-serialization-default-parser": "npm:^6.3.0"
-    "@wordpress/blocks": "npm:^17.3.0"
-    "@wordpress/commands": "npm:^2.3.0"
-    "@wordpress/components": "npm:^45.1.0"
-    "@wordpress/compose": "npm:^9.3.0"
-    "@wordpress/data": "npm:^11.3.0"
-    "@wordpress/dataviews": "npm:^22.2.0"
-    "@wordpress/date": "npm:^6.3.0"
-    "@wordpress/deprecated": "npm:^5.3.0"
-    "@wordpress/dom": "npm:^5.3.0"
-    "@wordpress/element": "npm:^10.3.0"
-    "@wordpress/escape-html": "npm:^4.3.0"
-    "@wordpress/global-styles-engine": "npm:^2.3.0"
-    "@wordpress/hooks": "npm:^5.3.0"
-    "@wordpress/html-entities": "npm:^5.3.0"
-    "@wordpress/i18n": "npm:^7.3.0"
-    "@wordpress/icons": "npm:^21.1.0"
-    "@wordpress/image-cropper": "npm:^2.3.0"
-    "@wordpress/interactivity": "npm:^8.3.0"
-    "@wordpress/is-shallow-equal": "npm:^6.3.0"
-    "@wordpress/kebab-case": "npm:^2.3.0"
-    "@wordpress/keyboard-shortcuts": "npm:^6.3.0"
-    "@wordpress/keycodes": "npm:^5.3.0"
-    "@wordpress/notices": "npm:^6.3.0"
-    "@wordpress/preferences": "npm:^5.3.0"
-    "@wordpress/priority-queue": "npm:^4.3.0"
-    "@wordpress/private-apis": "npm:^3.3.0"
-    "@wordpress/react-inert-value": "npm:^2.3.0"
-    "@wordpress/rich-text": "npm:^9.0.0"
-    "@wordpress/style-engine": "npm:^3.3.0"
-    "@wordpress/token-list": "npm:^4.3.0"
-    "@wordpress/ui": "npm:^0.28.0"
-    "@wordpress/upload-media": "npm:^0.46.0"
-    "@wordpress/url": "npm:^5.3.0"
-    "@wordpress/warning": "npm:^4.3.0"
+    "@wordpress/a11y": "npm:^5.4.1"
+    "@wordpress/base-styles": "npm:^15.3.1"
+    "@wordpress/blob": "npm:^5.4.1"
+    "@wordpress/block-serialization-default-parser": "npm:^6.4.1"
+    "@wordpress/blocks": "npm:^17.4.1"
+    "@wordpress/commands": "npm:^2.4.1"
+    "@wordpress/components": "npm:^45.2.1"
+    "@wordpress/compose": "npm:^9.4.1"
+    "@wordpress/data": "npm:^11.4.1"
+    "@wordpress/dataviews": "npm:^22.3.1"
+    "@wordpress/date": "npm:^6.4.1"
+    "@wordpress/deprecated": "npm:^5.4.1"
+    "@wordpress/dom": "npm:^5.4.1"
+    "@wordpress/element": "npm:^10.4.1"
+    "@wordpress/escape-html": "npm:^4.4.1"
+    "@wordpress/global-styles-engine": "npm:^2.4.1"
+    "@wordpress/hooks": "npm:^5.4.1"
+    "@wordpress/html-entities": "npm:^5.4.1"
+    "@wordpress/i18n": "npm:^7.4.1"
+    "@wordpress/icons": "npm:^21.2.1"
+    "@wordpress/image-cropper": "npm:^2.4.1"
+    "@wordpress/interactivity": "npm:^8.4.1"
+    "@wordpress/is-shallow-equal": "npm:^6.4.1"
+    "@wordpress/kebab-case": "npm:^2.4.1"
+    "@wordpress/keyboard-shortcuts": "npm:^6.4.1"
+    "@wordpress/keycodes": "npm:^5.4.1"
+    "@wordpress/notices": "npm:^6.4.1"
+    "@wordpress/preferences": "npm:^5.4.1"
+    "@wordpress/priority-queue": "npm:^4.4.1"
+    "@wordpress/private-apis": "npm:^3.4.1"
+    "@wordpress/react-inert-value": "npm:^2.4.1"
+    "@wordpress/rich-text": "npm:^9.1.1"
+    "@wordpress/style-engine": "npm:^3.4.1"
+    "@wordpress/token-list": "npm:^4.4.1"
+    "@wordpress/ui": "npm:^0.29.1"
+    "@wordpress/upload-media": "npm:^0.47.1"
+    "@wordpress/url": "npm:^5.4.1"
+    "@wordpress/warning": "npm:^4.4.1"
     change-case: "npm:^4.1.2"
     clsx: "npm:^2.1.1"
     colord: "npm:^2.14.0"
@@ -10071,53 +10070,53 @@ __metadata:
   peerDependenciesMeta:
     "@types/react":
       optional: true
-  checksum: 10c0/56af5f5a1cf41919b8495987a5268a6b9ca5f5fd1d217b0a2d2a844e92b57b77d9ef2cce9dacf2f34831f0fd50415954454302de9d6599dbc93d5a541af1c227
+  checksum: 10c0/a1f8c11f4d82643872ebb48d8247ac74e056f203eac21ed543e4e18ed38ee608279a96d14ce91d8b6d30bb1bc6ddbd4ec98ea49bee537b42dd3924ef24175b7c
   languageName: node
   linkType: hard
 
-"@wordpress/block-editor@patch:@wordpress/block-editor@npm%3A20.2.0#~/.yarn/patches/@wordpress-block-editor-npm-20.2.0-45dc6cadb8.patch":
-  version: 20.2.0
-  resolution: "@wordpress/block-editor@patch:@wordpress/block-editor@npm%3A20.2.0#~/.yarn/patches/@wordpress-block-editor-npm-20.2.0-45dc6cadb8.patch::version=20.2.0&hash=6b68cf"
+"@wordpress/block-editor@patch:@wordpress/block-editor@npm%3A20.3.1#~/.yarn/patches/@wordpress-block-editor-npm-20.3.1-5e054a6fa0.patch":
+  version: 20.3.1
+  resolution: "@wordpress/block-editor@patch:@wordpress/block-editor@npm%3A20.3.1#~/.yarn/patches/@wordpress-block-editor-npm-20.3.1-5e054a6fa0.patch::version=20.3.1&hash=13100b"
   dependencies:
     "@react-spring/web": "npm:^10.1.2"
-    "@wordpress/a11y": "npm:^5.3.0"
-    "@wordpress/base-styles": "npm:^15.2.0"
-    "@wordpress/blob": "npm:^5.3.0"
-    "@wordpress/block-serialization-default-parser": "npm:^6.3.0"
-    "@wordpress/blocks": "npm:^17.3.0"
-    "@wordpress/commands": "npm:^2.3.0"
-    "@wordpress/components": "npm:^45.1.0"
-    "@wordpress/compose": "npm:^9.3.0"
-    "@wordpress/data": "npm:^11.3.0"
-    "@wordpress/dataviews": "npm:^22.2.0"
-    "@wordpress/date": "npm:^6.3.0"
-    "@wordpress/deprecated": "npm:^5.3.0"
-    "@wordpress/dom": "npm:^5.3.0"
-    "@wordpress/element": "npm:^10.3.0"
-    "@wordpress/escape-html": "npm:^4.3.0"
-    "@wordpress/global-styles-engine": "npm:^2.3.0"
-    "@wordpress/hooks": "npm:^5.3.0"
-    "@wordpress/html-entities": "npm:^5.3.0"
-    "@wordpress/i18n": "npm:^7.3.0"
-    "@wordpress/icons": "npm:^21.1.0"
-    "@wordpress/image-cropper": "npm:^2.3.0"
-    "@wordpress/interactivity": "npm:^8.3.0"
-    "@wordpress/is-shallow-equal": "npm:^6.3.0"
-    "@wordpress/kebab-case": "npm:^2.3.0"
-    "@wordpress/keyboard-shortcuts": "npm:^6.3.0"
-    "@wordpress/keycodes": "npm:^5.3.0"
-    "@wordpress/notices": "npm:^6.3.0"
-    "@wordpress/preferences": "npm:^5.3.0"
-    "@wordpress/priority-queue": "npm:^4.3.0"
-    "@wordpress/private-apis": "npm:^3.3.0"
-    "@wordpress/react-inert-value": "npm:^2.3.0"
-    "@wordpress/rich-text": "npm:^9.0.0"
-    "@wordpress/style-engine": "npm:^3.3.0"
-    "@wordpress/token-list": "npm:^4.3.0"
-    "@wordpress/ui": "npm:^0.28.0"
-    "@wordpress/upload-media": "npm:^0.46.0"
-    "@wordpress/url": "npm:^5.3.0"
-    "@wordpress/warning": "npm:^4.3.0"
+    "@wordpress/a11y": "npm:^5.4.1"
+    "@wordpress/base-styles": "npm:^15.3.1"
+    "@wordpress/blob": "npm:^5.4.1"
+    "@wordpress/block-serialization-default-parser": "npm:^6.4.1"
+    "@wordpress/blocks": "npm:^17.4.1"
+    "@wordpress/commands": "npm:^2.4.1"
+    "@wordpress/components": "npm:^45.2.1"
+    "@wordpress/compose": "npm:^9.4.1"
+    "@wordpress/data": "npm:^11.4.1"
+    "@wordpress/dataviews": "npm:^22.3.1"
+    "@wordpress/date": "npm:^6.4.1"
+    "@wordpress/deprecated": "npm:^5.4.1"
+    "@wordpress/dom": "npm:^5.4.1"
+    "@wordpress/element": "npm:^10.4.1"
+    "@wordpress/escape-html": "npm:^4.4.1"
+    "@wordpress/global-styles-engine": "npm:^2.4.1"
+    "@wordpress/hooks": "npm:^5.4.1"
+    "@wordpress/html-entities": "npm:^5.4.1"
+    "@wordpress/i18n": "npm:^7.4.1"
+    "@wordpress/icons": "npm:^21.2.1"
+    "@wordpress/image-cropper": "npm:^2.4.1"
+    "@wordpress/interactivity": "npm:^8.4.1"
+    "@wordpress/is-shallow-equal": "npm:^6.4.1"
+    "@wordpress/kebab-case": "npm:^2.4.1"
+    "@wordpress/keyboard-shortcuts": "npm:^6.4.1"
+    "@wordpress/keycodes": "npm:^5.4.1"
+    "@wordpress/notices": "npm:^6.4.1"
+    "@wordpress/preferences": "npm:^5.4.1"
+    "@wordpress/priority-queue": "npm:^4.4.1"
+    "@wordpress/private-apis": "npm:^3.4.1"
+    "@wordpress/react-inert-value": "npm:^2.4.1"
+    "@wordpress/rich-text": "npm:^9.1.1"
+    "@wordpress/style-engine": "npm:^3.4.1"
+    "@wordpress/token-list": "npm:^4.4.1"
+    "@wordpress/ui": "npm:^0.29.1"
+    "@wordpress/upload-media": "npm:^0.47.1"
+    "@wordpress/url": "npm:^5.4.1"
+    "@wordpress/warning": "npm:^4.4.1"
     change-case: "npm:^4.1.2"
     clsx: "npm:^2.1.1"
     colord: "npm:^2.14.0"
@@ -10135,53 +10134,53 @@ __metadata:
   peerDependenciesMeta:
     "@types/react":
       optional: true
-  checksum: 10c0/3708b30bef11dd07f827b16910403649c281e5f0bea654fddf6d4b82454949f17aef531d0e0b8f8e13d9d1656fa2fafaed3ca3fece8cdef62397c924e5b9a730
+  checksum: 10c0/594309ca91bb3398ea0c861495f6c579682acbd393a765b307a02b007cb122d51ec9b4286d7b32f2a9e4587d212f055c45d2014fb5643d0e5a6838fc39973efe
   languageName: node
   linkType: hard
 
-"@wordpress/block-library@npm:12.3.0":
-  version: 12.3.0
-  resolution: "@wordpress/block-library@npm:12.3.0"
+"@wordpress/block-library@npm:12.4.1":
+  version: 12.4.1
+  resolution: "@wordpress/block-library@npm:12.4.1"
   dependencies:
     "@arraypress/waveform-player": "npm:^1.27.0"
-    "@wordpress/a11y": "npm:^5.3.0"
-    "@wordpress/api-fetch": "npm:^8.3.0"
-    "@wordpress/autop": "npm:^5.3.0"
-    "@wordpress/base-styles": "npm:^15.2.0"
-    "@wordpress/blob": "npm:^5.3.0"
-    "@wordpress/block-editor": "npm:^20.2.0"
-    "@wordpress/blocks": "npm:^17.3.0"
-    "@wordpress/components": "npm:^45.1.0"
-    "@wordpress/compose": "npm:^9.3.0"
-    "@wordpress/core-data": "npm:^9.3.0"
-    "@wordpress/data": "npm:^11.3.0"
-    "@wordpress/date": "npm:^6.3.0"
-    "@wordpress/deprecated": "npm:^5.3.0"
-    "@wordpress/dom": "npm:^5.3.0"
-    "@wordpress/element": "npm:^10.3.0"
-    "@wordpress/escape-html": "npm:^4.3.0"
-    "@wordpress/global-styles-engine": "npm:^2.3.0"
-    "@wordpress/hooks": "npm:^5.3.0"
-    "@wordpress/html-entities": "npm:^5.3.0"
-    "@wordpress/i18n": "npm:^7.3.0"
-    "@wordpress/icons": "npm:^21.1.0"
-    "@wordpress/interactivity": "npm:^8.3.0"
-    "@wordpress/interactivity-router": "npm:^3.3.0"
-    "@wordpress/kebab-case": "npm:^2.3.0"
-    "@wordpress/keycodes": "npm:^5.3.0"
-    "@wordpress/latex-to-mathml": "npm:^2.3.0"
-    "@wordpress/notices": "npm:^6.3.0"
-    "@wordpress/patterns": "npm:^3.3.0"
-    "@wordpress/primitives": "npm:^5.3.0"
-    "@wordpress/private-apis": "npm:^3.3.0"
-    "@wordpress/react-inert-value": "npm:^2.3.0"
-    "@wordpress/rich-text": "npm:^9.0.0"
-    "@wordpress/server-side-render": "npm:^7.3.0"
-    "@wordpress/shortcode": "npm:^5.3.0"
-    "@wordpress/ui": "npm:^0.28.0"
-    "@wordpress/upload-media": "npm:^0.46.0"
-    "@wordpress/url": "npm:^5.3.0"
-    "@wordpress/wordcount": "npm:^5.3.0"
+    "@wordpress/a11y": "npm:^5.4.1"
+    "@wordpress/api-fetch": "npm:^8.4.1"
+    "@wordpress/autop": "npm:^5.4.1"
+    "@wordpress/base-styles": "npm:^15.3.1"
+    "@wordpress/blob": "npm:^5.4.1"
+    "@wordpress/block-editor": "npm:^20.3.1"
+    "@wordpress/blocks": "npm:^17.4.1"
+    "@wordpress/components": "npm:^45.2.1"
+    "@wordpress/compose": "npm:^9.4.1"
+    "@wordpress/core-data": "npm:^9.4.1"
+    "@wordpress/data": "npm:^11.4.1"
+    "@wordpress/date": "npm:^6.4.1"
+    "@wordpress/deprecated": "npm:^5.4.1"
+    "@wordpress/dom": "npm:^5.4.1"
+    "@wordpress/element": "npm:^10.4.1"
+    "@wordpress/escape-html": "npm:^4.4.1"
+    "@wordpress/global-styles-engine": "npm:^2.4.1"
+    "@wordpress/hooks": "npm:^5.4.1"
+    "@wordpress/html-entities": "npm:^5.4.1"
+    "@wordpress/i18n": "npm:^7.4.1"
+    "@wordpress/icons": "npm:^21.2.1"
+    "@wordpress/interactivity": "npm:^8.4.1"
+    "@wordpress/interactivity-router": "npm:^3.4.1"
+    "@wordpress/kebab-case": "npm:^2.4.1"
+    "@wordpress/keycodes": "npm:^5.4.1"
+    "@wordpress/latex-to-mathml": "npm:^2.4.1"
+    "@wordpress/notices": "npm:^6.4.1"
+    "@wordpress/patterns": "npm:^3.4.1"
+    "@wordpress/primitives": "npm:^5.4.1"
+    "@wordpress/private-apis": "npm:^3.4.1"
+    "@wordpress/react-inert-value": "npm:^2.4.1"
+    "@wordpress/rich-text": "npm:^9.1.1"
+    "@wordpress/server-side-render": "npm:^7.4.1"
+    "@wordpress/shortcode": "npm:^5.4.1"
+    "@wordpress/ui": "npm:^0.29.1"
+    "@wordpress/upload-media": "npm:^0.47.1"
+    "@wordpress/url": "npm:^5.4.1"
+    "@wordpress/wordcount": "npm:^5.4.1"
     change-case: "npm:^4.1.2"
     clsx: "npm:^2.1.1"
     colord: "npm:^2.14.0"
@@ -10196,7 +10195,7 @@ __metadata:
   peerDependenciesMeta:
     "@types/react":
       optional: true
-  checksum: 10c0/00fe4ef46cb3643f5dc14f29a3a62b149ed5b81a3a90cc5c814eb6e4cf5dc7ec50416f39a27bf1a885a63ab291d8ef4dd9f6d93376fa72af7a1309247e2a2cbf
+  checksum: 10c0/745584b7e1c9a3a8e23761226bfb677b4db2aa964e0575598d354e4c2253c4799dcef5018b0bf67dc48fdbe2472dda44c07cf8ec50cd7a8f93251f7ef3d9a35c
   languageName: node
   linkType: hard
 
@@ -10259,20 +10258,20 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@wordpress/commands@npm:2.3.0":
-  version: 2.3.0
-  resolution: "@wordpress/commands@npm:2.3.0"
+"@wordpress/commands@npm:2.4.1":
+  version: 2.4.1
+  resolution: "@wordpress/commands@npm:2.4.1"
   dependencies:
-    "@wordpress/base-styles": "npm:^15.2.0"
-    "@wordpress/components": "npm:^45.1.0"
-    "@wordpress/data": "npm:^11.3.0"
-    "@wordpress/element": "npm:^10.3.0"
-    "@wordpress/i18n": "npm:^7.3.0"
-    "@wordpress/icons": "npm:^21.1.0"
-    "@wordpress/keyboard-shortcuts": "npm:^6.3.0"
-    "@wordpress/keycodes": "npm:^5.3.0"
-    "@wordpress/preferences": "npm:^5.3.0"
-    "@wordpress/private-apis": "npm:^3.3.0"
+    "@wordpress/base-styles": "npm:^15.3.1"
+    "@wordpress/components": "npm:^45.2.1"
+    "@wordpress/data": "npm:^11.4.1"
+    "@wordpress/element": "npm:^10.4.1"
+    "@wordpress/i18n": "npm:^7.4.1"
+    "@wordpress/icons": "npm:^21.2.1"
+    "@wordpress/keyboard-shortcuts": "npm:^6.4.1"
+    "@wordpress/keycodes": "npm:^5.4.1"
+    "@wordpress/preferences": "npm:^5.4.1"
+    "@wordpress/private-apis": "npm:^3.4.1"
     clsx: "npm:^2.1.1"
     cmdk: "npm:^1.0.0"
   peerDependencies:
@@ -10282,40 +10281,40 @@ __metadata:
   peerDependenciesMeta:
     "@types/react":
       optional: true
-  checksum: 10c0/5b120b1a703b1a1aa08292da9f106257418a17409c0651c9bfea98ae2f46c904a01095b49d5b5aeb279ac1dff149838eefc799198dc3b9fe9b05eab1d39a4457
+  checksum: 10c0/e4ee1dadf68deedc5442ab44f9b5a5ef840a9527a749e1d8a4cae9f5afbd0166e4543a4b71912f455420b04a937083949b1037c16560b6c721493a042b8807ed
   languageName: node
   linkType: hard
 
-"@wordpress/components@npm:45.1.0":
-  version: 45.1.0
-  resolution: "@wordpress/components@npm:45.1.0"
+"@wordpress/components@npm:45.2.1":
+  version: 45.2.1
+  resolution: "@wordpress/components@npm:45.2.1"
   dependencies:
     "@ariakit/react": "npm:^0.4.44"
     "@date-fns/utc": "npm:^2.1.1"
     "@floating-ui/react-dom": "npm:^2.1.9"
     "@types/highlight-words-core": "npm:^1.2.3"
     "@use-gesture/react": "npm:^10.3.1"
-    "@wordpress/a11y": "npm:^5.3.0"
-    "@wordpress/base-styles": "npm:^15.2.0"
-    "@wordpress/compose": "npm:^9.3.0"
-    "@wordpress/date": "npm:^6.3.0"
-    "@wordpress/deprecated": "npm:^5.3.0"
-    "@wordpress/dom": "npm:^5.3.0"
-    "@wordpress/element": "npm:^10.3.0"
-    "@wordpress/escape-html": "npm:^4.3.0"
-    "@wordpress/hooks": "npm:^5.3.0"
-    "@wordpress/html-entities": "npm:^5.3.0"
-    "@wordpress/i18n": "npm:^7.3.0"
-    "@wordpress/icons": "npm:^21.1.0"
-    "@wordpress/is-shallow-equal": "npm:^6.3.0"
-    "@wordpress/keycodes": "npm:^5.3.0"
-    "@wordpress/primitives": "npm:^5.3.0"
-    "@wordpress/private-apis": "npm:^3.3.0"
-    "@wordpress/react-inert-value": "npm:^2.3.0"
-    "@wordpress/rich-text": "npm:^9.0.0"
-    "@wordpress/style-runtime": "npm:^0.17.0"
-    "@wordpress/ui": "npm:^0.28.0"
-    "@wordpress/warning": "npm:^4.3.0"
+    "@wordpress/a11y": "npm:^5.4.1"
+    "@wordpress/base-styles": "npm:^15.3.1"
+    "@wordpress/compose": "npm:^9.4.1"
+    "@wordpress/date": "npm:^6.4.1"
+    "@wordpress/deprecated": "npm:^5.4.1"
+    "@wordpress/dom": "npm:^5.4.1"
+    "@wordpress/element": "npm:^10.4.1"
+    "@wordpress/escape-html": "npm:^4.4.1"
+    "@wordpress/hooks": "npm:^5.4.1"
+    "@wordpress/html-entities": "npm:^5.4.1"
+    "@wordpress/i18n": "npm:^7.4.1"
+    "@wordpress/icons": "npm:^21.2.1"
+    "@wordpress/is-shallow-equal": "npm:^6.4.1"
+    "@wordpress/keycodes": "npm:^5.4.1"
+    "@wordpress/primitives": "npm:^5.4.1"
+    "@wordpress/private-apis": "npm:^3.4.1"
+    "@wordpress/react-inert-value": "npm:^2.4.1"
+    "@wordpress/rich-text": "npm:^9.1.1"
+    "@wordpress/style-runtime": "npm:^0.18.1"
+    "@wordpress/ui": "npm:^0.29.1"
+    "@wordpress/warning": "npm:^4.4.1"
     change-case: "npm:^4.1.2"
     clsx: "npm:^2.1.1"
     colord: "npm:^2.14.0"
@@ -10340,7 +10339,7 @@ __metadata:
   peerDependenciesMeta:
     "@types/react":
       optional: true
-  checksum: 10c0/fc4b3162a16504346620a8d270a7e6c4ca46de8910dc02d882804bfa1ef577e0013b1d48d47cfae6e6b1f9eae4e974590be2c8f4e4635452726e92ae8925acd4
+  checksum: 10c0/bf151019a3c848b9bf50cd091de44e42caf5b9179dde8241773d466533ffd7bd880a844de9ba9bd2639e2407c13d7ea6c2242b12c8720e132dab2833387b03b4
   languageName: node
   linkType: hard
 
@@ -10373,30 +10372,30 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@wordpress/core-data@npm:9.3.0":
-  version: 9.3.0
-  resolution: "@wordpress/core-data@npm:9.3.0"
+"@wordpress/core-data@npm:9.4.1":
+  version: 9.4.1
+  resolution: "@wordpress/core-data@npm:9.4.1"
   dependencies:
-    "@wordpress/api-fetch": "npm:^8.3.0"
-    "@wordpress/base-styles": "npm:^15.2.0"
-    "@wordpress/block-editor": "npm:^20.2.0"
-    "@wordpress/blocks": "npm:^17.3.0"
-    "@wordpress/components": "npm:^45.1.0"
-    "@wordpress/compose": "npm:^9.3.0"
-    "@wordpress/data": "npm:^11.3.0"
-    "@wordpress/deprecated": "npm:^5.3.0"
-    "@wordpress/element": "npm:^10.3.0"
-    "@wordpress/global-styles-engine": "npm:^2.3.0"
-    "@wordpress/html-entities": "npm:^5.3.0"
-    "@wordpress/i18n": "npm:^7.3.0"
-    "@wordpress/icons": "npm:^21.1.0"
-    "@wordpress/notices": "npm:^6.3.0"
-    "@wordpress/private-apis": "npm:^3.3.0"
-    "@wordpress/rich-text": "npm:^9.0.0"
-    "@wordpress/sync": "npm:^3.3.0"
-    "@wordpress/undo-manager": "npm:^2.3.0"
-    "@wordpress/url": "npm:^5.3.0"
-    "@wordpress/warning": "npm:^4.3.0"
+    "@wordpress/api-fetch": "npm:^8.4.1"
+    "@wordpress/base-styles": "npm:^15.3.1"
+    "@wordpress/block-editor": "npm:^20.3.1"
+    "@wordpress/blocks": "npm:^17.4.1"
+    "@wordpress/components": "npm:^45.2.1"
+    "@wordpress/compose": "npm:^9.4.1"
+    "@wordpress/data": "npm:^11.4.1"
+    "@wordpress/deprecated": "npm:^5.4.1"
+    "@wordpress/element": "npm:^10.4.1"
+    "@wordpress/global-styles-engine": "npm:^2.4.1"
+    "@wordpress/html-entities": "npm:^5.4.1"
+    "@wordpress/i18n": "npm:^7.4.1"
+    "@wordpress/icons": "npm:^21.2.1"
+    "@wordpress/notices": "npm:^6.4.1"
+    "@wordpress/private-apis": "npm:^3.4.1"
+    "@wordpress/rich-text": "npm:^9.1.1"
+    "@wordpress/sync": "npm:^3.4.1"
+    "@wordpress/undo-manager": "npm:^2.4.1"
+    "@wordpress/url": "npm:^5.4.1"
+    "@wordpress/warning": "npm:^4.4.1"
     change-case: "npm:^4.1.2"
     clsx: "npm:^2.1.1"
     equivalent-key-map: "npm:^0.2.2"
@@ -10409,7 +10408,7 @@ __metadata:
   peerDependenciesMeta:
     "@types/react":
       optional: true
-  checksum: 10c0/2a6f245b2e242bcd4f2866270728c8df96ed2095814b372c54c25a694cbac809cd011f50b860bde5b2280154b202181a4e6f5603e7ee0e513d6586eba244de8e
+  checksum: 10c0/7e9c044f20a3a6eb45246ffaa8656f996dd6d1c19f789b1cb8d013c04949ddf5a4e422f2f350de85c38397ee30b903707f68131a5829d10f8f5d6c901391303e
   languageName: node
   linkType: hard
 
@@ -10465,9 +10464,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@wordpress/dataviews@npm:22.2.0":
-  version: 22.2.0
-  resolution: "@wordpress/dataviews@npm:22.2.0"
+"@wordpress/dataviews@npm:22.3.1":
+  version: 22.3.1
+  resolution: "@wordpress/dataviews@npm:22.3.1"
   dependencies:
     "@ariakit/react": "npm:^0.4.44"
     "@base-ui/react": "npm:^1.9.0"
@@ -10475,22 +10474,22 @@ __metadata:
     "@daypicker/react": "npm:^10.0.2"
     "@floating-ui/react-dom": "npm:^2.1.9"
     "@use-gesture/react": "npm:^10.3.1"
-    "@wordpress/a11y": "npm:^5.3.0"
-    "@wordpress/base-styles": "npm:^15.2.0"
-    "@wordpress/components": "npm:^45.1.0"
-    "@wordpress/compose": "npm:^9.3.0"
-    "@wordpress/data": "npm:^11.3.0"
-    "@wordpress/date": "npm:^6.3.0"
-    "@wordpress/deprecated": "npm:^5.3.0"
-    "@wordpress/element": "npm:^10.3.0"
-    "@wordpress/hooks": "npm:^5.3.0"
-    "@wordpress/i18n": "npm:^7.3.0"
-    "@wordpress/icons": "npm:^21.1.0"
-    "@wordpress/kebab-case": "npm:^2.3.0"
-    "@wordpress/keycodes": "npm:^5.3.0"
-    "@wordpress/react-inert-value": "npm:^2.3.0"
-    "@wordpress/ui": "npm:^0.28.0"
-    "@wordpress/warning": "npm:^4.3.0"
+    "@wordpress/a11y": "npm:^5.4.1"
+    "@wordpress/base-styles": "npm:^15.3.1"
+    "@wordpress/components": "npm:^45.2.1"
+    "@wordpress/compose": "npm:^9.4.1"
+    "@wordpress/data": "npm:^11.4.1"
+    "@wordpress/date": "npm:^6.4.1"
+    "@wordpress/deprecated": "npm:^5.4.1"
+    "@wordpress/element": "npm:^10.4.1"
+    "@wordpress/hooks": "npm:^5.4.1"
+    "@wordpress/i18n": "npm:^7.4.1"
+    "@wordpress/icons": "npm:^21.2.1"
+    "@wordpress/kebab-case": "npm:^2.4.1"
+    "@wordpress/keycodes": "npm:^5.4.1"
+    "@wordpress/react-inert-value": "npm:^2.4.1"
+    "@wordpress/ui": "npm:^0.29.1"
+    "@wordpress/warning": "npm:^4.4.1"
     change-case: "npm:^4.1.2"
     clsx: "npm:^2.1.1"
     colord: "npm:^2.14.0"
@@ -10504,7 +10503,6 @@ __metadata:
     memize: "npm:^2.1.1"
     react-colorful: "npm:^5.6.1"
     remove-accents: "npm:^0.5.0"
-    uuid: "npm:^14.0.3"
   peerDependencies:
     "@types/react": ^18 || ^19
     react: ^18 || ^19
@@ -10512,7 +10510,7 @@ __metadata:
   peerDependenciesMeta:
     "@types/react":
       optional: true
-  checksum: 10c0/bb40bc557588b26004596f788bb94494715e54ea04549df09f8d7625de32342a965cbfd85c28eb4b92738da7e8d6bfe798e5226c7c1eb8543f0b2d5ceec9e7e6
+  checksum: 10c0/024a285a0238360738644c01ffc85350f426206a58c37c7bef7b6cb2029c60fa771ae8f8f4a40f34d403643716b25a29982ad7d99d0d54858c446560856a0eab
   languageName: node
   linkType: hard
 
@@ -10627,32 +10625,32 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@wordpress/format-library@npm:6.3.0":
-  version: 6.3.0
-  resolution: "@wordpress/format-library@npm:6.3.0"
+"@wordpress/format-library@npm:6.4.1":
+  version: 6.4.1
+  resolution: "@wordpress/format-library@npm:6.4.1"
   dependencies:
-    "@wordpress/a11y": "npm:^5.3.0"
-    "@wordpress/base-styles": "npm:^15.2.0"
-    "@wordpress/block-editor": "npm:^20.2.0"
-    "@wordpress/components": "npm:^45.1.0"
-    "@wordpress/compose": "npm:^9.3.0"
-    "@wordpress/data": "npm:^11.3.0"
-    "@wordpress/element": "npm:^10.3.0"
-    "@wordpress/html-entities": "npm:^5.3.0"
-    "@wordpress/i18n": "npm:^7.3.0"
-    "@wordpress/icons": "npm:^21.1.0"
-    "@wordpress/latex-to-mathml": "npm:^2.3.0"
-    "@wordpress/rich-text": "npm:^9.0.0"
-    "@wordpress/ui": "npm:^0.28.0"
-    "@wordpress/url": "npm:^5.3.0"
+    "@wordpress/a11y": "npm:^5.4.1"
+    "@wordpress/base-styles": "npm:^15.3.1"
+    "@wordpress/block-editor": "npm:^20.3.1"
+    "@wordpress/components": "npm:^45.2.1"
+    "@wordpress/compose": "npm:^9.4.1"
+    "@wordpress/data": "npm:^11.4.1"
+    "@wordpress/element": "npm:^10.4.1"
+    "@wordpress/html-entities": "npm:^5.4.1"
+    "@wordpress/i18n": "npm:^7.4.1"
+    "@wordpress/icons": "npm:^21.2.1"
+    "@wordpress/latex-to-mathml": "npm:^2.4.1"
+    "@wordpress/rich-text": "npm:^9.1.1"
+    "@wordpress/ui": "npm:^0.29.1"
+    "@wordpress/url": "npm:^5.4.1"
   peerDependencies:
     react: ^18 || ^19
     react-dom: ^18 || ^19
-  checksum: 10c0/fd599e9deea2852a051c42210eb88978e5b96b40be5553383e6c44663ab60c6a67c69c4e72ae0fcca104302a161accd0ccedbae79558b7a4dfa63b8486f280d9
+  checksum: 10c0/1536020761936cbbee174732f01a76a99d91c131300fad2f3cf01ef2779497c5ac7d5f0fc6eaa0a005a2933a0ac2a877c3899a2dee4a5e3b7c115f8232f06e36
   languageName: node
   linkType: hard
 
-"@wordpress/global-styles-engine@npm:^2.3.0, @wordpress/global-styles-engine@npm:^2.4.1":
+"@wordpress/global-styles-engine@npm:^2.4.1":
   version: 2.4.1
   resolution: "@wordpress/global-styles-engine@npm:2.4.1"
   dependencies:
@@ -10729,13 +10727,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@wordpress/image-cropper@npm:^2.3.0":
-  version: 2.3.0
-  resolution: "@wordpress/image-cropper@npm:2.3.0"
+"@wordpress/image-cropper@npm:^2.4.1":
+  version: 2.4.1
+  resolution: "@wordpress/image-cropper@npm:2.4.1"
   dependencies:
-    "@wordpress/components": "npm:^45.1.0"
-    "@wordpress/element": "npm:^10.3.0"
-    "@wordpress/i18n": "npm:^7.3.0"
+    "@wordpress/components": "npm:^45.2.1"
+    "@wordpress/element": "npm:^10.4.1"
+    "@wordpress/i18n": "npm:^7.4.1"
     dequal: "npm:^2.0.3"
     react-easy-crop: "npm:^5.4.2"
   peerDependencies:
@@ -10745,29 +10743,29 @@ __metadata:
   peerDependenciesMeta:
     "@types/react":
       optional: true
-  checksum: 10c0/51eaac4ed65425546d252a3ed8eab163d7c05bfecf54baa3f7f424ae56f20b035a093aefb51ee5214de8564ce0d8a5ed4b3a1f5e84e0b38542e04dfd426af6cf
+  checksum: 10c0/247ba748dd3a94e88f4d30b83e6e8386e63de4c6e02b1f51d9055631efff53921aefeea4027c66431d832f24f6ab3b244c946107a806f65d6a845da30954929b
   languageName: node
   linkType: hard
 
-"@wordpress/interactivity-router@npm:^3.3.0":
-  version: 3.3.0
-  resolution: "@wordpress/interactivity-router@npm:3.3.0"
+"@wordpress/interactivity-router@npm:^3.4.1":
+  version: 3.4.1
+  resolution: "@wordpress/interactivity-router@npm:3.4.1"
   dependencies:
-    "@wordpress/a11y": "npm:^5.3.0"
-    "@wordpress/interactivity": "npm:^8.3.0"
+    "@wordpress/a11y": "npm:^5.4.1"
+    "@wordpress/interactivity": "npm:^8.4.1"
     es-module-lexer: "npm:^1.7.0"
-  checksum: 10c0/913358f6dc3fde88dfd2beab468e4a3bd3defff903e2b08da952b96f50b328105f7f9224204fc23ecd14a88657b227946f48704f802d95cb4af1625395695090
+  checksum: 10c0/a581da1cf79420296af166622cb7e5b32f13f203d5ea7b180c0a905b601687b219de018e0b841b31d8079e3e8d014f149191e45ec3e9260787d55df8a1a61d9a
   languageName: node
   linkType: hard
 
-"@wordpress/interactivity@npm:^8.3.0":
-  version: 8.3.0
-  resolution: "@wordpress/interactivity@npm:8.3.0"
+"@wordpress/interactivity@npm:^8.4.1":
+  version: 8.4.1
+  resolution: "@wordpress/interactivity@npm:8.4.1"
   dependencies:
     "@preact/signals": "npm:^1.3.0"
     "@preact/signals-core": "npm:^1.7.0"
     preact: "npm:^10.29.1"
-  checksum: 10c0/aff6afa2ae269a64250d114416f801132bfaa441bc1accad0527b83d3b6cee14616788405095b4a3d8828fe8a7f50ceaf1f3a65813bc6da8101f9e48e397ef4c
+  checksum: 10c0/dced80974795d4b01998aaed626704e6f726542d356749da3d489bc41d565b8404376f1461d9a743870c0bf3eb8beec386332563ffd1da5a3f273f31de7528d3
   languageName: node
   linkType: hard
 
@@ -10831,21 +10829,21 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@wordpress/media-fields@npm:^0.26.0":
-  version: 0.26.0
-  resolution: "@wordpress/media-fields@npm:0.26.0"
+"@wordpress/media-fields@npm:^0.27.1":
+  version: 0.27.1
+  resolution: "@wordpress/media-fields@npm:0.27.1"
   dependencies:
-    "@wordpress/base-styles": "npm:^15.2.0"
-    "@wordpress/components": "npm:^45.1.0"
-    "@wordpress/compose": "npm:^9.3.0"
-    "@wordpress/core-data": "npm:^9.3.0"
-    "@wordpress/data": "npm:^11.3.0"
-    "@wordpress/dataviews": "npm:^22.2.0"
-    "@wordpress/element": "npm:^10.3.0"
-    "@wordpress/i18n": "npm:^7.3.0"
-    "@wordpress/icons": "npm:^21.1.0"
-    "@wordpress/ui": "npm:^0.28.0"
-    "@wordpress/url": "npm:^5.3.0"
+    "@wordpress/base-styles": "npm:^15.3.1"
+    "@wordpress/components": "npm:^45.2.1"
+    "@wordpress/compose": "npm:^9.4.1"
+    "@wordpress/core-data": "npm:^9.4.1"
+    "@wordpress/data": "npm:^11.4.1"
+    "@wordpress/dataviews": "npm:^22.3.1"
+    "@wordpress/element": "npm:^10.4.1"
+    "@wordpress/i18n": "npm:^7.4.1"
+    "@wordpress/icons": "npm:^21.2.1"
+    "@wordpress/ui": "npm:^0.29.1"
+    "@wordpress/url": "npm:^5.4.1"
     clsx: "npm:^2.1.1"
   peerDependencies:
     "@types/react": ^18 || ^19
@@ -10857,33 +10855,33 @@ __metadata:
       optional: true
     "@types/react-dom":
       optional: true
-  checksum: 10c0/731b770e08ce4394507e639db929ad8789be7f0875831adf296294cc23637d1c13585ec9fdb1d714ad597eba72f739c1314fefcca8412f8198604603823fc1a6
+  checksum: 10c0/c02ddd0fead12b0262c6f12cf09357b59a8b9ff44c79a1f69342cc7df6e06d6a8a764ee50673eef882ebacdef3e6ff40d025f0325863e8381c67db9cbca44694
   languageName: node
   linkType: hard
 
-"@wordpress/media-utils@npm:6.3.0":
-  version: 6.3.0
-  resolution: "@wordpress/media-utils@npm:6.3.0"
+"@wordpress/media-utils@npm:6.4.1":
+  version: 6.4.1
+  resolution: "@wordpress/media-utils@npm:6.4.1"
   dependencies:
     "@react-spring/web": "npm:^10.1.2"
-    "@wordpress/a11y": "npm:^5.3.0"
-    "@wordpress/api-fetch": "npm:^8.3.0"
-    "@wordpress/base-styles": "npm:^15.2.0"
-    "@wordpress/blob": "npm:^5.3.0"
-    "@wordpress/components": "npm:^45.1.0"
-    "@wordpress/core-data": "npm:^9.3.0"
-    "@wordpress/data": "npm:^11.3.0"
-    "@wordpress/dataviews": "npm:^22.2.0"
-    "@wordpress/deprecated": "npm:^5.3.0"
-    "@wordpress/element": "npm:^10.3.0"
-    "@wordpress/html-entities": "npm:^5.3.0"
-    "@wordpress/i18n": "npm:^7.3.0"
-    "@wordpress/icons": "npm:^21.1.0"
-    "@wordpress/media-fields": "npm:^0.26.0"
-    "@wordpress/notices": "npm:^6.3.0"
-    "@wordpress/private-apis": "npm:^3.3.0"
-    "@wordpress/ui": "npm:^0.28.0"
-    "@wordpress/views": "npm:^3.3.0"
+    "@wordpress/a11y": "npm:^5.4.1"
+    "@wordpress/api-fetch": "npm:^8.4.1"
+    "@wordpress/base-styles": "npm:^15.3.1"
+    "@wordpress/blob": "npm:^5.4.1"
+    "@wordpress/components": "npm:^45.2.1"
+    "@wordpress/core-data": "npm:^9.4.1"
+    "@wordpress/data": "npm:^11.4.1"
+    "@wordpress/dataviews": "npm:^22.3.1"
+    "@wordpress/deprecated": "npm:^5.4.1"
+    "@wordpress/element": "npm:^10.4.1"
+    "@wordpress/html-entities": "npm:^5.4.1"
+    "@wordpress/i18n": "npm:^7.4.1"
+    "@wordpress/icons": "npm:^21.2.1"
+    "@wordpress/media-fields": "npm:^0.27.1"
+    "@wordpress/notices": "npm:^6.4.1"
+    "@wordpress/private-apis": "npm:^3.4.1"
+    "@wordpress/ui": "npm:^0.29.1"
+    "@wordpress/views": "npm:^3.4.1"
     clsx: "npm:^2.1.1"
   peerDependencies:
     "@types/react": ^18 || ^19
@@ -10895,22 +10893,22 @@ __metadata:
       optional: true
     "@types/react-dom":
       optional: true
-  checksum: 10c0/83b5d4cd213a1f9a81bcd081ef6a9e98f2c80e24073985047a377f2ddbb2c90f5f44349104ef4a55a63d63812f5047482e40b1a3c7116525254f2d25be260f49
+  checksum: 10c0/18915f30fe1e2e579000710e8e079dbe86aed8b607f53d186c0fc3b833c837702bf57f283bc6e6839d354a56135d16ffb60e01f02c92a84c12cd3b69101087aa
   languageName: node
   linkType: hard
 
-"@wordpress/notices@npm:6.3.0":
-  version: 6.3.0
-  resolution: "@wordpress/notices@npm:6.3.0"
+"@wordpress/notices@npm:6.4.1":
+  version: 6.4.1
+  resolution: "@wordpress/notices@npm:6.4.1"
   dependencies:
-    "@wordpress/components": "npm:^45.1.0"
-    "@wordpress/compose": "npm:^9.3.0"
-    "@wordpress/data": "npm:^11.3.0"
-    "@wordpress/deprecated": "npm:^5.3.0"
-    "@wordpress/element": "npm:^10.3.0"
-    "@wordpress/i18n": "npm:^7.3.0"
-    "@wordpress/private-apis": "npm:^3.3.0"
-    "@wordpress/ui": "npm:^0.28.0"
+    "@wordpress/components": "npm:^45.2.1"
+    "@wordpress/compose": "npm:^9.4.1"
+    "@wordpress/data": "npm:^11.4.1"
+    "@wordpress/deprecated": "npm:^5.4.1"
+    "@wordpress/element": "npm:^10.4.1"
+    "@wordpress/i18n": "npm:^7.4.1"
+    "@wordpress/private-apis": "npm:^3.4.1"
+    "@wordpress/ui": "npm:^0.29.1"
     clsx: "npm:^2.1.1"
   peerDependencies:
     "@types/react": ^18 || ^19
@@ -10922,48 +10920,48 @@ __metadata:
       optional: true
     "@types/react-dom":
       optional: true
-  checksum: 10c0/7db8ef6b02e523f7b0ee9fbe8688fc7dc5b84803ec74bc0fe0d2ed35b74e8a772334c3c6d9b5f4c53fcb30a621dda01eca2db694ff702e2d6280b733ceec5e72
+  checksum: 10c0/25db0e52ad60e015548eec7734ab587a090f160b368dbd003a0e00fd871c482f4d147ea1aea52ba31b4feb8cbca9408d50608b3b65ca2bc659bb6041d46d16c9
   languageName: node
   linkType: hard
 
-"@wordpress/patterns@npm:^3.3.0":
-  version: 3.3.0
-  resolution: "@wordpress/patterns@npm:3.3.0"
+"@wordpress/patterns@npm:^3.4.1":
+  version: 3.4.1
+  resolution: "@wordpress/patterns@npm:3.4.1"
   dependencies:
-    "@wordpress/a11y": "npm:^5.3.0"
-    "@wordpress/base-styles": "npm:^15.2.0"
-    "@wordpress/block-editor": "npm:^20.2.0"
-    "@wordpress/blocks": "npm:^17.3.0"
-    "@wordpress/components": "npm:^45.1.0"
-    "@wordpress/compose": "npm:^9.3.0"
-    "@wordpress/core-data": "npm:^9.3.0"
-    "@wordpress/data": "npm:^11.3.0"
-    "@wordpress/element": "npm:^10.3.0"
-    "@wordpress/html-entities": "npm:^5.3.0"
-    "@wordpress/i18n": "npm:^7.3.0"
-    "@wordpress/icons": "npm:^21.1.0"
-    "@wordpress/notices": "npm:^6.3.0"
-    "@wordpress/private-apis": "npm:^3.3.0"
-    "@wordpress/ui": "npm:^0.28.0"
-    "@wordpress/url": "npm:^5.3.0"
+    "@wordpress/a11y": "npm:^5.4.1"
+    "@wordpress/base-styles": "npm:^15.3.1"
+    "@wordpress/block-editor": "npm:^20.3.1"
+    "@wordpress/blocks": "npm:^17.4.1"
+    "@wordpress/components": "npm:^45.2.1"
+    "@wordpress/compose": "npm:^9.4.1"
+    "@wordpress/core-data": "npm:^9.4.1"
+    "@wordpress/data": "npm:^11.4.1"
+    "@wordpress/element": "npm:^10.4.1"
+    "@wordpress/html-entities": "npm:^5.4.1"
+    "@wordpress/i18n": "npm:^7.4.1"
+    "@wordpress/icons": "npm:^21.2.1"
+    "@wordpress/notices": "npm:^6.4.1"
+    "@wordpress/private-apis": "npm:^3.4.1"
+    "@wordpress/ui": "npm:^0.29.1"
+    "@wordpress/url": "npm:^5.4.1"
   peerDependencies:
     react: ^18 || ^19
     react-dom: ^18 || ^19
-  checksum: 10c0/5e794e8743bbb308db689b7d8254de7ef71771c6f1e1b537cf99e64d05d29faa5849fc6f147385e51dc8c43f763abda12caa13c6b7b6f16197b3213acfecf66b
+  checksum: 10c0/8bf3d6310df8b0fd0178c5d5ea1d421addcd3410dc482f61a80050099f6aa5f8489338b221063b93ac1b3c46fd5dac23554dcb84773fe6078abbe4216f286e68
   languageName: node
   linkType: hard
 
-"@wordpress/plugins@npm:8.3.0":
-  version: 8.3.0
-  resolution: "@wordpress/plugins@npm:8.3.0"
+"@wordpress/plugins@npm:8.4.1":
+  version: 8.4.1
+  resolution: "@wordpress/plugins@npm:8.4.1"
   dependencies:
-    "@wordpress/components": "npm:^45.1.0"
-    "@wordpress/compose": "npm:^9.3.0"
-    "@wordpress/deprecated": "npm:^5.3.0"
-    "@wordpress/element": "npm:^10.3.0"
-    "@wordpress/hooks": "npm:^5.3.0"
-    "@wordpress/icons": "npm:^21.1.0"
-    "@wordpress/is-shallow-equal": "npm:^6.3.0"
+    "@wordpress/components": "npm:^45.2.1"
+    "@wordpress/compose": "npm:^9.4.1"
+    "@wordpress/deprecated": "npm:^5.4.1"
+    "@wordpress/element": "npm:^10.4.1"
+    "@wordpress/hooks": "npm:^5.4.1"
+    "@wordpress/icons": "npm:^21.2.1"
+    "@wordpress/is-shallow-equal": "npm:^6.4.1"
     memize: "npm:^2.1.1"
     react-is: "npm:^19.3.0"
   peerDependencies:
@@ -10973,24 +10971,24 @@ __metadata:
   peerDependenciesMeta:
     "@types/react":
       optional: true
-  checksum: 10c0/6b4a3d84c33ddcccc4beba624b22df204d4f3953673a47fdfa165de883e127834893b73d96a53936eebb4c504a66755744c2262a1a866f3d8d28693e0f30f579
+  checksum: 10c0/fbae2cc1e985aaab7e9a707b790ecfc97d7b5b57b5534a6cdfb206019d0f3a106f5674abc15fe284f7bd412609c9180392573d5699fc1f70d7d48e7ce073d9e1
   languageName: node
   linkType: hard
 
-"@wordpress/preferences@npm:5.3.0":
-  version: 5.3.0
-  resolution: "@wordpress/preferences@npm:5.3.0"
+"@wordpress/preferences@npm:5.4.1":
+  version: 5.4.1
+  resolution: "@wordpress/preferences@npm:5.4.1"
   dependencies:
-    "@wordpress/a11y": "npm:^5.3.0"
-    "@wordpress/base-styles": "npm:^15.2.0"
-    "@wordpress/components": "npm:^45.1.0"
-    "@wordpress/compose": "npm:^9.3.0"
-    "@wordpress/data": "npm:^11.3.0"
-    "@wordpress/deprecated": "npm:^5.3.0"
-    "@wordpress/element": "npm:^10.3.0"
-    "@wordpress/i18n": "npm:^7.3.0"
-    "@wordpress/icons": "npm:^21.1.0"
-    "@wordpress/private-apis": "npm:^3.3.0"
+    "@wordpress/a11y": "npm:^5.4.1"
+    "@wordpress/base-styles": "npm:^15.3.1"
+    "@wordpress/components": "npm:^45.2.1"
+    "@wordpress/compose": "npm:^9.4.1"
+    "@wordpress/data": "npm:^11.4.1"
+    "@wordpress/deprecated": "npm:^5.4.1"
+    "@wordpress/element": "npm:^10.4.1"
+    "@wordpress/i18n": "npm:^7.4.1"
+    "@wordpress/icons": "npm:^21.2.1"
+    "@wordpress/private-apis": "npm:^3.4.1"
   peerDependencies:
     "@types/react": ^18 || ^19
     react: ^18 || ^19
@@ -10998,7 +10996,7 @@ __metadata:
   peerDependenciesMeta:
     "@types/react":
       optional: true
-  checksum: 10c0/9eb1e280c28cec65b8af65de871e39d8baa420a252c12ee482b4365fed5ac7019b4459bb6eb241d05882c3077f4e9816b253422f561a751b6b87063d0d8280be
+  checksum: 10c0/c07a7464b99b4f094c9f8e9d5d6542a629cf17811bff5052627e0a812ce82f6b310f8d5085c58c9912a7133ad0f70ffeab2fd1ab7b444193cca1179b0735e598
   languageName: node
   linkType: hard
 
@@ -11068,16 +11066,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@wordpress/react-inert-value@npm:^2.3.0":
-  version: 2.3.0
-  resolution: "@wordpress/react-inert-value@npm:2.3.0"
+"@wordpress/react-inert-value@npm:^2.4.1":
+  version: 2.4.1
+  resolution: "@wordpress/react-inert-value@npm:2.4.1"
   peerDependencies:
     "@types/react": ^18 || ^19
     react: ^18 || ^19
   peerDependenciesMeta:
     "@types/react":
       optional: true
-  checksum: 10c0/731421781096759cec756fc5cfd4a6cf56d131d0a7e6d70563107e0a4a60c37b36bcd7af00b223c8e5d4e9ca42a57edb1e64a057a06c4c2b88091fc4d4f2347f
+  checksum: 10c0/fabb82b79351206f58ba4984a40e0882874e22a083b4635eac4042a5511966e2d75fd2f975dc823bc9cd3f877fbfe9106401ec98e97610bf0edf25b6e5e71440
   languageName: node
   linkType: hard
 
@@ -11132,13 +11130,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@wordpress/route@npm:^0.27.0":
-  version: 0.27.0
-  resolution: "@wordpress/route@npm:0.27.0"
+"@wordpress/route@npm:^0.28.1":
+  version: 0.28.1
+  resolution: "@wordpress/route@npm:0.28.1"
   dependencies:
     "@tanstack/history": "npm:^1.162.5"
     "@tanstack/react-router": "npm:^1.170.46"
-    "@wordpress/private-apis": "npm:^3.3.0"
+    "@wordpress/private-apis": "npm:^3.4.1"
   peerDependencies:
     "@types/react": ^18 || ^19
     "@types/react-dom": ^18 || ^19
@@ -11149,7 +11147,7 @@ __metadata:
       optional: true
     "@types/react-dom":
       optional: true
-  checksum: 10c0/253f406e334c16932ab81fa6f576d3fcca01c55f5511f5cfe36ce0453740a98f3a3e890969cef811b812422eef2884c614553e70febedfe7db697f77ade7c3fb
+  checksum: 10c0/7ab1fcd7a8f9b3d86545c9f677daf9142318db227eda1199ff3b6a22cafd2782cb30f24721e79ee5bfab528343123408244dc0d17e03a7b1cd0b4027d0147fe4
   languageName: node
   linkType: hard
 
@@ -11177,18 +11175,18 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@wordpress/server-side-render@npm:7.3.0":
-  version: 7.3.0
-  resolution: "@wordpress/server-side-render@npm:7.3.0"
+"@wordpress/server-side-render@npm:7.4.1":
+  version: 7.4.1
+  resolution: "@wordpress/server-side-render@npm:7.4.1"
   dependencies:
-    "@wordpress/api-fetch": "npm:^8.3.0"
-    "@wordpress/blocks": "npm:^17.3.0"
-    "@wordpress/components": "npm:^45.1.0"
-    "@wordpress/compose": "npm:^9.3.0"
-    "@wordpress/data": "npm:^11.3.0"
-    "@wordpress/element": "npm:^10.3.0"
-    "@wordpress/i18n": "npm:^7.3.0"
-    "@wordpress/url": "npm:^5.3.0"
+    "@wordpress/api-fetch": "npm:^8.4.1"
+    "@wordpress/blocks": "npm:^17.4.1"
+    "@wordpress/components": "npm:^45.2.1"
+    "@wordpress/compose": "npm:^9.4.1"
+    "@wordpress/data": "npm:^11.4.1"
+    "@wordpress/element": "npm:^10.4.1"
+    "@wordpress/i18n": "npm:^7.4.1"
+    "@wordpress/url": "npm:^5.4.1"
   peerDependencies:
     "@types/react": ^18 || ^19
     react: ^18 || ^19
@@ -11196,7 +11194,7 @@ __metadata:
   peerDependenciesMeta:
     "@types/react":
       optional: true
-  checksum: 10c0/4d6fac33d94b146e2393b118e488387cdc9a45769a12a7e7b3ad61af65456043abf95e0c6bc6cbbeb6876f5d72adf621aa98dd323cd86a51617308174ecf489f
+  checksum: 10c0/fd2561772316967a9b537a555ce1f58f00bc41b5af50e5314b9134415db4885499b11ab6dec2f76caa878a79ea1ac67ea28759d037268f5415bcee6dabde7eb9
   languageName: node
   linkType: hard
 
@@ -11223,10 +11221,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@wordpress/style-runtime@npm:^0.17.0":
-  version: 0.17.0
-  resolution: "@wordpress/style-runtime@npm:0.17.0"
-  checksum: 10c0/67888b07355cac9cfa2104aa8b482a38389dc46bd540f2156236764f611584df57c6acda42b9bd97b8968b7047e7db35cc217ffd3ec2747bc34701b3aee690c0
+"@wordpress/style-runtime@npm:^0.18.1":
+  version: 0.18.1
+  resolution: "@wordpress/style-runtime@npm:0.18.1"
+  checksum: 10c0/2653f87d26fbc2d3047722b6358eb5ddc5ad069a7622eb20dcbc2f3072baa76a31bc85a22029f6038540b4e20a4626fc076e0e0118b28dcccb56be521ea2d21a
   languageName: node
   linkType: hard
 
@@ -11249,18 +11247,18 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@wordpress/sync@npm:^3.3.0":
-  version: 3.3.0
-  resolution: "@wordpress/sync@npm:3.3.0"
+"@wordpress/sync@npm:^3.4.1":
+  version: 3.4.1
+  resolution: "@wordpress/sync@npm:3.4.1"
   dependencies:
-    "@wordpress/api-fetch": "npm:^8.3.0"
-    "@wordpress/hooks": "npm:^5.3.0"
+    "@wordpress/api-fetch": "npm:^8.4.1"
+    "@wordpress/hooks": "npm:^5.4.1"
     diff: "npm:^8.0.3"
     fast-deep-equal: "npm:^3.1.3"
     lib0: "npm:^0.2.99"
     y-protocols: "npm:^1.0.7"
     yjs: "npm:^13.6.29"
-  checksum: 10c0/fa98efa1b7fc1b1937a766e2cc0e41b184ab85f0075a880de590ae692b0891e0384c68c6099ce82db31c0d300e9946cfe00eb5c17d8616a66949fef678277a0a
+  checksum: 10c0/d9923254287d07929671c82fd754648e45c1f0514ed98b2a81cd88d0e1534a00d9be52c967d6fdaf340f48902ab5c1666225b7d699baaeeaed4df51fada3f078
   languageName: node
   linkType: hard
 
@@ -11298,15 +11296,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@wordpress/theme@npm:5.1.0":
-  version: 5.1.0
-  resolution: "@wordpress/theme@npm:5.1.0"
+"@wordpress/theme@npm:5.2.1":
+  version: 5.2.1
+  resolution: "@wordpress/theme@npm:5.2.1"
   dependencies:
-    "@wordpress/compose": "npm:^9.3.0"
-    "@wordpress/deprecated": "npm:^5.3.0"
-    "@wordpress/element": "npm:^10.3.0"
-    "@wordpress/private-apis": "npm:^3.3.0"
-    "@wordpress/style-runtime": "npm:^0.17.0"
+    "@wordpress/compose": "npm:^9.4.1"
+    "@wordpress/deprecated": "npm:^5.4.1"
+    "@wordpress/element": "npm:^10.4.1"
+    "@wordpress/private-apis": "npm:^3.4.1"
+    "@wordpress/style-runtime": "npm:^0.18.1"
     colorjs.io: "npm:^0.7.1"
     memize: "npm:^2.1.1"
   peerDependencies:
@@ -11320,7 +11318,7 @@ __metadata:
       optional: true
     react-dom:
       optional: true
-  checksum: 10c0/a89f4c114b682e8ec643c15b0b45edf77201307b7adbc8b327f818a9c6ea514e126dd107dadf86842aeab13e3768cac9f0b201fbbb9e9edeb249b7b2ee16dccb
+  checksum: 10c0/ca390665cf28c81c39ce16d9fc36b961fe4b07d32edf9b3142625f58ced3ec85d654d7dcdbd2b1fe521131a4f6957f0cfd41f528aa1404f81ec617e824098e69
   languageName: node
   linkType: hard
 
@@ -11331,24 +11329,23 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@wordpress/ui@npm:0.28.0":
-  version: 0.28.0
-  resolution: "@wordpress/ui@npm:0.28.0"
+"@wordpress/ui@npm:0.29.1":
+  version: 0.29.1
+  resolution: "@wordpress/ui@npm:0.29.1"
   dependencies:
     "@base-ui/react": "npm:^1.9.0"
     "@daypicker/react": "npm:^10.0.2"
-    "@wordpress/a11y": "npm:^5.3.0"
-    "@wordpress/compose": "npm:^9.3.0"
-    "@wordpress/element": "npm:^10.3.0"
-    "@wordpress/i18n": "npm:^7.3.0"
-    "@wordpress/icons": "npm:^21.1.0"
-    "@wordpress/keycodes": "npm:^5.3.0"
-    "@wordpress/primitives": "npm:^5.3.0"
-    "@wordpress/private-apis": "npm:^3.3.0"
-    "@wordpress/react-inert-value": "npm:^2.3.0"
-    "@wordpress/style-runtime": "npm:^0.17.0"
-    "@wordpress/theme": "npm:^5.1.0"
-    "@wordpress/warning": "npm:^4.3.0"
+    "@wordpress/a11y": "npm:^5.4.1"
+    "@wordpress/compose": "npm:^9.4.1"
+    "@wordpress/element": "npm:^10.4.1"
+    "@wordpress/i18n": "npm:^7.4.1"
+    "@wordpress/icons": "npm:^21.2.1"
+    "@wordpress/keycodes": "npm:^5.4.1"
+    "@wordpress/primitives": "npm:^5.4.1"
+    "@wordpress/react-inert-value": "npm:^2.4.1"
+    "@wordpress/style-runtime": "npm:^0.18.1"
+    "@wordpress/theme": "npm:^5.2.1"
+    "@wordpress/warning": "npm:^4.4.1"
     clsx: "npm:^2.1.1"
     date-fns: "npm:^4.4.0"
     tabbable: "npm:^6.5.2"
@@ -11359,28 +11356,27 @@ __metadata:
   peerDependenciesMeta:
     "@types/react":
       optional: true
-  checksum: 10c0/99f93cbd24a870784c814a99a9d0870273afc50ad264ddeed6b5e4bdd6d74624c6ab16e0d206300f1021e526825e2b2e7ffa3eb936d5812e738c28f9c7d58e8c
+  checksum: 10c0/5bf9cbbbeb28f230535cecf05d2e67aa3d4db10f93a83e665a6decc76af7eaa1fb2327430b3fe6c432c20cf89523a001b965b451c4f9cf755de380e368de9a9e
   languageName: node
   linkType: hard
 
-"@wordpress/ui@patch:@wordpress/ui@npm%3A0.28.0#~/.yarn/patches/@wordpress-ui-npm-0.28.0-325cc4f6dd.patch":
-  version: 0.28.0
-  resolution: "@wordpress/ui@patch:@wordpress/ui@npm%3A0.28.0#~/.yarn/patches/@wordpress-ui-npm-0.28.0-325cc4f6dd.patch::version=0.28.0&hash=21edd4"
+"@wordpress/ui@patch:@wordpress/ui@npm%3A0.29.1#~/.yarn/patches/@wordpress-ui-npm-0.29.1-3e4c992632.patch":
+  version: 0.29.1
+  resolution: "@wordpress/ui@patch:@wordpress/ui@npm%3A0.29.1#~/.yarn/patches/@wordpress-ui-npm-0.29.1-3e4c992632.patch::version=0.29.1&hash=04faa1"
   dependencies:
     "@base-ui/react": "npm:^1.9.0"
     "@daypicker/react": "npm:^10.0.2"
-    "@wordpress/a11y": "npm:^5.3.0"
-    "@wordpress/compose": "npm:^9.3.0"
-    "@wordpress/element": "npm:^10.3.0"
-    "@wordpress/i18n": "npm:^7.3.0"
-    "@wordpress/icons": "npm:^21.1.0"
-    "@wordpress/keycodes": "npm:^5.3.0"
-    "@wordpress/primitives": "npm:^5.3.0"
-    "@wordpress/private-apis": "npm:^3.3.0"
-    "@wordpress/react-inert-value": "npm:^2.3.0"
-    "@wordpress/style-runtime": "npm:^0.17.0"
-    "@wordpress/theme": "npm:^5.1.0"
-    "@wordpress/warning": "npm:^4.3.0"
+    "@wordpress/a11y": "npm:^5.4.1"
+    "@wordpress/compose": "npm:^9.4.1"
+    "@wordpress/element": "npm:^10.4.1"
+    "@wordpress/i18n": "npm:^7.4.1"
+    "@wordpress/icons": "npm:^21.2.1"
+    "@wordpress/keycodes": "npm:^5.4.1"
+    "@wordpress/primitives": "npm:^5.4.1"
+    "@wordpress/react-inert-value": "npm:^2.4.1"
+    "@wordpress/style-runtime": "npm:^0.18.1"
+    "@wordpress/theme": "npm:^5.2.1"
+    "@wordpress/warning": "npm:^4.4.1"
     clsx: "npm:^2.1.1"
     date-fns: "npm:^4.4.0"
     tabbable: "npm:^6.5.2"
@@ -11391,7 +11387,7 @@ __metadata:
   peerDependenciesMeta:
     "@types/react":
       optional: true
-  checksum: 10c0/c5c8400ae4a9de7cc15cfa2d36f33b289f4d355de32f09f501aa2fec4a6819eee8a3f7b205816e74af3a95f24fcf06805bb1243d4798d85bb14a1ff545f35256
+  checksum: 10c0/851384fdcbc5dbe4843d97bf0c7bdc3b7b7c4e346ce14a6875aad1bf04d550f7ebb0da79b064ca1fd32888b23f02c8e624a78a8f5453347ffee7da1053ab920a
   languageName: node
   linkType: hard
 
@@ -11404,18 +11400,18 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@wordpress/upload-media@npm:^0.46.0":
-  version: 0.46.0
-  resolution: "@wordpress/upload-media@npm:0.46.0"
+"@wordpress/upload-media@npm:^0.47.1":
+  version: 0.47.1
+  resolution: "@wordpress/upload-media@npm:0.47.1"
   dependencies:
-    "@wordpress/blob": "npm:^5.3.0"
-    "@wordpress/compose": "npm:^9.3.0"
-    "@wordpress/data": "npm:^11.3.0"
-    "@wordpress/element": "npm:^10.3.0"
-    "@wordpress/i18n": "npm:^7.3.0"
-    "@wordpress/private-apis": "npm:^3.3.0"
-    "@wordpress/video-conversion": "npm:^0.12.0"
-    "@wordpress/vips": "npm:^5.3.0"
+    "@wordpress/blob": "npm:^5.4.1"
+    "@wordpress/compose": "npm:^9.4.1"
+    "@wordpress/data": "npm:^11.4.1"
+    "@wordpress/element": "npm:^10.4.1"
+    "@wordpress/i18n": "npm:^7.4.1"
+    "@wordpress/private-apis": "npm:^3.4.1"
+    "@wordpress/video-conversion": "npm:^0.13.1"
+    "@wordpress/vips": "npm:^5.4.1"
     uuid: "npm:^14.0.3"
   peerDependencies:
     "@types/react": ^18 || ^19
@@ -11424,7 +11420,7 @@ __metadata:
   peerDependenciesMeta:
     "@types/react":
       optional: true
-  checksum: 10c0/f912f30b78fe0b0d5d3ef85168bdb590f8efe4c3b35dd58e8adee6cbaaa121b0aa883a505f9939d74c9a296700a3a8cbc2b25e4bb59ed8f663136d2c27e170ae
+  checksum: 10c0/0775fe8b299a50a0ce927246e332c6c7fba2918cafed7f7c8f889b61f0faa055e2426496328d03cc70e0a0656c412af06ac17785e742538ba4e328dbffe041ec
   languageName: node
   linkType: hard
 
@@ -11435,26 +11431,26 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@wordpress/video-conversion@npm:^0.12.0":
-  version: 0.12.0
-  resolution: "@wordpress/video-conversion@npm:0.12.0"
+"@wordpress/video-conversion@npm:^0.13.1":
+  version: 0.13.1
+  resolution: "@wordpress/video-conversion@npm:0.13.1"
   dependencies:
-    "@wordpress/worker-threads": "npm:^2.3.0"
+    "@wordpress/worker-threads": "npm:^2.4.1"
     mediabunny: "npm:^1.45.2"
-  checksum: 10c0/669970cd5f0a67225da322d42674319ea1f9564fd7c74468031473bda292c7e6ae4a3904079544921b327ab70644b19f44fe55d6e9c4b19aaa0386e2bcebb257
+  checksum: 10c0/df3b6bd3d19deda44f33bfdfee0216e079a23da50875c966d873895142a2827180cd7686ceb2ecd0d94e19e3a764aacfe9369db0af39f7bb30a49623a8a7fae4
   languageName: node
   linkType: hard
 
-"@wordpress/views@npm:^3.3.0":
-  version: 3.3.0
-  resolution: "@wordpress/views@npm:3.3.0"
+"@wordpress/views@npm:^3.4.1":
+  version: 3.4.1
+  resolution: "@wordpress/views@npm:3.4.1"
   dependencies:
-    "@wordpress/core-data": "npm:^9.3.0"
-    "@wordpress/data": "npm:^11.3.0"
-    "@wordpress/dataviews": "npm:^22.2.0"
-    "@wordpress/element": "npm:^10.3.0"
-    "@wordpress/preferences": "npm:^5.3.0"
-    "@wordpress/private-apis": "npm:^3.3.0"
+    "@wordpress/core-data": "npm:^9.4.1"
+    "@wordpress/data": "npm:^11.4.1"
+    "@wordpress/dataviews": "npm:^22.3.1"
+    "@wordpress/element": "npm:^10.4.1"
+    "@wordpress/preferences": "npm:^5.4.1"
+    "@wordpress/private-apis": "npm:^3.4.1"
     dequal: "npm:^2.0.3"
   peerDependencies:
     "@types/react": ^18 || ^19
@@ -11466,17 +11462,17 @@ __metadata:
       optional: true
     "@types/react-dom":
       optional: true
-  checksum: 10c0/6571906828da38d2a832ed03c07a6625c9201d49934dee8369956d8f0178517d0c7c261e3e871fbddd985266b3fdd175a925563220089d5154828f46fea33bcb
+  checksum: 10c0/c96e8e061fa8de61b324e25892e18880a974e170127d888b7c33405e4f62ea6b6765a3648d5477bb457fdbbbe662bd40d6c46fc14b73d76e3dcc3c473e71a006
   languageName: node
   linkType: hard
 
-"@wordpress/vips@npm:^5.3.0":
-  version: 5.3.0
-  resolution: "@wordpress/vips@npm:5.3.0"
+"@wordpress/vips@npm:^5.4.1":
+  version: 5.4.1
+  resolution: "@wordpress/vips@npm:5.4.1"
   dependencies:
-    "@wordpress/worker-threads": "npm:^2.3.0"
-    wasm-vips: "npm:^0.0.19"
-  checksum: 10c0/f66873f017598dee3624ccd2d5dd9be19e504b7c254ddc84793ed83ade938ae93d8012e5c7ac83e50b1fff686820c03e239bbaa048c86118d04be2c64ed6ec09
+    "@wordpress/worker-threads": "npm:^2.4.1"
+    wasm-vips: "npm:^0.0.20"
+  checksum: 10c0/dae3b6a2c2b214ed8a2365d02be37d1e807536f1f852cd5bd97d614e7fed09a563e1c0a014d1b48bae5ee1149b7a3ef4a5fcc72f26aaff4f688b4df11a636b57
   languageName: node
   linkType: hard
 
@@ -26050,10 +26046,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"wasm-vips@npm:^0.0.19":
-  version: 0.0.19
-  resolution: "wasm-vips@npm:0.0.19"
-  checksum: 10c0/baf9932d21d11da8485e150fddc4e178ba8bbad3d5fbde7b1499f7a469b2ac4f4ee37c0b83b67d98ec1dbde96603ad91ba46ed3ed668551502e5672fe4a87ac7
+"wasm-vips@npm:^0.0.20":
+  version: 0.0.20
+  resolution: "wasm-vips@npm:0.0.20"
+  checksum: 10c0/4f3ae991d40a59b553c892cf6c2a0585373ee82888406fe39eee6a7d7b4c62b20ac54e03d1354f54e8f10c996750c19f6939e13af930b904acce5a920a605cd2
   languageName: node
   linkType: hard
 

@@ -1,5 +1,5 @@
 diff --git a/build/form/primitives/control-with-error/control-with-error.cjs b/build/form/primitives/control-with-error/control-with-error.cjs
-index 63f0004aa4cb2abf6768c99a84252f486f738384..f53cca678d00920bbb2b9f19a3402c9d1fe4d192 100644
+index d307e898aa5444811990d11ec289f33dda915e5b..4771bc3041e0020dc932ab7a3965dd9061cf16a1 100644
 --- a/build/form/primitives/control-with-error/control-with-error.cjs
 +++ b/build/form/primitives/control-with-error/control-with-error.cjs
 @@ -109,9 +109,9 @@ const ControlWithError = (0, _wordpress_element.forwardRef)(function Unforwarded
@@ -16,7 +16,7 @@ index 63f0004aa4cb2abf6768c99a84252f486f738384..f53cca678d00920bbb2b9f19a3402c9d
  			validityTarget?.setAttribute(VALIDITY_VISIBLE_ATTRIBUTE, "");
  		}
 diff --git a/build-module/form/primitives/control-with-error/control-with-error.mjs b/build-module/form/primitives/control-with-error/control-with-error.mjs
-index 038db074ad17721597d4b8337cca1bf617a5398b..e457759ca87bc4a6eaf76e972aa6d3550970b7f3 100644
+index 5b4dafab08b675403b75a704d45cb2c98bc3c80a..47d2e6b33bb5dbf3d8c955373f249c70511485e1 100644
 --- a/build-module/form/primitives/control-with-error/control-with-error.mjs
 +++ b/build-module/form/primitives/control-with-error/control-with-error.mjs
 @@ -104,9 +104,9 @@ const ControlWithError = forwardRef(function UnforwardedControlWithError({ requi
