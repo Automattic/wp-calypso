@@ -290,6 +290,8 @@ describe( 'Webpack RTL Plugin', () => {
 	describe( 'Asset with query string', () => {
 		const config = {
 			...baseConfig,
+			// webpack leaves the query out of chunk URLs that Node loads from disk.
+			target: 'web',
 			entry: path.join( __dirname, 'src/indirect.js' ),
 			output: {
 				path: path.resolve( __dirname, 'dist-querystring' ),
