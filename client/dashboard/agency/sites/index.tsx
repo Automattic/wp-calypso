@@ -4,7 +4,7 @@ import {
 	agencyPendingSitesQuery,
 } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import { Button, Modal } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, _n } from '@wordpress/i18n';
 import { useCallback, useState } from 'react';
@@ -27,15 +27,11 @@ import {
 	recordViewChanges,
 } from '../../sites/site-list/dataviews/views';
 import { AgencyNotices } from '../components/agency-notices';
-import { DevSiteConfigurationModal } from '../marketplace/purchases/site-configuration-modal';
-import AddNewSite from './add-new-site';
-import ConnectSiteModal from './add-new-site/connect-site-modal';
-import ImportFromPlatformModal from './add-new-site/import-from-platform-modal';
-import ImportFromWPCOMModal from './add-new-site/import-from-wpcom-modal';
+import AddNewSiteModals from './add-new-site/add-new-site-modals';
 import { useAgencyFields, useAgencyActions } from './dataviews';
 import { hasWpcomLicenseWithoutSite } from './lib';
 import ProvisioningSiteNotices from './provisioning-notice';
-import type { AddNewSiteAction } from './add-new-site/types';
+import type { AddNewSiteModal } from './add-new-site/add-new-site-modals';
 import type { AgencySite, FetchAgencySitesOptions } from '@automattic/api-core';
 import type { SupportedLayouts, View } from '@wordpress/dataviews';
 
@@ -122,7 +118,7 @@ export default function AgencySites() {
 	const { recordTracksEvent } = useAnalytics();
 	const licensesReadyToSetUp = useLicensesReadyToSetUp();
 	const currentSearchParams = agencySitesRoute.useSearch();
-	const [ activeModal, setActiveModal ] = useState< 'menu' | AddNewSiteAction | null >( null );
+	const [ activeModal, setActiveModal ] = useState< AddNewSiteModal >( null );
 
 	const { data: agency } = useQuery( activeAgencyQuery() );
 	const capabilities = agency?.user?.capabilities ?? [];
@@ -156,8 +152,6 @@ export default function AgencySites() {
 		recordViewChanges( view, nextView, recordTracksEvent );
 		updateView( nextView );
 	};
-
-	const closeModal = () => setActiveModal( null );
 
 	const paginationInfo = {
 		totalItems,
@@ -195,21 +189,7 @@ export default function AgencySites() {
 				</>
 			}
 		>
-			{ activeModal === 'menu' && (
-				<Modal title={ __( 'Add new site' ) } onRequestClose={ closeModal }>
-					<AddNewSite onSelectAction={ setActiveModal } />
-				</Modal>
-			) }
-			{ activeModal === 'dev-site-configurations' && (
-				<DevSiteConfigurationModal closeModal={ closeModal } />
-			) }
-			{ ( activeModal === 'a4a-connection' || activeModal === 'jetpack-connection' ) && (
-				<ConnectSiteModal action={ activeModal } onClose={ closeModal } />
-			) }
-			{ activeModal === 'import-from-wpcom' && <ImportFromWPCOMModal onClose={ closeModal } /> }
-			{ activeModal === 'import-from-platform' && (
-				<ImportFromPlatformModal onClose={ closeModal } />
-			) }
+			<AddNewSiteModals active={ activeModal } onChange={ setActiveModal } />
 			{ ! isLoading && <PerformanceTrackerStop /> }
 			<DataViewsCard>
 				<DataViews< AgencySite >

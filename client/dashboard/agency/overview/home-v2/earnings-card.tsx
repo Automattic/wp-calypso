@@ -27,6 +27,8 @@ const formatDay = ( date: Date, locale: string ) =>
 const MAX_PAST_QUARTERS = 4;
 /** Early in a quarter there's too little to project from; never scale up by more than this. */
 const MIN_SHARE_OF_QUARTER = 0.25;
+/** Earnings are paid out once a quarter's total reaches $50. */
+const PAYOUT_MINIMUM = 50;
 
 /** `YYYY-Qn` for the quarter holding `date`, `back` quarters earlier. */
 function getQuarterKey( date: Date, back = 0 ) {
@@ -157,11 +159,21 @@ export default function EarningsCard( {
 			) }
 			total={ formatAmount( total ) }
 			isLoading={ isLoading }
-			subtitle={ sprintf(
-				/* translators: %s is a payout date, e.g. March 2 */
-				__( 'So far this quarter. Pays out %s.' ),
-				formatDay( payoutDate, locale )
-			) }
+			subtitle={
+				// Under the $50 minimum: how far from a payout, not a payout that won't come.
+				total > 0 && total < PAYOUT_MINIMUM
+					? sprintf(
+							/* translators: 1: an amount, e.g. $14; 2: a payout date, e.g. March 2 */
+							__( 'So far this quarter. %1$s more and it pays out %2$s.' ),
+							formatAmount( Math.ceil( PAYOUT_MINIMUM - total ) ),
+							formatDay( payoutDate, locale )
+						)
+					: sprintf(
+							/* translators: %s is a payout date, e.g. March 2 */
+							__( 'So far this quarter. Pays out %s.' ),
+							formatDay( payoutDate, locale )
+						)
+			}
 			visual={ bars.length > 0 && ! isLoading ? <QuarterChart bars={ bars } /> : undefined }
 			notice={
 				needsPayoutDetails && (

@@ -5,7 +5,7 @@ import OverviewCard from '../../components/overview-card';
 import { REQUIRED_LEAD_MATCHING_FIELDS } from '../partner-directory/lead-matching/form-data';
 import type { RecordTracksEvent } from '../tiers/types';
 
-function getMatchingPromptCopy( answered: number ) {
+export function getMatchingPromptCopy( answered: number ) {
 	const total = REQUIRED_LEAD_MATCHING_FIELDS.length;
 	if ( answered === 0 ) {
 		return {

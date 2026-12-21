@@ -15,15 +15,13 @@ $close-inset: $grid-unit-10;
 .a4a-onboarding-tour {
 	display: grid;
 	grid-template-columns: minmax( 0, 1fr );
-	inline-size: 560px;
+	inline-size: 420px;
 	max-inline-size: calc( 100% + #{$modal-padding * 2} );
 	margin: -$modal-padding;
-
 }
 
 .a4a-onboarding-tour-main {
 	min-inline-size: 0;
-
 }
 
 .a4a-onboarding-tour-content {
@@ -43,36 +41,20 @@ $close-inset: $grid-unit-10;
 	translate: 0 $close-inset;
 }
 
-// The field behind every drawing: a flat tint with one white circle that the drawing sits on.
+// The field behind every drawing: a flat tint.
 .a4a-onboarding-tour-field {
 	position: relative;
 	overflow: hidden;
 	isolation: isolate;
-	block-size: 200px;
+	block-size: 180px;
 	background-color: var( --dashboard-marketplace-referral__tint-color );
 
 	@include break-medium {
-		block-size: 260px;
-	}
-
-	&::before {
-		content: '';
-		position: absolute;
-		inset-block-start: 50%;
-		inset-inline-start: 50%;
-		z-index: -2;
-		inline-size: 168px;
-		aspect-ratio: 1;
-		border-radius: 50%;
-		background: $white;
-		transform: translate( -50%, -50% );
-
-		@include break-medium {
-			inline-size: 220px;
-		}
+		block-size: 220px;
 	}
 }
 
+// White cards on a transparent canvas; the shadow follows the cards' own corners.
 .a4a-onboarding-tour-drawing {
 	position: absolute;
 	inset: 0;
@@ -81,6 +63,8 @@ $close-inset: $grid-unit-10;
 	block-size: 100%;
 	object-fit: contain;
 	opacity: 0;
+	filter: drop-shadow( 0 10px 24px rgba( $black, 0.1 ) )
+		drop-shadow( 0 1px 3px rgba( $black, 0.06 ) );
 	transition: opacity 0.2s ease-out;
 
 	&.is-visible {
@@ -97,7 +81,6 @@ $close-inset: $grid-unit-10;
 // screen readers and the tab order too.
 .a4a-onboarding-tour-slides {
 	display: grid;
-	padding-inline-end: $close-inset * 2 + $close-size - $modal-padding;
 }
 
 .a4a-onboarding-tour-slide {
@@ -132,6 +115,13 @@ $close-inset: $grid-unit-10;
 	text-align: center;
 }
 
+// The dots sit close together: each button is only as wide as its dot plus a little room.
+.a4a-onboarding-tour-actions .a4a-page-dots .components-button.has-icon {
+	min-inline-size: 16px;
+	inline-size: 16px;
+	padding: 0;
+}
+
 // Previous and Next keep their full width beside the dots.
 .a4a-onboarding-tour-nav {
 	flex: none;
@@ -160,7 +150,7 @@ $close-inset: $grid-unit-10;
 	}
 
 	// The phone's shorter area keeps the face clear of the storyboard label.
-	@media (max-width: 600px) {
+	@media ( max-width: 600px ) {
 		.a4a-home-welcome__speaker img {
 			width: 56px;
 			height: 56px;

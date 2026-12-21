@@ -1,6 +1,8 @@
 import { formatCurrency } from '@automattic/number-formatters';
 import { __, sprintf } from '@wordpress/i18n';
 import clsx from 'clsx';
+import { useLocale } from '../../../app/locale';
+import type { CSSProperties } from 'react';
 
 export interface QuarterBar {
 	/** Like `2026-Q3`. */
@@ -10,7 +12,16 @@ export interface QuarterBar {
 	kind: 'past' | 'current' | 'estimate';
 }
 
-const formatAmount = ( value: number ) => formatCurrency( value, 'USD', { stripZeros: true } );
+// Columns are narrow: a thousand and up reads as `$1.2K`.
+const formatAmount = ( value: number, locale: string ) =>
+	value >= 1000
+		? new Intl.NumberFormat( locale, {
+				style: 'currency',
+				currency: 'USD',
+				notation: 'compact',
+				maximumFractionDigits: 1,
+			} ).format( value )
+		: formatCurrency( value, 'USD', { stripZeros: true } );
 
 /** `Q3`, with the year when it isn't this year: `Q4 '25`. */
 function getQuarterLabel( quarter: string, thisYear: number ) {
@@ -25,10 +36,16 @@ function getQuarterLabel( quarter: string, thisYear: number ) {
 export default function QuarterChart( { bars }: { bars: QuarterBar[] } ) {
 	const max = Math.max( ...bars.map( ( bar ) => bar.amount ), 1 );
 	const thisYear = new Date().getFullYear();
+	const locale = useLocale();
 	return (
 		<div
 			className="a4a-home-quarters"
-			style={ { gridTemplateColumns: `repeat(${ bars.length }, minmax(0, 1fr))` } }
+			style={
+				{
+					gridTemplateColumns: `repeat(${ bars.length }, minmax(0, 1fr))`,
+					'--a4a-quarters': bars.length,
+				} as CSSProperties
+			}
 		>
 			{ bars.map( ( bar ) => (
 				<div
@@ -40,9 +57,9 @@ export default function QuarterChart( { bars }: { bars: QuarterBar[] } ) {
 							? sprintf(
 									/* translators: %s is an estimated amount, e.g. $1,880 */
 									__( '~%s' ),
-									formatAmount( Math.round( bar.amount ) )
+									formatAmount( Math.round( bar.amount ), locale )
 								)
-							: formatAmount( Math.round( bar.amount ) ) }
+							: formatAmount( Math.round( bar.amount ), locale ) }
 					</span>
 					<span className="a4a-home-quarters__track">
 						<span

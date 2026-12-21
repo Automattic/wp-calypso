@@ -172,7 +172,7 @@ function CtaButton( {
 	shouldUseRouterLink,
 }: {
 	cta: AnnouncementCta;
-	variant: 'secondary' | 'tertiary';
+	variant: 'primary' | 'secondary' | 'tertiary' | 'link';
 	onClick: () => void;
 	shouldUseRouterLink?: boolean;
 } ) {
@@ -224,7 +224,12 @@ export function AnnouncementCtas( {
 	getCtaUrl,
 	placement = 'overview',
 	hidePrimaryCta = false,
-}: { announcement: Announcement } & AnnouncementActionProps ) {
+	primaryVariant = 'secondary',
+}: {
+	announcement: Announcement;
+	/** How strong the main button is: secondary unless the card asks for more or less. */
+	primaryVariant?: 'primary' | 'secondary' | 'tertiary' | 'link';
+} & AnnouncementActionProps ) {
 	const { primaryCta, secondaryCta } = announcement;
 	const resolveCta = ( cta: AnnouncementCta ) =>
 		getCtaUrl && ! cta.isExternal ? { ...cta, url: getCtaUrl( cta.url ) } : cta;
@@ -238,7 +243,7 @@ export function AnnouncementCtas( {
 			{ showPrimary && (
 				<CtaButton
 					cta={ resolveCta( primaryCta ) }
-					variant="secondary"
+					variant={ primaryVariant }
 					shouldUseRouterLink={ shouldUseRouterLink }
 					onClick={ () =>
 						trackCta( recordTracksEvent, placement, announcement, primaryCta, 'primary' )

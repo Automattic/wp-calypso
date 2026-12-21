@@ -5,7 +5,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { TARGET_INFLUENCED_REVENUE } from '../../tiers/constants';
 import getCurrentAgencyTier from '../../tiers/get-current-agency-tier';
 import { getNextTier } from '../../tiers/influenced-revenue';
-import { getGrowItems } from './grow-card';
+import { getGrowTowardItems } from '../growth-card';
 import { MoneyCard, MoneyRow } from './money-card';
 import type { Links } from './grow-card';
 import type { AgencyTierType, RecordTracksEvent } from '../../tiers/types';
@@ -40,7 +40,6 @@ export default function InfluencedRevenueCard( {
 	sources,
 	tierId,
 	capabilities,
-	hasPartnerDirectoryListing,
 	links,
 	recordTracksEvent,
 }: {
@@ -57,39 +56,43 @@ export default function InfluencedRevenueCard( {
 	const target = nextTier ? TARGET_INFLUENCED_REVENUE[ nextTier.id ] : undefined;
 	const remaining = target !== undefined ? Math.max( target - total, 0 ) : undefined;
 
-	const rows = getGrowItems(
-		tierId,
-		links,
-		capabilities,
-		hasPartnerDirectoryListing
-	).items.flatMap( ( item ) => {
-		const source = SOURCE_FOR_ITEM[ item.id ];
-		if ( ! source ) {
-			return [];
-		}
-		const value = sources?.[ source ];
-		const hasStoreSales = source === 'woopayments' && !! sources?.woopayments_tpv;
-		const labels: Record< SourceId, string > = {
-			referrals: __( 'Referred client purchases' ),
-			purchases: __( 'Your own purchases' ),
-			woopayments: __( 'Client store sales' ),
-		};
-		return [
-			{
-				item,
-				source,
-				label: labels[ source ],
-				value,
-				detail: hasStoreSales
-					? sprintf(
-							/* translators: %s is an amount of store sales, e.g. $44,000 */
-							__( '%s in sales, $1 per $100' ),
-							formatAmount( sources?.woopayments_tpv ?? 0 )
-						)
-					: item.description,
-			},
-		];
-	} );
+	// The three sources are the same at every tier, Premier included, minus what this user can't open.
+	const canActOn = ( required?: string | string[] ) =>
+		! required ||
+		! capabilities ||
+		( Array.isArray( required ) ? required : [ required ] ).some( ( capability ) =>
+			capabilities.includes( capability )
+		);
+	const rows = getGrowTowardItems( links )
+		.filter( ( item ) => canActOn( item.requiredCapability ) )
+		.flatMap( ( item ) => {
+			const source = SOURCE_FOR_ITEM[ item.id ];
+			if ( ! source ) {
+				return [];
+			}
+			const value = sources?.[ source ];
+			const hasStoreSales = source === 'woopayments' && !! sources?.woopayments_tpv;
+			const labels: Record< SourceId, string > = {
+				referrals: __( 'Referred client purchases' ),
+				purchases: __( 'Your own purchases' ),
+				woopayments: __( 'Client store sales' ),
+			};
+			return [
+				{
+					item,
+					source,
+					label: labels[ source ],
+					value,
+					detail: hasStoreSales
+						? sprintf(
+								/* translators: %s is an amount of store sales, e.g. $44,000 */
+								__( '%s in sales, $1 per $100' ),
+								formatAmount( sources?.woopayments_tpv ?? 0 )
+							)
+						: item.description,
+				},
+			];
+		} );
 	const chartRows = rows.filter( ( row ) => ( row.value ?? 0 ) > 0 );
 
 	return (
@@ -105,7 +108,7 @@ export default function InfluencedRevenueCard( {
 							formatAmount( remaining ),
 							nextTier.name
 						)
-					: __( 'Spend through A4A that counts toward your tier.' )
+					: __( 'Spend that counts toward your tier.' )
 			}
 			footnote={ __( 'Your tier is set each January from the year before.' ) }
 			visual={

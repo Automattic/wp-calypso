@@ -66,7 +66,7 @@ export function MoneyCard( {
 						) }
 						<VStack spacing={ 0 }>
 							<HStack justify="space-between" alignment="baseline">
-								<Heading level={ 2 } size={ 15 } weight={ 500 } lineHeight="20px">
+								<Heading level={ 3 } size={ 15 } weight={ 500 } lineHeight="20px">
 									{ title }
 								</Heading>
 							</HStack>

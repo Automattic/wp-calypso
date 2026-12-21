@@ -20,7 +20,11 @@ export function useMcpSettings() {
 		} )
 	);
 
-	const save = useCallback( ( update: McpSettingsUpdate ) => mutate( update ), [ mutate ] );
+	const save = useCallback(
+		( update: McpSettingsUpdate, options?: { onError?: () => void } ) =>
+			mutate( update, { onError: options?.onError } ),
+		[ mutate ]
+	);
 
 	return { settings, isLoading, isSaving: isPending, save };
 }

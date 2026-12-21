@@ -1,7 +1,14 @@
 export type AgencyAnnouncementType = 'event' | 'announcement';
 
 export type AgencyAnnouncementLogo =
-	'automattic' | 'jetpack' | 'woo' | 'pressable' | 'wordpress_com' | 'wordpress' | 'vip';
+	| 'automattic'
+	| 'jetpack'
+	| 'woo'
+	| 'pressable'
+	| 'wordpress_com'
+	| 'wordpress'
+	| 'vip'
+	| 'spacefast';
 
 export interface AgencyAnnouncementCta {
 	label: string;
@@ -36,4 +43,8 @@ export interface AgencyAnnouncement {
 	primaryCta: AgencyAnnouncementCta;
 	secondaryCta?: AgencyAnnouncementCta;
 	when?: AgencyAnnouncementDate;
+	/** A picture for the top of the card. The API doesn't send one yet. */
+	image?: string;
+	/** Where an event happens, or how: "Online", "Penang". The API doesn't send one yet. */
+	place?: string;
 }

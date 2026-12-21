@@ -4,7 +4,6 @@ import { useQuery } from '@tanstack/react-query';
 import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { useAnalytics } from '../../app/analytics';
-import { useAuth } from '../../app/auth';
 import { useLocale } from '../../app/locale';
 import FlashMessage from '../../components/flash-message';
 import { PageHeader } from '../../components/page-header';
@@ -26,6 +25,7 @@ import {
 	PARTNER_DIRECTORY_LEAD_MATCHING_PREFERENCES_ROUTE,
 	PARTNER_DIRECTORY_ROUTE,
 } from '../partner-directory/paths';
+import { getAgencyLogoUrl } from '../signup-answers';
 import { useContactSupport } from '../support/use-contact-support';
 import { isProPartnerOrHigher, isVipProPartnerOrHigher } from '../tiers/get-current-agency-tier';
 import { useScheduleCall } from '../tiers/use-schedule-call';
@@ -41,7 +41,6 @@ export default function AgencyOverview() {
 	const { recordTracksEvent } = useAnalytics();
 	const { openContactForm } = useContactSupport();
 	const locale = useLocale();
-	const { user } = useAuth();
 	const isHomeV2 = isEnabled( 'a4a-home-v2' );
 	const agencyId = agency?.id ?? 0;
 	const approvalStatus = agency?.approval_status;
@@ -49,10 +48,10 @@ export default function AgencyOverview() {
 	const { isVisible: isWelcomeBandVisible, isLoading: isWelcomeBandLoading } =
 		useWelcomeBandVisibility( approvalStatus, agency?.tier?.id, agency?.created_at );
 	const { openTour } = useOnboardingTour();
-	const hasPartnerDirectoryListing =
-		!! agency?.profile?.partner_directory_application?.directories.some(
-			( { status } ) => status === 'approved'
-		);
+	const directories = agency?.profile?.partner_directory_application?.directories ?? [];
+	const hasPartnerDirectoryListing = directories.some( ( { status } ) => status === 'approved' );
+	const isDirectoryProfileInReview =
+		! hasPartnerDirectoryListing && directories.some( ( { status } ) => status === 'pending' );
 	const canAccessLeadMatching =
 		isProPartnerOrHigher( agency?.tier?.id ) &&
 		!! agencyId &&
@@ -132,6 +131,11 @@ export default function AgencyOverview() {
 				<AgencyOverviewHeader
 					name={ agency.name }
 					url={ agency.url }
+					logoUrl={
+						isHomeV2
+							? getAgencyLogoUrl( agency.url, agency.profile?.company_details?.logo_url )
+							: undefined
+					}
 					createdAt={ agency.created_at }
 					locale={ locale }
 					actions={
@@ -186,17 +190,15 @@ export default function AgencyOverview() {
 					approvalStatus={ approvalStatus }
 					capabilities={ agency.user?.capabilities }
 					hasPartnerDirectoryListing={ hasPartnerDirectoryListing }
+					isDirectoryProfileInReview={ isDirectoryProfileInReview }
 					showMatchingProfileCard={ showMatchingProfileCard }
 					showContactOptionsAnnouncement={ showContactOptionsAnnouncement }
 					matchingProfileAnswered={ answeredRequiredFieldCount }
 					links={ {
 						...links,
 						library: '/library',
-						vipHosting: isVipProPartnerOrHigher( agency.tier?.id )
-							? getMarketplaceReferHostingRoute( 'enterprise' )
-							: undefined,
+						migrations: '/migrations',
 					} }
-					firstName={ user?.display_name?.split( ' ' )[ 0 ] }
 					hasCommissionActivity={ hasActivity }
 					isLoadingActivity={ isLoadingActivity }
 					onScheduleCall={ scheduleCall }

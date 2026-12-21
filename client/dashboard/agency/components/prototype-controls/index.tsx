@@ -15,7 +15,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PROTOTYPE_CONTROLS_EVENT } from './use-prototype-overrides';
 import type { AgencyTierId } from '@automattic/api-core';
-import type { PrototypeOverrides } from '@automattic/api-queries';
+import type {
+	PrototypeOverrides,
+	SignupAnswers,
+	SignupGoal,
+	SignupProduct,
+	SignupService,
+} from '@automattic/api-queries';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import './style.scss';
 
@@ -30,6 +36,8 @@ type PresetId =
 	| 'earning'
 	| 'pro'
 	| 'pro-matching'
+	| 'vip'
+	| 'premier'
 	| 'rejected'
 	| 'custom';
 
@@ -41,6 +49,8 @@ const NEW: PrototypeOverrides = {
 	directoryListing: false,
 	call: 'none',
 	earnings: 'none',
+	// Every scenario shows a full feed, so the news row always reads as designed.
+	news: 'sample',
 };
 
 const PRESETS: {
@@ -79,7 +89,7 @@ const PRESETS: {
 	},
 	{
 		id: 'few-sales',
-		label: '3 months, a few sales',
+		label: 'First earnings',
 		overrides: {
 			...NEW,
 			approvalStatus: 'approved',
@@ -100,12 +110,14 @@ const PRESETS: {
 			tierId: 'agency-partner',
 			influencedRevenue: 3240,
 			influencedRevenueSources: { referrals: 1100, purchases: 300, storeSales: 184000 },
+			// Agency Partner opens the partner directory listing.
+			directoryListing: true,
 			earnings: 'partner',
 		},
 	},
 	{
 		id: 'pro',
-		label: 'Pro, manager',
+		label: 'Pro',
 		overrides: {
 			...NEW,
 			approvalStatus: 'approved',
@@ -133,11 +145,145 @@ const PRESETS: {
 		},
 	},
 	{
+		id: 'vip',
+		label: 'VIP Pro',
+		overrides: {
+			...NEW,
+			approvalStatus: 'approved',
+			daysSinceJoined: 1400,
+			tierId: 'vip-pro-agency-partner',
+			influencedRevenue: 124000,
+			influencedRevenueSources: { referrals: 78000, purchases: 21000, storeSales: 2500000 },
+			partnerManager: true,
+			earnings: 'dropping',
+		},
+	},
+	{
+		id: 'premier',
+		label: 'Premier',
+		overrides: {
+			...NEW,
+			approvalStatus: 'approved',
+			daysSinceJoined: 2100,
+			tierId: 'premier-partner',
+			influencedRevenue: 312000,
+			influencedRevenueSources: { referrals: 190000, purchases: 52000, storeSales: 7000000 },
+			partnerManager: true,
+			earnings: 'sample',
+		},
+	},
+	{
 		id: 'rejected',
 		label: 'Rejected',
 		overrides: { ...NEW, approvalStatus: 'rejected', daysSinceJoined: 4 },
 	},
 ];
+
+// Signup answers sit beside the scenario: any agency can have told us anything at signup.
+const GOALS: [ SignupGoal, string ][] = [
+	[ 'more_leads', 'More leads' ],
+	[ 'passive_income', 'Recurring revenue' ],
+	[ 'better_hosting', 'Better hosting' ],
+	[ 'optimize_operations', 'Run things better' ],
+	[ 'ai_client_work', 'AI for clients' ],
+	[ 'adapt_services', 'Adapt to AI' ],
+];
+const PRODUCTS: SignupProduct[] = [
+	'WordPress.com',
+	'WooCommerce',
+	'Jetpack',
+	'Pressable',
+	'WordPress VIP',
+];
+const SERVICES: [ SignupService, string ][] = [
+	[ 'website_design_development', 'Design & build' ],
+	[ 'ecommerce_development', 'Ecommerce' ],
+	[ 'maintenance_support_plans', 'Care plans' ],
+	[ 'digital_strategy_marketing', 'Marketing' ],
+	[ 'performance_optimization', 'Performance' ],
+	[ 'strategy_consulting', 'Consulting' ],
+];
+
+type PersonaId = 'none' | 'leads' | 'stores' | 'hosting' | 'ai' | 'custom';
+const PERSONAS: { id: Exclude< PersonaId, 'custom' >; label: string; answers?: SignupAnswers }[] = [
+	{ id: 'none', label: 'No answers' },
+	{
+		id: 'leads',
+		label: 'Wants leads',
+		answers: {
+			goals: [ 'more_leads', 'passive_income' ],
+			products: [ 'WordPress.com', 'Jetpack' ],
+			services: [ 'website_design_development', 'digital_strategy_marketing' ],
+		},
+	},
+	{
+		id: 'stores',
+		label: 'Builds stores',
+		answers: {
+			goals: [ 'passive_income', 'more_leads' ],
+			products: [ 'WooCommerce', 'Jetpack' ],
+			services: [ 'ecommerce_development', 'maintenance_support_plans' ],
+		},
+	},
+	{
+		id: 'hosting',
+		label: 'Switching hosts',
+		answers: {
+			goals: [ 'better_hosting', 'optimize_operations' ],
+			products: [ 'Pressable' ],
+			services: [ 'maintenance_support_plans', 'performance_optimization' ],
+		},
+	},
+	{
+		id: 'ai',
+		label: 'Going AI',
+		answers: {
+			goals: [ 'ai_client_work', 'adapt_services', 'more_leads' ],
+			products: [ 'WordPress.com' ],
+			services: [ 'strategy_consulting', 'website_design_development' ],
+		},
+	},
+];
+
+const toggleIn = < T, >( list: T[], value: T ) =>
+	list.includes( value ) ? list.filter( ( item ) => item !== value ) : [ ...list, value ];
+
+/** A wrap of on/off chips; `ranked` numbers the picks in the order they were made. */
+function Chips< T extends string >( {
+	label,
+	options,
+	selected,
+	ranked,
+	onToggle,
+}: {
+	label: string;
+	options: [ T, string ][];
+	selected: T[];
+	ranked?: boolean;
+	onToggle: ( value: T ) => void;
+} ) {
+	return (
+		<div className="a4a-prototype-controls__field">
+			<span>{ label }</span>
+			<div className="a4a-prototype-controls__chips">
+				{ options.map( ( [ value, text ] ) => {
+					const index = selected.indexOf( value );
+					return (
+						<button
+							key={ value }
+							type="button"
+							aria-pressed={ index >= 0 }
+							className={ index >= 0 ? 'is-active' : undefined }
+							onClick={ () => onToggle( value ) }
+						>
+							{ ranked && index >= 0 ? `${ index + 1 }. ${ text }` : text }
+						</button>
+					);
+				} ) }
+			</div>
+		</div>
+	);
+}
 
 interface PanelState {
 	x: number;
@@ -146,6 +292,8 @@ interface PanelState {
 	advanced: boolean;
 	preset: PresetId;
 	overrides: PrototypeOverrides;
+	persona?: PersonaId;
+	answers?: SignupAnswers;
 }
 
 const DEFAULT_STATE: PanelState = {
@@ -154,7 +302,7 @@ const DEFAULT_STATE: PanelState = {
 	collapsed: false,
 	advanced: false,
 	preset: 'real',
-	overrides: {},
+	overrides: { news: 'sample' },
 };
 
 const WIDTH = 260;
@@ -255,19 +403,26 @@ function PrototypeControls() {
 
 	const applyOverrides = useCallback(
 		( overrides: PrototypeOverrides, preset: PresetId ) => {
-			setState( ( previous ) => {
-				const next = { ...previous, overrides, preset };
-				// Write before refetching, so the queries read the new values.
-				writePrototypeControlsRecord( next as unknown as Record< string, unknown > );
-				return next;
-			} );
-			queueMicrotask( () => {
-				queryClient.invalidateQueries( { queryKey: [ 'agency' ] } );
-				window.dispatchEvent( new Event( PROTOTYPE_CONTROLS_EVENT ) );
-			} );
+			const next = { ...state, overrides, preset };
+			// Write before refetching, so the queries read the new values.
+			writePrototypeControlsRecord( next as unknown as Record< string, unknown > );
+			setState( next );
+			// Reset, not invalidate: a refetch that fails (Real on a test account) would keep the sample data.
+			queryClient.resetQueries( { queryKey: [ 'agency' ] } );
+			window.dispatchEvent( new Event( PROTOTYPE_CONTROLS_EVENT ) );
 		},
-		[ queryClient ]
+		[ queryClient, state ]
 	);
+
+	const setAnswers = ( answers: SignupAnswers | undefined, persona: PersonaId ) => {
+		setState( ( previous ) => {
+			const next = { ...previous, answers, persona };
+			writePrototypeControlsRecord( next as unknown as Record< string, unknown > );
+			return next;
+		} );
+		queueMicrotask( () => window.dispatchEvent( new Event( PROTOTYPE_CONTROLS_EVENT ) ) );
+	};
+	const answers = state.answers ?? { goals: [], products: [], services: [] };
 
 	const setField = < K extends keyof PrototypeOverrides >(
 		key: K,
@@ -320,7 +475,12 @@ function PrototypeControls() {
 	return (
 		<div
 			className="a4a-prototype-controls"
-			style={ { insetInlineStart: state.x, insetBlockStart: state.y, width: WIDTH } }
+			style={ {
+				insetInlineStart: state.x,
+				insetBlockStart: state.y,
+				width: WIDTH,
+				[ '--a4a-prototype-controls-top' as string ]: `${ state.y }px`,
+			} }
 		>
 			<div
 				className="a4a-prototype-controls__handle"
@@ -383,6 +543,25 @@ function PrototypeControls() {
 							</button>
 						) ) }
 					</div>
+					<div className="a4a-prototype-controls__label">Signup answers</div>
+					<div
+						className="a4a-prototype-controls__presets"
+						role="radiogroup"
+						aria-label="Signup answers"
+					>
+						{ PERSONAS.map( ( persona ) => (
+							<button
+								key={ persona.id }
+								type="button"
+								role="radio"
+								aria-checked={ ( state.persona ?? 'none' ) === persona.id }
+								className={ ( state.persona ?? 'none' ) === persona.id ? 'is-active' : undefined }
+								onClick={ () => setAnswers( persona.answers, persona.id ) }
+							>
+								{ persona.label }
+							</button>
+						) ) }
+					</div>
 					<div className="a4a-prototype-controls__row">
 						<button
 							type="button"
@@ -404,6 +583,40 @@ function PrototypeControls() {
 					</div>
 					{ state.advanced && (
 						<div className="a4a-prototype-controls__fields">
+							<Chips
+								label="Goals (up to 3, in order)"
+								options={ GOALS }
+								selected={ answers.goals }
+								ranked
+								onToggle={ ( goal ) => {
+									const goals = toggleIn( answers.goals, goal );
+									if ( goals.length <= 3 ) {
+										setAnswers( { ...answers, goals }, 'custom' );
+									}
+								} }
+							/>
+							<Chips
+								label="Products used with clients"
+								options={ PRODUCTS.map( ( product ) => [ product, product ] ) }
+								selected={ answers.products }
+								onToggle={ ( product ) =>
+									setAnswers(
+										{ ...answers, products: toggleIn( answers.products, product ) },
+										'custom'
+									)
+								}
+							/>
+							<Chips
+								label="Services"
+								options={ SERVICES }
+								selected={ answers.services }
+								onToggle={ ( service ) =>
+									setAnswers(
+										{ ...answers, services: toggleIn( answers.services, service ) },
+										'custom'
+									)
+								}
+							/>
 							<Choice
 								label="Status"
 								value={ o.approvalStatus }
@@ -443,12 +656,53 @@ function PrototypeControls() {
 							/>
 							<Choice
 								label="Directory listing"
-								value={ toggle( o.directoryListing, 'on', 'off' ) }
+								value={
+									o.directoryListing === 'review'
+										? 'review'
+										: toggle( o.directoryListing, 'on', 'off' )
+								}
 								options={ [
 									{ value: 'on', label: 'Listed, matching profile empty' },
+									{ value: 'review', label: 'Profile in review' },
 									{ value: 'off', label: 'Not listed' },
 								] }
-								onChange={ ( value ) => setField( 'directoryListing', fromToggle( value ) ) }
+								onChange={ ( value ) =>
+									setField(
+										'directoryListing',
+										value === 'review' ? 'review' : fromToggle( value )
+									)
+								}
+							/>
+							<Choice
+								label="Lead matching"
+								value={ o.leads }
+								options={ [ { value: 'getting' as const, label: 'Getting leads (sample)' } ] }
+								onChange={ ( value ) => setField( 'leads', value ) }
+							/>
+							<Choice
+								label="Partner manager check-in"
+								value={ o.checkIn }
+								options={ [
+									{ value: 'none' as const, label: 'Not booked' },
+									{ value: 'booked' as const, label: 'Booked' },
+									{ value: 'done' as const, label: 'After a check-in' },
+								] }
+								onChange={ ( value ) => setField( 'checkIn', value ) }
+							/>
+							<Choice
+								label="MCP access"
+								value={ o.mcp }
+								options={ [
+									{ value: 'on' as const, label: 'On' },
+									{ value: 'off' as const, label: 'Off' },
+								] }
+								onChange={ ( value ) => setField( 'mcp', value ) }
+							/>
+							<Choice
+								label="Team invite"
+								value={ o.invite }
+								options={ [ { value: 'sent' as const, label: 'One sent (sample)' } ] }
+								onChange={ ( value ) => setField( 'invite', value ) }
 							/>
 							<Choice
 								label="Free call"
@@ -459,6 +713,22 @@ function PrototypeControls() {
 									{ value: 'done' as const, label: 'Held' },
 								] }
 								onChange={ ( value ) => setField( 'call', value ) }
+							/>
+							<Choice
+								label="Start earning"
+								value={ o.plan }
+								options={ [
+									{ value: 'none' as const, label: 'Nothing done' },
+									{ value: 'half' as const, label: '2 of 4 done' },
+									{ value: 'all' as const, label: 'All done' },
+								] }
+								onChange={ ( value ) => setField( 'plan', value ) }
+							/>
+							<Choice
+								label="News, events and offers"
+								value={ o.news }
+								options={ [ { value: 'sample' as const, label: 'Sample' } ] }
+								onChange={ ( value ) => setField( 'news', value ) }
 							/>
 							<Choice
 								label="Earnings"

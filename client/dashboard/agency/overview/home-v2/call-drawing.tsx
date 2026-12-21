@@ -1,60 +1,8 @@
 import { LineDrawing } from '../../resources/learn/card/illustration';
-import type { ReactNode } from 'react';
 
-// Line drawings for Home, in the Library's style (resources/learn/card/illustration.tsx): one object
+// The call card's line drawing, in the Library's style (resources/learn/card/illustration.tsx): one object
 // filling most of the 56 box, 1.2 strokes with rounded corners, a detail or two that make it that
 // object, at most one mark showing what is happening, and at most one solid accent.
-
-/** Refer: a referral letter, with your link on it, coming out of its envelope. */
-function Refer() {
-	return (
-		<>
-			<path d="M42 37.6V21Q42 18 45 18H67Q70 18 70 21V37.6" />
-			<g transform="translate(50 25.5) scale(0.35) translate(-12 -12)" strokeWidth="2.80">
-				<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-				<path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-			</g>
-			<path d="M47 31.5H65" strokeWidth="1" />
-			<path d="M57 25.5H65" strokeWidth="1" />
-			<path d="M40.5 34H38.5Q36 34 36 36.5V53.5Q36 56 38.5 56H73.5Q76 56 76 53.5V36.5Q76 34 73.5 34H71.5" />
-			<path d="M36.8 35.2L56 46.5L75.2 35.2" />
-			<path d="M37 55L49 42.6M75 55L63 42.6" strokeWidth="1" />
-			<path d="M56 14.5V11.5M50.5 15L49 12.5M61.5 15L63 12.5" strokeWidth="1" />
-		</>
-	);
-}
-
-/** Buy at agency prices: a price tag. */
-function Purchase() {
-	return (
-		<g transform="translate(56 37) scale(0.86) translate(-55 -37)">
-			<path d="M60 16H72Q76 16 76 20V32Q76 34 74.5 35.5L52 58Q50 60 48 58L34 44Q32 42 34 40L56.5 17.5Q58 16 60 16Z" />
-			<circle cx="68.5" cy="23.5" r="2.5" />
-		</g>
-	);
-}
-
-/** WooPayments: a client's shop. */
-function WooPayments() {
-	return (
-		<>
-			<path d="M36 28L40 18H72L76 28" />
-			<path d="M36 28Q36 32 41 32Q46 32 46 28Q46 32 51 32Q56 32 56 28Q56 32 61 32Q66 32 66 28Q66 32 71 32Q76 32 76 28Z" />
-			<path d="M39 32V52Q39 56 43 56H69Q73 56 73 52V32" />
-			<path d="M50 56V46Q50 44 52 44H60Q62 44 62 46V56" />
-		</>
-	);
-}
-
-/** Partner Directory: a pin on the map. */
-function Directory() {
-	return (
-		<>
-			<path d="M56 57C48 48 42 41 42 32A14 14 0 0 1 70 32C70 41 64 48 56 57Z" />
-			<circle cx="56" cy="32" r="5" />
-		</>
-	);
-}
 
 /** The free call: a rotary desk phone (drawn from a Western Electric 500), ringing. */
 function Call() {
@@ -85,22 +33,10 @@ function Call() {
 	);
 }
 
-const DRAWINGS: Record< string, () => ReactNode > = {
-	refer: Refer,
-	purchase: Purchase,
-	woopayments: WooPayments,
-	directory: Directory,
-	call: Call,
-};
-
-export default function PreviewDrawing( { id, className }: { id: string; className?: string } ) {
-	const Drawing = DRAWINGS[ id ];
-	if ( ! Drawing ) {
-		return null;
-	}
+export default function CallDrawing( { className }: { className?: string } ) {
 	return (
-		<LineDrawing className={ className ?? 'a4a-home-preview-card__drawing' }>
-			<Drawing />
+		<LineDrawing className={ className }>
+			<Call />
 		</LineDrawing>
 	);
 }

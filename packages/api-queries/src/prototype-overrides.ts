@@ -26,9 +26,22 @@ export interface PrototypeOverrides {
 	/** Referral spend, own purchases and store sales behind influenced revenue. */
 	influencedRevenueSources?: { referrals: number; purchases: number; storeSales: number };
 	partnerManager?: boolean;
-	directoryListing?: boolean;
+	/** Listed, sent for review and not listed yet, or not listed. */
+	directoryListing?: boolean | 'review';
+	/** A check-in with the partner manager: not booked, booked, or already held. */
+	checkIn?: 'none' | 'booked' | 'done';
+	/** Lead matching: set up and getting leads (sample counts; the API has none). */
+	leads?: 'getting';
+	/** The agency's MCP switch, without saving it. */
+	mcp?: 'on' | 'off';
+	/** A sample teammate invite waiting to be accepted. */
+	invite?: 'sent';
+	/** News, events and offers: a full sample feed in place of the agency's real one. */
+	news?: 'sample';
 	/** The free call: not booked yet, booked, or already held. */
 	call?: 'none' | 'booked' | 'done';
+	/** How many Start earning steps are done: none, the first two, or all four. */
+	plan?: 'none' | 'half' | 'all';
 	earnings?:
 		| 'none'
 		| 'first'
@@ -79,6 +92,31 @@ const OWNER_ONLY_CAPABILITIES = [
 	'a4a_remove_managed_sites',
 ];
 
+/** What the agency told us at signup, by the values the signup form sends. */
+export type SignupGoal =
+	| 'more_leads'
+	| 'passive_income'
+	| 'better_hosting'
+	| 'optimize_operations'
+	| 'ai_client_work'
+	| 'adapt_services';
+export type SignupProduct =
+	'WordPress.com' | 'WooCommerce' | 'Jetpack' | 'Pressable' | 'WordPress VIP';
+export type SignupService =
+	| 'strategy_consulting'
+	| 'website_design_development'
+	| 'performance_optimization'
+	| 'digital_strategy_marketing'
+	| 'ecommerce_development'
+	| 'maintenance_support_plans';
+
+export interface SignupAnswers {
+	/** Up to three, most important first. */
+	goals: SignupGoal[];
+	products: SignupProduct[];
+	services: SignupService[];
+}
+
 export const isPrototypeControlsEnabled = () => configApi.isEnabled( 'a4a-prototype-controls' );
 
 export function getPrototypeOverrides(): PrototypeOverrides {
@@ -91,6 +129,25 @@ export function getPrototypeOverrides(): PrototypeOverrides {
 	} catch {
 		return {};
 	}
+}
+
+/**
+ * Development only: the signup answers set in the prototype controls. The API doesn't return
+ * them yet, so outside development there are none.
+ */
+export function getPrototypeSignupAnswers(): SignupAnswers | undefined {
+	if ( ! isPrototypeControlsEnabled() || typeof window === 'undefined' ) {
+		return undefined;
+	}
+	const answers = readPrototypeControlsRecord().answers as Partial< SignupAnswers > | undefined;
+	if ( ! answers ) {
+		return undefined;
+	}
+	return {
+		goals: answers.goals ?? [],
+		products: answers.products ?? [],
+		services: answers.services ?? [],
+	};
 }
 
 /** The panel keeps its own UI state (position, preset) in the same record. */
@@ -113,7 +170,21 @@ export function writePrototypeControlsRecord( record: Record< string, unknown > 
 
 export function applyAgencyOverrides( agency: Agency | null ): Agency | null {
 	const o = getPrototypeOverrides();
-	if ( ! agency || ! Object.keys( o ).length ) {
+	if ( ! isPrototypeControlsEnabled() ) {
+		return agency;
+	}
+	// Development hack: a test account with no agency gets a stand-in, so Home can be seen at all.
+	if ( ! agency ) {
+		agency = {
+			id: 1,
+			name: 'WebDevStudios',
+			url: 'https://webdevstudios.com',
+			approval_status: 'approved',
+			can_issue_licenses: true,
+			user: { role: 'a4a_administrator', capabilities: ALL_CAPABILITIES },
+		} as unknown as Agency;
+	}
+	if ( ! Object.keys( o ).length ) {
 		return agency;
 	}
 	// Every scenario is an agency that signed up on the new dashboard, so it has no move to be
@@ -163,18 +234,30 @@ export function applyAgencyOverrides( agency: Agency | null ): Agency | null {
 		next.commission_history = earningsHistoryOverride();
 	}
 	if ( o.partnerManager !== undefined ) {
-		next.partner_manager = o.partnerManager ? { name: 'Jamie Lee', avatar_url: null } : null;
+		// Sample: Kyle, one of the A4A partner managers, as on the design canvas.
+		next.partner_manager = o.partnerManager
+			? {
+					name: 'Kyle',
+					avatar_url:
+						'https://1.gravatar.com/avatar/d4fe637a3e04b1c4068da20438eb05416fdc9c60ae8df6f2f8ac1e41fd110c90?s=192&d=identicon',
+				}
+			: null;
 	}
 	if ( o.directoryListing !== undefined ) {
-		next.partner_directory = o.directoryListing
+		const isListed = o.directoryListing === true;
+		let application;
+		if ( o.directoryListing ) {
+			application = {
+				directories: [ { directory: 'wordpress', status: isListed ? 'approved' : 'pending' } ],
+			};
+		}
+		next.partner_directory = isListed
 			? { allowed: true, directories: [ 'wordpress', 'woocommerce' ] }
 			: { allowed: false, directories: [] };
 		next.profile = {
 			...agency.profile,
-			partner_directory_application: o.directoryListing
-				? { directories: [ { directory: 'wordpress', status: 'approved' } ] }
-				: undefined,
-			listing_details: { ...agency.profile?.listing_details, is_available: o.directoryListing },
+			partner_directory_application: application,
+			listing_details: { ...agency.profile?.listing_details, is_available: isListed },
 		} as Agency[ 'profile' ];
 	}
 	return next;
@@ -185,7 +268,7 @@ export function applyLeadMatchingOverride(
 	agencyId: number,
 	real: () => Promise< AgencyLeadMatchingResponse >
 ): Promise< AgencyLeadMatchingResponse > {
-	if ( getPrototypeOverrides().directoryListing ) {
+	if ( getPrototypeOverrides().directoryListing === true ) {
 		return Promise.resolve( { agency_id: agencyId, lead_matching_profile: null } );
 	}
 	return real();
@@ -254,6 +337,9 @@ interface EarningsScenario {
 	storeSales?: { current: number; previous: number; total: number };
 	/** Closed quarters before last quarter, oldest first: referral and WooPayments commission. */
 	history: [ referrals: number, woopayments: number ][];
+	/** Client sites the agency manages, and how many of them it moved to Automattic hosting. */
+	sites: number;
+	moved: number;
 }
 
 export const EARNINGS_SCENARIOS: Record<
@@ -266,6 +352,8 @@ export const EARNINGS_SCENARIOS: Record<
 		referrals: [ [ 'hello@corner-bakery.example', 36, 0 ] ],
 		stores: 0,
 		history: [],
+		sites: 4,
+		moved: 1,
 	},
 	'under-minimum': {
 		label: 'Under the $50 minimum',
@@ -273,6 +361,8 @@ export const EARNINGS_SCENARIOS: Record<
 		stores: 1,
 		storeSales: { current: 9000, previous: 8000, total: 17000 },
 		history: [],
+		sites: 6,
+		moved: 1,
 	},
 	few: {
 		label: '1 referral and 1 store, since Sept',
@@ -283,6 +373,8 @@ export const EARNINGS_SCENARIOS: Record<
 		// $12,000 in September, $32,000 so far this quarter.
 		storeSales: { current: 32000, previous: 12000, total: 44000 },
 		history: [],
+		sites: 14,
+		moved: 2,
 	},
 	partner: {
 		label: '2 referrals and 1 busy store, 3 quarters',
@@ -295,6 +387,8 @@ export const EARNINGS_SCENARIOS: Record<
 		storeSales: { current: 60000, previous: 56000, total: 184000 },
 		// April to June: $60 referrals, $68,000 in store sales.
 		history: [ [ 60, 34 ] ],
+		sites: 38,
+		moved: 6,
 	},
 	'referrals-only': {
 		label: 'Referrals only, a year in',
@@ -308,6 +402,8 @@ export const EARNINGS_SCENARIOS: Record<
 			[ 180, 0 ],
 			[ 210, 0 ],
 		],
+		sites: 22,
+		moved: 4,
 	},
 	dropping: {
 		label: 'Lost a big client this quarter',
@@ -323,6 +419,8 @@ export const EARNINGS_SCENARIOS: Record<
 			[ 1450, 105 ],
 			[ 1500, 100 ],
 		],
+		sites: 96,
+		moved: 18,
 	},
 	sample: {
 		label: '3 referrals and 3 stores, 2 years',
@@ -341,6 +439,8 @@ export const EARNINGS_SCENARIOS: Record<
 			[ 1350, 165 ],
 			[ 1500, 175 ],
 		],
+		sites: 112,
+		moved: 21,
 	},
 };
 
@@ -373,7 +473,7 @@ export function earningsHistoryOverride(): Agency[ 'commission_history' ] | unde
  * Typed loosely on purpose: these mirror raw API responses for a dev-only tool.
  */
 export function earningsOverride(
-	kind: 'referrals' | 'payout' | 'woopayments' | 'stores'
+	kind: 'referrals' | 'payout' | 'woopayments' | 'stores' | 'licenses' | 'agency-sites'
 ): unknown {
 	const earnings = getPrototypeOverrides().earnings;
 	if ( ! earnings ) {
@@ -422,5 +522,19 @@ export function earningsOverride(
 		}
 		case 'stores':
 			return SAMPLE_STORES.slice( 0, scenario?.stores ?? 0 ).map( ( blog_id ) => ( { blog_id } ) );
+		// Stores are counted from the plugin list above; no licenses keeps them from doubling.
+		case 'licenses':
+			return [];
+		// Every client site, the first few moved to Automattic hosting and verified for commission.
+		case 'agency-sites':
+			return Array.from( { length: scenario?.sites ?? 0 }, ( _, index ) => ( {
+				id: 900 + index,
+				blog_id: 9000 + index,
+				created_at: Date.now() / 1000,
+				url: `https://client-${ index + 1 }.example`,
+				state: 'active',
+				tags: [],
+				incentive_status: index < ( scenario?.moved ?? 0 ) ? 'verified' : '',
+			} ) );
 	}
 }

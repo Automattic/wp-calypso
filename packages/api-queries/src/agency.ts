@@ -20,7 +20,11 @@ import {
 	submitAgencyVipPartnerOpportunity,
 } from '@automattic/api-core';
 import { queryOptions, mutationOptions } from '@tanstack/react-query';
-import { applyAgencyOverrides, applyLeadMatchingOverride } from './prototype-overrides';
+import {
+	applyAgencyOverrides,
+	applyLeadMatchingOverride,
+	isPrototypeControlsEnabled,
+} from './prototype-overrides';
 import { queryClient } from './query-client';
 import type {
 	Agency,
@@ -62,7 +66,11 @@ export const agencyQuery = () =>
 			const data = await fetchAgency();
 			let agency: AgencyQueryResult;
 
-			if ( Array.isArray( data ) ) {
+			if ( isPrototypeControlsEnabled() ) {
+				// Development hack: the prototype controls stand in an agency for a test account.
+				const active = applyAgencyOverrides( Array.isArray( data ) ? ( data[ 0 ] ?? null ) : null );
+				agency = { id: active?.id, isClientUser: false, hasAgency: !! active };
+			} else if ( Array.isArray( data ) ) {
 				agency = { id: data[ 0 ]?.id, isClientUser: false, hasAgency: data.length > 0 };
 			} else {
 				agency = {
@@ -90,7 +98,7 @@ export const activeAgencyQuery = () =>
 			if ( Array.isArray( data ) ) {
 				return applyAgencyOverrides( data[ 0 ] ?? null );
 			}
-			return null;
+			return applyAgencyOverrides( null );
 		},
 		// Not persisted: tier, influenced revenue and approval status change server-side
 		// and are shown prominently on the overview, so a reload must revalidate them.

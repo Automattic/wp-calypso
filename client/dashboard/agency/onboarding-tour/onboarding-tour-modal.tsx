@@ -10,13 +10,14 @@ import { useViewportMatch } from '@wordpress/compose';
 import { getScrollContainer } from '@wordpress/dom';
 import { __ } from '@wordpress/i18n';
 import { close } from '@wordpress/icons';
+import { Button as UIButton } from '@wordpress/ui';
 import clsx from 'clsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../app/auth';
 import { Notice } from '../../components/notice';
 import PageDots from '../../components/page-dots';
 import { Text } from '../../components/text';
-import NewTabLabel from '../components/new-tab-label';
+import { useSignupAnswers } from '../signup-answers';
 import { PATTERNS, TEAM } from './partner-team';
 import { getOnboardingTourSections } from './sections';
 import WelcomeVideo from './welcome-video';
@@ -29,36 +30,27 @@ export interface OnboardingTourModalProps {
 	links: OnboardingTourLinks;
 	sectionId: OnboardingTourSectionId;
 	onSectionChange: ( sectionId: OnboardingTourSectionId ) => void;
-	/** Called when an explore button leaves the tour, so the host can offer to resume it. */
-	onExplore: ( sectionId: OnboardingTourSectionId, href: string ) => void;
-	isExploring?: boolean;
 	onClose: () => void;
-	onScheduleCall: () => void;
-	isSchedulingCall?: boolean;
 	recordTracksEvent: RecordTracksEvent;
 }
 
 /**
- * The agency welcome tour, one section at a time: its drawing, its text and its own call to
- * action, with Previous, the section dots and Next along the bottom.
+ * The agency welcome tour, one section at a time: its drawing, its text, with Previous, the section dots and Next along the bottom.
  */
 export default function OnboardingTourModal( {
 	links,
 	sectionId: currentSectionId,
 	onSectionChange: goToSection,
-	onExplore,
-	isExploring,
 	onClose,
-	onScheduleCall,
-	isSchedulingCall,
 	recordTracksEvent,
 }: OnboardingTourModalProps ) {
 	const isMobile = useViewportMatch( 'small', '<' );
 	const { user } = useAuth();
 	const firstName = user?.display_name?.split( ' ' )[ 0 ];
+	const answers = useSignupAnswers();
 	const sections = useMemo(
-		() => getOnboardingTourSections( links, firstName ),
-		[ links, firstName ]
+		() => getOnboardingTourSections( links, firstName, answers ),
+		[ links, firstName, answers ]
 	);
 	// One signup pattern a visit behind the video, as on the signup form.
 	const videoArt = useMemo( () => PATTERNS[ Math.floor( Math.random() * PATTERNS.length ) ], [] );
@@ -150,56 +142,19 @@ export default function OnboardingTourModal( {
 		onClose();
 	};
 
-	// Each section's own call to action, under its text: leave for that screen, or book the call.
-	const getSectionAction = ( section: ( typeof sections )[ number ], isLast: boolean ) => {
-		if ( isLast ) {
-			return (
-				<Button
-					variant="secondary"
-					isBusy={ isSchedulingCall }
-					disabled={ isSchedulingCall }
-					onClick={ () => {
-						recordTracksEvent( 'calypso_a4a_overview_growth_accelerator_schedule_call_click' );
-						onScheduleCall();
-					} }
-				>
-					<NewTabLabel>{ __( 'Schedule a call' ) }</NewTabLabel>
-				</Button>
-			);
-		}
-		if ( ! section.explore ) {
-			return null;
-		}
-		const { label: exploreLabel, href } = section.explore;
-		return (
-			<Button
-				variant="secondary"
-				isBusy={ isExploring }
-				disabled={ isExploring }
-				onClick={ () => {
-					recordTracksEvent( 'calypso_a4a_onboarding_tour_explore_feature_click', {
-						section: section.id,
-					} );
-					onExplore( section.id, href );
-				} }
-			>
-				{ exploreLabel }
-			</Button>
-		);
-	};
-
 	// There's nothing before the first section, so Previous is hidden there; it keeps its
 	// space so the dots and Next don't shift.
 	const previousButton = (
-		<Button
+		<UIButton
 			className={ clsx( 'a4a-onboarding-tour-nav', { 'is-hidden': currentIndex === 0 } ) }
-			variant="secondary"
+			variant="minimal"
+			tone="neutral"
 			disabled={ currentIndex === 0 }
 			aria-hidden={ currentIndex === 0 }
 			onClick={ onPrevious }
 		>
 			{ __( 'Previous' ) }
-		</Button>
+		</UIButton>
 	);
 	const nextButton = isLastSection ? (
 		<Button className="a4a-onboarding-tour-nav" variant="primary" onClick={ onDone }>
@@ -214,6 +169,7 @@ export default function OnboardingTourModal( {
 	// The only way between sections now the list beside them is gone.
 	const dots = (
 		<PageDots
+			className="a4a-page-dots"
 			count={ sections.length }
 			current={ currentIndex }
 			label={ __( 'Tour sections' ) }
@@ -255,8 +211,10 @@ export default function OnboardingTourModal( {
 					</div>
 					<div className="a4a-onboarding-tour-field">
 						{ sections.map( ( section ) => (
+							// A new key when the section comes into view loads the drawing again, so its
+							// animation plays from the start each time.
 							<img
-								key={ section.id }
+								key={ section.id === currentSectionId ? `${ section.id }-current` : section.id }
 								className={ clsx( 'a4a-onboarding-tour-drawing', {
 									'is-visible': section.id === currentSectionId,
 								} ) }
@@ -302,17 +260,6 @@ export default function OnboardingTourModal( {
 													) ) }
 												</VStack>
 												{ section.hint && <Notice variant="info">{ section.hint }</Notice> }
-												{ getSectionAction(
-													section,
-													section.id === sections[ sections.length - 1 ].id
-												) && (
-													<div>
-														{ getSectionAction(
-															section,
-															section.id === sections[ sections.length - 1 ].id
-														) }
-													</div>
-												) }
 											</VStack>
 										</div>
 									) ) }

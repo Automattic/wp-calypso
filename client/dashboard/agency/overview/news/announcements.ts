@@ -5,6 +5,7 @@ import PressableLogo from 'calypso/assets/images/a8c-for-agencies/events/pressab
 import VipLogo from 'calypso/assets/images/a8c-for-agencies/events/vip-logo.svg';
 import WooLogo from 'calypso/assets/images/a8c-for-agencies/events/woo-logo.svg';
 import WordPressLogo from 'calypso/assets/images/a8c-for-agencies/events/wporg-logo-green.svg';
+import SpacefastLogo from '../home-v2/images/spacefast-mark.svg';
 import type {
 	AgencyAnnouncement,
 	AgencyAnnouncementCta,
@@ -26,4 +27,5 @@ export const ANNOUNCEMENT_LOGOS: Record< AgencyAnnouncementLogo, { src: string; 
 	wordpress_com: { src: WordPressLogo, alt: __( 'WordPress.com' ) },
 	wordpress: { src: WordPressLogo, alt: __( 'WordPress' ) },
 	vip: { src: VipLogo, alt: __( 'WordPress VIP' ) },
+	spacefast: { src: SpacefastLogo, alt: __( 'Spacefast' ) },
 };

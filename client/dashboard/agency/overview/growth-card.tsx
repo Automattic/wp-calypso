@@ -80,7 +80,7 @@ function getPendingContent( links: GrowthCardLinks ): GrowthContent {
 }
 
 /** The three IAR-growing paths shared by the “grow toward the next tier” states. */
-function getGrowTowardItems( links: GrowthCardLinks ): GrowthItem[] {
+export function getGrowTowardItems( links: GrowthCardLinks ): GrowthItem[] {
 	return [
 		{
 			id: 'refer-products-hosting',

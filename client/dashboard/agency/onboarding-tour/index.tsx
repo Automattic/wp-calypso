@@ -1,31 +1,12 @@
-import {
-	activeAgencyQuery,
-	userPreferenceOptimisticMutation,
-	userPreferenceQuery,
-} from '@automattic/api-queries';
+import { userPreferenceOptimisticMutation, userPreferenceQuery } from '@automattic/api-queries';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useRouter } from '@tanstack/react-router';
 import { useDispatch } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
-import {
-	createContext,
-	lazy,
-	Suspense,
-	useCallback,
-	useContext,
-	useEffect,
-	useMemo,
-	useRef,
-} from 'react';
+import { createContext, lazy, Suspense, useContext, useEffect, useMemo, useRef } from 'react';
 import { useAnalytics } from '../../app/analytics';
-import { MARKETPLACE_PURCHASES_ROUTE } from '../marketplace/paths';
-import { PARTNER_DIRECTORY_ROUTE } from '../partner-directory/paths';
-import { TEAM_ROUTE } from '../team/paths';
-import { useScheduleCall } from '../tiers/use-schedule-call';
 import { isOnboardingTourSectionId } from './section-ids';
 import { useOnboardingTourHash } from './use-onboarding-tour-hash';
-import type { OnboardingTourSectionId } from './section-ids';
 import type { OnboardingTourLinks } from './sections';
 import type { ReactNode } from 'react';
 
@@ -39,13 +20,9 @@ const LINKS: OnboardingTourLinks = {
 	overview: '/overview',
 	sites: '/sites',
 	marketplace: '/marketplace',
-	purchases: MARKETPLACE_PURCHASES_ROUTE,
 	referrals: '/referrals',
 	migrations: '/migrations',
-	woopayments: '/woopayments',
-	partnerDirectory: PARTNER_DIRECTORY_ROUTE,
 	tiers: '/tiers',
-	team: TEAM_ROUTE,
 };
 
 const OnboardingTourContext = createContext< { openTour: () => void } >( {
@@ -61,24 +38,18 @@ export function useOnboardingTour() {
 
 /**
  * Hosts the welcome tour on every agency page: it opens from `#onboarding-tour-{section}`
- * links and `useOnboardingTour()`, and after an explore click offers to pick it back up.
+ * links and `useOnboardingTour()`, and offers to pick it back up.
  */
 export default function AgencyOnboardingTour( { children }: { children: ReactNode } ) {
 	const { recordTracksEvent } = useAnalytics();
 	const { isOpen, sectionId, open, close } = useOnboardingTourHash();
-	const { data: agency } = useQuery( activeAgencyQuery() );
-	const { scheduleCall, isLoading: isSchedulingCall } = useScheduleCall( agency?.id );
 	const { data: currentSection, isFetched: hasFetchedPreferences } = useQuery(
 		userPreferenceQuery( CURRENT_SECTION_PREFERENCE )
 	);
 	const { mutate: saveCurrentSection } = useMutation(
 		userPreferenceOptimisticMutation( CURRENT_SECTION_PREFERENCE )
 	);
-	const { mutate: saveExploredSection, isPending: isExploring } = useMutation(
-		userPreferenceOptimisticMutation( CURRENT_SECTION_PREFERENCE )
-	);
 	const { createInfoNotice, removeNotice } = useDispatch( noticesStore );
-	const router = useRouter();
 
 	// Opening the tour picks it back up, so the saved section is no longer needed. It is cleared
 	// once, as soon as the preferences have loaded: a link can open the tour before they do, and
@@ -135,23 +106,6 @@ export default function AgencyOnboardingTour( { children }: { children: ReactNod
 		saveCurrentSection,
 	] );
 
-	const onScheduleCall = useCallback( async () => {
-		await scheduleCall();
-		close();
-	}, [ scheduleCall, close ] );
-
-	const onExplore = useCallback(
-		( exploredSectionId: OnboardingTourSectionId, href: string ) => {
-			saveExploredSection( exploredSectionId, {
-				onSettled: () => {
-					close();
-					router.navigate( { to: href } );
-				},
-			} );
-		},
-		[ saveExploredSection, close, router ]
-	);
-
 	const contextValue = useMemo( () => ( { openTour: () => open() } ), [ open ] );
 
 	return (
@@ -163,11 +117,7 @@ export default function AgencyOnboardingTour( { children }: { children: ReactNod
 						links={ LINKS }
 						sectionId={ sectionId }
 						onSectionChange={ open }
-						onExplore={ onExplore }
-						isExploring={ isExploring }
 						onClose={ close }
-						onScheduleCall={ onScheduleCall }
-						isSchedulingCall={ isSchedulingCall }
 						recordTracksEvent={ recordTracksEvent }
 					/>
 				</Suspense>

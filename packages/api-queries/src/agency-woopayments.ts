@@ -1,5 +1,6 @@
 import {
 	fetchAgencyWooPaymentsData,
+	fetchJetpackLicenses,
 	JetpackLicenseFilter,
 	JetpackLicenseSortDirection,
 	JetpackLicenseSortField,
@@ -24,10 +25,18 @@ export const agencyWooPaymentsDataQuery = ( agencyId: number ) =>
  * WooPayments dashboard and the overview store count, so both read the same
  * cache entry — diverging options would silently split the query keys.
  */
-export const wooPaymentsLicensesQuery = ( agencyId: number ) =>
-	jetpackAgencyLicensesQuery( agencyId, {
+export const wooPaymentsLicensesQuery = ( agencyId: number ) => {
+	const options = {
 		filter: JetpackLicenseFilter.Attached,
 		search: 'woopayments',
 		sortField: JetpackLicenseSortField.IssuedAt,
 		sortDirection: JetpackLicenseSortDirection.Descending,
+	};
+	return queryOptions( {
+		queryKey: jetpackAgencyLicensesQuery( agencyId, options ).queryKey,
+		// Development only: the prototype controls' earnings scenario stands in for the request.
+		queryFn: async () =>
+			( earningsOverride( 'licenses' ) as Awaited< ReturnType< typeof fetchJetpackLicenses > > ) ??
+			fetchJetpackLicenses( agencyId, options ),
 	} );
+};

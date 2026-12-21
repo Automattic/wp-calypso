@@ -32,22 +32,6 @@ function mockSavedSection( section?: string, delay = 0 ) {
 		.reply( 200, { calypso_preferences: section ? { [ PREFERENCE ]: section } : {} } );
 }
 
-// Resolves when the given section is saved on the server.
-function expectSectionSaved( section: string ) {
-	return new Promise< void >( ( resolve ) => {
-		nock( API )
-			.post( '/rest/v1.1/me/preferences', ( body ) => {
-				if ( body.calypso_preferences?.[ PREFERENCE ] === section ) {
-					resolve();
-					return true;
-				}
-				return false;
-			} )
-			.query( true )
-			.reply( 200, { calypso_preferences: { [ PREFERENCE ]: section } } );
-	} );
-}
-
 // Resolves when the saved section is cleared on the server.
 function expectSavedSectionCleared() {
 	return new Promise< void >( ( resolve ) => {
@@ -90,69 +74,6 @@ describe( '<AgencyOnboardingTour>', () => {
 		window.history.replaceState( null, '', '/' );
 	} );
 
-	test( 'saves the section and offers to pick the tour back up after an explore click', async () => {
-		window.history.replaceState( null, '', '/overview#onboarding-tour-sites' );
-		mockSavedSection();
-		const saved = expectSectionSaved( 'sites' );
-		renderTour();
-
-		await userEvent.click(
-			await screen.findByRole( 'button', { name: 'Connect your first site' } )
-		);
-
-		await saved;
-		await waitFor( () =>
-			expect(
-				screen.queryByRole( 'heading', {
-					name: 'One dashboard. Every site. Seamless management.',
-				} )
-			).not.toBeInTheDocument()
-		);
-		expect( await screen.findByRole( 'button', { name: 'Continue tour' } ) ).toBeInTheDocument();
-	} );
-
-	test( 'leaves for the explored page only once the section is saved', async () => {
-		window.history.replaceState( null, '', '/overview#onboarding-tour-sites' );
-		mockSavedSection();
-		let respond = () => {};
-		const requested = new Promise< void >( ( resolve ) => {
-			nock( API )
-				.post( '/rest/v1.1/me/preferences' )
-				.query( true )
-				.reply(
-					() =>
-						new Promise( ( reply ) => {
-							respond = () =>
-								reply( [ 200, { calypso_preferences: { [ PREFERENCE ]: 'sites' } } ] );
-							resolve();
-						} )
-				);
-		} );
-		const { router } = renderTour();
-
-		await userEvent.click(
-			await screen.findByRole( 'button', { name: 'Connect your first site' } )
-		);
-		await requested;
-
-		expect( router.state.location.pathname ).toBe( '/overview' );
-		respond();
-		await waitFor( () => expect( router.state.location.pathname ).toBe( '/sites' ) );
-	} );
-
-	test( 'leaves for the explored page when saving the section fails', async () => {
-		window.history.replaceState( null, '', '/overview#onboarding-tour-sites' );
-		mockSavedSection();
-		nock( API ).post( '/rest/v1.1/me/preferences' ).query( true ).reply( 500 );
-		const { router } = renderTour();
-
-		await userEvent.click(
-			await screen.findByRole( 'button', { name: 'Connect your first site' } )
-		);
-
-		await waitFor( () => expect( router.state.location.pathname ).toBe( '/sites' ) );
-	} );
-
 	test( 'offers to pick the tour back up at the saved section', async () => {
 		mockSavedSection( 'sites' );
 		const cleared = expectSavedSectionCleared();
@@ -162,7 +83,7 @@ describe( '<AgencyOnboardingTour>', () => {
 
 		expect(
 			await screen.findByRole( 'heading', {
-				name: 'One dashboard. Every site. Seamless management.',
+				name: 'Every client site in one place',
 			} )
 		).toBeVisible();
 		await cleared;
@@ -183,20 +104,20 @@ describe( '<AgencyOnboardingTour>', () => {
 	} );
 
 	test( 'does not offer to pick back up a tour opened by a link before preferences loaded', async () => {
-		window.history.replaceState( null, '', '/overview#onboarding-tour-team' );
+		window.history.replaceState( null, '', '/overview#onboarding-tour-migrations' );
 		mockSavedSection( 'sites', 200 );
 		const cleared = expectSavedSectionCleared();
 		renderTour();
 
 		expect(
-			await screen.findByRole( 'heading', { name: 'Invite your team. Reclaim your time.' } )
+			await screen.findByRole( 'heading', { name: 'Better hosting for your clients' } )
 		).toBeVisible();
 		await cleared;
 
 		await userEvent.click( screen.getByRole( 'button', { name: 'Close' } ) );
 		await waitFor( () =>
 			expect(
-				screen.queryByRole( 'heading', { name: 'Invite your team. Reclaim your time.' } )
+				screen.queryByRole( 'heading', { name: 'Better hosting for your clients' } )
 			).not.toBeInTheDocument()
 		);
 		expect( screen.queryByRole( 'button', { name: 'Continue tour' } ) ).not.toBeInTheDocument();

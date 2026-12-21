@@ -1,18 +1,22 @@
 .a4a-prototype-controls {
 	position: fixed;
 	z-index: 100000;
-	border: 1px solid rgba(255, 255, 255, 0.12);
+	border: 1px solid rgba( 255, 255, 255, 0.12 );
 	border-radius: 8px;
 	background: #1e1e1e;
 	color: #f0f0f0;
 	font-size: 12px;
 	line-height: 1.4;
-	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+	box-shadow: 0 8px 24px rgba( 0, 0, 0, 0.3 );
 	color-scheme: dark;
+	// Never taller than the window below its top edge: the body scrolls instead.
+	display: flex;
+	flex-direction: column;
+	max-height: calc( 100vh - var( --a4a-prototype-controls-top, 0px ) - 8px );
 
-	@supports (backdrop-filter: blur(1px)) {
-		background: rgba(30, 30, 30, 0.82);
-		backdrop-filter: blur(16px) saturate(1.4);
+	@supports ( backdrop-filter: blur( 1px ) ) {
+		background: rgba( 30, 30, 30, 0.82 );
+		backdrop-filter: blur( 16px ) saturate( 1.4 );
 	}
 
 	button {
@@ -47,7 +51,7 @@
 
 		&:hover,
 		&:focus-visible {
-			background: rgba(255, 255, 255, 0.12);
+			background: rgba( 255, 255, 255, 0.12 );
 		}
 	}
 }
@@ -56,7 +60,10 @@
 	display: flex;
 	flex-direction: column;
 	gap: 10px;
+	min-height: 0;
 	padding: 0 10px 10px;
+	overflow-y: auto;
+	overscroll-behavior: contain;
 }
 
 .a4a-prototype-controls__presets {
@@ -66,18 +73,41 @@
 
 	button {
 		padding: 6px 8px;
-		border: 1px solid rgba(255, 255, 255, 0.1);
+		border: 1px solid rgba( 255, 255, 255, 0.1 );
 		border-radius: 4px;
-		background: rgba(255, 255, 255, 0.04);
+		background: rgba( 255, 255, 255, 0.04 );
 		text-align: start;
 
 		&:hover {
-			background: rgba(255, 255, 255, 0.1);
+			background: rgba( 255, 255, 255, 0.1 );
 		}
 
 		&.is-active {
 			border-color: #6d8dff;
-			background: rgba(109, 141, 255, 0.2);
+			background: rgba( 109, 141, 255, 0.2 );
+		}
+	}
+}
+
+.a4a-prototype-controls__label {
+	color: #bdbdbd;
+}
+
+.a4a-prototype-controls__chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+
+	button {
+		padding: 3px 7px;
+		border: 1px solid rgba( 255, 255, 255, 0.16 );
+		border-radius: 24px;
+		background: none;
+		color: inherit;
+
+		&.is-active {
+			border-color: #6d8dff;
+			background: rgba( 109, 141, 255, 0.2 );
 		}
 	}
 }
@@ -114,7 +144,7 @@
 	input {
 		height: 28px;
 		padding: 0 6px;
-		border: 1px solid rgba(255, 255, 255, 0.16);
+		border: 1px solid rgba( 255, 255, 255, 0.16 );
 		border-radius: 4px;
 		background: #2a2a2a;
 		color: #f0f0f0;
@@ -124,9 +154,9 @@
 
 .a4a-prototype-controls__segments {
 	display: grid;
-	grid-template-columns: repeat(3, 1fr);
+	grid-template-columns: repeat( 3, 1fr );
 	padding: 2px;
-	border: 1px solid rgba(255, 255, 255, 0.1);
+	border: 1px solid rgba( 255, 255, 255, 0.1 );
 	border-radius: 4px;
 
 	button {
@@ -136,7 +166,7 @@
 		background: transparent;
 
 		&.is-active {
-			background: rgba(109, 141, 255, 0.28);
+			background: rgba( 109, 141, 255, 0.28 );
 		}
 	}
 }

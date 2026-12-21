@@ -77,10 +77,24 @@ function ConfigSnippet( {
 	);
 }
 
+/** One part of the steps: a card on the AI screen, plain inside a modal. */
+function Section( { isFlat, children }: { isFlat?: boolean; children: ReactNode } ) {
+	return isFlat ? (
+		<>{ children }</>
+	) : (
+		<Card>
+			<CardBody>{ children }</CardBody>
+		</Card>
+	);
+}
+
 export default function McpConnectAgent( {
 	recordTracksEvent = () => {},
+	isFlat,
 }: {
 	recordTracksEvent?: RecordTracksEvent;
+	/** Inside a modal: the sections run one after another, without their own cards. */
+	isFlat?: boolean;
 } ) {
 	const [ selectedAgentId, setSelectedAgentId ] = useState< string >( DEFAULT_AGENT_ID );
 	const [ copied, setCopied ] = useState( false );
@@ -134,111 +148,103 @@ export default function McpConnectAgent( {
 	);
 
 	return (
-		<VStack spacing={ 4 } className="mcp-connect-agent">
-			<Card>
-				<CardBody>
-					<VStack spacing={ 4 }>
-						<SectionHeader level={ 3 } title={ __( 'Choose your AI assistant' ) } />
-						<SelectControl
-							__next40pxDefaultSize
-							__nextHasNoMarginBottom
-							label={ __( 'AI assistant' ) }
-							help={ __( 'Pick your assistant to get the matching setup instructions.' ) }
-							value={ selectedAgent.id }
-							options={ AGENT_CONFIGS.map( ( agent ) => ( {
-								label: agent.label,
-								value: agent.id,
-							} ) ) }
-							onChange={ onAgentChange }
-						/>
-					</VStack>
-				</CardBody>
-			</Card>
+		<VStack spacing={ isFlat ? 6 : 4 } className="mcp-connect-agent">
+			<Section isFlat={ isFlat }>
+				<VStack spacing={ 4 }>
+					{ ! isFlat && <SectionHeader level={ 3 } title={ __( 'Choose your AI assistant' ) } /> }
+					<SelectControl
+						__next40pxDefaultSize
+						__nextHasNoMarginBottom
+						label={ __( 'AI assistant' ) }
+						help={ __( 'Pick your assistant to get the matching setup instructions.' ) }
+						value={ selectedAgent.id }
+						options={ AGENT_CONFIGS.map( ( agent ) => ( {
+							label: agent.label,
+							value: agent.id,
+						} ) ) }
+						onChange={ onAgentChange }
+					/>
+				</VStack>
+			</Section>
 
 			{ hasQuickSetup && (
-				<Card>
-					<CardBody>
-						<VStack spacing={ 4 }>
-							<SectionHeader level={ 3 } title={ __( 'Quick setup' ) } />
-							{ selectedAgent.quickSetupDescription && (
+				<Section isFlat={ isFlat }>
+					<VStack spacing={ 4 }>
+						<SectionHeader level={ 3 } title={ __( 'Quick setup' ) } />
+						{ selectedAgent.quickSetupDescription && (
+							<Text as="p" variant="muted">
+								{ selectedAgent.quickSetupDescription }
+							</Text>
+						) }
+						{ hasSteps && <SetupSteps steps={ selectedAgent.quickSetup as ReactNode[] } /> }
+						{ selectedAgent.installAction && (
+							<>
 								<Text as="p" variant="muted">
-									{ selectedAgent.quickSetupDescription }
+									{ __(
+										'Or use the one-click install to add the Automattic for Agencies MCP app.'
+									) }
 								</Text>
-							) }
-							{ hasSteps && <SetupSteps steps={ selectedAgent.quickSetup as ReactNode[] } /> }
-							{ selectedAgent.installAction && (
-								<>
-									<Text as="p" variant="muted">
-										{ __(
-											'Or use the one-click install to add the Automattic for Agencies MCP app.'
-										) }
-									</Text>
-									<Button
-										style={ { width: 'fit-content' } }
-										variant="primary"
-										size="compact"
-										href={ selectedAgent.installAction.deepLink }
-										onClick={ onInstallActionClick }
-									>
-										{ selectedAgent.installAction.label }
-									</Button>
-								</>
-							) }
-						</VStack>
-					</CardBody>
-				</Card>
+								<Button
+									style={ { width: 'fit-content' } }
+									variant="primary"
+									size="compact"
+									href={ selectedAgent.installAction.deepLink }
+									onClick={ onInstallActionClick }
+								>
+									{ selectedAgent.installAction.label }
+								</Button>
+							</>
+						) }
+					</VStack>
+				</Section>
 			) }
 
 			{ selectedAgent.manualSetupSnippet && (
-				<Card>
-					<CardBody>
-						<VStack spacing={ 4 }>
-							<SectionHeader level={ 3 } title={ __( 'Manual setup' ) } />
-							<ConfigSnippet
-								snippet={ selectedAgent.manualSetupSnippet }
-								file={ selectedAgent.manualSetupFile }
-								copied={ copied }
-								onCopy={ () =>
-									copySnippet(
-										selectedAgent.manualSetupSnippet as string,
-										'calypso_a4a_ai_mcp_manual_config_copied',
-										setCopied
-									)
-								}
-							/>
-							{ ! selectedAgent.fallbackSetup && docsLink }
-						</VStack>
-					</CardBody>
-				</Card>
+				<Section isFlat={ isFlat }>
+					<VStack spacing={ 4 }>
+						<SectionHeader level={ 3 } title={ __( 'Manual setup' ) } />
+						<ConfigSnippet
+							snippet={ selectedAgent.manualSetupSnippet }
+							file={ selectedAgent.manualSetupFile }
+							copied={ copied }
+							onCopy={ () =>
+								copySnippet(
+									selectedAgent.manualSetupSnippet as string,
+									'calypso_a4a_ai_mcp_manual_config_copied',
+									setCopied
+								)
+							}
+						/>
+						{ ! selectedAgent.fallbackSetup && docsLink }
+					</VStack>
+				</Section>
 			) }
 
 			{ selectedAgent.fallbackSetup && (
-				<Card>
-					<CardBody>
-						<VStack spacing={ 4 }>
-							<SectionHeader level={ 3 } title={ __( 'Older clients or troubleshooting' ) } />
-							<Text as="p" variant="muted">
-								{ selectedAgent.fallbackSetup.description }
-							</Text>
-							{ selectedAgent.fallbackSetup.steps && (
-								<SetupSteps steps={ selectedAgent.fallbackSetup.steps } />
-							) }
-							<ConfigSnippet
-								snippet={ selectedAgent.fallbackSetup.snippet }
-								file={ selectedAgent.fallbackSetup.file }
-								copied={ fallbackCopied }
-								onCopy={ () =>
-									copySnippet(
-										selectedAgent.fallbackSetup!.snippet,
-										'calypso_a4a_ai_mcp_fallback_config_copied',
-										setFallbackCopied
-									)
-								}
-							/>
-							{ docsLink }
-						</VStack>
-					</CardBody>
-				</Card>
+				<Section isFlat={ isFlat }>
+					<VStack spacing={ 4 }>
+						<SectionHeader level={ 3 } title={ __( 'Older clients or troubleshooting' ) } />
+						<Text as="p" variant="muted">
+							{ selectedAgent.fallbackSetup.description }
+						</Text>
+						{ selectedAgent.fallbackSetup.steps && (
+							<SetupSteps steps={ selectedAgent.fallbackSetup.steps } />
+						) }
+						<ConfigSnippet
+							snippet={ selectedAgent.fallbackSetup.snippet }
+							file={ selectedAgent.fallbackSetup.file }
+							copied={ fallbackCopied }
+							onCopy={ () =>
+								copySnippet(
+									selectedAgent.fallbackSetup!.snippet,
+									'calypso_a4a_ai_mcp_fallback_config_copied',
+									setFallbackCopied
+								)
+							}
+						/>
+						{ docsLink }
+					</VStack>
+				</Section>
 			) }
 
 			{ ! selectedAgent.manualSetupSnippet && ! selectedAgent.fallbackSetup && docsLink }

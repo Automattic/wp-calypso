@@ -4,12 +4,17 @@ import {
 	tagAgencySitesForCommission,
 } from '@automattic/api-core';
 import { mutationOptions, queryOptions } from '@tanstack/react-query';
+import { earningsOverride } from './prototype-overrides';
 import type { RequestReverificationInput, TagSitesForCommissionInput } from '@automattic/api-core';
 
 export const agencyMigrationCommissionSitesQuery = ( agencyId: number | undefined ) =>
 	queryOptions( {
 		queryKey: [ 'agency', agencyId, 'migration-commission-sites' ],
-		queryFn: () => fetchAgencyMigrationCommissionSites( agencyId as number ),
+		// Development only: the prototype controls' earnings scenario stands in for the request.
+		queryFn: async () =>
+			( earningsOverride( 'agency-sites' ) as Awaited<
+				ReturnType< typeof fetchAgencyMigrationCommissionSites >
+			> ) ?? fetchAgencyMigrationCommissionSites( agencyId as number ),
 		enabled: !! agencyId,
 	} );
 

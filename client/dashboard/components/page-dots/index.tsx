@@ -11,6 +11,8 @@ export interface PageDotsProps {
 	onChange: ( index: number ) => void;
 	/** Names the group for screen readers, e.g. "Tour sections". */
 	label: string;
+	/** Extra class on the row. */
+	className?: string;
 	/** Names one dot for screen readers. Defaults to "Page 3 of 11". */
 	getDotLabel?: ( index: number, count: number ) => string;
 }
@@ -34,10 +36,18 @@ export default function PageDots( {
 	current,
 	onChange,
 	label,
+	className,
 	getDotLabel = defaultDotLabel,
 }: PageDotsProps ) {
 	return (
-		<HStack spacing={ 0 } justify="center" wrap role="group" aria-label={ label }>
+		<HStack
+			className={ className }
+			spacing={ 0 }
+			justify="center"
+			wrap
+			role="group"
+			aria-label={ label }
+		>
 			{ Array.from( { length: count }, ( _, index ) => (
 				// The dot takes the button's text colour: the theme colour for the current page.
 				<Button
