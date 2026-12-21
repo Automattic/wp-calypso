@@ -20,6 +20,15 @@ $preview-width: 560px;
 	@include heading-x-large;
 }
 
+// The hero's description wraps without leaving a word alone on its last line.
+.preview-site-overview .dashboard-callout__content > .components-text {
+	text-wrap: pretty;
+}
+
+.preview-site-overview__date {
+	white-space: nowrap;
+}
+
 // The Callout's Stack sets its own justify-content inline, so the words are centered from outside.
 .preview-site-overview .dashboard-callout__content,
 .preview-site-overview__cards .dashboard-callout__content {

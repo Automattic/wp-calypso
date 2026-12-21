@@ -251,8 +251,7 @@ export default function PreviewSiteOverview( {
 											'This is a private preview: only you and people with the share link can see it.'
 										)
 									: __( 'This is a private preview: only you can see it for now.' ) }
-							</span>
-							<br />
+							</span>{ ' ' }
 							<span>
 								{ createInterpolateElement(
 									sprintf(
@@ -265,7 +264,7 @@ export default function PreviewSiteOverview( {
 										daysLeft,
 										formatDate( expiresAt, locale, { dateStyle: 'long' } )
 									),
-									{ date: <strong /> }
+									{ date: <strong className="preview-site-overview__date" /> }
 								) }
 							</span>
 						</Text>
