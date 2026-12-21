@@ -26,13 +26,12 @@
 	},
 	"bugs": "https://github.com/Automattic/wp-calypso/issues",
 	"homepage": "https://github.com/Automattic/wp-calypso/tree/HEAD/packages/interpolate-components#readme",
-	"dependencies": {
-		"@babel/runtime": "^8.1.8"
-	},
 	"devDependencies": {
 		"@automattic/calypso-typescript-config": "workspace:^",
+		"@typescript/native": "npm:typescript@^7.1.2",
 		"react": ">=16.14.0",
 		"react-dom": "^18.3.1",
+		"typescript": "npm:@typescript/typescript6@^6.0.2",
 		"vite": "^8.4.4",
 		"vitest": "^5.1.2"
 	},
@@ -47,7 +46,7 @@
 	},
 	"scripts": {
 		"clean": "rm -rf dist",
-		"build": "transpile",
+		"build": "tsc --build ./tsconfig.json ./tsconfig-cjs.json",
 		"prepack": "yarn run clean && yarn run build"
 	},
 	"types": "types"
