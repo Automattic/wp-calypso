@@ -49,7 +49,9 @@ function DemoVideoPlayer() {
 				size="compact"
 				icon={ isPlaying ? pause : play }
 				label={ isPlaying ? __( 'Pause video' ) : __( 'Play video' ) }
-				onClick={ () => ( isPlaying ? videoRef.current?.pause() : videoRef.current?.play() ) }
+				onClick={ () =>
+					isPlaying ? videoRef.current?.pause() : videoRef.current?.play()?.catch( () => {} )
+				}
 			/>
 		</div>
 	);

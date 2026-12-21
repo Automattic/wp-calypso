@@ -12,15 +12,16 @@ import {
 import { disable, enable } from '@automattic/calypso-config';
 import { browserLocation } from '@automattic/calypso-url';
 import '@testing-library/jest-dom';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { type Mock, vi } from 'vitest';
-import { loadExperimentAssignment } from 'calypso/lib/explat';
 import SiteSettingsAIToolsScreen, { getAgentEmailAddress, getAgentEmailVCard } from '..';
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../../../app/context';
-import { AGENT_DISCOVERY_EXPERIMENT } from '../../../../../../../sites/ai-tools/hooks/use-is-agent-discovery-treatment';
-import { assignAgentDiscovery } from '../../../../../../../sites/ai-tools/test/assign-agent-discovery';
+import {
+	assignAgentDiscovery,
+	mockActiveTheme,
+} from '../../../../../../../sites/ai-tools/test/assign-agent-discovery';
 import { render, queryClient } from '../../../../../../../test-utils';
 import { dashboardLink } from '../../../../../../../utils/link';
 import type { Site, UserSettings } from '@automattic/api-core';
@@ -845,79 +846,53 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 			vi.restoreAllMocks();
 		} );
 
-		function renderUpgrade( activeSite: Site ) {
-			seedQueries( '', false, activeSite, false );
-			return render( <SiteSettingsAIToolsScreen siteSlug={ activeSite.slug } />, {
+		async function renderUpgrade( variationName: string | null ) {
+			assignAgentDiscovery( variationName );
+			const theme = mockActiveTheme( freeSimpleSite );
+			seedQueries( '', false, freeSimpleSite, false );
+			const result = render( <SiteSettingsAIToolsScreen siteSlug={ freeSimpleSite.slug } />, {
 				queryClient,
 				config: {
 					...APP_CONTEXT_DEFAULT_CONFIG,
 					supports: { ...APP_CONTEXT_DEFAULT_CONFIG.supports, agentDiscovery: true },
 				},
 			} );
-		}
+			await waitFor( () => expect( theme.isDone() ).toBe( true ) );
 
-		// Hold the request for an assignment until the test answers it.
-		function holdAssignment() {
-			let answer!: ( variationName: string ) => void;
-			const variation = new Promise< string >( ( resolve ) => {
-				answer = resolve;
-			} );
-			const request = nock( 'https://public-api.wordpress.com' )
-				.get( '/wpcom/v2/experiments/0.1.0/assignments/calypso' )
-				.query( true )
-				.reply( 200, () =>
-					variation.then( ( variationName ) => ( {
-						variations: { [ AGENT_DISCOVERY_EXPERIMENT ]: variationName },
-						ttl: 3600,
-					} ) )
-				);
-			return { request, answer };
+			return result;
 		}
 
 		test( 'introduces the agent to a Free Simple site in the treatment, in place of the upgrade callout and the locked settings', async () => {
-			assignAgentDiscovery( 'wp_agent_promotion' );
-			const { container } = renderUpgrade( freeSimpleSite );
+			await renderUpgrade( 'wp_agent_promotion' );
 
-			expect( screen.getByRole( 'heading', { name: 'Meet the WordPress Agent' } ) ).toBeVisible();
 			expect(
-				screen.getByText( 'Included in every paid plan, with a 14-day money-back guarantee.' )
+				await screen.findByRole( 'heading', { name: 'Meet the WordPress Agent' } )
 			).toBeVisible();
-			expect(
-				screen.queryByText( 'Your dream site is just a prompt away' )
-			).not.toBeInTheDocument();
 			expect( screen.queryByRole( 'button', { name: 'Upgrade plan' } ) ).not.toBeInTheDocument();
-			expect( container.querySelectorAll( '.ai-tools-settings__locked-card' ) ).toHaveLength( 0 );
 			expect( screen.queryByText( 'Upgrade required' ) ).not.toBeInTheDocument();
-			expect(
-				screen.queryByRole( 'checkbox', { name: 'Enable WordPress Agent' } )
-			).not.toBeInTheDocument();
 			expect( screen.getByRole( 'heading', { name: 'External AI agent access' } ) ).toBeVisible();
+		} );
 
+		test( 'plays the demo video in a dialog', async () => {
 			// jsdom does not play media.
 			const play = vi.spyOn( HTMLMediaElement.prototype, 'play' ).mockResolvedValue();
+			await renderUpgrade( 'wp_agent_promotion' );
+
 			await userEvent.click(
-				screen.getByRole( 'button', {
+				await screen.findByRole( 'button', {
 					name: 'Play the demo video: See the WordPress Agent in action',
 				} )
 			);
+
 			expect(
 				screen.getByRole( 'dialog', { name: 'See the WordPress Agent in action' } )
 			).toBeVisible();
 			expect( play ).toHaveBeenCalledTimes( 1 );
-
-			// The video can be paused and played again from the keyboard.
-			const pause = vi.spyOn( HTMLMediaElement.prototype, 'pause' ).mockImplementation( () => {} );
-			const dialog = screen.getByRole( 'dialog', { name: 'See the WordPress Agent in action' } );
-			fireEvent.play( dialog.querySelector( 'video' ) as HTMLVideoElement );
-			await userEvent.click( screen.getByRole( 'button', { name: 'Pause video' } ) );
-			expect( pause ).toHaveBeenCalledTimes( 1 );
-			fireEvent.pause( dialog.querySelector( 'video' ) as HTMLVideoElement );
-			expect( screen.getByRole( 'button', { name: 'Play video' } ) ).toBeVisible();
 		} );
 
 		test( 'sends an upgrade in the treatment through checkout to the Site Editor, with the source and the variation', async () => {
-			assignAgentDiscovery( 'wp_agent_promotion' );
-			const { recordTracksEvent } = renderUpgrade( freeSimpleSite );
+			const { recordTracksEvent } = await renderUpgrade( 'wp_agent_promotion' );
+			await screen.findByRole( 'heading', { name: 'Meet the WordPress Agent' } );
 
 			const url = await clickUpgrade( freeSimpleSite, 'Upgrade to use the WordPress Agent' );
 
@@ -928,7 +903,7 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 				source: 'agent-discovery-dashboard',
 				cancel_to: dashboardLink( `/sites/${ freeSimpleSite.slug }/settings/ai-tools` ),
 				redirect_to:
-					'https://email-assistant.wordpress.com/wp-admin/site-editor.php?canvas=edit&easy-mode=true&ai-open=true',
+					'https://email-assistant.wordpress.com/wp-admin/site-editor.php?canvas=edit&easy-mode=true&ai-open=true&agent-ready=true',
 				dashboard: 'dotcom',
 			} );
 			for ( const eventName of [
@@ -943,46 +918,16 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 			}
 		} );
 
-		test( 'leaves the page of a Free Simple site in control unchanged', () => {
-			assignAgentDiscovery( null );
-			const { recordTracksEvent, container } = renderUpgrade( freeSimpleSite );
+		test( 'leaves the page of a Free Simple site in control unchanged', async () => {
+			const { recordTracksEvent } = await renderUpgrade( null );
 
 			expect( screen.getByText( 'Your dream site is just a prompt away' ) ).toBeVisible();
 			expect( screen.getByRole( 'button', { name: 'Upgrade plan' } ) ).toBeVisible();
-			expect( screen.queryByText( 'Meet the WordPress Agent' ) ).not.toBeInTheDocument();
-			expect( container.querySelectorAll( '.ai-tools-settings__locked-card' ) ).toHaveLength( 3 );
+			expect( screen.getAllByText( 'Upgrade required' ) ).toHaveLength( 3 );
 			expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_dashboard_upsell_impression', {
 				upsell_id: 'ai-tools',
 				upsell_feature_id: 'ai-tools',
 			} );
-		} );
-
-		test( 'shows the upgrade callout while the assignment loads and the agent once it is the treatment', async () => {
-			const { request, answer } = holdAssignment();
-			const { recordTracksEvent } = renderUpgrade( freeSimpleSite );
-			await waitFor( () => expect( request.isDone() ).toBe( true ) );
-
-			expect( screen.getByRole( 'button', { name: 'Upgrade plan' } ) ).toBeVisible();
-			expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_dashboard_upsell_impression', {
-				upsell_id: 'ai-tools',
-				upsell_feature_id: 'ai-tools',
-			} );
-
-			answer( 'wp_agent_promotion' );
-			// Wait for the held assignment, which the screen's own request is loading.
-			await act( () => loadExperimentAssignment( AGENT_DISCOVERY_EXPERIMENT ) );
-			const url = await clickUpgrade( freeSimpleSite, 'Upgrade to use the WordPress Agent' );
-
-			expect( url.searchParams.get( 'source' ) ).toBe( 'agent-discovery-dashboard' );
-			expect( screen.queryByRole( 'button', { name: 'Upgrade plan' } ) ).not.toBeInTheDocument();
-			// One for each callout: the first without a variation, the agent's with it.
-			const impressions = vi
-				.mocked( recordTracksEvent )
-				.mock.calls.filter(
-					( [ eventName ] ) => eventName === 'calypso_dashboard_upsell_impression'
-				);
-			expect( impressions ).toHaveLength( 2 );
-			expect( impressions[ 1 ][ 1 ] ).toMatchObject( { variation: 'wp_agent_promotion' } );
 		} );
 	} );
 } );

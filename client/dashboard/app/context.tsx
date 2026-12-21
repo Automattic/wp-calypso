@@ -40,8 +40,8 @@ export type AppConfig = {
 		notifications: boolean;
 		resurrectedWelcomeModal: boolean;
 		/**
-		 * Runs the agent discovery experiment: assigns the users of eligible sites to it, tags the
-		 * AI tools upgrade in the treatment, and adds AI tools to the site menu where there is one.
+		 * Runs the agent discovery experiment: assigns the users of eligible sites to it, introduces
+		 * the agent on AI tools in the treatment, and adds AI tools to the site menu where there is one.
 		 */
 		agentDiscovery: boolean;
 		me: boolean;
