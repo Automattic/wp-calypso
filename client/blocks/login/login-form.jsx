@@ -87,6 +87,7 @@ import getIsWoo from 'calypso/state/selectors/get-is-woo';
 import { getParamFromUrlOrOauth2Redirect } from 'calypso/state/selectors/get-param-from-url-or-oauth2-redirect';
 import getWccomFrom from 'calypso/state/selectors/get-wccom-from';
 import isWooJPCFlow from 'calypso/state/selectors/is-woo-jpc-flow';
+import ChatGPTSignup from './chatgpt-signup';
 import ErrorNotice from './error-notice';
 import OneTapAuthLoaderOverlay from './one-tap-auth-loader-overlay';
 import SocialLoginForm from './social';
@@ -1625,21 +1626,11 @@ export class LoginForm extends Component {
 
 		if ( chatGPTSignup ) {
 			return (
-				<Card className="login__form login__chatgpt-signup">
-					<p className="login__form-terms">{ this.renderTerms() }</p>
-					<div className="login__form-action">
-						<Button
-							type="button"
-							variant="primary"
-							disabled={ isCreatingChatGPTAccount }
-							isBusy={ isCreatingChatGPTAccount }
-							onClick={ this.handleChatGPTSignupContinue }
-							__next40pxDefaultSize
-						>
-							{ this.props.translate( 'Continue' ) }
-						</Button>
-					</div>
-				</Card>
+				<ChatGPTSignup
+					terms={ this.renderTerms() }
+					isCreatingAccount={ isCreatingChatGPTAccount }
+					onContinue={ this.handleChatGPTSignupContinue }
+				/>
 			);
 		}
 
