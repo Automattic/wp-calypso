@@ -20,8 +20,9 @@ $preview-width: 560px;
 	@include heading-x-large;
 }
 
-// The hero's description wraps without leaving a word alone on its last line.
-.preview-site-overview .dashboard-callout__content > .components-text {
+// The hero's description keeps a readable line length, without a word alone on its last line.
+.preview-site-overview__description {
+	max-width: 400px;
 	text-wrap: pretty;
 }
 

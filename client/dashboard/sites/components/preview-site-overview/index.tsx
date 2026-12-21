@@ -244,7 +244,7 @@ export default function PreviewSiteOverview( {
 					title={ __( 'Your site is ready to launch' ) }
 					titleAs="h2"
 					description={
-						<Text variant="muted">
+						<Text variant="muted" className="preview-site-overview__description">
 							<span>
 								{ shareUrl
 									? __(
@@ -270,7 +270,7 @@ export default function PreviewSiteOverview( {
 						</Text>
 					}
 					actions={
-						<Stack gap="sm" align="center" wrap="wrap">
+						<Stack gap="md" align="center" wrap="wrap">
 							<UpsellCTAButton
 								__next40pxDefaultSize
 								size="default"
