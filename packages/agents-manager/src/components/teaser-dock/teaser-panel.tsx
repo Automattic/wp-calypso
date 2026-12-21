@@ -2,7 +2,6 @@ import { AgentUI } from '@automattic/agenttic-ui';
 import { Button, ExternalLink } from '@wordpress/components';
 import { useFocusReturn } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
-import { arrowUpRight } from '@wordpress/icons';
 import clsx from 'clsx';
 import { useAgentsManagerContext } from '../../contexts';
 import useFloatingPanelProps from '../../hooks/use-floating-panel-props';
@@ -67,7 +66,7 @@ export function TeaserPanel( { teaser, isDocked, isOpen, onClose, onExpand }: Pr
 					</h2>
 					<p className="agents-manager-teaser__description">
 						{ __(
-							'Describe your site idea — the Agent builds it and helps you run it. Ask to swap colors, try a new layout, or rewrite a headline, and it happens.',
+							'Share your idea and the Agent builds your site. After that, just ask: new colors, a different layout, a better headline.',
 							__i18n_text_domain__
 						) }
 					</p>
@@ -78,8 +77,6 @@ export function TeaserPanel( { teaser, isDocked, isOpen, onClose, onExpand }: Pr
 						className="agents-manager-teaser__upgrade"
 						variant="primary"
 						href={ teaser.upgradeUrl }
-						icon={ arrowUpRight }
-						iconPosition="right"
 						__next40pxDefaultSize
 						onClick={ () =>
 							recordAgentsManagerTracksEvent( 'calypso_agents_manager_teaser_upgrade_click', {
@@ -94,7 +91,7 @@ export function TeaserPanel( { teaser, isDocked, isOpen, onClose, onExpand }: Pr
 					</Button>
 					<p className="agents-manager-teaser__note">
 						{ __(
-							'Included in every paid plan. 14-days money back guarantee - no questions asked.',
+							'Included in every paid plan, with a 14-day money-back guarantee.',
 							__i18n_text_domain__
 						) }
 					</p>
@@ -104,7 +101,7 @@ export function TeaserPanel( { teaser, isDocked, isOpen, onClose, onExpand }: Pr
 							href={ teaser.tourUrl }
 							rel="noopener noreferrer"
 						>
-							{ __( 'Curious? Watch the full tour', __i18n_text_domain__ ) }
+							{ __( 'Watch the full tour', __i18n_text_domain__ ) }
 						</ExternalLink>
 					) }
 				</section>

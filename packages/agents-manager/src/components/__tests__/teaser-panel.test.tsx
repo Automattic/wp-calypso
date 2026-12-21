@@ -9,8 +9,8 @@ import type { AgentTeaserData } from '../teaser-dock/types';
 const UPGRADE_URL = 'https://wordpress.com/setup/plan-upgrade?x=1';
 const VIDEO_URL = 'https://example.com/demo.mp4';
 const POSTER_URL = 'https://example.com/poster.jpg';
-const TOUR_LINK_NAME = /^Curious\? Watch the full tour/;
-const VIDEO_LABEL = 'See the WordPress Agent in action';
+const TOUR_LINK_NAME = /^Watch the full tour/;
+const VIDEO_DIALOG_NAME = 'See the WordPress Agent in action';
 const PLAY_BUTTON_NAME = 'Play the demo video: See the WordPress Agent in action';
 
 vi.mock( '../../contexts', () => ( {
@@ -55,16 +55,14 @@ describe( 'TeaserPanel', () => {
 		expect( screen.getByRole( 'heading', { name: 'Meet the WordPress Agent' } ) ).toBeVisible();
 		expect(
 			screen.getByText(
-				'Describe your site idea — the Agent builds it and helps you run it. Ask to swap colors, try a new layout, or rewrite a headline, and it happens.'
+				'Share your idea and the Agent builds your site. After that, just ask: new colors, a different layout, a better headline.'
 			)
 		).toBeVisible();
 		expect(
 			screen.getByRole( 'link', { name: 'Upgrade to use the WordPress Agent' } )
 		).toHaveAttribute( 'href', UPGRADE_URL );
 		expect(
-			screen.getByText(
-				'Included in every paid plan. 14-days money back guarantee - no questions asked.'
-			)
+			screen.getByText( 'Included in every paid plan, with a 14-day money-back guarantee.' )
 		).toBeVisible();
 		expect( screen.queryByRole( 'textbox' ) ).not.toBeInTheDocument();
 	} );
@@ -76,14 +74,13 @@ describe( 'TeaserPanel', () => {
 		expect( screen.queryByText( 'WordPress Agent' ) ).not.toBeInTheDocument();
 	} );
 
-	it( 'shows the video, its label and the tour link when their URLs are set', () => {
+	it( 'shows the video and the tour link when their URLs are set', () => {
 		const { container } = renderTeaserPanel( {
 			upgradeUrl: UPGRADE_URL,
 			videoUrl: VIDEO_URL,
 			tourUrl: 'https://example.com/tour',
 		} );
 
-		expect( screen.getByText( VIDEO_LABEL ) ).toBeVisible();
 		expect( container.querySelector( 'video' ) ).toHaveAttribute( 'src', VIDEO_URL );
 		expect( screen.getByRole( 'link', { name: TOUR_LINK_NAME } ) ).toHaveAttribute(
 			'href',
@@ -97,7 +94,7 @@ describe( 'TeaserPanel', () => {
 		const tourLink = screen.getByRole( 'link', { name: TOUR_LINK_NAME } );
 
 		expect( tourLink ).toHaveAttribute( 'target', '_blank' );
-		expect( tourLink ).toHaveAccessibleName( 'Curious? Watch the full tour (opens in a new tab)' );
+		expect( tourLink ).toHaveAccessibleName( 'Watch the full tour (opens in a new tab)' );
 	} );
 
 	it.each( [
@@ -107,7 +104,6 @@ describe( 'TeaserPanel', () => {
 		const { container } = renderTeaserPanel( { upgradeUrl: UPGRADE_URL, ...urls } );
 
 		expect( container.querySelector( 'video' ) ).not.toBeInTheDocument();
-		expect( screen.queryByText( VIDEO_LABEL ) ).not.toBeInTheDocument();
 		expect( screen.queryByRole( 'button', { name: PLAY_BUTTON_NAME } ) ).not.toBeInTheDocument();
 		expect( screen.queryByRole( 'link', { name: TOUR_LINK_NAME } ) ).not.toBeInTheDocument();
 	} );
@@ -147,7 +143,9 @@ describe( 'TeaserPanel', () => {
 
 		fireEvent.click( screen.getByRole( 'button', { name: PLAY_BUTTON_NAME } ) );
 
-		const video = screen.getByRole( 'dialog', { name: VIDEO_LABEL } ).querySelector( 'video' );
+		const video = screen
+			.getByRole( 'dialog', { name: VIDEO_DIALOG_NAME } )
+			.querySelector( 'video' );
 
 		expect( video ).toHaveAttribute( 'src', VIDEO_URL );
 		expect( isMutedAtPlay ).toBe( true );
@@ -231,7 +229,7 @@ describe( 'TeaserPanel', () => {
 			const playButton = screen.getByRole( 'button', { name: PLAY_BUTTON_NAME } );
 			// Like Safari's, and any on the floating panel, this click doesn't focus the button by itself.
 			fireEvent.click( playButton );
-			const dialog = screen.getByRole( 'dialog', { name: VIDEO_LABEL } );
+			const dialog = screen.getByRole( 'dialog', { name: VIDEO_DIALOG_NAME } );
 
 			close( dialog );
 
@@ -254,7 +252,7 @@ describe( 'TeaserPanel', () => {
 		);
 
 		await waitFor( () =>
-			expect( screen.queryByRole( 'dialog', { name: VIDEO_LABEL } ) ).not.toBeInTheDocument()
+			expect( screen.queryByRole( 'dialog', { name: VIDEO_DIALOG_NAME } ) ).not.toBeInTheDocument()
 		);
 		expect( screen.getByRole( 'dialog', { name: 'Command palette' } ) ).toContainElement(
 			document.activeElement as HTMLElement

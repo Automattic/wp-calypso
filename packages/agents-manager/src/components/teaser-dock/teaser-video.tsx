@@ -45,7 +45,6 @@ export function TeaserVideo( { url, posterUrl }: Props ) {
 
 	return (
 		<>
-			<p className="agents-manager-teaser__video-label">{ title }</p>
 			<div className="agents-manager-teaser__video-frame">
 				<video
 					className="agents-manager-teaser__video"
