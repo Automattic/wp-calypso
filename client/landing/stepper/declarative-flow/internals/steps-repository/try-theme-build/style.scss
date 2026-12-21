@@ -39,6 +39,7 @@
 
 	&__progress {
 		--wp-components-color-foreground: var( --color-accent, #3858e9 );
+		/* stylelint-disable plugin-wpds/no-setting-wpds-custom-properties -- TODO: Migrate away from overriding design system tokens. */
 		--wpds-color-background-indicator-neutral: color-mix(
 			in srgb,
 			var( --wp-components-color-foreground ) 90%,
@@ -49,6 +50,7 @@
 			var( --wp-components-color-foreground ) 10%,
 			transparent
 		);
+		/* stylelint-enable plugin-wpds/no-setting-wpds-custom-properties */
 		max-width: 360px;
 		margin: 0 auto;
 	}
