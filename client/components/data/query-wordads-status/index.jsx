@@ -1,14 +1,8 @@
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { requestWordadsStatus } from 'calypso/state/wordads/status/actions';
 
 class QueryWordadsStatus extends Component {
-	static propTypes = {
-		requestWordadsStatus: PropTypes.func,
-		siteId: PropTypes.number,
-	};
-
 	static defaultProps = {
 		requestWordadsStatus: () => {},
 	};

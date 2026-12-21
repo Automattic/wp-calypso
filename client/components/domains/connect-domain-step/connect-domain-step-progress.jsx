@@ -1,7 +1,5 @@
 import { Gridicon } from '@automattic/components';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
-import { stepSlug } from 'calypso/components/domains/connect-domain-step/constants';
 
 import './style.scss';
 
@@ -62,9 +60,3 @@ export default function ConnectDomainStepProgress( { baseClassName, steps, pageS
 		</div>
 	);
 }
-
-ConnectDomainStepProgress.propTypes = {
-	baseClassName: PropTypes.string.isRequired,
-	steps: PropTypes.object.isRequired,
-	pageSlug: PropTypes.oneOf( Object.values( stepSlug ) ).isRequired,
-};

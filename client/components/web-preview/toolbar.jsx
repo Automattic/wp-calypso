@@ -2,7 +2,6 @@ import { Button, Gridicon, SelectDropdown } from '@automattic/components';
 import { getThemeIdFromStylesheet } from '@automattic/data-stores';
 import { Spinner } from '@wordpress/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import ClipboardButtonInput from 'calypso/components/clipboard-button-input';
@@ -23,45 +22,6 @@ const possibleDevices = [ 'computer', 'tablet', 'phone' ];
 class PreviewToolbar extends Component {
 	state = {
 		isRedirecting: false,
-	};
-
-	static propTypes = {
-		// Show device viewport switcher
-		showDeviceSwitcher: PropTypes.bool,
-		// Show external link with clipboard input
-		showUrl: PropTypes.bool,
-		// Show external link button
-		showExternal: PropTypes.bool,
-		// Show close button
-		showClose: PropTypes.bool,
-		// Show SEO button
-		showSEO: PropTypes.bool,
-		// Show edit button
-		showEdit: PropTypes.bool,
-		// Show edit the header link button
-		showEditHeaderLink: PropTypes.bool,
-		// The URL for the edit button
-		editUrl: PropTypes.string,
-		// The device to display, used for setting preview dimensions
-		device: PropTypes.string,
-		// Elements to render on the right side of the toolbar
-		children: PropTypes.node,
-		// Called when a device button is clicked
-		setDeviceViewport: PropTypes.func,
-		// Called when the close button is pressed
-		onClose: PropTypes.func.isRequired,
-		// Called when the edit button is clicked
-		onEdit: PropTypes.func,
-		// Whether or not the current user has access to the customizer
-		canUserEditThemeOptions: PropTypes.bool,
-		isUnlaunchedSite: PropTypes.bool,
-		selectedSiteId: PropTypes.number,
-		installTheme: PropTypes.func,
-		isAtomic: PropTypes.bool,
-		isLivePreviewSupported: PropTypes.bool,
-		siteEditorUrl: PropTypes.string,
-		themeInstallId: PropTypes.string,
-		dispatchLivePreview: PropTypes.func,
 	};
 
 	static defaultProps = {

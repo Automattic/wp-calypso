@@ -2,22 +2,9 @@ import { Button, Gridicon } from '@automattic/components';
 import { formatNumber } from '@automattic/number-formatters';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 
 class PaginationPage extends Component {
-	static propTypes = {
-		compact: PropTypes.bool,
-		currentPage: PropTypes.number.isRequired,
-		nextLabel: PropTypes.string,
-		pageClick: PropTypes.func.isRequired,
-		pageNumber: PropTypes.node.isRequired,
-		prevLabel: PropTypes.string,
-		totalPages: PropTypes.number.isRequired,
-		paginationLeftIcon: PropTypes.string,
-		paginationRightIcon: PropTypes.string,
-	};
-
 	clickHandler = ( event ) => {
 		event.stopPropagation();
 		const { currentPage, pageClick, pageNumber, totalPages } = this.props;

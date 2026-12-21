@@ -2,9 +2,7 @@ import { SelectDropdown } from '@automattic/components';
 import { getWindowInnerWidth } from '@automattic/viewport';
 import { debounce } from '@wordpress/compose';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { createRef, Children, cloneElement, Component } from 'react';
-import TranslatableString from 'calypso/components/translatable/proptype';
 import afterLayoutFlush from 'calypso/lib/after-layout-flush';
 import './tabs.scss';
 
@@ -20,15 +18,6 @@ const MOBILE_PANEL_THRESHOLD = 480;
  * 3. Dropdown - On desktop but the container width is smaller than the content width.
  */
 class NavTabs extends Component {
-	static propTypes = {
-		selectedText: TranslatableString,
-		selectedCount: PropTypes.number,
-		label: PropTypes.string,
-		hasSiblingControls: PropTypes.bool,
-		hasHorizontalScroll: PropTypes.bool,
-		enforceTabsView: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		hasSiblingControls: false,
 		enforceTabsView: false,

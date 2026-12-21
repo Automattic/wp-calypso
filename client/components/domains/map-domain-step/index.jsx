@@ -4,7 +4,6 @@ import { localizeUrl } from '@automattic/i18n-utils';
 import { withShoppingCart } from '@automattic/shopping-cart';
 import { MAP_EXISTING_DOMAIN, INCOMING_DOMAIN_TRANSFER } from '@automattic/urls';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import DomainProductPrice from 'calypso/components/domains/domain-product-price';
@@ -32,20 +31,6 @@ import './style.scss';
 const noop = () => {};
 
 class MapDomainStep extends Component {
-	static propTypes = {
-		products: PropTypes.object,
-		cart: PropTypes.object,
-		selectedSite: PropTypes.oneOfType( [ PropTypes.object, PropTypes.bool ] ),
-		isBusyMapping: PropTypes.bool,
-		initialQuery: PropTypes.string,
-		analyticsSection: PropTypes.string.isRequired,
-		domainsWithPlansOnly: PropTypes.bool.isRequired,
-		primaryWithPlansOnly: PropTypes.bool.isRequired,
-		onRegisterDomain: PropTypes.func.isRequired,
-		onMapDomain: PropTypes.func.isRequired,
-		onSave: PropTypes.func,
-	};
-
 	static defaultProps = {
 		isBusyMapping: false,
 		onSave: noop,

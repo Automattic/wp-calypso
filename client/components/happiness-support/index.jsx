@@ -3,7 +3,6 @@ import { localizeUrl } from '@automattic/i18n-utils';
 import { JETPACK_CONTACT_SUPPORT, JETPACK_SUPPORT, SUPPORT_ROOT } from '@automattic/urls';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import supportImage from 'calypso/assets/images/illustrations/dotcom-support.svg';
@@ -13,13 +12,6 @@ import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import './style.scss';
 
 export class HappinessSupport extends Component {
-	static propTypes = {
-		isJetpack: PropTypes.bool,
-		isJetpackFreePlan: PropTypes.bool,
-		isPlaceholder: PropTypes.bool,
-		contactButtonEventName: PropTypes.string,
-	};
-
 	static defaultProps = {
 		isJetpack: false,
 		isJetpackFreePlan: false,

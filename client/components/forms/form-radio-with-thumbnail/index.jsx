@@ -1,8 +1,6 @@
 import { FormLabel } from '@automattic/components';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import FormRadio from 'calypso/components/forms/form-radio';
-import TranslatableString from 'calypso/components/translatable/proptype';
 
 import './style.scss';
 
@@ -22,11 +20,6 @@ const FormRadioWithThumbnail = ( { label, thumbnail, disabled, ...otherProps } )
 			</FormLabel>
 		</div>
 	);
-};
-
-FormRadioWithThumbnail.propTypes = {
-	label: TranslatableString,
-	thumbnail: PropTypes.object.isRequired,
 };
 
 export default FormRadioWithThumbnail;
