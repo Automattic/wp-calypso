@@ -1,14 +1,45 @@
-import { Button, Dropdown, MenuGroup, MenuItem, NavigableMenu } from '@wordpress/components';
+import { localizeUrl } from '@automattic/i18n-utils';
+import {
+	__experimentalText as Text,
+	Button,
+	Dropdown,
+	MenuItem,
+	NavigableMenu,
+} from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
-import { chevronDown, copy } from '@wordpress/icons';
+import { Icon, chevronDown, copy } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
-import { MCP_SERVER_URL, getConnectAgents } from '../../../account/mcp/utils/connect-agents';
+import { Stack } from '@wordpress/ui';
+import { useId } from 'react';
+import AgentLogo from '../../../account/mcp/components/agent-logo';
+import {
+	CLAUDE_CODE_COMMAND,
+	CURSOR_PLUGIN_URL,
+	MCP_SERVER_NAME,
+	MCP_SERVER_URL,
+	getConnectAgents,
+} from '../../../account/mcp/utils/connect-agents';
+import { dashboardLink } from '../../../utils/link';
 
-const logoOf = ( key: string ) => getConnectAgents().find( ( agent ) => agent.key === key )?.logo;
+const logoOf = ( key: string ) =>
+	getConnectAgents().find( ( agent ) => agent.key === key )?.logo ?? '';
 
 /** The tools pictured on the button. */
 const TOGGLE_LOGOS = [ 'chatgpt', 'claude', 'cursor' ];
+
+const COPILOT_LOGO_URL =
+	'https://s0.wp.com/wp-content/a8c-plugins/ai-help/images/microsoft-copilot.png';
+
+const VSCODE_COMMAND = `code --add-mcp '${ JSON.stringify( {
+	name: MCP_SERVER_NAME,
+	type: 'http',
+	url: MCP_SERVER_URL,
+} ) }'`;
+
+type Tool = { key: string; name: string; description: string; logo?: string } & (
+	{ href: string; text?: never } | { text: string; href?: never }
+);
 
 /**
  * The message an AI tool starts with: work on this site through the WordPress.com connector,
@@ -25,9 +56,70 @@ function getPrompt( siteUrl: string ) {
 	);
 }
 
+/** The support pages' "Choose your AI tool" menu: the same tools, order and wording. */
+function getTools( prompt: string ): Tool[] {
+	return [
+		{
+			key: 'chatgpt',
+			name: 'ChatGPT',
+			description: __( 'Starts a chat about your site' ),
+			logo: logoOf( 'chatgpt' ),
+			href: `https://chatgpt.com/?q=${ encodeURIComponent( prompt ) }`,
+		},
+		{
+			key: 'copy',
+			name: __( 'Copy instructions' ),
+			description: __( 'Paste them into any AI tool' ),
+			text: prompt,
+		},
+		{
+			key: 'claude',
+			name: 'Claude',
+			description: __( 'Starts a chat about your site' ),
+			logo: logoOf( 'claude' ),
+			href: `https://claude.ai/new?q=${ encodeURIComponent( prompt ) }`,
+		},
+		{
+			key: 'cursor',
+			name: 'Cursor',
+			description: __( 'Opens the setup page' ),
+			logo: logoOf( 'cursor' ),
+			href: CURSOR_PLUGIN_URL,
+		},
+		{
+			key: 'vscode',
+			name: 'VS Code',
+			description: __( 'Copies a setup command' ),
+			logo: logoOf( 'vscode' ),
+			text: VSCODE_COMMAND,
+		},
+		{
+			key: 'copilot',
+			name: 'Microsoft Copilot',
+			description: __( 'Opens the setup steps' ),
+			logo: COPILOT_LOGO_URL,
+			href: localizeUrl( 'https://wordpress.com/support/mcp/#other-mcp-clients' ),
+		},
+		{
+			key: 'antigravity',
+			name: 'Google Antigravity',
+			description: __( 'Opens the setup page' ),
+			logo: logoOf( 'antigravity' ),
+			href: dashboardLink( '/me/preferences/mcp' ),
+		},
+		{
+			key: 'claude-code',
+			name: 'Claude Code',
+			description: __( 'Copies a setup command' ),
+			logo: logoOf( 'claude-code' ),
+			text: CLAUDE_CODE_COMMAND,
+		},
+	];
+}
+
 /**
- * "Ask AI": opens ChatGPT or Claude with a message about the site, or copies that message to
- * paste into any other AI tool. Modeled on the support pages' "Ask AI to do this".
+ * "Ask AI": starts a chat about the site in ChatGPT or Claude, helps connect other AI tools, or
+ * copies the message for any of them.
  */
 export default function AskAiButton( {
 	siteUrl,
@@ -36,32 +128,41 @@ export default function AskAiButton( {
 	siteUrl: string;
 	onChoose: ( tool: string ) => void;
 } ) {
-	const { createSuccessNotice } = useDispatch( noticesStore );
-	const prompt = getPrompt( siteUrl );
-	const chats = [
-		{ key: 'chatgpt', name: 'ChatGPT', href: 'https://chatgpt.com/?q=' },
-		{ key: 'claude', name: 'Claude', href: 'https://claude.ai/new?q=' },
-	];
+	const titleId = useId();
+	const { createErrorNotice, createSuccessNotice } = useDispatch( noticesStore );
 
-	const openChat = ( key: string, href: string, onClose: () => void ) => {
-		onChoose( key );
-		window.open( href + encodeURIComponent( prompt ), '_blank', 'noopener,noreferrer' );
-		onClose();
+	const copyText = async ( { key, text }: { key: string; text: string } ) => {
+		try {
+			await navigator.clipboard.writeText( text );
+		} catch {
+			createErrorNotice(
+				key === 'copy'
+					? __( 'Failed to copy the instructions.' )
+					: __( 'Failed to copy the setup command.' ),
+				{ type: 'snackbar' }
+			);
+			return;
+		}
+		createSuccessNotice(
+			key === 'copy'
+				? __( 'Copied the instructions. Paste them into your AI tool.' )
+				: __( 'Copied the setup command. Paste it into your terminal.' ),
+			{ type: 'snackbar' }
+		);
 	};
 
-	const copyInstructions = ( onClose: () => void ) => {
-		onChoose( 'copy' );
-		navigator.clipboard.writeText( prompt );
-		createSuccessNotice( __( 'Copied the instructions. Paste them into your AI tool.' ), {
-			type: 'snackbar',
-		} );
-		onClose();
+	const choose = ( tool: Tool ) => {
+		onChoose( tool.key );
+		if ( tool.href !== undefined ) {
+			window.open( tool.href, '_blank', 'noopener,noreferrer' );
+		} else {
+			copyText( tool );
+		}
 	};
 
 	return (
 		<Dropdown
-			popoverProps={ { placement: 'bottom-start' } }
-			contentClassName="components-dropdown-menu__popover"
+			popoverProps={ { placement: 'bottom-start', shift: true } }
 			renderToggle={ ( { isOpen, onToggle } ) => (
 				<Button
 					__next40pxDefaultSize
@@ -81,25 +182,46 @@ export default function AskAiButton( {
 				</Button>
 			) }
 			renderContent={ ( { onClose } ) => (
-				<NavigableMenu className="components-dropdown-menu__menu" role="menu">
-					<MenuGroup>
-						{ chats.map( ( chat ) => (
-							<MenuItem key={ chat.key } onClick={ () => openChat( chat.key, chat.href, onClose ) }>
-								{ chat.name }
+				<div className="preview-site-overview__ask-ai">
+					<Stack direction="column" className="preview-site-overview__ask-ai-intro">
+						<Text id={ titleId } weight={ 600 }>
+							{ __( 'Choose your AI tool' ) }
+						</Text>
+						<Text variant="muted">
+							{ __(
+								'We copy a short starter message. Your AI tool asks what you want to do, then does the steps for you.'
+							) }
+						</Text>
+					</Stack>
+					<NavigableMenu
+						className="preview-site-overview__ask-ai-menu"
+						role="menu"
+						orientation="both"
+						aria-labelledby={ titleId }
+					>
+						{ getTools( getPrompt( siteUrl ) ).map( ( tool ) => (
+							<MenuItem
+								key={ tool.key }
+								onClick={ () => {
+									choose( tool );
+									onClose();
+								} }
+							>
+								{ tool.logo ? (
+									<AgentLogo agent={ { name: tool.name, logo: tool.logo } } />
+								) : (
+									<span className="mcp-agent-logo" aria-hidden="true">
+										<Icon icon={ copy } size={ 20 } />
+									</span>
+								) }
+								<span className="preview-site-overview__ask-ai-tool">
+									<Text weight={ 600 }>{ tool.name }</Text>
+									<Text variant="muted">{ tool.description }</Text>
+								</span>
 							</MenuItem>
 						) ) }
-					</MenuGroup>
-					<MenuGroup>
-						<MenuItem
-							icon={ copy }
-							iconPosition="left"
-							info={ __( 'Paste them into any other AI tool.' ) }
-							onClick={ () => copyInstructions( onClose ) }
-						>
-							{ __( 'Copy instructions' ) }
-						</MenuItem>
-					</MenuGroup>
-				</NavigableMenu>
+					</NavigableMenu>
+				</div>
 			) }
 		/>
 	);

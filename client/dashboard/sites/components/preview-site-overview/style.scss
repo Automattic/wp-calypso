@@ -1,27 +1,13 @@
 @import '@wordpress/base-styles/breakpoints';
+@import '@wordpress/base-styles/colors';
 @import '@wordpress/base-styles/mixins';
 @import '@wordpress/base-styles/variables';
 
-$preview-width: 560px;
-
-// The dotted ground the other cards' pictures draw in their SVGs.
-@mixin dotted-ground( $ground: var( --wpds-color-background-surface-neutral-strong ) ) {
-	background-color: $ground;
-	background-image: radial-gradient(
-		circle at 3.25px 3.25px,
-		color-mix( in srgb, var( --wpds-color-foreground-content-neutral ) 12%, transparent ) 0.9px,
-		transparent 1px
-	);
-	background-size: 6px 6px;
-}
-
-// The hero's title, a step above the cards' titles.
-.preview-site-overview .dashboard-callout__title {
-	@include heading-x-large;
-}
-
-// The hero's description keeps a readable line length, without a word alone on its last line.
+// Short enough lines to read, however wide the card is.
 .preview-site-overview__description {
+	display: block;
+	// The same space under the title as in the Callouts beside it.
+	margin-block-start: $grid-unit-10;
 	max-width: 400px;
 	text-wrap: pretty;
 }
@@ -30,31 +16,36 @@ $preview-width: 560px;
 	white-space: nowrap;
 }
 
-// The Callout's Stack sets its own justify-content inline, so the words are centered from outside.
-.preview-site-overview .dashboard-callout__content,
-.preview-site-overview__cards .dashboard-callout__content {
-	align-self: center;
-}
-
-// The hero stacks its words above the thumbnail when the card is too narrow for both side by side.
-.preview-site-overview .dashboard-callout {
-	container-type: inline-size;
-}
-
-// The thumbnail, with the same space on every side.
-.preview-site-overview .dashboard-callout__image {
-	flex: 0 1 calc( #{$preview-width} + 2 * var( --wpds-dimension-padding-3xl ) );
-	min-width: 0;
-}
-
-.preview-site-overview__media {
-	box-sizing: border-box;
+.preview-site-overview__launch {
+	display: flex;
+	flex-direction: column;
 	height: 100%;
-	padding: var( --wpds-dimension-padding-3xl );
-	@include dotted-ground;
+}
+
+// The same padding as the Callouts beside it.
+.preview-site-overview__intro {
+	--dashboard-section-header__heading-row-min-height: 24px;
+	padding: $grid-unit-20;
+
+	@include break-medium {
+		padding: $grid-unit-30;
+	}
+}
+
+// The picture of the site fills whatever height the cards beside it leave.
+.preview-site-overview__media {
+	display: flex;
+	flex: 1;
+	box-sizing: border-box;
+	padding: 0 $grid-unit-20 $grid-unit-20;
+
+	@include break-medium {
+		padding: 0 $grid-unit-30 $grid-unit-30;
+	}
 }
 
 .preview-site-overview__window {
+	display: flex;
 	box-sizing: border-box;
 	width: 100%;
 	overflow: hidden;
@@ -70,6 +61,8 @@ $preview-width: 560px;
 
 .preview-site-overview__window-viewport {
 	position: relative;
+	flex: 1;
+	// Its shape when it stands alone; taller when stretched.
 	aspect-ratio: 1200 / 750;
 	overflow: hidden;
 }
@@ -77,19 +70,41 @@ $preview-width: 560px;
 .preview-site-overview__window-viewport iframe {
 	position: absolute;
 	inset-block-start: 0;
-	inset-inline-start: 0;
+	// SitePreview scales from the top left in every language.
+	/*!rtl:ignore*/
+	left: 0;
 }
 
 .preview-site-overview__window-link {
 	position: absolute;
 	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: color-mix( in srgb, $black 70%, transparent );
+	text-decoration: none;
+	opacity: 0;
+	transition: opacity var( --wpds-motion-duration-md ) ease-in-out;
+
+	@media ( prefers-reduced-motion: reduce ) {
+		transition: none;
+	}
+
+	// The same dark hover and white button as the theme cards.
+	&:hover {
+		opacity: 1;
+	}
 }
 
-// The cards under the hero: each fills its grid cell, and the picture moves under the words when
-// the card is too narrow for both.
+.preview-site-overview__window-label.components-button.is-secondary {
+	--wp-components-color-accent: #{$white};
+	--wp-components-color-accent-darker-20: #{$white};
+}
+
+// Domain and AI: the picture moves under the words when the card is too narrow for both.
 .preview-site-overview__cards {
 	.dashboard-callout {
-		container-type: inline-size;
+		container: preview-site-card / inline-size;
 	}
 
 	.dashboard-callout__h-container {
@@ -98,87 +113,184 @@ $preview-width: 560px;
 
 	.dashboard-callout__image {
 		min-height: 192px;
+		overflow: hidden;
+		container-type: inline-size;
+
+		// As tall as the AI picture, unless that would cut off the address. The dots fill the rest.
+		> svg {
+			inset-block-end: 0;
+			/* stylelint-disable-next-line unit-allowed-list -- sized to the picture's area, its query container */
+			height: min( 84%, 88cqw );
+			overflow: visible;
+		}
 	}
 
-	@container ( max-width: 440px ) {
+	@container preview-site-card ( max-width: 440px ) {
 		.dashboard-callout__h-container {
 			flex-direction: column;
 		}
 
 		.dashboard-callout__image {
 			flex: 0 0 192px;
+
+			> svg {
+				height: 100%;
+			}
 		}
 	}
 }
 
-// A request and its answer, laid out like a chat, filling the Callout's image slot.
-.preview-site-overview__chat {
+// The homepage's MCP picture: a stack of photos, one selected, between a request and its result.
+.preview-site-overview__ai {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	container-type: size;
+}
+
+// A square with room around it.
+.preview-site-overview__ai-scene {
+	position: relative;
+	flex: none;
+	/* stylelint-disable-next-line unit-allowed-list -- sized to the picture's area, its query container */
+	width: min( 88cqw, 80cqh );
+	aspect-ratio: 1;
+
+	img {
+		width: 100%;
+		height: 100%;
+		border-radius: var( --wpds-border-radius-md );
+	}
+
+	> img {
+		width: auto;
+	}
+
+	> .is-back {
+		inset-block-start: 0;
+		inset-inline-start: 20%;
+		height: 46%;
+	}
+
+	> .is-side {
+		inset-block-start: 24%;
+		inset-inline-start: 4%;
+		height: 60%;
+	}
+}
+
+.preview-site-overview__ai-selected {
+	position: absolute;
+	inset-block: 9% 4px;
+	inset-inline-end: 4%;
+	box-sizing: border-box;
+	aspect-ratio: 260 / 339;
+	border: var( --wpds-border-width-xs ) solid var( --wpds-color-stroke-interactive-brand );
+
+	img {
+		border-radius: 0;
+	}
+
+	// The corner handles.
+	span {
+		position: absolute;
+		inset-block-start: -4px;
+		inset-inline-start: -4px;
+		box-sizing: border-box;
+		width: 7px;
+		height: 7px;
+		border: var( --wpds-border-width-xs ) solid var( --wpds-color-stroke-interactive-brand );
+		border-radius: 50%;
+		background: var( --wpds-color-background-surface-neutral-strong );
+
+		&:nth-of-type( even ) {
+			inset-inline: auto -4px;
+		}
+
+		&:nth-of-type( n + 3 ) {
+			inset-block: auto -4px;
+		}
+	}
+}
+
+.preview-site-overview__ai-bubble,
+.preview-site-overview__ai-result {
+	position: absolute;
+	box-shadow: var( --wpds-shadow-outer-md );
+	@include body-small;
+}
+
+.preview-site-overview__ai-bubble {
+	inset-block-start: 43%;
+	inset-inline-start: 0;
+	padding: var( --wpds-dimension-padding-sm ) var( --wpds-dimension-padding-md );
+	border-radius: 16px;
+	border-end-start-radius: 0;
+	background: var( --wpds-color-background-interactive-brand-strong );
+	color: var( --wpds-color-foreground-interactive-brand-strong );
+}
+
+.preview-site-overview__ai-result {
+	display: flex;
+	gap: var( --wpds-dimension-gap-xs );
+	align-items: center;
+	inset-block-end: 8%;
+	inset-inline-end: 0;
+	padding: var( --wpds-dimension-padding-sm );
+	border-radius: var( --wpds-border-radius-lg );
+	background: var( --wpds-color-background-interactive-neutral-strong );
+	color: var( --wpds-color-foreground-interactive-neutral-strong );
+
+	// Callout stretches the image slot's svg to fill it.
+	.preview-site-overview__ai-logo {
+		position: static;
+		flex: none;
+		width: 16px;
+		height: 16px;
+		fill: currentColor;
+	}
+}
+
+// The support pages' "Choose your AI tool" menu.
+.preview-site-overview__ask-ai {
+	// The popover fits its content, so a percentage would be no limit.
+	width: min( 580px, calc( 100vw - #{2 * $grid-unit-20} ) );
+}
+
+.preview-site-overview__ask-ai-intro {
+	padding: var( --wpds-dimension-padding-sm ) var( --wpds-dimension-padding-md )
+		var( --wpds-dimension-padding-md );
+}
+
+.preview-site-overview__ask-ai-menu {
+	display: grid;
+	grid-template-columns: 1fr;
+	gap: var( --wpds-dimension-gap-xs ) var( --wpds-dimension-gap-sm );
+
+	@include break-small {
+		grid-template-columns: 1fr 1fr;
+	}
+
+	.components-menu-item__button.components-button {
+		height: 56px;
+		padding: var( --wpds-dimension-padding-sm ) var( --wpds-dimension-padding-md );
+	}
+
+	.components-menu-item__item {
+		gap: var( --wpds-dimension-gap-md );
+	}
+}
+
+.preview-site-overview__ask-ai-tool {
 	display: flex;
 	flex-direction: column;
-	gap: var( --wpds-dimension-gap-md );
-	justify-content: center;
-	box-sizing: border-box;
-	height: 100%;
-	padding: var( --wpds-dimension-padding-xl );
-	// A grayer ground than the other pictures, so the white bubble stands out from it.
-	@include dotted-ground( var( --wpds-color-background-surface-neutral-weak ) );
+	text-align: start;
 }
 
-.preview-site-overview__bubble,
-.preview-site-overview__reply-text {
-	margin: 0;
-	@include body-medium;
-	color: var( --wpds-color-foreground-content-neutral );
-}
-
-.preview-site-overview__bubble {
-	align-self: flex-end;
-	max-width: 80%;
-	padding: var( --wpds-dimension-padding-sm ) var( --wpds-dimension-padding-md );
-	border: var( --wpds-border-width-xs ) solid var( --wpds-color-stroke-surface-neutral );
-	border-radius: var( --wpds-border-radius-md );
-	background: var( --wpds-color-background-surface-neutral-strong );
-}
-
-.preview-site-overview__reply {
-	display: flex;
-	gap: var( --wpds-dimension-gap-md );
-	align-items: center;
-}
-
-.preview-site-overview__avatar {
-	display: flex;
-	flex-shrink: 0;
-	align-items: center;
-	justify-content: center;
-	box-sizing: border-box;
-	width: 32px;
-	height: 32px;
-	border: var( --wpds-border-width-xs ) solid var( --wpds-color-stroke-surface-neutral );
-	border-radius: 50%;
-	background: var( --wpds-color-background-surface-neutral-strong );
-	animation: preview-site-overview-swap 0.3s ease-out;
-
-	@media ( prefers-reduced-motion: reduce ) {
-		animation: none;
-	}
-
-	// The Callout stretches every img in its image slot over the slot, this logo included.
-	.dashboard-callout__image & img {
-		position: static;
-		width: 18px;
-		height: 18px;
-		object-fit: contain;
-	}
-}
-
-@keyframes preview-site-overview-swap {
-	from {
-		opacity: 0;
-	}
-}
-
-// Each tool's logo on a white disc, overlapping the one before it.
+// Each tool's logo on a disc that stays white in dark mode, as in AgentLogo, overlapping the one before it.
 .preview-site-overview__ask-ai-logos {
 	display: inline-flex;
 	margin-inline-end: var( --wpds-dimension-gap-sm );
@@ -190,31 +302,11 @@ $preview-width: 560px;
 		padding: 3px;
 		border: var( --wpds-border-width-xs ) solid var( --wpds-color-stroke-surface-neutral );
 		border-radius: 50%;
-		background: var( --wpds-color-background-surface-neutral-strong );
+		background: $white;
 		object-fit: contain;
 
 		& + img {
 			margin-inline-start: -8px;
 		}
-	}
-}
-
-// After the rules it overrides.
-@container ( max-width: 960px ) {
-	.preview-site-overview .dashboard-callout__h-container {
-		flex-direction: column;
-	}
-
-	.preview-site-overview .dashboard-callout__content {
-		align-self: stretch;
-	}
-
-	.preview-site-overview .dashboard-callout__image {
-		flex: none;
-	}
-
-	.preview-site-overview__window {
-		max-width: $preview-width;
-		margin-inline: auto;
 	}
 }
