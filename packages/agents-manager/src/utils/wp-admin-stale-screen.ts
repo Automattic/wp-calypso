@@ -9,10 +9,14 @@
  * the chat comes back with its conversation after it.
  *
  * So once the turn has ended, the screen reloads. It doesn't when the user has
- * typed or changed something since it loaded, which a reload would discard:
- * then the chat offers the reload with the card that lists the changes
- * (`components/stale-screen-reload`), where the user is looking, rather than in
- * a notice on a screen they aren't.
+ * typed or changed something since it loaded, which a reload would discard.
+ * A screen with unsaved edits has its untouched fields refreshed in place
+ * instead (`wp-admin-refresh-fields.ts`), so that saving it doesn't send the
+ * old values back over the agent's change. Where that finds nothing to
+ * refresh, and when the user only typed in the chat, the chat offers the
+ * reload. Either way the card that lists the changes says so
+ * (`components/saved-changes`), where the user is looking, rather than a
+ * notice on a screen they aren't.
  */
 import {
 	AGENT_TURN_ENDED_EVENT,
@@ -21,20 +25,24 @@ import {
 	type SiteChangedDetail,
 } from './agent-activity-events';
 import { isEditorPage } from './is-editor-page';
+import { fetchCurrentScreen, refreshFields, SCREEN_SELECTOR } from './wp-admin-refresh-fields';
 
 // Long enough to read the end of the reply before the screen goes, and for a
 // turn that continues on its own to start again first.
 const RELOAD_DELAY_MS = 1500;
 
-/** The screen's own content: the chat and the admin bar sit outside it. */
-const SCREEN_SELECTOR = '#wpbody-content';
-
-/** A reload the user has to choose, as it would cost them something. */
+/** What the card says about a screen that couldn't simply reload, as that would cost the user something. */
 export interface PendingReload {
 	/** The card to offer it with: the latest one that listed a change. */
 	surfaceId: string;
 	/** Whether the screen has edits the reload would discard, or the user only typed in the chat. */
 	hasUnsavedEdits: boolean;
+	/**
+	 * Where the screen's fields stand: `stale` still shows the old state, so the reload is offered;
+	 * `refreshed` took the change in place; `conflict` did too, except in a field the user edited,
+	 * where saving replaces the change.
+	 */
+	fields: 'stale' | 'refreshed' | 'conflict';
 	reload: () => void;
 }
 
@@ -67,18 +75,22 @@ export function subscribeToPendingReload( notify: () => void ): () => void {
 /**
  * Start keeping this wp-admin screen up to date with the agent's saved changes.
  * @param reload How to reload the screen, replaceable in tests.
+ * @param fetchScreen How to get the screen's current HTML, or `null` when it can't be had.
  * @returns Stops it, removing its listeners and any reload it was offering.
  */
 export function installWpAdminStaleScreen(
-	reload: () => void = () => window.location.reload()
+	reload: () => void = () => window.location.reload(),
+	fetchScreen: () => Promise< string | null > = fetchCurrentScreen
 ): () => void {
 	let staleSurfaceId: string | undefined;
 	let isTurnActive = false;
 	let hasUnsavedEdits = false;
 	let hasTypedSinceStale = false;
+	let isRefreshing = false;
+	let isInstalled = true;
 	let timer: ReturnType< typeof setTimeout > | undefined;
 
-	const settle = () => {
+	const settle = async () => {
 		timer = undefined;
 
 		// The editors show the agent's changes themselves, and hold unsaved work a reload would lose.
@@ -86,12 +98,36 @@ export function installWpAdminStaleScreen(
 			return;
 		}
 
-		if ( hasUnsavedEdits || hasTypedSinceStale ) {
-			setPendingReload( { surfaceId: staleSurfaceId, hasUnsavedEdits, reload } );
+		if ( ! hasUnsavedEdits && ! hasTypedSinceStale ) {
+			reload();
 			return;
 		}
 
-		reload();
+		const surfaceId = staleSurfaceId;
+		let fields: PendingReload[ 'fields' ] = 'stale';
+
+		if ( hasUnsavedEdits ) {
+			const html = await fetchScreen();
+
+			// A later change, or a new turn, settles again by itself.
+			if ( ! isInstalled || isTurnActive || surfaceId !== staleSurfaceId ) {
+				return;
+			}
+
+			if ( html ) {
+				isRefreshing = true;
+				const { refreshed, conflicts } = refreshFields( html );
+				isRefreshing = false;
+
+				if ( conflicts > 0 ) {
+					fields = 'conflict';
+				} else if ( refreshed > 0 ) {
+					fields = 'refreshed';
+				}
+			}
+		}
+
+		setPendingReload( { surfaceId, hasUnsavedEdits, fields, reload } );
 	};
 
 	const schedule = () => {
@@ -120,6 +156,11 @@ export function installWpAdminStaleScreen(
 	// Typing in the screen's fields is unsaved work. Typing anywhere once the screen is stale,
 	// the chat's own input included, means the user has moved on: reloading would interrupt them.
 	const onInput = ( event: Event ) => {
+		// A refreshed field announces its new value, which isn't the user's doing.
+		if ( isRefreshing ) {
+			return;
+		}
+
 		if ( event.target instanceof Element && event.target.closest( SCREEN_SELECTOR ) ) {
 			hasUnsavedEdits = true;
 		} else if ( staleSurfaceId ) {
@@ -134,6 +175,7 @@ export function installWpAdminStaleScreen(
 	document.addEventListener( 'change', onInput, true );
 
 	return () => {
+		isInstalled = false;
 		clearTimeout( timer );
 		window.removeEventListener( SITE_CHANGED_EVENT, onSiteChanged );
 		window.removeEventListener( AGENT_TURN_STARTED_EVENT, onTurnStarted );

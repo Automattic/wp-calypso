@@ -72,7 +72,18 @@
 	}
 }
 
-// The reload line sits under the entries, past the check.
-.agents-manager-saved-changes .agents-manager-stale-screen-reload {
-	padding-inline-start: calc( 20px + 0.625rem );
+// The reload is a button that reads as one more of the change's links.
+.agenttic button.agents-manager-saved-changes__link {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	font: inherit;
+	cursor: pointer;
+}
+
+// Why to reload, and what it costs, under the links.
+.agents-manager-saved-changes__note {
+	color: var( --color-muted-foreground );
+	font-size: 13px;
 }

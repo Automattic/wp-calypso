@@ -1,6 +1,11 @@
+import { useSyncExternalStore } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { check, Icon } from '@wordpress/icons';
-import { StaleScreenReload } from '../stale-screen-reload';
+import {
+	getPendingReload,
+	subscribeToPendingReload,
+	type PendingReload,
+} from '../../utils/wp-admin-stale-screen';
 import './style.scss';
 
 interface SavedChangeLink {
@@ -40,12 +45,48 @@ function getSameOriginUrl( url: string ): string | undefined {
 }
 
 /**
+ * What to tell the user about the screen they have open, which was loaded before the change.
+ * @param offer Where the screen stands.
+ * @returns The note.
+ */
+function getScreenNote( offer: PendingReload ): string {
+	const { fields, hasUnsavedEdits } = offer;
+
+	if ( fields === 'conflict' ) {
+		return __(
+			'You edited a field this change also set. Saving this page replaces the change there.',
+			__i18n_text_domain__
+		);
+	}
+
+	if ( fields === 'refreshed' ) {
+		return __(
+			'This page’s fields now show the change. Your unsaved edits are still here.',
+			__i18n_text_domain__
+		);
+	}
+
+	return hasUnsavedEdits
+		? __(
+				'This page doesn’t show the change yet. Reloading discards your unsaved edits.',
+				__i18n_text_domain__
+			)
+		: __( 'This page doesn’t show the change yet.', __i18n_text_domain__ );
+}
+
+/**
  * The `AgentsManagerSavedChanges` surface component: lists what the agent saved from the backend in
  * a turn, one line per change with its links, marked with the editor's "Updated" check
  * (`components/resolved-edit-action.tsx`). On a wp-admin screen that can't show the change yet
- * without losing the user's edits, it also offers the reload (`components/stale-screen-reload`).
+ * without losing something of the user's (`utils/wp-admin-stale-screen.ts`), the
+ * card says where that screen stands: its fields took the change in place, or it doesn't show the
+ * change yet, and then the last change's links end with a reload.
  */
 export default function SavedChanges( { changes = [], surfaceId }: Props ) {
+	const pendingReload = useSyncExternalStore( subscribeToPendingReload, getPendingReload );
+	// Only the card that listed the latest change offers the reload.
+	const reloadOffer = surfaceId && pendingReload?.surfaceId === surfaceId ? pendingReload : null;
+
 	return (
 		<div className="agents-manager-saved-changes">
 			<ul
@@ -71,12 +112,25 @@ export default function SavedChanges( { changes = [], surfaceId }: Props ) {
 										</a>
 									) : null;
 								} ) }
+								{ reloadOffer?.fields === 'stale' && index === changes.length - 1 && (
+									<button
+										type="button"
+										className="agents-manager-saved-changes__link"
+										onClick={ reloadOffer.reload }
+									>
+										{ __( 'Reload page', __i18n_text_domain__ ) }
+									</button>
+								) }
 							</span>
+							{ reloadOffer && index === changes.length - 1 && (
+								<span className="agents-manager-saved-changes__note" role="status">
+									{ getScreenNote( reloadOffer ) }
+								</span>
+							) }
 						</span>
 					</li>
 				) ) }
 			</ul>
-			{ surfaceId && <StaleScreenReload surfaceId={ surfaceId } /> }
 		</div>
 	);
 }
