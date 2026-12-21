@@ -189,7 +189,7 @@ export function getWooTicketPlan( {
 	flags: HumanRoutingFlags;
 	chat: { odieId?: number | null; messages: Message[] };
 	hasMerchantData: boolean;
-	/** Set when the request would have started a chat. */
+	/** Set when the request would have started a chat, or is an emergency while chat is off. */
 	chatFallback?: WooChatFallback | null;
 } ): WooTicketPlan {
 	const helpCategory = getWooTicketHelpCategory( question );

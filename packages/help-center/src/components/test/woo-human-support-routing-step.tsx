@@ -301,7 +301,7 @@ describe( 'WooHumanSupportRoutingStep', () => {
 		}
 	);
 
-	/** The tag counts the chats a closure turned into tickets, so tickets anyway stay untagged. */
+	/** The tag counts the chats a closure turned into tickets, so non-emergency tickets stay untagged. */
 	it( "doesn't tag a request that would have been a ticket anyway while chat is off", async () => {
 		mockHandoff = loaded( merchant( { isChatOff: true } ) );
 		renderStep();
@@ -316,7 +316,6 @@ describe( 'WooHumanSupportRoutingStep', () => {
 		] );
 	} );
 
-	/** HEs look for emergencies among the closure's tickets, so a ticket anyway gets the tag too. */
 	it.each( [
 		[ 'chat is off', { isChatOff: true }, true, [ 'woo_chat_off' ] ],
 		[ 'chat is on', {}, true, [] ],

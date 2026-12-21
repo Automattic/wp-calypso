@@ -195,10 +195,10 @@ export function WooHumanSupportRoutingStep( {
 		// can't start, for example with third-party cookies blocked.
 		if ( route === 'ticket' || route === 'vendor-ticket' || chatFallback || ! isChatLoaded ) {
 			const isTicketRoute = route === 'ticket' || route === 'vendor-ticket';
-			// A ticket anyway gets the closure's tag only for an emergency, so HEs find it among the closure's tickets.
-			let ticketChatFallback = isTicketRoute ? null : chatFallback;
-			if ( isTicketRoute && isChatOff && request.flags.isEmergency ) {
-				ticketChatFallback = 'chat-off';
+			let ticketChatFallback = chatFallback;
+			if ( isTicketRoute ) {
+				// Emergencies are tagged too, so HEs find them among the closure's tickets.
+				ticketChatFallback = isChatOff && request.flags.isEmergency ? 'chat-off' : null;
 			}
 			const plan = getWooTicketPlan( {
 				question: answers.question,
