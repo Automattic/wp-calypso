@@ -2133,7 +2133,6 @@ __metadata:
     i18n-calypso: "workspace:^"
     postcss: "npm:^8.5.35"
     postcss-custom-properties: "npm:^12.1.11"
-    prop-types: "npm:^15.8.1"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-redux: "npm:^9.3.1"
