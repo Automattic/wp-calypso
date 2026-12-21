@@ -42,6 +42,7 @@ function initialize() {
 		STEPS.EDUCATION_STUDENT_VALIDATION,
 		STEPS.NEW_OR_EXISTING_SITE,
 		STEPS.EDUCATION_SITE_PICKER,
+		STEPS.EDUCATION_EXTEND_PLAN,
 		STEPS.DOMAIN_SEARCH,
 		STEPS.USE_MY_DOMAIN,
 		STEPS.SITE_CREATION_STEP,
@@ -107,6 +108,10 @@ const education: FlowV2< typeof initialize > = {
 						return navigate( STEPS.EDUCATION_SITE_PICKER.slug );
 					}
 
+					if ( providedDependencies.newExistingSiteChoice === 'extend-plan' ) {
+						return navigate( STEPS.EDUCATION_EXTEND_PLAN.slug );
+					}
+
 					return navigate( STEPS.DOMAIN_SEARCH.slug );
 				}
 
@@ -128,6 +133,12 @@ const education: FlowV2< typeof initialize > = {
 							checkoutBackUrl: pathToUrl( checkoutBackUrl ),
 							coupon: coupon ?? undefined,
 						} )
+					);
+				}
+
+				case STEPS.EDUCATION_EXTEND_PLAN.slug: {
+					return browserLocation.assign(
+						addQueryArgs( `/home/${ providedDependencies.siteSlug }`, { ref: flowName } )
 					);
 				}
 
@@ -245,6 +256,7 @@ const education: FlowV2< typeof initialize > = {
 		// Other steps keep the default Back, shown only when there is a previous step.
 		const backDestinations: Partial< Record< string, string > > = {
 			[ STEPS.EDUCATION_SITE_PICKER.slug ]: STEPS.NEW_OR_EXISTING_SITE.slug,
+			[ STEPS.EDUCATION_EXTEND_PLAN.slug ]: STEPS.NEW_OR_EXISTING_SITE.slug,
 			[ STEPS.NEW_OR_EXISTING_SITE.slug ]: STEPS.EDUCATION_STUDENT_VALIDATION.slug,
 		};
 		const backDestination = currentStepSlug ? backDestinations[ currentStepSlug ] : undefined;
@@ -283,6 +295,7 @@ const education: FlowV2< typeof initialize > = {
 			const stepsRequiringValidation: string[] = [
 				STEPS.NEW_OR_EXISTING_SITE.slug,
 				STEPS.EDUCATION_SITE_PICKER.slug,
+				STEPS.EDUCATION_EXTEND_PLAN.slug,
 				STEPS.DOMAIN_SEARCH.slug,
 				STEPS.USE_MY_DOMAIN.slug,
 				STEPS.SITE_CREATION_STEP.slug,
