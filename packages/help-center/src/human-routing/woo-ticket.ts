@@ -44,7 +44,8 @@ const WOO_UNKNOWN_CHARGE_TAG = 'woo_unknown_charge';
 const WOO_UNKNOWN_CHARGE_TOPIC = 'I need help with an unrecognized charge.';
 /**
  * Why a request that would have started a chat gets a ticket. The tag lets HEs find, and answer first,
- * the tickets that were chats, and keeps planned closures apart from times nobody was online.
+ * the tickets that were chats, and keeps planned closures apart from times nobody was online. While
+ * chat is off, an emergency that would have been a ticket anyway gets `woo_chat_off` too.
  */
 const WOO_CHAT_FALLBACK_TAGS = {
 	'chat-off': 'woo_chat_off',
