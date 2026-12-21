@@ -6,27 +6,10 @@ import { DomainSubtype } from '@automattic/api-core';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
-import { vi } from 'vitest';
 import SiteSettingsSiteVisibilityScreen from '..';
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../../../app/context';
 import { render } from '../../../../../../../test-utils';
-import { isDashboardBackport } from '../../../../../../../utils/is-dashboard-backport';
 import type { Site, SiteSettings } from '@automattic/api-core';
-
-vi.mock( '../../../../../../../utils/is-dashboard-backport', async () => {
-	const actual = await vi.importActual<
-		typeof import( '../../../../../../../utils/is-dashboard-backport' )
-	>( '../../../../../../../utils/is-dashboard-backport' );
-	return { isDashboardBackport: vi.fn( actual.isDashboardBackport ) };
-} );
-
-const { isDashboardBackport: actualIsDashboardBackport } = await vi.importActual<
-	typeof import( '../../../../../../../utils/is-dashboard-backport' )
->( '../../../../../../../utils/is-dashboard-backport' );
-
-afterEach( () => {
-	vi.mocked( isDashboardBackport ).mockImplementation( actualIsDashboardBackport );
-} );
 
 const site = {
 	ID: 1,
@@ -35,12 +18,9 @@ const site = {
 } as Site;
 
 async function expectWpcomstagingWarning() {
-	await waitFor(
-		() => {
-			expect( screen.getByText( /This domain is intended for temporary use/ ) ).toBeInTheDocument();
-		},
-		{ timeout: 3000 }
-	);
+	await waitFor( () => {
+		expect( screen.getByText( /This domain is intended for temporary use/ ) ).toBeInTheDocument();
+	} );
 }
 
 function mockSite(
@@ -452,7 +432,12 @@ describe( '<SiteSettingsSiteVisibilityScreen>', () => {
 				wpcom_data_sharing_opt_out: false,
 			} );
 
-			render( <SiteSettingsSiteVisibilityScreen siteSlug="site.wpcomstaging.com" /> );
+			render( <SiteSettingsSiteVisibilityScreen siteSlug="site.wpcomstaging.com" />, {
+				config: {
+					...APP_CONTEXT_DEFAULT_CONFIG,
+					supports: { ...APP_CONTEXT_DEFAULT_CONFIG.supports, domains: true },
+				},
+			} );
 
 			await waitFor( () => {
 				expect( screen.getByRole( 'radio', { name: 'Public' } ) ).toBeChecked();
@@ -462,14 +447,10 @@ describe( '<SiteSettingsSiteVisibilityScreen>', () => {
 				name: 'Manage domains',
 			} );
 
-			expect( domainButton ).toHaveAttribute(
-				'href',
-				expect.stringMatching( /^\/domains\/manage\/[^/]+\.wpcomstaging\.com/ )
-			);
+			expect( domainButton ).toHaveAttribute( 'href', '/sites/site.wpcomstaging.com/domains' );
 		} );
 
 		test( 'wpcomstaging warning links "Manage domains" to the WordPress.com dashboard when the app has no domains route', async () => {
-			vi.mocked( isDashboardBackport ).mockReturnValue( false );
 			mockSite( { ...site, slug: 'site.wpcomstaging.com' } as Site, {
 				domains: [ 'site.wpcomstaging.com', 'example.com' ],
 				primary_domain: 'site.wpcomstaging.com',
@@ -524,14 +505,11 @@ describe( '<SiteSettingsSiteVisibilityScreen>', () => {
 			await waitFor( () => {
 				expect( screen.getByRole( 'radio', { name: 'Public' } ) ).toBeChecked();
 			} );
-			await waitFor(
-				() => {
-					expect(
-						screen.getByText( /Staging sites are intended for testing purposes/ )
-					).toBeInTheDocument();
-				},
-				{ timeout: 3000 }
-			);
+			await waitFor( () => {
+				expect(
+					screen.getByText( /Staging sites are intended for testing purposes/ )
+				).toBeInTheDocument();
+			} );
 
 			const domainButton = screen.queryByRole( 'link', {
 				name: /domain/,

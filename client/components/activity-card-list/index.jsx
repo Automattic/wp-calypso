@@ -6,7 +6,6 @@ import {
 import { withMobileBreakpoint } from '@automattic/viewport-react';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component, createRef } from 'react';
 import { connect } from 'react-redux';
 import ActivityCard from 'calypso/components/activity-card';
@@ -35,16 +34,6 @@ import VisibleDaysLimitUpsell from './visible-days-limit-upsell';
 import './style.scss';
 
 class ActivityCardList extends Component {
-	static propTypes = {
-		logs: PropTypes.array,
-		pageSize: PropTypes.number.isRequired,
-		showDateSeparators: PropTypes.bool,
-		showFilter: PropTypes.bool,
-		showPagination: PropTypes.bool,
-		availableActions: PropTypes.array,
-		onClickClone: PropTypes.func,
-	};
-
 	static defaultProps = {
 		showDateSeparators: true,
 		showFilter: true,

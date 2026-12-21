@@ -2,7 +2,6 @@ import { browserLocation } from '@automattic/calypso-url';
 import { Card } from '@automattic/components';
 import { Button, Spinner } from '@wordpress/components';
 import { useTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { useEffect, useRef, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { exchangeSocialAuthCode } from 'calypso/components/social-buttons/exchange-social-auth-code';
@@ -134,10 +133,3 @@ function leave( redirectTo ) {
 	clearStoredClaudeConnectorRedirect();
 	browserLocation.assign( keepRedirectInBrowser( redirectTo || '/home' ) );
 }
-
-ClaudeConnectReturn.propTypes = {
-	code: PropTypes.string,
-	state: PropTypes.string,
-	redirectTo: PropTypes.string,
-	startUrl: PropTypes.string.isRequired,
-};

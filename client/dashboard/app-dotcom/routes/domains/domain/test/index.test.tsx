@@ -96,4 +96,18 @@ describe( '<DomainOverviewScreen>', () => {
 
 		expect( await screen.findByText( 'SSL disabled' ) ).toBeVisible();
 	} );
+
+	test( 'shows the domain suspension notice above the payment method notice', async () => {
+		renderOverview(
+			{ is_pending_icann_verification: true, is_icann_verification_suspended: true },
+			{ is_auto_renew_enabled: true, expiry_status: 'expiring' }
+		);
+
+		const suspended = await screen.findByText( 'Domain name suspended' );
+		const paymentMethod = await screen.findByText( 'Add a payment method' );
+
+		expect(
+			suspended.compareDocumentPosition( paymentMethod ) & Node.DOCUMENT_POSITION_FOLLOWING
+		).toBeTruthy();
+	} );
 } );

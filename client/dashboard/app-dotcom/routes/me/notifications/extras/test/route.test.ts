@@ -4,16 +4,11 @@
 
 import { screen } from '@testing-library/react';
 import nock from 'nock';
-import {
-	mockPreferences,
-	mockUserSettings,
-	renderRoute,
-} from '../../../../../../test-utils/render-route';
+import { mockUserSettings, renderRoute } from '../../../../../../test-utils/render-route';
 import '..';
 
 describe( '/me/notifications/extras', () => {
 	beforeEach( () => {
-		mockPreferences();
 		mockUserSettings();
 		nock( 'https://public-api.wordpress.com' )
 			.get( '/rest/v1.1/me/notifications/settings' )

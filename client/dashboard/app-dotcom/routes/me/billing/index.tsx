@@ -16,9 +16,8 @@ import { billingTaxDetailsRoute } from './tax-details/route';
 
 export default function BillingScreen() {
 	const { supports } = useAppContext();
-	const supportsBilling = supports.me && supports.me.billing;
 
-	if ( ! supportsBilling ) {
+	if ( ! supports.me ) {
 		return null;
 	}
 
@@ -41,14 +40,12 @@ export default function BillingScreen() {
 					decoration={ <Icon icon={ receipt } /> }
 					to={ billingPurchasesRoute.to }
 				/>
-				{ supportsBilling.monetizeSubscriptions ? (
-					<RouterLinkSummaryButton
-						title={ getMonetizeSubscriptionsPageTitle() }
-						description={ __( 'Manage memberships and donations from other WordPress.com sites.' ) }
-						decoration={ <Icon icon={ currencyDollar } /> }
-						to={ billingMonetizeSubscriptionsRoute.to }
-					/>
-				) : null }
+				<RouterLinkSummaryButton
+					title={ getMonetizeSubscriptionsPageTitle() }
+					description={ __( 'Manage memberships and donations from other WordPress.com sites.' ) }
+					decoration={ <Icon icon={ currencyDollar } /> }
+					to={ billingMonetizeSubscriptionsRoute.to }
+				/>
 				<RouterLinkSummaryButton
 					title={ __( 'Billing history' ) }
 					description={ __( 'View email receipts for past purchases.' ) }

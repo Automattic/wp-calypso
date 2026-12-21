@@ -9,23 +9,29 @@ import { dispatch } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
 import nock from 'nock';
 import {
-	mockPreferences,
 	mockSite,
 	mockSiteSettings,
+	mockTeams,
 	renderRoute,
 	testSite,
 } from '../../../../../../../test-utils/render-route';
 import '..';
-import '../../frontend';
 import '../../layout';
 import '../../../layout';
+import '../../frontend';
 import type { Site } from '@automattic/api-core';
 
 describe( '/sites/$siteSlug/performance/backend', () => {
 	beforeEach( () => {
 		dispatch( noticesStore ).removeAllNotices( 'snackbar' );
 		config.enable( 'performance/apm' );
-		mockPreferences();
+		mockSite( {
+			...testSite,
+			plan: {
+				product_slug: 'business-bundle',
+				features: { active: [ HostingFeatures.PERFORMANCE ] },
+			},
+		} as unknown as Site );
 		mockSiteSettings();
 	} );
 
@@ -33,34 +39,12 @@ describe( '/sites/$siteSlug/performance/backend', () => {
 		config.disable( 'performance/apm' );
 	} );
 
-	function mockSiteWithPlan( productSlug: string ) {
-		mockSite( {
-			...testSite,
-			plan: {
-				product_slug: productSlug,
-				features: { active: [ HostingFeatures.PERFORMANCE ] },
-			},
-		} as unknown as Site );
-	}
-
-	function mockTeams() {
-		return nock( 'https://public-api.wordpress.com' )
-			.persist()
-			.get( '/rest/v1.2/read/teams' )
-			.query( true );
-	}
-
-	function mockApmAggregate() {
-		return nock( 'https://public-api.wordpress.com' )
+	test( 'renders', async () => {
+		mockTeams( [ { slug: 'a8c' } ] );
+		nock( 'https://public-api.wordpress.com' )
 			.get( `/wpcom/v2/sites/${ testSite.ID }/hosting/apm/aggregate` )
 			.query( true )
 			.reply( 200, { aggregates: [] } );
-	}
-
-	test( 'renders', async () => {
-		mockTeams().reply( 200, { teams: [ { slug: 'a8c' } ] } );
-		mockApmAggregate();
-		mockSiteWithPlan( 'business-bundle' );
 
 		const { router } = renderRoute( `/sites/${ testSite.slug }/performance/backend` );
 
@@ -74,8 +58,11 @@ describe( '/sites/$siteSlug/performance/backend', () => {
 		[ 'isn’t an Automattician', 200, { teams: [] } ],
 		[ 'has teams that can’t be read', 403, { error: 'unauthorized', message: 'No access.' } ],
 	] )( 'redirects to /performance/frontend when the user %s', async ( _, status, reply ) => {
-		mockTeams().reply( status, reply );
-		mockSiteWithPlan( 'business-bundle' );
+		nock( 'https://public-api.wordpress.com' )
+			.persist()
+			.get( '/rest/v1.2/read/teams' )
+			.query( true )
+			.reply( status, reply );
 		nock( 'https://public-api.wordpress.com' )
 			.get( `/wpcom/v2/sites/${ testSite.ID }/site-profiler/pages` )
 			.query( true )

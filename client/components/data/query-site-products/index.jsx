@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { useEffect } from 'react';
 import { useDispatch } from 'react-redux';
 import { fetchSiteProducts } from 'calypso/state/sites/products/actions';
@@ -19,5 +18,3 @@ export default function QuerySiteProducts( { siteId } ) {
 
 	return null;
 }
-
-QuerySiteProducts.propTypes = { siteId: PropTypes.number };

@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { useEffect } from 'react';
 import { useDispatch } from 'react-redux';
 import { requestSiteSettings } from 'calypso/state/site-settings/actions';
@@ -19,9 +18,5 @@ function QuerySiteSettings( { siteId } ) {
 
 	return null;
 }
-
-QuerySiteSettings.propTypes = {
-	siteId: PropTypes.number.isRequired,
-};
 
 export default QuerySiteSettings;

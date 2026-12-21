@@ -1,6 +1,5 @@
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { compose } from 'redux';
@@ -16,40 +15,7 @@ import { buildChartData, getQueryDate } from './utility';
 
 import './style.scss';
 
-const ChartTabShape = PropTypes.shape( {
-	attr: PropTypes.string,
-	gridicon: PropTypes.string,
-	legendOptions: PropTypes.arrayOf( PropTypes.string ),
-} );
-
 class StatModuleChartTabs extends Component {
-	static propTypes = {
-		activeLegend: PropTypes.arrayOf( PropTypes.string ),
-		activeTab: ChartTabShape,
-		availableLegend: PropTypes.arrayOf( PropTypes.string ),
-		charts: PropTypes.arrayOf( ChartTabShape ),
-		counts: PropTypes.arrayOf(
-			PropTypes.shape( {
-				comments: PropTypes.number,
-				labelDay: PropTypes.string,
-				likes: PropTypes.number,
-				period: PropTypes.string,
-				posts: PropTypes.number,
-				visitors: PropTypes.number,
-				views: PropTypes.number,
-			} )
-		),
-		isActiveTabLoading: PropTypes.bool,
-		onChangeLegend: PropTypes.func.isRequired,
-		barClick: PropTypes.func,
-		chartData: PropTypes.array,
-		chartTab: PropTypes.string,
-		switchTab: PropTypes.func,
-		queryDate: PropTypes.string,
-		recordGoogleEvent: PropTypes.func,
-		sliceFromBeginning: PropTypes.bool,
-	};
-
 	onLegendClick = ( chartItem ) => {
 		const activeLegend = this.props.activeLegend.slice();
 		const chartIndex = activeLegend.indexOf( chartItem );

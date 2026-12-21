@@ -1,7 +1,6 @@
 import { Button, Gridicon } from '@automattic/components';
 import { localizeUrl } from '@automattic/i18n-utils';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { isOutsideCalypso } from 'calypso/lib/url';
 
 const PurchaseButton = ( {
@@ -27,17 +26,6 @@ const PurchaseButton = ( {
 			{ text } { isOutsideCalypso( href ) && <Gridicon icon="external" /> }
 		</Button>
 	);
-};
-
-PurchaseButton.propTypes = {
-	className: PropTypes.string,
-	href: PropTypes.string,
-	disabled: PropTypes.bool,
-	onClick: PropTypes.func,
-	target: PropTypes.string,
-	rel: PropTypes.string,
-	text: PropTypes.string,
-	primary: PropTypes.bool,
 };
 
 export default PurchaseButton;

@@ -10,7 +10,7 @@ import LayoutTop from 'calypso/a8c-for-agencies/components/layout/layout-with-pa
 import PaymentRiskNoticeBanner from 'calypso/a8c-for-agencies/components/payment-risk-notice-banner';
 import PressableUsageLimitNotice from 'calypso/a8c-for-agencies/components/pressable-usage-limit-notice';
 import MobileSidebarNavigation from 'calypso/a8c-for-agencies/components/sidebar/mobile-sidebar-navigation';
-import { AgencyOverviewHeaderInfo } from 'calypso/dashboard/agency/overview/overview-header';
+import { AgencyOverviewHeaderInfo } from 'calypso/dashboard/agency/overview/components/overview-header';
 import LayoutBody from 'calypso/layout/hosting-dashboard/body';
 import LayoutHeader, {
 	LayoutHeaderActions as Actions,

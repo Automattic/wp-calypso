@@ -11,7 +11,6 @@ import { Button as WPButton } from '@wordpress/components';
 import isShallowEqual from '@wordpress/is-shallow-equal';
 import { localize } from 'i18n-calypso';
 import photon from 'photon';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import ThemeTierBadge from 'calypso/components/theme-tier/theme-tier-badge';
@@ -33,68 +32,6 @@ import './style.scss';
 const noop = () => {};
 
 export class Theme extends Component {
-	static propTypes = {
-		theme: PropTypes.shape( {
-			// Theme ID (theme-slug)
-			id: PropTypes.string.isRequired,
-			// Theme name
-			name: PropTypes.string.isRequired,
-			// Theme screenshot URL
-			screenshot: PropTypes.string,
-			author: PropTypes.string,
-			author_uri: PropTypes.string,
-			demo_uri: PropTypes.string,
-			stylesheet: PropTypes.string,
-			taxonomies: PropTypes.object,
-			update: PropTypes.object,
-			soft_launched: PropTypes.bool,
-			isCustomGeneratedTheme: PropTypes.bool,
-			retired: PropTypes.bool,
-		} ),
-		// If true, highlight this theme as active
-		active: PropTypes.bool,
-		// If true, highlight this theme in a loading state
-		loading: PropTypes.bool,
-		// If true, render a placeholder
-		isPlaceholder: PropTypes.bool,
-		// URL the screenshot link points to
-		screenshotClickUrl: PropTypes.string,
-		// Called when theme screenshot is clicked
-		onScreenshotClick: PropTypes.func,
-		// Called when the more button is clicked
-		onMoreButtonClick: PropTypes.func,
-		// Called when a more button item is clicked
-		onMoreButtonItemClick: PropTypes.func,
-		buttonContents: PropTypes.objectOf(
-			PropTypes.shape( {
-				label: PropTypes.string,
-				header: PropTypes.string,
-				action: PropTypes.func,
-				getUrl: PropTypes.func,
-			} )
-		),
-		// Index of theme in results list
-		index: PropTypes.number,
-		// Label to show on screenshot hover.
-		actionLabel: PropTypes.string,
-		// Translate function,
-		translate: PropTypes.func,
-		// Themes bookmark items.
-		setThemesBookmark: PropTypes.func,
-		bookmarkRef: PropTypes.oneOfType( [
-			PropTypes.func,
-			PropTypes.shape( { current: PropTypes.any } ),
-		] ),
-		siteId: PropTypes.number,
-		isUpdating: PropTypes.bool,
-		isUpdated: PropTypes.bool,
-		errorOnUpdate: PropTypes.bool,
-		softLaunched: PropTypes.bool,
-		selectedStyleVariation: PropTypes.object,
-		shouldLimitGlobalStyles: PropTypes.bool,
-		isThemeShowcaseModern: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		isPlaceholder: false,
 		buttonContents: {},

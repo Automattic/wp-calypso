@@ -1,6 +1,6 @@
 {
 	"name": "WordPressDesktop",
-	"version": "8.2.7",
+	"version": "8.2.8",
 	"repository": {
 		"type": "git",
 		"url": "https://github.com/Automattic/wp-calypso/",
@@ -39,17 +39,17 @@
 		"cross-env": "^7.0.3",
 		"electron": "42.11.18",
 		"electron-builder": "26.18.0",
-		"js-yaml": "5.4.1",
-		"playwright": "1.57.0",
+		"js-yaml": "5.6.0",
+		"playwright": "1.66.0",
 		"semver": "^7.8.6",
-		"vite": "^8.3.8",
+		"vite": "^8.4.4",
 		"vitest": "^5.1.2",
 		"webpack": "^5.113.0",
 		"webpack-cli": "^7.3.3",
-		"winston": "^3.3.3"
+		"winston": "^3.19.0"
 	},
 	"dependencies": {
 		"electron-updater": "6.8.11",
-		"ws": "^8.23.1"
+		"ws": "^8.23.3"
 	}
 }

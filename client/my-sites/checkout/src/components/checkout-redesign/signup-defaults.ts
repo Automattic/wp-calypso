@@ -3,13 +3,9 @@ import type { NewSiteParams } from '../../types/payment-processors';
 import type { MinimalRequestCartProduct } from '@automattic/shopping-cart';
 
 // The server uses the last product to decide whether to create a site.
-export function getSignupDomain(
-	product: MinimalRequestCartProduct,
-	planMonths?: number | string | null
-): MinimalRequestCartProduct {
+export function getSignupDomain( product: MinimalRequestCartProduct ): MinimalRequestCartProduct {
 	return {
 		...product,
-		volume: Number( planMonths ) === 36 ? 3 : 2,
 		extra: {
 			...product.extra,
 			sitelessCheckoutType: 'unified',

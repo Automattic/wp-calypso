@@ -1,4 +1,4 @@
-import { localizeUrl } from '@automattic/i18n-utils';
+import { localizeUrl, useHasEnTranslation } from '@automattic/i18n-utils';
 import { UPDATE_NAMESERVERS } from '@automattic/urls';
 import { RadioControl, CheckboxControl } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
@@ -9,27 +9,91 @@ import { useAnalytics } from '../../../../app/analytics';
 import type { CancelPurchaseState } from '../../types';
 import type { Purchase } from '@automattic/api-core';
 
+// Only says the domain is kept. Losing the plan still moves the site off a
+// custom primary domain, which the feature list's loss description explains.
+function getKeptDomainMessage(
+	includedDomainPurchase: Purchase,
+	hasEnTranslation: ( text: string ) => boolean
+): string {
+	const domain = includedDomainPurchase.meta ?? '';
+	if ( 'domain_map' === includedDomainPurchase.product_slug ) {
+		if (
+			hasEnTranslation(
+				'This plan includes the custom domain mapping for %(mappedDomain)s. The domain will not be removed along with the plan.'
+			)
+		) {
+			return sprintf(
+				/* translators: %(mappedDomain)s is a domain name */
+				__(
+					'This plan includes the custom domain mapping for %(mappedDomain)s. The domain will not be removed along with the plan.'
+				),
+				{ mappedDomain: domain }
+			);
+		}
+		return sprintf(
+			/* translators: %(mappedDomain)s is a domain name */
+			__(
+				'This plan includes the custom domain mapping for %(mappedDomain)s. The domain will not be removed along with the plan, to avoid any interruptions for your visitors.'
+			),
+			{ mappedDomain: domain }
+		);
+	}
+	if ( 'domain_transfer' === includedDomainPurchase.product_slug ) {
+		if (
+			hasEnTranslation(
+				'This plan includes a domain transfer, %(domain)s. The domain will not be removed along with the plan.'
+			)
+		) {
+			return sprintf(
+				/* translators: %(domain)s is the domain name */
+				__(
+					'This plan includes a domain transfer, %(domain)s. The domain will not be removed along with the plan.'
+				),
+				{ domain }
+			);
+		}
+		return sprintf(
+			/* translators: %(domain)s is the domain name */
+			__(
+				'This plan includes a domain transfer, %(domain)s. The domain will not be removed along with the plan, to avoid any interruptions for your visitors.'
+			),
+			{ domain }
+		);
+	}
+	if (
+		hasEnTranslation(
+			'This plan includes the custom domain, %(domain)s. The domain will not be removed along with the plan.'
+		)
+	) {
+		return sprintf(
+			/* translators: %(domain)s is the domain name */
+			__(
+				'This plan includes the custom domain, %(domain)s. The domain will not be removed along with the plan.'
+			),
+			{ domain }
+		);
+	}
+	return sprintf(
+		/* translators: %(domain)s is the domain name */
+		__(
+			'This plan includes the custom domain, %(domain)s. The domain will not be removed along with the plan, to avoid any interruptions for your visitors.'
+		),
+		{ domain }
+	);
+}
+
 const NonRefundableDomainMappingMessage = ( {
 	includedDomainPurchase,
 }: {
 	includedDomainPurchase: Purchase;
 } ) => {
+	const hasEnTranslation = useHasEnTranslation();
 	if ( ! includedDomainPurchase.meta ) {
 		return null;
 	}
 	return (
 		<div>
-			<p>
-				{ sprintf(
-					/* translators: %(mappedDomain)s is a domain name */
-					__(
-						'This plan includes the custom domain mapping for %(mappedDomain)s. The domain will not be removed along with the plan, to avoid any interruptions for your visitors.'
-					),
-					{
-						mappedDomain: includedDomainPurchase.meta,
-					}
-				) }
-			</p>
+			<p>{ getKeptDomainMessage( includedDomainPurchase, hasEnTranslation ) }</p>
 		</div>
 	);
 };
@@ -91,32 +155,13 @@ const CancelPlanWithoutCancellingDomainMessage = ( {
 	planPurchase: Purchase;
 	includedDomainPurchase: Purchase;
 } ) => {
+	const hasEnTranslation = useHasEnTranslation();
 	if ( ! includedDomainPurchase.meta ) {
 		return null;
 	}
 	return (
 		<div>
-			<p>
-				{ 'domain_transfer' === includedDomainPurchase.product_slug
-					? sprintf(
-							/* translators: %(domain)s is the domain name */
-							__(
-								'This plan includes a domain transfer, %(domain)s. The domain will not be removed along with the plan, to avoid any interruptions for your visitors.'
-							),
-							{
-								domain: includedDomainPurchase.meta,
-							}
-						)
-					: sprintf(
-							/* translators: %(domain)s is the domain name */
-							__(
-								'This plan includes the custom domain, %(domain)s. The domain will not be removed along with the plan, to avoid any interruptions for your visitors.'
-							),
-							{
-								domain: includedDomainPurchase.meta,
-							}
-						) }
-			</p>
+			<p>{ getKeptDomainMessage( includedDomainPurchase, hasEnTranslation ) }</p>
 			{ planPurchase.is_refundable && (
 				<p>
 					{ sprintf(

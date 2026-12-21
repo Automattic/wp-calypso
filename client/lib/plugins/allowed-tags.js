@@ -9,6 +9,7 @@ export const allowedTags = {
 	},
 	b: {},
 	blockquote: {},
+	br: {},
 	code: {},
 	div: {
 		class: true,
@@ -27,7 +28,10 @@ export const allowedTags = {
 	},
 	li: {},
 	ol: {},
-	p: {},
+	p: {
+		class: true,
+	},
+	pre: {},
 	span: {},
 	strong: {},
 	ul: {},

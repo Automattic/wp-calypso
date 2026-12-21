@@ -1,5 +1,4 @@
 import debugFactory from 'debug';
-import PropTypes from 'prop-types';
 import { useEffect } from 'react';
 import { connect, useDispatch } from 'react-redux';
 import AsyncLoad from 'calypso/components/async-load';
@@ -169,14 +168,6 @@ export function JITM( props ) {
 		</>
 	);
 }
-
-JITM.propTypes = {
-	template: PropTypes.string,
-	messagePath: PropTypes.string.isRequired,
-	searchQuery: PropTypes.string,
-	jitmPlaceholder: PropTypes.node,
-	isFetching: PropTypes.bool,
-};
 
 const mapStateToProps = ( state, { messagePath } ) => {
 	const currentSite = getSelectedSite( state );

@@ -9,7 +9,7 @@ import React from 'react';
 import ReactMarkdown from 'react-markdown';
 import { mergeMarkdownComponents, processMarkdownExtensions } from '../markdown-extensions';
 import type { MarkdownExtensions } from '../markdown-extensions/types';
-import type { Components } from 'react-markdown';
+import type { Components, UrlTransform } from 'react-markdown';
 import type { PluggableList } from 'unified';
 
 // Re-export types for consumers
@@ -50,6 +50,12 @@ interface CreateMessageRendererOptions {
 	components?: Components;
 	extensions?: MarkdownExtensions;
 	remarkPlugins?: PluggableList;
+	rehypePlugins?: PluggableList;
+	/**
+	 * Replaces react-markdown's URL filter, which drops unsafe protocols such as `javascript:`. The
+	 * replacement must drop them too.
+	 */
+	urlTransform?: UrlTransform;
 	enableStreaming?: boolean;
 }
 
@@ -61,7 +67,14 @@ interface CreateMessageRendererOptions {
 export function createMessageRenderer(
 	options: CreateMessageRendererOptions = {}
 ): React.ComponentType< { children: string } > {
-	const { components = {}, extensions = {}, remarkPlugins = [], enableStreaming = false } = options;
+	const {
+		components = {},
+		extensions = {},
+		remarkPlugins = [],
+		rehypePlugins,
+		urlTransform,
+		enableStreaming = false,
+	} = options;
 
 	// Process extensions once when creating the renderer
 	const processed = processMarkdownExtensions( extensions );
@@ -97,7 +110,12 @@ export function createMessageRenderer(
 		}, [ children ] );
 
 		return (
-			<ReactMarkdown components={ finalComponents } remarkPlugins={ finalPlugins }>
+			<ReactMarkdown
+				components={ finalComponents }
+				remarkPlugins={ finalPlugins }
+				rehypePlugins={ rehypePlugins }
+				urlTransform={ urlTransform }
+			>
 				{ processedText }
 			</ReactMarkdown>
 		);

@@ -1,4 +1,4 @@
-import { __experimentalVStack as VStack } from '@wordpress/components';
+import { Stack } from '@wordpress/ui';
 import PurchaseFeatureItems from '../../../../billing/purchase/components/purchase-feature-items';
 import { Card, CardBody } from '../../../../components/card';
 import { isDotcomPlan } from '../../../../utils/purchase';
@@ -27,7 +27,7 @@ export function WPComResourceMeters( {
 	return (
 		<Card>
 			<CardBody>
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					{ hasFeatures && <PurchaseFeatureItems features={ features } /> }
 					{ hasFeatures && showStorage && <hr className="purchase-settings__divider" /> }
 					{ showStorage && site && (
@@ -36,7 +36,7 @@ export function WPComResourceMeters( {
 							<SiteBandwidthStat site={ site } />
 						</>
 					) }
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

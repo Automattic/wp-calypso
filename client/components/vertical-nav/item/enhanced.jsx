@@ -1,6 +1,5 @@
 import { Gridicon, MaterialIcon } from '@automattic/components';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import VerticalNavItem from 'calypso/components/vertical-nav/item';
 
 import './style.scss';
@@ -58,18 +57,6 @@ const VerticalNavItemEnhanced = ( {
 			</>
 		</VerticalNavItem>
 	);
-};
-
-VerticalNavItemEnhanced.propTypes = {
-	className: PropTypes.string,
-	description: PropTypes.string.isRequired,
-	disabled: PropTypes.bool,
-	external: PropTypes.bool,
-	gridicon: PropTypes.string,
-	materialIcon: PropTypes.string,
-	onClick: PropTypes.func,
-	path: PropTypes.string,
-	text: PropTypes.string.isRequired,
 };
 
 export default VerticalNavItemEnhanced;

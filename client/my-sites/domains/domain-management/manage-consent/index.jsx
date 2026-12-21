@@ -1,7 +1,6 @@
 import page from '@automattic/calypso-router';
 import { Card, Button } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import Main from 'calypso/components/main';
@@ -15,12 +14,6 @@ import { domainManagementEdit } from 'calypso/my-sites/domains/paths';
 import getCurrentRoute from 'calypso/state/selectors/get-current-route';
 
 class ManageConsent extends Component {
-	static propTypes = {
-		domains: PropTypes.array.isRequired,
-		selectedDomainName: PropTypes.string.isRequired,
-		selectedSite: PropTypes.oneOfType( [ PropTypes.object, PropTypes.bool ] ).isRequired,
-	};
-
 	state = {
 		submitting: false,
 		error: null,

@@ -7,15 +7,19 @@ import { useDispatch } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
 import { addQueryArgs, getQueryArg } from '@wordpress/url';
-import { MouseEvent, useCallback, useEffect, useState } from 'react';
+import { MouseEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
+import { useAuth } from '../../../../app/auth';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
+import ConfirmModal from '../../../../components/confirm-modal';
+import { useChatGPTSettingsCallback } from '../../callback';
 import { OAUTH2_SERVICES, type OAuth2Service } from '../../oauth2-services';
 import type { SocialLoginButtonProps } from '../../types';
 import type { ConnectSocialUserArgs } from '@automattic/api-core';
 
 type OAuth2LoginProps = SocialLoginButtonProps & {
 	service: OAuth2Service;
+	blockDisconnect?: boolean;
 };
 
 // wp-login.php failures reject with the raw JSON response body as the error message.
@@ -38,6 +42,7 @@ export default function OAuth2Login( {
 	redirectUri,
 	handleDisconnect,
 	isLoading,
+	blockDisconnect,
 }: OAuth2LoginProps ) {
 	const { label, startUrl, startArgs, serverMessageErrorCodes } = OAUTH2_SERVICES[ service ];
 	const { recordTracksEvent } = useAnalytics();
@@ -58,11 +63,20 @@ export default function OAuth2Login( {
 		} )
 	);
 
-	const code = ( getQueryArg( window.location.search, 'code' ) || '' ) as string;
-	const state = ( getQueryArg( window.location.search, 'state' ) || '' ) as string;
-	const requestService = ( getQueryArg( window.location.search, 'service' ) || '' ) as string;
-	const error = ( getQueryArg( window.location.search, 'error' ) || '' ) as string;
+	const { user } = useAuth();
+	const callback = useChatGPTSettingsCallback( service === 'chatgpt' );
+	const code =
+		callback?.code ?? ( ( getQueryArg( window.location.search, 'code' ) || '' ) as string );
+	const state =
+		callback?.state ?? ( ( getQueryArg( window.location.search, 'state' ) || '' ) as string );
+	const requestService = callback
+		? 'chatgpt'
+		: ( ( getQueryArg( window.location.search, 'service' ) || '' ) as string );
+	const error =
+		callback?.error ?? ( ( getQueryArg( window.location.search, 'error' ) || '' ) as string );
 
+	const [ pendingGrant, setPendingGrant ] = useState< string >();
+	const handledCode = useRef< string >( isConnected ? code : undefined );
 	const [ showLoading, setShowLoading ] = useState< boolean >( false );
 
 	const handleError = useCallback( () => {
@@ -86,7 +100,15 @@ export default function OAuth2Login( {
 				},
 				{
 					onSuccess: ( response ) => {
-						const { access_token } = response?.body?.data as ConnectSocialUserArgs;
+						const { access_token } = ( response?.body?.data ?? {} ) as ConnectSocialUserArgs;
+						if ( service === 'chatgpt' ) {
+							if ( access_token ) {
+								setPendingGrant( access_token );
+							} else {
+								handleError();
+							}
+							return;
+						}
 						responseHandler( { access_token, service } );
 					},
 					onSettled: () => {
@@ -95,15 +117,34 @@ export default function OAuth2Login( {
 				}
 			);
 		},
-		[ responseHandler, service, postLoginRequest ]
+		[ responseHandler, service, postLoginRequest, handleError ]
 	);
 
 	useEffect( () => {
 		if ( code && requestService === service && ! isConnected ) {
+			if ( service === 'chatgpt' ) {
+				if ( error || handledCode.current === code ) {
+					return;
+				}
+				handledCode.current = code;
+				if ( ! state ) {
+					handleError();
+					return;
+				}
+			}
 			setShowLoading( true );
 			exchangeCodeForToken( code, state );
 		}
-	}, [ code, state, requestService, service, isConnected, exchangeCodeForToken ] );
+	}, [
+		code,
+		state,
+		requestService,
+		service,
+		isConnected,
+		exchangeCodeForToken,
+		error,
+		handleError,
+	] );
 
 	useEffect( () => {
 		if ( requestService === service && error ) {
@@ -131,14 +172,36 @@ export default function OAuth2Login( {
 	};
 
 	return (
-		<Button
-			onClick={ isConnected ? handleDisconnect : handleClick }
-			variant={ isConnected ? 'secondary' : 'primary' }
-			size="compact"
-			isBusy={ isLoading || showLoading }
-			disabled={ isLoading || showLoading }
-		>
-			{ isConnected ? __( 'Disconnect' ) : __( 'Connect' ) }
-		</Button>
+		<>
+			<Button
+				onClick={ isConnected ? handleDisconnect : handleClick }
+				variant={ isConnected ? 'secondary' : 'primary' }
+				{ ...( service === 'chatgpt' && ! isConnected && { 'data-oai-siwc-button': '' } ) }
+				size="compact"
+				isBusy={ isLoading || showLoading }
+				disabled={ isLoading || showLoading || blockDisconnect }
+			>
+				{ isConnected ? __( 'Disconnect' ) : __( 'Connect' ) }
+			</Button>
+			{ pendingGrant && ! isConnected && (
+				<ConfirmModal
+					isOpen
+					confirmButtonProps={ { label: __( 'Connect ChatGPT' ) } }
+					onCancel={ () => setPendingGrant( undefined ) }
+					onConfirm={ () => {
+						setPendingGrant( undefined );
+						responseHandler( { service, access_token: pendingGrant } );
+					} }
+				>
+					{ sprintf(
+						/* translators: %s is the current WordPress.com username. */
+						__(
+							'Use ChatGPT to log in to WordPress.com as %s? This won’t give ChatGPT access to your sites.'
+						),
+						user.username
+					) }
+				</ConfirmModal>
+			) }
+		</>
 	);
 }

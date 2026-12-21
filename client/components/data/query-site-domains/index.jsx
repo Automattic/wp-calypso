@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { useEffect } from 'react';
 import { useDispatch } from 'react-redux';
 import { fetchSiteDomains } from 'calypso/state/sites/domains/actions';
@@ -19,5 +18,3 @@ export default function QuerySiteDomains( { siteId } ) {
 
 	return null;
 }
-
-QuerySiteDomains.propTypes = { siteId: PropTypes.number.isRequired };

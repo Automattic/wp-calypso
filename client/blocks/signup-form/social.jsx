@@ -4,7 +4,6 @@ import { Card } from '@automattic/components';
 import { localizeUrl } from '@automattic/i18n-utils';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import SocialToS from 'calypso/blocks/authentication/social/social-tos.jsx';
@@ -13,35 +12,17 @@ import {
 	AppleLoginButton,
 	GithubSocialButton,
 	PayPalSocialButton,
+	ChatGPTSocialButton,
 	ClaudeSocialButton,
 	UsernameOrEmailButton,
 } from 'calypso/components/social-buttons';
-import { shouldShowSignInWithClaude } from 'calypso/dashboard/utils/sign-in-with-claude';
 import { saveEmailTrackingConsentForSocialLogin } from 'calypso/lib/signup/email-tracking-consent';
 import { isWpccFlow } from 'calypso/signup/is-flow';
 import { errorNotice } from 'calypso/state/notices/actions';
 import { getCurrentOAuth2Client } from 'calypso/state/oauth2-clients/ui/selectors';
-import getCurrentQueryArguments from 'calypso/state/selectors/get-current-query-arguments';
 import getCurrentRoute from 'calypso/state/selectors/get-current-route';
-import getInitialQueryArguments from 'calypso/state/selectors/get-initial-query-arguments';
 
 class SocialSignupForm extends Component {
-	static propTypes = {
-		compact: PropTypes.bool,
-		handleResponse: PropTypes.func.isRequired,
-		setCurrentStep: PropTypes.func,
-		translate: PropTypes.func.isRequired,
-		socialServiceResponse: PropTypes.object,
-		disableTosText: PropTypes.bool,
-		flowName: PropTypes.string,
-		redirectToAfterLoginUrl: PropTypes.string,
-		isSocialFirst: PropTypes.bool,
-		shouldShowEmailButton: PropTypes.bool,
-		allowedSocialServices: PropTypes.arrayOf( PropTypes.string ),
-		showEnvelopeIcon: PropTypes.bool,
-		hideClaude: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		compact: false,
 	};
@@ -102,7 +83,7 @@ class SocialSignupForm extends Component {
 			shouldShowEmailButton,
 			showEnvelopeIcon,
 			hideClaude,
-			showClaude,
+			hideChatGPT,
 		} = this.props;
 
 		return [
@@ -132,10 +113,22 @@ class SocialSignupForm extends Component {
 			},
 			{
 				service: 'claude',
-				enabled: showClaude && ! hideClaude,
+				enabled: config.isEnabled( 'sign-in-with-claude' ) && ! hideClaude,
 				button: (
 					<ClaudeSocialButton
 						key="social-signup-button-claude"
+						responseHandler={ this.handleSignup }
+						onClick={ this.trackSignupAndRememberRedirect }
+						socialServiceResponse={ socialServiceResponse }
+					/>
+				),
+			},
+			{
+				service: 'chatgpt',
+				enabled: config.isEnabled( 'sign-in-with-chatgpt' ) && ! hideChatGPT,
+				button: (
+					<ChatGPTSocialButton
+						key="social-signup-button-chatgpt"
 						responseHandler={ this.handleSignup }
 						onClick={ this.trackSignupAndRememberRedirect }
 						socialServiceResponse={ socialServiceResponse }
@@ -237,10 +230,6 @@ export default connect(
 	( state ) => ( {
 		currentRoute: getCurrentRoute( state ),
 		oauth2Client: getCurrentOAuth2Client( state ),
-		showClaude: shouldShowSignInWithClaude(
-			getCurrentQueryArguments( state ),
-			getInitialQueryArguments( state )
-		),
 	} ),
 	{ showErrorNotice: errorNotice }
 )( localize( SocialSignupForm ) );

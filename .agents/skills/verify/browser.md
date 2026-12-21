@@ -11,10 +11,13 @@ Use the first that can show what you need to check:
 3. **[Calypso Live](#calypso-live)**, when a PR is open or you were asked to open one, and `browse.cjs` reported that no dev server serves this checkout. Being asked to open a draft doesn't defer a check you can run now. Run the static checks and unit tests before opening the PR, and the browser check once the draft's preview is built, before marking it ready. Never open a PR, or ask for one, just to get a preview.
 4. **A new dev server**, e.g. when there is no PR, or the check needs a flag only the local config turns on. **Don't start one without asking**: it takes several GB of memory and can crash the user's machine. Ask whether they want to start it, have you start it, or skip the browser check. Only when [no one can answer](#running-unattended), start it yourself.
 
+**When nothing can reach WordPress.com**, e.g. in a sandbox with no network access, none of these can log in: check the Dashboard [offline](#offline) instead.
+
 ## Accounts
 
 - **E2E test accounts (default).** Shared accounts from the E2E secrets: the ones in the tables below, or `automatticForAgenciesUser` for [A4A](#automattic-for-agencies). Pick one with `--as <name>`.
 - **The user's own account** (`--as me`, or their Chrome). Only when the user asks for it, or for a check that changes anything (below). Never take PR screenshots with it.
+- **A made-up account** (`--offline`). Only when nothing can reach WordPress.com: see [Offline](#offline).
 
 > [!CAUTION]
 > **CRITICAL: the E2E test accounts are shared with CI and other developers. Use them for read-only checks only, even when the user asks. The only exception is the [A4A sign-in](#automattic-for-agencies) that `browse.cjs` does itself.** Don't save, publish, install, delete or buy anything, submit a form, or send a `POST`, `PUT` or `DELETE` request, in any browser or `--eval`. The exception is a write that [`stub.write()`](#stubbing-responses) answers: it never leaves the browser.
@@ -78,11 +81,30 @@ await stub.write( endpoint, ( body ) => {
 - **The report lists each `stubbed write` with its body**: that's the evidence of what the app would send.
 - **Report which checks used stubs** and what that leaves unverified, such as how the backend really responds.
 
+## Offline
+
+`--offline` checks the local WordPress.com Dashboard without any network access, e.g. in a sandbox that can reach only `localhost`. It signs in as a made-up user, answers API reads from `scripts/offline-fixtures.mts`, and aborts every other request that isn't to the dev server. Use it only when nothing can reach WordPress.com: everything it shows comes from fixtures and stubs, so it says nothing about how the backend responds.
+
+```bash
+yarn start-dashboard:vite
+node .agents/skills/verify/scripts/browse.cjs /sites/offlinesimple.wordpress.com --offline
+```
+
+- **Only the WordPress.com Dashboard** (`my.localhost`) works offline. If the check needs Classic, A4A or a hosted build, skip it and report it as not done, with the reason.
+- **Start the dev server with `yarn start-dashboard:vite`**: it needs no network, and uses less memory than `yarn start`.
+- **The made-up account** has a Simple site on the Free plan, `offlinesimple.wordpress.com`, and an Atomic one on Business, `offlineatomic.wpcomstaging.com`. Their capabilities and plan features are the ones the API reports for those plans. `{site}` and `--as` don't work offline.
+- **The fixtures cover what every screen reads**, the Sites list and each site's overview. Reads a site type isn't allowed fail as they do on WordPress.com, e.g. a 403 for a Simple site's staging sync state. Every experiment is in control.
+- **Stub the rest of what your screen reads** with `--stub`, as in [Stubbing responses](#stubbing-responses). Offline, `edit` gets the fixture's data, or `undefined` when no fixture matches, so return the whole response. Answer writes with `stub.write()`; the others are blocked.
+- **The report adds `unstubbed reads`**, which got a 404, and **`blocked hosts`**. Stub the reads the screen needs. The Help Center's `/wp-admin/rest-proxy/` read can't be answered offline: ignore it.
+- **A stub in the wrong shape fails silently**: a part of the screen that stays loading, with no unstubbed read, usually means a query threw on the data. Take the shape from `packages/api-core/src`, as for any stub.
+- **Add a fixture** only for a read that most screens make, and keep the rest in your `--stub`. Type it as the response its `@automattic/api-core` fetcher reads, take its values from the same read on a test account (`--log-requests`, read-only), and type-check it with `yarn tsc --build .agents/skills/verify/scripts`. Some `api-core` types require fields the API doesn't send, such as `feed_ID` on a site: keep them, or leave a field out with `Omit<>` when sending it would change what the screen shows.
+- **Report the check as offline**, and what that leaves unverified.
+
 ## Automattic for Agencies
 
 The A4A Dashboard (`client/dashboard/app-a4a`) needs an account with an agency, so on A4A URLs `browse.cjs` uses `automatticForAgenciesUser` unless you pass `--as`. Other test accounts get sent to signup or stopped at an approval screen.
 
-- **Locally**, pass the full URL, since a bare path opens the WordPress.com Dashboard. It needs a server started with `yarn start-dashboard`: `yarn start` doesn't serve A4A.
+- **Locally**, pass the full URL, since a bare path opens the WordPress.com Dashboard.
 
   ```bash
   node .agents/skills/verify/scripts/browse.cjs 'http://my.a4a.localhost/sites/{site}'
@@ -100,9 +122,10 @@ The A4A Dashboard (`client/dashboard/app-a4a`) needs an account with an agency, 
 
 `browse.cjs` finds this checkout's dev server, or stops if none is running. Then go back to [Choosing where to test](#choosing-where-to-test) instead of starting one.
 
-- **To start one**, once the user agrees, run `yarn start-dashboard`, or `yarn start` for classic Calypso or the Reader, in the background with the Node version in `.nvmrc`. The first build takes several minutes; rerun the script until it gets past it.
+- **To start one**, once the user agrees, run `yarn start`, in the background with the Node version in `.nvmrc`. The first build takes several minutes; rerun the script until it gets past it.
+- **When `browse.cjs` says to start `yarn start-dashboard:vite`**, on a machine with too little memory for `yarn start` or no network, start that instead, and check only the WordPress.com Dashboard. If the check needs another app, skip it and report it as not done, with the reason.
 - **Never use another checkout's server**: it runs that checkout's code. If one is running, say so when you ask, since a second one adds to its memory use.
-- **On `EADDRINUSE`**, put the same free port in front of both commands, e.g. `PORT=3100 yarn start-dashboard`.
+- **On `EADDRINUSE`**, put the same free port in front of both commands, e.g. `PORT=3100 yarn start`.
 - **Stop a server you started** once your checks are done. Never stop, restart or take the port of one you didn't start.
 - **Browse any server that serves this checkout**, whoever started it: the rule above is about controlling a server, not using it.
 
@@ -144,6 +167,7 @@ If you're a subagent that can't ask the user, report back to the agent that star
 - If the E2E test accounts aren't set up and `E2E_SECRETS_KEY` is set, or you're in a git worktree, run `.agents/skills/verify/scripts/setup-test-accounts.sh`.
 - If Chromium is missing, run `(cd test/e2e && npx playwright install --with-deps chromium)`.
 - If a check needs a state no test account is in, or would change something, [stub it](#stubbing-responses): stub the write too, and report the backend as unverified.
+- If nothing can reach WordPress.com, which `browse.cjs` checks first, check the Dashboard [offline](#offline).
 - If you still can't log in, or a check can't be stubbed, skip it and report it as not done, with the reason.
 
 ## Browsing
@@ -170,6 +194,7 @@ node .agents/skills/verify/scripts/browse.cjs <url> [options]
 | `--settle <ms>`                        | Extra wait before reporting. Default `2000`.                                                                                                              |
 | `--log-requests <regex>`               | List matching responses with their status and envelope code. Match an API path, e.g. `/rest/v1\.\d/me/`: a bare word also matches script files.           |
 | `--stub <code>` / `--stub-file <path>` | Change responses before the page loads; see [Stubbing responses](#stubbing-responses).                                                                    |
+| `--offline`                            | Sign in as a made-up account and answer the API from fixtures, with no network; see [Offline](#offline).                                                  |
 
 With several accounts, the script reports on each in turn and adds `-<account>` to screenshot names.
 

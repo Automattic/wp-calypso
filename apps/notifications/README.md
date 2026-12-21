@@ -100,12 +100,9 @@ panes again when it closes. Reporting starts on the existing opening
 
 When the host supplies the `features` query parameter, the standalone app uses
 only the listed flags (`view-settings`, `full-view`, `mark-as-unread`, and
-`mark-all-as-read`) and skips the membership request. An explicit `features=`
-disables all four. `view-settings` enables the simplified layout and requests
-`note_context` from the first fetch.
+`mark-all-as-read`). An explicit `features=` disables all four. `view-settings`
+enables the simplified layout and requests `note_context` from the first fetch.
 
-When the parameter is absent, the standalone app requests `/read/teams` as soon
-as the API client is ready. Rendering and the iframe-ready message proceed
-immediately. The panel enables full view, mark as unread, and mark all as read
-in place if the request confirms `a8c` membership. All four flags stay disabled
-for other users and on lookup failure. Dashboard and Reader keep their own flags.
+When the parameter is absent, as on Jetpack and Atomic sites, the panel enables
+all four features by default.
+The Dashboard and classic Calypso, including the Reader, choose their own features.

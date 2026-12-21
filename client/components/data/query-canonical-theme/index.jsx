@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { Fragment } from 'react';
 import { connect } from 'react-redux';
 import QueryTheme from 'calypso/components/data/query-theme';
@@ -18,14 +17,6 @@ const QueryCanonicalTheme = ( { siteId, themeId, isWpcom, isWporg } ) => {
 			) }
 		</Fragment>
 	);
-};
-
-QueryCanonicalTheme.propTypes = {
-	siteId: PropTypes.number,
-	themeId: PropTypes.string.isRequired,
-	// Connected propTypes
-	isWpcom: PropTypes.bool.isRequired,
-	isWporg: PropTypes.bool.isRequired,
 };
 
 export default connect( ( state, { themeId } ) => ( {

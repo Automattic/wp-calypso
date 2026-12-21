@@ -14,6 +14,7 @@ import {
 	type NamePulseDomainResult,
 	type NamePulseSectionId,
 } from '../helpers';
+import { useNamePulseAlignedRenewals } from '../hooks/use-name-pulse-aligned-renewals';
 import {
 	NamePulseResultRow,
 	NamePulseResultRowSkeleton,
@@ -30,8 +31,11 @@ interface NamePulseResultsSectionProps {
 	maxVisible?: number;
 	skeletonCount?: number;
 	showMoreLabel?: string;
-	/** Rows revealed by "Show more", so the caller can check their availability. */
-	onReveal?: ( rows: NamePulseDomainResult[] ) => void;
+	/**
+	 * Names on screen, so the caller can check their availability. They change with "Show more",
+	 * and when rows move up to replace ones that left.
+	 */
+	onVisibleChange?: ( domainNames: string[] ) => void;
 	/** `card` lays each result out as its own larger card instead of a table row; phones keep the table. */
 	variant?: NamePulseResultRowVariant;
 }
@@ -44,7 +48,7 @@ export const NamePulseResultsSection = ( {
 	maxVisible,
 	skeletonCount = NAME_PULSE_PAGE_SIZE,
 	showMoreLabel,
-	onReveal,
+	onVisibleChange,
 	variant = 'row',
 }: NamePulseResultsSectionProps ) => {
 	const { events } = useDomainSearch();
@@ -53,6 +57,7 @@ export const NamePulseResultsSection = ( {
 	const [ skeletonsTimedOut, setSkeletonsTimedOut ] = useState( false );
 	const isPhone = useViewportMatch( 'small', '<' );
 	const layout = isPhone ? 'row' : variant;
+	const alignedRenewalsRef = useNamePulseAlignedRenewals();
 
 	// Skeleton slots give up after a while: a response that never comes must
 	// not leave a section pulsing forever.
@@ -70,6 +75,14 @@ export const NamePulseResultsSection = ( {
 
 	const limit = maxVisible ? Math.min( visibleCount, maxVisible ) : visibleCount;
 	const visible = results.slice( 0, limit );
+	const visibleNames = visible.map( ( result ) => result.domain_name ).join( ',' );
+
+	useEffect( () => {
+		if ( visibleNames ) {
+			onVisibleChange?.( visibleNames.split( ',' ) );
+		}
+	}, [ visibleNames, onVisibleChange ] );
+
 	const total = maxVisible ? Math.min( results.length, maxVisible ) : results.length;
 	const hasMore = ! isLoading && showMoreLabel && visible.length < total;
 	const skeletons =
@@ -89,6 +102,7 @@ export const NamePulseResultsSection = ( {
 				</Text>
 			) }
 			<div
+				ref={ layout === 'card' ? alignedRenewalsRef : undefined }
 				className={ clsx( 'name-pulse-grid', {
 					'name-pulse-grid--cards': layout === 'card',
 					'name-pulse-grid--single': cellCount === 1,
@@ -119,7 +133,6 @@ export const NamePulseResultsSection = ( {
 						onClick={ () => {
 							const nextCount = visibleCount + NAME_PULSE_PAGE_SIZE;
 							events.onShowMoreResults( nextCount / NAME_PULSE_PAGE_SIZE, { result_group: group } );
-							onReveal?.( results.slice( visibleCount, nextCount ) );
 							setVisibleCount( nextCount );
 						} }
 					>

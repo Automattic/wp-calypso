@@ -1,12 +1,8 @@
 import './style.scss';
 
 import { formatNumber } from '@automattic/number-formatters';
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import { useMemo } from 'react';
 import { Text } from '../../../../components/text';
 import { formatMs } from '../../utils/format';
@@ -111,10 +107,10 @@ function SpanRowContent( { node, rootMaxMs }: { node: SpanNode; rootMaxMs: numbe
 	const showCalls = callsPerTx > 1;
 
 	return (
-		<HStack spacing={ 3 } alignment="flex-start" justify="flex-start">
+		<Stack gap="md" align="flex-start" justify="flex-start">
 			<div style={ { flex: 1, minWidth: 0 } }>
-				<VStack spacing={ 1 }>
-					<HStack spacing={ 2 } justify="flex-start" alignment="center" wrap>
+				<Stack direction="column" gap="xs">
+					<Stack gap="sm" align="center" justify="flex-start" wrap="wrap">
 						<Badge intent={ intent }>{ node.category }</Badge>
 						<Text
 							weight={ 500 }
@@ -126,16 +122,16 @@ function SpanRowContent( { node, rootMaxMs }: { node: SpanNode; rootMaxMs: numbe
 						>
 							{ node.name }
 						</Text>
-					</HStack>
+					</Stack>
 					<SpanBar fraction={ fraction } />
 					{ subtitleParts.length > 0 && (
 						<Text variant="muted" size={ 12 }>
 							{ subtitleParts.join( ' · ' ) }
 						</Text>
 					) }
-				</VStack>
+				</Stack>
 			</div>
-			<VStack spacing={ 0 } alignment="flex-end" style={ { minWidth: 110 } }>
+			<Stack direction="column" align="flex-end" style={ { minWidth: 110 } }>
 				<Text weight={ 500 }>{ formatMs( totalMs ) }</Text>
 				{ showSelf && (
 					<Text variant="muted" size={ 12 }>
@@ -155,8 +151,8 @@ function SpanRowContent( { node, rootMaxMs }: { node: SpanNode; rootMaxMs: numbe
 						) }
 					</Text>
 				) }
-			</VStack>
-		</HStack>
+			</Stack>
+		</Stack>
 	);
 }
 

@@ -5,13 +5,12 @@
 import config from '@automattic/calypso-config';
 import { screen } from '@testing-library/react';
 import nock from 'nock';
-import { mockPreferences, renderRoute } from '../../../../../test-utils/render-route';
+import { renderRoute } from '../../../../../test-utils/render-route';
 import '..';
 
 describe( '/emails/choose-email-solution', () => {
 	beforeEach( () => {
 		config.enable( 'emails/titan-tiers' );
-		mockPreferences();
 		nock( 'https://public-api.wordpress.com' )
 			.get( '/rest/v1.1/products/' )
 			.query( true )

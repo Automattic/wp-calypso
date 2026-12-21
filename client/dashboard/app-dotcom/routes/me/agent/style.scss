@@ -50,12 +50,14 @@
 	--slack-brand-color-hover: #611f69;
 
 	gap: 8px;
+	color: #fff;
 	background: var( --slack-brand-color );
 	border-color: var( --slack-brand-color );
 
 	&:hover:not( :disabled ) {
 		background: var( --slack-brand-color-hover );
 		border-color: var( --slack-brand-color-hover );
+		color: #fff;
 	}
 }
 

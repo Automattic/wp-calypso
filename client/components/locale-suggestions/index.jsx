@@ -1,6 +1,5 @@
 import { getLanguage, addLocaleToPath } from '@automattic/i18n-utils';
 import { getLocaleSlug } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import QueryLocaleSuggestions from 'calypso/components/data/query-locale-suggestions';
@@ -13,12 +12,6 @@ import LocaleSuggestionsListItem from './list-item';
 import './style.scss';
 
 export class LocaleSuggestions extends Component {
-	static propTypes = {
-		locale: PropTypes.string,
-		path: PropTypes.string.isRequired,
-		localeSuggestions: PropTypes.array,
-	};
-
 	static defaultProps = {
 		locale: '',
 		localeSuggestions: [],

@@ -3,6 +3,7 @@
 @mixin reader-dark-mode-color-scheme {
 	@include color-scheme-dark-theme-calypso-overrides;
 
+	--reader-stream-button-hover: var( --dashboard-item-selected-hover__background-color );
 	--color-sidebar-menu-hover-background: var( --dashboard-item-selected-hover__background-color );
 	--color-sidebar-menu-hover-text: var( --color-text );
 	--color-sidebar-menu-selected-text: var( --wp-components-color-accent-darker-20 );
@@ -145,7 +146,7 @@
 		}
 	}
 
-	.button.follow-button.is-following {
+	.button.follow-button.is-following:not( .popover__menu-item ) {
 		border-color: var( --color-neutral-20 );
 		color: var( --color-text );
 
@@ -221,7 +222,42 @@
 		color: var( --color-text );
 	}
 
+	.wp-block-social-links.is-style-logos-only {
+		.wp-social-link-codepen,
+		.wp-social-link-goodreads,
+		.wp-social-link-tumblr,
+		.wp-social-link-github,
+		.wp-social-link-fivehundredpx {
+			color: var( --color-text );
+		}
+
+		.wp-social-link-twitch {
+			color: color-mix( in srgb, #6440a4 65%, #fff );
+		}
+
+		.wp-social-link-linkedin {
+			color: color-mix( in srgb, #0d66c2 75%, #fff );
+		}
+
+		.wp-social-link-flickr {
+			color: color-mix( in srgb, #0461dd 75%, #fff );
+		}
+
+		.wp-social-link-behance {
+			color: color-mix( in srgb, #0757fe 75%, #fff );
+		}
+	}
+
+	.reader-tumblr-icon {
+		fill: var( --color-text );
+	}
+
+	.social-post-card.components-surface.components-card {
+		background: transparent;
+	}
+
 	@include color-scheme-dark-theme-wpnc-panel;
+	@include color-scheme-dark-theme-help-center;
 }
 
 :root[data-theme='dark'] body.color-scheme.is-reader-dark-mode {

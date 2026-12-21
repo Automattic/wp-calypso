@@ -1,7 +1,6 @@
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
 import moment from 'moment';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import titlecase from 'to-title-case';
@@ -25,15 +24,6 @@ import WidgetList from './store-stats-widget-list';
 import { getEndPeriod, getQueries, getWidgetPath } from './utils';
 
 class StoreStats extends Component {
-	static propTypes = {
-		path: PropTypes.string.isRequired,
-		queryDate: PropTypes.string,
-		queryParams: PropTypes.object.isRequired,
-		selectedDate: PropTypes.string,
-		siteId: PropTypes.number,
-		unit: PropTypes.string.isRequired,
-	};
-
 	render() {
 		const { queryDate, selectedDate, siteId, slug, unit, queryParams, translate } = this.props;
 		const endSelectedDate = getEndPeriod( selectedDate, unit );

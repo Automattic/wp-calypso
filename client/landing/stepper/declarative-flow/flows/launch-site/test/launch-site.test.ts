@@ -71,6 +71,12 @@ vi.mock( '@automattic/api-core', () =>
 	} )
 );
 
+vi.mock( '@automattic/i18n-utils', () =>
+	lazilyOverride( '@automattic/i18n-utils', {
+		useHasEnTranslation: () => () => true,
+	} )
+);
+
 vi.mock( '@tanstack/react-query', () =>
 	lazilyOverride( '@tanstack/react-query', {
 		useQuery: ( { enabled }: { enabled?: boolean } ) => ( {
@@ -266,6 +272,7 @@ describe( 'launch-site flow', () => {
 
 	afterEach( () => {
 		vi.restoreAllMocks();
+		sessionStorage.clear();
 		window.history.replaceState( null, '', '/' );
 	} );
 
@@ -464,58 +471,30 @@ describe( 'launch-site flow', () => {
 			} );
 		} );
 
-		it( 'lets a preview site skip the plans', () => {
+		it( 'offers a preview site only the paid plans, without a way to skip them', () => {
 			mockSite = freeSite;
-			mockPending = {
-				preview_sites: [ { blog_id: 1, share_url: 'https://example.com/?share=x' } ],
-			};
+			mockPending = { preview_sites: [ { blog_id: 1 } ] };
 
-			expect( launchSiteFlow.useStepsProps?.()[ STEPS.UNIFIED_PLANS.slug ] ).toMatchObject( {
-				skippable: true,
+			const props = launchSiteFlow.useStepsProps?.()[ STEPS.UNIFIED_PLANS.slug ];
+
+			expect( props ).toMatchObject( {
+				intent: 'plans-ai-assembler-paid-only',
+				deemphasizeFreePlan: false,
 			} );
+			expect( props ).not.toHaveProperty( 'skippable' );
 		} );
 
 		it.each( [
 			[ 'a site that is not a preview', { preview_sites: [ { blog_id: 2 } ] } ],
 			[ 'a user without previews', { preview_sites: undefined } ],
-		] )( 'does not let %s skip the plans', ( _name, pending ) => {
+		] )( 'keeps the free plan for %s', ( _name, pending ) => {
 			mockSite = freeSite;
 			mockPending = pending;
 
-			expect( launchSiteFlow.useStepsProps?.()[ STEPS.UNIFIED_PLANS.slug ] ).not.toHaveProperty(
-				'skippable'
-			);
-		} );
+			const props = launchSiteFlow.useStepsProps?.()[ STEPS.UNIFIED_PLANS.slug ];
 
-		it( 'opens the preview at its share link when the plans are skipped', () => {
-			mockSite = freeSite;
-			mockPending = {
-				preview_sites: [ { blog_id: 1, share_url: 'https://example.com/?share=x' } ],
-			};
-
-			const { navigate } = submit( STEPS.UNIFIED_PLANS.slug, {
-				stepName: 'plans',
-				cartItems: null,
-				action: 'skip_plan',
-			} );
-
-			expect( assigned() ).toBe( 'https://example.com/?share=x' );
-			expect( navigate ).not.toHaveBeenCalled();
-			expect( mockOnboard.pendingAction ).toBeUndefined();
-		} );
-
-		it( 'opens the preview’s Overview when a skipped preview has no share link yet', () => {
-			mockSite = freeSite;
-			mockPending = { preview_sites: [ { blog_id: 1 } ] };
-			mockQuery.back_to = '/sites';
-
-			submit( STEPS.UNIFIED_PLANS.slug, {
-				stepName: 'plans',
-				cartItems: null,
-				action: 'skip_plan',
-			} );
-
-			expect( assigned() ).toBe( buildDashboardLink( 'dotcom', '/sites/example.wordpress.com' ) );
+			expect( props ).toMatchObject( { deemphasizeFreePlan: true } );
+			expect( props ).not.toHaveProperty( 'intent' );
 		} );
 
 		it( 'returns to where the user came from on Back when plans is the first step', () => {
@@ -1003,12 +982,14 @@ describe( 'launch-site flow', () => {
 
 	describe( 'entering the flow', () => {
 		it( 'starts from a clean slate at the flow root', () => {
+			sessionStorage.setItem( 'domain-search-query', 'another site' );
 			renderHook( () =>
 				launchSiteFlow.useSideEffect?.( undefined as unknown as SideEffectStep, vi.fn() )
 			);
 
 			expect( mockResetOnboardStore ).toHaveBeenCalled();
 			expect( clearStepPersistedState ).toHaveBeenCalledWith( 'launch-site' );
+			expect( sessionStorage.getItem( 'domain-search-query' ) ).toBeNull();
 			expect( clearSignupDestinationCookie ).toHaveBeenCalled();
 			expect( clearSignupCompleteFlowName ).toHaveBeenCalled();
 			expect( clearSignupCompleteSlug ).toHaveBeenCalled();
@@ -1016,8 +997,10 @@ describe( 'launch-site flow', () => {
 		} );
 
 		it( 'keeps the selections on a later step', () => {
+			sessionStorage.setItem( 'domain-search-query', 'another site' );
 			renderHook( () => launchSiteFlow.useSideEffect?.( STEPS.UNIFIED_PLANS.slug, vi.fn() ) );
 
+			expect( sessionStorage.getItem( 'domain-search-query' ) ).toBe( 'another site' );
 			expect( mockResetOnboardStore ).not.toHaveBeenCalled();
 			expect( clearStepPersistedState ).not.toHaveBeenCalled();
 			expect( clearSignupDestinationCookie ).not.toHaveBeenCalled();

@@ -1,6 +1,5 @@
 import { Card } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component, Fragment } from 'react';
 import { connect } from 'react-redux';
 import CardHeading from 'calypso/components/card-heading';
@@ -92,22 +91,6 @@ function getAggregation( props ) {
 /* eslint-disable wpcalypso/jsx-classname-namespace */
 
 class GoogleMyBusinessStatsChart extends Component {
-	static propTypes = {
-		changeGoogleMyBusinessStatsInterval: PropTypes.func.isRequired,
-		chartTitle: PropTypes.oneOfType( [ PropTypes.func, PropTypes.string ] ),
-		chartType: PropTypes.oneOf( [ 'pie', 'line' ] ),
-		data: PropTypes.oneOfType( [ PropTypes.object, PropTypes.bool ] ),
-		dataSeriesInfo: PropTypes.object,
-		description: PropTypes.string,
-		interval: PropTypes.oneOf( [ 'week', 'month', 'quarter' ] ),
-		recordTracksEvent: PropTypes.func.isRequired,
-		renderTooltipForDatanum: PropTypes.func,
-		requestGoogleMyBusinessStats: PropTypes.func.isRequired,
-		siteId: PropTypes.number.isRequired,
-		statType: PropTypes.string.isRequired,
-		title: PropTypes.string.isRequired,
-	};
-
 	static defaultProps = {
 		chartType: 'line',
 		dataSeriesInfo: {},

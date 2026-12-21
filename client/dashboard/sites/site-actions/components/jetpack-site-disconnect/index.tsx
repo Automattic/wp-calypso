@@ -1,14 +1,10 @@
 import { sitePurchasesQuery, siteJetpackDisconnectMutation } from '@automattic/api-queries';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import {
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-	Button,
-} from '@wordpress/components';
+import { __experimentalText as Text, Button } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
@@ -17,7 +13,6 @@ import { billingPurchasesRoute } from '../../../../app-dotcom/routes/me/billing/
 import { ButtonStack } from '../../../../components/button-stack';
 import Notice from '../../../../components/notice';
 import RouterLinkButton from '../../../../components/router-link-button';
-import { isDashboardBackport } from '../../../../utils/is-dashboard-backport';
 import { isRemoved } from '../../../../utils/purchase';
 import type { Site } from '@automattic/api-core';
 
@@ -54,13 +49,7 @@ function PurchasesWarning( {
 
 	let link;
 	if ( hasSinglePurchase ) {
-		link = isDashboardBackport() ? (
-			<Button
-				variant="link"
-				href={ `/me/purchases/${ site.slug }/${ activePurchaseIds[ 0 ] }` }
-				onClick={ onLinkClick }
-			/>
-		) : (
+		link = (
 			<RouterLinkButton
 				variant="link"
 				to={ billingPurchaseRoute.fullPath }
@@ -69,13 +58,7 @@ function PurchasesWarning( {
 			/>
 		);
 	} else {
-		link = isDashboardBackport() ? (
-			<Button
-				variant="link"
-				href={ `/me/purchases?purchaseSiteFilter=${ site.ID }` }
-				onClick={ onLinkClick }
-			/>
-		) : (
+		link = (
 			<RouterLinkButton
 				variant="link"
 				to={ billingPurchasesRoute.fullPath }
@@ -138,7 +121,7 @@ function ContentConfirmDisconnect( {
 
 	return (
 		<form onSubmit={ handleSubmit }>
-			<VStack spacing={ 6 }>
+			<Stack direction="column" gap="xl">
 				{ activePurchaseIds.length > 0 && (
 					<PurchasesWarning site={ site } activePurchaseIds={ activePurchaseIds } />
 				) }
@@ -197,7 +180,7 @@ function ContentConfirmDisconnect( {
 						{ __( 'Disconnect site' ) }
 					</Button>
 				</ButtonStack>
-			</VStack>
+			</Stack>
 		</form>
 	);
 }

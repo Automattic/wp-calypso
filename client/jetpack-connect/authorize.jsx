@@ -92,6 +92,7 @@ import MainWrapper from './main-wrapper';
 import {
 	clearAuthApproval,
 	clearPlan,
+	getPersistedAuthApproval,
 	isAuthApprovalPersisted,
 	persistAuthApproval,
 	persistSession,
@@ -233,6 +234,7 @@ export class JetpackAuthorize extends Component {
 	authorize() {
 		this.props.authorize( {
 			_wp_nonce: this.props.authQuery.nonce,
+			account_confirmed: this.hasAccountConfirmation(),
 			client_id: this.props.authQuery.clientId,
 			from: this.props.authQuery.from,
 			jp_version: this.props.authQuery.jpVersion,
@@ -275,6 +277,7 @@ export class JetpackAuthorize extends Component {
 			return;
 		}
 
+		// An exit added here that doesn't return to the site has to be added to `returnsToSite()` too.
 		if ( isMobileAppFlow ) {
 			debug( `Redirecting to mobile app ${ mobileAppRedirect }` );
 			window.location.replace( mobileAppRedirect );
@@ -396,7 +399,28 @@ export class JetpackAuthorize extends Component {
 	 */
 	persistApproval() {
 		const { clientId, state } = this.props.authQuery;
-		persistAuthApproval( clientId, state, this.props.user?.username );
+		persistAuthApproval(
+			clientId,
+			state,
+			this.props.user?.username,
+			this.hasAccountConfirmation()
+		);
+	}
+
+	/**
+	 * Whether the user confirmed the WordPress.com account for this connection: they ticked the
+	 * confirmation on Approve, or the approval Calypso recorded for them carries it.
+	 * Never true just because Approve was clicked: WordPress.com must still make its own check.
+	 * @returns {boolean} True when the user confirmed the account.
+	 */
+	hasAccountConfirmation() {
+		// Not `shouldConfirmAccount()`: the tick still counts on "Try again".
+		if ( this.state.isAccountConfirmed && this.getAccountEmailCheck().needsConfirmation ) {
+			return true;
+		}
+		const { clientId, state } = this.props.authQuery;
+		return !! getPersistedAuthApproval( clientId, state, this.props.user?.username )
+			?.accountConfirmed;
 	}
 
 	/**
@@ -569,6 +593,23 @@ export class JetpackAuthorize extends Component {
 
 	isAdminConnection( props = this.props ) {
 		return getRoleFromScope( props.authQuery.scope ) === 'administrator';
+	}
+
+	/**
+	 * Whether approving a unified-flow connection sends the user back to their site. Mirrors the
+	 * exits at the top of `redirect()`, which run before its `from` checks.
+	 * @returns {boolean} Whether the user returns to the site.
+	 */
+	returnsToSite() {
+		const { isMobileAppFlow, fromSource, authQuery } = this.props;
+		const source = new URLSearchParams( window.location.search ).get( 'source' );
+		return (
+			this.isUnifiedConnectionFlow() &&
+			! isMobileAppFlow &&
+			! authQuery.closeWindowAfterAuthorize &&
+			fromSource !== 'import' &&
+			! [ 'jetpack-manage', 'a8c-for-agencies' ].includes( source )
+		);
 	}
 
 	getCompanyName() {
@@ -1183,15 +1224,14 @@ export class JetpackAuthorize extends Component {
 
 			// Non-admin secondary connections show no cards — SSO is the
 			// sole benefit and the subtitle already communicates it.
-			let featureCardsResult;
+			let cards;
 			if ( isSecondary && ! isAdmin ) {
-				featureCardsResult = { cards: [], heroFirstCard: false };
+				cards = [];
 			} else if ( isSecondary ) {
-				featureCardsResult = getSecondaryAdminFeatureCards( authQuery.connectorPlugins );
+				cards = getSecondaryAdminFeatureCards( authQuery.connectorPlugins );
 			} else {
-				featureCardsResult = getConnectorFeatureCards( authQuery.connectorPlugins );
+				cards = getConnectorFeatureCards( authQuery.connectorPlugins );
 			}
-			const { cards, heroFirstCard } = featureCardsResult;
 
 			return (
 				<>
@@ -1205,9 +1245,7 @@ export class JetpackAuthorize extends Component {
 					/>
 					{ this.renderUseDifferentAccountLink() }
 
-					{ cards.length > 0 && (
-						<FeaturesSection cards={ cards } heroFirstCard={ heroFirstCard } />
-					) }
+					{ cards.length > 0 && <FeaturesSection cards={ cards } /> }
 					{ this.renderNotices() }
 					{ this.renderStateAction() }
 				</>
@@ -1478,7 +1516,16 @@ export class JetpackAuthorize extends Component {
 						primaryDescribedBy={ confirmationDescribedBy }
 						primaryOnClick={ this.handleSubmit }
 					/>
-					<ConsentText>{ disclaimer }</ConsentText>
+					<ConsentText>
+						{ this.returnsToSite() && (
+							<>
+								{ this.props.translate(
+									'You’ll go back to your site afterwards and can disconnect anytime.'
+								) }{ ' ' }
+							</>
+						) }
+						{ disclaimer }
+					</ConsentText>
 				</>
 			);
 		}

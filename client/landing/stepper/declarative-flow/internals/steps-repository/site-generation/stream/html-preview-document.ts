@@ -6,7 +6,7 @@ export const MAX_PREVIEW_HTML_BYTES = 262144;
 export type PreviewAsset = { id: string; mime_type: string; url: string };
 export type PreviewAssets = Record< string, PreviewAsset >;
 export const IMAGE_MIMES = [ 'image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/avif' ];
-export const FONT_MIMES = [ 'font/woff2', 'font/woff' ];
+export const FONT_MIMES = [ 'font/woff2', 'font/woff', 'font/ttf', 'application/vnd.ms-opentype' ];
 
 /**
  * Keeps the assets a preview document may load. They must be served by the same
@@ -76,8 +76,12 @@ function assetSources( assets: PreviewAssets, mimes: string[] ): string {
 			const url = new URL( asset.url );
 			return url.origin + url.pathname;
 		} );
-	return Array.from( new Set( sources ) ).join( ' ' ) || "'none'";
+	return Array.from( new Set( sources ) ).join( ' ' );
 }
+
+// An image inside the stylesheet itself, such as the mask of WordPress's round image style. As a
+// CSS image, even an SVG runs no script and loads nothing.
+const INLINE_IMAGE = /^data:image\//i;
 
 function rewriteCssAssets(
 	css: string,
@@ -87,8 +91,11 @@ function rewriteCssAssets(
 	// The engine emits ordinary url(...) references. CSP also blocks unrecognized URL syntax.
 	return css.replace(
 		/url\(\s*(?:"([^"\n]*)"|'([^'\n]*)'|([^\s)'";]+))\s*\)/gi,
-		( _match, doubleQuoted, singleQuoted, unquoted ) => {
+		( match, doubleQuoted, singleQuoted, unquoted ) => {
 			const source = doubleQuoted ?? singleQuoted ?? unquoted;
+			if ( INLINE_IMAGE.test( source ) ) {
+				return match;
+			}
 			const asset = assets[ source ];
 			if ( asset ) {
 				return `url("${ asset.url }")`;
@@ -132,9 +139,22 @@ const SVG_REFERENCE_ELEMENTS = [ 'image', 'use', 'feimage' ];
 const SVG_REFERENCE_ATTRIBUTES = [ 'href', 'xlink:href' ];
 const MAX_DROP_PASSES = 4;
 
+/**
+ * DOMPurify removes a whole <style> whose text holds something like a tag, and
+ * WordPress's image block has an inline SVG in a data URL. The CSS escape means
+ * the same inside a string.
+ */
+function withoutTagsInStyles( html: string ): string {
+	const root = new DOMParser().parseFromString( html, 'text/html' );
+	for ( const style of root.querySelectorAll( 'style' ) ) {
+		style.textContent = ( style.textContent ?? '' ).replace( /<(?=[/\w!])/g, '\\3c ' );
+	}
+	return '<!doctype html>' + root.documentElement.outerHTML;
+}
+
 function parseWithoutDropped( html: string ): Document {
 	const root = new DOMParser().parseFromString(
-		DOMPurify.sanitize( html, SANITIZER_CONFIG ),
+		DOMPurify.sanitize( withoutTagsInStyles( html ), SANITIZER_CONFIG ),
 		'text/html'
 	);
 	root.querySelectorAll( DROPPED_ELEMENTS ).forEach( ( node ) => node.remove() );
@@ -206,7 +226,7 @@ export function htmlPreviewDocument(
 	}
 	const policy = root.createElement( 'meta' );
 	policy.httpEquiv = 'Content-Security-Policy';
-	policy.content = `default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src ${ assetSources( assets, IMAGE_MIMES ) }; font-src ${ assetSources( assets, FONT_MIMES ) }; form-action 'none'; base-uri 'none';`;
+	policy.content = `default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src ${ assetSources( assets, IMAGE_MIMES ) } data:; font-src ${ assetSources( assets, FONT_MIMES ) || "'none'" }; form-action 'none'; base-uri 'none';`;
 	const referrer = root.createElement( 'meta' );
 	referrer.name = 'referrer';
 	referrer.content = 'no-referrer';
@@ -218,7 +238,7 @@ export function htmlPreviewDocument(
 
 export const MAX_PREVIEW_DOCUMENT_BYTES = 1048576;
 
-export type PreparedPreviewDocument = { html: string; meaningful: boolean };
+export type PreparedPreviewDocument = { html: string; meaningful: boolean; imageIds: string[] };
 
 /** The runtime receives asset identities, never signed URLs or authentication. */
 export function preparePreviewDocument(
@@ -239,18 +259,26 @@ export function preparePreviewDocument(
 	}
 	root.querySelectorAll( 'meta' ).forEach( ( node ) => node.remove() );
 	const byUrl = new Map( Object.values( assets ).map( ( asset ) => [ asset.url, asset ] ) );
+	const imageIds = new Set< string >();
 	const rewrite = ( value: string ) =>
-		value.replace( /url\(\s*"([^"\n]*)"\s*\)/gi, ( _match, url: string ) => {
+		value.replace( /url\(\s*"([^"\n]*)"\s*\)/gi, ( match, url: string ) => {
+			if ( INLINE_IMAGE.test( url ) ) {
+				return match;
+			}
 			if ( url === 'preview-pending:image' ) {
 				return 'url("preview-pending:image")';
 			}
 			const asset = byUrl.get( url );
+			if ( asset && IMAGE_MIMES.includes( asset.mime_type ) ) {
+				imageIds.add( asset.id );
+			}
 			return asset ? `url("preview-asset:${ asset.id }")` : 'url("")';
 		} );
 	for ( const image of root.querySelectorAll( 'img' ) ) {
 		const asset = byUrl.get( image.getAttribute( 'src' ) ?? '' );
 		image.removeAttribute( 'src' );
 		if ( asset ) {
+			imageIds.add( asset.id );
 			image.setAttribute( 'data-preview-image', asset.id );
 		} else {
 			image.setAttribute( 'data-preview-pending', '' );
@@ -270,6 +298,6 @@ export function preparePreviewDocument(
 		!! content.querySelector( 'p, img[data-preview-image], section' );
 	const output = root.documentElement.outerHTML;
 	return new Blob( [ output ] ).size <= MAX_PREVIEW_DOCUMENT_BYTES
-		? { html: output, meaningful }
+		? { html: output, meaningful, imageIds: [ ...imageIds ] }
 		: null;
 }

@@ -77,7 +77,6 @@ export default function Omnibar( {
 		name: 'WordPress.com',
 		supports: {
 			...APP_CONTEXT_DEFAULT_CONFIG.supports,
-			reader: true,
 			notifications: true,
 			help: !! loadHelpCenterIcon,
 			commandPalette: true,

@@ -29,14 +29,13 @@
 		"@automattic/calypso-eslint-config": "workspace:^",
 		"@automattic/calypso-typescript-config": "workspace:^",
 		"@automattic/color-studio": "^4.1.0",
-		"@types/chroma-js": "^2.4.5",
-		"@types/node": "^24.19.4",
+		"@types/node": "^24.19.5",
 		"@wordpress/base-styles": "catalog:",
-		"chroma-js": "^2.6.0",
-		"postcss": "^8.5.34",
+		"colord": "^2.14.1",
+		"postcss": "^8.5.35",
 		"postcss-custom-properties": "^12.1.11",
 		"sass": "1.77.8",
-		"vite": "^8.3.8",
+		"vite": "^8.4.4",
 		"vitest": "^5.1.2"
 	}
 }

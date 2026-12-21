@@ -9,8 +9,6 @@ import {
 } from '@automattic/api-queries';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
 	__experimentalText as Text,
 	BaseControl,
 	Button,
@@ -23,7 +21,7 @@ import { createInterpolateElement } from '@wordpress/element';
 import { sprintf, __ } from '@wordpress/i18n';
 import { trash } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
-import { Badge, Link } from '@wordpress/ui';
+import { Badge, Link, Stack } from '@wordpress/ui';
 import { useMemo, useState } from 'react';
 import {
 	SshKeyExpiryBadge,
@@ -46,7 +44,6 @@ import ClipboardInputControl from '../../../../components/clipboard-input-contro
 import InlineSupportLink from '../../../../components/inline-support-link';
 import RouterLinkButton from '../../../../components/router-link-button';
 import { SectionHeader } from '../../../../components/section-header';
-import { isDashboardBackport } from '../../../../utils/is-dashboard-backport';
 import { reauthRequiredLink } from '../../../../utils/link';
 import type { SftpUser, SiteSshKey, UserSshKey } from '@automattic/api-core';
 import type { DataFormControlProps, Field } from '@wordpress/dataviews';
@@ -86,13 +83,13 @@ const SshKeyCard = ( {
 	return (
 		<Card size="small">
 			<CardBody>
-				<HStack spacing={ 4 } justify="space-between" alignment="flex-start">
-					<VStack spacing={ 3 } alignment="flex-start">
-						<VStack spacing={ 1 }>
+				<Stack gap="lg" align="flex-start" justify="space-between">
+					<Stack direction="column" gap="md" align="flex-start">
+						<Stack direction="column" gap="xs">
 							<Text>{ title }</Text>
 							<Text variant="muted">{ siteSshKey.sha256 }</Text>
-						</VStack>
-						<HStack spacing={ 2 } justify="flex-start" wrap>
+						</Stack>
+						<Stack gap="sm" align="center" justify="flex-start" wrap="wrap">
 							<SshKeyStudioBadge sshKey={ siteSshKey } />
 							<Badge intent="informational" style={ { height: '24px' } }>
 								{ sprintf(
@@ -105,8 +102,8 @@ const SshKeyCard = ( {
 								) }
 							</Badge>
 							<SshKeyExpiryBadge sshKey={ siteSshKey } />
-						</HStack>
-					</VStack>
+						</Stack>
+					</Stack>
 					<Button
 						icon={ trash }
 						label={ __( 'Detach' ) }
@@ -114,7 +111,7 @@ const SshKeyCard = ( {
 						style={ { margin: '-6px' } }
 						onClick={ () => onDetach( siteSshKey ) }
 					/>
-				</HStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);
@@ -123,17 +120,9 @@ const SshKeyCard = ( {
 const AddSshKeyButton = () => {
 	const { supports } = useAppContext();
 
-	if ( isDashboardBackport() ) {
-		return (
-			<Button variant="secondary" target="_blank" href="/me/security/ssh-key" rel="noreferrer">
-				{ __( 'Add new SSH key ↗' ) }
-			</Button>
-		);
-	}
-
 	// The SSH key settings page only exists in dashboards that register the
 	// `/me/security` routes.
-	if ( ! ( supports.me && supports.me.security ) ) {
+	if ( ! supports.me ) {
 		return null;
 	}
 
@@ -285,7 +274,7 @@ export default function SshCard( {
 
 	const SshKeysControl = < Item, >( { field }: DataFormControlProps< Item > ) => (
 		<BaseControl label={ field.label }>
-			<VStack>
+			<Stack direction="column" gap="sm">
 				{ siteSshKeys?.map( ( siteSshKey: SiteSshKey ) => (
 					<SshKeyCard
 						key={ `${ siteSshKey.user_login }-${ siteSshKey.name }` }
@@ -296,7 +285,7 @@ export default function SshCard( {
 						onDetach={ handleDetachSshKey }
 					/>
 				) ) }
-			</VStack>
+			</Stack>
 		</BaseControl>
 	);
 
@@ -350,10 +339,10 @@ export default function SshCard( {
 				}
 
 				return (
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						{ sshKeysControl }
 						{ showAttachSshKey && selectControl }
-					</VStack>
+					</Stack>
 				);
 			},
 			elements: hasUserSshKeys
@@ -383,7 +372,7 @@ export default function SshCard( {
 	return (
 		<Card>
 			<CardBody>
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<SectionHeader
 						title={ __( 'SSH' ) }
 						description={ createInterpolateElement(
@@ -433,7 +422,7 @@ export default function SshCard( {
 							{ showAddSshKey && <AddSshKeyButton /> }
 						</ButtonStack>
 					) }
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

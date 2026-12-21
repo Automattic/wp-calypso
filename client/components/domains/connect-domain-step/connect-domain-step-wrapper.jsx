@@ -1,6 +1,4 @@
-import PropTypes from 'prop-types';
 import ConnectDomainStepProgress from './connect-domain-step-progress';
-import { stepSlug } from './constants';
 
 import './style.scss';
 
@@ -29,11 +27,3 @@ export default function ConnectDomainStepWrapper( {
 		</div>
 	);
 }
-
-ConnectDomainStepWrapper.propTypes = {
-	className: PropTypes.string,
-	heading: PropTypes.string,
-	progressStepList: PropTypes.object.isRequired,
-	pageSlug: PropTypes.oneOf( Object.values( stepSlug ) ).isRequired,
-	stepContent: PropTypes.element,
-};

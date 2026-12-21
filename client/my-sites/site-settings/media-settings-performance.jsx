@@ -5,9 +5,7 @@ import {
 } from '@automattic/calypso-products';
 import { Card } from '@automattic/components';
 import { localizeUrl } from '@automattic/i18n-utils';
-import filesize from 'filesize';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import PlanStorageBar from 'calypso/blocks/plan-storage/bar';
@@ -21,25 +19,23 @@ import isJetpackModuleActive from 'calypso/state/selectors/is-jetpack-module-act
 import siteHasFeature from 'calypso/state/selectors/site-has-feature';
 import { getSitePlanSlug, getSiteSlug } from 'calypso/state/sites/selectors';
 
+const SIZE_UNITS = [ 'B', 'KB', 'MB', 'GB', 'TB', 'PB' ];
+
+// Two decimals without trailing zeros, e.g. `1.5 KB`; a size that rounds to 1024 moves up a unit.
+const formatSize = ( bytes ) => {
+	let unit = 0;
+	while ( unit < SIZE_UNITS.length - 1 && bytes >= 1024 ** ( unit + 1 ) ) {
+		unit++;
+	}
+	let size = Number( ( bytes / 1024 ** unit ).toFixed( unit ? 2 : 0 ) );
+	if ( size === 1024 && unit < SIZE_UNITS.length - 1 ) {
+		size = 1;
+		unit++;
+	}
+	return `${ size } ${ SIZE_UNITS[ unit ] }`;
+};
+
 class MediaSettingsPerformance extends Component {
-	static propTypes = {
-		fields: PropTypes.object,
-		handleAutosavingToggle: PropTypes.func.isRequired,
-		isRequestingSettings: PropTypes.bool,
-		isSavingSettings: PropTypes.bool,
-		onChangeField: PropTypes.func.isRequired,
-		siteId: PropTypes.number.isRequired,
-		siteIsAtomic: PropTypes.bool,
-
-		// Connected props
-		isVideoPressActive: PropTypes.bool,
-		hasVideoPress: PropTypes.bool,
-		mediaStorageLimit: PropTypes.number,
-		mediaStorageUsed: PropTypes.number,
-		sitePlanSlug: PropTypes.string,
-		siteSlug: PropTypes.string,
-	};
-
 	renderVideoSettings() {
 		const { isRequestingSettings, isSavingSettings, siteIsAtomic, siteId, translate } = this.props;
 		const isRequestingOrSaving = isRequestingSettings || isSavingSettings;
@@ -88,7 +84,7 @@ class MediaSettingsPerformance extends Component {
 				<FormSettingExplanation className="site-settings__videopress-storage-used">
 					{ translate( '%(size)s uploaded, unlimited storage available', {
 						args: {
-							size: filesize( mediaStorageUsed ),
+							size: formatSize( mediaStorageUsed ),
 						},
 					} ) }
 				</FormSettingExplanation>

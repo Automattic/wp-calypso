@@ -6,15 +6,11 @@ import {
 	siteSettingsQuery,
 } from '@automattic/api-queries';
 import { useQuery, useSuspenseQuery, useMutation } from '@tanstack/react-query';
-import {
-	__experimentalVStack as VStack,
-	__experimentalText as Text,
-	Button,
-} from '@wordpress/components';
+import { __experimentalText as Text, Button } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
 import { useIntlLocale } from '../../../../../../app/locale';
@@ -152,7 +148,7 @@ export default function SiteSettingsDefensiveModeScreen( { siteSlug }: { siteSlu
 					)
 				}
 			>
-				<VStack>
+				<Stack direction="column" gap="sm">
 					{ enabled_by_a11n && (
 						<Text as="p">
 							{ createInterpolateElement(
@@ -177,7 +173,7 @@ export default function SiteSettingsDefensiveModeScreen( { siteSlug }: { siteSlu
 							</TextBlur>
 						</Text>
 					) }
-				</VStack>
+				</Stack>
 			</Notice>
 		);
 	};
@@ -192,12 +188,12 @@ export default function SiteSettingsDefensiveModeScreen( { siteSlug }: { siteSlu
 		};
 
 		return (
-			<VStack spacing={ 8 }>
+			<Stack direction="column" gap="2xl">
 				<Notice>{ __( 'Defensive mode is disabled.' ) }</Notice>
 				<Card>
 					<CardBody>
 						<form onSubmit={ handleEnable }>
-							<VStack spacing={ 4 }>
+							<Stack direction="column" gap="lg">
 								<SectionHeader title={ __( 'Enable defensive mode' ) } level={ 3 } />
 								<DataForm< { ttl: string } >
 									data={ formData }
@@ -218,11 +214,11 @@ export default function SiteSettingsDefensiveModeScreen( { siteSlug }: { siteSlu
 										{ __( 'Enable' ) }
 									</Button>
 								</ButtonStack>
-							</VStack>
+							</Stack>
 						</form>
 					</CardBody>
 				</Card>
-			</VStack>
+			</Stack>
 		);
 	};
 

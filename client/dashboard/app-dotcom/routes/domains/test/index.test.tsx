@@ -1,15 +1,14 @@
 /**
  * @vitest-environment jsdom
  */
-import { domainsQuery, rawUserPreferencesQuery, sitesQuery } from '@automattic/api-queries';
-import { QueryClient } from '@tanstack/react-query';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { type Mock, vi } from 'vitest';
 import DomainsScreen from '..';
 import { DOMAINS_LIST_DEFAULT_VIEW } from '../../../../domains/domain-list/dataviews/views';
-import { render, queryClient as apiQueryClient } from '../../../../test-utils';
+import { renderLoaded, queryClient as apiQueryClient } from '../../../../test-utils';
+import type { QueryClient } from '@tanstack/react-query';
 import type { View } from '@wordpress/dataviews';
 
 const mockSearch: { current: Record< string, string > } = { current: {} };
@@ -76,10 +75,6 @@ const mockDomains = ( count: number ) =>
 function mockApis( domains: unknown[], preferences = {} ) {
 	const savedPreferences: Record< string, unknown >[] = [];
 	const scope = nock( 'https://public-api.wordpress.com' ).persist();
-	scope
-		.get( '/rest/v1.2/me/sites' )
-		.query( true )
-		.reply( 200, { sites: [ site ] } );
 	scope.get( `/rest/v1.1/sites/${ site.slug }` ).query( true ).reply( 200, site );
 	scope.get( '/rest/v1.2/all-domains' ).query( true ).reply( 200, { domains } );
 	scope.get( '/wpcom/v2/domains/bulk-actions' ).query( true ).reply( 200, {} );
@@ -104,17 +99,8 @@ function mockApis( domains: unknown[], preferences = {} ) {
 	return { savedPreferences };
 }
 
-// Like the route loader, settle the page's data before it renders, so the page doesn't suspend
-// and the first test doesn't spend its `find*` timeout on a cold render behind the fallback.
-async function renderDomains(
-	queryClient = new QueryClient( { defaultOptions: { queries: { retry: false } } } )
-) {
-	await Promise.all( [
-		queryClient.ensureQueryData( domainsQuery() ),
-		queryClient.ensureQueryData( sitesQuery() ),
-		queryClient.ensureQueryData( rawUserPreferencesQuery() ),
-	] );
-	return render( <DomainsScreen />, { queryClient } );
+function renderDomains( queryClient?: QueryClient ) {
+	return renderLoaded( <DomainsScreen />, { queryClient } );
 }
 
 // Media queries are read once and cached, so the answer has to change behind the same object.
@@ -579,7 +565,7 @@ describe( '<DomainsScreen>', () => {
 			const { savedPreferences } = mockApis( mockDomains( 2 ), savedViewPreference( 'table' ) );
 			const user = userEvent.setup();
 
-			render( <DomainsScreen /> );
+			await renderDomains();
 
 			await screen.findByRole( 'group', { name: 'domain00.com' } );
 			await user.click( screen.getByRole( 'button', { name: 'View options' } ) );

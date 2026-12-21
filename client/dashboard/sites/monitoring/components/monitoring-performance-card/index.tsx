@@ -4,9 +4,9 @@ import { formatNumber } from '@automattic/number-formatters';
 import '@automattic/charts/style.css';
 import { useQuery } from '@tanstack/react-query';
 import { GlyphDiamond, GlyphCircle } from '@visx/glyph';
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useMemo } from 'react';
 import { useIntlLocale } from '../../../../app/locale';
 import { Text } from '../../../../components/text';
@@ -215,9 +215,9 @@ export default function MonitoringPerformanceCard( {
 					legend={ { position: 'top' } }
 				/>
 			) : (
-				<VStack alignment="center">
+				<Stack direction="column" gap="sm" align="center" justify="center">
 					<Text>{ __( 'No data available for this site.' ) }</Text>
-				</VStack>
+				</Stack>
 			) }
 		</MonitoringCard>
 	);

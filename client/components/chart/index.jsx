@@ -2,7 +2,6 @@ import { Tooltip } from '@automattic/components';
 import { formatNumber } from '@automattic/number-formatters';
 import clsx from 'clsx';
 import { localize, withRtl } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { useState, useCallback, useMemo, useEffect } from 'react';
 import Notice from 'calypso/components/notice';
 import { hasTouch } from 'calypso/lib/touch-detect';
@@ -223,20 +222,5 @@ function Chart( {
 		</div>
 	);
 }
-
-Chart.propTypes = {
-	barClick: PropTypes.func,
-	data: PropTypes.array,
-	isPlaceholder: PropTypes.bool,
-	isRtl: PropTypes.bool,
-	minBarWidth: PropTypes.number,
-	minTouchBarWidth: PropTypes.number,
-	translate: PropTypes.func,
-	chartXPadding: PropTypes.number,
-	sliceFromBeginning: PropTypes.bool,
-	minBarsToBeShown: PropTypes.number,
-	hideYAxis: PropTypes.bool,
-	hideXAxis: PropTypes.bool,
-};
 
 export default withRtl( localize( Chart ) );

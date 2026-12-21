@@ -2,13 +2,9 @@ import { HostingFeatures, isFlagged } from '@automattic/api-core';
 import { siteBackupKnownThreatsQuery, siteBackupThreatsQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import { speak } from '@wordpress/a11y';
-import {
-	CheckboxControl,
-	__experimentalHStack as HStack,
-	Spinner,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { CheckboxControl, Spinner } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useCallback, useEffect, useState } from 'react';
 import Notice from '../../../../components/notice';
 import { Text } from '../../../../components/text';
@@ -97,7 +93,7 @@ export default function KnownThreatsNotice( {
 
 	return (
 		<Notice variant="warning">
-			<VStack spacing={ 3 }>
+			<Stack direction="column" gap="md">
 				{ /* One paragraph: the warning, then where to go instead. */ }
 				<Text>
 					<span>{ warning }</span>{ ' ' }
@@ -123,10 +119,10 @@ export default function KnownThreatsNotice( {
 									<Text>{ __( "Couldn't load the threats. Try again later." ) }</Text>
 								) }
 								{ ! threats && ! isThreatsError && (
-									<HStack alignment="left" spacing={ 2 }>
+									<Stack gap="sm" align="center" justify="flex-start">
 										<Spinner style={ { margin: 0 } } />
 										<Text>{ __( 'Loading threats…' ) }</Text>
-									</HStack>
+									</Stack>
 								) }
 							</div>
 						) }
@@ -150,7 +146,7 @@ export default function KnownThreatsNotice( {
 						/>
 					</div>
 				) }
-			</VStack>
+			</Stack>
 		</Notice>
 	);
 }

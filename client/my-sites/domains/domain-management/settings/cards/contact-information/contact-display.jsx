@@ -1,5 +1,4 @@
 import { isEmpty } from '@automattic/js-utils';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 import { connect } from 'react-redux';
 import { findRegistrantWhois } from 'calypso/lib/domains/whois/utils';
@@ -7,10 +6,6 @@ import { requestWhois } from 'calypso/state/domains/management/actions';
 import { getWhoisData } from 'calypso/state/domains/management/selectors';
 
 class ContactDisplay extends PureComponent {
-	static propTypes = {
-		selectedDomainName: PropTypes.string.isRequired,
-	};
-
 	componentDidMount() {
 		this.fetchWhois();
 	}

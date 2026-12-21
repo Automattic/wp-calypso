@@ -1,6 +1,5 @@
 import { WPCOM_FEATURES_SCAN_SELF_SERVE } from '@automattic/calypso-products';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import SectionNav from 'calypso/components/section-nav';
@@ -14,13 +13,6 @@ import { getSiteOption, isJetpackSite } from 'calypso/state/sites/selectors';
 import { getSelectedSite, getSelectedSiteId } from 'calypso/state/ui/selectors';
 
 export class SiteSettingsNavigation extends Component {
-	static propTypes = {
-		section: PropTypes.string,
-		// Connected props
-		site: PropTypes.object,
-		shouldShowJetpackSettings: PropTypes.bool,
-	};
-
 	getStrings() {
 		const { translate } = this.props;
 		return {

@@ -6,10 +6,11 @@ import {
 import { invokeSurvicateEvent } from '@automattic/survicate';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { __experimentalVStack as VStack, Button, Modal } from '@wordpress/components';
+import { Button, Modal } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import { useEffect, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { ButtonStack } from '../../../../components/button-stack';
@@ -80,7 +81,7 @@ function CancellationModal( {
 
 	return (
 		<Modal title={ modalProps.title } size="medium" onRequestClose={ onClose }>
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				<Text>{ modalProps.description }</Text>
 				<ButtonStack justify="flex-end">
 					<Button
@@ -104,7 +105,7 @@ function CancellationModal( {
 						{ modalProps.buttonText }
 					</Button>
 				</ButtonStack>
-			</VStack>
+			</Stack>
 		</Modal>
 	);
 }

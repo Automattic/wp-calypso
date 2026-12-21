@@ -1,6 +1,7 @@
 import { DomainProductSlugs, fetchShoppingCart, launchSite } from '@automattic/api-core';
 import { wowFunnelPendingQuery } from '@automattic/api-queries';
 import { browserLocation } from '@automattic/calypso-url';
+import { useHasEnTranslation } from '@automattic/i18n-utils';
 import {
 	addProductsToCart,
 	clearStepPersistedState,
@@ -13,6 +14,7 @@ import { addQueryArgs, getQueryArgs } from '@wordpress/url';
 import { useEffect } from 'react';
 import { useQueryProductsList } from 'calypso/components/data/query-products-list';
 import { useMyDomainInputMode } from 'calypso/components/domains/connect-domain-step/constants';
+import { clearSessionStorageQuery } from 'calypso/components/domains/wpcom-domain-search/use-query-handler';
 import { buildDashboardLink } from 'calypso/dashboard/app/routing';
 import { useQuery } from 'calypso/landing/stepper/hooks/use-query';
 import { ONBOARD_STORE, SITE_STORE } from 'calypso/landing/stepper/stores';
@@ -230,10 +232,9 @@ function useLaunchParams(): LaunchParams {
 }
 
 /**
- * The site being launched, when it's an unpaid preview: WordPress.com lists those apart, each with
- * the address that gets past Coming Soon.
+ * Whether the site being launched is an unpaid preview, which WordPress.com lists apart.
  */
-function usePreviewSite() {
+function useIsPreviewSite() {
 	const siteSlug = useQuery().get( 'siteSlug' ) ?? '';
 	const siteId = useSelect(
 		( select ) =>
@@ -242,9 +243,7 @@ function usePreviewSite() {
 	);
 	const { data } = useApiQuery( { ...wowFunnelPendingQuery(), enabled: !! siteId } );
 
-	return siteId
-		? data?.preview_sites?.find( ( preview ) => preview.blog_id === siteId )
-		: undefined;
+	return !! siteId && !! data?.preview_sites?.some( ( preview ) => preview.blog_id === siteId );
 }
 
 const launchSiteFlow: FlowV2< typeof initialize > = {
@@ -270,6 +269,7 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 			if ( ! currentStepSlug ) {
 				resetOnboardStore();
 				clearStepPersistedState( LAUNCH_SITE_FLOW );
+				clearSessionStorageQuery();
 				clearSignupDestinationCookie();
 				clearSignupCompleteFlowName();
 				clearSignupCompleteSlug();
@@ -294,7 +294,8 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 
 	useStepsProps() {
 		const launchParams = useLaunchParams();
-		const previewSite = usePreviewSite();
+		const isPreviewSite = useIsPreviewSite();
+		const hasEnTranslation = useHasEnTranslation();
 		const isPlansFirstStep = ! getStepSlugs( this ).includes( STEPS.DOMAIN_SEARCH.slug );
 		// The step ignores `hideFreePlan` when Free is de-emphasized, and offers it as a link in the
 		// subheader instead.
@@ -305,10 +306,15 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 				isInSignup: true,
 				isLaunchPage: true,
 				isCustomDomainAllowedOnFreePlan: true,
-				deemphasizeFreePlan: ! hideFreePlan,
+				deemphasizeFreePlan: ! hideFreePlan && ! isPreviewSite,
 				...( hideFreePlan && { hideFreePlan } ),
-				// A preview can be looked around without a plan, so it can leave the plans for now.
-				...( previewSite && { skippable: true } ),
+				...( isPreviewSite && {
+					intent: 'plans-ai-assembler-paid-only' as const,
+					headerText: __( 'Launch your site' ),
+					subHeaderText: hasEnTranslation( 'Choose a plan to take your preview live.' )
+						? __( 'Choose a plan to take your preview live.' )
+						: __( 'Pick a plan that fits your needs.' ),
+				} ),
 				...( isPlansFirstStep && {
 					wrapperProps: {
 						goBack: () => browserLocation.assign( getLaunchReturnUrl( launchParams ) ),
@@ -320,7 +326,6 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 
 	useStepNavigation( currentStepSlug, navigate ) {
 		const launchParams = useLaunchParams();
-		const previewSite = usePreviewSite();
 		const stepSlugs = getStepSlugs( this );
 		const productsList = useSelector( getProductsList );
 		const { getDomainCartItem, getDomainCartItems, getPlanCartItem, getProductCartItems } =
@@ -525,15 +530,6 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 				}
 
 				case STEPS.UNIFIED_PLANS.slug: {
-					// Skipping leaves the preview unlaunched, so it goes back to the preview itself, or to its
-					// Overview until its first build gives it a share link.
-					if ( providedDependencies?.action === 'skip_plan' ) {
-						return browserLocation.assign(
-							previewSite?.share_url ||
-								buildDashboardLink( 'dotcom', `/sites/${ launchParams.siteSlug }` )
-						);
-					}
-
 					const [ planCartItem, ...productCartItems ] = providedDependencies?.cartItems ?? [];
 
 					setPlanCartItem( planCartItem ?? null );

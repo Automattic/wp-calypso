@@ -8,6 +8,8 @@ import {
 	SITE_MIGRATION_FLOW,
 	STATIC_SITE_IMPORT_FLOW,
 	STATIC_SITE_IMPORT_PREVIEW_FLOW,
+	TRY_THEME_FLOW,
+	WORDPRESS_MIGRATION_FLOW,
 	ENTREPRENEUR_FLOW,
 	ONBOARDING_FLOW,
 	HUNDRED_YEAR_DOMAIN_FLOW,
@@ -64,6 +66,11 @@ const availableFlows: Record< string, () => Promise< { default: FlowV2< any > } 
 	[ AI_SITE_BUILDER_SPEC_FLOW ]: () =>
 		import(
 			/* webpackChunkName: "ai-site-builder-spec-flow" */ './flows/ai-site-builder-spec/ai-site-builder-spec'
+		),
+
+	[ WORDPRESS_MIGRATION_FLOW ]: () =>
+		import(
+			/* webpackChunkName: "wordpress-migration-flow" */ './flows/wordpress-migration-flow/wordpress-migration-flow'
 		),
 
 	[ PLAN_UPGRADE_FLOW ]: () =>
@@ -155,6 +162,12 @@ const staticSiteImportFlow: Record< string, () => Promise< { default: FlowV2< an
 			}
 		: {};
 
+// "Try this theme" from the theme showcase.
+const tryThemeFlow: Record< string, () => Promise< { default: FlowV2< any > } > > = {
+	[ TRY_THEME_FLOW ]: () =>
+		import( /* webpackChunkName: "try-theme-flow" */ './flows/try-theme/try-theme' ),
+};
+
 const aiSiteBuilderOnboardingFlows: Record< string, () => Promise< { default: FlowV2< any > } > > =
 	{
 		[ AI_SITE_BUILDER_ONBOARDING_FLOW ]: () =>
@@ -181,4 +194,5 @@ export default {
 	...aiSiteBuilderFlows,
 	...aiSiteBuilderOnboardingFlows,
 	...staticSiteImportFlow,
+	...tryThemeFlow,
 };

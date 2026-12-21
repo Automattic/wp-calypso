@@ -4,8 +4,9 @@
 
 import { activeAgencyQuery, siteBySlugQuery } from '@automattic/api-queries';
 import { createRouter } from '@tanstack/react-router';
+import { agencySiteRoute } from '../../../app-a4a/routes/sites/site/route';
+import { createAgencyRoutes } from '../../../app-a4a/routes/tree';
 import { queryClient } from '../../../test-utils';
-import { agencySiteRoute, createAgencyRoutes } from '../agency';
 import { rootRoute } from '../root';
 import type { Agency, Site } from '@automattic/api-core';
 
