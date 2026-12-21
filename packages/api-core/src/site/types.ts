@@ -66,6 +66,7 @@ export interface SiteOptions {
 	p2_hub_blog_id?: number;
 	site_creation_flow?: string;
 	site_intent?: string;
+	php_version?: string;
 	software_version: string;
 	updated_at?: string;
 	unmapped_url?: string;

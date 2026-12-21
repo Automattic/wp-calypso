@@ -6,7 +6,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { Link } from '@wordpress/ui';
 import { MetadataList, MetadataItem } from '../../../components/metadata-list';
 import RouterLink from '../../../components/router-link';
-import { isSelfHostedJetpackConnected } from '../../../utils/site-types';
+import { isSelfHostedJetpackConnected, isSimple } from '../../../utils/site-types';
 import { getSiteDisplayUrl } from '../../../utils/site-url';
 import { PHPVersion } from '../../php-version/components/php-version-field';
 import { canViewPHPVersion } from '../../php-version/utils';
@@ -85,9 +85,15 @@ const SiteOverviewFields = ( { site }: { site: Site } ) => {
 	if ( canViewPHPVersion( site ) && ! site.__inaccessible_jetpack_error ) {
 		fields.push(
 			<MetadataItem key="php" title={ __( 'PHP' ) }>
-				<RouterLink to={ `/sites/${ site.slug }/settings/php` }>
-					<PHPVersion site={ site } />
-				</RouterLink>
+				{ isSimple( site ) ? (
+					<Text variant="muted">
+						<PHPVersion site={ site } />
+					</Text>
+				) : (
+					<RouterLink to={ `/sites/${ site.slug }/settings/php` }>
+						<PHPVersion site={ site } />
+					</RouterLink>
+				) }
 			</MetadataItem>
 		);
 	}

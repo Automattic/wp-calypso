@@ -1,5 +1,5 @@
 import { HostingFeatures } from '@automattic/api-core';
-import { siteEnvironmentPHPVersionQuery, sitePHPVersionQuery } from '@automattic/api-queries';
+import { sitePHPVersionQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import { useInView } from 'react-intersection-observer';
 import { IneligibleIndicator } from '../../../../components/ineligible-indicator';
@@ -9,22 +9,27 @@ import { canViewPHPVersion } from '../../utils';
 import type { Site } from '@automattic/api-core';
 
 export function PHPVersion( { site }: { site: Site } ) {
+	if ( ! canViewPHPVersion( site ) ) {
+		return <IneligibleIndicator />;
+	}
+
+	if ( ! hasHostingFeature( site, HostingFeatures.PHP ) ) {
+		return <>{ site.options?.php_version }</>;
+	}
+
+	return <HostingPHPVersion siteId={ site.ID } />;
+}
+
+function HostingPHPVersion( { siteId }: { siteId: number } ) {
 	const { ref, inView } = useInView( {
 		triggerOnce: true,
 		fallbackInView: true,
 	} );
 
-	const isEligible = canViewPHPVersion( site );
 	const { data, isLoading } = useQuery( {
-		...( hasHostingFeature( site, HostingFeatures.PHP )
-			? sitePHPVersionQuery( site.ID )
-			: siteEnvironmentPHPVersionQuery( site.ID ) ),
-		enabled: isEligible && inView,
+		...sitePHPVersionQuery( siteId ),
+		enabled: inView,
 	} );
-
-	if ( ! isEligible ) {
-		return <IneligibleIndicator />;
-	}
 
 	return (
 		<span ref={ ref }>
