@@ -12,7 +12,6 @@ interface StoredDraft {
 	fields: Partial< DetailsFormData >;
 }
 
-// Shared by the classic app and the dashboard, so a draft started in one opens in the other.
 const getDraftKey = ( agencyId: number ) => `a4a-partner-directory-details-draft-${ agencyId }`;
 
 function isStringArray( value: unknown ): value is string[] {
