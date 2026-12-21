@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type Mock, vi } from 'vitest';
 import wpcomRequest from 'wpcom-proxy-request';
@@ -421,6 +421,56 @@ describe( 'BundleAddOnCard', () => {
 		expect( container.querySelector( '.spinner' ) ).not.toBeInTheDocument();
 		expect( installRequests() ).toHaveLength( 0 );
 		expect( requestSite ).not.toHaveBeenCalled();
+	} );
+
+	// The site can move to Atomic for one install at a time.
+	it( 'disables the Install button of the other card while the transfer runs', async () => {
+		vi.useFakeTimers();
+		mockRequests( {
+			install: transferringResponse( 'active' ),
+		} );
+		const otherAddOnMeta: PluginAddOnMeta = {
+			...addOnMeta,
+			addOnSlug: 'woocommerce-subscriptions-add-on',
+			pluginSlug: 'woocommerce-subscriptions',
+			name: 'WooCommerce Subscriptions',
+		};
+
+		const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
+		renderWithProvider(
+			<>
+				<div data-testid="clicked-card">
+					<BundleAddOnCard addOnMeta={ addOnMeta } siteId={ SITE_ID } highlightFeatured />
+				</div>
+				<div data-testid="other-card">
+					<BundleAddOnCard addOnMeta={ otherAddOnMeta } siteId={ SITE_ID } highlightFeatured />
+				</div>
+			</>
+		);
+		const clickedCard = screen.getByTestId( 'clicked-card' );
+		const otherCard = screen.getByTestId( 'other-card' );
+		await user.click( await within( clickedCard ).findByRole( 'button', { name: 'Install' } ) );
+
+		await waitFor( () =>
+			expect(
+				within( clickedCard ).queryByRole( 'button', { name: 'Install' } )
+			).not.toBeInTheDocument()
+		);
+		await elapse( 1000 );
+
+		expect( clickedCard.querySelector( '.spinner' ) ).toBeVisible();
+		expect( within( otherCard ).getByRole( 'button', { name: 'Install' } ) ).toBeDisabled();
+		expect( otherCard.querySelector( '.spinner' ) ).not.toBeInTheDocument();
+
+		transferStatus = 'completed';
+		await elapse( 1000 );
+
+		// The clicked card ends its wait in the render after `elapse()`, and React Query tells the
+		// other card on a zero-delay timer, so wait for the render.
+		await waitFor( () =>
+			expect( within( otherCard ).getByRole( 'button', { name: 'Install' } ) ).toBeEnabled()
+		);
+		expect( installRequests() ).toHaveLength( 1 );
 	} );
 
 	it( 'shows the transfer timeout notice when the transfer takes too long', async () => {
