@@ -22,7 +22,7 @@ const userRequiringPlan = {
 	},
 } as unknown as User;
 
-const TITLE = 'example.com redirects to example.wordpress.com';
+const TITLE = 'example.com is not your site’s address';
 const SET_PRIMARY = 'Set example.com as primary site address';
 
 function renderNotice( {
@@ -105,18 +105,18 @@ describe( 'SiteAddressRedirectNotice', () => {
 			isFreePlan: false,
 		} );
 
-		expect( screen.queryByText( /redirects to/ ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( TITLE ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'is not shown when a forward of the whole domain exists', () => {
 		renderNotice( { forwards: [ { subdomain: '', target_host: 'example.org' } ] } );
 
-		expect( screen.queryByText( /redirects to/ ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( TITLE ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'is not shown for the primary domain', () => {
 		renderNotice( { domain: { primary_domain: true } } );
 
-		expect( screen.queryByText( /redirects to/ ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( TITLE ) ).not.toBeInTheDocument();
 	} );
 } );

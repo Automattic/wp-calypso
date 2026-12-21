@@ -1,6 +1,7 @@
 import { siteSetPrimaryDomainMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
 import { __experimentalText as Text } from '@wordpress/components';
+import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { useAuth } from '../../../../app/auth';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
@@ -49,10 +50,11 @@ export default function SiteAddressRedirectNotice( {
 	const canSetPrimary = canUserSetPrimaryDomain( site, user );
 
 	const title = sprintf(
-		/* translators: %(domain)s is a domain name, e.g. example.com. %(siteAddress)s is the site's free address, e.g. example.wordpress.com. */
-		__( '%(domain)s redirects to %(siteAddress)s' ),
-		{ domain: domain.domain, siteAddress: destination }
+		/* translators: %s is a domain name, e.g. example.com. */
+		__( '%s is not your site’s address' ),
+		domain.domain
 	);
+	const siteAddressElement = { siteAddress: <strong>{ destination }</strong> };
 
 	if ( ! canSetPrimary ) {
 		return (
@@ -66,12 +68,12 @@ export default function SiteAddressRedirectNotice( {
 				}
 			>
 				<Text as="p">
-					{ sprintf(
-						/* translators: %(domain)s is a domain name, e.g. example.com. %(siteAddress)s is the site's free address, e.g. example.wordpress.com. */
+					{ createInterpolateElement(
+						/* translators: <siteAddress /> is the site's free address, e.g. example.wordpress.com. */
 						__(
-							'This site no longer has a paid plan, so visitors who type %(domain)s are sent to %(siteAddress)s. Upgrade your plan to make %(domain)s your site address again.'
+							'Your site is on the free plan, so visitors land on <siteAddress /> instead. The name is still yours. A paid plan lets you set it as your site’s address.'
 						),
-						{ domain: domain.domain, siteAddress: destination }
+						siteAddressElement
 					) }
 				</Text>
 			</Notice>
@@ -98,12 +100,12 @@ export default function SiteAddressRedirectNotice( {
 			}
 		>
 			<Text as="p">
-				{ sprintf(
-					/* translators: %(domain)s is a domain name, e.g. example.com. %(siteAddress)s is the site's free address, e.g. example.wordpress.com. */
+				{ createInterpolateElement(
+					/* translators: <siteAddress /> is the site's free address, e.g. example.wordpress.com. */
 					__(
-						'Visitors who type %(domain)s are sent to %(siteAddress)s. Make %(domain)s the primary site address to stop the redirect.'
+						'Visitors land on <siteAddress /> instead. The name is still yours. Set it as your site’s address to use it again.'
 					),
-					{ domain: domain.domain, siteAddress: destination }
+					siteAddressElement
 				) }
 			</Text>
 		</Notice>

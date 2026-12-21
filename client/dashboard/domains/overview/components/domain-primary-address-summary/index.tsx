@@ -1,6 +1,5 @@
 import { __ } from '@wordpress/i18n';
 import RouterLinkSummaryButton from '../../../../components/router-link-summary-button';
-import { Text } from '../../../../components/text';
 import { useSiteAddressRedirect } from '../../hooks/use-site-address-redirect';
 import type { Domain } from '@automattic/api-core';
 
@@ -37,7 +36,7 @@ export default function DomainPrimaryAddressSummary( {
 		<RouterLinkSummaryButton
 			to={ `/sites/${ site.slug }/domains` }
 			title={ siteAddress.type === 'forward' ? __( 'Forwards to' ) : __( 'Redirects to' ) }
-			suffix={ <Text weight={ 400 }>{ siteAddress.destination }</Text> }
+			badges={ [ { text: siteAddress.destination, intent: 'none' } ] }
 			density="medium"
 			disabled={ isDisabled }
 			onClick={ () => onClick?.( siteAddress.type ) }
