@@ -1,4 +1,4 @@
-import { Button, ExternalLink } from '@wordpress/components';
+import { Button, ExternalLink, TextareaControl } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 
@@ -44,12 +44,15 @@ export function WooHumanSupportTicketSent( { vendorName }: { vendorName: string 
 
 /**
  * A ticket the Help Center files for the merchant. A vendor's ticket asks first, since the vendor
- * gets the conversation and the store's address by email. Like the other cards, it has no Done.
+ * gets the conversation and the store's address by email, and takes a pasted System Status Report,
+ * which WooCommerce.com never pulls for a vendor. Like the other cards, it has no Done.
  */
 export function WooHumanSupportTicket( {
 	status,
 	vendorName,
 	errorMessage,
+	pastedSsr = null,
+	onPastedSsrChange,
 	onSend,
 	onCancel,
 }: {
@@ -57,6 +60,9 @@ export function WooHumanSupportTicket( {
 	/** The product's name when its vendor, rather than WooCommerce, gets the ticket. */
 	vendorName: string | null;
 	errorMessage: string | null;
+	/** The report the merchant pasted, when the vendor's ticket can take one. */
+	pastedSsr?: string | null;
+	onPastedSsrChange?: ( value: string ) => void;
 	/** Sends the ticket after the vendor question, or again after a failure. */
 	onSend: () => void;
 	onCancel: () => void;
@@ -81,6 +87,22 @@ export function WooHumanSupportTicket( {
 						vendorName
 					) }
 				</p>
+				{ pastedSsr !== null && (
+					<TextareaControl
+						__nextHasNoMarginBottom
+						label={ __( 'System Status Report (optional)', __i18n_text_domain__ ) }
+						help={ __(
+							"It shows the developer your store's setup. In your store's dashboard, go to WooCommerce > Status, click Get system report, then Copy for support, and paste it here.",
+							__i18n_text_domain__
+						) }
+						rows={ 3 }
+						value={ pastedSsr }
+						onChange={ ( value ) => onPastedSsrChange?.( value ) }
+					/>
+				) }
+				{ errorMessage && (
+					<p className="help-center-woo-routing-step__message">{ errorMessage }</p>
+				) }
 				<div className="help-center-woo-routing-step__actions">
 					<Button __next40pxDefaultSize variant="tertiary" onClick={ onCancel }>
 						{ __( 'Cancel', __i18n_text_domain__ ) }

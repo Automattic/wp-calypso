@@ -757,8 +757,8 @@ describe( 'WooHumanSupportRoutingStep', () => {
 			expect( ticketRequests() ).toHaveLength( 2 );
 		} );
 
-		/** The vendor gets the conversation and the store address by email, so the merchant agrees first. */
-		it( "asks before sending the ticket to a product's vendor", async () => {
+		/** A technical question about a product its vendor supports, which the vendor gets by email. */
+		const continueToVendor = async () => {
 			mockHandoff = loaded(
 				merchant( {
 					supportedProducts: [
@@ -777,6 +777,12 @@ describe( 'WooHumanSupportRoutingStep', () => {
 			await userEvent.selectOptions( screen.getByLabelText( 'Product' ), 'vendor-extension' );
 			await userEvent.selectOptions( screen.getByLabelText( 'Store' ), 'https://one.example' );
 			await userEvent.click( continueButton() );
+		};
+		const pastedSsr = () => screen.getByLabelText( 'System Status Report (optional)' );
+
+		/** The vendor gets the conversation and the store address by email, so the merchant agrees first. */
+		it( "asks before sending the ticket to a product's vendor", async () => {
+			await continueToVendor();
 
 			expect(
 				screen.getByText( 'Send your request to the Vendor Extension team?' )
@@ -793,6 +799,47 @@ describe( 'WooHumanSupportRoutingStep', () => {
 			expect( ticketRequests() ).toEqual( [
 				expect.objectContaining( { helpCategory: 'broken', productSlug: 'vendor-extension' } ),
 			] );
+		} );
+
+		/**
+		 * WooCommerce.com never pulls a store's report for a vendor, so without the pasted one the vendor
+		 * has to ask for it (WOOPUBR-2466).
+		 */
+		it( 'sends the vendor the System Status Report the merchant pasted', async () => {
+			await continueToVendor();
+
+			await userEvent.click( pastedSsr() );
+			await userEvent.paste( '### WordPress Environment ###' );
+			await userEvent.click( screen.getByRole( 'button', { name: 'Send' } ) );
+
+			expect( await screen.findByText( 'Request sent' ) ).toBeInTheDocument();
+			expect( ticketRequests() ).toEqual( [
+				expect.objectContaining( {
+					websiteOption: 'manual-site',
+					SSR: '### WordPress Environment ###',
+				} ),
+			] );
+			// With this flag, WooCommerce.com would drop a report it can't read instead of saying so.
+			expect( ticketRequests()[ 0 ] ).not.toHaveProperty( 'isSsrUnavailable' );
+		} );
+
+		/** WooCommerce.com rejects a report it can't read. Sending it again as it is would fail again. */
+		it( 'keeps the pasted report and says why when the vendor ticket fails', async () => {
+			vi.mocked( apiFetch ).mockRejectedValueOnce( {
+				success: false,
+				data: [ 'System Status Report is invalid or unsupported' ],
+			} );
+			await continueToVendor();
+
+			await userEvent.click( pastedSsr() );
+			await userEvent.paste( 'not a report' );
+			await userEvent.click( screen.getByRole( 'button', { name: 'Send' } ) );
+
+			expect(
+				await screen.findByText( 'System Status Report is invalid or unsupported' )
+			).toBeInTheDocument();
+			expect( pastedSsr() ).toHaveValue( 'not a report' );
+			expect( screen.getByRole( 'button', { name: 'Send' } ) ).toBeInTheDocument();
 		} );
 	} );
 
