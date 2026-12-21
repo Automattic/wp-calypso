@@ -32,6 +32,7 @@ import {
 import { useMemo } from '@wordpress/element';
 import { useTranslate } from 'i18n-calypso';
 import { hasTailoredFeatureList } from '../../constants';
+import { withAiCreditsForPlanCard } from '../../lib/ai-credits';
 import getPlanFeaturesObject from '../../lib/get-plan-features-object';
 import useHighlightedFeatures from './use-highlighted-features';
 import type {
@@ -225,6 +226,7 @@ export type UsePlanFeaturesForGridPlans = ( {
 	usePlansGridRedesignFeatures,
 	useMcpFeature,
 	hideFreeDomainBadge,
+	showAiCredits,
 }: {
 	gridPlans: Omit< GridPlan, 'features' >[];
 	allFeaturesList: FeatureList;
@@ -236,6 +238,7 @@ export type UsePlanFeaturesForGridPlans = ( {
 	usePlansGridRedesignFeatures?: boolean;
 	useMcpFeature?: boolean;
 	hideFreeDomainBadge?: boolean;
+	showAiCredits?: boolean;
 } ) => { [ planSlug: string ]: PlanFeaturesForGridPlan };
 
 /**
@@ -254,6 +257,7 @@ const usePlanFeaturesForGridPlans: UsePlanFeaturesForGridPlans = ( {
 	usePlansGridRedesignFeatures,
 	useMcpFeature,
 	hideFreeDomainBadge,
+	showAiCredits,
 } ) => {
 	const translate = useTranslate();
 	const highlightedFeatures = useHighlightedFeatures( { intent: intent ?? null, isInSignup } );
@@ -400,6 +404,10 @@ const usePlanFeaturesForGridPlans: UsePlanFeaturesForGridPlans = ( {
 					);
 				}
 
+				if ( showAiCredits ) {
+					wpcomFeatures = withAiCreditsForPlanCard( wpcomFeatures, planSlug, translate );
+				}
+
 				const annualPlansOnlyFeatures = planConstantObj.getAnnualPlansOnlyFeatures?.() || [];
 				const wpcomFeaturesTransformed: TransformedFeatureObject[] = [];
 				const jetpackFeaturesTransformed = jetpackFeatures.map( ( feature ) => {
@@ -520,6 +528,7 @@ const usePlanFeaturesForGridPlans: UsePlanFeaturesForGridPlans = ( {
 		usePlansGridRedesignFeatures,
 		useMcpFeature,
 		hideFreeDomainBadge,
+		showAiCredits,
 		translate,
 	] );
 };

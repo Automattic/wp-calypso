@@ -1,4 +1,5 @@
 import { FreeDomainSuggestion, useMyDomainInputMode } from '@automattic/api-core';
+import { isEnabled } from '@automattic/calypso-config';
 import page from '@automattic/calypso-router';
 import { isDomainForGravatarFlow, isFreeFlow, isWithThemeFlow } from '@automattic/onboarding';
 import { MinimalRequestCartProduct } from '@automattic/shopping-cart';
@@ -30,8 +31,8 @@ import StepWrapper from 'calypso/signup/step-wrapper';
 import { getNextStepName, getStepUrl } from 'calypso/signup/utils';
 import { useDispatch, useSelector } from 'calypso/state';
 import { getCurrentUserSiteCount, isUserLoggedIn } from 'calypso/state/current-user/selectors';
-import { hasDashboardOptIn } from 'calypso/state/dashboard/selectors';
 import { getSelectedSite } from 'calypso/state/ui/selectors';
+import { useDomainSignupCheckout } from './use-domain-signup-checkout';
 import { USE_MY_DOMAIN_SECTION_NAME, UseMyDomain } from './use-my-domain';
 import type { StepProps } from './types';
 
@@ -92,6 +93,24 @@ const DomainSearchUI = (
 		initialQuery: queryObject.new,
 		currentSiteUrl,
 		persistQuery: ! showNamePulseSearch,
+	} );
+
+	// A search for an existing site, or from the dashboard, keeps its own checkout and way back.
+	const isDomainSignup =
+		isEnabled( 'checkout/single-page-signup-domains' ) &&
+		isDomainOnlyFlow &&
+		! siteSlug &&
+		! siteId &&
+		! dashboard;
+	const openDomainSignupCheckout = useDomainSignupCheckout( {
+		isEnabled: isDomainSignup,
+		isLoggedIn,
+		flowName,
+		stepName,
+		locale,
+		query,
+		coupon: queryObject.coupon,
+		referrer: queryObject.ref,
 	} );
 
 	const events = useMemo( () => {
@@ -166,6 +185,10 @@ const DomainSearchUI = (
 				);
 			},
 			onContinue( domainCart: MinimalRequestCartProduct[] ) {
+				if ( openDomainSignupCheckout( domainCart ) ) {
+					return;
+				}
+
 				const domainItem = domainCart[ 0 ];
 
 				submitSignupStep(
@@ -284,6 +307,7 @@ const DomainSearchUI = (
 		baseSubmitProvidedDependencies,
 		dashboard,
 		currentSiteUrlHostname,
+		openDomainSignupCheckout,
 	] );
 
 	const allowedTldParam = queryObject.tld;
@@ -305,10 +329,13 @@ const DomainSearchUI = (
 			includeOwnedDomainInSuggestions: ! isDomainOnlyFlow,
 			allowsUsingOwnDomain: ! isDomainForGravatarFlow( flowName ) && ! isOnboardingWithEmailFlow,
 			showNamePulseSearch,
+			hideViewCartButton: isDomainSignup && ! isLoggedIn,
 		};
 	}, [
 		flowName,
 		isDomainOnlyFlow,
+		isDomainSignup,
+		isLoggedIn,
 		isOnboardingWithEmailFlow,
 		allowedTldParam,
 		showNamePulseSearch,
@@ -365,7 +392,6 @@ const DomainSearchUI = (
 	}, [ flowName, __ ] );
 
 	const userSiteCount = useSelector( getCurrentUserSiteCount );
-	const dashboardOptIn = useSelector( hasDashboardOptIn );
 
 	const { hideBack, backUrl, backLabelText } = useMemo( () => {
 		let backUrl;
@@ -378,7 +404,7 @@ const DomainSearchUI = (
 		const [ sitesBackLabelText, defaultBackUrl ] =
 			userSiteCount && userSiteCount === 1
 				? [ __( 'Back to My Home' ), '/home' ]
-				: [ __( 'Back to sites' ), dashboardOptIn ? dashboardLink( '/sites' ) : '/sites' ];
+				: [ __( 'Back to sites' ), dashboardLink( '/sites' ) ];
 
 		if ( isDomainForGravatarFlow( flowName ) ) {
 			backUrl = null;
@@ -407,7 +433,7 @@ const DomainSearchUI = (
 			backUrl,
 			backLabelText,
 		};
-	}, [ dashboardOptIn, flowName, previousStepName, goBack, userSiteCount, __ ] );
+	}, [ flowName, previousStepName, goBack, userSiteCount, __ ] );
 
 	const getUseDomainIOwnLink = () => {
 		if ( ! query || ! config.allowsUsingOwnDomain ) {

@@ -17,6 +17,11 @@ export const userNotificationsSettingsQuery = () =>
 export interface Variables {
 	data: InputUserNotificationSettings;
 	applyToAll?: boolean;
+	/**
+	 * The name of the setting that changed, for the caller's snackbar. The request
+	 * doesn't send it.
+	 */
+	settingName?: string;
 }
 
 export const userNotificationsSettingsMutation = () =>

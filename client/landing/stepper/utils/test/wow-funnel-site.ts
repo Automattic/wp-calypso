@@ -3,8 +3,10 @@
  */
 import { createSite } from '@automattic/onboarding';
 import { type Mock, vi } from 'vitest';
+import { logToLogstash } from 'calypso/lib/logstash';
 import {
 	adoptWowFunnelSite,
+	createWowFunnelSite,
 	discardPendingWowFunnelSite,
 	fetchPendingWowFunnelSite,
 	forgetWowFunnelRun,
@@ -23,6 +25,10 @@ vi.mock( 'calypso/lib/wp', () => ( {
 			post: ( ...args: unknown[] ) => mockPost( ...args ),
 		},
 	},
+} ) );
+
+vi.mock( 'calypso/lib/logstash', () => ( {
+	logToLogstash: vi.fn().mockResolvedValue( undefined ),
 } ) );
 
 // The barrels this module pulls in for site creation are irrelevant to the throttle helpers, and
@@ -155,6 +161,68 @@ describe( 'discardPendingWowFunnelSite', () => {
 		mockPost.mockRejectedValue( { error: code, statusCode: 400 } );
 
 		await expect( discardPendingWowFunnelSite( 111 ) ).resolves.toBe( expected );
+	} );
+} );
+
+describe( 'createWowFunnelSite', () => {
+	const mockCreateSite = createSite as Mock;
+	// createSite's positional argument that turns the AI Launchpad on.
+	const AI_LAUNCHPAD_ARG = 17;
+
+	beforeEach( () => {
+		mockCreateSite.mockReset();
+	} );
+
+	it( 'returns the new site’s ID as a number, though /sites/new sends a string', async () => {
+		mockCreateSite.mockResolvedValue( { siteId: '789', siteSlug: 'preview.wordpress.com' } );
+
+		await expect( createWowFunnelSite( { funnelSlug: 'preview' } ) ).resolves.toEqual( {
+			siteId: 789,
+			siteSlug: 'preview.wordpress.com',
+		} );
+		expect( mockCreateSite.mock.calls[ 0 ][ AI_LAUNCHPAD_ARG ] ).toBe( true );
+	} );
+
+	it( 'logs the server’s reason for refusing the site', async () => {
+		mockCreateSite.mockRejectedValue(
+			Object.assign( new Error( 'Too many' ), {
+				error: 'preview_site_limit_reached',
+				statusCode: 409,
+			} )
+		);
+
+		await expect(
+			createWowFunnelSite( { funnelSlug: 'preview', funnelArgs: { source: 'migration' } } )
+		).rejects.toThrow( 'Too many' );
+		expect( logToLogstash ).toHaveBeenCalledWith(
+			expect.objectContaining( {
+				properties: expect.objectContaining( {
+					type: 'wow_funnel_create_site_error',
+					funnel: 'preview',
+					source: 'migration',
+					code: 'preview_site_limit_reached',
+					status: 409,
+				} ),
+			} )
+		);
+	} );
+
+	it( 'refuses a site without an ID', async () => {
+		mockCreateSite.mockResolvedValue( { siteId: undefined, siteSlug: '' } );
+
+		await expect( createWowFunnelSite( { funnelSlug: 'preview' } ) ).rejects.toThrow();
+	} );
+
+	it( 'keeps the regular landing for a run that imports an existing site', async () => {
+		mockCreateSite.mockResolvedValue( { siteId: '789', siteSlug: 'preview.wordpress.com' } );
+
+		await createWowFunnelSite( { funnelSlug: 'blueprint' } );
+		await createWowFunnelSite( { funnelSlug: 'preview', aiLaunchpadEnabled: false } );
+
+		expect( mockCreateSite.mock.calls.map( ( call ) => call[ AI_LAUNCHPAD_ARG ] ) ).toEqual( [
+			false,
+			false,
+		] );
 	} );
 } );
 

@@ -1,9 +1,10 @@
 import { userSettingsQuery, siteBySlugQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { useParams } from '@tanstack/react-router';
-import { __experimentalVStack as VStack, __experimentalText as Text } from '@wordpress/components';
+import { __experimentalText as Text } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { getSiteLevelEnabled } from '../../../../../../../../me/mcp/utils';
+import McpSetupInstructions from '../../../../../../../account/mcp/components/mcp-setup-instructions';
 import Breadcrumbs from '../../../../../../../app/breadcrumbs';
 import { Card, CardBody } from '../../../../../../../components/card';
 import ComponentViewTracker from '../../../../../../../components/component-view-tracker';
@@ -11,10 +12,8 @@ import { PageHeader } from '../../../../../../../components/page-header';
 import PageLayout from '../../../../../../../components/page-layout';
 import RouterLinkButton from '../../../../../../../components/router-link-button';
 import { SectionHeader } from '../../../../../../../components/section-header';
-import McpSetupInstructions from '../../../../../../../me/mcp/setup/instructions';
 
-function SiteAIToolsSetup() {
-	const { siteSlug } = useParams( { strict: false } ) as { siteSlug: string };
+export default function SiteSettingsAIToolsSetupScreen( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { data: userSettings } = useSuspenseQuery( userSettingsQuery() );
 
@@ -35,9 +34,9 @@ function SiteAIToolsSetup() {
 				<ComponentViewTracker eventName="calypso_dashboard_site_ai_tools_setup_view" />
 				<Card>
 					<CardBody>
-						<VStack spacing={ 4 }>
+						<Stack direction="column" gap="lg">
 							<SectionHeader level={ 3 } title={ __( 'Setup Required' ) } />
-							<VStack spacing={ 4 }>
+							<Stack direction="column" gap="lg">
 								<Text as="p" variant="muted">
 									{ __( 'MCP access is not enabled for this site.' ) }
 								</Text>
@@ -51,8 +50,8 @@ function SiteAIToolsSetup() {
 								>
 									{ __( 'Go to Site MCP settings' ) }
 								</RouterLinkButton>
-							</VStack>
-						</VStack>
+							</Stack>
+						</Stack>
 					</CardBody>
 				</Card>
 			</PageLayout>
@@ -75,5 +74,3 @@ function SiteAIToolsSetup() {
 		</PageLayout>
 	);
 }
-
-export default SiteAIToolsSetup;

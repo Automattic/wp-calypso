@@ -1,5 +1,4 @@
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 
 export default function JetpackIcons( props ) {
 	const { className, icon, size = 28 } = props;
@@ -49,9 +48,3 @@ export default function JetpackIcons( props ) {
 		</svg>
 	);
 }
-
-JetpackIcons.propTypes = {
-	className: PropTypes.string,
-	icon: PropTypes.string,
-	size: PropTypes.number,
-};

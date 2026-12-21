@@ -1,14 +1,16 @@
 /**
  * @vitest-environment jsdom
  */
-import { readFeedQuery } from '@automattic/api-queries';
+import { readFeedQuery, userQuery } from '@automattic/api-queries';
 import { QueryClient } from '@tanstack/react-query';
+import { screen } from '@testing-library/react';
 import { vi } from 'vitest';
 import UserAvatar from 'calypso/blocks/user-avatar';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import ReaderFullPostHeaderMeta from '../header-meta';
 
-vi.mock( '@automattic/components', () => ( {
+vi.mock( '@automattic/components', async ( importOriginal ) => ( {
+	...( await importOriginal() ),
 	TimeSince: () => null,
 } ) );
 
@@ -18,8 +20,19 @@ vi.mock( 'calypso/reader/components/achievements/author-achievement-badges', () 
 	AuthorAchievementBadges: () => null,
 } ) );
 
-const renderHeaderMeta = ( { post, author, siteName, feedId = 123, siteId, feed } = {} ) => {
+const renderHeaderMeta = ( {
+	post,
+	author,
+	siteName,
+	feedId = 123,
+	siteId,
+	feed,
+	profile,
+} = {} ) => {
 	const queryClient = new QueryClient();
+	if ( profile ) {
+		queryClient.setQueryData( userQuery( author.wpcom_login ).queryKey, profile );
+	}
 	if ( feed ) {
 		queryClient.setQueryData( readFeedQuery( feedId ).queryKey, feed );
 	}
@@ -40,6 +53,19 @@ describe( 'ReaderFullPostHeaderMeta avatar fallback', () => {
 
 	beforeEach( () => {
 		vi.clearAllMocks();
+	} );
+
+	it( 'uses the profile avatar when a Jetpack post has an empty avatar URL', () => {
+		renderHeaderMeta( {
+			post: { is_jetpack: true, site_icon: [] },
+			author: { name: 'Alex', avatar_URL: '', wpcom_login: 'traveler' },
+			profile: { avatar_URL: 'https://example.com/traveler.jpg' },
+			feed: { feed_ID: 123, blog_ID: 456 },
+		} );
+
+		expect( UserAvatar.mock.calls[ 0 ][ 0 ].user.avatar_URL ).toBe(
+			'https://example.com/traveler.jpg'
+		);
 	} );
 
 	it( 'keeps author avatar when one already exists', () => {
@@ -78,5 +104,27 @@ describe( 'ReaderFullPostHeaderMeta avatar fallback', () => {
 
 		const avatarProps = UserAvatar.mock.calls[ 0 ][ 0 ];
 		expect( avatarProps.user.avatar_URL ).toBe( 'https://example.com/feed-image.png' );
+	} );
+} );
+
+describe( 'ReaderFullPostHeaderMeta author and site names', () => {
+	const post = { site_URL: 'https://janedoe.blog', date: '2026-12-01T00:00:00Z' };
+
+	it( 'links the author to their profile and labels the site link with its domain when names match', () => {
+		renderHeaderMeta( {
+			post,
+			author: { name: 'Jane Doe', wpcom_login: 'janedoe' },
+			siteName: 'Jane Doe',
+			siteId: 2,
+		} );
+
+		expect( screen.getByRole( 'link', { name: 'Jane Doe' } ) ).toHaveAttribute(
+			'href',
+			'/reader/users/janedoe'
+		);
+		expect( screen.getByRole( 'link', { name: 'janedoe.blog' } ) ).toHaveAttribute(
+			'href',
+			'/reader/feeds/123'
+		);
 	} );
 } );

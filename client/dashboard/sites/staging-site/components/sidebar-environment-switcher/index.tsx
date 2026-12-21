@@ -1,7 +1,8 @@
-import { __experimentalHStack as HStack, Button, Dropdown } from '@wordpress/components';
+import { Button, Dropdown } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { chevronUpDown } from '@wordpress/icons';
-import { canManageSite } from '../../../features';
+import { Stack } from '@wordpress/ui';
+import { canManageSite } from '../../../../utils/site-permissions';
 import useStagingSite from '../../hooks/use-staging-site';
 import Environment from '../environment';
 import EnvironmentSwitcherDropdown from './environment-switcher-dropdown';
@@ -27,7 +28,13 @@ const SidebarEnvironmentSwitcher = ( { site }: { site: Site } ) => {
 		( stagingSite && canManageSite( stagingSite ) );
 
 	return (
-		<HStack expanded={ false } style={ { flexShrink: 0 } } className="sidebar-environment-switcher">
+		<Stack
+			gap="sm"
+			align="center"
+			justify="space-between"
+			style={ { flexShrink: 0 } }
+			className="sidebar-environment-switcher"
+		>
 			<Environment environmentType={ environmentType } />
 			{ canToggle && (
 				<Dropdown
@@ -63,7 +70,7 @@ const SidebarEnvironmentSwitcher = ( { site }: { site: Site } ) => {
 					) }
 				/>
 			) }
-		</HStack>
+		</Stack>
 	);
 };
 

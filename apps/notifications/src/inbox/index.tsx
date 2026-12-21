@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Provider, useSelector } from 'react-redux';
 import { getClient, initClient, showNotes } from '../app/client';
-import { AppProvider } from '../app/context';
+import { AppProvider, type NotificationFeatures } from '../app/context';
 import ErrorBoundary from '../app/error-boundary';
 import Note from '../app/note';
 import { useNoteNavigation } from '../app/note/hooks';
@@ -10,8 +10,10 @@ import NoteSettingsButton from '../app/note-panel/settings-button';
 import { isPanelMounted } from '../app/panel-mounted';
 import { useTracksSurface, type TracksSurface } from '../app/use-tracks-surface';
 import { store } from '../panel/state';
+import { NOTES_LOADED, NOTES_LOAD_FAILED } from '../panel/state/action-types';
 import { addListeners, removeListeners } from '../panel/state/create-listener-middleware';
 import getAllNotes from '../panel/state/selectors/get-all-notes';
+import hasLoadFailed from '../panel/state/selectors/has-load-failed';
 import { interceptLinks } from '../panel/utils/link-interceptor';
 import type { FilterName, Note as NoteObject } from '../app/types';
 
@@ -33,10 +35,11 @@ type NotificationsInboxProps = {
 	setSelectedNoteId: ( noteId: string | undefined ) => void;
 	/** Opens the host's notification settings. Without it, the list header has no settings button. */
 	onViewSettings?: () => void;
-	/** Shows the open note's "Mark as unread" button. */
-	isMarkAsUnreadEnabled?: boolean;
+	features?: NotificationFeatures;
 	/** Where the host shows the inbox, added to the Tracks events it records. */
 	tracksSurface?: TracksSurface;
+	/** Called once, when the first load of the notes list ends, with whether it failed. */
+	onFirstLoad?: ( result: 'loaded' | 'failed' ) => void;
 	renderLayout: ( panes: InboxPaneElements ) => ReactNode;
 };
 
@@ -84,6 +87,51 @@ function useInboxClient( wpcom: unknown, locale: string ): boolean {
 	return isReady;
 }
 
+/**
+ * Calls back once with how the first load of the whole list (not a filtered tab) ended. A list
+ * that loaded, or failed to load, before the inbox mounted counts as that result.
+ */
+function useFirstLoadResult(
+	onFirstLoadRef: RefObject< NotificationsInboxProps[ 'onFirstLoad' ] >
+) {
+	const hasReported = useRef( false );
+
+	useEffect( () => {
+		const report = ( result: 'loaded' | 'failed' ) => {
+			if ( ! hasReported.current ) {
+				hasReported.current = true;
+				onFirstLoadRef.current?.( result );
+			}
+		};
+
+		if ( ( getClient() as { listLoaded?: boolean } | undefined )?.listLoaded ) {
+			report( 'loaded' );
+			return;
+		}
+
+		// The Dashboard's bell can start the shared client before this lazy page mounts.
+		if ( hasLoadFailed( store.getState(), 'all' ) ) {
+			report( 'failed' );
+			return;
+		}
+
+		// Filtered tabs tag their load actions with the filter.
+		const isWholeList = ( action: unknown ) => ! ( action as { filter?: unknown } ).filter;
+		const handlers = {
+			[ NOTES_LOADED ]: [
+				( _store: unknown, action: unknown ) => isWholeList( action ) && report( 'loaded' ),
+			],
+			[ NOTES_LOAD_FAILED ]: [
+				( _store: unknown, action: unknown ) => isWholeList( action ) && report( 'failed' ),
+			],
+		};
+		store.dispatch( addListeners( handlers ) );
+		return () => {
+			store.dispatch( removeListeners( handlers ) );
+		};
+	}, [ onFirstLoadRef ] );
+}
+
 const toFilterName = ( name: string | undefined ): FilterName =>
 	( getNotificationTabs().find( ( tab ) => tab.name === name )?.name ?? 'all' ) as FilterName;
 
@@ -94,11 +142,9 @@ function InboxPanes( {
 	selectedNoteId,
 	setSelectedNoteId,
 	onViewSettings,
+	onFirstLoad,
 	renderLayout,
-}: Omit<
-	NotificationsInboxProps,
-	'wpcom' | 'locale' | 'isMarkAsUnreadEnabled' | 'tracksSurface'
-> & {
+}: Omit< NotificationsInboxProps, 'wpcom' | 'locale' | 'features' | 'tracksSurface' > & {
 	rootRef: RefObject< HTMLDivElement | null >;
 } ) {
 	const filterName = toFilterName( requestedFilterName );
@@ -110,10 +156,14 @@ function InboxPanes( {
 	);
 
 	const setSelectedNoteIdRef = useRef( setSelectedNoteId );
+	const onFirstLoadRef = useRef( onFirstLoad );
 
 	useEffect( () => {
 		setSelectedNoteIdRef.current = setSelectedNoteId;
-	}, [ setSelectedNoteId ] );
+		onFirstLoadRef.current = onFirstLoad;
+	}, [ setSelectedNoteId, onFirstLoad ] );
+
+	useFirstLoadResult( onFirstLoadRef );
 
 	useEffect( () => {
 		if ( ! selectedNoteId || isSelectedNoteLoaded ) {
@@ -148,7 +198,6 @@ function InboxPanes( {
 							actions={
 								onViewSettings ? <NoteSettingsButton onViewSettings={ onViewSettings } /> : null
 							}
-							showMarkAllAsRead
 							filterName={ filterName }
 							setFilterName={ setFilterName }
 							selectedNoteId={ selectedNoteId }
@@ -177,7 +226,7 @@ function InboxPanes( {
 export default function NotificationsInbox( {
 	wpcom,
 	locale,
-	isMarkAsUnreadEnabled = false,
+	features = {},
 	tracksSurface,
 	...paneProps
 }: NotificationsInboxProps ) {
@@ -194,11 +243,14 @@ export default function NotificationsInbox( {
 			<AppProvider
 				client={ getClient() }
 				locale={ locale }
-				isViewSettingsEnabled
-				isMarkAsUnreadEnabled={ isMarkAsUnreadEnabled }
-				hasExpandedActions
-				// The list moves with its own arrow keys, which open each note they reach.
-				hasNavigationShortcuts={ false }
+				features={ {
+					viewSettings: true,
+					markAllAsRead: true,
+					expandedActions: true,
+					// The inbox uses arrow keys to open each note as the selection moves.
+					navigationShortcuts: false,
+					...features,
+				} }
 				shortcutScope={ rootRef }
 			>
 				<InboxPanes rootRef={ rootRef } { ...paneProps } />

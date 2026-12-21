@@ -193,6 +193,24 @@ it( "skips the rest of a batch's messages for a surface once one fails", () => {
 	expect( runtime.getSurfaceIds( 'message-1' ) ).toEqual( [ 'first' ] );
 } );
 
+it( 'reports a rejected message once, even with an unknown key before its operation', () => {
+	const runtime = createRuntime();
+
+	runtime.processMessages( createSurfaceMessages( 'first' ), 'message-1' );
+	runtime.processMessages(
+		[
+			{
+				version: 'v1.0',
+				extra: true,
+				updateComponents: { surfaceId: 'first', components: [] },
+			} as unknown as InteractiveUiMessage,
+		],
+		'message-2'
+	);
+
+	expect( onError.mock.calls ).toEqual( [ [ expect.anything(), 'message-2' ] ] );
+} );
+
 it( "keeps applying a batch's other surfaces after one fails", () => {
 	const runtime = createRuntime();
 	const second = createSurfaceMessages( 'second' );

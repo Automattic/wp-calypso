@@ -1568,20 +1568,31 @@ describe( 'reader-atmosphere hooks', () => {
 				const client = new QueryClient( { defaultOptions: { mutations: { retry: false } } } );
 				seedTimeline( client, [ { items: [ target, otherPost ], cursor: null } ], [ undefined ] );
 
+				// Both likes stay pending until the test has seen their optimistic state.
+				const { promise: failureReleased, resolve: releaseFailure } =
+					Promise.withResolvers< void >();
+				const { promise: successReleased, resolve: releaseSuccess } =
+					Promise.withResolvers< void >();
 				nock( BASE )
 					.post( `/wpcom/v2/reader/atmosphere/connections/${ CONNECTION_ID }/likes`, {
 						post_uri: TARGET_URI,
 						post_cid: TARGET_CID,
 					} )
-					.delay( 100 )
-					.reply( 502, { error: 'atmosphere_upstream_unavailable' } );
+					.reply( async () => {
+						await failureReleased;
+						return [ 502, { error: 'atmosphere_upstream_unavailable' } ];
+					} );
 				nock( BASE )
 					.post( `/wpcom/v2/reader/atmosphere/connections/${ CONNECTION_ID }/likes`, {
 						post_uri: OTHER_URI,
 						post_cid: 'cid-other',
 					} )
-					.reply( 200, {
-						like: { uri: otherLikeUri, cid: 'cid-like-other', rkey: '3kotherlike' },
+					.reply( async () => {
+						await successReleased;
+						return [
+							200,
+							{ like: { uri: otherLikeUri, cid: 'cid-like-other', rkey: '3kotherlike' } },
+						];
 					} );
 
 				const { result } = renderHook(
@@ -1617,7 +1628,10 @@ describe( 'reader-atmosphere hooks', () => {
 				} );
 
 				await act( async () => {
-					await Promise.all( [ failedMutation, successfulMutation ] );
+					releaseSuccess();
+					await successfulMutation;
+					releaseFailure();
+					await failedMutation;
 				} );
 
 				const settled = getTimelineCache( client );

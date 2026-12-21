@@ -69,14 +69,18 @@ const tscCommands = [
 	{ cmd: 'tsc --noEmit --project build-tools/tsconfig.json', id: 'type_check_build_tools' },
 	{ cmd: 'tsc --noEmit --project client/tsconfig.json', id: 'type_check_client' },
 	{ cmd: 'tsc --noEmit --project test/e2e/tsconfig.json', id: 'type_check_tests' },
+	{
+		cmd: 'tsc --noEmit --project .agents/skills/verify/scripts/tsconfig.json',
+		id: 'type_check_verify_fixtures',
+	},
 	...appsTsconfigs.filter( isTypeCheckedApp ).map( ( path ) => ( {
 		cmd: `tsc --noEmit --project ${ path }`,
 		id: `type_check_apps_${ basename( dirname( path ) ) }`,
 	} ) ),
 ].map( withTscInfo );
 
-// When a test runner runs without --maxWorkers, each instance will try to use all
-// cores available. (Which is a lot in our CI.) This isn't a problem per se, because
+// When a test runner runs without --maxWorkers, each instance will try to use half the
+// cores available, and several run at once. This isn't a problem per se, because
 // everything ends up completing pretty quickly. However, with 100% CPU usage for
 // most of the test, it's possible for some tests which rely on i/o to time out.
 // This causes flakey tests. As a result, we need to manage the number of workers

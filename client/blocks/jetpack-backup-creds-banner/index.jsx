@@ -1,5 +1,4 @@
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component, Fragment } from 'react';
 import { connect } from 'react-redux';
 import jetpackCredentials from 'calypso/assets/images/jetpack/jetpack-icon-key.svg';
@@ -13,18 +12,6 @@ import { getSelectedSiteId } from 'calypso/state/ui/selectors';
 import './style.scss';
 
 class JetpackBackupCredsBanner extends Component {
-	static propTypes = {
-		// Tracks event name on click
-		event: PropTypes.string.isRequired,
-		// Connected props
-		isJetpack: PropTypes.bool,
-		rewindState: PropTypes.object,
-		siteId: PropTypes.number,
-		siteSlug: PropTypes.string,
-		// From localize()
-		translate: PropTypes.func,
-	};
-
 	render() {
 		const { event, isJetpack, rewindState, siteId, siteSlug, translate } = this.props;
 
@@ -39,11 +26,7 @@ class JetpackBackupCredsBanner extends Component {
 						event={ event }
 						className="jetpack-backup-creds-banner"
 						iconPath={ jetpackCredentials }
-						href={
-							rewindState.canAutoconfigure
-								? `/start/rewind-auto-config/?blogid=${ siteId }&siteSlug=${ siteSlug }`
-								: `${ settingsPath( siteSlug ) }#credentials`
-						}
+						href={ `${ settingsPath( siteSlug ) }#credentials` }
 						title={ translate( 'Add your server credentials' ) }
 						description={ translate(
 							'Enter your SSH, SFTP or FTP credentials to enable one-click site restores and faster backups.'

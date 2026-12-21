@@ -1,28 +1,18 @@
 import { WPCOM_FEATURES_SCAN_SELF_SERVE } from '@automattic/calypso-products';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import SectionNav from 'calypso/components/section-nav';
 import NavItem from 'calypso/components/section-nav/item';
 import NavTabs from 'calypso/components/section-nav/tabs';
 import versionCompare from 'calypso/lib/version-compare';
-import isJetpackSectionEnabledForSite from 'calypso/state/selectors/is-jetpack-section-enabled-for-site';
 import isRewindActive from 'calypso/state/selectors/is-rewind-active';
 import isAtomicSite from 'calypso/state/selectors/is-site-automated-transfer';
-import isSiteFailedMigrationSource from 'calypso/state/selectors/is-site-failed-migration-source';
 import siteHasFeature from 'calypso/state/selectors/site-has-feature';
 import { getSiteOption, isJetpackSite } from 'calypso/state/sites/selectors';
 import { getSelectedSite, getSelectedSiteId } from 'calypso/state/ui/selectors';
 
 export class SiteSettingsNavigation extends Component {
-	static propTypes = {
-		section: PropTypes.string,
-		// Connected props
-		site: PropTypes.object,
-		shouldShowJetpackSettings: PropTypes.bool,
-	};
-
 	getStrings() {
 		const { translate } = this.props;
 		return {
@@ -122,9 +112,7 @@ export default connect( ( state ) => {
 		shouldShowSettings,
 		shouldShowJetpackSettings:
 			siteId &&
-			isJetpackSectionEnabledForSite( state, siteId ) &&
 			( siteHasFeature( state, siteId, WPCOM_FEATURES_SCAN_SELF_SERVE ) ||
-				isRewindActive( state, siteId ) ||
-				isSiteFailedMigrationSource( state, siteId ) ),
+				isRewindActive( state, siteId ) ),
 	};
 } )( localize( SiteSettingsNavigation ) );

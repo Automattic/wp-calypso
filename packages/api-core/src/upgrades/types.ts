@@ -271,6 +271,9 @@ export interface Purchase {
 	 */
 	is_attached_to_holding_site: boolean;
 
+	/** Name of the gift buyer once claimed by the current user; null otherwise. */
+	wpcom_gift_buyer_name?: string | null;
+
 	/**
 	 * True if the subscription can be removed by the user (directly removed,
 	 * without a refund). A subscription can still be cancelled (see
@@ -772,6 +775,13 @@ export interface CancellationFeature {
 	 * May be empty string for some features
 	 */
 	description: string;
+
+	/**
+	 * What losing the feature changes, for cancellation screens only (e.g. the
+	 * site address a custom primary domain falls back to). Empty or absent
+	 * when there is nothing to add.
+	 */
+	loss_description?: string;
 }
 
 /**

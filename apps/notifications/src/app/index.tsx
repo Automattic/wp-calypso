@@ -13,7 +13,7 @@ import getIsPanelOpen from '../panel/state/selectors/get-is-panel-open';
 import getKeyboardShortcutsEnabled from '../panel/state/selectors/get-keyboard-shortcuts-enabled';
 import { interceptLinks } from '../panel/utils/link-interceptor';
 import { getClient, initClient, showNotes } from './client';
-import { AppProvider, NoteOpenContext, type FullView } from './context';
+import { AppProvider, NoteOpenContext, type FullView, type NotificationFeatures } from './context';
 import ErrorBoundary from './error-boundary';
 import Note from './note';
 import { useNoteNavigation } from './note/hooks';
@@ -156,8 +156,7 @@ const NotificationApp = ( {
 	locale = 'en',
 	isDismissible = false,
 	constrainTabbing = false,
-	isViewSettingsEnabled = false,
-	isMarkAsUnreadEnabled = false,
+	features = {},
 	onOpenFullView,
 	tracksSurface,
 	actionHandlers = {},
@@ -166,8 +165,7 @@ const NotificationApp = ( {
 	locale?: string;
 	isDismissible?: boolean;
 	constrainTabbing?: boolean;
-	isViewSettingsEnabled?: boolean;
-	isMarkAsUnreadEnabled?: boolean;
+	features?: NotificationFeatures;
 	onOpenFullView?: ( view: FullView ) => void;
 	/** Where the host shows the panel, added to the Tracks events the panel records. */
 	tracksSurface?: TracksSurface;
@@ -179,13 +177,13 @@ const NotificationApp = ( {
 	useTracksSurface( tracksSurface );
 
 	useEffect( () => {
-		initClient( wpcom, { includeNoteContext: isViewSettingsEnabled } );
+		initClient( wpcom, { includeNoteContext: features.viewSettings } );
 		setIsReady( true );
 
 		store.dispatch( { type: 'APP_IS_READY' } );
 
 		return showNotes();
-	}, [ wpcom, isViewSettingsEnabled ] );
+	}, [ wpcom, features.viewSettings ] );
 
 	useEffect( () => {
 		getClient()?.setLocale( locale );
@@ -264,8 +262,7 @@ const NotificationApp = ( {
 				<AppProvider
 					client={ getClient() }
 					locale={ locale }
-					isViewSettingsEnabled={ isViewSettingsEnabled }
-					isMarkAsUnreadEnabled={ isMarkAsUnreadEnabled }
+					features={ features }
 					onOpenFullView={ onOpenFullView }
 				>
 					<NotificationContent

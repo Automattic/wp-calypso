@@ -109,9 +109,8 @@ export function addExternalManagedThemeToCart( themeId: string, siteId: number )
 		}
 
 		dispatch( isLoadingCart( true ) );
-		const cartKey = await cartManagerClient.getCartKeyForSiteSlug( siteSlug );
 		cartManagerClient
-			.forCartKey( cartKey )
+			.forCartKey( siteId )
 			.actions.addProductsToCart( cartItems )
 			.then( () => {
 				// If there's been a site created recently then this cookie will still contain

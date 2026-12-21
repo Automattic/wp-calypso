@@ -1,6 +1,6 @@
 import config from '@automattic/calypso-config';
 import { vi } from 'vitest';
-import { isBilmurSpaEnabled } from '../bilmur';
+import { getCalypsoApp } from '../bilmur';
 
 vi.mock( '@automattic/calypso-config', () => {
 	const mock = vi.fn();
@@ -8,17 +8,22 @@ vi.mock( '@automattic/calypso-config', () => {
 	return { ...mock, default: mock };
 } );
 
-describe( 'isBilmurSpaEnabled', () => {
-	it( 'is enabled for the main entry point alone', () => {
-		config.isEnabled.mockImplementation( ( feature ) => feature === 'bilmur-spa' );
+describe( 'getCalypsoApp', () => {
+	it( 'names the main entry point after the app that its environment serves', () => {
+		config.mockReturnValue( 'production' );
+		expect( getCalypsoApp( 'entry-main' ) ).toBe( 'main' );
 
-		expect( isBilmurSpaEnabled( 'entry-main' ) ).toBe( true );
-		expect( isBilmurSpaEnabled( 'entry-stepper' ) ).toBe( false );
+		config.mockReturnValue( 'jetpack-cloud-production' );
+		expect( getCalypsoApp( 'entry-main' ) ).toBe( 'jetpack-cloud' );
+
+		config.mockReturnValue( 'a8c-for-agencies-stage' );
+		expect( getCalypsoApp( 'entry-main' ) ).toBe( 'a8c-for-agencies' );
 	} );
 
-	it( 'is disabled without the feature', () => {
-		config.isEnabled.mockReturnValue( false );
+	it( 'names every other entry point after itself, whatever the environment', () => {
+		config.mockReturnValue( 'a8c-for-agencies-production' );
 
-		expect( isBilmurSpaEnabled( 'entry-main' ) ).toBe( false );
+		expect( getCalypsoApp( 'entry-dashboard-dotcom' ) ).toBe( 'dashboard-dotcom' );
+		expect( getCalypsoApp( 'entry-stepper' ) ).toBe( 'stepper' );
 	} );
 } );

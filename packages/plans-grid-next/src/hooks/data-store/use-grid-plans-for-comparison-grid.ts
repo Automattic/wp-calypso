@@ -31,6 +31,7 @@ const useGridPlansForComparisonGrid = ( {
 	reflectStorageSelectionInPlanPrices,
 	usePlansGridRedesignNewDescription,
 	showBillingDescriptionForIncreasedRenewalPrice,
+	showAiCredits,
 }: UseGridPlansParams ): GridPlan[] | null => {
 	const gridPlans = useGridPlans( {
 		allFeaturesList,
@@ -61,6 +62,7 @@ const useGridPlansForComparisonGrid = ( {
 		intent,
 		selectedFeature,
 		showLegacyStorageFeature,
+		showAiCredits,
 	} );
 
 	return useMemo( () => {

@@ -7,9 +7,6 @@ const meta = {
 	title: 'client/dashboard/PageHeader',
 	component: PageHeader,
 	tags: [ 'autodocs' ],
-	parameters: {
-		actions: { argTypesRegex: '^on.*' },
-	},
 } satisfies Meta< typeof PageHeader >;
 
 export default meta;

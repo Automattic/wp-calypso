@@ -310,7 +310,12 @@ describe( 'useWPCOMDomainSearchEvents', () => {
 			return { events: result.current, store };
 		};
 
-		const bundle = { bundle_group_id: 'group', domains: [ {}, {} ] };
+		const bundle = {
+			bundle_group_id: 'group',
+			category: 'blog_next',
+			catalogue_version: 5,
+			domains: [ {}, {} ],
+		};
 
 		beforeEach( () => {
 			vi.mocked( recordTracksEvent ).mockClear();
@@ -335,8 +340,25 @@ describe( 'useWPCOMDomainSearchEvents', () => {
 			] );
 			expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_domain_bundle_shown', {
 				domain_bundle_group_id: 'group',
+				domain_bundle_category: 'blog_next',
+				domain_bundle_catalogue_version: 5,
 				domain_count: 2,
 				placement: 'card',
+				search_ui_version: 'legacy_v1',
+			} );
+		} );
+
+		it( 'records which bundle the shopper accepted', () => {
+			const { events } = renderEvents();
+
+			events.onBundleAddToCart( bundle, 'inline' );
+
+			expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_domain_bundle_accepted', {
+				domain_bundle_group_id: 'group',
+				domain_bundle_category: 'blog_next',
+				domain_bundle_catalogue_version: 5,
+				domain_count: 2,
+				placement: 'inline',
 				search_ui_version: 'legacy_v1',
 			} );
 		} );

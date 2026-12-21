@@ -12,6 +12,7 @@ import {
 import { hideMagicLoginRequestForm } from 'calypso/state/login/magic-login/actions';
 import { errorNotice } from 'calypso/state/notices/actions';
 import { withEnhancers } from 'calypso/state/utils';
+import { isConfirmSubscriptionRedirect } from '../redirect-logged-in/confirm-subscription';
 import {
 	getResendEmailErrorMessages,
 	resendSubscriptionConfirmationEmail,
@@ -172,10 +173,18 @@ class EmailedLoginLinkExpired extends Component {
 
 	render() {
 		const { title, line, action, actionUrl, secondaryAction, secondaryActionURL } = this.state;
+		const { redirectTo, emailAddress } = this.props;
 
 		return (
 			<div>
-				<RedirectWhenLoggedIn delayAtMount={ 3500 } redirectTo="/home" replaceCurrentLocation />
+				<RedirectWhenLoggedIn
+					delayAtMount={ 3500 }
+					redirectTo="/home"
+					replaceCurrentLocation
+					waitForEmailAddress={
+						isConfirmSubscriptionRedirect( redirectTo ) ? emailAddress : undefined
+					}
+				/>
 				<EmptyContent
 					action={ action }
 					actionCallback={ this.onClickTryAgainLink }

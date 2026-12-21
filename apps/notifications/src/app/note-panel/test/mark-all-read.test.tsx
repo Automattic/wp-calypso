@@ -275,6 +275,75 @@ describe( 'MarkAllAsRead', () => {
 		await waitFor( () => expect( onFocusLost ).toHaveBeenCalledTimes( 1 ) );
 	} );
 
+	// The Dashboard can show the panel's link over the page's.
+	it( 'counts again in every link once one of them marks everything as read', async () => {
+		const user = userEvent.setup();
+		serverUnreadIds = range( 12 );
+		store.dispatch( actions.notes.addNotes( [ makeNote( 1 ), makeNote( 2 ) ] ) );
+		render(
+			<Provider store={ store }>
+				<AppProvider client={ client } locale="en">
+					<MarkAllAsRead />
+					<MarkAllAsRead />
+				</AppProvider>
+			</Provider>
+		);
+
+		await waitFor( () =>
+			expect( screen.getAllByRole( 'button', { name: 'Mark 12 as read' } ) ).toHaveLength( 2 )
+		);
+		await user.click( screen.getAllByRole( 'button', { name: 'Mark 12 as read' } )[ 0 ] );
+
+		await waitFor( () => expect( screen.queryByRole( 'button' ) ).not.toBeInTheDocument() );
+	} );
+
+	it( 'goes away without waiting for the other links to count again', async () => {
+		const user = userEvent.setup();
+		const onFocusLost = vi.fn();
+		serverUnreadIds = range( 12 );
+		store.dispatch( actions.notes.addNotes( [ makeNote( 1 ), makeNote( 2 ) ] ) );
+		render(
+			<Provider store={ store }>
+				<AppProvider client={ client } locale="en">
+					<div>
+						<MarkAllAsRead onFocusLost={ onFocusLost } />
+					</div>
+					<div>
+						<MarkAllAsRead />
+					</div>
+				</AppProvider>
+			</Provider>
+		);
+		const [ link, otherLink ] = await waitFor( () => {
+			const links = screen.getAllByRole( 'button', { name: 'Mark 12 as read' } );
+			expect( links ).toHaveLength( 2 );
+			return links;
+		} );
+		// After marking, the other link asks first, and its answer never comes.
+		let hasMarked = false;
+		markAll.mockImplementation( async () => {
+			hasMarked = true;
+			serverUnreadIds = [];
+			return { success: true, count: 12 };
+		} );
+		let requestsAfterMarking = 0;
+		initWpcom( {
+			req: {
+				get: () =>
+					hasMarked && ++requestsAfterMarking === 1
+						? new Promise( () => {} )
+						: Promise.resolve( { notes: serverUnreadIds.map( ( id ) => ( { id } ) ) } ),
+				post: ( _params: unknown, _query: unknown, body: unknown ) => markAll( body ),
+			},
+		} );
+
+		await user.click( link );
+
+		await waitFor( () => expect( link ).not.toBeInTheDocument() );
+		await waitFor( () => expect( onFocusLost ).toHaveBeenCalledTimes( 1 ) );
+		expect( otherLink ).toBeInTheDocument();
+	} );
+
 	it( 'cannot be clicked twice while the request is in flight', async () => {
 		const user = userEvent.setup();
 		let finish: ( response: unknown ) => void = () => {};
@@ -388,6 +457,49 @@ describe( 'MarkAllAsRead', () => {
 					has_more: false,
 				}
 			);
+		} );
+
+		it( 'keeps the keys pressed in it from the page’s keyboard shortcuts, except Escape', async () => {
+			const user = userEvent.setup();
+			const keys: string[] = [];
+			const recordKey = ( event: globalThis.KeyboardEvent ) => keys.push( event.key );
+			window.addEventListener( 'keydown', recordKey );
+			renderLink();
+
+			await user.click( await findLink( `Mark ${ count } as read` ) );
+			await user.keyboard( 'ln{ArrowDown}' );
+
+			expect( keys ).toEqual( [] );
+
+			await user.keyboard( '{Escape}' );
+			await waitFor( () => expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument() );
+			await user.keyboard( 'l' );
+
+			window.removeEventListener( 'keydown', recordKey );
+			expect( keys ).toEqual( [ 'l' ] );
+		} );
+
+		it( 'ignores Escape that finishes a word in an input method', async () => {
+			const user = userEvent.setup();
+			const keys: string[] = [];
+			const recordKey = ( event: globalThis.KeyboardEvent ) => keys.push( event.key );
+			window.addEventListener( 'keydown', recordKey );
+			renderLink();
+
+			await user.click( await findLink( `Mark ${ count } as read` ) );
+			const dialog = screen.getByRole( 'dialog' );
+			fireEvent.keyDown( dialog, { key: 'Escape', keyCode: 229 } );
+			fireEvent.keyDown( dialog, { key: 'Escape', isComposing: true } );
+			await act( () => new Promise( ( resolve ) => setTimeout( resolve, 50 ) ) );
+			window.removeEventListener( 'keydown', recordKey );
+
+			expect( keys ).toEqual( [] );
+			expect( dialog ).toBeInTheDocument();
+			expect( recordTracksEvent ).not.toHaveBeenCalled();
+
+			await user.click( within( dialog ).getByRole( 'button', { name: 'Mark all as read' } ) );
+
+			await waitFor( () => expect( markAll ).toHaveBeenCalledTimes( 1 ) );
 		} );
 
 		it( 'records one cancel when the modal is closed twice', async () => {

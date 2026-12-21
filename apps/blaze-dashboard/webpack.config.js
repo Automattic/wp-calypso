@@ -4,8 +4,6 @@ const FileConfig = require( '@automattic/calypso-build/webpack/file-loader' );
 const Minify = require( '@automattic/calypso-build/webpack/minify' );
 const SassConfig = require( '@automattic/calypso-build/webpack/sass' );
 const TranspileConfig = require( '@automattic/calypso-build/webpack/transpile' );
-const { shouldTranspileDependency } = require( '@automattic/calypso-build/webpack/util' );
-const ExtensiveLodashReplacementPlugin = require( '@automattic/webpack-extensive-lodash-replacement-plugin' );
 const DependencyExtractionWebpackPlugin = require( '@wordpress/dependency-extraction-webpack-plugin' );
 const {
 	defaultRequestToExternal,
@@ -80,14 +78,6 @@ module.exports = {
 				cacheCompression: false,
 				exclude: /node_modules\//,
 			} ),
-			TranspileConfig.loader( {
-				workerCount: 2,
-				presets: [ require.resolve( '@automattic/calypso-babel-config/presets/dependencies' ) ],
-				cacheDirectory: path.resolve( cachePath, 'babel-client' ),
-				cacheIdentifier,
-				cacheCompression: false,
-				include: shouldTranspileDependency,
-			} ),
 			SassConfig.loader( {
 				postCssOptions: {
 					// Do not use postcss.config.js. This ensure we have the final say on how PostCSS is used in calypso.
@@ -145,7 +135,6 @@ module.exports = {
 				if (
 					! [
 						'lodash',
-						'lodash-es',
 						'react',
 						'react-dom',
 						'react-dom/client',
@@ -189,7 +178,6 @@ module.exports = {
 			'calypso/lib/explat/internals/logger-browser-replacement'
 		),
 		new webpack.IgnorePlugin( { resourceRegExp: /^\.\/locale$/, contextRegExp: /moment$/ } ),
-		new ExtensiveLodashReplacementPlugin(),
 		new webpack.NormalModuleReplacementPlugin( /^path$/, 'path-browserify' ),
 		// Repalce the `packages/components/src/gridicon/index.tsx` with a replacement that does not enqueue the SVG sprite.
 		// The sprite is loaded separately in Jetpack.

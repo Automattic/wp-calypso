@@ -12,6 +12,7 @@
 import config from '@automattic/calypso-config';
 import page from '@automattic/calypso-router';
 import { localizeUrl } from '@automattic/i18n-utils';
+import { openFullViewInNewTab } from '@automattic/notifications/src/app/open-full-view';
 import { Dropdown } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import clsx from 'clsx';
@@ -54,7 +55,14 @@ const getIsVisible = () => {
 const isDesktop = config.isEnabled( 'desktop' );
 
 const isRedesignEnabled = config.isEnabled( 'notifications/redesign' );
-const isMarkAsUnreadEnabled = config.isEnabled( 'notifications/mark-as-unread' );
+
+const features = {
+	// The simplified list layout.
+	viewSettings: true,
+	markAsUnread: config.isEnabled( 'notifications/mark-as-unread' ),
+	markAllAsRead: config.isEnabled( 'notifications/mark-all-as-read' ),
+	fullView: config.isEnabled( 'notifications/full-view' ),
+};
 
 let notificationAppModule;
 
@@ -125,7 +133,9 @@ const RedesignedNotifications = ( {
 
 		import( '@automattic/notifications/src/app/client' ).then( ( { subscribeUnseenCount } ) => {
 			if ( ! cancelled ) {
-				unsubscribe = subscribeUnseenCount( wpcom, updateUnseenCount );
+				unsubscribe = subscribeUnseenCount( wpcom, updateUnseenCount, undefined, {
+					includeNoteContext: features.viewSettings,
+				} );
 			}
 		} );
 
@@ -151,7 +161,7 @@ const RedesignedNotifications = ( {
 					<NotificationApp
 						locale={ locale }
 						isDismissible={ isMobile }
-						isMarkAsUnreadEnabled={ isMarkAsUnreadEnabled }
+						features={ features }
 						tracksSurface={ tracksSurface }
 						actionHandlers={ actionHandlers }
 						wpcom={ wpcom }
@@ -195,7 +205,8 @@ const RedesignedNotifications = ( {
 					<NotificationApp
 						locale={ locale }
 						isDismissible={ isMobile }
-						isMarkAsUnreadEnabled={ isMarkAsUnreadEnabled }
+						features={ features }
+						onOpenFullView={ openFullViewInNewTab }
 						tracksSurface={ tracksSurface }
 						actionHandlers={ actionHandlers }
 						wpcom={ wpcom }

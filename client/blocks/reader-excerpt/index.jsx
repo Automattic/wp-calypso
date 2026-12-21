@@ -1,6 +1,5 @@
 import { escapeRegExp } from '@automattic/js-utils';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { useEffect } from 'react';
 import AutoDirection from 'calypso/components/auto-direction';
 import { domForHtml } from 'calypso/lib/post-normalizer/utils';
@@ -149,10 +148,6 @@ const ReaderExcerpt = ( { post, hasExcerpt, showExcerpt, setHasExcerpt } ) => {
 			/>
 		</AutoDirection>
 	);
-};
-
-ReaderExcerpt.propTypes = {
-	post: PropTypes.object.isRequired,
 };
 
 export default ReaderExcerpt;

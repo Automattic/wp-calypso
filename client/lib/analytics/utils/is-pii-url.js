@@ -18,6 +18,8 @@ const forbiddenPiiPatterns = [
 	'last-name=',
 	'address-1=',
 	'phone=',
+	'/gift/claim/',
+	'%2Fgift%2Fclaim%2F',
 ];
 
 const forbiddenPiiPatternsEnc = forbiddenPiiPatterns.map( ( pattern ) => {
@@ -29,8 +31,8 @@ const forbiddenPiiPatternsEnc = forbiddenPiiPatterns.map( ( pattern ) => {
  * @returns {boolean} true if the current URL can potentially contain personally identifiable info.
  */
 export default function isPiiUrl() {
-	const href = document.location.href;
-	const match = ( pattern ) => href.indexOf( pattern ) !== -1;
+	const href = document.location.href.toLowerCase();
+	const match = ( pattern ) => href.indexOf( pattern.toLowerCase() ) !== -1;
 	const result = forbiddenPiiPatterns.some( match ) || forbiddenPiiPatternsEnc.some( match );
 
 	debug( `Is PII URL: ${ result }` );

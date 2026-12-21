@@ -1,5 +1,5 @@
+import { browserLocation } from '@automattic/calypso-url';
 import debugFactory from 'debug';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { getCurrentUser } from 'calypso/state/current-user/selectors';
@@ -7,19 +7,11 @@ import { getCurrentUser } from 'calypso/state/current-user/selectors';
 const debug = debugFactory( 'calypso:redirect-when-logged-in' );
 
 class RedirectWhenLoggedIn extends Component {
-	static propTypes = {
-		delayAtMount: PropTypes.number,
-		redirectTo: PropTypes.string.isRequired,
-		replaceCurrentLocation: PropTypes.bool,
-		waitForEmailAddress: PropTypes.string,
-		waitForUserId: PropTypes.number,
-	};
-
 	doTheRedirect() {
 		debug( this.props.replaceCurrentLocation ? 'replace' : 'assign', this.props.redirectTo );
 		this.props.replaceCurrentLocation
-			? window.location.replace( this.props.redirectTo )
-			: window.location.assign( this.props.redirectTo );
+			? browserLocation.replace( this.props.redirectTo )
+			: browserLocation.assign( this.props.redirectTo );
 	}
 
 	isUserLoggedIn( user ) {

@@ -1,6 +1,7 @@
 import { Button, VisuallyHidden, __experimentalVStack as VStack } from '@wordpress/components';
 import { sprintf } from '@wordpress/i18n';
 import { useI18n } from '@wordpress/react-i18n';
+import { isFqdnQuery } from '../helpers';
 import { useDomainSearch } from '../page/context';
 import { DomainSearchNotice } from '../ui';
 import { NamePulseBundleCard, NamePulseBundleCardPlaceholder } from './components/bundle-card';
@@ -17,6 +18,7 @@ import { useNamePulseBundle } from './hooks/use-name-pulse-bundle';
 import { NamePulseResultSetContext } from './hooks/use-name-pulse-result-set';
 import { useNamePulseSearch } from './hooks/use-name-pulse-search';
 import { useNamePulseSearchTracking } from './hooks/use-name-pulse-search-tracking';
+import type { DomainAvailabilityStatus } from '@automattic/api-core';
 
 import './components/style.scss';
 
@@ -34,6 +36,7 @@ export const NamePulseResults = () => {
 		notice,
 		exactMatch,
 		bundleAnchors,
+		listedNames,
 		exactList,
 		keywordResults,
 		creativeResults,
@@ -46,13 +49,27 @@ export const NamePulseResults = () => {
 		isLoadingTop,
 		isLoadingKeyword,
 		isLoadingCreative,
-		revealExact,
+		checkVisibleExact,
 		settledQuery,
 	} = search;
 	const resultSet = useNamePulseSearchTracking( search );
-	const { bundle, isLoading: isLoadingBundle } = useNamePulseBundle( bundleAnchors );
-	const skipSuggestion = skippable && <NamePulseSkipSuggestion query={ settledQuery } />;
+	const { bundle, isLoading: isLoadingBundle } = useNamePulseBundle( {
+		anchors: bundleAnchors,
+		query: settledQuery,
+		listedNames,
+	} );
+	const skipSuggestion = skippable && ! isFqdnQuery( settledQuery ) && (
+		<NamePulseSkipSuggestion query={ settledQuery } />
+	);
 	const showSkipSuggestionOnTop = skipSuggestionPlacement === 'top';
+	const { onSearchNoticeSkipClick } = events;
+	const onNoticeSkipClick =
+		skippable && onSearchNoticeSkipClick
+			? ( domainName: string, availabilityStatus: DomainAvailabilityStatus ) => {
+					onSearchNoticeSkipClick( domainName, availabilityStatus );
+					events.onSkip();
+				}
+			: undefined;
 	let bundleCard = null;
 
 	if ( bundle ) {
@@ -79,6 +96,7 @@ export const NamePulseResults = () => {
 						key={ `notice-${ query }` }
 						notice={ notice }
 						onTransferClick={ allowsUsingOwnDomain ? events.onExternalDomainClick : undefined }
+						onSkipClick={ onNoticeSkipClick }
 					/>
 				) }
 				{ showSkipSuggestionOnTop && skipSuggestion }
@@ -102,11 +120,15 @@ export const NamePulseResults = () => {
 						     verdict is announced here. A taken name gets the notice instead. */ }
 							<VisuallyHidden aria-live="polite">
 								{ exactMatch.availability &&
-									sprintf(
-										// translators: %(domain)s is the domain name the user searched for.
-										__( '%(domain)s is available.' ),
-										{ domain: exactMatch.domainName }
-									) }
+									( exactMatch.availability.is_price_limit_exceeded
+										? __(
+												"This premium domain is currently not available at WordPress.com. Please contact support if you're interested in this domain."
+											)
+										: sprintf(
+												// translators: %(domain)s is the domain name the user searched for.
+												__( '%(domain)s is available.' ),
+												{ domain: exactMatch.domainName }
+											) ) }
 							</VisuallyHidden>
 							{ exactMatch.availability ? (
 								<NamePulseExactMatchCard
@@ -151,7 +173,7 @@ export const NamePulseResults = () => {
 							results={ exactList }
 							isLoading={ isLoadingTlds }
 							showMoreLabel={ __( 'Show more exact matches' ) }
-							onReveal={ revealExact }
+							onVisibleChange={ checkVisibleExact }
 						/>
 					) }
 					{ layout.suggestions.show && (

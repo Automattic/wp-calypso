@@ -41,6 +41,7 @@ import { useSiteData } from '../../../../hooks/use-site-data';
 import { SITE_STORE, ONBOARD_STORE } from '../../../../stores';
 import { goToCheckout } from '../../../../utils/checkout';
 import { shouldUseStepContainerV2 } from '../../../helpers/should-use-step-container-v2';
+import { createDesignCheckoutIntent } from './checkout-intent';
 import { STEP_NAME } from './constants';
 import DesignPickerDesignTitle from './design-picker-design-title';
 import type { GlobalStyles, OnboardSelect } from '@automattic/data-stores';
@@ -321,7 +322,7 @@ const UnifiedDesignPickerPreview = ( {
 					themes: selectedDesign?.slug,
 				} )
 			: addQueryArgs( window.location.href.replace( window.location.origin, '' ), {
-					continue: 1,
+					continue: createDesignCheckoutIntent( siteId, selectedDesign.slug ),
 				} );
 
 		goToCheckout( {

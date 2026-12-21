@@ -7,13 +7,11 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import deepmerge from 'deepmerge';
 import { useEffect } from 'react';
-import { isDashboardBackport } from '../../../utils/is-dashboard-backport';
 import { STAGING_FILTER_FIELD } from '../dataviews';
 import type { FetchPaginatedSitesOptions, Site, DashboardFilters } from '@automattic/api-core';
 import type { View, Filter } from '@wordpress/dataviews';
 
 type SiteListQueryOptions = {
-	isDefaultView?: boolean;
 	isRestoringAccount: boolean;
 	isAutomattician: boolean;
 };
@@ -29,7 +27,7 @@ function getIncludeStaging( filters: Filter[] ): boolean {
 
 const getFetchPaginatedSitesOptions = (
 	view: View,
-	{ isDefaultView, isRestoringAccount, isAutomattician }: SiteListQueryOptions,
+	{ isRestoringAccount, isAutomattician }: SiteListQueryOptions,
 	siteFilters: DashboardFilters = {}
 ): FetchPaginatedSitesOptions => {
 	const filters = view.filters ?? [];
@@ -50,8 +48,6 @@ const getFetchPaginatedSitesOptions = (
 		!! view.search || isRestoringAccount || ( isAutomattician && isA8COwnedIncludedByFilter );
 
 	const options: FetchPaginatedSitesOptions = {
-		source: isDashboardBackport() && isDefaultView ? 'dashboard-site-list-default' : undefined,
-
 		site_visibility: shouldRequestAllVisibility ? 'all' : 'visible',
 		include_a8c_owned: shouldIncludeA8COwned,
 		include_staging: getIncludeStaging( filters ),

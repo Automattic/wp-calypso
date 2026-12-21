@@ -154,14 +154,16 @@ export const ResultsPage = () => {
 	// and thus one set of bundle requests.
 	const { getInlineBundle } = useInlineBundles();
 
-	// The bundle card shows only when its primary domain is one of the featured
-	// cards: the exact match, Recommended or Best alternative (DOMAINS-2238).
-	// The backend can build the bundle for any suggestion in its list, so a
-	// primary the client filtered out or moved down is ignored.
+	// The bundle card shows when its primary domain is any suggestion on the page,
+	// featured or not. The backend can build the bundle for any suggestion in its
+	// list, so a primary the client filtered out is ignored.
 	const recommendedFqdn = featuredSuggestions
 		.find( ( { reason } ) => reason === 'recommended' )
 		?.suggestion.toLowerCase();
-	const featuredFqdns = featuredSuggestions.map( ( { suggestion } ) => suggestion.toLowerCase() );
+	const listedFqdns = [
+		...featuredSuggestions.map( ( { suggestion } ) => suggestion ),
+		...regularSuggestions,
+	].map( ( suggestion ) => suggestion.toLowerCase() );
 	const bundlePrimaryFqdn =
 		bundleSuggestion && bundleSuggestion.domains.length > 0
 			? getBundlePrimaryDomain( bundleSuggestion ).domain.toLowerCase()
@@ -170,7 +172,7 @@ export const ResultsPage = () => {
 	// hiding it, so the user sees the failure instead of the offer silently
 	// vanishing. See bundleErrorMessage above.
 	const visibleBundleSuggestion =
-		bundlePrimaryFqdn !== undefined && featuredFqdns.includes( bundlePrimaryFqdn )
+		bundlePrimaryFqdn !== undefined && listedFqdns.includes( bundlePrimaryFqdn )
 			? bundleSuggestion
 			: undefined;
 

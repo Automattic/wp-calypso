@@ -8,7 +8,7 @@ Recurring review findings from the CM-625 / CM-658 / CM-660 / CM-662 slice cycle
 
 **Concrete example**: CM-658's first round had `<LikeButton>` returning `null` when `!action.supported` while `<PostCardCounts>` gated only on `connectionId`. A surface that opted into `connectionId` but forgot the provider got a blank space where the like count used to be.
 
-**Fix**: Render the static-count fallback inside the button itself (icon + count + screen-reader text). Drop the corresponding ternary in `<PostCardCounts>` so the button is rendered unconditionally — it decides interactive vs static internally.
+**Fix**: Render the static-count fallback inside the button itself (icon + count + screen-reader text). Drop the `connectionId` ternary in `<PostCardCounts>` so it renders the button unless the `reactions` prop turns that slot off — the button decides interactive vs static internally.
 
 **Where to check**:
 

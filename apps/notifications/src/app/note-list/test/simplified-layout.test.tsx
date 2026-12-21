@@ -93,7 +93,7 @@ const renderList = ( {
 			<AppProvider
 				client={ client as never }
 				locale="en"
-				isViewSettingsEnabled={ isViewSettingsEnabled }
+				features={ { viewSettings: isViewSettingsEnabled } }
 			>
 				<NoteList
 					filterName={ 'all' as FilterName }

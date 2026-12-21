@@ -8,6 +8,7 @@ import { Omnibar } from '@automattic/omnibar';
 import { QueryClient } from '@tanstack/react-query';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import nock from 'nock';
 import { vi } from 'vitest';
 import { render } from '../../../../test-utils';
 import { useAiChatNode } from '../index';
@@ -45,6 +46,11 @@ describe( '<Omnibar> AI chat node', () => {
 
 	beforeEach( () => {
 		analyticsEvents.on( 'record-event', onRecordEvent );
+		nock( 'https://example.com' )
+			.persist()
+			.get( '/agents-manager/open-state' )
+			.query( true )
+			.reply( 200, {} );
 	} );
 
 	afterEach( () => {

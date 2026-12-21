@@ -1,5 +1,7 @@
+@import '@wordpress/theme/design-tokens.css';
 @import '@wordpress/base-styles/breakpoints';
 @import '@wordpress/base-styles/mixins';
+@import '@wordpress/base-styles/variables';
 @import '../../components/site-preview-panel/mixins';
 
 // The steps on the left; on wide screens, the window onto the site fills a blue panel on the right.
@@ -15,6 +17,19 @@
 
 .static-site-import-progress-step__panel {
 	@include site-preview-panel;
+}
+
+.static-site-import-progress-step .step-container-v2__heading {
+	h1 {
+		letter-spacing: 0.2px;
+		line-height: 1.18;
+	}
+
+	p {
+		margin-block-start: 16px;
+		color: var( --color-neutral-100 );
+		letter-spacing: -0.32px;
+	}
 }
 
 .static-site-import-preview-window {

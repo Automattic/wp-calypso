@@ -3,8 +3,9 @@
  */
 import config from '@automattic/calypso-config';
 import '@testing-library/jest-dom';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import nock from 'nock';
 import { vi } from 'vitest';
 import AddNewSite from '..';
 import { render } from '../../../../../test-utils';
@@ -17,6 +18,9 @@ vi.mock( '@automattic/calypso-config', async ( importActual ) => {
 	};
 } );
 
+const INTRO =
+	'Connect your AI tool to WordPress.com and allow full access. Then build your site by chatting.';
+
 describe( '<AddNewSite>', () => {
 	beforeEach( () => {
 		vi.mocked( config.isEnabled ).mockReturnValue( false );
@@ -24,6 +28,57 @@ describe( '<AddNewSite>', () => {
 
 	afterEach( () => {
 		vi.useRealTimers();
+	} );
+
+	test( 'offers to build on WordPress.com or with your AI', () => {
+		render( <AddNewSite context="sites-dashboard" /> );
+
+		const wordpress = screen.getByRole( 'link', {
+			name: 'Build on WordPress.com: start a new site',
+		} );
+		expect( within( wordpress ).getByText( 'Build on WordPress.com' ) ).toBeVisible();
+		expect(
+			within( wordpress ).getByText( 'Build it yourself or with the WordPress Agent.' )
+		).toBeVisible();
+		expect( wordpress ).toHaveAttribute( 'href', expect.stringContaining( '/start' ) );
+		expect(
+			screen.getByRole( 'button', {
+				name: 'Build with your AI: start a new site with ChatGPT, Claude or another AI tool',
+			} )
+		).toBeVisible();
+		expect(
+			screen.getByText( 'Connect ChatGPT or Claude and build your site by chatting.' )
+		).toBeVisible();
+	} );
+
+	test( 'opens the AI tool step and goes back to the option that opened it', async () => {
+		const user = userEvent.setup();
+		const scope = nock( 'https://public-api.wordpress.com' )
+			.get( '/wpcom/v2/me/mcp-connections' )
+			.reply( 200, { connections: [], access_level: null, other_connections: 0 } );
+		const { recordTracksEvent } = render( <AddNewSite context="sites-dashboard" /> );
+
+		await user.click(
+			screen.getByRole( 'button', {
+				name: 'Build with your AI: start a new site with ChatGPT, Claude or another AI tool',
+			} )
+		);
+
+		expect( recordTracksEvent ).toHaveBeenCalledWith(
+			'calypso_dashboard_sites_new_site_action_click_item',
+			{ action: 'ai-tool' }
+		);
+		expect( screen.getByText( INTRO ) ).toHaveFocus();
+		expect( screen.queryByText( 'Start a new site' ) ).not.toBeInTheDocument();
+		await vi.waitFor( () => expect( scope.isDone() ).toBe( true ) );
+
+		await user.click( screen.getByRole( 'button', { name: 'Back' } ) );
+
+		expect(
+			screen.getByRole( 'button', {
+				name: 'Build with your AI: start a new site with ChatGPT, Claude or another AI tool',
+			} )
+		).toHaveFocus();
 	} );
 
 	test( 'shows the Black Friday offer with the coupon during the sale', async () => {
@@ -52,7 +107,6 @@ describe( '<AddNewSite>', () => {
 		const cta = await screen.findByRole( 'link', { name: 'Get 25% off' } );
 		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_bf2026_add_site_promo_view' );
 
-		cta.addEventListener( 'click', ( event ) => event.preventDefault() );
 		await userEvent.click( cta );
 
 		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_bf2026_add_site_promo_click' );

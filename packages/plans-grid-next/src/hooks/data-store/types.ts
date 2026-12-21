@@ -71,6 +71,10 @@ export interface UseGridPlansParams {
 	 * plan's headline matches the renewal-vs-intro treatment.
 	 */
 	showBillingDescriptionForIncreasedRenewalPrice?: string | null;
+	/**
+	 * When true, show each plan's monthly AI credits in place of the guided website builder.
+	 */
+	showAiCredits?: boolean;
 }
 
 export type UseGridPlansType = (

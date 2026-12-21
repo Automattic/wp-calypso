@@ -33,7 +33,7 @@ import FormattedHeader from 'calypso/components/formatted-header';
 import {
 	getSolutionsForReason,
 	PRICE_MOTIVATED_REASONS,
-} from 'calypso/dashboard/me/billing-purchases/cancel-purchase/get-solutions-for-reason';
+} from 'calypso/dashboard/billing/purchase-cancellation/utils/get-solutions-for-reason';
 import { CardActionContext, RENEW_COUPON, SOLUTION_CARD_CONFIG } from './solution-cards-config';
 import UpsellStep from './upsell-step';
 import type { Purchase } from '@automattic/api-core';

@@ -1,9 +1,7 @@
 import { debounce } from '@wordpress/compose';
 import isEqual from 'fast-deep-equal/es6';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
-import TranslatableString from 'calypso/components/translatable/proptype';
 import { isGravPoweredOAuth2Client, isGravatarFlowOAuth2Client } from 'calypso/lib/oauth2-clients';
 import {
 	setDocumentHeadTitle as setTitle,
@@ -78,18 +76,6 @@ class DocumentHead extends Component {
 		return null;
 	}
 }
-
-DocumentHead.propTypes = {
-	title: TranslatableString,
-	skipTitleFormatting: PropTypes.bool,
-	unreadCount: PropTypes.number,
-	link: PropTypes.array,
-	meta: PropTypes.array,
-	setTitle: PropTypes.func.isRequired,
-	setLink: PropTypes.func.isRequired,
-	setMeta: PropTypes.func.isRequired,
-	setUnreadCount: PropTypes.func.isRequired,
-};
 
 export default connect(
 	( state, props ) => {

@@ -4,7 +4,7 @@ import { __ } from '@wordpress/i18n';
 import Notice from '../../../../components/notice';
 import UpsellCTAButton from '../../../../components/upsell-cta-button';
 import { wpcomLink } from '../../../../utils/link';
-import { isSitePlanLaunchable } from '../../../plans';
+import { isSitePlanLaunchable } from '../../../../utils/site-plan';
 import type { Site } from '@automattic/api-core';
 
 export default function TrialUpsellNotice( { site }: { site: Site } ) {

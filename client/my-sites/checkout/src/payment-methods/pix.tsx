@@ -379,7 +379,7 @@ function PixLabel() {
 	return (
 		<Fragment>
 			<span>Pix</span>
-			<PixLogoWrapper>
+			<PixLogoWrapper className="pix__logo">
 				<PixLogo />
 			</PixLogoWrapper>
 		</Fragment>
@@ -390,7 +390,7 @@ function PixAutomaticoLabel() {
 	return (
 		<Fragment>
 			<span>Pix Automático</span>
-			<PixLogoWrapper>
+			<PixLogoWrapper className="pix__logo">
 				<PixLogo />
 			</PixLogoWrapper>
 		</Fragment>

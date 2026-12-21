@@ -64,32 +64,42 @@ const defaultArgs = {
 	saveUrlToCookie: vi.fn(),
 };
 
-function mockWindowLocation(): void {
-	delete global.window.location;
-	global.window = Object.create( window );
-	global.window.location = {
-		ancestorOrigins: null,
-		hash: null,
-		host: 'wordpress.com',
-		port: '80',
-		protocol: 'https:',
-		hostname: 'dummy.com',
-		href: 'http://wordpress.com/checkout/jetpack/jetpack_backup_daily',
-		origin: 'http://wordpress.com/checkout/jetpack/jetpack_backup_daily',
-		pathname: null,
-		search: null,
-		assign: null,
-		reload: null,
-		replace: null,
-	};
-}
-
 describe( 'getThankYouPageUrl', () => {
 	beforeEach( () => {
 		vi.mocked( isJetpackCloud ).mockReturnValue( false );
 		vi.mocked( redirectCheckoutToWpAdmin ).mockReturnValue( false );
 		vi.mocked( getDashboardFromQuery ).mockReturnValue( undefined );
 	} );
+
+	afterEach( () => {
+		window.history.replaceState( null, '', '/' );
+	} );
+
+	it.each( [ 'no-user', 'no-site' ] )(
+		'keeps domain signup on the receipt thank-you route for cart %s',
+		( cartKey ) => {
+			const cart = {
+				...getEmptyResponseCart(),
+				cart_key: cartKey,
+				products: [
+					{
+						...getEmptyResponseCartProduct(),
+						product_slug: 'domain_reg',
+						is_domain_registration: true,
+						meta: 'example.com',
+					},
+				],
+			};
+			expect(
+				getThankYouPageUrl( {
+					...defaultArgs,
+					siteSlug: 'no-site',
+					sitelessCheckoutType: 'domainonly',
+					cart,
+				} )
+			).toBe( '/checkout/thank-you/no-site/:receiptId' );
+		}
+	);
 
 	it( 'redirects to the root page when no site is set', () => {
 		const url = getThankYouPageUrl( defaultArgs );
@@ -776,12 +786,8 @@ describe( 'getThankYouPageUrl', () => {
 			...getMockCart(),
 			products: [],
 		};
-		const url = 'http://localhost/editor';
-		Object.defineProperty( window, 'location', {
-			value: {
-				href: url,
-			},
-		} );
+		window.history.replaceState( null, '', '/editor' );
+		const url = window.location.href;
 		getThankYouPageUrl( {
 			...defaultArgs,
 			siteSlug: 'foo.bar',
@@ -1136,38 +1142,38 @@ describe( 'getThankYouPageUrl', () => {
 		// eslint-disable-next-line @typescript-eslint/no-explicit-any
 		const domains: any[] = [
 			{
-				name: 'domain-with-gsuite.com',
-				currentUserCanAddEmail: true,
-				googleAppsSubscription: { status: 'active' },
+				domain: 'domain-with-gsuite.com',
+				current_user_can_add_email: true,
+				google_apps_subscription: { status: 'active' },
 			},
 			{
-				name: 'domain-with-titan.com',
-				currentUserCanAddEmail: true,
-				titanMailSubscription: { status: 'active' },
+				domain: 'domain-with-titan.com',
+				current_user_can_add_email: true,
+				titan_mail_subscription: { status: 'active' },
 			},
 			{
-				name: 'domain-eligible.com',
-				currentUserCanAddEmail: true,
+				domain: 'domain-eligible.com',
+				current_user_can_add_email: true,
 			},
 			{
-				name: 'domain-eligible-primary.com',
-				currentUserCanAddEmail: true,
-				isPrimary: true,
+				domain: 'domain-eligible-primary.com',
+				current_user_can_add_email: true,
+				primary_domain: true,
 			},
 			{
-				name: 'domain-eligible-for-free-trial.com',
-				currentUserCanAddEmail: true,
-				titanMailSubscription: { isEligibleForIntroductoryOffer: true },
+				domain: 'domain-eligible-for-free-trial.com',
+				current_user_can_add_email: true,
+				titan_mail_subscription: { is_eligible_for_introductory_offer: true },
 			},
 			{
-				name: 'domain-expired.com',
-				currentUserCanAddEmail: true,
+				domain: 'domain-expired.com',
+				current_user_can_add_email: true,
 				expired: true,
 			},
 			{
-				name: 'invalid.wpcomstaging.com',
-				currentUserCanAddEmail: true,
-				isWpcomStagingDomain: true,
+				domain: 'invalid.wpcomstaging.com',
+				current_user_can_add_email: true,
+				is_wpcom_staging_domain: true,
 			},
 		];
 
@@ -1395,6 +1401,89 @@ describe( 'getThankYouPageUrl', () => {
 
 			expect( url ).toBe( `/checkout/thank-you/foo.bar/${ samplePurchaseId }` );
 		} );
+
+		describe( 'domain choice', () => {
+			const freeTrialDomain = ( domain: string, details: object = {} ) => ( {
+				domain,
+				current_user_can_add_email: true,
+				primary_domain: false,
+				registration_date: '2024-01-01T00:00:00+00:00',
+				titan_mail_subscription: { is_eligible_for_introductory_offer: true },
+				...details,
+			} );
+
+			// eslint-disable-next-line @typescript-eslint/no-explicit-any
+			const upsellUrlFor = ( siteDomains: any[] ) =>
+				getThankYouPageUrl( {
+					...defaultArgs,
+					cart: {
+						...getMockCart(),
+						products: [ { ...getEmptyResponseCartProduct(), product_slug: PLAN_PERSONAL } ],
+					},
+					domains: siteDomains,
+					receiptId: samplePurchaseId,
+					siteSlug: 'foo.bar',
+				} );
+			const upsellUrlForDomain = ( domain: string ) =>
+				`/checkout/offer-professional-email/${ domain }/${ samplePurchaseId }/foo.bar`;
+
+			it( "offers the site's own domain first", () => {
+				expect(
+					upsellUrlFor( [
+						freeTrialDomain( 'primary.com', { primary_domain: true } ),
+						freeTrialDomain( 'foo.bar' ),
+					] )
+				).toBe( upsellUrlForDomain( 'foo.bar' ) );
+			} );
+
+			it( 'offers the primary domain before a more recent one', () => {
+				expect(
+					upsellUrlFor( [
+						freeTrialDomain( 'newer.com', { registration_date: '2025-01-01T00:00:00+00:00' } ),
+						freeTrialDomain( 'primary.com', { primary_domain: true } ),
+					] )
+				).toBe( upsellUrlForDomain( 'primary.com' ) );
+			} );
+
+			it( 'offers the most recently registered domain when none is primary', () => {
+				expect(
+					upsellUrlFor( [
+						freeTrialDomain( 'older.com' ),
+						freeTrialDomain( 'newer.com', { registration_date: '2025-01-01T00:00:00+00:00' } ),
+					] )
+				).toBe( upsellUrlForDomain( 'newer.com' ) );
+			} );
+
+			it.each( [
+				[ 'is expired', { expired: true } ],
+				[ 'is a staging domain', { is_wpcom_staging_domain: true } ],
+				[ 'already has Google Workspace', { google_apps_subscription: { status: 'active' } } ],
+				[
+					'already has Professional Email',
+					{
+						titan_mail_subscription: {
+							status: 'suspended',
+							is_eligible_for_introductory_offer: true,
+						},
+					},
+				],
+				[ "the user can't add email to", { current_user_can_add_email: false } ],
+			] )( 'skips a domain that %s', ( _case, details ) => {
+				expect(
+					upsellUrlFor( [ freeTrialDomain( 'foo.bar', details ), freeTrialDomain( 'other.com' ) ] )
+				).toBe( upsellUrlForDomain( 'other.com' ) );
+			} );
+
+			it( 'counts Google Workspace with another provider as no email', () => {
+				expect(
+					upsellUrlFor( [
+						freeTrialDomain( 'foo.bar', {
+							google_apps_subscription: { status: 'other_provider' },
+						} ),
+					] )
+				).toBe( upsellUrlForDomain( 'foo.bar' ) );
+			} );
+		} );
 	} );
 
 	it( 'redirects to thank-you page if jetpack is in the cart', () => {
@@ -1591,6 +1680,55 @@ describe( 'getThankYouPageUrl', () => {
 		expect( url ).toBe( '/checkout/thank-you/no-site/12342424241' );
 	} );
 
+	it( 'returns a redirectTo on the certification site as is', () => {
+		const redirectTo = 'https://wordpresscertifications.com/exam/?status=paid&step=1';
+		const url = getThankYouPageUrl( {
+			...defaultArgs,
+			redirectTo,
+			sitelessCheckoutType: 'wpcom',
+		} );
+		expect( url ).toBe( redirectTo );
+	} );
+
+	it( 'ignores a redirectTo on a host that only starts with the certification site', () => {
+		const url = getThankYouPageUrl( {
+			...defaultArgs,
+			receiptId: 12342424241,
+			redirectTo: 'https://wordpresscertifications.com.example.com/',
+			sitelessCheckoutType: 'wpcom',
+		} );
+		expect( url ).toBe( '/checkout/thank-you/no-site/12342424241' );
+	} );
+
+	describe( 'for a gift checkout', () => {
+		it( 'redirects to the gift thank you page', () => {
+			const url = getThankYouPageUrl( {
+				...defaultArgs,
+				receiptId: 12342424241,
+				sitelessCheckoutType: 'wpcom-gift',
+			} );
+			expect( url ).toBe( '/checkout/thank-you/wpcom-gift/12342424241' );
+		} );
+
+		it( 'redirects to the gift thank you page with a placeholder receipt id when there is no receipt yet', () => {
+			const url = getThankYouPageUrl( {
+				...defaultArgs,
+				sitelessCheckoutType: 'wpcom-gift',
+			} );
+			expect( url ).toBe( '/checkout/thank-you/wpcom-gift/:receiptId' );
+		} );
+
+		it( 'redirects to the redirectTo url when there is one', () => {
+			const url = getThankYouPageUrl( {
+				...defaultArgs,
+				receiptId: 12342424241,
+				redirectTo: '/home',
+				sitelessCheckoutType: 'wpcom-gift',
+			} );
+			expect( url ).toBe( '/home' );
+		} );
+	} );
+
 	it( 'redirects to the jetpack checkout thank you with `no_product` when jetpack checkout arg is set and the cart is empty', () => {
 		const url = getThankYouPageUrl( {
 			...defaultArgs,
@@ -1751,7 +1889,6 @@ describe( 'getThankYouPageUrl', () => {
 		// Triggered when `connectAfterCheckout: true`, `adminUrl` is set, `fromSiteSlug` is set,
 		// and `siteSlug` is falsy(undefined).
 		it( "redirects to the site's wp-admin `connect_url_redirect` url to initiate Jetpack connection", () => {
-			mockWindowLocation();
 			const adminUrl = 'https://my.site/wp-admin/';
 			const fromSiteSlug = 'my.site';
 			const productSlug = 'jetpack_backup_daily';
@@ -1776,7 +1913,7 @@ describe( 'getThankYouPageUrl', () => {
 				receiptId: 'invalid receipt ID' as any,
 			} );
 
-			const redirectAfterAuth = `https://wordpress.com/checkout/jetpack/thank-you/licensing-pending-async-activation/${ productSlug }?fromSiteSlug=${ fromSiteSlug }&productSlug=${ productSlug }`;
+			const redirectAfterAuth = `${ window.location.origin }/checkout/jetpack/thank-you/licensing-pending-async-activation/${ productSlug }?fromSiteSlug=${ fromSiteSlug }&productSlug=${ productSlug }`;
 
 			expect( url ).toBe(
 				addQueryArgs(
@@ -1790,7 +1927,6 @@ describe( 'getThankYouPageUrl', () => {
 		} );
 
 		it( "Connect-after-checkout flow redirects to the site's wp-admin `connect_url_redirect` url, along with a `redirect_to` query param when available", () => {
-			mockWindowLocation();
 			const adminUrl = 'https://my.site/wp-admin/';
 			const fromSiteSlug = 'my.site';
 			const productSlug = 'jetpack_backup_daily';
@@ -1816,7 +1952,7 @@ describe( 'getThankYouPageUrl', () => {
 				redirectTo: 'https://foo.bar/some-path?with-args=yes',
 			} );
 
-			const redirectAfterAuth = `https://wordpress.com/checkout/jetpack/thank-you/licensing-pending-async-activation/${ productSlug }?fromSiteSlug=${ fromSiteSlug }&productSlug=${ productSlug }&redirect_to=https%3A%2F%2Ffoo.bar%2Fsome-path%3Fwith-args%3Dyes`;
+			const redirectAfterAuth = `${ window.location.origin }/checkout/jetpack/thank-you/licensing-pending-async-activation/${ productSlug }?fromSiteSlug=${ fromSiteSlug }&productSlug=${ productSlug }&redirect_to=https%3A%2F%2Ffoo.bar%2Fsome-path%3Fwith-args%3Dyes`;
 
 			expect( url ).toBe(
 				addQueryArgs(

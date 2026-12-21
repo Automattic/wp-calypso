@@ -1,29 +1,25 @@
 import { TrialPlans } from '@automattic/api-core';
 import {
 	p2HubP2sQuery,
+	previewSiteDeleteMutation,
 	siteDeleteMutation,
 	sitePurchasesQuery,
 	stagingSiteSyncStateQuery,
 } from '@automattic/api-queries';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
-import {
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-	Button,
-	Modal,
-} from '@wordpress/components';
+import { __experimentalText as Text, Button, Modal } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useState } from 'react';
-import { purchasesRoute } from '../../../../app/router/me';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
+import { billingPurchasesRoute } from '../../../../app-dotcom/routes/me/billing/purchases/route';
 import { ButtonStack } from '../../../../components/button-stack';
 import Notice from '../../../../components/notice';
 import RouterLinkButton from '../../../../components/router-link-button';
-import { isDashboardBackport } from '../../../../utils/is-dashboard-backport';
+import { useSiteIsPreview } from '../../../../hooks/use-site-is-preview';
 import { wpcomLink } from '../../../../utils/link';
 import {
 	getProductionSiteId,
@@ -104,18 +100,10 @@ function SiteDeleteWarningContent( { site, onClose }: { site: Site; onClose: () 
 			);
 		}
 
-		if ( isDashboardBackport() ) {
-			return (
-				<Button { ...buttonProps } href={ `/purchases/subscriptions/${ site.slug }` }>
-					{ isTrialSite( site ) ? __( 'Cancel trial' ) : __( 'Manage purchases' ) }
-				</Button>
-			);
-		}
-
 		return (
 			<RouterLinkButton
 				{ ...buttonProps }
-				to={ purchasesRoute.fullPath }
+				to={ billingPurchasesRoute.fullPath }
 				search={ { site: site.ID } }
 			>
 				{ isTrialSite( site ) ? __( 'Cancel trial' ) : __( 'Manage purchases' ) }
@@ -138,18 +126,36 @@ function SiteDeleteWarningContent( { site, onClose }: { site: Site; onClose: () 
 	);
 }
 
-function SiteDeleteConfirmContent( { site, onClose }: { site: Site; onClose: () => void } ) {
+function SiteDeleteConfirmContent( {
+	site,
+	isPreview,
+	onClose,
+}: {
+	site: Site;
+	isPreview: boolean;
+	onClose: () => void;
+} ) {
 	const router = useRouter();
 	const [ formData, setFormData ] = useState< SiteDeleteFormData >( { domain: '' } );
+	// A preview site is torn down by the flow that built it, which only its owner may ask for.
 	const mutation = useMutation(
-		withSnackbar( siteDeleteMutation( site.ID ), {
-			success: sprintf(
-				/* translators: %s: site name */
-				__( '%s has been deleted.' ),
-				site.slug
-			),
-			error: { source: 'server' },
-		} )
+		isPreview
+			? withSnackbar( previewSiteDeleteMutation( site.ID ), {
+					success: sprintf(
+						/* translators: %s: site name */
+						__( '%s is being deleted.' ),
+						site.slug
+					),
+					error: { source: 'server' },
+				} )
+			: withSnackbar( siteDeleteMutation( site.ID ), {
+					success: sprintf(
+						/* translators: %s: site name */
+						__( '%s has been deleted.' ),
+						site.slug
+					),
+					error: { source: 'server' },
+				} )
 	);
 
 	const productionSiteId = getProductionSiteId( site );
@@ -216,20 +222,30 @@ function SiteDeleteConfirmContent( { site, onClose }: { site: Site; onClose: () 
 					) }
 				</Text>
 			</Notice>
-			<Text as="p">
-				{ __(
-					'Deletion is irreversible and will permanently remove all site content — posts, pages, media, users, authors, domains, purchased upgrades, and premium themes.'
-				) }
-			</Text>
-			<Text as="p">
-				{ sprintf(
-					/* translators: %s: site domain */
-					__( 'Once deleted, your domain %s will also become unavailable.' ),
-					site.slug
-				) }
-			</Text>
+			{ isPreview ? (
+				<Text as="p">
+					{ __(
+						'This preview site and everything on it go offline within minutes. Deletion is irreversible.'
+					) }
+				</Text>
+			) : (
+				<>
+					<Text as="p">
+						{ __(
+							'Deletion is irreversible and will permanently remove all site content — posts, pages, media, users, authors, domains, purchased upgrades, and premium themes.'
+						) }
+					</Text>
+					<Text as="p">
+						{ sprintf(
+							/* translators: %s: site domain */
+							__( 'Once deleted, your domain %s will also become unavailable.' ),
+							site.slug
+						) }
+					</Text>
+				</>
+			) }
 			<form onSubmit={ handleSubmit }>
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<DataForm< SiteDeleteFormData >
 						data={ formData }
 						fields={ fields }
@@ -258,7 +274,7 @@ function SiteDeleteConfirmContent( { site, onClose }: { site: Site; onClose: () 
 							{ __( 'Delete site' ) }
 						</Button>
 					</ButtonStack>
-				</VStack>
+				</Stack>
 			</form>
 		</>
 	);
@@ -270,25 +286,29 @@ export default function SiteDeleteModal( { site, onClose }: { site: Site; onClos
 		select: ( purchases ) => purchases.some( ( purchase ) => purchase.blocks_site_deletion ),
 	} );
 
+	// A preview site is a Free site on Atomic, but no plan is being removed from it.
+	const { isLoading: isLoadingPreview, isPreview } = useSiteIsPreview( site );
+
 	const canBeDeleted =
-		canDeleteSite( site ) &&
-		! ( site.plan?.is_free && site.is_wpcom_atomic ) && // Can occur when atomic removal already in progress.
-		! hasPurchasesThatBlockSiteDeletion;
+		isPreview ||
+		( canDeleteSite( site ) &&
+			! ( site.plan?.is_free && site.is_wpcom_atomic ) && // Can occur when atomic removal already in progress.
+			! hasPurchasesThatBlockSiteDeletion );
 	const title = canBeDeleted ? __( 'Delete site' ) : __( 'Unable to delete site' );
 
-	if ( isLoading ) {
+	if ( isLoading || isLoadingPreview ) {
 		return null;
 	}
 
 	return (
 		<Modal title={ title } size="medium" onRequestClose={ onClose }>
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				{ canBeDeleted ? (
-					<SiteDeleteConfirmContent site={ site } onClose={ onClose } />
+					<SiteDeleteConfirmContent site={ site } isPreview={ isPreview } onClose={ onClose } />
 				) : (
 					<SiteDeleteWarningContent site={ site } onClose={ onClose } />
 				) }
-			</VStack>
+			</Stack>
 		</Modal>
 	);
 }

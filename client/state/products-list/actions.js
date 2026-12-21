@@ -48,7 +48,7 @@ export function requestProductsList( query = {}, siteQueryFailed = false ) {
 		requestQuery.product_slugs = product_slugs;
 	}
 
-	const path = site ? `/sites/${ site }/products` : '/products';
+	const path = site ? `/sites/${ encodeURIComponent( site ) }/products` : '/products';
 
 	return ( dispatch ) => {
 		dispatch( { type: PRODUCTS_LIST_REQUEST } );

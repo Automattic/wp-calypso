@@ -14,7 +14,6 @@ import {
 	getTopUpCreditsLeft,
 	isCreditsExhausted,
 	isCreditsLow,
-	isCreditsOnTopUps,
 } from '../credits';
 import { localNumber } from './fixtures/local-number';
 
@@ -101,38 +100,13 @@ describe( 'getCreditsRingPercent', () => {
 	} );
 } );
 
-describe( 'isCreditsOnTopUps', () => {
-	const planPool = ( remaining?: number ): CreditsStatus => ( {
-		plan: 'paid',
-		percent: 0,
-		remaining: 25000,
-		pools: [ { id: 'plan', label: 'Monthly plan', percent: 0, remaining, total: 15000 } ],
-	} );
-
-	it.each( [
-		[ 'a used-up plan pool', planPool( 0 ) ],
-		[ 'a plan pool at 0% with no amount', planPool() ],
-	] )( 'is true with credits left and %s', ( _case, status ) => {
-		expect( isCreditsOnTopUps( status ) ).toBe( true );
-	} );
-
-	it.each( [
-		[ 'nothing left at all', paid( 0 ) ],
-		[ 'plan credits left', { ...paid( 1 ), remaining: 25000 } ],
-		[ 'a plan pool with an amount left', planPool( 5 ) ],
-		[ 'a free plan', free( 50 ) ],
-	] )( 'is false with %s', ( _case, status ) => {
-		expect( isCreditsOnTopUps( status ) ).toBe( false );
-	} );
-} );
-
 describe( 'getTopUpCreditsLeft', () => {
 	const withTopUps = ( remaining: number ): CreditsStatus => ( {
 		...paid( 0, remaining ),
 		pools: [ ...paid( 0 ).pools, { id: 'topups', label: 'Top-ups', remaining } ],
 	} );
 
-	it( 'sends the top-ups row’s balance', () => {
+	it( 'sends the top-ups pool’s balance', () => {
 		expect( getTopUpCreditsLeft( withTopUps( 67000 ) ) ).toBe( 67000 );
 	} );
 
@@ -143,7 +117,7 @@ describe( 'getTopUpCreditsLeft', () => {
 	it.each( [
 		[ 'a paid plan', paid( 50 ) ],
 		[ 'a free plan', free( 50 ) ],
-	] )( 'sends none for %s without a top-ups row', ( _plan, status ) => {
+	] )( 'sends none for %s without a top-ups pool', ( _plan, status ) => {
 		expect( getTopUpCreditsLeft( status ) ).toBe( 'none' );
 	} );
 } );

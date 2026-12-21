@@ -33,9 +33,9 @@ import { fetchCurrentUser } from 'calypso/state/current-user/actions';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import { STUDENT_ACTIVATION_EMAIL_SOURCE } from '../../../flows/student/constants';
 import { shouldUseStepContainerV2 } from '../../../helpers/should-use-step-container-v2';
+import { BrandPanel } from '../../components/brand-panel';
 import { Step as StepType } from '../../types';
 import { useHandleSocialResponse } from './handle-social-response';
-import { SignupBrandPanel } from './signup-brand-panel';
 import { SignupSlider } from './signup-slider';
 import { SignupThemeGrid } from './signup-theme-grid';
 import useBrandedAccountLayout from './use-branded-account-layout';
@@ -371,7 +371,7 @@ const UserStepComponent: StepType< { accepts: UserStepAccepts } > = function Use
 					) : (
 						<>
 							{ formColumn }
-							{ isBrandedLayout ? <SignupBrandPanel /> : <SignupSlider /> }
+							{ isBrandedLayout ? <BrandPanel /> : <SignupSlider /> }
 						</>
 					) }
 				</Step.TwoColumnLayout>

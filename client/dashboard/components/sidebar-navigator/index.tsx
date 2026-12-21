@@ -1,10 +1,12 @@
 import { useRouterState } from '@tanstack/react-router';
 import { usePrevious } from '@wordpress/compose';
-import { Children, forwardRef, isValidElement, useMemo } from 'react';
+import clsx from 'clsx';
+import { Children, isValidElement, useLayoutEffect, useMemo, useRef } from 'react';
 import { SidebarNavigatorContext } from './context';
 import SidebarNavigatorScreen from './sidebar-navigator-screen';
+import { useScrollEdges } from './use-scroll-edges';
 import type { SidebarNavigatorScreenProps } from './sidebar-navigator-screen';
-import type { ForwardedRef, ReactElement } from 'react';
+import type { ReactElement } from 'react';
 
 interface SidebarNavigatorProps {
 	children: React.ReactNode;
@@ -52,11 +54,12 @@ function findParentPath( routeId: string | undefined, screenPaths: string[] ): s
  *   </SidebarNavigator.Screen>
  * </SidebarNavigator>
  * ```
+ *
+ * The navigator takes the sidebar's leftover height and scrolls on its own,
+ * so whatever sits below it in the sidebar (such as a promo) stays in view.
+ * Its edges fade out where there is more to scroll to.
  */
-function UnforwardedSidebarNavigator(
-	{ children }: SidebarNavigatorProps,
-	ref: ForwardedRef< HTMLDivElement >
-) {
+function SidebarNavigatorBase( { children }: SidebarNavigatorProps ) {
 	const allMatches = useRouterState( { select: ( s ) => s.matches } );
 
 	// Ignore unresolved matches so a not-found route falls back to the primary
@@ -83,16 +86,40 @@ function UnforwardedSidebarNavigator(
 
 	const contextValue = useMemo( () => ( { activePath, isBack } ), [ activePath, isBack ] );
 
+	const scrollRef = useRef< HTMLDivElement >( null );
+	const contentRef = useRef< HTMLDivElement >( null );
+	const { canScrollUp, canScrollDown } = useScrollEdges( scrollRef, contentRef );
+
+	// Each screen starts at the top, so opening a site doesn't hide its header
+	// (Back to Sites) above where the last screen was scrolled to. The router's
+	// scroll restoration would carry the old position over too, so each screen
+	// gets its own restoration ID: moving within a screen keeps its place, and
+	// going back restores it, but a new screen isn't handed another's position.
+	useLayoutEffect( () => {
+		if ( scrollRef.current ) {
+			scrollRef.current.scrollTop = 0;
+		}
+	}, [ activePath ] );
+
 	return (
 		<SidebarNavigatorContext.Provider value={ contextValue }>
-			<div ref={ ref } className="dashboard-sidebar-navigator">
-				{ children }
+			<div
+				ref={ scrollRef }
+				data-scroll-restoration-id={ `sidebar-navigator-${ activePath }` }
+				className={ clsx( 'dashboard-sidebar-navigator', {
+					'can-scroll-up': canScrollUp,
+					'can-scroll-down': canScrollDown,
+				} ) }
+			>
+				<div ref={ contentRef } className="dashboard-sidebar-navigator__content">
+					{ children }
+				</div>
 			</div>
 		</SidebarNavigatorContext.Provider>
 	);
 }
 
-const SidebarNavigator = Object.assign( forwardRef( UnforwardedSidebarNavigator ), {
+const SidebarNavigator = Object.assign( SidebarNavigatorBase, {
 	Screen: SidebarNavigatorScreen,
 } );
 

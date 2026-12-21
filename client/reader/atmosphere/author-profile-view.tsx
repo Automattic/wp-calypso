@@ -11,6 +11,7 @@ import { ComposeFab, ComposerModal, ComposerProvider } from 'calypso/reader/soci
 import { recordReaderTracksEvent } from 'calypso/state/reader/analytics/actions';
 import { AuthorProfilePanel } from './author-profile-panel';
 import { atmosphereComposerConfig } from './composer-config';
+import { getAtmosphereNetworkLabel } from './helper';
 import { getTimelineUrl } from './route';
 import type { AppState } from 'calypso/types';
 import type { UnknownAction } from 'redux';
@@ -49,7 +50,7 @@ export function AuthorProfileView( { connectionId, actor }: Props ) {
 	if ( isError ) {
 		return (
 			<ReaderMain className="atmosphere-view">
-				<DocumentHead title={ translate( 'Profile ‹ ATmosphere ‹ Reader' ) } />
+				<DocumentHead title={ translate( 'Profile ‹ Bluesky ‹ Reader' ) } />
 				<div role="alert" className="atmosphere-error">
 					<p>{ translate( "We couldn't load your Bluesky connections." ) }</p>
 					<Button variant="secondary" onClick={ () => refetch() }>
@@ -63,7 +64,7 @@ export function AuthorProfileView( { connectionId, actor }: Props ) {
 	if ( ! connection ) {
 		return (
 			<ReaderMain className="atmosphere-view">
-				<DocumentHead title={ translate( 'Profile ‹ ATmosphere ‹ Reader' ) } />
+				<DocumentHead title={ translate( 'Profile ‹ Bluesky ‹ Reader' ) } />
 				<div className="wp-spinner-wrapper" role="status" aria-live="polite">
 					<Spinner />
 					<p>{ translate( 'Loading…' ) }</p>
@@ -79,7 +80,16 @@ export function AuthorProfileView( { connectionId, actor }: Props ) {
 	return (
 		<ComposerProvider connectionId={ connection.id } config={ atmosphereComposerConfig }>
 			<ReaderMain className="atmosphere-view">
-				<DocumentHead title={ translate( '%s ‹ ATmosphere ‹ Reader', { args: actor } ) } />
+				<DocumentHead
+					title={ translate( '%(title)s ‹ %(network)s ‹ Reader', {
+						args: {
+							title: actor,
+							network: getAtmosphereNetworkLabel( connection.pds_hostname ),
+						},
+						comment:
+							'%(network)s is a brand name ("Bluesky" or "ATmosphere") and should not be translated.',
+					} ) }
+				/>
 				<AuthorProfileHeader
 					timelineUrl={ getTimelineUrl( connection.id ) }
 					onBackToTimeline={ handleBackToTimeline }

@@ -1,7 +1,7 @@
 import { DataViews } from '@wordpress/dataviews';
 import Markdown from 'react-markdown';
 import { Text } from '../../../../components/text';
-import { getFormattedNumber, getFormattedSize } from '../../../../utils/site-performance';
+import { getFormattedNumber, getFormattedSize } from '../../utils';
 import { InsightScreenshotWithOverlay } from './performance-insight-screenshot';
 import type {
 	SitePerformanceReport,

@@ -1,3 +1,4 @@
+import { isWriteTool } from './categories';
 import { requiresOptIn } from './group-intents';
 
 /**
@@ -226,18 +227,48 @@ export function mergeSiteMcpAbilities( accountAbilities, siteAbilities ) {
 }
 
 /**
- * An opt-in tool with no site overrides is enabled only if site access is on and
- * it was enabled at account level.
+ * Whether a tool shows as on for a site: its merged value once the site has saved tools,
+ * otherwise its account value while sites are on by default.
  * @param {import('@automattic/api-core').McpAbility} tool
  * @param {boolean} hasSiteAbilityOverrides
  * @param {boolean} defaultEnabled
+ * @param {boolean} [siteGrantsReads] - The site's own MCP switch is stored on, which turns on ordinary read tools
  * @returns {boolean}
  */
-export function isSiteMcpToolEnabled( tool, hasSiteAbilityOverrides, defaultEnabled ) {
+export function isSiteMcpToolEnabled(
+	tool,
+	hasSiteAbilityOverrides,
+	defaultEnabled,
+	siteGrantsReads = false
+) {
 	if ( hasSiteAbilityOverrides ) {
 		return tool.enabled;
 	}
-	return defaultEnabled && ( ! requiresOptIn( tool ) || tool.enabled );
+	if ( siteGrantsReads && ! isWriteTool( tool ) && ! requiresOptIn( tool ) ) {
+		return true;
+	}
+	return defaultEnabled && tool.enabled;
+}
+
+/**
+ * The read tools a site's first save stores as on, so the grant of the site's own MCP switch
+ * keeps showing once the site has saved tools.
+ * @param {Record<string, Object>} tools - The site's tools, keyed by ID
+ * @param {boolean} hasSiteAbilityOverrides
+ * @param {boolean} siteGrantsReads - The site's own MCP switch is stored on
+ * @returns {Record<string, boolean>}
+ */
+export function getSiteGrantedReads( tools, hasSiteAbilityOverrides, siteGrantsReads ) {
+	if ( hasSiteAbilityOverrides || ! siteGrantsReads ) {
+		return {};
+	}
+	return Object.fromEntries(
+		Object.entries( tools )
+			.filter(
+				( [ , tool ] ) => tool.visible !== false && ! isWriteTool( tool ) && ! requiresOptIn( tool )
+			)
+			.map( ( [ id ] ) => [ id, true ] )
+	);
 }
 
 /**
@@ -255,7 +286,7 @@ export function getDisabledSiteIds( userSettings ) {
 
 /**
  * Check if the site-level MCP server is enabled for a specific site.
- * Uses site_level_enabled from the site's entry if present, otherwise
+ * Uses the site entry's site_level_enabled when it is a boolean, otherwise
  * falls back to mcp_abilities.site_level_enabled_default.
  * @param {Object} userSettings - The user settings object
  * @param {string|number} siteId - The site ID
@@ -266,8 +297,8 @@ export function getSiteLevelEnabled( userSettings, siteId ) {
 	const mcpSites = mcpAbilities?.sites || [];
 	const siteEntry = mcpSites.find( ( site ) => site.blog_id === parseInt( siteId ) );
 
-	if ( siteEntry ) {
-		return siteEntry.site_level_enabled === true;
+	if ( typeof siteEntry?.site_level_enabled === 'boolean' ) {
+		return siteEntry.site_level_enabled;
 	}
 
 	return mcpAbilities?.site_level_enabled_default === true;

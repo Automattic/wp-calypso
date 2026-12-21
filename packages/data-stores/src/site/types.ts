@@ -22,6 +22,14 @@ export interface NewSiteSuccessResponse {
 	is_signup_sandbox?: boolean;
 }
 
+/**
+ * The success response as `/sites/new` sends it, with the blog ID as a numeric string. Convert it
+ * with `normalizeNewSiteResponse()`.
+ */
+export type RawNewSiteSuccessResponse = Omit< NewSiteSuccessResponse, 'blog_details' > & {
+	blog_details: Omit< NewSiteBlogDetails, 'blogid' > & { blogid: string };
+};
+
 export interface NewSiteErrorResponse {
 	error: string;
 	status: number;
@@ -564,79 +572,7 @@ export interface CurrentTheme {
 
 export type SiteSelect = SelectFromMap< typeof selectors >;
 
-export enum MigrationStatus {
-	UNKNOWN = 'unknown',
-	INACTIVE = 'inactive',
-	NEW = 'new',
-	BACKING_UP = 'backing-up',
-	BACKING_UP_QUEUED = 'backing-up-queued',
-	RESTORING = 'restoring',
-	DONE = 'done',
-	DONE_USER = 'done-user',
-	ERROR = 'error',
-}
-
-export enum MigrationStatusError {
-	OLD_JETPACK = 'old_jetpack',
-	FORBIDDEN = 'forbidden',
-	GENERIC = 'error',
-	SOURCE_SITE_MULTISITE = 'source_site_multisite',
-	SOURCE_SITE_IS_ATOMIC = 'source_site_is_atomic',
-	SOURCE_SITE_IS_PROTECTED = 'source_site_is_protected',
-	TARGET_SITE_IS_PROTECTED = 'target_site_is_protected',
-	NO_START_USER_ADMIN_ON_SOURCE = 'no_start_user_admin_on_source',
-	NO_START_USER_ADMIN_ON_TARGET = 'no_start_user_admin_on_target',
-	NO_START_SOURCE_IN_PROGRESS = 'no_start_source_in_progress',
-	NO_START_TARGET_IN_PROGRESS = 'no_start_target_in_progress',
-	WPCOM_MIGRATION_PLUGIN_INCOMPATIBLE = 'wpcom_migration_plugin_incompatible',
-
-	// Start of migration #1
-	ACTIVATE_REWIND = 'error-rewind-activate',
-	BACKUP_QUEUEING = 'error-backup-queue',
-
-	// Start of backup
-	// eslint-disable-next-line inclusive-language/use-inclusive-words
-	MISSING_SOURCE_MASTER_USER = 'error-get-master-user',
-
-	// During backup
-	NO_BACKUP_STATUS = 'error-backup-status',
-	BACKUP_SITE_NOT_ACCESSIBLE = 'error-backup-fail-not-accessible',
-	BACKUP_UNKNOWN = 'error-backup-fail-unknown',
-
-	// End of backup
-	WOA_GET_TRANSFER_RECORD = 'error-atomic-transfer-get',
-	MISSING_WOA_CREDENTIALS = 'error-credentials-atomic',
-
-	// Start of restore
-	RESTORE_QUEUE = 'error-restore-queue',
-	RESTORE_FAILED = 'error-restore-fail',
-
-	// During restore
-	RESTORE_STATUS = 'error-restore-status',
-
-	// End of restore
-	FIX_EXTERNAL_USER_ID = 'error-fix-external-user-id',
-	GET_SOURCE_EXTERNAL_USER_ID = 'error-get-external-user-id',
-	GET_USER_TOKEN = 'error-get-target-user-token',
-	UPDATE_TARGET_USER_TOKEN = 'error-update-target-user-token',
-
-	// Start of migration #2
-	// End of backup #2
-	WOA_TRANSFER = 'error-atomic-transfer',
-
-	// Miscellanous
-	GENERAL = 'error-general',
-	UNKNOWN = 'error-unknown',
-}
-
 export interface SourceSiteMigrationBase {
-	source_blog_id?: number;
-	error_status?: MigrationStatusError;
-	status: MigrationStatus;
-	last_modified: string;
-	// Migration meta
-	recent_migration?: boolean;
-	failed_backup_source?: boolean;
 	migration_status?: string;
 	is_complete?: boolean;
 	in_progress?: boolean;

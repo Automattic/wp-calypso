@@ -2,7 +2,13 @@
  * @vitest-environment jsdom
  */
 import { vi } from 'vitest';
-import * as appRouterMe from 'calypso/dashboard/app/router/me';
+import { billingHistoryReceiptRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/history/receipt/route';
+import { billingPaymentMethodsAddRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/payment-methods/add/route';
+import { billingPurchaseCancelRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/purchases/purchase/cancel/route';
+import { billingPurchaseMoveRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/purchases/purchase/move/route';
+import { billingPurchasePaymentMethodChangeRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/purchases/purchase/payment-method/change/route';
+import { billingPurchaseRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/purchases/purchase/route';
+import { billingPurchaseSiteActionsRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/purchases/purchase/site-actions/action/route';
 import { isJetpackCloud } from 'calypso/dashboard/utils/jetpack';
 import { getJetpackCloudExternalUrl } from '../router';
 
@@ -25,24 +31,25 @@ vi.mock( 'calypso/dashboard/utils/jetpack', () => ( {
  * Re-homing the three section routes moves their descendants too, and those
  * descendants derive their paths from the tree rather than from anything this
  * module spells out. Every link, redirect and `useParams()` call in
- * `client/dashboard/me/billing-purchases` reads these routes directly, so a
- * Dashboard-side rename would silently take the site-level URLs with it.
+ * `client/dashboard/billing` and `client/dashboard/app-dotcom/routes/me/billing`
+ * reads these routes directly, so a Dashboard-side rename would silently take
+ * the site-level URLs with it.
  */
 describe( 'site-level purchases backport router', () => {
 	it.each( [
-		[ appRouterMe.purchaseSettingsRoute, '/purchases/subscriptions/$siteSlug/$purchaseId' ],
-		[ appRouterMe.cancelPurchaseRoute, '/purchases/subscriptions/$siteSlug/$purchaseId/cancel' ],
+		[ billingPurchaseRoute, '/purchases/subscriptions/$siteSlug/$purchaseId' ],
+		[ billingPurchaseCancelRoute, '/purchases/subscriptions/$siteSlug/$purchaseId/cancel' ],
 		[
-			appRouterMe.changePaymentMethodRoute,
+			billingPurchasePaymentMethodChangeRoute,
 			'/purchases/subscriptions/$siteSlug/$purchaseId/payment-method/change',
 		],
 		[
-			appRouterMe.siteActionsRoute,
+			billingPurchaseSiteActionsRoute,
 			'/purchases/subscriptions/$siteSlug/$purchaseId/site-actions/$action',
 		],
-		[ appRouterMe.movePurchaseRoute, '/purchases/subscriptions/$siteSlug/$purchaseId/move' ],
-		[ appRouterMe.receiptRoute, '/purchases/billing-history/$siteSlug/$receiptId' ],
-		[ appRouterMe.addPaymentMethodRoute, '/purchases/payment-methods/$siteSlug/add' ],
+		[ billingPurchaseMoveRoute, '/purchases/subscriptions/$siteSlug/$purchaseId/move' ],
+		[ billingHistoryReceiptRoute, '/purchases/billing-history/$siteSlug/$receiptId' ],
+		[ billingPaymentMethodsAddRoute, '/purchases/payment-methods/$siteSlug/add' ],
 	] )( 'serves %# at the site-level URL', ( route, expected ) => {
 		expect( route.fullPath ).toBe( expected );
 	} );

@@ -1,6 +1,6 @@
 ## Unreleased
 
-- Breaking: Require `@wordpress/compose` ^9.2.0.
+- Breaking: Require `@wordpress/compose` ^9.4.1.
 
 ## 1.0.3
 

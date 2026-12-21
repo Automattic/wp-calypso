@@ -2,7 +2,6 @@ import { isEnabled } from '@automattic/calypso-config';
 import { Button } from '@automattic/components';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 import { WPImportError, FileTooLarge } from 'calypso/blocks/importer/wordpress/types';
 import InlineSupportLink from 'calypso/components/inline-support-link';
@@ -15,15 +14,6 @@ class ImporterError extends PureComponent {
 	static displayName = 'ImporterError';
 	static defaultProps = {
 		retryImport: noop,
-	};
-
-	static propTypes = {
-		description: PropTypes.string.isRequired,
-		type: PropTypes.string.isRequired,
-		retryImport: PropTypes.func,
-		siteSlug: PropTypes.string,
-		code: PropTypes.string,
-		importerEngine: PropTypes.string,
 	};
 
 	contactSupport = ( event ) => {

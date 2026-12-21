@@ -1,15 +1,11 @@
-import {
-	__experimentalHStack as HStack,
-	MenuGroup,
-	MenuItem,
-	NavigableMenu,
-	Spinner,
-} from '@wordpress/components';
+import { MenuGroup, MenuItem, NavigableMenu, Spinner } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Icon, plus } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import useBuildCurrentRouteLink from '../../../../app/hooks/use-build-current-route-link';
 import RouterLinkMenuItem from '../../../../components/router-link-menu-item';
-import { canManageSite, canCreateStagingSite } from '../../../features';
+import { canManageSite } from '../../../../utils/site-permissions';
+import { canCreateStagingSite } from '../../utils';
 import Environment from '../environment';
 import type { Site } from '@automattic/api-core';
 
@@ -109,12 +105,12 @@ const EnvironmentSwitcherDropdown = ( {
 						}
 						disabled={ isStagingSiteCreating || isStagingSiteDeleting }
 					>
-						<HStack justify="flex-start" spacing={ 1 }>
+						<Stack gap="xs" align="center" justify="flex-start">
 							<StagingSiteActionButton
 								isStagingSiteDeleting={ isStagingSiteDeleting }
 								isStagingSiteCreating={ isStagingSiteCreating }
 							/>
-						</HStack>
+						</Stack>
 					</MenuItem>
 				) }
 			</MenuGroup>

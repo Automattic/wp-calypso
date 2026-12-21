@@ -546,6 +546,37 @@ describe( 'index', () => {
 			} );
 		} );
 
+		test( 'resolves relative links against the post URL', () => {
+			const post = {
+				URL: 'https://example.com/2020/01/09/a-post/?p=1',
+				content:
+					'<a href="/2020/01/08/other/">root</a>' +
+					'<a href="sibling/">path</a>' +
+					'<a href="?page=2">query</a>' +
+					'<a href="//cdn.example.org/x">protocol</a>' +
+					'<a href="https://other.example.org/">absolute</a>',
+			};
+			const normalized = withContentDOM( [ makeContentLinksSafe ] )( post );
+
+			expect( normalized.content ).toBe(
+				'<a href="https://example.com/2020/01/08/other/">root</a>' +
+					'<a href="https://example.com/2020/01/09/a-post/sibling/">path</a>' +
+					'<a href="https://example.com/2020/01/09/a-post/?page=2">query</a>' +
+					'<a href="https://cdn.example.org/x">protocol</a>' +
+					'<a href="https://other.example.org/">absolute</a>'
+			);
+		} );
+
+		test( 'keeps in-page fragment links as they are', () => {
+			const post = {
+				URL: 'https://example.com/2020/01/09/a-post/',
+				content: '<a href="#section">jump</a>',
+			};
+			const normalized = withContentDOM( [ makeContentLinksSafe ] )( post );
+
+			expect( normalized.content ).toBe( post.content );
+		} );
+
 		test( 'removes unsafe xlink:href from SVG anchors', () => {
 			const post = {
 				content: '<svg><a xlink:href="javascript:alert(1)"><text>hi there</text></a></svg>',
@@ -640,6 +671,17 @@ describe( 'index', () => {
 			expect( normalized.content ).toBe(
 				'<img src="http://example.wordpress.com/example.jpg-SAFE">' +
 					'<img src="http://example.wordpress.com/example2.jpg-SAFE">'
+			);
+		} );
+
+		test( 'keeps the query string on relative image sources', () => {
+			const post = {
+				URL: 'http://example.wordpress.com/2015/01/my-post/',
+				content: '<img src="/img.php?id=5">',
+			};
+			const normalized = withContentDOM( [ makeImagesSafe() ] )( post );
+			expect( normalized.content ).toBe(
+				'<img src="http://example.wordpress.com/img.php-SAFE?id=5">'
 			);
 		} );
 
@@ -927,12 +969,21 @@ describe( 'index', () => {
 			expect( normalized.content ).toBe( '<iframe src="https://spotify.com/"></iframe>' );
 		} );
 
-		test( 'removes iframes with an empty src', () => {
+		test( 'removes iframes whose src resolves to the page itself', () => {
 			const post = {
-				content: '<iframe src=""></iframe>',
+				content:
+					'<iframe src=""></iframe><iframe src=" "></iframe><iframe src="#x"></iframe><iframe src="?a"></iframe><iframe src="&#1;#x"></iframe>',
 			};
 			const normalized = withContentDOM( [ makeEmbedsSafe ] )( post );
 			expect( normalized.content ).toBe( '' );
+		} );
+
+		test( 'removes an iframe element inside SVG and keeps the rest of the post', () => {
+			const post = {
+				content: '<p>Text</p><svg><iframe src="https://example.com/"></iframe></svg>',
+			};
+			const normalized = withContentDOM( [ makeEmbedsSafe ] )( post );
+			expect( normalized.content ).toBe( '<p>Text</p><svg></svg>' );
 		} );
 
 		test( 'removes objects from external posts', () => {

@@ -4,7 +4,6 @@ import { localizeUrl } from '@automattic/i18n-utils';
 import { withShoppingCart } from '@automattic/shopping-cart';
 import { MAP_EXISTING_DOMAIN, INCOMING_DOMAIN_TRANSFER } from '@automattic/urls';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import DomainProductPrice from 'calypso/components/domains/domain-product-price';
@@ -32,20 +31,6 @@ import './style.scss';
 const noop = () => {};
 
 class MapDomainStep extends Component {
-	static propTypes = {
-		products: PropTypes.object,
-		cart: PropTypes.object,
-		selectedSite: PropTypes.oneOfType( [ PropTypes.object, PropTypes.bool ] ),
-		isBusyMapping: PropTypes.bool,
-		initialQuery: PropTypes.string,
-		analyticsSection: PropTypes.string.isRequired,
-		domainsWithPlansOnly: PropTypes.bool.isRequired,
-		primaryWithPlansOnly: PropTypes.bool.isRequired,
-		onRegisterDomain: PropTypes.func.isRequired,
-		onMapDomain: PropTypes.func.isRequired,
-		onSave: PropTypes.func,
-	};
-
 	static defaultProps = {
 		isBusyMapping: false,
 		onSave: noop,
@@ -234,8 +219,15 @@ class MapDomainStep extends Component {
 			( error, result ) => {
 				const mappableStatus = result?.mappable ?? error;
 				const status = result?.status ?? error;
-				const { AVAILABLE, AVAILABILITY_CHECK_ERROR, MAPPABLE, MAPPED, NOT_REGISTRABLE, UNKNOWN } =
-					domainAvailability;
+				const {
+					AVAILABLE,
+					AVAILABILITY_CHECK_ERROR,
+					MAPPABLE,
+					MAPPED,
+					NOT_REGISTRABLE,
+					PENDING_DELETE_NOT_TRANSFERRABLE,
+					UNKNOWN,
+				} = domainAvailability;
 
 				if ( status === AVAILABLE ) {
 					this.setState( { suggestion: result, isPendingSubmit: false } );
@@ -243,7 +235,11 @@ class MapDomainStep extends Component {
 				}
 
 				if (
-					! [ AVAILABILITY_CHECK_ERROR, NOT_REGISTRABLE ].includes( status ) &&
+					! [
+						AVAILABILITY_CHECK_ERROR,
+						NOT_REGISTRABLE,
+						PENDING_DELETE_NOT_TRANSFERRABLE,
+					].includes( status ) &&
 					[ MAPPABLE, UNKNOWN ].includes( mappableStatus )
 				) {
 					this.props.onMapDomain( domain );

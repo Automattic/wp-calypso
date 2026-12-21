@@ -2,6 +2,8 @@ import { Button } from '@wordpress/components';
 import { useI18n } from '@wordpress/react-i18n';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useOdieAssistantContext } from '../../context';
+import { useCheckoutSupportVariation } from '../../hooks/use-checkout-support-variation';
+import { getDirectChatRoute } from '../../utils/direct-chat-route';
 import './style.scss';
 
 export const ClosedConversationFooter = ( {
@@ -15,6 +17,7 @@ export const ClosedConversationFooter = ( {
 	const { trackEvent } = useOdieAssistantContext();
 	const navigate = useNavigate();
 	const { search } = useLocation();
+	const checkoutSupportVariation = useCheckoutSupportVariation();
 
 	const handleGoToOpenChat = () => {
 		if ( ! targetInteractionId ) {
@@ -31,6 +34,16 @@ export const ClosedConversationFooter = ( {
 
 	const handleStartNewChat = () => {
 		trackEvent( 'chat_new_from_closed_conversation' );
+		// Checkout's support experiment sends its human-only group straight to a person, so their new
+		// chat goes there too, starting on the first message like the one checkout opens. The group
+		// is only kept on checkout.
+		if ( checkoutSupportVariation === 'human_only' ) {
+			const params = new URLSearchParams( search );
+			navigate(
+				getDirectChatRoute( { siteUrl: params.get( 'siteUrl' ), siteId: params.get( 'siteId' ) } )
+			);
+			return;
+		}
 		navigate( '/odie' );
 	};
 

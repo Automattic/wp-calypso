@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { Component, cloneElement } from 'react';
 
 import './style.scss';
@@ -9,18 +8,6 @@ const SVG_SIZE = 30;
 const noop = () => {};
 
 class LegendItem extends Component {
-	static propTypes = {
-		circleClassName: PropTypes.string.isRequired,
-		description: PropTypes.string,
-		onMouseOver: PropTypes.func,
-		onMouseOut: PropTypes.func,
-		name: PropTypes.string.isRequired,
-		percent: PropTypes.string,
-		seriesIndex: PropTypes.number,
-		value: PropTypes.string,
-		svgElement: PropTypes.element,
-	};
-
 	static defaultProps = {
 		onMouseOver: noop,
 		onMouseOut: noop,

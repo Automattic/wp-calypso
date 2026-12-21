@@ -21,6 +21,7 @@ module.exports = function () {
 	require( './app-handlers/preferences' )();
 	require( './app-handlers/secrets' )();
 	require( './app-handlers/printer' )();
+	require( './app-handlers/permissions' ).default();
 
 	log.info( 'Waiting for app window to load' );
 

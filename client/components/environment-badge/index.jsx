@@ -1,6 +1,5 @@
 import { Icon } from '@wordpress/components';
 import { bug, cloud, shield } from '@wordpress/icons';
-import { node, string } from 'prop-types';
 
 import './style.scss';
 
@@ -75,12 +74,6 @@ function EnvironmentBadge( { badge, feedbackURL, children } ) {
 		</div>
 	);
 }
-
-EnvironmentBadge.propTypes = {
-	badge: string.isRequired,
-	feedbackURL: string,
-	children: node,
-};
 
 export function RtlCssDisabledHelper() {
 	return (

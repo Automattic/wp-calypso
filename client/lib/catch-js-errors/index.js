@@ -1,3 +1,7 @@
+import {
+	redactChatGPTDiagnosticValue,
+	stripChatGPTDiagnosticUrl,
+} from '@automattic/calypso-sentry';
 import debug from 'debug';
 import TraceKit from 'tracekit';
 import wpcom from 'calypso/lib/wp';
@@ -35,7 +39,7 @@ export default class ErrorLogger {
 			TraceKit.report.subscribe( ( errorReport ) => {
 				const error = {
 					message: errorReport.message,
-					url: document.location.href,
+					url: stripChatGPTDiagnosticUrl( document.location.href ),
 				};
 
 				if ( Array.isArray( errorReport.stack ) ) {
@@ -43,9 +47,12 @@ export default class ErrorLogger {
 					trace.forEach( ( report ) =>
 						Object.keys( report ).forEach( ( key ) => {
 							if ( key === 'context' && report[ key ] ) {
-								report[ key ] = JSON.stringify( report[ key ] ).substring( 0, 256 );
-							} else if ( typeof report[ key ] === 'string' && report[ key ].length > 512 ) {
-								report[ key ] = report[ key ].substring( 0, 512 );
+								report[ key ] = JSON.stringify(
+									report[ key ],
+									redactChatGPTDiagnosticValue
+								).substring( 0, 256 );
+							} else if ( typeof report[ key ] === 'string' ) {
+								report[ key ] = stripChatGPTDiagnosticUrl( report[ key ] ).substring( 0, 512 );
 							} else if ( Array.isArray( report[ key ] ) ) {
 								report[ key ] = report[ key ].slice( 0, 3 );
 							}
@@ -126,7 +133,7 @@ export default class ErrorLogger {
 					path: '/js-error',
 					apiNamespace: 'rest/v1.1',
 					body: {
-						error: JSON.stringify( error ),
+						error: JSON.stringify( error, redactChatGPTDiagnosticValue ),
 					},
 				},
 				( err ) => err && onUnableToRecordError()

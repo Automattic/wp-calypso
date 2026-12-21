@@ -90,8 +90,8 @@ const preferencesQueryKey = userPreferenceQuery(
 ).queryKey;
 let queryClient: QueryClient;
 let unmatchedRequests: string[];
-const recordUnmatchedRequest = ( req: { path?: string } ) => {
-	unmatchedRequests.push( req.path ?? '' );
+const recordUnmatchedRequest = ( request: Request ) => {
+	unmatchedRequests.push( new URL( request.url ).pathname );
 };
 
 /**
@@ -187,7 +187,6 @@ describe( 'Notifications subscriber alerts', () => {
 
 	afterEach( () => {
 		nock.emitter.off( 'no match', recordUnmatchedRequest );
-		nock.cleanAll();
 	} );
 
 	test( 'keeps unseen-count updates without monitoring subscriber notes when the feature flag is off', async () => {

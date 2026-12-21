@@ -3,6 +3,7 @@
  */
 // @ts-nocheck - TODO: Fix TypeScript issues
 
+import { browserLocation } from '@automattic/calypso-url';
 import { Step } from '@automattic/onboarding';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -488,8 +489,6 @@ describe( 'Playground', () => {
 
 	describe( 'leaving the WooCommerce playground', () => {
 		const wooEntry = '/setup/onboarding/playground?blueprint=123&playground=1&intent=woocommerce';
-		const locationDescriptor = Object.getOwnPropertyDescriptor( window, 'location' );
-		const assign = vi.fn();
 
 		const getBackButton = () => screen.getByRole( 'button', { name: 'Back' } );
 		const getExitButton = () => screen.getByRole( 'button', { name: 'Exit' } );
@@ -546,14 +545,11 @@ describe( 'Playground', () => {
 		};
 
 		beforeEach( () => {
-			Object.defineProperty( window, 'location', {
-				configurable: true,
-				value: { ...window.location, assign },
-			} );
+			vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 		} );
 
 		afterEach( () => {
-			Object.defineProperty( window, 'location', locationDescriptor );
+			vi.restoreAllMocks();
 		} );
 
 		it( 'should not show the Back and Exit buttons outside the WooCommerce entry', async () => {
@@ -604,7 +600,7 @@ describe( 'Playground', () => {
 
 				expect( queryLeaveModal() ).not.toBeInTheDocument();
 				expect( getTrigger() ).toHaveFocus();
-				expect( assign ).not.toHaveBeenCalled();
+				expect( browserLocation.assign ).not.toHaveBeenCalled();
 				expect( recordTracksEvent ).not.toHaveBeenCalledWith(
 					'calypso_signup_previous_step_button_click',
 					expect.anything()
@@ -637,7 +633,7 @@ describe( 'Playground', () => {
 
 			await waitFor( () => expect( queryLeaveModal() ).not.toBeInTheDocument() );
 			expect( getExitButton() ).toHaveFocus();
-			expect( assign ).not.toHaveBeenCalled();
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
 			expect( getLeaveEventNames() ).toEqual( [
 				'calypso_playground_leave_modal_open',
 				'calypso_playground_leave_modal_keep_building',
@@ -663,13 +659,15 @@ describe( 'Playground', () => {
 				],
 			] );
 			// The redirect waits for Tracks to send the event.
-			expect( assign ).not.toHaveBeenCalled();
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
 			await waitFor( () =>
-				expect( assign ).toHaveBeenCalledWith( 'https://woocommerce.com/start/#hosts' )
+				expect( browserLocation.assign ).toHaveBeenCalledWith(
+					'https://woocommerce.com/start/#hosts'
+				)
 			);
 
 			await userEvent.click( getContinueButton() );
-			expect( assign ).toHaveBeenCalledTimes( 1 );
+			expect( browserLocation.assign ).toHaveBeenCalledTimes( 1 );
 		} );
 
 		it( 'should ignore every dismissal while leaving', async () => {
@@ -690,7 +688,7 @@ describe( 'Playground', () => {
 			);
 
 			expect( queryLeaveModal() ).toBeVisible();
-			await waitFor( () => expect( assign ).toHaveBeenCalledTimes( 1 ) );
+			await waitFor( () => expect( browserLocation.assign ).toHaveBeenCalledTimes( 1 ) );
 			expect( getLeaveEventNames() ).toEqual( [
 				'calypso_playground_leave_modal_open',
 				'calypso_playground_leave_modal_continue',
@@ -701,7 +699,7 @@ describe( 'Playground', () => {
 			await renderWooPlaygroundStep();
 
 			await continueWithoutSaving();
-			await waitFor( () => expect( assign ).toHaveBeenCalledTimes( 1 ) );
+			await waitFor( () => expect( browserLocation.assign ).toHaveBeenCalledTimes( 1 ) );
 
 			dispatchPageShow( false );
 			expect( queryLeaveModal() ).toBeVisible();
@@ -728,7 +726,7 @@ describe( 'Playground', () => {
 			} );
 
 			await new Promise( ( resolve ) => setTimeout( resolve, 400 ) );
-			expect( assign ).toHaveBeenCalledTimes( 1 );
+			expect( browserLocation.assign ).toHaveBeenCalledTimes( 1 );
 		} );
 
 		it( 'should not send the user away when restored before the redirect', async () => {
@@ -738,7 +736,7 @@ describe( 'Playground', () => {
 			dispatchPageShow( true );
 
 			await new Promise( ( resolve ) => setTimeout( resolve, 400 ) );
-			expect( assign ).not.toHaveBeenCalled();
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
 		} );
 
 		it( 'should not let the user leave while the store is being saved', async () => {

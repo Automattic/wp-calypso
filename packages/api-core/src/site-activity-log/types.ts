@@ -27,6 +27,8 @@ export interface ActivityLogEntry {
 		backup_warnings?: string;
 		backup_errors?: string;
 		type?: string;
+		object_id?: number;
+		external_user_id?: number | string | null;
 	};
 	published: string;
 	rewind_id: string;

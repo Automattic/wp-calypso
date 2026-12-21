@@ -4,10 +4,7 @@ import { render, screen } from '@testing-library/react';
 import React from 'react';
 import ReviewerChip from './reviewer-chip';
 
-// JSDOM's CSSOM normalizes `hsla()` inline styles into an rgba token that
-// strips the hue, so `style.background` comparisons don't round-trip. Read
-// the raw `style=""` attribute on the rendered element to assert on the
-// literal `hsla(...)` string we emitted.
+// Browsers, and jsdom, serialize the `hsla()` colours we set as `rgba()`.
 function getRawStyle( el: Element ): string {
 	return el.getAttribute( 'style' ) ?? '';
 }
@@ -71,7 +68,7 @@ describe( 'ReviewerChip', () => {
 		expect( pill ).not.toBeNull();
 		expect( pill?.textContent ).toBe( 'Marcus Holloway' );
 		// Inline background is driven by the hash → HSL.
-		expect( getRawStyle( pill as Element ) ).toMatch( /hsla\(/ );
+		expect( getRawStyle( pill as Element ) ).toMatch( /background: rgba\(/ );
 	} );
 
 	it( 'produces the same background colour for the same name on every render', () => {

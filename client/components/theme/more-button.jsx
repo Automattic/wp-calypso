@@ -1,6 +1,5 @@
 import { Gridicon } from '@automattic/components';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { createRef, Component } from 'react';
 import QueryCanonicalTheme from 'calypso/components/data/query-canonical-theme';
 import PopoverMenu from 'calypso/components/popover-menu';
@@ -115,29 +114,5 @@ class ThemeMoreButton extends Component {
 		);
 	}
 }
-
-ThemeMoreButton.propTypes = {
-	siteId: PropTypes.number,
-	// Name of theme to give image context.
-	themeName: PropTypes.string,
-	themeId: PropTypes.string,
-	hasStyleVariations: PropTypes.bool,
-	// Index of theme in results list
-	index: PropTypes.number,
-	// More elaborate onClick action, used for tracking.
-	// Made to not interfere with DOM onClick
-	onMoreButtonClick: PropTypes.func,
-	onMoreButtonItemClick: PropTypes.func,
-	// Options to populate the popover menu with
-	options: PropTypes.objectOf(
-		PropTypes.shape( {
-			label: PropTypes.string,
-			header: PropTypes.string,
-			action: PropTypes.func,
-			getUrl: PropTypes.func,
-		} )
-	).isRequired,
-	active: PropTypes.bool,
-};
 
 export default ThemeMoreButton;

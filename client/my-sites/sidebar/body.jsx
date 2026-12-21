@@ -2,10 +2,8 @@ import { useCallback, useMemo } from 'react';
 import { useSelector } from 'react-redux';
 import Site from 'calypso/blocks/site';
 import SidebarSeparator from 'calypso/layout/sidebar/separator';
-import { isP2Theme } from 'calypso/lib/site/utils';
 import { getAdminMenuGroups } from 'calypso/state/admin-menu/selectors';
 import isSiteWpcomAtomic from 'calypso/state/selectors/is-site-wpcom-atomic';
-import isSiteWPForTeams from 'calypso/state/selectors/is-site-wpforteams';
 import { isJetpackSite } from 'calypso/state/sites/selectors';
 import {
 	getSidebarIsCollapsed,
@@ -71,9 +69,6 @@ function MySitesSidebarUnifiedBodyContent( {
 		[ groups ]
 	);
 	const menuItems = useSiteMenuItems( workingDelta, transformBaseMenu );
-	const isP2Site =
-		useSelector( ( state ) => isSiteWPForTeams( state, siteId ) ) ||
-		( site?.options?.theme_slug && isP2Theme( site?.options?.theme_slug ) );
 
 	// Jetpack self-hosted sites should open external links to WP Admin in new tabs,
 	// since WP Admin is considered a separate area from Calypso on those sites.
@@ -100,7 +95,7 @@ function MySitesSidebarUnifiedBodyContent( {
 	);
 
 	const renderItem = ( item, i ) => {
-		const isSelected = isItemSelected( item, path, site, isP2Site );
+		const isSelected = isItemSelected( item, path, site );
 
 		if ( 'current-site' === item?.type ) {
 			return (
@@ -127,8 +122,16 @@ function MySitesSidebarUnifiedBodyContent( {
 					sidebarCollapsed={ sidebarIsCollapsed }
 					shouldOpenExternalLinksInCurrentTab={ shouldOpenExternalLinksInCurrentTab }
 					isUnifiedSiteSidebarVisible={ isUnifiedSiteSidebarVisible }
-					{ ...item }
-				/>
+					count={ item.count }
+					slug={ item.slug }
+					title={ item.title }
+					icon={ item.icon }
+					inlineText={ item.inlineText }
+					itemId={ item.itemId }
+					reassignable={ item.reassignable }
+				>
+					{ item.children }
+				</MySitesSidebarUnifiedMenu>
 			);
 		}
 
@@ -139,7 +142,18 @@ function MySitesSidebarUnifiedBodyContent( {
 				shouldOpenExternalLinksInCurrentTab={ shouldOpenExternalLinksInCurrentTab }
 				showTooltip={ !! isGlobalSidebarCollapsed }
 				trackClickEvent={ onMenuItemClick }
-				{ ...item }
+				badge={ item.badge }
+				count={ item.count }
+				icon={ item.icon }
+				inlineIcon={ item.inlineIcon }
+				slug={ item.slug }
+				title={ item.title }
+				url={ item.url }
+				signal={ item.signal }
+				itemId={ item.itemId }
+				reassignable={ item.reassignable }
+				forceExternalLink={ item.forceExternalLink }
+				forceChevronIcon={ item.forceChevronIcon }
 			/>
 		);
 	};

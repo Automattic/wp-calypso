@@ -120,6 +120,10 @@ const conversationsPage = ( items = conversations, nextCursor: string | null = n
 } );
 
 let requests: string[];
+const pathOf = ( request: Request ) => {
+	const url = new URL( request.url );
+	return url.pathname + url.search;
+};
 let replyConversations: ( uri: string ) => object;
 let holdConversations: Promise< void > | undefined;
 let markReadStatus: number;
@@ -159,15 +163,16 @@ beforeEach( () => {
 		.persist()
 		.get( '/wpcom/v2/read/conversations' )
 		.query( true )
-		.reply( 200, async ( uri ) => {
+		.reply( 200, async ( request: Request ) => {
+			const uri = pathOf( request );
 			requests.push( uri );
 			await holdConversations;
 			return replyConversations( uri );
 		} )
 		.get( '/wpcom/v2/read/conversations/comments' )
 		.query( true )
-		.reply( 200, ( uri ) => {
-			requests.push( uri );
+		.reply( 200, ( request: Request ) => {
+			requests.push( pathOf( request ) );
 			return {
 				comments: [
 					makeOwnComment( { postId: 300, commentId: 31 } ),
@@ -181,8 +186,8 @@ beforeEach( () => {
 		.query( true )
 		.reply( 200, { notes } )
 		.post( /\/notifications\/read/ )
-		.reply( ( _uri, body ) => {
-			markReadBodies.push( body as ( typeof markReadBodies )[ number ] );
+		.reply( async ( request: Request ) => {
+			markReadBodies.push( ( await request.json() ) as ( typeof markReadBodies )[ number ] );
 			return [ markReadStatus, {} ];
 		} );
 } );

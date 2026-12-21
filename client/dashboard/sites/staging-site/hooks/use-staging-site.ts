@@ -17,10 +17,7 @@ import { useEffect } from 'react';
 import { useAnalytics } from '../../../app/analytics';
 import { useHelpCenter } from '../../../app/help-center';
 import { withSnackbar } from '../../../app/snackbars/with-snackbar';
-import {
-	isAtomicTransferInProgress,
-	isAtomicTransferredSite,
-} from '../../../utils/site-atomic-transfers';
+import { isAtomicTransferInProgress, isAtomicTransferredSite } from '../../utils/atomic-transfers';
 import { getProductionSiteId, getStagingSiteId } from '../utils';
 import type { EnvironmentType } from '../components/environment';
 import type { Site } from '@automattic/api-core';

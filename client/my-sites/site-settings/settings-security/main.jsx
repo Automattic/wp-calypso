@@ -3,7 +3,6 @@ import {
 	WPCOM_FEATURES_SCAN_SELF_SERVE,
 } from '@automattic/calypso-products';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
 import DocumentHead from 'calypso/components/data/document-head';
 import QueryRewindState from 'calypso/components/data/query-rewind-state';
@@ -12,11 +11,9 @@ import EmptyContent from 'calypso/components/empty-content';
 import Main from 'calypso/components/main';
 import NavigationHeader from 'calypso/components/navigation-header';
 import FormSecurity from 'calypso/my-sites/site-settings/form-security';
-import JetpackCredentials from 'calypso/my-sites/site-settings/jetpack-credentials';
 import JetpackCredentialsBanner from 'calypso/my-sites/site-settings/jetpack-credentials-banner';
 import JetpackDevModeNotice from 'calypso/my-sites/site-settings/jetpack-dev-mode-notice';
 import SiteSettingsNavigation from 'calypso/my-sites/site-settings/navigation';
-import isJetpackSectionEnabledForSite from 'calypso/state/selectors/is-jetpack-section-enabled-for-site';
 import isRewindActive from 'calypso/state/selectors/is-rewind-active';
 import siteHasFeature from 'calypso/state/selectors/site-has-feature';
 import { shouldDisplayJetpackCredentialsBanner } from 'calypso/state/site-settings/jetpack-credentials-banner/selectors';
@@ -28,7 +25,6 @@ export const SiteSettingsSecurity = ( {
 	hasScan,
 	hasSecuritySettings,
 	hasActiveRewind,
-	isJetpackSectionEnabled,
 	shouldDisplayBanner,
 	translate,
 } ) => {
@@ -45,11 +41,7 @@ export const SiteSettingsSecurity = ( {
 		);
 	}
 
-	// If Jetpack section is enabled, we no longer display the credentials here, instead we
-	// display a Banner with a CTA that points to their new location (Settings > Jetpack).
-	const showCredentials = ! isJetpackSectionEnabled && ( hasActiveRewind || hasScan );
-	const showJetpackBanner =
-		isJetpackSectionEnabled && ( hasActiveRewind || hasScan ) && shouldDisplayBanner;
+	const showJetpackBanner = ( hasActiveRewind || hasScan ) && shouldDisplayBanner;
 
 	return (
 		<Main className="settings-security site-settings">
@@ -63,21 +55,10 @@ export const SiteSettingsSecurity = ( {
 				subtitle={ translate( "Manage your site's security settings." ) }
 			/>
 			<SiteSettingsNavigation site={ site } section="security" />
-			{ showCredentials && <JetpackCredentials /> }
 			{ showJetpackBanner && <JetpackCredentialsBanner siteSlug={ site.slug } /> }
 			<FormSecurity />
 		</Main>
 	);
-};
-
-SiteSettingsSecurity.propTypes = {
-	site: PropTypes.object,
-	siteId: PropTypes.number,
-	hasScan: PropTypes.bool,
-	hasActiveRewind: PropTypes.bool,
-	isJetpackSectionEnabled: PropTypes.bool,
-	shouldDisplayBanner: PropTypes.bool,
-	hasSecuritySettings: PropTypes.bool,
 };
 
 export default connect( ( state ) => {
@@ -89,7 +70,6 @@ export default connect( ( state ) => {
 		siteId,
 		hasScan: siteHasFeature( state, siteId, WPCOM_FEATURES_SCAN_SELF_SERVE ),
 		hasActiveRewind: isRewindActive( state, siteId ),
-		isJetpackSectionEnabled: isJetpackSectionEnabledForSite( state, siteId ),
 		shouldDisplayBanner: shouldDisplayJetpackCredentialsBanner( state ),
 		hasSecuritySettings: siteHasFeature( state, siteId, FEATURE_SECURITY_SETTINGS ),
 	};

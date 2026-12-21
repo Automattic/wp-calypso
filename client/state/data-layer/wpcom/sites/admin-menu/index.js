@@ -9,7 +9,7 @@ import { receiveAdminSidebarLayout } from 'calypso/state/admin-sidebar/layout/ac
 import { registerHandlers } from 'calypso/state/data-layer/handler-registry';
 import { http } from 'calypso/state/data-layer/wpcom-http/actions';
 import { dispatchRequest } from 'calypso/state/data-layer/wpcom-http/utils';
-import { getSiteAdminUrl, getSiteSlug } from 'calypso/state/sites/selectors';
+import { getSiteAdminUrl } from 'calypso/state/sites/selectors';
 
 export const requestFetchAdminMenu = ( action ) =>
 	http(
@@ -22,6 +22,10 @@ export const requestFetchAdminMenu = ( action ) =>
 	);
 
 const sanitizeUrl = ( url, wpAdminUrl ) => {
+	if ( typeof url !== 'string' ) {
+		return '';
+	}
+
 	const isSafeInternalUrl = new RegExp( '^/' ).test( url );
 	// The replace function removes the protocol.
 	const isSafeWpAdminUrl = new RegExp( `^${ wpAdminUrl?.replace( /^https?:\/\//, '' ) }` ).test(
@@ -52,23 +56,75 @@ const sanitizeUrl = ( url, wpAdminUrl ) => {
 	return '';
 };
 
-const sanitizeMenuItem = ( menuItem, siteSlug, wpAdminUrl ) => {
-	if ( ! menuItem ) {
-		return menuItem;
+const isString = ( value ) => typeof value === 'string';
+const isBoolean = ( value ) => typeof value === 'boolean';
+const isNullableString = ( value ) => value === null || isString( value );
+const isNullableInteger = ( value ) => value === null || Number.isInteger( value );
+
+const pickFields = ( source, validators ) => {
+	const picked = {};
+	for ( const [ key, isValid ] of Object.entries( validators ) ) {
+		if ( isValid( source[ key ] ) ) {
+			picked[ key ] = source[ key ];
+		}
+	}
+	return picked;
+};
+
+// Jetpack and Atomic sites control this response, so keep only the fields the
+// sidebar reads, with the types it expects. Keep in sync with `state/admin-menu/schema`.
+const MENU_ITEM_FIELDS = {
+	slug: isString,
+	title: isString,
+	type: isString,
+	icon: isString,
+	badge: isString,
+	count: Number.isInteger,
+	inlineText: isString,
+	inlineIcon: isString,
+	parent: isString,
+	itemId: isString,
+	source: isString,
+	default_weight: Number.isInteger,
+	reassignable: isBoolean,
+	group_id: isNullableString,
+};
+
+const MENU_ITEM_SIGNAL_FIELDS = {
+	count: isNullableInteger,
+	numeric_badge: isNullableInteger,
+	badge: isNullableString,
+	inline_text: isNullableString,
+	inline_icon: isNullableString,
+	attention: isBoolean,
+};
+
+const isPlainObject = ( value ) =>
+	!! value && typeof value === 'object' && ! Array.isArray( value );
+
+const sanitizeMenuItem = ( menuItem, wpAdminUrl, { isChild = false } = {} ) => {
+	if ( ! isPlainObject( menuItem ) ) {
+		return null;
 	}
 
-	let sanitizedChildren;
-	if ( Array.isArray( menuItem.children ) ) {
-		sanitizedChildren = menuItem.children.map( ( subMenuItem ) =>
-			sanitizeMenuItem( subMenuItem, siteSlug, wpAdminUrl )
+	const sanitizedItem = {
+		...pickFields( menuItem, MENU_ITEM_FIELDS ),
+		url: sanitizeUrl( menuItem.url, wpAdminUrl ),
+	};
+
+	if ( menuItem.signal === null ) {
+		sanitizedItem.signal = null;
+	} else if ( isPlainObject( menuItem.signal ) ) {
+		sanitizedItem.signal = pickFields( menuItem.signal, MENU_ITEM_SIGNAL_FIELDS );
+	}
+
+	if ( ! isChild && Array.isArray( menuItem.children ) ) {
+		sanitizedItem.children = menuItem.children.map( ( subMenuItem ) =>
+			sanitizeMenuItem( subMenuItem, wpAdminUrl, { isChild: true } )
 		);
 	}
 
-	return {
-		...menuItem,
-		url: sanitizeUrl( menuItem.url, wpAdminUrl ),
-		...( sanitizedChildren ? { children: sanitizedChildren } : {} ),
-	};
+	return sanitizedItem;
 };
 
 export const handleSuccess =
@@ -96,9 +152,8 @@ export const handleSuccess =
 		// Sanitize menu data.
 		const state = getState();
 		const wpAdminUrl = getSiteAdminUrl( state, siteId );
-		const siteSlug = getSiteSlug( state, siteId );
 		const sanitizedMenuItems = rawMenuItems.map( ( menuItem ) =>
-			sanitizeMenuItem( menuItem, siteSlug, wpAdminUrl )
+			sanitizeMenuItem( menuItem, wpAdminUrl )
 		);
 
 		return dispatch(

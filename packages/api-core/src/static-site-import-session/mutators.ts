@@ -20,13 +20,14 @@ export async function createStaticSiteImportSession(
 export async function approveStaticSiteImportSession( {
 	sessionId,
 	destinationBlogId,
+	launch = false,
 }: ApproveStaticSiteImportSessionParams ): Promise< StaticSiteImportSession > {
 	return wpcom.req.post(
 		{
 			path: `/static-site-import-session/${ encodeURIComponent( sessionId ) }/approve`,
 			apiNamespace: 'wpcom/v2',
 		},
-		{ destination_blog_id: destinationBlogId }
+		{ destination_blog_id: destinationBlogId, launch }
 	);
 }
 

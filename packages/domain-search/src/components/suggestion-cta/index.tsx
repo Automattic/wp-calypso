@@ -1,13 +1,10 @@
 import { isDomainMoveInternal } from '@automattic/calypso-products';
-import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating } from '@tanstack/react-query';
 import { __ } from '@wordpress/i18n';
 import { arrowRight, envelope, plus } from '@wordpress/icons';
-import { useState } from 'react';
-import { useIsCurrentMutation } from '../../hooks/use-is-current-mutation';
-import { useSuggestion } from '../../hooks/use-suggestion';
+import { useAddSuggestionToCart } from '../../hooks/use-add-suggestion-to-cart';
 import { useDomainSearch } from '../../page/context';
 import {
-	DomainSearchTrademarkClaimsModal,
 	DomainSuggestionContinueCTA,
 	DomainSuggestionErrorCTA,
 	DomainSuggestionPrimaryCTA,
@@ -18,59 +15,16 @@ export interface DomainSuggestionCTAProps {
 }
 
 export const DomainSuggestionCTA = ( { domainName }: DomainSuggestionCTAProps ) => {
-	const { cart, config, events, queries } = useDomainSearch();
-	const suggestion = useSuggestion( domainName );
-
-	const queryClient = useQueryClient();
-
-	const { data: availability } = useQuery( queries.domainAvailability( domainName ) );
-
-	const [ trademarkClaimModalOpen, setTrademarkClaimModalOpen ] = useState( false );
-
-	const { mutationId, isCurrentMutation } = useIsCurrentMutation();
-
+	const { cart, config, events } = useDomainSearch();
 	const {
-		mutate: addToCart,
+		suggestion,
+		availability,
+		addToCart,
+		retry,
 		isPending,
-		error,
-	} = useMutation( {
-		meta: {
-			mutationId,
-		},
-		mutationFn: async ( { acceptedTrademarkClaim }: { acceptedTrademarkClaim: boolean } ) => {
-			if ( acceptedTrademarkClaim ) {
-				events.onTrademarkClaimsNoticeAccepted( suggestion );
-				await cart.onAddItem( suggestion );
-				return { addedToCart: true };
-			}
-
-			const availability = await queryClient.ensureQueryData(
-				queries.domainAvailability( domainName )
-			);
-
-			events.onDomainAddAvailabilityPreCheck( availability, domainName, suggestion.vendor );
-
-			if ( ! availability.trademark_claims_notice_info ) {
-				await cart.onAddItem( suggestion );
-				return { addedToCart: true };
-			}
-
-			events.onTrademarkClaimsNoticeShown( suggestion );
-			setTrademarkClaimModalOpen( true );
-		},
-		onSuccess: ( data ) => {
-			if ( data?.addedToCart ) {
-				events.onAddDomainToCart(
-					domainName,
-					suggestion.position,
-					suggestion.is_premium ?? false,
-					suggestion.vendor
-				);
-			}
-		},
-		networkMode: 'always',
-		retry: false,
-	} );
+		errorMessage,
+		trademarkClaimsModal,
+	} = useAddSuggestionToCart( domainName );
 
 	const isMutating = !! useIsMutating();
 
@@ -106,13 +60,11 @@ export const DomainSuggestionCTA = ( { domainName }: DomainSuggestionCTAProps ) 
 		selectLabel = __( 'Move' );
 	}
 
-	const errorMessage = isCurrentMutation && error?.message;
-
 	if ( errorMessage ) {
 		return (
 			<DomainSuggestionErrorCTA
 				errorMessage={ errorMessage }
-				callback={ () => addToCart( { acceptedTrademarkClaim: false } ) }
+				callback={ retry }
 				label={ selectLabel }
 			/>
 		);
@@ -123,29 +75,13 @@ export const DomainSuggestionCTA = ( { domainName }: DomainSuggestionCTAProps ) 
 			<DomainSuggestionPrimaryCTA
 				disabled={ isMutating }
 				isBusy={ isPending }
-				onClick={ () => {
-					events.onSuggestionInteract( suggestion );
-					addToCart( { acceptedTrademarkClaim: false } );
-				} }
+				onClick={ addToCart }
 				icon={ selectIcon }
 				label={ selectLabel }
 			>
 				{ selectLabel }
 			</DomainSuggestionPrimaryCTA>
-			{ availability?.trademark_claims_notice_info && trademarkClaimModalOpen && (
-				<DomainSearchTrademarkClaimsModal
-					domainName={ domainName }
-					trademarkClaimsNoticeInfo={ availability.trademark_claims_notice_info }
-					onAccept={ () => {
-						setTrademarkClaimModalOpen( false );
-						addToCart( { acceptedTrademarkClaim: true } );
-					} }
-					onClose={ () => {
-						setTrademarkClaimModalOpen( false );
-						events.onTrademarkClaimsNoticeClosed( suggestion );
-					} }
-				/>
-			) }
+			{ trademarkClaimsModal }
 		</>
 	);
 };

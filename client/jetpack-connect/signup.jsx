@@ -19,7 +19,6 @@ import SignupForm from 'calypso/blocks/signup-form';
 import { BrandHeader } from 'calypso/components/connect-screen/brand-header';
 import LocaleSuggestions from 'calypso/components/locale-suggestions';
 import { login } from 'calypso/lib/paths';
-import { addQueryArgs } from 'calypso/lib/route';
 import WpcomLoginForm from 'calypso/signup/wpcom-login-form';
 import { recordTracksEvent as recordTracksEventAction } from 'calypso/state/analytics/actions';
 import { sendEmailLogin as sendEmailLoginAction } from 'calypso/state/auth/actions';
@@ -39,11 +38,13 @@ import {
 	warningNotice as warningNoticeAction,
 } from 'calypso/state/notices/actions';
 import isWooJPCFlow from 'calypso/state/selectors/is-woo-jpc-flow';
+import { getAccountEmailCheck } from './account-email-check';
 import AuthFormHeader from './auth-form-header';
 import { getSignupCopy } from './connection-content';
 import { getConnectorBranding } from './connector-branding-config';
 import { isUnifiedFlow } from './entry-points';
 import MainWrapper from './main-wrapper';
+import { persistAuthApproval } from './persistence-utils';
 import { authQueryPropTypes } from './utils';
 import wooDnaConfig from './woo-dna-config';
 import WooInstallExtSuccessNotice from './woo-install-ext-success-notice';
@@ -215,11 +216,27 @@ export class JetpackSignup extends Component {
 	 * @param {Object} _             …
 	 * @param {string} _.username    Username
 	 * @param {string} _.bearerToken Bearer token
+	 * @param {boolean} _.createdAccount False when a social signup logged in to an existing account
+	 * @param {string} _.email       The account's email
 	 */
-	handleUserCreationSuccess = ( { username, bearerToken } ) => {
+	handleUserCreationSuccess = ( { username, bearerToken, createdAccount, email } ) => {
 		if ( this.isWooJPC() ) {
 			this.props.recordTracksEvent( 'calypso_jpc_wc_coreprofiler_create_account_success' );
 		}
+		// The user created the account to connect this site, so the authorize page
+		// can continue without asking again. The approval also carries the account
+		// confirmation, but only for a new account with the site user's email: no warning
+		// about a different email was shown here.
+		const { emailsMatch } = getAccountEmailCheck( {
+			siteUserEmail: this.props.authQuery.userEmail,
+			accountEmail: email,
+		} );
+		persistAuthApproval(
+			this.props.authQuery.clientId,
+			this.props.authQuery.state,
+			username,
+			createdAccount && emailsMatch === true
+		);
 		this.setState( {
 			newUsername: username,
 			bearerToken,
@@ -276,7 +293,7 @@ export class JetpackSignup extends Component {
 					authorization={ 'Bearer ' + bearerToken }
 					emailAddress={ this.props.authQuery.userEmail }
 					log={ newUsername }
-					redirectTo={ addQueryArgs( { auth_approved: true }, window.location.href ) }
+					redirectTo={ window.location.href }
 				/>
 			)
 		);
@@ -367,10 +384,7 @@ export class JetpackSignup extends Component {
 						handleSocialResponse={ this.handleSocialResponse }
 						isSocialSignupEnabled={ isEnabled( 'signup/social' ) }
 						locale={ this.props.locale }
-						redirectToAfterLoginUrl={ addQueryArgs(
-							{ auth_approved: true },
-							window.location.href
-						) }
+						redirectToAfterLoginUrl={ window.location.href }
 						submitButtonText={
 							isWooJPC
 								? this.props.translate( 'Create an account' )

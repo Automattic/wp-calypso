@@ -1,7 +1,6 @@
 import { notAllowed } from '@wordpress/icons';
 import clsx from 'clsx';
 import { useTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { useDispatch } from 'react-redux';
 import { useAddBlogStickerMutation } from 'calypso/blocks/blog-stickers/use-add-blog-sticker-mutation';
 import { useRemoveBlogStickerMutation } from 'calypso/blocks/blog-stickers/use-remove-blog-sticker-mutation';
@@ -87,11 +86,5 @@ function ReaderPostOptionsMenuBlogStickerMenuItem( {
 		</PopoverMenuItem>
 	);
 }
-
-ReaderPostOptionsMenuBlogStickerMenuItem.propTypes = {
-	blogId: PropTypes.number,
-	blogStickerName: PropTypes.string,
-	hasSticker: PropTypes.bool,
-};
 
 export default ReaderPostOptionsMenuBlogStickerMenuItem;

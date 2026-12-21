@@ -13,16 +13,40 @@ interface NoticeProps {
 	icon?: React.ReactNode | null | false;
 	message: string;
 	action?: NoticeConfig[ 'action' ];
+	secondaryAction?: NoticeConfig[ 'action' ];
 	dismissible?: boolean;
 	onDismiss?: () => void;
 	className?: string;
 	status?: 'success' | 'warning' | 'error';
 }
 
+function NoticeAction( { action }: { action: NonNullable< NoticeConfig[ 'action' ] > } ) {
+	if ( action.href !== undefined ) {
+		return (
+			<Button className={ styles.action } variant="link" asChild>
+				<a
+					href={ action.href }
+					target={ action.target }
+					rel={ action.rel }
+					onClick={ action.onClick }
+				>
+					{ action.label }
+				</a>
+			</Button>
+		);
+	}
+	return (
+		<Button type="button" className={ styles.action } onClick={ action.onClick } variant="link">
+			{ action.label }
+		</Button>
+	);
+}
+
 export function Notice( {
 	icon,
 	message,
 	action,
+	secondaryAction,
 	dismissible = true,
 	onDismiss,
 	className,
@@ -85,29 +109,8 @@ export function Notice( {
 				</div>
 			</div>
 			<div className={ styles.actions }>
-				{ action?.href !== undefined ? (
-					<Button className={ styles.action } variant="link" asChild>
-						<a
-							href={ action.href }
-							target={ action.target }
-							rel={ action.rel }
-							onClick={ action.onClick }
-						>
-							{ action.label }
-						</a>
-					</Button>
-				) : (
-					action && (
-						<Button
-							type="button"
-							className={ styles.action }
-							onClick={ action.onClick }
-							variant="link"
-						>
-							{ action.label }
-						</Button>
-					)
-				) }
+				{ action && <NoticeAction action={ action } /> }
+				{ secondaryAction && <NoticeAction action={ secondaryAction } /> }
 				{ dismissible && onDismiss && (
 					<Button
 						type="button"

@@ -1,15 +1,18 @@
 import fs from 'fs';
-import chroma from 'chroma-js';
-import { getAdminSchemes } from '../bin/prepare-sass-assets';
+import { colord, extend } from 'colord';
+import a11yPlugin from 'colord/plugins/a11y';
+import { parseAdminSchemes } from '../bin/prepare-sass-assets';
 
 const MIN_RATIO = 4.5;
 
 const getSchemes = (): Record< string, string > =>
-	getAdminSchemes(
+	parseAdminSchemes(
 		fs.readFileSync( require.resolve( '@wordpress/base-styles/_mixins.scss' ), 'utf8' )
 	);
 
-const contrast = ( name: string ) => chroma.contrast( getSchemes()[ name ], '#fff' );
+extend( [ a11yPlugin ] );
+
+const contrast = ( name: string ) => colord( getSchemes()[ name ] ).contrast( '#fff' );
 
 describe( 'admin theme colour contrast', () => {
 	// The remediation goes in the failure message rather than a comment: this fires on a Renovate bump of @wordpress/base-styles, and whoever picks that up has none of the context from the PR that added it.

@@ -81,19 +81,13 @@ describe( 'Plans basic tests', () => {
 	} );
 
 	test.each( [
-		[ SITE_MIGRATION_FLOW, 'Ready to migrate' ],
+		[ SITE_MIGRATION_FLOW, 'There’s a plan for you' ],
 		[ EDUCATION_FLOW, 'Existing flow title' ],
 	] )( 'scopes the plans document title to migration (%s)', async ( flowName, expectedTitle ) => {
 		renderStep(
 			<>
 				<DocumentHead title="Existing flow title" />
-				<UnifiedPlansStep
-					{ ...props }
-					flowName={ flowName }
-					headerText="Ready to migrate"
-					useStepperWrapper
-					useStepContainerV2
-				/>
+				<UnifiedPlansStep { ...props } flowName={ flowName } useStepperWrapper useStepContainerV2 />
 			</>
 		);
 		await waitFor( () => expect( document.title ).toContain( expectedTitle ) );

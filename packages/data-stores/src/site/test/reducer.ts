@@ -38,6 +38,20 @@ describe( 'Site', () => {
 		} );
 	} );
 
+	it.each( [
+		[ 'javascript:alert(1)//', undefined ],
+		[ 'https:example.com/wp-admin/', 'https://example.com/wp-admin/' ],
+		[ 'https://example.com/wp-admin/', 'https://example.com/wp-admin/' ],
+	] )( 'turns a received admin_url %s into %j', ( adminUrl, expected ) => {
+		const state = sites( undefined, {
+			type: 'RECEIVE_SITE',
+			siteId: 12345,
+			response: { ...siteDetailsResponse, options: { admin_url: adminUrl } },
+		} );
+
+		expect( state[ 12345 ]?.options?.admin_url ).toBe( expected );
+	} );
+
 	it( 'clears data keyed by id, and no other data is affected', () => {
 		const originalState = {
 			12345: siteDetailsResponse,

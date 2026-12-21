@@ -1,6 +1,7 @@
 import { formatNumber } from '@automattic/number-formatters';
-import { __experimentalVStack as VStack, PanelBody } from '@wordpress/components';
+import { PanelBody } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { Text } from '../../../../components/text';
 import type { FileBrowserCheckListInfo } from '../../../../../my-sites/backup/backup-contents-page/file-browser/types';
 
@@ -76,7 +77,7 @@ export default function FileSectionPanelBody( {
 		}
 
 		return (
-			<VStack spacing={ 0 }>
+			<Stack direction="column">
 				<ul style={ { paddingInlineStart: '18px', marginTop: 0 } }>
 					{ displayItems.map( ( item ) => (
 						<li key={ item.path }>{ item.path }</li>
@@ -91,7 +92,7 @@ export default function FileSectionPanelBody( {
 						) }
 					</Text>
 				) }
-			</VStack>
+			</Stack>
 		);
 	};
 

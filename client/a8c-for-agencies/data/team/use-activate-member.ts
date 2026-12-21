@@ -25,7 +25,7 @@ interface APIResponse {
 function activateMemberMutation( params: Params ): Promise< APIResponse > {
 	return wpcom.req.post( {
 		apiNamespace: 'wpcom/v2',
-		path: `/agency/${ params.agencyId }/user-invites/${ params.inviteId }`,
+		path: `/agency/${ encodeURIComponent( params.agencyId ) }/user-invites/${ encodeURIComponent( params.inviteId ) }`,
 		method: 'POST',
 		body: params,
 	} );

@@ -7,7 +7,6 @@ import { useEffect, useMemo, useReducer } from 'react';
 import { getCartProductByBillingIntentId } from 'calypso/data/marketplace/use-marketplace-billing-intents';
 import getCartFromLocalStorage from '../lib/get-cart-from-local-storage';
 import { isWpcomSitelessCheckoutType } from '../lib/is-wpcom-siteless-checkout-type';
-import useStripProductsFromUrl from './use-strip-products-from-url';
 import type {
 	CartKey,
 	RequestCartProduct,
@@ -46,7 +45,6 @@ export default function usePrepareProductsForCart( {
 	cartKey,
 	productAliasFromUrl,
 	purchaseId: originalPurchaseId,
-	siteSlug,
 	sitelessCheckoutType,
 	isLoggedOutCart,
 	isNoSiteCart,
@@ -55,11 +53,11 @@ export default function usePrepareProductsForCart( {
 	source,
 	aiSessionId,
 	isGiftPurchase,
+	skipProducts = false,
 }: {
 	cartKey: CartKey;
 	productAliasFromUrl: string | null | undefined;
 	purchaseId: string | number | null | undefined;
-	siteSlug: string | undefined;
 	sitelessCheckoutType: SitelessCheckoutType;
 	isLoggedOutCart?: boolean;
 	isNoSiteCart?: boolean;
@@ -68,6 +66,7 @@ export default function usePrepareProductsForCart( {
 	source?: string;
 	aiSessionId?: string;
 	isGiftPurchase?: boolean;
+	skipProducts?: boolean;
 } ): PreparedProductsForCart {
 	const [ state, dispatch ] = useReducer( preparedProductsReducer, initialPreparedProductsState );
 
@@ -81,8 +80,6 @@ export default function usePrepareProductsForCart( {
 			isLoggedOutCart,
 			'and sitelessCheckoutType',
 			sitelessCheckoutType,
-			'and siteSlug',
-			siteSlug,
 			'and isNoSiteCart',
 			isNoSiteCart,
 			'and jetpackSiteSlug',
@@ -100,6 +97,7 @@ export default function usePrepareProductsForCart( {
 		isLoggedOutCart,
 		isNoSiteCart,
 		isGiftPurchase,
+		skipProducts,
 	} );
 	debug( 'isLoading', state.isLoading );
 	debug( 'handler is', addHandler );
@@ -141,26 +139,6 @@ export default function usePrepareProductsForCart( {
 		addHandler,
 	} );
 	useNothingToAdd( { addHandler, dispatch } );
-
-	// Do not strip products from url until the URL has been parsed
-	const areProductsRetrievedFromUrl = ! state.isLoading;
-
-	// For siteless checkout, we usually want to leave the products in the URL
-	// because the cart is not persisted, so if checkout reloads we need to
-	// recreate the cart from the URL again.
-	const doNotStripProducts = Boolean(
-		! areProductsRetrievedFromUrl ||
-		addHandler === 'doNotAdd' ||
-		addHandler === 'addRenewalBySubscriptionId' ||
-		sitelessCheckoutType === 'jetpack' ||
-		sitelessCheckoutType === 'akismet' ||
-		sitelessCheckoutType === 'marketplace' ||
-		sitelessCheckoutType === 'a4a' ||
-		sitelessCheckoutType === 'unified' ||
-		isWpcomSitelessCheckoutType( sitelessCheckoutType ) ||
-		isGiftPurchase
-	);
-	useStripProductsFromUrl( siteSlug, doNotStripProducts );
 
 	if ( ! state.isLoading ) {
 		debug( 'returning loaded data', state );
@@ -220,6 +198,7 @@ function chooseAddHandler( {
 	isLoggedOutCart,
 	isNoSiteCart,
 	isGiftPurchase,
+	skipProducts,
 }: {
 	isLoading: boolean;
 	originalPurchaseId: string | number | null | undefined;
@@ -228,7 +207,12 @@ function chooseAddHandler( {
 	isLoggedOutCart?: boolean;
 	isNoSiteCart?: boolean;
 	isGiftPurchase?: boolean;
+	skipProducts?: boolean;
 } ): AddHandler {
+	if ( skipProducts ) {
+		return 'doNotAdd';
+	}
+
 	// Akismet and some Marketplace products can be renewed in a "siteless" context.
 	// Without a product slug in the URL there is nothing for `addRenewalItems` to
 	// build a cart product from, so fall back to the subscription ID and let the
@@ -244,7 +228,8 @@ function chooseAddHandler( {
 		sitelessCheckoutType === 'jetpack' ||
 		sitelessCheckoutType === 'akismet' ||
 		sitelessCheckoutType === 'unified' ||
-		isWpcomSitelessCheckoutType( sitelessCheckoutType )
+		isWpcomSitelessCheckoutType( sitelessCheckoutType ) ||
+		sitelessCheckoutType === 'wpcom-gift'
 	) {
 		return 'addProductFromSlug';
 	}
@@ -777,6 +762,8 @@ function createItemToAddToCart( {
 			isUnifiedSitelessCheckout: sitelessCheckoutType === 'unified',
 			isWpcomSitelessCheckout: isWpcomSitelessCheckoutType( sitelessCheckoutType ),
 			isStudioSitelessCheckout: sitelessCheckoutType === 'studio',
+			isWpcomGiftSitelessCheckout: sitelessCheckoutType === 'wpcom-gift',
+			...( sitelessCheckoutType === 'wpcom-gift' && { hideProductVariants: true } ),
 			isAkismetSitelessCheckout: sitelessCheckoutType === 'akismet',
 			isJetpackCheckout: sitelessCheckoutType === 'jetpack',
 			jetpackSiteSlug,

@@ -5,7 +5,7 @@ import getCurrentRoute from 'calypso/state/selectors/get-current-route';
 import { getCurrentFlowName } from 'calypso/state/signup/flow/selectors';
 import type { AppState } from 'calypso/types';
 
-export type SocialService = 'google' | 'apple' | 'github' | 'paypal';
+export type SocialService = 'google' | 'apple' | 'github' | 'paypal' | 'claude' | 'chatgpt';
 
 /** Service identifiers valid in signup context. */
 export type SignupAllowedService = SocialService | 'magic-login' | 'email';
@@ -52,7 +52,10 @@ export const getRedirectUri = (
 
 	let flow = 'start';
 	// TODO: I am restricting this to certain flows for testing sake, but I think this should be the default behavior.
-	if ( flowName === 'ai-site-builder' && [ 'github', 'paypal' ].indexOf( socialService ) !== -1 ) {
+	if (
+		flowName === 'ai-site-builder' &&
+		[ 'github', 'paypal', 'claude', 'chatgpt' ].indexOf( socialService ) !== -1
+	) {
 		flow = `setup/${ flowName }`;
 	}
 
@@ -61,7 +64,13 @@ export const getRedirectUri = (
 		protocol = 'http';
 	}
 
+	// `/start/user` ends up in onboarding, which would skip the account flow's destination.
+	const signupPath =
+		[ 'claude', 'chatgpt' ].includes( socialService ) && flowName === 'account'
+			? 'start/account'
+			: `${ flow }/user`;
+
 	return isLogin
 		? `${ protocol }://${ host + login( { socialService } ) }`
-		: `${ protocol }://${ host }/${ flow }/user`;
+		: `${ protocol }://${ host }/${ signupPath }`;
 };

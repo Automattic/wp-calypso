@@ -3,14 +3,9 @@ import { Button, FoldableCard, MaterialIcon } from '@automattic/components';
 import { createElement, createInterpolateElement } from '@wordpress/element';
 import { Icon, chevronDown, chevronUp, info } from '@wordpress/icons';
 import { useI18n } from '@wordpress/react-i18n';
-import PropTypes from 'prop-types';
 import { useSelector } from 'react-redux';
 import CardHeading from 'calypso/components/card-heading';
-import {
-	modeType,
-	stepsHeading,
-	stepSlug,
-} from 'calypso/components/domains/connect-domain-step/constants';
+import { stepsHeading, stepSlug } from 'calypso/components/domains/connect-domain-step/constants';
 import { domainManagementDns } from 'calypso/my-sites/domains/paths';
 import { getSelectedSite } from 'calypso/state/ui/selectors';
 import ConnectDomainStepWrapper from './connect-domain-step-wrapper';
@@ -123,13 +118,3 @@ export default function ConnectDomainStepSuggestedStart( {
 		/>
 	);
 }
-
-ConnectDomainStepSuggestedStart.propTypes = {
-	className: PropTypes.string.isRequired,
-	pageSlug: PropTypes.oneOf( Object.values( stepSlug ) ).isRequired,
-	mode: PropTypes.oneOf( Object.values( modeType ) ).isRequired,
-	onNextStep: PropTypes.func.isRequired,
-	progressStepList: PropTypes.object.isRequired,
-	setPage: PropTypes.func.isRequired,
-	domainSetupInfo: PropTypes.object.isRequired,
-};

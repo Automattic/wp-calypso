@@ -77,8 +77,9 @@ const renderInbox = (
 		setFilterName = () => {},
 		setSelectedNoteId = () => {},
 		onViewSettings,
-		isMarkAsUnreadEnabled,
+		features,
 		tracksSurface,
+		onFirstLoad,
 	}: Partial<
 		Pick<
 			InboxProps,
@@ -86,8 +87,9 @@ const renderInbox = (
 			| 'setFilterName'
 			| 'setSelectedNoteId'
 			| 'onViewSettings'
-			| 'isMarkAsUnreadEnabled'
+			| 'features'
 			| 'tracksSurface'
+			| 'onFirstLoad'
 		>
 	> = {}
 ) =>
@@ -100,8 +102,9 @@ const renderInbox = (
 			selectedNoteId={ selectedNoteId }
 			setSelectedNoteId={ setSelectedNoteId }
 			onViewSettings={ onViewSettings }
-			isMarkAsUnreadEnabled={ isMarkAsUnreadEnabled }
+			features={ features }
 			tracksSurface={ tracksSurface }
+			onFirstLoad={ onFirstLoad }
 			renderLayout={ ( { list, detail } ) => (
 				<>
 					<section aria-label="List">{ list }</section>
@@ -142,7 +145,7 @@ describe( 'NotificationsInbox', () => {
 		expect( screen.queryByRole( 'button', { name: 'Mark as unread' } ) ).not.toBeInTheDocument();
 		unmount();
 
-		renderInbox( '801', { isMarkAsUnreadEnabled: true } );
+		renderInbox( '801', { features: { markAsUnread: true } } );
 		expect(
 			within( screen.getByRole( 'region', { name: 'Open note' } ) ).getByRole( 'button', {
 				name: 'Mark as unread',
@@ -277,6 +280,60 @@ describe( 'NotificationsInbox', () => {
 			'calypso_notification_tab_select',
 			{ tab: 'likes', source: 'tab' },
 		] );
+	} );
+
+	it( 'tells the host once that the first load of the list ended', () => {
+		const onFirstLoad = vi.fn();
+		renderInbox( undefined, { onFirstLoad } );
+
+		expect( onFirstLoad ).not.toHaveBeenCalled();
+
+		act( () => loadNotes( makeNote( 801, 'First' ) ) );
+		act( () => {
+			store.dispatch( actions.ui.loadNotes() );
+			store.dispatch( actions.ui.loadedNotes() );
+		} );
+
+		expect( onFirstLoad ).toHaveBeenCalledTimes( 1 );
+		expect( onFirstLoad ).toHaveBeenCalledWith( 'loaded' );
+	} );
+
+	it( 'does not count a filtered tab loading or failing as the first load', () => {
+		const onFirstLoad = vi.fn();
+		renderInbox( undefined, { onFirstLoad } );
+
+		act( () => {
+			store.dispatch( actions.ui.loadNotes( { filter: 'unread' } ) );
+			store.dispatch( actions.ui.loadNotesFailed( { filter: 'unread' } ) );
+			store.dispatch( actions.ui.loadedNotes( { filter: 'unread' } ) );
+		} );
+		expect( onFirstLoad ).not.toHaveBeenCalled();
+
+		act( () => store.dispatch( actions.ui.loadNotesFailed() ) );
+		expect( onFirstLoad ).toHaveBeenCalledTimes( 1 );
+		expect( onFirstLoad ).toHaveBeenCalledWith( 'failed' );
+	} );
+
+	it( 'tells the host when the first load of the list failed', () => {
+		const onFirstLoad = vi.fn();
+		renderInbox( undefined, { onFirstLoad } );
+
+		act( () => store.dispatch( actions.ui.loadNotesFailed() ) );
+		act( () => loadNotes( makeNote( 801, 'First' ) ) );
+
+		expect( onFirstLoad ).toHaveBeenCalledTimes( 1 );
+		expect( onFirstLoad ).toHaveBeenCalledWith( 'failed' );
+	} );
+
+	it( 'tells the host that the first load failed when it failed before the inbox mounted', () => {
+		const onFirstLoad = vi.fn();
+		store.dispatch( actions.ui.loadNotesFailed() );
+
+		renderInbox( undefined, { onFirstLoad } );
+		act( () => loadNotes( makeNote( 801, 'First' ) ) );
+
+		expect( onFirstLoad ).toHaveBeenCalledTimes( 1 );
+		expect( onFirstLoad ).toHaveBeenCalledWith( 'failed' );
 	} );
 
 	it( 'shows no open note until one is selected', () => {

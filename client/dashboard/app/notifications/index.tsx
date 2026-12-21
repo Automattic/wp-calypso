@@ -68,6 +68,7 @@ export default function Notifications( {
 	const { recordTracksEvent } = useAnalytics();
 	const isViewSettingsEnabled = config.isEnabled( 'notifications/view-settings' );
 	const isMarkAsUnreadEnabled = config.isEnabled( 'notifications/mark-as-unread' );
+	const isMarkAllAsReadEnabled = config.isEnabled( 'notifications/mark-all-as-read' );
 	const onNotificationCount = useCallback( ( count: number ) => {
 		unseenCountRef.current = count;
 		setHasUnseenNotifications( count > 0 );
@@ -286,8 +287,12 @@ export default function Notifications( {
 					<AsyncNotificationApp
 						locale={ locale }
 						isDismissible={ isMobileViewport }
-						isViewSettingsEnabled={ isViewSettingsEnabled }
-						isMarkAsUnreadEnabled={ isMarkAsUnreadEnabled }
+						features={ {
+							viewSettings: isViewSettingsEnabled,
+							markAsUnread: isMarkAsUnreadEnabled,
+							markAllAsRead: isMarkAllAsReadEnabled,
+							fullView: ! isInboxShown,
+						} }
 						// There's no full view to open from the full page.
 						onOpenFullView={ isInboxShown ? undefined : onOpenInbox }
 						tracksSurface={ TRACKS_SURFACE }

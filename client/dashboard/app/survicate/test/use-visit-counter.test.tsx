@@ -44,10 +44,6 @@ describe( 'isSameDay', () => {
 } );
 
 describe( 'usePersistentVisitCounter', () => {
-	afterEach( () => {
-		nock.cleanAll();
-	} );
-
 	test( 'increments to 1 on the first visit of a fresh day', async () => {
 		mockGetPreferences( {} );
 		const update = mockUpdatePreferences( 1 );

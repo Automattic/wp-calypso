@@ -1,7 +1,6 @@
 import { PLAN_100_YEARS } from '@automattic/calypso-products';
 import { isMobile } from '@automattic/viewport';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import SectionNav from 'calypso/components/section-nav';
@@ -15,14 +14,6 @@ import { getSite, isJetpackSite } from 'calypso/state/sites/selectors';
 import { getSelectedSiteId } from 'calypso/state/ui/selectors';
 
 class PlansNavigation extends Component {
-	static propTypes = {
-		isJetpack: PropTypes.bool,
-		path: PropTypes.string.isRequired,
-		shouldShowNavigation: PropTypes.bool,
-		site: PropTypes.object,
-		isTrial: PropTypes.bool,
-	};
-
 	static planPaths = [
 		'/plans',
 		'/plans/monthly',

@@ -1,6 +1,6 @@
-import { capitalize } from '@automattic/js-utils';
 import clsx from 'clsx';
 import { TranslateResult, fixMe } from 'i18n-calypso';
+import { getSocialServiceLabel } from 'calypso/blocks/login/utils/focused-social-linking';
 import { getLoginCopy } from 'calypso/jetpack-connect/connection-content';
 import {
 	isJetpackCloudOAuth2Client,
@@ -20,6 +20,14 @@ interface Props {
 	isManualRenewalImmediateLoginAttempt: boolean;
 	socialConnect: boolean;
 	linkingSocialService: string;
+	/**
+	 * The service being linked on the focused "confirm it's you" screen, when that screen shows.
+	 */
+	focusedLinkingService?: string | null;
+	/**
+	 * Whether Claude gets connected to the account this login is for.
+	 */
+	isClaudeConnectPending?: boolean;
 	action: string;
 	oauth2Client: ReturnType< typeof getOAuth2Client >;
 	currentQuery: ReturnType< typeof getCurrentQueryArguments >;
@@ -103,6 +111,8 @@ export function getHeaderText( {
 	isManualRenewalImmediateLoginAttempt,
 	socialConnect,
 	linkingSocialService,
+	focusedLinkingService,
+	isClaudeConnectPending,
 	action,
 	oauth2Client,
 	isWooJPC,
@@ -236,10 +246,22 @@ export function getHeaderText( {
 		headerText = translate( 'Two-Step Authentication' );
 	}
 
+	if ( focusedLinkingService && ! twoFactorAuthType && ! twoStepNonce && ! socialConnect ) {
+		headerText = translate( 'Connect %(service)s to your WordPress.com account', {
+			args: {
+				service: getSocialServiceLabel( focusedLinkingService ),
+			},
+		} );
+	}
+
+	if ( isClaudeConnectPending && ! twoFactorAuthType && ! twoStepNonce && ! socialConnect ) {
+		headerText = translate( 'Log in to connect %(service)s', { args: { service: 'Claude' } } );
+	}
+
 	if ( socialConnect ) {
 		headerText = translate( 'Connect your %(service)s account', {
 			args: {
-				service: capitalize( linkingSocialService ),
+				service: getSocialServiceLabel( linkingSocialService ),
 			},
 		} );
 	}

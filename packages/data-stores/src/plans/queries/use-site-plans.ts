@@ -22,6 +22,57 @@ interface Props {
 	siteId: string | number | null | undefined;
 }
 
+// Defined outside the hook so that TanStack Query doesn't run it again on every render.
+function selectPlans( data: PricedAPISitePlansIndex ): SitePlansIndex {
+	// Filter out unknown products in case the API returns products not hardcoded in calypso-products.
+	const knownProductIds = Object.keys( data ).filter( ( productId ) =>
+		getPlan( data[ productId ].product_slug )
+	);
+
+	return Object.fromEntries(
+		knownProductIds.map( ( productId ) => {
+			const plan = data[ productId ];
+			const originalPriceFull = plan.raw_discount_integer
+				? plan.raw_price_integer + plan.raw_discount_integer
+				: plan.raw_price_integer;
+			const discountedPriceFull = plan.raw_discount_integer ? plan.raw_price_integer : null;
+
+			return [
+				plan.product_slug,
+				{
+					planSlug: plan.product_slug,
+					productSlug: plan.product_slug,
+					productId: Number( productId ),
+					expiry: plan.expiry,
+					currentPlan: plan.current_plan,
+					hasRedeemedDomainCredit: plan?.has_redeemed_domain_credit,
+					purchaseId: plan.id ? Number( plan.id ) : undefined,
+					pricing: {
+						hasSaleCoupon: plan.has_sale_coupon,
+						currencyCode: plan.currency_code,
+						introOffer: unpackIntroOffer( plan ),
+						costOverrides: unpackCostOverrides( plan ),
+						originalPrice: {
+							monthly:
+								typeof originalPriceFull === 'number'
+									? calculateMonthlyPriceForPlan( plan.product_slug, originalPriceFull )
+									: null,
+							full: originalPriceFull,
+						},
+						discountedPrice: {
+							monthly:
+								typeof discountedPriceFull === 'number'
+									? calculateMonthlyPriceForPlan( plan.product_slug, discountedPriceFull )
+									: null,
+							full: discountedPriceFull,
+						},
+					},
+				},
+			];
+		} )
+	);
+}
+
 /**
  * Plans from `/sites/[siteId]/plans` endpoint, transformed into a map of planSlug => SitePlan
  * - Plans from `/sites/[siteId]/plans`, unlike `/plans`, are returned indexed by product_id, and do not include that in the plan's payload.
@@ -42,55 +93,7 @@ function useSitePlans( { coupon, siteId }: Props ): UseQueryResult< SitePlansInd
 				apiVersion: '1.3',
 				query: params.toString(),
 			} ),
-		select: ( data ): SitePlansIndex => {
-			// Filter out unknown products in case the API returns products not hardcoded in calypso-products.
-			const knownProductIds = Object.keys( data ).filter( ( productId ) =>
-				getPlan( data[ productId ].product_slug )
-			);
-
-			return Object.fromEntries(
-				knownProductIds.map( ( productId ) => {
-					const plan = data[ productId ];
-					const originalPriceFull = plan.raw_discount_integer
-						? plan.raw_price_integer + plan.raw_discount_integer
-						: plan.raw_price_integer;
-					const discountedPriceFull = plan.raw_discount_integer ? plan.raw_price_integer : null;
-
-					return [
-						plan.product_slug,
-						{
-							planSlug: plan.product_slug,
-							productSlug: plan.product_slug,
-							productId: Number( productId ),
-							expiry: plan.expiry,
-							currentPlan: plan.current_plan,
-							hasRedeemedDomainCredit: plan?.has_redeemed_domain_credit,
-							purchaseId: plan.id ? Number( plan.id ) : undefined,
-							pricing: {
-								hasSaleCoupon: plan.has_sale_coupon,
-								currencyCode: plan.currency_code,
-								introOffer: unpackIntroOffer( plan ),
-								costOverrides: unpackCostOverrides( plan ),
-								originalPrice: {
-									monthly:
-										typeof originalPriceFull === 'number'
-											? calculateMonthlyPriceForPlan( plan.product_slug, originalPriceFull )
-											: null,
-									full: originalPriceFull,
-								},
-								discountedPrice: {
-									monthly:
-										typeof discountedPriceFull === 'number'
-											? calculateMonthlyPriceForPlan( plan.product_slug, discountedPriceFull )
-											: null,
-									full: discountedPriceFull,
-								},
-							},
-						},
-					];
-				} )
-			);
-		},
+		select: selectPlans,
 		enabled: !! siteId,
 	} );
 }

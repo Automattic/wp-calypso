@@ -1,7 +1,6 @@
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { __, sprintf } from '@wordpress/i18n';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import { useLocale } from '../../../../app/locale';
 import { getUtcOffsetDisplay } from '../../../../utils/datetime';
 import {
@@ -11,7 +10,8 @@ import {
 } from '../../utils';
 import type { ServerLog, ServerData } from '@automattic/api-core';
 import type { Field } from '@wordpress/dataviews';
-import '../style.scss';
+
+import './style.scss';
 
 export default function DetailsModalServer( {
 	item,
@@ -88,7 +88,7 @@ export default function DetailsModalServer( {
 	];
 
 	return (
-		<VStack spacing={ 3 } className="site-logs-details-modal">
+		<Stack direction="column" gap="md" className="site-logs-details-modal-server">
 			<DataForm
 				data={ data }
 				fields={ fields }
@@ -102,6 +102,6 @@ export default function DetailsModalServer( {
 				} }
 				onChange={ () => {} }
 			/>
-		</VStack>
+		</Stack>
 	);
 }

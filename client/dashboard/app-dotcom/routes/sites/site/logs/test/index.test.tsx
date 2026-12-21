@@ -22,11 +22,10 @@ import {
 	waitFor,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import MockDate from 'mockdate';
 import nock from 'nock';
 import { Suspense } from 'react';
 import { vi } from 'vitest';
-import SiteLogs from '..';
+import SiteLogsScreen from '..';
 import { AnalyticsProvider } from '../../../../../../app/analytics';
 import { AuthContext } from '../../../../../../app/auth';
 import { AppProvider, APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../../app/context';
@@ -62,11 +61,13 @@ function mockSiteAndSettings( {
 } = {} ) {
 	if ( inaccessibleJetpack ) {
 		nock( API_BASE )
+			.persist()
 			.get( `/rest/v1.1/sites/${ slug }` )
 			.query( ( query ) => query.force !== 'wpcom' )
 			.reply( 403, { error: 'unauthorized', message: 'The Jetpack site is inaccessible.' } );
 	}
 	nock( API_BASE )
+		.persist()
 		.get( `/rest/v1.1/sites/${ slug }` )
 		.query( true )
 		.reply( 200, {
@@ -79,6 +80,11 @@ function mockSiteAndSettings( {
 	nock( API_BASE )
 		.get( `/rest/v1.4/sites/${ siteId }/settings` )
 		.reply( 200, { settings: { gmt_offset: gmtOffset, timezone_string: timezoneString } } );
+	nock( API_BASE )
+		.persist()
+		.get( '/rest/v1.2/upgrades' )
+		.query( { site: siteId } )
+		.reply( 200, [] );
 }
 
 function mockPhpLogs( logs: unknown[], siteId = mockSiteId ) {
@@ -88,8 +94,8 @@ function mockPhpLogs( logs: unknown[], siteId = mockSiteId ) {
 		.get( `/wpcom/v2/sites/${ siteId }/hosting/error-logs` )
 		.query( true )
 		// Recorded on reply: nock runs query matchers before it compares the path.
-		.reply( 200, ( uri ) => {
-			queries.push( Object.fromEntries( new URL( uri, API_BASE ).searchParams ) );
+		.reply( 200, ( request: Request ) => {
+			queries.push( Object.fromEntries( new URL( request.url ).searchParams ) );
 			return { data: { total_results: logs.length, logs, scroll_id: null } };
 		} );
 	return queries;
@@ -100,7 +106,7 @@ beforeEach( () => {
 	mockUserPreferences();
 } );
 
-describe( '<SiteLogs>', () => {
+describe( '<SiteLogsScreen>', () => {
 	beforeEach( () => mockSiteAndSettings() );
 	test( 'keeps selected Activity dates when resetting pagination', async () => {
 		const queries: Record< string, unknown >[] = [];
@@ -132,7 +138,9 @@ describe( '<SiteLogs>', () => {
 			.query( true )
 			.reply( 200, { groups: {} } );
 		window.history.replaceState( { key: 'logs-test', __TSR_index: 3 }, '', '/?keep=present' );
-		const { router } = render( <SiteLogs logType={ LogType.ACTIVITY } siteSlug="test-site" /> );
+		const { router } = render(
+			<SiteLogsScreen logType={ LogType.ACTIVITY } siteSlug="test-site" />
+		);
 		// Production registers an async navigation blocker, even when it allows the move.
 		router.history.block( { blockerFn: async () => false, enableBeforeUnload: false } );
 		await screen.findByText( 'Plugin updated' );
@@ -170,7 +178,7 @@ describe( '<SiteLogs>', () => {
 
 	test( 'shows the custom error log notice when the PHP errors log is empty', async () => {
 		mockPhpLogs( [] );
-		render( <SiteLogs logType={ LogType.PHP } siteSlug="test-site" /> );
+		render( <SiteLogsScreen logType={ LogType.PHP } siteSlug="test-site" /> );
 
 		expect( await screen.findByText( /paths aren’t shown here/ ) ).toBeVisible();
 	} );
@@ -188,7 +196,7 @@ describe( '<SiteLogs>', () => {
 				atomic_site_id: mockSiteId,
 			},
 		] );
-		render( <SiteLogs logType={ LogType.PHP } siteSlug="test-site" /> );
+		render( <SiteLogsScreen logType={ LogType.PHP } siteSlug="test-site" /> );
 
 		// Wait for the log row to render before asserting the notice is absent.
 		expect( await screen.findByText( 'Something happened' ) ).toBeVisible();
@@ -196,7 +204,11 @@ describe( '<SiteLogs>', () => {
 	} );
 
 	test( 'does not show the custom error log notice on the Web server log', async () => {
-		render( <SiteLogs logType={ LogType.SERVER } siteSlug="test-site" /> );
+		nock( API_BASE )
+			.get( `/wpcom/v2/sites/${ mockSiteId }/hosting/logs` )
+			.query( true )
+			.reply( 200, { data: { total_results: 0, logs: [], scroll_id: null } } );
+		render( <SiteLogsScreen logType={ LogType.SERVER } siteSlug="test-site" /> );
 
 		// Wait for the page to settle on a stable element before asserting absence.
 		await screen.findByRole( 'button', { name: /^Date range:/ } );
@@ -205,7 +217,8 @@ describe( '<SiteLogs>', () => {
 	} );
 
 	test( 'auto-refresh is blocked for non-last-7 range and shows warning notice', async () => {
-		render( <SiteLogs logType={ LogType.PHP } siteSlug="test-site" /> );
+		mockPhpLogs( [] );
+		render( <SiteLogsScreen logType={ LogType.PHP } siteSlug="test-site" /> );
 
 		// Open the picker and choose a preset which isn't auto-refresh compatible
 		await userEvent.click( await screen.findByRole( 'button', { name: /^Date range:/ } ) );
@@ -223,7 +236,7 @@ describe( '<SiteLogs>', () => {
 
 	test( 'auto-refresh is allowed for last-7 range and does not show warning notice', async () => {
 		mockPhpLogs( [] );
-		const { router } = render( <SiteLogs logType={ LogType.PHP } siteSlug="test-site" /> );
+		const { router } = render( <SiteLogsScreen logType={ LogType.PHP } siteSlug="test-site" /> );
 
 		// Open the picker and explicitly choose preset which is auto-refresh compatible
 		await userEvent.click( await screen.findByRole( 'button', { name: /^Date range:/ } ) );
@@ -250,7 +263,7 @@ describe( '<SiteLogs>', () => {
 
 	test( 'clears the auto-refresh warning when history restores the Last 7 days range', async () => {
 		mockPhpLogs( [] );
-		const { router } = render( <SiteLogs logType={ LogType.PHP } siteSlug="test-site" /> );
+		const { router } = render( <SiteLogsScreen logType={ LogType.PHP } siteSlug="test-site" /> );
 		const warning = 'Auto-refresh only works with "Last 7 days" preset';
 		const picker = () => screen.getByRole( 'button', { name: /^Date range:/ } );
 		const checkbox = await screen.findByRole( 'checkbox', { name: 'Auto-refresh' } );
@@ -286,7 +299,7 @@ describe( '<SiteLogs>', () => {
 	} );
 } );
 
-describe( '<SiteLogs> feature callouts', () => {
+describe( '<SiteLogsScreen> feature callouts', () => {
 	test.each( [
 		[ 'Access detailed logs', [] ],
 		[ 'Activate hosting features', [ 'atomic', 'logs' ] ],
@@ -295,7 +308,7 @@ describe( '<SiteLogs> feature callouts', () => {
 		nock( API_BASE )
 			.get( `/rest/v1/sites/${ mockSiteId }/automated-transfers/eligibility` )
 			.reply( 200, { is_eligible: false, errors: [], warnings: {} } );
-		const { router } = render( <SiteLogs logType={ LogType.PHP } siteSlug="test-site" /> );
+		const { router } = render( <SiteLogsScreen logType={ LogType.PHP } siteSlug="test-site" /> );
 
 		expect( within( await screen.findByRole( 'article' ) ).getByText( title ) ).toBeVisible();
 		expect( router.state.location.search ).toEqual( {} );
@@ -303,10 +316,9 @@ describe( '<SiteLogs> feature callouts', () => {
 	} );
 } );
 
-describe( '<SiteLogs> live site calendar ranges', () => {
+describe( '<SiteLogsScreen> live site calendar ranges', () => {
 	afterEach( () => {
 		vi.useRealTimers();
-		MockDate.reset();
 	} );
 
 	test.each< {
@@ -365,11 +377,11 @@ describe( '<SiteLogs> live site calendar ranges', () => {
 	] )(
 		'keeps refresh enabled across $name',
 		async ( { now, start, startAfterTick, firstDay, ...settings } ) => {
-			MockDate.set( now );
+			vi.setSystemTime( now );
 			mockSiteAndSettings( settings );
 			const requests = mockPhpLogs( [] );
 			window.history.replaceState( { __TSR_index: 3 }, '', '/?keep=present' );
-			const { router } = render( <SiteLogs logType={ LogType.PHP } siteSlug="test-site" /> );
+			const { router } = render( <SiteLogsScreen logType={ LogType.PHP } siteSlug="test-site" /> );
 			const search = () => new URLSearchParams( router.state.location.searchStr );
 			const checkbox = await screen.findByRole( 'checkbox', { name: 'Auto-refresh' } );
 			await waitFor( () => expect( search().has( 'to' ) ).toBe( true ) );
@@ -417,8 +429,8 @@ describe( '<SiteLogs> live site calendar ranges', () => {
 	);
 } );
 
-describe( '<SiteLogs> site calendar request bounds', () => {
-	afterEach( () => MockDate.reset() );
+describe( '<SiteLogsScreen> site calendar request bounds', () => {
+	afterEach( () => vi.useRealTimers() );
 
 	test.each( [
 		{
@@ -449,7 +461,7 @@ describe( '<SiteLogs> site calendar request bounds', () => {
 			selectedBefore: '2025-03-10T03:59:59.000Z',
 		},
 	] )( 'keeps URL, picker and Activity requests aligned in $zone at $now', async ( bounds ) => {
-		MockDate.set( bounds.now );
+		vi.setSystemTime( bounds.now );
 		mockSiteAndSettings( { timezoneString: bounds.zone } );
 		window.history.replaceState(
 			{ __TSR_index: 3 },
@@ -470,7 +482,9 @@ describe( '<SiteLogs> site calendar request bounds', () => {
 			.get( `/wpcom/v2/sites/${ mockSiteId }/activity/count/group` )
 			.query( true )
 			.reply( 200, { groups: {} } );
-		const { router } = render( <SiteLogs logType={ LogType.ACTIVITY } siteSlug="test-site" /> );
+		const { router } = render(
+			<SiteLogsScreen logType={ LogType.ACTIVITY } siteSlug="test-site" />
+		);
 		await waitFor( () =>
 			expect( requests ).toContainEqual(
 				expect.objectContaining( {
@@ -498,13 +512,13 @@ describe( '<SiteLogs> site calendar request bounds', () => {
 	} );
 } );
 
-describe( '<SiteLogs> site switches', () => {
+describe( '<SiteLogsScreen> site switches', () => {
 	const now = Date.parse( '2025-03-10T04:30:00Z' ) / 1000;
 	const today = Date.parse( '2025-03-10T00:00:00Z' ) / 1000;
 
 	function SiteLogsRoute() {
 		const { siteSlug } = useParams( { strict: false } ) as { siteSlug: string };
-		return <SiteLogs logType={ LogType.PHP } siteSlug={ siteSlug } />;
+		return <SiteLogsScreen logType={ LogType.PHP } siteSlug={ siteSlug } />;
 	}
 
 	// The shared render helper has no `$siteSlug` route; like production, this one stays
@@ -543,8 +557,8 @@ describe( '<SiteLogs> site switches', () => {
 		return router;
 	}
 
-	beforeEach( () => MockDate.set( now * 1000 ) );
-	afterEach( () => MockDate.reset() );
+	beforeEach( () => vi.setSystemTime( now * 1000 ) );
+	afterEach( () => vi.useRealTimers() );
 
 	test.each( [
 		[ 'reachable', false ],

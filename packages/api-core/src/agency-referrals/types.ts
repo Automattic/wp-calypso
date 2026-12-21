@@ -54,6 +54,12 @@ export interface ReferralApiResponse {
 	products: ReferralPurchase[];
 	status: string;
 	checkout_url: string;
+	/**
+	 * Unix timestamp (seconds) when the payment link emailed to the client
+	 * expires. Only set for pending referrals with a recorded email send; null
+	 * (or missing on older backends) when no expiry is known.
+	 */
+	link_expires_at?: number | null;
 }
 
 export type ReferralFlowType = 'send' | 'copy';

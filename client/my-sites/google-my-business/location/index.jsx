@@ -1,7 +1,6 @@
 import { Card, Gridicon } from '@automattic/components';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 
 import './style.scss';
 
@@ -69,18 +68,5 @@ function GoogleMyBusinessLocation( { children, isCompact, location, translate } 
 		</Card>
 	);
 }
-
-GoogleMyBusinessLocation.propTypes = {
-	children: PropTypes.node,
-	isCompact: PropTypes.bool,
-	location: PropTypes.shape( {
-		ID: PropTypes.string.isRequired,
-		name: PropTypes.string.isRequired,
-		description: PropTypes.string.isRequired,
-		picture: PropTypes.string,
-		verified: PropTypes.bool,
-	} ),
-	translate: PropTypes.func.isRequired,
-};
 
 export default localize( GoogleMyBusinessLocation );

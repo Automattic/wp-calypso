@@ -1,0 +1,12 @@
+// The site credits popover and the `/credits` card draw the same details, inside frames of the
+// same radius and padding.
+
+// The dark muted token is 4.14:1 on the popover; a touch of foreground clears 4.5:1.
+$credits-muted-foreground: color-mix(
+	in srgb,
+	var( --color-muted-foreground ) 92%,
+	var( --color-foreground )
+);
+
+$credits-frame-radius: 16px;
+$credits-frame-padding: 16px;

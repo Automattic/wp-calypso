@@ -55,7 +55,7 @@ export const useCampaignChartStatsQuery = (
 		queryFn: async () => {
 			return await requestDSPHandleErrors< CampaignChartStatsResponse >(
 				siteId,
-				`/stats/${ campaignId }`,
+				`/stats/${ encodeURIComponent( campaignId ) }`,
 				'GET',
 				{
 					tz: Intl?.DateTimeFormat()?.resolvedOptions()?.timeZone ?? 'UTC',

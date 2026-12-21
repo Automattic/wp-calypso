@@ -13,11 +13,12 @@ const ArticleContent = ( {
 	currentSiteDomain,
 	isEligibleForChat,
 	forceEmailSupport,
+	openLinksInNewTab,
 }: ArticleContentProps ) => {
 	const [ theRef, setTheRef ] = useState< HTMLDivElement | null >( null );
 	const articleContentRef = useCallback( ( node: HTMLDivElement | null ) => setTheRef( node ), [] );
 
-	useContentFilter( theRef, currentSiteDomain || '' );
+	useContentFilter( theRef, currentSiteDomain || '', openLinksInNewTab );
 
 	return (
 		<article className="help-center-article-content">

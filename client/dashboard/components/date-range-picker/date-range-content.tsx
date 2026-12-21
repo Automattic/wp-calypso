@@ -1,12 +1,7 @@
 import { TZDate } from '@date-fns/tz';
-import {
-	__experimentalText as Text,
-	Button,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { __experimentalText as Text, Button } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
-import { RangeCalendar } from '@wordpress/ui';
+import { RangeCalendar, Stack } from '@wordpress/ui';
 import { startOfMonth, subMonths } from 'date-fns';
 import { useState } from 'react';
 import { formatSiteYmd, parseYmdLocal } from '../../utils/datetime';
@@ -139,7 +134,8 @@ export function DateRangeContent( props: DateRangeContentProps ) {
 
 	// `today` and drafts already carry site calendar days, not instants.
 	const siteMonthStart = startOfMonth( today );
-	const prevMonthStart = subMonths( siteMonthStart, 1 );
+	// The calendar reads `defaultMonth` only on mount, so open on the start of the range being edited.
+	const [ initialFrom ] = useState( fromDraft );
 
 	// Build calendar month refs
 	const inCalendarTimeZone = ( d: Date ) =>
@@ -147,9 +143,13 @@ export function DateRangeContent( props: DateRangeContentProps ) {
 			? new TZDate( d.getFullYear(), d.getMonth(), d.getDate(), timeZoneForCalendar )
 			: d;
 
-	const defaultMonth = showTwoMonths
-		? inCalendarTimeZone( prevMonthStart )
-		: inCalendarTimeZone( siteMonthStart );
+	// DayPicker pulls the first month back so the last one shown never passes `endMonth`.
+	let defaultMonth = siteMonthStart;
+	if ( initialFrom ) {
+		defaultMonth = startOfMonth( initialFrom );
+	} else if ( showTwoMonths ) {
+		defaultMonth = subMonths( siteMonthStart, 1 );
+	}
 
 	const endMonth = inCalendarTimeZone( siteMonthStart );
 
@@ -166,13 +166,13 @@ export function DateRangeContent( props: DateRangeContentProps ) {
 	};
 
 	return (
-		<VStack as="div" spacing={ 3 } style={ { padding: 12 } }>
+		<Stack direction="column" gap="md" render={ <div /> } style={ { padding: 12 } }>
 			<Text as="div" weight={ 600 } align="center" size="smallTitle">
 				{ __( 'Date Range' ) }
 			</Text>
 
 			{ isSmall ? (
-				<VStack as="div" spacing={ 2 }>
+				<Stack direction="column" gap="sm" render={ <div /> }>
 					<PresetsListbox
 						labelId={ mobileLabelId }
 						activePresetId={ activePresetId }
@@ -218,14 +218,14 @@ export function DateRangeContent( props: DateRangeContentProps ) {
 						fromStyle={ { minWidth: 140 } }
 						toStyle={ { minWidth: 140 } }
 					/>
-				</VStack>
+				</Stack>
 			) : (
-				<HStack
-					as="div"
-					spacing={ 4 }
+				<Stack
+					gap="lg"
+					align="center"
 					justify="flex-end"
+					render={ <div /> }
 					className="daterange-inputs"
-					wrap={ false }
 				>
 					<DateInputs
 						key={ `inputs-${ inputsVersion }-desktop` }
@@ -264,10 +264,16 @@ export function DateRangeContent( props: DateRangeContentProps ) {
 						toStyle={ { minWidth: 220, flex: '0 0 auto' } }
 						justify="flex-end"
 					/>
-				</HStack>
+				</Stack>
 			) }
 
-			<HStack as="div" spacing={ 4 } justify="flex-start" className="daterange-body" wrap={ false }>
+			<Stack
+				gap="lg"
+				align="flex-start"
+				justify="flex-start"
+				render={ <div /> }
+				className="daterange-body"
+			>
 				{ ! isSmall && (
 					<PresetsListbox
 						labelId={ desktopLabelId }
@@ -282,7 +288,7 @@ export function DateRangeContent( props: DateRangeContentProps ) {
 					<RangeCalendar
 						timeZone={ timeZoneForCalendar }
 						numberOfMonths={ showTwoMonths ? 2 : 1 }
-						defaultMonth={ defaultMonth }
+						defaultMonth={ inCalendarTimeZone( defaultMonth ) }
 						endMonth={ endMonth }
 						disabled={ disabledMatcher }
 						excludeDisabled
@@ -305,7 +311,7 @@ export function DateRangeContent( props: DateRangeContentProps ) {
 						} }
 					/>
 				</div>
-			</HStack>
+			</Stack>
 
 			<ButtonStack as="div" justify="flex-end">
 				<Button variant="secondary" onClick={ clear }>
@@ -326,6 +332,6 @@ export function DateRangeContent( props: DateRangeContentProps ) {
 					}
 				</Button>
 			</ButtonStack>
-		</VStack>
+		</Stack>
 	);
 }

@@ -23,6 +23,7 @@ import reducer, {
 	consumedBlackboxSessionId,
 	isRequesting,
 	isFormDisabled,
+	redirectTo,
 	requestError,
 	requestNotice,
 	twoFactorAuth,
@@ -50,6 +51,21 @@ describe( 'reducer', () => {
 				'twoFactorAuthRequestError',
 			] )
 		);
+	} );
+
+	describe( 'redirectTo', () => {
+		test( 'keeps redirect_to from the Claude callback route', () => {
+			const resume =
+				'https://public-api.wordpress.com/oauth2-1/authorize?siwc_resume=abc&siwc_sig=def';
+
+			const state = redirectTo( undefined, {
+				type: ROUTE_SET,
+				path: '/log-in/claude/callback',
+				query: { service: 'claude', code: 'HC', state: 'SS', redirect_to: resume },
+			} );
+
+			expect( state.original ).toBe( resume );
+		} );
 	} );
 
 	describe( 'isRequesting', () => {

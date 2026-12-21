@@ -1,11 +1,10 @@
 import { siteBySlugQuery, sitePerformancePagesQuery } from '@automattic/api-queries';
 import config from '@automattic/calypso-config';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import { useNavigate, useSearch } from '@tanstack/react-router';
-import { __experimentalHStack as HStack } from '@wordpress/components';
+import { useNavigate } from '@tanstack/react-router';
+import { Stack } from '@wordpress/ui';
 import { useEffect, useState, useMemo } from 'react';
 import { useAnalytics } from '../../../../../../app/analytics';
-import { sitePerformanceFrontendRoute } from '../../../../../../app/router/sites';
 import DeviceToggle from '../../../../../../sites/performance/components/device-toggle';
 import PageSelector from '../../../../../../sites/performance/components/page-selector';
 import PerformancePage from '../../../../../../sites/performance/components/performance-page';
@@ -15,14 +14,23 @@ import ReportLoading from '../../../../../../sites/performance/components/report
 import ReportNoPagesNotice from '../../../../../../sites/performance/components/report-no-pages-notice';
 import Subtitle from '../../../../../../sites/performance/components/subtitle';
 import { useSitePerformanceData } from '../../../../../../sites/performance/hooks/use-site-performance-data';
-import type { DeviceToggleType } from '../../../../../../sites/performance/types';
+import type {
+	DeviceToggleType,
+	SitePerformanceFrontendSearch,
+} from '../../../../../../sites/performance/types';
 import type { SitePerformancePage } from '@automattic/api-core';
 
-const getPageFromID = ( pages: SitePerformancePage[] | undefined, pageId: string ) => {
+const getPageFromID = ( pages: SitePerformancePage[] | undefined, pageId: number ) => {
 	return pages?.find( ( page: SitePerformancePage ) => Number( page.id ) === Number( pageId ) );
 };
 
-export default function SitePerformanceFrontend( { siteSlug }: { siteSlug: string } ) {
+export default function SitePerformanceFrontendScreen( {
+	siteSlug,
+	search = {},
+}: {
+	siteSlug: string;
+	search?: SitePerformanceFrontendSearch;
+} ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const [ deviceToggle, setDeviceToggle ] = useState< DeviceToggleType >( 'mobile' );
 	const [ runNewReport, setRunNewReport ] = useState( false );
@@ -34,10 +42,7 @@ export default function SitePerformanceFrontend( { siteSlug }: { siteSlug: strin
 	} = useQuery( {
 		...sitePerformancePagesQuery( site.ID ),
 	} );
-	const { page_id, url } = useSearch( { from: sitePerformanceFrontendRoute.fullPath } ) as {
-		page_id?: string;
-		url?: string;
-	};
+	const { page_id, url } = search;
 
 	const currentPage = useMemo( () => {
 		if ( page_id ) {
@@ -118,7 +123,7 @@ export default function SitePerformanceFrontend( { siteSlug }: { siteSlug: strin
 				<Subtitle timestamp={ currentReport?.timestamp } onClick={ handleReportRefetch } />
 			}
 			actions={
-				<HStack>
+				<Stack gap="sm" align="center" justify="space-between">
 					<PageSelector
 						siteUrl={ site.URL }
 						currentPage={ currentPage }
@@ -140,7 +145,7 @@ export default function SitePerformanceFrontend( { siteSlug }: { siteSlug: strin
 						} }
 					/>
 					<DeviceToggle value={ deviceToggle } onChange={ setDeviceToggle } />
-				</HStack>
+				</Stack>
 			}
 		>
 			{ renderContent() }

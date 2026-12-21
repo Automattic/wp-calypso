@@ -33,7 +33,7 @@ import { recordBigSkyTracksEvent } from '../../utils/tracks';
 import { errorResult } from '../ability-result';
 import { areUpdateEditsAlreadySatisfied } from './already-applied';
 import { applyEdits, type ApplyEditsOptions } from './apply-edits';
-import { getChangeType, getEditedMenuIds } from './change-type';
+import { getChangeType, getEditedMenuIds, getMenuIdShowingNoItems } from './change-type';
 import { hasRequestedBlockEdits, normalizeEdits, type RawBlockEdits } from './normalize-edits';
 import {
 	captureTargets,
@@ -193,6 +193,14 @@ async function applyEditsAction(
 	}: Resolver &
 		Pick< ApplyEditsOptions, 'getOwnMove' > & { toolCallId?: string | null; summary?: string }
 ): Promise< { result: ApplyBlockEditsResultData; insertedClientIds: string[] } > {
+	const menuIdShowingNoItems = getMenuIdShowingNoItems( edits, resolve );
+
+	if ( menuIdShowingNoItems !== undefined ) {
+		throw new Error(
+			`Nothing was changed: menu ${ menuIdShowingNoItems } shows no items in the editor, so a block inserted into it would miss the menu. Change its items with the entity record tool instead, sending menu ${ menuIdShowingNoItems } and its final navigationItems.`
+		);
+	}
+
 	const hasBlockEdits = hasRequestedBlockEdits( edits );
 	const hasCustomCss = edits.customCSS !== undefined;
 

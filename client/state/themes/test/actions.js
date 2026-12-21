@@ -1755,3 +1755,34 @@ describe( 'actions', () => {
 		} );
 	} );
 } );
+
+describe( 'theme requests with a theme ID from the URL', () => {
+	let sentPaths;
+
+	beforeEach( () => {
+		sentPaths = new Set();
+	} );
+
+	useNock( ( nock ) => {
+		nock( 'https://public-api.wordpress.com:443' )
+			.persist()
+			.get( ( uri ) => !! sentPaths.add( uri ) )
+			.reply( 200, {} );
+	} );
+
+	test( 'requestTheme keeps the theme ID inside its path segment', async () => {
+		for ( const themeId of [
+			'x\\..\\..\\other\\route',
+			'x/../../other/route',
+			'twentysixteen?foo=1&',
+			'twentysixteen',
+		] ) {
+			await requestTheme( themeId, 'wpcom' )( vi.fn() );
+		}
+
+		expect( [ ...sentPaths ] ).toEqual( [
+			'/rest/v1.2/themes/twentysixteen%3Ffoo%3D1%26',
+			'/rest/v1.2/themes/twentysixteen',
+		] );
+	} );
+} );

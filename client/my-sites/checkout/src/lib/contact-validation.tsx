@@ -25,6 +25,8 @@ import {
 	formatDomainContactValidationResponse,
 	getSignupValidationErrorResponse,
 } from '../types/wpcom-store-state';
+import { wpcomGiftDetailsStore } from './checkout-stores';
+import { saveWpcomGiftDetailsForLogin } from './wpcom-gift-details';
 import type { RequestCartProduct, ResponseCart } from '@automattic/shopping-cart';
 import type {
 	ManagedContactDetails,
@@ -44,7 +46,8 @@ const debug = debugFactory( 'calypso:composite-checkout:contact-validation' );
 const getEmailTakenLoginRedirectMessage = (
 	emailAddress: string,
 	translate: ReturnType< typeof useTranslate >,
-	getCheckoutUrl: () => string
+	getCheckoutUrl: () => string,
+	isDomainSignup = false
 ) => {
 	const { href, pathname } = new URL( getCheckoutUrl() );
 
@@ -52,12 +55,16 @@ const getEmailTakenLoginRedirectMessage = (
 	// once they are logged in to complete the process. The flow for them is
 	// checkout -> login -> checkout.
 	const currentURLQueryParameters = Object.fromEntries( new URL( href ).searchParams.entries() );
+	// Domain signup keeps its cart in the tab instead, so it needs no `cart`.
+	if ( isDomainSignup ) {
+		delete currentURLQueryParameters.cart;
+	}
 	const redirectTo = addQueryArgs(
 		{
 			...currentURLQueryParameters,
 			// For /checkout/no-site, ensure cart=no-user is present so that post-login product
 			// loading from localStorage works (needed by the onboarding-registrationless flow).
-			...( pathname.includes( '/checkout/no-site' ) && { cart: 'no-user' } ),
+			...( pathname.includes( '/checkout/no-site' ) && ! isDomainSignup && { cart: 'no-user' } ),
 			flow: 'coming_from_login',
 		},
 		pathname
@@ -75,11 +82,12 @@ const getEmailTakenLoginRedirectMessage = (
 			components: {
 				a: (
 					<a
-						onClick={ () =>
+						onClick={ () => {
+							saveWpcomGiftDetailsForLogin( wpcomGiftDetailsStore.get() );
 							recordTracksEvent( 'calypso_checkout_composite_login_click', {
 								email: emailAddress,
-							} )
-						}
+							} );
+						} }
 						href={ loginUrl }
 					/>
 				),
@@ -143,11 +151,12 @@ async function runContactValidationCheck(
 async function runLoggedOutEmailValidationCheck(
 	contactInfo: ManagedContactDetails,
 	translate: ReturnType< typeof useTranslate >,
-	getCheckoutUrl: () => string
+	getCheckoutUrl: () => string,
+	isDomainSignup: boolean
 ): Promise< { validationResult: unknown; emailErrors: Record< string, string > } > {
 	const email = contactInfo.email?.value ?? '';
 	return getSignupEmailValidationResult( email, ( newEmail: string ) =>
-		getEmailTakenLoginRedirectMessage( newEmail, translate, getCheckoutUrl )
+		getEmailTakenLoginRedirectMessage( newEmail, translate, getCheckoutUrl, isDomainSignup )
 	);
 }
 
@@ -160,7 +169,8 @@ export async function validateContactDetails(
 	clearDomainContactErrorMessages: () => void,
 	translate: ReturnType< typeof useTranslate >,
 	shouldDisplayErrors: boolean,
-	getCheckoutUrl: () => string
+	getCheckoutUrl: () => string,
+	isDomainSignup = false
 ): Promise< boolean > {
 	debug( 'validating contact details; shouldDisplayErrors', shouldDisplayErrors );
 
@@ -197,7 +207,12 @@ export async function validateContactDetails(
 
 	if ( isLoggedOutCart ) {
 		const { validationResult: loggedOutValidationResult, emailErrors } =
-			await runLoggedOutEmailValidationCheck( contactInfo, translate, getCheckoutUrl );
+			await runLoggedOutEmailValidationCheck(
+				contactInfo,
+				translate,
+				getCheckoutUrl,
+				isDomainSignup
+			);
 		if ( shouldDisplayErrors ) {
 			handleContactValidationResult( {
 				translate,

@@ -7,8 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import { DropdownMenu, MenuGroup, MenuItem } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { chevronDown, cloudDownload, cloudUpload } from '@wordpress/icons';
-import { useState, lazy, Suspense } from 'react';
-import { isDashboardBackport } from '../../../../utils/is-dashboard-backport';
+import { useState } from 'react';
 import {
 	getProductionSiteId,
 	getStagingSiteId,
@@ -17,14 +16,6 @@ import {
 } from '../../utils';
 import StagingSiteSyncModal from '../staging-site-sync-modal';
 import type { StagingSiteSyncDirection } from '@automattic/api-core';
-
-// We are currently loading the StagingSiteSyncModalV1 back into the interim dashboard. Once these changes are live for users, we can remove this along with the old modal.
-const StagingSiteSyncModalV1 = lazy(
-	() =>
-		import(
-			/* webpackChunkName: "async-load-staging-site-sync-modal" */ 'calypso/sites/staging-site/components/staging-site-sync-modal'
-		)
-);
 
 interface StagingSiteSyncDropdownProps {
 	siteSlug: string;
@@ -88,21 +79,6 @@ export default function StagingSiteSyncDropdown( {
 	}
 
 	const renderModal = () => {
-		if ( isDashboardBackport() ) {
-			return (
-				<Suspense fallback={ null }>
-					<StagingSiteSyncModalV1
-						onClose={ handleCloseModal }
-						syncType={ syncDirection }
-						environment={ environment }
-						productionSiteId={ productionSiteId }
-						stagingSiteId={ stagingSiteId }
-						onSyncStart={ handleSyncStart }
-					/>
-				</Suspense>
-			);
-		}
-
 		return (
 			<StagingSiteSyncModal
 				onClose={ handleCloseModal }

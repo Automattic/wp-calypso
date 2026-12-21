@@ -33,6 +33,7 @@ const useGridPlansForFeaturesGrid = ( {
 	useMcpFeature,
 	hideFreeDomainBadge,
 	showBillingDescriptionForIncreasedRenewalPrice,
+	showAiCredits,
 }: UseGridPlansParams ): GridPlan[] | null => {
 	const gridPlans = useGridPlans( {
 		allFeaturesList,
@@ -71,6 +72,7 @@ const useGridPlansForFeaturesGrid = ( {
 		usePlansGridRedesignFeatures,
 		useMcpFeature,
 		hideFreeDomainBadge,
+		showAiCredits,
 	} );
 
 	return useMemo( () => {

@@ -3,7 +3,6 @@ import { pickBy } from '@automattic/js-utils';
 import { Icon, published } from '@wordpress/icons';
 import clsx from 'clsx';
 import { translate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component, createRef } from 'react';
 import ConversationFollowButton from 'calypso/blocks/conversation-follow-button';
 import { NUMBER_OF_COMMENTS_PER_FETCH } from 'calypso/reader/comments/constants';
@@ -12,6 +11,7 @@ import { isConversationFollowable } from 'calypso/reader/post/capabilities';
 import { recordAction, recordGaEvent, recordTrackForPost } from 'calypso/reader/stats';
 import CommentCount from './comment-count';
 import { CommentEditorContext } from './comment-editor-context';
+import { getCommentPreviewText } from './comment-preview';
 import PostCommentFormRoot from './form-root';
 import PostComment from './post-comment';
 
@@ -36,45 +36,6 @@ import './post-comment-list.scss';
 
 class PostCommentList extends Component {
 	static contextType = CommentEditorContext;
-
-	static propTypes = {
-		post: PropTypes.shape( {
-			ID: PropTypes.number.isRequired,
-			site_ID: PropTypes.number.isRequired,
-		} ).isRequired,
-		pageSize: PropTypes.number,
-		initialSize: PropTypes.number,
-		showCommentCount: PropTypes.bool,
-		startingCommentId: PropTypes.number,
-		commentCount: PropTypes.number,
-		maxDepth: PropTypes.number,
-		showNestingReplyArrow: PropTypes.bool,
-		showConversationFollowButton: PropTypes.bool,
-		commentsFilter: PropTypes.string,
-		followSource: PropTypes.string,
-		fixedHeaderHeight: PropTypes.number,
-		streamKey: PropTypes.string,
-
-		// To show only the most recent comment by default, and allow expanding to see the longer
-		// list.
-		expandableView: PropTypes.bool,
-		openPostPageAtComments: PropTypes.func,
-
-		// To display comments with a different status but not fetch them
-		// e.g. Reader full post view showing unapproved comments made to a moderated site
-		commentsFilterDisplay: PropTypes.string,
-
-		// connect()ed props:
-		commentsTree: PropTypes.object,
-		fetchEarlierComments: PropTypes.func.isRequired,
-		fetchLaterComments: PropTypes.func.isRequired,
-		latestCommentId: PropTypes.number,
-		loadedComments: PropTypes.array,
-		isInitialCommentLoading: PropTypes.bool,
-		shouldHighlightNew: PropTypes.bool,
-		highlightedCommentIds: PropTypes.arrayOf( PropTypes.number ),
-		collapsibleThreads: PropTypes.bool,
-	};
 
 	static defaultProps = {
 		shouldHighlightNew: false,
@@ -203,6 +164,7 @@ class PostCommentList extends Component {
 		if (
 			// This check isnt necessary if we arent in expandableView or are expanded.
 			! this.props.expandableView ||
+			this.props.preview ||
 			this.props.isExpanded ||
 			// Bail early if there is no listRef to query.
 			! this.listRef.current ||
@@ -263,14 +225,16 @@ class PostCommentList extends Component {
 				onReplyCancel={ this.onReplyCancel }
 				commentText={ this.state.commentText }
 				onUpdateCommentText={ this.onUpdateCommentText }
-				onCommentSubmit={ this.resetActiveReplyComment }
+				onCommentSubmit={ this.onCommentSubmit }
 				depth={ 0 }
 				maxDepth={ this.props.maxDepth }
+				disableRepliesAtMaxDepth={ this.props.preview }
 				showNestingReplyArrow={ this.props.showNestingReplyArrow }
 				shouldHighlightNew={ this.props.shouldHighlightNew }
 				highlightedCommentIds={ this.props.highlightedCommentIds }
 				collapsibleThreads={ this.props.collapsibleThreads }
 				isInlineComment={ this.props.expandableView }
+				onPreviewClick={ this.props.preview ? this.onOpenPostPageAtComments : undefined }
 			/>
 		);
 	};
@@ -347,6 +311,13 @@ class PostCommentList extends Component {
 			postId,
 			commentId,
 		} );
+	};
+
+	onCommentSubmit = () => {
+		if ( this.props.preview ) {
+			this.setState( { submittedReplyTo: this.props.activeReplyCommentId } );
+		}
+		this.resetActiveReplyComment();
 	};
 
 	resetActiveReplyComment = () => {
@@ -531,8 +502,21 @@ class PostCommentList extends Component {
 
 	getDisplayedCollapsedInlineComments = ( commentsTree ) => {
 		// Only take the most recent comment.
-		const lastCommentArr = commentsTree.children.slice( -1 );
-		const lastComment = lastCommentArr[ 0 ];
+		const { preview, activeReplyCommentId } = this.props;
+		const roots = preview
+			? commentsTree.children.filter( ( id ) => {
+					const comment = commentsTree[ id ].data;
+					return (
+						comment.status === 'approved' &&
+						! comment.isPlaceholder &&
+						getCommentPreviewText( comment )
+					);
+				} )
+			: commentsTree.children;
+		const lastComment =
+			preview && roots.includes( activeReplyCommentId )
+				? activeReplyCommentId
+				: roots[ roots.length - 1 ];
 
 		if ( ! lastComment ) {
 			return {
@@ -543,7 +527,7 @@ class PostCommentList extends Component {
 		}
 
 		// Setup a new comment tree to customize replies rendered.
-		const newCommentTree = { children: lastCommentArr };
+		const newCommentTree = { children: [ lastComment ] };
 		newCommentTree[ lastComment ] = {
 			data: commentsTree[ lastComment ]?.data,
 			children: [],
@@ -551,7 +535,14 @@ class PostCommentList extends Component {
 
 		// Go through the children of the last comment to find replies by the current user.
 		const authorReplies = commentsTree[ lastComment ]?.children.filter( ( replyId ) => {
-			return commentsTree[ replyId ]?.data.author?.ID === this.props.currentUserId;
+			const reply = commentsTree[ replyId ]?.data;
+			if ( preview && reply?.isPlaceholder ) {
+				return true;
+			}
+			return (
+				( ! preview || this.state.submittedReplyTo === lastComment ) &&
+				reply?.author?.ID === this.props.currentUserId
+			);
 		} );
 
 		// Add the latest reply of the current user to the comments children array and comment tree.
@@ -566,7 +557,7 @@ class PostCommentList extends Component {
 		}
 
 		return {
-			displayedComments: lastCommentArr,
+			displayedComments: newCommentTree.children,
 			// We will show all comments in the newCommentTree, subtract 1 for the children array.
 			displayedCommentsCount: Object.keys( newCommentTree ).length - 1,
 			commentsTreeToUse: newCommentTree,
@@ -620,6 +611,14 @@ class PostCommentList extends Component {
 		} = isCollapsedInline
 			? this.getDisplayedCollapsedInlineComments( commentsTree )
 			: this.getDisplayedComments( commentsTree.children, amountOfCommentsToTake );
+
+		if ( this.props.preview ) {
+			return displayedComments.length ? (
+				<ol className="comments__comment-list comments__list is-preview">
+					{ this.renderComment( displayedComments[ 0 ], commentsTreeToUse ) }
+				</ol>
+			) : null;
+		}
 
 		// The inbox's form closes the thread; elsewhere it opens it.
 		const formAfterThread = this.context;

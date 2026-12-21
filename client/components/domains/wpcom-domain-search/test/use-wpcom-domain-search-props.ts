@@ -1332,6 +1332,55 @@ describe( 'useWPCOMDomainSearchProps', () => {
 			] );
 		} );
 
+		it( 'keeps the other domains of a bundle that loses a member to the new bundle as standalone domains', async () => {
+			const replaceProductsInCart = vi.fn().mockResolvedValue( { products: [] } );
+			const otherBundleExtra = {
+				domain_bundle_group_id: 'other-group-id',
+				domain_bundle_role: 'companion' as const,
+				domain_bundle_discount_percent: '50',
+				expected_bundle_size: '2',
+			};
+
+			mockUseShoppingCart.mockReturnValue(
+				buildShoppingCart( {
+					responseCart: {
+						products: [
+							buildProduct( {
+								meta: 'example.org',
+								product_slug: 'domain_reg',
+								is_domain_registration: true,
+								extra: {
+									...otherBundleExtra,
+									domain_bundle_role: 'primary',
+									source: 'domain-search',
+								},
+							} ),
+							buildProduct( {
+								meta: 'example.net',
+								product_slug: 'dotnet_domain',
+								is_domain_registration: true,
+								extra: otherBundleExtra,
+							} ),
+						],
+					},
+					replaceProductsInCart,
+				} )
+			);
+
+			const { result } = renderHookWithProvider( () => useWPCOMDomainSearchProps( defaultProps ) );
+
+			await result.current.cart.onAddBundle?.( bundle ).catch( () => {} );
+
+			const products = replaceProductsInCart.mock.calls[ 0 ][ 0 ];
+			expect( products ).toHaveLength( 3 );
+			expect( products[ 1 ].extra ).toEqual(
+				expect.objectContaining( { domain_bundle_group_id: 'server-issued-group-id' } )
+			);
+			expect( products[ 2 ] ).toEqual(
+				expect.objectContaining( { meta: 'example.org', extra: { source: 'domain-search' } } )
+			);
+		} );
+
 		it( 'calls onContinue with the bundle items if flowAllowsMultipleDomainsInCart is false', async () => {
 			const bundleCartProducts = [
 				{

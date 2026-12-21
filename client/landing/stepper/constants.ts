@@ -24,11 +24,6 @@ export const THEME_GRID_SIGNUP_LAYOUT = 'theme_grid';
  */
 export const SITE_SELECTED_REF = 'site-selected';
 
-export const HOW_TO_MIGRATE_OPTIONS = {
-	DO_IT_FOR_ME: 'difm',
-	DO_IT_MYSELF: 'myself',
-} as const;
-
 /**
  * All Tracks events related to Stepper.
  * Prefixed with `STEPPER_TRACKS_EVENT_[scope]_[action]` to avoid conflicts with other Tracks events.

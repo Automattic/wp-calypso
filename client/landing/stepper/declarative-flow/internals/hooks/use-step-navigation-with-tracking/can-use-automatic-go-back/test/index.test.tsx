@@ -4,15 +4,9 @@
 import { canUseAutomaticGoBack } from '..';
 
 describe( 'canUseAutomaticGoBack', () => {
-	const originalLocation = window.location;
 	const originalDocument = document;
 
 	beforeEach( () => {
-		Object.defineProperty( window, 'location', {
-			value: { ...originalLocation, host: 'example.com' },
-			writable: true,
-			configurable: true,
-		} );
 		Object.defineProperty( document, 'referrer', {
 			value: 'https://example.com',
 			writable: true,
@@ -21,9 +15,6 @@ describe( 'canUseAutomaticGoBack', () => {
 	} );
 
 	afterEach( () => {
-		Object.defineProperty( window, 'location', {
-			value: originalLocation,
-		} );
 		Object.defineProperty( document, 'referrer', {
 			value: originalDocument,
 		} );
@@ -34,7 +25,6 @@ describe( 'canUseAutomaticGoBack', () => {
 	} );
 
 	it( 'returns false when the referrer is not the same domain', () => {
-		window.location.host = 'domain.com';
 		( window.document as any ).referrer = 'https://another-domain.com';
 
 		expect( canUseAutomaticGoBack() ).toBe( false );

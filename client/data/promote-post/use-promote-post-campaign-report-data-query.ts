@@ -13,7 +13,7 @@ const useCampaignReportDataQuery = (
 		queryFn: async () => {
 			const response = await requestDSPHandleErrors< string >(
 				siteId,
-				`/stats/${ campaignId }/report/${ reportId }`,
+				`/stats/${ encodeURIComponent( campaignId ) }/report/${ encodeURIComponent( reportId ) }`,
 				'GET',
 				undefined,
 				'1.1',

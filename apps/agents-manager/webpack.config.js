@@ -70,10 +70,10 @@ function getIndividualConfig( options = {} ) {
 					},
 				},
 				{
-					// @wordpress/ui and @wordpress/theme (bundled, via @automattic/charts) opt in to
-					// private APIs under names WordPress before 7.0 rejects with a throw. They only
-					// unlock each other, so they share a bundled private-apis; the rest use core's.
-					test: /node_modules\/@wordpress\/(ui|theme)\/build-module\/lock-unlock\.mjs$/,
+					// @wordpress/theme (bundled, via @automattic/charts) opts in to private APIs under
+					// a name WordPress before 7.0 rejects with a throw. It only unlocks its own, so it
+					// uses a bundled private-apis; the rest use core's.
+					test: /node_modules\/@wordpress\/theme\/build-module\/lock-unlock\.mjs$/,
 					use: path.join( __dirname, 'bundle-private-apis-loader.js' ),
 				},
 			],
@@ -114,8 +114,9 @@ function getIndividualConfig( options = {} ) {
 					if ( request === '@wordpress/react-i18n' ) {
 						return null;
 					}
-					// TODO: Remove this override when @wordpress/abilities ships with
-					// WordPress core (expected in WP 7.0).
+					// TODO: Remove this override, and the bundled registry in
+					// `packages/agents-manager/src/webmcp/registry-ability-provider.ts`, once every
+					// site that loads these bundles runs WordPress 7.0 or later.
 					// Bundle @wordpress/abilities so bundles work on sites where the
 					// package isn't registered as a script — WP_Scripts silently skips
 					// scripts with unregistered dependencies.
@@ -168,6 +169,8 @@ function getReaderConfig( options = {} ) {
 			...webpackConfig.output,
 			path: outputPath,
 			filename: '[name].min.js',
+			// Unset the base config's unnamed `window` target: it copies the exports and a permanent `__esModule` onto window.
+			libraryTarget: undefined,
 			chunkLoadingGlobal: 'webpackChunkJetpackReaderChat',
 			uniqueName: 'JetpackReaderChat',
 		},

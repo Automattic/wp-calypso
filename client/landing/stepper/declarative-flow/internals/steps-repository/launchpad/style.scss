@@ -144,8 +144,7 @@
 
 // Launchpad - Sidebar heading text
 .newsletter,
-.build,
-.write {
+.build {
 	.step-container {
 		.step-container__content h1,
 		.step-container__content h1.launchpad__sidebar-h1 {
@@ -290,7 +289,9 @@
 // Launchpad - Processing Screens
 .processing {
 	.wpcom__loading-progress-bar {
+		/* stylelint-disable plugin-wpds/no-setting-wpds-custom-properties -- TODO: Migrate away from overriding design system tokens. */
 		--wpds-color-background-track-neutral: #fff;
+		/* stylelint-enable plugin-wpds/no-setting-wpds-custom-properties */
 	}
 
 	.step-container {
@@ -322,8 +323,7 @@
 	margin-bottom: 32px;
 }
 
-// Write and Build flow
-.write.launchpad,
+// Build flow
 .build.launchpad {
 	.launchpad__sidebar-header-flow-name {
 		display: none;

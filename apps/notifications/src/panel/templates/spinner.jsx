@@ -3,15 +3,9 @@
  */
 
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 
 export default class Spinner extends PureComponent {
-	static propTypes = {
-		className: PropTypes.string,
-		size: PropTypes.number,
-	};
-
 	static defaultProps = {
 		size: 20,
 	};

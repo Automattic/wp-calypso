@@ -1,4 +1,5 @@
 import { FEATURE_STYLE_CUSTOMIZATION, isFreePlanProduct } from '@automattic/calypso-products';
+import { browserLocation } from '@automattic/calypso-url';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { updateLaunchpadSettings, type Task } from '@automattic/launchpad';
 import { QueryClient } from '@tanstack/react-query';
@@ -107,7 +108,7 @@ const getNewsLetterPlanCreated: TaskAction = ( task, flow, context ) => {
 			if ( site?.ID ) {
 				setShowPlansModal( true );
 			} else {
-				window.location.assign(
+				browserLocation.assign(
 					`/earn/payments/${ siteSlug }?launchpad=add-product${ ADD_TIER_PLAN_HASH }`
 				);
 			}

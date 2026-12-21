@@ -8,6 +8,7 @@ import {
 } from '@automattic/calypso-products';
 import { useTranslate } from 'i18n-calypso';
 import { useSelector } from 'react-redux';
+import FreePlanTrialOfferSlot from 'calypso/blocks/free-plan-trial-offer';
 import UpsellNudge from 'calypso/blocks/upsell-nudge';
 import getPlansForFeature from 'calypso/state/selectors/get-plans-for-feature';
 import getFeaturesBySiteId from 'calypso/state/selectors/get-site-features';
@@ -17,7 +18,7 @@ import siteHasFeature from 'calypso/state/selectors/site-has-feature';
 import { getSitePlan, isJetpackSite } from 'calypso/state/sites/selectors';
 import { getSelectedSite } from 'calypso/state/ui/selectors';
 
-const UpgradeNudge = ( {
+const PluginsUpgradeNudge = ( {
 	siteSlug,
 	paidPlugins,
 	handleUpsellNudgeClick,
@@ -151,6 +152,21 @@ const UpgradeNudge = ( {
 			plan={ plan }
 			title={ title }
 			isOneClickCheckoutEnabled={ false }
+		/>
+	);
+};
+
+/**
+ * Free plan users in the trial experiment's treatment see the trial offer
+ * instead of the upgrade nudge.
+ */
+const UpgradeNudge = ( props ) => {
+	const selectedSite = useSelector( getSelectedSite );
+	return (
+		<FreePlanTrialOfferSlot
+			siteId={ selectedSite?.ID ?? null }
+			surface="plugins"
+			fallback={ <PluginsUpgradeNudge { ...props } /> }
 		/>
 	);
 };
