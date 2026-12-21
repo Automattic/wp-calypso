@@ -8,6 +8,7 @@ import {
 import { __, sprintf } from '@wordpress/i18n';
 import { info } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
+import { useRef, useState } from 'react';
 import { Card, CardBody } from '../card';
 import { TextBlur } from '../text-blur';
 import type { ReactNode } from 'react';
@@ -31,6 +32,9 @@ export default function ConsolidatedStatCard( {
 	popoverContent,
 	isLoading = false,
 }: ConsolidatedStatCardProps ) {
+	const [ isPopoverOpen, setIsPopoverOpen ] = useState( false );
+	const dropdownRef = useRef< HTMLDivElement >( null );
+
 	return (
 		<Card className="consolidated-stat-card">
 			<CardBody>
@@ -44,8 +48,22 @@ export default function ConsolidatedStatCard( {
 						<Text variant="muted">{ footerText }</Text>
 						{ popoverContent && (
 							<Dropdown
+								ref={ dropdownRef }
+								open={ isPopoverOpen }
+								onToggle={ setIsPopoverOpen }
 								focusOnMount
-								popoverProps={ { placement: 'bottom', offset: 12, shift: true, resize: false } }
+								popoverProps={ {
+									placement: 'bottom',
+									offset: 12,
+									shift: true,
+									resize: false,
+									onFocusOutside: () => {
+										// Dropdown stays open when focus moves to a dialog, such as the Help Center.
+										if ( ! dropdownRef.current?.contains( document.activeElement ) ) {
+											setIsPopoverOpen( false );
+										}
+									},
+								} }
 								renderToggle={ ( { isOpen, onToggle } ) => (
 									<Button
 										size="small"

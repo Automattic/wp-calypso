@@ -1,9 +1,6 @@
 import page from '@automattic/calypso-router';
 import { Button } from '@automattic/components';
-import {
-	__experimentalDropdownContentWrapper as DropdownContentWrapper,
-	Dropdown,
-} from '@wordpress/components';
+import { Dropdown } from '@wordpress/components';
 import { Icon } from '@wordpress/icons';
 import { useTranslate } from 'i18n-calypso';
 import { useContext } from 'react';
@@ -63,6 +60,7 @@ export default function ShoppingCart( {
 	return (
 		<Dropdown
 			className="shopping-cart"
+			contentClassName="shopping-cart__popover"
 			open={ showCart }
 			onClose={ closeCart }
 			expandOnMobile
@@ -78,15 +76,13 @@ export default function ShoppingCart( {
 				</Button>
 			) }
 			renderContent={ () => (
-				<DropdownContentWrapper paddingSize="none">
-					<ShoppingCartMenu
-						onClose={ closeCart }
-						items={ items }
-						onCheckout={ handleOnCheckout }
-						onRemoveItem={ onRemoveItem }
-						onSetItemQuantity={ onSetItemQuantity }
-					/>
-				</DropdownContentWrapper>
+				<ShoppingCartMenu
+					onClose={ closeCart }
+					items={ items }
+					onCheckout={ handleOnCheckout }
+					onRemoveItem={ onRemoveItem }
+					onSetItemQuantity={ onSetItemQuantity }
+				/>
 			) }
 		/>
 	);
