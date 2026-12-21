@@ -17,6 +17,7 @@ import {
 	ADD_ON_CUSTOM_DESIGN,
 	ADD_ON_UNLIMITED_THEMES,
 	ADD_ON_WOOCOMMERCE_BOOKINGS,
+	ADD_ON_WOOCOMMERCE_BOX_OFFICE,
 	ADD_ON_WOOCOMMERCE_SUBSCRIPTIONS,
 	WOO_BUNDLE_EXTENSIONS_FEATURE,
 } from './constants';
@@ -24,6 +25,7 @@ import customDesignIcon from './icons/custom-design';
 import spaceUpgradeIcon from './icons/space-upgrade';
 import unlimitedThemesIcon from './icons/unlimited-themes';
 import woocommerceBookingsIcon from './icons/woocommerce-bookings';
+import woocommerceBoxOfficeIcon from './icons/woocommerce-box-office';
 import woocommerceSubscriptionsIcon from './icons/woocommerce-subscriptions';
 import type { AddOnMeta, AddOnSlug, PluginAddOnMeta } from './types';
 
@@ -132,6 +134,16 @@ export const getPluginAddOnsList = (): PluginAddOnMeta[] => [
 		name: i18n.translate( 'WooCommerce Subscriptions' ),
 		description: i18n.translate(
 			'Sell products and services with recurring payments, billed weekly, monthly, or yearly.'
+		),
+	},
+	{
+		addOnSlug: ADD_ON_WOOCOMMERCE_BOX_OFFICE,
+		pluginSlug: 'woocommerce-box-office',
+		featureSlugs: [ WOO_BUNDLE_EXTENSIONS_FEATURE ],
+		icon: woocommerceBoxOfficeIcon,
+		name: i18n.translate( 'WooCommerce Box Office' ),
+		description: i18n.translate(
+			'Sell tickets for events, classes, and performances directly from your store.'
 		),
 	},
 ];
