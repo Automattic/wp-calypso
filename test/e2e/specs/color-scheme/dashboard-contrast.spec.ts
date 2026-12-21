@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
-import AxeBuilder from '@axe-core/playwright';
 import { forceColorSchemePreference, type ColorScheme } from '../../lib/color-scheme';
+import { findContrastFailures } from '../../lib/contrast';
 import { expect, tags, test } from '../../lib/pw-base';
 
 type ScanPlan = {
@@ -58,13 +58,10 @@ for ( const scheme of COLOR_SCHEMES ) {
 						timeout: 30_000,
 					} );
 
-					const { violations } = await new AxeBuilder( { page } )
-						.include( 'main' )
-						.withRules( [ 'color-contrast' ] )
-						.analyze();
-					const failures = violations
-						.flatMap( ( violation ) => violation.nodes )
-						.map( ( node ) => `${ node.target.join( ' ' ) }: ${ node.any[ 0 ]?.message }` );
+					const failures = ( await page.evaluate( findContrastFailures, 'main' ) ).map(
+						( failure ) =>
+							`${ failure.element } "${ failure.text }": ${ failure.ratio }:1 (${ failure.foreground } on ${ failure.background }), needs ${ failure.required }:1`
+					);
 
 					expect.soft( failures, `${ route } in ${ scheme } mode` ).toEqual( [] );
 				} );
