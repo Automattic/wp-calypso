@@ -11,7 +11,6 @@ export default defineConfig( {
 	sourcemap: true,
 	dts: {
 		generator: 'tsgo',
-		// `typescript` is TypeScript 6, which has no declaration emit API for this generator.
 		tsgo: { moduleUrl: import.meta.resolve( '@typescript/native' ) },
 	},
 	css: {
