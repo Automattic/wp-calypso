@@ -10,17 +10,17 @@
  *
  * So once the turn has ended, the screen reloads. It doesn't when the user has
  * typed or changed something since it loaded, which a reload would discard:
- * then a notice says the screen is out of date and offers the reload.
+ * then the chat offers the reload with the card that lists the changes
+ * (`components/stale-screen-reload`), where the user is looking, rather than in
+ * a notice on a screen they aren't.
  */
-import { __ } from '@wordpress/i18n';
 import {
 	AGENT_TURN_ENDED_EVENT,
 	AGENT_TURN_STARTED_EVENT,
 	SITE_CHANGED_EVENT,
+	type SiteChangedDetail,
 } from './agent-activity-events';
 import { isEditorPage } from './is-editor-page';
-
-const NOTICE_ID = 'agents-manager-stale-screen-notice';
 
 // Long enough to read the end of the reply before the screen goes, and for a
 // turn that continues on its own to start again first.
@@ -29,73 +29,65 @@ const RELOAD_DELAY_MS = 1500;
 /** The screen's own content: the chat and the admin bar sit outside it. */
 const SCREEN_SELECTOR = '#wpbody-content';
 
-function showNotice( reload: () => void ): void {
-	if ( document.getElementById( NOTICE_ID ) ) {
-		return;
-	}
+/** A reload the user has to choose, as it would cost them something. */
+export interface PendingReload {
+	/** The card to offer it with: the latest one that listed a change. */
+	surfaceId: string;
+	/** Whether the screen has edits the reload would discard, or the user only typed in the chat. */
+	hasUnsavedEdits: boolean;
+	reload: () => void;
+}
 
-	const screen = document.querySelector( SCREEN_SELECTOR );
+let pendingReload: PendingReload | null = null;
+const subscribers = new Set< () => void >();
 
-	if ( ! screen ) {
-		return;
-	}
+function setPendingReload( next: PendingReload | null ): void {
+	pendingReload = next;
+	subscribers.forEach( ( notify ) => notify() );
+}
 
-	const notice = document.createElement( 'div' );
-	notice.id = NOTICE_ID;
-	notice.className = 'notice notice-info';
+/** The reload waiting on the user, if any. The same object until it changes, for `useSyncExternalStore`. */
+export function getPendingReload(): PendingReload | null {
+	return pendingReload;
+}
 
-	const paragraph = document.createElement( 'p' );
-	paragraph.textContent =
-		__(
-			'The assistant changed your site, so this screen may be out of date. Reloading discards anything you haven’t saved here.',
-			__i18n_text_domain__
-		) + ' ';
+/**
+ * Hear about the pending reload changing.
+ * @param notify Called on each change.
+ * @returns Stops the calls.
+ */
+export function subscribeToPendingReload( notify: () => void ): () => void {
+	subscribers.add( notify );
 
-	const button = document.createElement( 'button' );
-	button.type = 'button';
-	button.className = 'button button-small';
-	button.textContent = __( 'Reload', __i18n_text_domain__ );
-	button.addEventListener( 'click', reload );
-
-	paragraph.append( button );
-	notice.append( paragraph );
-
-	// Where core's `common.js` moves a screen's notices: under its heading.
-	const headerEnd = screen.querySelector( '.wp-header-end' );
-	const heading = screen.querySelector( '.wrap h1, .wrap h2' );
-
-	if ( headerEnd ) {
-		headerEnd.after( notice );
-	} else if ( heading ) {
-		heading.after( notice );
-	} else {
-		screen.prepend( notice );
-	}
+	return () => {
+		subscribers.delete( notify );
+	};
 }
 
 /**
  * Start keeping this wp-admin screen up to date with the agent's saved changes.
  * @param reload How to reload the screen, replaceable in tests.
- * @returns Stops it, removing its listeners and its notice.
+ * @returns Stops it, removing its listeners and any reload it was offering.
  */
 export function installWpAdminStaleScreen(
 	reload: () => void = () => window.location.reload()
 ): () => void {
-	let isStale = false;
+	let staleSurfaceId: string | undefined;
 	let isTurnActive = false;
-	let hasUnsavedInput = false;
+	let hasUnsavedEdits = false;
+	let hasTypedSinceStale = false;
 	let timer: ReturnType< typeof setTimeout > | undefined;
 
 	const settle = () => {
 		timer = undefined;
 
 		// The editors show the agent's changes themselves, and hold unsaved work a reload would lose.
-		if ( ! isStale || isTurnActive || isEditorPage() ) {
+		if ( ! staleSurfaceId || isTurnActive || isEditorPage() ) {
 			return;
 		}
 
-		if ( hasUnsavedInput ) {
-			showNotice( reload );
+		if ( hasUnsavedEdits || hasTypedSinceStale ) {
+			setPendingReload( { surfaceId: staleSurfaceId, hasUnsavedEdits, reload } );
 			return;
 		}
 
@@ -107,8 +99,8 @@ export function installWpAdminStaleScreen(
 		timer = setTimeout( settle, RELOAD_DELAY_MS );
 	};
 
-	const onSiteChanged = () => {
-		isStale = true;
+	const onSiteChanged = ( event: Event ) => {
+		staleSurfaceId = ( event as CustomEvent< SiteChangedDetail > ).detail.surfaceId;
 		schedule();
 	};
 
@@ -120,7 +112,7 @@ export function installWpAdminStaleScreen(
 	const onTurnEnded = () => {
 		isTurnActive = false;
 
-		if ( isStale ) {
+		if ( staleSurfaceId ) {
 			schedule();
 		}
 	};
@@ -128,11 +120,10 @@ export function installWpAdminStaleScreen(
 	// Typing in the screen's fields is unsaved work. Typing anywhere once the screen is stale,
 	// the chat's own input included, means the user has moved on: reloading would interrupt them.
 	const onInput = ( event: Event ) => {
-		const isInScreen =
-			event.target instanceof Element && Boolean( event.target.closest( SCREEN_SELECTOR ) );
-
-		if ( isInScreen || isStale ) {
-			hasUnsavedInput = true;
+		if ( event.target instanceof Element && event.target.closest( SCREEN_SELECTOR ) ) {
+			hasUnsavedEdits = true;
+		} else if ( staleSurfaceId ) {
+			hasTypedSinceStale = true;
 		}
 	};
 
@@ -149,6 +140,6 @@ export function installWpAdminStaleScreen(
 		window.removeEventListener( AGENT_TURN_ENDED_EVENT, onTurnEnded );
 		document.removeEventListener( 'input', onInput, true );
 		document.removeEventListener( 'change', onInput, true );
-		document.getElementById( NOTICE_ID )?.remove();
+		setPendingReload( null );
 	};
 }

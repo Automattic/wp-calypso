@@ -1,5 +1,7 @@
 import { Button } from '@wordpress/components';
+import { Fragment } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { StaleScreenReload } from '../../components/stale-screen-reload';
 import type { InteractiveUiPresentation } from '../use-interactive-ui';
 import './style.scss';
 
@@ -73,15 +75,17 @@ export function InteractiveUiSurfaces( { messageId, presentation }: Props ) {
 				const isStale = staleSurfaceIds.has( surfaceId );
 
 				return surface ? (
-					<InteractiveUiSurface
-						key={ surfaceId }
-						surface={ surface }
-						disabled={ isBusy || isStale }
-						className="agents-manager-interactive-ui-surfaces__renderer"
-						revision={ revision }
-						fallback={ failureNotice }
-						hostProps={ isStale ? STALE_HOST_PROPS : CURRENT_HOST_PROPS }
-					/>
+					<Fragment key={ surfaceId }>
+						<InteractiveUiSurface
+							surface={ surface }
+							disabled={ isBusy || isStale }
+							className="agents-manager-interactive-ui-surfaces__renderer"
+							revision={ revision }
+							fallback={ failureNotice }
+							hostProps={ isStale ? STALE_HOST_PROPS : CURRENT_HOST_PROPS }
+						/>
+						<StaleScreenReload surfaceId={ surfaceId } />
+					</Fragment>
 				) : null;
 			} ) }
 			{ rejectedMessageIds.has( messageId ) && failureNotice }

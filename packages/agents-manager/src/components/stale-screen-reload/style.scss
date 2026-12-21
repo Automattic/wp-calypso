@@ -1,0 +1,18 @@
+// Reads as the card's footnote: tucked under it, muted, with the action at the end of the line.
+.agents-manager-stale-screen-reload {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var( --spacing-3 );
+	margin-top: calc( var( --spacing-2 ) * -1 );
+}
+
+// `.agenttic` outranks Agenttic's message text styles.
+.agenttic .agents-manager-stale-screen-reload__text {
+	margin: 0;
+	color: var( --color-muted-foreground );
+}
+
+.agents-manager-stale-screen-reload .components-button {
+	flex-shrink: 0;
+}

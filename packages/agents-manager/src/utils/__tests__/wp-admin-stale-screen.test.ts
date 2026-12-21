@@ -4,12 +4,12 @@ import {
 	AGENT_TURN_STARTED_EVENT,
 	SITE_CHANGED_EVENT,
 } from '../agent-activity-events';
-import { installWpAdminStaleScreen } from '../wp-admin-stale-screen';
+import { getPendingReload, installWpAdminStaleScreen } from '../wp-admin-stale-screen';
 
 const SETTLED_MS = 1500;
 
 function send( eventName: string ): void {
-	window.dispatchEvent( new CustomEvent( eventName ) );
+	window.dispatchEvent( new CustomEvent( eventName, { detail: { surfaceId: 'site-changes-1' } } ) );
 }
 
 function type( selector: string ): void {
@@ -75,10 +75,10 @@ describe( 'installWpAdminStaleScreen', () => {
 		vi.advanceTimersByTime( SETTLED_MS );
 
 		expect( reload ).not.toHaveBeenCalled();
-		expect( document.querySelector( '.notice' ) ).toBeNull();
+		expect( getPendingReload() ).toBeNull();
 	} );
 
-	it( 'offers the reload instead when the screen has unsaved edits', () => {
+	it( 'leaves the reload to the user, with the card, when the screen has unsaved edits', () => {
 		const reload = setUp();
 
 		type( '#blogname' );
@@ -86,15 +86,14 @@ describe( 'installWpAdminStaleScreen', () => {
 		vi.advanceTimersByTime( SETTLED_MS );
 
 		expect( reload ).not.toHaveBeenCalled();
-		expect( document.querySelector( '.wp-header-end + .notice' )?.textContent ).toContain(
-			'out of date'
-		);
-
-		document.querySelector< HTMLButtonElement >( '.notice button' )!.click();
-		expect( reload ).toHaveBeenCalledTimes( 1 );
+		expect( getPendingReload() ).toEqual( {
+			surfaceId: 'site-changes-1',
+			hasUnsavedEdits: true,
+			reload,
+		} );
 	} );
 
-	it( 'offers the reload instead when the user is already typing their next message', () => {
+	it( 'leaves the reload to the user when they are already typing their next message', () => {
 		const reload = setUp();
 
 		send( SITE_CHANGED_EVENT );
@@ -102,7 +101,19 @@ describe( 'installWpAdminStaleScreen', () => {
 		vi.advanceTimersByTime( SETTLED_MS );
 
 		expect( reload ).not.toHaveBeenCalled();
-		expect( document.querySelector( '.notice' ) ).not.toBeNull();
+		expect( getPendingReload() ).toEqual(
+			expect.objectContaining( { surfaceId: 'site-changes-1', hasUnsavedEdits: false } )
+		);
+	} );
+
+	it( 'puts nothing on the screen itself', () => {
+		setUp();
+
+		type( '#blogname' );
+		send( SITE_CHANGED_EVENT );
+		vi.advanceTimersByTime( SETTLED_MS );
+
+		expect( document.querySelector( '#wpbody-content .notice' ) ).toBeNull();
 	} );
 
 	it( 'reloads when the user only typed in the chat before the change', () => {
@@ -123,6 +134,6 @@ describe( 'installWpAdminStaleScreen', () => {
 		vi.advanceTimersByTime( SETTLED_MS );
 
 		expect( reload ).not.toHaveBeenCalled();
-		expect( document.querySelector( '.notice' ) ).toBeNull();
+		expect( getPendingReload() ).toBeNull();
 	} );
 } );
