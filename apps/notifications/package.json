@@ -46,7 +46,6 @@
 		"clsx": "^2.1.1",
 		"debug": "^4.4.3",
 		"i18n-calypso": "workspace:^",
-		"prop-types": "^15.8.1",
 		"react": "^18.3.1",
 		"react-dom": "^18.3.1",
 		"react-redux": "^9.3.1",
@@ -68,7 +67,7 @@
 		"html-webpack-plugin": "^5.6.8",
 		"postcss": "^8.5.35",
 		"postcss-custom-properties": "^12.1.11",
-		"vite": "^8.3.8",
+		"vite": "^8.4.4",
 		"vitest": "^5.1.2",
 		"webpack": "^5.113.0"
 	}

@@ -32,13 +32,3 @@ module.exports = {
 	plugins: [ 'my-custom-babel-plugin' ],
 };
 ```
-
-The `default` preset has a `modules` option that specifies whether we want to transpile ESM `import` and `export` statements: `false` (the default) keeps them intact and results in ES modules as output, and `'commonjs'` (or `'cjs'`) transpiles the module to the CommonJS format. Other values throw an error.
-
-```js
-module.exports = {
-	presets: [ [ '@automattic/calypso-babel-config/presets/default', { modules: 'commonjs' } ] ],
-};
-```
-
-Another way to set the `modules` option is to set the `MODULES` environment variable to `'esm'` (maps to `false`), `'commonjs'` or `'cjs'`. That's convenient for running Babel from command line, where specifying options for presets (`--presets=...`) is not supported.

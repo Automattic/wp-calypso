@@ -1,5 +1,4 @@
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component, Fragment } from 'react';
 import { Interval, EVERY_MINUTE } from 'calypso/lib/interval';
 import { CommentEditorContext } from './comment-editor-context';
@@ -9,17 +8,6 @@ import PostCommentsList from './post-comment-list';
 import { usePostCommentsData } from './use-post-comments-data';
 
 class PostComments extends Component {
-	static propTypes = {
-		deferNewComments: PropTypes.bool,
-		shouldHighlightNew: PropTypes.bool,
-		spellOutLabels: PropTypes.bool,
-		useBlockEditor: PropTypes.bool,
-		post: PropTypes.shape( {
-			ID: PropTypes.number.isRequired,
-			site_ID: PropTypes.number.isRequired,
-		} ).isRequired,
-	};
-
 	static defaultProps = {
 		deferNewComments: false,
 		shouldHighlightNew: false,

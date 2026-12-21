@@ -1,6 +1,5 @@
 import { Gridicon } from '@automattic/components';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 
 import './style.scss';
 
@@ -75,16 +74,5 @@ const ThankYouCard = ( {
 	);
 };
 /* eslint-enable wpcalypso/jsx-gridicon-size */
-
-ThankYouCard.propTypes = {
-	buttonText: PropTypes.string,
-	buttonUrl: PropTypes.string,
-	description: PropTypes.string | PropTypes.node,
-	descriptionWithHTML: PropTypes.object,
-	heading: PropTypes.string,
-	name: PropTypes.string | PropTypes.node,
-	icon: PropTypes.node,
-	action: PropTypes.node,
-};
 
 export default ThankYouCard;

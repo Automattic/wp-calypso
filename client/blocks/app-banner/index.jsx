@@ -3,7 +3,6 @@ import { compose } from '@wordpress/compose';
 import { getQueryArg } from '@wordpress/url';
 import clsx from 'clsx';
 import { localize, withRtl } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import AnimatedIcon from 'calypso/components/animated-icon';
@@ -40,17 +39,6 @@ const ANDROID_REGEX = /Android (\d+(\.\d+)?(\.\d+)?)/i;
 const noop = () => {};
 
 export class AppBanner extends Component {
-	static propTypes = {
-		saveDismissTime: PropTypes.func,
-		translate: PropTypes.func,
-		recordAppBannerOpen: PropTypes.func,
-		userAgent: PropTypes.string,
-		// connected
-		currentSection: PropTypes.string,
-		dismissedUntil: PropTypes.object,
-		isVisible: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		saveDismissTime: noop,
 		recordAppBannerOpen: noop,

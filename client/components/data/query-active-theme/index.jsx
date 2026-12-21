@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { useEffect } from 'react';
 import { useDispatch } from 'react-redux';
 import { requestActiveTheme } from 'calypso/state/themes/actions';
@@ -19,9 +18,5 @@ function QueryActiveTheme( { siteId } ) {
 
 	return null;
 }
-
-QueryActiveTheme.propTypes = {
-	siteId: PropTypes.number.isRequired,
-};
 
 export default QueryActiveTheme;

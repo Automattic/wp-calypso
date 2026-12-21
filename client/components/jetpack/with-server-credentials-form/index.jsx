@@ -2,7 +2,6 @@
  * External dependendies
  */
 import { translate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import QuerySiteCredentials from 'calypso/components/data/query-site-credentials';
@@ -38,15 +37,6 @@ function mergeFormWithCredentials( form, credentials, siteSlug ) {
 
 function withServerCredentialsForm( WrappedComponent ) {
 	const ServerCredentialsFormClass = class ServerCredentialsForm extends Component {
-		static propTypes = {
-			role: PropTypes.string.isRequired,
-			siteId: PropTypes.number,
-			siteUrl: PropTypes.string,
-			requirePath: PropTypes.bool,
-			formIsSubmitting: PropTypes.bool,
-			formSubmissionStatus: PropTypes.string,
-		};
-
 		static defaultProps = {
 			requirePath: false,
 		};

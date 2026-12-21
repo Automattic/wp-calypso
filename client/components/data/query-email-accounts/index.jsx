@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { useEffect } from 'react';
 import { useDispatch } from 'react-redux';
 import { getEmailAccounts } from 'calypso/state/email-accounts/actions';
@@ -19,7 +18,3 @@ export default function QueryEmailAccounts( { siteId } ) {
 
 	return null;
 }
-
-QueryEmailAccounts.propTypes = {
-	siteId: PropTypes.number.isRequired,
-};

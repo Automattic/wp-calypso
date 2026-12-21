@@ -1,5 +1,4 @@
 import { memoize, pick, shuffle } from '@automattic/js-utils';
-import PropTypes from 'prop-types';
 import { useEffect, useState } from 'react';
 import FormFieldset from 'calypso/components/forms/form-fieldset';
 import FormLegend from 'calypso/components/forms/form-legend';
@@ -56,26 +55,6 @@ const MultipleChoiceQuestion = ( {
 			</div>
 		</FormFieldset>
 	);
-};
-
-MultipleChoiceQuestion.propTypes = {
-	answers: PropTypes.arrayOf(
-		PropTypes.shape( {
-			id: PropTypes.string.isRequired,
-			answerText: PropTypes.string.isRequired,
-			doNotShuffle: PropTypes.bool,
-			textInput: PropTypes.bool,
-			textInputPrompt: PropTypes.string,
-			children: PropTypes.object,
-		} )
-	).isRequired,
-	disabled: PropTypes.bool,
-	name: PropTypes.string.isRequired,
-	onAnswerChange: PropTypes.func.isRequired,
-	question: PropTypes.string.isRequired,
-	selectedAnswerId: PropTypes.string,
-	selectedAnswerText: PropTypes.string,
-	shouldShuffleAnswers: PropTypes.bool,
 };
 
 export default MultipleChoiceQuestion;

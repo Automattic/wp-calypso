@@ -1,17 +1,10 @@
 import { addLocaleToPathLocaleInFront } from '@automattic/i18n-utils';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { recordAction, recordGaEvent, recordTrackForPost } from 'calypso/reader/stats';
 
 const noop = () => {};
 
 class TagLink extends Component {
-	static propTypes = {
-		tag: PropTypes.object.isRequired,
-		post: PropTypes.object,
-		onClick: PropTypes.func,
-	};
-
 	static defaultProps = {
 		tag: '',
 		onClick: noop,

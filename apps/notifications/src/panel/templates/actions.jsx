@@ -1,7 +1,6 @@
 /* eslint-disable wpcalypso/jsx-classname-namespace */
 
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
 import { getActions, getReferenceId } from '../helpers/notes';
 import getIsNoteApproved from '../state/selectors/get-is-note-approved';
@@ -67,14 +66,6 @@ const ActionsPane = ( { global, isApproved, isLiked, note, translate } ) => {
 			) }
 		</div>
 	);
-};
-
-ActionsPane.propTypes = {
-	global: PropTypes.object.isRequired,
-	isApproved: PropTypes.bool.isRequired,
-	isLiked: PropTypes.bool.isRequired,
-	note: PropTypes.object.isRequired,
-	translate: PropTypes.func.isRequired,
 };
 
 const mapStateToProps = ( state, { note } ) => ( {

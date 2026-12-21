@@ -1,5 +1,4 @@
 import { __ } from '@wordpress/i18n';
-import PropTypes from 'prop-types';
 import { useRef } from 'react';
 import { connect } from 'react-redux';
 import { getReferenceId } from '../../panel/helpers/notes';
@@ -82,12 +81,6 @@ const ApproveButton = ( { approveNote, isApproved, isMinimal, note, setApproveSt
 			title={ isApproved ? __( 'Unapprove comment' ) : __( 'Approve comment' ) }
 		/>
 	);
-};
-
-ApproveButton.propTypes = {
-	isApproved: PropTypes.bool.isRequired,
-	isMinimal: PropTypes.bool,
-	note: PropTypes.object.isRequired,
 };
 
 export default connect( null, {

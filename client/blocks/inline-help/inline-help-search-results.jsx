@@ -10,7 +10,6 @@ import { debounce } from '@wordpress/compose';
 import { useDispatch as useDataStoreDispatch } from '@wordpress/data';
 import { Icon, page as pageIcon, arrowRight } from '@wordpress/icons';
 import { getLocaleSlug, useTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Fragment, useEffect, useMemo } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { hasCancelablePurchases } from 'calypso/dashboard/utils/purchase';
@@ -251,11 +250,5 @@ function HelpSearchResults( {
 
 	return renderSearchResults();
 }
-
-HelpSearchResults.propTypes = {
-	searchQuery: PropTypes.string,
-	onSelect: PropTypes.func.isRequired,
-	onAdminSectionSelect: PropTypes.func,
-};
 
 export default HelpSearchResults;

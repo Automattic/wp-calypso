@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { compose } from 'redux';
@@ -9,27 +8,6 @@ import ReaderSubscriptionListItem from '.';
 const noop = () => {};
 
 class ConnectedSubscriptionListItem extends Component {
-	static propTypes = {
-		feed: PropTypes.object,
-		site: PropTypes.object,
-		feedId: PropTypes.number,
-		siteId: PropTypes.number,
-		onShouldMeasure: PropTypes.func,
-		onComponentMountWithNewRailcar: PropTypes.func,
-		showNotificationSettings: PropTypes.bool,
-		showLastUpdatedDate: PropTypes.bool,
-		showFollowedOnDate: PropTypes.bool,
-		isEmailBlocked: PropTypes.bool,
-		isFollowing: PropTypes.bool,
-		followSource: PropTypes.string,
-		followApiSource: PropTypes.string,
-		railcar: PropTypes.object,
-		disableSuggestedFollows: PropTypes.bool,
-		onItemClick: PropTypes.func,
-		isSelected: PropTypes.bool,
-		url: PropTypes.string,
-	};
-
 	static defaultProps = {
 		onShouldMeasure: noop,
 		onComponentMountWithNewRailcar: noop,

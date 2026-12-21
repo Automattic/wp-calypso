@@ -1,5 +1,4 @@
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Input } from 'calypso/my-sites/domains/components/form';
 
 const noop = () => {};
@@ -27,13 +26,6 @@ const UkAddressFieldset = ( props ) => {
 			) }
 		</div>
 	);
-};
-
-UkAddressFieldset.propTypes = {
-	getFieldProps: PropTypes.func,
-	translate: PropTypes.func,
-	contactDetailsErrors: PropTypes.object,
-	arePostalCodesSupported: PropTypes.bool,
 };
 
 export default localize( UkAddressFieldset );

@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { useEffect } from 'react';
 import { useDispatch } from 'react-redux';
 import { fetchSitePlans } from 'calypso/state/sites/plans/actions';
@@ -19,7 +18,3 @@ export default function QuerySitePlans( { siteId } ) {
 
 	return null;
 }
-
-QuerySitePlans.propTypes = {
-	siteId: PropTypes.oneOfType( [ PropTypes.number, PropTypes.string ] ),
-};

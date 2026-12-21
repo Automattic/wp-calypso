@@ -57,9 +57,9 @@
 		"watch": "tsc --build ./tsconfig.json --watch"
 	},
 	"dependencies": {
-		"@a2ui/markdown-it": "0.2.5",
-		"@a2ui/react": "0.17.0",
-		"@a2ui/web_core": "0.17.0",
+		"@a2ui/markdown-it": "0.2.6",
+		"@a2ui/react": "0.17.1",
+		"@a2ui/web_core": "0.18.0",
 		"@automattic/charts": "^4.15.2",
 		"@automattic/number-formatters": "^1.4.2",
 		"@wordpress/base-styles": "catalog:",
@@ -76,13 +76,13 @@
 		"@testing-library/dom": "^10.4.2",
 		"@testing-library/jest-dom": "^8.0.0",
 		"@testing-library/react": "^16.3.3",
-		"@types/react": "^18.3.32",
+		"@types/react": "^18.3.33",
 		"@typescript/native": "npm:typescript@^7.1.2",
 		"react": "^18.3.1 || ^19.0.0",
 		"react-dom": "^18.3.1 || ^19.0.0",
 		"resize-observer-polyfill": "^1.5.1",
 		"typescript": "npm:@typescript/typescript6@^6.0.2",
-		"vite": "^8.3.8",
+		"vite": "^8.4.4",
 		"vitest": "^5.1.2"
 	},
 	"peerDependencies": {

@@ -69,15 +69,15 @@
 		"qs": "^6.17.2"
 	},
 	"peerDependencies": {
-		"@wordpress/i18n": "^7.3.0",
+		"@wordpress/i18n": "^7.4.1",
 		"react": "^18.3.1 || ^19.0.0"
 	},
 	"devDependencies": {
 		"@automattic/calypso-eslint-config": "workspace:^",
 		"@automattic/calypso-storybook": "workspace:^",
 		"@automattic/calypso-typescript-config": "workspace:^",
-		"@storybook/addon-a11y": "^11.0.4",
-		"@storybook/react": "^11.0.4",
+		"@storybook/addon-a11y": "^11.0.7",
+		"@storybook/react": "^11.0.7",
 		"@testing-library/dom": "^10.4.2",
 		"@testing-library/jest-dom": "^8.0.0",
 		"@testing-library/react": "^16.3.3",
@@ -89,9 +89,9 @@
 		"react": "^18.3.1",
 		"react-dom": "^18.3.1",
 		"resize-observer-polyfill": "^1.5.1",
-		"storybook": "^11.0.4",
+		"storybook": "^11.0.7",
 		"typescript": "npm:@typescript/typescript6@^6.0.2",
-		"vite": "^8.3.8",
+		"vite": "^8.4.4",
 		"vitest": "^5.1.2"
 	}
 }
