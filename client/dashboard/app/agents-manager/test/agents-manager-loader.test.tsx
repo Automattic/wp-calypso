@@ -4,12 +4,12 @@
 import {
 	omnibarAgentsManagerEnabledQuery,
 	omnibarSiteIdQuery,
-	queryClient,
 	siteByIdQuery,
 } from '@automattic/api-queries';
 import { screen, waitFor } from '@testing-library/react';
+import nock from 'nock';
 import { vi } from 'vitest';
-import { render } from '../../../test-utils';
+import { render, queryClient } from '../../../test-utils';
 import AgentsManagerLoader from '../agents-manager-loader';
 import useShouldLoadAgentsManager from '../use-should-load-agents-manager';
 import type { Site } from '@automattic/api-core';
@@ -30,9 +30,12 @@ const site = {
 
 describe( '<AgentsManagerLoader />', () => {
 	beforeEach( () => {
-		queryClient.clear();
 		queryClient.setQueryData( omnibarSiteIdQuery().queryKey, siteId );
 		queryClient.setQueryData( siteByIdQuery( siteId ).queryKey, site );
+		nock( 'https://public-api.wordpress.com' )
+			.get( `/rest/v1.1/sites/${ siteId }` )
+			.query( true )
+			.reply( 200, site );
 	} );
 	afterEach( () => vi.restoreAllMocks() );
 

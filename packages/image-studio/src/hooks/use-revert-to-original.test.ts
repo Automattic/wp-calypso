@@ -25,6 +25,7 @@ const mockUpdateImageStudioCanvas = vi.fn();
 const mockResetCanvasHistory = vi.fn();
 const mockSetCanvasMetadata = vi.fn();
 const mockAddNotice = vi.fn();
+const mockSetImageStudioAiProcessing = vi.fn();
 const mockDeleteDraftsExcept = vi.fn();
 const mockResolveSelect = vi.fn();
 
@@ -42,6 +43,7 @@ vi.mock( '@wordpress/data', () => ( {
 		resetCanvasHistory: mockResetCanvasHistory,
 		setCanvasMetadata: mockSetCanvasMetadata,
 		addNotice: mockAddNotice,
+		setImageStudioAiProcessing: mockSetImageStudioAiProcessing,
 	} ) ),
 	resolveSelect: vi.fn( () => ( {
 		getEntityRecord: mockResolveSelect,
@@ -205,6 +207,30 @@ describe( 'useRevertToOriginal', () => {
 				);
 				expect( mockResetCanvasHistory ).toHaveBeenCalled();
 				expect( mockAddNotice ).toHaveBeenCalledWith( 'Reverted to original', 'success' );
+			} );
+		} );
+
+		it( 'marks the store as processing while drafts are deleted, so rotate and flip stay blocked', async () => {
+			mockResolveSelect.mockResolvedValue( originalAttachment );
+			let processingDuringDelete: unknown;
+			mockDeleteDraftsExcept.mockImplementation( async () => {
+				processingDuringDelete = mockSetImageStudioAiProcessing.mock.lastCall?.[ 0 ];
+			} );
+
+			const { result } = renderHook( () =>
+				useRevertToOriginal( {
+					deleteDraftsExcept: mockDeleteDraftsExcept,
+				} )
+			);
+
+			await act( async () => {
+				await result.current.handleRevertToOriginal();
+			} );
+
+			expect( processingDuringDelete ).toEqual( { source: 'revert', value: true } );
+			expect( mockSetImageStudioAiProcessing ).toHaveBeenLastCalledWith( {
+				source: 'revert',
+				value: false,
 			} );
 		} );
 

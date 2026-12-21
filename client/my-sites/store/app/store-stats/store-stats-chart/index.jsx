@@ -1,7 +1,6 @@
 import page from '@automattic/calypso-router';
 import { Icon, currencyDollar } from '@wordpress/icons';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import ElementChart from 'calypso/components/chart';
 import Legend from 'calypso/components/chart/legend';
@@ -12,18 +11,6 @@ import { UNITS } from '../constants';
 import { getWidgetPath, formatValue } from '../utils';
 
 class StoreStatsChart extends Component {
-	static propTypes = {
-		className: PropTypes.string,
-		basePath: PropTypes.string.isRequired,
-		data: PropTypes.array.isRequired,
-		renderTabs: PropTypes.func.isRequired,
-		selectedDate: PropTypes.string.isRequired,
-		slug: PropTypes.string,
-		tabs: PropTypes.array.isRequired,
-		unit: PropTypes.string.isRequired,
-		urlQueryParam: PropTypes.object,
-	};
-
 	static defaultProps = {
 		urlQueryParam: {},
 	};

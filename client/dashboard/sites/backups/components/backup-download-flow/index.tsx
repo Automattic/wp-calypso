@@ -1,13 +1,12 @@
-import { siteSettingsQuery } from '@automattic/api-queries';
-import { useSuspenseQuery } from '@tanstack/react-query';
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { Card, CardBody } from '../../../../components/card';
 import { useFormattedTime } from '../../../../components/formatted-time';
+import { useSiteTimezoneWithJetpackFallback } from '../../../hooks/use-site-timezone';
 import SiteBackupDownloadError from './error';
 import SiteBackupDownloadForm from './form';
 import SiteBackupDownloadProgress from './progress';
@@ -25,9 +24,7 @@ export function BackupDownloadFlow( {
 	rewindId: string;
 	initialDownloadId?: number;
 } ) {
-	const { data: siteSettings } = useSuspenseQuery( siteSettingsQuery( site.ID ) );
-	const gmtOffset = siteSettings.gmt_offset;
-	const timezoneString = siteSettings.timezone_string;
+	const { gmtOffset, timezoneString } = useSiteTimezoneWithJetpackFallback( site );
 
 	const initialStep: DownloadStep = initialDownloadId ? 'progress' : 'form';
 
@@ -72,6 +69,7 @@ export function BackupDownloadFlow( {
 		{
 			dateStyle: 'medium',
 			timeStyle: 'short',
+			timeZoneName: 'longOffset',
 		},
 		timezoneString,
 		gmtOffset
@@ -117,7 +115,9 @@ export function BackupDownloadFlow( {
 	return (
 		<Card>
 			<CardBody>
-				<VStack spacing={ 4 }>{ renderStep() }</VStack>
+				<Stack direction="column" gap="lg">
+					{ renderStep() }
+				</Stack>
 			</CardBody>
 		</Card>
 	);

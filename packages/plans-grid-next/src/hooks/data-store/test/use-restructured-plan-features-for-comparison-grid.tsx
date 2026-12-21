@@ -1,6 +1,10 @@
 /**
  * @vitest-environment jsdom
  */
+import {
+	FEATURE_GUIDED_WEBSITE_BUILDER,
+	FEATURE_GUIDED_WEBSITE_BUILDER_LIMITED,
+} from '@automattic/calypso-products';
 import { renderHook } from '@testing-library/react';
 import { vi } from 'vitest';
 import useRestructuredPlanFeaturesForComparisonGrid from '../use-restructured-plan-features-for-comparison-grid';
@@ -53,12 +57,13 @@ const ALL_FEATURES = {
 
 const GRID_PLANS = [ { planSlug: PREMIUM } ] as Omit< GridPlan, 'features' >[];
 
-function comparisonFor( intent?: PlansIntent ) {
+function comparisonFor( intent?: PlansIntent, showAiCredits?: boolean ) {
 	const { result } = renderHook( () =>
 		useRestructuredPlanFeaturesForComparisonGrid( {
 			gridPlans: GRID_PLANS,
 			allFeaturesList: ALL_FEATURES,
 			intent,
+			showAiCredits,
 		} )
 	);
 
@@ -80,5 +85,16 @@ describe( 'useRestructuredPlanFeaturesForComparisonGrid', () => {
 
 		expect( wpcomFeatures.map( ( f ) => f.getSlug() ) ).toEqual( [ 'control-feature' ] );
 		expect( comparisonGridFeatureLabels ).toEqual( { support: 'control copy' } );
+	} );
+
+	it( 'labels the guided website builder rows with the plan’s AI credits when asked to', () => {
+		const { comparisonGridFeatureLabels } = comparisonFor( undefined, true );
+
+		// The i18n mock returns the source string, so the count is not filled in here.
+		expect( comparisonGridFeatureLabels ).toEqual( {
+			support: 'experiment copy',
+			[ FEATURE_GUIDED_WEBSITE_BUILDER ]: '%(credits)s monthly AI credits',
+			[ FEATURE_GUIDED_WEBSITE_BUILDER_LIMITED ]: '%(credits)s monthly AI credits',
+		} );
 	} );
 } );

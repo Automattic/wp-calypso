@@ -1,5 +1,5 @@
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
+import { Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { ActionList } from '../action-list';
@@ -11,9 +11,15 @@ import './style.scss';
 
 function EmptyState( { children }: { children?: ReactNode } ) {
 	return (
-		<VStack spacing={ 8 } alignment="center" className="dashboard-empty-state">
+		<Stack
+			direction="column"
+			gap="2xl"
+			align="center"
+			justify="center"
+			className="dashboard-empty-state"
+		>
 			{ children }
-		</VStack>
+		</Stack>
 	);
 }
 
@@ -46,9 +52,15 @@ function EmptyStateWrapper( {
 	return (
 		<Card ref={ cardRef } className={ className } isBorderless={ isBorderless }>
 			<CardBody>
-				<VStack spacing={ 8 } alignment="center" className="dashboard-empty-state__wrapper-content">
+				<Stack
+					direction="column"
+					gap="2xl"
+					align="center"
+					justify="center"
+					className="dashboard-empty-state__wrapper-content"
+				>
 					{ children }
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);
@@ -72,17 +84,17 @@ function EmptyStateDescription( { children }: { children: ReactNode } ) {
 
 function EmptyStateHeader( { children }: { children: ReactNode } ) {
 	return (
-		<VStack spacing={ 2 } alignment="center">
+		<Stack direction="column" gap="sm" align="center" justify="center">
 			{ children }
-		</VStack>
+		</Stack>
 	);
 }
 
 function EmptyStateContent( { children }: { children: ReactNode } ) {
 	return (
-		<VStack spacing={ 6 } className="dashboard-empty-state__content">
+		<Stack direction="column" gap="xl" className="dashboard-empty-state__content">
 			{ children }
-		</VStack>
+		</Stack>
 	);
 }
 

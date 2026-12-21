@@ -49,3 +49,24 @@ export const withHumanSupportFlags = ( message: Message, botMessage: Message ): 
 		},
 	};
 };
+
+/**
+ * A request for a human with the given flags, for the user to start again. It renders like the
+ * bot's own request does after a reload: the offer to continue with a person, and Get support.
+ */
+export const getHumanSupportOfferMessage = ( flags: HumanSupportFlags ): Message => ( {
+	content: '',
+	role: 'bot',
+	type: 'message',
+	context: {
+		site_id: null,
+		question_tags: { inquiry_type: 'request-for-human-support' },
+		flags: {
+			forward_to_human_support: true,
+			is_emergency: flags.isEmergency,
+			emergency_type: flags.emergencyType,
+			route_to_email: flags.routeToEmail,
+			is_unknown_charge: flags.isUnknownCharge,
+		},
+	},
+} );

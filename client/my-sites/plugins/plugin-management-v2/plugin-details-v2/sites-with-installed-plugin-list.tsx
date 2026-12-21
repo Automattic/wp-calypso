@@ -1,9 +1,7 @@
-import { isDesktop, subscribeIsDesktop } from '@automattic/viewport';
 import { filterSortAndPaginate } from '@wordpress/dataviews';
 import { useTranslate } from 'i18n-calypso';
-import { useMemo, useState, useCallback, useEffect } from 'react';
+import { useMemo, useState, useCallback } from 'react';
 import {
-	DATAVIEWS_LIST,
 	DATAVIEWS_TABLE,
 	initialDataViewsState,
 } from 'calypso/a8c-for-agencies/components/items-dashboard/constants';
@@ -36,8 +34,6 @@ interface Props {
 export default function SitesWithInstalledPluginsList( { sites, plugin, isWpCom }: Props ) {
 	const translate = useTranslate();
 	const dispatch = useDispatch();
-	const isDesktopView = isDesktop();
-	const shouldUseListView = ! isDesktopView;
 
 	const compareBooleans = useCallback(
 		( fieldName: keyof PluginSite ) => ( a: SiteDetails, b: SiteDetails, direction: string ) => {
@@ -169,7 +165,7 @@ export default function SitesWithInstalledPluginsList( { sites, plugin, isWpCom 
 
 	const [ dataViewsState, setDataViewsState ] = useState< DataViewsState >( () => ( {
 		...initialDataViewsState,
-		type: shouldUseListView ? DATAVIEWS_LIST : DATAVIEWS_TABLE,
+		type: DATAVIEWS_TABLE,
 		fields: [ 'activate', 'autoupdate', 'update', 'actions' ],
 		titleField: 'domain',
 	} ) );
@@ -177,25 +173,6 @@ export default function SitesWithInstalledPluginsList( { sites, plugin, isWpCom 
 	const sitesWithSecondarySites = useSelector( ( state ) =>
 		getSitesWithSecondarySites( state, sites )
 	);
-
-	useEffect( () => {
-		// Sets the correct fields when route changes or viewport changes
-		setDataViewsState( ( dVwState ) => ( {
-			...dVwState,
-			type: shouldUseListView ? DATAVIEWS_LIST : DATAVIEWS_TABLE,
-		} ) );
-
-		// Subscribe to viewport changes
-		const unsubscribe = subscribeIsDesktop( ( matches ) => {
-			const shouldUseListView = ! matches;
-			setDataViewsState( ( dVwState ) => ( {
-				...dVwState,
-				type: shouldUseListView ? DATAVIEWS_LIST : DATAVIEWS_TABLE,
-			} ) );
-		} );
-
-		return () => unsubscribe();
-	}, [ plugin.slug, shouldUseListView ] );
 
 	if ( ! sitesWithSecondarySites?.length ) {
 		return null;

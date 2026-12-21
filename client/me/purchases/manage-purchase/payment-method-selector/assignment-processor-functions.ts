@@ -1,15 +1,10 @@
 import { confirmStripeSetupIntentAndAttachCard } from '@automattic/calypso-stripe';
-import {
-	makeRedirectResponse,
-	makeSuccessResponse,
-	makeErrorResponse,
-} from '@automattic/composite-checkout';
+import { makeSuccessResponse, makeErrorResponse } from '@automattic/composite-checkout';
 import { CartKey } from '@automattic/shopping-cart';
 import { ManagedContactDetails } from '@automattic/wpcom-checkout';
-import { addQueryArgs } from '@wordpress/url';
+import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import wp from 'calypso/lib/wp';
 import { getTaxValidationResult } from 'calypso/my-sites/checkout/src/lib/contact-validation';
-import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import { updateCreditCard, saveCreditCard } from './stored-payment-method-api';
 import type { Purchase } from '@automattic/api-core';
 import type {
@@ -19,7 +14,6 @@ import type {
 } from '@automattic/calypso-stripe';
 import type { PaymentProcessorResponse } from '@automattic/composite-checkout';
 import type { Stripe, StripeCardNumberElement } from '@stripe/stripe-js';
-import type { CalypsoDispatch } from 'calypso/state/types';
 import type { LocalizeProps } from 'i18n-calypso';
 
 /**
@@ -52,43 +46,6 @@ async function createStripeSetupIntent(
 	return intentId;
 }
 
-const wpcomAssignPaymentMethod = (
-	subscriptionId: string,
-	stored_details_id: string
-): Promise< unknown > =>
-	wp.req.post( {
-		path: '/upgrades/' + subscriptionId + '/assign-payment-method',
-		body: { stored_details_id },
-		apiVersion: '1.2',
-	} );
-
-const wpcomCreatePayPalAgreement = (
-	subscription_id: string,
-	success_url: string,
-	cancel_url: string,
-	tax_country_code: string,
-	tax_postal_code: string,
-	tax_address: string,
-	tax_organization: string,
-	tax_city: string,
-	tax_subdivision_code: string
-): Promise< string > =>
-	wp.req.post( {
-		path: '/payment-methods/create-paypal-agreement',
-		body: {
-			subscription_id,
-			success_url,
-			cancel_url,
-			tax_postal_code,
-			tax_country_code,
-			tax_address,
-			tax_organization,
-			tax_city,
-			tax_subdivision_code,
-		},
-		apiVersion: '1',
-	} );
-
 export async function assignNewCardProcessor(
 	{
 		purchase,
@@ -96,7 +53,6 @@ export async function assignNewCardProcessor(
 		stripe,
 		stripeConfiguration,
 		cardNumberElement,
-		reduxDispatch,
 		eventSource,
 		cartKey,
 	}: {
@@ -105,7 +61,6 @@ export async function assignNewCardProcessor(
 		stripe: Stripe | null;
 		stripeConfiguration: StripeConfiguration | null;
 		cardNumberElement: StripeCardNumberElement | undefined;
-		reduxDispatch: CalypsoDispatch;
 		eventSource?: string;
 		cartKey?: CartKey;
 	},
@@ -183,7 +138,7 @@ export async function assignNewCardProcessor(
 			throw new Error( errorMessage );
 		}
 
-		reduxDispatch( recordFormSubmitEvent( { purchase, useForAllSubscriptions } ) );
+		recordFormSubmitEvent( { purchase, useForAllSubscriptions } );
 
 		// @todo: we should pass the countryCode to createStripeSetupIntent,
 		// but since `prepareAndConfirmStripeSetupIntent()` uses the `stripe`
@@ -293,113 +248,6 @@ interface NewCardSubmitData {
 	useForBusiness?: boolean;
 }
 
-export async function assignExistingCardProcessor(
-	purchase: Purchase | undefined,
-	reduxDispatch: CalypsoDispatch,
-	submitData: unknown
-): Promise< PaymentProcessorResponse > {
-	reduxDispatch( recordFormSubmitEvent( { purchase } ) );
-	try {
-		if ( ! isValidExistingCardData( submitData ) ) {
-			throw new Error( 'Credit card data is missing stored details id' );
-		}
-		const { storedDetailsId } = submitData;
-		if ( ! purchase ) {
-			throw new Error( 'Cannot assign PayPal payment method without a purchase' );
-		}
-		const data = await wpcomAssignPaymentMethod( String( purchase.ID ), storedDetailsId );
-		return makeSuccessResponse( data );
-	} catch ( error ) {
-		return makeErrorResponse( ( error as Error ).message );
-	}
-}
-
-function isValidExistingCardData( data: unknown ): data is ExistingCardSubmitData {
-	const existingCardData = data as ExistingCardSubmitData;
-	return !! existingCardData.storedDetailsId;
-}
-
-interface ExistingCardSubmitData {
-	storedDetailsId: string;
-}
-
-interface PayPalSubmitData {
-	postalCode?: string;
-	countryCode: string;
-	address?: string;
-	organization?: string;
-	city?: string;
-	state?: string;
-}
-
-function isValidPayPalData( data: unknown ): data is PayPalSubmitData {
-	const payPalData = data as PayPalSubmitData;
-	return payPalData.countryCode !== undefined;
-}
-
-export async function assignPayPalProcessor(
-	purchase: Purchase | undefined,
-	reduxDispatch: CalypsoDispatch,
-	submitData: unknown
-): Promise< PaymentProcessorResponse > {
-	try {
-		if ( ! purchase ) {
-			throw new Error( 'Cannot assign PayPal payment method without a purchase' );
-		}
-		if ( ! isValidPayPalData( submitData ) ) {
-			throw new Error( 'PayPal data is missing tax information' );
-		}
-		reduxDispatch( recordFormSubmitEvent( { purchase } ) );
-		const data = await wpcomCreatePayPalAgreement(
-			String( purchase.ID ),
-			addQueryArgs( window.location.href, { success: 'true' } ),
-			window.location.href,
-			submitData.countryCode,
-			submitData.postalCode ?? '',
-			submitData.address ?? '',
-			submitData.organization ?? '',
-			submitData.city ?? '',
-			submitData.state ?? ''
-		);
-		return makeRedirectResponse( data );
-	} catch ( error ) {
-		return makeErrorResponse( ( error as Error ).message );
-	}
-}
-
-export async function assignExistingPayPalPPCPProcessor(
-	purchase: Purchase | undefined,
-	reduxDispatch: CalypsoDispatch,
-	submitData: unknown
-): Promise< PaymentProcessorResponse > {
-	reduxDispatch( recordFormSubmitEvent( { purchase } ) );
-	try {
-		if ( ! isValidExistingPayPalPPCPData( submitData ) ) {
-			throw new Error( 'PayPal data is missing stored details id' );
-		}
-		const { storedDetailsId } = submitData;
-		if ( ! purchase ) {
-			throw new Error( 'Cannot assign existing PayPal payment method without a purchase' );
-		}
-		const data = await wpcomAssignPaymentMethod( String( purchase.ID ), storedDetailsId );
-		return makeSuccessResponse( data );
-	} catch ( error ) {
-		return makeErrorResponse( ( error as Error ).message );
-	}
-}
-
-function isValidExistingPayPalPPCPData( data: unknown ): data is ExistingPayPalPPCPSubmitData {
-	const existingPayPalData = data as ExistingPayPalPPCPSubmitData;
-	return !! existingPayPalData.storedDetailsId;
-}
-
-interface ExistingPayPalPPCPSubmitData {
-	storedDetailsId: string;
-	email: string;
-	paymentMethodToken: string;
-	paymentPartnerProcessorId: string;
-}
-
 function recordFormSubmitEvent( {
 	purchase,
 	useForAllSubscriptions,
@@ -407,12 +255,14 @@ function recordFormSubmitEvent( {
 	purchase?: Purchase;
 	useForAllSubscriptions?: boolean;
 } ) {
-	return purchase?.product_slug
-		? recordTracksEvent( 'calypso_purchases_credit_card_form_submit', {
-				product_slug: purchase.product_slug,
-				use_for_all_subs: String( useForAllSubscriptions ),
-			} )
-		: recordTracksEvent( 'calypso_add_credit_card_form_submit', {
-				use_for_all_subs: String( useForAllSubscriptions ),
-			} );
+	if ( purchase?.product_slug ) {
+		recordTracksEvent( 'calypso_purchases_credit_card_form_submit', {
+			product_slug: purchase.product_slug,
+			use_for_all_subs: String( useForAllSubscriptions ),
+		} );
+		return;
+	}
+	recordTracksEvent( 'calypso_add_credit_card_form_submit', {
+		use_for_all_subs: String( useForAllSubscriptions ),
+	} );
 }

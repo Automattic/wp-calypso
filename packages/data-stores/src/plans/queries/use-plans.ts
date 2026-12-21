@@ -33,6 +33,49 @@ const jetpackRequestFunction: RequestFunction = async ( params ) => {
 	return response.json();
 };
 
+// Defined outside the hook so that TanStack Query doesn't run it again on every render.
+function selectPlans( data: PricedAPIPlan[] ): PlansIndex {
+	// Filter out unknown products in case the API returns products not hardcoded in calypso-products.
+	const knownPlans = data.filter( ( plan ) => getPlan( plan.product_slug ) );
+
+	return Object.fromEntries(
+		knownPlans.map( ( plan ) => {
+			const discountedPriceFull =
+				plan.orig_cost_integer !== plan.raw_price_integer ? plan.raw_price_integer : null;
+
+			return [
+				plan.product_slug,
+				{
+					planSlug: plan.product_slug,
+					productSlug: plan.product_slug,
+					productId: plan.product_id,
+					pathSlug: plan.path_slug,
+					productNameShort: plan.product_name_short,
+					pricing: {
+						billPeriod: plan.bill_period,
+						currencyCode: plan.currency_code,
+						introOffer: unpackIntroOffer( plan ),
+						originalPrice: {
+							monthly:
+								typeof plan.orig_cost_integer === 'number'
+									? calculateMonthlyPriceForPlan( plan.product_slug, plan.orig_cost_integer )
+									: null,
+							full: plan.orig_cost_integer,
+						},
+						discountedPrice: {
+							monthly:
+								typeof discountedPriceFull === 'number'
+									? calculateMonthlyPriceForPlan( plan.product_slug, discountedPriceFull )
+									: null,
+							full: discountedPriceFull,
+						},
+					},
+				},
+			];
+		} )
+	);
+}
+
 /**
  * Plans from `/plans` endpoint, transformed into a map of planSlug => PlanNext
  */
@@ -65,47 +108,7 @@ function usePlans( {
 				apiVersion: '1.5',
 				query: params.toString(),
 			} ),
-		select: ( data ): PlansIndex => {
-			// Filter out unknown products in case the API returns products not hardcoded in calypso-products.
-			const knownPlans = data.filter( ( plan ) => getPlan( plan.product_slug ) );
-
-			return Object.fromEntries(
-				knownPlans.map( ( plan ) => {
-					const discountedPriceFull =
-						plan.orig_cost_integer !== plan.raw_price_integer ? plan.raw_price_integer : null;
-
-					return [
-						plan.product_slug,
-						{
-							planSlug: plan.product_slug,
-							productSlug: plan.product_slug,
-							productId: plan.product_id,
-							pathSlug: plan.path_slug,
-							productNameShort: plan.product_name_short,
-							pricing: {
-								billPeriod: plan.bill_period,
-								currencyCode: plan.currency_code,
-								introOffer: unpackIntroOffer( plan ),
-								originalPrice: {
-									monthly:
-										typeof plan.orig_cost_integer === 'number'
-											? calculateMonthlyPriceForPlan( plan.product_slug, plan.orig_cost_integer )
-											: null,
-									full: plan.orig_cost_integer,
-								},
-								discountedPrice: {
-									monthly:
-										typeof discountedPriceFull === 'number'
-											? calculateMonthlyPriceForPlan( plan.product_slug, discountedPriceFull )
-											: null,
-									full: discountedPriceFull,
-								},
-							},
-						},
-					];
-				} )
-			);
-		},
+		select: selectPlans,
 	} );
 }
 

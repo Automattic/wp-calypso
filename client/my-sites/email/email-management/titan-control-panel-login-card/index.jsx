@@ -1,7 +1,6 @@
 import { isEnabled } from '@automattic/calypso-config';
 import { Button, CompactCard } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import SectionHeader from 'calypso/components/section-header';
@@ -147,11 +146,6 @@ class TitanControlPanelLoginCard extends Component {
 		return this.renderAutoLogin();
 	}
 }
-
-TitanControlPanelLoginCard.propTypes = {
-	context: PropTypes.string,
-	domain: PropTypes.object.isRequired,
-};
 
 export default connect( null, ( dispatch ) => {
 	return {

@@ -9,7 +9,7 @@ import { useCurrentSupportInteraction } from './use-current-support-interaction'
 import type { OdieChat, ReturnedChat } from '../types';
 
 /**
- * Fetch the ODIE chat from the API. Shared by `useOdieChat` and the delayed-replies poll.
+ * Fetch the ODIE chat from the API. Shared by `useOdieChat` and the agent endpoint's chat lookup.
  */
 export const fetchOdieChat = async ( {
 	botSlug,

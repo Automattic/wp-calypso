@@ -21,7 +21,7 @@ import {
 	getLineChartTickLabel,
 } from '../../utils';
 import MonitoringCard from '../monitoring-card';
-import type { HTTPCodeSerie } from './http-codes';
+import type { HTTPCodeSerie } from '../../types';
 import type { Site, SiteHostingMetrics } from '@automattic/api-core';
 
 type SiteMetricsData = {

@@ -1,6 +1,6 @@
 # Reader Social
 
-Shared UI primitives for Reader's third-party social-network surfaces: Bluesky / ATProto (shipping under the user-facing label "ATmosphere") today, Mastodon next, additional protocols later.
+Shared UI primitives for Reader's third-party social-network surfaces: Bluesky / ATProto (shipping under the user-facing label "ATmosphere"), Mastodon, and Fediverse, with additional protocols later.
 
 This directory hosts shared UI primitives and a small number of protocol-agnostic state containers (the composer provider). It owns no routes, no controllers, and no top-level pages. The protocol-specific shells live next to it (e.g. `client/reader/atmosphere/`, `client/reader/mastodon/`) and import from here.
 
@@ -26,16 +26,39 @@ Out of scope (lives elsewhere):
 ```
 client/reader/social/
   index.ts                      # public barrel — only export from here
+  types.ts                      # protocol-agnostic SocialPost, SocialEmbed, SocialThreadNode, SocialError types
+  avatar.tsx                    # SocialAvatar — <img> wrapper with onError fallback
   profile-card.tsx              # SocialProfileCard (used by every protocol's profile/verify view)
+  connection-reauth-gate.tsx    # ConnectionReauthGate — re-authorization overlay when needsReauth is true
+  connection-reauth-gate.scss
+  connection-reauth-tag.tsx     # ConnectionReauthTag — inline re-authorization status badge
+  connection-reauth-tag.scss
+  follow-button.tsx             # FollowButton — protocol-agnostic Follow / Follow back / Following / Requested button
+  follow-button.scss
   account-row.tsx               # SocialAccountRow — one row in an account list (avatar / name / handle / bio / follow button)
   account-list.tsx              # SocialAccountList<T> — generic wrapper around SocialFeedList<T> rendering each item via SocialAccountRow
   author-profile-header.tsx     # AuthorProfileHeader — back-button shim for the profile route (slice 6)
   author-profile-panel.tsx      # SocialAuthorProfilePanel — generic author-profile surface, both protocols wrap (slice 6)
+  author-profile-tabs.tsx       # SocialAuthorProfileTabs — presentational tabs row for author-profile surfaces
   profile-header-skeleton.tsx   # SocialProfileHeaderSkeleton — layout-stable placeholder used by the panel (slice 6)
+  tag-feed-header.tsx           # SocialTagFeedHeader — hashtag heading and optional post count
+  tag-feed-header.scss
+  social-notifications-panel.tsx # SocialNotificationsPanel — shared notifications panel (filter state, query, Tracks)
+  use-tab-slug.ts               # useTabSlug — reads and validates ?tab= against allowed slugs
   style.scss                    # SocialProfileCard + skeleton styles
   test/
     profile-card.test.tsx
     author-profile-header.test.tsx
+
+  mappers/                      # per-protocol wire-shape → SocialPost / profile / thread mappers
+    atmosphere.ts               # mapAtmosphereFeedItemToSocialPost
+    mastodon.ts                 # mapMastodonFeedItemToSocialPost, profile and thread mappers
+    fediverse.ts                # mapFediverseFeedItemToSocialPost, profile and connection mappers
+
+  utils/                        # small shared helpers
+    normalize-handle.ts         # normalizeHandle — strips leading @s from social handles
+    rkey-from-uri.ts            # rkeyFromUri — extracts rkey from an at:// URI
+    social-post-feed-item-key.ts # socialPostFeedItemKey — stable feed list key including reposter identity
 
   components/                   # mirror of client/reader/discover/components/ shape
     feed-list/
@@ -68,7 +91,7 @@ client/reader/social/
       notification-item.tsx     # SocialNotificationItem — single-row renderer
       stacked-notification.tsx  # StackedNotification — multi-actor row with inline follow expansion
       filter.ts                 # ChipFilter UI alias (re-exports NotificationsFilter from @automattic/api-core) + CHIP_FILTERS array
-      filter-bar.tsx            # NotificationsFilterBar — aria-pressed chip strip
+      filter-bar.tsx            # NotificationsFilterBar — ToggleGroupControl filter strip
       date-bucket.ts            # bucketFor( iso, now ) → 'today' | 'yesterday' | 'this_week' | 'earlier'
       group-notifications.ts    # groupNotifications( items ) — stacking algorithm + GroupedRow types
       style.scss
@@ -98,46 +121,49 @@ client/reader/social/
       timeline-compose-pill.tsx # TimelineComposePill — inline avatar + "What's on your mind?" pill
     style.scss
     test/
+
+  composer-media/               # shared composer media-attachment UI
+    index.ts                    # public barrel — only export from here
+    media-grid.tsx              # MediaGrid — generic media-attachment grid driven by per-protocol predicates
+    alt-text-popover.tsx        # AltTextPopover — alt-text editor trigger and modal
+    style.scss
 ```
 
 The atmosphere thread surface (`ThreadTree`, `ThreadNode`, `ThreadTombstone`,
 `ThreadTreeSkeleton`) lives at `client/reader/atmosphere/thread-tree/` —
 the layout is bsky-shaped (AT-URI-based parent walking, `AtmosphereThreadNode`
-recursion, scroll-to-target via at:// URI). When Mastodon's slice 5 ships
-its own thread view, it adds a sibling under `client/reader/mastodon/`.
+recursion, scroll-to-target via at:// URI). Mastodon's sibling thread surface
+lives under `client/reader/mastodon/` (`thread-tree/`, `thread-panel.tsx`,
+`thread-header.tsx`), rendering `SocialThreadNode` trees mapped from Mastodon's
+thread response.
 
 ## Architectural decisions
 
-### Bluesky-shaped types today, abstract when Mastodon arrives
+### Protocol-agnostic `SocialPost` with per-protocol mappers
 
-`SocialPostCard` and the embed dispatcher take `AtmosphereFeedItem` from `@automattic/api-core` directly — there is no protocol-agnostic `SocialPost` shape yet. This is deliberate: a generic shape designed against one protocol is just that protocol's shape with extra layers, and Mastodon's data model (`content` vs `html`, `media_attachments` vs `embed`, `reblog` vs `reason`, no native quotes) is non-trivially different.
+`SocialPostCard` and its subcomponents (including `PostCardEmbed`) take the protocol-agnostic `SocialPost` and `SocialEmbed` shapes defined in `types.ts` rather than protocol-specific types from `@automattic/api-core`.
 
-When Mastodon's shape is concretely in front of us, decide between:
-
-- **Refactor in place** — introduce a `SocialPost` shape with per-protocol mappers, if Bluesky and Mastodon overlap cleanly enough.
-- **Fork** — `BlueskyPostCard` / `MastodonPostCard` siblings sharing only the truly-protocol-agnostic bits below.
-
-Don't speculate ahead of that signal. Adding a generic shape now will make the abstraction wrong in a way only the second protocol can reveal.
+Per-protocol mappers in `mappers/` (`atmosphere.ts`, `mastodon.ts`, `fediverse.ts`) translate each protocol's wire shape into `SocialPost` at the shell boundary so the shared post-card tree stays protocol-agnostic. Optional fields on `SocialPost` (such as `cid`, `viewer`, and `content_warning`) and discriminated `SocialEmbed` variants cover protocol differences without leaking wire types into the card components.
 
 ### What's already protocol-agnostic (reuse as-is for Mastodon)
 
 - `SocialProfileCard` — generic over a `stats[]` array; accepts plain-text `bio` or sanitised `bioHtml`. Slice-6 widened the prop set so the same component covers both the slim verify/your-own-connection layout and the full author-profile header: `banner`, `displayName`, `handle`, and `headerActions` switch the component into a richer band-and-stats layout (banner above avatar, name + `@handle`, action slot for buttons/links). Already used by ATmosphere for both surfaces; intended for Mastodon.
 - `SocialFeedList<T>` — generic over item type via `renderItem` and `itemKey`. Mastodon plugs in a different data hook and a different `renderItem` callback; the list shell, sentinel-based pagination, skeleton, and error variants don't change.
 - `PostCardLink` — the card-link accessibility pattern (one real `<a>` + `::after` overlay + nested `position: relative; z-index: 1` anchors).
-- `sanitizePostHtml` — DOMPurify wrapper with allow-list (`<p> <br> <a>` / `href, rel, target, data-id`, `ALLOW_DATA_ATTR: false`) and a scoped `afterSanitizeAttributes` hook that forces `target="_blank"` and `rel="nofollow noopener noreferrer"` on every surviving anchor (post body and bio alike — `SocialProfileCard` reuses the same hardening via `sanitizeReaderSocialHtml`). The `data-id` attribute is carried by @-mention anchors so `<PostCardBody>` can route mentions in-app via `getProfileUrl` without parsing the href.
+- `sanitizePostHtml` — DOMPurify wrapper with allow-list (`<p> <br> <a>` / `href, rel, target, data-id, data-handle, data-tag`, `ALLOW_DATA_ATTR: false`) and a scoped `afterSanitizeAttributes` hook that forces `target="_blank"` and `rel="nofollow noopener noreferrer"` on every surviving anchor (post body and bio alike — `SocialProfileCard` reuses the same hardening via `sanitizeReaderSocialHtml`). The `data-id` and `data-handle` attributes are carried by @-mention anchors so `<PostCardBody>` can route mentions in-app via `getProfileUrl` without parsing the href, and `data-tag` carries the canonical hashtag for `getTagUrl`.
 - `SocialAnalyticsProvider` / `useSocialAnalytics` — the per-protocol shell wraps its tree with a `source` ('atmosphere' | 'mastodon' | …) + `connectionId` + `onClick(event, props)` callback, plus optional URL resolvers (`getThreadUrl`, `getProfileUrl`). The post-card subcomponents call into this context instead of dispatching `recordReaderTracksEvent` directly. Adding a protocol just means adding a `source` value, wiring up the protocol's per-event Tracks call in the shell, and binding the protocol's URL builders to the resolvers.
-- `SocialAuthorProfilePanel` (slice 6) — generic author-profile surface that owns the layout (back-button + profile header + feed list), the `profile_viewed` / `profile_error_shown` / `profile_retry_clicked` / `profile_back_to_timeline_clicked` Tracks events with ref-based dedupe, and the `SocialAnalyticsProvider` value. Per-protocol wrappers inject already-fetched query results, mappers, error projectors, URL builders, and copy. Atmosphere's wrapper is `client/reader/atmosphere/author-profile-panel.tsx`; Mastodon's is `client/reader/mastodon/author-profile-panel.tsx`. Both shrink to ~150 lines of config.
+- `SocialAuthorProfilePanel` (slice 6) — generic author-profile surface that owns the layout (back-button + profile header + feed list), the `profile_viewed` / `profile_error_shown` / `profile_retry_clicked` / `profile_back_to_timeline_clicked` Tracks events with ref-based dedupe, and the `SocialAnalyticsProvider` value. Per-protocol wrappers inject already-fetched query results, mappers, error projectors, URL builders, and copy. Atmosphere's wrapper is `client/reader/atmosphere/author-profile-panel.tsx`; Mastodon's is `client/reader/mastodon/author-profile-panel.tsx`.
 - `SocialProfileHeaderSkeleton` (slice 6) — layout-stable placeholder used as the default `renderProfileLoading` slot of `SocialAuthorProfilePanel`. Mirrors `SocialProfileCard`'s sizing so the surface doesn't shift when profile data resolves.
 - `AuthorProfileHeader` — back-button shim taking `timelineUrl: string`. Both protocols use it directly via the shared panel.
 - `SocialAccountRow` — one row in an account list (avatar / name / handle / bio / follow button), with optional Follows you badge and self-row mode. Pass `hideFollowedByBadge: true` to suppress the badge on followers-list surfaces (where every row trivially follows the viewer); `followState.isFollowedBy` is still consumed by the follow button to pick the "Follow back" label. Card-link overlay pattern: the whole row is a click target via a `::after` overlay on the timestamp-style anchor; the follow button sits above the overlay via `position: relative; z-index: 1` so it stays individually clickable. Caller maps the protocol shape to row props.
 - `SocialAccountList<T>` — thin generic wrapper around `SocialFeedList<T>` that renders each item via `<SocialAccountRow {...renderItem(item)} />`. Caller provides the `renderItem` mapper from protocol shape to `SocialAccountRow` props; the list shell, sentinel-based pagination, skeleton, and error variants are inherited unchanged. Optionally renders a follow-list header above the list via the `header` prop (`{ displayName, handle, count, mode: 'followers' | 'following', isPending }`) so followers/following surfaces look identical across protocols. The header shows the actor's display name (or `@handle` fallback) and a pluralized count line; while `isPending` it renders a layout-stable skeleton, and when `count` is `null` (profile fetch errored) it renders the heading only.
-- `SocialNotificationsList` — the Notifications-tab list shell, generic across protocols. Owns the filter-chip bar, date-divider insertion, and stack-aware row rendering. Per-protocol wrappers (`client/reader/atmosphere/notifications-panel.tsx`, `client/reader/mastodon/notifications-panel.tsx`) own the `useState< ChipFilter >( 'all' )` and thread `filter` + `onFilterChange` + `onStackExpandedChange` into the shared list. See "Notifications list" below for the architecture.
+- `SocialNotificationsList` — the Notifications-tab list shell, generic across protocols. Owns the filter-chip bar, date-divider insertion, and stack-aware row rendering. The shared `SocialNotificationsPanel` (`social-notifications-panel.tsx`) owns the `useState< ChipFilter >( 'all' )` filter state, query invocation, and Tracks dispatches, threading `filter` + `onFilterChange` + `onStackExpandedChange` into the shared list; per-protocol wrappers (`client/reader/{atmosphere,mastodon,fediverse}/notifications-panel.tsx`) pass `source`, the infinite-query hook, and optional `getInAppUrl` into `SocialNotificationsPanel`. See "Notifications list" below for the architecture.
 
-### What's Bluesky-specific today (likely needs forking or refactoring)
+### Post card and embeds
 
-- `SocialPostCard` and every `post-card-*` subcomponent take `AtmosphereFeedItem`.
-- `PostCardEmbed`'s discriminated union (`'images' | 'video' | 'external' | 'quote' | 'quote_with_media'`) matches the backend `ReaderATmosphere_Normalizer` shape. Mastodon attachments are different.
-- `SocialPostCard`'s `variant: 'default' | 'compact'` covers top-level and quote-embed renderings — Mastodon has no native quote concept and may not need `compact` at all.
+- `SocialPostCard` and every `post-card-*` subcomponent take `SocialPost` (mapped from each protocol's wire shape in `mappers/`).
+- `PostCardEmbed`'s discriminated union (`'images' | 'video' | 'gifv' | 'audio' | 'external' | 'quote' | 'quote_with_media'`) covers embeds across protocols via `SocialEmbed`.
+- `SocialPostCard`'s `variant: 'default' | 'compact'` covers top-level and quote-embed renderings. `mappers/mastodon.ts` doesn't produce quote embeds; Mastodon quotes are composed via `quoted_status_id` (Mastodon 4.5+, with a text fallback for older instances).
 
 ### Data layer
 
@@ -156,7 +182,7 @@ Use the `SocialAnalyticsProvider` context, not direct `recordReaderTracksEvent` 
 - Subcomponents pass protocol-agnostic props (`post_uri`, `has_embed`, `embed_type`, `is_repost`, `is_reply`, …) without knowing the prefix.
 - Connection identity (`connection_id`) is added by the provider, not threaded through prop drilling.
 
-All Reader Tracks events use the `calypso_reader_*` prefix per `client/reader/AGENTS.md`. Emit them via the `recordReaderTracksEvent` Redux action — `recordTrack()` from `client/reader/stats` is deprecated.
+All Reader Tracks events use the `calypso_reader_*` prefix. Emit them via the `recordReaderTracksEvent` Redux action — `recordTrack()` from `client/reader/stats` is deprecated.
 
 Tracks events emitted from click-destination surfaces gain a `destination` property so dashboards can split by routing behaviour without renaming the events:
 
@@ -168,7 +194,7 @@ The slice-6 `calypso_reader_<source>_timeline_repost_author_clicked` event addit
 ### URL resolution (slice 5+)
 
 Post-card subcomponents that re-target click destinations read optional URL
-resolvers from the analytics context. Two resolvers exist today, both with the
+resolvers from the analytics context. Three resolvers exist today, all with the
 same null-means-fall-back contract:
 
 ```ts
@@ -186,6 +212,8 @@ interface SocialAnalyticsContextValue {
 		did?: string | null;
 		handle?: string | null;
 	} ) => string | null;
+	// Slice 8: in-app hashtag-feed URL for a tag, or null to fall back.
+	getTagUrl?: ( tag: string ) => string | null;
 }
 ```
 
@@ -228,8 +256,8 @@ Allow-list shape:
 
 - `ALLOWED_TAGS: ['p', 'br', 'a']` for post content (extend cautiously for new protocols).
 - `ALLOWED_TAGS: ['p', 'br', 'a', 'span']` for profile bios (Mastodon emits `<span>` mention scaffolding).
-- `ALLOWED_ATTR` for post content: `href`, `rel`, `target`, `data-id`. The `data-id` attribute carries the protocol's stable author identifier on @-mention anchors so `<PostCardBody>` can route mentions in-app via `getProfileUrl` without parsing the href.
-- `ALLOWED_ATTR` for profile bios: `href`, `rel`, `target`, `class`, `data-id`, `data-tag`. Bios carry the same @-mention `data-id` and hashtag `data-tag` contracts as post content; `<SocialProfileCard>` intercepts bio mention and hashtag clicks via the same pattern as `<PostCardBody>`, routing through `getProfileUrl` and `getTagUrl` respectively.
+- `ALLOWED_ATTR` for post content: `href`, `rel`, `target`, `data-id`, `data-handle`, `data-tag`. The `data-id` and `data-handle` attributes carry the author identifier and user-readable handle on @-mention anchors so `<PostCardBody>` can route mentions in-app via `getProfileUrl` without parsing the href, and `data-tag` carries the canonical hashtag for `getTagUrl`.
+- `ALLOWED_ATTR` for profile bios: `href`, `rel`, `target`, `class`, `data-id`, `data-handle`, `data-tag`. Bios carry the same @-mention `data-id` / `data-handle` and hashtag `data-tag` contracts as post content; `<SocialProfileCard>` intercepts bio mention and hashtag clicks via the same pattern as `<PostCardBody>`, routing through `getProfileUrl` and `getTagUrl` respectively.
 - `ALLOW_DATA_ATTR: false` on both post content and profile bios. DOMPurify allows every `data-*` attribute by default; we restrict to the explicit allow-list above so a future backend change can't smuggle a new `data-*` attribute (e.g. `data-tracking`) through to the DOM.
 - `ADD_URI_SAFE_ATTR: ['data-id']` on both post content and profile bios. DOMPurify scheme-checks every attribute value containing a colon and would otherwise drop `data-id="did:plc:…"` for atmosphere DIDs as an unknown URI scheme. Use `ADD_URI_SAFE_ATTR` (extends DOMPurify's defaults) rather than `URI_SAFE_ATTRIBUTES` (replaces them and would drop `xml:lang`, `xlink:href`, etc.). Don't switch to `ALLOW_UNKNOWN_PROTOCOLS: true` — that would also loosen `href` validation.
 - DOMPurify's default scheme allow-list strips `javascript:` / `data:` / etc. on `href`. Don't extend it.
@@ -324,22 +352,24 @@ screen-reader text) — **not** `null`, and **not** delegated back to
 `<PostCardCounts>` for a fallback. Keeping the fallback inside the
 button means a panel that passes `connectionId` to `<SocialPostCard>`
 without also mounting a `<LikeProvider>` shows a populated cell instead
-of an empty one. `<PostCardCounts>` therefore always renders
-`<LikeButton>` unconditionally.
+of an empty one. `<PostCardCounts>` therefore has no `connectionId` gate:
+it renders `<LikeButton>` (and `<RepostButton>`) unless the `reactions`
+prop explicitly sets `like` / `repost` to `false`, and the button handles
+supported vs. unsupported internally.
 
 Each protocol shell wires its own adapter hook factory:
 
 - ATmosphere: `client/reader/atmosphere/use-atmosphere-like-action.ts`
   exports `makeUseAtmosphereLikeAction(connectionId)`. It calls
-  `useCreateLikeMutation()` / `useDeleteLikeMutation()` from
+  `useCreateLikeMutation(connectionId)` / `useDeleteLikeMutation(connectionId)` from
   `@automattic/api-queries`, uses `rkeyFromUri(viewer.like)` to derive the
   delete key (returns `null` for `PENDING_LIKE_URI`, preventing a DELETE
   with a fake rkey), and emits the labels "Like" / "Like, %d like(s)".
   Tracks events: `_like_clicked`, `_unlike_clicked`, `_like_error_shown`.
 - Mastodon: `client/reader/mastodon/use-mastodon-like-action.ts`
   exports `makeUseMastodonLikeAction(connectionId)`. It calls
-  `useCreateMastodonLikeMutation()` /
-  `useDeleteMastodonLikeMutation()`, uses `post.uri` (the status_id)
+  `useCreateMastodonLikeMutation(connectionId)` /
+  `useDeleteMastodonLikeMutation(connectionId)`, uses `post.uri` (the status_id)
   for the delete call, and emits the labels "Favorite" /
   "Favorite, %d favorite(s)". Tracks events: `_favorite_clicked`,
   `_unfavorite_clicked`, `_favorite_error_shown`.
@@ -402,7 +432,7 @@ Each protocol shell wires its own adapter hook factory:
 
 - ATmosphere: `client/reader/atmosphere/use-atmosphere-repost-action.ts`
   exports `makeUseAtmosphereRepostAction(connectionId)`. It calls
-  `useCreateRepostMutation()` / `useDeleteRepostMutation()` from
+  `useCreateRepostMutation(connectionId)` / `useDeleteRepostMutation(connectionId)` from
   `@automattic/api-queries`, uses `rkeyFromUri(viewer.repost)` to derive
   the delete key (returns `null` for `PENDING_REPOST_URI`, preventing a
   DELETE with a fake rkey), guards the create on missing `post.cid`, and
@@ -414,14 +444,15 @@ Each protocol shell wires its own adapter hook factory:
   QuoteButton was retired).
 - Mastodon: `client/reader/mastodon/use-mastodon-repost-action.ts`
   exports `makeUseMastodonRepostAction(connectionId)`. It calls
-  `useCreateMastodonRepostMutation()` / `useDeleteMastodonRepostMutation()`,
-  uses `post.uri` (the status_id) for the delete call, and emits the
-  UK-spelled labels "Boost" / "Boost, %d boost(s)" / "Undo boost, %d
-  boost(s)". Tracks events: `_boost_clicked`, `_unboost_clicked`,
-  `_boost_error_shown`, `_quote_clicked`. `canQuote` is true when
-  `analytics.onQuoteClick` is set; the quote contract (native 4.5+
-  with `bad_request` text-fallback) is described in the `canQuote`
-  paragraph above and implemented in `createMastodonPostMutation`.
+  `useCreateMastodonRepostMutation(connectionId)` /
+  `useDeleteMastodonRepostMutation(connectionId)`, uses `post.uri` (the
+  status_id) for the delete call, and emits the labels "Boost" /
+  "Boost, %d boost(s)" / "Undo boost, %d boost(s)". Tracks events:
+  `_boost_clicked`, `_unboost_clicked`, `_boost_error_shown`,
+  `_quote_clicked`. `canQuote` is true when `analytics.onQuoteClick` is
+  set; the quote contract (native 4.5+ with `bad_request` text-fallback)
+  is described in the `canQuote` paragraph above and implemented in
+  `createMastodonPostMutation`.
 
 Both mutation hooks optimistically patch every cached query under their
 protocol's `readerXxxKeys.all` (timeline / author-feed / tag-feed pages
@@ -467,9 +498,9 @@ behaviours sit on top of that envelope:
 renders as a `radiogroup`, gets arrow-key handling and the WP design
 system's selected-state styling for free, and reports its accessible
 name via the hidden `label` prop. Selected chip is
-session state in the per-protocol panel wrapper
-(`useState< ChipFilter >( 'all' )`); on change, the wrapper threads it
-into the hook and fires
+session state in the shared `SocialNotificationsPanel`
+(`social-notifications-panel.tsx`, `useState< ChipFilter >( 'all' )`); on
+change, it threads the filter into the injected infinite-query hook and fires
 `calypso_reader_<source>_notifications_filter_changed`. The chip union
 and the wire mapper both live in
 `packages/api-core/src/reader-social/notifications-filter.ts` as
@@ -516,15 +547,19 @@ stacks click → `aria-expanded` toggle revealing per-member child rows;
 follow stacks cap rendered children at 50 (`FOLLOW_TRUNCATE_AT`). The
 toggle fires
 `calypso_reader_<source>_notifications_stack_{expanded,collapsed}` via
-the panel wrapper's `onStackExpandedChange` callback.
+`SocialNotificationsPanel`'s `onStackExpandedChange` callback
+(`social-notifications-panel.tsx`).
 
-**Per-protocol wrappers** (`client/reader/{atmosphere,mastodon}/notifications-panel.tsx`)
-own the filter state, hook invocation
-(`useXxxNotificationsInfiniteQuery( connectionId, { filter } )`), the
-Tracks dispatches above, and pass everything as props into the shared
-list. They are deliberately byte-for-byte symmetric (only event-name
-prefix + protocol-specific imports differ), matching the pattern
-established by the timeline / thread / author-profile wrappers.
+**Shared panel + per-protocol wrappers** — `SocialNotificationsPanel`
+(`social-notifications-panel.tsx`) owns the filter state
+(`useState< ChipFilter >( 'all' )`), hook invocation
+(`useNotificationsInfiniteQuery( connectionId, { filter } )`), and the
+Tracks dispatches above, passing everything as props into
+`<SocialNotificationsList>`. Per-protocol wrappers
+(`client/reader/{atmosphere,mastodon,fediverse}/notifications-panel.tsx`)
+remain thin shells that supply `source`, the protocol's
+`useXxxNotificationsInfiniteQuery` hook, and (for ATmosphere and Mastodon)
+a protocol-specific `getInAppUrl` resolver.
 
 ### Composer (slice 7)
 
@@ -545,8 +580,8 @@ Shell pieces:
 - Triggers (`<ComposeFab />`, `<TimelineComposePill />`) call
   `openComposer({ kind, … })` against the provider. Triggers do not know
   the protocol — they call into the union and the provider's
-  `supportedModes` guard drops unsupported kinds (e.g. quote on
-  Mastodon) before they reach state.
+  `supportedModes` guard drops unsupported kinds (e.g. reply or quote on
+  Fediverse) before they reach state.
 - `useOptionalComposer()` returns `null` outside a provider — panels
   rendering reply buttons use this to gate the `onReplyClick` handler so
   shells without a composer mounted (tests, embeds) still render.
@@ -595,16 +630,16 @@ Per-protocol `ComposerConfig` supplies:
   and Mastodon both wire it as `calypso_reader_<protocol>_overflow_handoff_{shown,editor_opened}`
   with `connection_id` + `mode_kind` props (plus `site_id` on the
   click event).
-- `copy.{title, placeholder}` — per-mode strings. `copy.title( mode, t,
-  handle )` is called by the modal with the resolved `useAuthorHandle`
-  value (or `null` when the hook is omitted / pending) so each protocol
+- `copy.{title, placeholder}` — per-mode strings.
+  `copy.title( mode, t, handle )` is called by the modal with the
+  resolved `useAuthorHandle` value (or `null` when the hook is omitted / pending) so each protocol
   can render "New post · @handle" — the destination context the issue
   CM-799 surfaced. All three protocols (atmosphere, mastodon, fediverse)
   wire this; fediverse's handle is the webfinger identity of the source
   blog (e.g. `@myblog@myblog.wordpress.com`).
 - `headerIcon?` — optional `ReactElement` rendered before the modal
-  title via `<Modal icon>`. Atmosphere passes `<ReaderBlueskyIcon
-  filled />`, Mastodon passes `<ReaderMastodonIcon />`, Fediverse passes
+  title via `<Modal icon>`. Atmosphere passes
+  `<ReaderBlueskyIcon filled />`, Mastodon passes `<ReaderMastodonIcon />`, Fediverse passes
   `<ReaderFediverseIcon />`. Together with the `· @handle` title suffix
   this communicates "you're posting to Bluesky as @jordesign.bsky.social"
   without a destination picker.
@@ -723,15 +758,15 @@ yarn test-client:watch client/reader/social
 
 ## Adding a new protocol
 
-When wiring up a second (Mastodon) or third social protocol, expect to:
+When wiring up a new social protocol, expect to:
 
 1. **Add a per-protocol shell** under `client/reader/<protocol>/` (e.g. `client/reader/mastodon/`) — routes, controller, account view, panels (timeline / profile).
 2. **Add per-protocol fetchers + types + hooks** under `packages/api-core/src/reader-<protocol>/` and `packages/api-queries/src/reader-<protocol>.ts`. Mirror the ATmosphere shape: typed fetchers, error classifier, query keys, infinite-query factory + hook.
 3. **Reuse this directory's protocol-agnostic primitives directly:** `SocialProfileCard`, `SocialFeedList`, `PostCardLink`, `sanitizePostHtml`, `SocialAnalyticsProvider`. Don't duplicate.
-4. **Decide on the post card.** Either refactor `SocialPostCard` and the embed dispatcher to take a `SocialPost` shape with a Bluesky→`SocialPost` mapper and a Mastodon→`SocialPost` mapper, or fork into `BlueskyPostCard` / `MastodonPostCard` keeping shared subcomponents (`PostCardLink`, `PostCardCounts`, etc.). Pick after looking at concrete fixtures, not before.
+4. **Map posts to `SocialPost`.** Add a per-protocol mapper under `mappers/` (following `mappers/atmosphere.ts`, `mappers/mastodon.ts`, and `mappers/fediverse.ts`) to project the protocol's wire items onto `SocialPost` / `SocialEmbed`, then pass them directly to `SocialPostCard`.
 5. **Wire the analytics provider** in the protocol shell. Pass `source: '<protocol>'`, the connection id, and an `onClick` callback that dispatches `calypso_reader_<protocol>_*` Tracks events via `recordReaderTracksEvent`.
 6. **Re-use the empty / error vocabulary** in `feed-list-empty.tsx` if the new protocol's error classifier produces the same kinds (`auth_required`, `rate_limited`, `upstream_unavailable`, `not_found`, `unknown`). Extend the dispatch only if a new kind appears.
-7. **Wire the like / repost adapters** in the protocol shell: `make<Use…>LikeAction(connectionId)` + `make<Use…>RepostAction(connectionId)`, mounted via `<LikeProvider>` / `<RepostProvider>` on every panel that renders post cards. See "Like / Favourite interactions" and "Repost / Boost interactions" above.
+7. **Wire the like / repost adapters** in the protocol shell: `make<Use…>LikeAction(connectionId)` + `make<Use…>RepostAction(connectionId)`, mounted via `<LikeProvider>` / `<RepostProvider>` on every panel that renders post cards. See "Like / Favorite interactions" and "Repost / Boost interactions" above.
 8. **Wire the composer** by exporting a `ComposerConfig<TError, TParams, TResult>` from `client/reader/<protocol>/composer-config.tsx` and mounting `<ComposerProvider connectionId={…} config={…}>` + `<ComposerModal />` + `<ComposeFab />` on every view (account, thread, author-profile). Inline pills (`<TimelineComposePill />`) live inside panels that opt into the composer via `useOptionalComposer()`. See "Composer (slice 7)" above.
 
 Future-extraction candidates flagged for later PRs (currently in `client/reader/atmosphere/`, expected to move shared-side once Mastodon needs them):
@@ -748,12 +783,5 @@ shared component.
 
 - Reader-wide guidance: [`client/reader/AGENTS.md`](../AGENTS.md).
 - Calypso-wide guidance: [`client/AGENTS.md`](../../AGENTS.md).
-- Slice 6 design (in-app author profile): `~/notes/1-Projects/code/a8c/calypso/2026-04-28-reader-atmosphere-slice6-design.md`.
-- Slice 6 plan: `~/notes/1-Projects/code/a8c/calypso/2026-04-28-reader-atmosphere-slice6-plan.md`.
-- Slice 5 design (in-app thread view): `~/notes/1-Projects/code/a8c/calypso/2026-04-28-reader-atmosphere-slice5-design.md`.
-- Slice 5 plan: `~/notes/1-Projects/code/a8c/calypso/2026-04-28-reader-atmosphere-slice5-plan.md`.
-- Slice 4 design (Bluesky timeline frontend): `~/notes/1-Projects/code/a8c/calypso/2026-04-27-reader-atmosphere-slice4-frontend-design.md`.
-- Slice 4 plan (task-by-task): `~/notes/1-Projects/code/a8c/calypso/2026-04-27-reader-atmosphere-slice4-frontend-plan.md`.
-- Slice 1 (connections + profile): `~/notes/1-Projects/code/a8c/calypso/2026-04-22-reader-atmosphere-slice1-design.md` and `…-plan.md`.
 - ATmosphere shell consuming this directory: [`client/reader/atmosphere/`](../atmosphere/).
 - Public barrel — only import from here: [`./index.ts`](./index.ts).

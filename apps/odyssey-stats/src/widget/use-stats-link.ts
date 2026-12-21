@@ -1,7 +1,7 @@
 import {
 	getPremiumAnalyticsPath,
 	type PremiumAnalyticsRange,
-} from 'calypso/dashboard/utils/premium-analytics-url';
+} from 'calypso/dashboard/sites/utils/premium-analytics-url';
 import usePremiumAnalyticsStatusQuery from 'calypso/my-sites/stats/hooks/use-premium-analytics-status-query';
 import { optionalConfig } from '../lib/config-api';
 import canCurrentUser from '../lib/selectors/can-current-user';

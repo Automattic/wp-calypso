@@ -137,5 +137,17 @@ describe( 'Theme', () => {
 			const { container } = render( <Theme { ...updateThemeProps } /> );
 			expect( container.getElementsByClassName( 'theme__update-alert' ).length ).toBe( 1 );
 		} );
+
+		test( 'should only render again when something the card shows has changed', () => {
+			const renderSpy = vi.spyOn( Theme.prototype, 'render' );
+			const getProps = () => ( { ...props, buttonContents: { info: { label: 'Info' } } } );
+			const { rerender } = render( <Theme { ...getProps() } isUpdating /> );
+
+			rerender( <Theme { ...getProps() } isUpdating /> );
+			expect( renderSpy ).toHaveBeenCalledTimes( 1 );
+
+			rerender( <Theme { ...getProps() } isUpdated /> );
+			expect( screen.getByText( 'Theme updated!' ) ).toBeVisible();
+		} );
 	} );
 } );

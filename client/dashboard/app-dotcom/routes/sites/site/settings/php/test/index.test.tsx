@@ -7,7 +7,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
-import PHPVersionSettings from '..';
+import SiteSettingsPhpScreen from '..';
 import { render } from '../../../../../../../test-utils';
 import type { Site } from '@automattic/api-core';
 
@@ -34,6 +34,7 @@ function mockSite( mockedSite: Site ) {
 
 function mockPHPVersion( version: string, siteId: number = site.ID ) {
 	nock( 'https://public-api.wordpress.com' )
+		.persist()
 		.get( `/wpcom/v2/sites/${ siteId }/hosting/php-version` )
 		.query( true )
 		.reply( 200, JSON.stringify( version ), { 'Content-Type': 'application/json' } );
@@ -41,14 +42,11 @@ function mockPHPVersion( version: string, siteId: number = site.ID ) {
 
 function mockPHPVersionSaved( expectedVersion: string ) {
 	return nock( 'https://public-api.wordpress.com' )
-		.post( `/wpcom/v2/sites/${ site.ID }/hosting/php-version`, ( body ) => {
-			expect( body ).toEqual( { version: expectedVersion } );
-			return true;
-		} )
+		.post( `/wpcom/v2/sites/${ site.ID }/hosting/php-version`, { version: expectedVersion } )
 		.reply( 200 );
 }
 
-describe( '<PHPVersionSettings>', () => {
+describe( '<SiteSettingsPhpScreen>', () => {
 	test( 'renders and saves the form for a site that has the hosting feature', async () => {
 		const user = userEvent.setup();
 
@@ -59,7 +57,7 @@ describe( '<PHPVersionSettings>', () => {
 		const queryClient = new QueryClient();
 		await queryClient.ensureQueryData( sitePHPVersionQuery( site.ID ) );
 
-		render( <PHPVersionSettings siteSlug={ site.slug } />, { queryClient } );
+		render( <SiteSettingsPhpScreen siteSlug={ site.slug } />, { queryClient } );
 		await screen.findByRole( 'heading', { name: 'PHP' } );
 
 		const versionSelect = await screen.findByRole( 'combobox', { name: 'PHP version' } );
@@ -81,6 +79,7 @@ describe( '<PHPVersionSettings>', () => {
 
 		mockSite( site );
 		nock( 'https://public-api.wordpress.com' )
+			.persist()
 			.get( `/wpcom/v2/sites/${ site.ID }/hosting/php-version` )
 			.query( true )
 			.reply( 200, 'null', { 'Content-Type': 'application/json' } );
@@ -88,7 +87,7 @@ describe( '<PHPVersionSettings>', () => {
 		const queryClient = new QueryClient();
 		await queryClient.ensureQueryData( sitePHPVersionQuery( site.ID ) );
 
-		render( <PHPVersionSettings siteSlug={ site.slug } />, { queryClient } );
+		render( <SiteSettingsPhpScreen siteSlug={ site.slug } />, { queryClient } );
 
 		const versionSelect = await screen.findByRole( 'combobox', { name: 'PHP version' } );
 		expect( versionSelect ).toHaveDisplayValue( '8.4 (Recommended)' );
@@ -112,7 +111,7 @@ describe( '<PHPVersionSettings>', () => {
 		const queryClient = new QueryClient();
 		await queryClient.ensureQueryData( sitePHPVersionQuery( site.ID ) );
 
-		render( <PHPVersionSettings siteSlug={ site.slug } />, { queryClient } );
+		render( <SiteSettingsPhpScreen siteSlug={ site.slug } />, { queryClient } );
 
 		const versionSelect = await screen.findByRole( 'combobox', { name: 'PHP version' } );
 		await user.selectOptions( versionSelect, '8.5' );
@@ -132,7 +131,7 @@ describe( '<PHPVersionSettings>', () => {
 		const queryClient = new QueryClient();
 		await queryClient.ensureQueryData( sitePHPVersionQuery( site.ID ) );
 
-		render( <PHPVersionSettings siteSlug={ site.slug } />, { queryClient } );
+		render( <SiteSettingsPhpScreen siteSlug={ site.slug } />, { queryClient } );
 
 		const versionSelect = await screen.findByRole( 'combobox', { name: 'PHP version' } );
 		expect( versionSelect ).toHaveDisplayValue( '8.3' );
@@ -155,7 +154,7 @@ describe( '<PHPVersionSettings>', () => {
 			},
 		} as unknown as Site );
 
-		render( <PHPVersionSettings siteSlug={ site.slug } /> );
+		render( <SiteSettingsPhpScreen siteSlug={ site.slug } /> );
 		await screen.findByRole( 'heading', { name: 'PHP' } );
 
 		expect(
@@ -167,8 +166,11 @@ describe( '<PHPVersionSettings>', () => {
 
 	test( 'renders activation callout when the site has the plan feature but is not Atomic', async () => {
 		mockSite( { ...site, is_wpcom_atomic: false } as Site );
+		nock( 'https://public-api.wordpress.com' )
+			.get( `/rest/v1/sites/${ site.ID }/automated-transfers/eligibility` )
+			.reply( 200, { is_eligible: false, errors: [], warnings: {} } );
 
-		render( <PHPVersionSettings siteSlug={ site.slug } /> );
+		render( <SiteSettingsPhpScreen siteSlug={ site.slug } /> );
 		await screen.findByRole( 'heading', { name: 'PHP' } );
 
 		expect( screen.getByRole( 'button', { name: 'Activate' } ) ).toBeVisible();

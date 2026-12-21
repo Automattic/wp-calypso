@@ -12,8 +12,6 @@ import {
 } from '../../utils';
 import type { Site, StagingSiteSyncState } from '@automattic/api-core';
 
-export { useStagingSiteSyncForNotice } from './use-staging-site-sync-for-notice';
-
 const TAKING_LONG_AFTER_MS = 60 * 60 * 1000;
 
 function getTitle( syncState: StagingSiteSyncState, isPastTimeout: boolean ) {

@@ -2,7 +2,6 @@ import { Button, Gridicon } from '@automattic/components';
 import { localizeUrl } from '@automattic/i18n-utils';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import SectionHeader from 'calypso/components/section-header';
@@ -15,16 +14,6 @@ import { getSelectedSiteId } from 'calypso/state/ui/selectors';
 import './style.scss';
 
 class PeopleListSectionHeader extends Component {
-	static propTypes = {
-		label: PropTypes.oneOfType( [ PropTypes.string, PropTypes.array ] ),
-		count: PropTypes.number,
-		isFollower: PropTypes.bool,
-		site: PropTypes.object,
-		isSiteAutomatedTransfer: PropTypes.bool,
-		isPlaceholder: PropTypes.bool,
-		includeSubscriberImporter: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		isFollower: false,
 		isPlaceholder: false,

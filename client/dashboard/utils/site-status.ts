@@ -61,6 +61,11 @@ export function isWordPressMigration( item: Site ) {
 	return item.site_migration.type === 'wordpress';
 }
 
+// A static site import, moving a site built elsewhere (Wix, Squarespace, …) into WordPress.
+export function isStaticSiteImport( item: Site ) {
+	return item.site_migration.type === 'static-import';
+}
+
 // A WordPress migration handed to our team, which has its own views too.
 export function isAssistedWordPressMigration( item: Site ) {
 	return item.site_migration.type === 'assisted-wordpress';
@@ -78,4 +83,12 @@ export function isSiteMigrationInProgress( item: Site ) {
 	}
 
 	return [ 'pending', 'started' ].includes( status );
+}
+
+/**
+ * Whether the site's pages give way to the migration overview. A static site import follows its
+ * move on the site's Overview, so it keeps the site's pages while its copy is delivered.
+ */
+export function shouldShowMigrationOverview( item: Site ) {
+	return item.site_migration.type !== 'static-import' && isSiteMigrationInProgress( item );
 }

@@ -1,7 +1,18 @@
+import { browserLocation } from '@automattic/calypso-url';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { logBuildWowEvent, requestBuildWowSite } from 'calypso/landing/stepper/utils/build-wow';
-import { pollForBuildWowStatus } from './build-status-poller';
-import { getEditorUrlFromStatus } from './editor-url';
+import {
+	isPreviewBuildStarted,
+	logBuildWowEvent,
+	requestBuildWowSite,
+	requestPreviewBuild,
+} from 'calypso/landing/stepper/utils/build-wow';
+import { fetchAnonymousBuildWowStatus, pollForBuildWowStatus } from './build-status-poller';
+import {
+	getEditorUrlFromStatus,
+	getClaimUrlFromStatus,
+	getPreviewUrlFromStatus,
+	getSiteGenerationUrl,
+} from './editor-url';
 import { getBuildWowApiOverride } from './poller';
 import { isStreamInfoEqual } from './stream/types';
 import type { BuildWowUi } from './build-status-poller';
@@ -16,13 +27,13 @@ export type SiteGenerationStep = {
 };
 
 export type SiteGenerationFailureReason =
-	'missing-parameters' | 'timed-out' | 'build-failed' | 'editor-unavailable';
+	'missing-parameters' | 'timed-out' | 'build-failed' | 'editor-unavailable' | 'home-unavailable';
 
 export type SiteGenerationState = {
 	status: 'working' | 'failed';
 	hostState?: string;
 	isComplete?: boolean;
-	isLocalPreview?: boolean;
+	isOpeningEditor?: boolean;
 	failureReason?: SiteGenerationFailureReason;
 	failureLabel?: string;
 	failureDetail?: string;
@@ -31,6 +42,8 @@ export type SiteGenerationState = {
 	isRetryingBuild: boolean;
 	// The live feed the status endpoint advertises for this run, while working.
 	streamInfo?: BuildWowStreamInfo | null;
+	// The latest token for the feed, for a visitor without an account.
+	streamToken?: string | null;
 };
 
 const GENERATION_TIMEOUT_MS = 30 * 60 * 1000;
@@ -39,7 +52,8 @@ const DSL_GENERATION_TIMEOUT_MS = 5 * 60 * 1000;
 const STEP_TIMER_STORAGE_PREFIX = 'site-generation-step-timer-v1';
 
 type GenerationFailure =
-	{ reason: 'timed-out' | 'editor-unavailable' } | { reason: 'build-failed'; ui: BuildWowUi };
+	| { reason: 'timed-out' | 'editor-unavailable' | 'home-unavailable' }
+	| { reason: 'build-failed'; ui: BuildWowUi };
 
 function getStoredObservedAt(
 	siteIdentifier: string,
@@ -47,17 +61,30 @@ function getStoredObservedAt(
 	firstObservedAt: number,
 	now: number
 ): number {
-	const storageKey = `${ STEP_TIMER_STORAGE_PREFIX }:${ siteIdentifier }`;
-	const storedStepId = window.sessionStorage.getItem( `${ storageKey }:step` );
-	const storedObservedAt = Number( window.sessionStorage.getItem( `${ storageKey }:observed-at` ) );
-	if ( storedStepId === stepId && storedObservedAt > 0 && storedObservedAt <= now ) {
+	const storedObservedAt = readStepTimer( siteIdentifier, stepId, now );
+	if ( storedObservedAt !== null ) {
 		return storedObservedAt;
 	}
 
+	const storageKey = `${ STEP_TIMER_STORAGE_PREFIX }:${ siteIdentifier }`;
+	const storedStepId = window.sessionStorage.getItem( `${ storageKey }:step` );
 	const observedAt = storedStepId === null ? firstObservedAt : now;
-	window.sessionStorage.setItem( `${ storageKey }:step`, stepId );
-	window.sessionStorage.setItem( `${ storageKey }:observed-at`, String( observedAt ) );
+	startStepTimer( siteIdentifier, stepId, observedAt );
 	return observedAt;
+}
+
+function readStepTimer( siteIdentifier: string, stepId: string, now: number ): number | null {
+	const storageKey = `${ STEP_TIMER_STORAGE_PREFIX }:${ siteIdentifier }`;
+	const observedAt = Number( window.sessionStorage.getItem( `${ storageKey }:observed-at` ) );
+	const isStored = window.sessionStorage.getItem( `${ storageKey }:step` ) === stepId;
+	return isStored && observedAt > 0 && observedAt <= now ? observedAt : null;
+}
+
+/** Let a step's timer go on from a moment before the generation screen opened. */
+export function startStepTimer( siteIdentifier: string, stepId: string, startedAt: number ): void {
+	const storageKey = `${ STEP_TIMER_STORAGE_PREFIX }:${ siteIdentifier }`;
+	window.sessionStorage.setItem( `${ storageKey }:step`, stepId );
+	window.sessionStorage.setItem( `${ storageKey }:observed-at`, String( startedAt ) );
 }
 
 function clearStoredStepTimer( siteIdentifier: string ): void {
@@ -104,35 +131,47 @@ function getStepsFromServer(
 
 export function useSiteGeneration( {
 	siteIdentifier,
+	ref,
 	source,
 	specId,
 	graph,
 	designCandidate,
+	isPreview = false,
+	isAnonymous = false,
 	completionDelayMs = 0,
 	steps,
 }: {
 	siteIdentifier: string | null;
+	ref?: string | null;
 	source?: string | null;
 	specId?: string | null;
 	/** Graph the build was queued with, so a retry rebuilds on the same one. */
 	graph?: BuildWowGraph;
 	/** The design candidate the build continues, so a retry continues it too. */
 	designCandidate?: string;
+	isPreview?: boolean;
+	/** A build on a preview held for a visitor without an account, which they keep at its claim link. */
+	isAnonymous?: boolean;
 	completionDelayMs?: number;
 	steps: Array< Pick< SiteGenerationStep, 'id' | 'label' > >;
 } ): SiteGenerationState {
 	const [ serverSteps, setServerSteps ] = useState< SiteGenerationStep[] | null >( null );
-	const [ fallbackStartedAt, setFallbackStartedAt ] = useState( Date.now );
+	const [ fallbackStartedAt, setFallbackStartedAt ] = useState( () => {
+		const now = Date.now();
+		return (
+			( siteIdentifier && steps[ 0 ] && readStepTimer( siteIdentifier, steps[ 0 ].id, now ) ) || now
+		);
+	} );
 	const [ failure, setFailure ] = useState< GenerationFailure | null >( null );
 	const [ buildAttempt, setBuildAttempt ] = useState( 0 );
 	const [ isRetryingBuild, setIsRetryingBuild ] = useState( false );
 	const [ streamInfo, setStreamInfo ] = useState< BuildWowStreamInfo | null >( null );
+	const [ streamToken, setStreamToken ] = useState< string | null >( null );
 	const isRetryingRef = useRef( false );
 	const completionDelayRef = useRef( completionDelayMs );
 	completionDelayRef.current = completionDelayMs;
 	const [ hostState, setHostState ] = useState< string >();
-	const [ isComplete, setIsComplete ] = useState( false );
-	const [ isLocalPreview, setIsLocalPreview ] = useState( false );
+	const [ completionTarget, setCompletionTarget ] = useState< 'editor' | 'preview' | null >( null );
 	const hasRequiredParameters = Boolean( siteIdentifier );
 	const generationTimeoutMs = graph === 'dsl' ? DSL_GENERATION_TIMEOUT_MS : GENERATION_TIMEOUT_MS;
 
@@ -141,8 +180,7 @@ export function useSiteGeneration( {
 			return;
 		}
 
-		setIsComplete( false );
-		setIsLocalPreview( false );
+		setCompletionTarget( null );
 		setHostState( undefined );
 		let redirectTimer: ReturnType< typeof setTimeout > | undefined;
 		let ready = false;
@@ -153,6 +191,7 @@ export function useSiteGeneration( {
 		);
 		const stopStatusPolling = pollForBuildWowStatus( {
 			siteIdentifier,
+			...( isAnonymous ? { fetchStatus: fetchAnonymousBuildWowStatus } : {} ),
 			onReady: ( response ) => {
 				if ( ready ) {
 					return;
@@ -161,16 +200,29 @@ export function useSiteGeneration( {
 				window.clearTimeout( generationTimeout );
 				clearStoredStepTimer( siteIdentifier );
 				const isLocalBuild = Boolean( getBuildWowApiOverride() );
-				const destination = isLocalBuild
-					? null
-					: getEditorUrlFromStatus( response.site_editor_url, source );
-				if ( ! isLocalBuild && ! destination ) {
-					setFailure( { reason: 'editor-unavailable' } );
-					return;
+				const isStarter = response.starter_home_url !== undefined;
+				const previewUrl = isPreview ? getPreviewUrlFromStatus( response.preview_url ) : null;
+				let destination = null;
+				if ( isAnonymous ) {
+					// The claim link asks them to log in first; the preview's badge offers it once they've looked.
+					destination =
+						getPreviewUrlFromStatus( response.starter_home_url ) ??
+						getClaimUrlFromStatus( response.claim_url );
+					if ( ! destination ) {
+						setFailure( { reason: 'home-unavailable' } );
+						return;
+					}
+				} else if ( ! isLocalBuild ) {
+					destination = isStarter
+						? getPreviewUrlFromStatus( response.starter_home_url )
+						: ( previewUrl ?? getEditorUrlFromStatus( response.site_editor_url, source ) );
+					if ( ! destination ) {
+						setFailure( { reason: isStarter ? 'home-unavailable' : 'editor-unavailable' } );
+						return;
+					}
 				}
 				setHostState( 'ready' );
-				setIsLocalPreview( isLocalBuild );
-				setIsComplete( true );
+				setCompletionTarget( isLocalBuild || isStarter || previewUrl ? 'preview' : 'editor' );
 				if ( lastStreamInfo ) {
 					const finalStreamInfo = lastStreamInfo;
 					setStreamInfo( ( previous ) =>
@@ -184,9 +236,9 @@ export function useSiteGeneration( {
 					? 0
 					: Math.min( 2600, Math.max( 0, completionDelayRef.current ) );
 				if ( delay ) {
-					redirectTimer = setTimeout( () => window.location.assign( destination ), delay );
+					redirectTimer = setTimeout( () => browserLocation.assign( destination ), delay );
 				} else {
-					window.location.assign( destination );
+					browserLocation.assign( destination );
 				}
 			},
 			onFailed: ( status, ui ) => {
@@ -218,6 +270,7 @@ export function useSiteGeneration( {
 				setStreamInfo( ( previous ) =>
 					isStreamInfoEqual( previous, nextStreamInfo ) ? previous : nextStreamInfo
 				);
+				setStreamToken( nextStreamInfo?.token ?? null );
 			},
 			onRequestError: ( reason ) =>
 				logBuildWowEvent( 'site_generation_status_request_failed', {
@@ -231,7 +284,16 @@ export function useSiteGeneration( {
 			clearTimeout( redirectTimer );
 			stopStatusPolling();
 		};
-	}, [ buildAttempt, source, failure, fallbackStartedAt, generationTimeoutMs, siteIdentifier ] );
+	}, [
+		buildAttempt,
+		source,
+		failure,
+		fallbackStartedAt,
+		generationTimeoutMs,
+		siteIdentifier,
+		isPreview,
+		isAnonymous,
+	] );
 
 	const retryBuild = useCallback( async () => {
 		if ( ! siteIdentifier || ! specId || isRetryingRef.current ) {
@@ -243,13 +305,34 @@ export function useSiteGeneration( {
 			site_identifier: siteIdentifier,
 			spec_id: specId,
 		} );
+		let redirecting = false;
 		try {
+			if ( isPreview ) {
+				const response = await requestPreviewBuild( specId, graph, designCandidate );
+				if ( ! isPreviewBuildStarted( response ) ) {
+					throw new Error( response.reason_code || 'The build could not be started.' );
+				}
+				clearStoredStepTimer( siteIdentifier );
+				redirecting = true;
+				browserLocation.replace(
+					getSiteGenerationUrl( {
+						siteId: response.blog_id,
+						siteSlug: response.site_slug,
+						specId,
+						ref,
+						source,
+						graph,
+						designCandidate,
+						preview: true,
+					} )
+				);
+				return;
+			}
 			await requestBuildWowSite( siteIdentifier, specId, graph, undefined, designCandidate );
 			clearStoredStepTimer( siteIdentifier );
 			setStreamInfo( null );
 			setHostState( undefined );
-			setIsComplete( false );
-			setIsLocalPreview( false );
+			setCompletionTarget( null );
 			setFallbackStartedAt( Date.now() );
 			setServerSteps( null );
 			setFailure( null );
@@ -261,10 +344,12 @@ export function useSiteGeneration( {
 				error: error instanceof Error ? error.message : String( error ),
 			} );
 		} finally {
-			isRetryingRef.current = false;
-			setIsRetryingBuild( false );
+			if ( ! redirecting ) {
+				isRetryingRef.current = false;
+				setIsRetryingBuild( false );
+			}
 		}
-	}, [ siteIdentifier, specId, graph, designCandidate ] );
+	}, [ siteIdentifier, ref, source, specId, graph, designCandidate, isPreview ] );
 
 	let failureReason: SiteGenerationFailureReason | undefined;
 	if ( ! hasRequiredParameters ) {
@@ -279,8 +364,8 @@ export function useSiteGeneration( {
 	return {
 		status: failureReason ? 'failed' : 'working',
 		hostState,
-		isComplete: ! failureReason && isComplete,
-		isLocalPreview,
+		isComplete: ! failureReason && completionTarget !== null,
+		isOpeningEditor: completionTarget === 'editor',
 		failureReason,
 		failureLabel: failedUi?.label,
 		failureDetail: failedUi?.detail,
@@ -294,5 +379,6 @@ export function useSiteGeneration( {
 		retryBuild: canRetryBuild ? retryBuild : null,
 		isRetryingBuild,
 		streamInfo: failureReason ? null : streamInfo,
+		streamToken: failureReason ? null : streamToken,
 	};
 }

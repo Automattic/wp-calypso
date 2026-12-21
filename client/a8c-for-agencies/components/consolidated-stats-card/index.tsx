@@ -21,6 +21,7 @@ interface CardInfoProps {
 
 const CardInfo = ( { children, wrapperRef, footerText, title, footerAction }: CardInfoProps ) => {
 	const [ showPopover, setShowPopover ] = useState( false );
+	const triggerRef = useRef< HTMLSpanElement >( null );
 	const translate = useTranslate();
 	const isMobile = useMobileBreakpoint();
 
@@ -35,6 +36,7 @@ const CardInfo = ( { children, wrapperRef, footerText, title, footerAction }: Ca
 					{ footerText }
 					{ ! isMobile && (
 						<A4APopoverTrigger
+							ref={ triggerRef }
 							className="consolidated-stats-card__info-icon"
 							title={ translate( 'Click to learn more' ) }
 							aria-label={
@@ -44,7 +46,7 @@ const CardInfo = ( { children, wrapperRef, footerText, title, footerAction }: Ca
 										} ) as string )
 									: translate( 'Learn more' )
 							}
-							onActivate={ () => setShowPopover( true ) }
+							onActivate={ () => setShowPopover( ( visible ) => ! visible ) }
 						>
 							<Gridicon icon="info-outline" size={ 16 } />
 						</A4APopoverTrigger>
@@ -74,7 +76,12 @@ const CardInfo = ( { children, wrapperRef, footerText, title, footerAction }: Ca
 						offset={ 12 }
 						wrapperRef={ wrapperRef }
 						focusOnMount
-						onFocusOutside={ () => setShowPopover( false ) }
+						onFocusOutside={ () => {
+							// The trigger closes the popover itself.
+							if ( ! triggerRef.current?.contains( document.activeElement ) ) {
+								setShowPopover( false );
+							}
+						} }
 					>
 						{ children }
 					</A4APopover>

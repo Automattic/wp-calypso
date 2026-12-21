@@ -2,8 +2,8 @@ import {
 	Icon,
 	__experimentalHStack as HStack,
 	__experimentalText as Text,
-	__experimentalVStack as VStack,
 } from '@wordpress/components';
+import { Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { Card } from '../../../components/card';
 import { SectionHeader } from '../../../components/section-header';
@@ -42,7 +42,7 @@ export default function Showcase( {
 	const { rowRef, canScroll, isInset, page } = useRowScroll< HTMLUListElement >();
 
 	return (
-		<VStack spacing={ 4 }>
+		<Stack direction="column" gap="lg">
 			<SectionHeader
 				level={ 2 }
 				title={ title }
@@ -63,11 +63,17 @@ export default function Showcase( {
 							data-accent={ item.accent }
 						>
 							<div className="dashboard-showcase__body">
-								<VStack spacing={ 2 } alignment="topLeft" className="dashboard-showcase__text">
-									<HStack
-										spacing={ 2 }
+								<Stack
+									direction="column"
+									gap="sm"
+									align="flex-start"
+									justify="flex-start"
+									className="dashboard-showcase__text"
+								>
+									<Stack
+										gap="sm"
+										align="center"
 										justify="flex-start"
-										expanded={ false }
 										className="dashboard-showcase__eyebrow"
 									>
 										<Icon className="dashboard-showcase__glyph" icon={ item.glyph } size={ 16 } />
@@ -80,7 +86,7 @@ export default function Showcase( {
 										>
 											{ item.eyebrow }
 										</Text>
-									</HStack>
+									</Stack>
 									{ item.lockup && (
 										<img
 											className="dashboard-showcase__lockup"
@@ -118,7 +124,7 @@ export default function Showcase( {
 											{ item.meta }
 										</Text>
 									) }
-								</VStack>
+								</Stack>
 								<div className="dashboard-showcase__art" aria-hidden="true">
 									<div className="dashboard-showcase__object">{ item.art }</div>
 								</div>
@@ -139,6 +145,6 @@ export default function Showcase( {
 					</li>
 				) ) }
 			</ul>
-		</VStack>
+		</Stack>
 	);
 }

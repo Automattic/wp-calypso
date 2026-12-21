@@ -1,10 +1,11 @@
 import { activeAgencyQuery, agencyProductsQuery } from '@automattic/api-queries';
+import { browserLocation } from '@automattic/calypso-url';
 import { useShoppingCart } from '@automattic/shopping-cart';
 import { useQuery } from '@tanstack/react-query';
 import debugFactory from 'debug';
 import { useTranslate } from 'i18n-calypso';
 import { useEffect, useState } from 'react';
-import { isAgencyApproved } from 'calypso/dashboard/agency/marketplace/is-agency-approved';
+import { isAgencyApproved } from 'calypso/dashboard/agency/approval/utils';
 import type { AgencyProduct } from '@automattic/api-core';
 import type { CartKey, RequestCartProduct } from '@automattic/shopping-cart';
 import type { TranslateResult } from 'i18n-calypso';
@@ -47,7 +48,7 @@ export function useFilledAgencyCart(
 
 	useEffect( () => {
 		if ( isNotApproved ) {
-			window.location.replace( notApprovedExitUrl );
+			browserLocation.replace( notApprovedExitUrl );
 		}
 	}, [ isNotApproved, notApprovedExitUrl ] );
 

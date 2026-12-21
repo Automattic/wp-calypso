@@ -7,7 +7,7 @@
 $wpnc-pane-width: 448px;
 $wpnc-pane-border: 1px solid var(--color-border-subtle, #c3c4c7);
 $wpnc-pane-radius: 4px;
-$wpnc-pane-shadow: 0 0 16px rgba(0, 0, 0, 0.12);
+$wpnc-pane-shadow: var(--wpds-shadow-outer-md, 0 0 16px rgba(0, 0, 0, 0.12));
 $wpnc-slide-easing: cubic-bezier(0.33, 0, 0, 1);
 
 // Size the host popover's content area directly (instead of styling an

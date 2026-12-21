@@ -242,9 +242,10 @@ describe( 'User bootstrap', () => {
 		expect( user.bootstrapped ).toBe( true );
 	} );
 
-	it( "throws if the request doesn't have a response", async () => {
+	it( 'throws the API error with its status code and fields', async () => {
 		configureUpstreamRequest( {
 			respondWithError: true,
+			response: { error: 'authorization_required', message: 'Log in again.' },
 		} );
 
 		const request = mockRequest( {
@@ -253,6 +254,10 @@ describe( 'User bootstrap', () => {
 			},
 		} );
 
-		await expect( getBootstrappedUser( request ) ).rejects.toThrow();
+		await expect( getBootstrappedUser( request ) ).rejects.toMatchObject( {
+			statusCode: 500,
+			error: 'authorization_required',
+			message: 'Log in again.',
+		} );
 	} );
 } );

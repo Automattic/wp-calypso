@@ -25,7 +25,7 @@ function sendReportEmailMutation(
 
 	return wpcom.req.post( {
 		apiNamespace: 'wpcom/v2',
-		path: `/agency/${ agencyId }/reports/${ params.reportId }/send`,
+		path: `/agency/${ encodeURIComponent( agencyId ) }/reports/${ encodeURIComponent( params.reportId ) }/send`,
 		body,
 	} );
 }

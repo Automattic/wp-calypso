@@ -1,8 +1,4 @@
-import { determineUrlType, URL_TYPE } from '@automattic/calypso-url';
-import { addQueryArgs } from '@wordpress/url';
 import i18n from 'i18n-calypso';
-import { dashboardLink } from 'calypso/dashboard/utils/link';
-import { bumpStat } from 'calypso/lib/analytics/mc';
 import { logmeinUrl } from 'calypso/lib/logmein';
 
 type InviteType = {
@@ -175,53 +171,24 @@ export function isSameEmail( a?: string | null, b?: string | null ): boolean {
 	return normalizedA !== '' && normalizedA === normalize( b );
 }
 
-export function getRedirectAfterAccept( invite: InviteType, hasDashboardOptIn: boolean ) {
+export function getRedirectAfterAccept( invite: InviteType ) {
 	if ( invite.site.is_wpforteams_site ) {
 		return `https://${ invite.site.domain }`;
 	}
 
 	const readerPath = '/reader';
-	const postsListPath = '/posts/' + invite.site.ID;
-	const mySitesPath = hasDashboardOptIn
-		? dashboardLink(
-				addQueryArgs( '/sites', {
-					flash: 'invite-accepted',
-					'invite-role': invite.role,
-					'invite-site-title': invite.site.title || invite.site.URL,
-				} )
-			)
-		: '/sites';
-	const getDestinationUrl = ( redirect: string ) => {
-		const remoteLoginHost = `https://${ invite.site.domain }`;
-		const remoteLoginBackUrl = ( destinationPath: string ) =>
-			determineUrlType( destinationPath ) === URL_TYPE.ABSOLUTE
-				? destinationPath
-				: `https://wordpress.com${ destinationPath }`;
-		const destination = logmeinUrl( remoteLoginHost, remoteLoginBackUrl( redirect ) );
-		const isMissingLogmein = destination === remoteLoginHost;
-		return isMissingLogmein ? redirect : destination;
-	};
+	const adminUrl = invite.site.admin_url || '/posts/' + invite.site.ID;
+	const isReadOnlyRole = invite.role === 'viewer' || invite.role === 'follower';
 
 	if ( invite.site.is_vip || invite.site.is_garden_site ) {
-		switch ( invite.role ) {
-			case 'viewer':
-			case 'follower':
-				return invite.site.URL || readerPath;
-
-			default:
-				return invite.site.admin_url || postsListPath;
-		}
+		return isReadOnlyRole ? invite.site.URL || readerPath : adminUrl;
 	}
 
-	switch ( invite.role ) {
-		case 'viewer':
-		case 'follower':
-			return getDestinationUrl( readerPath );
-
-		default:
-			if ( hasDashboardOptIn ) {
-				bumpStat( 'dashboard-redirect', 'invite-accept' );
-			}
-			return getDestinationUrl( mySitesPath );
+	if ( isReadOnlyRole ) {
+		const remoteLoginHost = `https://${ invite.site.domain }`;
+		const destination = logmeinUrl( remoteLoginHost, `https://wordpress.com${ readerPath }` );
+		return destination === remoteLoginHost ? readerPath : destination;
 	}
+
+	return logmeinUrl( adminUrl );
 }

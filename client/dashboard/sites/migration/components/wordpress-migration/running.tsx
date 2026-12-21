@@ -1,7 +1,7 @@
-import { __experimentalVStack as VStack, Button } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { Progress } from '@wordpress/ui';
+import { Progress, Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { useState } from 'react';
 import { useHelpCenter } from '../../../../app/help-center';
@@ -23,12 +23,12 @@ export const MIGRATION_STEPS: { label: string; phases: Phase[] }[] = [
 export function Running( {
 	phase,
 	progress,
-	sourceHost,
+	sourceAddress,
 	notificationEmails,
 }: {
 	phase: Phase;
 	progress: WordPressMigrationStatus[ 'progress' ];
-	sourceHost: string;
+	sourceAddress: string;
 	notificationEmails: string[];
 } ) {
 	const { setShowHelpCenter } = useHelpCenter();
@@ -43,7 +43,7 @@ export function Running( {
 			title={ sprintf(
 				/* translators: %s: the domain of the site being migrated, e.g. example.com. */
 				__( 'Migrating %s' ),
-				sourceHost
+				sourceAddress
 			) }
 			decoration={ <StatusIcon status="pending" /> }
 			actions={
@@ -70,7 +70,7 @@ export function Running( {
 				{ MIGRATION_STEPS.map( ( { label }, index ) => {
 					const settledValue = index < currentStep ? 100 : 0;
 					return (
-						<VStack key={ label } spacing={ 2 }>
+						<Stack direction="column" gap="sm" key={ label }>
 							<Progress.Root
 								className="wordpress-migration__progress-bar"
 								aria-label={ label }
@@ -82,7 +82,7 @@ export function Running( {
 								</Progress.Track>
 							</Progress.Root>
 							<Text variant="muted">{ label }</Text>
-						</VStack>
+						</Stack>
 					);
 				} ) }
 			</Grid>

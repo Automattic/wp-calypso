@@ -2,6 +2,11 @@ import { FormStatus, useFormStatus } from '@automattic/composite-checkout';
 import { CardNumberElement } from '@stripe/react-stripe-js';
 import { useI18n } from '@wordpress/react-i18n';
 import CreditCardNumberInput from 'calypso/components/upgrades/credit-card-number-input';
+import {
+	CardBrandLogos,
+	CardSecureNote,
+} from '../../components/checkout-redesign/card-field-extras';
+import { useCheckoutRedesignIdeas } from '../../components/checkout-redesign/ideas-context';
 import { Label, LabelText, StripeFieldWrapper, StripeErrorMessage } from './form-layout-components';
 import { useCreditCardStoreState } from './store';
 import type { CardStoreType, StripeFieldChangeInput } from './types';
@@ -27,6 +32,7 @@ export default function CreditCardNumberField( {
 	getFieldValue: ( key: string ) => string | undefined;
 } ) {
 	const { __ } = useI18n();
+	const { hasRedesignCopy } = useCheckoutRedesignIdeas();
 	const { formStatus } = useFormStatus();
 	const isDisabled = formStatus !== FormStatus.READY;
 
@@ -62,7 +68,10 @@ export default function CreditCardNumberField( {
 	/* eslint-disable wpcalypso/jsx-classname-namespace */
 	return (
 		<Label>
-			<LabelText>{ __( 'Card number' ) }</LabelText>
+			<LabelText>
+				{ __( 'Card number' ) }
+				{ hasRedesignCopy && <CardSecureNote /> }
+			</LabelText>
 			<StripeFieldWrapper
 				className="number"
 				hasError={ !! cardNumberError }
@@ -82,6 +91,7 @@ export default function CreditCardNumberField( {
 						handleStripeFieldChange( input );
 					} }
 				/>
+				{ hasRedesignCopy && <CardBrandLogos /> }
 
 				{ cardNumberError && <StripeErrorMessage>{ cardNumberError }</StripeErrorMessage> }
 			</StripeFieldWrapper>

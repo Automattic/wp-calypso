@@ -1,6 +1,5 @@
 import { CompactCard } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import Main from 'calypso/components/main';
 import Notice from 'calypso/components/notice';
@@ -13,11 +12,6 @@ import DomainConnectAuthorizeRecords from './domain-connect-authorize-records';
 import './domain-connect-authorize.scss';
 
 class DomainConnectAuthorize extends Component {
-	static propTypes = {
-		providerId: PropTypes.string.isRequired,
-		serviceId: PropTypes.string.isRequired,
-	};
-
 	state = {
 		action: null,
 		dnsTemplateRecordsRetrieved: false,
@@ -30,9 +24,14 @@ class DomainConnectAuthorize extends Component {
 		const { domain } = params;
 
 		wpcom.req
-			.post( `/domains/${ domain }/dns/providers/${ providerId }/services/${ serviceId }/preview`, {
-				variables: params,
-			} )
+			.post(
+				`/domains/${ encodeURIComponent( domain ) }/dns/providers/${ encodeURIComponent(
+					providerId
+				) }/services/${ encodeURIComponent( serviceId ) }/preview`,
+				{
+					variables: params,
+				}
+			)
 			.then(
 				( data ) => {
 					this.setState( {
@@ -66,6 +65,8 @@ class DomainConnectAuthorize extends Component {
 
 	handleClickConfirm = () => {
 		const { providerId, serviceId, params, translate } = this.props;
+		// wpcom.js reads these keys as request settings, so the link must not supply them.
+		const { apiVersion, apiNamespace, proxyOrigin, ...query } = params;
 
 		this.setState( {
 			action: actionType.SUBMITTING,
@@ -74,8 +75,10 @@ class DomainConnectAuthorize extends Component {
 
 		wpcom.req
 			.get(
-				`/domain-connect/authorize/v2/domainTemplates/providers/${ providerId }/services/${ serviceId }/apply/authorized`,
-				{ apiVersion: '1.3', ...params }
+				`/domain-connect/authorize/v2/domainTemplates/providers/${ encodeURIComponent(
+					providerId
+				) }/services/${ encodeURIComponent( serviceId ) }/apply/authorized`,
+				{ ...query, apiVersion: '1.3' }
 			)
 			.then(
 				( result ) => {

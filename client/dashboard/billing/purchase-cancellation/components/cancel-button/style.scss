@@ -1,0 +1,5 @@
+// Suppress focus ring on mouse click; keyboard navigation still shows it via :focus-visible.
+// @wordpress/components Button uses :focus:not(:active) which doesn't distinguish mouse vs keyboard.
+.cancel-purchase__cancel-button.components-button.is-primary:focus:not( :focus-visible ) {
+	box-shadow: none;
+}

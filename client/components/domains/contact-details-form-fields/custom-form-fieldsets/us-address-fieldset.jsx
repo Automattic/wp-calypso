@@ -1,5 +1,4 @@
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { StateSelect, Input } from 'calypso/my-sites/domains/components/form';
 import { getStateLabelText, getPostCodeLabelText, STATE_SELECT_TEXT } from './utils';
 
@@ -38,14 +37,6 @@ const UsAddressFieldset = ( props ) => {
 			) }
 		</div>
 	);
-};
-
-UsAddressFieldset.propTypes = {
-	countryCode: PropTypes.string,
-	getFieldProps: PropTypes.func,
-	translate: PropTypes.func,
-	contactDetailsErrors: PropTypes.object,
-	arePostalCodesSupported: PropTypes.bool,
 };
 
 export default localize( UsAddressFieldset );

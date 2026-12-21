@@ -53,7 +53,6 @@
 
 import clsx from 'clsx';
 import { translate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { useCallback, useId } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { setAdminSidebarGroupExpanded } from 'calypso/state/admin-sidebar/expand-state/actions';
@@ -244,7 +243,7 @@ export const MySitesSidebarUnifiedSidebarGroup = ( {
 				className="wp-admin-sidebar-group__children sidebar-group__children"
 				// React 18's JSX type defs don't expose `inert` yet (React 19
 				// fixes this); the precedent in
-				// `client/dashboard/components/sidebar/sidebar-expandable-menu-item.tsx`
+				// `client/dashboard/components/sidebar-menu/sidebar-expandable-menu-item.tsx`
 				// is to pass `inert="true"`. We pair it with `aria-hidden` so
 				// AT also skips the hidden rows on browsers without `inert`
 				// support (Chrome 102+ / Firefox 112+ / Safari 15.5+).
@@ -255,24 +254,6 @@ export const MySitesSidebarUnifiedSidebarGroup = ( {
 			</ul>
 		</li>
 	);
-};
-
-MySitesSidebarUnifiedSidebarGroup.propTypes = {
-	group: PropTypes.shape( {
-		id: PropTypes.string.isRequired,
-		label: PropTypes.string.isRequired,
-		default_expanded: PropTypes.bool,
-		signal: PropTypes.shape( {
-			attention: PropTypes.bool,
-			count: PropTypes.number,
-		} ),
-	} ).isRequired,
-	children: PropTypes.node,
-	customizable: PropTypes.bool,
-	className: PropTypes.string,
-	siteId: PropTypes.oneOfType( [ PropTypes.string, PropTypes.number ] ),
-	expanded: PropTypes.bool,
-	onToggle: PropTypes.func,
 };
 
 export default MySitesSidebarUnifiedSidebarGroup;

@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Breaking: Require `@wordpress/i18n` ^7.2.0 and `@wordpress/react-i18n` ^5.2.0.
+- Breaking: Require `@wordpress/i18n` ^7.4.1 and `@wordpress/react-i18n` ^5.4.1.
 
 ## v2.0.2
 

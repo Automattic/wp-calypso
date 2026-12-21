@@ -1,4 +1,6 @@
-import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
+import { browserLocation } from '@automattic/calypso-url';
+import { getCurrentUserEmail, isUserLoggedIn } from 'calypso/state/current-user/selectors';
+import { isConfirmSubscriptionRedirect, isDifferentEmail } from './confirm-subscription';
 
 /**
  * For this context, we consider external URLs that are NOT:
@@ -47,10 +49,22 @@ function isUnsafeInternalUrl( url ) {
 	}
 }
 
-export default function redirectLoggedIn( context, next ) {
-	const userLoggedIn = isUserLoggedIn( context.store.getState() );
+export default function redirectLoggedIn( context, next, { allowSubscriptionAccountSwitch } = {} ) {
+	const state = context.store.getState();
+	const userLoggedIn = isUserLoggedIn( state );
 
 	if ( userLoggedIn ) {
+		const params = context.querystring ? context.query : context.state || context.query;
+
+		if (
+			allowSubscriptionAccountSwitch &&
+			isConfirmSubscriptionRedirect( params?.redirect_to ) &&
+			isDifferentEmail( getCurrentUserEmail( state ), params.email )
+		) {
+			next();
+			return;
+		}
+
 		// force full page reload to avoid SSR hydration issues.
 		// Redirect parameters should have higher priority.
 		let url = context?.query?.redirect_to;
@@ -59,7 +73,7 @@ export default function redirectLoggedIn( context, next ) {
 		if ( ! url || isBareRoot || isUnsafeInternalUrl( url ) || isExternalUrl( url ) ) {
 			url = '/home';
 		}
-		window.location = url;
+		browserLocation.assign( url );
 		return;
 	}
 

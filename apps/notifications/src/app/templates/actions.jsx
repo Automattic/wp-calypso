@@ -3,7 +3,6 @@ import {
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { sprintf, __ } from '@wordpress/i18n';
-import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
 import { getActions, getReferenceId } from '../../panel/helpers/notes';
 import getIsNoteApproved from '../../panel/state/selectors/get-is-note-approved';
@@ -71,17 +70,7 @@ const ActionsPane = ( { isApproved, isLiked, note, goBack } ) => {
 				{ hasAction( 'edit-comment' ) && <EditButton note={ note } /> }
 				{ hasAction( 'answer-prompt' ) && <AnswerPromptButton note={ note } /> }
 				{ hasSafeAction && hasDestructiveAction && (
-					<div
-						aria-hidden="true"
-						style={ {
-							alignSelf: 'center',
-							flex: '0 0 auto',
-							width: '1px',
-							height: '20px',
-							margin: '0 4px',
-							backgroundColor: 'var( --color-neutral-10, #c3c4c7 )',
-						} }
-					/>
+					<div aria-hidden="true" className="wpnc__actions-divider" />
 				) }
 				{ hasAction( 'spam-comment' ) && <SpamButton note={ note } goBack={ goBack } /> }
 				{ hasAction( 'trash-comment' ) && <TrashButton note={ note } goBack={ goBack } /> }
@@ -91,13 +80,6 @@ const ActionsPane = ( { isApproved, isLiked, note, goBack } ) => {
 			) }
 		</VStack>
 	);
-};
-
-ActionsPane.propTypes = {
-	isApproved: PropTypes.bool.isRequired,
-	isLiked: PropTypes.bool.isRequired,
-	note: PropTypes.object.isRequired,
-	goBack: PropTypes.func.isRequired,
 };
 
 const mapStateToProps = ( state, { note } ) => ( {

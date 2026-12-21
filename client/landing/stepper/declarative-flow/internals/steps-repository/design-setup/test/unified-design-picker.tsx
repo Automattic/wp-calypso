@@ -2,8 +2,10 @@
  * @vitest-environment jsdom
  */
 // @ts-nocheck - TODO: Fix TypeScript issues
+import { updateLaunchpadSettings } from '@automattic/launchpad';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
+import { dispatch } from '@wordpress/data';
 import nock from 'nock';
 import React from 'react';
 import { Provider } from 'react-redux';
@@ -13,6 +15,8 @@ import { thunk } from 'redux-thunk';
 import { vi } from 'vitest';
 import * as wpcomProxyRequest from 'wpcom-proxy-request';
 import wpcomXhrRequest from 'wpcom-xhr-request';
+import { ONBOARD_STORE } from '../../../../../stores';
+import { createDesignCheckoutIntent } from '../checkout-intent';
 import {
 	MOCKED_SITE,
 	generateMockedStarterDesignDetails,
@@ -23,6 +27,17 @@ import UnifiedDesignPickerStep from '../unified-design-picker';
 vi.mock( '@automattic/global-styles', () => ( {
 	useColorPaletteVariations: vi.fn( () => [] ),
 	useFontPairingVariations: vi.fn( () => [] ),
+} ) );
+
+vi.mock( '@automattic/launchpad', async () => ( {
+	...( await vi.importActual< typeof import( '@automattic/launchpad' ) >(
+		'@automattic/launchpad'
+	) ),
+	updateLaunchpadSettings: vi.fn( () => Promise.resolve() ),
+} ) );
+
+vi.mock( '../unified-design-picker-preview', () => ( {
+	default: ( { selectedDesign } ) => <p>Previewing { selectedDesign.title }</p>,
 } ) );
 
 vi.mock( '@wordpress/compose', async () => ( {
@@ -93,7 +108,11 @@ const middlewares = [ thunk ];
 
 const mockStore = configureStore( middlewares );
 
-const renderComponent = ( component, initialState = {} ) => {
+const renderComponent = (
+	component,
+	initialState = {},
+	url = '/setup/site-setup/design-setup?siteSlug=test.wordpress.com'
+) => {
 	const queryClient = new QueryClient();
 	const store = mockStore( {
 		purchases: {},
@@ -105,7 +124,7 @@ const renderComponent = ( component, initialState = {} ) => {
 		...initialState,
 	} );
 
-	const initialEntries = [ '/setup/site-setup/design-setup?siteSlug=test.wordpress.com' ];
+	const initialEntries = [ url ];
 
 	return render(
 		<Provider store={ store }>
@@ -159,6 +178,8 @@ describe( 'UnifiedDesignPickerStep', () => {
 
 	afterEach( () => {
 		vi.clearAllMocks();
+		window.sessionStorage.clear();
+		dispatch( ONBOARD_STORE ).setSelectedDesign( undefined );
 	} );
 
 	describe( 'Basics', () => {
@@ -171,6 +192,59 @@ describe( 'UnifiedDesignPickerStep', () => {
 				expect( screen.getByText( 'Pick a theme' ) ).toBeInTheDocument();
 				expect( container.getElementsByClassName( 'unified-design-picker__designs' ) ).toHaveLength(
 					1
+				);
+			} );
+		} );
+	} );
+
+	describe( 'Returning from checkout', () => {
+		const url = '/setup/site-setup/design-setup?siteSlug=test.wordpress.com&theme=assembler';
+
+		it( 'shows the preview without picking the design when this tab did not start checkout', async () => {
+			renderComponent(
+				<UnifiedDesignPickerStep flow="site-setup" navigation={ navigation } />,
+				{},
+				`${ url }&continue=1`
+			);
+
+			expect( await screen.findByText( 'Previewing Assembler' ) ).toBeVisible();
+			expect( updateLaunchpadSettings ).not.toHaveBeenCalled();
+			expect( navigation.submit ).not.toHaveBeenCalled();
+		} );
+
+		it( 'picks the design the user went to checkout for', async () => {
+			const token = createDesignCheckoutIntent( MOCKED_SITE.ID, 'assembler' );
+
+			renderComponent(
+				<UnifiedDesignPickerStep flow="site-setup" navigation={ navigation } />,
+				{},
+				`${ url }&continue=${ token }`
+			);
+
+			await waitFor( () => {
+				expect( navigation.submit ).toHaveBeenCalledWith(
+					expect.objectContaining( {
+						selectedDesign: expect.objectContaining( { slug: 'assembler' } ),
+					} )
+				);
+			} );
+		} );
+
+		it( 'picks the design the user went to checkout for when another tab selected a different one', async () => {
+			dispatch( ONBOARD_STORE ).setSelectedDesign( { slug: 'twentytwentyfour', title: 'Other' } );
+			const token = createDesignCheckoutIntent( MOCKED_SITE.ID, 'assembler' );
+
+			renderComponent(
+				<UnifiedDesignPickerStep flow="site-setup" navigation={ navigation } />,
+				{},
+				`${ url }&continue=${ token }`
+			);
+
+			await waitFor( () => {
+				expect( navigation.submit ).toHaveBeenCalledWith(
+					expect.objectContaining( {
+						selectedDesign: expect.objectContaining( { slug: 'assembler' } ),
+					} )
 				);
 			} );
 		} );

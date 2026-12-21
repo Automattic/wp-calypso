@@ -8,7 +8,6 @@
 import { isWooExpressPlan, PLAN_ECOMMERCE_TRIAL_MONTHLY } from '@automattic/calypso-products';
 import { isWithinBreakpoint } from '@automattic/viewport';
 import { translate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { useCallback, useRef, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import SidebarCustomIcon from 'calypso/layout/sidebar/custom-icon';
@@ -40,7 +39,6 @@ export const MySitesSidebarUnifiedMenu = ( menuProps ) => {
 		inlineText,
 		itemId,
 		reassignable,
-		...props
 	} = menuProps;
 	const reduxDispatch = useDispatch();
 	const sectionId = 'SIDEBAR_SECTION_' + slug;
@@ -148,7 +146,6 @@ export const MySitesSidebarUnifiedMenu = ( menuProps ) => {
 				hideExpandableIcon
 				inlineText={ inlineText }
 				href={ link }
-				{ ...props }
 				disableFlyout={ isCustomizing }
 				tabIndex={ isCustomizing ? -1 : undefined }
 				prependContent={
@@ -204,7 +201,18 @@ export const MySitesSidebarUnifiedMenu = ( menuProps ) => {
 					return (
 						<MySitesSidebarUnifiedItem
 							key={ `${ item.title }-${ index }` }
-							{ ...item }
+							badge={ item.badge }
+							count={ item.count }
+							icon={ item.icon }
+							inlineIcon={ item.inlineIcon }
+							slug={ item.slug }
+							title={ item.title }
+							url={ item.url }
+							signal={ item.signal }
+							itemId={ item.itemId }
+							reassignable={ item.reassignable }
+							forceExternalLink={ item.forceExternalLink }
+							forceChevronIcon={ item.forceChevronIcon }
 							selected={ isSelected }
 							trackClickEvent={ trackClickEvent }
 							isSubItem
@@ -216,52 +224,6 @@ export const MySitesSidebarUnifiedMenu = ( menuProps ) => {
 			</ExpandableSidebarMenu>
 		</li>
 	);
-};
-
-MySitesSidebarUnifiedMenu.propTypes = {
-	count: PropTypes.number,
-	path: PropTypes.string,
-	slug: PropTypes.string,
-	title: PropTypes.string,
-	icon: PropTypes.string,
-	children: PropTypes.array.isRequired,
-	link: PropTypes.string,
-	selected: PropTypes.bool,
-	sidebarCollapsed: PropTypes.bool,
-	shouldOpenExternalLinksInCurrentTab: PropTypes.bool.isRequired,
-	isUnifiedSiteSidebarVisible: PropTypes.bool,
-	inlineText: PropTypes.string,
-	itemId: PropTypes.string,
-	reassignable: PropTypes.bool,
-	/*
-	Example of children shape:
-	[
-		{
-			"title": "Settings",
-			"url": "https://wp.com",
-			"icon": null,
-			"type": "menu-item"
-		},
-		{
-			"title": "Domains",
-			"url": "https://wp.com",
-			"icon": null,
-			"type": "menu-item"
-		},
-		{
-			"title": "Debug Bar Extender",
-			"url": "https://wp.com",
-			"icon": null,
-			"type": "menu-item"
-		},
-		{
-			"title": "Hosting Configuration",
-			"url": "https://wp.com",
-			"icon": null,
-			"type": "menu-item"
-		}
-	]
-	*/
 };
 
 export default MySitesSidebarUnifiedMenu;

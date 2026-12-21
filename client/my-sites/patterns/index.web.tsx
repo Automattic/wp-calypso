@@ -60,7 +60,8 @@ function renderPatterns( context: RouterContext, next: RouterNext ) {
 
 function checkCategorySlug( context: RouterContext, next: RouterNext ) {
 	const { queryClient, lang, params, store } = context;
-	const locale = getCurrentUserLocale( store.getState() ) || lang || 'en';
+	// Only the server sets `context.lang`, so the route param is the fallback here.
+	const locale = getCurrentUserLocale( store.getState() ) || lang || params.lang || 'en';
 
 	queryClient
 		.fetchQuery( getPatternCategoriesQueryOptions( locale ) )

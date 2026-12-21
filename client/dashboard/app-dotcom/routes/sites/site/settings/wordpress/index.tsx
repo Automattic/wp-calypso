@@ -7,9 +7,10 @@ import {
 } from '@automattic/api-queries';
 import { isEnabled } from '@automattic/calypso-config';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import { __experimentalVStack as VStack, __experimentalText as Text } from '@wordpress/components';
+import { __experimentalText as Text } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
 import InlineSupportLink from '../../../../../../components/inline-support-link';
 import Notice from '../../../../../../components/notice';
@@ -67,18 +68,18 @@ function VersionManagement( { site }: { site: Site } ) {
 	}
 
 	return (
-		<VStack spacing={ 6 }>
+		<Stack direction="column" gap="xl">
 			{ notice }
 			<VersionForm
 				site={ site }
 				currentVersion={ currentVersion }
 				versionSwitch={ versionSwitch }
 			/>
-		</VStack>
+		</Stack>
 	);
 }
 
-export default function WordPressSettings( { siteSlug }: { siteSlug: string } ) {
+export default function SiteSettingsWordPressScreen( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 
 	const renderContent = () => {
@@ -101,7 +102,7 @@ export default function WordPressSettings( { siteSlug }: { siteSlug: string } ) 
 
 		return (
 			<Notice>
-				<VStack>
+				<Stack direction="column" gap="sm">
 					<Text as="p">
 						{ sprintf(
 							// translators: %s: WordPress version, e.g. 6.8
@@ -121,7 +122,7 @@ export default function WordPressSettings( { siteSlug }: { siteSlug: string } ) 
 							) }
 						</Text>
 					) }
-				</VStack>
+				</Stack>
 			</Notice>
 		);
 	};

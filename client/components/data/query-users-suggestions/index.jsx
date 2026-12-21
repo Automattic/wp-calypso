@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { useEffect } from 'react';
 import { useDispatch } from 'react-redux';
 import { requestUserSuggestions } from 'calypso/state/user-suggestions/actions';
@@ -21,9 +20,5 @@ function QueryUsersSuggestions( { siteId } ) {
 
 	return null;
 }
-
-QueryUsersSuggestions.propTypes = {
-	siteId: PropTypes.number,
-};
 
 export default QueryUsersSuggestions;

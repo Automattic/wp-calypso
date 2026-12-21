@@ -1,0 +1,57 @@
+.step-container-v2__content-wrapper:has( .try-theme-loading, .try-theme-build__message ) {
+	justify-content: center;
+}
+
+.try-theme-loading {
+	width: 100%;
+
+	&__screenshot {
+		display: block;
+		width: 100%;
+		max-width: 160px;
+		aspect-ratio: 4 / 3;
+		object-fit: cover;
+		object-position: top;
+		border-radius: 8px;
+		box-shadow:
+			0 0 0 1px rgba( 0, 0, 0, 0.1 ),
+			0 8px 24px rgba( 0, 0, 0, 0.08 );
+
+		overflow: hidden;
+
+		.mshots-image__container {
+			display: block;
+			width: 100%;
+			height: 100%;
+			object-fit: cover;
+			object-position: top;
+			cursor: default;
+		}
+
+		.mshots-image__loader {
+			background: var( --wp-components-color-gray-300, #ddd );
+		}
+
+		&.is-placeholder {
+			background: var( --wp-components-color-gray-100, #f0f0f0 );
+		}
+	}
+
+	&__progress {
+		--wp-components-color-foreground: var( --color-accent, #3858e9 );
+		/* stylelint-disable plugin-wpds/no-setting-wpds-custom-properties -- TODO: Migrate away from overriding design system tokens. */
+		--wpds-color-background-indicator-neutral: color-mix(
+			in srgb,
+			var( --wp-components-color-foreground ) 90%,
+			transparent
+		);
+		--wpds-color-background-track-neutral: color-mix(
+			in srgb,
+			var( --wp-components-color-foreground ) 10%,
+			transparent
+		);
+		/* stylelint-enable plugin-wpds/no-setting-wpds-custom-properties */
+		max-width: 360px;
+		margin: 0 auto;
+	}
+}

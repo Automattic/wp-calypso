@@ -3,13 +3,13 @@ import { css, Global, ThemeProvider } from '@emotion/react';
 import clsx from 'clsx';
 import QueryActiveTheme from 'calypso/components/data/query-active-theme';
 import QueryJetpackPlugins from 'calypso/components/data/query-jetpack-plugins';
+import { useShowHelpCenter } from 'calypso/components/help-center';
 import TransferWaitCard from 'calypso/components/transfer-wait/card';
 import Masterbar from 'calypso/layout/masterbar/masterbar';
 import PageViewTracker from 'calypso/lib/analytics/page-view-tracker';
 import MarketplaceProgressBar from 'calypso/my-sites/marketplace/components/progressbar';
 import theme from 'calypso/my-sites/marketplace/theme';
 import './style.scss';
-import MarketplaceInstallHelpLink from './help-link';
 import ProductInstallErrorView from './product-install-error';
 import { useProductInstall } from './use-product-install';
 
@@ -36,6 +36,7 @@ const MarketplaceProductInstall = ( {
 		pluginSlug,
 		themeSlug,
 	} );
+	const { setShowHelpCenter } = useShowHelpCenter();
 
 	return (
 		<ThemeProvider theme={ theme }>
@@ -54,7 +55,6 @@ const MarketplaceProductInstall = ( {
 					` }
 				/>
 				<WordPressWordmark className="marketplace-plugin-install__logo" />
-				{ isTransferWait && <MarketplaceInstallHelpLink /> }
 			</Masterbar>
 			<div
 				className={ clsx( 'marketplace-plugin-install__root', {
@@ -80,6 +80,7 @@ const MarketplaceProductInstall = ( {
 						startedAt={ transferStartedAt }
 						siteSlug={ selectedSiteSlug }
 						productSlug={ pluginSlug || themeSlug }
+						onGetHelp={ () => setShowHelpCenter( true ) }
 					/>
 				) }
 				{ ! error && ! isTransferWait && (

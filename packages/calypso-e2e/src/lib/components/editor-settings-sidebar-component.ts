@@ -394,10 +394,7 @@ export class EditorSettingsSidebarComponent {
 				continue;
 			}
 			if ( key === 'month' ) {
-				// For month numbers less than 10, pad the digit to be
-				// 2 digits as required by the select.
-				const monthSelectLocator = editorParent.locator( selectors.scheduleInput( 'month' ) );
-				await monthSelectLocator.selectOption( ( date[ key ] + 1 ).toString().padStart( 2, '0' ) );
+				await this.setScheduleMonth( editorParent, date[ key ] );
 				continue;
 			}
 			if ( key === 'date' ) {
@@ -410,6 +407,34 @@ export class EditorSettingsSidebarComponent {
 			const inputLocator = editorParent.locator( selectors.scheduleInput( key ) );
 			await inputLocator.fill( date[ key ].toString() );
 		}
+	}
+
+	/**
+	 * Sets the month of the schedule picker.
+	 *
+	 * The month control is a native select before Gutenberg 24.6 and a Base UI
+	 * Select trigger from 24.6 (WordPress/gutenberg#87079).
+	 * TODO: Drop the native select once stable Gutenberg reaches 24.6.
+	 *
+	 * @param {Locator} editorParent Locator of the editor parent.
+	 * @param {number} month Zero-based month index.
+	 */
+	private async setScheduleMonth( editorParent: Locator, month: number ): Promise< void > {
+		const monthControl = editorParent
+			.locator( '.components-datetime' )
+			.getByLabel( 'Month', { exact: true } );
+		const tagName = await monthControl.evaluate( ( element ) => element.tagName );
+
+		if ( tagName === 'SELECT' ) {
+			// For month numbers less than 10, pad the digit to be
+			// 2 digits as required by the select.
+			await monthControl.selectOption( ( month + 1 ).toString().padStart( 2, '0' ) );
+			return;
+		}
+
+		const monthName = new Date( 2000, month, 1 ).toLocaleString( 'en-US', { month: 'long' } );
+		await monthControl.click();
+		await editorParent.getByRole( 'option', { name: monthName, exact: true } ).click();
 	}
 
 	/**

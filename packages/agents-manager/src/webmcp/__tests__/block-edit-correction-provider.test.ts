@@ -2,6 +2,7 @@ import apiFetch from '@wordpress/api-fetch';
 import { vi } from 'vitest';
 import { resolveCanvasKey } from '../../utils/canvas-binding';
 import { withBlockEditCorrections } from '../block-edit-correction-provider';
+import { getErrorType } from '../error-type';
 import type { ToolProvider } from '../../extension-types';
 
 vi.mock( '@wordpress/api-fetch' );
@@ -105,6 +106,20 @@ describe( 'withBlockEditCorrections', () => {
 		);
 	} );
 
+	it.each( [
+		[ 'rejected input', { data: { status: 400 } }, 'invalid_input' ],
+		[ 'a failed request', { code: 'fetch_error' }, 'correction_failed' ],
+	] )( 'marks %s with its error type', async ( _case, error, errorType ) => {
+		vi.mocked( apiFetch ).mockRejectedValue( error );
+
+		const result = await withBlockEditCorrections( createToolProvider() ).executeAbility(
+			'big-sky/apply-block-edits',
+			edits
+		);
+
+		expect( getErrorType( result ) ).toBe( errorType );
+	} );
+
 	it( "applies the edits as sent where the site doesn't serve the corrections", async () => {
 		vi.mocked( apiFetch ).mockRejectedValue( { code: 'rest_ability_not_found' } );
 		const toolProvider = createToolProvider();
@@ -147,6 +162,7 @@ describe( 'withBlockEditCorrections', () => {
 		expect( result ).toEqual(
 			expect.objectContaining( { result: expect.objectContaining( { success: false } ) } )
 		);
+		expect( getErrorType( result ) ).toBe( 'canvas_moved' );
 		expect( toolProvider.executeAbility ).not.toHaveBeenCalledWith(
 			'big-sky/apply-block-edits',
 			expect.anything()

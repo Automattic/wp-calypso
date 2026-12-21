@@ -7,11 +7,11 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { vi } from 'vitest';
 import Notice from '../../../../components/notice';
-import { useSiteExpiryNoticeCandidate } from '../../../../components/site-expiry-notice';
 import { render } from '../../../../test-utils';
+import { useSiteExpiryNoticeCandidate } from '../../../site-expiry-notice/hooks/use-site-expiry-notice-candidate';
 import { SitesNoticeArbiter } from '../index';
 
-vi.mock( '../../../../components/site-expiry-notice', () => ( {
+vi.mock( '../../../site-expiry-notice/hooks/use-site-expiry-notice-candidate', () => ( {
 	useSiteExpiryNoticeCandidate: vi.fn( () => null ),
 } ) );
 const mockCandidate = vi.mocked( useSiteExpiryNoticeCandidate );

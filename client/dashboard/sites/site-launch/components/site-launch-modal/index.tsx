@@ -6,10 +6,10 @@ import { useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { getAddSiteDomainUrl } from '../../../../utils/domain-url';
 import { getSitePlanDisplayName } from '../../../../utils/site-plan';
-import SitePreview from '../../../site-preview/components/site-preview';
+import SitePreview from '../../../components/site-preview';
 import type { Site } from '@automattic/api-core';
 
-import './styles.scss';
+import './style.scss';
 
 const PREVIEW_BASE_WIDTH = 1200;
 

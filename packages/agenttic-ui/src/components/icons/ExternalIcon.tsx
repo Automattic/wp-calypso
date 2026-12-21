@@ -1,0 +1,19 @@
+import type { BaseIconProps } from './types';
+
+export function ExternalIcon( { className, size = 24 }: BaseIconProps ) {
+	return (
+		<svg
+			className={ className }
+			width={ size }
+			height={ size }
+			viewBox="0 0 24 24"
+			fill="none"
+			stroke="currentColor"
+			strokeWidth="1.5"
+			xmlns="http://www.w3.org/2000/svg"
+			aria-hidden="true"
+		>
+			<path d="M9.5 6.25H6.5C5.80964 6.25 5.25 6.80964 5.25 7.5V17.5C5.25 18.1904 5.80964 18.75 6.5 18.75H16.5C17.1904 18.75 17.75 18.1904 17.75 17.5V14.5M11.5 12.5L18.75 5.25M12.5 5.25H18.75V11.5" />
+		</svg>
+	);
+}

@@ -10,7 +10,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { cloneElement, useCallback } from 'react';
 import { useIntlLocale } from '../../../../app/locale';
 import RouterLink from '../../../../components/router-link';
-import { formatDate, formatDateWithOffset } from '../../../../utils/datetime';
+import { formatDate, formatDateWithOffset, getSiteTimeZone } from '../../../../utils/datetime';
 import type { ReactElement, ReactNode } from 'react';
 
 // The Activity Log entries a successful backup ends with.
@@ -141,16 +141,19 @@ export function RestoreThatOneInsteadLink( {
 	// The backup's date and time, in a tooltip: in the sentence they made the link too long to read.
 	let title: string | undefined;
 	if ( completedAt && siteSettings ) {
-		const timezoneString = siteSettings.timezone_string || undefined;
+		const timeZone = getSiteTimeZone(
+			siteSettings.timezone_string || undefined,
+			siteSettings.gmt_offset
+		);
 		const format = ( options: Intl.DateTimeFormatOptions ) =>
-			timezoneString
-				? formatDate( completedAt, locale, { ...options, timeZone: timezoneString } )
+			timeZone
+				? formatDate( completedAt, locale, { ...options, timeZone } )
 				: formatDateWithOffset( completedAt, siteSettings.gmt_offset ?? 0, locale, options );
 		title = sprintf(
-			// translators: %1$s is a backup's date, e.g. "October 17, 2026"; %2$s its time, e.g. "2:30 PM". Shown when hovering the link to that backup.
+			// translators: %1$s is a backup's date, e.g. "October 17, 2026"; %2$s its time and time zone, e.g. "2:30 PM GMT-06:00". Shown when hovering the link to that backup.
 			__( 'Backup from %1$s at %2$s' ),
 			format( { dateStyle: 'long' } ),
-			format( { timeStyle: 'short' } )
+			format( { timeStyle: 'short', timeZoneName: 'longOffset' } )
 		);
 	}
 

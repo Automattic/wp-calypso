@@ -65,7 +65,11 @@ function fflagOverrides() {
 }
 
 ( async () => {
+	// The main process returns no config to pages outside WordPress.com and the app's own pages.
 	const config = await ipcRenderer.invoke( 'get-config' );
+	if ( ! config ) {
+		return;
+	}
 	const styles = {
 		titleBarPaddingLeft: process.platform !== 'darwin' ? '0px' : '77px',
 	};
@@ -83,9 +87,9 @@ function fflagOverrides() {
 				ipcRenderer.on( channel, callback );
 			}
 		},
-		logger: ( namespace, options ) => {
+		logger: ( namespace ) => {
 			const send = ( level, message, meta ) => {
-				ipcRenderer.send( 'log', level, namespace, options, message, meta );
+				ipcRenderer.send( 'log', level, namespace, undefined, message, meta );
 			};
 
 			return {

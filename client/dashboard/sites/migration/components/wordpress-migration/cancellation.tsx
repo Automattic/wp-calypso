@@ -1,5 +1,6 @@
-import { __experimentalVStack as VStack, Button, Modal } from '@wordpress/components';
+import { Button, Modal } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { ButtonStack } from '../../../../components/button-stack';
 import { Text } from '../../../../components/text';
@@ -30,7 +31,7 @@ export function MigrationCancellation( {
 					onRequestClose={ () => setIsOpen( false ) }
 					size="medium"
 				>
-					<VStack spacing={ 6 }>
+					<Stack direction="column" gap="xl">
 						<Text>
 							{ __(
 								'Cancel this migration and return to your site dashboard? Your plan and domain stay active.'
@@ -52,7 +53,7 @@ export function MigrationCancellation( {
 								{ __( 'Cancel migration' ) }
 							</Button>
 						</ButtonStack>
-					</VStack>
+					</Stack>
 				</Modal>
 			) }
 		</>

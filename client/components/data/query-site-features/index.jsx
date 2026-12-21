@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { useEffect } from 'react';
 import { useDispatch } from 'react-redux';
 import isRequestingSiteFeatures from 'calypso/state/selectors/is-requesting-site-features';
@@ -33,5 +32,3 @@ export default function QuerySiteFeatures( { siteIds } ) {
 	useQuerySiteFeatures( siteIds );
 	return null;
 }
-
-QuerySiteFeatures.propTypes = { siteIds: PropTypes.arrayOf( PropTypes.number ) };

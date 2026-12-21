@@ -6,7 +6,6 @@ const meta: Meta< typeof Breadcrumbs > = {
 	component: Breadcrumbs,
 	tags: [ 'autodocs' ],
 	parameters: {
-		actions: { argTypesRegex: '^on.*' },
 		// Prevent flickering + automatic menu closing in compact mode.
 		layout: 'fullscreen',
 	},
@@ -70,11 +69,7 @@ export const WithCustomItem: Story = {
 				console.log( `Router navigation to ${ label }` );
 			};
 
-			return (
-				<a href={ href } { ...props } onClick={ onClick }>
-					{ label }
-				</a>
-			);
+			return <a href={ href } { ...props } onClick={ onClick } />;
 		},
 	},
 };

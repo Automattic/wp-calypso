@@ -99,7 +99,6 @@ export function getProductSlugFromContext( context: Context ): string | undefine
 
 export function isContextJetpackSitelessCheckout( context: Context ): boolean {
 	const hasJetpackPurchaseToken = Boolean( context.query.purchasetoken );
-	const hasJetpackPurchaseNonce = Boolean( context.query.purchaseNonce );
 	const isUserComingFromLoginForm = context.query?.flow === 'coming_from_login';
 	const isUserComingFromPlansPage = [ 'jetpack-plans', 'jetpack-connect-plans' ].includes(
 		context.query?.source
@@ -113,7 +112,7 @@ export function isContextJetpackSitelessCheckout( context: Context ): boolean {
 	if ( ! isLoggedOut && ! isUserComingFromLoginForm && ! isUserComingFromPlansPage ) {
 		return false;
 	}
-	if ( ! hasJetpackPurchaseToken && ! hasJetpackPurchaseNonce ) {
+	if ( ! hasJetpackPurchaseToken ) {
 		return false;
 	}
 	return true;

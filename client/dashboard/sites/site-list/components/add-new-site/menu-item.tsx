@@ -1,10 +1,6 @@
-import {
-	__experimentalVStack as VStack,
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	Button,
-} from '@wordpress/components';
+import { __experimentalText as Text, Button } from '@wordpress/components';
 import { Icon } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import type { ComponentProps, JSX } from 'react';
 
 type MenuItemProps = {
@@ -28,18 +24,18 @@ function MenuItem( {
 			label={ title }
 			showTooltip={ false }
 		>
-			<HStack alignment="start" justify="flex-start" spacing={ 2 }>
+			<Stack gap="sm" align="start" justify="flex-start">
 				<div style={ { flexShrink: 0 } }>
 					<Icon className="dashboard-add-new-site__menu-item-icon" icon={ icon } />
 				</div>
-				<VStack>
+				<Stack direction="column" gap="sm">
 					<Text weight="medium">{ title }</Text>
 					<Text variant="muted" as="p">
 						{ description }
 					</Text>
 					{ children }
-				</VStack>
-			</HStack>
+				</Stack>
+			</Stack>
 		</Button>
 	);
 }

@@ -69,7 +69,6 @@ const discover = ( context, next ) => {
 				onUpdatesShown={ trackUpdatesLoaded.bind( null, mcKey ) }
 				suppressSiteNameLink
 				isDiscoverStream
-				useCompactCards
 				className="is-discover-stream"
 				selectedTab={ selectedTab }
 				query={ context.query }

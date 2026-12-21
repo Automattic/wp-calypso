@@ -30,19 +30,6 @@ body.is-section-marketplace:has( .marketplace-plugin-install__masterbar ) {
 			fill: var( --studio-gray-100 );
 		}
 	}
-
-	.marketplace-plugin-install__help {
-		margin: 0;
-		margin-inline-start: auto;
-		align-self: center;
-		font-size: 0.875rem;
-		color: var( --studio-gray-60 );
-
-		a {
-			color: inherit;
-			text-decoration: underline;
-		}
-	}
 }
 
 body.is-section-marketplace {
@@ -62,8 +49,8 @@ body.is-section-marketplace {
 			// The masterbar is fixed and `.layout__content` has had the padding that clears it
 			// removed above. Centred content cleared the masterbar by accident; aligning to the top
 			// puts the heading straight underneath it, so this variant has to make the room itself.
-			height: calc(100vh - var(--masterbar-height));
-			padding-block-start: var(--masterbar-height);
+			height: calc( 100vh - var( --masterbar-height ) );
+			padding-block-start: var( --masterbar-height );
 		}
 	}
 

@@ -1,3 +1,4 @@
+import { browserLocation } from '@automattic/calypso-url';
 import { SITE_SETUP_FLOW } from '@automattic/onboarding';
 import { ImporterPlatform } from 'calypso/lib/importer/types';
 import { addQueryArgs } from 'calypso/lib/url';
@@ -23,10 +24,10 @@ interface GoToImporterParams {
 
 const goTo = ( path: string, replaceHistory: boolean ) => {
 	if ( replaceHistory ) {
-		return window.location.replace( path );
+		return browserLocation.replace( path );
 	}
 
-	return window.location.assign( path );
+	return browserLocation.assign( path );
 };
 
 export const goToImporter = ( {

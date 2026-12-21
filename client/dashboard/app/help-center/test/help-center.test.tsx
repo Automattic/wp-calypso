@@ -8,6 +8,7 @@ import { HelpCenter as HelpCenterStore, setRequester } from '@automattic/data-st
 import { QueryClient } from '@tanstack/react-query';
 import { act, screen } from '@testing-library/react';
 import { dispatch } from '@wordpress/data';
+import nock from 'nock';
 import { vi } from 'vitest';
 import { HELP_CENTER_STORE, type HelpCenterDispatch } from '..';
 import { render } from '../../../test-utils';
@@ -25,9 +26,17 @@ vi.mock( '@automattic/help-center', () => ( {
 } ) );
 
 describe( '<HelpCenter />', () => {
+	beforeEach( () => {
+		window.localStorage.clear();
+		nock( 'https://example.com' )
+			.persist()
+			.get( '/help-center/open-state' )
+			.query( true )
+			.reply( 200, {} );
+	} );
+
 	afterEach( () => {
 		window.history.replaceState( {}, '', '/' );
-		window.localStorage.clear();
 	} );
 
 	test( 'renders nothing when the Help Center is closed', () => {
@@ -59,7 +68,7 @@ describe( '<HelpCenter />', () => {
 	test( 'hands the omnibar site to the Help Center', async () => {
 		window.history.replaceState( {}, '', '/sites?help-center=home' );
 		const queryClient = new QueryClient( {
-			defaultOptions: { queries: { retry: false } },
+			defaultOptions: { queries: { retry: false, staleTime: Infinity } },
 		} );
 		queryClient.setQueryData( omnibarSiteIdQuery().queryKey, 456 );
 		queryClient.setQueryData( siteByIdQuery( 456 ).queryKey, {

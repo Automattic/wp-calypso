@@ -1,6 +1,5 @@
 import config from '@automattic/calypso-config';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { addQueryArgs } from 'calypso/lib/route';
@@ -9,21 +8,12 @@ import { urlToSlug } from 'calypso/lib/url';
 import './style.scss';
 
 class JetpackConnectSiteOnly extends Component {
-	static propTypes = {
-		homeUrl: PropTypes.string.isRequired,
-		redirectAfterAuth: PropTypes.string.isRequired,
-		source: PropTypes.string,
-	};
-
 	getPlansURL() {
 		const { homeUrl, redirectAfterAuth } = this.props;
 		const slug = urlToSlug( homeUrl );
 
-		// Pull the purchase nonce out of the redirect uri
 		const urlParams = new URLSearchParams( window.location.search );
 		const calypsoEnv = urlParams.get( 'calypso_env' );
-		const redirectParams = new URLSearchParams( urlParams.get( 'redirect_to' ) );
-		const purchaseNonce = redirectParams.get( 'purchase_nonce' );
 
 		const port = config( 'port' ) ?? 3001;
 		const url =
@@ -36,7 +26,6 @@ class JetpackConnectSiteOnly extends Component {
 				redirect: redirectAfterAuth,
 				site: slug,
 				unlinked: '1',
-				purchaseNonce,
 			},
 			url
 		);

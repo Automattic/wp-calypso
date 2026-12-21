@@ -80,6 +80,7 @@ export const usePostCommentsData = ( props ) => {
 		siteId,
 		postId,
 		status: props.commentsFilter,
+		number: props.preview ? props.initialSize : undefined,
 		displayStatus: props.commentsFilterDisplay ?? props.commentsFilter,
 		commentTotal: props.commentCount,
 		authorId: currentUserId,
@@ -137,10 +138,17 @@ export const usePostCommentsData = ( props ) => {
 		() =>
 			buildCommentsTreeForDisplay( {
 				comments: commentsForDisplay,
+				includeOrphans: props.preview,
 				displayStatus: props.commentsFilterDisplay ?? props.commentsFilter,
 				authorId: currentUserId,
 			} ),
-		[ commentsForDisplay, currentUserId, props.commentsFilter, props.commentsFilterDisplay ]
+		[
+			commentsForDisplay,
+			currentUserId,
+			props.commentsFilter,
+			props.commentsFilterDisplay,
+			props.preview,
+		]
 	);
 	const initialComment = props.startingCommentId
 		? commentsForDisplay.find(

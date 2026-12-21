@@ -1,0 +1,10 @@
+@import '@wordpress/base-styles/variables';
+
+.emails__add-email-forwarder {
+	text-decoration: none !important;
+	font-size: $font-size-medium;
+}
+
+.emails__dataviews .dataviews-view-table tbody td {
+	vertical-align: middle;
+}

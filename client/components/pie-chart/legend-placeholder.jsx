@@ -1,5 +1,4 @@
 import { maxBy } from '@automattic/js-utils';
-import PropTypes from 'prop-types';
 import { LegendItemPlaceholder } from 'calypso/components/legend-item';
 
 function getLongestName( dataSeriesInfo ) {
@@ -23,14 +22,5 @@ function PieChartLegendPlaceholder( { dataSeriesInfo } ) {
 		</div>
 	);
 }
-
-PieChartLegendPlaceholder.propTypes = {
-	dataSeriesInfo: PropTypes.arrayOf(
-		PropTypes.shape( {
-			description: PropTypes.string,
-			name: PropTypes.string.isRequired,
-		} )
-	).isRequired,
-};
 
 export default PieChartLegendPlaceholder;

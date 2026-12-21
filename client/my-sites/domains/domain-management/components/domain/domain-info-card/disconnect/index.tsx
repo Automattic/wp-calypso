@@ -6,8 +6,7 @@ import { useState } from 'react';
 import FormSectionHeading from 'calypso/components/forms/form-section-heading';
 import { type as domainType } from 'calypso/lib/domains/constants';
 import wpcom from 'calypso/lib/wp';
-import { domainManagementList, isUnderDomainSiteContext } from 'calypso/my-sites/domains/paths';
-import { showSitesPage } from 'calypso/sites/components/sites-dashboard';
+import { domainManagementList } from 'calypso/my-sites/domains/paths';
 import { useDispatch, useSelector } from 'calypso/state';
 import { errorNotice, successNotice } from 'calypso/state/notices/actions';
 import getCurrentRoute from 'calypso/state/selectors/get-current-route';
@@ -84,11 +83,7 @@ const DisconnectDomainCard = ( { domain, selectedSite }: DomainInfoCardProps ) =
 			setDisconnecting( false );
 			setDialogVisible( false );
 
-			if ( isUnderDomainSiteContext( currentRoute ) ) {
-				showSitesPage( '/sites' );
-			} else {
-				page( domainManagementList( selectedSite.slug, currentRoute ) );
-			}
+			page( domainManagementList( selectedSite.slug, currentRoute ) );
 		} catch ( e: any ) {
 			showErrorNotice( e?.message );
 		}

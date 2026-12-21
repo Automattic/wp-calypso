@@ -37,47 +37,27 @@ describe( 'isReaderChatAgent', () => {
 } );
 
 describe( 'isReaderChatHost', () => {
-	const originalWindow = globalThis.window;
-
 	afterEach( () => {
-		globalThis.window = originalWindow;
-	} );
-
-	it( 'returns `false` when `window` is undefined (SSR)', () => {
-		// @ts-expect-error - Mocking window
-		delete globalThis.window;
-		expect( isReaderChatHost() ).toBe( false );
+		delete ( window as { agentsManagerData?: unknown } ).agentsManagerData;
 	} );
 
 	it( "returns `true` when `window.agentsManagerData.agentId` is 'reader-chat'", () => {
-		globalThis.window = {
-			...originalWindow,
-			agentsManagerData: { agentId: 'reader-chat' },
-		} as unknown as Window & typeof globalThis;
+		Object.assign( window, { agentsManagerData: { agentId: 'reader-chat' } } );
 		expect( isReaderChatHost() ).toBe( true );
 	} );
 
 	it( "returns `true` when `window.agentsManagerData.agentId` is 'p2-reader-chat'", () => {
-		globalThis.window = {
-			...originalWindow,
-			agentsManagerData: { agentId: 'p2-reader-chat' },
-		} as unknown as Window & typeof globalThis;
+		Object.assign( window, { agentsManagerData: { agentId: 'p2-reader-chat' } } );
 		expect( isReaderChatHost() ).toBe( true );
 	} );
 
 	it( "returns `false` when `window.agentsManagerData.agentId` is 'orchestrator'", () => {
-		globalThis.window = {
-			...originalWindow,
-			agentsManagerData: { agentId: 'orchestrator' },
-		} as unknown as Window & typeof globalThis;
+		Object.assign( window, { agentsManagerData: { agentId: 'orchestrator' } } );
 		expect( isReaderChatHost() ).toBe( false );
 	} );
 
 	it( 'returns `false` when `agentsManagerData` is missing', () => {
-		globalThis.window = {
-			...originalWindow,
-			agentsManagerData: undefined,
-		} as unknown as Window & typeof globalThis;
+		Object.assign( window, { agentsManagerData: undefined } );
 		expect( isReaderChatHost() ).toBe( false );
 	} );
 } );

@@ -1,6 +1,4 @@
 import { FEATURE_INSTALL_THEMES } from '@automattic/calypso-products';
-import pageRouter from '@automattic/calypso-router';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import * as React from 'react';
 import { connect } from 'react-redux';
@@ -15,7 +13,6 @@ import { setThemePreviewOptions } from 'calypso/state/themes/actions';
 import {
 	arePremiumThemesEnabled,
 	getPremiumThemePrice,
-	getThemeDetailsUrl,
 	getThemesForQueryIgnoringPage,
 	isRequestingThemesForQuery,
 	isThemesLastPageForQuery,
@@ -32,40 +29,6 @@ import SearchThemesTracks from './search-themes-tracks';
 import './themes-selection.scss';
 
 class ThemesSelection extends Component {
-	static propTypes = {
-		getOptions: PropTypes.func,
-		getActionLabel: PropTypes.func,
-		incrementPage: PropTypes.func,
-		resetPage: PropTypes.func,
-		listLabel: PropTypes.string,
-		onScreenshotClick: PropTypes.func,
-		query: PropTypes.object.isRequired,
-		siteId: PropTypes.number,
-		// connected props
-		bookmarkRef: PropTypes.oneOfType( [
-			PropTypes.func,
-			PropTypes.shape( { current: PropTypes.any } ),
-		] ),
-		getPremiumThemePrice: PropTypes.func,
-		getThemeDetailsUrl: PropTypes.func,
-		getThemeType: PropTypes.func,
-		isInstallingTheme: PropTypes.func,
-		isThemeLivePreviewStarted: PropTypes.func,
-		isLastPage: PropTypes.bool,
-		isRequesting: PropTypes.bool,
-		isThemeActive: PropTypes.func,
-		placeholderCount: PropTypes.number,
-		source: PropTypes.oneOfType( [ PropTypes.number, PropTypes.oneOf( [ 'wpcom', 'wporg' ] ) ] ),
-		themes: PropTypes.array,
-		forceWpOrgSearch: PropTypes.bool,
-		onDesignYourOwnClick: PropTypes.func,
-		themeShowcaseEventRecorder: PropTypes.shape( {
-			recordThemeClick: PropTypes.func,
-			recordThemeStyleVariationClick: PropTypes.func,
-		} ),
-		children: PropTypes.node,
-	};
-
 	static defaultProps = {
 		showUploadButton: true,
 		forceWpOrgSearch: false,
@@ -110,23 +73,8 @@ class ThemesSelection extends Component {
 		this.props.onScreenshotClick && this.props.onScreenshotClick( themeId );
 	};
 
-	onStyleVariationClick = ( themeId, resultsRank, variation ) => {
-		const {
-			themeShowcaseEventRecorder: {
-				recordThemeClick,
-				recordThemeStyleVariationClick,
-				recordThemesStyleVariationMoreClick,
-			},
-		} = this.props;
-
-		recordThemeClick( themeId, resultsRank, 'style_variation', variation?.slug );
-
-		if ( variation ) {
-			recordThemeStyleVariationClick( themeId, resultsRank, '', variation.slug );
-		} else {
-			recordThemesStyleVariationMoreClick( themeId, resultsRank );
-			pageRouter( this.props.getThemeDetailsUrl( themeId ) );
-		}
+	recordThemeClick = ( ...args ) => {
+		this.props.themeShowcaseEventRecorder.recordThemeClick( ...args );
 	};
 
 	fetchNextPage = ( options ) => {
@@ -251,11 +199,10 @@ class ThemesSelection extends Component {
 					themes={ interlacedThemes }
 					fetchNextPage={ this.fetchNextPage }
 					recordTracksEvent={ this.props.recordTracksEvent }
-					onMoreButtonClick={ this.props.themeShowcaseEventRecorder.recordThemeClick }
-					onMoreButtonItemClick={ this.props.themeShowcaseEventRecorder.recordThemeClick }
+					onMoreButtonClick={ this.recordThemeClick }
+					onMoreButtonItemClick={ this.recordThemeClick }
 					getButtonOptions={ this.getOptions }
 					onScreenshotClick={ this.onScreenshotClick }
-					onStyleVariationClick={ this.onStyleVariationClick }
 					getScreenshotUrl={ this.props.getScreenshotUrl }
 					getActionLabel={ this.props.getActionLabel }
 					isActive={ this.props.isThemeActive }
@@ -300,10 +247,6 @@ function bindIsThemeLivePreviewStarted( state ) {
 
 function bindGetPremiumThemePrice( state, siteId ) {
 	return ( themeId ) => getPremiumThemePrice( state, themeId, siteId );
-}
-
-function bindGetThemeDetailsUrl( state, siteId ) {
-	return ( themeId ) => getThemeDetailsUrl( state, themeId, siteId );
 }
 
 function bindGetThemeType( state ) {
@@ -430,7 +373,6 @@ export const ConnectedThemesSelection = connect(
 			// provides caching, and both are already being rendered by a parent component. So to avoid
 			// redundant AJAX requests, we're not rendering these query components locally.
 			getPremiumThemePrice: bindGetPremiumThemePrice( state, siteId ),
-			getThemeDetailsUrl: bindGetThemeDetailsUrl( state, siteId ),
 			getThemeType: boundGetThemeType,
 			filterString: filterString,
 			shouldFetchWpOrgThemes,

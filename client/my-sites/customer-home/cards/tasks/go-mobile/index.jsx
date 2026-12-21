@@ -1,5 +1,4 @@
 import { useTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import AppsBadge from 'calypso/blocks/get-apps/apps-badge';
 import { preventWidows } from 'calypso/lib/formatting';
 import {
@@ -38,10 +37,6 @@ const GoMobile = ( { isIos } ) => {
 			taskId={ isIos ? TASK_GO_MOBILE_IOS : TASK_GO_MOBILE_ANDROID }
 		/>
 	);
-};
-
-GoMobile.propTypes = {
-	isIos: PropTypes.bool,
 };
 
 export default GoMobile;

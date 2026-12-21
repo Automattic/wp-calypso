@@ -56,7 +56,7 @@ class RewindFormCreds extends Component {
 					<Card compact className="rewind-form-creds__legend">
 						{ translate( 'Enter your credentials' ) }
 					</Card>
-					<RewindCredentialsForm role="main" siteId={ siteId } allowCancel={ false } />
+					<RewindCredentialsForm role="main" siteId={ siteId } />
 				</Card>
 				,
 			</Fragment>

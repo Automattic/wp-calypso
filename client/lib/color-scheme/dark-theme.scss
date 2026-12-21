@@ -509,11 +509,6 @@ This mixin generates alias variables for a color palette. For example, the
 @mixin color-scheme-dark-theme-dataviews {
 	--wp-dataviews-color-background: var( --dashboard-surface__background-color );
 
-	// DataViews hard-codes a white background on the sticky infinite-scroll toolbar.
-	.dataviews__view-actions--infinite-scroll {
-		background-color: var( --wp-dataviews-color-background );
-	}
-
 	.dataviews-view-table {
 		color: var( --dashboard__text-muted-color );
 
@@ -522,11 +517,11 @@ This mixin generates alias variables for a color palette. For example, the
 		}
 
 		tr {
-			border-top-color: var( --dashboard-surface__border-color );
+			--dataviews-view-table-row-stroke: var( --dashboard-surface__border-color );
 		}
 
-		th.dataviews-view-table__actions-column--stuck::after,
-		td.dataviews-view-table__actions-column--stuck::after {
+		th.dataviews-view-table__actions-column::after,
+		td.dataviews-view-table__actions-column::after {
 			background-color: var( --dashboard-surface__border-color );
 		}
 
@@ -542,19 +537,13 @@ This mixin generates alias variables for a color palette. For example, the
 			color: var( --dashboard__text-color );
 		}
 
-		tr.is-selected,
-		tr.is-selected .dataviews-view-table__actions-column--sticky,
-		&.has-bulk-actions tr.is-selected .dataviews-view-table__actions-column--sticky,
-		&.has-bulk-actions tr.is-selected:hover .dataviews-view-table__actions-column--sticky {
-			background-color: var( --dashboard-item-selected__background-color );
-		}
-
 		tr.is-selected {
+			--dataviews-view-table-row-background: var( --dashboard-item-selected__background-color );
 			color: var( --dashboard__text-color );
 
 			&,
 			& + tr {
-				border-top-color: var( --dashboard-item-selected__border-color );
+				--dataviews-view-table-row-stroke: var( --dashboard-item-selected__border-color );
 			}
 		}
 	}
@@ -761,6 +750,143 @@ This mixin generates alias variables for a color palette. For example, the
 	}
 }
 
+@mixin color-scheme-dark-theme-help-center {
+	// The Help Center hardcodes light colors and Calypso palette steps; drop once it reads WPDS tokens.
+	.help-center > div.help-center__container {
+		--color-text-subtle: var( --wpds-color-foreground-content-neutral-weak );
+		color: var( --wpds-color-foreground-content-neutral );
+
+		&.is-desktop {
+			box-shadow:
+				0 0 0 1px var( --wpds-color-stroke-surface-neutral ),
+				var( --wpds-shadow-outer-md );
+		}
+
+		.help-center-article-content__header-title,
+		.ticket-success-screen__help-center-heading,
+		.help-center-contact-form__site-picker-title {
+			color: var( --wpds-color-foreground-content-neutral );
+		}
+
+		.help-center-article-content__header-link,
+		.ticket-success-screen__help-center-message,
+		.help-center-notice__positive-feedback,
+		.help-center-contact-form__site-picker-hes-tray-text,
+		.help-center-contact-form__site-picker-form-warning,
+		.help-center-contact-form__site-picker-form-subtitle,
+		.help-center-contact-form__label,
+		.help-center-woo-routing-step__intro {
+			color: var( --wpds-color-foreground-content-neutral-weak );
+		}
+
+		.help-center-contact-form__domain-sharing .components-base-control__help svg {
+			color: var( --wpds-color-foreground-content-neutral-weak );
+			fill: var( --wpds-color-foreground-content-neutral-weak );
+		}
+
+		ul:has( > .help-center-link__item ),
+		.help-center-link__item,
+		.help-center-woo-routing-step,
+		.inline-help__launchpad-container {
+			border-color: var( --wpds-color-stroke-surface-neutral );
+		}
+
+		.help-center-contact-form
+			:is( .help-center-contact-form__message, input.components-text-control__input ) {
+			border-color: var( --wpds-color-stroke-interactive-neutral ) !important;
+		}
+
+		.help-center-link__cell:not( :hover ) :is( a, button ) svg {
+			color: var( --wpds-color-foreground-content-neutral-weak );
+			fill: var( --wpds-color-foreground-content-neutral-weak );
+		}
+
+		.inline-help__launchpad-container:hover {
+			background: var( --wpds-color-background-interactive-neutral-weak-active );
+		}
+
+		.help-center-cta__description,
+		.help-center-cta__resource-description {
+			color: var( --wpds-color-foreground-content-neutral-weak );
+		}
+
+		.help-center-cta__action,
+		.help-center-cta__banner--link .help-center-cta__title,
+		.help-center-cta__banner--link svg,
+		.help-center-cta__resource-item .help-center-link__cell a svg:first-child {
+			color: var( --wpds-color-foreground-interactive-brand );
+			fill: var( --wpds-color-foreground-interactive-brand );
+		}
+
+		.help-center__notice,
+		.help-center-zendesk-staging-notice,
+		.help-center-zendesk-staging-badge {
+			background-color: var( --wpds-color-background-surface-warning-weak );
+			color: var( --wpds-color-foreground-content-warning );
+		}
+
+		.help-center__notice-icon,
+		.help-center-zendesk-staging-notice__icon,
+		.help-center-zendesk-staging-notice__dismiss {
+			color: var( --wpds-color-foreground-content-warning );
+			fill: var( --wpds-color-foreground-content-warning );
+		}
+
+		.help-center-contact-form__wrapper {
+			.contact-form-submit {
+				background: var( --wpds-color-background-surface-neutral-strong );
+				border-top-color: var( --wpds-color-stroke-surface-neutral );
+			}
+
+			.help-center-contact-form__language-note {
+				color: var( --wpds-color-foreground-content-neutral-weak );
+			}
+
+			.help-center-contact-form__site-picker-hes-tray img {
+				border-color: var( --wpds-color-background-surface-neutral-strong );
+			}
+		}
+
+		.help-center-support-chat__conversation-container {
+			border-color: var( --wpds-color-stroke-surface-neutral );
+
+			&:hover {
+				border-color: var( --wpds-color-stroke-surface-neutral-strong ) !important;
+			}
+
+			&.is-unread-message {
+				background-color: color-mix(
+					in srgb,
+					var( --wpds-color-background-interactive-brand-weak-active ) 30%,
+					var( --wpds-color-background-surface-neutral-strong )
+				);
+
+				.help-center-support-chat__open-conversation {
+					fill: var( --wpds-color-foreground-interactive-brand );
+				}
+			}
+		}
+
+		.help-center-support-chat__conversation-badge {
+			border-color: var( --wpds-color-background-surface-neutral-strong );
+		}
+
+		.help-center-chat-history__loading {
+			border-top-color: var( --wpds-color-stroke-surface-neutral );
+		}
+
+		.help-center-chat-history__no-results svg {
+			> rect {
+				filter: invert( 1 );
+			}
+
+			> path {
+				fill: var( --wpds-color-background-surface-neutral-strong );
+			}
+		}
+	}
+}
+
 // The DataViews filter dropdown ("search widget") comes from the
 // @wordpress/dataviews package, whose CSS prefers --wpds-* tokens with
 // light-only fallbacks. Those tokens are not defined here, so hovered rows
@@ -778,16 +904,6 @@ This mixin generates alias variables for a color palette. For example, the
 
 		.dataviews-filters__search-widget-listitem-description {
 			color: var( --dashboard-subtle__color );
-		}
-
-		// Scoped to unselected indicators so the accent fill on selected
-		// ones still wins.
-		// Multi-select filters put the attribute on the indicator; single-select ones on the
-		// radio inside it.
-		.dataviews-filters__selection-indicator[data-unchecked],
-		.dataviews-filters__selection-indicator [data-unchecked] {
-			border-color: var( --dashboard-field__border-color );
-			background: var( --dashboard-surface__background-color );
 		}
 	}
 

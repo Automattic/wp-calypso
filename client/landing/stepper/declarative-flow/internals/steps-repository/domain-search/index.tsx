@@ -1,4 +1,3 @@
-import { isEnabled } from '@automattic/calypso-config';
 import { isMonthly } from '@automattic/calypso-products';
 import { HelpCenter } from '@automattic/data-stores';
 import { DomainSuggestionBadge } from '@automattic/domain-search';
@@ -24,7 +23,7 @@ import { useDispatch, useSelect } from '@wordpress/data';
 import { createInterpolateElement } from '@wordpress/element';
 import { help } from '@wordpress/icons';
 import { useI18n } from '@wordpress/react-i18n';
-import { useMemo } from 'react';
+import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { WPCOMDomainSearch } from 'calypso/components/domains/wpcom-domain-search';
 import { FreeDomainForAYearPromo } from 'calypso/components/domains/wpcom-domain-search/free-domain-for-a-year-promo';
@@ -33,7 +32,10 @@ import FormattedHeader from 'calypso/components/formatted-header';
 import { dashboardLink } from 'calypso/dashboard/utils/link';
 import { WOO_HOSTING_SOLUTIONS_REF } from 'calypso/landing/stepper/constants';
 import { ONBOARD_STORE } from 'calypso/landing/stepper/stores';
-import { shouldSkipPlansStep } from 'calypso/landing/stepper/utils/preselected-plan';
+import {
+	isPreselectedFreePlan,
+	shouldSkipPlansStep,
+} from 'calypso/landing/stepper/utils/preselected-plan';
 import { SIGNUP_DOMAIN_ORIGIN } from 'calypso/lib/analytics/signup';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { getSuggestionsVendor } from 'calypso/lib/domains/suggestions';
@@ -48,7 +50,6 @@ import {
 } from 'calypso/my-sites/domains/paths';
 import { siteHasPaidPlan } from 'calypso/signup/steps/site-picker/site-picker-submit';
 import { getCurrentUserSiteCount, isUserLoggedIn } from 'calypso/state/current-user/selectors';
-import { hasDashboardOptIn } from 'calypso/state/dashboard/selectors';
 import { useQuery } from '../../../../hooks/use-query';
 import { useSite } from '../../../../hooks/use-site';
 import { useSiteIdParam } from '../../../../hooks/use-site-id-param';
@@ -59,6 +60,7 @@ import { OnboardingProgress } from '../components/onboarding-progress';
 import { useShowOnboardingProgress } from '../components/onboarding-progress/use-show-onboarding-progress';
 import HundredYearPlanStepWrapper from '../hundred-year-plan-step-wrapper';
 import { getSkipSuggestionCopy } from './get-skip-suggestion-copy';
+import { useNamePulseExperiment } from './name-pulse-experiment';
 import { useDomainSearchResultsExperiment } from './results-experiment';
 import type { Step as StepType } from '../../types';
 import type { DomainAvailabilityStatus, FreeDomainSuggestion } from '@automattic/api-core';
@@ -70,6 +72,9 @@ const HUNDRED_YEAR_DOMAIN_TLDS = [ 'com', 'net', 'org', 'blog' ];
 const HELP_CENTER_STORE = HelpCenter.register();
 
 import './style.scss';
+
+// Only visits that preselected Free load the plans-grid dialog code.
+const FreePlanPaidDomainWarning = lazy( () => import( './free-plan-paid-domain-warning' ) );
 
 type UseMyDomain = {
 	navigateToUseMyDomain: true;
@@ -89,6 +94,8 @@ type StepSubmission = {
 	domainItem?: MinimalRequestCartProduct;
 	domainCart?: MinimalRequestCartProduct[];
 	signupDomainOrigin?: string;
+	/** A choice in the domain warning. Null keeps Free. */
+	planCartItem?: MinimalRequestCartProduct | null;
 };
 
 const DomainSearchStep: StepType< {
@@ -121,7 +128,6 @@ const DomainSearchStep: StepType< {
 } ) {
 	const userSiteCount = useSelector( getCurrentUserSiteCount );
 	const isLoggedIn = useSelector( isUserLoggedIn );
-	const dashboardOptIn = useSelector( hasDashboardOptIn );
 	const isMobileViewport = useViewportMatch( 'small', '<' );
 	const site = useSite();
 	const siteSlug = useSiteSlugParam();
@@ -159,10 +165,9 @@ const DomainSearchStep: StepType< {
 	const { isLoading: isLoadingResultsExperiment, variation: resultsVariation } =
 		useDomainSearchResultsExperiment( flow );
 	const isCustomDomainBannerCopyVariation = resultsVariation === 'custom_domain_banner_copy';
-	// Name Pulse results in onboarding, behind a flag until the A/B test replaces it.
-	// Turn it on with `?flags=domain-search/name-pulse-onboarding`.
-	const showNamePulseSearch =
-		isOnboardingFlow( flow ) && isEnabled( 'domain-search/name-pulse-onboarding' );
+	const { isLoading: isLoadingNamePulseExperiment, variation: namePulseVariation } =
+		useNamePulseExperiment( flow );
+	const showNamePulseSearch = namePulseVariation !== 'control';
 
 	const storedSiteTitle = useSelect(
 		( select ) => ( select( ONBOARD_STORE ) as OnboardSelect ).getSelectedSiteTitle(),
@@ -175,10 +180,32 @@ const DomainSearchStep: StepType< {
 	);
 	const shouldHidePlansStep = shouldSkipPlansStep( queryParams, planCartItem, flow );
 
+	const siteName = site?.name?.trim() ?? '';
 	// For CIAB sites, prefer the site title over the slug for domain suggestions
 	// since the slug is often randomly generated.
-	const siteTitle = isCiab && site?.name?.trim() ? site.name.trim() : '';
-	const initialQuery = queryParamNew || siteTitle || storedSiteTitle;
+	const siteTitle = isCiab ? siteName : '';
+	// A site being launched may have a generated slug too, as every preview site does, so the
+	// search starts from its title, which the Dashboard also sends as `new`. A default title is
+	// skipped, and so is one with no Latin letters or digits, which the domain search rejects. A
+	// title with a space can't be a domain name, so its dots are dropped, or the search would take
+	// "Dr. Smith" for one.
+	const getTitleQuery = ( title: string ) => {
+		const name = title.trim();
+		const query = /\s/.test( name ) ? name.replace( /\./g, '' ) : name;
+		const isDefaultTitle = [
+			'Site Title',
+			'My Site',
+			__( 'Site Title' ),
+			__( 'My Site' ),
+		].includes( name );
+		return ! isDefaultTitle && /[a-z0-9]/i.test( query.normalize( 'NFD' ) ) ? query : undefined;
+	};
+	const isLaunchSite = flow === LAUNCH_SITE_FLOW;
+	const initialQuery = isLaunchSite ? undefined : queryParamNew || siteTitle || storedSiteTitle;
+	// The user's own search wins over the title when they come back to the step.
+	const fallbackQuery = isLaunchSite
+		? getTitleQuery( queryParamNew ) || getTitleQuery( siteName )
+		: undefined;
 
 	// eslint-disable-next-line no-nested-ternary
 	const currentSiteUrl = site?.URL ? site.URL : siteSlug ? `https://${ siteSlug }` : undefined;
@@ -187,6 +214,7 @@ const DomainSearchStep: StepType< {
 
 	const { query, setQuery, clearQuery, resetQuery } = useQueryHandler( {
 		initialQuery,
+		fallbackQuery,
 		currentSiteUrl,
 		persistQuery: ! showNamePulseSearch,
 	} );
@@ -240,7 +268,8 @@ const DomainSearchStep: StepType< {
 			hideFreeSubdomainSuggestion: isWowFunnel,
 			skipSuggestionPlacement:
 				resultsVariation === 'free_banner_top' ? ( 'top' as const ) : undefined,
-			showSelectCta: resultsVariation === 'tone_down_purchase',
+			showSelectCta:
+				resultsVariation === 'tone_down_purchase' || namePulseVariation === 'name_pulse_select',
 			showContinueCtaInCart: true,
 			includeDotBlogSubdomain:
 				! isHundredYearPlanFlow( flow ) &&
@@ -251,6 +280,9 @@ const DomainSearchStep: StepType< {
 			allowedTlds: resolvedAllowedTlds,
 			includeOwnedDomainInSuggestions: true,
 			showNamePulseSearch,
+			showNamePulseTypedExamples: showNamePulseSearch,
+			hidePremiumSuggestions: showNamePulseSearch,
+			getDomainManagementUrl: ( domainName: string ) => dashboardLink( `/domains/${ domainName }` ),
 			allowsUsingOwnDomain:
 				! isAIBuilderFlow( flow ) &&
 				! isAIBuilderOnboardingFlow( flow ) &&
@@ -266,6 +298,7 @@ const DomainSearchStep: StepType< {
 		isWowFunnel,
 		wowSkipCopy,
 		resultsVariation,
+		namePulseVariation,
 		showNamePulseSearch,
 		tldQuery,
 		query,
@@ -276,6 +309,34 @@ const DomainSearchStep: StepType< {
 	] );
 
 	const { submit } = navigation;
+
+	// A preselected Free plan skips the plans grid, so its paid-domain warning shows here.
+	const isFreePlanPreselected = isPreselectedFreePlan( queryParams, flow );
+	const [ pendingDomainCart, setPendingDomainCart ] = useState<
+		MinimalRequestCartProduct[] | null
+	>( null );
+
+	const submitDomainCart = useCallback(
+		(
+			domainCart: MinimalRequestCartProduct[],
+			planCartItem?: MinimalRequestCartProduct | null
+		) => {
+			const domainItem = domainCart[ 0 ];
+
+			submit( {
+				siteUrl: domainItem.meta,
+				domainItem,
+				domainCart,
+				suggestion: {
+					domain_name: domainItem.meta!,
+					is_free: false,
+				},
+				signupDomainOrigin: SIGNUP_DOMAIN_ORIGIN.CUSTOM,
+				...( planCartItem ? { planCartItem } : {} ),
+			} );
+		},
+		[ submit ]
+	);
 
 	const events = useMemo( () => {
 		return {
@@ -361,6 +422,10 @@ const DomainSearchStep: StepType< {
 					} );
 					window.location.assign( `/setup/${ SITE_MIGRATION_FLOW }?ref=${ flow }` );
 				},
+				onContactSupportClick: () => {
+					recordTracksEvent( 'calypso_onboarding_help_center_click', { flow, step: 'domains' } );
+					setShowHelpCenter( true );
+				},
 				onSearchNoticeSkipClick: ( domainName: string, status: DomainAvailabilityStatus ) => {
 					recordTracksEvent( 'calypso_domain_search_notice_skip_click', {
 						section: 'signup',
@@ -371,18 +436,12 @@ const DomainSearchStep: StepType< {
 				},
 			} ),
 			onContinue: ( domainCart: MinimalRequestCartProduct[] ) => {
-				const domainItem = domainCart[ 0 ];
+				if ( isFreePlanPreselected ) {
+					setPendingDomainCart( domainCart );
+					return;
+				}
 
-				submit( {
-					siteUrl: domainItem.meta,
-					domainItem,
-					domainCart,
-					suggestion: {
-						domain_name: domainItem.meta!,
-						is_free: false,
-					},
-					signupDomainOrigin: SIGNUP_DOMAIN_ORIGIN.CUSTOM,
-				} );
+				submitDomainCart( domainCart );
 			},
 			onSkip: ( suggestion?: FreeDomainSuggestion ) => {
 				const signupDomainOrigin = suggestion
@@ -398,7 +457,49 @@ const DomainSearchStep: StepType< {
 				} );
 			},
 		};
-	}, [ submit, setQuery, clearQuery, resetQuery, showNamePulseSearch, flow, siteSlug, dashboard ] );
+	}, [
+		submit,
+		submitDomainCart,
+		isFreePlanPreselected,
+		setQuery,
+		clearQuery,
+		resetQuery,
+		showNamePulseSearch,
+		flow,
+		siteSlug,
+		dashboard,
+		setShowHelpCenter,
+	] );
+
+	const keepPendingDomain = useCallback(
+		( planSlug: string ) => {
+			if ( pendingDomainCart ) {
+				submitDomainCart( pendingDomainCart, { product_slug: planSlug } );
+			}
+		},
+		[ pendingDomainCart, submitDomainCart ]
+	);
+
+	const freePlanPaidDomainWarning = isFreePlanPreselected && (
+		<Suspense fallback={ null }>
+			<FreePlanPaidDomainWarning
+				domainItem={ pendingDomainCart?.[ 0 ] }
+				onClose={ () => setPendingDomainCart( null ) }
+				onKeepDomain={ keepPendingDomain }
+				onUseFreeSubdomain={ ( subdomain, isDomainRetained ) => {
+					const domainCart = isDomainRetained ? ( pendingDomainCart ?? [] ) : [];
+					submit( {
+						siteUrl: subdomain.replace( '.wordpress.com', '' ),
+						domainItem: domainCart[ 0 ],
+						domainCart,
+						planCartItem: null,
+						suggestion: { domain_name: subdomain, is_free: true },
+						signupDomainOrigin: SIGNUP_DOMAIN_ORIGIN.FREE,
+					} );
+				} }
+			/>
+		</Suspense>
+	);
 
 	// For /setup flows, we want to show the free domain for a year discount for all flows
 	// except if we're in a site context or in the 100-year plan or domain flow
@@ -532,39 +633,43 @@ const DomainSearchStep: StepType< {
 		return __( 'Make it yours with a .com, .blog, or one of 350+ domain options.' );
 	}, [ flow, isCiab, isWooHostingSolutions, __, subHeaderTextOverride ] );
 
-	// Holding the search until the experiment is assigned keeps users from seeing control
+	// Holding the search until the experiments are assigned keeps users from seeing control
 	// and then switching to their variation.
-	const domainSearchElement = isLoadingResultsExperiment ? (
+	const isLoadingExperiments = isLoadingResultsExperiment || isLoadingNamePulseExperiment;
+	const domainSearchElement = isLoadingExperiments ? (
 		<></>
 	) : (
-		<WPCOMDomainSearch
-			className={
-				shouldUseStepContainerV2( flow )
-					? 'domain-search--step-container-v2'
-					: 'domain-search--step-container'
-			}
-			currentSiteId={ currentSiteId }
-			currentSiteUrl={ currentSiteUrl }
-			flowName={ flow }
-			config={ config }
-			query={ query }
-			isFirstDomainFreeForFirstYear={ isFirstDomainFreeForFirstYear }
-			events={ events }
-			flowAllowsMultipleDomainsInCart={
-				isOnboardingFlow( flow ) ||
-				( isDomainFlow( flow ) && ! isCiab ) ||
-				isNewHostedSiteCreationFlow( flow ) ||
-				isDomainAndPlanFlow( flow )
-			}
-			slots={ slots }
-			analyticsSection="signup"
-		/>
+		<>
+			{ freePlanPaidDomainWarning }
+			<WPCOMDomainSearch
+				className={
+					shouldUseStepContainerV2( flow )
+						? 'domain-search--step-container-v2'
+						: 'domain-search--step-container'
+				}
+				currentSiteId={ currentSiteId }
+				currentSiteUrl={ currentSiteUrl }
+				flowName={ flow }
+				config={ config }
+				query={ query }
+				isFirstDomainFreeForFirstYear={ isFirstDomainFreeForFirstYear }
+				events={ events }
+				flowAllowsMultipleDomainsInCart={
+					isOnboardingFlow( flow ) ||
+					( isDomainFlow( flow ) && ! isCiab ) ||
+					isNewHostedSiteCreationFlow( flow ) ||
+					isDomainAndPlanFlow( flow )
+				}
+				slots={ slots }
+				analyticsSection="signup"
+			/>
+		</>
 	);
 
 	const [ sitesBackLabelText, defaultBackUrl ] =
 		userSiteCount === 1
 			? [ __( 'Back to My Home' ), '/home' ]
-			: [ __( 'Back to sites' ), dashboardOptIn ? dashboardLink( '/sites' ) : '/sites' ];
+			: [ __( 'Back to sites' ), dashboardLink( '/sites' ) ];
 
 	if ( isHundredYearDomainFlow( flow ) || isHundredYearPlanFlow( flow ) ) {
 		return (
@@ -706,7 +811,8 @@ const DomainSearchStep: StepType< {
 						rightElement={ getTopBarRightElement() }
 					/>
 				}
-				columnWidth={ 10 }
+				// Name Pulse caps its own width at the design's 1248px, wider than 10 columns (1116px).
+				columnWidth={ showNamePulseSearch ? 12 : 10 }
 				className="step-container-v2--domain-search"
 				heading={
 					// On mobile, once the user has searched the persistent fixed

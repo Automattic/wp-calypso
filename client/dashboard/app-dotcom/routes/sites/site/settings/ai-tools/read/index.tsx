@@ -1,5 +1,3 @@
-import '../style.scss';
-
 import {
 	siteAbilitiesQuery,
 	userSettingsQuery,
@@ -9,15 +7,9 @@ import {
 import languages from '@automattic/languages';
 import { useFuzzySearch } from '@automattic/search';
 import { useSuspenseQuery, useMutation, useQuery } from '@tanstack/react-query';
-import { useParams } from '@tanstack/react-router';
-import {
-	__experimentalVStack as VStack,
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	ToggleControl,
-	SearchControl,
-} from '@wordpress/components';
+import { __experimentalText as Text, ToggleControl, SearchControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { Fragment, useDeferredValue, useMemo, useState } from 'react';
 import { getOrdinaryTools } from '../../../../../../../../me/mcp/group-intents';
 import { groupToolsByGroup, groupToolsBySubCategory } from '../../../../../../../../me/mcp/groups';
@@ -25,8 +17,11 @@ import { getMcpBulkHelp, McpToolToggle } from '../../../../../../../../me/mcp/op
 import { useMcpTracksAudienceProps } from '../../../../../../../../me/mcp/tracks';
 import {
 	getAccountMcpAbilities,
+	getEnabledSiteIds,
 	getGroupDescriptors,
+	getGroupIntents,
 	getSiteContextToolIds,
+	getSiteGrantedReads,
 	getSiteMcpAbilities,
 	getSiteRemoteGroups,
 	getSiteLevelEnabled,
@@ -34,6 +29,11 @@ import {
 	isSiteMcpToolEnabled,
 	mergeSiteMcpAbilities,
 } from '../../../../../../../../me/mcp/utils';
+import {
+	McpToolsPage,
+	McpToolsToolbar,
+} from '../../../../../../../account/mcp/components/mcp-tools-page';
+import { isWriteTool, sortTools } from '../../../../../../../account/mcp/utils/categories';
 import { useAnalytics } from '../../../../../../../app/analytics';
 import Breadcrumbs from '../../../../../../../app/breadcrumbs';
 import { useLocale } from '../../../../../../../app/locale';
@@ -43,7 +43,6 @@ import { Card, CardBody } from '../../../../../../../components/card';
 import ComponentViewTracker from '../../../../../../../components/component-view-tracker';
 import { PageHeader } from '../../../../../../../components/page-header';
 import PageLayout from '../../../../../../../components/page-layout';
-import { isWriteTool, sortTools } from '../../../../../../../me/mcp/categories';
 import McpGroupCard from '../../../../../../../sites/ai-tools/components/mcp-group-card';
 import RemoteAbilitiesSection, {
 	collectNamespaces,
@@ -51,8 +50,6 @@ import RemoteAbilitiesSection, {
 	isRemoteBulkEnabled,
 } from '../../../../../../../sites/ai-tools/components/remote-abilities-section';
 import type { McpAbility, McpGroupDescriptor } from '@automattic/api-core';
-
-import '../../../../../../../me/mcp/toolbar.scss';
 
 const TOOL_CATEGORY = 'read' as const;
 
@@ -67,10 +64,9 @@ interface SubGroup {
 	tools: Array< [ string, McpAbility ] >;
 }
 
-export default function SiteAIToolsRead() {
+export default function SiteSettingsAIToolsReadScreen( { siteSlug }: { siteSlug: string } ) {
 	const { recordTracksEvent } = useAnalytics();
 	const tracksAudienceProps = useMcpTracksAudienceProps();
-	const { siteSlug } = useParams( { strict: false } ) as { siteSlug: string };
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { data: userSettings } = useSuspenseQuery( userSettingsQuery() );
 
@@ -84,10 +80,9 @@ export default function SiteAIToolsRead() {
 		: accountAbilities;
 	const mergedAbilities = mergeSiteMcpAbilities( siteAccountAbilities, siteAbilities );
 
-	// When there are no site-specific overrides, use site_level_enabled_default as the effective
-	// enabled state for every tool. True when account MCP is on, false when it's disabled for sites.
-	// The site default never turns on an opt-in tool, so it keeps its account state.
+	// With nothing saved for the site, a tool follows the account while sites are on by default.
 	const hasSiteAbilityOverrides = Object.keys( siteAbilities ).length > 0;
+	const siteGrantsReads = getEnabledSiteIds( userSettings || {} ).includes( site.ID );
 	const defaultToolEnabled =
 		( userSettings as any )?.mcp_abilities?.site_level_enabled_default ?? false;
 	const allTools = ( Object.entries( mergedAbilities ) as Array< [ string, McpAbility ] > )
@@ -97,7 +92,12 @@ export default function SiteAIToolsRead() {
 			id,
 			{
 				...tool,
-				enabled: isSiteMcpToolEnabled( tool, hasSiteAbilityOverrides, defaultToolEnabled ),
+				enabled: isSiteMcpToolEnabled(
+					tool,
+					hasSiteAbilityOverrides,
+					defaultToolEnabled,
+					siteGrantsReads
+				),
 			},
 		] );
 	const ordinaryTools = getOrdinaryTools( allTools );
@@ -147,9 +147,11 @@ export default function SiteAIToolsRead() {
 
 	// Site-published abilities with no saved choice follow the user's MCP access:
 	// on when MCP is on for this site and every tool of this category is enabled,
-	// leaving out opt-in tools.
+	// leaving out opt-in tools. The server refuses them when the account turned Read off.
 	const remoteDefaultEnabled =
-		getSiteLevelEnabled( userSettings || {}, site.ID ) && allOrdinaryEnabled;
+		getSiteLevelEnabled( userSettings || {}, site.ID ) &&
+		getGroupIntents( userSettings || {} ).read !== false &&
+		allOrdinaryEnabled;
 
 	const pageAllEnabled =
 		allOrdinaryEnabled &&
@@ -164,19 +166,10 @@ export default function SiteAIToolsRead() {
 		} )
 	);
 
-	// When there are no existing overrides, materialize the implicit default alongside the change
-	// so subsequent edits have a full baseline to work from. Opt-in tools are left out: the site
-	// default never covers them, so writing it would grant one nobody turned on.
-	const buildAbilities = ( overrides: Record< string, boolean > ): Record< string, boolean > => {
-		if ( hasSiteAbilityOverrides ) {
-			return overrides;
-		}
-		const defaults: Record< string, boolean > = {};
-		ordinaryTools.forEach( ( [ id ] ) => {
-			defaults[ id ] = defaultToolEnabled;
-		} );
-		return { ...defaults, ...overrides };
-	};
+	const buildAbilities = ( overrides: Record< string, boolean > ): Record< string, boolean > => ( {
+		...getSiteGrantedReads( mergedAbilities, hasSiteAbilityOverrides, siteGrantsReads ),
+		...overrides,
+	} );
 
 	const handleToolChange = ( toolId: string, enabled: boolean ) => {
 		mutation.mutate( {
@@ -248,7 +241,7 @@ export default function SiteAIToolsRead() {
 	const renderToolToggles = ( tools: Array< [ string, McpAbility ] > ) =>
 		tools.map( ( [ toolId, tool ] ) => (
 			<div key={ toolId } id={ toolId }>
-				<HStack justify="space-between" alignment="flex-start" spacing={ 2 }>
+				<Stack gap="sm" align="flex-start" justify="space-between">
 					<div style={ { flex: 1, minWidth: 0 } }>
 						<McpToolToggle
 							tool={ tool }
@@ -257,12 +250,12 @@ export default function SiteAIToolsRead() {
 						/>
 					</div>
 					<AnchorCopyButton anchor={ toolId } />
-				</HStack>
+				</Stack>
 			</div>
 		) );
 
 	const renderToolsContent = ( groupTools: Array< [ string, McpAbility ] > ) => (
-		<VStack spacing={ 4 }>
+		<Stack direction="column" gap="lg">
 			{ ( groupToolsBySubCategory( groupTools ) as SubGroup[] ).map(
 				( { subCategory, tools: subTools }, subIndex ) => (
 					<Fragment key={ subCategory ?? '__ungrouped__' }>
@@ -275,11 +268,13 @@ export default function SiteAIToolsRead() {
 								} }
 							/>
 						) }
-						<VStack spacing={ 4 }>{ renderToolToggles( sortTools( subTools ) ) }</VStack>
+						<Stack direction="column" gap="lg">
+							{ renderToolToggles( sortTools( subTools ) ) }
+						</Stack>
 					</Fragment>
 				)
 			) }
-		</VStack>
+		</Stack>
 	);
 
 	return (
@@ -294,8 +289,8 @@ export default function SiteAIToolsRead() {
 			}
 		>
 			<ComponentViewTracker eventName="calypso_dashboard_site_ai_tools_read_view" />
-			<div className="mcp-tools-page">
-				<div className="mcp-tools-toolbar">
+			<McpToolsPage>
+				<McpToolsToolbar>
 					{ ordinaryTools.length > 0 && (
 						<Card>
 							<CardBody>
@@ -320,7 +315,7 @@ export default function SiteAIToolsRead() {
 						} }
 						__nextHasNoMarginBottom
 					/>
-				</div>
+				</McpToolsToolbar>
 				{ groups.map( ( { group: descriptor, label, tools: groupTools } ) => {
 					const groupKey = descriptor?.name ?? '__other__';
 					const ordinaryGroupTools = getOrdinaryTools( groupTools );
@@ -352,7 +347,7 @@ export default function SiteAIToolsRead() {
 					search={ query }
 					defaultEnabled={ remoteDefaultEnabled }
 				/>
-			</div>
+			</McpToolsPage>
 		</PageLayout>
 	);
 }

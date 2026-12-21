@@ -1,9 +1,9 @@
 import { productsQuery, domainCanRedirectQuery } from '@automattic/api-queries';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import { addQueryArgs } from '@wordpress/url';
 import { useState } from 'react';
 import { getCurrentDashboard } from '../../../../app/routing';
@@ -40,7 +40,7 @@ export default function CreateSiteRedirect( {
 	const handleSubmit = async ( formData: SiteRedirectFormData ) => {
 		setIsSubmitting( true );
 
-		const backUrl = redirectToDashboardLink( { supportBackport: true } );
+		const backUrl = redirectToDashboardLink();
 		const { shoppingCartManagerClient } = await import(
 			/* webpackChunkName: "async-load-shopping-cart" */ '../../../../app/shopping-cart'
 		);
@@ -66,7 +66,7 @@ export default function CreateSiteRedirect( {
 	return (
 		<Card>
 			<CardBody>
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<Notice variant="info" title={ __( 'Redirect your site' ) }>
 						{ sprintf(
 							/* translators: cost is the cost of the redirect per year */
@@ -82,7 +82,7 @@ export default function CreateSiteRedirect( {
 						submitButtonText={ __( 'Redirect' ) }
 						onFormDataChange={ handleFormDataChange }
 					/>
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

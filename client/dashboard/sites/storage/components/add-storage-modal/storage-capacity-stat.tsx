@@ -1,7 +1,8 @@
-import { __experimentalHStack as HStack, __experimentalText as Text } from '@wordpress/components';
+import { __experimentalText as Text } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useIntlLocale } from '../../../../app/locale';
-import { formatStorage } from '../../../../utils/site-storage';
+import { formatStorage } from '../../utils';
 import './storage-capacity-stat.scss';
 
 const MINIMUM_SEGMENT_WIDTH = 0.5; // Minimum width in % to ensure visibility
@@ -41,10 +42,10 @@ export function StorageCapacityStat( {
 
 	return (
 		<div className="dashboard-storage-capacity-stat">
-			<HStack alignment="baseline" spacing={ 2 } justify="space-between">
+			<Stack gap="sm" align="baseline" justify="space-between">
 				<div className="dashboard-storage-capacity-stat__metric">{ totalCapacity }</div>
 				<div className="dashboard-storage-capacity-stat__description">{ description }</div>
-			</HStack>
+			</Stack>
 			<div
 				className="dashboard-storage-capacity-stat__progress-bar"
 				role="progressbar"
@@ -59,7 +60,7 @@ export function StorageCapacityStat( {
 					style={ { width: `${ addOnWidth }%` } }
 				/>
 			</div>
-			<HStack spacing={ 2 } alignment="left">
+			<Stack gap="sm" align="center" justify="flex-start">
 				<Text
 					variant="muted"
 					size={ 12 }
@@ -82,7 +83,7 @@ export function StorageCapacityStat( {
 						formatStorage( addOnCapacityBytes, locale )
 					) }
 				</Text>
-			</HStack>
+			</Stack>
 		</div>
 	);
 }

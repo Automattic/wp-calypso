@@ -24,3 +24,7 @@ function render() {
 - `enableDesktopScaling`: a boolean that applys the 'desktop-scaling' class which scales the component size by 1.2x (optional)
 - `ariaLabelledBy`: the id of an element that labels the progress bar, wired to `aria-labelledby` (optional)
 - `ariaValueText`: a human-readable description of the current value (e.g. "2 of 5 steps complete"), wired to `aria-valuetext` (optional)
+
+## Responsive sizing
+
+Set `--circular-progress-bar-size` in CSS to override the displayed width and height. The `size` prop still defines the SVG coordinates and provides the default dimensions when the variable is unset. The progress label keeps its own font size.

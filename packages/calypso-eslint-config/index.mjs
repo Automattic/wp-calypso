@@ -17,7 +17,7 @@ import prettierRecommended from 'eslint-plugin-prettier/recommended';
 import wpcalypso from 'eslint-plugin-wpcalypso';
 import globals from 'globals';
 
-// Shared with `client/server`, which allows `superagent`.
+// Shared with `client/eslint.config.mjs` and `client/server/eslint.config.mjs`.
 export const restrictedImports = [
 	'error',
 	{
@@ -358,6 +358,7 @@ function build( rootDir ) {
 				// @TODO remove these lines once we fixed the warnings so
 				// they'll become errors for new code added to the codebase
 				'@tanstack/query/exhaustive-deps': 'warn',
+				'@wordpress/i18n-plural-placeholder': 'warn',
 			},
 		},
 
@@ -394,6 +395,24 @@ function build( rootDir ) {
 			files: [ '**/test/**' ],
 			rules: {
 				'react/display-name': 'off',
+			},
+		},
+		{
+			files: [
+				'**/test/**',
+				'**/__tests__/**',
+				'**/test-utils/**',
+				'**/test-helpers/**',
+				'**/__mocks__/**',
+				'**/vitest[-.]setup.{js,jsx,ts,tsx,mjs,cjs}',
+				'**/*.{test,spec}.{js,jsx,ts,tsx,mjs,cjs}',
+			],
+			// E2E tests run in a real browser, where navigating is fine.
+			ignores: [ 'test/e2e/**', 'desktop/test/e2e/**', 'packages/calypso-e2e/**' ],
+			// Vitest's jsdom environment provides it; the rule's message suggests `jsdom.reconfigure()`.
+			languageOptions: { globals: { jsdom: 'readonly' } },
+			rules: {
+				'wpcalypso/no-fake-window-location': 'error',
 			},
 		},
 		{

@@ -96,7 +96,13 @@ function SiteTransferWait( {
 const ProcessingStep: StepType< {
 	submits:
 		| {
-				processingResult: ProcessingResult.FAILURE | ProcessingResult.NO_ACTION;
+				processingResult: ProcessingResult.FAILURE;
+				// The cart refused an item. Running the action again asks for it again, so it would
+				// be refused again.
+				isCartRejection: boolean;
+		  }
+		| {
+				processingResult: ProcessingResult.NO_ACTION;
 		  }
 		| ( {
 				// The processing step is impossible to type precisely because it submits whatever the pendingAction resolves to.
@@ -263,6 +269,7 @@ const ProcessingStep: StepType< {
 					setSiteSetupError( e.error || e.code, e.message );
 					submit?.( {
 						processingResult: ProcessingResult.FAILURE,
+						isCartRejection,
 					} );
 				}
 			} else {

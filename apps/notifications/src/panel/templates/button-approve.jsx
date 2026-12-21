@@ -1,5 +1,4 @@
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { useContext } from 'react';
 import { connect } from 'react-redux';
 import { RestClientContext } from '../Notifications';
@@ -38,12 +37,6 @@ const ApproveButton = ( { isApproved, note, translate, setApproveStatus } ) => {
 			}
 		/>
 	);
-};
-
-ApproveButton.propTypes = {
-	isApproved: PropTypes.bool.isRequired,
-	note: PropTypes.object.isRequired,
-	translate: PropTypes.func.isRequired,
 };
 
 export default connect( null, { setApproveStatus: setApproveStatusAction } )(

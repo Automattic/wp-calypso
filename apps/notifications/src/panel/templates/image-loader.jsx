@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 
 /**
@@ -13,12 +12,6 @@ const LoadStatus = {
 const noop = () => {};
 
 export class ImageLoader extends Component {
-	static propTypes = {
-		src: PropTypes.string.isRequired,
-		placeholder: PropTypes.element.isRequired,
-		children: PropTypes.node,
-	};
-
 	constructor( props ) {
 		super( props );
 

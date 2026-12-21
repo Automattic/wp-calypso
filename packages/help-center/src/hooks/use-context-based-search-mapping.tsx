@@ -1,4 +1,5 @@
 import { useSelect } from '@wordpress/data';
+import { useHelpCenterContext } from '../contexts/HelpCenterContext';
 import { useQueryForRoute } from '../route-to-query-mapping';
 
 interface CoreBlockEditor {
@@ -13,6 +14,8 @@ interface BlockStore {
 // Returns the search query based on the current route.
 // The search query will be determined based on the selected Gutenberg block, an exact match with URL mapping, or a fuzzy match (in this specific order).
 export function useContextBasedSearchMapping( currentRoute: string | undefined ) {
+	// On a page of its own the Help Center can't read the editor, so the page that shows it says.
+	const { selectedBlock } = useHelpCenterContext();
 	// When using a block in the editor, it will be used to search for help articles based on the block name.
 	const blockSearchQuery = useSelect( ( select: ( store: string ) => CoreBlockEditor ) => {
 		const selectedBlock = select( 'core/block-editor' )?.getSelectedBlock();
@@ -28,6 +31,6 @@ export function useContextBasedSearchMapping( currentRoute: string | undefined )
 	const urlSearchQuery = useQueryForRoute( currentRoute ?? '' );
 
 	return {
-		contextSearch: blockSearchQuery || urlSearchQuery || '',
+		contextSearch: blockSearchQuery || selectedBlock || urlSearchQuery || '',
 	};
 }

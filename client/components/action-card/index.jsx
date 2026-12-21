@@ -1,6 +1,5 @@
 import { Card, Button, Gridicon } from '@automattic/components';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 
 import './style.scss';
 
@@ -63,21 +62,5 @@ const ActionCard = ( {
 		</div>
 	</Card>
 );
-
-ActionCard.propTypes = {
-	headerText: PropTypes.node.isRequired,
-	mainText: PropTypes.node.isRequired,
-	buttonPrimary: PropTypes.bool,
-	buttonText: PropTypes.string,
-	buttonIcon: PropTypes.string,
-	buttonOnClick: PropTypes.func,
-	buttonHref: PropTypes.string,
-	buttonTarget: PropTypes.string,
-	buttonDisabled: PropTypes.bool,
-	children: PropTypes.any,
-	compact: PropTypes.bool,
-	illustration: PropTypes.string,
-	classNames: PropTypes.string,
-};
 
 export default ActionCard;

@@ -1,17 +1,10 @@
 import { Gridicon } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 import JetpackLogo from 'calypso/components/jetpack-logo';
 
 class PartnerLogoGroup extends PureComponent {
 	static displayName = 'JetpackPartnerLogoGroup';
-
-	static propTypes = {
-		partnerName: PropTypes.string,
-		width: PropTypes.number,
-		viewBox: PropTypes.string,
-	};
 
 	render() {
 		const { width, viewBox, partnerName, translate } = this.props;

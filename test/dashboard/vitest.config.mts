@@ -26,7 +26,7 @@ export default calypsoTestConfig( {
 		onUnhandledError: ( error ) =>
 			! (
 				error.message === 'ReadableStream is not defined' &&
-				error.stack?.includes( 'nock/lib/create_response.js' )
+				error.stack?.includes( '/nock/dist/lib/' )
 			),
 	},
 } );

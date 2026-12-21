@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { act, screen } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import repliesCache from '../../../panel/comment-replies-cache';
@@ -131,5 +131,165 @@ describe( 'CommentReplyInput', () => {
 		await user.keyboard( '{Control>}{Enter}{/Control}' );
 
 		expect( reply ).not.toHaveBeenCalled();
+	} );
+
+	describe( 'pasting', () => {
+		const linked = '<a href="https://t.example/p1">this thread</a>';
+		const pasteLinks = ( textarea: HTMLElement ) =>
+			fireEvent.paste( textarea, {
+				clipboardData: {
+					getData: ( type: string ) =>
+						( {
+							'text/plain': 'this thread',
+							'text/html': '<a href="https://t.example/p1">this thread</a>',
+						} )[ type ] ?? '',
+				},
+			} );
+
+		it( 'keeps the links, saves the draft and posts them', async () => {
+			const user = userEvent.setup();
+			renderReplyInput();
+			const textarea = screen.getByPlaceholderText< HTMLTextAreaElement >( 'Reply to Jane' );
+
+			await user.type( textarea, 'See ' );
+			expect( pasteLinks( textarea ) ).toBe( false );
+
+			expect( textarea ).toHaveValue( `See ${ linked }` );
+			await waitFor( () => expect( textarea.selectionStart ).toBe( `See ${ linked }`.length ) );
+			expect( repliesCache.getItem( 'reply_1' )[ 0 ] ).toBe( `See ${ linked }` );
+
+			await user.keyboard( '{Control>}{Enter}{/Control}' );
+			expect( reply ).toHaveBeenCalledWith( `See ${ linked }`, expect.any( Function ) );
+		} );
+
+		it( 'keeps the links in a comment on a post', async () => {
+			const add = vi.fn();
+			initWpcom( {
+				site: () => ( { post: () => ( { comment: () => ( { add } ) } ) } ),
+				req: { get: vi.fn() },
+			} );
+			const user = userEvent.setup();
+			renderWithProvider(
+				<AppProvider client={ null } locale="en">
+					<CommentReplyInput
+						note={ { id: 2, type: 'mention', meta: { ids: { site: 10, post: 30 } } } as never }
+						defaultValue="Reply to Jane"
+					/>
+				</AppProvider>
+			);
+			const textarea = screen.getByPlaceholderText( 'Reply to Jane' );
+
+			await user.click( textarea );
+			pasteLinks( textarea );
+			await user.keyboard( '{Control>}{Enter}{/Control}' );
+
+			expect( add ).toHaveBeenCalledWith( linked, expect.any( Function ) );
+		} );
+
+		it( 'replaces a selection in the middle and puts the caret after the paste', async () => {
+			const user = userEvent.setup();
+			renderReplyInput();
+			const textarea = screen.getByPlaceholderText< HTMLTextAreaElement >( 'Reply to Jane' );
+
+			await user.type( textarea, 'See X today' );
+			textarea.setSelectionRange( 4, 5 );
+			pasteLinks( textarea );
+
+			expect( textarea ).toHaveValue( `See ${ linked } today` );
+			await waitFor( () => {
+				expect( textarea.selectionStart ).toBe( `See ${ linked }`.length );
+				expect( textarea.selectionEnd ).toBe( `See ${ linked }`.length );
+			} );
+		} );
+
+		it( 'inserts through the browser text editing when it is there', async () => {
+			const user = userEvent.setup();
+			renderReplyInput();
+			const textarea = screen.getByPlaceholderText< HTMLTextAreaElement >( 'Reply to Jane' );
+			await user.type( textarea, 'See ' );
+
+			const execCommand = vi.fn( ( _command: string, _ui: boolean, text: string ) => {
+				const { value, selectionStart, selectionEnd } = textarea;
+				const next = value.slice( 0, selectionStart ) + text + value.slice( selectionEnd );
+				Object.getOwnPropertyDescriptor( HTMLTextAreaElement.prototype, 'value' )?.set?.call(
+					textarea,
+					next
+				);
+				textarea.dispatchEvent( new Event( 'input', { bubbles: true } ) );
+				return true;
+			} );
+			document.execCommand = execCommand;
+
+			try {
+				pasteLinks( textarea );
+			} finally {
+				Reflect.deleteProperty( document, 'execCommand' );
+			}
+
+			expect( execCommand ).toHaveBeenCalledWith( 'insertText', false, linked );
+			expect( textarea ).toHaveValue( `See ${ linked }` );
+			expect( repliesCache.getItem( 'reply_1' )[ 0 ] ).toBe( `See ${ linked }` );
+		} );
+
+		it( 'does not let an open mention suggestion eat into a pasted link', async () => {
+			const user = userEvent.setup();
+			renderReplyInput();
+			act( () => {
+				store.dispatch(
+					actions.suggestions.storeSuggestions( 10, [
+						{ ID: 1, user_login: 'alice', display_name: 'Alice', name: 'alice' },
+					] )
+				);
+			} );
+			const textarea = screen.getByPlaceholderText< HTMLTextAreaElement >( 'Reply to Jane' );
+
+			await user.type( textarea, 'hi @al' );
+			expect( screen.getByRole( 'listitem' ) ).toBeVisible();
+			// A paste from the context menu: no key is released afterwards.
+			pasteLinks( textarea );
+			await user.click( screen.getByRole( 'listitem' ) );
+
+			expect( textarea ).toHaveValue( `hi @al${ linked }` );
+		} );
+
+		it( 'does not use an open suggestion for a mention the paste added', async () => {
+			const user = userEvent.setup();
+			renderReplyInput();
+			act( () => {
+				store.dispatch(
+					actions.suggestions.storeSuggestions( 10, [
+						{ ID: 1, user_login: 'alice', display_name: 'Alice', name: 'alice' },
+					] )
+				);
+			} );
+			const textarea = screen.getByPlaceholderText< HTMLTextAreaElement >( 'Reply to Jane' );
+
+			await user.type( textarea, 'hi @al' );
+			fireEvent.paste( textarea, {
+				clipboardData: {
+					getData: ( type: string ) =>
+						( {
+							'text/plain': 'this thread @bob',
+							'text/html': '<a href="https://t.example/p1">this thread</a> @bob',
+						} )[ type ] ?? '',
+				},
+			} );
+			await user.click( screen.getByRole( 'listitem' ) );
+
+			expect( textarea ).toHaveValue( `hi @al${ linked } @bob` );
+			expect( screen.queryByRole( 'listitem' ) ).not.toBeInTheDocument();
+		} );
+
+		it( 'leaves a paste without links to the browser', () => {
+			renderReplyInput();
+			const textarea = screen.getByPlaceholderText( 'Reply to Jane' );
+
+			const notCancelled = fireEvent.paste( textarea, {
+				clipboardData: { getData: ( type: string ) => ( type === 'text/plain' ? 'plain' : '' ) },
+			} );
+
+			expect( notCancelled ).toBe( true );
+			expect( textarea ).toHaveValue( '' );
+		} );
 	} );
 } );

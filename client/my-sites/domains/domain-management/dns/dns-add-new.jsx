@@ -1,7 +1,6 @@
 import page from '@automattic/calypso-router';
 import { FormLabel } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import * as React from 'react';
 import { connect } from 'react-redux';
 import FormButton from 'calypso/components/forms/form-button';
@@ -30,14 +29,6 @@ const initialState = {
 };
 
 class DnsAddNew extends React.Component {
-	static propTypes = {
-		isSubmittingForm: PropTypes.bool.isRequired,
-		selectedDomainName: PropTypes.string.isRequired,
-		selectedSite: PropTypes.oneOfType( [ PropTypes.object, PropTypes.bool ] ).isRequired,
-		goBack: PropTypes.func,
-		recordToEdit: PropTypes.object,
-	};
-
 	constructor( props ) {
 		super( props );
 		const { translate, selectedDomain, selectedDomainName } = props;

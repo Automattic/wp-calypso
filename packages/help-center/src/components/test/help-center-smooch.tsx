@@ -1,6 +1,7 @@
 import { fetchMessagingAuth } from '@automattic/zendesk-client';
 import { act, render } from '@testing-library/react';
 import { vi } from 'vitest';
+import { blinkTitleWhileAway } from '../../embed/title';
 import HelpCenterSmooch from '../help-center-smooch';
 
 const mockSmooch = vi.hoisted( () => ( {
@@ -24,6 +25,8 @@ vi.mock( '@automattic/calypso-analytics', async () => ( {
 vi.mock( '@automattic/odie-client/src/data', () => ( {
 	useGetUnreadConversations: () => vi.fn(),
 } ) );
+
+vi.mock( '../../embed/title', () => ( { blinkTitleWhileAway: vi.fn() } ) );
 
 vi.mock( '@automattic/odie-client/src/utils/csat', () => ( {
 	isZendeskIntroMessage: vi.fn().mockReturnValue( false ),
@@ -51,6 +54,8 @@ vi.mock( '@automattic/data-stores', () => ( {
 
 // Changed by the open human chat tests.
 let mockIsEligibleForChat = true;
+// Changed by the tests of a message coming in: the chat only listens once it has loaded.
+let mockIsChatLoaded = false;
 // Changed by the integration tests.
 let mockZendeskIntegrationKey: string | null = null;
 
@@ -98,7 +103,7 @@ vi.mock( '@wordpress/data', () => ( {
 	useSelect: vi.fn( ( selector: ( s: unknown ) => unknown ) =>
 		selector( () => ( {
 			isHelpCenterShown: () => false,
-			getIsChatLoaded: () => false,
+			getIsChatLoaded: () => mockIsChatLoaded,
 			getAreSoundNotificationsEnabled: () => false,
 			getHasPremiumSupport: () => false,
 			getZendeskConnectionStatus: () => null,
@@ -295,5 +300,29 @@ describe( 'HelpCenterSmooch – messaging integration', () => {
 		expect( mockSmooch.init ).toHaveBeenCalledWith(
 			expect.objectContaining( { integrationId: 'integration-id-woo' } )
 		);
+	} );
+} );
+
+describe( 'HelpCenterSmooch – a message from support', () => {
+	beforeEach( () => {
+		vi.clearAllMocks();
+		mockIsChatLoaded = true;
+	} );
+
+	afterEach( () => {
+		mockIsChatLoaded = false;
+	} );
+
+	it.each( [
+		[ 'blinks the title of a page that is only the Help Center', true, 1 ],
+		[ 'leaves alone the title of a page it is a panel on', false, 0 ],
+	] )( '%s', ( _name, blinksTitle, times ) => {
+		render( <HelpCenterSmooch enableAuth blinksTitle={ blinksTitle } /> );
+		const [ , hear ] =
+			mockSmooch.on.mock.calls.find( ( [ event ] ) => event === 'message:received' ) ?? [];
+
+		hear( { role: 'business' }, { conversation: { id: 'conversation' } } );
+
+		expect( blinkTitleWhileAway ).toHaveBeenCalledTimes( times );
 	} );
 } );

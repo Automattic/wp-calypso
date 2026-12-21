@@ -15,8 +15,6 @@ import config from '@automattic/calypso-config';
 import languages from '@automattic/languages';
 import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
 	__experimentalText as Text,
 	Button,
 	Icon,
@@ -36,12 +34,14 @@ import {
 	seen,
 	termDescription,
 } from '@wordpress/icons';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { getOrdinaryTools } from '../../../../../../../me/mcp/group-intents';
 import { useMcpTracksAudienceProps } from '../../../../../../../me/mcp/tracks';
 import {
 	getAccountMcpAbilities,
+	getEnabledSiteIds,
+	getGroupIntents,
 	getSiteContextToolIds,
 	getSiteLevelEnabled,
 	getSiteMcpAbilities,
@@ -51,6 +51,8 @@ import {
 	isSiteMcpToolEnabled,
 	mergeSiteMcpAbilities,
 } from '../../../../../../../me/mcp/utils';
+import McpConnectCard from '../../../../../../account/mcp/components/mcp-connect-card';
+import { isWriteTool } from '../../../../../../account/mcp/utils/categories';
 import { useAnalytics } from '../../../../../../app/analytics';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
 import { useHelpCenter } from '../../../../../../app/help-center';
@@ -68,11 +70,11 @@ import { SectionHeader } from '../../../../../../components/section-header';
 import SummaryButton from '../../../../../../components/summary-button';
 import { SummaryButtonList } from '../../../../../../components/summary-button-list';
 import { ThemedIllustration } from '../../../../../../components/themed-illustration';
-import { isWriteTool } from '../../../../../../me/mcp/categories';
-import McpConnectCard from '../../../../../../me/mcp/connect-card';
 import { collectNamespaces } from '../../../../../../sites/ai-tools/components/remote-abilities-section';
-import upsellIllustrationDarkUrl from '../../../../../../sites/ai-tools/components/upsell-illustration/upsell-illustration-dark.svg';
-import upsellIllustrationUrl from '../../../../../../sites/ai-tools/components/upsell-illustration/upsell-illustration.svg';
+import upsellIllustrationDarkUrl from '../../../../../../sites/ai-tools/images/upsell-illustration-dark.svg';
+import upsellIllustrationUrl from '../../../../../../sites/ai-tools/images/upsell-illustration.svg';
+import { FreePlanTrialOfferNotice } from '../../../../../../sites/free-plan-trial/components/free-plan-trial-offer-notice';
+import { useShouldShowFreePlanTrialOffer } from '../../../../../../sites/free-plan-trial/hooks/use-should-show-free-plan-trial-offer';
 import UpsellCallout from '../../../../../../sites/hosting-features/components/hosting-feature-upsell-callout';
 import {
 	getAgentEmailAddress,
@@ -203,7 +205,7 @@ function EmailAssistantCard( {
 	return (
 		<Card className={ disabled ? 'ai-tools-settings__locked-card' : undefined }>
 			<CardBody>
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<SectionHeader
 						title={ __( 'Email WordPress Agent' ) }
 						description={ __( 'Email this site’s WordPress Agent using a private address.' ) }
@@ -225,14 +227,14 @@ function EmailAssistantCard( {
 						</Notice>
 					) }
 					{ agentEmailAddress && (
-						<VStack spacing={ 3 }>
+						<Stack direction="column" gap="md">
 							<ClipboardInputControl
 								label={ __( 'WordPress Agent email address' ) }
 								value={ agentEmailAddress }
 								readOnly
 								onCopy={ handleCopyAddress }
 							/>
-							<HStack justify="flex-start">
+							<Stack gap="sm" align="center" justify="flex-start">
 								<Button
 									__next40pxDefaultSize
 									variant="secondary"
@@ -251,20 +253,21 @@ function EmailAssistantCard( {
 								>
 									{ __( 'Regenerate address' ) }
 								</Button>
-							</HStack>
-						</VStack>
+							</Stack>
+						</Stack>
 					) }
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);
 }
 
-export default function AIToolsSettings( { siteSlug }: { siteSlug: string } ) {
+export default function SiteSettingsAIToolsScreen( { siteSlug }: { siteSlug: string } ) {
 	const { recordTracksEvent } = useAnalytics();
 	const tracksAudienceProps = useMcpTracksAudienceProps();
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { data: pluginStatus } = useSuspenseQuery( bigSkyPluginQuery( site.ID ) );
+	const showFreePlanTrialOffer = useShouldShowFreePlanTrialOffer( site );
 
 	const isEnabled = pluginStatus?.enabled ?? false;
 	const isAvailable = pluginStatus?.available ?? false;
@@ -287,10 +290,9 @@ export default function AIToolsSettings( { siteSlug }: { siteSlug: string } ) {
 			)
 		: accountAbilities;
 	const mcpAbilities = mergeSiteMcpAbilities( siteAccountAbilities, siteAbilities );
-	// When there are no site-specific overrides, use site_level_enabled_default as the effective
-	// state. True when account MCP is on for sites, false when disabled. The site default never
-	// turns on an opt-in tool, so it keeps its account state.
+	// With nothing saved for the site, a tool follows the account while sites are on by default.
 	const hasSiteAbilityOverrides = Object.keys( siteAbilities ).length > 0;
+	const siteGrantsReads = getEnabledSiteIds( userSettings || {} ).includes( site.ID );
 	const defaultToolEnabled = userSettings?.mcp_abilities?.site_level_enabled_default ?? false;
 	const availableTools = ( Object.entries( mcpAbilities ) as Array< [ string, McpAbility ] > )
 		.filter( ( [ , tool ] ) => tool.visible !== false )
@@ -298,7 +300,12 @@ export default function AIToolsSettings( { siteSlug }: { siteSlug: string } ) {
 			toolId,
 			{
 				...tool,
-				enabled: isSiteMcpToolEnabled( tool, hasSiteAbilityOverrides, defaultToolEnabled ),
+				enabled: isSiteMcpToolEnabled(
+					tool,
+					hasSiteAbilityOverrides,
+					defaultToolEnabled,
+					siteGrantsReads
+				),
 			},
 		] );
 	const readTools = availableTools.filter( ( [ toolId, tool ] ) => ! isWriteTool( toolId, tool ) );
@@ -309,7 +316,7 @@ export default function AIToolsSettings( { siteSlug }: { siteSlug: string } ) {
 		tools.filter( ( [ , tool ] ) => tool.enabled ).length;
 
 	// The badges span the site-published abilities on the subpages too, so "All
-	// enabled" can't appear while those groups are still off (their default).
+	// enabled" can't appear while any of those is off.
 	const localeSlug = useLocale();
 	const wpLocale = languages.find( ( { langSlug } ) => langSlug === localeSlug )?.wpLocale;
 	const savedRemoteGroups = getSiteRemoteGroups( userSettings || {}, site.ID );
@@ -323,8 +330,10 @@ export default function AIToolsSettings( { siteSlug }: { siteSlug: string } ) {
 	// back to counting their keys.
 	const remoteCounts = ( category: 'read' | 'write' ) => {
 		const ordinaryTools = category === 'read' ? ordinaryReadTools : ordinaryWriteTools;
+		// The server refuses published abilities of a category the account turned off.
 		const defaultEnabled =
 			isMcpEnabled &&
+			getGroupIntents( userSettings || {} )[ category ] !== false &&
 			ordinaryTools.length > 0 &&
 			enabledToolCount( ordinaryTools ) === ordinaryTools.length;
 		let total = 0;
@@ -445,9 +454,78 @@ export default function AIToolsSettings( { siteSlug }: { siteSlug: string } ) {
 	const renderSettings = () => {
 		return (
 			<>
+				{ config.isEnabled( 'mcp-settings' ) && (
+					<>
+						<McpConnectCard
+							siteSlug={ siteSlug }
+							mcpEnabled={ isMcpEnabled }
+							onTurnOn={ () => handleMcpToggle( true ) }
+							isTurningOn={ mcpMutation.isPending }
+						/>
+						<Card className="mcp-settings__access-card">
+							<CardBody>
+								<Stack direction="column" gap="lg">
+									<SectionHeader
+										title={ __( 'External AI agent access' ) }
+										description={ __( 'Allow external AI agents to access this site via MCP.' ) }
+										level={ 3 }
+									/>
+									<ToggleControl
+										__nextHasNoMarginBottom
+										checked={ isMcpEnabled }
+										disabled={ mcpMutation.isPending }
+										label={ __( 'Enable MCP access for this site' ) }
+										onChange={ handleMcpToggle }
+									/>
+								</Stack>
+							</CardBody>
+							{ isMcpEnabled && (
+								<>
+									<CardDivider className="mcp-settings__sub-divider" />
+									<RouterLinkSummaryButton
+										to={ `/sites/${ siteSlug }/settings/ai-tools/read` }
+										density="medium"
+										title={ __( 'Read' ) }
+										decoration={ <Icon icon={ seen } size={ 24 } /> }
+										badges={ [ readBadge ] }
+									/>
+									<RouterLinkSummaryButton
+										to={ `/sites/${ siteSlug }/settings/ai-tools/write` }
+										density="medium"
+										title={ __( 'Write' ) }
+										decoration={ <Icon icon={ pencil } size={ 24 } /> }
+										badges={ [ writeBadge ] }
+									/>
+								</>
+							) }
+						</Card>
+					</>
+				) }
+				{ ! isAvailable && showFreePlanTrialOffer && (
+					<FreePlanTrialOfferNotice site={ site } surface="ai-tools" />
+				) }
+				{ ! isAvailable && ! showFreePlanTrialOffer && (
+					<UpsellCallout
+						site={ site }
+						feature={ HostingFeatures.BIG_SKY }
+						upsellId="ai-tools"
+						upsellPlanRequirement="any"
+						upsellTitle={ __( 'Your dream site is just a prompt away' ) }
+						upsellDescription={ __(
+							'Get WordPress Agent to help you build, edit, and redesign your site with ease.'
+						) }
+						upsellIcon={ comment }
+						upsellImage={
+							<ThemedIllustration
+								light={ upsellIllustrationUrl }
+								dark={ upsellIllustrationDarkUrl }
+							/>
+						}
+					/>
+				) }
 				<Card className={ ! isAvailable ? 'ai-tools-settings__locked-card' : undefined }>
 					<CardBody>
-						<VStack spacing={ 4 }>
+						<Stack direction="column" gap="lg">
 							<SectionHeader
 								title={ __( 'WordPress Agent' ) }
 								description={ __( 'Helps with site setup, content, design, and more.' ) }
@@ -461,13 +539,18 @@ export default function AIToolsSettings( { siteSlug }: { siteSlug: string } ) {
 								label={ __( 'Enable WordPress Agent' ) }
 								onChange={ handleToggle }
 							/>
-						</VStack>
+						</Stack>
 					</CardBody>
 					{ ! isEnabled && (
 						<CardFooter className="ai-tools-settings__features-footer">
-							<VStack as="ul" spacing={ 1 } style={ { padding: 0, margin: 0 } }>
+							<Stack
+								direction="column"
+								gap="xs"
+								render={ <ul /> }
+								style={ { padding: 0, margin: 0 } }
+							>
 								{ features.map( ( feature, i ) => (
-									<HStack key={ i } as="li" justify="flex-start" spacing={ 3 }>
+									<Stack gap="md" align="center" justify="flex-start" render={ <li /> } key={ i }>
 										<Icon
 											icon={ check }
 											style={ {
@@ -477,9 +560,9 @@ export default function AIToolsSettings( { siteSlug }: { siteSlug: string } ) {
 											} }
 										/>
 										<Text>{ feature }</Text>
-									</HStack>
+									</Stack>
 								) ) }
-							</VStack>
+							</Stack>
 						</CardFooter>
 					) }
 				</Card>
@@ -508,53 +591,6 @@ export default function AIToolsSettings( { siteSlug }: { siteSlug: string } ) {
 						/>
 					</div>
 				) }
-				{ config.isEnabled( 'mcp-settings' ) && (
-					<>
-						<McpConnectCard
-							siteSlug={ siteSlug }
-							mcpEnabled={ isMcpEnabled }
-							onTurnOn={ () => handleMcpToggle( true ) }
-							isTurningOn={ mcpMutation.isPending }
-						/>
-						<Card className="mcp-settings__access-card">
-							<CardBody>
-								<VStack spacing={ 4 }>
-									<SectionHeader
-										title={ __( 'External AI agent access' ) }
-										description={ __( 'Allow external AI agents to access this site via MCP.' ) }
-										level={ 3 }
-									/>
-									<ToggleControl
-										__nextHasNoMarginBottom
-										checked={ isMcpEnabled }
-										disabled={ mcpMutation.isPending }
-										label={ __( 'Enable MCP access for this site' ) }
-										onChange={ handleMcpToggle }
-									/>
-								</VStack>
-							</CardBody>
-							{ isMcpEnabled && (
-								<>
-									<CardDivider className="mcp-settings__sub-divider" />
-									<RouterLinkSummaryButton
-										to={ `/sites/${ siteSlug }/settings/ai-tools/read` }
-										density="medium"
-										title={ __( 'Read' ) }
-										decoration={ <Icon icon={ seen } size={ 24 } /> }
-										badges={ [ readBadge ] }
-									/>
-									<RouterLinkSummaryButton
-										to={ `/sites/${ siteSlug }/settings/ai-tools/write` }
-										density="medium"
-										title={ __( 'Write' ) }
-										decoration={ <Icon icon={ pencil } size={ 24 } /> }
-										badges={ [ writeBadge ] }
-									/>
-								</>
-							) }
-						</Card>
-					</>
-				) }
 				{ isFreeTrial && (
 					<ConfirmModal
 						isOpen={ isConfirmModalOpen }
@@ -572,9 +608,10 @@ export default function AIToolsSettings( { siteSlug }: { siteSlug: string } ) {
 					</ConfirmModal>
 				) }
 				{ isEnabled && (
-					<VStack
+					<Stack
+						direction="column"
+						gap="md"
 						className={ ! isAvailable ? 'ai-tools-settings__locked-card' : undefined }
-						spacing={ 3 }
 					>
 						<SectionHeader
 							title={ __( 'Ways to get started' ) }
@@ -624,7 +661,7 @@ export default function AIToolsSettings( { siteSlug }: { siteSlug: string } ) {
 								} }
 							/>
 						</SummaryButtonList>
-					</VStack>
+					</Stack>
 				) }
 			</>
 		);
@@ -641,25 +678,6 @@ export default function AIToolsSettings( { siteSlug }: { siteSlug: string } ) {
 				/>
 			}
 		>
-			{ ! isAvailable && (
-				<UpsellCallout
-					site={ site }
-					feature={ HostingFeatures.BIG_SKY }
-					upsellId="ai-tools"
-					upsellPlanRequirement="any"
-					upsellTitle={ __( 'Your dream site is just a prompt away' ) }
-					upsellDescription={ __(
-						'Get WordPress Agent to help you build, edit, and redesign your site with ease.'
-					) }
-					upsellIcon={ comment }
-					upsellImage={
-						<ThemedIllustration
-							light={ upsellIllustrationUrl }
-							dark={ upsellIllustrationDarkUrl }
-						/>
-					}
-				/>
-			) }
 			{ renderSettings() }
 		</PageLayout>
 	);

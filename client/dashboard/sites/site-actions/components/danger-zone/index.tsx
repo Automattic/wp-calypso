@@ -1,8 +1,9 @@
 import { sitePlanSoftwareRestoreMutation } from '@automattic/api-queries';
 import { useHasEnTranslation } from '@automattic/i18n-utils';
 import { useMutation } from '@tanstack/react-query';
-import { __experimentalVStack as VStack, Button, Modal } from '@wordpress/components';
+import { Button, Modal } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { useAuth } from '../../../../app/auth';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
@@ -12,8 +13,8 @@ import InlineSupportLink from '../../../../components/inline-support-link';
 import RouterLinkButton from '../../../../components/router-link-button';
 import { SectionHeader } from '../../../../components/section-header';
 import { Text } from '../../../../components/text';
-import { canTransferSite, canLeaveSite } from '../../../features';
 import StagingSiteDeleteModal from '../../../staging-site/components/staging-site-delete-modal';
+import { canTransferSite, canLeaveSite } from '../../utils';
 import SiteDeleteModal from '../site-delete-modal';
 import SiteLeaveModal from '../site-leave-modal';
 import SiteResetModal from '../site-reset-modal';
@@ -69,7 +70,7 @@ const RestorePlanSoftwareAction = ( { site }: { site: Site } ) => {
 					size="medium"
 					onRequestClose={ () => setIsRestoreModalOpen( false ) }
 				>
-					<VStack spacing={ 6 }>
+					<Stack direction="column" gap="xl">
 						<Text>
 							{ __(
 								'This installs any plugins and themes that come with your plan but are missing from your site. Plugins included with your plan will also be activated, even if you deactivated them. Your active theme won’t change, and nothing will be deleted.'
@@ -94,7 +95,7 @@ const RestorePlanSoftwareAction = ( { site }: { site: Site } ) => {
 								{ __( 'Restore' ) }
 							</Button>
 						</ButtonStack>
-					</VStack>
+					</Stack>
 				</Modal>
 			) }
 		</>
@@ -216,9 +217,9 @@ export default function DangerZone( { site }: { site: Site } ) {
 	}
 
 	return (
-		<VStack spacing={ 3 }>
+		<Stack direction="column" gap="md">
 			<SectionHeader title={ __( 'Danger zone' ) } level={ 3 } />
 			<ActionList>{ actions }</ActionList>
-		</VStack>
+		</Stack>
 	);
 }

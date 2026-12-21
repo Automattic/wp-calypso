@@ -22,7 +22,7 @@ CRITICAL: This is a **public repository**. Never put an internal link or hostnam
 - **Jetpack Cloud** (client/jetpack-cloud) — reuses Calypso shared infra (client/state, client/components).
 - **A8C for Agencies** (client/a8c-for-agencies) — reuses Calypso shared infra.
 - **Dashboard** (client/dashboard) — the new multi-site dashboard. Self-contained: does not reuse Calypso client code. Has its own components, data fetching (TanStack Query), and routing (TanStack Router).
-  - client/dashboard/me/billing-purchases — billing & purchase management
+  - client/dashboard/billing — billing & purchase management
 
 ## Packages
 

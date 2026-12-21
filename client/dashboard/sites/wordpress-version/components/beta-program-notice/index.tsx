@@ -6,9 +6,9 @@ import { Link } from '@wordpress/ui';
 import { useHelpCenter } from '../../../../app/help-center';
 import { Notice } from '../../../../components/notice';
 import RouterLink from '../../../../components/router-link';
-import { getBackupUrl } from '../../../../utils/site-backup';
 import { hasHostingFeature } from '../../../../utils/site-features';
 import { isRelativeUrl } from '../../../../utils/url';
+import { getBackupUrl } from '../../../backups/utils';
 import type { Site } from '@automattic/api-core';
 
 interface BetaProgramNoticeProps {

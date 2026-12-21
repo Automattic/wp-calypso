@@ -13,10 +13,11 @@ This dashboard uses TanStack Query and TanStack Router.
 ## Documentation
 
 - [Running Dev Server](./docs/dev-server.md) - running the development server
+- [Directory Structure](./docs/directory-structure.md) - where screens, feature code and shared code live
 - [Router and Routes](./docs/router.md) - the routing system based on @tanstack/react-router
 - [Data Library and Layer](./docs/data-library.md) - the data fetching and state management approach
 - [UI Components](./docs/ui-components.md) - the component architecture and design principles
-- [Testing Strategy](./docs/testing.md) - the testing approach and best practices
+- [Testing](./docs/testing.md) - when to add a test, and how to write it
 - [Entry Points](./docs/entry-points.md) - the entry points and how to define new ones (a4a, WordPress.com, etc.)
 - [Internationalization](./docs/i18n.md) - internationalization and translation practices
 - [Typography and Copy](./docs/typography-and-copy.md) - typography guidelines and copy standards
@@ -28,7 +29,7 @@ This dashboard uses TanStack Query and TanStack Router.
 
 ## Hacks
 
-- `client/dashboard/plugins/scheduled-updates/index.tsx`: Grouping by a field in the core `DataViews` component uses `getValue` to display the grouping header. To group by a value but display something else in the header, we're generating an ID containing a unique number of zero-width space characters. This should be removed once we're able to edit the header value.
+- `client/dashboard/app-dotcom/routes/plugins/scheduled-updates/index.tsx`: Grouping by a field in the core `DataViews` component uses `getValue` to display the grouping header. To group by a value but display something else in the header, we're generating an ID containing a unique number of zero-width space characters. This should be removed once we're able to edit the header value.
 
 ## E2E testing
 
@@ -40,13 +41,3 @@ We're using Calypso's existing infrastructure, which separates the actual tests 
 - packages/calypso-e2e/src/lib/pages/dashboard-page.ts
 
 The setup itself lacks centralised documentation, IMO, particularly around decrypting the secrets necessary to letting Playwright run Calypso. What we get in return is a system that has already solved many problems (user authentication, etc.).
-
-### Sharing components with the hosting dashboard v1
-
-As we iterate on the new dashboard, we may want to share components with the existing hosting dashboard v1. The idea is to ship new screens and redesigns sooner in the existing dashboard, while we work on the new one. This is a temporary solution until we can fully migrate to the new dashboard.
-
-The new Hosting Dashboard has stricter guidelines (see above) and ESlint rules, for this reason, the shareable components are currently build within the new dashboard. This is not the ideal solution but a pragmatic one.
-
-Shared components:
-
-- `client/dashboard/sites/site-list/components/add-new-site/` - Add new site dropdown/modal content.

@@ -18,8 +18,8 @@ const mockUnfollow = vi.fn();
 
 vi.mock( 'calypso/reader/data/site-subscriptions', () => ( {
 	useIsSubscribed: ( { feedId }: { feedId: number } ) => mockSubscribedFeedIds.has( feedId ),
-	useFollowSite: () => ( { mutate: mockFollow, isPending: false } ),
-	useUnfollowSite: () => ( { mutate: mockUnfollow, isPending: false } ),
+	useFollowSite: () => ( { mutateAsync: mockFollow } ),
+	useUnfollowSite: () => ( { mutateAsync: mockUnfollow } ),
 } ) );
 
 const mockLatestPostDate = vi.fn< ( ...args: [ { feed_ID?: number | null } ] ) => Date | null >(

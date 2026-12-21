@@ -1,5 +1,9 @@
 # History
 
+## Unreleased
+
+- Refuse to send a request whose path has a `\` or a `.`/`..` segment before its query (also percent-encoded), or a `#` or control character anywhere, including in the query. The request fails with a 400 `InvalidPathError` (with `data.status` set to 400, like a server error) instead.
+
 ## 7.1.0 / 2026-09-14
 
 - Export `isCookieAuthMissing()` so consumers can detect that the proxy iframe reported missing cookie auth.

@@ -2,7 +2,6 @@ import page from '@automattic/calypso-router';
 import { isEmpty } from '@automattic/js-utils';
 import { withShoppingCart } from '@automattic/shopping-cart';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import QueryProductsList from 'calypso/components/data/query-products-list';
@@ -28,20 +27,6 @@ import {
 } from 'calypso/state/ui/selectors';
 
 export class MapDomain extends Component {
-	static propTypes = {
-		initialQuery: PropTypes.string,
-		query: PropTypes.string,
-		domainsWithPlansOnly: PropTypes.bool.isRequired,
-		isSiteUpgradeable: PropTypes.bool,
-		isSiteOnPaidPlan: PropTypes.bool.isRequired,
-		productsList: PropTypes.object.isRequired,
-		selectedSite: PropTypes.object,
-		selectedSiteId: PropTypes.number,
-		selectedSiteSlug: PropTypes.string,
-		translate: PropTypes.func.isRequired,
-		backUrl: PropTypes.string,
-	};
-
 	isMounted = false;
 
 	state = {

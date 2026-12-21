@@ -1,4 +1,4 @@
-import * as nock from 'nock';
+import nock from 'nock';
 import { vi } from 'vitest';
 
 // Disables all network requests for all tests.

@@ -1,12 +1,13 @@
 import { siteScanQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
+import { useSearch } from '@tanstack/react-router';
 import { filterSortAndPaginate } from '@wordpress/dataviews';
 import { __, sprintf } from '@wordpress/i18n';
 import { useMemo, useState } from 'react';
 import { usePersistentView } from '../../../../app/hooks/use-persistent-view';
 import { PerformanceTrackerStop } from '../../../../app/performance-tracking';
-import { siteScanActiveThreatsRoute } from '../../../../app/router/sites';
-import { DataViews, DataViewsEmptyStateLayout } from '../../../../components/dataviews';
+import { DataViews } from '../../../../components/dataviews';
+import { DataViewsEmptyStateLayout } from '../../../../components/dataviews-empty-state-layout';
 import { useTimeSince } from '../../../../components/time-since';
 import { getActions } from '../../dataviews/active-threat-actions';
 import { getFields } from '../../dataviews/active-threat-fields';
@@ -51,7 +52,7 @@ export function ActiveThreatsDataViews( {
 	const { data: scan, isLoading } = useQuery( siteScanQuery( site.ID ) );
 	const threats = scan?.threats?.filter( ( threat ) => threat.status === 'current' ) || [];
 
-	const searchParams = siteScanActiveThreatsRoute.useSearch();
+	const searchParams = useSearch( { strict: false } );
 	const { view, updateView, resetView } = usePersistentView( {
 		slug: 'site-scan-active',
 		defaultView,

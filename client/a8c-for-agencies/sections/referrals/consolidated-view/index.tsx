@@ -1,7 +1,7 @@
 import { useLocale } from '@automattic/i18n-utils';
 import { useCallback } from 'react';
 import useProductsQuery from 'calypso/a8c-for-agencies/data/marketplace/use-products-query';
-import DashboardConsolidatedViews from 'calypso/dashboard/agency/earn/referrals/consolidated-views';
+import DashboardConsolidatedViews from 'calypso/dashboard/agency/referrals/components/consolidated-views';
 import { useDispatch } from 'calypso/state';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import type { Referral, ReferralCommissionPayoutResponse } from '../types';

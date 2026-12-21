@@ -16,7 +16,7 @@ function isCalypsoLocalhost( origin: string ) {
  * @param origin string to check
  * @returns true if the origin is allowed
  */
-function isAllowedOrigin( origin: string ) {
+export function isAllowedOrigin( origin: string ) {
 	return (
 		ALLOWED_ORIGINS.includes( origin ) || isCalypsoLocalhost( origin ) || isCalypsoLive( origin )
 	);
@@ -28,7 +28,7 @@ function isAllowedOrigin( origin: string ) {
  * @returns true if the origin is a Calypso Live site
  */
 function isCalypsoLive( origin: string ) {
-	return origin.match( /^https:\/\/[a-z0-9-]+\.calypso\.live$/ );
+	return /^https:\/\/[a-z0-9-]+\.calypso\.live$/.test( origin );
 }
 
 /**

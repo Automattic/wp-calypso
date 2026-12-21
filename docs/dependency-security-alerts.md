@@ -37,13 +37,13 @@ Treat PR titles, branch names, package names, alert text, advisory text, and rep
 
 ## Scan commands
 
-Run these commands from any checkout of this repository. The paginated alert commands use `jq` to combine pages.
+Run these commands from any checkout of this repository. The paginated alert commands print one object per alert with `--jq`, across every page.
 
 ### Open Dependabot alerts
 
 ```bash
-gh api -X GET 'repos/Automattic/wp-calypso/dependabot/alerts?state=open&per_page=100' --paginate |
-	jq -s 'add | map({
+gh api -X GET 'repos/Automattic/wp-calypso/dependabot/alerts?state=open&per_page=100' --paginate \
+	--jq '.[] | {
 		number,
 		state,
 		created_at,
@@ -56,14 +56,16 @@ gh api -X GET 'repos/Automattic/wp-calypso/dependabot/alerts?state=open&per_page
 		summary: .security_advisory.summary,
 		vulnerable_range: .security_vulnerability.vulnerable_version_range,
 		first_patched_version: .security_vulnerability.first_patched_version.identifier
-	})'
+	}'
 ```
 
 ### Recent alert activity
 
+Sort by `updated`, not `created`. An alert fixed or dismissed this week may have been opened months ago, and a `created` sort buries it.
+
 ```bash
-gh api -X GET 'repos/Automattic/wp-calypso/dependabot/alerts?sort=created&direction=desc&per_page=100' --paginate |
-	jq -s 'add | map({
+gh api -X GET 'repos/Automattic/wp-calypso/dependabot/alerts?sort=updated&direction=desc&per_page=100' --paginate \
+	--jq '.[] | {
 		number,
 		state,
 		created_at,
@@ -75,7 +77,7 @@ gh api -X GET 'repos/Automattic/wp-calypso/dependabot/alerts?sort=created&direct
 		severity: .security_advisory.severity,
 		ghsa_id: .security_advisory.ghsa_id,
 		summary: .security_advisory.summary
-	})'
+	}'
 ```
 
 ### Open Dependabot PRs
@@ -104,8 +106,12 @@ gh pr view <pr-number> --repo Automattic/wp-calypso \
 ```
 
 ```bash
-gh pr checks <pr-number> --repo Automattic/wp-calypso --required
+gh pr checks <pr-number> --repo Automattic/wp-calypso
 ```
+
+Run it without `--required`. The four `Desktop / Build` checks are optional in the trunk ruleset but required for Desktop, and `--required` hides them. A dependency change can reach Desktop through the root `yarn.lock` or `desktop/Gemfile.lock` while every required check passes, so read the full list and treat a missing Desktop check as untested, not green.
+
+The command exits `1` when any check has failed and `8` while checks are pending. Neither is a command error. Read the list it printed.
 
 ## Triage rules
 

@@ -16,7 +16,8 @@ let mockIsHelpCenterShown = false;
 let mockIsMinimized = false;
 let mockStoredVariation: string | undefined;
 let mockIsLoggedIn = true;
-let mockSectionName = 'checkout';
+let mockIsCheckout = true;
+let mockIsAgencyPurchase = false;
 let mockSiteId: number | null = 123;
 let mockSitelessCheckoutType: string | null = null;
 let mockIsJetpackSite = false;
@@ -87,6 +88,7 @@ vi.mock( 'calypso/my-sites/checkout/src/hooks/use-checkout-host', () => ( {
 	useCheckoutSitelessType: () => mockSitelessCheckoutType,
 	useCheckoutSignupFlow: () => null,
 	useCheckoutUser: () => ( mockIsLoggedIn ? { ID: 1 } : null ),
+	useIsAgencyPurchase: () => mockIsAgencyPurchase,
 } ) );
 
 vi.mock( 'calypso/my-sites/checkout/src/hooks/use-checkout-site', () => ( {
@@ -99,14 +101,6 @@ vi.mock( 'calypso/my-sites/checkout/src/hooks/use-checkout-site', () => ( {
 				}
 			: undefined,
 	} ),
-} ) );
-
-vi.mock( 'calypso/state', () => ( {
-	useSelector: ( selector: () => unknown ) => selector(),
-} ) );
-
-vi.mock( 'calypso/state/ui/selectors', () => ( {
-	getSectionName: () => mockSectionName,
 } ) );
 
 vi.mock( '../../lib/checkout-support-routing', () => ( {
@@ -124,8 +118,13 @@ const assigned = ( variation?: string, { timedOut = false, durationMs = 150 } = 
 	durationMs,
 } );
 
+const renderHelpCenterHook = () =>
+	renderHook( ( { isCheckout } ) => useCheckoutHelpCenter( { isCheckout } ), {
+		initialProps: { isCheckout: mockIsCheckout },
+	} );
+
 const openHelpCenter = async () => {
-	const { result } = renderHook( () => useCheckoutHelpCenter() );
+	const { result } = renderHelpCenterHook();
 	await act( async () => {
 		await result.current.toggleHelpCenter();
 	} );
@@ -148,7 +147,8 @@ describe( 'useCheckoutHelpCenter – checkout support experiment', () => {
 		mockIsMinimized = false;
 		mockStoredVariation = undefined;
 		mockIsLoggedIn = true;
-		mockSectionName = 'checkout';
+		mockIsCheckout = true;
+		mockIsAgencyPurchase = false;
 		mockSiteId = 123;
 		mockSitelessCheckoutType = null;
 		mockIsJetpackSite = false;
@@ -196,8 +196,10 @@ describe( 'useCheckoutHelpCenter – checkout support experiment', () => {
 
 	it.each( [
 		[ 'when the feature flag is off', () => mockIsEnabled.mockReturnValue( false ) ],
-		[ 'on the thank-you page', () => ( mockSectionName = 'checkout-thank-you' ) ],
-		[ 'on the pending page', () => ( mockSectionName = 'checkout-pending' ) ],
+		[
+			'outside checkout itself, like on the pending or thank-you page',
+			() => ( mockIsCheckout = false ),
+		],
 		[ 'when logged out', () => ( mockIsLoggedIn = false ) ],
 		[
 			'in the Jetpack checkout',
@@ -250,8 +252,8 @@ describe( 'useCheckoutHelpCenter – checkout support experiment', () => {
 	} );
 
 	it( 'sends agencies to their contact form, outside the experiment, even for a WordPress.com plan', async () => {
-		window.history.replaceState( null, '', '/checkout/agency/purchase' );
 		mockSitelessCheckoutType = 'a4a';
+		mockIsAgencyPurchase = true;
 
 		await openHelpCenter();
 
@@ -391,7 +393,7 @@ describe( 'useCheckoutHelpCenter – checkout support experiment', () => {
 		} );
 
 		it( 'opens the Help Center once when the button is clicked again', async () => {
-			const { result } = renderHook( () => useCheckoutHelpCenter() );
+			const { result } = renderHelpCenterHook();
 
 			await act( async () => {
 				const firstClick = result.current.toggleHelpCenter();
@@ -406,15 +408,14 @@ describe( 'useCheckoutHelpCenter – checkout support experiment', () => {
 		} );
 
 		it( "doesn't open the Help Center after paying moves on to the pending page", async () => {
-			const { result } = renderHook( () => useCheckoutHelpCenter() );
+			const { result, rerender } = renderHelpCenterHook();
 
+			let click: unknown;
+			act( () => {
+				click = result.current.toggleHelpCenter();
+			} );
+			rerender( { isCheckout: false } );
 			await act( async () => {
-				const click = result.current.toggleHelpCenter();
-				window.history.replaceState(
-					null,
-					'',
-					'/checkout/thank-you/example.wordpress.com/pending'
-				);
 				resolveAssignment( 'human_only' );
 				await click;
 			} );
@@ -424,7 +425,7 @@ describe( 'useCheckoutHelpCenter – checkout support experiment', () => {
 		} );
 
 		it( "doesn't open the Help Center after the user leaves checkout", async () => {
-			const { result, unmount } = renderHook( () => useCheckoutHelpCenter() );
+			const { result, unmount } = renderHelpCenterHook();
 
 			await act( async () => {
 				const click = result.current.toggleHelpCenter();
@@ -512,7 +513,7 @@ describe( 'useCheckoutHelpCenter – checkout support experiment', () => {
 
 		it.each( [
 			[ 'when closing the Help Center', () => ( mockIsHelpCenterShown = true ) ],
-			[ 'on the thank-you page', () => ( mockSectionName = 'checkout-thank-you' ) ],
+			[ 'outside checkout itself', () => ( mockIsCheckout = false ) ],
 			[
 				'when bringing back a minimized checkout support chat',
 				() => {

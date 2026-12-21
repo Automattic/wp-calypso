@@ -2,12 +2,8 @@ import { __experimentalVStack as VStack, privateApis } from '@wordpress/componen
 import { useViewportMatch } from '@wordpress/compose';
 import { __dangerousOptInToUnstableAPIsOnlyForCoreModules } from '@wordpress/private-apis';
 import { Text } from '../../../../components/text';
-import {
-	metricsNames,
-	mapThresholdsToStatus,
-	getAvailableMetrics,
-} from '../../../../utils/site-performance';
 import { VIEWPORT_BREAKPOINTS } from '../../constants';
+import { metricsNames, mapThresholdsToStatus, getAvailableMetrics } from '../../utils';
 import { MetricScore } from '../core-metrics-score';
 import type { SitePerformanceReport } from '@automattic/api-core';
 

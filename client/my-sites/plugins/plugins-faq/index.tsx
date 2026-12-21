@@ -8,31 +8,16 @@ import { recordTracksEvent } from 'calypso/state/analytics/actions';
 
 import './style.scss';
 
-interface FAQItem {
+export interface FAQItem {
 	id: string;
 	question: string | React.ReactNode;
 	answer: string | React.ReactNode;
 }
 
-export function PluginsFAQ() {
-	const translate = useTranslate();
-	const dispatch = useDispatch();
-
-	const onToggle = useCallback(
-		( faqArgs: { id: string; isExpanded: boolean } ) => {
-			const { id, isExpanded } = faqArgs;
-			dispatch(
-				recordTracksEvent( isExpanded ? 'calypso_plugins_faq_open' : 'calypso_plugins_faq_closed', {
-					faq_id: id,
-				} )
-			);
-		},
-		[ dispatch ]
-	);
-
+export function getPluginsFaqItems( translate: ReturnType< typeof useTranslate > ): FAQItem[] {
 	const personalPlanName = getPlan( PLAN_PERSONAL )?.getTitle() ?? '';
 
-	const faqItems: FAQItem[] = [
+	return [
 		{
 			id: 'what-are-plugins',
 			question: translate( 'What are WordPress plugins?' ),
@@ -72,7 +57,7 @@ export function PluginsFAQ() {
 				},
 			} ),
 			answer: translate(
-				'Yes. Plugin installation is now included on all WordPress.com paid plans, starting with %(planName)s. You have access to over 50,000 plugins from the WordPress.org repository. This capability was expanded to all paid plans to give our customers full flexibility from day one.',
+				'Yes. Plugin installation is now included on all WordPress.com paid plans, starting with %(planName)s. You have access to over 60,000 plugins from the WordPress.org repository. This capability was expanded to all paid plans to give our customers full flexibility from day one.',
 				{ args: { planName: personalPlanName } }
 			),
 		},
@@ -121,7 +106,7 @@ export function PluginsFAQ() {
 				'Yes. Developers can create custom plugins and upload them to WordPress.com on paid plans. You can also connect GitHub and use tools like WP-CLI for advanced workflows. Check out {{a}}WordPress Studio{{/a}} for local plugin development.',
 				{
 					components: {
-						a: <a href="https://developer.wordpress.com/studio/" />,
+						a: <a href="https://wordpress.studio/" />,
 					},
 				}
 			),
@@ -197,6 +182,25 @@ export function PluginsFAQ() {
 			),
 		},
 	];
+}
+
+export function PluginsFAQ() {
+	const translate = useTranslate();
+	const dispatch = useDispatch();
+
+	const onToggle = useCallback(
+		( faqArgs: { id: string; isExpanded: boolean } ) => {
+			const { id, isExpanded } = faqArgs;
+			dispatch(
+				recordTracksEvent( isExpanded ? 'calypso_plugins_faq_open' : 'calypso_plugins_faq_closed', {
+					faq_id: id,
+				} )
+			);
+		},
+		[ dispatch ]
+	);
+
+	const faqItems = getPluginsFaqItems( translate );
 
 	return (
 		<div className="plugins-faq">

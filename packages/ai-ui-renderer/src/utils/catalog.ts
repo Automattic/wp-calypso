@@ -16,17 +16,20 @@ import { DateTimeInput } from '../components/date-time-input';
 import { Divider } from '../components/divider';
 import { Icon } from '../components/icon';
 import { Image } from '../components/image';
+import { KeyValueList } from '../components/key-value-list';
 import { Grid, Stack } from '../components/layout';
 import { List } from '../components/list';
 import { Modal } from '../components/modal';
 import { Row } from '../components/row';
 import { Slider } from '../components/slider';
 import { Tabs } from '../components/tabs';
+import { TaskProgress } from '../components/task-progress';
 import { Text } from '../components/text';
 import { TextField } from '../components/text-field';
 import { Video } from '../components/video';
 import { CHARTS_CATALOG_DOCUMENT } from './charts-catalog';
 import { toComponentImplementation, toFunctionImplementation } from './definitions';
+import { INFORMATION_CATALOG_DOCUMENT } from './information-catalog';
 import { LAYOUT_CATALOG_DOCUMENT } from './layout-catalog';
 import type { InteractiveUiCatalogDefinition } from './definitions';
 import type { ReactComponentImplementation } from '@a2ui/react';
@@ -60,21 +63,31 @@ const VALIDATION_FUNCTION_NAMES = new Set(
 	V10_VALIDATION_FUNCTION_IMPLEMENTATIONS.map( ( { name } ) => name )
 );
 
+// A2UI wraps the arguments of `length` and `numeric` in a rule that needs a `min` or `max`,
+// which this keeps.
+function withOptionalValue( schema: z.ZodTypeAny ): z.ZodTypeAny {
+	if ( schema instanceof z.ZodEffects ) {
+		return new z.ZodEffects( { ...schema._def, schema: withOptionalValue( schema.innerType() ) } );
+	}
+
+	return schema instanceof z.ZodObject
+		? schema.extend( { value: schema.shape.value.optional() } )
+		: schema;
+}
+
 // A2UI's validation functions return English messages, which would replace a check's own
 // `message`, so these return only whether the value is valid; a check without a `message` shows
 // A2UI's generic one. They also take a missing `value`, such as an unset path, as empty, where
 // A2UI's argument schema would reject the call.
 const BASIC_FUNCTIONS: readonly FunctionImplementation[] = A2UI_BASIC_FUNCTIONS.map(
 	( implementation ) => {
-		const { name, schema } = implementation;
-
-		if ( ! VALIDATION_FUNCTION_NAMES.has( name ) || ! ( schema instanceof z.ZodObject ) ) {
+		if ( ! VALIDATION_FUNCTION_NAMES.has( implementation.name ) ) {
 			return implementation;
 		}
 
 		return {
 			...implementation,
-			schema: schema.extend( { value: schema.shape.value.optional() } ),
+			schema: withOptionalValue( implementation.schema ),
 			execute: ( ...args ) => ( {
 				valid: ( implementation.execute( ...args ) as { valid: boolean } ).valid,
 			} ),
@@ -87,6 +100,12 @@ export type InteractiveUiCatalog = Catalog< ReactComponentImplementation >;
 export const LAYOUT_CATALOG: InteractiveUiCatalogDefinition = {
 	catalog: LAYOUT_CATALOG_DOCUMENT,
 	components: { Grid, Stack },
+};
+
+export const INFORMATION_CATALOG: InteractiveUiCatalogDefinition = {
+	catalog: INFORMATION_CATALOG_DOCUMENT,
+	agentComposable: false,
+	components: { KeyValueList, TaskProgress },
 };
 
 const CHART_RETRY_DELAY_MS = 500;

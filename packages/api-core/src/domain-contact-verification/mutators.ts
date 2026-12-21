@@ -5,7 +5,7 @@ export function domainContactVerification(
 	formData: [ string, File, string ][]
 ): Promise< void > {
 	return wpcom.req.post( {
-		path: `/domains/${ domain }/contact-verification`,
+		path: `/domains/${ encodeURIComponent( domain ) }/contact-verification`,
 		apiVersion: '1.1',
 		formData,
 	} );

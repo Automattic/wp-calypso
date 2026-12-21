@@ -27,8 +27,9 @@ vi.mock( '@wordpress/data', () => ( {
 	useSelect: vi.fn(),
 } ) );
 
-vi.mock( '@wordpress/components', () => ( {
-	Button: ( {
+vi.mock( '@wordpress/components', async () => {
+	const { useState } = await import( 'react' );
+	const MockButton = ( {
 		children,
 		text,
 		icon,
@@ -39,22 +40,84 @@ vi.mock( '@wordpress/components', () => ( {
 		showTooltip,
 		accessibleWhenDisabled,
 		disabled,
+		description,
 		...props
-	}: any ) => (
+	}: any ) => {
 		// Mirrors @wordpress/components: accessibleWhenDisabled keeps the button
-		// focusable and clickable, marking it only with aria-disabled.
-		<button
-			{ ...props }
-			aria-label={ label }
-			aria-pressed={ isPressed }
-			disabled={ accessibleWhenDisabled ? undefined : disabled }
-			aria-disabled={ accessibleWhenDisabled && disabled ? true : undefined }
-		>
-			{ children || text }
-		</button>
-	),
-	Icon: ( { icon }: any ) => <span>{ icon }</span>,
-} ) );
+		// focusable and clickable, marking it only with aria-disabled. An explicit
+		// aria-label wins over label, and description becomes aria-describedby.
+		const name = props[ 'aria-label' ] || label;
+		const descriptionId = description ? `${ name.replace( /\W+/g, '-' ) }-description` : undefined;
+		return (
+			<>
+				<button
+					{ ...props }
+					aria-label={ name }
+					aria-describedby={ descriptionId }
+					aria-pressed={ isPressed }
+					disabled={ accessibleWhenDisabled ? undefined : disabled }
+					aria-disabled={ accessibleWhenDisabled && disabled ? true : undefined }
+				>
+					{ children || text }
+				</button>
+				{ description && <span id={ descriptionId }>{ description }</span> }
+			</>
+		);
+	};
+
+	return {
+		Button: MockButton,
+		DropdownMenu: ( {
+			label,
+			controls = [],
+			toggleProps = {},
+			menuProps = {},
+		}: {
+			label?: string;
+			controls?: Array< { title: string; isDisabled?: boolean; onClick?: () => void } >;
+			toggleProps?: Record< string, unknown > & { disabled?: boolean };
+			menuProps?: Record< string, unknown > & { 'aria-label'?: string };
+		} ) => {
+			const [ isOpen, setIsOpen ] = useState( false );
+			const { disabled, ...restToggleProps } = toggleProps;
+			return (
+				<div>
+					<MockButton
+						{ ...restToggleProps }
+						label={ label }
+						disabled={ disabled }
+						aria-haspopup="true"
+						aria-expanded={ isOpen }
+						onClick={ () => {
+							if ( disabled ) {
+								return;
+							}
+							setIsOpen( ( open ) => ! open );
+						} }
+					/>
+					{ isOpen && (
+						<div role="menu" aria-label={ menuProps[ 'aria-label' ] || label }>
+							{ controls.map( ( control ) => (
+								<button
+									key={ control.title }
+									role="menuitem"
+									disabled={ control.isDisabled }
+									onClick={ () => {
+										setIsOpen( false );
+										control.onClick?.();
+									} }
+								>
+									{ control.title }
+								</button>
+							) ) }
+						</div>
+					) }
+				</div>
+			);
+		},
+		Icon: ( { icon }: any ) => <span>{ icon }</span>,
+	};
+} );
 
 vi.mock( '@wordpress/i18n', () => ( {
 	__: ( text: string ) => text,
@@ -88,7 +151,6 @@ vi.mock( '../../store', () => ( {
 		JetpackExternalMediaBlock: 'jetpack_external_media_block',
 		JetpackExternalMediaFeaturedImage: 'jetpack_external_media_featured_image',
 		JetpackAIFeaturedImage: 'jetpack_ai_featured_image',
-		PostEditorFeatureClip: 'post_editor_feature_clip',
 	},
 } ) );
 
@@ -205,36 +267,6 @@ describe( 'Header', () => {
 			render( <Header { ...defaultProps } /> );
 
 			expect( screen.getByLabelText( 'Close image editor' ) ).toBeInTheDocument();
-		} );
-
-		describe( 'video mode (Feature Clip entry point)', () => {
-			beforeEach( () => {
-				mockUseSelect.mockImplementation( ( selector: any ) => {
-					const result = selector( () => ( {
-						getImageStudioAiProcessing: () => false,
-						getHasUpdatedMetadata: () => false,
-						getIsAnnotationMode: () => false,
-						getDraftIds: () => [],
-						getHasUnsavedChanges: () => false,
-						getEntryPoint: () => ImageStudioEntryPoint.PostEditorFeatureClip,
-					} ) );
-					return result;
-				} );
-			} );
-
-			it( 'labels the close button with a plain Close label', () => {
-				render( <Header { ...defaultProps } mode={ ImageStudioMode.Generate } /> );
-
-				expect( screen.getByLabelText( 'Close' ) ).toBeInTheDocument();
-				expect( screen.queryByLabelText( 'Close image editor' ) ).not.toBeInTheDocument();
-			} );
-
-			it( 'does not render the image editor title', () => {
-				render( <Header { ...defaultProps } mode={ ImageStudioMode.Generate } /> );
-
-				expect( screen.queryByText( 'Jetpack Image Editor' ) ).not.toBeInTheDocument();
-				expect( screen.queryByRole( 'heading' ) ).not.toBeInTheDocument();
-			} );
 		} );
 
 		it( 'renders custom left content when provided', () => {
@@ -415,6 +447,69 @@ describe( 'Header', () => {
 
 			expect( screen.getByLabelText( 'Select an area of the image to edit' ) ).toBeDisabled();
 			expect( screen.getByLabelText( 'View or edit information about the image' ) ).toBeDisabled();
+			expect( screen.getByRole( 'button', { name: 'Rotate & flip' } ) ).toBeDisabled();
+		} );
+
+		it.each( [
+			[ 'Rotate left', 'rotate_left', { type: 'rotate', direction: 'left' } ],
+			[ 'Rotate right', 'rotate_right', { type: 'rotate', direction: 'right' } ],
+			[ 'Flip horizontally', 'flip_horizontal', { type: 'flip', axis: 'horizontal' } ],
+			[ 'Flip vertically', 'flip_vertical', { type: 'flip', axis: 'vertical' } ],
+		] )( 'applies %s and tracks the click', async ( label, toolName, transform ) => {
+			const onTransform = vi.fn();
+			const user = userEvent.setup();
+
+			render(
+				<Header { ...defaultProps } mode={ ImageStudioMode.Edit } onTransform={ onTransform } />
+			);
+
+			await user.click( screen.getByRole( 'button', { name: 'Rotate & flip' } ) );
+			await user.click( screen.getByRole( 'menuitem', { name: label } ) );
+
+			expect( onTransform ).toHaveBeenCalledWith( transform );
+			expect( mockTrackImageStudioToolClick ).toHaveBeenCalledWith( toolName );
+		} );
+
+		it( 'disables rotate and flip with an explanation when the format cannot be edited', () => {
+			render(
+				<Header { ...defaultProps } mode={ ImageStudioMode.Edit } isTransformSupported={ false } />
+			);
+
+			const button = screen.getByRole( 'button', { name: 'Rotate & flip' } );
+			expect( button ).toHaveAttribute( 'aria-disabled', 'true' );
+			expect( button ).toHaveAccessibleDescription(
+				"This image format can't be rotated or flipped."
+			);
+		} );
+
+		it( 'disables rotate and flip while saving', () => {
+			render( <Header { ...defaultProps } mode={ ImageStudioMode.Edit } isSaving /> );
+
+			expect( screen.getByRole( 'button', { name: 'Rotate & flip' } ) ).toBeDisabled();
+		} );
+
+		it( 'disables rotate and flip in annotation mode', () => {
+			mockUseSelect.mockImplementation( ( selector: any ) => {
+				const result = selector( () => ( {
+					getImageStudioAiProcessing: () => false,
+					getHasUpdatedMetadata: () => false,
+					getIsAnnotationMode: () => true,
+					getDraftIds: () => [],
+					getHasUnsavedChanges: () => false,
+					getEntryPoint: () => ImageStudioEntryPoint.MediaLibrary,
+				} ) );
+				return result;
+			} );
+
+			render(
+				<Header
+					{ ...defaultProps }
+					mode={ ImageStudioMode.Edit }
+					activeToolbarOption={ ToolbarOption.Annotate }
+				/>
+			);
+
+			expect( screen.getByRole( 'button', { name: 'Rotate & flip' } ) ).toBeDisabled();
 		} );
 
 		it( 'shows pressed state for active toolbar option', () => {

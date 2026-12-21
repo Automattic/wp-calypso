@@ -1,6 +1,5 @@
 import { Button } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import {
@@ -11,16 +10,6 @@ import {
 const noop = () => {};
 
 class ImageEditorButtons extends Component {
-	static propTypes = {
-		src: PropTypes.string,
-		hasChanges: PropTypes.bool,
-		resetImageEditorState: PropTypes.func,
-		onDone: PropTypes.func,
-		onCancel: PropTypes.func,
-		onReset: PropTypes.func,
-		doneButtonText: PropTypes.string,
-	};
-
 	static defaultProps = {
 		src: '',
 		hasChanges: false,
