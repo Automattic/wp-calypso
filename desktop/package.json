@@ -42,7 +42,7 @@
 		"js-yaml": "5.6.0",
 		"playwright": "1.66.0",
 		"semver": "^7.8.6",
-		"vite": "^8.3.8",
+		"vite": "^8.4.4",
 		"vitest": "^5.1.2",
 		"webpack": "^5.113.0",
 		"webpack-cli": "^7.3.3",
