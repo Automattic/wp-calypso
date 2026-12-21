@@ -199,7 +199,6 @@ export class JetpackAuthorize extends Component {
 		} else if (
 			this.isFromSso( nextProps ) ||
 			this.isWooRedirect( nextProps ) ||
-			this.isFromJpo( nextProps ) ||
 			this.isFromJetpackBoost( nextProps ) ||
 			this.shouldRedirectJetpackStart( nextProps ) ||
 			this.isFromBlazeAdsPlugin( nextProps ) ||
@@ -331,7 +330,6 @@ export class JetpackAuthorize extends Component {
 		} else if (
 			this.isFromSso() ||
 			this.isWooRedirect() ||
-			this.isFromJpo() ||
 			this.isFromJetpackBoost() ||
 			this.isFromBlockEditor() ||
 			this.shouldRedirectJetpackStart() ||
@@ -438,11 +436,6 @@ export class JetpackAuthorize extends Component {
 			! alreadyAuthorized &&
 			isAuthApprovalPersisted( clientId, state, this.props.user?.username )
 		);
-	}
-
-	isFromJpo( props = this.props ) {
-		const { from } = props.authQuery;
-		return ( from ?? '' ).startsWith( 'jpo' );
 	}
 
 	isFromJetpackBoost( props = this.props ) {
