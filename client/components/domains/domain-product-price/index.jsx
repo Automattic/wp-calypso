@@ -7,7 +7,6 @@ import {
 } from '@automattic/calypso-products';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { DOMAIN_PRICE_RULE } from 'calypso/lib/cart-values/cart-items';
@@ -19,19 +18,6 @@ import { getSelectedSiteId } from 'calypso/state/ui/selectors';
 import './style.scss';
 
 export class DomainProductPrice extends Component {
-	static propTypes = {
-		isLoading: PropTypes.bool,
-		price: PropTypes.string,
-		renewPrice: PropTypes.string,
-		freeWithPlan: PropTypes.bool,
-		requiresPlan: PropTypes.bool,
-		domainsWithPlansOnly: PropTypes.bool.isRequired,
-		isMappingProduct: PropTypes.bool,
-		salePrice: PropTypes.string,
-		isCurrentPlan100YearPlan: PropTypes.bool,
-		isBusinessOrEcommerceMonthlyPlan: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		isMappingProduct: false,
 	};

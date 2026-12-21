@@ -1,14 +1,8 @@
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { requestWordadsPayments } from 'calypso/state/wordads/payments/actions';
 
 class QueryWordadsPayments extends Component {
-	static propTypes = {
-		requestWordadsPayments: PropTypes.func,
-		siteId: PropTypes.number,
-	};
-
 	static defaultProps = {
 		requestWordadsPayments: () => {},
 	};

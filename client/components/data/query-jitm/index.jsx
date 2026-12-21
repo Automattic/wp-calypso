@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { getCurrentUserLocale } from 'calypso/state/current-user/selectors';
@@ -13,8 +12,3 @@ export default function QueryJITM( { siteId, messagePath, searchQuery } ) {
 
 	return null;
 }
-
-QueryJITM.propTypes = {
-	siteId: PropTypes.number.isRequired,
-	messagePath: PropTypes.string.isRequired,
-};

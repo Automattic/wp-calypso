@@ -1,6 +1,5 @@
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import SocialLogo from 'calypso/components/social-logo';
 
 import './style.scss';
@@ -40,13 +39,6 @@ export const SocialItem = ( props ) => {
 		</div>
 	);
 	/* eslint-enable wpcalypso/jsx-classname-namespace */
-};
-
-SocialItem.propTypes = {
-	isSelected: PropTypes.bool,
-	onClick: PropTypes.func,
-	service: PropTypes.oneOf( Object.keys( services() ) ).isRequired,
-	translate: PropTypes.func,
 };
 
 export default localize( SocialItem );

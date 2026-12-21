@@ -1,23 +1,9 @@
 import { Popover } from '@automattic/components';
-import PropTypes from 'prop-types';
 import { createRef, Children, cloneElement, Component } from 'react';
 
 import './style.scss';
 
 class PopoverMenu extends Component {
-	static propTypes = {
-		autoPosition: PropTypes.bool,
-		isVisible: PropTypes.bool.isRequired,
-		focusOnShow: PropTypes.bool,
-		onClose: PropTypes.func.isRequired,
-		position: PropTypes.string,
-		className: PropTypes.string,
-		popoverComponent: PropTypes.elementType,
-		popoverTitle: PropTypes.string, // used by ReaderPopover
-		customPosition: PropTypes.object,
-		relativePosition: PropTypes.object,
-	};
-
 	static defaultProps = {
 		autoPosition: true,
 		focusOnShow: true,

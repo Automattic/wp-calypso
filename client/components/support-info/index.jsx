@@ -3,7 +3,6 @@ import { HelpCenter } from '@automattic/data-stores';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { dispatch as dataStoreDispatch } from '@wordpress/data';
 import { useTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import InfoPopover from 'calypso/components/info-popover';
 
 import './style.scss';
@@ -90,16 +89,5 @@ function SupportInfo( {
 		</div>
 	);
 }
-
-SupportInfo.propTypes = {
-	children: PropTypes.node,
-	text: PropTypes.string,
-	link: PropTypes.string,
-	position: PropTypes.string,
-	privacyLink: PropTypes.oneOfType( [ PropTypes.string, PropTypes.bool ] ),
-	popoverClassName: PropTypes.string,
-	supportPostId: PropTypes.number,
-	supportBlogId: PropTypes.number,
-};
 
 export default SupportInfo;

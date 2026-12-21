@@ -1,19 +1,10 @@
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import ChartLegendItem from './legend-item';
 
 const noop = () => {};
 
 class ChartLegend extends Component {
-	static propTypes = {
-		activeCharts: PropTypes.array,
-		activeTab: PropTypes.object.isRequired,
-		availableCharts: PropTypes.array,
-		clickHandler: PropTypes.func,
-		tabs: PropTypes.array,
-	};
-
 	static defaultProps = {
 		activeCharts: [],
 		availableCharts: [],

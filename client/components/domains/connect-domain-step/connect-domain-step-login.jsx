@@ -4,12 +4,11 @@ import { useLocalizeUrl } from '@automattic/i18n-utils';
 import { createElement, createInterpolateElement } from '@wordpress/element';
 import { sprintf } from '@wordpress/i18n';
 import { useI18n } from '@wordpress/react-i18n';
-import PropTypes from 'prop-types';
 import { useEffect, useState, useRef } from 'react';
 import Notice from 'calypso/components/notice';
 import wpcom from 'calypso/lib/wp';
 import ConnectDomainStepWrapper from './connect-domain-step-wrapper';
-import { modeType, stepsHeading, stepSlug } from './constants';
+import { modeType, stepsHeading } from './constants';
 
 import './style.scss';
 
@@ -158,13 +157,3 @@ export default function ConnectDomainStepLogin( {
 		/>
 	);
 }
-
-ConnectDomainStepLogin.propTypes = {
-	className: PropTypes.string.isRequired,
-	pageSlug: PropTypes.oneOf( Object.values( stepSlug ) ).isRequired,
-	domain: PropTypes.string.isRequired,
-	isOwnershipVerificationFlow: PropTypes.bool,
-	mode: PropTypes.oneOf( Object.values( modeType ) ).isRequired,
-	onNextStep: PropTypes.func.isRequired,
-	progressStepList: PropTypes.object.isRequired,
-};
