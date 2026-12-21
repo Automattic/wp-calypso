@@ -1,6 +1,5 @@
 import { Button } from '@wordpress/components';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import HotkeyContainer from './container-hotkey';
 
 const getVariant = ( isActive ) => ( isActive ? 'primary' : 'secondary' );
@@ -41,16 +40,5 @@ const ActionButton = ( {
 		</Button>
 	</HotkeyContainer>
 );
-
-ActionButton.propTypes = {
-	className: PropTypes.string,
-	isActive: PropTypes.bool.isRequired,
-	hotkey: PropTypes.string,
-	isDestructive: PropTypes.bool,
-	isMinimal: PropTypes.bool,
-	onToggle: PropTypes.func.isRequired,
-	text: PropTypes.string.isRequired,
-	title: PropTypes.string.isRequired,
-};
 
 export default ActionButton;
