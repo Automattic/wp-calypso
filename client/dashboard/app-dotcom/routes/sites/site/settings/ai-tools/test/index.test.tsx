@@ -12,7 +12,7 @@ import {
 import { disable, enable } from '@automattic/calypso-config';
 import { browserLocation } from '@automattic/calypso-url';
 import '@testing-library/jest-dom';
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { type Mock, vi } from 'vitest';
@@ -904,6 +904,15 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 				screen.getByRole( 'dialog', { name: 'See the WordPress Agent in action' } )
 			).toBeVisible();
 			expect( play ).toHaveBeenCalledTimes( 1 );
+
+			// The video can be paused and played again from the keyboard.
+			const pause = vi.spyOn( HTMLMediaElement.prototype, 'pause' ).mockImplementation( () => {} );
+			const dialog = screen.getByRole( 'dialog', { name: 'See the WordPress Agent in action' } );
+			fireEvent.play( dialog.querySelector( 'video' ) as HTMLVideoElement );
+			await userEvent.click( screen.getByRole( 'button', { name: 'Pause video' } ) );
+			expect( pause ).toHaveBeenCalledTimes( 1 );
+			fireEvent.pause( dialog.querySelector( 'video' ) as HTMLVideoElement );
+			expect( screen.getByRole( 'button', { name: 'Play video' } ) ).toBeVisible();
 		} );
 
 		test( 'sends an upgrade in the treatment through checkout to the Site Editor, with the source and the variation', async () => {

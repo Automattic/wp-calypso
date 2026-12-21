@@ -28,7 +28,17 @@
 	}
 }
 
-.agent-discovery-callout__dialog-video {
-	display: block;
-	width: 100%;
+.agent-discovery-callout__player {
+	position: relative;
+
+	video {
+		display: block;
+		width: 100%;
+	}
+}
+
+.agent-discovery-callout__player .agent-discovery-callout__playback {
+	position: absolute;
+	inset-block-end: 12px;
+	inset-inline-end: 12px;
 }

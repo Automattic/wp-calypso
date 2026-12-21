@@ -1,9 +1,8 @@
 import { browserLocation } from '@automattic/calypso-url';
 import { __experimentalText as Text, Button, Modal } from '@wordpress/components';
-import { useRefEffect } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
-import { play } from '@wordpress/icons';
-import { useState } from 'react';
+import { pause, play } from '@wordpress/icons';
+import { useEffect, useRef, useState } from 'react';
 import { sparkle } from '../../../../app/omnibar/admin-bar-icon';
 import { Callout } from '../../../../components/callout';
 import UpsellCTAButton from '../../../../components/upsell-cta-button';
@@ -20,24 +19,47 @@ const VIDEO_URL =
 	'https://wordpress.com/wp-content/uploads/2026/10/ai-web-builder_final-compressed.mp4-1.mp4';
 
 /**
- * The demo video's still under a play button, which opens the video in a dialog, where it
- * plays muted on a loop.
+ * The demo video, playing muted on a loop, with a button over it to pause and play it.
+ */
+function DemoVideoPlayer() {
+	const videoRef = useRef< HTMLVideoElement >( null );
+	const [ isPlaying, setIsPlaying ] = useState( false );
+
+	// Not `autoplay`: Chrome pauses a muted `autoplay` video it judges out of view. A video
+	// that doesn't start leaves the button offering to play it.
+	useEffect( () => {
+		videoRef.current?.play()?.catch( () => {} );
+	}, [] );
+
+	return (
+		<div className="agent-discovery-callout__player">
+			<video
+				ref={ videoRef }
+				src={ VIDEO_URL }
+				poster={ posterUrl }
+				muted
+				loop
+				playsInline
+				onPlay={ () => setIsPlaying( true ) }
+				onPause={ () => setIsPlaying( false ) }
+			/>
+			<Button
+				className="agent-discovery-callout__playback"
+				variant="primary"
+				size="compact"
+				icon={ isPlaying ? pause : play }
+				label={ isPlaying ? __( 'Pause video' ) : __( 'Play video' ) }
+				onClick={ () => ( isPlaying ? videoRef.current?.pause() : videoRef.current?.play() ) }
+			/>
+		</div>
+	);
+}
+
+/**
+ * The demo video's still under a play button, which opens the video in a dialog.
  */
 function DemoVideo() {
 	const [ isDialogOpen, setIsDialogOpen ] = useState( false );
-
-	// Not `autoplay`: Chrome pauses a muted `autoplay` video it judges out of view.
-	const playOnMountRef = useRefEffect< HTMLVideoElement >( ( video ) => {
-		// The browser's controls, so a video that didn't start or was paused can be played.
-		const showControls = () => {
-			video.controls = true;
-		};
-
-		video.addEventListener( 'pause', showControls );
-		video.play()?.catch( showControls );
-
-		return () => video.removeEventListener( 'pause', showControls );
-	}, [] );
 
 	return (
 		<div className="agent-discovery-callout__video">
@@ -56,15 +78,7 @@ function DemoVideo() {
 					size="large"
 					onRequestClose={ () => setIsDialogOpen( false ) }
 				>
-					<video
-						ref={ playOnMountRef }
-						className="agent-discovery-callout__dialog-video"
-						src={ VIDEO_URL }
-						poster={ posterUrl }
-						muted
-						loop
-						playsInline
-					/>
+					<DemoVideoPlayer />
 				</Modal>
 			) }
 		</div>
