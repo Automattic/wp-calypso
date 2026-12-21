@@ -72,7 +72,6 @@ function renderNotice( {
 describe( 'SiteAddressRedirectNotice', () => {
 	afterEach( () => {
 		queryClient.clear();
-		nock.cleanAll();
 	} );
 
 	test( 'asks a site without a paid plan to upgrade', async () => {
