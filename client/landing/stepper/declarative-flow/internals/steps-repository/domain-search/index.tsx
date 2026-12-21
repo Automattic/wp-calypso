@@ -255,6 +255,7 @@ const DomainSearchStep: StepType< {
 				! isHundredYearDomainFlow( flow ) &&
 				! isDomainFlow( flow ) &&
 				! isDomainAndPlanFlow( flow ),
+			showSkipSuggestionForFqdn: ! userSiteCount,
 			// Free-subdomain skip card copy, in order of precedence: per-flow
 			// `freeSubdomainTitle` / `freeSubdomainButtonLabel` overrides, then the WoW
 			// funnel default (no free-subdomain option to offer, see `isWowFunnel` above),
@@ -306,6 +307,7 @@ const DomainSearchStep: StepType< {
 		freeForFirstYearTldsProp,
 		freeSubdomainTitle,
 		freeSubdomainButtonLabel,
+		userSiteCount,
 	] );
 
 	const { submit } = navigation;
