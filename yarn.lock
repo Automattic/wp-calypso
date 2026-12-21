@@ -283,7 +283,7 @@ __metadata:
     "@automattic/calypso-typescript-config": "workspace:^"
     "@typescript/native": "npm:typescript@^7.1.2"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   languageName: unknown
   linkType: soft
@@ -320,7 +320,7 @@ __metadata:
     react-dom: "npm:^18.3.1"
     redux: "npm:^5.0.1"
     sass: "npm:1.77.8"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.113.0"
   languageName: unknown
@@ -381,7 +381,7 @@ __metadata:
     resize-observer-polyfill: "npm:^1.5.1"
     smooch: "npm:^5.7.20"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
     wpcom-proxy-request: "workspace:^"
   languageName: unknown
@@ -403,7 +403,7 @@ __metadata:
     react-dom: "npm:^18.3.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
     unified: "npm:^11.0.5"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vite-plugin-lib-inject-css: "npm:^2.2.2"
     vitest: "npm:^5.1.2"
   peerDependencies:
@@ -434,7 +434,7 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   languageName: unknown
   linkType: soft
@@ -473,7 +473,7 @@ __metadata:
     typescript: "npm:@typescript/typescript6@^6.0.2"
     unified: "npm:^11.0.5"
     use-debounce: "npm:^10.1.1"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vite-plugin-lib-inject-css: "npm:^2.2.2"
     vitest: "npm:^5.1.2"
   peerDependencies:
@@ -511,7 +511,7 @@ __metadata:
     resize-observer-polyfill: "npm:^1.5.1"
     tslib: "npm:^2.9.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
     zod: "npm:^3.25.76"
   peerDependencies:
@@ -543,7 +543,7 @@ __metadata:
     react-dom: "npm:^18.3.1"
     tslib: "npm:^2.9.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   languageName: unknown
   linkType: soft
@@ -574,7 +574,7 @@ __metadata:
     react-dom: "npm:^18.3.1"
     tslib: "npm:^2.9.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   peerDependencies:
     react: ^18.3.1 || ^19.0.0
@@ -693,7 +693,7 @@ __metadata:
     hash.js: "npm:^1.1.7"
     tslib: "npm:^2.9.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   languageName: unknown
   linkType: soft
@@ -770,7 +770,7 @@ __metadata:
     terser-webpack-plugin: "npm:^5.6.1"
     thread-loader: "npm:^4.0.4"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.113.0"
     webpack-cli: "npm:^7.3.3"
@@ -799,7 +799,7 @@ __metadata:
     postcss: "npm:^8.5.35"
     postcss-custom-properties: "npm:^12.1.11"
     sass: "npm:1.77.8"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   languageName: unknown
   linkType: soft
@@ -817,7 +817,7 @@ __metadata:
     cookie: "npm:^0.7.2"
     tslib: "npm:^2.9.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   languageName: unknown
   linkType: soft
@@ -858,7 +858,7 @@ __metadata:
     totp-generator: "npm:^0.0.14"
     tslib: "npm:^2.9.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   languageName: unknown
   linkType: soft
@@ -939,7 +939,7 @@ __metadata:
     react-dom: "npm:^18.3.1"
     tslib: "npm:^2.9.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   peerDependencies:
     "@wordpress/data": ^11.3.0
@@ -952,7 +952,7 @@ __metadata:
   resolution: "@automattic/calypso-router@workspace:packages/calypso-router"
   dependencies:
     jsdom: "npm:^26.1.0"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   languageName: unknown
   linkType: soft
@@ -971,7 +971,7 @@ __metadata:
     react-dom: "npm:^18.3.1"
     tslib: "npm:^2.9.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   peerDependencies:
     react: ^18.3.1 || ^19.0.0
@@ -1032,7 +1032,7 @@ __metadata:
     debug: "npm:^4.4.3"
     tslib: "npm:^2.9.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   languageName: unknown
   linkType: soft
@@ -1053,7 +1053,7 @@ __metadata:
     photon: "workspace:^"
     tslib: "npm:^2.9.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   languageName: unknown
   linkType: soft
@@ -1172,7 +1172,7 @@ __metadata:
     tslib: "npm:^2.9.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
     utility-types: "npm:^3.11.0"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.113.0"
   peerDependencies:
@@ -1207,7 +1207,7 @@ __metadata:
     react-dom: "npm:^18.3.1"
     storybook: "npm:^11.0.4"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   peerDependencies:
     react: ^18.3.1 || ^19.0.0
@@ -1224,7 +1224,7 @@ __metadata:
     cookie: "npm:^0.7.2"
     tslib: "npm:^2.9.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   languageName: unknown
   linkType: soft
@@ -1269,7 +1269,7 @@ __metadata:
     tslib: "npm:^2.9.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
     utility-types: "npm:^3.11.0"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
     wpcom-proxy-request: "workspace:^"
   peerDependencies:
@@ -1323,7 +1323,7 @@ __metadata:
     tslib: "npm:^2.9.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
     utility-types: "npm:^3.11.0"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.113.0"
   peerDependencies:
@@ -1424,7 +1424,7 @@ __metadata:
     resize-observer-polyfill: "npm:^1.5.1"
     storybook: "npm:^11.0.4"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   peerDependencies:
     "@wordpress/i18n": ^7.3.0
@@ -1478,7 +1478,7 @@ __metadata:
     storybook: "npm:^11.0.4"
     typescript: "npm:@typescript/typescript6@^6.0.2"
     use-debounce: "npm:^10.1.1"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.113.0"
     wpcom-proxy-request: "workspace:^"
@@ -1517,7 +1517,7 @@ __metadata:
     react-dom: "npm:^18.3.1"
     tslib: "npm:>=2.9.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   peerDependencies:
     react: ^18.3.1 || ^19.0.0
@@ -1532,7 +1532,7 @@ __metadata:
     "@typescript/native": "npm:typescript@^7.1.2"
     tslib: "npm:^2.9.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   languageName: unknown
   linkType: soft
@@ -1545,7 +1545,7 @@ __metadata:
     "@typescript/native": "npm:typescript@^7.1.2"
     tslib: "npm:^2.9.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   languageName: unknown
   linkType: soft
@@ -1557,7 +1557,7 @@ __metadata:
     "@automattic/calypso-typescript-config": "workspace:^"
     "@typescript/native": "npm:typescript@^7.1.2"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   languageName: unknown
   linkType: soft
@@ -1627,7 +1627,7 @@ __metadata:
     storybook: "npm:^11.0.4"
     tslib: "npm:^2.9.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.113.0"
   peerDependencies:
@@ -1677,7 +1677,7 @@ __metadata:
     react-dom: "npm:^18.3.1"
     redux: "npm:^5.0.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.113.0"
     wpcom-proxy-request: "workspace:^"
@@ -1744,7 +1744,7 @@ __metadata:
     striptags: "npm:^3.2.0"
     typescript: "npm:@typescript/typescript6@^6.0.2"
     use-debounce: "npm:^10.1.1"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
     wpcom-proxy-request: "workspace:^"
   peerDependencies:
@@ -1775,7 +1775,7 @@ __metadata:
     react-dom: "npm:^18.3.1"
     tslib: "npm:^2.9.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   peerDependencies:
     react: ^18.3.1 || ^19.0.0
@@ -1824,7 +1824,7 @@ __metadata:
     react-dom: "npm:^18.3.1 || ^19.0.0"
     resize-observer-polyfill: "npm:^1.5.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
     wpcom-proxy-request: "workspace:^"
   peerDependencies:
@@ -1841,7 +1841,7 @@ __metadata:
     "@babel/runtime": "npm:^8.1.8"
     react: "npm:>=16.14.0"
     react-dom: "npm:^18.3.1"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   peerDependencies:
     "@types/react": ">=16.14.72"
@@ -1880,7 +1880,7 @@ __metadata:
     react-dom: "npm:^18.3.1"
     tslib: "npm:^2.9.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.113.0"
     wpcom-proxy-request: "workspace:^"
@@ -1920,7 +1920,7 @@ __metadata:
     react: "npm:^18.3.1 || ^19.0.0"
     react-dom: "npm:^18.3.1 || ^19.0.0"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   peerDependencies:
     react: ^18.3.1 || ^19.0.0
@@ -1936,7 +1936,7 @@ __metadata:
     "@typescript/native": "npm:typescript@^7.1.2"
     tslib: "npm:^2.9.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   languageName: unknown
   linkType: soft
@@ -1979,7 +1979,7 @@ __metadata:
     redux: "npm:^5.0.1"
     tslib: "npm:^2.9.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.113.0"
   languageName: unknown
@@ -2021,7 +2021,7 @@ __metadata:
     storybook: "npm:^11.0.4"
     tslib: "npm:^2.9.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.113.0"
     wpcom-proxy-request: "workspace:^"
@@ -2040,7 +2040,7 @@ __metadata:
     "@babel/runtime": "npm:^8.1.8"
     debug: "npm:^4.4.3"
     jsdom: "npm:^26.1.0"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   languageName: unknown
   linkType: soft
@@ -2078,7 +2078,7 @@ __metadata:
     react: "npm:^18.3.1 || ^19.0.0"
     react-dom: "npm:^18.3.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   peerDependencies:
     "@emotion/react": ^11.14.0
@@ -2093,7 +2093,7 @@ __metadata:
     "@automattic/calypso-typescript-config": "workspace:^"
     "@typescript/native": "npm:typescript@^7.1.2"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   languageName: unknown
   linkType: soft
@@ -2139,7 +2139,7 @@ __metadata:
     react-redux: "npm:^9.3.1"
     redux: "npm:^5.0.1"
     redux-thunk: "npm:^3.1.0"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.113.0"
     webpack-bundle-analyzer: "npm:^5.4.3"
@@ -2242,7 +2242,7 @@ __metadata:
     smooch: "npm:^5.7.20"
     tslib: "npm:^2.9.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
     wpcom-proxy-request: "npm:^7.0.5"
   peerDependencies:
@@ -2307,7 +2307,7 @@ __metadata:
     redux: "npm:^5.0.1"
     redux-thunk: "npm:^3.1.0"
     size-limit: "npm:^14.3.0"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.113.0"
     webpack-bundle-analyzer: "npm:^5.4.3"
@@ -2382,7 +2382,7 @@ __metadata:
     storybook: "npm:^11.0.4"
     tslib: "npm:^2.9.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.113.0"
     wpcom-proxy-request: "workspace:^"
@@ -2438,7 +2438,7 @@ __metadata:
     storybook: "npm:^11.0.4"
     tslib: "npm:^2.9.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.113.0"
   peerDependencies:
@@ -2456,7 +2456,7 @@ __metadata:
     "@automattic/calypso-typescript-config": "workspace:^"
     events: "npm:^3.3.0"
     jsdom: "npm:^26.1.0"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   languageName: unknown
   linkType: soft
@@ -2484,7 +2484,7 @@ __metadata:
     storybook: "npm:^11.0.4"
     tslib: "npm:^2.9.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.113.0"
   peerDependencies:
@@ -2501,7 +2501,7 @@ __metadata:
     "@automattic/popup-monitor": "workspace:^"
     "@babel/runtime": "npm:^8.1.8"
     debug: "npm:^4.4.3"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   languageName: unknown
   linkType: soft
@@ -2538,7 +2538,7 @@ __metadata:
     storybook: "npm:^11.0.4"
     tslib: "npm:^2.9.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.113.0"
   peerDependencies:
@@ -2561,7 +2561,7 @@ __metadata:
     react: "npm:^18.3.1 || ^19.0.0"
     react-dom: "npm:^18.3.1 || ^19.0.0"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   peerDependencies:
     react: ^18.3.1 || ^19.0.0
@@ -2596,7 +2596,7 @@ __metadata:
     storybook: "npm:^11.0.4"
     tslib: "npm:^2.9.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.113.0"
   peerDependencies:
@@ -2625,7 +2625,7 @@ __metadata:
     react: "npm:^18.3.1 || ^19.0.0"
     react-dom: "npm:^18.3.1 || ^19.0.0"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   peerDependencies:
     "@wordpress/data": ^11.3.0
@@ -2663,7 +2663,7 @@ __metadata:
     redux-thunk: "npm:^3.1.0"
     tslib: "npm:^2.9.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   languageName: unknown
   linkType: soft
@@ -2739,7 +2739,7 @@ __metadata:
     react-dom: "npm:^18.3.1"
     react-router-dom: "npm:7.18.8"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
     wpcom-proxy-request: "workspace:^"
   peerDependencies:
@@ -2762,7 +2762,7 @@ __metadata:
     postcss: "npm:*"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.113.0"
   languageName: unknown
@@ -2781,7 +2781,7 @@ __metadata:
     jsdom: "npm:^26.1.0"
     tslib: "npm:^2.9.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   peerDependencies:
     "@wordpress/data": "*"
@@ -2796,7 +2796,7 @@ __metadata:
     "@typescript/native": "npm:typescript@^7.1.2"
     tslib: "npm:^2.9.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   languageName: unknown
   linkType: soft
@@ -2843,7 +2843,7 @@ __metadata:
     stylelint-plugin-logical-css: "npm:^2.1.1"
     tsdown: "npm:^0.23.10"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   peerDependencies:
     react: ^18.3.1 || ^19.0.0
@@ -2898,7 +2898,7 @@ __metadata:
     stylelint: "npm:^17.16.0"
     stylelint-scss: "npm:^7.5.0"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.113.0"
     wpcom-proxy-request: "workspace:^"
@@ -2926,7 +2926,7 @@ __metadata:
     "@wordpress/compose": "catalog:"
     react: "npm:^18.3.1 || ^19.0.0"
     react-dom: "npm:^18.3.1 || ^19.0.0"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   peerDependencies:
     react: ^18.3.1 || ^19.0.0
@@ -2942,7 +2942,7 @@ __metadata:
     "@typescript/native": "npm:typescript@^7.1.2"
     react: "npm:^18.3.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   peerDependencies:
     react: ^18.3.1 || ^19.0.0
@@ -2958,7 +2958,7 @@ __metadata:
     css-loader: "npm:^7.1.5"
     mini-css-extract-plugin: "npm:^2.10.2"
     rtlcss: "npm:^3.1.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.113.0"
   peerDependencies:
@@ -2978,7 +2978,7 @@ __metadata:
     i18n-calypso: "workspace:^"
     oxc-parser: "npm:^0.163.0"
     react: "npm:^18.3.1"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   bin:
     wp-oxc-makepot: ./cli.js
@@ -3024,7 +3024,7 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     redux: "npm:^5.0.1"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.113.0"
     webpack-bundle-analyzer: "npm:^5.4.3"
@@ -3070,7 +3070,7 @@ __metadata:
     react: "npm:^18.3.1 || ^19.0.0"
     react-dom: "npm:^18.3.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.113.0"
   peerDependencies:
@@ -3103,7 +3103,7 @@ __metadata:
     react: "npm:^18.3.1 || ^19.0.0"
     react-dom: "npm:^18.3.1 || ^19.0.0"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   peerDependencies:
     react: ^18.3.1 || ^19.0.0
@@ -3143,7 +3143,7 @@ __metadata:
     smooch: "npm:^5.7.20"
     tslib: "npm:^2.9.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
     wpcom-proxy-request: "workspace:^"
   peerDependencies:
@@ -5847,13 +5847,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-project/types@npm:=0.156.0":
-  version: 0.156.0
-  resolution: "@oxc-project/types@npm:0.156.0"
-  checksum: 10c0/7f101d33e967179c10d38708c71c8c602ad862843a788603d6b8c2accebf2fce420ca95a26d74d90bc35db36daa0a8285c3af1589c38ae20e46e47153549313f
-  languageName: node
-  linkType: hard
-
 "@oxc-project/types@npm:^0.155.0":
   version: 0.155.0
   resolution: "@oxc-project/types@npm:0.155.0"
@@ -7167,24 +7160,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rolldown/binding-android-arm-eabi@npm:1.2.18":
-  version: 1.2.18
-  resolution: "@rolldown/binding-android-arm-eabi@npm:1.2.18"
-  conditions: os=android & cpu=arm
-  languageName: node
-  linkType: hard
-
 "@rolldown/binding-android-arm-eabi@npm:1.5.1":
   version: 1.5.1
   resolution: "@rolldown/binding-android-arm-eabi@npm:1.5.1"
   conditions: os=android & cpu=arm
-  languageName: node
-  linkType: hard
-
-"@rolldown/binding-android-arm64@npm:1.2.18":
-  version: 1.2.18
-  resolution: "@rolldown/binding-android-arm64@npm:1.2.18"
-  conditions: os=android & cpu=arm64
   languageName: node
   linkType: hard
 
@@ -7195,24 +7174,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rolldown/binding-darwin-arm64@npm:1.2.18":
-  version: 1.2.18
-  resolution: "@rolldown/binding-darwin-arm64@npm:1.2.18"
-  conditions: os=darwin & cpu=arm64
-  languageName: node
-  linkType: hard
-
 "@rolldown/binding-darwin-arm64@npm:1.5.1":
   version: 1.5.1
   resolution: "@rolldown/binding-darwin-arm64@npm:1.5.1"
   conditions: os=darwin & cpu=arm64
-  languageName: node
-  linkType: hard
-
-"@rolldown/binding-darwin-x64@npm:1.2.18":
-  version: 1.2.18
-  resolution: "@rolldown/binding-darwin-x64@npm:1.2.18"
-  conditions: os=darwin & cpu=x64
   languageName: node
   linkType: hard
 
@@ -7223,24 +7188,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rolldown/binding-freebsd-x64@npm:1.2.18":
-  version: 1.2.18
-  resolution: "@rolldown/binding-freebsd-x64@npm:1.2.18"
-  conditions: os=freebsd & cpu=x64
-  languageName: node
-  linkType: hard
-
 "@rolldown/binding-freebsd-x64@npm:1.5.1":
   version: 1.5.1
   resolution: "@rolldown/binding-freebsd-x64@npm:1.5.1"
   conditions: os=freebsd & cpu=x64
-  languageName: node
-  linkType: hard
-
-"@rolldown/binding-linux-arm-gnueabihf@npm:1.2.18":
-  version: 1.2.18
-  resolution: "@rolldown/binding-linux-arm-gnueabihf@npm:1.2.18"
-  conditions: os=linux & cpu=arm
   languageName: node
   linkType: hard
 
@@ -7251,24 +7202,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rolldown/binding-linux-arm64-gnu@npm:1.2.18":
-  version: 1.2.18
-  resolution: "@rolldown/binding-linux-arm64-gnu@npm:1.2.18"
-  conditions: os=linux & cpu=arm64 & libc=glibc
-  languageName: node
-  linkType: hard
-
 "@rolldown/binding-linux-arm64-gnu@npm:1.5.1":
   version: 1.5.1
   resolution: "@rolldown/binding-linux-arm64-gnu@npm:1.5.1"
   conditions: os=linux & cpu=arm64 & libc=glibc
-  languageName: node
-  linkType: hard
-
-"@rolldown/binding-linux-arm64-musl@npm:1.2.18":
-  version: 1.2.18
-  resolution: "@rolldown/binding-linux-arm64-musl@npm:1.2.18"
-  conditions: os=linux & cpu=arm64 & libc=musl
   languageName: node
   linkType: hard
 
@@ -7279,24 +7216,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rolldown/binding-linux-ppc64-gnu@npm:1.2.18":
-  version: 1.2.18
-  resolution: "@rolldown/binding-linux-ppc64-gnu@npm:1.2.18"
-  conditions: os=linux & cpu=ppc64 & libc=glibc
-  languageName: node
-  linkType: hard
-
 "@rolldown/binding-linux-ppc64-gnu@npm:1.5.1":
   version: 1.5.1
   resolution: "@rolldown/binding-linux-ppc64-gnu@npm:1.5.1"
   conditions: os=linux & cpu=ppc64 & libc=glibc
-  languageName: node
-  linkType: hard
-
-"@rolldown/binding-linux-s390x-gnu@npm:1.2.18":
-  version: 1.2.18
-  resolution: "@rolldown/binding-linux-s390x-gnu@npm:1.2.18"
-  conditions: os=linux & cpu=s390x & libc=glibc
   languageName: node
   linkType: hard
 
@@ -7307,13 +7230,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rolldown/binding-linux-x64-gnu@npm:1.2.18":
-  version: 1.2.18
-  resolution: "@rolldown/binding-linux-x64-gnu@npm:1.2.18"
-  conditions: os=linux & cpu=x64 & libc=glibc
-  languageName: node
-  linkType: hard
-
 "@rolldown/binding-linux-x64-gnu@npm:1.5.1":
   version: 1.5.1
   resolution: "@rolldown/binding-linux-x64-gnu@npm:1.5.1"
@@ -7321,24 +7237,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rolldown/binding-linux-x64-musl@npm:1.2.18":
-  version: 1.2.18
-  resolution: "@rolldown/binding-linux-x64-musl@npm:1.2.18"
-  conditions: os=linux & cpu=x64 & libc=musl
-  languageName: node
-  linkType: hard
-
 "@rolldown/binding-linux-x64-musl@npm:1.5.1":
   version: 1.5.1
   resolution: "@rolldown/binding-linux-x64-musl@npm:1.5.1"
   conditions: os=linux & cpu=x64 & libc=musl
-  languageName: node
-  linkType: hard
-
-"@rolldown/binding-openharmony-arm64@npm:1.2.18":
-  version: 1.2.18
-  resolution: "@rolldown/binding-openharmony-arm64@npm:1.2.18"
-  conditions: os=openharmony & cpu=arm64
   languageName: node
   linkType: hard
 
@@ -7358,24 +7260,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rolldown/binding-win32-arm64-msvc@npm:1.2.18":
-  version: 1.2.18
-  resolution: "@rolldown/binding-win32-arm64-msvc@npm:1.2.18"
-  conditions: os=win32 & cpu=arm64
-  languageName: node
-  linkType: hard
-
 "@rolldown/binding-win32-arm64-msvc@npm:1.5.1":
   version: 1.5.1
   resolution: "@rolldown/binding-win32-arm64-msvc@npm:1.5.1"
   conditions: os=win32 & cpu=arm64
-  languageName: node
-  linkType: hard
-
-"@rolldown/binding-win32-x64-msvc@npm:1.2.18":
-  version: 1.2.18
-  resolution: "@rolldown/binding-win32-x64-msvc@npm:1.2.18"
-  conditions: os=win32 & cpu=x64
   languageName: node
   linkType: hard
 
@@ -11769,7 +11657,7 @@ __metadata:
     js-yaml: "npm:5.6.0"
     playwright: "npm:1.66.0"
     semver: "npm:^7.8.6"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.113.0"
     webpack-cli: "npm:^7.3.3"
@@ -12986,7 +12874,7 @@ __metadata:
     util: "npm:^0.12.5"
     utility-types: "npm:^3.11.0"
     valid-url: "npm:^1.0.9"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.113.0"
     webpack-bundle-analyzer: "npm:^5.4.3"
@@ -15599,7 +15487,7 @@ __metadata:
     eslint: "npm:^10.17.0"
     espree: "npm:^11.2.0"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   peerDependencies:
     eslint: ^10.17.0
@@ -17441,7 +17329,7 @@ __metadata:
     tannin: "npm:^1.2.0"
     tslib: "npm:^2.9.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   peerDependencies:
     react: ^18.3.1 || ^19.0.0
@@ -20292,6 +20180,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"napi-windows-process-start-time@npm:^0.1.0":
+  version: 0.1.0
+  resolution: "napi-windows-process-start-time@npm:0.1.0"
+  conditions: os=win32 & (cpu=x64 | cpu=arm64)
+  languageName: node
+  linkType: hard
+
 "natural-compare@npm:^1.4.0":
   version: 1.4.0
   resolution: "natural-compare@npm:1.4.0"
@@ -21228,7 +21123,7 @@ __metadata:
     seed-random: "npm:^2.2.0"
     tslib: "npm:^2.9.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   languageName: unknown
   linkType: soft
@@ -21902,7 +21797,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"postcss@npm:*, postcss@npm:^8.2.4, postcss@npm:^8.4.21, postcss@npm:^8.4.40, postcss@npm:^8.5.26, postcss@npm:^8.5.32, postcss@npm:^8.5.33, postcss@npm:^8.5.35":
+"postcss@npm:*, postcss@npm:^8.2.4, postcss@npm:^8.4.21, postcss@npm:^8.4.40, postcss@npm:^8.5.26, postcss@npm:^8.5.33, postcss@npm:^8.5.35":
   version: 8.5.35
   resolution: "postcss@npm:8.5.35"
   dependencies:
@@ -23158,65 +23053,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"rolldown@npm:~1.2.18":
-  version: 1.2.18
-  resolution: "rolldown@npm:1.2.18"
-  dependencies:
-    "@oxc-project/types": "npm:=0.156.0"
-    "@rolldown/binding-android-arm-eabi": "npm:1.2.18"
-    "@rolldown/binding-android-arm64": "npm:1.2.18"
-    "@rolldown/binding-darwin-arm64": "npm:1.2.18"
-    "@rolldown/binding-darwin-x64": "npm:1.2.18"
-    "@rolldown/binding-freebsd-x64": "npm:1.2.18"
-    "@rolldown/binding-linux-arm-gnueabihf": "npm:1.2.18"
-    "@rolldown/binding-linux-arm64-gnu": "npm:1.2.18"
-    "@rolldown/binding-linux-arm64-musl": "npm:1.2.18"
-    "@rolldown/binding-linux-ppc64-gnu": "npm:1.2.18"
-    "@rolldown/binding-linux-s390x-gnu": "npm:1.2.18"
-    "@rolldown/binding-linux-x64-gnu": "npm:1.2.18"
-    "@rolldown/binding-linux-x64-musl": "npm:1.2.18"
-    "@rolldown/binding-openharmony-arm64": "npm:1.2.18"
-    "@rolldown/binding-win32-arm64-msvc": "npm:1.2.18"
-    "@rolldown/binding-win32-x64-msvc": "npm:1.2.18"
-    "@rolldown/pluginutils": "npm:^1.0.0"
-  dependenciesMeta:
-    "@rolldown/binding-android-arm-eabi":
-      optional: true
-    "@rolldown/binding-android-arm64":
-      optional: true
-    "@rolldown/binding-darwin-arm64":
-      optional: true
-    "@rolldown/binding-darwin-x64":
-      optional: true
-    "@rolldown/binding-freebsd-x64":
-      optional: true
-    "@rolldown/binding-linux-arm-gnueabihf":
-      optional: true
-    "@rolldown/binding-linux-arm64-gnu":
-      optional: true
-    "@rolldown/binding-linux-arm64-musl":
-      optional: true
-    "@rolldown/binding-linux-ppc64-gnu":
-      optional: true
-    "@rolldown/binding-linux-s390x-gnu":
-      optional: true
-    "@rolldown/binding-linux-x64-gnu":
-      optional: true
-    "@rolldown/binding-linux-x64-musl":
-      optional: true
-    "@rolldown/binding-openharmony-arm64":
-      optional: true
-    "@rolldown/binding-win32-arm64-msvc":
-      optional: true
-    "@rolldown/binding-win32-x64-msvc":
-      optional: true
-  bin:
-    rolldown: ./bin/cli.mjs
-  checksum: 10c0/7b84dcb9d1946d7c76a7b18dd95b6d35c7e6c965d3f70ffee586d46a744debaf483ffce2dd241d3f411fde2bac925f2549499548fc1b52a8bfa0ce0fcf55bb4f
-  languageName: node
-  linkType: hard
-
-"rolldown@npm:~1.5.1":
+"rolldown@npm:~1.5.0, rolldown@npm:~1.5.1":
   version: 1.5.1
   resolution: "rolldown@npm:1.5.1"
   dependencies:
@@ -26130,19 +25967,20 @@ __metadata:
   languageName: node
   linkType: hard
 
-"vite@npm:^8.3.8":
-  version: 8.3.8
-  resolution: "vite@npm:8.3.8"
+"vite@npm:^8.4.4":
+  version: 8.4.4
+  resolution: "vite@npm:8.4.4"
   dependencies:
     fsevents: "npm:~2.3.3"
     lightningcss: "npm:^1.33.0"
+    napi-windows-process-start-time: "npm:^0.1.0"
     picomatch: "npm:^4.0.7"
-    postcss: "npm:^8.5.32"
-    rolldown: "npm:~1.2.18"
+    postcss: "npm:^8.5.35"
+    rolldown: "npm:~1.5.0"
     tinyglobby: "npm:^0.2.17"
   peerDependencies:
     "@types/node": ^20.19.0 || >=22.12.0
-    "@vitejs/devtools": ^0.7.1 || ^0.8.0
+    "@vitejs/devtools": ^0.7.1 || ^0.8.0 || ^0.9.0
     esbuild: ^0.27.0 || ^0.28.0
     jiti: ">=1.21.0"
     less: ^4.0.0
@@ -26155,6 +25993,8 @@ __metadata:
     yaml: ^2.4.2
   dependenciesMeta:
     fsevents:
+      optional: true
+    napi-windows-process-start-time:
       optional: true
   peerDependenciesMeta:
     "@types/node":
@@ -26183,7 +26023,7 @@ __metadata:
       optional: true
   bin:
     vite: bin/vite.js
-  checksum: 10c0/21bf5b04159214fbc9f42e297afd26398a3630704959f85290e8b8eb9cac49be20a6a37a5765bfdb997b606c21ccba99f991671f81c5da5a590ae5cedad3e127
+  checksum: 10c0/530e87079b868977a06654ce9905797fff8860e0e76dc5344ae4ad8388eb3d77683df3e704d03b5861d9a3bac76220f77ddd7ceea633b6544c1036e51708d80c
   languageName: node
   linkType: hard
 
@@ -26828,7 +26668,7 @@ __metadata:
     swiper: "npm:^12.2.0"
     tslib: "npm:^2.9.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
     vitest-canvas-mock: "npm:^1.2.0"
     webpack: "npm:^5.113.0"
@@ -26898,7 +26738,7 @@ __metadata:
     debug: "npm:^4.4.3"
     jsdom: "npm:^26.1.0"
     postcss: "npm:^8.5.35"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.113.0"
     wp-error: "npm:^1.3.0"
@@ -26916,7 +26756,7 @@ __metadata:
     nock: "npm:^15.0.7"
     postcss: "npm:^8.5.35"
     superagent: "npm:^10.2.3"
-    vite: "npm:^8.3.8"
+    vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.113.0"
     wp-error: "npm:^1.3.0"

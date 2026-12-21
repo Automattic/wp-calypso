@@ -250,7 +250,7 @@
 		"redux-mock-store": "^1.5.5",
 		"storybook": "^11.0.4",
 		"typescript": "npm:@typescript/typescript6@^6.0.2",
-		"vite": "^8.3.8",
+		"vite": "^8.4.4",
 		"vitest": "^5.1.2"
 	}
 }
