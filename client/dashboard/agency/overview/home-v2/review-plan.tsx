@@ -71,6 +71,7 @@ export default function ReviewPlan( {
 			<MarketplaceCard
 				key="marketplace"
 				isRecurring={ answer === 'recurring' }
+				isStores={ answer === 'stores' }
 				marketplaceHref={ links.marketplace }
 				onItemClick={ onItemClick }
 			/>

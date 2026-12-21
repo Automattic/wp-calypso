@@ -1406,15 +1406,6 @@ button.a4a-home-tier-bar__segment {
 	font-size: 12px;
 }
 
-// The dots sit close together: each button only as wide as its dot plus a little room.
-.a4a-home-setup-slides__dots .components-button.has-icon {
-	min-inline-size: 16px;
-	inline-size: 16px;
-	min-height: 16px;
-	height: 16px;
-	padding: 0;
-}
-
 // A card beside the client sites: the partner manager, the free call or lead matching.
 .a4a-home-side,
 .a4a-home-call.is-compact {

@@ -6,9 +6,7 @@ import { Icon, plus } from '@wordpress/icons';
 import { useState } from 'react';
 import pressableMark from 'calypso/assets/images/a8c-for-agencies/product-logos/pressable.svg';
 import wooMark from 'calypso/assets/images/a8c-for-agencies/product-logos/woo.svg';
-import wordpressMark from 'calypso/assets/images/a8c-for-agencies/product-logos/wordpress.svg';
 import { useAuth } from '../../../app/auth';
-import PageDots from '../../../components/page-dots';
 import RouterLink from '../../../components/router-link';
 import RouterLinkButton from '../../../components/router-link-button';
 import { usePrototypeOverrides } from '../../components/prototype-controls/use-prototype-overrides';
@@ -98,52 +96,43 @@ export function ConnectSitesCard( {
 	);
 }
 
-interface Slide {
-	id: string;
-	mark: string;
-	title: string;
-	detail: string;
-	to: string;
-	search?: Record< string, string >;
-}
-
-/** Three things to buy or refer, one at a time, with "See all" for the whole Marketplace. */
+/** One product picked from the signup answer, with "See all" for the whole Marketplace. */
 export function MarketplaceCard( {
 	isRecurring,
+	isStores,
 	marketplaceHref,
 	onItemClick,
 }: {
 	/** Agencies after recurring revenue hear what they'd earn, not what they'd save. */
 	isRecurring?: boolean;
+	/** Store builders see Woo extensions; everyone else sees Pressable. */
+	isStores?: boolean;
 	marketplaceHref: string;
 	onItemClick?: OnItemClick;
 } ) {
-	const [ current, setCurrent ] = useState( 0 );
-	const slides: Slide[] = [
-		{
-			id: 'pressable',
-			mark: pressableMark,
-			title: __( 'Pressable hosting' ),
-			detail: __( 'Earn 20% on referrals' ),
-			to: '/marketplace/hosting/pressable',
-		},
-		{
-			id: 'wpcom',
-			mark: wordpressMark,
-			title: __( 'WordPress.com hosting' ),
-			detail: __( 'From $8.50 a site' ),
-			to: '/marketplace/hosting/wpcom',
-		},
-		{
-			id: 'woo',
-			mark: wooMark,
-			title: __( 'Woo extensions' ),
-			detail: __( 'Earn 50% on every renewal' ),
-			to: '/marketplace/products',
-			search: { category: 'woocommerce' },
-		},
-	];
-	const slide = slides[ current ];
+	const slide: {
+		id: string;
+		mark: string;
+		title: string;
+		detail: string;
+		to: string;
+		search?: Record< string, string >;
+	} = isStores
+		? {
+				id: 'woo',
+				mark: wooMark,
+				title: __( 'Woo extensions' ),
+				detail: __( 'Earn 50% on renewals' ),
+				to: '/marketplace/products',
+				search: { category: 'woocommerce' },
+			}
+		: {
+				id: 'pressable',
+				mark: pressableMark,
+				title: __( 'Pressable hosting' ),
+				detail: __( 'Earn 20% on referrals' ),
+				to: '/marketplace/hosting/pressable',
+			};
 
 	return (
 		<SetupCard
@@ -167,14 +156,6 @@ export function MarketplaceCard( {
 							<span className="a4a-home-setup-slides__detail">{ slide.detail }</span>
 						</span>
 					</RouterLink>
-					<PageDots
-						className="a4a-home-setup-slides__dots"
-						count={ slides.length }
-						current={ current }
-						onChange={ setCurrent }
-						label={ __( 'Marketplace products' ) }
-						getDotLabel={ ( index ) => slides[ index ].title }
-					/>
 				</div>
 			}
 		>
