@@ -118,4 +118,4 @@ So that step rendering isn't constrained or hindered by Calypso's CSS (such as c
 [actionlog]: https://github.com/Automattic/wp-calypso/tree/HEAD/client/state/ui/action-log
 [relevant types]: https://github.com/Automattic/wp-calypso/blob/b6d0d27438a16cf7c8700cf4ed8b70dbc42805e3/client/state/ui/action-log/reducer.js#L18
 [findeligibletour]: https://github.com/Automattic/wp-calypso/blob/b6d0d27438a16cf7c8700cf4ed8b70dbc42805e3/client/state/ui/guided-tours/selectors/index.js#L175
-[positioning]: https://github.com/Automattic/wp-calypso/blob/HEAD/client/layout/guided-tours/positioning.js
+[positioning]: https://github.com/Automattic/wp-calypso/blob/HEAD/client/layout/guided-tours/positioning.ts
