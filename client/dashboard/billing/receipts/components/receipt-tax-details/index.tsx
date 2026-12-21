@@ -2,6 +2,7 @@ import { countryListQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { __experimentalText as Text, __experimentalVStack as VStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { isBusinessUseTaxRegion } from '../../utils';
 import type { Receipt } from '@automattic/api-core';
 import type { ReactNode } from 'react';
@@ -44,7 +45,7 @@ export default function ReceiptTaxDetails( { receipt }: { receipt: Receipt } ) {
 	}
 
 	return (
-		<VStack spacing={ 1 } alignment="flex-start">
+		<Stack direction="column" gap="xs" align="flex-start">
 			<Text upperCase variant="muted" size={ 11 }>
 				{ __( 'Tax details' ) }
 			</Text>
@@ -55,7 +56,7 @@ export default function ReceiptTaxDetails( { receipt }: { receipt: Receipt } ) {
 					</div>
 				) ) }
 			</VStack>
-		</VStack>
+		</Stack>
 	);
 }
 

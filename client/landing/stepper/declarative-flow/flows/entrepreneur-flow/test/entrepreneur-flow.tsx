@@ -1,11 +1,12 @@
 /**
  * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
 import { SITE_MIGRATION_FLOW } from '@automattic/onboarding';
 import { waitFor } from '@testing-library/react';
 import React, { useEffect, useState } from 'react';
 import { MemoryRouter, useNavigate } from 'react-router';
-import { type Mock, vi } from 'vitest';
+import { vi } from 'vitest';
 import { STEPS } from 'calypso/landing/stepper/declarative-flow/internals/steps';
 import { ProcessingResult } from 'calypso/landing/stepper/declarative-flow/internals/steps-repository/processing-step/constants';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
@@ -58,26 +59,13 @@ const SurveyThenProcessing = () => {
 };
 
 describe( 'Entrepreneur Flow', () => {
-	const originalLocation = window.location;
-
-	beforeAll( () => {
-		Object.defineProperty( window, 'location', {
-			value: { ...originalLocation, assign: vi.fn(), replace: vi.fn() },
-			writable: true,
-			configurable: true,
-		} );
-	} );
-
-	afterAll( () => {
-		Object.defineProperty( window, 'location', {
-			value: originalLocation,
-			writable: true,
-			configurable: true,
-		} );
-	} );
-
 	beforeEach( () => {
 		vi.clearAllMocks();
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+	} );
+
+	afterEach( () => {
+		vi.restoreAllMocks();
 	} );
 
 	it( 'sends a migrating user to the start of the site-migration flow with the trial site once WooCommerce is installed', async () => {
@@ -89,11 +77,11 @@ describe( 'Entrepreneur Flow', () => {
 		);
 
 		await waitFor( () => {
-			expect( window.location.assign ).toHaveBeenCalledTimes( 1 );
+			expect( browserLocation.assign ).toHaveBeenCalledTimes( 1 );
 		} );
 
 		const destination = new URL(
-			( window.location.assign as Mock ).mock.calls[ 0 ][ 0 ],
+			String( vi.mocked( browserLocation.assign ).mock.calls[ 0 ][ 0 ] ),
 			'https://wordpress.com'
 		);
 

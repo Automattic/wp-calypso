@@ -138,7 +138,7 @@ const DOMAIN_PERMISSION_CHECKS = {
 				sprintf(
 					/* translators: %(domain)s: the domain name */
 					__(
-						'%(domain)s expired over 30 days ago and has been offered for sale at auction. Currently it is not possible to renew it.'
+						'%(domain)s expired over 30 days ago and is in auction, so it is not possible to transfer it.'
 					),
 					{ domain: domain.domain }
 				),

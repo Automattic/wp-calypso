@@ -2,13 +2,14 @@ import { recordTracksEvent } from '@automattic/calypso-analytics';
 import config from '@automattic/calypso-config';
 import { Card } from '@automattic/components';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { Component, cloneElement } from 'react';
 import {
 	GoogleSocialButton,
 	AppleLoginButton,
 	GithubSocialButton,
 	PayPalSocialButton,
+	ChatGPTSocialButton,
+	ClaudeSocialButton,
 	MagicLoginButton,
 	QrCodeLoginButton,
 	UsernameOrEmailButton,
@@ -23,26 +24,9 @@ import './social.scss';
 // via `trackLoginAndRememberRedirect`. magic-login / qr-code don't — they
 // have their own internal Tracks events and take a plain `onClick` hook,
 // so we fire `calypso_login_method_click` for them directly below.
-const SOCIAL_CLICK_SERVICES = [ 'google', 'apple', 'github', 'paypal' ];
+const SOCIAL_CLICK_SERVICES = [ 'google', 'apple', 'github', 'paypal', 'claude', 'chatgpt' ];
 
 class SocialLoginForm extends Component {
-	static propTypes = {
-		handleLogin: PropTypes.func.isRequired,
-		trackLoginAndRememberRedirect: PropTypes.func.isRequired,
-		socialServiceResponse: PropTypes.object,
-		magicLoginLink: PropTypes.string,
-		qrLoginLink: PropTypes.string,
-		isSocialFirst: PropTypes.bool,
-		lastUsedAuthenticationMethod: PropTypes.string,
-		resetLastUsedAuthenticationMethod: PropTypes.func,
-		isJetpack: PropTypes.bool,
-		allowedSocialServices: PropTypes.arrayOf( PropTypes.string ),
-		oauth2Client: PropTypes.object,
-		isWoo: PropTypes.bool,
-		currentRoute: PropTypes.string,
-		from: PropTypes.string,
-	};
-
 	socialLoginButtons = [
 		{
 			service: 'google',
@@ -65,6 +49,42 @@ class SocialLoginForm extends Component {
 					onClick={ this.props.trackLoginAndRememberRedirect }
 					socialServiceResponse={ this.props.socialServiceResponse }
 					key="social-login-button-apple"
+					isLogin
+				/>
+			),
+		},
+		{
+			service: 'claude',
+			enabled:
+				this.props.showClaude &&
+				! this.props.isJetpack &&
+				! this.props.oauth2Client &&
+				! this.props.isWoo,
+			button: (
+				<ClaudeSocialButton
+					responseHandler={ this.props.handleLogin }
+					onClick={ this.props.trackLoginAndRememberRedirect }
+					onError={ this.props.handleSocialError }
+					socialServiceResponse={ this.props.socialServiceResponse }
+					key="social-login-button-claude"
+					isLogin
+				/>
+			),
+		},
+		{
+			service: 'chatgpt',
+			enabled:
+				this.props.showChatGPT &&
+				! this.props.isJetpack &&
+				! this.props.oauth2Client &&
+				! this.props.isWoo,
+			button: (
+				<ChatGPTSocialButton
+					responseHandler={ this.props.handleLogin }
+					onClick={ this.props.trackLoginAndRememberRedirect }
+					onError={ this.props.handleSocialError }
+					socialServiceResponse={ this.props.socialServiceResponse }
+					key="social-login-button-chatgpt"
 					isLogin
 				/>
 			),
@@ -138,14 +158,23 @@ class SocialLoginForm extends Component {
 		// guard with `Boolean(button)`. The other "renders to null at runtime"
 		// case (qr-code under non-Woo oauth2) is handled upstream via the
 		// `enabled` field, so the wrappers never mount around a vanishing child.
+		//
+		// The buttons are built once, so a link withdrawn after the first render is checked here.
+		const links = {
+			'magic-login': this.props.magicLoginLink,
+			'qr-code': this.props.qrLoginLink,
+		};
 		const renderedButtons = buttons
-			.filter( ( { enabled, button } ) => enabled && Boolean( button ) )
+			.filter(
+				( { service, enabled, button } ) =>
+					enabled && Boolean( button ) && ( ! ( service in links ) || Boolean( links[ service ] ) )
+			)
 			.map( ( { service, button } ) => {
 				const isBadged = isSocialFirst && service === lastUsedAuthenticationMethod;
 
 				// Compose the click handler for this method.
 				//
-				// Social services (google/apple/github/paypal) route through
+				// Social services (SOCIAL_CLICK_SERVICES) route through
 				// `trackLoginAndRememberRedirect`, which fires two events:
 				//   - `calypso_login_social_button_click` (kept as the funnel
 				//     #61428 bridge — the only signal the pre-badge UI also

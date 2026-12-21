@@ -5,9 +5,9 @@ import { vi } from 'vitest';
 import { AnalyticsProvider } from '../app/analytics';
 import { AuthContext } from '../app/auth';
 import { AppProvider, APP_CONTEXT_DEFAULT_CONFIG } from '../app/context';
-import { createAgencyRoutes } from '../app/router/agency';
 import { rootRoute } from '../app/router/root';
-import { createSitesRoutes } from '../app/router/sites';
+import { createAgencyRoutes } from '../app-a4a/routes/tree';
+import { createSitesRoutes } from '../app-dotcom/routes/tree';
 import type { User } from '@automattic/api-core';
 import type { AnyRoute } from '@tanstack/react-router';
 
@@ -17,15 +17,11 @@ import type { AnyRoute } from '@tanstack/react-router';
  * id, and links to their full paths. The router is never rendered.
  */
 export function buildRealRoutes( section: 'sites' | 'agency' ) {
-	const config = {
-		...APP_CONTEXT_DEFAULT_CONFIG,
-		supports: { ...APP_CONTEXT_DEFAULT_CONFIG.supports, sites: true },
-	};
 	createRouter( {
 		routeTree: rootRoute.addChildren(
-			section === 'sites' ? createSitesRoutes( config ) : createAgencyRoutes()
+			section === 'sites' ? createSitesRoutes() : createAgencyRoutes()
 		),
-		context: { config },
+		context: { config: APP_CONTEXT_DEFAULT_CONFIG },
 	} );
 }
 
@@ -37,7 +33,9 @@ export function buildRealRoutes( section: 'sites' | 'agency' ) {
  * before rendering: the components fetch what they need, which tests mock with nock.
  */
 export function renderAtPath( routeTree: AnyRoute, path: string ) {
-	const queryClient = new QueryClient( { defaultOptions: { queries: { retry: false } } } );
+	const queryClient = new QueryClient( {
+		defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+	} );
 	const router = createRouter( {
 		routeTree,
 		history: createMemoryHistory( { initialEntries: [ path ] } ),

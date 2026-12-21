@@ -44,10 +44,6 @@ async function renderLoaded() {
 }
 
 describe( 'DomainPropagationStatus', () => {
-	afterEach( () => {
-		nock.cleanAll();
-	} );
-
 	describe( 'Successful data loading', () => {
 		test( 'renders component with title when data is loaded', async () => {
 			const mockData = createMockPropagationStatus();

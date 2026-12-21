@@ -1,11 +1,8 @@
 import { siteBackupDownloadProgressQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import {
-	__experimentalVStack as VStack,
-	__experimentalSpacer as Spacer,
-} from '@wordpress/components';
+import { __experimentalSpacer as Spacer } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
-import { Progress } from '@wordpress/ui';
+import { Progress, Stack } from '@wordpress/ui';
 import { useEffect, useId } from 'react';
 import Notice from '../../../../components/notice';
 import { Text } from '../../../../components/text';
@@ -64,7 +61,7 @@ function SiteBackupDownloadProgress( {
 
 	return (
 		<>
-			<VStack spacing={ 4 } alignment="center">
+			<Stack direction="column" gap="lg" align="center" justify="center">
 				<ThemedIllustration
 					light={ downloadIllustration }
 					dark={ downloadIllustrationDark }
@@ -91,7 +88,7 @@ function SiteBackupDownloadProgress( {
 						<Progress.Indicator />
 					</Progress.Track>
 				</Progress.Root>
-			</VStack>
+			</Stack>
 			<Spacer marginTop={ 12 }>
 				<Notice variant="info" title={ __( 'Check your email' ) }>
 					{ __( 'For your convenience, we’ll email you when your file is ready.' ) }

@@ -5,10 +5,8 @@ import type { FeatureCardKey } from './family-features';
 
 /**
  * Maximum number of brand-keyed cards the unified connect-account
- * features section will surface at once. Mirrors the all-three-families
- * stacked layout (A4A on top, Woo + Jetpack below) and is the single
- * source of truth shared by the "top families" helper and the layout
- * selector so a future layout change only needs one edit.
+ * features section shows at once, not counting migration's card. Shared
+ * by the "top families" helper and `getFeatureSelection()`.
  */
 export const MAX_FEATURED_CARDS = 3;
 
@@ -105,9 +103,8 @@ function getFamilyCardKey( family: Family, pluginSlugs: readonly string[] ): Fea
 
 /**
  * Pick the cards to feature in the connect-account features section,
- * capped at `max` cards plus the migration hero (default
- * `MAX_FEATURED_CARDS` so the function stays aligned with the layout's
- * card cap).
+ * capped at `max` cards plus migration's card (default
+ * `MAX_FEATURED_CARDS`).
  *
  * Decision order:
  *  1. Take the highest-priority families with known copy (`a4a`, `woo`,
@@ -130,7 +127,7 @@ export function getFeatureSelection(
 		return { cardKeys: [ 'other' ] };
 	}
 
-	// The migration hero leaves room for all three supporting families.
+	// Migration's card leaves room for all three supporting families.
 	const cap = knownFamilies.includes( 'migration' ) ? max + 1 : max;
 	const featured = knownFamilies.slice( 0, cap );
 	const cardKeys = featured.map( ( family ) => getFamilyCardKey( family, pluginSlugs ) );

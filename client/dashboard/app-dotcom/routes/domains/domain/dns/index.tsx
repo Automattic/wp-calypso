@@ -9,15 +9,15 @@ import {
 } from '@automattic/api-queries';
 import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
-import { __experimentalVStack as VStack, Button } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { DataViews, filterSortAndPaginate } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useEffect, useState } from 'react';
 import { useAnalytics } from '../../../../../app/analytics';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
 import { PerformanceTrackerStop } from '../../../../../app/performance-tracking';
-import { domainDnsAddRoute, domainRoute } from '../../../../../app/router/domains';
 import { withSnackbar } from '../../../../../app/snackbars/with-snackbar';
 import { DataViewsCard } from '../../../../../components/dataviews-card';
 import { DataViewsEmptyStateLayout } from '../../../../../components/dataviews-empty-state-layout';
@@ -40,6 +40,8 @@ import {
 	hasDefaultCnameRecord,
 	hasDefaultEmailRecords,
 } from '../../../../../domains/dns/utils/default-records';
+import { domainRoute } from '../route';
+import { domainDnsAddRoute } from './add/route';
 import type { DnsRecord } from '@automattic/api-core';
 import type { ViewTable, View } from '@wordpress/dataviews';
 
@@ -102,7 +104,7 @@ const DEFAULT_LAYOUTS = {
 	table: {},
 };
 
-export default function DomainDns() {
+export default function DomainDnsScreen() {
 	const { domainName } = domainRoute.useParams();
 	const router = useRouter();
 	const { recordTracksEvent } = useAnalytics();
@@ -381,7 +383,7 @@ export default function DomainDns() {
 		<PageLayout
 			size="small"
 			header={
-				<VStack>
+				<Stack direction="column" gap="sm">
 					<PageHeader
 						prefix={ <Breadcrumbs length={ 2 } /> }
 						actions={
@@ -421,7 +423,7 @@ export default function DomainDns() {
 						}
 						description={ <DnsDescription /> }
 					/>
-				</VStack>
+				</Stack>
 			}
 		>
 			{ renderDnsRecordsExplanationNotice() }

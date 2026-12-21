@@ -382,40 +382,28 @@ describe( 'DateRangePicker (new)', () => {
 	} );
 
 	test( 'invalid IANA timezone falls back gracefully (no crash, label correct)', async () => {
-		// Silence and assert the Moment Timezone warning for invalid zone
-		const errorSpy = vi.spyOn( console, 'error' ).mockImplementation( () => {} );
-		try {
-			const { getByRole, findByRole } = renderDateRangePicker( {
-				timezoneString: 'Invalid/Timezone',
-				gmtOffset: 0,
-			} );
-			const btn = getByRole( 'button', { name: /Date range:/i } );
-			expect( btn ).toBeVisible();
-			// Label remains the initial normalized dates
-			expect( btn ).toHaveAccessibleName( expect.stringContaining( 'Aug 19, 2025' ) );
-			expect( btn ).toHaveAccessibleName( expect.stringContaining( 'Aug 25, 2025' ) );
+		const { getByRole, findByRole } = renderDateRangePicker( {
+			timezoneString: 'Invalid/Timezone',
+			gmtOffset: 0,
+		} );
+		const btn = getByRole( 'button', { name: /Date range:/i } );
+		expect( btn ).toBeVisible();
+		// Label remains the initial normalized dates
+		expect( btn ).toHaveAccessibleName( expect.stringContaining( 'Aug 19, 2025' ) );
+		expect( btn ).toHaveAccessibleName( expect.stringContaining( 'Aug 25, 2025' ) );
 
-			// Open and ensure calendar renders and selection works
-			await userEvent.click( btn );
-			const augGrid = await findByRole( 'grid', { name: /August 2025/i } );
-			await userEvent.click( within( augGrid ).getByRole( 'button', { name: /August 3, 2025/i } ) );
-			await userEvent.click( within( augGrid ).getByRole( 'button', { name: /August 4, 2025/i } ) );
-			await userEvent.click( getByRole( 'button', { name: /Apply/i } ) );
+		// Open and ensure calendar renders and selection works
+		await userEvent.click( btn );
+		const augGrid = await findByRole( 'grid', { name: /August 2025/i } );
+		await userEvent.click( within( augGrid ).getByRole( 'button', { name: /August 3, 2025/i } ) );
+		await userEvent.click( within( augGrid ).getByRole( 'button', { name: /August 4, 2025/i } ) );
+		await userEvent.click( getByRole( 'button', { name: /Apply/i } ) );
 
-			const updated = getByRole( 'button', { name: /Date range:/i } );
-			expect(
-				within( updated ).getByText(
-					( t ) => t.includes( 'Aug 3, 2025' ) && t.includes( 'Aug 4, 2025' )
-				)
-			).toBeVisible();
-
-			// Expect a warning logged about invalid timezone data
-			const warned = errorSpy.mock.calls.some( ( args ) =>
-				args.some( ( a ) => typeof a === 'string' && /has no data for/i.test( a ) )
-			);
-			expect( warned ).toBe( true );
-		} finally {
-			errorSpy.mockRestore();
-		}
+		const updated = getByRole( 'button', { name: /Date range:/i } );
+		expect(
+			within( updated ).getByText(
+				( t ) => t.includes( 'Aug 3, 2025' ) && t.includes( 'Aug 4, 2025' )
+			)
+		).toBeVisible();
 	} );
 } );

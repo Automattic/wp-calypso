@@ -4,7 +4,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 import { render } from '../../../../../test-utils';
-import WordPressAgent from '../index';
+import AgentScreen from '../index';
 
 vi.mock( '@automattic/calypso-config', () => {
 	const fn = vi.fn( () => '' );
@@ -38,7 +38,7 @@ test( 'passes the connection callbacks on as written, then removes them from the
 		'/me/agent?telegram_id=123456789&token=abc&ts=1730000000&bot=wpagent_bot&pair_token=p1&slack=connected&tab=1'
 	);
 
-	render( <WordPressAgent /> );
+	render( <AgentScreen /> );
 
 	expect(
 		screen.getByText(

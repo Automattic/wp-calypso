@@ -1,26 +1,28 @@
 import { QueryClientProvider, QueryClient } from '@tanstack/react-query';
-import { http } from 'msw';
+import free from './fixtures/setup-free';
 import LaunchpadInternal from './launchpad-internal';
-import { launchpadResolver } from './msw/resolver';
+import { setRequester } from './wpcom-request';
 import type { Meta, StoryObj } from '@storybook/react';
 
-const queryClient = new QueryClient();
+// Each story gets its own query client, so it never reuses the previous story's pending request.
+const respondAfter = ( ms: number ) => () => {
+	setRequester(
+		() => new Promise( ( resolve ) => setTimeout( () => resolve( free as never ), ms ) )
+	);
+	return { queryClient: new QueryClient() };
+};
 
 const meta: Meta< typeof LaunchpadInternal > = {
 	title: 'Launchpad/LaunchpadInternal',
 	component: LaunchpadInternal,
 	decorators: [
-		( Story ) => (
-			<QueryClientProvider client={ queryClient }>
+		( Story, { loaded } ) => (
+			<QueryClientProvider client={ loaded.queryClient }>
 				<Story />
 			</QueryClientProvider>
 		),
 	],
-	parameters: {
-		msw: {
-			handlers: [ http.get( '/wpcom/v2/sites/*/launchpad', launchpadResolver ) ],
-		},
-	},
+	loaders: [ respondAfter( 300 ) ],
 	args: {
 		site: null,
 		siteSlug: 'example.wordpress.com',
@@ -38,11 +40,7 @@ const meta: Meta< typeof LaunchpadInternal > = {
 type Story = StoryObj< typeof meta >;
 export const Default: Story = {};
 export const Loading: Story = {
-	parameters: {
-		msw: {
-			delay: 1000,
-		},
-	},
+	loaders: [ respondAfter( 1000 ) ],
 };
 
 export default meta;

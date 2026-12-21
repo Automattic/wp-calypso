@@ -2,13 +2,13 @@
  * @vitest-environment jsdom
  */
 
-import { isAutomatticianQuery, queryClient, userSettingsQuery } from '@automattic/api-queries';
+import { isAutomatticianQuery, userSettingsQuery } from '@automattic/api-queries';
 import '@testing-library/jest-dom';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
-import McpRead from '..';
-import { render } from '../../../../../../../test-utils';
+import PreferencesMcpReadScreen from '..';
+import { render, queryClient } from '../../../../../../../test-utils';
 import type { UserSettings } from '@automattic/api-core';
 
 function seed() {
@@ -83,7 +83,6 @@ afterEach( () => {
 
 beforeEach( () => {
 	window.location.hash = '';
-	queryClient.clear();
 	queryClient.setDefaultOptions( {
 		queries: {
 			retry: false,
@@ -95,11 +94,11 @@ beforeEach( () => {
 	} );
 } );
 
-describe( '<McpRead> search and anchors', () => {
+describe( '<PreferencesMcpReadScreen> search and anchors', () => {
 	test( 'search filters tools and renders groups open', async () => {
 		const user = userEvent.setup();
 		seed();
-		render( <McpRead />, { queryClient } );
+		render( <PreferencesMcpReadScreen />, { queryClient } );
 
 		expect( screen.queryByRole( 'checkbox', { name: 'List pages' } ) ).not.toBeInTheDocument();
 
@@ -112,7 +111,7 @@ describe( '<McpRead> search and anchors', () => {
 	test( 'a tool anchor opens its group and keeps the other tools visible', () => {
 		window.location.hash = '#wpcom-mcp/pages-list';
 		seed();
-		render( <McpRead />, { queryClient } );
+		render( <PreferencesMcpReadScreen />, { queryClient } );
 
 		expect( screen.getByRole( 'searchbox' ) ).toHaveValue( '' );
 		expect( screen.getByRole( 'checkbox', { name: 'List pages' } ) ).toBeVisible();
@@ -124,7 +123,7 @@ describe( '<McpRead> search and anchors', () => {
 		const scrollIntoView = mockScrollIntoView();
 		window.location.hash = '#wpcom-mcp/pages-list';
 		seed();
-		render( <McpRead />, { queryClient } );
+		render( <PreferencesMcpReadScreen />, { queryClient } );
 
 		expect( scrollIntoView ).toHaveBeenCalledTimes( 1 );
 		expect( scrollIntoView.mock.contexts[ 0 ] ).toBe(
@@ -137,7 +136,7 @@ describe( '<McpRead> search and anchors', () => {
 		mockScrollIntoView();
 		window.location.hash = '#wpcom-mcp/pages-list';
 		seed();
-		render( <McpRead />, { queryClient } );
+		render( <PreferencesMcpReadScreen />, { queryClient } );
 
 		expect( document.getElementById( 'wpcom-mcp/pages-list' ) ).toHaveFocus();
 
@@ -154,7 +153,7 @@ describe( '<McpRead> search and anchors', () => {
 		const user = userEvent.setup();
 		const writeText = mockClipboard();
 		seed();
-		render( <McpRead />, { queryClient } );
+		render( <PreferencesMcpReadScreen />, { queryClient } );
 
 		await user.click( screen.getByRole( 'button', { name: 'Show operations' } ) );
 		await user.click( screen.getAllByRole( 'button', { name: 'Copy link to this setting' } )[ 0 ] );

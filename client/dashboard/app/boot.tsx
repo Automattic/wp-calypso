@@ -10,10 +10,12 @@ import '@wordpress/commands/build-style/style.css';
 import { loadBilmurSpa } from 'calypso/lib/bilmur-spa/module';
 import loadDevHelpers from 'calypso/lib/load-dev-helpers';
 import wpcom from 'calypso/lib/wp';
+import { captureChatGPTSettingsCallback } from '../account/social-logins/callback';
 import { captureMigrationAuthorization } from '../sites/migration/utils';
 import { AUTH_QUERY_KEY, getOAuthToken, loadInitialUser, requestOAuthToken } from './auth';
 import { handleOAuthCallback } from './auth/oauth-callback';
 import { loadPreferencesHelper } from './dev-tools/preferences';
+import { captureImmediateLogin } from './immediate-login/capture-immediate-login';
 import Layout from './layout';
 import { handleUncaughtError } from './logger';
 import limitTotalSnackbars from './snackbars/limit-total-snackbars';
@@ -28,6 +30,7 @@ import './omnibar/style.scss';
 import '@automattic/omnibar/style.scss';
 
 function boot( config: AppConfig ) {
+	captureChatGPTSettingsCallback();
 	captureMigrationAuthorization();
 	if ( handleOAuthCallback() ) {
 		return;
@@ -38,6 +41,8 @@ function boot( config: AppConfig ) {
 		return;
 	}
 
+	// After the OAuth redirects above, which send the URL on as it is.
+	captureImmediateLogin();
 	loadBilmurSpa();
 	maybeInitializeSupportSession( wpcom );
 	// Outside a session the client already read the token when it was created.

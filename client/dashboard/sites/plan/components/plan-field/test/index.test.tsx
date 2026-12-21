@@ -412,10 +412,11 @@ describe( '<Plan>', () => {
 
 		const link = await findByRole( 'link' );
 		expect( link ).toHaveTextContent( 'Choose a plan' );
-		expect( link ).toHaveAttribute(
-			'href',
-			wpcomLink( '/setup/launch-site?siteSlug=test.wordpress.com&hide_free_plan=1' )
-		);
+		const href = new URL( link.getAttribute( 'href' ) ?? '' );
+		expect( href.pathname ).toBe( '/setup/launch-site' );
+		expect( href.searchParams.get( 'siteSlug' ) ).toBe( 'test.wordpress.com' );
+		expect( href.searchParams.get( 'hide_free_plan' ) ).toBe( '1' );
+		expect( link ).not.toHaveAttribute( 'target' );
 		expect( container.textContent ).toContain( 'Preview' );
 		expect( container.textContent ).not.toContain( 'Free' );
 	} );

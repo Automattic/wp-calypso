@@ -64,32 +64,42 @@ const defaultArgs = {
 	saveUrlToCookie: vi.fn(),
 };
 
-function mockWindowLocation(): void {
-	delete global.window.location;
-	global.window = Object.create( window );
-	global.window.location = {
-		ancestorOrigins: null,
-		hash: null,
-		host: 'wordpress.com',
-		port: '80',
-		protocol: 'https:',
-		hostname: 'dummy.com',
-		href: 'http://wordpress.com/checkout/jetpack/jetpack_backup_daily',
-		origin: 'http://wordpress.com/checkout/jetpack/jetpack_backup_daily',
-		pathname: null,
-		search: null,
-		assign: null,
-		reload: null,
-		replace: null,
-	};
-}
-
 describe( 'getThankYouPageUrl', () => {
 	beforeEach( () => {
 		vi.mocked( isJetpackCloud ).mockReturnValue( false );
 		vi.mocked( redirectCheckoutToWpAdmin ).mockReturnValue( false );
 		vi.mocked( getDashboardFromQuery ).mockReturnValue( undefined );
 	} );
+
+	afterEach( () => {
+		window.history.replaceState( null, '', '/' );
+	} );
+
+	it.each( [ 'no-user', 'no-site' ] )(
+		'keeps domain signup on the receipt thank-you route for cart %s',
+		( cartKey ) => {
+			const cart = {
+				...getEmptyResponseCart(),
+				cart_key: cartKey,
+				products: [
+					{
+						...getEmptyResponseCartProduct(),
+						product_slug: 'domain_reg',
+						is_domain_registration: true,
+						meta: 'example.com',
+					},
+				],
+			};
+			expect(
+				getThankYouPageUrl( {
+					...defaultArgs,
+					siteSlug: 'no-site',
+					sitelessCheckoutType: 'domainonly',
+					cart,
+				} )
+			).toBe( '/checkout/thank-you/no-site/:receiptId' );
+		}
+	);
 
 	it( 'redirects to the root page when no site is set', () => {
 		const url = getThankYouPageUrl( defaultArgs );
@@ -776,12 +786,8 @@ describe( 'getThankYouPageUrl', () => {
 			...getMockCart(),
 			products: [],
 		};
-		const url = 'http://localhost/editor';
-		Object.defineProperty( window, 'location', {
-			value: {
-				href: url,
-			},
-		} );
+		window.history.replaceState( null, '', '/editor' );
+		const url = window.location.href;
 		getThankYouPageUrl( {
 			...defaultArgs,
 			siteSlug: 'foo.bar',
@@ -1674,6 +1680,26 @@ describe( 'getThankYouPageUrl', () => {
 		expect( url ).toBe( '/checkout/thank-you/no-site/12342424241' );
 	} );
 
+	it( 'returns a redirectTo on the certification site as is', () => {
+		const redirectTo = 'https://wordpresscertifications.com/exam/?status=paid&step=1';
+		const url = getThankYouPageUrl( {
+			...defaultArgs,
+			redirectTo,
+			sitelessCheckoutType: 'wpcom',
+		} );
+		expect( url ).toBe( redirectTo );
+	} );
+
+	it( 'ignores a redirectTo on a host that only starts with the certification site', () => {
+		const url = getThankYouPageUrl( {
+			...defaultArgs,
+			receiptId: 12342424241,
+			redirectTo: 'https://wordpresscertifications.com.example.com/',
+			sitelessCheckoutType: 'wpcom',
+		} );
+		expect( url ).toBe( '/checkout/thank-you/no-site/12342424241' );
+	} );
+
 	describe( 'for a gift checkout', () => {
 		it( 'redirects to the gift thank you page', () => {
 			const url = getThankYouPageUrl( {
@@ -1863,7 +1889,6 @@ describe( 'getThankYouPageUrl', () => {
 		// Triggered when `connectAfterCheckout: true`, `adminUrl` is set, `fromSiteSlug` is set,
 		// and `siteSlug` is falsy(undefined).
 		it( "redirects to the site's wp-admin `connect_url_redirect` url to initiate Jetpack connection", () => {
-			mockWindowLocation();
 			const adminUrl = 'https://my.site/wp-admin/';
 			const fromSiteSlug = 'my.site';
 			const productSlug = 'jetpack_backup_daily';
@@ -1888,7 +1913,7 @@ describe( 'getThankYouPageUrl', () => {
 				receiptId: 'invalid receipt ID' as any,
 			} );
 
-			const redirectAfterAuth = `https://wordpress.com/checkout/jetpack/thank-you/licensing-pending-async-activation/${ productSlug }?fromSiteSlug=${ fromSiteSlug }&productSlug=${ productSlug }`;
+			const redirectAfterAuth = `${ window.location.origin }/checkout/jetpack/thank-you/licensing-pending-async-activation/${ productSlug }?fromSiteSlug=${ fromSiteSlug }&productSlug=${ productSlug }`;
 
 			expect( url ).toBe(
 				addQueryArgs(
@@ -1902,7 +1927,6 @@ describe( 'getThankYouPageUrl', () => {
 		} );
 
 		it( "Connect-after-checkout flow redirects to the site's wp-admin `connect_url_redirect` url, along with a `redirect_to` query param when available", () => {
-			mockWindowLocation();
 			const adminUrl = 'https://my.site/wp-admin/';
 			const fromSiteSlug = 'my.site';
 			const productSlug = 'jetpack_backup_daily';
@@ -1928,7 +1952,7 @@ describe( 'getThankYouPageUrl', () => {
 				redirectTo: 'https://foo.bar/some-path?with-args=yes',
 			} );
 
-			const redirectAfterAuth = `https://wordpress.com/checkout/jetpack/thank-you/licensing-pending-async-activation/${ productSlug }?fromSiteSlug=${ fromSiteSlug }&productSlug=${ productSlug }&redirect_to=https%3A%2F%2Ffoo.bar%2Fsome-path%3Fwith-args%3Dyes`;
+			const redirectAfterAuth = `${ window.location.origin }/checkout/jetpack/thank-you/licensing-pending-async-activation/${ productSlug }?fromSiteSlug=${ fromSiteSlug }&productSlug=${ productSlug }&redirect_to=https%3A%2F%2Ffoo.bar%2Fsome-path%3Fwith-args%3Dyes`;
 
 			expect( url ).toBe(
 				addQueryArgs(

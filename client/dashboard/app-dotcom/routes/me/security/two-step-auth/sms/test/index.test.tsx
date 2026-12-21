@@ -6,7 +6,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { act, screen } from '@testing-library/react';
 import nock from 'nock';
 import { render } from '../../../../../../../test-utils';
-import SecurityTwoStepAuthSMS from '../index';
+import SecurityTwoStepAuthSmsScreen from '../index';
 import type { UserSettings } from '@automattic/api-core';
 
 const codes = [ '11111111', '22222222' ];
@@ -24,15 +24,13 @@ function createQueryClient( settings: Partial< UserSettings > ) {
 	return queryClient;
 }
 
-describe( '<SecurityTwoStepAuthSMS>', () => {
-	afterEach( () => nock.cleanAll() );
-
+describe( '<SecurityTwoStepAuthSmsScreen>', () => {
 	test( 'generates backup codes right after SMS two-step authentication is turned on', async () => {
 		const scope = nock( 'https://public-api.wordpress.com' )
 			.post( '/rest/v1.1/me/two-step/backup-codes/new' )
 			.reply( 200, { codes } );
 		const queryClient = createQueryClient( { two_step_sms_enabled: false } );
-		render( <SecurityTwoStepAuthSMS />, { queryClient } );
+		render( <SecurityTwoStepAuthSmsScreen />, { queryClient } );
 
 		await act( async () => {
 			queryClient.setQueryData( userSettingsQuery().queryKey, ( settings ) => ( {
@@ -49,7 +47,7 @@ describe( '<SecurityTwoStepAuthSMS>', () => {
 		const scope = nock( 'https://public-api.wordpress.com' )
 			.post( '/rest/v1.1/me/two-step/backup-codes/new' )
 			.reply( 200, { codes } );
-		render( <SecurityTwoStepAuthSMS />, {
+		render( <SecurityTwoStepAuthSmsScreen />, {
 			queryClient: createQueryClient( { two_step_sms_enabled: true } ),
 		} );
 

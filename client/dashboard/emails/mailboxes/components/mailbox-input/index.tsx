@@ -1,8 +1,6 @@
-import {
-	__experimentalVStack as VStack,
-	__experimentalInputControl as InputControl,
-} from '@wordpress/components';
+import { __experimentalInputControl as InputControl } from '@wordpress/components';
 import { Icon, info } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { useEffect, useState, type ComponentProps } from 'react';
 import { Text } from '../../../../components/text';
 import { MailboxProvider } from '../../../types';
@@ -40,7 +38,7 @@ export const MailboxInput = ( {
 	}, [] );
 
 	return (
-		<VStack className="mailbox-input">
+		<Stack direction="column" gap="sm" className="mailbox-input">
 			<InputControl
 				__next40pxDefaultSize
 				value={ mailboxEntity.getFieldValue( fieldName ) }
@@ -63,6 +61,6 @@ export const MailboxInput = ( {
 					<div>{ mailboxEntity.getFieldError( fieldName ) }</div>
 				</Text>
 			) }
-		</VStack>
+		</Stack>
 	);
 };

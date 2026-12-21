@@ -341,7 +341,7 @@ export async function startBlueprintSimpleImport(
 
 	return wpcom.req.post(
 		{
-			path: `/sites/${ siteIdentifier }/imports/library/new`,
+			path: `/sites/${ encodeURIComponent( siteIdentifier ) }/imports/library/new`,
 			apiVersion: '1.1',
 			formData: [
 				[
@@ -372,7 +372,7 @@ export async function startBlueprintSimpleImport(
 async function getSiteBlogId( siteIdentifier: string ): Promise< number > {
 	const site = ( await wpcom.req.get(
 		{
-			path: `/sites/${ siteIdentifier }`,
+			path: `/sites/${ encodeURIComponent( siteIdentifier ) }`,
 			apiVersion: '1.1',
 		},
 		{ fields: 'ID' }
@@ -396,7 +396,7 @@ export async function startBlueprintArchiveImport(
 ): Promise< ImportStatusResponse > {
 	return wpcom.req.post(
 		{
-			path: `/sites/${ siteIdentifier }/blueprint-archive-import`,
+			path: `/sites/${ encodeURIComponent( siteIdentifier ) }/blueprint-archive-import`,
 			apiNamespace: 'wpcom/v2',
 		},
 		{ blueprint_slug: blueprintSlug }
@@ -447,7 +447,7 @@ export async function waitForBlueprintImportComplete(
 
 		try {
 			const status = ( await wpcom.req.get( {
-				path: `/sites/${ siteIdentifier }/imports`,
+				path: `/sites/${ encodeURIComponent( siteIdentifier ) }/imports`,
 				apiVersion: '1.1',
 			} ) ) as ImportStatusResponse;
 			lastStatus = status?.importStatus;
@@ -521,7 +521,7 @@ export async function waitForAtomicTransferComplete(
 
 		try {
 			const transfer = ( await wpcom.req.get( {
-				path: `/sites/${ siteIdentifier }/atomic/transfers/latest`,
+				path: `/sites/${ encodeURIComponent( siteIdentifier ) }/atomic/transfers/latest`,
 				apiNamespace: 'wpcom/v2',
 			} ) ) as AtomicTransferResponse;
 			lastStatus = transfer?.status;
@@ -591,7 +591,7 @@ export async function applyBlueprintSpec(
 	try {
 		const response = ( await wpcom.req.post(
 			{
-				path: `/sites/${ siteIdentifier }/big-sky/apply-blueprint-spec`,
+				path: `/sites/${ encodeURIComponent( siteIdentifier ) }/big-sky/apply-blueprint-spec`,
 				apiNamespace: 'wpcom/v2',
 			},
 			{
@@ -617,7 +617,7 @@ export async function applyBlueprintSpec(
 export async function getSiteAdminUrl( siteIdentifier: string ): Promise< string > {
 	const site = ( await wpcom.req.get(
 		{
-			path: `/sites/${ siteIdentifier }`,
+			path: `/sites/${ encodeURIComponent( siteIdentifier ) }`,
 			apiVersion: '1.1',
 		},
 		{

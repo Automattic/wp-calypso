@@ -215,6 +215,11 @@ export interface DomainSearchConfig {
 	 */
 	showContinueCtaInCart?: boolean;
 	/**
+	 * Leave the "View cart" button out of the mini cart, for flows whose next step is the cart. The
+	 * domain count and total still open it.
+	 */
+	hideViewCartButton?: boolean;
+	/**
 	 * Hide the free *.wordpress.com subdomain skip card and offer only a plain "skip / set up a
 	 * domain later" control. Used by flows whose site never keeps a free subdomain (e.g. the
 	 * atomic funnel, which always transfers to Atomic).
@@ -235,6 +240,18 @@ export interface DomainSearchConfig {
 	showBundleSuggestions: boolean;
 	/** Set by the signup domain-only step. */
 	showNamePulseSearch: boolean;
+	/** Name Pulse only. Type example searches into the empty search input. */
+	showNamePulseTypedExamples: boolean;
+	/**
+	 * Name Pulse only. Leave premium names out of every list, for flows whose free domain credit
+	 * does not cover them. A typed premium domain still gets its card.
+	 */
+	hidePremiumSuggestions: boolean;
+	/**
+	 * Name Pulse only. Where to manage a domain the user already owns. Without it, the notice
+	 * about such a domain has no link.
+	 */
+	getDomainManagementUrl?: ( domainName: string ) => string;
 }
 
 export interface DomainSearchProps {

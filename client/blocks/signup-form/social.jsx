@@ -4,7 +4,6 @@ import { Card } from '@automattic/components';
 import { localizeUrl } from '@automattic/i18n-utils';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import SocialToS from 'calypso/blocks/authentication/social/social-tos.jsx';
@@ -13,6 +12,8 @@ import {
 	AppleLoginButton,
 	GithubSocialButton,
 	PayPalSocialButton,
+	ChatGPTSocialButton,
+	ClaudeSocialButton,
 	UsernameOrEmailButton,
 } from 'calypso/components/social-buttons';
 import { saveEmailTrackingConsentForSocialLogin } from 'calypso/lib/signup/email-tracking-consent';
@@ -22,21 +23,6 @@ import { getCurrentOAuth2Client } from 'calypso/state/oauth2-clients/ui/selector
 import getCurrentRoute from 'calypso/state/selectors/get-current-route';
 
 class SocialSignupForm extends Component {
-	static propTypes = {
-		compact: PropTypes.bool,
-		handleResponse: PropTypes.func.isRequired,
-		setCurrentStep: PropTypes.func,
-		translate: PropTypes.func.isRequired,
-		socialServiceResponse: PropTypes.object,
-		disableTosText: PropTypes.bool,
-		flowName: PropTypes.string,
-		redirectToAfterLoginUrl: PropTypes.string,
-		isSocialFirst: PropTypes.bool,
-		shouldShowEmailButton: PropTypes.bool,
-		allowedSocialServices: PropTypes.arrayOf( PropTypes.string ),
-		showEnvelopeIcon: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		compact: false,
 	};
@@ -96,6 +82,8 @@ class SocialSignupForm extends Component {
 			isSocialFirst,
 			shouldShowEmailButton,
 			showEnvelopeIcon,
+			hideClaude,
+			hideChatGPT,
 		} = this.props;
 
 		return [
@@ -120,6 +108,30 @@ class SocialSignupForm extends Component {
 						onClick={ this.trackSignupAndRememberRedirect }
 						socialServiceResponse={ socialServiceResponse }
 						queryString={ isWpccFlow( flowName ) ? window?.location?.search?.slice( 1 ) : '' }
+					/>
+				),
+			},
+			{
+				service: 'claude',
+				enabled: config.isEnabled( 'sign-in-with-claude' ) && ! hideClaude,
+				button: (
+					<ClaudeSocialButton
+						key="social-signup-button-claude"
+						responseHandler={ this.handleSignup }
+						onClick={ this.trackSignupAndRememberRedirect }
+						socialServiceResponse={ socialServiceResponse }
+					/>
+				),
+			},
+			{
+				service: 'chatgpt',
+				enabled: config.isEnabled( 'sign-in-with-chatgpt' ) && ! hideChatGPT,
+				button: (
+					<ChatGPTSocialButton
+						key="social-signup-button-chatgpt"
+						responseHandler={ this.handleSignup }
+						onClick={ this.trackSignupAndRememberRedirect }
+						socialServiceResponse={ socialServiceResponse }
 					/>
 				),
 			},

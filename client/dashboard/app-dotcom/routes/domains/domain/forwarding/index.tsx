@@ -2,18 +2,13 @@ import { domainForwardingQuery, domainQuery } from '@automattic/api-queries';
 import { useHasEnTranslation } from '@automattic/i18n-utils';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { Link, useRouter } from '@tanstack/react-router';
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { DataViews, filterSortAndPaginate } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState, useMemo } from 'react';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
 import { PerformanceTrackerStop } from '../../../../../app/performance-tracking';
-import {
-	domainRoute,
-	domainForwardingAddRoute,
-	domainForwardingEditRoute,
-} from '../../../../../app/router/domains';
 import { DataViewsCard } from '../../../../../components/dataviews-card';
 import { DataViewsEmptyStateLayout } from '../../../../../components/dataviews-empty-state-layout';
 import InlineSupportLink from '../../../../../components/inline-support-link';
@@ -24,6 +19,9 @@ import { Text } from '../../../../../components/text';
 import DomainForwardingDeleteModal from '../../../../../domains/forwarding/components/domain-forwarding-delete-modal';
 import { DomainForwardingNotice } from '../../../../../domains/forwarding/components/domain-forwarding-notice';
 import { getForwardingSummary } from '../../../../../domains/forwarding/utils';
+import { domainRoute } from '../route';
+import { domainForwardingAddRoute } from './add/route';
+import { domainForwardingEditRoute } from './edit/forwarding/route';
 import type { DomainForwarding as DomainForwardingType } from '@automattic/api-core';
 import type { Action, Field, ViewTable, ViewList, View } from '@wordpress/dataviews';
 
@@ -52,7 +50,7 @@ const DEFAULT_LAYOUTS = {
 	list: {},
 };
 
-function DomainForwarding() {
+export default function DomainForwardingScreen() {
 	const router = useRouter();
 	const hasEnTranslation = useHasEnTranslation();
 
@@ -123,12 +121,12 @@ function DomainForwarding() {
 					return `${ protocol }${ item.target_host }${ targetPath }`;
 				},
 				render: ( { field, item } ) => (
-					<VStack spacing={ 0 }>
+					<Stack direction="column">
 						<span>{ field.getValue( { item } ) }</span>
 						<Text variant="muted">
 							{ getForwardingSummary( item.is_permanent, item.forward_paths ) }
 						</Text>
-					</VStack>
+					</Stack>
 				),
 			},
 			{
@@ -228,5 +226,3 @@ function DomainForwarding() {
 		</PageLayout>
 	);
 }
-
-export default DomainForwarding;

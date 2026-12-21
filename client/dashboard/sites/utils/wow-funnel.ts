@@ -1,5 +1,5 @@
 import { addQueryArgs } from '@wordpress/url';
-import { wpcomLink } from '../../utils/link';
+import { dashboardLink, redirectToDashboardLink, wpcomLink } from '../../utils/link';
 import type { Site, WowFunnelPendingSite } from '@automattic/api-core';
 
 /**
@@ -14,16 +14,6 @@ import type { Site, WowFunnelPendingSite } from '@automattic/api-core';
  */
 const RESUMABLE_FUNNELS = [ 'default', 'blueprint' ];
 const ENTRY_URL_ARGS: Record< string, string > = { blueprint_slug: 'blueprint' };
-
-/**
- * Whether a site could be one a funnel built before its owner paid: on Atomic and on the Free plan.
- * Only those sites ask the server, which for nearly every user is none.
- * @param site The site to check.
- * @returns Whether the site is worth asking about.
- */
-export function couldBeUnpaidFunnelSite( site: Site ): boolean {
-	return !! site.is_wpcom_atomic && !! site.plan?.is_free;
-}
 
 export function canResumeFromEntryUrl( pending: WowFunnelPendingSite ): boolean {
 	return (
@@ -46,12 +36,28 @@ export function getPreviewLaunchUrl( site: Site ): string {
 }
 
 /**
- * Where the owner of a preview site buys it: any plan that includes Atomic keeps the site.
- * @param site The preview.
+ * Where the owner of a preview site buys it from the dashboard: the `launch_url` WordPress.com gives
+ * it, which picks the flow from how the preview was built, or else the launch flow. WordPress.com
+ * builds that URL for production, so it is opened on this environment's WordPress.com, and a flow that
+ * lands somewhere once the plan is paid (the plan upgrade flow) comes back to this dashboard, to the
+ * page it left from on Back.
+ * @param site      The preview.
+ * @param launchUrl The preview's `launch_url`, if the server gave one.
  * @returns The URL to send the owner to.
  */
-export function getPreviewPlansUrl( site: Site ): string {
-	return wpcomLink( `/plans/${ site.slug }` );
+export function getPreviewBuyUrl( site: Site, launchUrl?: string ): string {
+	if ( ! launchUrl ) {
+		return getPreviewLaunchUrl( site );
+	}
+
+	const { pathname, searchParams } = new URL( launchUrl );
+	const query = Object.fromEntries( searchParams );
+	if ( query.redirect_to ) {
+		query.redirect_to = dashboardLink( new URL( query.redirect_to ).pathname );
+		query.back_to = redirectToDashboardLink();
+	}
+
+	return addQueryArgs( wpcomLink( pathname ), query );
 }
 
 /**

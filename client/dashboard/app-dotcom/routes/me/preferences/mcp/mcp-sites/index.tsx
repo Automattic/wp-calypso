@@ -1,7 +1,8 @@
 import { sitesQuery, userSettingsQuery, userSettingsMutation } from '@automattic/api-queries';
 import { useQuery, useSuspenseQuery, useMutation } from '@tanstack/react-query';
-import { Button, __experimentalVStack as VStack } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { useMcpTracksAudienceProps } from '../../../../../../../me/mcp/tracks';
 import {
@@ -12,7 +13,6 @@ import {
 import PreferencesLoginSiteDropdown from '../../../../../../account/components/site-dropdown';
 import { useAnalytics } from '../../../../../../app/analytics';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
-import { siteSettingsAIToolsRoute } from '../../../../../../app/router/sites';
 import { withSnackbar } from '../../../../../../app/snackbars/with-snackbar';
 import { ActionList } from '../../../../../../components/action-list';
 import { Card, CardBody } from '../../../../../../components/card';
@@ -25,6 +25,7 @@ import SiteIcon from '../../../../../../components/site-icon';
 import { getSiteDisplayName } from '../../../../../../utils/site-name';
 import { isSelfHostedJetpackConnected } from '../../../../../../utils/site-types';
 import { getSiteDisplayUrl, getSiteJetpackMcpSettingsUrl } from '../../../../../../utils/site-url';
+import { siteSettingsAIToolsRoute } from '../../../../sites/site/settings/ai-tools/route';
 import type { Site } from '@automattic/api-core';
 
 /**
@@ -59,7 +60,7 @@ function SiteManageButton( { site }: { site: Site } ) {
 	);
 }
 
-export default function McpMcpSites() {
+export default function PreferencesMcpSitesScreen() {
 	const { recordTracksEvent } = useAnalytics();
 	const tracksAudienceProps = useMcpTracksAudienceProps();
 	const { data: userSettings } = useSuspenseQuery( userSettingsQuery() );
@@ -184,10 +185,10 @@ export default function McpMcpSites() {
 				eventName="calypso_dashboard_mcp_mcp_sites_view"
 				properties={ tracksAudienceProps }
 			/>
-			<VStack spacing={ 8 }>
+			<Stack direction="column" gap="2xl">
 				<Card>
 					<CardBody>
-						<VStack spacing={ 4 }>
+						<Stack direction="column" gap="lg">
 							<SectionHeader
 								level={ 3 }
 								title={ addCardTitle }
@@ -200,12 +201,12 @@ export default function McpMcpSites() {
 								onChange={ handleSitePickerSelect }
 								hideLabelFromVision
 							/>
-						</VStack>
+						</Stack>
 					</CardBody>
 				</Card>
 
 				{ managedSites.length > 0 && (
-					<VStack spacing={ 2 }>
+					<Stack direction="column" gap="sm">
 						<SectionHeader
 							level={ 3 }
 							title={ managedSitesTitle }
@@ -234,9 +235,9 @@ export default function McpMcpSites() {
 								/>
 							) ) }
 						</ActionList>
-					</VStack>
+					</Stack>
 				) }
-			</VStack>
+			</Stack>
 		</PageLayout>
 	);
 }

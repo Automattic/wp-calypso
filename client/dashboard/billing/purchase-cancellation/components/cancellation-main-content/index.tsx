@@ -1,5 +1,5 @@
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { sprintf, __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import {
 	hasQueryableSite,
 	isAkismetProduct,
@@ -37,7 +37,6 @@ interface CancellationMainContentProps {
 	onCancelConfirmationStateChange: ( newState: Partial< CancelPurchaseState > ) => void;
 	onDomainConfirmationChange: ( checked: boolean ) => void;
 	onCustomerConfirmedUnderstandingChange: ( checked: boolean ) => void;
-	onCustomerConfirmedUnderstandingAtomicPlanRevert: ( checked: boolean ) => void;
 	onKeepSubscriptionClick: () => void;
 	onCancelClick?: () => void;
 }
@@ -57,7 +56,6 @@ export default function CancellationMainContent( {
 	onCancelConfirmationStateChange,
 	onDomainConfirmationChange,
 	onCustomerConfirmedUnderstandingChange,
-	onCustomerConfirmedUnderstandingAtomicPlanRevert,
 	onKeepSubscriptionClick,
 	onCancelClick,
 }: CancellationMainContentProps ) {
@@ -211,7 +209,7 @@ export default function CancellationMainContent( {
 		! willShowDomainOptionsRadioButtons( includedDomainPurchase, purchase );
 
 	return (
-		<VStack spacing={ 6 }>
+		<Stack direction="column" gap="xl">
 			{ shouldShowDomainOptionsInline && (
 				<CancelPurchaseDomainOptions
 					includedDomainPurchase={ includedDomainPurchase }
@@ -249,17 +247,13 @@ export default function CancellationMainContent( {
 				purchase={ purchase }
 				displayVariant={ displayVariant }
 				includedDomainPurchase={ includedDomainPurchase }
-				atomicTransfer={ atomicTransfer }
 				state={ state }
 				isBusy={ isBusy }
 				onDomainConfirmationChange={ onDomainConfirmationChange }
 				onCustomerConfirmedUnderstandingChange={ onCustomerConfirmedUnderstandingChange }
-				onCustomerConfirmedUnderstandingAtomicPlanRevert={
-					onCustomerConfirmedUnderstandingAtomicPlanRevert
-				}
 				onKeepSubscriptionClick={ onKeepSubscriptionClick }
 				onCancelClick={ onCancelClick }
 			/>
-		</VStack>
+		</Stack>
 	);
 }

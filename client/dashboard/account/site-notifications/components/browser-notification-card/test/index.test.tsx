@@ -2,13 +2,13 @@
 import {
 	notificationDeviceQuery,
 	notificationPushPermissionStateQuery,
-	queryClient,
 } from '@automattic/api-queries';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
+import { queryClient } from '../../../../../test-utils';
 import { BrowserNotificationCard } from '../index';
 
 describe( 'BrowserNotificationCard', () => {
@@ -23,7 +23,6 @@ describe( 'BrowserNotificationCard', () => {
 	};
 
 	beforeEach( () => {
-		queryClient.clear();
 		// jsdom has no push notifications, and the app checks for these before it asks for permission.
 		vi.stubGlobal(
 			'ServiceWorkerRegistration',

@@ -53,6 +53,11 @@
 			object-fit: contain;
 		}
 
+		.reader-add-site-icon-link {
+			font-size: $font-body-small;
+			margin-top: 8px;
+		}
+
 		.formatted-header {
 			&__title a {
 				font-weight: 600;

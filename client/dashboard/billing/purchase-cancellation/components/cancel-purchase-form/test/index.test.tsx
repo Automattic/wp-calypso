@@ -8,8 +8,8 @@ import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
 import { render } from '../../../../../test-utils';
+import { CANCEL_FLOW_TYPE } from '../../../../../utils/purchase';
 import {
-	ATOMIC_REVERT_STEP,
 	FEEDBACK_STEP,
 	NEXT_ADVENTURE_STEP,
 	REMOVE_PLAN_STEP,
@@ -41,6 +41,21 @@ function makePurchase( overrides: Partial< Purchase > = {} ): Purchase {
 	} as Purchase;
 }
 
+const experimentName = 'calypso_cancel_options_cards_202611_v1';
+
+// Store a live control assignment so ExPlat returns it from localStorage.
+function assignControl() {
+	window.localStorage.setItem(
+		`explat-experiment--${ experimentName }`,
+		JSON.stringify( {
+			experimentName,
+			variationName: 'control',
+			retrievedTimestamp: Date.now(),
+			ttl: 3600,
+		} )
+	);
+}
+
 const noop = () => {};
 const defaultProps = {
 	isVisible: true,
@@ -51,8 +66,6 @@ const defaultProps = {
 	siteSlug: 'example.com',
 	questionOneOrder: [],
 	offerDiscountBasedFromPurchasePrice: 0,
-	atomicRevertOnClickCheckOne: noop,
-	atomicRevertOnClickCheckTwo: noop,
 	onGetCancellationOffer: noop,
 	onImportRadioChange: noop,
 	onKeepSubscriptionClick: noop,
@@ -71,6 +84,8 @@ describe( '<CancelPurchaseForm />', () => {
 	beforeEach( () => {
 		vi.clearAllMocks();
 		nock( 'https://wpcom.zendesk.com' ).get( '/embeddable/config' ).reply( 200, {} );
+		window.localStorage.clear();
+		assignControl();
 	} );
 
 	test( 'asks for a cancellation reason for a Google Workspace purchase', () => {
@@ -166,21 +181,17 @@ describe( '<CancelPurchaseForm />', () => {
 		);
 	} );
 
-	test( 'shows only the revert warning on the atomic revert step', () => {
+	test( 'still offers Skip and remove on the last step of other removal surveys', () => {
 		render(
 			<CancelPurchaseForm
 				{ ...defaultProps }
-				surveyStep={ ATOMIC_REVERT_STEP }
-				allSteps={ [ ATOMIC_REVERT_STEP ] }
-				atomicTransfer={ { created_at: '2026-01-15T12:00:00+00:00' } }
-				purchase={ makePurchase( { expiry_date: '2027-02-23T12:00:00+00:00' } ) }
+				surveyStep={ NEXT_ADVENTURE_STEP }
+				allSteps={ [ FEEDBACK_STEP, NEXT_ADVENTURE_STEP ] }
+				purchase={ makePurchase() }
 			/>
 		);
 
-		expect(
-			screen.queryByRole( 'heading', { name: /answer a few quick questions/ } )
-		).not.toBeInTheDocument();
-		expect( screen.getByRole( 'heading', { name: 'Proceed with caution' } ) ).toBeVisible();
+		expect( screen.getByRole( 'button', { name: 'Skip and remove' } ) ).toBeVisible();
 	} );
 
 	test( 'submits the removal from the Complete removal button on the remove plan step', async () => {
@@ -259,7 +270,7 @@ describe( '<CancelPurchaseForm />', () => {
 			clickNext: noop,
 			onSubmit: noop,
 		};
-		const cardsListName = 'Before canceling, you can consider these options:';
+		const cardsListName = 'Before you remove your plan, here are a few ways to keep building:';
 
 		afterEach( () => {
 			disable( 'purchases/cancel-options-cards' );
@@ -341,6 +352,21 @@ describe( '<CancelPurchaseForm />', () => {
 				screen.getByRole( 'heading', { name: 'Switch to a more affordable plan' } )
 			).toBeVisible();
 			expect( screen.queryByRole( 'list', { name: cardsListName } ) ).not.toBeInTheDocument();
+		} );
+
+		test( 'shows the remove heading when there is no intent and the flow type is remove', () => {
+			enable( 'purchases/cancel-options-cards' );
+
+			render(
+				<CancelPurchaseForm
+					{ ...upsellStepProps }
+					intent={ null }
+					flowType={ CANCEL_FLOW_TYPE.REMOVE }
+					questionOneText="slowOrUnhelpful"
+				/>
+			);
+
+			expect( screen.getByRole( 'list', { name: cardsListName } ) ).toBeVisible();
 		} );
 	} );
 
@@ -434,7 +460,7 @@ describe( '<CancelPurchaseForm />', () => {
 			const { freeMonthOfferClick, recordEvent } = renderFreeMonthOffer();
 
 			const list = screen.getByRole( 'list', {
-				name: 'Before canceling, you can consider these options:',
+				name: 'Before you remove your plan, here are a few ways to keep building:',
 			} );
 			const firstCard = within( within( list ).getAllByRole( 'listitem' )[ 0 ] );
 			expect( firstCard.getByText( freeMonthOfferText ) ).toBeVisible();
@@ -457,11 +483,136 @@ describe( '<CancelPurchaseForm />', () => {
 			renderFreeMonthOffer( 'built-by' );
 
 			expect(
-				screen.getByRole( 'list', { name: 'Before canceling, you can consider these options:' } )
+				screen.getByRole( 'list', {
+					name: 'Before you remove your plan, here are a few ways to keep building:',
+				} )
 			).toBeVisible();
 			expect(
 				screen.queryByRole( 'button', { name: /^How about a free month\?/ } )
 			).not.toBeInTheDocument();
 		} );
+	} );
+
+	test.each( [
+		{
+			upsell: 'built-by',
+			accept: { role: 'button', name: 'Get help building my site' },
+			events: [ [ 'calypso_cancellation_upsell_step_buily_by_click' ] ],
+		},
+		{
+			upsell: 'upgrade-atomic',
+			accept: { role: 'link', name: /I want the/ },
+			events: [ [ 'calypso_cancellation_upgrade_at_step_upgrade_click' ] ],
+		},
+		{
+			upsell: 'live-chat:plans',
+			accept: { role: 'button', name: 'Connect with a Happiness Engineer' },
+			events: [
+				[ 'calypso_cancellation_upsell_step_live_chat_click', { type: 'live-chat:plans' } ],
+			],
+		},
+		{
+			upsell: 'downgrade-monthly',
+			accept: { role: 'link', name: 'Switch to monthly payments' },
+			events: [],
+		},
+	] as const )( 'records the $upsell offer click', async ( { upsell, accept, events } ) => {
+		const user = userEvent.setup();
+		const recordEvent = vi.fn();
+		render(
+			<CancelPurchaseForm
+				{ ...defaultProps }
+				surveyStep={ UPSELL_STEP }
+				allSteps={ [ UPSELL_STEP ] }
+				purchase={ makePurchase() }
+				questionOneText="tooExpensive"
+				upsell={ upsell }
+				recordEvent={ recordEvent }
+			/>
+		);
+		recordEvent.mockClear();
+
+		await user.click( screen.getByRole( accept.role, { name: accept.name } ) );
+
+		expect( recordEvent.mock.calls ).toEqual( [
+			[
+				'calypso_cancellation_solution_card_click',
+				{ solution_id: upsell, cancellation_reason: 'tooExpensive' },
+			],
+			...events,
+		] );
+	} );
+
+	test( 'records the single offer view and decline as solution card events', async () => {
+		const user = userEvent.setup();
+		const recordEvent = vi.fn();
+		const onSubmit = vi.fn();
+		render(
+			<CancelPurchaseForm
+				{ ...defaultProps }
+				intent="cancel"
+				surveyStep={ UPSELL_STEP }
+				allSteps={ [ UPSELL_STEP ] }
+				purchase={ makePurchase( { bill_period_days: 365 } ) }
+				questionOneText="tooExpensive"
+				upsell="downgrade-monthly"
+				recordEvent={ recordEvent }
+				onSubmit={ onSubmit }
+			/>
+		);
+
+		expect( recordEvent ).toHaveBeenCalledWith( 'calypso_cancellation_solution_cards_view', {
+			solution_ids: 'downgrade-monthly',
+			cancellation_reason: 'tooExpensive',
+		} );
+
+		await user.click( screen.getByRole( 'button', { name: 'No, thanks' } ) );
+
+		expect( recordEvent ).toHaveBeenCalledWith( 'calypso_cancellation_solution_cards_decline', {
+			solution_ids: 'downgrade-monthly',
+			cancellation_reason: 'tooExpensive',
+		} );
+		expect( recordEvent ).toHaveBeenCalledTimes( 2 );
+		expect( onSubmit ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	test( 'records the loading time guide view, click and decline as solution card events', async () => {
+		const user = userEvent.setup();
+		const recordEvent = vi.fn();
+		const onSubmit = vi.fn();
+		render(
+			<CancelPurchaseForm
+				{ ...defaultProps }
+				intent="cancel"
+				surveyStep={ UPSELL_STEP }
+				allSteps={ [ UPSELL_STEP ] }
+				purchase={ makePurchase() }
+				questionOneText="tooSlow"
+				upsell="education:loading-time"
+				recordEvent={ recordEvent }
+				onSubmit={ onSubmit }
+			/>
+		);
+
+		expect( recordEvent ).toHaveBeenCalledWith( 'calypso_cancellation_solution_cards_view', {
+			solution_ids: 'education:loading-time',
+			cancellation_reason: 'tooSlow',
+		} );
+
+		await user.click( screen.getByRole( 'link', { name: 'here' } ) );
+
+		expect( recordEvent ).toHaveBeenCalledWith( 'calypso_cancellation_solution_card_click', {
+			solution_id: 'education:loading-time',
+			cancellation_reason: 'tooSlow',
+		} );
+
+		await user.click( screen.getByRole( 'button', { name: 'Cancel my current plan' } ) );
+
+		expect( recordEvent ).toHaveBeenCalledWith( 'calypso_cancellation_solution_cards_decline', {
+			solution_ids: 'education:loading-time',
+			cancellation_reason: 'tooSlow',
+		} );
+		expect( recordEvent ).toHaveBeenCalledTimes( 3 );
+		expect( onSubmit ).toHaveBeenCalledTimes( 1 );
 	} );
 } );

@@ -9,20 +9,12 @@ import { useLocale } from '@automattic/i18n-utils';
 import { formatCurrency } from '@automattic/number-formatters';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import {
-	__experimentalVStack as VStack,
-	Button,
-	Notice,
-	ToggleControl,
-} from '@wordpress/components';
+import { Button, Notice, ToggleControl } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { __, _x, sprintf } from '@wordpress/i18n';
 import { calendar, currencyDollar, rotateRight, siteLogo } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
-import {
-	monetizeSubscriptionRoute,
-	monetizeSubscriptionsRoute,
-} from '../../../../../../app/router/me';
 import { withSnackbar } from '../../../../../../app/snackbars/with-snackbar';
 import ActionList from '../../../../../../components/action-list';
 import { Card, CardBody } from '../../../../../../components/card';
@@ -33,6 +25,8 @@ import { PageHeader } from '../../../../../../components/page-header';
 import PageLayout from '../../../../../../components/page-layout';
 import { formatDate } from '../../../../../../utils/datetime';
 import { wpcomLink } from '../../../../../../utils/link';
+import { billingMonetizeSubscriptionsRoute } from '../route';
+import { billingMonetizeSubscriptionRoute } from './route';
 
 import './style.scss';
 
@@ -166,7 +160,7 @@ function CancelOrRemoveButton( {
 
 		stopSubscription( null, {
 			onSuccess: () => {
-				navigate( { to: monetizeSubscriptionsRoute.fullPath } );
+				navigate( { to: billingMonetizeSubscriptionsRoute.fullPath } );
 			},
 		} );
 	};
@@ -184,8 +178,8 @@ function CancelOrRemoveButton( {
 	);
 }
 
-export default function MonetizeSubscriptionDetails() {
-	const params = monetizeSubscriptionRoute.useParams();
+export default function BillingMonetizeSubscriptionScreen() {
+	const params = billingMonetizeSubscriptionRoute.useParams();
 	const subscriptionId: string = params.subscriptionId ?? '';
 	const { data: subscription } = useQuery( monetizeSubscriptionQuery( subscriptionId ) );
 
@@ -265,7 +259,7 @@ export default function MonetizeSubscriptionDetails() {
 			) }
 			{ isUpdating && <Notice status="info">{ __( 'Updating subscription auto-renew' ) }</Notice> }
 			{ subscription && (
-				<VStack spacing={ 6 }>
+				<Stack direction="column" gap="xl">
 					<Grid columns={ 2 } rows={ 2 } gap="xl">
 						<OverviewCard
 							icon={ siteLogo }
@@ -346,7 +340,7 @@ export default function MonetizeSubscriptionDetails() {
 							renewalDate={ formattedRenewal }
 						/>
 					</ActionList>
-				</VStack>
+				</Stack>
 			) }
 		</PageLayout>
 	);

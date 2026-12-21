@@ -73,4 +73,4 @@ These are the Reader-protocol files that consistently need attention. Reviewers 
 
 - `references/common-smells.md` — the smell catalog, with concrete examples from the slice cycle.
 - `client/reader/social/AGENTS.md` — describes the provider-adapter pattern + naming convention.
-- `client/reader/AGENTS.md` § "Optimistic-mutation hardening checklist" — engineering-side pre-flight for the patterns this skill reviews.
+- `client/reader/AGENTS.md` § "Optimistic mutations" — engineering-side pre-flight for the patterns this skill reviews.

@@ -1,3 +1,4 @@
+import { browserLocation } from '@automattic/calypso-url';
 import { useTranslate } from 'i18n-calypso';
 import Notice from 'calypso/dashboard/components/notice';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
@@ -46,9 +47,9 @@ export function useErrorNotice( { error: errorResponse, recentSocialAuthAttemptP
 											id_token: recentSocialAuthAttemptParams.id_token,
 										} );
 									}
-									window.location.href = email
-										? addQueryArgs( { email_address: email }, loginLink )
-										: loginLink;
+									browserLocation.assign(
+										email ? addQueryArgs( { email_address: email }, loginLink ) : loginLink
+									);
 								} }
 							/>
 						),

@@ -36,7 +36,7 @@ const GlobalSidebar = ( {
 	onClick = undefined,
 	className = '',
 	path = '',
-	footer,
+	footer = null,
 	...props
 } ) => {
 	const wrapperRef = useRef( null );

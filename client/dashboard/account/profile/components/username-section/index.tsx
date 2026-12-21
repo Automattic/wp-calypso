@@ -1,16 +1,10 @@
 import { updateUsernameMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import {
-	FlexBlock,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-	__experimentalInputControlPrefixWrapper as InputControlPrefixWrapper,
-	privateApis,
-} from '@wordpress/components';
+import { FlexBlock, __experimentalHStack as HStack } from '@wordpress/components';
 import { useDebounce, useViewportMatch } from '@wordpress/compose';
 import { DataForm } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
-import { __dangerousOptInToUnstableAPIsOnlyForCoreModules } from '@wordpress/private-apis';
+import { InputLayout, ValidatedInputControl, Stack } from '@wordpress/ui';
 import { useMemo, useRef, useState, useCallback } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
@@ -39,12 +33,6 @@ interface UsernameSectionProps {
 
 type UsernameFormData = { user_login?: string };
 
-const { unlock } = __dangerousOptInToUnstableAPIsOnlyForCoreModules(
-	'I acknowledge private features are not for use in themes or plugins and doing so will break in the next version of WordPress.',
-	'@wordpress/components'
-);
-const { ValidatedInputControl } = unlock( privateApis );
-
 const UsernameEdit = ( {
 	data,
 	field,
@@ -52,19 +40,16 @@ const UsernameEdit = ( {
 	validity,
 }: DataFormControlProps< UsernameFormData > ) => (
 	<ValidatedInputControl
-		__next40pxDefaultSize
 		id="username-input"
 		autoCapitalize="off"
 		autoComplete="username"
 		autoCorrect="off"
-		prefix={ <InputControlPrefixWrapper>@</InputControlPrefixWrapper> }
+		prefix={ <InputLayout.Slot>@</InputLayout.Slot> }
 		customValidity={ validity?.custom }
 		label={ field.label }
-		help={ field.description }
+		description={ typeof field.description === 'string' ? field.description : undefined }
 		value={ field.getValue( { item: data } ) ?? '' }
-		onChange={ ( value?: string ) =>
-			onChange( field.setValue( { item: data, value: value ?? '' } ) )
-		}
+		onValueChange={ ( value ) => onChange( field.setValue( { item: data, value } ) ) }
 		disabled={ field.isDisabled( { item: data, field } ) }
 	/>
 );
@@ -265,27 +250,27 @@ export default function UsernameSection( {
 	const hiddenUntilChanged = hasUsernameChange ? {} : { display: 'none' };
 
 	const updateFormRegion = (
-		<VStack
+		<Stack
+			direction="column"
 			role="region"
 			aria-label={ __( 'Username confirmation' ) }
 			aria-live="polite"
 			style={ hiddenUntilChanged }
-			spacing={ 0 }
 		>
 			{ updateForm }
-		</VStack>
+		</Stack>
 	);
 
 	return (
 		<>
 			{ isMobile ? (
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					{ usernameInput }
 					{ updateFormRegion }
 					{ inlineField }
-				</VStack>
+				</Stack>
 			) : (
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<HStack alignment="top" spacing={ 4 }>
 						<FlexBlock>{ usernameInput }</FlexBlock>
 						<FlexBlock>{ inlineField }</FlexBlock>
@@ -295,7 +280,7 @@ export default function UsernameSection( {
 						<FlexBlock>{ updateFormRegion }</FlexBlock>
 						<FlexBlock />
 					</HStack>
-				</VStack>
+				</Stack>
 			) }
 
 			{ /* Confirmation modal to update username */ }

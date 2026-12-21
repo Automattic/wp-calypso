@@ -3,12 +3,13 @@
  */
 
 import '@testing-library/jest-dom';
+import { browserLocation } from '@automattic/calypso-url';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { dispatch } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
 import nock from 'nock';
-import { onTestFinished, vi } from 'vitest';
+import { vi } from 'vitest';
 import Snackbars from '../../../../../app/snackbars';
 import { render as testUtilsRender } from '../../../../../test-utils';
 import PersonalDetailsSection from '../index';
@@ -87,22 +88,10 @@ function render( ...args: Parameters< typeof testUtilsRender > ) {
 	return testUtilsRender( ...args );
 }
 
-function mockLocationReplace() {
-	const originalLocation = window.location;
-	const replace = vi.fn();
-	Object.defineProperty( window, 'location', {
-		writable: true,
-		value: { ...originalLocation, replace },
-	} );
-	onTestFinished( () => {
-		Object.defineProperty( window, 'location', { writable: true, value: originalLocation } );
-	} );
-	return replace;
-}
-
 describe( '<PersonalDetailsSection>', () => {
 	afterEach( () => {
 		vi.useRealTimers();
+		vi.restoreAllMocks();
 		act( () => {
 			dispatch( noticesStore ).removeAllNotices( 'snackbar' );
 		} );
@@ -113,7 +102,7 @@ describe( '<PersonalDetailsSection>', () => {
 		mockIsAutomattician( false );
 
 		render( <PersonalDetailsSection /> );
-		await screen.findByRole( 'textbox', { name: 'Email address' }, { timeout: 2000 } );
+		await screen.findByRole( 'textbox', { name: 'Email address' } );
 
 		expect( screen.getByRole( 'textbox', { name: 'First name' } ) ).toHaveValue( 'John' );
 		expect( screen.getByRole( 'textbox', { name: 'Last name' } ) ).toHaveValue( 'Doe' );
@@ -142,7 +131,7 @@ describe( '<PersonalDetailsSection>', () => {
 		mockIsAutomattician( false );
 
 		render( <PersonalDetailsSection /> );
-		await screen.findByRole( 'textbox', { name: 'Email address' }, { timeout: 2000 } );
+		await screen.findByRole( 'textbox', { name: 'Email address' } );
 
 		const changes = [
 			[ 'First name', 'Jane' ],
@@ -185,7 +174,7 @@ describe( '<PersonalDetailsSection>', () => {
 		mockIsAutomattician( false );
 
 		render( <PersonalDetailsSection /> );
-		await screen.findByRole( 'textbox', { name: 'Email address' }, { timeout: 2000 } );
+		await screen.findByRole( 'textbox', { name: 'Email address' } );
 
 		expect( screen.getByText( 'Avatar' ) ).toBeVisible();
 		expect( screen.getAllByRole( 'button', { name: 'Change avatar' } )[ 0 ] ).toBeVisible();
@@ -253,12 +242,9 @@ describe( '<PersonalDetailsSection>', () => {
 			expect( confirmInput ).toHaveValue( 'newusername' );
 			expect( confirmInput ).toHaveFocus();
 
-			await waitFor(
-				() => {
-					expect( screen.getByRole( 'button', { name: 'Change username' } ) ).toBeEnabled();
-				},
-				{ timeout: 2000 }
-			);
+			await waitFor( () => {
+				expect( screen.getByRole( 'button', { name: 'Change username' } ) ).toBeEnabled();
+			} );
 		} );
 
 		test( 'confirms an available username once the field is left', async () => {
@@ -274,9 +260,7 @@ describe( '<PersonalDetailsSection>', () => {
 			await user.type( usernameInput, 'newusername' );
 			await user.tab();
 
-			expect(
-				await screen.findByText( 'Nice username!', undefined, { timeout: 2000 } )
-			).toBeVisible();
+			expect( await screen.findByText( 'Nice username!' ) ).toBeVisible();
 		} );
 
 		test( 'shows why a username is not allowed', async () => {
@@ -291,12 +275,8 @@ describe( '<PersonalDetailsSection>', () => {
 			await user.type( usernameInput, 'abc' );
 			await user.tab();
 
-			expect(
-				await screen.findByText( 'Usernames must be at least 4 characters.', undefined, {
-					timeout: 2000,
-				} )
-			).toBeVisible();
-			expect( usernameInput ).toBeInvalid();
+			expect( await screen.findByText( 'Usernames must be at least 4 characters.' ) ).toBeVisible();
+			expect( usernameInput ).toHaveProperty( 'validity.valid', false );
 		} );
 
 		test( 'flags a confirmation that does not match the new username', async () => {
@@ -316,18 +296,15 @@ describe( '<PersonalDetailsSection>', () => {
 			await user.tab();
 
 			expect( screen.getByText( 'Usernames do not match.' ) ).toBeVisible();
-			expect( confirmInput ).toBeInvalid();
+			expect( confirmInput ).toHaveProperty( 'validity.valid', false );
 
 			await user.clear( confirmInput );
 			await user.type( confirmInput, 'newusername' );
 
 			expect( screen.getByText( 'Thanks for confirming your new username!' ) ).toBeVisible();
-			await waitFor(
-				() => {
-					expect( screen.getByRole( 'button', { name: 'Change username' } ) ).toBeEnabled();
-				},
-				{ timeout: 2000 }
-			);
+			await waitFor( () => {
+				expect( screen.getByRole( 'button', { name: 'Change username' } ) ).toBeEnabled();
+			} );
 		} );
 
 		async function openConfirmationDialog( {
@@ -392,7 +369,7 @@ describe( '<PersonalDetailsSection>', () => {
 			const scope = nock( 'https://public-api.wordpress.com' )
 				.post( '/rest/v1.1/me/username', { username: 'newusername', action: 'none' } )
 				.reply( 200, { success: true } );
-			const locationReplace = mockLocationReplace();
+			vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
 
 			expect( dialog ).toHaveTextContent(
 				'Your username will change from johndoe to newusername. This can’t be undone.'
@@ -412,7 +389,7 @@ describe( '<PersonalDetailsSection>', () => {
 					{ action: 'none' }
 				);
 			} );
-			expect( locationReplace ).toHaveBeenCalledExactlyOnceWith(
+			expect( browserLocation.replace ).toHaveBeenCalledExactlyOnceWith(
 				expect.stringContaining( 'flash=username' )
 			);
 		} );
@@ -434,7 +411,7 @@ describe( '<PersonalDetailsSection>', () => {
 			const scope = nock( 'https://public-api.wordpress.com' )
 				.post( '/rest/v1.1/me/username', { username: 'newusername', action: 'new' } )
 				.reply( 200, { success: true } );
-			const locationReplace = mockLocationReplace();
+			vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
 
 			await user.click( within( dialog ).getByRole( 'button', { name: 'Change username' } ) );
 
@@ -447,7 +424,7 @@ describe( '<PersonalDetailsSection>', () => {
 					{ action: 'new' }
 				);
 			} );
-			expect( locationReplace ).toHaveBeenCalledExactlyOnceWith(
+			expect( browserLocation.replace ).toHaveBeenCalledExactlyOnceWith(
 				expect.stringContaining( 'flash=username' )
 			);
 		} );
@@ -726,9 +703,8 @@ describe( '<PersonalDetailsSection>', () => {
 			expect(
 				screen.queryByRole( 'button', { name: 'Dismiss this notice' } )
 			).not.toBeInTheDocument();
-			// Before `toBeInvalid()`, whose `invalid` event focuses the field.
 			expect( emailInput ).toHaveFocus();
-			expect( emailInput ).toBeInvalid();
+			expect( emailInput ).toHaveProperty( 'validity.valid', false );
 			expect( screen.getByRole( 'button', { name: 'Save' } ) ).toBeDisabled();
 
 			await user.clear( emailInput );

@@ -25,7 +25,6 @@ function mockUserSettings( data: Partial< UserSettings > ) {
 }
 
 afterEach( () => {
-	nock.cleanAll();
 	( isSupportSession as Mock ).mockReturnValue( false );
 	select( noticesStore )
 		.getNotices()

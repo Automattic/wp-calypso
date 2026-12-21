@@ -13,7 +13,6 @@ import { __, sprintf } from '@wordpress/i18n';
 import { Link } from '@wordpress/ui';
 import { useCallback, useEffect } from 'react';
 import { useAuth } from '../../../../../app/auth';
-import { emailsRoute, mailboxesReadyRoute } from '../../../../../app/router/emails';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import { Text } from '../../../../../components/text';
@@ -23,13 +22,15 @@ import {
 	buildTitanMailboxLink,
 } from '../../../../../utils/email-utils';
 import { wpcomLink } from '../../../../../utils/link';
+import { emailsRoute } from '../../route';
+import { emailsMailboxesReadyRoute } from './route';
 
 import './style.scss';
 
 const SUPPORT_CONTACT_URL = wpcomLink( '/support/contact' );
 
 const MailboxesReadyNotice = () => {
-	const { mailboxAccount, status } = mailboxesReadyRoute.useLoaderData();
+	const { mailboxAccount, status } = emailsMailboxesReadyRoute.useLoaderData();
 	const { user } = useAuth();
 
 	if ( status === 'google_pending_tos_acceptance' ) {
@@ -67,8 +68,8 @@ const MailboxesReadyNotice = () => {
 	return null;
 };
 
-export default function MailboxesReady() {
-	const { mailboxAccount, emails, status } = mailboxesReadyRoute.useLoaderData();
+export default function EmailsMailboxesReadyScreen() {
+	const { mailboxAccount, emails, status } = emailsMailboxesReadyRoute.useLoaderData();
 	const navigate = useNavigate();
 
 	useEffect( () => {

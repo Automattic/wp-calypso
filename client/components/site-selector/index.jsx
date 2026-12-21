@@ -27,7 +27,11 @@ import { getSelectedSite } from 'calypso/state/ui/selectors';
 import JetpackAgencyAddSite from '../jetpack/add-new-site-button';
 import SiteSelectorAddSite from './add-site';
 import SitesList from './sites-list';
-import { getUserSiteCountForPlatform, getUserVisibleSiteCountForPlatform } from './utils';
+import {
+	getUserSiteCountForPlatform,
+	getUserVisibleSiteCountForPlatform,
+	MANAGE_HIDDEN_SITES_URL,
+} from './utils';
 
 import './style.scss';
 
@@ -54,7 +58,10 @@ export class SiteSelector extends Component {
 		keepCurrentSection: PropTypes.bool,
 		onKeyDown: PropTypes.func,
 		onSiteSelect: PropTypes.func,
+		searchControl: PropTypes.node,
+		searchDescribedBy: PropTypes.string,
 		searchPlaceholder: PropTypes.string,
+		sitesPlaceholder: PropTypes.node,
 		selectedSite: PropTypes.object,
 		visibleSites: PropTypes.arrayOf( PropTypes.object ),
 		allSitesPath: PropTypes.string,
@@ -392,7 +399,7 @@ export class SiteSelector extends Component {
 
 	renderSites( sites ) {
 		if ( ! this.props.hasAllSitesList ) {
-			return <SitePlaceholder key="site-placeholder" />;
+			return this.props.sitesPlaceholder ?? <SitePlaceholder key="site-placeholder" />;
 		}
 
 		return (
@@ -438,13 +445,16 @@ export class SiteSelector extends Component {
 			>
 				<Search
 					onSearch={ this.onSearch }
+					describedBy={ this.props.searchDescribedBy }
 					placeholder={ this.props.searchPlaceholder }
 					// eslint-disable-next-line jsx-a11y/no-autofocus
 					autoFocus={ this.props.autoFocus }
 					disabled={ ! this.props.hasLoadedSites }
 					onSearchClose={ this.props.onClose }
 					onKeyDown={ this.onKeyDown }
-				/>
+				>
+					{ this.props.searchControl }
+				</Search>
 				<div className="site-selector__sites" ref={ this.setSiteSelectorRef }>
 					{ this.renderAllSites() }
 					{ this.renderSites( sites ) }
@@ -465,7 +475,7 @@ export class SiteSelector extends Component {
 											br: <br />,
 											a: (
 												<a
-													href="https://dashboard.wordpress.com/wp-admin/index.php?page=my-blogs&show=hidden"
+													href={ MANAGE_HIDDEN_SITES_URL }
 													target="_blank"
 													rel="noopener noreferrer"
 												/>

@@ -6,7 +6,7 @@ import Breadcrumbs from '../../../../../../app/breadcrumbs';
 import { PageHeader } from '../../../../../../components/page-header';
 import PageLayout from '../../../../../../components/page-layout';
 
-export default function SecurityTwoStepAuthBackupCodes() {
+export default function SecurityTwoStepAuthBackupCodesScreen() {
 	const { data: userSettings } = useSuspenseQuery( userSettingsQuery() );
 	const username = userSettings.user_login;
 

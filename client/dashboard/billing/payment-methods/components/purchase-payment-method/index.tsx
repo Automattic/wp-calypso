@@ -1,7 +1,8 @@
 import { useNavigate } from '@tanstack/react-router';
-import { Button, __experimentalHStack as HStack } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { __, sprintf, _x } from '@wordpress/i18n';
-import { changePaymentMethodRoute } from '../../../../app/router/me';
+import { Stack } from '@wordpress/ui';
+import { billingPurchasePaymentMethodChangeRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/payment-method/change/route';
 import RouterLink from '../../../../components/router-link';
 import {
 	isExpiredWithNoAutoRenewAttemptsLeft,
@@ -15,6 +16,7 @@ import {
 } from '../../../../utils/purchase';
 import { PaymentMethodImage } from '../payment-method-image';
 import type { Purchase } from '@automattic/api-core';
+import type { ReactNode } from 'react';
 
 import './style.scss';
 
@@ -22,10 +24,24 @@ export function PurchasePaymentMethod( {
 	purchase,
 	isSiteMissing,
 	showUpdateButton,
+	compact = false,
+	notice,
 }: {
 	purchase: Purchase;
 	isSiteMissing?: boolean;
 	showUpdateButton?: boolean;
+
+	/**
+	 * Show only a card's last four digits, for a narrow column like the
+	 * purchases list's.
+	 */
+	compact?: boolean;
+
+	/**
+	 * Shown beside the payment method, and only where there is one to show:
+	 * on its own it would be a note about nothing.
+	 */
+	notice?: ReactNode;
 } ) {
 	const navigate = useNavigate();
 	if ( isGiftedPlanPurchase( purchase ) ) {
@@ -61,11 +77,15 @@ export function PurchasePaymentMethod( {
 
 	if ( ! purchase.is_rechargeable ) {
 		return (
-			<div>
-				<RouterLink to={ changePaymentMethodRoute.fullPath } params={ { purchaseId: purchase.ID } }>
+			<Stack gap="sm" align="center" justify="flex-start">
+				<RouterLink
+					to={ billingPurchasePaymentMethodChangeRoute.fullPath }
+					params={ { purchaseId: purchase.ID } }
+				>
 					{ __( 'Add payment method' ) }
 				</RouterLink>
-			</div>
+				{ mightStillAutoRenew( purchase ) && notice }
+			</Stack>
 		);
 	}
 
@@ -78,18 +98,30 @@ export function PurchasePaymentMethod( {
 			? purchase.payment_card_display_brand
 			: purchase.payment_card_type || purchase.payment_card_processor || '';
 
-		const maskedCardNumber = sprintf(
-			/** Translators: %s is last four digits of card number */
-			_x( '**** **** **** %s', 'Long-form masked credit card number.' ),
-			purchase.payment_details ?? ''
-		);
+		const maskedCardNumber = compact
+			? sprintf(
+					/** Translators: %s is last four digits of card number */
+					_x( '**** %s', 'Masked credit card number' ),
+					purchase.payment_details ?? ''
+				)
+			: sprintf(
+					/** Translators: %s is last four digits of card number */
+					_x( '**** **** **** %s', 'Long-form masked credit card number.' ),
+					purchase.payment_details ?? ''
+				);
 
 		return (
-			<HStack className="purchase-payment-method__wrapper">
-				<HStack justify="flex-start">
+			<Stack
+				gap="sm"
+				align="center"
+				justify="space-between"
+				className="purchase-payment-method__wrapper"
+			>
+				<Stack gap="sm" align="center" justify="flex-start">
 					<PaymentMethodImage paymentMethodType={ paymentMethodType } />
 					<span>{ maskedCardNumber }</span>
-				</HStack>
+					{ notice }
+				</Stack>
 				{ showUpdateButton && (
 					<Button
 						className="purchase-payment-method__update"
@@ -98,7 +130,7 @@ export function PurchasePaymentMethod( {
 						size="compact"
 						onClick={ () => {
 							navigate( {
-								to: changePaymentMethodRoute.fullPath,
+								to: billingPurchasePaymentMethodChangeRoute.fullPath,
 								params: { purchaseId: purchase.ID },
 							} );
 						} }
@@ -106,17 +138,23 @@ export function PurchasePaymentMethod( {
 						{ _x( 'Update', 'Change the payment method used for this purchase' ) }
 					</Button>
 				) }
-			</HStack>
+			</Stack>
 		);
 	}
 
 	if ( purchase.payment_type === 'paypal' ) {
 		return (
-			<HStack className="purchase-payment-method__wrapper">
-				<HStack justify="flex-start">
+			<Stack
+				gap="sm"
+				align="center"
+				justify="space-between"
+				className="purchase-payment-method__wrapper"
+			>
+				<Stack gap="sm" align="center" justify="flex-start">
 					<PaymentMethodImage paymentMethodType={ purchase.payment_type } />
 					<span>PayPal { purchase.payment_name }</span>
-				</HStack>
+					{ notice }
+				</Stack>
 				{ showUpdateButton && (
 					<Button
 						className="purchase-payment-method__update"
@@ -125,7 +163,7 @@ export function PurchasePaymentMethod( {
 						size="compact"
 						onClick={ () => {
 							navigate( {
-								to: changePaymentMethodRoute.fullPath,
+								to: billingPurchasePaymentMethodChangeRoute.fullPath,
 								params: { purchaseId: purchase.ID },
 							} );
 						} }
@@ -133,12 +171,17 @@ export function PurchasePaymentMethod( {
 						{ _x( 'Update', 'Change the payment method used for this purchase' ) }
 					</Button>
 				) }
-			</HStack>
+			</Stack>
 		);
 	}
 
 	if ( purchase.payment_type === 'upi' ) {
-		return <PaymentMethodImage paymentMethodType={ purchase.payment_type } />;
+		return (
+			<Stack gap="sm" align="center" justify="flex-start">
+				<PaymentMethodImage paymentMethodType={ purchase.payment_type } />
+				{ notice }
+			</Stack>
+		);
 	}
 
 	return null;

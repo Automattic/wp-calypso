@@ -91,8 +91,8 @@ export const siteCheckPath = buildPathHelper<
 			siteSlug?: string;
 			/** Why a static source's import couldn't start; blank once the source or destination changes. */
 			importIssue?: StaticImportIssue | '';
-			/** The customer chose a preview, so confirming builds one; blank once the source or destination changes. */
-			preview?: '';
+			/** Confirming builds a preview rather than opening plans. Set for a self-hosted WordPress source; blank once the destination changes. */
+			preview?: '' | '1';
 		};
 	},
 	typeof STEPS.SITE_MIGRATION_CHECK.slug
@@ -112,6 +112,22 @@ export const preparePath = buildPathHelper<
 	},
 	typeof STEPS.SITE_MIGRATION_PREPARE.slug
 >( STEPS.SITE_MIGRATION_PREPARE.slug );
+
+export const staticMigrationProgressPath = buildPathHelper<
+	{
+		queryParams: {
+			from: string;
+			siteId: number;
+			siteSlug: string;
+			importSessionId: string;
+			/** The site is a preview built for this move rather than one the customer bought. */
+			isPreview: 'true' | '';
+			/** Launch the site once the move lands on it: set when this move's checkout created the site. */
+			launch: 'true' | '';
+		};
+	},
+	typeof STEPS.STATIC_MIGRATION_PROGRESS.slug
+>( STEPS.STATIC_MIGRATION_PROGRESS.slug );
 
 export const processingPath = buildPathHelper<
 	{

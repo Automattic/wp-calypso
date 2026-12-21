@@ -1,6 +1,7 @@
-import { __experimentalHStack as HStack, Button, Icon } from '@wordpress/components';
+import { Button, Icon } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { chevronUpDown, globe } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { SidebarMenuSwitcherItem } from '../../../components/sidebar-menu';
 import { Text } from '../../../components/text';
 import DomainSwitcher from '../domain-switcher';
@@ -32,12 +33,12 @@ export default function DomainSwitcherItem( { domain }: { domain: Domain } ) {
 				/>
 			}
 		>
-			<HStack justify="flex-start" alignment="center">
+			<Stack gap="sm" align="center" justify="flex-start">
 				<Icon className="domain-icon" icon={ globe } size={ 24 } />
 				<Text weight={ 500 } truncate numberOfLines={ 1 }>
 					{ domain.domain }
 				</Text>
-			</HStack>
+			</Stack>
 		</SidebarMenuSwitcherItem>
 	);
 }

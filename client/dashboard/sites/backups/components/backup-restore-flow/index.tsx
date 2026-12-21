@@ -1,14 +1,13 @@
-import { siteSettingsQuery } from '@automattic/api-queries';
-import { useSuspenseQuery } from '@tanstack/react-query';
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { useFileBrowserContext } from '../../../../../my-sites/backup/backup-contents-page/file-browser/file-browser-context';
 import { useAnalytics } from '../../../../app/analytics';
 import { Card, CardBody } from '../../../../components/card';
 import { useFormattedTime } from '../../../../components/formatted-time';
+import { useSiteTimezoneWithJetpackFallback } from '../../../hooks/use-site-timezone';
 import SiteBackupRestoreError from './error';
 import SiteBackupRestoreForm from './form';
 import SiteBackupGranularRestoreForm from './granular-form';
@@ -28,9 +27,7 @@ export function BackupRestoreFlow( {
 	rewindId: string;
 	restoreLinkTo?: string;
 } ) {
-	const { data: siteSettings } = useSuspenseQuery( siteSettingsQuery( site.ID ) );
-	const gmtOffset = siteSettings.gmt_offset;
-	const timezoneString = siteSettings.timezone_string;
+	const { gmtOffset, timezoneString } = useSiteTimezoneWithJetpackFallback( site );
 
 	const [ currentStep, setCurrentStep ] = useState< RestoreStep >( 'form' );
 	const [ restoreId, setRestoreId ] = useState< number | null >( null );
@@ -122,7 +119,9 @@ export function BackupRestoreFlow( {
 	return (
 		<Card>
 			<CardBody>
-				<VStack spacing={ 4 }>{ renderStep() }</VStack>
+				<Stack direction="column" gap="lg">
+					{ renderStep() }
+				</Stack>
 			</CardBody>
 		</Card>
 	);

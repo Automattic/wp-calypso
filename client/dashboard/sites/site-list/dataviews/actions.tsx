@@ -4,9 +4,8 @@ import { __ } from '@wordpress/i18n';
 import { backup, wordpress } from '@wordpress/icons';
 import { lazy, Suspense } from 'react';
 import { useAnalytics } from '../../../app/analytics';
-import { siteDomainsRoute } from '../../../app/router/sites';
+import { siteDomainsRoute } from '../../../app-dotcom/routes/sites/site/domains/route';
 import ComponentViewTracker from '../../../components/component-view-tracker';
-import { isDashboardBackport } from '../../../utils/is-dashboard-backport';
 import { canManageSite } from '../../../utils/site-permissions';
 import { getSiteBlockingStatus } from '../../../utils/site-status';
 import { isSelfHostedJetpackConnected } from '../../../utils/site-types';
@@ -69,18 +68,13 @@ export function useActions(): Action< Site >[] {
 		},
 		{
 			id: 'domains',
-			label: isDashboardBackport() ? __( 'Domains ↗' ) : __( 'Domains' ),
+			label: __( 'Domains' ),
 			callback: ( sites: Site[] ) => {
 				const site = sites[ 0 ];
 				recordTracksEvent( 'calypso_dashboard_sites_action_click', {
 					action: 'domains',
 					site_id: site.ID,
 				} );
-				if ( isDashboardBackport() ) {
-					window.open( `/domains/manage/${ site.slug }`, '_blank' );
-					return;
-				}
-
 				router.navigate( { to: siteDomainsRoute.fullPath, params: { siteSlug: site.slug } } );
 			},
 			isEligible: ( item: Site ) =>

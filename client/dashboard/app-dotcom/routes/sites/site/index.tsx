@@ -8,6 +8,7 @@ import {
 import { useViewportMatch } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
 import { wordpress } from '@wordpress/icons';
+import { addQueryArgs } from '@wordpress/url';
 import clsx from 'clsx';
 import { useRef } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
@@ -17,15 +18,19 @@ import Divider from '../../../../components/divider';
 import FlashMessage from '../../../../components/flash-message';
 import Grid, { type GapSize } from '../../../../components/grid';
 import { GuidedTourContextProvider, GuidedTourStep } from '../../../../components/guided-tour';
+import OverviewCard from '../../../../components/overview-card';
 import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
+import UpsellCTAButton from '../../../../components/upsell-cta-button';
 import DomainsCard from '../../../../domains/domain-list/components/domains-card';
+import { useSiteIsPreview } from '../../../../hooks/use-site-is-preview';
 import LatestActivityCard from '../../../../sites/activity/components/latest-activity-card';
 import BackupCard from '../../../../sites/backups/components/backup-card';
 import AgencySiteShareCard from '../../../../sites/components/agency-site-share-card';
 import { EmailBlockNotice, getEmailBlock } from '../../../../sites/components/email-block-notice';
 import { InaccessibleJetpackNotice } from '../../../../sites/components/inaccessible-jetpack-notice';
 import { SitesNoticeArbiter } from '../../../../sites/components/notice-arbiter';
+import PreviewSiteOverview from '../../../../sites/components/preview-site-overview';
 import SiteActionMenu from '../../../../sites/components/site-action-menu';
 import SiteOverviewFields from '../../../../sites/components/site-overview-fields';
 import SubscribersCard from '../../../../sites/components/subscribers-card';
@@ -35,6 +40,8 @@ import TwoStepRequiredNotice, {
 import DIFMOfferCard from '../../../../sites/difm/components/difm-offer-card';
 import DifmOfferDeepLink from '../../../../sites/difm/components/difm-offer-card/deep-link';
 import DifmOfferThankYou from '../../../../sites/difm/components/difm-offer-card/thank-you';
+import { FreePlanTrialOfferNotice } from '../../../../sites/free-plan-trial/components/free-plan-trial-offer-notice';
+import { useShouldShowFreePlanTrialOffer } from '../../../../sites/free-plan-trial/hooks/use-should-show-free-plan-trial-offer';
 import HostingActivationDeepLink from '../../../../sites/hosting-features/components/hosting-activation-deep-link';
 import MigrateSiteCard from '../../../../sites/migration/components/migrate-site-card';
 import {
@@ -49,7 +56,6 @@ import {
 	useShouldShowSiteCopyCompletedNotice,
 } from '../../../../sites/site-copy/components/site-copy-completed-notice';
 import PlanOfferCard from '../../../../sites/site-overview-upsells/components/plan-offer-card';
-import UpgradeButton from '../../../../sites/site-overview-upsells/components/upgrade-button';
 import { useSiteOverviewUpsells } from '../../../../sites/site-overview-upsells/hooks/use-site-overview-upsells';
 import StagingSiteSyncDropdown from '../../../../sites/staging-site/components/staging-site-sync-dropdown';
 import { StagingSiteSyncNotice } from '../../../../sites/staging-site/components/staging-site-sync-notice';
@@ -64,16 +70,18 @@ import {
 } from '../../../../sites/storage/components/storage-warning-banner';
 import VisibilityCard from '../../../../sites/visibility/components/visibility-card';
 import { getSiteDisplayName } from '../../../../utils/site-name';
+import { getSitePlanDisplayName } from '../../../../utils/site-plan';
 import { isSelfHostedJetpackConnected } from '../../../../utils/site-types';
+import { getSitePlanUpgradeUrl } from '../../../../utils/site-url';
 import type { MigrationCompletedSearch } from '../../../../sites/migration/components/migration-completed-notice';
-import type { SiteOverviewUpsellsVariation } from '../../../../sites/site-overview-upsells/utils/experiments';
+import type { SiteOverviewUpsell } from '../../../../sites/site-overview-upsells/hooks/use-site-overview-upsells';
 import type { StaticSiteImportSearch } from '../../../../sites/static-site-import/types';
 import type { Site } from '@automattic/api-core';
 import './style.scss';
 
 export type SiteOverviewSearch = StaticSiteImportSearch & MigrationCompletedSearch;
 
-type WPBreakpoint = Parameters< typeof useViewportMatch >[ 0 ];
+const HEADER_UPGRADE_UPSELL_ID = 'site-overview-header-upgrade';
 
 const SPACING = {
 	DEFAULT: 6,
@@ -112,19 +120,33 @@ function getGridLayout( {
 function SiteOverviewPrimaryCards( {
 	site,
 	gap,
-	planOfferVariation,
+	planOffer,
 }: {
 	site: Site;
 	gap: GapSize;
-	planOfferVariation: SiteOverviewUpsellsVariation< 'planOffer' >;
+	planOffer: SiteOverviewUpsell< 'planOffer' >;
 } ) {
+	const renderPlanCard = () => {
+		// Hold back only this card, so the rest of the page doesn't wait for the experiment.
+		if ( planOffer.isLoading ) {
+			return (
+				<OverviewCard
+					title={ __( 'Plan' ) }
+					icon={ wordpress }
+					heading={ getSitePlanDisplayName( site ) }
+					isLoading
+				/>
+			);
+		}
+		if ( planOffer.variation === 'plan_offer' ) {
+			return <PlanOfferCard site={ site } variation={ planOffer.variation } />;
+		}
+		return <PlanCard site={ site } />;
+	};
+
 	return (
 		<>
-			{ planOfferVariation === 'plan_offer' ? (
-				<PlanOfferCard site={ site } variation={ planOfferVariation } />
-			) : (
-				<PlanCard site={ site } />
-			) }
+			{ renderPlanCard() }
 			<Grid columns={ 1 } rows={ 2 } gap={ gap }>
 				<VisibilityCard site={ site } />
 				<BackupCard site={ site } />
@@ -191,19 +213,17 @@ function SiteOverviewSecondaryCards( {
 	);
 }
 
-function SiteOverview( {
+export default function SiteOverviewScreen( {
 	siteSlug,
 	search = {},
-	breakpoints,
 }: {
 	siteSlug: string;
 	search?: SiteOverviewSearch;
-	breakpoints?: { large: WPBreakpoint; small: WPBreakpoint };
 } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { supports } = useAppContext();
-	const isLargeViewport = useViewportMatch( breakpoints?.large ?? 'wide' );
-	const isSmallViewport = useViewportMatch( breakpoints?.small ?? 'medium', '<' );
+	const isLargeViewport = useViewportMatch( 'wide' );
+	const isSmallViewport = useViewportMatch( 'medium', '<' );
 	const isSingleColumnGrid = useViewportMatch( 'large', '<' );
 	const spacing = isSmallViewport ? SPACING.SMALL : SPACING.DEFAULT;
 	const gap = isSmallViewport ? 'lg' : 'xl';
@@ -225,27 +245,44 @@ function SiteOverview( {
 		launch: search.launch,
 	} );
 	const isOpeningPreview = useOpenPreviewWhenReady( siteImport );
+	const preview = useSiteIsPreview( site );
 	const showImportProgress = siteImport?.status === 'moving' || isOpeningPreview;
-	const migrationCompletedNotice = isMigrationCompletedNoticeVisible && (
+	const migrationCompletedNotice = isMigrationCompletedNoticeVisible && ! showImportProgress && (
 		<MigrationCompletedNotice key={ site.ID } site={ site } />
 	);
+	// Arriving from a finished migration's own page, show its notice even when the arbiter picks another.
+	const isArrivingFromMigration =
+		search.migration === 'completed' || siteImport?.status === 'finished';
 	const isSiteCopyCompletedNoticeVisible = useShouldShowSiteCopyCompletedNotice( site );
+	const showFreePlanTrialOffer = useShouldShowFreePlanTrialOffer( site );
 	const { planOffer, upgradeButton } = useSiteOverviewUpsells( site );
-	const isUpgradeButtonVariation = upgradeButton.variation === 'upgrade_button';
 
 	const renderActions = () => {
-		// Wait for the assignment, so WP Admin doesn't flash as the main button before Upgrade.
-		if ( ! site.options?.admin_url || upgradeButton.isLoading ) {
+		if ( ! site.options?.admin_url ) {
 			return null;
 		}
 
 		return (
 			<>
 				<StagingSiteSyncDropdown siteSlug={ siteSlug } />
+				{ upgradeButton.variation === 'upgrade_button' && (
+					<UpsellCTAButton
+						__next40pxDefaultSize
+						size="default"
+						variant="secondary"
+						href={ addQueryArgs( getSitePlanUpgradeUrl( site ), {
+							ref: HEADER_UPGRADE_UPSELL_ID,
+						} ) }
+						upsellId={ HEADER_UPGRADE_UPSELL_ID }
+						upsellFeatureId="plan"
+						tracksProperties={ { variation: upgradeButton.variation } }
+						text={ __( 'Upgrade' ) }
+					/>
+				) }
 				<Button
 					ref={ wpAdminButtonRef }
 					__next40pxDefaultSize
-					variant={ isUpgradeButtonVariation ? 'secondary' : 'primary' }
+					variant="primary"
 					href={ site.options.admin_url }
 					icon={ wordpress }
 					onClick={ () =>
@@ -256,9 +293,6 @@ function SiteOverview( {
 				>
 					{ __( 'WP Admin' ) }
 				</Button>
-				{ isUpgradeButtonVariation && (
-					<UpgradeButton site={ site } variation={ upgradeButton.variation } />
-				) }
 				<PageHeader.ActionMenu>
 					<SiteActionMenu site={ site } />
 				</PageHeader.ActionMenu>
@@ -283,12 +317,9 @@ function SiteOverview( {
 					{ stagingSiteSyncForNotice && (
 						<StagingSiteSyncNotice site={ site } syncState={ stagingSiteSyncForNotice } />
 					) }
-					{ siteImport && ! showImportProgress && ! showImportFailed && (
-						<StaticSiteImportNotice site={ site } siteImport={ siteImport } />
-					) }
+					{ siteImport && <StaticSiteImportNotice siteImport={ siteImport } /> }
 					{ showImportFailed && <StaticSiteImportFailed site={ site } /> }
-					{ /* With the query string, show the notice even when the arbiter picks another. */ }
-					{ search.migration === 'completed' && migrationCompletedNotice }
+					{ isArrivingFromMigration && migrationCompletedNotice }
 					<SitesNoticeArbiter>
 						{ site.__inaccessible_jetpack_error && (
 							<InaccessibleJetpackNotice
@@ -299,9 +330,12 @@ function SiteOverview( {
 						{ showTwoStepRequiredNotice && <TwoStepRequiredNotice site={ site } /> }
 						{ !! getEmailBlock( site ) && <EmailBlockNotice site={ site } /> }
 						{ isStorageWarningVisible && <StorageWarningBanner site={ site } /> }
-						{ search.migration !== 'completed' && migrationCompletedNotice }
+						{ ! isArrivingFromMigration && migrationCompletedNotice }
 						{ isSiteCopyCompletedNoticeVisible && (
 							<SiteCopyCompletedNotice key={ site.ID } site={ site } />
+						) }
+						{ showFreePlanTrialOffer && (
+							<FreePlanTrialOfferNotice site={ site } surface="overview" />
 						) }
 					</SitesNoticeArbiter>
 				</>
@@ -313,24 +347,29 @@ function SiteOverview( {
 					isPreview={ Boolean( site.plan?.is_free ) }
 				/>
 			) }
-			{ /* The route loader settles the assignment first, so this waits only when it was skipped. */ }
-			{ ! showImportProgress && ! showImportFailed && ! planOffer.isLoading && (
-				<VStack alignment="stretch" spacing={ isSmallViewport ? 5 : 10 }>
-					<Grid { ...gridLayout } gap={ gap }>
-						<SiteOverviewPrimaryCards
-							site={ site }
-							gap={ gap }
-							planOfferVariation={ planOffer.variation }
-						/>
-					</Grid>
-					<SiteOverviewSecondaryCards
-						site={ site }
-						spacing={ spacing }
-						isLargeViewport={ isLargeViewport }
-						isSmallViewport={ isSmallViewport }
-					/>
-				</VStack>
+			{ ! showImportProgress && ! showImportFailed && preview.expiresAt && (
+				<PreviewSiteOverview
+					site={ site }
+					expiresAt={ preview.expiresAt }
+					shareUrl={ preview.shareUrl }
+				/>
 			) }
+			{ ! showImportProgress &&
+				! showImportFailed &&
+				! preview.isLoading &&
+				! preview.isPreview && (
+					<VStack alignment="stretch" spacing={ isSmallViewport ? 5 : 10 }>
+						<Grid { ...gridLayout } gap={ gap }>
+							<SiteOverviewPrimaryCards site={ site } gap={ gap } planOffer={ planOffer } />
+						</Grid>
+						<SiteOverviewSecondaryCards
+							site={ site }
+							spacing={ spacing }
+							isLargeViewport={ isLargeViewport }
+							isSmallViewport={ isSmallViewport }
+						/>
+					</VStack>
+				) }
 			<GuidedTourContextProvider
 				tourId="hosting-dashboard-tours-site-overview"
 				guidedTours={ [
@@ -360,5 +399,3 @@ function SiteOverview( {
 		</PageLayout>
 	);
 }
-
-export default SiteOverview;

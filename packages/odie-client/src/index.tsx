@@ -21,7 +21,8 @@ import './style.scss';
 export const OdieAssistant: React.FC = () => {
 	const { trackEvent, currentUser, chat, aiDisclosureLine } = useOdieAssistantContext();
 	const aiDisclosureId = useId();
-	// What the routing step shows in the message box while it waits on the user.
+	// What the routing step shows in the message box while it waits on the user. A message sent
+	// meanwhile keeps the request for a human.
 	const [ inputHint, setInputHint ] = useState< string | null >( null );
 	useRefreshChatOnFocus();
 	useTrackChatPanelClosed();

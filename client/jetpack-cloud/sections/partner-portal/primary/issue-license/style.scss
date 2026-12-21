@@ -36,6 +36,10 @@
 .issue-license-v2__controls {
 	@include licensing-portal-bottom-action-bar;
 	padding: 14px;
+
+	@include breakpoint-deprecated( ">660px" ) {
+		padding: 0;
+	}
 }
 
 .issue-license-v2.without-bundle {

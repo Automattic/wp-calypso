@@ -8,15 +8,17 @@ import {
 	createRouter,
 	type RouterHistory,
 } from '@tanstack/react-router';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi, type Mock } from 'vitest';
 import { AnalyticsProvider } from '../../../../app/analytics';
 import { AuthContext } from '../../../../app/auth';
 import { APP_CONTEXT_DEFAULT_CONFIG, AppProvider } from '../../../../app/context';
-import { createNotificationsRoutes } from '../../../../app/router/notifications';
 import { rootRoute } from '../../../../app/router/root';
+import { createNotificationsRoutes } from '../../tree';
+// The route loads the page lazily. Load it first, so no test spends its wait on the import.
+import '..';
 import type { User } from '@automattic/api-core';
 import type { ReactNode } from 'react';
 
@@ -30,24 +32,8 @@ type InboxProps = {
 	renderLayout: ( panes: { list: ReactNode; detail: ReactNode } ) => ReactNode;
 };
 
-const feedbackNotice = vi.hoisted( () => ( { isEnabled: true } ) );
 // A first load the mock inbox reports as soon as it renders, before the page consumes its params.
 const firstLoad = vi.hoisted( () => ( { result: undefined as 'loaded' | 'failed' | undefined } ) );
-
-vi.mock( '@automattic/calypso-config', async ( importOriginal ) => {
-	const actual = await importOriginal< typeof import( '@automattic/calypso-config' ) >();
-	const isEnabled = ( flag: string ) =>
-		flag === 'dashboard/notifications-feedback-notice'
-			? feedbackNotice.isEnabled
-			: actual.isEnabled( flag );
-	return {
-		...actual,
-		default: Object.assign( ( key: string ) => actual.default( key ), actual.default, {
-			isEnabled,
-		} ),
-		isEnabled,
-	};
-} );
 
 // The inbox starts a notifications client that polls the API and opens a websocket.
 // Like the real one, it leaves closing the open note on a tab change to the page.
@@ -116,7 +102,7 @@ function setNarrowScreen( isNarrow: boolean ) {
 
 const recordTracksEvent = vi.fn();
 
-async function renderRouter( history: RouterHistory ) {
+function renderRouter( history: RouterHistory ) {
 	nock( 'https://public-api.wordpress.com' )
 		.persist()
 		.get( '/rest/v1.2/me/sites' )
@@ -128,9 +114,6 @@ async function renderRouter( history: RouterHistory ) {
 		history,
 		context: { config: APP_CONTEXT_DEFAULT_CONFIG },
 	} );
-
-	// The route loads the page lazily. Load it first, so no test spends its wait on the import.
-	await router.load();
 
 	render(
 		<QueryClientProvider client={ new QueryClient() }>
@@ -163,24 +146,23 @@ function renderHandedOffNote( noteId: string ) {
 	return renderRouter( history );
 }
 
-describe( '<Notifications>', () => {
+describe( '<NotificationsScreen>', () => {
 	beforeAll( trackMediaQueryLists );
 
 	afterEach( () => {
 		recordTracksEvent.mockClear();
 		firstLoad.result = undefined;
 		setNarrowScreen( false );
-		feedbackNotice.isEnabled = true;
 	} );
 
 	test( 'shows every notification by default', async () => {
-		await renderNotifications( '/notifications' );
+		renderNotifications( '/notifications' );
 
 		expect( await screen.findByRole( 'button', { name: 'Open a note from all' } ) ).toBeVisible();
 	} );
 
 	test( 'leaves the heading to the list, with no page header of its own', async () => {
-		await renderNotifications( '/notifications' );
+		renderNotifications( '/notifications' );
 
 		await screen.findByRole( 'button', { name: 'Open a note from all' } );
 		expect( screen.queryByRole( 'heading', { name: 'Notifications' } ) ).not.toBeInTheDocument();
@@ -188,7 +170,7 @@ describe( '<Notifications>', () => {
 
 	test( 'opens the notification settings from the list', async () => {
 		const user = userEvent.setup();
-		const router = await renderNotifications( '/notifications?filter=comments' );
+		const router = renderNotifications( '/notifications?filter=comments' );
 
 		await user.click( await screen.findByRole( 'button', { name: 'Settings' } ) );
 
@@ -197,7 +179,7 @@ describe( '<Notifications>', () => {
 
 	test( 'keeps the chosen tab in the address', async () => {
 		const user = userEvent.setup();
-		const router = await renderNotifications( '/notifications' );
+		const router = renderNotifications( '/notifications' );
 
 		await user.click( await screen.findByRole( 'button', { name: 'Show comments' } ) );
 
@@ -209,7 +191,7 @@ describe( '<Notifications>', () => {
 
 	test( 'drops the tab from the address when going back to every notification', async () => {
 		const user = userEvent.setup();
-		const router = await renderNotifications( '/notifications?filter=unread' );
+		const router = renderNotifications( '/notifications?filter=unread' );
 
 		await user.click( await screen.findByRole( 'button', { name: 'Show all' } ) );
 
@@ -218,7 +200,7 @@ describe( '<Notifications>', () => {
 	} );
 
 	test( 'opens on the tab an address asks for', async () => {
-		await renderNotifications( '/notifications?filter=comments' );
+		renderNotifications( '/notifications?filter=comments' );
 
 		expect(
 			await screen.findByRole( 'button', { name: 'Open a note from comments' } )
@@ -227,7 +209,7 @@ describe( '<Notifications>', () => {
 
 	test( 'closes the open note and keeps the new tab when the tab changes', async () => {
 		const user = userEvent.setup();
-		const router = await renderNotifications( '/notifications' );
+		const router = renderNotifications( '/notifications' );
 
 		await user.click( await screen.findByRole( 'button', { name: 'Open a note from all' } ) );
 		await screen.findByRole( 'button', { name: 'Close note 42' } );
@@ -241,14 +223,14 @@ describe( '<Notifications>', () => {
 
 	test( 'goes back past the tabs looked at, to the page before', async () => {
 		const user = userEvent.setup();
-		const router = await renderNotifications( '/notifications?filter=likes', '/notifications' );
+		const router = renderNotifications( '/notifications?filter=likes', '/notifications' );
 
 		await user.click( await screen.findByRole( 'button', { name: 'Show comments' } ) );
 		await screen.findByRole( 'button', { name: 'Open a note from comments' } );
 		await user.click( screen.getByRole( 'button', { name: 'Show unread' } ) );
 		await screen.findByRole( 'button', { name: 'Open a note from unread' } );
 
-		router.history.back();
+		act( () => router.history.back() );
 
 		expect( await screen.findByRole( 'button', { name: 'Open a note from likes' } ) ).toBeVisible();
 		expect( router.state.location.href ).toBe( '/notifications?filter=likes' );
@@ -256,7 +238,7 @@ describe( '<Notifications>', () => {
 
 	test( 'opens a note without changing the address', async () => {
 		const user = userEvent.setup();
-		const router = await renderNotifications( '/notifications?filter=unread' );
+		const router = renderNotifications( '/notifications?filter=unread' );
 
 		await user.click( await screen.findByRole( 'button', { name: 'Open a note from unread' } ) );
 
@@ -265,7 +247,7 @@ describe( '<Notifications>', () => {
 	} );
 
 	test( 'shows the note the panel hands over, and forgets it for a reload', async () => {
-		const router = await renderHandedOffNote( '42' );
+		const router = renderHandedOffNote( '42' );
 
 		expect( await screen.findByRole( 'button', { name: 'Close note 42' } ) ).toBeVisible();
 		await waitFor( () =>
@@ -274,7 +256,7 @@ describe( '<Notifications>', () => {
 	} );
 
 	test( 'shows the note an address names once, and takes it out of the address', async () => {
-		const router = await renderNotifications( '/notifications?filter=unread&note=42' );
+		const router = renderNotifications( '/notifications?filter=unread&note=42' );
 
 		expect( await screen.findByRole( 'button', { name: 'Close note 42' } ) ).toBeVisible();
 		expect( screen.getByRole( 'button', { name: 'Open a note from unread' } ) ).toBeVisible();
@@ -284,7 +266,7 @@ describe( '<Notifications>', () => {
 	} );
 
 	test( 'ignores an address that names a note in a form the panel never writes', async () => {
-		const router = await renderNotifications( '/notifications?note=00042' );
+		const router = renderNotifications( '/notifications?note=00042' );
 
 		expect(
 			await screen.findByRole( 'heading', { name: 'No notification selected' } )
@@ -295,7 +277,7 @@ describe( '<Notifications>', () => {
 
 	test( 'says that no notification is selected until one is opened', async () => {
 		const user = userEvent.setup();
-		await renderNotifications( '/notifications' );
+		renderNotifications( '/notifications' );
 
 		expect(
 			await screen.findByRole( 'heading', { name: 'No notification selected' } )
@@ -310,7 +292,7 @@ describe( '<Notifications>', () => {
 	} );
 
 	test( 'does not say that no notification is selected while a handed-over note loads', async () => {
-		await renderHandedOffNote( '999' );
+		renderHandedOffNote( '999' );
 
 		await screen.findByRole( 'button', { name: 'Open a note from all' } );
 		expect(
@@ -320,7 +302,7 @@ describe( '<Notifications>', () => {
 
 	test( 'shows only the list on a narrow screen with no notification open', async () => {
 		setNarrowScreen( true );
-		await renderNotifications( '/notifications' );
+		renderNotifications( '/notifications' );
 
 		expect( await screen.findByRole( 'button', { name: 'Open a note from all' } ) ).toBeVisible();
 		expect(
@@ -330,7 +312,7 @@ describe( '<Notifications>', () => {
 
 	test( 'keeps a page heading on a narrow screen while a notification covers the list', async () => {
 		setNarrowScreen( true );
-		await renderHandedOffNote( '42' );
+		renderHandedOffNote( '42' );
 
 		await screen.findByRole( 'button', { name: 'Close note 42' } );
 		expect(
@@ -344,7 +326,7 @@ describe( '<Notifications>', () => {
 	test( 'keeps the list behind the open note on a narrow screen, for its focus to return to', async () => {
 		setNarrowScreen( true );
 		const user = userEvent.setup();
-		await renderHandedOffNote( '42' );
+		renderHandedOffNote( '42' );
 
 		await screen.findByRole( 'button', { name: 'Close note 42' } );
 		const hiddenListButton = screen.getByRole( 'button', {
@@ -363,7 +345,7 @@ describe( '<Notifications>', () => {
 
 	test( 'closes the open note', async () => {
 		const user = userEvent.setup();
-		await renderHandedOffNote( '42' );
+		renderHandedOffNote( '42' );
 
 		await user.click( await screen.findByRole( 'button', { name: 'Close note 42' } ) );
 
@@ -371,39 +353,6 @@ describe( '<Notifications>', () => {
 			await screen.findByRole( 'heading', { name: 'No notification selected' } )
 		).toBeVisible();
 		expect( screen.queryByRole( 'button', { name: /Close note/ } ) ).not.toBeInTheDocument();
-	} );
-
-	test( 'says that the page is a work in progress', async () => {
-		await renderNotifications( '/notifications' );
-
-		expect( await screen.findByText( 'This page is a work in progress' ) ).toBeVisible();
-	} );
-
-	test( 'leaves out the work in progress notice where its flag is off', async () => {
-		feedbackNotice.isEnabled = false;
-		await renderNotifications( '/notifications' );
-
-		expect( await screen.findByRole( 'button', { name: 'Show all' } ) ).toBeVisible();
-		expect( screen.queryByText( 'This page is a work in progress' ) ).not.toBeInTheDocument();
-		expect( screen.queryByRole( 'link', { name: /Leave feedback/ } ) ).not.toBeInTheDocument();
-	} );
-
-	test( 'links to the feedback post in a new tab and records the click', async () => {
-		const user = userEvent.setup();
-		await renderNotifications( '/notifications' );
-
-		const feedbackLink = await screen.findByRole( 'link', { name: /Leave feedback/ } );
-		expect( feedbackLink ).toHaveAttribute(
-			'href',
-			expect.stringMatching( /^https:\/\/wp\.me\// )
-		);
-		expect( feedbackLink ).toHaveAttribute( 'target', '_blank' );
-
-		await user.click( feedbackLink );
-
-		expect( recordTracksEvent ).toHaveBeenCalledWith(
-			'calypso_dashboard_notifications_inbox_feedback_click'
-		);
 	} );
 
 	test( 'explains why the bell sent the user here, and records the arrival once', async () => {

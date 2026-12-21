@@ -16,17 +16,20 @@ import { DateTimeInput } from '../components/date-time-input';
 import { Divider } from '../components/divider';
 import { Icon } from '../components/icon';
 import { Image } from '../components/image';
+import { KeyValueList } from '../components/key-value-list';
 import { Grid, Stack } from '../components/layout';
 import { List } from '../components/list';
 import { Modal } from '../components/modal';
 import { Row } from '../components/row';
 import { Slider } from '../components/slider';
 import { Tabs } from '../components/tabs';
+import { TaskProgress } from '../components/task-progress';
 import { Text } from '../components/text';
 import { TextField } from '../components/text-field';
 import { Video } from '../components/video';
 import { CHARTS_CATALOG_DOCUMENT } from './charts-catalog';
 import { toComponentImplementation, toFunctionImplementation } from './definitions';
+import { INFORMATION_CATALOG_DOCUMENT } from './information-catalog';
 import { LAYOUT_CATALOG_DOCUMENT } from './layout-catalog';
 import type { InteractiveUiCatalogDefinition } from './definitions';
 import type { ReactComponentImplementation } from '@a2ui/react';
@@ -97,6 +100,12 @@ export type InteractiveUiCatalog = Catalog< ReactComponentImplementation >;
 export const LAYOUT_CATALOG: InteractiveUiCatalogDefinition = {
 	catalog: LAYOUT_CATALOG_DOCUMENT,
 	components: { Grid, Stack },
+};
+
+export const INFORMATION_CATALOG: InteractiveUiCatalogDefinition = {
+	catalog: INFORMATION_CATALOG_DOCUMENT,
+	agentComposable: false,
+	components: { KeyValueList, TaskProgress },
 };
 
 const CHART_RETRY_DELAY_MS = 500;

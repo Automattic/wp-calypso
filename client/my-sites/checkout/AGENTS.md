@@ -87,8 +87,8 @@ In core checkout:
   `CalypsoCheckoutHostProvider`. Existing URL reads are being replaced.
 - **Don't add Redux.** No new `calypso/state` selectors, dispatches or `connect()`. Fetch data
   with `@automattic/api-queries`, and keep checkout state in checkout stores or React state.
-  The empty cart's `getPreviousPath`, `jetpack-pro-redirect-modal` and the post-purchase
-  cache refresh are still Redux; don't add new uses while they're replaced.
+  The empty cart's `getPreviousPath` and the post-purchase cache refresh are still Redux;
+  don't add new uses while they're replaced.
 - **Show notices through the host.** Use `showNotice` and `removeNotice` from
   `useCheckoutNotices()`, not Calypso's notice actions, so the host can show them where the
   buyer sees them (Calypso's are `useCalypsoCheckoutNotices()`). Cart errors and confirmations
@@ -198,8 +198,9 @@ Two surfaces with opposite fates:
    thank-you routes without updating both.
 
 6. **`navigate()` silently fails for `/setup/` routes** — `navigate()` uses
-   `page.show()` which doesn't work for Stepper routes. Use `window.location.href`
-   for cross-origin or setup redirects. See `calypso-checkout-leave.ts`.
+   `page.show()` which doesn't work for Stepper routes. Use a full page load,
+   `browserLocation.assign()` from `@automattic/calypso-url`, for cross-origin or
+   setup redirects. See `calypso-checkout-leave.ts`.
 
 7. **3DS challenges not guaranteed** — Stripe 3D Secure may or may not trigger.
    Processors must handle both paths (direct success and challenge flow).

@@ -34,12 +34,14 @@ import {
 	isWooHostedFreePlan,
 	isWpcomEnterpriseGridPlan,
 	isEcommercePlan,
+	planHasFeature,
 } from '@automattic/calypso-products';
 import page from '@automattic/calypso-router';
+import { browserLocation } from '@automattic/calypso-url';
 import { Button, Spinner } from '@automattic/components';
 import { WpcomPlansUI, AddOns, Plans } from '@automattic/data-stores';
 import { formatCurrency } from '@automattic/number-formatters';
-import { DOMAIN_FLOW, isAnyHostingFlow } from '@automattic/onboarding';
+import { DOMAIN_FLOW, isAnyHostingFlow, ONBOARDING_FLOW } from '@automattic/onboarding';
 import {
 	FeaturesGrid,
 	ComparisonGrid,
@@ -65,7 +67,7 @@ import {
 import { getQueryArg, hasQueryArg } from '@wordpress/url';
 import clsx from 'clsx';
 import { localize, useTranslate, type TranslateResult } from 'i18n-calypso';
-import { ReactNode } from 'react';
+import { memo, ReactNode, type ComponentProps } from 'react';
 import { useSelector, useDispatch as useReduxDispatch } from 'react-redux';
 import AsyncLoad from 'calypso/components/async-load';
 import QueryActivePromotions from 'calypso/components/data/query-active-promotions';
@@ -255,6 +257,32 @@ export interface PlansFeaturesMainProps {
 
 	selectedThemeType?: string;
 }
+
+type CollapsibleComparisonGridProps = ComponentProps< typeof ComparisonGrid > & {
+	isCollapsed: boolean;
+};
+
+// While collapsed, the grid stays mounted so that it opens fast, but skips most updates: re-rendering
+// it would delay the response to every click on the page. It can't skip a change of site or plans,
+// because its storage dropdowns set the default storage that the plan prices and the cart include.
+const CollapsibleComparisonGrid = memo(
+	function CollapsibleComparisonGrid( { isCollapsed, ...props }: CollapsibleComparisonGridProps ) {
+		return <ComparisonGrid { ...props } />;
+	},
+	( previous, next ) =>
+		next.isCollapsed &&
+		previous.siteId === next.siteId &&
+		previous.gridPlans.length === next.gridPlans.length &&
+		previous.gridPlans.every( ( plan, index ) => {
+			const nextPlan = next.gridPlans[ index ];
+			return (
+				plan.planSlug === nextPlan.planSlug &&
+				plan.current === nextPlan.current &&
+				plan.availableForPurchase === nextPlan.availableForPurchase &&
+				plan.features.storageFeature?.getSlug() === nextPlan.features.storageFeature?.getSlug()
+			);
+		} )
+);
 
 const PlansFeaturesMain = ( {
 	paidDomainName,
@@ -604,7 +632,9 @@ const PlansFeaturesMain = ( {
 		}
 		// Use a full navigation rather than `page()` because this grid can be rendered
 		// inside the Stepper, where the `page` router is not initialized.
-		window.location.href = addQueryArgs( checkoutQuery, `/checkout/${ siteSlug }/${ planPath }` );
+		browserLocation.assign(
+			addQueryArgs( checkoutQuery, `/checkout/${ siteSlug }/${ planPath }` )
+		);
 	};
 
 	// Delayed mode: schedule the downgrade for end-of-term via the API.
@@ -749,7 +779,10 @@ const PlansFeaturesMain = ( {
 	} );
 
 	const intentFromSiteMeta = usePlanIntentFromSiteMeta();
-	const planFromUpsells = usePlanFromUpsells();
+	const planFromQuery = usePlanFromUpsells();
+	// Onboarding uses Free as a preselection, not an upsell that overrides the grid.
+	const planFromUpsells =
+		flowName === ONBOARDING_FLOW && planFromQuery === PLAN_FREE ? undefined : planFromQuery;
 	const defaultWpcomPlansIntent = useDefaultWpcomPlansIntent();
 	const [ forceDefaultPlans, setForceDefaultPlans ] = useState( false );
 	const [ intent, setIntent ] = useState< PlansIntent | undefined >( undefined );
@@ -795,8 +828,10 @@ const PlansFeaturesMain = ( {
 		}
 	}, [ intent, onIntentResolved ] );
 
+	const [ isFeatureFilterDropped, setIsFeatureFilterDropped ] = useState( false );
 	const isDisplayingPlansNeededForFeature =
 		!! selectedFeature &&
+		! isFeatureFilterDropped &&
 		// For plans-upgrade intent, skip isValidFeatureKey check since we want to check against "included" features
 		// that may not be in the feature key list (e.g. because they're grouped into a broader feature).
 		( intent === 'plans-upgrade' ||
@@ -809,7 +844,13 @@ const PlansFeaturesMain = ( {
 
 	// The server knows which plans include features the plan definitions here don't list.
 	const isFilteringByFeature = isDisplayingPlansNeededForFeature && ! selectedPlan && !! siteId;
-	const { data: siteFeatures, isLoading: isSiteFeaturesLoading } = useQuery( {
+	const {
+		data: siteFeatures,
+		isLoading: isSiteFeaturesLoading,
+		isError: isSiteFeaturesError,
+		isRefetching: isSiteFeaturesRefetching,
+		refetch: refetchSiteFeatures,
+	} = useQuery( {
 		...siteFeaturesQuery( siteId ?? 0 ),
 		enabled: isFilteringByFeature,
 		// The grid waits for this, and falls back to the plan definitions without it.
@@ -941,10 +982,9 @@ const PlansFeaturesMain = ( {
 		// pending delayed downgrade since they've expressed intent to change plans.
 		cancelPendingDelayedDowngrade();
 
-		setLastClickedPlan( planSlug );
-
 		const displayedModal = resolveModal( planSlug );
 		if ( displayedModal ) {
+			setLastClickedPlan( planSlug );
 			setIsModalOpen( true );
 			return true;
 		}
@@ -1050,9 +1090,8 @@ const PlansFeaturesMain = ( {
 		if ( typeof sourceTarget === 'string' && sourceTarget ) {
 			checkoutQuery.source = sourceTarget;
 		}
-		window.location.href = addQueryArgs(
-			checkoutQuery,
-			`/checkout/renew/${ currentPlanPurchaseId }`
+		browserLocation.assign(
+			addQueryArgs( checkoutQuery, `/checkout/renew/${ currentPlanPurchaseId }` )
 		);
 	};
 
@@ -1595,6 +1634,15 @@ const PlansFeaturesMain = ( {
 		[ translate ]
 	);
 
+	// Neither the server nor the plan definitions say which plans have the feature, so don't sell one.
+	const isFeatureUnresolved =
+		isFilteringByFeature &&
+		isPlansGridReady &&
+		! plansWithSelectedFeature?.length &&
+		! gridPlansForFeaturesGrid?.some( ( { planSlug } ) =>
+			planHasFeature( planSlug, selectedFeature ?? '' )
+		);
+
 	const viewAllPlansButton = (
 		<div className="plans-features-main__escape-hatch">
 			<Button
@@ -1732,7 +1780,25 @@ const PlansFeaturesMain = ( {
 					showDifferentiatorHeader={ showPlansGridRedesignDifferentiatorHeader }
 				/>
 				{ ! isPlansGridReady && <Spinner size={ 30 } /> }
-				{ isPlansGridReady && (
+				{ isFeatureUnresolved && (
+					<div className="plans-features-main__feature-unresolved">
+						<p>{ translate( 'We couldn’t load the plans that include this feature.' ) }</p>
+						{ isSiteFeaturesError && (
+							<Button
+								primary
+								busy={ isSiteFeaturesRefetching }
+								disabled={ isSiteFeaturesRefetching }
+								onClick={ () => refetchSiteFeatures() }
+							>
+								{ translate( 'Try again' ) }
+							</Button>
+						) }
+						<Button borderless onClick={ () => setIsFeatureFilterDropped( true ) }>
+							{ translate( 'View all plans' ) }
+						</Button>
+					</div>
+				) }
+				{ isPlansGridReady && ! isFeatureUnresolved && (
 					<>
 						{ ! hidePlanSelector && gridPlansForPlanTypeSelector && (
 							<PlanTypeSelector
@@ -1838,7 +1904,8 @@ const PlansFeaturesMain = ( {
 													/>
 												) }
 											{ gridPlansForComparisonGrid && gridPlansForPlanTypeSelector && (
-												<ComparisonGrid
+												<CollapsibleComparisonGrid
+													isCollapsed={ ! showPlansComparisonGrid }
 													allFeaturesList={ getFeaturesList() }
 													className={ clsx( 'plans-features-main__comparison-grid', {
 														'is-plans-grid-redesign-experiment': usePlansGridRedesign,

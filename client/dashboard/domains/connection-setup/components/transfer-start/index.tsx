@@ -1,10 +1,6 @@
-import {
-	__experimentalVStack as VStack,
-	__experimentalHStack as HStack,
-	Button,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { Button, __experimentalText as Text } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { Card, CardBody } from '../../../../components/card';
 import Notice from '../../../../components/notice';
 import { TransferStepComponentProps } from '../../types';
@@ -19,7 +15,7 @@ export function TransferStart( {
 		inboundTransferStatusInfo?.transfer_eligible_date === null;
 
 	return (
-		<VStack spacing={ 6 }>
+		<Stack direction="column" gap="xl">
 			{ ! isDomainTransferrable && (
 				<Notice variant="error">
 					{ sprintf(
@@ -31,7 +27,7 @@ export function TransferStart( {
 			) }
 			<Card>
 				<CardBody>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						<Text as="p">
 							{ __(
 								'For this setup you will need to log in to your current domain provider and go through a few steps.'
@@ -46,14 +42,14 @@ export function TransferStart( {
 							) }
 						</Notice>
 
-						<HStack justify="flex-start">
+						<Stack gap="sm" align="center" justify="flex-start">
 							<Button variant="primary" onClick={ onNextStep } disabled={ ! isDomainTransferrable }>
 								{ __( 'Start setup' ) }
 							</Button>
-						</HStack>
-					</VStack>
+						</Stack>
+					</Stack>
 				</CardBody>
 			</Card>
-		</VStack>
+		</Stack>
 	);
 }

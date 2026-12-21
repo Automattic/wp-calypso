@@ -1,17 +1,15 @@
 import { siteAutomatedTransfersEligibilityQuery } from '@automattic/api-queries';
+import { browserLocation } from '@automattic/calypso-url';
 import { useQuery } from '@tanstack/react-query';
 import { Modal } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { addQueryArgs } from '@wordpress/url';
-import { lazy, Suspense, useCallback, useState } from 'react';
+import { Suspense, useCallback, useState } from 'react';
 import { useAnalytics } from '../../../app/analytics';
 import { getCurrentDashboard } from '../../../app/routing';
-import { isDashboardBackport } from '../../../utils/is-dashboard-backport';
 import { redirectToDashboardLink, wpcomLink } from '../../../utils/link';
 import HostingFeatureActivationModal from '../components/hosting-feature-activation-modal';
 import type { HostingFeatureSlug, Site } from '@automattic/api-core';
-
-const EligibilityWarnings = lazy( () => import( 'calypso/blocks/eligibility-warnings' ) );
 
 interface UseHostingFeatureActivationOptions {
 	site: Site;
@@ -34,7 +32,6 @@ export function useHostingFeatureActivation( {
 }: UseHostingFeatureActivationOptions ) {
 	const { recordTracksEvent } = useAnalytics();
 	const [ isModalOpen, setIsModalOpen ] = useState( false );
-	const isBackport = isDashboardBackport();
 	const openModal = useCallback( () => setIsModalOpen( true ), [] );
 
 	// Resolve eligibility up front so a click can skip the modal when there is
@@ -48,10 +45,8 @@ export function useHostingFeatureActivation( {
 
 	// The modal only has something to show when there are blocking errors or
 	// warnings to surface. A cleanly eligible site can start the transfer
-	// directly, using the optimal (default) data center. The backport modal
-	// keeps its existing behavior.
+	// directly, using the optimal (default) data center.
 	const canStartTransferDirectly =
-		! isBackport &&
 		!! eligibility &&
 		eligibility.is_eligible &&
 		eligibility.errors.length === 0 &&
@@ -62,14 +57,16 @@ export function useHostingFeatureActivation( {
 			feature_id: tracksFeatureId,
 		} );
 
-		window.location.href = addQueryArgs( wpcomLink( '/setup/transferring-hosted-site' ), {
-			siteId: String( site.ID ),
-			...( feature && { feature } ),
-			initiate_transfer_context: 'hosting',
-			initiate_transfer_geo_affinity: options.geo_affinity || '',
-			redirect_to: redirectTo ?? redirectToDashboardLink( { supportBackport: true } ),
-			dashboard: getCurrentDashboard(),
-		} );
+		browserLocation.assign(
+			addQueryArgs( wpcomLink( '/setup/transferring-hosted-site' ), {
+				siteId: String( site.ID ),
+				...( feature && { feature } ),
+				initiate_transfer_context: 'hosting',
+				initiate_transfer_geo_affinity: options.geo_affinity || '',
+				redirect_to: redirectTo ?? redirectToDashboardLink(),
+				dashboard: getCurrentDashboard(),
+			} )
+		);
 	};
 
 	const closeModal = () => {
@@ -80,29 +77,6 @@ export function useHostingFeatureActivation( {
 	const renderActivationModal = () => {
 		if ( ! isModalOpen ) {
 			return null;
-		}
-
-		if ( isBackport ) {
-			return (
-				<Suspense fallback={ null }>
-					<Modal
-						className="hosting-feature-activation-modal"
-						title={ __( 'One more step' ) }
-						onRequestClose={ closeModal }
-						size="medium"
-					>
-						<EligibilityWarnings
-							onDismiss={ closeModal }
-							onProceed={ startTransfer }
-							showDataCenterPicker
-							standaloneProceed
-							context="hosting-features"
-							inModal
-							atomicTransferAction="hosting-features"
-						/>
-					</Modal>
-				</Suspense>
-			);
 		}
 
 		return (

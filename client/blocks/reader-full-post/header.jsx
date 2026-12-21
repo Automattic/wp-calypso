@@ -2,14 +2,12 @@ import { Gridicon, ExternalLink, TimeSince } from '@automattic/components';
 import { formatNumberCompact } from '@automattic/number-formatters';
 import clsx from 'clsx';
 import { translate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import ReaderAuthorLink from 'calypso/blocks/reader-author-link';
 import ReaderSiteStreamLink from 'calypso/blocks/reader-site-stream-link';
 import AutoDirection from 'calypso/components/auto-direction';
-import { areEqualIgnoringWhitespaceAndCase } from 'calypso/lib/string';
-import { getPostIcon } from 'calypso/reader/get-helpers';
+import { getBylineNames, getPostIcon } from 'calypso/reader/get-helpers';
 import { getStreamUrl } from 'calypso/reader/route';
-import { recordPermalinkClick } from 'calypso/reader/stats';
+import { getPermalinkClickHandlers } from 'calypso/reader/stats';
 import ReaderFullPostHeaderMeta from './header-meta';
 import ReaderFullPostHeaderPlaceholder from './placeholders/header';
 
@@ -23,14 +21,6 @@ const ReaderFullPostHeader = ( {
 	siteId,
 	tags,
 } ) => {
-	const handlePermalinkClick = () => {
-		recordPermalinkClick( 'full_post_title', post );
-	};
-
-	const recordDateClick = () => {
-		recordPermalinkClick( 'timestamp_full_post', post );
-	};
-
 	const classes = {
 		'reader-full-post__header': true,
 		'reader-full-post__header--recent': layout === 'recent',
@@ -46,9 +36,11 @@ const ReaderFullPostHeader = ( {
 	const isDefaultLayout = layout === 'default';
 	const iconSrc = getPostIcon( post );
 	const displaySiteName = siteName;
-	const showAuthorLink =
-		author?.name &&
-		! areEqualIgnoringWhitespaceAndCase( String( siteName ), String( author.name ) );
+	const { showAuthor, siteLabel } = getBylineNames( {
+		author,
+		siteName,
+		siteUrl: post.site_URL,
+	} );
 
 	/* eslint-disable react/jsx-no-target-blank */
 	return (
@@ -84,7 +76,7 @@ const ReaderFullPostHeader = ( {
 							className="reader-full-post__header-title-link"
 							href={ post.URL }
 							target="_blank"
-							onClick={ handlePermalinkClick }
+							{ ...getPermalinkClickHandlers( 'full_post_title', post ) }
 						>
 							{ post.title }
 						</ExternalLink>
@@ -113,11 +105,11 @@ const ReaderFullPostHeader = ( {
 								siteId={ post.blog_ID }
 								post={ post }
 							>
-								{ displaySiteName }
+								{ siteLabel }
 							</ReaderSiteStreamLink>
 						</span>
 					) }
-					{ showAuthorLink && (
+					{ showAuthor && (
 						<ReaderAuthorLink
 							className="reader-full-post__header-author-link"
 							author={ author }
@@ -141,7 +133,7 @@ const ReaderFullPostHeader = ( {
 						<span className="reader-full-post__header-date">
 							<a
 								className="reader-full-post__header-date-link"
-								onClick={ recordDateClick }
+								{ ...getPermalinkClickHandlers( 'timestamp_full_post', post ) }
 								href={ post.URL }
 								target="_blank"
 								rel="noopener noreferrer"
@@ -155,18 +147,6 @@ const ReaderFullPostHeader = ( {
 		</div>
 	);
 	/* eslint-enable react/jsx-no-target-blank */
-};
-
-ReaderFullPostHeader.propTypes = {
-	post: PropTypes.object.isRequired,
-	children: PropTypes.node,
-	layout: PropTypes.oneOf( [ 'default', 'recent' ] ),
-	author: PropTypes.object,
-	siteName: PropTypes.string,
-	followCount: PropTypes.number,
-	feedId: PropTypes.number,
-	siteId: PropTypes.number,
-	tags: PropTypes.node,
 };
 
 export default ReaderFullPostHeader;

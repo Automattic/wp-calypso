@@ -3,42 +3,49 @@
  */
 
 import { DotcomPlans } from '@automattic/api-core';
+import { sitePurchasesQuery } from '@automattic/api-queries';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
-import { useExperiment } from 'calypso/lib/explat';
-import SiteOverview from '..';
+import { loadExperimentAssignment } from 'calypso/lib/explat';
+import SiteOverviewScreen from '..';
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../app/context';
-import { resetSiteOverviewUpsellsForTesting } from '../../../../../sites/site-overview-upsells/utils/load-assignments';
 import { render } from '../../../../../test-utils';
 import { mockMediaStorage, mockSiteOverview } from '../../../../../test-utils/render-route';
 import type { AppConfig } from '../../../../../app/context';
 import type { Site, User } from '@automattic/api-core';
 
 vi.mock( 'calypso/lib/explat', () => ( {
-	useExperiment: vi.fn(),
-	// Never answers, so a loading assignment stays loading until a test says otherwise.
-	loadExperimentAssignment: vi.fn( () => new Promise( () => {} ) ),
+	useExperiment: vi.fn( () => [ false, null ] ),
+	loadExperimentAssignment: vi.fn(),
 } ) );
 
-const mockUseExperiment = vi.mocked( useExperiment );
+const mockLoadExperimentAssignment = vi.mocked( loadExperimentAssignment );
 
 const PLAN_OFFER_EXPERIMENT = 'calypso_site_overview_free_plan_offer_202701_v1';
 const UPGRADE_BUTTON_EXPERIMENT = 'calypso_site_overview_free_upgrade_button_202701_v1';
 
 function assignVariations( variations: Record< string, string > ) {
-	mockUseExperiment.mockImplementation( ( experimentName ) => [
-		false,
-		variations[ experimentName ]
-			? {
+	mockLoadExperimentAssignment.mockImplementation( async ( experimentName ) => ( {
+		experimentName,
+		variationName: variations[ experimentName ] ?? null,
+		retrievedTimestamp: Date.now(),
+		ttl: 60,
+	} ) );
+}
+
+function keepAssignmentLoading( loadingExperiment: string ) {
+	mockLoadExperimentAssignment.mockImplementation( ( experimentName ) =>
+		experimentName === loadingExperiment
+			? new Promise( () => {} )
+			: Promise.resolve( {
 					experimentName,
-					variationName: variations[ experimentName ],
+					variationName: null,
 					retrievedTimestamp: Date.now(),
 					ttl: 60,
-				}
-			: null,
-	] );
+				} )
+	);
 }
 
 const site = {
@@ -91,7 +98,7 @@ const DEFAULT_PLANS = {
 	},
 };
 
-function mockOverviewApis( plans: object = DEFAULT_PLANS ) {
+function mockOverviewApis( plans: object = DEFAULT_PLANS, purchases: object[] = [] ) {
 	nock( 'https://public-api.wordpress.com' )
 		.persist()
 		.get( '/rest/v1.1/me/preferences' )
@@ -114,7 +121,7 @@ function mockOverviewApis( plans: object = DEFAULT_PLANS ) {
 
 	const api = nock( 'https://public-api.wordpress.com' ).persist();
 	api.get( '/rest/v1.1/products/' ).query( true ).reply( 200, {} );
-	api.get( '/rest/v1.2/upgrades' ).query( { site: site.ID } ).reply( 200, [] );
+	api.get( '/rest/v1.2/upgrades' ).query( { site: site.ID } ).reply( 200, purchases );
 	api.get( `/wp/v2/sites/${ site.ID }/themes` ).query( true ).reply( 200, [] );
 	api.get( `/wpcom/v2/sites/${ site.ID }/launchpad` ).query( true ).reply( 200, { checklist: [] } );
 	api.get( `/wpcom/v2/sites/${ site.ID }/preview-links` ).query( true ).reply( 200, [] );
@@ -126,11 +133,10 @@ function mockOverviewApis( plans: object = DEFAULT_PLANS ) {
 	api.get( `/wpcom/v2/sites/${ site.ID }/staging-site/sync-state` ).query( true ).reply( 200, {} );
 }
 
-describe( '<SiteOverview>', () => {
+describe( '<SiteOverviewScreen>', () => {
 	beforeEach( () => {
-		mockUseExperiment.mockReset();
-		mockUseExperiment.mockReturnValue( [ false, null ] );
-		resetSiteOverviewUpsellsForTesting();
+		window.history.replaceState( {}, '', '/' );
+		assignVariations( {} );
 		mockOverviewApis();
 	} );
 
@@ -142,7 +148,7 @@ describe( '<SiteOverview>', () => {
 		test( 'shows a link to the site’s WP Admin', async () => {
 			mockSite( site );
 
-			render( <SiteOverview siteSlug={ site.slug } /> );
+			render( <SiteOverviewScreen siteSlug={ site.slug } /> );
 			await screen.findByRole( 'heading', { name: 'Test Site' } );
 
 			const wpAdminLink = screen.getByRole( 'link', { name: /WP Admin/ } );
@@ -157,7 +163,7 @@ describe( '<SiteOverview>', () => {
 				...APP_CONTEXT_DEFAULT_CONFIG,
 				supports: {
 					...APP_CONTEXT_DEFAULT_CONFIG.supports,
-					me: { billing: { monetizeSubscriptions: true }, security: { sshKey: true }, apps: true },
+					me: true,
 				},
 			};
 			mockSiteOverview( site );
@@ -168,7 +174,7 @@ describe( '<SiteOverview>', () => {
 				options: { ...site.options, jetpack_sso_require_two_step: true },
 			} as Site );
 
-			render( <SiteOverview siteSlug={ site.slug } />, {
+			render( <SiteOverviewScreen siteSlug={ site.slug } />, {
 				config: configWithMeSupport,
 				user: { two_step_enabled: false } as User,
 			} );
@@ -194,13 +200,13 @@ describe( '<SiteOverview>', () => {
 			} as unknown as Site;
 
 			mockSite( migratedSite );
-			const { unmount } = render( <SiteOverview siteSlug={ site.slug } /> );
+			const { unmount } = render( <SiteOverviewScreen siteSlug={ site.slug } /> );
 			expect( await screen.findByText( 'Your site is out of storage' ) ).toBeVisible();
 			expect( screen.queryByText( 'Your site is ready' ) ).not.toBeInTheDocument();
 			unmount();
 
 			mockSite( migratedSite );
-			render( <SiteOverview siteSlug={ site.slug } search={ { migration: 'completed' } } /> );
+			render( <SiteOverviewScreen siteSlug={ site.slug } search={ { migration: 'completed' } } /> );
 			expect( await screen.findByText( 'Your site is out of storage' ) ).toBeVisible();
 			expect( screen.getByText( 'Your site is ready' ) ).toBeVisible();
 		} );
@@ -220,7 +226,7 @@ describe( '<SiteOverview>', () => {
 				},
 			} as unknown as Site );
 
-			render( <SiteOverview siteSlug={ site.slug } /> );
+			render( <SiteOverviewScreen siteSlug={ site.slug } /> );
 
 			await screen.findByRole( 'heading', { name: 'Test Site' } );
 			await waitForPlanName( 'Free' );
@@ -239,7 +245,7 @@ describe( '<SiteOverview>', () => {
 		test( 'shows cards for a site with a paid plan on Atomic', async () => {
 			mockSite( { ...site, is_wpcom_atomic: true } as Site );
 
-			render( <SiteOverview siteSlug={ site.slug } /> );
+			render( <SiteOverviewScreen siteSlug={ site.slug } /> );
 
 			await screen.findByRole( 'heading', { name: 'Test Site' } );
 			await waitForPlanName( 'Business' );
@@ -256,7 +262,7 @@ describe( '<SiteOverview>', () => {
 		test( 'shows cards for a site with a paid plan pending Atomic activation', async () => {
 			mockSite( site );
 
-			render( <SiteOverview siteSlug={ site.slug } /> );
+			render( <SiteOverviewScreen siteSlug={ site.slug } /> );
 
 			await screen.findByRole( 'heading', { name: 'Test Site' } );
 			await waitForPlanName( 'Business' );
@@ -275,7 +281,7 @@ describe( '<SiteOverview>', () => {
 		test( 'shows cards for an unlaunched site', async () => {
 			mockSite( { ...site, launch_status: 'unlaunched' } as Site );
 
-			render( <SiteOverview siteSlug={ site.slug } /> );
+			render( <SiteOverviewScreen siteSlug={ site.slug } /> );
 
 			await screen.findByRole( 'heading', { name: 'Test Site' } );
 			await waitForPlanName( 'Business' );
@@ -293,7 +299,7 @@ describe( '<SiteOverview>', () => {
 				options: { ...site.options, wpcom_ai_launchpad_no_guidance: true },
 			} as Site );
 
-			render( <SiteOverview siteSlug={ site.slug } /> );
+			render( <SiteOverviewScreen siteSlug={ site.slug } /> );
 
 			await screen.findByRole( 'heading', { name: 'Test Site' } );
 			await waitForPlanName( 'Business' );
@@ -312,7 +318,7 @@ describe( '<SiteOverview>', () => {
 				},
 			} as unknown as Site );
 
-			render( <SiteOverview siteSlug={ site.slug } /> );
+			render( <SiteOverviewScreen siteSlug={ site.slug } /> );
 
 			await screen.findByRole( 'heading', { name: 'Test Site' } );
 
@@ -329,7 +335,7 @@ describe( '<SiteOverview>', () => {
 		test( 'shows cards for an A4A dev site', async () => {
 			mockSite( { ...site, is_wpcom_atomic: true, is_a4a_dev_site: true } as Site );
 
-			render( <SiteOverview siteSlug={ site.slug } /> );
+			render( <SiteOverviewScreen siteSlug={ site.slug } /> );
 
 			await screen.findByRole( 'heading', { name: 'Test Site' } );
 			await waitForPlanName( 'Business' );
@@ -345,7 +351,7 @@ describe( '<SiteOverview>', () => {
 		test( 'shows cards for an unlaunched A4A dev site', async () => {
 			mockSite( { ...site, launch_status: 'unlaunched', is_a4a_dev_site: true } as Site );
 
-			render( <SiteOverview siteSlug={ site.slug } /> );
+			render( <SiteOverviewScreen siteSlug={ site.slug } /> );
 
 			await screen.findByRole( 'heading', { name: 'Test Site' } );
 			await waitForPlanName( 'Business' );
@@ -367,7 +373,7 @@ describe( '<SiteOverview>', () => {
 				__inaccessible_jetpack_error: new Error( 'Connection failed' ),
 			} as Site );
 
-			render( <SiteOverview siteSlug={ site.slug } /> );
+			render( <SiteOverviewScreen siteSlug={ site.slug } /> );
 
 			await screen.findByRole( 'heading', { name: 'Test Site' } );
 
@@ -383,7 +389,6 @@ describe( '<SiteOverview>', () => {
 		const search = {
 			importSessionId: 'abc123',
 			from: 'busybearscleaning.com',
-			platform: 'wix',
 		};
 
 		const session = ( state: string, extra = {} ) => ( {
@@ -393,7 +398,6 @@ describe( '<SiteOverview>', () => {
 			source_digest: 'digest',
 			preview_summary: { pages: 12 },
 			site_url: '',
-			connectable_domain: 'busybearscleaning.com',
 			...extra,
 		} );
 
@@ -403,12 +407,28 @@ describe( '<SiteOverview>', () => {
 				.query( true )
 				.reply( 200, { pending: false } );
 
+		// What `/sites` returns; a test sets it to `completedImport` to have the move finished.
+		let currentSite: Site;
+		const completedImport = {
+			...site,
+			site_migration: {
+				type: 'static-import',
+				status_v2: 'completed',
+				source_domain: 'busybearscleaning.com',
+				source_domain_connectable: true,
+				completed_at: Math.floor( Date.now() / 1000 ) - 60,
+			},
+		} as unknown as Site;
+
 		beforeEach( () => {
-			mockSite( site );
+			currentSite = site;
+			nock( 'https://public-api.wordpress.com' )
+				.persist()
+				.get( `/rest/v1.1/sites/${ site.slug }` )
+				.query( true )
+				.reply( 200, () => currentSite );
 			window.history.replaceState( {}, '', `/?${ new URLSearchParams( search ) }` );
 		} );
-
-		afterEach( () => window.history.replaceState( {}, '', '/' ) );
 
 		test( 'names this site as the destination while the site is still being read', async () => {
 			nock( 'https://public-api.wordpress.com' )
@@ -427,7 +447,7 @@ describe( '<SiteOverview>', () => {
 				.reply( 200, session( 'queued' ) );
 
 			mockSiteOverview( site );
-			render( <SiteOverview siteSlug={ site.slug } search={ search } /> );
+			render( <SiteOverviewScreen siteSlug={ site.slug } search={ search } /> );
 
 			expect( await screen.findByRole( 'heading', { name: 'Copying your site' } ) ).toBeVisible();
 			await waitFor( () => expect( approve.isDone() ).toBe( true ) );
@@ -443,7 +463,7 @@ describe( '<SiteOverview>', () => {
 				.reply( 200, session( 'queued' ) );
 
 			mockSiteOverview( site );
-			render( <SiteOverview siteSlug={ site.slug } search={ search } /> );
+			render( <SiteOverviewScreen siteSlug={ site.slug } search={ search } /> );
 
 			await waitFor( () => expect( sessionRequest.isDone() ).toBe( true ) );
 			expect( screen.getByRole( 'heading', { name: 'Copying your site' } ) ).toBeVisible();
@@ -464,107 +484,36 @@ describe( '<SiteOverview>', () => {
 				} );
 
 			mockSiteOverview( site );
-			render( <SiteOverview siteSlug={ site.slug } search={ search } /> );
+			render( <SiteOverviewScreen siteSlug={ site.slug } search={ search } /> );
 
 			await waitFor( () => expect( approve.isDone() ).toBe( true ) );
 			expect( screen.getByRole( 'heading', { name: 'Copying your site' } ) ).toBeVisible();
+			expect( screen.queryByText( 'Your move hasn’t started yet' ) ).not.toBeInTheDocument();
+			expect( screen.queryByText( 'We can’t import this site' ) ).not.toBeInTheDocument();
+			expect( screen.queryByText( 'Your site is ready' ) ).not.toBeInTheDocument();
 		} );
 
-		test( 'offers to connect the kept domain and preview the site once it is ready', async () => {
+		test( 'confirms the finished move with the migration completed notice', async () => {
 			mockNoPreviewSites();
 			nock( 'https://public-api.wordpress.com' )
 				.get( '/wpcom/v2/static-site-import-session/abc123' )
 				.query( true )
 				.reply( 200, session( 'finished', { site_url: site.URL } ) );
+			currentSite = completedImport;
 
 			mockSiteOverview( site );
-			render( <SiteOverview siteSlug={ site.slug } search={ search } /> );
+			render( <SiteOverviewScreen siteSlug={ site.slug } search={ search } /> );
 
 			expect( await screen.findByText( 'Your site is ready' ) ).toBeVisible();
 			expect(
 				screen.getByText(
-					'busybearscleaning.com is copied and live on WordPress.com. Its visitors see your old site until you connect your domain.'
+					'We’ve copied over busybearscleaning.com. Connect your domain name so visitors find the new site.'
 				)
 			).toBeVisible();
-
-			const connect = screen.getByRole( 'link', { name: 'Connect busybearscleaning.com' } );
-			expect( connect ).toHaveAttribute(
+			expect( screen.getByRole( 'link', { name: 'Connect domain name' } ) ).toHaveAttribute(
 				'href',
 				expect.stringContaining( 'initialQuery=busybearscleaning.com' )
 			);
-
-			const preview = screen.getByRole( 'link', { name: /View site/ } );
-			expect( preview ).toHaveAttribute( 'href', site.URL );
-			expect( preview ).toHaveAttribute( 'target', '_blank' );
-		} );
-
-		describe( 'Tracks', () => {
-			beforeEach( () => {
-				mockNoPreviewSites();
-			} );
-
-			const finished = () =>
-				nock( 'https://public-api.wordpress.com' )
-					.get( '/wpcom/v2/static-site-import-session/abc123' )
-					.query( true )
-					.reply( 200, session( 'finished', { site_url: site.URL } ) );
-			const props = { site_id: site.ID, source_platform: 'wix' };
-
-			test( 'records the ready notice being shown once', async () => {
-				finished();
-				mockSiteOverview( site );
-				const { recordTracksEvent } = render(
-					<SiteOverview siteSlug={ site.slug } search={ search } />
-				);
-
-				await screen.findByText( 'Your site is ready' );
-				const impressions = vi
-					.mocked( recordTracksEvent )
-					.mock.calls.filter(
-						( [ name ] ) => name === 'calypso_dashboard_static_site_import_ready_notice_impression'
-					);
-				expect( impressions ).toEqual( [
-					[ 'calypso_dashboard_static_site_import_ready_notice_impression', props ],
-				] );
-			} );
-
-			test( 'records which button in the ready notice was clicked', async () => {
-				finished();
-				mockSiteOverview( site );
-				const { recordTracksEvent } = render(
-					<SiteOverview siteSlug={ site.slug } search={ search } />
-				);
-
-				const connect = await screen.findByRole( 'link', {
-					name: 'Connect busybearscleaning.com',
-				} );
-				await userEvent.click( connect );
-				expect( recordTracksEvent ).toHaveBeenCalledWith(
-					'calypso_dashboard_static_site_import_ready_notice_click',
-					{ ...props, action: 'connect_domain' }
-				);
-
-				await userEvent.click( screen.getByRole( 'link', { name: /View site/ } ) );
-				expect( recordTracksEvent ).toHaveBeenCalledWith(
-					'calypso_dashboard_static_site_import_ready_notice_click',
-					{ ...props, action: 'preview_site' }
-				);
-			} );
-
-			test( 'records the ready notice being closed', async () => {
-				finished();
-				mockSiteOverview( site );
-				const { recordTracksEvent } = render(
-					<SiteOverview siteSlug={ site.slug } search={ search } />
-				);
-
-				await screen.findByText( 'Your site is ready' );
-				await userEvent.click( screen.getByRole( 'button', { name: 'Dismiss' } ) );
-				expect( recordTracksEvent ).toHaveBeenCalledWith(
-					'calypso_dashboard_static_site_import_ready_notice_dismiss',
-					props
-				);
-			} );
 		} );
 
 		test( 'shows the failed move in place of the overview when the move failed', async () => {
@@ -574,41 +523,70 @@ describe( '<SiteOverview>', () => {
 				.reply( 200, session( 'failed' ) );
 
 			mockSiteOverview( site );
-			render( <SiteOverview siteSlug={ site.slug } search={ search } /> );
+			render( <SiteOverviewScreen siteSlug={ site.slug } search={ search } /> );
 
 			expect( await screen.findByText( 'Your move stopped' ) ).toBeVisible();
 			expect( screen.getByRole( 'button', { name: 'Let our team move it' } ) ).toBeVisible();
+			expect( screen.queryByText( 'We can’t import this site' ) ).not.toBeInTheDocument();
 		} );
 
 		describe( 'preview site', () => {
 			const shareUrl = 'https://busybears.wpcomstaging.com/?share=code';
 
-			test( 'offers to view and keep a finished preview instead of connecting a domain', async () => {
+			test( 'offers to keep a finished preview in place of the upgrade cards', async () => {
+				const previewSite = {
+					...site,
+					slug: 'preview-site.wordpress.com',
+					is_wpcom_atomic: true,
+					plan: { ...site.plan, is_free: true },
+				} as Site;
 				nock( 'https://public-api.wordpress.com' )
 					.get( '/wpcom/v2/static-site-import-session/abc123' )
 					.query( true )
 					.reply( 200, session( 'finished', { site_url: site.URL } ) );
 				nock( 'https://public-api.wordpress.com' )
+					.persist()
 					.get( '/wpcom/v2/wow-funnel/pending' )
 					.query( true )
 					.reply( 200, {
 						pending: false,
-						preview_sites: [ { blog_id: site.ID, site_slug: site.slug, share_url: shareUrl } ],
+						preview_sites: [
+							{
+								blog_id: site.ID,
+								site_slug: previewSite.slug,
+								share_url: shareUrl,
+								expires_at: Date.UTC( 2027, 0, 13, 12 ) / 1000,
+							},
+						],
 					} );
 
-				mockSiteOverview( site );
-				render( <SiteOverview siteSlug={ site.slug } search={ search } /> );
+				nock( 'https://public-api.wordpress.com' )
+					.persist()
+					.get( '/wpcom/v2/me/mcp-connections' )
+					.query( true )
+					.reply( 200, { connections: [], access_level: null, other_connections: 0 } );
 
-				expect( await screen.findByText( 'Your preview is ready' ) ).toBeVisible();
-				expect( screen.getByRole( 'link', { name: /View site/ } ) ).toHaveAttribute(
-					'href',
-					shareUrl
-				);
-				expect( screen.getByRole( 'link', { name: 'Choose a plan' } ) ).toHaveAttribute(
-					'href',
-					expect.stringContaining( `/plans/${ site.slug }` )
-				);
-				expect( screen.queryByRole( 'link', { name: /Connect/ } ) ).not.toBeInTheDocument();
+				mockSite( previewSite );
+				mockSiteOverview( previewSite );
+				render( <SiteOverviewScreen siteSlug={ previewSite.slug } search={ search } /> );
+
+				await waitFor( () => {
+					expect(
+						screen.getByRole( 'heading', { name: 'Your site is ready to launch' } )
+					).toBeVisible();
+					expect( screen.getByRole( 'link', { name: /View site/ } ) ).toHaveAttribute(
+						'href',
+						shareUrl
+					);
+					expect( screen.getByRole( 'link', { name: 'Pick a plan & launch' } ) ).toHaveAttribute(
+						'href',
+						expect.stringMatching(
+							new RegExp( `/setup/launch-site\\?siteSlug=${ previewSite.slug }.*hide_free_plan=1` )
+						)
+					);
+					expect( screen.getByText( 'Work on it with AI' ) ).toBeVisible();
+				} );
+				expect( screen.queryByText( 'Latest activity' ) ).not.toBeInTheDocument();
 			} );
 		} );
 
@@ -620,7 +598,7 @@ describe( '<SiteOverview>', () => {
 				.reply( 404, { code: 'static_site_import_session_not_found', message: 'Not found' } );
 
 			mockSiteOverview( site );
-			render( <SiteOverview siteSlug={ site.slug } search={ search } /> );
+			render( <SiteOverviewScreen siteSlug={ site.slug } search={ search } /> );
 
 			expect( await screen.findByText( 'We can’t show this move' ) ).toBeVisible();
 			expect(
@@ -640,7 +618,7 @@ describe( '<SiteOverview>', () => {
 				.reply( 500, { code: 'internal_error', message: 'Something went wrong' } );
 
 			mockSiteOverview( site );
-			render( <SiteOverview siteSlug={ site.slug } search={ search } /> );
+			render( <SiteOverviewScreen siteSlug={ site.slug } search={ search } /> );
 
 			expect( await screen.findByText( 'Your move hasn’t started yet' ) ).toBeVisible();
 			expect( screen.getByRole( 'button', { name: 'Try again' } ) ).toBeVisible();
@@ -669,7 +647,7 @@ describe( '<SiteOverview>', () => {
 				.reply( 200, session( 'queued' ) );
 
 			mockSiteOverview( site );
-			render( <SiteOverview siteSlug={ site.slug } search={ search } /> );
+			render( <SiteOverviewScreen siteSlug={ site.slug } search={ search } /> );
 
 			await user.click( await screen.findByRole( 'button', { name: 'Try again' } ) );
 
@@ -690,9 +668,10 @@ describe( '<SiteOverview>', () => {
 				.get( '/wpcom/v2/static-site-import-session/abc123' )
 				.query( true )
 				.reply( 200, session( 'finished', { site_url: site.URL } ) );
+			currentSite = completedImport;
 
 			mockSiteOverview( site );
-			render( <SiteOverview siteSlug={ site.slug } search={ search } /> );
+			render( <SiteOverviewScreen siteSlug={ site.slug } search={ search } /> );
 
 			expect( await screen.findByText( 'Your site is ready' ) ).toBeVisible();
 			expect( screen.queryByText( 'Your move hasn’t started yet' ) ).not.toBeInTheDocument();
@@ -708,9 +687,10 @@ describe( '<SiteOverview>', () => {
 				);
 
 			mockSiteOverview( site );
-			render( <SiteOverview siteSlug={ site.slug } search={ search } /> );
+			render( <SiteOverviewScreen siteSlug={ site.slug } search={ search } /> );
 
 			expect( await screen.findByText( 'We can’t import this site' ) ).toBeVisible();
+			expect( screen.queryByText( 'Your move stopped' ) ).not.toBeInTheDocument();
 		} );
 	} );
 
@@ -741,9 +721,18 @@ describe( '<SiteOverview>', () => {
 		};
 
 		// The suite's plans reply has no Personal plan to price, and the first reply registered wins.
-		function mockFreeSite( plans: object = freeAndPersonalPlans ) {
+		function mockFreeSite( {
+			plans = freeAndPersonalPlans,
+			purchases = [],
+			domainSuggestions = [],
+		}: { plans?: object; purchases?: object[]; domainSuggestions?: object[] } = {} ) {
 			nock.cleanAll();
-			mockOverviewApis( plans );
+			mockOverviewApis( plans, purchases );
+			nock( 'https://public-api.wordpress.com' )
+				.persist()
+				.get( '/rest/v1.1/domains/suggestions' )
+				.query( true )
+				.reply( 200, domainSuggestions );
 			mockSite( freeSite );
 			mockSiteOverview( freeSite );
 		}
@@ -755,7 +744,7 @@ describe( '<SiteOverview>', () => {
 			} );
 			mockFreeSite();
 
-			render( <SiteOverview siteSlug={ site.slug } /> );
+			render( <SiteOverviewScreen siteSlug={ site.slug } /> );
 
 			expect( await getCard( 'Plan' ) ).toBeVisible();
 			expect( screen.getByRole( 'link', { name: /WP Admin/ } ) ).toHaveClass( 'is-primary' );
@@ -763,37 +752,33 @@ describe( '<SiteOverview>', () => {
 			expect( screen.queryByText( 'Personal adds' ) ).not.toBeInTheDocument();
 		} );
 
-		test( 'shows no cards while the plan offer assignment loads', async () => {
-			mockUseExperiment.mockImplementation( ( experimentName ) => [
-				experimentName === PLAN_OFFER_EXPERIMENT,
-				null,
-			] );
+		test( 'holds back only the Plan card while its assignment loads', async () => {
+			keepAssignmentLoading( PLAN_OFFER_EXPERIMENT );
 			mockFreeSite();
 
-			render( <SiteOverview siteSlug={ site.slug } /> );
+			render( <SiteOverviewScreen siteSlug={ site.slug } /> );
 
-			expect( await screen.findByRole( 'link', { name: /WP Admin/ } ) ).toBeVisible();
-			expect( screen.queryAllByRole( 'article' ) ).toHaveLength( 0 );
+			expect( await getCard( 'Visibility' ) ).toBeVisible();
+			expect( await getCard( 'Plan' ) ).toHaveClass( 'dashboard-overview-card--disabled' );
+			expect( screen.getByRole( 'link', { name: /WP Admin/ } ) ).toBeVisible();
+			expect( screen.queryByText( 'Personal adds' ) ).not.toBeInTheDocument();
 		} );
 
-		test( 'shows no header buttons while the upgrade button assignment loads', async () => {
-			mockUseExperiment.mockImplementation( ( experimentName ) => [
-				experimentName === UPGRADE_BUTTON_EXPERIMENT,
-				null,
-			] );
+		test( 'keeps WP Admin as the main button while the upgrade button assignment loads', async () => {
+			keepAssignmentLoading( UPGRADE_BUTTON_EXPERIMENT );
 			mockFreeSite();
 
-			render( <SiteOverview siteSlug={ site.slug } /> );
+			render( <SiteOverviewScreen siteSlug={ site.slug } /> );
 
-			expect( await getCard( 'Plan' ) ).toBeVisible();
-			expect( screen.queryByRole( 'link', { name: /WP Admin/ } ) ).not.toBeInTheDocument();
+			expect( await screen.findByRole( 'link', { name: /WP Admin/ } ) ).toHaveClass( 'is-primary' );
+			expect( screen.queryByRole( 'link', { name: 'Upgrade' } ) ).not.toBeInTheDocument();
 		} );
 
 		test( 'sells Personal, with a domain, in the Plan card in plan_offer', async () => {
 			assignVariations( { [ PLAN_OFFER_EXPERIMENT ]: 'plan_offer' } );
 			mockFreeSite();
 
-			render( <SiteOverview siteSlug={ site.slug } /> );
+			render( <SiteOverviewScreen siteSlug={ site.slug } /> );
 
 			const planCard = await getCard( 'Personal adds' );
 			expect( planCard ).toHaveTextContent( 'Free forever' );
@@ -811,7 +796,7 @@ describe( '<SiteOverview>', () => {
 			assignVariations( { [ PLAN_OFFER_EXPERIMENT ]: 'plan_offer' } );
 			mockFreeSite();
 
-			render( <SiteOverview siteSlug={ site.slug } /> );
+			render( <SiteOverviewScreen siteSlug={ site.slug } /> );
 
 			const features = await screen.findByRole( 'list', { name: 'Personal adds' } );
 			expect( within( features ).getAllByRole( 'listitem' ) ).toHaveLength( 3 );
@@ -820,28 +805,63 @@ describe( '<SiteOverview>', () => {
 			);
 		} );
 
+		test.each( [
+			[ 'names a suggested domain', undefined, 'test-site.com, free for the first year' ],
+			[ 'doesn’t name a premium domain', true, 'Your own domain, free for the first year' ],
+		] )( '%s in the domain line', async ( _, is_premium, domainLine ) => {
+			assignVariations( { [ PLAN_OFFER_EXPERIMENT ]: 'plan_offer' } );
+			mockFreeSite( { domainSuggestions: [ { domain_name: 'test-site.com', is_premium } ] } );
+
+			render( <SiteOverviewScreen siteSlug={ site.slug } /> );
+
+			const features = await screen.findByRole( 'list', { name: 'Personal adds' } );
+			await waitFor( () => expect( features ).toHaveTextContent( domainLine ) );
+		} );
+
+		test.each( [
+			[ 'links to all purchases when the Free site has one', [ { ID: 7, blog_id: site.ID } ], 1 ],
+			[ 'has no purchases link when the Free site has none', [], 0 ],
+		] )( '%s in plan_offer', async ( _, purchases, count ) => {
+			assignVariations( { [ PLAN_OFFER_EXPERIMENT ]: 'plan_offer' } );
+			mockFreeSite( { purchases } );
+
+			const { queryClient } = render( <SiteOverviewScreen siteSlug={ site.slug } /> );
+
+			await getCard( 'Personal adds' );
+			await waitFor( () =>
+				expect( queryClient.getQueryData( sitePurchasesQuery( site.ID ).queryKey ) ).toHaveLength(
+					count
+				)
+			);
+			await waitFor( () =>
+				expect( screen.queryAllByText( 'See all purchases' ) ).toHaveLength( count )
+			);
+		} );
+
 		test( 'says the price is for the first year when Personal has an introductory offer', async () => {
 			assignVariations( { [ PLAN_OFFER_EXPERIMENT ]: 'plan_offer' } );
 			mockFreeSite( {
-				...freeAndPersonalPlans,
-				1009: {
-					...freeAndPersonalPlans[ 1009 ],
-					introductory_offer_raw_price_integer: 2400,
-					introductory_offer_interval_unit: 'year',
-					introductory_offer_interval_count: 1,
+				plans: {
+					...freeAndPersonalPlans,
+					1009: {
+						...freeAndPersonalPlans[ 1009 ],
+						introductory_offer_raw_price_integer: 2400,
+						introductory_offer_interval_unit: 'year',
+						introductory_offer_interval_count: 1,
+					},
 				},
 			} );
 
-			render( <SiteOverview siteSlug={ site.slug } /> );
+			render( <SiteOverviewScreen siteSlug={ site.slug } /> );
 
 			expect( await screen.findByText( '$2/mo for the first year, billed yearly' ) ).toBeVisible();
 		} );
 
 		test( 'leaves out the price in plan_offer when Personal can’t be priced', async () => {
 			assignVariations( { [ PLAN_OFFER_EXPERIMENT ]: 'plan_offer' } );
-			mockFreeSite( { 1: freeAndPersonalPlans[ 1 ] } );
+			mockFreeSite( { plans: { 1: freeAndPersonalPlans[ 1 ] } } );
 
-			render( <SiteOverview siteSlug={ site.slug } /> );
+			render( <SiteOverviewScreen siteSlug={ site.slug } /> );
 
 			const planCard = await getCard( 'Personal adds' );
 			await waitFor( () =>
@@ -853,19 +873,21 @@ describe( '<SiteOverview>', () => {
 			expect( screen.getByRole( 'link', { name: 'Get Personal' } ) ).toBeVisible();
 		} );
 
-		test( 'makes Upgrade the main button in upgrade_button', async () => {
+		test( 'adds a secondary Upgrade button before WP Admin in upgrade_button', async () => {
 			assignVariations( { [ UPGRADE_BUTTON_EXPERIMENT ]: 'upgrade_button' } );
 			mockFreeSite();
 
-			render( <SiteOverview siteSlug={ site.slug } /> );
+			render( <SiteOverviewScreen siteSlug={ site.slug } /> );
 
 			const upgrade = await screen.findByRole( 'link', { name: 'Upgrade' } );
-			expect( upgrade ).toHaveClass( 'is-primary' );
+			const wpAdmin = screen.getByRole( 'link', { name: /WP Admin/ } );
+			expect( upgrade ).toHaveClass( 'is-secondary' );
 			expect( upgrade ).toHaveAttribute(
 				'href',
 				expect.stringContaining( 'ref=site-overview-header-upgrade' )
 			);
-			expect( screen.getByRole( 'link', { name: /WP Admin/ } ) ).toHaveClass( 'is-secondary' );
+			expect( wpAdmin ).toHaveClass( 'is-primary' );
+			expect( upgrade.compareDocumentPosition( wpAdmin ) ).toBe( Node.DOCUMENT_POSITION_FOLLOWING );
 			expect( screen.queryByText( 'Personal adds' ) ).not.toBeInTheDocument();
 		} );
 
@@ -876,10 +898,10 @@ describe( '<SiteOverview>', () => {
 			} );
 			mockFreeSite();
 
-			render( <SiteOverview siteSlug={ site.slug } /> );
+			render( <SiteOverviewScreen siteSlug={ site.slug } /> );
 
 			expect( await getCard( 'Personal adds' ) ).toBeVisible();
-			expect( screen.getByRole( 'link', { name: 'Upgrade' } ) ).toHaveClass( 'is-primary' );
+			expect( screen.getByRole( 'link', { name: 'Upgrade' } ) ).toBeVisible();
 		} );
 
 		test.each( [
@@ -891,7 +913,7 @@ describe( '<SiteOverview>', () => {
 				assignVariations( { [ experimentName ]: variation } );
 				mockFreeSite();
 
-				const { recordTracksEvent } = render( <SiteOverview siteSlug={ site.slug } /> );
+				const { recordTracksEvent } = render( <SiteOverviewScreen siteSlug={ site.slug } /> );
 
 				await waitFor( () =>
 					expect( recordTracksEvent ).toHaveBeenCalledWith(
@@ -906,7 +928,7 @@ describe( '<SiteOverview>', () => {
 			assignVariations( { [ PLAN_OFFER_EXPERIMENT ]: 'plan_offer' } );
 			mockFreeSite();
 
-			const { recordTracksEvent } = render( <SiteOverview siteSlug={ site.slug } /> );
+			const { recordTracksEvent } = render( <SiteOverviewScreen siteSlug={ site.slug } /> );
 
 			await userEvent.click( await screen.findByRole( 'link', { name: /Plan.*Free forever/ } ) );
 

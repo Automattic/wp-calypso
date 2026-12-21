@@ -9,7 +9,7 @@ import { store as noticesStore } from '@wordpress/notices';
 import nock from 'nock';
 import Snackbars from '../../../../../app/snackbars';
 import { render } from '../../../../../test-utils';
-import AddEmailForwarder from '../index';
+import EmailsAddForwarderScreen from '../index';
 import type { EmailAccount } from '@automattic/api-core';
 
 const DOMAIN = 'example.com';
@@ -26,6 +26,7 @@ function mockApi( { accounts }: { accounts?: EmailAccount[] } = {} ) {
 					account_type: EmailProvider.Forwarding,
 					can_user_add_email: true,
 					domains: [ { domain: DOMAIN } ],
+					emails: [],
 				},
 			]
 		);
@@ -38,15 +39,28 @@ function mockApi( { accounts }: { accounts?: EmailAccount[] } = {} ) {
 		.persist();
 }
 
-describe( '<AddEmailForwarder>', () => {
-	afterEach( () => {
+function mockDomainApi() {
+	nock( 'https://public-api.wordpress.com' )
+		.get( `/rest/v1.2/domain-details/${ DOMAIN }/` )
+		.reply( 200, {
+			domain: DOMAIN,
+			has_wpcom_nameservers: true,
+			subtype: { id: DomainSubtype.DOMAIN_REGISTRATION, label: 'Domain Registration' },
+		} );
+	nock( 'https://public-api.wordpress.com' )
+		.get( `/rest/v1.1/domains/${ DOMAIN }/dns` )
+		.reply( 200, { records: [] } );
+}
+
+describe( '<EmailsAddForwarderScreen>', () => {
+	beforeEach( () => {
 		dispatch( noticesStore ).removeAllNotices( 'snackbar' );
 	} );
 
 	// DOTMSD-1342
 	test( 'keeps Save disabled and shows a required-fields hint for an empty form', async () => {
 		mockApi();
-		render( <AddEmailForwarder /> );
+		render( <EmailsAddForwarderScreen /> );
 
 		// The form renders once the eligible domain loads.
 		expect( await screen.findByLabelText( 'Forward to' ) ).toBeVisible();
@@ -59,15 +73,13 @@ describe( '<AddEmailForwarder>', () => {
 	test( 'rejects an invalid email in the Forward to field', async () => {
 		mockApi();
 		const user = userEvent.setup();
-		render( <AddEmailForwarder /> );
+		render( <EmailsAddForwarderScreen /> );
 
 		const forwardTo = await screen.findByLabelText( 'Forward to' );
 		await user.type( forwardTo, 'notanemail{Enter}' );
 
 		// A malformed value is not tokenized, so the verification notice never appears.
-		expect(
-			screen.queryByText( /set up an email forwarder to notanemail/i )
-		).not.toBeInTheDocument();
+		expect( screen.queryByText( /verified notanemail/i ) ).not.toBeInTheDocument();
 		// Instead, an inline error explains the input is invalid.
 		expect( screen.getByText( 'Please enter a valid email address.' ) ).toBeVisible();
 		// The Save button stays disabled because there is no valid forwarding address.
@@ -78,7 +90,7 @@ describe( '<AddEmailForwarder>', () => {
 	test( 'accepts multiple valid forwarding addresses', async () => {
 		mockApi();
 		const user = userEvent.setup();
-		render( <AddEmailForwarder /> );
+		render( <EmailsAddForwarderScreen /> );
 
 		const forwardTo = await screen.findByLabelText( 'Forward to' );
 		await user.type( forwardTo, 'first@example.com{Enter}second@example.com{Enter}' );
@@ -96,13 +108,15 @@ describe( '<AddEmailForwarder>', () => {
 					account_type: EmailProvider.Forwarding,
 					can_user_add_email: false,
 					domains: [ { domain: DOMAIN } ],
+					emails: [] as EmailAccount[ 'emails' ],
 				} as EmailAccount,
 			],
 		} );
-		render( <AddEmailForwarder /> );
+		const user = userEvent.setup();
+		render( <EmailsAddForwarderScreen /> );
 
-		expect( await screen.findByLabelText( 'Forward to' ) ).toBeVisible();
-		expect( screen.getByRole( 'option', { name: DOMAIN } ) ).toBeInTheDocument();
+		await user.click( await screen.findByRole( 'combobox', { name: 'Domain' } ) );
+		expect( await screen.findByRole( 'option', { name: DOMAIN } ) ).toBeVisible();
 		expect(
 			screen.queryByText( 'You do not have any domains eligible for email forwarding.' )
 		).not.toBeInTheDocument();
@@ -110,29 +124,21 @@ describe( '<AddEmailForwarder>', () => {
 
 	test( 'offers support when the forwarder can’t be added', async () => {
 		mockApi();
-		nock( 'https://public-api.wordpress.com' )
-			.get( `/rest/v1.2/domain-details/${ DOMAIN }/` )
-			.reply( 200, {
-				domain: DOMAIN,
-				has_wpcom_nameservers: true,
-				subtype: { id: DomainSubtype.DOMAIN_REGISTRATION, label: 'Domain Registration' },
-			} );
-		nock( 'https://public-api.wordpress.com' )
-			.get( `/rest/v1.1/domains/${ DOMAIN }/dns` )
-			.reply( 200, { records: [] } );
+		mockDomainApi();
 		nock( 'https://public-api.wordpress.com' )
 			.post( `/rest/v1.1/domains/${ DOMAIN }/email/new` )
 			.reply( 400, { error: 'destination_failed', message: 'The destination was rejected.' } );
 		const user = userEvent.setup();
 		render(
 			<>
-				<AddEmailForwarder />
+				<EmailsAddForwarderScreen />
 				<Snackbars />
 			</>
 		);
 
 		await user.type( await screen.findByLabelText( 'Email address' ), 'hello' );
-		await user.selectOptions( screen.getByLabelText( 'Domain' ), DOMAIN );
+		await user.click( screen.getByRole( 'combobox', { name: 'Domain' } ) );
+		await user.click( await screen.findByRole( 'option', { name: DOMAIN } ) );
 		await user.type( screen.getByLabelText( 'Forward to' ), 'me@example.org{Enter}' );
 		const save = screen.getByRole( 'button', { name: 'Save' } );
 		await waitFor( () => expect( save ).toBeEnabled() );
@@ -148,9 +154,67 @@ describe( '<AddEmailForwarder>', () => {
 		);
 	} );
 
+	// DOTDEV-660
+	test( 'does not save when Enter is pressed in an empty Forward to field', async () => {
+		mockApi();
+		mockDomainApi();
+		const savedDestinations: string[][] = [];
+		nock( 'https://public-api.wordpress.com' )
+			.post( `/rest/v1.1/domains/${ DOMAIN }/email/new`, ( body ) => {
+				savedDestinations.push( body.destinations );
+				return true;
+			} )
+			.reply( 400, { error: 'destination_failed', message: 'The destination was rejected.' } )
+			.persist();
+		const user = userEvent.setup();
+		render( <EmailsAddForwarderScreen /> );
+
+		await user.type( await screen.findByLabelText( 'Email address' ), 'hello' );
+		await user.click( screen.getByRole( 'combobox', { name: 'Domain' } ) );
+		await user.click( await screen.findByRole( 'option', { name: DOMAIN } ) );
+		const forwardTo = screen.getByLabelText( 'Forward to' );
+		await user.type( forwardTo, 'first@example.org{Enter}' );
+		const save = screen.getByRole( 'button', { name: 'Save' } );
+		await waitFor( () => expect( save ).toBeEnabled() );
+
+		await user.type( forwardTo, '{Enter}second@example.org{Enter}' );
+		await waitFor( () => expect( save ).toBeEnabled() );
+		await user.click( save );
+
+		await waitFor( () =>
+			expect( savedDestinations ).toEqual( [ [ 'first@example.org', 'second@example.org' ] ] )
+		);
+	} );
+
+	test( 'says which addresses still need to be verified', async () => {
+		mockApi( {
+			accounts: [
+				{
+					account_type: EmailProvider.Forwarding,
+					domains: [ { domain: 'example.net' } ],
+					emails: [
+						{ target: 'verified@example.org', is_verified: true },
+						{ target: 'unverified@example.org', is_verified: false },
+					],
+				} as EmailAccount,
+			],
+		} );
+		const user = userEvent.setup();
+		render( <EmailsAddForwarderScreen /> );
+
+		await user.type(
+			await screen.findByLabelText( 'Forward to' ),
+			'Verified@example.org{Enter}unverified@example.org{Enter}new@example.org{Enter}'
+		);
+
+		expect(
+			screen.getByText( /^You haven’t verified unverified@example.org, new@example.org yet/ )
+		).toBeVisible();
+	} );
+
 	test( 'keeps the empty state when no domain supports forwarding', async () => {
 		mockApi( { accounts: [] } );
-		render( <AddEmailForwarder /> );
+		render( <EmailsAddForwarderScreen /> );
 
 		expect(
 			await screen.findByText( 'You do not have any domains eligible for email forwarding.' )

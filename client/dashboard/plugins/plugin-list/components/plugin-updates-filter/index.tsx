@@ -1,7 +1,8 @@
 import { formatNumber } from '@automattic/number-formatters';
-import { __experimentalHStack as HStack, Button, Icon, Tooltip } from '@wordpress/components';
+import { Button, Icon } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { closeSmall } from '@wordpress/icons';
+import { Tooltip, Stack } from '@wordpress/ui';
 import { clsx } from 'clsx';
 import { Text } from '../../../../components/text';
 import { PluginListRow } from '../../../types';
@@ -64,26 +65,33 @@ export const PluginUpdatesFilter = ( {
 				'dataviews-filters__summary-chip-container'
 			) }
 		>
-			<Tooltip text={ __( 'Remove' ) } placement="top">
-				<HStack
-					className="dataviews-filters__summary-chip"
-					spacing={ 1 }
-					role="button"
-					aria-pressed="false"
-					aria-expanded="false"
-					tabIndex={ 0 }
-					onClick={ () => toggleFilterValue( false ) }
-				>
-					<Text>{ label }</Text>
+			<Tooltip.Root>
+				<Tooltip.Trigger
+					render={
+						<Stack
+							gap="xs"
+							align="center"
+							justify="space-between"
+							className="dataviews-filters__summary-chip"
+							role="button"
+							aria-pressed="false"
+							aria-expanded="false"
+							tabIndex={ 0 }
+							onClick={ () => toggleFilterValue( false ) }
+						>
+							<Text>{ label }</Text>
 
-					<button
-						className="plugin-switcher__updates-filter-remove"
-						onClick={ () => toggleFilterValue( false ) }
-					>
-						<Icon icon={ closeSmall } />
-					</button>
-				</HStack>
-			</Tooltip>
+							<button
+								className="plugin-switcher__updates-filter-remove"
+								onClick={ () => toggleFilterValue( false ) }
+							>
+								<Icon icon={ closeSmall } />
+							</button>
+						</Stack>
+					}
+				/>
+				<Tooltip.Popup>{ __( 'Remove' ) }</Tooltip.Popup>
+			</Tooltip.Root>
 		</div>
 	) : (
 		<div className="plugin-switcher__updates-filter-wrapper">

@@ -150,6 +150,7 @@ export const useFields = ( {
 						<DomainExpiryField
 							inOverview={ inOverview ?? false }
 							domain={ item }
+							site={ site }
 							value={ item.expiry ? dateI18n( 'F j, Y', item.expiry ) : '' }
 						/>
 					);

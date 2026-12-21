@@ -9,8 +9,6 @@ vi.mock( 'child_process', () =>
 	} )
 );
 
-vi.mock( 'superagent', () => ( { default: vi.fn() } ) );
-
 vi.mock( '@automattic/calypso-config', () => {
 	const impl = vi.fn();
 	impl.isEnabled = vi.fn();
@@ -112,6 +110,8 @@ vi.mock( 'calypso/lib/i18n-utils', () =>
 
 vi.mock( 'calypso/lib/oauth2-clients', () => ( {
 	isWooOAuth2Client: vi.fn(),
+	getOAuth2RedirectUri: vi.fn( () => null ),
+	isMobileAppRedirectUri: vi.fn( () => false ),
 } ) );
 
 const createMockStore = () => ( {
@@ -1000,6 +1000,25 @@ const assertSection = ( { url, entry, sectionName, sectionGroup, meta } ) => {
 			} );
 		} );
 
+		it.each( [ '/me/security/social-login', '/me/security/social-logins' ] )(
+			'returns to %s without the ChatGPT callback when bootstrap authorization expires',
+			async ( pathname ) => {
+				app.withFailedBootstrapUser( { error: 'authorization_required' } );
+				const { response } = await app.run( {
+					request: {
+						url: pathname + '?service=chatgpt&code=HC&state=SS',
+						get: vi.fn( ( header ) => ( header === 'X-Forwarded-Proto' ? 'https' : undefined ) ),
+					},
+				} );
+				expect( app.getMocks().login ).toHaveBeenCalledWith( {
+					redirectTo: 'https://valid.hostname' + pathname,
+				} );
+				expect( response.redirect ).toHaveBeenCalledTimes( 1 );
+				// Let the pending locale read finish before mockFs is restored.
+				await new Promise( ( resolve ) => setTimeout( resolve, 5 ) );
+			}
+		);
+
 		it( 'gets the redirect url for http requests', async () => {
 			await app.run( {
 				request: {
@@ -1368,6 +1387,38 @@ describe( 'main app', () => {
 			} );
 			expect( response.redirect ).not.toHaveBeenCalled();
 		} );
+	} );
+
+	describe( 'Reader link-preview tags', () => {
+		const metaSetFor = async ( url ) => {
+			const theStore = createMockStore();
+			app.withReduxStore( theStore );
+			await app.run( { request: { url } } );
+			return theStore.dispatch.mock.calls.find(
+				( [ action ] ) => action.type === 'DOCUMENT_HEAD_META_SET'
+			)[ 0 ].meta;
+		};
+
+		it.each( [ '/reader', '/reader/', '/es/reader' ] )(
+			'gives %s an Open Graph image and keeps it out of search',
+			async ( url ) => {
+				const meta = await metaSetFor( url );
+				expect( meta ).toEqual(
+					expect.arrayContaining( [
+						{ name: 'robots', content: 'noindex' },
+						{ property: 'og:image', content: 'https://s1.wp.com/i/featured/hp-2024-jul.jpg' },
+					] )
+				);
+			}
+		);
+
+		it.each( [ '/reader/feeds/123/posts/456', '/es/reader/feeds/123/posts/456' ] )(
+			'leaves the landing-page tags off %s',
+			async ( url ) => {
+				const meta = await metaSetFor( url );
+				expect( meta ).toEqual( [ { name: 'robots', content: 'noindex' } ] );
+			}
+		);
 	} );
 
 	describe( 'Route /speed-test-tool', () => {

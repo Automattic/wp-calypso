@@ -9,7 +9,6 @@ import { useAppContext } from '../../../../../app/context';
 import { usePersistentView } from '../../../../../app/hooks/use-persistent-view';
 import { useIntlLocale } from '../../../../../app/locale';
 import { PerformanceTrackerStop } from '../../../../../app/performance-tracking';
-import { billingHistoryRoute, purchasesRoute } from '../../../../../app/router/me';
 import {
 	WIDE_FIELDS,
 	DESKTOP_FIELDS,
@@ -25,15 +24,17 @@ import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import RouterLinkButton from '../../../../../components/router-link-button';
 import { adjustDataViewFieldsForWidth } from '../../../../../utils/dataviews-width';
+import { billingPurchasesRoute } from '../purchases/route';
+import { billingHistoryRoute } from './route';
 import type { Receipt } from '@automattic/api-core';
 
 const emptyReceipts: Receipt[] = [];
 
-export default function BillingHistory() {
+export default function BillingHistoryScreen() {
 	const { supports } = useAppContext();
 	// Hosts without a `me` section embed these screens already scoped to a site,
 	// so the site filter is theirs to set rather than the visitor's.
-	const supportsMe = Boolean( supports.me );
+	const supportsMe = supports.me;
 	const { data: receipts = emptyReceipts, isLoading: isLoadingReceipts } =
 		useQuery( userReceiptsQuery() );
 	const { data: countryList = [] } = useQuery( countryListQuery() );
@@ -49,6 +50,7 @@ export default function BillingHistory() {
 		queryParams: searchParams,
 		queryParamFilterFields: [ 'site' ],
 		lockQueryParamFilters: ! supportsMe,
+		syncQueryParamFilters: true,
 	} );
 
 	const ref = useResizeObserver( ( entries ) => {
@@ -108,7 +110,7 @@ export default function BillingHistory() {
 						activeSiteId !== undefined && (
 							<RouterLinkButton
 								variant="secondary"
-								to={ purchasesRoute.fullPath }
+								to={ billingPurchasesRoute.fullPath }
 								search={ { site: activeSiteId } }
 								onClick={ () =>
 									recordTracksEvent(

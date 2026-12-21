@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 
+import { browserLocation } from '@automattic/calypso-url';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
@@ -41,7 +42,7 @@ const businessSite = {
 
 const originalUrl = window.location.href;
 
-afterEach( () => {
+beforeEach( () => {
 	window.history.replaceState( null, '', originalUrl );
 } );
 
@@ -83,7 +84,12 @@ describe( '<HostingActivationDeepLink>', () => {
 		const dialog = await screen.findByRole( 'dialog', { name: 'Upgrade your plan' } );
 		const upgrade = within( dialog ).getByRole( 'link', { name: 'Upgrade plan' } );
 		const destination = new URL( upgrade.getAttribute( 'href' )! );
-		expect( destination.pathname ).toBe( '/checkout/example.wordpress.com/business' );
+		expect( destination.pathname ).toBe( '/setup/plan-upgrade' );
+		expect( destination.searchParams.get( 'siteSlug' ) ).toBe( 'example.wordpress.com' );
+		expect( destination.searchParams.get( 'feature' ) ).toBe( 'sftp' );
+		expect( new URL( destination.searchParams.get( 'cancel_to' )! ).pathname ).toBe(
+			'/sites/example.wordpress.com'
+		);
 		expect( new URL( destination.searchParams.get( 'redirect_to' )! ).pathname ).toBe(
 			'/sites/example.wordpress.com'
 		);
@@ -148,26 +154,16 @@ describe( '<HostingActivationDeepLink>', () => {
 		render( <HostingActivationDeepLink site={ businessSite } /> );
 		const dialog = await screen.findByRole( 'dialog', { name: 'One more step' } );
 		await waitFor( () => expect( window.location.search ).toBe( '' ) );
-		const descriptor = Object.getOwnPropertyDescriptor( window, 'location' )!;
-		let destination = '';
-		Object.defineProperty( window, 'location', {
-			configurable: true,
-			value: {
-				...window.location,
-				set href( url: string ) {
-					destination = url;
-				},
-			},
-		} );
+		const assign = vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 		try {
 			await user.click(
 				within( dialog ).getByRole( 'button', { name: 'Activate hosting features' } )
 			);
-			expect( new URL( destination ).searchParams.get( 'redirect_to' ) ).toBe(
+			expect( new URL( assign.mock.calls[ 0 ][ 0 ] ).searchParams.get( 'redirect_to' ) ).toBe(
 				'https://wordpress.com/sites/example.wordpress.com/settings'
 			);
 		} finally {
-			Object.defineProperty( window, 'location', descriptor );
+			assign.mockRestore();
 		}
 	} );
 

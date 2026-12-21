@@ -1,5 +1,5 @@
 import { isWooHostedPlan } from '@automattic/calypso-products';
-import { isAllowedRedirectUrl } from '@automattic/calypso-url';
+import { browserLocation, isAllowedRedirectUrl } from '@automattic/calypso-url';
 import { PLAN_UPGRADE_FLOW } from '@automattic/onboarding';
 import { encodeProductForUrl } from '@automattic/wpcom-checkout';
 import { resolveSelect } from '@wordpress/data';
@@ -54,7 +54,7 @@ async function initialize( reduxStore: Store ) {
 	const hasAccess = await checkUserHasAccess();
 
 	if ( ! hasAccess ) {
-		goToLandingPage( reduxStore, ( destination ) => window.location.assign( destination ) );
+		goToLandingPage( reduxStore, ( destination ) => browserLocation.assign( destination ) );
 		return false;
 	}
 
@@ -99,6 +99,9 @@ const planUpgradeFlow: FlowV2< typeof initialize > = {
 				// Pass the feature parameter for feature-based plan filtering
 				selectedFeature,
 
+				hideFreePlan: query.get( 'hide_free_plan' ) === '1',
+				hideEnterprisePlan: query.get( 'hide_enterprise_plan' ) === '1',
+
 				...( isWooHosted && {
 					intent: 'plans-woo-hosted',
 					displayedIntervals: [ 'monthly', 'yearly' ],
@@ -107,7 +110,7 @@ const planUpgradeFlow: FlowV2< typeof initialize > = {
 				// Provide a custom back handler that goes to back_to or /sites
 				wrapperProps: {
 					goBack: () => {
-						window.location.assign( safeBackTo );
+						browserLocation.assign( safeBackTo );
 					},
 				},
 			},
@@ -163,13 +166,13 @@ const planUpgradeFlow: FlowV2< typeof initialize > = {
 								...( source && { source } ),
 							} );
 
-							window.location.assign( finalUrl );
+							browserLocation.assign( finalUrl );
 						}
 						return;
 					}
 
 					// If no cart items, something went wrong - redirect to sites
-					window.location.assign( dashboardLink( '/sites' ) );
+					browserLocation.assign( dashboardLink( '/sites' ) );
 					break;
 				}
 			}

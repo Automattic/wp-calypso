@@ -5,13 +5,13 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { __ } from '@wordpress/i18n';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
 import { PerformanceTrackerStop } from '../../../../../app/performance-tracking';
-import { domainRoute } from '../../../../../app/router/domains';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import InboundTransfer from '../../../../../domains/transfer/components/inbound-transfer';
 import OutboundTransfer from '../../../../../domains/transfer/components/outbound-transfer';
+import { domainRoute } from '../route';
 
-export default function DomainTransfer() {
+export default function DomainTransferScreen() {
 	const { domainName } = domainRoute.useParams();
 	const { data: domain } = useSuspenseQuery( domainQuery( domainName ) );
 	const isInboundTransfer = domain.subtype.id === DomainSubtype.DOMAIN_TRANSFER;

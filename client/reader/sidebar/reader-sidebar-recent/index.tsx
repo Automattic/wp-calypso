@@ -18,6 +18,8 @@ import { useRecordReaderTracksEvent } from 'calypso/state/reader/analytics/useRe
 import { getSelectedRecentFeedId } from 'calypso/state/reader-ui/sidebar/selectors';
 import { AppState } from 'calypso/types';
 import { MenuItem, MenuItemLink } from '../menu';
+import { useSidebarSiteSort, useSortedSidebarSites, type SidebarSiteSortOrder } from '../site-sort';
+import type { SiteSubscriptionItem } from '@automattic/api-core';
 
 type Props = {
 	isOpen: boolean;
@@ -33,6 +35,8 @@ const ReaderSidebarRecent = ( { isOpen, onClick, path, className }: Props ): Rea
 	const translate = useTranslate();
 	const [ showAllSites, setShowAllSites ] = useState( false );
 	const sites = useSubscribedSites();
+	const [ sortOrder, setSortOrder ] = useSidebarSiteSort( 'following' );
+	const sortedSites = useSortedSidebarSites( sites, sortOrder );
 	const feedsInfo = useSubscribedFeedsInfo();
 	const isSeenEnabled = useSeenPostsPreferenceEnabled();
 	const selectedSiteFeedId = useSelector< AppState, number | null >( getSelectedRecentFeedId );
@@ -40,18 +44,34 @@ const ReaderSidebarRecent = ( { isOpen, onClick, path, className }: Props ): Rea
 	const recordReaderTracksEvent = useRecordReaderTracksEvent();
 	const isRecentStream = RECENT_PATH_REGEX.test( path );
 
-	let sitesToShow = showAllSites ? sites : sites.slice( 0, SITE_DISPLAY_CUTOFF );
+	const isSelectedSite = ( site: SiteSubscriptionItem ) =>
+		selectedSiteFeedId !== null &&
+		site.feed_ID != null &&
+		Number( site.feed_ID ) === selectedSiteFeedId;
 
-	const selectedSite = sites.find( ( site ) => site.feed_ID === selectedSiteFeedId );
-	if ( selectedSite && ! sitesToShow.includes( selectedSite ) ) {
-		sitesToShow = [ ...sitesToShow, selectedSite ];
+	const hasUnreadSites =
+		isSeenEnabled && sortedSites.some( ( site ) => ( site.unseen_count ?? 0 ) > 0 );
+
+	let collapsedSites: SiteSubscriptionItem[];
+	if ( sortOrder === 'alphabetical' && hasUnreadSites ) {
+		collapsedSites = sortedSites.filter(
+			( site ) => ( site.unseen_count ?? 0 ) > 0 || isSelectedSite( site )
+		);
+	} else {
+		collapsedSites = sortedSites.slice( 0, SITE_DISPLAY_CUTOFF );
+		const selectedSite = sortedSites.find( isSelectedSite );
+		if ( selectedSite && ! collapsedSites.includes( selectedSite ) ) {
+			collapsedSites = [ ...collapsedSites, selectedSite ];
+		}
 	}
 
-	const shouldShowViewMoreButton =
-		sites.length > SITE_DISPLAY_CUTOFF &&
-		( showAllSites ||
-			sitesToShow.length < sites.length ||
-			sitesToShow[ sitesToShow.length - 1 ].feed_ID !== selectedSiteFeedId );
+	const sitesToShow = showAllSites ? sortedSites : collapsedSites;
+	const shouldShowViewMoreButton = collapsedSites.length < sortedSites.length;
+
+	const handleSortChange = ( nextSort: SidebarSiteSortOrder ) => {
+		setSortOrder( nextSort );
+		setShowAllSites( false );
+	};
 
 	const toggleShowAllSites = () => {
 		setShowAllSites( ! showAllSites );
@@ -99,6 +119,8 @@ const ReaderSidebarRecent = ( { isOpen, onClick, path, className }: Props ): Rea
 					feedUrls={ feedsInfo.feedUrls }
 					source="sidebar-recent-header"
 					unseenCount={ feedsInfo.unseenCount }
+					sortOrder={ sortOrder }
+					onSortChange={ handleSortChange }
 				/>
 			}
 		>

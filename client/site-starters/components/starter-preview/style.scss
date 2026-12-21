@@ -1,0 +1,44 @@
+@import '@wordpress/base-styles/breakpoints';
+
+.site-starter-preview {
+	position: relative;
+	overflow: hidden;
+	aspect-ratio: 16 / 10;
+	border-radius: 8px;
+	background: var( --studio-gray-0 );
+
+	&.is-phone {
+		aspect-ratio: 3 / 4;
+	}
+
+	@media ( max-width: $break-small ) {
+		aspect-ratio: 3 / 4;
+	}
+
+	// An inner border that stays on top of the site.
+	&::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border-radius: inherit;
+		box-shadow: inset 0 0 0 1px color-mix( in srgb, var( --studio-black ) 7%, transparent );
+		pointer-events: none;
+	}
+}
+
+.site-starter-preview__frame {
+	position: absolute;
+	// Physical sides, so the frame and its transform-origin flip together in RTL.
+	top: 0;
+	left: 0;
+	// Drawn wider than its box, then scaled down to fit.
+	max-width: none;
+	border: 0;
+	transform-origin: top left;
+	transform: scale( var( --site-starter-preview-scale ) );
+
+	// A picture of the site: the page scrolls over it and clicks pass through.
+	.site-starter-preview:not( .is-interactive ) & {
+		pointer-events: none;
+	}
+}

@@ -61,6 +61,22 @@ const mergeBaseAndUserConfigs = ( base: GlobalStylesObject, user?: GlobalStylesO
 	return mergedConfig;
 };
 
+// The variation previews show no blocks, and block styles are most of each preview's stylesheet.
+const mergeBaseAndUserConfigsWithoutBlocks = (
+	base: GlobalStylesObject,
+	user?: GlobalStylesObject
+) => {
+	const merged = mergeBaseAndUserConfigs( base, user );
+	const { blocks: blockStyles, ...styles } = merged.styles ?? {};
+	const {
+		blocks: blockSettings,
+		...settings
+	}: GlobalStylesObject[ 'settings' ] & {
+		blocks?: unknown;
+	} = merged.settings ?? {};
+	return { ...merged, styles, settings };
+};
+
 const withExperimentalBlockEditorProvider = createHigherOrderComponent(
 	< OuterProps extends object >( InnerComponent: React.ComponentType< OuterProps > ) => {
 		const settings = {};
@@ -185,5 +201,6 @@ export {
 	useGlobalSetting,
 	useGlobalStyle,
 	mergeBaseAndUserConfigs,
+	mergeBaseAndUserConfigsWithoutBlocks,
 	withExperimentalBlockEditorProvider,
 };

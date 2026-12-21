@@ -1,17 +1,14 @@
 import { domainDnsMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
-import {
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-	Button,
-	Icon,
-} from '@wordpress/components';
+import { __experimentalText as Text, Button, Icon } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { pencil as edit, trash } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { useMemo } from 'react';
-import { domainRoute, domainDnsEditRoute } from '../../../app/router/domains';
 import { withSnackbar } from '../../../app/snackbars/with-snackbar';
+import { domainDnsEditRoute } from '../../../app-dotcom/routes/domains/domain/dns/edit/route';
+import { domainRoute } from '../../../app-dotcom/routes/domains/domain/route';
 import { ButtonStack } from '../../../components/button-stack';
 import type { DnsRecord } from '@automattic/api-core';
 import type { Action } from '@wordpress/dataviews';
@@ -67,7 +64,7 @@ export function useDnsActions(): Action< DnsRecord >[] {
 				icon: <Icon icon={ trash } />,
 				isDestructive: true,
 				RenderModal: ( { items, closeModal } ) => (
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						<Text>
 							{ sprintf(
 								/* translators: %1$s is the DNS record type, for example CNAME; %2$s is the record name, for example www */
@@ -92,7 +89,7 @@ export function useDnsActions(): Action< DnsRecord >[] {
 								{ __( 'Delete record' ) }
 							</Button>
 						</ButtonStack>
-					</VStack>
+					</Stack>
 				),
 			},
 		];

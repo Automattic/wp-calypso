@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- Removed the unused `babel.config.js`. The build already compiles with `@automattic/calypso-babel-config`'s default preset, so the published files don't change.
+- Encode the domain name in `Domain`, `DomainDns` and `DomainEmail` request paths, and the mailbox in `DomainEmail` `forward()` and `delete()`.
+- Removed the unused `babel.config.js`. The package now compiles with `tsc`, and its CommonJS files no longer load `@babel/runtime`.
 - Removed the unused `wpcom-oauth-cors` devDependency. It was never imported; the README still links it as a separate package you can pair with `wpcom.js`.
 
 ## 7.1.1 / 2025-10-31

@@ -42,8 +42,16 @@ const WOO_UNKNOWN_CHARGE_TAG = 'woo_unknown_charge';
 
 /** The support form's account topic for the same request, so the ticket reads the same. */
 const WOO_UNKNOWN_CHARGE_TOPIC = 'I need help with an unrecognized charge.';
-/** Lets HEs find, and answer first, the tickets that were chats until chat was switched off. */
-const WOO_CHAT_OFF_TAG = 'woo_chat_off';
+/**
+ * Why a request that would have started a chat gets a ticket. The tag lets HEs find, and answer first,
+ * the tickets that were chats, and keeps planned closures apart from times nobody was online.
+ */
+const WOO_CHAT_FALLBACK_TAGS = {
+	'chat-off': 'woo_chat_off',
+	'no-he-online': 'woo_no_he_online',
+} as const;
+
+export type WooChatFallback = keyof typeof WOO_CHAT_FALLBACK_TAGS;
 
 const HELP_CATEGORIES: Record< HumanSupportQuestionType, WooTicketHelpCategory > = {
 	'technical-support': 'broken',
@@ -169,7 +177,7 @@ export function getWooTicketPlan( {
 	flags,
 	chat,
 	hasMerchantData,
-	isChatOff = false,
+	chatFallback = null,
 }: {
 	question: HumanSupportQuestionType | null;
 	product: WooHandoffProduct | null;
@@ -180,13 +188,20 @@ export function getWooTicketPlan( {
 	flags: HumanRoutingFlags;
 	chat: { odieId?: number | null; messages: Message[] };
 	hasMerchantData: boolean;
-	/** The request would have started a chat, but chat is switched off. */
-	isChatOff?: boolean;
+	/** Set when the request would have started a chat. */
+	chatFallback?: WooChatFallback | null;
 } ): WooTicketPlan {
 	const helpCategory = getWooTicketHelpCategory( question );
 	const url = storeUrl ? normalizeStoreUrl( storeUrl ) : null;
-	// Without the merchant's product list there's nothing to pick, so technical support goes to Core.
+	// Without a product, technical support goes to Core: WooCommerce.com didn't send the merchant's
+	// products, or the merchant's product isn't among them.
 	const isCoreFallback = helpCategory === 'broken' && ! product;
+	let note = null;
+	if ( isCoreFallback ) {
+		note = hasMerchantData
+			? "The merchant's product isn't in their WooCommerce.com product list, so this ticket is filed under WooCommerce Core."
+			: "WooCommerce.com didn't send the merchant's products, so this ticket is filed under WooCommerce Core.";
+	}
 	const website = getWebsite( {
 		helpCategory,
 		store,
@@ -201,10 +216,7 @@ export function getWooTicketPlan( {
 			messages: chat.messages,
 			odieId: chat.odieId ?? null,
 			storeUrl: url,
-			note:
-				isCoreFallback && ! hasMerchantData
-					? "WooCommerce.com didn't send the merchant's products, so this ticket is filed under WooCommerce Core."
-					: null,
+			note,
 		} ),
 		helpCategory,
 		...( helpCategory === 'broken' && {
@@ -215,7 +227,7 @@ export function getWooTicketPlan( {
 			WOO_HELP_CENTER_TAG,
 			...getWooEmergencyTags( flags ),
 			...( flags.isUnknownCharge ? [ WOO_UNKNOWN_CHARGE_TAG ] : [] ),
-			...( isChatOff ? [ WOO_CHAT_OFF_TAG ] : [] ),
+			...( chatFallback ? [ WOO_CHAT_FALLBACK_TAGS[ chatFallback ] ] : [] ),
 		],
 		...( chat.odieId && { aiChatId: chat.odieId } ),
 	};

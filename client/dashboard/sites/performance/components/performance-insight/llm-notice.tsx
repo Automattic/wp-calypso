@@ -1,6 +1,7 @@
 import { __experimentalHStack as HStack } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import AIIcon from 'calypso/assets/images/performance-profiler/ai-icon.svg';
 import AILoadingIcon from 'calypso/assets/images/performance-profiler/ai-loading-icon.svg';
@@ -30,17 +31,18 @@ const LLMNotice = ( {
 					direction={ isMediumScreen ? 'column' : 'row' }
 					alignment={ isMediumScreen ? 'flex-start' : 'center' }
 				>
-					<HStack
-						className={ clsx( 'llm-notice', { 'is-loading': isLoading } ) }
+					<Stack
+						gap="xs"
+						align="center"
 						justify="flex-start"
-						spacing={ 1 }
+						className={ clsx( 'llm-notice', { 'is-loading': isLoading } ) }
 					>
 						<img
 							src={ isLoading ? AILoadingIcon : AIIcon }
 							alt={ __( 'AI generated content icon' ) }
 						/>
 						<Text>{ children }</Text>
-					</HStack>
+					</Stack>
 					{ actions && (
 						<ButtonStack
 							justify="flex-end"

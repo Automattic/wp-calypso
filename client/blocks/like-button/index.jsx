@@ -1,5 +1,4 @@
 import { omit } from '@automattic/js-utils';
-import PropTypes from 'prop-types';
 import { Component, Fragment } from 'react';
 import { connect } from 'react-redux';
 import { compose } from 'redux';
@@ -11,18 +10,6 @@ import LikeButton from './button';
 const noop = () => {};
 
 class LikeButtonContainer extends Component {
-	static propTypes = {
-		siteId: PropTypes.number.isRequired,
-		postId: PropTypes.number.isRequired,
-		showZeroCount: PropTypes.bool,
-		tagName: PropTypes.string,
-		onLikeToggle: PropTypes.func,
-		found: PropTypes.number,
-		iLike: PropTypes.bool,
-		likeSource: PropTypes.string,
-		icon: PropTypes.object,
-	};
-
 	static defaultProps = {
 		onLikeToggle: noop,
 	};

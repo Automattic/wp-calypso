@@ -1,5 +1,9 @@
 import { DotcomPlans } from '@automattic/api-core';
-import { siteMediaStorageQuery, sitePlanBySlugQuery } from '@automattic/api-queries';
+import {
+	siteMediaStorageQuery,
+	sitePlanBySlugQuery,
+	sitePurchasesQuery,
+} from '@automattic/api-queries';
 import { formatCurrency } from '@automattic/number-formatters';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -21,12 +25,10 @@ import UpsellCTAButton from '../../../../components/upsell-cta-button';
 import { useDomainSuggestion } from '../../../../domains/domain-list/components/domain-upsell-card';
 import { redirectToDashboardLink, wpcomLink } from '../../../../utils/link';
 import { getSitePlanDisplayName } from '../../../../utils/site-plan';
-import { usePlanLinkProps } from '../../../plan/components/plan-card';
+import { SeeAllPurchasesLink, usePlanLinkProps } from '../../../plan/components/plan-card';
 import { formatStorage } from '../../../storage/utils';
 import type { SiteOverviewUpsellsVariation } from '../../utils/experiments';
 import type { Site } from '@automattic/api-core';
-
-import './style.scss';
 
 const UPSELL_ID = 'site-overview-plan-offer';
 
@@ -81,7 +83,11 @@ function usePersonalMonthlyPriceLabel( site: Site ) {
 function Feature( { children }: { children: React.ReactNode } ) {
 	return (
 		<HStack role="listitem" spacing={ 1 } justify="flex-start" alignment="center">
-			<Icon className="dashboard-plan-offer-card__check" icon={ check } size={ 20 } />
+			<Icon
+				icon={ check }
+				size={ 20 }
+				style={ { flexShrink: 0, color: 'var( --dashboard__foreground-color-success )' } }
+			/>
 			<Text lineHeight="16px" size={ 12 }>
 				{ children }
 			</Text>
@@ -103,6 +109,9 @@ export default function PlanOfferCard( {
 } ) {
 	const locale = useIntlLocale();
 	const { search, isLoading: isLoadingDomain, suggestedDomain } = useDomainSuggestion( site );
+	// A plan doesn't make a premium domain free for the first year.
+	const freeDomainName = suggestedDomain?.is_premium ? undefined : suggestedDomain?.domain_name;
+	const { data: purchases } = useQuery( sitePurchasesQuery( site.ID ) );
 	const { data: mediaStorage } = useQuery( siteMediaStorageQuery( site.ID ) );
 	const { isLoading: isLoadingPrice, priceLabel } = usePersonalMonthlyPriceLabel( site );
 	const planLinkProps = usePlanLinkProps( site );
@@ -120,7 +129,7 @@ export default function PlanOfferCard( {
 	);
 
 	const domainLine =
-		isLoadingDomain || suggestedDomain
+		isLoadingDomain || freeDomainName
 			? /* translators: <domain />: a domain name, such as example.com */
 				__( '<domain />, free for the first year' )
 			: __( '<domain>Your own domain</domain>, free for the first year' );
@@ -157,7 +166,7 @@ export default function PlanOfferCard( {
 									// crash (react/react#11538).
 									domain: (
 										<TextBlur isBlurred={ isLoadingDomain }>
-											{ suggestedDomain?.domain_name ?? ( isLoadingDomain ? search : undefined ) }
+											{ freeDomainName ?? ( isLoadingDomain ? search : undefined ) }
 										</TextBlur>
 									),
 								} ) }
@@ -196,6 +205,7 @@ export default function PlanOfferCard( {
 							</TextBlur>
 						</Text>
 					</HStack>
+					{ !! purchases?.length && <SeeAllPurchasesLink site={ site } /> }
 				</VStack>
 			}
 		/>

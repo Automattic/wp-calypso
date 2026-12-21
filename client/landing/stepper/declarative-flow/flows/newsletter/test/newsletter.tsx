@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
 import { waitFor } from '@testing-library/react';
 import { resolveSelect } from '@wordpress/data';
 import { type Mock, vi } from 'vitest';
@@ -32,33 +33,16 @@ const runNavigation = ( options: Parameters< typeof runFlowNavigation >[ 1 ] ) =
 	runFlowNavigation( newsletterFlow, options, 'forward' );
 
 describe( 'Newsletter Flow', () => {
-	const originalLocation = window.location;
-
-	beforeAll( () => {
-		Object.defineProperty( window, 'location', {
-			value: {
-				...originalLocation,
-				assign: vi.fn(),
-				replace: vi.fn(),
-				href: 'https://wordpress.com/setup/newsletter',
-			},
-			writable: true,
-			configurable: true,
-		} );
-	} );
-
-	afterAll( () => {
-		Object.defineProperty( window, 'location', {
-			value: originalLocation,
-			writable: true,
-			configurable: true,
-		} );
-	} );
-
 	beforeEach( () => {
 		vi.clearAllMocks();
 		clearSignupCompleteSlug();
 		clearSignupCompleteFlowName();
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+		vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
+	} );
+
+	afterEach( () => {
+		vi.restoreAllMocks();
 	} );
 
 	describe( 'after creating the site', () => {
@@ -75,7 +59,7 @@ describe( 'Newsletter Flow', () => {
 			} );
 
 			await waitFor( () =>
-				expect( window.location.assign ).toHaveBeenCalledWith( SITE_SETUP_URL )
+				expect( browserLocation.assign ).toHaveBeenCalledWith( SITE_SETUP_URL )
 			);
 		} );
 
@@ -93,7 +77,7 @@ describe( 'Newsletter Flow', () => {
 			} );
 
 			await waitFor( () =>
-				expect( window.location.assign ).toHaveBeenCalledWith(
+				expect( browserLocation.assign ).toHaveBeenCalledWith(
 					`/checkout/example.wordpress.com?redirect_to=${ encodeURIComponent(
 						SITE_SETUP_URL
 					) }&signup=1`
@@ -112,7 +96,7 @@ describe( 'Newsletter Flow', () => {
 				},
 			} );
 
-			expect( window.location.replace ).toHaveBeenCalledWith(
+			expect( browserLocation.replace ).toHaveBeenCalledWith(
 				'https://example.wordpress.com/wp-admin/?celebrate-launch=true'
 			);
 		} );
@@ -130,7 +114,7 @@ describe( 'Newsletter Flow', () => {
 			} );
 
 			await waitFor( () =>
-				expect( window.location.assign ).toHaveBeenCalledWith( '/home/example.wordpress.com' )
+				expect( browserLocation.assign ).toHaveBeenCalledWith( '/home/example.wordpress.com' )
 			);
 		} );
 
@@ -142,7 +126,7 @@ describe( 'Newsletter Flow', () => {
 				dependencies: { processingResult: ProcessingResult.SUCCESS, siteId: 123 },
 			} );
 
-			await waitFor( () => expect( window.location.assign ).toHaveBeenCalledWith( '/home/123' ) );
+			await waitFor( () => expect( browserLocation.assign ).toHaveBeenCalledWith( '/home/123' ) );
 		} );
 
 		it.each( [
@@ -153,7 +137,7 @@ describe( 'Newsletter Flow', () => {
 			const destination = runNavigation( { from: STEPS.PROCESSING, dependencies } );
 
 			expect( destination ).toMatchDestination( { step: STEPS.ERROR, query: null } );
-			expect( window.location.assign ).not.toHaveBeenCalled();
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
 		} );
 	} );
 } );

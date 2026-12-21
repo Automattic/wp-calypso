@@ -1,4 +1,4 @@
-import { __experimentalVStack as VStack } from '@wordpress/components';
+import { Stack } from '@wordpress/ui';
 import { Card, CardBody } from '../card';
 import { TextSkeleton } from '../text-skeleton';
 
@@ -6,10 +6,10 @@ export function CalloutSkeleton() {
 	return (
 		<Card>
 			<CardBody style={ { padding: '24px' } }>
-				<VStack spacing="4">
+				<Stack direction="column" gap="lg">
 					<TextSkeleton length={ 15 } />
 					<TextSkeleton length={ 30 } />
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

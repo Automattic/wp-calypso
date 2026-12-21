@@ -17,12 +17,15 @@ export default function useRecordCheckoutLoaded( {
 	storedCards,
 	productAliasFromUrl,
 	checkoutFlow,
+	checkoutVariant,
 }: {
 	isLoading: boolean;
 	responseCart: ResponseCart;
 	storedCards: StoredPaymentMethod[];
 	productAliasFromUrl: string | undefined | null;
 	checkoutFlow: string;
+	/** The checkout shown, when it isn't the usual one. */
+	checkoutVariant?: string;
 } ): void {
 	const hasRecordedCheckoutLoad = useRef( false );
 	const { currency } = responseCart;
@@ -37,6 +40,7 @@ export default function useRecordCheckoutLoaded( {
 			product_slug: productAliasFromUrl,
 			is_composite: true,
 			checkout_flow: checkoutFlow,
+			checkout_variant: checkoutVariant,
 			currency,
 			is_step_container_v2: isStepContainerV2,
 			...( stepperFlow ? { stepper_flow: stepperFlow } : {} ),

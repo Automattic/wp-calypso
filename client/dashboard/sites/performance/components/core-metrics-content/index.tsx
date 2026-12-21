@@ -1,8 +1,5 @@
 import { Metrics } from '@automattic/api-core';
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Stack } from '@wordpress/ui';
 import { Text } from '../../../../components/text';
 import { metricsNames, mapThresholdsToStatus, metricsThresholds } from '../../utils';
 import { MetricScore } from '../core-metrics-score';
@@ -33,15 +30,15 @@ export default function CoreMetricsContent( {
 	const status = mapThresholdsToStatus( activeTab as Metrics, value );
 
 	return (
-		<VStack spacing={ 4 }>
-			<HStack wrap spacing={ 4 } justify="space-between" alignment="flex-start">
-				<VStack spacing={ 4 } alignment="flex-start">
-					<HStack spacing={ 2 } justify="flex-start">
+		<Stack direction="column" gap="lg">
+			<Stack gap="lg" align="flex-start" justify="space-between" wrap="wrap">
+				<Stack direction="column" gap="lg" align="flex-start">
+					<Stack gap="sm" align="center" justify="flex-start">
 						<Text size="title" weight={ 500 } as="h2">
 							{ displayName }
 						</Text>
 						<CoreMetricsStatusBadge value={ status } />
-					</HStack>
+					</Stack>
 
 					<MetricScore
 						size={ 32 }
@@ -51,7 +48,7 @@ export default function CoreMetricsContent( {
 					/>
 
 					<CoreMetricsExplanation activeTab={ activeTab } />
-				</VStack>
+				</Stack>
 				{ numberOfAuditsForMetric > 0 && (
 					<CoreMetricsRecommendLink
 						activeTab={ activeTab }
@@ -59,12 +56,12 @@ export default function CoreMetricsContent( {
 						onClick={ onRecommendationsFilterChange }
 					/>
 				) }
-			</HStack>
+			</Stack>
 			<CoreMetricsChart
 				report={ report }
 				metric={ activeTab }
 				metricsThresholds={ metricsThresholds }
 			/>
-		</VStack>
+		</Stack>
 	);
 }

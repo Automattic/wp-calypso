@@ -1,5 +1,6 @@
 import { DomainSuggestion } from '@automattic/api-core';
 import { PLAN_BUSINESS } from '@automattic/calypso-products';
+import { browserLocation } from '@automattic/calypso-url';
 import { COPY_SITE_FLOW } from '@automattic/onboarding';
 import { MinimalRequestCartProduct } from '@automattic/shopping-cart';
 import { useDispatch } from '@wordpress/data';
@@ -181,7 +182,7 @@ const copySite: Flow = {
 					setSignupCompleteSlug( siteSlug );
 					setSignupCompleteFlowName( flowName );
 					const returnUrl = encodeURIComponent( destination );
-					return window.location.assign(
+					return browserLocation.assign(
 						`/checkout/${ encodeURIComponent( siteSlug ) }?redirect_to=${ returnUrl }&signup=1`
 					);
 				}
@@ -198,7 +199,7 @@ const copySite: Flow = {
 						return navigate( 'error' );
 					}
 					clearSignupDestinationCookie();
-					return window.location.assign(
+					return browserLocation.assign(
 						dashboardLink( `/sites/${ providedDependencies?.siteSlug }` )
 					);
 				}
@@ -211,7 +212,7 @@ const copySite: Flow = {
 		};
 
 		const exitFlow = ( location = '/sites' ) => {
-			window.location.assign( location );
+			browserLocation.assign( location );
 		};
 
 		return { goToStep, submit, exitFlow };
@@ -233,7 +234,7 @@ const copySite: Flow = {
 		}
 
 		if ( ! sourceSlug || isFetchingError || ( ! isValidSite && hasFetchedSiteDetails ) ) {
-			window.location.assign( '/sites' );
+			browserLocation.assign( '/sites' );
 			result = {
 				state: AssertConditionState.FAILURE,
 				message: isFetchingError

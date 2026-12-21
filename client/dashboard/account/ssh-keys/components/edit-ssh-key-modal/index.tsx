@@ -4,24 +4,25 @@ import {
 	Modal,
 	Button,
 	TextareaControl,
-	__experimentalVStack as VStack,
 	__experimentalText as Text,
 	__experimentalInputControl as InputControl,
 } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
 import {
+	getInvalidSshKeyMessage,
+	getSshKeyHelpText,
 	getSshKeyLabel,
 	isSshKeyValid,
 	isStudioSshKey,
 	SSH_KEY_LABEL_MAX_LENGTH,
-} from '../../../../utils/ssh';
-import { getInvalidSshKeyMessage, getSshKeyHelpText } from '../../utils';
+} from '../../utils';
 import type { UserSshKey } from '@automattic/api-core';
 
 export default function EditSshKeyModal( {
@@ -76,7 +77,7 @@ export default function EditSshKeyModal( {
 	return (
 		<Modal title={ __( 'Edit SSH key' ) } size="medium" onRequestClose={ onClose }>
 			<form onSubmit={ handleSubmit }>
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<InputControl
 						__next40pxDefaultSize
 						label={ __( 'Label' ) }
@@ -86,12 +87,12 @@ export default function EditSshKeyModal( {
 						maxLength={ SSH_KEY_LABEL_MAX_LENGTH }
 						disabled={ isPending }
 					/>
-					<VStack spacing={ 1 }>
+					<Stack direction="column" gap="xs">
 						<Text weight={ 500 }>{ __( 'Current key fingerprint' ) }</Text>
 						<Text variant="muted" size="13px" style={ { wordBreak: 'break-all' } }>
 							{ sshKey.sha256 }
 						</Text>
-					</VStack>
+					</Stack>
 					{ ! isStudioSshKey( sshKey ) && (
 						<TextareaControl
 							__nextHasNoMarginBottom
@@ -123,7 +124,7 @@ export default function EditSshKeyModal( {
 							{ __( 'Save' ) }
 						</Button>
 					</ButtonStack>
-				</VStack>
+				</Stack>
 			</form>
 		</Modal>
 	);

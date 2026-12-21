@@ -2,7 +2,6 @@
  * @vitest-environment jsdom
  */
 import {
-	queryClient,
 	siteWordPressMigrationConfigurationQuery,
 	siteWordPressMigrationStatusQuery,
 } from '@automattic/api-queries';
@@ -12,7 +11,7 @@ import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
 import { WordPressMigration } from '..';
-import { render } from '../../../../../test-utils';
+import { render, queryClient } from '../../../../../test-utils';
 import type { Site } from '@automattic/api-core';
 
 const site = {
@@ -95,7 +94,16 @@ const statusPath = '/wpcom/v2/sites/42/wordpress-migration/status';
 const configurePath = '/wpcom/v2/sites/42/wordpress-migration/configure';
 const runPath = '/wpcom/v2/sites/42/wordpress-migration/run';
 
+// A source that reads as connected starts copying on its own, so these hold the start back to look at the page before it.
+function holdAutoStart() {
+	mockApi().post( configurePath ).delay( 10000 ).reply( 200, configuration );
+}
+
 describe( 'WordPressMigration', () => {
+	beforeEach( () => {
+		window.localStorage.clear();
+	} );
+
 	afterEach( () => {
 		vi.useRealTimers();
 		queryClient.clear();
@@ -104,29 +112,18 @@ describe( 'WordPressMigration', () => {
 		focusManager.setFocused( undefined );
 		window.history.replaceState( {}, '', '/' );
 		window._sva = undefined;
-		window.localStorage.clear();
 	} );
 
-	test( 'asks for the migration survey once per migration, even when the run is resumed', async () => {
+	// The survey waits for the completed migration, so it never interrupts one still copying.
+	test( "doesn't ask for the migration survey while it's running", async () => {
 		const invokeEvent = vi.fn();
 		Object.assign( window, { _sva: { invokeEvent } } );
-		const started = { ...running, started_at: '2026-11-05T10:00:00+00:00' };
-		mockApi().get( statusPath ).query( true ).reply( 200, started );
+		mockApi().get( statusPath ).query( true ).reply( 200, running );
 		mockApi().get( configurePath ).query( true ).reply( 200, configuration ).persist();
 
-		const { unmount } = render( <WordPressMigration site={ site } />, { queryClient } );
-		expect( await screen.findByRole( 'heading', { name: 'Migrating example.com' } ) ).toBeVisible();
-		expect( invokeEvent ).toHaveBeenCalledTimes( 1 );
-		expect( invokeEvent ).toHaveBeenCalledWith( 'migrationStarted' );
-		unmount();
-
-		// Coming back to the same migration, resumed after a pause, doesn't ask again.
-		queryClient.clear();
-		const resumed = { ...running, started_at: '2026-11-05T11:00:00+00:00' };
-		mockApi().get( statusPath ).query( true ).reply( 200, resumed );
 		render( <WordPressMigration site={ site } />, { queryClient } );
 		expect( await screen.findByRole( 'heading', { name: 'Migrating example.com' } ) ).toBeVisible();
-		expect( invokeEvent ).toHaveBeenCalledTimes( 1 );
+		expect( invokeEvent ).not.toHaveBeenCalled();
 	} );
 
 	test( 'includes the source path in the in-progress heading', async () => {
@@ -141,6 +138,184 @@ describe( 'WordPressMigration', () => {
 		expect(
 			await screen.findByRole( 'heading', { name: 'Migrating example.com/shop/' } )
 		).toBeVisible();
+	} );
+
+	test( 'installs the plugin through Jetpack when the source allows it, then points to connecting it', async () => {
+		const jetpackConfiguration = {
+			...configuration,
+			available_source_connections: [
+				{
+					...configuration.available_source_connections[ 0 ],
+					can_install_via_jetpack: true,
+					jetpack_install_blog_id: 777,
+				},
+			],
+		};
+		mockApi().get( statusPath ).query( true ).reply( 200, migration( 'not_started' ) );
+		mockApi().get( configurePath ).query( true ).reply( 200, jetpackConfiguration ).persist();
+		const install = mockApi()
+			.post( '/rest/v1.2/sites/777/plugins/wpcom-migration/install' )
+			.reply( 200, { slug: 'wpcom-migration', name: 'wpcom-migration/wpcom_migration' } );
+		const activate = mockApi()
+			.post( '/rest/v1.2/sites/777/plugins/wpcom-migration%2Fwpcom_migration', { active: true } )
+			.reply( 200, { id: 'wpcom-migration/wpcom-migration', active: true } );
+
+		render( <WordPressMigration site={ site } />, { queryClient } );
+
+		const button = await screen.findByRole( 'button', { name: 'Install the plugin' } );
+		expect(
+			screen.getByText( /We’ll install and activate the Migrate to WordPress.com plugin/ )
+		).toBeVisible();
+		expect( screen.queryByRole( 'link', { name: /Install the plugin/ } ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( /Open the plugin’s settings page/ ) ).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole( 'button', { name: /The plugin is connected, start the migration/ } )
+		).not.toBeInTheDocument();
+		await waitFor( () => expect( button ).toBeEnabled() );
+		await userEvent.click( button );
+
+		expect( await screen.findByText( 'Plugin installed' ) ).toBeVisible();
+		expect( install.isDone() ).toBe( true );
+		expect( activate.isDone() ).toBe( true );
+		expect( screen.getByRole( 'link', { name: /connect it on your site/ } ) ).toHaveAttribute(
+			'href',
+			configuration.available_source_connections[ 0 ].connect_url
+		);
+	} );
+
+	test( 'activates the plugin Jetpack already installed on an earlier attempt', async () => {
+		const jetpackConfiguration = {
+			...configuration,
+			available_source_connections: [
+				{
+					...configuration.available_source_connections[ 0 ],
+					can_install_via_jetpack: true,
+					jetpack_install_blog_id: 777,
+				},
+			],
+		};
+		mockApi().get( statusPath ).query( true ).reply( 200, migration( 'not_started' ) );
+		mockApi().get( configurePath ).query( true ).reply( 200, jetpackConfiguration ).persist();
+		mockApi().post( '/rest/v1.2/sites/777/plugins/wpcom-migration/install' ).reply( 400, {
+			error: 'plugin_already_installed',
+			message: 'The plugin is already installed',
+		} );
+		mockApi()
+			.get( '/rest/v1.2/sites/777/plugins' )
+			.query( true )
+			.reply( 200, {
+				plugins: [
+					{ slug: 'wpcom-migration', id: 'wpcom-migration/wpcom_migration', active: false },
+				],
+			} );
+		const activate = mockApi()
+			.post( '/rest/v1.2/sites/777/plugins/wpcom-migration%2Fwpcom_migration', { active: true } )
+			.reply( 200, { slug: 'wpcom-migration', active: true } );
+
+		render( <WordPressMigration site={ site } />, { queryClient } );
+
+		const button = await screen.findByRole( 'button', { name: 'Install the plugin' } );
+		await waitFor( () => expect( button ).toBeEnabled() );
+		await userEvent.click( button );
+
+		expect( await screen.findByText( 'Plugin installed' ) ).toBeVisible();
+		expect( activate.isDone() ).toBe( true );
+		expect( screen.queryByText( 'We couldn’t install the plugin' ) ).not.toBeInTheDocument();
+	} );
+
+	test( 'skips the install for a plugin that is already active on the source', async () => {
+		const activeConfiguration = {
+			...configuration,
+			available_source_connections: [
+				{ ...configuration.available_source_connections[ 0 ], source_plugin_status: 'active' },
+			],
+		};
+		mockApi().get( statusPath ).query( true ).reply( 200, migration( 'not_started' ) );
+		mockApi().get( configurePath ).query( true ).reply( 200, activeConfiguration ).persist();
+
+		render( <WordPressMigration site={ site } />, { queryClient } );
+
+		expect(
+			await screen.findByRole( 'heading', { name: 'Connect our plugin to start the migration' } )
+		).toBeVisible();
+		expect( screen.queryByText( /Install the plugin/ ) ).not.toBeInTheDocument();
+		expect( screen.getByRole( 'link', { name: /Connect the plugin/ } ) ).toHaveAttribute(
+			'href',
+			configuration.available_source_connections[ 0 ].connect_url
+		);
+	} );
+
+	test( 'activates a plugin the source already has without installing it again', async () => {
+		const jetpackConfiguration = {
+			...configuration,
+			available_source_connections: [
+				{
+					...configuration.available_source_connections[ 0 ],
+					can_install_via_jetpack: true,
+					jetpack_install_blog_id: 777,
+					source_plugin_status: 'inactive',
+				},
+			],
+		};
+		mockApi().get( statusPath ).query( true ).reply( 200, migration( 'not_started' ) );
+		mockApi().get( configurePath ).query( true ).reply( 200, jetpackConfiguration ).persist();
+		mockApi()
+			.get( '/rest/v1.2/sites/777/plugins' )
+			.query( true )
+			.reply( 200, {
+				plugins: [
+					{ slug: 'wpcom-migration', id: 'wpcom-migration/wpcom_migration', active: false },
+				],
+			} );
+		const activate = mockApi()
+			.post( '/rest/v1.2/sites/777/plugins/wpcom-migration%2Fwpcom_migration', { active: true } )
+			.reply( 200, { slug: 'wpcom-migration', active: true } );
+
+		render( <WordPressMigration site={ site } />, { queryClient } );
+
+		const button = await screen.findByRole( 'button', { name: 'Activate the plugin' } );
+		expect( screen.getByText( /Select Activate the plugin/ ) ).toBeVisible();
+		await waitFor( () => expect( button ).toBeEnabled() );
+		await userEvent.click( button );
+
+		expect( await screen.findByText( 'Plugin installed' ) ).toBeVisible();
+		expect( activate.isDone() ).toBe( true );
+	} );
+
+	test( 'goes on to connecting when Jetpack finds the plugin already active', async () => {
+		const jetpackConfiguration = {
+			...configuration,
+			available_source_connections: [
+				{
+					...configuration.available_source_connections[ 0 ],
+					can_install_via_jetpack: true,
+					jetpack_install_blog_id: 777,
+				},
+			],
+		};
+		mockApi().get( statusPath ).query( true ).reply( 200, migration( 'not_started' ) );
+		mockApi().get( configurePath ).query( true ).reply( 200, jetpackConfiguration ).persist();
+		mockApi().post( '/rest/v1.2/sites/777/plugins/wpcom-migration/install' ).reply( 400, {
+			error: 'plugin_already_installed',
+			message: 'The plugin is already installed',
+		} );
+		mockApi()
+			.get( '/rest/v1.2/sites/777/plugins' )
+			.query( true )
+			.reply( 200, {
+				plugins: [
+					{ slug: 'wpcom-migration', id: 'wpcom-migration/wpcom_migration', active: true },
+				],
+			} );
+
+		render( <WordPressMigration site={ site } />, { queryClient } );
+
+		const button = await screen.findByRole( 'button', { name: 'Install the plugin' } );
+		await waitFor( () => expect( button ).toBeEnabled() );
+		await userEvent.click( button );
+
+		expect( await screen.findByText( 'Plugin installed' ) ).toBeVisible();
+		expect( screen.queryByText( 'We couldn’t install the plugin' ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'walks through connecting the source, then follows the migration once it starts', async () => {
@@ -225,7 +400,24 @@ describe( 'WordPressMigration', () => {
 		).toBeVisible();
 	} );
 
+	test( 'starts copying on its own when the source is already connected', async () => {
+		mockApi().get( statusPath ).query( true ).reply( 200, migration( 'not_started' ) );
+		mockApi().get( configurePath ).query( true ).reply( 200, connectedConfiguration() );
+		const configure = mockApi()
+			.post( configurePath, { source_connection: { method: 'manual-wpcom-install' } } )
+			.reply( 200, configuration );
+		const run = mockApi().post( runPath, {} ).reply( 202, running );
+		mockApi().get( statusPath ).query( true ).reply( 200, running ).persist();
+
+		render( <WordPressMigration site={ site } />, { queryClient } );
+
+		expect( await screen.findByRole( 'heading', { name: 'Migrating example.com' } ) ).toBeVisible();
+		expect( configure.isDone() ).toBe( true );
+		expect( run.isDone() ).toBe( true );
+	} );
+
 	test( 'tells people who connected the plugin to start the migration', async () => {
+		holdAutoStart();
 		const sourceUrl = 'https://www.example.com/shop/';
 		mockApi()
 			.get( statusPath )
@@ -256,6 +448,7 @@ describe( 'WordPressMigration', () => {
 	} );
 
 	test( 'notices the plugin being connected in another tab', async () => {
+		holdAutoStart();
 		mockApi().get( statusPath ).query( true ).reply( 200, migration( 'not_started' ) );
 		mockApi().get( configurePath ).query( true ).reply( 200, configuration );
 
@@ -273,6 +466,7 @@ describe( 'WordPressMigration', () => {
 	} );
 
 	test( 'warns when the plugin is active on the WordPress.com site, until the source is connected', async () => {
+		holdAutoStart();
 		const onDestination = ( connected: boolean ) => ( {
 			...configuration,
 			available_source_connections: [

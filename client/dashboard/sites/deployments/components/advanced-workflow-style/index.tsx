@@ -1,14 +1,10 @@
 import { githubWorkflowTemplatesQuery } from '@automattic/api-queries';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { useQuery } from '@tanstack/react-query';
-import {
-	SelectControl,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { SelectControl, __experimentalText as Text } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useMemo } from 'react';
 import { NewWorkflowWizard } from '../new-workflow-wizard';
 import { WorkflowValidationList } from '../workflow-validation-list';
@@ -85,8 +81,8 @@ export const AdvancedWorkflowStyle = ( {
 	};
 
 	return (
-		<VStack spacing={ 6 }>
-			<VStack spacing={ 2 }>
+		<Stack direction="column" gap="xl">
+			<Stack direction="column" gap="sm">
 				<SelectControl
 					label={ __( 'Deployment workflow' ) }
 					value={ workflowPath ?? '' }
@@ -115,9 +111,9 @@ export const AdvancedWorkflowStyle = ( {
 						}
 					) }
 				</Text>
-			</VStack>
+			</Stack>
 
 			{ isLoading ? null : getContent() }
-		</VStack>
+		</Stack>
 	);
 };

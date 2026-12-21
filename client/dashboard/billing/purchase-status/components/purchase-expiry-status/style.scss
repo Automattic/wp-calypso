@@ -17,3 +17,20 @@
 		fill: currentColor;
 	}
 }
+
+// DataViews keeps table cells on one line, so a long status would widen its
+// column past the width the purchases list gives it.
+.purchase-next-renewal {
+	white-space: normal;
+}
+
+.purchase-next-renewal__date {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+
+	svg {
+		flex-shrink: 0;
+		fill: currentColor;
+	}
+}

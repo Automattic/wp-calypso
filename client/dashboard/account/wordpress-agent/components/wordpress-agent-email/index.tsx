@@ -6,14 +6,15 @@ import {
 } from '@automattic/api-queries';
 import { isEnabled } from '@automattic/calypso-config';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button, Notice, Spinner, __experimentalVStack as VStack } from '@wordpress/components';
+import { Button, Notice, Spinner } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { useAuth } from '../../../../app/auth';
-import { sitePlansRoute } from '../../../../app/router/sites';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
+import { sitePlansRoute } from '../../../../app-dotcom/routes/sites/site/plans/route';
 import { Card, CardBody, CardDivider } from '../../../../components/card';
 import ClipboardInputControl from '../../../../components/clipboard-input-control';
 import RouterLinkButton from '../../../../components/router-link-button';
@@ -154,7 +155,7 @@ function WordPressAgentEmailForSite( { site }: { site: Site } ) {
 
 	return (
 		<CardBody>
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				<div className="wordpress-agent-email__address-row">
 					<ClipboardInputControl
 						label={ __( 'Agent email' ) }
@@ -185,7 +186,7 @@ function WordPressAgentEmailForSite( { site }: { site: Site } ) {
 						email: <strong>{ user.email }</strong>,
 					} ) }
 				</Text>
-			</VStack>
+			</Stack>
 		</CardBody>
 	);
 }
@@ -217,7 +218,7 @@ export default function WordPressAgentEmail() {
 	return (
 		<Card>
 			<CardBody>
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<SectionHeader
 						level={ 3 }
 						title={ __( 'Email' ) }
@@ -237,7 +238,7 @@ export default function WordPressAgentEmail() {
 							{ __( 'You do not have any sites that can use a WordPress Agent email address.' ) }
 						</Notice>
 					) }
-				</VStack>
+				</Stack>
 			</CardBody>
 			{ selectedSite && (
 				<>

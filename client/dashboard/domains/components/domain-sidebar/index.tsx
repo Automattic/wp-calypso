@@ -1,13 +1,11 @@
 import { domainQuery, siteByIdQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter, useSearch } from '@tanstack/react-router';
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { category, envelope } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { useEffect } from 'react';
 import { useAppContext } from '../../../app/context';
-import { domainRoute } from '../../../app/router/domains';
-import { emailsRoute } from '../../../app/router/emails';
 import {
 	getSnackbarBackButtonNavigateOptions,
 	type SnackbarBackTo,
@@ -16,6 +14,7 @@ import {
 	getTransientQueryParamsAtPathname,
 	setTransientQueryParamsAtPathname,
 } from '../../../app/transient-query-params';
+import { domainRoute } from '../../../app-dotcom/routes/domains/domain/route';
 import { SidebarBackButton, SidebarMenu, SidebarMenuItem } from '../../../components/sidebar-menu';
 import DomainSwitcherItem from './domain-switcher-item';
 
@@ -64,18 +63,18 @@ export default function DomainSidebar() {
 	} );
 
 	return (
-		<VStack spacing={ 2 }>
+		<Stack direction="column" gap="sm">
 			<SidebarBackButton to={ backToSite ? router.buildLocation( backToSite ).href : '/domains' }>
 				{ backToSite ? __( 'Back to site' ) : __( 'Back to Domains' ) }
 			</SidebarBackButton>
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				<DomainSwitcherItem domain={ domain } />
 				<DomainMenuSidebar
 					domainName={ domainName }
 					overviewSearch={ backToSite && backTo ? { back_to: backTo } : undefined }
 				/>
-			</VStack>
-		</VStack>
+			</Stack>
+		</Stack>
 	);
 }
 
@@ -104,7 +103,7 @@ function DomainMenuSidebar( {
 					icon={ envelope }
 					to={
 						router.buildLocation( {
-							to: emailsRoute.fullPath,
+							to: '/emails',
 							search: { domainName },
 						} ).href
 					}

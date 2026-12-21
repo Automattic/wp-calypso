@@ -1,9 +1,6 @@
-import {
-	TextareaControl,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { TextareaControl, __experimentalText as Text } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { useState } from 'react';
 import type { Receipt } from '@automattic/api-core';
@@ -19,9 +16,10 @@ export default function BillingDetailsField( { receipt }: { receipt: Receipt } )
 	const isEmpty = billingDetailsText.trim().length === 0;
 
 	return (
-		<VStack
-			spacing={ 1 }
-			alignment="flex-start"
+		<Stack
+			direction="column"
+			gap="xs"
+			align="flex-start"
 			className={ clsx( 'receipt-billing-details', { 'is-empty': isEmpty } ) }
 		>
 			<Text upperCase variant="muted" size={ 11 }>
@@ -42,6 +40,6 @@ export default function BillingDetailsField( { receipt }: { receipt: Receipt } )
 					'Use this field to add your billing information (eg. business address) before printing.'
 				) }
 			</Text>
-		</VStack>
+		</Stack>
 	);
 }

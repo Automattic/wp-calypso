@@ -422,18 +422,53 @@ describe( 'MessagesContainer routing step', () => {
 		);
 	} );
 
-	it( 'drops the request when the step dismisses it', async () => {
-		mockContext( {
-			humanSupportRouting: { Step: RoutingStep },
-			pendingHumanSupportRequest: request,
-		} );
-		render( container() );
+	const offer: Message = {
+		content: '',
+		role: 'bot',
+		type: 'message',
+		context: {
+			site_id: null,
+			question_tags: { inquiry_type: 'request-for-human-support' },
+			flags: {
+				forward_to_human_support: true,
+				is_emergency: true,
+				emergency_type: 'site_down',
+				route_to_email: false,
+				is_unknown_charge: false,
+			},
+		},
+	};
+	const userMessage: Message = {
+		content: 'Can I talk to a person?',
+		role: 'user',
+		type: 'message',
+	};
 
-		await userEvent.click( screen.getByText( 'Dismiss' ) );
+	/**
+	 * The step shows in place of the bot's request for a human, and the bot doesn't ask twice, so
+	 * after Cancel the user had no way to a person until they reloaded. A request that is still the
+	 * chat's last message, after a reload or an earlier Cancel, already offers one.
+	 */
+	it.each( [
+		[ 'offers a person again', [ userMessage ], [ [ offer ] ] ],
+		[ "doesn't offer a person twice in a row", [ userMessage, offer ], [] ],
+	] )(
+		'drops the request and %s when the step dismisses it',
+		async ( _name, messages, addedMessages ) => {
+			mockContext( {
+				humanSupportRouting: { Step: RoutingStep },
+				pendingHumanSupportRequest: request,
+				messages,
+			} );
+			render( container() );
 
-		expect( mockSetPendingHumanSupportRequest ).toHaveBeenCalledWith( null );
-		expect( mockCreateZendeskConversation ).not.toHaveBeenCalled();
-	} );
+			await userEvent.click( screen.getByText( 'Dismiss' ) );
+
+			expect( mockSetPendingHumanSupportRequest ).toHaveBeenCalledWith( null );
+			expect( mockCreateZendeskConversation ).not.toHaveBeenCalled();
+			expect( mockAddMessage.mock.calls ).toEqual( addedMessages );
+		}
+	);
 
 	it( 'requests a human from a direct link without paid support', () => {
 		// The routing step decides who gets a human.

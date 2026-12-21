@@ -44,7 +44,6 @@ const defaultProps = {
 		confirmCancelBundledDomain: false,
 		surveyShown: false,
 		customerConfirmedUnderstanding: false,
-		atomicRevertConfirmed: false,
 		isLoading: false,
 		domainConfirmationConfirmed: false,
 		showDomainOptionsStep: false,
@@ -52,7 +51,6 @@ const defaultProps = {
 	},
 	onDomainConfirmationChange: noop,
 	onCustomerConfirmedUnderstandingChange: noop,
-	onCustomerConfirmedUnderstandingAtomicPlanRevert: noop,
 };
 
 describe( '<ConfirmCheckbox />', () => {

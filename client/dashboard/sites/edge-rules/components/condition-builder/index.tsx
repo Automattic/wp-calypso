@@ -1,13 +1,7 @@
-import {
-	Button,
-	CheckboxControl,
-	SelectControl,
-	TextControl,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, CheckboxControl, SelectControl, TextControl } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { plus } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { Fragment } from 'react';
 import { CardDivider } from '../../../../components/card';
 import { Text } from '../../../../components/text';
@@ -27,6 +21,10 @@ interface ConditionBuilderProps {
 	matchers: EdgeRuleMatchers[ 'fields' ];
 	errors: Record< string, string >;
 	disabled?: boolean;
+	/**
+	 * The fewest conditions the rule takes. Conditions past it can be removed.
+	 */
+	minConditions?: number;
 	onChange: ( conditions: ConditionDraft[] ) => void;
 }
 
@@ -66,8 +64,8 @@ function ConditionRow( {
 	};
 
 	return (
-		<VStack spacing={ 3 }>
-			<HStack justify="space-between">
+		<Stack direction="column" gap="md">
+			<Stack gap="sm" align="center" justify="space-between">
 				<Text weight={ 500 }>
 					{ sprintf(
 						/* translators: %d: condition number, e.g. 2 */
@@ -92,8 +90,8 @@ function ConditionRow( {
 						{ __( 'Remove' ) }
 					</Button>
 				) }
-			</HStack>
-			<HStack alignment="top" spacing={ 3 } wrap>
+			</Stack>
+			<Stack gap="md" align="flex-start" justify="center" wrap="wrap">
 				<SelectControl
 					label={ __( 'Matches on' ) }
 					value={ condition.field }
@@ -112,7 +110,7 @@ function ConditionRow( {
 					__nextHasNoMarginBottom
 				/>
 				{ isKeyed && (
-					<VStack spacing={ 1 }>
+					<Stack direction="column" gap="xs">
 						<TextControl
 							label={ getKeyLabel( condition.field ) }
 							value={ condition.key }
@@ -124,7 +122,7 @@ function ConditionRow( {
 							__nextHasNoMarginBottom
 						/>
 						<FieldError id={ errorId( 'key' ) } message={ error( 'key' ) } />
-					</VStack>
+					</Stack>
 				) }
 				<SelectControl
 					label={ __( 'How' ) }
@@ -138,7 +136,7 @@ function ConditionRow( {
 					__nextHasNoMarginBottom
 				/>
 				{ condition.op !== 'exists' && (
-					<VStack spacing={ 1 } style={ { flex: 1, minWidth: 200 } }>
+					<Stack direction="column" gap="xs" style={ { flex: 1, minWidth: 200 } }>
 						<TextControl
 							label={ __( 'Value' ) }
 							help={ isListOp( condition.op ) ? __( 'Separate values with commas.' ) : undefined }
@@ -151,9 +149,9 @@ function ConditionRow( {
 							__nextHasNoMarginBottom
 						/>
 						<FieldError id={ errorId( 'value' ) } message={ error( 'value' ) } />
-					</VStack>
+					</Stack>
 				) }
-			</HStack>
+			</Stack>
 			<CheckboxControl
 				label={ __( 'Not: match requests where this is not true' ) }
 				checked={ condition.negate }
@@ -164,7 +162,7 @@ function ConditionRow( {
 			<FieldError
 				message={ error( 'field' ) ?? error( 'op' ) ?? errors[ `conditions.${ index }` ] }
 			/>
-		</VStack>
+		</Stack>
 	);
 }
 
@@ -176,13 +174,14 @@ export default function ConditionBuilder( {
 	matchers,
 	errors,
 	disabled,
+	minConditions = 1,
 	onChange,
 }: ConditionBuilderProps ) {
 	const update = ( index: number, condition: ConditionDraft ) =>
 		onChange( conditions.map( ( c, i ) => ( i === index ? condition : c ) ) );
 
 	return (
-		<VStack spacing={ 4 }>
+		<Stack direction="column" gap="lg">
 			{ conditions.map( ( condition, index ) => (
 				<Fragment key={ condition.id }>
 					{ index > 0 && <CardDivider /> }
@@ -192,14 +191,14 @@ export default function ConditionBuilder( {
 						matchers={ matchers }
 						errors={ errors }
 						disabled={ disabled }
-						canRemove={ conditions.length > 1 }
+						canRemove={ conditions.length > minConditions }
 						onChange={ ( changed ) => update( index, changed ) }
 						onRemove={ () => onChange( conditions.filter( ( _, i ) => i !== index ) ) }
 					/>
 				</Fragment>
 			) ) }
 			<FieldError message={ errors.conditions } />
-			<HStack justify="flex-start">
+			<Stack gap="sm" align="center" justify="flex-start">
 				<Button
 					variant="secondary"
 					icon={ plus }
@@ -209,7 +208,7 @@ export default function ConditionBuilder( {
 				>
 					{ __( 'Add condition' ) }
 				</Button>
-			</HStack>
-		</VStack>
+			</Stack>
+		</Stack>
 	);
 }

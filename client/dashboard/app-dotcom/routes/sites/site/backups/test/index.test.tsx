@@ -8,7 +8,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
-import BackupsListPage from '..';
+import SiteBackupsScreen from '..';
 import { BackupsPage } from '../../../../../../sites/backups/components/backups-page';
 import { render } from '../../../../../../test-utils';
 import type { ActivityLogEntry, Site } from '@automattic/api-core';
@@ -126,10 +126,12 @@ const summaryTestCases: ReadonlyArray< readonly [ string, string ] > = [
 	[ 'rewind-456', 'Third backup completed successfully' ],
 ];
 
-vi.mock( '../../../../../../app/router/sites', () => ( {
+vi.mock( '../route', () => ( {
 	siteBackupsIndexRoute: {
 		fullPath: '/sites/$siteSlug/backups/',
 	},
+} ) );
+vi.mock( '../backup/restore/route', () => ( {
 	siteBackupRestoreRoute: { fullPath: '/sites/$siteSlug/backups/$rewindId/restore' },
 } ) );
 
@@ -145,7 +147,7 @@ function renderBackupsListPage(
 		timezoneString?: string;
 		requests?: Record< string, unknown >[];
 	} = {},
-	page: ReactElement = <BackupsListPage siteSlug="test-site" />
+	page: ReactElement = <SiteBackupsScreen siteSlug="test-site" />
 ) {
 	nock( API_BASE ).get( '/rest/v1.1/sites/test-site' ).query( true ).reply( 200, mockSite );
 
@@ -205,7 +207,7 @@ function renderBackupsListPage(
 test.each( summaryTestCases )(
 	'renders the details section correctly for rewindId %s',
 	async ( rewindId, summary ) => {
-		renderBackupsListPage( {}, <BackupsListPage siteSlug="test-site" rewindId={ rewindId } /> );
+		renderBackupsListPage( {}, <SiteBackupsScreen siteSlug="test-site" rewindId={ rewindId } /> );
 
 		await waitFor( () => {
 			expect( screen.getAllByText( summary ) ).toHaveLength( 2 );
@@ -260,7 +262,7 @@ test.each( [
 
 test( 'replaces Backups page 2 and dates together without a follow-up history push', async () => {
 	window.history.replaceState( { __TSR_index: 3 }, '', '/?keep=present' );
-	const backupEntries = Array.from( { length: 21 }, ( _, index ) => ( {
+	const backupEntries = Array.from( { length: 11 }, ( _, index ) => ( {
 		...mockBackupEntries[ 0 ],
 		activity_id: String( index ),
 		rewind_id: `backup-${ index }`,

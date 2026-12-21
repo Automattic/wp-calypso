@@ -6,7 +6,6 @@ import { useDispatch } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
 import { useAnalytics } from '../../../app/analytics';
-import { mailboxesReadyRoute } from '../../../app/router/emails';
 import { withSnackbar } from '../../../app/snackbars/with-snackbar';
 import { useDomainFromUrlParam } from '../../hooks/use-domain-from-url-param';
 import {
@@ -52,7 +51,7 @@ export const useSetUpMailbox = () => {
 			} );
 
 			router.navigate( {
-				to: mailboxesReadyRoute.to,
+				to: '/emails/mailboxes-ready/$domain',
 				params: {
 					domain: domainName,
 				},

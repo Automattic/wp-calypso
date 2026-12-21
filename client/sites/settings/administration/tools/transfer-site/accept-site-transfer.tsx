@@ -59,7 +59,9 @@ function startAcceptance( siteId: string, inviteKey: string, dispatch: CalypsoDi
 	const acceptance = ( async (): Promise< InvitationResult > => {
 		let invite: ReturnType< typeof normalizeInvite >;
 		try {
-			const pendingInvite = await wpcom.req.get( `/sites/${ siteId }/invites/${ inviteKey }` );
+			const pendingInvite = await wpcom.req.get(
+				`/sites/${ encodeURIComponent( siteId ) }/invites/${ encodeURIComponent( inviteKey ) }`
+			);
 			invite = normalizeInvite( pendingInvite );
 		} catch ( error ) {
 			return { status: isTemporaryFailure( error ) ? 'lookup-failed' : 'unavailable' };

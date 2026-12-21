@@ -1,12 +1,7 @@
 import { useParams } from '@tanstack/react-router';
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-	Button,
-	// eslint-disable-next-line wpcalypso/no-unsafe-wp-apis
-	__unstableMotion as motion,
-} from '@wordpress/components';
+import { Button, __unstableMotion as motion } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useAnalytics } from '../../../../app/analytics';
 import { Card } from '../../../../components/card';
 import { Text } from '../../../../components/text';
@@ -59,11 +54,11 @@ export const Cart = ( {
 			>
 				<Card isRounded={ false } elevation={ 2 } style={ { width: '100%' } }>
 					<div className="cart">
-						<HStack className="cart__content" spacing={ 2 }>
-							<VStack spacing={ 2 } alignment="left">
+						<Stack gap="sm" align="center" justify="space-between" className="cart__content">
+							<Stack direction="column" gap="sm" align="flex-start" justify="center">
 								<Text size="footnote">{ mailboxCount }</Text>
 								<Text className="cart-summary__total">{ totalPrice }</Text>
-							</VStack>
+							</Stack>
 
 							<Button
 								variant="primary"
@@ -80,7 +75,7 @@ export const Cart = ( {
 							>
 								{ __( 'Continue' ) }
 							</Button>
-						</HStack>
+						</Stack>
 					</div>
 				</Card>
 			</motion.div>

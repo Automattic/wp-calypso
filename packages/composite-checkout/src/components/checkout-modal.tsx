@@ -42,6 +42,7 @@ export default function CheckoutModal( {
 			<CheckoutModalContent className="checkout-modal__content" onClick={ preventClose }>
 				<Button
 					className="checkout-modal__button--close"
+					aria-label={ __( 'Close' ) }
 					onClick={ () => {
 						handleActionAndClose( cancelAction, closeModal );
 					} }

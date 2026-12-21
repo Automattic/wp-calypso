@@ -13,13 +13,13 @@ import { speak } from '@wordpress/a11y';
 import nock from 'nock';
 import { vi } from 'vitest';
 import { BackupsPage } from '..';
+import { siteBackupDownloadRoute } from '../../../../../app-dotcom/routes/sites/site/backups/backup/download/route';
+import { siteBackupRestoreRoute } from '../../../../../app-dotcom/routes/sites/site/backups/backup/restore/route';
+import { siteBackupRoute } from '../../../../../app-dotcom/routes/sites/site/backups/backup/route';
 import {
-	siteBackupDetailRoute,
-	siteBackupDownloadRoute,
-	siteBackupRestoreRoute,
 	siteBackupsIndexRoute,
 	siteBackupsRoute,
-} from '../../../../../app/router/sites';
+} from '../../../../../app-dotcom/routes/sites/site/backups/route';
 import { buildRealRoutes, renderAtPath } from '../../../../../test-utils/render-at-path';
 import type { BackupsNavigation } from '..';
 import type { ActivityLogEntry, Site } from '@automattic/api-core';
@@ -90,7 +90,7 @@ function BackupsTestPage( { siteSlug, rewindId }: { siteSlug: string; rewindId?:
 		selectBackup: ( id ) =>
 			id
 				? router.navigate( {
-						to: siteBackupDetailRoute.fullPath,
+						to: siteBackupRoute.fullPath,
 						params: { siteSlug, rewindId: id },
 					} )
 				: router.navigate( { to: siteBackupsIndexRoute.fullPath, params: { siteSlug } } ),
@@ -268,7 +268,6 @@ function renderPage( {
 }
 
 afterEach( () => {
-	nock.cleanAll();
 	mockSelectedFilesCount = 0;
 } );
 

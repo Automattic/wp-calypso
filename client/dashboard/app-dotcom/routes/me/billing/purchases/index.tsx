@@ -1,4 +1,5 @@
 import {
+	domainsQuery,
 	sitesQuery,
 	userPaymentMethodsQuery,
 	userPurchasesQuery,
@@ -17,20 +18,17 @@ import { useAppContext } from '../../../../../app/context';
 import { useConsumeSearchParams } from '../../../../../app/hooks/use-consume-search-params';
 import { usePersistentView } from '../../../../../app/hooks/use-persistent-view';
 import { PerformanceTrackerStop } from '../../../../../app/performance-tracking';
-import {
-	billingHistoryRoute,
-	monetizeSubscriptionsRoute,
-	purchasesRoute,
-} from '../../../../../app/router/me';
 import { useIsSplitCancelRemoveEnabled } from '../../../../../billing/hooks/use-is-split-cancel-remove-enabled';
 import { PurchaseRemovedNotice } from '../../../../../billing/purchase-list/components/purchase-removed-notice';
 import {
 	WIDE_FIELDS,
 	DESKTOP_FIELDS,
+	COLUMN_STYLES,
 	MOBILE_FIELDS,
 	DEFAULT_VIEW,
 	getFields,
 	getItemId,
+	type DomainOnlySite,
 } from '../../../../../billing/purchase-list/dataviews';
 import { useOtherUsersSitePurchases } from '../../../../../billing/purchase-list/hooks/use-other-users-site-purchases';
 import { DataViews } from '../../../../../components/dataviews';
@@ -40,17 +38,17 @@ import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import RouterLinkButton from '../../../../../components/router-link-button';
 import { adjustDataViewFieldsForWidth } from '../../../../../utils/dataviews-width';
+import { billingHistoryRoute } from '../history/route';
+import { billingMonetizeSubscriptionsRoute } from '../monetize-subscriptions/route';
+import { billingPurchasesRoute } from './route';
 
-export default function PurchasesList() {
+export default function BillingPurchasesScreen() {
 	const { supports } = useAppContext();
 	// Hosts without a `me` section embed these screens already scoped to a site,
 	// so the site filter is theirs to set rather than the visitor's.
-	const supportsMe = Boolean( supports.me );
-	const supportsMonetizeSubscriptions = Boolean(
-		supports.me && supports.me.billing && supports.me.billing.monetizeSubscriptions
-	);
+	const supportsMe = supports.me;
 	const isSplitCancelRemoveEnabled = useIsSplitCancelRemoveEnabled();
-	const currentSearchParams = purchasesRoute.useSearch();
+	const currentSearchParams = billingPurchasesRoute.useSearch();
 
 	const { data: purchases = [], isLoading: isLoadingPurchases } = useQuery( userPurchasesQuery() );
 	const [ isRemovedNoticeHidden, setIsRemovedNoticeHidden ] = useState( false );
@@ -65,6 +63,17 @@ export default function PurchasesList() {
 		userTransferredPurchasesQuery()
 	);
 	const { data: sites = [], isLoading: isLoadingSites } = useQuery( sitesQuery() );
+	// `sitesQuery()` leaves out domain-only sites, so find them from the domains list.
+	const { data: domains, isLoading: isLoadingDomains } = useQuery( domainsQuery() );
+	const domainOnlySites = useMemo( () => {
+		const sitesById = new Map< number, DomainOnlySite >();
+		domains?.forEach( ( domain ) => {
+			if ( domain.is_domain_only_site ) {
+				sitesById.set( domain.blog_id, domain );
+			}
+		} );
+		return [ ...sitesById.values() ];
+	}, [ domains ] );
 
 	// Dismiss the success notice when the background mutation rolls back —
 	// detected by the captured purchase reappearing in the userPurchasesQuery
@@ -89,7 +98,16 @@ export default function PurchasesList() {
 			? [ 'site', { field: 'renewalPayment', operator: 'is' } ]
 			: [ 'site' ],
 		lockQueryParamFilters: ! supportsMe,
+		syncQueryParamFilters: true,
 	} );
+
+	// A saved view keeps the layout it was saved with, so apply the widths here
+	// rather than only in the default view.
+	const viewWithColumnStyles = useMemo(
+		() =>
+			view.type === 'table' ? { ...view, layout: { ...view.layout, styles: COLUMN_STYLES } } : view,
+		[ view ]
+	);
 
 	const ref = useResizeObserver( ( entries ) => {
 		const firstEntry = entries[ 0 ];
@@ -110,17 +128,23 @@ export default function PurchasesList() {
 		[ siteFilterValue ]
 	);
 	const { purchases: otherUsersPurchases, isLoading: isLoadingOtherUsersPurchases } =
-		useOtherUsersSitePurchases( { siteIds: siteFilterIds, sites } );
+		useOtherUsersSitePurchases( {
+			siteIds: siteFilterIds,
+			sites,
+			domainOnlySiteIds: domainOnlySites.map( ( site ) => site.blog_id ),
+		} );
 
 	const isLoading =
 		isLoadingPurchases ||
 		isLoadingTransferredPurchases ||
 		isLoadingSites ||
+		isLoadingDomains ||
 		isLoadingOtherUsersPurchases;
 
 	const { data: paymentMethods = [] } = useQuery( userPaymentMethodsQuery( {} ) );
 	const purchasesDataFields = getFields( {
 		sites,
+		domainOnlySites,
 		paymentMethods,
 		transferredPurchases,
 		siteFilter: currentSearchParams.site,
@@ -153,13 +177,18 @@ export default function PurchasesList() {
 					prefix={ <Breadcrumbs length={ 2 } /> }
 					title={ __( 'Active upgrades' ) }
 					description={
-						supportsMonetizeSubscriptions
+						supportsMe
 							? createInterpolateElement(
 									__(
 										'View and manage your active plans and purchases. Purchases from other WordPress.com sites are in <link>Memberships & donations</link>.'
 									),
 									{
-										link: <RouterLinkButton variant="link" to={ monetizeSubscriptionsRoute.to } />,
+										link: (
+											<RouterLinkButton
+												variant="link"
+												to={ billingMonetizeSubscriptionsRoute.to }
+											/>
+										),
 									}
 								)
 							: __( 'View and manage your active plans and purchases.' )
@@ -221,7 +250,7 @@ export default function PurchasesList() {
 						isLoading={ isLoading }
 						data={ filteredSubscriptions }
 						fields={ purchasesDataFields }
-						view={ view }
+						view={ viewWithColumnStyles }
 						onChangeView={ updateView }
 						onReset={ resetView }
 						defaultLayouts={ { table: {} } }

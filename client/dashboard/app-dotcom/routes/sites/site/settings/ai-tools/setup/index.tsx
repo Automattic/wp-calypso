@@ -1,7 +1,8 @@
 import { userSettingsQuery, siteBySlugQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { __experimentalVStack as VStack, __experimentalText as Text } from '@wordpress/components';
+import { __experimentalText as Text } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { getSiteLevelEnabled } from '../../../../../../../../me/mcp/utils';
 import McpSetupInstructions from '../../../../../../../account/mcp/components/mcp-setup-instructions';
 import Breadcrumbs from '../../../../../../../app/breadcrumbs';
@@ -12,7 +13,7 @@ import PageLayout from '../../../../../../../components/page-layout';
 import RouterLinkButton from '../../../../../../../components/router-link-button';
 import { SectionHeader } from '../../../../../../../components/section-header';
 
-function SiteAIToolsSetup( { siteSlug }: { siteSlug: string } ) {
+export default function SiteSettingsAIToolsSetupScreen( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { data: userSettings } = useSuspenseQuery( userSettingsQuery() );
 
@@ -33,9 +34,9 @@ function SiteAIToolsSetup( { siteSlug }: { siteSlug: string } ) {
 				<ComponentViewTracker eventName="calypso_dashboard_site_ai_tools_setup_view" />
 				<Card>
 					<CardBody>
-						<VStack spacing={ 4 }>
+						<Stack direction="column" gap="lg">
 							<SectionHeader level={ 3 } title={ __( 'Setup Required' ) } />
-							<VStack spacing={ 4 }>
+							<Stack direction="column" gap="lg">
 								<Text as="p" variant="muted">
 									{ __( 'MCP access is not enabled for this site.' ) }
 								</Text>
@@ -49,8 +50,8 @@ function SiteAIToolsSetup( { siteSlug }: { siteSlug: string } ) {
 								>
 									{ __( 'Go to Site MCP settings' ) }
 								</RouterLinkButton>
-							</VStack>
-						</VStack>
+							</Stack>
+						</Stack>
 					</CardBody>
 				</Card>
 			</PageLayout>
@@ -73,5 +74,3 @@ function SiteAIToolsSetup( { siteSlug }: { siteSlug: string } ) {
 		</PageLayout>
 	);
 }
-
-export default SiteAIToolsSetup;

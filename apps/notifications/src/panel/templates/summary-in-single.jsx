@@ -2,7 +2,7 @@
 
 import { Component } from 'react';
 import { withoutHttp } from 'calypso/lib/url';
-import { html } from '../indices-to-html';
+import { getReaderUserProfileUrl, html } from '../indices-to-html';
 import { linkProps } from './functions';
 import Gridicon from './gridicons';
 
@@ -16,13 +16,8 @@ class UserHeader extends Component {
 	render() {
 		const grav = this.props.user.media[ 0 ];
 		const grav_tag = <img src={ grav.url } height={ grav.height } width={ grav.width } alt="" />;
-		const base_home_url = this.props.user.ranges[ 0 ].url;
-		// Some site notifications populate Id with the siteId, so consider the userId falsy in this
-		// case.
-		const userId =
-			this.props.user.ranges[ 0 ].id !== this.props.user.ranges[ 0 ].site_id &&
-			this.props.user.ranges[ 0 ].id;
-		const home_url = userId ? `https://wordpress.com/reader/users/id/${ userId }` : base_home_url;
+		const range = this.props.user.ranges[ 0 ];
+		const home_url = getReaderUserProfileUrl( range ) ?? range.url;
 		const note = this.props.note;
 
 		const get_home_link = function ( classNames, children ) {

@@ -62,6 +62,55 @@ describe( 'getSolutionsForReason', () => {
 		);
 	} );
 
+	test.each( [ 'projectChanged', 'justExploring' ] )(
+		'shows change plan, then WordPress Agent, then the AI assistant card, then support for %s',
+		( reason ) => {
+			expect( getSolutionsForReason( reason )?.map( ( { id } ) => id ) ).toEqual( [
+				'change-plan',
+				'ask-ai-assistant',
+				'connect-ai-assistant',
+				'speak-with-support',
+			] );
+		}
+	);
+
+	test.each( [
+		'tooExpensive',
+		'lackOfCustomization',
+		'foundBetterValue',
+		'freeIsGoodEnough',
+		'budgetConstraints',
+		'complicatedDashboard',
+		'difficultEditor',
+		'tooMuchTimeToLearn',
+		'inadequateOnboarding',
+		'cannotInstallPlugins',
+		'cannotUploadThemes',
+		'limitedCustomization',
+		'missingFunctionality',
+		'coreFeaturesMissing',
+		'tooSlow',
+		'bugsOrGlitches',
+		'migrationProblems',
+		'downtime',
+		'troubleConnectingOrTransferring',
+		'confusedAboutDomains',
+		'domainIncorrect',
+		'wrongPlan',
+		'wrongSite',
+		'noMatch',
+		'slowOrUnhelpful',
+		'noHumanSupport',
+		'AIInsufficient',
+		'mayReturn',
+		'noLongerNeedSite',
+		'otherNoLongerNeedSite',
+	] )( 'leaves out the AI assistant card for %s', ( reason ) => {
+		expect( getSolutionsForReason( reason )?.map( ( { id } ) => id ) ).not.toContain(
+			'connect-ai-assistant'
+		);
+	} );
+
 	test.each( [
 		'otherTooHardToUse',
 		'anotherReasonOne',

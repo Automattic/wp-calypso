@@ -2,15 +2,10 @@ import './style.scss';
 
 import { formatNumber } from '@automattic/number-formatters';
 import { speak } from '@wordpress/a11y';
-import {
-	__experimentalVStack as VStack,
-	Button,
-	Icon,
-	TextareaControl,
-	VisuallyHidden,
-} from '@wordpress/components';
+import { Button, Icon, TextareaControl, VisuallyHidden } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { arrowUpRight, copy } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useMcpTracksAudienceProps } from '../../../../../me/mcp/tracks';
 import { useAnalytics } from '../../../../app/analytics';
@@ -19,23 +14,10 @@ import { Notice } from '../../../../components/notice';
 import RouterLinkButton from '../../../../components/router-link-button';
 import { SectionHeader } from '../../../../components/section-header';
 import { getConnectAgents, HELPER_PROMPT } from '../../utils/connect-agents';
+import AgentLogo from '../agent-logo';
 import type { ConnectAgent } from '../../utils/connect-agents';
 
 const COPIED_DURATION_MS = 1600;
-
-function AgentLogo( { agent }: { agent: ConnectAgent } ) {
-	const [ isBroken, setIsBroken ] = useState( false );
-
-	return (
-		<span className="mcp-connect__logo" aria-hidden="true">
-			{ isBroken ? (
-				agent.name[ 0 ]
-			) : (
-				<img src={ agent.logo } alt="" onError={ () => setIsBroken( true ) } />
-			) }
-		</span>
-	);
-}
 
 function AgentTile( {
 	agent,
@@ -257,7 +239,7 @@ export default function McpConnectCard( {
 	return (
 		<Card>
 			<CardBody>
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<SectionHeader
 						level={ 3 }
 						title={
@@ -298,7 +280,7 @@ export default function McpConnectCard( {
 						) ) }
 					</ul>
 					{ failedCopy && <CopyFallback failure={ failedCopy } /> }
-				</VStack>
+				</Stack>
 			</CardBody>
 			<CardFooter className="mcp-connect__footer">
 				<span>{ __( 'Not sure where to start? Have the agent connect itself.' ) }</span>

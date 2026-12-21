@@ -1,8 +1,5 @@
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { Card, CardBody, CardHeader } from '../../../../components/card';
 import { Text } from '../../../../components/text';
 import {
@@ -26,14 +23,14 @@ function Section( {
 	return (
 		<Card>
 			<CardHeader>
-				<HStack wrap spacing={ 4 } justify="space-between" alignment="flex-start">
-					<VStack spacing={ 2 } alignment="flex-start">
+				<Stack gap="lg" align="flex-start" justify="space-between" wrap="wrap">
+					<Stack direction="column" gap="sm" align="flex-start">
 						<Text size="title" weight={ 500 } as="h2">
 							{ title }
 						</Text>
 						<Text variant="muted">{ description }</Text>
-					</VStack>
-				</HStack>
+					</Stack>
+				</Stack>
 			</CardHeader>
 			<CardBody>
 				<BarList rows={ rows } valueFormatter={ formatMs } />
@@ -72,7 +69,7 @@ export default function WordPress( { merged }: { merged: MergedAggregate } ) {
 	const templateRows = templatesToRows( merged.slowest.templates );
 
 	return (
-		<VStack spacing={ 6 }>
+		<Stack direction="column" gap="xl">
 			<Section
 				title={ __( 'Plugins' ) }
 				description={ __(
@@ -94,6 +91,6 @@ export default function WordPress( { merged }: { merged: MergedAggregate } ) {
 				) }
 				rows={ templateRows }
 			/>
-		</VStack>
+		</Stack>
 	);
 }

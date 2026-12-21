@@ -25,6 +25,7 @@ import { EmailFallbackNotice } from '../email-fallback-notice';
 import { useMessageSizeErrorNotice } from '../notices';
 import { useAttachmentHandler } from './use-attachment-handler';
 import { useSendMessageHandler } from './use-send-message-handler';
+import type { Message } from '../../types';
 
 const AiDisclosureLink = ( { children }: { children?: React.ReactNode } ) => (
 	<ExternalLink href="https://automattic.com/ai-guidelines">{ children }</ExternalLink>
@@ -80,12 +81,25 @@ export const OdieSendMessageButton = ( {
 		forceEmailSupport,
 		isChatRestricted,
 		isUserEligibleForPaidSupport,
+		setPendingHumanSupportRequest,
 	} = useOdieAssistantContext();
 	const cantTransferToZendesk =
 		( chat.messages?.[ chat.messages.length - 1 ]?.context?.flags?.forward_to_human_support &&
 			! canConnectToZendesk ) ??
 		false;
-	const { sendMessage } = useSendChatMessage();
+	const { sendMessage: sendChatMessage } = useSendChatMessage();
+	// Writing to the bot moves on from a request for a human, and the routing step comes back if the
+	// bot asks for one again. While the step still asks its questions, it sets a hint, and the request
+	// stays so the user can still answer them.
+	const sendMessage = useCallback(
+		( message: Message ) => {
+			if ( ! inputHint ) {
+				setPendingHumanSupportRequest( null );
+			}
+			return sendChatMessage( message );
+		},
+		[ inputHint, sendChatMessage, setPendingHumanSupportRequest ]
+	);
 	const isWaitingForFirstMessage = useIsWaitingForFirstMessage();
 	const [ searchParams ] = useSearchParams();
 	// Until a chat with a human has started, a message would go to the AI instead, so hold it.

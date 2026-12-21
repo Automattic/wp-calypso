@@ -13,6 +13,7 @@ import {
 	fetchDowngradeInfo,
 	setDelayedDowngrade,
 	fetchPurchaseSiteTransferPreview,
+	fetchPurchaseSiteTransferTargets,
 	transferPurchaseToSite,
 } from '@automattic/api-core';
 import { queryOptions, mutationOptions } from '@tanstack/react-query';
@@ -164,6 +165,16 @@ export const purchaseSiteTransferPreviewQuery = ( purchaseId: number, targetBlog
 		queryFn: () => fetchPurchaseSiteTransferPreview( purchaseId, targetBlogId ),
 		staleTime: 0,
 		gcTime: 0,
+	} );
+
+/**
+ * Why a purchase can't move to any site, or else why it can't move to each of
+ * the given sites, at most `SITE_TRANSFER_MAX_TARGETS` of them.
+ */
+export const purchaseSiteTransferTargetsQuery = ( purchaseId: number, targetBlogIds: number[] ) =>
+	queryOptions( {
+		queryKey: [ 'upgrades', purchaseId, 'site-transfer-targets', targetBlogIds ],
+		queryFn: () => fetchPurchaseSiteTransferTargets( purchaseId, targetBlogIds ),
 	} );
 
 export const purchaseSiteTransferMutation = ( purchaseId: number ) =>

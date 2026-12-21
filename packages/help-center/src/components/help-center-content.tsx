@@ -76,9 +76,11 @@ function Wrapper( {
 	return <div className={ className }>{ children }</div>;
 }
 
-const HelpCenterContent: React.FC< { isRelative?: boolean; currentRoute?: string } > = ( {
-	currentRoute,
-} ) => {
+const HelpCenterContent: React.FC< {
+	isRelative?: boolean;
+	currentRoute?: string;
+	fullScreen?: boolean;
+} > = ( { currentRoute, fullScreen } ) => {
 	const location = useLocation();
 	const containerRef = useRef< HTMLDivElement >( null );
 	const navigate = useNavigate();
@@ -205,6 +207,8 @@ const HelpCenterContent: React.FC< { isRelative?: boolean; currentRoute?: string
 									isEligibleForChat={ isUserEligibleForPaidSupport }
 									forceEmailSupport={ !! forceEmailSupport || ! featureConfig.chat.enabled }
 									siteId={ site?.ID }
+									// A page that is only the Help Center has nowhere else to load a link.
+									openLinksInNewTab={ fullScreen }
 								/>
 							}
 						/>
@@ -231,6 +235,7 @@ const HelpCenterContent: React.FC< { isRelative?: boolean; currentRoute?: string
 								<HelpCenterChat
 									isLoadingStatus={ isLoadingSupportStatus }
 									isUserEligibleForPaidSupport={ isUserEligibleForPaidSupport }
+									currentRoute={ currentRoute }
 								/>
 							}
 						/>

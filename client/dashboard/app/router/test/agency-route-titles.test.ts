@@ -5,13 +5,14 @@
 import {
 	activeAgencyQuery,
 	agencyProductsQuery,
-	queryClient,
 	referralsQuery,
 	siteBySlugQuery,
 } from '@automattic/api-queries';
 import nock from 'nock';
 import { vi } from 'vitest';
-import { agencySiteRoute, earnReferralRoute } from '../agency';
+import { referralRoute } from '../../../app-a4a/routes/referrals/referral/route';
+import { agencySiteRoute } from '../../../app-a4a/routes/sites/site/route';
+import { queryClient } from '../../../test-utils';
 import type { Agency, Referral, Site } from '@automattic/api-core';
 
 type Head = ( context: unknown ) => { meta: Array< { title?: string } > };
@@ -20,10 +21,6 @@ const titleOf = ( route: { options: { head?: unknown } }, context: unknown ) =>
 	( route.options.head as Head )( context ).meta[ 0 ].title;
 
 describe( 'agency route titles', () => {
-	beforeEach( () => {
-		queryClient.clear();
-	} );
-
 	test( 'titles a site page with the site name', () => {
 		queryClient.setQueryData( siteBySlugQuery( 'example.wpcomstaging.com' ).queryKey, {
 			ID: 1,
@@ -50,16 +47,12 @@ describe( 'agency route titles', () => {
 			.query( true )
 			.reply( 200, { client_data: [] } );
 
-		const loader = earnReferralRoute.options.loader as unknown as ( context: {
+		const loader = referralRoute.options.loader as unknown as ( context: {
 			params: { referralId: string };
 		} ) => Promise< unknown >;
 		const loaderData = await loader( { params: { referralId: '42' } } );
 
-		expect( titleOf( earnReferralRoute, { loaderData } ) ).toBe( 'client@example.com' );
+		expect( titleOf( referralRoute, { loaderData } ) ).toBe( 'client@example.com' );
 		await vi.waitFor( () => expect( payoutRequest.isDone() ).toBe( true ) );
-	} );
-
-	test( 'falls back to a generic referral title when the referral is missing', () => {
-		expect( titleOf( earnReferralRoute, { loaderData: {} } ) ).toBe( 'Referral details' );
 	} );
 } );

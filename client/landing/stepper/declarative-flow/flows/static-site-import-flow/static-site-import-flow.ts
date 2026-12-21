@@ -1,3 +1,4 @@
+import { browserLocation } from '@automattic/calypso-url';
 import { getLocaleFromPath } from '@automattic/i18n-utils';
 import { SITE_MIGRATION_FLOW, STATIC_SITE_IMPORT_FLOW } from '@automattic/onboarding';
 import { STEPS } from 'calypso/landing/stepper/declarative-flow/internals/steps';
@@ -26,7 +27,7 @@ function initialize() {
 	) {
 		query.set( 'staticSiteImportable', 'true' );
 	}
-	window.location.replace(
+	browserLocation.replace(
 		`${ withLocale(
 			`/setup/${ SITE_MIGRATION_FLOW }/${ STEPS.SITE_MIGRATION_IDENTIFY.slug }`,
 			locale

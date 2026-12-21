@@ -7,7 +7,6 @@ import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { useMemo, useState } from 'react';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
-import { purchasesRoute } from '../../../../../app/router/me';
 import { useMonetizeFieldDefinitions } from '../../../../../billing/memberships/dataviews';
 import { getMonetizeSubscriptionsPageTitle } from '../../../../../billing/memberships/utils';
 import { DataViewsCard } from '../../../../../components/dataviews-card';
@@ -16,6 +15,7 @@ import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import RouterLinkButton from '../../../../../components/router-link-button';
 import { adjustDataViewFieldsForWidth } from '../../../../../utils/dataviews-width';
+import { billingPurchasesRoute } from '../purchases/route';
 
 const defaultPerPage = 10;
 
@@ -40,7 +40,7 @@ const monetizeDataView: View = {
 	layout: {},
 };
 
-function MonetizeSubscriptions() {
+export default function BillingMonetizeSubscriptionsScreen() {
 	const [ currentView, setView ] = useState( monetizeDataView );
 	const ref = useResizeObserver( ( entries ) => {
 		const firstEntry = entries[ 0 ];
@@ -82,7 +82,7 @@ function MonetizeSubscriptions() {
 							'Manage memberships and donations from other WordPress.com sites. Your own plans and purchases are in <link>Active upgrades</link>.'
 						),
 						{
-							link: <RouterLinkButton variant="link" to={ purchasesRoute.to } />,
+							link: <RouterLinkButton variant="link" to={ billingPurchasesRoute.to } />,
 						}
 					) }
 				/>
@@ -123,5 +123,3 @@ function MonetizeSubscriptions() {
 		</PageLayout>
 	);
 }
-
-export default MonetizeSubscriptions;

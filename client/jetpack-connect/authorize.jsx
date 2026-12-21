@@ -4,7 +4,7 @@ import {
 	WPCOM_FEATURES_BACKUPS,
 	getJetpackProductOrPlanDisplayName,
 } from '@automattic/calypso-products';
-import { getUrlParts } from '@automattic/calypso-url';
+import { browserLocation, getUrlParts } from '@automattic/calypso-url';
 import { Button, Card, FormLabel, Gridicon } from '@automattic/components';
 import { Spinner as WPSpinner, Modal } from '@wordpress/components';
 import { getQueryArg } from '@wordpress/url';
@@ -65,6 +65,8 @@ import isVipSite from 'calypso/state/selectors/is-vip-site';
 import isWooJPCFlow from 'calypso/state/selectors/is-woo-jpc-flow';
 import siteHasFeature from 'calypso/state/selectors/site-has-feature';
 import { getSite, isRequestingSite, isRequestingSites } from 'calypso/state/sites/selectors';
+import AccountConfirmation, { ACCOUNT_CONFIRMATION_WARNING_ID } from './account-confirmation';
+import { getAccountEmailCheck } from './account-email-check';
 import AuthFormHeader from './auth-form-header';
 import { getAuthCopy, getSecondaryAuthCopy } from './connection-content';
 import {
@@ -90,6 +92,7 @@ import MainWrapper from './main-wrapper';
 import {
 	clearAuthApproval,
 	clearPlan,
+	getPersistedAuthApproval,
 	isAuthApprovalPersisted,
 	persistAuthApproval,
 	persistSession,
@@ -146,6 +149,7 @@ export class JetpackAuthorize extends Component {
 	retryingAuth = false;
 
 	state = {
+		isAccountConfirmed: false,
 		isRedirecting: false,
 	};
 
@@ -230,6 +234,7 @@ export class JetpackAuthorize extends Component {
 	authorize() {
 		this.props.authorize( {
 			_wp_nonce: this.props.authQuery.nonce,
+			account_confirmed: this.hasAccountConfirmation(),
 			client_id: this.props.authQuery.clientId,
 			from: this.props.authQuery.from,
 			jp_version: this.props.authQuery.jpVersion,
@@ -272,6 +277,7 @@ export class JetpackAuthorize extends Component {
 			return;
 		}
 
+		// An exit added here that doesn't return to the site has to be added to `returnsToSite()` too.
 		if ( isMobileAppFlow ) {
 			debug( `Redirecting to mobile app ${ mobileAppRedirect }` );
 			window.location.replace( mobileAppRedirect );
@@ -393,7 +399,28 @@ export class JetpackAuthorize extends Component {
 	 */
 	persistApproval() {
 		const { clientId, state } = this.props.authQuery;
-		persistAuthApproval( clientId, state, this.props.user?.username );
+		persistAuthApproval(
+			clientId,
+			state,
+			this.props.user?.username,
+			this.hasAccountConfirmation()
+		);
+	}
+
+	/**
+	 * Whether the user confirmed the WordPress.com account for this connection: they ticked the
+	 * confirmation on Approve, or the approval Calypso recorded for them carries it.
+	 * Never true just because Approve was clicked: WordPress.com must still make its own check.
+	 * @returns {boolean} True when the user confirmed the account.
+	 */
+	hasAccountConfirmation() {
+		// Not `shouldConfirmAccount()`: the tick still counts on "Try again".
+		if ( this.state.isAccountConfirmed && this.getAccountEmailCheck().needsConfirmation ) {
+			return true;
+		}
+		const { clientId, state } = this.props.authQuery;
+		return !! getPersistedAuthApproval( clientId, state, this.props.user?.username )
+			?.accountConfirmed;
 	}
 
 	/**
@@ -568,6 +595,23 @@ export class JetpackAuthorize extends Component {
 		return getRoleFromScope( props.authQuery.scope ) === 'administrator';
 	}
 
+	/**
+	 * Whether approving a unified-flow connection sends the user back to their site. Mirrors the
+	 * exits at the top of `redirect()`, which run before its `from` checks.
+	 * @returns {boolean} Whether the user returns to the site.
+	 */
+	returnsToSite() {
+		const { isMobileAppFlow, fromSource, authQuery } = this.props;
+		const source = new URLSearchParams( window.location.search ).get( 'source' );
+		return (
+			this.isUnifiedConnectionFlow() &&
+			! isMobileAppFlow &&
+			! authQuery.closeWindowAfterAuthorize &&
+			fromSource !== 'import' &&
+			! [ 'jetpack-manage', 'a8c-for-agencies' ].includes( source )
+		);
+	}
+
 	getCompanyName() {
 		return this.isFromAutomatticForAgenciesPlugin() ? 'Automattic, Inc.' : 'WordPress.com';
 	}
@@ -596,7 +640,7 @@ export class JetpackAuthorize extends Component {
 				const loginHref = targetLoginURL
 					? Object.assign( document.createElement( 'a' ), { href: targetLoginURL } ).href
 					: event?.target?.href;
-				window.location.href = loginHref;
+				browserLocation.assign( loginHref );
 				break;
 			}
 			default:
@@ -604,7 +648,7 @@ export class JetpackAuthorize extends Component {
 					const { redirect_to: redirectTo } = await this.props.logoutUser( targetLoginURL );
 					disablePersistence();
 					await clearStore();
-					window.location.href = redirectTo || '/log-in';
+					browserLocation.assign( redirectTo || '/log-in' );
 				} catch ( error ) {
 					// The logout endpoint might fail if the nonce has expired.
 					// In this case, redirect to wp-login.php?action=logout to get a new nonce generated
@@ -622,14 +666,73 @@ export class JetpackAuthorize extends Component {
 
 	getTracksProperties() {
 		const { from, clientId, plugins } = this.props.authQuery;
+		const { emailsMatch, emailVerified } = this.getAccountEmailCheck();
 		return {
 			from,
 			site: clientId,
 			plugins: plugins?.join( ',' ) || undefined,
 			is_secondary_connection: this.isSecondaryConnection(),
 			is_admin_connection: this.isAdminConnection(),
+			emails_match: emailsMatch,
+			email_verified: emailVerified,
 		};
 	}
+
+	getAccountEmailCheck() {
+		const { authQuery, user } = this.props;
+		return getAccountEmailCheck( {
+			siteUserEmail: authQuery.userEmail,
+			accountEmail: user?.email,
+			isEmailVerified: user?.email_verified,
+		} );
+	}
+
+	/**
+	 * What the action button does when clicked. `handleSubmit()` acts on it, and the account
+	 * warning shows only for `approve`.
+	 * @returns {string} One of `back-to-site`, `already-authorized`, `activate`, `retry`, `return-to-site` or `approve`.
+	 */
+	getSubmitAction() {
+		const { isAlreadyOnSitesList, isFetchingSites } = this.props;
+		const { authorizeError, authorizeSuccess } = this.props.authorizationData;
+		const { alreadyAuthorized } = this.props.authQuery;
+
+		if ( ! isAlreadyOnSitesList && ! isFetchingSites && alreadyAuthorized ) {
+			return 'back-to-site';
+		}
+		if ( isAlreadyOnSitesList && alreadyAuthorized ) {
+			return 'already-authorized';
+		}
+		if ( authorizeSuccess && ! alreadyAuthorized ) {
+			return 'activate';
+		}
+		if ( authorizeError ) {
+			return 'retry';
+		}
+		if ( isAlreadyOnSitesList ) {
+			return 'return-to-site';
+		}
+		return 'approve';
+	}
+
+	/**
+	 * Whether approving needs the account confirmation: the WordPress.com account's email differs
+	 * from the site user's, or isn't verified. Auto-authorizing (`shouldAutoAuthorize()`) never
+	 * reaches this.
+	 * @param {Object} emailCheck The result of `getAccountEmailCheck()`.
+	 * @returns {boolean} True when Approve needs the confirmation.
+	 */
+	shouldConfirmAccount( emailCheck = this.getAccountEmailCheck() ) {
+		return emailCheck.needsConfirmation && this.getSubmitAction() === 'approve';
+	}
+
+	isAwaitingAccountConfirmation( emailCheck ) {
+		return this.shouldConfirmAccount( emailCheck ) && ! this.state.isAccountConfirmed;
+	}
+
+	handleAccountConfirmChange = ( isAccountConfirmed ) => {
+		this.setState( { isAccountConfirmed } );
+	};
 
 	getRetryArgs( authQuery = this.props.authQuery ) {
 		return {
@@ -663,30 +766,28 @@ export class JetpackAuthorize extends Component {
 
 	handleSubmit = () => {
 		const { recordTracksEvent } = this.props;
-		const { authorizeError, authorizeSuccess } = this.props.authorizationData;
-		const { alreadyAuthorized, from } = this.props.authQuery;
+		const { from } = this.props.authQuery;
 
-		if ( ! this.props.isAlreadyOnSitesList && ! this.props.isFetchingSites && alreadyAuthorized ) {
-			recordTracksEvent( 'calypso_jpc_back_wpadmin_click' );
-			return this.externalRedirectOnce( this.getReturnUrl() );
+		switch ( this.getSubmitAction() ) {
+			case 'back-to-site':
+				recordTracksEvent( 'calypso_jpc_back_wpadmin_click' );
+				return this.externalRedirectOnce( this.getReturnUrl() );
+			case 'already-authorized':
+				recordTracksEvent( 'calypso_jpc_already_authorized_click' );
+				return this.redirect();
+			case 'activate':
+				recordTracksEvent( 'calypso_jpc_activate_click' );
+				return this.redirect();
+			case 'retry':
+				recordTracksEvent( 'calypso_jpc_try_again_click' );
+				return this.handleResolve();
+			case 'return-to-site':
+				recordTracksEvent( 'calypso_jpc_return_site_click' );
+				return this.redirect();
 		}
 
-		if ( this.props.isAlreadyOnSitesList && alreadyAuthorized ) {
-			recordTracksEvent( 'calypso_jpc_already_authorized_click' );
-			return this.redirect();
-		}
-
-		if ( authorizeSuccess && ! alreadyAuthorized ) {
-			recordTracksEvent( 'calypso_jpc_activate_click' );
-			return this.redirect();
-		}
-		if ( authorizeError ) {
-			recordTracksEvent( 'calypso_jpc_try_again_click' );
-			return this.handleResolve();
-		}
-		if ( this.props.isAlreadyOnSitesList ) {
-			recordTracksEvent( 'calypso_jpc_return_site_click' );
-			return this.redirect();
+		if ( this.isAwaitingAccountConfirmation() ) {
+			return;
 		}
 
 		recordTracksEvent( 'calypso_jpc_approve_click', this.getTracksProperties() );
@@ -1123,15 +1224,14 @@ export class JetpackAuthorize extends Component {
 
 			// Non-admin secondary connections show no cards — SSO is the
 			// sole benefit and the subtitle already communicates it.
-			let featureCardsResult;
+			let cards;
 			if ( isSecondary && ! isAdmin ) {
-				featureCardsResult = { cards: [], heroFirstCard: false };
+				cards = [];
 			} else if ( isSecondary ) {
-				featureCardsResult = getSecondaryAdminFeatureCards( authQuery.connectorPlugins );
+				cards = getSecondaryAdminFeatureCards( authQuery.connectorPlugins );
 			} else {
-				featureCardsResult = getConnectorFeatureCards( authQuery.connectorPlugins );
+				cards = getConnectorFeatureCards( authQuery.connectorPlugins );
 			}
-			const { cards, heroFirstCard } = featureCardsResult;
 
 			return (
 				<>
@@ -1145,9 +1245,7 @@ export class JetpackAuthorize extends Component {
 					/>
 					{ this.renderUseDifferentAccountLink() }
 
-					{ cards.length > 0 && (
-						<FeaturesSection cards={ cards } heroFirstCard={ heroFirstCard } />
-					) }
+					{ cards.length > 0 && <FeaturesSection cards={ cards } /> }
 					{ this.renderNotices() }
 					{ this.renderStateAction() }
 				</>
@@ -1329,6 +1427,26 @@ export class JetpackAuthorize extends Component {
 		}
 
 		const isLoading = this.isInFlight;
+		const emailCheck = this.getAccountEmailCheck();
+
+		return (
+			<>
+				{ ! isLoading && this.renderAccountConfirmation( emailCheck ) }
+				{ this.renderActionButtons(
+					wooLoginURL,
+					isLoading,
+					this.isAwaitingAccountConfirmation( emailCheck )
+				) }
+			</>
+		);
+	}
+
+	renderActionButtons( wooLoginURL, isLoading, isAwaitingAccountConfirmation ) {
+		const primaryDisabled = this.isAuthorizing() || this.props.hasXmlrpcError;
+		// Stays focusable while awaiting confirmation, so keyboard users can reach it and hear why.
+		const confirmationDescribedBy = isAwaitingAccountConfirmation
+			? ACCOUNT_CONFIRMATION_WARNING_ID
+			: undefined;
 
 		if ( this.isWooJPC() ) {
 			return (
@@ -1336,7 +1454,9 @@ export class JetpackAuthorize extends Component {
 					className="jetpack-connect__woo-connect-screen-actions"
 					primaryLabel={ this.getButtonText() }
 					primaryLoading={ isLoading }
-					primaryDisabled={ this.isAuthorizing() || this.props.hasXmlrpcError }
+					primaryDisabled={ primaryDisabled }
+					primaryAriaDisabled={ isAwaitingAccountConfirmation }
+					primaryDescribedBy={ confirmationDescribedBy }
 					primaryOnClick={ this.handleSubmit }
 					tertiaryLabel={ this.props.translate( 'Sign in as a different user' ) }
 					tertiaryOnClick={ () => this.handleSignIn( wooLoginURL ) }
@@ -1355,7 +1475,13 @@ export class JetpackAuthorize extends Component {
 		const { blogname, from } = this.props.authQuery;
 
 		const actionButton = (
-			<Button primary onClick={ this.handleSubmit }>
+			<Button
+				primary
+				className={ clsx( { disabled: isAwaitingAccountConfirmation } ) }
+				aria-disabled={ isAwaitingAccountConfirmation || undefined }
+				aria-describedby={ confirmationDescribedBy }
+				onClick={ this.handleSubmit }
+			>
 				{ this.getButtonText() }
 			</Button>
 		);
@@ -1385,10 +1511,21 @@ export class JetpackAuthorize extends Component {
 					<ActionButtons
 						primaryLabel={ this.getButtonText() }
 						primaryLoading={ isLoading }
-						primaryDisabled={ this.isAuthorizing() || this.props.hasXmlrpcError }
+						primaryDisabled={ primaryDisabled }
+						primaryAriaDisabled={ isAwaitingAccountConfirmation }
+						primaryDescribedBy={ confirmationDescribedBy }
 						primaryOnClick={ this.handleSubmit }
 					/>
-					<ConsentText>{ disclaimer }</ConsentText>
+					<ConsentText>
+						{ this.returnsToSite() && (
+							<>
+								{ this.props.translate(
+									'You’ll go back to your site afterwards and can disconnect anytime.'
+								) }{ ' ' }
+							</>
+						) }
+						{ disclaimer }
+					</ConsentText>
 				</>
 			);
 		}
@@ -1398,6 +1535,36 @@ export class JetpackAuthorize extends Component {
 				{ disclaimer }
 				{ actionButton }
 			</LoggedOutFormFooter>
+		);
+	}
+
+	renderAccountConfirmation( emailCheck ) {
+		const { authQuery, user } = this.props;
+
+		// With `alreadyAuthorized`, `approve` only means the sites list is still loading, and the site
+		// may not need approving at all. Approve stays disabled until it loads. While auto-authorizing,
+		// the first render still has the props from before `authorize()` was called.
+		if (
+			! this.shouldConfirmAccount( emailCheck ) ||
+			authQuery.alreadyAuthorized ||
+			this.shouldAutoAuthorize()
+		) {
+			return null;
+		}
+
+		const { emailsMatch, emailVerified } = emailCheck;
+
+		return (
+			<AccountConfirmation
+				siteName={ decodeEntities( authQuery.blogname || '' ) }
+				isAdmin={ this.isAdminConnection() }
+				siteUserEmail={ authQuery.userEmail }
+				accountEmail={ user?.email }
+				emailsMatch={ emailsMatch }
+				emailVerified={ emailVerified }
+				isConfirmed={ this.state.isAccountConfirmed }
+				onConfirmChange={ this.handleAccountConfirmChange }
+			/>
 		);
 	}
 

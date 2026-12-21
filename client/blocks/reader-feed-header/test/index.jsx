@@ -1,8 +1,9 @@
 /**
  * @vitest-environment jsdom
  */
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { vi } from 'vitest';
+import { renderWithProvider as render } from 'calypso/test-helpers/testing-library';
 import ReaderFeedHeader from '..';
 
 // Render a lightweight stand-in for SiteIcon that exposes the icon URL the

@@ -28,8 +28,6 @@ export interface StaticSiteImport {
 	isRefused?: boolean;
 	/** Set when the move is stalled: asks again to name this site as the destination. */
 	retry?: () => void;
-	/** The site is an unpaid preview site, known once the move has finished. */
-	isPreview?: boolean;
 	/** Where a finished preview opens past Coming Soon, once the server has made its share link. */
 	previewUrl?: string;
 	/** A finished move is still finding out whether the site is a preview, or waiting on its share link. */
@@ -142,7 +140,6 @@ export function useStaticSiteImport(
 		return {
 			status: 'finished',
 			session,
-			isPreview: Boolean( preview ),
 			previewUrl: preview?.share_url || undefined,
 			isLookingUpPreview,
 		};

@@ -58,7 +58,7 @@ function mockPendingExperiment() {
 	return { scope, resolveExperiment };
 }
 
-afterEach( () => {
+beforeEach( () => {
 	nock.cleanAll();
 	window.localStorage.clear();
 	window.history.replaceState( null, '', originalUrl );

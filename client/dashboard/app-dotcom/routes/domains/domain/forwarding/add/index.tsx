@@ -7,17 +7,18 @@ import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { __, sprintf } from '@wordpress/i18n';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
-import { domainRoute, domainForwardingRoute } from '../../../../../../app/router/domains';
 import { withSnackbar } from '../../../../../../app/snackbars/with-snackbar';
 import { PageHeader } from '../../../../../../components/page-header';
 import PageLayout from '../../../../../../components/page-layout';
 import DomainForwardingForm from '../../../../../../domains/forwarding/components/domain-forwarding-form';
 import { DomainForwardingNotice } from '../../../../../../domains/forwarding/components/domain-forwarding-notice';
 import { formDataToSubmitData } from '../../../../../../domains/forwarding/utils';
+import { domainRoute } from '../../route';
+import { domainForwardingRoute } from '../route';
 import type { FormData } from '../../../../../../domains/forwarding/components/domain-forwarding-form';
 import type { DomainForwardingSaveData } from '@automattic/api-core';
 
-export default function AddDomainForwarding() {
+export default function DomainForwardingAddScreen() {
 	const router = useRouter();
 	const { domainName } = domainRoute.useParams();
 	const saveMutation = useMutation(

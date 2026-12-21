@@ -5,6 +5,7 @@ import {
 	sitesQueryKey,
 	wpcomGiftClaimQuery,
 } from '@automattic/api-queries';
+import { browserLocation } from '@automattic/calypso-url';
 import { Site as SiteStore } from '@automattic/data-stores';
 import { createSite } from '@automattic/onboarding';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -144,7 +145,18 @@ export default function GiftClaimChooseSite( {
 				title,
 				'',
 				false,
-				null
+				null,
+				undefined,
+				undefined,
+				undefined,
+				undefined,
+				undefined,
+				undefined,
+				undefined,
+				undefined,
+				undefined,
+				undefined,
+				true
 			);
 			if ( ! site?.siteId ) {
 				throw new Error( 'The site was not created.' );
@@ -178,7 +190,7 @@ export default function GiftClaimChooseSite( {
 					queryKey: wpcomGiftClaimQuery( blogId, claimKey ).queryKey,
 					refetchType: 'none',
 				} );
-				window.location.assign( `/home/${ site.slug || site.ID }` );
+				browserLocation.assign( `/home/${ site.slug || site.ID }` );
 			},
 			onError: ( claimError ) => {
 				if ( isGoneErrorCode( getErrorCode( claimError ) ) ) {

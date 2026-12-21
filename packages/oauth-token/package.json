@@ -25,16 +25,17 @@
 	"bugs": "https://github.com/Automattic/wp-calypso/issues",
 	"homepage": "https://github.com/Automattic/wp-calypso/tree/HEAD/packages/oauth-token#readme",
 	"dependencies": {
-		"@babel/runtime": "^8.1.4",
 		"cookie": "^0.7.2",
 		"store": "^2.0.12"
 	},
 	"devDependencies": {
-		"@automattic/calypso-typescript-config": "workspace:^"
+		"@automattic/calypso-typescript-config": "workspace:^",
+		"@typescript/native": "npm:typescript@^7.1.2",
+		"typescript": "npm:@typescript/typescript6@^6.0.2"
 	},
 	"scripts": {
 		"clean": "rm -rf dist",
-		"build": "run -T transpile",
+		"build": "tsc --build ./tsconfig.json ./tsconfig-cjs.json",
 		"prepack": "yarn run clean && yarn run build"
 	},
 	"publishConfig": {

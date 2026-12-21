@@ -1,19 +1,13 @@
 import { domainWhoisQuery, domainContactVerificationMutation } from '@automattic/api-queries';
 import { useSuspenseQuery, useMutation } from '@tanstack/react-query';
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-	__experimentalText as Text,
-	FormFileUpload,
-	Button,
-} from '@wordpress/components';
+import { __experimentalText as Text, FormFileUpload, Button } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { PerformanceTrackerStop } from '../../../../../app/performance-tracking';
-import { domainContactInfoRoute, domainRoute } from '../../../../../app/router/domains';
 import { withSnackbar } from '../../../../../app/snackbars/with-snackbar';
 import { Card, CardBody } from '../../../../../components/card';
 import Notice from '../../../../../components/notice';
@@ -22,10 +16,12 @@ import PageLayout from '../../../../../components/page-layout';
 import RouterLinkButton from '../../../../../components/router-link-button';
 import { SectionHeader } from '../../../../../components/section-header';
 import { findRegistrantWhois } from '../../../../../utils/domain';
+import { domainContactInfoRoute } from '../contact-info/route';
+import { domainRoute } from '../route';
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 
-export default function DomainContactVerification() {
+export default function DomainContactVerificationScreen() {
 	const { domainName } = domainRoute.useParams();
 	const [ selectedFiles, setSelectedFiles ] = useState< FileList | null >( null );
 	const { data: domainWhois } = useSuspenseQuery( domainWhoisQuery( domainName ) );
@@ -162,7 +158,15 @@ export default function DomainContactVerification() {
 		return (
 			<>
 				<Text as="p">{ __( 'This is your current contact information:' ) }</Text>
-				<VStack style={ { backgroundColor: '#f0f0f0', padding: '16px' } } spacing={ 1 }>
+				<Stack
+					direction="column"
+					gap="xs"
+					style={ {
+						backgroundColor:
+							'color-mix(in srgb, var(--wpds-color-foreground-content-neutral) 5%, var(--wpds-color-background-surface-neutral-strong))',
+						padding: '16px',
+					} }
+				>
 					<Text as="p">
 						{ registrantWhoisData.fname } { registrantWhoisData.lname }
 					</Text>
@@ -178,7 +182,7 @@ export default function DomainContactVerification() {
 					<Text as="p">{ registrantWhoisData.country_code }</Text>
 					<Text as="p">{ registrantWhoisData.phone }</Text>
 					{ registrantWhoisData.fax && <Text>{ registrantWhoisData.fax }</Text> }
-				</VStack>
+				</Stack>
 			</>
 		);
 	};
@@ -199,7 +203,7 @@ export default function DomainContactVerification() {
 			{ error && renderErrorMessage() }
 			<Card>
 				<CardBody>
-					<VStack spacing={ 3 }>
+					<Stack direction="column" gap="md">
 						<SectionHeader
 							title={ __( 'Additional contact verification required for your domain' ) }
 							level={ 3 }
@@ -223,7 +227,7 @@ export default function DomainContactVerification() {
 							) }
 						/>
 						{ renderSelectedFileList() }
-						<HStack>
+						<Stack gap="sm" align="center" justify="space-between">
 							<Button
 								variant="primary"
 								__next40pxDefaultSize
@@ -233,8 +237,8 @@ export default function DomainContactVerification() {
 							>
 								{ __( 'Submit' ) }
 							</Button>
-						</HStack>
-					</VStack>
+						</Stack>
+					</Stack>
 				</CardBody>
 			</Card>
 			<PerformanceTrackerStop />

@@ -4,6 +4,8 @@
  * @see blackbox.api/docs/test-keys.md
  */
 
+import { browserLocation } from '@automattic/calypso-url';
+
 const BLACKBOX_DEV_API_KEY_OVERRIDE_STORAGE_KEY = 'blackbox-dev-api-key-override';
 
 const BLACKBOX_TEST_COLLECT_KEYS = {
@@ -46,7 +48,7 @@ export function setBlackboxDevApiKeyOverride( override ) {
 		// Fall through — reload still applies when storage works on the next visit.
 	}
 
-	window.location.reload();
+	browserLocation.reload();
 }
 
 export function resolveBlackboxApiKey( configApiKey ) {

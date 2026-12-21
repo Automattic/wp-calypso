@@ -1,6 +1,7 @@
-import { __experimentalVStack as VStack, Button } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { DataForm, useFormValidity } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState, useMemo } from 'react';
 import { ButtonStack } from '../../../../components/button-stack';
 import { Card, CardBody } from '../../../../components/card';
@@ -63,11 +64,11 @@ export default function DomainGlueRecordsForm( {
 							label={ field.label }
 							placeholder={ field.placeholder }
 							value={ value }
-							onChange={ ( value: string ) => {
-								return onChange( { [ id ]: value + suffix } );
-							} }
+							onValueChange={ ( value ) => onChange( { [ id ]: value + suffix } ) }
 							customValidity={
-								validationMessage ? { type: 'invalid', message: validationMessage } : undefined
+								typeof validationMessage === 'string'
+									? { type: 'invalid', message: validationMessage }
+									: undefined
 							}
 							suffix={ suffix }
 						/>
@@ -128,7 +129,7 @@ export default function DomainGlueRecordsForm( {
 		<Card>
 			<CardBody>
 				<form onSubmit={ handleSubmit }>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						<DataForm< FormData >
 							data={ formData }
 							fields={ fields }
@@ -152,7 +153,7 @@ export default function DomainGlueRecordsForm( {
 								{ submitButtonText }
 							</Button>
 						</ButtonStack>
-					</VStack>
+					</Stack>
 				</form>
 			</CardBody>
 		</Card>

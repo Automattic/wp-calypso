@@ -1,20 +1,15 @@
 import { provisionSslCertificateMutation } from '@automattic/api-queries';
 import { CONTACT } from '@automattic/urls';
 import { useMutation } from '@tanstack/react-query';
-import {
-	Button,
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, __experimentalText as Text } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import { ReactElement } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { useIntlLocale } from '../../../../app/locale';
-import { domainSecurityRoute } from '../../../../app/router/domains';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
+import { domainSecurityRoute } from '../../../../app-dotcom/routes/domains/domain/security/route';
 import { ButtonStack } from '../../../../components/button-stack';
 import { Card, CardBody } from '../../../../components/card';
 import InlineSupportLink from '../../../../components/inline-support-link';
@@ -77,6 +72,10 @@ export default function SslCertificate( { domainName, domain, sslDetails }: SslC
 	const getSslStatusMessage = ( sslDetails: SslDetails ) => {
 		const hasFailureReasons =
 			!! sslDetails.failure_reasons && sslDetails.failure_reasons.length > 0;
+
+		if ( domain.expired ) {
+			return __( 'Your domain has expired. Renew your domain to issue a new SSL certificate.' );
+		}
 
 		if ( sslDetails.certificate_provisioned ) {
 			return createInterpolateElement(
@@ -187,9 +186,11 @@ export default function SslCertificate( { domainName, domain, sslDetails }: SslC
 		);
 	};
 
-	const showFailureReasons = !! sslDetails.failure_reasons && sslDetails.failure_reasons.length > 0;
+	const showFailureReasons =
+		! domain.expired && !! sslDetails.failure_reasons && sslDetails.failure_reasons.length > 0;
 
 	const canRetry =
+		! domain.expired &&
 		! sslDetails.certificate_provisioned &&
 		! sslDetails.is_newly_registered &&
 		! sslDetails.is_expired;
@@ -214,7 +215,7 @@ export default function SslCertificate( { domainName, domain, sslDetails }: SslC
 		const timeUntilNextAttempt = nextAttempt ? getTimeUntil( nextAttempt, locale ) : null;
 
 		return (
-			<VStack spacing={ 1 }>
+			<Stack direction="column" gap="xs">
 				{ lastError && (
 					<Text>
 						{ createInterpolateElement(
@@ -238,7 +239,7 @@ export default function SslCertificate( { domainName, domain, sslDetails }: SslC
 						) }
 					</Text>
 				) }
-			</VStack>
+			</Stack>
 		);
 	};
 
@@ -314,6 +315,9 @@ export default function SslCertificate( { domainName, domain, sslDetails }: SslC
 	};
 
 	const renderBadge = () => {
+		if ( domain.expired ) {
+			return <Badge intent="high">{ sslStatusLabels.disabled }</Badge>;
+		}
 		if ( sslDetails.certificate_provisioned || domain.wpcom_domain ) {
 			return <Badge intent="stable">{ sslStatusLabels.active }</Badge>;
 		}
@@ -333,10 +337,12 @@ export default function SslCertificate( { domainName, domain, sslDetails }: SslC
 	return (
 		<Card>
 			<CardBody>
-				<VStack spacing={ 2 }>
+				<Stack direction="column" gap="sm">
 					<SectionHeader title={ __( 'SSL certificate' ) } level={ 3 } />
-					<VStack spacing={ 6 }>
-						<HStack justify="flex-start">{ renderBadge() }</HStack>
+					<Stack direction="column" gap="xl">
+						<Stack gap="sm" align="center" justify="flex-start">
+							{ renderBadge() }
+						</Stack>
 						<Text>{ getSslStatusMessage( sslDetails ) }</Text>
 						{ renderAttemptDetails() }
 						{ showFailureReasons && renderFailureReasons( sslDetails.failure_reasons ?? [] ) }
@@ -360,8 +366,8 @@ export default function SslCertificate( { domainName, domain, sslDetails }: SslC
 								</Button>
 							</ButtonStack>
 						) }
-					</VStack>
-				</VStack>
+					</Stack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

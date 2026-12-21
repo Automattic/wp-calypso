@@ -1,10 +1,11 @@
 /**
  * @vitest-environment jsdom
  */
-import { bigSkyPluginQuery, queryClient } from '@automattic/api-queries';
+import { bigSkyPluginQuery } from '@automattic/api-queries';
 import { isEnabled } from '@automattic/calypso-config';
 import { renderHook } from '@testing-library/react';
 import { vi } from 'vitest';
+import { queryClient } from '../../../test-utils';
 import useShouldLoadAgentsManager, {
 	getAgentsManagerEligibility,
 } from '../use-should-load-agents-manager';
@@ -17,7 +18,6 @@ const mockedIsEnabled = vi.mocked( isEnabled );
 
 describe( 'useShouldLoadAgentsManager', () => {
 	beforeEach( () => {
-		queryClient.clear();
 		mockedIsEnabled.mockReturnValue( true );
 	} );
 

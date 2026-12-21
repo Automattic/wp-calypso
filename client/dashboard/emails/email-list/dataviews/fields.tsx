@@ -1,13 +1,9 @@
 import { GoogleWorkspaceSlugs } from '@automattic/api-core';
 import { isEnabled } from '@automattic/calypso-config';
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-	Icon,
-	Tooltip,
-} from '@wordpress/components';
+import { Icon, Tooltip } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { next, wordpress } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { Text } from '../../../components/text';
 import { TitanPlanTier } from '../../types';
 import { getTitanTierFromSlug, getTitanTierName } from '../../utils/titan-tiers';
@@ -32,12 +28,12 @@ const emailAddressField: Field< Email > = {
 		}
 
 		return (
-			<HStack spacing={ 4 } justify="flex-start">
+			<Stack gap="lg" align="center" justify="flex-start">
 				<div className="email-icon-wrapper">{ iconEl }</div>
 				{ item.type === 'mailbox' ? (
 					<span>{ item.emailAddress }</span>
 				) : (
-					<VStack justify="flex-start" className="email-redirect-field">
+					<Stack direction="column" gap="sm" justify="flex-start" className="email-redirect-field">
 						<span>{ item.emailAddress }</span>
 						<Text variant="muted">
 							{ sprintf(
@@ -46,9 +42,9 @@ const emailAddressField: Field< Email > = {
 								item.forwardingTo ?? ''
 							) }
 						</Text>
-					</VStack>
+					</Stack>
 				) }
-			</HStack>
+			</Stack>
 		);
 	},
 	getValue: ( { item }: { item: Email } ) => item.emailAddress,
@@ -135,6 +131,20 @@ const statusField: Field< Email > = {
 			return <Text intent="warning">{ __( 'Pending verification' ) }</Text>;
 		}
 
+		if ( item.status === 'domain_activating' ) {
+			return (
+				<Tooltip
+					text={ __(
+						'This domain is still activating. Mail sent to these addresses can bounce until activation finishes, usually within 30 minutes.'
+					) }
+				>
+					<Text intent="warning" tabIndex={ 0 } className="emails-status-with-tooltip">
+						{ __( 'Activating' ) }
+					</Text>
+				</Tooltip>
+			);
+		}
+
 		if ( item.status === 'domain_not_connected' ) {
 			return (
 				<Tooltip
@@ -201,6 +211,7 @@ const statusField: Field< Email > = {
 	elements: [
 		{ value: 'active', label: __( 'Active' ) },
 		{ value: 'unverified_forwards', label: __( 'Pending verification' ) },
+		{ value: 'domain_activating', label: __( 'Activating' ) },
 		{ value: 'google_pending_tos_acceptance', label: __( 'Finish setup' ) },
 		{ value: 'suspended', label: __( 'Expired' ) },
 		{ value: 'domain_not_connected', label: __( 'Domain removed' ) },

@@ -7,19 +7,19 @@ import '@testing-library/jest-dom';
 import { screen, waitFor } from '@testing-library/react';
 import nock from 'nock';
 import { render } from '../../../../../../test-utils';
-import Language from '../index';
+import PreferencesLanguageScreen from '../index';
 
 const renderWithUserData = ( userData = {} ) => {
 	nock( 'https://public-api.wordpress.com' ).get( '/rest/v1.1/me/settings' ).reply( 200, userData );
 
-	const result = render( <Language /> );
+	const result = render( <PreferencesLanguageScreen /> );
 
 	result.queryClient.setQueryData( [ 'user-settings-preferences' ], userData );
 
 	return result;
 };
 
-describe( '<Language />', () => {
+describe( '<PreferencesLanguageScreen>', () => {
 	describe( 'Field visibility logic', () => {
 		test( 'renders basic interface elements', async () => {
 			renderWithUserData( {

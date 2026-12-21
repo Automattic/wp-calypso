@@ -5,13 +5,14 @@ import { useNavigate } from '@tanstack/react-router';
 import { __, sprintf } from '@wordpress/i18n';
 import { useAnalytics } from '../../../../../../app/analytics';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
-import { domainRoute, domainGlueRecordsRoute } from '../../../../../../app/router/domains';
 import { withSnackbar } from '../../../../../../app/snackbars/with-snackbar';
 import { PageHeader } from '../../../../../../components/page-header';
 import PageLayout from '../../../../../../components/page-layout';
 import DomainGlueRecordsForm from '../../../../../../domains/glue-records/components/domain-glue-records-form';
+import { domainRoute } from '../../route';
+import { domainGlueRecordsRoute } from '../route';
 
-export default function AddDomainGlueRecords() {
+export default function DomainGlueRecordsAddScreen() {
 	const navigate = useNavigate();
 	const { domainName } = domainRoute.useParams();
 	const createMutation = useMutation(

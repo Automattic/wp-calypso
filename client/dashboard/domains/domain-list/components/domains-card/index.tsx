@@ -4,12 +4,11 @@ import { useQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { DataViews } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
-import { siteDomainsRoute } from '../../../../app/router/sites';
+import { siteDomainsRoute } from '../../../../app-dotcom/routes/sites/site/domains/route';
 import { CalloutSkeleton } from '../../../../components/callout-skeleton';
 import { Card, CardHeader, CardBody } from '../../../../components/card';
 import RouterLinkButton from '../../../../components/router-link-button';
 import { SectionHeader } from '../../../../components/section-header';
-import { isDashboardBackport } from '../../../../utils/is-dashboard-backport';
 import { isSelfHostedJetpackConnected } from '../../../../utils/site-types';
 import { isTransferrableToWpcom } from '../../../overview/utils/domain-actions';
 import { useFields, DEFAULT_VIEW, DEFAULT_LAYOUTS } from '../../dataviews';
@@ -99,12 +98,6 @@ export default function DomainsCard( { site }: { site: Site } ) {
 	}
 
 	if ( ! sitePlan || ! siteDomains ) {
-		// Given that the SiteDomainsDataViews is disabled for the backport,
-		// we skip rendering the skeleton here as it might not result in any component being rendered at all.
-		if ( isDashboardBackport() ) {
-			return null;
-		}
-
 		return <CalloutSkeleton />;
 	}
 
@@ -117,10 +110,6 @@ export default function DomainsCard( { site }: { site: Site } ) {
 
 	if ( ! siteDomains.find( ( domain ) => domain.subtype.id !== DomainSubtype.DEFAULT_ADDRESS ) ) {
 		return <DomainUpsellCard site={ site } />;
-	}
-
-	if ( isDashboardBackport() ) {
-		return null;
 	}
 
 	return <SiteDomainDataViews site={ site } domains={ siteDomains } />;

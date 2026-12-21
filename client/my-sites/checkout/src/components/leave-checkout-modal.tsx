@@ -1,3 +1,4 @@
+import { isNewSiteMigrationFlow } from '@automattic/onboarding';
 import { useShoppingCart, useShoppingCartManagerClient } from '@automattic/shopping-cart';
 import { Button, Modal, __experimentalHStack as HStack } from '@wordpress/components';
 import { useTranslate } from 'i18n-calypso';
@@ -6,6 +7,7 @@ import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import {
 	useCheckoutCartKey,
 	useCheckoutLeave,
+	useCheckoutSignupFlow,
 	useIsGiftCheckout,
 	type CheckoutLeaveRequest,
 } from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
@@ -29,6 +31,8 @@ export const useCheckoutLeaveModal = ( {
 	} = useShoppingCart( cartKey );
 	const hasCartFailed = Boolean( cartLoadingError );
 	const isGiftCheckout = useIsGiftCheckout();
+	// A site move keeps the cart without asking, so going back to plans is one click.
+	const isSiteMove = isNewSiteMigrationFlow( useCheckoutSignupFlow()?.name ?? null );
 	const isAwaitingGiftDetails = isGiftCheckout && ! responseCart.gift_details;
 	// Used to lazily clear the siteless 'no-site'/'no-user' carts used by
 	// signup steps before a site exists. /start/domain/domain-only adds the
@@ -63,7 +67,7 @@ export const useCheckoutLeaveModal = ( {
 		// A plain close must not go to a step left over from an earlier
 		// `clickStepBack` whose modal was dismissed.
 		stepRef.current = stepToLeaveTo;
-		if ( shouldClearCartWhenLeaving && responseCart.products.length > 0 ) {
+		if ( shouldClearCartWhenLeaving && ! isSiteMove && responseCart.products.length > 0 ) {
 			recordTracksEvent( 'calypso_masterbar_checkout_close_modal_displayed' );
 			setIsModalVisible( true );
 			return;

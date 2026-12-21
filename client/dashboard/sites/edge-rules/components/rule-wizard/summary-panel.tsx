@@ -1,10 +1,6 @@
-import {
-	Button,
-	VisuallyHidden,
-	__experimentalHeading as Heading,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, VisuallyHidden, __experimentalHeading as Heading } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { Card, CardBody } from '../../../../components/card';
 import { Text } from '../../../../components/text';
 
@@ -35,15 +31,15 @@ export default function SummaryPanel( {
 	return (
 		<Card>
 			<CardBody>
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<Heading level={ 2 } size={ 15 } weight={ 500 }>
 						{ __( 'Summary' ) }
 					</Heading>
-					<VStack as="dl" spacing={ 4 }>
+					<Stack direction="column" gap="lg" render={ <dl /> }>
 						{ items.map( ( item ) => {
 							const canGoBack = item.step < currentStep && item.step >= firstStep;
 							return (
-								<VStack key={ item.label } spacing={ 1 }>
+								<Stack direction="column" gap="xs" key={ item.label }>
 									<Text as="dt" variant="muted" size={ 12 }>
 										{ item.label }
 									</Text>
@@ -62,11 +58,11 @@ export default function SummaryPanel( {
 											<Text>{ item.value }</Text>
 										) }
 									</dd>
-								</VStack>
+								</Stack>
 							);
 						} ) }
-					</VStack>
-				</VStack>
+					</Stack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

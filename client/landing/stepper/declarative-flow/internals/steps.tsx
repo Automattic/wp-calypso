@@ -276,6 +276,22 @@ export const STEPS = {
 			),
 	},
 
+	STATIC_MIGRATION_PROGRESS: {
+		slug: 'static-migration-progress',
+		asyncComponent: () =>
+			import(
+				/* webpackChunkName: 'async-step-static-migration-progress' */ './steps-repository/static-migration-progress'
+			),
+	},
+
+	WORDPRESS_MIGRATION: {
+		slug: 'wordpress-migration',
+		asyncComponent: () =>
+			import(
+				/* webpackChunkName: 'async-step-wordpress-migration' */ './steps-repository/wordpress-migration'
+			),
+	},
+
 	PICK_SITE: {
 		slug: 'sitePicker',
 		asyncComponent: () => import( './steps-repository/site-picker' ),
@@ -289,6 +305,14 @@ export const STEPS = {
 	WOW_FUNNEL_HANDOFF: {
 		slug: 'wow-funnel-handoff',
 		asyncComponent: () => import( './steps-repository/wow-funnel-handoff' ),
+	},
+
+	TRY_THEME_BUILD: {
+		slug: 'building',
+		asyncComponent: () =>
+			import(
+				/* webpackChunkName: 'async-step-try-theme-build' */ './steps-repository/try-theme-build'
+			),
 	},
 
 	WOW_FUNNEL_PENDING: {

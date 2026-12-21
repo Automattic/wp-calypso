@@ -1007,7 +1007,7 @@ $reader-full-post-desktop-min: $reader-full-post-sidebar-width + $reader-full-po
 	}
 }
 
-.reader-full-post.is-reddit-post {
+:is(.reader-full-post, .stream-post__content).is-reddit-post {
 	.reader-full-post__story-content {
 		// Remove Reddit table styles
 		table {

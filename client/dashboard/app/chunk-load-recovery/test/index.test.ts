@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 
+import { browserLocation } from '@automattic/calypso-url';
 import { vi } from 'vitest';
 import { bumpStat } from '../../analytics';
 import { isChunkLoadError, maybeReloadForChunkError } from '../index';
@@ -12,18 +13,19 @@ vi.mock( '../../analytics', () => ( {
 
 const mockedBumpStat = vi.mocked( bumpStat );
 
-const replace = vi.fn();
-
 const setLocation = ( search: string ) => {
-	Object.defineProperty( window, 'location', {
-		configurable: true,
-		value: { href: `https://example.com/emails${ search }`, search, replace },
-	} );
+	window.history.replaceState( null, '', `/emails${ search }` );
 };
 
 beforeEach( () => {
 	vi.clearAllMocks();
+	vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
 	setLocation( '' );
+} );
+
+afterEach( () => {
+	vi.restoreAllMocks();
+	window.history.replaceState( null, '', '/' );
 } );
 
 const chunkLoadError = () => {
@@ -56,8 +58,8 @@ describe( 'maybeReloadForChunkError', () => {
 		const result = maybeReloadForChunkError( chunkLoadError() );
 
 		expect( result ).toBe( true );
-		expect( replace ).toHaveBeenCalledTimes( 1 );
-		expect( replace ).toHaveBeenCalledWith( 'https://example.com/emails?retry=1' );
+		expect( browserLocation.replace ).toHaveBeenCalledTimes( 1 );
+		expect( browserLocation.replace ).toHaveBeenCalledWith( 'https://example.com/emails?retry=1' );
 		expect( mockedBumpStat ).toHaveBeenCalledWith( 'calypso_chunk_retry', 'dashboard' );
 	} );
 
@@ -67,14 +69,14 @@ describe( 'maybeReloadForChunkError', () => {
 		const result = maybeReloadForChunkError( chunkLoadError() );
 
 		expect( result ).toBe( false );
-		expect( replace ).not.toHaveBeenCalled();
+		expect( browserLocation.replace ).not.toHaveBeenCalled();
 	} );
 
 	test( 'does nothing for non-chunk errors', () => {
 		const result = maybeReloadForChunkError( new Error( 'Boom' ) );
 
 		expect( result ).toBe( false );
-		expect( replace ).not.toHaveBeenCalled();
+		expect( browserLocation.replace ).not.toHaveBeenCalled();
 		expect( mockedBumpStat ).not.toHaveBeenCalled();
 	} );
 } );

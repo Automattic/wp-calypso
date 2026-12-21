@@ -3,7 +3,6 @@ import { Reader } from '@automattic/data-stores';
 import { Button } from '@wordpress/components';
 import { Icon, settings } from '@wordpress/icons';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { useRef, useState } from 'react';
 import Settings from 'calypso/assets/images/icons/settings.svg';
 import QueryUserSettings from 'calypso/components/data/query-user-settings';
@@ -239,13 +238,5 @@ function SiteNotificationSettings( {
 }
 
 SiteNotificationSettings.displayName = 'SiteNotificationSettings';
-
-SiteNotificationSettings.propTypes = {
-	iconSize: PropTypes.number,
-	showLabel: PropTypes.bool,
-	siteId: PropTypes.number,
-	subscriptionId: PropTypes.number,
-	translate: PropTypes.func,
-};
 
 export default localize( SiteNotificationSettings );

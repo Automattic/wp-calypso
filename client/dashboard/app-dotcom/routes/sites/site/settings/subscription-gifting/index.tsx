@@ -1,9 +1,10 @@
 import { siteBySlugQuery, siteSettingsMutation, siteSettingsQuery } from '@automattic/api-queries';
 import { useSuspenseQuery, useMutation } from '@tanstack/react-query';
-import { __experimentalVStack as VStack, Button, CheckboxControl } from '@wordpress/components';
+import { Button, CheckboxControl } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
 import { NavigationBlocker } from '../../../../../../app/navigation-blocker';
@@ -41,7 +42,11 @@ const form = {
 	fields: [ { id: 'wpcom_gifting_subscription' } as FormField ],
 };
 
-export default function SubscriptionGiftingSettings( { siteSlug }: { siteSlug: string } ) {
+export default function SiteSettingsSubscriptionGiftingScreen( {
+	siteSlug,
+}: {
+	siteSlug: string;
+} ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { data } = useSuspenseQuery( siteSettingsQuery( site.ID ) );
 	const mutation = useMutation(
@@ -90,7 +95,7 @@ export default function SubscriptionGiftingSettings( { siteSlug }: { siteSlug: s
 			<Card>
 				<CardBody>
 					<form onSubmit={ handleSubmit }>
-						<VStack spacing={ 4 }>
+						<Stack direction="column" gap="lg">
 							<NavigationBlocker shouldBlock={ isDirty } />
 							<DataForm< SiteSettings >
 								data={ formData }
@@ -110,7 +115,7 @@ export default function SubscriptionGiftingSettings( { siteSlug }: { siteSlug: s
 									{ __( 'Save' ) }
 								</Button>
 							</ButtonStack>
-						</VStack>
+						</Stack>
 					</form>
 				</CardBody>
 			</Card>

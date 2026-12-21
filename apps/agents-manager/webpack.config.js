@@ -114,8 +114,9 @@ function getIndividualConfig( options = {} ) {
 					if ( request === '@wordpress/react-i18n' ) {
 						return null;
 					}
-					// TODO: Remove this override when @wordpress/abilities ships with
-					// WordPress core (expected in WP 7.0).
+					// TODO: Remove this override, and the bundled registry in
+					// `packages/agents-manager/src/webmcp/registry-ability-provider.ts`, once every
+					// site that loads these bundles runs WordPress 7.0 or later.
 					// Bundle @wordpress/abilities so bundles work on sites where the
 					// package isn't registered as a script — WP_Scripts silently skips
 					// scripts with unregistered dependencies.

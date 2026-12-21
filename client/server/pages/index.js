@@ -17,8 +17,7 @@ import cookieParser from 'cookie-parser';
 import debugFactory from 'debug';
 import express from 'express';
 import { stringify } from 'qs';
-// eslint-disable-next-line no-restricted-imports
-import superagent from 'superagent'; // Don't have Node.js fetch lib yet.
+import { stripChatGPTSettingsCallback } from 'calypso/dashboard/account/social-logins/callback';
 import { getDashboardFromHostname } from 'calypso/dashboard/app/routing';
 import { isAllowedA4ADashboardHostname } from 'calypso/dashboard/app-a4a/routing';
 import {
@@ -41,6 +40,7 @@ import { isInStepContainerV2FlowContext, isPlaygroundWooIntentRequest } from 'ca
 import isA8CForAgencies from 'calypso/lib/a8c-for-agencies/is-a8c-for-agencies';
 import { shouldSeeCookieBanner } from 'calypso/lib/analytics/utils';
 import isJetpackCloud from 'calypso/lib/jetpack/is-jetpack-cloud';
+import { getOAuth2RedirectUri } from 'calypso/lib/oauth2-clients';
 import { login } from 'calypso/lib/paths';
 import { getLegacyLaunchSiteRedirect } from 'calypso/lib/signup/legacy-launch-site-flow';
 import {
@@ -89,6 +89,7 @@ import { logSectionResponse } from './analytics';
 import { registerCspReportRoute } from './csp-report';
 import { getFrameHeaders } from './frame-options';
 import { isProbingPath } from './probing-paths';
+import { registerStarterHandoffRoute } from './starter-handoff';
 const debug = debugFactory( 'calypso:pages' );
 
 const calypsoEnv = config( 'env_id' );
@@ -235,7 +236,9 @@ function getDefaultContext( request, response, entrypoint = 'entry-main' ) {
 
 	const showGdprBanner = shouldSeeCookieBanner(
 		validCountryCodeCookie || geoIPCountryCode,
-		trackingPrefs
+		trackingPrefs,
+		getOAuth2RedirectUri( request.query ),
+		request.path
 	);
 
 	if ( ! validCountryCodeCookie && geoIPCountryCode ) {
@@ -480,10 +483,15 @@ function setUpLoggedInRoute( req, res, next ) {
 	} else {
 		performanceMark( req.context, 'download_lang_revs', true );
 		const LANG_REVISION_FILE_URL = 'https://widgets.wp.com/languages/calypso/lang-revisions.json';
-		const langPromise = superagent
-			.get( LANG_REVISION_FILE_URL )
+		const langPromise = fetch( LANG_REVISION_FILE_URL )
 			.then( ( response ) => {
-				const languageRevisions = filterLanguageRevisions( response.body );
+				if ( ! response.ok ) {
+					throw new Error( `HTTP ${ response.status }` );
+				}
+				return response.json();
+			} )
+			.then( ( body ) => {
+				const languageRevisions = filterLanguageRevisions( body );
 
 				req.context.languageRevisions = languageRevisions;
 				performanceMark( req.context, 'finish_download_lang_revs', true );
@@ -505,7 +513,8 @@ function setUpLoggedInRoute( req, res, next ) {
 		const protocol = req.get( 'X-Forwarded-Proto' ) === 'https' ? 'https' : 'http';
 
 		redirectUrl = login( {
-			redirectTo: protocol + '://' + config( 'hostname' ) + req.originalUrl,
+			redirectTo:
+				protocol + '://' + config( 'hostname' ) + stripChatGPTSettingsCallback( req.originalUrl ),
 		} );
 
 		if ( ! req.context.isLoggedIn ) {
@@ -930,14 +939,14 @@ const DASHBOARD_VARIANTS = [
 		definition: DOTCOM_DASHBOARD_SECTION_DEFINITION,
 		paths: DOTCOM_DASHBOARD_SECTION_PATHS,
 		entrypoint: 'entry-dashboard-dotcom',
-		devEnv: 'development',
+		devEnvs: [ 'development' ],
 		isAllowedHostname: isAllowedDotcomDashboardHostname,
 	},
 	{
 		definition: A4A_DASHBOARD_SECTION_DEFINITION,
 		paths: A4A_DASHBOARD_SECTION_PATHS,
 		entrypoint: 'entry-dashboard-a4a',
-		devEnv: 'a8c-for-agencies-development',
+		devEnvs: [ 'development', 'a8c-for-agencies-development' ],
 		isAllowedHostname: isAllowedA4ADashboardHostname,
 	},
 ];
@@ -1523,7 +1532,11 @@ export default function pages() {
 	}
 
 	// Multi-site Dashboard (A4A) routing.
-	if ( isDashboardEnv() || calypsoEnv === 'a8c-for-agencies-development' ) {
+	if (
+		isDashboardEnv() ||
+		calypsoEnv === 'development' ||
+		calypsoEnv === 'a8c-for-agencies-development'
+	) {
 		// The raw query string is forwarded so encodings like `+` and repeated keys survive.
 		app.get( '/signup', ( req, res, next ) => {
 			if ( ! isAllowedA4ADashboardHostname( req.hostname ) ) {
@@ -1537,16 +1550,18 @@ export default function pages() {
 		const a4aSignupSectionDefinition = sections.find(
 			( s ) => s.name === 'a8c-for-agencies-signup'
 		);
-		A4A_SIGNUP_PATHS.forEach( ( a4aSignupPath ) => {
-			handleSectionPath( a4aSignupSectionDefinition, a4aSignupPath, undefined, ( req ) =>
-				isAllowedA4ADashboardHostname( req.hostname )
-			);
-		} );
+		if ( a4aSignupSectionDefinition ) {
+			A4A_SIGNUP_PATHS.forEach( ( a4aSignupPath ) => {
+				handleSectionPath( a4aSignupSectionDefinition, a4aSignupPath, undefined, ( req ) =>
+					isAllowedA4ADashboardHostname( req.hostname )
+				);
+			} );
+		}
 	}
 
 	// Register each dashboard variant's explicit section paths.
 	DASHBOARD_VARIANTS.forEach( ( variant ) => {
-		if ( ! ( isDashboardEnv() || calypsoEnv === variant.devEnv ) ) {
+		if ( ! ( isDashboardEnv() || variant.devEnvs.includes( calypsoEnv ) ) ) {
 			return;
 		}
 		variant.paths.forEach( ( route ) =>
@@ -1588,6 +1603,8 @@ export default function pages() {
 
 	// Register CSP report route
 	registerCspReportRoute( app );
+
+	registerStarterHandoffRoute( app );
 
 	// Multi-site Dashboard routing.
 	if ( isDashboardEnv() ) {

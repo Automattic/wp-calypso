@@ -217,8 +217,8 @@ Use the FlowV2 pattern from AGENTS.md exactly. Rules:
 - Set `__experimentalUseSessions: true` whenever `useFlowState` is used.
 - Every step slug in the `switch` must be a `case` — do not use `default` as a catch-all for navigation.
 - The `submit` handler must return or break on every case — no fall-through.
-- For `STEPS.PROCESSING` submissions: check `providedDependencies?.processingResult === ProcessingResult.SUCCESS`. On success, redirect with `window.location.replace()`. On failure, `navigate('error')`.
-- Use `window.location.replace()` (not `.href`) to avoid a back-button loop after checkout or /home redirects.
+- For `STEPS.PROCESSING` submissions: check `providedDependencies?.processingResult === ProcessingResult.SUCCESS`. On success, redirect with `browserLocation.replace()`. On failure, `navigate('error')`.
+- Redirect with `browserLocation.replace()` from `@automattic/calypso-url`, not `window.location.href`: `replace` avoids a back-button loop after checkout or /home redirects, and tests can spy on `browserLocation`, while jsdom doesn't let them mock `window.location`.
 
 **If the flow uses `setPendingAction( () => createSite(...) )`** (any flow that creates a site via `STEPS.PROCESSING`):
 

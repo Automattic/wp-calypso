@@ -4,6 +4,7 @@ import {
 	PLAN_YEARLY_FREQUENCY,
 	PLAN_MONTHLY_FREQUENCY,
 } from 'calypso/my-sites/earn/memberships/constants';
+import type { ReactNode } from 'react';
 
 export type SiteSubscriptionDetailsProps = {
 	subscriptionId: number;
@@ -16,6 +17,7 @@ export type SiteSubscriptionDetailsProps = {
 	deliveryMethods: Reader.SiteSubscriptionDeliveryMethods;
 	url: string;
 	paymentDetails: Reader.SiteSubscriptionPaymentDetails[];
+	renderSiteIconAction?: ( blogId: number ) => ReactNode;
 };
 
 export type PaymentPlan = {

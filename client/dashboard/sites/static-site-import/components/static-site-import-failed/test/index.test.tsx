@@ -19,7 +19,6 @@ const site = {
 const search = {
 	importSessionId: 'abc123',
 	from: 'busybearscleaning.com',
-	platform: 'wix',
 };
 
 function setSearch( values: StaticSiteImportSearch ) {
@@ -36,8 +35,6 @@ beforeEach( () => setSearch( search ) );
 
 describe( 'StaticSiteImportFailed', () => {
 	beforeEach( () => nock.cleanAll() );
-	afterEach( () => nock.cleanAll() );
-
 	test( 'says nothing is lost and names the old site', async () => {
 		const purchases = nock( 'https://public-api.wordpress.com' )
 			.get( '/rest/v1.2/upgrades' )

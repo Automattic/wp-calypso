@@ -147,6 +147,20 @@ describe( 'withAbilityCompletionBroadcast', () => {
 		] );
 	} );
 
+	it( 'broadcasts a WebMCP call without recording it in Tracks', async () => {
+		( recordAgentsManagerTracksEvent as Mock ).mockClear();
+		const { events, cleanup } = listen();
+		onTestFinished( cleanup );
+
+		await withAbilityCompletionBroadcast( createToolProvider() )!.executeAbility(
+			'big-sky/apply-block-edits',
+			{ toolCallId: null }
+		);
+
+		expect( events ).toEqual( [ { name: 'big-sky/apply-block-edits', ok: true } ] );
+		expect( recordAgentsManagerTracksEvent ).not.toHaveBeenCalled();
+	} );
+
 	describe( 'the callback path', () => {
 		it( 'broadcasts after an ability with its own callback resolves', async () => {
 			// agenttic-client calls an ability's callback when it has one and

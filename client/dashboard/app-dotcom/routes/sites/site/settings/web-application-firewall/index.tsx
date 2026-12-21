@@ -22,7 +22,11 @@ import BlockListForm from '../../../../../../sites/web-application-firewall/comp
 import ProtectForm from '../../../../../../sites/web-application-firewall/components/protect-form';
 import { isSimple } from '../../../../../../utils/site-types';
 
-export default function WebApplicationFirewallSettings( { siteSlug }: { siteSlug: string } ) {
+export default function SiteSettingsWebApplicationFirewallScreen( {
+	siteSlug,
+}: {
+	siteSlug: string;
+} ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { data: jetpackModules } = useQuery( {
 		...siteJetpackModulesQuery( site.ID ),

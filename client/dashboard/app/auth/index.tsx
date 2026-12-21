@@ -3,6 +3,7 @@ import { clearQueryClient, disablePersistQueryClient } from '@automattic/api-que
 import config from '@automattic/calypso-config';
 import { captureException, setUser } from '@automattic/calypso-sentry';
 import { isSupportUserSession } from '@automattic/calypso-support-session';
+import { browserLocation } from '@automattic/calypso-url';
 import { magnificentNonEnLocales } from '@automattic/i18n-utils';
 import {
 	hashKey,
@@ -14,6 +15,7 @@ import {
 	QueryClient,
 } from '@tanstack/react-query';
 import { createContext, useContext, useMemo, useEffect, useRef, useCallback } from 'react';
+import { stripChatGPTSettingsCallback } from '../../account/social-logins/callback';
 import { wpcomLink } from '../../utils/link';
 import { bumpStat } from '../analytics';
 import { navigationStore } from '../navigation-blocker/navigation-blocker-store';
@@ -173,10 +175,10 @@ function redirectToOAuth() {
 	sessionStorage.setItem( 'wpcom_oauth_state', state );
 	markOAuthFlow();
 
-	window.location.replace(
+	browserLocation.replace(
 		getOAuthAuthorizeUrl( {
 			state,
-			next: window.location.pathname + window.location.search,
+			next: stripChatGPTSettingsCallback( window.location.pathname + window.location.search ),
 		} )
 	);
 }
@@ -318,10 +320,10 @@ export function AuthProvider( { children }: { children: React.ReactNode } ) {
 			return;
 		}
 
-		const currentPath = window.location.href;
+		const currentPath = stripChatGPTSettingsCallback( window.location.href );
 		const path = config( 'wpcom_login_url' ) || wpcomLink( '/log-in' );
 		const loginUrl = `${ path }?redirect_to=${ encodeURIComponent( currentPath ) }`;
-		window.location.href = loginUrl;
+		browserLocation.assign( loginUrl );
 	}, [] );
 
 	// Subscribe to network errors and when errors occur due to being logged
@@ -449,7 +451,7 @@ const SESSION_CLEANUP_TIMEOUT_MS = 3000;
 export async function redirectAfterSessionEnd(
 	destination: string,
 	leave: ( href: string ) => void = ( href ) => {
-		window.location.href = href;
+		browserLocation.assign( href );
 	}
 ): Promise< void > {
 	let timeout: ReturnType< typeof setTimeout > | undefined;

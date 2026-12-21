@@ -43,7 +43,8 @@ vi.mock( 'calypso/signup/storageUtils', () => ( {
 const flow = 'site-migration';
 const from = 'https://example.com';
 const site = { siteId: 456, siteSlug: 'new-site.wordpress.com' };
-const continued = { action: 'continue', siteSlug: site.siteSlug };
+const continued = { action: 'wp-migration', ...site };
+const staticMigration = { action: 'static-migration', ...site, importSessionId: 'abc123' };
 
 const configureRequest = {
 	path: `/sites/${ site.siteId }/wordpress-migration/configure`,
@@ -160,7 +161,11 @@ describe( 'SiteMigrationPrepare', () => {
 			vi.mocked( createWowFunnelSite ).mockResolvedValue( preview );
 			const submit = renderPreview();
 			await waitFor( () =>
-				expect( submit ).toHaveBeenCalledWith( { action: 'continue', siteSlug: preview.siteSlug } )
+				expect( submit ).toHaveBeenCalledWith( {
+					action: 'wp-migration',
+					siteId: preview.siteId,
+					siteSlug: preview.siteSlug,
+				} )
 			);
 			expect( createWowFunnelSite ).toHaveBeenCalledWith( {
 				funnelSlug: 'preview',
@@ -198,8 +203,8 @@ describe( 'SiteMigrationPrepare', () => {
 			const submit = render( query );
 			await waitFor( () =>
 				expect( submit ).toHaveBeenCalledWith( {
-					...continued,
-					importSessionId: 'abc123',
+					...staticMigration,
+					isPreview: false,
 					launch: true,
 				} )
 			);
@@ -220,9 +225,9 @@ describe( 'SiteMigrationPrepare', () => {
 			const submit = render( query );
 			await waitFor( () =>
 				expect( submit ).toHaveBeenCalledWith( {
-					...continued,
-					importSessionId: 'abc123',
-					launch: undefined,
+					...staticMigration,
+					isPreview: false,
+					launch: false,
 				} )
 			);
 		} );
@@ -284,9 +289,10 @@ describe( 'SiteMigrationPrepare', () => {
 			const submit = render( `from=${ encodeURIComponent( from ) }&platform=wix` );
 			await waitFor( () =>
 				expect( submit ).toHaveBeenCalledWith( {
-					action: 'continue',
-					siteSlug: preview.siteSlug,
-					importSessionId: 'abc123',
+					...staticMigration,
+					...preview,
+					isPreview: true,
+					launch: false,
 				} )
 			);
 			expect( createWowFunnelSite ).toHaveBeenCalledWith( {

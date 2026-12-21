@@ -5,7 +5,7 @@
 import { GOOGLE_WORKSPACE_BUSINESS_STARTER_YEARLY } from '@automattic/calypso-products';
 import { useFormStatus } from '@automattic/composite-checkout';
 import { ResponseCart } from '@automattic/shopping-cart';
-import { render, screen, within, waitFor, act } from '@testing-library/react';
+import { render, screen, within, waitFor, act, configure } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useViewportMatch } from '@wordpress/compose';
 import React from 'react';
@@ -53,6 +53,20 @@ vi.mock( 'calypso/blocks/login/blackbox-challenge', async () => {
 		},
 	};
 } );
+
+// Most waits here cover loading and rendering the whole checkout, which takes about 200ms on an
+// idle machine but more than RTL's default 1000ms when the CPU is shared with other test workers.
+configure( { asyncUtilTimeout: 3000 } );
+
+// Every keystroke re-renders the whole checkout, so enter each value in one input event.
+async function enterText(
+	user: ReturnType< typeof userEvent.setup >,
+	input: HTMLElement,
+	text: string
+) {
+	await user.click( input );
+	await user.paste( text );
+}
 
 describe( 'CheckoutMain', () => {
 	const initialCart = getBasicCart();
@@ -165,6 +179,43 @@ describe( 'CheckoutMain', () => {
 				} );
 		} );
 	} );
+
+	it( 'shows pending tax as a separate value in the order summary before billing details are set', async () => {
+		const user = userEvent.setup();
+		const { container } = render(
+			<MockCheckout
+				initialCart={ initialCart }
+				cartChanges={ { tax: { display_taxes: false, location: {} }, total_tax_integer: 0 } }
+				setCart={ mockSetCartEndpoint }
+			/>
+		);
+
+		await user.click( await screen.findByRole( 'button', { name: /Purchase Details/ } ) );
+		const pendingTax = await screen.findByText( 'To be calculated' );
+		const summary = container.querySelector( '.checkout__summary-card' );
+		expect( summary ).toContainElement( pendingTax );
+		expect( within( pendingTax.parentElement ).getByText( 'Tax' ) ).toBeVisible();
+		expect( pendingTax ).toBeVisible();
+	} );
+
+	it.each( [ 0, 700 ] )(
+		'omits pending tax when billing details are set and tax is %i',
+		async ( tax ) => {
+			render(
+				<MockCheckout
+					initialCart={ initialCart }
+					cartChanges={ {
+						tax: { display_taxes: true, location: { country_code: 'US', postal_code: '90210' } },
+						total_tax_integer: tax,
+					} }
+					setCart={ mockSetCartEndpoint }
+				/>
+			);
+
+			await screen.findByText( 'Summary' );
+			expect( screen.queryByText( /to be calculated/i ) ).not.toBeInTheDocument();
+		}
+	);
 
 	it( 'renders the total estimated amount when no billing info has been added', async () => {
 		render( <MockCheckout initialCart={ initialCart } setCart={ mockSetCartEndpoint } /> );
@@ -608,14 +659,41 @@ describe( 'CheckoutMain', () => {
 			/>
 		);
 
-		await user.type( await screen.findByLabelText( 'Your name' ), 'Ana' );
-		await user.type( screen.getByLabelText( 'Your email' ), 'ana@example.com' );
-		await user.type( screen.getByLabelText( 'Their name' ), 'Lena' );
-		await user.type( screen.getByLabelText( 'Their email' ), 'lena' );
+		await enterText( user, await screen.findByLabelText( 'Your name' ), 'Ana' );
+		await enterText( user, screen.getByLabelText( 'Your email' ), 'ana@example.com' );
+		await enterText( user, screen.getByLabelText( 'Their name' ), 'Lena' );
+		await enterText( user, screen.getByLabelText( 'Their email' ), 'lena' );
+		await enterText( user, screen.getByLabelText( 'Confirm their email' ), 'lena' );
 		await user.click( screen.getByLabelText( 'Continue with the entered gift details' ) );
 
 		expect( await screen.findByText( 'Please enter a valid email address.' ) ).toBeVisible();
 		expect( screen.getByText( 'For Lena' ) ).toBeInTheDocument();
+	} );
+
+	it( 'does not continue past the gift details when the confirmation differs from their email', async () => {
+		const user = userEvent.setup();
+		const giftPlan = {
+			...planWithoutDomain,
+			extra: { ...planWithoutDomain.extra, isWpcomGiftSitelessCheckout: true },
+		};
+		render(
+			<MockCheckout
+				initialCart={ initialCart }
+				setCart={ mockSetCartEndpoint }
+				cartChanges={ { products: [ giftPlan ] } }
+			/>
+		);
+
+		await enterText( user, await screen.findByLabelText( 'Your name' ), 'Ana' );
+		await enterText( user, screen.getByLabelText( 'Your email' ), 'ana@example.com' );
+		await enterText( user, screen.getByLabelText( 'Their name' ), 'Lena' );
+		await enterText( user, screen.getByLabelText( 'Their email' ), 'lena@example.com' );
+		await enterText( user, screen.getByLabelText( 'Confirm their email' ), 'lena@example.org' );
+		await user.click( screen.getByLabelText( 'Continue with the entered gift details' ) );
+
+		expect( await screen.findByText( 'The emails don’t match.' ) ).toBeVisible();
+		expect( screen.getByLabelText( 'Confirm their email' ) ).toBeVisible();
+		expect( screen.queryByText( 'To: Lena (lena@example.com)' ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'prefills the logged-out billing email from the gift details step and clears gift details on unmount', async () => {
@@ -633,10 +711,11 @@ describe( 'CheckoutMain', () => {
 			/>
 		);
 
-		await user.type( await screen.findByLabelText( 'Your name' ), ' Ana ' );
-		await user.type( screen.getByLabelText( 'Your email' ), ' ana@example.com ' );
-		await user.type( screen.getByLabelText( 'Their name' ), ' Lena ' );
-		await user.type( screen.getByLabelText( 'Their email' ), 'lena@example.com' );
+		await enterText( user, await screen.findByLabelText( 'Your name' ), ' Ana ' );
+		await enterText( user, screen.getByLabelText( 'Your email' ), ' ana@example.com ' );
+		await enterText( user, screen.getByLabelText( 'Their name' ), ' Lena ' );
+		await enterText( user, screen.getByLabelText( 'Their email' ), 'lena@example.com' );
+		await enterText( user, screen.getByLabelText( 'Confirm their email' ), ' Lena@Example.com ' );
 		await user.click( screen.getByLabelText( 'Continue with the entered gift details' ) );
 
 		expect( await screen.findByText( 'From: Ana (ana@example.com)' ) ).toBeVisible();
@@ -653,6 +732,7 @@ describe( 'CheckoutMain', () => {
 			buyerEmail: 'ana@example.com',
 			recipientName: 'Lena',
 			recipientEmail: 'lena@example.com',
+			recipientEmailConfirmation: 'lena@example.com',
 			message: 'Happy birthday!',
 		} );
 		const giftPlan = {
@@ -669,7 +749,10 @@ describe( 'CheckoutMain', () => {
 		);
 
 		expect( await screen.findByLabelText( 'Their name' ) ).toHaveValue( 'Lena' );
-		expect( screen.getByLabelText( 'Personal message' ) ).toHaveValue( 'Happy birthday!' );
+		expect( screen.getByLabelText( 'Confirm their email' ) ).toHaveValue( 'lena@example.com' );
+		expect( screen.getByLabelText( 'Personal message (optional)' ) ).toHaveValue(
+			'Happy birthday!'
+		);
 	} );
 
 	it( 'does not show the gift version of the page for other checkouts', async () => {

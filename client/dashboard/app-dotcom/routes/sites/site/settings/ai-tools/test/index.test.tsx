@@ -4,7 +4,6 @@
 
 import {
 	bigSkyPluginQuery,
-	queryClient,
 	siteAbilitiesQuery,
 	siteBySlugQuery,
 	sitePostByEmailSettingsQuery,
@@ -16,8 +15,8 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { type Mock, vi } from 'vitest';
-import AIToolsSettings, { getAgentEmailAddress, getAgentEmailVCard } from '..';
-import { render } from '../../../../../../../test-utils';
+import SiteSettingsAIToolsScreen, { getAgentEmailAddress, getAgentEmailVCard } from '..';
+import { render, queryClient } from '../../../../../../../test-utils';
 import type { Site, UserSettings } from '@automattic/api-core';
 
 const site = {
@@ -169,7 +168,7 @@ function renderAIToolsSettings(
 ) {
 	seedQueries( postByEmailAddress, seedPostByEmailSettings, activeSite, isAvailable, isMcpEnabled );
 
-	return render( <AIToolsSettings siteSlug={ activeSite.slug } />, { queryClient } );
+	return render( <SiteSettingsAIToolsScreen siteSlug={ activeSite.slug } />, { queryClient } );
 }
 
 function mockClipboard() {
@@ -183,7 +182,6 @@ function mockClipboard() {
 
 beforeEach( () => {
 	clipboardWriteText = vi.fn().mockResolvedValue( undefined );
-	queryClient.clear();
 	queryClient.setDefaultOptions( {
 		queries: {
 			retry: false,
@@ -253,7 +251,7 @@ describe( 'getAgentEmailVCard', () => {
 	} );
 } );
 
-describe( '<AIToolsSettings>', () => {
+describe( '<SiteSettingsAIToolsScreen>', () => {
 	test( 'shows MCP cards above the gated WordPress Agent when the Agent is unavailable', async () => {
 		const user = userEvent.setup();
 		queryClient.setQueryData( siteAbilitiesQuery( site.ID, 'en_US' ).queryKey, [] );
@@ -393,7 +391,9 @@ describe( '<AIToolsSettings>', () => {
 					},
 				} )
 				.reply( 200, settings );
-			const { unmount } = render( <AIToolsSettings siteSlug={ site.slug } />, { queryClient } );
+			const { unmount } = render( <SiteSettingsAIToolsScreen siteSlug={ site.slug } />, {
+				queryClient,
+			} );
 
 			const control = initiallyEnabled
 				? screen.getByRole( 'checkbox', { name: 'Enable MCP access for this site' } )
@@ -471,7 +471,7 @@ describe( '<AIToolsSettings>', () => {
 			},
 		] );
 
-		render( <AIToolsSettings siteSlug={ jetpackSite.slug } />, { queryClient } );
+		render( <SiteSettingsAIToolsScreen siteSlug={ jetpackSite.slug } />, { queryClient } );
 
 		// The wpcom read tool is on; the site's two read abilities (sharing one
 		// group key) are not, and the write side has nothing enabled at all.
@@ -518,7 +518,7 @@ describe( '<AIToolsSettings>', () => {
 				},
 			] );
 
-			render( <AIToolsSettings siteSlug={ jetpackSite.slug } />, { queryClient } );
+			render( <SiteSettingsAIToolsScreen siteSlug={ jetpackSite.slug } />, { queryClient } );
 
 			expect( screen.getByText( '2 of 3 enabled' ) ).toBeVisible();
 		}
@@ -538,7 +538,7 @@ describe( '<AIToolsSettings>', () => {
 		} as unknown as UserSettings );
 		queryClient.setQueryData( siteAbilitiesQuery( jetpackSite.ID, 'en_US' ).queryKey, [] );
 
-		render( <AIToolsSettings siteSlug={ jetpackSite.slug } />, { queryClient } );
+		render( <SiteSettingsAIToolsScreen siteSlug={ jetpackSite.slug } />, { queryClient } );
 
 		expect( screen.getByText( 'All enabled' ) ).toBeVisible();
 		expect( screen.getByText( 'Disabled' ) ).toBeVisible();
@@ -570,7 +570,7 @@ describe( '<AIToolsSettings>', () => {
 				},
 			] );
 
-			render( <AIToolsSettings siteSlug={ jetpackSite.slug } />, { queryClient } );
+			render( <SiteSettingsAIToolsScreen siteSlug={ jetpackSite.slug } />, { queryClient } );
 
 			expect( screen.getByText( badge ) ).toBeVisible();
 		}

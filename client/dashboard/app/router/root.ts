@@ -3,7 +3,7 @@ import { createRootRouteWithContext } from '@tanstack/react-router';
 import {
 	AgencyAccountMismatchError,
 	startSignupRedirect,
-} from '../../agency/lib/signup-redirect-loop';
+} from '../../agency/account-mismatch/utils';
 import { TEAM_ACCEPT_INVITE_ROUTE } from '../../agency/team/paths';
 import { a4aLink } from '../../utils/link';
 import Root from '../root';

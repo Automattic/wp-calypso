@@ -9,7 +9,6 @@ import { Button } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { currencyDollar, envelope } from '@wordpress/icons';
 import { useAnalytics } from '../../../../app/analytics';
-import { addMailboxRoute, chooseEmailSolutionRoute } from '../../../../app/router/emails';
 import { ActionList } from '../../../../components/action-list';
 import OverviewCard from '../../../../components/overview-card';
 import { getDelayedDowngradeRenewalPriceText, isTitanMail } from '../../../../utils/purchase';
@@ -49,7 +48,7 @@ function useAddMailboxesNavigation( purchase: Purchase ) {
 			product_slug: purchase.product_slug,
 		} );
 		navigate( {
-			to: addMailboxRoute.to,
+			to: '/emails/add-mailbox/$domain/$provider/$interval',
 			params: {
 				domain: purchase.meta ?? '',
 				provider: MailboxProvider.Titan,
@@ -111,7 +110,7 @@ function useManagePlanNavigation( purchase: Purchase ) {
 			product_slug: purchase.product_slug,
 		} );
 		navigate( {
-			to: chooseEmailSolutionRoute.to,
+			to: '/emails/choose-email-solution/$domain',
 			params: { domain: purchase.meta ?? '' },
 			search: { intent: 'upgrade' as const },
 		} );

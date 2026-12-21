@@ -6,10 +6,11 @@ import { DataViews, filterSortAndPaginate } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
 import { useState, useMemo } from 'react';
 import { PerformanceTrackerStop } from '../../../../../app/performance-tracking';
-import { domainRoute, domainGlueRecordsEditRoute } from '../../../../../app/router/domains';
 import { DataViewsCard } from '../../../../../components/dataviews-card';
 import { DataViewsEmptyStateLayout } from '../../../../../components/dataviews-empty-state-layout';
 import DomainGlueRecordDeleteModal from '../../../../../domains/glue-records/components/domain-glue-record-delete-modal';
+import { domainRoute } from '../route';
+import { domainGlueRecordsEditRoute } from './edit/name-server/route';
 import { DomainGlueRecordsLayout } from './layout';
 import type { DomainGlueRecord } from '@automattic/api-core';
 import type { Action, Field, ViewTable, ViewList, View } from '@wordpress/dataviews';
@@ -35,7 +36,7 @@ const DEFAULT_LAYOUTS = {
 	list: {},
 };
 
-function DomainGlueRecords() {
+export default function DomainGlueRecordsScreen() {
 	const navigate = useNavigate();
 	const { domainName } = domainRoute.useParams();
 	const { data: glueRecordsData, isLoading } = useSuspenseQuery(
@@ -153,5 +154,3 @@ function DomainGlueRecords() {
 		</DomainGlueRecordsLayout>
 	);
 }
-
-export default DomainGlueRecords;

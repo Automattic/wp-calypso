@@ -320,6 +320,20 @@ export function getRuleTypeDescription( ruleKey: string, fallback = '' ): string
 			return __(
 				'Cache pages that differ only by tracking parameters, such as utm_source or gclid, as one page.'
 			);
+		case 'managed.ip_allowlist':
+			return __(
+				'Let IP addresses you trust, such as your office or your tools, skip browser checks or your other security rules.'
+			);
+		case 'managed.security_fence':
+			return __(
+				'Block requests, or make them pass a browser check, by country, IP address, network or other details.'
+			);
+		case 'managed.block_ai_crawlers':
+			return __( 'Block known AI crawlers, so they can’t read your site.' );
+		case 'managed.challenge_ai_crawlers':
+			return __(
+				'Make known AI crawlers pass a browser check first. People visiting in a browser pass it without noticing.'
+			);
 		default:
 			return fallback;
 	}

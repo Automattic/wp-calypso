@@ -65,10 +65,10 @@ describe( 'Odyssey Stats CSS scoping (webpack-css-scope.js)', () => {
 		);
 		const { widgetRoot } = buildFixture( compiled );
 
-		expect( getComputedStyle( widgetRoot ).color ).toBe( 'green' );
+		expect( getComputedStyle( widgetRoot ).color ).toBe( 'rgb(0, 128, 0)' );
 
 		widgetRoot.classList.add( 'is-ready' );
-		expect( getComputedStyle( widgetRoot ).color ).toBe( 'red' );
+		expect( getComputedStyle( widgetRoot ).color ).toBe( 'rgb(255, 0, 0)' );
 	} );
 
 	it( 'does not prefix an unrelated selector that merely starts with the widget class name', () => {

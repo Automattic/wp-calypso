@@ -21,7 +21,6 @@ import { usePersistentView } from '../../../app/hooks/use-persistent-view';
 import { DataViewsEmptyStateLayout } from '../../../components/dataviews-empty-state-layout';
 import { PageHeader } from '../../../components/page-header';
 import PageLayout from '../../../components/page-layout';
-import { InviteAcceptedFlashMessage } from '../../../sites/components/invite-accepted-flash-message';
 import { SitesNoticeArbiter } from '../../../sites/components/notice-arbiter';
 import AddNewSite from '../../../sites/site-list/components/add-new-site';
 import {
@@ -58,7 +57,7 @@ function filterSortAndPaginateSites( sites: Site[], view: View, totalItems: numb
 	};
 }
 
-export default function Sites( { search = {} }: { search?: SitesSearch } ) {
+export default function SitesScreen( { search = {} }: { search?: SitesSearch } ) {
 	const { recordTracksEvent } = useAnalytics();
 	const isRestoringAccount = !! search.restored;
 
@@ -92,7 +91,6 @@ export default function Sites( { search = {} }: { search?: SitesSearch } ) {
 	} );
 
 	const { sites, isLoadingSites, totalItems } = useSiteListQuery( view, {
-		isDefaultView: ! resetView && ! view.search && view.page === 1,
 		isRestoringAccount,
 		isAutomattician,
 	} );
@@ -144,7 +142,6 @@ export default function Sites( { search = {} }: { search?: SitesSearch } ) {
 
 	return (
 		<>
-			<InviteAcceptedFlashMessage />
 			{ isModalOpen && (
 				<Modal title={ __( 'Add new site' ) } onRequestClose={ () => setIsModalOpen( false ) }>
 					<AddNewSite context="sites-dashboard" />

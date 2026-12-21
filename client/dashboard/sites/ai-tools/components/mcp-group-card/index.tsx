@@ -1,14 +1,13 @@
 import { useLocation } from '@tanstack/react-router';
 import {
 	Button,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
 	__experimentalText as Text,
 	__experimentalHeading as Heading,
 	ToggleControl,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { chevronDown, chevronUp } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Card, CardBody, CardDivider } from '../../../../components/card';
 import type { ReactNode } from 'react';
@@ -80,9 +79,9 @@ export default function McpGroupCard( {
 	return (
 		<Card id={ id } role="group" aria-labelledby={ titleId }>
 			<CardBody>
-				<VStack spacing={ 2 }>
-					<HStack justify="space-between" alignment="center" spacing={ 4 }>
-						<VStack spacing={ 1 } style={ { flex: 1, minWidth: 0 } }>
+				<Stack direction="column" gap="sm">
+					<Stack gap="lg" align="center" justify="space-between">
+						<Stack direction="column" gap="xs" style={ { flex: 1, minWidth: 0 } }>
 							<Heading id={ titleId } level={ 3 } weight={ 600 } size={ 14 }>
 								{ title }
 							</Heading>
@@ -91,7 +90,7 @@ export default function McpGroupCard( {
 									{ description }
 								</Text>
 							) }
-						</VStack>
+						</Stack>
 						{ ! stackToggle && bulkToggle }
 						{ children != null && (
 							<Button
@@ -101,9 +100,9 @@ export default function McpGroupCard( {
 								onClick={ () => setIsOpen( ! isOpen ) }
 							/>
 						) }
-					</HStack>
+					</Stack>
 					{ stackToggle && bulkToggle }
-				</VStack>
+				</Stack>
 			</CardBody>
 			{ open && children != null && (
 				<>

@@ -1,5 +1,5 @@
 import { DomainSubtype } from '@automattic/api-core';
-import { domainsQuery, sitesQuery } from '@automattic/api-queries';
+import { domainsQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useViewportMatch } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
@@ -7,7 +7,6 @@ import { useMemo } from 'react';
 import { useAnalytics } from '../../../app/analytics';
 import { usePersistentView } from '../../../app/hooks/use-persistent-view';
 import { PerformanceTrackerStop } from '../../../app/performance-tracking';
-import { domainsIndexRoute } from '../../../app/router/domains';
 import ComponentViewTracker from '../../../components/component-view-tracker';
 import { DataViews } from '../../../components/dataviews';
 import { DataViewsCard } from '../../../components/dataviews-card';
@@ -35,6 +34,7 @@ import {
 import { useDomainsListLayouts } from '../../../domains/domain-list/hooks/use-domains-list-layouts';
 import { filterSortAndPaginateDomains } from '../../../domains/domain-list/utils/filter-sort-and-paginate';
 import { getDomainId } from '../../../domains/domain-list/utils/get-domain-id';
+import { domainsIndexRoute } from './route';
 import type { DomainSummary } from '@automattic/api-core';
 import type { View } from '@wordpress/dataviews';
 
@@ -49,10 +49,9 @@ const defaultView = {
 	],
 };
 
-function Domains() {
+export default function DomainsScreen() {
 	const { recordTracksEvent } = useAnalytics();
 	const fields = useFields( { showPrimaryDomainBadge: false } );
-	const { data: sites } = useSuspenseQuery( sitesQuery() );
 	const searchParams = domainsIndexRoute.useSearch();
 	const { data: domains } = useSuspenseQuery( {
 		...domainsQuery(),
@@ -80,7 +79,7 @@ function Domains() {
 	const isNarrow = useViewportMatch( 'xlarge', '<' );
 	const shownView = isNarrow ? ( { ...view, type: 'grid' } as View ) : view;
 
-	const actions = useActions( { sites, layout: shownView.type } );
+	const actions = useActions( { layout: shownView.type } );
 	const tableActions = useMemo( () => getTableActions( actions ), [ actions ] );
 
 	const { data: filteredData, paginationInfo } = filterSortAndPaginateDomains(
@@ -162,5 +161,3 @@ function Domains() {
 		</>
 	);
 }
-
-export default Domains;

@@ -1,7 +1,8 @@
 import { siteAutomatedTransfersEligibilityQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { __experimentalVStack as VStack, Button } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { useHelpCenter } from '../../../../app/help-center';
@@ -66,8 +67,8 @@ export default function HostingFeatureActivationModal( {
 	return (
 		<>
 			<ComponentViewTracker eventName="calypso_dashboard_hosting_feature_activation_modal_impression" />
-			<VStack spacing={ 6 }>
-				<VStack spacing={ 3 }>
+			<Stack direction="column" gap="xl">
+				<Stack direction="column" gap="md">
 					{ isEligible && ! hasAnyBlockingError && (
 						<Text>
 							{ __(
@@ -76,7 +77,7 @@ export default function HostingFeatureActivationModal( {
 						</Text>
 					) }
 					{ getContent() }
-				</VStack>
+				</Stack>
 				{ isEligible && ! hasAnyBlockingError && (
 					<DataCenterForm
 						value={ selectedGeoAffinity }
@@ -96,7 +97,7 @@ export default function HostingFeatureActivationModal( {
 						{ needsPlanUpgrade ? __( 'Upgrade and continue' ) : __( 'Activate hosting features' ) }
 					</Button>
 				</ButtonStack>
-			</VStack>
+			</Stack>
 		</>
 	);
 }

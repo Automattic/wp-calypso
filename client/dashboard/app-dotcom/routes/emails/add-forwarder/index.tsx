@@ -7,25 +7,21 @@ import {
 } from '@automattic/api-queries';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import {
-	__experimentalVStack as VStack,
-	Button,
-	CheckboxControl,
-	FormTokenField,
-	Spinner,
-} from '@wordpress/components';
+import { Button, CheckboxControl, FormTokenField, Spinner } from '@wordpress/components';
+import { useViewportMatch } from '@wordpress/compose';
 import { DataForm, useFormValidity } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import emailValidator from 'email-validator';
 import { useEffect, useMemo, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import Breadcrumbs from '../../../../app/breadcrumbs';
 import { useAppContext } from '../../../../app/context';
-import { emailsRoute } from '../../../../app/router/emails';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
 import { Card, CardBody } from '../../../../components/card';
+import ComboboxControl from '../../../../components/combobox-control';
 import Notice from '../../../../components/notice';
 import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
@@ -36,8 +32,8 @@ import {
 	DEFAULT_MAX_DOMAIN_FORWARDS,
 	useDomainMaxForwards,
 } from '../../../../emails/forwarding/hooks/use-domain-max-forwards';
-import { useForwardingAddresses } from '../../../../emails/forwarding/hooks/use-forwarding-addresses';
 import { wpcomLink } from '../../../../utils/link';
+import { emailsRoute } from '../route';
 import type { Field } from '@wordpress/dataviews';
 
 const SUPPORT_CONTACT_URL = wpcomLink( '/support/contact' );
@@ -48,9 +44,10 @@ export interface FormData {
 	forwardingAddresses: string[];
 }
 
-function AddEmailForwarder() {
+export default function EmailsAddForwarderScreen() {
 	const { basePath } = useAppContext();
 	const { recordTracksEvent } = useAnalytics();
+	const isNarrow = useViewportMatch( 'small', '<' );
 
 	const { mutate: addEmailForwarder, isPending: isAddingEmailForwarder } = useMutation(
 		withSnackbar( addEmailForwarderMutation(), {
@@ -117,14 +114,22 @@ function AddEmailForwarder() {
 	const forwardingAddresses = formData.forwardingAddresses.concat(
 		isUntokenizedInputValidEmail ? [ untokenizedInput ] : []
 	);
-	const {
-		isLoading: isLoadingNewForwardingAddresses,
-		forwardsByMailbox,
-		newForwardingAddresses,
-	} = useForwardingAddresses( {
-		domains: eligibleDomains,
-		forwardingAddresses,
-	} );
+
+	// Verifying an address on one domain verifies it for all of the user's domains.
+	const verifiedAddresses = useMemo(
+		() =>
+			new Set(
+				( allEmailAccounts ?? [] )
+					.flatMap( ( account ) => account.emails )
+					.filter( ( email ) => email.is_verified )
+					.map( ( email ) => email.target?.toLowerCase() )
+			),
+		[ allEmailAccounts ]
+	);
+	const unverifiedAddresses = forwardingAddresses.filter(
+		( address ) => ! verifiedAddresses.has( address.toLowerCase() )
+	);
+
 	const {
 		isLoading: isLoadingDomainMaxForwards,
 		forwards,
@@ -159,17 +164,20 @@ function AddEmailForwarder() {
 				isValid: { required: true },
 			},
 			{
-				elements: [
-					{
-						label: __( 'Select a domain' ),
-						value: '',
-					},
-					...( eligibleDomains.map( ( domain ) => ( { label: domain, value: domain } ) ) || [] ),
-				],
+				elements: eligibleDomains.map( ( domain ) => ( { label: domain, value: domain } ) ),
 				id: 'domain',
 				label: __( 'Domain' ),
 				type: 'text',
 				isValid: { required: true },
+				Edit: ( { data, field, onChange } ) => (
+					<ComboboxControl
+						label={ field.label }
+						value={ data.domain }
+						options={ field.elements ?? [] }
+						onChange={ ( domain ) => onChange( { domain } ) }
+						placeholder={ __( 'Select a domain' ) }
+					/>
+				),
 			},
 		],
 		[ eligibleDomains ]
@@ -181,20 +189,13 @@ function AddEmailForwarder() {
 			{
 				children: [ 'localPart', 'domain' ],
 				id: 'email_address',
-				layout: {
-					type: 'row' as const,
-					alignment: 'start' as const,
-				},
+				layout: isNarrow ? undefined : { type: 'row' as const, alignment: 'start' as const },
 			},
 			'forwardingAddresses',
 		],
 	};
 
-	const isBusy =
-		isAddingEmailForwarder ||
-		isLoadingEmailAccounts ||
-		isLoadingDomainMaxForwards ||
-		isLoadingNewForwardingAddresses;
+	const isBusy = isAddingEmailForwarder || isLoadingEmailAccounts || isLoadingDomainMaxForwards;
 	const allFieldsSet = !! formData.localPart && !! formData.domain && !! forwardingAddresses.length;
 	const isDomainMaxForwardsReached =
 		( forwards?.length ?? 0 ) >= ( maxForwards ?? DEFAULT_MAX_DOMAIN_FORWARDS );
@@ -203,7 +204,9 @@ function AddEmailForwarder() {
 		( maxForwards ?? DEFAULT_MAX_DOMAIN_FORWARDS );
 
 	const duplicateForwardAddresses = forwardingAddresses.filter( ( addr ) =>
-		forwardsByMailbox.get( mailbox )?.includes( addr )
+		forwards?.some(
+			( { email, forward_address } ) => email === mailbox && forward_address === addr
+		)
 	);
 
 	const { isValid: isFormValid } = useFormValidity( formData, fields, form );
@@ -214,11 +217,12 @@ function AddEmailForwarder() {
 		! willDomainMaxForwardsBeReached &&
 		! duplicateForwardAddresses.length &&
 		( ! showMxWarning || mxWarningAcknowledged );
+	const canSubmit = ! isBusy && allFieldsSet && isValid && !! domainData;
 
 	const handleSubmit = ( e: React.FormEvent ) => {
 		e.preventDefault();
 
-		if ( ! isValid ) {
+		if ( ! canSubmit ) {
 			return;
 		}
 
@@ -252,6 +256,13 @@ function AddEmailForwarder() {
 				},
 			}
 		);
+	};
+
+	// FormTokenField lets Enter submit the form when its input is empty.
+	const preventSubmitOnEnter = ( event: React.KeyboardEvent ) => {
+		if ( event.key === 'Enter' && event.target instanceof HTMLInputElement ) {
+			event.preventDefault();
+		}
 	};
 
 	if ( isLoadingEmailAccounts ) {
@@ -294,7 +305,7 @@ function AddEmailForwarder() {
 				<Card>
 					<CardBody>
 						<form onSubmit={ handleSubmit }>
-							<VStack spacing={ 6 }>
+							<Stack direction="column" gap="xl">
 								<DataForm
 									data={ formData }
 									fields={ fields }
@@ -304,49 +315,51 @@ function AddEmailForwarder() {
 									} }
 								/>
 
-								<FormTokenField
-									__next40pxDefaultSize
-									__nextHasNoMarginBottom
-									label={ __( 'Forward to' ) }
-									__experimentalValidateInput={ ( token ) =>
-										emailValidator.validate( token.trim() )
-									}
-									onInputChange={ ( val ) => {
-										setUntokenizedInput( val );
-									} }
-									value={ formData.forwardingAddresses }
-									onChange={ ( newTokens ) => {
-										// Clear the untokenized input if a new token was added (the value added is what was in the untokenized input)
-										// A token is removed by clicking on Token component's X, so in that case we keep the untokenized input as-is
-										const shouldClearUntokenizedInput =
-											newTokens.length > formData.forwardingAddresses.length;
-
-										if ( shouldClearUntokenizedInput ) {
-											setUntokenizedInput( '' );
+								<div role="presentation" onKeyDown={ preventSubmitOnEnter }>
+									<FormTokenField
+										__next40pxDefaultSize
+										__nextHasNoMarginBottom
+										label={ __( 'Forward to' ) }
+										__experimentalValidateInput={ ( token ) =>
+											emailValidator.validate( token.trim() )
 										}
+										onInputChange={ ( val ) => {
+											setUntokenizedInput( val );
+										} }
+										value={ formData.forwardingAddresses }
+										onChange={ ( newTokens ) => {
+											// Clear the untokenized input if a new token was added (the value added is what was in the untokenized input)
+											// A token is removed by clicking on Token component's X, so in that case we keep the untokenized input as-is
+											const shouldClearUntokenizedInput =
+												newTokens.length > formData.forwardingAddresses.length;
 
-										setFormData( ( data ) => ( {
-											...data,
-											forwardingAddresses: newTokens as string[],
-										} ) );
-									} }
-								/>
+											if ( shouldClearUntokenizedInput ) {
+												setUntokenizedInput( '' );
+											}
+
+											setFormData( ( data ) => ( {
+												...data,
+												forwardingAddresses: newTokens as string[],
+											} ) );
+										} }
+									/>
+								</div>
 
 								{ untokenizedInput.trim() !== '' && ! isUntokenizedInputValidEmail && (
 									<Text intent="error">{ __( 'Please enter a valid email address.' ) }</Text>
 								) }
 
-								{ newForwardingAddresses.length > 0 && (
+								{ unverifiedAddresses.length > 0 && (
 									<Notice>
 										{ sprintf(
 											/* Translators: %(emailAddresses)s is the comma-separated list of email addresses the user is attempting to add forwarders for. */
 											_n(
-												"This is the first time you've set up an email forwarder to %(emailAddresses)s. Look out for a verification email to confirm you have access to that email after saving.",
-												"This is the first time you've set up an email forwarder to %(emailAddresses)s. Look out for a verification email to confirm you have access to those emails after saving.",
-												newForwardingAddresses.length
+												'You haven’t verified %(emailAddresses)s yet. After you save, look for a verification email to confirm that you have access to it.',
+												'You haven’t verified %(emailAddresses)s yet. After you save, look for a verification email to confirm that you have access to them.',
+												unverifiedAddresses.length
 											),
 											{
-												emailAddresses: newForwardingAddresses.join( ', ' ),
+												emailAddresses: unverifiedAddresses.join( ', ' ),
 											}
 										) }
 									</Notice>
@@ -382,7 +395,7 @@ function AddEmailForwarder() {
 									</Notice>
 								) }
 
-								{ duplicateForwardAddresses.length && (
+								{ !! duplicateForwardAddresses.length && (
 									<Notice variant="error">
 										{ createInterpolateElement(
 											sprintf(
@@ -404,7 +417,7 @@ function AddEmailForwarder() {
 
 								{ showMxWarning && (
 									<Notice variant="warning">
-										<VStack spacing={ 3 }>
+										<Stack direction="column" gap="md">
 											<span>
 												{ __(
 													'Enabling email forwarding will replace your current MX records. If you are using an email service like Google Workspace or Microsoft 365, this will disable that email service.'
@@ -418,7 +431,7 @@ function AddEmailForwarder() {
 													'I understand that adding email forwarding will replace my existing email configuration'
 												) }
 											/>
-										</VStack>
+										</Stack>
 									</Notice>
 								) }
 
@@ -435,12 +448,12 @@ function AddEmailForwarder() {
 										variant="primary"
 										type="submit"
 										isBusy={ isBusy }
-										disabled={ isBusy || ! allFieldsSet || ! isValid || ! domainData }
+										disabled={ ! canSubmit }
 									>
 										{ __( 'Save' ) }
 									</Button>
 								</ButtonStack>
-							</VStack>
+							</Stack>
 						</form>
 					</CardBody>
 				</Card>
@@ -448,5 +461,3 @@ function AddEmailForwarder() {
 		</PageLayout>
 	);
 }
-
-export default AddEmailForwarder;

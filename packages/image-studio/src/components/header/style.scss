@@ -74,7 +74,8 @@
 		}
 	}
 
-	.components-button.is-pressed {
+	.components-button.is-pressed,
+	.components-dropdown-menu__toggle[aria-expanded="true"] {
 		background: #ffffff1a;
 	}
 
@@ -184,6 +185,46 @@
 
 		@media ($breakpoint-medium-down) {
 			@include visually-hidden();
+		}
+	}
+}
+
+// Dark theme styles for the transform dropdown popover (rendered outside the modal).
+.image-studio-header__transform-popover {
+	.components-popover__content {
+		background-color: #2a2a2a;
+		border: 1px solid #2f2f2f;
+		border-radius: 4px;
+		box-shadow: 0 4px 12px rgba( 0, 0, 0, 0.4 );
+	}
+
+	.components-dropdown-menu__menu {
+		background-color: transparent;
+		padding: 4px 0;
+	}
+
+	// The modal's guard against host theme SVG fills (see ../style.scss) doesn't reach this popover.
+	svg[stroke]:not( [fill] ) {
+		fill: none !important;
+	}
+
+	.components-button.components-dropdown-menu__menu-item {
+		color: #f0f0f0;
+		padding: 8px 12px;
+		height: auto;
+		width: 100%;
+		justify-content: flex-start;
+		align-items: center;
+		gap: 8px;
+
+		svg {
+			flex-shrink: 0;
+		}
+
+		&:hover,
+		&:focus {
+			background-color: #404040;
+			color: #fff;
 		}
 	}
 }

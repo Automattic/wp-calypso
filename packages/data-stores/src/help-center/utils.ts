@@ -14,13 +14,24 @@ const memoryStore: Preferences[ 'calypso_preferences' ] = {
 };
 
 let helpCenterAppId: string | undefined;
+let helpCenterWindowId: string | undefined;
 
-export function setHelpCenterAppId( appId: string | undefined ): void {
+/**
+ * @param appId    Keeps a product's Help Center state apart from WordPress.com's.
+ * @param windowId Set where the Help Center has a window of its own, which keeps apart whether it
+ *                 is open: a window that is open mustn't open the panel on another page.
+ */
+export function setHelpCenterAppId( appId: string | undefined, windowId?: string ): void {
 	helpCenterAppId = appId;
+	helpCenterWindowId = windowId;
 }
 
 function scopedKey( key: string ): string {
-	return helpCenterAppId ? `${ key }_${ helpCenterAppId }` : key;
+	// The screen the Help Center was left on follows the person between the panel and a window.
+	const windowId = key === 'help_center_router_history' ? undefined : helpCenterWindowId;
+	const scope = [ helpCenterAppId, windowId ].filter( Boolean ).join( '_' );
+
+	return scope ? `${ key }_${ scope }` : key;
 }
 
 /**
