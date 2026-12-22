@@ -1,4 +1,5 @@
 import { DotcomPlans, getPlanNames, HostingFeatures } from '@automattic/api-core';
+import { PLAN_WPCOM_STARTER } from '@automattic/calypso-products';
 import { Step } from '@automattic/onboarding';
 import { __experimentalHStack as HStack } from '@wordpress/components';
 import { sprintf } from '@wordpress/i18n';
@@ -11,8 +12,12 @@ import { useSiteData } from '../../../../hooks/use-site-data';
 
 export default function PlanNotEligible() {
 	const { __ } = useI18n();
-	const { siteSlug } = useSiteData();
+	const { site, siteSlug } = useSiteData();
 	const redirectTo = useQuery().get( 'redirect_to' );
+
+	// Starter costs more than Personal, so its first upgrade is Premium.
+	const minimumPlan =
+		site?.plan?.product_slug === PLAN_WPCOM_STARTER ? DotcomPlans.PREMIUM : DotcomPlans.PERSONAL;
 
 	const siteUrl = dashboardLink( `/sites/${ siteSlug }` );
 	const upgradeUrl = addQueryArgs( '/setup/plan-upgrade', {
@@ -41,7 +46,7 @@ export default function PlanNotEligible() {
 							__(
 								'Your current plan doesn’t include hosting features. Upgrade to the %(planName)s plan or higher to activate them.'
 							),
-							{ planName: getPlanNames()[ DotcomPlans.PERSONAL ] }
+							{ planName: getPlanNames()[ minimumPlan ] }
 						) }
 					/>
 				}

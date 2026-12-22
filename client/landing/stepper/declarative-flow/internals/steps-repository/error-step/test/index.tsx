@@ -9,6 +9,7 @@ import React from 'react';
 import { NavigationType, useNavigationType } from 'react-router';
 import { type Mock, vi } from 'vitest';
 import { useSiteQuery } from 'calypso/landing/stepper/hooks/use-site';
+import { useSiteData } from 'calypso/landing/stepper/hooks/use-site-data';
 import { useSiteDomains } from 'calypso/landing/stepper/hooks/use-site-domains';
 import { useSiteSetupError } from 'calypso/landing/stepper/hooks/use-site-setup-error';
 import { bumpStat } from 'calypso/lib/analytics/mc';
@@ -26,7 +27,7 @@ vi.mock( 'calypso/landing/stepper/hooks/use-site' );
 vi.mock( 'calypso/landing/stepper/hooks/use-site-domains' );
 vi.mock( 'calypso/landing/stepper/hooks/use-site-setup-error' );
 vi.mock( 'calypso/landing/stepper/hooks/use-site-data', () => ( {
-	useSiteData: () => ( { siteSlug: 'example.wordpress.com' } ),
+	useSiteData: vi.fn(),
 } ) );
 vi.mock( 'calypso/lib/analytics/mc', () => ( {
 	bumpStat: vi.fn(),
@@ -60,6 +61,7 @@ describe( 'ErrorStep', () => {
 	beforeEach( () => {
 		vi.clearAllMocks();
 		( useSiteDomains as Mock ).mockReturnValue( null );
+		( useSiteData as Mock ).mockReturnValue( { siteSlug: 'example.wordpress.com' } );
 		( useSiteQuery as Mock ).mockReturnValue( { data: { ID: 1 }, isLoading: false } );
 		( isOnlyStepMounted as Mock ).mockReturnValue( false );
 		// `MemoryRouter` starts on a POP, but a flow reaches the error step with a push.
@@ -87,6 +89,21 @@ describe( 'ErrorStep', () => {
 		const href = screen.getByRole( 'link', { name: 'Upgrade plan' } ).getAttribute( 'href' );
 		expect( href ).toContain( '/setup/plan-upgrade?siteSlug=example.wordpress.com&feature=sftp' );
 		expect( decodeURIComponent( href ) ).toContain( 'activate-hosting=true' );
+	} );
+
+	it.each( [
+		[ 'free_plan', 'Personal' ],
+		[ 'starter-plan', 'Premium' ],
+	] )( 'names the first plan that %s can upgrade to', ( product_slug, planName ) => {
+		( useSiteSetupError as Mock ).mockReturnValue( { error: 'plan_not_eligible', message: '' } );
+		( useSiteData as Mock ).mockReturnValue( {
+			site: { plan: { product_slug } },
+			siteSlug: 'example.wordpress.com',
+		} );
+
+		render();
+
+		expect( screen.getByText( new RegExp( `the ${ planName } plan or higher` ) ) ).toBeVisible();
 	} );
 
 	describe( 'when a hosting transfer has no stored error, as after coming back from the plans page', () => {
