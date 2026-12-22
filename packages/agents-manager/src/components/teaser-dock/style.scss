@@ -79,6 +79,8 @@ $video-background: #161616;
 	}
 
 	.agents-manager-teaser__upgrade {
+		// A short floating panel scrolls, and would otherwise squash the button.
+		flex-shrink: 0;
 		margin-top: var( --spacing-6 );
 		// The button is as wide as the column, and its own rule starts its text at the edge.
 		justify-content: center;
