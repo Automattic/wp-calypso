@@ -20,6 +20,7 @@ const freeSimpleSite = {
 	is_wpcom_atomic: false,
 	plan: { product_slug: 'free_plan' },
 	capabilities: { manage_options: true },
+	big_sky_enabled: false,
 	site_migration: {},
 	options: {},
 } as Site;

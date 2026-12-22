@@ -7,9 +7,10 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 import { AuthContext } from '../../../../app/auth';
 import { APP_CONTEXT_DEFAULT_CONFIG, AppProvider } from '../../../../app/context';
+import { setSessionLocale } from '../../../../app/locale/session-locale';
 import { defaultUser } from '../../../../test-utils';
 import { assignAgentDiscovery } from '../../test/assign-agent-discovery';
-import { AGENT_DISCOVERY_FORCE_TREATMENT_FLAG } from '../../utils';
+import { AGENT_DISCOVERY_FORCE_TREATMENT_FLAG, isEligibleForAgentDiscovery } from '../../utils';
 import { useIsAgentDiscoveryTreatment } from '../use-is-agent-discovery-treatment';
 import type { Site, User } from '@automattic/api-core';
 
@@ -19,6 +20,7 @@ const freeSimpleSite = {
 	is_wpcom_atomic: false,
 	plan: { product_slug: 'free_plan' },
 	capabilities: { manage_options: true },
+	big_sky_enabled: false,
 } as Site;
 const paidSimpleSite = { ...freeSimpleSite, plan: { product_slug: 'value_bundle' } } as Site;
 const freeP2 = { ...freeSimpleSite, options: { is_wpforteams_site: true } } as Site;
@@ -50,6 +52,7 @@ function renderTreatmentHook(
 describe( 'useIsAgentDiscoveryTreatment', () => {
 	beforeEach( () => {
 		window.localStorage.clear();
+		setSessionLocale( null );
 	} );
 
 	test.each( [
@@ -67,6 +70,10 @@ describe( 'useIsAgentDiscoveryTreatment', () => {
 		[ 'a paid Simple site', paidSimpleSite ],
 		[ 'a P2 on the Free plan', freeP2 ],
 		[ 'a Free site that already had the agent', freeSiteThatHadTheAgent ],
+		[
+			'a Free site whose agent state is unknown',
+			{ ...freeSimpleSite, big_sky_enabled: undefined } as Site,
+		],
 		[ 'a Free site on Atomic', { ...freeSimpleSite, is_wpcom_atomic: true } as Site ],
 		[
 			'a user who cannot manage the site',
@@ -88,12 +95,28 @@ describe( 'useIsAgentDiscoveryTreatment', () => {
 		await waitFor( () => expect( result.current ).toBe( true ) );
 	} );
 
-	test( 'keeps a user whose language is not English out of the experiment', async () => {
+	// The account's language decides, as in WP Admin, not the one the Dashboard is shown in.
+	test( 'keeps a German account out of the experiment, even with the Dashboard in English', async () => {
+		setSessionLocale( 'en' );
+
 		const result = renderTreatmentHook( freeSimpleSite, {
 			user: { ...defaultUser, language: 'de' },
 		} );
 
 		expect( result.current ).toBe( false );
+	} );
+
+	test( 'assigns an English account with the Dashboard in German', async () => {
+		setSessionLocale( 'de' );
+		assignAgentDiscovery( 'wp_agent_promotion' );
+
+		const result = renderTreatmentHook( freeSimpleSite );
+
+		await waitFor( () => expect( result.current ).toBe( true ) );
+	} );
+
+	test( 'leaves out a visit whose user is not loaded', () => {
+		expect( isEligibleForAgentDiscovery( freeSimpleSite, undefined, true ) ).toBe( false );
 	} );
 
 	test( 'keeps an eligible site out of the experiment in an app that does not run it', async () => {

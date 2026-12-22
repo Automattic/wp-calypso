@@ -54,6 +54,7 @@ const freeSimpleSite = {
 	...simpleSite,
 	plan: { product_slug: 'free_plan' },
 	capabilities: { manage_options: true },
+	big_sky_enabled: false,
 } as Site;
 
 let clipboardWriteText: Mock;

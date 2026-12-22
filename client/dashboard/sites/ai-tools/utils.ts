@@ -5,8 +5,6 @@ import { englishLocales } from '@automattic/i18n-utils';
 import { addQueryArgs } from '@wordpress/url';
 import { loadExperimentAssignment } from 'calypso/lib/explat';
 import { AUTH_QUERY_KEY } from '../../app/auth';
-import { getUserLanguage } from '../../app/locale';
-import { getSessionLocale } from '../../app/locale/session-locale';
 import { getCurrentDashboard } from '../../app/routing';
 import { redirectToDashboardLink, wpcomLink } from '../../utils/link';
 import { isP2, isSimple } from '../../utils/site-types';
@@ -50,15 +48,29 @@ export function getAgentDiscoveryUpgradeUrl( site: Site ): string {
 }
 
 /**
- * Whether the experiment is for this site and this language. The copy is in English only.
+ * Whether the experiment is for this user on this site, in an app that runs it. Only then may
+ * the user be assigned.
+ *
+ * The language is the one saved on the account, as WP Admin and the experiment's audience read
+ * it, not the one the Dashboard is shown in: the copy is in English only. A user who is not
+ * loaded is left out.
  */
-export function isEligibleSite( site: Site, locale: string ): boolean {
+export function isEligibleForAgentDiscovery(
+	site: Site,
+	user: User | null | undefined,
+	supportsAgentDiscovery: boolean
+): boolean {
+	const accountLanguage =
+		user?.localeVariant || user?.localeSlug || user?.locale_variant || user?.language || '';
+
 	return (
-		englishLocales.includes( locale ) &&
+		supportsAgentDiscovery &&
+		englishLocales.includes( accountLanguage ) &&
 		site.plan?.product_slug === DotcomPlans.FREE_PLAN &&
 		isSimple( site ) &&
 		! isP2( site ) &&
-		! site.big_sky_enabled &&
+		// A site whose agent state is unknown is left out, as one that has the agent is.
+		site.big_sky_enabled === false &&
 		!! site.capabilities?.manage_options
 	);
 }
@@ -72,11 +84,9 @@ export async function ensureAgentDiscoveryData(
 	site: Site,
 	supportsAgentDiscovery: boolean
 ): Promise< void > {
-	const locale =
-		getSessionLocale() ?? getUserLanguage( queryClient.getQueryData< User >( AUTH_QUERY_KEY ) );
+	const user = queryClient.getQueryData< User >( AUTH_QUERY_KEY );
 	if (
-		! supportsAgentDiscovery ||
-		! isEligibleSite( site, locale ) ||
+		! isEligibleForAgentDiscovery( site, user, supportsAgentDiscovery ) ||
 		isEnabled( AGENT_DISCOVERY_FORCE_TREATMENT_FLAG )
 	) {
 		return;

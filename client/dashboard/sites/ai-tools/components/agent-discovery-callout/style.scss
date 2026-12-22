@@ -1,7 +1,7 @@
 @import '@wordpress/base-styles/variables';
 
 // The agent's own blue, as on its button in the editor.
-.agent-discovery-callout .dashboard-callout__content > :first-child {
+.agent-discovery-callout__icon {
 	color: var( --wpds-color-foreground-interactive-brand );
 }
 

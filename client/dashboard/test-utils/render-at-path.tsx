@@ -8,8 +8,8 @@ import { AppProvider, APP_CONTEXT_DEFAULT_CONFIG } from '../app/context';
 import { rootRoute } from '../app/router/root';
 import { createAgencyRoutes } from '../app-a4a/routes/tree';
 import { createSitesRoutes } from '../app-dotcom/routes/tree';
+import { defaultUser } from '.';
 import type { AppConfig } from '../app/context';
-import type { User } from '@automattic/api-core';
 import type { AnyRoute } from '@tanstack/react-router';
 
 /**
@@ -51,7 +51,7 @@ export function renderAtPath(
 		<QueryClientProvider client={ queryClient }>
 			<AppProvider config={ config }>
 				<AnalyticsProvider client={ { recordTracksEvent: vi.fn(), recordPageView: vi.fn() } }>
-					<AuthContext.Provider value={ { user: { ID: 1 } as User, logout: vi.fn() } }>
+					<AuthContext.Provider value={ { user: defaultUser, logout: vi.fn() } }>
 						<RouterProvider router={ router } context={ { config: { basePath: '/' } } } />
 					</AuthContext.Provider>
 				</AnalyticsProvider>

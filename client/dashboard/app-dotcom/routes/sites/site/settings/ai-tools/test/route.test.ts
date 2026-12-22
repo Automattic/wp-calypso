@@ -47,6 +47,7 @@ describe( '/sites/$siteSlug/settings/ai-tools', () => {
 			ID: 2,
 			slug: 'free-site.wordpress.com',
 			plan: { ...testSite.plan, product_slug: 'free_plan' } as Site[ 'plan' ],
+			big_sky_enabled: false,
 		};
 		mockSite( freeSite );
 		mockSiteSettings( freeSite );
