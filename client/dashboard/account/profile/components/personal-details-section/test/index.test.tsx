@@ -82,7 +82,7 @@ function mockAccountRecovery( {
 }
 
 // nock uses the first mock that matches, so a test can mock the account recovery itself.
-async function render( ...args: Parameters< typeof testUtilsRender > ) {
+function render( ...args: Parameters< typeof testUtilsRender > ) {
 	mockReminderPreferences();
 	mockAccountRecovery().persist();
 	return testUtilsRender( ...args );
