@@ -54,6 +54,7 @@ describe( '<Omnibar> help center node', () => {
 	} );
 
 	test( 'stays icon only when the backend sends a menu title', async () => {
+		// Sites without Automattic/jetpack#56354 still send the ended experiment's label.
 		renderNode( { ...helpCenterNode, meta: { ...helpCenterNode.meta, menu_title: 'Get Help' } } );
 
 		const toolbar = screen.getByRole( 'navigation', { name: 'Toolbar' } );

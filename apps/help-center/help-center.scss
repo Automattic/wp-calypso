@@ -77,7 +77,9 @@
 		padding: 0;
 		width: 43px;
 
-		&:has(.ab-icon.svg-icon) {
+		// Sites still on a Jetpack without Automattic/jetpack#56354 can render the ended
+		// "Get Help" label in this item. Keep its width free until that has shipped everywhere.
+		&:has(.ab-icon.svg-icon):not(.has-help-entry-label) {
 			width: 39px;
 		}
 

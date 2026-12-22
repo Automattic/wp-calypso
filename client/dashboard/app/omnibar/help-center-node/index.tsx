@@ -56,6 +56,9 @@ export function useHelpCenterNodeBuilder( { sectionName }: { sectionName?: strin
 
 			return {
 				label: tooltip ?? text,
+				// The shared builder starts from `meta.menu_title || title`. Until
+				// Automattic/jetpack#56354 ships everywhere, that can be the ended "Get Help"
+				// label or the icon's SVG markup, so clear it to keep the node icon only.
 				title: undefined,
 				tooltip,
 				href: undefined,
