@@ -1,7 +1,8 @@
 @import '@wordpress/base-styles/variables';
 
-// The agent's own blue, as on its button in the editor.
-.agent-discovery-callout__icon {
+// The agent's own blue, as on its button in the editor. The Callout colors its content's first
+// child, so the selector repeats that rule to outrank it.
+.dashboard-callout__content > .agent-discovery-callout__icon:first-child {
 	color: var( --wpds-color-foreground-interactive-brand );
 }
 
