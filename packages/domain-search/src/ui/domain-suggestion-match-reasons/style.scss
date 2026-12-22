@@ -16,6 +16,7 @@
 	fill: var( --color-accent, var( --wp-admin-theme-color, #3858e9 ) );
 }
 
-.domain-suggestion-match-reason__text {
+// Higher specificity than the Text component's own color.
+.domain-suggestion-match-reasons .domain-suggestion-match-reason__text {
 	color: #{$gray-800};
 }

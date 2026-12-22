@@ -10,14 +10,16 @@ const require = createRequire( import.meta.url );
  * @param {Object}   options
  * @param {string[]} [options.stories]
  */
-export default function storybookViteConfig( { stories } = {} ) {
+export default function storybookViteConfig( {
+	stories = [ '../src/**/*.stories.{js,jsx,ts,tsx}' ],
+} = {} ) {
 	return {
 		framework: {
 			// Resolved from here, since the Storybook packages can't see this package's dependencies.
 			name: path.dirname( require.resolve( '@storybook/react-vite/package.json' ) ),
 			options: {},
 		},
-		stories: stories && stories.length ? stories : [ '../src/**/*.stories.{js,jsx,ts,tsx}' ],
+		stories,
 		addons: [ '@storybook/addon-docs', '@storybook/addon-themes' ],
 		typescript: {
 			check: false,
@@ -42,6 +44,16 @@ export default function storybookViteConfig( { stories } = {} ) {
 							replacement: path.join( root, 'packages/calypso-color-schemes/css/index.css' ),
 						},
 					],
+				},
+				build: {
+					rolldownOptions: {
+						// Thousands of dependency files start with "use client", which only React Server Components read.
+						onwarn( warning, warn ) {
+							if ( warning.code !== 'MODULE_LEVEL_DIRECTIVE' ) {
+								warn( warning );
+							}
+						},
+					},
 				},
 				css: {
 					preprocessorOptions: {

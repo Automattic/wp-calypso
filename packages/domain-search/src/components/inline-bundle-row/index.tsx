@@ -136,13 +136,7 @@ export const InlineBundleRow = ( { bundle, isLoading }: InlineBundleRowProps ) =
 				className="inline-bundle-row__content"
 			>
 				<VStack spacing={ 2 } className="inline-bundle-row__info">
-					<HStack
-						justify="flex-start"
-						spacing={ 3 }
-						expanded={ false }
-						wrap
-						className="inline-bundle-row__heading"
-					>
+					<HStack justify="flex-start" spacing={ 3 } expanded={ false } wrap>
 						<BundleTldChips
 							leadLabel={ primary.domain }
 							tlds={ companionTlds }
