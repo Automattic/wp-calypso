@@ -421,6 +421,7 @@ describe( 'fetchCurrentScreen', () => {
 	it.each( [
 		'admin.php?action=delete&id=5',
 		'admin.php?page=tool&_wpnonce=abc',
+		'admin.php?page=tool&run=1&_tool_nonce=abc',
 		'post-new.php?post_type=product',
 	] )( 'does not fetch a URL that may act on load: `%s`', async ( page ) => {
 		visit( `/wp-admin/${ page }` );

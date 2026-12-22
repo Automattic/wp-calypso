@@ -84,7 +84,7 @@ export function isCurrentScreenRepeatable(): boolean {
 
 	return (
 		( action === null || SAFE_ACTIONS.has( action ) ) &&
-		! url.searchParams.has( '_wpnonce' ) &&
+		! Array.from( url.searchParams.keys() ).some( ( name ) => /nonce/i.test( name ) ) &&
 		! url.pathname.endsWith( '/post-new.php' )
 	);
 }
