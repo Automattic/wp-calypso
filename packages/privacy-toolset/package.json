@@ -27,7 +27,8 @@
 	},
 	"files": [
 		"dist",
-		"src"
+		"src",
+		"!**/*.tsbuildinfo"
 	],
 	"types": "dist/types",
 	"publishConfig": {

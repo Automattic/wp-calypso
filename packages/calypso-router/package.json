@@ -23,7 +23,8 @@
 	"files": [
 		"dist",
 		"src",
-		"types"
+		"types",
+		"!**/*.tsbuildinfo"
 	],
 	"types": "types",
 	"keywords": [

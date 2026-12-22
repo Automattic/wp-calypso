@@ -36,7 +36,8 @@
 	"files": [
 		"dist",
 		"History.md",
-		"README.md"
+		"README.md",
+		"!**/*.tsbuildinfo"
 	],
 	"scripts": {
 		"clean": "rm -rf dist",

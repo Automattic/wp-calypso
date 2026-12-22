@@ -38,7 +38,8 @@
 		"dist",
 		"types",
 		"History.md",
-		"README.md"
+		"README.md",
+		"!**/*.tsbuildinfo"
 	],
 	"types": "types",
 	"scripts": {
