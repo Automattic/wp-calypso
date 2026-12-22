@@ -75,7 +75,8 @@ function mockRequests( sitePurchases: Partial< Purchase >[] = [] ) {
 		.query( true )
 		.reply( 200, { calypso_preferences: {} } );
 	nock( 'https://public-api.wordpress.com' )
-		.get( /^\/rest\/v1\.2\/sites\/\d+\/purchases$/ )
+		.get( '/rest/v1.2/upgrades' )
+		.query( true )
 		.reply( 200, sitePurchases );
 }
 
@@ -168,7 +169,7 @@ describe( '<PurchaseNotice />', () => {
 			.post( '/rest/v1.1/upgrades/1245242/enable-auto-renew' )
 			.reply( 200, { success: true, upgrade: {} } );
 		nock( 'https://public-api.wordpress.com' )
-			.get( '/rest/v1.1/upgrades/1245242' )
+			.get( '/rest/v1.2/upgrades/1245242' )
 			.query( true )
 			.reply( 200, { ...purchase, is_auto_renew_enabled: true } );
 		mockRequests();

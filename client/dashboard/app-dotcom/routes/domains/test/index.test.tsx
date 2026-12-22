@@ -78,7 +78,7 @@ function mockApis( domains: unknown[], preferences = {} ) {
 	scope.get( `/rest/v1.1/sites/${ site.slug }` ).query( true ).reply( 200, site );
 	scope.get( '/rest/v1.2/all-domains' ).query( true ).reply( 200, { domains } );
 	scope.get( '/wpcom/v2/domains/bulk-actions' ).query( true ).reply( 200, {} );
-	scope.get( '/rest/v1.2/me/purchases' ).query( true ).reply( 200, [] );
+	scope.get( '/rest/v1.2/upgrades' ).query( true ).reply( 200, [] );
 	scope
 		.get( '/rest/v1.1/me/preferences' )
 		.query( true )

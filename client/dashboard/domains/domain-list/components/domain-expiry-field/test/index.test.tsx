@@ -25,7 +25,7 @@ describe( '<DomainExpiryField>', () => {
 	beforeEach( () => {
 		nock( 'https://public-api.wordpress.com' )
 			.persist()
-			.get( '/rest/v1.2/me/purchases' )
+			.get( '/rest/v1.2/upgrades' )
 			.query( true )
 			.reply( 200, [] );
 	} );

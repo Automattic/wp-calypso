@@ -84,7 +84,7 @@ function mockSitePlanQueries() {
 			},
 		} );
 
-	nock( API ).get( `/rest/v1.2/sites/${ site.ID }/purchases` ).reply( 200, [] );
+	nock( API ).get( '/rest/v1.2/upgrades' ).query( true ).reply( 200, [] );
 }
 
 const signature4License = {

@@ -39,7 +39,8 @@ describe( '<PlanCard>', () => {
 				},
 			} );
 		nock( 'https://public-api.wordpress.com' )
-			.get( `/rest/v1.2/sites/${ site.ID }/purchases` )
+			.get( '/rest/v1.2/upgrades' )
+			.query( { site: site.ID } )
 			.reply( 200, [ { ID: '456' } ] );
 		nock( 'https://public-api.wordpress.com' )
 			.get( `/wpcom/v2/sites/${ site.ID }/hosting/metrics` )

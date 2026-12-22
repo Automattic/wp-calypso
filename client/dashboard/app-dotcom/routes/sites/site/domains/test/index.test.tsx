@@ -148,9 +148,9 @@ function mockApis( {
 		.query( true )
 		.reply( 200, { calypso_preferences: preferences } );
 	api.get( '/wpcom/v2/domains/bulk-actions' ).query( true ).reply( 200, {} );
-	api.get( '/rest/v1.2/me/purchases' ).query( true ).reply( 200, [] );
+	api.get( '/rest/v1.2/upgrades' ).query( true ).reply( 200, [] );
 	api
-		.get( `/rest/v1.1/upgrades/${ expiredDomain.subscription_id }` )
+		.get( `/rest/v1.2/upgrades/${ expiredDomain.subscription_id }` )
 		.query( true )
 		.reply( 200, { ID: expiredDomain.subscription_id } );
 

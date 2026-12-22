@@ -28,7 +28,7 @@ const DAY_IN_SECONDS = 24 * 60 * 60;
 
 const mockPurchases = ( purchases: object[] = [] ) =>
 	nock( 'https://public-api.wordpress.com' )
-		.get( '/rest/v1.2/me/purchases' )
+		.get( '/rest/v1.2/upgrades' )
 		.query( true )
 		.reply( 200, purchases );
 

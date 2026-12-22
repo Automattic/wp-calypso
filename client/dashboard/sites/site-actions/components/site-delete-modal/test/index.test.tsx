@@ -19,7 +19,8 @@ const site = {
 
 function mockSite( previewSites: { blog_id: number; expires_at: number }[] ) {
 	nock( 'https://public-api.wordpress.com' )
-		.get( `/rest/v1.2/sites/${ site.ID }/purchases` )
+		.get( '/rest/v1.2/upgrades' )
+		.query( true )
 		.reply( 200, [] )
 		.get( '/wpcom/v2/wow-funnel/pending' )
 		.query( true )

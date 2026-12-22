@@ -24,7 +24,8 @@ describe( '/me/billing/purchases', () => {
 		mockPurchases();
 		nock( 'https://public-api.wordpress.com' )
 			.persist()
-			.get( '/rest/v1.2/me/purchases/transferred' )
+			.get( '/rest/v1.2/upgrades' )
+			.query( ( query ) => query.type === 'transferred' )
 			.reply( 200, [] );
 	} );
 

@@ -80,7 +80,11 @@ function mockSiteAndSettings( {
 	nock( API_BASE )
 		.get( `/rest/v1.4/sites/${ siteId }/settings` )
 		.reply( 200, { settings: { gmt_offset: gmtOffset, timezone_string: timezoneString } } );
-	nock( API_BASE ).persist().get( `/rest/v1.2/sites/${ siteId }/purchases` ).reply( 200, [] );
+	nock( API_BASE )
+		.persist()
+		.get( '/rest/v1.2/upgrades' )
+		.query( { site: siteId } )
+		.reply( 200, [] );
 }
 
 function mockPhpLogs( logs: unknown[], siteId = mockSiteId ) {

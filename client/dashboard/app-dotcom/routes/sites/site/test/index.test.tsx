@@ -86,7 +86,7 @@ describe( '<SiteOverviewScreen>', () => {
 
 		const api = nock( 'https://public-api.wordpress.com' ).persist();
 		api.get( '/rest/v1.1/products/' ).query( true ).reply( 200, {} );
-		api.get( `/rest/v1.2/sites/${ site.ID }/purchases` ).reply( 200, [] );
+		api.get( '/rest/v1.2/upgrades' ).query( { site: site.ID } ).reply( 200, [] );
 		api.get( `/wp/v2/sites/${ site.ID }/themes` ).query( true ).reply( 200, [] );
 		api
 			.get( `/wpcom/v2/sites/${ site.ID }/launchpad` )

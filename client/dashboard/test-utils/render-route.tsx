@@ -82,7 +82,8 @@ function mockParentRoutes( app: RenderRouteOptions[ 'app' ] ) {
 		.reply( 200, { nodes: [] } );
 	nock( 'https://public-api.wordpress.com' )
 		.persist()
-		.get( /^\/rest\/v1\.2\/sites\/\d+\/purchases$/ )
+		.get( '/rest/v1.2/upgrades' )
+		.query( ( query ) => 'site' in query )
 		.reply( 200, [] );
 	nock( 'https://public-api.wordpress.com' )
 		.persist()
@@ -359,16 +360,17 @@ export const testPurchase = {
 export function mockPurchase( purchase: Purchase = testPurchase ) {
 	nock( 'https://public-api.wordpress.com' )
 		.persist()
-		.get( `/rest/v1.1/upgrades/${ purchase.ID }` )
+		.get( `/rest/v1.2/upgrades/${ purchase.ID }` )
 		.query( true )
 		.reply( 200, purchase );
 }
 
-/** Replies to the request for all the user's purchases. */
+/** Replies to the request for all the user's purchases, which the site route's request is not. */
 export function mockPurchases( purchases: Purchase[] = [] ) {
 	nock( 'https://public-api.wordpress.com' )
 		.persist()
-		.get( '/rest/v1.2/me/purchases' )
+		.get( '/rest/v1.2/upgrades' )
+		.query( ( query ) => ! query.site && ! query.type )
 		.reply( 200, purchases );
 }
 
