@@ -1,5 +1,6 @@
 import { PLAN_FREE } from '@automattic/calypso-products';
-import { useRef } from 'react';
+import { getLanguageSlugs } from '@automattic/i18n-utils';
+import { useEffect, useRef } from 'react';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 
 export function recordPreselectedPlan(
@@ -29,10 +30,18 @@ export function recordPreselectedPlan(
 
 export function useSkipPlansStep(
 	navigate: ( step: 'create-site', data?: undefined, replace?: boolean ) => void,
-	flow: string
+	flow: string,
+	currentStepSlug: string
 ) {
 	// Re-entering a domain after Back pushes a new history entry within the same signup.
 	const recorded = useRef< string | undefined >( window.history.state?.recordedPlan );
+
+	useEffect( () => {
+		// A new signup can reuse the mounted flow. A locale alone also matches the step slot.
+		if ( ! currentStepSlug || getLanguageSlugs().includes( currentStepSlug ) ) {
+			recorded.current = undefined;
+		}
+	}, [ currentStepSlug ] );
 
 	return ( plan: string ) => {
 		recordPreselectedPlan( flow, plan, recorded.current );

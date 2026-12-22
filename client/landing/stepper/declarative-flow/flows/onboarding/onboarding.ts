@@ -515,7 +515,7 @@ const onboarding: FlowV2< typeof initialize > = {
 	},
 	useStepNavigation( currentStepSlug, navigate ) {
 		const flowName = this.name;
-		const skipPlansStep = useSkipPlansStep( navigate, flowName );
+		const skipPlansStep = useSkipPlansStep( navigate, flowName, currentStepSlug );
 		const {
 			setDomain,
 			setDomainCartItem,

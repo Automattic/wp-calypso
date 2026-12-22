@@ -82,7 +82,8 @@ test.each( [ true, false, undefined ] )(
 
 test( 'resubmitting a domain connection records the preselected plan only once', async () => {
 	const navigate = vi.fn();
-	const load = () => renderHook( () => useSkipPlansStep( navigate, 'onboarding' ) );
+	const load = () =>
+		renderHook( () => useSkipPlansStep( navigate, 'onboarding', 'use-my-domain' ) );
 	let { result } = load();
 	const submit = () => result.current( 'personal-bundle' );
 	render(

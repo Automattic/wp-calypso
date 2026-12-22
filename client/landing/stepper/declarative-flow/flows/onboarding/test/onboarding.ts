@@ -463,7 +463,7 @@ describe( 'onboarding flow use-my-domain navigation', () => {
 } );
 
 describe( 'onboarding flow domains navigation', () => {
-	const submitDomains = (
+	const renderDomains = (
 		search: string,
 		cartPlan?: string,
 		domainItem?: Record< string, unknown >,
@@ -478,20 +478,27 @@ describe( 'onboarding flow domains navigation', () => {
 		} );
 
 		const navigate = vi.fn();
-		const { result } = renderHook( () =>
-			// `useStepNavigation` reads `this.name`, so it must be invoked bound to the flow.
-			onboarding.useStepNavigation.call(
-				onboarding,
-				'domains' as Parameters< typeof onboarding.useStepNavigation >[ 0 ],
-				navigate
-			)
+		const { result, rerender } = renderHook(
+			( step: string ) =>
+				onboarding.useStepNavigation(
+					step as Parameters< typeof onboarding.useStepNavigation >[ 0 ],
+					navigate
+				),
+			{ initialProps: 'domains' }
 		);
 
-		result.current.submit?.( {
-			slug: 'domains',
-			providedDependencies: { siteUrl: 'example.wordpress.com', domainItem, ...extra },
-		} as Parameters< NonNullable< typeof result.current.submit > >[ 0 ] );
+		const submit = () =>
+			result.current.submit?.( {
+				slug: 'domains',
+				providedDependencies: { siteUrl: 'example.wordpress.com', domainItem, ...extra },
+			} as Parameters< NonNullable< typeof result.current.submit > >[ 0 ] );
 
+		return { navigate, rerender, submit };
+	};
+
+	const submitDomains = ( ...args: Parameters< typeof renderDomains > ) => {
+		const { navigate, submit } = renderDomains( ...args );
+		submit();
 		return navigate;
 	};
 
@@ -500,17 +507,27 @@ describe( 'onboarding flow domains navigation', () => {
 		window.history.replaceState( null, '' );
 	} );
 
-	it( 'counts a preselected plan once before navigation and again on a fresh signup', () => {
-		const submit = () => submitDomains( 'plan=personal-bundle', 'personal-bundle' );
-		const navigate = submit();
-		submit();
-		expect( recordTracksEvent ).toHaveBeenCalledTimes( 1 );
-		expect( recordTracksEvent ).toHaveBeenCalledBefore( navigate );
+	it.each( [ '', 'fr' ] )(
+		'counts the same plan again after returning to the signup root /%s',
+		( root ) => {
+			const { navigate, rerender, submit } = renderDomains(
+				'plan=personal-bundle',
+				'personal-bundle'
+			);
+			submit();
+			rerender( 'create-site' );
+			rerender( 'domains' );
+			submit();
+			expect( recordTracksEvent ).toHaveBeenCalledTimes( 1 );
+			expect( recordTracksEvent ).toHaveBeenCalledBefore( navigate );
 
-		window.history.pushState( null, '' );
-		submit();
-		expect( recordTracksEvent ).toHaveBeenCalledTimes( 2 );
-	} );
+			window.history.pushState( null, '' );
+			rerender( root );
+			rerender( 'domains' );
+			submit();
+			expect( recordTracksEvent ).toHaveBeenCalledTimes( 2 );
+		}
+	);
 
 	it( 'counts a different plan chosen after going back, but skips a repeat', () => {
 		submitDomains( 'plan=free_plan' );

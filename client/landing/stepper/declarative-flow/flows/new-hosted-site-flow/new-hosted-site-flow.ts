@@ -136,7 +136,7 @@ const hosting: FlowV2< typeof initialize > = {
 		const autoOpenPush = query.get( 'autoOpenPush' );
 
 		const flowName = this.name;
-		const skipPlansStep = useSkipPlansStep( navigate, flowName );
+		const skipPlansStep = useSkipPlansStep( navigate, flowName, _currentStepSlug );
 		const showPurchaseSteps = hasPurchaseStepsParameter( query );
 		const showDomainStep = query.has( 'showDomainStep' );
 		const shouldSkipPlans = shouldSkipPlansStep( query, planCartItem, NEW_HOSTED_SITE_FLOW );
