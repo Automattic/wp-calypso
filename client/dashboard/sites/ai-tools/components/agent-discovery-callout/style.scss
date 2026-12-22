@@ -42,3 +42,10 @@
 	inset-block-end: 12px;
 	inset-inline-end: 12px;
 }
+
+// The Dashboard's focus outline sits on the button's edge in the button's own blue, where it
+// can't be seen on a button over a picture. A ring in the surface color around it can.
+.agent-discovery-callout__video .agent-discovery-callout__play:focus-visible,
+.agent-discovery-callout__player .agent-discovery-callout__playback:focus-visible {
+	box-shadow: 0 0 0 2px var( --wpds-color-background-surface-neutral-strong );
+}
