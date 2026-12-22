@@ -1,13 +1,11 @@
 import { DataHelper } from '@automattic/calypso-e2e';
-import { expect, skipIfNotTrunk, tags, test } from '../../lib/pw-base';
+import { expect, tags, test } from '../../lib/pw-base';
 import type { FrameLocator } from 'playwright';
 
 test.describe(
 	DataHelper.createSuiteTitle( 'Plugins: Search' ),
 	{ tag: [ tags.CALYPSO_PR ] },
 	() => {
-		skipIfNotTrunk();
-
 		test( 'As a user, I can search for plugins and see their details', async ( {
 			accountDefaultUser,
 			page,

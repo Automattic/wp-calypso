@@ -1,13 +1,11 @@
 import { DataHelper } from '@automattic/calypso-e2e';
-import { expect, skipIfNotTrunk, tags, test } from '../../lib/pw-base';
+import { expect, tags, test } from '../../lib/pw-base';
 import type { Locator } from 'playwright';
 
 test.describe(
 	DataHelper.createSuiteTitle( 'Plugins: Browse' ),
 	{ tag: [ tags.CALYPSO_PR ] },
 	() => {
-		skipIfNotTrunk();
-
 		test( 'As a user, I can browse plugins on Add Plugins in WP Admin', async ( {
 			accountDefaultUser,
 			page,
