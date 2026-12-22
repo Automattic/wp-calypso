@@ -6,16 +6,16 @@ import { parseSync } from 'oxc-parser';
 export const SOURCE_DIRECTORY = path.join( __dirname, '..', '..' );
 const SELF_IMPORT_PREFIX = '@automattic/agents-manager/src/';
 // Code extensions in webpack's resolve order, so the walk reaches the file the build bundles.
-export const CODE_EXTENSIONS = [ '.js', '.jsx', '.ts', '.tsx' ];
+const CODE_EXTENSIONS = [ '.js', '.jsx', '.ts', '.tsx' ];
 
-export const isLocalImport = ( specifier ) =>
+const isLocalImport = ( specifier ) =>
 	specifier.startsWith( '.' ) || specifier.startsWith( SELF_IMPORT_PREFIX );
 
 const isFile = ( file ) => fs.statSync( file, { throwIfNoEntry: false } )?.isFile() ?? false;
 
 export const toSourceRelativePath = ( file ) => path.relative( SOURCE_DIRECTORY, file );
 
-export function resolveLocalImport( fromFile, specifier ) {
+function resolveLocalImport( fromFile, specifier ) {
 	const base = specifier.startsWith( SELF_IMPORT_PREFIX )
 		? path.join( SOURCE_DIRECTORY, specifier.slice( SELF_IMPORT_PREFIX.length ) )
 		: path.resolve( path.dirname( fromFile ), specifier );
@@ -34,7 +34,7 @@ const areAllTypeOnly = ( specifiers = [] ) =>
 	specifiers.length > 0 && specifiers.every( isTypeOnly );
 
 // Top-level statements only, so `import()` and `typeof import()` are skipped.
-export function getValueImports( file ) {
+function getValueImports( file ) {
 	const { program, errors } = parseSync( file, fs.readFileSync( file, 'utf8' ) );
 	// A file that fails to parse has an empty `body`, which would hide its imports.
 	if ( errors.length ) {

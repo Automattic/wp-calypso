@@ -2,7 +2,7 @@ import { useEffect } from '@wordpress/element';
 import { useAgentsManagerContext } from '../../contexts';
 import useAdminBarIntegration from '../../hooks/use-admin-bar-integration';
 import useAgentLayoutManager from '../../hooks/use-agent-layout-manager';
-import { ADMIN_BAR_AI_CHAT_BUTTON_ID } from '../../hooks/use-has-ai-chat-entry-button';
+import useRaiseOnFocus from '../../hooks/use-raise-on-focus';
 import { useTeaserOpenState } from '../../hooks/use-teaser-open-state';
 import { recordAgentsManagerTracksEvent } from '../../utils/tracks';
 import EditorAiChatButton from '../editor-ai-chat-button';
@@ -10,10 +10,6 @@ import { TeaserPanel } from './teaser-panel';
 import type { AgentTeaserData } from './types';
 // The portal node stays hidden until these styles load, and they make room for the docked panel.
 import '../agent-dock/style.scss';
-
-// The host sends the top-bar button with this class, hidden until this bundle loads. Keep in sync
-// with `jetpack/projects/packages/jetpack-mu-wpcom/src/features/wpcom-agent-teaser/class-wpcom-agent-teaser.php`.
-export const TEASER_PENDING_CLASS = 'agents-manager-teaser-pending';
 
 interface Props {
 	teaser: AgentTeaserData;
@@ -27,12 +23,12 @@ export function TeaserDock( { teaser }: Props ) {
 	const { sectionName } = useAgentsManagerContext();
 	const { isOpen, isPanelOpen, setIsOpen, expand } = useTeaserOpenState();
 
-	const { isDocked, openSidebar, closeSidebar, createAgentPortal } = useAgentLayoutManager( {
-		defaultDocked: true,
-		defaultOpen: isOpen,
-		onOpenSidebar: () => setIsOpen( true ),
-		onCloseSidebar: () => setIsOpen( false ),
-	} );
+	const { isDocked, openSidebar, closeSidebar, createAgentPortal, portalNode } =
+		useAgentLayoutManager( {
+			defaultOpen: isOpen,
+			onOpenSidebar: () => setIsOpen( true ),
+			onCloseSidebar: () => setIsOpen( false ),
+		} );
 
 	const handleClose = () => {
 		if ( isDocked ) {
@@ -56,20 +52,17 @@ export function TeaserDock( { teaser }: Props ) {
 
 	useAdminBarIntegration( { closeChat: handleClose, openChat: handleOpen } );
 
-	useEffect( () => {
-		document
-			.getElementById( ADMIN_BAR_AI_CHAT_BUTTON_ID )
-			?.classList.remove( TEASER_PENDING_CLASS );
-	}, [] );
+	useRaiseOnFocus( isOpen && ! isDocked ? portalNode : null, isPanelOpen );
 
+	// Once per open: bringing a minimized panel back is not another view.
 	useEffect( () => {
-		if ( isPanelOpen ) {
+		if ( isOpen ) {
 			recordAgentsManagerTracksEvent( 'calypso_agents_manager_teaser_view', {
 				section: sectionName,
 				variation: teaser.variation,
 			} );
 		}
-	}, [ isPanelOpen, sectionName, teaser.variation ] );
+	}, [ isOpen, sectionName, teaser.variation ] );
 
 	return (
 		<>

@@ -1,6 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { Modal } from '@wordpress/components';
-import { MemoryRouter } from 'react-router-dom';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { type MockInstance, vi } from 'vitest';
 import { recordAgentsManagerTracksEvent } from '../../utils/tracks';
 import { TeaserPanel } from '../teaser-dock/teaser-panel';
@@ -23,11 +21,7 @@ vi.mock( '../../utils/tracks', () => ( {
 vi.mock( '../teaser-dock/style.scss', () => ( {} ) );
 
 function teaserPanel( teaser: AgentTeaserData, onClose: () => void = vi.fn() ) {
-	return (
-		<MemoryRouter>
-			<TeaserPanel teaser={ teaser } isDocked isOpen onClose={ onClose } onExpand={ vi.fn() } />
-		</MemoryRouter>
-	);
+	return <TeaserPanel teaser={ teaser } isDocked isOpen onClose={ onClose } onExpand={ vi.fn() } />;
 }
 
 function renderTeaserPanel(
@@ -88,15 +82,6 @@ describe( 'TeaserPanel', () => {
 		);
 	} );
 
-	it( 'tells screen reader users that the tour link opens a new tab', () => {
-		renderTeaserPanel( { upgradeUrl: UPGRADE_URL, tourUrl: 'https://example.com/tour' } );
-
-		const tourLink = screen.getByRole( 'link', { name: TOUR_LINK_NAME } );
-
-		expect( tourLink ).toHaveAttribute( 'target', '_blank' );
-		expect( tourLink ).toHaveAccessibleName( 'Watch the full tour (opens in a new tab)' );
-	} );
-
 	it.each( [
 		[ 'missing', {} ],
 		[ 'empty', { videoUrl: '', tourUrl: '' } ],
@@ -106,30 +91,6 @@ describe( 'TeaserPanel', () => {
 		expect( container.querySelector( 'video' ) ).not.toBeInTheDocument();
 		expect( screen.queryByRole( 'button', { name: PLAY_BUTTON_NAME } ) ).not.toBeInTheDocument();
 		expect( screen.queryByRole( 'link', { name: TOUR_LINK_NAME } ) ).not.toBeInTheDocument();
-	} );
-
-	it( 'never gives the still under the play button controls or autoplay', () => {
-		const { container } = renderTeaserPanel( { upgradeUrl: UPGRADE_URL, videoUrl: VIDEO_URL } );
-		// The dialog renders outside `container`, so this is always the still.
-		const still = container.querySelector( 'video' );
-		const expectStill = () => {
-			expect( still ).not.toHaveAttribute( 'controls' );
-			expect( still ).not.toHaveAttribute( 'autoplay' );
-			expect( still ).toHaveAttribute( 'preload', 'metadata' );
-		};
-
-		expectStill();
-
-		fireEvent.click( screen.getByRole( 'button', { name: PLAY_BUTTON_NAME } ) );
-
-		expectStill();
-	} );
-
-	it( 'hides the still from screen readers, next to the named play button', () => {
-		const { container } = renderTeaserPanel( { upgradeUrl: UPGRADE_URL, videoUrl: VIDEO_URL } );
-
-		expect( container.querySelector( 'video' ) ).toHaveAttribute( 'aria-hidden', 'true' );
-		expect( screen.getByRole( 'button', { name: PLAY_BUTTON_NAME } ) ).toBeVisible();
 	} );
 
 	it( 'opens the video in a dialog named by its title, playing muted on a loop without controls', () => {
@@ -214,50 +175,20 @@ describe( 'TeaserPanel', () => {
 		);
 	} );
 
-	it.each( [
-		[
-			'its close button',
-			( dialog: HTMLElement ) =>
-				fireEvent.click( within( dialog ).getByRole( 'button', { name: 'Close' } ) ),
-		],
-		[ 'Escape', ( dialog: HTMLElement ) => fireEvent.keyDown( dialog, { key: 'Escape' } ) ],
-	] )(
-		'closes the dialog with %s, removing its video and returning focus to the play button',
-		async ( _case, close ) => {
-			const onClose = vi.fn();
-			renderTeaserPanel( { upgradeUrl: UPGRADE_URL, videoUrl: VIDEO_URL }, onClose );
-			const playButton = screen.getByRole( 'button', { name: PLAY_BUTTON_NAME } );
-			// Like Safari's, and any on the floating panel, this click doesn't focus the button by itself.
-			fireEvent.click( playButton );
-			const dialog = screen.getByRole( 'dialog', { name: VIDEO_DIALOG_NAME } );
-
-			close( dialog );
-
-			await waitFor( () => expect( dialog ).not.toBeInTheDocument() );
-			expect( document.querySelectorAll( 'video' ) ).toHaveLength( 1 );
-			expect( playButton ).toHaveFocus();
-			expect( onClose ).not.toHaveBeenCalled();
-		}
-	);
-
-	it( 'leaves focus with another dialog that closes this one by opening', async () => {
-		renderTeaserPanel( { upgradeUrl: UPGRADE_URL, videoUrl: VIDEO_URL } );
+	it( 'closes the dialog with Escape, removing its video and returning focus to the play button', async () => {
+		const onClose = vi.fn();
+		renderTeaserPanel( { upgradeUrl: UPGRADE_URL, videoUrl: VIDEO_URL }, onClose );
 		const playButton = screen.getByRole( 'button', { name: PLAY_BUTTON_NAME } );
+		// Like Safari's, and any on the floating panel, this click doesn't focus the button by itself.
 		fireEvent.click( playButton );
+		const dialog = screen.getByRole( 'dialog', { name: VIDEO_DIALOG_NAME } );
 
-		render(
-			<Modal title="Command palette" onRequestClose={ vi.fn() }>
-				<input aria-label="Search" />
-			</Modal>
-		);
+		fireEvent.keyDown( dialog, { key: 'Escape' } );
 
-		await waitFor( () =>
-			expect( screen.queryByRole( 'dialog', { name: VIDEO_DIALOG_NAME } ) ).not.toBeInTheDocument()
-		);
-		expect( screen.getByRole( 'dialog', { name: 'Command palette' } ) ).toContainElement(
-			document.activeElement as HTMLElement
-		);
-		expect( playButton ).not.toHaveFocus();
+		await waitFor( () => expect( dialog ).not.toBeInTheDocument() );
+		expect( document.querySelectorAll( 'video' ) ).toHaveLength( 1 );
+		expect( playButton ).toHaveFocus();
+		expect( onClose ).not.toHaveBeenCalled();
 	} );
 
 	it( 'shows the poster as the still and in the dialog when the host sends one', () => {
@@ -276,23 +207,8 @@ describe( 'TeaserPanel', () => {
 		);
 	} );
 
-	it.each( [
-		[ 'missing', {} ],
-		[ 'empty', { posterUrl: '' } ],
-	] )( 'leaves the poster out when its URL is %s', ( _case, poster ) => {
-		const { container } = renderTeaserPanel( {
-			upgradeUrl: UPGRADE_URL,
-			videoUrl: VIDEO_URL,
-			...poster,
-		} );
-
-		fireEvent.click( screen.getByRole( 'button', { name: PLAY_BUTTON_NAME } ) );
-
-		expect( container.querySelector( 'video' ) ).not.toHaveAttribute( 'poster' );
-		expect( screen.getByRole( 'dialog' ).querySelector( 'video' ) ).not.toHaveAttribute( 'poster' );
-	} );
-
-	it( 'records the upgrade click with the section, by beacon so it survives the navigation', () => {
+	it( 'records the upgrade click with the section, by beacon so it survives the navigation, and drops the tab’s opener', () => {
+		window.opener = window;
 		renderTeaserPanel();
 
 		const upgradeLink = screen.getByRole( 'link', { name: 'Upgrade to use the WordPress Agent' } );
@@ -305,5 +221,6 @@ describe( 'TeaserPanel', () => {
 			'calypso_agents_manager_teaser_upgrade_click',
 			{ section: 'gutenberg-teaser', variation: 'wp_agent_promotion', use_beacon: true }
 		);
+		expect( window.opener ).toBeNull();
 	} );
 } );

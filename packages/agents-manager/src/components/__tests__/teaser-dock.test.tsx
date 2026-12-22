@@ -1,14 +1,12 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import apiFetch from '@wordpress/api-fetch';
 import { dispatch } from '@wordpress/data';
-import { MemoryRouter } from 'react-router-dom';
 import { vi } from 'vitest';
 import { useAiChatEntryState } from '../../hooks/use-ai-chat-entry-state';
-import { ADMIN_BAR_AI_CHAT_BUTTON_ID } from '../../hooks/use-has-ai-chat-entry-button';
 import { AGENTS_MANAGER_STORE } from '../../stores';
 import { recordAgentsManagerTracksEvent } from '../../utils/tracks';
 import { AgentTeaser } from '../teaser-dock';
-import { TEASER_PENDING_CLASS, TeaserDock } from '../teaser-dock/teaser-dock';
+import { TeaserDock } from '../teaser-dock/teaser-dock';
 import type { AgentTeaserData } from '../teaser-dock/types';
 import type { AgentsManagerDispatch } from '@automattic/data-stores';
 
@@ -62,11 +60,7 @@ function setInlineData( value: unknown ) {
 const mockApiFetch = vi.mocked( apiFetch );
 
 function renderTeaserDock() {
-	return render(
-		<MemoryRouter>
-			<TeaserDock teaser={ TEASER } />
-		</MemoryRouter>
-	);
+	return render( <TeaserDock teaser={ TEASER } /> );
 }
 
 async function openAndCloseTheAgent() {
@@ -84,7 +78,6 @@ describe( 'TeaserDock', () => {
 
 	afterEach( () => {
 		setInlineData( undefined );
-		document.getElementById( ADMIN_BAR_AI_CHAT_BUTTON_ID )?.remove();
 	} );
 
 	it( 'starts closed and records one view when opened', async () => {
@@ -109,6 +102,27 @@ describe( 'TeaserDock', () => {
 		);
 	} );
 
+	it( 'records no second view when a minimized panel comes back', async () => {
+		setInlineData( { teaser: TEASER } );
+		renderTeaserDock();
+		const openButton = screen.getByRole( 'button', { name: 'Open the agent' } );
+		fireEvent.click( openButton );
+
+		// The header's Minimize button does this; it shows only with a real entry button.
+		act( () => {
+			( dispatch( AGENTS_MANAGER_STORE ) as AgentsManagerDispatch ).setIsMinimized( true, false );
+		} );
+		expect(
+			screen.queryByRole( 'heading', { name: 'Meet the WordPress Agent' } )
+		).not.toBeInTheDocument();
+		fireEvent.click( openButton );
+
+		expect(
+			await screen.findByRole( 'heading', { name: 'Meet the WordPress Agent' } )
+		).toBeVisible();
+		expect( recordAgentsManagerTracksEvent ).toHaveBeenCalledTimes( 1 );
+	} );
+
 	it( 'does not save its open state on a teaser host', async () => {
 		setInlineData( { teaser: TEASER } );
 		renderTeaserDock();
@@ -126,18 +140,6 @@ describe( 'TeaserDock', () => {
 		expect( mockApiFetch ).toHaveBeenCalledWith(
 			expect.objectContaining( { method: 'PUT', data: { agents_manager_open: false } } )
 		);
-	} );
-
-	it( 'reveals the top-bar button that the host added hidden', () => {
-		const button = document.createElement( 'li' );
-		button.id = ADMIN_BAR_AI_CHAT_BUTTON_ID;
-		button.classList.add( TEASER_PENDING_CLASS, 'other-class' );
-		document.body.appendChild( button );
-
-		renderTeaserDock();
-
-		expect( button ).not.toHaveClass( TEASER_PENDING_CLASS );
-		expect( button ).toHaveClass( 'other-class' );
 	} );
 
 	it.each( [

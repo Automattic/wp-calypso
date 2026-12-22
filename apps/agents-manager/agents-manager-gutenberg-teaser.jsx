@@ -3,7 +3,8 @@
  *
  * Loaded in the block editor on sites that cannot use the WordPress Agent yet.
  * It shows the agent's entry button and panel with an upgrade prompt, and holds
- * no chat code: the host picks this bundle by name, so such a site can never
+ * none of the Agents Manager's chat runtime: no agent config, provider, session
+ * or agent request. The host picks this bundle by name, so such a site can never
  * load the chat by mistake.
  */
 

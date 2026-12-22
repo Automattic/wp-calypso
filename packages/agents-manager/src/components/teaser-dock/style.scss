@@ -7,8 +7,6 @@ $note-on-dark: #ccc;
 $video-background: #161616;
 
 .agents-manager-teaser {
-	--agents-manager-teaser-accent: var( --wp-admin-theme-color, #3858e9 );
-
 	// Fill the panel below the header, so the header sits at the top instead of
 	// above a bottom-aligned block, where the chat's composer would be.
 	// `min-height: 0` lets it scroll instead of growing past the panel.
@@ -24,13 +22,13 @@ $video-background: #161616;
 	overflow-y: auto;
 	color: var( --color-foreground );
 
-	.agenttic.dark & {
-		--agents-manager-teaser-accent: #{$accent-on-dark};
-	}
-
 	&__icon {
 		flex-shrink: 0;
-		color: var( --agents-manager-teaser-accent );
+		color: var( --wp-admin-theme-color, #3858e9 );
+
+		.agenttic.dark & {
+			color: $accent-on-dark;
+		}
 	}
 
 	&__title {

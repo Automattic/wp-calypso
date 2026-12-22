@@ -13,18 +13,17 @@ interface Props {
 
 /**
  * The teaser's demo video: its still under a play button, which opens the video
- * in a dialog, where it plays muted on a loop.
+ * in a dialog. There it plays muted on a loop and, as designed, without controls.
  */
 export function TeaserVideo( { url, posterUrl }: Props ) {
 	const [ isDialogOpen, setIsDialogOpen ] = useState( false );
 	const title = __( 'See the WordPress Agent in action', __i18n_text_domain__ );
-	const poster = posterUrl || undefined;
 
 	// Not `autoplay`: Chrome pauses a muted `autoplay` video it judges out of view. A stable
 	// ref, so a re-render never restarts it.
 	const playOnMountRef = useRefEffect< HTMLVideoElement >( ( video ) => {
-		// The browser's controls, so a video that didn't start, or that media keys or the system
-		// paused, isn't left as a still with no way to play it.
+		// The browser's controls only then, so a video that didn't start, or that media keys or the
+		// system paused, isn't left as a still with no way to play it.
 		const showControls = () => {
 			video.controls = true;
 		};
@@ -49,7 +48,7 @@ export function TeaserVideo( { url, posterUrl }: Props ) {
 				<video
 					className="agents-manager-teaser__video"
 					src={ url }
-					poster={ poster }
+					poster={ posterUrl }
 					preload="metadata"
 					muted
 					aria-hidden="true"
@@ -81,7 +80,8 @@ export function TeaserVideo( { url, posterUrl }: Props ) {
 						ref={ playOnMountRef }
 						className="agents-manager-teaser__dialog-video"
 						src={ url }
-						poster={ poster }
+						poster={ posterUrl }
+						aria-label={ title }
 						muted
 						loop
 						playsInline

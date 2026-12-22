@@ -1,6 +1,6 @@
 /** What the teaser shows and links to. The host sets it in `agentsManagerData.teaser`. */
 export interface AgentTeaserData {
-	/** The experiment arm the teaser's Tracks events record. An older host does not set it. */
+	/** The experiment arm the teaser's Tracks events record. */
 	variation?: string;
 	/** Where the upgrade button goes. */
 	upgradeUrl: string;

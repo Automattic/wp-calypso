@@ -78,15 +78,17 @@ export function TeaserPanel( { teaser, isDocked, isOpen, onClose, onExpand }: Pr
 						variant="primary"
 						href={ teaser.upgradeUrl }
 						__next40pxDefaultSize
-						onClick={ () =>
+						onClick={ () => {
 							recordAgentsManagerTracksEvent( 'calypso_agents_manager_teaser_upgrade_click', {
 								section: sectionName,
 								variation: teaser.variation,
 								// The link leaves the page in the same tick. Tracks then sends it with a
 								// keepalive request, which outlives the page, instead of an image.
 								use_beacon: true,
-							} )
-						}
+							} );
+							// Checkout treats a tab with an opener as its popup, and its close button then does nothing.
+							window.opener = null;
+						} }
 					>
 						{ __( 'Upgrade to use the WordPress Agent', __i18n_text_domain__ ) }
 					</Button>
