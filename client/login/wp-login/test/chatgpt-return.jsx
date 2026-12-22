@@ -385,12 +385,20 @@ describe( 'Login page on return from ChatGPT', () => {
 		expect( requestsTo( 'exchange-social-auth-code' ) ).toHaveLength( 1 );
 	} );
 
-	async function createAccount( options ) {
+	async function createAccount( { switchLanguage, ...options } ) {
 		const submit = vi.spyOn( HTMLFormElement.prototype, 'submit' ).mockImplementation( () => {} );
 		mockWpcomPost.mockResolvedValue( { username: 'fixture', bearer_token: 'fixture' } );
-		renderReturn( options );
+		const { navigate } = renderReturn( options );
 		await answerExchange();
 		await answerLogin( errorResponse( 'unknown_user' ) );
+
+		if ( switchLanguage ) {
+			const { pathname, searchParams } = new URL( queryLanguages().href );
+			navigate( pathname, Object.fromEntries( searchParams ), { socialService: 'chatgpt' } );
+		}
+		expectNoSpinner();
+		expect( screen.getByRole( 'heading', { name: 'Create your account' } ) ).toBeVisible();
+		expect( mockWpcomPost ).not.toHaveBeenCalled();
 
 		await userEvent.click( screen.getByRole( 'button', { name: 'Continue' } ) );
 
@@ -399,12 +407,13 @@ describe( 'Login page on return from ChatGPT', () => {
 	}
 
 	test.each( [
-		[ 'a connector request', true, RESUME ],
-		[ 'an ordinary login', false, 'https://wordpress.com/' ],
+		[ 'a connector request', { isConnector: true }, RESUME ],
+		[ 'an ordinary login', { isConnector: false }, 'https://wordpress.com/' ],
+		[ 'a page whose language changed', { isConnector: true, switchLanguage: true }, RESUME ],
 	] )(
 		'shows only a spinner while a new account from %s logs in, and reloads when restored',
-		async ( _, isConnector, destination ) => {
-			await createAccount( { isConnector } );
+		async ( _, options, destination ) => {
+			await createAccount( options );
 
 			expect( document.querySelector( 'input[name="redirect_to"]' ) ).toHaveValue( destination );
 			expectOnlySpinner();

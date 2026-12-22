@@ -222,7 +222,7 @@ export class LoginForm extends Component {
 	handlePageShow = ( event ) => {
 		if ( event.persisted ) {
 			// The login may have succeeded, which leaves the form disabled. The URL no longer has the code.
-			if ( this.isChatGPTReturnPending() ) {
+			if ( this.state.chatGPTLogin || this.isChatGPTReturnPending() ) {
 				// A link already under way shows its own screen, which still works.
 				if ( ! this.isFocusedSocialLinking() ) {
 					browserLocation.reload();
@@ -1014,10 +1014,8 @@ export class LoginForm extends Component {
 					bearerToken,
 					redirectTo: redirectTo || window.location.origin + '/',
 				},
-				// The page is about to leave again, so a ChatGPT return goes back to its spinner.
-				isSocialReturnSettled: false,
 			} );
-			this.props.onSocialReturnSettled?.( false );
+			this.props.onChatGPTSignupLogin?.();
 		} catch ( error ) {
 			clearSocialLinkRedirect();
 			this.isCreatingChatGPTAccount = false;
@@ -1643,7 +1641,7 @@ export class LoginForm extends Component {
 		if ( chatGPTLogin ) {
 			return (
 				<>
-					{ this.isChatGPTReturnPending() && this.renderLoader() }
+					{ this.renderLoader() }
 					<WpcomLoginForm
 						authorization={ `Bearer ${ chatGPTLogin.bearerToken }` }
 						log={ chatGPTLogin.username }

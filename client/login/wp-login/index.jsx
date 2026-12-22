@@ -88,6 +88,8 @@ export class Login extends Component {
 	state = {
 		usernameOrEmail: '',
 		isSocialReturnSettled: false,
+		// Whether the account just created with ChatGPT is logging in, which leaves this page.
+		isChatGPTSignupLogin: false,
 	};
 
 	constructor( props ) {
@@ -177,17 +179,22 @@ export class Login extends Component {
 		this.setState( { usernameOrEmail } );
 	}
 
-	handleSocialReturnSettled = ( isSocialReturnSettled = true ) =>
-		this.setState( { isSocialReturnSettled } );
+	handleSocialReturnSettled = () => this.setState( { isSocialReturnSettled: true } );
+
+	handleChatGPTSignupLogin = () => this.setState( { isChatGPTSignupLogin: true } );
 
 	isPassingThrough() {
 		const { isChatGPTReturn, isClaudeTransition } = this.props;
+		const { isChatGPTSignupLogin, isSocialReturnSettled } = this.state;
 
-		return ! this.state.isSocialReturnSettled && ( isClaudeTransition || isChatGPTReturn );
+		return (
+			isChatGPTSignupLogin ||
+			( ! isSocialReturnSettled && ( isClaudeTransition || isChatGPTReturn ) )
+		);
 	}
 
 	renderI18nSuggestions() {
-		const { isChatGPTReturn, isLoginView, locale, path, socialService } = this.props;
+		const { isClaudeTransition, isLoginView, locale, path, socialService } = this.props;
 
 		if ( ! isLoginView ) {
 			return null;
@@ -202,7 +209,7 @@ export class Login extends Component {
 		// Hidden rather than left out: it sets the locale when it mounts, which makes this page
 		// replace the heading of a screen that set its own.
 		return (
-			<div hidden={ isChatGPTReturn && this.isPassingThrough() }>
+			<div hidden={ ! isClaudeTransition && this.isPassingThrough() }>
 				<LocaleSuggestions locale={ locale } path={ suggestionsPath } />
 			</div>
 		);
@@ -398,6 +405,7 @@ export class Login extends Component {
 				lostPasswordLink={ lostPasswordFormLink }
 				isSocialAboveForm={ isStackedLogin }
 				footer={ this.isPassingThrough() ? null : footer }
+				onChatGPTSignupLogin={ this.handleChatGPTSignupLogin }
 				onSocialReturnSettled={ this.handleSocialReturnSettled }
 				locale={ locale }
 				handleUsernameChange={ this.handleUsernameChange.bind( this ) }
