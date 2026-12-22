@@ -626,7 +626,6 @@ __metadata:
     moment: "npm:^2.31.0"
     path-browserify: "npm:^1.0.1"
     postcss: "npm:^8.5.35"
-    prop-types: "npm:^15.8.1"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-redux: "npm:^9.3.1"
@@ -729,7 +728,6 @@ __metadata:
     "@babel/preset-react": "npm:^8.1.5"
     "@babel/preset-typescript": "npm:^8.1.8"
     "@babel/runtime": "npm:^8.1.8"
-    babel-plugin-transform-react-remove-prop-types: "npm:^0.4.24"
   languageName: unknown
   linkType: soft
 
@@ -1161,7 +1159,6 @@ __metadata:
     i18n-calypso: "workspace:^"
     jsdom: "npm:^26.1.0"
     postcss: "npm:^8.5.35"
-    prop-types: "npm:^15.8.1"
     react: "npm:^18.3.1 || ^19.0.0"
     react-dom: "npm:^18.3.1 || ^19.0.0"
     react-modal: "npm:^3.16.3"
@@ -1200,7 +1197,6 @@ __metadata:
     "@wordpress/react-i18n": "catalog:"
     debug: "npm:^4.4.3"
     jsdom: "npm:^26.1.0"
-    prop-types: "npm:^15.8.1"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     storybook: "npm:^11.0.7"
@@ -1732,7 +1728,6 @@ __metadata:
     clsx: "npm:^2.1.1"
     history: "npm:^5.3.0"
     postcss: "npm:^8.5.35"
-    prop-types: "npm:^15.8.1"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-draggable: "npm:^4.7.2"
@@ -3067,7 +3062,6 @@ __metadata:
     debug: "npm:^4.4.3"
     i18n-calypso: "workspace:^"
     postcss: "npm:^8.5.35"
-    prop-types: "npm:^15.8.1"
     react: "npm:^18.3.1 || ^19.0.0"
     react-dom: "npm:^18.3.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
@@ -12264,13 +12258,6 @@ __metadata:
     cosmiconfig: "npm:^7.0.0"
     resolve: "npm:^1.19.0"
   checksum: 10c0/c6dfb15de96f67871d95bd2e8c58b0c81edc08b9b087dc16755e7157f357dc1090a8dc60ebab955e92587a9101f02eba07e730adc253a1e4cf593ca3ebd3839c
-  languageName: node
-  linkType: hard
-
-"babel-plugin-transform-react-remove-prop-types@npm:^0.4.24":
-  version: 0.4.24
-  resolution: "babel-plugin-transform-react-remove-prop-types@npm:0.4.24"
-  checksum: 10c0/713441fd9fb663cc95709cb52d9c2c6228ea6d5406092a8a50094c810bcb13c3c347f8fca703d45b20cc401782743a91d7272025950147f9247d53360267f107
   languageName: node
   linkType: hard
 

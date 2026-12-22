@@ -1,12 +1,10 @@
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { createRef, Children, cloneElement, Component, forwardRef } from 'react';
 import Count from '../count';
 import Gridicon from '../gridicon';
 import DropdownItem from './item';
 import DropdownLabel from './label';
 import DropdownSeparator from './separator';
-import TranslatableString from './translatable/proptype';
 import './style.scss';
 
 const noop = () => {};
@@ -16,37 +14,6 @@ class SelectDropdown extends Component {
 	static Item = DropdownItem;
 	static Separator = DropdownSeparator;
 	static Label = DropdownLabel;
-
-	static propTypes = {
-		id: PropTypes.string,
-		selectedText: TranslatableString,
-		selectedIcon: PropTypes.element,
-		selectedCount: PropTypes.number,
-		selectedSecondaryIcon: PropTypes.element,
-		positionSelectedSecondaryIconOnRight: PropTypes.bool,
-		initialSelected: PropTypes.string,
-		className: PropTypes.string,
-		style: PropTypes.object,
-		onSelect: PropTypes.func,
-		onToggle: PropTypes.func,
-		focusSibling: PropTypes.func,
-		tabIndex: PropTypes.number,
-		disabled: PropTypes.bool,
-		options: PropTypes.arrayOf(
-			PropTypes.shape( {
-				value: PropTypes.string.isRequired,
-				label: PropTypes.oneOfType( [ TranslatableString, PropTypes.node ] ).isRequired,
-				path: PropTypes.string,
-				icon: PropTypes.element,
-				secondaryIcon: PropTypes.element,
-				count: PropTypes.number,
-			} )
-		),
-		isLoading: PropTypes.bool,
-		ariaLabel: PropTypes.string,
-		showSelectedOption: PropTypes.bool,
-		children: PropTypes.node,
-	};
 
 	static defaultProps = {
 		options: [],

@@ -63,8 +63,7 @@
 		"@wordpress/react-i18n": "catalog:",
 		"debug": "^4.4.3",
 		"i18n-calypso": "workspace:^",
-		"postcss": "^8.5.35",
-		"prop-types": "^15.8.1"
+		"postcss": "^8.5.35"
 	},
 	"peerDependencies": {
 		"@emotion/react": "^11.14.0",

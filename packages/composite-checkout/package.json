@@ -49,8 +49,7 @@
 		"@emotion/styled": "^11.14.1",
 		"@wordpress/i18n": "catalog:",
 		"@wordpress/react-i18n": "catalog:",
-		"debug": "^4.4.3",
-		"prop-types": "^15.8.1"
+		"debug": "^4.4.3"
 	},
 	"devDependencies": {
 		"@automattic/calypso-storybook": "workspace:^",
