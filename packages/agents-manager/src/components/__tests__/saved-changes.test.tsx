@@ -180,6 +180,36 @@ describe( 'SavedChanges', () => {
 			expect( screen.queryByRole( 'button', { name: 'Reload page' } ) ).not.toBeInTheDocument();
 		} );
 
+		it.each( [
+			[ 'a post, on the posts list', 'edit.php', 'post.php?post=5&action=edit', true ],
+			[ 'a setting, on another settings page', 'options-reading.php', 'options-general.php', true ],
+			[ 'a plugin, on the plugins page', 'plugins.php', 'plugins.php', true ],
+			[ 'a plugin, on the Add Plugins page', 'plugin-install.php', 'plugins.php', true ],
+			[ 'a post, on a settings page', 'options-general.php', 'post.php?post=5&action=edit', false ],
+			[ 'a setting, on the posts list', 'edit.php', 'options-general.php', false ],
+		] )(
+			'offers the reload only where the change may show: %s',
+			async ( _case, page, link, isOffered ) => {
+				window.history.replaceState( {}, '', `/wp-admin/${ page }` );
+				onTestFinished( () => window.history.replaceState( {}, '', '/' ) );
+
+				render(
+					<SavedChanges
+						changes={ [
+							{ summary: 'Saved', links: [ { label: 'Open', url: `/wp-admin/${ link }` } ] },
+						] }
+						surfaceId="site-changes-1"
+					/>
+				);
+				await changeSiteAfterTypingIn( '#blogname' );
+
+				expect( screen.queryAllByRole( 'button', { name: 'Reload page' } ) ).toHaveLength(
+					isOffered ? 1 : 0
+				);
+				expect( screen.queryAllByRole( 'status' ) ).toHaveLength( isOffered ? 1 : 0 );
+			}
+		);
+
 		it( 'offers nothing on an earlier card', async () => {
 			render( <SavedChanges changes={ TWO_CHANGES } surfaceId="site-changes-earlier" /> );
 			await changeSiteAfterTypingIn( '#blogname' );

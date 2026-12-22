@@ -43,6 +43,14 @@ function isCurrentPage( url: URL ): boolean {
 	);
 }
 
+function parseUrl( url: string ): URL | undefined {
+	try {
+		return new URL( url, window.location.origin );
+	} catch {
+		return undefined;
+	}
+}
+
 /**
  * A link's URL when it leads to another page of this site, or `undefined`. Links come from the
  * backend and name the site's own screens and posts, so anything else isn't made a link.
@@ -50,15 +58,43 @@ function isCurrentPage( url: URL ): boolean {
  * @returns The URL to link to.
  */
 function getLinkUrl( url: string ): string | undefined {
-	try {
-		const parsed = new URL( url, window.location.origin );
+	const parsed = parseUrl( url );
 
-		return parsed.origin === window.location.origin && ! isCurrentPage( parsed )
-			? parsed.href
-			: undefined;
-	} catch {
-		return undefined;
-	}
+	return parsed?.origin === window.location.origin && ! isCurrentPage( parsed )
+		? parsed.href
+		: undefined;
+}
+
+/**
+ * Screens that also show what a link leads to, by the link's screen. wpcom links every setting to
+ * General, whichever settings page it's on.
+ */
+const RELATED_SCREENS: Array< [ link: RegExp, screen: RegExp ] > = [
+	[ /\/post\.php$/, /\/edit\.php$/ ],
+	[ /\/options-general\.php$/, /\/options-[^/]+\.php$/ ],
+	[ /\/plugins\.php$/, /\/(plugin-install|update-core)\.php$/ ],
+];
+
+/**
+ * Whether the open page may show the change, going by its links. A change without links could be on
+ * any page.
+ */
+function mayShowChange( { links = [] }: SavedChange ): boolean {
+	return (
+		links.length === 0 ||
+		links.some( ( link ) => {
+			const url = parseUrl( link.url );
+
+			return (
+				url &&
+				( isCurrentPage( url ) ||
+					RELATED_SCREENS.some(
+						( [ linkScreen, screen ] ) =>
+							linkScreen.test( url.pathname ) && screen.test( window.location.pathname )
+					) )
+			);
+		} )
+	);
 }
 
 /**
@@ -96,13 +132,16 @@ function getScreenNote( offer: PendingReload ): string {
  * a turn, one line per change with its links, marked with the editor's "Updated" check
  * (`components/resolved-edit-action.tsx`). On a wp-admin screen that can't show the change yet
  * without losing something of the user's (`utils/wp-admin-stale-screen.ts`), the
- * card says where that screen stands: its fields took the change in place, or it doesn't show the
- * change yet, and then the last change's links end with a reload.
+ * card says where that screen stands: its fields took the change in place, or it may not show the
+ * change yet, and then the last change's links end with a reload. A screen that has nothing to do
+ * with the changes gets neither, only the links.
  */
 export default function SavedChanges( { changes = [], surfaceId }: Props ) {
-	const reloadOffer = useSyncExternalStore( subscribeToPendingReload, () =>
+	const pendingReload = useSyncExternalStore( subscribeToPendingReload, () =>
 		getPendingReload( surfaceId )
 	);
+	const reloadOffer =
+		pendingReload?.fields === 'stale' && ! changes.some( mayShowChange ) ? null : pendingReload;
 
 	return (
 		<div className="agents-manager-saved-changes">

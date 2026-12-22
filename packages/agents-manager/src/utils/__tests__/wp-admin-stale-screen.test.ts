@@ -222,16 +222,21 @@ describe( 'installWpAdminStaleScreen', () => {
 		expect( getPendingReload( 'site-changes-1' )?.hasUnsavedEdits ).toBe( true );
 	} );
 
-	it( 'offers the reload on the latest card only', async () => {
+	it( 'keeps the reload on an earlier card until the fields are refreshed', async () => {
 		setUp();
 
 		type( '#blogname' );
 		await saveChange();
-
 		await saveChange( 'site-changes-2' );
 
-		expect( getPendingReload( 'site-changes-1' ) ).toBeNull();
+		expect( getPendingReload( 'site-changes-1' )?.fields ).toBe( 'stale' );
 		expect( getPendingReload( 'site-changes-2' )?.fields ).toBe( 'stale' );
+
+		freshScreen = renderScreen( 'My site', 'New tagline' );
+		await saveChange( 'site-changes-3' );
+
+		expect( getPendingReload( 'site-changes-1' ) ).toBeNull();
+		expect( getPendingReload( 'site-changes-3' )?.fields ).toBe( 'refreshed' );
 	} );
 
 	it( 'leaves the reload to the user when they are already typing their next message', async () => {

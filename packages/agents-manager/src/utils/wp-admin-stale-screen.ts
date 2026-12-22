@@ -55,13 +55,17 @@ function setPendingReloads( next: PendingReload[] ): void {
 }
 
 /**
- * Add the latest change's. Only its card offers the reload, but an earlier conflict stays on its own
- * card while saving the screen would still replace that change.
+ * Add the latest change's. An earlier card keeps its own while it still holds: a conflict until
+ * saving the screen would no longer replace that change, and a reload until the fields are refreshed.
  */
 function addPendingReload( next: PendingReload, hasConflict: boolean ): void {
-	const conflicts = pendingReloads.filter( ( { fields } ) => fields === 'conflict' );
+	const earlier = pendingReloads.filter(
+		( { surfaceId, fields } ) =>
+			surfaceId !== next.surfaceId &&
+			( fields === 'conflict' ? hasConflict : fields === 'stale' && next.fields === 'stale' )
+	);
 
-	setPendingReloads( [ ...( hasConflict ? conflicts : [] ), next ] );
+	setPendingReloads( [ ...earlier, next ] );
 }
 
 /**
