@@ -38,10 +38,7 @@ const purchase = ( blogId, overrides = {} ) => ( {
 	...overrides,
 } );
 
-const sitePurchases = ( blogId ) =>
-	nock( API )
-		.get( '/rest/v1.2/upgrades' )
-		.query( { site: String( blogId ) } );
+const sitePurchases = ( blogId ) => nock( API ).get( `/rest/v1.2/sites/${ blogId }/purchases` );
 
 const render = ( site, product = 'wpcom_search', siteUrl = 'https://site.example' ) =>
 	renderWithProvider(
@@ -198,7 +195,9 @@ describe( 'ExistingSearchNotice with site purchases', () => {
 	} );
 
 	test( 'does not request purchases for self-hosted sites or before an address is entered', async () => {
-		const scope = nock( API ).get( '/rest/v1.2/upgrades' ).query( true ).reply( 200, [] );
+		const scope = nock( API )
+			.get( /^\/rest\/v1\.2\/sites\/\d+\/purchases$/ )
+			.reply( 200, [] );
 		render( { ...simpleSite( 19 ), jetpack: true, jetpack_connection: true } );
 		render( { ...simpleSite( 21 ), jetpack_connection: true } );
 		render( { ...simpleSite( 22 ), jetpack_connection: undefined } );

@@ -26,7 +26,7 @@ export function normalizePurchase( rawPurchase: RawPurchase ): Purchase {
 
 export async function fetchUserPurchases(): Promise< Purchase[] > {
 	const data = await wpcom.req.get( {
-		path: '/upgrades',
+		path: '/me/purchases',
 		apiVersion: '1.2',
 	} );
 	return data.map( normalizePurchase );
@@ -34,15 +34,18 @@ export async function fetchUserPurchases(): Promise< Purchase[] > {
 
 export async function fetchUserTransferredPurchases(): Promise< Purchase[] > {
 	const data = await wpcom.req.get( {
-		path: '/upgrades?type=transferred',
+		path: '/me/purchases/transferred',
 		apiVersion: '1.2',
 	} );
-	return data.map( normalizePurchase );
+	// The endpoint also returns inactive purchases.
+	return data
+		.map( normalizePurchase )
+		.filter( ( purchase: Purchase ) => purchase.subscription_status === 'active' );
 }
 
 export async function fetchSitePurchases( siteId: number | string ): Promise< Purchase[] > {
 	const data = await wpcom.req.get( {
-		path: `/upgrades?site=${ siteId }`,
+		path: `/sites/${ siteId }/purchases`,
 		apiVersion: '1.2',
 	} );
 	return data.map( normalizePurchase );
@@ -51,7 +54,7 @@ export async function fetchSitePurchases( siteId: number | string ): Promise< Pu
 export async function fetchPurchase( purchaseId: number ): Promise< Purchase > {
 	const data = await wpcom.req.get( {
 		path: `/upgrades/${ purchaseId }`,
-		apiVersion: '1.2',
+		apiVersion: '1.1',
 	} );
 	return normalizePurchase( data );
 }

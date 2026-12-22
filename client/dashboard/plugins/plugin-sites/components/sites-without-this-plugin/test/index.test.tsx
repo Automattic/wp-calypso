@@ -28,7 +28,7 @@ describe( '<SitesWithoutThisPlugin>', () => {
 	test( 'sorts sites by plan', async () => {
 		const user = userEvent.setup();
 		nock( 'https://public-api.wordpress.com' )
-			.get( '/rest/v1.2/upgrades' )
+			.get( '/rest/v1.2/me/purchases' )
 			.query( true )
 			.reply( 200, [] );
 		render(

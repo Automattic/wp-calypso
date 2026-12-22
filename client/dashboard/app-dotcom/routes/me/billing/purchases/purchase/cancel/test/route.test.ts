@@ -88,8 +88,7 @@ describe( '/me/billing/purchases/$purchaseId/cancel', () => {
 			.reply( 403, unauthorized );
 		nock( 'https://public-api.wordpress.com' )
 			.persist()
-			.get( '/rest/v1.2/upgrades' )
-			.query( ( query ) => 'site' in query )
+			.get( `/rest/v1.2/sites/${ testPurchase.blog_id }/purchases` )
 			.reply( 403, unauthorized );
 
 		renderRoute( `/me/billing/purchases/${ testPurchase.ID }/cancel` );

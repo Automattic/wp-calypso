@@ -33,8 +33,7 @@ function titanPurchase( overrides: Partial< Purchase > = {} ) {
 
 function mockSitePurchases( ...purchases: object[] ) {
 	nock( 'https://public-api.wordpress.com' )
-		.get( '/rest/v1.2/upgrades' )
-		.query( true )
+		.get( `/rest/v1.2/sites/${ SITE_ID }/purchases` )
 		.reply( 200, purchases );
 }
 
