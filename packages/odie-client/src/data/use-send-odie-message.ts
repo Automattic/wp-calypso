@@ -289,23 +289,19 @@ export const useSendOdieMessage = ( signal: AbortSignal ) => {
 				...( checkoutSupportVariation && { checkoutSupportVariation } ),
 			};
 
+			const files = message.context?.file_parts;
 			const token =
-				isAgentAvailable && ! isLoggedOutSession && currentUser?.ID
-					? await getAgentToken( currentUser.ID )
-					: null;
+				isAgentAvailable && currentUser?.ID ? await getAgentToken( currentUser.ID ) : null;
 
 			// Only fall back to `/odie/chat` before anything is sent: after that, the agent may have
 			// stored the message and acted on it, so sending it again could repeat both.
-			// A logged-out chat stays anonymous, even when a logged-in user continues it.
-			if (
-				( token || ( isAgentAvailable && isLoggedOutSession ) ) &&
-				( await canLoadAgentClient() )
-			) {
+			if ( token && ( await canLoadAgentClient() ) ) {
 				const streamingMessageId = generateUUID();
 				return sendAgentMessage( {
 					token,
 					botSlug,
 					text: String( message.content ),
+					files,
 					odieId: odieId ? Number( odieId ) : null,
 					sessionId: chat.sessionId,
 					version,
@@ -314,6 +310,11 @@ export const useSendOdieMessage = ( signal: AbortSignal ) => {
 					onText: ( text ) =>
 						setChat( ( prevChat ) => withStreamingMessage( prevChat, text, streamingMessageId ) ),
 				} );
+			}
+
+			// `/odie/chat` would drop the files and answer without them.
+			if ( files?.length ) {
+				throw new Error( 'Files can only be sent through the agent endpoint.' );
 			}
 
 			if ( canAccessWpcomApis() ) {

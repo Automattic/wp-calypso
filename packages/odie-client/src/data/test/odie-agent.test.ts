@@ -1,7 +1,13 @@
 import apiFetch from '@wordpress/api-fetch';
 import { type Mock, vi } from 'vitest';
 import wpcomRequest from 'wpcom-proxy-request';
-import { canUseAgent, clearAgentTokens, getAgentToken, sendAgentMessage } from '../odie-agent';
+import {
+	canUseAgent,
+	clearAgentTokens,
+	getAgentToken,
+	sendAgentMessage,
+	uploadAgentFiles,
+} from '../odie-agent';
 import { fetchOdieChat } from '../use-odie-chat';
 
 let mockCanAccessWpcomApis = true;
@@ -136,10 +142,11 @@ describe( 'sendAgentMessage', () => {
 		expect( onText ).not.toHaveBeenCalled();
 	} );
 
-	it( 'sends the session, version and context', async () => {
+	it( 'sends the session, version, context and files', async () => {
 		const fetchMock = mockStream( completed );
+		const file = { name: 'a.txt', mimeType: 'text/plain', uri: 'chat-attachment:1/a.txt' };
 
-		await send( { sessionId: 'session-1', odieId: 5, version: '7.1.50' } );
+		await send( { sessionId: 'session-1', odieId: 5, version: '7.1.50', files: [ file ] } );
 
 		const [ url, request ] = fetchMock.mock.calls[ 0 ];
 		const body = JSON.parse( request.body );
@@ -151,6 +158,7 @@ describe( 'sendAgentMessage', () => {
 		expect( body.params.sessionId ).toBe( 'session-1' );
 		expect( body.params.message.parts ).toEqual( [
 			expect.objectContaining( { type: 'text', text: 'Hi' } ),
+			{ type: 'file', file },
 			expect.objectContaining( {
 				type: 'data',
 				data: {
@@ -180,17 +188,6 @@ describe( 'sendAgentMessage', () => {
 			chat_id: 7,
 			session_id: 'session-1',
 		} );
-	} );
-
-	it( 'sends nothing that identifies the user in a logged-out chat', async () => {
-		const fetchMock = mockStream( completed );
-
-		expect( await send( { token: null } ) ).toMatchObject( { chat_id: null } );
-
-		const request = fetchMock.mock.calls[ 0 ][ 1 ];
-		expect( request.headers ).not.toHaveProperty( 'Authorization' );
-		expect( request.credentials ).toBe( 'omit' );
-		expect( fetchOdieChat ).not.toHaveBeenCalled();
 	} );
 
 	it( 'does not look the chat ID up through the Help Center proxy', async () => {
@@ -280,6 +277,7 @@ describe( 'canUseAgent', () => {
 		[ 'a new chat', {}, true ],
 		[ 'a known session', { odieId: '5', chat: { odieId: 5, sessionId: 's' } }, true ],
 		[ 'the flag being off', { isEnabled: false }, false ],
+		[ 'a logged-out chat', { isLoggedOutSession: true }, false ],
 		[ 'an external chat', { hasExternalChat: true }, false ],
 		[ 'a legacy bot', { botSlug: 'wpcom-support-chat' }, false ],
 		[ 'an unknown session', { odieId: '5', chat: { odieId: 5 } }, false ],
@@ -295,5 +293,41 @@ describe( 'canUseAgent', () => {
 		mockCanAccessWpcomApis = false;
 
 		expect( canUseAgent( { ...newChat, isLoggedOutSession } ) ).toBe( expected );
+	} );
+} );
+
+describe( 'uploadAgentFiles', () => {
+	const file = new File( [ 'log' ], 'my status.txt', { type: 'text/plain' } );
+
+	beforeEach( () => {
+		( wpcomRequest as unknown as Mock ).mockResolvedValue( {
+			token: 'upload-token',
+			collection_id: 'chat-attachment:1',
+		} );
+	} );
+
+	it( 'refers to a file by the name the server gave it', async () => {
+		const fetchMock = vi
+			.fn()
+			.mockResolvedValue( new Response( JSON.stringify( { filename: 'my-status.txt' } ) ) );
+		vi.stubGlobal( 'fetch', fetchMock );
+
+		expect( await uploadAgentFiles( [ file ] ) ).toEqual( [
+			{
+				name: 'my status.txt',
+				mimeType: 'text/plain',
+				uri: 'chat-attachment:1/my-status.txt',
+			},
+		] );
+		expect( fetchMock.mock.calls[ 0 ][ 1 ] ).toMatchObject( {
+			headers: { Authorization: 'Bearer upload-token' },
+			credentials: 'omit',
+		} );
+	} );
+
+	it( 'rejects when the server turns a file down', async () => {
+		vi.stubGlobal( 'fetch', vi.fn().mockResolvedValue( new Response( '', { status: 413 } ) ) );
+
+		await expect( uploadAgentFiles( [ file ] ) ).rejects.toThrow( '413' );
 	} );
 } );

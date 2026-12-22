@@ -1,8 +1,8 @@
 import apiFetch from '@wordpress/api-fetch';
 import wpcomRequest, { canAccessWpcomApis } from 'wpcom-proxy-request';
 import { fetchOdieChat } from './use-odie-chat';
-import type { Chat, Context, ReturnedChat } from '../types';
-import type { Message as AgentMessage, TaskUpdate } from '@automattic/agenttic-client';
+import type { AgentFile, Chat, Context, ReturnedChat } from '../types';
+import type { FilePart, Message as AgentMessage, TaskUpdate } from '@automattic/agenttic-client';
 
 const API_URL = 'https://public-api.wordpress.com/wpcom/v2';
 // Each update renders the whole chat, so show the text at most this often.
@@ -63,8 +63,7 @@ export const clearAgentTokens = () => tokens.clear();
 
 /**
  * Whether a chat can go through the agent endpoint. The others stay on `/odie/chat`:
- * - logged-out chats on sites without direct access to the WordPress.com API, which go through the
- *   Help Center proxy;
+ * - logged-out chats, which have no user to get a token for;
  * - chats linked to an external chat, which the agent endpoint has no equivalent for;
  * - existing chats without a known session, which the agent endpoint would replace with a new chat.
  */
@@ -84,7 +83,7 @@ export const canUseAgent = ( {
 	hasExternalChat: boolean;
 } ) =>
 	isEnabled &&
-	( canAccessWpcomApis() || ! isLoggedOutSession ) &&
+	! isLoggedOutSession &&
 	! hasExternalChat &&
 	botSlug.includes( '-workflow-' ) &&
 	( ! odieId || ( String( chat.odieId ) === String( odieId ) && !! chat.sessionId ) );
@@ -96,10 +95,10 @@ const getMessageContext = ( message: AgentMessage | undefined ): Context =>
 	);
 
 type SendAgentMessageParams = {
-	/** Null for a logged-out chat, which must not be tied to a user. */
-	token: string | null;
+	token: string;
 	botSlug: string;
 	text: string;
+	files?: AgentFile[];
 	odieId?: number | null;
 	sessionId?: string | null;
 	version?: string | null;
@@ -117,6 +116,7 @@ export const sendAgentMessage = async ( {
 	token,
 	botSlug,
 	text,
+	files = [],
 	odieId,
 	sessionId,
 	version,
@@ -128,8 +128,7 @@ export const sendAgentMessage = async ( {
 	const client = createClient( {
 		agentId: botSlug,
 		agentUrl: `${ API_URL }/ai/agent`,
-		...( token && { authProvider: async () => ( { Authorization: `Bearer ${ token }` } ) } ),
-		credentials: 'omit',
+		authProvider: async () => ( { Authorization: `Bearer ${ token }` } ),
 		contextProvider: {
 			getClientContext: () => ( {
 				...context,
@@ -142,6 +141,7 @@ export const sendAgentMessage = async ( {
 	} );
 
 	const message = createTextMessage( text );
+	message.parts.push( ...files.map( ( file ): FilePart => ( { type: 'file', file } ) ) );
 
 	let reply: TaskUpdate | undefined;
 	let replySessionId = sessionId;
@@ -187,12 +187,12 @@ export const sendAgentMessage = async ( {
 	}
 
 	// Support interactions are keyed by the chat ID. Servers that don't return it yet need a lookup,
-	// which takes a user and direct access to the WordPress.com API, because the Help Center proxy
-	// only takes chat IDs. The reply already arrived, so show it even when the lookup fails. The next
-	// message tries again.
+	// which takes direct access to the WordPress.com API, because the Help Center proxy only takes
+	// chat IDs. The reply already arrived, so show it even when the lookup fails. The next message
+	// tries again.
 	const chatId =
 		replyChatId ??
-		( token && replySessionId && canAccessWpcomApis()
+		( replySessionId && canAccessWpcomApis()
 			? await fetchOdieChat( { botSlug, chatId: replySessionId, version } ).then(
 					( chat ) => chat.odieId ?? null,
 					() => null
@@ -214,4 +214,37 @@ export const sendAgentMessage = async ( {
 			},
 		],
 	};
+};
+
+/**
+ * Upload files for one message. They share one upload token.
+ */
+export const uploadAgentFiles = async ( files: File[] ): Promise< AgentFile[] > => {
+	const { token, collection_id: collectionId } = await wpcomRequest< {
+		token: string;
+		collection_id: string;
+	} >( {
+		method: 'POST',
+		path: '/ai/chat-attachments/upload-token',
+		apiNamespace: 'wpcom/v2',
+		body: {},
+	} );
+
+	return Promise.all(
+		files.map( async ( file ) => {
+			const body = new FormData();
+			body.append( 'file', file );
+			const response = await fetch( `${ API_URL }/ai/asset/upload`, {
+				method: 'POST',
+				headers: { Authorization: `Bearer ${ token }` },
+				credentials: 'omit',
+				body,
+			} );
+			if ( ! response.ok ) {
+				throw new Error( `File upload failed: ${ response.status }` );
+			}
+			const { filename } = ( await response.json() ) as { filename: string };
+			return { name: file.name, mimeType: file.type, uri: `${ collectionId }/${ filename }` };
+		} )
+	);
 };
