@@ -58,12 +58,8 @@ function PurchasesListAfterNavigation() {
 }
 
 function mockRequests( purchases: Partial< Purchase >[] = [], purchasesDelay = 0 ) {
-	nock( API )
-		.get( '/rest/v1.2/upgrades' )
-		.query( ( query ) => ! query.type )
-		.delay( purchasesDelay )
-		.reply( 200, purchases );
-	nock( API ).get( '/rest/v1.2/upgrades' ).query( { type: 'transferred' } ).reply( 200, [] );
+	nock( API ).get( '/rest/v1.2/me/purchases' ).delay( purchasesDelay ).reply( 200, purchases );
+	nock( API ).get( '/rest/v1.2/me/purchases/transferred' ).reply( 200, [] );
 	nock( API ).get( '/rest/v1.2/me/sites' ).query( true ).reply( 200, { sites: [] } );
 	nock( API ).get( '/rest/v1.2/all-domains' ).query( true ).reply( 200, { domains: [] } );
 	nock( API ).get( '/rest/v1.2/me/payment-methods' ).query( true ).reply( 200, [] );

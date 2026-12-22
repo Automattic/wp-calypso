@@ -16,8 +16,7 @@ const props = {
 
 const mockSitePurchases = ( purchases ) =>
 	nock( 'https://public-api.wordpress.com' )
-		.get( '/rest/v1.2/upgrades' )
-		.query( true )
+		.get( `/rest/v1.2/sites/${ siteId }/purchases` )
 		.reply( 200, purchases );
 
 describe( 'HasSitePurchasesSwitch', () => {

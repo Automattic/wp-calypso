@@ -40,7 +40,7 @@ function mockUserSettings( lastAdminActivityTimestamp: number | string ) {
 
 function mockPurchases( purchases: object[] = [] ) {
 	return nock( 'https://public-api.wordpress.com' )
-		.get( '/rest/v1.2/upgrades' )
+		.get( '/rest/v1.2/me/purchases' )
 		.query( true )
 		.reply( 200, purchases );
 }
@@ -227,7 +227,7 @@ describe( 'useResurrectedFreeUserEligibility', () => {
 			.query( true )
 			.reply( 500 );
 		nock( 'https://public-api.wordpress.com' )
-			.get( '/rest/v1.2/upgrades' )
+			.get( '/rest/v1.2/me/purchases' )
 			.query( true )
 			.reply( 500 );
 

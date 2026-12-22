@@ -48,7 +48,7 @@ function mockEndpoints( pendingSites: unknown[] = [] ) {
 		.query( true )
 		.reply( 200, { sites: mockSites, total: mockSites.length, perPage: 50, totalPages: 1 } );
 
-	nock( BASE ).persist().get( '/rest/v1.2/upgrades' ).query( true ).reply( 200, [] );
+	nock( BASE ).persist().get( '/rest/v1.2/me/purchases' ).query( true ).reply( 200, [] );
 
 	for ( const { blog_id, url, blogname } of mockSites ) {
 		nock( BASE )

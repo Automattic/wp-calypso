@@ -22,8 +22,7 @@ const site = {
 
 function mockPurchases( purchases: object[] = [] ) {
 	nock( 'https://public-api.wordpress.com' )
-		.get( '/rest/v1.2/upgrades' )
-		.query( { site: site.ID } )
+		.get( `/rest/v1.2/sites/${ site.ID }/purchases` )
 		.reply( 200, purchases );
 }
 

@@ -63,8 +63,7 @@ const purchase = {
 function mockSiteRequests( sitePurchases: object[] = [] ) {
 	nock( 'https://public-api.wordpress.com' )
 		.persist()
-		.get( '/rest/v1.2/upgrades' )
-		.query( { site: purchase.blog_id } )
+		.get( `/rest/v1.2/sites/${ purchase.blog_id }/purchases` )
 		.reply( 200, sitePurchases )
 		.get( `/rest/v1.1/sites/${ purchase.blog_id }/features` )
 		.query( true )

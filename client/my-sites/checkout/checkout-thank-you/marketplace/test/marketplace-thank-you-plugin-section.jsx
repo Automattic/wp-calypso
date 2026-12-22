@@ -43,8 +43,7 @@ const initialState = {
 
 function mockSitePurchases( purchases ) {
 	nock( 'https://public-api.wordpress.com' )
-		.get( '/rest/v1.2/upgrades' )
-		.query( { site: 1 } )
+		.get( '/rest/v1.2/sites/1/purchases' )
 		.reply( 200, purchases );
 }
 

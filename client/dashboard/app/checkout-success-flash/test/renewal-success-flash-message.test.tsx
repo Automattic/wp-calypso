@@ -19,7 +19,7 @@ const IGNORE_SPEAK_REGION = { ignore: '.a11y-speak-region, script, style' };
 
 function mockPurchaseRequest( purchase: Purchase ) {
 	return nock( 'https://public-api.wordpress.com' )
-		.get( `/rest/v1.2/upgrades/${ PURCHASE_ID }` )
+		.get( `/rest/v1.1/upgrades/${ PURCHASE_ID }` )
 		.query( true )
 		.reply( 200, purchase );
 }
@@ -107,7 +107,7 @@ describe( '<RenewalSuccessFlashMessage>', () => {
 	test( 'falls back to the generic purchase message when the purchase cannot be loaded', async () => {
 		window.history.replaceState( {}, '', `${ PURCHASE_PATH }?${ RENEWAL_FLASH_QUERY }` );
 		nock( 'https://public-api.wordpress.com' )
-			.get( `/rest/v1.2/upgrades/${ PURCHASE_ID }` )
+			.get( `/rest/v1.1/upgrades/${ PURCHASE_ID }` )
 			.query( true )
 			.reply( 403, { error: 'authorization_required' } );
 
