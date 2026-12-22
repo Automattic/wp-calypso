@@ -123,7 +123,7 @@ Defined in `utils/agent-activity-events.ts`.
 
 `agents-manager-site-changed` lets a wp-admin screen catch up with changes the agent saved from the backend, which never pass through the browser. wpcom lists them in a card under the turn's reply (`components/saved-changes`), and `utils/site-changes-broadcast.ts` announces it. On screens outside the editors, `utils/wp-admin-screen-sync.ts` then acts once the turn has ended:
 
-- **Nothing to lose**: it reloads the screen, and the card says so until the new one shows. If the screen is gone, as after deleting the item it edits, it stays open and the card says so.
+- **Nothing to lose**: it reloads the screen, and the card says so until the new one shows. If the screen is gone, as after deleting the item it edits, it stays open and the card says so. A user already on the way to another page isn't held back.
 - **Unsaved edits**: it refreshes the fields the user hasn't edited in place (`utils/wp-admin-screen-fields.ts`), so that saving doesn't send old values back over the agent's change. Where the user edited the same field, their edit stays, and the card lets them switch to the agent's change and back.
 - **Anything else**, such as a message the user is still writing or a lost connection: the card offers the reload, unless its links show that the changes belong to other pages.
 

@@ -104,9 +104,14 @@ export async function fetchCurrentScreen(): Promise< FetchedScreen > {
 			signal: AbortSignal.timeout?.( FETCH_TIMEOUT_MS ),
 		} );
 
+		// The login form, once the session has expired: a reload would take the chat away too.
+		if ( response.redirected && ! new URL( response.url ).pathname.includes( '/wp-admin/' ) ) {
+			return { status: 'unknown' };
+		}
+
 		if ( response.ok ) {
-			// A redirect gives another screen, such as the login form or a list's new last page. An
-			// item's edit form keeps more than its fields hold, such as a visual editor's text.
+			// A redirect gives another screen, such as a list's new last page. An item's edit form keeps
+			// more than its fields hold, such as a visual editor's text.
 			const canRefresh = ! response.redirected && ! action;
 
 			return { status: 'available', html: canRefresh ? await response.text() : undefined };

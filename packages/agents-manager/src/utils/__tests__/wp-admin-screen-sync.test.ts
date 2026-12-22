@@ -18,6 +18,7 @@ vi.mock( '@wordpress/data', () => ( {
 } ) );
 
 const SETTLED_MS = 1500;
+const LEAVING_TIMEOUT_MS = 10_000;
 
 function send( eventName: string, surfaceId = 'site-changes-1' ): void {
 	window.dispatchEvent( new CustomEvent( eventName, { detail: { surfaceId } } ) );
@@ -629,6 +630,78 @@ describe( 'installWpAdminScreenSync', () => {
 		await saveChange();
 
 		expect( reload ).not.toHaveBeenCalled();
+	} );
+
+	it( 'does not reload over a message in a chat the user minimized', async () => {
+		const reload = setUp();
+
+		edit( '#chat-input', 'And' );
+		document.body.dispatchEvent( new Event( 'pointerdown', { bubbles: true } ) );
+		document.querySelector( '[data-slot="chat-input"]' )!.remove();
+		await saveChange();
+
+		expect( reload ).not.toHaveBeenCalled();
+	} );
+
+	it( 'reloads once the user closed the chat, which drops the message', async () => {
+		const reload = setUp();
+
+		edit( '#chat-input', 'And' );
+		document.querySelector( '.agenttic' )!.remove();
+		await saveChange();
+
+		expect( reload ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'does not reload while the user is leaving for another page, unless they stay', async () => {
+		const reload = setUp();
+		send( SITE_CHANGED_EVENT );
+
+		window.dispatchEvent( new Event( 'beforeunload' ) );
+		await vi.advanceTimersByTimeAsync( SETTLED_MS );
+		expect( reload ).not.toHaveBeenCalled();
+		expect( getScreenState( 'site-changes-1' ) ).toBeNull();
+
+		await vi.advanceTimersByTimeAsync( LEAVING_TIMEOUT_MS );
+		expect( reload ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'does not reload over a page the user was leaving when the change came', async () => {
+		const reload = setUp();
+
+		window.dispatchEvent( new Event( 'beforeunload' ) );
+		await saveChange();
+
+		expect( reload ).not.toHaveBeenCalled();
+	} );
+
+	it( 'offers the reload when the user chose to stay on the screen', async () => {
+		const reload = setUp();
+		reload.mockImplementation( () => window.dispatchEvent( new Event( 'beforeunload' ) ) );
+		await saveChange();
+		expect( getScreenState( 'site-changes-1' )?.status ).toBe( 'reloading' );
+
+		await vi.advanceTimersByTimeAsync( LEAVING_TIMEOUT_MS );
+
+		expect( getScreenState( 'site-changes-1' )?.status ).toBe( 'stale' );
+		expect( reload ).toHaveBeenCalledTimes( 1 );
+
+		// A later turn that saves nothing doesn't ask again.
+		send( AGENT_TURN_STARTED_EVENT );
+		send( AGENT_TURN_ENDED_EVENT );
+		await vi.advanceTimersByTimeAsync( SETTLED_MS );
+		expect( reload ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'still refreshes the fields right away when the user edits after staying', async () => {
+		setUp();
+		freshScreen = renderScreen( 'New title', 'Old tagline' );
+		window.dispatchEvent( new Event( 'beforeunload' ) );
+
+		edit( '#tagline', 'My own tagline' );
+		await saveChange();
+
+		expect( field( '#blogname' ).value ).toBe( 'New title' );
 	} );
 
 	it( 'does not reload over an image waiting to be sent', async () => {

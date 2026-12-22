@@ -437,7 +437,12 @@ describe( 'fetchCurrentScreen', () => {
 		[
 			'available',
 			'that redirects, such as a list whose last page is gone',
-			{ status: 200, redirected: true },
+			{ status: 200, redirected: true, url: 'https://example.com/wp-admin/edit.php?paged=1' },
+		],
+		[
+			'unknown',
+			'that redirects to the login form',
+			{ status: 200, redirected: true, url: 'https://example.com/wp-login.php?reauth=1' },
 		],
 	] )( 'finds %s a screen %s', async ( status, _case, response ) => {
 		fetch.mockResolvedValue( { ok: response.status === 200, ...response } );

@@ -31,6 +31,11 @@ import {
 // turn that continues on its own to start again first.
 const RELOAD_DELAY_MS = 1500;
 
+// How long a screen that is being left may stay. After that, the user stayed, or only downloaded a file.
+const LEAVING_TIMEOUT_MS = 10_000;
+
+const CHAT_SELECTOR = '.agenttic';
+
 // An image waiting in Agenttic's chat input to be sent.
 const ATTACHED_IMAGE_SELECTOR = '[data-slot="image-uploader"] img';
 
@@ -168,6 +173,10 @@ export function installWpAdminScreenSync(
 	let untouchedValues: string | undefined;
 	let isRefreshing = false;
 	let isInstalled = true;
+	let isReloading = false;
+	let hasDeclinedReload = false;
+	let leavingUntil = 0;
+	let hasDraft = false;
 	let hideReloading: ( () => void ) | undefined;
 	let timer: ReturnType< typeof setTimeout > | undefined;
 	const outsideInputs = new Set< HTMLInputElement | HTMLTextAreaElement >();
@@ -179,15 +188,28 @@ export function installWpAdminScreenSync(
 		window.tinymce?.editors?.some( ( editor ) => editor.isDirty() ) ||
 		select( 'core' )?.__experimentalGetDirtyEntityRecords().length > 0;
 
-	// A message still to be sent, which a clicked suggestion also fills in without an event, or an
-	// entry in a dialog.
-	const hasOutsideInput = () =>
-		!! document.querySelector< HTMLTextAreaElement >( CHAT_INPUT_SELECTOR )?.value ||
-		Array.from( outsideInputs ).some(
-			( { isConnected, value, defaultValue } ) =>
-				isConnected && ( value !== '' || defaultValue !== '' )
-		) ||
-		document.querySelector( ATTACHED_IMAGE_SELECTOR ) !== null;
+	// A message still to be sent, which a clicked suggestion also fills in without an event. Minimizing
+	// the chat takes its input off the page but keeps the message, so what was there last counts.
+	const updateDraft = () => {
+		const chatInput = document.querySelector< HTMLTextAreaElement >( CHAT_INPUT_SELECTOR );
+
+		if ( chatInput || ! document.querySelector( CHAT_SELECTOR ) ) {
+			hasDraft = !! chatInput?.value || document.querySelector( ATTACHED_IMAGE_SELECTOR ) !== null;
+		}
+	};
+
+	// A message, or an entry in a dialog.
+	const hasOutsideInput = () => {
+		updateDraft();
+
+		return (
+			hasDraft ||
+			Array.from( outsideInputs ).some(
+				( { isConnected, value, defaultValue } ) =>
+					isConnected && ( value !== '' || defaultValue !== '' )
+			)
+		);
+	};
 
 	const isUploadingMedia = () => !! window.wp?.Uploader?.queue?.length;
 
@@ -198,7 +220,11 @@ export function installWpAdminScreenSync(
 	};
 
 	const mayLoseInput = () =>
-		hasUnsavedEdits || hasSilentEdits() || hasOutsideInput() || isUploadingMedia();
+		hasUnsavedEdits ||
+		hasDeclinedReload ||
+		hasSilentEdits() ||
+		hasOutsideInput() ||
+		isUploadingMedia();
 
 	/** Puts back what the card said before `showReloading()`. */
 	const stopShowingReloading = () => {
@@ -229,6 +255,7 @@ export function installWpAdminScreenSync(
 	const updateReloading = () => {
 		if (
 			staleSurfaceId &&
+			Date.now() >= leavingUntil &&
 			! isEditorPage() &&
 			isCurrentScreenRepeatable() &&
 			getScreenState( staleSurfaceId )?.status !== 'gone' &&
@@ -269,6 +296,13 @@ export function installWpAdminScreenSync(
 				has_unsaved_edits: false,
 			} );
 			showReloading( surfaceId );
+			isReloading = true;
+			// Still here: the screen asked before leaving, and the user stayed. Asking again is up to them.
+			timer = setTimeout( () => {
+				hasDeclinedReload = true;
+				stopShowingReloading();
+				addScreenState( { surfaceId, hasUnsavedEdits, status: 'stale', reload }, true );
+			}, LEAVING_TIMEOUT_MS );
 			reload();
 			return;
 		}
@@ -305,13 +339,31 @@ export function installWpAdminScreenSync(
 	};
 
 	const schedule = () => {
+		// Unsaved edits rule out a reload, and their screen's fields can't wait: the user may save them.
+		const leavingDelay = hasUnsavedEdits ? 0 : leavingUntil - Date.now();
+
 		clearTimeout( timer );
-		timer = setTimeout( settle, RELOAD_DELAY_MS );
+		timer = setTimeout( settle, Math.max( RELOAD_DELAY_MS, leavingDelay ) );
 		updateReloading();
+	};
+
+	// A reload would cancel the user's way to another page, such as one the card links to.
+	const onBeforeUnload = () => {
+		if ( isReloading ) {
+			isReloading = false;
+			return;
+		}
+
+		leavingUntil = Date.now() + LEAVING_TIMEOUT_MS;
+
+		if ( staleSurfaceId ) {
+			schedule();
+		}
 	};
 
 	const onSiteChanged = ( event: Event ) => {
 		staleSurfaceId = ( event as CustomEvent< SiteChangedDetail > ).detail.surfaceId;
+		hasDeclinedReload = false;
 		schedule();
 	};
 
@@ -332,6 +384,8 @@ export function installWpAdminScreenSync(
 	// Read before the user's first action, not on load, as the screen's own scripts still fill its
 	// fields then.
 	const onInteraction = ( { target }: Event ) => {
+		updateDraft();
+
 		if ( target instanceof Element && target.closest( SCREEN_SELECTOR ) ) {
 			untouchedValues ??= readScreenValues();
 		}
@@ -378,6 +432,7 @@ export function installWpAdminScreenSync(
 	window.addEventListener( SITE_CHANGED_EVENT, onSiteChanged );
 	window.addEventListener( AGENT_TURN_STARTED_EVENT, onTurnStarted );
 	window.addEventListener( AGENT_TURN_ENDED_EVENT, onTurnEnded );
+	window.addEventListener( 'beforeunload', onBeforeUnload );
 	INTERACTION_EVENTS.forEach( ( name ) => document.addEventListener( name, onInteraction, true ) );
 	document.addEventListener( 'input', onInput, true );
 	document.addEventListener( 'change', onInput, true );
@@ -388,6 +443,7 @@ export function installWpAdminScreenSync(
 		window.removeEventListener( SITE_CHANGED_EVENT, onSiteChanged );
 		window.removeEventListener( AGENT_TURN_STARTED_EVENT, onTurnStarted );
 		window.removeEventListener( AGENT_TURN_ENDED_EVENT, onTurnEnded );
+		window.removeEventListener( 'beforeunload', onBeforeUnload );
 		INTERACTION_EVENTS.forEach( ( name ) =>
 			document.removeEventListener( name, onInteraction, true )
 		);

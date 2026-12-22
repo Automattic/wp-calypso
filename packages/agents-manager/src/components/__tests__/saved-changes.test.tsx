@@ -45,7 +45,7 @@ async function changeSiteAfterTypingIn(
 	await act( async () => {
 		typeIn();
 		send();
-		await vi.runAllTimersAsync();
+		await vi.advanceTimersByTimeAsync( 1500 );
 	} );
 
 	return reload;

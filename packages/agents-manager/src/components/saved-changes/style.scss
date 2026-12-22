@@ -78,7 +78,7 @@
 	font-size: 13px;
 }
 
-// Takes the check's place, on the same disc.
+// Takes the check's place, on the same disc and about as large.
 .agents-manager-saved-changes__spinner {
 	display: flex;
 	align-items: center;
@@ -87,8 +87,8 @@
 	&::after {
 		content: '';
 		box-sizing: border-box;
-		width: 12px;
-		height: 12px;
+		width: 10px;
+		height: 10px;
 		border: 1.5px solid currentcolor;
 		border-inline-end-color: transparent;
 		border-radius: 50%;
