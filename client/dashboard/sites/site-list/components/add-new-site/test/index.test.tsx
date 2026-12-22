@@ -1,7 +1,6 @@
 /**
  * @vitest-environment jsdom
  */
-import { isAutomatticianQuery } from '@automattic/api-queries';
 import config from '@automattic/calypso-config';
 import '@testing-library/jest-dom';
 import { screen, within } from '@testing-library/react';
@@ -9,7 +8,7 @@ import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
 import AddNewSite from '..';
-import { queryClient, render } from '../../../../../test-utils';
+import { render, renderLoaded } from '../../../../../test-utils';
 
 vi.mock( '@automattic/calypso-config', async ( importActual ) => {
 	const { default: actual } = await importActual< typeof import( '@automattic/calypso-config' ) >();
@@ -22,15 +21,19 @@ vi.mock( '@automattic/calypso-config', async ( importActual ) => {
 // The test environment isn't production, so its events are test ones.
 const AUDIENCE_PROPS = { is_a11n: 'false', is_test: 'true' };
 
+// The current user's teams, as the mocked request returns them.
+let teams: { slug: string }[] = [];
+
 const INTRO =
 	'Connect your AI tool to WordPress.com and allow full access. Then build your site by chatting.';
 
 describe( '<AddNewSite>', () => {
 	beforeEach( () => {
 		vi.mocked( config.isEnabled ).mockReturnValue( false );
+		teams = [];
 		nock( 'https://public-api.wordpress.com' )
 			.get( '/rest/v1.2/read/teams' )
-			.reply( 200, { number: 0, teams: [] } );
+			.reply( 200, () => ( { number: teams.length, teams } ) );
 	} );
 
 	afterEach( () => {
@@ -90,13 +93,8 @@ describe( '<AddNewSite>', () => {
 
 	test( 'flags a click from an Automattician', async () => {
 		const user = userEvent.setup();
-		queryClient.setQueryData( isAutomatticianQuery().queryKey, {
-			number: 1,
-			teams: [ { slug: 'a8c', title: 'Automattic' } ],
-		} );
-		const { recordTracksEvent } = render( <AddNewSite context="sites-dashboard" />, {
-			queryClient,
-		} );
+		teams = [ { slug: 'a8c' } ];
+		const { recordTracksEvent } = await renderLoaded( <AddNewSite context="sites-dashboard" /> );
 
 		await user.click( screen.getByRole( 'link', { name: 'Migrate an existing WordPress site' } ) );
 

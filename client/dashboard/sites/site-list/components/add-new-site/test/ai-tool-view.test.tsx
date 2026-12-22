@@ -1,13 +1,12 @@
 /**
  * @vitest-environment jsdom
  */
-import { isAutomatticianQuery } from '@automattic/api-queries';
 import '@testing-library/jest-dom';
 import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
-import { queryClient, render } from '../../../../../test-utils';
+import { render, renderLoaded } from '../../../../../test-utils';
 import AiToolView from '../ai-tool-view';
 import type { McpConnections } from '@automattic/api-core';
 
@@ -38,14 +37,18 @@ async function returnToTab() {
 // The test environment isn't production, so its events are test ones.
 const AUDIENCE_PROPS = { is_a11n: 'false', is_test: 'true' };
 
+// The current user's teams, as the mocked request returns them.
+let teams: { slug: string }[] = [];
+
 const INTRO =
 	'Connect your AI tool to WordPress.com and allow full access. Then build your site by chatting.';
 
 describe( '<AiToolView>', () => {
 	beforeEach( () => {
+		teams = [];
 		nock( 'https://public-api.wordpress.com' )
 			.get( '/rest/v1.2/read/teams' )
-			.reply( 200, { number: 0, teams: [] } );
+			.reply( 200, () => ( { number: teams.length, teams } ) );
 	} );
 
 	afterEach( () => {
@@ -288,19 +291,19 @@ describe( '<AiToolView>', () => {
 		);
 	} );
 
-	test( 'flags a connection from an Automattician', async () => {
-		queryClient.setQueryData( isAutomatticianQuery().queryKey, {
-			number: 1,
-			teams: [ { slug: 'a8c', title: 'Automattic' } ],
-		} );
-		mockConnections( { connections: [ 'chatgpt' ], access_level: 'full' } );
-		const { recordTracksEvent } = render( <AiToolView onBack={ vi.fn() } />, { queryClient } );
+	test( 'flags a click from an Automattician', async () => {
+		const user = userEvent.setup();
+		teams = [ { slug: 'a8c' } ];
+		mockConnections();
+		const { recordTracksEvent } = await renderLoaded( <AiToolView onBack={ vi.fn() } /> );
 
-		await vi.waitFor( () =>
-			expect( recordTracksEvent ).toHaveBeenCalledWith(
-				'calypso_dashboard_sites_new_site_ai_tool_connected',
-				expect.objectContaining( { is_a11n: 'true', is_test: 'true' } )
-			)
+		await user.click(
+			screen.getByRole( 'link', { name: 'Connect (opens in a new tab)', description: 'Claude' } )
+		);
+
+		expect( recordTracksEvent ).toHaveBeenCalledWith(
+			'calypso_dashboard_sites_new_site_ai_tool_connect_click',
+			{ is_a11n: 'true', is_test: 'true', integration: 'claude', try_again: false }
 		);
 	} );
 
