@@ -3,7 +3,6 @@ import { Button, Dialog, FormLabel, Gridicon } from '@automattic/components';
 import { addQueryArgs } from '@wordpress/url';
 import clsx from 'clsx';
 import i18n, { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { createRef, Component, Fragment } from 'react';
 import ReactDOM from 'react-dom';
 import { connect } from 'react-redux';
@@ -26,10 +25,6 @@ import { setLocale } from 'calypso/state/ui/language/actions';
 import './style.scss';
 
 class TranslatorLauncher extends Component {
-	static propTypes = {
-		translate: PropTypes.func,
-	};
-
 	static translationScanner =
 		config.isEnabled( 'i18n/translation-scanner' ) && new TranslationScanner();
 

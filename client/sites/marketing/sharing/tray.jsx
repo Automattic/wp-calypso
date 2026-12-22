@@ -3,7 +3,6 @@
 import { localizeUrl } from '@automattic/i18n-utils';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import SortableList from 'calypso/components/forms/sortable-list';
 import ButtonsPreviewButton from './preview-button';
@@ -11,17 +10,6 @@ import ButtonsPreviewButtons from './preview-buttons';
 
 class SharingButtonsTray extends Component {
 	static displayName = 'SharingButtonsTray';
-
-	static propTypes = {
-		buttons: PropTypes.array,
-		style: PropTypes.oneOf( [ 'icon-text', 'icon', 'text', 'official' ] ),
-		visibility: PropTypes.oneOf( [ 'visible', 'hidden' ] ),
-		onButtonsChange: PropTypes.func,
-		onButtonChange: PropTypes.func,
-		onClose: PropTypes.func,
-		active: PropTypes.bool,
-		limited: PropTypes.bool,
-	};
 
 	static defaultProps = {
 		buttons: [],

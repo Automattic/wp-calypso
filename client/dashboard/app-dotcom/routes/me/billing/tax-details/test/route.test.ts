@@ -16,10 +16,12 @@ describe( '/me/billing/tax-details', () => {
 		mockUserSettings();
 		mockSupportedCountries();
 		nock( 'https://public-api.wordpress.com' )
+			.persist()
 			.get( '/geo/' )
 			.query( true )
 			.reply( 200, { country_short: 'US' } );
 		nock( 'https://public-api.wordpress.com' )
+			.persist()
 			.get( '/rest/v1.1/me/vat-info' )
 			.query( true )
 			.reply( 200, {} );

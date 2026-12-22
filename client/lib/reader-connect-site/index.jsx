@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { useFeedQuery } from 'calypso/reader/data/feed';
 import { useSite } from 'calypso/reader/data/site';
 
@@ -37,13 +36,6 @@ const connectSite = ( Component ) => {
 				feedError={ error }
 			/>
 		);
-	};
-
-	ConnectSiteFetcher.propTypes = {
-		feed: PropTypes.object,
-		feedId: PropTypes.oneOfType( [ PropTypes.number, PropTypes.string ] ),
-		site: PropTypes.object,
-		siteId: PropTypes.oneOfType( [ PropTypes.number, PropTypes.string ] ),
 	};
 
 	ConnectSiteFetcher.displayName = `connectSite(${

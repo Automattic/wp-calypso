@@ -55,7 +55,7 @@
 	"devDependencies": {
 		"@automattic/calypso-typescript-config": "workspace:^",
 		"@typescript/native": "npm:typescript@^7.1.2",
-		"jsdom": "^26.1.0",
+		"jsdom": "^31.3.0",
 		"nock": "^15.0.7",
 		"react": "^18.3.1",
 		"react-dom": "^18.3.1",

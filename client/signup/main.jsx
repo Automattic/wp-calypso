@@ -13,7 +13,6 @@ import * as oauthToken from '@automattic/oauth-token';
 import { isDomainForGravatarFlow } from '@automattic/onboarding';
 import debugModule from 'debug';
 import isEqual from 'fast-deep-equal/es6';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import DocumentHead from 'calypso/components/data/document-head';
@@ -103,25 +102,6 @@ function showProgressIndicator( flowName ) {
 }
 
 class Signup extends Component {
-	static propTypes = {
-		store: PropTypes.object.isRequired,
-		domainsWithPlansOnly: PropTypes.bool,
-		isLoggedIn: PropTypes.bool,
-		isEmailVerified: PropTypes.bool,
-		submitSignupStep: PropTypes.func.isRequired,
-		signupDependencies: PropTypes.object,
-		siteDomains: PropTypes.array,
-		sitePlanName: PropTypes.string,
-		sitePlanSlug: PropTypes.string,
-		isPaidPlan: PropTypes.bool,
-		flowName: PropTypes.string,
-		stepName: PropTypes.string,
-		pageTitle: PropTypes.string,
-		partnerConfig: PropTypes.object,
-		stepSectionName: PropTypes.string,
-		hostingFlow: PropTypes.bool.isRequired,
-	};
-
 	state = {
 		controllerHasReset: false,
 		shouldShowLoadingScreen: false,

@@ -1,16 +1,10 @@
 import { Card, WordPressLogo } from '@automattic/components';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import spacefastLogoUrl from './spacefast-logo.svg';
 
 import './style.scss';
 
 class DomainsLandingHeader extends Component {
-	static propTypes = {
-		reseller: PropTypes.string,
-		title: PropTypes.string,
-	};
-
 	/**
 	 * Gets the header logo depending on the reseller
 	 *

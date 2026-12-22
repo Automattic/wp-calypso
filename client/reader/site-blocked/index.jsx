@@ -1,5 +1,4 @@
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import EmptyContent from 'calypso/components/empty-content';
@@ -9,10 +8,6 @@ import { bumpStat, recordGoogleEvent } from 'calypso/state/analytics/actions';
 import { unblockSite } from 'calypso/state/reader/site-blocks/actions';
 
 class SiteBlocked extends Component {
-	static propTypes = {
-		siteId: PropTypes.number.isRequired,
-	};
-
 	unblockSite = () => {
 		this.props.bumpStat( 'reader_actions', 'unblocked_blog' );
 		this.props.recordGoogleEvent( 'reader_actions', 'Clicked Unblock Site' );

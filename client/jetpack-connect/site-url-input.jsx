@@ -1,7 +1,6 @@
 import { Card, Button, FormLabel, FormInputValidation, Gridicon } from '@automattic/components';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import FormTextInput from 'calypso/components/forms/form-text-input';
 import SuggestionSearch from 'calypso/components/suggestion-search';
@@ -11,19 +10,6 @@ import { NOT_EXISTS } from './connection-notice-types';
 const noop = () => {};
 
 class JetpackConnectSiteUrlInput extends Component {
-	static propTypes = {
-		handleOnClickTos: PropTypes.func,
-		isError: PropTypes.oneOfType( [ PropTypes.string, PropTypes.bool ] ),
-		isFetching: PropTypes.bool,
-		isInstall: PropTypes.bool,
-		onChange: PropTypes.func,
-		onSubmit: PropTypes.func,
-		translate: PropTypes.func.isRequired,
-		url: PropTypes.string,
-		autoFocus: PropTypes.bool,
-		isSearch: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		candidateSites: [],
 		onChange: noop,

@@ -1,10 +1,8 @@
 import { Count, Badge, Gridicon } from '@automattic/components';
 import { Icon, chevronRightSmall, external } from '@wordpress/icons';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { useEffect, useRef } from 'react';
 import { useSelector } from 'react-redux';
-import TranslatableString from 'calypso/components/translatable/proptype';
 import { decodeEntities, stripHTML } from 'calypso/lib/formatting';
 import { isExternal } from 'calypso/lib/url';
 import { preload } from 'calypso/sections-helper';
@@ -116,40 +114,3 @@ export default function SidebarItem( props ) {
 		</li>
 	);
 }
-
-SidebarItem.propTypes = {
-	label: TranslatableString.isRequired,
-	tooltip: TranslatableString,
-	className: PropTypes.string,
-	link: PropTypes.string.isRequired,
-	onNavigate: PropTypes.func,
-	icon: PropTypes.oneOfType( [ PropTypes.string, PropTypes.func, PropTypes.object ] ),
-	customIcon: PropTypes.object,
-	selected: PropTypes.bool,
-	expandSection: PropTypes.func,
-	preloadSectionName: PropTypes.string,
-	forceExternalLink: PropTypes.bool,
-	forceInternalLink: PropTypes.bool,
-	forceShowExternalIcon: PropTypes.bool,
-	testTarget: PropTypes.string,
-	tipTarget: PropTypes.string,
-	count: PropTypes.number,
-	badge: PropTypes.string,
-	sidebarIsCollapsed: PropTypes.bool,
-	inlineIcon: PropTypes.string,
-	labelSuffix: PropTypes.node,
-	// Compound itemId for the wp-admin-sidebar redesign:
-	// `<sourceKind>:<ref>:<parent>:<slug>`.
-	// Optional. Drives the `data-wp-admin-sidebar-item-id` attribute the customize
-	// mode's drag-drop hook reads to find reassignable rows.
-	wpAdminSidebarItemId: PropTypes.string,
-	// Optional content rendered as the first child of the link. Used by the
-	// wp-admin-sidebar customize mode to inject the drag grip.
-	prependContent: PropTypes.node,
-	// Optional override for callers that need to remove the anchor from the
-	// tab order while keeping the row's visual link structure.
-	linkTabIndex: PropTypes.number,
-	// Suppresses anchor navigation when a caller uses the row for a custom
-	// interaction mode.
-	preventLinkNavigation: PropTypes.bool,
-};

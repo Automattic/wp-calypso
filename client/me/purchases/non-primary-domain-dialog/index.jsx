@@ -1,19 +1,11 @@
 import { Dialog } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component, Fragment } from 'react';
 import FormSectionHeading from 'calypso/components/forms/form-section-heading';
 
 import './style.scss';
 
 class NonPrimaryDomainDialog extends Component {
-	static propTypes = {
-		planName: PropTypes.string.isRequired,
-		oldDomainName: PropTypes.string.isRequired,
-		newDomainName: PropTypes.string.isRequired,
-		hasSetupAds: PropTypes.bool,
-	};
-
 	close = () => {
 		this.props.closeDialog();
 	};

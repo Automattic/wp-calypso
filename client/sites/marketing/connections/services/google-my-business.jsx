@@ -1,5 +1,4 @@
 import isEqual from 'fast-deep-equal/es6';
-import PropTypes from 'prop-types';
 import GoogleMyBusinessLogo from 'calypso/my-sites/google-my-business/logo';
 import {
 	connectGoogleMyBusinessAccount,
@@ -14,16 +13,6 @@ import { isRequestingSiteKeyrings } from 'calypso/state/site-keyrings/selectors'
 import { SharingService, connectFor } from '../service';
 
 export class GoogleMyBusiness extends SharingService {
-	static propTypes = {
-		// This foreign propTypes access should be safe because we expect all of them to be removed
-		// eslint-disable-next-line react/forbid-foreign-prop-types
-		...SharingService.propTypes,
-		siteSettings: PropTypes.object,
-		connectGoogleMyBusinessAccount: PropTypes.func,
-		disconnectGoogleMyBusinessAccount: PropTypes.func,
-		deleteStoredKeyringConnection: PropTypes.func,
-	};
-
 	static defaultProps = {
 		...SharingService.defaultProps,
 		deleteStoredKeyringConnection: () => {},

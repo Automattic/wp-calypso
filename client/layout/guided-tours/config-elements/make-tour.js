@@ -1,6 +1,5 @@
 import { omit, isEmpty } from '@automattic/js-utils';
 import debugFactory from 'debug';
-import PropTypes from 'prop-types';
 import { Component, createElement } from 'react';
 import { TourContext } from '../context';
 import { tourBranching } from '../tour-branching';
@@ -9,17 +8,6 @@ const debug = debugFactory( 'calypso:guided-tours' );
 
 const makeTour = ( tree ) => {
 	return class TourContextProvider extends Component {
-		static propTypes = {
-			isValid: PropTypes.func.isRequired,
-			lastAction: PropTypes.object,
-			next: PropTypes.func.isRequired,
-			quit: PropTypes.func.isRequired,
-			shouldPause: PropTypes.bool.isRequired,
-			sectionName: PropTypes.string,
-			stepName: PropTypes.string.isRequired,
-			dispatch: PropTypes.func.isRequired,
-		};
-
 		static meta = omit( tree.props, 'children' );
 
 		state = {

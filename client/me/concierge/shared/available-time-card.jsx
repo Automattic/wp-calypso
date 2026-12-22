@@ -11,7 +11,6 @@ import { Button, Gridicon, FoldableCard, FormLabel } from '@automattic/component
 import { getLanguage } from '@automattic/i18n-utils';
 import { isEmpty } from '@automattic/js-utils';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import day from 'calypso/assets/images/quick-start/day.svg';
 import night from 'calypso/assets/images/quick-start/night.svg';
@@ -23,16 +22,6 @@ import { withLocalizedMoment } from 'calypso/components/localized-moment';
 const defaultLanguage = getLanguage( config( 'i18n_default_locale_slug' ) ).name;
 
 class CalendarCard extends Component {
-	static propTypes = {
-		actionText: PropTypes.string.isRequired,
-		date: PropTypes.number.isRequired,
-		disabled: PropTypes.bool.isRequired,
-		isDefaultLocale: PropTypes.bool.isRequired,
-		onSubmit: PropTypes.func.isRequired,
-		times: PropTypes.arrayOf( PropTypes.number ).isRequired,
-		timezone: PropTypes.string.isRequired,
-	};
-
 	constructor( props ) {
 		super( props );
 
