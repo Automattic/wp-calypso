@@ -13,11 +13,13 @@ import {
 import { isEditorPage } from './is-editor-page';
 import {
 	fetchCurrentScreen,
+	isChoice,
 	readScreenValues,
 	refreshFields,
 	SCREEN_OPTIONS_SELECTOR,
 	SCREEN_SELECTOR,
 	type FieldConflict,
+	type RefreshedFields,
 } from './wp-admin-screen-fields';
 
 // Long enough to read the end of the reply before the screen goes, and for a
@@ -120,10 +122,31 @@ export function subscribeToScreenStates( notify: () => void ): () => void {
 	};
 }
 
+/** Where a screen stands after a refresh of its fields, or `null` when there was none. */
+function getRefreshOutcome( result: RefreshedFields | null ): {
+	status: ScreenState[ 'status' ];
+	conflict?: FieldConflict;
+	hasConflict: boolean;
+} {
+	if ( ! result ) {
+		// An earlier conflict stands until a refresh shows otherwise.
+		return { status: 'stale', hasConflict: true };
+	}
+
+	if ( result.conflict && result.hasNewConflict ) {
+		return { status: 'conflict', conflict: result.conflict, hasConflict: true };
+	}
+
+	return {
+		status: result.refreshedCount > 0 && ! result.hasStaleField ? 'refreshed' : 'stale',
+		hasConflict: result.conflict !== null,
+	};
+}
+
 function isTextInput( element: Element ): element is HTMLInputElement | HTMLTextAreaElement {
 	return (
 		element instanceof HTMLTextAreaElement ||
-		( element instanceof HTMLInputElement && ! [ 'checkbox', 'radio' ].includes( element.type ) )
+		( element instanceof HTMLInputElement && ! isChoice( element ) )
 	);
 }
 
@@ -188,34 +211,18 @@ export function installWpAdminScreenSync(
 		}
 
 		const surfaceId = staleSurfaceId;
-		let status: ScreenState[ 'status' ] = 'stale';
-		// An earlier conflict stands until a refresh shows otherwise.
-		let hasConflict = true;
-		let conflict: FieldConflict | undefined;
+		const html = hasUnsavedEdits ? await fetchScreen() : null;
 
-		if ( hasUnsavedEdits ) {
-			const html = await fetchScreen();
-
-			// A later change, or a new turn, settles again by itself.
-			if ( ! isInstalled || isTurnActive || surfaceId !== staleSurfaceId ) {
-				return;
-			}
-
-			isRefreshing = true;
-			const result = html ? refreshFields( html ) : null;
-			isRefreshing = false;
-
-			if ( result ) {
-				hasConflict = result.conflict !== null;
-
-				if ( result.conflict && result.hasNewConflict ) {
-					status = 'conflict';
-					conflict = result.conflict;
-				} else if ( result.refreshedCount > 0 && ! result.hasStaleField ) {
-					status = 'refreshed';
-				}
-			}
+		// A later change, or a new turn, settles again by itself.
+		if ( ! isInstalled || isTurnActive || surfaceId !== staleSurfaceId ) {
+			return;
 		}
+
+		isRefreshing = true;
+		const result = html ? refreshFields( html ) : null;
+		isRefreshing = false;
+
+		const { status, conflict, hasConflict } = getRefreshOutcome( result );
 
 		// The fields are up to date, so a later turn that saves nothing must not check them again and
 		// change the note.

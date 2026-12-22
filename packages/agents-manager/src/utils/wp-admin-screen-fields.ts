@@ -80,7 +80,8 @@ export async function fetchCurrentScreen(): Promise< string | null > {
 	}
 }
 
-function isChoice( control: Control ): control is HTMLInputElement {
+/** Whether the control is on or off, rather than holding a value. */
+export function isChoice( control: Control ): control is HTMLInputElement {
 	return (
 		control instanceof HTMLInputElement &&
 		( control.type === 'checkbox' || control.type === 'radio' )
