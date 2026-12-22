@@ -2,19 +2,20 @@
  * @vitest-environment jsdom
  */
 import config from '@automattic/calypso-config';
+import { LocaleProvider } from '@automattic/i18n-utils';
 import { useQuery as useDataQuery } from '@tanstack/react-query';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { screen, fireEvent } from '@testing-library/react';
 import { type Mock, vi } from 'vitest';
 import { SITE_SELECTED_REF, WOO_HOSTING_SOLUTIONS_REF } from 'calypso/landing/stepper/constants';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { getSignupCompleteSlug } from 'calypso/signup/storageUtils';
+import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import { usePlanCartItem } from '../../../../../hooks/use-plan-cart-item';
 import { useSiteData } from '../../../../../hooks/use-site-data';
 import SetupYourSiteAIStep from '../index';
 
 let mockQueryParams = new URLSearchParams();
 let mockUntranslatedTexts: string[] = [];
-let mockIsEnglishLocale = true;
 let mockIsLoadingSite = false;
 
 vi.mock( '@automattic/components', () => ( {
@@ -68,7 +69,6 @@ vi.mock( '@automattic/i18n-utils', async () => ( {
 		'@automattic/i18n-utils'
 	) ),
 	useHasEnTranslation: () => ( text: string ) => ! mockUntranslatedTexts.includes( text ),
-	useIsEnglishLocale: () => mockIsEnglishLocale,
 } ) );
 
 vi.mock( 'calypso/lib/analytics/tracks', () => ( {
@@ -113,14 +113,17 @@ describe( 'SetupYourSiteAIStep', () => {
 	const isEnabled = vi.spyOn( config, 'isEnabled' );
 	const navigation = { submit: vi.fn() };
 
-	const renderStep = () =>
-		render(
-			<SetupYourSiteAIStep
-				navigation={ navigation }
-				stepName="setup-your-site-ai"
-				flow="onboarding"
-			/>
-		);
+	const step = (
+		<SetupYourSiteAIStep
+			navigation={ navigation }
+			stepName="setup-your-site-ai"
+			flow="onboarding"
+		/>
+	);
+	const renderStep = ( accountLocale = 'en', ui = step ) =>
+		renderWithProvider( ui, {
+			initialState: { currentUser: { user: { localeSlug: accountLocale } } },
+		} );
 
 	const getButtonNames = () =>
 		screen
@@ -156,7 +159,6 @@ describe( 'SetupYourSiteAIStep', () => {
 		vi.clearAllMocks();
 		mockQueryParams = new URLSearchParams();
 		mockUntranslatedTexts = [];
-		mockIsEnglishLocale = true;
 		mockIsLoadingSite = false;
 		isEnabled.mockImplementation(
 			( flag: string ) =>
@@ -506,8 +508,7 @@ describe( 'SetupYourSiteAIStep', () => {
 			expect( getButtonNames() ).toEqual( [ 'Build with AI', 'Start with a pre-made design' ] );
 		} );
 
-		it( 'does not hold the cards back while the site loads when the AI tool card is untranslated', () => {
-			mockUntranslatedTexts = [ 'Connect ChatGPT or Claude and build your site by chatting.' ];
+		it( 'does not hold the cards back while the site loads for a Spanish buyer', () => {
 			mockUseSiteData.mockReturnValue( {
 				site: null,
 				siteSlug: 'example.wordpress.com',
@@ -515,7 +516,7 @@ describe( 'SetupYourSiteAIStep', () => {
 			} );
 			mockIsLoadingSite = true;
 
-			renderStep();
+			renderStep( 'es' );
 
 			expect( getButtonNames() ).toEqual( [
 				'Create a custom design',
@@ -751,15 +752,24 @@ describe( 'SetupYourSiteAIStep', () => {
 			] );
 		} );
 
-		it( 'hides the AI tool card in a language other than English', () => {
-			mockIsEnglishLocale = false;
+		it( 'keeps the AI tool card hidden while a Spanish buyer’s interface switches from English to Spanish', () => {
+			const { rerender } = renderStep(
+				'es',
+				<LocaleProvider localeSlug="en">{ step }</LocaleProvider>
+			);
 
-			renderStep();
-
-			expect( getButtonNames() ).toEqual( [
-				'Create a custom design',
-				'Start with a pre-made design',
+			expect( screen.queryByRole( 'button', { name: 'Build with AI' } ) ).not.toBeInTheDocument();
+			rerender( <LocaleProvider localeSlug="es">{ step }</LocaleProvider> );
+			expect( screen.queryByRole( 'button', { name: 'Build with AI' } ) ).not.toBeInTheDocument();
+			expect( viewCalls() ).toEqual( [
+				[ 'calypso_onboarding_setup_your_site_with_ai_view', { ai_tool_shown: false } ],
 			] );
+		} );
+
+		it( 'hides the AI tool card when the interface is in Spanish', () => {
+			renderStep( 'en', <LocaleProvider localeSlug="es">{ step }</LocaleProvider> );
+
+			expect( screen.queryByRole( 'button', { name: 'Build with AI' } ) ).not.toBeInTheDocument();
 		} );
 
 		it( 'falls back to an icon when the ChatGPT logo fails to load', () => {

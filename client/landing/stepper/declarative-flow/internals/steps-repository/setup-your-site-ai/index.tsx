@@ -1,7 +1,7 @@
 import { isAutomatticianQuery } from '@automattic/api-queries';
 import config from '@automattic/calypso-config';
 import { BigSkyLogo, SummaryButton } from '@automattic/components';
-import { useHasEnTranslation, useIsEnglishLocale } from '@automattic/i18n-utils';
+import { englishLocales, useHasEnTranslation, useIsEnglishLocale } from '@automattic/i18n-utils';
 import { Step } from '@automattic/onboarding';
 import { useQuery as useDataQuery } from '@tanstack/react-query';
 import {
@@ -22,6 +22,8 @@ import {
 import { getSiteSetupDestination } from 'calypso/lib/ai-launchpad';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { getSignupCompleteSlug } from 'calypso/signup/storageUtils';
+import { useSelector } from 'calypso/state';
+import { getCurrentUserLocale } from 'calypso/state/current-user/selectors';
 import { usePlanCartItem } from '../../../../hooks/use-plan-cart-item';
 import { useQuery } from '../../../../hooks/use-query';
 import { useSiteQuery } from '../../../../hooks/use-site';
@@ -77,10 +79,12 @@ const SetupYourSiteAIStep: StepType = ( { navigation } ) => {
 	const hasEnTranslation = useHasEnTranslation();
 	// English only until the Site Setup screen the card opens is ready in other languages.
 	const isEnglishLocale = useIsEnglishLocale();
+	const buyerLocale = useSelector( getCurrentUserLocale );
 	// Only once the card's description and the custom design card's new title are translated,
 	// so two cards never both read "Build with AI".
 	const canOfferAiTool =
 		isAiToolEligible &&
+		englishLocales.includes( buyerLocale ?? '' ) &&
 		isEnglishLocale &&
 		hasEnTranslation( 'Create a custom design' ) &&
 		hasEnTranslation( 'Connect ChatGPT or Claude and build your site by chatting.' );
