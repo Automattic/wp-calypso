@@ -78,6 +78,36 @@
 	font-size: 13px;
 }
 
+// Takes the check's place, on the same disc.
+.agents-manager-saved-changes__spinner {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+
+	&::after {
+		content: '';
+		box-sizing: border-box;
+		width: 12px;
+		height: 12px;
+		border: 1.5px solid currentcolor;
+		border-inline-end-color: transparent;
+		border-radius: 50%;
+		animation: agents-manager-saved-changes-spin 0.8s linear infinite;
+	}
+
+	@media ( prefers-reduced-motion: reduce ) {
+		&::after {
+			animation: none;
+		}
+	}
+}
+
+@keyframes agents-manager-saved-changes-spin {
+	to {
+		transform: rotate( 360deg );
+	}
+}
+
 // Always rendered, so they take no room while empty.
 .agents-manager-saved-changes__note,
 .agents-manager-saved-changes__actions {

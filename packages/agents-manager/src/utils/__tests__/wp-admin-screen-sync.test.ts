@@ -46,7 +46,12 @@ let freshScreen: string | undefined;
 let screenStatus: FetchedScreen[ 'status' ];
 
 /** A settings screen with the chat beside it, and the handler installed. */
-function setUp() {
+function setUp(
+	fetchScreen = async (): Promise< FetchedScreen > => ( {
+		status: screenStatus,
+		html: freshScreen,
+	} )
+) {
 	document.body.className = 'wp-admin options-general-php';
 	document.body.innerHTML = `
 		<div class="agenttic">
@@ -63,9 +68,7 @@ function setUp() {
 		</div>`;
 
 	const reload = vi.fn();
-	onTestFinished(
-		installWpAdminScreenSync( reload, async () => ( { status: screenStatus, html: freshScreen } ) )
-	);
+	onTestFinished( installWpAdminScreenSync( reload, fetchScreen ) );
 
 	return reload;
 }
@@ -104,6 +107,130 @@ describe( 'installWpAdminScreenSync', () => {
 		send( AGENT_TURN_ENDED_EVENT );
 		await vi.advanceTimersByTimeAsync( SETTLED_MS );
 		expect( reload ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	describe( 'before the reload', () => {
+		it( 'says that it is reloading as soon as the change is announced', () => {
+			setUp();
+			send( AGENT_TURN_STARTED_EVENT );
+
+			send( SITE_CHANGED_EVENT );
+
+			expect( getScreenState( 'site-changes-1' )?.status ).toBe( 'reloading' );
+		} );
+
+		it( 'stops saying so as soon as the user starts a message', () => {
+			setUp();
+			send( SITE_CHANGED_EVENT );
+
+			edit( '#chat-input', 'And' );
+
+			expect( getScreenState( 'site-changes-1' ) ).toBeNull();
+		} );
+
+		it( 'stops saying so as soon as the user edits the screen', () => {
+			setUp();
+			send( SITE_CHANGED_EVENT );
+
+			edit( '#tagline', 'My own tagline' );
+
+			expect( getScreenState( 'site-changes-1' ) ).toBeNull();
+		} );
+
+		it( 'does not say so on a screen that never reloads by itself', () => {
+			window.history.replaceState( {}, '', '/wp-admin/post-new.php' );
+			onTestFinished( () => window.history.replaceState( {}, '', '/' ) );
+			setUp();
+
+			send( SITE_CHANGED_EVENT );
+
+			expect( getScreenState( 'site-changes-1' ) ).toBeNull();
+		} );
+
+		it( 'does not say so again after a later turn when the screen is gone', async () => {
+			setUp();
+			screenStatus = 'gone';
+			await saveChange();
+
+			send( AGENT_TURN_STARTED_EVENT );
+			send( AGENT_TURN_ENDED_EVENT );
+
+			expect( getScreenState( 'site-changes-1' )?.status ).toBe( 'gone' );
+		} );
+	} );
+
+	describe( 'while the screen is fetched before a reload', () => {
+		/** The agent saves a change, and the fetch waits for `finishFetch`. */
+		async function startReload() {
+			let finishFetch: ( screen: FetchedScreen ) => void;
+			const reload = setUp(
+				() =>
+					new Promise( ( resolve ) => {
+						finishFetch = resolve;
+					} )
+			);
+			await saveChange();
+
+			return {
+				reload,
+				finishFetch: async ( status: FetchedScreen[ 'status' ] ) => {
+					finishFetch( { status } );
+					await vi.advanceTimersByTimeAsync( 0 );
+				},
+			};
+		}
+
+		it( 'says that it is reloading, until the reload replaces the screen', async () => {
+			const { reload, finishFetch } = await startReload();
+			expect( reload ).not.toHaveBeenCalled();
+			expect( getScreenState( 'site-changes-1' )?.status ).toBe( 'reloading' );
+
+			await finishFetch( 'available' );
+			expect( reload ).toHaveBeenCalledTimes( 1 );
+			expect( getScreenState( 'site-changes-1' )?.status ).toBe( 'reloading' );
+		} );
+
+		it( 'says where the screen stands instead when it can’t be reloaded', async () => {
+			const { reload, finishFetch } = await startReload();
+
+			await finishFetch( 'gone' );
+
+			expect( reload ).not.toHaveBeenCalled();
+			expect( getScreenState( 'site-changes-1' )?.status ).toBe( 'gone' );
+		} );
+
+		it( 'stops saying so when another turn starts', async () => {
+			const { reload, finishFetch } = await startReload();
+
+			send( AGENT_TURN_STARTED_EVENT );
+			await finishFetch( 'available' );
+
+			expect( reload ).not.toHaveBeenCalled();
+			expect( getScreenState( 'site-changes-1' ) ).toBeNull();
+		} );
+
+		it( 'offers the reload when the user starts a message meanwhile', async () => {
+			const { reload, finishFetch } = await startReload();
+
+			edit( '#chat-input', 'And' );
+			await finishFetch( 'available' );
+
+			expect( reload ).not.toHaveBeenCalled();
+			expect( getScreenState( 'site-changes-1' )?.status ).toBe( 'stale' );
+		} );
+	} );
+
+	it( 'never says that a screen with unsaved edits is reloading', async () => {
+		const statuses: ( string | undefined )[] = [];
+		setUp( async () => {
+			statuses.push( getScreenState( 'site-changes-1' )?.status );
+			return { status: 'available' };
+		} );
+
+		edit( '#tagline', 'My own tagline' );
+		await saveChange();
+
+		expect( statuses ).toEqual( [ undefined ] );
 	} );
 
 	it( 'records an automatic reload before it happens', async () => {
@@ -423,7 +550,10 @@ describe( 'installWpAdminScreenSync', () => {
 	} );
 
 	it( 'does not reload over edits a screen keeps in a store, such as moved widgets', async () => {
-		getDirtyRecords.mockReturnValueOnce( [ { kind: 'root', name: 'postType' } ] );
+		getDirtyRecords.mockReturnValue( [ { kind: 'root', name: 'postType' } ] );
+		onTestFinished( () => {
+			getDirtyRecords.mockReturnValue( [] );
+		} );
 		const reload = setUp();
 
 		await saveChange();

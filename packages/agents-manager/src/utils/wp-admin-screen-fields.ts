@@ -75,20 +75,28 @@ export interface FetchedScreen {
 }
 
 /**
- * Fetches the open screen again, unless its URL may do something on load, as `post-new.php` creates a
- * draft: only the user should repeat that.
+ * Whether the open screen can be loaded again. Its URL may do something on load, as `post-new.php`
+ * creates a draft: only the user should repeat that.
  */
-export async function fetchCurrentScreen(): Promise< FetchedScreen > {
+export function isCurrentScreenRepeatable(): boolean {
 	const url = new URL( window.location.href );
 	const action = url.searchParams.get( 'action' );
 
-	if (
-		( action !== null && ! SAFE_ACTIONS.has( action ) ) ||
-		url.searchParams.has( '_wpnonce' ) ||
-		url.pathname.endsWith( '/post-new.php' )
-	) {
+	return (
+		( action === null || SAFE_ACTIONS.has( action ) ) &&
+		! url.searchParams.has( '_wpnonce' ) &&
+		! url.pathname.endsWith( '/post-new.php' )
+	);
+}
+
+/** Fetches the open screen again, unless only the user should repeat it. */
+export async function fetchCurrentScreen(): Promise< FetchedScreen > {
+	if ( ! isCurrentScreenRepeatable() ) {
 		return { status: 'unknown' };
 	}
+
+	const url = new URL( window.location.href );
+	const action = url.searchParams.get( 'action' );
 
 	try {
 		const response = await window.fetch( url.href, {

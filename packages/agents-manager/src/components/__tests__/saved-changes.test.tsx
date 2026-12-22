@@ -142,13 +142,22 @@ describe( 'SavedChanges', () => {
 		expect( screen.getByText( '<b>Bold</b> **title**' ) ).toBeVisible();
 	} );
 
-	describe( 'on a screen that could not reload by itself', () => {
+	describe( 'on a wp-admin screen', () => {
 		beforeEach( () => {
 			vi.useFakeTimers( { shouldAdvanceTime: true } );
 		} );
 
 		afterEach( () => {
 			vi.useRealTimers();
+		} );
+
+		it( 'says that the screen is reloading, and offers no reload', async () => {
+			render( <SavedChanges changes={ TWO_CHANGES } surfaceId="site-changes-1" /> );
+			const reload = await changeSiteAfterTypingIn( '#nothing', { status: 'available' } );
+
+			expect( reload ).toHaveBeenCalledTimes( 1 );
+			expect( screen.getByRole( 'status' ) ).toHaveTextContent( 'Reloading this page…' );
+			expect( screen.queryByRole( 'button', { name: 'Reload page' } ) ).not.toBeInTheDocument();
 		} );
 
 		it( 'offers the reload under the last change, and says it discards the screen’s unsaved edits', async () => {

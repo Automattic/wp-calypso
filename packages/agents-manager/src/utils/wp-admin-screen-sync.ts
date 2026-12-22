@@ -16,6 +16,7 @@ import { isEditorPage } from './is-editor-page';
 import { recordAgentsManagerTracksEvent } from './tracks';
 import {
 	fetchCurrentScreen,
+	isCurrentScreenRepeatable,
 	isChoice,
 	readScreenValues,
 	refreshFields,
@@ -36,7 +37,7 @@ const ATTACHED_IMAGE_SELECTOR = '[data-slot="image-uploader"] img';
 // What a user can start editing the screen with. A click can come alone, from assistive technology.
 const INTERACTION_EVENTS = [ 'pointerdown', 'keydown', 'click' ];
 
-/** What a card says about a screen that couldn't reload by itself. */
+/** What a card says about the open screen. */
 export interface ScreenState {
 	/** The card that listed the change. */
 	surfaceId: string;
@@ -46,8 +47,9 @@ export interface ScreenState {
 	 * `stale` may show the old state, so the reload is offered; `gone` can't be loaded again, so it
 	 * isn't; `refreshed` took the change in place; `conflict` did too, except where the user's edit
 	 * stands, and saving replaces the change; `resolved` is a conflict where the user took the change.
+	 * `reloading` is about to be replaced by the reloaded screen, or by one of the others if it can't be.
 	 */
-	status: 'stale' | 'gone' | 'refreshed' | 'conflict' | 'resolved';
+	status: 'reloading' | 'stale' | 'gone' | 'refreshed' | 'conflict' | 'resolved';
 	reload: () => void;
 	/** The edits a `conflict` or `resolved` is about. */
 	conflict?: FieldConflict;
@@ -70,6 +72,7 @@ function setScreenStates( next: ScreenState[] ): void {
  */
 function addScreenState( next: ScreenState, hasConflict: boolean ): void {
 	const isStillCurrent = {
+		reloading: false,
 		stale: next.status === 'stale',
 		gone: false,
 		refreshed: false,
@@ -165,6 +168,7 @@ export function installWpAdminScreenSync(
 	let untouchedValues: string | undefined;
 	let isRefreshing = false;
 	let isInstalled = true;
+	let hideReloading: ( () => void ) | undefined;
 	let timer: ReturnType< typeof setTimeout > | undefined;
 	const outsideInputs = new Set< HTMLInputElement | HTMLTextAreaElement >();
 
@@ -193,6 +197,49 @@ export function installWpAdminScreenSync(
 		setScreenStates( screenStates.map( ( state ) => ( { ...state, hasUnsavedEdits } ) ) );
 	};
 
+	const mayLoseInput = () =>
+		hasUnsavedEdits || hasSilentEdits() || hasOutsideInput() || isUploadingMedia();
+
+	/** Puts back what the card said before `showReloading()`. */
+	const stopShowingReloading = () => {
+		hideReloading?.();
+		hideReloading = undefined;
+	};
+
+	const showReloading = ( surfaceId: string ) => {
+		const previous = getScreenState( surfaceId );
+
+		if ( previous?.status === 'reloading' ) {
+			return;
+		}
+
+		const replaceState = ( state: ScreenState | null ) =>
+			setScreenStates( [
+				...screenStates.filter( ( other ) => other.surfaceId !== surfaceId ),
+				...( state ? [ state ] : [] ),
+			] );
+
+		stopShowingReloading();
+		replaceState( { surfaceId, hasUnsavedEdits, status: 'reloading', reload } );
+		// The user may have started editing in the meantime.
+		hideReloading = () => replaceState( previous && { ...previous, hasUnsavedEdits } );
+	};
+
+	/** Says on the card that the screen is reloading as soon as that is expected, or stops saying so. */
+	const updateReloading = () => {
+		if (
+			staleSurfaceId &&
+			! isEditorPage() &&
+			isCurrentScreenRepeatable() &&
+			getScreenState( staleSurfaceId )?.status !== 'gone' &&
+			! mayLoseInput()
+		) {
+			showReloading( staleSurfaceId );
+		} else {
+			stopShowingReloading();
+		}
+	};
+
 	const settle = async () => {
 		timer = undefined;
 
@@ -202,6 +249,7 @@ export function installWpAdminScreenSync(
 		}
 
 		const surfaceId = staleSurfaceId;
+		updateReloading();
 		// Before a reload too, as an error page would take the chat away.
 		const screen = await fetchScreen();
 
@@ -214,22 +262,18 @@ export function installWpAdminScreenSync(
 			markEdited();
 		}
 
-		const isReloadSafe =
-			screen.status === 'available' &&
-			! hasUnsavedEdits &&
-			! hasOutsideInput() &&
-			! isUploadingMedia();
-
-		if ( isReloadSafe ) {
+		if ( screen.status === 'available' && ! mayLoseInput() ) {
 			recordAgentsManagerTracksEvent( 'calypso_agents_manager_wp_admin_screen_synced', {
 				surface_id: surfaceId,
 				outcome: 'reloaded',
 				has_unsaved_edits: false,
 			} );
+			showReloading( surfaceId );
 			reload();
 			return;
 		}
 
+		stopShowingReloading();
 		isRefreshing = true;
 		const result = hasUnsavedEdits && screen.html ? refreshFields( screen.html ) : null;
 		isRefreshing = false;
@@ -263,6 +307,7 @@ export function installWpAdminScreenSync(
 	const schedule = () => {
 		clearTimeout( timer );
 		timer = setTimeout( settle, RELOAD_DELAY_MS );
+		updateReloading();
 	};
 
 	const onSiteChanged = ( event: Event ) => {
@@ -273,6 +318,7 @@ export function installWpAdminScreenSync(
 	const onTurnStarted = () => {
 		isTurnActive = true;
 		clearTimeout( timer );
+		stopShowingReloading();
 	};
 
 	const onTurnEnded = () => {
@@ -302,6 +348,10 @@ export function installWpAdminScreenSync(
 		if ( ! target.closest( SCREEN_SELECTOR ) ) {
 			if ( isTextInput( target ) ) {
 				outsideInputs.add( target );
+			}
+
+			if ( hasOutsideInput() ) {
+				stopShowingReloading();
 			}
 
 			return;

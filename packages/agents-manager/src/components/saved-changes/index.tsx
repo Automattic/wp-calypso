@@ -42,6 +42,10 @@ function getScreenMessage( screenState: ScreenState ): {
 	const { status, hasUnsavedEdits, conflict, reload } = screenState;
 	const onClick = () => toggleConflict( screenState );
 
+	if ( status === 'reloading' ) {
+		return { note: __( 'Reloading this page…', __i18n_text_domain__ ) };
+	}
+
 	if ( status === 'conflict' ) {
 		return {
 			note: conflict?.label
@@ -126,7 +130,14 @@ function ChangeItem( {
 
 	return (
 		<li className="agents-manager-saved-changes__item">
-			<Icon className="agents-manager-saved-changes__icon" icon={ check } />
+			{ screenState?.status === 'reloading' ? (
+				<span
+					className="agents-manager-saved-changes__icon agents-manager-saved-changes__spinner"
+					aria-hidden="true"
+				/>
+			) : (
+				<Icon className="agents-manager-saved-changes__icon" icon={ check } />
+			) }
 			<span className="agents-manager-saved-changes__text">
 				<span className="agents-manager-saved-changes__summary">{ change.summary }</span>
 				{ /* There before its note, as a live region announces only what changes in it. */ }
@@ -170,8 +181,8 @@ function ChangeItem( {
 
 /**
  * The `AgentsManagerSavedChanges` surface component: lists what the agent saved from the backend in a
- * turn, each change with its links. On a wp-admin screen that couldn't reload by itself, the last
- * change also says where that screen stands (`utils/wp-admin-screen-sync.ts`).
+ * turn, each change with its links. On a wp-admin screen, the last change also says that the screen is
+ * reloading, or where it stands if it couldn't (`utils/wp-admin-screen-sync.ts`).
  */
 export default function SavedChanges( { changes = [], surfaceId }: Props ) {
 	const screenState = useSyncExternalStore( subscribeToScreenStates, () =>
