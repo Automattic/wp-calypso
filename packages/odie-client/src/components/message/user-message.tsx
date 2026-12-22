@@ -133,6 +133,13 @@ export const UserMessage = ( {
 					allowImages={ isAttachment( message ) }
 				/>
 			</div>
+			{ !! message.context?.file_parts?.length && (
+				<ul className="odie-chatbox-message__files">
+					{ message.context.file_parts.map( ( { name, uri } ) => (
+						<li key={ uri }>{ name || uri.split( '/' ).pop() }</li>
+					) ) }
+				</ul>
+			) }
 			{ isMessageWithEscalationOption && (
 				<>
 					{ showGetSupport && (

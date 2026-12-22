@@ -30,6 +30,7 @@ const DIFMBanner = () => {
 					className="banner-modern__button"
 					variant="primary"
 					href="https://wordpress.com/website-design-service/"
+					rel="external"
 					onClick={ trackClick }
 				>
 					{ translate( 'Hire an expert' ) }
