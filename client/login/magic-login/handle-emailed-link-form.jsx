@@ -74,7 +74,9 @@ export class HandleEmailedLinkForm extends Component {
 
 	componentDidMount() {
 		const { emailAddress, token, isExpired } = this.props;
+		const shouldDirectConfirm = this.shouldRedirectDirectlyToConfirmSubscription();
 		const isAutoSubmit =
+			! shouldDirectConfirm &&
 			this.props.clientId === config( 'wpcom_signup_id' ) &&
 			token &&
 			! isExpired &&
@@ -82,21 +84,23 @@ export class HandleEmailedLinkForm extends Component {
 			! wooDnaConfig( this.props.initialQuery ).isWooDnaFlow() &&
 			! this.isConfirmSubscriptionAccountMismatch() &&
 			wasLinkRequested( emailAddress );
-		const shouldDirectConfirm =
-			! isAutoSubmit && this.shouldRedirectDirectlyToConfirmSubscription();
 
 		if ( emailAddress && token && ! isExpired ) {
-			this.props.recordTracksEvent( 'calypso_login_email_link_handle_click_view', {
+			const eventProps = {
 				needs_confirmation: ! isAutoSubmit && ! shouldDirectConfirm,
-			} );
+			};
+			if ( shouldDirectConfirm ) {
+				eventProps.bypassed_login = true;
+			}
+			this.props.recordTracksEvent( 'calypso_login_email_link_handle_click_view', eventProps );
 		}
 
-		if ( isAutoSubmit ) {
+		if ( shouldDirectConfirm ) {
+			this.setState( { isRedirecting: true } );
+			browserLocation.replace( this.props.redirectTo );
+		} else if ( isAutoSubmit ) {
 			forgetRequestedLink( emailAddress );
 			this.handleSubmit();
-		} else if ( shouldDirectConfirm ) {
-			this.setState( { isRedirecting: true } );
-			browserLocation.assign( this.props.redirectTo );
 		}
 	}
 

@@ -14,10 +14,6 @@ import { HandleEmailedLinkForm } from '../handle-emailed-link-form';
 const mockIsWebAuthnSupported = vi.fn();
 
 vi.mock( '@automattic/calypso-router', () => ( { default: vi.fn() } ) );
-vi.mock( '@automattic/calypso-url', async () => ( {
-	...( await vi.importActual( '@automattic/calypso-url' ) ),
-	browserLocation: { assign: vi.fn() },
-} ) );
 vi.mock( '../emailed-login-link-expired', () => ( { default: () => null } ) );
 vi.mock( 'calypso/lib/webauthn', async () => ( {
 	...( await vi.importActual( 'calypso/lib/webauthn' ) ),
@@ -259,10 +255,17 @@ describe( 'HandleEmailedLinkForm confirm-subscription account mismatch', () => {
 		recordTracksEvent: vi.fn(),
 	};
 
+	let replaceSpy;
+
 	beforeEach( () => {
 		vi.clearAllMocks();
 		window.localStorage.clear();
 		rememberRequestedLink( 'bob@example.com' );
+		replaceSpy = vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
+	} );
+
+	afterEach( () => {
+		replaceSpy.mockRestore();
 	} );
 
 	it( 'renders the mismatch warning without auto-submitting and authenticates on confirmation', async () => {
@@ -317,9 +320,17 @@ describe( 'HandleEmailedLinkForm confirm-subscription account mismatch', () => {
 	} );
 
 	it( 'logs in without a click only once per request', () => {
-		render( <HandleEmailedLinkForm { ...mismatchProps } currentUser={ null } /> );
+		render(
+			<HandleEmailedLinkForm
+				{ ...mismatchProps }
+				currentUser={ null }
+				redirectTo="https://wordpress.com/home"
+				redirectToOriginal="https://wordpress.com/home"
+			/>
+		);
 
 		expect( mismatchProps.fetchMagicLoginAuthenticate ).toHaveBeenCalledTimes( 1 );
+		expect( replaceSpy ).not.toHaveBeenCalled();
 		expect( mismatchProps.recordTracksEvent ).toHaveBeenCalledWith(
 			'calypso_login_email_link_handle_click_view',
 			{ needs_confirmation: false }
@@ -366,7 +377,7 @@ describe( 'HandleEmailedLinkForm confirm-subscription account mismatch', () => {
 		);
 
 		expect( mismatchProps.fetchMagicLoginAuthenticate ).not.toHaveBeenCalled();
-		expect( browserLocation.assign ).not.toHaveBeenCalled();
+		expect( replaceSpy ).not.toHaveBeenCalled();
 		const button = screen.getByRole( 'button', { name: 'Continue to WordPress.com' } );
 		expect( button ).toBeVisible();
 
@@ -383,15 +394,14 @@ describe( 'HandleEmailedLinkForm confirm-subscription account mismatch', () => {
 	} );
 
 	it( 'redirects logged-out non-paywall subscription confirmations directly without logging in', () => {
-		window.localStorage.clear();
-
 		render( <HandleEmailedLinkForm { ...mismatchProps } currentUser={ null } /> );
 
 		expect( mismatchProps.fetchMagicLoginAuthenticate ).not.toHaveBeenCalled();
-		expect( browserLocation.assign ).toHaveBeenCalledExactlyOnceWith( redirectTo );
+		expect( replaceSpy ).toHaveBeenCalledExactlyOnceWith( redirectTo );
+		expect( wasLinkRequested( 'bob@example.com' ) ).toBe( true );
 		expect( mismatchProps.recordTracksEvent ).toHaveBeenCalledWith(
 			'calypso_login_email_link_handle_click_view',
-			{ needs_confirmation: false }
+			{ needs_confirmation: false, bypassed_login: true }
 		);
 		expect(
 			screen.queryByRole( 'button', { name: 'Continue to WordPress.com' } )
@@ -413,7 +423,7 @@ describe( 'HandleEmailedLinkForm confirm-subscription account mismatch', () => {
 		);
 
 		expect( mismatchProps.fetchMagicLoginAuthenticate ).not.toHaveBeenCalled();
-		expect( browserLocation.assign ).not.toHaveBeenCalled();
+		expect( replaceSpy ).not.toHaveBeenCalled();
 		expect( screen.getByRole( 'heading', { name: 'Confirm your subscription' } ) ).toBeVisible();
 		expect( screen.getByText( /You’ll sign in to WordPress\.com as/ ) ).toHaveTextContent(
 			'You’ll sign in to WordPress.com as bob@example.com.'
@@ -445,7 +455,7 @@ describe( 'HandleEmailedLinkForm confirm-subscription account mismatch', () => {
 			/>
 		);
 
-		expect( browserLocation.assign ).not.toHaveBeenCalled();
+		expect( replaceSpy ).not.toHaveBeenCalled();
 		expect( mismatchProps.fetchMagicLoginAuthenticate ).not.toHaveBeenCalled();
 		expect( screen.getByRole( 'button', { name: 'Continue to WordPress.com' } ) ).toBeVisible();
 	} );

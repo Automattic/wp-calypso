@@ -98,12 +98,10 @@ test.describe(
 				expect( confirmationURL ).not.toBe( null );
 
 				const pageForConfirming = await page.context().newPage();
-				const waitForRedirectToOriginalPost = pageForConfirming.waitForURL(
-					( url ) => url.href.includes( newPostDetails.URL ),
-					{ timeout: 45 * 1000 }
-				);
 				await pageForConfirming.goto( confirmationURL as string );
-				await waitForRedirectToOriginalPost;
+				await pageForConfirming.waitForURL( ( url ) => url.href.includes( newPostDetails.URL ), {
+					timeout: 45 * 1000,
+				} );
 			} );
 
 			await test.step( 'Authenticate as the publishing user', async () => {

@@ -38,6 +38,9 @@ export function canConfirmSubscriptionWithoutLogin( url ) {
 	try {
 		const urlObject = new URL( url );
 		return (
+			urlObject.origin === 'https://subscribe.wordpress.com' &&
+			! urlObject.username &&
+			! urlObject.password &&
 			urlObject.pathname === '/' &&
 			Boolean( urlObject.searchParams.get( 'key' )?.trim() ) &&
 			Boolean( urlObject.searchParams.get( 'email' )?.trim() ) &&
