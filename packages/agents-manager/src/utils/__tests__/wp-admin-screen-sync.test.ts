@@ -4,7 +4,10 @@ import {
 	AGENT_TURN_STARTED_EVENT,
 	SITE_CHANGED_EVENT,
 } from '../agent-activity-events';
+import { recordAgentsManagerTracksEvent } from '../tracks';
 import { getScreenState, installWpAdminScreenSync, toggleConflict } from '../wp-admin-screen-sync';
+
+vi.mock( '../tracks', () => ( { recordAgentsManagerTracksEvent: vi.fn() } ) );
 
 const SETTLED_MS = 1500;
 
@@ -35,7 +38,9 @@ let freshScreen: string | null;
 function setUp() {
 	document.body.className = 'wp-admin options-general-php';
 	document.body.innerHTML = `
-		<div id="agents-manager-chat"><textarea id="chat-input"></textarea></div>
+		<div class="agenttic">
+			<div data-slot="chat-input"><textarea id="chat-input" data-slot="textarea"></textarea></div>
+		</div>
 		<div id="wpbody-content">
 			<div id="screen-meta"><input id="author-hide" name="author-hide" type="checkbox"></div>
 			<div class="wrap">
@@ -66,6 +71,7 @@ function field( selector: string ): HTMLInputElement {
 describe( 'installWpAdminScreenSync', () => {
 	beforeEach( () => {
 		vi.useFakeTimers();
+		vi.mocked( recordAgentsManagerTracksEvent ).mockClear();
 		freshScreen = null;
 	} );
 
@@ -84,6 +90,40 @@ describe( 'installWpAdminScreenSync', () => {
 		send( AGENT_TURN_ENDED_EVENT );
 		vi.advanceTimersByTime( SETTLED_MS );
 		expect( reload ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'records an automatic reload before it happens', async () => {
+		const reload = setUp();
+
+		await saveChange();
+
+		expect( recordAgentsManagerTracksEvent ).toHaveBeenCalledExactlyOnceWith(
+			'calypso_agents_manager_wp_admin_screen_synced',
+			{ surface_id: 'site-changes-1', outcome: 'reloaded', has_unsaved_edits: false }
+		);
+		expect( recordAgentsManagerTracksEvent ).toHaveBeenCalledBefore( reload );
+	} );
+
+	it( 'records what became of a screen it could not reload once, however many turns follow', async () => {
+		setUp();
+		freshScreen = renderScreen( 'My site', 'Old tagline' );
+
+		edit( '#tagline', 'My own tagline' );
+		await saveChange();
+		send( AGENT_TURN_STARTED_EVENT );
+		send( AGENT_TURN_ENDED_EVENT );
+		await vi.advanceTimersByTimeAsync( SETTLED_MS );
+
+		expect( recordAgentsManagerTracksEvent ).toHaveBeenCalledExactlyOnceWith(
+			'calypso_agents_manager_wp_admin_screen_synced',
+			{
+				surface_id: 'site-changes-1',
+				outcome: 'stale',
+				has_unsaved_edits: true,
+				refreshed_count: 0,
+				has_stale_field: false,
+			}
+		);
 	} );
 
 	it( 'waits for a turn that carries on by itself after the change', () => {
@@ -148,6 +188,26 @@ describe( 'installWpAdminScreenSync', () => {
 		expect( getScreenState( 'site-changes-1' ) ).toEqual(
 			expect.objectContaining( { status: 'conflict' } )
 		);
+	} );
+
+	it( 'offers the reload over a conflict when a hidden setting is out of date too', async () => {
+		setUp();
+		const hiddenIcon = ( id: string ) => `<input type="hidden" name="site_icon" value="${ id }">`;
+		document
+			.querySelector( '#wpbody-content form' )!
+			.insertAdjacentHTML( 'beforeend', hiddenIcon( '1' ) );
+		freshScreen = renderScreen( 'New title', 'Old tagline' ).replace(
+			'</form>',
+			`${ hiddenIcon( '2' ) }</form>`
+		);
+
+		edit( '#blogname', 'My own title' );
+		await saveChange();
+
+		expect( getScreenState( 'site-changes-1' ) ).toMatchObject( {
+			status: 'stale',
+			hasUnsavedEdits: true,
+		} );
 	} );
 
 	it( 'keeps what the card says when a later turn saves nothing', async () => {
@@ -348,11 +408,43 @@ describe( 'installWpAdminScreenSync', () => {
 		expect( getScreenState( 'site-changes-1' )?.hasUnsavedEdits ).toBe( true );
 	} );
 
+	it( 'does not reload over files still uploading', async () => {
+		vi.stubGlobal( 'wp', { Uploader: { queue: { length: 1 } } } );
+		onTestFinished( () => {
+			vi.unstubAllGlobals();
+		} );
+		const reload = setUp();
+
+		await saveChange();
+
+		expect( reload ).not.toHaveBeenCalled();
+	} );
+
+	it( 'reloads once the field with the user’s text is gone, as when the chat closes', async () => {
+		const reload = setUp();
+		document.body.insertAdjacentHTML( 'beforeend', '<input id="closed-input">' );
+
+		edit( '#closed-input', 'Half a message' );
+		field( '#closed-input' ).remove();
+		await saveChange();
+
+		expect( reload ).toHaveBeenCalledTimes( 1 );
+	} );
+
 	it( 'does not reload over text in a dialog, which sits outside the screen', async () => {
 		const reload = setUp();
 		document.body.insertAdjacentHTML( 'beforeend', '<input id="dialog-input">' );
 
 		edit( '#dialog-input', 'New category' );
+		await saveChange();
+
+		expect( reload ).not.toHaveBeenCalled();
+	} );
+
+	it( 'does not reload over a message that a clicked suggestion filled in', async () => {
+		const reload = setUp();
+
+		field( '#chat-input' ).value = 'Write a post about';
 		await saveChange();
 
 		expect( reload ).not.toHaveBeenCalled();

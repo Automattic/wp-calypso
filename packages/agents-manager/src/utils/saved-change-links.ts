@@ -3,6 +3,7 @@
  * has open: whether they lead anywhere else, and whether the change may show here.
  */
 import { parseUrl } from './same-url';
+import { uriTransformer } from './uri-transformer';
 
 /** Screens that also show what a link leads to, by the link's screen. */
 const RELATED_SCREENS: Array< [ link: RegExp, screen: RegExp ] > = [
@@ -27,15 +28,13 @@ function isCurrentPage( url: URL ): boolean {
 }
 
 /**
- * The URL when it leads to another page of this site, or `undefined`. Links come from the backend and
- * name the site's own screens and posts, so anything else isn't made a link.
+ * The URL when it's safe to link to and leads to another page, or `undefined`. It can have another
+ * origin, as a site's posts do when it has its own domain and its wp-admin doesn't.
  */
 export function getOtherPageUrl( url: string ): string | undefined {
-	const parsed = parseUrl( url );
+	const parsed = parseUrl( uriTransformer( url ) );
 
-	return parsed?.origin === window.location.origin && ! isCurrentPage( parsed )
-		? parsed.href
-		: undefined;
+	return parsed && ! isCurrentPage( parsed ) ? parsed.href : undefined;
 }
 
 /**

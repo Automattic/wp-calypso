@@ -2,8 +2,11 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import { SITE_CHANGED_EVENT } from '../../utils/agent-activity-events';
+import { recordAgentsManagerTracksEvent } from '../../utils/tracks';
 import { installWpAdminScreenSync } from '../../utils/wp-admin-screen-sync';
 import SavedChanges from '../saved-changes';
+
+vi.mock( '../../utils/tracks', () => ( { recordAgentsManagerTracksEvent: vi.fn() } ) );
 
 /** A settings screen the agent just changed something behind, after the user typed in `selector`. */
 async function changeSiteAfterTypingIn( selector: string, freshScreen: string | null = null ) {
@@ -79,19 +82,29 @@ describe( 'SavedChanges', () => {
 		);
 	} );
 
-	it.each( [ 'https://example.com/wp-admin/', 'javascript:alert(1)' ] )(
-		'does not link to `%s`',
-		( url ) => {
-			render(
-				<SavedChanges
-					changes={ [ { summary: 'Changed menus', links: [ { label: 'Open', url } ] } ] }
-				/>
-			);
+	it( 'links to a post on the site’s own domain, which its wp-admin may not use', () => {
+		const url = 'https://example.com/hello/';
+		render(
+			<SavedChanges
+				changes={ [ { summary: 'Updated the post “Foo”', links: [ { label: 'View', url } ] } ] }
+			/>
+		);
 
-			expect( screen.getByText( 'Changed menus', { exact: false } ) ).toBeVisible();
-			expect( screen.queryByRole( 'link' ) ).not.toBeInTheDocument();
-		}
-	);
+		expect( screen.getByRole( 'link', { name: 'View' } ) ).toHaveAttribute( 'href', url );
+	} );
+
+	it( 'does not make an unsafe URL a link', () => {
+		render(
+			<SavedChanges
+				changes={ [
+					{ summary: 'Changed menus', links: [ { label: 'Open', url: 'javascript:alert(1)' } ] },
+				] }
+			/>
+		);
+
+		expect( screen.getByText( 'Changed menus' ) ).toBeVisible();
+		expect( screen.queryByRole( 'link' ) ).not.toBeInTheDocument();
+	} );
 
 	it.each( [
 		[ 'the open page', 'options-general.php?settings-updated=true', 'options-general.php', false ],
@@ -202,6 +215,27 @@ describe( 'SavedChanges', () => {
 			expect( screen.getByRole( 'button', { name: 'Use agent’s change' } ) ).toHaveFocus();
 		} );
 
+		it( 'records which action the user took', async () => {
+			const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
+			render( <SavedChanges changes={ TWO_CHANGES } surfaceId="site-changes-1" /> );
+			await changeSiteAfterTypingIn(
+				'#blogname',
+				'<div id="wpbody-content"><input name="blogname" value="New"></div>'
+			);
+			vi.mocked( recordAgentsManagerTracksEvent ).mockClear();
+
+			await user.click( screen.getByRole( 'button', { name: 'Use agent’s change' } ) );
+			await user.click( screen.getByRole( 'button', { name: 'Restore my edit' } ) );
+			await user.click( screen.getByRole( 'link', { name: 'Edit' } ) );
+
+			expect( vi.mocked( recordAgentsManagerTracksEvent ).mock.calls ).toEqual(
+				[ 'use_agent_change', 'restore_edit', 'open_link' ].map( ( action ) => [
+					'calypso_agents_manager_saved_changes_clicked',
+					{ surface_id: 'site-changes-1', card_action: action },
+				] )
+			);
+		} );
+
 		it( 'speaks of the fields together when there are several', async () => {
 			const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
 			render( <SavedChanges changes={ TWO_CHANGES } surfaceId="site-changes-1" /> );
@@ -253,7 +287,7 @@ describe( 'SavedChanges', () => {
 				expect( screen.queryAllByRole( 'button', { name: 'Reload page' } ) ).toHaveLength(
 					isOffered ? 1 : 0
 				);
-				expect( screen.queryAllByRole( 'status' ) ).toHaveLength( isOffered ? 1 : 0 );
+				expect( screen.getByRole( 'status' ).textContent !== '' ).toBe( isOffered );
 			}
 		);
 
@@ -262,7 +296,7 @@ describe( 'SavedChanges', () => {
 			await changeSiteAfterTypingIn( '#blogname' );
 
 			expect( screen.queryByRole( 'button' ) ).not.toBeInTheDocument();
-			expect( screen.queryByRole( 'status' ) ).not.toBeInTheDocument();
+			expect( screen.getByRole( 'status' ) ).toBeEmptyDOMElement();
 		} );
 	} );
 } );

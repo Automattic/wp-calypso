@@ -183,6 +183,8 @@ interface Window {
 	__agentsManagerActions?: AgentsManagerActions;
 	/** WordPress's visual editor, on wp-admin screens that have one. */
 	tinymce?: { editors?: Array< { isDirty: () => boolean } > };
+	/** WordPress's media uploader, on wp-admin screens that have one: the files still uploading. */
+	wp?: { Uploader?: { queue?: { length: number } } };
 	/** Build commit injected by Calypso's server-rendered document; absent on widgets.wp.com bundles. */
 	COMMIT_SHA?: string;
 	/** WordPress's current admin screen id, e.g. `woocommerce_page_wc-admin`; set on wp-admin pages. */

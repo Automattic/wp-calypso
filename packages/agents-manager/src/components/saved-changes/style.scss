@@ -37,7 +37,6 @@
 .agents-manager-saved-changes__text {
 	display: flex;
 	flex-direction: column;
-	gap: 0.25rem;
 	min-width: 0;
 }
 
@@ -51,10 +50,6 @@
 	flex-wrap: wrap;
 	gap: 0 0.875rem;
 	font-size: 13px;
-
-	&:empty {
-		display: none;
-	}
 }
 
 // `.agenttic` outranks Agenttic's link styles.
@@ -81,4 +76,12 @@
 .agents-manager-saved-changes__note {
 	color: var( --color-muted-foreground );
 	font-size: 13px;
+}
+
+// Always rendered, so they take no room while empty.
+.agents-manager-saved-changes__note,
+.agents-manager-saved-changes__actions {
+	&:not( :empty ) {
+		margin-top: 0.25rem;
+	}
 }

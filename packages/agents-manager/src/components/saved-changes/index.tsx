@@ -2,6 +2,7 @@ import { useSyncExternalStore } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { check, Icon } from '@wordpress/icons';
 import { getOtherPageUrl, mayShowOnCurrentPage } from '../../utils/saved-change-links';
+import { recordAgentsManagerTracksEvent } from '../../utils/tracks';
 import {
 	getScreenState,
 	subscribeToScreenStates,
@@ -30,10 +31,13 @@ interface Props {
 	surfaceId?: string;
 }
 
+/** What the user can do on the card, as Tracks names it. */
+type CardAction = 'reload_page' | 'use_agent_change' | 'restore_edit' | 'open_link';
+
 /** What to tell the user about the screen they have open, and what they can do about it. */
 function getScreenMessage( screenState: ScreenState ): {
 	note: string;
-	action?: { label: string; onClick: () => void };
+	action?: { name: CardAction; label: string; onClick: () => void };
 } {
 	const { status, hasUnsavedEdits, conflict, reload } = screenState;
 	const onClick = () => toggleConflict( screenState );
@@ -53,7 +57,11 @@ function getScreenMessage( screenState: ScreenState ): {
 						'You also edited what the agent changed. Saving will replace the agent’s change.',
 						__i18n_text_domain__
 					),
-			action: { label: __( 'Use agent’s change', __i18n_text_domain__ ), onClick },
+			action: {
+				name: 'use_agent_change',
+				label: __( 'Use agent’s change', __i18n_text_domain__ ),
+				onClick,
+			},
 		};
 	}
 
@@ -66,7 +74,11 @@ function getScreenMessage( screenState: ScreenState ): {
 						conflict.label
 					)
 				: __( 'This page now shows the agent’s change.', __i18n_text_domain__ ),
-			action: { label: __( 'Restore my edit', __i18n_text_domain__ ), onClick },
+			action: {
+				name: 'restore_edit',
+				label: __( 'Restore my edit', __i18n_text_domain__ ),
+				onClick,
+			},
 		};
 	}
 
@@ -86,45 +98,62 @@ function getScreenMessage( screenState: ScreenState ): {
 					__i18n_text_domain__
 				)
 			: __( 'This page may be out of date.', __i18n_text_domain__ ),
-		action: { label: __( 'Reload page', __i18n_text_domain__ ), onClick: reload },
+		action: {
+			name: 'reload_page',
+			label: __( 'Reload page', __i18n_text_domain__ ),
+			onClick: reload,
+		},
 	};
 }
 
 function ChangeItem( {
 	change,
+	isLast,
 	screenState,
+	recordClick,
 }: {
 	change: SavedChange;
-	/** Where the open screen stands, on the one change that says so. */
+	isLast: boolean;
+	/** Where the open screen stands, for the last change to say. */
 	screenState: ScreenState | null;
+	recordClick: ( action: CardAction ) => void;
 } ) {
-	const message = screenState && getScreenMessage( screenState );
+	const { note, action } = screenState ? getScreenMessage( screenState ) : {};
 
 	return (
 		<li className="agents-manager-saved-changes__item">
 			<Icon className="agents-manager-saved-changes__icon" icon={ check } />
 			<span className="agents-manager-saved-changes__text">
 				<span className="agents-manager-saved-changes__summary">{ change.summary }</span>
-				{ message && (
+				{ /* There before its note, as a live region announces only what changes in it. */ }
+				{ isLast && (
 					<span className="agents-manager-saved-changes__note" role="status">
-						{ message.note }
+						{ note }
 					</span>
 				) }
 				<span className="agents-manager-saved-changes__actions">
-					{ message?.action && (
+					{ action && (
 						<button
 							type="button"
 							className="agents-manager-saved-changes__action"
-							onClick={ message.action.onClick }
+							onClick={ () => {
+								recordClick( action.name );
+								action.onClick();
+							} }
 						>
-							{ message.action.label }
+							{ action.label }
 						</button>
 					) }
 					{ change.links?.map( ( link ) => {
 						const href = getOtherPageUrl( link.url );
 
 						return href ? (
-							<a key={ link.label } className="agents-manager-saved-changes__action" href={ href }>
+							<a
+								key={ link.label }
+								className="agents-manager-saved-changes__action"
+								href={ href }
+								onClick={ () => recordClick( 'open_link' ) }
+							>
 								{ link.label }
 							</a>
 						) : null;
@@ -148,6 +177,11 @@ export default function SavedChanges( { changes = [], surfaceId }: Props ) {
 	const isUnrelated =
 		screenState?.status === 'stale' &&
 		! changes.some( ( { links = [] } ) => mayShowOnCurrentPage( links.map( ( { url } ) => url ) ) );
+	const recordClick = ( action: CardAction ) =>
+		recordAgentsManagerTracksEvent( 'calypso_agents_manager_saved_changes_clicked', {
+			surface_id: surfaceId,
+			card_action: action,
+		} );
 
 	return (
 		<div className="agents-manager-saved-changes">
@@ -155,13 +189,19 @@ export default function SavedChanges( { changes = [], surfaceId }: Props ) {
 				className="agents-manager-saved-changes__list"
 				aria-label={ __( 'Saved to your site', __i18n_text_domain__ ) }
 			>
-				{ changes.map( ( change, index ) => (
-					<ChangeItem
-						key={ index }
-						change={ change }
-						screenState={ isUnrelated || index < changes.length - 1 ? null : screenState }
-					/>
-				) ) }
+				{ changes.map( ( change, index ) => {
+					const isLast = index === changes.length - 1;
+
+					return (
+						<ChangeItem
+							key={ index }
+							change={ change }
+							isLast={ isLast }
+							screenState={ isLast && ! isUnrelated ? screenState : null }
+							recordClick={ recordClick }
+						/>
+					);
+				} ) }
 			</ul>
 		</div>
 	);

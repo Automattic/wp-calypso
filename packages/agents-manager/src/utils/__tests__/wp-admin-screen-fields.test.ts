@@ -307,6 +307,20 @@ describe( 'refreshFields', () => {
 		expect( field< HTMLSelectElement >( '[name=layout]' ).value ).toBe( 'b' );
 	} );
 
+	it( 'shows a saved option that is new to a dropdown and not marked as selected', () => {
+		document.body.innerHTML = screenHtml(
+			'<select name="layout"><option value="b" selected>B</option></select>'
+		);
+
+		refreshFields(
+			screenHtml(
+				'<select name="layout"><option value="a">A</option><option value="b">B</option></select>'
+			)
+		);
+
+		expect( field< HTMLSelectElement >( '[name=layout]' ).value ).toBe( 'a' );
+	} );
+
 	it( 'treats a refreshed field as unedited from then on', () => {
 		refreshFields( screenHtml( FIELDS( AFTER ) ) );
 
@@ -364,7 +378,7 @@ describe( 'fetchCurrentScreen', () => {
 
 	it( 'fetches the screen the user has open', async () => {
 		visit( '/wp-admin/options-general.php' );
-		fetch.mockResolvedValue( { ok: true, url: window.location.href, text: async () => '<html>' } );
+		fetch.mockResolvedValue( { ok: true, text: async () => '<html>' } );
 
 		await expect( fetchCurrentScreen() ).resolves.toBe( '<html>' );
 		expect( fetch ).toHaveBeenCalledWith( window.location.href, { credentials: 'same-origin' } );
@@ -384,7 +398,7 @@ describe( 'fetchCurrentScreen', () => {
 		visit( '/wp-admin/options-general.php' );
 		fetch.mockResolvedValue( {
 			ok: true,
-			url: `${ window.location.origin }/wp-login.php`,
+			redirected: true,
 			text: async () => '<html>',
 		} );
 
@@ -394,7 +408,10 @@ describe( 'fetchCurrentScreen', () => {
 	it( 'gives nothing when the request fails', async () => {
 		visit( '/wp-admin/options-general.php' );
 		fetch.mockRejectedValue( new Error( 'offline' ) );
+		const logged = vi.spyOn( console, 'error' ).mockImplementation( () => {} );
+		onTestFinished( () => logged.mockRestore() );
 
 		await expect( fetchCurrentScreen() ).resolves.toBeNull();
+		expect( logged ).toHaveBeenCalledOnce();
 	} );
 } );

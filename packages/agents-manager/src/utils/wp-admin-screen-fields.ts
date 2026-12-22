@@ -70,12 +70,14 @@ export async function fetchCurrentScreen(): Promise< string | null > {
 		const response = await window.fetch( url.href, { credentials: 'same-origin' } );
 
 		// A redirect means another screen, such as the login form.
-		if ( ! response.ok || new URL( response.url || url.href ).pathname !== url.pathname ) {
+		if ( ! response.ok || response.redirected ) {
 			return null;
 		}
 
 		return await response.text();
-	} catch {
+	} catch ( error ) {
+		// eslint-disable-next-line no-console
+		console.error( '[AgentsManager] Failed to fetch the wp-admin screen again:', error );
 		return null;
 	}
 }
@@ -142,6 +144,16 @@ function getFields( root: Document ): Map< string, Field > {
 	return fields;
 }
 
+/** The options a dropdown is saved with. With none marked, it shows its first enabled one. */
+function getSavedOptions( select: HTMLSelectElement ): HTMLOptionElement[] {
+	const options = Array.from( select.options );
+	const markedOptions = options.filter( ( option ) => option.defaultSelected );
+
+	return markedOptions.length > 0 || select.multiple
+		? markedOptions
+		: options.filter( ( option ) => ! option.disabled ).slice( 0, 1 );
+}
+
 /** What a control holds, and what it was last known to be saved as, which is its default. */
 function readControl( control: Control ): { current: string; saved: string } {
 	if ( isChoice( control ) ) {
@@ -149,22 +161,12 @@ function readControl( control: Control ): { current: string; saved: string } {
 	}
 
 	if ( control instanceof HTMLSelectElement ) {
-		const options = Array.from( control.options );
-		// With no option marked, a dropdown shows its first enabled one.
-		const savedOption =
-			control.type === 'select-one' && ! options.some( ( option ) => option.defaultSelected )
-				? options.find( ( option ) => ! option.disabled )
-				: undefined;
-
-		const getValues = ( isPicked: ( option: HTMLOptionElement ) => boolean ) =>
-			options
-				.filter( isPicked )
-				.map( ( { value } ) => value )
-				.join();
+		const getValues = ( options: Iterable< HTMLOptionElement > ) =>
+			Array.from( options, ( { value } ) => value ).join();
 
 		return {
-			current: getValues( ( option ) => option.selected ),
-			saved: getValues( ( option ) => option === savedOption || option.defaultSelected ),
+			current: getValues( control.selectedOptions ),
+			saved: getValues( getSavedOptions( control ) ),
 		};
 	}
 
@@ -237,9 +239,7 @@ function updateSavedValue( field: Field, fresh: Field ): void {
 		if ( isChoice( control ) ) {
 			control.defaultChecked = ( freshControl as HTMLInputElement ).defaultChecked;
 		} else if ( control instanceof HTMLSelectElement ) {
-			const savedOptions = Array.from( ( freshControl as HTMLSelectElement ).options ).filter(
-				( option ) => option.defaultSelected
-			);
+			const savedOptions = getSavedOptions( freshControl as HTMLSelectElement );
 			const hasOption = ( options: Iterable< HTMLOptionElement >, value: string ) =>
 				Array.from( options ).some( ( option ) => option.value === value );
 
@@ -365,6 +365,7 @@ export function refreshFields( html: string ): RefreshedFields | null {
 	let hasNewConflict = false;
 	let hasStaleField = false;
 
+	// A field that only this screen has isn't stale: a screen's scripts add their own.
 	freshFields.forEach( ( fresh, key ) => {
 		const field = screenFields.get( key );
 

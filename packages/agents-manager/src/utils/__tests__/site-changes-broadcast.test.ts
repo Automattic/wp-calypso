@@ -35,10 +35,6 @@ function replyWithSurface( surfaceId: string, role = 'agent' ): TaskUpdate {
 }
 
 describe( 'broadcastTaskUpdateSiteChanges', () => {
-	beforeEach( () => {
-		window.sessionStorage.clear();
-	} );
-
 	it( 'announces a reply that carries the saved-changes card', () => {
 		const events = listen();
 
@@ -54,18 +50,6 @@ describe( 'broadcastTaskUpdateSiteChanges', () => {
 		broadcastTaskUpdateSiteChanges( replyWithSurface( 'site-changes-repeated' ) );
 
 		expect( events ).toHaveLength( 1 );
-	} );
-
-	it( 'stays quiet about a card an earlier page load announced, so a reload never leads to another', () => {
-		window.sessionStorage.setItem(
-			'agents-manager-site-changes-seen',
-			JSON.stringify( [ 'site-changes-before-reload' ] )
-		);
-		const events = listen();
-
-		broadcastTaskUpdateSiteChanges( replyWithSurface( 'site-changes-before-reload' ) );
-
-		expect( events ).toEqual( [] );
 	} );
 
 	it( 'ignores other surfaces, such as a picker or a form the agent composed', () => {

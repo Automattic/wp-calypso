@@ -4,6 +4,7 @@
  * cost the user their input, the card that lists the changes (`components/saved-changes`) says where
  * the screen stands instead.
  */
+import { CHAT_INPUT_SELECTOR } from '../constants';
 import {
 	AGENT_TURN_ENDED_EVENT,
 	AGENT_TURN_STARTED_EVENT,
@@ -11,6 +12,7 @@ import {
 	type SiteChangedDetail,
 } from './agent-activity-events';
 import { isEditorPage } from './is-editor-page';
+import { recordAgentsManagerTracksEvent } from './tracks';
 import {
 	fetchCurrentScreen,
 	isChoice,
@@ -122,7 +124,7 @@ export function subscribeToScreenStates( notify: () => void ): () => void {
 	};
 }
 
-/** Where a screen stands after a refresh of its fields, or `null` when there was none. */
+/** Where the screen stands after its fields were refreshed. `null` means they couldn't be. */
 function getRefreshOutcome( result: RefreshedFields | null ): {
 	status: ScreenState[ 'status' ];
 	conflict?: FieldConflict;
@@ -133,14 +135,18 @@ function getRefreshOutcome( result: RefreshedFields | null ): {
 		return { status: 'stale', hasConflict: true };
 	}
 
-	if ( result.conflict && result.hasNewConflict ) {
-		return { status: 'conflict', conflict: result.conflict, hasConflict: true };
+	const hasConflict = result.conflict !== null;
+
+	// Only a reload brings such a field up to date, whatever else the refresh did.
+	if ( result.hasStaleField ) {
+		return { status: 'stale', hasConflict };
 	}
 
-	return {
-		status: result.refreshedCount > 0 && ! result.hasStaleField ? 'refreshed' : 'stale',
-		hasConflict: result.conflict !== null,
-	};
+	if ( result.conflict && result.hasNewConflict ) {
+		return { status: 'conflict', conflict: result.conflict, hasConflict };
+	}
+
+	return { status: result.refreshedCount > 0 ? 'refreshed' : 'stale', hasConflict };
 }
 
 function isTextInput( element: Element ): element is HTMLInputElement | HTMLTextAreaElement {
@@ -175,11 +181,14 @@ export function installWpAdminScreenSync(
 		( untouchedValues !== undefined && readScreenValues() !== untouchedValues ) ||
 		window.tinymce?.editors?.some( ( editor ) => editor.isDirty() );
 
-	// A message the user is still writing, as sending it empties the chat's input, or an entry in a
-	// dialog.
+	// A message still to be sent, which a clicked suggestion also fills in without an event, or an
+	// entry in a dialog.
 	const hasOutsideInput = () =>
-		Array.from( outsideInputs ).some( ( { value } ) => value !== '' ) ||
+		!! document.querySelector< HTMLTextAreaElement >( CHAT_INPUT_SELECTOR )?.value ||
+		Array.from( outsideInputs ).some( ( { isConnected, value } ) => isConnected && value !== '' ) ||
 		document.querySelector( ATTACHED_IMAGE_SELECTOR ) !== null;
+
+	const isUploadingMedia = () => !! window.wp?.Uploader?.queue?.length;
 
 	const markEdited = () => {
 		hasUnsavedEdits = true;
@@ -203,9 +212,15 @@ export function installWpAdminScreenSync(
 		const isReloadSafe =
 			! hasUnsavedEdits &&
 			! hasOutsideInput() &&
+			! isUploadingMedia() &&
 			! new URLSearchParams( window.location.search ).has( '_wpnonce' );
 
 		if ( isReloadSafe ) {
+			recordAgentsManagerTracksEvent( 'calypso_agents_manager_wp_admin_screen_synced', {
+				surface_id: staleSurfaceId,
+				outcome: 'reloaded',
+				has_unsaved_edits: false,
+			} );
 			reload();
 			return;
 		}
@@ -223,6 +238,18 @@ export function installWpAdminScreenSync(
 		isRefreshing = false;
 
 		const { status, conflict, hasConflict } = getRefreshOutcome( result );
+
+		// A stale screen settles again after each turn, which is worth recording only when it changed.
+		if ( getScreenState( surfaceId )?.status !== status ) {
+			recordAgentsManagerTracksEvent( 'calypso_agents_manager_wp_admin_screen_synced', {
+				surface_id: surfaceId,
+				outcome: status,
+				has_unsaved_edits: hasUnsavedEdits,
+				// Unset when there was nothing to refresh, or the screen couldn't be fetched again.
+				refreshed_count: result?.refreshedCount,
+				has_stale_field: result?.hasStaleField,
+			} );
+		}
 
 		// The fields are up to date, so a later turn that saves nothing must not check them again and
 		// change the note.
