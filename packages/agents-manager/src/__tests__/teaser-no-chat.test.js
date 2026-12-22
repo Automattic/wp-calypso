@@ -30,6 +30,10 @@ const CHAT_MODULES = [
 	'abilities/', // the agent's editor tools
 	'utils/canvas-capture/', // its screenshot tool
 	'webmcp/', // its tools for browser agents
+	// The chat's own `fetch` calls, which the `api-fetch` entry below can't see.
+	'hooks/use-credits.tsx', // site credits
+	'hooks/use-feedback-action.ts', // reply feedback
+	'utils/can-connect-to-zendesk.ts', // the support chat's reachability check
 ];
 
 // Packages that carry the chat. This package's own name, unlike the `/src/` paths the walk

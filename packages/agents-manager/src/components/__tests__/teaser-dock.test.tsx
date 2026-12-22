@@ -10,6 +10,9 @@ import { TeaserDock } from '../teaser-dock/teaser-dock';
 import type { AgentTeaserData } from '../teaser-dock/types';
 import type { AgentsManagerDispatch } from '@automattic/data-stores';
 
+const mockUseRaiseOnFocus = vi.fn();
+const mockPortalNode = document.createElement( 'div' );
+
 const TEASER: AgentTeaserData = {
 	variation: 'wp_agent_promotion',
 	upgradeUrl: 'https://wordpress.com/setup/plan-upgrade?x=1',
@@ -34,8 +37,13 @@ vi.mock( '../../hooks/use-agent-layout-manager', () => ( {
 		isDocked: false,
 		closeSidebar: vi.fn(),
 		openSidebar: vi.fn(),
+		portalNode: mockPortalNode,
 		createAgentPortal: ( children: React.ReactNode ) => children,
 	} ),
+} ) );
+vi.mock( '../../hooks/use-raise-on-focus', () => ( {
+	__esModule: true,
+	default: ( node: HTMLElement | null, isOpen: boolean ) => mockUseRaiseOnFocus( node, isOpen ),
 } ) );
 vi.mock( '../editor-ai-chat-button', () => ( {
 	__esModule: true,
@@ -100,6 +108,15 @@ describe( 'TeaserDock', () => {
 			'calypso_agents_manager_teaser_view',
 			{ section: 'gutenberg-teaser', variation: 'wp_agent_promotion' }
 		);
+	} );
+
+	it( 'gives `useRaiseOnFocus` the panel only while it floats open', () => {
+		renderTeaserDock();
+		expect( mockUseRaiseOnFocus ).toHaveBeenLastCalledWith( null, false );
+
+		fireEvent.click( screen.getByRole( 'button', { name: 'Open the agent' } ) );
+
+		expect( mockUseRaiseOnFocus ).toHaveBeenLastCalledWith( mockPortalNode, true );
 	} );
 
 	it( 'records no second view when a minimized panel comes back', async () => {
