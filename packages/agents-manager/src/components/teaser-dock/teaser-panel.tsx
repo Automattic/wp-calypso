@@ -5,11 +5,13 @@ import { __ } from '@wordpress/i18n';
 import clsx from 'clsx';
 import { useAgentsManagerContext } from '../../contexts';
 import useFloatingPanelProps from '../../hooks/use-floating-panel-props';
+import { getTeaserUpgradeUrl } from '../../utils/teaser-upgrade-url';
 import { recordAgentsManagerTracksEvent } from '../../utils/tracks';
 import ChatHeader from '../chat-header';
 import { AI } from '../icons';
 import { TeaserVideo } from './teaser-video';
 import type { AgentTeaserData } from './types';
+import type { MouseEvent } from 'react';
 import './style.scss';
 
 interface Props {
@@ -38,6 +40,13 @@ export function TeaserPanel( { teaser, isDocked, isOpen, onClose, onExpand }: Pr
 	// back to the entry button that opened it, when focus was inside the panel.
 	const focusReturnRef = useFocusReturn();
 	const title = __( 'WordPress Agent', __i18n_text_domain__ );
+	// The Site Editor changes page without a reload or a render of this panel, so the link is
+	// also brought up to date as it is used: on a press, which comes before a new-tab or menu
+	// open, and on the click a keyboard sends.
+	const getUpgradeUrl = () => getTeaserUpgradeUrl( teaser.upgradeUrl, window.location.href );
+	const refreshUpgradeUrl = ( event: { currentTarget: HTMLAnchorElement } ) => {
+		event.currentTarget.href = getUpgradeUrl();
+	};
 
 	return (
 		<AgentUI.Container
@@ -76,9 +85,11 @@ export function TeaserPanel( { teaser, isDocked, isOpen, onClose, onExpand }: Pr
 					<Button
 						className="agents-manager-teaser__upgrade"
 						variant="primary"
-						href={ teaser.upgradeUrl }
+						href={ getUpgradeUrl() }
 						__next40pxDefaultSize
-						onClick={ () => {
+						onPointerDown={ refreshUpgradeUrl }
+						onClick={ ( event: MouseEvent< HTMLAnchorElement > ) => {
+							refreshUpgradeUrl( event );
 							recordAgentsManagerTracksEvent( 'calypso_agents_manager_teaser_upgrade_click', {
 								section: sectionName,
 								variation: teaser.variation,

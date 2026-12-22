@@ -40,6 +40,8 @@ describe( 'TeaserPanel', () => {
 	} );
 
 	afterEach( () => {
+		// A test may have moved the address.
+		window.history.pushState( {}, '', '/' );
 		vi.restoreAllMocks();
 	} );
 
@@ -204,6 +206,55 @@ describe( 'TeaserPanel', () => {
 		expect( screen.getByRole( 'dialog' ).querySelector( 'video' ) ).toHaveAttribute(
 			'poster',
 			POSTER_URL
+		);
+	} );
+
+	describe( 'in the Site Editor, which changes page without a reload', () => {
+		const pageA = '/wp-admin/site-editor.php?p=%2Fpage%2F10&canvas=edit';
+		const pageB = '/wp-admin/site-editor.php?p=%2Fpage%2F20&canvas=edit';
+		const addressOf = ( path: string ) => new URL( path, window.location.href ).href;
+
+		// The link as the host builds it for the address the page loaded at, page A.
+		function renderUpgradeLink() {
+			const hostUpgradeUrl = new URL( UPGRADE_URL );
+			hostUpgradeUrl.searchParams.set( 'redirect_to', `${ addressOf( pageA ) }&ai-open=true` );
+			hostUpgradeUrl.searchParams.set( 'cancel_to', addressOf( pageA ) );
+			renderTeaserPanel( { upgradeUrl: hostUpgradeUrl.href } );
+			const upgradeLink = screen.getByRole< HTMLAnchorElement >( 'link', {
+				name: 'Upgrade to use the WordPress Agent',
+			} );
+			// jsdom can't navigate.
+			upgradeLink.addEventListener( 'click', ( event ) => event.preventDefault() );
+
+			return upgradeLink;
+		}
+
+		const returnAddressesOf = ( upgradeLink: HTMLAnchorElement ) => {
+			const { searchParams } = new URL( upgradeLink.href );
+			return [ searchParams.get( 'cancel_to' ), searchParams.get( 'redirect_to' ) ];
+		};
+		const returnToPageB = [ addressOf( pageB ), `${ addressOf( pageB ) }&ai-open=true` ];
+
+		it( 'returns the upgrade to the page the panel opens on', () => {
+			window.history.pushState( {}, '', pageB );
+
+			expect( returnAddressesOf( renderUpgradeLink() ) ).toEqual( returnToPageB );
+		} );
+
+		it.each( [
+			[ 'pressed', fireEvent.pointerDown ],
+			[ 'clicked', fireEvent.click ],
+		] )(
+			'returns the upgrade to the page the user moved to with the panel open, when the link is %s',
+			( _, useTheLink ) => {
+				window.history.pushState( {}, '', pageA );
+				const upgradeLink = renderUpgradeLink();
+
+				window.history.pushState( {}, '', pageB );
+				useTheLink( upgradeLink );
+
+				expect( returnAddressesOf( upgradeLink ) ).toEqual( returnToPageB );
+			}
 		);
 	} );
 
