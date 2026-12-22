@@ -33,7 +33,7 @@ const RELOAD_DELAY_MS = 1500;
 
 /** What the card says about a screen that couldn't simply reload, as that would cost the user something. */
 export interface PendingReload {
-	/** The card to offer it with: the latest one that listed a change. */
+	/** The card that listed the change. */
 	surfaceId: string;
 	/** Whether the screen has edits the reload would discard, or the user only typed in the chat. */
 	hasUnsavedEdits: boolean;
@@ -46,21 +46,35 @@ export interface PendingReload {
 	reload: () => void;
 }
 
-let pendingReload: PendingReload | null = null;
+let pendingReloads: PendingReload[] = [];
 const subscribers = new Set< () => void >();
 
-function setPendingReload( next: PendingReload | null ): void {
-	pendingReload = next;
+function setPendingReloads( next: PendingReload[] ): void {
+	pendingReloads = next;
 	subscribers.forEach( ( notify ) => notify() );
 }
 
-/** The reload waiting on the user, if any. The same object until it changes, for `useSyncExternalStore`. */
-export function getPendingReload(): PendingReload | null {
-	return pendingReload;
+/**
+ * Add the latest change's. Only its card offers the reload, but an earlier conflict stays on its own
+ * card while saving the screen would still replace that change.
+ */
+function addPendingReload( next: PendingReload, hasConflict: boolean ): void {
+	const conflicts = pendingReloads.filter( ( { fields } ) => fields === 'conflict' );
+
+	setPendingReloads( [ ...( hasConflict ? conflicts : [] ), next ] );
 }
 
 /**
- * Hear about the pending reload changing.
+ * What a card says about the screen, if anything. The same object until it changes, for
+ * `useSyncExternalStore`.
+ * @param surfaceId The card's surface ID.
+ */
+export function getPendingReload( surfaceId?: string ): PendingReload | null {
+	return pendingReloads.find( ( pending ) => pending.surfaceId === surfaceId ) ?? null;
+}
+
+/**
+ * Hear about the pending reloads changing.
  * @param notify Called on each change.
  * @returns Stops the calls.
  */
@@ -105,6 +119,7 @@ export function installWpAdminStaleScreen(
 
 		const surfaceId = staleSurfaceId;
 		let fields: PendingReload[ 'fields' ] = 'stale';
+		let hasConflict = true;
 
 		if ( hasUnsavedEdits ) {
 			const html = await fetchScreen();
@@ -116,18 +131,25 @@ export function installWpAdminStaleScreen(
 
 			if ( html ) {
 				isRefreshing = true;
-				const { refreshed, conflicts } = refreshFields( html );
+				const result = refreshFields( html );
 				isRefreshing = false;
+				hasConflict = result.hasConflict;
 
-				if ( conflicts > 0 ) {
+				if ( result.conflicts > 0 ) {
 					fields = 'conflict';
-				} else if ( refreshed > 0 ) {
+				} else if ( result.refreshed > 0 ) {
 					fields = 'refreshed';
 				}
 			}
 		}
 
-		setPendingReload( { surfaceId, hasUnsavedEdits, fields, reload } );
+		// The fields are up to date, so a later turn that saves nothing must not check them again and
+		// change the note.
+		if ( fields !== 'stale' ) {
+			staleSurfaceId = undefined;
+		}
+
+		addPendingReload( { surfaceId, hasUnsavedEdits, fields, reload }, hasConflict );
 	};
 
 	const schedule = () => {
@@ -162,7 +184,13 @@ export function installWpAdminStaleScreen(
 		}
 
 		if ( event.target instanceof Element && event.target.closest( SCREEN_SELECTOR ) ) {
-			hasUnsavedEdits = true;
+			if ( ! hasUnsavedEdits ) {
+				hasUnsavedEdits = true;
+				// A reload already on offer would now discard the edit, so its card has to say so.
+				setPendingReloads(
+					pendingReloads.map( ( pending ) => ( { ...pending, hasUnsavedEdits } ) )
+				);
+			}
 		} else if ( staleSurfaceId ) {
 			hasTypedSinceStale = true;
 		}
@@ -182,6 +210,6 @@ export function installWpAdminStaleScreen(
 		window.removeEventListener( AGENT_TURN_ENDED_EVENT, onTurnEnded );
 		document.removeEventListener( 'input', onInput, true );
 		document.removeEventListener( 'change', onInput, true );
-		setPendingReload( null );
+		setPendingReloads( [] );
 	};
 }

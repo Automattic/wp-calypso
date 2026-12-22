@@ -99,6 +99,21 @@ describe( 'SavedChanges', () => {
 		}
 	);
 
+	it.each( [
+		[ 'the open page', '/wp-admin/options-general.php', false ],
+		[ 'another page', '/wp-admin/plugins.php', true ],
+		[ 'another post in the same screen', '/wp-admin/options-general.php?post=5', true ],
+	] )( 'links to %s only when it leads elsewhere', ( _case, url, isLinked ) => {
+		window.history.replaceState( {}, '', '/wp-admin/options-general.php?settings-updated=true' );
+		onTestFinished( () => window.history.replaceState( {}, '', '/' ) );
+
+		render(
+			<SavedChanges changes={ [ { summary: 'Saved', links: [ { label: 'Open', url } ] } ] } />
+		);
+
+		expect( screen.queryAllByRole( 'link', { name: 'Open' } ) ).toHaveLength( isLinked ? 1 : 0 );
+	} );
+
 	it( 'renders a summary as text, not markup', () => {
 		render( <SavedChanges changes={ [ { summary: '<b>Bold</b> **title**' } ] } /> );
 
@@ -123,7 +138,7 @@ describe( 'SavedChanges', () => {
 				screen.getByRole( 'button', { name: 'Reload page' } )
 			);
 			expect( screen.getByRole( 'status' ) ).toHaveTextContent(
-				'This page doesn’t show the change yet. Reloading discards your unsaved edits.'
+				'This page may not show the change yet. Reloading discards your unsaved edits.'
 			);
 
 			await userEvent
@@ -138,7 +153,7 @@ describe( 'SavedChanges', () => {
 
 			expect( screen.getByRole( 'button', { name: 'Reload page' } ) ).toBeVisible();
 			expect( screen.getByRole( 'status' ) ).toHaveTextContent(
-				'This page doesn’t show the change yet.'
+				'This page may not show the change yet.'
 			);
 			expect( screen.getByRole( 'status' ) ).not.toHaveTextContent( 'discards' );
 		} );
@@ -152,7 +167,7 @@ describe( 'SavedChanges', () => {
 			[
 				'the user edited a field the change also set',
 				'<input name="blogname" value="New"><input name="tagline" value="Old">',
-				'You edited a field this change also set. Saving this page replaces the change there.',
+				'You edited a field the agent also changed. Saving this page replaces the agent’s change.',
 			],
 		] )( 'says so, and offers no reload, when %s', async ( _case, freshFields, note ) => {
 			render( <SavedChanges changes={ TWO_CHANGES } surfaceId="site-changes-1" /> );

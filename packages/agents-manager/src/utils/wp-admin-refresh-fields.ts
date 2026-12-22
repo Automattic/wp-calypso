@@ -25,11 +25,20 @@ const SKIPPED_INPUT_TYPES = new Set( [
 	'image',
 ] );
 
+// The saved value each conflict was last counted for, so a later, unrelated change doesn't count it
+// again. Kept until the field is refreshed or the page goes.
+const conflictValues = new WeakMap< Field, string >();
+
 export interface RefreshedFields {
 	/** Fields that took a fresh value. */
 	refreshed: number;
-	/** Fields the user edited whose saved value also changed: theirs is kept, and Save replaces the change. */
+	/**
+	 * Fields the user edited whose saved value also changed since the last refresh: theirs is kept,
+	 * and Save replaces the change.
+	 */
 	conflicts: number;
+	/** Whether Save would still replace a change, counted now or by an earlier refresh. */
+	hasConflict: boolean;
 }
 
 /**
@@ -94,10 +103,17 @@ function readField( field: Field ): { current: string; initial: string } {
 
 	if ( field instanceof HTMLSelectElement ) {
 		const options = Array.from( field.options );
+		// With no option marked, a dropdown shows its first enabled one.
+		const initialOption =
+			field.type === 'select-one' && ! options.some( ( option ) => option.defaultSelected )
+				? options.find( ( option ) => ! option.disabled )
+				: undefined;
 
 		return {
 			current: options.map( ( option ) => option.selected ).join(),
-			initial: options.map( ( option ) => option.defaultSelected ).join(),
+			initial: options
+				.map( ( option ) => option === initialOption || option.defaultSelected )
+				.join(),
 		};
 	}
 
@@ -130,7 +146,7 @@ function writeField( field: Field, fresh: Field ): void {
  * @returns How many fields were refreshed, and how many of the user's edits now stand over a change.
  */
 export function refreshFields( html: string ): RefreshedFields {
-	const result: RefreshedFields = { refreshed: 0, conflicts: 0 };
+	const result: RefreshedFields = { refreshed: 0, conflicts: 0, hasConflict: false };
 	const screen = document.querySelector( SCREEN_SELECTOR );
 	const freshScreen = new DOMParser()
 		.parseFromString( html, 'text/html' )
@@ -155,13 +171,21 @@ export function refreshFields( html: string ): RefreshedFields {
 		const { current, initial } = readField( field );
 		const saved = readField( fresh ).initial;
 
-		if ( saved === initial ) {
+		// A field with the cursor in it is being edited, even before its first keystroke.
+		if ( current !== saved && ( current !== initial || field === document.activeElement ) ) {
+			if ( saved !== ( conflictValues.get( field ) ?? initial ) ) {
+				conflictValues.set( field, saved );
+				result.conflicts++;
+			}
+
+			result.hasConflict ||= conflictValues.has( field );
+
 			return;
 		}
 
-		// A field with the cursor in it is being edited, even before its first keystroke.
-		if ( current !== initial || field === document.activeElement ) {
-			result.conflicts++;
+		conflictValues.delete( field );
+
+		if ( saved === initial ) {
 			return;
 		}
 

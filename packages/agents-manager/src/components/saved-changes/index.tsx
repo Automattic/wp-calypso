@@ -29,16 +29,33 @@ interface Props {
 }
 
 /**
- * A link's URL when it stays on this site, or `undefined`. Links come from the backend and name
- * the site's own screens and posts, so anything else isn't made a link.
+ * Whether the URL is the page the user has open. That page's own URL may carry more, such as
+ * `settings-updated` after a save.
+ */
+function isCurrentPage( url: URL ): boolean {
+	const current = new URL( window.location.href );
+
+	return (
+		url.pathname === current.pathname &&
+		Array.from( url.searchParams ).every(
+			( [ name, value ] ) => current.searchParams.get( name ) === value
+		)
+	);
+}
+
+/**
+ * A link's URL when it leads to another page of this site, or `undefined`. Links come from the
+ * backend and name the site's own screens and posts, so anything else isn't made a link.
  * @param url The link's URL.
  * @returns The URL to link to.
  */
-function getSameOriginUrl( url: string ): string | undefined {
+function getLinkUrl( url: string ): string | undefined {
 	try {
 		const parsed = new URL( url, window.location.origin );
 
-		return parsed.origin === window.location.origin ? parsed.href : undefined;
+		return parsed.origin === window.location.origin && ! isCurrentPage( parsed )
+			? parsed.href
+			: undefined;
 	} catch {
 		return undefined;
 	}
@@ -54,7 +71,7 @@ function getScreenNote( offer: PendingReload ): string {
 
 	if ( fields === 'conflict' ) {
 		return __(
-			'You edited a field this change also set. Saving this page replaces the change there.',
+			'You edited a field the agent also changed. Saving this page replaces the agent’s change.',
 			__i18n_text_domain__
 		);
 	}
@@ -68,10 +85,10 @@ function getScreenNote( offer: PendingReload ): string {
 
 	return hasUnsavedEdits
 		? __(
-				'This page doesn’t show the change yet. Reloading discards your unsaved edits.',
+				'This page may not show the change yet. Reloading discards your unsaved edits.',
 				__i18n_text_domain__
 			)
-		: __( 'This page doesn’t show the change yet.', __i18n_text_domain__ );
+		: __( 'This page may not show the change yet.', __i18n_text_domain__ );
 }
 
 /**
@@ -83,9 +100,9 @@ function getScreenNote( offer: PendingReload ): string {
  * change yet, and then the last change's links end with a reload.
  */
 export default function SavedChanges( { changes = [], surfaceId }: Props ) {
-	const pendingReload = useSyncExternalStore( subscribeToPendingReload, getPendingReload );
-	// Only the card that listed the latest change offers the reload.
-	const reloadOffer = surfaceId && pendingReload?.surfaceId === surfaceId ? pendingReload : null;
+	const reloadOffer = useSyncExternalStore( subscribeToPendingReload, () =>
+		getPendingReload( surfaceId )
+	);
 
 	return (
 		<div className="agents-manager-saved-changes">
@@ -100,7 +117,7 @@ export default function SavedChanges( { changes = [], surfaceId }: Props ) {
 							<span className="agents-manager-saved-changes__summary">{ change.summary }</span>
 							<span className="agents-manager-saved-changes__links">
 								{ ( change.links ?? [] ).map( ( link ) => {
-									const href = getSameOriginUrl( link.url );
+									const href = getLinkUrl( link.url );
 
 									return href ? (
 										<a

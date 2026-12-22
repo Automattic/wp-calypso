@@ -33,6 +33,7 @@ describe( 'refreshFields', () => {
 		expect( refreshFields( screenHtml( FIELDS( AFTER ) ) ) ).toEqual( {
 			refreshed: 5,
 			conflicts: 0,
+			hasConflict: false,
 		} );
 
 		expect( field( '[name=blogname]' ).value ).toBe( 'New' );
@@ -55,8 +56,43 @@ describe( 'refreshFields', () => {
 		expect( refreshFields( screenHtml( FIELDS( AFTER ) ) ) ).toEqual( {
 			refreshed: 4,
 			conflicts: 1,
+			hasConflict: true,
 		} );
 		expect( field( '[name=blogname]' ).value ).toBe( 'Mine' );
+	} );
+
+	it( 'counts a conflict once, until the saved value changes again, such as back', () => {
+		field( '[name=blogname]' ).value = 'Mine';
+		refreshFields( screenHtml( FIELDS( AFTER ) ) );
+
+		expect( refreshFields( screenHtml( FIELDS( AFTER ) ) ).conflicts ).toBe( 0 );
+		expect(
+			refreshFields( screenHtml( FIELDS( { ...AFTER, title: BEFORE.title } ) ) ).conflicts
+		).toBe( 1 );
+		expect( field( '[name=blogname]' ).value ).toBe( 'Mine' );
+	} );
+
+	it( 'has no conflict when the user typed the value that was saved', () => {
+		field( '[name=blogname]' ).value = AFTER.title;
+
+		expect( refreshFields( screenHtml( FIELDS( AFTER ) ) ) ).toMatchObject( {
+			conflicts: 0,
+			hasConflict: false,
+		} );
+	} );
+
+	it( 'refreshes an untouched dropdown that marks no option as selected', () => {
+		const dropdown = ( selected: string ) =>
+			screenHtml(
+				`<select name="layout"><option value="a">A</option><option value="b" ${ selected }>B</option></select>`
+			);
+		document.body.innerHTML = dropdown( '' );
+
+		expect( refreshFields( dropdown( 'selected' ) ) ).toMatchObject( {
+			refreshed: 1,
+			conflicts: 0,
+		} );
+		expect( field< HTMLSelectElement >( '[name=layout]' ).value ).toBe( 'b' );
 	} );
 
 	it( 'keeps a field the user has the cursor in', () => {
@@ -66,12 +102,26 @@ describe( 'refreshFields', () => {
 		expect( field( '[name=blogname]' ).value ).toBe( 'Old' );
 	} );
 
+	it( 'refreshes a field the user only had the cursor in once they leave it', () => {
+		field( '[name=blogname]' ).focus();
+		refreshFields( screenHtml( FIELDS( AFTER ) ) );
+		field( '[name=blogname]' ).blur();
+
+		expect( refreshFields( screenHtml( FIELDS( AFTER ) ) ) ).toEqual( {
+			refreshed: 1,
+			conflicts: 0,
+			hasConflict: false,
+		} );
+		expect( field( '[name=blogname]' ).value ).toBe( 'New' );
+	} );
+
 	it( 'treats a refreshed field as unedited from then on', () => {
 		refreshFields( screenHtml( FIELDS( AFTER ) ) );
 
 		expect( refreshFields( screenHtml( FIELDS( BEFORE ) ) ) ).toEqual( {
 			refreshed: 5,
 			conflicts: 0,
+			hasConflict: false,
 		} );
 		expect( field( '[name=blogname]' ).value ).toBe( 'Old' );
 	} );
@@ -101,7 +151,7 @@ describe( 'refreshFields', () => {
 	it( 'does nothing when the fetched page is not this screen', () => {
 		expect(
 			refreshFields( '<form id="loginform"><input name="blogname" value="New"></form>' )
-		).toEqual( { refreshed: 0, conflicts: 0 } );
+		).toEqual( { refreshed: 0, conflicts: 0, hasConflict: false } );
 	} );
 } );
 
