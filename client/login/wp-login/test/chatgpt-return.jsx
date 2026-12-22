@@ -466,7 +466,11 @@ describe( 'Login page on return from ChatGPT', () => {
 	} );
 
 	test( 'shows the form, not the spinner, when going back from the second factor', async () => {
-		const { navigate } = renderReturn();
+		// The router keeps the path in the history state, and goes back to that path.
+		const query = { service: 'chatgpt', code: `code-${ ++codeCount }`, state: 'signed' };
+		window.history.replaceState.mockRestore();
+		window.history.replaceState( { path: `${ CALLBACK }?${ new URLSearchParams( query ) }` }, '' );
+		const { navigate } = renderReturn( { query } );
 		await answerExchange();
 		await answerLogin(
 			okResponse( {
@@ -483,7 +487,8 @@ describe( 'Login page on return from ChatGPT', () => {
 		expect( querySpinner() ).not.toBeInTheDocument();
 
 		// The history entry lost its code when the button took it.
-		navigate( CALLBACK, { service: 'chatgpt' }, { socialService: 'chatgpt' } );
+		const { searchParams } = new URL( window.history.state.path, window.location.origin );
+		navigate( CALLBACK, Object.fromEntries( searchParams ), { socialService: 'chatgpt' } );
 		expectLoginForm();
 		expect( requestsTo( 'exchange-social-auth-code' ) ).toHaveLength( 1 );
 	} );
