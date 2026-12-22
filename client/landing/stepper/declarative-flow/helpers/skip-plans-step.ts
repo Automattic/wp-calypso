@@ -2,16 +2,19 @@ import { PLAN_FREE } from '@automattic/calypso-products';
 import { useRef } from 'react';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 
-export function recordPreselectedPlan( flow: string, plan: string ) {
-	// Back and reload revisit the decision entry. A new signup has a fresh history entry.
-	if ( window.history.state?.preselectedPlanRecorded ) {
-		return;
-	}
-
+export function recordPreselectedPlan(
+	flow: string,
+	plan: string,
+	previousPlan = window.history.state?.recordedPlan
+) {
 	try {
-		window.history.replaceState( { ...window.history.state, preselectedPlanRecorded: true }, '' );
+		window.history.replaceState( { ...window.history.state, recordedPlan: plan }, '' );
 	} catch {
 		// Browser history limits must never block signup.
+	}
+
+	if ( previousPlan === plan ) {
+		return;
 	}
 
 	if ( plan === PLAN_FREE ) {
@@ -29,13 +32,11 @@ export function useSkipPlansStep(
 	flow: string
 ) {
 	// Re-entering a domain after Back pushes a new history entry within the same signup.
-	const recorded = useRef( false );
+	const recorded = useRef< string | undefined >( window.history.state?.recordedPlan );
 
 	return ( plan: string ) => {
-		if ( ! recorded.current ) {
-			recordPreselectedPlan( flow, plan );
-			recorded.current = true;
-		}
+		recordPreselectedPlan( flow, plan, recorded.current );
+		recorded.current = plan;
 		return navigate( 'create-site', undefined, false );
 	};
 }

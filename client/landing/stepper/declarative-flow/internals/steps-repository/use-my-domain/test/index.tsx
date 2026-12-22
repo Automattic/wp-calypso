@@ -82,7 +82,8 @@ test.each( [ true, false, undefined ] )(
 
 test( 'resubmitting a domain connection records the preselected plan only once', async () => {
 	const navigate = vi.fn();
-	const { result, rerender } = renderHook( () => useSkipPlansStep( navigate, 'onboarding' ) );
+	const load = () => renderHook( () => useSkipPlansStep( navigate, 'onboarding' ) );
+	let { result } = load();
 	const submit = () => result.current( 'personal-bundle' );
 	render(
 		<UseMyDomain
@@ -93,8 +94,9 @@ test( 'resubmitting a domain connection records the preselected plan only once',
 	);
 
 	await mockUseMyDomainProps.onConnect( { domain: 'example.com' } );
+	// Back from checkout reloads the domain input. Continuing pushes a new entry.
+	result = load().result;
 	window.history.pushState( null, '' );
-	rerender();
 	await mockUseMyDomainProps.onConnect( { domain: 'example.com' } );
 
 	expect( navigate ).toHaveBeenCalledTimes( 2 );

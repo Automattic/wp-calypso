@@ -512,6 +512,17 @@ describe( 'onboarding flow domains navigation', () => {
 		expect( recordTracksEvent ).toHaveBeenCalledTimes( 2 );
 	} );
 
+	it( 'counts a different plan chosen after going back, but skips a repeat', () => {
+		submitDomains( 'plan=free_plan' );
+		const upgrade = { planCartItem: { product_slug: 'personal-bundle' } };
+		submitDomains( 'plan=free_plan', undefined, undefined, upgrade );
+		submitDomains( 'plan=free_plan', undefined, undefined, upgrade );
+		expect( vi.mocked( recordTracksEvent ).mock.calls.map( ( [ event ] ) => event ) ).toEqual( [
+			'calypso_signup_free_plan_select',
+			'calypso_signup_plan_select',
+		] );
+	} );
+
 	// Without this, redirected traffic is asked to pick a plan it already chose.
 	it( 'skips the plans step when the URL names a plan already in the cart', () => {
 		const navigate = submitDomains( 'plan=personal-bundle', 'personal-bundle' );
