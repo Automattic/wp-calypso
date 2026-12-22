@@ -14,7 +14,7 @@ import {
 	isSitePlanBigSkyTrial,
 	isSitePlanPaid,
 } from '../../../utils/site-plan';
-import SiteLaunchModal from '../components/site-launch-modal';
+import { requestLaunchCelebration } from '../celebration-request';
 import type { Site } from '@automattic/api-core';
 
 export type A4aLaunchModalComponent = ComponentType< {
@@ -130,15 +130,6 @@ export function useSiteLaunch(
 		} );
 	};
 
-	const confirmPreLaunch = () => {
-		track();
-		launchMutation.mutate( undefined, {
-			onSuccess: () => redirectAfterLaunch(),
-			onError: onLaunchError,
-			onSettled: () => setIsModalOpen( false ),
-		} );
-	};
-
 	const baseResult = {
 		isLoading: isDomainsLoading,
 		isExperimentLoading,
@@ -189,21 +180,19 @@ export function useSiteLaunch(
 		};
 	}
 
+	// Nothing is left to pick, so the site launches where the user is, and the site layout's
+	// celebration modal takes over once the site shows as launched.
 	if ( isSitePlanPaidWithCustomDomain ) {
 		return {
 			...baseResult,
 			isHidden: false,
-			onClick: () => setIsModalOpen( true ),
-			modal: isModalOpen ? (
-				<SiteLaunchModal
-					variant="pre-launch"
-					isOpen
-					site={ site }
-					isLaunching={ launchMutation.isPending }
-					onClose={ () => setIsModalOpen( false ) }
-					onLaunch={ confirmPreLaunch }
-				/>
-			) : null,
+			onClick: () => {
+				track();
+				launchMutation.mutate( undefined, {
+					onSuccess: () => requestLaunchCelebration( site.ID ),
+					onError: onLaunchError,
+				} );
+			},
 		};
 	}
 

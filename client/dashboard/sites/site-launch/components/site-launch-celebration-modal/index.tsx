@@ -2,6 +2,7 @@ import { useEvent } from '@wordpress/compose';
 import { removeQueryArgs } from '@wordpress/url';
 import { useEffect, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
+import { consumeLaunchCelebration } from '../../celebration-request';
 import SiteLaunchModal from '../site-launch-modal';
 import type { Site } from '@automattic/api-core';
 
@@ -38,10 +39,10 @@ export default function SiteLaunchCelebrationModal( {
 		);
 		const isSiteLaunched = site.launch_status === 'launched' || site.launch_status === false;
 
-		if ( isSiteLaunched && hasCelebrateLaunch ) {
+		if ( isSiteLaunched && ( hasCelebrateLaunch || consumeLaunchCelebration( site.ID ) ) ) {
 			onOpen();
 		}
-	}, [ site.launch_status, onOpen ] );
+	}, [ site.ID, site.launch_status, onOpen ] );
 
 	const handleClose = () => {
 		setIsOpen( false );

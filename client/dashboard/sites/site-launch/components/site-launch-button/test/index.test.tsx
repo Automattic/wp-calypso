@@ -9,6 +9,7 @@ import nock from 'nock';
 import { vi } from 'vitest';
 import { SiteLaunchButton } from '..';
 import { render } from '../../../../../test-utils';
+import { consumeLaunchCelebration } from '../../../celebration-request';
 import type { DomainSummary, Site } from '@automattic/api-core';
 
 const createMockSite = ( options: Partial< Site > = {} ): Site =>
@@ -48,51 +49,29 @@ const mockLaunchApi = () =>
 		.reply( 200, {} );
 
 describe( '<SiteLaunchButton>', () => {
-	test( 'opens the pre-launch modal instead of launching immediately for a paid site with a custom domain', async () => {
-		const user = userEvent.setup();
-		mockDomainsApi( [
-			createMockDomain( 'kaonashi.wordpress.com', false ),
-			createMockDomain( 'kaonashi.com' ),
-		] );
-		// Deliberately no launch interceptor: nock.disableNetConnect() makes any
-		// premature launch request throw, so reaching the modal proves the launch
-		// was gated rather than merely not-yet-completed.
-
-		render( <SiteLaunchButton site={ createMockSite() } tracksContext="test" /> );
-
-		await user.click( await screen.findByRole( 'button', { name: 'Launch your site' } ) );
-
-		// The dialog's accessible name is "Launching makes your site public" only
-		// while not launching (it becomes "Launching site…" once the mutation
-		// runs), so finding it — with the confirm button still present — proves
-		// the flow paused for confirmation instead of launching.
-		expect(
-			await screen.findByRole( 'dialog', { name: 'Launching makes your site public' } )
-		).toBeVisible();
-		expect( screen.getByRole( 'button', { name: 'Yes, launch site!' } ) ).toBeVisible();
-	} );
-
-	test( 'launches the site when the pre-launch modal is confirmed', async () => {
+	test( 'launches a paid site with a custom domain in place, without a modal', async () => {
 		const user = userEvent.setup();
 		mockDomainsApi( [
 			createMockDomain( 'kaonashi.wordpress.com', false ),
 			createMockDomain( 'kaonashi.com' ),
 		] );
 		const launchScope = mockLaunchApi();
+		const assign = vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 
-		render( <SiteLaunchButton site={ createMockSite() } tracksContext="test" /> );
+		try {
+			render( <SiteLaunchButton site={ createMockSite() } tracksContext="test" /> );
 
-		await user.click( await screen.findByRole( 'button', { name: 'Launch your site' } ) );
-		await screen.findByRole( 'dialog', { name: 'Launching makes your site public' } );
+			const launchButton = await screen.findByRole( 'button', { name: 'Launch your site' } );
+			await user.click( launchButton );
 
-		// The launch must fire from the confirm click, not from merely opening the
-		// modal: it hasn't happened yet with the modal open…
-		expect( launchScope.isDone() ).toBe( false );
-
-		await user.click( await screen.findByRole( 'button', { name: 'Yes, launch site!' } ) );
-
-		// …and only happens once the user confirms.
-		await waitFor( () => expect( launchScope.isDone() ).toBe( true ) );
+			await waitFor( () => expect( launchScope.isDone() ).toBe( true ) );
+			await waitFor( () => expect( launchButton ).not.toHaveClass( 'is-busy' ) );
+			expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
+			expect( assign ).not.toHaveBeenCalled();
+			expect( consumeLaunchCelebration( 1 ) ).toBe( true );
+		} finally {
+			assign.mockRestore();
+		}
 	} );
 
 	test( 'does not open the modal for a paid site without a custom domain', async () => {
@@ -107,26 +86,6 @@ describe( '<SiteLaunchButton>', () => {
 			expect.stringContaining( 'hide_initial_query' )
 		);
 		expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
-	} );
-
-	test( 'closing the pre-launch modal does not launch the site', async () => {
-		const user = userEvent.setup();
-		mockDomainsApi( [
-			createMockDomain( 'kaonashi.wordpress.com', false ),
-			createMockDomain( 'kaonashi.com' ),
-		] );
-		const launchScope = mockLaunchApi();
-
-		render( <SiteLaunchButton site={ createMockSite() } tracksContext="test" /> );
-
-		await user.click( await screen.findByRole( 'button', { name: 'Launch your site' } ) );
-		const dialog = await screen.findByRole( 'dialog', {
-			name: 'Launching makes your site public',
-		} );
-		await user.click( screen.getByRole( 'button', { name: 'Close' } ) );
-
-		await waitFor( () => expect( dialog ).not.toBeInTheDocument() );
-		expect( launchScope.isDone() ).toBe( false );
 	} );
 
 	test( 'does not open the modal and launches immediately for a hosting-trial site', async () => {
