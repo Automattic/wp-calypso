@@ -15,6 +15,12 @@ function getJetpackCriticalErrorState(
 	const enteredAt = status.recovery_session_entered_at ?? 0;
 	const exitedAt = status.recovery_session_exited_at ?? 0;
 	const lastSent = status.recovery_mode_email_last_sent ?? 0;
+	const resolvedAt = status.recovery_mode_resolved_at ?? 0;
+
+	// Fixes made outside a recovery session (a restore, SFTP/SSH) only move this timestamp.
+	if ( resolvedAt > Math.max( lastSent, enteredAt ) ) {
+		return null;
+	}
 
 	if ( enteredAt > 0 && enteredAt > exitedAt ) {
 		return 'in-recovery';
