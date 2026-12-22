@@ -121,7 +121,6 @@ import { useValueStore } from '../lib/value-store';
 import { getWpcomGiftDetailsErrors } from '../lib/wpcom-gift-details';
 import { CheckoutMoneyBackGuarantee } from './CheckoutMoneyBackGuarantee';
 import AcceptTermsOfServiceCheckbox from './accept-terms-of-service-checkbox';
-import ApplePayBillingFirst from './apple-pay-billing-first';
 import badge14Src from './assets/icons/badge-14.svg';
 import badge7Src from './assets/icons/badge-7.svg';
 import badgeGenericSrc from './assets/icons/badge-generic.svg';
@@ -168,6 +167,7 @@ import { NonRenewableDomain, SearchForNewDomainButton } from './non-renewable-do
 import BeforeSubmitCheckoutHeader from './payment-method-step';
 import { PaymentMethodFilter } from './payment-methods-filter';
 import SecondaryCartPromotions from './secondary-cart-promotions';
+import WalletFirst from './wallet-first';
 import WPCheckoutOrderReview, { CouponFieldArea } from './wp-checkout-order-review';
 import {
 	LoadingCheckoutSummaryFeaturesList,
@@ -1197,6 +1197,21 @@ export default function CheckoutMainContent( {
 					<PerformanceTrackerStop />
 					{ infoMessage }
 
+					{ isEnabled( 'checkout/wallet-first' ) &&
+						contactDetailsType === 'tax' &&
+						! isLoggedOutCart &&
+						! isWpcomGiftCheckout &&
+						! hasMarketplaceProduct &&
+						! has100YearPlan &&
+						stripe &&
+						stripeConfiguration && (
+							<WalletFirst
+								stripe={ stripe }
+								stripeConfiguration={ stripeConfiguration }
+								countriesList={ countriesList }
+							/>
+						) }
+
 					{ preview && isWideSignup && (
 						<CartCards
 							show="preview"
@@ -1292,21 +1307,6 @@ export default function CheckoutMainContent( {
 							validatingButtonAriaLabel={ validatingButtonText }
 						/>
 					) }
-
-					{ isEnabled( 'checkout/apple-pay-billing-first' ) &&
-						contactDetailsType === 'tax' &&
-						! isLoggedOutCart &&
-						! isWpcomGiftCheckout &&
-						! hasMarketplaceProduct &&
-						! has100YearPlan &&
-						stripe &&
-						stripeConfiguration && (
-							<ApplePayBillingFirst
-								stripe={ stripe }
-								stripeConfiguration={ stripeConfiguration }
-								countriesList={ countriesList }
-							/>
-						) }
 
 					{ contactDetailsType !== 'none' && (
 						<CheckoutStep

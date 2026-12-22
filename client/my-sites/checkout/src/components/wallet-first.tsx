@@ -33,19 +33,24 @@ import type {
 	StripeExpressCheckoutElementOptions,
 } from '@stripe/stripe-js';
 
-const debug = debugFactory( 'calypso:checkout:apple-pay-billing-first' );
+const debug = debugFactory( 'calypso:checkout:wallet-first' );
 
-const EXPRESS_CHECKOUT_OPTIONS: StripeExpressCheckoutElementOptions = {
-	billingAddressRequired: true,
-	paymentMethods: {
-		applePay: 'always',
-		googlePay: 'never',
-		link: 'never',
-		amazonPay: 'never',
-		paypal: 'never',
-		klarna: 'never',
-	},
-};
+type WalletId = 'apple-pay' | 'google-pay';
+type Wallets = Record< WalletId, boolean >;
+
+function getExpressCheckoutOptions( allowed: Wallets ): StripeExpressCheckoutElementOptions {
+	return {
+		billingAddressRequired: true,
+		paymentMethods: {
+			applePay: allowed[ 'apple-pay' ] ? 'always' : 'never',
+			googlePay: allowed[ 'google-pay' ] ? 'always' : 'never',
+			link: 'never',
+			amazonPay: 'never',
+			paypal: 'never',
+			klarna: 'never',
+		},
+	};
+}
 
 const Wrapper = styled.div`
 	margin-bottom: 24px;
@@ -55,7 +60,7 @@ const Wrapper = styled.div`
 	}
 `;
 
-type Authorization = { paymentMethodId: string; name: string };
+type Authorization = { wallet: WalletId; paymentMethodId: string; name: string };
 
 type Props = {
 	stripe: Stripe;
@@ -63,11 +68,12 @@ type Props = {
 	countriesList: CountryListItem[];
 };
 
-function ApplePayBillingFirstContent( {
+function WalletFirstContent( {
 	stripeConfiguration,
 	countriesList,
 	amountBeforeTax,
-}: Omit< Props, 'stripe' > & { amountBeforeTax: number } ) {
+	allowedWallets,
+}: Omit< Props, 'stripe' > & { amountBeforeTax: number; allowedWallets: Wallets } ) {
 	const { __ } = useI18n();
 	const stripe = useStripe();
 	const elements = useElements();
@@ -75,7 +81,8 @@ function ApplePayBillingFirstContent( {
 	const { responseCart, updateLocation } = useShoppingCart( cartKey );
 	const { formStatus } = useFormStatus();
 	const { setTransactionError } = useTransactionStatus();
-	const processPayment = useProcessPayment( 'apple-pay' );
+	const processApplePay = useProcessPayment( 'apple-pay' );
+	const processGooglePay = useProcessPayment( 'google-pay' );
 	const vatDetails = useValueStore( vatDetailsInFormStore );
 	const [ isAvailable, setIsAvailable ] = useState( false );
 	const [ authorization, setAuthorization ] = useState< Authorization | null >( null );
@@ -85,13 +92,14 @@ function ApplePayBillingFirstContent( {
 			message ?? __( "Sorry, we couldn't process your payment. Please try again later." )
 		);
 
-	// Creating the payment method closes the Apple Pay sheet without charging;
+	// Creating the payment method closes the wallet's sheet without charging;
 	// nothing is charged until the buyer confirms the total that includes tax.
 	const handleAuthorize = async ( event: StripeExpressCheckoutElementConfirmEvent ) => {
 		if ( ! stripe || ! elements ) {
 			event.paymentFailed( { reason: 'fail' } );
 			return;
 		}
+		const wallet: WalletId = event.expressPaymentType === 'google_pay' ? 'google-pay' : 'apple-pay';
 		const { error: submitError } = await elements.submit();
 		if ( submitError ) {
 			event.paymentFailed( { reason: 'fail', message: submitError.message } );
@@ -104,8 +112,9 @@ function ApplePayBillingFirstContent( {
 		}
 
 		const address = event.billingDetails?.address ?? paymentMethod.billing_details.address;
-		// Which parts Apple Pay sends is what this test is meant to find out.
-		recordTracksEvent( 'calypso_checkout_apple_pay_billing_first_authorized', {
+		// Which parts each wallet sends is what this test is meant to find out.
+		recordTracksEvent( 'calypso_checkout_wallet_first_authorized', {
+			wallet,
 			has_country: Boolean( address?.country ),
 			has_postal_code: Boolean( address?.postal_code ),
 			has_state: Boolean( address?.state ),
@@ -114,7 +123,7 @@ function ApplePayBillingFirstContent( {
 		} );
 
 		const incompleteMessage = __(
-			"Apple Pay didn't share your whole billing address. Please complete your billing information below."
+			"Your wallet didn't share your whole billing address. Please complete your billing information below."
 		);
 		const country = address?.country;
 		if ( ! country ) {
@@ -155,6 +164,7 @@ function ApplePayBillingFirstContent( {
 			return;
 		}
 		setAuthorization( {
+			wallet,
 			paymentMethodId: paymentMethod.id,
 			name: event.billingDetails?.name ?? paymentMethod.billing_details.name ?? '',
 		} );
@@ -164,17 +174,19 @@ function ApplePayBillingFirstContent( {
 		if ( ! authorization || ! stripe ) {
 			return;
 		}
-		// An Apple Pay payment method can't be counted on to work twice, so a
-		// failed payment starts again from the Apple Pay button.
+		// A wallet's payment method can't be counted on to work twice, so a
+		// failed payment starts again from the wallet button.
 		setAuthorization( null );
-		recordTracksEvent( 'calypso_checkout_apple_pay_billing_first_confirmed' );
+		const { wallet } = authorization;
+		recordTracksEvent( 'calypso_checkout_wallet_first_confirmed', { wallet } );
+		const processPayment = wallet === 'google-pay' ? processGooglePay : processApplePay;
 		try {
 			await processPayment( {
 				stripe,
 				stripeConfiguration,
 				paymentMethodToken: authorization.paymentMethodId,
 				name: authorization.name,
-				applePayFlow: getApplePayFlow(),
+				...( wallet === 'apple-pay' ? { applePayFlow: getApplePayFlow() } : undefined ),
 			} );
 		} catch ( error ) {
 			debug( 'processing the payment failed', error );
@@ -203,16 +215,22 @@ function ApplePayBillingFirstContent( {
 					</Button>
 				</Wrapper>
 			) }
-			{ /* The element has to stay mounted to report whether Apple Pay is available. */ }
+			{ /* The element has to stay mounted to report which wallets are available. */ }
 			<Wrapper hidden={ ! isAvailable || Boolean( authorization ) || ! isReady }>
-				<p>{ __( 'Pay with Apple Pay. You will confirm the total with tax before paying.' ) }</p>
+				<p>
+					{ __( 'Pay with a digital wallet. You will confirm the total with tax before paying.' ) }
+				</p>
 				<ExpressCheckoutElement
-					options={ EXPRESS_CHECKOUT_OPTIONS }
+					options={ getExpressCheckoutOptions( allowedWallets ) }
 					onReady={ ( { availablePaymentMethods } ) =>
-						setIsAvailable( Boolean( availablePaymentMethods?.applePay ) )
+						setIsAvailable(
+							Boolean( availablePaymentMethods?.applePay || availablePaymentMethods?.googlePay )
+						)
 					}
 					onAvailablePaymentMethodsChange={ ( { paymentMethods } ) =>
-						setIsAvailable( Boolean( paymentMethods?.applePay?.available ) )
+						setIsAvailable(
+							Boolean( paymentMethods?.applePay?.available || paymentMethods?.googlePay?.available )
+						)
 					}
 					onLoadError={ () => setIsAvailable( false ) }
 					onClick={ ( event ) =>
@@ -228,19 +246,24 @@ function ApplePayBillingFirstContent( {
 }
 
 /**
- * A test of taking the billing address from Apple Pay instead of asking for it
- * first: the Apple Pay sheet shows the total before tax, and the buyer confirms
+ * A test of taking the billing address from a wallet instead of asking for it
+ * first: the wallet's sheet shows the total before tax, and the buyer confirms
  * the total with tax back in checkout.
  */
-export default function ApplePayBillingFirst( props: Props ) {
+export default function WalletFirst( props: Props ) {
 	const cartKey = useCheckoutCartKey();
 	const { responseCart } = useShoppingCart( cartKey );
 	const vatDetails = useValueStore( vatDetailsInFormStore );
-	const isApplePayAllowed = useAllPaymentMethods().some( ( { id } ) => id === 'apple-pay' );
+	const paymentMethods = useAllPaymentMethods();
+	const allowedWallets: Wallets = {
+		'apple-pay': paymentMethods.some( ( { id } ) => id === 'apple-pay' ),
+		'google-pay': paymentMethods.some( ( { id } ) => id === 'google-pay' ),
+	};
+	const isAnyWalletAllowed = allowedWallets[ 'apple-pay' ] || allowedWallets[ 'google-pay' ];
 	const amountBeforeTax = responseCart.total_cost_integer - responseCart.total_tax_integer;
 
 	// A VAT ID sets the tax location itself, which a wallet address would fight.
-	if ( ! isApplePayAllowed || amountBeforeTax <= 0 || vatDetails.id ) {
+	if ( ! isAnyWalletAllowed || amountBeforeTax <= 0 || vatDetails.id ) {
 		return null;
 	}
 
@@ -257,7 +280,11 @@ export default function ApplePayBillingFirst( props: Props ) {
 				currency: responseCart.currency.toLowerCase(),
 			} }
 		>
-			<ApplePayBillingFirstContent { ...props } amountBeforeTax={ amountBeforeTax } />
+			<WalletFirstContent
+				{ ...props }
+				amountBeforeTax={ amountBeforeTax }
+				allowedWallets={ allowedWallets }
+			/>
 		</Elements>
 	);
 }

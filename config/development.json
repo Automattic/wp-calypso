@@ -73,7 +73,7 @@
 		"calypso/refund-eligibility-notice": false,
 		"calypso/write-on-flow": true,
 		"checkout/apple-pay-all-browsers": true,
-		"checkout/apple-pay-billing-first": true,
+		"checkout/wallet-first": true,
 		"checkout/claim-preview": true,
 		"checkout/redesign-2026": true,
 		"checkout/redesign-2026-qa": true,

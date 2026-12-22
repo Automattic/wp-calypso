@@ -9,7 +9,7 @@ import {
 import { getEmptyResponseCart } from '@automattic/shopping-cart';
 import { act, render, screen } from '@testing-library/react';
 import { vi } from 'vitest';
-import ApplePayBillingFirst from '../components/apple-pay-billing-first';
+import WalletFirst from '../components/wallet-first';
 import { contactDetailsStore, resetCheckoutStores } from '../lib/checkout-stores';
 import type { PaymentMethod } from '@automattic/composite-checkout';
 import type { CountryListItem } from '@automattic/wpcom-checkout';
@@ -54,36 +54,40 @@ vi.mock( '@stripe/react-stripe-js', () => {
 	};
 } );
 
-const applePay: PaymentMethod = {
-	id: 'apple-pay',
-	paymentProcessorId: 'apple-pay',
-	label: <span>Apple Pay</span>,
-	submitButton: <button>Apple Pay</button>,
-	inactiveContent: <span>Apple Pay</span>,
-	getAriaLabel: () => 'Apple Pay',
-};
+const walletMethod = ( id: string ): PaymentMethod => ( {
+	id,
+	paymentProcessorId: id,
+	label: <span>{ id }</span>,
+	submitButton: <button>{ id }</button>,
+	inactiveContent: <span>{ id }</span>,
+	getAriaLabel: () => id,
+} );
 
 const countries: CountryListItem[] = [
 	{ code: 'US', name: 'United States', has_postal_codes: true, vat_supported: false },
 ];
 
-const authorize = ( address: Record< string, string > ) =>
+const authorize = ( address: Record< string, string >, expressPaymentType = 'apple_pay' ) =>
 	act( async () => {
 		await ( mocks.element as ExpressCheckoutElementProps ).onConfirm( {
+			expressPaymentType,
 			billingDetails: { name: 'Test Buyer', address },
 			paymentFailed: vi.fn(),
 		} as unknown as StripeExpressCheckoutElementConfirmEvent );
 	} );
 
 function renderComponent() {
-	const processor = vi.fn( async () => makeSuccessResponse( {} ) );
+	const processors = {
+		'apple-pay': vi.fn( async () => makeSuccessResponse( {} ) ),
+		'google-pay': vi.fn( async () => makeSuccessResponse( {} ) ),
+	};
 	render(
 		<CheckoutProvider
-			paymentMethods={ [ applePay ] }
-			paymentProcessors={ { 'apple-pay': processor } }
+			paymentMethods={ [ walletMethod( 'apple-pay' ), walletMethod( 'google-pay' ) ] }
+			paymentProcessors={ processors }
 		>
 			<CheckoutStepGroup>
-				<ApplePayBillingFirst
+				<WalletFirst
 					stripe={ {} as Stripe }
 					stripeConfiguration={ {
 						processor_id: 'stripe_ie',
@@ -95,7 +99,7 @@ function renderComponent() {
 			</CheckoutStepGroup>
 		</CheckoutProvider>
 	);
-	return processor;
+	return processors;
 }
 
 beforeEach( () => {
@@ -106,25 +110,31 @@ beforeEach( () => {
 	} );
 } );
 
-it( 'updates tax from the Apple Pay address and charges only once the total is confirmed', async () => {
-	const processor = renderComponent();
+it.each( [
+	[ 'apple-pay', 'apple_pay' ],
+	[ 'google-pay', 'google_pay' ],
+] as const )(
+	'updates tax from the %s address and charges only once the total is confirmed',
+	async ( wallet, expressPaymentType ) => {
+		const processors = renderComponent();
 
-	await authorize( { country: 'US', postal_code: '10001' } );
+		await authorize( { country: 'US', postal_code: '10001' }, expressPaymentType );
 
-	expect( contactDetailsStore.get().postalCode?.value ).toBe( '10001' );
-	expect( mocks.updateLocation ).toHaveBeenCalledWith(
-		expect.objectContaining( { countryCode: 'US', postalCode: '10001' } )
-	);
-	expect( processor ).not.toHaveBeenCalled();
+		expect( contactDetailsStore.get().postalCode?.value ).toBe( '10001' );
+		expect( mocks.updateLocation ).toHaveBeenCalledWith(
+			expect.objectContaining( { countryCode: 'US', postalCode: '10001' } )
+		);
+		expect( processors[ wallet ] ).not.toHaveBeenCalled();
 
-	await act( async () => screen.getByRole( 'button', { name: 'Pay $110.00' } ).click() );
+		await act( async () => screen.getByRole( 'button', { name: 'Pay $110.00' } ).click() );
 
-	expect( processor ).toHaveBeenCalledWith(
-		expect.objectContaining( { paymentMethodToken: 'pm_123', name: 'Test Buyer' } )
-	);
-} );
+		expect( processors[ wallet ] ).toHaveBeenCalledWith(
+			expect.objectContaining( { paymentMethodToken: 'pm_123', name: 'Test Buyer' } )
+		);
+	}
+);
 
-it( 'does not offer to pay when Apple Pay leaves out the postal code', async () => {
+it( 'does not offer to pay when the wallet leaves out the postal code', async () => {
 	renderComponent();
 
 	await authorize( { country: 'US' } );
