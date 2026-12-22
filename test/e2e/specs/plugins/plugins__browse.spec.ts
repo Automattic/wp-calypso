@@ -1,70 +1,63 @@
 import { DataHelper } from '@automattic/calypso-e2e';
 import { expect, tags, test } from '../../lib/pw-base';
-import type { Locator } from 'playwright';
 
 test.describe(
 	DataHelper.createSuiteTitle( 'Plugins: Browse' ),
 	{ tag: [ tags.CALYPSO_PR ] },
 	() => {
+		const featuredSection = 'Our developers’ favorites';
+
 		test( 'As a user, I can browse plugins on Add Plugins in WP Admin', async ( {
 			accountDefaultUser,
 			page,
 			pageAddPlugins,
 		} ) => {
-			await test.step( 'Given I am on Add Plugins', async () => {
+			await test.step( 'Authenticate', async () => {
 				await accountDefaultUser.authenticate( page );
-				await pageAddPlugins.visit( accountDefaultUser.getSiteURL() );
 			} );
 
-			await test.step( 'Then the Discover tab is open', async () => {
+			await test.step( 'Visit Add Plugins', async () => {
+				await pageAddPlugins.visit( accountDefaultUser.getSiteURL() );
 				await expect( pageAddPlugins.getTab( 'Discover' ) ).toHaveAttribute(
 					'aria-current',
 					'page'
 				);
 			} );
 
-			for ( const title of [
+			for ( const section of [
 				'Hand-picked premium plugins',
-				'Our developers’ favorites',
+				featuredSection,
 				'Popular plugins',
 			] ) {
-				await test.step( `And it lists ${ title }`, async () => {
+				await test.step( `Discover tab loads ${ section } section`, async () => {
 					await expect(
-						pageAddPlugins.getPluginCards( pageAddPlugins.getSection( title ) ).first()
+						pageAddPlugins.getPluginCards( pageAddPlugins.getSection( section ) ).first()
 					).toBeVisible();
 				} );
 			}
 
-			for ( const [ name, slug ] of [
+			for ( const [ plugin, slug ] of [
 				[ 'WooCommerce', 'woocommerce' ],
 				[ 'MailPoet', 'mailpoet' ],
 				[ 'Jetpack CRM', 'zero-bs-crm' ],
 			] ) {
-				await test.step( `And Our developers’ favorites includes ${ name }`, async () => {
+				await test.step( `${ featuredSection } section shows the ${ plugin } plugin`, async () => {
 					await expect(
-						pageAddPlugins.getPluginCard(
-							slug,
-							pageAddPlugins.getSection( 'Our developers’ favorites' )
-						)
+						pageAddPlugins.getPluginCard( slug, pageAddPlugins.getSection( featuredSection ) )
 					).toBeVisible();
 				} );
 			}
 
-			await test.step( 'And a free plugin can be installed from its card', async () => {
-				const card = pageAddPlugins.getPluginCard(
-					'woocommerce',
-					pageAddPlugins.getSection( 'Our developers’ favorites' )
-				);
+			await test.step( 'Free plugins show the Install Now button', async () => {
 				await expect(
-					card.getByRole( 'button', { name: /^Install WooCommerce .* now$/ } )
+					pageAddPlugins
+						.getPluginCard( 'woocommerce', pageAddPlugins.getSection( featuredSection ) )
+						.getByRole( 'button', { name: /^Install WooCommerce .* now$/ } )
 				).toBeEnabled();
 			} );
 
-			await test.step( 'When I browse all premium plugins', async () => {
+			await test.step( 'Can browse all premium plugins', async () => {
 				await pageAddPlugins.clickBrowseAll( 'Browse all premium plugins' );
-			} );
-
-			await test.step( 'Then the Premium tab lists plugins to purchase', async () => {
 				await expect( pageAddPlugins.getTab( 'Premium' ) ).toHaveAttribute(
 					'aria-current',
 					'page'
@@ -77,12 +70,13 @@ test.describe(
 				).toBeVisible();
 			} );
 
-			await test.step( 'When I browse all featured plugins from Discover', async () => {
+			await test.step( 'Can return to the Discover tab', async () => {
 				await pageAddPlugins.clickTab( 'Discover' );
-				await pageAddPlugins.clickBrowseAll( 'Browse all featured plugins' );
+				await expect( pageAddPlugins.getSection( featuredSection ) ).toBeVisible();
 			} );
 
-			await test.step( 'Then the Featured tab includes WooCommerce', async () => {
+			await test.step( 'Can browse all featured plugins', async () => {
+				await pageAddPlugins.clickBrowseAll( 'Browse all featured plugins' );
 				await expect( pageAddPlugins.getTab( 'Featured' ) ).toHaveAttribute(
 					'aria-current',
 					'page'
@@ -90,11 +84,8 @@ test.describe(
 				await expect( pageAddPlugins.getPluginCard( 'woocommerce' ) ).toBeVisible();
 			} );
 
-			await test.step( 'When I search plugins by the SEO tag', async () => {
+			await test.step( 'Can browse plugins by the SEO tag', async () => {
 				await pageAddPlugins.search( 'seo', { by: 'Tag' } );
-			} );
-
-			await test.step( 'Then it lists SEO plugins', async () => {
 				await expect( pageAddPlugins.getPluginCard( 'wordpress-seo' ) ).toBeVisible();
 			} );
 		} );
@@ -104,18 +95,16 @@ test.describe(
 			page,
 			pageAddPlugins,
 		} ) => {
-			let uploadForm: Locator;
-
-			await test.step( 'Given I am on Add Plugins', async () => {
+			await test.step( 'Authenticate', async () => {
 				await accountDefaultUser.authenticate( page );
+			} );
+
+			await test.step( 'Visit Add Plugins', async () => {
 				await pageAddPlugins.visit( accountDefaultUser.getSiteURL() );
 			} );
 
-			await test.step( 'When I click Upload Plugin', async () => {
-				uploadForm = await pageAddPlugins.clickUploadPlugin();
-			} );
-
-			await test.step( 'Then I can choose a zip file to install', async () => {
+			await test.step( 'Can open the upload form', async () => {
+				const uploadForm = await pageAddPlugins.clickUploadPlugin();
 				await expect( uploadForm.getByLabel( 'Plugin zip file' ) ).toBeEnabled();
 				await expect( uploadForm.getByRole( 'button', { name: 'Install Now' } ) ).toBeDisabled();
 			} );

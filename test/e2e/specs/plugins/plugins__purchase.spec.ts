@@ -57,13 +57,16 @@ test.describe(
 		} ) => {
 			const cartCheckoutPage = new CartCheckoutPage( page );
 
-			await test.step( 'Given I am on the Premium tab of Add Plugins', async () => {
+			await test.step( 'Authenticate', async () => {
 				await accountSimpleSiteFreePlan.authenticate( page );
+			} );
+
+			await test.step( 'Go to the Premium tab of Add Plugins', async () => {
 				await pageAddPlugins.visit( accountSimpleSiteFreePlan.getSiteURL() );
 				await pageAddPlugins.clickTab( 'Premium' );
 			} );
 
-			await test.step( 'Then it asks me to upgrade my plan', async () => {
+			await test.step( 'Upgrade banner is shown', async () => {
 				await expect(
 					pageAddPlugins
 						.getUpgradeBanner()
@@ -71,32 +74,29 @@ test.describe(
 				).toBeVisible();
 			} );
 
-			await test.step( 'When I click Upgrade and purchase for Sensei Pro', async () => {
+			await test.step( 'Click on Upgrade and purchase for Sensei Pro', async () => {
 				await pageAddPlugins
 					.getPluginCard( 'sensei-pro' )
 					.getByRole( 'link', { name: 'Upgrade your plan and purchase Sensei Pro' } )
 					.click();
 			} );
 
-			await test.step( 'Then it explains moving my site to WP Cloud', async () => {
+			await test.step( 'Accept the move to WP Cloud', async () => {
 				await expect(
 					pageAddPlugins.getMoveToCloudDialog().getByText( 'Your site’s address will change' )
 				).toBeVisible();
-			} );
-
-			await test.step( 'When I continue', async () => {
 				await pageAddPlugins.continueMoveToCloud();
 			} );
 
-			await test.step( 'And I upgrade to the Personal plan', async () => {
+			await test.step( 'Select the Personal plan', async () => {
 				await upgradeToPersonal( page );
 			} );
 
-			await test.step( 'Then checkout has the Personal plan', async () => {
+			await test.step( 'WordPress.com Personal is added to cart', async () => {
 				await cartCheckoutPage.validateCartItem( 'WordPress.com Personal' );
 			} );
 
-			await test.step( 'And Sensei Pro', async () => {
+			await test.step( 'Sensei Pro is added to cart', async () => {
 				await cartCheckoutPage.validateCartItem( 'Sensei Pro' );
 			} );
 		} );
@@ -106,23 +106,26 @@ test.describe(
 			page,
 			pageAddPlugins,
 		} ) => {
-			await test.step( 'Given I am on Add Plugins', async () => {
+			await test.step( 'Authenticate', async () => {
 				await accountSimpleSiteFreePlan.authenticate( page );
+			} );
+
+			await test.step( 'Visit Add Plugins', async () => {
 				await pageAddPlugins.visit( accountSimpleSiteFreePlan.getSiteURL() );
 			} );
 
-			await test.step( 'When I click Upgrade and install for WooCommerce', async () => {
+			await test.step( 'Click on Upgrade and install for WooCommerce', async () => {
 				await pageAddPlugins
 					.getPluginCard( 'woocommerce', pageAddPlugins.getSection( 'Our developers’ favorites' ) )
 					.getByRole( 'link', { name: /^Upgrade your plan to install WooCommerce/ } )
 					.click();
 			} );
 
-			await test.step( 'And I upgrade to the Personal plan', async () => {
+			await test.step( 'Select the Personal plan', async () => {
 				await upgradeToPersonal( page );
 			} );
 
-			await test.step( 'Then checkout has the Personal plan', async () => {
+			await test.step( 'WordPress.com Personal is added to cart', async () => {
 				await new CartCheckoutPage( page ).validateCartItem( 'WordPress.com Personal' );
 			} );
 		} );
@@ -132,29 +135,34 @@ test.describe(
 			page,
 			pageAddPlugins,
 		} ) => {
-			const uploadForm =
-				await test.step( 'Given I open the upload form on Add Plugins', async () => {
-					await accountSimpleSiteFreePlan.authenticate( page );
-					await pageAddPlugins.visit( accountSimpleSiteFreePlan.getSiteURL() );
-					return pageAddPlugins.clickUploadPlugin();
-				} );
+			await test.step( 'Authenticate', async () => {
+				await accountSimpleSiteFreePlan.authenticate( page );
+			} );
 
-			await test.step( 'Then it asks me to upgrade before I choose a file', async () => {
+			await test.step( 'Visit Add Plugins', async () => {
+				await pageAddPlugins.visit( accountSimpleSiteFreePlan.getSiteURL() );
+			} );
+
+			const uploadForm = await test.step( 'Open the upload form', async () => {
+				return pageAddPlugins.clickUploadPlugin();
+			} );
+
+			await test.step( 'Upload form is locked behind an upgrade notice', async () => {
 				await expect(
 					uploadForm.getByText( /^Plugins need a (paid|Personal) plan$/ )
 				).toBeVisible();
 				await expect( uploadForm.getByLabel( 'Plugin zip file' ) ).toBeDisabled();
 			} );
 
-			await test.step( 'When I click Upgrade now', async () => {
+			await test.step( 'Click on Upgrade now', async () => {
 				await uploadForm.getByRole( 'link', { name: 'Upgrade now' } ).click();
 			} );
 
-			await test.step( 'And I upgrade to the Personal plan', async () => {
+			await test.step( 'Select the Personal plan', async () => {
 				await upgradeToPersonal( page );
 			} );
 
-			await test.step( 'Then checkout has the Personal plan', async () => {
+			await test.step( 'WordPress.com Personal is added to cart', async () => {
 				await new CartCheckoutPage( page ).validateCartItem( 'WordPress.com Personal' );
 			} );
 		} );
