@@ -1190,7 +1190,6 @@ __metadata:
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
     "@testing-library/user-event": "npm:^14.6.15"
-    "@types/prop-types": "npm:^15.7.15"
     "@types/react": "npm:^19.3.4"
     "@typescript/native": "npm:typescript@^7.1.2"
     "@wordpress/i18n": "catalog:"
@@ -1707,7 +1706,6 @@ __metadata:
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
     "@testing-library/user-event": "npm:^14.6.15"
-    "@types/prop-types": "npm:^15.7.15"
     "@types/smooch": "npm:^5.6.0"
     "@typescript/native": "npm:typescript@^7.1.2"
     "@wordpress/a11y": "catalog:"
@@ -3053,7 +3051,6 @@ __metadata:
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
     "@testing-library/user-event": "npm:^14.6.15"
-    "@types/prop-types": "npm:^15.7.15"
     "@typescript/native": "npm:typescript@^7.1.2"
     "@wordpress/components": "catalog:"
     "@wordpress/data": "catalog:"
@@ -8549,13 +8546,6 @@ __metadata:
   version: 1.26.6
   resolution: "@types/prismjs@npm:1.26.6"
   checksum: 10c0/152a27500cb32b114edfb77f9d0dccd03bebc84828d1e92abacaf212b22d3ccdde041ce421dd58b6ec8461bbec7cd76ed5ee773cae4be7ca36a6dd4ddcf0f9e7
-  languageName: node
-  linkType: hard
-
-"@types/prop-types@npm:^15.7.15":
-  version: 15.7.15
-  resolution: "@types/prop-types@npm:15.7.15"
-  checksum: 10c0/b59aad1ad19bf1733cf524fd4e618196c6c7690f48ee70a327eb450a42aab8e8a063fbe59ca0a5701aebe2d92d582292c0fb845ea57474f6a15f6994b0e260b2
   languageName: node
   linkType: hard
 

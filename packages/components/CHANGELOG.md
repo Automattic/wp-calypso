@@ -1,6 +1,6 @@
 ## Unreleased
 
-- Remove `propTypes` and the `prop-types` dependency. React 18 no longer warns in development about invalid props passed to `ExternalLink`, `FoldableCard`, `Popover`, `SegmentedControl` and `SelectDropdown`; React 19 ignored them already. Also delete `SelectDropdown`'s translatable-string prop checker.
+- Remove `propTypes` and the `prop-types` dependency. React 18 no longer warns in development about invalid props passed to `ExternalLink`, `FoldableCard`, `Popover`, `SegmentedControl` and `SelectDropdown`; React 19 ignored them already. Also delete `SelectDropdown`'s translatable-string prop checker. Under React 18's types, `FoldableCard`, `SegmentedControl`, `SelectDropdown` and their items no longer get prop types inferred from `propTypes`, so their props are typed `any`, as they already were under React 19's types.
 - Breaking: `Breadcrumbs` passes each item's content to `renderItemLink` as `children`, and in its menu the menu item's props too. Spread them onto the link instead of rendering `label`, and chain `onClick`.
 - Breaking: Remove `Menu`, a wrapper around a private component that `@wordpress/components` has deprecated and will remove. Use `Menu` from `@wordpress/ui`.
 - Add a dependency on `@automattic/api-core`, for the static site import progress components shared by the Dashboard and signup. The package's entry point doesn't export them.
