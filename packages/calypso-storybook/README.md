@@ -20,7 +20,7 @@ module.exports = storybookDefaultConfig();
 
 ### Vite
 
-To build with Vite instead of webpack, import the config from `@automattic/calypso-storybook/vite`:
+To build with Vite instead of webpack, import the config from `@automattic/calypso-storybook/vite`. It reuses Calypso's `build-tools/vite`, so it works only in a workspace of this repository.
 
 ```js
 import storybookViteConfig from '@automattic/calypso-storybook/vite';
