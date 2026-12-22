@@ -6,6 +6,7 @@ import page from '@automattic/calypso-router';
 import { browserLocation } from '@automattic/calypso-url';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import i18n from 'i18n-calypso';
 import { applyMiddleware, createStore } from 'redux';
 import { thunk } from 'redux-thunk';
 import { vi } from 'vitest';
@@ -354,6 +355,8 @@ describe( 'Login page on return from ChatGPT', () => {
 		renderReturn( { query: { error: 'access_denied' } } );
 
 		await waitFor( () => expect( replace ).toHaveBeenCalledWith( RESUME + '&decline=1' ) );
+		// Translations that arrive before the browser leaves make the button report the error again.
+		act( () => i18n.addTranslations( { Continue: [ 'Continue' ] } ) );
 		expect( replace ).toHaveBeenCalledTimes( 1 );
 		expect( window.fetch ).not.toHaveBeenCalled();
 		expectOnlySpinner();

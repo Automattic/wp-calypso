@@ -154,6 +154,7 @@ export class LoginForm extends Component {
 
 	isCreatingClaudeAccount = false;
 	isCreatingChatGPTAccount = false;
+	isLeavingChatGPTConnector = false;
 
 	hasPageShowListener = false;
 
@@ -940,12 +941,17 @@ export class LoginForm extends Component {
 
 	handleSocialError = () => {
 		if ( this.isChatGPTCallback() ) {
+			// The button reports its error again when translations arrive, and the cancel spent the request.
+			if ( this.isLeavingChatGPTConnector ) {
+				return true;
+			}
 			if ( ! getChatGPTConnectorRedirect() ) {
 				this.settleSocialReturn();
 				return false;
 			}
 			if ( this.props.currentQuery?.error === 'access_denied' ) {
-				return cancelChatGPTConnector();
+				this.isLeavingChatGPTConnector = cancelChatGPTConnector();
+				return this.isLeavingChatGPTConnector;
 			}
 			// An exchange error can be retried. Only provider cancellation declines the request.
 			this.props.createSocialUserFailed(
