@@ -16,7 +16,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/stale@v11
+      # From v10.3.0 on, pushing commits to a stale PR no longer removes its stale label.
+      - uses: actions/stale@v10.2.0
         with:
           # Get PRs in ascending (oldest first) order.
           ascending: true
