@@ -57,8 +57,11 @@ describe( 'LoggedOutHomePage.exploreThemes', () => {
 		await new LoggedOutHomePage( page as unknown as Page ).exploreThemes();
 
 		expect( page.waitForTimeout.mock.calls ).toEqual( [ [ 5_000 ] ] );
-		const themesUrl = expect.stringMatching( /\/themes\?ref=logged-out-homepage-lp$/ );
-		expect( page.goto.mock.calls.map( ( [ url ] ) => url ) ).toEqual( [ themesUrl, themesUrl ] );
+		const themesNavigation = [
+			'http://calypso.localhost:3000/themes?ref=logged-out-homepage-lp',
+			{ timeout: 60_000, waitUntil: 'domcontentloaded' },
+		];
+		expect( page.goto.mock.calls ).toEqual( [ themesNavigation, themesNavigation ] );
 	} );
 
 	test( 'fails without retrying when the themes page is not found', async () => {
