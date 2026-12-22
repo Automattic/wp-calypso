@@ -1,5 +1,4 @@
 import { omit } from '@automattic/js-utils';
-import PropTypes from 'prop-types';
 import { Component, forwardRef, useCallback, useRef } from 'react';
 import { connect } from 'react-redux';
 import PostBlocked from 'calypso/blocks/reader-post-card/blocked';
@@ -73,14 +72,6 @@ const TrackedPost = ( { ...props } ) => {
 };
 
 class PostLifecycle extends Component {
-	static propTypes = {
-		postKey: PropTypes.object.isRequired,
-		isDiscoverStream: PropTypes.bool,
-		handleClick: PropTypes.func,
-		recStreamKey: PropTypes.string,
-		fixedHeaderHeight: PropTypes.number,
-	};
-
 	render() {
 		const { post, postKey, recsStreamKey, streamKey, siteId, isDiscoverStream } = this.props;
 

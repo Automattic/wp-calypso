@@ -128,6 +128,25 @@ describe( 'DomainSearchStep — single-page signup', () => {
 	} );
 } );
 
+describe( 'DomainSearchStep — skip card for full domain searches', () => {
+	beforeEach( () => {
+		vi.clearAllMocks();
+		mockWPCOMDomainSearch.mockReturnValue( null );
+	} );
+
+	it.each( [
+		[ 'shown to a signed-out user', { id: null, user: null }, true ],
+		[ 'shown to a user with no sites', { id: 1, user: { ID: 1, site_count: 0 } }, true ],
+		[ 'hidden from a user with a site', { id: 1, user: { ID: 1, site_count: 1 } }, false ],
+	] )( 'is %s', ( _, currentUser, expected ) => {
+		renderStep( { ...baseProps, flowName: 'onboarding' }, { initialState: { currentUser } } );
+
+		expect( mockWPCOMDomainSearch.mock.calls[ 0 ][ 0 ].config.showSkipSuggestionForFqdn ).toBe(
+			expected
+		);
+	} );
+} );
+
 describe( 'DomainSearchStep — domain-only checkout simplification', () => {
 	beforeEach( () => {
 		vi.clearAllMocks();

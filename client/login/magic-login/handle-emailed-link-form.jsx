@@ -3,7 +3,6 @@ import page from '@automattic/calypso-router';
 import { Button, WordPressLogo } from '@automattic/components';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { getDefaultTwoFactorAuthType } from 'calypso/blocks/login/two-factor-authentication/get-default-two-factor-auth-type';
@@ -57,38 +56,6 @@ import {
 import ConfirmLoginDetails from './confirm-login-details';
 import EmailedLoginLinkExpired from './emailed-login-link-expired';
 export class HandleEmailedLinkForm extends Component {
-	static propTypes = {
-		// Passed props
-		clientId: PropTypes.string,
-		emailAddress: PropTypes.string.isRequired,
-		token: PropTypes.string.isRequired,
-		redirectTo: PropTypes.string,
-		transition: PropTypes.bool,
-		activate: PropTypes.string,
-
-		// Connected props
-		authError: PropTypes.object,
-		currentUser: PropTypes.object,
-		isAuthenticated: PropTypes.bool,
-		isExpired: PropTypes.bool,
-		isFetching: PropTypes.bool,
-		isImmediateLoginAttempt: PropTypes.bool,
-		isManualRenewalImmediateLoginAttempt: PropTypes.bool,
-		redirectToOriginal: PropTypes.string,
-		redirectToSanitized: PropTypes.string,
-		twoFactorEnabled: PropTypes.bool,
-		twoFactorNotificationSent: PropTypes.string,
-		twoFactorSupportedAuthTypes: PropTypes.arrayOf( PropTypes.string ),
-		initialQuery: PropTypes.object,
-		oauth2Client: PropTypes.object.isRequired,
-
-		// Connected action creators
-		fetchMagicLoginAuthenticate: PropTypes.func.isRequired,
-		rebootAfterLogin: PropTypes.func.isRequired,
-		recordTracksEvent: PropTypes.func.isRequired,
-		showMagicLoginLinkExpiredPage: PropTypes.func.isRequired,
-	};
-
 	state = {
 		hasSubmitted: false,
 		isRedirecting: false,

@@ -2,7 +2,6 @@ import page from '@automattic/calypso-router';
 import { Button } from '@wordpress/components';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { useState, useEffect, useRef, createRef } from 'react';
 import { connect } from 'react-redux';
 import { getDefaultTwoFactorAuthType } from 'calypso/blocks/login/two-factor-authentication/get-default-two-factor-auth-type';
@@ -378,27 +377,6 @@ const VerifyLoginCode = ( {
 			</OneLoginFooter>
 		</>
 	);
-};
-
-VerifyLoginCode.propTypes = {
-	isValidating: PropTypes.bool,
-	isAuthenticated: PropTypes.bool,
-	authError: PropTypes.object,
-	publicToken: PropTypes.string,
-	usernameOrEmail: PropTypes.string,
-	authSuccessData: PropTypes.object,
-	fetchMagicLoginAuthenticate: PropTypes.func.isRequired,
-	redirectTo: PropTypes.string,
-	redirectToSanitized: PropTypes.string,
-	twoFactorEnabled: PropTypes.bool,
-	twoFactorNotificationSent: PropTypes.string,
-	twoFactorSupportedAuthTypes: PropTypes.arrayOf( PropTypes.string ),
-	onResendEmail: PropTypes.func,
-	isNewAccount: PropTypes.bool,
-	// Called once the code logs the user in, in place of the redirect or two-step navigation.
-	onAuthenticated: PropTypes.func,
-	// Replaces the "Use a different account" link to the Jetpack login.
-	onUseDifferentAccount: PropTypes.func,
 };
 
 const mapState = ( state, ownProps ) => ( {

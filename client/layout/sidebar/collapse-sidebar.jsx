@@ -3,9 +3,7 @@
  *
  */
 
-import PropTypes from 'prop-types';
 import { useSelector, useDispatch } from 'react-redux';
-import TranslatableString from 'calypso/components/translatable/proptype';
 import SidebarCustomIcon from 'calypso/layout/sidebar/custom-icon';
 import SidebarItem from 'calypso/layout/sidebar/item';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
@@ -30,11 +28,6 @@ export const CollapseSidebar = ( { title, icon } ) => {
 			customIcon={ <SidebarCustomIcon icon={ icon } /> }
 		/>
 	);
-};
-
-CollapseSidebar.propTypes = {
-	title: TranslatableString.isRequired,
-	icon: PropTypes.string.isRequired,
 };
 
 export default CollapseSidebar;

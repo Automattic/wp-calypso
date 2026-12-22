@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Breaking: Remove `babel-plugin-transform-react-remove-prop-types` from the `production` environment. Production builds now keep any `propTypes` a project still declares. React 19 ignores them; projects on React 18 that want them stripped need the plugin in their own config.
 - Breaking: Remove the `default` preset's `modules` option and the `MODULES` environment variable. The preset always keeps ES modules. To get the same CommonJS output, add `@babel/plugin-transform-modules-commonjs`, `@babel/plugin-transform-dynamic-import` and `@babel/plugin-transform-export-namespace-from` to your own config.
 - Breaking: Remove `@automattic/babel-plugin-preserve-i18n` from the `default` preset. Minifiers may now rename or inline `__()`, `_n()`, `_x()` and `_nx()` calls, so translation strings can no longer be extracted from built files: extract them from source, as Calypso does. Projects that extract from built files need both the plugin in their own Babel config and the names reserved in the minifier, which `@automattic/calypso-build` also stopped doing, and webpack's `optimization.concatenateModules: false`: leaving out any of the three still loses strings.
 - Breaking: Remove the `dependencies` preset. Without `@babel/preset-env` it only added `@babel/plugin-transform-runtime`, which had no helpers to import, and its only webpack rule matched no package webpack resolves.

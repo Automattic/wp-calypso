@@ -101,9 +101,9 @@ describe( 'Subscriptions unified page views', () => {
 		const page = within( screen.getByRole( 'main' ) );
 		const tabs = within( page.getByRole( 'menu' ) );
 
-		await user.click( tabs.getByRole( 'menuitem', { name: 'Sites 2' } ) );
+		await user.click( tabs.getByRole( 'menuitem', { name: /^Sites/ } ) );
 		await user.click( tabs.getByRole( 'menuitem', { name: 'Settings' } ) );
-		await user.click( tabs.getByRole( 'menuitem', { name: 'Sites 2' } ) );
+		await user.click( tabs.getByRole( 'menuitem', { name: /^Sites/ } ) );
 		expect( recordView.mock.calls ).toEqual(
 			pageViewCalls( [ '/subscriptions/sites', '/subscriptions/settings', '/subscriptions/sites' ] )
 		);

@@ -1,5 +1,4 @@
 import { useTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import StepWrapper from 'calypso/signup/step-wrapper';
 import './style.scss';
 
@@ -51,16 +50,5 @@ function GravatarStepWrapper( {
 		</div>
 	);
 }
-
-GravatarStepWrapper.propTypes = {
-	headerText: PropTypes.node.isRequired,
-	subHeaderText: PropTypes.node.isRequired,
-	flowName: PropTypes.string.isRequired,
-	stepName: PropTypes.string.isRequired,
-	positionInFlow: PropTypes.number.isRequired,
-	children: PropTypes.node.isRequired,
-	loginUrl: PropTypes.string.isRequired,
-	logo: PropTypes.shape( { url: PropTypes.string, alt: PropTypes.string } ).isRequired,
-};
 
 export default GravatarStepWrapper;

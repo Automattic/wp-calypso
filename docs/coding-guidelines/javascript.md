@@ -688,7 +688,7 @@ These important statements are part of the abstraction. As for the side effects:
 
 - Use [stateless function components or the `React.Component` class](https://facebook.github.io/react/docs/components-and-props.html#functional-and-class-components) instead of `React.createClass`
   - Unlike `React.createClass`, methods of components extending `React.Component` are not automatically bound to the instance. Instead, you will need to bind the functions in your component's constructor or use [class instance property initializers](https://github.com/tc39/proposal-class-public-fields)
-- Use [PropTypes](https://facebook.github.io/react/docs/typechecking-with-proptypes.html) to validate prop types and help set usage expectations for other developers
+- Use TypeScript to describe a component's props. Don't add `propTypes`: React 19 ignores them.
 - Use [JSX](https://facebook.github.io/jsx/) for creating React elements, like those returned from a component's `render` function
 - Methods that are bound to event handlers should have descriptive names.
   - Avoid naming methods after event handlers like `onClick`, `onSubmit`, etc.
@@ -697,16 +697,9 @@ These important statements are part of the abstraction. As for the side effects:
 - If you find that your render logic becomes complex, it might be a sign that you should split the component into separate individual components.
 
 ```jsx
-import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 
 export default class Link extends Component {
-	static propTypes = {
-		href: PropTypes.string,
-		onNavigate: PropTypes.func,
-		children: PropTypes.node,
-	};
-
 	navigate = ( event ) => {
 		event.preventDefault();
 		this.props.onNavigate();

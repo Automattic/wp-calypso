@@ -1,14 +1,9 @@
 /* eslint-disable jsx-a11y/heading-has-content */
 import { Button, Gridicon, FoldableCard } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 
 class SharingServicePlaceholder extends Component {
-	static propTypes = {
-		translate: PropTypes.func,
-	};
-
 	render() {
 		const header = (
 			<div>

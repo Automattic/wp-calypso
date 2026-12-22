@@ -1,6 +1,5 @@
 import { Gridicon } from '@automattic/components';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 
 const SharingButtonsPreviewAction = ( {
 	active = true,
@@ -24,13 +23,6 @@ const SharingButtonsPreviewAction = ( {
 			{ children }
 		</button>
 	);
-};
-
-SharingButtonsPreviewAction.propTypes = {
-	active: PropTypes.bool,
-	position: PropTypes.oneOf( [ 'top-left', 'top-right', 'bottom-left', 'bottom-right' ] ),
-	icon: PropTypes.string,
-	onClick: PropTypes.func,
 };
 
 export default SharingButtonsPreviewAction;

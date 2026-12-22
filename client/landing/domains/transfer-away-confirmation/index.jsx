@@ -1,6 +1,5 @@
 import { CALYPSO_CONTACT } from '@automattic/urls';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import wp from 'calypso/lib/wp';
 import DomainsLandingContentCard from '../content-card';
@@ -8,12 +7,6 @@ import DomainsLandingHeader from '../header';
 import { getMaintenanceMessageFromError } from '../utils';
 
 class TransferAwayConfirmationPage extends Component {
-	static propTypes = {
-		domain: PropTypes.string.isRequired,
-		recipientId: PropTypes.string.isRequired,
-		token: PropTypes.string.isRequired,
-	};
-
 	state = this.getLoadingState();
 
 	componentDidMount() {

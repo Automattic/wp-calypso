@@ -1,6 +1,5 @@
 import { localizeUrl } from '@automattic/i18n-utils';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 // eslint-disable-next-line no-restricted-imports
@@ -36,17 +35,6 @@ export const SERVICES_WITH_EXAMPLES = [
 ];
 
 class SharingServiceExamples extends Component {
-	static propTypes = {
-		service: PropTypes.object.isRequired,
-		site: PropTypes.object,
-		hasJetpack: PropTypes.bool,
-		translate: PropTypes.func,
-		action: PropTypes.func.isRequired,
-		connections: PropTypes.array.isRequired,
-		connectAnother: PropTypes.func.isRequired,
-		isConnecting: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		site: Object.freeze( {} ),
 		hasJetpack: false,

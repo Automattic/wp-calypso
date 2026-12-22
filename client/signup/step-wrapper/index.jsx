@@ -1,7 +1,6 @@
 import { ActionButtons } from '@automattic/onboarding';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import FormattedHeader from 'calypso/components/formatted-header';
@@ -13,34 +12,6 @@ import HelpCenterStepButton from '../help-center-step-button';
 import './style.scss';
 
 class StepWrapper extends Component {
-	static propTypes = {
-		shouldHideNavButtons: PropTypes.bool,
-		translate: PropTypes.func.isRequired,
-		hideFormattedHeader: PropTypes.bool,
-		headerImageUrl: PropTypes.string,
-		hideBack: PropTypes.bool,
-		hideSkip: PropTypes.bool,
-		hideNext: PropTypes.bool,
-		isSticky: PropTypes.bool,
-		// Allows to force a back button in the first step for example.
-		// You should only force this when you're passing a backUrl.
-		allowBackFirstStep: PropTypes.bool,
-		skipLabelText: PropTypes.string,
-		skipHeadingText: PropTypes.string,
-		skipButtonAlign: PropTypes.oneOf( [ 'top', 'bottom' ] ),
-		nextLabelText: PropTypes.string,
-		// Displays an <hr> above the skip button and adds more white space
-		isLargeSkipLayout: PropTypes.bool,
-		isExternalBackUrl: PropTypes.bool,
-		headerButton: PropTypes.node,
-		isWideLayout: PropTypes.bool,
-		isFullLayout: PropTypes.bool,
-		isHorizontalLayout: PropTypes.bool,
-		queryParams: PropTypes.object,
-		customizedActionButtons: PropTypes.element,
-		userLoggedIn: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		allowBackFirstStep: false,
 		skipButtonAlign: 'bottom',

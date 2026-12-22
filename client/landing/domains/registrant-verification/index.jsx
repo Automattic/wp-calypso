@@ -1,6 +1,5 @@
 import { CALYPSO_CONTACT } from '@automattic/urls';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import wp from 'calypso/lib/wp';
 import { domainManagementRoot } from 'calypso/my-sites/domains/paths';
@@ -9,13 +8,6 @@ import DomainsLandingHeader from '../header';
 import { getMaintenanceMessageFromError } from '../utils';
 
 class RegistrantVerificationPage extends Component {
-	static propTypes = {
-		domain: PropTypes.string.isRequired,
-		email: PropTypes.string.isRequired,
-		reseller: PropTypes.string,
-		token: PropTypes.string.isRequired,
-	};
-
 	state = this.getLoadingState();
 
 	componentDidMount() {

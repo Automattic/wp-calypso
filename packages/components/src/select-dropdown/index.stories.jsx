@@ -3,7 +3,7 @@ import SelectDropdown from '.';
 export default {
 	component: SelectDropdown,
 	title: 'Unaudited/SelectDropdown',
-	// Storybook's docgen doesn't read `propTypes` or `defaultProps`, so the props are described here.
+	// Storybook's docgen can't infer this component's props, so they're described here.
 	argTypes: {
 		id: { control: 'text', table: { type: { summary: 'string' } } },
 		selectedText: { control: 'text', table: { type: { summary: 'string' } } },

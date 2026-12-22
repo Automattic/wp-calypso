@@ -11,7 +11,6 @@ import { Modal } from '@wordpress/components';
 import clsx from 'clsx';
 import debugFactory from 'debug';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { compose } from 'redux';
@@ -45,7 +44,6 @@ import { getConnectorBranding } from './connector-branding-config';
 import { isUnifiedFlow } from './entry-points';
 import MainWrapper from './main-wrapper';
 import { persistAuthApproval } from './persistence-utils';
-import { authQueryPropTypes } from './utils';
 import wooDnaConfig from './woo-dna-config';
 import WooInstallExtSuccessNotice from './woo-install-ext-success-notice';
 import { WooLoader } from './woo-loader';
@@ -55,18 +53,6 @@ const debug = debugFactory( 'calypso:jetpack-connect:authorize-form' );
 const noop = () => {};
 
 export class JetpackSignup extends Component {
-	static propTypes = {
-		authQuery: authQueryPropTypes.isRequired,
-		locale: PropTypes.string,
-		path: PropTypes.string,
-
-		// Connected props
-		createAccount: PropTypes.func.isRequired,
-		recordTracksEvent: PropTypes.func.isRequired,
-		translate: PropTypes.func.isRequired,
-		isWooJPC: PropTypes.bool,
-	};
-
 	state = {
 		isCreatingAccount: false,
 		newUsername: null,

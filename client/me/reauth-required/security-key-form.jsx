@@ -1,6 +1,5 @@
 import { Card, FormInputValidation, Spinner } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import FormButton from 'calypso/components/forms/form-button';
@@ -10,11 +9,6 @@ import { getCurrentUserId } from 'calypso/state/current-user/selectors';
 import './security-key-form.scss';
 
 export class SecurityKeyForm extends Component {
-	static propTypes = {
-		twoStepAuthorization: PropTypes.object.isRequired,
-		translate: PropTypes.func.isRequired,
-	};
-
 	state = {
 		isAuthenticating: false,
 		showError: false,

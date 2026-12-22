@@ -6,7 +6,6 @@ import { ExternalLink } from '@wordpress/components';
 import isShallowEqual from '@wordpress/is-shallow-equal';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import LoginBlock from 'calypso/blocks/login';
@@ -81,25 +80,6 @@ const loadGiftAttachedNotice = () =>
 	);
 
 export class Login extends Component {
-	static propTypes = {
-		clientId: PropTypes.string,
-		isLoginView: PropTypes.bool,
-		isJetpack: PropTypes.bool.isRequired,
-		locale: PropTypes.string.isRequired,
-		oauth2Client: PropTypes.object,
-		path: PropTypes.string.isRequired,
-		recordPageView: PropTypes.func.isRequired,
-		socialConnect: PropTypes.bool,
-		socialService: PropTypes.string,
-		socialServiceResponse: PropTypes.object,
-		translate: PropTypes.func.isRequired,
-		twoFactorAuthType: PropTypes.string,
-		hasTwoFactorEmailNonce: PropTypes.bool,
-		action: PropTypes.string,
-		isGravPoweredClient: PropTypes.bool,
-		isWoo: PropTypes.bool,
-	};
-
 	static defaultProps = { isJetpack: false, isLoginView: true };
 	static contextType = LoginContext;
 

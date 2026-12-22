@@ -86,7 +86,7 @@
 		"@types/react-dom": "^18.3.7",
 		"@typescript/native": "npm:typescript@^7.1.2",
 		"@wordpress/block-serialization-default-parser": "catalog:",
-		"jsdom": "^26.1.0",
+		"jsdom": "^31.3.0",
 		"react": "^18.3.1 || ^19.0.0",
 		"react-dom": "^18.3.1 || ^19.0.0",
 		"resize-observer-polyfill": "^1.5.1",

@@ -1,6 +1,5 @@
 import { createHigherOrderComponent } from '@wordpress/compose';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect, useSelector } from 'react-redux';
 import QueryJetpackModules from 'calypso/components/data/query-jetpack-modules';
@@ -34,18 +33,6 @@ class SharingButtons extends Component {
 	state = {
 		values: {},
 		buttonsPendingSave: null,
-	};
-
-	static propTypes = {
-		buttons: PropTypes.array,
-		isSaving: PropTypes.bool,
-		isSaveSettingsSuccessful: PropTypes.bool,
-		isSaveButtonsSuccessful: PropTypes.bool,
-		markSaved: PropTypes.func,
-		markChanged: PropTypes.func,
-		settings: PropTypes.object,
-		siteId: PropTypes.number,
-		translate: PropTypes.func,
 	};
 
 	saveChanges = ( event ) => {

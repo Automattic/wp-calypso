@@ -2,7 +2,6 @@ import { Icon } from '@wordpress/components';
 import { chevronDown } from '@wordpress/icons';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component, createElement } from 'react';
 import { Card, CompactCard, Gridicon, ScreenReaderText } from '../';
 
@@ -13,32 +12,6 @@ const noop = () => {};
 /** @augments {Component<any>} */
 class FoldableCard extends Component {
 	static displayName = 'FoldableCard';
-
-	static propTypes = {
-		actionButton: PropTypes.node,
-		actionButtonExpanded: PropTypes.node,
-		cardKey: PropTypes.string,
-		clickableHeader: PropTypes.bool,
-		compact: PropTypes.bool,
-		disabled: PropTypes.bool,
-		expandable: PropTypes.bool,
-		expandedSummary: PropTypes.node,
-		expanded: PropTypes.bool,
-		headerTagName: PropTypes.string,
-		icon: PropTypes.string,
-		iconSize: PropTypes.number,
-		onClick: PropTypes.func,
-		onClose: PropTypes.func,
-		onOpen: PropTypes.func,
-		screenReaderText: PropTypes.oneOfType( [ PropTypes.string, PropTypes.bool ] ),
-		summary: PropTypes.node,
-		hideSummary: PropTypes.bool,
-		highlight: PropTypes.string,
-		smooth: PropTypes.bool,
-		contentExpandedStyle: PropTypes.object,
-		contentCollapsedStyle: PropTypes.object,
-		useInert: PropTypes.bool,
-	};
 
 	static defaultProps = {
 		onOpen: noop,

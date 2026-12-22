@@ -534,6 +534,49 @@ describe( 'SiteStarterDetails', () => {
 		expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
 	} );
 
+	it( 'offers a store in a new tab once the visitor browses it in full preview', async () => {
+		const user = userEvent.setup();
+		const open = vi.spyOn( window, 'open' ).mockReturnValue( null );
+		const store: SiteStarter = {
+			...starter,
+			slug: 'perfume-shop',
+			title: 'Perfume shop',
+			preview_url: 'https://perfume-shop-preview.wordpress.com/?share=abc',
+			categories: [ { slug: 'store', name: 'Online store' } ],
+		};
+		renderDetails( { data: store, relatedData: null } );
+
+		await user.click( screen.getByRole( 'button', { name: 'Full preview' } ) );
+		const dialog = within( await screen.findByRole( 'dialog' ) );
+		const frame = dialog.getByTitle( 'Preview of Perfume shop' );
+		fireEvent.load( frame );
+		expect( dialog.queryByText( /The cart isn’t available/ ) ).not.toBeInTheDocument();
+
+		fireEvent.load( frame );
+		expect( dialog.getByText( /The cart isn’t available in this preview yet/ ) ).toBeVisible();
+		await user.click( dialog.getByRole( 'button', { name: 'Open in a new tab' } ) );
+		expect( open ).toHaveBeenCalledWith( store.preview_url, '_blank', 'noopener,noreferrer' );
+
+		await user.click( dialog.getByRole( 'button', { name: 'Close' } ) );
+		expect( dialog.queryByText( /The cart isn’t available/ ) ).not.toBeInTheDocument();
+		fireEvent.load( frame );
+		expect( dialog.queryByText( /The cart isn’t available/ ) ).not.toBeInTheDocument();
+		open.mockRestore();
+	} );
+
+	it( 'keeps other starters in the full preview as they browse', async () => {
+		const user = userEvent.setup();
+		renderDetails();
+
+		await user.click( screen.getByRole( 'button', { name: 'Full preview' } ) );
+		const dialog = within( await screen.findByRole( 'dialog' ) );
+		const frame = dialog.getByTitle( 'Preview of Neighbourhood bakery' );
+		fireEvent.load( frame );
+		fireEvent.load( frame );
+		expect( dialog.queryByText( /The cart isn’t available/ ) ).not.toBeInTheDocument();
+		expect( dialog.queryByRole( 'button', { name: 'Open in a new tab' } ) ).not.toBeInTheDocument();
+	} );
+
 	it( 'closes the full preview with the browser’s Back button and stays on the starter', async () => {
 		const routerListener = vi.fn();
 		window.addEventListener( 'popstate', routerListener );

@@ -70,7 +70,7 @@ describe( 'BoostSitePerformance', () => {
 		const emptyContent = screen.getByText( /see your site performance scores/i );
 		expect( emptyContent ).toBeInTheDocument();
 		const strongTag = screen.getByText( /get score/i );
-		expect( strongTag ).toHaveStyle( 'font-weight: bold' );
+		expect( strongTag ).toHaveStyle( 'font-weight: 700' );
 	} );
 
 	test( "renders the 'Upgrade to auto-optimize' and 'Settings' buttons when there is a score and has no boost", () => {

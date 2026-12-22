@@ -2,7 +2,6 @@
 import { Gridicon } from '@automattic/components';
 import { Icon, starEmpty } from '@wordpress/icons';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { gaRecordEvent } from 'calypso/lib/analytics/ga';
@@ -17,17 +16,6 @@ import ButtonsTray from './tray';
 
 class SharingButtonsPreview extends Component {
 	static displayName = 'SharingButtonsPreview';
-
-	static propTypes = {
-		isPrivateSite: PropTypes.bool,
-		style: PropTypes.oneOf( [ 'icon-text', 'icon', 'text', 'official' ] ),
-		label: PropTypes.string,
-		buttons: PropTypes.array,
-		showLike: PropTypes.bool,
-		showReblog: PropTypes.bool,
-		onLabelChange: PropTypes.func,
-		onButtonsChange: PropTypes.func,
-	};
 
 	static defaultProps = {
 		style: 'icon',
