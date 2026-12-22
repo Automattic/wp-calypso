@@ -1,3 +1,4 @@
+import { isEnabled } from '@automattic/calypso-config';
 import {
 	isYearly,
 	isJetpackPurchasableItem,
@@ -5,6 +6,7 @@ import {
 	isBiennially,
 	isTriennially,
 } from '@automattic/calypso-products';
+import { useStripe } from '@automattic/calypso-stripe';
 import colorStudio from '@automattic/color-studio';
 import { Gridicon, MaterialIcon } from '@automattic/components';
 import {
@@ -119,6 +121,7 @@ import { useValueStore } from '../lib/value-store';
 import { getWpcomGiftDetailsErrors } from '../lib/wpcom-gift-details';
 import { CheckoutMoneyBackGuarantee } from './CheckoutMoneyBackGuarantee';
 import AcceptTermsOfServiceCheckbox from './accept-terms-of-service-checkbox';
+import ApplePayBillingFirst from './apple-pay-billing-first';
 import badge14Src from './assets/icons/badge-14.svg';
 import badge7Src from './assets/icons/badge-7.svg';
 import badgeGenericSrc from './assets/icons/badge-generic.svg';
@@ -651,6 +654,7 @@ export default function CheckoutMainContent( {
 			: undefined;
 
 	const contactDetailsType = getContactDetailsType( responseCart );
+	const { stripe, stripeConfiguration } = useStripe();
 
 	const contactInfo = useContactDetails();
 
@@ -1288,6 +1292,21 @@ export default function CheckoutMainContent( {
 							validatingButtonAriaLabel={ validatingButtonText }
 						/>
 					) }
+
+					{ isEnabled( 'checkout/apple-pay-billing-first' ) &&
+						contactDetailsType === 'tax' &&
+						! isLoggedOutCart &&
+						! isWpcomGiftCheckout &&
+						! hasMarketplaceProduct &&
+						! has100YearPlan &&
+						stripe &&
+						stripeConfiguration && (
+							<ApplePayBillingFirst
+								stripe={ stripe }
+								stripeConfiguration={ stripeConfiguration }
+								countriesList={ countriesList }
+							/>
+						) }
 
 					{ contactDetailsType !== 'none' && (
 						<CheckoutStep
