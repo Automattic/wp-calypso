@@ -1,12 +1,7 @@
 import { Gridicon } from '@automattic/components';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 
 export default class ActivityActorIcon extends PureComponent {
-	static propTypes = {
-		icon: PropTypes.string.isRequired,
-	};
-
 	render() {
 		const { icon } = this.props;
 

@@ -59,8 +59,8 @@ const BundleAddOnCard = ( { addOnMeta, siteId, highlightFeatured }: Props ) => {
 					{ ( state === 'loading' || state === 'installing' ) && (
 						<Spinner size={ 24 } className="spinner-button__spinner" />
 					) }
-					{ state === 'not-installed' && (
-						<Button variant="primary" onClick={ onInstall }>
+					{ ( state === 'not-installed' || state === 'blocked' ) && (
+						<Button variant="primary" onClick={ onInstall } disabled={ state === 'blocked' }>
 							{ __( 'Install' ) }
 						</Button>
 					) }

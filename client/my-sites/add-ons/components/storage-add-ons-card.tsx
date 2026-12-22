@@ -44,8 +44,13 @@ const Container = styled.div`
 		justify-content: flex-start;
 		gap: 0.8em;
 
+		// Same tile as .add-ons-card__icon in add-ons-card/index.tsx, so every add-on
+		// icon sits on one background colour and size.
 		.storage-add-ons-card__icon {
 			display: flex;
+			padding: 10px;
+			border-radius: 4px;
+			background-color: var( --studio-blue-5 );
 		}
 
 		.storage-add-ons-card__name-tag {
@@ -225,9 +230,11 @@ export default function StorageAddOnCard( { siteId, actionPrimary }: Props ) {
 		<Container>
 			<Card className="storage-add-ons-card">
 				<CardHeader isBorderless className="storage-add-ons-card__header">
-					<div className="storage-add-ons-card__icon">
-						{ storageAddOns?.[ 0 ]?.icon && <Icon icon={ storageAddOns[ 0 ].icon } size={ 44 } /> }
-					</div>
+					{ storageAddOns?.[ 0 ]?.icon && (
+						<div className="storage-add-ons-card__icon">
+							<Icon icon={ storageAddOns[ 0 ].icon } size={ 24 } />
+						</div>
+					) }
 					<div className="storage-add-ons-card__name-tag">
 						<div className="storage-add-ons-card__name">{ translate( 'Storage' ) }</div>
 					</div>

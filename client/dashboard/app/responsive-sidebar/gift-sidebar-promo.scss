@@ -1,0 +1,8 @@
+@import '@wordpress/base-styles/variables';
+
+.dashboard-gift-sidebar-promo__image {
+	display: block;
+	inline-size: 100%;
+	block-size: auto;
+	border-radius: $radius-medium;
+}

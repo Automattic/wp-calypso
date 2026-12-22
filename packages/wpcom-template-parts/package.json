@@ -56,11 +56,11 @@
 		"@testing-library/jest-dom": "^8.0.0",
 		"@testing-library/react": "^16.3.3",
 		"@typescript/native": "npm:typescript@^7.1.2",
-		"jsdom": "^26.1.0",
+		"jsdom": "^31.3.0",
 		"react": "^18.3.1 || ^19.0.0",
 		"react-dom": "^18.3.1 || ^19.0.0",
 		"typescript": "npm:@typescript/typescript6@^6.0.2",
-		"vite": "^8.3.8",
+		"vite": "^8.4.4",
 		"vitest": "^5.1.2"
 	},
 	"peerDependencies": {

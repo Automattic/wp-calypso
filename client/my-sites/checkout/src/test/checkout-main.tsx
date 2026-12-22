@@ -181,7 +181,6 @@ describe( 'CheckoutMain', () => {
 	} );
 
 	it( 'shows pending tax as a separate value in the order summary before billing details are set', async () => {
-		const user = userEvent.setup();
 		const { container } = render(
 			<MockCheckout
 				initialCart={ initialCart }
@@ -190,7 +189,6 @@ describe( 'CheckoutMain', () => {
 			/>
 		);
 
-		await user.click( await screen.findByRole( 'button', { name: /Purchase Details/ } ) );
 		const pendingTax = await screen.findByText( 'To be calculated' );
 		const summary = container.querySelector( '.checkout__summary-card' );
 		expect( summary ).toContainElement( pendingTax );
@@ -268,19 +266,22 @@ describe( 'CheckoutMain', () => {
 		const user = userEvent.setup();
 		try {
 			render( <MockCheckout initialCart={ initialCart } setCart={ mockSetCartEndpoint } /> );
-			const summaryButton = await screen.findByRole( 'button', { name: /Purchase Details/ } );
+			// The button is for phones. CSS hides it at jsdom's 1024px width, so `findByRole` can't.
+			const summaryButton = ( await screen.findByText( 'Purchase Details' ) ).closest( 'button' );
 			expect( toggleEvents() ).toEqual( [] );
 
 			await user.click( summaryButton );
 			expect( toggleEvents() ).toEqual( [
 				[ 'calypso_checkout_summary_toggle', { is_open: true } ],
 			] );
+			expect( summaryButton.closest( '.is-visible' ) ).not.toBeNull();
 
 			await user.click( summaryButton );
 			expect( toggleEvents() ).toEqual( [
 				[ 'calypso_checkout_summary_toggle', { is_open: true } ],
 				[ 'calypso_checkout_summary_toggle', { is_open: false } ],
 			] );
+			expect( summaryButton.closest( '.is-visible' ) ).toBeNull();
 		} finally {
 			recordTracksEvent.mockRestore();
 		}

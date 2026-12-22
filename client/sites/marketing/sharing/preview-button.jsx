@@ -1,6 +1,5 @@
 import clsx from 'clsx';
 import photon from 'photon';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import SocialLogo from 'calypso/components/social-logo';
@@ -10,16 +9,6 @@ import getCurrentRouteParameterized from 'calypso/state/selectors/get-current-ro
 import { getSelectedSiteId } from 'calypso/state/ui/selectors';
 
 class SharingButtonsPreviewButton extends Component {
-	static propTypes = {
-		button: PropTypes.object.isRequired,
-		style: PropTypes.oneOf( [ 'icon-text', 'icon', 'text', 'official' ] ),
-		enabled: PropTypes.bool,
-		onMouseOver: PropTypes.func,
-		onClick: PropTypes.func,
-		path: PropTypes.string,
-		elementRef: PropTypes.oneOfType( [ PropTypes.func, PropTypes.object ] ),
-	};
-
 	static defaultProps = {
 		style: 'icon',
 		enabled: true,

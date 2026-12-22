@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- Breaking: Require `@wordpress/i18n` ^7.3.0 and `@wordpress/react-i18n` ^5.3.0.
+- Remove `propTypes` and the `prop-types` dependency. React 18 no longer warns in development about invalid props passed to the checkout steps and `RadioButton`; React 19 ignored them already.
+- Breaking: Require `@wordpress/i18n` ^7.4.1 and `@wordpress/react-i18n` ^5.4.1.
 
 ## v2.0.2
 

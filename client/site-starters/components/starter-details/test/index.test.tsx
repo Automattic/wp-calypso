@@ -104,11 +104,13 @@ function renderDetails( {
 	data = starter,
 	relatedData = related,
 	isLoggedIn = false,
+	screenshot,
 }: {
 	locale?: string;
 	data?: SiteStarter;
 	relatedData?: SiteStartersResponse | null;
 	isLoggedIn?: boolean;
+	screenshot?: number;
 } = {} ) {
 	const queryClient = new QueryClient( {
 		defaultOptions: { queries: { retry: false, queryFn: () => Promise.reject( new Error() ) } },
@@ -123,7 +125,7 @@ function renderDetails( {
 
 	return renderWithProvider(
 		<LocaleProvider localeSlug={ locale }>
-			<SiteStartersContext.Provider value={ { locale, slug: data.slug } }>
+			<SiteStartersContext.Provider value={ { locale, slug: data.slug, screenshot } }>
 				<SiteStarterDetails />
 			</SiteStartersContext.Provider>
 		</LocaleProvider>,
@@ -532,6 +534,49 @@ describe( 'SiteStarterDetails', () => {
 		expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
 	} );
 
+	it( 'offers a store in a new tab once the visitor browses it in full preview', async () => {
+		const user = userEvent.setup();
+		const open = vi.spyOn( window, 'open' ).mockReturnValue( null );
+		const store: SiteStarter = {
+			...starter,
+			slug: 'perfume-shop',
+			title: 'Perfume shop',
+			preview_url: 'https://perfume-shop-preview.wordpress.com/?share=abc',
+			categories: [ { slug: 'store', name: 'Online store' } ],
+		};
+		renderDetails( { data: store, relatedData: null } );
+
+		await user.click( screen.getByRole( 'button', { name: 'Full preview' } ) );
+		const dialog = within( await screen.findByRole( 'dialog' ) );
+		const frame = dialog.getByTitle( 'Preview of Perfume shop' );
+		fireEvent.load( frame );
+		expect( dialog.queryByText( /The cart isn’t available/ ) ).not.toBeInTheDocument();
+
+		fireEvent.load( frame );
+		expect( dialog.getByText( /The cart isn’t available in this preview yet/ ) ).toBeVisible();
+		await user.click( dialog.getByRole( 'button', { name: 'Open in a new tab' } ) );
+		expect( open ).toHaveBeenCalledWith( store.preview_url, '_blank', 'noopener,noreferrer' );
+
+		await user.click( dialog.getByRole( 'button', { name: 'Close' } ) );
+		expect( dialog.queryByText( /The cart isn’t available/ ) ).not.toBeInTheDocument();
+		fireEvent.load( frame );
+		expect( dialog.queryByText( /The cart isn’t available/ ) ).not.toBeInTheDocument();
+		open.mockRestore();
+	} );
+
+	it( 'keeps other starters in the full preview as they browse', async () => {
+		const user = userEvent.setup();
+		renderDetails();
+
+		await user.click( screen.getByRole( 'button', { name: 'Full preview' } ) );
+		const dialog = within( await screen.findByRole( 'dialog' ) );
+		const frame = dialog.getByTitle( 'Preview of Neighbourhood bakery' );
+		fireEvent.load( frame );
+		fireEvent.load( frame );
+		expect( dialog.queryByText( /The cart isn’t available/ ) ).not.toBeInTheDocument();
+		expect( dialog.queryByRole( 'button', { name: 'Open in a new tab' } ) ).not.toBeInTheDocument();
+	} );
+
 	it( 'closes the full preview with the browser’s Back button and stays on the starter', async () => {
 		const routerListener = vi.fn();
 		window.addEventListener( 'popstate', routerListener );
@@ -562,6 +607,33 @@ describe( 'SiteStarterDetails', () => {
 
 		expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
 		await waitFor( () => expect( window.history.state?.siteStarterFullPreview ).not.toBe( entry ) );
+	} );
+
+	it( 'shows thumbs under the live preview that swap in each screenshot', async () => {
+		renderDetails();
+		const thumbs = screen.getByRole( 'group', { name: 'Screenshots' } );
+		const live = within( thumbs ).getByRole( 'button', { name: 'Bakery homepage' } );
+		expect( live ).toHaveAttribute( 'aria-pressed', 'true' );
+		expect( screen.queryByRole( 'img', { name: 'Menu section' } ) ).not.toBeInTheDocument();
+
+		await userEvent.click( within( thumbs ).getByRole( 'button', { name: 'Menu section' } ) );
+		expect( screen.getByRole( 'img', { name: 'Menu section' } ) ).toBeVisible();
+		expect( new URL( window.location.href ).searchParams.get( 'screenshot' ) ).toBe( '2' );
+		// The live preview stays loaded underneath.
+		expect( screen.getByTitle( 'Preview of Neighbourhood bakery' ) ).toBeInTheDocument();
+
+		await userEvent.click( live );
+		expect( screen.queryByRole( 'img', { name: 'Menu section' } ) ).not.toBeInTheDocument();
+		expect( new URL( window.location.href ).searchParams.has( 'screenshot' ) ).toBe( false );
+	} );
+
+	it( 'opens on the screenshot a card was showing', () => {
+		renderDetails( { screenshot: 2 } );
+		expect( screen.getByRole( 'img', { name: 'Menu section' } ) ).toBeVisible();
+		expect( screen.getByRole( 'button', { name: 'Menu section' } ) ).toHaveAttribute(
+			'aria-pressed',
+			'true'
+		);
 	} );
 
 	it( 'shows screenshots instead of a preview without a preview URL, cover first', async () => {

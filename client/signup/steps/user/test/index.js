@@ -4,17 +4,28 @@
 
 import config from '@automattic/calypso-config';
 import page from '@automattic/calypso-router';
+import { waitFor } from '@testing-library/react';
 import nock from 'nock';
 import { createElement } from 'react';
+import { applyMiddleware, createStore } from 'redux';
+import { thunk } from 'redux-thunk';
 import { vi } from 'vitest';
 import SignupForm from 'calypso/blocks/signup-form';
+import flows from 'calypso/signup/config/flows';
+import loginReducer from 'calypso/state/login/reducer';
+import initialReducer from 'calypso/state/reducer';
+import { getSignupProgress } from 'calypso/state/signup/progress/selectors';
+import signupReducer from 'calypso/state/signup/reducer';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
-import { UserStep as User } from '../';
+import ConnectedUser, { UserStep as User } from '../';
 
 const noop = () => {};
 const translate = ( string ) => string;
 
 vi.mock( 'calypso/blocks/signup-form', () => ( { default: vi.fn( () => null ) } ) );
+vi.mock( 'calypso/state/login/actions/remote-login-user', () => ( {
+	remoteLoginUser: () => Promise.resolve(),
+} ) );
 vi.mock( 'calypso/signup/step-wrapper', () => import( 'calypso/components/empty-component' ) );
 vi.mock( 'calypso/signup/utils', () => ( {
 	getFlowSteps: ( flow ) => {
@@ -213,6 +224,69 @@ describe( '#signupStep User', () => {
 
 			expect( getByRole( 'link', { name: 'Log in' } ) ).toBeVisible();
 			expect( queryByRole( 'link', { name: 'WordPress.com home' } ) ).not.toBeInTheDocument();
+		} );
+	} );
+
+	describe( 'social login of an existing user', () => {
+		const respondToSocialLogin = ( ok, data ) =>
+			vi.spyOn( window, 'fetch' ).mockResolvedValue( {
+				ok,
+				json: () => Promise.resolve( { data } ),
+				text: () => Promise.resolve( JSON.stringify( { data } ) ),
+			} );
+
+		const logInWithGoogle = async ( redirectTo ) => {
+			vi.mocked( SignupForm ).mockClear();
+			const store = createStore(
+				initialReducer
+					.addReducer( [ 'login' ], loginReducer )
+					.addReducer( [ 'signup' ], signupReducer ),
+				applyMiddleware( thunk )
+			);
+			renderWithProvider(
+				createElement( ConnectedUser, {
+					flowName: 'account',
+					stepName: 'user',
+					saveSignupStep: noop,
+					initialContext: { query: { redirect_to: redirectTo } },
+				} ),
+				{ store }
+			);
+
+			vi.mocked( SignupForm ).mock.lastCall[ 0 ].handleSocialResponse( 'google', 'token' );
+			await waitFor( () => expect( getSignupProgress( store.getState() ).user ).toBeDefined() );
+
+			return getSignupProgress( store.getState() ).user.providedDependencies;
+		};
+
+		afterEach( () => {
+			vi.restoreAllMocks();
+		} );
+
+		const accountDestination = ( dependencies ) =>
+			flows.getFlow( 'account' ).destination( { ...dependencies } );
+
+		test( 'follows a custom domain the login endpoint validated', async () => {
+			const fetch = respondToSocialLogin( true, { redirect_to: 'https://example.com/wp-admin/' } );
+
+			const dependencies = await logInWithGoogle( 'https://example.com/wp-admin/' );
+
+			expect( new URLSearchParams( fetch.mock.lastCall[ 1 ].body ).get( 'redirect_to' ) ).toBe(
+				'https://example.com/wp-admin/'
+			);
+			expect( accountDestination( dependencies ) ).toBe( 'https://example.com/wp-admin/' );
+		} );
+
+		test( 'drops a redirect the login endpoint rejected', async () => {
+			respondToSocialLogin( true, {} );
+
+			expect( accountDestination( await logInWithGoogle( 'https://evil.com/' ) ) ).toBe( '/' );
+		} );
+
+		test( 'keeps the redirect for a new account, which logs in through wp-login.php', async () => {
+			respondToSocialLogin( false, { errors: [ { code: 'unknown_user', message: 'No user' } ] } );
+
+			expect( await logInWithGoogle( '/read' ) ).toEqual( { redirect: '/read' } );
 		} );
 	} );
 } );

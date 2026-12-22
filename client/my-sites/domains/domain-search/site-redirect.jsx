@@ -1,6 +1,5 @@
 import page from '@automattic/calypso-router';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import QueryProductsList from 'calypso/components/data/query-products-list';
@@ -19,16 +18,6 @@ import {
 import SiteRedirectStep from './site-redirect-step';
 
 class SiteRedirect extends Component {
-	static propTypes = {
-		selectedSite: PropTypes.object.isRequired,
-		selectedSiteSlug: PropTypes.string.isRequired,
-		isSiteAtomic: PropTypes.bool.isRequired,
-		isSiteUpgradeable: PropTypes.bool.isRequired,
-		productsList: PropTypes.object.isRequired,
-		translate: PropTypes.func.isRequired,
-		backUrl: PropTypes.string,
-	};
-
 	handleBackToDomainSearch = () => {
 		if ( this.props.backUrl ) {
 			page( this.props.backUrl );

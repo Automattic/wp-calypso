@@ -1,7 +1,6 @@
 import { SegmentedControl } from '@automattic/components';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import QueryPostStats from 'calypso/components/data/query-post-stats';
@@ -35,14 +34,6 @@ function* statsByMonth( stats, moment ) {
 }
 
 class StatsPostSummary extends Component {
-	static propTypes = {
-		postId: PropTypes.number,
-		siteId: PropTypes.number,
-		translate: PropTypes.func,
-		supportsUTMStats: PropTypes.bool,
-		momentSiteZone: PropTypes.func,
-	};
-
 	state = {
 		period: 'day',
 		page: 1,

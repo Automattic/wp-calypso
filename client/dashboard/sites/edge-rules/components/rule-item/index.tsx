@@ -71,7 +71,9 @@ export default function RuleItem( {
 	);
 
 	const sentence = describeRule( rule, locale );
-	const isEnabled = rule.desired_state === 'enabled';
+	const isSuspended = rule.desired_state === 'suspended' && rule.edge_state !== 'invalid';
+	const canEnable = rule.desired_state !== 'enabled' && rule.edge_state !== 'invalid';
+	const canDisable = rule.desired_state !== 'disabled';
 	const isBusy = enableMutation.isPending || disableMutation.isPending || deleteMutation.isPending;
 
 	const meta = [
@@ -103,6 +105,11 @@ export default function RuleItem( {
 						) }
 					</Text>
 				) }
+				{ isSuspended && (
+					<Text variant="muted">
+						{ __( 'Paused by Suspend all. Restore all will turn this rule back on.' ) }
+					</Text>
+				) }
 			</Stack>
 			<Stack
 				gap="sm"
@@ -132,7 +139,17 @@ export default function RuleItem( {
 										{ __( 'Edit' ) }
 									</RouterLinkMenuItem>
 								) }
-								{ isEnabled ? (
+								{ canEnable && (
+									<MenuItem
+										onClick={ () => {
+											enableMutation.mutate( rule.atomic_edge_rule_id );
+											onClose();
+										} }
+									>
+										{ __( 'Enable' ) }
+									</MenuItem>
+								) }
+								{ canDisable && (
 									<MenuItem
 										onClick={ () => {
 											disableMutation.mutate( rule.atomic_edge_rule_id );
@@ -141,17 +158,6 @@ export default function RuleItem( {
 									>
 										{ __( 'Disable' ) }
 									</MenuItem>
-								) : (
-									rule.edge_state !== 'invalid' && (
-										<MenuItem
-											onClick={ () => {
-												enableMutation.mutate( rule.atomic_edge_rule_id );
-												onClose();
-											} }
-										>
-											{ __( 'Enable' ) }
-										</MenuItem>
-									)
 								) }
 								<MenuItem
 									isDestructive

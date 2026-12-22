@@ -1,5 +1,4 @@
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { createRef, PureComponent } from 'react';
 import { connect } from 'react-redux';
 import Site from 'calypso/blocks/site';
@@ -15,20 +14,6 @@ const noop = () => {};
 export class SitesDropdown extends PureComponent {
 	componentRef = createRef();
 	isMouseEvent = false;
-
-	static propTypes = {
-		selectedSiteId: PropTypes.number,
-		showAllSites: PropTypes.bool,
-		onClose: PropTypes.func,
-		onSiteSelect: PropTypes.func,
-		open: PropTypes.bool,
-		filter: PropTypes.func,
-		isPlaceholder: PropTypes.bool,
-		hasMultipleSites: PropTypes.bool,
-		disabled: PropTypes.bool,
-		hideDeleted: PropTypes.bool,
-		sites: PropTypes.array,
-	};
 
 	static defaultProps = {
 		showAllSites: false,

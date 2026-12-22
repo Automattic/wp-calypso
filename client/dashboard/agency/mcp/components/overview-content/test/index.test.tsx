@@ -76,7 +76,7 @@ describe( '<McpOverview>', () => {
 			/>
 		);
 
-		expect( screen.getByRole( 'link', { name: /^Read\b/ } ) ).toHaveAttribute(
+		expect( screen.getByRole( 'link', { name: /^Read/ } ) ).toHaveAttribute(
 			'href',
 			'/agency/ai/read'
 		);
@@ -108,7 +108,7 @@ describe( '<McpOverview>', () => {
 			/>
 		);
 
-		expect( screen.getByRole( 'link', { name: /^Write\b/ } ) ).toHaveAttribute(
+		expect( screen.getByRole( 'link', { name: /^Write/ } ) ).toHaveAttribute(
 			'href',
 			'/agency/ai/write'
 		);
@@ -126,8 +126,8 @@ describe( '<McpOverview>', () => {
 			/>
 		);
 
-		expect( screen.getByRole( 'link', { name: /^Read\b/ } ) ).toHaveTextContent( '1 of 2 enabled' );
-		expect( screen.getByRole( 'link', { name: /^Write\b/ } ) ).toHaveTextContent( 'All enabled' );
+		expect( screen.getByRole( 'link', { name: /^Read/ } ) ).toHaveTextContent( '1 of 2 enabled' );
+		expect( screen.getByRole( 'link', { name: /^Write/ } ) ).toHaveTextContent( 'All enabled' );
 	} );
 
 	test( 'shows the Write row as empty when the account has no write tools', () => {
@@ -138,7 +138,7 @@ describe( '<McpOverview>', () => {
 			/>
 		);
 
-		expect( screen.getByRole( 'link', { name: /^Write\b/ } ) ).toHaveTextContent(
+		expect( screen.getByRole( 'link', { name: /^Write/ } ) ).toHaveTextContent(
 			'No tools available'
 		);
 	} );
@@ -167,7 +167,7 @@ describe( '<McpOverview>', () => {
 			/>
 		);
 
-		await userEvent.click( screen.getByRole( 'link', { name: /^Read\b/ } ) );
+		await userEvent.click( screen.getByRole( 'link', { name: /^Read/ } ) );
 
 		expect( onNavigate ).toHaveBeenCalledWith( '/agency/ai/read' );
 	} );

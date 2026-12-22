@@ -1,14 +1,8 @@
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 
 const SVG_SIZE = 30;
 
 class LegendItemPlaceholder extends Component {
-	static propTypes = {
-		description: PropTypes.string,
-		name: PropTypes.string.isRequired,
-	};
-
 	render() {
 		const { description, name } = this.props;
 

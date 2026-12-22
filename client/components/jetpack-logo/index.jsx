@@ -1,6 +1,5 @@
 import colorStudio from '@automattic/color-studio';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import React from 'react';
 import useAriaProps from 'calypso/lib/a11y/use-aria-props';
 
@@ -92,14 +91,6 @@ const JetpackLogo = ( { full = false, monochrome, size = 32, className, aria } )
 			{ monochrome ? <LogoPathSize32Monochrome /> : <LogoPathSize32 /> }
 		</svg>
 	);
-};
-
-JetpackLogo.propTypes = {
-	full: PropTypes.bool,
-	monochrome: PropTypes.bool,
-	size: PropTypes.number,
-	className: PropTypes.string,
-	aria: PropTypes.object,
 };
 
 export default JetpackLogo;

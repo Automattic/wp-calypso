@@ -1,5 +1,4 @@
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
 import actions from '../state/actions';
 import Gridicon from './gridicons';
@@ -27,10 +26,6 @@ export const BackButton = ( { global, isEnabled, translate, unselectNote } ) => 
 			{ backText }
 		</button>
 	);
-};
-
-BackButton.propTypes = {
-	isEnabled: PropTypes.bool.isRequired,
 };
 
 const mapDispatchToProps = {

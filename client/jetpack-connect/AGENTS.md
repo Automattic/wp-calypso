@@ -61,7 +61,7 @@ yarn eslint client/jetpack-connect/<file>
 
 Inherits everything from [`client/AGENTS.md`](../AGENTS.md). Worth restating for this directory:
 
-- `authorize.jsx` is the existing legacy class component (`UNSAFE_componentWillMount` / `UNSAFE_componentWillReceiveProps`). When editing, preserve the `connect()` HOC + `localize()` wrapping and the `authQueryPropTypes` shape. New components added under this tree should still be TypeScript functional components.
+- `authorize.jsx` is the existing legacy class component (`UNSAFE_componentWillMount` / `UNSAFE_componentWillReceiveProps`). When editing, preserve the `connect()` HOC + `localize()` wrapping. New components added under this tree should still be TypeScript functional components.
 - Authorize-query parsing is centralized: `authQueryTransformer()` in [`utils.js`](./utils.js) is the only place that turns raw query strings into `authQuery` props, and [`schema.js`](./schema.js) gates which params are accepted. Add new params in both.
 - The plugin-aware copy / card / logo system has its own walkthrough — see [`connection-content/README.md`](./connection-content/README.md) before touching `connection-content/*.ts` or `feature-cards.tsx`.
 - Tracks events use the `calypso_jpc_*` prefix.

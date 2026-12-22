@@ -1,7 +1,6 @@
 import { Button, Card } from '@automattic/components';
 import { ToggleControl } from '@wordpress/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import FormFieldset from 'calypso/components/forms/form-fieldset';
 import FormLegend from 'calypso/components/forms/form-legend';
@@ -9,14 +8,6 @@ import FormSettingExplanation from 'calypso/components/forms/form-setting-explan
 import FormTextarea from 'calypso/components/forms/form-textarea';
 
 class AllowList extends Component {
-	static propTypes = {
-		fields: PropTypes.object.isRequired,
-		isRequestingSettings: PropTypes.bool,
-		isSavingSettings: PropTypes.bool,
-		onChangeField: PropTypes.func.isRequired,
-		setFieldValue: PropTypes.func.isRequired,
-	};
-
 	static defaultProps = {
 		fields: {},
 		isRequestingSettings: true,

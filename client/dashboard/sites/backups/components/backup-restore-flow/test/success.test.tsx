@@ -15,7 +15,7 @@ describe( '<SiteBackupRestoreSuccess>', () => {
 			<SiteBackupRestoreSuccess restorePointDate="April 6, 2027" site={ site } />
 		);
 
-		const link = screen.getByRole( 'link', { name: 'View website (opens in a new tab)' } );
+		const link = screen.getByRole( 'link', { name: 'View website(opens in a new tab)' } );
 		expect( link ).toHaveAttribute( 'href', 'https://example.wordpress.com' );
 		expect( link ).toHaveAttribute( 'target', '_blank' );
 		expect( link ).toHaveAttribute( 'rel', 'noopener noreferrer' );

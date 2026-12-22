@@ -6,7 +6,6 @@ import { __ } from '@wordpress/i18n';
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import wpcom from 'calypso/lib/wp';
 import NotificationsFallbackNotice from '../../../account/components/notifications-fallback-notice';
-import NotificationsFeedbackNotice from '../../../account/components/notifications-feedback-notice';
 import { useAnalytics } from '../../../app/analytics';
 import { useConsumeSearchParams } from '../../../app/hooks/use-consume-search-params';
 import { useLocale } from '../../../app/locale';
@@ -83,9 +82,6 @@ export default function NotificationsScreen() {
 		<PageLayout size="large">
 			<div className="dashboard-notifications-page">
 				{ isFallbackArrival && <NotificationsFallbackNotice /> }
-				{ config.isEnabled( 'dashboard/notifications-feedback-notice' ) && (
-					<NotificationsFeedbackNotice />
-				) }
 				<div className="dashboard-notifications-page__inbox">
 					<Suspense fallback={ null }>
 						<NotificationsInbox

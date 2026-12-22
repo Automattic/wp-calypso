@@ -1,6 +1,5 @@
 import clsx from 'clsx';
 import { useRtl } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { createRef, useState, useEffect, Component } from 'react';
 import RootChild from '../root-child';
 import {
@@ -16,7 +15,6 @@ import {
 import './style.scss';
 
 const noop = () => {};
-const DOMElement = typeof window !== 'undefined' ? window.Element : Object;
 
 function isDOMElement( value ) {
 	return Boolean( value && value.nodeType === 1 );
@@ -496,57 +494,5 @@ function Popover( { isVisible = false, showDelay = 0, hideArrow = false, ...prop
 		</RootChild>
 	);
 }
-
-// We accept DOM elements, React refs, and explicit getDOMNode accessors as the `context` prop.
-const PropTypeElement = PropTypes.oneOfType( [
-	PropTypes.instanceOf( DOMElement ),
-	PropTypes.shape( {
-		current: PropTypes.instanceOf( DOMElement ),
-	} ),
-	PropTypes.shape( {
-		getDOMNode: PropTypes.func,
-	} ),
-	PropTypes.shape( {
-		current: PropTypes.shape( {
-			getDOMNode: PropTypes.func,
-		} ),
-	} ),
-] );
-
-Popover.propTypes = {
-	hideArrow: PropTypes.bool,
-	nodeRef: PropTypes.oneOfType( [ PropTypes.func, PropTypes.object ] ),
-	autoPosition: PropTypes.bool,
-	autoRtl: PropTypes.bool,
-	className: PropTypes.string,
-	closeOnEsc: PropTypes.bool,
-	id: PropTypes.string,
-	context: PropTypeElement,
-	ignoreContext: PropTypeElement,
-	leftBoundary: PropTypes.oneOfType( [ PropTypes.number, PropTypes.func ] ),
-	rightBoundary: PropTypes.oneOfType( [ PropTypes.number, PropTypes.func ] ),
-	isVisible: PropTypes.bool,
-	focusOnShow: PropTypes.bool,
-	position: PropTypes.oneOf( [
-		'top',
-		'top right',
-		'right',
-		'bottom right',
-		'bottom',
-		'bottom left',
-		'left',
-		'top left',
-	] ),
-	showDelay: PropTypes.number,
-	onShow: PropTypes.func,
-	onClose: PropTypes.func,
-	relativePosition: PropTypes.shape( { left: PropTypes.number } ),
-	// Bypass position calculations and provide custom position values
-	customPosition: PropTypes.shape( {
-		top: PropTypes.number,
-		left: PropTypes.number,
-		positionClass: PropTypes.oneOf( [ 'top', 'right', 'bottom', 'left' ] ),
-	} ),
-};
 
 export default Popover;

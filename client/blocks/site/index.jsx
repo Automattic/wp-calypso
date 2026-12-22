@@ -3,7 +3,6 @@ import { isEnabled } from '@automattic/calypso-config';
 import { Icon, chevronDown } from '@wordpress/icons';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import SiteIcon from 'calypso/blocks/site-icon';
@@ -46,24 +45,6 @@ class Site extends Component {
 		isP2Hub: false,
 		isSiteP2: false,
 		defaultIcon: null,
-	};
-
-	static propTypes = {
-		href: PropTypes.string,
-		externalLink: PropTypes.bool,
-		indicator: PropTypes.bool,
-		onSelect: PropTypes.func,
-		onMouseEnter: PropTypes.func,
-		onMouseLeave: PropTypes.func,
-		isSelected: PropTypes.bool,
-		isHighlighted: PropTypes.bool,
-		site: PropTypes.object,
-		siteId: PropTypes.number,
-		showChevronDownIcon: PropTypes.bool,
-		isP2Hub: PropTypes.bool,
-		isSiteP2: PropTypes.bool,
-		defaultIcon: PropTypes.node,
-		iconSize: PropTypes.number,
 	};
 
 	onSelect = ( event ) => {

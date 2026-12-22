@@ -2,7 +2,6 @@
 import clsx from 'clsx';
 import isEqual from 'fast-deep-equal/es6';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component, createRef } from 'react';
 import ResizableIframe from 'calypso/components/resizable-iframe';
 import { hasTouch } from 'calypso/lib/touch-detect';
@@ -11,14 +10,6 @@ import previewWidget from './preview-widget';
 
 class SharingButtonsPreviewButtons extends Component {
 	static displayName = 'SharingButtonsPreviewButtons';
-
-	static propTypes = {
-		buttons: PropTypes.array,
-		visibility: PropTypes.oneOf( [ 'hidden', 'visible' ] ),
-		style: PropTypes.oneOf( [ 'icon', 'icon-text', 'text', 'official' ] ),
-		onButtonClick: PropTypes.func,
-		showMore: PropTypes.bool,
-	};
 
 	static defaultProps = {
 		buttons: Object.freeze( [] ),

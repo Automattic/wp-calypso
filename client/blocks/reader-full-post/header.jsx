@@ -2,7 +2,6 @@ import { Gridicon, ExternalLink, TimeSince } from '@automattic/components';
 import { formatNumberCompact } from '@automattic/number-formatters';
 import clsx from 'clsx';
 import { translate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import ReaderAuthorLink from 'calypso/blocks/reader-author-link';
 import ReaderSiteStreamLink from 'calypso/blocks/reader-site-stream-link';
 import AutoDirection from 'calypso/components/auto-direction';
@@ -148,18 +147,6 @@ const ReaderFullPostHeader = ( {
 		</div>
 	);
 	/* eslint-enable react/jsx-no-target-blank */
-};
-
-ReaderFullPostHeader.propTypes = {
-	post: PropTypes.object.isRequired,
-	children: PropTypes.node,
-	layout: PropTypes.oneOf( [ 'default', 'recent' ] ),
-	author: PropTypes.object,
-	siteName: PropTypes.string,
-	followCount: PropTypes.number,
-	feedId: PropTypes.number,
-	siteId: PropTypes.number,
-	tags: PropTypes.node,
 };
 
 export default ReaderFullPostHeader;

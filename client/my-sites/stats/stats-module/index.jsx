@@ -3,7 +3,6 @@ import clsx from 'clsx';
 import isEqual from 'fast-deep-equal/es6';
 import { localize } from 'i18n-calypso';
 import moment from 'moment';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import QuerySiteStats from 'calypso/components/data/query-site-stats';
@@ -28,35 +27,6 @@ import './style.scss';
 import '../stats-list/style.scss'; // TODO: limit included CSS and remove this import.
 
 class StatsModule extends Component {
-	static propTypes = {
-		summary: PropTypes.bool,
-		moduleStrings: PropTypes.object,
-		period: PropTypes.object,
-		path: PropTypes.string,
-		siteSlug: PropTypes.string,
-		siteId: PropTypes.number,
-		data: PropTypes.array,
-		query: PropTypes.object,
-		statType: PropTypes.string,
-		showSummaryLink: PropTypes.bool,
-		summaryLinkModifier: PropTypes.func,
-		summaryShortcutId: PropTypes.string,
-		translate: PropTypes.func,
-		metricLabel: PropTypes.string,
-		mainItemLabel: PropTypes.string,
-		additionalColumns: PropTypes.object,
-		toggleControl: PropTypes.node,
-		listItemClassName: PropTypes.string,
-		gateStats: PropTypes.bool,
-		gateDownloads: PropTypes.bool,
-		hasNoBackground: PropTypes.bool,
-		skipQuery: PropTypes.bool,
-		valueField: PropTypes.string,
-		formatValue: PropTypes.func,
-		minutesLimit: PropTypes.number,
-		isRealTime: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		showSummaryLink: false,
 		query: {},

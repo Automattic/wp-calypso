@@ -27,29 +27,6 @@ testGlobals.CSS = { ...globalThis.CSS, supports: vi.fn() };
 if ( isJsdom ) {
 	// jsdom's DOMException comes from another realm, so `instanceof Error` is false under Vitest.
 	Object.setPrototypeOf( globalThis.DOMException.prototype, Error.prototype );
-
-	// jsdom has no `PointerEvent`, which Base UI constructs when a checkbox is clicked.
-	if ( typeof window.PointerEvent === 'undefined' ) {
-		testGlobals.PointerEvent = class PointerEvent extends window.MouseEvent {
-			pointerId: number;
-			pointerType: string;
-			constructor( type: string, init: PointerEventInit = {} ) {
-				super( type, init );
-				this.pointerId = init.pointerId ?? 0;
-				this.pointerType = init.pointerType ?? '';
-			}
-		};
-	}
-
-	// jsdom has `ontouchstart` but no `onpointerdown`, so code that picks its event by feature
-	// detection, such as the Popover's click-outside handler, takes a touch path desktop browsers don't.
-	if ( ! ( 'onpointerdown' in document ) ) {
-		Object.defineProperty( window.Document.prototype, 'onpointerdown', {
-			value: null,
-			writable: true,
-			configurable: true,
-		} );
-	}
 }
 
 // nock patches `http` and `fetch` on import. Vitest runs no `beforeAll` or `afterAll` in a file

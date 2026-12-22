@@ -1,7 +1,6 @@
 import { FormLabel } from '@automattic/components';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import FormInputCheckbox from 'calypso/components/forms/form-checkbox';
@@ -18,19 +17,6 @@ import ButtonsPreviewPlaceholder from './preview-placeholder';
 import ButtonsStyle from './style';
 
 class SharingButtonsAppearance extends Component {
-	static propTypes = {
-		buttons: PropTypes.array,
-		initialized: PropTypes.bool,
-		isJetpack: PropTypes.bool,
-		isPrivate: PropTypes.bool,
-		onChange: PropTypes.func,
-		onButtonsChange: PropTypes.func,
-		onButtonsSave: PropTypes.func,
-		recordGoogleEvent: PropTypes.func,
-		saving: PropTypes.bool,
-		values: PropTypes.object,
-	};
-
 	static defaultProps = {
 		buttons: Object.freeze( [] ),
 		values: Object.freeze( {} ),

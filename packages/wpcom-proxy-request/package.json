@@ -38,26 +38,25 @@
 		"dist",
 		"types",
 		"History.md",
-		"README.md"
+		"README.md",
+		"!**/*.tsbuildinfo"
 	],
 	"types": "types",
 	"scripts": {
 		"clean": "rm -rf dist",
-		"build": "transpile",
+		"build": "tsc --build ./tsconfig.json ./tsconfig-cjs.json",
 		"prepack": "yarn run clean && yarn run build"
 	},
 	"dependencies": {
-		"@babel/runtime": "^8.1.5",
 		"debug": "^4.4.3",
 		"wp-error": "^1.3.0"
 	},
 	"devDependencies": {
-		"@automattic/calypso-build": "workspace:^",
 		"@automattic/calypso-typescript-config": "workspace:^",
-		"jsdom": "^26.1.0",
-		"postcss": "^8.5.35",
-		"vite": "^8.3.8",
-		"vitest": "^5.1.2",
-		"webpack": "^5.113.0"
+		"@typescript/native": "npm:typescript@^7.1.2",
+		"jsdom": "^31.3.0",
+		"typescript": "npm:@typescript/typescript6@^6.0.2",
+		"vite": "^8.4.4",
+		"vitest": "^5.1.2"
 	}
 }

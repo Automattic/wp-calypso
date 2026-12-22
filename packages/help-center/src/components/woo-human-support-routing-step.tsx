@@ -6,6 +6,7 @@ import { Button, ExternalLink, SelectControl, Spinner, TextControl } from '@word
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { useEffect, useRef, useState } from 'react';
+import { useHelpCenterContext } from '../contexts/HelpCenterContext';
 import { useWooHandoff } from '../data/use-woo-handoff';
 import { useWooSentTicket } from '../data/use-woo-sent-ticket';
 import { getWooTicketErrorMessage, sendWooTicket } from '../data/woo-ticket';
@@ -54,7 +55,8 @@ const getQuestionOptions = ( isVendor: boolean ) => [
 /**
  * Asks a WooCommerce.com merchant what they need before a request for a human goes anywhere,
  * then picks the route with the who-gets-a-human table (WOOPUBR-2400). When the bot's flags
- * already decide the route (account recovery, an unknown charge), it asks nothing.
+ * already decide the route (account recovery, an unknown charge), it asks nothing. Opened from a
+ * product page, it starts with Technical support and that product.
  */
 export function WooHumanSupportRoutingStep( {
 	request,
@@ -62,6 +64,7 @@ export function WooHumanSupportRoutingStep( {
 	dismiss,
 	setInputHint,
 }: HumanSupportRoutingStepProps ) {
+	const { productSlug: pageProductSlug } = useHelpCenterContext();
 	const { data: handoff, isPending } = useWooHandoff();
 	const { data: messagingAvailability } = useZendeskMessagingAvailability( 'woo_messaging' );
 	const wooHandoff = handoff?.merchant ?? null;
@@ -103,6 +106,7 @@ export function WooHumanSupportRoutingStep( {
 	const [ outcome, setOutcome ] = useState< WooHumanSupportOutcome | null >( null );
 	// A second click before the step closes would start a second chat.
 	const hasContinuedRef = useRef( false );
+	const hasPrefilledRef = useRef( false );
 	// No answer would change these routes, so the questions are skipped.
 	const flagsDecision = getWooHumanSupportRouteFromFlags( request.flags );
 	const isSupportBlocked = !! handoff?.isSupportBlocked;
@@ -236,6 +240,23 @@ export function WooHumanSupportRoutingStep( {
 			continueTo( flagsDecision, { question: null, product: null, hasStore: false } );
 		}
 	} );
+
+	// On a product page, start with Technical support and that product once the merchant's details show
+	// they have it. Only once, so the merchant can change both.
+	useEffect( () => {
+		if ( isPending || hasPrefilledRef.current ) {
+			return;
+		}
+		hasPrefilledRef.current = true;
+
+		if (
+			pageProductSlug &&
+			wooHandoff?.supportedProducts.some( ( { slug } ) => slug === pageProductSlug )
+		) {
+			setQuestion( 'technical-support' );
+			setProductSlug( pageProductSlug );
+		}
+	}, [ isPending, pageProductSlug, wooHandoff ] );
 
 	// The message box points to the questions while they're open, or to Continue when an unverified
 	// email leaves none. Writing to the bot meanwhile keeps the request, so the merchant can go on.

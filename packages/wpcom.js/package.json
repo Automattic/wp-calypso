@@ -21,7 +21,7 @@
 		"clean": "rm -rf dist",
 		"build": "run-s build:modules build:bundle",
 		"prepack": "yarn run clean && yarn run build",
-		"build:modules": "transpile",
+		"build:modules": "tsc --build ./tsconfig.json ./tsconfig-cjs.json",
 		"build:bundle": "webpack --stats-preset errors-only"
 	},
 	"keywords": [
@@ -43,7 +43,8 @@
 		"dist",
 		"types",
 		"History.md",
-		"README.md"
+		"README.md",
+		"!**/*.tsbuildinfo"
 	],
 	"browser": {
 		"./dist/cjs/lib/util/fs.js": "./dist/cjs/lib/util/fs-browser.js",
@@ -51,16 +52,15 @@
 		"./src/lib/util/fs.js": "./src/lib/util/fs-browser.js"
 	},
 	"dependencies": {
-		"@babel/runtime": "^8.1.5",
 		"debug": "^4.4.3",
 		"qs": "^6.17.2"
 	},
 	"devDependencies": {
-		"@automattic/calypso-build": "workspace:^",
 		"@automattic/calypso-eslint-config": "workspace:^",
 		"@automattic/calypso-typescript-config": "workspace:^",
+		"@typescript/native": "npm:typescript@^7.1.2",
 		"npm-run-all2": "^9.1.0",
-		"postcss": "^8.5.35",
+		"typescript": "npm:@typescript/typescript6@^6.0.2",
 		"webpack": "^5.113.0",
 		"webpack-cli": "^7.3.3",
 		"wpcom-proxy-request": "workspace:^"

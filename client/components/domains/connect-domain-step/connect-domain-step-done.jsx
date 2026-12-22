@@ -3,7 +3,6 @@ import { isSubdomain } from '@automattic/domain-search';
 import { createElement, createInterpolateElement } from '@wordpress/element';
 import { sprintf } from '@wordpress/i18n';
 import { useI18n } from '@wordpress/react-i18n';
-import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
 import domainConnectedIllustration from 'calypso/assets/images/domains/connect.svg';
 import CardHeading from 'calypso/components/card-heading';
@@ -115,15 +114,6 @@ const ConnectDomainStepDone = ( {
 			</div>
 		</Card>
 	);
-};
-
-ConnectDomainStepDone.propTypes = {
-	className: PropTypes.string,
-	domain: PropTypes.string.isRequired,
-	step: PropTypes.oneOf( Object.values( stepType ) ).isRequired,
-	selectedSiteSlug: PropTypes.string,
-	queryError: PropTypes.string,
-	queryErrorDescription: PropTypes.string,
 };
 
 export default connect( ( state ) => ( { selectedSiteSlug: getSelectedSiteSlug( state ) } ) )(

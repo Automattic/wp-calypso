@@ -93,7 +93,7 @@ describe( '<BillingPurchasesScreen>', () => {
 		await waitFor( () => expect( window.location.search ).toBe( '?page=2' ) );
 		expect( screen.getByText( /Your plan has been removed/ ) ).toBeVisible();
 		expect(
-			screen.getByRole( 'link', { name: 'Download backup (opens in a new tab)' } )
+			screen.getByRole( 'link', { name: 'Download backup(opens in a new tab)' } )
 		).toHaveAttribute( 'href', 'https://example.com/wp-admin/export.php' );
 	} );
 

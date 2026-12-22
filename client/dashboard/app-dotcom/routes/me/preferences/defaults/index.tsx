@@ -25,6 +25,8 @@ import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import { SectionHeader } from '../../../../../components/section-header';
 
+import './style.scss';
+
 type LandingPage = 'primary-site-dashboard' | 'sites' | 'reader';
 
 interface DefaultLandingFormData {
@@ -215,6 +217,7 @@ function PrimarySiteCard() {
 				const value = getValue( { item: data } )?.toString( 10 ) ?? '';
 				return (
 					<PreferencesLoginSiteDropdown
+						itemClassName="dashboard-preferences__primary-site-option"
 						sites={ siteOptions }
 						isLoading={ isSiteListLoading }
 						value={ value }

@@ -1,6 +1,5 @@
 import { FormLabel } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { createRef, Component } from 'react';
 import { connect } from 'react-redux';
 import { ActionButtons } from 'calypso/components/connect-screen/action-buttons';
@@ -34,42 +33,6 @@ import EmailedLoginLinkSuccessfullyJetpackConnect from './emailed-login-link-suc
 import { getCheckYourEmailHeaders, getEmailLinkHeaders } from './utils/heading-utils';
 
 export class RequestLoginEmailForm extends Component {
-	static propTypes = {
-		// mapped to state
-		currentUser: PropTypes.object,
-		emailRequested: PropTypes.bool,
-		isFetching: PropTypes.bool,
-		isJetpackMagicLinkSignUpEnabled: PropTypes.bool,
-		redirectTo: PropTypes.string,
-		requestError: PropTypes.object,
-		showCheckYourEmail: PropTypes.bool,
-		userEmail: PropTypes.string,
-		flow: PropTypes.string,
-		locale: PropTypes.string,
-
-		// mapped to dispatch
-		sendEmailLogin: PropTypes.func.isRequired,
-		hideMagicLoginRequestNotice: PropTypes.func.isRequired,
-
-		tosComponent: PropTypes.node,
-		headerText: PropTypes.string,
-		subHeaderText: PropTypes.string,
-		customFormLabel: PropTypes.string,
-		inputPlaceholder: PropTypes.string,
-		submitButtonLabel: PropTypes.string,
-		onSubmitEmail: PropTypes.func,
-		onSendEmailLogin: PropTypes.func,
-		createAccountForNewUser: PropTypes.bool,
-		blogId: PropTypes.string,
-		errorMessage: PropTypes.string,
-		onErrorDismiss: PropTypes.func,
-		isEmailInputDisabled: PropTypes.bool,
-		isEmailInputError: PropTypes.bool,
-		isSubmitButtonDisabled: PropTypes.bool,
-		isSubmitButtonBusy: PropTypes.bool,
-		isGravPoweredClient: PropTypes.bool.isRequired,
-	};
-
 	// @ts-ignore
 	static contextType = LoginContext;
 

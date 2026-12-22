@@ -11,7 +11,6 @@ import {
 import page from '@automattic/calypso-router';
 import { Button, Card, Gridicon } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 import { connect } from 'react-redux';
 import QueryRewindState from 'calypso/components/data/query-rewind-state';
@@ -33,36 +32,6 @@ import './style.scss';
 const noop = () => {};
 
 class DisconnectJetpack extends PureComponent {
-	static propTypes = {
-		disconnectHref: PropTypes.string,
-		isBroken: PropTypes.bool,
-		onDisconnectClick: PropTypes.func,
-		onStayConnectedClick: PropTypes.func,
-		showTitle: PropTypes.bool,
-		siteId: PropTypes.number,
-		stayConnectedHref: PropTypes.string,
-		// Connected props
-		hasAntiSpam: PropTypes.bool,
-		hasDailyBackups: PropTypes.bool,
-		hasPrioritySupport: PropTypes.bool,
-		hasRealTimeBackups: PropTypes.bool,
-		hasScan: PropTypes.bool,
-		hasSeoPreviewTools: PropTypes.bool,
-		hasVideoHosting: PropTypes.bool,
-		hasVideoPressUnlimitedStorage: PropTypes.bool,
-		siteSlug: PropTypes.string,
-		siteTitle: PropTypes.string,
-		setAllSitesSelected: PropTypes.func,
-		recordGoogleEvent: PropTypes.func,
-		recordTracksEvent: PropTypes.func,
-		disconnect: PropTypes.func,
-		successNotice: PropTypes.func,
-		errorNotice: PropTypes.func,
-		infoNotice: PropTypes.func,
-		removeNotice: PropTypes.func,
-		rewindState: PropTypes.string.isRequired,
-	};
-
 	static defaultProps = {
 		showTitle: true,
 		onDisconnectClick: noop,

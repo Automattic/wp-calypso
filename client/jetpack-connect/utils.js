@@ -2,7 +2,6 @@ import config from '@automattic/calypso-config';
 import page from '@automattic/calypso-router';
 import { isCalypsoLiveHostname } from '@automattic/calypso-url';
 import { isEmpty } from '@automattic/js-utils';
-import PropTypes from 'prop-types';
 import validUrl from 'valid-url';
 import makeJsonSchemaParser from 'calypso/lib/make-json-schema-parser';
 import { navigate } from 'calypso/lib/navigate';
@@ -67,30 +66,6 @@ export function authQueryTransformer( queryObject ) {
 		connectorPlugins: getPluginsForEntryPoint( plugins, queryObject.from ),
 	};
 }
-
-export const authQueryPropTypes = PropTypes.shape( {
-	alreadyAuthorized: PropTypes.bool,
-	hasConnectedOwner: PropTypes.bool,
-	blogname: PropTypes.string,
-	clientId: PropTypes.number.isRequired,
-	from: PropTypes.string.isRequired,
-	homeUrl: PropTypes.string.isRequired,
-	jpVersion: PropTypes.string,
-	nonce: PropTypes.string.isRequired,
-	redirectAfterAuth: PropTypes.string,
-	redirectUri: PropTypes.string.isRequired,
-	scope: PropTypes.string.isRequired,
-	secret: PropTypes.string.isRequired,
-	site: PropTypes.string.isRequired,
-	siteIcon: PropTypes.string,
-	siteUrl: PropTypes.string,
-	state: PropTypes.string.isRequired,
-	userEmail: PropTypes.string,
-	installedExtSuccess: PropTypes.string,
-	plugin_name: PropTypes.string,
-	plugins: PropTypes.arrayOf( PropTypes.string ),
-	connectorPlugins: PropTypes.arrayOf( PropTypes.string ),
-} );
 
 export function addCalypsoEnvQueryArg( url ) {
 	let calypsoEnv = config( 'env_id' );

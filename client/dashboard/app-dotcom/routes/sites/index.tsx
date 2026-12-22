@@ -22,6 +22,7 @@ import { DataViewsEmptyStateLayout } from '../../../components/dataviews-empty-s
 import { PageHeader } from '../../../components/page-header';
 import PageLayout from '../../../components/page-layout';
 import { SitesNoticeArbiter } from '../../../sites/components/notice-arbiter';
+import GiftPromoBar from '../../../sites/gift-promo-bar';
 import AddNewSite from '../../../sites/site-list/components/add-new-site';
 import {
 	EmptyDeletedSitesStateContent,
@@ -201,6 +202,7 @@ export default function SitesScreen( { search = {} }: { search?: SitesSearch } )
 					emptySitesState
 				) }
 			</PageLayout>
+			<GiftPromoBar />
 			{ /* ExPlat's Evergreen A/A Test Experiment:
 			 *
 			 * This continually starts a new experiment every week that doesn't render anything and

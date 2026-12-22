@@ -24,7 +24,8 @@
 	},
 	"files": [
 		"dist",
-		"src"
+		"src",
+		"!**/*.tsbuildinfo"
 	],
 	"keywords": [
 		"checkout",
@@ -49,8 +50,7 @@
 		"@emotion/styled": "^11.14.1",
 		"@wordpress/i18n": "catalog:",
 		"@wordpress/react-i18n": "catalog:",
-		"debug": "^4.4.3",
-		"prop-types": "^15.8.1"
+		"debug": "^4.4.3"
 	},
 	"devDependencies": {
 		"@automattic/calypso-storybook": "workspace:^",
@@ -59,15 +59,14 @@
 		"@testing-library/jest-dom": "^8.0.0",
 		"@testing-library/react": "^16.3.3",
 		"@testing-library/user-event": "^14.6.15",
-		"@types/prop-types": "^15.7.15",
-		"@types/react": "^19.3.3",
+		"@types/react": "^19.3.4",
 		"@typescript/native": "npm:typescript@^7.1.2",
-		"jsdom": "^26.1.0",
+		"jsdom": "^31.3.0",
 		"react": "^18.3.1",
 		"react-dom": "^18.3.1",
-		"storybook": "^11.0.4",
+		"storybook": "^11.0.7",
 		"typescript": "npm:@typescript/typescript6@^6.0.2",
-		"vite": "^8.3.8",
+		"vite": "^8.4.4",
 		"vitest": "^5.1.2"
 	},
 	"peerDependencies": {

@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import TagLink from 'calypso/blocks/reader-post-card/tag-link';
 
@@ -47,10 +46,5 @@ class TagsList extends Component {
 		);
 	}
 }
-
-TagsList.propTypes = {
-	post: PropTypes.object.isRequired,
-	tagsToShow: PropTypes.number,
-};
 
 export default TagsList;

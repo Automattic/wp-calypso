@@ -1,6 +1,5 @@
 import { Gridicon } from '@automattic/components';
 import { translate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { TourContext } from '../context';
 import { targetForSlug } from '../positioning';
@@ -9,15 +8,6 @@ export default class Continue extends Component {
 	static displayName = 'Continue';
 
 	static contextType = TourContext;
-
-	static propTypes = {
-		click: PropTypes.bool,
-		hidden: PropTypes.bool,
-		icon: PropTypes.string,
-		step: PropTypes.string.isRequired,
-		target: PropTypes.string,
-		when: PropTypes.func,
-	};
 
 	componentDidMount() {
 		this.addTargetListener();

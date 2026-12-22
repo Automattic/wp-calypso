@@ -1,7 +1,6 @@
 import { Button } from '@automattic/components';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 import { connect } from 'react-redux';
 import TrackComponentView from 'calypso/lib/analytics/track-component-view';
@@ -17,28 +16,6 @@ import {
 import ActivityLogBanner from './index';
 
 class ErrorBanner extends PureComponent {
-	static propTypes = {
-		errorCode: PropTypes.string.isRequired,
-		failureReason: PropTypes.string.isRequired,
-		closeDialog: PropTypes.func.isRequired,
-		siteId: PropTypes.number.isRequired,
-		timestamp: PropTypes.string,
-		downloadId: PropTypes.number,
-		requestedRestoreId: PropTypes.string,
-		createBackup: PropTypes.func,
-		rewindRestore: PropTypes.func,
-		knownThreatsRestorePath: PropTypes.string,
-		knownThreatsCheckPending: PropTypes.bool,
-		knownThreatsRestoreHint: PropTypes.string,
-		knownThreatsRestoreHintId: PropTypes.string,
-
-		// connect
-		dismissRewindRestoreProgress: PropTypes.func.isRequired,
-
-		// localize
-		translate: PropTypes.func.isRequired,
-	};
-
 	static defaultProps = {
 		errorCode: '',
 		failureReason: '',

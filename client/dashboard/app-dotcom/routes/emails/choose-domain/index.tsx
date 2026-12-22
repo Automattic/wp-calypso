@@ -72,7 +72,7 @@ export default function EmailsChooseDomainScreen() {
 	const filteredRemaining = useMemo( () => {
 		const q = search.trim().toLowerCase();
 		if ( ! q ) {
-			return [] as Domain[];
+			return [] as DomainSummary[];
 		}
 		return eligibleDomains.filter( ( d ) => d.domain.toLowerCase().includes( q ) );
 	}, [ eligibleDomains, search ] );

@@ -1,5 +1,4 @@
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { useContext } from 'react';
 import { connect } from 'react-redux';
 import { RestClientContext } from '../Notifications';
@@ -49,13 +48,6 @@ const LikeButton = ( { commentId, isLiked, note, translate, setLikeStatus } ) =>
 			title={ title }
 		/>
 	);
-};
-
-LikeButton.propTypes = {
-	commentId: PropTypes.number,
-	isLiked: PropTypes.bool.isRequired,
-	note: PropTypes.object.isRequired,
-	translate: PropTypes.func.isRequired,
 };
 
 export default connect( null, { setLikeStatus } )( localize( LikeButton ) );

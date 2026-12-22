@@ -39,7 +39,7 @@
 		"@wordpress/react-i18n": "catalog:"
 	},
 	"peerDependencies": {
-		"@wordpress/data": "^11.3.0",
+		"@wordpress/data": "^11.4.1",
 		"react": "^18.3.1 || ^19.0.0",
 		"react-dom": "^18.3.1 || ^19.0.0",
 		"redux": "^5.0.1"
@@ -51,11 +51,11 @@
 		"@testing-library/react": "^16.3.3",
 		"@typescript/native": "npm:typescript@^7.1.2",
 		"@wordpress/data": "catalog:",
-		"jsdom": "^26.1.0",
+		"jsdom": "^31.3.0",
 		"react": "^18.3.1 || ^19.0.0",
 		"react-dom": "^18.3.1 || ^19.0.0",
 		"typescript": "npm:@typescript/typescript6@^6.0.2",
-		"vite": "^8.3.8",
+		"vite": "^8.4.4",
 		"vitest": "^5.1.2"
 	},
 	"scripts": {

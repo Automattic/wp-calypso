@@ -1,9 +1,0 @@
-{
-	"extends": "./tsconfig.json",
-	"compilerOptions": {
-		"declarationDir": "dist/types",
-		"declarationMap": false,
-		"tsBuildInfoFile": "dist/types/tsconfig.build.tsbuildinfo"
-	},
-	"exclude": [ "src/**/test", "src/**/*.stories.tsx", "src/calendar/utils/test-utils.ts" ]
-}

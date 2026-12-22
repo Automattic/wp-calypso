@@ -1,7 +1,6 @@
 import page from '@automattic/calypso-router';
 import { Button, Card, CompactCard, Gridicon } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import KeyringConnectButton from 'calypso/blocks/keyring-connect-button';
@@ -25,16 +24,6 @@ import GoogleMyBusinessSelectLocationButton from './button';
 import './style.scss';
 
 class GoogleMyBusinessSelectLocation extends Component {
-	static propTypes = {
-		locations: PropTypes.arrayOf( PropTypes.object ).isRequired,
-		recordTracksEvent: PropTypes.func.isRequired,
-		recordTracksEventWithLocationCounts: PropTypes.func.isRequired,
-		requestKeyringConnections: PropTypes.func.isRequired,
-		siteId: PropTypes.number,
-		siteSlug: PropTypes.string,
-		translate: PropTypes.func.isRequired,
-	};
-
 	goBack = () => {
 		page.back( `/google-my-business/new/${ this.props.siteSlug }` );
 	};

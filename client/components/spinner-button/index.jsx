@@ -1,6 +1,5 @@
 import { Spinner } from '@automattic/components';
 import { omit } from '@automattic/js-utils';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import Button from 'calypso/components/forms/form-button';
 
@@ -8,15 +7,6 @@ import './style.scss';
 
 export default class extends Component {
 	static displayName = 'SpinnerButton';
-
-	static propTypes = {
-		disabled: PropTypes.bool,
-		loading: PropTypes.bool,
-
-		text: PropTypes.string,
-		loadingText: PropTypes.string,
-		size: PropTypes.number,
-	};
 
 	static defaultProps = {
 		size: 24,

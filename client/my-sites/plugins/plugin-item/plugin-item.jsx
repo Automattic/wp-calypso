@@ -2,7 +2,6 @@ import { CompactCard, Count } from '@automattic/components';
 import { uniqBy } from '@automattic/js-utils';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import FormInputCheckbox from 'calypso/components/forms/form-checkbox';
@@ -26,21 +25,6 @@ import { isMarketplaceProduct } from 'calypso/state/products-list/selectors';
 import './style.scss';
 
 class PluginItem extends Component {
-	static propTypes = {
-		plugin: PropTypes.object,
-		sites: PropTypes.array,
-		isSelected: PropTypes.bool,
-		isSelectable: PropTypes.bool,
-		onClick: PropTypes.func,
-		pluginLink: PropTypes.string,
-		allowedActions: PropTypes.shape( {
-			activation: PropTypes.bool,
-			autoupdate: PropTypes.bool,
-		} ),
-		isAutoManaged: PropTypes.bool,
-		progress: PropTypes.array,
-	};
-
 	static defaultProps = {
 		allowedActions: {
 			activation: true,

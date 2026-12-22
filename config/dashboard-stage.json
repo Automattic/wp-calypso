@@ -42,7 +42,6 @@
 		"dark-mode": true,
 		"dashboard/account-recovery-interstitial": false,
 		"dashboard/dark-mode-rollout": true,
-		"dashboard/notifications-feedback-notice": true,
 		"dashboard/wp-beta-program": true,
 		"dev/store-sandbox-helper": true,
 		"difm-offer/force-treatment": false,
@@ -79,6 +78,7 @@
 		"wordpress-agent-slack": true,
 		"wordpress-ai-tools": true,
 		"wordpress-labs": false,
+		"wpcom-gift/dashboard-promo": false,
 		"wpcom-user-bootstrap": true
 	},
 	"enable_all_sections": false,

@@ -3,7 +3,6 @@ import { localizeUrl } from '@automattic/i18n-utils';
 import { ToggleControl } from '@wordpress/components';
 import { sprintf } from '@wordpress/i18n';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import FormFieldset from 'calypso/components/forms/form-fieldset';
@@ -24,20 +23,6 @@ import {
 import { getSelectedSiteId } from 'calypso/state/ui/selectors';
 
 class SpeedUpSiteSettings extends Component {
-	static propTypes = {
-		isRequestingSettings: PropTypes.bool,
-		isSavingSettings: PropTypes.bool,
-		submitForm: PropTypes.func.isRequired,
-		updateFields: PropTypes.func.isRequired,
-
-		// Connected props
-		lazyImagesModuleActive: PropTypes.bool,
-		photonModuleUnavailable: PropTypes.bool,
-		selectedSiteId: PropTypes.number,
-		shouldShowLazyImagesSettings: PropTypes.bool,
-		siteAcceleratorStatus: PropTypes.bool,
-	};
-
 	handleCdnChange = () => {
 		const { siteAcceleratorStatus, submitForm, updateFields } = this.props;
 

@@ -3,28 +3,12 @@ import Popover from '@automattic/components/src/popover';
 import { formatNumberCompact, formatNumber } from '@automattic/number-formatters';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component, createRef } from 'react';
 import TooltipContent from 'calypso/my-sites/stats/components/highlight-cards/tooltip-content';
 import TrendComparison from 'calypso/my-sites/stats/components/highlight-cards/trend-comparison';
 
 class StatsTabsTab extends Component {
 	static displayName = 'StatsTabsTab';
-
-	static propTypes = {
-		className: PropTypes.string,
-		icon: PropTypes.object,
-		href: PropTypes.string,
-		label: PropTypes.string,
-		loading: PropTypes.bool,
-		selected: PropTypes.bool,
-		tabClick: PropTypes.func,
-		compact: PropTypes.bool,
-		previousValue: PropTypes.number,
-		value: PropTypes.oneOfType( [ PropTypes.number, PropTypes.string ] ),
-		format: PropTypes.func,
-		aggregateNote: PropTypes.string,
-	};
 
 	state = {
 		isTooltipVisible: false,

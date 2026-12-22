@@ -12,7 +12,6 @@ import { Button, Card, Gridicon, PlanPrice } from '@automattic/components';
 import { isMobile } from '@automattic/viewport';
 import clsx from 'clsx';
 import DOMPurify from 'dompurify';
-import PropTypes from 'prop-types';
 import { Component, isValidElement } from 'react';
 import { connect } from 'react-redux';
 import DismissibleCard from 'calypso/blocks/dismissible-card';
@@ -29,59 +28,6 @@ import './style.scss';
 const noop = () => {};
 
 export class Banner extends Component {
-	static propTypes = {
-		callToAction: PropTypes.oneOfType( [ PropTypes.string, PropTypes.element ] ),
-		children: PropTypes.node,
-		secondaryCallToAction: PropTypes.oneOfType( [ PropTypes.string, PropTypes.element ] ),
-		className: PropTypes.string,
-		compactButton: PropTypes.bool,
-		description: PropTypes.oneOfType( [ PropTypes.node, PropTypes.symbol ] ),
-		forceHref: PropTypes.bool,
-		disableCircle: PropTypes.bool,
-		disableHref: PropTypes.bool,
-		dismissPreferenceName: PropTypes.string,
-		dismissTemporary: PropTypes.bool,
-		dismissWithoutSavingPreference: PropTypes.bool,
-		event: PropTypes.string,
-		secondaryEvent: PropTypes.string,
-		feature: PropTypes.string,
-		horizontal: PropTypes.bool,
-		href: PropTypes.string,
-		icon: PropTypes.oneOfType( [ PropTypes.string, PropTypes.element ] ),
-		iconPath: PropTypes.string,
-		jetpack: PropTypes.bool,
-		isAtomic: PropTypes.bool,
-		compact: PropTypes.bool,
-		list: PropTypes.oneOfType( [
-			PropTypes.arrayOf( PropTypes.string ),
-			PropTypes.arrayOf( PropTypes.object ),
-		] ),
-		renderListItem: PropTypes.func,
-		onClick: PropTypes.func,
-		secondaryOnClick: PropTypes.func,
-		onDismiss: PropTypes.func,
-		plan: PropTypes.string,
-		price: PropTypes.oneOfType( [ PropTypes.number, PropTypes.arrayOf( PropTypes.number ) ] ),
-		primaryButton: PropTypes.bool,
-		showIcon: PropTypes.bool,
-		siteSlug: PropTypes.string,
-		target: PropTypes.string,
-		title: PropTypes.node.isRequired,
-		tracksImpressionName: PropTypes.string,
-		tracksClickName: PropTypes.string,
-		tracksDismissName: PropTypes.string,
-		tracksImpressionProperties: PropTypes.object,
-		tracksClickProperties: PropTypes.object,
-		tracksDismissProperties: PropTypes.object,
-		customerType: PropTypes.string,
-		isSiteWPForTeams: PropTypes.bool,
-		displayAsLink: PropTypes.bool,
-		showLinkIcon: PropTypes.bool,
-		extraContent: PropTypes.node,
-		isBusy: PropTypes.bool,
-		isCallToActionDisabled: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		forceHref: false,
 		disableCircle: false,

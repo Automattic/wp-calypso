@@ -1,6 +1,5 @@
 import { Gridicon } from '@automattic/components';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { Children, cloneElement, Component } from 'react';
 import Search from 'calypso/components/search';
 import NavItem from 'calypso/components/section-nav/item';
@@ -9,18 +8,6 @@ import NavTabs from 'calypso/components/section-nav/tabs';
 import './style.scss';
 
 class SectionNav extends Component {
-	static propTypes = {
-		selectedText: PropTypes.node,
-		selectedCount: PropTypes.number,
-		hasPinnedItems: PropTypes.bool,
-		onMobileNavPanelOpen: PropTypes.func,
-		className: PropTypes.string,
-		allowDropdown: PropTypes.bool,
-		variation: PropTypes.string,
-		children: PropTypes.node,
-		enforceTabsView: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		onMobileNavPanelOpen: () => {},
 		allowDropdown: true,

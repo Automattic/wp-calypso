@@ -1,6 +1,5 @@
 import { CompactCard, FormLabel } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import QueryConciergeAppointmentDetails from 'calypso/components/data/query-concierge-appointment-details';
@@ -22,17 +21,6 @@ import AvailableTimePicker from '../shared/available-time-picker';
 import { renderDisallowed } from '../shared/utils';
 
 class CalendarStep extends Component {
-	static propTypes = {
-		appointmentDetails: PropTypes.object,
-		appointmentId: PropTypes.string.isRequired,
-		availableTimes: PropTypes.array.isRequired,
-		currentUserLocale: PropTypes.string.isRequired,
-		onComplete: PropTypes.func.isRequired,
-		site: PropTypes.object.isRequired,
-		signupForm: PropTypes.object.isRequired,
-		scheduleId: PropTypes.number,
-	};
-
 	onSubmit = ( timestamp ) => {
 		const { appointmentDetails, appointmentId, scheduleId } = this.props;
 

@@ -5,7 +5,6 @@ import {
 	__experimentalToggleGroupControlOption as ToggleGroupControlOption,
 } from '@wordpress/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import * as React from 'react';
 import { connect } from 'react-redux';
 import DocumentHead from 'calypso/components/data/document-head';
@@ -28,11 +27,6 @@ const updateQueryArg = ( params ) =>
 	page.replace( addQueryArgs( params, window.location.pathname + window.location.search ) );
 
 class SearchStream extends React.Component {
-	static propTypes = {
-		query: PropTypes.string,
-		streamKey: PropTypes.string,
-	};
-
 	getTitle = ( props = this.props ) => props.query || props.translate( 'Search' );
 
 	updateQuery = ( newValue ) => {

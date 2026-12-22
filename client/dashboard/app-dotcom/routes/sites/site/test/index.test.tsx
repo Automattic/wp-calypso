@@ -542,6 +542,7 @@ describe( '<SiteOverviewScreen>', () => {
 						'href',
 						shareUrl
 					);
+					expect( screen.getByRole( 'button', { name: 'Share preview' } ) ).toBeVisible();
 					expect( screen.getByRole( 'link', { name: 'Pick a plan & launch' } ) ).toHaveAttribute(
 						'href',
 						expect.stringMatching(

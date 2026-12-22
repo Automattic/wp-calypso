@@ -1,5 +1,4 @@
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 
 function getScope( isHeader, isRowHeader ) {
 	if ( isHeader ) {
@@ -40,14 +39,6 @@ const TableItem = ( {
 			{ isTitle ? <div className="table-item__cell-title">{ children }</div> : children }
 		</Cell>
 	);
-};
-
-TableItem.propTypes = {
-	alignRight: PropTypes.bool,
-	className: PropTypes.string,
-	isHeader: PropTypes.bool,
-	isRowHeader: PropTypes.bool,
-	isTitle: PropTypes.bool,
 };
 
 export default TableItem;

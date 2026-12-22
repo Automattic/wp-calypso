@@ -4,7 +4,6 @@ import styled from '@emotion/styled';
 import { Icon, chevronDown } from '@wordpress/icons';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import isJetpackCloud from 'calypso/lib/jetpack/is-jetpack-cloud';
@@ -41,22 +40,6 @@ class AllSites extends Component {
 		showIcon: false,
 		showChevronDownIcon: false,
 		domain: '',
-	};
-
-	static propTypes = {
-		onSelect: PropTypes.func,
-		href: PropTypes.string,
-		isSelected: PropTypes.bool,
-		isHighlighted: PropTypes.bool,
-		showCount: PropTypes.bool,
-		showIcon: PropTypes.bool,
-		showChevronDownIcon: PropTypes.bool,
-		count: PropTypes.number,
-		icon: PropTypes.node,
-		title: PropTypes.string,
-		domain: PropTypes.string,
-		onMouseEnter: PropTypes.func,
-		onMouseLeave: PropTypes.func,
 	};
 
 	onSelect = ( event ) => {

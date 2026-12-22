@@ -17,8 +17,11 @@ Prove the change works with evidence, not by reading the code. Pick the checks t
 | A package     | `yarn typecheck`, which rebuilds the package types that `client` reads                  |
 | An app        | `yarn tsc --noEmit --composite false --declaration --project apps/<name>/tsconfig.json` |
 
-- With less than 8 GB of memory, e.g. in a small sandbox, skip `yarn typecheck-client` and `yarn typecheck`. Check with `node -p "os.totalmem() / 2 ** 30"`, and say in the PR that you left the type check to CI.
-- If `yarn typecheck-client` reports errors your change doesn't explain, e.g. after you pulled `trunk`, the package types may be stale: run `yarn typecheck`.
+- With less than 8 GB of memory, e.g. in a small sandbox (check with `node -p "os.totalmem() / 2 ** 30"`), still type-check, but keep the memory use down:
+  - Run it on its own: first stop any dev server and browser you started, and don't run tests or lint at the same time.
+  - Use one checker: `yarn typecheck-client --checkers 1`. If you changed a package, or if package types aren't built yet (e.g. `postinstall` was skipped and `typecheck-client` reports missing `@automattic/*` modules), first run `yarn typecheck-packages --builders 1 --checkers 1`, instead of `yarn typecheck`.
+  - If it is killed for lack of memory (e.g. exit code 137 or `Killed`), don't retry. Say in the PR that you left the type check to CI. Type errors are not a reason to skip: fix the ones your change caused.
+- If `yarn typecheck-client` reports errors your change doesn't explain (e.g. after you pulled `trunk`, or missing `@automattic/*` modules when package types aren't built yet), rebuild package types first: run `yarn typecheck` (or `yarn typecheck-packages --builders 1 --checkers 1` followed by `yarn typecheck-client --checkers 1` in a low-memory sandbox).
 - If a package has no `dist/` yet, build it first: `cd packages/<name> && yarn build`.
 - Apps have existing errors, so compare the files you changed with `trunk`. `yarn typecheck-apps` skips the apps CI doesn't check yet, which today is all of them.
 
