@@ -29,6 +29,23 @@ function streamFromRaw( payload: string ): ReadableStream< Uint8Array > {
 }
 
 describe( 'parseSSEStream', () => {
+	it.each( [
+		[ 'surfaces the chat ID from the server', { chatId: 7 } ],
+		[ 'leaves the chat ID out when the server does not send it', {} ],
+	] )( '%s', async ( _name, ids ) => {
+		const updates: TaskUpdate[] = [];
+		const stream = streamFromEvents( [
+			{ jsonrpc: '2.0', result: { id: 'task-1', status: { state: 'completed' }, ...ids } },
+		] );
+
+		for await ( const update of parseSSEStream( stream ) ) {
+			updates.push( update );
+		}
+
+		expect( 'chatId' in updates[ 0 ] ).toBe( 'chatId' in ids );
+		expect( updates[ 0 ].chatId ).toBe( ids.chatId );
+	} );
+
 	it( 'surfaces live tool-call data parts from tool_argument deltas', async () => {
 		const updates = [];
 		const stream = streamFromEvents( [

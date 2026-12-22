@@ -168,6 +168,22 @@ describe( 'sendAgentMessage', () => {
 		expect( fetchOdieChat ).not.toHaveBeenCalled();
 	} );
 
+	it( 'uses the chat ID from the server without a lookup', async () => {
+		mockStream( { ...completed, result: { ...completed.result, chatId: 7 } } );
+
+		expect( await send() ).toMatchObject( { chat_id: 7 } );
+		expect( fetchOdieChat ).not.toHaveBeenCalled();
+	} );
+
+	it( 'uses the new chat ID when the server starts another chat', async () => {
+		mockStream( { ...completed, result: { ...completed.result, chatId: 7 } } );
+
+		expect( await send( { odieId: 5, sessionId: 'gone' } ) ).toMatchObject( {
+			chat_id: 7,
+			session_id: 'session-1',
+		} );
+	} );
+
 	it( 'keeps the reply when the chat ID lookup fails', async () => {
 		mockStream( completed );
 		( fetchOdieChat as Mock ).mockRejectedValue( new Error( '500' ) );

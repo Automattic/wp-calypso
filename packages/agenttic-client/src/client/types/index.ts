@@ -373,6 +373,7 @@ export type StreamDelta = ContentStreamDelta | ToolNameStreamDelta | ToolArgumen
 export interface TaskUpdate {
 	id: string;
 	sessionId?: string; // Session ID from server
+	chatId?: number; // Chat ID from server, for agents whose chats it stores
 	status: TaskStatus;
 	final?: boolean;
 	artifact?: Artifact;

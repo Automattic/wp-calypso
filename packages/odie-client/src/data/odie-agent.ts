@@ -55,8 +55,7 @@ export const clearAgentTokens = () => tokens.clear();
 
 /**
  * Whether a chat can go through the agent endpoint. The others stay on `/odie/chat`:
- * - logged-out chats, since the agent endpoint doesn't return the chat ID, and looking it up by
- *   session needs a user;
+ * - logged-out chats, which have no user to get a token for;
  * - sites without direct access to the WordPress.com API, which go through the Help Center proxy;
  * - chats linked to an external chat, which the agent endpoint has no equivalent for;
  * - existing chats without a known session, which the agent endpoint would replace with a new chat.
@@ -140,6 +139,7 @@ export const sendAgentMessage = async ( {
 
 	let reply: TaskUpdate | undefined;
 	let replySessionId = sessionId;
+	let replyChatId = odieId;
 	let latestText = '';
 	let textTimer: ReturnType< typeof setTimeout > | undefined;
 
@@ -152,6 +152,7 @@ export const sendAgentMessage = async ( {
 			abortSignal: signal,
 		} ) ) {
 			replySessionId = update.sessionId ?? replySessionId;
+			replyChatId = update.chatId ?? replyChatId;
 			if ( update.final ) {
 				reply = update;
 			} else if ( update.kind === 'delta' && update.text ) {
@@ -179,10 +180,10 @@ export const sendAgentMessage = async ( {
 		onText( reply.text );
 	}
 
-	// The agent endpoint doesn't return the chat ID, which support interactions are keyed by. The
-	// reply already arrived, so show it even when the lookup fails. The next message tries again.
+	// Support interactions are keyed by the chat ID. Servers that don't return it yet need a lookup.
+	// The reply already arrived, so show it even when the lookup fails. The next message tries again.
 	const chatId =
-		odieId ??
+		replyChatId ??
 		( replySessionId
 			? await fetchOdieChat( { botSlug, chatId: replySessionId, version } ).then(
 					( chat ) => chat.odieId ?? null,
