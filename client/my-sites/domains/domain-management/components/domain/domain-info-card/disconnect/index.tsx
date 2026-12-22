@@ -57,7 +57,7 @@ const DisconnectDomainCard = ( { domain, selectedSite }: DomainInfoCardProps ) =
 		try {
 			setDisconnecting( true );
 
-			const result: DisconnectDomainResult = await wpcom.req.get(
+			const result: DisconnectDomainResult = await wpcom.req.post(
 				`/domains/${ domain.name }/disconnect-domain-from-site`
 			);
 

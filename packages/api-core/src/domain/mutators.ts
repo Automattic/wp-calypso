@@ -2,7 +2,7 @@ import { wpcom } from '../wpcom-fetcher';
 import type { UpdateEmailForwardResponse } from './types';
 
 export function disconnectDomain( domainName: string ): Promise< void > {
-	return wpcom.req.get( {
+	return wpcom.req.post( {
 		path: `/domains/${ encodeURIComponent( domainName ) }/disconnect-domain-from-site`,
 	} );
 }
