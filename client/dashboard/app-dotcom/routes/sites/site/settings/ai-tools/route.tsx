@@ -29,7 +29,7 @@ export const siteSettingsAIToolsRoute = createRoute( {
 	} ),
 	getParentRoute: () => siteSettingsRoute,
 	path: 'ai-tools',
-	beforeLoad: async ( { cause, params: { siteSlug } } ) => {
+	beforeLoad: async ( { cause, params: { siteSlug }, context } ) => {
 		if ( cause === 'preload' ) {
 			return;
 		}
@@ -41,8 +41,14 @@ export const siteSettingsAIToolsRoute = createRoute( {
 		if ( cause === 'enter' ) {
 			await redirectIfTwoStepReauthRequired();
 		}
+
+		// Settles the agent discovery experiment so the agent's callout never replaces the upgrade one.
+		// Here, not in the loader, which also runs for a preload: that would assign a user who only
+		// hovered a link to this page.
+		const site = await queryClient.ensureQueryData( siteBySlugQuery( siteSlug ) );
+		await ensureAgentDiscoveryData( site, context.config.supports.agentDiscovery );
 	},
-	loader: async ( { params: { siteSlug }, context, preload } ) => {
+	loader: async ( { params: { siteSlug } } ) => {
 		const site = await queryClient.ensureQueryData( siteBySlugQuery( siteSlug ) );
 		const pluginStatus = await queryClient.ensureQueryData( bigSkyPluginQuery( site.ID ) );
 
@@ -53,11 +59,6 @@ export const siteSettingsAIToolsRoute = createRoute( {
 		await Promise.all( [
 			queryClient.ensureQueryData( userSettingsQuery() ),
 			! pluginStatus?.available && ensureFreePlanTrialOfferData( site ),
-			// Settles the agent discovery experiment so the agent's callout never replaces the upgrade one.
-			// Not on a preload, which would assign a user who only hovered a link to this page.
-			! preload &&
-				! pluginStatus?.available &&
-				ensureAgentDiscoveryData( site, context.config.supports.agentDiscovery ),
 		] );
 	},
 } );

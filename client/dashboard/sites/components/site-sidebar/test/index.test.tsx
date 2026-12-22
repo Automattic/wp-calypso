@@ -3,7 +3,7 @@
  */
 import { disable, enable } from '@automattic/calypso-config';
 import { createRootRoute, createRoute } from '@tanstack/react-router';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import nock from 'nock';
 import SiteSidebar from '..';
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../../app/context';
@@ -114,6 +114,15 @@ describe( '<SiteSidebar>', () => {
 	] )( 'neither assigns nor shows AI tools while %s', async ( _, overrides ) => {
 		await renderSidebar( { ...freeSimpleSite, ...overrides } as Site );
 
+		expect( screen.queryByRole( 'link', { name: 'AI tools' } ) ).not.toBeInTheDocument();
+	} );
+
+	test( 'keeps the menu as it is for control, with Settings highlighted on the AI tools page', async () => {
+		assignAgentDiscovery( 'control' );
+
+		await renderSidebar( freeSimpleSite, '/settings/ai-tools' );
+
+		await waitFor( () => expect( currentLinks() ).toEqual( [ 'Settings' ] ) );
 		expect( screen.queryByRole( 'link', { name: 'AI tools' } ) ).not.toBeInTheDocument();
 	} );
 

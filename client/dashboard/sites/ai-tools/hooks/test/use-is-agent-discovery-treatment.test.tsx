@@ -67,6 +67,11 @@ describe( 'useIsAgentDiscoveryTreatment', () => {
 		[ 'a paid Simple site', paidSimpleSite ],
 		[ 'a P2 on the Free plan', freeP2 ],
 		[ 'a Free site that already had the agent', freeSiteThatHadTheAgent ],
+		[ 'a Free site on Atomic', { ...freeSimpleSite, is_wpcom_atomic: true } as Site ],
+		[
+			'a user who cannot manage the site',
+			{ ...freeSimpleSite, capabilities: { manage_options: false } } as Site,
+		],
 	] )( 'keeps %s out of the experiment', async ( _, site ) => {
 		const result = renderTreatmentHook( site );
 
