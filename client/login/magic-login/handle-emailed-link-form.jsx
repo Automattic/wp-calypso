@@ -61,7 +61,7 @@ import EmailedLoginLinkExpired from './emailed-login-link-expired';
 export class HandleEmailedLinkForm extends Component {
 	state = {
 		hasSubmitted: false,
-		isRedirecting: false,
+		isRedirecting: this.shouldRedirectDirectlyToConfirmSubscription(),
 	};
 
 	constructor( props ) {
@@ -74,7 +74,7 @@ export class HandleEmailedLinkForm extends Component {
 
 	componentDidMount() {
 		const { emailAddress, token, isExpired } = this.props;
-		const shouldDirectConfirm = this.shouldRedirectDirectlyToConfirmSubscription();
+		const shouldDirectConfirm = this.state.isRedirecting;
 		const isAutoSubmit =
 			! shouldDirectConfirm &&
 			this.props.clientId === config( 'wpcom_signup_id' ) &&
@@ -96,7 +96,6 @@ export class HandleEmailedLinkForm extends Component {
 		}
 
 		if ( shouldDirectConfirm ) {
-			this.setState( { isRedirecting: true } );
 			browserLocation.replace( this.props.redirectTo );
 		} else if ( isAutoSubmit ) {
 			forgetRequestedLink( emailAddress );
@@ -317,8 +316,7 @@ export class HandleEmailedLinkForm extends Component {
 		const showLoadingLogo =
 			isFetching ||
 			( transition && this.state.hasSubmitted && ! isConfirmSubscriptionMismatch ) ||
-			this.state.isRedirecting ||
-			this.shouldRedirectDirectlyToConfirmSubscription();
+			this.state.isRedirecting;
 		// transition is a GET parameter for when the user is transitioning from email user to WPCom user
 		if ( showLoadingLogo ) {
 			if ( isWCCOM ) {
