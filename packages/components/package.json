@@ -44,7 +44,8 @@
 	"files": [
 		"dist",
 		"src",
-		"styles"
+		"styles",
+		"!**/*.tsbuildinfo"
 	],
 	"types": "dist/types",
 	"dependencies": {
