@@ -212,6 +212,13 @@ export function getRejectedInteractiveUiMessageIds(
 	);
 }
 
+/** Whether the surface can show, as the runtime took its root component. */
+export function hasInteractiveUiRoot( runtime: InteractiveUiRuntime, surfaceId: string ): boolean {
+	const surface = runtime.getSurface( surfaceId );
+
+	return !! surface?.componentsModel.has( surface.rootId );
+}
+
 /**
  * The surfaces of the applied batches the user can use: each once, and none that's stale or hasn't
  * shown, as its root never arrived.
@@ -224,9 +231,7 @@ export function getUsableInteractiveUiSurfaceIds(
 	const surfaceIds = batches.flatMap( ( batch ) => runtime.getSurfaceIds( batch.messageId ) );
 
 	return [ ...new Set( surfaceIds ) ].filter( ( surfaceId ) => {
-		const surface = runtime.getSurface( surfaceId );
-
-		return !! surface?.componentsModel.has( surface.rootId ) && ! staleSurfaceIds.has( surfaceId );
+		return hasInteractiveUiRoot( runtime, surfaceId ) && ! staleSurfaceIds.has( surfaceId );
 	} );
 }
 
