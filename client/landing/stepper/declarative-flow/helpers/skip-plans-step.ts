@@ -1,4 +1,5 @@
 import { PLAN_FREE } from '@automattic/calypso-products';
+import { useRef } from 'react';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 
 export function recordPreselectedPlan( flow: string, plan: string ) {
@@ -23,11 +24,18 @@ export function recordPreselectedPlan( flow: string, plan: string ) {
 	}
 }
 
-export function skipPlansStep(
+export function useSkipPlansStep(
 	navigate: ( step: 'create-site', data?: undefined, replace?: boolean ) => void,
-	flow: string,
-	plan: string
+	flow: string
 ) {
-	recordPreselectedPlan( flow, plan );
-	return navigate( 'create-site', undefined, false );
+	// Re-entering a domain after Back pushes a new history entry within the same signup.
+	const recorded = useRef( false );
+
+	return ( plan: string ) => {
+		if ( ! recorded.current ) {
+			recordPreselectedPlan( flow, plan );
+			recorded.current = true;
+		}
+		return navigate( 'create-site', undefined, false );
+	};
 }

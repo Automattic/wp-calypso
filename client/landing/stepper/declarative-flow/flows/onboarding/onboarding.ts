@@ -105,7 +105,7 @@ import {
 } from '../../../utils/wow-funnel-site';
 import { getOnboardingPostCheckoutDestination } from '../../helpers/get-onboarding-post-checkout-destination';
 import { getUseMyDomainModeDestination } from '../../helpers/get-use-my-domain-mode-destination';
-import { skipPlansStep } from '../../helpers/skip-plans-step';
+import { useSkipPlansStep } from '../../helpers/skip-plans-step';
 import { withLocale } from '../../helpers/with-locale';
 import { usePurchasePlanNotification } from '../../internals/hooks/use-purchase-plan-notification';
 import { useFlowState } from '../../internals/state-manager/store';
@@ -515,6 +515,7 @@ const onboarding: FlowV2< typeof initialize > = {
 	},
 	useStepNavigation( currentStepSlug, navigate ) {
 		const flowName = this.name;
+		const skipPlansStep = useSkipPlansStep( navigate, flowName );
 		const {
 			setDomain,
 			setDomainCartItem,
@@ -758,7 +759,7 @@ const onboarding: FlowV2< typeof initialize > = {
 			}
 
 			setSignupCompleteFlowName( flowName );
-			return skipPlansStep( navigate, flowName, planCartItem?.product_slug ?? PLAN_FREE );
+			return skipPlansStep( planCartItem?.product_slug ?? PLAN_FREE );
 		};
 
 		const submit: SubmitHandler< typeof initialize > = async ( submittedStep ) => {
@@ -799,7 +800,7 @@ const onboarding: FlowV2< typeof initialize > = {
 					if ( pickedPlan !== undefined ) {
 						setPlanCartItem( pickedPlan );
 						setSignupCompleteFlowName( flowName );
-						return skipPlansStep( navigate, flowName, pickedPlan?.product_slug ?? PLAN_FREE );
+						return skipPlansStep( pickedPlan?.product_slug ?? PLAN_FREE );
 					}
 
 					return navigateAfterDomain( {
