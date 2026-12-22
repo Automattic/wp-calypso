@@ -202,7 +202,7 @@ export function installWpAdminScreenSync(
 		}
 
 		const surfaceId = staleSurfaceId;
-		// Before a reload too: one that lands on an error page would take the chat away.
+		// Before a reload too, as an error page would take the chat away.
 		const screen = await fetchScreen();
 
 		// A later change, turn or edit settles again by itself.
@@ -214,13 +214,11 @@ export function installWpAdminScreenSync(
 			markEdited();
 		}
 
-		// A URL with a nonce may do something on load, which only the user should repeat.
 		const isReloadSafe =
 			screen.status === 'available' &&
 			! hasUnsavedEdits &&
 			! hasOutsideInput() &&
-			! isUploadingMedia() &&
-			! new URLSearchParams( window.location.search ).has( '_wpnonce' );
+			! isUploadingMedia();
 
 		if ( isReloadSafe ) {
 			recordAgentsManagerTracksEvent( 'calypso_agents_manager_wp_admin_screen_synced', {

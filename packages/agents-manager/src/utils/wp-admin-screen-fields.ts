@@ -16,8 +16,8 @@ type Field = Control[];
 // Not the user's settings: buttons, uploads and secrets.
 const SKIPPED_INPUT_TYPES = new Set( [ 'button', 'file', 'image', 'password', 'reset', 'submit' ] );
 
-// The actions that only open an item's form.
-const EDIT_FORM_ACTIONS = new Set( [ 'edit', 'editcomment' ] );
+// The actions that change nothing on load: opening an item's form, and a list's unset bulk action.
+const SAFE_ACTIONS = new Set( [ 'edit', 'editcomment', '-1' ] );
 
 const FETCH_TIMEOUT_MS = 10_000;
 
@@ -66,28 +66,28 @@ export interface RefreshedFields {
 /** The open screen, as the server has it now. */
 export interface FetchedScreen {
 	/**
-	 * `gone` answers with an error page, as after deleting the item it edits, and `unreachable` may be
-	 * back later.
+	 * `gone` answers with an error page, as after deleting the item it edits, and `unknown` couldn't be
+	 * reached or wasn't safe to fetch.
 	 */
-	status: 'available' | 'gone' | 'unreachable';
+	status: 'available' | 'gone' | 'unknown';
 	/** Its HTML. Unset when its fields aren't safe to refresh from it. */
 	html?: string;
 }
 
 /**
- * Fetches the open screen again. A URL that may do something on load, as `post-new.php` creates a
- * draft, isn't fetched and counts as available.
+ * Fetches the open screen again, unless its URL may do something on load, as `post-new.php` creates a
+ * draft: only the user should repeat that.
  */
 export async function fetchCurrentScreen(): Promise< FetchedScreen > {
 	const url = new URL( window.location.href );
 	const action = url.searchParams.get( 'action' );
 
 	if (
-		( action !== null && ! EDIT_FORM_ACTIONS.has( action ) ) ||
+		( action !== null && ! SAFE_ACTIONS.has( action ) ) ||
 		url.searchParams.has( '_wpnonce' ) ||
 		url.pathname.endsWith( '/post-new.php' )
 	) {
-		return { status: 'available' };
+		return { status: 'unknown' };
 	}
 
 	try {
@@ -104,11 +104,11 @@ export async function fetchCurrentScreen(): Promise< FetchedScreen > {
 			return { status: 'available', html: canRefresh ? await response.text() : undefined };
 		}
 
-		return { status: GONE_STATUS_CODES.has( response.status ) ? 'gone' : 'unreachable' };
+		return { status: GONE_STATUS_CODES.has( response.status ) ? 'gone' : 'unknown' };
 	} catch ( error ) {
 		// eslint-disable-next-line no-console
 		console.error( '[AgentsManager] Failed to fetch the wp-admin screen again:', error );
-		return { status: 'unreachable' };
+		return { status: 'unknown' };
 	}
 }
 

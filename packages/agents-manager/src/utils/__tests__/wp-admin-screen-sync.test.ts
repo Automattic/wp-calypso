@@ -434,7 +434,7 @@ describe( 'installWpAdminScreenSync', () => {
 
 	it.each( [
 		[ 'gone', 'gone' ],
-		[ 'unreachable', 'stale' ],
+		[ 'unknown', 'stale' ],
 	] as const )(
 		'keeps the screen and its chat when a reload would find it %s',
 		async ( fetchedStatus, status ) => {
@@ -554,17 +554,6 @@ describe( 'installWpAdminScreenSync', () => {
 		await saveChange();
 
 		expect( reload ).toHaveBeenCalledTimes( 1 );
-	} );
-
-	it( 'leaves the reload to the user on a URL that may act again on load', async () => {
-		window.history.replaceState( {}, '', '/wp-admin/update.php?_wpnonce=abc' );
-		onTestFinished( () => window.history.replaceState( {}, '', '/' ) );
-		const reload = setUp();
-
-		await saveChange();
-
-		expect( reload ).not.toHaveBeenCalled();
-		expect( getScreenState( 'site-changes-1' )?.status ).toBe( 'stale' );
 	} );
 
 	it( 'reloads when the user only typed in the chat before the change', async () => {

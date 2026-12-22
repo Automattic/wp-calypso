@@ -400,8 +400,9 @@ describe( 'fetchCurrentScreen', () => {
 	it.each( [
 		[ 'options-general.php', '<html>' ],
 		[ 'comment.php?action=editcomment&c=5', undefined ],
+		[ 'edit.php?s=tee&action=-1', undefined ],
 	] )(
-		'fetches the screen the user has open, and leaves an edit form’s fields alone: `%s`',
+		'fetches the screen the user has open, with its HTML only without an action: `%s`',
 		async ( page, html ) => {
 			visit( `/wp-admin/${ page }` );
 			fetch.mockResolvedValue( new Response( '<html>' ) );
@@ -424,7 +425,7 @@ describe( 'fetchCurrentScreen', () => {
 	] )( 'does not fetch a URL that may act on load: `%s`', async ( page ) => {
 		visit( `/wp-admin/${ page }` );
 
-		await expect( fetchCurrentScreen() ).resolves.toEqual( { status: 'available' } );
+		await expect( fetchCurrentScreen() ).resolves.toEqual( { status: 'unknown' } );
 		expect( fetch ).not.toHaveBeenCalled();
 	} );
 
@@ -432,7 +433,7 @@ describe( 'fetchCurrentScreen', () => {
 		[ 'gone', 'of a plugin that is off', { status: 403 } ],
 		[ 'gone', 'of a post type that is off', { status: 400 } ],
 		[ 'gone', 'of a deleted item', { status: 500 } ],
-		[ 'unreachable', 'of a server in trouble', { status: 502 } ],
+		[ 'unknown', 'of a server in trouble', { status: 502 } ],
 		[
 			'available',
 			'that redirects, such as a list whose last page is gone',
@@ -444,12 +445,12 @@ describe( 'fetchCurrentScreen', () => {
 		await expect( fetchCurrentScreen() ).resolves.toEqual( { status } );
 	} );
 
-	it( 'finds unreachable a screen whose request fails', async () => {
+	it( 'finds unknown a screen whose request fails', async () => {
 		fetch.mockRejectedValue( new Error( 'offline' ) );
 		const logged = vi.spyOn( console, 'error' ).mockImplementation( () => {} );
 		onTestFinished( () => logged.mockRestore() );
 
-		await expect( fetchCurrentScreen() ).resolves.toEqual( { status: 'unreachable' } );
+		await expect( fetchCurrentScreen() ).resolves.toEqual( { status: 'unknown' } );
 		expect( logged ).toHaveBeenCalledOnce();
 	} );
 } );

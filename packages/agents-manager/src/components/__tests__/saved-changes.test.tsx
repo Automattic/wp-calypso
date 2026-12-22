@@ -12,7 +12,7 @@ vi.mock( '../../utils/tracks', () => ( { recordAgentsManagerTracksEvent: vi.fn()
 /** A settings screen the agent just changed something behind, after the user typed in `selector`. */
 async function changeSiteAfterTypingIn(
 	selector: string,
-	freshScreen: FetchedScreen = { status: 'unreachable' }
+	freshScreen: FetchedScreen = { status: 'unknown' }
 ) {
 	document.body.className = 'wp-admin options-general-php';
 	const screenElement = document.createElement( 'div' );
