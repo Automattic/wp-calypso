@@ -65,7 +65,6 @@ import {
 	pollForAtomicProvisioning,
 } from './early-provisioning';
 import { getRequestedSiteName } from './requested-site-name';
-import { useRecordPreselectedPlan } from './use-record-preselected-plan';
 import type { FlowStateManifest } from '../../state-manager/stepper-state-manifest';
 import type { Step as StepType } from '../../types';
 import type { OnboardSelect } from '@automattic/data-stores';
@@ -250,8 +249,6 @@ const CreateSite: StepType = function CreateSite( { navigation, flow, data } ) {
 		} ),
 		[]
 	);
-
-	useRecordPreselectedPlan( flow, planCartItem );
 
 	const { mutateAsync: addEcommerceTrial } = useAddEcommerceTrialMutation( partnerBundle );
 	/**

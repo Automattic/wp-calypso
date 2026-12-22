@@ -2,7 +2,6 @@ import { recordTracksEvent } from '@automattic/calypso-analytics';
 import { isEcommerce } from '@automattic/calypso-products';
 import { MinimalRequestCartProduct } from '@automattic/shopping-cart';
 import { getPlanCartItem } from 'calypso/lib/cart-values/cart-items';
-import { setSignupPlanRecorded } from 'calypso/signup/storageUtils';
 import { UnifiedPlansStepProps } from '../unified-plans-step';
 
 export const buildUpgradeFunction = (
@@ -43,8 +42,6 @@ export const buildUpgradeFunction = (
 			flow: flowName,
 		} );
 	}
-
-	setSignupPlanRecorded( flowName );
 
 	const step = {
 		stepName,

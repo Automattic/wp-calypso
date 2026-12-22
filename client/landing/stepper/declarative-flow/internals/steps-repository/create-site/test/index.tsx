@@ -10,7 +10,6 @@ import { type Mock, vi } from 'vitest';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { useFlowState } from '../../../state-manager/store';
 import CreateSite from '../index';
-import { useRecordPreselectedPlan } from '../use-record-preselected-plan';
 
 // The action the step hands to the processing step, captured as it is set.
 let pendingAction: ( () => Promise< unknown > ) | undefined;
@@ -147,7 +146,6 @@ vi.mock( '../../../../helpers/should-use-step-container-v2', () => ( {
 	shouldUseStepContainerV2: () => true,
 } ) );
 vi.mock( '../../../state-manager/store', () => ( { useFlowState: vi.fn() } ) );
-vi.mock( '../use-record-preselected-plan', () => ( { useRecordPreselectedPlan: vi.fn() } ) );
 vi.mock( '../early-provisioning', () => ( {
 	EARLY_PROVISION_TARGET_WPCOM_ATOMIC: 'wpcom-atomic',
 	getEarlyCreatedSiteId: () => null,
@@ -195,13 +193,6 @@ describe( 'create-site', () => {
 			siteSlug: 'brand-new.wordpress.com',
 			requestedName: 'my-site.wordpress.com',
 		} );
-	} );
-
-	it( 'hands the chosen plan to plan tracking', async () => {
-		mockPlanCartItem = { product_slug: 'personal-bundle' };
-		await runStep();
-
-		expect( useRecordPreselectedPlan ).toHaveBeenCalledWith( 'onboarding', mockPlanCartItem );
 	} );
 
 	// The whole point of the record: /sites/new is not idempotent, and the free-subdomain path asks

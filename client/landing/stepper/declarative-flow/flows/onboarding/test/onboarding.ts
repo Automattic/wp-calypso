@@ -7,6 +7,7 @@ import { resolveSelect, useSelect } from '@wordpress/data';
 import { type Mock, vi } from 'vitest';
 import { clearSessionStorageQuery } from 'calypso/components/domains/wpcom-domain-search/use-query-handler';
 import { useQuery } from 'calypso/landing/stepper/hooks/use-query';
+import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { loadExperimentAssignment } from 'calypso/lib/explat';
 import { setSignupCompleteFlowName } from 'calypso/signup/storageUtils';
 import { ProcessingResult } from '../../../internals/steps-repository/processing-step/constants';
@@ -496,6 +497,19 @@ describe( 'onboarding flow domains navigation', () => {
 
 	beforeEach( () => {
 		vi.clearAllMocks();
+		window.history.replaceState( null, '' );
+	} );
+
+	it( 'counts a preselected plan once before navigation and again on a fresh signup', () => {
+		const submit = () => submitDomains( 'plan=personal-bundle', 'personal-bundle' );
+		const navigate = submit();
+		submit();
+		expect( recordTracksEvent ).toHaveBeenCalledTimes( 1 );
+		expect( recordTracksEvent ).toHaveBeenCalledBefore( navigate );
+
+		window.history.pushState( null, '' );
+		submit();
+		expect( recordTracksEvent ).toHaveBeenCalledTimes( 2 );
 	} );
 
 	// Without this, redirected traffic is asked to pick a plan it already chose.
@@ -510,6 +524,7 @@ describe( 'onboarding flow domains navigation', () => {
 		const navigate = submitDomains( 'plan=personal-bundle' );
 
 		expect( navigate ).toHaveBeenCalledWith( 'plans' );
+		expect( recordTracksEvent ).not.toHaveBeenCalled();
 	} );
 
 	it( 'goes to the plans step when the URL names no plan', () => {
@@ -546,6 +561,10 @@ describe( 'onboarding flow domains navigation', () => {
 
 		expect( navigate ).toHaveBeenCalledWith( 'create-site', undefined, false );
 		expect( mockSetPlanCartItem ).not.toHaveBeenCalled();
+		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_signup_free_plan_select', {
+			flow: 'onboarding',
+			from_section: 'preselected',
+		} );
 	} );
 
 	// The paid-domain warning on the domain step can swap Free for a paid plan.
@@ -559,6 +578,12 @@ describe( 'onboarding flow domains navigation', () => {
 
 		expect( mockSetPlanCartItem ).toHaveBeenCalledWith( { product_slug: 'personal-bundle' } );
 		expect( navigate ).toHaveBeenCalledWith( 'create-site', undefined, false );
+		expect( vi.mocked( recordTracksEvent ).mock.calls ).toEqual( [
+			[
+				'calypso_signup_plan_select',
+				{ product_slug: 'personal-bundle', from_section: 'preselected' },
+			],
+		] );
 	} );
 
 	// Free can't keep a connected domain, so the grid has to ask for a paid plan.
