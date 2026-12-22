@@ -10,8 +10,10 @@ import { useSelector } from 'calypso/state';
 import { getCurrentUserLocale } from 'calypso/state/current-user/selectors';
 import { useSiteDomains } from '../../../../hooks/use-site-domains';
 import { useSiteSetupError } from '../../../../hooks/use-site-setup-error';
+import { PLAN_NOT_ELIGIBLE_ERROR } from '../../../../hooks/use-wait-for-atomic';
 import { isOnlyStepMounted } from '../../step-mount-registry';
 import SupportCard from '../store-address/support-card';
+import PlanNotEligible from './plan-not-eligible';
 import type { Step as StepType } from '../../types';
 import './style.scss';
 
@@ -111,6 +113,10 @@ const ErrorStep: StepType< {
 			},
 		} );
 	}, [ error, errorReason, flow, locale, message, navigationType, previousStep, variantSlug ] );
+
+	if ( error === PLAN_NOT_ELIGIBLE_ERROR ) {
+		return <PlanNotEligible />;
+	}
 
 	const getContent = () => {
 		const errorMessage = [ error, message ].filter( Boolean ).join( ': ' );

@@ -18,6 +18,9 @@ import { mockStepProps, renderStep, RenderStepOptions } from '../../test/helpers
 
 vi.mock( 'calypso/landing/stepper/hooks/use-site-domains' );
 vi.mock( 'calypso/landing/stepper/hooks/use-site-setup-error' );
+vi.mock( 'calypso/landing/stepper/hooks/use-site-data', () => ( {
+	useSiteData: () => ( { siteSlug: 'example.wordpress.com' } ),
+} ) );
 vi.mock( 'calypso/lib/analytics/mc', () => ( {
 	bumpStat: vi.fn(),
 } ) );
@@ -65,6 +68,17 @@ describe( 'ErrorStep', () => {
 		expect( submit ).not.toHaveBeenCalled();
 		await userEvent.click( screen.getByRole( 'button', { name: 'Try again' } ) );
 		expect( submit ).toHaveBeenCalledWith( { action: 'retry' } );
+	} );
+
+	it( 'offers an upgrade instead of support when the plan is not eligible for hosting', () => {
+		( useSiteSetupError as Mock ).mockReturnValue( { error: 'plan_not_eligible', message: '' } );
+
+		render();
+
+		expect( screen.queryByText( "We've hit a snag" ) ).not.toBeInTheDocument();
+		const href = screen.getByRole( 'link', { name: 'Upgrade plan' } ).getAttribute( 'href' );
+		expect( href ).toContain( '/setup/plan-upgrade?siteSlug=example.wordpress.com&feature=sftp' );
+		expect( decodeURIComponent( href ) ).toContain( 'activate-hosting=true' );
 	} );
 
 	it( 'bumps the non-English bin of the MC stat for a non-English account locale', () => {

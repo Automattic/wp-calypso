@@ -1,4 +1,6 @@
+import { fetchSiteAutomatedTransfersEligibility } from '@automattic/api-core';
 import { useDispatch, useSelect } from '@wordpress/data';
+import { __ } from '@wordpress/i18n';
 import { useSearchParams } from 'react-router-dom';
 import { parseTransferCreatedAt } from 'calypso/components/transfer-wait/transfer-created-at';
 import { SITE_STORE } from 'calypso/landing/stepper/stores';
@@ -33,6 +35,8 @@ const GRACE_POLL_MS = 10000;
 // otherwise fail on its first poll. This floor buys a few polls: long enough to read the screen and
 // for a completion seconds away to land, short enough that reloading cannot keep postponing the cap.
 const MIN_OBSERVATION_MS = 30000;
+
+export const PLAN_NOT_ELIGIBLE_ERROR = 'plan_not_eligible';
 
 export interface FailureInfo {
 	type: string;
@@ -78,6 +82,17 @@ export const useWaitForAtomic = ( {
 		return ! Number.isNaN( createdAt ) && Date.now() - createdAt < TRANSFER_GRACE_TIMEOUT_MS;
 	};
 
+	const isPlanNotEligible = async () => {
+		try {
+			const { errors } = await fetchSiteAutomatedTransfersEligibility( siteId );
+			// The code's name is historical: it means any plan without Atomic, not only below Business.
+			return errors.some( ( { code } ) => code === 'no_business_plan' );
+		} catch {
+			// The server checks again when the transfer starts, so a failed lookup should not block it.
+			return false;
+		}
+	};
+
 	const waitForInitiateTransfer = async ( plugin?: string | null ) => {
 		const initiateTransferContext = searchParams.get( 'initiate_transfer_context' );
 		if ( ! initiateTransferContext && ! plugin ) {
@@ -89,6 +104,15 @@ export const useWaitForAtomic = ( {
 		// its own, so that case always initiates.
 		if ( ! plugin && ( await hasTransferAlreadyInFlight() ) ) {
 			return;
+		}
+
+		// The transfer request's own refusal does not say why, and nothing downstream reports it. A
+		// plugin transfer follows a purchase that may not have reached the site yet, so it is not checked.
+		if ( ! plugin && ( await isPlanNotEligible() ) ) {
+			throw Object.assign(
+				new Error( __( 'Your current plan does not include hosting features.' ) ),
+				{ code: PLAN_NOT_ELIGIBLE_ERROR }
+			);
 		}
 
 		await reduxDispatch(
