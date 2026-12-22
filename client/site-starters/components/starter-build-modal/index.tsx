@@ -2,6 +2,7 @@ import { Button, Modal, Spinner, TextControl } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { check, Icon } from '@wordpress/icons';
 import { useEffect, useState, type FormEvent } from 'react';
+import { getPreviewUrlFromStatus } from 'calypso/landing/stepper/declarative-flow/internals/steps-repository/site-generation/editor-url';
 import {
 	fetchSiteEndpoint,
 	getBuildWowApiOverride,
@@ -12,8 +13,8 @@ import './style.scss';
 type BuildStepState = 'pending' | 'active' | 'done';
 
 type BuildStatus = {
-	build_status?: string;
-	starter_home_url?: string;
+	build_status?: unknown;
+	starter_home_url?: unknown;
 	ui?: {
 		state?: string;
 		detail?: string;
@@ -27,14 +28,26 @@ type BuildStatus = {
  * `build_status` when there is no `ui`. A finished build with no home URL to visit has failed.
  */
 export function getBuildOutcome( status: BuildStatus | null ): 'ready' | 'failed' | null {
-	const buildStatus = status?.build_status ?? '';
+	const buildStatus = typeof status?.build_status === 'string' ? status.build_status : '';
 	if ( status?.ui?.state === 'failed' || buildStatus.startsWith( 'failed:' ) ) {
 		return 'failed';
 	}
 	if ( status?.ui?.state === 'ready' || status?.ui?.is_terminal || buildStatus === 'live' ) {
-		return status?.starter_home_url ? 'ready' : 'failed';
+		return getHomeUrl( status ) ? 'ready' : 'failed';
 	}
 	return null;
+}
+
+/**
+ * The finished site's home page: only over HTTPS, as in the setup flow, except against the local
+ * replay server, which the setup flow doesn't check either.
+ */
+function getHomeUrl( status: BuildStatus | null ): string | null {
+	const url = status?.starter_home_url;
+	if ( getBuildWowApiOverride() ) {
+		return typeof url === 'string' && url ? url : null;
+	}
+	return getPreviewUrlFromStatus( url );
 }
 
 const POLL_MS = 2000;
@@ -290,7 +303,7 @@ export function StarterBuildModal( { title, siteId, startError }: StarterBuildMo
 					__next40pxDefaultSize
 					className="site-starter-build-modal__visit"
 					variant="primary"
-					href={ status?.starter_home_url }
+					href={ getHomeUrl( status ) ?? undefined }
 				>
 					{ __( 'Visit your site' ) }
 				</Button>

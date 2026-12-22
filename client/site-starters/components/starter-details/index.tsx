@@ -382,7 +382,7 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 								className="site-starter-details__customize-toggle"
 								variant="secondary"
 								slug={ slug }
-								source="sidebar"
+								source={ isCustomizing ? 'full_preview' : 'sidebar' }
 								answers={ answers }
 								formId={ customization.formId }
 								onStart={ startBuild }
