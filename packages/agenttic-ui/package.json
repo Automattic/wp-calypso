@@ -72,7 +72,7 @@
 		"@typescript/native": "npm:typescript@^7.1.2",
 		"@vitejs/plugin-react": "^6.3.1",
 		"autoprefixer": "^10.4.0",
-		"jsdom": "^26.1.0",
+		"jsdom": "^31.3.0",
 		"postcss": "^8.5.35",
 		"react": "^18.3.1",
 		"react-dom": "^18.3.1",

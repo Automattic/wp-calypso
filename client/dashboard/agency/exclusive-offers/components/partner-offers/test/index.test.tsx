@@ -39,13 +39,13 @@ describe( '<PartnerOffers>', () => {
 
 		expect( await screen.findByRole( 'heading', { name: 'Trusted partners' } ) ).toBeVisible();
 		expect(
-			screen.getByRole( 'link', { name: 'Explore ShipStation (opens in a new tab)' } )
+			screen.getByRole( 'link', { name: 'Explore ShipStation(opens in a new tab)' } )
 		).toHaveAttribute( 'href', 'https://www.shipstation.com/partnership-options/' );
 		expect(
 			screen.queryByRole( 'link', { name: 'Explore Packlink PRO' } )
 		).not.toBeInTheDocument();
 		expect(
-			screen.getAllByRole( 'link', { name: 'Explore Avalara (opens in a new tab)' } )
+			screen.getAllByRole( 'link', { name: 'Explore Avalara(opens in a new tab)' } )
 		).toHaveLength( 1 );
 	} );
 
@@ -73,7 +73,7 @@ describe( '<PartnerOffers>', () => {
 		);
 
 		await userEvent.click(
-			screen.getByRole( 'link', { name: 'Explore Avalara (opens in a new tab)' } )
+			screen.getByRole( 'link', { name: 'Explore Avalara(opens in a new tab)' } )
 		);
 
 		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_a4a_exclusive_offers_cta_click', {

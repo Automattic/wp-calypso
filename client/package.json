@@ -169,7 +169,7 @@
 		"http-proxy-middleware": "^4.2.2",
 		"i18n-calypso": "workspace:^",
 		"is-my-json-valid": "^2.20.6",
-		"jsdom": "^26.1.0",
+		"jsdom": "^31.3.0",
 		"lottie-web": "^5.13.0",
 		"lru": "^3.1.0",
 		"mock-fs": "^5.5.0",
