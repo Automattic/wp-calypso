@@ -50,6 +50,14 @@ describe( 'refreshFields', () => {
 		expect( field( '[name=pass1]' ).value ).toBe( 'Old' );
 	} );
 
+	it( 'skips a list’s Quick Edit form, whose time is always the current one', () => {
+		const quickEdit = ( minute: string ) =>
+			`<table><tr class="inline-edit-row"><td><input name="mn" value="${ minute }"></td></tr></table>`;
+		document.body.innerHTML = screenHtml( '', quickEdit( '27' ) );
+
+		expect( refreshFields( screenHtml( '', quickEdit( '28' ) ) ).refreshed ).toBe( 0 );
+	} );
+
 	it( 'keeps a field the user edited, and counts it when its saved value changed too', () => {
 		field( '[name=blogname]' ).value = 'Mine';
 

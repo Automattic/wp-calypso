@@ -25,6 +25,10 @@ const SKIPPED_INPUT_TYPES = new Set( [
 	'image',
 ] );
 
+// A list's Quick Edit form: a template that no saved change shows in, and whose time fields hold the
+// current time, so they'd look changed.
+const QUICK_EDIT_SELECTOR = '.inline-edit-row';
+
 // The saved value each conflict was last counted for, so a later, unrelated change doesn't count it
 // again. Kept until the field is refreshed or the page goes.
 const conflictValues = new WeakMap< Field, string >();
@@ -80,7 +84,10 @@ function getFields( screen: Element ): Map< string, Field > {
 	screen
 		.querySelectorAll< Field >( 'input[name], select[name], textarea[name]' )
 		.forEach( ( field ) => {
-			if ( field instanceof HTMLInputElement && SKIPPED_INPUT_TYPES.has( field.type ) ) {
+			if (
+				( field instanceof HTMLInputElement && SKIPPED_INPUT_TYPES.has( field.type ) ) ||
+				field.closest( QUICK_EDIT_SELECTOR )
+			) {
 				return;
 			}
 
