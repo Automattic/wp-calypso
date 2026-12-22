@@ -195,6 +195,46 @@ it( 'renders the Help Center button the support hand-off sends', async () => {
 	expect( onError ).not.toHaveBeenCalled();
 } );
 
+it( 'renders the saved changes card wpcom sends after backend writes', async () => {
+	const onError = vi.fn();
+	const runtime = renderer.createInteractiveUiRuntime( {
+		catalogs: createInteractiveUiCatalogs( renderer ),
+		onAction: vi.fn(),
+		onError,
+	} );
+
+	runtime.processMessages(
+		[
+			{
+				version: 'v1.0',
+				createSurface: {
+					surfaceId: 'site-changes-1',
+					catalogId: AGENTS_MANAGER_CATALOG_ID,
+					components: [
+						{
+							id: 'root',
+							component: 'AgentsManagerSavedChanges',
+							changes: [
+								{
+									summary: 'Updated the post “Foo”',
+									links: [ { label: 'Edit', url: '/wp-admin/post.php?post=5&action=edit' } ],
+								},
+							],
+						},
+					],
+				},
+			},
+		],
+		'message'
+	);
+
+	render( <renderer.InteractiveUiSurface surface={ runtime.getSurface( 'site-changes-1' )! } /> );
+
+	expect( await screen.findByText( 'Updated the post “Foo”' ) ).toBeVisible();
+	expect( screen.getByRole( 'link', { name: 'Edit' } ) ).toBeVisible();
+	expect( onError ).not.toHaveBeenCalled();
+} );
+
 it( 'skips a catalog that fails to build, and keeps the others', () => {
 	const consoleError = vi.spyOn( console, 'error' ).mockImplementation( () => {} );
 

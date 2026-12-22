@@ -1098,6 +1098,37 @@ describe( 'CheckoutMain', () => {
 		} );
 	} );
 
+	it( 'replaces a renewal left in the cart when the url has a different renewal', async () => {
+		const leftoverRenewal = {
+			...domainProduct,
+			extra: { purchaseType: 'renewal', purchaseId: 99999 },
+		};
+		const cartChanges = { products: [ leftoverRenewal ] };
+		const additionalProps = { productAliasFromUrl: 'personal-bundle', purchaseId: '12345' };
+		const setCart = vi.fn( mockSetCartEndpoint );
+		render(
+			<MockCheckout
+				initialCart={ initialCart }
+				setCart={ setCart }
+				cartChanges={ cartChanges }
+				additionalProps={ additionalProps }
+			/>
+		);
+		await waitFor( () => {
+			expect( setCart ).toHaveBeenCalled();
+			expect( setCart.mock.lastCall[ 1 ].products ).toEqual( [
+				expect.objectContaining( {
+					product_slug: 'personal-bundle',
+					extra: expect.objectContaining( { purchaseId: '12345', purchaseType: 'renewal' } ),
+				} ),
+			] );
+		} );
+		expect( ( await screen.findAllByText( 'WordPress.com Personal' ) ).length ).toBeGreaterThan(
+			0
+		);
+		expect( screen.queryByText( 'foo.cash' ) ).not.toBeInTheDocument();
+	} );
+
 	it( 'adds the product to the cart for a gift renewal', async () => {
 		const cartChanges = { products: [] };
 		const additionalProps = {
