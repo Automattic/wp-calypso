@@ -5,7 +5,7 @@ import { renderHook } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
-import { clearSignupPlanRecorded } from 'calypso/signup/storageUtils';
+import { clearSignupPlanRecorded, setSignupPlanRecorded } from 'calypso/signup/storageUtils';
 import { useRecordPreselectedPlan } from '../use-record-preselected-plan';
 
 vi.mock( 'calypso/lib/analytics/tracks', () => ( { recordTracksEvent: vi.fn() } ) );
@@ -14,16 +14,13 @@ const createSite = ( {
 	flow = 'onboarding',
 	search,
 	cartPlan,
-	previousStep = 'domains',
 }: {
 	flow?: string;
 	search: string;
 	cartPlan?: string;
-	previousStep?: string;
 } ) =>
 	renderHook(
-		() =>
-			useRecordPreselectedPlan( flow, cartPlan ? { product_slug: cartPlan } : null, previousStep ),
+		() => useRecordPreselectedPlan( flow, cartPlan ? { product_slug: cartPlan } : null ),
 		{
 			wrapper: ( { children } ) => (
 				<MemoryRouter initialEntries={ [ `/${ flow }/create-site?${ search }` ] }>
@@ -78,20 +75,30 @@ describe( 'useRecordPreselectedPlan', () => {
 	it( 'records once per signup, and again for a new one', () => {
 		const visit = { search: 'plan=personal-bundle', cartPlan: 'personal-bundle' };
 		createSite( visit );
-		createSite( { ...visit, previousStep: 'error' } );
+		createSite( visit );
 		expect( recorded() ).toHaveLength( 1 );
 
-		clearSignupPlanRecorded();
+		clearSignupPlanRecorded( 'onboarding' );
 		createSite( visit );
 		expect( recorded() ).toHaveLength( 2 );
 	} );
 
-	it( 'leaves a plan picked on the plans step to that step, even after a retry', () => {
-		const visit = { search: 'plan=free_plan', cartPlan: 'personal-bundle' };
-		createSite( { ...visit, previousStep: 'plans' } );
-		createSite( { ...visit, previousStep: 'error' } );
+	it( 'leaves a plan the plans step recorded to that step', () => {
+		setSignupPlanRecorded( 'onboarding' );
+		createSite( { search: 'plan=free_plan', cartPlan: 'personal-bundle' } );
 
 		expect( recorded() ).toEqual( [] );
+	} );
+
+	it( 'is not silenced by a signup in another flow', () => {
+		createSite( { flow: 'onboarding', search: 'plan=free_plan' } );
+		createSite( {
+			flow: 'new-hosted-site',
+			search: 'plan=business-bundle',
+			cartPlan: 'business-bundle',
+		} );
+
+		expect( recorded() ).toHaveLength( 2 );
 	} );
 
 	it.each( [ '', 'plan=business-bundle' ] )(

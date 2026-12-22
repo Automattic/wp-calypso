@@ -14,7 +14,7 @@ export const RedirectToStep: FC< Props > = ( { slug } ) => {
 	const isLoggedIn = useSelector( isUserLoggedIn );
 
 	// Only a flow's root URL renders this, so every flow starts a new signup here.
-	useEffect( clearSignupPlanRecorded, [] );
+	useEffect( () => clearSignupPlanRecorded( flow ), [ flow ] );
 
 	const to = generatePath( '/:flow/:step/:lang?', {
 		flow: flow!,

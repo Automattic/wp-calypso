@@ -1,7 +1,11 @@
+/**
+ * @vitest-environment jsdom
+ */
 // @ts-nocheck - TODO: Fix TypeScript issues
 import { recordTracksEvent } from '@automattic/calypso-analytics';
 import { PLAN_FREE } from '@automattic/calypso-products';
 import { vi } from 'vitest';
+import { getSignupPlanRecorded } from 'calypso/signup/storageUtils';
 import { buildUpgradeFunction } from '../util';
 
 vi.mock( '@automattic/calypso-analytics', () => ( {
@@ -26,6 +30,16 @@ describe( 'buildUpgradeFunction', () => {
 
 	beforeEach( () => {
 		vi.clearAllMocks();
+	} );
+
+	// Site creation reads this to avoid recording the same signup's plan again.
+	test.each( [
+		[ 'a paid plan', getCartItems() ],
+		[ 'Free', null ],
+	] )( 'Should mark the plan as recorded for %s', ( _, cartItems ) => {
+		sessionStorage.clear();
+		buildUpgradeFunction( tplProps, cartItems );
+		expect( getSignupPlanRecorded( 'onboarding' ) ).toBe( '1' );
 	} );
 
 	test( 'Should call goToNextStep', () => {

@@ -157,13 +157,7 @@ vi.mock( '../early-provisioning', () => ( {
 // Mounts the step and hands back the action it registered, which is what the processing step runs.
 const runStep = async ( { flow = 'onboarding' }: { flow?: string } = {} ) => {
 	const StepComponent = CreateSite as unknown as React.ComponentType< Record< string, unknown > >;
-	render(
-		<StepComponent
-			navigation={ { submit: vi.fn() } }
-			flow={ flow }
-			data={ { previousStep: 'domains' } }
-		/>
-	);
+	render( <StepComponent navigation={ { submit: vi.fn() } } flow={ flow } /> );
 
 	await waitFor( () => expect( pendingAction ).toBeDefined() );
 
@@ -203,15 +197,11 @@ describe( 'create-site', () => {
 		} );
 	} );
 
-	it( 'hands the chosen plan and the step before it to plan tracking', async () => {
+	it( 'hands the chosen plan to plan tracking', async () => {
 		mockPlanCartItem = { product_slug: 'personal-bundle' };
 		await runStep();
 
-		expect( useRecordPreselectedPlan ).toHaveBeenCalledWith(
-			'onboarding',
-			mockPlanCartItem,
-			'domains'
-		);
+		expect( useRecordPreselectedPlan ).toHaveBeenCalledWith( 'onboarding', mockPlanCartItem );
 	} );
 
 	// The whole point of the record: /sites/new is not idempotent, and the free-subdomain path asks

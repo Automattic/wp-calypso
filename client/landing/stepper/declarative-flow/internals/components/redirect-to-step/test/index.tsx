@@ -56,10 +56,12 @@ describe( 'RedirectToStep', () => {
 	} );
 
 	it( 'starts a new signup, so its plan can be recorded again', () => {
-		setSignupPlanRecorded();
+		setSignupPlanRecorded( 'flow-name' );
+		setSignupPlanRecorded( 'other-flow' );
 
 		render( { currentPath: '/setup/flow-name/old-step', stepToRedirect: 'new-step' } );
 
-		expect( getSignupPlanRecorded() ).toBeNull();
+		expect( getSignupPlanRecorded( 'flow-name' ) ).toBeNull();
+		expect( getSignupPlanRecorded( 'other-flow' ) ).toBe( '1' );
 	} );
 } );

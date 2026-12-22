@@ -6,13 +6,12 @@ import { getSignupPlanRecorded, setSignupPlanRecorded } from 'calypso/signup/sto
 import type { MinimalRequestCartProduct } from '@automattic/shopping-cart';
 
 /**
- * Records the plan of a visit whose link named it, since only the plans step records a selection.
+ * Records the plan of a visit whose link named it, unless the plans step already recorded one.
  * Runs at site creation, once a Free pick has settled on Free or on the paid plan a domain needs.
  */
 export function useRecordPreselectedPlan(
 	flow: string,
-	planCartItem: MinimalRequestCartProduct | null | undefined,
-	previousStep?: string
+	planCartItem: MinimalRequestCartProduct | null | undefined
 ) {
 	const query = useQuery();
 
@@ -20,18 +19,13 @@ export function useRecordPreselectedPlan(
 		const isLinkPlanInCart = !! planCartItem && planCartItem.product_slug === query.get( 'plan' );
 
 		if (
-			getSignupPlanRecorded() ||
+			getSignupPlanRecorded( flow ) ||
 			! ( isLinkPlanInCart || isPreselectedFreePlan( query, flow ) )
 		) {
 			return;
 		}
 
-		setSignupPlanRecorded();
-
-		// The plans step already recorded its own selection.
-		if ( previousStep === 'plans' ) {
-			return;
-		}
+		setSignupPlanRecorded( flow );
 
 		if ( planCartItem ) {
 			recordTracksEvent( 'calypso_signup_plan_select', {

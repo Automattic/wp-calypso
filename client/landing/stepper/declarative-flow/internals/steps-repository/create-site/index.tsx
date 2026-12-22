@@ -251,7 +251,7 @@ const CreateSite: StepType = function CreateSite( { navigation, flow, data } ) {
 		[]
 	);
 
-	useRecordPreselectedPlan( flow, planCartItem, data?.previousStep );
+	useRecordPreselectedPlan( flow, planCartItem );
 
 	const { mutateAsync: addEcommerceTrial } = useAddEcommerceTrialMutation( partnerBundle );
 	/**

@@ -127,9 +127,11 @@ export const getSignupIsNewUserAndClear = ( userId ) => {
 	return value;
 };
 
-export const getSignupPlanRecorded = () =>
-	ignoreFatalsForStorage( () => sessionStorage?.getItem( 'wpcom_signup_plan_recorded' ) );
-export const setSignupPlanRecorded = () =>
-	ignoreFatalsForStorage( () => sessionStorage?.setItem( 'wpcom_signup_plan_recorded', '1' ) );
-export const clearSignupPlanRecorded = () =>
-	ignoreFatalsForStorage( () => sessionStorage?.removeItem( 'wpcom_signup_plan_recorded' ) );
+// Kept per flow, so a visit to another flow in the same tab doesn't touch this one's signup.
+const getPlanRecordedKey = ( flow ) => `wpcom_signup_plan_recorded_${ flow }`;
+export const getSignupPlanRecorded = ( flow ) =>
+	ignoreFatalsForStorage( () => sessionStorage?.getItem( getPlanRecordedKey( flow ) ) );
+export const setSignupPlanRecorded = ( flow ) =>
+	ignoreFatalsForStorage( () => sessionStorage?.setItem( getPlanRecordedKey( flow ), '1' ) );
+export const clearSignupPlanRecorded = ( flow ) =>
+	ignoreFatalsForStorage( () => sessionStorage?.removeItem( getPlanRecordedKey( flow ) ) );

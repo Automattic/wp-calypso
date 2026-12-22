@@ -22,6 +22,7 @@ import { useSite } from 'calypso/landing/stepper/hooks/use-site';
 import { getPlanCartItem } from 'calypso/lib/cart-values/cart-items';
 import PlansFeaturesMain from 'calypso/my-sites/plans-features-main';
 import StepWrapper from 'calypso/signup/step-wrapper';
+import { setSignupPlanRecorded } from 'calypso/signup/storageUtils';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import { ONBOARD_STORE } from '../../../../stores';
 import type { OnboardSelect } from '@automattic/data-stores';
@@ -129,6 +130,8 @@ const PlansWrapper: React.FC< Props > = ( props ) => {
 				flow: flowName,
 			} );
 		}
+
+		setSignupPlanRecorded( flowName );
 
 		const cartItemForStorageAddOn = cartItems?.find(
 			( items ) => items.product_slug === PRODUCT_1GB_SPACE
