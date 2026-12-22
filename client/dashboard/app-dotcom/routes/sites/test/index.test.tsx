@@ -68,7 +68,7 @@ describe( '<SitesScreen>', () => {
 			.query( true )
 			.reply( 200, { teams: [] } );
 		nock( 'https://public-api.wordpress.com' )
-			.get( '/rest/v1.2/me/purchases' )
+			.get( '/rest/v1.2/upgrades' )
 			.query( true )
 			.reply( 200, [] );
 		nock( 'https://public-api.wordpress.com' )

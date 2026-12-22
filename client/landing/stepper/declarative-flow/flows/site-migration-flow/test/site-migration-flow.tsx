@@ -1370,7 +1370,7 @@ describe( 'Site Migration Flow', () => {
 					.get( '/rest/v1.1/sites/456/features' )
 					.reply( 200, { active: [ 'copy-site' ] } );
 				nock( 'https://public-api.wordpress.com' )
-					.get( '/rest/v1.2/me/purchases' )
+					.get( '/rest/v1.2/upgrades' )
 					.reply( 200, [
 						{ blog_id: 456, product_type: 'marketplace_plugin', product_slug: 'source-plugin' },
 						{ blog_id: 456, product_type: 'marketplace_theme', product_slug: 'source-theme' },

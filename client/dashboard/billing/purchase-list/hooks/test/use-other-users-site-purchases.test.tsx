@@ -22,7 +22,8 @@ function makePurchase( ID: number, user_id: number ) {
 
 function mockSitePurchases( siteId: number, purchases: Purchase[] ) {
 	return nock( 'https://public-api.wordpress.com' )
-		.get( `/rest/v1.2/sites/${ siteId }/purchases` )
+		.get( '/rest/v1.2/upgrades' )
+		.query( { site: siteId } )
 		.reply( 200, purchases );
 }
 

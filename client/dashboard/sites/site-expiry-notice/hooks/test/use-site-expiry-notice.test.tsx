@@ -46,7 +46,8 @@ function mockApi( {
 } ) {
 	const api = nock( 'https://public-api.wordpress.com' )
 		.persist()
-		.get( `/rest/v1.2/sites/${ SITE_ID }/purchases` )
+		.get( '/rest/v1.2/upgrades' )
+		.query( true )
 		.reply( 200, purchases )
 		.get( `/wpcom/v2/sites/${ SITE_ID }/atomic/transfers/latest` )
 		.query( true )
@@ -232,7 +233,8 @@ describe( 'useSiteExpiryNotice: reverted state', () => {
 	test( 'a never-transferred site (404) is nothing, and the 404 is not refetched on mount', async () => {
 		nock( 'https://public-api.wordpress.com' )
 			.persist()
-			.get( `/rest/v1.2/sites/${ SITE_ID }/purchases` )
+			.get( '/rest/v1.2/upgrades' )
+			.query( true )
 			.reply( 200, [] );
 		const scope = nock( 'https://public-api.wordpress.com' )
 			.get( `/wpcom/v2/sites/${ SITE_ID }/atomic/transfers/latest` )

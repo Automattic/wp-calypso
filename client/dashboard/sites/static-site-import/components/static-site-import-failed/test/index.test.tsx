@@ -37,7 +37,8 @@ describe( 'StaticSiteImportFailed', () => {
 	beforeEach( () => nock.cleanAll() );
 	test( 'says nothing is lost and names the old site', async () => {
 		const purchases = nock( 'https://public-api.wordpress.com' )
-			.get( `/rest/v1.2/sites/${ site.ID }/purchases` )
+			.get( '/rest/v1.2/upgrades' )
+			.query( true )
 			.reply( 200, [] );
 		render( <StaticSiteImportFailed site={ site } /> );
 		await waitFor( () => expect( purchases.isDone() ).toBe( true ) );
@@ -50,7 +51,8 @@ describe( 'StaticSiteImportFailed', () => {
 
 	test( 'sends Get a refund to cancelling the site’s plan', async () => {
 		nock( 'https://public-api.wordpress.com' )
-			.get( '/rest/v1.2/sites/77/purchases' )
+			.get( '/rest/v1.2/upgrades' )
+			.query( true )
 			.reply( 200, [
 				{ ID: 777, is_plan: false, product_slug: 'domain_map' },
 				{ ID: 991, is_plan: true, product_slug: 'personal-bundle-monthly' },
@@ -88,7 +90,8 @@ describe( 'StaticSiteImportFailed', () => {
 		],
 	] )( '%s', async ( _, code, message, canRetry ) => {
 		nock( 'https://public-api.wordpress.com' )
-			.get( `/rest/v1.2/sites/${ site.ID }/purchases` )
+			.get( '/rest/v1.2/upgrades' )
+			.query( true )
 			.reply( 200, [] );
 		nock( 'https://public-api.wordpress.com' )
 			.post( '/wpcom/v2/help/migration-ticket/new' )
@@ -106,7 +109,8 @@ describe( 'StaticSiteImportFailed', () => {
 
 	test( 'offers no refund when the site has no plan to refund', async () => {
 		const purchases = nock( 'https://public-api.wordpress.com' )
-			.get( `/rest/v1.2/sites/${ site.ID }/purchases` )
+			.get( '/rest/v1.2/upgrades' )
+			.query( true )
 			.reply( 200, [] );
 		render( <StaticSiteImportFailed site={ site } /> );
 		await waitFor( () => expect( purchases.isDone() ).toBe( true ) );
@@ -117,7 +121,8 @@ describe( 'StaticSiteImportFailed', () => {
 
 	test( 'hands the move to our migrations team as a non-WordPress migration ticket', async () => {
 		nock( 'https://public-api.wordpress.com' )
-			.get( `/rest/v1.2/sites/${ site.ID }/purchases` )
+			.get( '/rest/v1.2/upgrades' )
+			.query( true )
 			.reply( 200, [] );
 		const ticket = nock( 'https://public-api.wordpress.com' )
 			.post( '/wpcom/v2/help/migration-ticket/new', {

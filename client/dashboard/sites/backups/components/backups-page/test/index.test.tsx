@@ -233,7 +233,11 @@ function renderPage( {
 		.get( '/rest/v1.1/me/preferences' )
 		.query( true )
 		.reply( 200, { calypso_preferences: {} } );
-	nock( API_BASE ).persist().get( `/rest/v1.2/sites/${ siteId }/purchases` ).reply( 200, [] );
+	nock( API_BASE )
+		.persist()
+		.get( '/rest/v1.2/upgrades' )
+		.query( { site: siteId } )
+		.reply( 200, [] );
 	nock( API_BASE )
 		.persist()
 		.get( `/wpcom/v2/sites/${ siteId }/activity` )

@@ -13,7 +13,7 @@ import type { User } from '@automattic/api-core';
 
 function mockPurchases( purchases: object[] = [], monetizeSubscriptions: object[] = [] ) {
 	return nock( 'https://public-api.wordpress.com' )
-		.get( '/rest/v1.2/me/purchases' )
+		.get( '/rest/v1.2/upgrades' )
 		.reply( 200, purchases )
 		.get( '/rest/v1.1/me/memberships/subscriptions' )
 		.reply( 200, { subscriptions: monetizeSubscriptions } );

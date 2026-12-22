@@ -35,7 +35,7 @@ vi.mock( '../constants', () => ( { CONFIRMED_RECHECK_DELAYS_MS: [ 0, 10, 20, 30 
 
 const ELIGIBILITY_PATH = '/wpcom/v2/me/student-plan-eligibility';
 const SEND_VERIFICATION_EMAIL_PATH = '/rest/v1.1/me/send-verification-email';
-const PURCHASES_PATH = '/rest/v1.2/me/purchases';
+const PURCHASES_PATH = '/rest/v1.2/upgrades';
 
 const studentPlanPurchase = {
 	ID: 1,

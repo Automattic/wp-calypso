@@ -14,7 +14,7 @@ import { ensureSiteExpiryNoticeData } from '../ensure-site-expiry-notice-data';
 
 const api = () => nock( 'https://public-api.wordpress.com' );
 const upgrades = ( purchases: unknown[] ) =>
-	api().get( `/rest/v1.2/sites/${ SITE_ID }/purchases` ).reply( 200, purchases );
+	api().get( '/rest/v1.2/upgrades' ).query( true ).reply( 200, purchases );
 const site = ( is_wpcom_atomic = false ) => ( { ID: SITE_ID, is_wpcom_atomic } );
 
 const PURCHASES_KEY = [ 'upgrades', 'site', SITE_ID ];
@@ -143,7 +143,7 @@ test( 'outside the revert window it leaves the meta alone', async () => {
 test( 'never rejects when purchases fail, and does not retry', async () => {
 	// One reply only: a retry would hang on an unmocked request rather than
 	// settling, which is the point -- the loader blocks the page's first paint.
-	const scope = api().get( `/rest/v1.2/sites/${ SITE_ID }/purchases` ).reply( 500, {} );
+	const scope = api().get( '/rest/v1.2/upgrades' ).query( true ).reply( 500, {} );
 
 	await expect( ensureSiteExpiryNoticeData( site() ) ).resolves.toBeUndefined();
 

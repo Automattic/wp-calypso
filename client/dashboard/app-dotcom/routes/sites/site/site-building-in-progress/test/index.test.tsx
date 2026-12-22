@@ -20,7 +20,8 @@ describe( '<SiteBuildingInProgressScreen>', () => {
 			.query( true )
 			.reply( 200, { is_website_content_submitted: false } );
 		nock( 'https://public-api.wordpress.com' )
-			.get( `/rest/v1.2/sites/${ site.ID }/purchases` )
+			.get( '/rest/v1.2/upgrades' )
+			.query( true )
 			.reply( 200, [] );
 
 		render( <SiteBuildingInProgressScreen siteSlug={ site.slug } /> );

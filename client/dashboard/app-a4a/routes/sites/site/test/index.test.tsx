@@ -68,7 +68,7 @@ describe( '<AgencySiteOverviewScreen>', () => {
 			.reply( 200, {
 				plans: { 1: { current_plan: true, original_price: { amount: 0 }, cost_overrides: [] } },
 			} );
-		api.get( '/rest/v1.2/sites/1/purchases' ).reply( 200, [] );
+		api.get( '/rest/v1.2/upgrades' ).query( { site: 1 } ).reply( 200, [] );
 		api
 			.get( '/wpcom/v2/agency/blog/1' )
 			.query( true )
