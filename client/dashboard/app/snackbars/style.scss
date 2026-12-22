@@ -20,7 +20,7 @@
 }
 
 body:has( .dashboard-gift-promo-bar ) .dashboard-snackbars {
-	margin-block-end: calc( 52px + env( safe-area-inset-bottom, 0px ) );
+	margin-block-end: var( --dashboard-gift-promo-bar-height, 52px );
 }
 
 @media ( max-width: $break-small ) {

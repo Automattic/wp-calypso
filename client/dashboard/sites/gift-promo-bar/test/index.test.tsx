@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
@@ -25,6 +25,25 @@ vi.mock( '@wordpress/compose', async ( importOriginal ) => ( {
 vi.mock( 'calypso/lib/promotions/black-friday-2026', () => ( {
 	isBlackFriday2026Active: () => mockState.isBlackFriday,
 } ) );
+
+let setVisible: ( isIntersecting: boolean ) => void;
+
+beforeEach( () => {
+	vi.stubGlobal(
+		'IntersectionObserver',
+		class {
+			constructor( callback: ( entries: { isIntersecting: boolean }[] ) => void ) {
+				setVisible = ( isIntersecting ) => callback( [ { isIntersecting } ] );
+			}
+			observe() {}
+			disconnect() {}
+		}
+	);
+} );
+
+afterEach( () => {
+	vi.unstubAllGlobals();
+} );
 
 function mockPreferences( dismissedAt = '' ) {
 	return nock( 'https://public-api.wordpress.com' )
@@ -54,6 +73,20 @@ describe( '<GiftPromoBar>', () => {
 
 		expect( screen.queryByRole( 'link' ) ).not.toBeInTheDocument();
 		await waitFor( () => expect( save.isDone() ).toBe( true ) );
+	} );
+
+	test( 'records a view only once the bar is visible', async () => {
+		mockPreferences();
+		const { recordTracksEvent } = renderBar();
+		await screen.findByRole( 'link', { name: 'Learn more.' } );
+
+		act( () => setVisible( false ) );
+		expect( recordTracksEvent ).not.toHaveBeenCalled();
+
+		act( () => setVisible( true ) );
+		expect( recordTracksEvent ).toHaveBeenCalledExactlyOnceWith(
+			'calypso_wpcom_gift_dashboard_promo_bar_view'
+		);
 	} );
 
 	test( 'renders nothing once dismissed', async () => {

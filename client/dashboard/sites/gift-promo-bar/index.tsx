@@ -3,11 +3,11 @@ import { isEnabled } from '@automattic/calypso-config';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button } from '@wordpress/components';
-import { useViewportMatch } from '@wordpress/compose';
+import { useMergeRefs, useResizeObserver, useViewportMatch } from '@wordpress/compose';
 import { createInterpolateElement, createPortal } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { close } from '@wordpress/icons';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { isBlackFriday2026Active } from 'calypso/lib/promotions/black-friday-2026';
 import { useAnalytics } from '../../app/analytics';
 import giftBox from './gift-box.png';
@@ -37,17 +37,32 @@ export default function GiftPromoBar() {
 function GiftPromoBarContent() {
 	const { recordTracksEvent } = useAnalytics();
 	const { mutate: dismiss } = useMutation( userPreferenceOptimisticMutation( PREFERENCE ) );
+	const ref = useRef< HTMLElement >( null );
+	const resizeRef = useResizeObserver< HTMLElement >( ( [ entry ] ) => {
+		const height = entry.target.getBoundingClientRect().height;
+		if ( height ) {
+			document.body.style.setProperty( '--dashboard-gift-promo-bar-height', `${ height }px` );
+		}
+	} );
+	const mergedRef = useMergeRefs( [ ref, resizeRef ] );
 
 	useEffect( () => {
-		if ( hasRecordedView ) {
+		if ( hasRecordedView || ! ref.current ) {
 			return;
 		}
-		hasRecordedView = true;
-		recordTracksEvent( 'calypso_wpcom_gift_dashboard_promo_bar_view' );
+		const observer = new IntersectionObserver( ( entries ) => {
+			if ( entries.some( ( entry ) => entry.isIntersecting ) ) {
+				observer.disconnect();
+				hasRecordedView = true;
+				recordTracksEvent( 'calypso_wpcom_gift_dashboard_promo_bar_view' );
+			}
+		} );
+		observer.observe( ref.current );
+		return () => observer.disconnect();
 	}, [ recordTracksEvent ] );
 
 	return createPortal(
-		<aside className="dashboard-gift-promo-bar">
+		<aside ref={ mergedRef } className="dashboard-gift-promo-bar">
 			<img src={ giftBox } alt="" height={ 44 } />
 			<p>
 				{ createInterpolateElement(

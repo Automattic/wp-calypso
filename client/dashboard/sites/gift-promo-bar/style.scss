@@ -12,7 +12,7 @@
 	padding-block-end: calc( $grid-unit-05 + env( safe-area-inset-bottom, 0px ) );
 	--wp-components-color-accent: #fff;
 	color: #fff;
-	background: linear-gradient( to bottom, #a38aa8 0%, #253071 50% );
+	background: linear-gradient( to bottom, #a38aa8 0%, #253071 24px );
 
 	img {
 		margin-inline-end: 20px;
@@ -45,5 +45,5 @@
 }
 
 body:has( .dashboard-gift-promo-bar ) .dashboard-page-layout {
-	padding-block-end: calc( 76px + env( safe-area-inset-bottom, 0px ) );
+	padding-block-end: calc( var( --dashboard-gift-promo-bar-height, 52px ) + #{$grid-unit-30} );
 }
