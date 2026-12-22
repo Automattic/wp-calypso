@@ -2,7 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import { SITE_CHANGED_EVENT } from '../../utils/agent-activity-events';
-import { installWpAdminStaleScreen } from '../../utils/wp-admin-stale-screen';
+import { installWpAdminScreenSync } from '../../utils/wp-admin-screen-sync';
 import SavedChanges from '../saved-changes';
 
 /** A settings screen the agent just changed something behind, after the user typed in `selector`. */
@@ -11,13 +11,13 @@ async function changeSiteAfterTypingIn( selector: string, freshScreen: string | 
 	const screenElement = document.createElement( 'div' );
 	screenElement.id = 'wpbody-content';
 	screenElement.innerHTML =
-		'<input id="blogname" name="blogname" value="Old"><input name="tagline" value="Old">';
+		'<label for="blogname">Site Title</label><input id="blogname" name="blogname" value="Old"><input name="tagline" value="Old">';
 	const chatInput = document.createElement( 'textarea' );
 	chatInput.id = 'chat-input';
 	document.body.append( screenElement, chatInput );
 
 	const reload = vi.fn();
-	const uninstall = installWpAdminStaleScreen( reload, async () => freshScreen );
+	const uninstall = installWpAdminScreenSync( reload, async () => freshScreen );
 	onTestFinished( () => {
 		uninstall();
 		screenElement.remove();
@@ -29,21 +29,15 @@ async function changeSiteAfterTypingIn( selector: string, freshScreen: string | 
 			new CustomEvent( SITE_CHANGED_EVENT, { detail: { surfaceId: 'site-changes-1' } } )
 		);
 	const typeIn = () => {
-		const input = document.querySelector< HTMLInputElement >( selector )!;
-
-		input.value = 'Mine';
-		input.dispatchEvent( new Event( 'input', { bubbles: true } ) );
+		document.querySelectorAll< HTMLInputElement >( selector ).forEach( ( input ) => {
+			input.value = 'Mine';
+			input.dispatchEvent( new Event( 'input', { bubbles: true } ) );
+		} );
 	};
 
 	await act( async () => {
-		// Screen edits count from page load; chat typing only once the screen is stale.
-		if ( selector === '#blogname' ) {
-			typeIn();
-			send();
-		} else {
-			send();
-			typeIn();
-		}
+		typeIn();
+		send();
 		await vi.runAllTimersAsync();
 	} );
 
@@ -100,15 +94,26 @@ describe( 'SavedChanges', () => {
 	);
 
 	it.each( [
-		[ 'the open page', '/wp-admin/options-general.php', false ],
-		[ 'another page', '/wp-admin/plugins.php', true ],
-		[ 'another post in the same screen', '/wp-admin/options-general.php?post=5', true ],
-	] )( 'links to %s only when it leads elsewhere', ( _case, url, isLinked ) => {
-		window.history.replaceState( {}, '', '/wp-admin/options-general.php?settings-updated=true' );
+		[ 'the open page', 'options-general.php?settings-updated=true', 'options-general.php', false ],
+		[ 'another settings page', 'options-reading.php', 'options-general.php', true ],
+		[ 'another page', 'options-general.php', 'plugins.php', true ],
+		[
+			'the settings, from a plugin’s page',
+			'options-general.php?page=akismet',
+			'options-general.php',
+			true,
+		],
+		[ 'another post', 'post.php?post=4', 'post.php?post=5', true ],
+	] )( 'links to %s only when it leads elsewhere', ( _case, page, link, isLinked ) => {
+		window.history.replaceState( {}, '', `/wp-admin/${ page }` );
 		onTestFinished( () => window.history.replaceState( {}, '', '/' ) );
 
 		render(
-			<SavedChanges changes={ [ { summary: 'Saved', links: [ { label: 'Open', url } ] } ] } />
+			<SavedChanges
+				changes={ [
+					{ summary: 'Saved', links: [ { label: 'Open', url: `/wp-admin/${ link }` } ] },
+				] }
+			/>
 		);
 
 		expect( screen.queryAllByRole( 'link', { name: 'Open' } ) ).toHaveLength( isLinked ? 1 : 0 );
@@ -129,7 +134,7 @@ describe( 'SavedChanges', () => {
 			vi.useRealTimers();
 		} );
 
-		it( 'ends the last change’s links with a reload, and says reloading discards the screen’s unsaved edits', async () => {
+		it( 'offers the reload under the last change, and says it discards the screen’s unsaved edits', async () => {
 			render( <SavedChanges changes={ TWO_CHANGES } surfaceId="site-changes-1" /> );
 			const reload = await changeSiteAfterTypingIn( '#blogname' );
 
@@ -138,7 +143,7 @@ describe( 'SavedChanges', () => {
 				screen.getByRole( 'button', { name: 'Reload page' } )
 			);
 			expect( screen.getByRole( 'status' ) ).toHaveTextContent(
-				'This page may not show the change yet. Reloading discards your unsaved edits.'
+				'This page may be out of date. Reloading will discard your unsaved edits.'
 			);
 
 			await userEvent
@@ -152,22 +157,20 @@ describe( 'SavedChanges', () => {
 			await changeSiteAfterTypingIn( '#chat-input' );
 
 			expect( screen.getByRole( 'button', { name: 'Reload page' } ) ).toBeVisible();
-			expect( screen.getByRole( 'status' ) ).toHaveTextContent(
-				'This page may not show the change yet.'
-			);
-			expect( screen.getByRole( 'status' ) ).not.toHaveTextContent( 'discards' );
+			expect( screen.getByRole( 'status' ) ).toHaveTextContent( 'This page may be out of date.' );
+			expect( screen.getByRole( 'status' ) ).not.toHaveTextContent( 'discard' );
 		} );
 
 		it.each( [
 			[
 				'the fields took the change',
 				'<input name="blogname" value="Old"><input name="tagline" value="New">',
-				'This page’s fields now show the change. Your unsaved edits are still here.',
+				'This page is up to date. Your unsaved edits are still here.',
 			],
 			[
 				'the user edited a field the change also set',
 				'<input name="blogname" value="New"><input name="tagline" value="Old">',
-				'You edited a field the agent also changed. Saving this page replaces the agent’s change.',
+				'You also edited “Site Title”. Saving will replace the agent’s change.',
 			],
 		] )( 'says so, and offers no reload, when %s', async ( _case, freshFields, note ) => {
 			render( <SavedChanges changes={ TWO_CHANGES } surfaceId="site-changes-1" /> );
@@ -180,9 +183,53 @@ describe( 'SavedChanges', () => {
 			expect( screen.queryByRole( 'button', { name: 'Reload page' } ) ).not.toBeInTheDocument();
 		} );
 
+		it( 'lets the user switch an edited field to the agent’s change and back', async () => {
+			const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
+			render( <SavedChanges changes={ TWO_CHANGES } surfaceId="site-changes-1" /> );
+			await changeSiteAfterTypingIn(
+				'#blogname',
+				'<div id="wpbody-content"><input name="blogname" value="New"></div>'
+			);
+
+			await user.click( screen.getByRole( 'button', { name: 'Use agent’s change' } ) );
+			expect( screen.getByLabelText( 'Site Title' ) ).toHaveValue( 'New' );
+			expect( screen.getByRole( 'status' ) ).toHaveTextContent(
+				'“Site Title” now shows the agent’s change.'
+			);
+
+			await user.click( screen.getByRole( 'button', { name: 'Restore my edit' } ) );
+			expect( screen.getByLabelText( 'Site Title' ) ).toHaveValue( 'Mine' );
+			expect( screen.getByRole( 'button', { name: 'Use agent’s change' } ) ).toHaveFocus();
+		} );
+
+		it( 'speaks of the fields together when there are several', async () => {
+			const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
+			render( <SavedChanges changes={ TWO_CHANGES } surfaceId="site-changes-1" /> );
+			await changeSiteAfterTypingIn(
+				'#wpbody-content input',
+				'<div id="wpbody-content"><input name="blogname" value="New"><input name="tagline" value="New"></div>'
+			);
+
+			expect( screen.getByRole( 'status' ) ).toHaveTextContent(
+				'You also edited what the agent changed. Saving will replace the agent’s change.'
+			);
+
+			await user.click( screen.getByRole( 'button', { name: 'Use agent’s change' } ) );
+			expect( screen.getByRole( 'status' ) ).toHaveTextContent(
+				'This page now shows the agent’s change.'
+			);
+			expect( screen.getByRole( 'button', { name: 'Restore my edit' } ) ).toHaveFocus();
+		} );
+
 		it.each( [
 			[ 'a post, on the posts list', 'edit.php', 'post.php?post=5&action=edit', true ],
-			[ 'a setting, on another settings page', 'options-reading.php', 'options-general.php', true ],
+			[ 'a setting, on its page', 'options-general.php', 'options-general.php', true ],
+			[
+				'a setting, on another settings page',
+				'options-reading.php',
+				'options-general.php',
+				false,
+			],
 			[ 'a plugin, on the plugins page', 'plugins.php', 'plugins.php', true ],
 			[ 'a plugin, on the Add Plugins page', 'plugin-install.php', 'plugins.php', true ],
 			[ 'a post, on a settings page', 'options-general.php', 'post.php?post=5&action=edit', false ],

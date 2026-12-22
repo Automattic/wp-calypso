@@ -1,8 +1,5 @@
-// One entry per change: the editor's "Updated" check, the summary, then its links on a muted row.
+// One entry per change: the editor's "Updated" check, the summary, a muted note, then what the user can do.
 .agents-manager-saved-changes {
-	display: flex;
-	flex-direction: column;
-	gap: 0.625rem;
 	color: var( --color-foreground );
 	font-size: 14px;
 	line-height: 1.5;
@@ -34,13 +31,13 @@
 	padding: 1px;
 	border-radius: 50%;
 	background-color: #3858e8;
-	fill: var( --color-white, #fff );
+	color: var( --color-white, #fff );
 }
 
 .agents-manager-saved-changes__text {
 	display: flex;
 	flex-direction: column;
-	gap: 0.125rem;
+	gap: 0.25rem;
 	min-width: 0;
 }
 
@@ -48,8 +45,8 @@
 	overflow-wrap: anywhere;
 }
 
-// Each change's links share one row under its summary, so they wrap together.
-.agents-manager-saved-changes__links {
+// A change's button and links share its last row, so they look alike and wrap together.
+.agents-manager-saved-changes__actions {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 0 0.875rem;
@@ -61,19 +58,18 @@
 }
 
 // `.agenttic` outranks Agenttic's link styles.
-.agenttic .agents-manager-saved-changes__link {
-	color: var( --color-muted-foreground );
+.agenttic .agents-manager-saved-changes__action {
+	color: var( --color-foreground );
 	text-decoration: underline;
 	text-underline-offset: 2px;
 
-	&:hover,
-	&:focus-visible {
-		color: var( --color-foreground );
+	&:hover {
+		text-decoration-thickness: 2px;
 	}
 }
 
-// The reload is a button that reads as one more of the change's links.
-.agenttic button.agents-manager-saved-changes__link {
+// The card's button reads as a link.
+.agenttic button.agents-manager-saved-changes__action {
 	margin: 0;
 	padding: 0;
 	border: 0;
@@ -82,7 +78,6 @@
 	cursor: pointer;
 }
 
-// Why to reload, and what it costs, under the links.
 .agents-manager-saved-changes__note {
 	color: var( --color-muted-foreground );
 	font-size: 13px;

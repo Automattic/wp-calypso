@@ -2,10 +2,11 @@
  * Window events that tell code outside the React tree what the agent is doing.
  *
  * Hosts that render their own editing surface around the chat (Big Sky's easy
- * mode) need two things they cannot see from outside: whether a turn is in
- * flight, and when an ability has finished writing. Easy mode holds its own
- * navigation while the agent works, shows what changed once the turn ends, and
- * follows an ability that moves the editor.
+ * mode) cannot see from outside whether a turn is in flight, or when an ability
+ * has finished writing. Easy mode holds its own navigation while the agent
+ * works, shows what changed once the turn ends, and follows an ability that
+ * moves the editor. A wp-admin screen cannot see that the agent saved something
+ * from the backend.
  *
  * Same channel as `agents-manager-ready` and `agents-manager-conversation-changed`:
  * a window event, because the listeners are other bundles.

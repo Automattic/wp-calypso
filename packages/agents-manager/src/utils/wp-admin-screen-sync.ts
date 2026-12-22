@@ -1,0 +1,314 @@
+/**
+ * Brings a wp-admin screen up to date after the agent saved changes from the backend. A reload is the
+ * one thing that is right on every screen, plugins' included, so that is the default. Where it would
+ * cost the user their input, the card that lists the changes (`components/saved-changes`) says where
+ * the screen stands instead.
+ */
+import {
+	AGENT_TURN_ENDED_EVENT,
+	AGENT_TURN_STARTED_EVENT,
+	SITE_CHANGED_EVENT,
+	type SiteChangedDetail,
+} from './agent-activity-events';
+import { isEditorPage } from './is-editor-page';
+import {
+	fetchCurrentScreen,
+	readScreenValues,
+	refreshFields,
+	SCREEN_OPTIONS_SELECTOR,
+	SCREEN_SELECTOR,
+	type FieldConflict,
+} from './wp-admin-screen-fields';
+
+// Long enough to read the end of the reply before the screen goes, and for a
+// turn that continues on its own to start again first.
+const RELOAD_DELAY_MS = 1500;
+
+// An image waiting in Agenttic's chat input to be sent.
+const ATTACHED_IMAGE_SELECTOR = '[data-slot="image-uploader"] img';
+
+// What a user can start editing the screen with. A click can come alone, from assistive technology.
+const INTERACTION_EVENTS = [ 'pointerdown', 'keydown', 'click' ];
+
+/** What a card says about a screen that couldn't reload by itself. */
+export interface ScreenState {
+	/** The card that listed the change. */
+	surfaceId: string;
+	/** Whether the screen has edits a reload would discard. */
+	hasUnsavedEdits: boolean;
+	/**
+	 * `stale` may show the old state, so the reload is offered; `refreshed` took the change in place;
+	 * `conflict` did too, except where the user's edit stands, and saving replaces the change;
+	 * `resolved` is a conflict where the user took the change.
+	 */
+	status: 'stale' | 'refreshed' | 'conflict' | 'resolved';
+	reload: () => void;
+	/** The edits a `conflict` or `resolved` is about. */
+	conflict?: FieldConflict;
+	/** Puts the edits back after a `resolved`. */
+	restoreEdits?: () => void;
+}
+
+let screenStates: ScreenState[] = [];
+const subscribers = new Set< () => void >();
+
+function setScreenStates( next: ScreenState[] ): void {
+	screenStates = next;
+	subscribers.forEach( ( notify ) => notify() );
+}
+
+/**
+ * Add the latest card's state. An earlier card keeps its own while it still holds: a reload until the
+ * fields are refreshed, a conflict until none stands or a later one covers it too, and a resolved
+ * conflict for as long as the user can go back on it.
+ */
+function addScreenState( next: ScreenState, hasConflict: boolean ): void {
+	const isStillCurrent = {
+		stale: next.status === 'stale',
+		refreshed: false,
+		conflict: hasConflict && next.status !== 'conflict',
+		resolved: true,
+	};
+	const earlier = screenStates.filter(
+		( { surfaceId, status } ) => surfaceId !== next.surfaceId && isStillCurrent[ status ]
+	);
+
+	setScreenStates( [ ...earlier, next ] );
+}
+
+function updateScreenState( surfaceId: string, update: Partial< ScreenState > ): void {
+	setScreenStates(
+		screenStates.map( ( state ) =>
+			state.surfaceId === surfaceId ? { ...state, ...update } : state
+		)
+	);
+}
+
+/** Switch a card's conflicting fields to the agent's change, or back to the user's edits. */
+export function toggleConflict( { surfaceId, conflict, restoreEdits }: ScreenState ): void {
+	if ( restoreEdits ) {
+		// First, as an event from a restored field drops a card that is still `resolved`.
+		updateScreenState( surfaceId, { status: 'conflict', restoreEdits: undefined } );
+		restoreEdits();
+	} else {
+		updateScreenState( surfaceId, {
+			status: 'resolved',
+			restoreEdits: conflict?.applySaved(),
+		} );
+	}
+}
+
+/**
+ * What a card says about the screen, if anything. The same object until it changes, for
+ * `useSyncExternalStore`.
+ * @param surfaceId The card's surface ID.
+ */
+export function getScreenState( surfaceId?: string ): ScreenState | null {
+	return screenStates.find( ( state ) => state.surfaceId === surfaceId ) ?? null;
+}
+
+/**
+ * Hear about any card's state changing.
+ * @param notify Called on each change.
+ * @returns Stops the calls.
+ */
+export function subscribeToScreenStates( notify: () => void ): () => void {
+	subscribers.add( notify );
+
+	return () => {
+		subscribers.delete( notify );
+	};
+}
+
+function isTextInput( element: Element ): element is HTMLInputElement | HTMLTextAreaElement {
+	return (
+		element instanceof HTMLTextAreaElement ||
+		( element instanceof HTMLInputElement && ! [ 'checkbox', 'radio' ].includes( element.type ) )
+	);
+}
+
+/**
+ * Start keeping this wp-admin screen up to date with the agent's saved changes.
+ * @param reload How to reload the screen, replaceable in tests.
+ * @param fetchScreen How to get the screen's current HTML, or `null` when it can't be had.
+ * @returns Stops it, removing its listeners and any reload it was offering.
+ */
+export function installWpAdminScreenSync(
+	reload: () => void = () => window.location.reload(),
+	fetchScreen: () => Promise< string | null > = fetchCurrentScreen
+): () => void {
+	let staleSurfaceId: string | undefined;
+	let isTurnActive = false;
+	let hasUnsavedEdits = false;
+	let untouchedValues: string | undefined;
+	let isRefreshing = false;
+	let isInstalled = true;
+	let timer: ReturnType< typeof setTimeout > | undefined;
+	const outsideInputs = new Set< HTMLInputElement | HTMLTextAreaElement >();
+
+	// Some edits fire no event here: a script sets the field, as the site icon's picker does, or the
+	// user types in a visual editor's frame.
+	const hasSilentEdits = () =>
+		( untouchedValues !== undefined && readScreenValues() !== untouchedValues ) ||
+		window.tinymce?.editors?.some( ( editor ) => editor.isDirty() );
+
+	// A message the user is still writing, as sending it empties the chat's input, or an entry in a
+	// dialog.
+	const hasOutsideInput = () =>
+		Array.from( outsideInputs ).some( ( { value } ) => value !== '' ) ||
+		document.querySelector( ATTACHED_IMAGE_SELECTOR ) !== null;
+
+	const markEdited = () => {
+		hasUnsavedEdits = true;
+		// A reload already on offer would now discard the edit, so its card has to say so.
+		setScreenStates( screenStates.map( ( state ) => ( { ...state, hasUnsavedEdits } ) ) );
+	};
+
+	const settle = async () => {
+		timer = undefined;
+
+		// The editors show the agent's changes themselves, and hold unsaved work a reload would lose.
+		if ( ! staleSurfaceId || isTurnActive || isEditorPage() ) {
+			return;
+		}
+
+		if ( ! hasUnsavedEdits && hasSilentEdits() ) {
+			markEdited();
+		}
+
+		// A URL with a nonce may do something on load, which only the user should repeat.
+		const isReloadSafe =
+			! hasUnsavedEdits &&
+			! hasOutsideInput() &&
+			! new URLSearchParams( window.location.search ).has( '_wpnonce' );
+
+		if ( isReloadSafe ) {
+			reload();
+			return;
+		}
+
+		const surfaceId = staleSurfaceId;
+		let status: ScreenState[ 'status' ] = 'stale';
+		// An earlier conflict stands until a refresh shows otherwise.
+		let hasConflict = true;
+		let conflict: FieldConflict | undefined;
+
+		if ( hasUnsavedEdits ) {
+			const html = await fetchScreen();
+
+			// A later change, or a new turn, settles again by itself.
+			if ( ! isInstalled || isTurnActive || surfaceId !== staleSurfaceId ) {
+				return;
+			}
+
+			isRefreshing = true;
+			const result = html ? refreshFields( html ) : null;
+			isRefreshing = false;
+
+			if ( result ) {
+				hasConflict = result.conflict !== null;
+
+				if ( result.conflict && result.hasNewConflict ) {
+					status = 'conflict';
+					conflict = result.conflict;
+				} else if ( result.refreshedCount > 0 && ! result.hasStaleField ) {
+					status = 'refreshed';
+				}
+			}
+		}
+
+		// The fields are up to date, so a later turn that saves nothing must not check them again and
+		// change the note.
+		if ( status !== 'stale' ) {
+			staleSurfaceId = undefined;
+		}
+
+		addScreenState( { surfaceId, hasUnsavedEdits, status, reload, conflict }, hasConflict );
+	};
+
+	const schedule = () => {
+		clearTimeout( timer );
+		timer = setTimeout( settle, RELOAD_DELAY_MS );
+	};
+
+	const onSiteChanged = ( event: Event ) => {
+		staleSurfaceId = ( event as CustomEvent< SiteChangedDetail > ).detail.surfaceId;
+		schedule();
+	};
+
+	const onTurnStarted = () => {
+		isTurnActive = true;
+		clearTimeout( timer );
+	};
+
+	const onTurnEnded = () => {
+		isTurnActive = false;
+
+		if ( staleSurfaceId ) {
+			schedule();
+		}
+	};
+
+	// Read before the user's first action, not on load, as the screen's own scripts still fill its
+	// fields then.
+	const onInteraction = ( { target }: Event ) => {
+		if ( target instanceof Element && target.closest( SCREEN_SELECTOR ) ) {
+			untouchedValues ??= readScreenValues();
+		}
+	};
+
+	const onInput = ( event: Event ) => {
+		const { target } = event;
+
+		// A refreshed field announces its new value, which isn't the user's doing.
+		if ( isRefreshing || ! ( target instanceof Element ) ) {
+			return;
+		}
+
+		if ( ! target.closest( SCREEN_SELECTOR ) ) {
+			if ( isTextInput( target ) ) {
+				outsideInputs.add( target );
+			}
+
+			return;
+		}
+
+		if ( target.closest( SCREEN_OPTIONS_SELECTOR ) ) {
+			return;
+		}
+
+		// Once the user has edited every field again, there is nothing to go back on.
+		setScreenStates(
+			screenStates.filter(
+				( { status, conflict } ) => status !== 'resolved' || conflict?.hasSavedValue()
+			)
+		);
+
+		if ( ! hasUnsavedEdits ) {
+			markEdited();
+			// Saving the screen would now send its old values back, so its fields have to catch up.
+			schedule();
+		}
+	};
+
+	window.addEventListener( SITE_CHANGED_EVENT, onSiteChanged );
+	window.addEventListener( AGENT_TURN_STARTED_EVENT, onTurnStarted );
+	window.addEventListener( AGENT_TURN_ENDED_EVENT, onTurnEnded );
+	INTERACTION_EVENTS.forEach( ( name ) => document.addEventListener( name, onInteraction, true ) );
+	document.addEventListener( 'input', onInput, true );
+	document.addEventListener( 'change', onInput, true );
+
+	return () => {
+		isInstalled = false;
+		clearTimeout( timer );
+		window.removeEventListener( SITE_CHANGED_EVENT, onSiteChanged );
+		window.removeEventListener( AGENT_TURN_STARTED_EVENT, onTurnStarted );
+		window.removeEventListener( AGENT_TURN_ENDED_EVENT, onTurnEnded );
+		INTERACTION_EVENTS.forEach( ( name ) =>
+			document.removeEventListener( name, onInteraction, true )
+		);
+		document.removeEventListener( 'input', onInput, true );
+		document.removeEventListener( 'change', onInput, true );
+		setScreenStates( [] );
+	};
+}

@@ -97,7 +97,7 @@ Dispatched by `useChatOpenCloseEvents`, which also records `calypso_agents_manag
 
 ## Agent activity
 
-Four more window events say what the agent is _doing_, for hosts that render their own editing surface around the chat: whether a turn is in flight, when an ability has finished, so anything it wrote has landed, and when the agent saved changes from the backend. Big Sky's easy mode, for example, holds its own navigation while the agent works, shows what changed once the turn ends, and follows an ability that moves the editor.
+Four more window events say what the agent is _doing_, for code outside the chat, such as a host with its own editing surface or a wp-admin screen: whether a turn is in flight, when an ability has finished, so anything it wrote has landed, and when the agent saved changes from the backend. Big Sky's easy mode, for example, holds its own navigation while the agent works, shows what changed once the turn ends, and follows an ability that moves the editor.
 
 | Event                              | `detail`                        | Fires when                                                                                                                                            |
 | ---------------------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -121,7 +121,11 @@ window.addEventListener( 'agents-manager-ability-completed', ( event ) => {
 
 Defined in `utils/agent-activity-events.ts`.
 
-`agents-manager-site-changed` is how a wp-admin screen catches up: server tools write without passing through the browser, and one tool ID covers a facade's reads and its writes, so only wpcom knows a call wrote. It puts a card that lists the changes under the turn's reply, as an interactive UI surface whose ID starts with `site-changes-` and whose component is `AgentsManagerSavedChanges` (`components/saved-changes`), and `utils/site-changes-broadcast.ts` announces it. On wp-admin screens outside the editors, `utils/wp-admin-stale-screen.ts` then reloads the screen once the turn has ended. When the user has typed since it loaded, a reload would discard their input, so the card says where the screen stands instead. A screen with unsaved edits has its untouched fields refreshed in place (`utils/wp-admin-refresh-fields.ts`), so that saving it doesn't send the old values back over the agent's change. Otherwise the card offers the reload, as a link after the last change's own links, unless those links show the changes belong to other pages.
+`agents-manager-site-changed` lets a wp-admin screen catch up with changes the agent saved from the backend, which never pass through the browser. wpcom lists them in a card under the turn's reply (`components/saved-changes`), and `utils/site-changes-broadcast.ts` announces it. On screens outside the editors, `utils/wp-admin-screen-sync.ts` then acts once the turn has ended:
+
+- **Nothing to lose**: it reloads the screen.
+- **Unsaved edits**: it refreshes the fields the user hasn't edited in place (`utils/wp-admin-screen-fields.ts`), so that saving doesn't send old values back over the agent's change. Where the user edited the same field, their edit stays, and the card lets them switch to the agent's change and back.
+- **Anything else**, such as a message the user is still writing: the card offers the reload, unless its links show that the changes belong to other pages.
 
 ## Initial values
 

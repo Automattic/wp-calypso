@@ -1,0 +1,436 @@
+import { vi } from 'vitest';
+import {
+	AGENT_TURN_ENDED_EVENT,
+	AGENT_TURN_STARTED_EVENT,
+	SITE_CHANGED_EVENT,
+} from '../agent-activity-events';
+import { getScreenState, installWpAdminScreenSync, toggleConflict } from '../wp-admin-screen-sync';
+
+const SETTLED_MS = 1500;
+
+function send( eventName: string, surfaceId = 'site-changes-1' ): void {
+	window.dispatchEvent( new CustomEvent( eventName, { detail: { surfaceId } } ) );
+}
+
+function type( selector: string ): void {
+	document.querySelector( selector )!.dispatchEvent( new Event( 'input', { bubbles: true } ) );
+}
+
+/** Type `value` in a field of the screen, without saving it. */
+function edit( selector: string, value: string ): void {
+	field( selector ).value = value;
+	type( selector );
+}
+
+/** The agent saves a change, and the screen settles. */
+async function saveChange( surfaceId?: string ): Promise< void > {
+	send( SITE_CHANGED_EVENT, surfaceId );
+	await vi.advanceTimersByTimeAsync( SETTLED_MS );
+}
+
+/** The screen as the server renders it now, or `null` when it can't be fetched. */
+let freshScreen: string | null;
+
+/** A settings screen with the chat beside it, and the handler installed. */
+function setUp() {
+	document.body.className = 'wp-admin options-general-php';
+	document.body.innerHTML = `
+		<div id="agents-manager-chat"><textarea id="chat-input"></textarea></div>
+		<div id="wpbody-content">
+			<div id="screen-meta"><input id="author-hide" name="author-hide" type="checkbox"></div>
+			<div class="wrap">
+				<form>
+					<input id="blogname" name="blogname" value="My site">
+					<input id="tagline" name="blogdescription" value="Old tagline">
+				</form>
+			</div>
+		</div>`;
+
+	const reload = vi.fn();
+	onTestFinished( installWpAdminScreenSync( reload, async () => freshScreen ) );
+
+	return reload;
+}
+
+function renderScreen( title: string, tagline: string ): string {
+	return `<div id="wpbody-content"><form>
+		<input name="blogname" value="${ title }">
+		<input name="blogdescription" value="${ tagline }">
+	</form></div>`;
+}
+
+function field( selector: string ): HTMLInputElement {
+	return document.querySelector< HTMLInputElement >( selector )!;
+}
+
+describe( 'installWpAdminScreenSync', () => {
+	beforeEach( () => {
+		vi.useFakeTimers();
+		freshScreen = null;
+	} );
+
+	afterEach( () => {
+		vi.useRealTimers();
+	} );
+
+	it( 'reloads the screen once the turn that changed the site has ended', () => {
+		const reload = setUp();
+
+		send( AGENT_TURN_STARTED_EVENT );
+		send( SITE_CHANGED_EVENT );
+		vi.advanceTimersByTime( SETTLED_MS );
+		expect( reload ).not.toHaveBeenCalled();
+
+		send( AGENT_TURN_ENDED_EVENT );
+		vi.advanceTimersByTime( SETTLED_MS );
+		expect( reload ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'waits for a turn that carries on by itself after the change', () => {
+		const reload = setUp();
+
+		send( SITE_CHANGED_EVENT );
+		send( AGENT_TURN_STARTED_EVENT );
+		vi.advanceTimersByTime( SETTLED_MS );
+
+		expect( reload ).not.toHaveBeenCalled();
+	} );
+
+	it( 'leaves a screen alone when the agent changed nothing', () => {
+		const reload = setUp();
+
+		send( AGENT_TURN_STARTED_EVENT );
+		send( AGENT_TURN_ENDED_EVENT );
+		vi.advanceTimersByTime( SETTLED_MS );
+
+		expect( reload ).not.toHaveBeenCalled();
+		expect( getScreenState( 'site-changes-1' ) ).toBeNull();
+	} );
+
+	it( 'leaves the reload to the user, with the card, when the screen has unsaved edits and can’t be refreshed', async () => {
+		const reload = setUp();
+
+		type( '#blogname' );
+		await saveChange();
+
+		expect( reload ).not.toHaveBeenCalled();
+		expect( getScreenState( 'site-changes-1' ) ).toEqual( {
+			surfaceId: 'site-changes-1',
+			hasUnsavedEdits: true,
+			status: 'stale',
+			reload,
+		} );
+	} );
+
+	it( 'gives the untouched fields of a screen with unsaved edits the agent’s change, and keeps the edits', async () => {
+		const reload = setUp();
+		freshScreen = renderScreen( 'New title', 'Old tagline' );
+
+		edit( '#tagline', 'My own tagline' );
+		await saveChange();
+
+		expect( reload ).not.toHaveBeenCalled();
+		expect( field( '#blogname' ).value ).toBe( 'New title' );
+		expect( field( '#tagline' ).value ).toBe( 'My own tagline' );
+		expect( getScreenState( 'site-changes-1' ) ).toEqual(
+			expect.objectContaining( { status: 'refreshed', hasUnsavedEdits: true } )
+		);
+	} );
+
+	it( 'keeps the user’s edit to a field the agent also changed, and says so', async () => {
+		setUp();
+		freshScreen = renderScreen( 'New title', 'Old tagline' );
+
+		edit( '#blogname', 'My own title' );
+		await saveChange();
+
+		expect( field( '#blogname' ).value ).toBe( 'My own title' );
+		expect( getScreenState( 'site-changes-1' ) ).toEqual(
+			expect.objectContaining( { status: 'conflict' } )
+		);
+	} );
+
+	it( 'keeps what the card says when a later turn saves nothing', async () => {
+		setUp();
+		freshScreen = renderScreen( 'New title', 'Old tagline' );
+
+		edit( '#tagline', 'My own tagline' );
+		await saveChange();
+
+		send( AGENT_TURN_STARTED_EVENT );
+		send( AGENT_TURN_ENDED_EVENT );
+		await vi.advanceTimersByTimeAsync( SETTLED_MS );
+
+		expect( getScreenState( 'site-changes-1' )?.status ).toBe( 'refreshed' );
+	} );
+
+	it( 'refreshes the fields when the user edits the screen after the reload was offered', async () => {
+		setUp();
+		freshScreen = renderScreen( 'New title', 'Old tagline' );
+
+		send( SITE_CHANGED_EVENT );
+		edit( '#chat-input', 'And' );
+		await vi.advanceTimersByTimeAsync( SETTLED_MS );
+		expect( getScreenState( 'site-changes-1' )?.status ).toBe( 'stale' );
+
+		edit( '#tagline', 'My own tagline' );
+		await vi.advanceTimersByTimeAsync( SETTLED_MS );
+
+		expect( field( '#blogname' ).value ).toBe( 'New title' );
+		expect( getScreenState( 'site-changes-1' )?.status ).toBe( 'refreshed' );
+	} );
+
+	it( 'keeps a conflict on its own card when a later change has none', async () => {
+		setUp();
+		freshScreen = renderScreen( 'New title', 'Old tagline' );
+
+		edit( '#blogname', 'My own title' );
+		await saveChange();
+
+		await saveChange( 'site-changes-2' );
+
+		expect( getScreenState( 'site-changes-1' )?.status ).toBe( 'conflict' );
+		expect( getScreenState( 'site-changes-2' )?.status ).toBe( 'stale' );
+	} );
+
+	it( 'keeps an earlier conflict when the page fetched is not this screen', async () => {
+		setUp();
+		freshScreen = renderScreen( 'New title', 'Old tagline' );
+		edit( '#blogname', 'My own title' );
+		await saveChange();
+
+		freshScreen = '<p>Maintenance</p>';
+		await saveChange( 'site-changes-2' );
+
+		expect( getScreenState( 'site-changes-1' )?.status ).toBe( 'conflict' );
+	} );
+
+	it( 'drops an earlier conflict once saving the screen would no longer replace the change', async () => {
+		setUp();
+		freshScreen = renderScreen( 'New title', 'Old tagline' );
+
+		edit( '#blogname', 'My own title' );
+		await saveChange();
+
+		field( '#blogname' ).value = 'New title';
+		await saveChange( 'site-changes-2' );
+
+		expect( getScreenState( 'site-changes-1' ) ).toBeNull();
+	} );
+
+	it( 'moves an earlier conflict to the card of a later one, which covers both', async () => {
+		setUp();
+		edit( '#blogname', 'My own title' );
+		edit( '#tagline', 'My own tagline' );
+
+		freshScreen = renderScreen( 'New title', 'Old tagline' );
+		await saveChange();
+		freshScreen = renderScreen( 'New title', 'New tagline' );
+		await saveChange( 'site-changes-2' );
+		toggleConflict( getScreenState( 'site-changes-2' )! );
+
+		expect( getScreenState( 'site-changes-1' ) ).toBeNull();
+		expect( field( '#blogname' ).value ).toBe( 'New title' );
+		expect( field( '#tagline' ).value ).toBe( 'New tagline' );
+	} );
+
+	it( 'lets the user go back to their edit after a later change, until they edit the field again', async () => {
+		setUp();
+		freshScreen = renderScreen( 'New title', 'Old tagline' );
+		edit( '#blogname', 'My own title' );
+		await saveChange();
+
+		toggleConflict( getScreenState( 'site-changes-1' )! );
+		edit( '#tagline', 'My own tagline' );
+		freshScreen = renderScreen( 'Newer title', 'Old tagline' );
+		await saveChange( 'site-changes-2' );
+		toggleConflict( getScreenState( 'site-changes-1' )! );
+		expect( field( '#blogname' ).value ).toBe( 'My own title' );
+		expect( getScreenState( 'site-changes-1' )?.status ).toBe( 'conflict' );
+
+		toggleConflict( getScreenState( 'site-changes-1' )! );
+		edit( '#blogname', 'Another title' );
+		expect( getScreenState( 'site-changes-1' ) ).toBeNull();
+	} );
+
+	it( 'goes back to the other edits after the user edited one of the fields again', async () => {
+		setUp();
+		freshScreen = renderScreen( 'New title', 'New tagline' );
+		edit( '#blogname', 'My own title' );
+		edit( '#tagline', 'My own tagline' );
+		await saveChange();
+
+		toggleConflict( getScreenState( 'site-changes-1' )! );
+		edit( '#tagline', 'Another tagline' );
+		toggleConflict( getScreenState( 'site-changes-1' )! );
+
+		expect( field( '#blogname' ).value ).toBe( 'My own title' );
+		expect( field( '#tagline' ).value ).toBe( 'Another tagline' );
+	} );
+
+	it( 'warns about edits the user makes after the reload was offered', async () => {
+		setUp();
+
+		send( SITE_CHANGED_EVENT );
+		edit( '#chat-input', 'And' );
+		await vi.advanceTimersByTimeAsync( SETTLED_MS );
+		expect( getScreenState( 'site-changes-1' )?.hasUnsavedEdits ).toBe( false );
+
+		type( '#tagline' );
+
+		expect( getScreenState( 'site-changes-1' )?.hasUnsavedEdits ).toBe( true );
+	} );
+
+	it( 'keeps the reload on an earlier card until the fields are refreshed', async () => {
+		setUp();
+
+		type( '#blogname' );
+		await saveChange();
+		await saveChange( 'site-changes-2' );
+
+		expect( getScreenState( 'site-changes-1' )?.status ).toBe( 'stale' );
+		expect( getScreenState( 'site-changes-2' )?.status ).toBe( 'stale' );
+
+		freshScreen = renderScreen( 'My site', 'New tagline' );
+		await saveChange( 'site-changes-3' );
+
+		expect( getScreenState( 'site-changes-1' ) ).toBeNull();
+		expect( getScreenState( 'site-changes-3' )?.status ).toBe( 'refreshed' );
+	} );
+
+	it( 'leaves the reload to the user while they write a message, and reloads after they sent it', async () => {
+		const reload = setUp();
+
+		send( SITE_CHANGED_EVENT );
+		edit( '#chat-input', 'And' );
+		await vi.advanceTimersByTimeAsync( SETTLED_MS );
+		expect( reload ).not.toHaveBeenCalled();
+		expect( getScreenState( 'site-changes-1' ) ).toEqual(
+			expect.objectContaining( { status: 'stale', hasUnsavedEdits: false } )
+		);
+
+		field( '#chat-input' ).value = '';
+		await saveChange( 'site-changes-2' );
+		expect( reload ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'does not reload over a field a script set without an event', async () => {
+		const reload = setUp();
+
+		field( '#tagline' ).dispatchEvent( new Event( 'pointerdown', { bubbles: true } ) );
+		field( '#tagline' ).value = 'Picked';
+		await saveChange();
+
+		expect( reload ).not.toHaveBeenCalled();
+		expect( getScreenState( 'site-changes-1' )?.hasUnsavedEdits ).toBe( true );
+	} );
+
+	it( 'reloads a screen whose own script filled its fields before the user touched it', async () => {
+		const reload = setUp();
+
+		field( '#tagline' ).value = 'Filled by the script';
+		field( '#tagline' ).dispatchEvent( new Event( 'pointerdown', { bubbles: true } ) );
+		await saveChange();
+
+		expect( reload ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'does not reload over text in a visual editor, whose frame keeps its events', async () => {
+		vi.stubGlobal( 'tinymce', { editors: [ { isDirty: () => true } ] } );
+		onTestFinished( () => {
+			vi.unstubAllGlobals();
+		} );
+		const reload = setUp();
+
+		await saveChange();
+
+		expect( reload ).not.toHaveBeenCalled();
+		expect( getScreenState( 'site-changes-1' )?.hasUnsavedEdits ).toBe( true );
+	} );
+
+	it( 'does not reload over text in a dialog, which sits outside the screen', async () => {
+		const reload = setUp();
+		document.body.insertAdjacentHTML( 'beforeend', '<input id="dialog-input">' );
+
+		edit( '#dialog-input', 'New category' );
+		await saveChange();
+
+		expect( reload ).not.toHaveBeenCalled();
+	} );
+
+	it( 'does not reload over a message when the user filled something else after it', async () => {
+		const reload = setUp();
+		document.body.insertAdjacentHTML( 'beforeend', '<input id="search">' );
+
+		edit( '#chat-input', 'And' );
+		type( '#search' );
+		await saveChange();
+
+		expect( reload ).not.toHaveBeenCalled();
+	} );
+
+	it( 'does not reload over an image waiting to be sent', async () => {
+		const reload = setUp();
+		document.body.insertAdjacentHTML(
+			'beforeend',
+			'<div data-slot="image-uploader"><img alt=""></div>'
+		);
+
+		await saveChange();
+
+		expect( reload ).not.toHaveBeenCalled();
+	} );
+
+	it( 'reloads after the user ticked something outside the screen', async () => {
+		const reload = setUp();
+		document.body.insertAdjacentHTML( 'beforeend', '<input id="tick" type="checkbox" checked>' );
+
+		type( '#tick' );
+		await saveChange();
+
+		expect( reload ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'reloads after the user changed Screen Options, which save themselves', async () => {
+		const reload = setUp();
+
+		field( '#author-hide' ).checked = true;
+		type( '#author-hide' );
+		await saveChange();
+
+		expect( reload ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'leaves the reload to the user on a URL that may act again on load', async () => {
+		window.history.replaceState( {}, '', '/wp-admin/update.php?_wpnonce=abc' );
+		onTestFinished( () => window.history.replaceState( {}, '', '/' ) );
+		const reload = setUp();
+
+		await saveChange();
+
+		expect( reload ).not.toHaveBeenCalled();
+		expect( getScreenState( 'site-changes-1' )?.status ).toBe( 'stale' );
+	} );
+
+	it( 'reloads when the user only typed in the chat before the change', () => {
+		const reload = setUp();
+
+		// The message was sent, so its input is empty again.
+		type( '#chat-input' );
+		send( SITE_CHANGED_EVENT );
+		vi.advanceTimersByTime( SETTLED_MS );
+
+		expect( reload ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'does nothing in an editor, which shows the agent’s changes itself', () => {
+		const reload = setUp();
+		document.body.className = 'wp-admin post-php post-type-post block-editor-page';
+
+		send( SITE_CHANGED_EVENT );
+		vi.advanceTimersByTime( SETTLED_MS );
+
+		expect( reload ).not.toHaveBeenCalled();
+		expect( getScreenState( 'site-changes-1' ) ).toBeNull();
+	} );
+} );

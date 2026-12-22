@@ -10,20 +10,17 @@
  * its writes, so the stream's tool results can't say.
  */
 import { broadcastSiteChanged } from './agent-activity-events';
+import { isRecord } from './is-record';
 import type { TaskUpdate } from '@automattic/agenttic-client';
 
 /** Starts the card's surface ID. wpcom's `SAVED_CHANGES_SURFACE_PREFIX` is the same string. */
-export const SITE_CHANGES_SURFACE_PREFIX = 'site-changes-';
+const SITE_CHANGES_SURFACE_PREFIX = 'site-changes-';
 
 const A2UI_MIME_TYPE = 'application/a2ui+json';
 const SEEN_STORAGE_KEY = 'agents-manager-site-changes-seen';
 const MAX_SEEN_SURFACES = 20;
 
 type StreamedMessage = NonNullable< TaskUpdate[ 'agentMessage' ] >;
-
-function isRecord( value: unknown ): value is Record< string, unknown > {
-	return typeof value === 'object' && value !== null;
-}
 
 /**
  * The cards already announced. Kept for the tab, not the page: a reload is what
@@ -33,6 +30,7 @@ function isRecord( value: unknown ): value is Record< string, unknown > {
 function readSeenSurfaceIds(): string[] {
 	try {
 		const stored: unknown = JSON.parse( window.sessionStorage.getItem( SEEN_STORAGE_KEY ) ?? '[]' );
+
 		return Array.isArray( stored ) ? stored.filter( ( id ) => typeof id === 'string' ) : [];
 	} catch {
 		// Storage is blocked or holds something else: announce, as nothing was seen.

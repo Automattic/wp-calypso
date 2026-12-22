@@ -15,7 +15,7 @@ Ticket numbers mark parts still to come.
 
 ## How it works
 
-1. **wpcom builds a surface** for a client that renders its catalog, in one of three ways:
+1. **wpcom builds a surface** for a client that renders its catalog, in one of four ways:
    - **An ability builds it in code**, for a known flow such as a style picker or the Help Center
      hand-off button. The agent only calls the ability, so the surface is reliable, cheap in
      tokens and testable.
@@ -24,7 +24,9 @@ Ticket numbers mark parts still to come.
      the turn.
    - **The agent composes it** with `wpcom/render-interactive-ui`, for one-off forms and choices
      from the basic components, or the components of the catalogs the client sends it.
-2. All three send A2UI's A2A data part, with the `application/a2ui+json` MIME type, beside the
+   - **wpcom lists what its tools saved** in Agents Manager's `AgentsManagerSavedChanges` card, under
+     the reply that ends the turn.
+2. All four send A2UI's A2A data part, with the `application/a2ui+json` MIME type, beside the
    reply's text, which may be empty. An ability's part names the post its surface acts on, if any
    (`metadata.postId`). wpcom stores the part with the reply, and Agenttic keeps it under `a2ui`
    and sends it back in the history, so the agent can update the surface.
