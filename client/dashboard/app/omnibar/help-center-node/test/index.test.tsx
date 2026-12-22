@@ -53,15 +53,15 @@ describe( '<Omnibar> help center node', () => {
 		);
 	} );
 
-	test( 'stays icon only when the backend sends a menu title', async () => {
-		// Until Automattic/jetpack#56354 is deployed to every site, some still send the ended
-		// "Get Help" label. Once it is, delete this comment but keep the test: the node must
-		// still ignore any `menu_title`, which the shared builder would otherwise show.
-		renderNode( { ...helpCenterNode, meta: { ...helpCenterNode.meta, menu_title: 'Get Help' } } );
+	test( 'shows only the icon when the admin bar title holds icon markup', async () => {
+		renderNode( {
+			...helpCenterNode,
+			title: '<svg class="ab-icon svg-icon" aria-hidden="true"></svg>',
+		} );
 
 		const toolbar = screen.getByRole( 'navigation', { name: 'Toolbar' } );
 		const node = await within( toolbar ).findByRole( 'button', { name: 'Help Center' } );
-		expect( within( node ).queryByText( 'Get Help' ) ).not.toBeInTheDocument();
+		expect( node ).not.toHaveTextContent( 'svg' );
 	} );
 
 	test( 'opens the Help Center when clicking the node', async () => {
