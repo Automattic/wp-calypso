@@ -10,7 +10,6 @@ import {
 	userSettingsQuery,
 } from '@automattic/api-queries';
 import { disable, enable } from '@automattic/calypso-config';
-import { browserLocation } from '@automattic/calypso-url';
 import '@testing-library/jest-dom';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -56,13 +55,6 @@ const freeSimpleSite = {
 	plan: { product_slug: 'free_plan' },
 	capabilities: { manage_options: true },
 } as Site;
-
-async function clickUpgrade( activeSite: Site, name = 'Upgrade plan' ) {
-	window.history.replaceState( null, '', `/sites/${ activeSite.slug }/settings/ai-tools` );
-	vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
-	await userEvent.click( screen.getByRole( 'button', { name } ) );
-	return new URL( vi.mocked( browserLocation.assign ).mock.calls[ 0 ][ 0 ] as string );
-}
 
 let clipboardWriteText: Mock;
 
@@ -884,11 +876,15 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 		} );
 
 		test( 'sends an upgrade in the treatment through checkout to the Site Editor, with the source and the variation', async () => {
+			window.history.replaceState( null, '', `/sites/${ freeSimpleSite.slug }/settings/ai-tools` );
 			const { recordTracksEvent } = renderUpgrade( 'wp_agent_promotion' );
-			await screen.findByRole( 'heading', { name: 'Meet the WordPress Agent' } );
+			const upgrade = await screen.findByRole( 'link', {
+				name: 'Upgrade to use the WordPress Agent',
+			} );
 
-			const url = await clickUpgrade( freeSimpleSite, 'Upgrade to use the WordPress Agent' );
+			await userEvent.click( upgrade );
 
+			const url = new URL( upgrade.getAttribute( 'href' ) as string );
 			expect( url.pathname ).toBe( '/setup/plan-upgrade' );
 			expect( Object.fromEntries( url.searchParams ) ).toEqual( {
 				siteSlug: freeSimpleSite.slug,

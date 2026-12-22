@@ -1,3 +1,5 @@
+@import '@wordpress/base-styles/variables';
+
 // The agent's own blue, as on its button in the editor.
 .agent-discovery-callout .dashboard-callout__content > :first-child {
 	color: var( --wpds-color-foreground-interactive-brand );
@@ -8,7 +10,7 @@
 	position: relative;
 	margin-block: auto;
 	aspect-ratio: 16 / 9;
-	border-radius: 4px;
+	border-radius: $radius-medium;
 	overflow: hidden;
 }
 
@@ -39,8 +41,8 @@
 
 .agent-discovery-callout__player .agent-discovery-callout__playback {
 	position: absolute;
-	inset-block-end: 12px;
-	inset-inline-end: 12px;
+	inset-block-end: $grid-unit-15;
+	inset-inline-end: $grid-unit-15;
 }
 
 // The Dashboard's focus outline sits on the button's edge in the button's own blue, where it

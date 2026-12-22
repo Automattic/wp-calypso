@@ -136,10 +136,7 @@ function SiteMenu( { site }: { site: Site } ) {
 		! site.__inaccessible_jetpack_error ||
 		route.options.staticData?.availableToInaccessibleJetpackSites;
 
-	const showAITools =
-		isAgentDiscoveryTreatment &&
-		isEnabled( 'wordpress-ai-tools' ) &&
-		!! siteTypeSupports.settingsGeneralAITools;
+	const showAITools = isAgentDiscoveryTreatment && isEnabled( 'wordpress-ai-tools' );
 
 	return (
 		<SidebarMenu>
@@ -154,7 +151,7 @@ function SiteMenu( { site }: { site: Site } ) {
 			) }
 			{ showAITools && (
 				<SidebarMenuItem
-					icon={ <BigSkyLogo.CentralLogo heartless fill="currentColor" /> }
+					icon={ <BigSkyLogo.CentralLogo size={ 20 } heartless fill="currentColor" /> }
 					to={ aiToolsPath }
 				>
 					{ __( 'AI tools' ) }

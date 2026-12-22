@@ -13,7 +13,7 @@ import {
 	redirectAsNotAllowed,
 	redirectIfTwoStepReauthRequired,
 } from '../../../../../../app/router/redirect';
-import { ensureAgentDiscoveryData } from '../../../../../../sites/ai-tools/hooks/use-is-agent-discovery-treatment';
+import { ensureAgentDiscoveryData } from '../../../../../../sites/ai-tools/utils';
 import { ensureFreePlanTrialOfferData } from '../../../../../../sites/free-plan-trial/utils/ensure-free-plan-trial-offer-data';
 import { siteRoute } from '../../route';
 import { siteSettingsRoute } from '../route';
@@ -42,7 +42,7 @@ export const siteSettingsAIToolsRoute = createRoute( {
 			await redirectIfTwoStepReauthRequired();
 		}
 	},
-	loader: async ( { params: { siteSlug }, context } ) => {
+	loader: async ( { params: { siteSlug }, context, preload } ) => {
 		const site = await queryClient.ensureQueryData( siteBySlugQuery( siteSlug ) );
 		const pluginStatus = await queryClient.ensureQueryData( bigSkyPluginQuery( site.ID ) );
 
@@ -54,7 +54,9 @@ export const siteSettingsAIToolsRoute = createRoute( {
 			queryClient.ensureQueryData( userSettingsQuery() ),
 			! pluginStatus?.available && ensureFreePlanTrialOfferData( site ),
 			// Settles the agent discovery experiment so the agent's callout never replaces the upgrade one.
-			! pluginStatus?.available &&
+			// Not on a preload, which would assign a user who only hovered a link to this page.
+			! preload &&
+				! pluginStatus?.available &&
 				ensureAgentDiscoveryData( site, context.config.supports.agentDiscovery ),
 		] );
 	},

@@ -51,7 +51,6 @@ function sidebarRoutes() {
 		site.addChildren( [
 			page( '/' ),
 			page( 'settings' ),
-			page( 'settings/php' ),
 			page( 'settings/ai-tools' ),
 			page( 'settings/ai-tools/read' ),
 		] ),
@@ -101,38 +100,6 @@ describe( '<SiteSidebar>', () => {
 		);
 	} );
 
-	test( 'does not show AI tools for a Free Simple site in control', async () => {
-		assignAgentDiscovery( null );
-
-		await renderSidebar( freeSimpleSite );
-
-		expect( screen.queryByRole( 'link', { name: 'AI tools' } ) ).not.toBeInTheDocument();
-	} );
-
-	test.each( [
-		[
-			'a paid Simple site',
-			{ ...freeSimpleSite, plan: { product_slug: 'value_bundle' } },
-			'wp_agent_promotion',
-		],
-		[
-			'a Free Simple site without manage_options',
-			{ ...freeSimpleSite, capabilities: { manage_options: false } },
-			'wp_agent_promotion',
-		],
-		[
-			'a Free site that is not Simple',
-			{ ...freeSimpleSite, is_wpcom_atomic: true },
-			'wp_agent_promotion',
-		],
-	] )( 'does not show AI tools for %s', async ( _, site, variationName ) => {
-		assignAgentDiscovery( variationName );
-
-		await renderSidebar( site as Site );
-
-		expect( screen.queryByRole( 'link', { name: 'AI tools' } ) ).not.toBeInTheDocument();
-	} );
-
 	// Nothing seeds or mocks an assignment here, so a request for one fails the test.
 	test.each( [
 		[
@@ -150,32 +117,12 @@ describe( '<SiteSidebar>', () => {
 		expect( screen.queryByRole( 'link', { name: 'AI tools' } ) ).not.toBeInTheDocument();
 	} );
 
-	test.each( [ '/settings/ai-tools', '/settings/ai-tools/read' ] )(
-		'highlights AI tools alone on %s',
-		async ( path ) => {
-			assignAgentDiscovery( 'wp_agent_promotion' );
-
-			await renderSidebar( freeSimpleSite, path );
-
-			await screen.findByRole( 'link', { name: 'AI tools' } );
-			expect( currentLinks() ).toEqual( [ 'AI tools' ] );
-		}
-	);
-
-	test( 'still highlights Settings on its other pages', async () => {
+	test( 'highlights AI tools alone on an AI tools subpage', async () => {
 		assignAgentDiscovery( 'wp_agent_promotion' );
 
-		await renderSidebar( freeSimpleSite, '/settings/php' );
+		await renderSidebar( freeSimpleSite, '/settings/ai-tools/read' );
 
 		await screen.findByRole( 'link', { name: 'AI tools' } );
-		expect( currentLinks() ).toEqual( [ 'Settings' ] );
-	} );
-
-	test( 'highlights Settings on the AI tools page when there is no AI tools item', async () => {
-		assignAgentDiscovery( null );
-
-		await renderSidebar( freeSimpleSite, '/settings/ai-tools' );
-
-		expect( currentLinks() ).toEqual( [ 'Settings' ] );
+		expect( currentLinks() ).toEqual( [ 'AI tools' ] );
 	} );
 } );

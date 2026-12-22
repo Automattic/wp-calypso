@@ -1,4 +1,4 @@
-import { AGENT_DISCOVERY_EXPERIMENT } from '../hooks/use-is-agent-discovery-treatment';
+import { AGENT_DISCOVERY_EXPERIMENT } from '../utils';
 
 /**
  * Seeds a live assignment into the storage ExPlat reads from, so the real `useExperiment`

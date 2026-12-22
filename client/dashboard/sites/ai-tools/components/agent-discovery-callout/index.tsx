@@ -1,4 +1,3 @@
-import { browserLocation } from '@automattic/calypso-url';
 import { __experimentalText as Text, Button, Modal } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { pause, play } from '@wordpress/icons';
@@ -6,11 +5,8 @@ import { useEffect, useRef, useState } from 'react';
 import { sparkle } from '../../../../app/omnibar/admin-bar-icon';
 import { Callout } from '../../../../components/callout';
 import UpsellCTAButton from '../../../../components/upsell-cta-button';
-import {
-	AGENT_DISCOVERY_TREATMENT,
-	getAgentDiscoveryUpgradeUrl,
-} from '../../hooks/use-is-agent-discovery-treatment';
 import posterUrl from '../../images/agent-teaser-poster.webp';
+import { AGENT_DISCOVERY_TREATMENT, getAgentDiscoveryUpgradeUrl } from '../../utils';
 import type { Site } from '@automattic/api-core';
 
 import './style.scss';
@@ -37,6 +33,7 @@ function DemoVideoPlayer() {
 				ref={ videoRef }
 				src={ VIDEO_URL }
 				poster={ posterUrl }
+				aria-label={ __( 'See the WordPress Agent in action' ) }
 				muted
 				loop
 				playsInline
@@ -71,7 +68,11 @@ function DemoVideo() {
 				variant="primary"
 				icon={ play }
 				label={ __( 'Play the demo video: See the WordPress Agent in action' ) }
-				onClick={ () => setIsDialogOpen( true ) }
+				onClick={ ( event: React.MouseEvent< HTMLButtonElement > ) => {
+					// Safari does not focus a button on click, and the dialog returns focus here when it closes.
+					event.currentTarget.focus();
+					setIsDialogOpen( true );
+				} }
 				__next40pxDefaultSize
 			/>
 			{ isDialogOpen && (
@@ -117,7 +118,7 @@ export default function AgentDiscoveryCallout( { site }: { site: Site } ) {
 						<UpsellCTAButton
 							text={ __( 'Upgrade to use the WordPress Agent' ) }
 							variant="primary"
-							onClick={ () => browserLocation.assign( getAgentDiscoveryUpgradeUrl( site ) ) }
+							href={ getAgentDiscoveryUpgradeUrl( site ) }
 							upsellId="ai-tools"
 							upsellFeatureId="ai-tools"
 							tracksProperties={ { variation: AGENT_DISCOVERY_TREATMENT } }

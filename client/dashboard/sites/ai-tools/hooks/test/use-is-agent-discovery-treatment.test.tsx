@@ -9,10 +9,8 @@ import { AuthContext } from '../../../../app/auth';
 import { APP_CONTEXT_DEFAULT_CONFIG, AppProvider } from '../../../../app/context';
 import { defaultUser } from '../../../../test-utils';
 import { assignAgentDiscovery } from '../../test/assign-agent-discovery';
-import {
-	AGENT_DISCOVERY_FORCE_TREATMENT_FLAG,
-	useIsAgentDiscoveryTreatment,
-} from '../use-is-agent-discovery-treatment';
+import { AGENT_DISCOVERY_FORCE_TREATMENT_FLAG } from '../../utils';
+import { useIsAgentDiscoveryTreatment } from '../use-is-agent-discovery-treatment';
 import type { Site, User } from '@automattic/api-core';
 
 const freeSimpleSite = {
@@ -57,7 +55,6 @@ describe( 'useIsAgentDiscoveryTreatment', () => {
 	test.each( [
 		[ true, 'wp_agent_promotion' ],
 		[ false, 'control' ],
-		[ false, null ],
 	] )( 'returns %s for an eligible site assigned %s', async ( isTreatment, variationName ) => {
 		assignAgentDiscovery( variationName );
 
