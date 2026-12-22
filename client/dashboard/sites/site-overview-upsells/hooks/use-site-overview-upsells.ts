@@ -44,7 +44,8 @@ function useSiteOverviewUpsell< E extends SiteOverviewUpsellsExperiment >(
 	}, [ isTimedOut, name, recordTracksEvent ] );
 
 	return {
-		isLoading,
+		// A disabled query still reports a request that a Free site started.
+		isLoading: isEligible && isLoading,
 		// Another site's answer is cached for the user, but this site may not take part.
 		variation: ( isEligible && data?.variation ) || 'control',
 	};

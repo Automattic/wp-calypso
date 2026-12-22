@@ -90,6 +90,18 @@ describe( 'useSiteOverviewUpsells', () => {
 		expect( result.current ).toEqual( CONTROL );
 	} );
 
+	test( 'keeps a paid site out of loading while a Free site’s assignments load', () => {
+		const { result, rerender } = renderHook( ( { site } ) => useSiteOverviewUpsells( site ), {
+			wrapper,
+			initialProps: { site: freeSite },
+		} );
+		expect( result.current.planOffer.isLoading ).toBe( true );
+
+		rerender( { site: paidSite } );
+
+		expect( result.current ).toEqual( CONTROL );
+	} );
+
 	test( 'has the variations on the first render once the loader settled them', async () => {
 		assign( { [ PLAN_OFFER_EXPERIMENT ]: 'plan_offer' } );
 		await ensureSiteOverviewUpsells( freeSite );

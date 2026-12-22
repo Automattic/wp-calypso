@@ -813,16 +813,34 @@ describe( '<SiteOverviewScreen>', () => {
 		} );
 
 		test.each( [
-			[ 'names a suggested domain', undefined, 'test-site.com, free for the first year' ],
-			[ 'doesn’t name a premium domain', true, 'Your own domain, free for the first year' ],
-		] )( '%s in the domain line', async ( _, is_premium, domainLine ) => {
+			[
+				'names a suggested domain and adds it to the cart',
+				undefined,
+				'test-site.com, free for the first year',
+				`${ DotcomPlans.PERSONAL },domain_reg:test-site.com`,
+			],
+			[
+				'neither names a premium domain nor adds it to the cart',
+				true,
+				'Your own domain, free for the first year',
+				DotcomPlans.PERSONAL,
+			],
+		] )( '%s in plan_offer', async ( _, is_premium, domainLine, products ) => {
 			assignVariations( { [ PLAN_OFFER_EXPERIMENT ]: 'plan_offer' } );
-			mockFreeSite( { domainSuggestions: [ { domain_name: 'test-site.com', is_premium } ] } );
+			mockFreeSite( {
+				domainSuggestions: [
+					{ domain_name: 'test-site.com', product_slug: 'domain_reg', is_premium },
+				],
+			} );
 
 			render( <SiteOverviewScreen siteSlug={ site.slug } /> );
 
 			const features = await screen.findByRole( 'list', { name: 'Personal adds' } );
 			await waitFor( () => expect( features ).toHaveTextContent( domainLine ) );
+			expect( screen.getByRole( 'link', { name: 'Get Personal' } ) ).toHaveAttribute(
+				'href',
+				expect.stringContaining( `/checkout/${ site.slug }/${ products }?` )
+			);
 		} );
 
 		test.each( [

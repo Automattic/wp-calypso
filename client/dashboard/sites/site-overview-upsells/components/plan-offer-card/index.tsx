@@ -98,7 +98,7 @@ function Feature( { children }: { children: React.ReactNode } ) {
 /**
  * The Free site's Plan card in the `plan_offer` variation: it names Personal, what it adds,
  * including a domain of the site's own, and its price, and sends the user to checkout with
- * Personal in the cart.
+ * Personal, and the domain it names, in the cart.
  */
 export default function PlanOfferCard( {
 	site,
@@ -110,7 +110,7 @@ export default function PlanOfferCard( {
 	const locale = useIntlLocale();
 	const { search, isLoading: isLoadingDomain, suggestedDomain } = useDomainSuggestion( site );
 	// A plan doesn't make a premium domain free for the first year.
-	const freeDomainName = suggestedDomain?.is_premium ? undefined : suggestedDomain?.domain_name;
+	const freeDomain = suggestedDomain?.is_premium ? undefined : suggestedDomain;
 	const { data: purchases } = useQuery( sitePurchasesQuery( site.ID ) );
 	const { data: mediaStorage } = useQuery( siteMediaStorageQuery( site.ID ) );
 	// A Free site with a storage add-on can already have more than Personal includes.
@@ -120,8 +120,12 @@ export default function PlanOfferCard( {
 	const featuresLabelId = useId();
 
 	const backUrl = redirectToDashboardLink( { supportBackport: true } );
+	// Checkout takes a comma-separated list of products, each with an optional `:domain`.
+	const domainProduct = freeDomain
+		? `,${ freeDomain.product_slug }:${ freeDomain.domain_name }`
+		: '';
 	const checkoutUrl = addQueryArgs(
-		wpcomLink( `/checkout/${ site.slug }/${ DotcomPlans.PERSONAL }` ),
+		wpcomLink( `/checkout/${ site.slug }/${ DotcomPlans.PERSONAL }${ domainProduct }` ),
 		{
 			cancel_to: backUrl,
 			redirect_to: backUrl,
@@ -131,7 +135,7 @@ export default function PlanOfferCard( {
 	);
 
 	const domainLine =
-		isLoadingDomain || freeDomainName
+		isLoadingDomain || freeDomain
 			? /* translators: <domain />: a domain name, such as example.com */
 				__( '<domain />, free for the first year' )
 			: __( '<domain>Your own domain</domain>, free for the first year' );
@@ -168,7 +172,7 @@ export default function PlanOfferCard( {
 									// crash (react/react#11538).
 									domain: (
 										<TextBlur isBlurred={ isLoadingDomain }>
-											{ freeDomainName ?? ( isLoadingDomain ? search : undefined ) }
+											{ freeDomain?.domain_name ?? ( isLoadingDomain ? search : undefined ) }
 										</TextBlur>
 									),
 								} ) }
