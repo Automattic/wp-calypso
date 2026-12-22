@@ -3,10 +3,10 @@
 	color: var( --wpds-color-foreground-interactive-brand );
 }
 
-// A 16:9 still at the foot of the image column, which is as tall as the text beside it.
+// A 16:9 still in the middle of the image column, which is as tall as the text beside it.
 .agent-discovery-callout__video {
 	position: relative;
-	margin-top: auto;
+	margin-block: auto;
 	aspect-ratio: 16 / 9;
 	border-radius: 4px;
 	overflow: hidden;
