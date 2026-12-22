@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
 import page from '@automattic/calypso-router';
+import { browserLocation } from '@automattic/calypso-url';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { translate } from 'i18n-calypso';
@@ -13,6 +14,10 @@ import { HandleEmailedLinkForm } from '../handle-emailed-link-form';
 const mockIsWebAuthnSupported = vi.fn();
 
 vi.mock( '@automattic/calypso-router', () => ( { default: vi.fn() } ) );
+vi.mock( '@automattic/calypso-url', async () => ( {
+	...( await vi.importActual( '@automattic/calypso-url' ) ),
+	browserLocation: { assign: vi.fn() },
+} ) );
 vi.mock( '../emailed-login-link-expired', () => ( { default: () => null } ) );
 vi.mock( 'calypso/lib/webauthn', async () => ( {
 	...( await vi.importActual( 'calypso/lib/webauthn' ) ),
@@ -351,9 +356,17 @@ describe( 'HandleEmailedLinkForm confirm-subscription account mismatch', () => {
 		const user = userEvent.setup();
 		window.localStorage.clear();
 
-		render( <HandleEmailedLinkForm { ...mismatchProps } currentUser={ null } /> );
+		render(
+			<HandleEmailedLinkForm
+				{ ...mismatchProps }
+				currentUser={ null }
+				redirectTo="https://wordpress.com/home"
+				redirectToOriginal="https://wordpress.com/home"
+			/>
+		);
 
 		expect( mismatchProps.fetchMagicLoginAuthenticate ).not.toHaveBeenCalled();
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 		const button = screen.getByRole( 'button', { name: 'Continue to WordPress.com' } );
 		expect( button ).toBeVisible();
 
@@ -361,11 +374,79 @@ describe( 'HandleEmailedLinkForm confirm-subscription account mismatch', () => {
 
 		expect( mismatchProps.fetchMagicLoginAuthenticate ).toHaveBeenCalledExactlyOnceWith(
 			'a-token',
-			redirectTo,
+			'https://wordpress.com/home',
 			null,
 			false,
 			null,
 			'bob@example.com'
 		);
+	} );
+
+	it( 'redirects logged-out non-paywall subscription confirmations directly without logging in', () => {
+		window.localStorage.clear();
+
+		render( <HandleEmailedLinkForm { ...mismatchProps } currentUser={ null } /> );
+
+		expect( mismatchProps.fetchMagicLoginAuthenticate ).not.toHaveBeenCalled();
+		expect( browserLocation.assign ).toHaveBeenCalledExactlyOnceWith( redirectTo );
+		expect( mismatchProps.recordTracksEvent ).toHaveBeenCalledWith(
+			'calypso_login_email_link_handle_click_view',
+			{ needs_confirmation: false }
+		);
+		expect(
+			screen.queryByRole( 'button', { name: 'Continue to WordPress.com' } )
+		).not.toBeInTheDocument();
+	} );
+
+	it( 'shows subscription copy and waits for a click for paywall subscription confirmations', async () => {
+		const user = userEvent.setup();
+		window.localStorage.clear();
+		const paywallRedirectTo = `${ redirectTo }&source=access_paywall`;
+
+		render(
+			<HandleEmailedLinkForm
+				{ ...mismatchProps }
+				currentUser={ null }
+				redirectTo={ paywallRedirectTo }
+				redirectToOriginal={ paywallRedirectTo }
+			/>
+		);
+
+		expect( mismatchProps.fetchMagicLoginAuthenticate ).not.toHaveBeenCalled();
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
+		expect( screen.getByRole( 'heading', { name: 'Confirm your subscription' } ) ).toBeVisible();
+		expect( screen.getByText( /You’ll sign in to WordPress\.com as/ ) ).toHaveTextContent(
+			'You’ll sign in to WordPress.com as bob@example.com.'
+		);
+
+		const button = screen.getByRole( 'button', { name: 'Sign in and confirm' } );
+		await user.click( button );
+
+		expect( mismatchProps.fetchMagicLoginAuthenticate ).toHaveBeenCalledExactlyOnceWith(
+			'a-token',
+			paywallRedirectTo,
+			null,
+			false,
+			null,
+			'bob@example.com'
+		);
+	} );
+
+	it( 'does not bypass login when the subscription redirect is missing key or email auth params', () => {
+		window.localStorage.clear();
+		const incompleteRedirectTo = 'https://subscribe.wordpress.com/?activate=abc123';
+
+		render(
+			<HandleEmailedLinkForm
+				{ ...mismatchProps }
+				currentUser={ null }
+				redirectTo={ incompleteRedirectTo }
+				redirectToOriginal={ incompleteRedirectTo }
+			/>
+		);
+
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
+		expect( mismatchProps.fetchMagicLoginAuthenticate ).not.toHaveBeenCalled();
+		expect( screen.getByRole( 'button', { name: 'Continue to WordPress.com' } ) ).toBeVisible();
 	} );
 } );

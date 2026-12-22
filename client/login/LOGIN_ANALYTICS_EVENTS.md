@@ -80,7 +80,7 @@ This document outlines all the analytics events tracked during the login process
 
 **Properties**:
 
-- `needs_confirmation` (boolean): Whether the user has to click to log in. `false` means the page logs in on its own, which needs a link requested from this browser in the last 15 minutes (`client/state/login/magic-login/requested-links.ts`)
+- `needs_confirmation` (boolean): Whether the user has to click to proceed. `false` means either the page logs in on its own (needs a link requested from this browser in the last 15 minutes, `client/state/login/magic-login/requested-links.ts`) or a logged-out non-paywall subscription confirmation redirects directly to `subscribe.wordpress.com` without logging in
 
 ## General Login Events
 

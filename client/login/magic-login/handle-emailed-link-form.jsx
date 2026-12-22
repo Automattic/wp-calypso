@@ -1,5 +1,6 @@
 import config from '@automattic/calypso-config';
 import page from '@automattic/calypso-router';
+import { browserLocation } from '@automattic/calypso-url';
 import { Button, WordPressLogo } from '@automattic/components';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
@@ -50,8 +51,10 @@ import getMagicLoginRequestedAuthSuccessfully from 'calypso/state/selectors/get-
 import getWccomFrom from 'calypso/state/selectors/get-wccom-from';
 import isFetchingMagicLoginAuth from 'calypso/state/selectors/is-fetching-magic-login-auth';
 import {
+	canConfirmSubscriptionWithoutLogin,
 	isConfirmSubscriptionRedirect,
 	isDifferentEmail,
+	isPaywallConfirmSubscriptionRedirect,
 } from '../redirect-logged-in/confirm-subscription';
 import ConfirmLoginDetails from './confirm-login-details';
 import EmailedLoginLinkExpired from './emailed-login-link-expired';
@@ -79,17 +82,35 @@ export class HandleEmailedLinkForm extends Component {
 			! wooDnaConfig( this.props.initialQuery ).isWooDnaFlow() &&
 			! this.isConfirmSubscriptionAccountMismatch() &&
 			wasLinkRequested( emailAddress );
+		const shouldDirectConfirm =
+			! isAutoSubmit && this.shouldRedirectDirectlyToConfirmSubscription();
 
 		if ( emailAddress && token && ! isExpired ) {
 			this.props.recordTracksEvent( 'calypso_login_email_link_handle_click_view', {
-				needs_confirmation: ! isAutoSubmit,
+				needs_confirmation: ! isAutoSubmit && ! shouldDirectConfirm,
 			} );
 		}
 
 		if ( isAutoSubmit ) {
 			forgetRequestedLink( emailAddress );
 			this.handleSubmit();
+		} else if ( shouldDirectConfirm ) {
+			this.setState( { isRedirecting: true } );
+			browserLocation.assign( this.props.redirectTo );
 		}
+	}
+
+	shouldRedirectDirectlyToConfirmSubscription() {
+		return (
+			this.props.clientId === config( 'wpcom_signup_id' ) &&
+			Boolean( this.props.emailAddress && this.props.token ) &&
+			! this.props.currentUser &&
+			! this.props.isExpired &&
+			! this.props.isImmediateLoginAttempt &&
+			! wooDnaConfig( this.props.initialQuery ).isWooDnaFlow() &&
+			! isGravPoweredOAuth2Client( this.props.oauth2Client ) &&
+			canConfirmSubscriptionWithoutLogin( this.props.redirectTo )
+		);
 	}
 
 	isConfirmSubscriptionAccountMismatch() {
@@ -215,6 +236,8 @@ export class HandleEmailedLinkForm extends Component {
 			);
 		}
 
+		const isPaywallConfirmSubscription = isPaywallConfirmSubscriptionRedirect( redirectTo );
+
 		let buttonLabel;
 		if ( this.props.isImmediateLoginAttempt ) {
 			buttonLabel = translate( 'Confirm Login to WordPress.com' );
@@ -226,6 +249,8 @@ export class HandleEmailedLinkForm extends Component {
 			buttonLabel = translate( 'Continue to WooCommerce.com' );
 		} else if ( isA4A ) {
 			buttonLabel = translate( 'Continue to Automattic for Agencies' );
+		} else if ( isPaywallConfirmSubscription ) {
+			buttonLabel = translate( 'Sign in and confirm' );
 		} else {
 			buttonLabel = translate( 'Continue to WordPress.com' );
 		}
@@ -247,6 +272,8 @@ export class HandleEmailedLinkForm extends Component {
 			title = wooDnaConfig( initialQuery ).getServiceName();
 		} else if ( isA4A ) {
 			title = translate( 'Finish sign up using your WordPress.com account' );
+		} else if ( isPaywallConfirmSubscription ) {
+			title = translate( 'Confirm your subscription' );
 		} else {
 			title =
 				this.props.clientId === config( 'wpcom_signup_id' )
@@ -254,7 +281,14 @@ export class HandleEmailedLinkForm extends Component {
 					: translate( 'Continue to WordPress.com on your WordPress app' );
 		}
 
-		const line = (
+		const line = isPaywallConfirmSubscription ? (
+			<p>
+				{ translate( 'You’ll sign in to WordPress.com as {{strong}}%(emailAddress)s{{/strong}}.', {
+					args: { emailAddress },
+					components: { strong: <strong /> },
+				} ) }
+			</p>
+		) : (
 			<ConfirmLoginDetails emailAddress={ emailAddress } username={ currentUser?.username } />
 		);
 
@@ -279,7 +313,8 @@ export class HandleEmailedLinkForm extends Component {
 		const showLoadingLogo =
 			isFetching ||
 			( transition && this.state.hasSubmitted && ! isConfirmSubscriptionMismatch ) ||
-			this.state.isRedirecting;
+			this.state.isRedirecting ||
+			this.shouldRedirectDirectlyToConfirmSubscription();
 		// transition is a GET parameter for when the user is transitioning from email user to WPCom user
 		if ( showLoadingLogo ) {
 			if ( isWCCOM ) {
