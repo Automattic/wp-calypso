@@ -209,17 +209,38 @@ describe( 'refreshFields', () => {
 		expect( field( '[name=menu-item-order]' ).value ).toBe( '2' );
 	} );
 
-	it( 'leaves rows alone when the fresh screen has another number of them', () => {
-		const rows = ( ...titles: string[] ) =>
+	it.each( [
+		[ 'has another number of them', [ 'New', 'One', 'Two' ] ],
+		[ 'orders them differently', [ 'Two', 'One' ] ],
+	] )( 'leaves rows alone when the fresh screen %s', ( _case, freshTitles ) => {
+		const rows = ( titles: string[] ) =>
 			screenHtml(
 				titles.map( ( title ) => `<input name="title[]" value="${ title }">` ).join( '' )
 			);
-		document.body.innerHTML = rows( 'One', 'Two' );
+		document.body.innerHTML = rows( [ 'One', 'Two' ] );
 
-		expect( refreshFields( rows( 'New', 'One', 'Two' ) ) ).toMatchObject( {
+		expect( refreshFields( rows( freshTitles ) ) ).toMatchObject( {
 			refreshedCount: 0,
 			hasStaleField: true,
 		} );
+		expect( field( '[name="title[]"]' ).value ).toBe( 'One' );
+	} );
+
+	it( 'keeps the user’s choices in a list whose values hold commas', () => {
+		const list = ( selected: string ) =>
+			screenHtml(
+				`<select multiple name="f">${ [ 'a,b', 'a', 'b', 'c' ]
+					.map(
+						( value ) => `<option ${ value === selected ? 'selected' : '' }>${ value }</option>`
+					)
+					.join( '' ) }</select>`
+			);
+		document.body.innerHTML = list( 'a,b' );
+		const options = Array.from( field< HTMLSelectElement >( '[name=f]' ).options );
+		options.forEach( ( option ) => ( option.selected = [ 'a', 'b' ].includes( option.value ) ) );
+
+		expect( refreshFields( list( 'c' ) )?.hasNewConflict ).toBe( true );
+		expect( options.map( ( option ) => option.selected ) ).toEqual( [ false, true, true, false ] );
 	} );
 
 	it( 'keeps a dropdown’s choice when the screen’s script rebuilds its options', () => {
@@ -384,15 +405,16 @@ describe( 'fetchCurrentScreen', () => {
 		expect( fetch ).toHaveBeenCalledWith( window.location.href, { credentials: 'same-origin' } );
 	} );
 
-	it.each( [ '?action=delete&id=5', '?page=tool&_wpnonce=abc' ] )(
-		'does not fetch a URL that may act on load: `%s`',
-		async ( query ) => {
-			visit( `/wp-admin/admin.php${ query }` );
+	it.each( [
+		'admin.php?action=delete&id=5',
+		'admin.php?page=tool&_wpnonce=abc',
+		'post-new.php?post_type=product',
+	] )( 'does not fetch a URL that may act on load: `%s`', async ( page ) => {
+		visit( `/wp-admin/${ page }` );
 
-			await expect( fetchCurrentScreen() ).resolves.toBeNull();
-			expect( fetch ).not.toHaveBeenCalled();
-		}
-	);
+		await expect( fetchCurrentScreen() ).resolves.toBeNull();
+		expect( fetch ).not.toHaveBeenCalled();
+	} );
 
 	it( 'gives nothing when the request lands on another screen, such as the login form', async () => {
 		visit( '/wp-admin/options-general.php' );

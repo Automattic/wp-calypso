@@ -152,7 +152,8 @@ Ticket numbers mark parts still to come.
   Undo, which a `show-component` result gets from its `calypsoCheckpointId`. The components handle
   `disabled` as the basic ones do
   ([Adding a component](../../../ai-ui-renderer/README.md#adding-a-component)), and skip their
-  side effects and Tracks with `isMessageStale`, chat state a surface can't override.
+  side effects and Tracks with `isMessageStale`, chat state a surface can't override (the
+  saved changes card keeps them, as it is about the open screen, not the turn).
   They report their actions through `onResponseAction` and don't record the shared response events
   themselves ([Surfaces are recorded](#what-agents-manager-does)).
 - **Style with A2UI's theme tokens**, or use WordPress components, which follow them, so custom

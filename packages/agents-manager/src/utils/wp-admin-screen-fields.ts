@@ -57,12 +57,17 @@ export interface RefreshedFields {
 
 /**
  * The current screen's HTML, or `null` when fetching it isn't safe or didn't give this screen back.
- * A URL that carries an action may do something on load, which a silent fetch must not repeat.
+ * A URL that carries an action may do something on load, which a silent fetch must not repeat, and
+ * `post-new.php` creates a draft each time.
  */
 export async function fetchCurrentScreen(): Promise< string | null > {
 	const url = new URL( window.location.href );
 
-	if ( url.searchParams.has( 'action' ) || url.searchParams.has( '_wpnonce' ) ) {
+	if (
+		url.searchParams.has( 'action' ) ||
+		url.searchParams.has( '_wpnonce' ) ||
+		url.pathname.endsWith( '/post-new.php' )
+	) {
 		return null;
 	}
 
@@ -132,7 +137,7 @@ function getFields( root: Document ): Map< string, Field > {
 
 	controlsByName.forEach( ( controls, key ) => {
 		if ( controls[ 0 ].type === 'radio' ) {
-			fields.set( key, controls );
+			fields.set( `${ key }#1/1`, controls );
 			return;
 		}
 
@@ -142,6 +147,11 @@ function getFields( root: Document ): Map< string, Field > {
 	} );
 
 	return fields;
+}
+
+/** Whether the field shares its name with others, by its key from `getFields()`. */
+function isRepeated( key: string ): boolean {
+	return ! key.endsWith( '#1/1' );
 }
 
 /** The options a dropdown is saved with. With none marked, it shows its first enabled one. */
@@ -162,7 +172,7 @@ function readControl( control: Control ): { current: string; saved: string } {
 
 	if ( control instanceof HTMLSelectElement ) {
 		const getValues = ( options: Iterable< HTMLOptionElement > ) =>
-			Array.from( options, ( { value } ) => value ).join();
+			JSON.stringify( Array.from( options, ( { value } ) => value ) );
 
 		return {
 			current: getValues( control.selectedOptions ),
@@ -383,6 +393,13 @@ export function refreshFields( html: string ): RefreshedFields | null {
 		}
 
 		const isNewlySaved = freshSaved !== saved;
+
+		// The rows can have moved, and a value in the wrong row would save to the wrong item.
+		if ( isNewlySaved && isRepeated( key ) ) {
+			hasStaleField = true;
+			return;
+		}
+
 		const isEdited = current !== saved && current !== freshSaved;
 
 		if ( isNewlySaved ) {

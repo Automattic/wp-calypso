@@ -127,7 +127,7 @@ Defined in `utils/agent-activity-events.ts`.
 - **Unsaved edits**: it refreshes the fields the user hasn't edited in place (`utils/wp-admin-screen-fields.ts`), so that saving doesn't send old values back over the agent's change. Where the user edited the same field, their edit stays, and the card lets them switch to the agent's change and back.
 - **Anything else**, such as a message the user is still writing: the card offers the reload, unless its links show that the changes belong to other pages.
 
-Tracks gets `calypso_agents_manager_wp_admin_screen_synced` with the `outcome`, and `calypso_agents_manager_saved_changes_clicked` with the `card_action` the user took. Both carry the card's `surface_id`, as its `calypso_agents_manager_interactive_ui_rendered` does.
+Tracks gets `calypso_agents_manager_wp_admin_screen_synced` with the `outcome`, and `calypso_agents_manager_saved_changes_clicked` with the `card_action` the user took. An `outcome` of `stale` means the refresh didn't bring the screen up to date, not that the card offered the reload: a `refreshed_count` of 0 without a stale field is mostly a change that belongs to another page. Both carry the card's `surface_id`, as its `calypso_agents_manager_interactive_ui_rendered` does.
 
 ## Initial values
 

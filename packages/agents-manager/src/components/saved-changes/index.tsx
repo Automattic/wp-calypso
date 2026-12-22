@@ -23,7 +23,7 @@ interface SavedChange {
 
 interface Props {
 	/**
-	 * What the agent saved from the backend in the turn, from wpcom's `queue_saved_changes_card()`.
+	 * What the agent saved from the backend in the turn, from wpcom's `take_saved_changes_card()`.
 	 * The catalog requires it; it's optional here only for `lazyWithRetry()`.
 	 */
 	changes?: SavedChange[];
