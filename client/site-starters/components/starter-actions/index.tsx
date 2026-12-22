@@ -55,12 +55,22 @@ export function StarterActions( {
 		return (
 			<Button
 				{ ...props }
-				onClick={ () => {
+				// A submit button, so Enter in the form's text field clicks it instead of posting the
+				// form to the setup flow.
+				type="submit"
+				form={ formId }
+				onClick={ ( event: React.MouseEvent ) => {
+					event.preventDefault();
 					// The form still checks its required fields first.
 					const form = formId ? document.getElementById( formId ) : null;
 					if ( form instanceof HTMLFormElement && ! form.reportValidity() ) {
 						return;
 					}
+					// The form's own submit records this, but a build started here never submits it.
+					recordSiteStartersEvent( 'calypso_site_starters_start_click', {
+						source,
+						...getAnswerCounts( answers ),
+					} );
 					onStart();
 				} }
 			/>

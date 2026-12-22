@@ -12,6 +12,7 @@ import './style.scss';
 type BuildStepState = 'pending' | 'active' | 'done';
 
 type BuildStatus = {
+	build_status?: string;
 	starter_home_url?: string;
 	ui?: {
 		state?: string;
@@ -20,6 +21,21 @@ type BuildStatus = {
 		steps?: { id: string; state: BuildStepState }[];
 	};
 };
+
+/**
+ * Whether the build is over, by the setup flow's rules: the server's `ui` verdict, or the raw
+ * `build_status` when there is no `ui`. A finished build with no home URL to visit has failed.
+ */
+export function getBuildOutcome( status: BuildStatus | null ): 'ready' | 'failed' | null {
+	const buildStatus = status?.build_status ?? '';
+	if ( status?.ui?.state === 'failed' || buildStatus.startsWith( 'failed:' ) ) {
+		return 'failed';
+	}
+	if ( status?.ui?.state === 'ready' || status?.ui?.is_terminal || buildStatus === 'live' ) {
+		return status?.starter_home_url ? 'ready' : 'failed';
+	}
+	return null;
+}
 
 const POLL_MS = 2000;
 /** Requests that can fail in a row, such as on a flaky connection, before the modal says so. */
@@ -152,8 +168,9 @@ export function StarterBuildModal( { title, siteId, startError }: StarterBuildMo
 	const groups = useStepGroups();
 	const [ status, setStatus ] = useState< BuildStatus | null >( null );
 	const [ lostTouch, setLostTouch ] = useState( false );
-	const isReady = !! status?.ui?.is_terminal && !! status.starter_home_url;
-	const buildFailed = status?.ui?.state === 'failed';
+	const outcome = getBuildOutcome( status );
+	const isReady = outcome === 'ready';
+	const buildFailed = outcome === 'failed';
 	const error =
 		startError || ( buildFailed && __( 'Something went wrong while building your site.' ) );
 	const notifyUrl = siteId ? getNotifyUrl( siteId ) : null;
@@ -181,7 +198,7 @@ export function StarterBuildModal( { title, siteId, startError }: StarterBuildMo
 				errors = 0;
 				setLostTouch( false );
 				setStatus( next );
-				if ( next.ui?.is_terminal ) {
+				if ( getBuildOutcome( next ) ) {
 					return;
 				}
 			} catch {
