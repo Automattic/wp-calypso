@@ -1,16 +1,8 @@
 import isEqual from 'fast-deep-equal/es6';
-import PropTypes from 'prop-types';
 import { deleteStoredKeyringConnection } from 'calypso/state/sharing/keyring/actions';
 import { SharingService, connectFor } from '../service';
 
 export class Mailchimp extends SharingService {
-	static propTypes = {
-		// This foreign propTypes access should be safe because we expect all of them to be removed
-		// eslint-disable-next-line react/forbid-foreign-prop-types
-		...SharingService.propTypes,
-		deleteStoredKeyringConnection: PropTypes.func,
-	};
-
 	static defaultProps = {
 		...SharingService.defaultProps,
 		deleteStoredKeyringConnection: () => {},

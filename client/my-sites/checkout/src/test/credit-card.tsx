@@ -11,7 +11,7 @@ import {
 	CheckoutFormSubmit,
 } from '@automattic/composite-checkout';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { Provider as ReduxProvider } from 'react-redux';
@@ -107,6 +107,13 @@ const cardNumber = '4242424242424242';
 const cardExpiry = '05/99';
 const cardCvv = '123';
 const activePayButtonText = 'Complete Checkout';
+
+// Stripe never loads here, so the fields stay in a `display: none` wrapper and can't take focus.
+const enterCardholderName = () =>
+	fireEvent.change( screen.getAllByLabelText( /Cardholder name/i )[ 1 ], {
+		target: { value: customerName },
+	} );
+
 function useCreateCreditCardMethod( store: CardStoreType, additionalArgs = undefined ) {
 	const [ method ] = useState( () =>
 		createCreditCardMethod( {
@@ -154,7 +161,7 @@ describe( 'Credit card payment method', () => {
 		render( <TestWrapper paymentProcessors={ { card: processorFunction } }></TestWrapper> );
 		await waitFor( () => expect( screen.getByText( activePayButtonText ) ).not.toBeDisabled() );
 
-		await user.type( screen.getAllByLabelText( /Cardholder name/i )[ 1 ], customerName );
+		enterCardholderName();
 		await user.type( screen.getByLabelText( /Card number/i ), cardNumber );
 		await user.type( screen.getByLabelText( /Expiry date/i ), cardExpiry );
 		await user.type( screen.getAllByLabelText( /Security code/i )[ 0 ], cardCvv );
@@ -197,7 +204,7 @@ describe( 'Credit card payment method', () => {
 		// Fill in the cardholder name only. Typing into the Stripe elements does
 		// not mark them complete here (they never really run in this test, so
 		// only CompleteCreditCardFields can flip that), so all three stay empty.
-		await user.type( screen.getAllByLabelText( /Cardholder name/i )[ 1 ], customerName );
+		enterCardholderName();
 
 		// Try to submit the form
 		await user.click( await screen.findByText( activePayButtonText ) );

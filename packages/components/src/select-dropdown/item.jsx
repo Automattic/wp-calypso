@@ -1,24 +1,9 @@
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { createRef, Component } from 'react';
 import Count from '../count';
-import TranslatableString from './translatable/proptype';
 
 /** @augments {Component<any>} */
 class SelectDropdownItem extends Component {
-	static propTypes = {
-		children: PropTypes.oneOfType( [ TranslatableString, PropTypes.node ] ).isRequired,
-		compactCount: PropTypes.bool,
-		path: PropTypes.string,
-		selected: PropTypes.bool,
-		onClick: PropTypes.func,
-		count: PropTypes.number,
-		disabled: PropTypes.bool,
-		icon: PropTypes.element,
-		ariaLabel: PropTypes.string,
-		secondaryIcon: PropTypes.element,
-	};
-
 	static defaultProps = {
 		selected: false,
 	};

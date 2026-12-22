@@ -31,6 +31,7 @@
 import {
 	abandonPendingLoginLockWaits,
 	AddPeoplePage,
+	AddPluginsPage,
 	AdvertisingPage,
 	BlazeCampaignPage,
 	BlockWidgetEditorComponent,
@@ -326,6 +327,10 @@ export const test = base.extend<
 		 */
 		helperMedia: typeof MediaHelper;
 		/**
+		 * Page object representing WP Admin's Add Plugins screen.
+		 */
+		pageAddPlugins: AddPluginsPage;
+		/**
 		 * Page object representing the WordPress.com Advertising page.
 		 */
 		pageAdvertising: AdvertisingPage;
@@ -608,6 +613,10 @@ export const test = base.extend<
 	pageBlazeCampaign: async ( { page }, use ) => {
 		const blazeCampaignPage = new BlazeCampaignPage( page );
 		await use( blazeCampaignPage );
+	},
+	pageAddPlugins: async ( { page }, use ) => {
+		const addPluginsPage = new AddPluginsPage( page );
+		await use( addPluginsPage );
 	},
 	pageAdvertising: async ( { page }, use ) => {
 		const advertisingPage = new AdvertisingPage( page );

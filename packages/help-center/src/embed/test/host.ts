@@ -332,6 +332,8 @@ describe( 'the Help Center embed host', () => {
 		const handle = container.querySelector( '.help-center-embed__handle' ) as HTMLElement;
 		const point = ( type: string, clientX = 0, clientY = 0 ) =>
 			handle.dispatchEvent( new MouseEvent( type, { clientX, clientY, button: 0 } ) );
+		// jsdom refuses to capture a pointer it doesn't know is down.
+		handle.setPointerCapture = vi.fn();
 		// jsdom lays nothing out: a frame 100px from the left edge of a 1280x1000 window.
 		Object.defineProperty( document.documentElement, 'clientWidth', {
 			configurable: true,
@@ -355,15 +357,15 @@ describe( 'the Help Center embed host', () => {
 
 		point( 'pointerdown', 200, 120 );
 		point( 'pointermove', 230, 160 );
-		expect( container.style.transform ).toBe( 'translate(30px,40px)' );
+		expect( container.style.transform ).toBe( 'translate(30px, 40px)' );
 
 		// No further left than the window's edge.
 		point( 'pointermove', -270, 160 );
-		expect( container.style.transform ).toBe( 'translate(-70px,40px)' );
+		expect( container.style.transform ).toBe( 'translate(-70px, 40px)' );
 
 		point( 'pointerup' );
 		point( 'pointermove', 500, 500 );
-		expect( container.style.transform ).toBe( 'translate(-70px,40px)' );
+		expect( container.style.transform ).toBe( 'translate(-70px, 40px)' );
 
 		// A minimized Help Center is docked, and its header is a button.
 		receive( { type: 'state', shown: true, minimized: true, unreadCount: 0 } );

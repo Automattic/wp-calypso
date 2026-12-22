@@ -1,5 +1,4 @@
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import DocumentHead from 'calypso/components/data/document-head';
@@ -8,14 +7,6 @@ import LayoutLoader from 'calypso/layout/loader';
 import { getCurrentLayoutFocus } from 'calypso/state/ui/layout-focus/selectors';
 
 class Layout extends Component {
-	static propTypes = {
-		primary: PropTypes.element,
-		secondary: PropTypes.element,
-		focus: PropTypes.object,
-		// connected props
-		currentLayoutFocus: PropTypes.string,
-	};
-
 	render() {
 		const sectionClass = clsx( 'layout', `focus-${ this.props.currentLayoutFocus }`, {
 			[ 'is-group-' + this.props.sectionGroup ]: this.props.sectionGroup,

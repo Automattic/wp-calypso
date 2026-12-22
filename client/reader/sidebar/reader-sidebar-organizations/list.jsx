@@ -1,6 +1,5 @@
 import page from '@automattic/calypso-router';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import ExpandableSidebarMenu from 'calypso/layout/sidebar/expandable';
@@ -30,21 +29,6 @@ function identifierForOrganizationId( organizationId ) {
 }
 
 export class ReaderSidebarOrganizationsList extends Component {
-	static propTypes = {
-		path: PropTypes.string.isRequired,
-		organization: PropTypes.object,
-		sites: PropTypes.array,
-		teams: PropTypes.array,
-		feedsInfo: PropTypes.shape( {
-			unseenCount: PropTypes.number,
-			feedIds: PropTypes.array,
-			feedUrls: PropTypes.array,
-		} ),
-		showUnseenCounts: PropTypes.bool,
-		sortOrder: PropTypes.oneOf( [ 'recent', 'alphabetical' ] ),
-		onSortChange: PropTypes.func,
-	};
-
 	toggleMenu = () => {
 		this.props.toggleReaderSidebarOrganization( { organizationId: this.props.organization.id } );
 	};

@@ -24,7 +24,8 @@
 	"bugs": "https://github.com/Automattic/wp-calypso/issues",
 	"files": [
 		"src",
-		"svg-sprite"
+		"svg-sprite",
+		"!**/*.tsbuildinfo"
 	],
 	"scripts": {
 		"build": "svgstore -o svg-sprite/material-icons.svg -p 'icon-' src/**/*.svg"

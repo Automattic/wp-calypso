@@ -12,10 +12,12 @@ import ConfirmModal from '../../../../components/confirm-modal';
 
 export default function EdgeRulesTroubleshooting( {
 	siteId,
-	hasRules,
+	canSuspend,
+	canRestore,
 }: {
 	siteId: number;
-	hasRules: boolean;
+	canSuspend: boolean;
+	canRestore: boolean;
 } ) {
 	const [ confirming, setConfirming ] = useState< 'suspend' | 'restore' | null >( null );
 
@@ -62,7 +64,7 @@ export default function EdgeRulesTroubleshooting( {
 							<Button
 								variant="secondary"
 								size="compact"
-								disabled={ ! hasRules || isBusy }
+								disabled={ ! canSuspend || isBusy }
 								accessibleWhenDisabled
 								onClick={ () => setConfirming( 'suspend' ) }
 							>
@@ -71,7 +73,7 @@ export default function EdgeRulesTroubleshooting( {
 							<Button
 								variant="secondary"
 								size="compact"
-								disabled={ ! hasRules || isBusy }
+								disabled={ ! canRestore || isBusy }
 								accessibleWhenDisabled
 								onClick={ () => setConfirming( 'restore' ) }
 							>

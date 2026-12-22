@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { CHAT_INPUT_SELECTOR } from '../constants';
 import { markActionOrigin, takeActionOrigin } from '../utils/action-origin';
 import { startNewUserRequest } from '../utils/canvas-binding';
 import { consumeNextMessageExternalContextEntries } from '../utils/external-context';
@@ -70,9 +71,7 @@ export function useChatComposer( {
 
 		setInputValue( value );
 
-		const textarea = document.querySelector< HTMLTextAreaElement >(
-			'.agenttic [data-slot="chat-input"] [data-slot="textarea"]'
-		);
+		const textarea = document.querySelector< HTMLTextAreaElement >( CHAT_INPUT_SELECTOR );
 		if ( textarea ) {
 			textarea.focus();
 			textarea.setSelectionRange( value.length, value.length );

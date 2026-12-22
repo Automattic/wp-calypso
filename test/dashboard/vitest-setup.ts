@@ -24,19 +24,6 @@ if ( isJsdom ) {
 	// jsdom's DOMException comes from another realm, so `instanceof Error` is false under Vitest.
 	Object.setPrototypeOf( globalThis.DOMException.prototype, Error.prototype );
 
-	// jsdom has no `PointerEvent`, which Base UI constructs when a checkbox is clicked.
-	if ( typeof window.PointerEvent === 'undefined' ) {
-		testGlobals.PointerEvent = class PointerEvent extends window.MouseEvent {
-			pointerId: number;
-			pointerType: string;
-			constructor( type: string, init: PointerEventInit = {} ) {
-				super( type, init );
-				this.pointerId = init.pointerId ?? 0;
-				this.pointerType = init.pointerType ?? '';
-			}
-		};
-	}
-
 	// ExPlat waits up to 5 seconds for the cookie that Tracks sets before it requests an experiment.
 	// Without it, only a slow test makes that request.
 	document.cookie = 'tk_ai=test-anonymous-id';

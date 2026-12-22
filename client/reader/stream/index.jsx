@@ -4,7 +4,6 @@ import { isDefaultLocale } from '@automattic/i18n-utils';
 import { times } from '@automattic/js-utils';
 import clsx from 'clsx';
 import { localize, useTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { createRef, Component, Fragment } from 'react';
 import * as React from 'react';
 import { connect, useDispatch } from 'react-redux';
@@ -124,42 +123,6 @@ const useStreamErrorReporting = ( error, streamKey ) => {
 };
 
 class ReaderStream extends Component {
-	static propTypes = {
-		className: PropTypes.string,
-		emptyContent: PropTypes.func,
-		followSource: PropTypes.string,
-		forcePlaceholders: PropTypes.bool,
-		intro: PropTypes.func,
-		isDiscoverStream: PropTypes.bool,
-		isMain: PropTypes.bool,
-		onUpdatesShown: PropTypes.func,
-		recsStreamKey: PropTypes.string,
-		restoreScroll: PropTypes.bool,
-		hideDefaultEmptyContentIfMissing: PropTypes.bool,
-		showFollowButton: PropTypes.bool,
-		// A caller-rendered block inserted once into the list, after `inStreamBlockPosition` posts (default 0).
-		inStreamBlock: PropTypes.node,
-		inStreamBlockPosition: PropTypes.number,
-		showFollowInHeader: PropTypes.bool,
-		sidebarTabTitle: PropTypes.string,
-		streamHeader: PropTypes.func,
-		streamSidebar: PropTypes.func,
-		suppressSiteNameLink: PropTypes.bool,
-		trackScrollPage: PropTypes.func.isRequired,
-		translate: PropTypes.func,
-		useCompactCards: PropTypes.bool,
-		fixedHeaderHeight: PropTypes.number,
-		isLoggedIn: PropTypes.bool,
-		wideLayout: PropTypes.bool,
-		showBylineSecondarySiteLink: PropTypes.bool,
-		followsCount: PropTypes.number,
-		refetch: PropTypes.func,
-		fetchNextPage: PropTypes.func,
-		pendingCount: PropTypes.number,
-		consumePending: PropTypes.func,
-		isRefetching: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		className: '',
 		forcePlaceholders: false,

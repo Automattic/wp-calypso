@@ -2,7 +2,6 @@ import { FormLabel } from '@automattic/components';
 import clsx from 'clsx';
 import debugFactory from 'debug';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { QRCodeSVG } from 'qrcode.react';
 import { Component } from 'react';
 import FormButton from 'calypso/components/forms/form-button';
@@ -23,12 +22,6 @@ class Security2faEnable extends Component {
 
 	static defaultProps = {
 		isSmsFlow: false,
-	};
-
-	static propTypes = {
-		isSmsFlow: PropTypes.bool,
-		onCancel: PropTypes.func.isRequired,
-		onSuccess: PropTypes.func.isRequired,
 	};
 
 	state = {

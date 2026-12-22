@@ -38,6 +38,9 @@ import type { SiteStarter, SiteStarterTheme } from '@automattic/api-core';
 
 import './style.scss';
 
+// Starters here are WooCommerce stores, whose carts only work outside the preview frame.
+const STORE_CATEGORY = 'store';
+
 const loadPreview = () =>
 	import(
 		/* webpackChunkName: "async-load-calypso-site-starters-components-starter-preview-modal" */
@@ -411,6 +414,11 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 					onDeviceChange={ setSelectedDevice }
 					onClose={ closeFullPreview }
 					onCustomize={ customization.formId ? openCustomization : undefined }
+					storeUrl={
+						categories.some( ( category ) => category.slug === STORE_CATEGORY )
+							? preview_url
+							: undefined
+					}
 				/>
 			) }
 		</div>

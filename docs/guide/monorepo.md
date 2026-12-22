@@ -111,7 +111,7 @@ failing to do so, will make your package work correctly in the dev build but tre
 	"bugs": {
 		"url": "https://github.com/Automattic/wp-calypso/issues"
 	},
-	"files": [ "dist", "src" ],
+	"files": [ "dist", "src", "!**/*.tsbuildinfo" ],
 	"scripts": {
 		"clean": "npx rimraf dist",
 		"prepublish": "yarn run clean",

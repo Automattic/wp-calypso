@@ -1,5 +1,4 @@
 import { localize, fixMe } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 import { connect } from 'react-redux';
 import EmptyContent from 'calypso/components/empty-content';
@@ -9,11 +8,6 @@ import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import HelpButton from './help-button';
 
 class NoDirectAccessError extends PureComponent {
-	static propTypes = {
-		recordTracksEvent: PropTypes.func.isRequired,
-		translate: PropTypes.func.isRequired,
-	};
-
 	render() {
 		const { translate } = this.props;
 

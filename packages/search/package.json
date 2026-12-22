@@ -31,7 +31,8 @@
 	"bugs": "https://github.com/Automattic/wp-calypso/issues",
 	"files": [
 		"dist",
-		"src"
+		"src",
+		"!**/*.tsbuildinfo"
 	],
 	"types": "dist/types",
 	"dependencies": {
@@ -63,7 +64,7 @@
 		"@typescript/native": "npm:typescript@^7.1.2",
 		"@wordpress/data": "catalog:",
 		"@wordpress/is-shallow-equal": "catalog:",
-		"jsdom": "^26.1.0",
+		"jsdom": "^31.3.0",
 		"postcss": "^8.5.35",
 		"react": "^18.3.1",
 		"react-dom": "^18.3.1",

@@ -26,7 +26,6 @@ import {
 	page as pageIcon,
 	verse,
 } from '@wordpress/icons';
-import PropTypes from 'prop-types';
 import React, { Fragment, useEffect, useMemo } from 'react';
 import { preventWidows } from 'calypso/lib/formatting';
 import { useHelpCenterContext } from '../contexts/HelpCenterContext';
@@ -417,10 +416,5 @@ function HelpSearchResults( {
 		</div>
 	);
 }
-
-HelpSearchResults.propTypes = {
-	searchQuery: PropTypes.string,
-	onSelect: PropTypes.func.isRequired,
-};
 
 export default HelpSearchResults;

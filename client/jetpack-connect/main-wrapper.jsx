@@ -3,7 +3,6 @@ import { Button } from '@wordpress/components';
 import { chevronLeftSmall } from '@wordpress/icons';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 import { connect } from 'react-redux';
 import WooIconSmall from 'calypso/assets/images/woocommerce/woo_icon_small.svg';
@@ -14,19 +13,6 @@ import getPartnerSlugFromQuery from 'calypso/state/selectors/get-partner-slug-fr
 import { retrieveMobileRedirect } from './persistence-utils';
 
 export class JetpackConnectMainWrapper extends PureComponent {
-	static propTypes = {
-		isWide: PropTypes.bool,
-		isWooJPC: PropTypes.bool,
-		isJetpackConnector: PropTypes.bool,
-		wooDnaConfig: PropTypes.object,
-		partnerSlug: PropTypes.string,
-		translate: PropTypes.func.isRequired,
-		pageTitle: PropTypes.string,
-		// Whether to use a compact logo in the left corner or the main center logo
-		useCompactLogo: PropTypes.bool,
-		compactBackButton: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		isWide: false,
 		isWooJPC: false,

@@ -18,7 +18,8 @@
 	"author": "Automattic Inc.",
 	"main": "lib/index.js",
 	"files": [
-		"lib/"
+		"lib/",
+		"!**/*.tsbuildinfo"
 	],
 	"engines": {
 		"node": "^22.22.2 || >=24.15.0"
