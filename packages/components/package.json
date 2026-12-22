@@ -84,7 +84,6 @@
 		"fast-deep-equal": "^3.1.3",
 		"gridicons": "^3.4.3",
 		"i18n-calypso": "workspace:^",
-		"prop-types": "^15.8.1",
 		"react-modal": "^3.16.3",
 		"tslib": "^2.9.1",
 		"utility-types": "^3.11.0"
