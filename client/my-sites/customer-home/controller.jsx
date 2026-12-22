@@ -8,7 +8,7 @@ import { prefetchHomeLayout } from 'calypso/data/home/use-home-layout-query';
 import { getHomeLayoutQueryParams } from 'calypso/data/home/use-home-layout-query-params';
 import { areLaunchpadTasksCompleted } from 'calypso/landing/stepper/declarative-flow/internals/steps-repository/launchpad/task-helper';
 import { isRemovedFlow } from 'calypso/landing/stepper/utils/flow-redirect-handler';
-import { getLoggedInLandingPage } from 'calypso/lib/landing-page';
+import { getLoggedInLandingPage, getUnreachableSiteDashboardLink } from 'calypso/lib/landing-page';
 import { getQueryArgs } from 'calypso/lib/query-args';
 import { getSiteFragment } from 'calypso/lib/route';
 import { addQueryArgs } from 'calypso/lib/url';
@@ -78,8 +78,9 @@ function getAdminDashboardUrl( state, siteId, celebrateLaunch ) {
 
 export async function maybeRedirect( context, next ) {
 	const siteFragment = context.params.site || getSiteFragment( context.path );
+	let fetchedSite;
 	try {
-		await context.store.dispatch( requestSite( siteFragment ) );
+		fetchedSite = await context.store.dispatch( requestSite( siteFragment ) );
 	} catch ( e ) {
 		// If the network returns an error we don't want the page to fail to load
 		captureException( e );
@@ -90,6 +91,12 @@ export async function maybeRedirect( context, next ) {
 
 	if ( ! canCurrentUserUseCustomerHome( state ) ) {
 		page.redirect( `/stats/day/${ slug }` );
+		return;
+	}
+
+	const unreachableSiteLink = getUnreachableSiteDashboardLink( fetchedSite );
+	if ( unreachableSiteLink ) {
+		browserLocation.replace( unreachableSiteLink );
 		return;
 	}
 
