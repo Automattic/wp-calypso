@@ -1,5 +1,6 @@
 import { DotcomPlans, getPlanNames, HostingFeatures } from '@automattic/api-core';
 import { Step } from '@automattic/onboarding';
+import { __experimentalHStack as HStack } from '@wordpress/components';
 import { sprintf } from '@wordpress/i18n';
 import { useI18n } from '@wordpress/react-i18n';
 import { addQueryArgs } from '@wordpress/url';
@@ -45,7 +46,9 @@ export default function PlanNotEligible() {
 					/>
 				}
 			>
-				<Step.PrimaryButton href={ upgradeUrl }>{ __( 'Upgrade plan' ) }</Step.PrimaryButton>
+				<HStack justify="center">
+					<Step.PrimaryButton href={ upgradeUrl }>{ __( 'Upgrade plan' ) }</Step.PrimaryButton>
+				</HStack>
 			</Step.CenteredColumnLayout>
 		</>
 	);
