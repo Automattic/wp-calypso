@@ -5,9 +5,24 @@ import {
 	PlansPage,
 	RestAPIClient,
 	SecretsManager,
+	TestAccount,
 } from '@automattic/calypso-e2e';
 import { expect, tags, test } from '../../lib/pw-base';
 import type { Page } from 'playwright';
+
+/**
+ * Authenticates, then switches the browser to the sandboxed store.
+ *
+ * In that order: authenticating clears the browser's cookies, and a login saves them all for
+ * every spec that uses the account, which would put those specs on the sandboxed store too.
+ *
+ * @param {TestAccount} account The account to authenticate as.
+ * @param {Page} page The page to authenticate on.
+ */
+async function authenticateOnSandboxedStore( account: TestAccount, page: Page ): Promise< void > {
+	await account.authenticate( page );
+	await BrowserManager.setStoreCookie( page );
+}
 
 /**
  * Waits for where an upgrade prompt on Add Plugins leads, and picks the Personal plan if it
@@ -41,9 +56,8 @@ test.describe(
 		// Every test fills the same account's cart.
 		test.describe.configure( { mode: 'serial' } );
 
-		test.beforeEach( async ( { page } ) => {
+		test.beforeEach( async () => {
 			await clearCart();
-			await BrowserManager.setStoreCookie( page );
 		} );
 
 		test.afterAll( async () => {
@@ -58,7 +72,7 @@ test.describe(
 			const cartCheckoutPage = new CartCheckoutPage( page );
 
 			await test.step( 'Given I am authenticated', async () => {
-				await accountSimpleSiteFreePlan.authenticate( page );
+				await authenticateOnSandboxedStore( accountSimpleSiteFreePlan, page );
 			} );
 
 			await test.step( 'And I am on the Premium tab of Add Plugins', async () => {
@@ -110,7 +124,7 @@ test.describe(
 			pageAddPlugins,
 		} ) => {
 			await test.step( 'Given I am authenticated', async () => {
-				await accountSimpleSiteFreePlan.authenticate( page );
+				await authenticateOnSandboxedStore( accountSimpleSiteFreePlan, page );
 			} );
 
 			await test.step( 'And I am on Add Plugins', async () => {
@@ -139,7 +153,7 @@ test.describe(
 			pageAddPlugins,
 		} ) => {
 			await test.step( 'Given I am authenticated', async () => {
-				await accountSimpleSiteFreePlan.authenticate( page );
+				await authenticateOnSandboxedStore( accountSimpleSiteFreePlan, page );
 			} );
 
 			await test.step( 'And I am on Add Plugins', async () => {
