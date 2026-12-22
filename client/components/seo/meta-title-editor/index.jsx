@@ -1,5 +1,4 @@
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import TitleFormatEditor from 'calypso/components/title-format-editor';
 
@@ -44,12 +43,6 @@ const getTokensForType = ( type, translate ) => {
 };
 
 export class MetaTitleEditor extends Component {
-	static propTypes = {
-		disabled: PropTypes.bool,
-		onChange: PropTypes.func,
-		titleFormats: PropTypes.object.isRequired,
-	};
-
 	static defaultProps = {
 		disabled: false,
 		onChange: noop,

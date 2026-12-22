@@ -24,6 +24,7 @@ function renderOverview(
 	const domain = {
 		domain: 'example.com',
 		blog_id: 123,
+		primary_domain: true,
 		registration_date: '2020-01-15T12:00:00+00:00',
 		auto_renewing: true,
 		auto_renewal_date: '2030-07-15T12:00:00+00:00',
@@ -95,5 +96,19 @@ describe( '<DomainOverviewScreen>', () => {
 		renderOverview( { ssl_status: 'inactive', points_to_wpcom: true } );
 
 		expect( await screen.findByText( 'SSL disabled' ) ).toBeVisible();
+	} );
+
+	test( 'shows the domain suspension notice above the payment method notice', async () => {
+		renderOverview(
+			{ is_pending_icann_verification: true, is_icann_verification_suspended: true },
+			{ is_auto_renew_enabled: true, expiry_status: 'expiring' }
+		);
+
+		const suspended = await screen.findByText( 'Domain name suspended' );
+		const paymentMethod = await screen.findByText( 'Add a payment method' );
+
+		expect(
+			suspended.compareDocumentPosition( paymentMethod ) & Node.DOCUMENT_POSITION_FOLLOWING
+		).toBeTruthy();
 	} );
 } );

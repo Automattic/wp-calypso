@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { useEffect } from 'react';
 import { useDispatch } from 'react-redux';
 import { requestJetpackSettings } from 'calypso/state/jetpack/settings/actions';
@@ -19,9 +18,5 @@ function QueryJetpackSettings( { siteId } ) {
 
 	return null;
 }
-
-QueryJetpackSettings.propTypes = {
-	siteId: PropTypes.number.isRequired,
-};
 
 export default QueryJetpackSettings;

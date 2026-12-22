@@ -3,7 +3,6 @@ const config = storybookDefaultConfig();
 
 export default {
 	...config,
-	staticDirs: [ ...( config.staticDirs ?? [] ), '../static' ],
 	core: {
 		...config.core,
 		disableTelemetry: true,

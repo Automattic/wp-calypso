@@ -8,7 +8,6 @@ import { Icon, chevronDown, chevronUp, external } from '@wordpress/icons';
 import { isURL, getAuthority, getProtocol } from '@wordpress/url';
 import clsx from 'clsx';
 import { translate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 import { connect } from 'react-redux';
 import UserAvatar from 'calypso/blocks/user-avatar';
@@ -35,29 +34,6 @@ const noop = () => {};
 
 class PostComment extends PureComponent {
 	static contextType = CommentLabelsContext;
-
-	static propTypes = {
-		commentsTree: PropTypes.object.isRequired,
-		commentId: PropTypes.oneOfType( [
-			PropTypes.string, // can be 'placeholder-123'
-			PropTypes.number,
-		] ).isRequired,
-		onReplyClick: PropTypes.func,
-		onPreviewClick: PropTypes.func,
-		depth: PropTypes.number,
-		post: PropTypes.object,
-		maxChildrenToShow: PropTypes.number,
-		onCommentSubmit: PropTypes.func,
-		maxDepth: PropTypes.number,
-		showNestingReplyArrow: PropTypes.bool,
-		hidePingbacksAndTrackbacks: PropTypes.bool,
-		isInlineComment: PropTypes.bool,
-		// connect()ed props:
-		currentUser: PropTypes.object,
-		shouldHighlightNew: PropTypes.bool,
-		highlightedCommentIds: PropTypes.arrayOf( PropTypes.number ),
-		collapsibleThreads: PropTypes.bool,
-	};
 
 	static defaultProps = {
 		onReplyClick: noop,
@@ -216,6 +192,7 @@ class PostComment extends PureComponent {
 								showNestingReplyArrow={ this.props.showNestingReplyArrow }
 								depth={ depth + 1 }
 								maxDepth={ maxDepth }
+								disableRepliesAtMaxDepth={ this.props.disableRepliesAtMaxDepth }
 								key={ childId }
 								commentId={ childId }
 								commentsTree={ commentsTree }
@@ -495,6 +472,7 @@ class PostComment extends PureComponent {
 					comment={ comment }
 					activeReplyCommentId={ this.props.activeReplyCommentId }
 					handleReply={ this.handleReply }
+					hideReply={ this.props.disableRepliesAtMaxDepth && depth >= maxDepth }
 					onLikeToggle={ this.onLikeToggle }
 					onReplyCancel={ this.props.onReplyCancel }
 				/>

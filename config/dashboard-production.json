@@ -68,6 +68,7 @@
 		"purchases/site-transfer": true,
 		"resurrected-users/90-day-eligibility": true,
 		"rum-tracking/logstash": true,
+		"sign-in-with-chatgpt": true,
 		"sign-in-with-claude": true,
 		"site-spec": true,
 		"two-factor/enhanced-security": true,
@@ -75,6 +76,7 @@
 		"wordpress-agent-slack": true,
 		"wordpress-ai-tools": true,
 		"wordpress-labs": false,
+		"wpcom-gift/dashboard-promo": false,
 		"wpcom-user-bootstrap": true
 	},
 	"enable_all_sections": false,

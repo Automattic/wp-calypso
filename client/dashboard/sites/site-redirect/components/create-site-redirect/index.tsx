@@ -40,7 +40,7 @@ export default function CreateSiteRedirect( {
 	const handleSubmit = async ( formData: SiteRedirectFormData ) => {
 		setIsSubmitting( true );
 
-		const backUrl = redirectToDashboardLink( { supportBackport: true } );
+		const backUrl = redirectToDashboardLink();
 		const { shoppingCartManagerClient } = await import(
 			/* webpackChunkName: "async-load-shopping-cart" */ '../../../../app/shopping-cart'
 		);

@@ -2,7 +2,6 @@ import config from '@automattic/calypso-config';
 import { Card } from '@automattic/components';
 import { formatNumber } from '@automattic/number-formatters';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import QuerySiteStats from 'calypso/components/data/query-site-stats';
@@ -17,16 +16,6 @@ import { getSelectedSiteId } from 'calypso/state/ui/selectors';
 import './style.scss';
 
 class AnnualSiteStats extends Component {
-	static propTypes = {
-		requesting: PropTypes.bool,
-		years: PropTypes.array,
-		translate: PropTypes.func,
-		moment: PropTypes.func,
-		isWidget: PropTypes.bool,
-		siteId: PropTypes.number,
-		siteSlug: PropTypes.string,
-	};
-
 	static defaultProps = {
 		isWidget: false,
 	};

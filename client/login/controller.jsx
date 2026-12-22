@@ -220,7 +220,9 @@ export function magicLoginUse( context, next ) {
 
 	const previousQuery = context.state || {};
 
-	const { client_id, email, redirect_to, path, token, transition: isTransition } = previousQuery;
+	const { client_id, redirect_to, path, token, transition: isTransition } = previousQuery;
+	// A whitespace-only address would pass the forms' missing-email check and be sent to the server.
+	const email = typeof previousQuery.email === 'string' ? previousQuery.email.trim() : undefined;
 
 	let activate = '';
 	try {

@@ -1,20 +1,12 @@
 import { FormInputValidation, FormLabel } from '@automattic/components';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import FormFieldset from 'calypso/components/forms/form-fieldset';
 import FormTextInput from 'calypso/components/forms/form-text-input';
 import FormTextInputWithAffixes from 'calypso/components/forms/form-text-input-with-affixes';
 
 class CnameRecord extends Component {
-	static propTypes = {
-		fieldValues: PropTypes.object.isRequired,
-		onChange: PropTypes.func.isRequired,
-		selectedDomainName: PropTypes.string.isRequired,
-		show: PropTypes.bool.isRequired,
-	};
-
 	render() {
 		const { fieldValues, isValid, onChange, selectedDomainName, show, translate } = this.props;
 		const classes = clsx( { 'is-hidden': ! show } );

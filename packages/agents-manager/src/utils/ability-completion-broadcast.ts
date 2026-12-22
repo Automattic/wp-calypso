@@ -12,6 +12,7 @@
  * every provider's abilities, and a missed entry would fail silently.
  */
 import { broadcastAbilityCompleted } from './agent-activity-events';
+import { isChatToolCall } from './canvas-guard';
 import { recordAgentsManagerTracksEvent } from './tracks';
 import type { ToolProvider } from '../types';
 import type { Ability } from '@wordpress/abilities';
@@ -31,15 +32,20 @@ export function reportsFailure( result: unknown ): boolean {
 }
 
 /**
- * Announce a finished ability to listeners on the page and to Tracks. Until this,
- * which abilities ran, and whether they worked, was only visible in Langfuse.
- * Prop names follow the AI Tracks standard (`ability_name`, `outcome`), as
- * `wpcom_mcp_tool_called` does.
- * @param name The ability name, in either form.
- * @param ok   Whether it did what it was asked.
+ * Announce a finished ability to listeners on the page and, for a chat call, to Tracks. Prop
+ * names follow the AI Tracks standard (`ability_name`, `outcome`), as `wpcom_mcp_tool_called` does.
+ * @param name       The ability name, in either form.
+ * @param ok         Whether it did what it was asked.
+ * @param isChatCall Whether the chat made the call.
  */
-function announce( name: string, ok: boolean ): void {
+function announce( name: string, ok: boolean, isChatCall: boolean ): void {
 	broadcastAbilityCompleted( { name, ok } );
+
+	// WebMCP calls have their own event, `calypso_agents_manager_webmcp_tool_called`.
+	if ( ! isChatCall ) {
+		return;
+	}
+
 	recordAgentsManagerTracksEvent( 'calypso_agents_manager_ability_completed', {
 		ability_name: name,
 		outcome: ok ? 'success' : 'error',
@@ -84,14 +90,18 @@ export async function runAndReportOutcome(
 /**
  * Run one ability and announce its completion, however it ends.
  * @param name     The ability name, in either form.
+ * @param args     What the ability is called with.
  * @param dispatch Runs the ability itself.
  * @returns Whatever the ability answered.
  */
 function dispatchAndBroadcast(
 	name: string,
+	args: unknown,
 	dispatch: () => Promise< unknown >
 ): Promise< unknown > {
-	return runAndReportOutcome( dispatch, ( succeeded ) => announce( name, succeeded ) );
+	const isChatCall = isChatToolCall( args );
+
+	return runAndReportOutcome( dispatch, ( succeeded ) => announce( name, succeeded, isChatCall ) );
 }
 
 /**
@@ -108,7 +118,8 @@ function announceAbilityCallback( ability: Ability ): Ability {
 
 	return {
 		...ability,
-		callback: ( input ) => dispatchAndBroadcast( ability.name, async () => callback( input ) ),
+		callback: ( input ) =>
+			dispatchAndBroadcast( ability.name, input, async () => callback( input ) ),
 	};
 }
 
@@ -127,6 +138,6 @@ export function withAbilityCompletionBroadcast(
 	return {
 		getAbilities: async () => ( await toolProvider.getAbilities() ).map( announceAbilityCallback ),
 		executeAbility: ( name: string, args: unknown ) =>
-			dispatchAndBroadcast( name, async () => toolProvider.executeAbility( name, args ) ),
+			dispatchAndBroadcast( name, args, async () => toolProvider.executeAbility( name, args ) ),
 	};
 }

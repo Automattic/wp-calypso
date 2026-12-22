@@ -2,7 +2,6 @@ import { Button, CompactCard } from '@automattic/components';
 import { TRADE_MARK_CLAIMS_MODAL_COPY } from '@automattic/domain-search';
 import { isEmpty } from '@automattic/js-utils';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component, Fragment } from 'react';
 import { connect } from 'react-redux';
 import HeaderCake from 'calypso/components/header-cake';
@@ -18,18 +17,6 @@ import TrademarkNotice from './trademark-notice';
 import './style.scss';
 
 class TrademarkClaimsNotice extends Component {
-	static propTypes = {
-		domain: PropTypes.string,
-		isSignupStep: PropTypes.bool,
-		onAccept: PropTypes.func,
-		onGoBack: PropTypes.func,
-		onReject: PropTypes.func,
-		recordAcknowledgeTrademarkButtonClickInTrademarkNotice: PropTypes.func,
-		recordChooseAnotherDomainButtonClickInTrademarkNotice: PropTypes.func,
-		recordShowTrademarkNoticeButtonClickInTrademarkNotice: PropTypes.func,
-		trademarkClaimsNoticeInfo: PropTypes.object,
-	};
-
 	static defaultProps = {
 		analyticsSection: 'domains',
 		trademarkClaimsNoticeInfo: null,

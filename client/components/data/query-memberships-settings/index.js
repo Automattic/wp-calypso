@@ -1,15 +1,8 @@
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { requestSettings } from 'calypso/state/memberships/settings/actions';
 
 class QueryMembershipsSettings extends Component {
-	static propTypes = {
-		siteId: PropTypes.number.isRequired,
-		requestEarnings: PropTypes.func,
-		source: PropTypes.string,
-	};
-
 	static defaultProps = {
 		source: 'calypso',
 	};

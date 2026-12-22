@@ -1,12 +1,13 @@
 import config from '@automattic/calypso-config';
 import { getUrlParts, isAllowedRedirectUrl, isSameOrigin } from '@automattic/calypso-url';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import Notice from 'calypso/components/notice';
 import NoticeAction from 'calypso/components/notice/notice-action';
 import { getSignupUrl } from 'calypso/lib/login';
+import { cancelChatGPTConnector } from 'calypso/login/chatgpt-connector/redirect';
+import { getChatGPTConnectorRedirect } from 'calypso/login/chatgpt-connector/storage';
 import { recordTracksEventWithClientId as recordTracksEvent } from 'calypso/state/analytics/actions';
 import {
 	getRequestError,
@@ -15,11 +16,13 @@ import {
 	getRequestSocialAccountError,
 	getRedirectToOriginal,
 	getSocialAccountIsLinking,
+	getSocialAccountLinkService,
 } from 'calypso/state/login/selectors';
 import { getCurrentOAuth2Client } from 'calypso/state/oauth2-clients/ui/selectors';
 import getCurrentQueryArguments from 'calypso/state/selectors/get-current-query-arguments';
 import getCurrentRoute from 'calypso/state/selectors/get-current-route';
-import { getClaudeConnectorFallbackRedirect } from './utils/claude-connector';
+import { isSocialGrantInvalidError } from './utils/focused-social-linking';
+import { getSocialLinkFallbackRedirect } from './utils/social-link-redirect';
 
 const CONTINUE_HOSTS = [ 'wordpress.com', 'public-api.wordpress.com' ];
 
@@ -36,14 +39,30 @@ const isSafeContinueUrl = ( url ) => {
 	return getUrlParts( url ).protocol === 'https:' && isAllowedRedirectUrl( url, CONTINUE_HOSTS );
 };
 
+function ConnectorFailure( { destination, translate } ) {
+	return (
+		<Notice
+			status="is-error"
+			showDismiss={ false }
+			text={ translate( 'We couldn’t complete sign-in. Please try again from ChatGPT.' ) }
+		>
+			<NoticeAction
+				href={ destination + '&decline=1' }
+				onClick={ ( event ) => {
+					event.preventDefault();
+					cancelChatGPTConnector( destination );
+				} }
+			>
+				{ translate( 'Return to ChatGPT' ) }
+			</NoticeAction>
+		</Notice>
+	);
+}
+const GRANT_INVALID_SERVICES = { claude_grant_invalid: 'claude', grant_invalid: 'chatgpt' };
+
 class ErrorNotice extends Component {
-	static propTypes = {
-		createAccountError: PropTypes.object,
-		requestAccountError: PropTypes.object,
-		requestError: PropTypes.object,
-		twoFactorAuthRequestError: PropTypes.object,
-		locale: PropTypes.string,
-	};
+	// Terminal login failures clear storage before the notice renders. Retain only the decline action.
+	connectorDestination = getChatGPTConnectorRedirect();
 
 	componentDidUpdate( prevProps ) {
 		const receiveNewError = ( key ) => this.props[ key ] !== prevProps[ key ];
@@ -112,6 +131,15 @@ class ErrorNotice extends Component {
 			return null;
 		}
 
+		// LoginForm asks to create an account with Continue instead.
+		if (
+			error.code === 'unknown_user' &&
+			error.service === 'chatgpt' &&
+			config.isEnabled( 'sign-in-with-chatgpt' )
+		) {
+			return null;
+		}
+
 		let message = error.message;
 
 		const signupUrl = this.getSignupUrl();
@@ -158,14 +186,18 @@ class ErrorNotice extends Component {
 		}
 
 		const { isLinking, redirectTo, translate } = this.props;
-		const continueRedirectTo =
-			error.code === 'claude_grant_invalid'
-				? getClaudeConnectorFallbackRedirect( redirectTo, 'claude' )
-				: redirectTo;
+		const grantService = Object.prototype.hasOwnProperty.call( GRANT_INVALID_SERVICES, error.code )
+			? GRANT_INVALID_SERVICES[ error.code ]
+			: null;
+		const continueRedirectTo = grantService
+			? getSocialLinkFallbackRedirect( redirectTo, grantService )
+			: redirectTo;
 		const canContinue =
-			error.code === 'claude_grant_invalid' && isLinking && isSafeContinueUrl( continueRedirectTo );
+			isSocialGrantInvalidError( error.code ) &&
+			isLinking &&
+			isSafeContinueUrl( continueRedirectTo );
 
-		return (
+		const notice = (
 			<Notice status="is-error" showDismiss={ false } text={ message }>
 				{ canContinue && (
 					<NoticeAction
@@ -182,6 +214,19 @@ class ErrorNotice extends Component {
 				) }
 			</Notice>
 		);
+
+		if (
+			this.connectorDestination &&
+			config.isEnabled( 'sign-in-with-chatgpt' ) &&
+			( this.props.currentRoute?.startsWith( '/log-in/chatgpt/callback' ) ||
+				this.props.linkingService === 'chatgpt' ) &&
+			[ 'grant_invalid', 'email_unverified', 'sign_in_failed', 'link_conflict' ].includes(
+				error.code
+			)
+		) {
+			return <ConnectorFailure destination={ this.connectorDestination } translate={ translate } />;
+		}
+		return notice;
 	}
 }
 
@@ -195,6 +240,7 @@ export default connect(
 		currentRoute: getCurrentRoute( state ),
 		oauth2Client: getCurrentOAuth2Client( state ),
 		isLinking: getSocialAccountIsLinking( state ),
+		linkingService: getSocialAccountLinkService( state ),
 		redirectTo: getRedirectToOriginal( state ),
 	} ),
 	{

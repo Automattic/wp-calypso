@@ -4,7 +4,6 @@ import { Button, FormInputValidation } from '@automattic/components';
 import { useQuery } from '@tanstack/react-query';
 import clsx from 'clsx';
 import { localize, useTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component, createRef, useContext, useEffect, useState } from 'react';
 import { connect } from 'react-redux';
 import { compose } from 'redux';
@@ -407,29 +406,6 @@ class PostCommentForm extends Component {
 		);
 	}
 }
-
-PostCommentForm.propTypes = {
-	post: PropTypes.object.isRequired,
-	parentCommentId: PropTypes.number,
-	placeholderId: PropTypes.string, // can only be 'placeholder-123'
-	commentText: PropTypes.string,
-	onUpdateCommentText: PropTypes.func.isRequired,
-	onCommentSubmit: PropTypes.func,
-	isInlineComment: PropTypes.bool,
-	isLogedIn: PropTypes.bool,
-
-	onReplyCancel: PropTypes.func,
-
-	// From withCommentsEditorSettings, inside the inbox only.
-	editorSettings: PropTypes.object,
-	onIntent: PropTypes.func,
-
-	// connect()ed props:
-	currentUser: PropTypes.object,
-	writeComment: PropTypes.func.isRequired,
-	deleteComment: PropTypes.func.isRequired,
-	replyComment: PropTypes.func.isRequired,
-};
 
 PostCommentForm.defaultProps = {
 	commentText: '',

@@ -53,7 +53,6 @@
 
 import clsx from 'clsx';
 import { translate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { useCallback, useId } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { setAdminSidebarGroupExpanded } from 'calypso/state/admin-sidebar/expand-state/actions';
@@ -255,24 +254,6 @@ export const MySitesSidebarUnifiedSidebarGroup = ( {
 			</ul>
 		</li>
 	);
-};
-
-MySitesSidebarUnifiedSidebarGroup.propTypes = {
-	group: PropTypes.shape( {
-		id: PropTypes.string.isRequired,
-		label: PropTypes.string.isRequired,
-		default_expanded: PropTypes.bool,
-		signal: PropTypes.shape( {
-			attention: PropTypes.bool,
-			count: PropTypes.number,
-		} ),
-	} ).isRequired,
-	children: PropTypes.node,
-	customizable: PropTypes.bool,
-	className: PropTypes.string,
-	siteId: PropTypes.oneOfType( [ PropTypes.string, PropTypes.number ] ),
-	expanded: PropTypes.bool,
-	onToggle: PropTypes.func,
 };
 
 export default MySitesSidebarUnifiedSidebarGroup;

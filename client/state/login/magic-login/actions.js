@@ -59,11 +59,12 @@ async function postMagicLoginRequest( url, bodyObj ) {
  * @param	{string}	redirectTo	Url to redirect the user to upon successful login
  * @param	{string | null}	flow	The client's login flow
  * @param	{boolean}	isMagicCode	Whether this is a magic code (true) or magic link (false)
- * @param	{string}	[blackboxSessionId]	Blackbox session from the code form, when collect succeeded
+ * @param	{string | null}	[blackboxSessionId]	Blackbox session from the code form, when collect succeeded
+ * @param	{string | null}	[email]	Email address the magic link was sent to, when known
  * @returns	{Function}	A thunk that can be dispatched
  */
 export const fetchMagicLoginAuthenticate =
-	( token, redirectTo, flow = null, isMagicCode = false, blackboxSessionId = null ) =>
+	( token, redirectTo, flow = null, isMagicCode = false, blackboxSessionId = null, email = null ) =>
 	( dispatch ) => {
 		dispatch( { type: MAGIC_LOGIN_REQUEST_AUTH_FETCH } );
 
@@ -82,6 +83,7 @@ export const fetchMagicLoginAuthenticate =
 			redirect_to: redirectTo,
 			flow,
 			...( blackboxSessionId ? { blackbox_session_id: blackboxSessionId } : {} ),
+			...( email ? { email } : {} ),
 		} )
 			.then( ( json ) => {
 				// Track successful authentication

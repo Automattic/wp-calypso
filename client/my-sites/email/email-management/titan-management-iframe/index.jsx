@@ -1,6 +1,5 @@
 import { isEnabled } from '@automattic/calypso-config';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import titleCase from 'to-title-case';
@@ -19,16 +18,6 @@ import { getDomainsBySiteId, hasLoadedSiteDomains } from 'calypso/state/sites/do
 import { getSelectedSiteId, getSelectedSiteSlug } from 'calypso/state/ui/selectors';
 
 class TitanManagementIframe extends Component {
-	static propTypes = {
-		canManageSite: PropTypes.bool.isRequired,
-		context: PropTypes.string,
-		currentRoute: PropTypes.string,
-		domainName: PropTypes.string.isRequired,
-		hasSiteDomainsLoaded: PropTypes.bool.isRequired,
-		selectedSiteId: PropTypes.number.isRequired,
-		selectedSiteSlug: PropTypes.string.isRequired,
-	};
-
 	renderManagementSection() {
 		const { context, domainName } = this.props;
 		const selectedDomain = this.props.domains

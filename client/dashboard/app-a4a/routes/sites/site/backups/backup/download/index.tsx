@@ -5,7 +5,7 @@ import { useCallback } from 'react';
 import { BackupDownloadPage } from '../../../../../../../sites/backups/components/backup-download-page';
 import { agencySiteBackupDownloadRoute } from './route';
 
-export default function AgencySiteBackupDownload() {
+export default function AgencySiteBackupDownloadScreen() {
 	const { siteSlug, rewindId } = agencySiteBackupDownloadRoute.useParams();
 	const { downloadId } = agencySiteBackupDownloadRoute.useSearch();
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );

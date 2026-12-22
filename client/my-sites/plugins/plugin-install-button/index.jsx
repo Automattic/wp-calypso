@@ -10,7 +10,6 @@ import { Button, Gridicon, ExternalLink } from '@automattic/components';
 import { localizeUrl } from '@automattic/i18n-utils';
 import clsx from 'clsx';
 import { localize, withRtl } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component, useRef } from 'react';
 import { connect } from 'react-redux';
 import InfoPopover from 'calypso/components/info-popover';
@@ -387,14 +386,6 @@ export class PluginInstallButton extends Component {
 		return <div>{ this.renderNoticeOrButton() }</div>;
 	}
 }
-
-PluginInstallButton.propTypes = {
-	selectedSite: PropTypes.object.isRequired,
-	plugin: PropTypes.object.isRequired,
-	isEmbed: PropTypes.bool,
-	isInstalling: PropTypes.bool,
-	disabled: PropTypes.bool,
-};
 
 export default connect(
 	( state, { selectedSite, plugin } ) => {

@@ -29,22 +29,22 @@
 		"@wordpress/i18n": "catalog:",
 		"asana-phrase": "^0.0.8",
 		"chalk": "^4.1.2",
-		"mailosaur": "^8.4.0",
+		"mailosaur": "^8.8.1",
 		"playwright": "1.66.0",
 		"totp-generator": "^0.0.14",
-		"tslib": "^2.8.1"
+		"tslib": "^2.9.1"
 	},
 	"devDependencies": {
 		"@automattic/calypso-eslint-config": "workspace:^",
 		"@automattic/calypso-typescript-config": "workspace:^",
 		"@automattic/languages": "workspace:^",
 		"@automattic/zendesk-client": "workspace:^",
-		"@types/node": "^24.19.4",
-		"@types/react": "^19.3.3",
-		"@typescript/native": "npm:typescript@^7.0.2",
+		"@types/node": "^24.19.5",
+		"@types/react": "^19.3.4",
+		"@typescript/native": "npm:typescript@^7.1.2",
 		"nock": "^15.0.7",
 		"typescript": "npm:@typescript/typescript6@^6.0.2",
-		"vite": "^8.3.8",
+		"vite": "^8.4.4",
 		"vitest": "^5.1.2"
 	},
 	"scripts": {

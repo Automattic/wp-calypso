@@ -1,29 +1,35 @@
 import { activeAgencyQuery, agencyProductsQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import {
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { __experimentalText as Text } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { DataViews, filterSortAndPaginate } from '@wordpress/dataviews';
 import { __, _n, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { isAgencyApproved } from '../../../agency/approval/utils';
+import { matchesCartEntry } from '../../../agency/pressable/utils/memory-addon';
 import {
 	isPressablePlanLicense,
 	pressableLicensesQuery,
-} from '../../../agency/marketplace/hosting/lib/pressable-products';
-import { isAgencyApproved } from '../../../agency/marketplace/is-agency-approved';
-import MarketplacePromos from '../../../agency/marketplace/marketplace-promos';
-import CartMenu from '../../../agency/marketplace/products/cart-menu';
+} from '../../../agency/pressable/utils/products';
+import CartMenu from '../../../agency/products/components/cart-menu';
 import CategoryTiles, {
 	CategoryMark,
 	isProductCategory,
 	isTileValue,
-} from '../../../agency/marketplace/products/category-tiles';
-import FeaturedShowcase from '../../../agency/marketplace/products/featured-showcase';
-import FeaturedShowcaseSkeleton from '../../../agency/marketplace/products/featured-showcase-skeleton';
-import { matchesCartEntry } from '../../../agency/marketplace/products/lib/pressable-memory-addon';
+} from '../../../agency/products/components/category-tiles';
+import FeaturedShowcase from '../../../agency/products/components/featured-showcase';
+import FeaturedShowcaseSkeleton from '../../../agency/products/components/featured-showcase/featured-showcase-skeleton';
+import MarketplacePromos from '../../../agency/products/components/marketplace-promos';
+import ProductCardSkeleton from '../../../agency/products/components/product-card-skeleton';
+import ProductDetailsModal from '../../../agency/products/components/product-details-modal';
+import ProductStoreCard from '../../../agency/products/components/product-store-card';
+import {
+	getProductCartRef,
+	parseCartEntries,
+	useCartOpen,
+	useShoppingCart,
+} from '../../../agency/products/hooks/use-shopping-cart';
 import {
 	getBrandLabels,
 	getCategoryShortLabels,
@@ -32,7 +38,7 @@ import {
 	getProductType,
 	getTypeLabels,
 	isPressableAddon,
-} from '../../../agency/marketplace/products/lib/product-categories';
+} from '../../../agency/products/utils/product-categories';
 import {
 	getFeaturedProducts,
 	getItemId,
@@ -40,43 +46,34 @@ import {
 	getProductId,
 	getProductListItems,
 	getProductSections,
-} from '../../../agency/marketplace/products/lib/product-groups';
-import { isFreeProduct } from '../../../agency/marketplace/products/lib/product-pricing';
-import { getProductSearchText } from '../../../agency/marketplace/products/lib/product-search';
-import ProductCardSkeleton from '../../../agency/marketplace/products/product-card-skeleton';
-import ProductDetailsModal from '../../../agency/marketplace/products/product-details-modal';
-import ProductStoreCard from '../../../agency/marketplace/products/product-store-card';
-import {
-	getProductCartRef,
-	parseCartEntries,
-	useCartOpen,
-	useShoppingCart,
-} from '../../../agency/marketplace/products/use-shopping-cart';
-import ReferralModeBand from '../../../agency/marketplace/referral-mode-band';
-import ReferralToggle from '../../../agency/marketplace/referral-toggle';
-import TermPricingToggle from '../../../agency/marketplace/term-pricing-toggle';
-import { useMarketplaceType } from '../../../agency/marketplace/use-marketplace-type';
-import { useTermPricing } from '../../../agency/marketplace/use-term-pricing';
+} from '../../../agency/products/utils/product-groups';
+import { isFreeProduct } from '../../../agency/products/utils/product-pricing';
+import { getProductSearchText } from '../../../agency/products/utils/product-search';
+import ReferralModeBand from '../../../agency/referral-mode/components/referral-mode-band';
+import ReferralToggle from '../../../agency/referral-mode/components/referral-toggle';
+import { useMarketplaceType } from '../../../agency/referral-mode/hooks/use-marketplace-type';
+import TermPricingToggle from '../../../agency/term-pricing/components/term-pricing-toggle';
+import { useTermPricing } from '../../../agency/term-pricing/hooks/use-term-pricing';
 import { useAnalytics } from '../../../app/analytics';
 import { useIntlLocale } from '../../../app/locale';
 import Grid from '../../../components/grid';
 import { PageHeader } from '../../../components/page-header';
 import PageLayout from '../../../components/page-layout';
 import { SectionHeader } from '../../../components/section-header';
-import { marketplaceProductsRoute } from './route';
-import type { TileValue } from '../../../agency/marketplace/products/category-tiles';
+import { productsRoute } from './route';
+import type { TileValue } from '../../../agency/products/components/category-tiles';
 import type {
 	ProductBrand,
 	ProductCategory,
-} from '../../../agency/marketplace/products/lib/product-categories';
+} from '../../../agency/products/utils/product-categories';
 import type {
 	ProductListItem,
 	ProductSection,
-} from '../../../agency/marketplace/products/lib/product-groups';
+} from '../../../agency/products/utils/product-groups';
 import type { AgencyAnnouncementLogo, AgencyProduct } from '@automattic/api-core';
 import type { Field, View } from '@wordpress/dataviews';
 
-import '../../../agency/marketplace/products/style.scss';
+import '../../../agency/products/style.scss';
 
 const PROMO_LOGOS: readonly AgencyAnnouncementLogo[] = [ 'jetpack', 'woo' ];
 
@@ -116,7 +113,7 @@ const PRODUCT_GRID_COLUMNS = 'repeat( auto-fill, minmax( 300px, 1fr ) )';
 
 // TODO: Still missing from the classic Products page:
 // - the guided tour
-export default function MarketplaceProducts() {
+export default function ProductsScreen() {
 	const { recordTracksEvent } = useAnalytics();
 	const isSmallScreen = useViewportMatch( 'small', '<' );
 	const { marketplaceType, updateMarketplaceType } = useMarketplaceType();
@@ -144,7 +141,7 @@ export default function MarketplaceProducts() {
 			: marketplaceProducts.filter( ( product ) => ! isPressableAddon( product ) );
 	}, [ allProducts, showPressableAddons ] );
 
-	const searchParams = marketplaceProductsRoute.useSearch() as ProductsSearchParams;
+	const searchParams = productsRoute.useSearch() as ProductsSearchParams;
 	const {
 		items: cartItems,
 		hasItem,
@@ -432,11 +429,11 @@ export default function MarketplaceProducts() {
 						'Buy extensions, plans, and add-ons directly, or refer them to clients and earn commission.'
 					) }
 					actions={
-						<HStack spacing={ 4 } expanded={ false } wrap>
+						<Stack gap="lg" align="center" justify="space-between" wrap="wrap">
 							{ /* Below 600px the billing term drops "Billed" so the row still fits. */ }
 							<TermPricingToggle short={ isSmallScreen } />
 							{ /* Refer and the cart wrap together, so the cart never sits alone. */ }
-							<HStack spacing={ 4 } expanded={ false }>
+							<Stack gap="lg" align="center" justify="space-between">
 								<ReferralToggle kind="products" />
 								<CartMenu
 									items={ cartItems }
@@ -450,8 +447,8 @@ export default function MarketplaceProducts() {
 									onRemove={ removeItem }
 									onSetQuantity={ setItemQuantity }
 								/>
-							</HStack>
-						</HStack>
+							</Stack>
+						</Stack>
 					}
 				/>
 			}
@@ -510,16 +507,17 @@ export default function MarketplaceProducts() {
 						onSelect={ handleTileSelect }
 						brands={ productBrands }
 						lead={
-							<HStack
-								spacing={ 2 }
+							<Stack
+								gap="sm"
+								align="center"
 								justify="flex-start"
-								wrap
+								wrap="wrap"
 								className="dashboard-marketplace-products__toolbar"
 							>
 								<DataViews.Search />
 								<DataViews.FiltersToggle />
 								<DataViews.FiltersToggled />
-							</HStack>
+							</Stack>
 						}
 					/>
 				</DataViews>
@@ -532,8 +530,9 @@ export default function MarketplaceProducts() {
 				</Grid>
 			) }
 			{ ! isLoading && isNarrowed && (
-				<VStack
-					spacing={ 4 }
+				<Stack
+					direction="column"
+					gap="lg"
 					justify="flex-start"
 					className="dashboard-marketplace-products__results"
 				>
@@ -559,32 +558,32 @@ export default function MarketplaceProducts() {
 						<SectionHeader level={ 2 } title={ resultCount } />
 					) }
 					{ filteredItems.length === 0 ? (
-						<VStack spacing={ 1 }>
+						<Stack direction="column" gap="xs">
 							<Text weight={ 500 }>{ __( 'Sorry, no results found.' ) }</Text>
 							<Text variant="muted">
 								{ __(
 									'Please try refining your search and filtering to find what you’re looking for.'
 								) }
 							</Text>
-						</VStack>
+						</Stack>
 					) : (
 						renderGrid( filteredItems )
 					) }
-				</VStack>
+				</Stack>
 			) }
 			{ ! isLoading && ! isNarrowed && (
-				<VStack spacing={ 10 }>
+				<Stack direction="column" gap="3xl">
 					{ sections.map( ( section ) => (
-						<VStack key={ section.key } spacing={ 4 }>
+						<Stack direction="column" gap="lg" key={ section.key }>
 							<SectionHeader
 								level={ 2 }
 								title={ getSectionTitle( section.key ) }
 								decoration={ <CategoryMark section={ section.key } /> }
 							/>
 							{ renderGrid( section.items ) }
-						</VStack>
+						</Stack>
 					) ) }
-				</VStack>
+				</Stack>
 			) }
 		</PageLayout>
 	);

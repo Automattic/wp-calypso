@@ -871,3 +871,24 @@ describe( 'usePostCommentActions', () => {
 		} );
 	} );
 } );
+
+describe( 'preview comment roots', () => {
+	const reply = { ID: 2, content: 'Reply', parent: { ID: 1 }, status: 'approved' };
+	const parent = { ID: 1, content: 'Root', parent: false as const, status: 'approved' };
+
+	it( 'reattaches a previewed orphan once its parent is loaded without duplicating it', () => {
+		const orphanTree = buildCommentsTreeForDisplay( { comments: [ reply ], includeOrphans: true } );
+		expect( orphanTree.children ).toEqual( [ 2 ] );
+		const tree = buildCommentsTreeForDisplay( {
+			comments: [ parent, reply ],
+			includeOrphans: true,
+		} );
+		expect( tree.children ).toEqual( [ 1 ] );
+		expect( tree[ 1 ].children ).toEqual( [ 2 ] );
+		expect( tree[ 2 ].data.parent ).toEqual( { ID: 1 } );
+	} );
+
+	it( 'continues omitting orphans from the full discussion tree', () => {
+		expect( buildCommentsTreeForDisplay( { comments: [ reply ] } ).children ).toEqual( [] );
+	} );
+} );

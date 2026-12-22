@@ -22,10 +22,12 @@ import IcannSuspensionNotice from '../../../../domains/contact-details/component
 import DangerZone from '../../../../domains/overview/components/danger-zone';
 import DomainOverviewRegistration from '../../../../domains/overview/components/registration';
 import DomainOverviewSettings from '../../../../domains/overview/components/settings';
+import SiteAddressRedirectNotice from '../../../../domains/overview/components/site-address-redirect-notice';
 import PendingPrimaryDomainNotice from '../../../../domains/primary-domain/components/pending-primary-domain-notice';
 import PendingRegistrationNotice from '../../../../domains/registration/components/pending-registration-notice';
 import { useRenewalNote } from '../../../../domains/renewal/components/domain-renewal-summary';
 import RenewalPaymentMethodNotice from '../../../../domains/renewal/components/renewal-payment-method-notice';
+import SslAutoProvisionNotice from '../../../../domains/security/components/ssl-auto-provision-notice';
 import DomainOverviewSslStatus from '../../../../domains/security/components/ssl-status';
 import PointToWpcomNotice from '../../../../domains/transfer/components/point-to-wpcom-notice';
 import TransferredDomainDetails from '../../../../domains/transfer/components/transferred-domain-details';
@@ -140,14 +142,16 @@ export default function DomainOverviewScreen() {
 					isTldInMaintenance( domain ) && <TLDMaintenanceNotice showGoBackLink={ false } />
 				}
 			>
+				{ domain.is_pending_icann_verification && <IcannSuspensionNotice domain={ domain } /> }
 				<PendingRegistrationNotice domain={ domain } />
 				<RenewalPaymentMethodNotice domain={ domain } purchase={ purchase } />
 				<PointToWpcomNotice domain={ domain } isDisabled={ isTldInMaintenance( domain ) } />
+				<SslAutoProvisionNotice key={ domain.domain } domain={ domain } />
 				{ domain.subtype.id === DomainSubtype.DOMAIN_TRANSFER && (
 					<TransferredDomainDetails domain={ domain } />
 				) }
-				{ domain.is_pending_icann_verification && <IcannSuspensionNotice domain={ domain } /> }
 				<PendingPrimaryDomainNotice domainName={ domain.domain } />
+				<SiteAddressRedirectNotice domain={ domain } isDisabled={ isTldInMaintenance( domain ) } />
 				{ domain.subtype.id !== DomainSubtype.DOMAIN_TRANSFER && (
 					<>
 						<DomainOverviewRegistration

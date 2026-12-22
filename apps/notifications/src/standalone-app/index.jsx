@@ -24,10 +24,9 @@ const localePattern = /[&?]locale=([\w_-]+)/;
 const match = localePattern.exec( document.location.search );
 const locale = match ? match[ 1 ] : 'en';
 
-// Hosts that pass no list, such as the Jetpack notes module on Jetpack and Atomic sites, get the
-// actions every other panel offers. `view-settings` stays off: only P2s ask for it.
+// The Jetpack notes module on Jetpack and Atomic sites passes no feature list.
 const DEFAULT_FEATURES = {
-	viewSettings: false,
+	viewSettings: true,
 	fullView: true,
 	markAsUnread: true,
 	markAllAsRead: true,

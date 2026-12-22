@@ -5,7 +5,6 @@
 const path = require( 'path' );
 const FileConfig = require( '@automattic/calypso-build/webpack/file-loader' );
 const TranspileConfig = require( '@automattic/calypso-build/webpack/transpile' );
-const { shouldTranspileDependency } = require( '@automattic/calypso-build/webpack/util' );
 const webpack = require( 'webpack' );
 const { BundleAnalyzerPlugin } = require( 'webpack-bundle-analyzer' );
 const nodeExternals = require( 'webpack-node-externals' );
@@ -130,14 +129,6 @@ const webpackConfig = {
 				cacheIdentifier,
 				cacheCompression: false,
 				exclude: /node_modules\//,
-			} ),
-			TranspileConfig.loader( {
-				workerCount,
-				presets: [ require.resolve( '@automattic/calypso-babel-config/presets/dependencies' ) ],
-				cacheDirectory,
-				cacheIdentifier,
-				cacheCompression: false,
-				include: shouldTranspileDependency,
 			} ),
 			fileLoader,
 			{

@@ -4,17 +4,17 @@
 
 import nock from 'nock';
 import '../../../test-utils';
-import { agencyOverviewRoute } from '../../../app-a4a/routes/overview/route';
+import { overviewRoute } from '../../../app-a4a/routes/overview/route';
 
 const API_ROOT = 'https://public-api.wordpress.com';
 const AGENCY_ID = 1234;
 
 function runLoader() {
-	const loader = agencyOverviewRoute.options.loader as unknown as () => Promise< void >;
+	const loader = overviewRoute.options.loader as unknown as () => Promise< void >;
 	return loader();
 }
 
-describe( 'agencyOverviewRoute loader', () => {
+describe( 'overviewRoute loader', () => {
 	test( 'resolves when the announcements request fails', async () => {
 		nock( API_ROOT )
 			.get( '/wpcom/v2/agency' )

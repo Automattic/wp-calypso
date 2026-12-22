@@ -1,45 +1,40 @@
 import { activeAgencyQuery, agencyProductsQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import {
-	__experimentalHeading as Heading,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { __experimentalHeading as Heading } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import FullscreenPage from '../../../agency/components/fullscreen-page';
-import { MARKETPLACE_PRODUCTS_ROUTE } from '../../../agency/marketplace/paths';
-import {
-	getCheckoutUrl,
-	getLegacyCheckoutUrl,
-} from '../../../agency/marketplace/products/lib/checkout-url';
-import { useCartLines } from '../../../agency/marketplace/products/use-cart-lines';
-import { useShoppingCart } from '../../../agency/marketplace/products/use-shopping-cart';
-import ReferralEmailPreviewModal from '../../../agency/marketplace/referral-checkout/email-preview-modal';
-import { getReferralLogoPreviewUrl } from '../../../agency/marketplace/referral-checkout/lib/logo';
+import { useCartLines } from '../../../agency/products/hooks/use-cart-lines';
+import { useShoppingCart } from '../../../agency/products/hooks/use-shopping-cart';
+import { getCheckoutUrl, getLegacyCheckoutUrl } from '../../../agency/products/utils/checkout-url';
+import ReferralEmailPreviewModal from '../../../agency/referral-checkout/components/email-preview-modal';
 import {
 	EmptyCartNotice,
 	MissingSitePlanNotice,
-} from '../../../agency/marketplace/referral-checkout/notices';
-import RequestClientPaymentForm from '../../../agency/marketplace/referral-checkout/request-form';
-import ReferralSummary from '../../../agency/marketplace/referral-checkout/summary';
-import { useDevSiteReferral } from '../../../agency/marketplace/referral-checkout/use-dev-site-referral';
-import { useRequestClientPayment } from '../../../agency/marketplace/referral-checkout/use-request-client-payment';
-import { useTermPricing } from '../../../agency/marketplace/use-term-pricing';
+} from '../../../agency/referral-checkout/components/referral-checkout-notices';
+import ReferralSummary from '../../../agency/referral-checkout/components/referral-checkout-summary';
+import RequestClientPaymentForm from '../../../agency/referral-checkout/components/request-form';
+import { useDevSiteReferral } from '../../../agency/referral-checkout/hooks/use-dev-site-referral';
+import { useRequestClientPayment } from '../../../agency/referral-checkout/hooks/use-request-client-payment';
+import { getReferralLogoPreviewUrl } from '../../../agency/referral-checkout/utils';
+import { useTermPricing } from '../../../agency/term-pricing/hooks/use-term-pricing';
+import { MARKETPLACE_PRODUCTS_ROUTE } from '../../../agency/utils/marketplace-paths';
 import { useAnalytics } from '../../../app/analytics';
 import { useAuth } from '../../../app/auth';
 import { Notice } from '../../../components/notice';
-import { marketplaceReferralCheckoutRoute } from './route';
-import '../../../agency/marketplace/referral-checkout/style.scss';
+import { referralCheckoutRoute } from './route';
+import '../../../agency/referral-checkout/style.scss';
 
 /**
  * Asks a client to pay for the referral cart, or for the plan of one of the
  * agency's development sites. Takes the whole screen like the WordPress.com
  * checkout a paid cart goes to, with a Back link to the page it was opened from.
  */
-export default function ReferralCheckout() {
+export default function ReferralCheckoutScreen() {
 	const { user } = useAuth();
 	const { recordTracksEvent } = useAnalytics();
-	const { from, referral_blog_id: referralBlogId } = marketplaceReferralCheckoutRoute.useSearch();
+	const { from, referral_blog_id: referralBlogId } = referralCheckoutRoute.useSearch();
 	const { data: agency } = useQuery( activeAgencyQuery() );
 	const agencyId = agency?.id ?? 0;
 	const { data: products } = useQuery( agencyProductsQuery( agencyId ) );
@@ -102,7 +97,7 @@ export default function ReferralCheckout() {
 		<FullscreenPage backTo={ backTo }>
 			{ notice ?? (
 				<div className="referral-checkout__body">
-					<VStack className="referral-checkout__main" spacing={ 6 }>
+					<Stack direction="column" gap="xl" className="referral-checkout__main">
 						<Heading level={ 1 } size={ 28 } weight={ 500 }>
 							{ __( 'Request client payment' ) }
 						</Heading>
@@ -125,7 +120,7 @@ export default function ReferralCheckout() {
 								onLogoChange={ request.onLogoChange }
 							/>
 						) }
-					</VStack>
+					</Stack>
 					<aside className="referral-checkout__aside">
 						<ReferralSummary
 							lines={ cart.lines }

@@ -2,10 +2,11 @@ import { activeAgencyQuery, agencyTeamActivateMemberMutation } from '@automattic
 import { WordPressLogo } from '@automattic/components/src/logos/wordpress-logo';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { __experimentalHStack as HStack, __experimentalText as Text } from '@wordpress/components';
+import { __experimentalText as Text } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useEffect, useRef } from 'react';
-import NoMultiAgencyMessage from '../../../../../agency/team/accept-invite/no-multi-agency-message';
+import NoMultiAgencyMessage from '../../../../../agency/team/components/no-multi-agency-message';
 import { OWNER_ROLE } from '../../../../../agency/team/constants';
 import { useAppContext } from '../../../../../app/context';
 import Notice from '../../../../../components/notice';
@@ -38,9 +39,9 @@ function AcceptInviteScreen( { children }: { children: React.ReactNode } ) {
 
 	return (
 		<div className="team-accept-invite">
-			<HStack className="team-accept-invite-top-bar" justify="flex-start">
+			<Stack gap="sm" align="center" justify="flex-start" className="team-accept-invite-top-bar">
 				{ Logo && <Logo /> }
-			</HStack>
+			</Stack>
 			<PageLayout size="small" header={ <PageHeader title={ __( 'Accept team invite' ) } /> }>
 				{ children }
 			</PageLayout>
@@ -54,7 +55,7 @@ function AcceptInviteWaiting() {
 	return <LoadingLogo className="wpcom-site__logo" />;
 }
 
-export default function AcceptTeamInvite( {
+export default function TeamInviteAcceptScreen( {
 	agencyId,
 	inviteId,
 	secret,

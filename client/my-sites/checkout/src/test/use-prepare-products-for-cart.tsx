@@ -11,12 +11,14 @@ function renderPrepareProducts( {
 	sitelessCheckoutType,
 	source,
 	aiSessionId,
+	skipProducts,
 }: {
 	productAliasFromUrl?: string;
 	purchaseId?: string;
 	sitelessCheckoutType: SitelessCheckoutType;
 	source?: string;
 	aiSessionId?: string;
+	skipProducts?: boolean;
 } ) {
 	return renderHook( () =>
 		usePrepareProductsForCart( {
@@ -29,11 +31,25 @@ function renderPrepareProducts( {
 			isNoSiteCart: true,
 			source,
 			aiSessionId,
+			skipProducts,
 		} )
 	);
 }
 
 describe( 'usePrepareProductsForCart for WordPress.com siteless checkout', () => {
+	it( 'leaves domain signup preparation to its tab handoff, ignoring legacy storage', () => {
+		window.localStorage.setItem( 'shoppingCart', 'not json' );
+		const { result } = renderPrepareProducts( {
+			sitelessCheckoutType: 'domainonly',
+			skipProducts: true,
+		} );
+		expect( result.current ).toMatchObject( {
+			isLoading: false,
+			error: null,
+			productsForCart: [],
+		} );
+		window.localStorage.removeItem( 'shoppingCart' );
+	} );
 	it( 'builds the cart from the URL slug rather than from localStorage', () => {
 		const { result } = renderPrepareProducts( {
 			productAliasFromUrl: 'personal-bundle',

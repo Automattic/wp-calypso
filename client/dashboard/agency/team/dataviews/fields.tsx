@@ -1,11 +1,7 @@
 import { useLocale } from '@automattic/i18n-utils';
-import {
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { __experimentalText as Text } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import { formatDate } from '../../../utils/datetime';
 import { getIntlLocale } from '../../../utils/locale';
 import { OWNER_ROLE } from '../constants';
@@ -50,17 +46,17 @@ function StatusBadge( { status }: { status: TeamMemberStatus } ) {
 
 function MemberCell( { member }: { member: TeamMember } ) {
 	return (
-		<HStack spacing={ 3 } justify="flex-start">
+		<Stack gap="md" align="center" justify="flex-start">
 			{ member.avatar ? (
 				<img className="agency-team-member__avatar" src={ member.avatar } alt="" />
 			) : (
 				<span className="agency-team-member__avatar agency-team-member__avatar-placeholder" />
 			) }
-			<VStack spacing={ 0 }>
+			<Stack direction="column">
 				<Text>{ member.displayName ?? member.email }</Text>
 				{ member.displayName && <Text variant="muted">{ member.email }</Text> }
-			</VStack>
-		</HStack>
+			</Stack>
+		</Stack>
 	);
 }
 

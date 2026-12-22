@@ -29,14 +29,7 @@ describe( 'pathWithLeadingSlash', () => {
 
 vi.mock( '@automattic/calypso-config', () => ( {
 	__esModule: true,
-	default: vi.fn( ( key ) => {
-		switch ( key ) {
-			case 'i18n_default_locale_slug':
-				return 'en';
-			default:
-				return null;
-		}
-	} ),
+	default: vi.fn( () => null ),
 } ) );
 
 describe( 'getSignupUrl', () => {

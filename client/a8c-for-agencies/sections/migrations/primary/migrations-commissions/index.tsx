@@ -8,10 +8,10 @@ import LayoutTop from 'calypso/a8c-for-agencies/components/layout/layout-with-pa
 import MobileSidebarNavigation from 'calypso/a8c-for-agencies/components/sidebar/mobile-sidebar-navigation';
 import { A4A_MIGRATIONS_LINK } from 'calypso/a8c-for-agencies/components/sidebar-menu/lib/constants';
 import MissingPaymentSettingsNotice from 'calypso/a8c-for-agencies/sections/referrals/common/missing-payment-settings-notice';
-import MigrationsCommissionsList from 'calypso/dashboard/agency/earn/migrations/commissions-list';
-import useCanTagSitesForCommission from 'calypso/dashboard/agency/earn/migrations/hooks/use-can-tag-sites-for-commission';
-import useFetchTaggedSitesForMigration from 'calypso/dashboard/agency/earn/migrations/hooks/use-fetch-tagged-sites-for-migration';
-import MigrationsTagSitesModal from 'calypso/dashboard/agency/earn/migrations/tag-sites-modal';
+import MigrationsCommissionsList from 'calypso/dashboard/agency/migration-commissions/components/commissions-list';
+import MigrationsTagSitesModal from 'calypso/dashboard/agency/migration-commissions/components/tag-sites-modal';
+import useCanTagSitesForCommission from 'calypso/dashboard/agency/migration-commissions/hooks/use-can-tag-sites-for-commission';
+import useFetchTaggedSitesForMigration from 'calypso/dashboard/agency/migration-commissions/hooks/use-fetch-tagged-sites-for-migration';
 import { TextSkeleton } from 'calypso/dashboard/components/text-skeleton';
 import LayoutBody from 'calypso/layout/hosting-dashboard/body';
 import LayoutHeader, {

@@ -1,60 +1,208 @@
 @import '@wordpress/base-styles/breakpoints';
-@import '@wordpress/base-styles/variables';
+@import '@automattic/typography/styles/variables';
+@import '@automattic/components/src/styles/typography';
 
-// Doubled up to win over the HStack's own display.
-.site-starter-preview-modal .site-starter-preview-modal__devices {
-	@media ( max-width: $break-medium ) {
-		display: none;
+// Modal's overlay and frame, with its own sizes, padding and corners taken off so the site fills
+// the window.
+.site-starter-preview-modal__overlay.components-modal__screen-overlay {
+	z-index: 100000;
+	background: var( --studio-white );
+}
+
+.site-starter-preview-modal.components-modal__frame {
+	width: 100%;
+	height: 100%;
+	max-width: none;
+	max-height: none;
+	margin: 0;
+	border-radius: 0;
+	box-shadow: none;
+	background: var( --studio-white );
+
+	.components-modal__content {
+		position: relative;
+		margin: 0;
+		padding: 0;
+		overflow: hidden;
+	}
+
+	.components-modal__children-container {
+		flex: 1;
+		height: 100%;
 	}
 }
 
-.site-starter-preview-modal__stage {
-	display: flex;
-	justify-content: center;
-	height: 100%;
+.site-starter-preview-modal__viewport {
+	position: absolute;
+	inset: 0;
 	overflow: hidden;
-	border-radius: $radius-medium;
 	background: var( --studio-gray-0 );
+
+	// Leave room for the floating toolbar below the phone.
+	@media ( min-width: $break-small + 1 ) {
+		&[data-device="mobile"] {
+			display: grid;
+			place-items: center;
+			grid-template: minmax( 0, 1fr ) / minmax( 0, 1fr );
+			padding: 28px 24px 100px;
+
+			.site-starter-preview-modal__frame {
+				width: 390px;
+				max-height: 844px;
+				border-radius: 24px;
+				box-shadow:
+					0 0 0 5px var( --studio-gray-100 ),
+					0 16px 48px color-mix( in srgb, var( --studio-black ) 16%, transparent );
+			}
+		}
+	}
+}
+
+.site-starter-preview-modal__spinner.components-spinner {
+	position: absolute;
+	inset: 0;
+	margin: auto;
+	z-index: 1;
+	pointer-events: none;
 }
 
 .site-starter-preview-modal__frame {
-	position: relative;
+	display: block;
 	width: 100%;
+	max-width: none;
 	height: 100%;
-	transition: max-width 0.2s ease-out;
+	border: 0;
+	background: var( --studio-white );
+	transform-origin: top left;
+}
 
-	@media ( prefers-reduced-motion: reduce ) {
-		transition: none;
-	}
+// Both preview controls sit at the same bottom corner.
+.site-starter-preview-modal__dock.site-starter-preview-dock {
+	max-width: calc( 100% - 48px );
 
-	&.is-tablet {
-		max-width: 768px;
-	}
-
-	&.is-phone {
-		max-width: 390px;
-	}
-
-	&.is-tablet,
-	&.is-phone {
-		box-shadow:
-			0 0 0 1px var( --studio-gray-5 ),
-			0 4px 16px var( --studio-gray-10 );
-	}
-
-	iframe {
-		display: block;
-		width: 100%;
-		height: 100%;
-		border: 0;
-		background: var( --studio-white );
+	@media ( max-width: $break-small ) {
+		max-width: calc( 100% - 24px );
+		inset-block-end: calc( 12px + env( safe-area-inset-bottom ) );
 	}
 }
 
-.site-starter-preview-modal__spinner {
-	position: absolute;
-	inset-block-start: 50%;
-	inset-inline-start: 50%;
-	margin: 0;
-	transform: translate( -50%, -50% );
+.site-starter-preview-modal__bar {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	padding: 8px;
+
+	> .components-button.has-icon {
+		width: 32px;
+		height: 32px;
+		min-width: 0;
+		padding: 0;
+		justify-content: center;
+		border-radius: 50%;
+		color: var( --studio-gray-100 );
+
+		&:hover:not( :disabled ) {
+			background: var( --studio-gray-5 );
+			color: var( --studio-gray-100 );
+		}
+	}
+
+	// Neutral, not WordPress.com blue, as on the starter page: AI leads in near-black.
+	.site-starter-preview-modal__ask.components-button {
+		width: auto;
+		min-height: 32px;
+		padding-inline: 6px 12px;
+		border-radius: 24px;
+		box-shadow: none;
+		color: var( --studio-white );
+		background: var( --studio-gray-100 );
+		min-width: 0;
+		white-space: normal;
+		text-align: center;
+		height: auto;
+
+		.site-starter-prompt__logos {
+			flex: none;
+
+			@media ( max-width: 400px ) {
+				display: none;
+			}
+		}
+
+		&:hover:not( :disabled ) {
+			box-shadow: none;
+			color: var( --studio-white );
+			background: var( --studio-gray-80 );
+		}
+
+		&:focus-visible {
+			outline: 2px solid var( --studio-gray-100 );
+			outline-offset: 2px;
+			box-shadow: none;
+		}
+	}
+
+	// Match the device buttons, which grow for touch.
+	@media ( pointer: coarse ) {
+		> .components-button.has-icon {
+			width: 44px;
+			height: 44px;
+		}
+
+		.site-starter-preview-modal__ask.components-button,
+		.site-starter-preview-modal__start.components-button {
+			min-height: 44px;
+		}
+	}
+}
+
+.site-starter-preview-modal__tools {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	margin-inline: 2px 6px;
+
+	// Keep both build actions readable on small screens.
+	@media ( max-width: $break-small ) {
+		position: absolute;
+		inset-inline-end: 0;
+		inset-block-end: calc( 100% + 8px );
+		margin-inline: 0;
+		padding: 3px;
+		border-radius: 24px;
+		background: var( --studio-white );
+		box-shadow: 0 4px 20px color-mix( in srgb, var( --studio-black ) 16%, transparent );
+	}
+}
+
+.site-starter-preview-modal__start.components-button {
+	min-height: 32px;
+	margin-inline-start: auto;
+	padding-inline: 14px;
+	border-radius: 24px;
+	height: auto;
+	text-align: center;
+	white-space: normal;
+
+	// Neutral outline, following the AI button.
+	&.is-primary {
+		color: var( --studio-gray-100 );
+		background: var( --studio-white );
+		box-shadow: inset 0 0 0 1px var( --studio-gray-10 );
+
+		&:hover:not( :disabled ) {
+			color: var( --studio-gray-100 );
+			background: var( --studio-gray-0 );
+			box-shadow: inset 0 0 0 1px var( --studio-gray-30 );
+		}
+
+		&:focus-visible {
+			outline: 2px solid var( --studio-gray-100 );
+			outline-offset: 2px;
+		}
+	}
+
+	@media ( max-width: $break-mobile ) {
+		padding-inline: 12px;
+	}
 }

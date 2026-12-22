@@ -1,3 +1,4 @@
+import { getTracksAnonymousUserId } from '@automattic/calypso-analytics';
 import config from '@automattic/calypso-config';
 import { addQueryArgs } from '@wordpress/url';
 import { logToLogstash } from 'calypso/lib/logstash';
@@ -238,6 +239,78 @@ export async function requestPreviewBuild(
 	};
 
 	return wpcom.req.post( params, body );
+}
+
+export type StarterBuildResponse = {
+	blog_id: number;
+	site_slug: string;
+	/** `copying`: send the request again with this `blog_id`. `building`: the build status has the rest. */
+	state: 'copying' | 'building';
+	retry_after_seconds: number | null;
+};
+
+/**
+ * Copies a starter to a new site and queues the build that rewrites the copy from the answers.
+ */
+export async function requestStarterBuild( {
+	starter,
+	answers,
+	prompt,
+	siteId,
+}: {
+	starter: string;
+	answers: Array< { title: string; answer: string } >;
+	prompt: string;
+	/** The copy that an earlier response named. Without it, a new site is made. */
+	siteId: number | null;
+} ): Promise< StarterBuildResponse > {
+	return wpcom.req.post(
+		{ path: '/big-sky/starter-build', apiNamespace: 'wpcom/v2' },
+		{
+			starter,
+			answers,
+			...( prompt ? { prompt } : {} ),
+			...( siteId ? { blog_id: siteId } : {} ),
+			...( config.isEnabled( BUILD_WOW_STREAMING_FLAG ) ? { stream_events: true } : {} ),
+		}
+	);
+}
+
+export type AnonymousStarterBuildResponse = StarterBuildResponse & {
+	/** Where the visitor keeps the site: a checkout that claims it for their account. */
+	claim_url: string;
+};
+
+/**
+ * Copies a starter to a preview site for a visitor with no account and queues its build. The reply
+ * sets the copy's claim cookie, which every later request about the copy sends back.
+ */
+export async function requestAnonymousStarterBuild( {
+	starter,
+	answers,
+	prompt,
+	siteId,
+}: {
+	starter: string;
+	answers: Array< { title: string; answer: string } >;
+	prompt: string;
+	siteId: number | null;
+} ): Promise< AnonymousStarterBuildResponse > {
+	const anonId = getTracksAnonymousUserId();
+	return wpcom.req.post(
+		{
+			path: '/wow-funnel/preview-sites/anonymous/starter-build',
+			apiNamespace: 'wpcom/v2',
+		},
+		{
+			starter,
+			answers,
+			...( prompt ? { prompt } : {} ),
+			...( siteId ? { blog_id: siteId } : {} ),
+			...( anonId ? { anon_id: anonId } : {} ),
+			...( config.isEnabled( BUILD_WOW_STREAMING_FLAG ) ? { stream_events: true } : {} ),
+		}
+	);
 }
 
 export async function waitForBuildWowSiteEditorReady(

@@ -3,7 +3,29 @@
  */
 
 import { vi } from 'vitest';
-import { pollForBuildWowStatus } from '../build-status-poller';
+import wpcom from 'calypso/lib/wp';
+import { fetchAnonymousBuildWowStatus, pollForBuildWowStatus } from '../build-status-poller';
+
+vi.mock( 'calypso/lib/wp', () => ( { default: { req: { post: vi.fn() } } } ) );
+
+describe( 'fetchAnonymousBuildWowStatus', () => {
+	it( 'asks the route that answers to the claim cookie', async () => {
+		const signal = new AbortController().signal;
+		vi.mocked( wpcom.req.post ).mockResolvedValue( { build_status: 'live' } );
+
+		await expect( fetchAnonymousBuildWowStatus( '4242', signal ) ).resolves.toEqual( {
+			build_status: 'live',
+		} );
+		expect( wpcom.req.post ).toHaveBeenCalledWith(
+			{
+				path: '/wow-funnel/preview-sites/anonymous/4242/build-status',
+				apiNamespace: 'wpcom/v2',
+				signal,
+			},
+			{}
+		);
+	} );
+} );
 
 describe( 'pollForBuildWowStatus', () => {
 	beforeEach( () => {
@@ -44,6 +66,32 @@ describe( 'pollForBuildWowStatus', () => {
 		// known once the build has verified the generated front page.
 		expect( onReady ).toHaveBeenCalledWith( liveResponse );
 		expect( onFailed ).not.toHaveBeenCalled();
+	} );
+
+	it( 'hands on the token a visitor without an account reads the feed with', async () => {
+		const stream = {
+			protocol: 1,
+			blog_id: 4242,
+			run_id: 'run-1',
+			events_url: 'https://public-api.wordpress.com/wpcom/v2/sites/4242/big-sky/build-wow/events',
+			snapshot_url:
+				'https://public-api.wordpress.com/wpcom/v2/sites/4242/big-sky/build-wow/snapshot',
+			token: 'visitor-token',
+		};
+		const onStream = vi.fn();
+
+		pollForBuildWowStatus( {
+			siteIdentifier: '4242',
+			onReady: vi.fn(),
+			onFailed: vi.fn(),
+			onStream,
+			fetchStatus: vi.fn().mockResolvedValue( { build_status: 'delivering', stream } ),
+		} );
+		await vi.advanceTimersByTimeAsync( 0 );
+
+		expect( onStream ).toHaveBeenCalledWith(
+			expect.objectContaining( { runId: 'run-1', token: 'visitor-token' } )
+		);
 	} );
 
 	it( 'calls onFailed and stops polling on a failed status', async () => {

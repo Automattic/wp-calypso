@@ -1,5 +1,5 @@
-import { decodeSiteDomain } from 'calypso/dashboard/agency/marketplace/products/lib/pressable-memory-addon';
-import { MAX_CART_ITEM_QUANTITY } from 'calypso/dashboard/agency/marketplace/products/use-shopping-cart';
+import { decodeSiteDomain } from 'calypso/dashboard/agency/pressable/utils/memory-addon';
+import { MAX_CART_ITEM_QUANTITY } from 'calypso/dashboard/agency/products/hooks/use-shopping-cart';
 import { buildA4ADashboardLink } from 'calypso/dashboard/app-a4a/routing';
 import { getUrlOnOrigins } from 'calypso/dashboard/utils/url';
 import type { AgencyCheckoutTerm } from './billing-product-id';

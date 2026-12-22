@@ -70,20 +70,16 @@ const createMonitorSettingsMutateFn = async ( siteSlug: string, params: object )
 };
 
 const createMonitorSettingsRetryFn =
-	( siteSlug?: string ) => ( failureCount: number, error: Error ) => {
+	( siteSlug: string ) => ( failureCount: number, error: Error ) => {
 		const MAX_RETRIES = 3;
 
 		if ( isMonitorNotActiveError( error ) ) {
 			if ( failureCount < MAX_RETRIES ) {
 				return true;
 			}
-			if ( siteSlug ) {
-				recordTracksEvent( 'calypso_scheduled_updates_retry_monitor_settings_failed', {
-					site_slug: siteSlug,
-				} );
-			} else {
-				recordTracksEvent( 'calypso_scheduled_updates_batch_retry_monitor_settings_failed' );
-			}
+			recordTracksEvent( 'calypso_scheduled_updates_retry_monitor_settings_failed', {
+				site_slug: siteSlug,
+			} );
 		}
 		return false;
 	};
@@ -98,41 +94,6 @@ export function useCreateMonitorSettingsMutation( siteSlug: SiteSlug, queryOptio
 
 	const { mutate } = mutation;
 	const createMonitorSettings = useCallback( ( params: object ) => mutate( params ), [ mutate ] );
-
-	return { createMonitorSettings, ...mutation };
-}
-
-export function useBatchCreateMonitorSettingsMutation( queryOptions = {} ) {
-	const mutation = useMutation( {
-		mutationKey: [ 'batch-create-monitor-settings' ],
-		mutationFn: async ( params: { [ siteSlug: string ]: object } ) => {
-			const results = await Promise.all(
-				Object.keys( params ).map( async ( siteSlug ) => {
-					try {
-						const response = await createMonitorSettingsMutateFn( siteSlug, params[ siteSlug ] );
-						return { siteSlug, response, error: null };
-					} catch ( error ) {
-						throw { siteSlug, error };
-					}
-				} )
-			);
-
-			// check if any of the requests failed
-			const failedRequests = results.filter( ( result ) => result?.error );
-			if ( failedRequests.length ) {
-				throw failedRequests;
-			}
-		},
-		...queryOptions,
-		retry: createMonitorSettingsRetryFn(),
-		retryDelay: 3000,
-	} );
-
-	const { mutate } = mutation;
-	const createMonitorSettings = useCallback(
-		( params: { [ siteSlug: string ]: object } ) => mutate( params ),
-		[ mutate ]
-	);
 
 	return { createMonitorSettings, ...mutation };
 }

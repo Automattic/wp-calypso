@@ -43,7 +43,7 @@ async function isAgencyWooPaymentsSite( siteId: number ): Promise< boolean > {
 }
 
 // `/woopayments/setup/$siteId` – install + activate WooPayments on a managed site
-export const earnWooPaymentsSetupRoute = createRoute( {
+export const wooPaymentsSetupRoute = createRoute( {
 	// TODO: replace with a dedicated WooPayments capability when one exists.
 	staticData: { requiresAgencyCapability: 'a4a_read_referrals' },
 	head: () => ( { meta: [ { title: __( 'Set up WooPayments' ) } ] } ),
@@ -60,7 +60,5 @@ export const earnWooPaymentsSetupRoute = createRoute( {
 		}
 	},
 } ).lazy( () =>
-	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'earn-woopayments-setup' )( { component: d.default } )
-	)
+	import( '.' ).then( ( d ) => createLazyRoute( 'woopayments-setup' )( { component: d.default } ) )
 );

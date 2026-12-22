@@ -14,16 +14,11 @@ module.exports = function storybookDefaultConfig( {
 			name: '@storybook/react-webpack5',
 			options: { fastRefresh: true, builder: { lazyCompilation: true } },
 		},
-		babel: async ( storybookConfig ) => {
-			const baseConfig = calypsoBabelConfig();
-			return {
-				...storybookConfig,
-				cacheDirectory: babelCacheDirectory,
-
-				// Reuse presets and plugins from the base Calypso config
-				presets: [ ...( storybookConfig.presets ?? [] ), ...( baseConfig.presets ?? [] ) ],
-				plugins: [ ...( storybookConfig.plugins ?? [] ), ...( baseConfig.plugins ?? [] ) ],
-			};
+		babel: async () => {
+			const babelConfig = calypsoBabelConfig();
+			// Calypso's Babel config replaces Storybook's, whose only content is an override that needs
+			// `@babel/preset-env`, which Calypso doesn't install.
+			return { cacheDirectory: babelCacheDirectory, presets: babelConfig.presets };
 		},
 		staticDirs,
 		stories: stories && stories.length ? stories : [ '../src/**/*.stories.{js,jsx,ts,tsx}' ],
@@ -34,6 +29,7 @@ module.exports = function storybookDefaultConfig( {
 		],
 		typescript: {
 			check: false,
+			docgenSpecifier: '@typescript/native',
 		},
 		webpackFinal: async ( config ) => {
 			config.resolve.alias = {

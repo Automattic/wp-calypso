@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { createTransaction } from '@automattic/api-core';
+import { claimPreviewSite, createTransaction } from '@automattic/api-core';
 import { vi } from 'vitest';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { createWpcomAccountBeforeTransaction } from '../create-wpcom-account-before-transaction';
@@ -9,7 +9,10 @@ import submitWpcomTransaction from '../submit-wpcom-transaction';
 import type { PaymentProcessorOptions } from '../../types/payment-processors';
 import type { WPCOMTransactionEndpointRequestPayload } from '@automattic/wpcom-checkout';
 
-vi.mock( '@automattic/api-core', () => ( { createTransaction: vi.fn() } ) );
+vi.mock( '@automattic/api-core', () => ( {
+	claimPreviewSite: vi.fn(),
+	createTransaction: vi.fn(),
+} ) );
 vi.mock( 'calypso/lib/analytics/tracks', () => ( { recordTracksEvent: vi.fn() } ) );
 vi.mock( '../create-wpcom-account-before-transaction', () => ( {
 	createWpcomAccountBeforeTransaction: vi.fn(),
@@ -140,5 +143,16 @@ describe( 'submitWpcomTransaction', () => {
 
 		await expect( submitWpcomTransaction( payload, options ) ).resolves.toBe( response );
 		await expect( submitWpcomTransaction( payload, options ) ).rejects.toBe( error );
+	} );
+
+	it( 'records nothing when claiming the preview site fails before the request', async () => {
+		const error = new Error( 'claim failed' );
+		vi.mocked( claimPreviewSite ).mockRejectedValue( error );
+
+		await expect(
+			submitWpcomTransaction( payload, { ...options, claimPreviewId: 123 } )
+		).rejects.toBe( error );
+		expect( createTransaction ).not.toHaveBeenCalled();
+		expect( recordTracksEvent ).not.toHaveBeenCalled();
 	} );
 } );

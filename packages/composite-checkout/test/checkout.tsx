@@ -25,6 +25,8 @@ import {
 	makeErrorResponse,
 	useMakeStepActive,
 	useNextIncompleteStepId,
+	CheckoutPaymentMethods,
+	useRegisterPaymentMethodLoading,
 } from '../src/public-api';
 import { PaymentProcessorFunction, PaymentProcessorResponseType } from '../src/types';
 import { DefaultCheckoutSteps } from './utils/default-checkout-steps';
@@ -45,6 +47,13 @@ function TogglePaymentMethodBlock( { mockMethod } ) {
 			</button>
 		</div>
 	);
+}
+
+function LoadingPaymentMethodBlock( { mockMethod } ) {
+	const [ isLoading, setIsLoading ] = useState( true );
+	useRegisterPaymentMethodLoading( mockMethod.id, isLoading );
+
+	return <button onClick={ () => setIsLoading( false ) }>Finish Loading</button>;
 }
 
 const createMockMethod = createMockMethodFactory();
@@ -107,6 +116,50 @@ describe( 'Checkout', () => {
 				await user.click( getByText( 'Disable Payment Method' ) );
 
 				expect( await findByLabelText( mockMethod.inactiveContent ) ).toBeChecked();
+			} );
+		} );
+
+		describe( 'while a payment method it waits for is loading', function () {
+			const mockMethod = createMockMethod();
+			const mockMethod2 = createMockMethod();
+			const loadingMethod = createMockMethod();
+
+			const MyCheckout = () => (
+				<CheckoutProvider
+					paymentMethods={ [ mockMethod, mockMethod2, loadingMethod ] }
+					paymentProcessors={ getMockPaymentProcessors() }
+					selectFirstAvailablePaymentMethod
+				>
+					<CheckoutPaymentMethods
+						isComplete={ false }
+						waitForPaymentMethodIds={ [ loadingMethod.id ] }
+					/>
+					<LoadingPaymentMethodBlock mockMethod={ loadingMethod } />
+				</CheckoutProvider>
+			);
+
+			it( 'disables the payment method radios until it loads', async () => {
+				render( <MyCheckout /> );
+				const user = userEvent.setup();
+				expect( await screen.findByLabelText( mockMethod.inactiveContent ) ).toBeDisabled();
+				expect( screen.getByLabelText( mockMethod2.inactiveContent ) ).toBeDisabled();
+
+				await user.click( screen.getByText( 'Finish Loading' ) );
+
+				expect( screen.getByLabelText( mockMethod.inactiveContent ) ).toBeEnabled();
+				expect( screen.getByLabelText( mockMethod2.inactiveContent ) ).toBeEnabled();
+			} );
+
+			it( 'makes the selected payment method form inert until it loads', async () => {
+				const { container } = render( <MyCheckout /> );
+				const user = userEvent.setup();
+				await screen.findByLabelText( mockMethod.inactiveContent );
+				const cardholderName = container.querySelector( 'input[name="cardholderName"]' );
+				expect( cardholderName.closest( '[inert]' ) ).not.toBeNull();
+
+				await user.click( screen.getByText( 'Finish Loading' ) );
+
+				expect( cardholderName.closest( '[inert]' ) ).toBeNull();
 			} );
 		} );
 

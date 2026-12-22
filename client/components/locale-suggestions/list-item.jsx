@@ -1,16 +1,8 @@
 import { getLanguage } from '@automattic/i18n-utils';
 import { getLocaleSlug } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 
 class LocaleSuggestionsListItem extends Component {
-	static propTypes = {
-		locale: PropTypes.object.isRequired,
-		onLocaleSuggestionClick: PropTypes.func,
-		path: PropTypes.string.isRequired,
-		recordLocaleSuggestionClick: PropTypes.func,
-	};
-
 	handleLocaleSuggestionClick = ( event ) => {
 		const { locale, onLocaleSuggestionClick, path } = this.props;
 

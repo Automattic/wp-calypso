@@ -16,7 +16,6 @@ import {
 import { setRouteRegion } from 'calypso/lib/bilmur-spa/module';
 import { LoadingLine } from '../../components/loading-line';
 import { PageViewTracker } from '../../components/page-view-tracker';
-import { isDashboardBackport } from '../../utils/is-dashboard-backport';
 import NotFound from '../404';
 import AccountRecoveryInterstitial from '../account-recovery-interstitial';
 import AgentsManagerLoader from '../agents-manager/agents-manager-loader';
@@ -26,6 +25,7 @@ import { RenewalSuccessFlashMessage } from '../checkout-success-flash/renewal-su
 import CommandPalette from '../command-palette';
 import { useAppContext } from '../context';
 import DefaultHelpCenter from '../help-center/help-center';
+import { ImmediateLoginMessage } from '../immediate-login/immediate-login-message';
 import { getStalledNavigationProperties } from '../logger/stalled-navigation';
 import MutationErrorTracker from '../mutation-error-tracker';
 import { NavigationBlockerRegistry } from '../navigation-blocker';
@@ -62,8 +62,7 @@ function Root() {
 	);
 	const { name, supports, components, LoadingLogo = WordPressLogo } = useAppContext();
 	const HelpCenter = components.helpCenter ?? DefaultHelpCenter;
-	const isResurrectedWelcomeModalEnabled =
-		supports.resurrectedWelcomeModal && ! isDashboardBackport() && ! isE2ETest();
+	const isResurrectedWelcomeModalEnabled = supports.resurrectedWelcomeModal && ! isE2ETest();
 	const isFetching = useIsFetching();
 	const isMutating = useIsMutating();
 	const router = useRouter();
@@ -233,6 +232,7 @@ function Root() {
 			<Snackbars />
 			<CheckoutSuccessFlashMessage />
 			<RenewalSuccessFlashMessage />
+			<ImmediateLoginMessage />
 			{ isResurrectedWelcomeModalEnabled && (
 				<ResurrectedWelcomeModalGate onEligibilityResolved={ handleResurrectedModalEligibility } />
 			) }

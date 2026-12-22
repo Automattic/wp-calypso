@@ -10,15 +10,7 @@ import { AgencyNotices } from '../../../agency/components/agency-notices';
 import PaymentRiskNotice, {
 	hasPaymentRiskNotice,
 } from '../../../agency/components/payment-risk-notice';
-import PressableUsageLimitNotice, {
-	usePressableUsageLimit,
-} from '../../../agency/components/pressable-usage-limit-notice';
-import {
-	MilestoneFeedbackModal,
-	isWithinFeedbackWindow,
-	useMilestoneFeedback,
-} from '../../../agency/feedback';
-import { useLicenseActions } from '../../../agency/marketplace/purchases/actions';
+import { useLicenseActions } from '../../../agency/licenses/dataviews/actions';
 import {
 	DEFAULT_VIEW,
 	getLicenseFields,
@@ -26,13 +18,21 @@ import {
 	recordLicenseViewChanges,
 	toFetchOptions,
 	withLicenseColumnStyles,
-} from '../../../agency/marketplace/purchases/dataviews';
+} from '../../../agency/licenses/dataviews/licenses';
+import { useCheckoutReturn } from '../../../agency/licenses/hooks/use-checkout-return';
+import { useProvisioningLicenses } from '../../../agency/licenses/hooks/use-provisioning-licenses';
 import {
 	isWooCommerceSiteLicense,
 	withWooCommerceSites,
-} from '../../../agency/marketplace/purchases/license-status';
-import { useCheckoutReturn } from '../../../agency/marketplace/purchases/use-checkout-return';
-import { useProvisioningLicenses } from '../../../agency/marketplace/purchases/use-provisioning-licenses';
+} from '../../../agency/licenses/utils/license-status';
+import MilestoneFeedbackModal from '../../../agency/milestone-feedback/components/milestone-feedback-modal';
+import {
+	isWithinFeedbackWindow,
+	useMilestoneFeedback,
+} from '../../../agency/milestone-feedback/hooks/use-milestone-feedback';
+import PressableUsageLimitNotice, {
+	usePressableUsageLimit,
+} from '../../../agency/pressable/components/pressable-usage-limit-notice';
 import { OWNER_ROLE } from '../../../agency/team/constants';
 import { useAnalytics } from '../../../app/analytics';
 import { usePersistentView } from '../../../app/hooks/use-persistent-view';
@@ -46,11 +46,11 @@ import PageLayout from '../../../components/page-layout';
 import RouterLinkButton from '../../../components/router-link-button';
 import { DEFAULT_CONFIG } from '../../../sites/site-list/dataviews/views';
 import { hasAnyCapability } from '../route';
-import { marketplacePurchasesRoute } from './route';
+import { purchasesRoute } from './route';
 import type { JetpackLicense } from '@automattic/api-core';
 import type { View } from '@wordpress/dataviews';
 
-export default function MarketplacePurchases() {
+export default function PurchasesScreen() {
 	const locale = useLocale();
 	const { recordTracksEvent } = useAnalytics();
 	const { data: agency } = useQuery( activeAgencyQuery() );
@@ -58,7 +58,7 @@ export default function MarketplacePurchases() {
 	const canRevoke = hasAnyCapability( agency?.user?.capabilities ?? [], 'a4a_revoke_licenses' );
 	const isAgencyOwner = agency?.user?.role === OWNER_ROLE;
 	const pressableUsageLimit = usePressableUsageLimit( agency );
-	const currentSearchParams = marketplacePurchasesRoute.useSearch();
+	const currentSearchParams = purchasesRoute.useSearch();
 	useCheckoutReturn();
 
 	const { view, updateView, resetView } = usePersistentView( {

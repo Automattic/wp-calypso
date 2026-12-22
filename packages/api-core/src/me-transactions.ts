@@ -172,6 +172,8 @@ export interface WPCOMTransactionEndpointPaymentDetails {
 	code?: string;
 	use_for_all_subscriptions?: boolean;
 	event_source?: string;
+	// How the buyer paid with Apple Pay: 'native' (Safari) or 'qr_code'.
+	apple_pay_flow?: string;
 }
 
 /**

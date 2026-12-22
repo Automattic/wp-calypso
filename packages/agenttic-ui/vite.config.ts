@@ -28,7 +28,6 @@ export default defineConfig( {
 				'@radix-ui/react-slot',
 				'@radix-ui/react-tooltip',
 				'@wordpress/i18n',
-				'class-variance-authority',
 				'clsx',
 				'motion/react',
 				'react-markdown',

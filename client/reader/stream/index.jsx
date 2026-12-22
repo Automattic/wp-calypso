@@ -241,13 +241,14 @@ class ReaderStream extends Component {
 		const node = listNode?.querySelector( '.card.is-selected' );
 
 		if ( node ) {
-			// Skip anchors inside .user-avatar to avoid triggering hovercard.
-			const firstLink =
-				node.querySelector( '.stream-post__title a' ) ??
-				node.querySelector( 'a:not(.user-avatar a)' );
-
-			if ( firstLink ) {
-				firstLink.focus();
+			const titleLink = node.querySelector( '.stream-post__title a' );
+			if ( node.classList.contains( 'is-stream-post' ) && ! titleLink ) {
+				node.tabIndex = -1;
+				node.focus();
+			} else {
+				// Skip anchors inside .user-avatar to avoid triggering hovercard.
+				const firstLink = titleLink ?? node.querySelector( 'a:not(.user-avatar a)' );
+				firstLink?.focus();
 			}
 		}
 	};

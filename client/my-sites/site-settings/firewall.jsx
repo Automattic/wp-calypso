@@ -3,7 +3,6 @@ import { Card } from '@automattic/components';
 import { ToggleControl } from '@wordpress/components';
 import { localize } from 'i18n-calypso';
 import moment from 'moment';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { UpsellNudge } from 'calypso/blocks/upsell-nudge';
@@ -24,19 +23,6 @@ import Protect from './protect';
 import SettingsSectionHeader from './settings-section-header';
 
 class Firewall extends Component {
-	static propTypes = {
-		fields: PropTypes.object.isRequired,
-		handleSubmitForm: PropTypes.func.isRequired,
-		isAtomic: PropTypes.bool.isRequired,
-		isRequestingSettings: PropTypes.bool.isRequired,
-		isSavingSettings: PropTypes.bool.isRequired,
-		isSimple: PropTypes.bool.isRequired,
-		isVip: PropTypes.bool.isRequired,
-		onChangeField: PropTypes.func.isRequired,
-		setFieldValue: PropTypes.func.isRequired,
-		settings: PropTypes.object.isRequired,
-	};
-
 	static defaultProps = {
 		isSavingSettings: false,
 		isRequestingSettings: true,

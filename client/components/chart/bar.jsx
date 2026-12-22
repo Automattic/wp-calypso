@@ -1,19 +1,8 @@
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 import ChartBarTooltip from './bar-tooltip';
 
 export default class ChartBar extends PureComponent {
-	static propTypes = {
-		className: PropTypes.string,
-		clickHandler: PropTypes.func,
-		count: PropTypes.number,
-		data: PropTypes.object.isRequired,
-		isTouch: PropTypes.bool,
-		max: PropTypes.number,
-		tooltipPosition: PropTypes.string,
-	};
-
 	static defaultProps = {
 		max: Infinity,
 	};

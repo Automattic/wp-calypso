@@ -9,7 +9,6 @@ import {
 	ScreenReaderText,
 } from '@automattic/components';
 import { localizeUrl } from '@automattic/i18n-utils';
-import { capitalize } from '@automattic/js-utils';
 import { suggestEmailCorrection } from '@automattic/onboarding';
 import { Button, Spinner } from '@wordpress/components';
 import { debounce } from '@wordpress/compose';
@@ -18,7 +17,6 @@ import clsx from 'clsx';
 import cookie from 'cookie';
 import emailValidator from 'email-validator';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component, Fragment } from 'react';
 import { connect } from 'react-redux';
 import { FormDivider } from 'calypso/blocks/authentication';
@@ -30,7 +28,6 @@ import FormTextInput from 'calypso/components/forms/form-text-input';
 import { getRedirectLoginStartUrl } from 'calypso/components/social-buttons/redirect-login-button';
 import { getRedirectUri } from 'calypso/components/social-buttons/utils';
 import Notice from 'calypso/dashboard/components/notice';
-import { shouldShowSignInWithClaude } from 'calypso/dashboard/utils/sign-in-with-claude';
 import { getLocaleSlug } from 'calypso/lib/i18n-utils';
 import {
 	getSignupUrl,
@@ -47,6 +44,13 @@ import { getPartnerAllowedSocialServices } from 'calypso/lib/partner-branding';
 import { login } from 'calypso/lib/paths';
 import { createSocialAccountAndRecord } from 'calypso/lib/signup/social-account';
 import { addQueryArgs } from 'calypso/lib/url';
+import { cancelChatGPTConnector } from 'calypso/login/chatgpt-connector/redirect';
+import {
+	bindChatGPTConnectorRedirect,
+	clearChatGPTConnectorRedirect,
+	getChatGPTConnectorRedirect,
+	isConnectorRedirect,
+} from 'calypso/login/chatgpt-connector/storage';
 import WpcomLoginForm from 'calypso/signup/wpcom-login-form';
 import { recordTracksEventWithClientId as recordTracksEvent } from 'calypso/state/analytics/actions';
 import { sendEmailLogin } from 'calypso/state/auth/actions';
@@ -83,6 +87,7 @@ import getIsWoo from 'calypso/state/selectors/get-is-woo';
 import { getParamFromUrlOrOauth2Redirect } from 'calypso/state/selectors/get-param-from-url-or-oauth2-redirect';
 import getWccomFrom from 'calypso/state/selectors/get-wccom-from';
 import isWooJPCFlow from 'calypso/state/selectors/is-woo-jpc-flow';
+import ChatGPTSignup from './chatgpt-signup';
 import ErrorNotice from './error-notice';
 import OneTapAuthLoaderOverlay from './one-tap-auth-loader-overlay';
 import SocialLoginForm from './social';
@@ -91,7 +96,6 @@ import SocialNoAccount from './social-no-account';
 import {
 	clearStoredClaudeConnectorRedirect,
 	getClaudeConnectorAutoStartRedirect,
-	getClaudeConnectorFallbackRedirect,
 	getStoredClaudeConnectorRedirect,
 	isClaudeConnectorAuthorizeUrl,
 	isClaudeLoginReturn,
@@ -100,7 +104,10 @@ import {
 	resetClaudeConnectorAutoStart,
 	startClaudeConnectorAutoStart,
 } from './utils/claude-connector';
-import { isFocusedSocialLinkingService } from './utils/focused-social-linking';
+import {
+	getSocialServiceLabel,
+	isFocusedSocialLinkingService,
+} from './utils/focused-social-linking';
 import { isA4AReferralClient } from './utils/is-a4a-referral-for-client';
 import {
 	clearPendingClaudeConnect,
@@ -108,6 +115,12 @@ import {
 } from './utils/pending-claude-connect';
 import { clearPendingSocialLink } from './utils/pending-social-link';
 import { shouldUseMagicCode } from './utils/should-use-magic-code';
+import {
+	clearSocialLinkRedirect,
+	getSocialLinkFallbackRedirect,
+	rememberLoginRedirect,
+	saveSocialLinkRedirect,
+} from './utils/social-link-redirect';
 
 import './login-form.scss';
 
@@ -115,58 +128,6 @@ import './login-form.scss';
 const SOCIAL_LINK_CONFIRM_SERVICES = [ 'google', 'apple', 'github' ];
 
 export class LoginForm extends Component {
-	static propTypes = {
-		accountType: PropTypes.string,
-		blackbox: PropTypes.shape( {
-			isSubmitBlocked: PropTypes.bool.isRequired,
-			challenge: PropTypes.node.isRequired,
-			getSessionId: PropTypes.func.isRequired,
-			reset: PropTypes.func.isRequired,
-		} ).isRequired,
-		disableAutoFocus: PropTypes.bool,
-		sendEmailLogin: PropTypes.func.isRequired,
-		formUpdate: PropTypes.func.isRequired,
-		getAuthAccountType: PropTypes.func.isRequired,
-		hasAccountTypeLoaded: PropTypes.bool.isRequired,
-		isFormDisabled: PropTypes.bool,
-		loginUser: PropTypes.func.isRequired,
-		loginSocialUser: PropTypes.func.isRequired,
-		createSocialUserFailed: PropTypes.func.isRequired,
-		handleUsernameChange: PropTypes.func,
-		oauth2Client: PropTypes.object,
-		onSuccess: PropTypes.func.isRequired,
-		redirectTo: PropTypes.string,
-		requestError: PropTypes.object,
-		resetAuthAccountType: PropTypes.func.isRequired,
-		socialAccountIsLinking: PropTypes.bool,
-		socialAccountLinkEmail: PropTypes.string,
-		socialAccountLinkService: PropTypes.string,
-		socialService: PropTypes.string,
-		socialServiceResponse: PropTypes.object,
-		translate: PropTypes.func.isRequired,
-		userEmail: PropTypes.string,
-		locale: PropTypes.string,
-		claudeStartUrl: PropTypes.string,
-		currentQuery: PropTypes.object,
-		initialQuery: PropTypes.object,
-		sendMagicLoginLink: PropTypes.func,
-		isSendingEmail: PropTypes.bool,
-		cancelSocialAccountConnectLinking: PropTypes.func,
-		isJetpack: PropTypes.bool,
-		isUserAccountEmailUpdateRedirect: PropTypes.bool,
-		loginButtonText: PropTypes.string,
-		lostPasswordLink: PropTypes.node,
-		isSocialAboveForm: PropTypes.bool,
-		isGravatarFixedAccountLogin: PropTypes.bool.isRequired,
-		isGravPoweredClient: PropTypes.bool,
-		// Whether Claude gets connected to the account this login is for.
-		isClaudeConnectPending: PropTypes.bool,
-		// Called when the form gives way to the choice between a new and an existing account.
-		onNoAccountFound: PropTypes.func,
-		// Called when a return from Claude needs the person to do something on this page.
-		onClaudeReturnSettled: PropTypes.func,
-	};
-
 	state = {
 		isFormDisabledWhileLoading: true,
 		usernameOrEmail: this.props.socialAccountLinkEmail || this.props.userEmail || '',
@@ -182,17 +143,30 @@ export class LoginForm extends Component {
 		claudeNewAccountLogin: null,
 		// Whether a return from Claude ended without a login, so the form has to show.
 		isClaudeReturnSettled: false,
+		chatGPTSignup: null,
+		isCreatingChatGPTAccount: false,
+		chatGPTLogin: null,
 		// The service whose focused account link the user turned down with "Use a different
 		// account", so a login with another account still returns to that service's connector.
 		cancelledLinkingService: null,
 	};
 
 	isCreatingClaudeAccount = false;
+	isCreatingChatGPTAccount = false;
 
 	hasPageShowListener = false;
 
 	componentDidMount() {
 		const { disableAutoFocus } = this.props;
+		if (
+			! config.isEnabled( 'sign-in-with-chatgpt' ) ||
+			( ! this.isChatGPTCallback() &&
+				! ( this.isFocusedSocialLinking() && this.props.socialAccountLinkService === 'chatgpt' ) &&
+				! isConnectorRedirect( this.props.redirectTo ) &&
+				! this.isConnectorSwitchCallback() )
+		) {
+			clearSocialLinkRedirect();
+		}
 
 		if ( this.maybeAutoStartClaudeConnector() ) {
 			return;
@@ -402,9 +376,7 @@ export class LoginForm extends Component {
 
 		// The parent decides what comes next: the second factor when the account has one, then the
 		// social connect step, which links the account without asking again.
-		this.props.onSuccess(
-			getClaudeConnectorFallbackRedirect( redirectTo, socialAccountLinkService )
-		);
+		this.props.onSuccess( getSocialLinkFallbackRedirect( redirectTo, socialAccountLinkService ) );
 	};
 
 	cancelFocusedSocialLinking = () => {
@@ -450,7 +422,7 @@ export class LoginForm extends Component {
 			<SocialLinkConfirm
 				service={ socialAccountLinkService }
 				email={ socialAccountLinkEmail }
-				redirectTo={ getClaudeConnectorFallbackRedirect( redirectTo, socialAccountLinkService ) }
+				redirectTo={ getSocialLinkFallbackRedirect( redirectTo, socialAccountLinkService ) }
 				canUsePassword={ isRegularAccount( accountType ) }
 				password={ this.state.password }
 				passwordError={ passwordError }
@@ -513,13 +485,11 @@ export class LoginForm extends Component {
 	trackSocialLinkLoginAndRememberRedirect = ( event, isLastUsedAuthenticationMethod = false ) => {
 		this.trackLoginAndRememberRedirect( event, isLastUsedAuthenticationMethod );
 
-		const returnTo = getClaudeConnectorFallbackRedirect(
+		const returnTo = getSocialLinkFallbackRedirect(
 			this.props.redirectTo,
 			this.props.socialAccountLinkService
 		);
-		if ( returnTo && typeof window !== 'undefined' ) {
-			window.sessionStorage?.setItem( 'login_redirect_to', returnTo );
-		}
+		rememberLoginRedirect( returnTo );
 	};
 
 	isFullView() {
@@ -572,7 +542,7 @@ export class LoginForm extends Component {
 			? socialAccountLinkService
 			: this.state.cancelledLinkingService;
 		const redirectTo = linkingService
-			? getClaudeConnectorFallbackRedirect( this.props.redirectTo, linkingService )
+			? getSocialLinkFallbackRedirect( this.props.redirectTo, linkingService )
 			: this.props.redirectTo;
 
 		const isLastUsedPassword =
@@ -931,8 +901,54 @@ export class LoginForm extends Component {
 		return true;
 	}
 
+	/** A return from the other provider chosen on the ChatGPT connector's login page. */
+	isConnectorSwitchCallback() {
+		const { socialService } = this.props;
+		return (
+			!! socialService &&
+			socialService !== 'chatgpt' &&
+			!! getChatGPTConnectorRedirect( socialService )
+		);
+	}
+
+	isChatGPTCallback() {
+		// SocialLoginButton selects the provider from the initial query, even after a route change.
+		const requestService = this.props.initialQuery?.service;
+		if ( requestService && requestService !== 'chatgpt' ) {
+			return false;
+		}
+
+		return (
+			this.props.socialService === 'chatgpt' ||
+			this.props.currentRoute?.startsWith( '/log-in/chatgpt/callback' )
+		);
+	}
+
 	handleSocialError = () => {
-		if ( ! config.isEnabled( 'sign-in-with-claude' ) ) {
+		if ( this.isChatGPTCallback() ) {
+			if ( ! getChatGPTConnectorRedirect() ) {
+				return false;
+			}
+			if ( this.props.currentQuery?.error === 'access_denied' ) {
+				return cancelChatGPTConnector();
+			}
+			// An exchange error can be retried. Only provider cancellation declines the request.
+			this.props.createSocialUserFailed(
+				{ service: 'chatgpt' },
+				{
+					code: 'sign_in_failed',
+					message: this.props.translate(
+						'We couldn’t complete sign-in. Please try again from ChatGPT.'
+					),
+				},
+				'login'
+			);
+			return true;
+		}
+		if (
+			! config.isEnabled( 'sign-in-with-claude' ) ||
+			this.props.currentRoute?.startsWith( '/log-in/chatgpt/' )
+		) {
 			return false;
 		}
 
@@ -942,6 +958,60 @@ export class LoginForm extends Component {
 
 		this.settleClaudeReturn();
 		return false;
+	};
+
+	handleChatGPTSignupContinue = async () => {
+		const { chatGPTSignup } = this.state;
+		if ( ! chatGPTSignup || this.isCreatingChatGPTAccount ) {
+			return;
+		}
+
+		this.isCreatingChatGPTAccount = true;
+		this.setState( { isCreatingChatGPTAccount: true } );
+
+		const { accessToken, redirectTo } = chatGPTSignup;
+
+		try {
+			const { username, bearerToken } = await createSocialAccountAndRecord( {
+				service: 'chatgpt',
+				access_token: accessToken,
+				signup_flow_name: 'account',
+				locale: this.props.locale || getLocaleSlug() || config( 'i18n_default_locale_slug' ),
+			} );
+
+			if ( ! username || ! bearerToken ) {
+				throw new Error( 'Missing login credentials' );
+			}
+
+			clearSocialLinkRedirect();
+			this.setState( {
+				chatGPTSignup: null,
+				isCreatingChatGPTAccount: false,
+				chatGPTLogin: {
+					username,
+					bearerToken,
+					redirectTo: redirectTo || window.location.origin + '/',
+				},
+			} );
+		} catch ( error ) {
+			clearSocialLinkRedirect();
+			this.isCreatingChatGPTAccount = false;
+			this.setState( { chatGPTSignup: null, isCreatingChatGPTAccount: false } );
+			this.recordSocialLoginEvent( 'calypso_login_social_signup_failure', 'chatgpt', {
+				error_code: error?.code ?? error?.error ?? 'unknown',
+			} );
+			this.props.createSocialUserFailed(
+				{ service: 'chatgpt' },
+				{
+					code: 'sign_in_failed',
+					message: this.props.translate(
+						'Something went wrong when trying to connect with %(service)s. Please try again.',
+						{ args: { service: 'ChatGPT' } }
+					),
+				},
+				'login'
+			);
+		}
 	};
 
 	handleCreateClaudeAccount = async () => {
@@ -1030,6 +1100,13 @@ export class LoginForm extends Component {
 				}
 			}
 
+			if ( ! redirectTo && result.service !== 'chatgpt' ) {
+				redirectTo = getChatGPTConnectorRedirect( result.service );
+				if ( redirectTo ) {
+					clearChatGPTConnectorRedirect();
+				}
+			}
+
 			if ( ! redirectTo ) {
 				redirectTo = window.sessionStorage?.getItem( 'login_redirect_to' ) || connectorRedirectTo;
 			}
@@ -1037,19 +1114,25 @@ export class LoginForm extends Component {
 			// Another social login proving ownership for a pending focused link returns to its
 			// connector, through the connect step.
 			if ( ! redirectTo && this.isFocusedSocialLinking() ) {
-				redirectTo = getClaudeConnectorFallbackRedirect(
-					null,
-					this.props.socialAccountLinkService
-				);
+				redirectTo = getSocialLinkFallbackRedirect( null, this.props.socialAccountLinkService );
 			}
 
 			window.sessionStorage?.removeItem( 'login_redirect_to' );
+		}
+
+		const isChatGPT = result.service === 'chatgpt' && config.isEnabled( 'sign-in-with-chatgpt' );
+
+		if ( ! redirectTo && isChatGPT ) {
+			redirectTo = getSocialLinkFallbackRedirect( null, 'chatgpt' );
 		}
 
 		this.props.loginSocialUser( result, redirectTo ).then(
 			() => {
 				if ( connectorRedirectTo ) {
 					clearStoredClaudeConnectorRedirect();
+				}
+				if ( isChatGPT ) {
+					clearSocialLinkRedirect();
 				}
 				this.recordSocialLoginEvent( 'calypso_login_social_login_success', result.service );
 				this.props.onSuccess();
@@ -1070,16 +1153,32 @@ export class LoginForm extends Component {
 					return;
 				}
 
+				// A new ChatGPT identity signs up only on an explicit Continue. The grant stays in memory.
+				if ( error.code === 'unknown_user' && isChatGPT ) {
+					this.resetLastUsedAuthenticationMethod();
+					this.setState( {
+						chatGPTSignup: { accessToken: result.access_token, redirectTo },
+					} );
+					return;
+				}
+
 				if ( error.code === 'user_exists' || error.code === 'unknown_user' ) {
 					this.resetLastUsedAuthenticationMethod();
 					this.props.createSocialUserFailed( result, error, 'login' );
+					if ( error.code === 'user_exists' && isChatGPT ) {
+						saveSocialLinkRedirect( result.service, redirectTo );
+					}
 					this.settleClaudeReturn();
 					return;
 				}
 
+				if ( isChatGPT ) {
+					clearSocialLinkRedirect();
+				}
+
 				this.recordSocialLoginEvent( 'calypso_login_social_login_failure', result.service, {
 					error_code: error.code,
-					error_message: error.message,
+					...( result.service !== 'chatgpt' && { error_message: error.message } ),
 				} );
 
 				if ( ! redirectToClaudeConnectorAuthorize( connectorRedirectTo ) ) {
@@ -1107,15 +1206,26 @@ export class LoginForm extends Component {
 			badge_view: isLastUsedAuthenticationMethod,
 		} );
 
-		if ( this.props.redirectTo && typeof window !== 'undefined' ) {
-			window.sessionStorage?.setItem( 'login_redirect_to', this.props.redirectTo );
+		rememberLoginRedirect( this.props.redirectTo );
+
+		// A new login drops the destination of an abandoned ChatGPT link. Proving ownership for the
+		// pending link (e.g. "Or confirm with GitHub") keeps it.
+		const isOwnCallback =
+			service === 'chatgpt' ? this.isChatGPTCallback() : service === this.props.socialService;
+		const continuingConnector =
+			bindChatGPTConnectorRedirect( service, this.props.redirectTo ) ||
+			( isOwnCallback && getChatGPTConnectorRedirect( service ) );
+		if ( ! this.isFocusedSocialLinking() && ! continuingConnector ) {
+			clearSocialLinkRedirect();
 		}
 
 		// Only a WPCC signup returns through the login callback, so a login click makes any stored signup target stale.
-		if ( service === 'claude' && typeof window !== 'undefined' ) {
-			clearPendingClaudeConnect();
+		if ( [ 'claude', 'chatgpt' ].includes( service ) && typeof window !== 'undefined' ) {
+			if ( service === 'claude' ) {
+				clearPendingClaudeConnect();
+			}
 			window.sessionStorage?.removeItem( 'signup_redirect_to' );
-			if ( ! isClaudeConnectorAuthorizeUrl( this.props.redirectTo ) ) {
+			if ( service === 'chatgpt' || ! isClaudeConnectorAuthorizeUrl( this.props.redirectTo ) ) {
 				clearStoredClaudeConnectorRedirect();
 			}
 		}
@@ -1223,7 +1333,7 @@ export class LoginForm extends Component {
 						{
 							args: {
 								email: this.props.socialAccountLinkEmail,
-								service: capitalize( this.props.socialAccountLinkService ),
+								service: getSocialServiceLabel( this.props.socialAccountLinkService ),
 							},
 						}
 					) }
@@ -1453,7 +1563,8 @@ export class LoginForm extends Component {
 				isWoo={ this.props.isWoo }
 				currentRoute={ this.props.currentRoute }
 				from={ this.props.currentQuery?.from }
-				showClaude={ shouldShowSignInWithClaude( currentQuery, this.props.initialQuery ) }
+				showClaude={ config.isEnabled( 'sign-in-with-claude' ) }
+				showChatGPT={ config.isEnabled( 'sign-in-with-chatgpt' ) }
 			/>
 		);
 
@@ -1501,6 +1612,27 @@ export class LoginForm extends Component {
 		} = this.props;
 		const { claudeNewAccountLogin, claudeNoAccount, claudeCreateError, isCreatingClaudeAccount } =
 			this.state;
+		const { chatGPTLogin, chatGPTSignup, isCreatingChatGPTAccount } = this.state;
+
+		if ( chatGPTLogin ) {
+			return (
+				<WpcomLoginForm
+					authorization={ `Bearer ${ chatGPTLogin.bearerToken }` }
+					log={ chatGPTLogin.username }
+					redirectTo={ chatGPTLogin.redirectTo }
+				/>
+			);
+		}
+
+		if ( chatGPTSignup ) {
+			return (
+				<ChatGPTSignup
+					terms={ this.renderTerms() }
+					isCreatingAccount={ isCreatingChatGPTAccount }
+					onContinue={ this.handleChatGPTSignupContinue }
+				/>
+			);
+		}
 
 		if ( claudeNewAccountLogin ) {
 			return (

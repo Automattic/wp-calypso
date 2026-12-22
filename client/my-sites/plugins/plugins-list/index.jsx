@@ -1,7 +1,6 @@
 import { recordTracksEvent } from '@automattic/calypso-analytics';
 import isEqual from 'fast-deep-equal/es6';
 import { localize, translate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { recordGoogleEvent } from 'calypso/state/analytics/actions';
@@ -39,19 +38,6 @@ function checkPropsChange( nextProps, propArr ) {
 }
 
 export class PluginsList extends Component {
-	static propTypes = {
-		plugins: PropTypes.arrayOf(
-			PropTypes.shape( {
-				sites: PropTypes.object,
-				slug: PropTypes.string,
-				name: PropTypes.string,
-			} )
-		).isRequired,
-		selectedSite: PropTypes.object,
-		selectedSiteSlug: PropTypes.string,
-		onSearch: PropTypes.func,
-	};
-
 	static defaultProps = {
 		recordGoogleEvent: () => {},
 	};

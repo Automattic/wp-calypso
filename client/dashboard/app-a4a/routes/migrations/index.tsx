@@ -6,19 +6,19 @@ import { __ } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
 import { useCallback, useState } from 'react';
 import { AgencyNotices } from '../../../agency/components/agency-notices';
-import MigrationsCommissionsContent from '../../../agency/earn/migrations/commissions-content';
-import useCanTagSitesForCommission from '../../../agency/earn/migrations/hooks/use-can-tag-sites-for-commission';
-import useFetchTaggedSitesForMigration from '../../../agency/earn/migrations/hooks/use-fetch-tagged-sites-for-migration';
+import MigrationsCommissionsContent from '../../../agency/migration-commissions/components/commissions-content';
+import useCanTagSitesForCommission from '../../../agency/migration-commissions/hooks/use-can-tag-sites-for-commission';
+import useFetchTaggedSitesForMigration from '../../../agency/migration-commissions/hooks/use-fetch-tagged-sites-for-migration';
 import MissingPaymentSettingsNotice, {
 	useMissingPaymentSettings,
-} from '../../../agency/earn/missing-payment-settings-notice';
+} from '../../../agency/payouts/components/missing-payment-settings-notice';
 import { useAnalytics } from '../../../app/analytics';
 import { useLocale } from '../../../app/locale';
 import { DataViewsCard } from '../../../components/dataviews-card';
 import { PageHeader } from '../../../components/page-header';
 import PageLayout from '../../../components/page-layout';
 
-export default function EarnMigrations() {
+export default function MigrationsScreen() {
 	const locale = useLocale();
 	const { recordTracksEvent } = useAnalytics();
 	const { createSuccessNotice, createErrorNotice } = useDispatch( noticesStore );

@@ -51,7 +51,7 @@ export const agencySiteSettingsAIToolsIndexRoute = createRoute( {
 	path: '/',
 } ).lazy( () =>
 	import( '../../../../../../app-dotcom/routes/sites/site/settings/ai-tools' ).then( ( d ) =>
-		createLazyRoute( 'agency-site-settings-ai-tools' )( {
+		createLazyRoute( 'agency-site-settings-ai-tools-index' )( {
 			component: () => <d.default siteSlug={ agencySiteRoute.useParams().siteSlug } />,
 		} )
 	)

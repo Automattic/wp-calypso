@@ -2,7 +2,6 @@ import { Button, Gridicon, FoldableCard } from '@automattic/components';
 import { withDesktopBreakpoint } from '@automattic/viewport-react';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Fragment, Component } from 'react';
 import { connect } from 'react-redux';
 import { compose } from 'redux';
@@ -38,20 +37,6 @@ import ActivityMedia from './activity-media';
 import './style.scss';
 
 class ActivityLogItem extends Component {
-	static propTypes = {
-		className: PropTypes.string,
-
-		siteId: PropTypes.number.isRequired,
-
-		activity: PropTypes.object.isRequired,
-
-		// Connected props
-		siteSlug: PropTypes.string.isRequired,
-
-		// localize
-		translate: PropTypes.func.isRequired,
-	};
-
 	state = {
 		restoreArgs: {
 			themes: true,

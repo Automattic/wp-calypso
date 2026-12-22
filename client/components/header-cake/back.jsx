@@ -3,7 +3,6 @@ import { getWindowInnerWidth } from '@automattic/viewport';
 import { throttle } from '@wordpress/compose';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 
 import './style.scss';
@@ -17,14 +16,6 @@ const HIDE_BACK_CRITERIA = {
 };
 
 class HeaderCakeBack extends Component {
-	static propTypes = {
-		onClick: PropTypes.func,
-		href: PropTypes.string,
-		text: PropTypes.string,
-		spacer: PropTypes.bool,
-		alwaysShowActionText: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		spacer: false,
 		disabled: false,

@@ -1,11 +1,11 @@
 import { __ } from '@wordpress/i18n';
-import McpStarterPrompts from '../../../../../agency/resources/mcp/starter-prompts-content';
-import { useRecordMcpTracksEvent } from '../../../../../agency/resources/mcp/use-record-mcp-tracks-event';
+import McpStarterPrompts from '../../../../../agency/mcp/components/starter-prompts-content';
+import { useRecordMcpTracksEvent } from '../../../../../agency/mcp/hooks/use-record-mcp-tracks-event';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 
-export default function McpStarterPromptsScreen() {
+export default function AgencyAIPromptsScreen() {
 	const recordTracksEvent = useRecordMcpTracksEvent();
 
 	return (

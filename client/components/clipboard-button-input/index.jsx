@@ -1,6 +1,5 @@
 import clsx from 'clsx';
 import { useTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { useState, useEffect } from 'react';
 import { connect } from 'react-redux';
 import ClipboardButton from 'calypso/components/forms/clipboard-button';
@@ -42,12 +41,5 @@ function ClipboardButtonInput( { value = '', className, disabled, hideHttp, disp
 		</span>
 	);
 }
-
-ClipboardButtonInput.propTypes = {
-	value: PropTypes.string,
-	disabled: PropTypes.bool,
-	className: PropTypes.string,
-	hideHttp: PropTypes.bool,
-};
 
 export default connect()( ClipboardButtonInput );

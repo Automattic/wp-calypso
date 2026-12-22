@@ -12,7 +12,11 @@ import { useStatus } from './use-status';
 
 import './style.scss';
 
-export default function QRCodeAppLogin() {
+interface Props {
+	disabled?: boolean;
+}
+
+export default function QRCodeAppLogin( { disabled = false }: Props ) {
 	const translate = useTranslate();
 	const [ hasStarted, setHasStarted ] = useState( false );
 	const {
@@ -80,6 +84,9 @@ export default function QRCodeAppLogin() {
 	}, [ localExpired, reachedTerminal, recordOnce ] );
 
 	const handleGenerate = () => {
+		if ( disabled ) {
+			return;
+		}
 		recordTracksEvent( 'calypso_qr_app_login_generate_clicked' );
 		setHasStarted( true );
 		createToken();
@@ -103,7 +110,7 @@ export default function QRCodeAppLogin() {
 						'Generate a one-time code to sign in to the WooCommerce app on your phone. The code expires in 2 minutes.'
 					) }
 				</p>
-				<Button variant="primary" onClick={ handleGenerate }>
+				<Button variant="primary" disabled={ disabled } onClick={ handleGenerate }>
 					{ translate( 'Generate code' ) }
 				</Button>
 			</div>

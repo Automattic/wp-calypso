@@ -28,7 +28,7 @@ export const NamePulseResults = () => {
 		query,
 		slots,
 		events,
-		config: { allowsUsingOwnDomain, skippable, skipSuggestionPlacement },
+		config: { allowsUsingOwnDomain, skippable, showSkipSuggestionForFqdn, skipSuggestionPlacement },
 	} = useDomainSearch();
 	const search = useNamePulseSearch( query );
 	const {
@@ -58,9 +58,10 @@ export const NamePulseResults = () => {
 		query: settledQuery,
 		listedNames,
 	} );
-	const skipSuggestion = skippable && ! isFqdnQuery( settledQuery ) && (
-		<NamePulseSkipSuggestion query={ settledQuery } />
-	);
+	const skipSuggestion = skippable &&
+		( showSkipSuggestionForFqdn || ! isFqdnQuery( settledQuery ) ) && (
+			<NamePulseSkipSuggestion query={ settledQuery } />
+		);
 	const showSkipSuggestionOnTop = skipSuggestionPlacement === 'top';
 	const { onSearchNoticeSkipClick } = events;
 	const onNoticeSkipClick =

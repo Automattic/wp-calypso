@@ -1,6 +1,5 @@
 import { Card } from '@automattic/components';
 import { useTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { useCurrentRoute } from 'calypso/components/route';
 import { domainManagementEdit } from 'calypso/my-sites/domains/paths';
 
@@ -35,10 +34,5 @@ function EditContactInfoPrivacyEnabledCard( { selectedDomainName, selectedSiteSl
 		</Card>
 	);
 }
-
-EditContactInfoPrivacyEnabledCard.propTypes = {
-	selectedDomainName: PropTypes.string.isRequired,
-	selectedSiteSlug: PropTypes.string.isRequired,
-};
 
 export default EditContactInfoPrivacyEnabledCard;

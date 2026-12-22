@@ -39,7 +39,15 @@ export interface UpdateEmailForwardResponse {
 	verified: boolean;
 }
 
-export interface Domain extends DomainSummary {
+export interface DomainLegalAgreement {
+	url: string;
+	title: string;
+}
+
+// The domain-details endpoint fills `domain_status` only when the request sets `include_status`.
+// Without it the field is null, unlike the domain lists, which always fill it.
+export interface Domain extends Omit< DomainSummary, 'domain_status' > {
+	domain_status: DomainSummary[ 'domain_status' ] | null;
 	a_records_required_for_mapping?: string[];
 	auth_code_required: boolean;
 	aftermarket_auction: boolean;
@@ -67,6 +75,7 @@ export interface Domain extends DomainSummary {
 	};
 	domain_locking_available: boolean;
 	domain_registrant_email: string | null;
+	domain_registration_agreement_url?: string;
 	has_wpcom_nameservers: boolean;
 	is_dnssec_enabled: boolean;
 	is_dnssec_supported: boolean;

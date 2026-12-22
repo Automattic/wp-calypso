@@ -7,6 +7,7 @@ import {
 } from '@automattic/calypso-url';
 import { STUDIO_WEB_HOSTS } from 'calypso/lib/studio/checkout-urls';
 import { SUCCESS, ERROR, FAILURE, PROCESSING, ASYNC_PENDING } from '../types/order-transaction';
+import { CERTIFICATION_SITE_HOSTS } from './certification-site-urls';
 import type { CheckoutReturnUrls } from '../hooks/use-checkout-host';
 import type { OrderTransaction } from '../types/order-transaction';
 import type { Receipt } from '@automattic/api-core';
@@ -312,6 +313,7 @@ function isRedirectAllowed( url: string, siteSlug: string | undefined ): boolean
 		'agencies.localhost',
 		'my.pressable.com',
 		...STUDIO_WEB_HOSTS,
+		...CERTIFICATION_SITE_HOSTS,
 		...( siteSlug ? [ siteSlug.includes( '::' ) ? siteSlug.split( '::' )[ 0 ] : siteSlug ] : [] ),
 	];
 

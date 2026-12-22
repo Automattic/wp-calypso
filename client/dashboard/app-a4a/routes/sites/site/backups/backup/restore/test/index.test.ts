@@ -8,7 +8,7 @@ import { createRootRoute, createRoute } from '@tanstack/react-router';
 import { screen } from '@testing-library/react';
 import nock from 'nock';
 import { vi } from 'vitest';
-import AgencySiteBackupRestore from '..';
+import AgencySiteBackupRestoreScreen from '..';
 import { buildRealRoutes, renderAtPath } from '../../../../../../../../test-utils/render-at-path';
 import type { Site } from '@automattic/api-core';
 
@@ -58,7 +58,7 @@ function agencyRestoreRoutes() {
 	const restore = createRoute( {
 		getParentRoute: () => agency,
 		path: 'sites/$siteSlug/backups/$rewindId/restore',
-		component: AgencySiteBackupRestore,
+		component: AgencySiteBackupRestoreScreen,
 	} );
 
 	return root.addChildren( [ agency.addChildren( [ restore ] ) ] );
