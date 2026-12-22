@@ -274,12 +274,14 @@ describe( 'CheckoutMain', () => {
 			expect( toggleEvents() ).toEqual( [
 				[ 'calypso_checkout_summary_toggle', { is_open: true } ],
 			] );
+			expect( summaryButton.closest( '.is-visible' ) ).not.toBeNull();
 
 			await user.click( summaryButton );
 			expect( toggleEvents() ).toEqual( [
 				[ 'calypso_checkout_summary_toggle', { is_open: true } ],
 				[ 'calypso_checkout_summary_toggle', { is_open: false } ],
 			] );
+			expect( summaryButton.closest( '.is-visible' ) ).toBeNull();
 		} finally {
 			recordTracksEvent.mockRestore();
 		}
