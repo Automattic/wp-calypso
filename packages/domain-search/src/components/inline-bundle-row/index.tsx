@@ -140,6 +140,7 @@ export const InlineBundleRow = ( { bundle, isLoading }: InlineBundleRowProps ) =
 						justify="flex-start"
 						spacing={ 3 }
 						expanded={ false }
+						wrap
 						className="inline-bundle-row__heading"
 					>
 						<BundleTldChips

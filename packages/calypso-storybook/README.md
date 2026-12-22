@@ -17,3 +17,12 @@ Note that the default export must be statically analyzable as an object expressi
 // ❌ This will cause a CSF parsing error
 module.exports = storybookDefaultConfig();
 ```
+
+### Vite
+
+To build with Vite instead of webpack, import the config from `@automattic/calypso-storybook/vite`:
+
+```js
+import storybookViteConfig from '@automattic/calypso-storybook/vite';
+export default { ...storybookViteConfig() };
+```
