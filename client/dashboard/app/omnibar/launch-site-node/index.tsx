@@ -57,7 +57,11 @@ export function useLaunchSiteNodeBuilder( { site }: { site?: Site } ): {
 			showLaunchSiteNode
 				? {
 						title: isBusy ? __( 'Launching…' ) : parseAdminBarNodeTitle( adminBarNode ).text,
-						icon: isBusy ? <Spinner /> : <LaunchRocketIcon />,
+						icon: isBusy ? (
+							<Spinner className="omnibar__launch-site-spinner" />
+						) : (
+							<LaunchRocketIcon />
+						),
 						className: 'omnibar__launch-site color-scheme is-global',
 						disabled,
 						href,
