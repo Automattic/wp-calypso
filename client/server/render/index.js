@@ -8,6 +8,7 @@ import {
 	isTranslatedIncompletely,
 } from '@automattic/i18n-utils';
 import { pick } from '@automattic/js-utils';
+import { defaultI18n } from '@wordpress/i18n';
 import debugFactory from 'debug';
 import Lru from 'lru';
 import { createElement } from 'react';
@@ -162,7 +163,7 @@ export function renderJsx( view, props ) {
  * @param {Object} req - Request object
  * @returns {string|undefined} The rendered Layout
  */
-function render( element, key, req ) {
+export function render( element, key, req ) {
 	try {
 		const startTime = Date.now();
 		debug( 'cache access for key', key );
@@ -189,6 +190,9 @@ function render( element, key, req ) {
 					},
 				} );
 			}
+			// All requests share `defaultI18n`, so another request may have changed its locale while this
+			// one waited for data. Nothing can change it during the render, which is synchronous.
+			defaultI18n.resetLocaleData( req.context.i18n?.getLocale() );
 			renderedLayout = ReactDomServer.renderToString( element );
 			markupCache.set( key, renderedLayout );
 		}
