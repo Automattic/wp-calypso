@@ -15,7 +15,7 @@ Ticket numbers mark parts still to come.
 
 ## How it works
 
-1. **wpcom builds a surface** for a client that renders its catalog, in one of three ways:
+1. **wpcom builds a surface** for a client that renders its catalog, in one of four ways:
    - **An ability builds it in code**, for a known flow such as a style picker or the Help Center
      hand-off button. The agent only calls the ability, so the surface is reliable, cheap in
      tokens and testable.
@@ -24,7 +24,9 @@ Ticket numbers mark parts still to come.
      the turn.
    - **The agent composes it** with `wpcom/render-interactive-ui`, for one-off forms and choices
      from the basic components, or the components of the catalogs the client sends it.
-2. All three send A2UI's A2A data part, with the `application/a2ui+json` MIME type, beside the
+   - **wpcom lists what its tools saved** in Agents Manager's `AgentsManagerSavedChanges` card, under
+     the reply that ends the turn.
+2. All four send A2UI's A2A data part, with the `application/a2ui+json` MIME type, beside the
    reply's text, which may be empty. An ability's part names the post its surface acts on, if any
    (`metadata.postId`). wpcom stores the part with the reply, and Agenttic keeps it under `a2ui`
    and sends it back in the history, so the agent can update the surface.
@@ -150,7 +152,8 @@ Ticket numbers mark parts still to come.
   Undo, which a `show-component` result gets from its `calypsoCheckpointId`. The components handle
   `disabled` as the basic ones do
   ([Adding a component](../../../ai-ui-renderer/README.md#adding-a-component)), and skip their
-  side effects and Tracks with `isMessageStale`, chat state a surface can't override.
+  side effects and Tracks with `isMessageStale`, chat state a surface can't override (the
+  saved changes card keeps them, as it is about the open screen, not the turn).
   They report their actions through `onResponseAction` and don't record the shared response events
   themselves ([Surfaces are recorded](#what-agents-manager-does)).
 - **Style with A2UI's theme tokens**, or use WordPress components, which follow them, so custom
@@ -199,7 +202,8 @@ Ticket numbers mark parts still to come.
 - **Failures show a notice.** In a live reply, Agents Manager shows “Couldn’t show this. Try asking
   again.” in place of the first surface that can't render (one with a component its catalog
   lacks, or one that throws), or under the message when the runtime rejected some of its A2UI
-  messages, even if no surface is left. A message shows only one notice. A surface restored
+  messages, even if no surface is left. For the saved changes card it says that the
+  change was saved, as asking again would repeat it. A message shows only one notice. A surface restored
   from history that can't be shown, for example on a host without its catalog, or when its
   `createSurface` is outside the loaded history, stays hidden. If the renderer itself fails to load,
   every message with surfaces, restored ones included, shows “Couldn’t load this. Check your
