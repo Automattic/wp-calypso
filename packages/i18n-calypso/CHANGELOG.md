@@ -2,6 +2,7 @@
 
 - Breaking: Require `@wordpress/compose` ^9.4.1.
 - Remove the unused `use-subscription` dependency.
+- Remove the unused `@babel/runtime` dependency: the package builds with `tsc`, which takes its helpers from `tslib`.
 
 ## 8.0.0
 

@@ -34,7 +34,6 @@
 	},
 	"dependencies": {
 		"@automattic/interpolate-components": "workspace:^",
-		"@babel/runtime": "^8.1.8",
 		"@tannin/sprintf": "^1.3.4",
 		"@wordpress/compose": "catalog:",
 		"debug": "^4.4.3",
