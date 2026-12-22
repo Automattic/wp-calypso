@@ -1,5 +1,6 @@
 import {
 	buildRuleDefinition,
+	STARTS_WITH_ANY_OP,
 	canEditInWizard,
 	createCondition,
 	generateRuleName,
@@ -164,6 +165,27 @@ describe( 'buildRuleDefinition for access rules', () => {
 			expect( getRequiredFieldErrors( data ).fields ).toEqual( {} );
 		}
 	);
+
+	test( 'saves single IP addresses as ranges, which in_cidr requires', () => {
+		const data = {
+			...getDefaultFormData( 'managed.security_fence' ),
+			conditions: [
+				createCondition( {
+					field: 'ip.src',
+					op: 'in_cidr',
+					value: '203.0.113.10, ::ffff:203.0.113.11, 2001:db8::1, 198.51.100.0/24',
+				} ),
+			],
+		};
+
+		expect( buildRuleDefinition( data, { version: 1 } ).input.conditions ).toEqual( [
+			{
+				field: 'ip.src',
+				op: 'in_cidr',
+				values: [ '203.0.113.10/32', '203.0.113.11/32', '2001:db8::1/128', '198.51.100.0/24' ],
+			},
+		] );
+	} );
 } );
 
 describe( 'getFormDataFromRule', () => {
@@ -254,6 +276,58 @@ describe( 'buildRuleDefinition with a key the matchers don’t list', () => {
 	} );
 } );
 
+describe( '“starts with one of” conditions', () => {
+	const starts = ( value: string, negate = false ) => ( {
+		field: 'http.path',
+		op: 'starts_with',
+		value,
+		...( negate && { negate } ),
+	} );
+
+	test.each( [
+		[
+			'any of them',
+			false,
+			'/a, /b',
+			{ logic: 'any', conditions: [ starts( '/a' ), starts( '/b' ) ] },
+		],
+		[
+			'none of them, with Not ticked',
+			true,
+			'/a, /b',
+			{ logic: 'all', conditions: [ starts( '/a', true ), starts( '/b', true ) ] },
+		],
+	] )( 'saves %s as a group, and reads it back', ( _, negate, value, group ) => {
+		const row = { field: 'http.path', op: STARTS_WITH_ANY_OP, negate, value };
+		const data = {
+			...getDefaultFormData( 'managed.security_fence' ),
+			conditions: [ createCondition( row ) ],
+		};
+
+		const definition = buildRuleDefinition( data, { version: 1 } );
+		expect( definition.input.conditions ).toEqual( [ group ] );
+
+		const rule = {
+			rule_key: 'managed.security_fence',
+			scope: 'site',
+			rule_definition: definition,
+		} as unknown as EdgeRule;
+		expect( canEditInWizard( rule ) ).toBe( true );
+		expect( getFormDataFromRule( rule ).conditions ).toMatchObject( [ row ] );
+	} );
+
+	test( 'saves a single value without a group', () => {
+		const data = {
+			...getDefaultFormData( 'managed.security_fence' ),
+			conditions: [ createCondition( { op: STARTS_WITH_ANY_OP, value: '/a' } ) ],
+		};
+
+		expect( buildRuleDefinition( data, { version: 1 } ).input.conditions ).toEqual( [
+			starts( '/a' ),
+		] );
+	} );
+} );
+
 describe( 'canEditInWizard', () => {
 	const rule = ( rule_key: string, input: Record< string, unknown > ) => ( {
 		rule_key,
@@ -277,6 +351,35 @@ describe( 'canEditInWizard', () => {
 			'a rule with a condition group',
 			rule( 'managed.cache_bypass', {
 				conditions: [ { logic: 'any', conditions } ],
+			} ),
+			false,
+		],
+		[
+			'a security fence with a group of different conditions',
+			rule( 'managed.security_fence', {
+				action: 'block',
+				conditions: [
+					{
+						logic: 'any',
+						conditions: [
+							{ field: 'http.path', op: 'starts_with', value: '/a' },
+							{ field: 'http.user_agent', op: 'starts_with', value: 'b' },
+						],
+					},
+				],
+			} ),
+			false,
+		],
+		[
+			'a security fence with a group value the comma-separated list would split',
+			rule( 'managed.security_fence', {
+				action: 'block',
+				conditions: [
+					{
+						logic: 'any',
+						conditions: [ { field: 'http.path', op: 'starts_with', value: '/a,b' } ],
+					},
+				],
 			} ),
 			false,
 		],
@@ -312,6 +415,8 @@ describe( 'getFormFieldKey', () => {
 		[ 'input.ips[1]', 'ips' ],
 		[ 'input.action', 'action' ],
 		[ 'input.conditions[2]', 'conditions.2' ],
+		[ 'input.conditions[1].conditions[0].value', 'conditions.1.value' ],
+		[ 'input.conditions[1].conditions', 'conditions.1' ],
 		[ 'input.conditions', 'conditions' ],
 		[ 'domain_name', 'domain_name' ],
 		[ 'scope', 'domain_name' ],

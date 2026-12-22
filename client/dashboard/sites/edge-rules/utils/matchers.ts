@@ -1,4 +1,5 @@
 import { __ } from '@wordpress/i18n';
+import { STARTS_WITH_ANY_OP } from './rule-form';
 
 export function getFieldLabel( field: string ): string {
 	switch ( field ) {
@@ -64,6 +65,8 @@ export function getOperatorLabel( op: string ): string {
 			return __( 'contains' );
 		case 'starts_with':
 			return __( 'starts with' );
+		case STARTS_WITH_ANY_OP:
+			return __( 'starts with one of' );
 		case 'ends_with':
 			return __( 'ends with' );
 		case 'wildcard':
@@ -77,10 +80,14 @@ export function getOperatorLabel( op: string ): string {
 
 /**
  * Operators the condition builder offers for a field. `neq` is left out: Not with `eq`
- * says the same.
+ * says the same. `starts with one of` is added where a rule takes condition groups.
  */
-export function getOperatorsForField( ops: string[] = [] ): string[] {
-	return ops.filter( ( op ) => op !== 'neq' );
+export function getOperatorsForField( ops: string[] = [], allowGroups = false ): string[] {
+	return ops
+		.filter( ( op ) => op !== 'neq' )
+		.flatMap( ( op ) =>
+			allowGroups && op === 'starts_with' ? [ op, STARTS_WITH_ANY_OP ] : [ op ]
+		);
 }
 
 /**

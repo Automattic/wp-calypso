@@ -25,6 +25,10 @@ interface ConditionBuilderProps {
 	 * The fewest conditions the rule takes. Conditions past it can be removed.
 	 */
 	minConditions?: number;
+	/**
+	 * Whether the rule takes condition groups, which `starts with one of` needs.
+	 */
+	allowGroups?: boolean;
 	onChange: ( conditions: ConditionDraft[] ) => void;
 }
 
@@ -35,6 +39,7 @@ function ConditionRow( {
 	errors,
 	disabled,
 	canRemove,
+	allowGroups,
 	onChange,
 	onRemove,
 }: {
@@ -44,17 +49,18 @@ function ConditionRow( {
 	errors: Record< string, string >;
 	disabled?: boolean;
 	canRemove: boolean;
+	allowGroups: boolean;
 	onChange: ( condition: ConditionDraft ) => void;
 	onRemove: () => void;
 } ) {
 	const matcher = matchers[ condition.field ];
 	const isKeyed = !! matcher?.keyed || !! condition.key;
-	const ops = getOperatorsForField( matcher?.ops );
+	const ops = getOperatorsForField( matcher?.ops, allowGroups );
 	const error = ( name: string ) => errors[ `conditions.${ index }.${ name }` ];
 	const errorId = ( name: string ) => `edge-rule-condition-${ condition.id }-${ name }-error`;
 
 	const onFieldChange = ( field: string ) => {
-		const fieldOps = getOperatorsForField( matchers[ field ]?.ops );
+		const fieldOps = getOperatorsForField( matchers[ field ]?.ops, allowGroups );
 		onChange( {
 			...condition,
 			field,
@@ -175,6 +181,7 @@ export default function ConditionBuilder( {
 	errors,
 	disabled,
 	minConditions = 1,
+	allowGroups = false,
 	onChange,
 }: ConditionBuilderProps ) {
 	const update = ( index: number, condition: ConditionDraft ) =>
@@ -192,6 +199,7 @@ export default function ConditionBuilder( {
 						errors={ errors }
 						disabled={ disabled }
 						canRemove={ conditions.length > minConditions }
+						allowGroups={ allowGroups }
 						onChange={ ( changed ) => update( index, changed ) }
 						onRemove={ () => onChange( conditions.filter( ( _, i ) => i !== index ) ) }
 					/>
