@@ -3,7 +3,7 @@
  */
 import page from '@automattic/calypso-router';
 import { QueryClient } from '@tanstack/react-query';
-import { act, configure, screen, waitFor } from '@testing-library/react';
+import { act, configure, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StrictMode } from 'react';
 import { vi } from 'vitest';
@@ -100,8 +100,23 @@ const selectDesign = async ( name: string, preview: string, { withBar = true } =
 	}
 };
 
+// jsdom ignores `srcdoc` and fires a frame's `load` while React is still inserting it, so React
+// misses the event. Browsers fire it later.
+const frameObserver = new MutationObserver( ( records ) => {
+	for ( const { addedNodes } of records ) {
+		for ( const node of addedNodes ) {
+			if ( node instanceof Element ) {
+				[ node, ...node.querySelectorAll( '*' ) ]
+					.filter( ( element ) => element instanceof HTMLIFrameElement )
+					.forEach( ( frame ) => fireEvent.load( frame ) );
+			}
+		}
+	}
+} );
+
 describe( 'SiteRedesign', () => {
 	beforeEach( () => {
+		frameObserver.observe( document.body, { childList: true, subtree: true } );
 		vi.spyOn( window, 'scrollTo' ).mockImplementation( () => {} );
 		vi.mocked( fetchPreview ).mockImplementation( ( _site, _id, generationId ) =>
 			Promise.resolve( {
@@ -112,7 +127,10 @@ describe( 'SiteRedesign', () => {
 			} )
 		);
 	} );
-	afterEach( () => vi.clearAllMocks() );
+	afterEach( () => {
+		frameObserver.disconnect();
+		vi.clearAllMocks();
+	} );
 
 	it( 'automatically starts an empty first session once, including in Strict Mode', async () => {
 		vi.mocked( openRedesign ).mockResolvedValue(

@@ -39,7 +39,7 @@ describe( '<Rating />', () => {
 			const { container } = render( <Rating size={ size } /> );
 
 			const component = container.getElementsByClassName( 'rating__overlay' )[ 0 ];
-			expect( component.style.clipPath ).toEqual( 'inset(0 ' + size * 5 + 'px 0 0 )' );
+			expect( component ).toHaveStyle( { clipPath: `inset(0 ${ size * 5 }px 0 0)` } );
 			expect( component.style.clip ).toEqual( 'rect(0px, 0px, ' + size + 'px, 0px)' );
 		} );
 
@@ -53,9 +53,7 @@ describe( '<Rating />', () => {
 				const maskPosition = ( roundRating / 100 ) * ratingWidth;
 				const clipPathMaskPosition = ratingWidth - ( roundRating / 100 ) * ratingWidth;
 				const component = container.getElementsByClassName( 'rating__overlay' )[ 0 ];
-				expect( component.style.clipPath ).toEqual(
-					'inset(0 ' + clipPathMaskPosition + 'px 0 0 )'
-				);
+				expect( component ).toHaveStyle( { clipPath: `inset(0 ${ clipPathMaskPosition }px 0 0)` } );
 				expect( component.style.clip ).toEqual(
 					'rect(0px, ' + maskPosition + 'px, ' + size + 'px, 0px)'
 				);
