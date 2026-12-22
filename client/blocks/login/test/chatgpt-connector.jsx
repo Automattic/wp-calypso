@@ -88,6 +88,7 @@ function stubTrackedLocation( url = 'https://wordpress.com/log-in' ) {
 	const replaceCalls = [];
 	vi.spyOn( browserLocation, 'assign' ).mockImplementation( ( to ) => assignCalls.push( to ) );
 	vi.spyOn( browserLocation, 'replace' ).mockImplementation( ( to ) => replaceCalls.push( to ) );
+	vi.spyOn( browserLocation, 'reload' ).mockImplementation( () => {} );
 	return { assignCalls, replaceCalls };
 }
 

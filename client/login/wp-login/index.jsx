@@ -11,6 +11,7 @@ import { connect } from 'react-redux';
 import LoginBlock from 'calypso/blocks/login';
 import PasswordResetSuccessNotice from 'calypso/blocks/login/password-reset-success-notice';
 import SignupExistingAccountNotice from 'calypso/blocks/login/signup-existing-account-notice';
+import { isChatGPTLoginReturn } from 'calypso/blocks/login/utils/chatgpt-login-return';
 import {
 	getClaudeConnectorAutoStartRedirect,
 	isClaudeLoginReturn,
@@ -85,7 +86,7 @@ export class Login extends Component {
 
 	state = {
 		usernameOrEmail: '',
-		isClaudeReturnSettled: false,
+		isSocialReturnSettled: false,
 	};
 
 	constructor( props ) {
@@ -175,20 +176,29 @@ export class Login extends Component {
 		this.setState( { usernameOrEmail } );
 	}
 
-	handleClaudeReturnSettled = () => this.setState( { isClaudeReturnSettled: true } );
+	handleSocialReturnSettled = ( isSocialReturnSettled = true ) =>
+		this.setState( { isSocialReturnSettled } );
 
 	isPassingThrough() {
-		return this.props.isClaudeTransition && ! this.state.isClaudeReturnSettled;
+		const { isChatGPTReturn, isClaudeTransition } = this.props;
+
+		return ! this.state.isSocialReturnSettled && ( isClaudeTransition || isChatGPTReturn );
 	}
 
 	renderI18nSuggestions() {
-		const { locale, path, isLoginView } = this.props;
+		const { isChatGPTReturn, isLoginView, locale, path } = this.props;
 
 		if ( ! isLoginView ) {
 			return null;
 		}
 
-		return <LocaleSuggestions locale={ locale } path={ path } />;
+		// Hidden rather than left out: it sets the locale when it mounts, which makes this page
+		// replace the heading of a screen that set its own.
+		return (
+			<div hidden={ isChatGPTReturn && this.isPassingThrough() }>
+				<LocaleSuggestions locale={ locale } path={ path } />
+			</div>
+		);
 	}
 
 	handleLostPasswordClick = ( event ) => {
@@ -381,7 +391,7 @@ export class Login extends Component {
 				lostPasswordLink={ lostPasswordFormLink }
 				isSocialAboveForm={ isStackedLogin }
 				footer={ this.isPassingThrough() ? null : footer }
-				onClaudeReturnSettled={ this.handleClaudeReturnSettled }
+				onSocialReturnSettled={ this.handleSocialReturnSettled }
 				locale={ locale }
 				handleUsernameChange={ this.handleUsernameChange.bind( this ) }
 				signupUrl={ signupUrl }
@@ -690,7 +700,25 @@ export default connect(
 				socialService: props.socialService,
 			} );
 
+		const partnerConfig = detectPartnerConfig( oauth2Client );
+
+		// A link already under way shows its own screen, and the ChatGPT button isn't on it.
+		const isChatGPTReturn =
+			isLoginView &&
+			! isUserLoggedIn( state ) &&
+			! hasFocusedLink &&
+			isChatGPTLoginReturn( {
+				allowedSocialServices: partnerConfig?.ssoProviders,
+				currentQuery,
+				currentRoute,
+				initialQuery: getInitialQueryArguments( state ),
+				isJetpack: props.isJetpack,
+				isWoo: getIsWoo( state ),
+				oauth2Client,
+			} );
+
 		return {
+			isChatGPTReturn,
 			isClaudeTransition,
 			focusedLinkingService: hasFocusedLink ? linkService : null,
 			focusedLinkingEmail: hasFocusedLink ? getSocialAccountLinkEmail( state ) : null,
@@ -728,7 +756,7 @@ export default connect(
 					new URLSearchParams( getRedirectToOriginal( state )?.split( '?' )[ 1 ] ).get( 'from' ),
 			isUnifiedConnectionFlow,
 			connectorPlugins,
-			partnerConfig: detectPartnerConfig( oauth2Client ),
+			partnerConfig,
 			isManualRenewalImmediateLoginAttempt: wasManualRenewalImmediateLoginAttempted( state ),
 			isUserLoggedIn: isUserLoggedIn( state ),
 			hasTwoFactorEmailNonce: !! getTwoFactorAuthNonce( state, 'email' ),
