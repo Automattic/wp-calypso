@@ -51,7 +51,7 @@ function SitePlanStats( { site }: { site: Site } ) {
 	return (
 		<Stack direction="column" gap="lg">
 			<SiteStorageStat site={ site } />
-			<SiteBandwidthStat site={ site } />
+			<SiteBandwidthStat key={ site.ID } site={ site } />
 		</Stack>
 	);
 }
