@@ -238,7 +238,8 @@ function redirectChatGPTConnector( req, res, next ) {
 	}
 
 	res.set( 'Cache-Control', 'private, no-store' );
-	res.redirect( 302, request.redirectTo );
+	// Replace any login analytics fragment so a later redirect can't pass it to the provider.
+	res.redirect( 302, request.redirectTo + '#' );
 }
 
 function getDefaultContext( request, response, entrypoint = 'entry-main' ) {
