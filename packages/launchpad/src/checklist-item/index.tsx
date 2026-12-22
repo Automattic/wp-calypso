@@ -1,7 +1,7 @@
 import { Button, Icon } from '@wordpress/components';
 import { __, isRTL, sprintf } from '@wordpress/i18n';
 import { check, chevronLeft, chevronRight } from '@wordpress/icons';
-import { Badge } from '@wordpress/ui';
+import { Badge, Spinner } from '@wordpress/ui';
 import clsx from 'clsx';
 import type { Task, Expandable } from '../types';
 import type { FC, Key } from 'react';
@@ -24,7 +24,7 @@ const ChecklistItem: FC< Props > = ( {
 	expandable,
 	onClick,
 } ) => {
-	const { id, completed, disabled = false, title, subtitle, actionDispatch } = task;
+	const { id, completed, disabled = false, isBusy = false, title, subtitle, actionDispatch } = task;
 
 	// If the task says we should use the Calypso path, ensure we use that link for the button's href.
 	// This allows the UI routing code to hook into the URL changes and should reduce full-page (re)loads
@@ -44,7 +44,8 @@ const ChecklistItem: FC< Props > = ( {
 	// Display chevron if task is incomplete.
 	// Don't display chevron and badge at the same time.
 	// Don't display chevron if item is not clickable.
-	const shouldDisplayChevron = ! completed && ! disabled && ! task.badge_text && isClickable;
+	const shouldDisplayChevron =
+		! completed && ! disabled && ! isBusy && ! task.badge_text && isClickable;
 
 	// Display task counter if task is incomplete and has the count properties;
 	const shouldDisplayTaskCounter =
@@ -113,6 +114,7 @@ const ChecklistItem: FC< Props > = ( {
 					data-task={ id }
 					onClick={ onClickHandler }
 					{ ...buttonProps }
+					{ ...( isBusy && isClickable ? { isBusy: true, 'aria-disabled': true } : {} ) }
 				>
 					<span className="screen-reader-text">{ getStatusText() }</span>
 					<span aria-hidden="true">{ title }</span>
@@ -123,6 +125,7 @@ const ChecklistItem: FC< Props > = ( {
 					data-task={ id }
 					onClick={ onClickHandler }
 					{ ...buttonProps }
+					{ ...( isBusy ? { 'aria-busy': true } : {} ) }
 				>
 					{ completed && (
 						<div
@@ -147,6 +150,7 @@ const ChecklistItem: FC< Props > = ( {
 							{ task.repetition_count }/{ task.target_repetitions }
 						</span>
 					) }
+					{ isBusy && <Spinner className="checklist-item__spinner" aria-hidden="true" /> }
 					{ shouldDisplayChevron && (
 						<Icon
 							aria-hidden="true"

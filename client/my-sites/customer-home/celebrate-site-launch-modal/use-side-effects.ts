@@ -14,18 +14,23 @@ export function useCelebrateLaunchModalSideEffects( siteId: number ) {
 
 	const layout = useHomeLayoutQuery( siteId );
 
+	const refreshAfterLaunch = ( isWpcomAtomic: boolean ) => {
+		dispatch( requestSite( siteId ) );
+		layout?.refetch();
+
+		if ( isWpcomAtomic ) {
+			updateLaunchpadSettings( siteId, {
+				checklist_statuses: { site_launched: true },
+			} );
+		}
+	};
+
 	return {
 		addCelebrateLaunchQueryParams,
 		onSiteLaunched: ( isWpcomAtomic: boolean ) => {
 			addCelebrateLaunchQueryParams();
-			dispatch( requestSite( siteId ) );
-			layout?.refetch();
-
-			if ( isWpcomAtomic ) {
-				updateLaunchpadSettings( siteId, {
-					checklist_statuses: { site_launched: true },
-				} );
-			}
+			refreshAfterLaunch( isWpcomAtomic );
 		},
+		refreshAfterLaunch,
 	};
 }

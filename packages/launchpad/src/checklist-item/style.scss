@@ -321,3 +321,10 @@
 		}
 	}
 }
+
+.checklist-item__spinner {
+	flex-shrink: 0;
+	width: 16px;
+	height: 16px;
+	margin-inline: 4px;
+}

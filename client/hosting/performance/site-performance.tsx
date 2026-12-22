@@ -8,8 +8,8 @@ import { translate } from 'i18n-calypso';
 import moment from 'moment';
 import { useEffect, useMemo, useState } from 'react';
 import InlineSupportLink from 'calypso/components/inline-support-link';
+import { useLaunchSiteInPlace } from 'calypso/components/launch-site-in-place';
 import NavigationHeader from 'calypso/components/navigation-header';
-import PreLaunchSiteModal from 'calypso/components/pre-launch-site-modal';
 import {
 	DeviceTabProvider,
 	TabType,
@@ -162,10 +162,16 @@ const SitePerformanceContent = ( { path }: { path?: string } ) => {
 	// and let the CTA redirect instantly. A4A sends the CTA to WordPress.com
 	// instead, so the bridge never applies there either.
 	const isFreePlan = site?.plan?.is_free ?? false;
-	const canOfferPreLaunch =
+	const canLaunchInPlace =
 		! isSitePublic && ! site?.is_a4a_dev_site && ! isFreePlan && ! isA8CForAgencies();
-	const [ isLaunchModalOpen, setIsLaunchModalOpen ] = useState( false );
-	const [ launchUrl, setLaunchUrl ] = useState( '' );
+	const launchUrl = addQueryArgs( '/setup/launch-site', {
+		siteSlug: site?.slug,
+		back_to: typeof window !== 'undefined' ? window.location.pathname : undefined,
+	} );
+	const { launch, isLaunching: isLaunchingInPlace } = useLaunchSiteInPlace( {
+		siteId: canLaunchInPlace ? ( siteId ?? 0 ) : 0,
+		launchUrl,
+	} );
 
 	const retestPage = () => {
 		recordTracksEvent( 'calypso_performance_profiler_test_again_click' );
@@ -213,18 +219,12 @@ const SitePerformanceContent = ( { path }: { path?: string } ) => {
 			case 'semi_gated_site_launch':
 			case null:
 			default: {
-				const url = addQueryArgs( '/setup/launch-site', {
-					siteSlug: site?.slug,
-					back_to: window.location.pathname,
-				} );
-
-				if ( ! canOfferPreLaunch ) {
-					window.location.assign( url );
+				if ( ! canLaunchInPlace ) {
+					window.location.assign( launchUrl );
 					return;
 				}
 
-				setLaunchUrl( url );
-				setIsLaunchModalOpen( true );
+				launch();
 				return;
 			}
 		}
@@ -375,7 +375,7 @@ const SitePerformanceContent = ( { path }: { path?: string } ) => {
 				<>
 					{ ! isSitePublic ? (
 						<ReportUnavailable
-							isLaunching={ siteIsLaunching || isExperimentLoading || isLaunchModalOpen }
+							isLaunching={ siteIsLaunching || isExperimentLoading || isLaunchingInPlace }
 							onLaunchSiteClick={ onLaunchSiteClick }
 							ctaText={
 								site?.is_a4a_dev_site
@@ -399,14 +399,6 @@ const SitePerformanceContent = ( { path }: { path?: string } ) => {
 						</>
 					) }
 				</>
-			) }
-			{ canOfferPreLaunch && (
-				<PreLaunchSiteModal
-					siteId={ siteId ?? 0 }
-					isOpen={ isLaunchModalOpen }
-					onClose={ () => setIsLaunchModalOpen( false ) }
-					launchUrl={ launchUrl }
-				/>
 			) }
 		</div>
 	);

@@ -46,17 +46,18 @@ export default function SiteLaunchCelebrationModal( {
 		}
 	}, [ site.launch_status, onOpen ] );
 
-	// A launch on this page asks for the modal once the launch request has succeeded.
-	useEffect(
-		() =>
-			subscribeToLaunchCelebrations( () => {
-				if ( consumeLaunchCelebration( site.ID ) ) {
-					setIsLaunchedInPlace( true );
-					onOpen();
-				}
-			} ),
-		[ site.ID, onOpen ]
-	);
+	// A launch on this page asks for the modal once the launch request has succeeded. The check
+	// also runs on mount, for a launch that finished before this modal loaded.
+	useEffect( () => {
+		const celebrate = () => {
+			if ( consumeLaunchCelebration( site.ID ) ) {
+				setIsLaunchedInPlace( true );
+				onOpen();
+			}
+		};
+		celebrate();
+		return subscribeToLaunchCelebrations( celebrate );
+	}, [ site.ID, onOpen ] );
 
 	const handleClose = () => {
 		setIsOpen( false );

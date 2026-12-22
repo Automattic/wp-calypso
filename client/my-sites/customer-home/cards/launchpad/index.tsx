@@ -14,10 +14,12 @@ interface CustomerHomeLaunchpadProps extends Pick<
 	'onSiteLaunched' | 'onTaskClick'
 > {
 	checklistSlug: string;
+	// Shows this task as in progress, e.g. while the site launches.
+	busyTaskId?: string;
 }
 
 const CustomerHomeLaunchpad: FC< CustomerHomeLaunchpadProps > = ( props ) => {
-	const { checklistSlug, onSiteLaunched, onTaskClick } = props;
+	const { checklistSlug, onSiteLaunched, onTaskClick, busyTaskId } = props;
 	const launchpadContext = 'customer-home';
 	const translate = useTranslate();
 
@@ -89,6 +91,14 @@ const CustomerHomeLaunchpad: FC< CustomerHomeLaunchpadProps > = ( props ) => {
 				launchpadContext={ launchpadContext }
 				onTaskClick={ onTaskClick }
 				onSiteLaunched={ onSiteLaunched }
+				onPostFilterTasks={
+					busyTaskId
+						? ( tasks ) =>
+								tasks.map( ( task ) =>
+									task.id === busyTaskId ? { ...task, isBusy: true } : task
+								)
+						: undefined
+				}
 			/>
 		</div>
 	);

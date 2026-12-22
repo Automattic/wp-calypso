@@ -1,6 +1,5 @@
 import { addQueryArgs } from '@wordpress/url';
-import { useState } from 'react';
-import PreLaunchSiteModal from 'calypso/components/pre-launch-site-modal';
+import { useLaunchSiteInPlace } from 'calypso/components/launch-site-in-place';
 import { useCelebrateLaunchModalSideEffects } from 'calypso/my-sites/customer-home/celebrate-site-launch-modal/use-side-effects';
 import { useSelector } from 'calypso/state';
 import { getSite } from 'calypso/state/sites/selectors';
@@ -19,47 +18,40 @@ const LaunchpadPreLaunch = ( props: LaunchpadPreLaunchProps ): JSX.Element => {
 	const site = useSelector( ( state: AppState ) => getSite( state, siteId ) );
 	const checklistSlug = site?.options?.site_intent ?? '';
 
-	const { onSiteLaunched } = useCelebrateLaunchModalSideEffects( siteId );
-
-	const [ isLaunchModalOpen, setIsLaunchModalOpen ] = useState( false );
+	const { onSiteLaunched, refreshAfterLaunch } = useCelebrateLaunchModalSideEffects( siteId );
 
 	const launchUrl = addQueryArgs( '/setup/launch-site', { siteSlug: site?.slug } );
 
-	// A free site can never qualify (needs a paid plan), so skip the bridge and
-	// redirect instantly. Unknown plans fall through and settle in the bridge.
+	// A free site can never launch in place (needs a paid plan), so redirect instantly.
 	const isFreePlan = site?.plan?.is_free ?? false;
+
+	const { launch, isLaunching } = useLaunchSiteInPlace( {
+		siteId: isFreePlan ? 0 : siteId,
+		launchUrl,
+		onLaunched: () => refreshAfterLaunch( !! site?.is_wpcom_atomic ),
+	} );
 
 	const handleTaskClick = ( task: Task ) => {
 		if ( task.id !== 'site_launched' ) {
 			return;
 		}
 
-		// Hand off to the pre-launch bridge, which confirms for qualifying sites.
 		if ( isFreePlan ) {
 			window.location.assign( launchUrl );
 			return false;
 		}
 
-		setIsLaunchModalOpen( true );
+		launch();
 		return false;
 	};
 
 	return (
-		<>
-			<CustomerHomeLaunchpad
-				checklistSlug={ props.checklistSlug ?? checklistSlug }
-				onTaskClick={ handleTaskClick }
-				onSiteLaunched={ () => onSiteLaunched( !! site?.is_wpcom_atomic ) }
-			/>
-			{ ! isFreePlan && (
-				<PreLaunchSiteModal
-					siteId={ siteId }
-					isOpen={ isLaunchModalOpen }
-					onClose={ () => setIsLaunchModalOpen( false ) }
-					launchUrl={ launchUrl }
-				/>
-			) }
-		</>
+		<CustomerHomeLaunchpad
+			checklistSlug={ props.checklistSlug ?? checklistSlug }
+			onTaskClick={ handleTaskClick }
+			onSiteLaunched={ () => onSiteLaunched( !! site?.is_wpcom_atomic ) }
+			busyTaskId={ isLaunching ? 'site_launched' : undefined }
+		/>
 	);
 };
 

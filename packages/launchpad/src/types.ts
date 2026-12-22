@@ -8,6 +8,7 @@ export interface Task {
 	id: string;
 	completed: boolean;
 	disabled: boolean;
+	isBusy?: boolean;
 	title?: ReactNode | string;
 	subtitle?: string | React.ReactNode | null;
 	badge_text?: ReactNode | string;
