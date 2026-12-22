@@ -4,6 +4,7 @@
  * cost the user their input, the card that lists the changes (`components/saved-changes`) says where
  * the screen stands instead.
  */
+import { select } from '@wordpress/data';
 import { CHAT_INPUT_SELECTOR } from '../constants';
 import {
 	AGENT_TURN_ENDED_EVENT,
@@ -175,11 +176,12 @@ export function installWpAdminScreenSync(
 	let timer: ReturnType< typeof setTimeout > | undefined;
 	const outsideInputs = new Set< HTMLInputElement | HTMLTextAreaElement >();
 
-	// Some edits fire no event here: a script sets the field, as the site icon's picker does, or the
-	// user types in a visual editor's frame.
+	// Some edits fire no event here: a script sets the field, as the site icon's picker does, the user
+	// types in a visual editor's frame, or the screen keeps them in a store, as the widgets editor does.
 	const hasSilentEdits = () =>
 		( untouchedValues !== undefined && readScreenValues() !== untouchedValues ) ||
-		window.tinymce?.editors?.some( ( editor ) => editor.isDirty() );
+		window.tinymce?.editors?.some( ( editor ) => editor.isDirty() ) ||
+		select( 'core' )?.__experimentalGetDirtyEntityRecords().length > 0;
 
 	// A message still to be sent, which a clicked suggestion also fills in without an event, or an
 	// entry in a dialog.

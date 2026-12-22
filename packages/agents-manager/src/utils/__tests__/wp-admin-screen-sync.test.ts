@@ -7,7 +7,14 @@ import {
 import { recordAgentsManagerTracksEvent } from '../tracks';
 import { getScreenState, installWpAdminScreenSync, toggleConflict } from '../wp-admin-screen-sync';
 
+const { getDirtyRecords } = vi.hoisted( () => ( {
+	getDirtyRecords: vi.fn( (): object[] => [] ),
+} ) );
+
 vi.mock( '../tracks', () => ( { recordAgentsManagerTracksEvent: vi.fn() } ) );
+vi.mock( '@wordpress/data', () => ( {
+	select: () => ( { __experimentalGetDirtyEntityRecords: getDirtyRecords } ),
+} ) );
 
 const SETTLED_MS = 1500;
 
@@ -400,6 +407,16 @@ describe( 'installWpAdminScreenSync', () => {
 		onTestFinished( () => {
 			vi.unstubAllGlobals();
 		} );
+		const reload = setUp();
+
+		await saveChange();
+
+		expect( reload ).not.toHaveBeenCalled();
+		expect( getScreenState( 'site-changes-1' )?.hasUnsavedEdits ).toBe( true );
+	} );
+
+	it( 'does not reload over edits a screen keeps in a store, such as moved widgets', async () => {
+		getDirtyRecords.mockReturnValueOnce( [ { kind: 'root', name: 'postType' } ] );
 		const reload = setUp();
 
 		await saveChange();
