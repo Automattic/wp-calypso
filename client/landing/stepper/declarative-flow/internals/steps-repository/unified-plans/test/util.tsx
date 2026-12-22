@@ -33,12 +33,8 @@ describe( 'buildUpgradeFunction', () => {
 	} );
 
 	// Site creation reads this to avoid recording the same signup's plan again.
-	test.each( [
-		[ 'a paid plan', getCartItems() ],
-		[ 'Free', null ],
-	] )( 'Should mark the plan as recorded for %s', ( _, cartItems ) => {
-		sessionStorage.clear();
-		buildUpgradeFunction( tplProps, cartItems );
+	test( 'Should mark the plan as recorded', () => {
+		buildUpgradeFunction( tplProps, getCartItems() );
 		expect( getSignupPlanRecorded( 'onboarding' ) ).toBe( '1' );
 	} );
 

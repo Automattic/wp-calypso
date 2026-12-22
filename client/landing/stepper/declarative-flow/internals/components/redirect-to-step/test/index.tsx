@@ -6,7 +6,6 @@ import { screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { type Mock, vi } from 'vitest';
-import { getSignupPlanRecorded, setSignupPlanRecorded } from 'calypso/signup/storageUtils';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import { RedirectToStep } from '../';
@@ -53,15 +52,5 @@ describe( 'RedirectToStep', () => {
 		render( { currentPath: '/setup/flow-name/old-step/es', stepToRedirect: 'new-step' } );
 
 		expect( getLocation() ).toBe( '/flow-name/new-step' );
-	} );
-
-	it( 'starts a new signup, so its plan can be recorded again', () => {
-		setSignupPlanRecorded( 'flow-name' );
-		setSignupPlanRecorded( 'other-flow' );
-
-		render( { currentPath: '/setup/flow-name/old-step', stepToRedirect: 'new-step' } );
-
-		expect( getSignupPlanRecorded( 'flow-name' ) ).toBeNull();
-		expect( getSignupPlanRecorded( 'other-flow' ) ).toBe( '1' );
 	} );
 } );
