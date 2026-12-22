@@ -137,7 +137,6 @@ const MigrateSubscribersModal = ( {
 				</p>
 				{ isErrorSites ? (
 					<Notice
-						className="migrate-subscribers-modal__error-notice"
 						status="error"
 						isDismissible={ false }
 						actions={ [
