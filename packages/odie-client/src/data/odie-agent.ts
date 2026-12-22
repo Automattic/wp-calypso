@@ -63,7 +63,8 @@ export const clearAgentTokens = () => tokens.clear();
 
 /**
  * Whether a chat can go through the agent endpoint. The others stay on `/odie/chat`:
- * - logged-out chats, which have no user to get a token for;
+ * - logged-out chats on sites without direct access to the WordPress.com API, which go through the
+ *   Help Center proxy;
  * - chats linked to an external chat, which the agent endpoint has no equivalent for;
  * - existing chats without a known session, which the agent endpoint would replace with a new chat.
  */
@@ -83,7 +84,7 @@ export const canUseAgent = ( {
 	hasExternalChat: boolean;
 } ) =>
 	isEnabled &&
-	! isLoggedOutSession &&
+	( canAccessWpcomApis() || ! isLoggedOutSession ) &&
 	! hasExternalChat &&
 	botSlug.includes( '-workflow-' ) &&
 	( ! odieId || ( String( chat.odieId ) === String( odieId ) && !! chat.sessionId ) );
@@ -95,7 +96,8 @@ const getMessageContext = ( message: AgentMessage | undefined ): Context =>
 	);
 
 type SendAgentMessageParams = {
-	token: string;
+	/** Null for a logged-out chat, which must not be tied to a user. */
+	token: string | null;
 	botSlug: string;
 	text: string;
 	files?: AgentFile[];
@@ -128,7 +130,8 @@ export const sendAgentMessage = async ( {
 	const client = createClient( {
 		agentId: botSlug,
 		agentUrl: `${ API_URL }/ai/agent`,
-		authProvider: async () => ( { Authorization: `Bearer ${ token }` } ),
+		...( token && { authProvider: async () => ( { Authorization: `Bearer ${ token }` } ) } ),
+		credentials: 'omit',
 		contextProvider: {
 			getClientContext: () => ( {
 				...context,
@@ -187,12 +190,12 @@ export const sendAgentMessage = async ( {
 	}
 
 	// Support interactions are keyed by the chat ID. Servers that don't return it yet need a lookup,
-	// which takes direct access to the WordPress.com API, because the Help Center proxy only takes
-	// chat IDs. The reply already arrived, so show it even when the lookup fails. The next message
-	// tries again.
+	// which takes a user and direct access to the WordPress.com API, because the Help Center proxy
+	// only takes chat IDs. The reply already arrived, so show it even when the lookup fails. The next
+	// message tries again.
 	const chatId =
 		replyChatId ??
-		( replySessionId && canAccessWpcomApis()
+		( token && replySessionId && canAccessWpcomApis()
 			? await fetchOdieChat( { botSlug, chatId: replySessionId, version } ).then(
 					( chat ) => chat.odieId ?? null,
 					() => null
