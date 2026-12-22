@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { check, Icon } from '@wordpress/icons';
+import { getOtherPageUrl, mayShowOnCurrentPage } from '../../utils/saved-change-links';
 import {
 	getScreenState,
 	subscribeToScreenStates,
@@ -27,70 +28,6 @@ interface Props {
 	changes?: SavedChange[];
 	/** The surface the card sits on, which the open screen's state is keyed by. */
 	surfaceId?: string;
-}
-
-/**
- * Whether the URL is the page the user has open. That page's own URL may carry more, such as
- * `settings-updated` after a save, but with a `page` it's a plugin's page.
- */
-function isCurrentPage( url: URL ): boolean {
-	const current = new URL( window.location.href );
-
-	return (
-		url.pathname === current.pathname &&
-		url.searchParams.get( 'page' ) === current.searchParams.get( 'page' ) &&
-		Array.from( url.searchParams ).every(
-			( [ name, value ] ) => current.searchParams.get( name ) === value
-		)
-	);
-}
-
-function parseUrl( url: string ): URL | undefined {
-	try {
-		return new URL( url, window.location.origin );
-	} catch {
-		return undefined;
-	}
-}
-
-/**
- * A link's URL when it leads to another page of this site, or `undefined`. Links come from the
- * backend and name the site's own screens and posts, so anything else isn't made a link.
- */
-function getLinkUrl( url: string ): string | undefined {
-	const parsed = parseUrl( url );
-
-	return parsed?.origin === window.location.origin && ! isCurrentPage( parsed )
-		? parsed.href
-		: undefined;
-}
-
-/** Screens that also show what a link leads to, by the link's screen. */
-const RELATED_SCREENS: Array< [ link: RegExp, screen: RegExp ] > = [
-	[ /\/post\.php$/, /\/edit\.php$/ ],
-	[ /\/plugins\.php$/, /\/(plugin-install|update-core)\.php$/ ],
-];
-
-/**
- * Whether the open page may show the change, going by its links. A change without links could be on
- * any page.
- */
-function mayShowChange( { links = [] }: SavedChange ): boolean {
-	return (
-		links.length === 0 ||
-		links.some( ( link ) => {
-			const url = parseUrl( link.url );
-
-			return (
-				url &&
-				( isCurrentPage( url ) ||
-					RELATED_SCREENS.some(
-						( [ linkScreen, screen ] ) =>
-							linkScreen.test( url.pathname ) && screen.test( window.location.pathname )
-					) )
-			);
-		} )
-	);
 }
 
 /** What to tell the user about the screen they have open, and what they can do about it. */
@@ -184,7 +121,7 @@ function ChangeItem( {
 						</button>
 					) }
 					{ change.links?.map( ( link ) => {
-						const href = getLinkUrl( link.url );
+						const href = getOtherPageUrl( link.url );
 
 						return href ? (
 							<a key={ link.label } className="agents-manager-saved-changes__action" href={ href }>
@@ -208,7 +145,9 @@ export default function SavedChanges( { changes = [], surfaceId }: Props ) {
 		getScreenState( surfaceId )
 	);
 	// A reload is worth offering only where the change may show.
-	const isUnrelated = screenState?.status === 'stale' && ! changes.some( mayShowChange );
+	const isUnrelated =
+		screenState?.status === 'stale' &&
+		! changes.some( ( { links = [] } ) => mayShowOnCurrentPage( links.map( ( { url } ) => url ) ) );
 
 	return (
 		<div className="agents-manager-saved-changes">
