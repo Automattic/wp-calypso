@@ -86,9 +86,8 @@ const tscCommands = [
 // This causes flakey tests. As a result, we need to manage the number of workers
 // manually so that there is some amount of margin.
 //
-// The client tests get 8 workers. The Dashboard tests get 4, and so do the smaller
-// tasks, which run one by one. The packages tests add 4 more once tsc finishes, so
-// up to 20 workers can run at once.
+// The client tests get 8 workers. The Dashboard tests get 4, and so do the other
+// tasks, which run one by one, so up to 16 workers can run at once.
 const testServer = withVitestInfo( 'test-server --maxWorkers=4', 'test_server' );
 const testBuildTools = withVitestInfo( 'test-build-tools --maxWorkers=4', 'test_build_tools' );
 // Includes ETK and Odyssey Stats, migrated here from their individual builds.
@@ -137,28 +136,17 @@ try {
 		await completeTasks( tscCommands.map( runTask ) );
 	} )();
 
-	// Takes over the cores that tsc frees up, whether or not the type checks passed.
-	const testPackagesTask = ( async () => {
-		await Promise.allSettled( [ tscTasks ] );
-		await runVitestTask( testPackagesVitest );
-	} )();
-
 	// Run these smaller tasks in serial to keep a healthy amount of CPU available for the other tasks.
 	const otherTestTasks = ( async () => {
 		await runVitestTask( testServer );
 		await runVitestTask( testBuildTools );
 		await runTask( viteCheck );
+		await runVitestTask( testPackagesVitest );
 		await runTask( testWorkspaces );
 		await runVitestTask( testApps );
 	} )();
 
-	await completeTasks( [
-		testClientTask,
-		testDashboardTask,
-		tscTasks,
-		testPackagesTask,
-		otherTestTasks,
-	] );
+	await completeTasks( [ testClientTask, testDashboardTask, tscTasks, otherTestTasks ] );
 } catch ( exitCode ) {
 	console.error( 'One or more tasks failed.' );
 	process.exit( exitCode );
