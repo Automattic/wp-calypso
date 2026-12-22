@@ -2,14 +2,15 @@ import { useEvent } from '@wordpress/compose';
 import { removeQueryArgs } from '@wordpress/url';
 import { useEffect, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
-import { consumeLaunchCelebration } from '../../celebration-request';
+import { consumeLaunchCelebration, subscribeToLaunchCelebrations } from '../../celebration-request';
 import SiteLaunchModal from '../site-launch-modal';
 import type { Site } from '@automattic/api-core';
 
 interface SiteLaunchCelebrationModalProps {
-	site: Pick< Site, 'ID' | 'slug' | 'URL' | 'launch_status' > & {
-		plan?: Pick< Required< Site >[ 'plan' ], 'is_free' | 'product_slug' >;
-	};
+	site: Pick< Site, 'ID' | 'slug' | 'URL' | 'launch_status' > &
+		Partial< Pick< Site, 'name' > > & {
+			plan?: Pick< Required< Site >[ 'plan' ], 'is_free' | 'product_slug' >;
+		};
 	onOpen?(): void;
 	onClose?(): void;
 }
@@ -20,6 +21,7 @@ export default function SiteLaunchCelebrationModal( {
 	onClose,
 }: SiteLaunchCelebrationModalProps ) {
 	const [ isOpen, setIsOpen ] = useState( false );
+	const [ isLaunchedInPlace, setIsLaunchedInPlace ] = useState( false );
 	const { recordTracksEvent } = useAnalytics();
 
 	const onOpen = useEvent( () => {
@@ -32,17 +34,29 @@ export default function SiteLaunchCelebrationModal( {
 		} );
 	} );
 
-	// Check if celebration modal should be shown based on URL param and site launch status
+	// A launch from the redirect flows lands here with `celebrateLaunch` in the URL.
 	useEffect( () => {
 		const hasCelebrateLaunch = new URLSearchParams( window.location.search ).has(
 			'celebrateLaunch'
 		);
 		const isSiteLaunched = site.launch_status === 'launched' || site.launch_status === false;
 
-		if ( isSiteLaunched && ( hasCelebrateLaunch || consumeLaunchCelebration( site.ID ) ) ) {
+		if ( isSiteLaunched && hasCelebrateLaunch ) {
 			onOpen();
 		}
-	}, [ site.ID, site.launch_status, onOpen ] );
+	}, [ site.launch_status, onOpen ] );
+
+	// A launch on this page asks for the modal once the launch request has succeeded.
+	useEffect(
+		() =>
+			subscribeToLaunchCelebrations( () => {
+				if ( consumeLaunchCelebration( site.ID ) ) {
+					setIsLaunchedInPlace( true );
+					onOpen();
+				}
+			} ),
+		[ site.ID, onOpen ]
+	);
 
 	const handleClose = () => {
 		setIsOpen( false );
@@ -61,6 +75,7 @@ export default function SiteLaunchCelebrationModal( {
 			variant="celebration"
 			site={ site }
 			isOpen={ isOpen }
+			hasCurrentDomains={ isLaunchedInPlace }
 			onClose={ handleClose }
 		/>
 	);

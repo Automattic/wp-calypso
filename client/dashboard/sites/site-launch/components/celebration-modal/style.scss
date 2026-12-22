@@ -1,0 +1,30 @@
+@import '@wordpress/base-styles/variables';
+
+.site-launch-celebration-modal {
+	// The modal is also shown in Calypso's customer home, so set the font instead of
+	// inheriting the host page's.
+	font-family: $default-font;
+
+	.components-modal__header-heading-container {
+		font-family: $default-font;
+	}
+}
+
+.site-launch-celebration-modal__summary {
+	padding: var( --wpds-dimension-padding-lg );
+	border-radius: var( --wpds-border-radius-sm );
+	background-color: var( --wpds-color-background-surface-brand );
+}
+
+.site-launch-celebration-modal__details,
+.site-launch-celebration-modal__upsell-text {
+	flex: 1;
+	min-width: 0;
+}
+
+.site-launch-celebration-modal__site-name {
+	font-weight: var( --wpds-typography-font-weight-emphasis );
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}

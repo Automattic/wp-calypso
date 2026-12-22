@@ -1,5 +1,5 @@
 import { domainsQuery } from '@automattic/api-queries';
-import { PreLaunchModal, CelebrationModal } from '@automattic/site-launch-modals';
+import { PreLaunchModal } from '@automattic/site-launch-modals';
 import { useQuery } from '@tanstack/react-query';
 import { useResizeObserver } from '@wordpress/compose';
 import { useState } from 'react';
@@ -7,15 +7,17 @@ import { useAnalytics } from '../../../../app/analytics';
 import { getAddSiteDomainUrl } from '../../../../utils/domain-url';
 import { getSitePlanDisplayName } from '../../../../utils/site-plan';
 import SitePreview from '../../../components/site-preview';
+import CelebrationModal from '../celebration-modal';
 import type { Site } from '@automattic/api-core';
 
 import './style.scss';
 
 const PREVIEW_BASE_WIDTH = 1200;
 
-export type CelebrationSite = Pick< Site, 'ID' | 'slug' | 'URL' > & {
-	plan?: Pick< Required< Site >[ 'plan' ], 'is_free' | 'product_slug' >;
-};
+export type CelebrationSite = Pick< Site, 'ID' | 'slug' | 'URL' > &
+	Partial< Pick< Site, 'name' > > & {
+		plan?: Pick< Required< Site >[ 'plan' ], 'is_free' | 'product_slug' >;
+	};
 
 interface CommonProps {
 	isOpen: boolean;
@@ -25,6 +27,11 @@ interface CommonProps {
 interface CelebrationVariantProps extends CommonProps {
 	variant: 'celebration';
 	site: CelebrationSite;
+	/**
+	 * Whether the cached domain list is already current, as it is after a launch on this page,
+	 * so the modal can open without refetching it first.
+	 */
+	hasCurrentDomains?: boolean;
 }
 
 interface PreLaunchVariantProps extends CommonProps {
@@ -39,7 +46,11 @@ type SiteLaunchModalProps = CelebrationVariantProps | PreLaunchVariantProps;
 export default function SiteLaunchModal( props: SiteLaunchModalProps ) {
 	const { isOpen, onClose } = props;
 	const { recordTracksEvent } = useAnalytics();
-	const { data: domains = [], isFetchedAfterMount: isDomainsDataReady } = useQuery( {
+	const {
+		data: domains = [],
+		isFetchedAfterMount: isDomainsDataReady,
+		isSuccess: isDomainsDataCached,
+	} = useQuery( {
 		...domainsQuery(),
 		enabled: isOpen,
 		select: ( data ) => data.filter( ( domain ) => domain.blog_id === props.site.ID ),
@@ -55,13 +66,31 @@ export default function SiteLaunchModal( props: SiteLaunchModalProps ) {
 	// The celebration variant needs the domain list settled to decide upsell
 	// content; the pre-launch variant is opened from the launch button, which
 	// has already loaded the domains, so it can render with cached data.
-	if ( props.variant === 'celebration' && ! isDomainsDataReady ) {
+	if (
+		props.variant === 'celebration' &&
+		! isDomainsDataReady &&
+		! ( props.hasCurrentDomains && isDomainsDataCached )
+	) {
 		return null;
 	}
 
 	const customDomains = domains.filter( ( domain ) => domain.subscription_id !== null );
 	const hasCustomDomain = customDomains.length > 0;
 	const siteDomain = hasCustomDomain ? customDomains[ 0 ].domain : props.site.slug;
+
+	const preview = props.site.URL ? (
+		<div className="site-launch-modal__thumbnail" data-preview-loaded={ isPreviewLoaded }>
+			{ previewResizeListener }
+			{ !! previewWidth && !! previewHeight && (
+				<SitePreview
+					url={ props.site.URL }
+					scale={ previewWidth / PREVIEW_BASE_WIDTH }
+					height={ previewHeight / ( previewWidth / PREVIEW_BASE_WIDTH ) }
+					onLoad={ () => setIsPreviewLoaded( true ) }
+				/>
+			) }
+		</div>
+	) : null;
 
 	if ( props.variant === 'pre-launch' ) {
 		const { site, isLaunching, onLaunch } = props;
@@ -75,24 +104,7 @@ export default function SiteLaunchModal( props: SiteLaunchModalProps ) {
 				isLaunching={ isLaunching }
 				onLaunch={ onLaunch }
 				onClose={ onClose }
-				preview={
-					site.URL ? (
-						<div
-							className="site-launch-pre-launch-modal__thumbnail"
-							data-preview-loaded={ isPreviewLoaded }
-						>
-							{ previewResizeListener }
-							{ !! previewWidth && !! previewHeight && (
-								<SitePreview
-									url={ site.URL }
-									scale={ previewWidth / PREVIEW_BASE_WIDTH }
-									height={ previewHeight / ( previewWidth / PREVIEW_BASE_WIDTH ) }
-									onLoad={ () => setIsPreviewLoaded( true ) }
-								/>
-							) }
-						</div>
-					) : null
-				}
+				preview={ preview }
 			/>
 		);
 	}
@@ -101,8 +113,10 @@ export default function SiteLaunchModal( props: SiteLaunchModalProps ) {
 
 	return (
 		<CelebrationModal
+			siteName={ site.name }
 			siteDomain={ siteDomain }
 			siteUrl={ site.URL }
+			preview={ preview }
 			hasCustomDomain={ hasCustomDomain }
 			isPaidPlan={ ! site.plan?.is_free }
 			isBilledMonthly={ !! site.plan?.product_slug?.includes( 'monthly' ) }
