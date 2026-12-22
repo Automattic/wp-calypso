@@ -12,7 +12,10 @@ import { TEASER_PENDING_CLASS, TeaserDock } from '../teaser-dock/teaser-dock';
 import type { AgentTeaserData } from '../teaser-dock/types';
 import type { AgentsManagerDispatch } from '@automattic/data-stores';
 
-const TEASER: AgentTeaserData = { upgradeUrl: 'https://wordpress.com/setup/plan-upgrade?x=1' };
+const TEASER: AgentTeaserData = {
+	variation: 'wp_agent_promotion',
+	upgradeUrl: 'https://wordpress.com/setup/plan-upgrade?x=1',
+};
 
 vi.mock( '@wordpress/api-fetch', () => ( { default: vi.fn( () => Promise.resolve( {} ) ) } ) );
 vi.mock( '../../contexts', () => ( {
@@ -102,7 +105,7 @@ describe( 'TeaserDock', () => {
 		expect( recordAgentsManagerTracksEvent ).toHaveBeenCalledTimes( 1 );
 		expect( recordAgentsManagerTracksEvent ).toHaveBeenCalledWith(
 			'calypso_agents_manager_teaser_view',
-			{ section: 'gutenberg-teaser' }
+			{ section: 'gutenberg-teaser', variation: 'wp_agent_promotion' }
 		);
 	} );
 

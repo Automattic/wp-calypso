@@ -31,7 +31,7 @@ function teaserPanel( teaser: AgentTeaserData, onClose: () => void = vi.fn() ) {
 }
 
 function renderTeaserPanel(
-	teaser: AgentTeaserData = { upgradeUrl: UPGRADE_URL },
+	teaser: AgentTeaserData = { variation: 'wp_agent_promotion', upgradeUrl: UPGRADE_URL },
 	onClose?: () => void
 ) {
 	return render( teaserPanel( teaser, onClose ) );
@@ -55,14 +55,14 @@ describe( 'TeaserPanel', () => {
 		expect( screen.getByRole( 'heading', { name: 'Meet the WordPress Agent' } ) ).toBeVisible();
 		expect(
 			screen.getByText(
-				'Share your idea and the Agent builds your site. After that, just ask: new colors, a different layout, a better headline.'
+				'An AI agent, built right into your site. Ask it to refine your copy, update your design, or handle day-to-day tasks.'
 			)
 		).toBeVisible();
 		expect(
 			screen.getByRole( 'link', { name: 'Upgrade to use the WordPress Agent' } )
 		).toHaveAttribute( 'href', UPGRADE_URL );
 		expect(
-			screen.getByText( 'Included in every paid plan, with a 14-day money-back guarantee.' )
+			screen.getByText( 'Included in every paid plan, with a money-back guarantee.' )
 		).toBeVisible();
 		expect( screen.queryByRole( 'textbox' ) ).not.toBeInTheDocument();
 	} );
@@ -303,7 +303,7 @@ describe( 'TeaserPanel', () => {
 
 		expect( recordAgentsManagerTracksEvent ).toHaveBeenCalledWith(
 			'calypso_agents_manager_teaser_upgrade_click',
-			{ section: 'gutenberg-teaser', use_beacon: true }
+			{ section: 'gutenberg-teaser', variation: 'wp_agent_promotion', use_beacon: true }
 		);
 	} );
 } );

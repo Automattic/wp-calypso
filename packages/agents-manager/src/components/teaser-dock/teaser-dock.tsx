@@ -66,9 +66,10 @@ export function TeaserDock( { teaser }: Props ) {
 		if ( isPanelOpen ) {
 			recordAgentsManagerTracksEvent( 'calypso_agents_manager_teaser_view', {
 				section: sectionName,
+				variation: teaser.variation,
 			} );
 		}
-	}, [ isPanelOpen, sectionName ] );
+	}, [ isPanelOpen, sectionName, teaser.variation ] );
 
 	return (
 		<>

@@ -66,7 +66,7 @@ export function TeaserPanel( { teaser, isDocked, isOpen, onClose, onExpand }: Pr
 					</h2>
 					<p className="agents-manager-teaser__description">
 						{ __(
-							'Share your idea and the Agent builds your site. After that, just ask: new colors, a different layout, a better headline.',
+							'An AI agent, built right into your site. Ask it to refine your copy, update your design, or handle day-to-day tasks.',
 							__i18n_text_domain__
 						) }
 					</p>
@@ -81,6 +81,7 @@ export function TeaserPanel( { teaser, isDocked, isOpen, onClose, onExpand }: Pr
 						onClick={ () =>
 							recordAgentsManagerTracksEvent( 'calypso_agents_manager_teaser_upgrade_click', {
 								section: sectionName,
+								variation: teaser.variation,
 								// The link leaves the page in the same tick. Tracks then sends it with a
 								// keepalive request, which outlives the page, instead of an image.
 								use_beacon: true,
@@ -91,7 +92,7 @@ export function TeaserPanel( { teaser, isDocked, isOpen, onClose, onExpand }: Pr
 					</Button>
 					<p className="agents-manager-teaser__note">
 						{ __(
-							'Included in every paid plan, with a 14-day money-back guarantee.',
+							'Included in every paid plan, with a money-back guarantee.',
 							__i18n_text_domain__
 						) }
 					</p>
