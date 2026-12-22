@@ -82,9 +82,8 @@ $video-background: #161616;
 		// A short floating panel scrolls, and would otherwise squash the button.
 		flex-shrink: 0;
 		margin-top: var( --spacing-6 );
-		// The button is as wide as the column, and its own rule starts its text at the edge.
+		// The button is as wide as the column, where its text would start at the edge.
 		justify-content: center;
-		font-weight: var( --font-weight-bold );
 		line-height: 20px;
 	}
 
@@ -99,8 +98,8 @@ $video-background: #161616;
 		}
 	}
 
-	// Full class name too, so every link state out-specifies wp-admin's `a:hover`
-	// and `a:focus` colors, which are too dark to read on the docked panel.
+	// Full class name too, so every link state keeps the panel's text color: the link's own
+	// hover color and wp-admin's `a:focus` color are too dark to read on the docked panel.
 	.agents-manager-teaser__tour {
 		align-self: flex-start;
 		margin-top: var( --spacing-2 );
