@@ -548,17 +548,17 @@ describe( 'SiteStarterDetails', () => {
 		const dialog = within( await screen.findByRole( 'dialog' ) );
 		const frame = dialog.getByTitle( 'Preview of Perfume shop' );
 		fireEvent.load( frame );
-		expect( dialog.queryByText( /The cart doesn’t work/ ) ).not.toBeInTheDocument();
+		expect( dialog.queryByText( /The cart isn’t available/ ) ).not.toBeInTheDocument();
 
 		fireEvent.load( frame );
-		expect( dialog.getByText( /The cart doesn’t work in this preview/ ) ).toBeVisible();
+		expect( dialog.getByText( /The cart isn’t available in this preview yet/ ) ).toBeVisible();
 		await user.click( dialog.getByRole( 'button', { name: 'Open in a new tab' } ) );
 		expect( open ).toHaveBeenCalledWith( store.preview_url, '_blank', 'noopener,noreferrer' );
 
 		await user.click( dialog.getByRole( 'button', { name: 'Close' } ) );
-		expect( dialog.queryByText( /The cart doesn’t work/ ) ).not.toBeInTheDocument();
+		expect( dialog.queryByText( /The cart isn’t available/ ) ).not.toBeInTheDocument();
 		fireEvent.load( frame );
-		expect( dialog.queryByText( /The cart doesn’t work/ ) ).not.toBeInTheDocument();
+		expect( dialog.queryByText( /The cart isn’t available/ ) ).not.toBeInTheDocument();
 		open.mockRestore();
 	} );
 
@@ -571,7 +571,7 @@ describe( 'SiteStarterDetails', () => {
 		const frame = dialog.getByTitle( 'Preview of Neighbourhood bakery' );
 		fireEvent.load( frame );
 		fireEvent.load( frame );
-		expect( dialog.queryByText( /The cart doesn’t work/ ) ).not.toBeInTheDocument();
+		expect( dialog.queryByText( /The cart isn’t available/ ) ).not.toBeInTheDocument();
 		expect( dialog.queryByRole( 'button', { name: 'Open in a new tab' } ) ).not.toBeInTheDocument();
 	} );
 

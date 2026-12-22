@@ -113,7 +113,9 @@ export function StarterPreviewModal( {
 						},
 					] }
 				>
-					{ __( 'The cart doesn’t work in this preview. To try it, open the store in a new tab.' ) }
+					{ __(
+						'The cart isn’t available in this preview yet. To try it, open the store in a new tab.'
+					) }
 				</Notice>
 			) }
 
