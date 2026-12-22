@@ -15,6 +15,7 @@ import {
 	transferStates,
 } from '../utils/atomic-transfer-outcome';
 import { useSiteData } from './use-site-data';
+import type { AutomatedTransferEligibility } from '@automattic/api-core';
 import type { SiteDetails } from '@automattic/data-stores';
 
 const wait = ( ms: number ) => new Promise( ( res ) => setTimeout( res, ms ) );
@@ -37,6 +38,10 @@ const GRACE_POLL_MS = 10000;
 const MIN_OBSERVATION_MS = 30000;
 
 export const PLAN_NOT_ELIGIBLE_ERROR = 'plan_not_eligible';
+
+// The code's name is historical: it means any plan without Atomic, not only below Business.
+export const hasPlanHold = ( { errors }: AutomatedTransferEligibility ) =>
+	errors.some( ( { code } ) => code === 'no_business_plan' );
 
 export interface FailureInfo {
 	type: string;
@@ -84,9 +89,7 @@ export const useWaitForAtomic = ( {
 
 	const isPlanNotEligible = async () => {
 		try {
-			const { errors } = await fetchSiteAutomatedTransfersEligibility( siteId );
-			// The code's name is historical: it means any plan without Atomic, not only below Business.
-			return errors.some( ( { code } ) => code === 'no_business_plan' );
+			return hasPlanHold( await fetchSiteAutomatedTransfersEligibility( siteId ) );
 		} catch {
 			// The server checks again when the transfer starts, so a failed lookup should not block it.
 			return false;
