@@ -1,12 +1,7 @@
 import { DotcomPlans, HostingFeatures } from '@automattic/api-core';
-import {
-	isSiteUsingBlockThemeQuery,
-	queryClient,
-	siteActiveThemesQuery,
-} from '@automattic/api-queries';
+import { queryClient } from '@automattic/api-queries';
 import { isEnabled } from '@automattic/calypso-config';
 import { englishLocales } from '@automattic/i18n-utils';
-import { useQuery } from '@tanstack/react-query';
 import { addQueryArgs } from '@wordpress/url';
 import { loadExperimentAssignment, useExperiment } from 'calypso/lib/explat';
 import { AUTH_QUERY_KEY } from '../../../app/auth';
@@ -56,8 +51,7 @@ export function getAgentDiscoveryUpgradeUrl( site: Site ): string {
 }
 
 /**
- * Whether the experiment is for this site and this language. The copy is in English only. The
- * theme is checked apart, as it takes a request.
+ * Whether the experiment is for this site and this language. The copy is in English only.
  */
 function isEligibleSite( site: Site, locale: string ): boolean {
 	return (
@@ -73,13 +67,7 @@ function isEligibleSite( site: Site, locale: string ): boolean {
 export function useIsAgentDiscoveryTreatment( site: Site ): boolean {
 	const { supports } = useAppContext();
 	const locale = useLocaleSlug();
-	const isEligibleSoFar = supports.agentDiscovery && isEligibleSite( site, locale );
-	// The agent works in the Site Editor, which a classic theme does not have.
-	const { data: isBlockTheme = false } = useQuery( {
-		...isSiteUsingBlockThemeQuery( site.ID ),
-		enabled: isEligibleSoFar,
-	} );
-	const isEligible = isEligibleSoFar && isBlockTheme;
+	const isEligible = supports.agentDiscovery && isEligibleSite( site, locale );
 	const isForced = isEligible && isEnabled( AGENT_DISCOVERY_FORCE_TREATMENT_FLAG );
 
 	// Always call the hook. Keep ineligible sites and forced testers out of the experiment.
@@ -91,9 +79,9 @@ export function useIsAgentDiscoveryTreatment( site: Site ): boolean {
 }
 
 /**
- * Settles the theme and the assignment before the AI tools page paints, so the agent's callout
- * never replaces the upgrade one. Only eligible users are assigned, as the hook does. A failed
- * request leaves the user out.
+ * Settles the assignment before the AI tools page paints, so the agent's callout never replaces
+ * the upgrade one. Only eligible users are assigned, as the hook does. A failed request leaves
+ * the user out.
  */
 export async function ensureAgentDiscoveryData(
 	site: Site,
@@ -101,14 +89,11 @@ export async function ensureAgentDiscoveryData(
 ): Promise< void > {
 	const locale =
 		getSessionLocale() ?? getUserLanguage( queryClient.getQueryData< User >( AUTH_QUERY_KEY ) );
-	if ( ! supportsAgentDiscovery || ! isEligibleSite( site, locale ) ) {
-		return;
-	}
-
-	const themes = await queryClient
-		.ensureQueryData( siteActiveThemesQuery( site.ID ) )
-		.catch( () => [] );
-	if ( ! themes[ 0 ]?.is_block_theme || isEnabled( AGENT_DISCOVERY_FORCE_TREATMENT_FLAG ) ) {
+	if (
+		! supportsAgentDiscovery ||
+		! isEligibleSite( site, locale ) ||
+		isEnabled( AGENT_DISCOVERY_FORCE_TREATMENT_FLAG )
+	) {
 		return;
 	}
 

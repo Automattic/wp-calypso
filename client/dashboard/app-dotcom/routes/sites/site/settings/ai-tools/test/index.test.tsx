@@ -18,10 +18,7 @@ import nock from 'nock';
 import { type Mock, vi } from 'vitest';
 import SiteSettingsAIToolsScreen, { getAgentEmailAddress, getAgentEmailVCard } from '..';
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../../../app/context';
-import {
-	assignAgentDiscovery,
-	mockActiveTheme,
-} from '../../../../../../../sites/ai-tools/test/assign-agent-discovery';
+import { assignAgentDiscovery } from '../../../../../../../sites/ai-tools/test/assign-agent-discovery';
 import { render, queryClient } from '../../../../../../../test-utils';
 import { dashboardLink } from '../../../../../../../utils/link';
 import type { Site, UserSettings } from '@automattic/api-core';
@@ -846,24 +843,20 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 			vi.restoreAllMocks();
 		} );
 
-		async function renderUpgrade( variationName: string | null ) {
+		function renderUpgrade( variationName: string | null ) {
 			assignAgentDiscovery( variationName );
-			const theme = mockActiveTheme( freeSimpleSite );
 			seedQueries( '', false, freeSimpleSite, false );
-			const result = render( <SiteSettingsAIToolsScreen siteSlug={ freeSimpleSite.slug } />, {
+			return render( <SiteSettingsAIToolsScreen siteSlug={ freeSimpleSite.slug } />, {
 				queryClient,
 				config: {
 					...APP_CONTEXT_DEFAULT_CONFIG,
 					supports: { ...APP_CONTEXT_DEFAULT_CONFIG.supports, agentDiscovery: true },
 				},
 			} );
-			await waitFor( () => expect( theme.isDone() ).toBe( true ) );
-
-			return result;
 		}
 
 		test( 'introduces the agent to a Free Simple site in the treatment, in place of the upgrade callout and the locked settings', async () => {
-			await renderUpgrade( 'wp_agent_promotion' );
+			renderUpgrade( 'wp_agent_promotion' );
 
 			expect(
 				await screen.findByRole( 'heading', { name: 'Meet the WordPress Agent' } )
@@ -876,7 +869,7 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 		test( 'plays the demo video in a dialog', async () => {
 			// jsdom does not play media.
 			const play = vi.spyOn( HTMLMediaElement.prototype, 'play' ).mockResolvedValue();
-			await renderUpgrade( 'wp_agent_promotion' );
+			renderUpgrade( 'wp_agent_promotion' );
 
 			await userEvent.click(
 				await screen.findByRole( 'button', {
@@ -891,7 +884,7 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 		} );
 
 		test( 'sends an upgrade in the treatment through checkout to the Site Editor, with the source and the variation', async () => {
-			const { recordTracksEvent } = await renderUpgrade( 'wp_agent_promotion' );
+			const { recordTracksEvent } = renderUpgrade( 'wp_agent_promotion' );
 			await screen.findByRole( 'heading', { name: 'Meet the WordPress Agent' } );
 
 			const url = await clickUpgrade( freeSimpleSite, 'Upgrade to use the WordPress Agent' );
@@ -918,8 +911,8 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 			}
 		} );
 
-		test( 'leaves the page of a Free Simple site in control unchanged', async () => {
-			const { recordTracksEvent } = await renderUpgrade( null );
+		test( 'leaves the page of a Free Simple site in control unchanged', () => {
+			const { recordTracksEvent } = renderUpgrade( null );
 
 			expect( screen.getByText( 'Your dream site is just a prompt away' ) ).toBeVisible();
 			expect( screen.getByRole( 'button', { name: 'Upgrade plan' } ) ).toBeVisible();

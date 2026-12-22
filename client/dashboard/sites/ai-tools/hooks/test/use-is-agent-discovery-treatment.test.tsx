@@ -3,13 +3,12 @@
  */
 
 import { disable, enable } from '@automattic/calypso-config';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 import { AuthContext } from '../../../../app/auth';
 import { APP_CONTEXT_DEFAULT_CONFIG, AppProvider } from '../../../../app/context';
 import { defaultUser } from '../../../../test-utils';
-import { assignAgentDiscovery, mockActiveTheme } from '../../test/assign-agent-discovery';
+import { assignAgentDiscovery } from '../../test/assign-agent-discovery';
 import {
 	AGENT_DISCOVERY_FORCE_TREATMENT_FLAG,
 	useIsAgentDiscoveryTreatment,
@@ -27,35 +26,29 @@ const paidSimpleSite = { ...freeSimpleSite, plan: { product_slug: 'value_bundle'
 const freeP2 = { ...freeSimpleSite, options: { is_wpforteams_site: true } } as Site;
 const freeSiteThatHadTheAgent = { ...freeSimpleSite, big_sky_enabled: true } as Site;
 
-async function renderTreatmentHook(
+function renderTreatmentHook(
 	site: Site,
 	{ agentDiscovery = true, user = defaultUser }: { agentDiscovery?: boolean; user?: User } = {}
 ) {
-	const queryClient = new QueryClient( {
-		defaultOptions: { queries: { retry: false, staleTime: Infinity } },
-	} );
 	const config = {
 		...APP_CONTEXT_DEFAULT_CONFIG,
 		supports: { ...APP_CONTEXT_DEFAULT_CONFIG.supports, agentDiscovery },
 	};
 	const { result } = renderHook( () => useIsAgentDiscoveryTreatment( site ), {
 		wrapper: ( { children } ) => (
-			<QueryClientProvider client={ queryClient }>
-				<AppProvider config={ config }>
-					<AuthContext.Provider value={ { user, logout: vi.fn() } }>
-						{ children }
-					</AuthContext.Provider>
-				</AppProvider>
-			</QueryClientProvider>
+			<AppProvider config={ config }>
+				<AuthContext.Provider value={ { user, logout: vi.fn() } }>
+					{ children }
+				</AuthContext.Provider>
+			</AppProvider>
 		),
 	} );
-	await waitFor( () => expect( queryClient.isFetching() ).toBe( 0 ) );
 
 	return result;
 }
 
-// Only an eligible site has its theme or an assignment mocked: a request for either from any
-// other site fails the test.
+// Only an eligible site has an assignment seeded: a request for one from any other site fails
+// the test.
 describe( 'useIsAgentDiscoveryTreatment', () => {
 	beforeEach( () => {
 		window.localStorage.clear();
@@ -67,19 +60,10 @@ describe( 'useIsAgentDiscoveryTreatment', () => {
 		[ false, null ],
 	] )( 'returns %s for an eligible site assigned %s', async ( isTreatment, variationName ) => {
 		assignAgentDiscovery( variationName );
-		mockActiveTheme( freeSimpleSite );
 
-		const result = await renderTreatmentHook( freeSimpleSite );
+		const result = renderTreatmentHook( freeSimpleSite );
 
 		await waitFor( () => expect( result.current ).toBe( isTreatment ) );
-	} );
-
-	test( 'keeps a site on a classic theme out of the experiment', async () => {
-		mockActiveTheme( freeSimpleSite, false );
-
-		const result = await renderTreatmentHook( freeSimpleSite );
-
-		expect( result.current ).toBe( false );
 	} );
 
 	test.each( [
@@ -87,16 +71,15 @@ describe( 'useIsAgentDiscoveryTreatment', () => {
 		[ 'a P2 on the Free plan', freeP2 ],
 		[ 'a Free site that already had the agent', freeSiteThatHadTheAgent ],
 	] )( 'keeps %s out of the experiment', async ( _, site ) => {
-		const result = await renderTreatmentHook( site );
+		const result = renderTreatmentHook( site );
 
 		expect( result.current ).toBe( false );
 	} );
 
 	test( 'assigns a user whose language is British English', async () => {
 		assignAgentDiscovery( 'wp_agent_promotion' );
-		mockActiveTheme( freeSimpleSite );
 
-		const result = await renderTreatmentHook( freeSimpleSite, {
+		const result = renderTreatmentHook( freeSimpleSite, {
 			user: { ...defaultUser, language: 'en-gb' },
 		} );
 
@@ -104,7 +87,7 @@ describe( 'useIsAgentDiscoveryTreatment', () => {
 	} );
 
 	test( 'keeps a user whose language is not English out of the experiment', async () => {
-		const result = await renderTreatmentHook( freeSimpleSite, {
+		const result = renderTreatmentHook( freeSimpleSite, {
 			user: { ...defaultUser, language: 'de' },
 		} );
 
@@ -112,7 +95,7 @@ describe( 'useIsAgentDiscoveryTreatment', () => {
 	} );
 
 	test( 'keeps an eligible site out of the experiment in an app that does not run it', async () => {
-		const result = await renderTreatmentHook( freeSimpleSite, { agentDiscovery: false } );
+		const result = renderTreatmentHook( freeSimpleSite, { agentDiscovery: false } );
 
 		expect( result.current ).toBe( false );
 	} );
@@ -127,15 +110,13 @@ describe( 'useIsAgentDiscoveryTreatment', () => {
 		} );
 
 		test( 'puts an eligible site in the treatment without assigning it', async () => {
-			mockActiveTheme( freeSimpleSite );
-
-			const result = await renderTreatmentHook( freeSimpleSite );
+			const result = renderTreatmentHook( freeSimpleSite );
 
 			expect( result.current ).toBe( true );
 		} );
 
 		test( 'leaves an ineligible site out of the treatment', async () => {
-			const result = await renderTreatmentHook( paidSimpleSite );
+			const result = renderTreatmentHook( paidSimpleSite );
 
 			expect( result.current ).toBe( false );
 		} );

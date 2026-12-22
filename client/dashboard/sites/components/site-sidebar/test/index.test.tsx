@@ -3,15 +3,12 @@
  */
 import { disable, enable } from '@automattic/calypso-config';
 import { createRootRoute, createRoute } from '@tanstack/react-router';
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import nock from 'nock';
 import SiteSidebar from '..';
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../../app/context';
 import { buildRealRoutes, renderAtPath } from '../../../../test-utils/render-at-path';
-import {
-	assignAgentDiscovery,
-	mockActiveTheme,
-} from '../../../ai-tools/test/assign-agent-discovery';
+import { assignAgentDiscovery } from '../../../ai-tools/test/assign-agent-discovery';
 import type { Site } from '@automattic/api-core';
 
 const freeSimpleSite = {
@@ -61,7 +58,7 @@ function sidebarRoutes() {
 	] );
 }
 
-async function renderSidebar( site: Site, path = '', theme?: nock.Scope ) {
+async function renderSidebar( site: Site, path = '' ) {
 	nock( 'https://public-api.wordpress.com' )
 		.get( `/rest/v1.1/sites/${ site.slug }` )
 		.query( true )
@@ -75,9 +72,6 @@ async function renderSidebar( site: Site, path = '', theme?: nock.Scope ) {
 	} );
 
 	await screen.findByRole( 'link', { name: 'Back to Sites' } );
-	if ( theme ) {
-		await waitFor( () => expect( theme.isDone() ).toBe( true ) );
-	}
 }
 
 function menuLinks() {
@@ -96,7 +90,7 @@ describe( '<SiteSidebar>', () => {
 	test( 'shows AI tools under Overview for a Free Simple site in the agent discovery treatment', async () => {
 		assignAgentDiscovery( 'wp_agent_promotion' );
 
-		await renderSidebar( freeSimpleSite, '', mockActiveTheme( freeSimpleSite ) );
+		await renderSidebar( freeSimpleSite );
 
 		await screen.findByRole( 'link', { name: 'AI tools' } );
 		const items = menuLinks().map( ( link ) => link.textContent );
@@ -110,7 +104,7 @@ describe( '<SiteSidebar>', () => {
 	test( 'does not show AI tools for a Free Simple site in control', async () => {
 		assignAgentDiscovery( null );
 
-		await renderSidebar( freeSimpleSite, '', mockActiveTheme( freeSimpleSite ) );
+		await renderSidebar( freeSimpleSite );
 
 		expect( screen.queryByRole( 'link', { name: 'AI tools' } ) ).not.toBeInTheDocument();
 	} );
@@ -161,7 +155,7 @@ describe( '<SiteSidebar>', () => {
 		async ( path ) => {
 			assignAgentDiscovery( 'wp_agent_promotion' );
 
-			await renderSidebar( freeSimpleSite, path, mockActiveTheme( freeSimpleSite ) );
+			await renderSidebar( freeSimpleSite, path );
 
 			await screen.findByRole( 'link', { name: 'AI tools' } );
 			expect( currentLinks() ).toEqual( [ 'AI tools' ] );
@@ -171,7 +165,7 @@ describe( '<SiteSidebar>', () => {
 	test( 'still highlights Settings on its other pages', async () => {
 		assignAgentDiscovery( 'wp_agent_promotion' );
 
-		await renderSidebar( freeSimpleSite, '/settings/php', mockActiveTheme( freeSimpleSite ) );
+		await renderSidebar( freeSimpleSite, '/settings/php' );
 
 		await screen.findByRole( 'link', { name: 'AI tools' } );
 		expect( currentLinks() ).toEqual( [ 'Settings' ] );
@@ -180,7 +174,7 @@ describe( '<SiteSidebar>', () => {
 	test( 'highlights Settings on the AI tools page when there is no AI tools item', async () => {
 		assignAgentDiscovery( null );
 
-		await renderSidebar( freeSimpleSite, '/settings/ai-tools', mockActiveTheme( freeSimpleSite ) );
+		await renderSidebar( freeSimpleSite, '/settings/ai-tools' );
 
 		expect( currentLinks() ).toEqual( [ 'Settings' ] );
 	} );
