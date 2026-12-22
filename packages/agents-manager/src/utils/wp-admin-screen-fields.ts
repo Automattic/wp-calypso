@@ -21,9 +21,9 @@ const EDIT_FORM_ACTIONS = new Set( [ 'edit', 'editcomment' ] );
 
 const FETCH_TIMEOUT_MS = 10_000;
 
-// What WordPress answers for a screen it can't show: not allowed, deleted, in the Trash, or any other
-// `wp_die()`.
-const GONE_STATUS_CODES = new Set( [ 403, 404, 409, 500 ] );
+// What WordPress answers for a screen it can't show: an unknown post type, not allowed, deleted, in
+// the Trash, or any other `wp_die()`.
+const GONE_STATUS_CODES = new Set( [ 400, 403, 404, 409, 500 ] );
 
 // Hidden state that changes by itself.
 const SKIPPED_HIDDEN_NAME = /nonce|referer/i;
@@ -97,10 +97,12 @@ export async function fetchCurrentScreen(): Promise< FetchedScreen > {
 			signal: AbortSignal.timeout?.( FETCH_TIMEOUT_MS ),
 		} );
 
-		// A redirect means another screen, such as the login form.
-		if ( response.ok && ! response.redirected ) {
-			// An item's edit form keeps more than its fields hold, such as a visual editor's text.
-			return { status: 'available', html: action ? undefined : await response.text() };
+		if ( response.ok ) {
+			// A redirect gives another screen, such as the login form or a list's new last page. An
+			// item's edit form keeps more than its fields hold, such as a visual editor's text.
+			const canRefresh = ! response.redirected && ! action;
+
+			return { status: 'available', html: canRefresh ? await response.text() : undefined };
 		}
 
 		return { status: GONE_STATUS_CODES.has( response.status ) ? 'gone' : 'unreachable' };

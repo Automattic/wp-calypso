@@ -513,6 +513,29 @@ describe( 'installWpAdminScreenSync', () => {
 		expect( reload ).not.toHaveBeenCalled();
 	} );
 
+	it( 'does not reload over a dialog’s field the user cleared', async () => {
+		const reload = setUp();
+		document.body.insertAdjacentHTML( 'beforeend', '<input id="dialog-input" value="Old">' );
+
+		edit( '#dialog-input', '' );
+		await saveChange();
+
+		expect( reload ).not.toHaveBeenCalled();
+	} );
+
+	it( 'reloads once a screen that was gone is back', async () => {
+		screenStatus = 'gone';
+		const reload = setUp();
+		await saveChange();
+
+		screenStatus = 'available';
+		send( AGENT_TURN_STARTED_EVENT );
+		send( AGENT_TURN_ENDED_EVENT );
+		await vi.advanceTimersByTimeAsync( SETTLED_MS );
+
+		expect( reload ).toHaveBeenCalledTimes( 1 );
+	} );
+
 	it( 'reloads after the user ticked something outside the screen', async () => {
 		const reload = setUp();
 		document.body.insertAdjacentHTML( 'beforeend', '<input id="tick" type="checkbox" checked>' );

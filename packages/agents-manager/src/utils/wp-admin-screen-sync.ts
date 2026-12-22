@@ -189,7 +189,10 @@ export function installWpAdminScreenSync(
 	// entry in a dialog.
 	const hasOutsideInput = () =>
 		!! document.querySelector< HTMLTextAreaElement >( CHAT_INPUT_SELECTOR )?.value ||
-		Array.from( outsideInputs ).some( ( { isConnected, value } ) => isConnected && value !== '' ) ||
+		Array.from( outsideInputs ).some(
+			( { isConnected, value, defaultValue } ) =>
+				isConnected && ( value !== '' || defaultValue !== '' )
+		) ||
 		document.querySelector( ATTACHED_IMAGE_SELECTOR ) !== null;
 
 	const isUploadingMedia = () => !! window.wp?.Uploader?.queue?.length;
@@ -212,8 +215,8 @@ export function installWpAdminScreenSync(
 		// Before a reload too: one that lands on an error page would take the chat away.
 		const screen = await fetchScreen();
 
-		// A later change, or a new turn, settles again by itself.
-		if ( ! isInstalled || isTurnActive || surfaceId !== staleSurfaceId ) {
+		// A later change, turn or edit settles again by itself.
+		if ( ! isInstalled || isTurnActive || timer || surfaceId !== staleSurfaceId ) {
 			return;
 		}
 
@@ -260,9 +263,9 @@ export function installWpAdminScreenSync(
 			} );
 		}
 
-		// The fields are up to date, so a later turn that saves nothing must not check them again and
-		// change the note.
-		if ( status !== 'stale' ) {
+		// Fields that are up to date must not be checked again after a turn that saves nothing, which
+		// would change the note. A screen that is gone may come back, as an error can pass.
+		if ( status !== 'stale' && status !== 'gone' ) {
 			staleSurfaceId = undefined;
 		}
 

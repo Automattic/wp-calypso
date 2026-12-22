@@ -430,11 +430,12 @@ describe( 'fetchCurrentScreen', () => {
 
 	it.each( [
 		[ 'gone', 'of a plugin that is off', { status: 403 } ],
+		[ 'gone', 'of a post type that is off', { status: 400 } ],
 		[ 'gone', 'of a deleted item', { status: 500 } ],
 		[ 'unreachable', 'of a server in trouble', { status: 502 } ],
 		[
-			'unreachable',
-			'that redirects, such as to the login form',
+			'available',
+			'that redirects, such as a list whose last page is gone',
 			{ status: 200, redirected: true },
 		],
 	] )( 'finds %s a screen %s', async ( status, _case, response ) => {

@@ -3,15 +3,17 @@ import { InteractiveUiSurfaces } from '../surfaces';
 import type { InteractiveUiPresentation } from '../use-interactive-ui';
 import type { ReactNode } from 'react';
 
-/** A message with one surface, which the renderer can't show. */
-function renderFailedSurface( surfaceId: string ): void {
+/** Render a message with one surface the renderer can't show, or whose root the runtime rejected. */
+function renderFailedSurface( surfaceId: string, isRejected: boolean ): void {
+	const surface = { rootId: 'root', componentsModel: new Set( isRejected ? [] : [ 'root' ] ) };
 	const presentation = {
-		runtime: { getSurfaceIds: () => [ surfaceId ], getSurface: () => ( {} ) },
+		runtime: { getSurfaceIds: () => [ surfaceId ], getSurface: () => surface },
 		renderer: {
-			InteractiveUiSurface: ( { fallback }: { fallback: ReactNode } ) => fallback,
+			InteractiveUiSurface: ( { fallback }: { fallback: ReactNode } ) =>
+				isRejected ? null : fallback,
 		},
 		staleSurfaceIds: new Set(),
-		rejectedMessageIds: new Set(),
+		rejectedMessageIds: new Set( isRejected ? [ 'message-1' ] : [] ),
 		restoredMessageIds: new Set(),
 	} as unknown as InteractiveUiPresentation;
 
@@ -19,16 +21,24 @@ function renderFailedSurface( surfaceId: string ): void {
 }
 
 describe( 'InteractiveUiSurfaces', () => {
-	it.each( [
-		[ 'to ask again', 'card-1', 'Couldn’t show this. Try asking again.' ],
-		[
-			'that a change was saved, not to ask for it again',
-			'site-changes-1',
-			'The change was saved, but its details can’t be shown.',
-		],
-	] )( 'says %s when a surface can’t be shown', ( _case, surfaceId, notice ) => {
-		renderFailedSurface( surfaceId );
+	describe.each( [
+		[ 'can’t render', false ],
+		[ 'was rejected', true ],
+	] )( 'when a surface %s', ( _case, isRejected ) => {
+		it( 'says to ask again', () => {
+			renderFailedSurface( 'card-1', isRejected );
 
-		expect( screen.getByRole( 'status' ) ).toHaveTextContent( notice );
+			expect( screen.getByRole( 'status' ) ).toHaveTextContent(
+				'Couldn’t show this. Try asking again.'
+			);
+		} );
+
+		it( 'says that a change was saved, rather than to ask for it again', () => {
+			renderFailedSurface( 'site-changes-1', isRejected );
+
+			expect( screen.getByRole( 'status' ) ).toHaveTextContent(
+				'The change was saved, but its details can’t be shown.'
+			);
+		} );
 	} );
 } );
