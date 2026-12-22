@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { isAutomatticianQuery } from '@automattic/api-queries';
 import config from '@automattic/calypso-config';
 import '@testing-library/jest-dom';
 import { screen, within } from '@testing-library/react';
@@ -8,7 +9,7 @@ import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
 import AddNewSite from '..';
-import { render } from '../../../../../test-utils';
+import { queryClient, render } from '../../../../../test-utils';
 
 vi.mock( '@automattic/calypso-config', async ( importActual ) => {
 	const { default: actual } = await importActual< typeof import( '@automattic/calypso-config' ) >();
@@ -18,12 +19,18 @@ vi.mock( '@automattic/calypso-config', async ( importActual ) => {
 	};
 } );
 
+// The test environment isn't production, so its events are test ones.
+const AUDIENCE_PROPS = { is_a11n: 'false', is_test: 'true' };
+
 const INTRO =
 	'Connect your AI tool to WordPress.com and allow full access. Then build your site by chatting.';
 
 describe( '<AddNewSite>', () => {
 	beforeEach( () => {
 		vi.mocked( config.isEnabled ).mockReturnValue( false );
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/rest/v1.2/read/teams' )
+			.reply( 200, { number: 0, teams: [] } );
 	} );
 
 	afterEach( () => {
@@ -66,7 +73,7 @@ describe( '<AddNewSite>', () => {
 
 		expect( recordTracksEvent ).toHaveBeenCalledWith(
 			'calypso_dashboard_sites_new_site_action_click_item',
-			{ action: 'ai-tool' }
+			{ ...AUDIENCE_PROPS, action: 'ai-tool' }
 		);
 		expect( screen.getByText( INTRO ) ).toHaveFocus();
 		expect( screen.queryByText( 'Start a new site' ) ).not.toBeInTheDocument();
@@ -79,6 +86,24 @@ describe( '<AddNewSite>', () => {
 				name: 'Build with your AI: start a new site with ChatGPT, Claude or another AI tool',
 			} )
 		).toHaveFocus();
+	} );
+
+	test( 'flags a click from an Automattician', async () => {
+		const user = userEvent.setup();
+		queryClient.setQueryData( isAutomatticianQuery().queryKey, {
+			number: 1,
+			teams: [ { slug: 'a8c', title: 'Automattic' } ],
+		} );
+		const { recordTracksEvent } = render( <AddNewSite context="sites-dashboard" />, {
+			queryClient,
+		} );
+
+		await user.click( screen.getByRole( 'link', { name: 'Migrate an existing WordPress site' } ) );
+
+		expect( recordTracksEvent ).toHaveBeenCalledWith(
+			'calypso_dashboard_sites_new_site_action_click_item',
+			{ is_a11n: 'true', is_test: 'true', action: 'migrate' }
+		);
 	} );
 
 	test( 'shows the Black Friday offer with the coupon during the sale', async () => {
@@ -112,7 +137,7 @@ describe( '<AddNewSite>', () => {
 		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_bf2026_add_site_promo_click' );
 		expect( recordTracksEvent ).toHaveBeenCalledWith(
 			'calypso_dashboard_sites_new_site_action_click_item',
-			{ action: 'offer' }
+			{ ...AUDIENCE_PROPS, action: 'offer' }
 		);
 	} );
 
