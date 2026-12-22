@@ -2,7 +2,6 @@ import config from '@automattic/calypso-config';
 import { isWithinBreakpoint, subscribeIsWithinBreakpoint } from '@automattic/viewport';
 import { useBreakpoint } from '@automattic/viewport-react';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { Component, useEffect } from 'react';
 import { connect } from 'react-redux';
 import QueryAgencies from 'calypso/a8c-for-agencies/data/agencies/query-agencies';
@@ -263,19 +262,6 @@ function SidebarOverflowDelay( { layoutFocus } ) {
 }
 
 class Layout extends Component {
-	static propTypes = {
-		primary: PropTypes.element,
-		secondary: PropTypes.element,
-		focus: PropTypes.object,
-		// connected props
-		masterbarIsHidden: PropTypes.bool,
-		isSupportSession: PropTypes.bool,
-		sectionGroup: PropTypes.string,
-		sectionName: PropTypes.string,
-		colorScheme: PropTypes.string,
-		isGravatarDomain: PropTypes.bool,
-	};
-
 	constructor( props ) {
 		super( props );
 		this.state = {

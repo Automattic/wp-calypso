@@ -2,7 +2,6 @@ import { recordTracksEvent } from '@automattic/calypso-analytics';
 import page from '@automattic/calypso-router';
 import { Card } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import RedirectWhenLoggedIn from 'calypso/components/redirect-when-logged-in';
@@ -60,17 +59,6 @@ function CheckYourEmailActions( {
 }
 
 class EmailedLoginLinkSuccessfully extends Component {
-	static propTypes = {
-		locale: PropTypes.string.isRequired,
-		recordPageView: PropTypes.func.isRequired,
-		emailAddress: PropTypes.string,
-		isWCCOM: PropTypes.bool,
-		oauth2Client: PropTypes.object,
-		redirectTo: PropTypes.string,
-		currentQuery: PropTypes.object,
-		translate: PropTypes.func.isRequired,
-	};
-
 	static contextType = LoginContext;
 
 	componentDidMount() {

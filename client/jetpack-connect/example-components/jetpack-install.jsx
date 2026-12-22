@@ -1,6 +1,5 @@
 import { Gridicon } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import FormTextInput from 'calypso/components/forms/form-text-input';
 
 const JetpackConnectExampleInstall = ( { url, translate, onClick = () => {} } ) => {
@@ -35,10 +34,6 @@ const JetpackConnectExampleInstall = ( { url, translate, onClick = () => {} } ) 
 			</div>
 		</div>
 	);
-};
-
-JetpackConnectExampleInstall.propTypes = {
-	onClick: PropTypes.func,
 };
 
 export default localize( JetpackConnectExampleInstall );

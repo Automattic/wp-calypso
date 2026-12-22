@@ -1,5 +1,4 @@
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import EmptyContent from 'calypso/components/empty-content';
@@ -8,10 +7,6 @@ import { recordReaderTracksEvent } from 'calypso/state/reader/analytics/actions'
 import { withReaderPerformanceTrackerStop } from '../reader-performance-tracker';
 
 class TagEmptyContent extends Component {
-	static propTypes = {
-		decodedTagSlug: PropTypes.string,
-	};
-
 	shouldComponentUpdate() {
 		return false;
 	}

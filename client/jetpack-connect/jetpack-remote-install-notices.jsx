@@ -1,6 +1,5 @@
 import { Button, Card } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component, Fragment } from 'react';
 import { connect } from 'react-redux';
 import FormattedHeader from 'calypso/components/formatted-header';
@@ -10,24 +9,11 @@ import { getConnectingSite } from 'calypso/state/jetpack-connect/selectors';
 import {
 	ACTIVATION_FAILURE,
 	ACTIVATION_RESPONSE_ERROR,
-	INSTALL_RESPONSE_ERROR,
 	INVALID_PERMISSIONS,
 	UNKNOWN_REMOTE_INSTALL_ERROR,
 } from './connection-notice-types';
 
 export class JetpackRemoteInstallNotices extends Component {
-	static propTypes = {
-		noticeType: PropTypes.oneOf( [
-			ACTIVATION_FAILURE,
-			ACTIVATION_RESPONSE_ERROR,
-			INSTALL_RESPONSE_ERROR,
-			INVALID_PERMISSIONS,
-			UNKNOWN_REMOTE_INSTALL_ERROR,
-		] ).isRequired,
-		translate: PropTypes.func.isRequired,
-		url: PropTypes.string,
-	};
-
 	trackManualInstallClick = ( noticeType ) => () => {
 		this.props.recordTracksEvent( 'calypso_remote_install_manual_install_click', {
 			notice_type: noticeType,

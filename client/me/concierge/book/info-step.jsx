@@ -2,7 +2,6 @@ import config from '@automattic/calypso-config';
 import { CompactCard, FormInputValidation, FormLabel } from '@automattic/components';
 import { getLanguage } from '@automattic/i18n-utils';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import Site from 'calypso/blocks/site';
@@ -24,14 +23,6 @@ import getUserSettings from 'calypso/state/selectors/get-user-settings';
 import PrimaryHeader from '../shared/primary-header';
 
 class InfoStep extends Component {
-	static propTypes = {
-		currentUserLocale: PropTypes.string.isRequired,
-		signupForm: PropTypes.object,
-		userSettings: PropTypes.object,
-		onComplete: PropTypes.func.isRequired,
-		site: PropTypes.object.isRequired,
-	};
-
 	state = {
 		validation: '',
 	};

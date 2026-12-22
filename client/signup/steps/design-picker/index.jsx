@@ -6,7 +6,6 @@ import { shuffle } from '@automattic/js-utils';
 import { addQueryArgs } from '@wordpress/url';
 import clsx from 'clsx';
 import { useTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import FormattedHeader from 'calypso/components/formatted-header';
@@ -303,12 +302,6 @@ export default function DesignPickerStep( props ) {
 		/>
 	);
 }
-
-DesignPickerStep.propTypes = {
-	goToNextStep: PropTypes.func.isRequired,
-	signupDependencies: PropTypes.object.isRequired,
-	stepName: PropTypes.string.isRequired,
-};
 
 // Ensures Blog category appears at the top of the design category list
 // (directly below the All Themes category).
