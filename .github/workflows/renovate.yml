@@ -73,7 +73,7 @@ jobs:
           validate --no-global renovate.json5
           validate .github/renovate-global.json5
 
-      - uses: dawidd6/action-download-artifact@bf251b5aa9c2f7eeb574a96ee720e24f801b7c11 # v6
+      - uses: dawidd6/action-download-artifact@a92c7ae74cf1df8810783758581e485ac3aaa309 # v28
         if: github.event.inputs.repoCache != 'disabled'
         continue-on-error: true
         with:
@@ -86,7 +86,7 @@ jobs:
         run: |
           set -x
           # Skip if no cache is set, such as the first time it runs.
-          if [ ! -d cache-download ] ; then
+          if [ ! -f "cache-download/$cache_archive" ] ; then
             echo "No cache found."
             exit 0
           fi
