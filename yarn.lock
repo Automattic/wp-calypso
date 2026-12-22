@@ -10451,14 +10451,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@wordpress/dependency-extraction-webpack-plugin@npm:7.3.0":
-  version: 7.3.0
-  resolution: "@wordpress/dependency-extraction-webpack-plugin@npm:7.3.0"
+"@wordpress/dependency-extraction-webpack-plugin@npm:8.0.1":
+  version: 8.0.1
+  resolution: "@wordpress/dependency-extraction-webpack-plugin@npm:8.0.1"
   dependencies:
     json2php: "npm:^0.0.9"
   peerDependencies:
-    webpack: ^5.0.0
-  checksum: 10c0/470160860c77b055c2ce3eb7f96425e4dfd2f18c7848d8e86ce69047decab19f8852349371b37424dd657e838698890245b8ea9dc169c6f7bb8bdbd204f7c516
+    webpack: ^5.95.0
+  checksum: 10c0/f476d23441784d68abfa62df46ed4805b4475003b75d88a9bb3391c87879da9306009319a2ab73705087fba0fbb42e82b528afbf64de8a024595ba7579eb6bc0
   languageName: node
   linkType: hard
 
@@ -11005,12 +11005,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@wordpress/readable-js-assets-webpack-plugin@npm:4.3.0":
-  version: 4.3.0
-  resolution: "@wordpress/readable-js-assets-webpack-plugin@npm:4.3.0"
+"@wordpress/readable-js-assets-webpack-plugin@npm:4.4.1":
+  version: 4.4.1
+  resolution: "@wordpress/readable-js-assets-webpack-plugin@npm:4.4.1"
   peerDependencies:
     webpack: ^4.8.3 || ^5.0.0
-  checksum: 10c0/3208a9c5027e832c94fbb36e1c12ff6c82e3664060319b409bbde3d76e3b317fe689970760197aaf9ebac9f285a35e960f60b1f1cc612a451ddc22bdfb68eca3
+  checksum: 10c0/c80fb192ed6d22055df46ecb86fd752f8b11e4d52579f805fbc5126101ce4b9780c7a519ced5d98e812faf6ca05a04f89e01d50b964a80682a86288112141844
   languageName: node
   linkType: hard
 
