@@ -22,13 +22,13 @@ jobs:
       NODE_OPTIONS: --max-old-space-size=6144
     steps:
       - name: Checkout code
-        uses: actions/checkout@v2
+        uses: actions/checkout@v7
         with:
           # Build the branch tip, not the ephemeral merge commit that pull_request
           # events check out by default. The merge commit already contains the
           # latest trunk, whose stats are usually still being built.
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: actions/setup-node@v3
+      - uses: actions/setup-node@v7
         with:
           node-version-file: '.nvmrc'
       - name: Install dependencies
@@ -48,7 +48,7 @@ jobs:
           WORKERS: 2
         run: yarn run analyze-icfy
       - run: mkdir icfy-stats && mv client/{chart,stats}.json icfy-stats
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: icfy
           path: icfy-stats
@@ -95,7 +95,7 @@ jobs:
           echo "compared=true" >> "$GITHUB_OUTPUT"
       - name: Report the comparison on the pull request
         if: steps.compare.outputs.compared == 'true'
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         with:
