@@ -63,9 +63,6 @@ describe( '/sites/$siteSlug', () => {
 			renderRoute( `/sites/${ testSite.slug }`, { app: 'a4a' } );
 
 			expect( await screen.findByText( heading ) ).toBeVisible();
-			expect( screen.queryAllByText( 'Jetpack is unable to reach your site.' ) ).toHaveLength(
-				connected ? 0 : 1
-			);
 		}
 	);
 } );

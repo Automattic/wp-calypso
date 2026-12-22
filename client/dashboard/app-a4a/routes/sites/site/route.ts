@@ -96,9 +96,11 @@ export const agencySiteOverviewRoute = createRoute( {
 		// show a connection error first.
 		if ( site.__inaccessible_jetpack_error && agencySite ) {
 			await queryClient
-				.ensureQueryData(
-					jetpackTestConnectionQuery( agencySite.blog_id, !! agencySite.is_connection_healthy )
-				)
+				.fetchQuery( {
+					...jetpackTestConnectionQuery( agencySite.blog_id, !! agencySite.is_connection_healthy ),
+					staleTime: 1000 * 60,
+					retry: false,
+				} )
 				.catch( () => undefined );
 		}
 
