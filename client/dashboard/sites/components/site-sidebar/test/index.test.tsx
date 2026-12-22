@@ -33,7 +33,7 @@ afterAll( () => {
 	disable( 'wordpress-ai-tools' );
 } );
 
-afterEach( () => {
+beforeEach( () => {
 	window.localStorage.clear();
 } );
 
