@@ -53,12 +53,11 @@ export function useHelpCenterNodeBuilder( { sectionName }: { sectionName?: strin
 	const nodeBuilder = useCallback(
 		( adminBarNode: AdminBarNode ): Partial< OmnibarNode > => {
 			const { text, tooltip } = parseAdminBarNodeTitle( adminBarNode );
-			const menuTitle = adminBarNode.meta?.menu_title || undefined;
 
 			return {
-				label: menuTitle ?? tooltip ?? text,
-				title: menuTitle,
-				tooltip: menuTitle ?? tooltip,
+				label: tooltip ?? text,
+				title: undefined,
+				tooltip,
 				href: undefined,
 				icon: <HelpCenterIcon sectionName={ sectionName } hasUnread={ hasUnread } />,
 				onClick: () => setShowHelpCenter( ! isHelpCenterShown ),

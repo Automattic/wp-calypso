@@ -2,13 +2,6 @@
 @import "@automattic/calypso-color-schemes";
 
 .help-center.entry-point-button {
-	// Hidden at the admin bar's mobile breakpoint, like the admin bar entry point.
-	.help-center__entry-label {
-		@media (max-width: 782px) {
-			display: none;
-		}
-	}
-
 	&.is-active {
 		background: #1e1e1e;
 		color: var(--studio-white);
@@ -84,7 +77,7 @@
 		padding: 0;
 		width: 43px;
 
-		&:has(.ab-icon.svg-icon):not(.has-help-entry-label) {
+		&:has(.ab-icon.svg-icon) {
 			width: 39px;
 		}
 
