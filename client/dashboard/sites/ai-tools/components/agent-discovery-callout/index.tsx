@@ -99,11 +99,18 @@ export default function AgentDiscoveryCallout( { site }: { site: Site } ) {
 				title={ __( 'Meet the WordPress Agent' ) }
 				titleAs="h3"
 				description={
-					<Text lineHeight="20px">
-						{ __(
-							'Describe your site idea — the Agent builds it and helps you run it. Ask to swap colors, try a new layout, or rewrite a headline, and it happens.'
-						) }
-					</Text>
+					<>
+						<Text lineHeight="20px">
+							{ __(
+								'An AI agent, built right into your site. Ask it to refine your copy, update your design, or handle day-to-day tasks.'
+							) }
+						</Text>
+						<Text lineHeight="20px">
+							{ __(
+								'One agent, wherever you’re already working: the editor, Telegram, or your inbox.'
+							) }
+						</Text>
+					</>
 				}
 				actions={
 					<>
@@ -116,7 +123,7 @@ export default function AgentDiscoveryCallout( { site }: { site: Site } ) {
 							tracksProperties={ { variation: AGENT_DISCOVERY_TREATMENT } }
 						/>
 						<Text variant="muted" size={ 12 } lineHeight="16px">
-							{ __( 'Included in every paid plan, with a 14-day money-back guarantee.' ) }
+							{ __( 'Included in every paid plan, with a money-back guarantee.' ) }
 						</Text>
 					</>
 				}
