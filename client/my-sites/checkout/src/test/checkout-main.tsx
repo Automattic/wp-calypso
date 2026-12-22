@@ -267,7 +267,7 @@ describe( 'CheckoutMain', () => {
 		try {
 			render( <MockCheckout initialCart={ initialCart } setCart={ mockSetCartEndpoint } /> );
 			// The button is for phones. CSS hides it at jsdom's 1024px width, so `findByRole` can't.
-			const summaryButton = await screen.findByText( 'Purchase Details' );
+			const summaryButton = ( await screen.findByText( 'Purchase Details' ) ).closest( 'button' );
 			expect( toggleEvents() ).toEqual( [] );
 
 			await user.click( summaryButton );

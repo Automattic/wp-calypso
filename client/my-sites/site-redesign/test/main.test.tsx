@@ -106,9 +106,8 @@ const frameObserver = new MutationObserver( ( records ) => {
 	for ( const { addedNodes } of records ) {
 		for ( const node of addedNodes ) {
 			if ( node instanceof Element ) {
-				[ node, ...node.querySelectorAll( '*' ) ]
-					.filter( ( element ) => element instanceof HTMLIFrameElement )
-					.forEach( ( frame ) => fireEvent.load( frame ) );
+				const frames = node.matches( 'iframe' ) ? [ node ] : node.querySelectorAll( 'iframe' );
+				frames.forEach( ( frame ) => fireEvent.load( frame ) );
 			}
 		}
 	}
