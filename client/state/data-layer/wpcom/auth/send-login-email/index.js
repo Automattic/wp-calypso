@@ -1,5 +1,6 @@
 import config from '@automattic/calypso-config';
 import { translate } from 'i18n-calypso';
+import { recordMcpOAuthStep } from 'calypso/lib/login/mcp-oauth-step';
 import getToSAcceptancePayload from 'calypso/lib/tos-acceptance-tracking';
 import {
 	LOGIN_EMAIL_SEND,
@@ -201,12 +202,42 @@ export const onError = (
 		: [] ),
 ];
 
+function recordEmailRequest( { mcpOAuth, tokenType }, event ) {
+	recordMcpOAuthStep( mcpOAuth?.attempt, {
+		step: 'email_request',
+		method: tokenType === 'code' ? 'email_code' : 'email_link',
+		entry: mcpOAuth?.entry,
+		...event,
+		// Proving an account to link stays that, whatever the response says about the account.
+		...( mcpOAuth?.path && { path: mcpOAuth.path } ),
+	} );
+}
+
+function getAccountPath( isNewUser ) {
+	if ( typeof isNewUser !== 'boolean' ) {
+		return 'unknown';
+	}
+	return isNewUser ? 'new' : 'existing';
+}
+
 registerHandlers( 'state/data-layer/wpcom/auth/send-login-email/index.js', {
 	[ LOGIN_EMAIL_SEND ]: [
 		dispatchRequest( {
-			fetch: sendLoginEmail,
-			onSuccess,
-			onError,
+			fetch: ( action ) => {
+				recordEmailRequest( action, { result: 'started' } );
+				return sendLoginEmail( action );
+			},
+			onSuccess: ( action, response ) => {
+				recordEmailRequest( action, {
+					result: 'success',
+					path: getAccountPath( response?.new_user ),
+				} );
+				return onSuccess( action, response );
+			},
+			onError: ( action, error ) => {
+				recordEmailRequest( action, { result: 'failure' } );
+				return onError( action, error );
+			},
 		} ),
 	],
 } );

@@ -7,11 +7,13 @@ import { cloneElement, Component, Fragment } from 'react';
 import { connect } from 'react-redux';
 import wpcomRequest from 'wpcom-proxy-request';
 import GoogleIcon from 'calypso/components/social-icons/google';
+import { recordMcpOAuthStep } from 'calypso/lib/login/mcp-oauth-step';
 import { recordTracksEventWithClientId as recordTracksEvent } from 'calypso/state/analytics/actions';
 import { isFormDisabled } from 'calypso/state/login/selectors';
 import { getErrorFromHTTPError, postLoginRequest } from 'calypso/state/login/utils';
 import { errorNotice } from 'calypso/state/notices/actions';
 import getInitialQueryArguments from 'calypso/state/selectors/get-initial-query-arguments';
+import { getProviderAttempt, observeRedirectReturn } from './mcp-oauth';
 import { getUxMode, getRedirectUri } from './utils';
 
 import '@automattic/components/styles/wp-button-override.scss';
@@ -31,6 +33,21 @@ export class GoogleSocialButton extends Component {
 	}
 
 	componentDidMount() {
+		const { callbackQuery, currentQuery } = this.props;
+		if (
+			callbackQuery?.error &&
+			! callbackQuery.code &&
+			( callbackQuery.service === 'google' || ( ! callbackQuery.service && callbackQuery.state ) )
+		) {
+			observeRedirectReturn(
+				callbackQuery,
+				getProviderAttempt( currentQuery, this.props ),
+				'google',
+				'failure',
+				this.props.isLogin
+			);
+			this.props.onError?.();
+		}
 		if (
 			this.props.authCodeFromRedirect &&
 			[ 'github', 'paypal', 'claude', 'chatgpt' ].indexOf( this.props.serviceFromRedirect ) === -1
@@ -39,11 +56,19 @@ export class GoogleSocialButton extends Component {
 				auth_code: this.props.authCodeFromRedirect,
 				redirect_uri: this.props.redirectUri,
 				state: this.props.state,
+				onError: this.props.onError,
+				attempt: observeRedirectReturn(
+					this.props.callbackQuery,
+					getProviderAttempt( this.props.currentQuery, this.props ),
+					'google',
+					'returned',
+					this.props.isLogin
+				),
 			} );
 		}
 	}
 
-	async initializeGoogleSignIn( state ) {
+	async initializeGoogleSignIn( state, attempt ) {
 		const googleSignIn = await this.loadGoogleIdentityServicesAPI();
 
 		if ( ! googleSignIn ) {
@@ -68,6 +93,12 @@ export class GoogleSocialButton extends Component {
 			state: state,
 			callback: ( response ) => {
 				if ( response.error ) {
+					recordMcpOAuthStep( attempt, {
+						step: 'provider_return',
+						result: 'failure',
+						method: 'google',
+						entry: 'manual',
+					} );
 					this.props.recordTracksEvent( 'calypso_social_button_failure', {
 						social_account_type: 'google',
 						starting_point: this.props.startingPoint,
@@ -77,7 +108,18 @@ export class GoogleSocialButton extends Component {
 					return;
 				}
 
-				this.handleAuthorizationCode( { auth_code: response.code, state: response.state } );
+				recordMcpOAuthStep( attempt, {
+					step: 'provider_return',
+					result: response.code ? 'returned' : 'failure',
+					method: 'google',
+					entry: 'manual',
+				} );
+				this.handleAuthorizationCode( {
+					auth_code: response.code,
+					state: response.state,
+					attempt: response.code ? attempt : null,
+					entry: 'manual',
+				} );
 			},
 		} );
 	}
@@ -95,7 +137,7 @@ export class GoogleSocialButton extends Component {
 		return window?.google?.accounts?.oauth2 ?? null;
 	}
 
-	async handleAuthorizationCode( { auth_code, redirect_uri, state } ) {
+	async handleAuthorizationCode( { auth_code, redirect_uri, state, attempt, entry, onError } ) {
 		let response;
 		try {
 			response = await postLoginRequest( 'exchange-social-auth-code', {
@@ -107,6 +149,13 @@ export class GoogleSocialButton extends Component {
 				state,
 			} );
 		} catch ( httpError ) {
+			recordMcpOAuthStep( attempt, {
+				step: 'exchange',
+				result: 'failure',
+				method: 'google',
+				reason: 'exchange_failed',
+				entry,
+			} );
 			const { code: error_code } = getErrorFromHTTPError( httpError );
 
 			if ( error_code ) {
@@ -122,10 +171,12 @@ export class GoogleSocialButton extends Component {
 					'Something went wrong when trying to connect with Google. Please try again.'
 				)
 			);
+			onError?.();
 
 			return;
 		}
 
+		recordMcpOAuthStep( attempt, { step: 'exchange', result: 'success', method: 'google', entry } );
 		this.props.recordTracksEvent( 'calypso_social_button_auth_code_exchange_success', {
 			social_account_type: 'google',
 			starting_point: this.props.startingPoint,
@@ -133,10 +184,16 @@ export class GoogleSocialButton extends Component {
 
 		const { access_token, id_token } = response.body.data;
 
-		this.props.responseHandler( { service: 'google', access_token, id_token } );
+		const result = { service: 'google', access_token, id_token };
+		// Another signup can open a popup while this exchange is pending.
+		if ( this.props.mcpOAuthAttempt ) {
+			this.props.responseHandler( result, attempt ?? null );
+		} else {
+			this.props.responseHandler( result );
+		}
 	}
 
-	async fetchNonceAndInitializeGoogleSignIn() {
+	async fetchNonceAndInitializeGoogleSignIn( attempt ) {
 		try {
 			const response = await wpcomRequest( {
 				path: '/generate-authorization-nonce',
@@ -145,7 +202,7 @@ export class GoogleSocialButton extends Component {
 			} );
 			const state = response.nonce;
 
-			await this.initializeGoogleSignIn( state );
+			await this.initializeGoogleSignIn( state, attempt );
 		} catch ( error ) {
 			this.props.showErrorNotice(
 				this.props.translate(
@@ -163,8 +220,17 @@ export class GoogleSocialButton extends Component {
 			this.props.onClick( event );
 		}
 
-		await this.fetchNonceAndInitializeGoogleSignIn();
+		const attempt = getProviderAttempt( this.props.currentQuery, this.props );
+		await this.fetchNonceAndInitializeGoogleSignIn( attempt );
 
+		if ( this.client ) {
+			recordMcpOAuthStep( attempt, {
+				step: 'provider_handoff',
+				result: 'started',
+				method: 'google',
+				entry: 'manual',
+			} );
+		}
 		this.client?.requestCode();
 	}
 
@@ -215,6 +281,11 @@ export class GoogleSocialButton extends Component {
 export default connect(
 	( state, ownProps ) => ( {
 		isFormDisabled: isFormDisabled( state ),
+		currentQuery: state.route?.query?.current,
+		callbackQuery:
+			ownProps.isLogin && state.route?.query?.current !== state.route?.query?.initial
+				? null
+				: state.route?.query?.initial,
 		authCodeFromRedirect: getInitialQueryArguments( state ).code,
 		serviceFromRedirect: getInitialQueryArguments( state ).service,
 		state: getInitialQueryArguments( state ).state,

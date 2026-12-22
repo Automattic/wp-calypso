@@ -1,9 +1,11 @@
 /** @vitest-environment jsdom */
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { vi } from 'vitest';
 import { LoginContext } from 'calypso/login/login-context';
 import { RequestLoginEmailForm } from '../request-login-email-form';
+import { attemptProperties, getMcpOAuthQuery } from './fixtures/mcp-oauth-query';
 
 describe( 'RequestLoginEmailForm connect-screen usage', () => {
 	const baseProps = {
@@ -58,5 +60,30 @@ describe( 'RequestLoginEmailForm connect-screen usage', () => {
 		renderForm( { userEmail: 'person@example.com', isSubmitButtonBusy: true } );
 
 		expect( screen.getByRole( 'button' ) ).toBeDisabled();
+	} );
+
+	it( 'passes the MCP attempt of the page along with the request', async () => {
+		const sendEmailLogin = vi.fn();
+		renderForm( {
+			userEmail: 'person@example.com',
+			currentQuery: getMcpOAuthQuery(),
+			sendEmailLogin,
+		} );
+
+		await userEvent.click( screen.getByRole( 'button', { name: 'Send link' } ) );
+
+		expect( sendEmailLogin.mock.calls[ 0 ][ 1 ].mcpOAuth ).toEqual( {
+			attempt: expect.objectContaining( attemptProperties ),
+			entry: 'manual',
+		} );
+	} );
+
+	it( 'leaves a request outside MCP as it was', async () => {
+		const sendEmailLogin = vi.fn();
+		renderForm( { userEmail: 'person@example.com', currentQuery: {}, sendEmailLogin } );
+
+		await userEvent.click( screen.getByRole( 'button', { name: 'Send link' } ) );
+
+		expect( sendEmailLogin.mock.calls[ 0 ][ 1 ] ).not.toHaveProperty( 'mcpOAuth' );
 	} );
 } );

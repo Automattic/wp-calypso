@@ -7,7 +7,9 @@ import { localize } from 'i18n-calypso';
 import { cloneElement, Component, Fragment } from 'react';
 import { connect } from 'react-redux';
 import AppleIcon from 'calypso/components/social-icons/apple';
+import { recordMcpOAuthStep } from 'calypso/lib/login/mcp-oauth-step';
 import { isFormDisabled } from 'calypso/state/login/selectors';
+import { getProviderAttempt } from './mcp-oauth';
 import { getUxMode, getRedirectUri } from './utils';
 
 import '@automattic/components/styles/wp-button-override.scss';
@@ -59,6 +61,11 @@ export class AppleLoginButton extends Component {
 			return;
 		}
 
+		recordMcpOAuthStep( getProviderAttempt( this.props.currentQuery, this.props ), {
+			step: 'provider_return',
+			result: 'returned',
+			method: 'apple',
+		} );
 		this.props.responseHandler( {
 			service: 'apple',
 			id_token: id_token,
@@ -107,15 +114,44 @@ export class AppleLoginButton extends Component {
 			this.props.onClick( event );
 		}
 
+		const attempt = getProviderAttempt( this.props.currentQuery, this.props );
+		const handoff = () =>
+			recordMcpOAuthStep( attempt, {
+				step: 'provider_handoff',
+				result: 'started',
+				method: 'apple',
+				entry: 'manual',
+			} );
 		if ( this.getUxMode() === 'popup' ) {
-			requestExternalAccess( connectUrlPopupFLow, ( result ) =>
-				this.props.responseHandler( { service: 'apple', ...result } )
-			);
+			handoff();
+			requestExternalAccess( connectUrlPopupFLow, ( result ) => {
+				// Closing the popup without a response calls back with an empty object.
+				if ( result?.keyring_id ) {
+					recordMcpOAuthStep( attempt, {
+						step: 'provider_return',
+						result: 'returned',
+						method: 'apple',
+						entry: 'manual',
+					} );
+				}
+				const response = { service: 'apple', ...result };
+				// A second click can belong to another signup by the time this popup returns.
+				if ( this.props.mcpOAuthAttempt ) {
+					this.props.responseHandler( response, result?.keyring_id ? ( attempt ?? null ) : null );
+				} else {
+					this.props.responseHandler( response );
+				}
+			} );
 			return;
 		}
 
 		if ( this.getUxMode() === 'redirect' ) {
-			this.loadAppleClient().then( ( AppleID ) => AppleID?.auth.signIn() );
+			this.loadAppleClient().then( ( AppleID ) => {
+				if ( AppleID ) {
+					handoff();
+				}
+				return AppleID?.auth.signIn();
+			} );
 			return;
 		}
 	};
@@ -169,6 +205,7 @@ export class AppleLoginButton extends Component {
 export default connect(
 	( state, ownProps ) => ( {
 		isFormDisabled: isFormDisabled( state ),
+		currentQuery: state.route?.query?.current,
 		uxMode: getUxMode( state ),
 		redirectUri: getRedirectUri( 'apple', state, ownProps.isLogin ),
 	} ),

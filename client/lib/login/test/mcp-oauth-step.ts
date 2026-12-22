@@ -1,0 +1,222 @@
+import { getTrackingPrefs, recordTracksEvent } from '@automattic/calypso-analytics';
+import { vi } from 'vitest';
+import { recordMcpOAuthStep, type McpOAuthStep } from '../mcp-oauth-step';
+import type { McpOAuthAttempt } from '../mcp-oauth-attempt';
+
+vi.mock( '@automattic/calypso-analytics', () => ( {
+	getTrackingPrefs: vi.fn(),
+	recordTracksEvent: vi.fn(),
+} ) );
+
+const now = 1800000000;
+const attempt: McpOAuthAttempt = {
+	attempt_id: 'a'.repeat( 32 ),
+	integration: 'chatgpt',
+	expires: now + 900,
+};
+const eventName = 'calypso_mcp_oauth_login_step';
+const defaults = {
+	site_context_source: 'none',
+	attempt_id: attempt.attempt_id,
+	integration: 'chatgpt',
+	method: 'unknown',
+	entry: 'unknown',
+	path: 'unknown',
+};
+const visible = { step: 'login_visible', result: 'shown' } as const;
+
+beforeEach( () => {
+	vi.clearAllMocks();
+	vi.spyOn( Date, 'now' ).mockReturnValue( now * 1000 );
+	vi.mocked( getTrackingPrefs ).mockReturnValue( {
+		ok: true,
+		buckets: { essential: true, analytics: true, advertising: false },
+	} );
+} );
+
+afterEach( () => {
+	vi.unstubAllGlobals();
+	vi.restoreAllMocks();
+} );
+
+describe( 'recordMcpOAuthStep', () => {
+	it.each( [
+		[ '?error=access_denied', '', true ],
+		[ '?code=fixture&state=fixture', '?error=server_error', true ],
+		[ '?error=arbitrary-message', '', false ],
+		[ '?%65rror=arbitrary-message', '', false ],
+		[ '?error=access_denied&ERROR=other', '', false ],
+		[ '?redirect_to=https%3A%2F%2Fexample.com%2F%3Ferror%3Dother', '', false ],
+		[ '', '?error=other', false ],
+		[ '?error=%xy', '', false ],
+	] as const )( 'guards error text in Tracks metadata (%s, %s)', ( search, referrer, expected ) => {
+		vi.stubGlobal( 'document', {
+			location: { href: 'https://example.com/log-in' + search },
+			referrer: referrer && 'https://example.com/' + referrer,
+		} );
+		recordMcpOAuthStep( attempt, visible );
+		expect( recordTracksEvent ).toHaveBeenCalledTimes( expected ? 1 : 0 );
+	} );
+
+	it( 'projects only the approved properties from both inputs and keeps the actual method separate', () => {
+		const context = { ...attempt, state: 'ignored', signature: 'ignored' };
+		const event = {
+			step: 'exchange',
+			result: 'failure',
+			method: 'google',
+			entry: 'manual',
+			path: 'linking',
+			reason: 'exchange_failed',
+			integration: 'claude',
+			attempt_id: 'b'.repeat( 32 ),
+			error: 'ignored',
+			redirect_to: 'ignored',
+		} as const;
+
+		expect( recordMcpOAuthStep( context, event ) ).toBeUndefined();
+		expect( vi.mocked( recordTracksEvent ).mock.calls ).toStrictEqual( [
+			[
+				eventName,
+				{
+					site_context_source: 'none',
+					attempt_id: attempt.attempt_id,
+					integration: 'chatgpt',
+					step: 'exchange',
+					result: 'failure',
+					method: 'google',
+					entry: 'manual',
+					path: 'linking',
+					reason: 'exchange_failed',
+				},
+			],
+		] );
+	} );
+
+	it.each( [
+		visible,
+		{ step: 'signup_visible', result: 'shown' },
+		{ step: 'method_selected', result: 'selected', method: 'apple' },
+		{ step: 'provider_handoff', result: 'started', method: 'chatgpt', entry: 'auto' },
+		{ step: 'provider_return', result: 'returned' },
+		{ step: 'provider_return', result: 'failure' },
+		{ step: 'provider_return', result: 'cancel', reason: 'provider_cancel' },
+		{ step: 'exchange', result: 'success', method: 'google' },
+		{ step: 'social_login', result: 'success', method: 'claude' },
+		{ step: 'social_login', result: 'failure' },
+		{ step: 'email_request', result: 'started', method: 'email_code' },
+		{ step: 'email_request', result: 'success', path: 'new' },
+		{ step: 'email_request', result: 'failure' },
+		{ step: 'email_verify', result: 'required', method: 'email_link' },
+		{ step: 'email_verify', result: 'started' },
+		{ step: 'email_verify', result: 'success' },
+		{ step: 'email_verify', result: 'failure', reason: 'verification_failed' },
+		{ step: 'password', result: 'required', method: 'password' },
+		{ step: 'password', result: 'started' },
+		{ step: 'password', result: 'success' },
+		{ step: 'password', result: 'failure' },
+		{ step: 'two_factor', result: 'required' },
+		{ step: 'two_factor', result: 'started' },
+		{ step: 'two_factor', result: 'success' },
+		{ step: 'two_factor', result: 'failure', method: 'other', reason: 'other' },
+		{ step: 'signup_prompt', result: 'shown' },
+		{ step: 'signup_choice', result: 'selected', method: 'github' },
+		{ step: 'signup_choice', result: 'switch', path: 'existing' },
+		{ step: 'account_create', result: 'started', method: 'email' },
+		{ step: 'account_create', result: 'success', path: 'new' },
+		{ step: 'account_create', result: 'switch', method: 'email', path: 'existing' },
+		{ step: 'account_create', result: 'failure', reason: 'creation_failed' },
+		{ step: 'ownership_proof', result: 'required', path: 'linking' },
+		{ step: 'link_choice', result: 'shown' },
+		{ step: 'link_choice', result: 'selected' },
+		{ step: 'link_choice', result: 'cancel' },
+		{ step: 'link_choice', result: 'switch', path: 'linking' },
+		{ step: 'link', result: 'started' },
+		{ step: 'link', result: 'success' },
+		{ step: 'link', result: 'failure', reason: 'link_failed' },
+		{ step: 'signed_in', result: 'success', method: 'passkey', path: 'new' },
+	] satisfies McpOAuthStep[] )(
+		'records $step.$result with defaults for absent fields',
+		( event ) => {
+			recordMcpOAuthStep( attempt, event );
+			expect( vi.mocked( recordTracksEvent ).mock.calls ).toStrictEqual( [
+				[ eventName, { ...defaults, ...event } ],
+			] );
+		}
+	);
+
+	it( 'rechecks expiry on every result, without reusing the last attempt or suppressing retries', () => {
+		const other = { ...attempt, integration: 'claude', attempt_id: 'b'.repeat( 32 ) } as const;
+		recordMcpOAuthStep( attempt, visible );
+		recordMcpOAuthStep( null, visible );
+		recordMcpOAuthStep( other, visible );
+		recordMcpOAuthStep( undefined, visible );
+		recordMcpOAuthStep( attempt, visible );
+		vi.mocked( Date.now ).mockReturnValue( attempt.expires * 1000 );
+		recordMcpOAuthStep( attempt, { step: 'signed_in', result: 'success' } );
+
+		expect( vi.mocked( recordTracksEvent ).mock.calls ).toStrictEqual( [
+			[ eventName, { ...defaults, ...visible } ],
+			[
+				eventName,
+				{ ...defaults, ...visible, integration: 'claude', attempt_id: other.attempt_id },
+			],
+			[ eventName, { ...defaults, ...visible } ],
+		] );
+	} );
+
+	it( 'rejects malformed context and unsupported step/result pairs from JavaScript callers', () => {
+		for ( const context of [
+			{ ...attempt, integration: 'other' },
+			{ ...attempt, attempt_id: 'invalid' },
+			{ ...attempt, expires: now + 1201 },
+		] ) {
+			recordMcpOAuthStep( context as McpOAuthAttempt, visible );
+		}
+		for ( const event of [
+			{ step: 'login_returned', result: 'success' },
+			{ step: 'provider_return', result: 'success' },
+			{ step: 'email_request', result: 'required' },
+			{ step: 'signed_in', result: 'failure' },
+			{ step: 'constructor', result: 'shown' },
+			{ step: [ 'login_visible' ], result: 'shown' },
+			{ step: 'login_visible', result: [ 'shown' ] },
+		] ) {
+			recordMcpOAuthStep( attempt, event as McpOAuthStep );
+		}
+		expect( recordTracksEvent ).not.toHaveBeenCalled();
+	} );
+
+	it( 'replaces untrusted dimensions with unknown and omits an unlisted reason', () => {
+		const event: unknown = {
+			...visible,
+			method: [ 'google' ],
+			entry: 'unsupported',
+			path: { value: 'new' },
+			reason: 'unregistered',
+		};
+		recordMcpOAuthStep( attempt, event as McpOAuthStep );
+		expect( vi.mocked( recordTracksEvent ).mock.calls ).toStrictEqual( [
+			[ eventName, { ...defaults, ...visible } ],
+		] );
+	} );
+
+	it( 'skips opted-out events and ignores preference and sender failures', () => {
+		vi.mocked( getTrackingPrefs )
+			.mockReturnValueOnce( {
+				ok: true,
+				buckets: { essential: true, analytics: false, advertising: true },
+			} )
+			.mockImplementationOnce( () => {
+				throw new Error( 'Preferences unavailable' );
+			} );
+		recordMcpOAuthStep( attempt, visible );
+		recordMcpOAuthStep( attempt, visible );
+		expect( recordTracksEvent ).not.toHaveBeenCalled();
+
+		vi.mocked( recordTracksEvent ).mockImplementationOnce( () => {
+			throw new Error( 'Analytics unavailable' );
+		} );
+		expect( recordMcpOAuthStep( attempt, visible ) ).toBeUndefined();
+		expect( recordTracksEvent ).toHaveBeenCalledTimes( 1 );
+	} );
+} );

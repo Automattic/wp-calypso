@@ -12,6 +12,7 @@ import { preventWidows } from 'calypso/lib/formatting/prevent-widows';
 import { isGravPoweredOAuth2Client } from 'calypso/lib/oauth2-clients';
 import wpcom from 'calypso/lib/wp';
 import { LoginContext } from 'calypso/login/login-context';
+import { getMcpOAuthLoginAttempt } from 'calypso/login/mcp-oauth-context';
 import { sendEmailLogin } from 'calypso/state/auth/actions';
 import { getCurrentUser } from 'calypso/state/current-user/selectors';
 import { hideMagicLoginRequestNotice } from 'calypso/state/login/magic-login/actions';
@@ -145,12 +146,14 @@ export class RequestLoginEmailForm extends Component {
 
 		this.props.onSendEmailLogin?.( usernameOrEmail );
 
+		const attempt = getMcpOAuthLoginAttempt( this.props.currentQuery );
 		this.props.sendEmailLogin( usernameOrEmail, {
 			redirectTo: this.props.redirectTo,
 			requestLoginEmailFormFlow: true,
 			createAccount: this.props.createAccountForNewUser,
 			...( this.props.flow ? { flow: this.props.flow } : {} ),
 			...( this.props.blogId ? { blogId: this.props.blogId } : {} ),
+			...( attempt && { mcpOAuth: { attempt, entry: 'manual' } } ),
 		} );
 	};
 
@@ -316,6 +319,7 @@ const mapState = ( state ) => {
 		requestError: getMagicLoginRequestEmailError( state ),
 		showCheckYourEmail: getMagicLoginCurrentView( state ) === CHECK_YOUR_EMAIL_PAGE,
 		emailRequested: getMagicLoginRequestedEmailSuccessfully( state ),
+		currentQuery: getCurrentQueryArguments( state ),
 		blogId: getCurrentQueryArguments( state ).blog_id,
 		userEmail:
 			getLastCheckedUsernameOrEmail( state ) ||

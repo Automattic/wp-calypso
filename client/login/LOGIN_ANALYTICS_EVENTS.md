@@ -154,6 +154,19 @@ When the social login is connected to the account:
 - `calypso_login_social_connect_skip_click`: "Continue without connecting" after a failure or a cancel
 - `calypso_login_social_connect_error_continue_click`: "Continue" in the notice for a connection the server no longer accepts. `error_code` (string) is the server's error
 
+## ChatGPT and Claude connections
+
+### `calypso_mcp_oauth_login_step`
+
+Use this event to follow one connection through login or signup. A person can start in ChatGPT and sign in with Google. In that case, `integration` stays `chatgpt` and `method` changes to `google`.
+
+- Match `integration` and `attempt_id` to a validated server start within its 15-minute window. A browser hint alone cannot establish a start. The ID can link activity before and after sign-in.
+- Count `login_visible` and `signup_visible` when the form appears. A form mounted behind a spinner adds no view. An automatic `provider_handoff` needs no `method_selected` event.
+- A provider return, a successful code exchange and a completed sign-in are separate steps. A successful `social_login` can still require a second factor. Check the server events for a signed-in return, consent and token redemption.
+- Count a retry on the same attempt once per transition. Keep a switch to another method separate from a failure. A missing event can reflect consent preferences, expiry, a new tab or a redirect. It cannot establish a cancellation.
+
+Use [the step recorder](../lib/login/mcp-oauth-step.ts) for the allowed `step` and `result` pairs and the optional `reason`. Use `unknown` when the method, entry or path is unclear. Keep URLs, credentials, provider responses and free-form error messages out of the event.
+
 ## Event Flow
 
 1. **Email Request**: `calypso_login_email_link_submit` → `calypso_login_email_link_success`/`calypso_login_email_link_failure`

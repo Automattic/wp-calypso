@@ -382,8 +382,15 @@ export class UserStep extends Component {
 	 * @param {string} id_token     (Optional) a JWT id_token which contains the signed user info
 	 *                              So our server doesn't have to request the user profile on its end.
 	 * @param {Object} userData     (Optional) extra user information that can be used to create a new account
+	 * @param {Object} attempt      The signup that initiated the request, for analytics only.
 	 */
-	handleSocialResponse = ( service, access_token, id_token = null, userData = null ) => {
+	handleSocialResponse = (
+		service,
+		access_token,
+		id_token = null,
+		userData = null,
+		attempt = null
+	) => {
 		const { translate, initialContext } = this.props;
 
 		if ( ! isOauth2RedirectValid( initialContext?.query?.oauth2_redirect ) ) {
@@ -405,8 +412,9 @@ export class UserStep extends Component {
 			id_token: id_token,
 		};
 
-		const submitSocial = ( sanitizedRedirect ) =>
-			this.submit( {
+		const submitSocial = ( sanitizedRedirect ) => {
+			this.props.startMcpSocialSignup?.( attempt, service );
+			return this.submit( {
 				service,
 				access_token,
 				id_token,
@@ -414,6 +422,7 @@ export class UserStep extends Component {
 				queryArgs: query,
 				sanitizedRedirect,
 			} );
+		};
 
 		this.props.loginSocialUser( socialInfo, query.redirect_to ?? '' ).then(
 			// Existing users are logged in here, without passing through wp-login.php, so keep the
@@ -596,7 +605,7 @@ export class UserStep extends Component {
 		return (
 			<>
 				<SignupForm
-					{ ...omit( this.props, [ 'translate' ] ) }
+					{ ...omit( this.props, [ 'translate', 'startMcpSocialSignup' ] ) }
 					step={ this.props.step }
 					email={ this.props.queryObject?.email_address || '' }
 					redirectToAfterLoginUrl={ getRedirectToAfterLoginUrl( this.props ) }

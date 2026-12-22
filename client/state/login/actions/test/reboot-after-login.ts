@@ -1,10 +1,21 @@
 /**
  * @vitest-environment jsdom
  */
+import { recordTracksEvent } from '@automattic/calypso-analytics';
 import { browserLocation } from '@automattic/calypso-url';
 import { vi } from 'vitest';
+import {
+	getMcpOAuthQuery,
+	getRecordedSteps,
+} from 'calypso/login/magic-login/test/fixtures/mcp-oauth-query';
+import { getMcpOAuthLoginAttempt } from 'calypso/login/mcp-oauth-context';
 import { rebootAfterLogin } from '../reboot-after-login';
 
+vi.mock( '@automattic/calypso-analytics', async ( importOriginal ) => ( {
+	...( await importOriginal() ),
+	getTrackingPrefs: () => ( { buckets: { analytics: true } } ),
+	recordTracksEvent: vi.fn(),
+} ) );
 vi.mock( 'calypso/lib/user/store', () => ( {
 	clearStore: vi.fn(),
 	getStoredUserId: () => null,
@@ -40,5 +51,67 @@ describe( 'rebootAfterLogin', () => {
 		expect(
 			await reboot( 'https://public-api.wordpress.com/oauth2/authorize?client_id=123' )
 		).toBe( 'https://public-api.wordpress.com/oauth2/authorize?client_id=123&login_flow=true' );
+	} );
+
+	it.each( [
+		[
+			'records the final sign-in of an MCP login',
+			getMcpOAuthQuery,
+			undefined,
+			[
+				{
+					step: 'signed_in',
+					result: 'success',
+					method: 'unknown',
+					entry: 'unknown',
+					path: 'unknown',
+				},
+			],
+		],
+		[
+			'records no final sign-in when another trip follows',
+			getMcpOAuthQuery,
+			'https://example.com/next',
+			[],
+		],
+		[ 'records nothing for a login outside MCP', () => ( {} ), undefined, [] ],
+	] )( '%s', async ( _, getQuery, nextUrl, expected ) => {
+		vi.mocked( recordTracksEvent ).mockClear();
+		const query = getQuery();
+
+		await rebootAfterLogin(
+			{},
+			nextUrl,
+			getMcpOAuthLoginAttempt( query )
+		)( vi.fn(), () => ( {
+			login: { redirectTo: {} },
+			route: { query: { current: query } },
+		} ) );
+
+		expect( browserLocation.assign ).toHaveBeenCalledWith( nextUrl ?? '/home' );
+		expect( getRecordedSteps( vi.mocked( recordTracksEvent ) ) ).toEqual( expected );
+	} );
+
+	it.each( [
+		[ 'the login gave no attempt', undefined ],
+		[
+			'another login is open',
+			{ attempt_id: 'b'.repeat( 32 ), integration: 'claude' as const, expires: 9999999999 },
+		],
+	] )( 'does not credit the open page when %s', async ( _, attempt ) => {
+		vi.mocked( recordTracksEvent ).mockClear();
+		const query = getMcpOAuthQuery();
+
+		await rebootAfterLogin(
+			{},
+			undefined,
+			attempt
+		)( vi.fn(), () => ( {
+			login: { redirectTo: {} },
+			route: { query: { current: query } },
+		} ) );
+
+		expect( browserLocation.assign ).toHaveBeenCalledWith( '/home' );
+		expect( getRecordedSteps( vi.mocked( recordTracksEvent ) ) ).toEqual( [] );
 	} );
 } );

@@ -24,6 +24,36 @@ export function getMcpOAuthLoginAttempt( query: unknown ) {
 	return query && typeof query === 'object' ? readMcpOAuthAttempt( attempts.get( query ) ) : null;
 }
 
+/**
+ * The attempt that an earlier step began on, while this page still belongs to it. Both must still be
+ * live and name the same connector. The earlier deadline wins, so neither can extend the other.
+ */
+export function matchMcpOAuthLoginAttempt(
+	origin: McpOAuthAttempt | null | undefined,
+	query: unknown
+) {
+	const original = readMcpOAuthAttempt( origin );
+	const current = getMcpOAuthLoginAttempt( query );
+	if (
+		! original ||
+		! current ||
+		original.attempt_id !== current.attempt_id ||
+		original.integration !== current.integration
+	) {
+		return null;
+	}
+	return original.expires < current.expires ? original : current;
+}
+
+// The login behind the second factor or account link now waiting in Redux, or null when it has no
+// attempt or is not the login that was open. Memory only, for analytics only.
+let continuing: McpOAuthAttempt | null = null;
+
+/** Call before opening the page that continues a login, which has no address of its own. */
+export function continueMcpOAuthLogin( attempt: McpOAuthAttempt | null ) {
+	continuing = attempt;
+}
+
 function forDestination( redirectTo: string, service = 'chatgpt' ) {
 	// Stepper uses its own user-step URL as the destination for a login bounce.
 	if ( /^https:\/\/wordpress\.com\/setup\/[\w-]+\/user\/?\?[^\s#]+$/.test( redirectTo ) ) {
@@ -39,35 +69,79 @@ function forDestination( redirectTo: string, service = 'chatgpt' ) {
 }
 
 function isProviderReturn( search: URLSearchParams, service: string ) {
+	// In redirect mode Google sends the code and state without a service parameter.
+	const google = service === 'google' && ! search.has( 'service' ) && !! search.get( 'state' );
 	return (
-		search.get( 'service' ) === service &&
+		( search.get( 'service' ) === service || google ) &&
 		search.has( 'code' ) !== search.has( 'error' ) &&
 		Boolean( search.get( 'code' ) ) !== Boolean( search.get( 'error' ) )
 	);
 }
 
+// Apple posts back to Calypso. The button checks the same pending state before
+// consuming it. Only read the client and state here, never copy the response.
+function isAppleReturn( search: URLSearchParams, response: unknown ) {
+	if (
+		! response ||
+		typeof response !== 'object' ||
+		search.has( 'service' ) ||
+		search.has( 'code' ) ||
+		search.has( 'error' )
+	) {
+		return false;
+	}
+	const { client_id, state } = response as Record< string, unknown >;
+	return (
+		!! client_id &&
+		client_id === config( 'apple_oauth_client_id' ) &&
+		!! state &&
+		state === window.sessionStorage.getItem( 'siwa_state' )
+	);
+}
+
+// The buttons exchange the first query even if the user later opens a new signup.
+// Match it at entry, before the router replaces the URL. Retain only the service.
+const signupReturns = new WeakMap< McpOAuthAttempt, string >();
+
+export function getMcpSignupReturn( attempt?: McpOAuthAttempt | null, service?: string ) {
+	const provider = attempt && signupReturns.get( attempt );
+	return provider && ( ! service || provider === service ) ? attempt : null;
+}
+
 /** Read at entry to the signup user step, before its provider handler consumes the redirect. */
-export function getMcpOAuthSignupAttempt( querystring: string ) {
+export function getMcpOAuthSignupAttempt(
+	querystring: string,
+	initialQuery: Record< string, unknown > | null | undefined,
+	appleResponse?: unknown
+) {
 	try {
 		const search = getUnambiguousParams( querystring );
 		if ( ! search || search.has( 'oauth2_redirect' ) ) {
 			return null;
 		}
-		const service = search.get( 'service' );
-		if ( search.has( 'code' ) || search.has( 'error' ) ) {
+		const apple = isAppleReturn( search, appleResponse );
+		if ( apple || search.has( 'code' ) || search.has( 'error' ) ) {
+			const service = apple ? 'apple' : ( search.get( 'service' ) ?? 'google' );
 			if (
-				! service ||
-				! [ 'google', 'apple', 'github', 'paypal', 'claude', 'chatgpt' ].includes( service ) ||
-				! isProviderReturn( search, service )
+				! apple &&
+				( ! [ 'google', 'github', 'paypal', 'claude', 'chatgpt' ].includes( service ) ||
+					! isProviderReturn( search, service ) ||
+					! initialQuery ||
+					[ 'service', 'code', 'error', 'state' ].some(
+						( key ) => search.get( key ) !== ( initialQuery[ key ] ?? null )
+					) )
 			) {
 				return null;
 			}
 			const stored = window.sessionStorage.getItem( 'signup_redirect_to' );
-			if ( stored ) {
-				return isConnectorRedirect( stored )
+			const attempt =
+				stored && isConnectorRedirect( stored )
 					? ( getChatGPTConnectorContext( service, stored, 'signup' )?.attempt ?? null )
-					: forDestination( stored, service );
+					: forDestination( stored || search.get( 'redirect_to' ) || '', service );
+			if ( attempt ) {
+				signupReturns.set( attempt, service );
 			}
+			return attempt;
 		}
 		return forDestination( search.get( 'redirect_to' ) ?? '' );
 	} catch {
@@ -125,10 +199,11 @@ function resolveLoginAttempt( { querystring, query, params, pathname, store, sta
 		return null;
 	}
 	const service = params.socialService;
+	const apple = service === 'apple' && isAppleReturn( search, state );
 	if (
 		service &&
 		( ! pathname.startsWith( '/log-in/' + service + '/callback' ) ||
-			! isProviderReturn( search, service ) )
+			! ( service === 'apple' ? apple : isProviderReturn( search, service ) ) )
 	) {
 		return null;
 	}
@@ -150,7 +225,9 @@ function resolveLoginAttempt( { querystring, query, params, pathname, store, sta
 	const { login, route } = store.getState();
 	const link = login?.socialAccountLink;
 	if ( service ) {
-		if ( login?.redirectTo?.original || route?.query?.initial !== query ) {
+		// On the Apple callback, login moved the hash into history state
+		// and replaced the initial route before rendering the form.
+		if ( login?.redirectTo?.original || ( ! apple && route?.query?.initial !== query ) ) {
 			return null;
 		}
 		return forCallback(
@@ -159,12 +236,17 @@ function resolveLoginAttempt( { querystring, query, params, pathname, store, sta
 		);
 	}
 	// Login omits redirect_to on these in-page transitions. Require an active
-	// challenge as well as the immediately preceding page's attempt.
+	// challenge as well as the immediately preceding page's attempt. That page can
+	// be a newer login than the challenge or link, so the two must agree.
 	if (
 		( params.twoFactorAuthType && login?.twoFactorAuth ) ||
-		( params.flow === 'social-connect' && link?.isLinking ) ||
-		( pathname.startsWith( '/log-in/link' ) &&
-			( login?.magicLogin?.isFetchingEmail || login?.magicLogin?.requestEmailSuccess ) )
+		( params.flow === 'social-connect' && link?.isLinking )
+	) {
+		return matchMcpOAuthLoginAttempt( continuing, route?.query?.previous );
+	}
+	if (
+		pathname.startsWith( '/log-in/link' ) &&
+		( login?.magicLogin?.isFetchingEmail || login?.magicLogin?.requestEmailSuccess )
 	) {
 		return getMcpOAuthLoginAttempt( route?.query?.previous );
 	}

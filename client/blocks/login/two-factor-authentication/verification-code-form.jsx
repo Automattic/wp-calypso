@@ -7,7 +7,9 @@ import { connect } from 'react-redux';
 import ActionPanelLink from 'calypso/components/action-panel/link';
 import FormFieldset from 'calypso/components/forms/form-fieldset';
 import FormVerificationCodeInput from 'calypso/components/forms/form-verification-code-input';
+import { recordMcpOAuthStep } from 'calypso/lib/login/mcp-oauth-step';
 import { isWebAuthnSupported } from 'calypso/lib/webauthn';
+import { getMcpOAuthLoginAttempt } from 'calypso/login/mcp-oauth-context';
 import { recordTracksEventWithClientId as recordTracksEvent } from 'calypso/state/analytics/actions';
 import {
 	formUpdate,
@@ -19,6 +21,7 @@ import {
 	getTwoFactorAuthRequestError,
 	isTwoFactorEnhancedSecurityEnabled,
 } from 'calypso/state/login/selectors';
+import getCurrentQueryArguments from 'calypso/state/selectors/get-current-query-arguments';
 import { getTwoFactorHelpText } from './get-two-factor-help-text';
 import { getVerificationCodeErrorMessage } from './get-verification-code-error-message';
 import TwoFactorActions from './two-factor-actions';
@@ -31,7 +34,10 @@ class VerificationCodeForm extends Component {
 		isDisabled: true,
 	};
 
+	isActive = false;
+
 	componentDidMount() {
+		this.isActive = true;
 		// eslint-disable-next-line react/no-did-mount-set-state
 		this.setState( { isDisabled: false }, () => {
 			this.input.focus();
@@ -49,6 +55,10 @@ class VerificationCodeForm extends Component {
 		}
 	}
 
+	componentWillUnmount() {
+		this.isActive = false;
+	}
+
 	onChangeField = ( event ) => {
 		const { name, value = '' } = event.target;
 
@@ -56,6 +66,16 @@ class VerificationCodeForm extends Component {
 
 		this.setState( { [ name ]: value } );
 	};
+
+	// Keep the login and path that this check started with. A late answer must not label a newer one.
+	captureStep( attempt ) {
+		const { currentQuery, mcpOAuthPath: path } = this.props;
+		return ( event ) => {
+			if ( this.isActive && currentQuery === this.props.currentQuery ) {
+				recordMcpOAuthStep( attempt, { step: 'two_factor', method: 'other', path, ...event } );
+			}
+		};
+	}
 
 	onSubmitForm = ( event ) => {
 		event.preventDefault();
@@ -65,6 +85,9 @@ class VerificationCodeForm extends Component {
 		const twoFactorAuthType = twoFactorEmailNonce ? 'email' : _twoFactorAuthType;
 
 		this.props.recordTracksEvent( 'calypso_login_two_factor_verification_code_submit' );
+		const attempt = getMcpOAuthLoginAttempt( this.props.currentQuery );
+		const recordStep = this.captureStep( attempt );
+		recordStep( { result: 'started', entry: 'manual' } );
 
 		this.setState( { isDisabled: true } );
 
@@ -73,7 +96,7 @@ class VerificationCodeForm extends Component {
 			.then( () => {
 				this.props.recordTracksEvent( 'calypso_login_two_factor_verification_code_success' );
 
-				onSuccess();
+				onSuccess( attempt );
 			} )
 			.catch( ( error ) => {
 				// The two-step endpoint sends no fresh nonce with this error, so another
@@ -86,6 +109,12 @@ class VerificationCodeForm extends Component {
 				this.props.recordTracksEvent( 'calypso_login_two_factor_verification_code_failure', {
 					error_code: error.code,
 					error_message: error.message,
+				} );
+				// Only an error code from the server means that it judged the code.
+				const isRejected = error.code && error.code !== 'network_error';
+				recordStep( {
+					result: 'failure',
+					reason: isRejected ? 'verification_failed' : 'other',
 				} );
 			} );
 	};
@@ -209,6 +238,7 @@ class VerificationCodeForm extends Component {
 
 export default connect(
 	( state ) => ( {
+		currentQuery: getCurrentQueryArguments( state ),
 		isEnhancedSecurityEnabled: isTwoFactorEnhancedSecurityEnabled( state ),
 		twoFactorAuthRequestError: getTwoFactorAuthRequestError( state ),
 		twoFactorEmailNonce: getTwoFactorAuthNonce( state, 'email' ),

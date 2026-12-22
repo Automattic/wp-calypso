@@ -1,5 +1,7 @@
 import config from '@automattic/calypso-config';
 import { browserLocation } from '@automattic/calypso-url';
+import { getMcpOAuthAttempt } from 'calypso/lib/login/mcp-oauth-attempt';
+import { recordMcpOAuthStep } from 'calypso/lib/login/mcp-oauth-step';
 import { isClaudeConnectAwaitingLogin } from './pending-claude-connect';
 
 export const CLAUDE_CONNECTOR_REDIRECT_KEY = 'claude_connector_redirect_to';
@@ -245,6 +247,12 @@ export function startClaudeConnectorAutoStart( redirectTo: unknown, startUrl: st
 		hasRegisteredPageShowListener = true;
 	}
 	saveClaudeConnectorRedirect( redirectTo );
+	recordMcpOAuthStep( getMcpOAuthAttempt( redirectTo ), {
+		step: 'provider_handoff',
+		result: 'started',
+		method: 'claude',
+		entry: 'auto',
+	} );
 	browserLocation.replace( startUrl );
 	return true;
 }
