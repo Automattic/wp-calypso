@@ -184,17 +184,6 @@ describe( 'sendAgentMessage', () => {
 		} );
 	} );
 
-	it( 'sends nothing that identifies the user in a logged-out chat', async () => {
-		const fetchMock = mockStream( completed );
-
-		expect( await send( { token: null } ) ).toMatchObject( { chat_id: null } );
-
-		const request = fetchMock.mock.calls[ 0 ][ 1 ];
-		expect( request.headers ).not.toHaveProperty( 'Authorization' );
-		expect( request.credentials ).toBe( 'omit' );
-		expect( fetchOdieChat ).not.toHaveBeenCalled();
-	} );
-
 	it( 'keeps the reply when the chat ID lookup fails', async () => {
 		mockStream( completed );
 		( fetchOdieChat as Mock ).mockRejectedValue( new Error( '500' ) );
@@ -244,6 +233,7 @@ describe( 'getAgentToken', () => {
 describe( 'canUseAgent', () => {
 	const newChat = {
 		isEnabled: true,
+		isLoggedOutSession: false,
 		botSlug: 'wpcom-workflow-support_chat',
 		odieId: null,
 		chat: { odieId: null },
@@ -254,6 +244,7 @@ describe( 'canUseAgent', () => {
 		[ 'a new chat', {}, true ],
 		[ 'a known session', { odieId: '5', chat: { odieId: 5, sessionId: 's' } }, true ],
 		[ 'the flag being off', { isEnabled: false }, false ],
+		[ 'a logged-out chat', { isLoggedOutSession: true }, false ],
 		[ 'an external chat', { hasExternalChat: true }, false ],
 		[ 'a legacy bot', { botSlug: 'wpcom-support-chat' }, false ],
 		[ 'an unknown session', { odieId: '5', chat: { odieId: 5 } }, false ],

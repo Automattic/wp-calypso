@@ -291,17 +291,11 @@ export const useSendOdieMessage = ( signal: AbortSignal ) => {
 
 			const files = message.context?.file_parts;
 			const token =
-				isAgentAvailable && ! isLoggedOutSession && currentUser?.ID
-					? await getAgentToken( currentUser.ID )
-					: null;
+				isAgentAvailable && currentUser?.ID ? await getAgentToken( currentUser.ID ) : null;
 
 			// Only fall back to `/odie/chat` before anything is sent: after that, the agent may have
 			// stored the message and acted on it, so sending it again could repeat both.
-			// A logged-out chat stays anonymous, even when a logged-in user continues it.
-			if (
-				( token || ( isAgentAvailable && isLoggedOutSession ) ) &&
-				( await canLoadAgentClient() )
-			) {
+			if ( token && ( await canLoadAgentClient() ) ) {
 				const streamingMessageId = generateUUID();
 				return sendAgentMessage( {
 					token,

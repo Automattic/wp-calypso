@@ -55,18 +55,21 @@ export const clearAgentTokens = () => tokens.clear();
 
 /**
  * Whether a chat can go through the agent endpoint. The others stay on `/odie/chat`:
+ * - logged-out chats, which have no user to get a token for;
  * - sites without direct access to the WordPress.com API, which go through the Help Center proxy;
  * - chats linked to an external chat, which the agent endpoint has no equivalent for;
  * - existing chats without a known session, which the agent endpoint would replace with a new chat.
  */
 export const canUseAgent = ( {
 	isEnabled,
+	isLoggedOutSession,
 	botSlug,
 	odieId,
 	chat,
 	hasExternalChat,
 }: {
 	isEnabled: boolean;
+	isLoggedOutSession: boolean;
 	botSlug: string;
 	odieId: string | null | undefined;
 	chat: Pick< Chat, 'odieId' | 'sessionId' >;
@@ -74,6 +77,7 @@ export const canUseAgent = ( {
 } ) =>
 	isEnabled &&
 	canAccessWpcomApis() &&
+	! isLoggedOutSession &&
 	! hasExternalChat &&
 	botSlug.includes( '-workflow-' ) &&
 	( ! odieId || ( String( chat.odieId ) === String( odieId ) && !! chat.sessionId ) );
@@ -85,8 +89,7 @@ const getMessageContext = ( message: AgentMessage | undefined ): Context =>
 	);
 
 type SendAgentMessageParams = {
-	/** Null for a logged-out chat, which must not be tied to a user. */
-	token: string | null;
+	token: string;
 	botSlug: string;
 	text: string;
 	files?: AgentFile[];
@@ -119,8 +122,7 @@ export const sendAgentMessage = async ( {
 	const client = createClient( {
 		agentId: botSlug,
 		agentUrl: `${ API_URL }/ai/agent`,
-		...( token && { authProvider: async () => ( { Authorization: `Bearer ${ token }` } ) } ),
-		credentials: 'omit',
+		authProvider: async () => ( { Authorization: `Bearer ${ token }` } ),
 		contextProvider: {
 			getClientContext: () => ( {
 				...context,
@@ -178,12 +180,11 @@ export const sendAgentMessage = async ( {
 		onText( reply.text );
 	}
 
-	// Support interactions are keyed by the chat ID. Servers that don't return it yet need a lookup,
-	// which takes a user. The reply already arrived, so show it even when the lookup fails. The next
-	// message tries again.
+	// Support interactions are keyed by the chat ID. Servers that don't return it yet need a lookup.
+	// The reply already arrived, so show it even when the lookup fails. The next message tries again.
 	const chatId =
 		replyChatId ??
-		( token && replySessionId
+		( replySessionId
 			? await fetchOdieChat( { botSlug, chatId: replySessionId, version } ).then(
 					( chat ) => chat.odieId ?? null,
 					() => null
