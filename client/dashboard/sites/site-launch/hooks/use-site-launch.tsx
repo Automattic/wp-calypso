@@ -193,6 +193,9 @@ export function useSiteLaunch(
 			...baseResult,
 			isHidden: false,
 			onClick: () => {
+				if ( launchMutation.isPending ) {
+					return;
+				}
 				track();
 				launchMutation.mutate( undefined, {
 					onSuccess: () => requestLaunchCelebration( site.ID ),

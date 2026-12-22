@@ -1,5 +1,7 @@
 import { domainsQuery } from '@automattic/api-queries';
 import { parseAdminBarNodeTitle } from '@automattic/omnibar';
+import { __ } from '@wordpress/i18n';
+import { Spinner } from '@wordpress/ui';
 import { useSiteLaunch } from '../../../sites/site-launch/hooks/use-site-launch';
 import { dashboardLinkWithBackport } from '../../../utils/link';
 import { isSiteMigrationInProgress } from '../../../utils/site-status';
@@ -54,8 +56,8 @@ export function useLaunchSiteNodeBuilder( { site }: { site?: Site } ): {
 		nodeBuilder: ( adminBarNode ) =>
 			showLaunchSiteNode
 				? {
-						title: parseAdminBarNodeTitle( adminBarNode ).text,
-						icon: <LaunchRocketIcon />,
+						title: isBusy ? __( 'Launching…' ) : parseAdminBarNodeTitle( adminBarNode ).text,
+						icon: isBusy ? <Spinner /> : <LaunchRocketIcon />,
 						className: 'omnibar__launch-site color-scheme is-global',
 						disabled,
 						href,
