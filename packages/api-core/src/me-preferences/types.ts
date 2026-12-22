@@ -65,6 +65,7 @@ export interface UserPreferences {
 	[ key: `hosting-dashboard-ssl-auto-provision-notice-dismissed-${ string }` ]: number | undefined;
 	'hosting-dashboard-welcome-notice-dismissed'?: string; // Timestamp when the user dismissed the notice
 	'hosting-dashboard-difm-offer-dismissed'?: string; // ISO timestamp when the user dismissed the free DIFM offer, on any site
+	'hosting-dashboard-gift-promo-bar-dismissed'?: string;
 	'wordpress-labs-opt-in'?: WordPressLabsOptIn;
 	'wordpress-labs-excluded-sites'?: number[]; // Site IDs excluded from an otherwise-opted-in account
 	'account-recovery-interstitial-snoozed-until'?: number; // Unix timestamp (seconds) until which the account-recovery interstitial is snoozed; 0/unset means "never snoozed"

@@ -20,7 +20,8 @@
 		"rtl"
 	],
 	"files": [
-		"src"
+		"src",
+		"!**/*.tsbuildinfo"
 	],
 	"license": "GPL-2.0-or-later",
 	"devDependencies": {

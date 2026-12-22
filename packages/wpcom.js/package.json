@@ -43,7 +43,8 @@
 		"dist",
 		"types",
 		"History.md",
-		"README.md"
+		"README.md",
+		"!**/*.tsbuildinfo"
 	],
 	"browser": {
 		"./dist/cjs/lib/util/fs.js": "./dist/cjs/lib/util/fs-browser.js",
