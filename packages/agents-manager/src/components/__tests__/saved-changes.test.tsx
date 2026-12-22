@@ -5,11 +5,15 @@ import { SITE_CHANGED_EVENT } from '../../utils/agent-activity-events';
 import { recordAgentsManagerTracksEvent } from '../../utils/tracks';
 import { installWpAdminScreenSync } from '../../utils/wp-admin-screen-sync';
 import SavedChanges from '../saved-changes';
+import type { FetchedScreen } from '../../utils/wp-admin-screen-fields';
 
 vi.mock( '../../utils/tracks', () => ( { recordAgentsManagerTracksEvent: vi.fn() } ) );
 
 /** A settings screen the agent just changed something behind, after the user typed in `selector`. */
-async function changeSiteAfterTypingIn( selector: string, freshScreen: string | null = null ) {
+async function changeSiteAfterTypingIn(
+	selector: string,
+	freshScreen: FetchedScreen = { status: 'unreachable' }
+) {
 	document.body.className = 'wp-admin options-general-php';
 	const screenElement = document.createElement( 'div' );
 	screenElement.id = 'wpbody-content';
@@ -187,10 +191,10 @@ describe( 'SavedChanges', () => {
 			],
 		] )( 'says so, and offers no reload, when %s', async ( _case, freshFields, note ) => {
 			render( <SavedChanges changes={ TWO_CHANGES } surfaceId="site-changes-1" /> );
-			await changeSiteAfterTypingIn(
-				'#blogname',
-				`<div id="wpbody-content">${ freshFields }</div>`
-			);
+			await changeSiteAfterTypingIn( '#blogname', {
+				status: 'available',
+				html: `<div id="wpbody-content">${ freshFields }</div>`,
+			} );
 
 			expect( screen.getByRole( 'status' ) ).toHaveTextContent( note );
 			expect( screen.queryByRole( 'button', { name: 'Reload page' } ) ).not.toBeInTheDocument();
@@ -199,10 +203,10 @@ describe( 'SavedChanges', () => {
 		it( 'lets the user switch an edited field to the agent’s change and back', async () => {
 			const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
 			render( <SavedChanges changes={ TWO_CHANGES } surfaceId="site-changes-1" /> );
-			await changeSiteAfterTypingIn(
-				'#blogname',
-				'<div id="wpbody-content"><input name="blogname" value="New"></div>'
-			);
+			await changeSiteAfterTypingIn( '#blogname', {
+				status: 'available',
+				html: '<div id="wpbody-content"><input name="blogname" value="New"></div>',
+			} );
 
 			await user.click( screen.getByRole( 'button', { name: 'Use agent’s change' } ) );
 			expect( screen.getByLabelText( 'Site Title' ) ).toHaveValue( 'New' );
@@ -218,10 +222,10 @@ describe( 'SavedChanges', () => {
 		it( 'records which action the user took', async () => {
 			const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
 			render( <SavedChanges changes={ TWO_CHANGES } surfaceId="site-changes-1" /> );
-			await changeSiteAfterTypingIn(
-				'#blogname',
-				'<div id="wpbody-content"><input name="blogname" value="New"></div>'
-			);
+			await changeSiteAfterTypingIn( '#blogname', {
+				status: 'available',
+				html: '<div id="wpbody-content"><input name="blogname" value="New"></div>',
+			} );
 			vi.mocked( recordAgentsManagerTracksEvent ).mockClear();
 
 			await user.click( screen.getByRole( 'button', { name: 'Use agent’s change' } ) );
@@ -239,10 +243,10 @@ describe( 'SavedChanges', () => {
 		it( 'speaks of the fields together when there are several', async () => {
 			const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
 			render( <SavedChanges changes={ TWO_CHANGES } surfaceId="site-changes-1" /> );
-			await changeSiteAfterTypingIn(
-				'#wpbody-content input',
-				'<div id="wpbody-content"><input name="blogname" value="New"><input name="tagline" value="New"></div>'
-			);
+			await changeSiteAfterTypingIn( '#wpbody-content input', {
+				status: 'available',
+				html: '<div id="wpbody-content"><input name="blogname" value="New"><input name="tagline" value="New"></div>',
+			} );
 
 			expect( screen.getByRole( 'status' ) ).toHaveTextContent(
 				'You also edited what the agent changed. Saving will replace the agent’s change.'
@@ -290,6 +294,16 @@ describe( 'SavedChanges', () => {
 				expect( screen.getByRole( 'status' ).textContent !== '' ).toBe( isOffered );
 			}
 		);
+
+		it( 'says when the screen is gone, and offers no reload', async () => {
+			render( <SavedChanges changes={ TWO_CHANGES } surfaceId="site-changes-1" /> );
+			await changeSiteAfterTypingIn( '#blogname', { status: 'gone' } );
+
+			expect( screen.getByRole( 'status' ) ).toHaveTextContent(
+				'This page is no longer available.'
+			);
+			expect( screen.queryByRole( 'button' ) ).not.toBeInTheDocument();
+		} );
 
 		it( 'offers nothing on an earlier card', async () => {
 			render( <SavedChanges changes={ TWO_CHANGES } surfaceId="site-changes-earlier" /> );

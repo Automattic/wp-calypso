@@ -18,6 +18,11 @@ const SITE_CHANGES_SURFACE_PREFIX = 'site-changes-';
 
 const A2UI_MIME_TYPE = 'application/a2ui+json';
 
+/** Whether a surface is the card that lists what the agent saved. */
+export function isSiteChangesSurface( surfaceId: string ): boolean {
+	return surfaceId.startsWith( SITE_CHANGES_SURFACE_PREFIX );
+}
+
 type StreamedMessage = NonNullable< TaskUpdate[ 'agentMessage' ] >;
 
 /** The cards announced since this page loaded, as a stream repeats a reply. */
@@ -44,7 +49,7 @@ function getSiteChangesSurfaceIds( message: StreamedMessage | undefined ): strin
 			const surface = isRecord( operation ) ? operation.createSurface : undefined;
 			const surfaceId = isRecord( surface ) ? surface.surfaceId : undefined;
 
-			return typeof surfaceId === 'string' && surfaceId.startsWith( SITE_CHANGES_SURFACE_PREFIX )
+			return typeof surfaceId === 'string' && isSiteChangesSurface( surfaceId )
 				? [ surfaceId ]
 				: [];
 		} );

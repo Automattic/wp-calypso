@@ -16,6 +16,15 @@ type Field = Control[];
 // Not the user's settings: buttons, uploads and secrets.
 const SKIPPED_INPUT_TYPES = new Set( [ 'button', 'file', 'image', 'password', 'reset', 'submit' ] );
 
+// The actions that only open an item's form.
+const EDIT_FORM_ACTIONS = new Set( [ 'edit', 'editcomment' ] );
+
+const FETCH_TIMEOUT_MS = 10_000;
+
+// What WordPress answers for a screen it can't show: not allowed, deleted, in the Trash, or any other
+// `wp_die()`.
+const GONE_STATUS_CODES = new Set( [ 403, 404, 409, 500 ] );
+
 // Hidden state that changes by itself.
 const SKIPPED_HIDDEN_NAME = /nonce|referer/i;
 
@@ -55,35 +64,50 @@ export interface RefreshedFields {
 	conflict: FieldConflict | null;
 }
 
+/** The open screen, as the server has it now. */
+export interface FetchedScreen {
+	/**
+	 * Whether a reload would show the screen: `gone` answers with an error page, as after deleting the
+	 * item it edits or turning off its plugin, and `unreachable` may be back later.
+	 */
+	status: 'available' | 'gone' | 'unreachable';
+	/** Its HTML. Unset when its fields aren't safe to refresh from it. */
+	html?: string;
+}
+
 /**
- * The current screen's HTML, or `null` when fetching it isn't safe or didn't give this screen back.
- * A URL that carries an action may do something on load, which a silent fetch must not repeat, and
- * `post-new.php` creates a draft each time.
+ * Fetch the open screen again. A URL that carries an action may do something on load, which a silent
+ * fetch must not repeat, and `post-new.php` creates a draft each time, so these count as available.
  */
-export async function fetchCurrentScreen(): Promise< string | null > {
+export async function fetchCurrentScreen(): Promise< FetchedScreen > {
 	const url = new URL( window.location.href );
+	const action = url.searchParams.get( 'action' );
 
 	if (
-		url.searchParams.has( 'action' ) ||
+		( action !== null && ! EDIT_FORM_ACTIONS.has( action ) ) ||
 		url.searchParams.has( '_wpnonce' ) ||
 		url.pathname.endsWith( '/post-new.php' )
 	) {
-		return null;
+		return { status: 'available' };
 	}
 
 	try {
-		const response = await window.fetch( url.href, { credentials: 'same-origin' } );
+		const response = await window.fetch( url.href, {
+			credentials: 'same-origin',
+			signal: AbortSignal.timeout?.( FETCH_TIMEOUT_MS ),
+		} );
 
 		// A redirect means another screen, such as the login form.
-		if ( ! response.ok || response.redirected ) {
-			return null;
+		if ( response.ok && ! response.redirected ) {
+			// An item's edit form keeps more than its fields hold, such as a visual editor's text.
+			return { status: 'available', html: action ? undefined : await response.text() };
 		}
 
-		return await response.text();
+		return { status: GONE_STATUS_CODES.has( response.status ) ? 'gone' : 'unreachable' };
 	} catch ( error ) {
 		// eslint-disable-next-line no-console
 		console.error( '[AgentsManager] Failed to fetch the wp-admin screen again:', error );
-		return null;
+		return { status: 'unreachable' };
 	}
 }
 

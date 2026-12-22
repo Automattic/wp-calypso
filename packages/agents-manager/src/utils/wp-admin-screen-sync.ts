@@ -21,6 +21,7 @@ import {
 	refreshFields,
 	SCREEN_OPTIONS_SELECTOR,
 	SCREEN_SELECTOR,
+	type FetchedScreen,
 	type FieldConflict,
 	type RefreshedFields,
 } from './wp-admin-screen-fields';
@@ -42,11 +43,11 @@ export interface ScreenState {
 	/** Whether the screen has edits a reload would discard. */
 	hasUnsavedEdits: boolean;
 	/**
-	 * `stale` may show the old state, so the reload is offered; `refreshed` took the change in place;
-	 * `conflict` did too, except where the user's edit stands, and saving replaces the change;
-	 * `resolved` is a conflict where the user took the change.
+	 * `stale` may show the old state, so the reload is offered; `gone` can't be loaded again, so it
+	 * isn't; `refreshed` took the change in place; `conflict` did too, except where the user's edit
+	 * stands, and saving replaces the change; `resolved` is a conflict where the user took the change.
 	 */
-	status: 'stale' | 'refreshed' | 'conflict' | 'resolved';
+	status: 'stale' | 'gone' | 'refreshed' | 'conflict' | 'resolved';
 	reload: () => void;
 	/** The edits a `conflict` or `resolved` is about. */
 	conflict?: FieldConflict;
@@ -70,6 +71,7 @@ function setScreenStates( next: ScreenState[] ): void {
 function addScreenState( next: ScreenState, hasConflict: boolean ): void {
 	const isStillCurrent = {
 		stale: next.status === 'stale',
+		gone: false,
 		refreshed: false,
 		conflict: hasConflict && next.status !== 'conflict',
 		resolved: true,
@@ -160,12 +162,12 @@ function isTextInput( element: Element ): element is HTMLInputElement | HTMLText
 /**
  * Start keeping this wp-admin screen up to date with the agent's saved changes.
  * @param reload How to reload the screen, replaceable in tests.
- * @param fetchScreen How to get the screen's current HTML, or `null` when it can't be had.
+ * @param fetchScreen How to fetch the screen again, replaceable in tests.
  * @returns Stops it, removing its listeners and any reload it was offering.
  */
 export function installWpAdminScreenSync(
 	reload: () => void = () => window.location.reload(),
-	fetchScreen: () => Promise< string | null > = fetchCurrentScreen
+	fetchScreen: () => Promise< FetchedScreen > = fetchCurrentScreen
 ): () => void {
 	let staleSurfaceId: string | undefined;
 	let isTurnActive = false;
@@ -206,12 +208,22 @@ export function installWpAdminScreenSync(
 			return;
 		}
 
+		const surfaceId = staleSurfaceId;
+		// Before a reload too: one that lands on an error page would take the chat away.
+		const screen = await fetchScreen();
+
+		// A later change, or a new turn, settles again by itself.
+		if ( ! isInstalled || isTurnActive || surfaceId !== staleSurfaceId ) {
+			return;
+		}
+
 		if ( ! hasUnsavedEdits && hasSilentEdits() ) {
 			markEdited();
 		}
 
 		// A URL with a nonce may do something on load, which only the user should repeat.
 		const isReloadSafe =
+			screen.status === 'available' &&
 			! hasUnsavedEdits &&
 			! hasOutsideInput() &&
 			! isUploadingMedia() &&
@@ -219,7 +231,7 @@ export function installWpAdminScreenSync(
 
 		if ( isReloadSafe ) {
 			recordAgentsManagerTracksEvent( 'calypso_agents_manager_wp_admin_screen_synced', {
-				surface_id: staleSurfaceId,
+				surface_id: surfaceId,
 				outcome: 'reloaded',
 				has_unsaved_edits: false,
 			} );
@@ -227,19 +239,14 @@ export function installWpAdminScreenSync(
 			return;
 		}
 
-		const surfaceId = staleSurfaceId;
-		const html = hasUnsavedEdits ? await fetchScreen() : null;
-
-		// A later change, or a new turn, settles again by itself.
-		if ( ! isInstalled || isTurnActive || surfaceId !== staleSurfaceId ) {
-			return;
-		}
-
 		isRefreshing = true;
-		const result = html ? refreshFields( html ) : null;
+		const result = hasUnsavedEdits && screen.html ? refreshFields( screen.html ) : null;
 		isRefreshing = false;
 
-		const { status, conflict, hasConflict } = getRefreshOutcome( result );
+		const { status, conflict, hasConflict } =
+			screen.status === 'gone'
+				? { status: 'gone' as const, conflict: undefined, hasConflict: false }
+				: getRefreshOutcome( result );
 
 		// A stale screen settles again after each turn, which is worth recording only when it changed.
 		if ( getScreenState( surfaceId )?.status !== status ) {
@@ -247,7 +254,7 @@ export function installWpAdminScreenSync(
 				surface_id: surfaceId,
 				outcome: status,
 				has_unsaved_edits: hasUnsavedEdits,
-				// Unset when there was nothing to refresh, or the screen couldn't be fetched again.
+				// Unset when there was nothing to refresh, or no screen to refresh it from.
 				refreshed_count: result?.refreshedCount,
 				has_stale_field: result?.hasStaleField,
 			} );

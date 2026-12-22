@@ -91,6 +91,10 @@ function getScreenMessage( screenState: ScreenState ): {
 		};
 	}
 
+	if ( status === 'gone' ) {
+		return { note: __( 'This page is no longer available.', __i18n_text_domain__ ) };
+	}
+
 	return {
 		note: hasUnsavedEdits
 			? __(

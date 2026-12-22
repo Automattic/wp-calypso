@@ -202,7 +202,8 @@ Ticket numbers mark parts still to come.
 - **Failures show a notice.** In a live reply, Agents Manager shows “Couldn’t show this. Try asking
   again.” in place of the first surface that can't render (one with a component its catalog
   lacks, or one that throws), or under the message when the runtime rejected some of its A2UI
-  messages, even if no surface is left. A message shows only one notice. A surface restored
+  messages, even if no surface is left. In place of the saved changes card, it says that the change
+  was saved instead, as asking again would repeat it. A message shows only one notice. A surface restored
   from history that can't be shown, for example on a host without its catalog, or when its
   `createSurface` is outside the loaded history, stays hidden. If the renderer itself fails to load,
   every message with surfaces, restored ones included, shows “Couldn’t load this. Check your

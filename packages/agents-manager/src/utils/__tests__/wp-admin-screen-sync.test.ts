@@ -6,6 +6,7 @@ import {
 } from '../agent-activity-events';
 import { recordAgentsManagerTracksEvent } from '../tracks';
 import { getScreenState, installWpAdminScreenSync, toggleConflict } from '../wp-admin-screen-sync';
+import type { FetchedScreen } from '../wp-admin-screen-fields';
 
 const { getDirtyRecords } = vi.hoisted( () => ( {
 	getDirtyRecords: vi.fn( (): object[] => [] ),
@@ -38,8 +39,11 @@ async function saveChange( surfaceId?: string ): Promise< void > {
 	await vi.advanceTimersByTimeAsync( SETTLED_MS );
 }
 
-/** The screen as the server renders it now, or `null` when it can't be fetched. */
-let freshScreen: string | null;
+/** The screen as the server renders it now, unset when it isn't fetched. */
+let freshScreen: string | undefined;
+
+/** Whether the screen can be loaded again. */
+let screenStatus: FetchedScreen[ 'status' ];
 
 /** A settings screen with the chat beside it, and the handler installed. */
 function setUp() {
@@ -59,7 +63,9 @@ function setUp() {
 		</div>`;
 
 	const reload = vi.fn();
-	onTestFinished( installWpAdminScreenSync( reload, async () => freshScreen ) );
+	onTestFinished(
+		installWpAdminScreenSync( reload, async () => ( { status: screenStatus, html: freshScreen } ) )
+	);
 
 	return reload;
 }
@@ -79,23 +85,24 @@ describe( 'installWpAdminScreenSync', () => {
 	beforeEach( () => {
 		vi.useFakeTimers();
 		vi.mocked( recordAgentsManagerTracksEvent ).mockClear();
-		freshScreen = null;
+		freshScreen = undefined;
+		screenStatus = 'available';
 	} );
 
 	afterEach( () => {
 		vi.useRealTimers();
 	} );
 
-	it( 'reloads the screen once the turn that changed the site has ended', () => {
+	it( 'reloads the screen once the turn that changed the site has ended', async () => {
 		const reload = setUp();
 
 		send( AGENT_TURN_STARTED_EVENT );
 		send( SITE_CHANGED_EVENT );
-		vi.advanceTimersByTime( SETTLED_MS );
+		await vi.advanceTimersByTimeAsync( SETTLED_MS );
 		expect( reload ).not.toHaveBeenCalled();
 
 		send( AGENT_TURN_ENDED_EVENT );
-		vi.advanceTimersByTime( SETTLED_MS );
+		await vi.advanceTimersByTimeAsync( SETTLED_MS );
 		expect( reload ).toHaveBeenCalledTimes( 1 );
 	} );
 
@@ -133,22 +140,22 @@ describe( 'installWpAdminScreenSync', () => {
 		);
 	} );
 
-	it( 'waits for a turn that carries on by itself after the change', () => {
+	it( 'waits for a turn that carries on by itself after the change', async () => {
 		const reload = setUp();
 
 		send( SITE_CHANGED_EVENT );
 		send( AGENT_TURN_STARTED_EVENT );
-		vi.advanceTimersByTime( SETTLED_MS );
+		await vi.advanceTimersByTimeAsync( SETTLED_MS );
 
 		expect( reload ).not.toHaveBeenCalled();
 	} );
 
-	it( 'leaves a screen alone when the agent changed nothing', () => {
+	it( 'leaves a screen alone when the agent changed nothing', async () => {
 		const reload = setUp();
 
 		send( AGENT_TURN_STARTED_EVENT );
 		send( AGENT_TURN_ENDED_EVENT );
-		vi.advanceTimersByTime( SETTLED_MS );
+		await vi.advanceTimersByTimeAsync( SETTLED_MS );
 
 		expect( reload ).not.toHaveBeenCalled();
 		expect( getScreenState( 'site-changes-1' ) ).toBeNull();
@@ -425,6 +432,22 @@ describe( 'installWpAdminScreenSync', () => {
 		expect( getScreenState( 'site-changes-1' )?.hasUnsavedEdits ).toBe( true );
 	} );
 
+	it.each( [
+		[ 'gone', 'gone' ],
+		[ 'unreachable', 'stale' ],
+	] as const )(
+		'keeps the screen and its chat when a reload would find it %s',
+		async ( fetchedStatus, status ) => {
+			screenStatus = fetchedStatus;
+			const reload = setUp();
+
+			await saveChange();
+
+			expect( reload ).not.toHaveBeenCalled();
+			expect( getScreenState( 'site-changes-1' )?.status ).toBe( status );
+		}
+	);
+
 	it( 'does not reload over files still uploading', async () => {
 		vi.stubGlobal( 'wp', { Uploader: { queue: { length: 1 } } } );
 		onTestFinished( () => {
@@ -521,23 +544,23 @@ describe( 'installWpAdminScreenSync', () => {
 		expect( getScreenState( 'site-changes-1' )?.status ).toBe( 'stale' );
 	} );
 
-	it( 'reloads when the user only typed in the chat before the change', () => {
+	it( 'reloads when the user only typed in the chat before the change', async () => {
 		const reload = setUp();
 
 		// The message was sent, so its input is empty again.
 		type( '#chat-input' );
 		send( SITE_CHANGED_EVENT );
-		vi.advanceTimersByTime( SETTLED_MS );
+		await vi.advanceTimersByTimeAsync( SETTLED_MS );
 
 		expect( reload ).toHaveBeenCalledTimes( 1 );
 	} );
 
-	it( 'does nothing in an editor, which shows the agent’s changes itself', () => {
+	it( 'does nothing in an editor, which shows the agent’s changes itself', async () => {
 		const reload = setUp();
 		document.body.className = 'wp-admin post-php post-type-post block-editor-page';
 
 		send( SITE_CHANGED_EVENT );
-		vi.advanceTimersByTime( SETTLED_MS );
+		await vi.advanceTimersByTimeAsync( SETTLED_MS );
 
 		expect( reload ).not.toHaveBeenCalled();
 		expect( getScreenState( 'site-changes-1' ) ).toBeNull();

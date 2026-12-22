@@ -123,9 +123,9 @@ Defined in `utils/agent-activity-events.ts`.
 
 `agents-manager-site-changed` lets a wp-admin screen catch up with changes the agent saved from the backend, which never pass through the browser. wpcom lists them in a card under the turn's reply (`components/saved-changes`), and `utils/site-changes-broadcast.ts` announces it. On screens outside the editors, `utils/wp-admin-screen-sync.ts` then acts once the turn has ended:
 
-- **Nothing to lose**: it reloads the screen.
+- **Nothing to lose**: it reloads the screen, once a fetch shows that it still loads. A screen that is gone, as after deleting the item it edits, stays open, and the card says so.
 - **Unsaved edits**: it refreshes the fields the user hasn't edited in place (`utils/wp-admin-screen-fields.ts`), so that saving doesn't send old values back over the agent's change. Where the user edited the same field, their edit stays, and the card lets them switch to the agent's change and back.
-- **Anything else**, such as a message the user is still writing: the card offers the reload, unless its links show that the changes belong to other pages.
+- **Anything else**, such as a message the user is still writing or a lost connection: the card offers the reload, unless its links show that the changes belong to other pages.
 
 Tracks gets `calypso_agents_manager_wp_admin_screen_synced` with the `outcome`, and `calypso_agents_manager_saved_changes_clicked` with the `card_action` the user took. An `outcome` of `stale` means the refresh didn't bring the screen up to date, not that the card offered the reload: a `refreshed_count` of 0 without a stale field is mostly a change that belongs to another page. Both carry the card's `surface_id`, as its `calypso_agents_manager_interactive_ui_rendered` does.
 

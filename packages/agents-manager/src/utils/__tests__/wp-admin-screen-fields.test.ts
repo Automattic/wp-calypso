@@ -397,13 +397,25 @@ describe( 'fetchCurrentScreen', () => {
 		} );
 	} );
 
-	it( 'fetches the screen the user has open', async () => {
-		visit( '/wp-admin/options-general.php' );
-		fetch.mockResolvedValue( { ok: true, text: async () => '<html>' } );
+	it.each( [
+		[ 'options-general.php', '<html>' ],
+		[ 'comment.php?action=editcomment&c=5', undefined ],
+	] )(
+		'fetches the screen the user has open, and leaves an edit form’s fields alone: `%s`',
+		async ( page, html ) => {
+			visit( `/wp-admin/${ page }` );
+			fetch.mockResolvedValue( new Response( '<html>' ) );
 
-		await expect( fetchCurrentScreen() ).resolves.toBe( '<html>' );
-		expect( fetch ).toHaveBeenCalledWith( window.location.href, { credentials: 'same-origin' } );
-	} );
+			await expect( fetchCurrentScreen() ).resolves.toEqual( {
+				status: 'available',
+				html,
+			} );
+			expect( fetch ).toHaveBeenCalledWith(
+				window.location.href,
+				expect.objectContaining( { credentials: 'same-origin' } )
+			);
+		}
+	);
 
 	it.each( [
 		'admin.php?action=delete&id=5',
@@ -412,28 +424,31 @@ describe( 'fetchCurrentScreen', () => {
 	] )( 'does not fetch a URL that may act on load: `%s`', async ( page ) => {
 		visit( `/wp-admin/${ page }` );
 
-		await expect( fetchCurrentScreen() ).resolves.toBeNull();
+		await expect( fetchCurrentScreen() ).resolves.toEqual( { status: 'available' } );
 		expect( fetch ).not.toHaveBeenCalled();
 	} );
 
-	it( 'gives nothing when the request lands on another screen, such as the login form', async () => {
-		visit( '/wp-admin/options-general.php' );
-		fetch.mockResolvedValue( {
-			ok: true,
-			redirected: true,
-			text: async () => '<html>',
-		} );
+	it.each( [
+		[ 'gone', 'of a plugin that is off', { status: 403 } ],
+		[ 'gone', 'of a deleted item', { status: 500 } ],
+		[ 'unreachable', 'of a server in trouble', { status: 502 } ],
+		[
+			'unreachable',
+			'that redirects, such as to the login form',
+			{ status: 200, redirected: true },
+		],
+	] )( 'finds %s a screen %s', async ( status, _case, response ) => {
+		fetch.mockResolvedValue( { ok: response.status === 200, ...response } );
 
-		await expect( fetchCurrentScreen() ).resolves.toBeNull();
+		await expect( fetchCurrentScreen() ).resolves.toEqual( { status } );
 	} );
 
-	it( 'gives nothing when the request fails', async () => {
-		visit( '/wp-admin/options-general.php' );
+	it( 'finds unreachable a screen whose request fails', async () => {
 		fetch.mockRejectedValue( new Error( 'offline' ) );
 		const logged = vi.spyOn( console, 'error' ).mockImplementation( () => {} );
 		onTestFinished( () => logged.mockRestore() );
 
-		await expect( fetchCurrentScreen() ).resolves.toBeNull();
+		await expect( fetchCurrentScreen() ).resolves.toEqual( { status: 'unreachable' } );
 		expect( logged ).toHaveBeenCalledOnce();
 	} );
 } );
