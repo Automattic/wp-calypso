@@ -2,6 +2,7 @@ import {
 	activeAgencyQuery,
 	agencyProductsQuery,
 	agencySiteQuery,
+	jetpackTestConnectionQuery,
 	queryClient,
 	siteBySlugQuery,
 	sitePerformancePagesQuery,
@@ -90,6 +91,16 @@ export const agencySiteOverviewRoute = createRoute( {
 		}
 
 		queryClient.prefetchQuery( sitePerformancePagesQuery( site.ID ) );
+
+		// Settle the connection before first paint, so a healthy site does not
+		// show a connection error first.
+		if ( site.__inaccessible_jetpack_error && agencySite ) {
+			await queryClient
+				.ensureQueryData(
+					jetpackTestConnectionQuery( agencySite.blog_id, !! agencySite.is_connection_healthy )
+				)
+				.catch( () => undefined );
+		}
 
 		// Settle the plan card before first paint, so a Pressable site does not
 		// show the Jetpack card first and then swap to the Pressable one.
