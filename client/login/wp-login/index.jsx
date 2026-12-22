@@ -4,6 +4,7 @@ import { Gridicon } from '@automattic/components';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { ExternalLink } from '@wordpress/components';
 import isShallowEqual from '@wordpress/is-shallow-equal';
+import { removeQueryArgs } from '@wordpress/url';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
 import { Component } from 'react';
@@ -186,17 +187,23 @@ export class Login extends Component {
 	}
 
 	renderI18nSuggestions() {
-		const { isChatGPTReturn, isLoginView, locale, path } = this.props;
+		const { isChatGPTReturn, isLoginView, locale, path, socialService } = this.props;
 
 		if ( ! isLoginView ) {
 			return null;
 		}
 
+		// The code works once. A link that keeps it adds a page that waits for the button forever.
+		const suggestionsPath =
+			socialService === 'chatgpt'
+				? removeQueryArgs( path, 'code', 'state', 'error', 'error_description' )
+				: path;
+
 		// Hidden rather than left out: it sets the locale when it mounts, which makes this page
 		// replace the heading of a screen that set its own.
 		return (
 			<div hidden={ isChatGPTReturn && this.isPassingThrough() }>
-				<LocaleSuggestions locale={ locale } path={ path } />
+				<LocaleSuggestions locale={ locale } path={ suggestionsPath } />
 			</div>
 		);
 	}

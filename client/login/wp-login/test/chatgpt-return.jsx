@@ -109,9 +109,8 @@ describe( 'Login page on return from ChatGPT', () => {
 	} );
 
 	function renderPage( initialPath, query, initialProps ) {
-		jsdom.reconfigure( {
-			url: `https://wordpress.com${ initialPath }?${ new URLSearchParams( query ) }`,
-		} );
+		const initialUrl = `${ initialPath }?${ new URLSearchParams( query ) }`;
+		jsdom.reconfigure( { url: `https://wordpress.com${ initialUrl }` } );
 
 		const store = createStore(
 			initialReducer
@@ -133,7 +132,7 @@ describe( 'Login page on return from ChatGPT', () => {
 		setUpPendingSocialLink( store, initialPath );
 
 		const getPage = ( props ) => (
-			<WPLogin isJetpack={ false } locale="en" path={ initialPath } { ...props } />
+			<WPLogin isJetpack={ false } locale="en" path={ initialUrl } { ...props } />
 		);
 		const { rerender, unmount } = renderWithProvider( getPage( initialProps ), { store } );
 
@@ -311,6 +310,8 @@ describe( 'Login page on return from ChatGPT', () => {
 
 		expectLoginForm();
 		expect( screen.getByRole( 'link', { name: 'Return to ChatGPT' } ) ).toBeVisible();
+		// The used code must not get into a new history entry.
+		expect( queryLanguages() ).toHaveAttribute( 'href', `${ CALLBACK }/es?service=chatgpt` );
 		expect( requestsTo( 'exchange-social-auth-code' ) ).toHaveLength( 1 );
 
 		await userEvent.click( screen.getByRole( 'button', { name: 'Continue with ChatGPT' } ) );
