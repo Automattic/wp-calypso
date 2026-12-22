@@ -54,7 +54,9 @@ describe( '<Omnibar> help center node', () => {
 	} );
 
 	test( 'stays icon only when the backend sends a menu title', async () => {
-		// Sites without Automattic/jetpack#56354 still send the ended experiment's label.
+		// Until Automattic/jetpack#56354 is deployed to every site, some still send the ended
+		// "Get Help" label. Once it is, delete this comment but keep the test: the node must
+		// still ignore any `menu_title`, which the shared builder would otherwise show.
 		renderNode( { ...helpCenterNode, meta: { ...helpCenterNode.meta, menu_title: 'Get Help' } } );
 
 		const toolbar = screen.getByRole( 'navigation', { name: 'Toolbar' } );

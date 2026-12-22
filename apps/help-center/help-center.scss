@@ -77,8 +77,9 @@
 		padding: 0;
 		width: 43px;
 
-		// Sites still on a Jetpack without Automattic/jetpack#56354 can render the ended
-		// "Get Help" label in this item. Keep its width free until that has shipped everywhere.
+		// Sites without Automattic/jetpack#56354 still render the ended "Get Help" label in
+		// this item, which this width would clip. Once that PR is deployed to every site, no
+		// item has `has-help-entry-label`: delete `:not(.has-help-entry-label)` and this comment.
 		&:has(.ab-icon.svg-icon):not(.has-help-entry-label) {
 			width: 39px;
 		}

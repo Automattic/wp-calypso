@@ -56,9 +56,12 @@ export function useHelpCenterNodeBuilder( { sectionName }: { sectionName?: strin
 
 			return {
 				label: tooltip ?? text,
-				// The shared builder starts from `meta.menu_title || title`. Until
-				// Automattic/jetpack#56354 ships everywhere, that can be the ended "Get Help"
-				// label or the icon's SVG markup, so clear it to keep the node icon only.
+				// Keep the node icon only: `buildOmnibarNodesFromAdminBarNodes` starts from
+				// `meta.menu_title || title`, and `title` can be the icon's SVG markup, so this
+				// override stays even after Automattic/jetpack#56354.
+				// Until that PR is deployed to every site, `menu_title` can also be the ended
+				// "Get Help" label. Once it is, delete these two lines and the matching comment
+				// in the "stays icon only" test.
 				title: undefined,
 				tooltip,
 				href: undefined,
