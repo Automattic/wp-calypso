@@ -105,20 +105,12 @@ export function toggleConflict( { surfaceId, conflict, restoreEdits }: ScreenSta
 	}
 }
 
-/**
- * What a card says about the screen, if anything. The same object until it changes, for
- * `useSyncExternalStore`.
- * @param surfaceId The card's surface ID.
- */
+/** A card's state, the same object until it changes, as `useSyncExternalStore` needs. */
 export function getScreenState( surfaceId?: string ): ScreenState | null {
 	return screenStates.find( ( state ) => state.surfaceId === surfaceId ) ?? null;
 }
 
-/**
- * Hear about any card's state changing.
- * @param notify Called on each change.
- * @returns Stops the calls.
- */
+/** Calls `notify` when any card's state changes. Returns what stops it. */
 export function subscribeToScreenStates( notify: () => void ): () => void {
 	subscribers.add( notify );
 
@@ -160,10 +152,8 @@ function isTextInput( element: Element ): element is HTMLInputElement | HTMLText
 }
 
 /**
- * Start keeping this wp-admin screen up to date with the agent's saved changes.
- * @param reload How to reload the screen, replaceable in tests.
- * @param fetchScreen How to fetch the screen again, replaceable in tests.
- * @returns Stops it, removing its listeners and any reload it was offering.
+ * Keeps this wp-admin screen up to date with the agent's saved changes. Returns what stops it. The
+ * parameters are there for tests.
  */
 export function installWpAdminScreenSync(
 	reload: () => void = () => window.location.reload(),

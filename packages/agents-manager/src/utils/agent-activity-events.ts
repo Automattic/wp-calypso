@@ -33,9 +33,8 @@ export type AbilityCompletedDetail = {
 };
 
 /**
- * A reply arrived with the card that lists changes the agent saved from the
- * backend. Those writes never pass through the browser, so this is the only
- * word a page gets that what it shows may be out of date.
+ * The agent saved changes from the backend. They never pass through the
+ * browser, so only this tells a page that it may be out of date.
  */
 export const SITE_CHANGED_EVENT = 'agents-manager-site-changed';
 
@@ -63,10 +62,6 @@ export function broadcastAbilityCompleted( detail: AbilityCompletedDetail ): voi
 	window.dispatchEvent( new CustomEvent( ABILITY_COMPLETED_EVENT, { detail } ) );
 }
 
-/**
- * Broadcast that the agent saved changes from the backend.
- * @param detail Which reply's card says so.
- */
 export function broadcastSiteChanged( detail: SiteChangedDetail ): void {
 	window.dispatchEvent( new CustomEvent( SITE_CHANGED_EVENT, { detail } ) );
 }

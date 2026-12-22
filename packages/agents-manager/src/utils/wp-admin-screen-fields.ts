@@ -21,8 +21,7 @@ const EDIT_FORM_ACTIONS = new Set( [ 'edit', 'editcomment' ] );
 
 const FETCH_TIMEOUT_MS = 10_000;
 
-// What WordPress answers for a screen it can't show: an unknown post type, not allowed, deleted, in
-// the Trash, or any other `wp_die()`.
+// What `wp_die()` answers for a screen WordPress can't show, such as a deleted item's.
 const GONE_STATUS_CODES = new Set( [ 400, 403, 404, 409, 500 ] );
 
 // Hidden state that changes by itself.
@@ -67,8 +66,8 @@ export interface RefreshedFields {
 /** The open screen, as the server has it now. */
 export interface FetchedScreen {
 	/**
-	 * Whether a reload would show the screen: `gone` answers with an error page, as after deleting the
-	 * item it edits or turning off its plugin, and `unreachable` may be back later.
+	 * `gone` answers with an error page, as after deleting the item it edits, and `unreachable` may be
+	 * back later.
 	 */
 	status: 'available' | 'gone' | 'unreachable';
 	/** Its HTML. Unset when its fields aren't safe to refresh from it. */
@@ -76,8 +75,8 @@ export interface FetchedScreen {
 }
 
 /**
- * Fetch the open screen again. A URL that carries an action may do something on load, which a silent
- * fetch must not repeat, and `post-new.php` creates a draft each time, so these count as available.
+ * Fetches the open screen again. A URL that may do something on load, as `post-new.php` creates a
+ * draft, isn't fetched and counts as available.
  */
 export async function fetchCurrentScreen(): Promise< FetchedScreen > {
 	const url = new URL( window.location.href );
@@ -383,9 +382,8 @@ function isSameField( field: Field, fresh: Field ): boolean {
 }
 
 /**
- * Copy the fresh values of `html`, the screen fetched again, into this screen's untouched fields.
- * @param html The screen's HTML as the server now renders it.
- * @returns What came of it, or `null` when `html` isn't this screen.
+ * Copies the values of `html`, the screen fetched again, into the fields the user hasn't edited.
+ * Returns `null` when `html` isn't this screen.
  */
 export function refreshFields( html: string ): RefreshedFields | null {
 	const freshDocument = new DOMParser().parseFromString( html, 'text/html' );
