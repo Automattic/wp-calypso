@@ -126,3 +126,10 @@ export const getSignupIsNewUserAndClear = ( userId ) => {
 	clearSignupIsNewUser( userId );
 	return value;
 };
+
+export const getSignupPlanRecorded = () =>
+	ignoreFatalsForStorage( () => sessionStorage?.getItem( 'wpcom_signup_plan_recorded' ) );
+export const setSignupPlanRecorded = () =>
+	ignoreFatalsForStorage( () => sessionStorage?.setItem( 'wpcom_signup_plan_recorded', '1' ) );
+export const clearSignupPlanRecorded = () =>
+	ignoreFatalsForStorage( () => sessionStorage?.removeItem( 'wpcom_signup_plan_recorded' ) );

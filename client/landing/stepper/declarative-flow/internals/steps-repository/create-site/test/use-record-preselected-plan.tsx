@@ -1,11 +1,11 @@
 /**
  * @vitest-environment jsdom
  */
-import { clearStepPersistedState } from '@automattic/onboarding';
 import { renderHook } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
+import { clearSignupPlanRecorded } from 'calypso/signup/storageUtils';
 import { useRecordPreselectedPlan } from '../use-record-preselected-plan';
 
 vi.mock( 'calypso/lib/analytics/tracks', () => ( { recordTracksEvent: vi.fn() } ) );
@@ -38,13 +38,15 @@ const recorded = () => vi.mocked( recordTracksEvent ).mock.calls;
 describe( 'useRecordPreselectedPlan', () => {
 	beforeEach( () => {
 		vi.clearAllMocks();
-		localStorage.clear();
+		sessionStorage.clear();
 	} );
 
 	it.each( [
 		[ 'onboarding', 'business-bundle-2y' ],
 		[ 'onboarding', 'ecommerce-bundle-3y' ],
 		[ 'new-hosted-site', 'ecommerce-bundle-2y' ],
+		[ 'direct-to-cart', 'value_bundle' ],
+		[ 'a-flow-added-later', 'personal-bundle' ],
 	] )( 'records the paid plan a %s link names (%s)', ( flow, plan ) => {
 		createSite( { flow, search: `plan=${ plan }`, cartPlan: plan } );
 
@@ -79,7 +81,7 @@ describe( 'useRecordPreselectedPlan', () => {
 		createSite( { ...visit, previousStep: 'error' } );
 		expect( recorded() ).toHaveLength( 1 );
 
-		clearStepPersistedState( 'onboarding' );
+		clearSignupPlanRecorded();
 		createSite( visit );
 		expect( recorded() ).toHaveLength( 2 );
 	} );
@@ -92,9 +94,12 @@ describe( 'useRecordPreselectedPlan', () => {
 		expect( recorded() ).toEqual( [] );
 	} );
 
-	it( 'records nothing when the link names no plan', () => {
-		createSite( { search: '', cartPlan: 'personal-bundle' } );
+	it.each( [ '', 'plan=business-bundle' ] )(
+		'records nothing when the link (%s) does not name the plan being bought',
+		( search ) => {
+			createSite( { search, cartPlan: 'personal-bundle' } );
 
-		expect( recorded() ).toEqual( [] );
-	} );
+			expect( recorded() ).toEqual( [] );
+		}
+	);
 } );
