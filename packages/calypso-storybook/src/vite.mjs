@@ -48,13 +48,15 @@ export default function storybookViteConfig( {
 						},
 					],
 				},
+				// Vite serves it in dev without the `server.fs` checks; the root's is Calypso's build output.
+				publicDir: false,
 				server: {
 					fs: {
 						// Vite would serve any file in the repo; stories load only from these.
 						allow: [ 'client', 'packages', 'node_modules', '.storybook' ].map( ( dir ) =>
 							path.join( root, dir )
 						),
-						// Replaces Vite's own list, which it repeats, to add Calypso's local secrets.
+						// Replaces Vite's own list, which it repeats, to add the decrypted E2E secrets.
 						deny: [
 							'.env',
 							'.env.*',
@@ -62,8 +64,8 @@ export default function storybookViteConfig( {
 							'.npmrc',
 							'.yarnrc.yml',
 							'**/.git/**',
-							`${ root }/config/secrets.json`,
-							`${ root }/config/*.local.json`,
+							'**/*secret*.json',
+							`${ root }/packages/calypso-e2e/src/secrets/**`,
 						],
 					},
 					// The root Storybook's Vite root is the repo, so skip caches, build output and worktrees.
