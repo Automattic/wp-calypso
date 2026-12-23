@@ -153,17 +153,6 @@ const withReplaceCandidate = ( uploadError: object ) => ( {
 			uploadError: { [ SITE_ID ]: uploadError },
 			uploadFile: { [ SITE_ID ]: { name: 'plugin.zip' } },
 		},
-		installed: {
-			plugins: {
-				[ SITE_ID ]: [
-					{
-						slug: 'hello-dolly',
-						version: '1.6',
-						active: false,
-					},
-				],
-			},
-		},
 	},
 } );
 
@@ -271,7 +260,11 @@ describe( 'useProductInstall', () => {
 				{},
 				withReplaceCandidate( {
 					error: 'folder_exists',
-					data: { plugin_slug: 'hello-dolly', plugin_version: '2.0' },
+					data: {
+						plugin_slug: 'hello-dolly',
+						plugin_version: '2.0',
+						installed_version: '1.6',
+					},
 				} )
 			);
 

@@ -247,9 +247,6 @@ export function useProductInstall( {
 		marketplacePlugin,
 		isWporgPlugin: ( marketplacePluginError as { status?: number } | null )?.status === 404,
 	} );
-	const existingPlugin = useSelector( ( state ) =>
-		uploadErrorPluginSlug ? getPluginOnSite( state, siteId, uploadErrorPluginSlug ) : undefined
-	);
 	const pluginActive = useSelector( ( state ) =>
 		isPluginActive( state, siteId, installedPluginSlug )
 	);
@@ -416,7 +413,7 @@ export function useProductInstall( {
 			return {
 				type: 'plugin-exists',
 				pluginSlug: uploadErrorPluginSlug,
-				installedVersion: existingPlugin?.version,
+				installedVersion: pluginUploadError?.data?.installed_version,
 				uploadedVersion: pluginUploadError?.data?.plugin_version,
 			};
 		}

@@ -164,19 +164,24 @@ export default function ProductInstallErrorView( {
 				<EmptyContent
 					title={ null }
 					line={
-						error.installedVersion && error.uploadedVersion
-							? translate(
-									'Version %(uploadedVersion)s is ready to replace installed version %(installedVersion)s.',
-									{
-										args: {
-											uploadedVersion: error.uploadedVersion,
-											installedVersion: error.installedVersion,
-										},
-									}
-								)
-							: translate(
-									'This plugin is already installed on your site. Replace it with the uploaded version?'
-								)
+						<>
+							<p>
+								{ error.installedVersion && error.uploadedVersion
+									? translate(
+											'Version %(uploadedVersion)s is ready to replace installed version %(installedVersion)s.',
+											{
+												args: {
+													uploadedVersion: error.uploadedVersion,
+													installedVersion: error.installedVersion,
+												},
+											}
+										)
+									: translate(
+											'This plugin is already installed on your site. Replace it with the uploaded version?'
+										) }
+							</p>
+							<p>{ translate( 'The plugin will be active once it’s replaced.' ) }</p>
+						</>
 					}
 				>
 					<Button
