@@ -4,6 +4,8 @@ import {
 	PLAN_BUSINESS_3_YEARS,
 	PLAN_BUSINESS_MONTHLY,
 	PLAN_ECOMMERCE,
+	PLAN_ECOMMERCE_2_YEARS,
+	PLAN_ECOMMERCE_3_YEARS,
 	PLAN_ECOMMERCE_MONTHLY,
 	PLAN_PERSONAL,
 	PLAN_PERSONAL_2_YEARS,
@@ -37,6 +39,8 @@ export const REDIRECTED_PLAN_FLOWS = {
 	'business-3y': PLAN_BUSINESS_3_YEARS,
 	ecommerce: PLAN_ECOMMERCE,
 	'ecommerce-monthly': PLAN_ECOMMERCE_MONTHLY,
+	'ecommerce-2y': PLAN_ECOMMERCE_2_YEARS,
+	'ecommerce-3y': PLAN_ECOMMERCE_3_YEARS,
 
 	// Landpack emits these spellings. They never matched a flow name, so they lose their
 	// preselection today; mapping them fixes the pages already cached.

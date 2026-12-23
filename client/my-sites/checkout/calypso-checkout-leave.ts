@@ -1,11 +1,5 @@
 import { browserLocation } from '@automattic/calypso-url';
-import {
-	isNewSiteMigrationFlow,
-	isTailoredSignupFlow,
-	SITE_MIGRATION_FLOW,
-	STATIC_SITE_IMPORT_FLOW,
-	STATIC_SITE_IMPORT_PREVIEW_FLOW,
-} from '@automattic/onboarding';
+import { isNewSiteMigrationFlow, isTailoredSignupFlow } from '@automattic/onboarding';
 import { useShoppingCart } from '@automattic/shopping-cart';
 import { addQueryArgs, getQueryArg } from '@wordpress/url';
 import debugFactory from 'debug';
@@ -96,14 +90,10 @@ export const leaveCheckout = ( {
 	const launchpadURLRegex = /^\/setup\/[a-z][a-z\-_]*[a-z]\/launchpad\b/g;
 	const launchpadURLRegexMatch = redirectToParam?.toString().match( launchpadURLRegex );
 
-	if (
-		siteSlug &&
-		sendMessageToOpener( siteSlug, 'checkoutCancelled' ) &&
-		! [ SITE_MIGRATION_FLOW, STATIC_SITE_IMPORT_FLOW, STATIC_SITE_IMPORT_PREVIEW_FLOW ].includes(
-			signupFlowName
-		)
-	) {
-		return;
+	// Live Preview opens checkout in another tab and closes that tab on this message. Any other
+	// opener ignores it, and we can't tell which one we have, so leave as usual either way.
+	if ( siteSlug ) {
+		sendMessageToOpener( siteSlug, 'checkoutCancelled' );
 	}
 
 	if ( isTailoredSignupFlow( signupFlowName ) ) {

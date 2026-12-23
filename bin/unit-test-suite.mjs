@@ -86,10 +86,8 @@ const tscCommands = [
 // This causes flakey tests. As a result, we need to manage the number of workers
 // manually so that there is some amount of margin.
 //
-// After some testing, I've found that 8+4 is a good setup. The largest task
-// runs by itself with 8 cores, and the other tasks run one by one with 4 other
-// cores. This leaves a final 4 cores free for tsc + any other tasks. This seems
-// to result in the fastest overall completion time.
+// The client tests get 8 workers. The Dashboard tests get 4, and so do the other
+// tasks, which run one by one, so up to 16 workers can run at once.
 const testServer = withVitestInfo( 'test-server --maxWorkers=4', 'test_server' );
 const testBuildTools = withVitestInfo( 'test-build-tools --maxWorkers=4', 'test_build_tools' );
 // Includes ETK and Odyssey Stats, migrated here from their individual builds.
@@ -107,10 +105,20 @@ const viteCheck = {
 	testId: 'vite_check',
 };
 
+// A Vite smoke test passes without compiling anything, so these Storybooks are built instead.
+const viteStorybooks =
+	"'@automattic/{grid,privacy-toolset,launchpad,onboarding,domain-search,ui,components,composite-checkout,plans-grid-next,search}'";
+
 const testWorkspaces = {
 	name: 'yarn',
-	args: 'workspaces foreach -A -vv --parallel run storybook:start --ci --smoke-test',
+	args: `workspaces foreach -A -vv --parallel --exclude ${ viteStorybooks } run storybook:start --ci --smoke-test`,
 	testId: 'check_storybook',
+};
+
+const buildViteStorybooks = {
+	name: 'yarn',
+	args: `workspaces foreach -A -vv --parallel --include ${ viteStorybooks } exec storybook build --quiet`,
+	testId: 'build_vite_storybooks',
 };
 
 try {
@@ -130,8 +138,7 @@ try {
 	// it doesn't expand to take advantage of more cores. As a result, it's the
 	// limiting factor for overall build speed. We need to give it just enough cores
 	// so that it runs as fast as possible, but leave enough to other tasks so that
-	// they can finish by the time tsc finishes. I found that using 12 cores for
-	// the tests and the remaining for tsc and anything else accomplished this.
+	// they can finish by the time tsc finishes.
 	const tscTasks = ( async () => {
 		// This task is a prerequisite for the other tsc tasks, so it must run separately.
 		await runTask( checkPackagesReferences );
@@ -139,17 +146,29 @@ try {
 		await completeTasks( tscCommands.map( runTask ) );
 	} )();
 
+	// The tsc tasks finish long before the rest, so these use the CPU they free up.
+	const bundlerTasks = ( async () => {
+		await Promise.allSettled( [ tscTasks ] );
+		await runTask( viteCheck );
+		await runTask( testWorkspaces );
+		await runTask( buildViteStorybooks );
+	} )();
+
 	// Run these smaller tasks in serial to keep a healthy amount of CPU available for the other tasks.
 	const otherTestTasks = ( async () => {
 		await runVitestTask( testServer );
 		await runVitestTask( testBuildTools );
-		await runTask( viteCheck );
 		await runVitestTask( testPackagesVitest );
-		await runTask( testWorkspaces );
 		await runVitestTask( testApps );
 	} )();
 
-	await completeTasks( [ testClientTask, testDashboardTask, tscTasks, otherTestTasks ] );
+	await completeTasks( [
+		testClientTask,
+		testDashboardTask,
+		tscTasks,
+		bundlerTasks,
+		otherTestTasks,
+	] );
 } catch ( exitCode ) {
 	console.error( 'One or more tasks failed.' );
 	process.exit( exitCode );

@@ -1,0 +1,442 @@
+/**
+ * @vitest-environment jsdom
+ */
+import config from '@automattic/calypso-config';
+import page from '@automattic/calypso-router';
+import { combineReducers, createStore } from 'redux';
+import { vi } from 'vitest';
+import {
+	CLAUDE_CONNECTOR_REDIRECT_KEY,
+	saveClaudeConnectorRedirect,
+} from 'calypso/blocks/login/utils/claude-connector';
+import {
+	awaitClaudeConnectReturn,
+	PENDING_CLAUDE_CONNECT_KEY,
+} from 'calypso/blocks/login/utils/pending-claude-connect';
+import {
+	saveSocialLinkRedirect,
+	SOCIAL_LINK_REDIRECT_KEY,
+} from 'calypso/blocks/login/utils/social-link-redirect';
+import loginReducer from 'calypso/state/login/reducer';
+import { setRoute } from 'calypso/state/route/actions';
+import { queryReducer } from 'calypso/state/route/query/reducer';
+import getCurrentQueryArguments from 'calypso/state/selectors/get-current-query-arguments';
+import {
+	bindChatGPTConnectorRedirect,
+	getChatGPTConnectorRedirect,
+	getConnectorRequest,
+	saveChatGPTConnectorRedirect,
+} from '../chatgpt-connector/storage';
+import { login, magicLoginUse } from '../controller';
+import {
+	captureMcpOAuthLogin,
+	getMcpOAuthLoginAttempt,
+	getMcpOAuthSignupAttempt,
+} from '../mcp-oauth-context';
+
+vi.mock( '@automattic/calypso-router' );
+
+const now = 1800000000;
+const attempt = { attempt_id: 'a'.repeat( 32 ), integration: 'chatgpt', expires: now + 900 };
+const other = { ...attempt, attempt_id: 'b'.repeat( 32 ), integration: 'claude' };
+
+function request() {
+	return getConnectorRequest( '?resume=' + 'r'.repeat( 43 ) );
+}
+
+function destination( { integration, attempt_id, expires } ) {
+	const claude = integration === 'claude';
+	return (
+		'https://public-api.wordpress.com/oauth2-1/authorize/?' +
+		new URLSearchParams( {
+			client_id: 'fixture',
+			redirect_uri: claude ? 'https://claude.ai/fixture' : 'https://chatgpt.com/fixture',
+			response_type: 'code',
+			resource: 'https://example.com/mcp',
+			scope: 'read write',
+			state: 'fixture',
+			code_challenge: 'x'.repeat( 43 ),
+			code_challenge_method: 'S256',
+			...( claude && { idp_hint: 'claude' } ),
+			oauth2_1_funnel_attempt: attempt_id,
+			oauth2_1_funnel_signature: 'f'.repeat( 64 ),
+			oauth2_1_funnel_integration: integration,
+			oauth2_1_funnel_expires: String( expires ),
+		} )
+	);
+}
+
+const redirect = ( value ) => new URLSearchParams( { redirect_to: value } ).toString();
+
+function route( {
+	pathname = '/log-in',
+	search = '',
+	params = {},
+	previous,
+	loginState = {},
+	signedIn = false,
+	state,
+} = {} ) {
+	const query = Object.fromEntries( new URLSearchParams( search ) );
+	const routeQuery = queryReducer( previous, setRoute( pathname, query ) );
+	const store = {
+		getState: () => ( {
+			login: loginState,
+			route: { query: routeQuery },
+			currentUser: signedIn ? { id: 1, user: {} } : { id: null },
+		} ),
+	};
+	const context = { query, querystring: search, params, pathname, state, store };
+	captureMcpOAuthLogin( context );
+	return { query: routeQuery, result: getMcpOAuthLoginAttempt( routeQuery.current ) };
+}
+
+function callback( service, options ) {
+	return route( {
+		pathname: '/log-in/' + service + '/callback',
+		params: { socialService: service },
+		search: 'service=' + service + '&code=fixture&state=fixture',
+		...options,
+	} ).result;
+}
+
+beforeEach( () => {
+	vi.spyOn( Date, 'now' ).mockReturnValue( now * 1000 );
+	vi.spyOn( config, 'isEnabled' ).mockReturnValue( true );
+} );
+
+afterEach( () => {
+	vi.unstubAllGlobals();
+	vi.restoreAllMocks();
+	vi.clearAllMocks();
+	sessionStorage.clear();
+} );
+
+describe( 'login route context', () => {
+	it( 'follows the router query and ignores the sticky redirect on a fresh login', async () => {
+		const store = createStore(
+			combineReducers( { login: loginReducer, route: combineReducers( { query: queryReducer } ) } )
+		);
+		for ( const [ querystring, expected ] of [
+			[ redirect( destination( attempt ) ), attempt ],
+			[ '', null ],
+			[ redirect( destination( other ) ), other ],
+		] ) {
+			const query = Object.fromEntries( new URLSearchParams( querystring ) );
+			store.dispatch( setRoute( '/log-in', query ) );
+			const next = vi.fn();
+			await login(
+				{ query, querystring, store, params: {}, path: '/log-in', pathname: '/log-in' },
+				next
+			);
+			expect( next ).toHaveBeenCalledOnce();
+			expect( getMcpOAuthLoginAttempt( getCurrentQueryArguments( store.getState() ) ) ).toEqual(
+				expected
+			);
+		}
+	} );
+
+	it( 'rejects ambiguous, aliased and mixed outer destinations', () => {
+		const valid = redirect( destination( attempt ) );
+		for ( const extra of [ valid, 'redirect.to=x', 'redirect_to[]=x', 'oauth2_redirect=x' ] ) {
+			expect( route( { search: valid + '&' + extra } ).result ).toBeNull();
+		}
+	} );
+
+	it.each( [
+		[ '/log-in/sms', { twoFactorAuthType: 'sms' }, { twoFactorAuth: {} } ],
+		[ '/log-in/link', {}, { magicLogin: { requestEmailSuccess: true } } ],
+		[ '/log-in/link', {}, { magicLogin: { isFetchingEmail: true } } ],
+		[
+			'/log-in/social-connect',
+			{ flow: 'social-connect' },
+			{ socialAccountLink: { isLinking: true } },
+		],
+	] )( 'continues only an active challenge on %s', ( pathname, params, loginState ) => {
+		const previous = route( { search: redirect( destination( other ) ) } ).query;
+		const options = { previous, pathname, params };
+		expect( route( options ).result ).toBeNull();
+		expect( route( { ...options, loginState } ).result ).toEqual( other );
+		expect( route( { ...options, loginState, search: 'redirect_to=/home' } ).result ).toBeNull();
+		vi.mocked( Date.now ).mockReturnValue( ( now + 900 ) * 1000 );
+		expect( route( { ...options, loginState } ).result ).toBeNull();
+	} );
+
+	it( 'keeps the emailed destination only through the original query cleanup', () => {
+		const pathname = '/log-in/link/use';
+		const querystring = 'token=fixture&' + redirect( destination( other ) );
+		const query = Object.fromEntries( new URLSearchParams( querystring ) );
+		magicLoginUse( { path: pathname, pathname, querystring, query, params: {} }, vi.fn() );
+		expect( page.replace ).toHaveBeenCalledWith( pathname, query );
+		const clean = {
+			path: pathname,
+			pathname,
+			querystring: '',
+			query: {},
+			params: {},
+			state: query,
+		};
+		magicLoginUse( clean, vi.fn() );
+		expect( getMcpOAuthLoginAttempt( clean.query ) ).toEqual( other );
+		expect( clean.primary.props.redirectTo ).toBe( destination( other ) );
+		expect( route( { pathname, state: { ...query } } ).result ).toBeNull();
+	} );
+
+	it( 'keeps the first local deadline when a slow clock sees a signed URL again', () => {
+		const search = redirect( destination( attempt ) );
+		vi.mocked( Date.now ).mockReturnValue( ( now - 60 ) * 1000 );
+		const initial = route( { search } );
+		expect( initial.result.expires ).toBe( now + 840 );
+		expect( JSON.parse( sessionStorage.getItem( 'mcp_oauth_clock_caps' ) ) ).toEqual( {
+			[ attempt.expires ]: now + 840,
+		} );
+		vi.mocked( Date.now ).mockReturnValue( ( now + 840 ) * 1000 );
+		expect( route( { search, previous: initial.query } ).result ).toBeNull();
+		expect( getMcpOAuthSignupAttempt( search ) ).toBeNull();
+	} );
+
+	it( 'does not allow a stored clock cap to supply or extend a destination', () => {
+		sessionStorage.setItem(
+			'mcp_oauth_clock_caps',
+			JSON.stringify( { [ attempt.expires ]: now + 1200 } )
+		);
+		expect( route().result ).toBeNull();
+		expect( route( { search: redirect( destination( attempt ) ) } ).result ).toEqual( attempt );
+	} );
+} );
+
+describe( 'provider destinations', () => {
+	it.each( [
+		'service=google&code=fixture',
+		'service=google&error=fixture',
+		'code=fixture&state=fixture',
+		'error=fixture&state=fixture',
+		'service=google&code=fixture&error=fixture',
+	] )( 'does not treat %s outside a login callback as a retry', ( response ) => {
+		const connector = request();
+		saveChatGPTConnectorRedirect( { ...connector, attempt } );
+		expect( bindChatGPTConnectorRedirect( 'github', connector.redirectTo ) ).toBe( true );
+		const search = response + '&' + redirect( connector.redirectTo );
+		expect( route( { search } ).result ).toBeNull();
+	} );
+
+	it( 'keeps a switched connector ahead of login storage, even without attribution', () => {
+		const connector = request();
+		const search = 'service=google&code=fixture&' + redirect( connector.redirectTo );
+		sessionStorage.setItem( 'login_redirect_to', destination( other ) );
+		for ( const metadata of [ attempt, undefined ] ) {
+			saveChatGPTConnectorRedirect( { ...connector, attempt: metadata } );
+			bindChatGPTConnectorRedirect( 'google', connector.redirectTo );
+			expect( callback( 'google' ) ).toEqual( metadata ?? null );
+			expect( callback( 'google', { search } ) ).toEqual( metadata ?? null );
+			expect( getChatGPTConnectorRedirect( 'google' ) ).toBe( connector.redirectTo );
+		}
+	} );
+
+	it( 'uses the current redirect, then the saved login before a Claude auto-start', () => {
+		expect( saveClaudeConnectorRedirect( destination( other ) ) ).toBe( true );
+		sessionStorage.setItem( 'login_redirect_to', destination( attempt ) );
+		expect(
+			callback( 'claude', { search: 'service=claude&code=fixture&' + redirect( '/home' ) } )
+		).toBeNull();
+		expect( callback( 'claude' ) ).toEqual( attempt );
+		sessionStorage.setItem( 'login_redirect_to', '/home' );
+		expect( callback( 'claude' ) ).toBeNull();
+		sessionStorage.removeItem( 'login_redirect_to' );
+		expect( callback( 'claude' ) ).toEqual( other );
+		expect( sessionStorage.getItem( CLAUDE_CONNECTOR_REDIRECT_KEY ) ).toBe( destination( other ) );
+		saveClaudeConnectorRedirect( destination( other ) );
+		sessionStorage.setItem( 'signup_redirect_to', '/home' );
+		expect( callback( 'claude' ) ).toBeNull();
+		expect( sessionStorage.getItem( 'login_redirect_to' ) ).toBe( destination( other ) );
+	} );
+
+	it( 'uses only the signed-in Claude reconnect record and leaves expired records alone', () => {
+		sessionStorage.setItem( 'login_redirect_to', destination( attempt ) );
+		const reconnect = () => callback( 'claude', { signedIn: true } );
+		expect( reconnect() ).toBeNull();
+		awaitClaudeConnectReturn( '/home' );
+		expect( reconnect() ).toBeNull();
+		awaitClaudeConnectReturn( destination( other ) );
+		expect( reconnect() ).toEqual( other );
+		vi.mocked( Date.now ).mockReturnValue( ( now + 900 ) * 1000 );
+		expect( reconnect() ).toBeNull();
+		expect( sessionStorage.getItem( PENDING_CLAUDE_CONNECT_KEY ) ).not.toBeNull();
+	} );
+
+	it( 'uses login storage before a ChatGPT connector, then the generic focused link', () => {
+		saveSocialLinkRedirect( 'chatgpt', destination( other ) );
+		expect( callback( 'chatgpt' ) ).toEqual( other );
+		saveChatGPTConnectorRedirect( { ...request(), attempt } );
+		expect( callback( 'chatgpt' ) ).toEqual( attempt );
+		sessionStorage.setItem( 'login_redirect_to', '/home' );
+		expect( callback( 'chatgpt' ) ).toBeNull();
+		expect( sessionStorage.getItem( SOCIAL_LINK_REDIRECT_KEY ) ).not.toBeNull();
+	} );
+
+	it( 'carries an active ownership proof past cleanup on a different provider', () => {
+		saveChatGPTConnectorRedirect( { ...request(), attempt } );
+		expect( callback( 'github' ) ).toBeNull();
+		const socialAccountLink = {
+			isLinking: true,
+			email: 'fixture',
+			authInfo: { service: 'chatgpt' },
+		};
+		const { query } = route( {
+			params: { socialService: 'github' },
+			pathname: '/log-in/github/callback',
+			search: 'service=github&code=fixture',
+			loginState: { socialAccountLink },
+		} );
+		sessionStorage.clear();
+		expect( getMcpOAuthLoginAttempt( query.current ) ).toEqual( attempt );
+	} );
+
+	it( 'does not spend a return for an unrelated page or mismatched provider', () => {
+		sessionStorage.setItem( 'login_redirect_to', destination( other ) );
+		expect( route().result ).toBeNull();
+		for ( const search of [
+			'service=google',
+			'service=github&code=fixture',
+			'service=google&code=fixture&error=fixture',
+			'service=google&code=fixture&error=',
+			'service=google&code=fixture&service=google',
+		] ) {
+			expect( callback( 'google', { search } ) ).toBeNull();
+		}
+		expect( callback( 'google', { search: 'service=google&error=fixture' } ) ).toEqual( other );
+		expect( sessionStorage.getItem( 'login_redirect_to' ) ).toBe( destination( other ) );
+	} );
+
+	it( 'isolates two tab stores and keeps each page bound to its own attempt', () => {
+		const visitTab = ( value ) => {
+			const tab = new Map();
+			vi.stubGlobal( 'sessionStorage', {
+				getItem: ( key ) => tab.get( key ) ?? null,
+				setItem: ( key, stored ) => tab.set( key, stored ),
+			} );
+			saveChatGPTConnectorRedirect( { ...request(), attempt: value } );
+			return route( {
+				pathname: '/log-in/chatgpt/callback',
+				params: { socialService: 'chatgpt' },
+				search: 'service=chatgpt&code=fixture&state=fixture',
+			} ).query.current;
+		};
+		const second = { ...attempt, attempt_id: 'c'.repeat( 32 ) };
+		const firstQuery = visitTab( attempt );
+		const secondQuery = visitTab( second );
+		expect( getMcpOAuthLoginAttempt( firstQuery ) ).toEqual( attempt );
+		expect( getMcpOAuthLoginAttempt( secondQuery ) ).toEqual( second );
+	} );
+
+	it( 'drops attribution on a denied storage read and keeps explicit destinations usable', () => {
+		vi.spyOn( Storage.prototype, 'getItem' ).mockImplementation( () => {
+			throw new DOMException( 'Denied' );
+		} );
+		expect( callback( 'chatgpt' ) ).toBeNull();
+		expect( getMcpOAuthSignupAttempt( 'service=google&code=fixture' ) ).toBeNull();
+		expect( route( { search: redirect( destination( other ) ) } ).result ).toEqual( other );
+	} );
+} );
+
+describe( 'signup destinations', () => {
+	it( 'accepts an explicit account or Stepper user query and a matching login bounce', () => {
+		const search = redirect( destination( other ) );
+		const stepper = 'https://wordpress.com/setup/onboarding/user?' + search;
+		expect( getMcpOAuthSignupAttempt( search ) ).toEqual( other );
+		expect( route( { search: redirect( stepper ) } ).result ).toEqual( other );
+		expect( route( { search: redirect( stepper + '&redirect_to=other' ) } ).result ).toBeNull();
+		expect( getMcpOAuthSignupAttempt( search + '&redirect.to=other' ) ).toBeNull();
+	} );
+
+	it( 'accepts only the matching signup resume on Google return, leaving login rules intact', () => {
+		const connector = request();
+		saveChatGPTConnectorRedirect( { ...connector, attempt } );
+		const search = 'service=google&code=fixture';
+		sessionStorage.setItem(
+			'signup_redirect_to',
+			connector.redirectTo.replace( /r{43}$/, 'x'.repeat( 43 ) )
+		);
+		expect( getMcpOAuthSignupAttempt( search ) ).toBeNull();
+		sessionStorage.setItem( 'signup_redirect_to', connector.redirectTo );
+		expect( getMcpOAuthSignupAttempt( '' ) ).toBeNull();
+		expect( getMcpOAuthSignupAttempt( search ) ).toEqual( attempt );
+		expect( sessionStorage.getItem( 'signup_redirect_to' ) ).toBe( connector.redirectTo );
+		expect( getChatGPTConnectorRedirect() ).toBeNull();
+	} );
+
+	it.each( [
+		[ 'login', ( { redirectTo } ) => bindChatGPTConnectorRedirect( 'google', redirectTo ) ],
+		[ 'signup', ( { redirectTo } ) => sessionStorage.setItem( 'signup_redirect_to', redirectTo ) ],
+	] )( 'keeps the attempt on pages reopened after an abandoned %s click', ( _, click ) => {
+		const connector = request();
+		saveChatGPTConnectorRedirect( { ...connector, attempt } );
+		click( connector );
+		const search = redirect( connector.redirectTo );
+		expect( route( { search } ).result ).toEqual( attempt );
+		expect( route( { pathname: '/log-in/link', search } ).result ).toEqual( attempt );
+		expect( getMcpOAuthSignupAttempt( search ) ).toEqual( attempt );
+		const another = redirect( connector.redirectTo.replace( /r{43}$/, 'x'.repeat( 43 ) ) );
+		expect( route( { search: another } ).result ).toBeNull();
+		expect( getMcpOAuthSignupAttempt( another ) ).toBeNull();
+	} );
+
+	it.each( [
+		[ 'a signed destination', destination( other ), other ],
+		[ 'an ordinary page', '/home', null ],
+	] )( 'only a signup callback follows %s saved by an earlier click', ( _, saved, expected ) => {
+		const connector = request();
+		saveChatGPTConnectorRedirect( { ...connector, attempt } );
+		expect( bindChatGPTConnectorRedirect( 'github', connector.redirectTo ) ).toBe( true );
+		const search = redirect( connector.redirectTo );
+		sessionStorage.setItem( 'signup_redirect_to', saved );
+		expect( getMcpOAuthSignupAttempt( search ) ).toEqual( attempt );
+		expect( route( { search } ).result ).toEqual( attempt );
+		expect( getMcpOAuthSignupAttempt( 'service=github&code=fixture&' + search ) ).toEqual(
+			expected
+		);
+		expect( sessionStorage.getItem( 'signup_redirect_to' ) ).toBe( saved );
+	} );
+
+	it( 'keeps an explicit retry when Stepper saved the entire user step URL', () => {
+		const connector = request();
+		saveChatGPTConnectorRedirect( { ...connector, attempt } );
+		const search = redirect( connector.redirectTo );
+		const stepper = 'https://wordpress.com/setup/onboarding/user?' + search;
+		sessionStorage.setItem( 'signup_redirect_to', stepper );
+		expect( getMcpOAuthSignupAttempt( search ) ).toEqual( attempt );
+		expect( route( { search: redirect( stepper ) } ).result ).toEqual( attempt );
+	} );
+
+	it( 'follows a provider return to the user step URL that Stepper saved', () => {
+		const connector = request();
+		const stepper = 'https://wordpress.com/setup/onboarding/user?';
+		saveChatGPTConnectorRedirect( { ...connector, attempt } );
+		sessionStorage.setItem( 'signup_redirect_to', stepper + redirect( connector.redirectTo ) );
+		expect( getMcpOAuthSignupAttempt( 'service=github&code=fixture' ) ).toEqual( attempt );
+		const another = connector.redirectTo.replace( /r{43}$/, 'x'.repeat( 43 ) );
+		sessionStorage.setItem( 'signup_redirect_to', stepper + redirect( another ) );
+		expect( getMcpOAuthSignupAttempt( 'service=github&code=fixture' ) ).toBeNull();
+	} );
+
+	it.each( [ 'code', 'error' ] )(
+		'checks the signup provider for %s without a saved signup URL',
+		( key ) => {
+			const connector = request();
+			saveChatGPTConnectorRedirect( { ...connector, attempt } );
+			expect( bindChatGPTConnectorRedirect( 'github', connector.redirectTo ) ).toBe( true );
+			const response = key + '=fixture&' + redirect( connector.redirectTo );
+			expect( getMcpOAuthSignupAttempt( 'service=github&' + response ) ).toEqual( attempt );
+			expect( getMcpOAuthSignupAttempt( 'service=google&' + response ) ).toBeNull();
+		}
+	);
+
+	it( 'rejects a conflicting service even on the same signup resume', () => {
+		const connector = request();
+		saveChatGPTConnectorRedirect( { ...connector, attempt } );
+		bindChatGPTConnectorRedirect( 'github', connector.redirectTo );
+		sessionStorage.setItem( 'signup_redirect_to', connector.redirectTo );
+		expect( getMcpOAuthSignupAttempt( 'service=google&code=fixture' ) ).toBeNull();
+		expect( getMcpOAuthSignupAttempt( 'service=github&code=fixture' ) ).toEqual( attempt );
+	} );
+} );

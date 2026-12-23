@@ -7,6 +7,7 @@ import { resolveSelect, useSelect } from '@wordpress/data';
 import { type Mock, vi } from 'vitest';
 import { clearSessionStorageQuery } from 'calypso/components/domains/wpcom-domain-search/use-query-handler';
 import { useQuery } from 'calypso/landing/stepper/hooks/use-query';
+import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { loadExperimentAssignment } from 'calypso/lib/explat';
 import { setSignupCompleteFlowName } from 'calypso/signup/storageUtils';
 import { ProcessingResult } from '../../../internals/steps-repository/processing-step/constants';
@@ -462,7 +463,7 @@ describe( 'onboarding flow use-my-domain navigation', () => {
 } );
 
 describe( 'onboarding flow domains navigation', () => {
-	const submitDomains = (
+	const renderDomains = (
 		search: string,
 		cartPlan?: string,
 		domainItem?: Record< string, unknown >,
@@ -477,25 +478,66 @@ describe( 'onboarding flow domains navigation', () => {
 		} );
 
 		const navigate = vi.fn();
-		const { result } = renderHook( () =>
-			// `useStepNavigation` reads `this.name`, so it must be invoked bound to the flow.
-			onboarding.useStepNavigation.call(
-				onboarding,
-				'domains' as Parameters< typeof onboarding.useStepNavigation >[ 0 ],
-				navigate
-			)
+		const { result, rerender } = renderHook(
+			( step: string ) =>
+				onboarding.useStepNavigation(
+					step as Parameters< typeof onboarding.useStepNavigation >[ 0 ],
+					navigate
+				),
+			{ initialProps: 'domains' }
 		);
 
-		result.current.submit?.( {
-			slug: 'domains',
-			providedDependencies: { siteUrl: 'example.wordpress.com', domainItem, ...extra },
-		} as Parameters< NonNullable< typeof result.current.submit > >[ 0 ] );
+		const submit = () =>
+			result.current.submit?.( {
+				slug: 'domains',
+				providedDependencies: { siteUrl: 'example.wordpress.com', domainItem, ...extra },
+			} as Parameters< NonNullable< typeof result.current.submit > >[ 0 ] );
 
+		return { navigate, rerender, submit };
+	};
+
+	const submitDomains = ( ...args: Parameters< typeof renderDomains > ) => {
+		const { navigate, submit } = renderDomains( ...args );
+		submit();
 		return navigate;
 	};
 
 	beforeEach( () => {
 		vi.clearAllMocks();
+		window.history.replaceState( null, '' );
+	} );
+
+	it.each( [ '', 'fr' ] )(
+		'counts the same plan again after returning to the signup root /%s',
+		( root ) => {
+			const { navigate, rerender, submit } = renderDomains(
+				'plan=personal-bundle',
+				'personal-bundle'
+			);
+			submit();
+			rerender( 'create-site' );
+			rerender( 'domains' );
+			submit();
+			expect( recordTracksEvent ).toHaveBeenCalledTimes( 1 );
+			expect( recordTracksEvent ).toHaveBeenCalledBefore( navigate );
+
+			window.history.pushState( null, '' );
+			rerender( root );
+			rerender( 'domains' );
+			submit();
+			expect( recordTracksEvent ).toHaveBeenCalledTimes( 2 );
+		}
+	);
+
+	it( 'counts a different plan chosen after going back, but skips a repeat', () => {
+		submitDomains( 'plan=free_plan' );
+		const upgrade = { planCartItem: { product_slug: 'personal-bundle' } };
+		submitDomains( 'plan=free_plan', undefined, undefined, upgrade );
+		submitDomains( 'plan=free_plan', undefined, undefined, upgrade );
+		expect( vi.mocked( recordTracksEvent ).mock.calls.map( ( [ event ] ) => event ) ).toEqual( [
+			'calypso_signup_free_plan_select',
+			'calypso_signup_plan_select',
+		] );
 	} );
 
 	// Without this, redirected traffic is asked to pick a plan it already chose.
@@ -510,6 +552,7 @@ describe( 'onboarding flow domains navigation', () => {
 		const navigate = submitDomains( 'plan=personal-bundle' );
 
 		expect( navigate ).toHaveBeenCalledWith( 'plans' );
+		expect( recordTracksEvent ).not.toHaveBeenCalled();
 	} );
 
 	it( 'goes to the plans step when the URL names no plan', () => {
@@ -546,6 +589,10 @@ describe( 'onboarding flow domains navigation', () => {
 
 		expect( navigate ).toHaveBeenCalledWith( 'create-site', undefined, false );
 		expect( mockSetPlanCartItem ).not.toHaveBeenCalled();
+		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_signup_free_plan_select', {
+			flow: 'onboarding',
+			from_section: 'preselected',
+		} );
 	} );
 
 	// The paid-domain warning on the domain step can swap Free for a paid plan.
@@ -559,6 +606,12 @@ describe( 'onboarding flow domains navigation', () => {
 
 		expect( mockSetPlanCartItem ).toHaveBeenCalledWith( { product_slug: 'personal-bundle' } );
 		expect( navigate ).toHaveBeenCalledWith( 'create-site', undefined, false );
+		expect( vi.mocked( recordTracksEvent ).mock.calls ).toEqual( [
+			[
+				'calypso_signup_plan_select',
+				{ product_slug: 'personal-bundle', from_section: 'preselected' },
+			],
+		] );
 	} );
 
 	// Free can't keep a connected domain, so the grid has to ask for a paid plan.

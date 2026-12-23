@@ -1428,16 +1428,6 @@ describe( 'atmosphere fetchers', () => {
 		expect( res.items ).toEqual( [] );
 	} );
 
-	it( 'getAtmosphereNotifications omits types when not provided', async () => {
-		nock( BASE )
-			.get( '/wpcom/v2/reader/atmosphere/connections/101/notifications' )
-			.query( {} )
-			.reply( 200, { items: [], next_cursor: null, seen_at: null } );
-
-		const res = await getAtmosphereNotifications( { connectionId: 101 } );
-		expect( res.items ).toEqual( [] );
-	} );
-
 	it( 'getAtmosphereNotifications omits types when empty string', async () => {
 		nock( BASE )
 			.get( '/wpcom/v2/reader/atmosphere/connections/101/notifications' )

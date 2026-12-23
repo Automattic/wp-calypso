@@ -35,12 +35,32 @@ const EXCLUDED_DEPENDENCIES = [
 	'sanitizedRedirect',
 ];
 
+function containsOAuthRedirect( value ) {
+	if ( typeof value !== 'string' ) {
+		return false;
+	}
+	// A signup URL can wrap a login URL which itself encodes the OAuth destination.
+	// Decode ASCII escapes at any nesting depth, even alongside malformed parameters.
+	const decoded = value.replace( /%(?:25)*([a-f0-9]{2})/gi, ( _, hex ) =>
+		String.fromCharCode( parseInt( hex, 16 ) )
+	);
+	const paths = decoded.replace( /https:\/\/(?:public-api\.)?wordpress\.com\//gi, '/' );
+	return (
+		/(?:^|=|0@)\/oauth2(?:-1)?\/(?:authorize|authenticate)(?:[/?#&]|$)/i.test( paths ) ||
+		/(?:^|=)\/log-in\/chatgpt\/connector\?resume=/i.test( paths )
+	);
+}
+
 function recordSubmitStep( flow, stepName, providedDependencies, optionalProps ) {
 	// Transform the keys since tracks events only accept snaked prop names.
 	// And anonymize personally identifiable information.
 	const inputs = Object.entries( providedDependencies ?? {} ).reduce(
 		( props, [ propName, propValue ] ) => {
-			if ( EXCLUDED_DEPENDENCIES.includes( propName ) ) {
+			if (
+				EXCLUDED_DEPENDENCIES.includes( propName ) ||
+				( ( propName === 'redirect' || propName === 'oauth2_redirect' ) &&
+					containsOAuthRedirect( propValue ) )
+			) {
 				return props;
 			}
 

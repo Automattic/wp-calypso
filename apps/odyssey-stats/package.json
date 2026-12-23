@@ -77,7 +77,6 @@
 		"@wordpress/dependency-extraction-webpack-plugin": "catalog:",
 		"autoprefixer": "^10.4.21",
 		"gettext-parser": "^6.0.0",
-		"html-webpack-plugin": "^5.6.8",
 		"moment-timezone-data-webpack-plugin": "^1.5.1",
 		"path-browserify": "^1.0.1",
 		"postcss": "^8.5.35",

@@ -6,7 +6,7 @@ import {
 } from '@automattic/data-stores';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useSelect } from '@wordpress/data';
-import { useEffect, useRef } from '@wordpress/element';
+import { useEffect, useLayoutEffect, useRef } from '@wordpress/element';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ORCHESTRATOR_AGENT_ID } from '../constants';
 import { AgentsManagerContextProvider, useAgentsManagerContext } from '../contexts';
@@ -26,6 +26,7 @@ import {
 	saveSessionId,
 } from '../utils/agent-session';
 import { createAgentConfig } from '../utils/create-agent-config';
+import { setHostIsA11n } from '../utils/host-is-a11n';
 import { isReaderChatAgent } from '../utils/is-reader-chat-agent';
 import { loadExternalProviders, type LoadedProviders } from '../utils/load-external-providers';
 import { isHandoffAgent, type SessionHandoff } from '../utils/session-handoff';
@@ -39,6 +40,8 @@ export interface AgentsManagerProps {
 	sectionName: string;
 	/** The current user object. */
 	currentUser?: CurrentUser;
+	/** Whether the user is an Automattician, for tracking; `undefined` while unknown. */
+	isA11n?: boolean;
 	/** The selected site object. */
 	site?: AgentsManagerSite | null;
 	/** The current route path. */
@@ -75,6 +78,7 @@ let lastInitializedScope: string | undefined;
 export default function AgentsManager( {
 	sectionName,
 	currentUser,
+	isA11n,
 	site,
 	currentRoute,
 	currentSiteId,
@@ -86,6 +90,11 @@ export default function AgentsManager( {
 	zendeskTicketProductFieldValue,
 }: AgentsManagerProps ): JSX.Element | null {
 	const urlSessionHandoff = useUrlSessionHandoff();
+
+	// A layout effect, so the events recorded in effects on the first mount have it.
+	useLayoutEffect( () => {
+		setHostIsA11n( isA11n );
+	}, [ isA11n ] );
 
 	// Wait for the store to load so persisted UI state (open/docked/minimized)
 	// is restored before the dock first renders.
