@@ -27,10 +27,13 @@ interface WpcomClient {
 export function createWpcomRequester( wpcom: WpcomClient ) {
 	return < T >( params: WpcomRequestParams ): Promise< T > => {
 		const { query, body, method, ...rest } = params;
-		const queryObject =
-			typeof query === 'string'
-				? Object.fromEntries( new URLSearchParams( query ) )
-				: ( query ?? {} );
+		// The client adds the UI locale after the path, where it would override a `_locale` that the
+		// path carries. It leaves a `_locale` in the query alone.
+		const pathLocale = new URLSearchParams( rest.path?.split( '?' )[ 1 ] ).get( '_locale' );
+		const queryObject: RequestQuery = {
+			...( pathLocale && { _locale: pathLocale } ),
+			...( typeof query === 'string' ? Object.fromEntries( new URLSearchParams( query ) ) : query ),
+		};
 
 		return new Promise< T >( ( resolve, reject ) => {
 			const callback: RequestCallback = ( error, response ) => {

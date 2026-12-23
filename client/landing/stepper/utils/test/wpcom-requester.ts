@@ -41,6 +41,21 @@ describe( 'createWpcomRequester', () => {
 		);
 	} );
 
+	// Without this, the client's own `_locale` would come after the one in the path and win.
+	it( 'copies a _locale from the path to the query', async () => {
+		const { post, request } = setup();
+		const path = '/sites/123/theme-setup/?_locale=user';
+
+		await request( { path, apiNamespace: 'wpcom/v2', method: 'POST' } );
+
+		expect( post ).toHaveBeenCalledWith(
+			{ path, apiNamespace: 'wpcom/v2', method: 'POST' },
+			{ _locale: 'user' },
+			undefined,
+			expect.any( Function )
+		);
+	} );
+
 	// Without its own method, a PUT or DELETE to a wpcom/v2 endpoint would go out as a POST.
 	it.each( [ 'POST', 'PUT', 'DELETE' ] )( 'keeps the method and body of a %s', async ( method ) => {
 		const { get, post, request } = setup();
