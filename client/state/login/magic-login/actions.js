@@ -141,8 +141,8 @@ export const fetchMagicLoginAuthenticate =
 				);
 				recordVerification( {
 					result: 'failure',
-					// Without an answer, or with a server error, nobody judged the link or code.
-					reason: status >= 400 && status < 500 ? 'verification_failed' : 'other',
+					// Without an answer, or with a server error or a rate limit, nobody judged the link or code.
+					reason: status >= 400 && status < 500 && status !== 429 ? 'verification_failed' : 'other',
 				} );
 
 				dispatch( {

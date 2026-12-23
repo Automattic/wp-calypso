@@ -113,6 +113,10 @@ describe( 'fetchMagicLoginAuthenticate MCP OAuth steps', () => {
 			() => Promise.resolve( { ok: false, status: 503, text: async () => 'Unavailable' } ),
 		],
 		[
+			'the server limits the tries',
+			() => Promise.resolve( { ok: false, status: 429, text: async () => '{}' } ),
+		],
+		[
 			'the answer could not be read',
 			() => Promise.resolve( { ok: true, json: () => Promise.reject( new SyntaxError() ) } ),
 		],
