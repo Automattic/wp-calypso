@@ -61,6 +61,7 @@ const { createCalypsoAuthProvider } =
 const { loadAgentticTranslations } = await import( '@automattic/agenttic-ui' );
 const { resetLocaleData } = await import( '@wordpress/i18n' );
 const {
+	ReaderChatApp,
 	parseAgentSseResponse,
 	slugify,
 	getFallbackSuggestions,
@@ -138,6 +139,24 @@ describe( 'injectScopedReset', () => {
 		injectScopedReset();
 
 		expect( document.head.querySelectorAll( '#jetpack-reader-chat-reset' ) ).toHaveLength( 1 );
+	} );
+} );
+
+// ---------------------------------------------------------------------------
+// ReaderChatApp
+// ---------------------------------------------------------------------------
+
+describe( 'ReaderChatApp', () => {
+	afterEach( () => {
+		window.JetpackReaderChatConfig = {};
+	} );
+
+	it.each( [ true, false, undefined ] )( 'passes isA11n %s to the Agents Manager', ( isA11n ) => {
+		window.JetpackReaderChatConfig = { isA11n };
+
+		const agentsManager = ReaderChatApp().props.children;
+
+		expect( agentsManager.props.isA11n ).toBe( isA11n );
 	} );
 } );
 

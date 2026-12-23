@@ -1252,6 +1252,7 @@ function ReaderChatApp() {
 				site={ site }
 				currentSiteId={ readerSiteId }
 				agentId={ readerAgentId }
+				isA11n={ config.isA11n }
 			/>
 		</QueryClientProvider>
 	);
@@ -1301,6 +1302,7 @@ if ( container ) {
 
 // Exported for unit tests only; injectScopedReset mutates document.head.
 export {
+	ReaderChatApp,
 	parseAgentSseResponse,
 	slugify,
 	getFallbackSuggestions,
