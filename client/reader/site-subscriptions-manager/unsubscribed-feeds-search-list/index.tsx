@@ -8,6 +8,7 @@ import ReaderFeedItem from 'calypso/blocks/reader-feed-item';
 import FeedPreview from 'calypso/landing/subscriptions/components/feed-preview';
 import { SOURCE_SUBSCRIPTIONS_SEARCH_RECOMMENDATION_LIST } from 'calypso/landing/subscriptions/tracks';
 import { useSiteSubscriptions } from 'calypso/reader/data/site-subscriptions';
+import { feedSearchTerm } from './feed-search-term';
 
 const { useSiteUnsubscribeMutation, useSiteSubscriptionsQueryProps } = SubscriptionManager;
 
@@ -31,7 +32,7 @@ export const UnsubscribedFeedsSearchList = ( { hideTitle = false }: Props ) => {
 		error: searchError,
 	} = useQuery(
 		readFeedSearchQuery( {
-			query: searchTerm,
+			query: feedSearchTerm( searchTerm ),
 			excludeFollowed: true,
 		} )
 	);
