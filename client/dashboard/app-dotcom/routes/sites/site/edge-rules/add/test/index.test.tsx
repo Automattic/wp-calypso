@@ -134,6 +134,55 @@ const catalog: EdgeRuleCatalog = {
 			version: 1,
 			input_schema: { properties: { conditions: conditionsSchema } },
 		},
+		{
+			rule_key: 'managed.rewrite',
+			tier: 'managed',
+			name: 'Rewrite',
+			description: 'Rewrite.',
+			phase: 'rewrite',
+			phase_label: 'Rewrite',
+			scopes: [ 'site', 'domain' ],
+			risk: 'medium',
+			verification: 'origin_observable',
+			version: 1,
+			input_schema: { properties: { conditions: conditionsSchema } },
+		},
+		{
+			rule_key: 'managed.request_header',
+			tier: 'managed',
+			name: 'Request header',
+			description: 'Request header.',
+			phase: 'request_headers',
+			phase_label: 'Request Headers',
+			scopes: [ 'site', 'domain' ],
+			risk: 'low',
+			verification: 'origin_observable',
+			version: 1,
+			input_schema: {
+				properties: {
+					operation: { type: 'string', enum: [ 'set', 'remove' ] },
+					conditions: conditionsSchema,
+				},
+			},
+		},
+		{
+			rule_key: 'managed.response_header',
+			tier: 'managed',
+			name: 'Response header',
+			description: 'Response header.',
+			phase: 'response_headers',
+			phase_label: 'Response Headers',
+			scopes: [ 'site', 'domain' ],
+			risk: 'low',
+			verification: 'origin_observable',
+			version: 1,
+			input_schema: {
+				properties: {
+					operation: { type: 'string', enum: [ 'set', 'remove' ] },
+					conditions: conditionsSchema,
+				},
+			},
+		},
 	],
 	matchers: {
 		fields: {
@@ -232,7 +281,10 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 		);
 		const ruleTypes = within( screen.getByRole( 'list', { name: 'Build your own' } ) );
 		expect( ruleTypes.getByRole( 'button', { name: /^Redirect/ } ) ).toBeVisible();
+		expect( ruleTypes.getByRole( 'button', { name: /^Rewrite/ } ) ).toBeVisible();
 		expect( ruleTypes.getByRole( 'button', { name: /^Cache bypass/ } ) ).toBeVisible();
+		expect( ruleTypes.getByRole( 'button', { name: /^Request header/ } ) ).toBeVisible();
+		expect( ruleTypes.getByRole( 'button', { name: /^Response header/ } ) ).toBeVisible();
 		expect( ruleTypes.getByRole( 'button', { name: /^IP allowlist/ } ) ).toBeVisible();
 		expect( ruleTypes.getByRole( 'button', { name: /^Block or challenge/ } ) ).toBeVisible();
 		expect( ruleTypes.getByRole( 'button', { name: /^Block AI crawlers/ } ) ).toBeVisible();
@@ -240,7 +292,8 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 		expect(
 			ruleTypes.queryByRole( 'button', { name: /Block known bad networks/ } )
 		).not.toBeInTheDocument();
-		expect( ruleTypes.getAllByText( 'Medium impact' ) ).toHaveLength( 3 );
+		expect( ruleTypes.getAllByText( 'Medium impact' ) ).toHaveLength( 4 );
+		expect( ruleTypes.getAllByText( 'Low impact' ) ).toHaveLength( 2 );
 		expect( ruleTypes.getAllByText( 'High impact' ) ).toHaveLength( 3 );
 	} );
 
@@ -577,6 +630,65 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 		} );
 		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
 		await screen.findByRole( 'heading', { name: 'Review' } );
+		expect( validate.isDone() ).toBe( true );
+	} );
+
+	test( 'sets up a rewrite', async () => {
+		const user = userEvent.setup();
+		mockPage();
+
+		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
+
+		await user.click( await findRuleType( /^Rewrite/ ) );
+		expect( screen.getByText( 'A wrong path can break pages' ) ).toBeVisible();
+		await user.type( screen.getByLabelText( 'Value' ), '/old' );
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+		expect( screen.getByText( 'Enter a path, a query string or both.' ) ).toBeVisible();
+
+		await user.type( screen.getByLabelText( 'Path' ), '/new' );
+		expect( screen.queryByText( 'Enter a path, a query string or both.' ) ).not.toBeInTheDocument();
+		const validate = mockValidate( 'managed.rewrite', {
+			version: 1,
+			input: {
+				conditions: [ { field: 'http.path', op: 'starts_with', value: '/old' } ],
+				path: '/new',
+			},
+		} );
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+
+		expect( await screen.findByRole( 'heading', { name: 'Review' } ) ).toBeVisible();
+		expect( validate.isDone() ).toBe( true );
+	} );
+
+	test( 'stops you from removing a header your site needs, and warns about risky ones', async () => {
+		const user = userEvent.setup();
+		mockPage();
+
+		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
+
+		await user.click( await findRuleType( /^Response header/ ) );
+		await user.type( screen.getByLabelText( 'Value' ), '/' );
+		await user.click( screen.getByRole( 'radio', { name: 'Remove headers' } ) );
+		await user.type( screen.getByLabelText( 'Header names' ), 'Set-Cookie,Content-Type,' );
+		expect( screen.getByText( 'Be careful with Set-Cookie, Content-Type' ) ).toBeVisible();
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+		expect( screen.getByRole( 'heading', { name: 'Set it up' } ) ).toBeVisible();
+		expect( screen.getByLabelText( 'Header names' ) ).toHaveAccessibleDescription(
+			expect.stringContaining( '“Content-Type” can’t be removed.' )
+		);
+
+		await user.click( screen.getAllByRole( 'button', { name: 'Remove item' } )[ 1 ] );
+		const validate = mockValidate( 'managed.response_header', {
+			version: 1,
+			input: {
+				conditions: [ { field: 'http.path', op: 'starts_with', value: '/' } ],
+				operation: 'remove',
+				header: 'Set-Cookie',
+			},
+		} );
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+
+		expect( await screen.findByRole( 'heading', { name: 'Review' } ) ).toBeVisible();
 		expect( validate.isDone() ).toBe( true );
 	} );
 
