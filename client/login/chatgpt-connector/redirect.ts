@@ -11,7 +11,7 @@ import {
 	type ConnectorRequest,
 } from './storage';
 
-export function prepareConnectorLogin( request: ConnectorRequest ) {
+function prepareConnectorLogin( request: ConnectorRequest ) {
 	try {
 		clearPendingSocialLink();
 		clearPendingClaudeConnect();

@@ -93,6 +93,7 @@ import OneTapAuthLoaderOverlay from './one-tap-auth-loader-overlay';
 import SocialLoginForm from './social';
 import SocialLinkConfirm from './social-link-confirm';
 import SocialNoAccount from './social-no-account';
+import { isChatGPTLoginReturn } from './utils/chatgpt-login-return';
 import {
 	clearStoredClaudeConnectorRedirect,
 	getClaudeConnectorAutoStartRedirect,
@@ -141,8 +142,8 @@ export class LoginForm extends Component {
 		claudeCreateError: null,
 		// The login for the account just created from it.
 		claudeNewAccountLogin: null,
-		// Whether a return from Claude ended without a login, so the form has to show.
-		isClaudeReturnSettled: false,
+		// Whether a return from Claude or ChatGPT ended without a login, so the form has to show.
+		isSocialReturnSettled: false,
 		chatGPTSignup: null,
 		isCreatingChatGPTAccount: false,
 		chatGPTLogin: null,
@@ -153,6 +154,7 @@ export class LoginForm extends Component {
 
 	isCreatingClaudeAccount = false;
 	isCreatingChatGPTAccount = false;
+	isLeavingChatGPTConnector = false;
 
 	hasPageShowListener = false;
 
@@ -172,7 +174,7 @@ export class LoginForm extends Component {
 			return;
 		}
 
-		if ( this.isClaudeReturnPending() ) {
+		if ( this.isSocialReturnPending() ) {
 			this.addPageShowListener();
 		}
 
@@ -219,8 +221,16 @@ export class LoginForm extends Component {
 
 	handlePageShow = ( event ) => {
 		if ( event.persisted ) {
+			// The login may have succeeded, which leaves the form disabled. The URL no longer has the code.
+			if ( this.state.chatGPTLogin || this.isChatGPTReturnPending() ) {
+				// A link already under way shows its own screen, which still works.
+				if ( ! this.isFocusedSocialLinking() ) {
+					browserLocation.reload();
+				}
+				return;
+			}
 			// Claude's code is already spent, so nothing would take the loader away.
-			this.settleClaudeReturn();
+			this.settleSocialReturn();
 			resetClaudeConnectorAutoStart();
 			this.maybeAutoStartClaudeConnector();
 		}
@@ -866,27 +876,32 @@ export class LoginForm extends Component {
 		return getClaudeConnectorAutoStartRedirect( this.props );
 	}
 
-	isClaudeReturnPending() {
-		const { claudeNoAccount, claudeNewAccountLogin, isClaudeReturnSettled } = this.state;
+	isChatGPTReturnPending() {
+		return ! this.state.isSocialReturnSettled && isChatGPTLoginReturn( this.props );
+	}
+
+	isSocialReturnPending() {
+		const { claudeNoAccount, claudeNewAccountLogin, isSocialReturnSettled } = this.state;
 
 		return (
-			! claudeNoAccount &&
-			! claudeNewAccountLogin &&
-			! isClaudeReturnSettled &&
-			isClaudeLoginReturn( this.props )
+			this.isChatGPTReturnPending() ||
+			( ! claudeNoAccount &&
+				! claudeNewAccountLogin &&
+				! isSocialReturnSettled &&
+				isClaudeLoginReturn( this.props ) )
 		);
 	}
 
-	settleClaudeReturn() {
-		if ( ! this.isClaudeReturnPending() ) {
+	settleSocialReturn() {
+		if ( ! this.isSocialReturnPending() ) {
 			return;
 		}
 
-		this.setState( { isClaudeReturnSettled: true }, () => {
+		this.setState( { isSocialReturnSettled: true }, () => {
 			! this.props.disableAutoFocus &&
 				setTimeout( () => this.usernameOrEmail && this.usernameOrEmail.focus(), 0 );
 		} );
-		this.props.onClaudeReturnSettled?.();
+		this.props.onSocialReturnSettled?.();
 	}
 
 	maybeAutoStartClaudeConnector() {
@@ -926,11 +941,17 @@ export class LoginForm extends Component {
 
 	handleSocialError = () => {
 		if ( this.isChatGPTCallback() ) {
+			// The button reports its error again when translations arrive, and the cancel spent the request.
+			if ( this.isLeavingChatGPTConnector ) {
+				return true;
+			}
 			if ( ! getChatGPTConnectorRedirect() ) {
+				this.settleSocialReturn();
 				return false;
 			}
 			if ( this.props.currentQuery?.error === 'access_denied' ) {
-				return cancelChatGPTConnector();
+				this.isLeavingChatGPTConnector = cancelChatGPTConnector();
+				return this.isLeavingChatGPTConnector;
 			}
 			// An exchange error can be retried. Only provider cancellation declines the request.
 			this.props.createSocialUserFailed(
@@ -943,6 +964,7 @@ export class LoginForm extends Component {
 				},
 				'login'
 			);
+			this.settleSocialReturn();
 			return true;
 		}
 		if (
@@ -956,7 +978,7 @@ export class LoginForm extends Component {
 			return true;
 		}
 
-		this.settleClaudeReturn();
+		this.settleSocialReturn();
 		return false;
 	};
 
@@ -993,6 +1015,7 @@ export class LoginForm extends Component {
 					redirectTo: redirectTo || window.location.origin + '/',
 				},
 			} );
+			this.props.onChatGPTSignupLogin?.();
 		} catch ( error ) {
 			clearSocialLinkRedirect();
 			this.isCreatingChatGPTAccount = false;
@@ -1149,7 +1172,7 @@ export class LoginForm extends Component {
 						},
 					} );
 					this.props.onNoAccountFound?.();
-					this.props.onClaudeReturnSettled?.();
+					this.props.onSocialReturnSettled?.();
 					return;
 				}
 
@@ -1159,6 +1182,7 @@ export class LoginForm extends Component {
 					this.setState( {
 						chatGPTSignup: { accessToken: result.access_token, redirectTo },
 					} );
+					this.settleSocialReturn();
 					return;
 				}
 
@@ -1168,7 +1192,7 @@ export class LoginForm extends Component {
 					if ( error.code === 'user_exists' && isChatGPT ) {
 						saveSocialLinkRedirect( result.service, redirectTo );
 					}
-					this.settleClaudeReturn();
+					this.settleSocialReturn();
 					return;
 				}
 
@@ -1182,7 +1206,7 @@ export class LoginForm extends Component {
 				} );
 
 				if ( ! redirectToClaudeConnectorAuthorize( connectorRedirectTo ) ) {
-					this.settleClaudeReturn();
+					this.settleSocialReturn();
 				}
 			}
 		);
@@ -1592,7 +1616,7 @@ export class LoginForm extends Component {
 		);
 	}
 
-	renderClaudeLoader() {
+	renderLoader() {
 		return (
 			<div className="login__claude-connector-loader" role="status" aria-live="polite">
 				<Spinner />
@@ -1616,11 +1640,14 @@ export class LoginForm extends Component {
 
 		if ( chatGPTLogin ) {
 			return (
-				<WpcomLoginForm
-					authorization={ `Bearer ${ chatGPTLogin.bearerToken }` }
-					log={ chatGPTLogin.username }
-					redirectTo={ chatGPTLogin.redirectTo }
-				/>
+				<>
+					{ this.renderLoader() }
+					<WpcomLoginForm
+						authorization={ `Bearer ${ chatGPTLogin.bearerToken }` }
+						log={ chatGPTLogin.username }
+						redirectTo={ chatGPTLogin.redirectTo }
+					/>
+				</>
 			);
 		}
 
@@ -1658,23 +1685,23 @@ export class LoginForm extends Component {
 		}
 
 		if ( this.getClaudeConnectorAutoStartRedirect() ) {
-			return this.renderClaudeLoader();
+			return this.renderLoader();
 		}
 
 		if ( this.isFocusedSocialLinking() ) {
 			return this.renderSocialLinkConfirm();
 		}
 
-		const isClaudeReturnPending = this.isClaudeReturnPending();
+		const isSocialReturnPending = this.isSocialReturnPending();
 
 		return (
 			<>
 				{ isOneTapAuth && ! linkingSocialUser && <OneTapAuthLoaderOverlay /> }
-				{ isClaudeReturnPending && this.renderClaudeLoader() }
-				{ /* Hidden rather than left out: its Claude button exchanges the returned code when it
-				     mounts, and the code works once. */ }
+				{ isSocialReturnPending && this.renderLoader() }
+				{ /* Hidden rather than left out: its Claude or ChatGPT button exchanges the returned
+				     code when it mounts, and the code works once. */ }
 				<form
-					hidden={ isClaudeReturnPending }
+					hidden={ isSocialReturnPending }
 					className={ clsx( {
 						'is-social-first': isSocialFirst,
 						'is-woo-passwordless': isWoo,

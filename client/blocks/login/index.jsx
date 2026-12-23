@@ -609,7 +609,8 @@ class Login extends Component {
 				isSocialFirst={ isSocialFirst } // TODO just not gravatar
 				isClaudeConnectPending={ this.state.isClaudeConnectPending }
 				onNoAccountFound={ this.handleNoAccountFound }
-				onClaudeReturnSettled={ this.props.onClaudeReturnSettled }
+				onChatGPTSignupLogin={ this.props.onChatGPTSignupLogin }
+				onSocialReturnSettled={ this.props.onSocialReturnSettled }
 				isJetpack={ isJetpack }
 				isFromAutomatticForAgenciesPlugin={ isFromAutomatticForAgenciesPlugin }
 				loginButtonText={
