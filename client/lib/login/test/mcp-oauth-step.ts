@@ -1,7 +1,11 @@
 import { getTrackingPrefs, recordTracksEvent } from '@automattic/calypso-analytics';
 import { vi } from 'vitest';
+import {
+	readMcpOAuthHandoff,
+	saveMcpOAuthHandoff,
+	type McpOAuthAttempt,
+} from '../mcp-oauth-attempt';
 import { recordMcpOAuthStep, type McpOAuthStep } from '../mcp-oauth-step';
-import type { McpOAuthAttempt } from '../mcp-oauth-attempt';
 
 vi.mock( '@automattic/calypso-analytics', () => ( {
 	getTrackingPrefs: vi.fn(),
@@ -218,5 +222,134 @@ describe( 'recordMcpOAuthStep', () => {
 		} );
 		expect( recordMcpOAuthStep( attempt, visible ) ).toBeUndefined();
 		expect( recordTracksEvent ).toHaveBeenCalledTimes( 1 );
+	} );
+} );
+
+describe( 'provider departure evidence', () => {
+	const key = 'mcp_oauth_handoff';
+	const left = { step: 'provider_handoff', result: 'started', method: 'claude' } as const;
+	const stub = () => {
+		const values = new Map< string, string >();
+		const storage = {
+			getItem: vi.fn( ( name: string ) => values.get( name ) ?? null ),
+			setItem: vi.fn( ( name: string, value: string ) => values.set( name, value ) ),
+			removeItem: vi.fn( ( name: string ) => values.delete( name ) ),
+		};
+		vi.stubGlobal( 'window', { sessionStorage: storage } );
+		return { storage, values };
+	};
+
+	it( 'keeps only the latest departure, without any other input', () => {
+		const { storage, values } = stub();
+		recordMcpOAuthStep( { ...attempt, state: 'ignored' } as McpOAuthAttempt, left );
+		expect( storage.setItem ).toHaveBeenCalledOnce();
+		expect( [ ...values.keys() ] ).toEqual( [ key ] );
+		expect( JSON.parse( values.get( key ) ?? '' ) ).toStrictEqual( {
+			...attempt,
+			method: 'claude',
+		} );
+		expect( readMcpOAuthHandoff( 'claude' ) ).toEqual( attempt );
+		expect( readMcpOAuthHandoff( 'chatgpt' ) ).toBeNull();
+		recordMcpOAuthStep( null, left );
+		expect( values.size ).toBe( 0 );
+		expect( storage.setItem ).toHaveBeenCalledOnce();
+	} );
+
+	it( 'writes only known values, even when called directly', () => {
+		const { storage, values } = stub();
+		const save = saveMcpOAuthHandoff as ( origin: unknown, method: unknown ) => void;
+		const secret = 'https://example.com/?code=secret';
+		for ( const method of [ secret, 'password', 'unknown', '', undefined, null, [ 'claude' ] ] ) {
+			save( attempt, method );
+		}
+		for ( const field of [ 'attempt_id', 'integration', 'expires' ] ) {
+			save( { ...attempt, [ field ]: secret }, 'claude' );
+		}
+		expect( storage.setItem ).not.toHaveBeenCalled();
+		save( { ...attempt, code: secret }, 'claude' );
+		expect( values.get( key ) ).not.toContain( 'secret' );
+		expect( readMcpOAuthHandoff( 'claude' ) ).toEqual( attempt );
+	} );
+
+	it( 'does not touch storage for any other step', () => {
+		const { storage } = stub();
+		recordMcpOAuthStep( attempt, visible );
+		recordMcpOAuthStep( attempt, { step: 'provider_return', result: 'returned' } );
+		expect( recordTracksEvent ).toHaveBeenCalledTimes( 2 );
+		for ( const access of Object.values( storage ) ) {
+			expect( access ).not.toHaveBeenCalled();
+		}
+	} );
+
+	it.each( [
+		[ 'an expired attempt', { expires: now }, {} ],
+		[ 'a malformed attempt', { attempt_id: 'https://example.com/' }, {} ],
+		[ 'a method that is not a provider', {}, { method: 'password' } ],
+		[ 'an arbitrary method', {}, { method: 'https://example.com/' } ],
+		[ 'no method', {}, { method: undefined } ],
+		[ 'an unsupported result', {}, { result: 'returned' } ],
+	] )( 'drops earlier evidence and saves none for %s', ( label, origin, event ) => {
+		const { storage, values } = stub();
+		recordMcpOAuthStep( attempt, left );
+		recordMcpOAuthStep( { ...attempt, ...origin }, { ...left, ...event } as McpOAuthStep );
+		expect( values.size ).toBe( 0 );
+		expect( storage.setItem ).toHaveBeenCalledOnce();
+	} );
+
+	it( 'drops earlier evidence when analytics is off, unavailable or fails', () => {
+		const { values } = stub();
+		const failures = [
+			() =>
+				vi.mocked( getTrackingPrefs ).mockReturnValueOnce( {
+					ok: true,
+					buckets: { essential: true, analytics: false, advertising: true },
+				} ),
+			() =>
+				vi.mocked( getTrackingPrefs ).mockImplementationOnce( () => {
+					throw new Error( 'Preferences unavailable' );
+				} ),
+			() =>
+				vi.mocked( recordTracksEvent ).mockImplementationOnce( () => {
+					throw new Error( 'Analytics unavailable' );
+				} ),
+		];
+		for ( const fail of failures ) {
+			recordMcpOAuthStep( attempt, left );
+			expect( values.size ).toBe( 1 );
+			fail();
+			expect( recordMcpOAuthStep( attempt, left ) ).toBeUndefined();
+			expect( values.size ).toBe( 0 );
+		}
+	} );
+
+	it( 'still records the step without usable storage', () => {
+		recordMcpOAuthStep( attempt, left );
+		expect( readMcpOAuthHandoff( 'claude' ) ).toBeNull();
+		vi.stubGlobal( 'window', {
+			get sessionStorage() {
+				throw new Error( 'Denied' );
+			},
+		} );
+		recordMcpOAuthStep( attempt, left );
+		expect( readMcpOAuthHandoff( 'claude' ) ).toBeNull();
+		expect( recordTracksEvent ).toHaveBeenCalledTimes( 2 );
+	} );
+
+	it( 'reads only a complete, live record', () => {
+		const { values } = stub();
+		for ( const value of [
+			'',
+			'{',
+			'null',
+			'[]',
+			'"claude"',
+			JSON.stringify( { method: 'claude' } ),
+			JSON.stringify( { ...attempt, method: 'claude', attempt_id: 'other' } ),
+			JSON.stringify( { ...attempt, method: 'claude', expires: now } ),
+			JSON.stringify( { ...attempt, method: 'claude', expires: now + 86400 } ),
+		] ) {
+			values.set( key, value );
+			expect( readMcpOAuthHandoff( 'claude' ) ).toBeNull();
+		}
 	} );
 } );

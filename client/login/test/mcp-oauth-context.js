@@ -1,22 +1,29 @@
 /**
  * @vitest-environment jsdom
  */
+import { getTrackingPrefs } from '@automattic/calypso-analytics';
 import config from '@automattic/calypso-config';
 import page from '@automattic/calypso-router';
+import { browserLocation } from '@automattic/calypso-url';
 import { combineReducers, createStore } from 'redux';
 import { vi } from 'vitest';
 import {
 	CLAUDE_CONNECTOR_REDIRECT_KEY,
+	resetClaudeConnectorAutoStart,
 	saveClaudeConnectorRedirect,
+	startClaudeConnectorAutoStart,
 } from 'calypso/blocks/login/utils/claude-connector';
 import {
 	awaitClaudeConnectReturn,
 	PENDING_CLAUDE_CONNECT_KEY,
 } from 'calypso/blocks/login/utils/pending-claude-connect';
 import {
+	rememberLoginRedirect,
 	saveSocialLinkRedirect,
 	SOCIAL_LINK_REDIRECT_KEY,
 } from 'calypso/blocks/login/utils/social-link-redirect';
+import { saveMcpOAuthHandoff } from 'calypso/lib/login/mcp-oauth-attempt';
+import { recordMcpOAuthStep } from 'calypso/lib/login/mcp-oauth-step';
 import { login as getLoginPath } from 'calypso/lib/paths';
 import { addQueryArgs } from 'calypso/lib/url';
 import loginReducer from 'calypso/state/login/reducer';
@@ -38,6 +45,11 @@ import {
 	matchMcpOAuthLoginAttempt,
 } from '../mcp-oauth-context';
 
+vi.mock( '@automattic/calypso-analytics', async ( importOriginal ) => ( {
+	...( await importOriginal() ),
+	getTrackingPrefs: vi.fn(),
+	recordTracksEvent: vi.fn(),
+} ) );
 vi.mock( '@automattic/calypso-router' );
 
 const now = 1800000000;
@@ -115,6 +127,7 @@ function callback( service, options ) {
 beforeEach( () => {
 	vi.spyOn( Date, 'now' ).mockReturnValue( now * 1000 );
 	vi.spyOn( config, 'isEnabled' ).mockReturnValue( true );
+	vi.mocked( getTrackingPrefs ).mockReturnValue( { buckets: { analytics: true } } );
 } );
 
 afterEach( () => {
@@ -282,6 +295,7 @@ describe( 'provider destinations', () => {
 	it( 'uses the current redirect, then the saved login before a Claude auto-start', () => {
 		expect( saveClaudeConnectorRedirect( destination( other ) ) ).toBe( true );
 		sessionStorage.setItem( 'login_redirect_to', destination( attempt ) );
+		saveMcpOAuthHandoff( attempt, 'claude' );
 		expect(
 			callback( 'claude', { search: 'service=claude&code=fixture&' + redirect( '/home' ) } )
 		).toBeNull();
@@ -340,6 +354,7 @@ describe( 'provider destinations', () => {
 
 	it( 'does not spend a return for an unrelated page or mismatched provider', () => {
 		sessionStorage.setItem( 'login_redirect_to', destination( other ) );
+		saveMcpOAuthHandoff( other, 'google' );
 		expect( route().result ).toBeNull();
 		for ( const search of [
 			'service=google',
@@ -357,6 +372,7 @@ describe( 'provider destinations', () => {
 	it( 'recognizes a Google redirect without service only on a matching route with state', () => {
 		sessionStorage.setItem( 'login_redirect_to', destination( other ) );
 		sessionStorage.setItem( 'signup_redirect_to', destination( attempt ) );
+		saveMcpOAuthHandoff( other, 'google' );
 		const search = 'code=fixture&state=fixture&scope=openid';
 		expect( callback( 'google', { search } ) ).toEqual( other );
 		expect( callback( 'claude', { search } ) ).toBeNull();
@@ -378,6 +394,7 @@ describe( 'provider destinations', () => {
 			} ).result;
 		sessionStorage.setItem( 'login_redirect_to', destination( other ) );
 		sessionStorage.setItem( 'signup_redirect_to', destination( attempt ) );
+		saveMcpOAuthHandoff( other, 'apple' );
 		expect( apple( state ) ).toBeNull();
 		sessionStorage.setItem( 'siwa_state', state.state );
 		expect( apple( state ) ).toEqual( other );
@@ -598,5 +615,156 @@ describe( 'signup destinations', () => {
 		sessionStorage.setItem( 'signup_redirect_to', connector.redirectTo );
 		expect( signup( 'service=google&code=fixture' ) ).toBeNull();
 		expect( signup( 'service=github&code=fixture' ) ).toEqual( attempt );
+	} );
+} );
+
+describe( 'provider departures', () => {
+	const services = [ 'google', 'github', 'paypal', 'claude', 'chatgpt' ];
+	const nextStep = '/setup/onboarding/domains?' + redirect( destination( attempt ) );
+	const paired = { redirect_to: nextStep, signup_url: '/setup/onboarding/user' };
+	const direct = { redirect_to: destination( attempt ) };
+	const handoff = ( service, origin ) =>
+		recordMcpOAuthStep( origin, {
+			step: 'provider_handoff',
+			result: 'started',
+			method: service === 'paypal' ? 'other' : service,
+		} );
+	// Leave a login page as its buttons do: save the destination, then hand off.
+	const depart = ( service, query = {} ) => {
+		const { result } = route( { search: new URLSearchParams( query ).toString() } );
+		rememberLoginRedirect( query.redirect_to );
+		handoff( service, result );
+		return result;
+	};
+
+	it.each( services )( 'returns from %s to a paired Stepper login', ( service ) => {
+		expect( depart( service, paired ) ).toEqual( attempt );
+		expect( callback( service ) ).toEqual( attempt );
+	} );
+
+	it.each( services )( 'keeps an ordinary %s login apart from an abandoned one', ( service ) => {
+		depart( service, direct );
+		expect( callback( service ) ).toEqual( attempt );
+		expect( depart( service ) ).toBeNull();
+		expect( sessionStorage.getItem( 'login_redirect_to' ) ).toBe( destination( attempt ) );
+		expect( callback( service ) ).toBeNull();
+	} );
+
+	it.each( [
+		[ 'no departure', () => {} ],
+		[ 'another provider', () => handoff( 'github', attempt ) ],
+		[
+			'another attempt from the same second',
+			() => handoff( 'google', { ...attempt, attempt_id: 'c'.repeat( 32 ) } ),
+		],
+		[ 'another connector', () => handoff( 'google', { ...attempt, integration: 'claude' } ) ],
+	] )( 'rejects a saved destination with %s', ( label, leave ) => {
+		sessionStorage.setItem( 'login_redirect_to', destination( attempt ) );
+		leave();
+		expect( callback( 'google' ) ).toBeNull();
+	} );
+
+	it.each( [
+		[ 'departure', now + 60, now + 900 ],
+		[ 'destination', now + 900, now + 60 ],
+	] )( 'stops at the deadline of the %s', ( label, departure, saved ) => {
+		sessionStorage.setItem( 'login_redirect_to', destination( { ...attempt, expires: saved } ) );
+		handoff( 'google', { ...attempt, expires: departure } );
+		expect( callback( 'google' ) ).toEqual( { ...attempt, expires: now + 60 } );
+		vi.mocked( Date.now ).mockReturnValue( ( now + 60 ) * 1000 );
+		expect( callback( 'google' ) ).toBeNull();
+	} );
+
+	it( 'still checks the Stepper pair before leaving and its query on return', () => {
+		expect( depart( 'claude', { redirect_to: nextStep } ) ).toBeNull();
+		expect( callback( 'claude' ) ).toBeNull();
+		handoff( 'claude', attempt );
+		expect( callback( 'claude' ) ).toEqual( attempt );
+		for ( const extra of [ '&redirect_to=other', '&redirect.to=other', '&oauth2_redirect=x' ] ) {
+			sessionStorage.setItem( 'login_redirect_to', nextStep + extra );
+			expect( callback( 'claude' ) ).toBeNull();
+		}
+	} );
+
+	it( 'does not return on evidence from before analytics was turned off', () => {
+		depart( 'claude', direct );
+		vi.mocked( getTrackingPrefs ).mockReturnValue( { buckets: { analytics: false } } );
+		depart( 'claude', direct );
+		expect( callback( 'claude' ) ).toBeNull();
+	} );
+
+	describe( 'when the callback page was opened again', () => {
+		const later = { ...attempt, attempt_id: 'c'.repeat( 32 ), integration: 'claude' };
+		const opened = ( ...entries ) => {
+			const getEntriesByType = vi.fn( () => entries.map( ( type ) => ( { type } ) ) );
+			vi.stubGlobal( 'performance', { getEntriesByType } );
+		};
+		const leaveDirect = () => depart( 'claude', { redirect_to: destination( later ) } );
+		const leaveStepper = () =>
+			depart( 'claude', {
+				...paired,
+				redirect_to: '/setup/onboarding/domains?' + redirect( destination( later ) ),
+			} );
+		const leaveConnector = () => {
+			const { redirectTo } = request();
+			saveChatGPTConnectorRedirect( { ...request(), attempt } );
+			bindChatGPTConnectorRedirect( 'claude', redirectTo );
+			return attempt;
+		};
+		const leaveAutomatically = () => {
+			saveClaudeConnectorRedirect( destination( later ) );
+			sessionStorage.removeItem( 'login_redirect_to' );
+			return later;
+		};
+
+		it.each( [
+			[ 'direct', leaveDirect ],
+			[ 'paired Stepper', leaveStepper ],
+			[ 'bound connector', leaveConnector ],
+			[ 'automatic Claude', leaveAutomatically ],
+		] )( 'credits the %s login only on a first arrival', ( label, leave ) => {
+			const expected = leave();
+			expect( expected ).not.toBeNull();
+			for ( const type of [ 'back_forward', 'reload' ] ) {
+				opened( type );
+				expect( callback( 'claude' ) ).toBeNull();
+			}
+			opened( 'navigate' );
+			expect( callback( 'claude' ) ).toEqual( expected );
+		} );
+
+		it( 'keeps a return when the browser does not say how the page opened', () => {
+			leaveDirect();
+			opened();
+			expect( callback( 'claude' ) ).toEqual( later );
+			vi.stubGlobal( 'performance', {} );
+			expect( callback( 'claude' ) ).toEqual( later );
+		} );
+
+		it.each( [ 'back_forward', 'reload' ] )(
+			'keeps a destination named by the page itself after %s',
+			( type ) => {
+				opened( type );
+				const search = redirect( destination( attempt ) );
+				expect( route( { search } ).result ).toEqual( attempt );
+				expect( route( { search: new URLSearchParams( paired ).toString() } ).result ).toEqual(
+					attempt
+				);
+				expect( route( { pathname: '/log-in/link/use', search } ).result ).toEqual( attempt );
+				expect( callback( 'google', { search: 'service=google&code=fixture&' + search } ) ).toEqual(
+					attempt
+				);
+				expect( signup( search ) ).toEqual( attempt );
+				sessionStorage.setItem( 'signup_redirect_to', destination( attempt ) );
+				expect( signup( 'service=google&code=fixture' ) ).toEqual( attempt );
+			}
+		);
+	} );
+
+	it( 'keeps the automatic Claude start', () => {
+		vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
+		expect( startClaudeConnectorAutoStart( destination( other ), '/provider' ) ).toBe( true );
+		resetClaudeConnectorAutoStart();
+		expect( callback( 'claude' ) ).toEqual( other );
 	} );
 } );

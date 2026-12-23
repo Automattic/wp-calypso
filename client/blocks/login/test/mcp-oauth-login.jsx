@@ -13,6 +13,7 @@ import { thunk } from 'redux-thunk';
 import { vi } from 'vitest';
 import { AppleLoginButton } from 'calypso/components/social-buttons/apple';
 import { exchangeSocialAuthCode } from 'calypso/components/social-buttons/exchange-social-auth-code';
+import { saveMcpOAuthHandoff } from 'calypso/lib/login/mcp-oauth-attempt';
 import { createSocialAccountAndRecord } from 'calypso/lib/signup/social-account';
 import {
 	getConnectorRequest,
@@ -24,7 +25,7 @@ import {
 	getMcpOAuthQuery,
 	getRecordedSteps,
 } from 'calypso/login/magic-login/test/fixtures/mcp-oauth-query';
-import { captureMcpOAuthLogin } from 'calypso/login/mcp-oauth-context';
+import { captureMcpOAuthLogin, getMcpOAuthLoginAttempt } from 'calypso/login/mcp-oauth-context';
 import {
 	LOGIN_AUTH_ACCOUNT_TYPE_REQUEST_SUCCESS,
 	SOCIAL_LOGIN_REQUEST,
@@ -109,6 +110,7 @@ function providerReturn( service, overrides = {}, response = { code: 'fixture' }
 	const pathname = '/log-in/' + service + '/callback';
 	const query = { service, ...response, state: 'fixture' };
 	sessionStorage.setItem( 'login_redirect_to', getMcpOAuthQuery().redirect_to );
+	saveMcpOAuthHandoff( getMcpOAuthLoginAttempt( getMcpOAuthQuery() ), service );
 	captureMcpOAuthLogin( {
 		query,
 		querystring: new URLSearchParams( query ).toString(),
@@ -193,6 +195,7 @@ describe( 'MCP redirect buttons in the login form', () => {
 				id_token: 'fixture',
 			};
 			sessionStorage.setItem( 'login_redirect_to', getMcpOAuthQuery().redirect_to );
+			saveMcpOAuthHandoff( getMcpOAuthLoginAttempt( getMcpOAuthQuery() ), 'apple' );
 			sessionStorage.setItem( 'siwa_state', hash.state );
 			await login( { path, query: initial, hash }, vi.fn() );
 			expect( page.replace ).toHaveBeenCalledWith( path, hash );
@@ -776,4 +779,67 @@ describe( 'MCP login form', () => {
 			'password.started',
 		] );
 	} );
+} );
+
+describe( 'MCP provider departures from the login form', () => {
+	const target = () => getMcpOAuthQuery().redirect_to;
+	const paired = () => ( {
+		redirect_to: '/setup/onboarding/domains?' + new URLSearchParams( { redirect_to: target() } ),
+		signup_url: '/setup/onboarding/user',
+	} );
+
+	// Open a login page, click the real provider button, then drop the page.
+	async function leave( service, query ) {
+		captureMcpOAuthLogin( {
+			query,
+			querystring: new URLSearchParams( query ).toString(),
+			params: {},
+			pathname: '/log-in',
+			store: { getState: () => ( {} ) },
+		} );
+		const view = renderLogin( { currentQuery: query, redirectTo: query.redirect_to } );
+		const name = { claude: 'Claude', chatgpt: 'ChatGPT', github: 'GitHub' }[ service ];
+		fireEvent.click( screen.getByRole( 'button', { name: 'Continue with ' + name } ) );
+		expect( browserLocation.assign ).toHaveBeenCalled();
+		view.unmount();
+		recordTracksEvent.mockClear();
+	}
+
+	async function comeBack( service ) {
+		const pathname = '/log-in/' + service + '/callback';
+		const query = { service, code: 'fixture-' + Math.random(), state: 'fixture' };
+		captureMcpOAuthLogin( {
+			query,
+			querystring: new URLSearchParams( query ).toString(),
+			params: { socialService: service },
+			pathname,
+			store: { getState: () => ( { route: { query: { initial: query } } } ) },
+		} );
+		vi.mocked( exchangeSocialAuthCode ).mockRejectedValue( { code: 'invalid_auth_code' } );
+		renderLogin( { socialService: service, currentRoute: pathname, currentQuery: query } );
+		await waitFor( () => expect( exchangeSocialAuthCode ).toHaveBeenCalled() );
+		await act( async () => {} );
+	}
+
+	beforeEach( useRealSocialButtons );
+
+	it.each( [ 'claude', 'chatgpt', 'github' ] )(
+		'records a failed %s exchange after a paired Stepper login',
+		async ( service ) => {
+			await leave( service, paired() );
+			await comeBack( service );
+			const returned = sequence().filter( ( step ) => step !== 'login_visible.shown' );
+			expect( returned ).toEqual( [ 'provider_return.returned', 'exchange.failure' ] );
+		}
+	);
+
+	it.each( [ 'claude', 'chatgpt', 'github' ] )(
+		'records nothing for an ordinary %s login after an abandoned MCP login',
+		async ( service ) => {
+			await leave( service, getMcpOAuthQuery() );
+			await leave( service, {} );
+			await comeBack( service );
+			expect( sequence() ).toEqual( [] );
+		}
+	);
 } );

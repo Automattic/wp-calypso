@@ -12,6 +12,7 @@ import {
 	resetClaudeConnectorAutoStart,
 	startClaudeConnectorAutoStart,
 } from 'calypso/blocks/login/utils/claude-connector';
+import { readMcpOAuthHandoff, saveMcpOAuthHandoff } from 'calypso/lib/login/mcp-oauth-attempt';
 import { startConnectorLogin } from 'calypso/login/chatgpt-connector/redirect';
 import {
 	attemptProperties,
@@ -53,6 +54,7 @@ function mount( button, initial, current = initial ) {
 function callback( service, values ) {
 	const query = service === 'google' ? values : { service, ...values };
 	sessionStorage.setItem( 'login_redirect_to', getMcpOAuthQuery().redirect_to );
+	saveMcpOAuthHandoff( getMcpOAuthLoginAttempt( getMcpOAuthQuery() ), service );
 	captureMcpOAuthLogin( {
 		query,
 		querystring: new URLSearchParams( query ).toString(),
@@ -129,6 +131,22 @@ test( 'keeps the connector separate from a manual provider choice and retry', ()
 	expect( steps() ).toEqual(
 		Array( 2 ).fill( event( 'chatgpt', 'provider_handoff', 'started', 'manual' ) )
 	);
+} );
+
+test( 'an unrelated signup or account link replaces an earlier login departure', () => {
+	const earlier = getMcpOAuthLoginAttempt( getMcpOAuthQuery() );
+	for ( const props of [ {}, { isLogin: true, overrideRedirectUri: 'https://example.com/' } ] ) {
+		saveMcpOAuthHandoff( earlier, 'claude' );
+		const { unmount } = mount(
+			<ClaudeLoginButton responseHandler={ vi.fn() } { ...props } />,
+			getMcpOAuthQuery()
+		);
+		expect( readMcpOAuthHandoff( 'claude' ) ).toEqual( earlier );
+		fireEvent.click( screen.getByRole( 'button' ) );
+		expect( browserLocation.assign ).toHaveBeenCalled();
+		expect( readMcpOAuthHandoff( 'claude' ) ).toBeNull();
+		unmount();
+	}
 } );
 
 test( 'records a callback before exchange and observes a remounted callback only once', async () => {

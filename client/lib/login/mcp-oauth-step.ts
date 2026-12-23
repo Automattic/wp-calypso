@@ -1,5 +1,10 @@
 import { getTrackingPrefs, recordTracksEvent } from '@automattic/calypso-analytics';
-import { getMcpOAuthProperties, type McpOAuthAttempt } from './mcp-oauth-attempt';
+import {
+	clearMcpOAuthHandoff,
+	getMcpOAuthProperties,
+	saveMcpOAuthHandoff,
+	type McpOAuthAttempt,
+} from './mcp-oauth-attempt';
 
 const results = {
 	login_visible: [ 'shown' ],
@@ -90,6 +95,10 @@ export function recordMcpOAuthStep(
 	event: McpOAuthStep
 ): void {
 	try {
+		const isHandoff = event.step === 'provider_handoff';
+		if ( isHandoff ) {
+			clearMcpOAuthHandoff();
+		}
 		const properties = getMcpOAuthProperties( attempt );
 		if ( ! properties || getTrackingPrefs().buckets.analytics !== true ) {
 			return;
@@ -122,6 +131,9 @@ export function recordMcpOAuthStep(
 			path: allowed( paths, path ) ? path : 'unknown',
 			...( allowed( reasons, reason ) && { reason } ),
 		} );
+		if ( isHandoff ) {
+			saveMcpOAuthHandoff( attempt, method );
+		}
 	} catch {
 		// Tracking and preference reads must never interrupt login or signup.
 	}

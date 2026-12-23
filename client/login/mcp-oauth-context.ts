@@ -11,6 +11,7 @@ import {
 	getMcpOAuthAttempt,
 	getUnambiguousParams,
 	readMcpOAuthAttempt,
+	readMcpOAuthHandoff,
 	type McpOAuthAttempt,
 } from 'calypso/lib/login/mcp-oauth-attempt';
 import { getCurrentUser } from 'calypso/state/current-user/selectors';
@@ -25,16 +26,8 @@ export function getMcpOAuthLoginAttempt( query: unknown ) {
 	return query && typeof query === 'object' ? readMcpOAuthAttempt( attempts.get( query ) ) : null;
 }
 
-/**
- * The attempt that an earlier step began on, while this page still belongs to it. Both must still be
- * live and name the same connector. The earlier deadline wins, so neither can extend the other.
- */
-export function matchMcpOAuthLoginAttempt(
-	origin: McpOAuthAttempt | null | undefined,
-	query: unknown
-) {
-	const original = readMcpOAuthAttempt( origin );
-	const current = getMcpOAuthLoginAttempt( query );
+// The earlier deadline wins, so neither can extend the other.
+function matchAttempts( original: McpOAuthAttempt | null, current: McpOAuthAttempt | null ) {
 	if (
 		! original ||
 		! current ||
@@ -44,6 +37,17 @@ export function matchMcpOAuthLoginAttempt(
 		return null;
 	}
 	return original.expires < current.expires ? original : current;
+}
+
+/**
+ * The attempt that an earlier step began on, while this page still belongs to it. Both must still be
+ * live and name the same connector.
+ */
+export function matchMcpOAuthLoginAttempt(
+	origin: McpOAuthAttempt | null | undefined,
+	query: unknown
+) {
+	return matchAttempts( readMcpOAuthAttempt( origin ), getMcpOAuthLoginAttempt( query ) );
 }
 
 // The login behind the second factor or account link now waiting in Redux, or null when it has no
@@ -68,11 +72,11 @@ function isStepperLogin( redirectTo: string, signupUrl?: string | null ) {
 	);
 }
 
-function forDestination( redirectTo: string, service = 'chatgpt', signupUrl?: string | null ) {
+function forDestination( redirectTo: string, service = 'chatgpt', isStepper = false ) {
 	// Stepper uses its own user-step URL as the destination for a login bounce.
 	if (
 		/^https:\/\/wordpress\.com\/setup\/[\w-]+\/user\/?\?[^\s#]+$/.test( redirectTo ) ||
-		isStepperLogin( redirectTo, signupUrl )
+		isStepper
 	) {
 		const params = getUnambiguousParams( redirectTo.slice( redirectTo.indexOf( '?' ) ) );
 		if ( ! params || params.has( 'oauth2_redirect' ) ) {
@@ -174,9 +178,19 @@ function forSocialLink( service: string ) {
 	return connector ? connector.attempt : getMcpOAuthAttempt( peekSocialLinkRedirect( service ) );
 }
 
+// Reload, Back and Forward open an old callback, while the saved records can belong to a newer login.
+function isReopenedPage() {
+	const [ entry ] = ( performance.getEntriesByType?.( 'navigation' ) ??
+		[] ) as PerformanceNavigationTiming[];
+	return entry?.type === 'reload' || entry?.type === 'back_forward';
+}
+
 // Mirror handleSocialLogin's destination order before it spends the return records.
 // A destination without an attempt must not fall through to a different destination.
 function forCallback( service: string, linkService?: string ) {
+	if ( isReopenedPage() ) {
+		return null;
+	}
 	if ( service !== 'chatgpt' ) {
 		const connector = getChatGPTConnectorContext( service );
 		if ( connector ) {
@@ -194,7 +208,13 @@ function forCallback( service: string, linkService?: string ) {
 		return null;
 	}
 	if ( redirect ) {
-		return forDestination( redirect, service );
+		// An abandoned login leaves its destination here. The departure confirms it, after the
+		// login page has checked the signup URL that a relative Stepper destination needs.
+		const handoff = readMcpOAuthHandoff( service === 'paypal' ? 'other' : service );
+		return (
+			handoff &&
+			matchAttempts( handoff, forDestination( redirect, service, STEPPER_STEP.test( redirect ) ) )
+		);
 	}
 	if ( isClaude ) {
 		const claude = getStoredClaudeConnectorRedirect();
@@ -232,7 +252,11 @@ function resolveLoginAttempt( { querystring, query, params, pathname, store, sta
 	}
 	if ( search.has( 'redirect_to' ) ) {
 		return search.get( 'redirect_to' ) === query.redirect_to
-			? forDestination( query.redirect_to, service, service ? null : search.get( 'signup_url' ) )
+			? forDestination(
+					query.redirect_to,
+					service,
+					! service && isStepperLogin( query.redirect_to, search.get( 'signup_url' ) )
+				)
 			: null;
 	}
 	if ( /^\/log-in\/link\/use(?:\/|$)/.test( pathname ) ) {
