@@ -10,6 +10,9 @@ const POLL_INTERVAL_MS = 5000;
 // 120 attempts × 5 s = 10 min. Atomic restores typically finish in 2–4 min;
 // 10 min covers worst-case load spikes without leaving users stuck indefinitely.
 const MAX_POLL_ATTEMPTS = 120;
+// The import can't be read for a moment while the Atomic transfer switches the
+// site's database tables, so allow 6 × 5 s = 30 s of failed polls in a row.
+const MAX_CONSECUTIVE_POLL_ERRORS = 6;
 const EXPORT_EXCLUDE_PATTERNS = [
 	'/*',
 	'!/wp-content/',
@@ -176,12 +179,31 @@ export async function importPlaygroundSite(
 	// — the backup_import job requires an explicit POST before beginning the
 	// Atomic restore. Uses fromApi/toApi/appStates to match the rest of the
 	// importer codebase rather than comparing raw API strings.
+	let pollErrors = 0;
 	for ( let attempt = 0; attempt < MAX_POLL_ATTEMPTS; attempt++ ) {
-		const raw = await wpcomRequest< Record< string, unknown > >( {
-			path: `/sites/${ siteId }/imports/${ importId }`,
-			apiVersion: '1.1',
-			method: 'GET',
-		} );
+		if ( attempt > 0 ) {
+			await new Promise( ( resolve ) => setTimeout( resolve, POLL_INTERVAL_MS ) );
+		}
+
+		let raw;
+		try {
+			raw = await wpcomRequest< Record< string, unknown > >( {
+				path: `/sites/${ siteId }/imports/${ importId }`,
+				apiVersion: '1.1',
+				method: 'GET',
+			} );
+		} catch ( error ) {
+			const statusCode = ( error as { statusCode?: number } ).statusCode;
+			if (
+				statusCode === 401 ||
+				statusCode === 403 ||
+				++pollErrors >= MAX_CONSECUTIVE_POLL_ERRORS
+			) {
+				throw error;
+			}
+			continue;
+		}
+		pollErrors = 0;
 
 		const status = toImportJob( raw );
 
@@ -202,10 +224,6 @@ export async function importPlaygroundSite(
 		// then it cannot proceed without this window.
 		if ( started ) {
 			onProgress?.( { phase: 'importing', job: status } );
-		}
-
-		if ( attempt < MAX_POLL_ATTEMPTS - 1 ) {
-			await new Promise( ( resolve ) => setTimeout( resolve, POLL_INTERVAL_MS ) );
 		}
 	}
 

@@ -232,6 +232,63 @@ describe( 'importPlaygroundSite', () => {
 		await expect( importPlaygroundSite( 'slug', siteId ) ).rejects.toBeInstanceOf(
 			ImportFailureError
 		);
+		expect( wpcomRequestMock ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	describe( 'when a status poll fails', () => {
+		const importing = {
+			importId: 'import-id',
+			importStatus: 'importing',
+			importerFileType: 'playground',
+			type: 'wordpress',
+			siteId,
+		};
+		const httpError = ( statusCode: number ) =>
+			Object.assign( new Error( 'Import not found' ), { statusCode } );
+
+		beforeEach( () => vi.useFakeTimers() );
+		afterEach( () => vi.useRealTimers() );
+
+		it( 'keeps polling after a 404 while the Atomic transfer switches tables', async () => {
+			wpcomRequestMock
+				.mockResolvedValueOnce( importing )
+				.mockRejectedValueOnce( httpError( 404 ) )
+				.mockResolvedValueOnce( { ...importing, importStatus: 'importSuccess' } );
+
+			const result = importPlaygroundSite( 'slug', siteId );
+			await vi.runAllTimersAsync();
+
+			await expect( result ).resolves.toBe( 'import-id' );
+		} );
+
+		it( 'fails once six polls in a row have failed', async () => {
+			const networkError = new Error( 'Network error' );
+			for ( let i = 0; i < 5; i++ ) {
+				wpcomRequestMock.mockRejectedValueOnce( httpError( 500 ) );
+			}
+			wpcomRequestMock.mockResolvedValueOnce( importing );
+			for ( let i = 0; i < 5; i++ ) {
+				wpcomRequestMock.mockRejectedValueOnce( httpError( 404 ) );
+			}
+			wpcomRequestMock.mockRejectedValueOnce( networkError );
+			wpcomRequestMock.mockResolvedValue( { ...importing, importStatus: 'importSuccess' } );
+
+			const result = importPlaygroundSite( 'slug', siteId ).catch( ( error ) => error );
+			await vi.runAllTimersAsync();
+
+			await expect( result ).resolves.toBe( networkError );
+			expect( wpcomRequestMock ).toHaveBeenCalledTimes( 12 );
+		} );
+
+		it( 'fails at once when the poll is not authorized', async () => {
+			const forbidden = httpError( 403 );
+			wpcomRequestMock
+				.mockRejectedValueOnce( forbidden )
+				.mockResolvedValue( { ...importing, importStatus: 'importSuccess' } );
+
+			await expect( importPlaygroundSite( 'slug', siteId ) ).rejects.toBe( forbidden );
+			expect( wpcomRequestMock ).toHaveBeenCalledTimes( 1 );
+		} );
 	} );
 
 	it( 'fails at once when the upload is not recognized as a Playground export', async () => {
