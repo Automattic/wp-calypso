@@ -64,6 +64,10 @@ describe( '/domains/$domainName/contact-info', () => {
 		mockSite();
 		mockMailboxAccounts();
 		nock( 'https://public-api.wordpress.com' )
+			.get( `/rest/v1.1/domains/${ testDomain.domain }/email` )
+			.query( true )
+			.reply( 200, { forwards: [], max_forwards: 100 } );
+		nock( 'https://public-api.wordpress.com' )
 			.get( `/wpcom/v2/domains/diagnostics/${ testDomain.domain }/` )
 			.query( true )
 			.reply( 200, {} );

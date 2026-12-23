@@ -5,8 +5,8 @@ import { type Domain } from '@automattic/api-core';
 import { emailForwardersQuery } from '@automattic/api-queries';
 import { screen, waitFor } from '@testing-library/react';
 import nock from 'nock';
-import { render } from '../../../../../test-utils';
 import DomainEmailForwardingSettingsSummary from '..';
+import { render } from '../../../../../test-utils';
 
 const DOMAIN = 'example.com';
 const LIST = `/emails?domainName=${ DOMAIN }`;
