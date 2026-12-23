@@ -119,7 +119,9 @@ export function WooHumanSupportTicket( {
 					/>
 				) }
 				{ errorMessage && (
-					<p className="help-center-woo-routing-step__message">{ errorMessage }</p>
+					<p className="help-center-woo-routing-step__message" role="alert">
+						{ errorMessage }
+					</p>
 				) }
 				<div className="help-center-woo-routing-step__actions">
 					<Button __next40pxDefaultSize variant="tertiary" onClick={ onCancel }>
@@ -150,7 +152,9 @@ export function WooHumanSupportTicket( {
 					{ __( "We couldn't send your request", __i18n_text_domain__ ) }
 				</h3>
 				{ errorMessage && (
-					<p className="help-center-woo-routing-step__message">{ errorMessage }</p>
+					<p className="help-center-woo-routing-step__message" role="alert">
+						{ errorMessage }
+					</p>
 				) }
 				<p className="help-center-woo-routing-step__intro">
 					{ createInterpolateElement(

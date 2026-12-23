@@ -745,11 +745,9 @@ describe( 'WooHumanSupportRoutingStep', () => {
 			await userEvent.selectOptions( question(), 'start-scale-store' );
 			await userEvent.click( continueButton() );
 
-			expect(
-				await screen.findByText(
-					"Something went wrong and we couldn't submit your ticket! Please try again."
-				)
-			).toBeInTheDocument();
+			expect( await screen.findByRole( 'alert' ) ).toHaveTextContent(
+				/^Something went wrong and we couldn't submit your ticket! Please try again\.$/
+			);
 
 			await userEvent.click( screen.getByRole( 'button', { name: 'Try again' } ) );
 
@@ -855,9 +853,9 @@ describe( 'WooHumanSupportRoutingStep', () => {
 			await pasteSsr( 'not a report' );
 			await userEvent.click( sendButton() );
 
-			expect(
-				await screen.findByText( 'System Status Report is invalid or unsupported' )
-			).toBeInTheDocument();
+			expect( await screen.findByRole( 'alert' ) ).toHaveTextContent(
+				/^System Status Report is invalid or unsupported$/
+			);
 			expect( pastedSsr() ).toHaveValue( 'not a report' );
 			expect( sendButton() ).toBeInTheDocument();
 		} );
