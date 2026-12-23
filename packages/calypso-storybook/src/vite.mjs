@@ -49,6 +49,19 @@ export default function storybookViteConfig( {
 					],
 				},
 				server: {
+					fs: {
+						// Replaces Vite's own list, which it repeats, to add Calypso's local secrets.
+						deny: [
+							'.env',
+							'.env.*',
+							'*.{crt,pem,key,p12,pfx,cer,der}',
+							'.npmrc',
+							'.yarnrc.yml',
+							'**/.git/**',
+							`${ root }/config/secrets.json`,
+							`${ root }/config/*.local.json`,
+						],
+					},
 					// The root Storybook's Vite root is the repo, so skip caches, build output and worktrees.
 					watch: {
 						ignored: [
