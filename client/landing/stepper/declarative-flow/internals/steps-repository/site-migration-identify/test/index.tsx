@@ -980,6 +980,26 @@ describe( 'SiteMigrationIdentify', () => {
 			);
 		} );
 
+		it( 'stops a WordPress.com address with no site behind it instead of moving WordPress.com itself', async () => {
+			const submit = vi.fn();
+			render( { navigation: { submit } } );
+			mockAnalysis(
+				{
+					...API_RESPONSE_WORDPRESS_PLATFORM,
+					url: 'https://public-api.wordpress.com/wp-json/?rest_route=/sites/wordpress.com/',
+					site_health: 'not_found',
+				},
+				200,
+				'https://missing-site.wordpress.com'
+			);
+			await checkSite( 'https://missing-site.wordpress.com' );
+			expect(
+				await screen.findByRole( 'heading', { name: 'We couldn’t reach your site' } )
+			).toBeVisible();
+			expect( screen.getByText( 'Couldn’t connect', { selector: 'span' } ) ).toBeVisible();
+			expect( submit ).not.toHaveBeenCalled();
+		} );
+
 		it( 'continues HTTP WordPress sources, since the migration can reach them without TLS', async () => {
 			const submit = vi.fn();
 			render( { navigation: { submit } } );
