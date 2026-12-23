@@ -76,10 +76,14 @@ export function clearSocialLinkRedirect(): void {
 	} catch {}
 }
 
-export function getSocialLinkRedirect( service: unknown, now = Date.now() ): string | null {
+function readSocialLinkRedirect(
+	service: unknown,
+	now: number,
+	clearInvalid: boolean
+): string | null {
 	if ( ! isStoredService( service ) ) {
 		// A destination left by a session with the flag on is dropped once the flag is off.
-		if ( service === 'chatgpt' ) {
+		if ( clearInvalid && service === 'chatgpt' ) {
 			clearSocialLinkRedirect();
 		}
 		return null;
@@ -100,13 +104,21 @@ export function getSocialLinkRedirect( service: unknown, now = Date.now() ): str
 		isConnectorRedirect( record.redirectTo ) ||
 		! ( age >= 0 && age < SOCIAL_LINK_REDIRECT_TTL_MS )
 	) {
-		if ( record ) {
+		if ( clearInvalid && record ) {
 			clearSocialLinkRedirect();
 		}
 		return null;
 	}
 
 	return record.redirectTo;
+}
+
+export function getSocialLinkRedirect( service: unknown, now = Date.now() ): string | null {
+	return readSocialLinkRedirect( service, now, true );
+}
+
+export function peekSocialLinkRedirect( service: unknown ): string | null {
+	return readSocialLinkRedirect( service, Date.now(), false );
 }
 
 /**

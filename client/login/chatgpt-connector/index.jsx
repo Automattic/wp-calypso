@@ -6,7 +6,11 @@ import { getRedirectLoginStartUrl } from 'calypso/components/social-buttons/redi
 import { getRedirectUri } from 'calypso/components/social-buttons/utils';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import { startConnectorLogin } from './redirect';
-import { getConnectorRequest } from './storage';
+import {
+	captureChatGPTConnectorAttempt,
+	getConnectorEntryAttempt,
+	getConnectorRequest,
+} from './storage';
 
 export default function chatGPTConnector( context, next ) {
 	if ( context.isServerSide ) {
@@ -15,6 +19,7 @@ export default function chatGPTConnector( context, next ) {
 
 	const state = context.store.getState();
 	const request = getConnectorRequest( window.location.search );
+	const captured = context.initialConnector ?? captureChatGPTConnectorAttempt();
 	if ( request && isUserLoggedIn( state ) ) {
 		// The consent screen names the account and lets the user switch or cancel.
 		browserLocation.replace( request.redirectTo );
@@ -22,6 +27,7 @@ export default function chatGPTConnector( context, next ) {
 	}
 
 	if ( request ) {
+		request.attempt = getConnectorEntryAttempt( request, captured );
 		const start = getRedirectLoginStartUrl( 'chatgpt', getRedirectUri( 'chatgpt', state, true ) );
 		if ( startConnectorLogin( request, start ) ) {
 			return;

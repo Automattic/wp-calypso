@@ -1153,7 +1153,8 @@ describe( 'Route /log-in/chatgpt/connector', () => {
 	it( 'sends a verified user to consent without rendering a page', async () => {
 		const { response } = await visit( VALID_URL );
 
-		expect( response.redirect.mock.calls ).toEqual( [ [ 302, CONSENT_URL ] ] );
+		// An empty fragment prevents inheriting the login page's analytics context.
+		expect( response.redirect.mock.calls ).toEqual( [ [ 302, CONSENT_URL + '#' ] ] );
 		expect( response.setHeader ).toHaveBeenLastCalledWith( 'Cache-Control', 'private, no-store' );
 		expect( app.getMocks().serverRender ).not.toHaveBeenCalled();
 		expect( app.getMocks().getBootstrappedUser ).toHaveBeenCalledTimes( 1 );
