@@ -167,7 +167,7 @@ function IgnoreArgsSettings( { data, entry, errors, disabled, onChange }: SetupS
 function getAllowlistActionLabel( value: string ) {
 	switch ( value ) {
 		case 'allow':
-			return __( 'All your other security rules, including block rules' );
+			return __( 'Browser checks and your block rules' );
 		case 'skip_challenge':
 			return __( 'Only browser checks; block rules still apply' );
 		default:
@@ -231,6 +231,13 @@ function AllowlistSettings( {
 			<Stack direction="column" gap="xs">
 				<RadioControl
 					label={ __( 'What these addresses skip' ) }
+					help={
+						data.scope === 'site'
+							? __(
+									'Rules for one domain run first, so this rule doesn’t affect them. To skip those, add an allowlist rule for that domain.'
+								)
+							: undefined
+					}
 					selected={ data.action }
 					options={ actions.map( ( value ) => ( {
 						value,

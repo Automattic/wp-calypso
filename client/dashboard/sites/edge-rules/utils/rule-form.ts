@@ -67,6 +67,29 @@ export function takesConditionGroups( ruleKey: string ) {
 	return GROUP_RULE_KEYS.includes( ruleKey );
 }
 
+/**
+ * Rule types that block or challenge. An IP allowlist rule affects only the rules that run
+ * after it, and rules run from the lowest `rule_order`. The allowlist stays at 0, the default
+ * and the lowest, so these need a higher one.
+ */
+const RUN_AFTER_ALLOWLIST_RULE_KEYS = [
+	'managed.security_fence',
+	'managed.block_ai_crawlers',
+	'managed.challenge_ai_crawlers',
+];
+
+const AFTER_ALLOWLIST_RULE_ORDER = 100;
+
+/**
+ * The `rule_order` to save a rule with, or `undefined` to leave it as it is. A rule saved
+ * with the default order moves after the allowlist; any other order was set on purpose.
+ */
+export function getRuleOrderToSave( ruleKey: string, currentOrder = 0 ): number | undefined {
+	return RUN_AFTER_ALLOWLIST_RULE_KEYS.includes( ruleKey ) && currentOrder === 0
+		? AFTER_ALLOWLIST_RULE_ORDER
+		: undefined;
+}
+
 export interface ConditionDraft {
 	id: string;
 	field: string;

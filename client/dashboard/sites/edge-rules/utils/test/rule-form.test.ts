@@ -9,6 +9,7 @@ import {
 	getFormFieldKey,
 	getRequiredFieldErrors,
 	getRuleFormErrors,
+	getRuleOrderToSave,
 	getWizardCatalogEntries,
 } from '../rule-form';
 import type { EdgeRule, EdgeRuleCatalogEntry } from '@automattic/api-core';
@@ -514,5 +515,24 @@ describe( 'getRequiredFieldErrors', () => {
 		expect( getRequiredFieldErrors( data ).fields ).toEqual( {
 			conditions: 'Add at least one condition.',
 		} );
+	} );
+} );
+
+describe( 'getRuleOrderToSave', () => {
+	test.each( [
+		[ 'managed.security_fence', 100 ],
+		[ 'managed.block_ai_crawlers', 100 ],
+		[ 'managed.challenge_ai_crawlers', 100 ],
+		[ 'managed.ip_allowlist', undefined ],
+		[ 'managed.redirect', undefined ],
+		[ 'managed.cache_bypass', undefined ],
+		[ 'managed.cache_ignore_args', undefined ],
+	] )( 'saves a new or default-order %s rule with %s', ( ruleKey, expected ) => {
+		expect( getRuleOrderToSave( ruleKey ) ).toBe( expected );
+		expect( getRuleOrderToSave( ruleKey, 0 ) ).toBe( expected );
+	} );
+
+	test( 'keeps an order that was set on purpose', () => {
+		expect( getRuleOrderToSave( 'managed.security_fence', 50 ) ).toBeUndefined();
 	} );
 } );

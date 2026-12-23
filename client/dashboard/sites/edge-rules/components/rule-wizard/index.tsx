@@ -40,6 +40,7 @@ import {
 	getFormDataFromRule,
 	getRequiredFieldErrors,
 	getRuleFormErrors,
+	getRuleOrderToSave,
 	getWizardCatalogEntries,
 	hasErrors,
 } from '../../utils/rule-form';
@@ -269,12 +270,17 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 		}
 		const description = data.description.trim();
 		const onSuccess = () => navigate( { to: listPath } );
+		const ruleOrder = getRuleOrderToSave( data.ruleKey, rule?.rule_order );
 
 		if ( rule ) {
 			updateMutation.mutate(
 				{
 					rule: rule.atomic_edge_rule_id,
-					data: { rule_definition: validated.definition, description },
+					data: {
+						rule_definition: validated.definition,
+						description,
+						...( ruleOrder !== undefined && { rule_order: ruleOrder } ),
+					},
 				},
 				{ onSuccess, onError: showServerErrors }
 			);
@@ -289,6 +295,7 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 				scope: data.scope,
 				...( data.scope === 'domain' && { domain_name: data.domainName } ),
 				...( description && { description } ),
+				...( ruleOrder !== undefined && { rule_order: ruleOrder } ),
 			},
 			{ onSuccess, onError: showServerErrors }
 		);

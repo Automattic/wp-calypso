@@ -131,7 +131,7 @@ describe( '<SiteEdgeRulesEditScreen>', () => {
 		delete window.app;
 	} );
 
-	test( 'keeps a block rule’s status code, and drops it when the rule only challenges', async () => {
+	test( 'keeps a block rule’s status code, drops it when the rule only challenges, and saves it to run after the allowlist', async () => {
 		const user = userEvent.setup();
 		const conditions = [ { field: 'ip.src', op: 'in_cidr', values: [ '192.0.2.0/24' ] } ];
 		mockPage( [
@@ -181,6 +181,21 @@ describe( '<SiteEdgeRulesEditScreen>', () => {
 		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
 		await screen.findByRole( 'heading', { name: 'Review' } );
 		expect( validateBlock.isDone() ).toBe( true );
+
+		const update = api()
+			.post( `/wpcom/v2/sites/${ site.ID }/hosting/edge-rules/21`, {
+				rule_definition: block,
+				description: 'Ads traffic',
+				rule_order: 100,
+			} )
+			.reply( 202, { response_ticket: 't1', rule } );
+		await user.click(
+			await screen.findByRole( 'checkbox', { name: 'I understand this rule could block me' } )
+		);
+		const save = screen.getByRole( 'button', { name: 'Save changes' } );
+		await waitFor( () => expect( save ).toBeEnabled() );
+		await user.click( save );
+		await waitFor( () => expect( update.isDone() ).toBe( true ) );
 	} );
 
 	test( 'doesn’t offer your IP address when the allowlist already has it', async () => {

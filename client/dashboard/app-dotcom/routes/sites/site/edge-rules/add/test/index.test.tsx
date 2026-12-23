@@ -612,6 +612,66 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 		} );
 	} );
 
+	test.each( [
+		[ /^Block AI crawlers/, 'managed.block_ai_crawlers', {}, { rule_order: 100 } ],
+		[
+			/^IP allowlist/,
+			'managed.ip_allowlist',
+			{ action: 'skip_challenge', ips: [ visitorIp ] },
+			{},
+		],
+	] )( 'saves %s so that the allowlist runs first', async ( name, ruleKey, input, order ) => {
+		const user = userEvent.setup();
+		mockPage();
+
+		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
+
+		await user.click( await findRuleType( name ) );
+		if ( ruleKey === 'managed.ip_allowlist' ) {
+			await user.type( screen.getByLabelText( 'IP addresses' ), visitorIp );
+			await user.click(
+				screen.getByRole( 'radio', { name: 'Only browser checks; block rules still apply' } )
+			);
+		}
+		const definition = { version: 1, input };
+		api()
+			.post( `/wpcom/v2/sites/${ site.ID }/hosting/edge-rules/validate` )
+			.reply( 200, validResponse( definition ) );
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+		await screen.findByRole( 'heading', { name: 'Review' } );
+
+		let body: unknown;
+		const create = api()
+			.post( `/wpcom/v2/sites/${ site.ID }/hosting/edge-rules` )
+			.reply( 202, async ( request: Request ) => {
+				body = await request.json();
+				return { response_ticket: 't1', rule: null };
+			} );
+		await user.click( screen.getByRole( 'button', { name: 'Add rule' } ) );
+
+		await waitFor( () => expect( create.isDone() ).toBe( true ) );
+		expect( body ).toEqual( {
+			rule_key: ruleKey,
+			rule_name: expect.any( String ),
+			rule_definition: definition,
+			scope: 'site',
+			...order,
+		} );
+	} );
+
+	test( 'says that an allowlist rule for all domains doesn’t affect rules for one domain', async () => {
+		const user = userEvent.setup();
+		mockPage();
+
+		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
+
+		await user.click( await findRuleType( /^IP allowlist/ ) );
+		expect( screen.getByText( /Rules for one domain run first/ ) ).toBeVisible();
+
+		await user.click( screen.getByRole( 'radio', { name: 'One domain' } ) );
+		expect( screen.queryByText( /Rules for one domain run first/ ) ).not.toBeInTheDocument();
+	} );
+
 	test( 'stays on Review and explains a save error that no field owns', async () => {
 		const user = userEvent.setup();
 		mockPage();
