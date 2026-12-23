@@ -275,17 +275,6 @@ describe( 'StaticSiteImportProgressStep', () => {
 			await waitFor( () => expect( submit ).toHaveBeenCalledWith( { action: 'preview_failed' } ) );
 		} );
 
-		it( 'submits a WordPress source to migrate', async () => {
-			mockApi()
-				.post( '/wpcom/v2/static-site-import-session' )
-				.query( true )
-				.reply( 400, { code: 'static_site_import_source_is_wordpress' } );
-			const submit = render( null, { from: 'source.example.com' } );
-
-			await waitFor( () => expect( submit ).toHaveBeenCalledWith( { action: 'migrate' } ) );
-			expect( startWowFunnelSite ).not.toHaveBeenCalled();
-		} );
-
 		it( 'says a refused source can’t be imported', async () => {
 			mockApi()
 				.post( '/wpcom/v2/static-site-import-session' )

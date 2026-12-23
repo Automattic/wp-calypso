@@ -1,26 +1,28 @@
-.import-list--two-column > div:first-child {
-	display: flex;
-	flex-direction: column;
-	min-height: 100vh;
+// Fill the line instead of balancing the title over two short ones.
+.other-ways-to-move .step-container-v2__heading h1 {
+	text-wrap: pretty;
 }
 
-.import-list__content {
-	display: flex;
-	flex-direction: column;
-	gap: 32px;
+.other-ways-to-move__logo {
+	box-sizing: border-box;
+	padding: 2px;
+	border-radius: var( --wpds-border-radius-sm );
+	background-color: var( --studio-black );
 
-	// Fill the first line, as the design does, rather than evening out the two.
-	.step-container-v2__heading h1,
-	.step-container-v2__heading p {
-		text-wrap: pretty;
+	// On the path, because SummaryButton colors the svg.
+	path {
+		color: var( --color-text-inverted );
 	}
 
-	.list__importers {
-		max-width: none;
-		margin-inline: 0;
-	}
+	&.is-wordpress {
+		background-color: var( --color-wordpress-com );
 
-	.list__importers.list__importers-primary .list__importers-item-card {
-		padding: 1em;
+		path {
+			fill: currentColor;
+		}
 	}
+}
+
+.other-ways-to-move__more svg {
+	vertical-align: middle;
 }

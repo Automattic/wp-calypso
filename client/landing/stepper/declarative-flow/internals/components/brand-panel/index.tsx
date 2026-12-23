@@ -37,33 +37,39 @@ const WALL_COLUMNS = [
 interface Props {
 	headline?: ReactNode;
 	description?: ReactNode;
+	/** Shown in place of the wall of sites. */
+	image?: string;
 	className?: string;
 }
 
-export const BrandPanel = ( { headline, description, className }: Props ) => {
+export const BrandPanel = ( { headline, description, image, className }: Props ) => {
 	const translate = useTranslate();
 
 	return (
 		<div className={ clsx( 'brand-panel', className ) }>
 			<div className="brand-panel__content">
-				<div className="brand-panel__wall-fade" aria-hidden="true">
-					<div className="brand-panel__wall">
-						{ WALL_COLUMNS.map( ( column, columnIndex ) => (
-							<div className="brand-panel__column" key={ columnIndex }>
-								{ /* An even number of times, so the drift loops without a jump, and enough to fill tall panels. */ }
-								{ [ ...column, ...column, ...column, ...column ].map( ( src, cardIndex ) => (
-									<img
-										className="brand-panel__card"
-										src={ src }
-										alt=""
-										loading="lazy"
-										key={ cardIndex }
-									/>
-								) ) }
-							</div>
-						) ) }
+				{ image ? (
+					<img className="brand-panel__image" src={ image } alt="" loading="lazy" />
+				) : (
+					<div className="brand-panel__wall-fade" aria-hidden="true">
+						<div className="brand-panel__wall">
+							{ WALL_COLUMNS.map( ( column, columnIndex ) => (
+								<div className="brand-panel__column" key={ columnIndex }>
+									{ /* An even number of times, so the drift loops without a jump, and enough to fill tall panels. */ }
+									{ [ ...column, ...column, ...column, ...column ].map( ( src, cardIndex ) => (
+										<img
+											className="brand-panel__card"
+											src={ src }
+											alt=""
+											loading="lazy"
+											key={ cardIndex }
+										/>
+									) ) }
+								</div>
+							) ) }
+						</div>
 					</div>
-				</div>
+				) }
 				<div className="brand-panel__copy">
 					<p className="brand-panel__headline">
 						{ headline ?? translate( 'Millions of sites run on WordPress' ) }
