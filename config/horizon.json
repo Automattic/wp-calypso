@@ -134,7 +134,6 @@
 		"press-this": true,
 		"purchases/cancel-options-cards": false,
 		"purchases/new-payment-methods": true,
-		"purchases/split-cancel-remove": false,
 		"purchases/site-transfer": true,
 		"resurrected-users/90-day-eligibility": true,
 		"reader/social": true,

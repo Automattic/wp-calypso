@@ -17,8 +17,6 @@ import QueryProducts from 'calypso/components/data/query-products-list';
 import QuerySitePlans from 'calypso/components/data/query-site-plans';
 import FormattedHeader from 'calypso/components/formatted-header';
 import { withLocalizedMoment } from 'calypso/components/localized-moment';
-import { useIsSplitCancelRemoveEnabled } from 'calypso/dashboard/billing/hooks/use-is-split-cancel-remove-enabled';
-import { getSolutionsForReason } from 'calypso/dashboard/billing/purchase-cancellation/utils/get-solutions-for-reason';
 import {
 	isAgencyPartnerType,
 	isExpiredOrRemoved,
@@ -56,7 +54,6 @@ import { AtomicRevertStep } from './step-components/atomic-revert-step';
 import EducationContentStep from './step-components/educational-content-step';
 import FeedbackStep from './step-components/feedback-step';
 import NextAdventureStep from './step-components/next-adventure-step';
-import SolutionsCardsUpsellStep from './step-components/solutions-cards-upsell-step';
 import UpsellStep from './step-components/upsell-step';
 import {
 	ATOMIC_REVERT_STEP,
@@ -74,8 +71,6 @@ import type { IAppState } from 'calypso/state/types';
 import type { ReactNode } from 'react';
 
 import './style.scss';
-
-type UpsellState = UpsellType | 'solutions-cards';
 
 type EventOrValue = string | { currentTarget?: { value?: string } };
 
@@ -103,11 +98,8 @@ export interface CancelPurchaseFormOwnProps {
 	skipRemovePlanSurvey?: boolean;
 	cancellationInProgress?: boolean;
 	intent?: DisplayVariant | null;
-	purchaseSettingsUrl?: string;
-	isSplitCancelRemoveEnabled?: boolean;
 	downgradeClick?: ( upsell: string ) => void;
 	freeMonthOfferClick?: () => void;
-	onSwitchToMonthly?: () => void;
 	downgradePlanToPersonalPrice?: number | null;
 	downgradePlanToMonthlyPrice?: number | null;
 }
@@ -147,7 +139,7 @@ interface CancelPurchaseFormState {
 	importQuestionRadio?: string;
 	isSubmitting: boolean;
 	solution: string;
-	upsell: UpsellState;
+	upsell: UpsellType;
 	atomicRevertCheckOne: boolean;
 	atomicRevertCheckTwo: boolean;
 	purchaseIsAlreadyExtended: boolean;
@@ -160,13 +152,7 @@ class CancelPurchaseForm extends Component< CancelPurchaseFormProps, CancelPurch
 	};
 
 	getAllSurveySteps() {
-		const {
-			purchase,
-			skipRemovePlanSurvey,
-			willAtomicSiteRevert,
-			flowType,
-			isSplitCancelRemoveEnabled,
-		} = this.props;
+		const { purchase, skipRemovePlanSurvey, willAtomicSiteRevert, flowType } = this.props;
 		let steps = [ FEEDBACK_STEP ];
 
 		if (
@@ -182,11 +168,7 @@ class CancelPurchaseForm extends Component< CancelPurchaseFormProps, CancelPurch
 			steps = [ FEEDBACK_STEP, NEXT_ADVENTURE_STEP ];
 		}
 
-		if (
-			willAtomicSiteRevert &&
-			flowType === CANCEL_FLOW_TYPE.REMOVE &&
-			! isSplitCancelRemoveEnabled
-		) {
+		if ( willAtomicSiteRevert && flowType === CANCEL_FLOW_TYPE.REMOVE ) {
 			steps.push( ATOMIC_REVERT_STEP );
 		}
 
@@ -282,12 +264,10 @@ class CancelPurchaseForm extends Component< CancelPurchaseFormProps, CancelPurch
 			canOfferFreeMonth:
 				!! freeMonthOfferClick && ! purchaseIsAlreadyExtended && ! purchase.is_refundable,
 		} );
-		const hasSolutionsCards =
-			this.props.isSplitCancelRemoveEnabled && ( getSolutionsForReason( value )?.length ?? 0 ) > 0;
 		this.setState( {
 			questionOneText: value,
 			questionOneDetails: detailsValue || questionOneDetails,
-			upsell: upsellFromType || ( hasSolutionsCards ? 'solutions-cards' : '' ),
+			upsell: upsellFromType,
 		} );
 	};
 
@@ -473,38 +453,10 @@ class CancelPurchaseForm extends Component< CancelPurchaseFormProps, CancelPurch
 			const allSteps = this.getAllSurveySteps();
 			const isLastStep = surveyStep === allSteps[ allSteps.length - 1 ];
 
-			const solutions = getSolutionsForReason( this.state.questionOneText || '' );
-			const useSolutionsCards =
-				this.props.isSplitCancelRemoveEnabled && solutions && solutions.length > 0;
-
-			// When flag is on and we have solution cards for this reason, show them
-			// instead of the legacy education or single-upsell step.
-			if ( useSolutionsCards ) {
-				return (
-					<SolutionsCardsUpsellStep
-						cancellationReason={ this.state.questionOneText }
-						cancellationInProgress={ this.props.cancellationInProgress }
-						cancelBundledDomain={ this.props.cancelBundledDomain }
-						closeDialog={ this.closeDialog }
-						downgradePlanPrice={ this.props.downgradePlanToMonthlyPrice }
-						includedDomainPurchase={ this.props.includedDomainPurchase }
-						intent={ intent }
-						onClickDowngrade={ this.downgradeClick }
-						onDeclineUpsell={ isLastStep ? this.onSubmit : this.clickNext }
-						onSwitchToMonthly={ this.props.onSwitchToMonthly }
-						purchase={ purchase }
-						purchaseSettingsUrl={ this.props.purchaseSettingsUrl }
-						recordEvent={ this.recordEvent }
-						refundAmount={ this.getRefundAmount() }
-						site={ site as SiteDetails }
-					/>
-				);
-			}
-
 			if ( upsell.startsWith( 'education:' ) ) {
 				return (
 					<EducationContentStep
-						type={ upsell as UpsellType }
+						type={ upsell }
 						site={ site as SiteDetails }
 						onDecline={ isLastStep ? this.onSubmit : this.clickNext }
 						cancellationReason={ this.state.questionOneText }
@@ -514,7 +466,7 @@ class CancelPurchaseForm extends Component< CancelPurchaseFormProps, CancelPurch
 
 			return (
 				<UpsellStep
-					upsell={ this.state.upsell as UpsellType }
+					upsell={ this.state.upsell }
 					cancellationReason={ this.state.questionOneText }
 					purchase={ purchase }
 					site={ site as SiteDetails }
@@ -998,7 +950,7 @@ const ConnectedCancelPurchaseForm = connect(
 
 type WrappedCancelPurchaseFormProps = Omit<
 	CancelPurchaseFormOwnProps,
-	'downgradePlanToPersonalPrice' | 'downgradePlanToMonthlyPrice' | 'isSplitCancelRemoveEnabled'
+	'downgradePlanToPersonalPrice' | 'downgradePlanToMonthlyPrice'
 >;
 
 const WrappedCancelPurchaseForm = ( props: WrappedCancelPurchaseFormProps ) => {
@@ -1015,7 +967,6 @@ const WrappedCancelPurchaseForm = ( props: WrappedCancelPurchaseFormProps ) => {
 		siteId: null,
 		useCheckPlanAvailabilityForPurchase,
 	} );
-	const isSplitCancelRemoveEnabled = useIsSplitCancelRemoveEnabled();
 
 	return (
 		<ConnectedCancelPurchaseForm
@@ -1026,7 +977,6 @@ const WrappedCancelPurchaseForm = ( props: WrappedCancelPurchaseFormProps ) => {
 			downgradePlanToMonthlyPrice={
 				monthlySlug ? pricingMeta?.[ monthlySlug ]?.originalPrice?.full : undefined
 			}
-			isSplitCancelRemoveEnabled={ isSplitCancelRemoveEnabled }
 		/>
 	);
 };

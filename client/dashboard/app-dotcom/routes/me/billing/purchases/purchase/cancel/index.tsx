@@ -12,7 +12,6 @@ import {
 	purchaseCancelFeaturesQuery,
 	purchaseQuery,
 	siteByIdQuery,
-	siteDomainsQuery,
 	sitePurchasesQuery,
 	userPreferenceMutation,
 	hasPurchaseBeenExtendedQuery,
@@ -40,7 +39,6 @@ import { useAnalytics } from '../../../../../../../app/analytics';
 import Breadcrumbs from '../../../../../../../app/breadcrumbs';
 import { useLocale } from '../../../../../../../app/locale';
 import { withSnackbar } from '../../../../../../../app/snackbars/with-snackbar';
-import { useIsSplitCancelRemoveEnabled } from '../../../../../../../billing/hooks/use-is-split-cancel-remove-enabled';
 import CancelPurchaseForm from '../../../../../../../billing/purchase-cancellation/components/cancel-purchase-form';
 import CancelPurchaseNotice from '../../../../../../../billing/purchase-cancellation/components/cancel-purchase-notice';
 import CancellationPreSurveyContent from '../../../../../../../billing/purchase-cancellation/components/cancellation-pre-survey-content';
@@ -176,10 +174,6 @@ function CancelPurchaseInner() {
 		enabled: purchaseHasQueryableSite,
 	} );
 	const { data: plans } = useSuspenseQuery( plansQuery() );
-	const isSplitCancelRemoveEnabled = useIsSplitCancelRemoveEnabled();
-	// Under the split cancel/remove experiment the pre-survey confirmation screen
-	// gates the survey on `confirmationPassed`. Flag-off keeps the legacy
-	// `surveyShown` gate.
 	const atSurvey = Boolean( state.confirmationPassed || state.surveyShown );
 	const { isLoading: cancelOptionsIsLoading, showCards: showCancelOptionsCards } =
 		useCancelOptionsExperiment( purchase, atSurvey );
@@ -212,14 +206,6 @@ function CancelPurchaseInner() {
 		...domainQuery( purchase.meta ?? '' ),
 		enabled: Boolean( purchase.meta ),
 	} );
-	// site.options.unmapped_url is incorrect for .home.blog sites — read the
-	// actual WPCOM domain from the site's domain list instead.
-	const { data: siteDomains } = useQuery( {
-		...siteDomainsQuery( purchase.blog_id ),
-		enabled: purchaseHasQueryableSite,
-	} );
-	const wpcomDomain =
-		siteDomains?.find( ( d ) => d.wpcom_domain || d.is_wpcom_staging_domain )?.domain ?? null;
 	const { data: cancellationOffers } = useQuery( {
 		...cancellationOffersQuery( purchase.blog_id, purchase.ID ),
 		enabled: purchaseHasQueryableSite,
@@ -310,18 +296,13 @@ function CancelPurchaseInner() {
 		} );
 	};
 	const flowType = getPurchaseCancellationFlowType( purchase );
-	// Intent is set when the user clicks either Cancel or Remove on Purchase
-	// Settings (behind the split cancel/remove experiment). When present,
-	// it drives both the screen variant (copy) and the backend mutation.
-	// When absent (flag-off, old deep link), fall back to today's flowType heuristic.
+	// Intent comes from the URL and sets both the screen copy and the mutation.
+	// Without one, flowType sets them.
 	const cancelSearch = useSearch( { from: billingPurchaseCancelRoute.fullPath } );
 	const intent = getCancelIntentFromSearch( cancelSearch );
 	const displayVariant = getDisplayVariant( intent, flowType );
-	// Fire-on-confirm applies to the Cancel and Auto-renew intents — the user
-	// clicked "Cancel" on Purchase Settings or toggled off auto-renew, and we
-	// want the mutation to settle before the survey appears (so the heading can
-	// read "Cancellation confirmed" / "Auto-renew disabled"). Remove, and the
-	// no-intent legacy deep link, defer the mutation to onSurveyComplete.
+	// Cancel and Auto-renew run the mutation before the survey, so its heading can
+	// read "Cancellation confirmed" / "Auto-renew disabled". Otherwise it runs in onSurveyComplete.
 	const fireOnConfirm = intent === 'cancel' || intent === 'auto-renew';
 	const getCancelledSearch = () => ( {
 		cancelled: true as const,
@@ -378,13 +359,8 @@ function CancelPurchaseInner() {
 		// removed purchases short-circuit here. This matches behavior from before
 		// the server began reporting grace-period purchases as "expired".
 		const hasBeenRemoved = isRemoved( purchase );
-		// When intent is URL-sourced (user clicked Cancel or Remove on Purchase
-		// Settings), the pre-survey confirmation MUST render first — regardless
-		// of prior survey completion cache or removed state. The existing
-		// short-circuit (surveyShown: true when REMOVE_PLAN_STEP is first, or
-		// when the subscription has been removed) bypasses our confirmation
-		// screen. Gate it on intent absence so flag-on users always see the
-		// matching confirmation.
+		// A link with an intent always starts on the confirmation screen. Other links skip
+		// it for a removed purchase, or for a plan removal whose survey is already done.
 		const shortCircuitToSurvey = REMOVE_PLAN_STEP === firstStep || hasBeenRemoved;
 		const surveyShownInitial = intent ? false : shortCircuitToSurvey;
 
@@ -633,11 +609,7 @@ function CancelPurchaseInner() {
 		} );
 	};
 
-	// Single source of truth for the effective flow when intent is URL-sourced
-	// (Purchase Settings Cancel/Remove buttons), the eligibility banner sets
-	// refund intent, or the treatment banner forces auto-renew off on the
-	// default Cancel of a refundable plan. Takes cancelIntent as a parameter
-	// so confirm-click callers can pass the fresh value before setState commits.
+	// Takes cancelIntent because state still has the old value at confirm-click.
 	const computeEffectiveFlowType = (
 		cancelIntent: CancelPurchaseState[ 'cancelIntent' ]
 	): CancelFlowType => {
@@ -646,9 +618,6 @@ function CancelPurchaseInner() {
 		}
 		if ( cancelIntent === 'refund' ) {
 			return CANCEL_FLOW_TYPE.CANCEL_WITH_REFUND;
-		}
-		if ( flowType === CANCEL_FLOW_TYPE.CANCEL_WITH_REFUND && isSplitCancelRemoveEnabled ) {
-			return CANCEL_FLOW_TYPE.CANCEL_AUTORENEW;
 		}
 		return mutationFlowType;
 	};
@@ -891,7 +860,6 @@ function CancelPurchaseInner() {
 					options: {
 						product_id: purchase.product_id,
 						cancel_bundled_domain: state.cancelBundledDomain ?? false,
-						email_variant: isSplitCancelRemoveEnabled ? 'treatment' : 'control',
 					},
 				},
 				{
@@ -1000,22 +968,13 @@ function CancelPurchaseInner() {
 				queryClient.invalidateQueries( { queryKey: userPurchasesQuery().queryKey } );
 			}, CACHE_GUARD_DURATION_MS );
 
-			// 3. Navigate away — the purchase is gone, so its settings page is no
-			//    longer useful. Atomic-revert removals still route to the purchases
-			//    list so the backup-download notice (with its export CTA) can show;
-			//    everything else follows the site-page / purchases-list rule.
+			// 3. Leave the removed purchase's page. Atomic-revert removals go to the
+			//    purchases list, others to their site page when there is one.
 			invokeSurvicateEvent( 'purchaseRemoved' );
-			const productNoun = getProductNounForCategory( classifyPurchaseForCopy( purchase ) );
 			if ( purchase.will_atomic_revert_after_removal ) {
-				navigate( {
-					to: billingPurchasesRoute.to,
-					search: {
-						removed: productNoun,
-						removedId: purchase.ID,
-						removedDomain: purchase.domain,
-					},
-				} );
+				navigate( { to: billingPurchasesRoute.to } );
 			} else {
+				const productNoun = getProductNounForCategory( classifyPurchaseForCopy( purchase ) );
 				navigateAfterRemoval(
 					sprintf(
 						/* translators: %(productNoun)s is plan/domain/email/theme/plugin/subscription. */
@@ -1025,14 +984,8 @@ function CancelPurchaseInner() {
 				);
 			}
 
-			// 4. Fire mutation in background. On failure, restore the purchase to
-			//    the cache and surface an error snackbar (visible on whichever
-			//    destination the user landed on). When the atomic-revert path routed
-			//    to the purchases list, that list also watches userPurchasesQuery for
-			//    reappearance and self-dismisses its notice. The cache guard's
-			//    re-strip happens synchronously inside the QueryCache notify callback,
-			//    so the list's useEffect never observes transient success-path
-			//    reappearances.
+			// 4. Remove the purchase in the background. On failure, put it back in
+			//    the list and show an error snackbar on the page the user is on.
 			removePurchaseMutator
 				.mutateAsync( purchase.ID )
 				.then( () => {
@@ -1155,7 +1108,7 @@ function CancelPurchaseInner() {
 			survey_responses: enrichedSurveyData( surveyData, purchase ),
 		} );
 
-		if ( flowType === CANCEL_FLOW_TYPE.CANCEL_AUTORENEW && ! isSplitCancelRemoveEnabled ) {
+		if ( flowType === CANCEL_FLOW_TYPE.CANCEL_AUTORENEW ) {
 			cancelPurchaseSurveyCompleted();
 		}
 
@@ -1353,7 +1306,7 @@ function CancelPurchaseInner() {
 	const planName = purchase.is_domain_registration ? purchase.meta : purchase.product_name;
 	const isDomainRemoval = flowType === CANCEL_FLOW_TYPE.REMOVE && purchase.is_domain_registration;
 
-	if ( isDomainRemoval && ! isSplitCancelRemoveEnabled ) {
+	if ( isDomainRemoval ) {
 		return (
 			<PageLayout
 				size="small"
@@ -1490,9 +1443,6 @@ function CancelPurchaseInner() {
 									includedDomainPurchase={ includedDomainPurchase }
 									atomicTransfer={ atomicTransfer }
 									selectedDomain={ selectedDomain }
-									site={ site }
-									wpcomDomain={ wpcomDomain }
-									activeMarketplaceSubscriptions={ activeSubscriptions }
 									state={ state }
 									purchaseCancelFeatures={ purchaseCancelFeatures }
 									isBusy={ isMutationPending }

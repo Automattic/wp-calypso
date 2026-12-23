@@ -2,25 +2,10 @@
  * @vitest-environment jsdom
  */
 
-import config from '@automattic/calypso-config';
 import { screen } from '@testing-library/react';
-import { type MockedFunction, vi } from 'vitest';
 import ConfirmCheckbox from '..';
 import { render } from '../../../../../test-utils';
 import type { Purchase } from '@automattic/api-core';
-
-vi.mock( '@automattic/calypso-config', () => {
-	const fn = vi.fn( () => '' );
-	return {
-		...Object.assign( fn, {
-			__esModule: true,
-			default: fn,
-			isEnabled: vi.fn( () => false ),
-		} ),
-	};
-} );
-
-const mockedIsEnabled = config.isEnabled as MockedFunction< typeof config.isEnabled >;
 
 function makePurchase( overrides: Partial< Purchase > = {} ): Purchase {
 	return {
@@ -54,28 +39,9 @@ const defaultProps = {
 };
 
 describe( '<ConfirmCheckbox />', () => {
-	beforeEach( () => {
-		mockedIsEnabled.mockImplementation( () => false );
-	} );
-
-	test( '"Contact us" renders as a button (not a support link) when split-cancel-remove flag is off', () => {
-		mockedIsEnabled.mockImplementation( () => false );
-
+	test( '"Contact us" renders as a button', () => {
 		render( <ConfirmCheckbox { ...defaultProps } purchase={ makePurchase() } /> );
 
-		const contactLink = screen.getByRole( 'button', { name: /contact us/i } );
-		expect( contactLink ).toBeVisible();
-		// It should NOT be an anchor pointing to external support
-		expect( contactLink.tagName ).not.toBe( 'A' );
-	} );
-
-	test( '"Contact us" renders as a button (not a support link) when split-cancel-remove flag is on', () => {
-		mockedIsEnabled.mockImplementation( ( flag ) => flag === 'purchases/split-cancel-remove' );
-
-		render( <ConfirmCheckbox { ...defaultProps } purchase={ makePurchase() } /> );
-
-		const contactLink = screen.getByRole( 'button', { name: /contact us/i } );
-		expect( contactLink ).toBeVisible();
-		expect( contactLink.tagName ).not.toBe( 'A' );
+		expect( screen.getByRole( 'button', { name: /contact us/i } ) ).toBeVisible();
 	} );
 } );

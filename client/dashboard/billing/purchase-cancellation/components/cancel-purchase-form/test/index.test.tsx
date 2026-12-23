@@ -274,7 +274,6 @@ describe( '<CancelPurchaseForm />', () => {
 
 		afterEach( () => {
 			disable( 'purchases/cancel-options-cards' );
-			disable( 'purchases/split-cancel-remove' );
 		} );
 
 		test( 'shows the cards for a reason that has them when the cards flag is on', () => {
@@ -323,23 +322,6 @@ describe( '<CancelPurchaseForm />', () => {
 		} );
 
 		test( 'shows the Personal offer instead of the cards when the cards flag is off', () => {
-			render(
-				<CancelPurchaseForm
-					{ ...upsellStepProps }
-					questionOneText="tooExpensive"
-					upsell="downgrade-personal"
-				/>
-			);
-
-			expect(
-				screen.getByRole( 'heading', { name: 'Switch to a more affordable plan' } )
-			).toBeVisible();
-			expect( screen.queryByRole( 'list', { name: cardsListName } ) ).not.toBeInTheDocument();
-		} );
-
-		test( 'keeps the Personal offer when only the split cancel/remove flag is on', () => {
-			enable( 'purchases/split-cancel-remove' );
-
 			render(
 				<CancelPurchaseForm
 					{ ...upsellStepProps }
@@ -438,7 +420,6 @@ describe( '<CancelPurchaseForm />', () => {
 
 		afterEach( () => {
 			disable( 'purchases/cancel-options-cards' );
-			disable( 'purchases/split-cancel-remove' );
 		} );
 
 		test( 'offers a free month on its own screen when the cards flag is off', async () => {
