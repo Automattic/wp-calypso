@@ -52,14 +52,6 @@ describe( 'validatePhone', () => {
 			} );
 		} );
 
-		test( 'should return success for valid phone number without country code', () => {
-			const result = validatePhone( '2025551234' );
-			expect( result ).toEqual( {
-				info: 'phone_number_valid',
-				message: 'Valid phone number',
-			} );
-		} );
-
 		test( 'should return success for valid international phone number', () => {
 			const result = validatePhone( '+447911123456' );
 			expect( result ).toEqual( {

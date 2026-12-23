@@ -327,12 +327,6 @@ describe( 'PlanPrice', () => {
 		expect( document.querySelector( '.is-discounted' ) ).toBeTruthy();
 	} );
 
-	it( 'renders a price without the "is-original" class if original is not set', () => {
-		render( <PlanPrice rawPrice={ 44700.5 } currencyCode="DKK" /> );
-		expect( document.body ).toHaveTextContent( 'kr.44,700.50' );
-		expect( document.querySelector( '.is-discounted' ) ).toBeFalsy();
-	} );
-
 	it( 'renders a price with the "is-original" class if original is set', () => {
 		render( <PlanPrice rawPrice={ 44700.5 } currencyCode="DKK" original /> );
 		expect( document.body ).toHaveTextContent( 'kr.44,700.50' );

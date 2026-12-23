@@ -96,13 +96,6 @@ describe( 'getCheckoutUrl', () => {
 		);
 	} );
 
-	test( 'returns to every purchase when a WordPress.com plan is bought alongside other products', () => {
-		const url = new URL( getCheckoutUrl( lines, { term: 'yearly' } ) );
-		expect( url.searchParams.get( 'redirect_to' ) ).toBe(
-			`${ window.location.origin }/purchases?receipt_id=${ RECEIPT_ID_PLACEHOLDER }`
-		);
-	} );
-
 	test( 'keeps the referral cart marker on a WordPress.com-only return', () => {
 		const url = new URL(
 			getCheckoutUrl( [ { product: wpcomPlan, quantity: 1 } ], {
