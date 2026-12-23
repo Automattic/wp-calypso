@@ -27,9 +27,7 @@ export const billingPurchaseRoute = createRoute( {
 	} ),
 	getParentRoute: () => billingPurchasesRoute,
 	beforeLoad: async ( { location, params } ) => {
-		if (
-			! /\/(payment-method\/change|move|cancel|site-actions\/[^/]+)\/?$/.test( location.pathname )
-		) {
+		if ( ! /\/(payment-method\/change|move|cancel)\/?$/.test( location.pathname ) ) {
 			return;
 		}
 		const purchase = await queryClient

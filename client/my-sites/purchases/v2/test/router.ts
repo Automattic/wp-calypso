@@ -8,7 +8,6 @@ import { billingPurchaseCancelRoute } from 'calypso/dashboard/app-dotcom/routes/
 import { billingPurchaseMoveRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/purchases/purchase/move/route';
 import { billingPurchasePaymentMethodChangeRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/purchases/purchase/payment-method/change/route';
 import { billingPurchaseRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/purchases/purchase/route';
-import { billingPurchaseSiteActionsRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/purchases/purchase/site-actions/action/route';
 import { isJetpackCloud } from 'calypso/dashboard/utils/jetpack';
 import { getJetpackCloudExternalUrl } from '../router';
 
@@ -42,10 +41,6 @@ describe( 'site-level purchases backport router', () => {
 		[
 			billingPurchasePaymentMethodChangeRoute,
 			'/purchases/subscriptions/$siteSlug/$purchaseId/payment-method/change',
-		],
-		[
-			billingPurchaseSiteActionsRoute,
-			'/purchases/subscriptions/$siteSlug/$purchaseId/site-actions/$action',
 		],
 		[ billingPurchaseMoveRoute, '/purchases/subscriptions/$siteSlug/$purchaseId/move' ],
 		[ billingHistoryReceiptRoute, '/purchases/billing-history/$siteSlug/$receiptId' ],

@@ -13,7 +13,6 @@ import {
 	purchaseDetails,
 	purchaseCancel,
 	purchaseChangePaymentMethod,
-	purchaseSiteActions,
 	purchaseMove,
 	billingHistory,
 	receiptView,
@@ -56,14 +55,6 @@ export default ( router ) => {
 		'/purchases/subscriptions/:site/:purchaseId/confirm-cancel-domain',
 		...commonHandlers,
 		redirectToPurchaseCancel,
-		makeLayout,
-		clientRender
-	);
-
-	page(
-		'/purchases/subscriptions/:site/:purchaseId/site-actions/:action',
-		...commonHandlers,
-		purchaseSiteActions,
 		makeLayout,
 		clientRender
 	);
