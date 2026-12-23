@@ -54,7 +54,7 @@ describe( 'createMessageRenderer', () => {
 		await act( async () =>
 			root.render(
 				<MessageRenderer>
-					{ 'Do:\n  - a\n  - b\n\nRun:\n\n    npm install\n\n**Done' }
+					{ 'Do:\n  - a\n  - b\n\nRun:\n\n    cp *.js dist\n\n**Done' }
 				</MessageRenderer>
 			)
 		);
@@ -65,7 +65,7 @@ describe( 'createMessageRenderer', () => {
 		} );
 
 		expect( container.querySelectorAll( 'ul' ) ).toHaveLength( 1 );
-		expect( container.querySelector( 'pre' )?.textContent ).toBe( 'npm install\n' );
+		expect( container.querySelector( 'pre' )?.textContent ).toBe( 'cp *.js dist\n' );
 
 		await act( async () => root.unmount() );
 	} );

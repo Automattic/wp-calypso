@@ -96,7 +96,11 @@ export function createMessageRenderer(
 						const blocks = await utils.parseMarkdownIntoBlocks( children );
 						const processedContent = blocks
 							.map( ( block ) => {
-								return utils.parseIncompleteMarkdown( block.trimEnd() );
+								const text = block.trimEnd();
+								// Indented code is literal, so closing marks would show up in it.
+								return /^(?: {4}| {0,3}\t)/.test( text )
+									? text
+									: utils.parseIncompleteMarkdown( text );
 							} )
 							.join( '\n\n' );
 						setProcessedText( processedContent );
