@@ -30,7 +30,6 @@ import type {
 	FilePart,
 	Message,
 	SendMessageParams,
-	Task,
 	TaskUpdate,
 	ToolCallDataPart,
 } from '../client/types/index';
@@ -127,7 +126,7 @@ function isToolResultOnlyMessage( message: Message ): boolean {
 		message.parts.length > 0 &&
 		message.parts.every(
 			( part ) =>
-				part.type === 'data' &&
+				part.kind === 'data' &&
 				!! part.data &&
 				typeof part.data === 'object' &&
 				'toolCallId' in part.data &&
@@ -150,7 +149,7 @@ async function resolvePromisesInConversationHistory(
 		if ( message.parts && Array.isArray( message.parts ) ) {
 			// Check if this message has tool result parts that might contain promises
 			const hasToolResults = message.parts.some(
-				( part: any ) => part.type === 'data' && 'toolCallId' in part.data && 'result' in part.data
+				( part: any ) => part.kind === 'data' && 'toolCallId' in part.data && 'result' in part.data
 			);
 
 			if ( hasToolResults ) {
@@ -197,6 +196,8 @@ interface ManagedAgent {
 	currentAbortController: AbortController | null;
 	/** User turn still running, across its tool follow-ups. */
 	inFlightUserMessageId: string | null;
+	/** Task paused on `input-required`, which tool results continue via `message.taskId`. */
+	pendingTaskId?: string | null;
 }
 
 /**
@@ -211,7 +212,7 @@ export interface AgentManager {
 		key: string,
 		message: string,
 		options?: Partial< SendMessageParams >
-	) => Promise< Task >;
+	) => Promise< TaskUpdate >;
 	sendMessageStream: (
 		key: string,
 		message: string,
@@ -342,7 +343,7 @@ function createAgentManager(): AgentManager {
 			key: string,
 			message: string,
 			options: Partial< SendMessageParams > = {}
-		): Promise< Task > {
+		): Promise< TaskUpdate > {
 			const managedAgent = agents.get( key );
 			if ( ! managedAgent ) {
 				throw new Error( `Agent with key "${ key }" not found` );
@@ -363,14 +364,14 @@ function createAgentManager(): AgentManager {
 			} );
 
 			// Capture sessionId from server response
-			if ( task.sessionId ) {
+			if ( task.contextId ) {
 				const oldSessionId = managedAgent.sessionId;
 				// Always update the sessionId for consistency, even if unchanged
 				// (this is a simple assignment and keeps code straightforward)
-				managedAgent.sessionId = task.sessionId;
+				managedAgent.sessionId = task.contextId;
 
-				if ( oldSessionId !== task.sessionId ) {
-					notifySessionIdChange( managedAgent.onSessionIdChange, task.sessionId );
+				if ( oldSessionId !== task.contextId ) {
+					notifySessionIdChange( managedAgent.onSessionIdChange, task.contextId );
 				}
 
 				// Update localStorage only when sessionId actually changes
@@ -378,16 +379,16 @@ function createAgentManager(): AgentManager {
 				// Note: We intentionally skip updating storage when IDs are equal
 				if (
 					oldSessionId &&
-					task.sessionId &&
-					oldSessionId !== task.sessionId &&
+					task.contextId &&
+					oldSessionId !== task.contextId &&
 					managedAgent.sessionIdStorageKey
 				) {
 					log(
 						'Session ID changed from %s to %s, updating localStorage',
 						oldSessionId,
-						task.sessionId
+						task.contextId
 					);
-					updateSessionIdInLocalStorage( managedAgent.sessionIdStorageKey, task.sessionId );
+					updateSessionIdInLocalStorage( managedAgent.sessionIdStorageKey, task.contextId );
 				}
 			}
 
@@ -398,13 +399,13 @@ function createAgentManager(): AgentManager {
 				// Extract all tool-related parts from the final message
 				const toolParts = task.status.message.parts.filter(
 					( part ) =>
-						part.type === 'data' &&
+						part.kind === 'data' &&
 						'toolCallId' in part.data &&
 						( 'arguments' in part.data || 'result' in part.data )
 				);
 
 				// Extract text parts from final message
-				const textParts = task.status.message.parts.filter( ( part ) => part.type === 'text' );
+				const textParts = task.status.message.parts.filter( ( part ) => part.kind === 'text' );
 
 				// Create complete message with tool parts + text parts in proper order
 				completeAgentMessage = {
@@ -530,7 +531,7 @@ function createAgentManager(): AgentManager {
 				// Add contentType to the TextPart metadata if provided
 				if ( msgContentType ) {
 					const lastPart = messageObj.parts[ messageObj.parts.length - 1 ];
-					if ( lastPart && lastPart.type === 'text' ) {
+					if ( lastPart && lastPart.kind === 'text' ) {
 						lastPart.metadata = {
 							...lastPart.metadata,
 							contentType: msgContentType,
@@ -558,7 +559,7 @@ function createAgentManager(): AgentManager {
 					const fileName = ( imageMetadata?.fileName as string ) || 'image';
 
 					return {
-						type: 'file',
+						kind: 'file',
 						file: {
 							name: fileName,
 							mimeType,
@@ -612,14 +613,14 @@ function createAgentManager(): AgentManager {
 						} ),
 				} ) ) {
 					// Capture sessionId from server response (always trust the server)
-					if ( update.sessionId ) {
+					if ( update.contextId ) {
 						const oldSessionId = managedAgent.sessionId;
 						// Always update the sessionId for consistency, even if unchanged
 						// (this is a simple assignment and keeps code straightforward)
-						managedAgent.sessionId = update.sessionId;
+						managedAgent.sessionId = update.contextId;
 
-						if ( oldSessionId !== update.sessionId ) {
-							notifySessionIdChange( managedAgent.onSessionIdChange, update.sessionId );
+						if ( oldSessionId !== update.contextId ) {
+							notifySessionIdChange( managedAgent.onSessionIdChange, update.contextId );
 						}
 
 						// Update localStorage only when sessionId actually changes
@@ -628,24 +629,24 @@ function createAgentManager(): AgentManager {
 						// 2. Temporary -> stable session ID transitions
 						// Note: We intentionally skip updating storage when IDs are equal
 						if (
-							update.sessionId &&
-							oldSessionId !== update.sessionId &&
+							update.contextId &&
+							oldSessionId !== update.contextId &&
 							managedAgent.sessionIdStorageKey
 						) {
 							log(
 								'Session ID %s, updating localStorage',
 								oldSessionId
-									? `changed from ${ oldSessionId } to ${ update.sessionId }`
-									: `received: ${ update.sessionId }`
+									? `changed from ${ oldSessionId } to ${ update.contextId }`
+									: `received: ${ update.contextId }`
 							);
-							updateSessionIdInLocalStorage( managedAgent.sessionIdStorageKey, update.sessionId );
+							updateSessionIdInLocalStorage( managedAgent.sessionIdStorageKey, update.contextId );
 						}
 
 						// Persist under the server id and drop the temp local-* key
 						// (skip when conversationStorageKey owns the slot name).
 						if (
 							oldSessionId?.startsWith( 'local-' ) &&
-							oldSessionId !== update.sessionId &&
+							oldSessionId !== update.contextId &&
 							! managedAgent.conversationStorageKey
 						) {
 							if ( withHistory ) {
@@ -653,6 +654,10 @@ function createAgentManager(): AgentManager {
 							}
 							await clearConversation( oldSessionId );
 						}
+					}
+
+					if ( update.status?.state === 'input-required' && update.id ) {
+						managedAgent.pendingTaskId = update.id;
 					}
 
 					// Save tool interactions when input is required (this saves the agent message with tool calls)
@@ -728,6 +733,7 @@ function createAgentManager(): AgentManager {
 					if ( update.final && update.status?.state !== 'input-required' ) {
 						// Clear tool call tracking for next batch
 						currentToolCallIds = [];
+						managedAgent.pendingTaskId = null;
 
 						managedAgent.inFlightUserMessageId = null;
 
@@ -798,7 +804,7 @@ function createAgentManager(): AgentManager {
 			}
 
 			const isMatchingToolResult = ( part: any ) =>
-				part.type === 'data' && part.data?.toolCallId === toolCallId && 'result' in part.data;
+				part.kind === 'data' && part.data?.toolCallId === toolCallId && 'result' in part.data;
 
 			// Remove existing tool result for this `toolCallId` from conversation
 			// history to prevent duplicate results (server rejects mismatched pairs).
@@ -811,6 +817,7 @@ function createAgentManager(): AgentManager {
 
 			yield* this.sendMessageStream( key, '', {
 				...options,
+				taskId: options.taskId ?? managedAgent.pendingTaskId ?? undefined,
 				message: {
 					role: 'user',
 					kind: 'message',
@@ -846,7 +853,7 @@ function createAgentManager(): AgentManager {
 
 			const answered = new Set( results.map( ( { toolCallId } ) => toolCallId ) );
 			const isAnsweredResult = ( part: any ) =>
-				part.type === 'data' && answered.has( part.data?.toolCallId ) && 'result' in part.data;
+				part.kind === 'data' && answered.has( part.data?.toolCallId ) && 'result' in part.data;
 
 			// Drop earlier results for the answered calls; the server rejects a call
 			// with two results.
@@ -860,14 +867,14 @@ function createAgentManager(): AgentManager {
 			const knownCallIds = new Set(
 				managedAgent.conversationHistory.flatMap( ( msg ) =>
 					msg.parts
-						.filter( ( p: any ) => p.type === 'data' && 'arguments' in ( p.data ?? {} ) )
+						.filter( ( p: any ) => p.kind === 'data' && 'arguments' in ( p.data ?? {} ) )
 						.map( ( p: any ) => p.data.toolCallId )
 				)
 			);
 			const missingParts = turnToolCalls
 				.filter( ( { toolCallId } ) => ! knownCallIds.has( toolCallId ) )
 				.map( ( call ) => ( {
-					type: 'data' as const,
+					kind: 'data' as const,
 					data: {
 						toolCallId: call.toolCallId,
 						toolId: call.toolId,
@@ -888,6 +895,7 @@ function createAgentManager(): AgentManager {
 
 			yield* this.sendMessageStream( key, '', {
 				...options,
+				taskId: options.taskId ?? managedAgent.pendingTaskId ?? undefined,
 				message: {
 					role: 'user',
 					kind: 'message',
@@ -906,6 +914,7 @@ function createAgentManager(): AgentManager {
 			}
 
 			managedAgent.conversationHistory = [];
+			managedAgent.pendingTaskId = null;
 
 			// Clear persistent storage as well
 			if ( managedAgent.sessionId ) {

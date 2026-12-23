@@ -18,7 +18,7 @@ describe( 'conversationStorage — message ID', () => {
 
 		const { storeConversation } = await import( './conversationStorage' );
 		await storeConversation( 'session', [
-			{ role: 'agent', kind: 'message', messageId: '42', parts: [ { type: 'text', text: 'Hi' } ] },
+			{ role: 'agent', kind: 'message', messageId: '42', parts: [ { kind: 'text', text: 'Hi' } ] },
 		] );
 	} );
 

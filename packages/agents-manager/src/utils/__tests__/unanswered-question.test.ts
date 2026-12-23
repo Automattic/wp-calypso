@@ -5,7 +5,7 @@ const row = ( serverId: number, text = `row ${ serverId }` ) =>
 	( {
 		role: 'agent',
 		kind: 'message',
-		parts: [ { type: 'text', text } ],
+		parts: [ { kind: 'text', text } ],
 		messageId: `message-${ serverId }`,
 		metadata: { serverId },
 	} ) as unknown as Message;

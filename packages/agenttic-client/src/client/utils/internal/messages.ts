@@ -62,7 +62,7 @@ export function enhanceMessageWithContext(
 	contextProvider?: ContextProvider
 ): Message {
 	const contextOnly = message.parts.some(
-		( part ) => part.type === 'text' && part.metadata?.contentType === 'context'
+		( part ) => part.kind === 'text' && part.metadata?.contentType === 'context'
 	);
 	const promptSource = message.metadata?.promptSource;
 	const hasPromptSource = typeof promptSource === 'string' && promptSource !== '';

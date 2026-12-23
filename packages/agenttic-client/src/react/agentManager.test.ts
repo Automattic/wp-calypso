@@ -57,7 +57,7 @@ describe( 'agentManager', () => {
 		role: 'user',
 		parts: [
 			{
-				type: 'text',
+				kind: 'text',
 				text: 'Hello world',
 			} as TextPart,
 		],
@@ -67,7 +67,7 @@ describe( 'agentManager', () => {
 		role: 'agent',
 		parts: [
 			{
-				type: 'text',
+				kind: 'text',
 				text: 'Hello back!',
 			} as TextPart,
 		],
@@ -77,7 +77,7 @@ describe( 'agentManager', () => {
 		role: 'agent',
 		parts: [
 			{
-				type: 'data',
+				kind: 'data',
 				data: {
 					toolCallId: 'tool-call-1',
 					toolId: 'search',
@@ -113,7 +113,7 @@ describe( 'agentManager', () => {
 		vi.mocked( createClient ).mockReturnValue( mockClient );
 		vi.mocked( createTextMessage ).mockImplementation( ( text: string ) => ( {
 			role: 'user',
-			parts: [ { type: 'text', text } ],
+			parts: [ { kind: 'text', text } ],
 			kind: 'message',
 			messageId: 'test-message-id',
 			metadata: {
@@ -240,7 +240,7 @@ describe( 'agentManager', () => {
 					role: 'user',
 					parts: expect.arrayContaining( [
 						expect.objectContaining( {
-							type: 'text',
+							kind: 'text',
 							text: 'Hello',
 						} ),
 					] ),
@@ -265,7 +265,7 @@ describe( 'agentManager', () => {
 					role: 'user',
 					parts: [
 						expect.objectContaining( {
-							type: 'text',
+							kind: 'text',
 							text: 'Hello',
 						} ),
 					],
@@ -292,7 +292,7 @@ describe( 'agentManager', () => {
 					role: 'user',
 					parts: [
 						expect.objectContaining( {
-							type: 'text',
+							kind: 'text',
 							text: 'Hello',
 						} ),
 					],
@@ -318,7 +318,7 @@ describe( 'agentManager', () => {
 		it( 'should use custom message when provided', async () => {
 			const customMessage: Message = {
 				role: 'user',
-				parts: [ { type: 'text', text: 'Custom message' } ],
+				parts: [ { kind: 'text', text: 'Custom message' } ],
 			};
 
 			await agentManager.sendMessage( 'test-key', 'Hello', {
@@ -341,7 +341,7 @@ describe( 'agentManager', () => {
 			} );
 			mockClient.sendMessage.mockResolvedValue( {
 				...mockTask,
-				sessionId: 'server-session',
+				contextId: 'server-session',
 			} );
 
 			await agentManager.sendMessage( 'test-key', 'Hello' );
@@ -358,7 +358,7 @@ describe( 'agentManager', () => {
 			} );
 			mockClient.sendMessage.mockResolvedValue( {
 				...mockTask,
-				sessionId: 'new-session',
+				contextId: 'new-session',
 			} );
 
 			await agentManager.sendMessage( 'test-key', 'Hello' );
@@ -375,7 +375,7 @@ describe( 'agentManager', () => {
 			} );
 			mockClient.sendMessage.mockResolvedValue( {
 				...mockTask,
-				sessionId: 'same-session',
+				contextId: 'same-session',
 			} );
 
 			await agentManager.sendMessage( 'test-key', 'Hello' );
@@ -392,14 +392,14 @@ describe( 'agentManager', () => {
 			const mockUpdates: TaskUpdate[] = [
 				{
 					id: 'task-123',
-					sessionId: 'stream-session',
+					contextId: 'stream-session',
 					status: { state: 'working', message: mockAgentMessage },
 					final: false,
 					text: 'Hello back!',
 				},
 				{
 					id: 'task-123',
-					sessionId: 'stream-session',
+					contextId: 'stream-session',
 					status: { state: 'completed', message: mockAgentMessage },
 					final: true,
 					text: 'Hello back!',
@@ -430,12 +430,12 @@ describe( 'agentManager', () => {
 			} );
 			mockClient.sendMessage.mockResolvedValue( {
 				...mockTask,
-				sessionId: 'server-session',
+				contextId: 'server-session',
 			} );
 
 			const task = await agentManager.sendMessage( 'test-key', 'Hello' );
 
-			expect( task.sessionId ).toBe( 'server-session' );
+			expect( task.contextId ).toBe( 'server-session' );
 			expect( onSessionIdChange ).toHaveBeenCalledWith( 'server-session' );
 		} );
 
@@ -461,7 +461,7 @@ describe( 'agentManager', () => {
 			vi.mocked( createTextMessage ).mockReturnValueOnce( {
 				role: 'user',
 				kind: 'message',
-				parts: [ { type: 'text', text: 'Hello' } ],
+				parts: [ { kind: 'text', text: 'Hello' } ],
 				messageId: 'user-1',
 			} );
 			mockClient.sendMessageStream.mockImplementation( async function* () {} );
@@ -482,11 +482,11 @@ describe( 'agentManager', () => {
 			// The executor records a local result for every executed tool; a
 			// later tool-result send must replace it, not duplicate it.
 			const callPart = {
-				type: 'data' as const,
+				kind: 'data' as const,
 				data: { toolCallId: 'call-1', toolId: 'nav', arguments: {} },
 			};
 			const staleResultPart = {
-				type: 'data' as const,
+				kind: 'data' as const,
 				data: { toolCallId: 'call-1', toolId: 'nav', result: { success: true } },
 			};
 			await agentManager.replaceMessages( 'test-key', [
@@ -497,7 +497,7 @@ describe( 'agentManager', () => {
 			mockClient.sendMessageStream.mockImplementation( async function* () {} );
 			vi.mocked( createToolResultDataPart ).mockImplementationOnce(
 				( toolCallId: string, toolId: string, result: unknown ) => ( {
-					type: 'data',
+					kind: 'data',
 					data: { toolCallId, toolId, result },
 				} )
 			);
@@ -513,7 +513,7 @@ describe( 'agentManager', () => {
 				.getConversationHistory( 'test-key' )
 				.flatMap( ( message ) => message.parts );
 			const resultParts = parts.filter(
-				( part: any ) => part.type === 'data' && 'result' in ( part.data ?? {} )
+				( part: any ) => part.kind === 'data' && 'result' in ( part.data ?? {} )
 			);
 			expect( resultParts ).toHaveLength( 1 );
 			expect( ( resultParts[ 0 ] as any ).data.result ).toEqual( { success: false } );
@@ -526,14 +526,14 @@ describe( 'agentManager', () => {
 				{
 					role: 'user',
 					kind: 'message',
-					parts: [ { type: 'text', text: 'Top 5 products?' } ],
+					parts: [ { kind: 'text', text: 'Top 5 products?' } ],
 					messageId: 'm1',
 				},
 			] as Message[] );
 			mockClient.sendMessageStream.mockImplementation( async function* () {} );
 			vi.mocked( createToolResultDataPart ).mockImplementation(
 				( toolCallId: string, toolId: string, result: unknown ) => ( {
-					type: 'data',
+					kind: 'data',
 					data: { toolCallId, toolId, result },
 				} )
 			);
@@ -548,7 +548,7 @@ describe( 'agentManager', () => {
 			}
 
 			const sent = mockClient.sendMessageStream.mock.calls[ 0 ][ 0 ].message.parts.filter(
-				( part: any ) => part.type === 'data' && 'toolCallId' in ( part.data ?? {} )
+				( part: any ) => part.kind === 'data' && 'toolCallId' in ( part.data ?? {} )
 			);
 			expect(
 				sent.map( ( part: any ) => [ part.data.toolCallId, 'result' in part.data ] )
@@ -566,7 +566,7 @@ describe( 'agentManager', () => {
 					kind: 'message',
 					parts: [
 						{
-							type: 'data',
+							kind: 'data',
 							data: { toolCallId: 'call-top', toolId: 'top_products', arguments: {} },
 						},
 					],
@@ -577,7 +577,7 @@ describe( 'agentManager', () => {
 					kind: 'message',
 					parts: [
 						{
-							type: 'data',
+							kind: 'data',
 							data: { toolCallId: 'call-top', toolId: 'top_products', result: { rows: 1 } },
 						},
 					],
@@ -587,7 +587,7 @@ describe( 'agentManager', () => {
 			mockClient.sendMessageStream.mockImplementation( async function* () {} );
 			vi.mocked( createToolResultDataPart ).mockImplementation(
 				( toolCallId: string, toolId: string, result: unknown ) => ( {
-					type: 'data',
+					kind: 'data',
 					data: { toolCallId, toolId, result },
 				} )
 			);
@@ -602,7 +602,7 @@ describe( 'agentManager', () => {
 			}
 
 			const sent = mockClient.sendMessageStream.mock.calls[ 0 ][ 0 ].message.parts.filter(
-				( part: any ) => part.type === 'data' && 'toolCallId' in ( part.data ?? {} )
+				( part: any ) => part.kind === 'data' && 'toolCallId' in ( part.data ?? {} )
 			);
 			expect( sent ).toHaveLength( 2 );
 			expect( sent[ 1 ].data.result ).toEqual( { rows: 5 } );
@@ -615,7 +615,7 @@ describe( 'agentManager', () => {
 					kind: 'message',
 					parts: [
 						{
-							type: 'data',
+							kind: 'data',
 							data: { toolCallId: 'call-top', toolId: 'top_products', arguments: {} },
 						},
 					],
@@ -625,7 +625,7 @@ describe( 'agentManager', () => {
 			mockClient.sendMessageStream.mockImplementation( async function* () {} );
 			vi.mocked( createToolResultDataPart ).mockImplementation(
 				( toolCallId: string, toolId: string, result: unknown ) => ( {
-					type: 'data',
+					kind: 'data',
 					data: { toolCallId, toolId, result },
 				} )
 			);
@@ -646,7 +646,7 @@ describe( 'agentManager', () => {
 			}
 
 			const sent = mockClient.sendMessageStream.mock.calls[ 0 ][ 0 ].message.parts.filter(
-				( part: any ) => part.type === 'data' && 'toolCallId' in ( part.data ?? {} )
+				( part: any ) => part.kind === 'data' && 'toolCallId' in ( part.data ?? {} )
 			);
 			expect(
 				sent.map( ( part: any ) => [ part.data.toolCallId, 'result' in part.data ] )
@@ -692,7 +692,7 @@ describe( 'agentManager', () => {
 						role: 'user',
 						parts: expect.arrayContaining( [
 							expect.objectContaining( {
-								type: 'text',
+								kind: 'text',
 								text: 'Hello',
 							} ),
 						] ),
@@ -730,7 +730,7 @@ describe( 'agentManager', () => {
 
 			vi.mocked( extractToolCallsFromMessage ).mockReturnValue( [
 				{
-					type: 'data',
+					kind: 'data',
 					data: {
 						toolCallId: 'tool-call-1',
 						toolId: 'search',
@@ -968,7 +968,7 @@ describe( 'agentManager', () => {
 					{
 						role: 'user',
 						kind: 'message',
-						parts: [ { type: 'text', text: 'Hello' } as TextPart ],
+						parts: [ { kind: 'text', text: 'Hello' } as TextPart ],
 						messageId: 'user-1',
 					} as Message,
 				];
@@ -1054,7 +1054,7 @@ describe( 'agentManager', () => {
 					{
 						role: 'user',
 						kind: 'message',
-						parts: [ { type: 'text', text: 'Hello' } as TextPart ],
+						parts: [ { kind: 'text', text: 'Hello' } as TextPart ],
 						messageId: 'user-1',
 					} as Message,
 				];
@@ -1108,7 +1108,7 @@ describe( 'agentManager', () => {
 						kind: 'message',
 						parts: [
 							{
-								type: 'data',
+								kind: 'data',
 								data: {
 									toolCallId: 'tool-1',
 									result: Promise.resolve( 'resolved' ),
@@ -1125,7 +1125,7 @@ describe( 'agentManager', () => {
 						kind: 'message',
 						parts: [
 							{
-								type: 'data',
+								kind: 'data',
 								data: {
 									toolCallId: 'tool-1',
 									result: 'resolved',
@@ -1190,7 +1190,7 @@ describe( 'agentManager', () => {
 						kind: 'message',
 						parts: [
 							{
-								type: 'data',
+								kind: 'data',
 								data: {
 									toolCallId: 'tool-1',
 									result: Promise.resolve( 'resolved' ),
@@ -1263,18 +1263,18 @@ describe( 'agentManager helper functions', () => {
 				role: 'user',
 				parts: [
 					{
-						type: 'data',
+						kind: 'data',
 						data: {
 							role: 'user',
 							text: 'Previous message',
 						},
 					} as DataPart,
 					{
-						type: 'text',
+						kind: 'text',
 						text: 'Current message',
 					} as TextPart,
 					{
-						type: 'data',
+						kind: 'data',
 						data: {
 							toolCallId: 'tool-1',
 							toolId: 'search',
@@ -1286,10 +1286,10 @@ describe( 'agentManager helper functions', () => {
 
 			// Test the filtering logic
 			const filteredParts = messageWithHistory.parts.filter( ( part ) => {
-				if ( part.type === 'text' ) {
+				if ( part.kind === 'text' ) {
 					return true;
 				}
-				if ( part.type === 'data' ) {
+				if ( part.kind === 'data' ) {
 					// EXCLUDE conversation history data parts (role + text combinations)
 					if ( 'role' in part.data && 'text' in part.data ) {
 						return false;
@@ -1308,8 +1308,8 @@ describe( 'agentManager helper functions', () => {
 			} );
 
 			expect( filteredParts ).toHaveLength( 2 ); // text part + tool call part
-			expect( filteredParts[ 0 ].type ).toBe( 'text' );
-			expect( filteredParts[ 1 ].type ).toBe( 'data' );
+			expect( filteredParts[ 0 ].kind ).toBe( 'text' );
+			expect( filteredParts[ 1 ].kind ).toBe( 'data' );
 			expect( ( filteredParts[ 1 ] as DataPart ).data ).toHaveProperty( 'toolCallId' );
 		} );
 	} );
@@ -1319,11 +1319,11 @@ describe( 'agentManager helper functions', () => {
 			const messages: Message[] = [
 				{
 					role: 'user',
-					parts: [ { type: 'text', text: 'Hello' } as TextPart ],
+					parts: [ { kind: 'text', text: 'Hello' } as TextPart ],
 				},
 				{
 					role: 'agent',
-					parts: [ { type: 'text', text: 'Hi there' } as TextPart ],
+					parts: [ { kind: 'text', text: 'Hi there' } as TextPart ],
 				},
 			];
 
@@ -1331,9 +1331,9 @@ describe( 'agentManager helper functions', () => {
 			const historyParts: DataPart[] = [];
 			for ( const message of messages ) {
 				for ( const part of message.parts ) {
-					if ( part.type === 'text' ) {
+					if ( part.kind === 'text' ) {
 						historyParts.push( {
-							type: 'data',
+							kind: 'data',
 							data: {
 								role: message.role,
 								text: ( part as TextPart ).text,
@@ -1360,11 +1360,11 @@ describe( 'agentManager helper functions', () => {
 					role: 'agent',
 					parts: [
 						{
-							type: 'data',
+							kind: 'data',
 							data: { role: 'user', text: 'History part' }, // Should be excluded
 						} as DataPart,
 						{
-							type: 'data',
+							kind: 'data',
 							data: {
 								toolCallId: 'tool-1',
 								toolId: 'search',
@@ -1372,7 +1372,7 @@ describe( 'agentManager helper functions', () => {
 							}, // Should be included
 						} as DataPart,
 						{
-							type: 'data',
+							kind: 'data',
 							data: {
 								toolCallId: 'tool-1',
 								result: 'Search results',
@@ -1386,7 +1386,7 @@ describe( 'agentManager helper functions', () => {
 			const historyParts: DataPart[] = [];
 			for ( const message of messages ) {
 				for ( const part of message.parts ) {
-					if ( part.type === 'data' ) {
+					if ( part.kind === 'data' ) {
 						// EXCLUDE conversation history data parts (role + text combinations)
 						if ( 'role' in part.data && 'text' in part.data ) {
 							continue;
@@ -1419,25 +1419,25 @@ describe( 'agentManager helper functions', () => {
 				role: 'agent',
 				parts: [
 					{
-						type: 'text',
+						kind: 'text',
 						text: 'Some text',
 					} as TextPart,
 					{
-						type: 'data',
+						kind: 'data',
 						data: {
 							toolCallId: 'tool-1',
 							result: 'Tool result 1',
 						},
 					} as DataPart,
 					{
-						type: 'data',
+						kind: 'data',
 						data: {
 							toolCallId: 'tool-2',
 							result: 'Tool result 2',
 						},
 					} as DataPart,
 					{
-						type: 'data',
+						kind: 'data',
 						data: {
 							toolCallId: 'tool-3',
 							toolId: 'search',
@@ -1449,7 +1449,7 @@ describe( 'agentManager helper functions', () => {
 
 			// Test the extraction logic
 			const toolResults = message.parts.filter(
-				( part: any ) => part.type === 'data' && 'toolCallId' in part.data && 'result' in part.data
+				( part: any ) => part.kind === 'data' && 'toolCallId' in part.data && 'result' in part.data
 			) as DataPart[];
 
 			expect( toolResults ).toHaveLength( 2 );
@@ -1466,11 +1466,11 @@ describe( 'agentManager helper functions', () => {
 		it( 'should return empty array for message without tool results', () => {
 			const message: Message = {
 				role: 'user',
-				parts: [ { type: 'text', text: 'Hello' } as TextPart ],
+				parts: [ { kind: 'text', text: 'Hello' } as TextPart ],
 			};
 
 			const toolResults = message.parts.filter(
-				( part: any ) => part.type === 'data' && 'toolCallId' in part.data && 'result' in part.data
+				( part: any ) => part.kind === 'data' && 'toolCallId' in part.data && 'result' in part.data
 			) as DataPart[];
 
 			expect( toolResults ).toHaveLength( 0 );
@@ -1482,7 +1482,7 @@ describe( 'agentManager helper functions', () => {
 			const toolResults =
 				( message?.parts?.filter(
 					( part: any ) =>
-						part.type === 'data' && 'toolCallId' in part.data && 'result' in part.data
+						part.kind === 'data' && 'toolCallId' in part.data && 'result' in part.data
 				) as DataPart[] ) || [];
 
 			expect( toolResults ).toHaveLength( 0 );

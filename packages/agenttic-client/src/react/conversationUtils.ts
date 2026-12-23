@@ -10,10 +10,10 @@ import type { DataPart, FilePart, Message, TextPart } from '../client/types/inde
 export function extractNewContentFromMessage( message: Message ): Message {
 	const newParts = message.parts.filter( ( part ) => {
 		// Keep text parts as they represent the actual message content
-		if ( part.type === 'text' ) {
+		if ( part.kind === 'text' ) {
 			return true;
 		}
-		if ( part.type === 'data' ) {
+		if ( part.kind === 'data' ) {
 			// INCLUDE interactive UI surfaces
 			if ( isA2uiDataPart( part ) ) {
 				return true;
@@ -84,20 +84,20 @@ export function conversationMessagesToDataParts(
 		let textItem: DataPart | undefined;
 
 		for ( const part of message.parts ) {
-			if ( part.type === 'text' ) {
+			if ( part.kind === 'text' ) {
 				// Convert text parts to history data parts
 				textItem = {
-					type: 'data',
+					kind: 'data',
 					data: {
 						role: message.role,
 						text: ( part as TextPart ).text,
 					},
 				};
 				historyParts.push( textItem );
-			} else if ( part.type === 'file' ) {
+			} else if ( part.kind === 'file' ) {
 				// INCLUDE file parts in history so uploaded files persist across messages
 				historyParts.push( part as FilePart );
-			} else if ( part.type === 'data' ) {
+			} else if ( part.kind === 'data' ) {
 				// Only pass through tool calls and tool results, NOT conversation history data parts
 				// EXCLUDE conversation history data parts (role + text combinations)
 				if ( 'role' in part.data && 'text' in part.data ) {
@@ -126,7 +126,7 @@ export function conversationMessagesToDataParts(
 		if ( surface && textItem ) {
 			textItem.data.a2ui = surface;
 		} else if ( surface ) {
-			historyParts.push( { type: 'data', data: { role: message.role, text: '', a2ui: surface } } );
+			historyParts.push( { kind: 'data', data: { role: message.role, text: '', a2ui: surface } } );
 		}
 	}
 
@@ -165,7 +165,7 @@ export function createTextMessageWithHistory(
 		const fileName = ( metadata?.fileName as string ) || 'image';
 
 		return {
-			type: 'file',
+			kind: 'file',
 			file: {
 				name: fileName,
 				mimeType,
@@ -180,7 +180,7 @@ export function createTextMessageWithHistory(
 		parts: [
 			...historyParts,
 			{
-				type: 'text',
+				kind: 'text',
 				text,
 			} as TextPart,
 			...imageParts,
@@ -204,7 +204,7 @@ export function extractToolResultsFromMessage( message?: Message ): DataPart[] {
 	}
 
 	return message.parts.filter(
-		( part: any ) => part.type === 'data' && 'toolCallId' in part.data && 'result' in part.data
+		( part: any ) => part.kind === 'data' && 'toolCallId' in part.data && 'result' in part.data
 	) as DataPart[];
 }
 
@@ -221,7 +221,7 @@ export function extractToolResultsFromMessage( message?: Message ): DataPart[] {
  * @returns True when the first text part is a `{ tool_id, ... }` JSON payload.
  */
 export function messageCarriesToolPayload( message?: Message ): boolean {
-	const text = message?.parts?.find( ( part ): part is TextPart => part.type === 'text' )?.text;
+	const text = message?.parts?.find( ( part ): part is TextPart => part.kind === 'text' )?.text;
 	if ( typeof text !== 'string' || text.trim() === '' ) {
 		return false;
 	}

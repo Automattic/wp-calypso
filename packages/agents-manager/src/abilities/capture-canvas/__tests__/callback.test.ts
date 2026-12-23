@@ -16,7 +16,7 @@ vi.mock( '../../../utils/canvas-capture', async () => ( {
 } ) );
 
 const filePart = ( metadata?: Record< string, unknown > ) => ( {
-	type: 'file' as const,
+	kind: 'file' as const,
 	file: { name: 'canvas.webp', mimeType: 'image/webp', bytes: 'AAAA' },
 	...( metadata && { metadata } ),
 } );

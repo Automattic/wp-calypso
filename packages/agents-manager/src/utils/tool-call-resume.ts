@@ -55,8 +55,8 @@ export function hasNewAgentReply( messageIdsBefore: Set< string >, history: Mess
 			message.role === 'agent' &&
 			message.parts.some(
 				( part ) =>
-					( part.type === 'text' && part.text.trim() ) ||
-					( part.type === 'data' && part.metadata?.mimeType === 'application/a2ui+json' )
+					( part.kind === 'text' && part.text.trim() ) ||
+					( part.kind === 'data' && part.metadata?.mimeType === 'application/a2ui+json' )
 			)
 	);
 }

@@ -49,7 +49,7 @@ const serverMessage = (
 ) => ( {
 	role,
 	kind: 'message',
-	parts: [ { type: 'text', text } ],
+	parts: [ { kind: 'text', text } ],
 	messageId: `message-${ serverId }`,
 	metadata: { serverId, timestamp },
 } );
@@ -353,14 +353,14 @@ describe( 'useConversation', () => {
 
 		it.each( [
 			[ 'an image only', [] ],
-			[ 'an image and text', [ { type: 'text', text: 'What is in this photo?' } ] ],
+			[ 'an image and text', [ { kind: 'text', text: 'What is in this photo?' } ] ],
 		] )(
 			'waits for a question with %s but asks it again by hand instead of Retry',
 			( _case, textParts ) => {
 				vi.useFakeTimers();
 				const withImage = {
 					...question,
-					parts: [ ...textParts, { type: 'file', file: { uri: 'https://example.test/a.png' } } ],
+					parts: [ ...textParts, { kind: 'file', file: { uri: 'https://example.test/a.png' } } ],
 				};
 				mockLoadedConversation( [ withImage ] );
 				const { result } = renderWaitingConversation();

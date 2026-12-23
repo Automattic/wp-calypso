@@ -36,6 +36,24 @@ import type {
 const DEFAULT_TIMEOUT = 120000;
 
 /**
+ * Build a task update from a `message/send` task result.
+ * @param task  - The task the server returned
+ * @param extra - The update's text, and any other fields to set
+ * @returns The task update
+ */
+function taskToUpdate(
+	task: Task,
+	extra: Pick< TaskUpdate, 'text' > & Partial< TaskUpdate >
+): TaskUpdate {
+	const { kind, ai_credits: aiCredits, artifacts, metadata, ...rest } = task;
+	return {
+		...rest,
+		...( aiCredits !== undefined && { aiCredits } ),
+		...extra,
+	};
+}
+
+/**
  * Convert an ability name to the identifier used for OpenAI tool calls.
  * @param abilityName - The WordPress ability name
  * @returns The sanitized tool identifier
@@ -153,7 +171,7 @@ interface MatchingToolCallsOptions {
 	 * Whether a registered ability counts as a match. Defaults to true.
 	 *
 	 * Set to false for call sites that must only dispatch tools the provider
-	 * advertises through `getAvailableTools`/`executeTool` — see the `running`
+	 * advertises through `getAvailableTools`/`executeTool` — see the `working`
 	 * state branch in `processAgentResponseStream`.
 	 */
 	includeAbilities?: boolean;
@@ -162,7 +180,7 @@ interface MatchingToolCallsOptions {
 	 * to true.
 	 *
 	 * Dispatchable tools are backend-dispatched only: they are never
-	 * advertised to the agent, so they must never match for `running`-state
+	 * advertised to the agent, so they must never match for `working`-state
 	 * echoes of model-chosen calls. Only the `input-required` handoff, where
 	 * the backend is the caller, may count them. Note that this narrows what
 	 * the agent is offered, not what it can ultimately reach — see
@@ -384,17 +402,17 @@ function conversationHistoryToDataParts(
 
 	for ( const message of conversationHistory ) {
 		for ( const part of message.parts ) {
-			if ( part.type === 'text' ) {
+			if ( part.kind === 'text' ) {
 				historyParts.push( {
-					type: 'data',
+					kind: 'data',
 					data: {
 						role: message.role,
 						text: ( part as TextPart ).text,
 					},
 				} );
-			} else if ( part.type === 'data' ) {
+			} else if ( part.kind === 'data' ) {
 				historyParts.push( part as DataPart );
-			} else if ( part.type === 'file' ) {
+			} else if ( part.kind === 'file' ) {
 				historyParts.push( part as FilePart );
 			}
 		}
@@ -426,7 +444,6 @@ async function continueTask(
 	const continueParams = {
 		message,
 		taskId,
-		sessionId: undefined, // Use task's session
 	};
 
 	const preparedRequest = await prepareRequest(
@@ -470,7 +487,6 @@ async function continueTaskStreamed(
 	const continueParams = {
 		message,
 		taskId,
-		sessionId, // Use the provided sessionId to maintain conversation continuity
 	};
 
 	// Use same options as original request, defaulting to streaming-only if not provided
@@ -560,10 +576,9 @@ async function* processAgentResponseStream(
 			);
 		}
 
-		// Capture sessionId from server response for fresh chats
-		// This ensures continuations use the sessionId assigned by the server
-		if ( update.sessionId && ! sessionId ) {
-			sessionId = update.sessionId;
+		// Continue in the context the server answered in
+		if ( update.contextId && ! sessionId ) {
+			sessionId = update.contextId;
 		}
 
 		yield hasInputRequiredToolCalls
@@ -573,9 +588,9 @@ async function* processAgentResponseStream(
 				}
 			: update;
 
-		// Handle running state tool calls (async execution without blocking).
+		// Handle working state tool calls (async execution without blocking).
 		//
-		// Abilities are deliberately excluded here. A `running` status is a
+		// Abilities are deliberately excluded here. A `working` status is a
 		// non-terminal, informational echo of a tool call the server is working
 		// on — WPCOM emits one for every Tool_Call message, carrying the raw
 		// arguments, ahead of the `input-required` handoff that actually asks
@@ -584,8 +599,11 @@ async function* processAgentResponseStream(
 		// dispatching registered abilities from it runs them twice per call,
 		// the first time on an unvalidated payload, and discards the result so
 		// the agent never learns the call failed.
-		const { matched: runningToolCalls } =
-			update.status.state === 'running' && update.status.message && toolProvider
+		const { matched: workingToolCalls } =
+			update.status.state === 'working' &&
+			update.kind === 'status' &&
+			update.status.message &&
+			toolProvider
 				? // A provider can expose advertised tools, dispatchable tools and
 					// abilities at once (the Agents Manager merges several providers
 					// into one). Narrow to advertised tools only, so neither an
@@ -596,9 +614,9 @@ async function* processAgentResponseStream(
 						includeDispatchable: false,
 					} )
 				: NO_MATCHING_TOOL_CALLS;
-		if ( runningToolCalls.length > 0 ) {
+		if ( workingToolCalls.length > 0 ) {
 			// Execute tools async without blocking the stream
-			for ( const toolCall of runningToolCalls ) {
+			for ( const toolCall of workingToolCalls ) {
 				const { toolCallId, toolId, arguments: args } = toolCall.data;
 
 				// Execute tool async (fire and forget)
@@ -614,15 +632,15 @@ async function* processAgentResponseStream(
 				} );
 			}
 
-			// Yield running state update with tool results marker
+			// Yield working state update with tool results marker
 			yield {
 				id: update.id,
 				status: {
-					state: 'running',
+					state: 'working',
 					message: {
 						role: 'agent' as const,
 						kind: 'message' as const,
-						parts: runningToolCalls,
+						parts: workingToolCalls,
 						messageId: generateMessageId(),
 					},
 				},
@@ -1094,7 +1112,6 @@ export function createClient( config: ClientConfig ): Client {
 	return {
 		async sendMessage( params: SendMessageParams ): Promise< TaskUpdate > {
 			const { abortSignal } = params;
-			const sessionId = params.sessionId || defaultSessionId || undefined;
 
 			// Track new conversation parts since the initial message for tool result context
 			const newConversationParts: Message[] = [];
@@ -1109,8 +1126,10 @@ export function createClient( config: ClientConfig ): Client {
 				{ isStreaming: false, abortSignal },
 				toolProvider,
 				contextProvider,
-				sessionId
+				defaultSessionId
 			);
+			// Tool results continue in the request's context.
+			const sessionId = preparedRequest.effectiveSessionId;
 
 			// Execute the initial request
 			let currentTask = await executeRequest( preparedRequest, requestConfig, { abortSignal } );
@@ -1234,19 +1253,15 @@ export function createClient( config: ClientConfig ): Client {
 				// Create a separate agent text message
 				const finalAgentMessage = createAgentTextMessage( combinedAgentText );
 
-				return {
-					...currentTask,
-					...( currentTask.ai_credits !== undefined && { aiCredits: currentTask.ai_credits } ),
+				return taskToUpdate( currentTask, {
 					// Keep the enhanced message with tool results
 					// The agent message will be handled separately by the caller
 					text: combinedAgentText,
 					agentMessage: finalAgentMessage, // Add this for the caller to handle
-				};
+				} );
 			}
 
-			return {
-				...currentTask,
-				...( currentTask.ai_credits !== undefined && { aiCredits: currentTask.ai_credits } ),
+			return taskToUpdate( currentTask, {
 				text: extractTextFromMessage(
 					currentTask.status?.message || {
 						role: 'agent',
@@ -1255,12 +1270,11 @@ export function createClient( config: ClientConfig ): Client {
 						messageId: generateMessageId(),
 					}
 				),
-			};
+			} );
 		},
 
 		async *sendMessageStream( params: SendMessageParams ): AsyncIterable< TaskUpdate > {
 			const { withHistory = true, abortSignal, enableStreaming: requestStreaming } = params;
-			const sessionId = params.sessionId || defaultSessionId || undefined;
 
 			// Determine if we should use token streaming for this request
 			const useTokenStreaming = requestStreaming ?? enableStreaming;
@@ -1283,7 +1297,7 @@ export function createClient( config: ClientConfig ): Client {
 				},
 				toolProvider,
 				contextProvider,
-				sessionId
+				defaultSessionId
 			);
 
 			// Execute the streaming request and delegate to shared stream processor
@@ -1299,7 +1313,7 @@ export function createClient( config: ClientConfig ): Client {
 				toolProvider,
 				contextProvider,
 				requestConfig,
-				sessionId,
+				preparedRequest.effectiveSessionId,
 				withHistory,
 				newConversationParts,
 				abortSignal,
@@ -1329,8 +1343,9 @@ export function createClient( config: ClientConfig ): Client {
 				sessionId
 			);
 
-			// Process any tool calls in the continued response
+			// Process any tool calls in the continued response, in the context the server answered in
 			let currentTask = continuedTask;
+			const contextId = sessionId || continuedTask.contextId;
 			while (
 				currentTask.status.state === 'input-required' &&
 				currentTask.status.message &&
@@ -1358,7 +1373,7 @@ export function createClient( config: ClientConfig ): Client {
 						requestConfig,
 						toolProvider,
 						contextProvider,
-						sessionId
+						contextId
 					);
 				} else {
 					// Tools executed but don't want to return to agent
@@ -1367,9 +1382,7 @@ export function createClient( config: ClientConfig ): Client {
 				}
 			}
 
-			return {
-				...currentTask,
-				...( currentTask.ai_credits !== undefined && { aiCredits: currentTask.ai_credits } ),
+			return taskToUpdate( currentTask, {
 				text: extractTextFromMessage(
 					currentTask.status?.message || {
 						role: 'agent',
@@ -1378,7 +1391,7 @@ export function createClient( config: ClientConfig ): Client {
 						messageId: generateMessageId(),
 					}
 				),
-			};
+			} );
 		},
 
 		async getTask(): Promise< Task > {
