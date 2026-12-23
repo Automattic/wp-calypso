@@ -66,10 +66,10 @@ describe( 'createMessageRenderer', () => {
 		expect( container.querySelector( 'a' )?.textContent ).toBe( 'Read' );
 		expect( container.querySelector( 'pre' )?.textContent ).toBe( 'cp *.js dist\n' );
 
-		await render( '- Run:\n\n      ls *.js' );
+		await render( '- Run:\n\n      ls **/a' );
 		await vi.waitFor( async () => {
 			await act( async () => {} );
-			expect( container.querySelector( 'pre' )?.textContent ).toBe( 'ls *.js\n' );
+			expect( container.querySelector( 'pre' )?.textContent ).toBe( 'ls **/a\n' );
 		} );
 
 		await render( '[docs]: https://example.com\n    **Read' );
@@ -84,12 +84,12 @@ describe( 'createMessageRenderer', () => {
 			expect( container.querySelector( 'li:last-child' )?.textContent ).toBe( 'Allow *.png' );
 		} );
 
-		await render( '- Undo:\n\n      git reset HEAD~1\n\n- > 90: [a](b c <div' );
+		await render( '- Undo:\n\n      git reset HEAD~1\n\n- > 90: [a](b c <div $$' );
 		await vi.waitFor( async () => {
 			await act( async () => {} );
 			expect( container.querySelector( 'pre' )?.textContent ).toBe( 'git reset HEAD~1\n' );
 			expect( container.querySelector( 'blockquote' )?.textContent?.trim() ).toBe(
-				'90: [a](b c <div'
+				'90: [a](b c <div $$'
 			);
 		} );
 

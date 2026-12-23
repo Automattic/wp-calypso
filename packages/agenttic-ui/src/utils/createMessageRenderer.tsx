@@ -33,6 +33,7 @@ const REMEND_OPTIONS = {
 	italic: false,
 	links: false,
 	images: false,
+	katex: false,
 };
 
 let streamingUtils: StreamingUtils | null = null;
