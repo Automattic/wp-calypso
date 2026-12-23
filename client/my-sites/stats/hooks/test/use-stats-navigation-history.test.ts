@@ -6,11 +6,7 @@ import { type Mock, vi } from 'vitest';
 import { useSelector } from 'calypso/state';
 import { getSiteSlug, getSiteAdminUrl } from 'calypso/state/sites/selectors';
 import { getSelectedSiteId } from 'calypso/state/ui/selectors';
-import {
-	useStatsNavigationHistory,
-	useStatsBreadcrumbTrail,
-	recordCurrentScreen,
-} from '../use-stats-navigation-history';
+import { useStatsBreadcrumbTrail, recordCurrentScreen } from '../use-stats-navigation-history';
 
 vi.mock( 'calypso/state', () => ( { useSelector: vi.fn() } ) );
 vi.mock( 'calypso/state/sites/selectors' );
@@ -52,20 +48,7 @@ describe( 'use-stats-navigation-history back-link param forwarding', () => {
 		period: 'month',
 	};
 
-	describe( 'useStatsNavigationHistory', () => {
-		it( 'derives the Traffic back link from the current screen when there is no prior history', () => {
-			sessionStorage.setItem( STORAGE_KEY, JSON.stringify( [ summaryEntry ] ) );
-
-			const { result } = renderHook( () => useStatsNavigationHistory() );
-
-			expect( result.current.text ).toBe( 'Traffic' );
-			expect( result.current.url ).toContain( '/stats/month/example.com' );
-			expect( result.current.url ).toContain( 'chartStart=2025-07-01' );
-			expect( result.current.url ).toContain( 'chartEnd=2025-07-31' );
-			expect( result.current.url ).toContain( 'shortcut=last_12_months' );
-			expect( result.current.url ).toContain( 'tab=views' );
-		} );
-
+	describe( 'useStatsBreadcrumbTrail', () => {
 		it( 'overrides the recorded previous range with the current screen range', () => {
 			const trafficEntry = {
 				screen: 'traffic',
@@ -79,15 +62,15 @@ describe( 'use-stats-navigation-history back-link param forwarding', () => {
 			};
 			sessionStorage.setItem( STORAGE_KEY, JSON.stringify( [ trafficEntry, summaryEntry ] ) );
 
-			const { result } = renderHook( () => useStatsNavigationHistory() );
+			const { result } = renderHook( () => useStatsBreadcrumbTrail() );
 
 			// The current (summary) range wins; other recorded params are kept.
-			expect( result.current.url ).toContain( 'chartStart=2025-07-01' );
-			expect( result.current.url ).toContain( 'chartEnd=2025-07-31' );
-			expect( result.current.url ).toContain( 'shortcut=last_12_months' );
-			expect( result.current.url ).toContain( 'tab=visitors' );
+			expect( result.current[ 0 ].url ).toContain( 'chartStart=2025-07-01' );
+			expect( result.current[ 0 ].url ).toContain( 'chartEnd=2025-07-31' );
+			expect( result.current[ 0 ].url ).toContain( 'shortcut=last_12_months' );
+			expect( result.current[ 0 ].url ).toContain( 'tab=visitors' );
 			// Period is recomputed for the overridden range (31 days -> week).
-			expect( result.current.url ).toContain( '/stats/week/example.com' );
+			expect( result.current[ 0 ].url ).toContain( '/stats/week/example.com' );
 		} );
 
 		it( 'drops the recorded stale shortcut when the current range is custom', () => {
@@ -103,12 +86,12 @@ describe( 'use-stats-navigation-history back-link param forwarding', () => {
 			};
 			sessionStorage.setItem( STORAGE_KEY, JSON.stringify( [ trafficEntry, customRangeEntry ] ) );
 
-			const { result } = renderHook( () => useStatsNavigationHistory() );
+			const { result } = renderHook( () => useStatsBreadcrumbTrail() );
 
-			expect( result.current.url ).toContain( '/stats/day/example.com' );
-			expect( result.current.url ).toContain( 'chartStart=2025-05-01' );
-			expect( result.current.url ).toContain( 'chartEnd=2025-05-20' );
-			expect( result.current.url ).not.toContain( 'shortcut' );
+			expect( result.current[ 0 ].url ).toContain( '/stats/day/example.com' );
+			expect( result.current[ 0 ].url ).toContain( 'chartStart=2025-05-01' );
+			expect( result.current[ 0 ].url ).toContain( 'chartEnd=2025-05-20' );
+			expect( result.current[ 0 ].url ).not.toContain( 'shortcut' );
 		} );
 
 		it( 'keeps the recorded range when the current screen has none (e.g. all-time)', () => {
@@ -124,15 +107,13 @@ describe( 'use-stats-navigation-history back-link param forwarding', () => {
 			};
 			sessionStorage.setItem( STORAGE_KEY, JSON.stringify( [ trafficEntry, allTimeEntry ] ) );
 
-			const { result } = renderHook( () => useStatsNavigationHistory() );
+			const { result } = renderHook( () => useStatsBreadcrumbTrail() );
 
-			expect( result.current.url ).toContain( '/stats/year/example.com' );
-			expect( result.current.url ).toContain( 'chartStart=2024-01-01' );
-			expect( result.current.url ).toContain( 'shortcut=last_3_years' );
+			expect( result.current[ 0 ].url ).toContain( '/stats/year/example.com' );
+			expect( result.current[ 0 ].url ).toContain( 'chartStart=2024-01-01' );
+			expect( result.current[ 0 ].url ).toContain( 'shortcut=last_3_years' );
 		} );
-	} );
 
-	describe( 'useStatsBreadcrumbTrail', () => {
 		it( 'synthesizes a Traffic breadcrumb carrying the range on direct load', () => {
 			sessionStorage.setItem( STORAGE_KEY, JSON.stringify( [ summaryEntry ] ) );
 
