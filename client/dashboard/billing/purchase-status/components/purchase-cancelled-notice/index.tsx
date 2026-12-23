@@ -82,8 +82,11 @@ export function PurchaseCancelledNotice( {
 				onClose={ onClose }
 				actions={
 					<>
+						{ canReactivate && (
+							<ReactivateAction purchase={ purchase } intent={ intent } variant="solid" />
+						) }
 						<NoticeActionLinkButton
-							variant="solid"
+							variant={ canReactivate ? 'outline' : 'solid' }
 							href={
 								hasBackups
 									? dashboardLink( `/sites/${ purchase.site_slug }/backups` )
@@ -94,9 +97,6 @@ export function PurchaseCancelledNotice( {
 						>
 							{ hasBackups ? __( 'Download backup' ) : __( 'Export your content' ) }
 						</NoticeActionLinkButton>
-						{ canReactivate && (
-							<ReactivateAction purchase={ purchase } intent={ intent } variant="outline" />
-						) }
 					</>
 				}
 			>
