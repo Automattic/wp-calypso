@@ -1,6 +1,14 @@
+import { fetchSitePostReplies } from '@automattic/api-core';
 import { siteCommentsInfiniteQuery } from '@automattic/api-queries';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback } from 'react';
 import { isCommentsApiDisabledError, setCommentsApiDisabled } from './api-disabled';
+import { mergeNewerCommentsIntoNewestPage } from './cache';
+import type { SitePostRepliesResponse } from '@automattic/api-core';
+import type { SiteCommentsPageParam } from '@automattic/api-queries';
+import type { InfiniteData } from '@tanstack/react-query';
+
+type PostCommentsData = InfiniteData< SitePostRepliesResponse, SiteCommentsPageParam >;
 
 type UsePostCommentsQueryParams = {
 	siteId?: number;
@@ -16,17 +24,26 @@ export type UseCommentsOptions = {
 	refetchOnWindowFocus?: boolean;
 };
 
-export const usePostCommentsQuery = (
-	{ siteId, postId, status = 'approved', number }: UsePostCommentsQueryParams,
-	{ enabled = true, retry = false, ...options }: UseCommentsOptions = {}
-) => {
-	const queryClient = useQueryClient();
-	const queryOptions = siteCommentsInfiniteQuery( {
+const getQueryOptions = ( {
+	siteId,
+	postId,
+	status = 'approved',
+	number,
+}: UsePostCommentsQueryParams ) =>
+	siteCommentsInfiniteQuery( {
 		siteId: siteId ?? 0,
 		postId: postId ?? 0,
 		status,
 		number,
 	} );
+
+export const usePostCommentsQuery = (
+	params: UsePostCommentsQueryParams,
+	{ enabled = true, retry = false, ...options }: UseCommentsOptions = {}
+) => {
+	const { siteId, postId } = params;
+	const queryClient = useQueryClient();
+	const queryOptions = getQueryOptions( params );
 
 	return useInfiniteQuery( {
 		...queryOptions,
@@ -44,4 +61,54 @@ export const usePostCommentsQuery = (
 		enabled: Boolean( enabled && siteId && postId ),
 		retry,
 	} );
+};
+
+/**
+ * Returns a function that fetches comments newer than the loaded thread and merges them
+ * into its newest page.
+ *
+ * This deliberately doesn't use `fetchPreviousPage`, which would add each poll's result as
+ * the first page. `useComments` reads the thread's total from the first page, and a refetch
+ * starts from it and stops after a short page, so an empty poll would drop every older page.
+ */
+export const useFetchNewerPostComments = ( params: UsePostCommentsQueryParams ) => {
+	const { siteId, postId, status = 'approved', number } = params;
+	const queryClient = useQueryClient();
+
+	return useCallback( async () => {
+		const queryOptions = getQueryOptions( { siteId, postId, status, number } );
+		const data = queryClient.getQueryData< PostCommentsData >( queryOptions.queryKey );
+		const pageParam =
+			data?.pages.length &&
+			queryOptions.getPreviousPageParam?.(
+				data.pages[ 0 ],
+				data.pages,
+				data.pageParams[ 0 ],
+				data.pageParams
+			);
+
+		if ( ! siteId || ! postId || ! pageParam ) {
+			return { data };
+		}
+
+		try {
+			const page = await fetchSitePostReplies( {
+				siteId,
+				postId,
+				status,
+				number,
+				order: 'ASC',
+				after: pageParam.after,
+				offset: pageParam.offset,
+			} );
+			mergeNewerCommentsIntoNewestPage( queryClient, queryOptions.queryKey, page );
+		} catch ( error ) {
+			if ( isCommentsApiDisabledError( error ) ) {
+				setCommentsApiDisabled( queryClient, siteId );
+			}
+			return { data: queryClient.getQueryData< PostCommentsData >( queryOptions.queryKey ), error };
+		}
+
+		return { data: queryClient.getQueryData< PostCommentsData >( queryOptions.queryKey ) };
+	}, [ number, postId, queryClient, siteId, status ] );
 };

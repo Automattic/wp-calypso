@@ -1,6 +1,6 @@
 import { siteCommentQueryKey, siteCommentsInfiniteQueryPrefix } from '@automattic/api-queries';
 import type { SiteComment } from '@automattic/api-core';
-import type { InfiniteData, QueryClient } from '@tanstack/react-query';
+import type { InfiniteData, QueryClient, QueryKey } from '@tanstack/react-query';
 
 type SiteCommentsResponse = {
 	comments: SiteComment[];
@@ -130,3 +130,39 @@ export const updateCommentLikeInCache = (
 		comment ? updateComment( comment ) : comment
 	);
 };
+
+/**
+ * Adds comments a poll found to the newest page and raises the thread's total by how many
+ * were new, leaving the page list and its page params as the initial load made them.
+ */
+export const mergeNewerCommentsIntoNewestPage = (
+	queryClient: QueryClient,
+	queryKey: QueryKey,
+	page: SiteCommentsResponse
+) =>
+	queryClient.setQueryData< SiteCommentsInfiniteData >( queryKey, ( data ) => {
+		if ( ! data?.pages.length ) {
+			return data;
+		}
+
+		const knownIds = new Set(
+			data.pages.flatMap( ( item ) => item.comments.map( ( c ) => c.ID ) )
+		);
+		const newComments = page.comments.filter( ( comment ) => ! knownIds.has( comment.ID ) );
+		if ( ! newComments.length ) {
+			return data;
+		}
+
+		const [ newestPage, ...olderPages ] = data.pages;
+		return {
+			...data,
+			pages: [
+				{
+					...newestPage,
+					comments: [ ...newComments, ...newestPage.comments ],
+					found: newestPage.found === undefined ? undefined : newestPage.found + newComments.length,
+				},
+				...olderPages,
+			],
+		};
+	} );

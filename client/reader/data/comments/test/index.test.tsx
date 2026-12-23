@@ -398,7 +398,6 @@ describe( 'useComments', () => {
 				haveEarlierCommentsToFetch: true,
 				haveLaterCommentsToFetch: true,
 				hasReceivedBefore: true,
-				hasReceivedAfter: false,
 			} );
 		} );
 	} );
@@ -479,6 +478,108 @@ describe( 'useComments', () => {
 				haveLaterCommentsToFetch: false,
 			} );
 		} );
+	} );
+
+	// READ-1096: polls used to add their result as the first page, so an empty one became the
+	// thread's total and the page a refetch started from, which emptied the thread.
+	it( 'keeps the thread total, pagination and refetch intact after an empty poll', async () => {
+		const query = { number: '2', status: 'approved', author_wpcom_data: 'true', force: 'wpcom' };
+		const newestPage = {
+			comments: [
+				{ ID: 1232, date: '2026-05-02T00:00:00.000Z', parent: false },
+				{ ID: 1231, date: '2026-05-01T00:00:00.000Z', parent: false },
+			],
+			found: 1232,
+		};
+		const replies = ( params: Record< string, string >, body: object ) =>
+			nock( BASE )
+				.get( '/rest/v1.1/sites/123/posts/456/replies' )
+				.query( { ...query, ...params } )
+				.twice()
+				.reply( 200, body );
+		const scopes = [
+			replies( { order: 'DESC' }, newestPage ),
+			// What the API returns when nothing is newer: `after` matches the newest comment,
+			// which `offset` skips.
+			replies(
+				{ order: 'ASC', after: '2026-05-02T00:00:00.000Z', offset: '1' },
+				{ comments: [], found: 1 }
+			),
+			replies(
+				{ order: 'DESC', before: '2026-05-01T00:00:00.000Z' },
+				{
+					comments: [
+						{ ID: 1230, date: '2026-04-30T00:00:00.000Z', parent: false },
+						{ ID: 1229, date: '2026-04-29T00:00:00.000Z', parent: false },
+					],
+					found: 1232,
+				}
+			),
+		];
+
+		const { result } = renderComments( { number: 2 } );
+		await waitFor( () => expect( result.current.comments ).toHaveLength( 2 ) );
+
+		await act( async () => {
+			await result.current.fetchLaterComments();
+			// Let React Query notify the hook, which it batches onto a later tick.
+			await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
+		} );
+		expect( result.current.found ).toBe( 1232 );
+		expect( result.current.commentsFetchingStatus.haveEarlierCommentsToFetch ).toBe( true );
+
+		await act( async () => {
+			await result.current.fetchEarlierComments();
+		} );
+		await waitFor( () => expect( result.current.comments ).toHaveLength( 4 ) );
+
+		await act( async () => {
+			await result.current.fetchLaterComments();
+		} );
+		await act( async () => {
+			await result.current.refetch();
+		} );
+
+		expect( result.current.comments.map( ( comment ) => comment.ID ) ).toStrictEqual( [
+			1229, 1230, 1231, 1232,
+		] );
+		expect( result.current.found ).toBe( 1232 );
+		expect( scopes.every( ( scope ) => scope.isDone() ) ).toBe( true );
+	} );
+
+	it( 'adds comments a poll finds to the thread and its total', async () => {
+		const query = { number: '2', status: 'approved', author_wpcom_data: 'true', force: 'wpcom' };
+		nock( BASE )
+			.get( '/rest/v1.1/sites/123/posts/456/replies' )
+			.query( { ...query, order: 'DESC' } )
+			.reply( 200, {
+				comments: [
+					{ ID: 2, date: '2026-05-02T00:00:00.000Z', parent: false },
+					{ ID: 1, date: '2026-05-01T00:00:00.000Z', parent: false },
+				],
+				found: 2,
+			} );
+		nock( BASE )
+			.get( '/rest/v1.1/sites/123/posts/456/replies' )
+			.query( { ...query, order: 'ASC', after: '2026-05-02T00:00:00.000Z', offset: '1' } )
+			.reply( 200, {
+				comments: [ { ID: 3, date: '2026-05-03T00:00:00.000Z', parent: false } ],
+				found: 2,
+			} );
+
+		const { result } = renderComments( { number: 2, commentTotal: 2 } );
+		await waitFor( () => expect( result.current.comments ).toHaveLength( 2 ) );
+
+		await act( async () => {
+			await result.current.fetchLaterComments();
+		} );
+
+		await waitFor( () =>
+			expect( result.current.comments.map( ( comment ) => comment.ID ) ).toStrictEqual( [
+				1, 2, 3,
+			] )
+		);
+		expect( result.current.found ).toBe( 3 );
 	} );
 
 	it( 'keeps comments with invalid dates after dated comments', async () => {
