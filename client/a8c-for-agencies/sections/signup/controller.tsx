@@ -102,7 +102,9 @@ export const tokenRedirect: Callback = ( ctx, next ) => {
 	const expectedState = sessionStorage.getItem( 'wpcom_oauth_state' );
 	sessionStorage.removeItem( 'wpcom_oauth_state' );
 	if ( ! returnedState || ! expectedState || returnedState !== expectedState ) {
-		browserLocation.replace( A4A_SIGNUP_LINK );
+		// A login link opened from an email lands in a new tab, which has no saved state. If logged out,
+		// the finish page restarts the sign-in from the saved form. If logged in, it creates the agency.
+		browserLocation.replace( A4A_SIGNUP_FINISH_LINK );
 		return;
 	}
 

@@ -36,7 +36,7 @@ describe( 'tokenRedirect', () => {
 		visit( { access_token: 'new', expires_in: '3600' } );
 
 		expect( store.get( 'wpcom_token' ) ).toBe( 'existing' );
-		expect( browserLocation.replace ).toHaveBeenCalledWith( '/signup' );
+		expect( browserLocation.replace ).toHaveBeenCalledWith( '/signup/finish' );
 	} );
 
 	test( 'ignores a token whose state does not match', () => {
@@ -44,7 +44,7 @@ describe( 'tokenRedirect', () => {
 		visit( { access_token: 'new', expires_in: '3600', state: 'other' } );
 
 		expect( store.get( 'wpcom_token' ) ).toBe( 'existing' );
-		expect( browserLocation.replace ).toHaveBeenCalledWith( '/signup' );
+		expect( browserLocation.replace ).toHaveBeenCalledWith( '/signup/finish' );
 	} );
 
 	test( 'ignores a state that was already used', () => {
@@ -55,7 +55,7 @@ describe( 'tokenRedirect', () => {
 		visit( { access_token: 'new', state: 'abc' } );
 
 		expect( store.get( 'wpcom_token' ) ).toBe( 'first' );
-		expect( browserLocation.replace ).toHaveBeenCalledWith( '/signup' );
+		expect( browserLocation.replace ).toHaveBeenCalledWith( '/signup/finish' );
 	} );
 
 	test( 'stores the token and finishes signup when the state matches', () => {
