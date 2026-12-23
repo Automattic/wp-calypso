@@ -243,7 +243,7 @@ describe( 'RestAPIClient: purchases', function () {
 				transferStatus( 'provisioned' );
 				transferStatus( 'completed' );
 
-				await restAPIClient.cancelAtomicPlan( 5, fastWait );
+				await restAPIClient.cancelAtomicPlan( 5, { ...fastWait, timeoutMs: 5000 } );
 
 				expect( events ).toEqual( [ 'active', 'provisioned', 'completed', 'cancel' ] );
 			} );
