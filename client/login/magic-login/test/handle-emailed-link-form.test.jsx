@@ -5,6 +5,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { translate } from 'i18n-calypso';
 import { vi } from 'vitest';
+import { getMcpOAuthLoginAttempt } from 'calypso/login/mcp-oauth-context';
 import {
 	rememberRequestedLink,
 	wasLinkRequested,
@@ -433,11 +434,17 @@ describe( 'HandleEmailedLinkForm MCP OAuth steps', () => {
 	} );
 
 	it( 'records no second factor for an account without one', () => {
-		const instance = buildInstance( { currentQuery: getMcpOAuthQuery() } );
+		const currentQuery = getMcpOAuthQuery();
+		const instance = buildInstance( { ...props, currentQuery } );
 
+		instance.handleSubmit();
 		instance.handleValidToken();
 
-		expect( instance.props.rebootAfterLogin ).toHaveBeenCalled();
+		expect( props.rebootAfterLogin ).toHaveBeenCalledWith(
+			{ magic_login: 1 },
+			undefined,
+			getMcpOAuthLoginAttempt( currentQuery )
+		);
 		expect( steps() ).toEqual( [] );
 	} );
 } );
