@@ -24,12 +24,15 @@ type StreamingUtils = {
 };
 
 // The renderer can't tell when a reply has ended, so options that often change finished text are off.
-// `italic` is one because a lone `*` or `_` is usually literal, as in `*.png` or `$_POST`.
+// A lone `*` or `_` is usually literal, as in `*.png` or `$_POST`, and closing a link that is missing
+// its `)` drops the text after it.
 const REMEND_OPTIONS = {
 	htmlTags: false,
 	comparisonOperators: false,
 	singleTilde: false,
 	italic: false,
+	links: false,
+	images: false,
 };
 
 let streamingUtils: StreamingUtils | null = null;
