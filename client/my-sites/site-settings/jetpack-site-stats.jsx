@@ -96,7 +96,8 @@ class JetpackSiteStats extends Component {
 	}
 
 	render() {
-		const { moduleUnavailable, siteId, siteRoles, statsUrl, translate } = this.props;
+		const { moduleUnavailable, siteId, siteRoles, statsModuleActive, statsUrl, translate } =
+			this.props;
 
 		const header = (
 			<JetpackModuleToggle
@@ -128,7 +129,7 @@ class JetpackSiteStats extends Component {
 						/>
 						{ this.renderToggle(
 							'admin_bar',
-							translate( 'Put a chart showing daily views for the last 7 days in the admin bar' )
+							translate( 'Put a chart of your recent views in the admin bar' )
 						) }
 						{ this.renderToggle( 'hide_smile', translate( 'Hide the stats smiley face image' ) ) }
 						<FormSettingExplanation isIndented>
@@ -162,7 +163,9 @@ class JetpackSiteStats extends Component {
 							) }
 					</FormFieldset>
 				</FoldableCard>
-				<Button href={ statsUrl }>{ translate( 'View your site stats' ) }</Button>
+				{ statsModuleActive && (
+					<Button href={ statsUrl }>{ translate( 'View your site stats' ) }</Button>
+				) }
 			</PanelCard>
 		);
 	}
