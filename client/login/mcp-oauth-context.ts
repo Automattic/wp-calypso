@@ -75,6 +75,7 @@ export function getMcpOAuthSignupAttempt( querystring: string ) {
 					? ( getChatGPTConnectorContext( service, stored, 'signup' )?.attempt ?? null )
 					: forDestination( stored, service );
 			}
+			return forDestination( search.get( 'redirect_to' ) ?? '', service );
 		}
 		return forDestination( search.get( 'redirect_to' ) ?? '' );
 	} catch {
@@ -146,6 +147,9 @@ function resolveLoginAttempt( { querystring, query, params, pathname, store, sta
 		return getMcpOAuthAttempt( pending?.redirectTo );
 	}
 	if ( search.has( 'redirect_to' ) ) {
+		if ( ! service && ( search.has( 'code' ) || search.has( 'error' ) ) ) {
+			return null;
+		}
 		return search.get( 'redirect_to' ) === query.redirect_to
 			? forDestination( query.redirect_to, service )
 			: null;

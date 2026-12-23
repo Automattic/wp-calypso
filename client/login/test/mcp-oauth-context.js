@@ -206,13 +206,29 @@ describe( 'login route context', () => {
 } );
 
 describe( 'provider destinations', () => {
+	it.each( [
+		'service=google&code=fixture',
+		'service=google&error=fixture',
+		'code=fixture&state=fixture',
+		'error=fixture&state=fixture',
+		'service=google&code=fixture&error=fixture',
+	] )( 'does not treat %s outside a login callback as a retry', ( response ) => {
+		const connector = request();
+		saveChatGPTConnectorRedirect( { ...connector, attempt } );
+		expect( bindChatGPTConnectorRedirect( 'github', connector.redirectTo ) ).toBe( true );
+		const search = response + '&' + redirect( connector.redirectTo );
+		expect( route( { search } ).result ).toBeNull();
+	} );
+
 	it( 'keeps a switched connector ahead of login storage, even without attribution', () => {
 		const connector = request();
+		const search = 'service=google&code=fixture&' + redirect( connector.redirectTo );
 		sessionStorage.setItem( 'login_redirect_to', destination( other ) );
 		for ( const metadata of [ attempt, undefined ] ) {
 			saveChatGPTConnectorRedirect( { ...connector, attempt: metadata } );
 			bindChatGPTConnectorRedirect( 'google', connector.redirectTo );
 			expect( callback( 'google' ) ).toEqual( metadata ?? null );
+			expect( callback( 'google', { search } ) ).toEqual( metadata ?? null );
 			expect( getChatGPTConnectorRedirect( 'google' ) ).toBe( connector.redirectTo );
 		}
 	} );
@@ -364,6 +380,45 @@ describe( 'signup destinations', () => {
 		expect( route( { search: another } ).result ).toBeNull();
 		expect( getMcpOAuthSignupAttempt( another ) ).toBeNull();
 	} );
+
+	it.each( [
+		[ 'a signed destination', destination( other ), other ],
+		[ 'an ordinary page', '/home', null ],
+	] )( 'only a signup callback follows %s saved by an earlier click', ( _, saved, expected ) => {
+		const connector = request();
+		saveChatGPTConnectorRedirect( { ...connector, attempt } );
+		expect( bindChatGPTConnectorRedirect( 'github', connector.redirectTo ) ).toBe( true );
+		const search = redirect( connector.redirectTo );
+		sessionStorage.setItem( 'signup_redirect_to', saved );
+		expect( getMcpOAuthSignupAttempt( search ) ).toEqual( attempt );
+		expect( route( { search } ).result ).toEqual( attempt );
+		expect( getMcpOAuthSignupAttempt( 'service=github&code=fixture&' + search ) ).toEqual(
+			expected
+		);
+		expect( sessionStorage.getItem( 'signup_redirect_to' ) ).toBe( saved );
+	} );
+
+	it( 'keeps an explicit retry when Stepper saved the entire user step URL', () => {
+		const connector = request();
+		saveChatGPTConnectorRedirect( { ...connector, attempt } );
+		const search = redirect( connector.redirectTo );
+		const stepper = 'https://wordpress.com/setup/onboarding/user?' + search;
+		sessionStorage.setItem( 'signup_redirect_to', stepper );
+		expect( getMcpOAuthSignupAttempt( search ) ).toEqual( attempt );
+		expect( route( { search: redirect( stepper ) } ).result ).toEqual( attempt );
+	} );
+
+	it.each( [ 'code', 'error' ] )(
+		'checks the signup provider for %s without a saved signup URL',
+		( key ) => {
+			const connector = request();
+			saveChatGPTConnectorRedirect( { ...connector, attempt } );
+			expect( bindChatGPTConnectorRedirect( 'github', connector.redirectTo ) ).toBe( true );
+			const response = key + '=fixture&' + redirect( connector.redirectTo );
+			expect( getMcpOAuthSignupAttempt( 'service=github&' + response ) ).toEqual( attempt );
+			expect( getMcpOAuthSignupAttempt( 'service=google&' + response ) ).toBeNull();
+		}
+	);
 
 	it( 'rejects a conflicting service even on the same signup resume', () => {
 		const connector = request();
