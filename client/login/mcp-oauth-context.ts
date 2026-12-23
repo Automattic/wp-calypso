@@ -28,7 +28,7 @@ export function getMcpOAuthLoginAttempt( query: unknown ) {
 	return query && typeof query === 'object' ? readMcpOAuthAttempt( attempts.get( query ) ) : null;
 }
 
-function forDestination( redirectTo: string, service?: string ) {
+function forDestination( redirectTo: string, service?: string, mode: 'peek' | 'signup' = 'peek' ) {
 	// Stepper uses its own user-step URL as the destination for a login bounce.
 	if ( /^https:\/\/wordpress\.com\/setup\/[\w-]+\/user\/?\?[^\s#]+$/.test( redirectTo ) ) {
 		const params = getUnambiguousParams( new URL( redirectTo ).search );
@@ -41,7 +41,7 @@ function forDestination( redirectTo: string, service?: string ) {
 		return getMcpOAuthAttempt( redirectTo );
 	}
 	return service
-		? ( getChatGPTConnectorContext( service, redirectTo )?.attempt ?? null )
+		? ( getChatGPTConnectorContext( service, redirectTo, mode )?.attempt ?? null )
 		: getChatGPTDestinationAttempt( redirectTo );
 }
 
@@ -71,9 +71,7 @@ export function getMcpOAuthSignupAttempt( querystring: string ) {
 			}
 			const stored = window.sessionStorage.getItem( 'signup_redirect_to' );
 			if ( stored ) {
-				return isConnectorRedirect( stored )
-					? ( getChatGPTConnectorContext( service, stored, 'signup' )?.attempt ?? null )
-					: forDestination( stored, service );
+				return forDestination( stored, service, 'signup' );
 			}
 			return forDestination( search.get( 'redirect_to' ) ?? '', service );
 		}

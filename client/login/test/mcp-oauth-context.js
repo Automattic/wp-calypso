@@ -408,6 +408,17 @@ describe( 'signup destinations', () => {
 		expect( route( { search: redirect( stepper ) } ).result ).toEqual( attempt );
 	} );
 
+	it( 'follows a provider return to the user step URL that Stepper saved', () => {
+		const connector = request();
+		const stepper = 'https://wordpress.com/setup/onboarding/user?';
+		saveChatGPTConnectorRedirect( { ...connector, attempt } );
+		sessionStorage.setItem( 'signup_redirect_to', stepper + redirect( connector.redirectTo ) );
+		expect( getMcpOAuthSignupAttempt( 'service=github&code=fixture' ) ).toEqual( attempt );
+		const another = connector.redirectTo.replace( /r{43}$/, 'x'.repeat( 43 ) );
+		sessionStorage.setItem( 'signup_redirect_to', stepper + redirect( another ) );
+		expect( getMcpOAuthSignupAttempt( 'service=github&code=fixture' ) ).toBeNull();
+	} );
+
 	it.each( [ 'code', 'error' ] )(
 		'checks the signup provider for %s without a saved signup URL',
 		( key ) => {
