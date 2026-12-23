@@ -226,9 +226,12 @@ export class GoogleSocialButton extends Component {
 		await this.fetchNonceAndInitializeGoogleSignIn( attempt );
 
 		if ( this.client ) {
-			// When the setup fails, this is still the client of an earlier click.
-			this.clientRequest.attempt = attempt;
-			recordMcpOAuthStep( attempt, {
+			// When the setup fails, this is still the client of an earlier click. Its popups give
+			// the same response, so credit neither login if they differ.
+			if ( this.clientRequest.attempt?.attempt_id !== attempt?.attempt_id ) {
+				this.clientRequest.attempt = null;
+			}
+			recordMcpOAuthStep( this.clientRequest.attempt, {
 				step: 'provider_handoff',
 				result: 'started',
 				method: 'google',

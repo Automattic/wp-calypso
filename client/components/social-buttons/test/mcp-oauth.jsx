@@ -299,7 +299,19 @@ test( 'records Google popup launch, response and exchange in order', async () =>
 	] );
 } );
 
-test( 'credits a Google popup to the click that opened it when its setup fails', async () => {
+test.each( [
+	[
+		'keeps the login of a retry',
+		getMcpOAuthQuery,
+		[
+			event( 'google', 'provider_handoff', 'started', 'manual' ),
+			event( 'google', 'provider_handoff', 'started', 'manual' ),
+			event( 'google', 'provider_return', 'returned', 'manual' ),
+			event( 'google', 'exchange', 'success', 'manual' ),
+		],
+	],
+	[ 'credits neither of two logins', () => ( {} ), [] ],
+] )( 'a Google client reused after a failed setup %s', async ( _, getFirstQuery, expected ) => {
 	const props = popup();
 	const respond = [];
 	const initCodeClient = ( { callback: answer } ) => ( {
@@ -307,7 +319,9 @@ test( 'credits a Google popup to the click that opened it when its setup fails',
 	} );
 	vi.stubGlobal( 'google', { accounts: { oauth2: { initCodeClient } } } );
 	wpcomRequest.mockResolvedValueOnce( { nonce: 'fixture' } );
-	const { rerender } = render( <GoogleSocialButton { ...props } currentQuery={ {} } /> );
+	const { rerender } = render(
+		<GoogleSocialButton { ...props } currentQuery={ getFirstQuery() } />
+	);
 	fireEvent.click( screen.getByRole( 'button' ) );
 	await waitFor( () => expect( respond ).toHaveLength( 1 ) );
 
@@ -315,13 +329,9 @@ test( 'credits a Google popup to the click that opened it when its setup fails',
 	rerender( <GoogleSocialButton { ...props } /> );
 	fireEvent.click( screen.getByRole( 'button' ) );
 	await waitFor( () => expect( respond ).toHaveLength( 2 ) );
-	respond[ 1 ]();
+	respond[ 0 ]();
 	await waitFor( () => expect( props.responseHandler ).toHaveBeenCalled() );
-	expect( steps() ).toEqual( [
-		event( 'google', 'provider_handoff', 'started', 'manual' ),
-		event( 'google', 'provider_return', 'returned', 'manual' ),
-		event( 'google', 'exchange', 'success', 'manual' ),
-	] );
+	expect( steps() ).toEqual( expected );
 } );
 
 test( 'does not infer how an Apple redirect began from the return alone', () => {
