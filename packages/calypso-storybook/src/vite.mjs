@@ -7,11 +7,13 @@ import { workspaceDeepImportAliases } from '../../../build-tools/vite/dev.mjs';
 const require = createRequire( import.meta.url );
 
 /**
- * @param {Object}   options
- * @param {string[]} [options.stories]
+ * @param {Object}                 options
+ * @param {string[]}               [options.stories]
+ * @param {import('vite').Alias[]} [options.aliases] Entries added before the shared `resolve.alias` ones.
  */
 export default function storybookViteConfig( {
 	stories = [ '../src/**/*.stories.{js,jsx,ts,tsx}' ],
+	aliases = [],
 } = {} ) {
 	return {
 		framework: {
@@ -37,6 +39,7 @@ export default function storybookViteConfig( {
 					mainFields: [ 'browser', CALYPSO_SRC, 'module', 'main' ],
 					conditions: [ CALYPSO_SRC, 'module', 'browser' ],
 					alias: [
+						...aliases,
 						...workspaceDeepImportAliases(),
 						// Sass doesn't resolve a package's `main`.
 						{

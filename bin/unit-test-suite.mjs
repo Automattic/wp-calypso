@@ -107,7 +107,7 @@ const viteCheck = {
 
 // A Vite smoke test passes without compiling anything, so these Storybooks are built instead.
 const viteStorybooks =
-	"'@automattic/{grid,privacy-toolset,launchpad,onboarding,domain-search,ui,components}'";
+	"'@automattic/{grid,privacy-toolset,launchpad,onboarding,domain-search,ui,components,composite-checkout,plans-grid-next,search}'";
 
 const testWorkspaces = {
 	name: 'yarn',

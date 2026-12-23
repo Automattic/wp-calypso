@@ -26,3 +26,5 @@ To build with Vite instead of webpack, import the config from `@automattic/calyp
 import storybookViteConfig from '@automattic/calypso-storybook/vite';
 export default { ...storybookViteConfig() };
 ```
+
+It takes `stories`, and `aliases`, a list of Vite `resolve.alias` entries, e.g. `[ { find: /^wpcom-proxy-request$/, replacement: join( import.meta.dirname, 'mock.js' ) } ]`.

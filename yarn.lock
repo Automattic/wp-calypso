@@ -2407,7 +2407,6 @@ __metadata:
     typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
-    webpack: "npm:^5.113.0"
   peerDependencies:
     "@wordpress/i18n": ^7.4.1
     postcss: ^8.5.35
@@ -2510,7 +2509,6 @@ __metadata:
     typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
-    webpack: "npm:^5.113.0"
   peerDependencies:
     react: ^18.3.1 || ^19.0.0
     react-dom: ^18.3.1 || ^19.0.0
