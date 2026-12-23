@@ -1,4 +1,7 @@
+import { resetLocaleData, setLocaleData } from '@wordpress/i18n';
 import { vi } from 'vitest';
+import WPCOM from 'wpcom';
+import { injectLocalization } from 'calypso/lib/wp/localization';
 import { createWpcomRequester } from '../wpcom-requester';
 
 type Callback = ( error: unknown, response: unknown ) => void;
@@ -15,6 +18,8 @@ function setup( error: unknown = null, response: unknown = { ok: true } ) {
 }
 
 describe( 'createWpcomRequester', () => {
+	afterEach( () => resetLocaleData() );
+
 	it( 'sends a request without a method as a GET and resolves with the response', async () => {
 		const { get, post, request } = setup( null, { ID: 123 } );
 
@@ -41,17 +46,21 @@ describe( 'createWpcomRequester', () => {
 		);
 	} );
 
-	// Without this, the client's own `_locale` would come after the one in the path and win.
-	it( 'copies a _locale from the path to the query', async () => {
-		const { post, request } = setup();
-		const path = '/sites/123/theme-setup/?_locale=user';
+	it( 'keeps a _locale from the path when the UI has another locale', async () => {
+		setLocaleData( { '': { localeSlug: 'fr' } } );
+		const send = vi.fn( ( _params: object, callback: Callback ) => callback( null, {} ) );
+		const wpcom = WPCOM( send );
+		injectLocalization( wpcom );
+		const request = createWpcomRequester( wpcom );
 
-		await request( { path, apiNamespace: 'wpcom/v2', method: 'POST' } );
+		await request( {
+			path: '/sites/123/theme-setup/?_locale=user',
+			apiNamespace: 'wpcom/v2',
+			method: 'POST',
+		} );
 
-		expect( post ).toHaveBeenCalledWith(
-			{ path, apiNamespace: 'wpcom/v2', method: 'POST' },
-			{ _locale: 'user' },
-			undefined,
+		expect( send ).toHaveBeenCalledWith(
+			expect.objectContaining( { method: 'POST', query: '_locale=user' } ),
 			expect.any( Function )
 		);
 	} );
