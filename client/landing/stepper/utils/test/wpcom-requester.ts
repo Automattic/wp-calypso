@@ -68,12 +68,12 @@ describe( 'createWpcomRequester', () => {
 	// Without its own method, a PUT or DELETE to a wpcom/v2 endpoint would go out as a POST.
 	it.each( [ 'POST', 'PUT', 'DELETE' ] )( 'keeps the method and body of a %s', async ( method ) => {
 		const { get, post, request } = setup();
-		const body = { products: [] };
+		const body = { is_checklist_dismissed: true };
 
-		await request( { path: '/me/shopping-cart/123', apiVersion: '1.1', method, body } );
+		await request( { path: '/sites/123/launchpad', apiNamespace: 'wpcom/v2', method, body } );
 
 		expect( post ).toHaveBeenCalledWith(
-			{ path: '/me/shopping-cart/123', apiVersion: '1.1', method },
+			{ path: '/sites/123/launchpad', apiNamespace: 'wpcom/v2', method },
 			{},
 			body,
 			expect.any( Function )
