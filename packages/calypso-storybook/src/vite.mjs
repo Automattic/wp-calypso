@@ -65,7 +65,8 @@ export default function storybookViteConfig( {
 							'.yarnrc.yml',
 							'**/.git/**',
 							'**/*secret*.json',
-							`${ root }/packages/calypso-e2e/src/secrets/**`,
+							'**/calypso-e2e/src/secrets/**',
+							'**/node_modules/{wp-e2e-tests,WordPressDesktop}/**',
 						],
 					},
 					// The root Storybook's Vite root is the repo, so skip caches, build output and worktrees.
