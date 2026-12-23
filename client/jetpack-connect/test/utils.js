@@ -198,6 +198,23 @@ describe( 'parseAuthorizationQuery', () => {
 			expect( parseAuthorizationQuery( { ...data, [ key ]: 'javascript:alert(1)//' } ) ).toBeNull();
 		}
 	);
+
+	test.each( [
+		[ 'falls back to site when home_url is empty', '', 'https://yourjetpack.blog/wp' ],
+		[
+			'keeps a home_url that differs from site',
+			'https://yourjetpack.blog',
+			'https://yourjetpack.blog',
+		],
+	] )( '%s', ( _, homeUrl, expected ) => {
+		const result = parseAuthorizationQuery( {
+			...VALID_QUERY,
+			home_url: homeUrl,
+			site: 'https://yourjetpack.blog/wp',
+		} );
+		expect( result ).not.toBeNull();
+		expect( result.homeUrl ).toBe( expected );
+	} );
 } );
 
 describe( 'authQueryTransformer plugins param', () => {
