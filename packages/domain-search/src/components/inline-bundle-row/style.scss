@@ -10,13 +10,18 @@
 	align-items: center;
 }
 
-// Higher specificity than the Spinner's own margin, which @wordpress/components adds at runtime.
-.inline-bundle-row .inline-bundle-row__spinner {
+.inline-bundle-row__spinner {
 	margin: 0;
 }
 
 .inline-bundle-row__info {
 	min-width: 0;
+}
+
+.inline-bundle-row__heading {
+	// Let the badge wrap below the domain chips instead of overlapping them when
+	// the row is narrow.
+	flex-wrap: wrap;
 }
 
 .inline-bundle-row__lock-icon {

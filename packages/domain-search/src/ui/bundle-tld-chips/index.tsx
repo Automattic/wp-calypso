@@ -35,7 +35,6 @@ export const BundleTldChips = ( {
 			spacing={ 2 }
 			justify="flex-start"
 			expanded={ false }
-			wrap
 			className={ clsx( 'bundle-tld-chips', className ) }
 		>
 			{ leadLabel != null && (
