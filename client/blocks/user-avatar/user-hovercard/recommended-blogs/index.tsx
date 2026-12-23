@@ -1,6 +1,6 @@
 import './styles.scss';
 import { shuffle } from '@automattic/js-utils';
-import { Spinner } from '@wordpress/components';
+import { __experimentalHStack as HStack, Button, Spinner } from '@wordpress/components';
 import { useTranslate } from 'i18n-calypso';
 import { useMemo, type JSX } from 'react';
 import { useFeedRecommendationsQuery } from 'calypso/data/reader/use-feed-recommendations-query';
@@ -15,7 +15,12 @@ interface RecommendedBlogsProps {
 function RecommendedBlogs( { userLogin }: RecommendedBlogsProps ): JSX.Element | null {
 	const translate = useTranslate();
 	const dispatch = useDispatch();
-	const { isLoading, data: recommendedBlogs } = useFeedRecommendationsQuery( userLogin );
+	const {
+		isLoading,
+		isError,
+		data: recommendedBlogs,
+		refetch,
+	} = useFeedRecommendationsQuery( userLogin );
 	const shuffledBlogs = useMemo(
 		() =>
 			shuffle( recommendedBlogs )
@@ -45,11 +50,20 @@ function RecommendedBlogs( { userLogin }: RecommendedBlogsProps ): JSX.Element |
 				</a>
 			</div>
 
-			{ isLoading ? (
+			{ isLoading && (
 				<div className="wp-spinner-wrapper" style={ { marginTop: '10px' } }>
 					<Spinner />
 				</div>
-			) : (
+			) }
+			{ isError && (
+				<HStack justify="flex-start" role="alert">
+					<span>{ translate( 'Couldn’t load recommendations.' ) }</span>
+					<Button variant="link" onClick={ () => refetch() }>
+						{ translate( 'Retry' ) }
+					</Button>
+				</HStack>
+			) }
+			{ ! isLoading && ! isError && (
 				<ReaderSitesList
 					sites={ shuffledBlogs }
 					followSource="user-hovercard__recommended-sites-list"
