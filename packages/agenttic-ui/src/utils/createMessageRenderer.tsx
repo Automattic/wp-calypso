@@ -23,8 +23,14 @@ type StreamingUtils = {
 	endsInCode: ( markdown: string ) => Promise< boolean >;
 };
 
-// These hide or escape finished text, even in code, instead of closing unfinished formatting.
-const REMEND_OPTIONS = { htmlTags: false, comparisonOperators: false, singleTilde: false };
+// The renderer can't tell when a reply has ended, so options that often change finished text are off.
+// `italic` is one because a lone `*` or `_` is usually literal, as in `*.png` or `$_POST`.
+const REMEND_OPTIONS = {
+	htmlTags: false,
+	comparisonOperators: false,
+	singleTilde: false,
+	italic: false,
+};
 
 let streamingUtils: StreamingUtils | null = null;
 let streamingPromise: Promise< StreamingUtils > | null = null;

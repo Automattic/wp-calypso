@@ -78,19 +78,17 @@ describe( 'createMessageRenderer', () => {
 			expect( container.querySelector( 'strong' )?.textContent ).toBe( 'Read' );
 		} );
 
-		await render( '- Upload `*.csv` files\n- Then save as <div' );
+		await render( '- Upload `*.csv` files\n- Skip *.jpg\n- Allow *.png' );
 		await vi.waitFor( async () => {
 			await act( async () => {} );
-			expect( container.querySelector( 'li:last-child' )?.textContent ).toBe( 'Then save as <div' );
+			expect( container.querySelector( 'li:last-child' )?.textContent ).toBe( 'Allow *.png' );
 		} );
 
-		await render( '- Undo:\n\n      git reset HEAD~1\n\n- > 90: Excellent' );
+		await render( '- Undo:\n\n      git reset HEAD~1\n\n- > 90: Use <div' );
 		await vi.waitFor( async () => {
 			await act( async () => {} );
 			expect( container.querySelector( 'pre' )?.textContent ).toBe( 'git reset HEAD~1\n' );
-			expect( container.querySelector( 'blockquote' )?.textContent?.trim() ).toBe(
-				'90: Excellent'
-			);
+			expect( container.querySelector( 'blockquote' )?.textContent?.trim() ).toBe( '90: Use <div' );
 		} );
 
 		await act( async () => root.unmount() );
