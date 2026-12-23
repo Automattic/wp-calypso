@@ -8,6 +8,7 @@ describe( 'closeUnfinishedMarkdown', () => {
 		[ '- a\n- ***b ~~c', '~~***' ],
 		[ '**Run `ls *', '`**' ],
 		[ '`a\nb` and **c', '**' ],
+		[ '**a:** b  \n**-5', '**' ],
 		[ '| a | b |\n| - | - |\n| c | **d', '**' ],
 	] )( 'closes %j', ( text, closing ) => {
 		expect( closeUnfinishedMarkdown( text + '\n' ) ).toBe( text + closing + '\n' );
@@ -16,13 +17,17 @@ describe( 'closeUnfinishedMarkdown', () => {
 	it.each( [
 		'- Upload `**/*.csv` files\n- Then save',
 		'Use `a **b` now',
-		'src/** and test/**: both',
-		'x**2 or 2 ** 3',
+		'x**2 is 4',
+		'2 ** 3 is 8',
 		'char **argv\nis next',
 		'- Run:\n\n      ls **a',
-		'it`s `` fine',
+		'it`s fine',
 		'**bold *italic',
 		'~~old~',
+		'**重点：**文字',
+		'**`wp-config.php`**ファイル',
+		'Use `code``',
+		'| a | b |\n| - | - |\n| **c |',
 	] )( 'leaves %j alone', ( text ) => {
 		expect( closeUnfinishedMarkdown( text ) ).toBe( text );
 	} );

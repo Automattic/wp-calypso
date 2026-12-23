@@ -5,8 +5,11 @@ const getLastInlineTokens = ( markdown: string ): any[] => {
 	let token: any = { tokens: Lexer.lex( markdown, { gfm: true } ) };
 	while ( token && ! [ 'paragraph', 'heading', 'text' ].includes( token.type ) ) {
 		if ( token.type === 'table' ) {
-			const cells = [ token.header, ...token.rows ].at( -1 );
-			return cells.findLast( ( cell: any ) => cell.text )?.tokens ?? [];
+			// A closing `|` means that the last cell is finished.
+			const row = token.raw.trimEnd().endsWith( '|' )
+				? []
+				: ( token.rows.at( -1 ) ?? token.header );
+			return row.findLast( ( cell: any ) => cell.text )?.tokens ?? [];
 		}
 		token = ( token.items ?? token.tokens )?.at( -1 );
 	}
@@ -20,17 +23,27 @@ const getLastInlineTokens = ( markdown: string ): any[] => {
  */
 export const closeUnfinishedMarkdown = ( markdown: string ): string => {
 	const text = markdown.trimEnd();
-	// Marks that are still in plain text have no closing one. An `x` stands in for everything else.
+	// Marks that Markdown paired are no longer plain text. An `x` stands in for everything else.
 	const line = getLastInlineTokens( text )
-		.map( ( token ) => ( token.type === 'text' ? token.raw : 'x' ) )
+		.map( ( token ) => {
+			if ( token.type === 'br' ) {
+				return '\n';
+			}
+			return token.type === 'text' ? token.raw : 'x';
+		} )
 		.join( '' )
 		.split( '\n' )
 		.at( -1 )!;
 
-	const codeStart = line.search( /(^|[^\w`])`[^\s`]/ );
+	const codeStart = line.search( /(^|[^\w`])`[^\s`][^`]*$/ );
 	const prose = codeStart === -1 ? line : line.slice( 0, codeStart + 2 );
-	const marks = [ ...prose.matchAll( /(^|[^\w/*~])(\*\*\*?|~~)(?=[^\s/.,;:!?)\]}*~|<>=-])/g ) ].map(
-		( match ) => match[ 2 ]
+	const openings = [
+		...prose.matchAll( /(^|[^\w/*~])(\*\*\*?|~~)(?=-\d|[^\s/.,;:!?)\]}*~|>=-])/g ),
+	].map( ( match ) => match[ 2 ] );
+	// An even number is a pair that Markdown can't match, as in `**重点：**文字`, or literal text.
+	const runs: string[] = prose.match( /\*+|~+/g ) ?? [];
+	const marks = [ ...new Set( openings ) ].filter(
+		( mark ) => runs.filter( ( run ) => run === mark ).length % 2
 	);
 	// Closing bold around a single `*`, or after a half-typed closing mark, would pair the wrong marks.
 	const isAmbiguous = /(^|[^\w*])\*[^\s*]|[*~]$/.test( prose );
