@@ -96,7 +96,7 @@ export function createMessageRenderer(
 						const blocks = await utils.parseMarkdownIntoBlocks( children );
 						const processedContent = blocks
 							.map( ( block ) => {
-								return utils.parseIncompleteMarkdown( block.trim() );
+								return utils.parseIncompleteMarkdown( block.trimEnd() );
 							} )
 							.join( '\n\n' );
 						setProcessedText( processedContent );

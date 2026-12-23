@@ -17,13 +17,12 @@
  * limitations under the License.
  *
  * Modifications:
- * - Changed to use dynamic imports for optional marked dependency
+ * - Changed to import marked dynamically
  * - Made function async to handle dynamic import
  * - Added lazy loading pattern for marked module
  * - Adapted for use in agenttic-client
  */
 
-// Dynamic import to handle optional marked dependency
 // Lazy load marked when first needed
 let markedModule: any = null;
 async function getMarked() {
