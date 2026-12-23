@@ -112,8 +112,7 @@ export default function EmailsAddForwarderScreen() {
 	const [ untokenizedInput, setUntokenizedInput ] = useState< string >( '' );
 	const [ rejectedAddress, setRejectedAddress ] = useState< string >( '' );
 	const isUntokenizedInputValidEmail = emailValidator.validate( untokenizedInput );
-	const hasInvalidUntokenizedInput =
-		untokenizedInput.trim() !== '' && ! isUntokenizedInputValidEmail;
+	const hasInvalidUntokenizedInput = untokenizedInput !== '' && ! isUntokenizedInputValidEmail;
 	const forwardingAddresses = formData.forwardingAddresses.concat(
 		isUntokenizedInputValidEmail ? [ untokenizedInput ] : []
 	);
@@ -273,14 +272,14 @@ export default function EmailsAddForwarderScreen() {
 
 		// Both keys ask FormTokenField to add the address, and it ignores an invalid one.
 		if ( ( event.key === 'Enter' || event.key === ',' ) && hasInvalidUntokenizedInput ) {
-			setRejectedAddress( untokenizedInput.trim() );
+			setRejectedAddress( untokenizedInput );
 		}
 	};
 
 	// FormTokenField empties an invalid input on blur without calling onInputChange.
 	const handleForwardToBlur = () => {
 		if ( hasInvalidUntokenizedInput ) {
-			setRejectedAddress( untokenizedInput.trim() );
+			setRejectedAddress( untokenizedInput );
 			setUntokenizedInput( '' );
 		}
 	};
@@ -348,7 +347,8 @@ export default function EmailsAddForwarderScreen() {
 											emailValidator.validate( token.trim() )
 										}
 										onInputChange={ ( val ) => {
-											setUntokenizedInput( val );
+											// FormTokenField ignores surrounding spaces, as in "a@example.com, b@example.com".
+											setUntokenizedInput( val.trim() );
 											setRejectedAddress( '' );
 										} }
 										value={ formData.forwardingAddresses }

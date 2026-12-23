@@ -126,7 +126,7 @@ describe( '<EmailsAddForwarderScreen>', () => {
 		render( <EmailsAddForwarderScreen /> );
 
 		const forwardTo = await screen.findByLabelText( 'Forward to' );
-		await user.type( forwardTo, 'first@example.com{Enter}second@example.com{Enter}' );
+		await user.type( forwardTo, 'first@example.com, second@example.com{Enter}' );
 
 		expect( screen.getByText( 'first@example.com' ) ).toBeVisible();
 		expect( screen.getByText( 'second@example.com' ) ).toBeVisible();
