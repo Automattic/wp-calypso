@@ -182,7 +182,6 @@
 				'fast-average-color',
 				'history',
 				'remark-gfm',
-				'remend',
 				'unified',
 				'vite-plugin-lib-inject-css',
 			],

@@ -452,7 +452,6 @@ __metadata:
     react-dom: "npm:^18.3.1"
     react-markdown: "npm:^10.1.0"
     remark-gfm: "npm:^4.0.1"
-    remend: "npm:^1.5.2"
     storybook: "npm:^11.0.7"
     typescript: "npm:@typescript/typescript6@^6.0.2"
     unified: "npm:^11.0.5"
@@ -22510,13 +22509,6 @@ __metadata:
   version: 4.0.2
   resolution: "rememo@npm:4.0.2"
   checksum: 10c0/de253eda9eb8d4b9d8f7e0fce16eb7e2a2c547e59bdb332e7dde326b74482e8f1fb5bca793df699f6f6cccf67e480fdd7c6fc7b8d4d180e6670fbeb4b6371853
-  languageName: node
-  linkType: hard
-
-"remend@npm:^1.5.2":
-  version: 1.5.2
-  resolution: "remend@npm:1.5.2"
-  checksum: 10c0/da8ba53c683f9e7fae8adc8db9794186a3b751d77a9db8b4a2cfd265e3b6ecd8aec286b19ceeb1804fafe5fcc4ec1ea4c6c24d0f57a2ad7e47e3a864dac31cbc
   languageName: node
   linkType: hard
 

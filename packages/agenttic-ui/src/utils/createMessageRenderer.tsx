@@ -10,57 +10,11 @@ import ReactMarkdown from 'react-markdown';
 import { mergeMarkdownComponents, processMarkdownExtensions } from '../markdown-extensions';
 import type { MarkdownExtensions } from '../markdown-extensions/types';
 import type { Components, UrlTransform } from 'react-markdown';
-import type { default as Remend } from 'remend';
 import type { PluggableList } from 'unified';
 
 // Re-export types for consumers
 export type MarkdownComponents = Components;
 export type { MarkdownExtensions } from '../markdown-extensions/types';
-
-type StreamingUtils = {
-	remend: typeof Remend;
-	parseMarkdownIntoBlocks: ( markdown: string ) => Promise< string[] >;
-	endsInCode: ( markdown: string ) => Promise< boolean >;
-};
-
-// The renderer can't tell when a reply has ended, so options that often change finished text are off.
-// A lone `*` or `_` is usually literal, as in `*.png` or `$_POST`, and closing a link that is missing
-// its `)` drops the text after it.
-const REMEND_OPTIONS = {
-	htmlTags: false,
-	comparisonOperators: false,
-	singleTilde: false,
-	italic: false,
-	links: false,
-	images: false,
-	katex: false,
-};
-
-let streamingUtils: StreamingUtils | null = null;
-let streamingPromise: Promise< StreamingUtils > | null = null;
-
-async function loadStreamingUtils(): Promise< StreamingUtils > {
-	if ( streamingUtils ) {
-		return streamingUtils;
-	}
-	if ( streamingPromise ) {
-		return streamingPromise;
-	}
-
-	streamingPromise = Promise.all( [
-		import( 'remend' ),
-		import( './streaming/parseBlocks' ),
-	] ).then( ( [ { default: remend }, blocks ] ) => {
-		streamingUtils = {
-			remend,
-			parseMarkdownIntoBlocks: blocks.parseMarkdownIntoBlocks,
-			endsInCode: blocks.endsInCode,
-		};
-		return streamingUtils;
-	} );
-
-	return streamingPromise;
-}
 
 interface CreateMessageRendererOptions {
 	components?: Components;
@@ -107,19 +61,9 @@ export function createMessageRenderer(
 
 		React.useEffect( () => {
 			if ( enableStreaming ) {
-				loadStreamingUtils()
-					.then( async ( utils ) => {
-						const text = children.trimEnd();
-						const blocks = await utils.parseMarkdownIntoBlocks( text );
-						// Only the last block can be unfinished. The others keep their exact text.
-						const lastBlock = blocks.pop() ?? '';
-						// remend misses indented code, where closing marks would show up.
-						const isCode = await utils.endsInCode( text );
-						const processedContent =
-							blocks.join( '' ) +
-							( isCode ? lastBlock : utils.remend( lastBlock, REMEND_OPTIONS ) ) +
-							children.slice( text.length );
-						setProcessedText( processedContent );
+				import( './streaming/closeUnfinishedMarkdown' )
+					.then( ( { closeUnfinishedMarkdown } ) => {
+						setProcessedText( closeUnfinishedMarkdown( children ) );
 					} )
 					.catch( () => {
 						setProcessedText( children );
