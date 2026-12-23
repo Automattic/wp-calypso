@@ -420,12 +420,13 @@ describe( 'provider destinations', () => {
 		expect( apple( state ) ).toEqual( other );
 		saveMcpOAuthHandoff( attempt, 'apple' );
 		expect( signup( '', state ) ).toEqual( attempt );
-		saveMcpOAuthHandoff( other, 'apple' );
 		for ( const bad of [
 			{ ...state, state: 'different' },
 			{ ...state, client_id: 'different' },
 		] ) {
+			saveMcpOAuthHandoff( other, 'apple' );
 			expect( apple( bad ) ).toBeNull();
+			saveMcpOAuthHandoff( attempt, 'apple' );
 			expect( signup( '', bad ) ).toBeNull();
 		}
 		expect( sessionStorage.getItem( 'siwa_state' ) ).toBe( state.state );
