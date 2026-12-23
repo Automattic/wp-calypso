@@ -146,13 +146,12 @@ try {
 		await completeTasks( tscCommands.map( runTask ) );
 	} )();
 
-	// The tsc tasks finish long before the rest, so these use the CPU they free up. They run
-	// one by one because the Vite check takes much longer alongside the Storybook builds.
+	// The tsc tasks finish long before the rest, so these use the CPU they free up.
 	const bundlerTasks = ( async () => {
 		await Promise.allSettled( [ tscTasks ] );
+		await runTask( viteCheck );
 		await runTask( testWorkspaces );
 		await runTask( buildViteStorybooks );
-		await runTask( viteCheck );
 	} )();
 
 	// Run these smaller tasks in serial to keep a healthy amount of CPU available for the other tasks.
