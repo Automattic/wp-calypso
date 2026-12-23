@@ -93,7 +93,7 @@ export function getPhaseDescription( phase: string ): string {
 }
 
 /**
- * Whether the edge runs any rule of the group. It skips rules that are paused or invalid.
+ * Whether the edge runs any rule of the group. It skips rules that are paused, disabled or invalid.
  */
 export function hasRunningRule( group: EdgeRulePhaseGroup ) {
 	return group.rules.some(

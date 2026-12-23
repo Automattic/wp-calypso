@@ -7,8 +7,8 @@ import type {
 	EdgeRuleValidateData,
 	EdgeRuleValidateResponse,
 	EdgeRuleWriteResponse,
-	EdgeRulesRestoreAllResponse,
-	EdgeRulesSuspendAllResponse,
+	EdgeRulesPauseAllResponse,
+	EdgeRulesResumeAllResponse,
 } from './types';
 
 const rulePath = ( siteId: number, rule: EdgeRuleId ) =>
@@ -79,18 +79,20 @@ export async function deleteEdgeRule(
 	} );
 }
 
-export async function suspendAllEdgeRules(
-	siteId: number
-): Promise< EdgeRulesSuspendAllResponse > {
+/**
+ * The API calls pausing all rules `suspend-all`.
+ */
+export async function pauseAllEdgeRules( siteId: number ): Promise< EdgeRulesPauseAllResponse > {
 	return wpcom.req.post( {
 		path: `/sites/${ siteId }/hosting/edge-rules/suspend-all`,
 		apiNamespace: 'wpcom/v2',
 	} );
 }
 
-export async function restoreAllEdgeRules(
-	siteId: number
-): Promise< EdgeRulesRestoreAllResponse > {
+/**
+ * The API calls resuming all rules `restore-all`.
+ */
+export async function resumeAllEdgeRules( siteId: number ): Promise< EdgeRulesResumeAllResponse > {
 	return wpcom.req.post( {
 		path: `/sites/${ siteId }/hosting/edge-rules/restore-all`,
 		apiNamespace: 'wpcom/v2',
