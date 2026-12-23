@@ -194,7 +194,8 @@ describe( 'VerifyLoginCode MCP OAuth step', () => {
 	it( 'keeps the linking path from the form to the answer', async () => {
 		vi.mocked( recordTracksEvent ).mockClear();
 		const originalFetch = window.fetch;
-		window.fetch = vi.fn( async () => ( { ok: false, status: 403, text: async () => '{}' } ) );
+		let answer;
+		window.fetch = vi.fn( () => new Promise( ( resolve ) => ( answer = resolve ) ) );
 		const store = createStore(
 			combineReducers( { login: loginReducer, route: routeReducer } ),
 			{
@@ -216,6 +217,8 @@ describe( 'VerifyLoginCode MCP OAuth step', () => {
 		} );
 
 		const steps = () => getRecordedSteps( vi.mocked( recordTracksEvent ) );
+		expect( steps() ).toHaveLength( 2 );
+		await act( async () => answer( { ok: false, status: 403, text: async () => '{}' } ) );
 		await waitFor( () => expect( steps() ).toHaveLength( 3 ) );
 		window.fetch = originalFetch;
 		const step = {
