@@ -38,7 +38,6 @@ export type StaticSiteImportProgressStepSubmits =
 	/** The customer goes on to plans while the move runs. */
 	| { action: 'continue' }
 	| { action: 'stopped' }
-	| { action: 'migrate' }
 	| { action: 'unavailable' }
 	| { action: 'preview_failed' };
 
@@ -52,10 +51,6 @@ const HELP_CENTER_STORE = HelpCenter.register();
 
 const isRefusedError = ( error: unknown ) =>
 	getStaticSiteImportErrorCode( error ) === 'static_site_import_source_refused';
-
-// The server found WordPress behind the source, which a site migration moves whole.
-const isWordPressSourceError = ( error: unknown ) =>
-	getStaticSiteImportErrorCode( error ) === 'static_site_import_source_is_wordpress';
 
 const StaticSiteImportProgressStep: StepType< {
 	accepts: {
@@ -130,9 +125,7 @@ const StaticSiteImportProgressStep: StepType< {
 					submit( { action: 'preview_failed' } );
 				}
 			},
-			onError: ( error ) =>
-				! isRefusedError( error ) &&
-				submit( { action: isWordPressSourceError( error ) ? 'migrate' : 'unavailable' } ),
+			onError: ( error ) => ! isRefusedError( error ) && submit( { action: 'unavailable' } ),
 		} );
 	} );
 

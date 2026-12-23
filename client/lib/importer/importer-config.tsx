@@ -340,18 +340,6 @@ function getConfig( {
 		weight: 0,
 	};
 
-	importerConfig.xanga = {
-		engine: 'xanga',
-		key: 'importer-type-xanga',
-		type: 'url',
-		priority: 'secondary',
-		title: 'Xanga',
-		icon: 'xanga',
-		description: '',
-		uploadDescription: '',
-		weight: 0,
-	};
-
 	const hasUnifiedImporter = config.isEnabled( 'importer/unified' );
 
 	// For atomic sites filter out all importers except the WordPress ones if the Unified Importer is disabled.

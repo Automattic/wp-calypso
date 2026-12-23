@@ -48,9 +48,11 @@ shows the move.
 ## Failures
 
 - Identification finds WordPress: the customer continues to `site-migration`'s check step.
-- Identification finds a source the static import can’t take (parked, unhealthy, or skipped):
-  the customer continues to `site-migration`'s identify step, which offers its usual paths.
-- The session API finds WordPress behind the source: as above, `site-migration`'s check step.
+- Identification finds a source the static import can’t take: the customer continues to
+  `site-migration`'s identify step, which offers its usual paths.
+- The customer selects **See other ways to move**: they continue to `site-migration`'s page of
+  other ways (`importList`).
+- A link with `from` skips identification, so a WordPress source on it is copied as a static site.
 - The session API refuses the source: the progress step says so and offers help.
 - The server won’t build a preview: the customer goes to `static-site-import`'s plans step to
   buy a site for the move instead.
