@@ -1159,7 +1159,6 @@ describe( 'SiteRedesign', () => {
 		} );
 		expect( queryClient.getQueryState( queryKey )?.fetchStatus ).toBe( 'fetching' );
 
-		vi.useFakeTimers();
 		try {
 			await user.click( chooseButton() );
 			await screen.findByText( 'Getting your new design ready…' );

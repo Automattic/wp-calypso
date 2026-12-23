@@ -94,6 +94,8 @@ async function renderWithFakeTimers( ui: React.ReactElement ) {
 	const { queryClient, unmount } = await renderLoaded( ui );
 	unmount();
 	vi.useFakeTimers();
+	// Testing Library only advances fake timers while it waits if it finds a global `jest`.
+	vi.stubGlobal( 'jest', { advanceTimersByTime: vi.advanceTimersByTime } );
 	await act( async () => {
 		render( ui, { queryClient } );
 	} );
@@ -101,8 +103,6 @@ async function renderWithFakeTimers( ui: React.ReactElement ) {
 
 describe( '<ContactForm>', () => {
 	beforeEach( () => {
-		// Testing Library only advances fake timers while it waits if it finds a global `jest`.
-		vi.stubGlobal( 'jest', { advanceTimersByTime: vi.advanceTimersByTime } );
 		nock( 'https://public-api.wordpress.com:443' )
 			.persist()
 			.get( ( uri ) => uri.startsWith( '/rest/v1.1/domains/supported-countries' ) )
@@ -131,8 +131,8 @@ describe( '<ContactForm>', () => {
 	} );
 
 	test( 'clears a state that does not belong to the selected country instead of substituting one', async () => {
-		const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
-		await renderWithFakeTimers(
+		const user = userEvent.setup();
+		await renderLoaded(
 			<ContactForm
 				initialData={ {
 					...frIndividualContact,
@@ -191,7 +191,7 @@ describe( '<ContactForm>', () => {
 	} );
 
 	test( 'shows the legal owner notice below the organization field', async () => {
-		await renderWithFakeTimers(
+		await renderLoaded(
 			<ContactForm
 				initialData={ frIndividualContact }
 				domainNames={ [ 'example.fr' ] }
@@ -213,7 +213,7 @@ describe( '<ContactForm>', () => {
 	} );
 
 	test( 'shows the verification notice below the email field', async () => {
-		await renderWithFakeTimers(
+		await renderLoaded(
 			<ContactForm
 				initialData={ frIndividualContact }
 				domainNames={ [ 'example.com' ] }
@@ -257,7 +257,7 @@ describe( '<ContactForm>', () => {
 	} );
 
 	test( 'shows the section title above the form when given', async () => {
-		await renderWithFakeTimers(
+		await renderLoaded(
 			<ContactForm
 				title="Contact details"
 				initialData={ frIndividualContact }
@@ -467,7 +467,7 @@ describe( '<ContactForm>', () => {
 	} );
 
 	test( 'links the single agreement it is given by its title from the consent paragraph', async () => {
-		await renderWithFakeTimers(
+		await renderLoaded(
 			<ContactForm
 				initialData={ frIndividualContact }
 				domainNames={ [ 'example.de' ] }
@@ -507,7 +507,7 @@ describe( '<ContactForm>', () => {
 			},
 		];
 
-		await renderWithFakeTimers(
+		await renderLoaded(
 			<ContactForm
 				initialData={ frIndividualContact }
 				domainNames={ [ 'example.de' ] }
@@ -697,7 +697,7 @@ describe( '<ContactForm>', () => {
 	} );
 
 	test( 'shows no state as selected for a short states list and an empty state', async () => {
-		await renderWithFakeTimers(
+		await renderLoaded(
 			<ContactForm
 				initialData={ {
 					...frIndividualContact,
@@ -888,7 +888,8 @@ describe( '<ContactForm>', () => {
 		expect( save ).toBeDisabled();
 	} );
 	test( 'keeps focus in the .fr organization field when clearing it while another field has an endpoint error', async () => {
-		const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
+		// Typing has to take time, or the frame that can move focus never runs between keystrokes.
+		const user = userEvent.setup( { delay: 20, advanceTimers: vi.advanceTimersByTime } );
 		const validate = vi.fn( () =>
 			Promise.resolve( { success: false, messages: { first_name: [ 'Invalid first name.' ] } } )
 		) as unknown as ContactFormProps[ 'validate' ];
