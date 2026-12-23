@@ -157,9 +157,10 @@ describe( 'ai-site-builder-onboarding flow', () => {
 				expect( steps && steps.map( ( step ) => step.slug ) ).toContain( STEPS.DOMAIN_SEARCH.slug );
 			};
 
-			it( 'takes a logged-in Automattician to the spec', async () => {
+			it( 'takes a logged-in Automattician on the proxy to the spec', async () => {
 				vi.mocked( isUserLoggedIn ).mockReturnValue( true );
 				vi.mocked( fetchIsAutomattician ).mockResolvedValue( true );
+				( wpcom.req.get as Mock ).mockResolvedValueOnce( { is_proxied: true } );
 
 				const steps = await enterWith( '?prompt=a+bakery+website' );
 
