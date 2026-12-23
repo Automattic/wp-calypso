@@ -1,4 +1,4 @@
-import { Button, ExternalLink, TextareaControl } from '@wordpress/components';
+import { Button, CheckboxControl, ExternalLink, TextareaControl } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 
@@ -44,7 +44,7 @@ export function WooHumanSupportTicketSent( { vendorName }: { vendorName: string 
 
 /**
  * A ticket the Help Center files for the merchant. A vendor's ticket asks first, since the vendor
- * gets the conversation and the store's address by email, and takes a pasted System Status Report,
+ * gets the conversation and the store's address by email, and needs a pasted System Status Report,
  * which WooCommerce.com never pulls for a vendor. Like the other cards, it has no Done.
  */
 export function WooHumanSupportTicket( {
@@ -53,6 +53,8 @@ export function WooHumanSupportTicket( {
 	errorMessage,
 	pastedSsr = null,
 	onPastedSsrChange,
+	isSiteOffline = false,
+	onSiteOfflineChange,
 	onSend,
 	onCancel,
 }: {
@@ -60,14 +62,19 @@ export function WooHumanSupportTicket( {
 	/** The product's name when its vendor, rather than WooCommerce, gets the ticket. */
 	vendorName: string | null;
 	errorMessage: string | null;
-	/** The report the merchant pasted, when the vendor's ticket can take one. */
+	/** The report the merchant pasted, when the vendor's ticket needs one. */
 	pastedSsr?: string | null;
 	onPastedSsrChange?: ( value: string ) => void;
+	/** The merchant can't get a report, so the ticket goes without one. */
+	isSiteOffline?: boolean;
+	onSiteOfflineChange?: ( value: boolean ) => void;
 	/** Sends the ticket after the vendor question, or again after a failure. */
 	onSend: () => void;
 	onCancel: () => void;
 } ) {
 	if ( status === 'confirm' && vendorName ) {
+		const isSsrMissing = pastedSsr !== null && ! isSiteOffline && ! pastedSsr.trim();
+
 		return (
 			<>
 				<h3 className="help-center-woo-routing-step__title">
@@ -87,10 +94,10 @@ export function WooHumanSupportTicket( {
 						vendorName
 					) }
 				</p>
-				{ pastedSsr !== null && (
+				{ pastedSsr !== null && ! isSiteOffline && (
 					<TextareaControl
 						__nextHasNoMarginBottom
-						label={ __( 'System Status Report (optional)', __i18n_text_domain__ ) }
+						label={ __( 'System Status Report', __i18n_text_domain__ ) }
 						help={ __(
 							"It shows the developer your store's setup. In your store's dashboard, go to WooCommerce > Status, click Get system report, then Copy for support, and paste it here.",
 							__i18n_text_domain__
@@ -100,6 +107,17 @@ export function WooHumanSupportTicket( {
 						onChange={ ( value ) => onPastedSsrChange?.( value ) }
 					/>
 				) }
+				{ pastedSsr !== null && (
+					<CheckboxControl
+						__nextHasNoMarginBottom
+						label={ __(
+							'My production site is offline due to a critical issue',
+							__i18n_text_domain__
+						) }
+						checked={ isSiteOffline }
+						onChange={ ( value ) => onSiteOfflineChange?.( value ) }
+					/>
+				) }
 				{ errorMessage && (
 					<p className="help-center-woo-routing-step__message">{ errorMessage }</p>
 				) }
@@ -107,7 +125,13 @@ export function WooHumanSupportTicket( {
 					<Button __next40pxDefaultSize variant="tertiary" onClick={ onCancel }>
 						{ __( 'Cancel', __i18n_text_domain__ ) }
 					</Button>
-					<Button __next40pxDefaultSize variant="primary" onClick={ onSend }>
+					<Button
+						__next40pxDefaultSize
+						variant="primary"
+						disabled={ isSsrMissing }
+						accessibleWhenDisabled
+						onClick={ onSend }
+					>
 						{ __( 'Send', __i18n_text_domain__ ) }
 					</Button>
 				</div>

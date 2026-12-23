@@ -106,6 +106,7 @@ export function WooHumanSupportRoutingStep( {
 		},
 	} );
 	const [ pastedSsr, setPastedSsr ] = useState( '' );
+	const [ isSiteOffline, setIsSiteOffline ] = useState( false );
 	const [ pickedQuestion, setQuestion ] = useState< HumanSupportQuestionType | null >( null );
 	const [ productSlug, setProductSlug ] = useState< string | null >( null );
 	const [ storeChoice, setStoreChoice ] = useState< string | null >( null );
@@ -347,14 +348,16 @@ export function WooHumanSupportRoutingStep( {
 					status={ status }
 					vendorName={ ticket.vendorName }
 					errorMessage={ sendStatus === 'error' ? getWooTicketErrorMessage( sendError ) : null }
-					// Only a technical ticket without the store's report can take one.
+					// A vendor's technical ticket needs the store's report, unless the bot flagged the site as down.
 					pastedSsr={ ticket.vendorName && ticket.plan.request.isSsrUnavailable ? pastedSsr : null }
 					onPastedSsrChange={ setPastedSsr }
+					isSiteOffline={ isSiteOffline }
+					onSiteOfflineChange={ setIsSiteOffline }
 					// Sends after the vendor question, and again after a failure, refreshing the SSR again.
 					onSend={ () => {
 						setTicket( { ...ticket, isConfirmed: true } );
 						sendTicket( {
-							plan: withPastedSsr( ticket.plan, pastedSsr ),
+							plan: withPastedSsr( ticket.plan, { pastedSsr, isSiteOffline } ),
 							rowId: ticket.rowId,
 							vendorName: ticket.vendorName,
 						} );

@@ -778,10 +778,18 @@ describe( 'WooHumanSupportRoutingStep', () => {
 			await userEvent.selectOptions( screen.getByLabelText( 'Store' ), 'https://one.example' );
 			await userEvent.click( continueButton() );
 		};
-		const pastedSsr = () => screen.getByLabelText( 'System Status Report (optional)' );
+		const pastedSsr = () => screen.getByLabelText( 'System Status Report' );
+		const pasteSsr = async ( ssr: string ) => {
+			await userEvent.click( pastedSsr() );
+			await userEvent.paste( ssr );
+		};
+		const sendButton = () => screen.getByRole( 'button', { name: 'Send' } );
 
-		/** The vendor gets the conversation and the store address by email, so the merchant agrees first. */
-		it( "asks before sending the ticket to a product's vendor", async () => {
+		/**
+		 * The vendor gets the conversation and the store address by email, so the merchant agrees first.
+		 * WooCommerce.com never pulls a store's report for a vendor, so the merchant pastes it (WOOPUBR-2466).
+		 */
+		it( "asks before sending the ticket and the store's report to a product's vendor", async () => {
 			await continueToVendor();
 
 			expect(
@@ -789,7 +797,8 @@ describe( 'WooHumanSupportRoutingStep', () => {
 			).toBeInTheDocument();
 			expect( ticketRequests() ).toHaveLength( 0 );
 
-			await userEvent.click( screen.getByRole( 'button', { name: 'Send' } ) );
+			await pasteSsr( '### WordPress Environment ###' );
+			await userEvent.click( sendButton() );
 
 			expect(
 				await screen.findByText(
@@ -797,29 +806,41 @@ describe( 'WooHumanSupportRoutingStep', () => {
 				)
 			).toBeInTheDocument();
 			expect( ticketRequests() ).toEqual( [
-				expect.objectContaining( { helpCategory: 'broken', productSlug: 'vendor-extension' } ),
-			] );
-		} );
-
-		/**
-		 * WooCommerce.com never pulls a store's report for a vendor, so without the pasted one the vendor
-		 * has to ask for it (WOOPUBR-2466).
-		 */
-		it( 'sends the vendor the System Status Report the merchant pasted', async () => {
-			await continueToVendor();
-
-			await userEvent.click( pastedSsr() );
-			await userEvent.paste( '### WordPress Environment ###' );
-			await userEvent.click( screen.getByRole( 'button', { name: 'Send' } ) );
-
-			expect( await screen.findByText( 'Request sent' ) ).toBeInTheDocument();
-			expect( ticketRequests() ).toEqual( [
 				expect.objectContaining( {
+					helpCategory: 'broken',
+					productSlug: 'vendor-extension',
 					websiteOption: 'manual-site',
 					SSR: '### WordPress Environment ###',
 				} ),
 			] );
 			// With this flag, WooCommerce.com would drop a report it can't read instead of saying so.
+			expect( ticketRequests()[ 0 ] ).not.toHaveProperty( 'isSsrUnavailable' );
+		} );
+
+		/** Without the report, the vendor has to email the merchant to ask for it. */
+		it( "doesn't send the vendor a ticket without the store's report", async () => {
+			await continueToVendor();
+
+			await userEvent.click( sendButton() );
+
+			expect( pastedSsr() ).toBeInTheDocument();
+			expect( ticketRequests() ).toHaveLength( 0 );
+		} );
+
+		/** A merchant can't open the dashboard of a store that's down, so requiring the report would block them. */
+		it( 'sends the vendor a ticket without a report when the store is offline', async () => {
+			await continueToVendor();
+
+			await userEvent.click(
+				screen.getByLabelText( 'My production site is offline due to a critical issue' )
+			);
+			await userEvent.click( sendButton() );
+
+			expect( await screen.findByText( 'Request sent' ) ).toBeInTheDocument();
+			expect( ticketRequests() ).toEqual( [
+				expect.objectContaining( { productSlug: 'vendor-extension', isSiteOffline: true } ),
+			] );
+			// WooCommerce.com tags the ticket site_offline or woo_ssr_unavailable, so only one is sent.
 			expect( ticketRequests()[ 0 ] ).not.toHaveProperty( 'isSsrUnavailable' );
 		} );
 
@@ -831,15 +852,14 @@ describe( 'WooHumanSupportRoutingStep', () => {
 			} );
 			await continueToVendor();
 
-			await userEvent.click( pastedSsr() );
-			await userEvent.paste( 'not a report' );
-			await userEvent.click( screen.getByRole( 'button', { name: 'Send' } ) );
+			await pasteSsr( 'not a report' );
+			await userEvent.click( sendButton() );
 
 			expect(
 				await screen.findByText( 'System Status Report is invalid or unsupported' )
 			).toBeInTheDocument();
 			expect( pastedSsr() ).toHaveValue( 'not a report' );
-			expect( screen.getByRole( 'button', { name: 'Send' } ) ).toBeInTheDocument();
+			expect( sendButton() ).toBeInTheDocument();
 		} );
 	} );
 
