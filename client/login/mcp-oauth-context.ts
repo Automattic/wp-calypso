@@ -15,7 +15,11 @@ import {
 	type McpOAuthAttempt,
 } from 'calypso/lib/login/mcp-oauth-attempt';
 import { getCurrentUser } from 'calypso/state/current-user/selectors';
-import { getChatGPTConnectorContext, isConnectorRedirect } from './chatgpt-connector/storage';
+import {
+	getChatGPTConnectorContext,
+	getChatGPTDestinationAttempt,
+	isConnectorRedirect,
+} from './chatgpt-connector/storage';
 import type { Context } from '@automattic/calypso-router';
 
 // Each ROUTE_SET has its own query object. Keep only the bounded projection, outside
@@ -84,7 +88,7 @@ function isStepperLogin( redirectTo: string, signupUrl?: string | null ) {
 	);
 }
 
-function forDestination( redirectTo: string, service = 'chatgpt', isStepper = false ) {
+function forDestination( redirectTo: string, service?: string, isStepper = false ) {
 	if ( isStepper || matchStepper( STEPPER_USER, redirectTo ) ) {
 		const params = getUnambiguousParams( redirectTo.slice( redirectTo.indexOf( '?' ) ) );
 		if ( ! params || params.has( 'oauth2_redirect' ) ) {
@@ -92,9 +96,12 @@ function forDestination( redirectTo: string, service = 'chatgpt', isStepper = fa
 		}
 		redirectTo = params.get( 'redirect_to' ) ?? '';
 	}
-	return isConnectorRedirect( redirectTo )
+	if ( ! isConnectorRedirect( redirectTo ) ) {
+		return getMcpOAuthAttempt( redirectTo );
+	}
+	return service
 		? ( getChatGPTConnectorContext( service, redirectTo )?.attempt ?? null )
-		: getMcpOAuthAttempt( redirectTo );
+		: getChatGPTDestinationAttempt( redirectTo );
 }
 
 // An abandoned login or signup leaves its destination in storage. Only the departure from this tab
@@ -272,6 +279,9 @@ function resolveLoginAttempt( { querystring, query, params, pathname, store, sta
 		return getMcpOAuthAttempt( pending?.redirectTo );
 	}
 	if ( search.has( 'redirect_to' ) ) {
+		if ( ! service && ( search.has( 'code' ) || search.has( 'error' ) ) ) {
+			return null;
+		}
 		return search.get( 'redirect_to' ) === query.redirect_to
 			? forDestination(
 					query.redirect_to,

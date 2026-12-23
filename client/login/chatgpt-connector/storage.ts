@@ -71,7 +71,7 @@ type ConnectorRecord = {
 };
 
 function readConnectorRecord(
-	mode: 'login' | 'peek' | 'signup' = 'login'
+	mode: 'login' | 'peek' | 'signup' | 'destination' = 'login'
 ): ConnectorRecord | null {
 	if ( typeof window === 'undefined' ) {
 		return null;
@@ -95,7 +95,7 @@ function readConnectorRecord(
 			age >= 0 &&
 			age < TTL &&
 			isConnectorRedirect( record.redirectTo ) &&
-			( mode === 'signup' ? signup === record.redirectTo : ! signup )
+			( mode === 'destination' || ( mode === 'signup' ? signup === record.redirectTo : ! signup ) )
 		) {
 			return record;
 		}
@@ -131,6 +131,15 @@ export function getChatGPTConnectorContext(
 		return null;
 	}
 	return { redirectTo: record.redirectTo, attempt: readConnectorAttempt( record ) };
+}
+
+/**
+ * The attempt saved for a destination that the page's own URL names. An abandoned provider or signup
+ * click can leave its choice in storage, but the request is still the same one.
+ */
+export function getChatGPTDestinationAttempt( redirectTo: string ) {
+	const record = readConnectorRecord( 'destination' );
+	return record?.redirectTo === redirectTo ? readConnectorAttempt( record ) : null;
 }
 
 export function getConnectorEntryAttempt(
