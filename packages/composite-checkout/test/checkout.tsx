@@ -869,7 +869,7 @@ describe( 'Checkout', () => {
 			expect( getByText( 'Pay Please' ) ).toBeTruthy();
 		} );
 
-		it( 'renders the payment method submitButton disabled if any steps are incomplete and the last step is not active', () => {
+		it( 'renders the payment method submitButton disabled if all steps are complete but the last step is not active', () => {
 			const { getByText } = render(
 				<MyCheckout steps={ [ steps[ 0 ], steps[ 1 ], steps[ 2 ] ] } />
 			);

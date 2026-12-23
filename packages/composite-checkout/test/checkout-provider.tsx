@@ -122,7 +122,7 @@ describe( 'CheckoutProvider', () => {
 		expect( getByText( 'Submit' ) ).not.toBeDisabled();
 	} );
 
-	it( 'sets form status to submitting when setFormSubmitting is called', async () => {
+	it( 'sets form status to submitting when setTransactionPending is called', async () => {
 		const user = userEvent.setup();
 		render( <MyCheckout /> );
 		expect( screen.queryByText( 'Submitting' ) ).not.toBeInTheDocument();

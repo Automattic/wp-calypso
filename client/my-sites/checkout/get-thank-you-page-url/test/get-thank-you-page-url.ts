@@ -1001,7 +1001,7 @@ describe( 'getThankYouPageUrl', () => {
 		expect( url ).toBe( `/checkout/thank-you/foo.bar/${ samplePurchaseId }` );
 	} );
 
-	it( 'redirects to thank-you page for a new site with a domain and some failed purchases', () => {
+	it( 'redirects to thank-you page for a new site with a domain', () => {
 		const cart = {
 			...getMockCart(),
 			products: [
