@@ -966,6 +966,7 @@ __metadata:
     "@storybook/addon-docs": "npm:^11.0.7"
     "@storybook/addon-themes": "npm:^11.0.7"
     "@storybook/addon-webpack5-compiler-babel": "npm:^4.0.1"
+    "@storybook/react-vite": "npm:^11.0.7"
     "@storybook/react-webpack5": "npm:^11.0.7"
     "@types/react": "npm:^19.3.4"
     "@typescript/native": "npm:typescript@^7.1.2"
@@ -974,6 +975,7 @@ __metadata:
     sass-loader: "npm:^16.0.8"
     storybook: "npm:^11.0.7"
     typescript: "npm:@typescript/typescript6@^6.0.2"
+    vite: "npm:^8.4.4"
     webpack: "npm:^5.113.0"
   peerDependencies:
     react: ^18.3.1 || ^19.0.0
@@ -1591,7 +1593,6 @@ __metadata:
     "@dnd-kit/utilities": "npm:^3.2.2"
     "@storybook/addon-docs": "npm:^11.0.7"
     "@storybook/react": "npm:^11.0.7"
-    "@storybook/react-webpack5": "npm:^11.0.7"
     "@types/react": "npm:^19.3.4"
     "@typescript/native": "npm:typescript@^7.1.2"
     "@wordpress/compose": "catalog:"
