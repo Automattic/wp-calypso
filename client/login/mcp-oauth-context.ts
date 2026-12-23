@@ -88,8 +88,12 @@ function isStepperLogin( redirectTo: string, signupUrl?: string | null ) {
 	);
 }
 
-function forDestination( redirectTo: string, service?: string, isStepper = false ) {
-	if ( isStepper || matchStepper( STEPPER_USER, redirectTo ) ) {
+function forDestination(
+	redirectTo: string,
+	service?: string,
+	options?: { isStepper?: boolean; mode?: 'peek' | 'signup' }
+) {
+	if ( options?.isStepper || matchStepper( STEPPER_USER, redirectTo ) ) {
 		const params = getUnambiguousParams( redirectTo.slice( redirectTo.indexOf( '?' ) ) );
 		if ( ! params || params.has( 'oauth2_redirect' ) ) {
 			return null;
@@ -100,7 +104,7 @@ function forDestination( redirectTo: string, service?: string, isStepper = false
 		return getMcpOAuthAttempt( redirectTo );
 	}
 	return service
-		? ( getChatGPTConnectorContext( service, redirectTo )?.attempt ?? null )
+		? ( getChatGPTConnectorContext( service, redirectTo, options?.mode )?.attempt ?? null )
 		: getChatGPTDestinationAttempt( redirectTo );
 }
 
@@ -180,10 +184,9 @@ export function getMcpOAuthSignupAttempt(
 			if ( stored && isReopenedPage() ) {
 				return null;
 			}
-			const destination =
-				stored && isConnectorRedirect( stored )
-					? ( getChatGPTConnectorContext( service, stored, 'signup' )?.attempt ?? null )
-					: forDestination( stored || search.get( 'redirect_to' ) || '', service );
+			const destination = stored
+				? forDestination( stored, service, { mode: 'signup' } )
+				: forDestination( search.get( 'redirect_to' ) ?? '', service );
 			const attempt = stored ? matchHandoff( destination, service ) : destination;
 			if ( attempt ) {
 				signupReturns.set( attempt, service );
@@ -237,7 +240,7 @@ function forCallback( service: string, linkService?: string ) {
 	}
 	if ( redirect ) {
 		return matchHandoff(
-			forDestination( redirect, service, !! matchStepper( STEPPER_STEP, redirect ) ),
+			forDestination( redirect, service, { isStepper: !! matchStepper( STEPPER_STEP, redirect ) } ),
 			service
 		);
 	}
@@ -283,11 +286,9 @@ function resolveLoginAttempt( { querystring, query, params, pathname, store, sta
 			return null;
 		}
 		return search.get( 'redirect_to' ) === query.redirect_to
-			? forDestination(
-					query.redirect_to,
-					service,
-					! service && isStepperLogin( query.redirect_to, search.get( 'signup_url' ) )
-				)
+			? forDestination( query.redirect_to, service, {
+					isStepper: ! service && isStepperLogin( query.redirect_to, search.get( 'signup_url' ) ),
+				} )
 			: null;
 	}
 	if ( /^\/log-in\/link\/use(?:\/|$)/.test( pathname ) ) {

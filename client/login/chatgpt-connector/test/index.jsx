@@ -140,6 +140,16 @@ describe( 'OAuth attribution', () => {
 		expect( getChatGPTConnectorRedirect() ).toBe( resume );
 	} );
 
+	test( 'a repeat entry without the fragment keeps the attempt after an abandoned signup', () => {
+		visit();
+		sessionStorage.setItem( 'signup_redirect_to', resume );
+		window.dispatchEvent( new PageTransitionEvent( 'pageshow', { persisted: true } ) );
+		jsdom.reconfigure( { url: entry } );
+		visit();
+		expect( replace ).toHaveBeenCalledTimes( 2 );
+		expect( getChatGPTConnectorContext( 'chatgpt' ) ).toEqual( { redirectTo: resume, attempt } );
+	} );
+
 	test( 'a method change binds the same window to exactly the new service', () => {
 		visit();
 		expect( getChatGPTConnectorContext( 'google' ) ).toBeNull();

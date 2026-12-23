@@ -71,7 +71,7 @@ type ConnectorRecord = {
 };
 
 function readConnectorRecord(
-	mode: 'login' | 'peek' | 'signup' | 'destination' = 'login'
+	mode: 'login' | 'peek' | 'destination' = 'login'
 ): ConnectorRecord | null {
 	if ( typeof window === 'undefined' ) {
 		return null;
@@ -89,13 +89,12 @@ function readConnectorRecord(
 		}
 		const record = JSON.parse( raw );
 		const age = Date.now() - record?.savedAt;
-		const signup = window.sessionStorage.getItem( 'signup_redirect_to' );
 		if (
 			typeof record?.savedAt === 'number' &&
 			age >= 0 &&
 			age < TTL &&
 			isConnectorRedirect( record.redirectTo ) &&
-			( mode === 'destination' || ( mode === 'signup' ? signup === record.redirectTo : ! signup ) )
+			( mode === 'destination' || ! window.sessionStorage.getItem( 'signup_redirect_to' ) )
 		) {
 			return record;
 		}
@@ -120,7 +119,7 @@ export function getChatGPTConnectorContext(
 	redirectTo?: string,
 	mode: 'peek' | 'signup' = 'peek'
 ) {
-	const record = readConnectorRecord( mode );
+	const record = readConnectorRecord( mode === 'signup' ? 'destination' : mode );
 	// Signup stores the destination separately and does not rebind the login service.
 	// A previously bound service must still agree with the callback.
 	if (
@@ -151,7 +150,7 @@ export function getConnectorEntryAttempt(
 	if ( captured && ( captured.resume !== request.resume || ! captured.attempt ) ) {
 		return;
 	}
-	const record = readConnectorRecord( 'peek' );
+	const record = readConnectorRecord( 'destination' );
 	if ( record?.redirectTo !== request.redirectTo || ! record.attempt ) {
 		return captured?.attempt;
 	}
