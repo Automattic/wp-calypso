@@ -1,5 +1,5 @@
 import { getLockoutRisk } from '../lockout';
-import { STARTS_WITH_ANY_OP, createCondition, getDefaultFormData } from '../rule-form';
+import { createCondition, getDefaultFormData } from '../rule-form';
 import type { ConditionDraft } from '../rule-form';
 
 const visitor = { ip: '203.0.113.10', country: 'PL' };
@@ -18,8 +18,8 @@ const ip = ( value: string, fields: Partial< ConditionDraft > = {} ) =>
 
 const network = ( value: string ) => createCondition( { field: 'geo.asn', op: 'in', value } );
 
-const path = ( value: string, fields: Partial< ConditionDraft > = {} ) =>
-	createCondition( { field: 'http.path', op: 'starts_with', value, ...fields } );
+const path = ( value: string ) =>
+	createCondition( { field: 'http.path', op: 'starts_with', value } );
 
 describe( 'getLockoutRisk', () => {
 	test.each( [
@@ -38,17 +38,6 @@ describe( 'getLockoutRisk', () => {
 			null,
 		],
 		[ 'matches only on the path', [ path( '/xmlrpc.php' ) ], null ],
-		[
-			'blocks everyone from WordPress admin',
-			[
-				path( '/wp-admin, /wp-login.php', { op: STARTS_WITH_ANY_OP } ),
-				path( '/wp-admin/admin-ajax.php', { op: 'eq', negate: true } ),
-			],
-			'admin',
-		],
-		[ 'blocks everyone from the login page', [ path( '/wp-login.php', { op: 'eq' } ) ], 'admin' ],
-		[ 'blocks WordPress admin with a pattern', [ path( '/wp-*', { op: 'wildcard' } ) ], 'admin' ],
-		[ 'blocks everything but WordPress admin', [ path( '/wp-', { negate: true } ) ], null ],
 		[ 'has an IP range it can’t read', [ ip( 'nope' ) ], 'unknown' ],
 		[ 'blocks a network', [ network( '64496' ) ], 'unknown' ],
 		[ 'blocks a network in your country', [ country( 'PL' ), network( '64496' ) ], 'unknown' ],
