@@ -150,7 +150,7 @@ export function getConnectorEntryAttempt(
 	if ( captured && ( captured.resume !== request.resume || ! captured.attempt ) ) {
 		return;
 	}
-	const record = readConnectorRecord( 'peek' );
+	const record = readConnectorRecord( 'destination' );
 	if ( record?.redirectTo !== request.redirectTo || ! record.attempt ) {
 		return captured?.attempt;
 	}
