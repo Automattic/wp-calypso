@@ -1,5 +1,7 @@
 // The site's own URLs end up in redirects, so only web URLs are allowed.
 const HTTP_URL = '^https?://';
+// Some sites send an empty home_url, so authQueryTransformer() falls back to `site`.
+const HTTP_URL_OR_EMPTY = '^(https?://|$)';
 
 export const authorizeQueryDataSchema = {
 	type: 'object',
@@ -27,7 +29,7 @@ export const authorizeQueryDataSchema = {
 		close_window_after_auth: { type: 'string' }, // '1' if true
 		from: { type: 'string' },
 		has_connected_owner: { type: 'string' },
-		home_url: { pattern: HTTP_URL, type: 'string' },
+		home_url: { pattern: HTTP_URL_OR_EMPTY, type: 'string' },
 		is_popup: { type: 'string' }, // '1' if true
 		jp_version: { type: 'string' },
 		partner_id: { pattern: '^\\d+$', type: 'string' },

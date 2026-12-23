@@ -194,7 +194,8 @@ function mockPage( { edgeCacheActive = true } = {} ) {
 }
 
 async function findRuleType( name: RegExp ) {
-	const ruleTypes = await screen.findByRole( 'list', { name: 'Build your own' } );
+	await userEvent.click( await screen.findByRole( 'button', { name: 'Build your own rule' } ) );
+	const ruleTypes = screen.getByRole( 'list', { name: 'Build your own' } );
 	return within( ruleTypes ).getByRole( 'button', { name } );
 }
 
@@ -218,12 +219,17 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 		delete window.app;
 	} );
 
-	test( 'offers one entry per v1 rule type, with its impact', async () => {
+	test( 'offers one entry per v1 rule type, with its impact, once you choose to build your own', async () => {
+		const user = userEvent.setup();
 		mockPage();
 
 		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
 
 		expect( await screen.findByRole( 'heading', { name: 'Choose a rule' } ) ).toBeVisible();
+		expect( screen.queryByRole( 'list', { name: 'Build your own' } ) ).not.toBeInTheDocument();
+		await user.click(
+			screen.getByRole( 'button', { name: 'Build your own rule', expanded: false } )
+		);
 		const ruleTypes = within( screen.getByRole( 'list', { name: 'Build your own' } ) );
 		expect( ruleTypes.getByRole( 'button', { name: /^Redirect/ } ) ).toBeVisible();
 		expect( ruleTypes.getByRole( 'button', { name: /^Cache bypass/ } ) ).toBeVisible();
@@ -250,9 +256,14 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 				name: /^Only let my IP addresses into WordPress admin/,
 			} )
 		);
-		const [ ips, paths ] = screen.getAllByLabelText( 'Value' );
-		expect( ips ).toHaveValue( visitorIp );
-		expect( paths ).toHaveValue( '/wp-admin/, /wp-login.php' );
+		const ips = within( screen.getByRole( 'group', { name: 'Condition 1' } ) );
+		const paths = within( screen.getByRole( 'group', { name: 'Condition 2' } ) );
+		expect( ips.getByText( visitorIp ) ).toBeVisible();
+		expect( ips.getByRole( 'combobox', { name: 'How' } ) ).toHaveDisplayValue(
+			'is not in the range'
+		);
+		expect( paths.getByText( '/wp-admin/' ) ).toBeVisible();
+		expect( paths.getByText( '/wp-login.php' ) ).toBeVisible();
 
 		const definition = ( range: string ) => ( {
 			version: 1,
@@ -279,8 +290,9 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 		);
 
 		await user.click( screen.getByRole( 'button', { name: 'Back' } ) );
-		await user.clear( screen.getAllByLabelText( 'Value' )[ 0 ] );
-		await user.type( screen.getAllByLabelText( 'Value' )[ 0 ], '198.51.100.0/24' );
+		const range = within( screen.getByRole( 'group', { name: 'Condition 1' } ) );
+		await user.click( range.getByRole( 'button', { name: 'Remove item' } ) );
+		await user.type( range.getByLabelText( 'Values' ), '198.51.100.0/24' );
 		mockValidate( 'managed.security_fence', definition( '198.51.100.0/24' ) );
 		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
 
@@ -297,12 +309,8 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 		await user.click(
 			await screen.findByRole( 'button', { name: /^Keep AI crawlers off my site/ } )
 		);
-		expect( screen.getByRole( 'radio', { name: 'Block: refuse the request' } ) ).toBeChecked();
-		await user.click(
-			screen.getByRole( 'radio', {
-				name: 'Challenge: make the visitor pass a browser check first',
-			} )
-		);
+		expect( screen.getByRole( 'radio', { name: 'Block' } ) ).toBeChecked();
+		await user.click( screen.getByRole( 'radio', { name: 'Challenge' } ) );
 
 		const validate = mockValidate( 'managed.challenge_ai_crawlers', { version: 1, input: {} } );
 		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
@@ -337,9 +345,9 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
 
 		await user.click( await findRuleType( /^Block or challenge/ ) );
-		expect( screen.getByRole( 'radio', { name: 'Block: refuse the request' } ) ).toBeChecked();
+		expect( screen.getByRole( 'radio', { name: 'Block' } ) ).toBeChecked();
 		expect( screen.getByLabelText( 'Matches on' ) ).toHaveValue( 'geo.country' );
-		await user.type( screen.getByLabelText( 'Value' ), 'PL, DE' );
+		await user.type( screen.getByLabelText( 'Countries' ), 'pol{Enter}germany' );
 
 		const validate = mockValidate( 'managed.security_fence', {
 			version: 1,
@@ -372,7 +380,7 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
 
 		await user.click( await findRuleType( /^Block or challenge/ ) );
-		await user.type( screen.getByLabelText( 'Value' ), 'PL' );
+		await user.type( screen.getByLabelText( 'Countries' ), 'Poland' );
 
 		const conditions = [ { field: 'geo.country', op: 'in', values: [ 'PL' ] } ];
 		mockValidate( 'managed.security_fence', {
@@ -386,7 +394,7 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 		expect( screen.getByRole( 'button', { name: 'Add rule' } ) ).toBeEnabled();
 
 		await user.click( screen.getByRole( 'button', { name: 'Back' } ) );
-		await user.type( screen.getByLabelText( 'Value' ), ', DE' );
+		await user.type( screen.getByLabelText( 'Countries' ), 'Germany' );
 		const changed = [ { field: 'geo.country', op: 'in', values: [ 'PL', 'DE' ] } ];
 		mockValidate( 'managed.security_fence', {
 			version: 1,
@@ -408,7 +416,7 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
 
 		await user.click( await findRuleType( /^Block or challenge/ ) );
-		await user.type( screen.getByLabelText( 'Value' ), 'CN' );
+		await user.type( screen.getByLabelText( 'Countries' ), 'China' );
 
 		mockValidate( 'managed.security_fence', {
 			version: 1,
@@ -432,7 +440,7 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
 
 		await user.click( await findRuleType( /^Block or challenge/ ) );
-		await user.type( screen.getByLabelText( 'Value' ), 'PL' );
+		await user.type( screen.getByLabelText( 'Countries' ), 'Poland' );
 
 		mockValidate( 'managed.security_fence', {
 			version: 1,
@@ -474,12 +482,8 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
 
 		await user.click( await findRuleType( /^Block or challenge/ ) );
-		await user.click(
-			screen.getByRole( 'radio', {
-				name: 'Challenge: make the visitor pass a browser check first',
-			} )
-		);
-		await user.type( screen.getByLabelText( 'Value' ), 'PL' );
+		await user.click( screen.getByRole( 'radio', { name: 'Challenge' } ) );
+		await user.type( screen.getByLabelText( 'Countries' ), 'Poland' );
 
 		const validate = mockValidate( 'managed.security_fence', {
 			version: 1,
@@ -513,9 +517,8 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 			name: `Add my IP address (${ visitorIp })`,
 		} );
 		await user.click( addMyIp );
-		expect( screen.getByLabelText( 'IP addresses' ) ).toHaveValue(
-			`198.51.100.0/24, ${ visitorIp }`
-		);
+		expect( screen.getByText( '198.51.100.0/24' ) ).toBeVisible();
+		expect( screen.getByText( visitorIp ) ).toBeVisible();
 		expect( addMyIp ).toBeDisabled();
 
 		const validate = mockValidate( 'managed.ip_allowlist', {
@@ -525,6 +528,55 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
 
 		expect( await screen.findByRole( 'heading', { name: 'Review' } ) ).toBeVisible();
+		expect( validate.isDone() ).toBe( true );
+	} );
+
+	test( 'marks a value that’s wrong, and takes a pasted column of values', async () => {
+		const user = userEvent.setup();
+		mockPage();
+
+		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
+
+		await user.click( await findRuleType( /^IP allowlist/ ) );
+		await user.type( screen.getByLabelText( 'IP addresses' ), '203.0.113' );
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+
+		const error = '“203.0.113” isn’t an IP address or range.';
+		expect( screen.getByRole( 'heading', { name: 'Set it up' } ) ).toBeVisible();
+		expect( screen.getByLabelText( 'IP addresses' ) ).toHaveAccessibleDescription(
+			expect.stringContaining( error )
+		);
+
+		await user.click( screen.getByRole( 'button', { name: 'Remove item' } ) );
+		expect( screen.queryByText( error ) ).not.toBeInTheDocument();
+
+		await user.click( screen.getByLabelText( 'IP addresses' ) );
+		await user.paste( '198.51.100.1\n198.51.100.2\n' );
+		expect( screen.getByText( '198.51.100.1' ) ).toBeVisible();
+		expect( screen.getByText( '198.51.100.2' ) ).toBeVisible();
+	} );
+
+	test( 'saves a negated operator, and removes a condition', async () => {
+		const user = userEvent.setup();
+		mockPage();
+
+		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
+
+		await user.click( await findRuleType( /^Cache bypass/ ) );
+		await user.selectOptions( screen.getByLabelText( 'How' ), 'doesn’t start with' );
+		await user.type( screen.getByLabelText( 'Value' ), '/shop' );
+		await user.click( screen.getByRole( 'button', { name: 'Add condition' } ) );
+		await user.click( screen.getByRole( 'button', { name: 'Remove condition 2' } ) );
+		expect( screen.getByRole( 'button', { name: 'Add condition' } ) ).toHaveFocus();
+
+		const validate = mockValidate( 'managed.cache_bypass', {
+			version: 1,
+			input: {
+				conditions: [ { field: 'http.path', op: 'starts_with', value: '/shop', negate: true } ],
+			},
+		} );
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+		await screen.findByRole( 'heading', { name: 'Review' } );
 		expect( validate.isDone() ).toBe( true );
 	} );
 
@@ -629,9 +681,7 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 		await user.click( await findRuleType( name ) );
 		if ( ruleKey === 'managed.ip_allowlist' ) {
 			await user.type( screen.getByLabelText( 'IP addresses' ), visitorIp );
-			await user.click(
-				screen.getByRole( 'radio', { name: 'Only browser checks; block rules still apply' } )
-			);
+			await user.click( screen.getByRole( 'radio', { name: 'Only browser checks' } ) );
 		}
 		const definition = { version: 1, input };
 		api()

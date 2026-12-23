@@ -2,7 +2,11 @@
  * @vitest-environment jsdom
  */
 
-import { omnibarAgentsManagerEnabledQuery, queryClient } from '@automattic/api-queries';
+import {
+	omnibarAgentsManagerEnabledQuery,
+	queryClient,
+	readTeamsQuery,
+} from '@automattic/api-queries';
 import { act, render, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 import AsyncLoad from 'calypso/components/async-load';
@@ -45,6 +49,7 @@ const loadedProps = () => AsyncLoad.mock.calls.at( -1 )[ 0 ];
 beforeEach( () => {
 	vi.clearAllMocks();
 	queryClient.setQueryData( omnibarAgentsManagerEnabledQuery().queryKey, false );
+	queryClient.setQueryData( readTeamsQuery().queryKey, { teams: [ { slug: 'a8c' } ] } );
 	delete window.agentsManagerData;
 	getCurrentUser.mockReturnValue( user );
 	getSelectedSite.mockReturnValue( selectedSite );
@@ -115,6 +120,15 @@ it( 'declares the masterbar AI chat button only while the masterbar is visible',
 
 	rerender( <AgentsManagerLoader sectionName="hosting" isMasterbarVisible={ false } /> );
 	expect( loadedProps().hasMasterbarAiChatButton ).toBe( false );
+} );
+
+it( 'tells the chat whether the user is an Automattician', () => {
+	const { rerender } = render( <AgentsManagerLoader sectionName="hosting" /> );
+	expect( loadedProps().isA11n ).toBe( true );
+
+	act( () => queryClient.setQueryData( readTeamsQuery().queryKey, { teams: [] } ) );
+	rerender( <AgentsManagerLoader sectionName="hosting" /> );
+	expect( loadedProps().isA11n ).toBe( false );
 } );
 
 it( 'does not fall back to the primary site on global plugin pages', async () => {

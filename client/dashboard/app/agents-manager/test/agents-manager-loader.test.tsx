@@ -4,6 +4,7 @@
 import {
 	omnibarAgentsManagerEnabledQuery,
 	omnibarSiteIdQuery,
+	readTeamsQuery,
 	siteByIdQuery,
 } from '@automattic/api-queries';
 import { screen, waitFor } from '@testing-library/react';
@@ -17,7 +18,9 @@ import type { Site } from '@automattic/api-core';
 vi.mock( '../use-should-load-agents-manager' );
 vi.mock( '@automattic/agents-manager', () => ( {
 	__esModule: true,
-	default: () => <div role="region" aria-label="Agents Manager" />,
+	default: ( { isA11n }: { isA11n?: boolean } ) => (
+		<div role="region" aria-label="Agents Manager" data-is-a11n={ String( isA11n ) } />
+	),
 } ) );
 
 const mockedUseShouldLoadAgentsManager = vi.mocked( useShouldLoadAgentsManager );
@@ -32,6 +35,9 @@ describe( '<AgentsManagerLoader />', () => {
 	beforeEach( () => {
 		queryClient.setQueryData( omnibarSiteIdQuery().queryKey, siteId );
 		queryClient.setQueryData( siteByIdQuery( siteId ).queryKey, site );
+		queryClient.setQueryData( readTeamsQuery().queryKey, {
+			teams: [ { slug: 'a8c', title: 'Automattic' } ],
+		} );
 		nock( 'https://public-api.wordpress.com' )
 			.get( `/rest/v1.1/sites/${ siteId }` )
 			.query( true )
@@ -57,6 +63,20 @@ describe( '<AgentsManagerLoader />', () => {
 		expect( cancelQueries ).toHaveBeenCalledWith( {
 			queryKey: omnibarAgentsManagerEnabledQuery().queryKey,
 		} );
+	} );
+
+	test( 'tells the chat that the user is an Automattician', async () => {
+		mockedUseShouldLoadAgentsManager.mockReturnValue( {
+			routeIsEnabled: true,
+			isInternalOnly: true,
+		} );
+
+		render( <AgentsManagerLoader pathname="/sites/example.wordpress.com" />, { queryClient } );
+
+		expect( await screen.findByRole( 'region', { name: 'Agents Manager' } ) ).toHaveAttribute(
+			'data-is-a11n',
+			'true'
+		);
 	} );
 
 	test( 'publishes disabled eligibility outside the allowlist', async () => {

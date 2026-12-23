@@ -1,4 +1,4 @@
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import type { EdgeRule, EdgeRuleScope } from '@automattic/api-core';
 
 /**
@@ -90,4 +90,37 @@ export function getPhaseDescription( phase: string ): string {
 	return FIRST_MATCH_PHASES.includes( phase )
 		? __( 'Rules run from the top. The first one that matches a request acts on it.' )
 		: __( 'Every rule that matches a request applies to it.' );
+}
+
+/**
+ * Whether the edge runs any rule of the group. It skips rules that are paused or invalid.
+ */
+export function hasRunningRule( group: EdgeRulePhaseGroup ) {
+	return group.rules.some(
+		( rule ) => rule.desired_state === 'enabled' && rule.edge_state !== 'invalid'
+	);
+}
+
+/**
+ * When a group runs, such as "Runs 1st". Each position is its own string because
+ * languages form ordinals differently.
+ */
+export function getRunOrderLabel( position: number ): string {
+	switch ( position ) {
+		case 1:
+			return __( 'Runs 1st' );
+		case 2:
+			return __( 'Runs 2nd' );
+		case 3:
+			return __( 'Runs 3rd' );
+		case 4:
+			return __( 'Runs 4th' );
+		case 5:
+			return __( 'Runs 5th' );
+		case 6:
+			return __( 'Runs 6th' );
+		default:
+			/* translators: %d: position in the order that groups of rules run in, e.g. 7 */
+			return sprintf( __( 'Runs at position %d' ), position );
+	}
 }

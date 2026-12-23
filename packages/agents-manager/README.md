@@ -93,6 +93,7 @@ The host page URL can carry these query parameters:
 | -------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | `sectionName`                    | `string`                               | The name of the current section (e.g. `wp-admin`, `gutenberg`).                                                          |
 | `currentUser`                    | `CurrentUser` (optional)               | Current user (from `@automattic/data-stores`). Sets `isLoggedIn`.                                                        |
+| `isA11n`                         | `boolean` (optional)                   | Whether the user is an Automattician, for Tracks. Only needed on pages without a server-injected `isA11n`.               |
 | `site`                           | `AgentsManagerSite \| null` (optional) | The selected site object (from `@automattic/data-stores`).                                                               |
 | `currentRoute`                   | `string` (optional)                    | The current route path.                                                                                                  |
 | `currentSiteId`                  | `number` (optional)                    | The ID of the selected site. When set, chat state is scoped to this site. When omitted, uses a shared "no-site" context. |
