@@ -14,7 +14,7 @@ import { createInterpolateElement } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import emailValidator from 'email-validator';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import Breadcrumbs from '../../../../app/breadcrumbs';
 import { useAppContext } from '../../../../app/context';
@@ -110,7 +110,10 @@ export default function EmailsAddForwarderScreen() {
 	} );
 	const mailbox = `${ formData.localPart }@${ formData.domain }`;
 	const [ untokenizedInput, setUntokenizedInput ] = useState< string >( '' );
+	const [ rejectedAddress, setRejectedAddress ] = useState< string >( '' );
+	const didPressStartWhileDisabled = useRef( false );
 	const isUntokenizedInputValidEmail = emailValidator.validate( untokenizedInput );
+	const hasInvalidUntokenizedInput = untokenizedInput !== '' && ! isUntokenizedInputValidEmail;
 	const forwardingAddresses = formData.forwardingAddresses.concat(
 		isUntokenizedInputValidEmail ? [ untokenizedInput ] : []
 	);
@@ -212,7 +215,7 @@ export default function EmailsAddForwarderScreen() {
 	const { isValid: isFormValid } = useFormValidity( formData, fields, form );
 	const isValid =
 		isFormValid &&
-		( isUntokenizedInputValidEmail || untokenizedInput.trim() === '' ) &&
+		! hasInvalidUntokenizedInput &&
 		! isDomainMaxForwardsReached &&
 		! willDomainMaxForwardsBeReached &&
 		! duplicateForwardAddresses.length &&
@@ -258,9 +261,42 @@ export default function EmailsAddForwarderScreen() {
 		);
 	};
 
-	// FormTokenField lets Enter submit the form when its input is empty.
-	const preventSubmitOnEnter = ( event: React.KeyboardEvent ) => {
-		if ( event.key === 'Enter' && event.target instanceof HTMLInputElement ) {
+	const handleForwardToKeyDown = ( event: React.KeyboardEvent ) => {
+		if ( ! ( event.target instanceof HTMLInputElement ) ) {
+			return;
+		}
+
+		// FormTokenField lets Enter submit the form when its input is empty.
+		if ( event.key === 'Enter' ) {
+			event.preventDefault();
+		}
+
+		// Both keys ask FormTokenField to add the address, and it ignores an invalid one.
+		if ( ( event.key === 'Enter' || event.key === ',' ) && hasInvalidUntokenizedInput ) {
+			setRejectedAddress( untokenizedInput );
+		}
+	};
+
+	// FormTokenField empties an invalid input on blur without calling onInputChange.
+	const handleForwardToBlur = () => {
+		if ( hasInvalidUntokenizedInput ) {
+			setRejectedAddress( untokenizedInput );
+			setUntokenizedInput( '' );
+		}
+	};
+
+	const handleSavePointerDown = () => {
+		didPressStartWhileDisabled.current = ! canSubmit;
+	};
+
+	// Pressing the disabled Save button blurs "Forward to", which can enable Save before the
+	// press ends. Ignore that click, so that the form doesn't save without the rejected address.
+	// Keyboard clicks have no pointerdown and a detail of 0.
+	const handleSaveClick = ( event: React.MouseEvent ) => {
+		const shouldIgnoreClick = event.detail > 0 && didPressStartWhileDisabled.current;
+		didPressStartWhileDisabled.current = false;
+
+		if ( shouldIgnoreClick ) {
 			event.preventDefault();
 		}
 	};
@@ -315,7 +351,11 @@ export default function EmailsAddForwarderScreen() {
 									} }
 								/>
 
-								<div role="presentation" onKeyDown={ preventSubmitOnEnter }>
+								<div
+									role="presentation"
+									onKeyDown={ handleForwardToKeyDown }
+									onBlur={ handleForwardToBlur }
+								>
 									<FormTokenField
 										__next40pxDefaultSize
 										__nextHasNoMarginBottom
@@ -324,7 +364,9 @@ export default function EmailsAddForwarderScreen() {
 											emailValidator.validate( token.trim() )
 										}
 										onInputChange={ ( val ) => {
-											setUntokenizedInput( val );
+											// FormTokenField ignores surrounding spaces, as in "a@example.com, b@example.com".
+											setUntokenizedInput( val.trim() );
+											setRejectedAddress( '' );
 										} }
 										value={ formData.forwardingAddresses }
 										onChange={ ( newTokens ) => {
@@ -345,8 +387,14 @@ export default function EmailsAddForwarderScreen() {
 									/>
 								</div>
 
-								{ untokenizedInput.trim() !== '' && ! isUntokenizedInputValidEmail && (
-									<Text intent="error">{ __( 'Please enter a valid email address.' ) }</Text>
+								{ rejectedAddress && (
+									<Text intent="error" role="alert">
+										{ sprintf(
+											/* translators: %s is the text the user entered as a forwarding address. */
+											__( '“%s” isn’t a valid email address.' ),
+											rejectedAddress
+										) }
+									</Text>
 								) }
 
 								{ unverifiedAddresses.length > 0 && (
@@ -449,6 +497,8 @@ export default function EmailsAddForwarderScreen() {
 										type="submit"
 										isBusy={ isBusy }
 										disabled={ ! canSubmit }
+										onPointerDown={ handleSavePointerDown }
+										onClick={ handleSaveClick }
 									>
 										{ __( 'Save' ) }
 									</Button>

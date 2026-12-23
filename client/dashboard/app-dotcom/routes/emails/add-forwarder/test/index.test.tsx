@@ -81,9 +81,42 @@ describe( '<EmailsAddForwarderScreen>', () => {
 		// A malformed value is not tokenized, so the verification notice never appears.
 		expect( screen.queryByText( /verified notanemail/i ) ).not.toBeInTheDocument();
 		// Instead, an inline error explains the input is invalid.
-		expect( screen.getByText( 'Please enter a valid email address.' ) ).toBeVisible();
+		expect( screen.getByText( '“notanemail” isn’t a valid email address.' ) ).toBeVisible();
 		// The Save button stays disabled because there is no valid forwarding address.
 		expect( screen.getByRole( 'button', { name: 'Save' } ) ).toBeDisabled();
+	} );
+
+	test( 'shows the invalid address error only once the user leaves the field', async () => {
+		mockApi();
+		const user = userEvent.setup();
+		render( <EmailsAddForwarderScreen /> );
+
+		const forwardTo = await screen.findByLabelText( 'Forward to' );
+		await user.type( forwardTo, 'notanemail' );
+		expect( screen.queryByText( /isn’t a valid email address/ ) ).not.toBeInTheDocument();
+
+		await user.tab();
+		expect( screen.getByText( '“notanemail” isn’t a valid email address.' ) ).toBeVisible();
+
+		await user.type( forwardTo, 's' );
+		expect( screen.queryByText( /isn’t a valid email address/ ) ).not.toBeInTheDocument();
+	} );
+
+	test( 'can save the other addresses after an invalid one is discarded', async () => {
+		mockApi();
+		mockDomainApi();
+		const user = userEvent.setup();
+		render( <EmailsAddForwarderScreen /> );
+
+		await user.type( await screen.findByLabelText( 'Email address' ), 'hello' );
+		await user.click( screen.getByRole( 'combobox', { name: 'Domain' } ) );
+		await user.click( await screen.findByRole( 'option', { name: DOMAIN } ) );
+		await user.type( screen.getByLabelText( 'Forward to' ), 'me@example.org{Enter}notanemail' );
+		const save = screen.getByRole( 'button', { name: 'Save' } );
+		expect( save ).toBeDisabled();
+
+		await user.tab();
+		await waitFor( () => expect( save ).toBeEnabled() );
 	} );
 
 	// DOTMSD-1342
@@ -93,11 +126,11 @@ describe( '<EmailsAddForwarderScreen>', () => {
 		render( <EmailsAddForwarderScreen /> );
 
 		const forwardTo = await screen.findByLabelText( 'Forward to' );
-		await user.type( forwardTo, 'first@example.com{Enter}second@example.com{Enter}' );
+		await user.type( forwardTo, 'first@example.com, second@example.com{Enter}' );
 
 		expect( screen.getByText( 'first@example.com' ) ).toBeVisible();
 		expect( screen.getByText( 'second@example.com' ) ).toBeVisible();
-		expect( screen.queryByText( 'Please enter a valid email address.' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( /isn’t a valid email address/ ) ).not.toBeInTheDocument();
 	} );
 
 	// DOTMSD-1477
