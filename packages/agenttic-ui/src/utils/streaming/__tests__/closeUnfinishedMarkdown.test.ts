@@ -10,6 +10,8 @@ describe( 'closeUnfinishedMarkdown', () => {
 		[ '`a\nb` and **c', '**' ],
 		[ '**a:** b  \n**-5', '**' ],
 		[ '| a | b |\n| - | - |\n| c | **d', '**' ],
+		[ '- [ ] a\n\n- [ ] **b', '**' ],
+		[ '**~$50', '**' ],
 	] )( 'closes %j', ( text, closing ) => {
 		expect( closeUnfinishedMarkdown( text + '\n' ) ).toBe( text + closing + '\n' );
 	} );

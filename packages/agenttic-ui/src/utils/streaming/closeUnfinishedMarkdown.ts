@@ -23,13 +23,13 @@ const getLastInlineTokens = ( markdown: string ): any[] => {
  */
 export const closeUnfinishedMarkdown = ( markdown: string ): string => {
 	const text = markdown.trimEnd();
-	// Marks that Markdown paired are no longer plain text. An `x` stands in for everything else.
+	// Marks that Markdown paired are no longer plain text. A `#` stands in for everything else.
 	const line = getLastInlineTokens( text )
 		.map( ( token ) => {
 			if ( token.type === 'br' ) {
 				return '\n';
 			}
-			return token.type === 'text' ? token.raw : 'x';
+			return token.type === 'text' ? token.raw : '#';
 		} )
 		.join( '' )
 		.split( '\n' )
@@ -38,7 +38,7 @@ export const closeUnfinishedMarkdown = ( markdown: string ): string => {
 	const codeStart = line.search( /(^|[^\w`])`[^\s`][^`]*$/ );
 	const prose = codeStart === -1 ? line : line.slice( 0, codeStart + 2 );
 	const openings = [
-		...prose.matchAll( /(^|[^\w/*~])(\*\*\*?|~~)(?=-\d|[^\s/.,;:!?)\]}*~|>=-])/g ),
+		...prose.matchAll( /(^|[^\w/*~])(\*\*\*?|~~)(?=[-~]\$?\d|[^\s/.,;:!?)\]}*~|>=-])/g ),
 	].map( ( match ) => match[ 2 ] );
 	// An even number is a pair that Markdown can't match, as in `**重点：**文字`, or literal text.
 	const runs: string[] = prose.match( /\*+|~+/g ) ?? [];
