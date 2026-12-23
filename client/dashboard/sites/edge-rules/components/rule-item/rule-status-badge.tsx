@@ -3,7 +3,7 @@ import { Badge } from '@wordpress/ui';
 import type { EdgeRule } from '@automattic/api-core';
 
 type RuleStatus =
-	'active' | 'activating' | 'pausing' | 'paused' | 'disabling' | 'disabled' | 'invalid';
+	'enabled' | 'enabling' | 'pausing' | 'paused' | 'disabling' | 'disabled' | 'invalid';
 
 export function getRuleStatus(
 	rule: Pick< EdgeRule, 'edge_state' | 'desired_state' >
@@ -16,16 +16,16 @@ export function getRuleStatus(
 			return 'invalid';
 		case 'pending':
 			if ( rule.desired_state === 'enabled' ) {
-				return 'activating';
+				return 'enabling';
 			}
 			return isPaused ? 'pausing' : 'disabling';
 		case 'live':
-			return 'active';
+			return 'enabled';
 		case 'disabled':
 			return isPaused ? 'paused' : 'disabled';
 		default:
 			if ( rule.desired_state === 'enabled' ) {
-				return 'active';
+				return 'enabled';
 			}
 			return isPaused ? 'paused' : 'disabled';
 	}
@@ -39,8 +39,8 @@ export default function RuleStatusBadge( {
 	switch ( getRuleStatus( rule ) ) {
 		case 'invalid':
 			return <Badge intent="high">{ __( 'Invalid' ) }</Badge>;
-		case 'activating':
-			return <Badge intent="informational">{ __( 'Activating…' ) }</Badge>;
+		case 'enabling':
+			return <Badge intent="informational">{ __( 'Enabling…' ) }</Badge>;
 		case 'pausing':
 			return <Badge intent="informational">{ __( 'Pausing…' ) }</Badge>;
 		case 'paused':
@@ -50,6 +50,6 @@ export default function RuleStatusBadge( {
 		case 'disabled':
 			return <Badge intent="draft">{ __( 'Disabled' ) }</Badge>;
 		default:
-			return <Badge intent="stable">{ __( 'Active' ) }</Badge>;
+			return <Badge intent="stable">{ __( 'Enabled' ) }</Badge>;
 	}
 }

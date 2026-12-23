@@ -117,13 +117,13 @@ describe( '<SiteEdgeRulesScreen>', () => {
 		).toBeVisible();
 		expect( screen.getByText( 'Why: The login page must never be cached.' ) ).toBeVisible();
 		expect( screen.getByText( 'Cache bypass · All domains · Added Nov 20, 2026' ) ).toBeVisible();
-		expect( screen.getByText( 'Active' ) ).toBeVisible();
+		expect( screen.getByText( 'Enabled' ) ).toBeVisible();
 
 		expect(
 			screen.getByText( 'Redirect requests where the path starts with /old-blog to /blog' )
 		).toBeVisible();
 		expect( screen.getByText( 'Redirect · example.com · Added Nov 20, 2026' ) ).toBeVisible();
-		expect( screen.getByText( 'Activating…' ) ).toBeVisible();
+		expect( screen.getByText( 'Enabling…' ) ).toBeVisible();
 	} );
 
 	test( 'numbers only the groups that have a rule turned on', async () => {
@@ -372,7 +372,7 @@ describe( '<SiteEdgeRulesScreen>', () => {
 		mockRules( { ...rulesResponse, rules: [ cacheRule ] } );
 		await openMenu();
 		await user.click( screen.getByRole( 'menuitem', { name: 'Enable' } ) );
-		await screen.findByText( 'Active' );
+		await screen.findByText( 'Enabled' );
 		expect( recordTracksEvent ).toHaveBeenLastCalledWith(
 			'calypso_dashboard_edge_rules_rule_enabled',
 			properties
@@ -398,7 +398,7 @@ describe( '<SiteEdgeRulesScreen>', () => {
 		mockRules( { ...rulesResponse, rules: [ cacheRule ] } );
 
 		await renderLoaded( <SiteEdgeRulesScreen siteSlug={ site.slug } />, { queryClient } );
-		await screen.findByText( 'Active' );
+		await screen.findByText( 'Enabled' );
 
 		expect( screen.getByRole( 'button', { name: 'Pause all' } ) ).not.toHaveAttribute(
 			'aria-disabled'
@@ -484,7 +484,7 @@ describe( '<SiteEdgeRulesScreen>', () => {
 		await renderLoaded( <SiteEdgeRulesScreen siteSlug={ site.slug } />, { queryClient } );
 
 		expect( await screen.findByText( 'Pausing…' ) ).toBeVisible();
-		expect( screen.queryByText( 'Activating…' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( 'Enabling…' ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'offers only Disable and Delete for an invalid rule', async () => {

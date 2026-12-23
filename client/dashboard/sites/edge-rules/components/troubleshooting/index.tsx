@@ -26,7 +26,7 @@ export default function EdgeRulesTroubleshooting( {
 	const pauseAllOptions = withSnackbar( siteEdgeRulesPauseAllMutation( siteId ), {
 		success: ( { suspended: paused } ) =>
 			paused === 0
-				? __( 'There were no active rules to pause.' )
+				? __( 'There were no enabled rules to pause.' )
 				: sprintf(
 						/* translators: %d: number of rules */
 						_n( '%d rule paused.', '%d rules paused.', paused ),
@@ -103,7 +103,7 @@ export default function EdgeRulesTroubleshooting( {
 				<ActionList.ActionItem
 					title={ __( 'Changes take a few minutes to go live' ) }
 					description={ __(
-						'A rule you add or change shows “Activating…” until it’s live everywhere. Wait for “Active” before you test it.'
+						'A rule you add or change shows “Enabling…” until it’s live everywhere. Wait for “Enabled” before you test it.'
 					) }
 				/>
 			</ActionList>
