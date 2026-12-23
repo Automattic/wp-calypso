@@ -1,0 +1,13 @@
+.edge-rule-condition__field {
+	flex: 1;
+	min-inline-size: 0;
+}
+
+.edge-rule-condition__value {
+	flex: 2;
+	min-inline-size: 0;
+
+	&.is-keyed {
+		flex: 1;
+	}
+}

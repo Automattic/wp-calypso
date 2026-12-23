@@ -105,6 +105,8 @@ describe( '<SiteEdgeRulesScreen>', () => {
 			.getAllByRole( 'heading', { level: 2 } )
 			.map( ( heading ) => heading.textContent );
 		expect( groupHeadings ).toEqual( [ 'Redirect', 'Cache' ] );
+		expect( screen.getByText( 'Runs 1st' ) ).toBeVisible();
+		expect( screen.getByText( 'Runs 2nd' ) ).toBeVisible();
 		expect(
 			screen.getByText( 'Rules run from the top. The first one that matches a request acts on it.' )
 		).toBeVisible();
@@ -124,6 +126,20 @@ describe( '<SiteEdgeRulesScreen>', () => {
 		expect( screen.getByText( 'Activating…' ) ).toBeVisible();
 	} );
 
+	test( 'numbers only the groups that have a rule turned on', async () => {
+		mockSite();
+		mockRules( {
+			...rulesResponse,
+			rules: [ cacheRule, { ...redirectRule, desired_state: 'disabled', edge_state: 'disabled' } ],
+		} );
+
+		render( <SiteEdgeRulesScreen siteSlug={ site.slug } />, { queryClient } );
+
+		expect( await screen.findByText( 'Runs 1st' ) ).toBeVisible();
+		expect( screen.getByRole( 'heading', { name: 'Redirect' } ) ).toBeVisible();
+		expect( screen.queryByText( 'Runs 2nd' ) ).not.toBeInTheDocument();
+	} );
+
 	test( 'shows an empty state when the site has no rules', async () => {
 		mockSite();
 		mockRules( { rules: [], quota: { site: { used: 0, limit: 20 } } } );
@@ -131,6 +147,7 @@ describe( '<SiteEdgeRulesScreen>', () => {
 		render( <SiteEdgeRulesScreen siteSlug={ site.slug } />, { queryClient } );
 
 		expect( await screen.findByText( 'Your site has no edge rules yet.' ) ).toBeVisible();
+		expect( screen.getAllByRole( 'button', { name: 'Add rule' } ) ).toHaveLength( 2 );
 		expect( screen.getByRole( 'button', { name: 'Suspend all' } ) ).toHaveAttribute(
 			'aria-disabled',
 			'true'
