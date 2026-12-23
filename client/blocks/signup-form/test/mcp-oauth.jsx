@@ -1,5 +1,6 @@
 /**
  * @vitest-environment jsdom
+ * @vitest-environment-options { "url": "https://wordpress.com/" }
  */
 import { getTrackingPrefs, recordTracksEvent } from '@automattic/calypso-analytics';
 import config from '@automattic/calypso-config';
@@ -15,6 +16,11 @@ import { vi } from 'vitest';
 import wpcomRequest from 'wpcom-proxy-request';
 import { getBlackboxSessionId } from 'calypso/blocks/login/utils/get-blackbox-session-id';
 import StepperUser from 'calypso/landing/stepper/declarative-flow/internals/steps-repository/__user';
+import {
+	getMcpOAuthAttempt,
+	readMcpOAuthHandoff,
+	saveMcpOAuthHandoff,
+} from 'calypso/lib/login/mcp-oauth-attempt';
 import { createAccount } from 'calypso/lib/signup/api/account';
 import wpcom from 'calypso/lib/wp';
 import {
@@ -107,6 +113,15 @@ function ClassicSignup( { query, hash } ) {
 				querystring: new URLSearchParams( query ).toString(),
 			} }
 		/>
+	);
+}
+
+// What a provider click leaves for its return: the destination, and the departure that confirms it.
+function saveDeparture( provider, redirectTo = getMcpOAuthQuery().redirect_to ) {
+	window.sessionStorage.setItem( 'signup_redirect_to', redirectTo );
+	saveMcpOAuthHandoff(
+		getMcpOAuthAttempt( redirectTo ),
+		provider === 'paypal' ? 'other' : provider
 	);
 }
 
@@ -221,7 +236,7 @@ describe.each( [ 'classic', 'stepper' ] )( '%s signup', ( surface ) => {
 			const direct = entry === 'direct signup';
 			const query = getMcpOAuthQuery();
 			if ( ! direct ) {
-				window.sessionStorage.setItem( 'signup_redirect_to', query.redirect_to );
+				saveDeparture( 'github', query.redirect_to );
 			}
 			mount( direct ? query : { service: 'github', state: 'new', code: 'new' } );
 			expect( postLoginRequest ).not.toHaveBeenCalled();
@@ -247,7 +262,7 @@ describe.each( [ 'classic', 'stepper' ] )( '%s signup', ( surface ) => {
 			postLoginRequest.mockRejectedValue( new Error( 'fixture' ) );
 			const old = new URL( getMcpOAuthQuery().redirect_to );
 			old.searchParams.set( 'oauth2_1_funnel_attempt', 'b'.repeat( 32 ) );
-			window.sessionStorage.setItem( 'signup_redirect_to', old.href );
+			saveDeparture( provider.toLowerCase(), old.href );
 			mount( initial );
 			await waitFor( () =>
 				expect( recordTracksEvent ).toHaveBeenCalledWith(
@@ -257,7 +272,7 @@ describe.each( [ 'classic', 'stepper' ] )( '%s signup', ( surface ) => {
 			);
 			vi.clearAllMocks();
 
-			window.sessionStorage.setItem( 'signup_redirect_to', getMcpOAuthQuery().redirect_to );
+			saveDeparture( exchange ? 'google' : 'github' );
 			mount( { ...( ! exchange && { service: 'github' } ), state: 'new', code: 'new' } );
 			await waitFor( () => expect( errorNotice ).toHaveBeenCalledTimes( exchange ? 1 : 0 ) );
 			expect( postLoginRequest ).toHaveBeenCalledTimes( exchange ? 1 : 0 );
@@ -357,7 +372,7 @@ describe.each( [ 'classic', 'stepper' ] )( '%s signup', ( surface ) => {
 			const click = mockPopup( 'google' );
 			const exchange = Promise.withResolvers();
 			postLoginRequest.mockReturnValueOnce( exchange.promise );
-			window.sessionStorage.setItem( 'signup_redirect_to', getMcpOAuthQuery().redirect_to );
+			saveDeparture( 'google' );
 			const { reenter } = renderSignup( surface, { code: 'fixture', state: 'fixture' } );
 			await waitFor( () => expect( postLoginRequest ).toHaveBeenCalledOnce() );
 			expect( getRecordedSteps( recordTracksEvent ) ).toMatchObject( [
@@ -379,7 +394,7 @@ describe.each( [ 'classic', 'stepper' ] )( '%s signup', ( surface ) => {
 	it( 'ignores a Google redirect when only the state changed', async () => {
 		const initial = { state: 'old', code: 'fixture' };
 		const mount = signupRoutes( surface, initial );
-		window.sessionStorage.setItem( 'signup_redirect_to', getMcpOAuthQuery().redirect_to );
+		saveDeparture( 'google' );
 		postLoginRequest.mockRejectedValueOnce( new Error( 'fixture' ) );
 		mount( { ...initial, state: 'new' } );
 		await waitFor( () => expect( errorNotice ).toHaveBeenCalledOnce() );
@@ -406,7 +421,7 @@ describe.each( [ 'classic', 'stepper' ] )( '%s signup', ( surface ) => {
 	it( 'keeps the original Google callback when signup replaces the Redux query', async () => {
 		const initial = { state: 'fixture', code: 'fixture' };
 		const mount = signupRoutes( surface, initial );
-		window.sessionStorage.setItem( 'signup_redirect_to', getMcpOAuthQuery().redirect_to );
+		saveDeparture( 'google' );
 		postLoginRequest.mockRejectedValueOnce( new Error( 'fixture' ) );
 		mount( initial, {} );
 		await waitFor( () => expect( errorNotice ).toHaveBeenCalledOnce() );
@@ -417,7 +432,7 @@ describe.each( [ 'classic', 'stepper' ] )( '%s signup', ( surface ) => {
 	it.each( [ 'provider', 'exchange' ] )(
 		'counts the form after a Google redirect %s failure',
 		async ( failure ) => {
-			window.sessionStorage.setItem( 'signup_redirect_to', getMcpOAuthQuery().redirect_to );
+			saveDeparture( 'google' );
 			const failedExchange = failure === 'exchange';
 			if ( failedExchange ) {
 				postLoginRequest.mockRejectedValueOnce( new Error( 'fixture' ) );
@@ -452,7 +467,7 @@ describe.each( [ 'classic', 'stepper' ] )( '%s signup', ( surface ) => {
 			vi.spyOn( config, 'isEnabled' ).mockImplementation(
 				( flag ) => flag === 'sign-in-with-' + service || isEnabled( flag )
 			);
-			window.sessionStorage.setItem( 'signup_redirect_to', getMcpOAuthQuery().redirect_to );
+			saveDeparture( service );
 			const query = { service, state: 'fixture' };
 			if ( failure === 'provider' ) {
 				query.error = 'access_denied';
@@ -477,7 +492,7 @@ describe.each( [ 'classic', 'stepper' ] )( '%s signup', ( surface ) => {
 	);
 
 	it( 'ignores a failed exchange after leaving the signup attempt', async () => {
-		window.sessionStorage.setItem( 'signup_redirect_to', getMcpOAuthQuery().redirect_to );
+		saveDeparture( 'github' );
 		const exchange = Promise.withResolvers();
 		postLoginRequest.mockReturnValueOnce( exchange.promise );
 		const { reenter } = renderSignup( surface, {
@@ -552,7 +567,7 @@ describe.each( [ 'classic', 'stepper' ] )( '%s signup', ( surface ) => {
 		};
 		window.history.replaceState( null, '', '/#' + new URLSearchParams( hash ) );
 		window.sessionStorage.setItem( 'siwa_state', hash.state );
-		window.sessionStorage.setItem( 'signup_redirect_to', getMcpOAuthQuery().redirect_to );
+		saveDeparture( 'apple' );
 		const account = { username: 'fixture', bearer_token: 'fixture', marketing_price_group: '' };
 		if ( error ) {
 			createAccount.mockRejectedValue( { error, data: { email: 'test@example.com' } } );
@@ -708,7 +723,7 @@ it( 'does not count signup behind the one-tap loader', () => {
 } );
 
 it( 'does not count a failed provider return while the one-tap loader still covers signup', async () => {
-	window.sessionStorage.setItem( 'signup_redirect_to', getMcpOAuthQuery().redirect_to );
+	saveDeparture( 'github' );
 	const { container } = renderSignup( 'stepper', {
 		oneTapAuth: '1',
 		service: 'github',
@@ -743,7 +758,7 @@ it.each( [
 } );
 
 it( 'does not infer creation or a visible form from a code exchange alone', async () => {
-	window.sessionStorage.setItem( 'signup_redirect_to', getMcpOAuthQuery().redirect_to );
+	saveDeparture( 'github' );
 	createAccount.mockResolvedValue( { username: 'fixture', bearer_token: 'fixture' } );
 	renderSignup( 'stepper', { service: 'github', code: 'fixture', state: 'fixture' } );
 	await waitFor( () => expect( createAccount ).toHaveBeenCalledOnce() );
@@ -820,4 +835,106 @@ it( 'respects an opt-out without blocking signup', async () => {
 	expect( await screen.findByText( /Too many attempts/i ) ).toBeVisible();
 	expect( createByEmail ).toHaveBeenCalledOnce();
 	expect( events() ).toEqual( [] );
+} );
+
+// Leave through the real buttons, then open the page that the provider returns to.
+describe.each( [
+	[ 'classic', 'classic', '/start/account' ],
+	[ 'Stepper', 'stepper', '/setup/onboarding/user' ],
+	[ 'localized Stepper', 'stepper', '/setup/onboarding/user/pt-br' ],
+] )( 'provider returns to %s signup', ( label, surface, path ) => {
+	const connection = ( id = attemptProperties.attempt_id ) => {
+		const url = new URL( getMcpOAuthQuery().redirect_to );
+		url.searchParams.set( 'oauth2_1_funnel_attempt', id );
+		return { redirect_to: url.href };
+	};
+	const recorded = () =>
+		recordTracksEvent.mock.calls
+			.filter( ( [ name ] ) => name === 'calypso_mcp_oauth_login_step' )
+			.map( ( [ , { attempt_id, step } ] ) => attempt_id[ 0 ] + ':' + step );
+	const open = ( query ) => {
+		window.history.replaceState( null, '', path + '?' + new URLSearchParams( query ) );
+		return renderSignup( surface, query );
+	};
+
+	async function leave( provider, query ) {
+		vi.clearAllMocks();
+		const requestCode = vi.fn();
+		wpcomRequest.mockResolvedValue( { nonce: 'fixture' } );
+		const initCodeClient = vi.fn( () => ( { requestCode } ) );
+		vi.stubGlobal( 'google', { accounts: { oauth2: { initCodeClient } } } );
+		// Google leaves the page only when signup is itself in a popup.
+		vi.stubGlobal( 'opener', provider === 'google' ? {} : null );
+		const { unmount } = open( query );
+		await userEvent.click(
+			screen.getByRole( 'button', { name: new RegExp( 'Continue with ' + provider, 'i' ) } )
+		);
+		await waitFor( () =>
+			expect( provider === 'google' ? requestCode : browserLocation.assign ).toHaveBeenCalled()
+		);
+		if ( provider === 'google' ) {
+			expect( initCodeClient.mock.calls[ 0 ][ 0 ].ux_mode ).toBe( 'redirect' );
+		}
+		unmount();
+	}
+
+	async function comeBack( provider, type = 'navigate' ) {
+		vi.clearAllMocks();
+		performance.getEntriesByType = () => [ { type } ];
+		postLoginRequest.mockRejectedValue( new Error( 'fixture' ) );
+		const { unmount } = open( {
+			...( provider !== 'google' && { service: provider } ),
+			code: 'fixture',
+			state: 'fixture',
+		} );
+		await waitFor( () => expect( errorNotice ).toHaveBeenCalledOnce() );
+		expect( postLoginRequest ).toHaveBeenCalledOnce();
+		unmount();
+		return recorded();
+	}
+
+	afterEach( () => {
+		delete performance.getEntriesByType;
+	} );
+
+	describe.each( [ 'github', 'google' ] )( 'through %s', ( provider ) => {
+		it( 'credits the first arrival, but not a reload', async () => {
+			await leave( provider, connection() );
+			expect( recorded() ).toEqual( [
+				'a:signup_visible',
+				'a:method_selected',
+				'a:provider_handoff',
+			] );
+			expect( await comeBack( provider ) ).toEqual( [
+				'a:provider_return',
+				'a:exchange',
+				'a:signup_visible',
+			] );
+			expect( await comeBack( provider, 'reload' ) ).toEqual( [] );
+		} );
+
+		it( 'credits nothing to an ordinary signup after an abandoned one', async () => {
+			await leave( provider, connection() );
+			await leave( provider, { ref: 'fixture' } );
+			expect( recorded() ).toEqual( [] );
+			expect( readMcpOAuthHandoff( provider ) ).toBeNull();
+			expect( await comeBack( provider ) ).toEqual( [] );
+		} );
+
+		it( 'credits nothing to an older callback opened with Back', async () => {
+			await leave( provider, connection() );
+			await comeBack( provider );
+			await leave( provider, connection( 'b'.repeat( 32 ) ) );
+			expect( await comeBack( provider, 'back_forward' ) ).toEqual( [] );
+		} );
+
+		it( 'credits nothing to a different provider or without consent', async () => {
+			await leave( provider, connection() );
+			expect( await comeBack( provider === 'github' ? 'google' : 'github' ) ).toEqual( [] );
+			getTrackingPrefs.mockReturnValue( { buckets: { analytics: false } } );
+			await leave( provider, connection() );
+			getTrackingPrefs.mockReturnValue( { buckets: { analytics: true } } );
+			expect( await comeBack( provider ) ).toEqual( [] );
+		} );
+	} );
 } );

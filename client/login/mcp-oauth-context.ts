@@ -1,5 +1,5 @@
 import config from '@automattic/calypso-config';
-import { localeRegexString } from '@automattic/i18n-utils';
+import { getLanguage, localeRegexString } from '@automattic/i18n-utils';
 import {
 	getStoredClaudeConnectorRedirect,
 	isClaudeConnectorAuthorizeUrl,
@@ -59,25 +59,33 @@ export function continueMcpOAuthLogin( attempt: McpOAuthAttempt | null ) {
 	continuing = attempt;
 }
 
-const STEPPER_STEP = new RegExp(
-	`^/setup/([\\w-]+)/([\\w-]+)(/${ localeRegexString })?/?\\?[^\\s#]+$`
+// The user step's own address, which signup saves for its return and login takes as a destination.
+const STEPPER_USER = new RegExp(
+	`^https://wordpress\\.com/setup/[\\w-]+/user(?<locale>/${ localeRegexString })?/?\\?[^\\s#]+$`
 );
+
+const STEPPER_STEP = new RegExp(
+	`^/setup/([\\w-]+)/([\\w-]+)(?<locale>/${ localeRegexString })?/?\\?[^\\s#]+$`
+);
+
+// The patterns check only the shape of a locale. Calypso must also know it.
+function matchStepper( pattern: RegExp, url: string ) {
+	const match = pattern.exec( url );
+	const locale = match?.groups?.locale;
+	return ! locale || getLanguage( locale.slice( 1 ) ) ? match : null;
+}
 
 // Stepper's user step links to login with its next step as the destination, or with its own page
 // from the existing account notice. Accept either only beside the user step that made the link.
 function isStepperLogin( redirectTo: string, signupUrl?: string | null ) {
-	const [ , flow, step, locale = '' ] = STEPPER_STEP.exec( redirectTo ) ?? [];
+	const [ , flow, step, locale = '' ] = matchStepper( STEPPER_STEP, redirectTo ) ?? [];
 	return (
 		!! flow && signupUrl === ( step === 'user' ? redirectTo : `/setup/${ flow }/user${ locale }` )
 	);
 }
 
 function forDestination( redirectTo: string, service = 'chatgpt', isStepper = false ) {
-	// Stepper uses its own user-step URL as the destination for a login bounce.
-	if (
-		/^https:\/\/wordpress\.com\/setup\/[\w-]+\/user\/?\?[^\s#]+$/.test( redirectTo ) ||
-		isStepper
-	) {
+	if ( isStepper || matchStepper( STEPPER_USER, redirectTo ) ) {
 		const params = getUnambiguousParams( redirectTo.slice( redirectTo.indexOf( '?' ) ) );
 		if ( ! params || params.has( 'oauth2_redirect' ) ) {
 			return null;
@@ -87,6 +95,13 @@ function forDestination( redirectTo: string, service = 'chatgpt', isStepper = fa
 	return isConnectorRedirect( redirectTo )
 		? ( getChatGPTConnectorContext( service, redirectTo )?.attempt ?? null )
 		: getMcpOAuthAttempt( redirectTo );
+}
+
+// An abandoned login or signup leaves its destination in storage. Only the departure from this tab
+// for the same provider and attempt confirms it. That page has already checked the signup URL that
+// a relative Stepper destination needs.
+function matchHandoff( saved: McpOAuthAttempt | null, service: string ) {
+	return matchAttempts( readMcpOAuthHandoff( service === 'paypal' ? 'other' : service ), saved );
 }
 
 function isProviderReturn( search: URLSearchParams, service: string ) {
@@ -155,10 +170,14 @@ export function getMcpOAuthSignupAttempt(
 				return null;
 			}
 			const stored = window.sessionStorage.getItem( 'signup_redirect_to' );
-			const attempt =
+			if ( stored && isReopenedPage() ) {
+				return null;
+			}
+			const destination =
 				stored && isConnectorRedirect( stored )
 					? ( getChatGPTConnectorContext( service, stored, 'signup' )?.attempt ?? null )
 					: forDestination( stored || search.get( 'redirect_to' ) || '', service );
+			const attempt = stored ? matchHandoff( destination, service ) : destination;
 			if ( attempt ) {
 				signupReturns.set( attempt, service );
 			}
@@ -208,12 +227,9 @@ function forCallback( service: string, linkService?: string ) {
 		return null;
 	}
 	if ( redirect ) {
-		// An abandoned login leaves its destination here. The departure confirms it, after the
-		// login page has checked the signup URL that a relative Stepper destination needs.
-		const handoff = readMcpOAuthHandoff( service === 'paypal' ? 'other' : service );
-		return (
-			handoff &&
-			matchAttempts( handoff, forDestination( redirect, service, STEPPER_STEP.test( redirect ) ) )
+		return matchHandoff(
+			forDestination( redirect, service, !! matchStepper( STEPPER_STEP, redirect ) ),
+			service
 		);
 	}
 	if ( isClaude ) {

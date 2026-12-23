@@ -258,6 +258,7 @@ test( 'uses the original signup attempt on the replacement route', async () => {
 	const response = vi.fn();
 	const query = { service: 'chatgpt', code: 'signup', state: 'fixture' };
 	sessionStorage.setItem( 'signup_redirect_to', getMcpOAuthQuery().redirect_to );
+	saveMcpOAuthHandoff( getMcpOAuthLoginAttempt( getMcpOAuthQuery() ), 'chatgpt' );
 	const attempt = getMcpOAuthSignupAttempt( new URLSearchParams( query ).toString(), query );
 	mount(
 		<ChatGPTLoginButton mcpOAuthAttempt={ attempt } responseHandler={ response } />,

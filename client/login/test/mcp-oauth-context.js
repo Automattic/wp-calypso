@@ -377,6 +377,8 @@ describe( 'provider destinations', () => {
 		expect( callback( 'google', { search } ) ).toEqual( other );
 		expect( callback( 'claude', { search } ) ).toBeNull();
 		expect( callback( 'google', { search: 'code=unrelated' } ) ).toBeNull();
+		expect( signup( search ) ).toBeNull();
+		saveMcpOAuthHandoff( attempt, 'google' );
 		expect( signup( search ) ).toEqual( attempt );
 		expect( signup( 'code=unrelated' ) ).toBeNull();
 		expect( signup( search + '&service=' ) ).toBeNull();
@@ -398,7 +400,9 @@ describe( 'provider destinations', () => {
 		expect( apple( state ) ).toBeNull();
 		sessionStorage.setItem( 'siwa_state', state.state );
 		expect( apple( state ) ).toEqual( other );
+		saveMcpOAuthHandoff( attempt, 'apple' );
 		expect( signup( '', state ) ).toEqual( attempt );
+		saveMcpOAuthHandoff( other, 'apple' );
 		for ( const bad of [
 			{ ...state, state: 'different' },
 			{ ...state, client_id: 'different' },
@@ -446,6 +450,9 @@ describe( 'signup destinations', () => {
 		const stepper = 'https://wordpress.com/setup/onboarding/user?' + search;
 		expect( signup( search ) ).toEqual( other );
 		expect( route( { search: redirect( stepper ) } ).result ).toEqual( other );
+		expect( route( { search: redirect( stepper.replace( '?', '/pt-br?' ) ) } ).result ).toEqual(
+			other
+		);
 		expect( route( { search: redirect( stepper + '&redirect_to=other' ) } ).result ).toBeNull();
 		expect( signup( search + '&redirect.to=other' ) ).toBeNull();
 	} );
@@ -570,6 +577,18 @@ describe( 'signup destinations', () => {
 			expect( visit( userStep + search, userStep + search ) ).toBeNull();
 		} );
 
+		it.each( [ '/foo', '/zz-zz' ] )( 'rejects the unknown locale %s', ( locale ) => {
+			const localized = userStep + locale;
+			expect( visit( nextStep + locale + target, localized ) ).toBeNull();
+			expect( visit( localized + target, localized + target ) ).toBeNull();
+			expect( visit( 'https://wordpress.com' + localized + target ) ).toBeNull();
+			for ( const saved of [ nextStep, userStep ] ) {
+				sessionStorage.setItem( 'login_redirect_to', saved + locale + target );
+				saveMcpOAuthHandoff( attempt, 'google' );
+				expect( callback( 'google' ) ).toBeNull();
+			}
+		} );
+
 		it( 'rejects a repeated signup URL', () => {
 			const search = new URLSearchParams( {
 				redirect_to: nextStep + target,
@@ -596,6 +615,7 @@ describe( 'signup destinations', () => {
 		const connector = request();
 		saveChatGPTConnectorRedirect( { ...connector, attempt } );
 		const search = 'service=google&code=fixture';
+		saveMcpOAuthHandoff( attempt, 'google' );
 		sessionStorage.setItem(
 			'signup_redirect_to',
 			connector.redirectTo.replace( /r{43}$/, 'x'.repeat( 43 ) )
@@ -613,7 +633,9 @@ describe( 'signup destinations', () => {
 		saveChatGPTConnectorRedirect( { ...connector, attempt } );
 		bindChatGPTConnectorRedirect( 'github', connector.redirectTo );
 		sessionStorage.setItem( 'signup_redirect_to', connector.redirectTo );
+		saveMcpOAuthHandoff( attempt, 'google' );
 		expect( signup( 'service=google&code=fixture' ) ).toBeNull();
+		saveMcpOAuthHandoff( attempt, 'github' );
 		expect( signup( 'service=github&code=fixture' ) ).toEqual( attempt );
 	} );
 } );
@@ -755,10 +777,97 @@ describe( 'provider departures', () => {
 					attempt
 				);
 				expect( signup( search ) ).toEqual( attempt );
-				sessionStorage.setItem( 'signup_redirect_to', destination( attempt ) );
-				expect( signup( 'service=google&code=fixture' ) ).toEqual( attempt );
+				expect( signup( 'service=google&code=fixture&' + search ) ).toEqual( attempt );
 			}
 		);
+	} );
+
+	describe( 'from signup', () => {
+		const query = '?' + redirect( destination( attempt ) );
+		const stepper = 'https://wordpress.com/setup/onboarding/user';
+		const back = ( service ) => signup( 'service=' + service + '&code=fixture' );
+		const save = ( value ) => sessionStorage.setItem( 'signup_redirect_to', value );
+
+		describe.each( [
+			[ 'classic', destination( attempt ) ],
+			[ 'Stepper', stepper + query ],
+			[ 'localized Stepper', stepper + '/pt-br' + query ],
+			[ 'another flow', 'https://wordpress.com/setup/ai-site-builder/user/fr/' + query ],
+		] )( '%s', ( label, saved ) => {
+			it.each( services )( 'returns from %s only after its own departure', ( service ) => {
+				save( saved );
+				expect( back( service ) ).toBeNull();
+				handoff( service, attempt );
+				expect( back( service ) ).toEqual( attempt );
+				expect( back( service === 'github' ? 'claude' : 'github' ) ).toBeNull();
+				handoff( service, { ...attempt, attempt_id: 'c'.repeat( 32 ) } );
+				expect( back( service ) ).toBeNull();
+				handoff( service, null );
+				expect( back( service ) ).toBeNull();
+			} );
+		} );
+
+		it.each( [
+			[ 'departure', now + 60, now + 900 ],
+			[ 'destination', now + 900, now + 60 ],
+		] )( 'stops at the deadline of the %s', ( label, departure, saved ) => {
+			save( destination( { ...attempt, expires: saved } ) );
+			handoff( 'github', { ...attempt, expires: departure } );
+			expect( back( 'github' ) ).toEqual( { ...attempt, expires: now + 60 } );
+			vi.mocked( Date.now ).mockReturnValue( ( now + 60 ) * 1000 );
+			expect( back( 'github' ) ).toBeNull();
+		} );
+
+		it( 'needs a first arrival for a saved destination, including a connector', () => {
+			const { redirectTo } = request();
+			saveChatGPTConnectorRedirect( { ...request(), attempt } );
+			for ( const saved of [ destination( attempt ), redirectTo ] ) {
+				save( saved );
+				handoff( 'github', null );
+				expect( back( 'github' ) ).toBeNull();
+				handoff( 'github', attempt );
+				for ( const type of [ 'back_forward', 'reload', 'navigate' ] ) {
+					vi.stubGlobal( 'performance', { getEntriesByType: () => [ { type } ] } );
+					expect( back( 'github' ) ).toEqual( type === 'navigate' ? attempt : null );
+				}
+			}
+		} );
+
+		it( 'keeps a destination in the callback itself when none is saved', () => {
+			const search = 'service=github&code=fixture&' + redirect( destination( attempt ) );
+			expect( signup( search ) ).toEqual( attempt );
+			save( '/home' );
+			expect( signup( search ) ).toBeNull();
+		} );
+
+		it.each( [
+			'http://wordpress.com/setup/onboarding/user/pt-br',
+			'https://example.com/setup/onboarding/user/pt-br',
+			'https://wordpress.com.example.com/setup/onboarding/user/pt-br',
+			'https://wordpress.com@example.com/setup/onboarding/user/pt-br',
+			'//wordpress.com/setup/onboarding/user/pt-br',
+			'/setup/onboarding/user/pt-br',
+			stepper + '/pt-br/extra',
+			stepper + '/portuguese',
+			stepper + '/foo',
+			stepper + '/zz-zz',
+			stepper + '/pt-br#',
+			stepper.replace( '/user', '/domains/pt-br' ),
+			stepper.replace( '/onboarding', '' ) + '/pt-br',
+			stepper.replace( '/setup', '/start' ) + '/pt-br',
+		] )( 'rejects %s even after a matching departure', ( saved ) => {
+			handoff( 'github', attempt );
+			save( saved + query );
+			expect( back( 'github' ) ).toBeNull();
+		} );
+
+		it( 'checks the query of a localized Stepper page', () => {
+			handoff( 'github', attempt );
+			for ( const extra of [ '&redirect_to=x', '&redirect.to=x', '&oauth2_redirect=x', '#x' ] ) {
+				save( stepper + '/pt-br' + query + extra );
+				expect( back( 'github' ) ).toBeNull();
+			}
+		} );
 	} );
 
 	it( 'keeps the automatic Claude start', () => {
