@@ -533,6 +533,11 @@ export class RestAPIClient {
 			params
 		);
 
+		// `wpcom/v2` endpoints report errors as `{ code, message, data }`.
+		if ( response.hasOwnProperty( 'code' ) ) {
+			throw new Error( `${ response.code }: ${ response.message }` );
+		}
+
 		if ( response.hasOwnProperty( 'error' ) ) {
 			throw new Error(
 				`${ ( response as ErrorResponse ).error }: ${ ( response as ErrorResponse ).message }`

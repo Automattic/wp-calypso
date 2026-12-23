@@ -1,4 +1,4 @@
-import { DataHelper, RestAPIClient, SecretsManager } from '@automattic/calypso-e2e';
+import { cleanUpInvites, DataHelper, RestAPIClient, SecretsManager } from '@automattic/calypso-e2e';
 import { expect, skipIfMailosaurLimitReached, tags, test } from '../../lib/pw-base';
 
 test.describe(
@@ -19,11 +19,11 @@ test.describe(
 		let acceptInviteLink: string;
 
 		const siteID = credentials.testSites?.primary?.id as number;
+		const restAPIClient = new RestAPIClient( credentials );
 
 		// Emails this suite has actually invited. The revoke happens through the UI
-		// at the end of the test, so a run that dies before that step leaks its
-		// pending invite. Only invites tracked here are deleted in teardown, so a
-		// concurrent run's in-flight invites are never touched.
+		// at the end of the test, so teardown deletes the invite of a run that dies
+		// before that step.
 		const createdInviteEmails: string[] = [];
 
 		test.beforeAll( async function () {
@@ -34,7 +34,6 @@ test.describe(
 			// is a floor, not an exact count.
 			// Never let a diagnostic read fail the suite: swallow and log.
 			try {
-				const restAPIClient = new RestAPIClient( credentials );
 				const firstPage = await restAPIClient.getInvites( siteID, 100 );
 				const pending = firstPage.filter( ( invite ) => invite.is_pending ).length;
 				process.stderr.write(
@@ -48,35 +47,7 @@ test.describe(
 		} );
 
 		test.afterAll( async function () {
-			if ( ! createdInviteEmails.length ) {
-				return;
-			}
-			// Best-effort cleanup: a failure here must not fail an otherwise-passing
-			// run, so swallow errors and log them instead.
-			try {
-				const restAPIClient = new RestAPIClient( credentials );
-				// Scans only the first page (100). Enough while every run cleans up
-				// after itself; if the site holds >100 pending invites and the endpoint
-				// is not newest-first, follow the response's pagination links instead.
-				const staleKeys = ( await restAPIClient.getInvites( siteID, 100 ) )
-					.filter(
-						( invite ) => invite.is_pending && createdInviteEmails.includes( invite.user.email )
-					)
-					.map( ( invite ) => invite.invite_key );
-
-				if ( staleKeys.length ) {
-					const { invalid } = await restAPIClient.deleteInvites( siteID, staleKeys );
-					if ( invalid.length ) {
-						process.stderr.write(
-							`[invite__revoke] teardown could not delete ${
-								invalid.length
-							} invite(s): ${ invalid.join( ', ' ) }\n`
-						);
-					}
-				}
-			} catch ( error ) {
-				process.stderr.write( `[invite__revoke] teardown failed: ${ error }\n` );
-			}
+			await cleanUpInvites( restAPIClient, siteID, createdInviteEmails );
 		} );
 
 		test( 'As a site owner, I can revoke a pending invite so that the invitation link becomes invalid', async ( {
@@ -87,8 +58,6 @@ test.describe(
 			accountDefaultUser,
 		} ) => {
 			await test.step( 'Given I create an invite via REST API', async function () {
-				const restAPIClient = new RestAPIClient( credentials );
-
 				// Track before the call: createInvite can create the invite server-side
 				// and still throw (e.g. while parsing the response), so the email must be
 				// queued for teardown before the request, not after.

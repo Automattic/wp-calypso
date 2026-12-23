@@ -182,8 +182,9 @@ export interface Invite {
 	invite_key: string;
 	role: string;
 	is_pending: boolean;
+	invite_date: string;
 	user: {
-		email: string; // Email address for the invited user.
+		email: string | false; // Email address for the invited user, `false` once they have an account.
 	};
 	invited_by: {
 		ID: number;

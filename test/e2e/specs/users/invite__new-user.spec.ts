@@ -1,8 +1,10 @@
 import {
+	cleanUpInvites,
 	DataHelper,
 	CloseAccountFlow,
 	RestAPIClient,
 	RoleValue,
+	SecretsManager,
 	UserSignupPage,
 } from '@automattic/calypso-e2e';
 import { expect, skipIfMailosaurLimitReached, skipIfNotTrunk, tags, test } from '../../lib/pw-base';
@@ -22,6 +24,10 @@ test.describe(
 		} );
 
 		let acceptInviteLink: string;
+
+		// The invite goes to the site selected in the sidebar, which can differ from
+		// the account's configured one, so read its ID from the invite request.
+		let invitedSiteID: number | undefined;
 
 		// Accounts created during the run, closed via API in afterAll as a guaranteed
 		// teardown. The in-body UI close below stays as product coverage; the API close
@@ -52,6 +58,12 @@ test.describe(
 			} );
 
 			await test.step( `And I invite a new user with role ${ role }`, async function () {
+				page.on( 'request', ( request ) => {
+					const siteID = request.url().match( /\/sites\/(\d+)\/invites\/new/ )?.[ 1 ];
+					if ( siteID ) {
+						invitedSiteID = Number( siteID );
+					}
+				} );
 				await pagePeople.clickAddTeamMember();
 				await pageAddPeople.addTeamMember( {
 					email: testUser.email,
@@ -142,6 +154,14 @@ test.describe(
 		} );
 
 		test.afterAll( async function () {
+			if ( invitedSiteID ) {
+				await cleanUpInvites(
+					new RestAPIClient( SecretsManager.secrets.testAccounts.calypsoPreReleaseUser ),
+					invitedSiteID,
+					[ testUser.email ]
+				);
+			}
+
 			for ( const acct of accountsToCleanup ) {
 				if ( ! acct.user?.user_id ) {
 					// The account was queued (created) but the signup response carried no
