@@ -14,8 +14,9 @@ vi.mock( '../primary/agency-signup', () => ( { default: () => null } ) );
 vi.mock( '../primary/agency-signup-finish', () => ( { default: () => null } ) );
 vi.mock( '../signup-v2', () => ( { default: () => null } ) );
 
-function visit( hash: Record< string, string > ) {
-	tokenRedirect( { hash } as unknown as Context, vi.fn() );
+function visit( hash: Record< string, string >, userId: number | null = null ) {
+	const reduxStore = { getState: () => ( { currentUser: { id: userId } } ) };
+	tokenRedirect( { hash, store: reduxStore } as unknown as Context, vi.fn() );
 }
 
 describe( 'tokenRedirect', () => {
@@ -45,6 +46,22 @@ describe( 'tokenRedirect', () => {
 
 		expect( store.get( 'wpcom_token' ) ).toBe( 'existing' );
 		expect( browserLocation.replace ).toHaveBeenCalledWith( '/signup/finish' );
+	} );
+
+	test( 'shows the form when the state does not match and the user is logged in', () => {
+		visit( { access_token: 'new', expires_in: '3600', state: 'other' }, 1 );
+
+		expect( store.get( 'wpcom_token' ) ).toBe( 'existing' );
+		expect( browserLocation.replace ).toHaveBeenCalledWith( '/signup' );
+	} );
+
+	test( 'ignores a state whose sign-in ended in an error', () => {
+		window.sessionStorage.setItem( 'wpcom_oauth_state', 'abc' );
+		visit( { error: 'access_denied', state: 'abc' } );
+		expect( browserLocation.replace ).toHaveBeenCalledWith( '/signup' );
+
+		visit( { access_token: 'new', state: 'abc' } );
+		expect( store.get( 'wpcom_token' ) ).toBe( 'existing' );
 	} );
 
 	test( 'ignores a state that was already used', () => {

@@ -91,6 +91,10 @@ type OverriddenPageContext = Context & { hash?: Record< string, string > };
 
 export const tokenRedirect: Callback = ( ctx, next ) => {
 	const context = ctx as OverriddenPageContext;
+	const returnedState = context.hash?.state;
+	const expectedState = sessionStorage.getItem( 'wpcom_oauth_state' );
+	sessionStorage.removeItem( 'wpcom_oauth_state' );
+
 	// We didn't get an auth token; take a step back
 	// and ask for authorization from the user again
 	if ( context.hash?.error ) {
@@ -98,13 +102,13 @@ export const tokenRedirect: Callback = ( ctx, next ) => {
 		return next();
 	}
 
-	const returnedState = context.hash?.state;
-	const expectedState = sessionStorage.getItem( 'wpcom_oauth_state' );
-	sessionStorage.removeItem( 'wpcom_oauth_state' );
 	if ( ! returnedState || ! expectedState || returnedState !== expectedState ) {
 		// A login link opened from an email lands in a new tab, which has no saved state. If logged out,
-		// the finish page restarts the sign-in from the saved form. If logged in, it creates the agency.
-		browserLocation.replace( A4A_SIGNUP_FINISH_LINK );
+		// the finish page restarts the sign-in from the saved form. If logged in, it would create the
+		// agency for the current user, who may not be the one who filled in the form.
+		browserLocation.replace(
+			isUserLoggedIn( context.store.getState() ) ? A4A_SIGNUP_LINK : A4A_SIGNUP_FINISH_LINK
+		);
 		return;
 	}
 
