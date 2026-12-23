@@ -123,6 +123,7 @@ describe( 'use-stats-navigation-history back-link param forwarding', () => {
 			expect( result.current[ 0 ].label ).toBe( 'Traffic' );
 			expect( result.current[ 0 ].url ).toContain( '/stats/month/example.com' );
 			expect( result.current[ 0 ].url ).toContain( 'chartStart=2025-07-01' );
+			expect( result.current[ 0 ].url ).toContain( 'chartEnd=2025-07-31' );
 			expect( result.current[ 0 ].url ).toContain( 'shortcut=last_12_months' );
 			expect( result.current[ 0 ].url ).toContain( 'tab=views' );
 		} );
