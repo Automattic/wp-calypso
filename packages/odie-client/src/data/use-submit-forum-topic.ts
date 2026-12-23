@@ -38,11 +38,24 @@ const submitForumTopic = ( { subject, message, locale, site }: ForumTopic ) => {
 
 /**
  * Posts a topic to the public forums.
- * @param isMock - Whether to pretend to post, for demos.
+ * @param options - The options.
+ * @param options.isMock - Whether to pretend to post, for demos.
+ * @param options.onSuccess - Called once posted, even if the component is gone by then.
+ * @param options.onError - Called when it can't be posted, even if the component is gone by then.
  * @returns useMutation return object.
  */
-export const useSubmitForumTopic = ( isMock = false ) =>
+export const useSubmitForumTopic = ( {
+	isMock = false,
+	onSuccess,
+	onError,
+}: {
+	isMock?: boolean;
+	onSuccess: ( response: ForumTopicResponse ) => void;
+	onError: () => void;
+} ) =>
 	useMutation( {
+		onSuccess,
+		onError,
 		mutationFn: async ( topic: ForumTopic ) => {
 			const response = await ( isMock ? submitForumTopicMock() : submitForumTopic( topic ) );
 			if ( ! response?.success ) {

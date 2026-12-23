@@ -1,4 +1,4 @@
-import { localizeUrl, useLocale } from '@automattic/i18n-utils';
+import { useLocale } from '@automattic/i18n-utils';
 import {
 	Button,
 	CheckboxControl,
@@ -9,9 +9,10 @@ import {
 import { sprintf } from '@wordpress/i18n';
 import { globe, Icon, published } from '@wordpress/icons';
 import { useI18n } from '@wordpress/react-i18n';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { useOdieAssistantContext } from '../../../context';
 import { useSubmitForumTopic } from '../../../data/use-submit-forum-topic';
+import { useForumDraftState } from '../../../hooks/use-forum-draft-state';
 import { findPersonalInfo } from '../../../utils/find-personal-info';
 import { FORUM_DRAFT_MOCK_SITE_URL } from '../../../utils/forum-draft-mock';
 import type { ForumDraft as ForumDraftType } from '../../../types';
@@ -24,25 +25,26 @@ const focusMessageBox = () =>
 
 export const ForumDraft = ( {
 	draft,
+	messageId,
 	isMock = false,
 }: {
 	draft: ForumDraftType;
+	messageId?: string | number;
 	isMock?: boolean;
 } ) => {
 	const { __ } = useI18n();
 	const locale = useLocale();
 	const headingId = useId();
+	const formRef = useRef< HTMLFormElement >( null );
 	const headingRef = useRef< HTMLHeadingElement >( null );
 	const { selectedSiteId, selectedSiteURL, trackEvent } = useOdieAssistantContext();
-	const siteUrl = selectedSiteURL || ( isMock ? FORUM_DRAFT_MOCK_SITE_URL : null );
+	const selectedUrl = selectedSiteURL || ( isMock ? FORUM_DRAFT_MOCK_SITE_URL : null );
+	const [ { title, content, site, isCollapsed, status, topicUrl }, updateState ] =
+		useForumDraftState( draft, messageId );
 
-	const [ title, setTitle ] = useState( draft.title );
-	const [ content, setContent ] = useState( draft.content );
-	const [ includeSite, setIncludeSite ] = useState( false );
-	const [ isCollapsed, setIsCollapsed ] = useState( false );
-	const { mutate, data: topic, isPending, isError } = useSubmitForumTopic( isMock );
-
-	const personalInfo = findPersonalInfo( `${ title }\n${ content }` );
+	const isPending = status === 'posting';
+	const isPosted = status === 'posted';
+	const personalInfo = findPersonalInfo( title, content );
 	const canPost = !! title.trim() && !! content.trim();
 
 	const track = ( event: string, properties?: Record< string, unknown > ) => {
@@ -51,7 +53,6 @@ export const ForumDraft = ( {
 		}
 	};
 
-	const isPosted = !! topic;
 	const shouldFocusHeadingRef = useRef( false );
 	useEffect( () => {
 		// The control that had the focus is gone once the card changes.
@@ -61,10 +62,29 @@ export const ForumDraft = ( {
 		}
 	}, [ isPosted, isCollapsed ] );
 
+	const { mutate } = useSubmitForumTopic( {
+		isMock,
+		onSuccess: ( { topic_URL } ) => {
+			// The user may be writing in the chat by now.
+			shouldFocusHeadingRef.current = !! formRef.current?.contains( document.activeElement );
+			updateState( { status: 'posted', topicUrl: topic_URL } );
+			track( 'forum_draft_posted', {
+				is_edited: title !== draft.title || content !== draft.content,
+				is_site_included: !! site,
+			} );
+		},
+		onError: () => {
+			updateState( { status: 'failed' } );
+			track( 'forum_draft_post_failed' );
+		},
+	} );
+
 	const removePersonalInfo = ( value: string ) => {
 		const placeholder = __( '[removed]', __i18n_text_domain__ );
-		setTitle( title.split( value ).join( placeholder ) );
-		setContent( content.split( value ).join( placeholder ) );
+		updateState( {
+			title: title.split( value ).join( placeholder ),
+			content: content.split( value ).join( placeholder ),
+		} );
 		headingRef.current?.focus();
 	};
 
@@ -74,27 +94,16 @@ export const ForumDraft = ( {
 			return;
 		}
 
-		mutate(
-			{
-				subject: title.trim(),
-				message: content.trim(),
-				locale,
-				site: includeSite && siteUrl ? { id: selectedSiteId, url: siteUrl } : undefined,
-			},
-			{
-				onSuccess: () => {
-					shouldFocusHeadingRef.current = true;
-					track( 'forum_draft_posted', {
-						is_edited: title !== draft.title || content !== draft.content,
-						is_site_included: includeSite,
-					} );
-				},
-				onError: () => track( 'forum_draft_post_failed' ),
-			}
-		);
+		updateState( { status: 'posting' } );
+		mutate( {
+			subject: title.trim(),
+			message: content.trim(),
+			locale,
+			site: site ?? undefined,
+		} );
 	};
 
-	if ( topic ) {
+	if ( isPosted ) {
 		return (
 			<section className="odie-forum-draft is-posted" aria-labelledby={ headingId }>
 				<Icon icon={ published } className="odie-forum-draft__posted-icon" />
@@ -108,9 +117,11 @@ export const ForumDraft = ( {
 						{ __( 'Your question is on the forum', __i18n_text_domain__ ) }
 					</h3>
 					<p className="odie-forum-draft__posted-title">{ title.trim() }</p>
-					<ExternalLink href={ localizeUrl( topic.topic_URL ) }>
-						{ __( 'View your post', __i18n_text_domain__ ) }
-					</ExternalLink>
+					{ topicUrl && (
+						<ExternalLink href={ topicUrl }>
+							{ __( 'View your post', __i18n_text_domain__ ) }
+						</ExternalLink>
+					) }
 				</div>
 			</section>
 		);
@@ -130,7 +141,7 @@ export const ForumDraft = ( {
 					size="compact"
 					onClick={ () => {
 						shouldFocusHeadingRef.current = true;
-						setIsCollapsed( false );
+						updateState( { isCollapsed: false } );
 					} }
 				>
 					{ __( 'Review draft', __i18n_text_domain__ ) }
@@ -140,7 +151,12 @@ export const ForumDraft = ( {
 	}
 
 	return (
-		<form className="odie-forum-draft" aria-labelledby={ headingId } onSubmit={ post }>
+		<form
+			className="odie-forum-draft"
+			aria-labelledby={ headingId }
+			onSubmit={ post }
+			ref={ formRef }
+		>
 			<span className="odie-forum-draft__badge">
 				{ __( 'AI-generated draft', __i18n_text_domain__ ) }
 			</span>
@@ -151,32 +167,38 @@ export const ForumDraft = ( {
 				__next40pxDefaultSize
 				label={ __( 'Title', __i18n_text_domain__ ) }
 				value={ title }
-				onChange={ setTitle }
+				onChange={ ( value ) => updateState( { title: value } ) }
+				// Enter would post the question before the user reviews the rest.
+				onKeyDown={ ( event ) => event.key === 'Enter' && event.preventDefault() }
 				disabled={ isPending }
 				required
 			/>
 			<TextareaControl
 				label={ __( 'Question', __i18n_text_domain__ ) }
 				value={ content }
-				onChange={ setContent }
+				onChange={ ( value ) => updateState( { content: value } ) }
 				disabled={ isPending }
 				rows={ 5 }
 				required
 			/>
-			{ siteUrl && (
+			{ ( site || selectedUrl ) && (
 				<CheckboxControl
 					label={ __( 'Include my site address', __i18n_text_domain__ ) }
 					help={
-						includeSite
+						site
 							? sprintf(
 									/* translators: %s is a site address, such as example.wordpress.com. */
 									__( 'Your post will show %s.', __i18n_text_domain__ ),
-									siteUrl.replace( /^https?:\/\//, '' ).replace( /\/$/, '' )
+									site.url.replace( /^https?:\/\//, '' ).replace( /\/$/, '' )
 								)
 							: undefined
 					}
-					checked={ includeSite }
-					onChange={ setIncludeSite }
+					checked={ !! site }
+					onChange={ ( isChecked ) =>
+						updateState( {
+							site: isChecked && selectedUrl ? { id: selectedSiteId, url: selectedUrl } : null,
+						} )
+					}
 					disabled={ isPending }
 				/>
 			) }
@@ -220,7 +242,7 @@ export const ForumDraft = ( {
 					</div>
 				</div>
 			</div>
-			{ isError && (
+			{ status === 'failed' && (
 				<p className="odie-forum-draft__error" role="alert">
 					{ __(
 						'We couldn’t post your question. Your draft is still here, so you can try again.',
@@ -247,7 +269,7 @@ export const ForumDraft = ( {
 					disabled={ isPending }
 					onClick={ () => {
 						track( 'forum_draft_dismissed' );
-						setIsCollapsed( true );
+						updateState( { isCollapsed: true } );
 						focusMessageBox();
 					} }
 				>

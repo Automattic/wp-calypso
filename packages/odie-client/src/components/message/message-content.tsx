@@ -10,6 +10,7 @@ import { ForumDraft } from './forum-draft';
 import { IntroductionMessage } from './introduction-message/introduction-message';
 import MarkdownOrChildren from './mardown-or-children';
 import { UserMessage } from './user-message';
+import { getMessageUniqueIdentifier } from './utils/get-message-unique-identifier';
 import { ZendeskSurveyRating } from './zendesk-survey-rating';
 import type { Message } from '../../types';
 import type { ZendeskMessage } from '@automattic/zendesk-client';
@@ -82,7 +83,11 @@ export const MessageContent = ( {
 				/>
 			) }
 			{ forumDraft && (
-				<ForumDraft draft={ forumDraft } isMock={ isForumDraftMockMessage( message ) } />
+				<ForumDraft
+					draft={ forumDraft }
+					messageId={ getMessageUniqueIdentifier( message ) }
+					isMock={ isForumDraftMockMessage( message ) }
+				/>
 			) }
 			{ message.type === 'introduction' && (
 				<IntroductionMessage

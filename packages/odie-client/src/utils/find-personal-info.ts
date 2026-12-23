@@ -4,29 +4,29 @@ export type PersonalInfo = {
 };
 
 const EMAIL_REGEX = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
-const PHONE_REGEX = /(?<![\w.@/-])\+?\(?\d[\d\s().-]{6,}\d(?![\w@])/g;
-const DATE_REGEX = /^\d{4}[-.]\d{1,2}[-.]\d{1,2}/;
-const IP_ADDRESS_REGEX = /^\d{1,3}(?:\.\d{1,3}){3}$/;
-
-const isPhoneNumber = ( value: string ) => {
-	const digitCount = value.replace( /\D/g, '' ).length;
-	return (
-		digitCount >= 9 &&
-		digitCount <= 15 &&
-		! DATE_REGEX.test( value ) &&
-		! IP_ADDRESS_REGEX.test( value )
-	);
-};
+const PHONE_REGEX = /(?<![\w.@/-])\+?\(?\d[\d \t().-]{6,}\d(?![\w@])/g;
+const DATE_REGEX =
+	/(?<![\d.-])(?:19|20)\d{2}([-.])(?:0?[1-9]|1[0-2])\1(?:0?[1-9]|[12]\d|3[01])(?![-.]?\d)/g;
+const IP_ADDRESS_REGEX = /(?<![\d.])\d{1,3}(?:\.\d{1,3}){3}(?!\.?\d)/g;
+const MIN_PHONE_DIGITS = 9;
 
 /**
- * Find email addresses and phone numbers in a text. It's a hint for the user, not a guarantee: it
- * can miss some, and it doesn't look for other private details, such as names.
- * @param text - The text to look in.
+ * Find email addresses and phone numbers in texts. It's a hint for the user, not a guarantee: it
+ * can miss some, and it doesn't look for other private details, such as names. Numbers next to each
+ * other are found as one, whatever their length, rather than missed.
+ * @param texts - The texts to look in, each on its own.
  * @returns What was found, without duplicates.
  */
-export const findPersonalInfo = ( text: string ): PersonalInfo[] => {
-	const emails = text.match( EMAIL_REGEX ) ?? [];
-	const phones = ( text.match( PHONE_REGEX ) ?? [] ).filter( isPhoneNumber );
+export const findPersonalInfo = ( ...texts: string[] ): PersonalInfo[] => {
+	const emails = texts.flatMap( ( text ) => text.match( EMAIL_REGEX ) ?? [] );
+	const phones = texts
+		.flatMap(
+			( text ) =>
+				// A line break ends a match, so what's around a date or an IP address isn't joined.
+				text.replace( DATE_REGEX, '\n' ).replace( IP_ADDRESS_REGEX, '\n' ).match( PHONE_REGEX ) ??
+				[]
+		)
+		.filter( ( value ) => value.replace( /\D/g, '' ).length >= MIN_PHONE_DIGITS );
 
 	return [
 		...[ ...new Set( emails ) ].map( ( value ) => ( { type: 'email' as const, value } ) ),

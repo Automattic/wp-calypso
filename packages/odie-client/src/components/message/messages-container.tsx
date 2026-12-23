@@ -96,11 +96,19 @@ export const MessagesContainer = ( { currentUser, setInputHint }: ChatMessagesPr
 			String( loggedOutOdieChatId || getOdieIdFromInteraction( supportInteraction ) || '' );
 	const navType: NavigationType = useNavigationType();
 
-	// Kept once on, so the mock stays in the chat after the first message gives its route an ID.
-	const [ isForumDraftMock, setIsForumDraftMock ] = useState( false );
-	if ( ! isForumDraftMock && isForumDraftMockEnabled() && ! searchParams.has( 'id' ) ) {
-		setIsForumDraftMock( true );
+	// The mock starts in a new chat, and stays when the first message gives that chat an ID, but not
+	// when the route moves to another chat.
+	const routeChatId = searchParams.get( 'id' );
+	const [ forumDraftMockChat, setForumDraftMockChat ] = useState< { id: string | null } | null >(
+		null
+	);
+	if ( ! forumDraftMockChat && ! routeChatId && isForumDraftMockEnabled() ) {
+		setForumDraftMockChat( { id: null } );
+	} else if ( forumDraftMockChat && forumDraftMockChat.id !== routeChatId ) {
+		const isFirstMessageSent = forumDraftMockChat.id === null && chat.messages.length > 0;
+		setForumDraftMockChat( isFirstMessageSent ? { id: routeChatId } : null );
 	}
+	const isForumDraftMock = !! forumDraftMockChat;
 	const messages = isForumDraftMock
 		? [ ...getForumDraftMockMessages(), ...chat.messages ]
 		: chat.messages;

@@ -15,12 +15,16 @@ vi.mock( '../../../context', () => ( { useOdieAssistantContext: vi.fn() } ) );
 
 const trackEvent = vi.fn();
 
-const renderDraft = ( { isMock = false } = {} ) =>
+const renderDraft = ( {
+	isMock = false,
+	messageId,
+}: { isMock?: boolean; messageId?: number } = {} ) =>
 	render(
 		<QueryClientProvider client={ new QueryClient() }>
 			<ForumDraft
 				draft={ { title: 'Homepage', content: 'How do I get it back?' } }
 				isMock={ isMock }
+				messageId={ messageId }
 			/>
 		</QueryClientProvider>
 	);
@@ -104,6 +108,65 @@ describe( 'ForumDraft', () => {
 		await userEvent.click( screen.getByRole( 'button', { name: 'Review draft' } ) );
 
 		expect( screen.getByLabelText( 'Title' ) ).toHaveValue( 'Homepage broke' );
+	} );
+
+	it( 'posts the site that was selected when the box was ticked', async () => {
+		renderDraft( { messageId: 1 } ).unmount();
+		const { unmount } = renderDraft( { messageId: 1 } );
+		await userEvent.click( screen.getByLabelText( 'Include my site address' ) );
+		unmount();
+		( useOdieAssistantContext as Mock ).mockReturnValue( {
+			selectedSiteId: 456,
+			selectedSiteURL: 'https://other.wordpress.com',
+			trackEvent,
+		} );
+		renderDraft( { messageId: 1 } );
+		expect( screen.getByText( /mysite\.wordpress\.com/ ) ).toBeVisible();
+		await post();
+
+		expect( ( wpcomRequest as Mock ).mock.calls[ 0 ][ 0 ].body.blog_id ).toBe( 123 );
+	} );
+
+	it( "doesn't post when the user presses Enter in the title", async () => {
+		renderDraft();
+		await userEvent.type( screen.getByLabelText( 'Title' ), '{Enter}' );
+
+		expect( wpcomRequest ).not.toHaveBeenCalled();
+	} );
+
+	it( 'removes a phone number from the title when the question starts with a digit', async () => {
+		renderDraft();
+		await userEvent.type( screen.getByLabelText( 'Title' ), ' 555-010-9999' );
+		await userEvent.clear( screen.getByLabelText( 'Question' ) );
+		await userEvent.type( screen.getByLabelText( 'Question' ), '2 days ago it broke' );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Remove 555-010-9999' } ) );
+
+		expect( screen.getByLabelText( 'Title' ) ).toHaveValue( 'Homepage [removed]' );
+	} );
+
+	it( "can't be posted again when the chat reopens, even if it closed while posting", async () => {
+		let resolvePost: ( response: unknown ) => void = () => {};
+		( wpcomRequest as Mock ).mockReturnValue(
+			new Promise( ( resolve ) => {
+				resolvePost = resolve;
+			} )
+		);
+		const { unmount } = renderDraft( { messageId: 2 } );
+		await post();
+		unmount();
+
+		renderDraft( { messageId: 2 } );
+		expect( screen.getByRole( 'button', { name: 'Posting…' } ) ).toHaveAttribute(
+			'aria-disabled',
+			'true'
+		);
+		resolvePost( { success: true, topic_ID: 1, topic_URL: 'https://wordpress.com/forums/a/' } );
+
+		expect( await screen.findByRole( 'link', { name: /View your post/ } ) ).toBeVisible();
+		expect( trackEvent ).toHaveBeenCalledWith( 'forum_draft_posted', {
+			is_edited: false,
+			is_site_included: false,
+		} );
 	} );
 
 	it( 'never sends or records anything for the mock', async () => {
