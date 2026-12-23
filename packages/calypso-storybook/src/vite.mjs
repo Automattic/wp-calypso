@@ -48,6 +48,17 @@ export default function storybookViteConfig( {
 						},
 					],
 				},
+				server: {
+					// The root Storybook's Vite root is the repo, so skip caches, build output and worktrees.
+					watch: {
+						ignored: [
+							...[ '.cache', '.claude', 'build', 'public' ].map(
+								( dir ) => `${ root }/${ dir }/**`
+							),
+							'**/storybook-static/**',
+						],
+					},
+				},
 				optimizeDeps: {
 					rolldownOptions: {
 						// Node's `util` polyfill reads it, and Storybook defines `process.env` only in builds.
