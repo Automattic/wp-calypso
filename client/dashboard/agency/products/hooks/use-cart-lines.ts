@@ -6,7 +6,11 @@ import { isPressableHostingProduct } from '../../pressable/utils/plans';
 import { getEffectivePressableOwnership } from '../../pressable/utils/products';
 import { getProductCommissionPercentage } from '../../referrals/utils/commissions';
 import { useOwnedWpcomSites } from '../../sites/hooks/use-owned-wpcom-sites';
-import { getProductPriceInfo, getWpcomTieredPrice } from '../utils/product-pricing';
+import {
+	getProductPriceInfo,
+	getWpcomPlanPrice,
+	hasWpcomVolumeTiers,
+} from '../utils/product-pricing';
 import type { ShoppingCartItem } from './use-shopping-cart';
 import type { TermPricing } from '../../term-pricing/hooks/use-term-pricing';
 import type { ProductPriceInfo } from '../utils/product-pricing';
@@ -59,7 +63,7 @@ export function useCartLines( {
 					const priceInfo = getProductPriceInfo( product, term, { applyIntroductoryPrice } );
 					const subtotal =
 						product.family_slug === WPCOM_HOSTING_FAMILY_SLUG
-							? getWpcomTieredPrice( product, item.quantity, term, ownedWpcomSites ).discountedCost
+							? getWpcomPlanPrice( product, item.quantity, term, ownedWpcomSites ).discountedCost
 							: priceInfo.price * item.quantity;
 					return {
 						item,
@@ -74,11 +78,14 @@ export function useCartLines( {
 		[ items, products, term, applyPressableIntroductoryPrice, ownedWpcomSites ]
 	);
 
-	// A WordPress.com line's price depends on the owned sites, so hold the
+	// A tiered WordPress.com line's price depends on the owned sites, so hold the
 	// amounts until they are known rather than showing a total that then drops.
 	const isTotalReady =
 		isOwnedSitesReady ||
-		! lines.some( ( { product } ) => product.family_slug === WPCOM_HOSTING_FAMILY_SLUG );
+		! lines.some(
+			( { product } ) =>
+				product.family_slug === WPCOM_HOSTING_FAMILY_SLUG && hasWpcomVolumeTiers( product )
+		);
 
 	const { total, commission } = lines.reduce(
 		( sums, line ) => ( {

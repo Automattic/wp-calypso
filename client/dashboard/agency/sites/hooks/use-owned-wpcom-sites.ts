@@ -4,13 +4,13 @@ import { useMemo } from 'react';
 import {
 	agencyLicensesQuery,
 	countOwnedWpcomSites,
-	getWpcomPlan,
+	getWpcomBusinessPlan,
 } from '../../hosting/utils/wpcom-hosting';
 import { useMarketplaceType } from '../../referral-mode/hooks/use-marketplace-type';
 import type { MarketplaceType } from '../../referral-mode/hooks/use-marketplace-type';
 
 /**
- * How many WordPress.com sites the agency pays for today. They raise the
+ * How many WordPress.com Business sites the agency pays for today. They raise the
  * volume tier of new sites, so the cart and the Hosting page both need the
  * same number. Referrals never count what the agency owns. Follows the current
  * marketplace mode, or `type` for a page that belongs to one mode whatever the
@@ -28,7 +28,7 @@ export function useOwnedWpcomSites( type?: MarketplaceType ) {
 		enabled: agencyId > 0,
 	} );
 
-	const plan = useMemo( () => getWpcomPlan( products ?? [] ), [ products ] );
+	const plan = useMemo( () => getWpcomBusinessPlan( products ?? [] ), [ products ] );
 	const ownedSites = useMemo(
 		() => ( marketplaceType === 'referral' ? 0 : countOwnedWpcomSites( licenses ?? [], plan ) ),
 		[ licenses, plan, marketplaceType ]

@@ -7,7 +7,7 @@ import { Card, CardBody } from '../../../../components/card';
 export interface OptionCardItem {
 	value: string;
 	label: string;
-	description: string;
+	description?: string;
 	disabled?: boolean;
 	/** A short status, such as why the option can't be picked. */
 	tag?: string;
@@ -62,7 +62,7 @@ export default function OptionCards( {
 									<Text weight={ 600 }>{ option.label }</Text>
 									<Icon icon={ check } className="dashboard-marketplace-hosting__option-check" />
 								</Stack>
-								<Text variant="muted">{ option.description }</Text>
+								{ option.description && <Text variant="muted">{ option.description }</Text> }
 								{ option.tag && (
 									<Stack gap="sm" align="center" justify="flex-start">
 										<Badge>{ option.tag }</Badge>

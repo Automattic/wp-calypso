@@ -9,7 +9,6 @@ import {
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { check } from '@wordpress/icons';
 import { Badge, Stack } from '@wordpress/ui';
-import clsx from 'clsx';
 import { useCallback, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { useLocale } from '../../../../app/locale';
@@ -24,33 +23,39 @@ import { useRecordViewOnce } from '../../../hooks/use-record-view-once';
 import { DevSiteConfigurationModal } from '../../../licenses/components/site-configuration-modal';
 import { MAX_CART_ITEM_QUANTITY } from '../../../products/hooks/use-shopping-cart';
 import { getCartActionLabel } from '../../../products/utils/product-copy';
-import { getWpcomTieredPrice, getWpcomTierPrices } from '../../../products/utils/product-pricing';
+import {
+	getWpcomPlanPrice,
+	getWpcomTierPrices,
+	getWpcomTierRanges,
+	hasWpcomVolumeTiers,
+} from '../../../products/utils/product-pricing';
 import { getTermPrice } from '../../../term-pricing/utils';
 import { useSessionState } from '../../hooks/use-session-state';
+import { WPCOM_BUSINESS_PLAN_SLUG } from '../../utils/wpcom-hosting';
+import { getWpcomPlanCopy } from '../../utils/wpcom-plans';
 import { CheckGrid, HostingFeatures, Testimonials } from '../content-sections';
+import OptionCards from '../option-cards';
 import SelectedPlanCard from '../selected-plan-card';
 import StepHeading from '../step-heading';
+import WpcomTierTable from '../wpcom-tier-table';
 import type { WpcomTierPrice } from '../../../products/utils/product-pricing';
 import type { TermPricing } from '../../../term-pricing/hooks/use-term-pricing';
 import type { AgencyProduct, AgencyProductPromotion } from '@automattic/api-core';
-import type { CSSProperties } from 'react';
 
-// Past this many owned sites the volume tiers are all reached; the picker goes away.
-const MAX_SITES_FOR_TIER_PICKER = 10;
-// The volume tiers the design calls out; the price ladder has one for every count.
-const TIER_CARD_UNITS = [ 2, 5, 7, 10 ];
 const FREE_DEV_LICENSES = 5;
 
 interface WpcomSectionProps {
-	plan: AgencyProduct;
+	/** The WordPress.com plans in the catalog, cheapest first; at least one. */
+	plans: AgencyProduct[];
 	term: TermPricing;
 	isReferralMode: boolean;
+	/** The Business sites the agency pays for; they raise the volume tier. */
 	ownedSites: number;
 	isOwnedSitesReady: boolean;
 	isAgencyApproved: boolean;
 	availableDevSites?: number;
-	/** How many sites of this plan the cart holds, if any. */
-	cartQuantity?: number;
+	/** How many sites of a plan the cart holds, if any. */
+	getCartQuantity: ( plan: AgencyProduct ) => number | undefined;
 	onAddToCart: ( plan: AgencyProduct, quantity: number ) => void;
 	onOpenCart: () => void;
 }
@@ -98,6 +103,26 @@ function PromotionFootnote( {
 				promotion.discount,
 				formatDate( new Date( promotion.ends_at ), locale, { month: 'short', day: 'numeric' } )
 			) }
+		</Text>
+	);
+}
+
+/** A per-site price, read per month. The spans keep Google Translate from crashing on sibling text nodes. */
+function UnitPrice( {
+	amount,
+	currency,
+	term,
+}: {
+	amount: number;
+	currency: string;
+	term: TermPricing;
+} ) {
+	return (
+		<Text weight={ 600 }>
+			<span>{ formatCurrency( term === 'yearly' ? amount / 12 : amount, currency ) }</span>
+			<Text as="span" variant="muted">
+				{ __( '/site per month' ) }
+			</Text>
 		</Text>
 	);
 }
@@ -163,18 +188,27 @@ function DevSitesCallout( {
 }
 
 export default function WpcomSection( {
-	plan,
+	plans,
 	term,
 	isReferralMode,
-	ownedSites,
+	ownedSites: ownedBusinessSites,
 	isOwnedSitesReady,
 	isAgencyApproved,
 	availableDevSites,
-	cartQuantity,
+	getCartQuantity,
 	onAddToCart,
 	onOpenCart,
 }: WpcomSectionProps ) {
 	const { recordTracksEvent } = useAnalytics();
+	const defaultPlan =
+		plans.find( ( candidate ) => candidate.slug === WPCOM_BUSINESS_PLAN_SLUG ) ?? plans[ 0 ];
+	const [ storedPlanSlug, setStoredPlanSlug ] = useSessionState( 'wpcom-plan', defaultPlan.slug );
+	const plan = plans.find( ( candidate ) => candidate.slug === storedPlanSlug ) ?? defaultPlan;
+	const hasPlanChoice = plans.length > 1;
+	const selectPlan = ( slug: string ) => {
+		recordTracksEvent( 'calypso_a4a_marketplace_hosting_wpcom_select_plan', { slug } );
+		setStoredPlanSlug( slug );
+	};
 	const [ persistedQuantity, setQuantity ] = useSessionState(
 		'wpcom-quantity',
 		1,
@@ -182,8 +216,24 @@ export default function WpcomSection( {
 	);
 	const quantity = isReferralMode ? 1 : persistedQuantity;
 
-	const pricing = getWpcomTieredPrice( plan, quantity, term, ownedSites );
-	const termPrice = getTermPrice( pricing.discountedCost, plan.currency, term );
+	// Only the plan with volume tiers prices by what the agency owns; the others
+	// cost the same for every site and need not wait for the licenses.
+	const hasVolumeTiers = hasWpcomVolumeTiers( plan );
+	const ownedSites = hasVolumeTiers ? ownedBusinessSites : 0;
+	const isPriceReady = ! hasVolumeTiers || isOwnedSitesReady;
+	const cartQuantity = getCartQuantity( plan );
+	const hasOtherPlanInCart = plans.some(
+		( candidate ) => candidate.slug !== plan.slug && !! getCartQuantity( candidate )
+	);
+	const planCopy = getWpcomPlanCopy( plan );
+
+	const pricing = getWpcomPlanPrice( plan, quantity, term, ownedSites );
+	const termPrice = getTermPrice(
+		pricing.discountedCost,
+		plan.currency,
+		term,
+		pricing.billingTerm
+	);
 	const savedAmount = formatCurrency( pricing.actualCost - pricing.discountedCost, plan.currency );
 	const { promotion } = pricing;
 	const getSaveNote = () => {
@@ -218,34 +268,35 @@ export default function WpcomSection( {
 		formatCurrency( term === 'yearly' ? amount / 12 : amount, plan.currency );
 
 	const allTiers = getWpcomTierPrices( plan, term );
-	const tiers = allTiers.filter(
-		( tier ) => TIER_CARD_UNITS.includes( tier.units ) && tier.units > ownedSites
-	);
-	const showTierPicker = ! isReferralMode && ownedSites < MAX_SITES_FOR_TIER_PICKER;
-	const maxTierUnits = tiers[ tiers.length - 1 ]?.units ?? 0;
-	const isOverMaxTier = quantity + ownedSites > maxTierUnits;
-	const selectedTierUnits = isOverMaxTier ? maxTierUnits : quantity + ownedSites;
-	// Past the last tier every extra site is priced the same, so the last card
-	// stays selected instead of pulling the quantity back down.
-	const selectTier = ( units: number ) => {
-		if ( units === maxTierUnits && isOverMaxTier ) {
-			return;
-		}
-		setQuantity( units - ownedSites );
-	};
+	// The table counts total sites, owned ones included: ranges the agency has
+	// already passed are left out, and a range it is inside starts at its next site.
+	const tierRanges = getWpcomTierRanges( allTiers )
+		.filter( ( range ) => range.lastUnits === undefined || range.lastUnits > ownedSites )
+		.map( ( range ) => ( { ...range, units: Math.max( range.units, ownedSites + 1 ) } ) );
+	// One range is no choice: every site left to buy costs the same.
+	const showTierPicker = hasVolumeTiers && ! isReferralMode && tierRanges.length > 1;
+	const totalSites = quantity + ownedSites;
+	const selectedTierRange = [ ...tierRanges ]
+		.reverse()
+		.find( ( range ) => range.units <= totalSites );
+	const selectTier = ( units: number ) => setQuantity( units - ownedSites );
 	const nextTier = getNextTier( allTiers, quantity + ownedSites, pricing.pricePerUnit );
 
+	// With a single plan the name adds nothing, so the heading keeps the old wording.
+	const siteCountName = hasPlanChoice ? plan.name : 'WordPress.com';
 	const siteCountLabel =
 		ownedSites > 0
 			? sprintf(
-					/* translators: %d is the number of new WordPress.com sites. */
-					_n( '%d new WordPress.com site', '%d new WordPress.com sites', quantity ),
-					quantity
+					/* translators: %1$d is the number of new sites, %2$s the plan name, e.g. "WordPress.com Business". */
+					_n( '%1$d new %2$s site', '%1$d new %2$s sites', quantity ),
+					quantity,
+					siteCountName
 				)
 			: sprintf(
-					/* translators: %d is the number of WordPress.com sites. */
-					_n( '%d WordPress.com site', '%d WordPress.com sites', quantity ),
-					quantity
+					/* translators: %1$d is the number of sites, %2$s the plan name, e.g. "WordPress.com Business". */
+					_n( '%1$d %2$s site', '%1$d %2$s sites', quantity ),
+					quantity,
+					siteCountName
 				);
 
 	const isInCart = cartQuantity === quantity;
@@ -261,6 +312,14 @@ export default function WpcomSection( {
 				/* translators: %d is the number of WordPress.com sites. */
 				_n( 'Update cart to %d site', 'Update cart to %d sites', quantity ),
 				quantity
+			);
+		}
+		if ( hasOtherPlanInCart ) {
+			return sprintf(
+				/* translators: %1$d is the number of sites, %2$s the plan name, e.g. Personal. */
+				_n( 'Update cart to %1$d %2$s site', 'Update cart to %1$d %2$s sites', quantity ),
+				quantity,
+				planCopy.label
 			);
 		}
 		return sprintf(
@@ -280,6 +339,9 @@ export default function WpcomSection( {
 	};
 
 	const getNudge = () => {
+		if ( ! hasVolumeTiers ) {
+			return __( 'Same price for every site. Volume pricing is on Business.' );
+		}
 		if ( nextTier ) {
 			return sprintf(
 				/* translators: %1$d is the number of sites to add, %2$d the discount percentage. */
@@ -303,15 +365,35 @@ export default function WpcomSection( {
 	};
 	const nudge = getNudge();
 
+	const planOptions = plans.map( ( candidate ) => {
+		const copy = getWpcomPlanCopy( candidate );
+		return {
+			value: candidate.slug,
+			label: copy.label,
+			description: copy.description,
+		};
+	} );
+
 	return (
 		<div className="dashboard-marketplace-hosting__layout has-buy-bar">
 			<Stack direction="column" gap="lg" className="dashboard-marketplace-hosting__layout-steps">
 				<Card>
 					<CardBody>
 						<VStack spacing={ 5 }>
+							{ hasPlanChoice && (
+								<Stack direction="column" gap="lg">
+									<StepHeading step={ 1 }>{ __( 'Choose a plan' ) }</StepHeading>
+									<OptionCards
+										label={ __( 'Plan' ) }
+										options={ planOptions }
+										selected={ plan.slug }
+										onSelect={ selectPlan }
+									/>
+								</Stack>
+							) }
 							<Stack direction="column" gap="md">
 								<Stack gap="sm" align="center" justify="space-between" wrap="wrap">
-									<StepHeading step={ 1 }>{ getQuantityHeading() }</StepHeading>
+									<StepHeading step={ hasPlanChoice ? 2 : 1 }>{ getQuantityHeading() }</StepHeading>
 									{ ! isReferralMode && ownedSites > 0 && (
 										<Badge>
 											{ sprintf(
@@ -351,13 +433,21 @@ export default function WpcomSection( {
 													}
 												/>
 											</div>
-											<Stack direction="column" gap="xs" align="flex-start">
-												<Text weight={ 600 }>
-													<span>{ getMonthlyUnitPrice( pricing.pricePerUnit ) }</span>
-													<Text as="span" variant="muted">
-														{ __( '/site per month' ) }
-													</Text>
-												</Text>
+											<Stack
+												direction="column"
+												gap="xs"
+												align="flex-start"
+												className={
+													hasVolumeTiers
+														? 'dashboard-marketplace-hosting__unit-price-with-discount'
+														: undefined
+												}
+											>
+												<UnitPrice
+													amount={ pricing.pricePerUnit }
+													currency={ plan.currency }
+													term={ term }
+												/>
 												{ pricing.discountPercentage > 0 && (
 													<Stack gap="sm" align="center" justify="flex-start">
 														<Text variant="muted">
@@ -375,107 +465,39 @@ export default function WpcomSection( {
 											</Stack>
 										</Stack>
 										{ nudge && <Text variant="muted">{ nudge }</Text> }
-										{ showTierPicker && tiers.length > 0 && (
-											<Stack
-												direction="column"
-												gap="sm"
-												className="dashboard-marketplace-hosting__tiers-frame"
-											>
-												<div
-													className="dashboard-marketplace-hosting__tiers"
-													role="group"
-													aria-label={ __( 'Volume tiers' ) }
-													style={
-														{
-															'--tier-count': tiers.length,
-															'--tier-narrow-columns': tiers.length % 2 ? 1 : 2,
-														} as CSSProperties
-													}
-												>
-													{ tiers.map( ( tier ) => {
-														const isSelected = tier.units === selectedTierUnits;
-														return (
-															<Card
-																key={ tier.units }
-																className={ clsx( 'dashboard-marketplace-hosting__tier', {
-																	'is-selected': isSelected,
-																} ) }
-																role="button"
-																aria-pressed={ isSelected }
-																tabIndex={ 0 }
-																onClick={ () => selectTier( tier.units ) }
-																onKeyDown={ ( event: React.KeyboardEvent ) => {
-																	if ( event.key === 'Enter' || event.key === ' ' ) {
-																		event.preventDefault();
-																		selectTier( tier.units );
-																	}
-																} }
-															>
-																<CardBody>
-																	<Stack direction="column" gap="xs">
-																		<Text weight={ 600 }>
-																			{ sprintf(
-																				/* translators: %d is the number of sites. */
-																				_n( '%d site', '%d sites', tier.units ),
-																				tier.units
-																			) }
-																		</Text>
-																		<Text variant="muted" size={ 12 }>
-																			<span>{ getMonthlyUnitPrice( tier.pricePerUnit ) }</span>
-																			{ tier.pricePerUnit < tier.regularPricePerUnit && (
-																				<span>
-																					{ ' ' }
-																					<s>{ getMonthlyUnitPrice( tier.regularPricePerUnit ) }</s>
-																				</span>
-																			) }
-																		</Text>
-																		<Text
-																			size={ 12 }
-																			className="dashboard-marketplace-hosting__tier-discount"
-																		>
-																			{ tier.discountPercentage > 0
-																				? sprintf(
-																						/* translators: %d is the discount percentage. */
-																						__( '%d%% off' ),
-																						tier.discountPercentage
-																					)
-																				: '' }
-																		</Text>
-																	</Stack>
-																</CardBody>
-															</Card>
-														);
-													} ) }
-												</div>
-											</Stack>
+										{ showTierPicker && (
+											<WpcomTierTable
+												ranges={ tierRanges }
+												selectedUnits={ selectedTierRange?.units }
+												currency={ plan.currency }
+												term={ term }
+												onSelect={ selectTier }
+											/>
 										) }
 									</Stack>
 								) }
 							</Stack>
-							<CardDivider />
-							<Stack direction="column" gap="md">
-								<Heading level={ 4 } size={ 13 }>
-									{ __( 'What’s included' ) }
-								</Heading>
-								<CheckGrid
-									columns={ 3 }
-									items={ [
-										__( '50GB of storage' ),
-										__( 'Free staging site' ),
-										__( 'Unrestricted bandwidth' ),
-										__( 'Global CDN with 28+ locations' ),
-										__( 'Real-time backups' ),
-										__( '24/7 expert support' ),
-									] }
-								/>
-							</Stack>
+							{ planCopy.features.length > 0 && (
+								<>
+									<CardDivider />
+									<Stack direction="column" gap="md">
+										<Heading level={ 4 } size={ 13 }>
+											{ __( 'What’s included with each site' ) }
+										</Heading>
+										<CheckGrid columns={ 3 } items={ planCopy.features } />
+									</Stack>
+								</>
+							) }
 						</VStack>
 					</CardBody>
 				</Card>
-				<DevSitesCallout
-					availableDevSites={ availableDevSites }
-					isAgencyApproved={ isAgencyApproved }
-				/>
+				{ /* Free development sites launch on the Business plan only. */ }
+				{ plan.slug === WPCOM_BUSINESS_PLAN_SLUG && (
+					<DevSitesCallout
+						availableDevSites={ availableDevSites }
+						isAgencyApproved={ isAgencyApproved }
+					/>
+				) }
 			</Stack>
 			<Stack direction="column" gap="2xl" className="dashboard-marketplace-hosting__layout-more">
 				<Divider style={ { color: 'var(--dashboard-overview__divider-color)' } } />
@@ -487,7 +509,7 @@ export default function WpcomSection( {
 					label={ siteCountLabel }
 					price={
 						<Text size={ 24 } weight={ 600 } className="dashboard-marketplace-hosting__rail-price">
-							<TextBlur isBlurred={ ! isOwnedSitesReady } length={ 9 }>
+							<TextBlur isBlurred={ ! isPriceReady } length={ 9 }>
 								{ termPrice.price }
 							</TextBlur>
 							<Text as="span" variant="muted" size={ 13 } weight={ 400 }>
@@ -495,9 +517,9 @@ export default function WpcomSection( {
 							</Text>
 						</Text>
 					}
-					compactPrice={ isOwnedSitesReady ? termPrice.price : undefined }
+					compactPrice={ isPriceReady ? termPrice.price : undefined }
 					notes={
-						isOwnedSitesReady && (
+						isPriceReady && (
 							<Stack direction="column" gap="xs">
 								{ termPrice.billed && <Text variant="muted">{ termPrice.billed }</Text> }
 								{ pricing.discountPercentage > 0 && (
@@ -538,7 +560,7 @@ export default function WpcomSection( {
 							variant={ isInCart ? 'secondary' : 'primary' }
 							__next40pxDefaultSize
 							icon={ isInCart ? check : undefined }
-							disabled={ ! isOwnedSitesReady }
+							disabled={ ! isPriceReady }
 							onClick={ () => {
 								if ( isInCart ) {
 									recordTracksEvent( 'calypso_a4a_marketplace_hosting_view_cart_click', {
@@ -559,7 +581,7 @@ export default function WpcomSection( {
 							: __( 'Cancel anytime.' )
 					}
 					footnote={
-						promotion && isOwnedSitesReady ? (
+						promotion && isPriceReady ? (
 							<PromotionFootnote
 								promotion={ promotion }
 								term={ term }
