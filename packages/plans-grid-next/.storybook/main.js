@@ -1,11 +1,9 @@
-import { fileURLToPath } from 'node:url';
-import storybookDefaultConfig from '@automattic/calypso-storybook';
+import { join } from 'node:path';
+import storybookDefaultConfig from '@automattic/calypso-storybook/vite';
 
 export default storybookDefaultConfig( {
-	webpackAliases: {
+	aliases: {
 		// Serves the API fixtures in `src/fixtures` to wpcomRequest() calls, such as the one in usePlans.
-		[ 'wpcom-proxy-request' ]: fileURLToPath(
-			import.meta.resolve( '../src/__mocks__/wpcom-proxy-request.js' )
-		),
+		'wpcom-proxy-request': join( import.meta.dirname, '../src/__mocks__/wpcom-proxy-request.js' ),
 	},
 } );
