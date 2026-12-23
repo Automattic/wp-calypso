@@ -17,13 +17,13 @@
  * limitations under the License.
  *
  * Modifications:
- * - Changed to use dynamic imports for optional marked dependency
+ * - Changed to import marked dynamically
  * - Made function async to handle dynamic import
  * - Added lazy loading pattern for marked module
  * - Adapted for use in agenttic-client
+ * - Added endsInCode
  */
 
-// Dynamic import to handle optional marked dependency
 // Lazy load marked when first needed
 let markedModule: any = null;
 async function getMarked() {
@@ -32,6 +32,18 @@ async function getMarked() {
 	}
 	return markedModule;
 }
+
+// Whether the last thing in the text is a code block, at the top level or inside lists and quotes.
+export const endsInCode = async ( markdown: string ): Promise< boolean > => {
+	const marked = await getMarked();
+	let token: any;
+	let children: any[] | undefined = marked.Lexer.lex( markdown, { gfm: true } );
+	while ( children?.length ) {
+		token = children.at( -1 );
+		children = token.items ?? token.tokens;
+	}
+	return token?.type === 'code';
+};
 
 export const parseMarkdownIntoBlocks = async ( markdown: string ): Promise< string[] > => {
 	const marked = await getMarked();

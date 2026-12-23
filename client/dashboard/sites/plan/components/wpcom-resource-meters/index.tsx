@@ -33,7 +33,7 @@ export function WPComResourceMeters( {
 					{ showStorage && site && (
 						<>
 							<SiteStorageStat site={ site } />
-							<SiteBandwidthStat site={ site } />
+							<SiteBandwidthStat key={ site.ID } site={ site } />
 						</>
 					) }
 				</Stack>

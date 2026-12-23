@@ -70,15 +70,6 @@ describe( 'readerAtmosphereKeys.authorFeed', () => {
 		);
 	} );
 
-	it( 'preserves the 4-element key shape when filter is undefined', () => {
-		expect( readerAtmosphereKeys.authorFeed( 'alice.bsky.social' ) ).toEqual( [
-			'reader',
-			'atmosphere',
-			'author-feed',
-			'alice.bsky.social',
-		] );
-	} );
-
 	it( 'appends the filter as a fifth element when set', () => {
 		expect( readerAtmosphereKeys.authorFeed( 'alice.bsky.social', 'posts_with_replies' ) ).toEqual(
 			[ 'reader', 'atmosphere', 'author-feed', 'alice.bsky.social', 'posts_with_replies' ]

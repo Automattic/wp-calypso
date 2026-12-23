@@ -1,0 +1,117 @@
+// One entry per change: the editor's "Updated" check, the summary, a muted note, then what the user can do.
+.agents-manager-saved-changes {
+	color: var( --color-foreground );
+	font-size: 14px;
+	line-height: 1.5;
+}
+
+// `.agenttic` outranks Agenttic's list and list item spacing.
+.agenttic .agents-manager-saved-changes__list {
+	display: flex;
+	flex-direction: column;
+	gap: 0.625rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.agenttic .agents-manager-saved-changes__item {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.625rem;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+}
+
+.agents-manager-saved-changes__icon {
+	flex-shrink: 0;
+	width: 20px;
+	height: 20px;
+	padding: 1px;
+	border-radius: 50%;
+	background-color: #3858e8;
+	color: var( --color-white, #fff );
+}
+
+.agents-manager-saved-changes__text {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.agents-manager-saved-changes__summary {
+	overflow-wrap: anywhere;
+}
+
+// A change's button and links share its last row, so they look alike and wrap together.
+.agents-manager-saved-changes__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 0.875rem;
+	font-size: 13px;
+}
+
+// `.agenttic` outranks Agenttic's link styles.
+.agenttic .agents-manager-saved-changes__action {
+	color: var( --color-foreground );
+	text-decoration: underline;
+	text-underline-offset: 2px;
+
+	&:hover {
+		text-decoration-thickness: 2px;
+	}
+}
+
+// The card's button reads as a link.
+.agenttic button.agents-manager-saved-changes__action {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	font: inherit;
+	cursor: pointer;
+}
+
+.agents-manager-saved-changes__note {
+	color: var( --color-muted-foreground );
+	font-size: 13px;
+}
+
+// Takes the check's place, on the same disc and about as large.
+.agents-manager-saved-changes__spinner {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+
+	&::after {
+		content: '';
+		box-sizing: border-box;
+		width: 10px;
+		height: 10px;
+		border: 1.5px solid currentcolor;
+		border-inline-end-color: transparent;
+		border-radius: 50%;
+		animation: agents-manager-saved-changes-spin 0.8s linear infinite;
+	}
+
+	@media ( prefers-reduced-motion: reduce ) {
+		&::after {
+			animation: none;
+		}
+	}
+}
+
+@keyframes agents-manager-saved-changes-spin {
+	to {
+		transform: rotate( 360deg );
+	}
+}
+
+// Always rendered, so they take no room while empty.
+.agents-manager-saved-changes__note,
+.agents-manager-saved-changes__actions {
+	&:not( :empty ) {
+		margin-top: 0.25rem;
+	}
+}

@@ -64,7 +64,7 @@
 		"wordpress-agent-slack": true,
 		"wordpress-ai-tools": true,
 		"wordpress-labs": false,
-		"wpcom-gift/dashboard-promo": false,
+		"wpcom-gift/dashboard-promo": true,
 		"wpcom-user-bootstrap": true
 	},
 	"enable_all_sections": false,
