@@ -220,7 +220,7 @@ const PostErrorsMessage = ( { postErrors }: { postErrors: PostErrorsType } ) => 
 				<>
 					<p>
 						{ __(
-							'Some of the content could not be converted properly. You can manually add them to your site using the blocks below.'
+							"Some of your content couldn't be converted. After the import finishes, you can add it back manually."
 						) }
 					</p>
 					{ Object.entries( nodeFailedErrors ).map(
