@@ -78,9 +78,21 @@ export const useFetchNewerPostComments = ( params: UsePostCommentsQueryParams ) 
 	return useCallback( async () => {
 		const queryOptions = getQueryOptions( { siteId, postId, status, number } );
 		// A page fetch in flight writes back the pages it read when it started, which would drop
-		// merged comments, so leave them to the next check, which asks for them again.
-		const isFetchingPages = () =>
-			queryClient.isFetching( { queryKey: queryOptions.queryKey, exact: true } ) > 0;
+		// comments merged in the meantime, so read and merge only once it has settled.
+		const pageFetchInFlight = () => {
+			const query = queryClient
+				.getQueryCache()
+				.find( { queryKey: queryOptions.queryKey, exact: true } );
+			return query?.state.fetchStatus === 'fetching'
+				? query.promise?.catch( () => undefined )
+				: undefined;
+		};
+
+		let pageFetch;
+		while ( ( pageFetch = pageFetchInFlight() ) ) {
+			await pageFetch;
+		}
+
 		const data = queryClient.getQueryData< PostCommentsData >( queryOptions.queryKey );
 		const pageParam =
 			data?.pages.length &&
@@ -91,7 +103,7 @@ export const useFetchNewerPostComments = ( params: UsePostCommentsQueryParams ) 
 				data.pageParams
 			);
 
-		if ( ! siteId || ! postId || ! pageParam || isFetchingPages() ) {
+		if ( ! siteId || ! postId || ! pageParam ) {
 			return { data };
 		}
 
@@ -105,9 +117,10 @@ export const useFetchNewerPostComments = ( params: UsePostCommentsQueryParams ) 
 				after: pageParam.after,
 				offset: pageParam.offset,
 			} );
-			if ( ! isFetchingPages() ) {
-				mergeNewerCommentsIntoNewestPage( queryClient, queryOptions.queryKey, page );
+			while ( ( pageFetch = pageFetchInFlight() ) ) {
+				await pageFetch;
 			}
+			mergeNewerCommentsIntoNewestPage( queryClient, queryOptions.queryKey, page );
 		} catch ( error ) {
 			if ( isCommentsApiDisabledError( error ) ) {
 				setCommentsApiDisabled( queryClient, siteId );

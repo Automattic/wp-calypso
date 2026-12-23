@@ -582,6 +582,45 @@ describe( 'useComments', () => {
 		expect( result.current.found ).toBe( 3 );
 	} );
 
+	it( 'keeps comments a poll finds while an earlier page is loading', async () => {
+		const query = { number: '2', status: 'approved', author_wpcom_data: 'true', force: 'wpcom' };
+		const replies = ( params: Record< string, string >, comments: object[], delay = 0 ) =>
+			nock( BASE )
+				.get( '/rest/v1.1/sites/123/posts/456/replies' )
+				.query( { ...query, ...params } )
+				.delay( delay )
+				.reply( 200, { comments, found: 4 } );
+		replies( { order: 'DESC' }, [
+			{ ID: 3, date: '2026-05-03T00:00:00.000Z', parent: false },
+			{ ID: 2, date: '2026-05-02T00:00:00.000Z', parent: false },
+		] );
+		// The earlier page loads slowly, so the poll would finish first without waiting for it.
+		replies(
+			{ order: 'DESC', before: '2026-05-02T00:00:00.000Z' },
+			[ { ID: 1, date: '2026-05-01T00:00:00.000Z', parent: false } ],
+			100
+		);
+		replies( { order: 'ASC', after: '2026-05-03T00:00:00.000Z', offset: '1' }, [
+			{ ID: 4, date: '2026-05-04T00:00:00.000Z', parent: false },
+		] );
+
+		const { result } = renderComments( { number: 2, commentTotal: 4 } );
+		await waitFor( () => expect( result.current.comments ).toHaveLength( 2 ) );
+
+		await act( async () => {
+			await Promise.all( [
+				result.current.fetchEarlierComments(),
+				result.current.fetchLaterComments(),
+			] );
+		} );
+
+		await waitFor( () =>
+			expect( result.current.comments.map( ( comment ) => comment.ID ) ).toStrictEqual( [
+				1, 2, 3, 4,
+			] )
+		);
+	} );
+
 	it( 'keeps comments with invalid dates after dated comments', async () => {
 		nock( BASE )
 			.get( '/rest/v1.1/sites/123/posts/456/replies' )
