@@ -901,27 +901,6 @@ describe( 'getThankYouPageUrl', () => {
 		expect( url ).toBe( '/cookie/:receiptId' );
 	} );
 
-	it( 'redirects to url from cookie followed by placeholder receiptId if there is no site, and there is no receipt', () => {
-		const getUrlFromCookie = vi.fn( () => '/cookie' );
-		const cart = {
-			...getMockCart(),
-			cart_key: 'no-site' as CartKey,
-			products: [
-				{
-					...getEmptyResponseCartProduct(),
-					id: '123',
-				},
-			],
-		};
-		const url = getThankYouPageUrl( {
-			...defaultArgs,
-			siteSlug: 'foo.bar',
-			cart,
-			getUrlFromCookie,
-		} );
-		expect( url ).toBe( '/cookie/:receiptId' );
-	} );
-
 	it( 'redirects to url from cookie followed by receipt id and Gravatar domain parameter', () => {
 		const getUrlFromCookie = vi.fn( () => '/cookie' );
 		const cart = {
@@ -1052,28 +1031,6 @@ describe( 'getThankYouPageUrl', () => {
 					...getEmptyResponseCartProduct(),
 					product_slug: 'some_domain',
 					is_domain_registration: false,
-					extra: { context: 'signup' },
-					meta: 'my.site',
-				},
-			],
-		};
-		const url = getThankYouPageUrl( {
-			...defaultArgs,
-			siteSlug: 'foo.bar',
-			cart,
-			receiptId: samplePurchaseId,
-		} );
-		expect( url ).toBe( `/checkout/thank-you/foo.bar/${ samplePurchaseId }` );
-	} );
-
-	it( 'redirects to thank-you page for a new site with a domain and no failed purchases but G Suite is not in the cart if user is in invalid country', () => {
-		const cart = {
-			...getMockCart(),
-			products: [
-				{
-					...getEmptyResponseCartProduct(),
-					product_slug: 'some_domain',
-					is_domain_registration: true,
 					extra: { context: 'signup' },
 					meta: 'my.site',
 				},

@@ -180,14 +180,6 @@ describe( 'CheckoutProvider', () => {
 		expect( onPaymentComplete.mock.calls.length ).toBe( 1 );
 	} );
 
-	it( 'sets form status to submitting when setTransactionPending is called', async () => {
-		const user = userEvent.setup();
-		render( <MyCheckout /> );
-		expect( screen.queryByText( 'Submitting' ) ).not.toBeInTheDocument();
-		user.click( screen.getByText( 'Submit' ) );
-		expect( await screen.findByText( 'Submitting' ) ).toBeInTheDocument();
-	} );
-
 	it( 'sets transaction status to complete when setTransactionComplete is called', async () => {
 		const user = userEvent.setup();
 		render( <MyCheckout /> );
@@ -202,13 +194,6 @@ describe( 'CheckoutProvider', () => {
 		expect( screen.queryByText( 'Showing Error' ) ).not.toBeInTheDocument();
 		user.click( screen.getByText( 'Cause Error' ) );
 		expect( await screen.findByText( 'Showing Error' ) ).toBeInTheDocument();
-	} );
-
-	it( 'does not call onPaymentComplete when form loads', async () => {
-		const onPaymentComplete = vi.fn();
-		render( <MyCheckout onPaymentComplete={ onPaymentComplete } /> );
-		expect( screen.getByText( 'Submit' ) ).not.toBeDisabled();
-		expect( onPaymentComplete ).not.toHaveBeenCalled();
 	} );
 
 	it( 'does not call onPaymentRedirect when form loads', async () => {

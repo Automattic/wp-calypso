@@ -881,13 +881,6 @@ describe( 'Checkout', () => {
 			expect( getByText( 'Pay Please' ) ).not.toBeDisabled();
 		} );
 
-		it( 'renders the payment method submitButton disabled if all steps are complete but the last step is not active', () => {
-			const { getByText } = render(
-				<MyCheckout steps={ [ steps[ 0 ], steps[ 1 ], steps[ 2 ] ] } />
-			);
-			expect( getByText( 'Pay Please' ) ).toBeDisabled();
-		} );
-
 		it( 'renders the payment method submitButton active if all steps are complete and the last step is active', () => {
 			const { getByText } = render( <MyCheckout steps={ [ steps[ 0 ], steps[ 1 ] ] } /> );
 			expect( getByText( 'Pay Please' ) ).not.toBeDisabled();

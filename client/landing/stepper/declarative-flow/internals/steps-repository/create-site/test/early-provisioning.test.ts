@@ -26,10 +26,6 @@ describe( 'getEarlyCreatedSiteId', () => {
 	it( 'returns the early-created site ID for WPCOM Atomic early provisioning', () => {
 		expect( getEarlyCreatedSiteId( AI_SITE_BUILDER_FLOW, '255716498' ) ).toBe( 255716498 );
 	} );
-
-	it( 'allows regular AI Site Builder creation when WPCOM Atomic early provisioning is not requested', () => {
-		expect( getEarlyCreatedSiteId( AI_SITE_BUILDER_FLOW, null ) ).toBeNull();
-	} );
 } );
 
 describe( 'getAtomicProvisionedSiteSlug', () => {

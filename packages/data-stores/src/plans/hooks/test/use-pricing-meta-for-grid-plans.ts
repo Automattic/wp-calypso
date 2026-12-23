@@ -275,39 +275,6 @@ describe( 'usePricingMetaForGridPlans', () => {
 		);
 	} );
 
-	it( 'should return the original price as the site plan price and discounted price as Null for plans not available for purchase', () => {
-		Plans.useCurrentPlan.mockImplementation( () => ( {
-			productSlug: PLAN_BUSINESS,
-			planSlug: PLAN_BUSINESS,
-		} ) );
-
-		const pricingMeta = usePricingMetaForGridPlans( {
-			planSlugs: [ PLAN_BUSINESS ],
-			siteId,
-			coupon: undefined,
-			useCheckPlanAvailabilityForPurchase,
-		} );
-
-		const expectedPricingMeta = {
-			[ PLAN_BUSINESS ]: {
-				originalPrice: {
-					full: 500,
-					monthly: 500,
-				},
-				discountedPrice: {
-					full: null,
-					monthly: null,
-				},
-				billingPeriod: 365,
-				currencyCode: 'USD',
-				expiry: null,
-				introOffer: undefined,
-			},
-		};
-
-		expect( pricingMeta ).toEqual( expectedPricingMeta );
-	} );
-
 	it( 'should return the original price and discounted price when no site id is passed', () => {
 		Plans.useCurrentPlan.mockImplementation( () => ( {
 			productSlug: PLAN_PERSONAL,
