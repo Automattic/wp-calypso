@@ -286,6 +286,18 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 
 		expect( await screen.findByText( 'This rule could block you' ) ).toBeVisible();
 		expect( screen.getByRole( 'button', { name: 'Add rule' } ) ).toBeDisabled();
+
+		await user.click( screen.getByRole( 'button', { name: 'Back' } ) );
+		await user.click( screen.getByRole( 'button', { name: 'Remove condition 1' } ) );
+		const { input } = definition( visitorIp );
+		mockValidate( 'managed.security_fence', {
+			version: 1,
+			input: { ...input, conditions: input.conditions.slice( 1 ) },
+		} );
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+
+		expect( await screen.findByText( /This rule blocks everyone, including you/ ) ).toBeVisible();
+		expect( screen.getByRole( 'button', { name: 'Add rule' } ) ).toBeDisabled();
 	} );
 
 	test( 'lets you challenge AI crawlers instead of blocking them', async () => {

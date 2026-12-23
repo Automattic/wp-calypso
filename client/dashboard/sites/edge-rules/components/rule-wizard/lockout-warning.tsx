@@ -25,6 +25,23 @@ function getVisitorText( ip?: string, countryName?: string ) {
 	return '';
 }
 
+function getExplanation( risk: Exclude< LockoutRisk, null > ) {
+	switch ( risk ) {
+		case 'match':
+			return __(
+				'This rule matches your IP address or country, so it might stop you from visiting your site and its admin pages. You can still turn the rule off here.'
+			);
+		case 'admin':
+			return __(
+				'This rule blocks everyone, including you, from WordPress admin or its login page. You can still turn the rule off here.'
+			);
+		default:
+			return __(
+				'We couldn’t check whether this rule matches your IP address, country or network. If it does, it might stop you from visiting your site and its admin pages. You can still turn the rule off here.'
+			);
+	}
+}
+
 /**
  * Asks for confirmation before saving a rule that could block the person adding it, and
  * offers to leave their IP address out of it.
@@ -46,20 +63,13 @@ export default function LockoutWarning( {
 	onConfirm: ( confirmed: boolean ) => void;
 	onAddException?: () => void;
 } ) {
-	const explanation =
-		risk === 'match'
-			? __(
-					'This rule matches your IP address or country, so it might stop you from visiting your site and its admin pages. You can still turn the rule off here.'
-				)
-			: __(
-					'We couldn’t check whether this rule matches your IP address, country or network. If it does, it might stop you from visiting your site and its admin pages. You can still turn the rule off here.'
-				);
+	const explanation = getExplanation( risk );
 
 	return (
 		<Notice
 			variant="warning"
 			title={
-				risk === 'match' ? __( 'This rule could block you' ) : __( 'This rule might block you' )
+				risk === 'unknown' ? __( 'This rule might block you' ) : __( 'This rule could block you' )
 			}
 		>
 			<Stack direction="column" gap="md">

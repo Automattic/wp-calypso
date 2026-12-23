@@ -45,7 +45,7 @@ describe( 'getAvailablePresets', () => {
 		[
 			'never_cache',
 			'managed.cache_bypass',
-			{ conditions: [ { field: 'http.path', op: 'starts_with', value: '' } ] },
+			{ conditions: [ { field: 'http.path', op: 'eq', value: '' } ] },
 		],
 		[
 			'ignore_tracking_args',
