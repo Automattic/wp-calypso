@@ -46,26 +46,31 @@ describe( 'createMessageRenderer', () => {
 		);
 	} );
 
-	it( 'keeps the indentation of lists and code while streaming', async () => {
+	it( 'closes only unfinished formatting while streaming', async () => {
 		const MessageRenderer = createMessageRenderer( { enableStreaming: true } );
 		const container = document.createElement( 'div' );
 		const root = createRoot( container );
+		const render = ( text: string ) =>
+			act( async () => root.render( <MessageRenderer>{ text }</MessageRenderer> ) );
 
-		await act( async () =>
-			root.render(
-				<MessageRenderer>
-					{ 'Do:\n  - a\n  - b\n\nRun:\n\n    cp *.js dist\n\n**Done' }
-				</MessageRenderer>
-			)
+		await render(
+			'Do:\n  - a\n  - b\n\n[docs]: https://example.com\n    [Read][docs]\n\nRun:\n\n    cp *.js dist\n\n**Done'
 		);
 		// The first render shows the raw text; the closed bold marks the streamed one.
 		await vi.waitFor( async () => {
 			await act( async () => {} );
-			expect( container.querySelector( 'strong' ) ).not.toBeNull();
+			expect( container.querySelector( 'strong' )?.textContent ).toBe( 'Done' );
 		} );
 
 		expect( container.querySelectorAll( 'ul' ) ).toHaveLength( 1 );
+		expect( container.querySelector( 'a' )?.textContent ).toBe( 'Read' );
 		expect( container.querySelector( 'pre' )?.textContent ).toBe( 'cp *.js dist\n' );
+
+		await render( '    ls *.js' );
+		await vi.waitFor( async () => {
+			await act( async () => {} );
+			expect( container.querySelector( 'pre' )?.textContent ).toBe( 'ls *.js\n' );
+		} );
 
 		await act( async () => root.unmount() );
 	} );

@@ -93,16 +93,16 @@ export function createMessageRenderer(
 			if ( enableStreaming ) {
 				loadStreamingUtils()
 					.then( async ( utils ) => {
-						const blocks = await utils.parseMarkdownIntoBlocks( children );
-						const processedContent = blocks
-							.map( ( block ) => {
-								const text = block.trimEnd();
-								// Indented code is literal, so closing marks would show up in it.
-								return /^(?: {4}| {0,3}\t)/.test( text )
-									? text
-									: utils.parseIncompleteMarkdown( text );
-							} )
-							.join( '\n\n' );
+						const text = children.trimEnd();
+						const blocks = await utils.parseMarkdownIntoBlocks( text );
+						// Only the last block can be unfinished. The others keep their exact text.
+						const lastBlock = blocks.pop() ?? '';
+						// Indented code is literal, so closing marks would show up in it.
+						const isIndentedCode = /^(?: {4}| {0,3}\t)/.test( lastBlock );
+						const processedContent =
+							blocks.join( '' ) +
+							( isIndentedCode ? lastBlock : utils.parseIncompleteMarkdown( lastBlock ) ) +
+							children.slice( text.length );
 						setProcessedText( processedContent );
 					} )
 					.catch( () => {
