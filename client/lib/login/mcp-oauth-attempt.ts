@@ -5,6 +5,9 @@ const SIGNATURE = 'oauth2_1_funnel_signature';
 const MAX_AGE_SECONDS = 15 * 60;
 const CLOCK_SKEW_SECONDS = 5 * 60;
 const CLOCK_CAPS = 'mcp_oauth_clock_caps';
+const HANDOFF = 'mcp_oauth_handoff';
+// The methods that leave for a provider. PayPal is recorded as other.
+const HANDOFF_METHODS: unknown[] = [ 'chatgpt', 'claude', 'google', 'apple', 'github', 'other' ];
 const CHATGPT_FRAGMENT = new RegExp(
 	`^#${ ATTEMPT }=([a-f0-9]{32})&${ INTEGRATION }=chatgpt&${ EXPIRES }=([1-9][0-9]{9})$`
 );
@@ -123,6 +126,32 @@ export function getChatGPTFragmentAttempt( hash: string ): McpOAuthAttempt | nul
 				expires: Number( match[ 2 ] ),
 			} )
 		: null;
+}
+
+// The attempt that last left this tab for a provider, and which one. The saved login destination can
+// outlive its login, so a return needs both. This can confirm a destination, never supply one.
+export function saveMcpOAuthHandoff( attempt?: McpOAuthAttempt | null, method?: string ) {
+	const current = readMcpOAuthAttempt( attempt );
+	if ( current && HANDOFF_METHODS.includes( method ) ) {
+		window.sessionStorage.setItem( HANDOFF, JSON.stringify( { ...current, method } ) );
+	}
+}
+
+export function clearMcpOAuthHandoff() {
+	try {
+		window.sessionStorage.removeItem( HANDOFF );
+	} catch {
+		// Best effort. A record left behind still has to match the destination and expires.
+	}
+}
+
+export function readMcpOAuthHandoff( method: string ): McpOAuthAttempt | null {
+	try {
+		const handoff = JSON.parse( window.sessionStorage.getItem( HANDOFF ) ?? 'null' );
+		return handoff?.method === method ? readMcpOAuthAttempt( handoff ) : null;
+	} catch {
+		return null;
+	}
 }
 
 export function getMcpOAuthProperties( attempt?: McpOAuthAttempt | null ) {

@@ -26,6 +26,7 @@ import wpcom from 'calypso/lib/wp';
 import ValidationFieldset from 'calypso/signup/validation-fieldset';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import { saveSignupStep, submitSignupStep } from 'calypso/state/signup/progress/actions';
+import { recordMcpAccountCreation, recordMcpSignupSelection } from './mcp-oauth';
 import SignupSubmitButton from './signup-submit-button';
 
 class PasswordlessSignupForm extends Component {
@@ -84,7 +85,7 @@ class PasswordlessSignupForm extends Component {
 			username: '',
 			password: '',
 		};
-		const { activationEmailFrom, flowName, queryArgs = {} } = this.props;
+		const { activationEmailFrom, flowName, queryArgs = {}, mcpOAuthAttempt } = this.props;
 
 		// If not in a flow, submit the form as a standard signup form.
 		// Since it is a passwordless form, we don't need to submit a password.
@@ -126,6 +127,7 @@ class PasswordlessSignupForm extends Component {
 		// I'm going to add a temporary hack for entrepreneur flow.
 		const signup_flow_name = queryArgs.variationName === 'entrepreneur' ? 'entrepreneur' : flowName;
 
+		let pendingAttempt;
 		try {
 			const blackboxSessionId = await this.props.blackbox.getSessionId();
 			if ( blackboxSessionId === null ) {
@@ -170,10 +172,37 @@ class PasswordlessSignupForm extends Component {
 				body.ref = ref;
 			}
 
+			if ( mcpOAuthAttempt && mcpOAuthAttempt === this.props.mcpOAuthAttempt ) {
+				pendingAttempt = mcpOAuthAttempt;
+				if ( ! this.props.mcpEmailSelected ) {
+					recordMcpSignupSelection( pendingAttempt, 'email' );
+				}
+				recordMcpAccountCreation( pendingAttempt, 'email', 'started' );
+			}
 			const response = await wpcom.req.post( '/users/new', body );
+			if (
+				pendingAttempt &&
+				pendingAttempt === this.props.mcpOAuthAttempt &&
+				! response?.error &&
+				response?.bearer_token
+			) {
+				recordMcpAccountCreation(
+					pendingAttempt,
+					'email',
+					response.created_account === false ? 'switch' : 'success'
+				);
+			}
+			pendingAttempt = null;
 
 			this.createAccountCallback( response );
 		} catch ( error ) {
+			if ( pendingAttempt && pendingAttempt === this.props.mcpOAuthAttempt ) {
+				recordMcpAccountCreation(
+					pendingAttempt,
+					'email',
+					isExistingAccountError( error?.error ) ? 'switch' : 'failure'
+				);
+			}
 			this.createAccountError( error );
 		}
 	};

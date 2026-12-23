@@ -1,7 +1,8 @@
 import config from '@automattic/calypso-config';
 import { localizeUrl } from '@automattic/i18n-utils';
-import { useEffect, useRef } from 'react';
-import { useDispatch } from 'react-redux';
+import { useEffect, useRef, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { getMcpOAuthLoginAttempt } from 'calypso/login/mcp-oauth-context';
 import { updateNonce } from 'calypso/state/login/actions';
 import { remoteLoginUser } from 'calypso/state/login/actions/remote-login-user';
 import {
@@ -10,6 +11,7 @@ import {
 	getTwoFactorPushToken,
 	getTwoFactorUserId,
 } from 'calypso/state/login/selectors';
+import getCurrentQueryArguments from 'calypso/state/selectors/get-current-query-arguments';
 
 const POLL_APP_PUSH_INTERVAL = 5 * 1000;
 
@@ -89,6 +91,9 @@ const poll = ( signal ) => async ( dispatch, getState ) => {
 export default function PushNotificationApprovalPoller( { onSuccess } ) {
 	const dispatch = useDispatch();
 	const savedOnSuccess = useRef();
+	const currentQuery = useSelector( getCurrentQueryArguments );
+	// The login that asked for this approval, which the page may leave before it comes.
+	const [ mcpOAuthAttempt ] = useState( () => getMcpOAuthLoginAttempt( currentQuery ) );
 
 	useEffect( () => {
 		savedOnSuccess.current = onSuccess;
@@ -99,12 +104,12 @@ export default function PushNotificationApprovalPoller( { onSuccess } ) {
 		dispatch( poll( abortController.signal ) )
 			.then( ( success ) => {
 				if ( success ) {
-					savedOnSuccess.current();
+					savedOnSuccess.current( mcpOAuthAttempt );
 				}
 			} )
 			.catch( () => {} );
 		return () => abortController.abort();
-	}, [ dispatch ] );
+	}, [ dispatch, mcpOAuthAttempt ] );
 
 	return null;
 }
