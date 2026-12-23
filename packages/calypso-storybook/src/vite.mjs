@@ -48,6 +48,12 @@ export default function storybookViteConfig( {
 						},
 					],
 				},
+				optimizeDeps: {
+					rolldownOptions: {
+						// Node's `util` polyfill reads it, and Storybook defines `process.env` only in builds.
+						transform: { define: { 'process.env.NODE_DEBUG': 'false' } },
+					},
+				},
 				build: {
 					rolldownOptions: {
 						// Thousands of dependency files start with "use client", which only React Server Components read.
