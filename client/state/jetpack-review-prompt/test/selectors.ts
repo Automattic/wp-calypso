@@ -44,23 +44,6 @@ describe( 'selectors', () => {
 				};
 				expect( getIsDismissed( state, 'scan' ) ).toBe( true );
 			} );
-			test( 'should return true if dismissed longer than TIME_BETWEEN_PROMPTS', () => {
-				const state = {
-					preferences: {
-						localValues: {
-							'jetpack-review-prompt': {
-								scan: {
-									dismissCount: 1,
-									dismissedAt: Date.now() - TIME_BETWEEN_PROMPTS * 2,
-									reviewed: true,
-									validFrom: null,
-								},
-							},
-						},
-					},
-				};
-				expect( getIsDismissed( state, 'scan' ) ).toBe( true );
-			} );
 			test( 'should return true if dismissed twice', () => {
 				const state = {
 					preferences: {
@@ -155,40 +138,6 @@ describe( 'selectors', () => {
 				expect( getIsDismissed( state, 'restore' ) ).toBe( false );
 			} );
 			test( 'should return true if reviewed', () => {
-				const state = {
-					preferences: {
-						localValues: {
-							'jetpack-review-prompt': {
-								restore: {
-									dismissCount: 1,
-									dismissedAt: Date.now() - TIME_BETWEEN_PROMPTS * 2,
-									reviewed: true,
-									validFrom: null,
-								},
-							},
-						},
-					},
-				};
-				expect( getIsDismissed( state, 'restore' ) ).toBe( true );
-			} );
-			test( 'should return false if dismissed just now', () => {
-				const state = {
-					preferences: {
-						localValues: {
-							'jetpack-review-prompt': {
-								restore: {
-									dismissCount: 1,
-									dismissedAt: Date.now() - TIME_BETWEEN_PROMPTS * 2,
-									reviewed: true,
-									validFrom: null,
-								},
-							},
-						},
-					},
-				};
-				expect( getIsDismissed( state, 'restore' ) ).toBe( true );
-			} );
-			test( 'should return true if dismissed longer than TIME_BETWEEN_PROMPTS', () => {
 				const state = {
 					preferences: {
 						localValues: {

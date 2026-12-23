@@ -51,6 +51,16 @@
 	color: inherit;
 }
 
+// `@wordpress/components` fills invalid tokens with a hardcoded red and keeps their dark text,
+// which is hard to read. Remove once FormTokenField uses WPDS tokens.
+.components-form-token-field__token.is-error {
+	.components-form-token-field__token-text,
+	.components-form-token-field__remove-token {
+		color: var(--wpds-color-foreground-content-error);
+		background: var(--wpds-color-background-surface-error);
+	}
+}
+
 // `@wordpress/components` pins destructive buttons to a hardcoded red and disabled primary
 // buttons to a hardcoded label color; drop these blocks once Button uses WPDS tokens.
 .components-button.is-destructive {

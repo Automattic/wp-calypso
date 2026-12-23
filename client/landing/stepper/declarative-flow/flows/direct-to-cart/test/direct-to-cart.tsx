@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 import { vi } from 'vitest';
+import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { STEPS } from '../../../internals/steps';
 import { ProcessingResult } from '../../../internals/steps-repository/processing-step/constants';
 import directToCart from '../direct-to-cart';
@@ -69,6 +70,15 @@ describe( 'direct-to-cart flow — initialize', () => {
 } );
 
 describe( 'direct-to-cart flow — navigation', () => {
+	it( 'records the validated plan when starting a new site', () => {
+		const { submit } = directToCart.useStepNavigation( STEPS.SITE_CREATION_STEP.slug, vi.fn() );
+		submit?.( { slug: STEPS.SITE_CREATION_STEP.slug, providedDependencies: {} } );
+		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_signup_plan_select', {
+			product_slug: 'business-bundle',
+			from_section: 'preselected',
+		} );
+	} );
+
 	const submitProcessing = ( providedDependencies: Record< string, unknown > ) => {
 		const navigate = vi.fn();
 		const { submit } = directToCart.useStepNavigation( STEPS.PROCESSING.slug as never, navigate );

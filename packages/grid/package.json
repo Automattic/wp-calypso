@@ -47,7 +47,6 @@
 		"@automattic/calypso-typescript-config": "workspace:^",
 		"@storybook/addon-docs": "^11.0.7",
 		"@storybook/react": "^11.0.7",
-		"@storybook/react-webpack5": "^11.0.7",
 		"@types/react": "^19.3.4",
 		"@typescript/native": "npm:typescript@^7.1.2",
 		"postcss": "^8.5.35",
