@@ -52,8 +52,11 @@ shows the move.
   the customer continues to `site-migration`'s identify step, which offers its usual paths.
 - The session API finds WordPress behind the source: as above, `site-migration`'s check step.
 - The session API refuses the source: the progress step says so and offers help.
-- The server won’t build a preview: the customer goes to `static-site-import`'s plans step to
-  buy a site for the move instead.
+- The customer already has as many preview sites as their account allows (the server refuses with
+  `preview_site_limit_reached`): the progress step says so, and offers their sites list, where
+  they can delete a preview, or plans (as below).
+- The server won’t build a preview for any other reason: the customer goes to
+  `static-site-import`'s plans step to buy a site for the move instead.
 - The move fails, stalls, is refused or can’t be read: the flow opens the preview’s Overview,
   which explains what happened and offers what can be done about it.
 - Anything else: the error step.
