@@ -859,4 +859,112 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 
 		expect( screen.getByRole( 'heading', { name: 'Choose a rule' } ) ).toBeVisible();
 	} );
+
+	describe( 'Tracks events', () => {
+		const typed = '/secret-page';
+		const definition = {
+			version: 1,
+			input: { conditions: [ { field: 'http.path', op: 'eq', value: typed } ] },
+		};
+		const wizard = { mode: 'add', source: 'ui', blog_id: site.ID };
+		const chosen = { ...wizard, rule_key: 'managed.cache_bypass', preset: 'never_cache' };
+
+		async function setUpPreset( user: ReturnType< typeof userEvent.setup > ) {
+			await user.click( await screen.findByRole( 'button', { name: /^Never cache a page/ } ) );
+			await user.type( screen.getByLabelText( 'Value' ), typed );
+			mockValidate( 'managed.cache_bypass', definition );
+			await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+			await screen.findByRole( 'heading', { name: 'Review' } );
+		}
+
+		test( 'records the funnel and the added rule, without what you typed', async () => {
+			const user = userEvent.setup();
+			mockPage();
+			const { recordTracksEvent, unmount } = render(
+				<SiteEdgeRulesAddScreen siteSlug={ site.slug } />,
+				{ queryClient }
+			);
+
+			await setUpPreset( user );
+			await user.click( screen.getByRole( 'button', { name: 'Back' } ) );
+			mockValidate( 'managed.cache_bypass', definition );
+			await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+			await user.type(
+				await screen.findByLabelText( 'Why are you adding this rule? (optional)' ),
+				'My reason'
+			);
+			api()
+				.post( `/wpcom/v2/sites/${ site.ID }/hosting/edge-rules` )
+				.reply( 202, { response_ticket: 't1', rule: null } );
+			await user.click( screen.getByRole( 'button', { name: 'Add rule' } ) );
+			await waitFor( () =>
+				expect( recordTracksEvent ).toHaveBeenCalledWith(
+					'calypso_dashboard_edge_rules_rule_created',
+					expect.anything()
+				)
+			);
+			unmount();
+
+			expect( vi.mocked( recordTracksEvent ).mock.calls ).toEqual( [
+				[ 'calypso_dashboard_edge_rules_wizard_started', wizard ],
+				[ 'calypso_dashboard_edge_rules_wizard_step_reached', { ...wizard, step: 'choose' } ],
+				[ 'calypso_dashboard_edge_rules_wizard_step_reached', { ...chosen, step: 'setup' } ],
+				[ 'calypso_dashboard_edge_rules_wizard_step_reached', { ...chosen, step: 'review' } ],
+				[
+					'calypso_dashboard_edge_rules_rule_created',
+					{
+						rule_key: 'managed.cache_bypass',
+						preset: 'never_cache',
+						source: 'ui',
+						blog_id: site.ID,
+					},
+				],
+			] );
+		} );
+
+		test( 'records leaving without saving as abandoned, even after a failed save', async () => {
+			const user = userEvent.setup();
+			mockPage();
+			const { recordTracksEvent, unmount } = render(
+				<SiteEdgeRulesAddScreen siteSlug={ site.slug } />,
+				{ queryClient }
+			);
+
+			await setUpPreset( user );
+			api()
+				.post( `/wpcom/v2/sites/${ site.ID }/hosting/edge-rules` )
+				.reply( 409, { code: 'quota_exceeded', message: 'Too many rules.' } );
+			await user.click( screen.getByRole( 'button', { name: 'Add rule' } ) );
+			await screen.findByText( 'Too many rules.' );
+			unmount();
+
+			expect( recordTracksEvent ).toHaveBeenLastCalledWith(
+				'calypso_dashboard_edge_rules_wizard_abandoned',
+				{ ...chosen, step: 'review' }
+			);
+			expect( recordTracksEvent ).not.toHaveBeenCalledWith(
+				'calypso_dashboard_edge_rules_rule_created',
+				expect.anything()
+			);
+		} );
+
+		test( 'records closing the tab as abandoned once', async () => {
+			mockPage();
+			const { recordTracksEvent, unmount } = render(
+				<SiteEdgeRulesAddScreen siteSlug={ site.slug } />,
+				{ queryClient }
+			);
+			await screen.findByRole( 'heading', { name: 'Choose a rule' } );
+
+			window.dispatchEvent( new Event( 'pagehide' ) );
+			unmount();
+
+			const abandoned = vi
+				.mocked( recordTracksEvent )
+				.mock.calls.filter( ( [ name ] ) => name.endsWith( '_abandoned' ) );
+			expect( abandoned ).toEqual( [
+				[ 'calypso_dashboard_edge_rules_wizard_abandoned', { ...wizard, step: 'choose' } ],
+			] );
+		} );
+	} );
 } );

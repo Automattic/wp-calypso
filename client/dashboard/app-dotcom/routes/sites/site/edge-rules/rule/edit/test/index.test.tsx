@@ -258,7 +258,10 @@ describe( '<SiteEdgeRulesEditScreen>', () => {
 		const user = userEvent.setup();
 		mockPage();
 
-		render( <SiteEdgeRulesEditScreen siteSlug={ site.slug } ruleId={ 21 } />, { queryClient } );
+		const { recordTracksEvent } = render(
+			<SiteEdgeRulesEditScreen siteSlug={ site.slug } ruleId={ 21 } />,
+			{ queryClient }
+		);
 
 		expect( await screen.findByRole( 'heading', { name: 'Set it up' } ) ).toBeVisible();
 		expect( screen.getByText( 'This rule applies to example.com.' ) ).toBeVisible();
@@ -301,6 +304,17 @@ describe( '<SiteEdgeRulesEditScreen>', () => {
 		await user.click( screen.getByRole( 'button', { name: 'Save changes' } ) );
 
 		await waitFor( () => expect( update.isDone() ).toBe( true ) );
+		const properties = { rule_key: 'managed.cache_ignore_args', source: 'ui', blog_id: site.ID };
+		await waitFor( () =>
+			expect( recordTracksEvent ).toHaveBeenLastCalledWith(
+				'calypso_dashboard_edge_rules_rule_edited',
+				properties
+			)
+		);
+		expect( recordTracksEvent ).toHaveBeenCalledWith(
+			'calypso_dashboard_edge_rules_wizard_started',
+			{ ...properties, mode: 'edit' }
+		);
 	} );
 
 	test( 'explains when the rule is gone', async () => {
