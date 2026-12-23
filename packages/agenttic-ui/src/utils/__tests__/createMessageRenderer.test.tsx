@@ -84,6 +84,15 @@ describe( 'createMessageRenderer', () => {
 			expect( container.querySelector( 'li:last-child' )?.textContent ).toBe( 'Then save as <div' );
 		} );
 
+		await render( '- Undo:\n\n      git reset HEAD~1\n\n- > 90: Excellent' );
+		await vi.waitFor( async () => {
+			await act( async () => {} );
+			expect( container.querySelector( 'pre' )?.textContent ).toBe( 'git reset HEAD~1\n' );
+			expect( container.querySelector( 'blockquote' )?.textContent?.trim() ).toBe(
+				'90: Excellent'
+			);
+		} );
+
 		await act( async () => root.unmount() );
 	} );
 } );

@@ -23,6 +23,9 @@ type StreamingUtils = {
 	endsInCode: ( markdown: string ) => Promise< boolean >;
 };
 
+// These hide or escape finished text, even in code, instead of closing unfinished formatting.
+const REMEND_OPTIONS = { htmlTags: false, comparisonOperators: false, singleTilde: false };
+
 let streamingUtils: StreamingUtils | null = null;
 let streamingPromise: Promise< StreamingUtils > | null = null;
 
@@ -104,8 +107,7 @@ export function createMessageRenderer(
 						const isCode = await utils.endsInCode( text );
 						const processedContent =
 							blocks.join( '' ) +
-							// A finished reply can end in `<div`, which `htmlTags` would hide.
-							( isCode ? lastBlock : utils.remend( lastBlock, { htmlTags: false } ) ) +
+							( isCode ? lastBlock : utils.remend( lastBlock, REMEND_OPTIONS ) ) +
 							children.slice( text.length );
 						setProcessedText( processedContent );
 					} )
