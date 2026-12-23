@@ -384,7 +384,6 @@ __metadata:
     "@typescript/native": "npm:typescript@^7.1.2"
     "@wordpress/api-fetch": "catalog:"
     autoprefixer: "npm:^10.4.0"
-    marked: "npm:^16.4.2"
     postcss: "npm:^8.5.35"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
@@ -396,9 +395,6 @@ __metadata:
   peerDependencies:
     "@wordpress/api-fetch": ^6.0.0 || ^7.0.0 || ^8.0.0
     react: ^18.0.0 || ^19.0.0
-  dependenciesMeta:
-    marked:
-      optional: true
   peerDependenciesMeta:
     "@wordpress/api-fetch":
       optional: true
@@ -449,7 +445,7 @@ __metadata:
     autoprefixer: "npm:^10.4.0"
     clsx: "npm:^2.1.1"
     jsdom: "npm:^31.3.0"
-    marked: "npm:^16.4.2"
+    marked: "npm:^18.0.3"
     motion: "npm:^12.23.12"
     postcss: "npm:^8.5.35"
     react: "npm:^18.3.1"
@@ -18755,15 +18751,6 @@ __metadata:
   version: 3.0.4
   resolution: "markdown-table@npm:3.0.4"
   checksum: 10c0/1257b31827629a54c24a5030a3dac952256c559174c95ce3ef89bebd6bff0cb1444b1fd667b1a1bb53307f83278111505b3e26f0c4e7b731e0060d435d2d930b
-  languageName: node
-  linkType: hard
-
-"marked@npm:^16.4.2":
-  version: 16.4.2
-  resolution: "marked@npm:16.4.2"
-  bin:
-    marked: bin/marked.js
-  checksum: 10c0/fc6051142172454f2023f3d6b31cca92879ec8e1b96457086a54c70354c74b00e1b6543a76a1fad6d399366f52b90a848f6ffb8e1d65a5baff87f3ba9b8f1847
   languageName: node
   linkType: hard
 
