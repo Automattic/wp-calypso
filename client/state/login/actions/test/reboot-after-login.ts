@@ -10,6 +10,7 @@ import {
 } from 'calypso/login/magic-login/test/fixtures/mcp-oauth-query';
 import { getMcpOAuthLoginAttempt } from 'calypso/login/mcp-oauth-context';
 import { rebootAfterLogin } from '../reboot-after-login';
+import type { McpOAuthAttempt } from 'calypso/lib/login/mcp-oauth-attempt';
 
 vi.mock( '@automattic/calypso-analytics', async ( importOriginal ) => ( {
 	...( await importOriginal() ),
@@ -93,14 +94,15 @@ describe( 'rebootAfterLogin', () => {
 	} );
 
 	it.each( [
-		[ 'the login gave no attempt', undefined ],
+		[ 'the login gave no attempt', () => undefined ],
 		[
 			'another login is open',
-			{ attempt_id: 'b'.repeat( 32 ), integration: 'claude' as const, expires: 9999999999 },
+			( open: McpOAuthAttempt ) => ( { ...open, attempt_id: 'b'.repeat( 32 ) } ),
 		],
-	] )( 'does not credit the open page when %s', async ( _, attempt ) => {
+	] )( 'does not credit the open page when %s', async ( _, getAttempt ) => {
 		vi.mocked( recordTracksEvent ).mockClear();
 		const query = getMcpOAuthQuery();
+		const attempt = getAttempt( getMcpOAuthLoginAttempt( query )! );
 
 		await rebootAfterLogin(
 			{},
