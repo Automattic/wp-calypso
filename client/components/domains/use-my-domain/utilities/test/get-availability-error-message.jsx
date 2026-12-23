@@ -35,4 +35,32 @@ describe( 'getAvailabilityErrorMessage()', () => {
 			);
 		}
 	);
+
+	test( 'stops an unconnected subdomain whose root domain another account connected to the site', () => {
+		const message = getAvailabilityErrorMessage( {
+			availabilityData: {
+				status: domainAvailability.MAPPED_SAME_SITE_TRANSFERRABLE,
+				mappable: domainAvailability.FORBIDDEN,
+				root_domain_owned_by_other_user: true,
+			},
+			domainName: 'cms.example.com',
+		} );
+
+		expect( render( <div>{ message }</div> ).container ).toHaveTextContent(
+			'The root domain example.com is owned by another account, so only its owner can add cms.example.com.'
+		);
+	} );
+
+	test( 'lets a subdomain another account already connected to the site through', () => {
+		expect(
+			getAvailabilityErrorMessage( {
+				availabilityData: {
+					status: domainAvailability.MAPPED_SAME_SITE_TRANSFERRABLE,
+					mappable: domainAvailability.MAPPED,
+					root_domain_owned_by_other_user: true,
+				},
+				domainName: 'cms.example.com',
+			} )
+		).toBeNull();
+	} );
 } );

@@ -1,6 +1,6 @@
-import { isConnectableDomain } from '@automattic/domain-search';
+import { getRootDomain, isConnectableDomain } from '@automattic/domain-search';
 import { createElement, createInterpolateElement } from '@wordpress/element';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import { domainAvailability } from 'calypso/lib/domains/constants';
 import { getAvailabilityNotice } from 'calypso/lib/domains/registration/availability-messages';
 import { domainAddNew } from 'calypso/my-sites/domains/paths';
@@ -12,8 +12,14 @@ export function getAvailabilityErrorMessage( {
 	selectedSite,
 	registerNowAction = undefined,
 } ) {
-	const { status, mappable, maintenance_end_time, other_site_domain, other_site_domain_only } =
-		availabilityData;
+	const {
+		status,
+		mappable,
+		maintenance_end_time,
+		other_site_domain,
+		other_site_domain_only,
+		root_domain_owned_by_other_user,
+	} = availabilityData;
 
 	if ( [ status, mappable ].includes( domainAvailability.AVAILABLE ) ) {
 		if ( selectedSite ) {
@@ -39,6 +45,20 @@ export function getAvailabilityErrorMessage( {
 		}
 
 		return __( "This domain isn't registered. Try again." );
+	}
+
+	// The status can describe the root domain, so it may say "connected to this site" for a subdomain that isn't.
+	if ( root_domain_owned_by_other_user && domainAvailability.FORBIDDEN === mappable ) {
+		return createInterpolateElement(
+			sprintf(
+				/* translators: %(rootDomain)s is the root domain (e.g. example.com), %(subdomain)s is the searched subdomain (e.g. cms.example.com) */
+				__(
+					'The root domain <strong>%(rootDomain)s</strong> is owned by another account, so only its owner can add <strong>%(subdomain)s</strong>.'
+				),
+				{ rootDomain: getRootDomain( domainName ), subdomain: domainName }
+			),
+			{ strong: createElement( 'strong' ) }
+		);
 	}
 
 	const isMappable = isConnectableDomain( availabilityData );
