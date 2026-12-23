@@ -688,21 +688,28 @@ describe.each( [ 'classic', 'stepper' ] )( '%s signup', ( surface ) => {
 	} );
 } );
 
-it.each( [ false, true ] )(
-	'counts the social-first email choice once, prefilled=%s',
-	async ( prefilled ) => {
+it.each( [ 'typed', 'prefilled, then chosen again', 'prefilled and submitted directly' ] )(
+	'counts the social-first email choice once when the address is %s',
+	async ( address ) => {
+		const prefilled = address !== 'typed';
+		const isDirect = address === 'prefilled and submitted directly';
 		const isEnabled = config.isEnabled;
 		vi.spyOn( config, 'isEnabled' ).mockImplementation(
 			( flag ) => flag !== 'blackbox-signup' && isEnabled( flag )
 		);
 		const query = { ...getMcpOAuthQuery(), user_email: prefilled ? 'test@example.com' : '' };
 		renderSignup( 'stepper', query, undefined, 'site-setup' );
-		if ( prefilled ) {
+		if ( prefilled && ! isDirect ) {
 			await userEvent.click( screen.getByRole( 'button', { name: /^(Back|See all options)$/i } ) );
 		}
 		expect( sequence() ).toEqual( [ 'signup_visible.shown' ] );
-		await userEvent.click( screen.getByRole( 'button', { name: /Continue with email/i } ) );
-		expect( sequence() ).toEqual( [ 'signup_visible.shown', 'method_selected.selected' ] );
+		if ( ! isDirect ) {
+			await userEvent.click( screen.getByRole( 'button', { name: /Continue with email/i } ) );
+		}
+		expect( sequence() ).toEqual( [
+			'signup_visible.shown',
+			...( isDirect ? [] : [ 'method_selected.selected' ] ),
+		] );
 		const email = screen.getByRole( 'textbox', { name: /email/i } );
 		await userEvent.clear( email );
 		await userEvent.type( email, 'test@example.com{Enter}' );
