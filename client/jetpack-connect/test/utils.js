@@ -215,6 +215,16 @@ describe( 'parseAuthorizationQuery', () => {
 		expect( result ).not.toBeNull();
 		expect( result.homeUrl ).toBe( expected );
 	} );
+
+	test( 'still rejects a missing home_url', () => {
+		const query = { ...VALID_QUERY };
+		delete query.home_url;
+		expect( parseAuthorizationQuery( query ) ).toBeNull();
+	} );
+
+	test( 'only falls back for an empty home_url, not a blank one', () => {
+		expect( parseAuthorizationQuery( { ...VALID_QUERY, home_url: ' ' } ) ).toBeNull();
+	} );
 } );
 
 describe( 'authQueryTransformer plugins param', () => {
