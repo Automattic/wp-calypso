@@ -298,7 +298,8 @@ export function createActions( clientCreds: WpcomClientCredentials ) {
 			) }/global-styles/themes/${ stylesheet }/variations`,
 			method: 'GET',
 			apiNamespace: 'wp/v2',
-			// `setDesignOnSite` matches the variation titles against style slugs, which are in English.
+			// `setDesignOnSite` matches the titles against style slugs. The server makes those from the
+			// titles too, but shares them between locales, so a translated title might not match.
 			query: '_locale=en',
 		} );
 
