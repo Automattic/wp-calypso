@@ -371,7 +371,7 @@ export default function EmailsAddForwarderScreen() {
 								</div>
 
 								{ rejectedAddress && (
-									<Text intent="error">
+									<Text intent="error" role="alert">
 										{ sprintf(
 											/* translators: %s is the text the user entered as a forwarding address. */
 											__( '“%s” isn’t a valid email address.' ),
