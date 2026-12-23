@@ -1,5 +1,5 @@
 import { HostingFeatures } from '@automattic/api-core';
-import { siteEnvironmentPHPVersionQuery, sitePHPVersionQuery } from '@automattic/api-queries';
+import { sitePHPVersionQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import { useInView } from 'react-intersection-observer';
 import { IneligibleIndicator } from '../../../../components/ineligible-indicator';
@@ -16,10 +16,8 @@ export function PHPVersion( { site }: { site: Site } ) {
 
 	const isEligible = canViewPHPVersion( site );
 	const { data, isLoading } = useQuery( {
-		...( hasHostingFeature( site, HostingFeatures.PHP )
-			? sitePHPVersionQuery( site.ID )
-			: siteEnvironmentPHPVersionQuery( site.ID ) ),
-		enabled: isEligible && inView,
+		...sitePHPVersionQuery( site.ID ),
+		enabled: hasHostingFeature( site, HostingFeatures.PHP ) && inView,
 	} );
 
 	if ( ! isEligible ) {
@@ -28,7 +26,9 @@ export function PHPVersion( { site }: { site: Site } ) {
 
 	return (
 		<span ref={ ref }>
-			<TextBlur isBlurred={ isLoading }>{ isLoading ? 'X.Y' : data }</TextBlur>
+			<TextBlur isBlurred={ isLoading }>
+				{ isLoading ? 'X.Y' : ( data ?? site.options?.php_version ) }
+			</TextBlur>
 		</span>
 	);
 }
