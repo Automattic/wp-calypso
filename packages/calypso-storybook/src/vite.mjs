@@ -50,6 +50,10 @@ export default function storybookViteConfig( {
 				},
 				server: {
 					fs: {
+						// Vite would serve any file in the repo; stories load only from these.
+						allow: [ 'client', 'packages', 'node_modules', '.storybook' ].map( ( dir ) =>
+							path.join( root, dir )
+						),
 						// Replaces Vite's own list, which it repeats, to add Calypso's local secrets.
 						deny: [
 							'.env',
