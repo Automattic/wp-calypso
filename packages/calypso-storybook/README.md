@@ -27,4 +27,4 @@ import storybookViteConfig from '@automattic/calypso-storybook/vite';
 export default { ...storybookViteConfig() };
 ```
 
-It takes `stories`, and `aliases`, which maps exact module ids to files, e.g. `{ 'wpcom-proxy-request': join( import.meta.dirname, 'mock.js' ) }`.
+It takes `stories`, and `aliases`, a list of Vite `resolve.alias` entries, e.g. `[ { find: /^wpcom-proxy-request$/, replacement: join( import.meta.dirname, 'mock.js' ) } ]`.
