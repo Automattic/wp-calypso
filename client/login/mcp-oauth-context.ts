@@ -13,7 +13,11 @@ import {
 	type McpOAuthAttempt,
 } from 'calypso/lib/login/mcp-oauth-attempt';
 import { getCurrentUser } from 'calypso/state/current-user/selectors';
-import { getChatGPTConnectorContext, isConnectorRedirect } from './chatgpt-connector/storage';
+import {
+	getChatGPTConnectorContext,
+	getChatGPTDestinationAttempt,
+	isConnectorRedirect,
+} from './chatgpt-connector/storage';
 import type { Context } from '@automattic/calypso-router';
 
 // Each ROUTE_SET has its own query object. Keep only the bounded projection, outside
@@ -24,7 +28,7 @@ export function getMcpOAuthLoginAttempt( query: unknown ) {
 	return query && typeof query === 'object' ? readMcpOAuthAttempt( attempts.get( query ) ) : null;
 }
 
-function forDestination( redirectTo: string, service = 'chatgpt' ) {
+function forDestination( redirectTo: string, service?: string ) {
 	// Stepper uses its own user-step URL as the destination for a login bounce.
 	if ( /^https:\/\/wordpress\.com\/setup\/[\w-]+\/user\/?\?[^\s#]+$/.test( redirectTo ) ) {
 		const params = getUnambiguousParams( new URL( redirectTo ).search );
@@ -33,9 +37,12 @@ function forDestination( redirectTo: string, service = 'chatgpt' ) {
 		}
 		redirectTo = params.get( 'redirect_to' ) ?? '';
 	}
-	return isConnectorRedirect( redirectTo )
+	if ( ! isConnectorRedirect( redirectTo ) ) {
+		return getMcpOAuthAttempt( redirectTo );
+	}
+	return service
 		? ( getChatGPTConnectorContext( service, redirectTo )?.attempt ?? null )
-		: getMcpOAuthAttempt( redirectTo );
+		: getChatGPTDestinationAttempt( redirectTo );
 }
 
 function isProviderReturn( search: URLSearchParams, service: string ) {

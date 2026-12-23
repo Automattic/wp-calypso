@@ -349,6 +349,22 @@ describe( 'signup destinations', () => {
 		expect( getChatGPTConnectorRedirect() ).toBeNull();
 	} );
 
+	it.each( [
+		[ 'login', ( { redirectTo } ) => bindChatGPTConnectorRedirect( 'google', redirectTo ) ],
+		[ 'signup', ( { redirectTo } ) => sessionStorage.setItem( 'signup_redirect_to', redirectTo ) ],
+	] )( 'keeps the attempt on pages reopened after an abandoned %s click', ( _, click ) => {
+		const connector = request();
+		saveChatGPTConnectorRedirect( { ...connector, attempt } );
+		click( connector );
+		const search = redirect( connector.redirectTo );
+		expect( route( { search } ).result ).toEqual( attempt );
+		expect( route( { pathname: '/log-in/link', search } ).result ).toEqual( attempt );
+		expect( getMcpOAuthSignupAttempt( search ) ).toEqual( attempt );
+		const another = redirect( connector.redirectTo.replace( /r{43}$/, 'x'.repeat( 43 ) ) );
+		expect( route( { search: another } ).result ).toBeNull();
+		expect( getMcpOAuthSignupAttempt( another ) ).toBeNull();
+	} );
+
 	it( 'rejects a conflicting service even on the same signup resume', () => {
 		const connector = request();
 		saveChatGPTConnectorRedirect( { ...connector, attempt } );
