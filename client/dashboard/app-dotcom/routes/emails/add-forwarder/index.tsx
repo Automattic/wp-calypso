@@ -14,7 +14,7 @@ import { createInterpolateElement } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import emailValidator from 'email-validator';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import Breadcrumbs from '../../../../app/breadcrumbs';
 import { useAppContext } from '../../../../app/context';
@@ -111,6 +111,7 @@ export default function EmailsAddForwarderScreen() {
 	const mailbox = `${ formData.localPart }@${ formData.domain }`;
 	const [ untokenizedInput, setUntokenizedInput ] = useState< string >( '' );
 	const [ rejectedAddress, setRejectedAddress ] = useState< string >( '' );
+	const hasDiscardedInputSincePress = useRef( false );
 	const isUntokenizedInputValidEmail = emailValidator.validate( untokenizedInput );
 	const hasInvalidUntokenizedInput = untokenizedInput !== '' && ! isUntokenizedInputValidEmail;
 	const forwardingAddresses = formData.forwardingAddresses.concat(
@@ -281,6 +282,20 @@ export default function EmailsAddForwarderScreen() {
 		if ( hasInvalidUntokenizedInput ) {
 			setRejectedAddress( untokenizedInput );
 			setUntokenizedInput( '' );
+			hasDiscardedInputSincePress.current = true;
+		}
+	};
+
+	const handleSavePointerDown = () => {
+		hasDiscardedInputSincePress.current = false;
+	};
+
+	// Pressing the disabled Save button blurs "Forward to", which can enable Save before the
+	// press ends. Ignore that click, so that the form doesn't save without the rejected address.
+	// Keyboard clicks have no pointerdown and a detail of 0.
+	const handleSaveClick = ( event: React.MouseEvent ) => {
+		if ( event.detail > 0 && hasDiscardedInputSincePress.current ) {
+			event.preventDefault();
 		}
 	};
 
@@ -480,6 +495,8 @@ export default function EmailsAddForwarderScreen() {
 										type="submit"
 										isBusy={ isBusy }
 										disabled={ ! canSubmit }
+										onPointerDown={ handleSavePointerDown }
+										onClick={ handleSaveClick }
 									>
 										{ __( 'Save' ) }
 									</Button>
