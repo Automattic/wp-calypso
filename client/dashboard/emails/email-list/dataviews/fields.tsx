@@ -178,6 +178,10 @@ const statusField: Field< Email > = {
 		}
 
 		if ( item.status === 'suspended' ) {
+			return <Text intent="error">{ __( 'Suspended' ) }</Text>;
+		}
+
+		if ( item.status === 'expired' ) {
 			return <Text intent="error">{ __( 'Expired' ) }</Text>;
 		}
 
@@ -213,7 +217,8 @@ const statusField: Field< Email > = {
 		{ value: 'unverified_forwards', label: __( 'Pending verification' ) },
 		{ value: 'domain_activating', label: __( 'Activating' ) },
 		{ value: 'google_pending_tos_acceptance', label: __( 'Finish setup' ) },
-		{ value: 'suspended', label: __( 'Expired' ) },
+		{ value: 'suspended', label: __( 'Suspended' ) },
+		{ value: 'expired', label: __( 'Expired' ) },
 		{ value: 'domain_not_connected', label: __( 'Domain removed' ) },
 		{ value: 'mx_records_missing', label: __( 'Not receiving email' ) },
 	],
