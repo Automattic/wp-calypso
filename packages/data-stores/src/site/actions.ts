@@ -298,6 +298,8 @@ export function createActions( clientCreds: WpcomClientCredentials ) {
 			) }/global-styles/themes/${ stylesheet }/variations`,
 			method: 'GET',
 			apiNamespace: 'wp/v2',
+			// `setDesignOnSite` matches the variation titles against style slugs, which are in English.
+			query: '_locale=en',
 		} );
 
 		return variations;
