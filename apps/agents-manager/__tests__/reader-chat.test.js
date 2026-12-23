@@ -74,6 +74,7 @@ const {
 	parseSuggestionsResponse,
 	getSuggestionsFetchHeaders,
 	injectScopedReset,
+	setupTracksEvents,
 	watchFirstChatOpen,
 	normalizeReaderLocale,
 	resolveReaderLocale,
@@ -157,6 +158,39 @@ describe( 'ReaderChatApp', () => {
 		const agentsManager = ReaderChatApp().props.children;
 
 		expect( agentsManager.props.isA11n ).toBe( isA11n );
+	} );
+} );
+
+// ---------------------------------------------------------------------------
+// setupTracksEvents
+// ---------------------------------------------------------------------------
+
+describe( 'setupTracksEvents', () => {
+	afterEach( () => {
+		window.dispatchEvent( new Event( 'pagehide' ) );
+		window.JetpackReaderChatConfig = {};
+		delete window._tkq;
+		document.body.innerHTML = '';
+	} );
+
+	it.each( [
+		[ true, true ],
+		[ false, false ],
+		[ undefined, 'none' ],
+	] )( 'records isA11n %s as is_a11n %s', ( isA11n, expected ) => {
+		window.JetpackReaderChatConfig = { siteId: 123, isA11n };
+		document.body.innerHTML = '<div data-slot="suggestions"><button>Hi</button></div>';
+		setupTracksEvents();
+
+		document.querySelector( 'button' ).click();
+
+		expect( window._tkq ).toEqual( [
+			[
+				'recordEvent',
+				'jetpack_reader_chat_suggestion_click',
+				{ is_a11n: expected, blog_id: 123, suggestion: 'Hi' },
+			],
+		] );
 	} );
 } );
 
