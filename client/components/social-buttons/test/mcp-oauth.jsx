@@ -299,6 +299,22 @@ test( 'records Google popup launch, response and exchange in order', async () =>
 	] );
 } );
 
+// A second live connection in the same tab.
+function getOtherMcpOAuthQuery() {
+	const redirectTo = getMcpOAuthQuery().redirect_to.replace(
+		attemptProperties.attempt_id,
+		'b'.repeat( 32 )
+	);
+	const query = { redirect_to: redirectTo };
+	captureMcpOAuthLogin( {
+		query,
+		querystring: new URLSearchParams( query ).toString(),
+		pathname: '/log-in',
+		params: {},
+	} );
+	return query;
+}
+
 test.each( [
 	[
 		'keeps the login of a retry',
@@ -310,8 +326,12 @@ test.each( [
 			event( 'google', 'exchange', 'success', 'manual' ),
 		],
 	],
-	[ 'credits neither of two logins', () => ( {} ), [] ],
-] )( 'a Google client reused after a failed setup %s', async ( _, getFirstQuery, expected ) => {
+	[
+		'credits neither of two logins',
+		getOtherMcpOAuthQuery,
+		[ event( 'google', 'provider_handoff', 'started', 'manual' ) ],
+	],
+] )( 'a Google client reused after a failed setup %s', async ( _, getSecondQuery, expected ) => {
 	const props = popup();
 	const respond = [];
 	const initCodeClient = ( { callback: answer } ) => ( {
@@ -319,14 +339,14 @@ test.each( [
 	} );
 	vi.stubGlobal( 'google', { accounts: { oauth2: { initCodeClient } } } );
 	wpcomRequest.mockResolvedValueOnce( { nonce: 'fixture' } );
-	const { rerender } = render(
-		<GoogleSocialButton { ...props } currentQuery={ getFirstQuery() } />
-	);
+	const { rerender } = render( <GoogleSocialButton { ...props } /> );
 	fireEvent.click( screen.getByRole( 'button' ) );
 	await waitFor( () => expect( respond ).toHaveLength( 1 ) );
 
 	wpcomRequest.mockRejectedValueOnce( new Error( 'offline' ) );
-	rerender( <GoogleSocialButton { ...props } /> );
+	const currentQuery = getSecondQuery();
+	expect( getMcpOAuthLoginAttempt( currentQuery ) ).not.toBeNull();
+	rerender( <GoogleSocialButton { ...props } currentQuery={ currentQuery } /> );
 	fireEvent.click( screen.getByRole( 'button' ) );
 	await waitFor( () => expect( respond ).toHaveLength( 2 ) );
 	respond[ 0 ]();
