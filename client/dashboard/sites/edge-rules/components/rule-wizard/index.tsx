@@ -29,16 +29,20 @@ import { Notice } from '../../../../components/notice';
 import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
 import { Text } from '../../../../components/text';
+import { getCountryName } from '../../utils/countries';
 import { describeRule, getRuleTypeLabel } from '../../utils/describe-rule';
 import { getLockoutRisk, getVisitorIp } from '../../utils/lockout';
+import { getAvailablePresets } from '../../utils/presets';
 import {
 	buildRuleDefinition,
 	createCondition,
 	generateRuleName,
 	getDefaultFormData,
+	getErrorsAfterEdit,
 	getFormDataFromRule,
 	getRequiredFieldErrors,
 	getRuleFormErrors,
+	getRuleOrderToSave,
 	getWizardCatalogEntries,
 	hasErrors,
 } from '../../utils/rule-form';
@@ -47,7 +51,9 @@ import LockoutWarning from './lockout-warning';
 import ReviewStep from './review-step';
 import SetupStep from './setup-step';
 import SummaryPanel from './summary-panel';
+import './style.scss';
 import type { SummaryItem } from './summary-panel';
+import type { RulePreset, RulePresetId } from '../../utils/presets';
 import type { RuleFormData, RuleFormErrors } from '../../utils/rule-form';
 import type { EdgeRule, EdgeRuleDefinition, Site } from '@automattic/api-core';
 
@@ -80,17 +86,6 @@ function getWarningMessages( warnings: unknown[] = [] ): string[] {
 		.filter( Boolean );
 }
 
-function getCountryName( country: string | undefined, locale: string ) {
-	if ( ! country ) {
-		return undefined;
-	}
-	try {
-		return new Intl.DisplayNames( [ locale ], { type: 'region' } ).of( country );
-	} catch {
-		return undefined;
-	}
-}
-
 /**
  * Adds a rule, or edits one when `rule` is given. Editing starts at step 2: a rule's
  * type and the domains it applies to can't change.
@@ -112,6 +107,7 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 	const [ visitorIp ] = useState( getVisitorIp );
 
 	const entries = useMemo( () => getWizardCatalogEntries( catalog.catalog ), [ catalog ] );
+	const presets = getAvailablePresets( entries );
 	const matchers = catalog.matchers?.fields ?? {};
 	const keyedFields = Object.keys( matchers ).filter( ( field ) => matchers[ field ].keyed );
 
@@ -119,6 +115,7 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 	const [ data, setData ] = useState< RuleFormData >( () =>
 		rule ? getFormDataFromRule( rule ) : getDefaultFormData()
 	);
+	const [ presetId, setPresetId ] = useState< RulePresetId | null >( null );
 	const [ errors, setErrors ] = useState< RuleFormErrors >( NO_ERRORS );
 	const [ validated, setValidated ] = useState< {
 		definition: EdgeRuleDefinition;
@@ -163,6 +160,7 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 
 	const edit = ( edits: Partial< RuleFormData > ) => {
 		setData( ( current ) => ( { ...current, ...edits } ) );
+		setErrors( ( current ) => getErrorsAfterEdit( current, data, edits ) );
 		setValidated( null );
 		setIsLockoutConfirmed( false );
 	};
@@ -180,11 +178,21 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 		}
 	};
 
+	const startWith = ( formData: RuleFormData, nextPresetId: RulePresetId | null ) => {
+		edit( { ...formData, description: data.description } );
+		setPresetId( nextPresetId );
+	};
+
 	const onChoose = ( ruleKey: string ) => {
-		if ( ruleKey !== data.ruleKey ) {
-			setData( { ...getDefaultFormData( ruleKey ), description: data.description } );
-			setValidated( null );
-			setIsLockoutConfirmed( false );
+		if ( ruleKey !== data.ruleKey || presetId ) {
+			startWith( getDefaultFormData( ruleKey ), null );
+		}
+		goToStep( 2 );
+	};
+
+	const onChoosePreset = ( preset: RulePreset ) => {
+		if ( preset.id !== presetId ) {
+			startWith( preset.getFormData( visitorIp ), preset.id );
 		}
 		goToStep( 2 );
 	};
@@ -255,12 +263,17 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 		}
 		const description = data.description.trim();
 		const onSuccess = () => navigate( { to: listPath } );
+		const ruleOrder = getRuleOrderToSave( data.ruleKey, rule?.rule_order );
 
 		if ( rule ) {
 			updateMutation.mutate(
 				{
 					rule: rule.atomic_edge_rule_id,
-					data: { rule_definition: validated.definition, description },
+					data: {
+						rule_definition: validated.definition,
+						description,
+						...( ruleOrder !== undefined && { rule_order: ruleOrder } ),
+					},
 				},
 				{ onSuccess, onError: showServerErrors }
 			);
@@ -275,6 +288,7 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 				scope: data.scope,
 				...( data.scope === 'domain' && { domain_name: data.domainName } ),
 				...( description && { description } ),
+				...( ruleOrder !== undefined && { rule_order: ruleOrder } ),
 			},
 			{ onSuccess, onError: showServerErrors }
 		);
@@ -330,7 +344,15 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 
 	const renderStep = () => {
 		if ( step === 1 ) {
-			return <ChooseStep entries={ entries } onChoose={ onChoose } />;
+			return (
+				<ChooseStep
+					presets={ presets }
+					entries={ entries }
+					isBuildingOwn={ !! data.ruleKey && ! presetId }
+					onChoosePreset={ onChoosePreset }
+					onChoose={ onChoose }
+				/>
+			);
 		}
 		if ( ! entry ) {
 			return (
@@ -349,6 +371,7 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 					isEditing={ isEditing }
 					isEdgeCacheOff={ isEdgeCacheActive === false }
 					visitorIp={ visitorIp }
+					ruleKeyOptions={ presets.find( ( { id } ) => id === presetId )?.ruleKeyOptions }
 					errors={ errors.fields }
 					disabled={ isBusy }
 					onChange={ edit }
@@ -365,7 +388,10 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 						<LockoutWarning
 							risk={ lockoutRisk }
 							ip={ visitorIp }
-							countryName={ getCountryName( visitorCountry, intlLocale ) ?? geo?.country_long }
+							countryName={
+								( visitorCountry && getCountryName( visitorCountry, intlLocale ) ) ||
+								geo?.country_long
+							}
 							confirmed={ isLockoutConfirmed }
 							disabled={ isBusy }
 							onConfirm={ setIsLockoutConfirmed }
@@ -409,6 +435,7 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 									</Text>
 									<Heading
 										ref={ stepHeadingRef }
+										className="edge-rule-wizard__step-heading"
 										tabIndex={ -1 }
 										level={ 2 }
 										size={ 20 }

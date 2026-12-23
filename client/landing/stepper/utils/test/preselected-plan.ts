@@ -2,8 +2,8 @@
  * @vitest-environment jsdom
  */
 import {
+	PLAN_BLOGGER,
 	PLAN_ECOMMERCE,
-	PLAN_ECOMMERCE_2_YEARS,
 	PLAN_FREE,
 	PLAN_HOSTING_TRIAL_MONTHLY,
 } from '@automattic/calypso-products';
@@ -44,8 +44,8 @@ describe( 'shouldSkipPlansStep', () => {
 	} );
 
 	it( 'skips a plan outside the preselectable list only in new-hosted-site', () => {
-		const query = new URLSearchParams( { plan: PLAN_ECOMMERCE_2_YEARS } );
-		const cart = inCart( PLAN_ECOMMERCE_2_YEARS );
+		const query = new URLSearchParams( { plan: PLAN_BLOGGER } );
+		const cart = inCart( PLAN_BLOGGER );
 		expect( shouldSkipPlansStep( query, cart ) ).toBe( false );
 		expect( shouldSkipPlansStep( query, cart, NEW_HOSTED_SITE_FLOW ) ).toBe( true );
 	} );

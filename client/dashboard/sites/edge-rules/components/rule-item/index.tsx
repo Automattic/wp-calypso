@@ -14,7 +14,7 @@ import {
 import { useViewportMatch } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
 import { moreVertical } from '@wordpress/icons';
-import { Stack } from '@wordpress/ui';
+import { Icon, Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { useLocale } from '../../../../app/locale';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
@@ -24,6 +24,7 @@ import { Text } from '../../../../components/text';
 import { formatDate } from '../../../../utils/datetime';
 import { describeRule, getRuleTypeLabel } from '../../utils/describe-rule';
 import { canEditInWizard } from '../../utils/rule-form';
+import { getRuleTypeIcon } from '../../utils/rule-type-icon';
 import RuleStatusBadge from './rule-status-badge';
 import type { EdgeRule } from '@automattic/api-core';
 
@@ -91,25 +92,28 @@ export default function RuleItem( {
 
 	return (
 		<Layout alignment="topLeft" justify="space-between" spacing={ 4 }>
-			<Stack direction="column" gap="xs">
-				<Text weight={ 500 }>{ sentence }</Text>
-				<Text variant="muted" size={ 12 }>
-					{ meta.join( ' · ' ) }
-				</Text>
-				{ rule.description && (
-					<Text variant="muted">
-						{ sprintf(
-							/* translators: %s: the reason the rule was added, written by the site owner */
-							__( 'Why: %s' ),
-							rule.description
-						) }
+			<Stack gap="sm" align="flex-start" justify="flex-start">
+				<Icon icon={ getRuleTypeIcon( rule.rule_key ) } style={ { flexShrink: 0 } } />
+				<Stack direction="column" gap="xs">
+					<Text weight={ 500 }>{ sentence }</Text>
+					<Text variant="muted" size={ 12 }>
+						{ meta.join( ' · ' ) }
 					</Text>
-				) }
-				{ isSuspended && (
-					<Text variant="muted">
-						{ __( 'Paused by Suspend all. Restore all will turn this rule back on.' ) }
-					</Text>
-				) }
+					{ rule.description && (
+						<Text variant="muted">
+							{ sprintf(
+								/* translators: %s: the reason the rule was added, written by the site owner */
+								__( 'Why: %s' ),
+								rule.description
+							) }
+						</Text>
+					) }
+					{ isSuspended && (
+						<Text variant="muted">
+							{ __( 'Paused by Suspend all. Restore all will turn this rule back on.' ) }
+						</Text>
+					) }
+				</Stack>
 			</Stack>
 			<Stack
 				gap="sm"

@@ -6,7 +6,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import SshKeys from '..';
-import { render } from '../../../../../test-utils';
+import { renderLoaded } from '../../../../../test-utils';
 import type { UserSshKey } from '@automattic/api-core';
 
 const API = 'https://public-api.wordpress.com';
@@ -43,7 +43,7 @@ describe( '<SshKeys>', () => {
 			} ),
 		] );
 
-		render( <SshKeys /> );
+		await renderLoaded( <SshKeys /> );
 
 		expect( await screen.findByText( 'Default' ) ).toBeVisible();
 		expect( screen.getByText( 'CI deploys' ) ).toBeVisible();
@@ -59,7 +59,7 @@ describe( '<SshKeys>', () => {
 			.post( '/wpcom/v2/me/ssh-keys', { label: 'wojtek@macbook', key: VALID_KEY } )
 			.reply( 200, buildKey( { label: 'wojtek@macbook', name: 'wojtek-macbook' } ) );
 
-		const { recordTracksEvent } = render( <SshKeys /> );
+		const { recordTracksEvent } = await renderLoaded( <SshKeys /> );
 
 		await userEvent.click( await screen.findByRole( 'button', { name: 'Add SSH key' } ) );
 		const dialog = screen.getByRole( 'dialog', { name: 'Add SSH key' } );
@@ -81,7 +81,7 @@ describe( '<SshKeys>', () => {
 	test( 'keeps a label the user typed when the key changes', async () => {
 		mockSshKeys( [] );
 
-		render( <SshKeys /> );
+		await renderLoaded( <SshKeys /> );
 
 		await userEvent.click( await screen.findByRole( 'button', { name: 'Add SSH key' } ) );
 		const dialog = screen.getByRole( 'dialog', { name: 'Add SSH key' } );
@@ -95,7 +95,7 @@ describe( '<SshKeys>', () => {
 	test( 'shows the limit message only at the limit', async () => {
 		mockSshKeys( [ buildKey( { name: 'laptop', label: 'Laptop' } ) ] );
 
-		render( <SshKeys /> );
+		await renderLoaded( <SshKeys /> );
 
 		expect( await screen.findByRole( 'button', { name: 'Add SSH key' } ) ).toBeEnabled();
 		expect( screen.queryByText( /You can add up to/ ) ).not.toBeInTheDocument();
@@ -108,7 +108,7 @@ describe( '<SshKeys>', () => {
 			)
 		);
 
-		render( <SshKeys /> );
+		await renderLoaded( <SshKeys /> );
 
 		expect( await screen.findByRole( 'button', { name: 'Add SSH key' } ) ).toHaveAttribute(
 			'aria-disabled',
@@ -125,7 +125,7 @@ describe( '<SshKeys>', () => {
 			buildKey( { name: 'studio', label: 'Studio', managed_by: 'studio' } ),
 		] );
 
-		render( <SshKeys /> );
+		await renderLoaded( <SshKeys /> );
 
 		expect( await screen.findByRole( 'button', { name: 'Add SSH key' } ) ).toBeEnabled();
 		expect( screen.queryByText( /You can add up to/ ) ).not.toBeInTheDocument();
@@ -141,7 +141,7 @@ describe( '<SshKeys>', () => {
 			} ),
 		] );
 
-		render( <SshKeys /> );
+		await renderLoaded( <SshKeys /> );
 
 		expect( await screen.findByText( 'Studio' ) ).toBeVisible();
 		expect( screen.getByText( /^Expires on January 15, 2999 at \d{1,2}:\d{2}/ ) ).toBeVisible();
@@ -159,7 +159,7 @@ describe( '<SshKeys>', () => {
 		] );
 		const scope = nock( API ).delete( '/wpcom/v2/me/ssh-keys/studio-key' ).reply( 200, {} );
 
-		render( <SshKeys /> );
+		await renderLoaded( <SshKeys /> );
 
 		expect( await screen.findByText( 'Expired' ) ).toBeVisible();
 		expect( screen.queryByText( /Expires on/ ) ).not.toBeInTheDocument();
@@ -181,7 +181,7 @@ describe( '<SshKeys>', () => {
 			} ),
 		] );
 
-		render( <SshKeys /> );
+		await renderLoaded( <SshKeys /> );
 
 		expect( await screen.findByText( 'Studio' ) ).toBeVisible();
 		expect( screen.queryByText( /Expire/ ) ).not.toBeInTheDocument();
@@ -192,7 +192,7 @@ describe( '<SshKeys>', () => {
 			buildKey( { name: 'studio-key', label: 'Studio on MacBook', managed_by: 'studio' } ),
 		] );
 
-		render( <SshKeys /> );
+		await renderLoaded( <SshKeys /> );
 
 		await openActionsMenu( 'Studio on MacBook' );
 		await userEvent.click( screen.getByRole( 'menuitem', { name: 'Edit' } ) );
@@ -210,7 +210,7 @@ describe( '<SshKeys>', () => {
 			.post( '/wpcom/v2/me/ssh-keys/laptop', { label: 'Personal MacBook' } )
 			.reply( 200, buildKey( { name: 'laptop', label: 'Personal MacBook' } ) );
 
-		render( <SshKeys /> );
+		await renderLoaded( <SshKeys /> );
 
 		await openActionsMenu( 'Laptop' );
 		await userEvent.click( screen.getByRole( 'menuitem', { name: 'Edit' } ) );
@@ -229,7 +229,7 @@ describe( '<SshKeys>', () => {
 			.post( '/wpcom/v2/me/ssh-keys/laptop', { key: VALID_KEY } )
 			.reply( 200, buildKey( { name: 'laptop', label: 'Laptop' } ) );
 
-		render( <SshKeys /> );
+		await renderLoaded( <SshKeys /> );
 
 		await openActionsMenu( 'Laptop' );
 		await userEvent.click( screen.getByRole( 'menuitem', { name: 'Edit' } ) );
@@ -247,7 +247,7 @@ describe( '<SshKeys>', () => {
 			.post( '/wpcom/v2/me/ssh-keys/laptop', { label: 'New laptop', key: VALID_KEY } )
 			.reply( 200, buildKey( { name: 'laptop', label: 'New laptop' } ) );
 
-		render( <SshKeys /> );
+		await renderLoaded( <SshKeys /> );
 
 		await openActionsMenu( 'Laptop' );
 		await userEvent.click( screen.getByRole( 'menuitem', { name: 'Edit' } ) );
@@ -265,7 +265,7 @@ describe( '<SshKeys>', () => {
 	test( 'disables saving until something changes', async () => {
 		mockSshKeys( [ buildKey( { name: 'laptop', label: 'Laptop' } ) ] );
 
-		render( <SshKeys /> );
+		await renderLoaded( <SshKeys /> );
 
 		await openActionsMenu( 'Laptop' );
 		await userEvent.click( screen.getByRole( 'menuitem', { name: 'Edit' } ) );
@@ -277,7 +277,7 @@ describe( '<SshKeys>', () => {
 		mockSshKeys( [ buildKey( { name: 'laptop', label: 'Laptop' } ) ] );
 		const scope = nock( API ).post( '/wpcom/v2/me/ssh-keys/laptop' ).reply( 200, {} );
 
-		render( <SshKeys /> );
+		await renderLoaded( <SshKeys /> );
 
 		await openActionsMenu( 'Laptop' );
 		await userEvent.click( screen.getByRole( 'menuitem', { name: 'Edit' } ) );
@@ -293,7 +293,7 @@ describe( '<SshKeys>', () => {
 		mockSshKeys( [ buildKey( { name: 'laptop', label: 'Laptop', site_ids: [ 1, 2, 3 ] } ) ] );
 		const scope = nock( API ).delete( '/wpcom/v2/me/ssh-keys/laptop' ).reply( 200, {} );
 
-		render( <SshKeys /> );
+		await renderLoaded( <SshKeys /> );
 
 		await openActionsMenu( 'Laptop' );
 		await userEvent.click( screen.getByRole( 'menuitem', { name: 'Delete' } ) );

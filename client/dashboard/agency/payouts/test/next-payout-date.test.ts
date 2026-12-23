@@ -3,41 +3,41 @@ import {
 	getNextPayoutDateActivityWindow,
 	getCurrentCyclePayoutDate,
 	getCurrentCycleActivityWindow,
-} from '../get-next-payout-date';
+} from '../utils/next-payout-date';
 
-describe( 'get-next-payout-date', () => {
+describe( 'next-payout-date', () => {
 	describe( 'getNextPayoutDate', () => {
-		it( 'should return March 2nd for dates before March 2nd', () => {
+		test( 'should return March 2nd for dates before March 2nd', () => {
 			const result = getNextPayoutDate( new Date( '2024-02-15' ) );
 			expect( result ).toEqual( new Date( '2024-03-02' ) );
 		} );
 
-		it( 'should return June 1st for dates between March 2nd and June 1st', () => {
+		test( 'should return June 1st for dates between March 2nd and June 1st', () => {
 			const result = getNextPayoutDate( new Date( '2024-04-15' ) );
 			expect( result ).toEqual( new Date( '2024-06-01' ) );
 		} );
 
-		it( 'should return September 1st for dates between June 1st and September 1st', () => {
+		test( 'should return September 1st for dates between June 1st and September 1st', () => {
 			const result = getNextPayoutDate( new Date( '2024-07-15' ) );
 			expect( result ).toEqual( new Date( '2024-09-01' ) );
 		} );
 
-		it( 'should return December 1st for dates between September 1st and December 1st', () => {
+		test( 'should return December 1st for dates between September 1st and December 1st', () => {
 			const result = getNextPayoutDate( new Date( '2024-10-15' ) );
 			expect( result ).toEqual( new Date( '2024-12-01' ) );
 		} );
 
-		it( 'should return March 2nd of next year for dates after December 1st', () => {
+		test( 'should return March 2nd of next year for dates after December 1st', () => {
 			const result = getNextPayoutDate( new Date( '2024-12-15' ) );
 			expect( result ).toEqual( new Date( '2025-03-02' ) );
 		} );
 
-		it( 'should return March 2nd of next year for dates on December 1st', () => {
+		test( 'should return March 2nd of next year for dates on December 1st', () => {
 			const result = getNextPayoutDate( new Date( '2024-12-01' ) );
 			expect( result ).toEqual( new Date( '2025-03-02' ) );
 		} );
 
-		it( 'should handle exact payout dates correctly', () => {
+		test( 'should handle exact payout dates correctly', () => {
 			// On March 1st, next payout is March 2nd
 			let result = getNextPayoutDate( new Date( '2024-03-01' ) );
 			expect( result ).toEqual( new Date( '2024-03-02' ) );
@@ -59,7 +59,7 @@ describe( 'get-next-payout-date', () => {
 			expect( result ).toEqual( new Date( '2025-03-02' ) );
 		} );
 
-		it( 'should handle year transitions correctly', () => {
+		test( 'should handle year transitions correctly', () => {
 			// January should return March 2nd of same year
 			const result = getNextPayoutDate( new Date( '2024-01-15' ) );
 			expect( result ).toEqual( new Date( '2024-03-02' ) );
@@ -71,7 +71,7 @@ describe( 'get-next-payout-date', () => {
 	} );
 
 	describe( 'getNextPayoutDateActivityWindow', () => {
-		it( 'should return Q4 activity window for dates before March 2nd', () => {
+		test( 'should return Q4 activity window for dates before March 2nd', () => {
 			const result = getNextPayoutDateActivityWindow( new Date( '2024-02-15' ) );
 			expect( result ).toEqual( {
 				start: new Date( '2023-10-01' ),
@@ -79,7 +79,7 @@ describe( 'get-next-payout-date', () => {
 			} );
 		} );
 
-		it( 'should return Q1 activity window for dates between March 2nd and June 1st', () => {
+		test( 'should return Q1 activity window for dates between March 2nd and June 1st', () => {
 			const result = getNextPayoutDateActivityWindow( new Date( '2024-04-15' ) );
 			expect( result ).toEqual( {
 				start: new Date( '2024-01-01' ),
@@ -87,7 +87,7 @@ describe( 'get-next-payout-date', () => {
 			} );
 		} );
 
-		it( 'should return Q2 activity window for dates between June 1st and September 1st', () => {
+		test( 'should return Q2 activity window for dates between June 1st and September 1st', () => {
 			const result = getNextPayoutDateActivityWindow( new Date( '2024-07-15' ) );
 			expect( result ).toEqual( {
 				start: new Date( '2024-04-01' ),
@@ -95,7 +95,7 @@ describe( 'get-next-payout-date', () => {
 			} );
 		} );
 
-		it( 'should return Q3 activity window for dates between September 1st and December 1st', () => {
+		test( 'should return Q3 activity window for dates between September 1st and December 1st', () => {
 			const result = getNextPayoutDateActivityWindow( new Date( '2024-10-15' ) );
 			expect( result ).toEqual( {
 				start: new Date( '2024-07-01' ),
@@ -103,7 +103,7 @@ describe( 'get-next-payout-date', () => {
 			} );
 		} );
 
-		it( 'should return Q4 activity window for dates after December 1st', () => {
+		test( 'should return Q4 activity window for dates after December 1st', () => {
 			const result = getNextPayoutDateActivityWindow( new Date( '2024-12-15' ) );
 			expect( result ).toEqual( {
 				start: new Date( '2024-10-01' ),
@@ -111,7 +111,7 @@ describe( 'get-next-payout-date', () => {
 			} );
 		} );
 
-		it( 'should handle exact payout dates correctly', () => {
+		test( 'should handle exact payout dates correctly', () => {
 			// On March 1st, next payout is March 2nd, so Q4 activity of previous year
 			let result = getNextPayoutDateActivityWindow( new Date( '2024-03-01' ) );
 			expect( result ).toEqual( {
@@ -136,7 +136,7 @@ describe( 'get-next-payout-date', () => {
 	} );
 
 	describe( 'getCurrentCyclePayoutDate', () => {
-		it( 'should return March 2nd for dates in Q4 activity period (Oct-Dec)', () => {
+		test( 'should return March 2nd for dates in Q4 activity period (Oct-Dec)', () => {
 			// October
 			let result = getCurrentCyclePayoutDate( new Date( '2024-10-15' ) );
 			expect( result ).toEqual( new Date( '2025-03-02' ) );
@@ -150,7 +150,7 @@ describe( 'get-next-payout-date', () => {
 			expect( result ).toEqual( new Date( '2025-03-02' ) );
 		} );
 
-		it( 'should return June 1st for dates in Q1 activity period (Jan-Mar)', () => {
+		test( 'should return June 1st for dates in Q1 activity period (Jan-Mar)', () => {
 			// January
 			let result = getCurrentCyclePayoutDate( new Date( '2024-01-15' ) );
 			expect( result ).toEqual( new Date( '2024-06-01' ) );
@@ -164,7 +164,7 @@ describe( 'get-next-payout-date', () => {
 			expect( result ).toEqual( new Date( '2024-06-01' ) );
 		} );
 
-		it( 'should return September 1st for dates in Q2 activity period (Apr-Jun)', () => {
+		test( 'should return September 1st for dates in Q2 activity period (Apr-Jun)', () => {
 			// April
 			let result = getCurrentCyclePayoutDate( new Date( '2024-04-15' ) );
 			expect( result ).toEqual( new Date( '2024-09-01' ) );
@@ -178,7 +178,7 @@ describe( 'get-next-payout-date', () => {
 			expect( result ).toEqual( new Date( '2024-09-01' ) );
 		} );
 
-		it( 'should return December 1st for dates in Q3 activity period (Jul-Sep)', () => {
+		test( 'should return December 1st for dates in Q3 activity period (Jul-Sep)', () => {
 			// July
 			let result = getCurrentCyclePayoutDate( new Date( '2024-07-15' ) );
 			expect( result ).toEqual( new Date( '2024-12-01' ) );
@@ -194,7 +194,7 @@ describe( 'get-next-payout-date', () => {
 	} );
 
 	describe( 'getCurrentCycleActivityWindow', () => {
-		it( 'should return Q4 activity window for dates in Q4 period (Oct-Dec)', () => {
+		test( 'should return Q4 activity window for dates in Q4 period (Oct-Dec)', () => {
 			const result = getCurrentCycleActivityWindow( new Date( '2024-10-15' ) );
 			expect( result ).toEqual( {
 				start: new Date( '2024-10-01' ),
@@ -202,7 +202,7 @@ describe( 'get-next-payout-date', () => {
 			} );
 		} );
 
-		it( 'should return Q1 activity window for dates in Q1 period (Jan-Mar)', () => {
+		test( 'should return Q1 activity window for dates in Q1 period (Jan-Mar)', () => {
 			const result = getCurrentCycleActivityWindow( new Date( '2024-02-15' ) );
 			expect( result ).toEqual( {
 				start: new Date( '2024-01-01' ),
@@ -210,7 +210,7 @@ describe( 'get-next-payout-date', () => {
 			} );
 		} );
 
-		it( 'should return Q2 activity window for dates in Q2 period (Apr-Jun)', () => {
+		test( 'should return Q2 activity window for dates in Q2 period (Apr-Jun)', () => {
 			const result = getCurrentCycleActivityWindow( new Date( '2024-05-15' ) );
 			expect( result ).toEqual( {
 				start: new Date( '2024-04-01' ),
@@ -218,7 +218,7 @@ describe( 'get-next-payout-date', () => {
 			} );
 		} );
 
-		it( 'should return Q3 activity window for dates in Q3 period (Jul-Sep)', () => {
+		test( 'should return Q3 activity window for dates in Q3 period (Jul-Sep)', () => {
 			const result = getCurrentCycleActivityWindow( new Date( '2024-08-15' ) );
 			expect( result ).toEqual( {
 				start: new Date( '2024-07-01' ),
@@ -226,7 +226,7 @@ describe( 'get-next-payout-date', () => {
 			} );
 		} );
 
-		it( 'should handle edge dates correctly', () => {
+		test( 'should handle edge dates correctly', () => {
 			// First day of Q1
 			let result = getCurrentCycleActivityWindow( new Date( '2024-01-01' ) );
 			expect( result ).toEqual( {

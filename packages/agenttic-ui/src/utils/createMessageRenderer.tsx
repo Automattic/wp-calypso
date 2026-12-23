@@ -19,6 +19,7 @@ export type { MarkdownExtensions } from '../markdown-extensions/types';
 type StreamingUtils = {
 	parseIncompleteMarkdown: ( text: string ) => string;
 	parseMarkdownIntoBlocks: ( markdown: string ) => Promise< string[] >;
+	endsInCode: ( markdown: string ) => Promise< boolean >;
 };
 
 let streamingUtils: StreamingUtils | null = null;
@@ -39,6 +40,7 @@ async function loadStreamingUtils(): Promise< StreamingUtils > {
 		streamingUtils = {
 			parseIncompleteMarkdown: incomplete.parseIncompleteMarkdown,
 			parseMarkdownIntoBlocks: blocks.parseMarkdownIntoBlocks,
+			endsInCode: blocks.endsInCode,
 		};
 		return streamingUtils;
 	} );
@@ -93,12 +95,16 @@ export function createMessageRenderer(
 			if ( enableStreaming ) {
 				loadStreamingUtils()
 					.then( async ( utils ) => {
-						const blocks = await utils.parseMarkdownIntoBlocks( children );
-						const processedContent = blocks
-							.map( ( block ) => {
-								return utils.parseIncompleteMarkdown( block.trim() );
-							} )
-							.join( '\n\n' );
+						const text = children.trimEnd();
+						const blocks = await utils.parseMarkdownIntoBlocks( text );
+						// Only the last block can be unfinished. The others keep their exact text.
+						const lastBlock = blocks.pop() ?? '';
+						// Code is literal, so closing marks would show up in it.
+						const isCode = await utils.endsInCode( text );
+						const processedContent =
+							blocks.join( '' ) +
+							( isCode ? lastBlock : utils.parseIncompleteMarkdown( lastBlock ) ) +
+							children.slice( text.length );
 						setProcessedText( processedContent );
 					} )
 					.catch( () => {
