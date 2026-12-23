@@ -1,4 +1,5 @@
 import config from '@automattic/calypso-config';
+import { localeRegexString } from '@automattic/i18n-utils';
 import {
 	getStoredClaudeConnectorRedirect,
 	isClaudeConnectorAuthorizeUrl,
@@ -54,10 +55,26 @@ export function continueMcpOAuthLogin( attempt: McpOAuthAttempt | null ) {
 	continuing = attempt;
 }
 
-function forDestination( redirectTo: string, service = 'chatgpt' ) {
+const STEPPER_STEP = new RegExp(
+	`^/setup/([\\w-]+)/([\\w-]+)(/${ localeRegexString })?/?\\?[^\\s#]+$`
+);
+
+// Stepper's user step links to login with its next step as the destination, or with its own page
+// from the existing account notice. Accept either only beside the user step that made the link.
+function isStepperLogin( redirectTo: string, signupUrl?: string | null ) {
+	const [ , flow, step, locale = '' ] = STEPPER_STEP.exec( redirectTo ) ?? [];
+	return (
+		!! flow && signupUrl === ( step === 'user' ? redirectTo : `/setup/${ flow }/user${ locale }` )
+	);
+}
+
+function forDestination( redirectTo: string, service = 'chatgpt', signupUrl?: string | null ) {
 	// Stepper uses its own user-step URL as the destination for a login bounce.
-	if ( /^https:\/\/wordpress\.com\/setup\/[\w-]+\/user\/?\?[^\s#]+$/.test( redirectTo ) ) {
-		const params = getUnambiguousParams( new URL( redirectTo ).search );
+	if (
+		/^https:\/\/wordpress\.com\/setup\/[\w-]+\/user\/?\?[^\s#]+$/.test( redirectTo ) ||
+		isStepperLogin( redirectTo, signupUrl )
+	) {
+		const params = getUnambiguousParams( redirectTo.slice( redirectTo.indexOf( '?' ) ) );
 		if ( ! params || params.has( 'oauth2_redirect' ) ) {
 			return null;
 		}
@@ -215,7 +232,7 @@ function resolveLoginAttempt( { querystring, query, params, pathname, store, sta
 	}
 	if ( search.has( 'redirect_to' ) ) {
 		return search.get( 'redirect_to' ) === query.redirect_to
-			? forDestination( query.redirect_to, service )
+			? forDestination( query.redirect_to, service, service ? null : search.get( 'signup_url' ) )
 			: null;
 	}
 	if ( /^\/log-in\/link\/use(?:\/|$)/.test( pathname ) ) {

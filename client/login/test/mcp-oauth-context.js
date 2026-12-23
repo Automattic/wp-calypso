@@ -17,6 +17,8 @@ import {
 	saveSocialLinkRedirect,
 	SOCIAL_LINK_REDIRECT_KEY,
 } from 'calypso/blocks/login/utils/social-link-redirect';
+import { login as getLoginPath } from 'calypso/lib/paths';
+import { addQueryArgs } from 'calypso/lib/url';
 import loginReducer from 'calypso/state/login/reducer';
 import { setRoute } from 'calypso/state/route/actions';
 import { queryReducer } from 'calypso/state/route/query/reducer';
@@ -429,6 +431,148 @@ describe( 'signup destinations', () => {
 		expect( route( { search: redirect( stepper ) } ).result ).toEqual( other );
 		expect( route( { search: redirect( stepper + '&redirect_to=other' ) } ).result ).toBeNull();
 		expect( signup( search + '&redirect.to=other' ) ).toBeNull();
+	} );
+
+	describe( 'from the Stepper user step', () => {
+		const userStep = '/setup/onboarding/user';
+		const nextStep = '/setup/onboarding/domains';
+		const target = '?' + redirect( destination( attempt ) );
+
+		// Build the link as the step does. It passes both URLs without an origin.
+		const visit = ( redirectTo, signupUrl, { locale, extra = {}, ...options } = {} ) => {
+			const link = addQueryArgs( extra, getLoginPath( { redirectTo, signupUrl, locale } ) );
+			const [ pathname, search ] = link.split( /\?(.*)/ );
+			const params = new URLSearchParams( search );
+			expect( params.get( 'redirect_to' ) ).toBe( redirectTo );
+			expect( params.get( 'signup_url' ) ).toBe( signupUrl ?? null );
+			return route( { pathname, search, ...options } ).result;
+		};
+		const email = { email_address: 'user@example.com' };
+
+		it.each( [
+			[ 'the log in link', nextStep + target, userStep ],
+			[
+				'the existing email redirect',
+				nextStep + target,
+				userStep,
+				{ extra: { ...email, is_signup_existing_account: true } },
+			],
+			[ 'the existing account notice', userStep + target, userStep + target, { extra: email } ],
+			[ 'a trailing slash', userStep + '/' + target, userStep + '/' + target ],
+			[ 'other query parameters', nextStep + target + '&ref=fixture', userStep ],
+			[
+				'another flow',
+				'/setup/ai-site-builder/site-spec' + target,
+				'/setup/ai-site-builder/user',
+			],
+			[
+				'a localized log in link',
+				nextStep + '/pt-br' + target,
+				userStep + '/pt-br',
+				{ locale: 'pt-br' },
+			],
+			[
+				'a localized notice',
+				userStep + '/pt-br' + target,
+				userStep + '/pt-br' + target,
+				{ extra: email },
+			],
+		] )( 'accepts %s', ( label, redirectTo, signupUrl, options ) => {
+			expect( visit( redirectTo, signupUrl, options ) ).toEqual( attempt );
+		} );
+
+		it.each( [
+			[ 'no signup URL', nextStep + target, undefined ],
+			[ 'no signup URL on the user step', userStep + target, undefined ],
+			[ 'another flow', nextStep + target, '/setup/ai-site-builder/user' ],
+			[
+				'another flow on the user step',
+				userStep + target,
+				'/setup/ai-site-builder/user' + target,
+			],
+			[ 'another signup', nextStep + target, '/start/account' ],
+			[ 'another step', nextStep + target, '/setup/onboarding/plans' ],
+			[ 'the next step itself', nextStep + target, nextStep + target ],
+			[ 'a missing locale', nextStep + '/pt-br' + target, userStep ],
+			[ 'an extra locale', nextStep + target, userStep + '/pt-br' ],
+			[ 'a different locale', nextStep + '/pt-br' + target, userStep + '/fr' ],
+			[ 'an unexpected query', nextStep + target, userStep + '?ref=fixture' ],
+			[ 'a different notice query', userStep + target, userStep + target + '&ref=fixture' ],
+			[ 'an absolute URL', nextStep + target, 'https://wordpress.com' + userStep ],
+			[ 'another host', nextStep + target, 'https://example.com' + userStep ],
+			[ 'a protocol-relative host', nextStep + target, '//example.com' + userStep ],
+		] )( 'rejects a pair with %s', ( label, redirectTo, signupUrl ) => {
+			expect( visit( redirectTo, signupUrl ) ).toBeNull();
+		} );
+
+		// The notice names its own page twice, so a bad URL must not vouch for itself.
+		it.each( [
+			[ 'a protocol-relative host', '//example.com', '' ],
+			[ 'a protocol-relative WordPress.com', '//wordpress.com', '' ],
+			[ 'a backslash host', '/\\example.com', '' ],
+			[ 'another origin', 'https://example.com', '' ],
+			[ 'an insecure origin', 'http://wordpress.com', '' ],
+			[ 'a lookalike host', 'https://wordpress.com.example.com', '' ],
+			[ 'a host behind credentials', 'https://wordpress.com@example.com', '' ],
+			[ 'leading whitespace', ' ', '' ],
+			[ 'a fragment', '', '&ref=fixture#fixture' ],
+			[ 'a duplicate destination', '', '&redirect_to=other' ],
+			[ 'an aliased destination', '', '&redirect.to=other' ],
+			[ 'a mixed destination', '', '&oauth2_redirect=other' ],
+		] )( 'rejects %s', ( label, before, after ) => {
+			const notice = before + userStep + target + after;
+			expect( visit( notice, notice ) ).toBeNull();
+			expect( visit( before + nextStep + target + after, userStep ) ).toBeNull();
+		} );
+
+		it.each( [
+			'/setup/user',
+			'/setup/../user',
+			'/setup/onboarding/user/extra',
+			'/setup/onboarding/user/pt-br/extra',
+			'/start/onboarding/user',
+			'setup/onboarding/user',
+		] )( 'rejects the path %s', ( path ) => {
+			expect( visit( path + target, path + target ) ).toBeNull();
+			expect( visit( path.replace( 'user', 'domains' ) + target, path ) ).toBeNull();
+		} );
+
+		it.each( [
+			[ 'no destination', '?ref=fixture' ],
+			[ 'an unsigned destination', '?' + redirect( '/home' ) ],
+			[ 'a second Stepper page', '?' + redirect( userStep + target ) ],
+			[
+				'no attempt ID',
+				'?' + redirect( destination( attempt ).replace( /&oauth2_1_funnel_attempt=\w+/, '' ) ),
+			],
+			[ 'an expired attempt', '?' + redirect( destination( { ...attempt, expires: now } ) ) ],
+		] )( 'ignores storage when the page has %s', ( label, search ) => {
+			saveChatGPTConnectorRedirect( { ...request(), attempt } );
+			sessionStorage.setItem( 'login_redirect_to', destination( attempt ) );
+			expect( visit( nextStep + search, userStep ) ).toBeNull();
+			expect( visit( userStep + search, userStep + search ) ).toBeNull();
+		} );
+
+		it( 'rejects a repeated signup URL', () => {
+			const search = new URLSearchParams( {
+				redirect_to: nextStep + target,
+				signup_url: userStep,
+			} ).toString();
+			expect( route( { search } ).result ).toEqual( attempt );
+			expect( route( { search: search + '&signup_url=other' } ).result ).toBeNull();
+			expect( route( { search: search + '&signup.url=other' } ).result ).toBeNull();
+		} );
+
+		it( 'does not apply the pair to a provider callback', () => {
+			const options = {
+				pathname: '/log-in/google/callback',
+				params: { socialService: 'google' },
+				extra: { service: 'google', code: 'fixture' },
+			};
+			expect( visit( nextStep + target, userStep, options ) ).toBeNull();
+			sessionStorage.setItem( 'login_redirect_to', nextStep + target );
+			expect( callback( 'google' ) ).toBeNull();
+		} );
 	} );
 
 	it( 'accepts only the matching signup resume on Google return, leaving login rules intact', () => {
