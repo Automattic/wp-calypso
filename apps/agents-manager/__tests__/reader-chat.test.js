@@ -59,6 +59,7 @@ beforeAll( () => {
 const { createCalypsoAuthProvider } =
 	await import( '@automattic/agents-manager/src/auth/calypso-auth-provider' );
 const { loadAgentticTranslations } = await import( '@automattic/agenttic-ui' );
+const { createReduxStore, dispatch, register } = await import( '@wordpress/data' );
 const { resetLocaleData } = await import( '@wordpress/i18n' );
 const {
 	ReaderChatApp,
@@ -191,6 +192,102 @@ describe( 'setupTracksEvents', () => {
 				{ is_a11n: expected, blog_id: 123, suggestion: 'Hi' },
 			],
 		] );
+	} );
+
+	describe( 'opened', () => {
+		const STORE = 'automattic/agents-manager';
+		const STORAGE_KEY = 'jetpack-reader-chat-open-reader-chat';
+		const setIsOpen = ( isOpen ) => dispatch( STORE ).setIsOpen( isOpen );
+		const getOpenedCount = () =>
+			( window._tkq ?? [] ).filter( ( [ , name ] ) => name === 'jetpack_reader_chat_opened' )
+				.length;
+
+		beforeAll( () => {
+			register(
+				createReduxStore( STORE, {
+					reducer: ( state = { isOpen: false, changes: 0 }, action ) =>
+						action.type === 'SET_IS_OPEN'
+							? { isOpen: action.isOpen, changes: state.changes + 1 }
+							: state,
+					actions: { setIsOpen: ( isOpen ) => ( { type: 'SET_IS_OPEN', isOpen } ) },
+					selectors: { getAgentsManagerState: ( state ) => state },
+				} )
+			);
+		} );
+
+		beforeEach( () => {
+			setIsOpen( false );
+		} );
+
+		afterEach( () => {
+			window.sessionStorage.clear();
+		} );
+
+		it( 'records each time the reader opens the chat', () => {
+			setupTracksEvents();
+
+			setIsOpen( true );
+			setIsOpen( false );
+			setIsOpen( true );
+
+			expect( getOpenedCount() ).toBe( 2 );
+		} );
+
+		it( 'skips a chat left open that reopens by itself, but not the next open', () => {
+			window.sessionStorage.setItem( STORAGE_KEY, '1' );
+			setupTracksEvents();
+
+			// Other store changes land before the chat mounts and reopens.
+			setIsOpen( false );
+			setIsOpen( true );
+
+			expect( getOpenedCount() ).toBe( 0 );
+
+			setIsOpen( false );
+			setIsOpen( true );
+
+			expect( getOpenedCount() ).toBe( 1 );
+		} );
+	} );
+
+	describe( 'message_sent with Enter', () => {
+		const SEND = '<button aria-label="Send message"></button>';
+
+		it.each( [
+			[ 'records it when the message can be sent', SEND, {}, 1 ],
+			[
+				'skips it while a reply is running',
+				'<button aria-label="Stop processing"></button>',
+				{},
+				0,
+			],
+			[
+				'skips it when the send button is disabled',
+				'<button aria-label="Send message" disabled></button>',
+				{},
+				0,
+			],
+			[ 'skips Shift+Enter', SEND, { shiftKey: true }, 0 ],
+			[ 'skips the Enter that ends an IME composition', SEND, { isComposing: true }, 0 ],
+			[ 'skips the Enter that ends an IME composition in Safari', SEND, { keyCode: 229 }, 0 ],
+		] )( '%s', ( _, button, eventInit, expectedCount ) => {
+			document.body.innerHTML = `<div data-slot="chat-input"><textarea>Hi</textarea>${ button }</div>`;
+			setupTracksEvents();
+
+			document
+				.querySelector( 'textarea' )
+				.dispatchEvent(
+					new window.KeyboardEvent( 'keydown', { key: 'Enter', bubbles: true, ...eventInit } )
+				);
+
+			expect( window._tkq ?? [] ).toEqual(
+				Array( expectedCount ).fill( [
+					'recordEvent',
+					'jetpack_reader_chat_message_sent',
+					{ is_a11n: 'none', trigger: 'enter' },
+				] )
+			);
+		} );
 	} );
 } );
 
