@@ -13,7 +13,7 @@ import { thunk } from 'redux-thunk';
 import { vi } from 'vitest';
 import { AppleLoginButton } from 'calypso/components/social-buttons/apple';
 import { exchangeSocialAuthCode } from 'calypso/components/social-buttons/exchange-social-auth-code';
-import { saveMcpOAuthHandoff } from 'calypso/lib/login/mcp-oauth-attempt';
+import { readMcpOAuthHandoff, saveMcpOAuthHandoff } from 'calypso/lib/login/mcp-oauth-attempt';
 import { createSocialAccountAndRecord } from 'calypso/lib/signup/social-account';
 import {
 	getConnectorRequest,
@@ -41,6 +41,7 @@ import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import ConnectedLoginForm, { LoginForm } from '../login-form';
 import SocialLoginForm from '../social';
 import SocialConnectPrompt from '../social-connect-prompt';
+import { resetClaudeConnectorAutoStart } from '../utils/claude-connector';
 
 vi.mock( '@automattic/calypso-analytics', async ( importOriginal ) => ( {
 	...( await importOriginal() ),
@@ -173,6 +174,7 @@ beforeEach( () => {
 } );
 
 afterEach( () => {
+	resetClaudeConnectorAutoStart();
 	vi.mocked( SocialLoginForm ).mockReset();
 	vi.restoreAllMocks();
 	vi.clearAllMocks();
@@ -672,10 +674,13 @@ describe( 'MCP login form', () => {
 			const handler = social().handleLogin;
 			const event = { currentTarget: { getAttribute: () => service } };
 			act( () => social().trackLoginAndRememberRedirect( event ) );
-			update( { currentQuery: getMcpOAuthQuery() } );
-			await act( async () => handler( { service } ) );
+			const currentQuery = getMcpOAuthQuery();
+			update( { currentQuery } );
 			act( () => social().trackLoginAndRememberRedirect( event ) );
-			await act( async () => social().handleLogin( { service } ) );
+			await act( async () => handler( { service }, null ) );
+			await act( async () =>
+				social().handleLogin( { service }, getMcpOAuthLoginAttempt( currentQuery ) )
+			);
 			expect( props.onSuccess ).toHaveBeenCalledTimes( 2 );
 			expect( sequence() ).toEqual( [
 				'login_visible.shown',
@@ -787,6 +792,29 @@ describe( 'MCP provider departures from the login form', () => {
 		redirect_to: '/setup/onboarding/domains?' + new URLSearchParams( { redirect_to: target() } ),
 		signup_url: '/setup/onboarding/user',
 	} );
+
+	it.each( [ false, true ] )(
+		'uses only the captured login for Claude auto-start with a mixed redirect: %s',
+		( mixed ) => {
+			const redirectTo =
+				target() + '&idp_hint=claude&redirect_uri=https%3A%2F%2Fclaude.ai%2Ffixture';
+			const query = { redirect_to: redirectTo, ...( mixed && { oauth2_redirect: 'x' } ) };
+			captureMcpOAuthLogin( {
+				query,
+				querystring: new URLSearchParams( query ).toString(),
+				params: {},
+				pathname: '/log-in',
+			} );
+			const attempt = getMcpOAuthLoginAttempt( query );
+			expect( Boolean( attempt ) ).toBe( ! mixed );
+			saveMcpOAuthHandoff( getMcpOAuthLoginAttempt( getMcpOAuthQuery() ), 'claude' );
+			renderLogin( { currentQuery: query, redirectTo, claudeStartUrl: '/provider' } );
+			expect( browserLocation.replace ).toHaveBeenCalledExactlyOnceWith( '/provider' );
+			expect( sessionStorage.getItem( 'login_redirect_to' ) ).toBe( redirectTo );
+			expect( sequence() ).toEqual( mixed ? [] : [ 'provider_handoff.started' ] );
+			expect( readMcpOAuthHandoff( 'claude' ) ).toEqual( attempt );
+		}
+	);
 
 	// Open a login page, click the real provider button, then drop the page.
 	async function leave( service, query ) {

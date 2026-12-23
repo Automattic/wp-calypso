@@ -303,6 +303,8 @@ describe( 'provider destinations', () => {
 		sessionStorage.setItem( 'login_redirect_to', '/home' );
 		expect( callback( 'claude' ) ).toBeNull();
 		sessionStorage.removeItem( 'login_redirect_to' );
+		expect( callback( 'claude' ) ).toBeNull();
+		saveMcpOAuthHandoff( other, 'claude' );
 		expect( callback( 'claude' ) ).toEqual( other );
 		expect( sessionStorage.getItem( CLAUDE_CONNECTOR_REDIRECT_KEY ) ).toBe( destination( other ) );
 		saveClaudeConnectorRedirect( destination( other ) );
@@ -735,9 +737,26 @@ describe( 'provider departures', () => {
 		};
 		const leaveAutomatically = () => {
 			saveClaudeConnectorRedirect( destination( later ) );
+			handoff( 'claude', later );
 			sessionStorage.removeItem( 'login_redirect_to' );
 			return later;
 		};
+
+		it.each( [ 'reload', 'back_forward' ] )(
+			'leaves a signed-in Claude reconnect unattributed on %s',
+			( type ) => {
+				const reconnect = () => callback( 'claude', { signedIn: true } );
+				awaitClaudeConnectReturn( destination( other ) );
+				expect( reconnect() ).toEqual( other );
+				if ( type === 'back_forward' ) {
+					awaitClaudeConnectReturn( destination( later ) );
+				}
+				const pending = sessionStorage.getItem( PENDING_CLAUDE_CONNECT_KEY );
+				opened( type );
+				expect( reconnect() ).toBeNull();
+				expect( sessionStorage.getItem( PENDING_CLAUDE_CONNECT_KEY ) ).toBe( pending );
+			}
+		);
 
 		it.each( [
 			[ 'direct', leaveDirect ],
@@ -870,10 +889,37 @@ describe( 'provider departures', () => {
 		} );
 	} );
 
-	it( 'keeps the automatic Claude start', () => {
-		vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
-		expect( startClaudeConnectorAutoStart( destination( other ), '/provider' ) ).toBe( true );
-		resetClaudeConnectorAutoStart();
-		expect( callback( 'claude' ) ).toEqual( other );
+	it.each( [
+		[ 'valid', '', other ],
+		[ 'mixed', '&oauth2_redirect=x', null ],
+	] )(
+		'keeps the %s Claude auto-start decision with only the dedicated redirect left',
+		( _, extra, expected ) => {
+			vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
+			const url = destination( other );
+			const { result } = route( { search: redirect( url ) + extra } );
+			expect( result ).toEqual( expected );
+			expect( startClaudeConnectorAutoStart( url, '/provider', result ) ).toBe( true );
+			resetClaudeConnectorAutoStart();
+			expect( callback( 'claude' ) ).toEqual( expected );
+			sessionStorage.removeItem( 'login_redirect_to' );
+			expect( callback( 'claude' ) ).toEqual( expected );
+			expect( sessionStorage.getItem( CLAUDE_CONNECTOR_REDIRECT_KEY ) ).toBe( url );
+		}
+	);
+
+	it( 'matches the manual provider proving ownership for a stored Claude link', () => {
+		const socialAccountLink = {
+			isLinking: true,
+			email: 'fixture',
+			authInfo: { service: 'claude' },
+		};
+		const proof = () => callback( 'github', { loginState: { socialAccountLink } } );
+		saveClaudeConnectorRedirect( destination( other ) );
+		sessionStorage.removeItem( 'login_redirect_to' );
+		handoff( 'github', other );
+		expect( proof() ).toEqual( other );
+		handoff( 'github', null );
+		expect( proof() ).toBeNull();
 	} );
 } );

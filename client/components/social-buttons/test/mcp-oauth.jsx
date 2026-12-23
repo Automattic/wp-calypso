@@ -93,12 +93,12 @@ afterEach( () => {
 } );
 
 test( 'only a successful automatic start sends a handoff, once per departure', () => {
-	const url =
-		getMcpOAuthQuery().redirect_to +
-		'&idp_hint=claude&redirect_uri=https%3A%2F%2Fclaude.ai%2Ffixture';
-	expect( startClaudeConnectorAutoStart( url, '' ) ).toBe( false );
-	expect( startClaudeConnectorAutoStart( url, '/provider' ) ).toBe( true );
-	expect( startClaudeConnectorAutoStart( url, '/provider' ) ).toBe( false );
+	const query = getMcpOAuthQuery();
+	const attempt = getMcpOAuthLoginAttempt( query );
+	const url = query.redirect_to + '&idp_hint=claude&redirect_uri=https%3A%2F%2Fclaude.ai%2Ffixture';
+	expect( startClaudeConnectorAutoStart( url, '', attempt ) ).toBe( false );
+	expect( startClaudeConnectorAutoStart( url, '/provider', attempt ) ).toBe( true );
+	expect( startClaudeConnectorAutoStart( url, '/provider', attempt ) ).toBe( false );
 	expect( steps() ).toEqual( [ event( 'claude', 'provider_handoff', 'started', 'auto' ) ] );
 	recordTracksEvent.mockClear();
 	const resume = 'r'.repeat( 43 );

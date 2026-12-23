@@ -185,8 +185,8 @@ export class GoogleSocialButton extends Component {
 		const { access_token, id_token } = response.body.data;
 
 		const result = { service: 'google', access_token, id_token };
-		// Another signup can open a popup while this exchange is pending.
-		if ( this.props.mcpOAuthAttempt ) {
+		// Another login or signup can start while this exchange is pending.
+		if ( this.props.isLogin || this.props.mcpOAuthAttempt ) {
 			this.props.responseHandler( result, attempt ?? null );
 		} else {
 			this.props.responseHandler( result );

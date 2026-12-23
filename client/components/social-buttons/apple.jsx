@@ -135,8 +135,8 @@ export class AppleLoginButton extends Component {
 					} );
 				}
 				const response = { service: 'apple', ...result };
-				// A second click can belong to another signup by the time this popup returns.
-				if ( this.props.mcpOAuthAttempt ) {
+				// A second click can belong to another login or signup by the time this popup returns.
+				if ( this.props.isLogin || this.props.mcpOAuthAttempt ) {
 					this.props.responseHandler( response, result?.keyring_id ? ( attempt ?? null ) : null );
 				} else {
 					this.props.responseHandler( response );

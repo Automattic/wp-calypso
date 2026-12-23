@@ -52,7 +52,10 @@ import {
 	getChatGPTConnectorRedirect,
 	isConnectorRedirect,
 } from 'calypso/login/chatgpt-connector/storage';
-import { getMcpOAuthLoginAttempt } from 'calypso/login/mcp-oauth-context';
+import {
+	getMcpOAuthLoginAttempt,
+	matchMcpOAuthLoginAttempt,
+} from 'calypso/login/mcp-oauth-context';
 import WpcomLoginForm from 'calypso/signup/wpcom-login-form';
 import { recordTracksEventWithClientId as recordTracksEvent } from 'calypso/state/analytics/actions';
 import { sendEmailLogin } from 'calypso/state/auth/actions';
@@ -71,6 +74,7 @@ import {
 	getRedirectToOriginal,
 	getRequestError,
 	getSocialAccountIsLinking,
+	getSocialAccountLinkAuthInfo,
 	getSocialAccountLinkEmail,
 	getSocialAccountLinkService,
 	isFormDisabled as isFormDisabledSelector,
@@ -137,6 +141,10 @@ function getCreationResult( response ) {
 	}
 	return response?.created_account === false ? 'switch' : 'success';
 }
+
+// The reducer can open a proof before loginSocialUser rejects. Match its authInfo by
+// identity without putting the attempt in the credentials or retaining them here.
+const socialLoginAttempts = new WeakMap();
 
 export class LoginForm extends Component {
 	state = {
@@ -592,7 +600,10 @@ export class LoginForm extends Component {
 		const { isOneTapAuth, socialAccountIsLinking, socialAccountLinkService } = this.props;
 		const form = this.loginForm.current;
 		const visible = form && ! form.hidden && ( ! isOneTapAuth || socialAccountIsLinking );
-		if ( socialAccountIsLinking && ( visible || this.isFocusedSocialLinking() ) ) {
+		const currentProof =
+			this.props.mcpLinkAttempt === undefined ||
+			matchMcpOAuthLoginAttempt( this.props.mcpLinkAttempt, this.props.currentQuery );
+		if ( socialAccountIsLinking && currentProof && ( visible || this.isFocusedSocialLinking() ) ) {
 			once( 'ownership_proof', 'required', {
 				method: socialAccountLinkService === 'paypal' ? 'other' : socialAccountLinkService,
 				path: 'linking',
@@ -603,7 +614,7 @@ export class LoginForm extends Component {
 		}
 		once( 'login_visible', 'shown' );
 		// The update that starts linking can still have the previous account's type.
-		if ( ! startedLinking && this.isMcpPasswordRequired() ) {
+		if ( currentProof && ! startedLinking && this.isMcpPasswordRequired() ) {
 			once( 'password', 'required', {
 				method: 'password',
 				path: this.isMcpProof() ? 'linking' : 'existing',
@@ -625,10 +636,13 @@ export class LoginForm extends Component {
 	}
 
 	// Capture the operation's method and route before a response can change either.
-	captureMcpSteps( service, entry, defaultPath = 'unknown' ) {
+	captureMcpSteps(
+		service,
+		entry,
+		attempt = getMcpOAuthLoginAttempt( this.props.currentQuery ),
+		defaultPath = 'unknown'
+	) {
 		const { currentQuery } = this.props;
-		// Apple can start login during the button's mount, before the form mounts.
-		const attempt = getMcpOAuthLoginAttempt( currentQuery );
 		const method = service === 'paypal' ? 'other' : service;
 		const path = this.isMcpProof() ? 'linking' : defaultPath;
 		return ( step, result, fields ) => {
@@ -655,7 +669,7 @@ export class LoginForm extends Component {
 		const attempt = getMcpOAuthLoginAttempt( this.props.currentQuery );
 		let record =
 			password && ! this.props.isFormDisabled && this.isMcpPasswordRequired()
-				? this.captureMcpSteps( 'password', 'manual', 'existing' )
+				? this.captureMcpSteps( 'password', 'manual', attempt, 'existing' )
 				: null;
 		if ( record ) {
 			// The focused link screen has an explicit "Use your password" choice.
@@ -1023,7 +1037,10 @@ export class LoginForm extends Component {
 			return false;
 		}
 
-		if ( startClaudeConnectorAutoStart( connectorRedirectTo, this.props.claudeStartUrl ) ) {
+		const attempt = getMcpOAuthLoginAttempt( this.props.currentQuery );
+		if (
+			startClaudeConnectorAutoStart( connectorRedirectTo, this.props.claudeStartUrl, attempt )
+		) {
 			this.addPageShowListener();
 		}
 		return true;
@@ -1248,16 +1265,20 @@ export class LoginForm extends Component {
 		);
 	};
 
-	handleSocialLogin = ( result ) => {
+	handleSocialLogin = ( result, origin ) => {
 		const { currentQuery, initialQuery, socialService, socialServiceResponse } = this.props;
 		const entry = this.mcpManualService === result.service ? 'manual' : 'unknown';
-		// Apple verifies the response after the router replaces the initial callback.
-		// Other exchanges and popups can finish on a later, unrelated login route.
+		// Popups carry their own origin, including null. Redirect buttons exchange the
+		// initial query, except Apple, which verifies the response on the replacement route.
 		const appleReturn =
 			result.service === 'apple' && socialService === 'apple' && socialServiceResponse;
-		const stale = entry === 'unknown' && initialQuery !== currentQuery && ! appleReturn;
-		const record = stale ? () => undefined : this.captureMcpSteps( result.service, entry );
-		const attempt = stale ? null : getMcpOAuthLoginAttempt( currentQuery );
+		let attempt = null;
+		if ( origin !== undefined ) {
+			attempt = matchMcpOAuthLoginAttempt( origin, currentQuery );
+		} else if ( initialQuery === currentQuery || appleReturn ) {
+			attempt = getMcpOAuthLoginAttempt( currentQuery );
+		}
+		const record = this.captureMcpSteps( result.service, entry, attempt );
 		const path = this.isMcpProof() ? 'linking' : 'existing';
 		let redirectTo = this.props.redirectTo;
 		const isClaudeConnector =
@@ -1304,6 +1325,7 @@ export class LoginForm extends Component {
 			redirectTo = getSocialLinkFallbackRedirect( null, 'chatgpt' );
 		}
 
+		socialLoginAttempts.set( result, attempt );
 		this.props.loginSocialUser( result, redirectTo ).then(
 			() => {
 				record( 'social_login', 'success', { path } );
@@ -1919,6 +1941,7 @@ export default connect(
 			redirectTo: getRedirectToOriginal( state ),
 			requestError: getRequestError( state ),
 			socialAccountIsLinking: getSocialAccountIsLinking( state ),
+			mcpLinkAttempt: socialLoginAttempts.get( getSocialAccountLinkAuthInfo( state ) ),
 			socialAccountLinkEmail: getSocialAccountLinkEmail( state ),
 			socialAccountLinkService: getSocialAccountLinkService( state ),
 			userEmail:

@@ -189,12 +189,14 @@ export function getMcpOAuthSignupAttempt(
 	}
 }
 
-function forSocialLink( service: string ) {
-	if ( service === 'claude' ) {
-		return getMcpOAuthAttempt( getStoredClaudeConnectorRedirect() );
+function forSocialLink( linkService: string, provider = linkService ) {
+	if ( linkService === 'claude' ) {
+		return matchHandoff( getMcpOAuthAttempt( getStoredClaudeConnectorRedirect() ), provider );
 	}
 	const connector = getChatGPTConnectorContext( 'chatgpt' );
-	return connector ? connector.attempt : getMcpOAuthAttempt( peekSocialLinkRedirect( service ) );
+	return connector
+		? connector.attempt
+		: getMcpOAuthAttempt( peekSocialLinkRedirect( linkService ) );
 }
 
 // Reload, Back and Forward open an old callback, while the saved records can belong to a newer login.
@@ -235,11 +237,11 @@ function forCallback( service: string, linkService?: string ) {
 	if ( isClaude ) {
 		const claude = getStoredClaudeConnectorRedirect();
 		if ( claude ) {
-			return getMcpOAuthAttempt( claude );
+			return matchHandoff( getMcpOAuthAttempt( claude ), service );
 		}
 	}
 	if ( isFocusedSocialLinkingService( linkService ) ) {
-		return forSocialLink( linkService );
+		return forSocialLink( linkService, service );
 	}
 	return service === 'chatgpt' && config.isEnabled( 'sign-in-with-chatgpt' )
 		? forSocialLink( service )
@@ -263,6 +265,9 @@ function resolveLoginAttempt( { querystring, query, params, pathname, store, sta
 	if ( service === 'claude' && getCurrentUser( store.getState() ) ) {
 		// The second trip connects Claude to an already signed-in account. It
 		// returns only to the destination saved by awaitClaudeConnectReturn.
+		if ( isReopenedPage() ) {
+			return null;
+		}
 		const pending = getClaudeConnectReturn( { clearInvalid: false } );
 		return getMcpOAuthAttempt( pending?.redirectTo );
 	}
