@@ -7,7 +7,6 @@ import {
 import { browserLocation, getUrlParts } from '@automattic/calypso-url';
 import { Button, Card, FormLabel, Gridicon } from '@automattic/components';
 import { Spinner as WPSpinner, Modal } from '@wordpress/components';
-import { getQueryArg } from '@wordpress/url';
 import clsx from 'clsx';
 import debugModule from 'debug';
 import { localize } from 'i18n-calypso';
@@ -1573,12 +1572,8 @@ export class JetpackAuthorize extends Component {
 		const { translate } = this.props;
 		const wooDna = this.getWooDnaConfig();
 		const authSiteId = this.props.authQuery.clientId;
-		const currentUrl = typeof window !== 'undefined' ? window.location.href : '';
-		const siteUrlFromQuery = getQueryArg( currentUrl, 'site_url' );
 		const siteName = decodeEntities(
-			( siteUrlFromQuery || this.props.authQuery.siteUrl || '' )
-				.replace( /^https?:\/\//, '' )
-				.replace( /\/$/, '' )
+			( this.props.authQuery.siteUrl || '' ).replace( /^https?:\/\//, '' ).replace( /\/$/, '' )
 		);
 		const { authorizeSuccess, isAuthorizing } = this.props.authorizationData;
 		const isUnifiedConnection = this.isUnifiedConnectionFlow();
