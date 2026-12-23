@@ -1,3 +1,4 @@
+import './wordpress.scss';
 import { getPersistQueryClientPromise, queryClient } from '@automattic/api-queries';
 import { captureException, initSentry } from '@automattic/calypso-sentry';
 import {
