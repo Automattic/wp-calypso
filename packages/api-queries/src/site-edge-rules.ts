@@ -6,8 +6,8 @@ import {
 	fetchEdgeRule,
 	fetchEdgeRuleCatalog,
 	fetchEdgeRules,
-	restoreAllEdgeRules,
-	suspendAllEdgeRules,
+	pauseAllEdgeRules,
+	resumeAllEdgeRules,
 	updateEdgeRule,
 	validateEdgeRule,
 } from '@automattic/api-core';
@@ -156,16 +156,16 @@ export const siteEdgeRuleDeleteMutation = ( siteId: number ) =>
 		},
 	} );
 
-export const siteEdgeRulesSuspendAllMutation = ( siteId: number ) =>
+export const siteEdgeRulesPauseAllMutation = ( siteId: number ) =>
 	mutationOptions( {
-		meta: { statId: 'site-edge-rules-suspend-all' },
-		mutationFn: () => suspendAllEdgeRules( siteId ),
+		meta: { statId: 'site-edge-rules-pause-all' },
+		mutationFn: () => pauseAllEdgeRules( siteId ),
 		onSuccess: () => queryClient.invalidateQueries( siteEdgeRulesQuery( siteId ) ),
 	} );
 
-export const siteEdgeRulesRestoreAllMutation = ( siteId: number ) =>
+export const siteEdgeRulesResumeAllMutation = ( siteId: number ) =>
 	mutationOptions( {
-		meta: { statId: 'site-edge-rules-restore-all' },
-		mutationFn: () => restoreAllEdgeRules( siteId ),
+		meta: { statId: 'site-edge-rules-resume-all' },
+		mutationFn: () => resumeAllEdgeRules( siteId ),
 		onSuccess: () => queryClient.invalidateQueries( siteEdgeRulesQuery( siteId ) ),
 	} );

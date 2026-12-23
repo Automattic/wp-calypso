@@ -89,7 +89,7 @@ export default function RuleItem( {
 	} );
 
 	const sentence = describeRule( rule, locale );
-	const isSuspended = rule.desired_state === 'suspended' && rule.edge_state !== 'invalid';
+	const isPaused = rule.desired_state === 'suspended' && rule.edge_state !== 'invalid';
 	const canEnable = rule.desired_state !== 'enabled' && rule.edge_state !== 'invalid';
 	const canDisable = rule.desired_state !== 'disabled';
 	const isBusy = enableMutation.isPending || disableMutation.isPending || deleteMutation.isPending;
@@ -125,9 +125,9 @@ export default function RuleItem( {
 							) }
 						</Text>
 					) }
-					{ isSuspended && (
+					{ isPaused && (
 						<Text variant="muted">
-							{ __( 'Paused by Suspend all. Restore all will turn this rule back on.' ) }
+							{ __( 'Paused by Pause all. Resume all will turn this rule back on.' ) }
 						</Text>
 					) }
 				</Stack>

@@ -3,8 +3,9 @@ export type EdgeRuleScope = 'site' | 'domain' | 'client' | 'platform';
 export type EdgeRuleWritableScope = Extract< EdgeRuleScope, 'site' | 'domain' >;
 
 /**
- * `suspended` is set only by suspend-all. Restore-all and enable turn it back to `enabled`,
- * and disable keeps it off through restore-all.
+ * `suspended` is the API's name for a rule paused by `pauseAllEdgeRules`, which is the only way
+ * to set it. `resumeAllEdgeRules` and enable turn it back to `enabled`, and disable keeps it off
+ * through `resumeAllEdgeRules`.
  */
 export type EdgeRuleDesiredState = 'enabled' | 'disabled' | 'suspended';
 
@@ -151,14 +152,14 @@ export interface EdgeRuleDeleteResponse {
 	response_ticket: string;
 }
 
-export interface EdgeRulesSuspendAllResponse {
+export interface EdgeRulesPauseAllResponse {
 	response_ticket: string;
 	suspended: number;
 	skipped_disabled: number;
 	skipped_wpcloud: number;
 }
 
-export interface EdgeRulesRestoreAllResponse {
+export interface EdgeRulesResumeAllResponse {
 	response_ticket: string;
 	restored: number;
 }
