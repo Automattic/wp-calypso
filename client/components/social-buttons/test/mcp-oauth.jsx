@@ -299,6 +299,31 @@ test( 'records Google popup launch, response and exchange in order', async () =>
 	] );
 } );
 
+test( 'credits a Google popup to the click that opened it when its setup fails', async () => {
+	const props = popup();
+	const respond = [];
+	const initCodeClient = ( { callback: answer } ) => ( {
+		requestCode: () => respond.push( () => answer( { code: 'synthetic', state: 'fixture' } ) ),
+	} );
+	vi.stubGlobal( 'google', { accounts: { oauth2: { initCodeClient } } } );
+	wpcomRequest.mockResolvedValueOnce( { nonce: 'fixture' } );
+	const { rerender } = render( <GoogleSocialButton { ...props } currentQuery={ {} } /> );
+	fireEvent.click( screen.getByRole( 'button' ) );
+	await waitFor( () => expect( respond ).toHaveLength( 1 ) );
+
+	wpcomRequest.mockRejectedValueOnce( new Error( 'offline' ) );
+	rerender( <GoogleSocialButton { ...props } /> );
+	fireEvent.click( screen.getByRole( 'button' ) );
+	await waitFor( () => expect( respond ).toHaveLength( 2 ) );
+	respond[ 1 ]();
+	await waitFor( () => expect( props.responseHandler ).toHaveBeenCalled() );
+	expect( steps() ).toEqual( [
+		event( 'google', 'provider_handoff', 'started', 'manual' ),
+		event( 'google', 'provider_return', 'returned', 'manual' ),
+		event( 'google', 'exchange', 'success', 'manual' ),
+	] );
+} );
+
 test( 'does not infer how an Apple redirect began from the return alone', () => {
 	const props = popup();
 	const response = { client_id: config( 'apple_oauth_client_id' ), state: 'fixture' };

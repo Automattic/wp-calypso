@@ -85,6 +85,7 @@ export class GoogleSocialButton extends Component {
 			return;
 		}
 
+		const request = { attempt };
 		this.client = googleSignIn.initCodeClient( {
 			client_id: config( 'google_oauth_client_id' ),
 			scope: 'openid profile email',
@@ -93,7 +94,7 @@ export class GoogleSocialButton extends Component {
 			state: state,
 			callback: ( response ) => {
 				if ( response.error ) {
-					recordMcpOAuthStep( attempt, {
+					recordMcpOAuthStep( request.attempt, {
 						step: 'provider_return',
 						result: 'failure',
 						method: 'google',
@@ -108,7 +109,7 @@ export class GoogleSocialButton extends Component {
 					return;
 				}
 
-				recordMcpOAuthStep( attempt, {
+				recordMcpOAuthStep( request.attempt, {
 					step: 'provider_return',
 					result: response.code ? 'returned' : 'failure',
 					method: 'google',
@@ -117,11 +118,12 @@ export class GoogleSocialButton extends Component {
 				this.handleAuthorizationCode( {
 					auth_code: response.code,
 					state: response.state,
-					attempt: response.code ? attempt : null,
+					attempt: response.code ? request.attempt : null,
 					entry: 'manual',
 				} );
 			},
 		} );
+		this.clientRequest = request;
 	}
 
 	async loadGoogleIdentityServicesAPI() {
@@ -224,6 +226,8 @@ export class GoogleSocialButton extends Component {
 		await this.fetchNonceAndInitializeGoogleSignIn( attempt );
 
 		if ( this.client ) {
+			// When the setup fails, this is still the client of an earlier click.
+			this.clientRequest.attempt = attempt;
 			recordMcpOAuthStep( attempt, {
 				step: 'provider_handoff',
 				result: 'started',
