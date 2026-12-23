@@ -252,7 +252,7 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 		);
 		const [ ips, paths ] = screen.getAllByLabelText( 'Value' );
 		expect( ips ).toHaveValue( visitorIp );
-		expect( paths ).toHaveValue( '/wp-admin, /wp-login.php' );
+		expect( paths ).toHaveValue( '/wp-admin/, /wp-login.php' );
 
 		const definition = ( range: string ) => ( {
 			version: 1,
@@ -262,7 +262,7 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 					{
 						logic: 'any',
 						conditions: [
-							{ field: 'http.path', op: 'starts_with', value: '/wp-admin' },
+							{ field: 'http.path', op: 'starts_with', value: '/wp-admin/' },
 							{ field: 'http.path', op: 'starts_with', value: '/wp-login.php' },
 						],
 					},
