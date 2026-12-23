@@ -21,6 +21,7 @@
  * - Made function async to handle dynamic import
  * - Added lazy loading pattern for marked module
  * - Adapted for use in agenttic-client
+ * - Added endsInCode
  */
 
 // Lazy load marked when first needed
@@ -31,6 +32,18 @@ async function getMarked() {
 	}
 	return markedModule;
 }
+
+// Whether the last thing in the text is a code block, at the top level or inside lists and quotes.
+export const endsInCode = async ( markdown: string ): Promise< boolean > => {
+	const marked = await getMarked();
+	let token: any;
+	let children: any[] | undefined = marked.Lexer.lex( markdown, { gfm: true } );
+	while ( children?.length ) {
+		token = children.at( -1 );
+		children = token.items ?? token.tokens;
+	}
+	return token?.type === 'code';
+};
 
 export const parseMarkdownIntoBlocks = async ( markdown: string ): Promise< string[] > => {
 	const marked = await getMarked();

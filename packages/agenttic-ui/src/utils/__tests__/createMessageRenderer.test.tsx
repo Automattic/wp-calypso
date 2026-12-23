@@ -66,10 +66,16 @@ describe( 'createMessageRenderer', () => {
 		expect( container.querySelector( 'a' )?.textContent ).toBe( 'Read' );
 		expect( container.querySelector( 'pre' )?.textContent ).toBe( 'cp *.js dist\n' );
 
-		await render( '    ls *.js' );
+		await render( '- Run:\n\n  ```\n  ls *.js' );
 		await vi.waitFor( async () => {
 			await act( async () => {} );
 			expect( container.querySelector( 'pre' )?.textContent ).toBe( 'ls *.js\n' );
+		} );
+
+		await render( '[docs]: https://example.com\n    **Read' );
+		await vi.waitFor( async () => {
+			await act( async () => {} );
+			expect( container.querySelector( 'strong' )?.textContent ).toBe( 'Read' );
 		} );
 
 		await act( async () => root.unmount() );
