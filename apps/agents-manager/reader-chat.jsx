@@ -1116,7 +1116,10 @@ function setupInitialSuggestions() {
  */
 function setupTracksEvents() {
 	const config = window.JetpackReaderChatConfig || {};
-	const baseProps = config.siteId ? { blog_id: config.siteId } : {};
+	const baseProps = {
+		is_a11n: config.isA11n ?? 'none',
+		...( config.siteId && { blog_id: config.siteId } ),
+	};
 
 	// Chat open: watch the shared store for isOpen transitioning from
 	// false -> true. Fires once per open; closing + reopening re-fires.
@@ -1252,6 +1255,7 @@ function ReaderChatApp() {
 				site={ site }
 				currentSiteId={ readerSiteId }
 				agentId={ readerAgentId }
+				isA11n={ config.isA11n }
 			/>
 		</QueryClientProvider>
 	);
@@ -1301,6 +1305,7 @@ if ( container ) {
 
 // Exported for unit tests only; injectScopedReset mutates document.head.
 export {
+	ReaderChatApp,
 	parseAgentSseResponse,
 	slugify,
 	getFallbackSuggestions,
@@ -1313,6 +1318,7 @@ export {
 	parseSuggestionsResponse,
 	getSuggestionsFetchHeaders,
 	injectScopedReset,
+	setupTracksEvents,
 	watchFirstChatOpen,
 	normalizeReaderLocale,
 	resolveReaderLocale,
