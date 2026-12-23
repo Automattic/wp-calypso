@@ -111,6 +111,17 @@ export type Source = {
 	};
 };
 
+export type ForumDraft = {
+	title: string;
+	content: string;
+};
+
+export type ForumTopicResponse = {
+	success: boolean;
+	topic_ID: number;
+	topic_URL: string;
+};
+
 type InquiryType =
 	| 'help'
 	| 'user-is-greeting'
@@ -133,6 +144,8 @@ export type Context = {
 	site_id: number | null;
 	// Replies the bot suggests. Not validated: use `getSuggestedReplies`.
 	suggestions?: unknown;
+	// A question the bot drafted for the public forums. Not validated: use `getForumDraft`.
+	forum_draft?: unknown;
 	sources?: Source[];
 	classification_results?: ClassificationResults;
 	question_tags?: ClassificationResults;

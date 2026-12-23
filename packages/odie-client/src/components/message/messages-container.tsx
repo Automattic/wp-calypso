@@ -30,6 +30,7 @@ import { useLoggedOutSession } from '../../hooks/use-logged-out-session';
 import { useOpenInteractionStatusMap } from '../../hooks/use-open-interaction-status-map';
 import { getIsRequestingHumanSupport } from '../../utils';
 import { START_ON_MESSAGE_PARAM } from '../../utils/direct-chat-route';
+import { getForumDraftMockMessages, isForumDraftMockEnabled } from '../../utils/forum-draft-mock';
 import { getOpenLiveInteractions } from '../../utils/get-open-live-interactions';
 import {
 	getHumanSupportOfferMessage,
@@ -94,6 +95,15 @@ export const MessagesContainer = ( { currentUser, setInputHint }: ChatMessagesPr
 		String( chat.odieId ?? '' ) ===
 			String( loggedOutOdieChatId || getOdieIdFromInteraction( supportInteraction ) || '' );
 	const navType: NavigationType = useNavigationType();
+
+	// Kept once on, so the mock stays in the chat after the first message gives its route an ID.
+	const [ isForumDraftMock, setIsForumDraftMock ] = useState( false );
+	if ( ! isForumDraftMock && isForumDraftMockEnabled() && ! searchParams.has( 'id' ) ) {
+		setIsForumDraftMock( true );
+	}
+	const messages = isForumDraftMock
+		? [ ...getForumDraftMockMessages(), ...chat.messages ]
+		: chat.messages;
 
 	const messagesContainerRef = useRef< HTMLDivElement >( null );
 	const scrollParentRef = useRef< HTMLElement | null >( null );
@@ -277,7 +287,7 @@ export const MessagesContainer = ( { currentUser, setInputHint }: ChatMessagesPr
 					aria-atomic="false"
 					aria-relevant="additions"
 				>
-					{ chat.messages.map( ( message, index ) => (
+					{ messages.map( ( message, index ) => (
 						<div key={ getMessageUniqueIdentifier( message, `chat-message-${ index }` ) }>
 							{ [ 'bot', 'business' ].includes( message.role ) && message.content }
 						</div>
@@ -292,22 +302,23 @@ export const MessagesContainer = ( { currentUser, setInputHint }: ChatMessagesPr
 					>
 						<Spinner />
 					</div>
-					{ ( chat.odieId || ( chat.provider !== 'zendesk' && ! isPendingDirectChat ) ) && (
-						<ChatMessage
-							message={ getOdieInitialMessage(
-								currentUser?.display_name,
-								hasEnTranslation,
-								launcherContext
-							) }
-							key={ 0 }
-						/>
-					) }
+					{ ! isForumDraftMock &&
+						( chat.odieId || ( chat.provider !== 'zendesk' && ! isPendingDirectChat ) ) && (
+							<ChatMessage
+								message={ getOdieInitialMessage(
+									currentUser?.display_name,
+									hasEnTranslation,
+									launcherContext
+								) }
+								key={ 0 }
+							/>
+						) }
 					{ isEmptyUntilFirstMessage && (
 						<ChatMessage message={ getDirectChatWaitingMessage( currentUser?.display_name ) } />
 					) }
-					{ chat.messages?.length > 0 && (
+					{ messages?.length > 0 && (
 						<MessagesClusterizer
-							messages={ chat.messages }
+							messages={ messages }
 							isLoadingZendeskHistory={ isLoadingZendeskHistory }
 						/>
 					) }
