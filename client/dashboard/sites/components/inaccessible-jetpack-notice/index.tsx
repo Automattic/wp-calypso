@@ -8,8 +8,8 @@ import {
 	RouterNoticeActionLink,
 	RouterNoticeActionLinkButton,
 } from '../../../components/notice';
+import { siteTypeSupportsFeature } from '../../../utils/site-type-feature-support';
 import { isInJetpackCriticalErrorState } from '../../jetpack-critical-error/utils';
-import { siteTypeSupportsFeature } from '../../utils/type-feature-support';
 import type { Site } from '@automattic/api-core';
 
 export function InaccessibleJetpackNotice( { error, site }: { error: Error; site?: Site } ) {

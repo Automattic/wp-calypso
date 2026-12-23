@@ -30,7 +30,6 @@ import {
 	isAwaitingAtomicTransfer,
 	mayBeAwaitingAtomicTransfer,
 } from '../../../../sites/utils/atomic-transfers';
-import { getSiteTypeFeatureSupports } from '../../../../sites/utils/type-feature-support';
 import { getActivityLogHiddenGroups, hasHostingFeature } from '../../../../utils/site-features';
 import { getSiteDisplayName } from '../../../../utils/site-name';
 import {
@@ -40,6 +39,7 @@ import {
 } from '../../../../utils/site-permissions';
 import { hasSiteTrialEnded } from '../../../../utils/site-plan';
 import { shouldShowMigrationOverview } from '../../../../utils/site-status';
+import { getSiteTypeFeatureSupports } from '../../../../utils/site-type-feature-support';
 import {
 	couldBeUnpaidFunnelSite,
 	isSelfHostedJetpackConnected,

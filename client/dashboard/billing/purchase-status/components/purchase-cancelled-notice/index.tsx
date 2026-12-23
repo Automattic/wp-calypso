@@ -1,3 +1,4 @@
+import { HostingFeatures } from '@automattic/api-core';
 import { userPurchaseSetAutoRenewQuery } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
 import { __, sprintf } from '@wordpress/i18n';
@@ -11,12 +12,15 @@ import Notice, {
 	RouterNoticeActionLinkButton,
 } from '../../../../components/notice';
 import { formatDate } from '../../../../utils/datetime';
+import { dashboardLink } from '../../../../utils/link';
 import { isExpiredOrRemoved, isOneTimePurchase } from '../../../../utils/purchase';
+import { hasHostingFeature } from '../../../../utils/site-features';
+import { siteTypeSupportsFeature } from '../../../../utils/site-type-feature-support';
 import {
 	classifyPurchaseForCopy,
 	getProductNounForCategory,
 } from '../../../purchase-cancellation/utils/classify-purchase-for-copy';
-import type { Purchase } from '@automattic/api-core';
+import type { Purchase, Site } from '@automattic/api-core';
 
 /**
  * Transient success notice shown on Purchase Settings after a cancel.
@@ -25,10 +29,12 @@ import type { Purchase } from '@automattic/api-core';
  */
 export function PurchaseCancelledNotice( {
 	purchase,
+	site,
 	intent,
 	onClose,
 }: {
 	purchase: Purchase;
+	site?: Site;
 	intent?: 'auto-renew';
 	onClose: () => void;
 } ) {
@@ -66,7 +72,10 @@ export function PurchaseCancelledNotice( {
 	}
 
 	if ( purchase.will_atomic_revert_after_removal ) {
-		const exportUrl = `https://${ purchase.domain }/wp-admin/export.php`;
+		const hasBackups =
+			site &&
+			siteTypeSupportsFeature( site, 'backups' ) &&
+			hasHostingFeature( site, HostingFeatures.BACKUPS_SELF_SERVE );
 		return (
 			<Notice
 				variant="success"
@@ -75,11 +84,15 @@ export function PurchaseCancelledNotice( {
 					<>
 						<NoticeActionLinkButton
 							variant="solid"
-							href={ exportUrl }
+							href={
+								hasBackups
+									? dashboardLink( `/sites/${ purchase.site_slug }/backups` )
+									: `https://${ purchase.domain }/wp-admin/export.php`
+							}
 							target="_blank"
 							rel="noreferrer"
 						>
-							{ __( 'Download backup' ) }
+							{ hasBackups ? __( 'Download backup' ) : __( 'Export your content' ) }
 						</NoticeActionLinkButton>
 						{ canReactivate && (
 							<ReactivateAction purchase={ purchase } intent={ intent } variant="outline" />
@@ -87,13 +100,21 @@ export function PurchaseCancelledNotice( {
 					</>
 				}
 			>
-				{ sprintf(
-					/* translators: %(expiryDate)s is a date like "April 21, 2027". */
-					__(
-						'Your subscription is cancelled and you won’t be billed again. Your site stays live until %(expiryDate)s. Download a backup to save your content, themes, and plugins.'
-					),
-					{ expiryDate }
-				) }
+				{ hasBackups
+					? sprintf(
+							/* translators: %(expiryDate)s is a date like "April 21, 2027". */
+							__(
+								'Your subscription is cancelled and you won’t be billed again. Your site stays live until %(expiryDate)s. Download a backup to save your content, themes, and plugins.'
+							),
+							{ expiryDate }
+						)
+					: sprintf(
+							/* translators: %(expiryDate)s is a date like "April 21, 2027". */
+							__(
+								'Your subscription is cancelled and you won’t be billed again. Your site stays live until %(expiryDate)s. Export your content before then.'
+							),
+							{ expiryDate }
+						) }
 			</Notice>
 		);
 	}

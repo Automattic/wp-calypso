@@ -11,8 +11,8 @@ import { pressableLicensesQuery } from '../../../../agency/pressable/utils/produ
 import { isTeamMemberWithoutSiteAccess } from '../../../../agency/sites/utils/access';
 import { isPressableSite } from '../../../../agency/sites/utils/sites';
 import { dashboardRedirect, redirectAsNotAllowed } from '../../../../app/router/redirect';
-import { getSiteTypeFeatureSupports } from '../../../../sites/utils/type-feature-support';
 import { getSiteDisplayName } from '../../../../utils/site-name';
+import { getSiteTypeFeatureSupports } from '../../../../utils/site-type-feature-support';
 import { agencyRoute } from '../../route';
 import type { Site } from '@automattic/api-core';
 
