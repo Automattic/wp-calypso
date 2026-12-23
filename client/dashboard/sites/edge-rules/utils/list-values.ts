@@ -48,7 +48,7 @@ export function getListValueError( field: string, op: string, value: string ): s
 				? undefined
 				: sprintf(
 						/* translators: %s: what the user entered */
-						__( '“%s” isn’t a country. Choose one from the list.' ),
+						__( '“%s” can’t match any visitors. Remove it, then choose a country from the list.' ),
 						value
 					);
 		case 'geo.asn':

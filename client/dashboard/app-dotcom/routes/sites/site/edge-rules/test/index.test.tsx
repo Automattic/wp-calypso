@@ -133,7 +133,7 @@ describe( '<SiteEdgeRulesScreen>', () => {
 			rules: [ cacheRule, { ...redirectRule, desired_state: 'disabled', edge_state: 'disabled' } ],
 		} );
 
-		render( <SiteEdgeRulesScreen siteSlug={ site.slug } />, { queryClient } );
+		await renderLoaded( <SiteEdgeRulesScreen siteSlug={ site.slug } />, { queryClient } );
 
 		expect( await screen.findByText( 'Runs 1st' ) ).toBeVisible();
 		expect( screen.getByRole( 'heading', { name: 'Redirect' } ) ).toBeVisible();
