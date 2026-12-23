@@ -26,6 +26,10 @@ const configData = { ...sharedConfig, ...devConfig };
 export default {
 	...storybookConfig,
 
+	// Storybook's Vite builder would copy Calypso's build output into its own.
+	staticDirs: ( dirs ) =>
+		dirs.filter( ( { from } ) => from !== path.join( import.meta.dirname, '../public' ) ),
+
 	previewHead: ( head ) => `
 		${ head }
 			<script>
