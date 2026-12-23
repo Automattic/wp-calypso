@@ -670,7 +670,7 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 		await user.type( screen.getByLabelText( 'Value' ), '/' );
 		await user.click( screen.getByRole( 'radio', { name: 'Remove headers' } ) );
 		await user.type( screen.getByLabelText( 'Header names' ), 'Set-Cookie,Content-Type,' );
-		expect( screen.getByText( 'Be careful with Set-Cookie, Content-Type' ) ).toBeVisible();
+		expect( screen.getByText( 'Be careful with Set-Cookie' ) ).toBeVisible();
 		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
 		expect( screen.getByRole( 'heading', { name: 'Set it up' } ) ).toBeVisible();
 		expect( screen.getByLabelText( 'Header names' ) ).toHaveAccessibleDescription(

@@ -6,17 +6,19 @@ describe( 'getHeaderRisks', () => {
 		[ 'managed.request_header', 'set', 'Cache-Control', [] ],
 		[ 'managed.response_header', 'set', 'cache-control', [ 'cache-control' ] ],
 		[ 'managed.response_header', 'set', 'X-Robots-Tag', [] ],
+		[ 'managed.response_header', 'set', 'Set-Cookie', [] ],
 		[
 			'managed.response_header',
 			'remove',
-			'X-Powered-By, Set-Cookie, X-Frame-Options',
+			'X-Powered-By, Set-Cookie, X-Frame-Options, Content-Type',
 			[ 'X-Frame-Options', 'Set-Cookie' ],
 		],
 	] )( 'for %s, %s %s names %j', ( ruleKey, operation, header, expected ) => {
 		const risks = getHeaderRisks( { ruleKey, operation, header } );
 
-		expect( risks.headers ).toEqual( expected );
-		expect( risks.warnings ).toHaveLength( expected.length );
+		expect( risks.map( ( { headers } ) => headers ) ).toEqual(
+			expected.map( ( name ) => [ name ] )
+		);
 	} );
 
 	test( 'says once that removing a header the edge adds later has no effect', () => {
@@ -26,7 +28,11 @@ describe( 'getHeaderRisks', () => {
 			header: 'Strict-Transport-Security',
 		} );
 
-		expect( risks.headers ).toEqual( [ 'Strict-Transport-Security' ] );
-		expect( risks.warnings ).toEqual( [ expect.stringContaining( 'no effect' ) ] );
+		expect( risks ).toEqual( [
+			{
+				headers: [ 'Strict-Transport-Security' ],
+				warning: expect.stringContaining( 'no effect' ),
+			},
+		] );
 	} );
 } );

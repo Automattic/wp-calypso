@@ -193,7 +193,6 @@ function getHeaderOperationOption( value: string, isRequest: boolean ) {
 function HeaderSettings( { data, entry, errors, disabled, onChange }: SetupStepProps ) {
 	const operations = getSchemaEnum< string >( entry, 'operation' ) ?? [ 'set', 'remove' ];
 	const isRequest = data.ruleKey === 'managed.request_header';
-	const risks = getHeaderRisks( data );
 
 	return (
 		<Stack direction="column" gap="lg">
@@ -264,22 +263,19 @@ function HeaderSettings( { data, entry, errors, disabled, onChange }: SetupStepP
 					</Stack>
 				</>
 			) }
-			{ risks.warnings.length > 0 && (
+			{ getHeaderRisks( data ).map( ( { headers, warning } ) => (
 				<Notice
+					key={ warning }
 					variant="warning"
 					title={ sprintf(
-						/* translators: %s: one or more HTTP header names, e.g. "Cache-Control, Set-Cookie" */
+						/* translators: %s: one or more HTTP header names, e.g. "ETag, Cache-Control" */
 						__( 'Be careful with %s' ),
-						joinList( risks.headers )
+						joinList( headers )
 					) }
 				>
-					<Stack direction="column" gap="xs">
-						{ risks.warnings.map( ( warning ) => (
-							<span key={ warning }>{ warning }</span>
-						) ) }
-					</Stack>
+					{ warning }
 				</Notice>
-			) }
+			) ) }
 		</Stack>
 	);
 }

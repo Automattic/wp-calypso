@@ -121,8 +121,8 @@ export function getHeaderValueError( ruleKey: string, value: string ): string | 
 }
 
 /**
- * The headers of a rule that the site or its visitors' browsers rely on, and what
- * changing them can break.
+ * The headers of a rule that the site or its visitors' browsers rely on, grouped by what
+ * changing them can break. Leaves out headers the rule can't have, which get an error.
  */
 export function getHeaderRisks( {
 	ruleKey,
@@ -130,8 +130,8 @@ export function getHeaderRisks( {
 	header,
 }: Pick< RuleFormData, 'ruleKey' | 'operation' | 'header' > ): {
 	headers: string[];
-	warnings: string[];
-} {
+	warning: string;
+}[] {
 	const risks: { names: string[]; warning: string }[] = [];
 
 	if ( ruleKey === 'managed.request_header' ) {
@@ -185,16 +185,13 @@ export function getHeaderRisks( {
 		);
 	}
 
-	const names = splitList( header );
-	const found = risks
+	const names = splitList( header ).filter(
+		( name ) => ! getHeaderNameError( ruleKey, operation, name )
+	);
+	return risks
 		.map( ( { names: risky, warning } ) => ( {
 			warning,
 			headers: names.filter( ( name ) => risky.includes( name.toLowerCase() ) ),
 		} ) )
 		.filter( ( { headers } ) => headers.length > 0 );
-
-	return {
-		headers: found.flatMap( ( { headers } ) => headers ),
-		warnings: found.map( ( { warning } ) => warning ),
-	};
 }
