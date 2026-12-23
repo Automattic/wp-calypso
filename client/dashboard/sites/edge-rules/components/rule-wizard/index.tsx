@@ -31,6 +31,7 @@ import PageLayout from '../../../../components/page-layout';
 import { Text } from '../../../../components/text';
 import { describeRule, getRuleTypeLabel } from '../../utils/describe-rule';
 import { getLockoutRisk, getVisitorIp } from '../../utils/lockout';
+import { getAvailablePresets } from '../../utils/presets';
 import {
 	buildRuleDefinition,
 	createCondition,
@@ -39,6 +40,7 @@ import {
 	getFormDataFromRule,
 	getRequiredFieldErrors,
 	getRuleFormErrors,
+	getRuleOrderToSave,
 	getWizardCatalogEntries,
 	hasErrors,
 } from '../../utils/rule-form';
@@ -48,6 +50,7 @@ import ReviewStep from './review-step';
 import SetupStep from './setup-step';
 import SummaryPanel from './summary-panel';
 import type { SummaryItem } from './summary-panel';
+import type { RulePreset, RulePresetId } from '../../utils/presets';
 import type { RuleFormData, RuleFormErrors } from '../../utils/rule-form';
 import type { EdgeRule, EdgeRuleDefinition, Site } from '@automattic/api-core';
 
@@ -112,6 +115,7 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 	const [ visitorIp ] = useState( getVisitorIp );
 
 	const entries = useMemo( () => getWizardCatalogEntries( catalog.catalog ), [ catalog ] );
+	const presets = getAvailablePresets( entries );
 	const matchers = catalog.matchers?.fields ?? {};
 	const keyedFields = Object.keys( matchers ).filter( ( field ) => matchers[ field ].keyed );
 
@@ -119,6 +123,7 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 	const [ data, setData ] = useState< RuleFormData >( () =>
 		rule ? getFormDataFromRule( rule ) : getDefaultFormData()
 	);
+	const [ presetId, setPresetId ] = useState< RulePresetId | null >( null );
 	const [ errors, setErrors ] = useState< RuleFormErrors >( NO_ERRORS );
 	const [ validated, setValidated ] = useState< {
 		definition: EdgeRuleDefinition;
@@ -180,11 +185,21 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 		}
 	};
 
+	const startWith = ( formData: RuleFormData, nextPresetId: RulePresetId | null ) => {
+		edit( { ...formData, description: data.description } );
+		setPresetId( nextPresetId );
+	};
+
 	const onChoose = ( ruleKey: string ) => {
-		if ( ruleKey !== data.ruleKey ) {
-			setData( { ...getDefaultFormData( ruleKey ), description: data.description } );
-			setValidated( null );
-			setIsLockoutConfirmed( false );
+		if ( ruleKey !== data.ruleKey || presetId ) {
+			startWith( getDefaultFormData( ruleKey ), null );
+		}
+		goToStep( 2 );
+	};
+
+	const onChoosePreset = ( preset: RulePreset ) => {
+		if ( preset.id !== presetId ) {
+			startWith( preset.getFormData( visitorIp ), preset.id );
 		}
 		goToStep( 2 );
 	};
@@ -255,12 +270,17 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 		}
 		const description = data.description.trim();
 		const onSuccess = () => navigate( { to: listPath } );
+		const ruleOrder = getRuleOrderToSave( data.ruleKey, rule?.rule_order );
 
 		if ( rule ) {
 			updateMutation.mutate(
 				{
 					rule: rule.atomic_edge_rule_id,
-					data: { rule_definition: validated.definition, description },
+					data: {
+						rule_definition: validated.definition,
+						description,
+						...( ruleOrder !== undefined && { rule_order: ruleOrder } ),
+					},
 				},
 				{ onSuccess, onError: showServerErrors }
 			);
@@ -275,6 +295,7 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 				scope: data.scope,
 				...( data.scope === 'domain' && { domain_name: data.domainName } ),
 				...( description && { description } ),
+				...( ruleOrder !== undefined && { rule_order: ruleOrder } ),
 			},
 			{ onSuccess, onError: showServerErrors }
 		);
@@ -330,7 +351,14 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 
 	const renderStep = () => {
 		if ( step === 1 ) {
-			return <ChooseStep entries={ entries } onChoose={ onChoose } />;
+			return (
+				<ChooseStep
+					presets={ presets }
+					entries={ entries }
+					onChoosePreset={ onChoosePreset }
+					onChoose={ onChoose }
+				/>
+			);
 		}
 		if ( ! entry ) {
 			return (
@@ -349,6 +377,7 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 					isEditing={ isEditing }
 					isEdgeCacheOff={ isEdgeCacheActive === false }
 					visitorIp={ visitorIp }
+					ruleKeyOptions={ presets.find( ( { id } ) => id === presetId )?.ruleKeyOptions }
 					errors={ errors.fields }
 					disabled={ isBusy }
 					onChange={ edit }

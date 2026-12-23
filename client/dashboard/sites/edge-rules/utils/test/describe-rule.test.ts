@@ -51,6 +51,23 @@ describe( 'describeRule', () => {
 		);
 	} );
 
+	test( 'describes a group of starts_with conditions as one condition', () => {
+		expect(
+			describe_( 'managed.security_fence', {
+				action: 'block',
+				conditions: [
+					{
+						logic: 'any',
+						conditions: [
+							{ field: 'http.path', op: 'starts_with', value: '/wp-admin' },
+							{ field: 'http.path', op: 'starts_with', value: '/wp-login.php' },
+						],
+					},
+				],
+			} )
+		).toBe( 'Block requests where the path starts with /wp-admin or /wp-login.php' );
+	} );
+
 	test( 'describes keyed fields and the exists operator', () => {
 		expect(
 			describe_( 'managed.cache_bypass', {

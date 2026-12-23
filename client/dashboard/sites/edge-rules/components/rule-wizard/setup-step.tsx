@@ -16,6 +16,7 @@ import {
 	MAX_ALLOWLIST_IPS,
 	getMinConditions,
 	splitList,
+	takesConditionGroups,
 	takesConditions,
 } from '../../utils/rule-form';
 import ConditionBuilder from '../condition-builder';
@@ -34,6 +35,10 @@ interface SetupStepProps {
 	 * The visitor's IP address, offered for an allowlist.
 	 */
 	visitorIp?: string;
+	/**
+	 * Rule types the visitor can switch between, when the preset they chose has several.
+	 */
+	ruleKeyOptions?: string[];
 	errors: Record< string, string >;
 	disabled?: boolean;
 	onChange: ( edits: Partial< RuleFormData > ) => void;
@@ -162,7 +167,7 @@ function IgnoreArgsSettings( { data, entry, errors, disabled, onChange }: SetupS
 function getAllowlistActionLabel( value: string ) {
 	switch ( value ) {
 		case 'allow':
-			return __( 'All your other security rules, including block rules' );
+			return __( 'Browser checks and your block rules' );
 		case 'skip_challenge':
 			return __( 'Only browser checks; block rules still apply' );
 		default:
@@ -226,6 +231,13 @@ function AllowlistSettings( {
 			<Stack direction="column" gap="xs">
 				<RadioControl
 					label={ __( 'What these addresses skip' ) }
+					help={
+						data.scope === 'site'
+							? __(
+									'Rules for one domain run first, so this rule doesn’t affect them. To skip those, add an allowlist rule for that domain.'
+								)
+							: undefined
+					}
 					selected={ data.action }
 					options={ actions.map( ( value ) => ( {
 						value,
@@ -268,6 +280,24 @@ function FenceSettings( { data, entry, errors, disabled, onChange }: SetupStepPr
 			/>
 			<FieldError message={ errors.action ?? errors.status_code } />
 		</Stack>
+	);
+}
+
+function CrawlerSettings( { data, ruleKeyOptions = [], disabled, onChange }: SetupStepProps ) {
+	return (
+		<RadioControl
+			label={ __( 'What to do with AI crawlers' ) }
+			hideLabelFromVision
+			selected={ data.ruleKey }
+			options={ ruleKeyOptions.map( ( value ) => ( {
+				value,
+				label: getFenceActionLabel(
+					value === 'managed.challenge_ai_crawlers' ? 'challenge' : 'block'
+				),
+			} ) ) }
+			disabled={ disabled }
+			onChange={ ( ruleKey ) => onChange( { ruleKey } ) }
+		/>
 	);
 }
 
@@ -344,8 +374,10 @@ function ApplyTo( {
 }
 
 export default function SetupStep( props: SetupStepProps ) {
-	const { data, entry, matchers, errors, disabled, isEdgeCacheOff, onChange } = props;
+	const { data, entry, matchers, errors, disabled, isEdgeCacheOff, ruleKeyOptions, onChange } =
+		props;
 	const minConditions = getMinConditions( data.ruleKey );
+	const canSwitchRuleKey = !! ruleKeyOptions && ruleKeyOptions.length > 1;
 
 	return (
 		<Stack direction="column" gap="xl">
@@ -380,7 +412,17 @@ export default function SetupStep( props: SetupStepProps ) {
 					<FenceSettings { ...props } />
 				</Stack>
 			) }
-			{ takesConditions( data.ruleKey ) ? (
+			{ canSwitchRuleKey && (
+				<Stack direction="column" gap="lg">
+					<SectionHeader
+						title={ __( 'What to do' ) }
+						description={ __( 'The list of known AI crawlers is kept up to date for you.' ) }
+						level={ 3 }
+					/>
+					<CrawlerSettings { ...props } />
+				</Stack>
+			) }
+			{ takesConditions( data.ruleKey ) && (
 				<Stack direction="column" gap="lg">
 					<SectionHeader
 						title={ __( 'When it applies' ) }
@@ -399,10 +441,12 @@ export default function SetupStep( props: SetupStepProps ) {
 						errors={ errors }
 						disabled={ disabled }
 						minConditions={ minConditions }
+						allowGroups={ takesConditionGroups( data.ruleKey ) }
 						onChange={ ( conditions ) => onChange( { conditions } ) }
 					/>
 				</Stack>
-			) : (
+			) }
+			{ ! takesConditions( data.ruleKey ) && ! canSwitchRuleKey && (
 				<Text>
 					{ __(
 						'There’s nothing to set up. The list of known AI crawlers is kept up to date for you.'
