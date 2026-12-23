@@ -145,7 +145,7 @@ export type Context = {
 	// Replies the bot suggests. Not validated: use `getSuggestedReplies`.
 	suggestions?: unknown;
 	// A question the bot drafted for the public forums. Not validated: use `getForumDraft`.
-	forum_draft?: unknown;
+	forum_topic_form?: unknown;
 	sources?: Source[];
 	classification_results?: ClassificationResults;
 	question_tags?: ClassificationResults;
@@ -154,6 +154,8 @@ export type Context = {
 		forward_to_human_support?: boolean;
 		hide_disclaimer_content?: boolean;
 		show_ai_avatar?: boolean;
+		// Sent with `forum_topic_form` when the bot sends the user to the forums.
+		show_forum_topic_form?: boolean;
 		is_error_message?: boolean;
 		// Sent with `forward_to_human_support` by the Woo bot.
 		is_emergency?: boolean;

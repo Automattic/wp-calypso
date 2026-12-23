@@ -40,7 +40,7 @@ export const ForumDraft = ( {
 	const { selectedSiteId, selectedSiteURL, trackEvent } = useOdieAssistantContext();
 	const selectedUrl = selectedSiteURL || ( isMock ? FORUM_DRAFT_MOCK_SITE_URL : null );
 	const [ { title, content, site, isCollapsed, status, topicUrl }, updateState ] =
-		useForumDraftState( draft, messageId );
+		useForumDraftState( draft, messageId, isMock );
 
 	const isPending = status === 'posting';
 	const isPosted = status === 'posted';

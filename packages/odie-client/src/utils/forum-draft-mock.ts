@@ -8,7 +8,7 @@ import type { ForumTopicResponse, Message } from '../types';
  * already drafted a question. Nothing is posted, so it only works in test environments and on Calypso
  * Live: a customer would think their question is on the forum.
  *
- * To remove it once the bot sends `context.forum_draft`, delete this file and its usages.
+ * To remove it once the bot sends `context.forum_topic_form`, delete this file and its usages.
  */
 export const isForumDraftMockEnabled = () =>
 	new URLSearchParams( window.location.search ).get( 'help-center' ) === 'forum-draft' &&
@@ -37,8 +37,9 @@ export const getForumDraftMockMessages = (): Message[] => [
 		metadata: { is_forum_draft_mock: true },
 		context: {
 			site_id: null,
-			flags: { hide_disclaimer_content: true },
-			forum_draft: {
+			flags: { hide_disclaimer_content: true, show_forum_topic_form: true },
+			forum_topic_form: {
+				show_form: true,
 				title: __( 'Homepage shows my latest posts', __i18n_text_domain__ ),
 				content: __(
 					'I changed themes and my homepage now shows my latest posts. How do I get my original homepage back?',

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type Mock, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
@@ -34,6 +34,7 @@ const post = () =>
 
 beforeEach( () => {
 	vi.clearAllMocks();
+	window.localStorage.clear();
 	( useOdieAssistantContext as Mock ).mockReturnValue( {
 		selectedSiteId: 123,
 		selectedSiteURL: 'https://mysite.wordpress.com',
@@ -169,8 +170,29 @@ describe( 'ForumDraft', () => {
 		} );
 	} );
 
+	it( 'stays posted after the page reloads, without saving the question', async () => {
+		const { unmount } = renderDraft( { messageId: 3 } );
+		await userEvent.type( screen.getByLabelText( 'Title' ), ' broke' );
+		await post();
+		await screen.findByRole( 'link', { name: /View your post/ } );
+		unmount();
+		expect( JSON.stringify( { ...window.localStorage } ) ).not.toContain( 'How do I get it back?' );
+
+		vi.resetModules();
+		const { useForumDraftState } = await import( '../../../hooks/use-forum-draft-state' );
+		const { result } = renderHook( () =>
+			useForumDraftState( { title: 'Homepage', content: 'How do I get it back?' }, 3 )
+		);
+
+		expect( result.current[ 0 ] ).toMatchObject( {
+			status: 'posted',
+			title: 'Homepage broke',
+			topicUrl: 'https://wordpress.com/forums/topic/homepage/',
+		} );
+	} );
+
 	it( 'never sends or records anything for the mock', async () => {
-		renderDraft( { isMock: true } );
+		renderDraft( { isMock: true, messageId: 4 } );
 		await post();
 
 		expect(
@@ -178,5 +200,6 @@ describe( 'ForumDraft', () => {
 		).toBeVisible();
 		expect( wpcomRequest ).not.toHaveBeenCalled();
 		expect( trackEvent ).not.toHaveBeenCalled();
+		expect( window.localStorage ).toHaveLength( 0 );
 	} );
 } );

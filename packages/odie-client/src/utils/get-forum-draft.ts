@@ -1,20 +1,23 @@
 import type { ForumDraft, Message } from '../types';
 
 /**
- * Get the forum question the bot drafted, sent in its reply's data as `{ title, content }`.
+ * Get the forum question the bot drafted, sent with the reply that sends the user to the forums.
  * @param message - The message to check.
- * @returns The draft, or undefined when the message doesn't have a valid one.
+ * @returns The draft, or undefined when the message doesn't have one to show.
  */
 export const getForumDraft = ( message: Message ): ForumDraft | undefined => {
-	const draft = message.context?.forum_draft as Partial< ForumDraft > | null | undefined;
+	const form = message.context?.forum_topic_form as
+		Partial< ForumDraft & { show_form: boolean } > | null | undefined;
 
 	if (
 		message.role !== 'bot' ||
-		typeof draft?.title !== 'string' ||
-		typeof draft?.content !== 'string'
+		! message.context?.flags?.show_forum_topic_form ||
+		! form?.show_form ||
+		typeof form.title !== 'string' ||
+		typeof form.content !== 'string'
 	) {
 		return undefined;
 	}
 
-	return { title: draft.title, content: draft.content };
+	return { title: form.title, content: form.content };
 };
