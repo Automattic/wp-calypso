@@ -10,6 +10,7 @@ import ReactMarkdown from 'react-markdown';
 import { mergeMarkdownComponents, processMarkdownExtensions } from '../markdown-extensions';
 import type { MarkdownExtensions } from '../markdown-extensions/types';
 import type { Components, UrlTransform } from 'react-markdown';
+import type { default as Remend } from 'remend';
 import type { PluggableList } from 'unified';
 
 // Re-export types for consumers
@@ -17,7 +18,7 @@ export type MarkdownComponents = Components;
 export type { MarkdownExtensions } from '../markdown-extensions/types';
 
 type StreamingUtils = {
-	parseIncompleteMarkdown: ( text: string ) => string;
+	remend: typeof Remend;
 	parseMarkdownIntoBlocks: ( markdown: string ) => Promise< string[] >;
 	endsInCode: ( markdown: string ) => Promise< boolean >;
 };
@@ -34,11 +35,11 @@ async function loadStreamingUtils(): Promise< StreamingUtils > {
 	}
 
 	streamingPromise = Promise.all( [
-		import( './streaming/parseIncompleteMarkdown' ),
+		import( 'remend' ),
 		import( './streaming/parseBlocks' ),
-	] ).then( ( [ incomplete, blocks ] ) => {
+	] ).then( ( [ { default: remend }, blocks ] ) => {
 		streamingUtils = {
-			parseIncompleteMarkdown: incomplete.parseIncompleteMarkdown,
+			remend,
 			parseMarkdownIntoBlocks: blocks.parseMarkdownIntoBlocks,
 			endsInCode: blocks.endsInCode,
 		};
@@ -99,11 +100,12 @@ export function createMessageRenderer(
 						const blocks = await utils.parseMarkdownIntoBlocks( text );
 						// Only the last block can be unfinished. The others keep their exact text.
 						const lastBlock = blocks.pop() ?? '';
-						// Code is literal, so closing marks would show up in it.
+						// remend misses indented code, where closing marks would show up.
 						const isCode = await utils.endsInCode( text );
 						const processedContent =
 							blocks.join( '' ) +
-							( isCode ? lastBlock : utils.parseIncompleteMarkdown( lastBlock ) ) +
+							// A finished reply can end in `<div`, which `htmlTags` would hide.
+							( isCode ? lastBlock : utils.remend( lastBlock, { htmlTags: false } ) ) +
 							children.slice( text.length );
 						setProcessedText( processedContent );
 					} )

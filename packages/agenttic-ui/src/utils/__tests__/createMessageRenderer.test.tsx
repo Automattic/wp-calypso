@@ -66,7 +66,7 @@ describe( 'createMessageRenderer', () => {
 		expect( container.querySelector( 'a' )?.textContent ).toBe( 'Read' );
 		expect( container.querySelector( 'pre' )?.textContent ).toBe( 'cp *.js dist\n' );
 
-		await render( '- Run:\n\n  ```\n  ls *.js' );
+		await render( '- Run:\n\n      ls *.js' );
 		await vi.waitFor( async () => {
 			await act( async () => {} );
 			expect( container.querySelector( 'pre' )?.textContent ).toBe( 'ls *.js\n' );
@@ -76,6 +76,12 @@ describe( 'createMessageRenderer', () => {
 		await vi.waitFor( async () => {
 			await act( async () => {} );
 			expect( container.querySelector( 'strong' )?.textContent ).toBe( 'Read' );
+		} );
+
+		await render( '- Upload `*.csv` files\n- Then save as <div' );
+		await vi.waitFor( async () => {
+			await act( async () => {} );
+			expect( container.querySelector( 'li:last-child' )?.textContent ).toBe( 'Then save as <div' );
 		} );
 
 		await act( async () => root.unmount() );
