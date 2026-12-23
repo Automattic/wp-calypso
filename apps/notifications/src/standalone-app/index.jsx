@@ -1,3 +1,4 @@
+import '@wordpress/components/build-style/style.css';
 import { useViewportMatch } from '@wordpress/compose';
 import { setLocaleData } from '@wordpress/i18n';
 import { useEnableWpCompatOverlaySlot } from '@wordpress/ui';
