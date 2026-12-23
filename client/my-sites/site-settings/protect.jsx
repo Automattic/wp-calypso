@@ -31,7 +31,7 @@ class Protect extends Component {
 					<JetpackModuleToggle
 						siteId={ selectedSiteId }
 						moduleSlug="protect"
-						label={ translate( 'Enable brute force login protection' ) }
+						label={ translate( 'Enable login protection' ) }
 						disabled={ isRequestingSettings || isSavingSettings || protectModuleUnavailable }
 					/>
 					<FormSettingExplanation isIndented>
