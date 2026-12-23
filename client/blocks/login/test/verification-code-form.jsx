@@ -165,22 +165,23 @@ describe( 'VerificationCodeForm', () => {
 	} );
 
 	// `network_error` is what the login helpers report when no answer came back.
-	test.each( [ { code: 'network_error', message: 'Failed to fetch' }, { message: 'Oops' } ] )(
-		'does not call the code wrong without a verdict from the server: %o',
-		async ( error ) => {
-			vi.mocked( recordTracksEvent ).mockClear();
-			mockLoginRejection.mockRejectedValue( error );
-			renderForm( getMcpOAuthQuery() );
+	test.each( [
+		{ code: 'network_error', message: 'Failed to fetch' },
+		{ code: 'invalid_two_step_nonce', message: NONCE_MESSAGE },
+		{ message: 'Oops' },
+	] )( 'does not call the code wrong without a verdict from the server: %o', async ( error ) => {
+		vi.mocked( recordTracksEvent ).mockClear();
+		mockLoginRejection.mockRejectedValue( error );
+		renderForm( getMcpOAuthQuery() );
 
-			await submitCode();
+		await submitCode();
 
-			expect( getRecordedSteps( vi.mocked( recordTracksEvent ) ).at( -1 ) ).toMatchObject( {
-				step: 'two_factor',
-				result: 'failure',
-				reason: 'other',
-			} );
-		}
-	);
+		expect( getRecordedSteps( vi.mocked( recordTracksEvent ) ).at( -1 ) ).toMatchObject( {
+			step: 'two_factor',
+			result: 'failure',
+			reason: 'other',
+		} );
+	} );
 
 	test.each( [
 		[

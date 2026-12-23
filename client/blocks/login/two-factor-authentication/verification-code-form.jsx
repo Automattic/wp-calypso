@@ -110,8 +110,9 @@ class VerificationCodeForm extends Component {
 					error_code: error.code,
 					error_message: error.message,
 				} );
-				// Only an error code from the server means that it judged the code.
-				const isRejected = error.code && error.code !== 'network_error';
+				// Without an answer or a live session, the server did not judge the code.
+				const isRejected =
+					error.code && ! [ 'network_error', 'invalid_two_step_nonce' ].includes( error.code );
 				recordStep( {
 					result: 'failure',
 					reason: isRejected ? 'verification_failed' : 'other',
