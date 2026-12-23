@@ -29,6 +29,7 @@ import { Notice } from '../../../../components/notice';
 import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
 import { Text } from '../../../../components/text';
+import { getCountryName } from '../../utils/countries';
 import { describeRule, getRuleTypeLabel } from '../../utils/describe-rule';
 import { getLockoutRisk, getVisitorIp } from '../../utils/lockout';
 import { getAvailablePresets } from '../../utils/presets';
@@ -37,6 +38,7 @@ import {
 	createCondition,
 	generateRuleName,
 	getDefaultFormData,
+	getErrorsAfterEdit,
 	getFormDataFromRule,
 	getRequiredFieldErrors,
 	getRuleFormErrors,
@@ -49,6 +51,7 @@ import LockoutWarning from './lockout-warning';
 import ReviewStep from './review-step';
 import SetupStep from './setup-step';
 import SummaryPanel from './summary-panel';
+import './style.scss';
 import type { SummaryItem } from './summary-panel';
 import type { RulePreset, RulePresetId } from '../../utils/presets';
 import type { RuleFormData, RuleFormErrors } from '../../utils/rule-form';
@@ -81,17 +84,6 @@ function getWarningMessages( warnings: unknown[] = [] ): string[] {
 			return '';
 		} )
 		.filter( Boolean );
-}
-
-function getCountryName( country: string | undefined, locale: string ) {
-	if ( ! country ) {
-		return undefined;
-	}
-	try {
-		return new Intl.DisplayNames( [ locale ], { type: 'region' } ).of( country );
-	} catch {
-		return undefined;
-	}
 }
 
 /**
@@ -168,6 +160,7 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 
 	const edit = ( edits: Partial< RuleFormData > ) => {
 		setData( ( current ) => ( { ...current, ...edits } ) );
+		setErrors( ( current ) => getErrorsAfterEdit( current, data, edits ) );
 		setValidated( null );
 		setIsLockoutConfirmed( false );
 	};
@@ -355,6 +348,7 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 				<ChooseStep
 					presets={ presets }
 					entries={ entries }
+					isBuildingOwn={ !! data.ruleKey && ! presetId }
 					onChoosePreset={ onChoosePreset }
 					onChoose={ onChoose }
 				/>
@@ -394,7 +388,10 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 						<LockoutWarning
 							risk={ lockoutRisk }
 							ip={ visitorIp }
-							countryName={ getCountryName( visitorCountry, intlLocale ) ?? geo?.country_long }
+							countryName={
+								( visitorCountry && getCountryName( visitorCountry, intlLocale ) ) ||
+								geo?.country_long
+							}
 							confirmed={ isLockoutConfirmed }
 							disabled={ isBusy }
 							onConfirm={ setIsLockoutConfirmed }
@@ -438,6 +435,7 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 									</Text>
 									<Heading
 										ref={ stepHeadingRef }
+										className="edge-rule-wizard__step-heading"
 										tabIndex={ -1 }
 										level={ 2 }
 										size={ 20 }

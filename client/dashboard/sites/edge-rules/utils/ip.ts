@@ -84,6 +84,13 @@ export function parseIp( address: string ): ParsedIp | null {
 }
 
 /**
+ * Whether `value` is an IP address or a CIDR range.
+ */
+export function isIpRange( value: string ) {
+	return isIpInRange( value.split( '/' )[ 0 ], value ) !== null;
+}
+
+/**
  * Whether `address` is `range`: an address, or a CIDR range such as `198.51.100.0/24`.
  * Returns `null` when either can't be read.
  */

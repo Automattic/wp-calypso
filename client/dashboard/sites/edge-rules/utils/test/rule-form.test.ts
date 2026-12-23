@@ -220,7 +220,7 @@ describe( 'getFormDataFromRule', () => {
 		expect( fence ).toMatchObject( { action: 'block', blockStatusCode: 451 } );
 	} );
 
-	test( 'reads a rule back into the form, turning neq into Not', () => {
+	test( 'reads a rule back into the form, turning neq into a negated operator', () => {
 		const rule = {
 			rule_key: 'managed.redirect',
 			scope: 'domain',
@@ -235,6 +235,7 @@ describe( 'getFormDataFromRule', () => {
 					conditions: [
 						{ field: 'http.path', op: 'neq', value: '/keep' },
 						{ field: 'geo.country', op: 'in', values: [ 'US', 'CA' ] },
+						{ field: 'geo.country', op: 'neq', value: 'PL' },
 					],
 				},
 			},
@@ -254,6 +255,7 @@ describe( 'getFormDataFromRule', () => {
 		expect( data.conditions ).toMatchObject( [
 			{ field: 'http.path', op: 'eq', negate: true, value: '/keep' },
 			{ field: 'geo.country', op: 'in', negate: false, value: 'US, CA' },
+			{ field: 'geo.country', op: 'in', negate: true, value: 'PL' },
 		] );
 	} );
 } );
@@ -293,7 +295,7 @@ describe( '“starts with one of” conditions', () => {
 			{ logic: 'any', conditions: [ starts( '/a' ), starts( '/b' ) ] },
 		],
 		[
-			'none of them, with Not ticked',
+			'none of them',
 			true,
 			'/a, /b',
 			{ logic: 'all', conditions: [ starts( '/a', true ), starts( '/b', true ) ] },
@@ -389,6 +391,13 @@ describe( 'canEditInWizard', () => {
 			rule( 'managed.security_fence', { action: 'block', conditions } ),
 			true,
 		],
+		[
+			'a list with a value that has a comma',
+			rule( 'managed.cache_bypass', {
+				conditions: [ { field: 'http.user_agent', op: 'in', values: [ 'Bot (a, b)' ] } ],
+			} ),
+			false,
+		],
 		[ 'an AI crawler block', rule( 'managed.block_ai_crawlers', {} ), true ],
 		[ 'a type the wizard doesn’t offer', rule( 'managed.block_bad_asns', {} ), false ],
 	] )( '%s → %s', ( _, value, expected ) => {
@@ -483,6 +492,32 @@ describe( 'getRequiredFieldErrors', () => {
 			target_url: 'Enter the URL or path to redirect to.',
 			domain_name: 'Choose a domain.',
 		} );
+	} );
+
+	test( 'refuses values in lists that can’t be right', () => {
+		const data = {
+			...getDefaultFormData( 'managed.security_fence' ),
+			conditions: [
+				createCondition( { field: 'ip.src', op: 'in', value: '203.0.113.10, 203.0.113.0/24' } ),
+				createCondition( {
+					field: 'ip.src',
+					op: 'in_cidr',
+					value: '203.0.113.10, 203.0.113.0/24',
+				} ),
+				createCondition( { field: 'geo.country', op: 'in', value: 'pl, XK, T1' } ),
+				createCondition( { field: 'geo.country', op: 'in', value: 'PL, Narnia' } ),
+				createCondition( { field: 'geo.asn', op: 'in', value: 'AS64496' } ),
+				createCondition( { field: 'http.path', op: 'in', value: '/a, b' } ),
+				createCondition( { field: 'http.user_agent', op: 'in', value: 'curl, wget' } ),
+			],
+		};
+
+		expect( Object.keys( getRequiredFieldErrors( data ).fields ) ).toEqual( [
+			'conditions.0.value',
+			'conditions.3.value',
+			'conditions.4.value',
+			'conditions.5.value',
+		] );
 	} );
 
 	test( 'asks for query parameters on ignore query args', () => {

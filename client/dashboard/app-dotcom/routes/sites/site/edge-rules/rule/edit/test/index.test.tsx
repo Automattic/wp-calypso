@@ -151,11 +151,7 @@ describe( '<SiteEdgeRulesEditScreen>', () => {
 
 		render( <SiteEdgeRulesEditScreen siteSlug={ site.slug } ruleId={ 21 } />, { queryClient } );
 
-		await user.click(
-			await screen.findByRole( 'radio', {
-				name: 'Challenge: make the visitor pass a browser check first',
-			} )
-		);
+		await user.click( await screen.findByRole( 'radio', { name: 'Challenge' } ) );
 		const challenge = { version: 1, input: { action: 'challenge', conditions } };
 		const validateChallenge = api()
 			.post( `/wpcom/v2/sites/${ site.ID }/hosting/edge-rules/validate`, {
@@ -169,7 +165,7 @@ describe( '<SiteEdgeRulesEditScreen>', () => {
 		expect( validateChallenge.isDone() ).toBe( true );
 
 		await user.click( screen.getByRole( 'button', { name: 'Back' } ) );
-		await user.click( screen.getByRole( 'radio', { name: 'Block: refuse the request' } ) );
+		await user.click( screen.getByRole( 'radio', { name: 'Block' } ) );
 		const block = { version: 1, input: { action: 'block', status_code: 451, conditions } };
 		const validateBlock = api()
 			.post( `/wpcom/v2/sites/${ site.ID }/hosting/edge-rules/validate`, {
@@ -216,10 +212,46 @@ describe( '<SiteEdgeRulesEditScreen>', () => {
 
 		render( <SiteEdgeRulesEditScreen siteSlug={ site.slug } ruleId={ 21 } />, { queryClient } );
 
-		expect( await screen.findByLabelText( 'IP addresses' ) ).toHaveValue( '203.0.113.10/32' );
+		expect( await screen.findByText( '203.0.113.10/32' ) ).toBeVisible();
 		expect(
 			screen.getByRole( 'button', { name: 'Add my IP address (203.0.113.10)' } )
 		).toBeDisabled();
+	} );
+
+	test( 'keeps a country code that isn’t in the list', async () => {
+		const user = userEvent.setup();
+		const input = ( values: string[] ) => ( {
+			action: 'challenge',
+			conditions: [ { field: 'geo.country', op: 'in', values, negate: true } ],
+		} );
+		mockPage( [
+			{
+				...rule,
+				rule_key: 'managed.security_fence',
+				scope: 'site',
+				phase: 'security',
+				rule_definition: { version: 1, input: input( [ 'PL', 'T1' ] ) },
+			},
+		] );
+		api().get( '/geo/' ).query( true ).reply( 200, { country_short: 'PL' } );
+
+		render( <SiteEdgeRulesEditScreen siteSlug={ site.slug } ruleId={ 21 } />, { queryClient } );
+
+		expect( await screen.findByText( 'Poland' ) ).toBeVisible();
+		expect( screen.getByText( 'T1' ) ).toBeVisible();
+		await user.type( screen.getByLabelText( 'Countries' ), 'Iran' );
+
+		const definition = { version: 1, input: input( [ 'PL', 'T1', 'IR' ] ) };
+		const validate = api()
+			.post( `/wpcom/v2/sites/${ site.ID }/hosting/edge-rules/validate`, {
+				rule_key: 'managed.security_fence',
+				rule_definition: definition,
+				scope: 'site',
+			} )
+			.reply( 200, { valid: true, normalized_rule_definition: definition, warnings: [] } );
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+		await screen.findByRole( 'heading', { name: 'Review' } );
+		expect( validate.isDone() ).toBe( true );
 	} );
 
 	test( 'opens at step 2 with the rule filled in, and saves the changes', async () => {
@@ -231,9 +263,9 @@ describe( '<SiteEdgeRulesEditScreen>', () => {
 		expect( await screen.findByRole( 'heading', { name: 'Set it up' } ) ).toBeVisible();
 		expect( screen.getByText( 'This rule applies to example.com.' ) ).toBeVisible();
 		expect( screen.queryByRole( 'radio', { name: 'One domain' } ) ).not.toBeInTheDocument();
-		expect( screen.getByLabelText( 'Query parameters' ) ).toHaveValue( 'utm_source' );
+		expect( screen.getByText( 'utm_source' ) ).toBeVisible();
 
-		await user.type( screen.getByLabelText( 'Query parameters' ), ', gclid' );
+		await user.type( screen.getByLabelText( 'Query parameters' ), 'gclid' );
 
 		const definition = {
 			version: 1,
