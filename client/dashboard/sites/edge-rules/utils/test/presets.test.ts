@@ -18,7 +18,7 @@ describe( 'getAvailablePresets', () => {
 					{
 						logic: 'any',
 						conditions: [
-							{ field: 'http.path', op: 'starts_with', value: '/wp-admin' },
+							{ field: 'http.path', op: 'starts_with', value: '/wp-admin/' },
 							{ field: 'http.path', op: 'starts_with', value: '/wp-login.php' },
 						],
 					},

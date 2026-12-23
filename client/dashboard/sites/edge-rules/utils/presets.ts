@@ -54,7 +54,7 @@ function getPresets(): RulePreset[] {
 			ruleKey: 'managed.security_fence',
 			title: __( 'Only let my IP addresses into WordPress admin' ),
 			description: __(
-				'Block everyone else from wp-admin and wp-login.php. Your visitors can’t log in or open password-protected posts, and you’re blocked too if your IP address changes.'
+				'Block everyone else from wp-admin and wp-login.php, except admin-ajax.php, which plugins use on your public pages. Your visitors can’t log in or open password-protected posts, and you’re blocked too if your IP address changes.'
 			),
 			getFormData: ( visitorIp = '' ) => ( {
 				...getDefaultFormData( 'managed.security_fence' ),
@@ -64,7 +64,7 @@ function getPresets(): RulePreset[] {
 					createCondition( {
 						field: 'http.path',
 						op: STARTS_WITH_ANY_OP,
-						value: '/wp-admin, /wp-login.php',
+						value: '/wp-admin/, /wp-login.php',
 					} ),
 					// Plugins call it from the public site, for visitors who aren’t logged in.
 					createCondition( {

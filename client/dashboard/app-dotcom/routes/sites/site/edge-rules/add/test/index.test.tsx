@@ -262,7 +262,7 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 		expect( ips.getByRole( 'combobox', { name: 'How' } ) ).toHaveDisplayValue(
 			'is not in the range'
 		);
-		expect( paths.getByText( '/wp-admin' ) ).toBeVisible();
+		expect( paths.getByText( '/wp-admin/' ) ).toBeVisible();
 		expect( paths.getByText( '/wp-login.php' ) ).toBeVisible();
 
 		const definition = ( range: string ) => ( {
@@ -273,7 +273,7 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 					{
 						logic: 'any',
 						conditions: [
-							{ field: 'http.path', op: 'starts_with', value: '/wp-admin' },
+							{ field: 'http.path', op: 'starts_with', value: '/wp-admin/' },
 							{ field: 'http.path', op: 'starts_with', value: '/wp-login.php' },
 						],
 					},
