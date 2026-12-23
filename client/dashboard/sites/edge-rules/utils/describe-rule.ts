@@ -1,6 +1,7 @@
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { getIntlLocale } from '../../../utils/locale';
 import { isRecord, readStartsWithGroup } from './condition-groups';
+import { getCountryName } from './countries';
 import type { EdgeRule } from '@automattic/api-core';
 
 interface Condition {
@@ -88,7 +89,10 @@ function describeCondition( condition: Condition, locale: string ): string {
 	}
 
 	const field = describeField( condition.field ?? '', condition.key );
-	const values = asStrings( condition.values ?? condition.value );
+	let values = asStrings( condition.values ?? condition.value );
+	if ( condition.field === 'geo.country' ) {
+		values = values.map( ( code ) => getCountryName( code, getIntlLocale( locale ) ) ?? code );
+	}
 	const negate = !! condition.negate;
 	const anyOf = formatList( values, locale, 'disjunction' );
 	const isNot = () =>
