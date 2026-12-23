@@ -107,7 +107,7 @@ const viteCheck = {
 
 // A Vite smoke test passes without compiling anything, so these Storybooks are built instead.
 const viteStorybooks =
-	"'@automattic/{grid,privacy-toolset,launchpad,onboarding,domain-search,ui,components}'";
+	"'@automattic/{grid,privacy-toolset,launchpad,onboarding,domain-search,ui,components,composite-checkout,plans-grid-next,search}'";
 
 const testWorkspaces = {
 	name: 'yarn',
@@ -146,18 +146,29 @@ try {
 		await completeTasks( tscCommands.map( runTask ) );
 	} )();
 
+	// The tsc tasks finish long before the rest, so these use the CPU they free up.
+	const bundlerTasks = ( async () => {
+		await Promise.allSettled( [ tscTasks ] );
+		await runTask( viteCheck );
+		await runTask( testWorkspaces );
+		await runTask( buildViteStorybooks );
+	} )();
+
 	// Run these smaller tasks in serial to keep a healthy amount of CPU available for the other tasks.
 	const otherTestTasks = ( async () => {
 		await runVitestTask( testServer );
 		await runVitestTask( testBuildTools );
-		await runTask( viteCheck );
 		await runVitestTask( testPackagesVitest );
-		await runTask( testWorkspaces );
-		await runTask( buildViteStorybooks );
 		await runVitestTask( testApps );
 	} )();
 
-	await completeTasks( [ testClientTask, testDashboardTask, tscTasks, otherTestTasks ] );
+	await completeTasks( [
+		testClientTask,
+		testDashboardTask,
+		tscTasks,
+		bundlerTasks,
+		otherTestTasks,
+	] );
 } catch ( exitCode ) {
 	console.error( 'One or more tasks failed.' );
 	process.exit( exitCode );
