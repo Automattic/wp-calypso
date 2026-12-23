@@ -55,6 +55,7 @@ import {
 	getStudentFlowRedirect,
 } from 'calypso/lib/signup/student-flow-redirect';
 import loginRouter, { LOGIN_SECTION_DEFINITION } from 'calypso/login';
+import { getConnectorRequest } from 'calypso/login/chatgpt-connector/storage';
 import sections from 'calypso/sections';
 import isSectionEnabled from 'calypso/sections-filter';
 import { serverRouter, getCacheKey } from 'calypso/server/isomorphic-routing';
@@ -98,6 +99,7 @@ const WOO_MOBILE_LOGIN_LOCAL_FALLBACK_URL = 'https://woocommerce.test/mobilelogi
 const WOO_MOBILE_LOGIN_AUTH_MISSING_QUERY = 'wpcom_auth';
 const WOO_MOBILE_LOGIN_RETURN_TO_QUERY = 'return_to';
 const QR_LOGIN_PATH = '/me/security/qr-login';
+const CHATGPT_CONNECTOR_PATH = '/log-in/chatgpt/connector';
 
 let branchName;
 function getCurrentBranchName() {
@@ -219,6 +221,24 @@ function maybeRedirectWooMobileLoginCleanUrl( req, res ) {
 	const queryString = stringify( cleanQuery );
 	res.redirect( queryString ? `${ QR_LOGIN_PATH }?${ queryString }` : QR_LOGIN_PATH );
 	return true;
+}
+
+/**
+ * Sends a signed-in visitor who is connecting ChatGPT on to the consent screen, without loading the
+ * page that would do the same. `context.user` is set only once the API has verified the session.
+ */
+function redirectChatGPTConnector( req, res, next ) {
+	const request =
+		req.context.user?.ID &&
+		req.originalUrl.startsWith( `${ CHATGPT_CONNECTOR_PATH }?` ) &&
+		getConnectorRequest( req.originalUrl.slice( CHATGPT_CONNECTOR_PATH.length ) );
+
+	if ( ! request ) {
+		return next();
+	}
+
+	res.set( 'Cache-Control', 'private, no-store' );
+	res.redirect( 302, request.redirectTo );
 }
 
 function getDefaultContext( request, response, entrypoint = 'entry-main' ) {
@@ -1598,7 +1618,13 @@ export default function pages() {
 	}
 
 	// Set up login routing.
-	handleSectionPath( LOGIN_SECTION_DEFINITION, '/log-in', 'entry-login' );
+	handleSectionPath(
+		LOGIN_SECTION_DEFINITION,
+		'/log-in',
+		'entry-login',
+		undefined,
+		redirectChatGPTConnector
+	);
 	loginRouter( serverRouter( app, setUpRoute, null ) );
 
 	// Register CSP report route

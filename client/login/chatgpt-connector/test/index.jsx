@@ -4,7 +4,6 @@
 import config from '@automattic/calypso-config';
 import { browserLocation } from '@automattic/calypso-url';
 import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import {
 	isClaudeConnectAwaitingLogin,
@@ -17,7 +16,6 @@ import {
 	SOCIAL_LINK_REDIRECT_KEY,
 } from 'calypso/blocks/login/utils/social-link-redirect';
 import { getRedirectLoginStartUrl } from 'calypso/components/social-buttons/redirect-login-button';
-import { redirectToLogout } from 'calypso/state/current-user/actions';
 import chatGPTConnector from '..';
 import { cancelChatGPTConnector } from '../redirect';
 import { clearChatGPTConnectorRedirect, getChatGPTConnectorRedirect } from '../storage';
@@ -30,9 +28,6 @@ vi.mock( 'calypso/components/social-buttons/redirect-login-button', () => ( {
 } ) );
 vi.mock( 'calypso/components/social-buttons/utils', () => ( {
 	getRedirectUri: () => 'https://wordpress.com/log-in/chatgpt/callback',
-} ) );
-vi.mock( 'calypso/state/current-user/actions', () => ( {
-	redirectToLogout: vi.fn( () => ( { type: 'TEST_REDIRECT_TO_LOGOUT' } ) ),
 } ) );
 vi.mock( 'calypso/state/current-user/selectors', () => ( {
 	isUserLoggedIn: ( state ) => Boolean( state.username ),
@@ -48,10 +43,12 @@ let replace;
 function visit( username ) {
 	const getState = () => ( { username } );
 	const context = { store: { getState, dispatch: vi.fn() } };
-	chatGPTConnector( context, vi.fn() );
+	const next = vi.fn();
+	chatGPTConnector( context, next );
 	if ( context.primary ) {
 		render( context.primary );
 	}
+	return { context, next };
 }
 
 beforeEach( () => {
@@ -90,57 +87,32 @@ test( 'new and returning visitors use website login with a clean destination aft
 	);
 } );
 
-test( 'a mismatch waits for explicit choice before returning to consent', async () => {
-	const user = userEvent.setup();
-	visit( 'river-demo' );
-	expect( screen.getByText( /river-demo/ ) ).toBeVisible();
-	expect( window.history.replaceState ).toHaveBeenCalledWith(
-		{ ...window.history.state, path: '/log-in/chatgpt/connector' },
-		'',
-		'/log-in/chatgpt/connector'
-	);
-	expect( replace ).not.toHaveBeenCalled();
-	await user.click( screen.getByRole( 'button', { name: /Continue/ } ) );
-	expect( replace ).toHaveBeenCalledWith( resume );
-	expect( redirectToLogout ).not.toHaveBeenCalled();
-} );
-
-test( 'switching logs out to ordinary WordPress login with only the approved consent destination', async () => {
-	const user = userEvent.setup();
-	startPendingClaudeConnect();
-	visit( 'river-demo' );
-	expect( isClaudeConnectAwaitingLogin() ).toBe( true );
-	await user.click( screen.getByRole( 'button', { name: /Log out/ } ) );
-	expect( isClaudeConnectAwaitingLogin() ).toBe( false );
-	expect( redirectToLogout ).toHaveBeenCalledOnce();
-	const target = new URL( vi.mocked( redirectToLogout ).mock.calls[ 0 ][ 0 ] );
-	expect( target.origin + target.pathname ).toBe( 'https://wordpress.com/log-in' );
-	expect( [ ...target.searchParams ] ).toEqual( [ [ 'redirect_to', resume ] ] );
-	expect( replace ).not.toHaveBeenCalled();
-	expect( getRedirectLoginStartUrl ).not.toHaveBeenCalled();
-	expect( sessionStorage.getItem( 'login_redirect_to' ) ).toBeNull();
-	expect( getChatGPTConnectorRedirect() ).toBe( resume );
-} );
-
-test( 'switching accounts keeps the user logged in when saving the handoff fails', async () => {
-	const user = userEvent.setup();
-	visit( 'river-demo' );
-	vi.spyOn( Storage.prototype, 'setItem' ).mockImplementation( () => {
-		throw new DOMException( 'Storage full', 'QuotaExceededError' );
-	} );
-
-	await user.click( screen.getByRole( 'button', { name: /Log out/ } ) );
-
-	expect( redirectToLogout ).not.toHaveBeenCalled();
-	expect( replace ).not.toHaveBeenCalled();
-	expect( screen.getByText( /Please restart the connection from ChatGPT/ ) ).toBeVisible();
-} );
-
-test( 'decline returns to the server without disturbing an unrelated login', async () => {
-	const user = userEvent.setup();
+test( 'a signed-in user goes straight to consent, still signed in and with nothing decided', () => {
+	sessionStorage.setItem( PENDING_SOCIAL_LINK_KEY, 'previous' );
 	sessionStorage.setItem( 'login_redirect_to', '/home' );
+	startPendingClaudeConnect();
+	const stored = { ...sessionStorage };
+
+	const { context, next } = visit( 'river-demo' );
+
+	// The exact resume URL: it carries no approval or decline, so the server asks.
+	expect( replace.mock.calls ).toEqual( [ [ resume ] ] );
+	expect( context.primary ).toBeUndefined();
+	expect( next ).not.toHaveBeenCalled();
+	expect( context.store.dispatch ).not.toHaveBeenCalled();
+	expect( getRedirectLoginStartUrl ).not.toHaveBeenCalled();
+	expect( { ...sessionStorage } ).toEqual( stored );
+} );
+
+test( 'a signed-in user reaches consent when storage is unavailable', () => {
+	vi.stubGlobal( 'sessionStorage', undefined );
 	visit( 'river-demo' );
-	await user.click( screen.getByRole( 'button', { name: /Cancel/ } ) );
+	expect( replace.mock.calls ).toEqual( [ [ resume ] ] );
+} );
+
+test( 'decline returns to the server without disturbing an unrelated login', () => {
+	sessionStorage.setItem( 'login_redirect_to', '/home' );
+	expect( cancelChatGPTConnector( resume ) ).toBe( true );
 	expect( replace ).toHaveBeenCalledWith( resume + '&decline=1' );
 	expect( sessionStorage.getItem( 'login_redirect_to' ) ).toBe( '/home' );
 } );
@@ -154,24 +126,32 @@ test( 'a cancelled login clears its destination and back navigation does not res
 	expect( replace ).toHaveBeenLastCalledWith( resume + '&decline=1' );
 } );
 
-test.each( [
-	'',
-	'?resume=x',
-	search + '&resume=' + ref,
-	search + '&login_hint=ignored',
-	search + '&access_token=ignored',
-] )( 'rejects malformed or ambiguous query %s', ( query ) => {
-	jsdom.reconfigure( { url: 'https://wordpress.com/log-in/chatgpt/connector' + query } );
-	visit();
-	expect( screen.getByText( /restart/ ) ).toBeVisible();
-	expect( replace ).not.toHaveBeenCalled();
-} );
+describe.each( [
+	[ 'signed out', undefined ],
+	[ 'signed in', 'river-demo' ],
+] )( 'while %s', ( _, username ) => {
+	test.each( [
+		'',
+		'?resume=x',
+		'?resume=' + encodeURIComponent( resume ),
+		search + '&resume=' + ref,
+		search + '&login_hint=ignored',
+		search + '&access_token=ignored',
+	] )( 'rejects malformed or ambiguous query %s', ( query ) => {
+		jsdom.reconfigure( { url: 'https://wordpress.com/log-in/chatgpt/connector' + query } );
+		const { next } = visit( username );
+		expect( screen.getByText( /restart/ ) ).toBeVisible();
+		expect( next ).toHaveBeenCalledOnce();
+		expect( replace ).not.toHaveBeenCalled();
+	} );
 
-test( 'disabled sign-in cannot start or resume', () => {
-	config.isEnabled.mockReturnValue( false );
-	visit();
-	expect( cancelChatGPTConnector( resume ) ).toBe( false );
-	expect( replace ).not.toHaveBeenCalled();
+	test( 'disabled sign-in cannot start or resume', () => {
+		config.isEnabled.mockReturnValue( false );
+		visit( username );
+		expect( screen.getByText( /restart/ ) ).toBeVisible();
+		expect( cancelChatGPTConnector( resume ) ).toBe( false );
+		expect( replace ).not.toHaveBeenCalled();
+	} );
 } );
 
 test.each( [
