@@ -1,7 +1,8 @@
 /**
  * Tests for RestAPIClient purchase methods, the bearer-scoped lever used to
  * deprovision an Atomic site during teardown: the getAllPurchases/cancelPurchase
- * primitives and the cancelAtomicPlan orchestration (Business-plan selection).
+ * primitives and the cancelAtomicPlan orchestration (Business-plan selection
+ * and the wait for an in-progress Atomic transfer).
  */
 import nock from 'nock';
 import { describe, expect, test, beforeEach, vi } from 'vitest';
@@ -121,6 +122,8 @@ describe( 'RestAPIClient: purchases', function () {
 			product_slug: 'business-bundle',
 			blog_id: '9',
 		};
+		const transferURL = ( siteId: number | string ) =>
+			restAPIClient.getRequestURL( '2', `/sites/${ siteId }/atomic/transfers/latest`, 'wpcom' );
 		const addOn = {
 			ID: '222',
 			product_id: '1200',
@@ -143,8 +146,19 @@ describe( 'RestAPIClient: purchases', function () {
 			nock( url.origin ).get( url.pathname ).reply( 200, purchases );
 		}
 
+		/**
+		 * Stubs a site with no Atomic transfer record.
+		 *
+		 * @param {number|string} siteId Site whose transfer is requested.
+		 */
+		function mockNoTransfer( siteId: number | string ) {
+			const url = transferURL( siteId );
+			nock( url.origin ).get( url.pathname ).reply( 404, { code: 'no_transfer_record' } );
+		}
+
 		test( 'cancels the first Business plan when no siteId is given', async function () {
 			mockPurchases( [ addOn, businessPlan ] );
+			mockNoTransfer( 5 );
 			const cancelURL = restAPIClient.getRequestURL( '2', '/purchases/111/cancel', 'wpcom' );
 			const cancelScope = nock( cancelURL.origin )
 				.post( cancelURL.pathname, {
@@ -170,6 +184,7 @@ describe( 'RestAPIClient: purchases', function () {
 
 		test( 'cancels only the Business plan matching the given siteId', async function () {
 			mockPurchases( [ otherSitePlan, businessPlan ], 5 );
+			mockNoTransfer( 5 );
 			const cancelURL = restAPIClient.getRequestURL( '2', '/purchases/111/cancel', 'wpcom' );
 			const cancelScope = nock( cancelURL.origin )
 				.post( cancelURL.pathname )
@@ -186,6 +201,86 @@ describe( 'RestAPIClient: purchases', function () {
 			const response = await restAPIClient.cancelAtomicPlan( 999 );
 
 			expect( response ).toBeNull();
+		} );
+
+		// Cleanup waits for a running site transfer to end before it cancels the
+		// plan, so teardown steps run in order. The wait is best-effort: the cancel
+		// always goes ahead.
+		describe( 'waiting for the Atomic transfer', function () {
+			const fastWait = { timeoutMs: 50, pollMs: 1 };
+			let events: string[];
+
+			beforeEach( function () {
+				events = [];
+				mockPurchases( [ businessPlan ], 5 );
+				const cancelURL = restAPIClient.getRequestURL( '2', '/purchases/111/cancel', 'wpcom' );
+				nock( cancelURL.origin )
+					.post( cancelURL.pathname )
+					.reply( () => {
+						events.push( 'cancel' );
+						return [ 200, { status: 'completed' } ];
+					} );
+			} );
+
+			/**
+			 * Stubs one transfer status response, recording when it was served.
+			 *
+			 * @param {string} status Transfer status to return.
+			 * @returns {nock.Interceptor} The interceptor, to persist if needed.
+			 */
+			function transferStatus( status: string ) {
+				const url = transferURL( 5 );
+				return nock( url.origin )
+					.get( url.pathname )
+					.reply( () => {
+						events.push( status );
+						return [ 200, { atomic_transfer_id: 1, blog_id: 5, status } ];
+					} );
+			}
+
+			test( 'cancels only after an in-progress transfer completes', async function () {
+				transferStatus( 'active' );
+				transferStatus( 'provisioned' );
+				transferStatus( 'completed' );
+
+				await restAPIClient.cancelAtomicPlan( 5, fastWait );
+
+				expect( events ).toEqual( [ 'active', 'provisioned', 'completed', 'cancel' ] );
+			} );
+
+			test( 'cancels at once when the site has no transfer', async function () {
+				mockNoTransfer( 5 );
+
+				const response = await restAPIClient.cancelAtomicPlan( 5, fastWait );
+
+				expect( response.status ).toBe( 'completed' );
+				expect( events ).toEqual( [ 'cancel' ] );
+			} );
+
+			test( 'warns and still cancels when the wait runs out', async function () {
+				const warn = vi.spyOn( console, 'warn' ).mockImplementation( () => {} );
+				transferStatus( 'active' ).persist();
+
+				await restAPIClient.cancelAtomicPlan( 5, fastWait );
+
+				expect( events.at( -1 ) ).toBe( 'cancel' );
+				expect( warn ).toHaveBeenCalledWith( expect.stringMatching( /site 5 still "active"/ ) );
+				warn.mockRestore();
+			} );
+
+			test( 'warns and still cancels when the status check fails', async function () {
+				const warn = vi.spyOn( console, 'warn' ).mockImplementation( () => {} );
+				const url = transferURL( 5 );
+				nock( url.origin )
+					.get( url.pathname )
+					.reply( 500, { code: 'internal_error', message: 'boom' } );
+
+				const response = await restAPIClient.cancelAtomicPlan( 5, fastWait );
+
+				expect( response.status ).toBe( 'completed' );
+				expect( warn ).toHaveBeenCalledWith( expect.stringMatching( /internal_error: boom/ ) );
+				warn.mockRestore();
+			} );
 		} );
 	} );
 } );
