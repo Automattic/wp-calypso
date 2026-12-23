@@ -1,4 +1,5 @@
 import {
+	isAutomatticianQuery,
 	omnibarAgentsManagerEnabledQuery,
 	omnibarSiteIdQuery,
 	siteByIdQuery,
@@ -28,6 +29,10 @@ export default function AgentsManagerLoader( { pathname }: { pathname: string } 
 		enabled: !! siteId,
 	} );
 	const { routeIsEnabled, isInternalOnly } = useShouldLoadAgentsManager( pathname, siteId );
+	const { data: isAutomattician } = useQuery( {
+		...isAutomatticianQuery(),
+		enabled: routeIsEnabled,
+	} );
 
 	useEffect( () => {
 		queryClient.cancelQueries( { queryKey: omnibarAgentsManagerEnabledQuery().queryKey } );
@@ -42,6 +47,7 @@ export default function AgentsManagerLoader( { pathname }: { pathname: string } 
 		<Suspense fallback={ null }>
 			<AgentsManager
 				currentUser={ user }
+				isA11n={ isAutomattician }
 				sectionName="dashboard"
 				site={ { ID: site.ID, domain: site.slug, URL: site.URL } }
 				currentSiteId={ siteId }
