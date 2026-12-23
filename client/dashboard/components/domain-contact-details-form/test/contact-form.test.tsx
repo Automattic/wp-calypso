@@ -5,7 +5,7 @@ import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { onTestFinished, vi } from 'vitest';
-import { render } from '../../../test-utils';
+import { render, renderLoaded } from '../../../test-utils';
 import ContactForm from '../contact-form';
 import type { DomainContactDetails } from '@automattic/api-core';
 
@@ -114,7 +114,7 @@ describe( '<ContactForm>', () => {
 
 	test( 'clears a state that does not belong to the selected country instead of substituting one', async () => {
 		const user = userEvent.setup();
-		render(
+		await renderLoaded(
 			<ContactForm
 				initialData={ {
 					...frIndividualContact,
@@ -143,7 +143,7 @@ describe( '<ContactForm>', () => {
 		const user = userEvent.setup();
 		const onSubmit = vi.fn();
 
-		render(
+		await renderLoaded(
 			<ContactForm
 				initialData={ {
 					...frIndividualContact,
@@ -173,7 +173,7 @@ describe( '<ContactForm>', () => {
 	} );
 
 	test( 'shows the legal owner notice below the organization field', async () => {
-		render(
+		await renderLoaded(
 			<ContactForm
 				initialData={ frIndividualContact }
 				domainNames={ [ 'example.fr' ] }
@@ -195,7 +195,7 @@ describe( '<ContactForm>', () => {
 	} );
 
 	test( 'shows the verification notice below the email field', async () => {
-		render(
+		await renderLoaded(
 			<ContactForm
 				initialData={ frIndividualContact }
 				domainNames={ [ 'example.com' ] }
@@ -242,7 +242,7 @@ describe( '<ContactForm>', () => {
 	} );
 
 	test( 'shows the section title above the form when given', async () => {
-		render(
+		await renderLoaded(
 			<ContactForm
 				title="Contact details"
 				initialData={ frIndividualContact }
@@ -260,7 +260,7 @@ describe( '<ContactForm>', () => {
 	test( 'lifts the .fr individual organization error once the registrant becomes an organization', async () => {
 		const user = userEvent.setup();
 
-		render(
+		await renderLoaded(
 			<ContactForm
 				initialData={ frIndividualContact }
 				domainNames={ [ 'example.fr' ] }
@@ -302,7 +302,7 @@ describe( '<ContactForm>', () => {
 	test( 'requires an organization name once the .fr registrant becomes an organization', async () => {
 		const user = userEvent.setup();
 
-		render(
+		await renderLoaded(
 			<ContactForm
 				initialData={ frIndividualContact }
 				domainNames={ [ 'example.fr' ] }
@@ -340,7 +340,7 @@ describe( '<ContactForm>', () => {
 	test( 'lifts the .fr organization requirement once the registrant becomes an individual', async () => {
 		const user = userEvent.setup();
 
-		render(
+		await renderLoaded(
 			<ContactForm
 				initialData={ frIndividualContact }
 				domainNames={ [ 'example.fr' ] }
@@ -383,7 +383,7 @@ describe( '<ContactForm>', () => {
 	test( 'blocks saving when a required address line is a single character', async () => {
 		const user = userEvent.setup();
 
-		render(
+		await renderLoaded(
 			<ContactForm
 				initialData={ frIndividualContact }
 				domainNames={ [ 'example.fr' ] }
@@ -419,7 +419,7 @@ describe( '<ContactForm>', () => {
 	test( 'keeps an empty second address line valid but rejects a single character', async () => {
 		const user = userEvent.setup();
 
-		render(
+		await renderLoaded(
 			<ContactForm
 				initialData={ { ...frIndividualContact, address2: 'Second floor' } }
 				domainNames={ [ 'example.fr' ] }
@@ -452,7 +452,7 @@ describe( '<ContactForm>', () => {
 	} );
 
 	test( 'links the single agreement it is given by its title from the consent paragraph', async () => {
-		render(
+		await renderLoaded(
 			<ContactForm
 				initialData={ frIndividualContact }
 				domainNames={ [ 'example.de' ] }
@@ -492,7 +492,7 @@ describe( '<ContactForm>', () => {
 			},
 		];
 
-		render(
+		await renderLoaded(
 			<ContactForm
 				initialData={ frIndividualContact }
 				domainNames={ [ 'example.de' ] }
@@ -522,7 +522,7 @@ describe( '<ContactForm>', () => {
 			item.address1 === caContact.address1 ? null : { state: [ 'Bad state' ] }
 		);
 
-		render(
+		await renderLoaded(
 			<ContactForm
 				initialData={ caContact }
 				domainNames={ [ 'example.com' ] }
@@ -549,7 +549,7 @@ describe( '<ContactForm>', () => {
 			item.address1 === caContact.address1 ? null : { first_name: [ 'Bad name' ] }
 		);
 
-		render(
+		await renderLoaded(
 			<ContactForm
 				initialData={ caContact }
 				domainNames={ [ 'example.com' ] }
@@ -573,7 +573,7 @@ describe( '<ContactForm>', () => {
 			item.state === 'BC' ? { state: [ 'Bad state' ] } : null
 		);
 
-		render(
+		await renderLoaded(
 			<ContactForm
 				initialData={ caContact }
 				domainNames={ [ 'example.com' ] }
@@ -595,7 +595,7 @@ describe( '<ContactForm>', () => {
 		const user = userEvent.setup();
 		const validate = validateWith( () => null );
 
-		render(
+		await renderLoaded(
 			<ContactForm
 				initialData={ { ...caContact, state: '' } }
 				domainNames={ [ 'example.com' ] }
@@ -624,7 +624,7 @@ describe( '<ContactForm>', () => {
 	test( 'lifts the State requirement once the country has no states list', async () => {
 		const user = userEvent.setup();
 
-		render(
+		await renderLoaded(
 			<ContactForm
 				initialData={ { ...caContact, state: '' } }
 				domainNames={ [ 'example.com' ] }
@@ -656,7 +656,7 @@ describe( '<ContactForm>', () => {
 		const user = userEvent.setup();
 		const validate = validateWith( ( item ) => ( item.state ? { state: [ 'Bad state' ] } : null ) );
 
-		render(
+		await renderLoaded(
 			<ContactForm
 				initialData={ {
 					...frIndividualContact,
@@ -682,7 +682,7 @@ describe( '<ContactForm>', () => {
 	} );
 
 	test( 'shows no state as selected for a short states list and an empty state', async () => {
-		render(
+		await renderLoaded(
 			<ContactForm
 				initialData={ {
 					...frIndividualContact,
@@ -715,7 +715,7 @@ describe( '<ContactForm>', () => {
 			)
 		) as unknown as ContactFormProps[ 'validate' ];
 
-		render(
+		await renderLoaded(
 			<ContactForm
 				initialData={ frIndividualContact }
 				domainNames={ [ 'example.fr' ] }
@@ -753,7 +753,7 @@ describe( '<ContactForm>', () => {
 	test( 'keeps focus in the field being edited when a .fr organization name is missing', async () => {
 		const user = userEvent.setup();
 
-		render(
+		await renderLoaded(
 			<ContactForm
 				initialData={ {
 					...frIndividualContact,
@@ -787,7 +787,7 @@ describe( '<ContactForm>', () => {
 			)
 		) as unknown as ContactFormProps[ 'validate' ];
 
-		render(
+		await renderLoaded(
 			<ContactForm
 				initialData={ frIndividualContact }
 				domainNames={ [ 'example.fr' ] }
@@ -824,7 +824,7 @@ describe( '<ContactForm>', () => {
 			)
 		) as unknown as ContactFormProps[ 'validate' ];
 
-		render(
+		await renderLoaded(
 			<ContactForm
 				initialData={ { ...frIndividualContact, extra: {} } }
 				domainNames={ [ 'example.fr' ] }
@@ -855,7 +855,7 @@ describe( '<ContactForm>', () => {
 			)
 		) as unknown as ContactFormProps[ 'validate' ];
 
-		render(
+		await renderLoaded(
 			<ContactForm
 				initialData={ { ...frIndividualContact, extra: { ca: { lang: 'EN', legalType: 'CCO' } } } }
 				domainNames={ [ 'example.ca' ] }
@@ -878,7 +878,7 @@ describe( '<ContactForm>', () => {
 			Promise.resolve( { success: false, messages: { first_name: [ 'Invalid first name.' ] } } )
 		) as unknown as ContactFormProps[ 'validate' ];
 
-		render(
+		await renderLoaded(
 			<ContactForm
 				initialData={ {
 					...frIndividualContact,
@@ -921,7 +921,7 @@ describe( '<ContactForm>', () => {
 			)
 		) as unknown as ContactFormProps[ 'validate' ];
 
-		render(
+		await renderLoaded(
 			<ContactForm
 				initialData={ {
 					...frIndividualContact,
@@ -961,7 +961,7 @@ describe( '<ContactForm>', () => {
 			)
 		) as unknown as ContactFormProps[ 'validate' ];
 
-		render(
+		await renderLoaded(
 			<ContactForm
 				initialData={ frIndividualContact }
 				domainNames={ [ 'example.fr', 'example.com' ] }
@@ -1007,7 +1007,7 @@ describe( '<ContactForm>', () => {
 			)
 		) as unknown as ContactFormProps[ 'validate' ];
 
-		render(
+		await renderLoaded(
 			<ContactForm
 				initialData={ {
 					...frIndividualContact,

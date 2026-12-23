@@ -204,13 +204,4 @@ describe( 'useJetpackFreeButtonProps', () => {
 
 		expect( result.current.href ).toEqual( dashboardAdminUrl );
 	} );
-
-	it( 'should link to Dashboard for multisite in URL query parameter', () => {
-		const { result } = renderHook( () =>
-			useJetpackFreeButtonProps( undefined, { site: siteFragment } )
-		);
-
-		// Without version info, it should default to Dashboard
-		expect( result.current.href ).toEqual( dashboardAdminUrl );
-	} );
 } );

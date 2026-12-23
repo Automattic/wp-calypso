@@ -1,8 +1,9 @@
 import { renderHook } from '@testing-library/react';
 import apiFetch from '@wordpress/api-fetch';
 import { type Mock, vi } from 'vitest';
-import { trackImageStudioError } from '../utils/tracking';
+import { trackImageStudioError, trackImageStudioTransformApplied } from '../utils/tracking';
 import { useTransform } from './use-transform';
+import type { ImageEditModifier } from '../utils/image-edit-modifiers';
 
 let mockSelectorState: {
 	isExitConfirmed: boolean;
@@ -55,6 +56,7 @@ vi.mock( '@wordpress/core-data', () => ( {
 
 vi.mock( '../utils/tracking', () => ( {
 	trackImageStudioError: vi.fn(),
+	trackImageStudioTransformApplied: vi.fn(),
 } ) );
 
 vi.mock( '@wordpress/i18n', () => ( {
@@ -67,6 +69,11 @@ vi.mock( '../store', () => ( {
 
 const mockApiFetch = apiFetch as unknown as Mock;
 const mockTrackImageStudioError = trackImageStudioError as Mock;
+
+const ROTATE_RIGHT: ImageEditModifier[] = [ { type: 'rotate', args: { angle: 90 } } ];
+const FLIP_HORIZONTAL: ImageEditModifier[] = [
+	{ type: 'flip', args: { flip: { horizontal: true, vertical: false } } },
+];
 
 describe( 'useTransform', () => {
 	beforeEach( () => {
@@ -83,18 +90,26 @@ describe( 'useTransform', () => {
 		};
 	} );
 
-	it( 'edits the current attachment on the server and shows the new draft', async () => {
+	it( 'sends combined modifiers unchanged in one request and shows the new draft', async () => {
 		mockApiFetch.mockResolvedValue( { id: 99, source_url: 'https://example.com/edited.png' } );
+		const modifiers: ImageEditModifier[] = [
+			{ type: 'flip', args: { flip: { horizontal: true, vertical: false } } },
+			{ type: 'rotate', args: { angle: 270 } },
+			{ type: 'crop', args: { left: 10, top: 20, width: 50, height: 40 } },
+		];
 
 		const { result } = renderHook( () => useTransform() );
-		await result.current.applyImageTransform( { type: 'rotate', direction: 'right' } );
+		const succeeded = await result.current.applyImageTransform( modifiers );
 
+		expect( succeeded ).toBe( true );
+
+		expect( mockApiFetch ).toHaveBeenCalledTimes( 1 );
 		expect( mockApiFetch ).toHaveBeenCalledWith( {
 			path: '/wp/v2/media/42/edit',
 			method: 'POST',
 			data: {
 				src: 'https://example.com/current.png',
-				modifiers: [ { type: 'rotate', args: { angle: 90 } } ],
+				modifiers,
 				title: 'Title',
 				caption: '',
 				description: '',
@@ -111,6 +126,7 @@ describe( 'useTransform', () => {
 		expect( mockSetImageStudioOriginalImageUrl ).toHaveBeenCalledWith(
 			'https://example.com/edited.png'
 		);
+		expect( trackImageStudioTransformApplied ).toHaveBeenCalledWith( modifiers );
 		expect( mockSetImageStudioAiProcessing ).toHaveBeenNthCalledWith( 1, {
 			source: 'transform',
 			value: true,
@@ -122,13 +138,22 @@ describe( 'useTransform', () => {
 		expect( mockAddNotice ).not.toHaveBeenCalled();
 	} );
 
+	it( 'does nothing when given an empty modifier list', async () => {
+		const { result } = renderHook( () => useTransform() );
+		await result.current.applyImageTransform( [] );
+
+		expect( mockApiFetch ).not.toHaveBeenCalled();
+		expect( mockSetImageStudioAiProcessing ).not.toHaveBeenCalled();
+		expect( mockAddNotice ).not.toHaveBeenCalled();
+	} );
+
 	it( 'falls back to the original attachment before the first edit', async () => {
 		mockSelectorState.attachmentId = null;
 		mockSelectorState.currentImageUrl = null;
 		mockApiFetch.mockResolvedValue( { id: 99, source_url: 'https://example.com/edited.png' } );
 
 		const { result } = renderHook( () => useTransform() );
-		await result.current.applyImageTransform( { type: 'flip', axis: 'horizontal' } );
+		await result.current.applyImageTransform( FLIP_HORIZONTAL );
 
 		expect( mockApiFetch ).toHaveBeenCalledWith(
 			expect.objectContaining( {
@@ -142,7 +167,9 @@ describe( 'useTransform', () => {
 		mockApiFetch.mockRejectedValue( { code: 'rest_image_rotation_failed' } );
 
 		const { result } = renderHook( () => useTransform() );
-		await result.current.applyImageTransform( { type: 'rotate', direction: 'left' } );
+		const succeeded = await result.current.applyImageTransform( ROTATE_RIGHT );
+
+		expect( succeeded ).toBe( false );
 
 		expect( mockAddNotice ).toHaveBeenCalledWith(
 			'Could not edit the image. Please try again.',
@@ -153,6 +180,7 @@ describe( 'useTransform', () => {
 			errorType: 'transform_failed',
 			attachmentId: 42,
 		} );
+		expect( trackImageStudioTransformApplied ).not.toHaveBeenCalled();
 		expect( mockSetDraftIds ).not.toHaveBeenCalled();
 		expect( mockAddTransformedAttachmentId ).not.toHaveBeenCalled();
 		expect( mockUpdateImageStudioCanvas ).not.toHaveBeenCalled();
@@ -167,8 +195,8 @@ describe( 'useTransform', () => {
 		mockApiFetch.mockReturnValue( new Promise( ( resolve ) => ( resolveRequest = resolve ) ) );
 
 		const { result } = renderHook( () => useTransform() );
-		const first = result.current.applyImageTransform( { type: 'rotate', direction: 'right' } );
-		await result.current.applyImageTransform( { type: 'rotate', direction: 'right' } );
+		const first = result.current.applyImageTransform( ROTATE_RIGHT );
+		await result.current.applyImageTransform( ROTATE_RIGHT );
 
 		expect( mockApiFetch ).toHaveBeenCalledTimes( 1 );
 
@@ -176,7 +204,7 @@ describe( 'useTransform', () => {
 		await first;
 
 		mockApiFetch.mockResolvedValue( { id: 100, source_url: 'https://example.com/edited-2.png' } );
-		await result.current.applyImageTransform( { type: 'flip', axis: 'vertical' } );
+		await result.current.applyImageTransform( FLIP_HORIZONTAL );
 
 		expect( mockApiFetch ).toHaveBeenCalledTimes( 2 );
 	} );
@@ -188,7 +216,7 @@ describe( 'useTransform', () => {
 		} );
 
 		const { result } = renderHook( () => useTransform() );
-		await result.current.applyImageTransform( { type: 'rotate', direction: 'right' } );
+		await result.current.applyImageTransform( ROTATE_RIGHT );
 
 		expect( mockDeleteEntityRecord ).toHaveBeenCalledWith(
 			'postType',
@@ -211,7 +239,7 @@ describe( 'useTransform', () => {
 		} );
 
 		const { result } = renderHook( () => useTransform() );
-		await result.current.applyImageTransform( { type: 'rotate', direction: 'right' } );
+		await result.current.applyImageTransform( ROTATE_RIGHT );
 
 		expect( mockDeleteEntityRecord ).toHaveBeenCalledWith(
 			'postType',
@@ -222,6 +250,7 @@ describe( 'useTransform', () => {
 		);
 		expect( mockSetDraftIds ).not.toHaveBeenCalled();
 		expect( mockUpdateImageStudioCanvas ).not.toHaveBeenCalled();
+		expect( trackImageStudioTransformApplied ).not.toHaveBeenCalled();
 		expect( mockSetImageStudioAiProcessing ).toHaveBeenCalledTimes( 1 );
 	} );
 
@@ -230,7 +259,7 @@ describe( 'useTransform', () => {
 		mockApiFetch.mockReturnValue( new Promise( ( resolve ) => ( resolveRequest = resolve ) ) );
 
 		const { result, unmount } = renderHook( () => useTransform() );
-		const pending = result.current.applyImageTransform( { type: 'rotate', direction: 'right' } );
+		const pending = result.current.applyImageTransform( ROTATE_RIGHT );
 		unmount();
 		renderHook( () => useTransform() );
 
@@ -249,14 +278,26 @@ describe( 'useTransform', () => {
 		expect( mockSetImageStudioAiProcessing ).toHaveBeenCalledTimes( 1 );
 	} );
 
-	it( 'explains that flipping needs a newer WordPress when core rejects the flip modifier', async () => {
+	it( 'explains that flipping needs a newer WordPress when core rejects a flip modifier', async () => {
 		mockApiFetch.mockRejectedValue( { code: 'rest_invalid_param' } );
 
 		const { result } = renderHook( () => useTransform() );
-		await result.current.applyImageTransform( { type: 'flip', axis: 'horizontal' } );
+		await result.current.applyImageTransform( FLIP_HORIZONTAL );
 
 		expect( mockAddNotice ).toHaveBeenCalledWith(
 			"This site's WordPress version can't flip images. Update WordPress to flip.",
+			'error'
+		);
+	} );
+
+	it( 'shows the generic error for rest_invalid_param when no flip modifier was sent', async () => {
+		mockApiFetch.mockRejectedValue( { code: 'rest_invalid_param' } );
+
+		const { result } = renderHook( () => useTransform() );
+		await result.current.applyImageTransform( ROTATE_RIGHT );
+
+		expect( mockAddNotice ).toHaveBeenCalledWith(
+			'Could not edit the image. Please try again.',
 			'error'
 		);
 	} );
@@ -267,12 +308,9 @@ describe( 'useTransform', () => {
 			mockApiFetch.mockRejectedValue( { code } );
 
 			const { result } = renderHook( () => useTransform() );
-			await result.current.applyImageTransform( { type: 'rotate', direction: 'right' } );
+			await result.current.applyImageTransform( ROTATE_RIGHT );
 
-			expect( mockAddNotice ).toHaveBeenCalledWith(
-				"This image format can't be rotated or flipped.",
-				'error'
-			);
+			expect( mockAddNotice ).toHaveBeenCalledWith( "This image format can't be edited.", 'error' );
 		}
 	);
 
@@ -281,7 +319,7 @@ describe( 'useTransform', () => {
 		mockSelectorState.originalAttachmentId = null;
 
 		const { result } = renderHook( () => useTransform() );
-		await result.current.applyImageTransform( { type: 'rotate', direction: 'left' } );
+		await result.current.applyImageTransform( ROTATE_RIGHT );
 
 		expect( mockApiFetch ).not.toHaveBeenCalled();
 		expect( mockAddNotice ).toHaveBeenCalledWith(

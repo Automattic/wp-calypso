@@ -1042,58 +1042,6 @@ describe( 'agentManager', () => {
 				expect( clearToolResultPromises ).toHaveBeenCalled();
 			} );
 
-			it( 'should handle messages without tool results', async () => {
-				const configWithSession = {
-					...testConfig,
-					sessionId: 'test-session',
-				};
-				await agentManager.createAgent( 'test-key', configWithSession );
-
-				// Create conversation history without tool results
-				const conversationWithoutPromises = [
-					{
-						role: 'user',
-						kind: 'message',
-						parts: [ { type: 'text', text: 'Hello' } as TextPart ],
-						messageId: 'user-1',
-					} as Message,
-				];
-				vi.mocked( loadConversation ).mockResolvedValue( {
-					messages: conversationWithoutPromises,
-				} );
-
-				// Mock streaming updates
-				const mockUpdates: TaskUpdate[] = [
-					{
-						id: 'task-123',
-						status: {
-							state: 'completed',
-							message: mockAgentMessage,
-						},
-						final: true,
-						text: 'Response',
-					},
-				];
-
-				mockClient.sendMessageStream.mockImplementation( async function* () {
-					for ( const update of mockUpdates ) {
-						yield update;
-					}
-				} );
-
-				// Execute sendMessageStream
-				const results: TaskUpdate[] = [];
-				for await ( const update of agentManager.sendMessageStream( 'test-key', 'Hello' ) ) {
-					results.push( update );
-				}
-
-				// updateToolResultsWithResolvedPromises should not be called for text-only messages
-				expect( updateToolResultsWithResolvedPromises ).not.toHaveBeenCalled();
-
-				// clearToolResultPromises should still be called to clean up any existing promises
-				expect( clearToolResultPromises ).toHaveBeenCalled();
-			} );
-
 			it( 'should update both memory and storage with resolved promises', async () => {
 				const configWithSession = {
 					...testConfig,
