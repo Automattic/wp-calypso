@@ -1,6 +1,7 @@
 /** @vitest-environment jsdom */
 import { recordTracksEvent as sendToTracks } from '@automattic/calypso-analytics';
 import page from '@automattic/calypso-router';
+import { browserLocation } from '@automattic/calypso-url';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { translate } from 'i18n-calypso';
@@ -262,10 +263,17 @@ describe( 'HandleEmailedLinkForm confirm-subscription account mismatch', () => {
 		recordTracksEvent: vi.fn(),
 	};
 
+	let replaceSpy;
+
 	beforeEach( () => {
 		vi.clearAllMocks();
 		window.localStorage.clear();
 		rememberRequestedLink( 'bob@example.com' );
+		replaceSpy = vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
+	} );
+
+	afterEach( () => {
+		replaceSpy.mockRestore();
 	} );
 
 	it( 'renders the mismatch warning without auto-submitting and authenticates on confirmation', async () => {
@@ -320,9 +328,17 @@ describe( 'HandleEmailedLinkForm confirm-subscription account mismatch', () => {
 	} );
 
 	it( 'logs in without a click only once per request', () => {
-		render( <HandleEmailedLinkForm { ...mismatchProps } currentUser={ null } /> );
+		render(
+			<HandleEmailedLinkForm
+				{ ...mismatchProps }
+				currentUser={ null }
+				redirectTo="https://wordpress.com/home"
+				redirectToOriginal="https://wordpress.com/home"
+			/>
+		);
 
 		expect( mismatchProps.fetchMagicLoginAuthenticate ).toHaveBeenCalledTimes( 1 );
+		expect( replaceSpy ).not.toHaveBeenCalled();
 		expect( mismatchProps.recordTracksEvent ).toHaveBeenCalledWith(
 			'calypso_login_email_link_handle_click_view',
 			{ needs_confirmation: false }
@@ -359,9 +375,17 @@ describe( 'HandleEmailedLinkForm confirm-subscription account mismatch', () => {
 		const user = userEvent.setup();
 		window.localStorage.clear();
 
-		render( <HandleEmailedLinkForm { ...mismatchProps } currentUser={ null } /> );
+		render(
+			<HandleEmailedLinkForm
+				{ ...mismatchProps }
+				currentUser={ null }
+				redirectTo="https://wordpress.com/home"
+				redirectToOriginal="https://wordpress.com/home"
+			/>
+		);
 
 		expect( mismatchProps.fetchMagicLoginAuthenticate ).not.toHaveBeenCalled();
+		expect( replaceSpy ).not.toHaveBeenCalled();
 		const button = screen.getByRole( 'button', { name: 'Continue to WordPress.com' } );
 		expect( button ).toBeVisible();
 
@@ -369,12 +393,79 @@ describe( 'HandleEmailedLinkForm confirm-subscription account mismatch', () => {
 
 		expect( mismatchProps.fetchMagicLoginAuthenticate ).toHaveBeenCalledExactlyOnceWith(
 			'a-token',
-			redirectTo,
+			'https://wordpress.com/home',
 			null,
 			false,
 			null,
 			'bob@example.com'
 		);
+	} );
+
+	it( 'redirects logged-out non-paywall subscription confirmations directly without logging in', () => {
+		render( <HandleEmailedLinkForm { ...mismatchProps } currentUser={ null } /> );
+
+		expect( mismatchProps.fetchMagicLoginAuthenticate ).not.toHaveBeenCalled();
+		expect( replaceSpy ).toHaveBeenCalledExactlyOnceWith( redirectTo );
+		expect( wasLinkRequested( 'bob@example.com' ) ).toBe( true );
+		expect( mismatchProps.recordTracksEvent ).toHaveBeenCalledWith(
+			'calypso_login_email_link_handle_click_view',
+			{ needs_confirmation: false, bypassed_login: true }
+		);
+		expect(
+			screen.queryByRole( 'button', { name: 'Continue to WordPress.com' } )
+		).not.toBeInTheDocument();
+	} );
+
+	it( 'shows subscription copy and waits for a click for paywall subscription confirmations', async () => {
+		const user = userEvent.setup();
+		window.localStorage.clear();
+		const paywallRedirectTo = `${ redirectTo }&source=access_paywall`;
+
+		render(
+			<HandleEmailedLinkForm
+				{ ...mismatchProps }
+				currentUser={ null }
+				redirectTo={ paywallRedirectTo }
+				redirectToOriginal={ paywallRedirectTo }
+			/>
+		);
+
+		expect( mismatchProps.fetchMagicLoginAuthenticate ).not.toHaveBeenCalled();
+		expect( replaceSpy ).not.toHaveBeenCalled();
+		expect( screen.getByRole( 'heading', { name: 'Confirm your subscription' } ) ).toBeVisible();
+		expect( screen.getByText( /You’ll sign in to WordPress\.com as/ ) ).toHaveTextContent(
+			'You’ll sign in to WordPress.com as bob@example.com.'
+		);
+
+		const button = screen.getByRole( 'button', { name: 'Sign in and confirm' } );
+		await user.click( button );
+
+		expect( mismatchProps.fetchMagicLoginAuthenticate ).toHaveBeenCalledExactlyOnceWith(
+			'a-token',
+			paywallRedirectTo,
+			null,
+			false,
+			null,
+			'bob@example.com'
+		);
+	} );
+
+	it( 'does not bypass login when the subscription redirect is missing key or email auth params', () => {
+		window.localStorage.clear();
+		const incompleteRedirectTo = 'https://subscribe.wordpress.com/?activate=abc123';
+
+		render(
+			<HandleEmailedLinkForm
+				{ ...mismatchProps }
+				currentUser={ null }
+				redirectTo={ incompleteRedirectTo }
+				redirectToOriginal={ incompleteRedirectTo }
+			/>
+		);
+
+		expect( replaceSpy ).not.toHaveBeenCalled();
+		expect( mismatchProps.fetchMagicLoginAuthenticate ).not.toHaveBeenCalled();
+		expect( screen.getByRole( 'button', { name: 'Continue to WordPress.com' } ) ).toBeVisible();
 	} );
 } );
 
