@@ -112,7 +112,7 @@ const pluginList = ( versions: Record< string, string | undefined > ) => ( {
 	contents: Object.fromEntries(
 		Object.entries( versions ).map( ( [ name, version ] ) => [
 			name,
-			{ type: 'plugin', extension_version: version },
+			{ type: 'plugin', extension_version: version, extension_symlink: null },
 		] )
 	),
 } );
@@ -386,6 +386,8 @@ describe( '<SiteCriticalErrorScreen>', () => {
 			[ 'has false as its start', false ],
 			[ 'has a start that is not a number', 'unknown' ],
 			[ 'has a start with a fraction', errorTime - 90.5 ],
+			[ 'has a blank start', '' ],
+			[ 'has a start in milliseconds', ( errorTime - 90 ) * 1000 ],
 			[ 'has a start in hours', Math.floor( ( errorTime - 90 ) / HOUR ) ],
 			[ 'started more than a day before the error', errorTime - 24 * HOUR - 1 ],
 			[ 'started after it finished', errorTime - 59 ],
@@ -414,6 +416,48 @@ describe( '<SiteCriticalErrorScreen>', () => {
 			renderCriticalError( createSiteWithErrors( [ {} ] ) );
 
 			expect( await findSuggestedUrl() ).toBe( restoreUrl( errorTime - 60 ) );
+		} );
+
+		test( 'is not an older one when a newer one without a start follows a broken one', async () => {
+			const middle = backup( errorTime - 120 );
+			mockBackups( [
+				backup( errorTime - 60 ),
+				{ ...middle, object: { ...middle.object, backup_period: false } },
+				backup( errorTime - 180 ),
+			] );
+			mockVersions( [ [ errorTime - 60, '2.0' ] ] );
+			const older = mockPlugins(
+				startOf( errorTime - 180 ),
+				pluginList( { 'broken-plugin': '1.0' } )
+			);
+			const { queryClient } = renderCriticalError( createSiteWithErrors( [ {} ] ) );
+
+			expect( await getUrlAfterLoading( queryClient, 'backup' ) ).toBe( backupsUrl );
+			expect( older.isDone() ).toBe( false );
+		} );
+
+		// A restore gives a symlinked plugin the latest version, whatever the backup lists.
+		test.each( [
+			[ 'the newest one from before the error', -60, '1.0' ],
+			[ 'a newer one with the broken version', -60, '2.0' ],
+			[ 'a backup from after the error', 60, '2.0' ],
+		] )( 'is not offered when the plugin is a symlink in %s', async ( _, age, version ) => {
+			const time = errorTime + age;
+			mockBackups( [ backup( time ), backup( errorTime - 120 ) ] );
+			mockPlugins( time < errorTime ? startOf( time ) : time, {
+				ok: true,
+				contents: {
+					'broken-plugin': {
+						type: 'plugin',
+						extension_version: version,
+						extension_symlink: '/wordpress/plugins/broken-plugin/latest',
+					},
+				},
+			} );
+			mockVersions( [ [ errorTime - 120, '1.0' ] ] );
+			const { queryClient } = renderCriticalError( createSiteWithErrors( [ {} ] ) );
+
+			expect( await getUrlAfterLoading( queryClient, 'backup' ) ).toBe( backupsUrl );
 		} );
 
 		test( 'counts backups with the same start once', async () => {
@@ -590,6 +634,15 @@ describe( '<SiteCriticalErrorScreen>', () => {
 
 			reply();
 			expect( await findSuggestedUrl() ).toBe( restoreUrl( errorTime - 60 ) );
+		} );
+
+		test( 'can be one that started when it finished', async () => {
+			const time = errorTime - 60;
+			mockBackups( [ backup( time, true, time ) ] );
+			mockPlugins( time, pluginList( { 'broken-plugin': '1.0' } ) );
+			renderCriticalError( createSiteWithErrors( [ {} ] ) );
+
+			expect( await findSuggestedUrl() ).toBe( `/sites/${ siteSlug }/backups/${ time }/restore` );
 		} );
 
 		test.each( [

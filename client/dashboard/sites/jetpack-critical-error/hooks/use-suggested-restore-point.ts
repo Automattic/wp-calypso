@@ -96,9 +96,12 @@ export function useSuggestedRestorePoint(
 		} ) ),
 	} );
 
-	const versions = contents.map( ( { isSuccess, data } ) =>
-		isSuccess && data.ok && name ? data.contents?.[ name ]?.extension_version : undefined
-	);
+	const versions = contents.map( ( { isSuccess, data } ) => {
+		const entry = isSuccess && data.ok && name ? data.contents?.[ name ] : undefined;
+		// A symlinked plugin is managed by WordPress.com: a restore links it to the latest version, not
+		// the one in the backup.
+		return entry?.extension_symlink ? undefined : entry?.extension_version;
+	} );
 	// If a later backup has another version, this can be a new error, and that backup the right one.
 	const isRecordedError = versions
 		.slice( earlierIds.length )
