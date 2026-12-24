@@ -8,23 +8,20 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { lazy, Suspense, useEffect } from 'react';
 import { SilentErrorBoundary } from '../../components/silent-error-boundary';
 import { useAuth } from '../auth';
+import { maybeReloadForChunkError } from '../chunk-load-recovery';
 import { useAppContext } from '../context';
 import { useCanShowAiChatNode } from '../omnibar/ai-chat-node/can-show';
 import useShouldLoadAgentsManager from './use-should-load-agents-manager';
 
-const RETRY_DELAY_MS = 500;
-
-const importAgentsManager = () =>
+// The error boundary keeps the error from the router, which would reload once to
+// recover from a stale deploy, so do that here.
+const AgentsManager = lazy( () =>
 	import(
 		/* webpackChunkName: "async-load-automattic-agents-manager" */ '@automattic/agents-manager'
-	);
+	).catch( ( error ) => {
+		maybeReloadForChunkError( error );
 
-// `lazy()` caches a failed import until the page reloads, so retry it once.
-const AgentsManager = lazy( () =>
-	importAgentsManager().catch( async () => {
-		await new Promise( ( resolve ) => setTimeout( resolve, RETRY_DELAY_MS ) );
-
-		return importAgentsManager();
+		throw error;
 	} )
 );
 
