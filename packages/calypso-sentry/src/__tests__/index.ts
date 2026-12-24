@@ -1,5 +1,7 @@
 import { vi } from 'vitest';
 import { captureException, initSentry, setUser } from '../index';
+// Loaded lazily by `initSentry()`; importing it here keeps its first load out of the test's timeout.
+import '../sentry-api';
 
 vi.mock( '@automattic/calypso-config', () => ( {
 	default: Object.assign( () => 'test', {
