@@ -303,7 +303,6 @@
 		"yargs": "^17.7.3"
 	},
 	"resolutions": {
-		"@storybook/addon-webpack5-compiler-babel/@babel/core": "^8.1.8",
 		"@tanstack/history": "1.162.5",
 		"@tanstack/react-router": "1.170.46",
 		"@tanstack/react-store": "0.11.4",
