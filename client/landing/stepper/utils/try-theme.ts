@@ -1,9 +1,10 @@
+import { createAnonymousPreviewSite, fetchWowFunnelPending } from '@automattic/api-core';
+import { getTracksAnonymousUserId } from '@automattic/calypso-analytics';
 import { addQueryArgs } from '@wordpress/url';
 import { urlToSlug } from 'calypso/lib/url';
 import wpcom from 'calypso/lib/wp';
 import { pollUntil } from './poll-until';
 import { createWowFunnelSite } from './wow-funnel-site';
-import type { WowFunnelPending } from '@automattic/api-core';
 
 /**
  * "Try this theme": a new preview site with a WordPress.com theme active, made from the theme
@@ -14,8 +15,7 @@ import type { WowFunnelPending } from '@automattic/api-core';
  * the theme the funnel args name. The server takes a ready-made site from the fleet when it can,
  * and switches it to the theme.
  *
- * The preview is made with /sites/new for the signed-in visitor (the flow signs them in, or up,
- * first) and opened in the dashboard.
+ * Signed in, the preview is made with /sites/new; signed out, without an account (see the flow's README).
  */
 
 /** The funnel WordPress.com makes preview sites in. */
@@ -31,12 +31,14 @@ export type TryThemeRequest = {
 export type TryThemeSite = {
 	siteId: number;
 	siteSlug: string;
-	/** The stylesheet the site was asked to switch to, as /sites/new was given it. */
+	/** The stylesheet the site was made with. */
 	stylesheet?: string;
+	/** Set only for a preview made without an account: its share link, or its claim link while it's set up. */
+	previewUrl?: string;
 };
 
-/** How the theme's install on the site ended. */
-export type TryThemeInstall = 'active' | 'failed' | 'timeout';
+/** How the theme's install on the site ended; `unknown` when this browser can't read it. */
+export type TryThemeInstall = 'active' | 'failed' | 'timeout' | 'unknown';
 
 /** Why a site could not be made, in the terms the step explains it to the visitor. */
 export type TryThemeFailure =
@@ -207,6 +209,7 @@ export function getRememberedTryThemeSite( request: TryThemeRequest ): TryThemeS
 				siteId: Number( stored.siteId ),
 				siteSlug: stored.siteSlug,
 				...( typeof stored.stylesheet === 'string' ? { stylesheet: stored.stylesheet } : {} ),
+				...( typeof stored.previewUrl === 'string' ? { previewUrl: stored.previewUrl } : {} ),
 			};
 		}
 	} catch {
@@ -259,30 +262,113 @@ export async function createTryThemeSite( request: TryThemeRequest ): Promise< T
 	return site;
 }
 
+function toHttpsUrl( value: unknown ): string | null {
+	try {
+		const url = new URL( typeof value === 'string' ? value : '' );
+		return url.protocol === 'https:' ? url.href : null;
+	} catch {
+		return null;
+	}
+}
+
+function getHttpStatus( error: unknown ): number | undefined {
+	const { status, statusCode } = ( error ?? {} ) as { status?: number; statusCode?: number };
+	return status ?? statusCode;
+}
+
+/**
+ * Makes a preview site with the theme for a signed-out visitor, and remembers it for this tab. The
+ * reply sets the preview's claim cookie in this browser. Throws the server's error.
+ * @param request What to try.
+ * @returns The new site.
+ */
+export async function createAnonymousTryThemeSite(
+	request: TryThemeRequest
+): Promise< TryThemeSite > {
+	const stylesheet = await getTryThemeStylesheet( request.theme );
+	const anonId = getTracksAnonymousUserId();
+	const reply = await createAnonymousPreviewSite( {
+		themes: [ stylesheet ],
+		...getStyleVariationArgs( request.styleVariation ),
+		entry: 'theme-showcase',
+		...( anonId ? { anon_id: anonId } : {} ),
+	} );
+	const siteId = Number( reply?.blog_id );
+	const previewUrl = toHttpsUrl( reply?.preview_url ) ?? toHttpsUrl( reply?.claim_url );
+	if ( ! ( siteId > 0 ) || ! previewUrl ) {
+		throw { error: 'invalid_preview_reply' };
+	}
+	const site = { siteId, siteSlug: urlToSlug( reply.site_url ) ?? '', stylesheet, previewUrl };
+	rememberTryThemeSite( request, site );
+	return site;
+}
+
+/**
+ * Where to open an anonymous preview: its share link, whose badge leads to checkout. A preview still
+ * being set up when it was made had none yet, so this reads it again.
+ * @param site The preview site.
+ * @returns The share link, or the address the preview was made with when it can't be read.
+ */
+export async function getAnonymousTryThemeUrl( site: TryThemeSite ): Promise< string > {
+	const pending = await fetchWowFunnelPending( site.siteId ).catch( () => null );
+	const preview = pending?.preview_sites?.find(
+		( { blog_id } ) => Number( blog_id ) === site.siteId
+	);
+	return toHttpsUrl( preview?.share_url ) ?? site.previewUrl ?? '';
+}
+
+/**
+ * Whether WordPress.com won't make an anonymous preview right now: closed (404 `rest_no_route`),
+ * over its limits (429) or without a site to give (503). The visitor can still make one signed in.
+ * @param error What createAnonymousTryThemeSite() threw.
+ * @returns Whether to have the visitor sign in instead.
+ */
+export function isAnonymousTryThemeClosed( error: unknown ): boolean {
+	const status = getHttpStatus( error );
+	return (
+		( status === 404 && getTryThemeErrorCode( error ) === 'rest_no_route' ) ||
+		status === 429 ||
+		status === 503
+	);
+}
+
 /**
  * Waits for the theme to be installed and active on the site, which WordPress.com does after the
  * site itself is ready (about 5 seconds, plus job queue time), reading the preview's theme statuses
  * from GET wow-funnel/pending.
  *
- * Errors reading the statuses count as "not yet". Out of time, the caller should send the visitor
- * in anyway: the theme still switches once its install runs.
+ * Errors count as "not yet", except 401/403, which end the wait as unknown. On timeout or unknown,
+ * send the visitor in anyway: the theme still switches once its install runs.
  * @param site    The preview site.
- * @param options How often and how many times to look.
- * @param options.intervalMs  Milliseconds between looks.
- * @param options.maxAttempts Looks before giving up.
+ * @param options How to wait.
+ * @param options.shouldContinue Checked before each look; the wait stops as `timeout` once false.
+ * @param options.intervalMs     Milliseconds between looks.
+ * @param options.maxAttempts    Looks before giving up.
  * @returns How the install ended.
  */
 export async function waitForTryThemeInstall(
 	site: TryThemeSite,
-	{ intervalMs = 2000, maxAttempts = 45 }: { intervalMs?: number; maxAttempts?: number } = {}
+	{
+		shouldContinue = () => true,
+		intervalMs = 2000,
+		maxAttempts = 45,
+	}: { shouldContinue?: () => boolean; intervalMs?: number; maxAttempts?: number } = {}
 ): Promise< TryThemeInstall > {
 	try {
 		return await pollUntil< TryThemeInstall >(
 			async () => {
-				const pending = ( await wpcom.req.get( {
-					path: '/wow-funnel/pending',
-					apiNamespace: 'wpcom/v2',
-				} ) ) as WowFunnelPending;
+				if ( ! shouldContinue() ) {
+					return 'timeout';
+				}
+				const pending = await fetchWowFunnelPending( site.siteId ).catch( ( error ) => {
+					if ( [ 401, 403 ].includes( getHttpStatus( error ) ?? 0 ) ) {
+						return null;
+					}
+					throw error;
+				} );
+				if ( ! pending ) {
+					return 'unknown';
+				}
 				const themes = pending.preview_sites?.find(
 					( preview ) => Number( preview.blog_id ) === site.siteId
 				)?.themes;

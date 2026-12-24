@@ -7,7 +7,9 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type Mock, vi } from 'vitest';
 import {
+	createAnonymousTryThemeSite,
 	createTryThemeSite,
+	getAnonymousTryThemeUrl,
 	getRememberedTryThemeSite,
 	getTryThemeDetails,
 	getTryThemeSiteSlug,
@@ -18,6 +20,9 @@ import TryThemeBuild from '../index';
 import type { ReactNode } from 'react';
 
 let mockQueryParams = new URLSearchParams();
+let mockIsLoggedIn = true;
+
+vi.mock( 'calypso/state', () => ( { useSelector: () => mockIsLoggedIn } ) );
 
 vi.mock( '@automattic/onboarding', () => ( {
 	Step: {
@@ -104,8 +109,10 @@ vi.mock( 'calypso/landing/stepper/utils/try-theme', async ( importOriginal ) => 
 		await importOriginal< typeof import( 'calypso/landing/stepper/utils/try-theme' ) >();
 	return {
 		...actual,
+		createAnonymousTryThemeSite: vi.fn(),
 		createTryThemeSite: vi.fn(),
 		forgetTryThemeSite: vi.fn(),
+		getAnonymousTryThemeUrl: vi.fn(),
 		getRememberedTryThemeSite: vi.fn(),
 		getTryThemeDetails: vi.fn(),
 		getTryThemeSiteSlug: vi.fn(),
@@ -128,6 +135,7 @@ const renderStep = ( submit = vi.fn() ) => {
 describe( 'TryThemeBuild', () => {
 	beforeEach( () => {
 		vi.clearAllMocks();
+		mockIsLoggedIn = true;
 		mockQueryParams = new URLSearchParams( 'theme=assembler&style_variation=dark' );
 		( getRememberedTryThemeSite as Mock ).mockReturnValue( null );
 		( getTryThemeDetails as Mock ).mockResolvedValue( {
@@ -160,10 +168,10 @@ describe( 'TryThemeBuild', () => {
 			funnelSlug: 'preview',
 			siteIdentifier: '7',
 		} );
-		expect( waitForTryThemeInstall ).toHaveBeenCalledWith( {
-			siteId: 7,
-			siteSlug: 'try.wordpress.com',
-		} );
+		expect( waitForTryThemeInstall ).toHaveBeenCalledWith(
+			{ siteId: 7, siteSlug: 'try.wordpress.com' },
+			expect.anything()
+		);
 		expect( recordTracksEvent ).toHaveBeenCalledWith(
 			'calypso_theme_try_ready',
 			expect.objectContaining( {
@@ -375,5 +383,84 @@ describe( 'TryThemeBuild', () => {
 
 		await waitFor( () => expect( browserLocation.replace ).toHaveBeenCalled() );
 		expect( createTryThemeSite ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	describe( 'for a visitor who is signed out', () => {
+		const anonymousSite = {
+			siteId: 9,
+			siteSlug: 'try9.wpcomstaging.com',
+			stylesheet: 'pub/assembler',
+			previewUrl: 'https://try9.wpcomstaging.com/?share=abc',
+		};
+
+		beforeEach( () => {
+			mockIsLoggedIn = false;
+			( createAnonymousTryThemeSite as Mock ).mockResolvedValue( anonymousSite );
+			( getAnonymousTryThemeUrl as Mock ).mockResolvedValue( anonymousSite.previewUrl );
+		} );
+
+		it( 'waits for the theme, then opens the preview through its share link', async () => {
+			let finish: ( install: string ) => void = () => {};
+			( waitForTryThemeInstall as Mock ).mockReturnValue(
+				new Promise( ( resolve ) => {
+					finish = resolve;
+				} )
+			);
+
+			renderStep();
+
+			expect( await screen.findByText( 'Applying your theme…' ) ).toBeVisible();
+			expect( createAnonymousTryThemeSite ).toHaveBeenCalledWith( {
+				theme: 'assembler',
+				styleVariation: 'dark',
+			} );
+			expect( waitForTryThemeInstall ).toHaveBeenCalledWith( anonymousSite, expect.anything() );
+			expect( waitForWowFunnelReady ).not.toHaveBeenCalled();
+			expect( browserLocation.replace ).not.toHaveBeenCalled();
+
+			await act( async () => finish( 'active' ) );
+
+			await waitFor( () =>
+				expect( browserLocation.replace ).toHaveBeenCalledWith( anonymousSite.previewUrl )
+			);
+		} );
+
+		it( "opens the preview anyway when the theme's status can't be read", async () => {
+			( waitForTryThemeInstall as Mock ).mockResolvedValue( 'unknown' );
+
+			renderStep();
+
+			await waitFor( () =>
+				expect( browserLocation.replace ).toHaveBeenCalledWith( anonymousSite.previewUrl )
+			);
+			expect( recordTracksEvent ).toHaveBeenCalledWith(
+				'calypso_theme_try_ready',
+				expect.objectContaining( { anonymous: true, blog_id: 9, theme_install: 'unknown' } )
+			);
+		} );
+
+		it( 'waits on the preview this tab already made, rather than making another', async () => {
+			( getRememberedTryThemeSite as Mock ).mockReturnValue( anonymousSite );
+
+			renderStep();
+
+			await waitFor( () => expect( browserLocation.replace ).toHaveBeenCalled() );
+			expect( createAnonymousTryThemeSite ).not.toHaveBeenCalled();
+		} );
+
+		it( 'requires an account first when previews without an account are closed', async () => {
+			( createAnonymousTryThemeSite as Mock ).mockRejectedValue( {
+				statusCode: 404,
+				error: 'rest_no_route',
+			} );
+
+			renderStep();
+
+			await waitFor( () =>
+				expect( browserLocation.replace ).toHaveBeenCalledWith(
+					expect.stringContaining( 'require_account=1' )
+				)
+			);
+		} );
 	} );
 } );

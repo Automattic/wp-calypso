@@ -9,7 +9,20 @@ import tryTheme from '../try-theme';
 vi.mock( '@automattic/calypso-url', () => ( { browserLocation: { replace: vi.fn() } } ) );
 
 describe( 'try-theme flow', () => {
-	it( 'signs the visitor in, or up, inside Stepper before making the site', async () => {
+	afterEach( () => {
+		window.history.replaceState( null, '', '/' );
+	} );
+
+	it( 'makes the site without asking a visitor to sign in first', async () => {
+		const steps = await tryTheme.initialize();
+
+		expect( steps ).toEqual( [ expect.objectContaining( { slug: STEPS.TRY_THEME_BUILD.slug } ) ] );
+		expect( steps[ 0 ] ).not.toHaveProperty( 'requiresLoggedInUser' );
+	} );
+
+	it( 'signs the visitor in, or up, inside Stepper with require_account=1', async () => {
+		window.history.replaceState( null, '', '/setup/try-theme?theme=issue&require_account=1' );
+
 		const steps = await tryTheme.initialize();
 
 		expect( steps ).toEqual( [ expect.objectContaining( { slug: STEPS.TRY_THEME_BUILD.slug } ) ] );

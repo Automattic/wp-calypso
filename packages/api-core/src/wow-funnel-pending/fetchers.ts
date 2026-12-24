@@ -1,11 +1,19 @@
 import { wpcom } from '../wpcom-fetcher';
 import type { ClaimablePreviewSite, PreviewSiteGuestLink, WowFunnelPending } from './types';
 
-export async function fetchWowFunnelPending(): Promise< WowFunnelPending > {
-	return wpcom.req.get( {
-		path: '/wow-funnel/pending',
-		apiNamespace: 'wpcom/v2',
-	} );
+/**
+ * Reads the user's unpaid funnel site and preview sites. Signed out, with `blogId`, it answers with
+ * that preview alone when this browser holds its claim cookie.
+ * @param blogId The preview's blog ID.
+ */
+export async function fetchWowFunnelPending( blogId?: number ): Promise< WowFunnelPending > {
+	return wpcom.req.get(
+		{
+			path: '/wow-funnel/pending',
+			apiNamespace: 'wpcom/v2',
+		},
+		blogId ? { blog_id: blogId } : {}
+	);
 }
 
 /**
