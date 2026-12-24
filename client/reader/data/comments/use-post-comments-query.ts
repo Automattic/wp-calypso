@@ -10,6 +10,9 @@ import type { InfiniteData } from '@tanstack/react-query';
 
 type PostCommentsData = InfiniteData< SitePostRepliesResponse, SiteCommentsPageParam >;
 
+// The page size `siteCommentsInfiniteQuery` and the replies endpoint use when none is given.
+const DEFAULT_PAGE_SIZE = 50;
+
 type UsePostCommentsQueryParams = {
 	siteId?: number;
 	postId?: number;
@@ -88,46 +91,61 @@ export const useFetchNewerPostComments = ( params: UsePostCommentsQueryParams ) 
 				: undefined;
 		};
 
-		let pageFetch;
-		while ( ( pageFetch = pageFetchInFlight() ) ) {
-			await pageFetch;
-		}
-
-		const data = queryClient.getQueryData< PostCommentsData >( queryOptions.queryKey );
-		const pageParam =
-			data?.pages.length &&
-			queryOptions.getPreviousPageParam?.(
-				data.pages[ 0 ],
-				data.pages,
-				data.pageParams[ 0 ],
-				data.pageParams
-			);
-
-		if ( ! siteId || ! postId || ! pageParam ) {
-			return { data };
-		}
-
-		try {
-			const page = await fetchSitePostReplies( {
-				siteId,
-				postId,
-				status,
-				number,
-				order: 'ASC',
-				after: pageParam.after,
-				offset: pageParam.offset,
-			} );
+		const waitForPageFetches = async () => {
+			let pageFetch;
 			while ( ( pageFetch = pageFetchInFlight() ) ) {
 				await pageFetch;
 			}
-			mergeNewerCommentsIntoNewestPage( queryClient, queryOptions.queryKey, page );
-		} catch ( error ) {
-			if ( isCommentsApiDisabledError( error ) ) {
-				setCommentsApiDisabled( queryClient, siteId );
+		};
+		const getData = () => queryClient.getQueryData< PostCommentsData >( queryOptions.queryKey );
+
+		// A cache write during the request, such as a refetch, may already hold what it returns,
+		// so counting it into the total again would inflate it: ask again from the new data.
+		for ( let attempt = 0; attempt < 3; attempt++ ) {
+			await waitForPageFetches();
+			const data = getData();
+			const pageParam =
+				data?.pages.length &&
+				queryOptions.getPreviousPageParam?.(
+					data.pages[ 0 ],
+					data.pages,
+					data.pageParams[ 0 ],
+					data.pageParams
+				);
+
+			if ( ! siteId || ! postId || ! pageParam ) {
+				return { data, newComments: [] };
 			}
-			return { data: queryClient.getQueryData< PostCommentsData >( queryOptions.queryKey ), error };
+
+			try {
+				const page = await fetchSitePostReplies( {
+					siteId,
+					postId,
+					status,
+					number,
+					order: 'ASC',
+					after: pageParam.after,
+					offset: pageParam.offset,
+				} );
+				await waitForPageFetches();
+				if ( getData() !== data ) {
+					continue;
+				}
+				const newComments = mergeNewerCommentsIntoNewestPage(
+					queryClient,
+					queryOptions.queryKey,
+					page,
+					number ?? DEFAULT_PAGE_SIZE
+				);
+				return { data: getData(), newComments };
+			} catch ( error ) {
+				if ( isCommentsApiDisabledError( error ) ) {
+					setCommentsApiDisabled( queryClient, siteId );
+				}
+				return { data: getData(), newComments: [], error };
+			}
 		}
 
-		return { data: queryClient.getQueryData< PostCommentsData >( queryOptions.queryKey ) };
+		return { data: getData(), newComments: [] };
 	}, [ number, postId, queryClient, siteId, status ] );
 };

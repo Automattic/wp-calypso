@@ -64,7 +64,9 @@ export const useComments = (
 		commentsFetchingStatus: {
 			haveEarlierCommentsToFetch:
 				query.hasNextPage && hasMoreComments && ! query.isFetchingNextPage,
-			haveLaterCommentsToFetch: query.hasPreviousPage && hasMoreComments,
+			// The first page is always the newest, so later comments can only be new ones, which
+			// polling fetches.
+			haveLaterCommentsToFetch: false,
 			hasReceivedBefore,
 		},
 		found,

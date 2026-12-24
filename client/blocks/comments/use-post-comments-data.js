@@ -92,20 +92,13 @@ export const usePostCommentsData = ( props ) => {
 			return fetchLaterComments();
 		}
 
-		const knownIds = new Set( loadedComments.map( ( comment ) => comment.ID ) );
-		const { data: polled } = await fetchLaterComments();
-		const newIds = ( polled?.pages ?? [] )
-			.flatMap( ( page ) => page.comments )
-			.filter(
-				( comment ) =>
-					! knownIds.has( comment.ID ) &&
-					! comment.isPlaceholder &&
-					comment.author?.ID !== currentUserId
-			)
+		const { newComments } = await fetchLaterComments();
+		const newIds = newComments
+			.filter( ( comment ) => ! comment.isPlaceholder && comment.author?.ID !== currentUserId )
 			.map( ( comment ) => comment.ID );
 
 		setPendingCommentIds( ( current ) => [ ...new Set( [ ...current, ...newIds ] ) ] );
-	}, [ currentUserId, deferNewComments, fetchLaterComments, loadedComments ] );
+	}, [ currentUserId, deferNewComments, fetchLaterComments ] );
 
 	const initialCommentFromList = props.startingCommentId
 		? loadedComments.find(

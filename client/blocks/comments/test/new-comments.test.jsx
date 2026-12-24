@@ -146,4 +146,36 @@ describe( 'PostComments polling for new comments', () => {
 			).toEqual( [ 'comment-2' ] )
 		);
 	} );
+
+	it( 'does not hold back older comments that load during a poll', async () => {
+		const user = userEvent.setup();
+		const day = ( n ) => new Date( Date.UTC( 2026, 0, 1, n ) ).toISOString();
+		const comments = ( from, to ) =>
+			Array.from( { length: to - from + 1 }, ( _, i ) => ( {
+				...makeComment( to - i, 1 ),
+				date: day( to - i ),
+			} ) );
+		nock( BASE )
+			.get( '/rest/v1.1/sites/123/posts/456/replies' )
+			.query( ( query ) => query.order === 'DESC' && ! query.before )
+			.reply( 200, { comments: comments( 11, 60 ), found: 60 } );
+		nock( BASE )
+			.get( '/rest/v1.1/sites/123/posts/456/replies' )
+			.query( ( query ) => !! query.before )
+			.delay( 100 )
+			.reply( 200, { comments: comments( 1, 10 ), found: 60 } );
+		nock( BASE )
+			.get( '/rest/v1.1/sites/123/posts/456/replies' )
+			.query( ( query ) => !! query.after )
+			.reply( 200, { comments: [], found: 1 } );
+
+		renderComments( { deferNewComments: true, commentCount: 60, initialSize: 60 } );
+		const loadMore = await screen.findByRole( 'button', { name: /Load more comments/ } );
+
+		await user.click( loadMore );
+		await act( () => pollForNewComments() );
+
+		await waitFor( () => expect( screen.getAllByTestId( 'post-comment' ) ).toHaveLength( 60 ) );
+		expect( screen.queryByRole( 'button', { name: /new update/ } ) ).not.toBeInTheDocument();
+	} );
 } );

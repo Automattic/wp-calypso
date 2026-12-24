@@ -132,14 +132,21 @@ export const updateCommentLikeInCache = (
 };
 
 /**
- * Adds comments a poll found to the newest page and raises the thread's total by how many
- * were new, leaving the page list and its page params as the initial load made them.
+ * Adds comments a poll found before the newest loaded ones and raises the thread's total by
+ * how many were new, returning the comments it added.
+ *
+ * They go into the newest page while it has room, and into a new first page once it is full,
+ * because a refetch reloads as many pages as are cached, each `pageSize` long: an oversized
+ * page would leave its oldest comments out of the refetch. The first page keeps its page
+ * param, so a refetch still starts from the newest comments.
  */
 export const mergeNewerCommentsIntoNewestPage = (
 	queryClient: QueryClient,
 	queryKey: QueryKey,
-	page: SiteCommentsResponse
-) =>
+	page: SiteCommentsResponse,
+	pageSize: number
+) => {
+	let added: SiteComment[] = [];
 	queryClient.setQueryData< SiteCommentsInfiniteData >( queryKey, ( data ) => {
 		if ( ! data?.pages.length ) {
 			return data;
@@ -148,21 +155,31 @@ export const mergeNewerCommentsIntoNewestPage = (
 		const knownIds = new Set(
 			data.pages.flatMap( ( item ) => item.comments.map( ( c ) => c.ID ) )
 		);
-		const newComments = page.comments.filter( ( comment ) => ! knownIds.has( comment.ID ) );
-		if ( ! newComments.length ) {
+		added = page.comments.filter( ( comment ) => ! knownIds.has( comment.ID ) );
+		if ( ! added.length ) {
 			return data;
 		}
 
 		const [ newestPage, ...olderPages ] = data.pages;
+		const found = newestPage.found === undefined ? undefined : newestPage.found + added.length;
+		// Pagination compares the loaded count with the last page's total, so every page gets it.
+		const withTotal = ( item: SiteCommentsResponse ) =>
+			item.found === undefined ? item : { ...item, found };
+
+		if ( newestPage.comments.length + added.length <= pageSize ) {
+			return {
+				...data,
+				pages: [
+					{ ...withTotal( newestPage ), comments: [ ...added, ...newestPage.comments ] },
+					...olderPages.map( withTotal ),
+				],
+			};
+		}
+
 		return {
-			...data,
-			pages: [
-				{
-					...newestPage,
-					comments: [ ...newComments, ...newestPage.comments ],
-					found: newestPage.found === undefined ? undefined : newestPage.found + newComments.length,
-				},
-				...olderPages,
-			],
+			pages: [ { comments: added, found }, ...data.pages.map( withTotal ) ],
+			pageParams: [ data.pageParams[ 0 ], ...data.pageParams ],
 		};
 	} );
+	return added;
+};

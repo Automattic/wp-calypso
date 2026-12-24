@@ -396,7 +396,7 @@ describe( 'useComments', () => {
 		await waitFor( () => {
 			expect( result.current.commentsFetchingStatus ).toEqual( {
 				haveEarlierCommentsToFetch: true,
-				haveLaterCommentsToFetch: true,
+				haveLaterCommentsToFetch: false,
 				hasReceivedBefore: true,
 			} );
 		} );
@@ -619,6 +619,85 @@ describe( 'useComments', () => {
 				1, 2, 3, 4,
 			] )
 		);
+	} );
+
+	it( 'keeps loading earlier comments and keeps them on refetch after a poll finds one', async () => {
+		const query = { number: '2', status: 'approved', author_wpcom_data: 'true', force: 'wpcom' };
+		const comment = ( ID: number ) => ( {
+			ID,
+			date: `2026-05-0${ ID }T00:00:00.000Z`,
+			parent: false,
+		} );
+		const replies = ( params: Record< string, string >, IDs: number[], found: number ) =>
+			nock( BASE )
+				.get( '/rest/v1.1/sites/123/posts/456/replies' )
+				.query( { ...query, ...params } )
+				.reply( 200, { comments: IDs.map( comment ), found } );
+		replies( { order: 'DESC' }, [ 5, 4 ], 5 );
+		replies( { order: 'DESC', before: '2026-05-04T00:00:00.000Z' }, [ 3, 2 ], 5 );
+		replies( { order: 'ASC', after: '2026-05-05T00:00:00.000Z', offset: '1' }, [ 6 ], 2 );
+		// The refetch reloads the newest comments, over one more page than the first load had.
+		replies( { order: 'DESC' }, [ 6, 5 ], 6 );
+		replies( { order: 'DESC', before: '2026-05-05T00:00:00.000Z' }, [ 4, 3 ], 6 );
+		replies( { order: 'DESC', before: '2026-05-03T00:00:00.000Z' }, [ 2, 1 ], 6 );
+
+		const { result } = renderComments( { number: 2, commentTotal: 5 } );
+		await waitFor( () => expect( result.current.comments ).toHaveLength( 2 ) );
+		await act( async () => {
+			await result.current.fetchEarlierComments();
+		} );
+		await waitFor( () => expect( result.current.comments ).toHaveLength( 4 ) );
+
+		await act( async () => {
+			await result.current.fetchLaterComments();
+		} );
+		await waitFor( () => expect( result.current.comments ).toHaveLength( 5 ) );
+		expect( result.current.found ).toBe( 6 );
+		// Comment 1 is still missing, so Load more must still be offered.
+		expect( result.current.hasNextPage ).toBe( true );
+
+		await act( async () => {
+			await result.current.refetch();
+		} );
+		await waitFor( () =>
+			expect( result.current.comments.map( ( item ) => item.ID ) ).toStrictEqual( [
+				1, 2, 3, 4, 5, 6,
+			] )
+		);
+	} );
+
+	it( 'does not count comments a refetch already loaded while a poll was in flight', async () => {
+		const query = { number: '2', status: 'approved', author_wpcom_data: 'true', force: 'wpcom' };
+		const comment = ( ID: number ) => ( {
+			ID,
+			date: `2026-05-${ String( ID ).padStart( 2, '0' ) }T00:00:00.000Z`,
+			parent: false,
+		} );
+		const replies = ( params: Record< string, string >, IDs: number[], found: number, delay = 0 ) =>
+			nock( BASE )
+				.get( '/rest/v1.1/sites/123/posts/456/replies' )
+				.query( { ...query, ...params } )
+				.delay( delay )
+				.reply( 200, { comments: IDs.map( comment ), found } );
+		replies( { order: 'DESC' }, [ 10, 9 ], 10 );
+		// Four comments arrive; the poll's answer is slow, and a refetch finishes first.
+		replies( { order: 'ASC', after: '2026-05-10T00:00:00.000Z', offset: '1' }, [ 11, 12 ], 3, 100 );
+		replies( { order: 'DESC' }, [ 14, 13 ], 14 );
+		replies( { order: 'ASC', after: '2026-05-14T00:00:00.000Z', offset: '1' }, [], 1 );
+
+		const { result } = renderComments( { number: 2, commentTotal: 10 } );
+		await waitFor( () => expect( result.current.comments ).toHaveLength( 2 ) );
+
+		await act( async () => {
+			const poll = result.current.fetchLaterComments();
+			await result.current.refetch();
+			await poll;
+		} );
+
+		await waitFor( () =>
+			expect( result.current.comments.map( ( item ) => item.ID ) ).toStrictEqual( [ 13, 14 ] )
+		);
+		expect( result.current.found ).toBe( 14 );
 	} );
 
 	it( 'keeps comments with invalid dates after dated comments', async () => {
