@@ -22,7 +22,7 @@ export default function AgencySiteBackupsLayout() {
 					<CardBody>
 						<Stack gap="sm" align="center" justify="flex-start">
 							<Icon icon={ backupIcon } />
-							<Text variant="muted">{ __( 'Backups aren’t enabled for this site.' ) }</Text>
+							<Text tone="muted">{ __( 'Backups aren’t enabled for this site.' ) }</Text>
 						</Stack>
 					</CardBody>
 				</Card>

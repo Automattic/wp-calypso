@@ -221,7 +221,7 @@ export function RenewalCell( { license, locale }: { license: JetpackLicense; loc
 		<Stack direction="column">
 			<Stack gap="sm" align="center" justify="flex-start" wrap="wrap">
 				<DashboardText
-					intent={ badges.includes( 'expired' ) ? 'error' : undefined }
+					tone={ badges.includes( 'expired' ) ? 'error' : undefined }
 					style={ { whiteSpace: 'nowrap' } }
 				>
 					{ formatDate( parseDateAsUTC( expiry ), locale, {

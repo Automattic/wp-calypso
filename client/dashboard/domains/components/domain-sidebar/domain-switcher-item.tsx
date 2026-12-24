@@ -35,7 +35,7 @@ export default function DomainSwitcherItem( { domain }: { domain: Domain } ) {
 		>
 			<Stack gap="sm" align="center" justify="flex-start">
 				<Icon className="domain-icon" icon={ globe } size={ 24 } />
-				<Text weight={ 500 } truncate numberOfLines={ 1 }>
+				<Text variant="heading-md" truncate>
 					{ domain.domain }
 				</Text>
 			</Stack>

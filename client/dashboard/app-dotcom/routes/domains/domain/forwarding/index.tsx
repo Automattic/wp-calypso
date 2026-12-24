@@ -123,7 +123,7 @@ export default function DomainForwardingScreen() {
 				render: ( { field, item } ) => (
 					<Stack direction="column">
 						<span>{ field.getValue( { item } ) }</span>
-						<Text variant="muted">
+						<Text tone="muted">
 							{ getForwardingSummary( item.is_permanent, item.forward_paths ) }
 						</Text>
 					</Stack>

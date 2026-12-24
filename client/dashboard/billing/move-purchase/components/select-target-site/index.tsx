@@ -192,7 +192,7 @@ export function SelectTargetSite( {
 					const blockers = blockersBySiteId.get( item.ID );
 					if ( ! blockers ) {
 						return isChecking ? (
-							<Text variant="muted">
+							<Text tone="muted">
 								{
 									// translators: Shown next to a site while checking whether a subscription can move to it.
 									__( 'Checking…' )
@@ -200,9 +200,7 @@ export function SelectTargetSite( {
 							</Text>
 						) : null;
 					}
-					return blockers.length > 0 ? (
-						<Text variant="muted">{ blockers[ 0 ].message }</Text>
-					) : null;
+					return blockers.length > 0 ? <Text tone="muted">{ blockers[ 0 ].message }</Text> : null;
 				},
 			},
 		],
@@ -221,12 +219,12 @@ export function SelectTargetSite( {
 				}
 			>
 				{ purchaseBlockers.map( ( issue ) => (
-					<Text as="p" key={ issue.code }>
+					<Text render={ <p /> } key={ issue.code }>
 						{ issue.message }
 					</Text>
 				) ) }
 				{ helpText && shouldOfferSiteTransferHelp( purchaseBlockers ) && (
-					<Text as="p">{ helpText }</Text>
+					<Text render={ <p /> }>{ helpText }</Text>
 				) }
 			</Notice>
 		);

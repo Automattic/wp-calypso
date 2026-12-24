@@ -42,7 +42,7 @@ export function PaymentMethodEditDialog( {
 				<Text>{ __( 'Set the billing address for the following payment method.' ) }</Text>
 				<Stack gap="sm" align="center" justify="flex-start">
 					<Stack direction="column" gap="sm">
-						<Text weight={ 500 }>{ paymentMethod.name }</Text>
+						<Text variant="heading-md">{ paymentMethod.name }</Text>
 						<PaymentMethodDetails paymentMethod={ paymentMethod } />
 					</Stack>
 				</Stack>

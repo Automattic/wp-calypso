@@ -338,7 +338,7 @@ export function DnsSecCustomKeyForm( { domainName, domain }: DnsSecCustomKeyForm
 						/>
 					) ) }
 					{ dsRecords.length > 0 && (
-						<Text variant="muted">
+						<Text tone="muted">
 							{ __( 'It should match the DS record your DNS provider shows.' ) }
 						</Text>
 					) }
@@ -356,7 +356,7 @@ export function DnsSecCustomKeyForm( { domainName, domain }: DnsSecCustomKeyForm
 							onChange={ handleChange }
 						/>
 						{ readableKeys.length > 0 && (
-							<Text variant="muted">
+							<Text tone="muted">
 								{ __(
 									'To change keys safely, add the new DNSKEY record first and remove the old one once your DNS provider has switched to the new key.'
 								) }

@@ -170,3 +170,11 @@
 .dashboard-amplify-story__sample-link {
 	display: inline-block;
 }
+
+.dashboard-amplify-story__rubric-intro,
+.dashboard-amplify-story__rubric-perspective-text,
+.dashboard-amplify-story__copy-text,
+.dashboard-amplify-story__faq-intro,
+.dashboard-amplify-story__faq-answer {
+	color: var( --color-text-subtle );
+}
