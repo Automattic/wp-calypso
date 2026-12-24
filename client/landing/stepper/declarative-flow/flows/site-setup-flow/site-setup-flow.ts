@@ -293,7 +293,7 @@ const siteSetupFlow: Flow = {
 
 					if (
 						depUrl.startsWith( 'http' ) ||
-						[ 'ghost', 'tumblr', 'livejournal', 'movabletype', 'xanga' ].indexOf(
+						[ 'ghost', 'tumblr', 'livejournal', 'movabletype' ].indexOf(
 							providedDependencies?.platform as ImporterMainPlatform
 						) !== -1
 					) {

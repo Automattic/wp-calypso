@@ -33,6 +33,7 @@ import isWooJPCFlow from 'calypso/state/selectors/is-woo-jpc-flow';
 import { resetSignup } from 'calypso/state/signup/actions';
 import { getSectionName } from 'calypso/state/ui/selectors';
 import { EmailTrackingConsentField } from './email-tracking-consent';
+import { McpSignupView, recordMcpAccountCreation } from './mcp-oauth';
 import PasswordlessSignupForm from './passwordless';
 import SocialSignupForm from './social';
 
@@ -170,6 +171,7 @@ class SignupForm extends Component {
 			this.props.resetSignup();
 
 			storeSocialConnectHandoff( { email: userExistsError.email, ...socialInfo } );
+			this.recordMcpSwitch();
 			page( this.getLoginLink( { emailAddress: userExistsError.email } ) );
 		}
 	}
@@ -414,6 +416,10 @@ class SignupForm extends Component {
 		} );
 	}
 
+	recordMcpSwitch() {
+		recordMcpAccountCreation( this.props.mcpSocialAttempt, this.props.step?.service, 'switch' );
+	}
+
 	getNoticeMessageWithLogin( notice ) {
 		if ( notice.error === '2FA_enabled' ) {
 			return (
@@ -423,7 +429,15 @@ class SignupForm extends Component {
 						&nbsp;
 						{ this.props.translate( '{{a}}Log in now{{/a}} to finish signing up.', {
 							components: {
-								a: <a href={ this.getLoginLink() } onClick={ this.props.trackLoginMidFlow } />,
+								a: (
+									<a
+										href={ this.getLoginLink() }
+										onClick={ ( event ) => {
+											this.recordMcpSwitch();
+											this.props.trackLoginMidFlow( event );
+										} }
+									/>
+								),
 							},
 						} ) }
 					</p>
@@ -610,6 +624,7 @@ class SignupForm extends Component {
 												access_token: this.props.step?.access_token,
 												id_token: this.props.step?.id_token,
 											} );
+											this.recordMcpSwitch();
 											page( loginLink );
 										} }
 									/>
@@ -681,6 +696,9 @@ class SignupForm extends Component {
 		}
 
 		const logInUrl = this.getLoginLink();
+		const { mcpOAuthAttempt, queryArgs, step } = this.props;
+		const isProviderReturn =
+			queryArgs?.code || queryArgs?.error || this.props.socialService === 'apple';
 		const isGravatar = this.props.isGravatar;
 		const emailErrorMessage = this.getErrorMessagesWithLogin( 'email' );
 
@@ -702,9 +720,13 @@ class SignupForm extends Component {
 					'is-horizontal': this.isHorizontal(),
 				} ) }
 			>
+				{ ! this.props.disabled && ( ! isProviderReturn || step?.status === 'invalid' ) && (
+					<McpSignupView attempt={ mcpOAuthAttempt } />
+				) }
 				{ this.getNotice() }
 				{ isGravatar && (
 					<PasswordlessSignupForm
+						mcpOAuthAttempt={ mcpOAuthAttempt }
 						stepName={ this.props.stepName }
 						flowName={ this.props.flowName }
 						goToNextStep={ this.props.goToNextStep }
@@ -734,6 +756,7 @@ class SignupForm extends Component {
 						{ /* One answer for the email and the social options below. */ }
 						{ this.props.askEmailTrackingConsent && <EmailTrackingConsentField /> }
 						<PasswordlessSignupForm
+							mcpOAuthAttempt={ mcpOAuthAttempt }
 							stepName={ this.props.stepName }
 							flowName={ this.props.flowName }
 							goToNextStep={ this.props.goToNextStep }
@@ -758,6 +781,8 @@ class SignupForm extends Component {
 						</PasswordlessSignupForm>
 						<FormDivider />
 						<SocialSignupForm
+							mcpOAuthAttempt={ mcpOAuthAttempt }
+							mcpSignupHidden={ this.props.disabled }
 							handleResponse={ this.props.handleSocialResponse }
 							socialServiceResponse={ this.props.socialServiceResponse }
 							redirectToAfterLoginUrl={ this.props.redirectToAfterLoginUrl }

@@ -19,6 +19,8 @@ export type WooTicketRequest = {
 	isSiteOffline?: boolean;
 	/** Lets a technical ticket through without a System Status Report, tagged `woo_ssr_unavailable`. */
 	isSsrUnavailable?: boolean;
+	/** A System Status Report the merchant pasted. WooCommerce.com rejects the ticket if it's invalid. */
+	SSR?: string;
 	/** The account ticket's topic, which WooCommerce.com shows as the ticket's Topic. */
 	accountHelpTopic?: string;
 	tags: string[];
@@ -122,8 +124,8 @@ function getMessage( {
 
 /**
  * How the ticket names the store, and whether it carries the store's System Status Report, as the
- * support form decides. A vendor's ticket goes to the vendor by email, so it never refreshes or
- * attaches the SSR.
+ * support form decides. WooCommerce.com never pulls the report for a vendor's ticket, so the
+ * merchant pastes one instead (`withPastedSsr`).
  */
 function getWebsite( {
 	helpCategory,
@@ -238,5 +240,27 @@ export function getWooTicketPlan( {
 			siteId: website.ssr.siteId,
 			fallback: { ...common, ...website.ssr.fields },
 		},
+	};
+}
+
+/**
+ * Sends the System Status Report the merchant pasted with a technical ticket that has none, or marks
+ * their store as offline when they can't get one. Without the unavailable flag, WooCommerce.com
+ * rejects a report it can't read instead of dropping it, so the merchant can fix it.
+ */
+export function withPastedSsr(
+	plan: WooTicketPlan,
+	{ pastedSsr, isSiteOffline }: { pastedSsr: string; isSiteOffline: boolean }
+): WooTicketPlan {
+	const ssr = pastedSsr.trim();
+	if ( ! plan.request.isSsrUnavailable || ( ! ssr && ! isSiteOffline ) ) {
+		return plan;
+	}
+
+	const { isSsrUnavailable, ...request } = plan.request;
+
+	return {
+		...plan,
+		request: { ...request, ...( isSiteOffline ? { isSiteOffline } : { SSR: ssr } ) },
 	};
 }

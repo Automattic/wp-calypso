@@ -7,6 +7,7 @@ import { getEmptyResponseCart, getEmptyResponseCartProduct } from '@automattic/s
 import { act, render } from '@testing-library/react';
 import { translate } from 'i18n-calypso';
 import { createElement } from 'react';
+import { vi } from 'vitest';
 import upiProcessor from '../lib/upi-processor';
 import {
 	mockTransactionsEndpoint,
@@ -34,6 +35,16 @@ describe( 'upiProcessor', () => {
 				this.dispatchEvent( new Event( 'close' ) );
 			};
 		}
+	} );
+
+	beforeEach( () => {
+		// Skips the 2 second delay between order status checks.
+		vi.useFakeTimers();
+		vi.setTimerTickMode( 'nextTimerAsync' );
+	} );
+
+	afterEach( () => {
+		vi.useRealTimers();
 	} );
 
 	const product = getEmptyResponseCartProduct();

@@ -78,6 +78,14 @@ export function isPlatformImportable( platform: ImporterPlatform ) {
 }
 
 /**
+ * Whether the platform's importer takes an export file, so it works without reaching the site.
+ * Wix's copies the site from its address.
+ */
+export function hasFileImporter( platform: ImporterPlatform ) {
+	return isPlatformImportable( platform ) && platform !== 'wix';
+}
+
+/**
  * Returns the full importer URL for the given platform
  * @param platform - The platform to get the importer URL for
  * @param targetSlug - The target slug for the importer URL

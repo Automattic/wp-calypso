@@ -12,6 +12,7 @@ import { LoadingEllipsis } from 'calypso/components/loading-ellipsis';
 import WooCommerceLogo from 'calypso/components/woocommerce-logo';
 import wooDnaConfig from 'calypso/jetpack-connect/woo-dna-config';
 import getGravatarOAuth2Flow from 'calypso/lib/get-gravatar-oauth2-flow';
+import { recordMcpOAuthStep } from 'calypso/lib/login/mcp-oauth-step';
 import {
 	isGravPoweredOAuth2Client,
 	isWPJobManagerOAuth2Client,
@@ -20,6 +21,11 @@ import {
 } from 'calypso/lib/oauth2-clients';
 import { login } from 'calypso/lib/paths';
 import { isWebAuthnSupported } from 'calypso/lib/webauthn';
+import {
+	continueMcpOAuthLogin,
+	getMcpOAuthLoginAttempt,
+	matchMcpOAuthLoginAttempt,
+} from 'calypso/login/mcp-oauth-context';
 import { recordTracksEventWithClientId as recordTracksEvent } from 'calypso/state/analytics/actions';
 import { getCurrentUser } from 'calypso/state/current-user/selectors';
 import {
@@ -44,6 +50,7 @@ import {
 	isTwoFactorEnabled,
 } from 'calypso/state/login/selectors';
 import { getOAuth2Client } from 'calypso/state/oauth2-clients/selectors';
+import getCurrentQueryArguments from 'calypso/state/selectors/get-current-query-arguments';
 import getInitialQueryArguments from 'calypso/state/selectors/get-initial-query-arguments';
 import getMagicLoginCurrentView from 'calypso/state/selectors/get-magic-login-current-view';
 import getMagicLoginRequestAuthError from 'calypso/state/selectors/get-magic-login-request-auth-error';
@@ -86,13 +93,21 @@ export class HandleEmailedLinkForm extends Component {
 			wasLinkRequested( emailAddress );
 
 		if ( emailAddress && token && ! isExpired ) {
+			const needsConfirmation = ! isAutoSubmit && ! shouldDirectConfirm;
 			const eventProps = {
-				needs_confirmation: ! isAutoSubmit && ! shouldDirectConfirm,
+				needs_confirmation: needsConfirmation,
 			};
 			if ( shouldDirectConfirm ) {
 				eventProps.bypassed_login = true;
 			}
 			this.props.recordTracksEvent( 'calypso_login_email_link_handle_click_view', eventProps );
+			if ( needsConfirmation ) {
+				recordMcpOAuthStep( getMcpOAuthLoginAttempt( this.props.currentQuery ), {
+					step: 'email_verify',
+					result: 'required',
+					method: 'email_link',
+				} );
+			}
 		}
 
 		if ( shouldDirectConfirm ) {
@@ -132,6 +147,9 @@ export class HandleEmailedLinkForm extends Component {
 			hasSubmitted: true,
 		} );
 
+		// The login that the link is checked for, which the page may leave before the answer.
+		this.mcpOAuthAttempt = getMcpOAuthLoginAttempt( this.props.currentQuery );
+
 		// To customize the login experience for Gravatar-powered clients in the backend, e.g. SMS messages
 		const flow = isGravPoweredOAuth2Client( this.props.oauth2Client )
 			? getGravatarOAuth2Flow( this.props.oauth2Client )
@@ -163,8 +181,14 @@ export class HandleEmailedLinkForm extends Component {
 		} = props;
 
 		if ( ! twoFactorEnabled ) {
-			this.props.rebootAfterLogin( { magic_login: 1 } );
+			this.props.rebootAfterLogin(
+				{ magic_login: 1 },
+				...( this.mcpOAuthAttempt ? [ undefined, this.mcpOAuthAttempt ] : [] )
+			);
 		} else {
+			const attempt = matchMcpOAuthLoginAttempt( this.mcpOAuthAttempt, props.currentQuery );
+			recordMcpOAuthStep( attempt, { step: 'two_factor', result: 'required', method: 'other' } );
+			continueMcpOAuthLogin( attempt );
 			page(
 				login( {
 					twoFactorAuthType: getDefaultTwoFactorAuthType( {
@@ -392,6 +416,7 @@ const mapState = ( state ) => {
 		redirectToOriginal,
 		redirectToSanitized: getRedirectToSanitized( state ),
 		authError: getMagicLoginRequestAuthError( state ),
+		currentQuery: getCurrentQueryArguments( state ),
 		currentUser: getCurrentUser( state ),
 		isAuthenticated: getMagicLoginRequestedAuthSuccessfully( state ),
 		isExpired: getMagicLoginCurrentView( state ) === LINK_EXPIRED_PAGE,

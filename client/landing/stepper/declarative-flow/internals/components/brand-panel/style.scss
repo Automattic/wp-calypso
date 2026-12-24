@@ -92,6 +92,18 @@
 	border-radius: var( --wpds-border-radius-lg );
 }
 
+// Rows of sites, with their fade built in.
+.brand-panel__image {
+	position: absolute;
+	inset: 40px 0 auto;
+	width: 100%;
+	height: var( --brand-panel-image-height );
+	object-fit: cover;
+	object-position: bottom;
+	pointer-events: none;
+	user-select: none;
+}
+
 .brand-panel__copy {
 	position: absolute;
 	inset: auto 50px 96px;
@@ -122,7 +134,32 @@
 	text-wrap: balance;
 }
 
+.migration-two-column > div:first-child {
+	display: flex;
+	flex-direction: column;
+	min-height: 100vh;
+}
+
 .brand-panel--migration {
+	// The second value leaves room for the copy when the window is short.
+	--brand-panel-image-height: min( 55%, 100% - 330px );
+	// A fixed gap below the image, so the two stay together when the window is tall.
+	--brand-panel-copy-top: calc( 40px + var( --brand-panel-image-height ) + 64px );
+
+	.brand-panel__copy {
+		top: var( --brand-panel-copy-top );
+		bottom: auto;
+	}
+
+	// One grid is enough without the wall's fade, and it clears behind the copy.
+	.brand-panel__content::before {
+		mask-image: radial-gradient( 400px circle at 50% calc( var( --brand-panel-copy-top ) + 80px ), transparent, #000 );
+	}
+
+	.brand-panel__content::after {
+		content: none;
+	}
+
 	.brand-panel__headline {
 		line-height: 1;
 	}
@@ -130,11 +167,6 @@
 	// Two lines, however wide the panel.
 	.brand-panel__description {
 		max-width: 26em;
-	}
-
-	// Still, so it doesn't compete with the form.
-	.brand-panel__column {
-		animation: none;
 	}
 }
 

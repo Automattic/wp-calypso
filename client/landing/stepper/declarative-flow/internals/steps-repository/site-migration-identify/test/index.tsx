@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import { setTimeout as realSetTimeout } from 'timers';
-import { act, configure, getConfig, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, configure, getConfig, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useViewportMatch } from '@wordpress/compose';
 import nock from 'nock';
@@ -93,51 +93,16 @@ describe( 'SiteMigrationIdentify', () => {
 		vi.restoreAllMocks();
 	} );
 
-	describe( 'renderV2', () => {
-		const renderV2 = ( props?: Partial< StepProps > ) =>
-			renderStep( <SiteMigrationIdentify { ...mockStepProps( props ) } renderV2 /> );
+	it( 'shows the brand panel beside the form on large screens only', () => {
+		vi.mocked( useViewportMatch ).mockReturnValue( true );
+		render();
+		expect( screen.getByText( 'Bring your site, leave the headaches' ) ).toBeVisible();
 
-		it( 'shows the brand panel beside the form on large screens', () => {
-			vi.mocked( useViewportMatch ).mockReturnValue( true );
-			renderV2();
-
-			expect( screen.getByRole( 'heading', { name: "Let's find your site" } ) ).toBeVisible();
-			expect(
-				screen.queryByText( 'Enter your current site address below to get started.' )
-			).not.toBeInTheDocument();
-			expect( screen.getByRole( 'button', { name: 'Check my site' } ) ).toBeVisible();
-			expect( screen.getByText( 'Millions of sites run on WordPress' ) ).toBeVisible();
-		} );
-
-		it( 'keeps a single column without the panel on smaller screens', () => {
-			renderV2();
-
-			expect( screen.getByRole( 'button', { name: 'Check my site' } ) ).toBeVisible();
-			expect( screen.queryByText( 'Millions of sites run on WordPress' ) ).not.toBeInTheDocument();
-		} );
-
-		it( 'opens the platform list from "See other ways to move"', async () => {
-			const submit = vi.fn();
-			renderV2( { navigation: { submit } } );
-
-			await user.click( screen.getByRole( 'button', { name: 'See other ways to move' } ) );
-
-			expect( submit ).toHaveBeenCalledWith( { action: 'skip_platform_identification' } );
-		} );
-
-		it( 'keeps the original design without it, even on large screens', () => {
-			vi.mocked( useViewportMatch ).mockReturnValue( true );
-			render();
-
-			expect(
-				screen.getByText( 'Enter your current site address below to get started.' )
-			).toBeVisible();
-			expect( screen.getByRole( 'button', { name: 'Continue' } ) ).toBeVisible();
-			expect(
-				screen.getByRole( 'button', { name: 'pick your current platform from a list' } )
-			).toBeVisible();
-			expect( screen.queryByText( 'Millions of sites run on WordPress' ) ).not.toBeInTheDocument();
-		} );
+		cleanup();
+		vi.mocked( useViewportMatch ).mockReturnValue( false );
+		render();
+		expect( screen.getByRole( 'button', { name: 'Check my site' } ) ).toBeVisible();
+		expect( screen.queryByText( 'Bring your site, leave the headaches' ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'allows retrying failed submissions and restores the form on cached Back', async () => {
@@ -160,7 +125,7 @@ describe( 'SiteMigrationIdentify', () => {
 
 		await user.type( getInput(), 'https://example.com' );
 
-		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+		await user.click( screen.getByRole( 'button', { name: 'Check my site' } ) );
 
 		await waitFor( () => {
 			expect( submit ).toHaveBeenCalledWith(
@@ -181,7 +146,7 @@ describe( 'SiteMigrationIdentify', () => {
 
 		await user.clear( getInput() );
 		await user.type( getInput(), 'https://example.com' );
-		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+		await user.click( screen.getByRole( 'button', { name: 'Check my site' } ) );
 		await waitFor( () => expect( submit ).toHaveBeenCalledTimes( 2 ) );
 		expect( screen.getByRole( 'status' ) ).toHaveTextContent( 'Checking your site' );
 
@@ -202,7 +167,7 @@ describe( 'SiteMigrationIdentify', () => {
 
 		await user.type( getInput(), 'https://example.com' );
 
-		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+		await user.click( screen.getByRole( 'button', { name: 'Check my site' } ) );
 
 		await waitFor( () =>
 			expect( submit ).toHaveBeenCalledWith( expect.objectContaining( { platform: 'unknown' } ) )
@@ -213,9 +178,7 @@ describe( 'SiteMigrationIdentify', () => {
 		const submit = vi.fn();
 		render( { navigation: { submit } } );
 
-		await user.click(
-			screen.getByRole( 'button', { name: /pick your current platform from a list/ } )
-		);
+		await user.click( screen.getByRole( 'button', { name: 'See other ways to move' } ) );
 
 		await waitFor( () =>
 			expect( submit ).toHaveBeenCalledWith(
@@ -251,7 +214,7 @@ describe( 'SiteMigrationIdentify', () => {
 				.reply( 200, { hosting_provider: { slug: 'unknown' } } );
 
 			await user.type( getInput(), enteredUrl );
-			await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+			await user.click( screen.getByRole( 'button', { name: 'Check my site' } ) );
 			await waitFor( () =>
 				expect( submit ).toHaveBeenCalledWith(
 					expect.objectContaining( { from: resolvedUrl, platform: 'wordpress', host: 'unknown' } )
@@ -283,7 +246,7 @@ describe( 'SiteMigrationIdentify', () => {
 
 		await user.clear( getInput() );
 		await user.type( getInput(), 'https://example.com' );
-		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+		await user.click( screen.getByRole( 'button', { name: 'Check my site' } ) );
 		await waitFor( () => expect( submit ).toHaveBeenCalled() );
 
 		unmount();
@@ -304,7 +267,7 @@ describe( 'SiteMigrationIdentify', () => {
 			.query( { site_url: 'https://existent-site.com' } )
 			.reply( 200, API_RESPONSE_WITH_OTHER_PLATFORM );
 
-		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+		await user.click( screen.getByRole( 'button', { name: 'Check my site' } ) );
 		await waitFor( () =>
 			expect( submit ).toHaveBeenCalledWith( expect.objectContaining( { platform: 'unknown' } ) )
 		);
@@ -350,7 +313,7 @@ describe( 'SiteMigrationIdentify', () => {
 				.reply( status, { hosting_provider: { slug: 'bluehost' } } );
 		const checkSite = async ( url = 'https://example.com' ) => {
 			await user.type( getInput(), url );
-			await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+			await user.click( screen.getByRole( 'button', { name: 'Check my site' } ) );
 		};
 
 		it( 'rejects known destination addresses and lets the user correct the source', async () => {
@@ -382,7 +345,7 @@ describe( 'SiteMigrationIdentify', () => {
 					'This is your destination site. Enter the address of the site you want to copy.'
 				);
 				expect( getInput() ).not.toHaveAttribute( 'readonly' );
-				await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+				await user.click( screen.getByRole( 'button', { name: 'Check my site' } ) );
 			}
 			await act( async () => {
 				vi.advanceTimersByTime( 2000 );
@@ -411,7 +374,7 @@ describe( 'SiteMigrationIdentify', () => {
 				{ initialEntry: '/some-path?from=https://example.com&start=true' }
 			);
 			expect( screen.getByRole( 'alert' ) ).toBeVisible();
-			await user.click( screen.getByRole( 'button', { name: /pick your current platform/ } ) );
+			await user.click( screen.getByRole( 'button', { name: 'See other ways to move' } ) );
 			expect( submit ).not.toHaveBeenCalled();
 		} );
 
@@ -441,17 +404,17 @@ describe( 'SiteMigrationIdentify', () => {
 		it( 'keeps the platform list available on the simplified address screen', async () => {
 			const submit = vi.fn();
 			render( { navigation: { submit } } );
-			expect( screen.getByRole( 'button', { name: 'Continue' } ) ).toBeVisible();
+			expect( screen.getByRole( 'button', { name: 'Check my site' } ) ).toBeVisible();
 			expect( screen.queryByText( /Why should you host with us/ ) ).not.toBeInTheDocument();
 			expect(
 				screen.queryByRole( 'button', { name: /Only have a backup file/ } )
 			).not.toBeInTheDocument();
-			await user.click( screen.getByRole( 'button', { name: /pick your current platform/ } ) );
+			await user.click( screen.getByRole( 'button', { name: 'See other ways to move' } ) );
 			expect( submit ).toHaveBeenCalledWith( { action: 'skip_platform_identification' } );
 		} );
 
 		it.each( [ '', 'https://example.com' ] )(
-			'leaves the address "%s" editable without analyzing until Continue',
+			'leaves the address "%s" editable without analyzing until it is submitted',
 			async ( from ) => {
 				const submit = vi.fn();
 				const analysis = mockAnalysis( API_RESPONSE_WORDPRESS_PLATFORM );
@@ -512,15 +475,13 @@ describe( 'SiteMigrationIdentify', () => {
 				expect(
 					screen.getByRole( 'heading', { name: "Let's find your WordPress site" } )
 				).toBeVisible();
-				expect(
-					screen.getByRole( 'button', { name: 'select another platform from the list' } )
-				).toBeVisible();
+				expect( screen.getByRole( 'button', { name: 'See other ways to move' } ) ).toBeVisible();
 				expect( getInput() ).toHaveValue( from );
 				expect( submit ).not.toHaveBeenCalled();
 				if ( ! from ) {
 					await user.type( getInput(), 'manual.example.com' );
 				}
-				await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+				await user.click( screen.getByRole( 'button', { name: 'Check my site' } ) );
 
 				await waitFor( () =>
 					expect( submit ).toHaveBeenCalledWith( {
@@ -535,33 +496,35 @@ describe( 'SiteMigrationIdentify', () => {
 			}
 		);
 
-		it.each( [
-			[ 200, { ...API_RESPONSE_WORDPRESS_PLATFORM, site_health: 'unreachable' } ],
-			[ 500, { code: 'http_request_failed', data: { site_health: 'unreachable' } } ],
-		] )(
-			'preserves manual WordPress selection when checking fails (%s)',
-			async ( status, response ) => {
+		it.each( [ 'wordpress', 'static' ] )(
+			'keeps an unreachable source on the form when picked as %s',
+			async ( manualPlatform ) => {
 				const submit = vi.fn();
 				render(
 					{ navigation: { submit } },
-					{ initialEntry: '/some-path?manualPlatform=wordpress' }
+					{ initialEntry: `/some-path?manualPlatform=${ manualPlatform }` }
 				);
-				mockAnalysis( response, status );
-				if ( status === 200 ) {
-					mockHost();
-				}
+				mockAnalysis( { code: 'http_request_failed', data: { site_health: 'unreachable' } }, 500 );
 				await checkSite();
-				await waitFor( () =>
-					expect( submit ).toHaveBeenCalledWith(
-						expect.objectContaining( {
-							action: 'continue',
-							platform: 'wordpress',
-							from: 'https://example.com',
-						} )
-					)
+				expect( await screen.findByRole( 'alert' ) ).toHaveTextContent(
+					'We couldn’t reach your site'
 				);
+				expect( submit ).not.toHaveBeenCalled();
 			}
 		);
+
+		it( 'lets a blocked source picked as WordPress through', async () => {
+			const submit = vi.fn();
+			render( { navigation: { submit } }, { initialEntry: '/some-path?manualPlatform=wordpress' } );
+			mockAnalysis( { ...API_RESPONSE_WITH_OTHER_PLATFORM, site_health: 'blocked' } );
+			mockHost();
+			await checkSite();
+			await waitFor( () =>
+				expect( submit ).toHaveBeenCalledWith(
+					expect.objectContaining( { action: 'continue', platform: 'wordpress' } )
+				)
+			);
+		} );
 
 		it( 'lets users change their selected platform while keeping the address', async () => {
 			const submit = vi.fn();
@@ -570,9 +533,7 @@ describe( 'SiteMigrationIdentify', () => {
 				{ initialEntry: '/some-path?from=https://example.com&manualPlatform=wordpress' }
 			);
 
-			await user.click(
-				screen.getByRole( 'button', { name: 'select another platform from the list' } )
-			);
+			await user.click( screen.getByRole( 'button', { name: 'See other ways to move' } ) );
 
 			expect( submit ).toHaveBeenCalledWith( {
 				action: 'skip_platform_identification',
@@ -586,7 +547,7 @@ describe( 'SiteMigrationIdentify', () => {
 				{ navigation: { submit } },
 				{ initialEntry: '/some-path?from=https://old.example.com' }
 			);
-			const platformLink = screen.getByRole( 'button', { name: /pick your current platform/ } );
+			const platformLink = screen.getByRole( 'button', { name: 'See other ways to move' } );
 			await user.click( platformLink );
 			expect( submit ).toHaveBeenLastCalledWith( {
 				action: 'skip_platform_identification',
@@ -612,7 +573,7 @@ describe( 'SiteMigrationIdentify', () => {
 
 			await user.clear( getInput() );
 			await user.type( getInput(), 'second.example.com' );
-			await user.click( screen.getByRole( 'button', { name: /pick your current platform/ } ) );
+			await user.click( screen.getByRole( 'button', { name: 'See other ways to move' } ) );
 			expect( submit ).toHaveBeenLastCalledWith( {
 				action: 'skip_platform_identification',
 				from: 'https://second.example.com',
@@ -637,7 +598,7 @@ describe( 'SiteMigrationIdentify', () => {
 			expect( getInput() ).toHaveValue( 'first.example.com' );
 
 			await user.clear( getInput() );
-			await user.click( screen.getByRole( 'button', { name: /pick your current platform/ } ) );
+			await user.click( screen.getByRole( 'button', { name: 'See other ways to move' } ) );
 			expect( submit ).toHaveBeenLastCalledWith( { action: 'skip_platform_identification' } );
 			unmount();
 
@@ -683,14 +644,14 @@ describe( 'SiteMigrationIdentify', () => {
 			expect( getInput() ).toBeVisible();
 			expect( getInput() ).toHaveFocus();
 			expect( getInput() ).toHaveAttribute( 'readonly' );
-			const continueButton = screen.getByRole( 'button', { name: 'Continue' } );
+			const continueButton = screen.getByRole( 'button', { name: 'Check my site' } );
 			expect( continueButton ).toHaveClass( 'is-busy' );
 			expect( continueButton ).toHaveAttribute( 'aria-disabled', 'true' );
 			expect( continueButton ).toBeEnabled();
 			await user.type( getInput(), 'another-site.com{Enter}' );
 			expect( getInput() ).toHaveValue( 'example.com' );
 			await user.click( continueButton );
-			await user.click( screen.getByRole( 'button', { name: /pick your current platform/ } ) );
+			await user.click( screen.getByRole( 'button', { name: 'See other ways to move' } ) );
 			expect( submit ).not.toHaveBeenCalled();
 			await waitFor( () => expect( completePlatform ).toEqual( expect.any( Function ) ) );
 			await act( async () => completePlatform?.() );
@@ -722,7 +683,7 @@ describe( 'SiteMigrationIdentify', () => {
 			expect( getInput() ).toBeVisible();
 			expect( getInput() ).toHaveValue( 'https://example.com' );
 			expect( getInput() ).toHaveAttribute( 'readonly' );
-			expect( screen.getByRole( 'button', { name: 'Continue' } ) ).toHaveClass( 'is-busy' );
+			expect( screen.getByRole( 'button', { name: 'Check my site' } ) ).toHaveClass( 'is-busy' );
 			await waitFor( () =>
 				expect( submit ).toHaveBeenCalledWith( {
 					action: 'continue',
@@ -781,11 +742,11 @@ describe( 'SiteMigrationIdentify', () => {
 			} );
 		} );
 
-		it( 'looks up an address with the flow’s blank platform', () => {
+		it.each( [ '', 'medium' ] )( 'looks up a link’s address with platform "%s"', ( platform ) => {
 			mockAnalysis( API_RESPONSE_WORDPRESS_PLATFORM );
 			mockHost();
 			renderStep( <SiteMigrationIdentify { ...mockStepProps() } checkOnArrival />, {
-				initialEntry: '/some-path?from=https://example.com&start=true&platform=',
+				initialEntry: `/some-path?from=https://example.com&start=true&platform=${ platform }`,
 			} );
 
 			expect( getInput() ).toHaveValue( 'https://example.com' );
@@ -834,7 +795,7 @@ describe( 'SiteMigrationIdentify', () => {
 				} );
 			}
 
-			expect( screen.getByRole( 'button', { name: 'Continue' } ) ).toHaveClass( 'is-busy' );
+			expect( screen.getByRole( 'button', { name: 'Check my site' } ) ).toHaveClass( 'is-busy' );
 			expect( submit ).not.toHaveBeenCalled();
 
 			await act( async () => vi.advanceTimersByTime( 100 ) );
@@ -864,7 +825,9 @@ describe( 'SiteMigrationIdentify', () => {
 
 			expect( screen.getByText( /WordPress\.com page, not your site/ ) ).toBeVisible();
 			expect( getInput() ).not.toHaveAttribute( 'readonly' );
-			expect( screen.getByRole( 'button', { name: 'Continue' } ) ).not.toHaveClass( 'is-busy' );
+			expect( screen.getByRole( 'button', { name: 'Check my site' } ) ).not.toHaveClass(
+				'is-busy'
+			);
 			await act( async () => {
 				vi.advanceTimersByTime( 2000 );
 				await realTick();
@@ -892,7 +855,9 @@ describe( 'SiteMigrationIdentify', () => {
 			expect( screen.getByRole( 'heading', { name: "Let's find your site" } ) ).toBeVisible();
 			expect( getInput() ).toHaveValue( 'https://wordpress.com/home/example.com' );
 			expect( getInput() ).not.toHaveAttribute( 'readonly' );
-			expect( screen.getByRole( 'button', { name: 'Continue' } ) ).not.toHaveClass( 'is-busy' );
+			expect( screen.getByRole( 'button', { name: 'Check my site' } ) ).not.toHaveClass(
+				'is-busy'
+			);
 			expect( screen.getByText( /WordPress\.com page, not your site/ ) ).toBeVisible();
 			await act( async () => {
 				vi.advanceTimersByTime( 2000 );
@@ -909,7 +874,7 @@ describe( 'SiteMigrationIdentify', () => {
 				{ initialEntry: '/some-path?from=wordpress.com%2Flog-in&manualPlatform=wordpress' }
 			);
 
-			await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+			await user.click( screen.getByRole( 'button', { name: 'Check my site' } ) );
 
 			expect( screen.getByText( /WordPress\.com page, not your site/ ) ).toBeVisible();
 			expect( submit ).not.toHaveBeenCalled();
@@ -923,11 +888,11 @@ describe( 'SiteMigrationIdentify', () => {
 			expect( await screen.findByRole( 'alert' ) ).toHaveTextContent(
 				'We couldn’t check your site. Try again.'
 			);
-			expect( screen.getByRole( 'button', { name: /pick your current platform/ } ) ).toBeVisible();
+			expect( screen.getByRole( 'button', { name: 'See other ways to move' } ) ).toBeVisible();
 			expect( getInput() ).toBeVisible();
 			expect( getInput() ).toHaveValue( 'https://example.com' );
 			expect( getInput() ).not.toHaveAttribute( 'readonly' );
-			expect( screen.getByRole( 'button', { name: 'Continue' } ) ).toHaveAttribute(
+			expect( screen.getByRole( 'button', { name: 'Check my site' } ) ).toHaveAttribute(
 				'aria-disabled',
 				'false'
 			);
@@ -936,7 +901,7 @@ describe( 'SiteMigrationIdentify', () => {
 
 			mockAnalysis( API_RESPONSE_WORDPRESS_PLATFORM );
 			mockHost();
-			await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+			await user.click( screen.getByRole( 'button', { name: 'Check my site' } ) );
 			await waitFor( () =>
 				expect( submit ).toHaveBeenCalledWith(
 					expect.objectContaining( { from: 'https://example.com', host: 'bluehost' } )
@@ -952,20 +917,46 @@ describe( 'SiteMigrationIdentify', () => {
 			{ status: 200, body: { ...API_RESPONSE_WITH_OTHER_PLATFORM, site_health: 'not_found' } },
 			{ status: 500, body: { code: 'http_request_failed' } },
 			{ status: 400, body: { code: 'rest_invalid_param' } },
-		] )( 'shows the unreachable outcome for %j', async ( { status, body } ) => {
+		] )( 'explains on the form why the source didn’t load for %j', async ( { status, body } ) => {
 			const submit = vi.fn();
 			render( { navigation: { submit } } );
 			mockAnalysis( body, status );
 			await checkSite();
-			expect(
-				await screen.findByRole( 'heading', { name: 'We couldn’t reach your site' } )
-			).toBeVisible();
-			expect( screen.getByText( 'Couldn’t connect', { selector: 'span' } ) ).toBeVisible();
-			expect( screen.getByRole( 'button', { name: 'Try again' } ) ).toBeEnabled();
-			expect( screen.getByRole( 'button', { name: /pick your current platform/ } ) ).toBeEnabled();
-			expect( getInput() ).not.toBeVisible();
+			expect( await screen.findByRole( 'alert' ) ).toHaveTextContent(
+				'site_health' in body && body.site_health === 'blocked'
+					? 'Your site is blocking us'
+					: 'We couldn’t reach your site'
+			);
+			expect( screen.getByRole( 'button', { name: 'See other ways to move' } ) ).toBeEnabled();
+			expect( getInput() ).toBeVisible();
+			expect( getInput() ).not.toHaveAttribute( 'readonly' );
 			expect( submit ).not.toHaveBeenCalled();
 		} );
+
+		it.each( [
+			[ 'parked', 'ok', 'There’s no website at this address yet' ],
+			[ 'parked', 'blocked', 'There’s no website at this address yet' ],
+			[ 'wix', 'blocked', 'Your site is blocking us' ],
+			[ 'shopify', 'blocked', 'Your site is blocking us' ],
+		] )(
+			'keeps a %s source we can’t copy or import on the form',
+			async ( platform, health, title ) => {
+				const submit = vi.fn();
+				render( { navigation: { submit } } );
+				mockAnalysis( {
+					...API_RESPONSE_WITH_OTHER_PLATFORM,
+					platform,
+					site_health: health,
+					static_site_importable: false,
+				} );
+				await checkSite();
+				expect( await screen.findByRole( 'alert' ) ).toHaveTextContent( title );
+				expect(
+					screen.queryAllByRole( 'link', { name: 'Create a new WordPress.com site' } )
+				).toHaveLength( platform === 'parked' ? 1 : 0 );
+				expect( submit ).not.toHaveBeenCalled();
+			}
+		);
 
 		it( 'continues a WordPress source whose homepage is a 404', async () => {
 			const submit = vi.fn();
@@ -1005,9 +996,9 @@ describe( 'SiteMigrationIdentify', () => {
 			render( { navigation: { submit } } );
 			mockAnalysis( { code: 'http_request_failed' }, 500, 'example.com' );
 			await checkSite( 'example.com' );
-			await screen.findByRole( 'heading', { name: 'We couldn’t reach your site' } );
+			await screen.findByRole( 'alert' );
 			expect( submit ).not.toHaveBeenCalled();
-			await user.click( screen.getByRole( 'button', { name: /pick your current platform/ } ) );
+			await user.click( screen.getByRole( 'button', { name: 'See other ways to move' } ) );
 			expect( submit ).toHaveBeenCalledTimes( 1 );
 			expect( submit ).toHaveBeenCalledWith( {
 				action: 'skip_platform_identification',
@@ -1020,7 +1011,7 @@ describe( 'SiteMigrationIdentify', () => {
 			render( { navigation: { submit } } );
 			mockAnalysis( { code: 'http_request_failed' }, 500 );
 			await checkSite();
-			await screen.findByRole( 'heading', { name: 'We couldn’t reach your site' } );
+			await screen.findByRole( 'alert' );
 			let completeRetry: ( () => void ) | undefined;
 			mockApi()
 				.get( '/wpcom/v2/imports/analyze-url' )
@@ -1032,8 +1023,8 @@ describe( 'SiteMigrationIdentify', () => {
 							completeRetry = () => resolve( API_RESPONSE_WORDPRESS_PLATFORM );
 						} )
 				);
-			await user.click( screen.getByRole( 'button', { name: 'Try again' } ) );
-			expect( screen.getByRole( 'button', { name: 'Continue' } ) ).toHaveClass( 'is-busy' );
+			await user.click( screen.getByRole( 'button', { name: 'Check my site' } ) );
+			expect( screen.getByRole( 'button', { name: 'Check my site' } ) ).toHaveClass( 'is-busy' );
 			await waitFor( () => expect( completeRetry ).toEqual( expect.any( Function ) ) );
 			await act( async () => vi.advanceTimersByTime( 5000 ) );
 			await user.click( screen.getByRole( 'button', { name: 'Change address' } ) );
@@ -1076,9 +1067,7 @@ describe( 'SiteMigrationIdentify', () => {
 					expect.objectContaining( { from: 'https://example.com', host: undefined } )
 				)
 			);
-			expect(
-				screen.queryByRole( 'heading', { name: 'We couldn’t reach your site' } )
-			).not.toBeInTheDocument();
+			expect( screen.queryByRole( 'alert' ) ).not.toBeInTheDocument();
 		} );
 
 		it( 'passes the WordPress.com detection result to avoid offering a full-site copy', async () => {
@@ -1115,7 +1104,7 @@ describe( 'SiteMigrationIdentify', () => {
 			.get( '/wpcom/v2/site-profiler/hosting-provider/example.com' )
 			.reply( 200, { hosting_provider: { slug: 'bluehost' } } );
 		await user.type( getInput(), 'http://example.com' );
-		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+		await user.click( screen.getByRole( 'button', { name: 'Check my site' } ) );
 		await waitFor( () =>
 			expect( submit ).toHaveBeenCalledWith(
 				expect.objectContaining( { from: 'http://example.com/', platform } )

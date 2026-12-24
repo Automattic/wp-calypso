@@ -7,9 +7,11 @@ import { useEffect, useState } from '@wordpress/element';
 import clsx from 'clsx';
 import { useTranslate } from 'i18n-calypso';
 import { useDispatch } from 'react-redux';
+import { useLocation } from 'react-router-dom';
 import { AnyAction } from 'redux';
 import { reloadProxy, requestAllBlogsAccess } from 'wpcom-proxy-request';
 import OneTapAuthLoaderOverlay from 'calypso/blocks/login/one-tap-auth-loader-overlay';
+import { McpSignupView, retainMcpSignupAttempt } from 'calypso/blocks/signup-form/mcp-oauth';
 import SignupFormSocialFirst from 'calypso/blocks/signup-form/signup-form-social-first';
 import FormattedHeader from 'calypso/components/formatted-header';
 import LocaleSuggestions from 'calypso/components/locale-suggestions';
@@ -25,12 +27,14 @@ import { usePartnerBranding } from 'calypso/lib/partner-branding';
 import { login } from 'calypso/lib/paths';
 import { AccountCreateReturn } from 'calypso/lib/signup/api/type';
 import wpcom from 'calypso/lib/wp';
+import { getMcpOAuthSignupAttempt } from 'calypso/login/mcp-oauth-context';
 import { setSignupIsNewUser } from 'calypso/signup/storageUtils';
 import WpcomLoginForm from 'calypso/signup/wpcom-login-form';
 import { useSelector, useStore } from 'calypso/state';
 import { recordTracksEventWithClientId } from 'calypso/state/analytics/actions';
 import { fetchCurrentUser } from 'calypso/state/current-user/actions';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
+import getInitialQueryArguments from 'calypso/state/selectors/get-initial-query-arguments';
 import { STUDENT_ACTIVATION_EMAIL_SOURCE } from '../../../flows/student/constants';
 import { shouldUseStepContainerV2 } from '../../../helpers/should-use-step-container-v2';
 import { BrandPanel } from '../../components/brand-panel';
@@ -77,10 +81,26 @@ const UserStepComponent: StepType< { accepts: UserStepAccepts } > = function Use
 	const queryArgs = useQuery();
 	const dispatch = useDispatch();
 	const store = useStore();
-	const { handleSocialResponse, notice, accountCreateResponse } = useHandleSocialResponse( flow );
+	const { socialService, socialServiceResponse } = useSocialService();
+	const { key, search } = useLocation();
+	// Apple spends its state on mount. Read it once per route, even as the form re-renders.
+	const captureAttempt = () =>
+		getMcpOAuthSignupAttempt(
+			search,
+			getInitialQueryArguments( store.getState() ),
+			socialServiceResponse
+		);
+	const [ signup, setSignup ] = useState( () => ( { key, attempt: captureAttempt() } ) );
+	if ( signup.key !== key ) {
+		setSignup( { key, attempt: retainMcpSignupAttempt( signup.attempt, captureAttempt() ) } );
+	}
+	const mcpOAuthAttempt = signup.attempt;
+	const { handleSocialResponse, notice, accountCreateResponse } = useHandleSocialResponse(
+		flow,
+		mcpOAuthAttempt
+	);
 	const [ wpAccountCreateResponse, setWpAccountCreateResponse ] = useState< AccountCreateReturn >();
 	const [ isNewUserMissing, setIsNewUserMissing ] = useState( false );
-	const { socialServiceResponse } = useSocialService();
 	const { hasCustomBranding, topBarLogo, partnerConfig, signupTosElement } = usePartnerBranding();
 
 	// Woo-referrer users keep the permanent email-first + slider treatment from PR #110118, and the
@@ -206,9 +226,15 @@ const UserStepComponent: StepType< { accepts: UserStepAccepts } > = function Use
 	// mobile-compact branch renders MobileCompactTosNotice as its own fallback
 	// when no customTosElement is provided. Routing the notice through
 	// customTosElement would double-wrap it in <p>.
+	const showOneTapLoader = !! queryArgs.get( 'oneTapAuth' ) && ! notice;
+	const isProviderReturn =
+		queryArgs.has( 'code' ) || queryArgs.has( 'error' ) || socialService === 'apple';
 	const stepContent = (
 		<>
-			{ !! queryArgs.get( 'oneTapAuth' ) && ! notice && <OneTapAuthLoaderOverlay /> }
+			{ showOneTapLoader && <OneTapAuthLoaderOverlay /> }
+			{ ! isNewUserMissing && ! showOneTapLoader && ( ! isProviderReturn || notice ) && (
+				<McpSignupView attempt={ mcpOAuthAttempt } />
+			) }
 			{ /* The account exists: the form can only fail, its button stuck on "Creating your account…". */ }
 			{ isNewUserMissing ? (
 				// `Notice` isn't announced outside a list, and the form it replaces had focus.
@@ -234,6 +260,8 @@ const UserStepComponent: StepType< { accepts: UserStepAccepts } > = function Use
 				</div>
 			) : (
 				<SignupFormSocialFirst
+					mcpOAuthAttempt={ mcpOAuthAttempt }
+					mcpSignupHidden={ showOneTapLoader }
 					stepName={ stepName }
 					flowName={ flow }
 					goToNextStep={ setWpAccountCreateResponse }

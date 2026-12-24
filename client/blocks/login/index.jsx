@@ -13,6 +13,7 @@ import { getRedirectUri } from 'calypso/components/social-buttons/utils';
 import isAkismetRedirect from 'calypso/lib/akismet/is-akismet-redirect';
 import getGravatarOAuth2Flow from 'calypso/lib/get-gravatar-oauth2-flow';
 import { getSignupUrl, pathWithLeadingSlash } from 'calypso/lib/login';
+import { recordMcpOAuthStep } from 'calypso/lib/login/mcp-oauth-step';
 import {
 	isJetpackCloudOAuth2Client,
 	isA4AOAuth2Client,
@@ -24,6 +25,11 @@ import isPassportRedirect from 'calypso/lib/passport/is-passport-redirect';
 import { login } from 'calypso/lib/paths';
 import { isWebAuthnSupported } from 'calypso/lib/webauthn';
 import VerifyLoginCode from 'calypso/login/magic-login/verify-login-code';
+import {
+	continueMcpOAuthLogin,
+	getMcpOAuthLoginAttempt,
+	matchMcpOAuthLoginAttempt,
+} from 'calypso/login/mcp-oauth-context';
 import GravPoweredLoginBlockHeader from 'calypso/login/wp-login/gravatar/grav-powered-login-block-header';
 import { recordTracksEventWithClientId as recordTracksEvent } from 'calypso/state/analytics/actions';
 import { sendEmailLogin } from 'calypso/state/auth/actions';
@@ -107,7 +113,10 @@ class Login extends Component {
 		isJetpack: false,
 	};
 
+	isActive = false;
+
 	componentDidMount() {
+		this.isActive = true;
 		if ( isClaudeConnectAwaitingLogin() ) {
 			// After mount, because the server-rendered page can't know.
 			// eslint-disable-next-line react/no-did-mount-set-state
@@ -134,6 +143,10 @@ class Login extends Component {
 		}
 
 		window.scrollTo( 0, 0 );
+	}
+
+	componentWillUnmount() {
+		this.isActive = false;
 	}
 
 	componentDidUpdate( prevProps ) {
@@ -219,21 +232,30 @@ class Login extends Component {
 		}
 	};
 
-	sendLoginCode = ( { isResend = false } = {} ) => {
+	// The email goes out by itself first, so submitting the form again is the person's own retry.
+	retryPasswordlessLogin = () => {
+		if ( this.state.isClaudeConnectPending ) {
+			this.sendLoginCode( { entry: 'manual' } );
+		} else {
+			this.sendMagicLoginLink( { entry: 'manual' } );
+		}
+	};
+
+	sendLoginCode = ( { isResend = false, entry = 'auto' } = {} ) => {
 		this.props.recordTracksEvent( 'calypso_login_social_link_send_code', {
 			social_account_type: 'claude',
 			origin: 'login-form',
 			is_resend: isResend,
 		} );
-		this.props.sendEmailLogin( { tokenType: 'code' } );
+		this.props.sendEmailLogin( { tokenType: 'code', entry, path: 'linking' } );
 	};
 
-	handleLoginCodeVerified = () => {
+	handleLoginCodeVerified = ( mcpOAuthAttempt ) => {
 		this.props.recordTracksEvent( 'calypso_login_social_link_code_success', {
 			social_account_type: 'claude',
 			origin: 'login-form',
 		} );
-		this.handleValidLogin();
+		this.handleValidLogin( undefined, mcpOAuthAttempt );
 	};
 
 	// A fresh login page, which still knows that Claude should be connected.
@@ -319,8 +341,29 @@ class Login extends Component {
 		}
 	};
 
-	handleValidLogin = () => {
+	// The same evidence as the login form's proof. It describes the challenge, not a finished link.
+	getTwoFactorPath() {
+		return this.props.isLinking || this.state.isClaudeConnectPending ? 'linking' : undefined;
+	}
+
+	// A late answer still finishes its login, but this page may have moved on to a different one.
+	// Changing factor or page within the same login keeps its attempt.
+	getOpenMcpAttempt( mcpOAuthAttempt ) {
+		return this.isActive
+			? matchMcpOAuthLoginAttempt( mcpOAuthAttempt, this.props.currentQuery )
+			: null;
+	}
+
+	recordTwoFactorStep( result, mcpOAuthAttempt, path ) {
+		// One method for every factor, so that changing factor isn't read as changing login method.
+		recordMcpOAuthStep( mcpOAuthAttempt, { step: 'two_factor', result, method: 'other', path } );
+	}
+
+	handleValidLogin = ( redirectTo, mcpOAuthAttempt ) => {
 		if ( this.props.twoFactorEnabled ) {
+			const attempt = this.getOpenMcpAttempt( mcpOAuthAttempt );
+			this.recordTwoFactorStep( 'required', attempt, this.getTwoFactorPath() );
+			continueMcpOAuthLogin( attempt );
 			this.handleTwoFactorRequested(
 				getDefaultTwoFactorAuthType( {
 					supportedAuthTypes: this.props.twoFactorSupportedAuthTypes,
@@ -329,39 +372,63 @@ class Login extends Component {
 				} )
 			);
 		} else if ( this.props.isLinking ) {
+			continueMcpOAuthLogin( this.getOpenMcpAttempt( mcpOAuthAttempt ) );
 			this.handleSocialConnectStart();
 		} else {
-			this.rebootAfterLogin();
+			this.rebootAfterLogin( mcpOAuthAttempt );
 		}
 	};
 
-	handleValid2FACode = () => {
+	handleValid2FACode = ( mcpOAuthAttempt ) => {
 		if ( this.props.isLinking ) {
+			const attempt = this.getOpenMcpAttempt( mcpOAuthAttempt );
+			this.recordTwoFactorStep( 'success', attempt, 'linking' );
+			continueMcpOAuthLogin( attempt );
 			this.handleSocialConnectStart();
 		} else {
-			this.rebootAfterLogin();
+			this.rebootAfterLogin( mcpOAuthAttempt, { isTwoFactor: true } );
 		}
+	};
+
+	handlePushApproval = ( mcpOAuthAttempt ) => {
+		this.rebootAfterLogin( mcpOAuthAttempt, { isTwoFactor: true } );
 	};
 
 	handleContinueAsAnotherUser = () => {
 		this.props.redirectToLogout( window.location.href );
 	};
 
-	rebootAfterLogin = () => {
+	rebootAfterLogin = ( mcpOAuthAttempt, { isTwoFactor = false } = {} ) => {
 		let nextUrl;
+		const attempt = this.getOpenMcpAttempt( mcpOAuthAttempt );
+		const isClaudeNext = isClaudeConnectAwaitingLogin();
 
-		if ( isClaudeConnectAwaitingLogin() ) {
+		if ( isTwoFactor ) {
+			// Label it with the decision that this login follows, not the flag from when the page opened.
+			const path = this.props.isLinking || isClaudeNext ? 'linking' : undefined;
+			this.recordTwoFactorStep( 'success', attempt, path );
+		}
+
+		if ( isClaudeNext ) {
 			awaitClaudeConnectReturn(
 				getClaudeConnectorFallbackRedirect( this.props.redirectToSanitized, 'claude' )
 			);
 			nextUrl = this.props.claudeStartUrl;
+			recordMcpOAuthStep( attempt, {
+				step: 'provider_handoff',
+				result: 'started',
+				method: 'claude',
+				entry: 'auto',
+				path: 'linking',
+			} );
 		}
 
 		this.props.rebootAfterLogin(
 			{
 				social_service_connected: this.props.socialConnect,
 			},
-			nextUrl
+			nextUrl,
+			attempt
 		);
 	};
 
@@ -500,8 +567,9 @@ class Login extends Component {
 						isGravPoweredClient={ isGravPoweredClient }
 						twoFactorAuthType={ twoFactorAuthType }
 						twoFactorNotificationSent={ twoFactorNotificationSent }
+						mcpOAuthPath={ this.getTwoFactorPath() }
 						handleValid2FACode={ this.handleValid2FACode }
-						rebootAfterLogin={ this.rebootAfterLogin }
+						rebootAfterLogin={ this.handlePushApproval }
 						switchTwoFactorAuthType={ this.handleTwoFactorRequested }
 					/>
 					{ isWoo && (
@@ -553,7 +621,8 @@ class Login extends Component {
 						publicToken={ this.props.magicLoginPublicToken }
 						usernameOrEmail={ this.props.usernameOrEmail }
 						isNewAccount={ false }
-						onResendEmail={ () => this.sendLoginCode( { isResend: true } ) }
+						mcpOAuthPath="linking"
+						onResendEmail={ () => this.sendLoginCode( { isResend: true, entry: 'manual' } ) }
 						onAuthenticated={ this.handleLoginCodeVerified }
 						onUseDifferentAccount={ this.handleUseDifferentAccount }
 					/>
@@ -599,9 +668,7 @@ class Login extends Component {
 				signupUrl={ signupUrl }
 				lostPasswordLink={ lostPasswordLink }
 				isSocialAboveForm={ isSocialAboveForm }
-				sendMagicLoginLink={
-					this.state.isClaudeConnectPending ? this.sendPasswordlessLogin : this.sendMagicLoginLink
-				}
+				sendMagicLoginLink={ this.retryPasswordlessLogin }
 				isFromAkismet={ this.props.isFromAkismet }
 				isFromPassport={ this.props.isFromPassport }
 				isUserAccountEmailUpdateRedirect={ isUserAccountEmailUpdateRedirect }
@@ -766,7 +833,12 @@ export default connect(
 		...dispatchProps,
 		showErrorNotice: ( text, noticeOptions ) =>
 			dispatchProps.errorNoticeAction( text, noticeOptions ),
-		sendEmailLogin: ( options = {} ) => {
+		sendEmailLogin: ( {
+			entry = 'auto',
+			path = stateProps.isLinking ? 'linking' : undefined,
+			...options
+		} = {} ) => {
+			const attempt = getMcpOAuthLoginAttempt( stateProps.currentQuery );
 			return dispatchProps.sendEmailLogin( stateProps.usernameOrEmail, {
 				redirectTo: stateProps.redirectTo,
 				loginFormFlow: true,
@@ -780,6 +852,7 @@ export default connect(
 					( ownProps.isJetpack && 'jetpack' ) ||
 					( ownProps.isGravPoweredClient && getGravatarOAuth2Flow( ownProps.oauth2Client ) ) ||
 					null,
+				...( attempt && { mcpOAuth: { attempt, entry, ...( path && { path } ) } } ),
 				...options,
 			} );
 		},

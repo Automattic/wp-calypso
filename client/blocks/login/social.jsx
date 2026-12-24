@@ -3,6 +3,7 @@ import config from '@automattic/calypso-config';
 import { Card } from '@automattic/components';
 import clsx from 'clsx';
 import { Component, cloneElement } from 'react';
+import { connect } from 'react-redux';
 import {
 	GoogleSocialButton,
 	AppleLoginButton,
@@ -16,6 +17,9 @@ import {
 	LastUsedBadge,
 	LoginMethodImpression,
 } from 'calypso/components/social-buttons';
+import { recordMcpOAuthStep } from 'calypso/lib/login/mcp-oauth-step';
+import { getMcpOAuthLoginAttempt } from 'calypso/login/mcp-oauth-context';
+import getCurrentQueryArguments from 'calypso/state/selectors/get-current-query-arguments';
 
 import './social.scss';
 
@@ -202,6 +206,12 @@ class SocialLoginForm extends Component {
 								method: service,
 								badge_view: isBadged,
 							} );
+							recordMcpOAuthStep( getMcpOAuthLoginAttempt( this.props.currentQuery ), {
+								step: 'method_selected',
+								result: 'selected',
+								method: service === 'magic-login' ? 'email_link' : 'other',
+								entry: 'manual',
+							} );
 						},
 					} );
 				}
@@ -266,4 +276,6 @@ class SocialLoginForm extends Component {
 	}
 }
 
-export default SocialLoginForm;
+export default connect( ( state ) => ( {
+	currentQuery: getCurrentQueryArguments( state ),
+} ) )( SocialLoginForm );

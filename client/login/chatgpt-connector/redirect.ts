@@ -3,6 +3,7 @@ import { browserLocation } from '@automattic/calypso-url';
 import { clearPendingClaudeConnect } from 'calypso/blocks/login/utils/pending-claude-connect';
 import { clearPendingSocialLink } from 'calypso/blocks/login/utils/pending-social-link';
 import { clearSocialLinkRedirect } from 'calypso/blocks/login/utils/social-link-redirect';
+import { recordMcpOAuthStep } from 'calypso/lib/login/mcp-oauth-step';
 import {
 	getChatGPTConnectorRedirect,
 	isConnectorRedirect,
@@ -45,6 +46,12 @@ export function startConnectorLogin( request: ConnectorRequest, startUrl: string
 	}
 	starting = request.resume;
 	window.addEventListener( 'pageshow', resetOnRestore );
+	recordMcpOAuthStep( request.attempt, {
+		step: 'provider_handoff',
+		result: 'started',
+		method: 'chatgpt',
+		entry: 'auto',
+	} );
 	browserLocation.replace( withChatGPTConnector( startUrl, request.redirectTo ) );
 	return true;
 }
