@@ -490,6 +490,18 @@ describe( 'PostComments', () => {
 		replyWithNewestPage();
 		const laterRequest = replyWithLaterPage();
 
+		nock( BASE )
+			.get( '/rest/v1.1/sites/123/posts/456/replies' )
+			.query( ( query ) => query.order === 'DESC' )
+			.reply( 200, {
+				comments: [
+					comment( 3, '2026-05-03T00:00:00.000Z' ),
+					comment( 2, '2026-05-02T00:00:00.000Z' ),
+					comment( 1, '2026-05-01T00:00:00.000Z' ),
+				],
+				found: 3,
+			} );
+
 		renderComments( { startingCommentId: 2, latestCommentId: 3 } );
 
 		await waitFor( () => expect( laterRequest.isDone() ).toBe( true ) );

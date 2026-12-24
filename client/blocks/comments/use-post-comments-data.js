@@ -180,6 +180,8 @@ export const usePostCommentsData = ( props ) => {
 		canUserModerateComments,
 		comments: commentsForDisplay,
 		loadedComments,
+		// The thread's own total, which goes up when a check finds new comments.
+		commentCount: data?.pages[ 0 ]?.found ?? props.commentCount,
 		commentsTree: visibleCommentsTree,
 		// `isLoading` turns true again when a failed first page refetches, which would remount the list.
 		isCommentsLoading: isLoading && ! isFetched,
