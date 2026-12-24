@@ -370,14 +370,6 @@ const webpackConfig = {
 			/^calypso\/server\/lib\/logger$/,
 			'calypso/lib/explat/internals/logger-browser-replacement'
 		),
-		/*
-		 * Forcibly remove dashicon while we wait for better tree-shaking in `@wordpress/*`.
-		 */
-		new webpack.NormalModuleReplacementPlugin( /dashicon/, ( res ) => {
-			if ( res.context.includes( '@wordpress/components/' ) ) {
-				res.request = 'calypso/components/empty-component';
-			}
-		} ),
 
 		// Equivalent to the CLI flag --progress=profile
 		shouldProfile && new webpack.ProgressPlugin( { profile: true } ),
