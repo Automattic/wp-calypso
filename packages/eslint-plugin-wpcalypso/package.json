@@ -18,6 +18,7 @@
 	"author": "Automattic Inc.",
 	"main": "lib/index.js",
 	"files": [
+		"CREDITS.md",
 		"lib/",
 		"!**/*.tsbuildinfo"
 	],
