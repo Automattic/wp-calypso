@@ -179,8 +179,6 @@ export function devOverlay( { entries, sections = [], httpServer } ) {
 		resolve: {
 			mainFields: [ 'browser', CALYPSO_SRC, 'module', 'main' ],
 			conditions: [ CALYPSO_SRC, 'module', 'browser' ],
-			// A second copy of the data or i18n package would keep its own store.
-			dedupe: [ 'debug', '@wordpress/data', '@wordpress/i18n' ],
 			alias: [
 				...workspaceDeepImportAliases(),
 				{ find: /^store$/, replacement: 'store/dist/store.modern' },
