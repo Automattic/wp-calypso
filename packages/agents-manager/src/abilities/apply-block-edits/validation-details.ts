@@ -5,13 +5,14 @@
  * without the page's block JSON.
  */
 
-import { getBlockTypes } from '@wordpress/blocks';
+import { createBlock, getBlockTypes } from '@wordpress/blocks';
 import { deepClone } from '../../utils/deep-clone';
 import { getBlock } from '../../utils/editor-blocks';
 import { isRecord } from '../../utils/is-record';
 import { sameJson } from '../../utils/same-json';
+import { mergeAttributes } from './merge-blocks';
 import type { BlockEdits, ResolveClientId } from './types';
-import type { EditorBlock, PageBlocks } from '../../utils/editor-blocks';
+import type { BlockAttributes, EditorBlock, PageBlocks } from '../../utils/editor-blocks';
 
 const MAX_LISTED_APPLIED = 10;
 const MAX_STRING_LENGTH = 300;
@@ -296,6 +297,35 @@ function getAttributeStatus(
 	return unchanged ? 'unchanged' : 'mismatch';
 }
 
+// An edit can recreate a block, as a type change does. `createBlock` then normalizes rich text,
+// such as `&` to `&amp;`, and gives an unset attribute its default: neither is a mismatch.
+function isRequestedValue(
+	after: BlockSnapshot,
+	attributes: BlockAttributes,
+	path: string[]
+): boolean {
+	const afterValue = getNestedValue( after.attributes, path );
+
+	if ( sameJson( getNestedValue( attributes, path ), afterValue ) ) {
+		return true;
+	}
+
+	const created = createBlock( after.name, mergeAttributes( {}, attributes ) );
+	const createdValue = getNestedValue( created.attributes, path );
+
+	return createdValue !== undefined && sameJson( createdValue, afterValue );
+}
+
+// When a call sets an attribute twice, the last request wins, so only that one can fail.
+const isLastRequest = (
+	{ resolvedClientId, path }: AttributeResult,
+	index: number,
+	results: AttributeResult[]
+): boolean =>
+	! results
+		.slice( index + 1 )
+		.some( ( later ) => later.resolvedClientId === resolvedClientId && later.path === path );
+
 const getAttributeResults = (
 	edits: BlockEdits,
 	resolve: ResolveClientId,
@@ -306,8 +336,9 @@ const getAttributeResults = (
 		const resolvedClientId = resolve( update.clientId );
 		const before = previous.get( resolvedClientId );
 		const after = current.get( resolvedClientId );
+		const attributes = update.attributes || {};
 
-		return collectAttributePaths( update.attributes || {} ).map( ( { path, requested } ) => {
+		return collectAttributePaths( attributes ).map( ( { path, requested } ) => {
 			const beforeValue = getNestedValue( before?.attributes, path );
 			const afterValue = getNestedValue( after?.attributes, path );
 
@@ -322,7 +353,7 @@ const getAttributeResults = (
 				status: getAttributeStatus(
 					before,
 					after,
-					sameJson( requested, afterValue ),
+					!! after && isRequestedValue( after, attributes, path ),
 					sameJson( beforeValue, afterValue )
 				),
 			};
@@ -466,7 +497,7 @@ export function getValidationDetails( {
 	const unresolvedTargets = getUnresolvedTargets( edits, capturedTargets, recoveredTargetIds );
 	const deleteResults = getDeleteResults( edits, resolve, previous, current );
 	const { attributeResults, moreAppliedAttributes } = capAppliedAttributes(
-		getAttributeResults( edits, resolve, previous, current )
+		getAttributeResults( edits, resolve, previous, current ).filter( isLastRequest )
 	);
 	const unsupportedAttributes = getUnsupportedAttributes( edits );
 	const contentTextSnapshot = getContentTextSnapshot( edits, current );
