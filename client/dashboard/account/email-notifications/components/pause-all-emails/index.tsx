@@ -10,7 +10,7 @@ import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { CheckboxControl, Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { Card, CardBody } from '../../../../components/card';
@@ -34,7 +34,10 @@ export const PauseAllEmails = () => {
 
 	const areCurrentEmailsOff = emailSettings?.current_subscriptions_off;
 	// Readers who can turn off their current emails separately get a block that lasts instead of the pause.
-	const isLastingBlock = typeof areCurrentEmailsOff === 'boolean';
+	const canBlock = typeof areCurrentEmailsOff === 'boolean';
+	// Set while there's an unsaved change, so that a late reply can't turn the pause a reader chose into a block.
+	const [ isBlockChange, setIsBlockChange ] = useState< boolean >();
+	const isLastingBlock = isBlockChange ?? canBlock;
 
 	const pauseMutation = useMutation(
 		withSnackbar( userSettingsMutation(), {
@@ -51,23 +54,14 @@ export const PauseAllEmails = () => {
 	const { mutate: updateSettings } = pauseMutation;
 	const { mutate: updateBlock } = blockMutation;
 	const isSaving = pauseMutation.isPending || blockMutation.isPending;
-	const isSettingsUpdated = pauseMutation.isSuccess || blockMutation.isSuccess;
 
 	const originalState = isAllWpcomEmailsDisabled( settings );
 	const isPauseDisallowed = isAutomattician && enabled;
 	const [ isConfirmDialogOpen, setIsConfirmDialogOpen ] = useState( false );
 
-	useEffect( () => {
-		if ( isSettingsUpdated ) {
-			setIsConfirmDialogOpen( false );
-			recordTracksEvent( 'calypso_dashboard_notifications_pause_all_emails', {
-				all_emails_paused: enabled,
-			} );
-		}
-	}, [ enabled, isSettingsUpdated, setIsConfirmDialogOpen, recordTracksEvent ] );
-
 	const handleChange = ( checked: boolean ) => {
 		setEnabled( checked );
+		setIsBlockChange( checked === originalState ? undefined : isLastingBlock );
 	};
 
 	const handleConfirmation = useCallback( () => {
@@ -75,15 +69,28 @@ export const PauseAllEmails = () => {
 			return;
 		}
 
+		const onSuccess = () => {
+			setIsConfirmDialogOpen( false );
+			setIsBlockChange( undefined );
+			recordTracksEvent( 'calypso_dashboard_notifications_pause_all_emails', {
+				all_emails_paused: enabled,
+			} );
+		};
+
 		if ( isLastingBlock ) {
-			updateBlock( { block_all_emails: enabled } );
+			updateBlock( { block_all_emails: enabled }, { onSuccess } );
 			return;
 		}
 
-		updateSettings( {
-			subscription_delivery_email_blocked: enabled,
-		} );
-	}, [ enabled, isLastingBlock, isPauseDisallowed, updateBlock, updateSettings ] );
+		updateSettings( { subscription_delivery_email_blocked: enabled }, { onSuccess } );
+	}, [
+		enabled,
+		isLastingBlock,
+		isPauseDisallowed,
+		recordTracksEvent,
+		updateBlock,
+		updateSettings,
+	] );
 
 	const askForConfirmation = useCallback( () => {
 		setIsConfirmDialogOpen( true );
@@ -92,6 +99,7 @@ export const PauseAllEmails = () => {
 	const handleCancel = useCallback( () => {
 		setIsConfirmDialogOpen( false );
 		setEnabled( originalState );
+		setIsBlockChange( undefined );
 	}, [ setIsConfirmDialogOpen, setEnabled, originalState ] );
 
 	const handleSubmit = useCallback(
@@ -130,7 +138,7 @@ export const PauseAllEmails = () => {
 	return (
 		<>
 			{ isLastingBlock && ! originalState && (
-				<CurrentSubscriptions isTurnedOff={ areCurrentEmailsOff } />
+				<CurrentSubscriptions isTurnedOff={ areCurrentEmailsOff === true } />
 			) }
 			<ConfirmationModal
 				isLastingBlock={ isLastingBlock }

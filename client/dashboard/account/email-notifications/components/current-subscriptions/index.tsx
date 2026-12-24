@@ -17,6 +17,7 @@ interface CurrentSubscriptionsProps {
 
 export const CurrentSubscriptions = ( { isTurnedOff }: CurrentSubscriptionsProps ) => {
 	const descriptionId = useId();
+	const turnedOffId = useId();
 	const wrapperRef = useRef< HTMLDivElement >( null );
 
 	const { mutate: turnOff, isPending: isTurningOff } = useMutation(
@@ -36,9 +37,11 @@ export const CurrentSubscriptions = ( { isTurnedOff }: CurrentSubscriptionsProps
 	const isSaving = isTurningOff || isTurningOn;
 
 	const handleTurnOn = () => {
-		// The button goes away once emails are back on, so keep keyboard focus nearby.
-		wrapperRef.current?.focus();
-		turnOn( { switch_current_subscriptions: 'on' } );
+		turnOn(
+			{ switch_current_subscriptions: 'on' },
+			// The button goes away once emails are back on, so keep keyboard focus nearby.
+			{ onSuccess: () => wrapperRef.current?.focus() }
+		);
 	};
 
 	return (
@@ -63,12 +66,15 @@ export const CurrentSubscriptions = ( { isTurnedOff }: CurrentSubscriptionsProps
 						</Text>
 						{ isTurnedOff && (
 							<>
-								<Text>{ __( 'Emails you turned off earlier are still off.' ) }</Text>
+								<Text id={ turnedOffId }>
+									{ __( 'Emails you turned off earlier are still off.' ) }
+								</Text>
 								<Button
 									variant="secondary"
 									isBusy={ isTurningOn }
 									disabled={ isSaving }
 									accessibleWhenDisabled
+									aria-describedby={ turnedOffId }
 									onClick={ handleTurnOn }
 								>
 									{ __( 'Turn them back on' ) }

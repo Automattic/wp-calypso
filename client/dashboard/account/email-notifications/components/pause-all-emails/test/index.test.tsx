@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
-import { screen, waitFor } from '@testing-library/react';
+import { readEmailSettingsQuery } from '@automattic/api-queries';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { select } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
@@ -34,7 +35,7 @@ const pauseCheckbox = () => {
 const renderWithSnackbars = (
 	ui: React.ReactElement,
 	isAutomattician = false,
-	emailSettings: Partial< ReadEmailSettings > = {}
+	emailSettings: Partial< ReadEmailSettings > = { current_subscriptions_off: null }
 ) => {
 	nock( 'https://public-api.wordpress.com:443' )
 		.get( '/rest/v1.2/read/teams' )
@@ -193,9 +194,7 @@ describe( 'PauseAllEmails', () => {
 		const blockAllEmails = async () => {
 			await userEvent.click( await screen.findByRole( 'checkbox', { name: 'Block all emails' } ) );
 			await userEvent.click( await saveButton() );
-			await userEvent.click(
-				await screen.findByRole( 'button', { name: 'Yes, I want to block all emails' } )
-			);
+			await userEvent.click( await screen.findByRole( 'button', { name: 'Block all emails' } ) );
 		};
 
 		test( 'turns current emails off and back on', async () => {
@@ -230,10 +229,37 @@ describe( 'PauseAllEmails', () => {
 			expect( await saveButton() ).toBeDisabled();
 		} );
 
-		test( 'shows an error when the API answers 200 without blocking', async () => {
+		test( 'keeps a pause the reader chose before the setting loaded', async () => {
+			nock( 'https://public-api.wordpress.com:443' )
+				.get( '/rest/v1.1/me/settings' )
+				.reply( 200, { subscription_delivery_email_blocked: false } )
+				.post( '/rest/v1.1/me/settings', { subscription_delivery_email_blocked: true } )
+				.reply( 200, { subscription_delivery_email_blocked: true } );
+			renderWithSnackbars( <PauseAllEmails /> );
+
+			await userEvent.click( await pauseCheckbox() );
+			await act( async () => {
+				queryClient.setQueryData( readEmailSettingsQuery().queryKey, {
+					blocked: false,
+					current_subscriptions_off: false,
+				} );
+			} );
+			await userEvent.click( await saveButton() );
+			await userEvent.click( await confirmButton() );
+
+			expect( await screen.findByRole( 'checkbox', { name: 'Block all emails' } ) ).toBeChecked();
+		} );
+
+		test( 'shows what was saved when the API answers 200 with an error', async () => {
 			mockUpdate( { block_all_emails: true }, { errors: { update_failed: [ 'Failed.' ] } } );
 			renderSplitSettings();
 
+			await screen.findByRole( 'checkbox', { name: 'Block all emails' } );
+			nock( 'https://public-api.wordpress.com:443' )
+				.get( '/rest/v1.1/me/settings' )
+				.reply( 200, { subscription_delivery_email_blocked: true } )
+				.get( '/rest/v1.1/read/email-settings' )
+				.reply( 200, { settings: { blocked: true, current_subscriptions_off: false } } );
 			await blockAllEmails();
 
 			await waitFor( () =>
@@ -241,6 +267,8 @@ describe( 'PauseAllEmails', () => {
 					expect.objectContaining( { status: 'error', content: 'Failed to block all emails.' } )
 				)
 			);
+			await userEvent.click( await cancelButton() );
+			expect( await screen.findByRole( 'checkbox', { name: 'Block all emails' } ) ).toBeChecked();
 		} );
 	} );
 } );

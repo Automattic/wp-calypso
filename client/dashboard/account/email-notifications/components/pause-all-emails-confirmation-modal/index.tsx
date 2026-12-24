@@ -23,9 +23,7 @@ export const ConfirmationModal = ( {
 			onCancel={ onCancel }
 			onConfirm={ onConfirm }
 			confirmButtonProps={ {
-				label: isLastingBlock
-					? __( 'Yes, I want to block all emails' )
-					: __( 'Yes, I want to pause all emails' ),
+				label: isLastingBlock ? __( 'Block all emails' ) : __( 'Yes, I want to pause all emails' ),
 				isBusy,
 			} }
 			cancelButtonText={ __( 'Cancel' ) }
@@ -34,7 +32,7 @@ export const ConfirmationModal = ( {
 		>
 			{ isLastingBlock
 				? __(
-						'No site can send you subscription emails, and no one can sign up this address, until you unblock emails here.'
+						'No site can send you subscription emails, and no one can sign up your email address, including you, until you unblock it. You’ll still get emails about your account and your own sites.'
 					)
 				: __( 'You won’t get updates from your newsletters while emails are paused.' ) }
 		</ConfirmModal>
