@@ -572,13 +572,14 @@ describe( 'useComments', () => {
 				} )
 				.reply( 200, { comments: IDs.map( comment ), found } );
 
-		it( 'reloads the thread with the new comments and returns them', async () => {
-			replies( {}, [ 2, 1 ], 2 );
-			check( 2, [ 3 ], 2 );
-			replies( {}, [ 3, 2 ], 3 );
-			replies( { before: comment( 2 ).date }, [ 2, 1 ], 3 );
+		// The reload can reach older comments than were loaded, which aren't new.
+		it( 'reloads the thread with the new comments and returns only those', async () => {
+			replies( {}, [ 3, 2 ], 4 );
+			check( 3, [ 4 ], 2 );
+			replies( {}, [ 4, 3 ], 5 );
+			replies( { before: comment( 3 ).date }, [ 2, 1 ], 5 );
 
-			const { result } = renderComments( { number: 2, commentTotal: 2 } );
+			const { result } = renderComments( { number: 2, commentTotal: 4 } );
 			await waitFor( () => expect( result.current.comments ).toHaveLength( 2 ) );
 
 			let newComments;
@@ -586,11 +587,71 @@ describe( 'useComments', () => {
 				( { newComments } = await result.current.fetchLaterComments() );
 			} );
 
-			expect( newComments ).toStrictEqual( [ comment( 3 ) ] );
+			expect( newComments ).toStrictEqual( [ comment( 4 ) ] );
 			await waitFor( () =>
-				expect( result.current.comments.map( ( item ) => item.ID ) ).toStrictEqual( [ 1, 2, 3 ] )
+				expect( result.current.comments.map( ( item ) => item.ID ) ).toStrictEqual( [ 1, 2, 3, 4 ] )
 			);
-			expect( result.current.found ).toBe( 3 );
+			expect( result.current.found ).toBe( 5 );
+		} );
+
+		it( 'leaves comments that Load more loads during a check for the next check', async () => {
+			replies( {}, [ 6, 5 ], 100 );
+			nock( BASE )
+				.get( '/rest/v1.1/sites/123/posts/456/replies' )
+				.query( { ...query, number: '1', order: 'ASC', after: comment( 6 ).date, offset: '1' } )
+				.delay( 100 )
+				.reply( 200, { comments: [ comment( 7 ) ], found: 2 } );
+			replies( { before: comment( 5 ).date }, [ 4, 3 ], 100 );
+			// A reload sized from the thread before Load more would end at comment 5.
+			replies( {}, [ 7, 6 ], 101 );
+			replies( { before: comment( 6 ).date }, [ 6, 5 ], 101 );
+
+			const { result } = renderComments( { number: 2, commentTotal: 100 } );
+			await waitFor( () => expect( result.current.comments ).toHaveLength( 2 ) );
+
+			let newComments;
+			await act( async () => {
+				const check = result.current.fetchLaterComments();
+				await result.current.fetchEarlierComments();
+				( { newComments } = await check );
+			} );
+
+			expect( newComments ).toStrictEqual( [] );
+			expect( result.current.comments.map( ( item ) => item.ID ) ).toStrictEqual( [ 3, 4, 5, 6 ] );
+		} );
+
+		it( 'does not check while the tab is hidden', async () => {
+			replies( {}, [ 2, 1 ], 2 );
+			const request = check( 2, [ 3 ], 2 );
+			const visibility = vi.spyOn( document, 'visibilityState', 'get' ).mockReturnValue( 'hidden' );
+
+			const { result } = renderComments( { number: 2, commentTotal: 2 } );
+			await waitFor( () => expect( result.current.comments ).toHaveLength( 2 ) );
+			await act( async () => {
+				await result.current.fetchLaterComments();
+			} );
+			visibility.mockRestore();
+
+			expect( request.isDone() ).toBe( false );
+		} );
+
+		it( 'marks the site comments API as disabled when the check returns the disabled API error', async () => {
+			replies( {}, [ 2, 1 ], 2 );
+			nock( BASE )
+				.get( '/rest/v1.1/sites/123/posts/456/replies' )
+				.query( { ...query, number: '1', order: 'ASC', after: comment( 2 ).date, offset: '1' } )
+				.reply( 403, {
+					name: 'UnauthorizedError',
+					message: 'API calls to this blog have been disabled.',
+				} );
+
+			const { result } = renderCommentsWithApiDisabled( { number: 2, commentTotal: 2 } );
+			await waitFor( () => expect( result.current.comments.comments ).toHaveLength( 2 ) );
+			await act( async () => {
+				await result.current.comments.fetchLaterComments();
+			} );
+
+			await waitFor( () => expect( result.current.isCommentsApiDisabled ).toBe( true ) );
 		} );
 
 		// Each page after the first starts with the previous page's oldest comment, since

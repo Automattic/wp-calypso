@@ -87,7 +87,11 @@ export const useFetchNewerPostComments = ( params: UsePostCommentsQueryParams ) 
 		const pageSize = queryOptions.queryKey[ 6 ].number;
 		const data = queryClient.getQueryData< PostCommentsData >( queryOptions.queryKey );
 
-		if ( ! siteId || ! postId ) {
+		const isFetching = () => queryClient.isFetching( { queryKey: queryOptions.queryKey } ) > 0;
+
+		// A hidden tab waits for the next check, and so does a thread that is loading pages,
+		// since a reload would join that fetch.
+		if ( ! siteId || ! postId || document.visibilityState === 'hidden' || isFetching() ) {
 			return { newComments: [] };
 		}
 
@@ -117,7 +121,12 @@ export const useFetchNewerPostComments = ( params: UsePostCommentsQueryParams ) 
 				after: pageParam.after,
 				offset: pageParam.offset,
 			} );
-			if ( ! newer.comments.length ) {
+			// Pages that loaded during the check aren't in `data`, so a reload from it would drop them.
+			if (
+				! newer.comments.length ||
+				isFetching() ||
+				queryClient.getQueryData( queryOptions.queryKey ) !== data
+			) {
 				return { newComments: [] };
 			}
 
@@ -147,7 +156,10 @@ export const useFetchNewerPostComments = ( params: UsePostCommentsQueryParams ) 
 					)
 					.reverse(),
 			};
-		} catch {
+		} catch ( error ) {
+			if ( isCommentsApiDisabledError( error ) ) {
+				setCommentsApiDisabled( queryClient, siteId );
+			}
 			return { newComments: [] };
 		}
 	}, [ number, postId, queryClient, siteId, status ] );
