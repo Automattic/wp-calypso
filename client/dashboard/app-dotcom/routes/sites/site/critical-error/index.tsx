@@ -185,7 +185,9 @@ export default function SiteCriticalErrorScreen( { siteSlug }: { siteSlug: strin
 		} );
 		restoreDescription = sprintf(
 			/* translators: %s: date and time of a backup, e.g. "Dec 24, 2026, 1:00 AM UTC" */
-			__( 'Before the plugin version changed: %s. Changes made since that backup will be lost.' ),
+			__(
+				'This backup has a different version of the plugin: %s. Changes made since that backup will be lost.'
+			),
 			date
 		);
 	}

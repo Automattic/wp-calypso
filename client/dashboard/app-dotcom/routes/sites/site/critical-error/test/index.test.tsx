@@ -255,7 +255,7 @@ describe( '<SiteCriticalErrorScreen>', () => {
 		const backupsUrl = `/sites/${ siteSlug }/backups`;
 
 		const findSuggestedUrl = async () => {
-			await screen.findByText( /^Before the plugin version changed: / );
+			await screen.findByText( /^This backup has a different version of the plugin: / );
 			return ( await getRestoreLink() ).getAttribute( 'href' );
 		};
 
