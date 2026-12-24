@@ -47,6 +47,6 @@
 		"@automattic/calypso-eslint-config": "workspace:^",
 		"@wordpress/readable-js-assets-webpack-plugin": "catalog:",
 		"postcss": "^8.5.35",
-		"webpack": "^5.113.0"
+		"webpack": "^5.114.3"
 	}
 }
