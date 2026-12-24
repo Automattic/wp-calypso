@@ -1,17 +1,9 @@
 import isEqual from 'fast-deep-equal/es6';
-import PropTypes from 'prop-types';
 import { deleteP2KeyringConnection } from 'calypso/state/sharing/keyring/actions';
 import { getSelectedSiteId } from 'calypso/state/ui/selectors';
 import { SharingService, connectFor } from '../service';
 
 export class P2Slack extends SharingService {
-	static propTypes = {
-		// This foreign propTypes access should be safe because we expect all of them to be removed
-		// eslint-disable-next-line react/forbid-foreign-prop-types
-		...SharingService.propTypes,
-		deleteStoredKeyringConnection: PropTypes.func,
-	};
-
 	static defaultProps = {
 		...SharingService.defaultProps,
 		deleteStoredKeyringConnection: () => {},

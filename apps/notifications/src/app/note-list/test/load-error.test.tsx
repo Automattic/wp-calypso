@@ -8,8 +8,11 @@ import { vi } from 'vitest';
 import { init as initStore } from '../../../panel/state';
 import actions from '../../../panel/state/actions';
 import { AppProvider } from '../../context';
+import NotificationApp from '../../index';
 import NoteList from '../index';
 import type { FilterName } from '../../types';
+
+vi.mock( '../../../panel/helpers/log-error', () => ( { reportRequestError: vi.fn() } ) );
 
 const ERROR_MESSAGE = 'Notifications unavailable';
 
@@ -50,6 +53,26 @@ const renderTab = ( store: ReturnType< typeof initStore >, filterName: FilterNam
 describe( 'NoteList when the first load fails', () => {
 	beforeAll( () => {
 		Element.prototype.scrollIntoView = noop;
+	} );
+
+	it( 'retries the failed first request and displays the returned notes', async () => {
+		const user = userEvent.setup();
+		const page = { notes: [ makeNote( 1, 'A comment' ) ], last_seen_time: 1 };
+		initStore();
+		const get = vi
+			.fn( ( endpoint, query, callback ) => queueMicrotask( () => callback( null, page ) ) )
+			.mockImplementationOnce( ( endpoint, query, callback ) =>
+				queueMicrotask( () => callback( { status: 503 } ) )
+			);
+
+		const wpcom = {
+			req: { get, post: vi.fn().mockResolvedValue( { success: true } ) },
+			pinghub: { connect: noop },
+		};
+		render( <NotificationApp wpcom={ wpcom } /> );
+		await user.click( await screen.findByRole( 'button', { name: 'Try again' } ) );
+		expect( await screen.findByRole( 'button', { name: 'A comment' } ) ).toBeVisible();
+		expect( screen.queryByRole( 'button', { name: 'Try again' } ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'replaces the spinner with an error and announces it', async () => {

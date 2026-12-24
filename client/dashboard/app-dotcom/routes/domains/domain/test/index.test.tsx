@@ -7,7 +7,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { screen } from '@testing-library/react';
 import nock from 'nock';
 import { vi } from 'vitest';
-import DomainOverview from '..';
+import DomainOverviewScreen from '..';
 import { render } from '../../../../../test-utils';
 
 vi.mock( '../route', async () => ( {
@@ -24,6 +24,7 @@ function renderOverview(
 	const domain = {
 		domain: 'example.com',
 		blog_id: 123,
+		primary_domain: true,
 		registration_date: '2020-01-15T12:00:00+00:00',
 		auto_renewing: true,
 		auto_renewal_date: '2030-07-15T12:00:00+00:00',
@@ -59,10 +60,10 @@ function renderOverview(
 		.query( true )
 		.reply( 200, {} );
 
-	return render( <DomainOverview />, { queryClient } );
+	return render( <DomainOverviewScreen />, { queryClient } );
 }
 
-describe( '<DomainOverview>', () => {
+describe( '<DomainOverviewScreen>', () => {
 	test.each( [
 		[ 'Registered on January 15, 2020 · Renews on July 15, 2030', {} ],
 		[ 'Registered on January 15, 2020 · Expires on June 15, 2030', { auto_renewing: false } ],
@@ -95,5 +96,19 @@ describe( '<DomainOverview>', () => {
 		renderOverview( { ssl_status: 'inactive', points_to_wpcom: true } );
 
 		expect( await screen.findByText( 'SSL disabled' ) ).toBeVisible();
+	} );
+
+	test( 'shows the domain suspension notice above the payment method notice', async () => {
+		renderOverview(
+			{ is_pending_icann_verification: true, is_icann_verification_suspended: true },
+			{ is_auto_renew_enabled: true, expiry_status: 'expiring' }
+		);
+
+		const suspended = await screen.findByText( 'Domain name suspended' );
+		const paymentMethod = await screen.findByText( 'Add a payment method' );
+
+		expect(
+			suspended.compareDocumentPosition( paymentMethod ) & Node.DOCUMENT_POSITION_FOLLOWING
+		).toBeTruthy();
 	} );
 } );

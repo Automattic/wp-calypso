@@ -1,0 +1,39 @@
+@import '@wordpress/base-styles/breakpoints';
+@import '@wordpress/base-styles/variables';
+
+.site-starter-gallery {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	min-width: 0;
+}
+
+.site-starter-gallery__frame {
+	aspect-ratio: 16 / 10;
+	overflow-x: hidden;
+	overflow-y: auto;
+	border-radius: $radius-medium;
+	background: var( --studio-gray-0 );
+	box-shadow: 0 0 0 1px var( --studio-gray-5 );
+	overscroll-behavior: contain;
+
+	&:focus-visible {
+		outline: 2px solid var( --wp-admin-theme-color, var( --studio-blue-50 ) );
+		outline-offset: 2px;
+	}
+
+	img {
+		display: block;
+		width: 100%;
+		height: auto;
+	}
+}
+
+// Laid out like the thumbs under the live preview.
+.site-starter-gallery__thumbnails {
+	gap: 12px;
+
+	.site-starter-thumbs__thumb {
+		flex-basis: 72px;
+	}
+}

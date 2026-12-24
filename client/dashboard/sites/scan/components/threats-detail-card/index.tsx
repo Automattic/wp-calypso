@@ -1,10 +1,7 @@
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-	Icon,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { Icon } from '@wordpress/components';
+import { Stack } from '@wordpress/ui';
 import { Card, CardBody, CardDivider } from '../../../../components/card';
+import { Text } from '../../../../components/text';
 import { getThreatIcon } from '../../utils';
 import { SeverityBadge } from '../severity-badge';
 import type { Threat } from '@automattic/api-core';
@@ -12,23 +9,23 @@ import type { Threat } from '@automattic/api-core';
 export function ThreatsDetailCard( { threats }: { threats: Threat[] } ) {
 	const ThreatDetail = ( { threat }: { threat: Threat } ) => {
 		return (
-			<HStack justify="space-between">
-				<HStack justify="flex-start" alignment="center" spacing={ 4 }>
+			<Stack gap="sm" align="center" justify="space-between">
+				<Stack gap="lg" align="center" justify="flex-start">
 					<Icon
 						className="site-scan-threats__type-icon"
 						icon={ getThreatIcon( threat ) }
 						size={ 32 }
 						style={ { flexShrink: 0 } }
 					/>
-					<VStack justify="flex-start" spacing={ 1 } wrap>
-						<Text weight={ 500 }>{ threat.title }</Text>
-						<Text variant="muted">
+					<Stack direction="column" gap="xs" justify="flex-start" wrap="wrap">
+						<Text variant="heading-md">{ threat.title }</Text>
+						<Text tone="muted">
 							{ threats.length > 1 ? threat.fix_description : threat.vulnerability_description }
 						</Text>
-					</VStack>
-				</HStack>
+					</Stack>
+				</Stack>
 				<SeverityBadge severity={ threat.severity } />
-			</HStack>
+			</Stack>
 		);
 	};
 

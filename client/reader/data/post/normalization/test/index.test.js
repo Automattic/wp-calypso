@@ -145,6 +145,44 @@ describe( 'normalization-rules', () => {
 	} );
 
 	describe( 'runFastRules', () => {
+		const sharingImage = 'https://example.com/photos/site_ogimages_v2.jpg';
+		const sharingPost = {
+			is_jetpack: true,
+			content: '<p>Just the article.</p>',
+			featured_image: sharingImage,
+			post_thumbnail: { URL: sharingImage, width: 1200, height: 628 },
+		};
+
+		test( 'omits standalone Open Graph banners from text-only Jetpack posts', () => {
+			const post = runFastRules( sharingPost );
+			expect( post.featured_image ).toBeFalsy();
+			expect( post.canonical_media ).toBeFalsy();
+			expect( post.content ).toContain( 'Just the article.' );
+		} );
+
+		test( 'uses the photo inside the article when the featured image is a sharing banner', () => {
+			const post = runFastRules( {
+				...sharingPost,
+				content: '<img src="https://example.com/lake.jpg" width="800" height="600" alt="Lake" />',
+			} );
+			expect( post.canonical_media.src ).toContain( 'lake.jpg' );
+			expect( post.content ).toContain( 'lake.jpg' );
+		} );
+
+		test.each( [
+			[ 'ordinary photo', 'lake.jpg', 628 ],
+			[ 'different aspect ratio', 'site_ogimages_v2.jpg', 900 ],
+		] )( 'keeps the featured image for a %s', ( _, filename, height ) => {
+			const image = 'https://example.com/photos/' + filename;
+			const post = runFastRules( {
+				...sharingPost,
+				featured_image: image,
+				post_thumbnail: { URL: image, width: 1200, height },
+			} );
+			expect( post.featured_image ).toContain( filename );
+			expect( post.canonical_media.src ).toContain( filename );
+		} );
+
 		test( 'strips event handlers before embeds are snapshotted', () => {
 			const post = runFastRules( {
 				content:

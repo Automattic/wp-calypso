@@ -79,6 +79,7 @@ export const DEFAULT_CONTEXT_VALUE: DomainSearchContextType = {
 	config: {
 		vendor: 'variation2_front',
 		skippable: false,
+		showSkipSuggestionForFqdn: false,
 		hideFreeSubdomainSuggestion: false,
 		deemphasizedTlds: [],
 		includeDotBlogSubdomain: false,
@@ -89,6 +90,7 @@ export const DEFAULT_CONTEXT_VALUE: DomainSearchContextType = {
 		showBundleSuggestions: false,
 		showNamePulseSearch: false,
 		showNamePulseTypedExamples: false,
+		hidePremiumSuggestions: false,
 		priceRules: {
 			hidePrice: false,
 			oneTimePrice: false,

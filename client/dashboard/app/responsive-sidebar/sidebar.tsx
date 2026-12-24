@@ -1,8 +1,8 @@
 import { __, sprintf } from '@wordpress/i18n';
 import { envelope, globe, layout, plugins } from '@wordpress/icons';
 import MeSidebar from '../../account/components/account-sidebar';
-import ReferralSidebar from '../../agency/earn/referrals/referral-sidebar';
-import AgencySiteSidebar from '../../agency/sites/site-sidebar';
+import ReferralSidebar from '../../agency/referrals/components/referral-sidebar';
+import AgencySiteSidebar from '../../agency/sites/components/site-sidebar';
 import RouterLinkButton from '../../components/router-link-button';
 import {
 	SidebarExpandableMenuItem,
@@ -18,6 +18,7 @@ import { useAppContext } from '../context';
 import AgencySidebar, { AgencySidebarPromo } from './agency';
 import AgencyClientSidebar from './agency-client';
 import { BlackFridaySidebarPromo } from './black-friday-sidebar-promo';
+import { GiftSidebarPromo } from './gift-sidebar-promo';
 
 import './sidebar.scss';
 
@@ -62,6 +63,7 @@ export default function Sidebar() {
 			</SidebarNavigator>
 			<AgencySidebarPromo />
 			<BlackFridaySidebarPromo />
+			<GiftSidebarPromo />
 		</div>
 	);
 }

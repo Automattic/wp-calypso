@@ -1,14 +1,10 @@
 import { legacyContactsQuery } from '@automattic/api-queries';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-	Button,
-	Icon,
-} from '@wordpress/components';
+import { Button, Icon } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { people } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import LegacyContactForm from '../../../../../account/legacy-contact/components/legacy-contact-form';
 import RemoveContactDialog from '../../../../../account/legacy-contact/components/remove-contact-dialog';
@@ -24,7 +20,7 @@ import { Text } from '../../../../../components/text';
 
 import './style.scss';
 
-export default function SecurityLegacyContact() {
+export default function SecurityLegacyContactScreen() {
 	const { data: [ contact ] = [] } = useSuspenseQuery( legacyContactsQuery() );
 	const [ isRemoveDialogOpen, setIsRemoveDialogOpen ] = useState( false );
 
@@ -53,39 +49,37 @@ export default function SecurityLegacyContact() {
 		>
 			<Card>
 				<CardBody>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						{ contact ? (
 							<>
 								<SectionHeader title={ __( 'Your legacy contact' ) } level={ 3 } />
-								<HStack
-									className="legacy-contact-card"
-									spacing={ 3 }
-									justify="flex-start"
-									alignment="center"
-									expanded={ false }
-								>
+								<Stack gap="md" align="center" justify="flex-start" className="legacy-contact-card">
 									<div className="legacy-contact-card__avatar">
 										<Icon icon={ people } size={ 28 } />
 									</div>
 									<dl className="legacy-contact-card__details">
-										<Text as="dt" upperCase variant="muted" size={ 11 }>
+										<Text variant="heading-sm" tone="muted" render={ <dt /> }>
 											{ __( 'Legacy contact email' ) }
 										</Text>
-										<Text as="dd" size={ 15 }>
+										<Text variant="body-lg" render={ <dd /> }>
 											{ contact.contact_email }
 										</Text>
 										{ contact.notes && (
 											<>
-												<Text as="dt" upperCase variant="muted" size={ 11 }>
+												<Text variant="heading-sm" tone="muted" render={ <dt /> }>
 													{ __( 'Notes' ) }
 												</Text>
-												<Text as="dd" size={ 15 } className="legacy-contact-card__notes">
+												<Text
+													variant="body-lg"
+													render={ <dd /> }
+													className="legacy-contact-card__notes"
+												>
 													{ contact.notes }
 												</Text>
 											</>
 										) }
 									</dl>
-								</HStack>
+								</Stack>
 								<Text>
 									{ __(
 										'The printable copy contains the access key your legacy contact will need. We recommend printing it and storing it with your estate planning documents, or saving it securely in a password manager.'
@@ -117,7 +111,7 @@ export default function SecurityLegacyContact() {
 						) : (
 							<LegacyContactForm />
 						) }
-					</VStack>
+					</Stack>
 				</CardBody>
 			</Card>
 		</PageLayout>

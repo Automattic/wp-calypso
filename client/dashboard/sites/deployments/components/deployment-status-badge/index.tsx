@@ -1,6 +1,6 @@
-import { __experimentalText as Text } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Badge } from '@wordpress/ui';
+import { Text } from '../../../../components/text';
 
 export const DeployStatus = {
 	STATUS_PENDING: 'pending',
@@ -58,7 +58,7 @@ function getStatusIntent( status: DeploymentStatusValue ) {
 
 export function DeploymentStatusBadge( { status }: DeploymentStatusBadgeProps ) {
 	if ( status === 'queued' ) {
-		return <Text variant="muted">{ getStatusText( status ) }</Text>;
+		return <Text tone="muted">{ getStatusText( status ) }</Text>;
 	}
 	return <Badge intent={ getStatusIntent( status ) }>{ getStatusText( status ) }</Badge>;
 }

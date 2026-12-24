@@ -279,7 +279,7 @@ export default function Notifications( {
 			renderContent={ () => (
 				<Suspense
 					fallback={
-						<Text variant="muted" style={ { display: 'block', padding: '8px 12px' } }>
+						<Text tone="muted" style={ { display: 'block', padding: '8px 12px' } }>
 							{ __( 'Loading…' ) }
 						</Text>
 					}
@@ -287,9 +287,12 @@ export default function Notifications( {
 					<AsyncNotificationApp
 						locale={ locale }
 						isDismissible={ isMobileViewport }
-						isViewSettingsEnabled={ isViewSettingsEnabled }
-						isMarkAsUnreadEnabled={ isMarkAsUnreadEnabled }
-						isMarkAllAsReadEnabled={ isMarkAllAsReadEnabled }
+						features={ {
+							viewSettings: isViewSettingsEnabled,
+							markAsUnread: isMarkAsUnreadEnabled,
+							markAllAsRead: isMarkAllAsReadEnabled,
+							fullView: ! isInboxShown,
+						} }
 						// There's no full view to open from the full page.
 						onOpenFullView={ isInboxShown ? undefined : onOpenInbox }
 						tracksSurface={ TRACKS_SURFACE }

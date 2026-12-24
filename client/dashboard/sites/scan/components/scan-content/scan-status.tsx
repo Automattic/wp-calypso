@@ -1,9 +1,6 @@
-import {
-	__experimentalSpacer as Spacer,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { __experimentalSpacer as Spacer } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { Progress } from '@wordpress/ui';
+import { Progress, Stack } from '@wordpress/ui';
 import { useId } from 'react';
 import { Text } from '../../../../components/text';
 import { ThemedIllustration } from '../../../../components/themed-illustration';
@@ -41,7 +38,7 @@ export function ScanStatus( { scanState }: ScanStatusProps ) {
 
 	return (
 		<Spacer marginBottom={ 24 } marginTop={ 12 }>
-			<VStack alignment="center">
+			<Stack direction="column" gap="sm" align="center" justify="center">
 				<ThemedIllustration
 					light={ scanScanningIllustration }
 					dark={ scanScanningIllustrationDark }
@@ -49,10 +46,10 @@ export function ScanStatus( { scanState }: ScanStatusProps ) {
 					width={ 408 }
 					height={ 280 }
 				/>
-				<Text id={ titleId } weight={ 500 } size={ 20 }>
+				<Text variant="heading-xl" id={ titleId }>
 					{ title }
 				</Text>
-				<Text variant="muted">{ description }</Text>
+				<Text tone="muted">{ description }</Text>
 				{ status === 'running' && (
 					<Progress.Root
 						aria-labelledby={ titleId }
@@ -64,7 +61,7 @@ export function ScanStatus( { scanState }: ScanStatusProps ) {
 						</Progress.Track>
 					</Progress.Root>
 				) }
-			</VStack>
+			</Stack>
 		</Spacer>
 	);
 }

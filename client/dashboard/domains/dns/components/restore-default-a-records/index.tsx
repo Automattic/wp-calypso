@@ -1,11 +1,8 @@
-import {
-	Modal,
-	Button,
-	__experimentalVStack as VStack,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { Modal, Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { ButtonStack } from '../../../../components/button-stack';
+import { Text } from '../../../../components/text';
 
 interface RestoreDefaultARecordsProps {
 	onConfirm: () => void;
@@ -30,7 +27,7 @@ export default function RestoreDefaultARecords( {
 		: __( 'Restoring the records will point this domain to your WordPress.com site' );
 	return (
 		<Modal title={ __( 'Restore A records' ) } onRequestClose={ onCancel }>
-			<VStack spacing={ 6 }>
+			<Stack direction="column" gap="xl">
 				<Text>{ targetPlatformMessage }</Text>
 				<ButtonStack justify="flex-end">
 					<Button __next40pxDefaultSize variant="tertiary" onClick={ onCancel }>
@@ -46,7 +43,7 @@ export default function RestoreDefaultARecords( {
 						{ __( 'Restore' ) }
 					</Button>
 				</ButtonStack>
-			</VStack>
+			</Stack>
 		</Modal>
 	);
 }

@@ -6,18 +6,14 @@ import {
 } from '@automattic/api-queries';
 import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
-import {
-	Icon,
-	Button,
-	__experimentalText as Text,
-	__experimentalHStack as HStack,
-} from '@wordpress/components';
+import { Icon, Button } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { DataViews, filterSortAndPaginate } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { scheduled, trash, copy, people, calendar } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
 import { useLocale } from '../../../../../../app/locale';
@@ -28,6 +24,7 @@ import { DataViewsEmptyStateLayout } from '../../../../../../components/dataview
 import InlineSupportLink from '../../../../../../components/inline-support-link';
 import { PageHeader } from '../../../../../../components/page-header';
 import PageLayout from '../../../../../../components/page-layout';
+import { Text } from '../../../../../../components/text';
 import TimeSince, { useTimeSince } from '../../../../../../components/time-since';
 import { parseRequestedScheduleForBackwardCompatibility } from '../../../../../../sites/crontab/utils/parse-requested-schedule-for-backward-compatibility';
 import {
@@ -50,44 +47,44 @@ function CrontabCreatedInfo( { item }: { item: Crontab } ) {
 	}
 
 	return (
-		<HStack spacing={ 3 } alignment="left" expanded={ false }>
+		<Stack gap="md" align="center" justify="flex-start">
 			{ item.created_by && (
-				<HStack
+				<Stack
+					gap="xs"
+					align="center"
+					justify="flex-start"
 					role="img"
 					aria-label={ sprintf(
 						/* translators: %s: username */
 						__( 'Created by %s' ),
 						item.created_by
 					) }
-					spacing={ 1 }
-					alignment="left"
-					expanded={ false }
 				>
 					<Icon icon={ people } size={ 18 } style={ metaIconStyle } aria-hidden />
-					<Text variant="muted" size={ 12 } aria-hidden>
+					<Text variant="body-sm" tone="muted" aria-hidden>
 						{ item.created_by }
 					</Text>
-				</HStack>
+				</Stack>
 			) }
 			{ item.created_at && (
-				<HStack
+				<Stack
+					gap="xs"
+					align="center"
+					justify="flex-start"
 					role="img"
 					aria-label={ sprintf(
 						/* translators: %s: relative time, e.g. "3d ago" */
 						__( 'Created %s' ),
 						timeSince
 					) }
-					spacing={ 1 }
-					alignment="left"
-					expanded={ false }
 				>
 					<Icon icon={ calendar } size={ 18 } style={ metaIconStyle } aria-hidden />
-					<Text variant="muted" size={ 12 } aria-hidden>
+					<Text variant="body-sm" tone="muted" aria-hidden>
 						<TimeSince timestamp={ item.created_at } />
 					</Text>
-				</HStack>
+				</Stack>
 			) }
-		</HStack>
+		</Stack>
 	);
 }
 
@@ -101,7 +98,7 @@ const DEFAULT_VIEW: View = {
 	showDescription: true,
 };
 
-export default function CrontabSettings( { siteSlug }: { siteSlug: string } ) {
+export default function SiteSettingsCrontabScreen( { siteSlug }: { siteSlug: string } ) {
 	const router = useRouter();
 	const { createSuccessNotice, createErrorNotice } = useDispatch( noticesStore );
 	const locale = useLocale();
@@ -174,8 +171,8 @@ export default function CrontabSettings( { siteSlug }: { siteSlug: string } ) {
 
 				return (
 					<div style={ scheduleStyle }>
-						<Text>{ label }</Text>{ ' ' }
-						<Text variant="muted" size={ 12 }>
+						<Text variant="heading-md">{ label }</Text>{ ' ' }
+						<Text variant="body-sm" tone="muted">
 							({ description })
 						</Text>
 					</div>

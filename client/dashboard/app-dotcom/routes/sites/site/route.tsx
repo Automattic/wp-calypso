@@ -22,6 +22,7 @@ import { createLazyRoute, createRoute, lazyRouteComponent, notFound } from '@tan
 import { AUTH_QUERY_KEY } from '../../../../app/auth';
 import { dashboardRedirect, redirectAsNotAllowed } from '../../../../app/router/redirect';
 import { rootRoute } from '../../../../app/router/root';
+import { ensureFreePlanTrialOfferData } from '../../../../sites/free-plan-trial/utils/ensure-free-plan-trial-offer-data';
 import { isInJetpackCriticalErrorState } from '../../../../sites/jetpack-critical-error/utils';
 import { ensureSiteCopyCompletedNoticeData } from '../../../../sites/site-copy/utils';
 import { ensureSiteExpiryNoticeData } from '../../../../sites/site-expiry-notice/utils/ensure-site-expiry-notice-data';
@@ -30,7 +31,6 @@ import {
 	mayBeAwaitingAtomicTransfer,
 } from '../../../../sites/utils/atomic-transfers';
 import { getSiteTypeFeatureSupports } from '../../../../sites/utils/type-feature-support';
-import { couldBeUnpaidFunnelSite } from '../../../../sites/utils/wow-funnel';
 import { getActivityLogHiddenGroups, hasHostingFeature } from '../../../../utils/site-features';
 import { getSiteDisplayName } from '../../../../utils/site-name';
 import {
@@ -39,10 +39,13 @@ import {
 	SitePermissionError,
 } from '../../../../utils/site-permissions';
 import { hasSiteTrialEnded } from '../../../../utils/site-plan';
-import { isWordPressMigration, shouldShowMigrationOverview } from '../../../../utils/site-status';
-import { isSelfHostedJetpackConnected } from '../../../../utils/site-types';
+import { shouldShowMigrationOverview } from '../../../../utils/site-status';
+import {
+	couldBeUnpaidFunnelSite,
+	isSelfHostedJetpackConnected,
+} from '../../../../utils/site-types';
 import { siteDomainsRoute } from './domains/route';
-import { siteDifmLiteInProgressRoute } from './site-building-in-progress/route';
+import { siteBuildingInProgressRoute } from './site-building-in-progress/route';
 import type { DifmOfferSearch } from '../../../../sites/difm/components/difm-offer-card/thank-you';
 import type { MigrationCompletedSearch } from '../../../../sites/migration/components/migration-completed-notice';
 import type { StaticSiteImportSearch } from '../../../../sites/static-site-import/types';
@@ -82,7 +85,7 @@ export const siteRoute = createRoute( {
 			return;
 		}
 
-		let site;
+		let site: Site;
 		try {
 			site = await queryClient.ensureQueryData( siteBySlugQuery( siteSlug ) );
 		} catch ( e ) {
@@ -145,7 +148,14 @@ export const siteRoute = createRoute( {
 			! isSupportSession() &&
 			! location.pathname.includes( migrationUrl )
 		) {
-			throw dashboardRedirect( { to: migrationUrl } );
+			// A cached site can outlive its migration, as when arriving from the flow that just finished one. So read it
+			// again before sending anyone to the migration page. A site fetched just now for this navigation is reused.
+			site = await queryClient
+				.fetchQuery( { ...siteBySlugQuery( siteSlug ), staleTime: 1000, retry: false } )
+				.catch( () => site );
+			if ( shouldShowMigrationOverview( site ) ) {
+				throw dashboardRedirect( { to: migrationUrl } );
+			}
 		}
 
 		// Check site type support for matched routes
@@ -200,7 +210,6 @@ export const siteOverviewRoute = createRoute( {
 		return {
 			importSessionId: asString( search.importSessionId ),
 			from: asString( search.from ),
-			platform: asString( search.platform ),
 			// The router reads `launch=true` as a boolean; a hand-typed string still counts.
 			launch: search.launch === true || search.launch === 'true' ? true : undefined,
 			difmOffer:
@@ -234,6 +243,9 @@ export const siteOverviewRoute = createRoute( {
 		await Promise.all( [
 			queryClient.ensureQueryData( rawUserPreferencesQuery() ),
 
+			// Settles the trial offer's experiment so the offer never pops in.
+			ensureFreePlanTrialOfferData( site ),
+
 			// Ensure storage specifically is loaded because the warning notice can cause a layout shift
 			queryClient.ensureQueryData( siteMediaStorageQuery( site.ID ) ).catch( () => {
 				// Error gets logged at ErrorBoundary.
@@ -241,12 +253,13 @@ export const siteOverviewRoute = createRoute( {
 
 			ensureSiteCopyCompletedNoticeData( site ),
 
-			// A migrated site may be an unpaid preview, which gets its own migration notice.
-			isWordPressMigration( site ) &&
-				couldBeUnpaidFunnelSite( site ) &&
-				queryClient.ensureQueryData( { ...wowFunnelPendingQuery(), retry: false } ).catch( () => {
-					// Without the lookup, the regular migration notice shows. Not retried, so it can't hold up the page.
-				} ),
+			// An unpaid preview gets its own Overview.
+			couldBeUnpaidFunnelSite( site ) &&
+				queryClient
+					.fetchQuery( { ...wowFunnelPendingQuery(), staleTime: 0, retry: false } )
+					.catch( () => {
+						// Without the lookup, the regular Overview shows. Not retried, so it can't hold up the page.
+					} ),
 
 			// A move's progress and notices start from where the session is, not from scratch.
 			importSessionId &&
@@ -273,7 +286,7 @@ export const siteOverviewRoute = createRoute( {
 // Site routes which are still allowed to be accessed while a site gets the DIFM lite process.
 // Defined as a `function` so that routes defined earlier can reference routes defined later.
 function getDifmLiteAllowedRoutes() {
-	return [ siteDifmLiteInProgressRoute.id, siteDomainsRoute.id ];
+	return [ siteBuildingInProgressRoute.id, siteDomainsRoute.id ];
 }
 
 function isOnOverviewRoute( routeId: string | undefined ) {

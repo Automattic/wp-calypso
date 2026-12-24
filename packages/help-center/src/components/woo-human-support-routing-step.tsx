@@ -6,6 +6,7 @@ import { Button, ExternalLink, SelectControl, Spinner, TextControl } from '@word
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { useEffect, useRef, useState } from 'react';
+import { useHelpCenterContext } from '../contexts/HelpCenterContext';
 import { useWooHandoff } from '../data/use-woo-handoff';
 import { useWooSentTicket } from '../data/use-woo-sent-ticket';
 import { getWooTicketErrorMessage, sendWooTicket } from '../data/woo-ticket';
@@ -21,7 +22,7 @@ import {
 	getWooHumanSupportRoute,
 	getWooHumanSupportRouteFromFlags,
 } from '../human-routing/woo-human-routing';
-import { getWooTicketPlan } from '../human-routing/woo-ticket';
+import { getWooTicketPlan, withPastedSsr } from '../human-routing/woo-ticket';
 import {
 	WOO_CONTACT_URL,
 	WooHumanSupportRouteOutcome,
@@ -36,7 +37,8 @@ import './woo-human-support-routing-step.scss';
 
 const ANOTHER_SITE = 'another-site';
 // For a product that isn't in the merchant's list. It matches none of their products, so the request
-// is routed and filed as one without a product.
+// is filed as one without a product. It's routed like Presales, so a merchant who couldn't renew a
+// license, for example, gets a ticket rather than the forums.
 const ANOTHER_PRODUCT = 'another-product';
 const WOO_DOCS_URL = 'https://woocommerce.com/documentation/';
 
@@ -53,7 +55,8 @@ const getQuestionOptions = ( isVendor: boolean ) => [
 /**
  * Asks a WooCommerce.com merchant what they need before a request for a human goes anywhere,
  * then picks the route with the who-gets-a-human table (WOOPUBR-2400). When the bot's flags
- * already decide the route (account recovery, an unknown charge), it asks nothing.
+ * already decide the route (account recovery, an unknown charge), it asks nothing. Opened from a
+ * product page, it starts with Technical support and that product.
  */
 export function WooHumanSupportRoutingStep( {
 	request,
@@ -61,6 +64,7 @@ export function WooHumanSupportRoutingStep( {
 	dismiss,
 	setInputHint,
 }: HumanSupportRoutingStepProps ) {
+	const { productSlug: pageProductSlug } = useHelpCenterContext();
 	const { data: handoff, isPending } = useWooHandoff();
 	const { data: messagingAvailability } = useZendeskMessagingAvailability( 'woo_messaging' );
 	const wooHandoff = handoff?.merchant ?? null;
@@ -89,12 +93,20 @@ export function WooHumanSupportRoutingStep( {
 			} );
 			recordSentTicket( chat.odieId, vendorName );
 		},
-		onError: ( _error, { plan, rowId } ) =>
+		onError: ( _error, { plan, rowId, vendorName } ) => {
 			recordTracksEvent( 'calypso_helpcenter_human_support_ticket_failed', {
 				row_id: rowId,
 				help_category: plan.request.helpCategory,
-			} ),
+			} );
+			// Back to the vendor question, which shows why, so the merchant can fix a report WooCommerce.com
+			// couldn't read rather than send it again as it is.
+			if ( vendorName ) {
+				setTicket( ( current ) => current && { ...current, isConfirmed: false } );
+			}
+		},
 	} );
+	const [ pastedSsr, setPastedSsr ] = useState( '' );
+	const [ isSiteOffline, setIsSiteOffline ] = useState( false );
 	const [ pickedQuestion, setQuestion ] = useState< HumanSupportQuestionType | null >( null );
 	const [ productSlug, setProductSlug ] = useState< string | null >( null );
 	const [ storeChoice, setStoreChoice ] = useState< string | null >( null );
@@ -102,6 +114,7 @@ export function WooHumanSupportRoutingStep( {
 	const [ outcome, setOutcome ] = useState< WooHumanSupportOutcome | null >( null );
 	// A second click before the step closes would start a second chat.
 	const hasContinuedRef = useRef( false );
+	const hasPrefilledRef = useRef( false );
 	// No answer would change these routes, so the questions are skipped.
 	const flagsDecision = getWooHumanSupportRouteFromFlags( request.flags );
 	const isSupportBlocked = !! handoff?.isSupportBlocked;
@@ -236,6 +249,23 @@ export function WooHumanSupportRoutingStep( {
 		}
 	} );
 
+	// On a product page, start with Technical support and that product once the merchant's details show
+	// they have it. Only once, so the merchant can change both.
+	useEffect( () => {
+		if ( isPending || hasPrefilledRef.current ) {
+			return;
+		}
+		hasPrefilledRef.current = true;
+
+		if (
+			pageProductSlug &&
+			wooHandoff?.supportedProducts.some( ( { slug } ) => slug === pageProductSlug )
+		) {
+			setQuestion( 'technical-support' );
+			setProductSlug( pageProductSlug );
+		}
+	}, [ isPending, pageProductSlug, wooHandoff ] );
+
 	// The message box points to the questions while they're open, or to Continue when an unverified
 	// email leaves none. Writing to the bot meanwhile keeps the request, so the merchant can go on.
 	const isAskingQuestions =
@@ -261,12 +291,13 @@ export function WooHumanSupportRoutingStep( {
 		}
 
 		const product = showProduct ? productSlug : null;
+		const routingQuestion = product === ANOTHER_PRODUCT ? 'pre-sales' : question;
 		continueTo(
 			getWooHumanSupportRoute(
 				getWooRoutingInput( {
 					data: wooHandoff,
 					flags: request.flags,
-					answers: { question, productSlug: product, storeUrl },
+					answers: { question: routingQuestion, productSlug: product, storeUrl },
 				} )
 			),
 			{ question, product, hasStore: !! storeUrl }
@@ -316,11 +347,20 @@ export function WooHumanSupportRoutingStep( {
 				<WooHumanSupportTicket
 					status={ status }
 					vendorName={ ticket.vendorName }
-					errorMessage={ status === 'failed' ? getWooTicketErrorMessage( sendError ) : null }
+					errorMessage={ sendStatus === 'error' ? getWooTicketErrorMessage( sendError ) : null }
+					// A vendor's technical ticket needs the store's report, unless the bot flagged the site as down.
+					pastedSsr={ ticket.vendorName && ticket.plan.request.isSsrUnavailable ? pastedSsr : null }
+					onPastedSsrChange={ setPastedSsr }
+					isSiteOffline={ isSiteOffline }
+					onSiteOfflineChange={ setIsSiteOffline }
 					// Sends after the vendor question, and again after a failure, refreshing the SSR again.
 					onSend={ () => {
 						setTicket( { ...ticket, isConfirmed: true } );
-						sendTicket( { plan: ticket.plan, rowId: ticket.rowId, vendorName: ticket.vendorName } );
+						sendTicket( {
+							plan: withPastedSsr( ticket.plan, { pastedSsr, isSiteOffline } ),
+							rowId: ticket.rowId,
+							vendorName: ticket.vendorName,
+						} );
 					} }
 					onCancel={ dismiss }
 				/>

@@ -60,15 +60,28 @@ describe( 'NotificationApp full view', () => {
 		vi.mocked( recordTracksEvent ).mockClear();
 	} );
 
-	it( 'opens the full view on the open note', async () => {
-		const user = userEvent.setup();
+	it( 'keeps full view hidden when only a navigation handler is supplied', async () => {
 		const onOpenFullView = vi.fn();
 		loadNote( 801, 'First comment' );
 		render( <NotificationApp wpcom={ {} } onOpenFullView={ onOpenFullView } /> );
+		await openNote( userEvent.setup(), 'First comment' );
+		expect( screen.queryByRole( 'button', { name: 'Open full view' } ) ).not.toBeInTheDocument();
+		expect( onOpenFullView ).not.toHaveBeenCalled();
+	} );
 
+	it( 'opens the full view on the open note when enabled', async () => {
+		const user = userEvent.setup();
+		const onOpenFullView = vi.fn();
+		loadNote( 801, 'First comment' );
+		render(
+			<NotificationApp
+				wpcom={ {} }
+				features={ { fullView: true } }
+				onOpenFullView={ onOpenFullView }
+			/>
+		);
 		await openNote( user, 'First comment' );
 		await user.click( screen.getByRole( 'button', { name: 'Open full view' } ) );
-
 		expect( onOpenFullView ).toHaveBeenCalledWith( { filterName: 'all', noteId: '801' } );
 		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_notification_full_view_click', {
 			tab: 'all',

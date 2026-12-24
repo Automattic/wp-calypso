@@ -4,23 +4,18 @@ import {
 	siteResetStatusQuery,
 } from '@automattic/api-queries';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import {
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-	Button,
-	Modal,
-} from '@wordpress/components';
+import { Button, Modal } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
-import { Link, Progress } from '@wordpress/ui';
+import { Link, Progress, Stack } from '@wordpress/ui';
 import { useEffect, useState, useId } from 'react';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
 import Notice from '../../../../components/notice';
+import { Text } from '../../../../components/text';
 import { wpcomLink } from '../../../../utils/link';
 import ContentInfo from './content-info';
 import type { Site, SiteResetContentSummary, SiteResetStatus } from '@automattic/api-core';
@@ -34,14 +29,14 @@ type SiteResetFormData = {
 
 function ErrorContent( { message, onClose }: { message: string; onClose: () => void } ) {
 	return (
-		<VStack spacing={ 6 }>
+		<Stack direction="column" gap="xl">
 			<Text>{ message }</Text>
 			<ButtonStack justify="flex-end">
 				<Button __next40pxDefaultSize variant="primary" onClick={ onClose }>
 					{ __( 'OK' ) }
 				</Button>
 			</ButtonStack>
-		</VStack>
+		</Stack>
 	);
 }
 
@@ -49,7 +44,7 @@ function InProgressContent( { progress }: { progress: number | undefined } ) {
 	const progressValue = progress ? progress * 100 : 10;
 	const messageId = useId();
 	return (
-		<VStack spacing={ 4 }>
+		<Stack direction="column" gap="lg">
 			<Progress.Root
 				className="reset-site-modal-progress-bar"
 				aria-labelledby={ messageId }
@@ -62,7 +57,7 @@ function InProgressContent( { progress }: { progress: number | undefined } ) {
 			<Text id={ messageId }>
 				{ __( 'We’re resetting your site. We’ll email you once it’s ready.' ) }
 			</Text>
-		</VStack>
+		</Stack>
 	);
 }
 
@@ -102,7 +97,7 @@ function SiteResetContent( {
 	};
 
 	return (
-		<VStack spacing={ 6 }>
+		<Stack direction="column" gap="xl">
 			<Notice variant="warning">
 				<Text>
 					{ createInterpolateElement(
@@ -115,7 +110,7 @@ function SiteResetContent( {
 					) }
 				</Text>
 			</Notice>
-			<Text as="p">
+			<Text render={ <p /> }>
 				{ createInterpolateElement(
 					/* translators: <siteDomain />: site domain */
 					__(
@@ -129,7 +124,7 @@ function SiteResetContent( {
 			<ContentInfo siteContent={ siteContent } siteDomain={ siteDomain } />
 
 			<form onSubmit={ handleSubmit }>
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<DataForm< SiteResetFormData >
 						data={ formData }
 						fields={ fields }
@@ -145,7 +140,7 @@ function SiteResetContent( {
 							} ) );
 						} }
 					/>
-					<HStack spacing={ 4 } justify="flex-end">
+					<Stack gap="lg" align="center" justify="flex-end">
 						<Button __next40pxDefaultSize variant="tertiary" onClick={ onClose }>
 							{ __( 'Cancel' ) }
 						</Button>
@@ -158,10 +153,10 @@ function SiteResetContent( {
 						>
 							{ __( 'Reset site' ) }
 						</Button>
-					</HStack>
-				</VStack>
+					</Stack>
+				</Stack>
 			</form>
-		</VStack>
+		</Stack>
 	);
 }
 

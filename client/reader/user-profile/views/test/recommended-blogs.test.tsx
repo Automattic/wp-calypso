@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import {
 	FeedRecommendation,
@@ -11,6 +12,7 @@ import { ReaderSite } from 'calypso/reader/sites-list/site-item';
 import { useDispatch } from 'calypso/state';
 import UserRecommendedBlogs from '../recommended-blogs';
 import type { ReaderUser } from '@automattic/api-core';
+import type { ReactNode } from 'react';
 
 vi.mock( '@automattic/components', () => ( {
 	LoadingPlaceholder: () => <div data-testid="loading-placeholder">Loading...</div>,
@@ -28,7 +30,12 @@ vi.mock( 'calypso/reader/sites-list', () => ( {
 
 vi.mock( 'calypso/components/empty-content', () => ( {
 	__esModule: true,
-	default: ( { line }: { line: string } ) => <div data-testid="empty-content">{ line }</div>,
+	default: ( { line, action }: { line: string; action: ReactNode } ) => (
+		<div data-testid="empty-content">
+			{ line }
+			{ action }
+		</div>
+	),
 } ) );
 
 vi.mock( 'calypso/state', () => ( {
@@ -69,6 +76,8 @@ describe( 'UserRecommendedBlogs', () => {
 			data: [],
 			isLoading: true,
 			isFetched: false,
+			isError: false,
+			refetch: vi.fn(),
 		} );
 
 		render( <UserRecommendedBlogs user={ defaultUser } /> );
@@ -83,6 +92,8 @@ describe( 'UserRecommendedBlogs', () => {
 			data: [],
 			isLoading: false,
 			isFetched: true,
+			isError: false,
+			refetch: vi.fn(),
 		} );
 
 		render( <UserRecommendedBlogs user={ defaultUser } /> );
@@ -90,6 +101,25 @@ describe( 'UserRecommendedBlogs', () => {
 		const emptyContent = screen.getByTestId( 'empty-content' );
 		expect( emptyContent ).toBeInTheDocument();
 		expect( emptyContent ).toHaveTextContent( 'No blogs have been recommended yet.' );
+	} );
+
+	test( 'offers a retry instead of the empty message when the request fails', async () => {
+		const refetch = vi.fn();
+		vi.mocked( useFeedRecommendationsQuery ).mockReturnValue( {
+			data: [],
+			isLoading: false,
+			isFetched: true,
+			isError: true,
+			refetch,
+		} );
+		const user = userEvent.setup();
+
+		render( <UserRecommendedBlogs user={ defaultUser } /> );
+
+		expect( screen.getByRole( 'alert' ) ).toHaveTextContent( 'Couldn’t load recommendations.' );
+		expect( screen.queryByText( 'No blogs have been recommended yet.' ) ).not.toBeInTheDocument();
+		await user.click( screen.getByRole( 'button', { name: 'Retry' } ) );
+		expect( refetch ).toHaveBeenCalled();
 	} );
 
 	test( 'should render recommended blogs when available', () => {
@@ -110,6 +140,8 @@ describe( 'UserRecommendedBlogs', () => {
 			data: mockRecommendedBlogs,
 			isLoading: false,
 			isFetched: true,
+			isError: false,
+			refetch: vi.fn(),
 		} );
 
 		render( <UserRecommendedBlogs user={ defaultUser } /> );

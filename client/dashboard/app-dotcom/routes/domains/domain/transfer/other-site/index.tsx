@@ -1,26 +1,23 @@
 import { transferDomainToSiteMutation, domainQuery } from '@automattic/api-queries';
 import { useSuspenseQuery, useMutation } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import {
-	Modal,
-	Button,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Modal, Button } from '@wordpress/components';
 import { sprintf, __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
 import { withSnackbar } from '../../../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../../../components/button-stack';
 import { PageHeader } from '../../../../../../components/page-header';
 import PageLayout from '../../../../../../components/page-layout';
+import { Text } from '../../../../../../components/text';
 import { SelectSite } from '../../../../../../domains/transfer/components/select-site';
 import { getCreateSiteFromDomainOnlyUrl } from '../../../../../../utils/domain-url';
 import { domainRoute } from '../../route';
 import { domainTransferToOtherSiteRoute } from './route';
 import type { Site } from '@automattic/api-core';
 
-export default function DomainTransferToOtherSite() {
+export default function DomainTransferToOtherSiteScreen() {
 	const navigate = useNavigate();
 	const { domainName } = domainTransferToOtherSiteRoute.useParams();
 	const { data: domain } = useSuspenseQuery( domainQuery( domainName ) );
@@ -85,8 +82,8 @@ export default function DomainTransferToOtherSite() {
 					__experimentalHideHeader
 					onRequestClose={ () => ! isTransferringDomain && setIsConfirmDialogOpen( false ) }
 				>
-					<VStack spacing={ 4 }>
-						<Text as="p">
+					<Stack direction="column" gap="lg">
+						<Text render={ <p /> }>
 							{ sprintf(
 								// translators: %1$s is the domain name, %2$s is the site name
 								__( 'Do you want to attach %1$s to site %2$s?' ),
@@ -95,7 +92,7 @@ export default function DomainTransferToOtherSite() {
 							) }
 						</Text>
 						{ selectedSite?.plan?.is_free && (
-							<Text as="p">
+							<Text render={ <p /> }>
 								{ __(
 									'The target site doesn’t have a paid plan, so you won’t be able to set this domain as primary on the site.'
 								) }
@@ -120,7 +117,7 @@ export default function DomainTransferToOtherSite() {
 								{ __( 'Confirm attachment' ) }
 							</Button>
 						</ButtonStack>
-					</VStack>
+					</Stack>
 				</Modal>
 			) }
 		</PageLayout>

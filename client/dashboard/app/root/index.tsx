@@ -8,6 +8,7 @@ import {
 	lazy,
 	useCallback,
 	useEffect,
+	useRef,
 	useState,
 	useMemo,
 	useSyncExternalStore,
@@ -15,21 +16,23 @@ import {
 import { setRouteRegion } from 'calypso/lib/bilmur-spa/module';
 import { LoadingLine } from '../../components/loading-line';
 import { PageViewTracker } from '../../components/page-view-tracker';
-import { isDashboardBackport } from '../../utils/is-dashboard-backport';
 import NotFound from '../404';
 import AccountRecoveryInterstitial from '../account-recovery-interstitial';
 import AgentsManagerLoader from '../agents-manager/agents-manager-loader';
-import { bumpStat } from '../analytics';
+import { bumpStat, useAnalytics } from '../analytics';
 import { CheckoutSuccessFlashMessage } from '../checkout-success-flash/checkout-success-flash-message';
 import { RenewalSuccessFlashMessage } from '../checkout-success-flash/renewal-success-flash-message';
 import CommandPalette from '../command-palette';
 import { useAppContext } from '../context';
 import DefaultHelpCenter from '../help-center/help-center';
+import { ImmediateLoginMessage } from '../immediate-login/immediate-login-message';
+import { getStalledNavigationProperties } from '../logger/stalled-navigation';
 import MutationErrorTracker from '../mutation-error-tracker';
 import { NavigationBlockerRegistry } from '../navigation-blocker';
 import Notifications from '../notifications';
 import { getInboxLocation, type NotificationsPanelView } from '../notifications/panel-view';
 import { useOmnibarEvent } from '../omnibar/events';
+import { useOmnibarLinkNavigation } from '../omnibar/navigation';
 import { useSyncOmnibarSite } from '../omnibar/site';
 import ResponsiveSidebar from '../responsive-sidebar';
 import { ResurrectedWelcomeModalGate } from '../resurrected-welcome-modal';
@@ -60,8 +63,7 @@ function Root() {
 	);
 	const { name, supports, components, LoadingLogo = WordPressLogo } = useAppContext();
 	const HelpCenter = components.helpCenter ?? DefaultHelpCenter;
-	const isResurrectedWelcomeModalEnabled =
-		supports.resurrectedWelcomeModal && ! isDashboardBackport() && ! isE2ETest();
+	const isResurrectedWelcomeModalEnabled = supports.resurrectedWelcomeModal && ! isE2ETest();
 	const isFetching = useIsFetching();
 	const isMutating = useIsMutating();
 	const router = useRouter();
@@ -83,6 +85,7 @@ function Root() {
 	}, [] );
 
 	useSyncOmnibarSite();
+	useOmnibarLinkNavigation();
 	useTrackVisitedAreas();
 	useOmnibarEvent( 'mobileMenu', () => setIsSidebarOpen( ( v ) => ! v ) );
 
@@ -96,10 +99,10 @@ function Root() {
 		}
 	);
 
-	const { routeMeta, isNavigating, isInitialLoad, pathname, isFullscreen } = useRouterState( {
+	const { routeMeta, pendingHref, isInitialLoad, pathname, isFullscreen } = useRouterState( {
 		select: ( state ) => ( {
 			routeMeta: state.matches.map( ( match ) => match.meta! ).filter( Boolean ),
-			isNavigating: state.status === 'pending',
+			pendingHref: state.status === 'pending' ? state.location.href : null,
 			pathname: state.location.pathname,
 			isFullscreen: state.matches.some( ( match ) => match.staticData?.isFullscreen ),
 
@@ -118,14 +121,25 @@ function Root() {
 		[ router ]
 	);
 
+	const isNavigating = pendingHref !== null;
 	const [ navigationTime, setNavigationTime ] = useState< 'none' | 'slow' | 'veryslow' >( 'none' );
 	const isSlowNavigation = isNavigating && navigationTime === 'slow';
 	const isVerySlowNavigation = isNavigating && navigationTime === 'veryslow';
+	const { recordTracksEvent } = useAnalytics();
+	const stalledNavigationStart = useRef< number | null >( null );
 
 	useEffect( () => {
 		let slowTimeout: NodeJS.Timeout;
 		let verySlowTimeout: NodeJS.Timeout;
-		if ( isNavigating ) {
+		if ( stalledNavigationStart.current !== null ) {
+			recordTracksEvent( 'calypso_dashboard_navigation_stalled_end', {
+				duration_ms: Date.now() - stalledNavigationStart.current,
+				outcome: pendingHref === null ? 'finished' : 'superseded',
+			} );
+			stalledNavigationStart.current = null;
+		}
+		if ( pendingHref !== null ) {
+			const startedAt = Date.now();
 			slowTimeout = setTimeout( () => setNavigationTime( 'slow' ), SLOW_THRESHOLD_MS );
 			verySlowTimeout = setTimeout( () => {
 				const leafRouteId = router
@@ -144,6 +158,12 @@ function Root() {
 					);
 				}
 				setNavigationTime( 'veryslow' );
+				// Sent through Tracks, which doesn't use the API transport a stalled navigation may be waiting on.
+				stalledNavigationStart.current = startedAt;
+				recordTracksEvent(
+					'calypso_dashboard_navigation_stalled',
+					getStalledNavigationProperties( router, queryClient )
+				);
 			}, VERY_SLOW_THRESHOLD_MS );
 		} else {
 			setNavigationTime( 'none' );
@@ -152,7 +172,7 @@ function Root() {
 			clearTimeout( slowTimeout );
 			clearTimeout( verySlowTimeout );
 		};
-	}, [ isNavigating, router ] );
+	}, [ pendingHref, router, queryClient, recordTracksEvent ] );
 
 	const title = useMemo( () => {
 		return routeMeta
@@ -214,6 +234,7 @@ function Root() {
 			<Snackbars />
 			<CheckoutSuccessFlashMessage />
 			<RenewalSuccessFlashMessage />
+			<ImmediateLoginMessage />
 			{ isResurrectedWelcomeModalEnabled && (
 				<ResurrectedWelcomeModalGate onEligibilityResolved={ handleResurrectedModalEligibility } />
 			) }

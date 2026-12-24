@@ -7,14 +7,15 @@ import {
 } from '@automattic/api-queries';
 import { isEnabled } from '@automattic/calypso-config';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import { __experimentalVStack as VStack, __experimentalText as Text } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
 import InlineSupportLink from '../../../../../../components/inline-support-link';
 import Notice from '../../../../../../components/notice';
 import { PageHeader } from '../../../../../../components/page-header';
 import PageLayout from '../../../../../../components/page-layout';
+import { Text } from '../../../../../../components/text';
 import HostingFeatureGatedWithCallout from '../../../../../../sites/hosting-features/components/hosting-feature-gated-with-callout';
 import { BetaProgramNotice } from '../../../../../../sites/wordpress-version/components/beta-program-notice';
 import { EarlyAccessNotice } from '../../../../../../sites/wordpress-version/components/early-access-notice';
@@ -67,18 +68,18 @@ function VersionManagement( { site }: { site: Site } ) {
 	}
 
 	return (
-		<VStack spacing={ 6 }>
+		<Stack direction="column" gap="xl">
 			{ notice }
 			<VersionForm
 				site={ site }
 				currentVersion={ currentVersion }
 				versionSwitch={ versionSwitch }
 			/>
-		</VStack>
+		</Stack>
 	);
 }
 
-export default function WordPressSettings( { siteSlug }: { siteSlug: string } ) {
+export default function SiteSettingsWordPressScreen( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 
 	const renderContent = () => {
@@ -101,8 +102,8 @@ export default function WordPressSettings( { siteSlug }: { siteSlug: string } ) 
 
 		return (
 			<Notice>
-				<VStack>
-					<Text as="p">
+				<Stack direction="column" gap="sm">
+					<Text render={ <p /> }>
 						{ sprintf(
 							// translators: %s: WordPress version, e.g. 6.8
 							__( 'Every WordPress.com site runs the latest WordPress version (%s).' ),
@@ -110,7 +111,7 @@ export default function WordPressSettings( { siteSlug }: { siteSlug: string } ) 
 						) }
 					</Text>
 					{ site.is_wpcom_atomic && (
-						<Text as="p">
+						<Text render={ <p /> }>
 							{ createInterpolateElement(
 								__(
 									'Switch to a staging site to test a beta version of the next WordPress release. <learnMoreLink />'
@@ -121,7 +122,7 @@ export default function WordPressSettings( { siteSlug }: { siteSlug: string } ) 
 							) }
 						</Text>
 					) }
-				</VStack>
+				</Stack>
 			</Notice>
 		);
 	};

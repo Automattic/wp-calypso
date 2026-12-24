@@ -9,7 +9,7 @@ import { A4A_WOOPAYMENTS_DASHBOARD_LINK } from 'calypso/a8c-for-agencies/compone
 import StepSection from 'calypso/a8c-for-agencies/components/step-section';
 import StepSectionItem from 'calypso/a8c-for-agencies/components/step-section-item';
 import TextPlaceholder from 'calypso/a8c-for-agencies/components/text-placeholder';
-import { useWooPaymentsSiteSetup } from 'calypso/dashboard/agency/earn/woopayments/hooks/use-woopayments-site-setup';
+import { useWooPaymentsSiteSetup } from 'calypso/dashboard/agency/woopayments/hooks/use-woopayments-site-setup';
 import LayoutBody from 'calypso/layout/hosting-dashboard/body';
 import LayoutHeader, {
 	LayoutHeaderBreadcrumb as Breadcrumb,

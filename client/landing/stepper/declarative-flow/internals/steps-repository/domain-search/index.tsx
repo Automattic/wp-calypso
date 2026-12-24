@@ -1,4 +1,3 @@
-import { isEnabled } from '@automattic/calypso-config';
 import { isMonthly } from '@automattic/calypso-products';
 import { HelpCenter } from '@automattic/data-stores';
 import { DomainSuggestionBadge } from '@automattic/domain-search';
@@ -51,7 +50,6 @@ import {
 } from 'calypso/my-sites/domains/paths';
 import { siteHasPaidPlan } from 'calypso/signup/steps/site-picker/site-picker-submit';
 import { getCurrentUserSiteCount, isUserLoggedIn } from 'calypso/state/current-user/selectors';
-import { hasDashboardOptIn } from 'calypso/state/dashboard/selectors';
 import { useQuery } from '../../../../hooks/use-query';
 import { useSite } from '../../../../hooks/use-site';
 import { useSiteIdParam } from '../../../../hooks/use-site-id-param';
@@ -62,6 +60,7 @@ import { OnboardingProgress } from '../components/onboarding-progress';
 import { useShowOnboardingProgress } from '../components/onboarding-progress/use-show-onboarding-progress';
 import HundredYearPlanStepWrapper from '../hundred-year-plan-step-wrapper';
 import { getSkipSuggestionCopy } from './get-skip-suggestion-copy';
+import { useNamePulseExperiment } from './name-pulse-experiment';
 import { useDomainSearchResultsExperiment } from './results-experiment';
 import type { Step as StepType } from '../../types';
 import type { DomainAvailabilityStatus, FreeDomainSuggestion } from '@automattic/api-core';
@@ -129,7 +128,6 @@ const DomainSearchStep: StepType< {
 } ) {
 	const userSiteCount = useSelector( getCurrentUserSiteCount );
 	const isLoggedIn = useSelector( isUserLoggedIn );
-	const dashboardOptIn = useSelector( hasDashboardOptIn );
 	const isMobileViewport = useViewportMatch( 'small', '<' );
 	const site = useSite();
 	const siteSlug = useSiteSlugParam();
@@ -167,10 +165,9 @@ const DomainSearchStep: StepType< {
 	const { isLoading: isLoadingResultsExperiment, variation: resultsVariation } =
 		useDomainSearchResultsExperiment( flow );
 	const isCustomDomainBannerCopyVariation = resultsVariation === 'custom_domain_banner_copy';
-	// Name Pulse results in onboarding, behind a flag until the A/B test replaces it.
-	// Turn it on with `?flags=domain-search/name-pulse-onboarding`.
-	const showNamePulseSearch =
-		isOnboardingFlow( flow ) && isEnabled( 'domain-search/name-pulse-onboarding' );
+	const { isLoading: isLoadingNamePulseExperiment, variation: namePulseVariation } =
+		useNamePulseExperiment( flow );
+	const showNamePulseSearch = namePulseVariation !== 'control';
 
 	const storedSiteTitle = useSelect(
 		( select ) => ( select( ONBOARD_STORE ) as OnboardSelect ).getSelectedSiteTitle(),
@@ -183,10 +180,32 @@ const DomainSearchStep: StepType< {
 	);
 	const shouldHidePlansStep = shouldSkipPlansStep( queryParams, planCartItem, flow );
 
+	const siteName = site?.name?.trim() ?? '';
 	// For CIAB sites, prefer the site title over the slug for domain suggestions
 	// since the slug is often randomly generated.
-	const siteTitle = isCiab && site?.name?.trim() ? site.name.trim() : '';
-	const initialQuery = queryParamNew || siteTitle || storedSiteTitle;
+	const siteTitle = isCiab ? siteName : '';
+	// A site being launched may have a generated slug too, as every preview site does, so the
+	// search starts from its title, which the Dashboard also sends as `new`. A default title is
+	// skipped, and so is one with no Latin letters or digits, which the domain search rejects. A
+	// title with a space can't be a domain name, so its dots are dropped, or the search would take
+	// "Dr. Smith" for one.
+	const getTitleQuery = ( title: string ) => {
+		const name = title.trim();
+		const query = /\s/.test( name ) ? name.replace( /\./g, '' ) : name;
+		const isDefaultTitle = [
+			'Site Title',
+			'My Site',
+			__( 'Site Title' ),
+			__( 'My Site' ),
+		].includes( name );
+		return ! isDefaultTitle && /[a-z0-9]/i.test( query.normalize( 'NFD' ) ) ? query : undefined;
+	};
+	const isLaunchSite = flow === LAUNCH_SITE_FLOW;
+	const initialQuery = isLaunchSite ? undefined : queryParamNew || siteTitle || storedSiteTitle;
+	// The user's own search wins over the title when they come back to the step.
+	const fallbackQuery = isLaunchSite
+		? getTitleQuery( queryParamNew ) || getTitleQuery( siteName )
+		: undefined;
 
 	// eslint-disable-next-line no-nested-ternary
 	const currentSiteUrl = site?.URL ? site.URL : siteSlug ? `https://${ siteSlug }` : undefined;
@@ -195,6 +214,7 @@ const DomainSearchStep: StepType< {
 
 	const { query, setQuery, clearQuery, resetQuery } = useQueryHandler( {
 		initialQuery,
+		fallbackQuery,
 		currentSiteUrl,
 		persistQuery: ! showNamePulseSearch,
 	} );
@@ -235,6 +255,7 @@ const DomainSearchStep: StepType< {
 				! isHundredYearDomainFlow( flow ) &&
 				! isDomainFlow( flow ) &&
 				! isDomainAndPlanFlow( flow ),
+			showSkipSuggestionForFqdn: ! userSiteCount,
 			// Free-subdomain skip card copy, in order of precedence: per-flow
 			// `freeSubdomainTitle` / `freeSubdomainButtonLabel` overrides, then the WoW
 			// funnel default (no free-subdomain option to offer, see `isWowFunnel` above),
@@ -248,7 +269,8 @@ const DomainSearchStep: StepType< {
 			hideFreeSubdomainSuggestion: isWowFunnel,
 			skipSuggestionPlacement:
 				resultsVariation === 'free_banner_top' ? ( 'top' as const ) : undefined,
-			showSelectCta: resultsVariation === 'tone_down_purchase',
+			showSelectCta:
+				resultsVariation === 'tone_down_purchase' || namePulseVariation === 'name_pulse_select',
 			showContinueCtaInCart: true,
 			includeDotBlogSubdomain:
 				! isHundredYearPlanFlow( flow ) &&
@@ -260,6 +282,7 @@ const DomainSearchStep: StepType< {
 			includeOwnedDomainInSuggestions: true,
 			showNamePulseSearch,
 			showNamePulseTypedExamples: showNamePulseSearch,
+			hidePremiumSuggestions: showNamePulseSearch,
 			getDomainManagementUrl: ( domainName: string ) => dashboardLink( `/domains/${ domainName }` ),
 			allowsUsingOwnDomain:
 				! isAIBuilderFlow( flow ) &&
@@ -276,6 +299,7 @@ const DomainSearchStep: StepType< {
 		isWowFunnel,
 		wowSkipCopy,
 		resultsVariation,
+		namePulseVariation,
 		showNamePulseSearch,
 		tldQuery,
 		query,
@@ -283,6 +307,7 @@ const DomainSearchStep: StepType< {
 		freeForFirstYearTldsProp,
 		freeSubdomainTitle,
 		freeSubdomainButtonLabel,
+		userSiteCount,
 	] );
 
 	const { submit } = navigation;
@@ -610,9 +635,10 @@ const DomainSearchStep: StepType< {
 		return __( 'Make it yours with a .com, .blog, or one of 350+ domain options.' );
 	}, [ flow, isCiab, isWooHostingSolutions, __, subHeaderTextOverride ] );
 
-	// Holding the search until the experiment is assigned keeps users from seeing control
+	// Holding the search until the experiments are assigned keeps users from seeing control
 	// and then switching to their variation.
-	const domainSearchElement = isLoadingResultsExperiment ? (
+	const isLoadingExperiments = isLoadingResultsExperiment || isLoadingNamePulseExperiment;
+	const domainSearchElement = isLoadingExperiments ? (
 		<></>
 	) : (
 		<>
@@ -645,7 +671,7 @@ const DomainSearchStep: StepType< {
 	const [ sitesBackLabelText, defaultBackUrl ] =
 		userSiteCount === 1
 			? [ __( 'Back to My Home' ), '/home' ]
-			: [ __( 'Back to sites' ), dashboardOptIn ? dashboardLink( '/sites' ) : '/sites' ];
+			: [ __( 'Back to sites' ), dashboardLink( '/sites' ) ];
 
 	if ( isHundredYearDomainFlow( flow ) || isHundredYearPlanFlow( flow ) ) {
 		return (

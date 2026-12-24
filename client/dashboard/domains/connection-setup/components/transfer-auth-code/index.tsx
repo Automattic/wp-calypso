@@ -1,17 +1,16 @@
 import { checkDomainAuthCode, startDomainInboundTransfer } from '@automattic/api-core';
 import { useNavigate } from '@tanstack/react-router';
 import {
-	__experimentalVStack as VStack,
-	__experimentalHStack as HStack,
 	Button,
-	__experimentalText as Text,
 	__experimentalHeading as Heading,
 	__experimentalInputControl as InputControl,
 } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { Card, CardBody } from '../../../../components/card';
 import Notice from '../../../../components/notice';
+import { Text } from '../../../../components/text';
 import { TransferStepComponentProps } from '../../types';
 
 export function TransferAuthCode( { domainName, siteId }: TransferStepComponentProps ) {
@@ -64,11 +63,11 @@ export function TransferAuthCode( { domainName, siteId }: TransferStepComponentP
 	};
 
 	return (
-		<VStack spacing={ 6 }>
+		<Stack direction="column" gap="xl">
 			{ error && <Notice variant="error">{ error }</Notice> }
 			<Card>
 				<CardBody>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						<Heading level="3">
 							{ sprintf(
 								/* translators: %s: the domain name that is being transferred (ex.: example.com) */
@@ -76,7 +75,7 @@ export function TransferAuthCode( { domainName, siteId }: TransferStepComponentP
 								domainName
 							) }
 						</Heading>
-						<Text as="p">
+						<Text render={ <p /> }>
 							{ __(
 								'A domain authorization code is a unique code linked only to your domain, it might also be called a secret code, auth code, or EPP code. You can usually find this in your domain settings page.'
 							) }
@@ -94,13 +93,13 @@ export function TransferAuthCode( { domainName, siteId }: TransferStepComponentP
 							disabled={ isValidating }
 						/>
 
-						<Text as="p">
+						<Text render={ <p /> }>
 							{ __(
 								'Once you’ve entered the authorization code, click on the button below to proceed.'
 							) }
 						</Text>
 
-						<HStack justify="flex-start">
+						<Stack gap="sm" align="center" justify="flex-start">
 							<Button
 								variant="primary"
 								onClick={ handleValidate }
@@ -109,10 +108,10 @@ export function TransferAuthCode( { domainName, siteId }: TransferStepComponentP
 							>
 								{ __( 'Initiate domain name transfer' ) }
 							</Button>
-						</HStack>
-					</VStack>
+						</Stack>
+					</Stack>
 				</CardBody>
 			</Card>
-		</VStack>
+		</Stack>
 	);
 }

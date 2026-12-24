@@ -1,5 +1,6 @@
-import { TextareaControl, __experimentalVStack as VStack } from '@wordpress/components';
+import { TextareaControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { Notice } from '../../../../components/notice';
 import { SectionHeader } from '../../../../components/section-header';
 import { Text } from '../../../../components/text';
@@ -23,21 +24,19 @@ export default function ReviewStep( {
 	onDescriptionChange: ( description: string ) => void;
 } ) {
 	return (
-		<VStack spacing={ 6 }>
-			<VStack spacing={ 2 }>
+		<Stack direction="column" gap="xl">
+			<Stack direction="column" gap="sm">
 				<SectionHeader title={ __( 'What this rule does' ) } level={ 3 } />
-				<Text size={ 15 } weight={ 500 }>
-					{ sentence }
-				</Text>
-				<Text variant="muted">{ scopeLabel }</Text>
-			</VStack>
+				<Text variant="heading-lg">{ sentence }</Text>
+				<Text tone="muted">{ scopeLabel }</Text>
+			</Stack>
 			{ warnings.length > 0 && (
 				<Notice variant="warning">
-					<VStack spacing={ 1 }>
+					<Stack direction="column" gap="xs">
 						{ warnings.map( ( warning ) => (
 							<span key={ warning }>{ warning }</span>
 						) ) }
-					</VStack>
+					</Stack>
 				</Notice>
 			) }
 			{ lockoutWarning }
@@ -49,6 +48,6 @@ export default function ReviewStep( {
 				onChange={ onDescriptionChange }
 				__nextHasNoMarginBottom
 			/>
-		</VStack>
+		</Stack>
 	);
 }

@@ -25,7 +25,6 @@
 		"@automattic/calypso-products": "workspace:^",
 		"@automattic/calypso-url": "workspace:^",
 		"@automattic/typography": "workspace:^",
-		"@babel/runtime": "^8.1.5",
 		"@tanstack/react-query": "^5.83.0",
 		"@wordpress/api-fetch": "catalog:",
 		"@wordpress/base-styles": "catalog:",
@@ -58,10 +57,10 @@
 		"@automattic/calypso-eslint-config": "workspace:^",
 		"@automattic/data-stores": "workspace:^",
 		"@wordpress/dependency-extraction-webpack-plugin": "catalog:",
-		"postcss": "^8.5.34",
-		"vite": "^8.3.8",
+		"postcss": "^8.5.35",
+		"vite": "^8.4.4",
 		"vitest": "^5.1.2",
-		"webpack": "^5.113.0",
+		"webpack": "^5.114.3",
 		"webpack-bundle-analyzer": "^5.4.3"
 	}
 }

@@ -1,15 +1,13 @@
 import { sendReceiptEmailMutation, userTaxDetailsQuery } from '@automattic/api-queries';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
-import {
-	Button,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, __experimentalVStack as VStack } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
-import { taxDetailsRoute } from '../../../../app-dotcom/routes/me/billing/tax-details/route';
+import { billingTaxDetailsRoute } from '../../../../app-dotcom/routes/me/billing/tax-details/route';
 import RouterLink from '../../../../components/router-link';
+import { Text } from '../../../../components/text';
 import type { Receipt, TaxCustomerInfo } from '@automattic/api-core';
 
 import './style.scss';
@@ -57,8 +55,8 @@ export default function UserVatDetails( { receipt }: { receipt: Receipt } ) {
 	}
 
 	return (
-		<VStack spacing={ 1 } alignment="flex-start">
-			<Text upperCase variant="muted" size={ 11 }>
+		<Stack direction="column" gap="xs" align="flex-start">
+			<Text variant="heading-sm" tone="muted">
 				{ __( 'VAT Details' ) }
 			</Text>
 			<VStack spacing={ 0.5 } alignment="flex-start">
@@ -72,13 +70,13 @@ export default function UserVatDetails( { receipt }: { receipt: Receipt } ) {
 						vatDetails.id
 					) }
 				</div>
-				<Text variant="muted" size={ 11 } className="receipt-vat-details-description">
+				<Text variant="body-sm" tone="muted" className="receipt-vat-details-description">
 					{ createInterpolateElement(
 						__(
 							'You can edit your VAT details <vatDetailsLink>on this page</vatDetailsLink>. This is not an official VAT receipt. For an official VAT receipt, <emailReceiptButton>email yourself a copy</emailReceiptButton>.'
 						),
 						{
-							vatDetailsLink: <RouterLink to={ taxDetailsRoute.fullPath } />,
+							vatDetailsLink: <RouterLink to={ billingTaxDetailsRoute.fullPath } />,
 							emailReceiptButton: (
 								<Button
 									className="receipt-email-button"
@@ -91,6 +89,6 @@ export default function UserVatDetails( { receipt }: { receipt: Receipt } ) {
 					) }
 				</Text>
 			</VStack>
-		</VStack>
+		</Stack>
 	);
 }

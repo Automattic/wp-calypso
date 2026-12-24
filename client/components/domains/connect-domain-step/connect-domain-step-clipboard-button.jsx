@@ -1,7 +1,6 @@
 import { Gridicon } from '@automattic/components';
 import { useI18n } from '@wordpress/react-i18n';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { useState } from 'react';
 import ClipboardButton from 'calypso/components/forms/clipboard-button';
 
@@ -36,9 +35,3 @@ export default function ConnectDomainStepClipboardButton( { baseClassName, class
 		</ClipboardButton>
 	);
 }
-
-ConnectDomainStepClipboardButton.propTypes = {
-	baseClassName: PropTypes.string.isRequired,
-	classes: PropTypes.array,
-	text: PropTypes.string.isRequired,
-};

@@ -5,20 +5,15 @@ import {
 } from '@automattic/api-queries';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
-import {
-	__experimentalVStack as VStack,
-	Button,
-	SelectControl,
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { Button, SelectControl } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useMemo, useState } from 'react';
 import { SettingsOption, SettingsPanel } from '../../../../../components/settings-panel';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
+import { Text } from '../../../../components/text';
 import { useSiteSettings } from '../../hooks/use-site-settings';
 import { getFieldLabel } from '../../utils/translations';
 import { ApplySettingsToAllSitesConfirmationModal } from '../apply-settings-to-all-sites-confirmation-modal';
@@ -171,8 +166,8 @@ export const DevicesSettings = ( { siteId }: { siteId: number } ) => {
 				isBusy={ isUpdating }
 				isOpen={ isConfirmDialogOpen }
 			/>
-			<VStack alignment="stretch" spacing={ 4 }>
-				<Text variant="muted">
+			<Stack direction="column" gap="lg" align="stretch">
+				<Text tone="muted">
 					{ createInterpolateElement(
 						__(
 							'Get instant notifications from your sites directly on your device. Just install the <link>Jetpack app</link>'
@@ -209,12 +204,12 @@ export const DevicesSettings = ( { siteId }: { siteId: number } ) => {
 					disabled={ isUpdating || ! hasDevices }
 					onChange={ handleChange }
 				/>
-				<HStack spacing={ 4 } alignment="start" justify="flex-start">
+				<Stack gap="lg" align="start" justify="flex-start">
 					<Button onClick={ askForConfirmation } variant="primary" disabled={ ! hasDevices }>
 						{ __( 'Apply to all sites' ) }
 					</Button>
-				</HStack>
-			</VStack>
+				</Stack>
+			</Stack>
 		</>
 	);
 };

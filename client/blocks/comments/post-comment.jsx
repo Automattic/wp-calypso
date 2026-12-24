@@ -8,7 +8,6 @@ import { Icon, chevronDown, chevronUp, external } from '@wordpress/icons';
 import { isURL, getAuthority, getProtocol } from '@wordpress/url';
 import clsx from 'clsx';
 import { translate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 import { connect } from 'react-redux';
 import UserAvatar from 'calypso/blocks/user-avatar';
@@ -16,6 +15,7 @@ import { decodeEntities } from 'calypso/lib/formatting';
 import { navigate } from 'calypso/lib/navigate';
 import { createAccountUrl } from 'calypso/lib/paths';
 import { PLACEHOLDER_STATE } from 'calypso/reader/comments/constants';
+import { isCommentsOpen } from 'calypso/reader/post/capabilities';
 import { getStreamUrl } from 'calypso/reader/route';
 import { recordAction, recordGaEvent, recordPermalinkClick } from 'calypso/reader/stats';
 import { getUserProfileUrl } from 'calypso/reader/user-profile/user-profile.utils';
@@ -24,6 +24,7 @@ import { recordReaderTracksEvent } from 'calypso/state/reader/analytics/actions'
 import { registerLastActionRequiresLogin } from 'calypso/state/reader-ui/actions';
 import CommentActions from './comment-actions';
 import { CommentLabelsContext } from './comment-labels-context';
+import { CommentPreview } from './comment-preview';
 import PostCommentForm from './form';
 import PostCommentContent from './post-comment-content';
 import PostCommentWithError from './post-comment-with-error';
@@ -33,28 +34,6 @@ const noop = () => {};
 
 class PostComment extends PureComponent {
 	static contextType = CommentLabelsContext;
-
-	static propTypes = {
-		commentsTree: PropTypes.object.isRequired,
-		commentId: PropTypes.oneOfType( [
-			PropTypes.string, // can be 'placeholder-123'
-			PropTypes.number,
-		] ).isRequired,
-		onReplyClick: PropTypes.func,
-		depth: PropTypes.number,
-		post: PropTypes.object,
-		maxChildrenToShow: PropTypes.number,
-		onCommentSubmit: PropTypes.func,
-		maxDepth: PropTypes.number,
-		showNestingReplyArrow: PropTypes.bool,
-		hidePingbacksAndTrackbacks: PropTypes.bool,
-		isInlineComment: PropTypes.bool,
-		// connect()ed props:
-		currentUser: PropTypes.object,
-		shouldHighlightNew: PropTypes.bool,
-		highlightedCommentIds: PropTypes.arrayOf( PropTypes.number ),
-		collapsibleThreads: PropTypes.bool,
-	};
 
 	static defaultProps = {
 		onReplyClick: noop,
@@ -213,6 +192,7 @@ class PostComment extends PureComponent {
 								showNestingReplyArrow={ this.props.showNestingReplyArrow }
 								depth={ depth + 1 }
 								maxDepth={ maxDepth }
+								disableRepliesAtMaxDepth={ this.props.disableRepliesAtMaxDepth }
 								key={ childId }
 								commentId={ childId }
 								commentsTree={ commentsTree }
@@ -337,6 +317,22 @@ class PostComment extends PureComponent {
 		const haveReplyWithError = ( commentsTree?.[ this.props.commentId ]?.children ?? [] ).some(
 			( childId ) => commentsTree?.[ childId ]?.data?.placeholderState === PLACEHOLDER_STATE.ERROR
 		);
+
+		if ( this.props.onPreviewClick ) {
+			return (
+				<li>
+					<CommentPreview
+						comment={ comment }
+						onOpen={ this.props.onPreviewClick }
+						onReply={ isCommentsOpen( this.props.post ) ? this.handleReply : undefined }
+						onCancel={ this.props.onReplyCancel }
+						isReplying={ this.props.activeReplyCommentId === commentId }
+					/>
+					{ ! haveReplyWithError && this.renderCommentForm() }
+					{ this.renderRepliesList() }
+				</li>
+			);
+		}
 
 		// If it's a pending comment, use the current user as the author
 		if ( comment.isPlaceholder ) {
@@ -476,6 +472,7 @@ class PostComment extends PureComponent {
 					comment={ comment }
 					activeReplyCommentId={ this.props.activeReplyCommentId }
 					handleReply={ this.handleReply }
+					hideReply={ this.props.disableRepliesAtMaxDepth && depth >= maxDepth }
 					onLikeToggle={ this.onLikeToggle }
 					onReplyCancel={ this.props.onReplyCancel }
 				/>

@@ -1,17 +1,11 @@
 import { formatNumber } from '@automattic/number-formatters';
-import {
-	DropdownMenu,
-	MenuGroup,
-	MenuItem,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { DropdownMenu, MenuGroup, MenuItem } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { moreVertical } from '@wordpress/icons';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import { useLocale } from '../../../../app/locale';
 import { ActionList } from '../../../../components/action-list';
+import { Text } from '../../../../components/text';
 import { formatDate } from '../../../../utils/datetime';
 import { getSshKeyLabel } from '../../utils';
 import { SshKeyExpiryBadge, SshKeyStudioBadge } from '../ssh-key-badges';
@@ -48,17 +42,17 @@ export default function SshKeyItem( {
 		<ActionList.ActionItem
 			title={ label }
 			description={
-				<VStack spacing={ 2 } alignment="flex-start">
-					<Text variant="muted" lineHeight="20px" size="13px" style={ { wordBreak: 'break-all' } }>
+				<Stack direction="column" gap="sm" align="flex-start">
+					<Text tone="muted" style={ { wordBreak: 'break-all' } }>
 						{ sshKey.sha256 }
 					</Text>
-					<HStack spacing={ 2 } justify="flex-start" wrap>
+					<Stack gap="sm" align="center" justify="flex-start" wrap="wrap">
 						<SshKeyStudioBadge sshKey={ sshKey } />
 						<Badge intent="informational">{ addedOn }</Badge>
 						<SshKeyExpiryBadge sshKey={ sshKey } />
 						<Badge intent={ siteCount ? 'stable' : 'draft' }>{ attachedTo }</Badge>
-					</HStack>
-				</VStack>
+					</Stack>
+				</Stack>
 			}
 			actions={
 				<DropdownMenu

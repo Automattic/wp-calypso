@@ -1,11 +1,8 @@
 import { siteBackupRestoreProgressQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import {
-	__experimentalVStack as VStack,
-	__experimentalSpacer as Spacer,
-} from '@wordpress/components';
+import { __experimentalSpacer as Spacer } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
-import { Progress } from '@wordpress/ui';
+import { Progress, Stack } from '@wordpress/ui';
 import { useEffect, useId } from 'react';
 import Notice from '../../../../components/notice';
 import { Text } from '../../../../components/text';
@@ -54,7 +51,7 @@ function SiteBackupRestoreProgress( {
 
 	return (
 		<>
-			<VStack spacing={ 4 } alignment="center">
+			<Stack direction="column" gap="lg" align="center" justify="center">
 				<ThemedIllustration
 					light={ progressIllustration }
 					dark={ progressIllustrationDark }
@@ -62,10 +59,10 @@ function SiteBackupRestoreProgress( {
 					width={ 408 }
 					height={ 280 }
 				/>
-				<Text id={ labelId } size={ 20 }>
+				<Text variant="body-xl" id={ labelId }>
 					{ ( isRunning && restoreProgress?.message ) || __( 'Initializing the restore process' ) }
 				</Text>
-				<Text size={ 13 } variant="muted">
+				<Text tone="muted">
 					{ sprintf(
 						/* translators: %d is the restore completion percentage. */
 						__( '%d%% completed' ),
@@ -81,7 +78,7 @@ function SiteBackupRestoreProgress( {
 						<Progress.Indicator />
 					</Progress.Track>
 				</Progress.Root>
-			</VStack>
+			</Stack>
 			<Spacer marginTop={ 12 }>
 				<Notice variant="info" title={ __( 'Check your email' ) }>
 					{ __(

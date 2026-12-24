@@ -2,12 +2,13 @@ import { sendReceiptEmailMutation } from '@automattic/api-queries';
 import { formatNumber } from '@automattic/number-formatters';
 import { useMutation } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { __experimentalText as Text, __experimentalVStack as VStack } from '@wordpress/components';
 import { filterSortAndPaginate } from '@wordpress/dataviews';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useMemo, type JSX } from 'react';
 import { withSnackbar } from '../../../app/snackbars/with-snackbar';
-import { receiptRoute } from '../../../app-dotcom/routes/me/billing/history/receipt/route';
+import { billingHistoryReceiptRoute } from '../../../app-dotcom/routes/me/billing/history/receipt/route';
+import { Text } from '../../../components/text';
 import { isAkismetPro500Plan } from '../../../utils/akismet';
 import { getTaxName } from '../../tax-details/utils';
 import {
@@ -76,7 +77,7 @@ export function useActions() {
 				callback: ( items: Receipt[] ) => {
 					const item = items[ 0 ];
 					navigate( {
-						to: receiptRoute.fullPath,
+						to: billingHistoryReceiptRoute.fullPath,
 						params: { receiptId: item.id },
 					} );
 				},
@@ -197,9 +198,9 @@ export function getFields(
 			},
 			render: ( { item }: { item: Receipt } ) => {
 				return (
-					<VStack spacing={ 1 } className="billing-history-service">
+					<Stack direction="column" gap="xs" className="billing-history-service">
 						<Link
-							to={ receiptRoute.fullPath }
+							to={ billingHistoryReceiptRoute.fullPath }
 							params={ { receiptId: item.id } }
 							title={ __( 'View receipt' ) }
 							className="receipts-link-to-receipt"
@@ -207,7 +208,7 @@ export function getFields(
 							{ renderServiceNameDescription( item ) }
 						</Link>
 						{ renderInlineHiddenFields( item, visibleFields, locale ) }
-					</VStack>
+					</Stack>
 				);
 			},
 		},
@@ -227,7 +228,7 @@ export function getFields(
 			},
 			render: ( { item }: { item: Receipt } ) => {
 				return (
-					<Text isBlock variant="muted" size="13">
+					<Text tone="muted" render={ <div /> }>
 						{ getReceiptItemTypeForDisplay( item ) }
 					</Text>
 				);
@@ -377,7 +378,7 @@ function renderServiceNameDescription( receipt: Receipt ) {
 
 	if ( receiptItems.length !== 1 ) {
 		return (
-			<Text isBlock weight={ 500 } size="13">
+			<Text variant="heading-md" render={ <div /> }>
 				{ label }
 			</Text>
 		);
@@ -397,32 +398,38 @@ function renderServiceNameDescription( receipt: Receipt ) {
 		: label;
 
 	return (
-		<VStack spacing={ 1 }>
-			<Text isBlock weight={ 500 } size="13">
+		<Stack direction="column" gap="xs">
+			<Text variant="heading-md" render={ <div /> }>
 				{ displayLabel }
 			</Text>
 			{ receiptItem.domain && (
-				<Text isBlock variant="muted" size="12">
+				<Text variant="body-sm" tone="muted" render={ <div /> }>
 					{ receiptItem.domain }
 				</Text>
 			) }
 			{ termLabel && (
-				<Text isBlock variant="muted" size="12">
+				<Text variant="body-sm" tone="muted" render={ <div /> }>
 					{ termLabel }
 				</Text>
 			) }
-			{ receiptItem.licensed_quantity && (
-				<Text isBlock variant="muted" size="12">
+			{ !! receiptItem.licensed_quantity && (
+				<Text variant="body-sm" tone="muted" render={ <div /> }>
 					{ renderTransactionQuantitySummary( receiptItem ) }
 				</Text>
 			) }
-		</VStack>
+		</Stack>
 	);
 }
 
 function renderInlineHiddenField( key: string, label: string, value: string ) {
 	return (
-		<Text key={ key } isBlock variant="muted" size="12" className="billing-history-receipt-meta">
+		<Text
+			key={ key }
+			variant="body-sm"
+			tone="muted"
+			render={ <div /> }
+			className="billing-history-receipt-meta"
+		>
 			<span className="billing-history-receipt-meta-label">{ label }</span>
 			<span className="billing-history-receipt-meta-value">{ value }</span>
 		</Text>
@@ -472,11 +479,11 @@ function getReceiptItemTypeForDisplay( receipt: Receipt ): string {
 function renderReceiptAmount( receipt: Receipt, taxName?: string ) {
 	if ( ! transactionIncludesTax( receipt ) ) {
 		return (
-			<VStack spacing={ 1 }>
-				<Text isBlock variant="muted" size="13">
+			<Stack direction="column" gap="xs">
+				<Text tone="muted" render={ <div /> }>
 					{ formatReceiptAmount( receipt ) }
 				</Text>
-			</VStack>
+			</Stack>
 		);
 	}
 
@@ -494,13 +501,13 @@ function renderReceiptAmount( receipt: Receipt, taxName?: string ) {
 			);
 
 	return (
-		<VStack spacing={ 1 }>
-			<Text isBlock variant="muted" size="13">
+		<Stack direction="column" gap="xs">
+			<Text tone="muted" render={ <div /> }>
 				{ formatReceiptAmount( receipt ) }
 			</Text>
-			<Text isBlock variant="muted" size="13">
+			<Text tone="muted" render={ <div /> }>
 				{ includesTaxString }
 			</Text>
-		</VStack>
+		</Stack>
 	);
 }

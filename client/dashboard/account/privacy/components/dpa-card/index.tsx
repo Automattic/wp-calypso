@@ -1,9 +1,10 @@
 import { isWpError } from '@automattic/api-core';
 import { requestDpaMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import { __experimentalVStack as VStack, Button, Icon } from '@wordpress/components';
+import { Button, Icon } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { envelope } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
 import { Card, CardBody } from '../../../../components/card';
@@ -31,25 +32,25 @@ export default function DpaCard() {
 	return (
 		<Card>
 			<CardBody>
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<SectionHeader
 						title={ __( 'Data processing addendum' ) }
 						description={
-							<VStack spacing={ 4 }>
-								<Text variant="muted" lineHeight="20px">
+							<Stack direction="column" gap="lg">
+								<Text tone="muted">
 									{ __(
 										'A Data Processing Addendum (DPA) allows web sites and companies to assure customers, vendors, and partners that their data handling complies with the law.'
 									) }
 								</Text>
-								<Text variant="muted" lineHeight="20px">
+								<Text tone="muted">
 									{ __( 'Note: Most free site owners or hobbyists do not need a DPA.' ) }
 								</Text>
-								<Text variant="muted" lineHeight="20px">
+								<Text tone="muted">
 									{ __(
 										'Having a DPA does not change any of our privacy and security practices for site visitors. Everyone using our service gets the same high standards of privacy and security.'
 									) }
 								</Text>
-							</VStack>
+							</Stack>
 						}
 						level={ 3 }
 					/>
@@ -63,7 +64,7 @@ export default function DpaCard() {
 							{ __( 'Request a DPA' ) }
 						</Button>
 					</ButtonStack>
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

@@ -13,9 +13,13 @@ import * as oauthToken from '@automattic/oauth-token';
 import { isDomainForGravatarFlow } from '@automattic/onboarding';
 import debugModule from 'debug';
 import isEqual from 'fast-deep-equal/es6';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
+import {
+	isMcpExistingAccountNotice,
+	recordMcpAccountCreation,
+	retainMcpSignupAttempt,
+} from 'calypso/blocks/signup-form/mcp-oauth';
 import DocumentHead from 'calypso/components/data/document-head';
 import QuerySiteDomains from 'calypso/components/data/query-site-domains';
 import { startedInHostingFlow } from 'calypso/landing/stepper/utils/hosting-flow';
@@ -39,6 +43,7 @@ import {
 import { detectPartnerConfig, getPartnerFormattedWindowTitle } from 'calypso/lib/partner-branding';
 import { sectionify } from 'calypso/lib/route';
 import SignupFlowController from 'calypso/lib/signup/flow-controller';
+import { getMcpOAuthSignupAttempt } from 'calypso/login/mcp-oauth-context';
 import FlowProgressIndicator from 'calypso/signup/flow-progress-indicator';
 import SignupHeader from 'calypso/signup/signup-header';
 import { NON_PRIMARY_DOMAINS_TO_FREE_USERS } from 'calypso/state/current-user/constants';
@@ -51,6 +56,7 @@ import {
 } from 'calypso/state/current-user/selectors';
 import { getCurrentOAuth2Client } from 'calypso/state/oauth2-clients/ui/selectors';
 import getCurrentLocaleSlug from 'calypso/state/selectors/get-current-locale-slug';
+import getInitialQueryArguments from 'calypso/state/selectors/get-initial-query-arguments';
 import getWccomFrom from 'calypso/state/selectors/get-wccom-from';
 import { getSignupDependencyStore } from 'calypso/state/signup/dependency-store/selectors';
 import { submitSignupStep, removeStep, addStep } from 'calypso/state/signup/progress/actions';
@@ -103,25 +109,6 @@ function showProgressIndicator( flowName ) {
 }
 
 class Signup extends Component {
-	static propTypes = {
-		store: PropTypes.object.isRequired,
-		domainsWithPlansOnly: PropTypes.bool,
-		isLoggedIn: PropTypes.bool,
-		isEmailVerified: PropTypes.bool,
-		submitSignupStep: PropTypes.func.isRequired,
-		signupDependencies: PropTypes.object,
-		siteDomains: PropTypes.array,
-		sitePlanName: PropTypes.string,
-		sitePlanSlug: PropTypes.string,
-		isPaidPlan: PropTypes.bool,
-		flowName: PropTypes.string,
-		stepName: PropTypes.string,
-		pageTitle: PropTypes.string,
-		partnerConfig: PropTypes.object,
-		stepSectionName: PropTypes.string,
-		hostingFlow: PropTypes.bool.isRequired,
-	};
-
 	state = {
 		controllerHasReset: false,
 		shouldShowLoadingScreen: false,
@@ -131,6 +118,21 @@ class Signup extends Component {
 
 	_recordedSteps = new Set();
 	_recordedPageViewPaths = new Set();
+
+	// The user step consumes the redirect and unmounts while social signup is processing.
+	mcpOAuthAttempt = getMcpOAuthSignupAttempt(
+		this.props.initialContext?.querystring,
+		getInitialQueryArguments( this.props.store?.getState() ),
+		this.props.initialContext?.hash
+	);
+
+	startMcpSocialSignup = ( attempt, service ) => {
+		if ( attempt && attempt === this.mcpOAuthAttempt ) {
+			this.mcpSocialAttempt = attempt;
+			this.mcpSignupService = service;
+			recordMcpAccountCreation( attempt, service, 'started' );
+		}
+	};
 
 	// @TODO: Please update https://github.com/Automattic/wp-calypso/issues/58453 if you are refactoring away from UNSAFE_* lifecycle methods!
 	UNSAFE_componentWillMount() {
@@ -192,6 +194,22 @@ class Signup extends Component {
 	UNSAFE_componentWillReceiveProps( nextProps ) {
 		const { stepName, flowName, progress } = nextProps;
 
+		if ( nextProps.initialContext !== this.props.initialContext ) {
+			const nextAttempt = retainMcpSignupAttempt(
+				this.mcpOAuthAttempt,
+				getMcpOAuthSignupAttempt(
+					nextProps.initialContext?.querystring,
+					getInitialQueryArguments( nextProps.store?.getState() ),
+					nextProps.initialContext?.hash
+				)
+			);
+			if ( nextAttempt !== this.mcpOAuthAttempt ) {
+				this.mcpOAuthAttempt = nextAttempt;
+				this.mcpSocialAttempt = null;
+				this.mcpSignupService = null;
+			}
+		}
+
 		if ( this.props.stepName !== stepName ) {
 			if ( ! this._recordedSteps.has( this.props.stepName ) ) {
 				this._recordStepsInOrder( { includeCurrentStep: true } );
@@ -221,6 +239,8 @@ class Signup extends Component {
 	}
 
 	componentWillUnmount() {
+		this.mcpOAuthAttempt = null;
+		this.mcpSocialAttempt = null;
 		this.signupFlowController.cleanup();
 	}
 
@@ -243,6 +263,18 @@ class Signup extends Component {
 
 	componentDidUpdate( prevProps ) {
 		const { flowName, stepName, sitePlanName, sitePlanSlug, signupDependencies } = this.props;
+		const step = this.props.progress?.[ stepName ];
+		if (
+			this.mcpSignupService &&
+			step?.service === this.mcpSignupService &&
+			step.status === 'invalid'
+		) {
+			// An existing-account notice is a switch only if the person follows it to login.
+			if ( ! step.errors?.some( isMcpExistingAccountNotice ) ) {
+				recordMcpAccountCreation( this.mcpOAuthAttempt, this.mcpSignupService, 'failure' );
+			}
+			this.mcpSignupService = null;
+		}
 		const didCurrentStepBecomeFulfillmentReady =
 			! this.isStepFulfillmentReady( stepName, prevProps ) &&
 			this.isStepFulfillmentReady( stepName );
@@ -431,6 +463,17 @@ class Signup extends Component {
 	};
 
 	handleSignupFlowControllerCompletion = async ( dependencies, destination ) => {
+		if ( this.mcpSignupService && dependencies.social_service === this.mcpSignupService ) {
+			if ( typeof dependencies.is_new_account === 'boolean' && dependencies.bearer_token ) {
+				recordMcpAccountCreation(
+					this.mcpOAuthAttempt,
+					this.mcpSignupService,
+					dependencies.is_new_account ? 'success' : 'switch'
+				);
+			}
+			this.mcpSignupService = null;
+		}
+
 		const filteredDestination = getDestination(
 			destination,
 			dependencies,
@@ -909,6 +952,11 @@ class Signup extends Component {
 			...omit( this.props, 'locale' ),
 			...steps[ stepName ].props,
 			...flowStepProps,
+			...( [ 'user', 'user-social' ].includes( stepName ) && {
+				mcpOAuthAttempt: this.mcpOAuthAttempt,
+				mcpSocialAttempt: this.mcpSocialAttempt,
+				startMcpSocialSignup: this.startMcpSocialSignup,
+			} ),
 		};
 		const stepKey = this.state.shouldShowLoadingScreen ? 'processing' : stepName;
 

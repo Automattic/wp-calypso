@@ -3,7 +3,7 @@ import { createRoute, createLazyRoute } from '@tanstack/react-router';
 import { getSMSSetupTitle } from '../../../../../../account/two-step-auth/utils/setup-titles';
 import { securityTwoStepAuthRoute } from '../route';
 
-export const securityTwoStepAuthSMSRoute = createRoute( {
+export const securityTwoStepAuthSmsRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{

@@ -12,10 +12,12 @@ import ConfirmModal from '../../../../components/confirm-modal';
 
 export default function EdgeRulesTroubleshooting( {
 	siteId,
-	hasRules,
+	canSuspend,
+	canRestore,
 }: {
 	siteId: number;
-	hasRules: boolean;
+	canSuspend: boolean;
+	canRestore: boolean;
 } ) {
 	const [ confirming, setConfirming ] = useState< 'suspend' | 'restore' | null >( null );
 
@@ -62,7 +64,7 @@ export default function EdgeRulesTroubleshooting( {
 							<Button
 								variant="secondary"
 								size="compact"
-								disabled={ ! hasRules || isBusy }
+								disabled={ ! canSuspend || isBusy }
 								accessibleWhenDisabled
 								onClick={ () => setConfirming( 'suspend' ) }
 							>
@@ -71,7 +73,7 @@ export default function EdgeRulesTroubleshooting( {
 							<Button
 								variant="secondary"
 								size="compact"
-								disabled={ ! hasRules || isBusy }
+								disabled={ ! canRestore || isBusy }
 								accessibleWhenDisabled
 								onClick={ () => setConfirming( 'restore' ) }
 							>
@@ -79,6 +81,18 @@ export default function EdgeRulesTroubleshooting( {
 							</Button>
 						</>
 					}
+				/>
+				<ActionList.ActionItem
+					title={ __( 'Blocked requests don’t reach your site' ) }
+					description={ __(
+						'The edge answers them, so they don’t show up in your site’s logs or in plugins that track visits.'
+					) }
+				/>
+				<ActionList.ActionItem
+					title={ __( 'Changes take a few minutes to go live' ) }
+					description={ __(
+						'A rule you add or change shows “Activating…” until it’s live everywhere. Wait for “Active” before you test it.'
+					) }
 				/>
 			</ActionList>
 			<ConfirmModal

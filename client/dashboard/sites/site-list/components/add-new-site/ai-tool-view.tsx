@@ -1,22 +1,18 @@
 import { speak } from '@wordpress/a11y';
-import {
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-	Button,
-	Icon,
-	VisuallyHidden,
-} from '@wordpress/components';
+import { Button, Icon, VisuallyHidden } from '@wordpress/components';
 import { useCopyToClipboard, useViewportMatch } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
 import { comment, copy, external } from '@wordpress/icons';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import { addQueryArgs } from '@wordpress/url';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useMcpTracksAudienceProps } from '../../../../../me/mcp/tracks';
 import AgentLogo from '../../../../account/mcp/components/agent-logo';
 import { useAiToolConnections } from '../../../../account/mcp/hooks/use-ai-tool-connections';
 import { getConnectAgents, HELPER_PROMPT } from '../../../../account/mcp/utils/connect-agents';
 import { useAnalytics } from '../../../../app/analytics';
 import { ActionList } from '../../../../components/action-list';
+import { Text } from '../../../../components/text';
 import { dashboardLink } from '../../../../utils/link';
 import type {
 	AiTool,
@@ -127,6 +123,7 @@ function RowActions( { status, action }: { status: BadgeStatus | null; action: R
 export default function AiToolView( { onBack, width }: { onBack: () => void; width?: number } ) {
 	const id = useId();
 	const { recordTracksEvent } = useAnalytics();
+	const tracksAudienceProps = useMcpTracksAudienceProps();
 	const {
 		connected,
 		alreadyConnected,
@@ -159,7 +156,10 @@ export default function AiToolView( { onBack, width }: { onBack: () => void; wid
 	const copyRef = useCopyToClipboard< HTMLButtonElement >( HELPER_PROMPT, () => {
 		setIsCopied( true );
 		speak( __( 'Copied' ) );
-		recordTracksEvent( 'calypso_dashboard_sites_new_site_ai_tool_prompt_copy' );
+		recordTracksEvent(
+			'calypso_dashboard_sites_new_site_ai_tool_prompt_copy',
+			tracksAudienceProps
+		);
 		startWaitingForOther();
 	} );
 
@@ -206,6 +206,7 @@ export default function AiToolView( { onBack, width }: { onBack: () => void; wid
 			trackedConnections.current.add( tool );
 			const isExisting = alreadyConnected.includes( tool );
 			recordTracksEvent( 'calypso_dashboard_sites_new_site_ai_tool_connected', {
+				...tracksAudienceProps,
 				integration: tool,
 				already_connected: isExisting,
 				after_connect_click: clicked.includes( tool ),
@@ -216,13 +217,14 @@ export default function AiToolView( { onBack, width }: { onBack: () => void; wid
 				speak( readOnly ? readOnlyAnnouncement( tool ) : connectedAnnouncement( tool ) );
 			}
 		} );
-	}, [ connected, readOnly, alreadyConnected, clicked, recordTracksEvent ] );
+	}, [ connected, readOnly, alreadyConnected, clicked, recordTracksEvent, tracksAudienceProps ] );
 
 	// Its row's status badge announces it.
 	useEffect( () => {
 		if ( otherConnected && ! trackedConnections.current.has( 'other' ) ) {
 			trackedConnections.current.add( 'other' );
 			recordTracksEvent( 'calypso_dashboard_sites_new_site_ai_tool_connected', {
+				...tracksAudienceProps,
 				integration: 'other',
 				already_connected: false,
 				// Its Copy prompt is its Connect, and it's only noticed connecting after one.
@@ -230,16 +232,17 @@ export default function AiToolView( { onBack, width }: { onBack: () => void; wid
 				read_only: readOnly,
 			} );
 		}
-	}, [ otherConnected, readOnly, recordTracksEvent ] );
+	}, [ otherConnected, readOnly, recordTracksEvent, tracksAudienceProps ] );
 
 	useEffect( () => {
 		if ( readOnly && alreadyConnected !== null && ! trackedReadOnly.current ) {
 			trackedReadOnly.current = true;
 			recordTracksEvent( 'calypso_dashboard_sites_new_site_ai_tool_read_only_view', {
+				...tracksAudienceProps,
 				integration: connected[ 0 ],
 			} );
 		}
-	}, [ readOnly, alreadyConnected, connected, recordTracksEvent ] );
+	}, [ readOnly, alreadyConnected, connected, recordTracksEvent, tracksAudienceProps ] );
 
 	// Allowing full access in the other tab turns Allow full access into Open, which no live region reads out.
 	useEffect( () => {
@@ -267,6 +270,7 @@ export default function AiToolView( { onBack, width }: { onBack: () => void; wid
 					iconPosition="right"
 					onClick={ () =>
 						recordTracksEvent( 'calypso_dashboard_sites_new_site_ai_tool_open_click', {
+							...tracksAudienceProps,
 							integration: agent.key,
 						} )
 					}
@@ -294,6 +298,7 @@ export default function AiToolView( { onBack, width }: { onBack: () => void; wid
 					aria-describedby={ titleId }
 					onClick={ () =>
 						recordTracksEvent( 'calypso_dashboard_sites_new_site_ai_tool_allow_full_access_click', {
+							...tracksAudienceProps,
 							integration: agent.key,
 						} )
 					}
@@ -316,6 +321,7 @@ export default function AiToolView( { onBack, width }: { onBack: () => void; wid
 				aria-describedby={ titleId }
 				onClick={ () => {
 					recordTracksEvent( 'calypso_dashboard_sites_new_site_ai_tool_connect_click', {
+						...tracksAudienceProps,
 						integration: agent.key,
 						try_again: status === 'stuck',
 					} );
@@ -361,14 +367,14 @@ export default function AiToolView( { onBack, width }: { onBack: () => void; wid
 	}
 
 	return (
-		<VStack
-			spacing={ 6 }
+		<Stack
+			direction="column"
+			gap="xl"
 			className="dashboard-add-new-site-ai-tool"
-			// The menu's width, so the modal keeps its size between the two steps.
 			style={ width ? { width } : undefined }
 		>
 			{ /* Under the modal's own title, one line says what this step is for. It takes focus as the step opens. */ }
-			<Text ref={ introRef } as="p" tabIndex={ -1 }>
+			<Text render={ <p /> } ref={ introRef } tabIndex={ -1 }>
 				{ __(
 					'Connect your AI tool to WordPress.com and allow full access. Then build your site by chatting.'
 				) }
@@ -423,6 +429,6 @@ export default function AiToolView( { onBack, width }: { onBack: () => void; wid
 					{ __( 'Back' ) }
 				</Button>
 			</div>
-		</VStack>
+		</Stack>
 	);
 }

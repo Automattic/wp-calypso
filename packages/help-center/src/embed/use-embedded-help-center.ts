@@ -1,7 +1,12 @@
 import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
 import { useCallback, useEffect, useRef, useState } from '@wordpress/element';
 import { HELP_CENTER_STORE } from '../stores';
-import { connectHelpCenterEmbedApp, isOriginOf, type HelpCenterEmbedApp } from './app';
+import {
+	connectHelpCenterEmbedApp,
+	isOriginOf,
+	watchPageTitle,
+	type HelpCenterEmbedApp,
+} from './app';
 import { readEmbedIntent } from './intent';
 import {
 	DRAG_HANDLE_SELECTOR,
@@ -55,6 +60,7 @@ export function useEmbeddedHelpCenter( { mode, site, intent }: Options ): Embedd
 	const appRef = useRef< HelpCenterEmbedApp | undefined >( undefined );
 	const siteRef = useRef( site );
 	siteRef.current = site;
+	const ownTitle = useRef( document.title );
 
 	const registry = useRegistry();
 	const { setShowHelpCenter, setShowSupportDoc, setNavigateToRoute } =
@@ -188,6 +194,15 @@ export function useEmbeddedHelpCenter( { mode, site, intent }: Options ): Embedd
 			sizes.disconnect();
 		};
 	}, [ mode, isShown, isMinimized, isConnected ] );
+
+	useEffect( () => {
+		// A window shows its own title. A frame's is out of sight, so its page puts it on the tab.
+		if ( mode !== 'iframe' ) {
+			return;
+		}
+
+		return watchPageTitle( ownTitle.current, ( title ) => appRef.current?.setTitle( title ) );
+	}, [ mode ] );
 
 	const handleClose = useCallback( () => {
 		setShowHelpCenter( false, undefined, true );

@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { useState } from 'react';
 import SegmentedControl from '.';
 
@@ -36,21 +35,5 @@ function SimplifiedSegmentedControl( {
 
 	return <SegmentedControl { ...props }>{ renderedOptions }</SegmentedControl>;
 }
-
-SimplifiedSegmentedControl.propTypes = {
-	className: PropTypes.string,
-	compact: PropTypes.bool,
-	primary: PropTypes.bool,
-	style: PropTypes.object,
-	initialSelected: PropTypes.string,
-	onSelect: PropTypes.func,
-	options: PropTypes.arrayOf(
-		PropTypes.shape( {
-			value: PropTypes.string.isRequired,
-			label: PropTypes.string.isRequired,
-			path: PropTypes.string,
-		} )
-	).isRequired,
-};
 
 export default SimplifiedSegmentedControl;

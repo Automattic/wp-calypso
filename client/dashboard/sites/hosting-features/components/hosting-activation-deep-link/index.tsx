@@ -1,12 +1,8 @@
 import { DotcomFeatures, HostingFeatures } from '@automattic/api-core';
-import {
-	Button,
-	Modal,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, Modal } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { check, Icon } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { addQueryArgs } from '@wordpress/url';
 import { useEffect, useState } from 'react';
 import { useConsumeSearchParams } from '../../../../app/hooks/use-consume-search-params';
@@ -94,14 +90,15 @@ export default function HostingActivationDeepLink( { site }: { site: Site } ) {
 				onRequestClose={ () => setIsRequested( false ) }
 				size="medium"
 			>
-				<VStack spacing={ 6 }>
-					<Text as="p" variant="muted">
+				<Stack direction="column" gap="xl">
+					<Text tone="muted" render={ <p /> }>
 						{ __( 'Upgrade to a paid plan to access these tools for your site.' ) }
 					</Text>
-					<VStack
-						as="ul"
+					<Stack
+						direction="column"
+						gap="md"
+						render={ <ul /> }
 						role="list"
-						spacing={ 3 }
 						style={ { margin: 0, padding: 0, listStyle: 'none' } }
 					>
 						{ /* Only tools every plan offered by `feature=sftp` includes. */ }
@@ -112,12 +109,12 @@ export default function HostingActivationDeepLink( { site }: { site: Site } ) {
 							__( 'Deploy from GitHub' ),
 							__( 'Advanced settings' ),
 						].map( ( feature ) => (
-							<HStack as="li" key={ feature } justify="flex-start" spacing={ 3 }>
+							<Stack gap="md" align="center" justify="flex-start" render={ <li /> } key={ feature }>
 								<Icon icon={ check } size={ 24 } style={ { flexShrink: 0 } } />
 								<Text>{ feature }</Text>
-							</HStack>
+							</Stack>
 						) ) }
-					</VStack>
+					</Stack>
 					<ButtonStack justify="flex-end">
 						<Button
 							__next40pxDefaultSize
@@ -146,7 +143,7 @@ export default function HostingActivationDeepLink( { site }: { site: Site } ) {
 							{ __( 'Upgrade plan' ) }
 						</Button>
 					</ButtonStack>
-				</VStack>
+				</Stack>
 			</Modal>
 		);
 	}

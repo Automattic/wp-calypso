@@ -1,10 +1,6 @@
-import {
-	Button,
-	CheckboxControl,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, CheckboxControl } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { Notice } from '../../../../components/notice';
 import { Text } from '../../../../components/text';
 import type { LockoutRisk } from '../../utils/lockout';
@@ -66,12 +62,12 @@ export default function LockoutWarning( {
 				risk === 'match' ? __( 'This rule could block you' ) : __( 'This rule might block you' )
 			}
 		>
-			<VStack spacing={ 3 }>
+			<Stack direction="column" gap="md">
 				<Text>
 					{ [ getVisitorText( ip, countryName ), explanation ].filter( Boolean ).join( ' ' ) }
 				</Text>
 				{ onAddException && ip && (
-					<HStack justify="flex-start">
+					<Stack gap="sm" align="center" justify="flex-start">
 						<Button
 							variant="secondary"
 							disabled={ disabled }
@@ -84,7 +80,7 @@ export default function LockoutWarning( {
 								ip
 							) }
 						</Button>
-					</HStack>
+					</Stack>
 				) }
 				<CheckboxControl
 					label={ __( 'I understand this rule could block me' ) }
@@ -93,7 +89,7 @@ export default function LockoutWarning( {
 					onChange={ onConfirm }
 					__nextHasNoMarginBottom
 				/>
-			</VStack>
+			</Stack>
 		</Notice>
 	);
 }

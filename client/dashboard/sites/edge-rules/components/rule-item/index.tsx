@@ -14,6 +14,7 @@ import {
 import { useViewportMatch } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
 import { moreVertical } from '@wordpress/icons';
+import { Icon, Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { useLocale } from '../../../../app/locale';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
@@ -23,6 +24,7 @@ import { Text } from '../../../../components/text';
 import { formatDate } from '../../../../utils/datetime';
 import { describeRule, getRuleTypeLabel } from '../../utils/describe-rule';
 import { canEditInWizard } from '../../utils/rule-form';
+import { getRuleTypeIcon } from '../../utils/rule-type-icon';
 import RuleStatusBadge from './rule-status-badge';
 import type { EdgeRule } from '@automattic/api-core';
 
@@ -70,7 +72,9 @@ export default function RuleItem( {
 	);
 
 	const sentence = describeRule( rule, locale );
-	const isEnabled = rule.desired_state === 'enabled';
+	const isSuspended = rule.desired_state === 'suspended' && rule.edge_state !== 'invalid';
+	const canEnable = rule.desired_state !== 'enabled' && rule.edge_state !== 'invalid';
+	const canDisable = rule.desired_state !== 'disabled';
 	const isBusy = enableMutation.isPending || disableMutation.isPending || deleteMutation.isPending;
 
 	const meta = [
@@ -88,25 +92,33 @@ export default function RuleItem( {
 
 	return (
 		<Layout alignment="topLeft" justify="space-between" spacing={ 4 }>
-			<VStack spacing={ 1 }>
-				<Text weight={ 500 }>{ sentence }</Text>
-				<Text variant="muted" size={ 12 }>
-					{ meta.join( ' · ' ) }
-				</Text>
-				{ rule.description && (
-					<Text variant="muted">
-						{ sprintf(
-							/* translators: %s: the reason the rule was added, written by the site owner */
-							__( 'Why: %s' ),
-							rule.description
-						) }
+			<Stack gap="sm" align="flex-start" justify="flex-start">
+				<Icon icon={ getRuleTypeIcon( rule.rule_key ) } style={ { flexShrink: 0 } } />
+				<Stack direction="column" gap="xs">
+					<Text variant="heading-md">{ sentence }</Text>
+					<Text variant="body-sm" tone="muted">
+						{ meta.join( ' · ' ) }
 					</Text>
-				) }
-			</VStack>
-			<HStack
-				spacing={ 2 }
+					{ rule.description && (
+						<Text tone="muted">
+							{ sprintf(
+								/* translators: %s: the reason the rule was added, written by the site owner */
+								__( 'Why: %s' ),
+								rule.description
+							) }
+						</Text>
+					) }
+					{ isSuspended && (
+						<Text tone="muted">
+							{ __( 'Paused by Suspend all. Restore all will turn this rule back on.' ) }
+						</Text>
+					) }
+				</Stack>
+			</Stack>
+			<Stack
+				gap="sm"
+				align="center"
 				justify={ isDesktop ? 'flex-end' : 'flex-start' }
-				expanded={ false }
 				style={ { flexShrink: 0 } }
 			>
 				<RuleStatusBadge rule={ rule } />
@@ -131,7 +143,17 @@ export default function RuleItem( {
 										{ __( 'Edit' ) }
 									</RouterLinkMenuItem>
 								) }
-								{ isEnabled ? (
+								{ canEnable && (
+									<MenuItem
+										onClick={ () => {
+											enableMutation.mutate( rule.atomic_edge_rule_id );
+											onClose();
+										} }
+									>
+										{ __( 'Enable' ) }
+									</MenuItem>
+								) }
+								{ canDisable && (
 									<MenuItem
 										onClick={ () => {
 											disableMutation.mutate( rule.atomic_edge_rule_id );
@@ -140,17 +162,6 @@ export default function RuleItem( {
 									>
 										{ __( 'Disable' ) }
 									</MenuItem>
-								) : (
-									rule.edge_state !== 'invalid' && (
-										<MenuItem
-											onClick={ () => {
-												enableMutation.mutate( rule.atomic_edge_rule_id );
-												onClose();
-											} }
-										>
-											{ __( 'Enable' ) }
-										</MenuItem>
-									)
 								) }
 								<MenuItem
 									isDestructive
@@ -165,7 +176,7 @@ export default function RuleItem( {
 						) }
 					</DropdownMenu>
 				) }
-			</HStack>
+			</Stack>
 			<ConfirmModal
 				isOpen={ isConfirmingDelete }
 				confirmButtonProps={ {

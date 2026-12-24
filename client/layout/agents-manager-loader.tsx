@@ -1,4 +1,9 @@
-import { omnibarAgentsManagerEnabledQuery, queryClient } from '@automattic/api-queries';
+import {
+	isAutomatticianQuery,
+	omnibarAgentsManagerEnabledQuery,
+	queryClient,
+} from '@automattic/api-queries';
+import { useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
 import AsyncLoad from 'calypso/components/async-load';
@@ -28,6 +33,10 @@ export default function AgentsManagerLoader( {
 	const isPlugins = sectionName === 'plugins';
 	const isReady = useSectionAgentProvider( sectionName, !! user );
 	const canShowAiChatNode = useCanShowAiChatNode();
+	const { data: isAutomattician } = useQuery(
+		{ ...isAutomatticianQuery(), enabled: !! user },
+		queryClient
+	);
 
 	useEffect( () => {
 		const { queryKey } = omnibarAgentsManagerEnabledQuery();
@@ -48,7 +57,9 @@ export default function AgentsManagerLoader( {
 			key={ getSectionAgentProviderKey( sectionName ) }
 			require={ importAgentsManager }
 			placeholder={ null }
+			loadFailureFallback={ null }
 			currentUser={ user }
+			isA11n={ isAutomattician }
 			sectionName={ sectionName }
 			site={ isPlugins ? ( selectedSite ?? null ) : site }
 			currentSiteId={ isPlugins || isSiteSpecific ? selectedSite?.ID : undefined }

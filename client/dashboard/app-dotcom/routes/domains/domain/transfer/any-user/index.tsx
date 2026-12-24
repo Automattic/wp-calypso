@@ -5,16 +5,11 @@ import {
 	deleteDomainTransferRequestMutation,
 } from '@automattic/api-queries';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
-import {
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-	Button,
-	Modal,
-} from '@wordpress/components';
+import { Button, Modal } from '@wordpress/components';
 import { DataForm, useFormValidity } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
 import { useLocale } from '../../../../../../app/locale';
@@ -25,6 +20,7 @@ import Notice from '../../../../../../components/notice';
 import { PageHeader } from '../../../../../../components/page-header';
 import PageLayout from '../../../../../../components/page-layout';
 import { SectionHeader } from '../../../../../../components/section-header';
+import { Text } from '../../../../../../components/text';
 import { formatDate } from '../../../../../../utils/datetime';
 import { hasGSuiteWithUs, hasTitanMailWithUs } from '../../../../../../utils/domain';
 import { domainRoute } from '../../route';
@@ -50,7 +46,7 @@ const form = {
 	fields: [ 'email' ],
 };
 
-export default function TransferDomainToAnyUser() {
+export default function DomainTransferToAnyUserScreen() {
 	const { domainName } = domainRoute.useParams() as { domainName: string };
 	const { data: domain } = useSuspenseQuery( domainQuery( domainName ) );
 	const { data: domainTransferRequest } = useSuspenseQuery(
@@ -125,9 +121,9 @@ export default function TransferDomainToAnyUser() {
 
 	const renderTransferForm = () => {
 		return (
-			<VStack spacing={ 8 }>
-				<VStack spacing={ 2 }>
-					<Text as="p">
+			<Stack direction="column" gap="2xl">
+				<Stack direction="column" gap="sm">
+					<Text render={ <p /> }>
 						{ createInterpolateElement(
 							/* Translators: %s: domain is the domain name */
 							__(
@@ -136,13 +132,13 @@ export default function TransferDomainToAnyUser() {
 							{ domain: <strong>{ domainName }</strong> }
 						) }
 					</Text>
-					<Text as="p">
+					<Text render={ <p /> }>
 						{ __(
 							'The recipient will need to provide updated contact information and accept the request before the domain transfer can be completed.'
 						) }
 					</Text>
 					{ hasEmailWithUs && (
-						<Text as="p">
+						<Text render={ <p /> }>
 							{ sprintf(
 								/* translators: %(domainName)s: the domain name */
 								__(
@@ -152,9 +148,9 @@ export default function TransferDomainToAnyUser() {
 							) }
 						</Text>
 					) }
-				</VStack>
+				</Stack>
 				<form onSubmit={ handleSubmit }>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						<DataForm< TransferFormData >
 							data={ formData }
 							fields={ fields }
@@ -165,7 +161,7 @@ export default function TransferDomainToAnyUser() {
 							} }
 						/>
 						{ renderTransferNotice() }
-						<HStack justify="flex-start">
+						<Stack gap="sm" align="center" justify="flex-start">
 							<Button
 								__next40pxDefaultSize
 								variant="primary"
@@ -175,10 +171,10 @@ export default function TransferDomainToAnyUser() {
 							>
 								{ __( 'Transfer domain' ) }
 							</Button>
-						</HStack>
-					</VStack>
+						</Stack>
+					</Stack>
 				</form>
-			</VStack>
+			</Stack>
 		);
 	};
 
@@ -188,7 +184,7 @@ export default function TransferDomainToAnyUser() {
 				title={ __( 'Confirm transfer' ) }
 				onRequestClose={ () => setIsTransferDialogOpen( false ) }
 			>
-				<VStack spacing={ 6 }>
+				<Stack direction="column" gap="xl">
 					<Text>
 						{ createInterpolateElement(
 							__( 'Do you want to transfer the ownership of <domainName/> to <recipientEmail/>?' ),
@@ -218,7 +214,7 @@ export default function TransferDomainToAnyUser() {
 							{ __( 'Confirm transfer' ) }
 						</Button>
 					</ButtonStack>
-				</VStack>
+				</Stack>
 			</Modal>
 		);
 	};
@@ -229,7 +225,7 @@ export default function TransferDomainToAnyUser() {
 				title={ __( 'Confirm cancel transfer' ) }
 				onRequestClose={ () => setIsCancelDialogOpen( false ) }
 			>
-				<VStack spacing={ 6 }>
+				<Stack direction="column" gap="xl">
 					<Text>
 						{ createInterpolateElement(
 							__( 'Are you sure you want to cancel the transfer request for <domainName/>?' ),
@@ -258,7 +254,7 @@ export default function TransferDomainToAnyUser() {
 							{ __( 'Cancel transfer' ) }
 						</Button>
 					</ButtonStack>
-				</VStack>
+				</Stack>
 			</Modal>
 		);
 	};
@@ -268,8 +264,8 @@ export default function TransferDomainToAnyUser() {
 		expiresAt.setHours( expiresAt.getHours() + 24 );
 
 		return (
-			<VStack spacing={ 8 }>
-				<Text as="p">
+			<Stack direction="column" gap="2xl">
+				<Text render={ <p /> }>
 					{ createInterpolateElement(
 						/* Translators: <domain/> is the domain name wrapped in a <strong> tag */
 						__(
@@ -278,21 +274,17 @@ export default function TransferDomainToAnyUser() {
 						{ domain: <strong>{ domainName }</strong> }
 					) }
 				</Text>
-				<VStack spacing={ 4 }>
-					<VStack>
-						<Text size={ 14 } weight={ 500 }>
-							{ __( 'Transfer recipient' ) }
-						</Text>
+				<Stack direction="column" gap="lg">
+					<Stack direction="column" gap="sm">
+						<Text variant="heading-md">{ __( 'Transfer recipient' ) }</Text>
 						<Text>{ transferEmail }</Text>
-					</VStack>
-					<VStack>
-						<Text size={ 14 } weight={ 500 }>
-							{ __( 'Valid until' ) }
-						</Text>
+					</Stack>
+					<Stack direction="column" gap="sm">
+						<Text variant="heading-md">{ __( 'Valid until' ) }</Text>
 						<Text>{ formatDate( expiresAt, locale ) }</Text>
-					</VStack>
-				</VStack>
-				<HStack justify="flex-start">
+					</Stack>
+				</Stack>
+				<Stack gap="sm" align="center" justify="flex-start">
 					<Button
 						__next40pxDefaultSize
 						variant="primary"
@@ -302,8 +294,8 @@ export default function TransferDomainToAnyUser() {
 					>
 						{ __( 'Cancel transfer' ) }
 					</Button>
-				</HStack>
-			</VStack>
+				</Stack>
+			</Stack>
 		);
 	};
 
@@ -320,13 +312,13 @@ export default function TransferDomainToAnyUser() {
 		>
 			<Card>
 				<CardBody>
-					<VStack spacing={ 3 }>
+					<Stack direction="column" gap="md">
 						<SectionHeader
 							title={ transferEmail ? __( 'Domain transfer pending' ) : __( 'Confirm new owner' ) }
 						/>
 						{ ! transferEmail && renderTransferForm() }
 						{ transferEmail && renderCancelTransfer() }
-					</VStack>
+					</Stack>
 				</CardBody>
 			</Card>
 			{ isTransferDialogOpen && renderConfirmationDialog() }

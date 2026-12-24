@@ -5,8 +5,8 @@ import {
 	useFormStatus,
 	Button,
 } from '@automattic/composite-checkout';
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { Fragment, useState } from 'react';
 import { PayPalLogo } from '../../../../components/paypal-logo';
 import { TaxLocationForm, defaultTaxLocation } from '../tax-location-form';
@@ -98,7 +98,7 @@ function PayPalFields( {
 		useState< StoredPaymentMethodTaxLocation >( defaultTaxLocation );
 
 	return (
-		<VStack className="paypal-fields">
+		<Stack direction="column" gap="sm" className="paypal-fields">
 			<TaxLocationForm
 				data={ taxLocationData }
 				onChange={ ( updated ) => {
@@ -107,7 +107,7 @@ function PayPalFields( {
 					onDataChange( newData );
 				} }
 			/>
-		</VStack>
+		</Stack>
 	);
 }
 

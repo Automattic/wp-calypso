@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { useState } from 'react';
 import ReaderExcerpt from 'calypso/blocks/reader-excerpt';
 import AutoDirection from 'calypso/components/auto-direction';
@@ -41,10 +40,6 @@ const StandardPost = ( { post, children, expandCard, postKey, isExpanded, site }
 			<div className="reader-post-card__post-details">{ children }</div>
 		</div>
 	);
-};
-
-StandardPost.propTypes = {
-	post: PropTypes.object.isRequired,
 };
 
 export default StandardPost;

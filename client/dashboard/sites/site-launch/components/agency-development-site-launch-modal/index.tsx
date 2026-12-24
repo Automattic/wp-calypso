@@ -1,11 +1,8 @@
-import {
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-	Button,
-	Modal,
-} from '@wordpress/components';
+import { Button, Modal } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { ButtonStack } from '../../../../components/button-stack';
+import { Text } from '../../../../components/text';
 
 interface AgencyDevelopmentSiteLaunchModalProps {
 	isLaunching: boolean;
@@ -20,8 +17,8 @@ export default function AgencyDevelopmentSiteLaunchModal( {
 }: AgencyDevelopmentSiteLaunchModalProps ) {
 	return (
 		<Modal title={ __( 'You’re about to launch this website' ) } onRequestClose={ onClose }>
-			<VStack spacing={ 6 }>
-				<Text as="p">
+			<Stack direction="column" gap="xl">
+				<Text render={ <p /> }>
 					{ __( 'After launch, we’ll bill your agency in the next billing cycle.' ) }
 				</Text>
 				<ButtonStack justify="flex-end">
@@ -42,7 +39,7 @@ export default function AgencyDevelopmentSiteLaunchModal( {
 						{ __( 'Launch site' ) }
 					</Button>
 				</ButtonStack>
-			</VStack>
+			</Stack>
 		</Modal>
 	);
 }

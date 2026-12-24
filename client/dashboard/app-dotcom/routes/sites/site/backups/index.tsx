@@ -2,7 +2,9 @@ import { HostingFeatures } from '@automattic/api-core';
 import { siteBySlugQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
+import { __ } from '@wordpress/i18n';
 import { useMemo } from 'react';
+import Notice from '../../../../../components/notice';
 import {
 	BackupsPage,
 	type BackupsNavigation,
@@ -11,10 +13,16 @@ import { SitesNoticeArbiter } from '../../../../../sites/components/notice-arbit
 import { hasHostingFeature } from '../../../../../utils/site-features';
 import { siteBackupDownloadRoute } from './backup/download/route';
 import { siteBackupRestoreRoute } from './backup/restore/route';
-import { siteBackupDetailRoute } from './backup/route';
+import { siteBackupRoute } from './backup/route';
 import { siteBackupsIndexRoute } from './route';
 
-function BackupsListPage( { siteSlug, rewindId }: { siteSlug: string; rewindId?: string } ) {
+export default function SiteBackupsScreen( {
+	siteSlug,
+	rewindId,
+}: {
+	siteSlug: string;
+	rewindId?: string;
+} ) {
 	const router = useRouter();
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 
@@ -28,7 +36,7 @@ function BackupsListPage( { siteSlug, rewindId }: { siteSlug: string; rewindId?:
 			selectBackup: ( id ) =>
 				id
 					? router.navigate( {
-							to: siteBackupDetailRoute.fullPath,
+							to: siteBackupRoute.fullPath,
 							params: { siteSlug, rewindId: id },
 							search: ( query: Record< string, string > ) => query,
 						} )
@@ -62,9 +70,17 @@ function BackupsListPage( { siteSlug, rewindId }: { siteSlug: string; rewindId?:
 			navigation={ navigation }
 			rewindId={ rewindId }
 			hasBackups={ hasHostingFeature( site, HostingFeatures.BACKUPS_SELF_SERVE ) }
-			extraNotices={ <SitesNoticeArbiter /> }
+			extraNotices={
+				<SitesNoticeArbiter>
+					{ site.__inaccessible_jetpack_error && (
+						<Notice variant="warning">
+							{ __(
+								'Your site’s time zone setting is currently unavailable. Dates and times on this page are displayed in UTC instead.'
+							) }
+						</Notice>
+					) }
+				</SitesNoticeArbiter>
+			}
 		/>
 	);
 }
-
-export default BackupsListPage;

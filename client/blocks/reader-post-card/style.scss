@@ -1006,7 +1006,7 @@
 	vertical-align: middle;
 }
 
-.tag-stream__main .reader-post-card__byline-details {
+.tag-stream__main .reader-post-card:not(.is-stream-post) .reader-post-card__byline-details {
 	display: flex;
 	justify-content: space-between;
 

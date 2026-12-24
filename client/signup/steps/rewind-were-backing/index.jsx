@@ -1,6 +1,5 @@
 import { Card, Button } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import StepWrapper from 'calypso/signup/step-wrapper';
@@ -8,17 +7,6 @@ import { getSignupDependencyStore } from 'calypso/state/signup/dependency-store/
 import './style.scss';
 
 class RewindWereBacking extends Component {
-	static propTypes = {
-		flowName: PropTypes.string,
-		goToNextStep: PropTypes.func.isRequired,
-		positionInFlow: PropTypes.number,
-		stepName: PropTypes.string,
-
-		// Connected props
-		siteSlug: PropTypes.string.isRequired,
-		dependencyStore: PropTypes.object,
-	};
-
 	stepContent = () => {
 		const { translate, siteSlug, dependencyStore } = this.props;
 

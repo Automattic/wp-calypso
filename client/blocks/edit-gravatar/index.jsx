@@ -4,7 +4,6 @@ import { caution } from '@wordpress/icons';
 import { addQueryArgs } from '@wordpress/url';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import VerifyEmailDialog from 'calypso/components/email-verification/email-verification-dialog';
@@ -27,15 +26,6 @@ const GRAVATAR_IMG_SIZE = 400;
 export class EditGravatar extends Component {
 	state = {
 		showEmailVerificationNotice: false,
-	};
-
-	static propTypes = {
-		translate: PropTypes.func,
-		user: PropTypes.object,
-		recordClickButtonEvent: PropTypes.func,
-		recordAvatarUpdatedEvent: PropTypes.func,
-		receiveGravatarDetails: PropTypes.func,
-		onAvatarUpdated: PropTypes.func,
 	};
 
 	quickEditor = null;

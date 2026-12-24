@@ -1,11 +1,9 @@
-import {
-	TextareaControl,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { TextareaControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { useState } from 'react';
+import { Text } from '../../../../components/text';
 import type { Receipt } from '@automattic/api-core';
 
 import './style.scss';
@@ -19,12 +17,13 @@ export default function BillingDetailsField( { receipt }: { receipt: Receipt } )
 	const isEmpty = billingDetailsText.trim().length === 0;
 
 	return (
-		<VStack
-			spacing={ 1 }
-			alignment="flex-start"
+		<Stack
+			direction="column"
+			gap="xs"
+			align="flex-start"
 			className={ clsx( 'receipt-billing-details', { 'is-empty': isEmpty } ) }
 		>
-			<Text upperCase variant="muted" size={ 11 }>
+			<Text variant="heading-sm" tone="muted">
 				{ __( 'Billing details' ) }
 			</Text>
 			<TextareaControl
@@ -37,11 +36,11 @@ export default function BillingDetailsField( { receipt }: { receipt: Receipt } )
 			/>
 			{ /* A printed textarea clips its overflow, so mirror the text into a print-only element. */ }
 			<div className="receipt-billing-details-printable">{ billingDetailsText }</div>
-			<Text variant="muted" size={ 11 } className="receipt-billing-details-description">
+			<Text variant="body-sm" tone="muted" className="receipt-billing-details-description">
 				{ __(
 					'Use this field to add your billing information (eg. business address) before printing.'
 				) }
 			</Text>
-		</VStack>
+		</Stack>
 	);
 }

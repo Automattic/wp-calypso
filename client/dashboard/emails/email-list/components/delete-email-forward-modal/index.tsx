@@ -1,13 +1,10 @@
 import { deleteEmailForwardMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-	Button,
-} from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import { useEffect } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
@@ -73,7 +70,7 @@ export default function DeleteEmailForwardModal( {
 		closeModal?.();
 	};
 	return (
-		<VStack spacing={ 4 }>
+		<Stack direction="column" gap="lg">
 			<Text>
 				{ sprintf(
 					/* translators: %1$s is the email and %2$s is the forwarding destination address. */
@@ -82,7 +79,7 @@ export default function DeleteEmailForwardModal( {
 					email.forwardingTo ?? ''
 				) }
 			</Text>
-			<HStack justify="right">
+			<Stack gap="sm" align="center" justify="right">
 				<Button
 					__next40pxDefaultSize
 					variant="tertiary"
@@ -103,7 +100,7 @@ export default function DeleteEmailForwardModal( {
 				>
 					{ __( 'Remove' ) }
 				</Button>
-			</HStack>
-		</VStack>
+			</Stack>
+		</Stack>
 	);
 }

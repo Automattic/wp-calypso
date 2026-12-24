@@ -34,6 +34,8 @@ import type { OmnibarNode, OmnibarNodeBuilders } from '@automattic/omnibar';
 import type { ShoppingCartManagerClient } from '@automattic/shopping-cart';
 
 const onClickResponsiveMenu = () => omnibarEvents.mobileMenu.emit();
+const onClickLink = ( event: React.MouseEvent, node: OmnibarNode ) =>
+	omnibarEvents.linkClick.emit( { event, node } );
 
 export default function OmnibarContainer( {
 	user,
@@ -119,7 +121,7 @@ function ConnectedOmnibar( {
 			stats: createStatsSparklineNodeBuilder( { siteId, resolveHref } ),
 			'launch-site': launchSiteNodeBuilder,
 			...( supports.commandPalette ? {} : { 'command-palette': () => null } ),
-			reader: supports.reader ? createReaderNodeBuilder( { sectionGroup } ) : () => null,
+			reader: createReaderNodeBuilder( { sectionGroup } ),
 			'help-center': supports.help ? helpCenterNodeBuilder : () => null,
 			notes: supports.notifications ? notificationsNodeBuilder : () => null,
 			'my-wpcom-account': createWpcomAccountNodeBuilder(),
@@ -209,6 +211,7 @@ function ConnectedOmnibar( {
 			<Omnibar
 				nodes={ omnibarNodes }
 				onClickResponsiveMenu={ handleClickResponsiveMenu }
+				onClickLink={ onClickLink }
 				className={ isSupportSession() ? 'is-support-session' : undefined }
 			/>
 			{ shoppingCartPanel }

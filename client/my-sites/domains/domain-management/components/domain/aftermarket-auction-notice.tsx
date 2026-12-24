@@ -6,7 +6,7 @@ import Notice from 'calypso/components/notice';
 const AftermarketAutcionNotice = ( { domainName }: { domainName: string } ) => {
 	const translate = useTranslate();
 	const text = translate(
-		'{{strong}}%(domain)s{{/strong}} expired over 30 days ago and has been offered for sale at auction. Currently it is not possible to renew it. {{a}}Learn more{{/a}}',
+		'{{strong}}%(domain)s{{/strong}} expired over 30 days ago and is in auction, so it is not possible to transfer it. {{a}}Learn more{{/a}}',
 
 		{
 			components: {

@@ -1,11 +1,11 @@
 import { DotcomFeatures, DotcomPlans, getPlanNames } from '@automattic/api-core';
-import { __experimentalText as Text } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { settings } from '@wordpress/icons';
 import { addQueryArgs } from '@wordpress/url';
 import React from 'react';
 import { getCurrentDashboard } from '../../../../app/routing';
 import { Callout } from '../../../../components/callout';
+import { Text } from '../../../../components/text';
 import { ThemedIllustration } from '../../../../components/themed-illustration';
 import UpsellCTAButton from '../../../../components/upsell-cta-button';
 import { redirectToDashboardLink, wpcomLink } from '../../../../utils/link';
@@ -57,7 +57,7 @@ export default function UpsellCallout( {
 	const upsellPlanRequirement = upsellPlanRequirementProp ?? getDefaultPlanRequirement( feature );
 
 	const handleUpsellClick = () => {
-		const backUrl = redirectToDashboardLink( { supportBackport: true } );
+		const backUrl = redirectToDashboardLink();
 
 		window.location.href = addQueryArgs( wpcomLink( '/setup/plan-upgrade/' ), {
 			siteSlug: site.slug,
@@ -88,9 +88,9 @@ export default function UpsellCallout( {
 					{ React.isValidElement( upsellDescription ) ? (
 						upsellDescription
 					) : (
-						<Text variant="muted">{ upsellDescription ?? defaultProps.description }</Text>
+						<Text tone="muted">{ upsellDescription ?? defaultProps.description }</Text>
 					) }
-					<Text variant="muted">
+					<Text tone="muted">
 						{ upsellPlanRequirement === 'any'
 							? __( 'Available on WordPress.com paid plans.' )
 							: sprintf(

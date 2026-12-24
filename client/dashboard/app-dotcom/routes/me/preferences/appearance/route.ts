@@ -3,10 +3,9 @@ import { isEnabled } from '@automattic/calypso-config';
 import { createRoute, createLazyRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
 import { dashboardRedirect } from '../../../../../app/router/redirect';
-import { isDashboardBackport } from '../../../../../utils/is-dashboard-backport';
 import { preferencesRoute } from '../route';
 
-export const appearanceRoute = createRoute( {
+export const preferencesAppearanceRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{
@@ -16,15 +15,7 @@ export const appearanceRoute = createRoute( {
 	} ),
 	getParentRoute: () => preferencesRoute,
 	path: 'appearance',
-	beforeLoad: async ( { context } ) => {
-		if (
-			! context.config.supports.darkMode ||
-			! context.config.supports.colorScheme ||
-			isDashboardBackport()
-		) {
-			throw dashboardRedirect( { to: '/me/preferences', replace: true } );
-		}
-
+	beforeLoad: async () => {
 		// Gate the page like the Appearance summary button so it can't be reached by direct URL.
 		const preferences = await queryClient.ensureQueryData( rawUserPreferencesQuery() );
 		const hasUsedColorScheme = preferences[ 'hosting-dashboard-color-scheme' ] !== undefined;
@@ -35,7 +26,7 @@ export const appearanceRoute = createRoute( {
 	},
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'appearance' )( {
+		createLazyRoute( 'preferences-appearance' )( {
 			component: d.default,
 		} )
 	)

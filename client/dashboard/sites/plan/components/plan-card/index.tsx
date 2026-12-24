@@ -3,25 +3,21 @@ import { siteCurrentPlanQuery, siteByIdQuery, sitePurchasesQuery } from '@automa
 import { JetpackLogo } from '@automattic/components/src/logos/jetpack-logo';
 import { useHasEnTranslation } from '@automattic/i18n-utils';
 import { useQuery } from '@tanstack/react-query';
-import {
-	Button,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-	Icon,
-} from '@wordpress/components';
+import { Icon } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { wordpress } from '@wordpress/icons';
-import { Link, Tooltip } from '@wordpress/ui';
+import { Link, Tooltip, Stack } from '@wordpress/ui';
 import { useAnalytics } from '../../../../app/analytics';
 import { useAppContext } from '../../../../app/context';
 import { useLocale } from '../../../../app/locale';
-import { purchasesRoute } from '../../../../app-dotcom/routes/me/billing/purchases/route';
+import { billingPurchasesRoute } from '../../../../app-dotcom/routes/me/billing/purchases/route';
 import { getPurchaseExpiryStatusText } from '../../../../billing/purchase-status/components/purchase-expiry-status';
 import Grid from '../../../../components/grid';
 import OverviewCard from '../../../../components/overview-card';
 import RouterLinkButton from '../../../../components/router-link-button';
+import { Text } from '../../../../components/text';
+import { useSiteIsPreview } from '../../../../hooks/use-site-is-preview';
 import { formatDate } from '../../../../utils/datetime';
-import { isDashboardBackport } from '../../../../utils/is-dashboard-backport';
 import { wpcomLink } from '../../../../utils/link';
 import {
 	getJetpackProductsForSite,
@@ -30,7 +26,6 @@ import {
 } from '../../../../utils/site-plan';
 import { isSelfHostedJetpackConnected } from '../../../../utils/site-types';
 import { getSitePlanUrl } from '../../../../utils/site-url';
-import { useSiteIsPreview } from '../../../hooks/use-site-is-preview';
 import SiteStorageStat from '../../../storage/components/site-storage-stat';
 import { getPreviewBuyUrl } from '../../../utils/wow-funnel';
 import SiteBandwidthStat from './site-bandwidth-stat';
@@ -55,16 +50,16 @@ function getJetpackProductsDescription( products: typeof JETPACK_PRODUCTS ) {
 
 function SitePlanStats( { site }: { site: Site } ) {
 	return (
-		<VStack spacing={ 4 }>
+		<Stack direction="column" gap="lg">
 			<SiteStorageStat site={ site } />
-			<SiteBandwidthStat site={ site } />
-		</VStack>
+			<SiteBandwidthStat key={ site.ID } site={ site } />
+		</Stack>
 	);
 }
 
 function useHasBillingRoutes() {
 	const { supports } = useAppContext();
-	return !! supports.me && !! supports.me.billing;
+	return supports.me;
 }
 
 // Without billing routes, every plan link leaves the app, onboarding ones included,
@@ -83,18 +78,6 @@ function SeeAllPurchasesLink( { site }: { site: Site } ) {
 		recordTracksEvent( 'calypso_dashboard_site_overview_see_all_purchases_click' );
 	};
 
-	if ( isDashboardBackport() ) {
-		return (
-			<Button
-				variant="link"
-				href={ `/purchases/subscriptions/${ site.slug }` }
-				onClick={ handleClick }
-			>
-				{ __( 'See all purchases' ) }
-			</Button>
-		);
-	}
-
 	if ( ! hasBillingRoutes ) {
 		return (
 			<Link
@@ -110,7 +93,7 @@ function SeeAllPurchasesLink( { site }: { site: Site } ) {
 	return (
 		<RouterLinkButton
 			variant="link"
-			to={ purchasesRoute.fullPath }
+			to={ billingPurchasesRoute.fullPath }
 			search={ { site: site.ID } }
 			onClick={ handleClick }
 		>
@@ -143,7 +126,7 @@ function JetpackPlanCard( {
 			tracksId="site-overview-plan"
 			isLoading={ isLoading }
 			bottom={
-				<VStack spacing={ 3 }>
+				<Stack direction="column" gap="md">
 					<Grid
 						className="jetpack-plan-card__icons"
 						columns={ 4 }
@@ -163,10 +146,10 @@ function JetpackPlanCard( {
 							</Tooltip.Root>
 						) ) }
 					</Grid>
-					<Text variant="muted" lineHeight="16px" size={ 12 }>
+					<Text variant="body-sm" tone="muted">
 						{ getJetpackProductsDescription( products ) }
 					</Text>
-				</VStack>
+				</Stack>
 			}
 		/>
 	);
@@ -197,10 +180,10 @@ function WpcomPlanCard( {
 			tracksId="site-overview-plan"
 			isLoading={ isLoading }
 			bottom={
-				<VStack spacing={ 3 }>
+				<Stack direction="column" gap="md">
 					<SitePlanStats site={ site } />
 					{ hasPurchases && <SeeAllPurchasesLink site={ site } /> }
-				</VStack>
+				</Stack>
 			}
 		/>
 	);

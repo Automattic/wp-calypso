@@ -17,13 +17,14 @@
 	"sideEffects": false,
 	"scripts": {
 		"clean": "rm -rf dist",
-		"build": "transpile",
+		"build": "tsc --build ./tsconfig.json ./tsconfig-cjs.json",
 		"prepack": "yarn run clean && yarn run build"
 	},
 	"files": [
 		"dist",
 		"src",
-		"types"
+		"types",
+		"!**/*.tsbuildinfo"
 	],
 	"types": "types",
 	"keywords": [
@@ -41,8 +42,11 @@
 	"bugs": "https://github.com/Automattic/wp-calypso/issues",
 	"homepage": "https://github.com/Automattic/wp-calypso/tree/HEAD/packages/calypso-router#readme",
 	"devDependencies": {
-		"jsdom": "^20.0.3",
-		"vite": "^8.3.8",
+		"@automattic/calypso-typescript-config": "workspace:^",
+		"@typescript/native": "npm:typescript@^7.1.2",
+		"jsdom": "^31.3.0",
+		"typescript": "npm:@typescript/typescript6@^6.0.2",
+		"vite": "^8.4.4",
 		"vitest": "^5.1.2"
 	}
 }

@@ -125,6 +125,51 @@ Before the footer line existed, desktop clicks on the main login view reported `
 - `flow` (string): The stepper flow (`/setup/onboarding/user` only)
 - `step` (string): The stepper step (`/setup/onboarding/user` only)
 
+## Social Account Events
+
+These cover the screens between a social login and a connected account. Every event has `social_account_type` (string), the social login's service, such as `google` or `apple`.
+
+When no WordPress.com account matches the social login:
+
+- `calypso_login_social_no_account_create_click`: "Create an account"
+- `calypso_login_social_no_account_log_in_click`: "I already have an account"
+- `calypso_login_social_no_account_tos_link_click`: "Terms of Service"
+- `calypso_login_social_no_account_privacy_link_click`: "Privacy Policy"
+
+When the person logs in to the account that the social login will be connected to:
+
+- `calypso_login_social_link_send_code`: A login code was requested. `is_resend` (boolean) is `true` for "resend the email" on the code step. The login form can send the first code on its own, without a click
+- `calypso_login_social_link_use_password`: "Use your password instead"
+- `calypso_login_social_link_use_code`: "Email me a code instead"
+- `calypso_login_social_link_use_different_account`: "Use a different account"
+- `calypso_login_social_link_code_success`: The code was right
+
+`send_code`, `use_different_account` and `code_success` have `origin` (string): `social-link` for the screen that confirms the matching account, or `login-form` when no account matched and the person logs in to one they already have.
+
+When the social login is connected to the account:
+
+- `calypso_login_social_connect_button_click`: "Connect". Some services connect on their own, without this click
+- `calypso_login_social_connect_success` and `calypso_login_social_connect_failure`: The result. `is_automatic` is `true` for a connection without a click, and `is_after_login` is `true` for one made on a second trip to the service after the login. Otherwise they are absent. A failure has `error_code` (string)
+- `calypso_login_social_connect_retry_click`: "Try again" after a failure, or after a cancel at the service, which records no failure event
+- `calypso_login_social_connect_skip_click`: "Continue without connecting" after a failure or a cancel
+- `calypso_login_social_connect_error_continue_click`: "Continue" in the notice for a connection the server no longer accepts. `error_code` (string) is the server's error
+
+## ChatGPT and Claude connections
+
+### `calypso_mcp_oauth_login_step`
+
+Use this event to follow one connection through login or signup. A person can start in ChatGPT and sign in with Google. In that case, `integration` stays `chatgpt` and `method` changes to `google`.
+
+- Match `integration` and `attempt_id` to a validated server start within its 15-minute window. A browser hint alone cannot establish a start. The ID can link activity before and after sign-in.
+- When signup sends someone to login, Stepper can send the current page or the next step. Match its signup URL and the live attempt in the destination. An ordinary signup from `/start/account` can leave a previous destination in the tab. The Stepper signup form saves its full user URL, which can include a locale.
+- On a provider return that uses `login_redirect_to` or `signup_redirect_to`, require the departure from the same tab. With analytics enabled, `mcp_oauth_handoff` keeps the provider, connector, attempt ID and expiry in session storage. Each departure replaces or clears it. The earlier expiry applies. Without a match, leave the callback unattributed.
+- When the browser reports a reload or a history traversal, skip attribution from a saved login or signup destination. An earlier callback can reopen after a different connection has left for the same provider. A callback pasted into the address bar looks like a fresh navigation.
+- Count `login_visible` and `signup_visible` when the form appears. A form mounted behind a spinner adds no view. An automatic `provider_handoff` needs no `method_selected` event.
+- A provider return, a successful code exchange and a completed sign-in are separate steps. A successful `social_login` can still require a second factor. Check the server events for a signed-in return, consent and token redemption.
+- Count a retry on the same attempt once per transition. Keep a switch to another method separate from a failure. A missing event can reflect consent preferences, expiry, a new tab or a redirect. It cannot establish a cancellation.
+
+Use [the step recorder](../lib/login/mcp-oauth-step.ts) for the allowed `step` and `result` pairs and the optional `reason`. Use `unknown` when the method, entry or path is unclear. Keep URLs, credentials, provider responses and free-form error messages out of the event.
+
 ## Event Flow
 
 1. **Email Request**: `calypso_login_email_link_submit` → `calypso_login_email_link_success`/`calypso_login_email_link_failure`

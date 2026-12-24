@@ -2,7 +2,11 @@ export type EdgeRuleScope = 'site' | 'domain' | 'client' | 'platform';
 
 export type EdgeRuleWritableScope = Extract< EdgeRuleScope, 'site' | 'domain' >;
 
-export type EdgeRuleDesiredState = 'enabled' | 'disabled';
+/**
+ * `suspended` is set only by suspend-all. Restore-all and enable turn it back to `enabled`,
+ * and disable keeps it off through restore-all.
+ */
+export type EdgeRuleDesiredState = 'enabled' | 'disabled' | 'suspended';
 
 /**
  * `pending` until WP Cloud has applied the latest change at the edge. An `invalid` rule
@@ -120,7 +124,7 @@ export interface EdgeRuleCreateData {
 export interface EdgeRuleUpdateData {
 	rule_definition?: EdgeRuleDefinition;
 	rule_order?: number;
-	desired_state?: EdgeRuleDesiredState;
+	desired_state?: Exclude< EdgeRuleDesiredState, 'suspended' >;
 	description?: string;
 }
 

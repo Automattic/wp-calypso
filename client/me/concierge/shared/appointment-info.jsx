@@ -1,7 +1,6 @@
 import 'moment-timezone';
 import { CompactCard, FormLabel } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import Site from 'calypso/blocks/site';
 import FormattedHeader from 'calypso/components/formatted-header';
@@ -13,10 +12,6 @@ import { withLocalizedMoment } from 'calypso/components/localized-moment';
 import Confirmation from './confirmation';
 
 class AppointmentInfo extends Component {
-	static propTypes = {
-		appointment: PropTypes.object.isRequired,
-	};
-
 	renderAppointmentDetails() {
 		const {
 			appointment: { beginTimestamp, endTimestamp, id, scheduleId, meta },

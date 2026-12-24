@@ -1,14 +1,9 @@
 import CircularProgressBar from '@automattic/components/src/circular-progress-bar';
 import { Link } from '@tanstack/react-router';
-import {
-	Button,
-	__experimentalVStack as VStack,
-	__experimentalHStack as HStack,
-	__experimentalHeading as Heading,
-	Icon,
-} from '@wordpress/components';
+import { Button, __experimentalHeading as Heading, Icon } from '@wordpress/components';
 import { isRTL, __ } from '@wordpress/i18n';
 import { chevronLeft, chevronRight } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { useId } from 'react';
 import { useAnalytics } from '../../app/analytics';
@@ -118,26 +113,20 @@ export default function OverviewCard( {
 	}
 
 	const topContent = (
-		<HStack
-			className="dashboard-overview-card__content"
+		<Stack
+			gap="sm"
+			align="flex-start"
 			justify="space-between"
-			alignment="flex-start"
+			className="dashboard-overview-card__content"
 		>
-			<VStack spacing={ 4 } style={ { flexGrow: 1 } }>
-				<HStack justify="space-between">
-					<HStack spacing={ 2 } alignment="center" expanded={ false }>
+			<Stack direction="column" gap="lg" style={ { flexGrow: 1 } }>
+				<Stack gap="sm" align="center" justify="space-between">
+					<Stack gap="sm" align="center" justify="center">
 						{ icon && <Icon className="dashboard-overview-card__icon" icon={ icon } /> }
-						<Text
-							className="dashboard-overview-card__title"
-							variant="muted"
-							lineHeight="16px"
-							size={ 11 }
-							weight={ 500 }
-							upperCase
-						>
+						<Text variant="heading-sm" tone="muted" className="dashboard-overview-card__title">
 							{ title }
 						</Text>
-					</HStack>
+					</Stack>
 					{ ( relativeLink || plainAnchorLink ) && ! progress && (
 						<Icon
 							className="dashboard-overview-card__link-icon"
@@ -155,9 +144,9 @@ export default function OverviewCard( {
 							&#8599;
 						</span>
 					) }
-				</HStack>
-				<HStack justify="flex-start" alignment="baseline">
-					<VStack spacing={ 2 }>
+				</Stack>
+				<Stack gap="sm" align="baseline" justify="flex-start">
+					<Stack direction="column" gap="sm">
 						<Heading
 							level={ 2 }
 							size={ 20 }
@@ -169,19 +158,17 @@ export default function OverviewCard( {
 							</TextBlur>
 						</Heading>
 						<Text
+							variant="body-sm"
 							id={ descriptionId }
-							intent={ intent === 'warning' || intent === 'error' ? intent : undefined }
-							variant={ intent === 'warning' || intent === 'error' ? undefined : 'muted' }
-							lineHeight="16px"
-							size={ 12 }
+							tone={ intent === 'warning' || intent === 'error' ? intent : 'muted' }
 						>
 							<TextBlur isBlurred={ !! isLoading } length={ 20 }>
 								{ description }
 							</TextBlur>
 						</Text>
-					</VStack>
-				</HStack>
-			</VStack>
+					</Stack>
+				</Stack>
+			</Stack>
 			{ progress && (
 				<CircularProgressBar
 					ariaLabelledBy={ description ? descriptionId : undefined }
@@ -192,14 +179,10 @@ export default function OverviewCard( {
 					strokeColor="var(--wp-admin-theme-color)"
 					strokeWidth={ 1.5 }
 					variant={ progress.variant }
-					customText={
-						<Text lineHeight="20px" size={ 15 } weight={ 500 }>
-							{ progress.label }
-						</Text>
-					}
+					customText={ <Text variant="heading-lg">{ progress.label }</Text> }
 				/>
 			) }
-		</HStack>
+		</Stack>
 	);
 
 	const handleClick = () => {
@@ -299,14 +282,15 @@ export default function OverviewCard( {
 				{ bottom && (
 					<>
 						<Divider style={ { color: 'var(--dashboard-header__divider-color)' } } />
-						<VStack
-							className="dashboard-overview-card__content"
-							spacing={ 2 }
+						<Stack
+							direction="column"
+							gap="sm"
 							justify="flex-start"
+							className="dashboard-overview-card__content"
 							style={ { flexGrow: 1 } }
 						>
 							{ bottom }
-						</VStack>
+						</Stack>
 					</>
 				) }
 			</CardBody>

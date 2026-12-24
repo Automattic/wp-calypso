@@ -9,22 +9,12 @@ import {
 } from '@automattic/api-queries';
 import { useQuery, useSuspenseQuery, UseMutationResult } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import {
-	Button,
-	ComboboxControl,
-	RadioControl,
-	SelectControl,
-	ToggleControl,
-	__experimentalVStack as VStack,
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	Spinner,
-} from '@wordpress/components';
+import { Button, RadioControl, SelectControl, ToggleControl, Spinner } from '@wordpress/components';
 import { DataForm, Field, type DataFormControlProps } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Icon, lock } from '@wordpress/icons';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import {
 	createContext,
 	useContext,
@@ -34,7 +24,9 @@ import {
 	useCallback,
 	useRef,
 } from 'react';
+import ComboboxControl from '../../../../components/combobox-control';
 import { SectionHeader } from '../../../../components/section-header';
+import { Text } from '../../../../components/text';
 import { useInstallGithub } from '../../hooks/use-install-github';
 import { AdvancedWorkflowStyle } from '../advanced-workflow-style';
 import type {
@@ -119,43 +111,31 @@ const RepositorySelector = ( {
 	}, [ shouldRestoreFocus ] );
 
 	return (
-		<VStack spacing={ 2 }>
-			<Text weight={ 500 } size="11" style={ { textTransform: 'uppercase' } }>
-				{ __( 'Repository' ) }
-			</Text>
+		<Stack direction="column" gap="sm">
+			<Text variant="heading-sm">{ __( 'Repository' ) }</Text>
 			<div ref={ comboboxRef }>
 				<ComboboxControl
-					__next40pxDefaultSize
-					__nextHasNoMarginBottom
 					allowReset
 					label={ __( 'Repository' ) }
 					hideLabelFromVision
-					expandOnFocus={ false }
-					value={ currentValue === '' ? '' : currentValue?.toString() || '' }
-					onChange={ ( value ) => {
-						if ( ! value ) {
-							onChange( { [ id ]: '' } );
-							return;
-						}
-						onChange( { [ id ]: Number( value ) } );
-					} }
-					options={ field.elements || [] }
+					value={ currentValue?.toString() ?? '' }
+					onChange={ ( value ) => onChange( { [ id ]: value ? Number( value ) : '' } ) }
+					options={ field.elements ?? [] }
 					placeholder={ __( 'Select a repository' ) }
 					help={ description }
-					__experimentalRenderItem={ ( { item } ) => {
-						if ( item.private ) {
-							return (
-								<HStack alignment="left" spacing={ 1 }>
-									<Text style={ { color: 'currentColor' } }>{ item.label }</Text>
-									<Icon icon={ lock } size={ 16 } />
-								</HStack>
-							);
-						}
-						return <Text style={ { color: 'currentColor' } }>{ item.label }</Text>;
-					} }
+					renderOption={ ( item ) =>
+						'private' in item && item.private ? (
+							<Stack gap="xs" align="center" justify="flex-start">
+								{ item.label }
+								<Icon icon={ lock } size={ 16 } />
+							</Stack>
+						) : (
+							item.label
+						)
+					}
 				/>
 			</div>
-		</VStack>
+		</Stack>
 	);
 };
 
@@ -168,15 +148,13 @@ const GithubAccountSelector = ( {
 	const { id, getValue } = field;
 
 	return (
-		<VStack spacing={ 2 }>
-			<HStack justify="space-between" alignment="center">
-				<Text weight={ 500 } size="11" style={ { textTransform: 'uppercase' } }>
-					{ __( 'GitHub account' ) }
-				</Text>
+		<Stack direction="column" gap="sm">
+			<Stack gap="sm" align="center" justify="space-between">
+				<Text variant="heading-sm">{ __( 'GitHub account' ) }</Text>
 				<Button variant="link" onClick={ onAddGithubAccount }>
 					{ __( 'Add GitHub account' ) }
 				</Button>
-			</HStack>
+			</Stack>
 			<SelectControl
 				__next40pxDefaultSize
 				__nextHasNoMarginBottom
@@ -191,7 +169,7 @@ const GithubAccountSelector = ( {
 						: [ { label: __( 'Select a GitHub account' ), value: '' } ]
 				}
 			/>
-		</VStack>
+		</Stack>
 	);
 };
 
@@ -615,32 +593,32 @@ export const ConnectRepositoryForm = ( {
 
 	if ( isLoadingInstallations ) {
 		return (
-			<HStack alignment="center">
+			<Stack gap="sm" align="center" justify="center">
 				<Spinner />
-			</HStack>
+			</Stack>
 		);
 	}
 
 	if ( githubInstallationsError ) {
 		return (
-			<VStack spacing={ 6 }>
+			<Stack direction="column" gap="xl">
 				<SectionHeader
 					title={ __( 'Install the WordPress.com app on GitHub' ) }
 					description={ __(
 						'To access your repositories, install the WordPress.com app on your GitHub account and grant it the necessary permissions.'
 					) }
 				/>
-				<HStack alignment="center">
+				<Stack gap="sm" align="center" justify="center">
 					<Button variant="primary" onClick={ handleAddGithubAccount }>
 						{ __( 'Install the WordPress.com app' ) }
 					</Button>
-				</HStack>
-			</VStack>
+				</Stack>
+			</Stack>
 		);
 	}
 
 	return (
-		<VStack spacing={ 6 }>
+		<Stack direction="column" gap="xl">
 			<SectionHeader level={ 3 } title={ formTitle } description={ formDescription } />
 			<FormControlsContext.Provider value={ formControls }>
 				<DataForm< ConnectRepositoryFormData >
@@ -690,7 +668,7 @@ export const ConnectRepositoryForm = ( {
 
 			{ isAdvancedSelected && renderAdvancedWorkflow() }
 
-			<HStack justify="flex-end">
+			<Stack gap="sm" align="center" justify="flex-end">
 				<Button variant="tertiary" onClick={ onCancel }>
 					{ __( 'Cancel' ) }
 				</Button>
@@ -703,7 +681,7 @@ export const ConnectRepositoryForm = ( {
 				>
 					{ submitText }
 				</Button>
-			</HStack>
-		</VStack>
+			</Stack>
+		</Stack>
 	);
 };

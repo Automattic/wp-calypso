@@ -1,13 +1,10 @@
-import {
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
 import { Icon } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { Card, CardBody } from '../../../components/card';
 import Divider from '../../../components/divider';
 import { SectionHeader } from '../../../components/section-header';
+import { Text } from '../../../components/text';
 import { RowArrows, useRowScroll } from './row-arrows';
 import type { RowArrowLabels } from './row-arrows';
 
@@ -48,12 +45,12 @@ export default function SpotTiles< T extends string >( {
 	const { rowRef, canScroll, isInset, page } = useRowScroll< HTMLDivElement >();
 
 	return (
-		<VStack spacing={ 4 } className="dashboard-spot-tiles">
+		<Stack direction="column" gap="lg" className="dashboard-spot-tiles">
 			{ lead ? (
-				<HStack justify="space-between" alignment="center">
+				<Stack gap="sm" align="center" justify="space-between">
 					{ lead }
 					<RowArrows canScroll={ canScroll } page={ page } labels={ arrowLabels } />
-				</HStack>
+				</Stack>
 			) : (
 				<SectionHeader
 					level={ 2 }
@@ -61,11 +58,11 @@ export default function SpotTiles< T extends string >( {
 					actions=<RowArrows canScroll={ canScroll } page={ page } labels={ arrowLabels } />
 				/>
 			) }
-			<HStack
-				ref={ rowRef }
-				spacing={ 2 }
+			<Stack
+				gap="sm"
+				align="stretch"
 				justify="flex-start"
-				alignment="stretch"
+				ref={ rowRef }
 				className={ clsx( 'dashboard-spot-tiles__row', {
 					'can-back': isInset && canScroll.back,
 					'can-forward': isInset && canScroll.forward,
@@ -102,8 +99,8 @@ export default function SpotTiles< T extends string >( {
 						/>,
 					];
 				} ) }
-			</HStack>
-		</VStack>
+			</Stack>
+		</Stack>
 	);
 }
 
@@ -133,17 +130,12 @@ function Tile( {
 			} }
 		>
 			<CardBody className="dashboard-spot-tiles__body">
-				<VStack spacing={ 2 } alignment="center">
+				<Stack direction="column" gap="sm" align="center" justify="center">
 					{ media }
-					<Text
-						size={ 13 }
-						weight={ 500 }
-						lineHeight="16px"
-						className="dashboard-spot-tiles__label"
-					>
+					<Text variant="heading-md" className="dashboard-spot-tiles__label">
 						{ label }
 					</Text>
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

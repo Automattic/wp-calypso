@@ -14,7 +14,7 @@ import { useCreateSchedules } from '../../../../../plugins/scheduled-updates/hoo
 import { pluginsScheduledUpdatesRoute } from '../route';
 import { pluginsScheduledUpdatesNewRoute } from './route';
 
-function ScheduledUpdatesNew() {
+export default function PluginsScheduledUpdatesNewScreen() {
 	const navigate = useNavigate( { from: pluginsScheduledUpdatesNewRoute.fullPath } );
 	const { createSuccessNotice } = useDispatch( noticesStore );
 	const [ selectedSiteIds, setSelectedSiteIds ] = useState< string[] >( [] );
@@ -54,5 +54,3 @@ function ScheduledUpdatesNew() {
 		</PageLayout>
 	);
 }
-
-export default ScheduledUpdatesNew;

@@ -1,5 +1,3 @@
-import PropTypes from 'prop-types';
-
 const FAQItem = ( { question, answer } ) => {
 	return (
 		<li className="faq__item">
@@ -7,12 +5,6 @@ const FAQItem = ( { question, answer } ) => {
 			<p className="faq__answer">{ answer }</p>
 		</li>
 	);
-};
-
-FAQItem.propTypes = {
-	// Translations can include <a> links, that's why propType `node` is needed.
-	question: PropTypes.node.isRequired,
-	answer: PropTypes.node.isRequired,
 };
 
 export default FAQItem;

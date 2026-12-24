@@ -5,7 +5,7 @@ import { useCallback } from 'react';
 import { BackupDownloadPage } from '../../../../../../../sites/backups/components/backup-download-page';
 import { siteBackupDownloadRoute } from './route';
 
-function SiteBackupDownload( {
+export default function SiteBackupDownloadScreen( {
 	siteSlug,
 	rewindId,
 	search = {},
@@ -36,5 +36,3 @@ function SiteBackupDownload( {
 		/>
 	);
 }
-
-export default SiteBackupDownload;

@@ -3,7 +3,7 @@
  */
 import { DomainSubtype, DomainTransferStatus, type Domain } from '@automattic/api-core';
 import { isSupportSession } from '@automattic/calypso-support-session';
-import { act, screen } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { useState } from 'react';
@@ -15,7 +15,11 @@ vi.mock( '@automattic/calypso-support-session', () => ( {
 	isSupportSession: vi.fn( () => false ),
 } ) );
 
+// The primary address row has its own tests and needs a full site and user.
+vi.mock( '../../domain-primary-address-summary', () => ( { default: () => null } ) );
+
 beforeEach( () => {
+	window.sessionStorage.clear();
 	nock( 'https://public-api.wordpress.com' )
 		.persist()
 		.get( '/rest/v1.1/sites/123' )
@@ -25,6 +29,7 @@ beforeEach( () => {
 			name: 'My site',
 			slug: 'example.wordpress.com',
 			site_migration: {},
+			capabilities: { manage_options: true },
 		} );
 	nock( 'https://public-api.wordpress.com' )
 		.persist()
@@ -35,7 +40,6 @@ beforeEach( () => {
 
 afterEach( () => {
 	( isSupportSession as Mock ).mockReturnValue( false );
-	window.sessionStorage.clear();
 } );
 
 const connected = { subtype: { id: DomainSubtype.DOMAIN_CONNECTION, label: 'Domain Connection' } };
@@ -166,7 +170,7 @@ describe( 'DomainOverviewSettings', () => {
 		} );
 
 		expect( await getOptionalRows() ).toEqual( [ SECURITY ] );
-		expect( screen.getAllByRole( 'link' ) ).toHaveLength( 2 );
+		await waitFor( () => expect( screen.getAllByRole( 'link' ) ).toHaveLength( 3 ) );
 	} );
 
 	test( 'keeps security and glue records behind a tracked toggle, after the default rows', async () => {

@@ -3,17 +3,11 @@ import config from '@automattic/calypso-config';
 import { getLanguage, isDefaultLocale, isTranslatedIncompletely } from '@automattic/i18n-utils';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
-import {
-	Notice,
-	Button,
-	__experimentalVStack as VStack,
-	ComboboxControl,
-	CheckboxControl,
-} from '@wordpress/components';
+import { Notice, Button, CheckboxControl } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useMemo, useState } from 'react';
 import {
 	languagesAsOptions,
@@ -25,13 +19,14 @@ import Breadcrumbs from '../../../../../app/breadcrumbs';
 import { NavigationBlocker } from '../../../../../app/navigation-blocker';
 import { withSnackbar } from '../../../../../app/snackbars/with-snackbar';
 import { Card, CardBody } from '../../../../../components/card';
+import ComboboxControl from '../../../../../components/combobox-control';
 import FlashMessage, { reloadWithFlashMessage } from '../../../../../components/flash-message';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import type { UserSettings } from '@automattic/api-core';
 import type { Field, Form } from '@wordpress/dataviews';
 
-export default function Language() {
+export default function PreferencesLanguageScreen() {
 	const { data: serverData } = useQuery( {
 		...userSettingsQuery(),
 		meta: { persist: false },
@@ -149,23 +144,15 @@ export default function Language() {
 
 				return (
 					<ComboboxControl
-						__next40pxDefaultSize
-						__nextHasNoMarginBottom
-						value={ field.getValue( { item: fieldData } ) ?? '' }
-						label={ __( 'Interface language' ) }
-						onChange={ ( newValue ) => {
-							onChange( {
-								[ field.id ]: newValue,
-							} );
-						} }
-						placeholder={ __( 'Select a language' ) }
-						options={ field.elements || [] }
-						allowReset={ false } // a language is required so we're not allowing to reset it and have an empty state.
+						label={ field.label }
+						value={ locale }
+						options={ languagesAsOptions }
+						onChange={ ( value ) => onChange( { [ field.id ]: value } ) }
 						help={ helpText }
+						placeholder={ __( 'Select a language' ) }
 					/>
 				);
 			},
-			elements: languagesAsOptions,
 		},
 		{
 			id: 'use_fallback_for_incomplete_languages',
@@ -252,7 +239,7 @@ export default function Language() {
 				<FlashMessage id="language" message={ __( 'Language setting saved.' ) } />
 				<Card>
 					<CardBody>
-						<VStack spacing={ 4 }>
+						<Stack direction="column" gap="lg">
 							<NavigationBlocker shouldBlock={ isDirty } />
 							<DataForm< UserSettings >
 								data={ data }
@@ -278,7 +265,7 @@ export default function Language() {
 									{ __( 'Save' ) }
 								</Button>
 							</div>
-						</VStack>
+						</Stack>
 					</CardBody>
 				</Card>
 			</form>

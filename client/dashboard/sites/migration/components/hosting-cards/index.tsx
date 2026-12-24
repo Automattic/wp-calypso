@@ -1,6 +1,6 @@
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { Card, CardBody } from '../../../../components/card';
 import Grid from '../../../../components/grid';
 import { Text } from '../../../../components/text';
@@ -54,14 +54,14 @@ export function HostingCards() {
 			{ GRID_CARDS.map( ( card ) => (
 				<Card key={ card.title }>
 					<CardBody>
-						<VStack spacing={ 2 }>
-							<Text as="p" size="15px" weight={ 500 } lineHeight="20px">
+						<Stack direction="column" gap="sm">
+							<Text variant="heading-lg" render={ <p /> }>
 								{ card.title }
 							</Text>
-							<Text as="p" variant="muted">
+							<Text tone="muted" render={ <p /> }>
 								{ card.description }
 							</Text>
-						</VStack>
+						</Stack>
 					</CardBody>
 				</Card>
 			) ) }

@@ -7,14 +7,9 @@ import {
 import languages from '@automattic/languages';
 import { useFuzzySearch } from '@automattic/search';
 import { useSuspenseQuery, useMutation, useQuery } from '@tanstack/react-query';
-import {
-	__experimentalVStack as VStack,
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	ToggleControl,
-	SearchControl,
-} from '@wordpress/components';
+import { ToggleControl, SearchControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { Fragment, useDeferredValue, useMemo, useState } from 'react';
 import { getOrdinaryTools } from '../../../../../../../../me/mcp/group-intents';
 import { groupToolsByGroup, groupToolsBySubCategory } from '../../../../../../../../me/mcp/groups';
@@ -48,6 +43,7 @@ import { Card, CardBody } from '../../../../../../../components/card';
 import ComponentViewTracker from '../../../../../../../components/component-view-tracker';
 import { PageHeader } from '../../../../../../../components/page-header';
 import PageLayout from '../../../../../../../components/page-layout';
+import { Text } from '../../../../../../../components/text';
 import McpGroupCard from '../../../../../../../sites/ai-tools/components/mcp-group-card';
 import RemoteAbilitiesSection, {
 	collectNamespaces,
@@ -69,7 +65,7 @@ interface SubGroup {
 	tools: Array< [ string, McpAbility ] >;
 }
 
-export default function SiteAIToolsWrite( { siteSlug }: { siteSlug: string } ) {
+export default function SiteSettingsAIToolsWriteScreen( { siteSlug }: { siteSlug: string } ) {
 	const { recordTracksEvent } = useAnalytics();
 	const tracksAudienceProps = useMcpTracksAudienceProps();
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
@@ -241,7 +237,7 @@ export default function SiteAIToolsWrite( { siteSlug }: { siteSlug: string } ) {
 	const renderToolToggles = ( tools: Array< [ string, McpAbility ] > ) =>
 		tools.map( ( [ toolId, tool ] ) => (
 			<div key={ toolId } id={ toolId }>
-				<HStack justify="space-between" alignment="flex-start" spacing={ 2 }>
+				<Stack gap="sm" align="flex-start" justify="space-between">
 					<div style={ { flex: 1, minWidth: 0 } }>
 						<McpToolToggle
 							tool={ tool }
@@ -250,12 +246,12 @@ export default function SiteAIToolsWrite( { siteSlug }: { siteSlug: string } ) {
 						/>
 					</div>
 					<AnchorCopyButton anchor={ toolId } />
-				</HStack>
+				</Stack>
 			</div>
 		) );
 
 	const renderToolsContent = ( groupTools: Array< [ string, McpAbility ] > ) => (
-		<VStack spacing={ 4 }>
+		<Stack direction="column" gap="lg">
 			{ ( groupToolsBySubCategory( groupTools ) as SubGroup[] ).map(
 				( { subCategory, tools: subTools }, subIndex ) => (
 					<Fragment key={ subCategory ?? '__ungrouped__' }>
@@ -268,11 +264,13 @@ export default function SiteAIToolsWrite( { siteSlug }: { siteSlug: string } ) {
 								} }
 							/>
 						) }
-						<VStack spacing={ 4 }>{ renderToolToggles( sortTools( subTools ) ) }</VStack>
+						<Stack direction="column" gap="lg">
+							{ renderToolToggles( sortTools( subTools ) ) }
+						</Stack>
 					</Fragment>
 				)
 			) }
-		</VStack>
+		</Stack>
 	);
 
 	return (
@@ -296,7 +294,7 @@ export default function SiteAIToolsWrite( { siteSlug }: { siteSlug: string } ) {
 									__nextHasNoMarginBottom
 									checked={ pageAllEnabled }
 									disabled={ mutation.isPending }
-									label={ <Text weight="600">{ __( 'Enable all' ) }</Text> }
+									label={ <Text variant="heading-md">{ __( 'Enable all' ) }</Text> }
 									help={ getMcpBulkHelp(
 										allTools.length - ordinaryTools.length + remoteOptInCount
 									) }
@@ -308,9 +306,7 @@ export default function SiteAIToolsWrite( { siteSlug }: { siteSlug: string } ) {
 					{ allTools.length === 0 && (
 						<Card>
 							<CardBody>
-								<Text variant="muted">
-									{ __( 'No write tools are available for your account.' ) }
-								</Text>
+								<Text tone="muted">{ __( 'No write tools are available for your account.' ) }</Text>
 							</CardBody>
 						</Card>
 					) }

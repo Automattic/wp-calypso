@@ -3,14 +3,22 @@ import page from '@automattic/calypso-router';
 import { Gridicon } from '@automattic/components';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { ExternalLink } from '@wordpress/components';
+import isShallowEqual from '@wordpress/is-shallow-equal';
+import { removeQueryArgs } from '@wordpress/url';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import LoginBlock from 'calypso/blocks/login';
 import PasswordResetSuccessNotice from 'calypso/blocks/login/password-reset-success-notice';
 import SignupExistingAccountNotice from 'calypso/blocks/login/signup-existing-account-notice';
+import { isChatGPTLoginReturn } from 'calypso/blocks/login/utils/chatgpt-login-return';
+import {
+	getClaudeConnectorAutoStartRedirect,
+	isClaudeLoginReturn,
+} from 'calypso/blocks/login/utils/claude-connector';
+import { isFocusedSocialLinkingService } from 'calypso/blocks/login/utils/focused-social-linking';
+import { isClaudeConnectAwaitingLogin } from 'calypso/blocks/login/utils/pending-claude-connect';
 import AsyncLoad from 'calypso/components/async-load';
 import DocumentHead from 'calypso/components/data/document-head';
 import LocaleSuggestions from 'calypso/components/locale-suggestions';
@@ -38,7 +46,13 @@ import {
 } from 'calypso/state/analytics/actions';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import { wasManualRenewalImmediateLoginAttempted } from 'calypso/state/immediate-login/selectors';
-import { getRedirectToOriginal, getTwoFactorAuthNonce } from 'calypso/state/login/selectors';
+import {
+	getRedirectToOriginal,
+	getSocialAccountIsLinking,
+	getSocialAccountLinkEmail,
+	getSocialAccountLinkService,
+	getTwoFactorAuthNonce,
+} from 'calypso/state/login/selectors';
 import { getCurrentOAuth2Client } from 'calypso/state/oauth2-clients/ui/selectors';
 import getCurrentLocaleSlug from 'calypso/state/selectors/get-current-locale-slug';
 import getCurrentQueryArguments from 'calypso/state/selectors/get-current-query-arguments';
@@ -68,30 +82,14 @@ const loadGiftAttachedNotice = () =>
 	);
 
 export class Login extends Component {
-	static propTypes = {
-		clientId: PropTypes.string,
-		isLoginView: PropTypes.bool,
-		isJetpack: PropTypes.bool.isRequired,
-		locale: PropTypes.string.isRequired,
-		oauth2Client: PropTypes.object,
-		path: PropTypes.string.isRequired,
-		recordPageView: PropTypes.func.isRequired,
-		socialConnect: PropTypes.bool,
-		socialService: PropTypes.string,
-		socialServiceResponse: PropTypes.object,
-		translate: PropTypes.func.isRequired,
-		twoFactorAuthType: PropTypes.string,
-		hasTwoFactorEmailNonce: PropTypes.bool,
-		action: PropTypes.string,
-		isGravPoweredClient: PropTypes.bool,
-		isWoo: PropTypes.bool,
-	};
-
 	static defaultProps = { isJetpack: false, isLoginView: true };
 	static contextType = LoginContext;
 
 	state = {
 		usernameOrEmail: '',
+		isSocialReturnSettled: false,
+		// Whether the account just created with ChatGPT is logging in, which leaves this page.
+		isChatGPTSignupLogin: false,
 	};
 
 	constructor( props ) {
@@ -121,6 +119,8 @@ export class Login extends Component {
 			'isManualRenewalImmediateLoginAttempt',
 			'socialConnect',
 			'linkingSocialService',
+			'focusedLinkingService',
+			'focusedLinkingEmail',
 			'action',
 			'oauth2Client',
 			'isWooJPC',
@@ -143,7 +143,11 @@ export class Login extends Component {
 			'translate',
 		];
 
-		const headingChanged = headingProps.some( ( key ) => this.props[ key ] !== prevProps[ key ] );
+		// By content, because connectorPlugins is a new array on every store update, and a needless
+		// update would replace the heading of a screen that set its own, e.g. the login code screen.
+		const headingChanged = headingProps.some(
+			( key ) => ! isShallowEqual( this.props[ key ], prevProps[ key ] )
+		);
 
 		if ( headingChanged ) {
 			this.updateHeadingText();
@@ -175,14 +179,40 @@ export class Login extends Component {
 		this.setState( { usernameOrEmail } );
 	}
 
+	handleSocialReturnSettled = () => this.setState( { isSocialReturnSettled: true } );
+
+	handleChatGPTSignupLogin = () => this.setState( { isChatGPTSignupLogin: true } );
+
+	isPassingThrough() {
+		const { isChatGPTReturn, isClaudeTransition } = this.props;
+		const { isChatGPTSignupLogin, isSocialReturnSettled } = this.state;
+
+		return (
+			isChatGPTSignupLogin ||
+			( ! isSocialReturnSettled && ( isClaudeTransition || isChatGPTReturn ) )
+		);
+	}
+
 	renderI18nSuggestions() {
-		const { locale, path, isLoginView } = this.props;
+		const { isClaudeTransition, isLoginView, locale, path, socialService } = this.props;
 
 		if ( ! isLoginView ) {
 			return null;
 		}
 
-		return <LocaleSuggestions locale={ locale } path={ path } />;
+		// The code works once. A link that keeps it adds a page that waits for the button forever.
+		const suggestionsPath =
+			socialService === 'chatgpt'
+				? removeQueryArgs( path, 'code', 'state', 'error', 'error_description' )
+				: path;
+
+		// Hidden rather than left out: it sets the locale when it mounts, which makes this page
+		// replace the heading of a screen that set its own.
+		return (
+			<div hidden={ ! isClaudeTransition && this.isPassingThrough() }>
+				<LocaleSuggestions locale={ locale } path={ suggestionsPath } />
+			</div>
+		);
 	}
 
 	handleLostPasswordClick = ( event ) => {
@@ -343,6 +373,21 @@ export class Login extends Component {
 		const lostPasswordFormLink =
 			hasSignupLinkBelowButtons && ! this.props.isWoo ? this.getLostPasswordFormLink() : undefined;
 
+		const footer = isGravPoweredLoginPage ? (
+			<GravPoweredLoginBlockFooter />
+		) : (
+			<OneLoginFooter
+				isLoginView={ isLoginView }
+				signupUrl={ signupUrl }
+				showSignupPrompt={ hasSignupLinkBelowButtons }
+				isNewHereSignupPrompt={ isStackedLogin }
+				lostPasswordLink={ isStackedLogin ? undefined : this.getLostPasswordLink() }
+				lostPasswordLinkMobileOnly={ !! lostPasswordFormLink }
+				loginLink={ this.getLoginLink() }
+				supportLink={ this.getSupportLink() }
+			/>
+		);
+
 		return (
 			<LoginBlock
 				action={ action }
@@ -359,22 +404,9 @@ export class Login extends Component {
 				fromSite={ fromSite }
 				lostPasswordLink={ lostPasswordFormLink }
 				isSocialAboveForm={ isStackedLogin }
-				footer={
-					isGravPoweredLoginPage ? (
-						<GravPoweredLoginBlockFooter />
-					) : (
-						<OneLoginFooter
-							isLoginView={ isLoginView }
-							signupUrl={ signupUrl }
-							showSignupPrompt={ hasSignupLinkBelowButtons }
-							isNewHereSignupPrompt={ isStackedLogin }
-							lostPasswordLink={ isStackedLogin ? undefined : this.getLostPasswordLink() }
-							lostPasswordLinkMobileOnly={ !! lostPasswordFormLink }
-							loginLink={ this.getLoginLink() }
-							supportLink={ this.getSupportLink() }
-						/>
-					)
-				}
+				footer={ this.isPassingThrough() ? null : footer }
+				onChatGPTSignupLogin={ this.handleChatGPTSignupLogin }
+				onSocialReturnSettled={ this.handleSocialReturnSettled }
 				locale={ locale }
 				handleUsernameChange={ this.handleUsernameChange.bind( this ) }
 				signupUrl={ signupUrl }
@@ -386,7 +418,7 @@ export class Login extends Component {
 	updateHeadingText() {
 		const { translate } = this.props;
 		const { headingText, subHeadingPrimary, subHeadingSecondary } = getInitialHeadingState(
-			this.props,
+			{ ...this.props, isClaudeConnectPending: isClaudeConnectAwaitingLogin() },
 			translate
 		);
 
@@ -504,6 +536,7 @@ export class Login extends Component {
 						isCentered={ ( isLoginFormView && ! isStackedLogin ) || undefined }
 						// The footer carries the route to signup on desktop instead.
 						signupLinkMobileOnly={ hasSignupLinkBelowButtons }
+						isPassingThrough={ this.isPassingThrough() }
 						noThanksRedirectUrl={ this.getNoThanksRedirectUrl() }
 						notice={ notices }
 						linkLogoToHome
@@ -541,16 +574,26 @@ function getInitialHeadingState( props, translate ) {
 		isGravPoweredClient,
 		currentQuery,
 		isUserLoggedIn: isLoggedIn,
+		focusedLinkingService,
+		focusedLinkingEmail,
+		isClaudeConnectPending,
 	} = props;
 
 	const isSocialFirst = ! isGravPoweredClient;
+
+	// The focused "confirm it's you" link screen only replaces the login form itself.
+	const isFocusedLinkingView =
+		Boolean( focusedLinkingService ) && ! twoFactorAuthType && ! socialConnect && ! action;
 
 	const headingText = getHeaderText( {
 		isSocialFirst,
 		twoFactorAuthType,
 		isManualRenewalImmediateLoginAttempt,
 		socialConnect,
-		linkingSocialService,
+		// Only the focused services name themselves here, so others keep today's heading.
+		linkingSocialService: linkingSocialService ?? focusedLinkingService,
+		focusedLinkingService: isFocusedLinkingView ? focusedLinkingService : null,
+		isClaudeConnectPending: isClaudeConnectPending && ! isFocusedLinkingView,
 		action,
 		oauth2Client,
 		isWooJPC,
@@ -581,6 +624,8 @@ function getInitialHeadingState( props, translate ) {
 		partnerConfig,
 		isUnifiedConnectionFlow,
 		connectorPlugins,
+		focusedLinkingService: isFocusedLinkingView ? focusedLinkingService : null,
+		focusedLinkingEmail: isFocusedLinkingView ? focusedLinkingEmail : null,
 	} );
 
 	if (
@@ -604,6 +649,12 @@ function getInitialHeadingState( props, translate ) {
 		subHeadingPrimary: headingSubText?.primary,
 		subHeadingSecondary: headingSubText?.secondary,
 	};
+}
+
+function isOnWayToOrFromClaude( loginPage ) {
+	return Boolean(
+		getClaudeConnectorAutoStartRedirect( loginPage ) || isClaudeLoginReturn( loginPage )
+	);
 }
 
 const LoginWithContext = ( props ) => {
@@ -635,17 +686,60 @@ export default connect(
 			currentQuery
 		);
 
+		const linkService = getSocialAccountLinkService( state );
+		const socialAccountIsLinking = getSocialAccountIsLinking( state );
+		const hasFocusedLink = socialAccountIsLinking && isFocusedSocialLinkingService( linkService );
+
+		const isLoginView =
+			! props.twoFactorAuthType &&
+			! props.socialConnect &&
+			// React lost password screen.
+			! currentRoute.includes( '/lostpassword' ) &&
+			// When user clicks on the signup link, it changes the route but it doesn't immediately render the signup page
+			// So we need to check if the current route is not the signup route to avoid flickering
+			! currentRoute.includes( '/start' );
+
+		// Someone already logged in gets the choice to continue as that account instead.
+		const isClaudeTransition =
+			isLoginView &&
+			! isUserLoggedIn( state ) &&
+			isOnWayToOrFromClaude( {
+				currentQuery,
+				currentRoute,
+				initialQuery: getInitialQueryArguments( state ),
+				isJetpack: props.isJetpack,
+				isWoo: getIsWoo( state ),
+				oauth2Client,
+				redirectTo: getRedirectToOriginal( state ),
+				socialAccountIsLinking,
+				socialService: props.socialService,
+			} );
+
+		const partnerConfig = detectPartnerConfig( oauth2Client );
+
+		// A link already under way shows its own screen, and the ChatGPT button isn't on it.
+		const isChatGPTReturn =
+			isLoginView &&
+			! isUserLoggedIn( state ) &&
+			! hasFocusedLink &&
+			isChatGPTLoginReturn( {
+				allowedSocialServices: partnerConfig?.ssoProviders,
+				currentQuery,
+				currentRoute,
+				initialQuery: getInitialQueryArguments( state ),
+				isJetpack: props.isJetpack,
+				isWoo: getIsWoo( state ),
+				oauth2Client,
+			} );
+
 		return {
+			isChatGPTReturn,
+			isClaudeTransition,
+			focusedLinkingService: hasFocusedLink ? linkService : null,
+			focusedLinkingEmail: hasFocusedLink ? getSocialAccountLinkEmail( state ) : null,
 			locale: getCurrentLocaleSlug( state ),
 			oauth2Client,
-			isLoginView:
-				! props.twoFactorAuthType &&
-				! props.socialConnect &&
-				// React lost password screen.
-				! currentRoute.includes( '/lostpassword' ) &&
-				// When user clicks on the signup link, it changes the route but it doesn't immediately render the signup page
-				// So we need to check if the current route is not the signup route to avoid flickering
-				! currentRoute.includes( '/start' ),
+			isLoginView,
 			emailQueryParam:
 				currentQuery.email_address || getInitialQueryArguments( state ).email_address,
 			isFromAkismet: isAkismetRedirect(
@@ -677,7 +771,7 @@ export default connect(
 					new URLSearchParams( getRedirectToOriginal( state )?.split( '?' )[ 1 ] ).get( 'from' ),
 			isUnifiedConnectionFlow,
 			connectorPlugins,
-			partnerConfig: detectPartnerConfig( oauth2Client ),
+			partnerConfig,
 			isManualRenewalImmediateLoginAttempt: wasManualRenewalImmediateLoginAttempted( state ),
 			isUserLoggedIn: isUserLoggedIn( state ),
 			hasTwoFactorEmailNonce: !! getTwoFactorAuthNonce( state, 'email' ),

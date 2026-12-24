@@ -3,7 +3,6 @@ import { Step } from '@automattic/onboarding';
 import { getFooterColorway } from '@automattic/wpcom-template-parts';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { useEffect, useMemo } from 'react';
 import { connect, useSelector } from 'react-redux';
 import { CookieBannerContainerSSR } from 'calypso/blocks/cookie-banner';
@@ -34,6 +33,7 @@ import {
 } from 'calypso/lib/oauth2-clients';
 import { usePartnerBranding } from 'calypso/lib/partner-branding';
 import { getOnboardingUrl as getPatternLibraryOnboardingUrl } from 'calypso/my-sites/patterns/paths';
+import { isStarterPagePath } from 'calypso/site-starters/paths';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import { getRedirectToOriginal, isTwoFactorEnabled } from 'calypso/state/login/selectors';
 import {
@@ -58,6 +58,10 @@ import { PublicMarketplaceFooter } from './public-marketplace-footer';
 
 import './style.scss';
 
+const loadSiteStartersHeaderSearch = () =>
+	import(
+		/* webpackChunkName: "async-load-calypso-site-starters-header-search" */ 'calypso/site-starters/components/header-search'
+	);
 const loadWooCoreProfiler = () =>
 	import(
 		/* webpackChunkName: "async-load-calypso-layout-masterbar-woo-core-profiler" */ 'calypso/layout/masterbar/woo-core-profiler'
@@ -87,6 +91,7 @@ const HELP_CENTER_FAB_SECTIONS = [
 	'plugins',
 	'reader',
 	'site-profiler',
+	'site-starters',
 	'theme',
 	'themes',
 ];
@@ -251,15 +256,23 @@ const LayoutLoggedOut = ( {
 			'plugins',
 			'reader',
 			'site-profiler',
+			'site-starters',
 			'subscriptions',
 			'theme',
 			'themes',
 		].includes( sectionName )
 	) {
+		// On a starter's page, starter search takes the place of Get started.
+		const hasStarterSearch = sectionName === 'site-starters' && isStarterPagePath( currentRoute );
+
 		masterbar = (
 			<Nav2026UniversalHeader
 				isLoggedIn={ isLoggedIn }
 				sectionName={ sectionName }
+				{ ...( hasStarterSearch && {
+					hideGetStartedCta: true,
+					actions: <AsyncLoad require={ loadSiteStartersHeaderSearch } placeholder={ null } />,
+				} ) }
 				{ ...( isThemeShowcaseModern && { logoColor: 'var(--studio-black)' } ) }
 				{ ...( sectionName === 'subscriptions' && { variant: 'minimal' } ) }
 				{ ...( sectionName === 'patterns' && {
@@ -348,7 +361,7 @@ const LayoutLoggedOut = ( {
 					</>
 				) }
 
-				{ [ 'patterns', 'reader' ].includes( sectionName ) && (
+				{ [ 'patterns', 'reader', 'site-starters' ].includes( sectionName ) && (
 					<GlobalFooter
 						currentRoute={ currentRoute }
 						isLoggedIn={ isLoggedIn }
@@ -382,16 +395,6 @@ const LayoutLoggedOut = ( {
 };
 
 LayoutLoggedOut.displayName = 'LayoutLoggedOut';
-LayoutLoggedOut.propTypes = {
-	primary: PropTypes.element,
-	secondary: PropTypes.element,
-	// Connected props
-	currentRoute: PropTypes.string,
-	masterbarIsHidden: PropTypes.bool,
-	section: PropTypes.oneOfType( [ PropTypes.bool, PropTypes.object ] ),
-	redirectUri: PropTypes.string,
-	showOAuth2Layout: PropTypes.bool,
-};
 
 export default withCurrentRoute(
 	connect(

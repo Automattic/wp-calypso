@@ -1,7 +1,6 @@
 import { domainSuggestionsQuery, siteCurrentPlanQuery } from '@automattic/api-queries';
 import { browserLocation } from '@automattic/calypso-url';
 import { useQuery } from '@tanstack/react-query';
-import { __experimentalText as Text } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
@@ -12,6 +11,7 @@ import { useState } from 'react';
 import { getDomainAndPlanUpsellUrl } from 'calypso/lib/domains';
 import { getCurrentDashboard } from '../../../../app/routing';
 import { Callout } from '../../../../components/callout';
+import { Text } from '../../../../components/text';
 import { TextBlur } from '../../../../components/text-blur';
 import UpsellCTAButton from '../../../../components/upsell-cta-button';
 import { dashboardLink, redirectToDashboardLink, wpcomLink } from '../../../../utils/link';
@@ -72,7 +72,7 @@ const DomainUpsellCardContent = ( {
 		domainLabel = suggestedDomain.domain_name;
 	}
 
-	const backUrl = redirectToDashboardLink( { supportBackport: true } );
+	const backUrl = redirectToDashboardLink();
 	const chooseYourOwnUrl = wpcomLink(
 		getDomainAndPlanUpsellUrl( {
 			siteSlug: site.slug,
@@ -135,7 +135,7 @@ const DomainUpsellCardContent = ( {
 			title={ title }
 			titleAs="h2"
 			description={
-				<Text variant="muted">
+				<Text tone="muted">
 					{ createInterpolateElement( description, {
 						planName: <span>{ site.plan?.product_name_short ?? '' }</span>,
 						domain: <TextBlur isBlurred={ isLoading }>{ domainLabel }</TextBlur>,

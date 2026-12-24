@@ -1,8 +1,8 @@
 import { siteAgencyBlogQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import { __experimentalText as Text } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Callout } from '../../../../components/callout';
+import { Text } from '../../../../components/text';
 import { ThemedIllustration } from '../../../../components/themed-illustration';
 import UpsellCTAButton from '../../../../components/upsell-cta-button';
 import { wpcomLink } from '../../../../utils/link';
@@ -40,7 +40,7 @@ export default function DIFMUpsellCard( { site }: { site: Site } ) {
 			title={ __( 'We’ll bring your vision to life' ) }
 			titleAs="h2"
 			description={
-				<Text variant="muted">
+				<Text tone="muted">
 					{ __(
 						'Leave the heavy lifting to us and let our professional builders craft your website.'
 					) }

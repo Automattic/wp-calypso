@@ -1,7 +1,8 @@
-import { __experimentalVStack as VStack, Button } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import { useEffect } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { ButtonStack } from '../../../../components/button-stack';
@@ -95,7 +96,7 @@ export function BulkFixThreatsModal( { items, closeModal, site }: BulkFixThreats
 
 	const bulkFixableSection = (
 		<>
-			<Text variant="muted">
+			<Text tone="muted">
 				{ 1 === bulkFixableThreats.length
 					? __( 'Jetpack will be fixing the selected threat and low risk item:' )
 					: __( 'Jetpack will be fixing the selected threats and low risk items:' ) }
@@ -106,7 +107,7 @@ export function BulkFixThreatsModal( { items, closeModal, site }: BulkFixThreats
 
 	const remainingThreatsSection = (
 		<>
-			<Text variant="muted">
+			<Text tone="muted">
 				{ 1 === remainingThreats.length
 					? __( 'This threat cannot be fixed in bulk because individual confirmation is required:' )
 					: __(
@@ -125,7 +126,7 @@ export function BulkFixThreatsModal( { items, closeModal, site }: BulkFixThreats
 	}
 
 	return (
-		<VStack spacing={ 4 }>
+		<Stack direction="column" gap="lg">
 			{ canBulkFix && bulkFixableSection }
 			{ remainingThreats.length > 0 && remainingThreatsSection }
 			<ButtonStack justify="flex-end">
@@ -142,6 +143,6 @@ export function BulkFixThreatsModal( { items, closeModal, site }: BulkFixThreats
 					{ fixButtonLabel }
 				</Button>
 			</ButtonStack>
-		</VStack>
+		</Stack>
 	);
 }

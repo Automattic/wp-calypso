@@ -4,14 +4,12 @@ import {
 	WPCOM_FEATURES_BACKUPS,
 	getJetpackProductOrPlanDisplayName,
 } from '@automattic/calypso-products';
-import { getUrlParts } from '@automattic/calypso-url';
+import { browserLocation, getUrlParts } from '@automattic/calypso-url';
 import { Button, Card, FormLabel, Gridicon } from '@automattic/components';
 import { Spinner as WPSpinner, Modal } from '@wordpress/components';
-import { getQueryArg } from '@wordpress/url';
 import clsx from 'clsx';
 import debugModule from 'debug';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component, Fragment } from 'react';
 import { connect } from 'react-redux';
 import { compose } from 'redux';
@@ -92,6 +90,7 @@ import MainWrapper from './main-wrapper';
 import {
 	clearAuthApproval,
 	clearPlan,
+	getPersistedAuthApproval,
 	isAuthApprovalPersisted,
 	persistAuthApproval,
 	persistSession,
@@ -101,7 +100,7 @@ import {
 	clearSource,
 } from './persistence-utils';
 import AuthorizationScreenReaderIndicator from './screen-reader-indicator';
-import { authQueryPropTypes, getRetryAuthUrl, getRoleFromScope } from './utils';
+import { getRetryAuthUrl, getRoleFromScope } from './utils';
 import wooDnaConfig from './woo-dna-config';
 import WooInstallExtSuccessNotice from './woo-install-ext-success-notice';
 import { WooLoader } from './woo-loader';
@@ -115,35 +114,6 @@ const MAX_AUTH_ATTEMPTS = 3;
 const WOO_LOADER_STAGES = [ ConnectingYourAccountStage, PlaceholderStage ];
 
 export class JetpackAuthorize extends Component {
-	static propTypes = {
-		authQuery: authQueryPropTypes.isRequired,
-
-		// Connected props
-		authAttempts: PropTypes.number.isRequired,
-		authorizationData: PropTypes.shape( {
-			authorizationCode: PropTypes.string,
-			authorizeError: PropTypes.oneOfType( [ PropTypes.object, PropTypes.bool ] ),
-			authorizeSuccess: PropTypes.bool,
-			siteReceived: PropTypes.bool,
-		} ).isRequired,
-		authorize: PropTypes.func.isRequired,
-		hasExpiredSecretError: PropTypes.bool,
-		hasXmlrpcError: PropTypes.bool,
-		isAlreadyOnSitesList: PropTypes.bool,
-		isCheckingUserConnection: PropTypes.bool,
-		isFetchingAuthorizationSite: PropTypes.bool,
-		isFetchingSites: PropTypes.bool,
-		isSiteBlocked: PropTypes.bool,
-		isRequestingSitePurchases: PropTypes.bool,
-		isWooJPC: PropTypes.bool,
-		recordTracksEvent: PropTypes.func.isRequired,
-		siteHasJetpackPaidProduct: PropTypes.bool,
-		retryAuth: PropTypes.func.isRequired,
-		translate: PropTypes.func.isRequired,
-		user: PropTypes.object.isRequired,
-		userAlreadyConnected: PropTypes.bool.isRequired,
-	};
-
 	redirecting = false;
 	retryingAuth = false;
 
@@ -233,6 +203,7 @@ export class JetpackAuthorize extends Component {
 	authorize() {
 		this.props.authorize( {
 			_wp_nonce: this.props.authQuery.nonce,
+			account_confirmed: this.hasAccountConfirmation(),
 			client_id: this.props.authQuery.clientId,
 			from: this.props.authQuery.from,
 			jp_version: this.props.authQuery.jpVersion,
@@ -275,6 +246,7 @@ export class JetpackAuthorize extends Component {
 			return;
 		}
 
+		// An exit added here that doesn't return to the site has to be added to `returnsToSite()` too.
 		if ( isMobileAppFlow ) {
 			debug( `Redirecting to mobile app ${ mobileAppRedirect }` );
 			window.location.replace( mobileAppRedirect );
@@ -396,7 +368,28 @@ export class JetpackAuthorize extends Component {
 	 */
 	persistApproval() {
 		const { clientId, state } = this.props.authQuery;
-		persistAuthApproval( clientId, state, this.props.user?.username );
+		persistAuthApproval(
+			clientId,
+			state,
+			this.props.user?.username,
+			this.hasAccountConfirmation()
+		);
+	}
+
+	/**
+	 * Whether the user confirmed the WordPress.com account for this connection: they ticked the
+	 * confirmation on Approve, or the approval Calypso recorded for them carries it.
+	 * Never true just because Approve was clicked: WordPress.com must still make its own check.
+	 * @returns {boolean} True when the user confirmed the account.
+	 */
+	hasAccountConfirmation() {
+		// Not `shouldConfirmAccount()`: the tick still counts on "Try again".
+		if ( this.state.isAccountConfirmed && this.getAccountEmailCheck().needsConfirmation ) {
+			return true;
+		}
+		const { clientId, state } = this.props.authQuery;
+		return !! getPersistedAuthApproval( clientId, state, this.props.user?.username )
+			?.accountConfirmed;
 	}
 
 	/**
@@ -571,6 +564,23 @@ export class JetpackAuthorize extends Component {
 		return getRoleFromScope( props.authQuery.scope ) === 'administrator';
 	}
 
+	/**
+	 * Whether approving a unified-flow connection sends the user back to their site. Mirrors the
+	 * exits at the top of `redirect()`, which run before its `from` checks.
+	 * @returns {boolean} Whether the user returns to the site.
+	 */
+	returnsToSite() {
+		const { isMobileAppFlow, fromSource, authQuery } = this.props;
+		const source = new URLSearchParams( window.location.search ).get( 'source' );
+		return (
+			this.isUnifiedConnectionFlow() &&
+			! isMobileAppFlow &&
+			! authQuery.closeWindowAfterAuthorize &&
+			fromSource !== 'import' &&
+			! [ 'jetpack-manage', 'a8c-for-agencies' ].includes( source )
+		);
+	}
+
 	getCompanyName() {
 		return this.isFromAutomatticForAgenciesPlugin() ? 'Automattic, Inc.' : 'WordPress.com';
 	}
@@ -599,7 +609,7 @@ export class JetpackAuthorize extends Component {
 				const loginHref = targetLoginURL
 					? Object.assign( document.createElement( 'a' ), { href: targetLoginURL } ).href
 					: event?.target?.href;
-				window.location.href = loginHref;
+				browserLocation.assign( loginHref );
 				break;
 			}
 			default:
@@ -607,7 +617,7 @@ export class JetpackAuthorize extends Component {
 					const { redirect_to: redirectTo } = await this.props.logoutUser( targetLoginURL );
 					disablePersistence();
 					await clearStore();
-					window.location.href = redirectTo || '/log-in';
+					browserLocation.assign( redirectTo || '/log-in' );
 				} catch ( error ) {
 					// The logout endpoint might fail if the nonce has expired.
 					// In this case, redirect to wp-login.php?action=logout to get a new nonce generated
@@ -1183,15 +1193,14 @@ export class JetpackAuthorize extends Component {
 
 			// Non-admin secondary connections show no cards — SSO is the
 			// sole benefit and the subtitle already communicates it.
-			let featureCardsResult;
+			let cards;
 			if ( isSecondary && ! isAdmin ) {
-				featureCardsResult = { cards: [], heroFirstCard: false };
+				cards = [];
 			} else if ( isSecondary ) {
-				featureCardsResult = getSecondaryAdminFeatureCards( authQuery.connectorPlugins );
+				cards = getSecondaryAdminFeatureCards( authQuery.connectorPlugins );
 			} else {
-				featureCardsResult = getConnectorFeatureCards( authQuery.connectorPlugins );
+				cards = getConnectorFeatureCards( authQuery.connectorPlugins );
 			}
-			const { cards, heroFirstCard } = featureCardsResult;
 
 			return (
 				<>
@@ -1205,9 +1214,7 @@ export class JetpackAuthorize extends Component {
 					/>
 					{ this.renderUseDifferentAccountLink() }
 
-					{ cards.length > 0 && (
-						<FeaturesSection cards={ cards } heroFirstCard={ heroFirstCard } />
-					) }
+					{ cards.length > 0 && <FeaturesSection cards={ cards } /> }
 					{ this.renderNotices() }
 					{ this.renderStateAction() }
 				</>
@@ -1478,7 +1485,16 @@ export class JetpackAuthorize extends Component {
 						primaryDescribedBy={ confirmationDescribedBy }
 						primaryOnClick={ this.handleSubmit }
 					/>
-					<ConsentText>{ disclaimer }</ConsentText>
+					<ConsentText>
+						{ this.returnsToSite() && (
+							<>
+								{ this.props.translate(
+									'You’ll go back to your site afterwards and can disconnect anytime.'
+								) }{ ' ' }
+							</>
+						) }
+						{ disclaimer }
+					</ConsentText>
 				</>
 			);
 		}
@@ -1556,12 +1572,8 @@ export class JetpackAuthorize extends Component {
 		const { translate } = this.props;
 		const wooDna = this.getWooDnaConfig();
 		const authSiteId = this.props.authQuery.clientId;
-		const currentUrl = typeof window !== 'undefined' ? window.location.href : '';
-		const siteUrlFromQuery = getQueryArg( currentUrl, 'site_url' );
 		const siteName = decodeEntities(
-			( siteUrlFromQuery || this.props.authQuery.siteUrl || '' )
-				.replace( /^https?:\/\//, '' )
-				.replace( /\/$/, '' )
+			( this.props.authQuery.siteUrl || '' ).replace( /^https?:\/\//, '' ).replace( /\/$/, '' )
 		);
 		const { authorizeSuccess, isAuthorizing } = this.props.authorizationData;
 		const isUnifiedConnection = this.isUnifiedConnectionFlow();

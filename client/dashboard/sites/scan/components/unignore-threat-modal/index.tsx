@@ -1,18 +1,15 @@
 import { unignoreThreatMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import {
-	Button,
-	__experimentalVStack as VStack,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useEffect } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
 import { Notice } from '../../../../components/notice';
+import { Text } from '../../../../components/text';
 import { CODEABLE_JETPACK_SCAN_URL } from '../../constants';
 import { ThreatDescription } from '../threat-description';
 import { ThreatsDetailCard } from '../threats-detail-card';
@@ -56,8 +53,8 @@ export function UnignoreThreatModal( { items, closeModal, site }: UnignoreThreat
 	};
 
 	return (
-		<VStack spacing={ 4 }>
-			<Text variant="muted">{ __( 'Jetpack will be unignoring the following threat:' ) }</Text>
+		<Stack direction="column" gap="lg">
+			<Text tone="muted">{ __( 'Jetpack will be unignoring the following threat:' ) }</Text>
 			<ThreatsDetailCard threats={ [ threat ] } />
 			<ThreatDescription threat={ threat } site={ site } />
 			<Notice variant="warning">
@@ -87,6 +84,6 @@ export function UnignoreThreatModal( { items, closeModal, site }: UnignoreThreat
 					{ __( 'Unignore threat' ) }
 				</Button>
 			</ButtonStack>
-		</VStack>
+		</Stack>
 	);
 }

@@ -1,6 +1,6 @@
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { globe, group, scheduled } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { Text } from '../../../../components/text';
 import { IconList } from '../wordpress-migration/migration-card';
 
@@ -24,9 +24,9 @@ const GUIDE_LIST = [
  */
 export function WhatToExpect() {
 	return (
-		<VStack spacing={ 3 }>
-			<Text weight={ 500 }>{ __( 'Here’s what you can expect next:' ) }</Text>
+		<Stack direction="column" gap="md">
+			<Text variant="heading-md">{ __( 'Here’s what you can expect next:' ) }</Text>
 			<IconList items={ GUIDE_LIST } />
-		</VStack>
+		</Stack>
 	);
 }

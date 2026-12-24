@@ -11,6 +11,9 @@ export interface NamePulseSuggestionsQuery {
 
 	/** Endings without the dot, e.g. `com`. AI suggestions ignore it. */
 	tlds?: string[];
+
+	/** Defaults to true. Premium names can still come back when false, flagged `is_premium`. */
+	allow_premium?: boolean;
 }
 
 export interface NamePulseSuggestion {

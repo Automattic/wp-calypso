@@ -14,7 +14,12 @@
 
 	@include break-small {
 		justify-content: center;
-		min-height: calc(100dvh - var(--dashboard-empty-state-offset, 30dvh) - var(--page-layout-block-padding, #{$grid-unit-40}));
+		min-height: calc(
+			100dvh - var( --dashboard-empty-state-offset, 30dvh ) - var(
+					--page-layout-block-padding,
+					#{$grid-unit-40}
+				)
+		);
 	}
 }
 
@@ -37,17 +42,19 @@
 
 // Extra specificity to override <Text> component styles
 .dashboard-empty-state__title.dashboard-empty-state__title {
+	text-align: center;
 	font-size: $font-size-x-large;
 	font-weight: 500;
 }
 
 // Balanced wrapping works better for centered text
 // Extra specificity to override <Text> component styles
-.dashboard-empty-state__description.dashboard-empty-state__description  {
-	width: min(100%, 432px);
+.dashboard-empty-state__description.dashboard-empty-state__description {
+	text-align: center;
+	width: min( 100%, 432px );
 	text-wrap: balance;
 }
 
 .dashboard-empty-state__content {
-	width: min(100%, 660px);   
+	width: min( 100%, 660px );
 }

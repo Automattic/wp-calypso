@@ -1,10 +1,7 @@
 import { formatCurrency, formatNumber } from '@automattic/number-formatters';
-import {
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-	__experimentalHStack as HStack,
-} from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
+import { Text } from '../../../../components/text';
 import { isAkismetPro500Plan } from '../../../../utils/akismet';
 import {
 	doesIntroductoryOfferHaveDifferentTermLengthThanProduct,
@@ -45,27 +42,27 @@ export default function ReceiptLineItem( {
 	} );
 
 	return (
-		<VStack className="receipt-line-item">
-			<HStack justify="space-between" alignment="flex-start">
-				<VStack className="receipt-line-item-cell">
-					<VStack spacing={ 1 } alignment="flex-start">
-						<Text weight={ 500 }>
+		<Stack direction="column" gap="sm" className="receipt-line-item">
+			<Stack gap="sm" align="flex-start" justify="space-between">
+				<Stack direction="column" gap="sm" className="receipt-line-item-cell">
+					<Stack direction="column" gap="xs" align="flex-start">
+						<Text variant="heading-md">
 							{ variationDisplay } ({ item.type_localized.toLowerCase() })
 						</Text>
-						<VStack spacing={ 0 }>
+						<Stack direction="column">
 							{ termLabel && <Text>{ termLabel }</Text> }
-							{ item.domain && <Text variant="muted">{ item.domain }</Text> }
-							{ item.licensed_quantity && (
+							{ item.domain && <Text tone="muted">{ item.domain }</Text> }
+							{ !! item.licensed_quantity && (
 								<Text>{ renderTransactionQuantitySummary( item ) }</Text>
 							) }
 							{ isTransactionJetpackSearch10kTier( item ) && (
 								<Text>{ renderJetpackSearch10kTierBreakdown( item, subtotalInteger ) }</Text>
 							) }
 							<DomainTransactionVolumeSummary item={ item } />
-						</VStack>
-					</VStack>
-				</VStack>
-				<VStack className="receipt-line-item-cell-price">
+						</Stack>
+					</Stack>
+				</Stack>
+				<Stack direction="column" gap="sm" className="receipt-line-item-cell-price">
 					<Text>
 						{ doesIntroductoryOfferHaveDifferentTermLengthThanProduct(
 							item.cost_overrides,
@@ -77,13 +74,13 @@ export default function ReceiptLineItem( {
 							formattedAmount
 						) }
 					</Text>
-				</VStack>
-			</HStack>
+				</Stack>
+			</Stack>
 			{ shouldShowDiscount && (
 				<div className="receipt-discount-cell">
 					<ReceiptItemDiscounts item={ item } receiptDate={ receipt.date } />
 				</div>
 			) }
-		</VStack>
+		</Stack>
 	);
 }

@@ -1,10 +1,11 @@
 import page from '@automattic/calypso-router';
 import { QueryClient } from '@tanstack/react-query';
 import { setupLocale } from 'calypso/boot/locale';
-import { render } from 'calypso/controller/web-util';
+import { render, revealServerRenderedMarkup } from 'calypso/controller/web-util';
 import { loadBilmurSpa } from 'calypso/lib/bilmur-spa/module';
 import { initializeCurrentUser } from 'calypso/lib/user/shared-utils';
 import initLoginSection from 'calypso/login';
+import { captureChatGPTConnectorAttempt } from 'calypso/login/chatgpt-connector/storage';
 import { getStateFromCache } from 'calypso/state/initial-state';
 import { setStore } from 'calypso/state/redux-store';
 import { setupMiddlewares, configureReduxStore } from './common';
@@ -13,6 +14,9 @@ import createStore from './store';
 import 'calypso/assets/stylesheets/style.scss';
 
 async function main() {
+	let initialConnector = captureChatGPTConnectorAttempt();
+	// The login section is part of this entry, so its styles are all injected by now.
+	revealServerRenderedMarkup();
 	loadBilmurSpa();
 	const currentUser = await initializeCurrentUser();
 	const store = createStore();
@@ -26,6 +30,8 @@ async function main() {
 	const queryClient = new QueryClient();
 
 	page( '*', ( context, next ) => {
+		context.initialConnector = initialConnector;
+		initialConnector = null;
 		context.store = store;
 		context.queryClient = queryClient;
 		next();

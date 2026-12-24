@@ -1,9 +1,8 @@
-import storybookDefaultConfig from '@automattic/calypso-storybook';
+import storybookDefaultConfig from '@automattic/calypso-storybook/vite';
 const config = storybookDefaultConfig();
 
 export default {
 	...config,
-	staticDirs: [ ...( config.staticDirs ?? [] ), '../static' ],
 	core: {
 		...config.core,
 		disableTelemetry: true,

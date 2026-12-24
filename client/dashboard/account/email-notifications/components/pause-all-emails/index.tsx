@@ -1,8 +1,13 @@
 import { type UserSettings } from '@automattic/api-core';
-import { userSettingsMutation, userSettingsQuery } from '@automattic/api-queries';
+import {
+	isAutomatticianQuery,
+	userSettingsMutation,
+	userSettingsQuery,
+} from '@automattic/api-queries';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
-import { CheckboxControl, Button, __experimentalVStack as VStack } from '@wordpress/components';
+import { CheckboxControl, Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState, useEffect, useCallback } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
@@ -14,6 +19,7 @@ const isAllWpcomEmailsDisabled = ( settings: UserSettings ) => {
 };
 
 export const PauseAllEmails = () => {
+	const { data: isAutomattician } = useSuspenseQuery( isAutomatticianQuery() );
 	const { data: settings } = useSuspenseQuery( userSettingsQuery() );
 	const { recordTracksEvent } = useAnalytics();
 	const [ enabled, setEnabled ] = useState( isAllWpcomEmailsDisabled( settings ) );
@@ -30,6 +36,7 @@ export const PauseAllEmails = () => {
 	);
 
 	const originalState = isAllWpcomEmailsDisabled( settings );
+	const isPauseDisallowed = isAutomattician && enabled;
 	const [ isConfirmDialogOpen, setIsConfirmDialogOpen ] = useState( false );
 
 	useEffect( () => {
@@ -46,10 +53,14 @@ export const PauseAllEmails = () => {
 	};
 
 	const handleConfirmation = useCallback( () => {
+		if ( isPauseDisallowed ) {
+			return;
+		}
+
 		updateSettings( {
 			subscription_delivery_email_blocked: enabled,
 		} );
-	}, [ enabled, updateSettings ] );
+	}, [ enabled, isPauseDisallowed, updateSettings ] );
 
 	const askForConfirmation = useCallback( () => {
 		setIsConfirmDialogOpen( true );
@@ -64,13 +75,17 @@ export const PauseAllEmails = () => {
 		( e: React.FormEvent< HTMLFormElement > ) => {
 			e.preventDefault();
 
+			if ( isPauseDisallowed ) {
+				return;
+			}
+
 			if ( enabled ) {
 				askForConfirmation();
 			} else {
 				handleConfirmation();
 			}
 		},
-		[ enabled, askForConfirmation, handleConfirmation ]
+		[ enabled, isPauseDisallowed, askForConfirmation, handleConfirmation ]
 	);
 
 	return (
@@ -84,26 +99,30 @@ export const PauseAllEmails = () => {
 			<Card>
 				<CardBody>
 					<form onSubmit={ handleSubmit }>
-						<VStack spacing={ 4 } alignment="start">
+						<Stack direction="column" gap="lg" align="start">
 							<CheckboxControl
 								__nextHasNoMarginBottom
-								help={ __(
-									'Pause all email updates from sites you’re subscribed to on WordPress.com. This includes newsletters from the sites you follow. You can turn them back on anytime.'
-								) }
+								help={
+									isAutomattician
+										? __( 'Automatticians can resume email updates, but cannot pause all emails.' )
+										: __(
+												'Pause all email updates from sites you’re subscribed to on WordPress.com. This includes newsletters from the sites you follow. You can turn them back on anytime.'
+											)
+								}
 								label={ __( 'Pause all emails' ) }
 								checked={ enabled }
 								onChange={ handleChange }
-								disabled={ isSaving }
+								disabled={ isSaving || ( isAutomattician && ! originalState ) }
 							/>
 							<Button
 								isBusy={ isSaving }
 								variant="primary"
 								type="submit"
-								disabled={ originalState === enabled }
+								disabled={ originalState === enabled || isPauseDisallowed }
 							>
 								{ __( 'Save' ) }
 							</Button>
-						</VStack>
+						</Stack>
 					</form>
 				</CardBody>
 			</Card>

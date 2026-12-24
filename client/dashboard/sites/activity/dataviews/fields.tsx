@@ -77,7 +77,6 @@ export function useActivityFields( {
 	const isLargeScreen = useViewportMatch( 'huge', '>=' );
 	const dateTimeLabel = getDateTimeLabel( { timezoneString, gmtOffset, isLargeScreen } );
 	const localIsUTC = gmtOffset === 0;
-	const canManageBackups = ! site.__inaccessible_jetpack_error;
 
 	return useMemo( () => {
 		const activityLogTypeElements: ActivityLogTypeOption[] = Object.entries(
@@ -154,7 +153,6 @@ export function useActivityFields( {
 								) : null
 							}
 							action={
-								canManageBackups &&
 								item.activityIsRewindable && <ManageBackupLink activity={ item } site={ site } />
 							}
 						/>
@@ -189,7 +187,6 @@ export function useActivityFields( {
 		];
 	}, [
 		site,
-		canManageBackups,
 		timezoneString,
 		gmtOffset,
 		locale,

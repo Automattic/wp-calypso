@@ -1,8 +1,9 @@
 import { DomainStatus, DomainSubtype } from '@automattic/api-core';
 import config from '@automattic/calypso-config';
 import { Link, useMatches } from '@tanstack/react-router';
-import { Tooltip, __experimentalVStack as VStack } from '@wordpress/components';
+import { Tooltip } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useAnalytics } from '../../../../app/analytics';
 import { domainOverviewRoute } from '../../../../app-dotcom/routes/domains/domain/route';
 import { domainTransferRoute } from '../../../../app-dotcom/routes/domains/domain/transfer/route';
@@ -77,21 +78,19 @@ export const DomainNameField = ( {
 			: domainOverviewRoute.fullPath;
 
 	const content = (
-		<VStack spacing={ 0 }>
+		<Stack direction="column">
 			<span style={ { ...textOverflowStyles, fontWeight: 500 } }>
 				{ /* Always mounted, even when empty, to dodge a Google Translate DOM crash (react/react#11538). */ }
-				<Text variant="muted" weight="inherit">
-					{ showWwwPrefix ? 'www.' : '' }
-				</Text>
+				<Text tone="muted">{ showWwwPrefix ? 'www.' : '' }</Text>
 				{ value }
 			</span>
 			{ isPrimaryBadgeShown && <PrimaryDomainBadge /> }
 			{ note && (
-				<Text variant="muted" style={ { ...textOverflowStyles, fontWeight: 'normal' } }>
+				<Text tone="muted" style={ { ...textOverflowStyles, fontWeight: 'normal' } }>
 					{ note }
 				</Text>
 			) }
-		</VStack>
+		</Stack>
 	);
 
 	if ( ! domain.subscription_id ) {

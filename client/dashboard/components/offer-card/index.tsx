@@ -2,14 +2,15 @@ import { formatNumber } from '@automattic/number-formatters';
 import {
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
-	__experimentalText as Text,
 	Button,
 } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack as UIStack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { wpcomLink } from '../../utils/link';
 import { Card, CardBody } from '../card';
+import { Text } from '../text';
 import abstractDotsSvg from './abstract-dots.svg';
 import devSiteBanner from './dev-site-banner.svg';
 import type { ReactNode } from 'react';
@@ -83,18 +84,16 @@ export default function OfferCard( {
 					aria-hidden="true"
 				/>
 			) }
-			<VStack spacing={ 1 }>
+			<UIStack direction="column" gap="xs">
 				{ typeof title === 'string' || ! title ? (
-					<Text weight={ isStacked ? undefined : 500 } size={ isStacked ? 'title' : undefined }>
-						{ title ?? offer }
-					</Text>
+					<Text variant={ isStacked ? 'body-xl' : 'heading-md' }>{ title ?? offer }</Text>
 				) : (
 					title
 				) }
-				<Text variant="muted" as="p">
+				<Text tone="muted" render={ <p /> }>
 					{ descriptionOverride ?? description }
 				</Text>
-			</VStack>
+			</UIStack>
 			<div style={ { flexShrink: 0 } }>
 				<Button
 					variant="link"

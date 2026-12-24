@@ -6,7 +6,6 @@ import { HostingFeatures } from '@automattic/api-core';
 import { screen } from '@testing-library/react';
 import nock from 'nock';
 import {
-	mockPreferences,
 	mockSite,
 	mockSiteSettings,
 	renderRoute,
@@ -18,12 +17,11 @@ import type { Site } from '@automattic/api-core';
 
 describe( '/sites/$siteSlug/logs', () => {
 	beforeEach( () => {
-		mockPreferences();
-		mockSiteSettings();
 		mockSite( {
 			...testSite,
 			plan: { features: { active: [ HostingFeatures.ACTIVITY_LOG ] } },
 		} as unknown as Site );
+		mockSiteSettings();
 		nock( 'https://public-api.wordpress.com' )
 			.persist()
 			.get( `/wpcom/v2/sites/${ testSite.ID }/activity/count/group` )

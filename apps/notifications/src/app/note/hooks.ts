@@ -25,9 +25,9 @@ export function useNoteNavigation( {
 	selectedNoteId: string | undefined;
 	setSelectedNoteId: ( noteId: string | undefined ) => void;
 } ): NoteNavigation {
-	const { client, hasNavigationShortcuts } = useAppContext();
+	const { client, features } = useAppContext();
 	const areKeyboardShortcutsEnabled =
-		useSelector( getKeyboardShortcutsEnabled ) && hasNavigationShortcuts;
+		useSelector( getKeyboardShortcutsEnabled ) && features.navigationShortcuts;
 	const isLoading = useSelector( getIsLoading );
 	const notes = useSelector( ( state ) => ( getAllNotes( state ) || [] ) as Note[] );
 	const hiddenNoteIds = useSelector( getHiddenNoteIds );

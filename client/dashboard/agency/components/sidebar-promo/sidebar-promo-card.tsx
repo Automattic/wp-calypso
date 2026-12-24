@@ -1,12 +1,8 @@
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { useRef } from 'react';
 import { Text } from '../../../components/text';
-import { useRecordViewWhenVisible } from '../../lib/use-record-view-once';
+import { useRecordViewWhenVisible } from '../../hooks/use-record-view-once';
 import NewTabLabel from '../new-tab-label';
 import type { ReactNode } from 'react';
 
@@ -75,32 +71,25 @@ export default function SidebarPromoCard( {
 			onClick={ onClick }
 		>
 			{ media && <span className="a4a-sidebar-promo-card__media">{ media }</span> }
-			<HStack as="span" spacing={ 3 } alignment="topLeft">
+			<Stack gap="md" align="flex-start" justify="flex-start" render={ <span /> }>
 				{ icon && <span className="a4a-sidebar-promo-card__icon">{ icon }</span> }
-				<VStack as="span" spacing={ 1 }>
-					<HStack as="span" spacing={ 2 } justify="flex-start">
-						<Text color="inherit" size={ 13 } weight={ 500 } lineHeight="20px">
-							{ title }
-						</Text>
+				<Stack direction="column" gap="xs" render={ <span /> }>
+					<Stack gap="sm" align="center" justify="flex-start" render={ <span /> }>
+						<Text variant="heading-md">{ title }</Text>
 						{ badge && (
 							<Badge intent="stable" className="a4a-sidebar-promo-card__badge">
 								{ badge }
 							</Badge>
 						) }
-					</HStack>
-					<Text
-						variant="muted"
-						size={ 12 }
-						lineHeight="16px"
-						className="a4a-sidebar-promo-card__description"
-					>
+					</Stack>
+					<Text variant="body-sm" tone="muted" className="a4a-sidebar-promo-card__description">
 						{ description }
 					</Text>
-					<Text color="inherit" size={ 12 } weight={ 500 } lineHeight="16px">
+					<Text variant="body-sm" className="a4a-sidebar-promo-card__label">
 						{ isExternal ? <NewTabLabel justify="flex-start">{ label }</NewTabLabel> : label }
 					</Text>
-				</VStack>
-			</HStack>
+				</Stack>
+			</Stack>
 		</a>
 	);
 }

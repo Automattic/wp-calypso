@@ -1,14 +1,11 @@
-import {
-	Button,
-	__experimentalVStack as VStack,
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import InlineSupportLink from '../../../../components/inline-support-link';
 import { Notice } from '../../../../components/notice';
+import { Text } from '../../../../components/text';
 import UpsellCTAButton from '../../../../components/upsell-cta-button';
 import { canUserSetPrimaryDomain, isPrimaryDomainCandidate } from '../../../../utils/domain';
 import { getSitePlanUpgradeUrl } from '../../../../utils/site-url';
@@ -80,18 +77,18 @@ const PrimaryDomainSelectorNotice = ( {
 
 	return (
 		<Notice variant="info" title={ __( 'Primary site address' ) }>
-			<VStack spacing={ 4 }>
-				<Text as="p" className="primary-domain-selector-notice__message">
+			<Stack direction="column" gap="lg">
+				<Text render={ <p /> } className="primary-domain-selector-notice__message">
 					{ renderMessage() }
 				</Text>
 				{ canUserSetPrimaryDomainOnThisSite && domainsList.length > 0 && (
-					<HStack justify="flex-start">
+					<Stack gap="sm" align="center" justify="flex-start">
 						<Button variant="link" onClick={ () => setIsModalOpen( true ) }>
 							{ __( 'Change primary site address' ) }
 						</Button>
-					</HStack>
+					</Stack>
 				) }
-			</VStack>
+			</Stack>
 			{ isModalOpen && (
 				<ChangePrimaryDomainModal
 					site={ site }

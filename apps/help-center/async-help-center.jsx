@@ -35,6 +35,10 @@ export default function loadHelpCenter() {
 		customProps.launcherContext = helpCenterData.launcherContext;
 	}
 
+	if ( helpCenterData?.productSlug ) {
+		customProps.productSlug = helpCenterData.productSlug;
+	}
+
 	helpCenterLoad = import( '@automattic/help-center' ).then( ( { default: HelpCenter } ) => {
 		// Only append once the chunk has loaded, so a failed import leaves no container behind and retries can mount.
 		const container = document.createElement( 'div' );

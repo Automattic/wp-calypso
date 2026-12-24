@@ -37,7 +37,10 @@ vi.mock( 'calypso/sections', async () => {
 	return { default: sections };
 } );
 
-vi.mock( 'calypso/sections-filter', () => ( { default: vi.fn( () => true ) } ) );
+const mockSections = vi.hoisted( () => ( { disabled: [] } ) );
+vi.mock( 'calypso/sections-filter', () => ( {
+	default: vi.fn( ( { name } ) => ! mockSections.disabled.includes( name ) ),
+} ) );
 
 vi.mock( 'calypso/login', () => {
 	const impl = vi.fn();
@@ -110,6 +113,8 @@ vi.mock( 'calypso/lib/i18n-utils', () =>
 
 vi.mock( 'calypso/lib/oauth2-clients', () => ( {
 	isWooOAuth2Client: vi.fn(),
+	getOAuth2RedirectUri: vi.fn( () => null ),
+	isMobileAppRedirectUri: vi.fn( () => false ),
 } ) );
 
 const createMockStore = () => ( {
@@ -998,6 +1003,25 @@ const assertSection = ( { url, entry, sectionName, sectionGroup, meta } ) => {
 			} );
 		} );
 
+		it.each( [ '/me/security/social-login', '/me/security/social-logins' ] )(
+			'returns to %s without the ChatGPT callback when bootstrap authorization expires',
+			async ( pathname ) => {
+				app.withFailedBootstrapUser( { error: 'authorization_required' } );
+				const { response } = await app.run( {
+					request: {
+						url: pathname + '?service=chatgpt&code=HC&state=SS',
+						get: vi.fn( ( header ) => ( header === 'X-Forwarded-Proto' ? 'https' : undefined ) ),
+					},
+				} );
+				expect( app.getMocks().login ).toHaveBeenCalledWith( {
+					redirectTo: 'https://valid.hostname' + pathname,
+				} );
+				expect( response.redirect ).toHaveBeenCalledTimes( 1 );
+				// Let the pending locale read finish before mockFs is restored.
+				await new Promise( ( resolve ) => setTimeout( resolve, 5 ) );
+			}
+		);
+
 		it( 'gets the redirect url for http requests', async () => {
 			await app.run( {
 				request: {
@@ -1078,6 +1102,129 @@ const assertSection = ( { url, entry, sectionName, sectionGroup, meta } ) => {
 		assertDefaultContext( { url, entry } );
 	} );
 };
+
+describe( 'Route /log-in/chatgpt/connector', () => {
+	let app;
+
+	const PATH = '/log-in/chatgpt/connector';
+	const REFERENCE = 'a'.repeat( 43 );
+	const VALID_URL = `${ PATH }?resume=${ REFERENCE }`;
+	const CONSENT_URL = `https://public-api.wordpress.com/oauth2-1/authorize/?chatgpt_resume=${ REFERENCE }`;
+	const flags = {
+		'sign-in-with-chatgpt': true,
+		'use-translation-chunks': true,
+		'wpcom-user-bootstrap': true,
+	};
+
+	beforeAll( async () => {
+		// As on WordPress.com, where this section doesn't take /log-in.
+		mockSections.disabled = [ 'a8c-for-agencies-auth' ];
+		app = await buildApp( 'production' );
+		mockSections.disabled = [];
+	} );
+
+	beforeEach( () => {
+		app.withServerRender( '' );
+		app.withMockFilesystem();
+		app.withEvergreenBrowser();
+		app.withConfigEnabled( flags );
+		app.withAuthenticatedUser();
+		app.withBootstrapUser( { ID: 42 } );
+	} );
+
+	afterEach( () => {
+		vi.clearAllMocks();
+		app.reset();
+	} );
+
+	const visit = ( url ) => app.run( { request: { url } } );
+
+	const LOGIN_PAGE = { section: 'login', redirects: 0, renders: 1 };
+	async function getOutcome( url ) {
+		const { request, response } = await visit( url );
+
+		return {
+			section: request.context.sectionName,
+			redirects: response.redirect.mock.calls.length,
+			renders: app.getMocks().serverRender.mock.calls.length,
+		};
+	}
+
+	it( 'sends a verified user to consent without rendering a page', async () => {
+		const { response } = await visit( VALID_URL );
+
+		// An empty fragment prevents inheriting the login page's analytics context.
+		expect( response.redirect.mock.calls ).toEqual( [ [ 302, CONSENT_URL + '#' ] ] );
+		expect( response.setHeader ).toHaveBeenLastCalledWith( 'Cache-Control', 'private, no-store' );
+		expect( app.getMocks().serverRender ).not.toHaveBeenCalled();
+		expect( app.getMocks().getBootstrappedUser ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it.each( [
+		PATH,
+		`${ PATH }?resume=short`,
+		`${ PATH }?resume=${ encodeURIComponent( CONSENT_URL ) }`,
+		`${ VALID_URL }&resume=${ REFERENCE }`,
+		`${ VALID_URL }&login_hint=ignored`,
+		`${ PATH }?login_hint=ignored&resume=${ REFERENCE }`,
+		`${ PATH }/?resume=${ REFERENCE }`,
+		`${ PATH }/es?resume=${ REFERENCE }`,
+		`/log-in/chatgpt/CONNECTOR?resume=${ REFERENCE }`,
+		`/log-in?resume=${ REFERENCE }`,
+		`/log-in/chatgpt/callback?resume=${ REFERENCE }`,
+	] )( 'renders %s for a verified user', async ( url ) => {
+		expect( await getOutcome( url ) ).toEqual( LOGIN_PAGE );
+	} );
+
+	it.each( [
+		[ 'ChatGPT sign-in is disabled', { 'sign-in-with-chatgpt': false } ],
+		[ 'the server does not verify users', { 'wpcom-user-bootstrap': false } ],
+	] )( 'renders the page when %s', async ( _, disabled ) => {
+		app.withConfigEnabled( { ...flags, ...disabled } );
+
+		expect( await getOutcome( VALID_URL ) ).toEqual( LOGIN_PAGE );
+	} );
+
+	it( 'renders the page for a user without an ID', async () => {
+		app.withBootstrapUser( {} );
+
+		expect( await getOutcome( VALID_URL ) ).toEqual( LOGIN_PAGE );
+	} );
+
+	it( 'leaves a signed-out request to the login route', async () => {
+		app.withAnonymousUser();
+
+		const { request, response } = await visit( VALID_URL );
+
+		expect( request.context.sectionName ).toBe( 'login' );
+		expect( response.redirect ).not.toHaveBeenCalled();
+		expect( app.getMocks().getBootstrappedUser ).not.toHaveBeenCalled();
+	} );
+
+	it( 'sends an expired session to log in, not to consent', async () => {
+		app.withFailedBootstrapUser( { error: 'authorization_required' } );
+		app.getMocks().login.mockReturnValueOnce( '/log-in?redirect_to=here' );
+
+		const { response } = await visit( VALID_URL );
+		// Let the pending locale read finish before mockFs is restored.
+		await new Promise( ( resolve ) => setTimeout( resolve, 5 ) );
+
+		expect( response.redirect.mock.calls ).toEqual( [ [ '/log-in?redirect_to=here' ] ] );
+	} );
+
+	it( 'shows the error page when the user cannot be verified', async () => {
+		const consoleError = vi.spyOn( console, 'error' ).mockImplementation( () => {} );
+		app.withFailedBootstrapUser( new Error( 'fixture' ) );
+		app.withRenderJSX( 'error page' );
+
+		const { response } = await visit( VALID_URL );
+		consoleError.mockRestore();
+
+		expect( response.redirect ).not.toHaveBeenCalled();
+		expect( response.statusCode ).toBe( 500 );
+		expect( response.send ).toHaveBeenCalledWith( 'error page' );
+	} );
+} );
 
 describe( 'main app', () => {
 	let app;
@@ -1366,6 +1513,38 @@ describe( 'main app', () => {
 			} );
 			expect( response.redirect ).not.toHaveBeenCalled();
 		} );
+	} );
+
+	describe( 'Reader link-preview tags', () => {
+		const metaSetFor = async ( url ) => {
+			const theStore = createMockStore();
+			app.withReduxStore( theStore );
+			await app.run( { request: { url } } );
+			return theStore.dispatch.mock.calls.find(
+				( [ action ] ) => action.type === 'DOCUMENT_HEAD_META_SET'
+			)[ 0 ].meta;
+		};
+
+		it.each( [ '/reader', '/reader/', '/es/reader' ] )(
+			'gives %s an Open Graph image and keeps it out of search',
+			async ( url ) => {
+				const meta = await metaSetFor( url );
+				expect( meta ).toEqual(
+					expect.arrayContaining( [
+						{ name: 'robots', content: 'noindex' },
+						{ property: 'og:image', content: 'https://s1.wp.com/i/featured/hp-2024-jul.jpg' },
+					] )
+				);
+			}
+		);
+
+		it.each( [ '/reader/feeds/123/posts/456', '/es/reader/feeds/123/posts/456' ] )(
+			'leaves the landing-page tags off %s',
+			async ( url ) => {
+				const meta = await metaSetFor( url );
+				expect( meta ).toEqual( [ { name: 'robots', content: 'noindex' } ] );
+			}
+		);
 	} );
 
 	describe( 'Route /speed-test-tool', () => {

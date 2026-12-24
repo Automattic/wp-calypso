@@ -5,8 +5,6 @@ import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import {
 	__experimentalToggleGroupControl as ToggleGroupControl,
 	__experimentalToggleGroupControlOption as ToggleGroupControlOption,
-	__experimentalVStack as VStack,
-	__experimentalText as Text,
 	Button,
 	Icon,
 	SelectControl,
@@ -14,6 +12,7 @@ import {
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { check, chevronLeft, lineSolid } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { addQueryArgs } from '@wordpress/url';
 import React, { Fragment, useState } from 'react';
 import { useHelpCenter } from '../../../../../app/help-center';
@@ -22,6 +21,9 @@ import InlineSupportLink from '../../../../../components/inline-support-link';
 import { Notice } from '../../../../../components/notice';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
+import { Text } from '../../../../../components/text';
+import { FreePlanTrialOfferNotice } from '../../../../../sites/free-plan-trial/components/free-plan-trial-offer-notice';
+import { useShouldShowFreePlanTrialOffer } from '../../../../../sites/free-plan-trial/hooks/use-should-show-free-plan-trial-offer';
 import { dashboardLink, wpcomLink } from '../../../../../utils/link';
 import { isRelativeUrl } from '../../../../../utils/url';
 import type {
@@ -265,7 +267,7 @@ function PlanPrice( {
 		}
 
 		return (
-			<VStack spacing={ 1 }>
+			<Stack direction="column" gap="xs">
 				<div className="site-plans__price-display">
 					{ introPriceObj.symbolPosition === 'before' && (
 						<sup className="site-plans__price-currency">{ introPriceObj.symbol }</sup>
@@ -296,10 +298,10 @@ function PlanPrice( {
 						) }
 					</div>
 				</div>
-				<Text className="site-plans__price-note" variant="muted">
+				<Text tone="muted" className="site-plans__price-note">
 					{ renewalNote }
 				</Text>
-			</VStack>
+			</Stack>
 		);
 	}
 
@@ -326,7 +328,7 @@ function PlanPrice( {
 			);
 		}
 		return (
-			<VStack spacing={ 1 }>
+			<Stack direction="column" gap="xs">
 				<div className="site-plans__price-display">
 					{ perMonthObj.symbolPosition === 'before' && (
 						<sup className="site-plans__price-currency">{ perMonthObj.symbol }</sup>
@@ -340,10 +342,10 @@ function PlanPrice( {
 						<sup className="site-plans__price-currency">{ perMonthObj.symbol }</sup>
 					) }
 				</div>
-				<Text className="site-plans__price-note" variant="muted">
+				<Text tone="muted" className="site-plans__price-note">
 					{ billingNote }
 				</Text>
-			</VStack>
+			</Stack>
 		);
 	}
 
@@ -357,7 +359,7 @@ function PlanPrice( {
 			: 0;
 
 	return (
-		<VStack spacing={ 1 }>
+		<Stack direction="column" gap="xs">
 			<div className="site-plans__price-display">
 				{ monthlyObj.symbolPosition === 'before' && (
 					<sup className="site-plans__price-currency">{ monthlyObj.symbol }</sup>
@@ -372,7 +374,7 @@ function PlanPrice( {
 				) }
 			</div>
 			{ savingsPercent > 0 && (
-				<Text className="site-plans__price-note" variant="muted">
+				<Text tone="muted" className="site-plans__price-note">
 					{ sprintf(
 						/* translators: %d is the savings percentage, e.g. "25" */
 						__( 'Save %d%% by paying annually' ),
@@ -380,7 +382,7 @@ function PlanPrice( {
 					) }
 				</Text>
 			) }
-		</VStack>
+		</Stack>
 	);
 }
 
@@ -503,10 +505,10 @@ function PlanCard( {
 							</span>
 						) ) }
 				</div>
-				<VStack spacing={ 4 }>
-					<VStack spacing={ 1 } className="site-plans__plan-info">
+				<Stack direction="column" gap="lg">
+					<Stack direction="column" gap="xs" justify="center" className="site-plans__plan-info">
 						<div className="site-plans__plan-header">
-							<Text className="site-plans__plan-name" size={ 20 } weight={ 600 }>
+							<Text variant="heading-xl" className="site-plans__plan-name">
 								{ sitePlan.plan_card_name ?? sitePlan.product_name }
 							</Text>
 							{ /* Coalesce, don't optional-chain; `?.map` trips the Google Translate lint (react/react#11538) */ }
@@ -518,13 +520,13 @@ function PlanCard( {
 								) ) }
 						</div>
 						{ sitePlan.tagline && (
-							<Text className="site-plans__tagline" variant="muted">
+							<Text tone="muted" className="site-plans__tagline">
 								{ sitePlan.tagline }
 							</Text>
 						) }
-					</VStack>
+					</Stack>
 
-					<VStack spacing={ 1 } className="site-plans__price-area">
+					<Stack direction="column" gap="xs" className="site-plans__price-area">
 						{ sitePlan.introductory_offer_formatted_price && (
 							<span className="site-plans__special-offer-badge">{ __( 'Special Offer' ) }</span>
 						) }
@@ -533,7 +535,7 @@ function PlanCard( {
 							billingInterval={ billingInterval }
 							annualSitePlan={ annualSitePlan }
 						/>
-					</VStack>
+					</Stack>
 
 					<PlanCardCTA
 						site={ site }
@@ -559,7 +561,7 @@ function PlanCard( {
 							) ) }
 						</ul>
 					) }
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);
@@ -656,7 +658,7 @@ function PlanComparisonSection( {
 	return (
 		<section className="site-plans__comparison">
 			<div className="site-plans__comparison-header">
-				<Text size={ 24 } weight={ 600 } className="site-plans__comparison-title">
+				<Text variant="heading-xl" className="site-plans__comparison-title">
 					{ __( 'Compare our plans and find yours' ) }
 				</Text>
 				<BillingIntervalSelector
@@ -716,7 +718,7 @@ export type SitePlansSearch = {
 	redirect_to?: string;
 };
 
-export default function SitePlans( {
+export default function SitePlansScreen( {
 	siteSlug,
 	search = {},
 }: {
@@ -725,6 +727,7 @@ export default function SitePlans( {
 } ) {
 	const { redirect_to } = search;
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
+	const showFreePlanTrialOffer = useShouldShowFreePlanTrialOffer( site );
 
 	const [ billingInterval, setBillingInterval ] = useState< SubscriptionBillPeriodValue >(
 		SubscriptionBillPeriod.PLAN_ANNUAL_PERIOD
@@ -830,6 +833,9 @@ export default function SitePlans( {
 					/>
 					{ pageContext?.header_message && (
 						<Text className="site-plans__subheader">{ pageContext.header_message }</Text>
+					) }
+					{ showFreePlanTrialOffer && (
+						<FreePlanTrialOfferNotice site={ site } surface="plans" isDismissible={ false } />
 					) }
 					{ upgradeCredit && (
 						<UpgradeCreditsNotice

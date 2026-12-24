@@ -28,7 +28,7 @@ export const NamePulseResults = () => {
 		query,
 		slots,
 		events,
-		config: { allowsUsingOwnDomain, skippable, skipSuggestionPlacement },
+		config: { allowsUsingOwnDomain, skippable, showSkipSuggestionForFqdn, skipSuggestionPlacement },
 	} = useDomainSearch();
 	const search = useNamePulseSearch( query );
 	const {
@@ -36,6 +36,7 @@ export const NamePulseResults = () => {
 		notice,
 		exactMatch,
 		bundleAnchors,
+		listedNames,
 		exactList,
 		keywordResults,
 		creativeResults,
@@ -48,14 +49,19 @@ export const NamePulseResults = () => {
 		isLoadingTop,
 		isLoadingKeyword,
 		isLoadingCreative,
-		revealExact,
+		checkVisibleExact,
 		settledQuery,
 	} = search;
 	const resultSet = useNamePulseSearchTracking( search );
-	const { bundle, isLoading: isLoadingBundle } = useNamePulseBundle( bundleAnchors );
-	const skipSuggestion = skippable && ! isFqdnQuery( settledQuery ) && (
-		<NamePulseSkipSuggestion query={ settledQuery } />
-	);
+	const { bundle, isLoading: isLoadingBundle } = useNamePulseBundle( {
+		anchors: bundleAnchors,
+		query: settledQuery,
+		listedNames,
+	} );
+	const skipSuggestion = skippable &&
+		( showSkipSuggestionForFqdn || ! isFqdnQuery( settledQuery ) ) && (
+			<NamePulseSkipSuggestion query={ settledQuery } />
+		);
 	const showSkipSuggestionOnTop = skipSuggestionPlacement === 'top';
 	const { onSearchNoticeSkipClick } = events;
 	const onNoticeSkipClick =
@@ -168,7 +174,7 @@ export const NamePulseResults = () => {
 							results={ exactList }
 							isLoading={ isLoadingTlds }
 							showMoreLabel={ __( 'Show more exact matches' ) }
-							onReveal={ revealExact }
+							onVisibleChange={ checkVisibleExact }
 						/>
 					) }
 					{ layout.suggestions.show && (

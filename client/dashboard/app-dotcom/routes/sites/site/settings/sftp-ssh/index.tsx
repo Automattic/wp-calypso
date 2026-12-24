@@ -21,7 +21,7 @@ import upsellIllustrationDarkUrl from '../../../../../../sites/sftp-ssh/images/u
 import upsellIllustrationUrl from '../../../../../../sites/sftp-ssh/images/upsell-illustration.svg';
 import { hasHostingFeature } from '../../../../../../utils/site-features';
 
-export default function SftpSshSettings( { siteSlug }: { siteSlug: string } ) {
+export default function SiteSettingsSftpSshScreen( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 
 	const hasSftpFeature = hasHostingFeature( site, HostingFeatures.SFTP );

@@ -1,4 +1,4 @@
-import { __experimentalVStack as VStack } from '@wordpress/components';
+import { Stack } from '@wordpress/ui';
 import { ButtonStack } from '../button-stack';
 import './style.scss';
 import { Text } from '../text';
@@ -18,19 +18,23 @@ export function DataViewsEmptyState( {
 	description,
 }: DataViewsEmptyStateProps ) {
 	return (
-		<VStack spacing={ 6 } alignment="center" className="dashboard-dataviews-empty-state">
+		<Stack
+			direction="column"
+			gap="xl"
+			align="center"
+			justify="center"
+			className="dashboard-dataviews-empty-state"
+		>
 			{ illustration }
-			<VStack spacing={ 2 } alignment="center">
+			<Stack direction="column" gap="sm" align="center" justify="center">
 				<div className="dashboard-dataviews-empty-state__heading">{ title }</div>
-				<Text align="center" className="dashboard-dataviews-empty-state__sub-heading">
-					{ description }
-				</Text>
-			</VStack>
+				<Text className="dashboard-dataviews-empty-state__sub-heading">{ description }</Text>
+			</Stack>
 			{ actions && (
 				<ButtonStack justify="center" wrap>
 					{ actions }
 				</ButtonStack>
 			) }
-		</VStack>
+		</Stack>
 	);
 }

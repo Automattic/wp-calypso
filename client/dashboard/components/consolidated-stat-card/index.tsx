@@ -1,15 +1,15 @@
 import {
-	__experimentalHStack as HStack,
+	__experimentalDropdownContentWrapper as DropdownContentWrapper,
 	__experimentalHeading as Heading,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
 	Button,
-	Popover,
+	Dropdown,
 } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { info } from '@wordpress/icons';
-import { useState } from 'react';
+import { Stack } from '@wordpress/ui';
+import { useRef, useState } from 'react';
 import { Card, CardBody } from '../card';
+import { Text } from '../text';
 import { TextBlur } from '../text-blur';
 import type { ReactNode } from 'react';
 
@@ -32,64 +32,74 @@ export default function ConsolidatedStatCard( {
 	popoverContent,
 	isLoading = false,
 }: ConsolidatedStatCardProps ) {
-	const [ showPopover, setShowPopover ] = useState( false );
-	const [ infoAnchor, setInfoAnchor ] = useState< HTMLButtonElement | null >( null );
+	const [ isPopoverOpen, setIsPopoverOpen ] = useState( false );
+	const dropdownRef = useRef< HTMLDivElement >( null );
 
 	return (
 		<Card className="consolidated-stat-card">
 			<CardBody>
-				<VStack spacing={ 2 }>
+				<Stack direction="column" gap="sm">
 					<Heading level={ 2 } size={ 20 } weight={ 500 }>
 						<TextBlur isBlurred={ isLoading } length={ 8 }>
 							{ value }
 						</TextBlur>
 					</Heading>
-					<HStack justify="flex-start" spacing={ 1 } expanded={ false }>
-						<Text variant="muted">{ footerText }</Text>
+					<Stack gap="xs" align="center" justify="flex-start">
+						<Text tone="muted">{ footerText }</Text>
 						{ popoverContent && (
-							<>
-								<Button
-									size="small"
-									icon={ info }
-									iconSize={ 18 }
-									ref={ setInfoAnchor }
-									title={ __( 'Click to learn more' ) }
-									aria-label={
-										popoverTitle
-											? sprintf(
-													/* translators: %s is the name of the stat, e.g. "Total payouts" */
-													__( 'Learn more about %s' ),
-													popoverTitle
-												)
-											: __( 'Learn more' )
-									}
-									onClick={ () => setShowPopover( ( visible ) => ! visible ) }
-								/>
-								{ showPopover && (
-									<Popover
-										anchor={ infoAnchor }
-										placement="bottom"
-										offset={ 12 }
-										shift
-										resize={ false }
-										focusOnMount
-										onFocusOutside={ () => setShowPopover( false ) }
-									>
+							<Dropdown
+								ref={ dropdownRef }
+								open={ isPopoverOpen }
+								onToggle={ setIsPopoverOpen }
+								focusOnMount
+								popoverProps={ {
+									placement: 'bottom',
+									offset: 12,
+									shift: true,
+									resize: false,
+									onFocusOutside: () => {
+										// Dropdown stays open when focus moves to a dialog, such as the Help Center.
+										if ( ! dropdownRef.current?.contains( document.activeElement ) ) {
+											setIsPopoverOpen( false );
+										}
+									},
+								} }
+								renderToggle={ ( { isOpen, onToggle } ) => (
+									<Button
+										size="small"
+										icon={ info }
+										iconSize={ 18 }
+										title={ __( 'Click to learn more' ) }
+										aria-label={
+											popoverTitle
+												? sprintf(
+														/* translators: %s is the name of the stat, e.g. "Total payouts" */
+														__( 'Learn more about %s' ),
+														popoverTitle
+													)
+												: __( 'Learn more' )
+										}
+										aria-expanded={ isOpen }
+										onClick={ onToggle }
+									/>
+								) }
+								renderContent={ () => (
+									<DropdownContentWrapper paddingSize="none">
 										<div className="consolidated-stat-card__popover-content">
 											{ popoverContent }
 										</div>
-									</Popover>
+									</DropdownContentWrapper>
 								) }
-							</>
+							/>
 						) }
-					</HStack>
+					</Stack>
 					{ footerAction && (
 						// VStack stretches its children, which would centre the button's label.
-						<HStack justify="flex-start" expanded={ false }>
+						<Stack gap="sm" align="center" justify="flex-start">
 							{ footerAction }
-						</HStack>
+						</Stack>
 					) }
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

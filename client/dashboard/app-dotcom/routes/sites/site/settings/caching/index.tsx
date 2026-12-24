@@ -9,15 +9,11 @@ import {
 	siteBySlugQuery,
 } from '@automattic/api-queries';
 import { useQuery, useSuspenseQuery, useMutation } from '@tanstack/react-query';
-import {
-	__experimentalVStack as VStack,
-	__experimentalText as Text,
-	Button,
-	Tooltip,
-} from '@wordpress/components';
+import { Button, Tooltip } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useEffect, useState, type JSX } from 'react';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
 import { NavigationBlocker } from '../../../../../../app/navigation-blocker';
@@ -30,6 +26,7 @@ import Notice from '../../../../../../components/notice';
 import { PageHeader } from '../../../../../../components/page-header';
 import PageLayout from '../../../../../../components/page-layout';
 import RouterLink from '../../../../../../components/router-link';
+import { Text } from '../../../../../../components/text';
 import { isEdgeCacheAvailable as getIsEdgeCacheAvailable } from '../../../../../../sites/caching/utils';
 import HostingFeatureGatedWithCallout from '../../../../../../sites/hosting-features/components/hosting-feature-gated-with-callout';
 import { hasHostingFeature, hasPlanFeature } from '../../../../../../utils/site-features';
@@ -53,7 +50,7 @@ const form = {
 	fields: [ 'active' ],
 };
 
-export default function CachingSettings( { siteSlug }: { siteSlug: string } ) {
+export default function SiteSettingsCachingScreen( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const canView = hasHostingFeature( site, HostingFeatures.CACHING );
 
@@ -137,18 +134,18 @@ export default function CachingSettings( { siteSlug }: { siteSlug: string } ) {
 		if ( ! isEdgeCacheAvailable ) {
 			return (
 				<Notice>
-					<VStack>
-						<Text as="p">
+					<Stack direction="column" gap="sm">
+						<Text render={ <p /> }>
 							{ __(
 								'Faster content delivery with global edge caching is available for public sites.'
 							) }
 						</Text>
-						<Text as="p">
+						<Text render={ <p /> }>
 							{ createInterpolateElement( __( '<a>Review site visibility settings</a>.' ), {
 								a: <RouterLink to={ `/sites/${ siteSlug }/settings/site-visibility` } />,
 							} ) }
 						</Text>
-					</VStack>
+					</Stack>
 				</Notice>
 			);
 		}
@@ -157,7 +154,7 @@ export default function CachingSettings( { siteSlug }: { siteSlug: string } ) {
 			<Card>
 				<CardBody>
 					<form onSubmit={ handleUpdateEdgeCacheStatus }>
-						<VStack spacing={ 4 }>
+						<Stack direction="column" gap="lg">
 							<NavigationBlocker shouldBlock={ isDirty } />
 							<DataForm< CachingFormData >
 								data={ formData }
@@ -178,7 +175,7 @@ export default function CachingSettings( { siteSlug }: { siteSlug: string } ) {
 									{ __( 'Save' ) }
 								</Button>
 							</ButtonStack>
-						</VStack>
+						</Stack>
 					</form>
 				</CardBody>
 			</Card>
@@ -213,7 +210,7 @@ export default function CachingSettings( { siteSlug }: { siteSlug: string } ) {
 		};
 
 		return (
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				<ActionList
 					title={ __( 'Clear caches' ) }
 					description={ __( 'Clearing the cache may temporarily make your site less responsive.' ) }
@@ -283,7 +280,7 @@ export default function CachingSettings( { siteSlug }: { siteSlug: string } ) {
 						) }
 					/>
 				</ActionList>
-			</VStack>
+			</Stack>
 		);
 	};
 

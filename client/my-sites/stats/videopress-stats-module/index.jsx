@@ -3,7 +3,6 @@ import { Card } from '@automattic/components';
 import { formatNumber } from '@automattic/number-formatters';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import QuerySiteStats from 'calypso/components/data/query-site-stats';
@@ -24,20 +23,6 @@ import '../stats-module/style.scss';
 import './style.scss';
 
 class VideoPressStatsModule extends Component {
-	static propTypes = {
-		summary: PropTypes.bool,
-		moduleStrings: PropTypes.object,
-		period: PropTypes.object,
-		path: PropTypes.string,
-		siteSlug: PropTypes.string,
-		siteId: PropTypes.number,
-		data: PropTypes.object,
-		query: PropTypes.object,
-		statType: PropTypes.string,
-		showSummaryLink: PropTypes.bool,
-		translate: PropTypes.func,
-	};
-
 	static defaultProps = {
 		showSummaryLink: false,
 		query: {},

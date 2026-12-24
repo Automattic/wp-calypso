@@ -3,7 +3,6 @@ import page from '@automattic/calypso-router';
 import { Button, WordPressLogo } from '@automattic/components';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { getDefaultTwoFactorAuthType } from 'calypso/blocks/login/two-factor-authentication/get-default-two-factor-auth-type';
@@ -12,6 +11,7 @@ import { LoadingEllipsis } from 'calypso/components/loading-ellipsis';
 import WooCommerceLogo from 'calypso/components/woocommerce-logo';
 import wooDnaConfig from 'calypso/jetpack-connect/woo-dna-config';
 import getGravatarOAuth2Flow from 'calypso/lib/get-gravatar-oauth2-flow';
+import { recordMcpOAuthStep } from 'calypso/lib/login/mcp-oauth-step';
 import {
 	isGravPoweredOAuth2Client,
 	isWPJobManagerOAuth2Client,
@@ -20,6 +20,11 @@ import {
 } from 'calypso/lib/oauth2-clients';
 import { login } from 'calypso/lib/paths';
 import { isWebAuthnSupported } from 'calypso/lib/webauthn';
+import {
+	continueMcpOAuthLogin,
+	getMcpOAuthLoginAttempt,
+	matchMcpOAuthLoginAttempt,
+} from 'calypso/login/mcp-oauth-context';
 import { recordTracksEventWithClientId as recordTracksEvent } from 'calypso/state/analytics/actions';
 import { getCurrentUser } from 'calypso/state/current-user/selectors';
 import {
@@ -44,6 +49,7 @@ import {
 	isTwoFactorEnabled,
 } from 'calypso/state/login/selectors';
 import { getOAuth2Client } from 'calypso/state/oauth2-clients/selectors';
+import getCurrentQueryArguments from 'calypso/state/selectors/get-current-query-arguments';
 import getInitialQueryArguments from 'calypso/state/selectors/get-initial-query-arguments';
 import getMagicLoginCurrentView from 'calypso/state/selectors/get-magic-login-current-view';
 import getMagicLoginRequestAuthError from 'calypso/state/selectors/get-magic-login-request-auth-error';
@@ -57,38 +63,6 @@ import {
 import ConfirmLoginDetails from './confirm-login-details';
 import EmailedLoginLinkExpired from './emailed-login-link-expired';
 export class HandleEmailedLinkForm extends Component {
-	static propTypes = {
-		// Passed props
-		clientId: PropTypes.string,
-		emailAddress: PropTypes.string.isRequired,
-		token: PropTypes.string.isRequired,
-		redirectTo: PropTypes.string,
-		transition: PropTypes.bool,
-		activate: PropTypes.string,
-
-		// Connected props
-		authError: PropTypes.object,
-		currentUser: PropTypes.object,
-		isAuthenticated: PropTypes.bool,
-		isExpired: PropTypes.bool,
-		isFetching: PropTypes.bool,
-		isImmediateLoginAttempt: PropTypes.bool,
-		isManualRenewalImmediateLoginAttempt: PropTypes.bool,
-		redirectToOriginal: PropTypes.string,
-		redirectToSanitized: PropTypes.string,
-		twoFactorEnabled: PropTypes.bool,
-		twoFactorNotificationSent: PropTypes.string,
-		twoFactorSupportedAuthTypes: PropTypes.arrayOf( PropTypes.string ),
-		initialQuery: PropTypes.object,
-		oauth2Client: PropTypes.object.isRequired,
-
-		// Connected action creators
-		fetchMagicLoginAuthenticate: PropTypes.func.isRequired,
-		rebootAfterLogin: PropTypes.func.isRequired,
-		recordTracksEvent: PropTypes.func.isRequired,
-		showMagicLoginLinkExpiredPage: PropTypes.func.isRequired,
-	};
-
 	state = {
 		hasSubmitted: false,
 		isRedirecting: false,
@@ -117,6 +91,13 @@ export class HandleEmailedLinkForm extends Component {
 			this.props.recordTracksEvent( 'calypso_login_email_link_handle_click_view', {
 				needs_confirmation: ! isAutoSubmit,
 			} );
+			if ( ! isAutoSubmit ) {
+				recordMcpOAuthStep( getMcpOAuthLoginAttempt( this.props.currentQuery ), {
+					step: 'email_verify',
+					result: 'required',
+					method: 'email_link',
+				} );
+			}
 		}
 
 		if ( isAutoSubmit ) {
@@ -141,12 +122,22 @@ export class HandleEmailedLinkForm extends Component {
 			hasSubmitted: true,
 		} );
 
+		// The login that the link is checked for, which the page may leave before the answer.
+		this.mcpOAuthAttempt = getMcpOAuthLoginAttempt( this.props.currentQuery );
+
 		// To customize the login experience for Gravatar-powered clients in the backend, e.g. SMS messages
 		const flow = isGravPoweredOAuth2Client( this.props.oauth2Client )
 			? getGravatarOAuth2Flow( this.props.oauth2Client )
 			: null;
 
-		this.props.fetchMagicLoginAuthenticate( this.props.token, this.props.redirectToOriginal, flow );
+		this.props.fetchMagicLoginAuthenticate(
+			this.props.token,
+			this.props.redirectToOriginal,
+			flow,
+			false,
+			null,
+			this.props.emailAddress
+		);
 	};
 
 	// Accepts `props` because `this.props` is not yet updated when called from
@@ -165,8 +156,14 @@ export class HandleEmailedLinkForm extends Component {
 		} = props;
 
 		if ( ! twoFactorEnabled ) {
-			this.props.rebootAfterLogin( { magic_login: 1 } );
+			this.props.rebootAfterLogin(
+				{ magic_login: 1 },
+				...( this.mcpOAuthAttempt ? [ undefined, this.mcpOAuthAttempt ] : [] )
+			);
 		} else {
+			const attempt = matchMcpOAuthLoginAttempt( this.mcpOAuthAttempt, props.currentQuery );
+			recordMcpOAuthStep( attempt, { step: 'two_factor', result: 'required', method: 'other' } );
+			continueMcpOAuthLogin( attempt );
 			page(
 				login( {
 					twoFactorAuthType: getDefaultTwoFactorAuthType( {
@@ -381,6 +378,7 @@ const mapState = ( state ) => {
 		redirectToOriginal,
 		redirectToSanitized: getRedirectToSanitized( state ),
 		authError: getMagicLoginRequestAuthError( state ),
+		currentQuery: getCurrentQueryArguments( state ),
 		currentUser: getCurrentUser( state ),
 		isAuthenticated: getMagicLoginRequestedAuthSuccessfully( state ),
 		isExpired: getMagicLoginCurrentView( state ) === LINK_EXPIRED_PAGE,

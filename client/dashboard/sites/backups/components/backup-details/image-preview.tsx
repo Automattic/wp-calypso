@@ -1,4 +1,4 @@
-import { __experimentalVStack as VStack } from '@wordpress/components';
+import { Stack } from '@wordpress/ui';
 import { Text } from '../../../../components/text';
 import type { ActivityLogEntry } from '@automattic/api-core';
 
@@ -15,7 +15,7 @@ export function ImagePreview( { item, multipleImages = false }: ImagePreviewProp
 	const { image } = item;
 
 	return (
-		<VStack>
+		<Stack direction="column" gap="sm">
 			<a href={ image.url } target="_blank" rel="noopener noreferrer">
 				<img
 					src={ image.medium_url }
@@ -23,7 +23,7 @@ export function ImagePreview( { item, multipleImages = false }: ImagePreviewProp
 					style={ { width: '100%', aspectRatio: '1 / 1', objectFit: 'cover' } }
 				/>
 			</a>
-			{ multipleImages && <Text weight={ 500 }>{ image.name }</Text> }
-		</VStack>
+			{ multipleImages && <Text variant="heading-md">{ image.name }</Text> }
+		</Stack>
 	);
 }

@@ -57,8 +57,7 @@ describe( 'Snackbar icons', () => {
 		act( () => {
 			dispatch( noticesStore ).createSuccessNotice( 'Email sent.', {
 				type: 'snackbar',
-				// @wordpress/notices types `icon` as `string | null`, but the snackbar accepts a ReactNode.
-				icon: ( <span data-testid="custom-icon" /> ) as unknown as string,
+				icon: <span data-testid="custom-icon" />,
 			} );
 		} );
 

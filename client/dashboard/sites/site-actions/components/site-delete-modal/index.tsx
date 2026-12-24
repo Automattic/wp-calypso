@@ -8,25 +8,20 @@ import {
 } from '@automattic/api-queries';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
-import {
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-	Button,
-	Modal,
-} from '@wordpress/components';
+import { Button, Modal } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
-import { purchasesRoute } from '../../../../app-dotcom/routes/me/billing/purchases/route';
+import { billingPurchasesRoute } from '../../../../app-dotcom/routes/me/billing/purchases/route';
 import { ButtonStack } from '../../../../components/button-stack';
 import Notice from '../../../../components/notice';
 import RouterLinkButton from '../../../../components/router-link-button';
-import { isDashboardBackport } from '../../../../utils/is-dashboard-backport';
+import { Text } from '../../../../components/text';
+import { useSiteIsPreview } from '../../../../hooks/use-site-is-preview';
 import { wpcomLink } from '../../../../utils/link';
-import { useSiteIsPreview } from '../../../hooks/use-site-is-preview';
 import {
 	getProductionSiteId,
 	hasStagingSite,
@@ -106,18 +101,10 @@ function SiteDeleteWarningContent( { site, onClose }: { site: Site; onClose: () 
 			);
 		}
 
-		if ( isDashboardBackport() ) {
-			return (
-				<Button { ...buttonProps } href={ `/purchases/subscriptions/${ site.slug }` }>
-					{ isTrialSite( site ) ? __( 'Cancel trial' ) : __( 'Manage purchases' ) }
-				</Button>
-			);
-		}
-
 		return (
 			<RouterLinkButton
 				{ ...buttonProps }
-				to={ purchasesRoute.fullPath }
+				to={ billingPurchasesRoute.fullPath }
 				search={ { site: site.ID } }
 			>
 				{ isTrialSite( site ) ? __( 'Cancel trial' ) : __( 'Manage purchases' ) }
@@ -127,7 +114,7 @@ function SiteDeleteWarningContent( { site, onClose }: { site: Site; onClose: () 
 
 	return (
 		<>
-			<Text as="p">{ renderWarningContent() }</Text>
+			<Text render={ <p /> }>{ renderWarningContent() }</Text>
 			<ButtonStack justify="flex-end">
 				{ ! isAtomicRemovalInProgress && (
 					<Button __next40pxDefaultSize variant="tertiary" onClick={ onClose }>
@@ -237,19 +224,19 @@ function SiteDeleteConfirmContent( {
 				</Text>
 			</Notice>
 			{ isPreview ? (
-				<Text as="p">
+				<Text render={ <p /> }>
 					{ __(
 						'This preview site and everything on it go offline within minutes. Deletion is irreversible.'
 					) }
 				</Text>
 			) : (
 				<>
-					<Text as="p">
+					<Text render={ <p /> }>
 						{ __(
 							'Deletion is irreversible and will permanently remove all site content — posts, pages, media, users, authors, domains, purchased upgrades, and premium themes.'
 						) }
 					</Text>
-					<Text as="p">
+					<Text render={ <p /> }>
 						{ sprintf(
 							/* translators: %s: site domain */
 							__( 'Once deleted, your domain %s will also become unavailable.' ),
@@ -259,7 +246,7 @@ function SiteDeleteConfirmContent( {
 				</>
 			) }
 			<form onSubmit={ handleSubmit }>
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<DataForm< SiteDeleteFormData >
 						data={ formData }
 						fields={ fields }
@@ -288,7 +275,7 @@ function SiteDeleteConfirmContent( {
 							{ __( 'Delete site' ) }
 						</Button>
 					</ButtonStack>
-				</VStack>
+				</Stack>
 			</form>
 		</>
 	);
@@ -316,13 +303,13 @@ export default function SiteDeleteModal( { site, onClose }: { site: Site; onClos
 
 	return (
 		<Modal title={ title } size="medium" onRequestClose={ onClose }>
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				{ canBeDeleted ? (
 					<SiteDeleteConfirmContent site={ site } isPreview={ isPreview } onClose={ onClose } />
 				) : (
 					<SiteDeleteWarningContent site={ site } onClose={ onClose } />
 				) }
-			</VStack>
+			</Stack>
 		</Modal>
 	);
 }

@@ -1,6 +1,5 @@
 import { Button } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import QueryConciergeAppointmentDetails from 'calypso/components/data/query-concierge-appointment-details';
@@ -20,14 +19,6 @@ import Confirmation from '../shared/confirmation';
 import { renderDisallowed } from '../shared/utils';
 
 class ConciergeCancel extends Component {
-	static propTypes = {
-		analyticsPath: PropTypes.string,
-		analyticsTitle: PropTypes.string,
-		appointmentId: PropTypes.string.isRequired,
-		siteSlug: PropTypes.string.isRequired,
-		scheduleId: PropTypes.number,
-	};
-
 	componentDidMount() {
 		this.props.recordTracksEvent( 'calypso_concierge_cancel_step' );
 	}

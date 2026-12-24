@@ -5,10 +5,10 @@ import page from '@automattic/calypso-router';
 import { pickBy } from '@automattic/js-utils';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { createRef, Component } from 'react';
 import { InView } from 'react-intersection-observer';
 import { connect } from 'react-redux';
+import FreePlanTrialOfferSlot from 'calypso/blocks/free-plan-trial-offer';
 import AsyncLoad from 'calypso/components/async-load';
 import QueryProductsList from 'calypso/components/data/query-products-list';
 import QuerySitePlans from 'calypso/components/data/query-site-plans';
@@ -25,7 +25,6 @@ import ShowcaseThemeCollection from 'calypso/my-sites/themes/collections/showcas
 import ThemeCollectionViewHeader from 'calypso/my-sites/themes/collections/theme-collection-view-header';
 import FilterBarModern from 'calypso/my-sites/themes/filter-bar-modern';
 import { getCurrentUserSiteCount, isUserLoggedIn } from 'calypso/state/current-user/selectors';
-import { hasDashboardOptIn } from 'calypso/state/dashboard/selectors';
 import getSiteEditorUrl from 'calypso/state/selectors/get-site-editor-url';
 import getSiteFeaturesById from 'calypso/state/selectors/get-site-features';
 import isAtomicSite from 'calypso/state/selectors/is-site-automated-transfer';
@@ -69,13 +68,6 @@ import './theme-showcase.scss';
 const loadJitm = () =>
 	import( /* webpackChunkName: "async-load-calypso-blocks-jitm" */ 'calypso/blocks/jitm' );
 
-const optionShape = PropTypes.shape( {
-	label: PropTypes.string,
-	header: PropTypes.string,
-	getUrl: PropTypes.func,
-	action: PropTypes.func,
-} );
-
 class ThemeShowcase extends Component {
 	state = {
 		isDesignThemeModalVisible: false,
@@ -93,30 +85,6 @@ class ThemeShowcase extends Component {
 		this.subjectFilters = this.getSubjectFilters( props );
 		this.subjectTermTable = getSubjectsFromTermTable( props.filterToTermTable );
 	}
-
-	static propTypes = {
-		tier: PropTypes.oneOf( [ '', ...Object.keys( THEME_TIERS ) ] ),
-		search: PropTypes.string,
-		isCollectionView: PropTypes.bool,
-		pathName: PropTypes.string,
-		// Connected props
-		options: PropTypes.objectOf( optionShape ),
-		defaultOption: optionShape,
-		secondaryOption: optionShape,
-		getScreenshotOption: PropTypes.func,
-		siteCanInstallThemes: PropTypes.bool,
-		siteCount: PropTypes.number,
-		siteSlug: PropTypes.string,
-		upsellBanner: PropTypes.any,
-		loggedOutComponent: PropTypes.bool,
-		isSiteRoute: PropTypes.bool,
-		isAtomicSite: PropTypes.bool,
-		isJetpackSite: PropTypes.bool,
-		isSiteECommerceFreeTrial: PropTypes.bool,
-		isSiteWooExpress: PropTypes.bool,
-		isSiteWooExpressOrEcomFreeTrial: PropTypes.bool,
-		isThemesColorSchemeEnabled: PropTypes.bool,
-	};
 
 	static defaultProps = {
 		tier: '',
@@ -867,7 +835,13 @@ class ThemeShowcase extends Component {
 					<div className="themes__showcase">
 						{ showThemeErrors && <ThemeErrors siteId={ siteId } /> }
 						{ siteId && <DifmOfferBanner siteId={ siteId } /> }
-						{ ! isSiteWooExpressOrEcomFreeTrial && this.renderBanner() }
+						{ ! isSiteWooExpressOrEcomFreeTrial && (
+							<FreePlanTrialOfferSlot
+								siteId={ siteId ?? null }
+								surface="themes"
+								fallback={ this.renderBanner() }
+							/>
+						) }
 						{ this.renderThemes( themeProps ) }
 					</div>
 					{ this.isThemeShowcaseModern() && <ThemesFAQ /> }
@@ -916,7 +890,6 @@ const mapStateToProps = ( state, { siteId, filter, isSiteRoute } ) => {
 		isThemesColorSchemeEnabled: shouldEnableThemesColorScheme( {
 			isSiteRoute,
 			isLoggedIn,
-			dashboardOptIn: hasDashboardOptIn( state ),
 		} ),
 	};
 };

@@ -7,11 +7,13 @@ import { act, screen } from '@testing-library/react';
 import nock from 'nock';
 import { onTestFinished, vi } from 'vitest';
 import {
-	mockPreferences,
 	mockDomain,
+	mockMailboxAccounts,
 	mockSite,
+	mockSmsCountryCodes,
+	mockSupportedCountries,
 	renderRoute,
-	testSite,
+	testDomain,
 } from '../../../../../../test-utils/render-route';
 import '..';
 import '../error';
@@ -25,26 +27,19 @@ vi.mock( '@automattic/calypso-support-session', async ( importOriginal ) => ( {
 
 describe( '/domains/$domainName/contact-info', () => {
 	beforeEach( () => {
-		mockPreferences();
 		mockDomain();
 	} );
 
-	function mockContactInfo() {
+	test( 'renders', async () => {
+		mockSmsCountryCodes();
+		mockSupportedCountries();
 		nock( 'https://public-api.wordpress.com' )
 			.persist()
-			.get( '/rest/v1.1/domains/example.com/whois' )
+			.get( `/rest/v1.1/domains/${ testDomain.domain }/whois` )
 			.query( true )
 			.reply( 200, [
 				{ type: 'registrant', fname: 'Test', lname: 'User', phone: '+1.5555550100' },
 			] );
-		nock( 'https://public-api.wordpress.com' )
-			.get( '/rest/v1.1/meta/sms-country-codes/' )
-			.query( true )
-			.reply( 200, [] );
-		nock( 'https://public-api.wordpress.com' )
-			.get( '/rest/v1.1/domains/supported-countries' )
-			.query( true )
-			.reply( 200, [] );
 		nock( 'https://public-api.wordpress.com' )
 			.get( /^\/rest\/v1.1\/domains\/supported-states\// )
 			.query( true )
@@ -52,11 +47,8 @@ describe( '/domains/$domainName/contact-info', () => {
 		nock( 'https://public-api.wordpress.com' )
 			.post( '/rest/v1.1/me/domain-contact-information/validate' )
 			.reply( 200, { success: true } );
-	}
 
-	test( 'renders', async () => {
-		mockContactInfo();
-		renderRoute( '/domains/example.com/contact-info' );
+		renderRoute( `/domains/${ testDomain.domain }/contact-info` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Contact details' } ) ).toBeVisible();
 	} );
@@ -70,22 +62,28 @@ describe( '/domains/$domainName/contact-info', () => {
 			routerWarning.mockRestore();
 		} );
 		mockSite();
+		mockMailboxAccounts();
 		nock( 'https://public-api.wordpress.com' )
-			.get( `/wpcom/v2/sites/${ testSite.ID }/emails/accounts/example.com/mailboxes` )
-			.query( true )
-			.reply( 200, { accounts: [] } );
-		nock( 'https://public-api.wordpress.com' )
-			.get( '/wpcom/v2/domains/diagnostics/example.com/' )
+			.get( `/wpcom/v2/domains/diagnostics/${ testDomain.domain }/` )
 			.query( true )
 			.reply( 200, {} );
+		nock( 'https://public-api.wordpress.com' )
+			.get( `/rest/v1.1/sites/all/domain/${ testDomain.domain }/redirects` )
+			.query( true )
+			.reply( 200, [] );
 
-		const { router } = renderRoute( '/domains/example.com', { onCaughtError: vi.fn() } );
-		expect( await screen.findByRole( 'heading', { level: 1 } ) ).toHaveTextContent( 'example.com' );
+		const { router } = renderRoute( `/domains/${ testDomain.domain }`, {
+			onCaughtError: vi.fn(),
+		} );
+
+		expect( await screen.findByRole( 'heading', { level: 1 } ) ).toHaveTextContent(
+			testDomain.domain
+		);
 
 		await act( () =>
 			router.navigate( {
 				to: '/domains/$domainName/contact-info',
-				params: { domainName: 'example.com' },
+				params: { domainName: testDomain.domain },
 			} )
 		);
 

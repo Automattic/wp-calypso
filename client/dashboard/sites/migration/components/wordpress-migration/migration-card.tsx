@@ -1,10 +1,7 @@
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-	Button,
-} from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { __, isRTL } from '@wordpress/i18n';
 import { Icon, arrowLeft, arrowRight, error, pending, people, published } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { addQueryArgs } from '@wordpress/url';
 import { ButtonStack } from '../../../../components/button-stack';
 import { Card, CardBody, CardFooter } from '../../../../components/card';
@@ -38,15 +35,19 @@ export function MigrationCard( {
 	return (
 		<Card>
 			<CardBody>
-				<VStack spacing={ 6 } className={ note ? 'wordpress-migration__above-note' : undefined }>
-					<VStack spacing={ 4 }>
+				<Stack
+					direction="column"
+					gap="xl"
+					className={ note ? 'wordpress-migration__above-note' : undefined }
+				>
+					<Stack direction="column" gap="lg">
 						{ /* The description lines up with the rest of the card, not indented under the title's icon. */ }
-						<VStack spacing={ 2 }>
+						<Stack direction="column" gap="sm">
 							<SectionHeader
 								title={ title }
 								decoration={
 									back ? (
-										<HStack spacing={ 2 } expanded={ false }>
+										<Stack gap="sm" align="center" justify="space-between">
 											<Button
 												size="small"
 												icon={ isRTL() ? arrowRight : arrowLeft }
@@ -56,7 +57,7 @@ export function MigrationCard( {
 												href={ back.href }
 											/>
 											{ decoration }
-										</HStack>
+										</Stack>
 									) : (
 										decoration
 									)
@@ -64,16 +65,16 @@ export function MigrationCard( {
 								level={ 3 }
 								className="wordpress-migration__card-header"
 							/>
-							{ description && <Text variant="muted">{ description }</Text> }
-						</VStack>
+							{ description && <Text tone="muted">{ description }</Text> }
+						</Stack>
 						{ children }
-					</VStack>
+					</Stack>
 					{ actions && (
 						<ButtonStack justify="flex-start" wrap>
 							{ actions }
 						</ButtonStack>
 					) }
-				</VStack>
+				</Stack>
 			</CardBody>
 			{ note && <CardFooter className="wordpress-migration__note">{ note }</CardFooter> }
 		</Card>
@@ -122,16 +123,16 @@ export function IconList( {
 	items: { icon: ComponentProps< typeof Icon >[ 'icon' ]; text: string }[];
 } ) {
 	return (
-		<VStack as="ul" spacing={ 3 } className="wordpress-migration__icon-list">
+		<Stack direction="column" gap="md" render={ <ul /> } className="wordpress-migration__icon-list">
 			{ items.map( ( { icon, text } ) => (
-				<HStack as="li" key={ text } spacing={ 3 } justify="flex-start">
+				<Stack gap="md" align="center" justify="flex-start" render={ <li /> } key={ text }>
 					<span className="wordpress-migration__icon-list-icon">
 						<Icon icon={ icon } size={ 16 } />
 					</span>
 					<Text>{ text }</Text>
-				</HStack>
+				</Stack>
 			) ) }
-		</VStack>
+		</Stack>
 	);
 }
 

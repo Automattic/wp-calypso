@@ -1,7 +1,7 @@
-import { __experimentalText as Text, __experimentalHStack as HStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { Card, CardBody } from '../../../../components/card';
+import { Text } from '../../../../components/text';
 
 interface DomainRegistrarBannerProps {
 	domainName: string;
@@ -19,13 +19,11 @@ export default function DomainRegistrarBanner( {
 	return (
 		<Card>
 			<CardBody>
-				<HStack spacing={ 2 } justify="space-between">
-					<Text size="medium" style={ { whiteSpace: 'nowrap' } }>
-						{ domainName }
-					</Text>
+				<Stack gap="sm" align="center" justify="space-between">
+					<Text style={ { whiteSpace: 'nowrap' } }>{ domainName }</Text>
 					{ registrar && (
-						<HStack spacing={ 1 } justify="flex-end">
-							<Text variant="muted" size="small">
+						<Stack gap="xs" align="center" justify="flex-end">
+							<Text variant="body-sm" tone="muted">
 								{ __( 'Registered by' ) }
 							</Text>
 							{ ! isReseller && registrar_url ? (
@@ -33,11 +31,11 @@ export default function DomainRegistrarBanner( {
 									{ registrar }
 								</Link>
 							) : (
-								<Text size="small">{ registrar }</Text>
+								<Text variant="body-sm">{ registrar }</Text>
 							) }
-						</HStack>
+						</Stack>
 					) }
-				</HStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

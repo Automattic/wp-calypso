@@ -1,16 +1,13 @@
 import { HostingFeatures, fetchPhpMyAdminToken } from '@automattic/api-core';
 import { siteBySlugQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import {
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-	Button,
-} from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { blockTable } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { useAnalytics } from '../../../../../../app/analytics';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
@@ -20,6 +17,7 @@ import InlineSupportLink from '../../../../../../components/inline-support-link'
 import Notice from '../../../../../../components/notice';
 import { PageHeader } from '../../../../../../components/page-header';
 import PageLayout from '../../../../../../components/page-layout';
+import { Text } from '../../../../../../components/text';
 import { ThemedIllustration } from '../../../../../../components/themed-illustration';
 import ResetPasswordModal from '../../../../../../sites/database/components/reset-password-modal';
 import upsellIllustrationDarkUrl from '../../../../../../sites/database/images/upsell-illustration-dark.svg';
@@ -27,7 +25,7 @@ import upsellIllustrationUrl from '../../../../../../sites/database/images/upsel
 import HostingFeatureGatedWithCallout from '../../../../../../sites/hosting-features/components/hosting-feature-gated-with-callout';
 import { hasPlanFeature } from '../../../../../../utils/site-features';
 
-export default function SiteDatabaseSettings( { siteSlug }: { siteSlug: string } ) {
+export default function SiteSettingsDatabaseScreen( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { recordTracksEvent } = useAnalytics();
 	const { createErrorNotice, createSuccessNotice } = useDispatch( noticesStore );
@@ -110,24 +108,22 @@ export default function SiteDatabaseSettings( { siteSlug }: { siteSlug: string }
 			>
 				<Card>
 					<CardBody>
-						<VStack spacing={ 4 }>
-							<VStack spacing={ 2 }>
-								<Text size="15px" weight={ 500 } lineHeight="20px">
-									phpMyAdmin
-								</Text>
-								<Text variant="muted" lineHeight="20px">
+						<Stack direction="column" gap="lg">
+							<Stack direction="column" gap="sm">
+								<Text variant="heading-lg">phpMyAdmin</Text>
+								<Text tone="muted">
 									{ __(
 										'phpMyAdmin is a free open source software tool that allows you to administer your site’s MySQL database over the Web.'
 									) }
 								</Text>
-							</VStack>
-							<VStack>
+							</Stack>
+							<Stack direction="column" gap="sm">
 								<Notice>
 									{ __(
 										'Managing a database can be tricky and it’s not necessary for your site to function.'
 									) }
 								</Notice>
-							</VStack>
+							</Stack>
 							<ButtonStack justify="flex-start" expanded={ false } as="span" wrap>
 								<Button
 									__next40pxDefaultSize
@@ -145,7 +141,7 @@ export default function SiteDatabaseSettings( { siteSlug }: { siteSlug: string }
 									{ __( 'Reset password' ) }
 								</Button>
 							</ButtonStack>
-						</VStack>
+						</Stack>
 					</CardBody>
 				</Card>
 

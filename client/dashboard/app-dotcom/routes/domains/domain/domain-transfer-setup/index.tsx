@@ -8,15 +8,10 @@ import {
 import config from '@automattic/calypso-config';
 import { useSuspenseQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import {
-	__experimentalVStack as VStack,
-	__experimentalText as Text,
-	Button,
-	TextControl,
-} from '@wordpress/components';
+import { Button, TextControl } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { withSnackbar } from '../../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../../components/button-stack';
@@ -26,11 +21,12 @@ import Notice from '../../../../../components/notice';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import RouterLink from '../../../../../components/router-link';
+import { Text } from '../../../../../components/text';
 import DomainRegistrarBanner from '../../../../../domains/connection-setup/components/domain-registrar-banner';
 import LegacyDomainTransferSetup from '../../../../../domains/connection-setup/components/legacy-domain-transfer-setup';
 import SetupStep from '../../../../../domains/connection-setup/components/setup-step';
 import { shouldShowRemoveAction } from '../../../../../domains/overview/utils/domain-actions';
-import { purchaseSettingsRoute } from '../../../me/billing/purchases/purchase/route';
+import { billingPurchaseRoute } from '../../../me/billing/purchases/purchase/route';
 import { siteDomainsRoute } from '../../../sites/site/domains/route';
 import { domainTransferSetupRoute } from './route';
 
@@ -120,7 +116,7 @@ function DomainTransferSetup( { domainName }: { domainName: string } ) {
 		{
 			title: __( '2. Enter authorization code' ),
 			content: (
-				<VStack spacing={ 6 }>
+				<Stack direction="column" gap="xl">
 					<Text>
 						{ sprintf(
 							// translators: %s is a domain name
@@ -144,7 +140,7 @@ function DomainTransferSetup( { domainName }: { domainName: string } ) {
 						/>
 					</div>
 					{ error && <Notice variant="error">{ error }</Notice> }
-				</VStack>
+				</Stack>
 			),
 		},
 	];
@@ -206,11 +202,11 @@ function DomainTransferSetup( { domainName }: { domainName: string } ) {
 				registrar_url={ registrar_url }
 				isReseller={ isReseller }
 			/>
-			<VStack spacing={ 6 }>
+			<Stack direction="column" gap="xl">
 				<Card>
 					<CardBody>
-						<VStack spacing={ 6 }>
-							<Text size="medium" weight={ 500 }>
+						<Stack direction="column" gap="xl">
+							<Text variant="heading-md">
 								{ sprintf(
 									// translators: %s is a domain name
 									__( 'Transferring %s' ),
@@ -229,9 +225,9 @@ function DomainTransferSetup( { domainName }: { domainName: string } ) {
 									}
 								) }
 							</Text>
-						</VStack>
+						</Stack>
 
-						<VStack spacing={ 6 }>
+						<Stack direction="column" gap="xl">
 							<div>
 								<SetupStep
 									expanded={ stepsExpanded[ 0 ] }
@@ -266,10 +262,8 @@ function DomainTransferSetup( { domainName }: { domainName: string } ) {
 								</Button>
 							</ButtonStack>
 
-							<Text size="medium" weight={ 500 }>
-								{ __( 'Need help?' ) }
-							</Text>
-							<VStack spacing={ 2 }>
+							<Text variant="heading-md">{ __( 'Need help?' ) }</Text>
+							<Stack direction="column" gap="sm">
 								<InlineSupportLink supportContext="transfer-domain-name-to-wordpress-com">
 									{ __( 'Domain name transfer guide' ) }
 								</InlineSupportLink>
@@ -278,17 +272,17 @@ function DomainTransferSetup( { domainName }: { domainName: string } ) {
 								</InlineSupportLink>
 								{ purchase && shouldShowRemoveAction( domain, purchase ) && (
 									<RouterLink
-										to={ purchaseSettingsRoute.fullPath }
+										to={ billingPurchaseRoute.fullPath }
 										params={ { purchaseId: purchase.ID } }
 									>
 										{ __( 'Cancel transfer' ) }
 									</RouterLink>
 								) }
-							</VStack>
-						</VStack>
+							</Stack>
+						</Stack>
 					</CardBody>
 				</Card>
-			</VStack>
+			</Stack>
 		</PageLayout>
 	);
 }

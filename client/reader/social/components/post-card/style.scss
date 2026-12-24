@@ -257,7 +257,7 @@ a.social-post-card-header__timestamp::after {
 	text-decoration: none;
 
 	&:focus-visible {
-		outline: 2px solid var( --studio-blue-50 );
+		outline: 2px solid var( --wpds-color-stroke-focus );
 		outline-offset: 2px;
 	}
 
@@ -290,7 +290,7 @@ a.social-post-card-header__timestamp::after {
 
 		&:hover,
 		&:focus-visible {
-			color: var( --studio-blue-50 );
+			color: var( --wpds-color-foreground-interactive-brand );
 		}
 	}
 }
@@ -321,7 +321,7 @@ a.social-post-card-header__timestamp::after {
 
 		&:hover,
 		&:focus-visible {
-			color: var( --studio-blue-50 );
+			color: var( --wpds-color-foreground-interactive-brand );
 			background: var( --studio-gray-0 );
 		}
 	}
@@ -335,7 +335,7 @@ a.social-post-card-header__timestamp::after {
 
 		&:hover,
 		&:focus-visible {
-			color: var( --studio-blue-50 );
+			color: var( --wpds-color-foreground-interactive-brand );
 			background: var( --studio-gray-0 );
 		}
 	}
@@ -415,7 +415,7 @@ a.social-post-card-header__timestamp::after {
 		text-align: inherit;
 
 		&:focus-visible {
-			outline: 2px solid var( --studio-blue-50 );
+			outline: 2px solid var( --wpds-color-stroke-focus );
 			outline-offset: 2px;
 		}
 	}
@@ -445,7 +445,7 @@ button.social-post-card-embed-video--thumbnail {
 	text-align: inherit;
 
 	&:focus-visible {
-		outline: 2px solid var( --studio-blue-50 );
+		outline: 2px solid var( --wpds-color-stroke-focus );
 		outline-offset: 2px;
 	}
 }

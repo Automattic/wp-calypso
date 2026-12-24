@@ -32,7 +32,7 @@
 	"types": "dist/types",
 	"scripts": {
 		"clean": "tsc --build ./tsconfig.json ./tsconfig-cjs.json --clean && rm -rf dist",
-		"build": "tsc --build ./tsconfig.json ./tsconfig-cjs.json && run -T copy-assets",
+		"build": "tsc --build ./tsconfig.json && tsc --build ./tsconfig-cjs.json && run -T copy-assets",
 		"prepack": "yarn run clean && yarn run build",
 		"watch": "tsc --build ./tsconfig.json --watch"
 	},
@@ -58,7 +58,7 @@
 		"email-validator": "^2.0.4"
 	},
 	"peerDependencies": {
-		"@wordpress/data": "^11.3.0",
+		"@wordpress/data": "^11.4.1",
 		"react": "^18.3.1 || ^19.0.0",
 		"react-dom": "^18.3.1 || ^19.0.0",
 		"redux": "^5.0.1"
@@ -66,8 +66,8 @@
 	"devDependencies": {
 		"@automattic/calypso-color-schemes": "workspace:^",
 		"@automattic/calypso-typescript-config": "workspace:^",
-		"@types/react": "^19.3.3",
-		"@typescript/native": "npm:typescript@^7.0.2",
+		"@types/react": "^19.3.4",
+		"@typescript/native": "npm:typescript@^7.1.2",
 		"@wordpress/data": "catalog:",
 		"react": "^18.3.1 || ^19.0.0",
 		"react-dom": "^18.3.1 || ^19.0.0",

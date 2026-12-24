@@ -1,14 +1,19 @@
 import { is100Year, isDomainProduct, isDomainTransfer } from '@automattic/calypso-products';
 import { useLocale } from '@automattic/i18n-utils';
 import { useShoppingCart } from '@automattic/shopping-cart';
+import { groupBundleLineItems } from '@automattic/wpcom-checkout';
+import { globe } from '@wordpress/icons';
 import clsx from 'clsx';
 import { useTranslate } from 'i18n-calypso';
+import { useMemo } from 'react';
 import { useCheckoutCartKey } from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
 import useEquivalentMonthlyTotals, {
 	getSimulatedCostBeforeDiscounts,
 } from 'calypso/my-sites/checkout/utils/use-equivalent-monthly-totals';
-import { getProductIcon } from './cart-cards';
+import { getProductIcon, isNewPlan } from './cart-cards';
 import { getDomainDeal } from './cart-cards/domain-deal';
+import { useFreeYearNote } from './cart-cards/free-year-note';
+import { getItemKey, sumOf } from './cart-cards/grouped-items';
 import { ProductTile } from './cart-cards/item';
 import { formatPrice } from './cart-cards/prices';
 import { getRenewalUntil } from './cart-cards/renewal-line';
@@ -16,7 +21,10 @@ import { Reveal } from './reveal';
 import { useRowsWithLeaving } from './rows-with-leaving';
 import { SummaryTotals } from './summary-totals';
 import { Tick } from './tick';
+import { useRenewalCost } from './use-renewal-cost';
 import type { ResponseCartProduct } from '@automattic/shopping-cart';
+import type { CartBundleLineItem, GroupedCartLineItem } from '@automattic/wpcom-checkout';
+import type { ReactElement, ReactNode } from 'react';
 
 /**
  * Phones: what the order summary card opens to. A read-only receipt, as
@@ -41,13 +49,25 @@ export function OrderReceipt() {
 export function OrderItems( {
 	isAnimated = false,
 	hasIcons = false,
+	hasPlans = true,
 }: {
 	isAnimated?: boolean;
+	/** Off when the plan has its own row, with its choices, above these. */
+	hasPlans?: boolean;
 	/** Each row with its product's tile (Variant 2 on a phone, where the cards aren't beside it). */
 	hasIcons?: boolean;
 } ) {
 	const cartKey = useCheckoutCartKey();
 	const { responseCart } = useShoppingCart( cartKey );
+	const items = useMemo(
+		() =>
+			groupBundleLineItems(
+				hasPlans
+					? responseCart.products
+					: responseCart.products.filter( ( product ) => ! isNewPlan( product ) )
+			),
+		[ responseCart.products, hasPlans ]
+	);
 	const monthlyPrices = useEquivalentMonthlyTotals( responseCart.products );
 	const getBefore = ( product: ResponseCartProduct ) =>
 		Math.max(
@@ -56,58 +76,98 @@ export function OrderItems( {
 		);
 
 	if ( isAnimated ) {
-		return (
-			<AnimatedOrderItems
-				products={ responseCart.products }
-				getBefore={ getBefore }
-				hasIcons={ hasIcons }
-			/>
-		);
+		return <AnimatedOrderItems items={ items } getBefore={ getBefore } hasIcons={ hasIcons } />;
 	}
 
 	return (
 		<ul className="checkout-redesign-order-items">
-			{ responseCart.products.map( ( product ) => (
-				<ReceiptItem key={ product.uuid } product={ product } before={ getBefore( product ) } />
-			) ) }
+			{ items.map( ( item ) =>
+				item.type === 'bundle' ? (
+					<ReceiptBundle key={ item.groupId } bundle={ item } getBefore={ getBefore } />
+				) : (
+					<ReceiptItem
+						key={ item.product.uuid }
+						product={ item.product }
+						before={ getBefore( item.product ) }
+					/>
+				)
+			) }
 		</ul>
 	);
 }
 
-// A plan keeps its row when its term changes; a domain is its name.
-const getItemKey = ( product: ResponseCartProduct ) => product.meta || product.product_name;
-
 /** The rows with an added item growing in and a removed one folding away summary. */
 function AnimatedOrderItems( {
-	products,
+	items,
 	getBefore,
 	hasIcons,
 }: {
-	products: ResponseCartProduct[];
+	items: GroupedCartLineItem[];
 	getBefore: ( product: ResponseCartProduct ) => number;
 	hasIcons: boolean;
 } ) {
-	const rows = useRowsWithLeaving( products, getItemKey );
+	const rows = useRowsWithLeaving( items, getItemKey );
 	return (
 		<div className="checkout-redesign-order-items is-animated">
-			{ rows.map( ( { product, isLeaving, isNew } ) => (
-				<Reveal key={ getItemKey( product ) } show={ ! isLeaving } appear={ isNew }>
-					<ReceiptItem
-						as="div"
-						product={ product }
-						before={ getBefore( product ) }
-						hasIcon={ hasIcons }
-					/>
+			{ rows.map( ( { item, isLeaving, isNew } ) => (
+				<Reveal key={ getItemKey( item ) } show={ ! isLeaving } appear={ isNew }>
+					{ item.type === 'bundle' ? (
+						<ReceiptBundle as="div" bundle={ item } getBefore={ getBefore } hasIcon={ hasIcons } />
+					) : (
+						<ReceiptItem
+							as="div"
+							product={ item.product }
+							before={ getBefore( item.product ) }
+							hasIcon={ hasIcons }
+						/>
+					) }
 				</Reveal>
 			) ) }
 		</div>
 	);
 }
 
+/** A domain bundle as one row, as its cart card words it. */
+function ReceiptBundle( {
+	bundle: { products },
+	getBefore,
+	as,
+	hasIcon,
+}: {
+	bundle: CartBundleLineItem;
+	getBefore: ( product: ResponseCartProduct ) => number;
+	as?: 'li' | 'div';
+	hasIcon?: boolean;
+} ) {
+	const translate = useTranslate();
+	const getRenewalCost = useRenewalCost();
+	const { currency } = products[ 0 ];
+	const price = sumOf( products, ( product ) => product.item_subtotal_integer );
+	const before = sumOf( products, getBefore );
+	const amount = <strong>{ formatPrice( sumOf( products, getRenewalCost ), currency ) }</strong>;
+	return (
+		<ReceiptRow
+			as={ as }
+			icon={ hasIcon ? globe : undefined }
+			name={ translate( 'Domain Bundle' ) }
+			price={ formatPrice( price, currency ) }
+			was={ before > price ? formatPrice( before, currency ) : undefined }
+			line={ translate( 'Renews at {{amount/}}/year', { components: { amount } } ) }
+			note={ before > price ? translate( 'On sale for the first year' ) : undefined }
+		>
+			{ products.map( ( { uuid, meta } ) => (
+				<span key={ uuid } className="checkout-redesign-receipt__line">
+					{ meta }
+				</span>
+			) ) }
+		</ReceiptRow>
+	);
+}
+
 function ReceiptItem( {
 	product,
 	before,
-	as: Tag = 'li',
+	as,
 	hasIcon = false,
 }: {
 	product: ResponseCartProduct;
@@ -116,12 +176,14 @@ function ReceiptItem( {
 	hasIcon?: boolean;
 } ) {
 	const translate = useTranslate();
+	const getFreeYearNote = useFreeYearNote();
+	const getRenewalCost = useRenewalCost();
 	const locale = useLocale();
 	const { currency } = product;
 	const price = product.item_subtotal_integer;
 	const months = product.months_per_bill_period;
 	const isDomain = isDomainProduct( product ) || isDomainTransfer( product );
-	const amount = <strong>{ formatPrice( product.item_original_cost_integer, currency ) }</strong>;
+	const amount = <strong>{ formatPrice( getRenewalCost( product ), currency ) }</strong>;
 
 	// As the cart cards word them.
 	const renewalUntil = getRenewalUntil( product, locale, translate );
@@ -164,34 +226,64 @@ function ReceiptItem( {
 	} else if ( deal === 'free-connection' ) {
 		note = translate( 'Free with your plan' );
 	} else if ( deal === 'free-first-year' ) {
-		note = translate( 'Free for the first year' );
+		note = getFreeYearNote( product );
 	} else if ( deal === 'sale' ) {
 		note = translate( 'On sale for the first year' );
 	}
 
+	return (
+		<ReceiptRow
+			as={ as }
+			icon={ hasIcon ? getProductIcon( product ) : undefined }
+			name={ isDomain ? product.meta : product.product_name }
+			price={ formatPrice( price, currency ) }
+			was={ before > price ? formatPrice( before, currency ) : undefined }
+			line={ line }
+			note={ note }
+		/>
+	);
+}
+
+/** A short row: name and price, a line about it, then any note and its parts. */
+function ReceiptRow( {
+	as: Tag = 'li',
+	icon,
+	name,
+	price,
+	was,
+	line,
+	note,
+	children,
+}: {
+	as?: 'li' | 'div';
+	icon?: ReactElement;
+	name: ReactNode;
+	price: string;
+	was?: string;
+	line: ReactNode;
+	note?: ReactNode;
+	children?: ReactNode;
+} ) {
 	const details = (
 		<>
 			<span className="checkout-redesign-receipt__head">
-				<span>{ isDomain ? product.meta : product.product_name }</span>
+				<span>{ name }</span>
 				<span className="checkout-redesign-receipt__price">
-					{ before > price && <s>{ formatPrice( before, currency ) }</s> }
-					{ Tag === 'div' ? (
-						<Tick value={ formatPrice( price, currency ) } />
-					) : (
-						<span>{ formatPrice( price, currency ) }</span>
-					) }
+					{ was && <s>{ was }</s> }
+					{ Tag === 'div' ? <Tick value={ price } /> : <span>{ price }</span> }
 				</span>
 			</span>
 			<span className="checkout-redesign-receipt__line">{ line }</span>
 			{ note && <span className="checkout-redesign-receipt__note">{ note }</span> }
+			{ children }
 		</>
 	);
 
 	return (
-		<Tag className={ clsx( 'checkout-redesign-order-items__item', hasIcon && 'has-icon' ) }>
-			{ hasIcon ? (
+		<Tag className={ clsx( 'checkout-redesign-order-items__item', icon && 'has-icon' ) }>
+			{ icon ? (
 				<>
-					<ProductTile icon={ getProductIcon( product ) } />
+					<ProductTile icon={ icon } />
 					<span className="checkout-redesign-order-items__text">{ details }</span>
 				</>
 			) : (

@@ -6,7 +6,7 @@
 export const EMBED_MESSAGE_SOURCE = 'wpcom-help-center';
 
 /**
- * App ID of the Help Center in its own window, which keeps its saved state apart from the panel's.
+ * ID of the Help Center in its own window, which keeps whether it is open apart from the panel's.
  */
 export const EMBED_APP_ID = 'window';
 
@@ -73,6 +73,8 @@ export type HelpCenterEmbedAppMessage =
 	| { type: 'state'; shown: boolean; minimized: boolean; unreadCount: number }
 	// Where in the frame its header can be dragged by, or nowhere: the host moves the frame.
 	| { type: 'handle'; rect?: HelpCenterEmbedRect }
+	// What a frame's screen calls the tab, as a chat with a person does, or nothing special.
+	| { type: 'title'; title?: string }
 	// The person closed the Help Center from inside it.
 	| { type: 'close' };
 

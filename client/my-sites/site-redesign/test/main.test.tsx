@@ -3,7 +3,7 @@
  */
 import page from '@automattic/calypso-router';
 import { QueryClient } from '@tanstack/react-query';
-import { act, configure, screen, waitFor } from '@testing-library/react';
+import { act, configure, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StrictMode } from 'react';
 import { vi } from 'vitest';
@@ -88,20 +88,38 @@ const renderPage = (
 // The selection bar arrives 1.5s after the last preview; waits here outlast it.
 configure( { asyncUtilTimeout: 3000 } );
 
+const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
+
 const chooseButton = () => screen.getByRole( 'button', { name: 'Choose this one' } );
 const waitForBar = () => screen.findByRole( 'button', { name: 'Choose this one' } );
 
 // Selecting is enough only once the design's preview has rendered.
 const selectDesign = async ( name: string, preview: string, { withBar = true } = {} ) => {
-	await userEvent.click( await screen.findByRole( 'button', { name } ) );
+	await user.click( await screen.findByRole( 'button', { name } ) );
 	await waitFor( () => expect( screen.getByTitle( preview ) ).toHaveClass( 'is-loaded' ) );
 	if ( withBar ) {
 		await waitForBar();
 	}
 };
 
+// jsdom ignores `srcdoc` and fires a frame's `load` while React is still inserting it, so React
+// misses the event. Browsers fire it later.
+const frameObserver = new MutationObserver( ( records ) => {
+	for ( const { addedNodes } of records ) {
+		for ( const node of addedNodes ) {
+			if ( node instanceof Element ) {
+				const frames = node.matches( 'iframe' ) ? [ node ] : node.querySelectorAll( 'iframe' );
+				frames.forEach( ( frame ) => fireEvent.load( frame ) );
+			}
+		}
+	}
+} );
+
 describe( 'SiteRedesign', () => {
 	beforeEach( () => {
+		// Skips the 1.5 second delay before the selection bar.
+		vi.useFakeTimers();
+		frameObserver.observe( document.body, { childList: true, subtree: true } );
 		vi.spyOn( window, 'scrollTo' ).mockImplementation( () => {} );
 		vi.mocked( fetchPreview ).mockImplementation( ( _site, _id, generationId ) =>
 			Promise.resolve( {
@@ -112,7 +130,11 @@ describe( 'SiteRedesign', () => {
 			} )
 		);
 	} );
-	afterEach( () => vi.clearAllMocks() );
+	afterEach( () => {
+		vi.useRealTimers();
+		frameObserver.disconnect();
+		vi.clearAllMocks();
+	} );
 
 	it( 'automatically starts an empty first session once, including in Strict Mode', async () => {
 		vi.mocked( openRedesign ).mockResolvedValue(
@@ -200,7 +222,7 @@ describe( 'SiteRedesign', () => {
 
 		const retry = await screen.findByRole( 'button', { name: 'Retry' } );
 		expect( generateRedesign ).not.toHaveBeenCalled();
-		await userEvent.click( retry );
+		await user.click( retry );
 		expect( await screen.findByText( 'Making new designs from your content…' ) ).toHaveClass(
 			'components-visually-hidden'
 		);
@@ -215,7 +237,7 @@ describe( 'SiteRedesign', () => {
 
 		const retry = await screen.findByRole( 'button', { name: 'Retry' } );
 		expect( screen.queryByText( /couldn’t make designs/ ) ).toBeNull();
-		await userEvent.click( retry );
+		await user.click( retry );
 		await screen.findByText( 'Making new designs from your content…' );
 		expect( generateRedesign ).toHaveBeenCalledWith( 1, REDESIGN_ID, false );
 	} );
@@ -256,7 +278,7 @@ describe( 'SiteRedesign', () => {
 		} );
 		renderPage();
 
-		await userEvent.click( await screen.findByRole( 'button', { name: 'Retry' } ) );
+		await user.click( await screen.findByRole( 'button', { name: 'Retry' } ) );
 		expect(
 			await screen.findByText( 'You’ve used all the tries for this redesign.', {
 				selector: '.components-notice__content',
@@ -275,7 +297,7 @@ describe( 'SiteRedesign', () => {
 		).toBeVisible();
 		expect( openRedesign ).toHaveBeenCalledTimes( 1 );
 		vi.mocked( openRedesign ).mockResolvedValue( session() );
-		await userEvent.click( retry );
+		await user.click( retry );
 		await waitFor( () => expect( page.replace ).toHaveBeenCalled() );
 		expect( openRedesign ).toHaveBeenCalledTimes( 2 );
 		expect( generateRedesign ).not.toHaveBeenCalled();
@@ -364,7 +386,7 @@ describe( 'SiteRedesign', () => {
 		const retry = await screen.findByRole( 'button', { name: 'Retry' } );
 		expect( generateRedesign ).toHaveBeenCalledTimes( 1 );
 		vi.mocked( generateRedesign ).mockResolvedValue( session( { status: 'generating' } ) );
-		await userEvent.click( retry );
+		await user.click( retry );
 		expect( await screen.findByText( 'Making new designs from your content…' ) ).toHaveClass(
 			'components-visually-hidden'
 		);
@@ -425,7 +447,7 @@ describe( 'SiteRedesign', () => {
 
 		const third = await screen.findByRole( 'button', { name: 'Design 3 of 4' } );
 		third.focus();
-		await userEvent.keyboard( '{Enter}' );
+		await user.keyboard( '{Enter}' );
 
 		expect( third ).toHaveAttribute( 'aria-pressed', 'true' );
 		expect( applyRedesign ).not.toHaveBeenCalled();
@@ -452,7 +474,7 @@ describe( 'SiteRedesign', () => {
 			'aria-pressed',
 			'true'
 		);
-		await userEvent.click( chooseButton() );
+		await user.click( chooseButton() );
 		expect( applyRedesign ).toHaveBeenCalledWith( 1, REDESIGN_ID, candidate( 2 ).id );
 	} );
 
@@ -487,9 +509,9 @@ describe( 'SiteRedesign', () => {
 			'--site-redesign-frame-height': '800',
 		} );
 
-		await userEvent.click( screen.getByRole( 'button', { name: 'Preview: Desktop' } ) );
+		await user.click( screen.getByRole( 'button', { name: 'Preview: Desktop' } ) );
 		expect( screen.getByRole( 'menuitemradio', { name: 'Desktop' } ) ).toBeChecked();
-		await userEvent.click( screen.getByRole( 'menuitemradio', { name: 'Mobile' } ) );
+		await user.click( screen.getByRole( 'menuitemradio', { name: 'Mobile' } ) );
 
 		expect( screen.queryByRole( 'menu' ) ).toBeNull();
 		expect( window.scrollTo ).toHaveBeenCalledTimes( 1 );
@@ -518,13 +540,13 @@ describe( 'SiteRedesign', () => {
 
 		await selectDesign( 'Design 1 of 4', 'Preview of design 1' );
 		const frame = screen.getByTitle( 'Preview of design 1' );
-		await userEvent.click( screen.getByRole( 'button', { name: 'Preview: Desktop' } ) );
+		await user.click( screen.getByRole( 'button', { name: 'Preview: Desktop' } ) );
 		expect( screen.getAllByRole( 'menuitemradio' ).map( ( item ) => item.textContent ) ).toEqual( [
 			'Desktop',
 			'Tablet',
 			'Mobile',
 		] );
-		await userEvent.click( screen.getByRole( 'menuitemradio', { name: 'Tablet' } ) );
+		await user.click( screen.getByRole( 'menuitemradio', { name: 'Tablet' } ) );
 
 		const grid = container.querySelector( '.site-redesign__grid' );
 		expect( screen.queryByRole( 'menu' ) ).toBeNull();
@@ -546,13 +568,13 @@ describe( 'SiteRedesign', () => {
 
 		await waitForBar();
 		screen.getByRole( 'button', { name: 'Preview: Desktop' } ).focus();
-		await userEvent.keyboard( '{ArrowDown}' );
+		await user.keyboard( '{ArrowDown}' );
 		expect( screen.getByRole( 'button', { name: 'Preview: Desktop' } ) ).toHaveAttribute(
 			'aria-expanded',
 			'true'
 		);
 		screen.getByRole( 'menuitemradio', { name: 'Mobile' } ).focus();
-		await userEvent.keyboard( '{Enter}' );
+		await user.keyboard( '{Enter}' );
 
 		expect( screen.queryByRole( 'menu' ) ).toBeNull();
 		expect( container.querySelector( '.site-redesign__grid' ) ).toHaveClass( 'is-mobile' );
@@ -566,8 +588,8 @@ describe( 'SiteRedesign', () => {
 		vi.mocked( fetchRedesign ).mockResolvedValue( session() );
 		const { container } = renderPage();
 
-		await userEvent.click( await screen.findByRole( 'button', { name: 'Preview: Desktop' } ) );
-		await userEvent.click( screen.getByRole( 'menuitemradio', { name: 'Desktop' } ) );
+		await user.click( await screen.findByRole( 'button', { name: 'Preview: Desktop' } ) );
+		await user.click( screen.getByRole( 'menuitemradio', { name: 'Desktop' } ) );
 
 		expect( screen.queryByRole( 'menu' ) ).toBeNull();
 		expect( container.querySelector( '.site-redesign__grid' ) ).toHaveClass( 'is-desktop' );
@@ -580,7 +602,7 @@ describe( 'SiteRedesign', () => {
 		renderPage();
 
 		await selectDesign( 'Design 1 of 4', 'Preview of design 1' );
-		await userEvent.click( chooseButton() );
+		await user.click( chooseButton() );
 
 		expect( await screen.findByText( 'Choosing this design…' ) ).toBeVisible();
 		expect( chooseButton() ).toBeDisabled();
@@ -650,7 +672,7 @@ describe( 'SiteRedesign', () => {
 			await selectDesign( 'Design 1 of 3', 'Preview of design 1' );
 			expect( chooseButton() ).toBeEnabled();
 			expect( screen.getByText( 'Ready to choose' ) ).toBeVisible();
-			await userEvent.click( chooseButton() );
+			await user.click( chooseButton() );
 
 			expect( applyRedesign ).toHaveBeenCalledWith( 1, REDESIGN_ID, candidate( 1 ).id );
 		} );
@@ -902,7 +924,7 @@ describe( 'SiteRedesign', () => {
 
 		await selectDesign( 'Design 2 of 4', 'Preview of design 2' );
 		expect( applyRedesign ).not.toHaveBeenCalled();
-		await userEvent.click( chooseButton() );
+		await user.click( chooseButton() );
 
 		expect( applyRedesign ).toHaveBeenCalledWith( 1, REDESIGN_ID, candidate( 2 ).id );
 		await waitFor( () => expect( page ).toHaveBeenCalledWith( CHECKOUT_URL ) );
@@ -924,7 +946,7 @@ describe( 'SiteRedesign', () => {
 		renderPage();
 
 		await selectDesign( 'Design 1 of 4', 'Preview of design 1' );
-		await userEvent.click( chooseButton() );
+		await user.click( chooseButton() );
 
 		expect(
 			await screen.findByText( 'Upgrade to the Personal plan or higher to use this design.', {
@@ -1137,9 +1159,7 @@ describe( 'SiteRedesign', () => {
 		} );
 		expect( queryClient.getQueryState( queryKey )?.fetchStatus ).toBe( 'fetching' );
 
-		vi.useFakeTimers();
 		try {
-			const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
 			await user.click( chooseButton() );
 			await screen.findByText( 'Getting your new design ready…' );
 			await act( async () => finishRead( ready ) );
@@ -1208,8 +1228,8 @@ describe( 'SiteRedesign', () => {
 		expect( activateRedesign ).not.toHaveBeenCalled();
 		expect( applyRedesign ).not.toHaveBeenCalled();
 
-		await userEvent.click( screen.getByRole( 'button', { name: 'Preview: Desktop' } ) );
-		await userEvent.click( screen.getByRole( 'menuitemradio', { name: 'Mobile' } ) );
+		await user.click( screen.getByRole( 'button', { name: 'Preview: Desktop' } ) );
+		await user.click( screen.getByRole( 'menuitemradio', { name: 'Mobile' } ) );
 		expect( container.querySelector( '.site-redesign__installed-frame' ) ).toHaveStyle( {
 			'--site-redesign-frame-width': '390',
 			'--site-redesign-frame-height': '844',
@@ -1277,7 +1297,7 @@ describe( 'SiteRedesign', () => {
 		);
 		renderPage();
 
-		await userEvent.click( await screen.findByRole( 'button', { name: 'Use this design' } ) );
+		await user.click( await screen.findByRole( 'button', { name: 'Use this design' } ) );
 
 		expect( screen.getByRole( 'button', { name: 'Use this design' } ) ).toBeDisabled();
 		expect( screen.getByText( 'Switching your site to the new design…' ) ).toBeVisible();
@@ -1321,7 +1341,7 @@ describe( 'SiteRedesign', () => {
 		);
 		renderPage();
 
-		await userEvent.click( await screen.findByRole( 'button', { name: 'Use this design' } ) );
+		await user.click( await screen.findByRole( 'button', { name: 'Use this design' } ) );
 
 		expect(
 			await screen.findByText( 'We couldn’t switch the theme.', {

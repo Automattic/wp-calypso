@@ -1,13 +1,9 @@
 import { wpcomGiftQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
-import { calendar, envelope, info, payment } from '@wordpress/icons';
-import { Badge } from '@wordpress/ui';
+import { calendar, envelope, gift, info, payment } from '@wordpress/icons';
+import { Badge, Stack } from '@wordpress/ui';
 import Breadcrumbs from '../../../app/breadcrumbs';
 import { Card, CardBody } from '../../../components/card';
 import ClipboardInputControl from '../../../components/clipboard-input-control';
@@ -55,13 +51,30 @@ export function ReceivedGiftBadge( { purchase }: { purchase: Purchase } ) {
 	return <Badge>{ sprintf( __( 'Gift from %s' ), purchase.wpcom_gift_buyer_name ) }</Badge>;
 }
 
+export function ReceivedGiftPurchasedByCard( { purchase }: { purchase: Purchase } ) {
+	if ( ! isReceivedGiftPurchase( purchase ) ) {
+		return null;
+	}
+	return (
+		<OverviewCard
+			icon={ gift }
+			title={ __( 'Purchased by' ) }
+			// OverviewCard truncates a string heading to one line; a node lets a long name wrap.
+			heading={ <span>{ purchase.wpcom_gift_buyer_name }</span> }
+		/>
+	);
+}
+
 export default function GiftPurchaseSettings( { purchase }: { purchase: Purchase } ) {
 	const { data: gift } = useQuery( wpcomGiftQuery( purchase.blog_id ) );
 	const formattedSentDate = useFormattedTime( purchase.subscribed_date, { dateStyle: 'long' } );
 	const isSmallViewport = useViewportMatch( 'medium', '<' );
-	let status: string = gift?.is_claimed ? __( 'Claimed' ) : __( 'Waiting to be claimed' );
+	const status = gift?.is_claimed ? __( 'Claimed' ) : __( 'Pending' );
+	let statusDetail: string | undefined = gift?.is_claimed
+		? undefined
+		: __( 'Waiting to be claimed' );
 	if ( gift?.recipient_name ) {
-		status = gift.is_claimed
+		statusDetail = gift.is_claimed
 			? // translators: %s is the name of the person who received the gift
 				sprintf( __( 'Claimed by %s' ), gift.recipient_name )
 			: // translators: %s is the name of the person receiving the gift
@@ -75,25 +88,32 @@ export default function GiftPurchaseSettings( { purchase }: { purchase: Purchase
 				<PageHeader
 					prefix={ <Breadcrumbs length={ 3 } /> }
 					title={
-						<HStack as="span" spacing={ 2 } justify="flex-start" expanded={ false } wrap>
+						<Stack gap="sm" align="center" justify="flex-start" wrap="wrap" render={ <span /> }>
 							<span>{ getGiftTitleForDisplay( purchase, gift?.recipient_name ) }</span>
 							{ renderStatusBadge( gift?.is_claimed ) }
-						</HStack>
+						</Stack>
 					}
 				/>
 			}
 		>
-			<VStack spacing={ 6 }>
+			<Stack direction="column" gap="xl">
 				<Grid columns={ isSmallViewport ? 1 : 2 } gap={ isSmallViewport ? 'lg' : 'xl' }>
 					{ gift?.recipient_email && (
 						<OverviewCard
 							icon={ envelope }
 							title={ __( 'Sent to' ) }
-							heading={ gift.recipient_email }
+							heading={ <span>{ gift.recipient_email }</span> }
 						/>
 					) }
 					<OverviewCard icon={ calendar } title={ __( 'Sent on' ) } heading={ formattedSentDate } />
-					{ gift && <OverviewCard icon={ info } title={ __( 'Status' ) } heading={ status } /> }
+					{ gift && (
+						<OverviewCard
+							icon={ info }
+							title={ __( 'Status' ) }
+							heading={ status }
+							description={ statusDetail }
+						/>
+					) }
 					<OverviewCard
 						icon={ payment }
 						title={ __( 'Renewal' ) }
@@ -104,7 +124,7 @@ export default function GiftPurchaseSettings( { purchase }: { purchase: Purchase
 				{ gift?.claim_url && ! gift.is_claimed && (
 					<Card>
 						<CardBody>
-							<VStack spacing={ 4 }>
+							<Stack direction="column" gap="lg">
 								<SectionHeader
 									level={ 3 }
 									title={ __( 'Share the gift link' ) }
@@ -125,11 +145,11 @@ export default function GiftPurchaseSettings( { purchase }: { purchase: Purchase
 										gift.recipient_name
 									) }
 								/>
-							</VStack>
+							</Stack>
 						</CardBody>
 					</Card>
 				) }
-			</VStack>
+			</Stack>
 		</PageLayout>
 	);
 }

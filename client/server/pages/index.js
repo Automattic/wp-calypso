@@ -17,6 +17,7 @@ import cookieParser from 'cookie-parser';
 import debugFactory from 'debug';
 import express from 'express';
 import { stringify } from 'qs';
+import { stripChatGPTSettingsCallback } from 'calypso/dashboard/account/social-logins/callback';
 import { getDashboardFromHostname } from 'calypso/dashboard/app/routing';
 import { isAllowedA4ADashboardHostname } from 'calypso/dashboard/app-a4a/routing';
 import {
@@ -39,6 +40,7 @@ import { isInStepContainerV2FlowContext, isPlaygroundWooIntentRequest } from 'ca
 import isA8CForAgencies from 'calypso/lib/a8c-for-agencies/is-a8c-for-agencies';
 import { shouldSeeCookieBanner } from 'calypso/lib/analytics/utils';
 import isJetpackCloud from 'calypso/lib/jetpack/is-jetpack-cloud';
+import { getOAuth2RedirectUri } from 'calypso/lib/oauth2-clients';
 import { login } from 'calypso/lib/paths';
 import { getLegacyLaunchSiteRedirect } from 'calypso/lib/signup/legacy-launch-site-flow';
 import {
@@ -53,6 +55,7 @@ import {
 	getStudentFlowRedirect,
 } from 'calypso/lib/signup/student-flow-redirect';
 import loginRouter, { LOGIN_SECTION_DEFINITION } from 'calypso/login';
+import { getConnectorRequest } from 'calypso/login/chatgpt-connector/storage';
 import sections from 'calypso/sections';
 import isSectionEnabled from 'calypso/sections-filter';
 import { serverRouter, getCacheKey } from 'calypso/server/isomorphic-routing';
@@ -87,6 +90,7 @@ import { logSectionResponse } from './analytics';
 import { registerCspReportRoute } from './csp-report';
 import { getFrameHeaders } from './frame-options';
 import { isProbingPath } from './probing-paths';
+import { registerStarterHandoffRoute } from './starter-handoff';
 const debug = debugFactory( 'calypso:pages' );
 
 const calypsoEnv = config( 'env_id' );
@@ -95,6 +99,7 @@ const WOO_MOBILE_LOGIN_LOCAL_FALLBACK_URL = 'https://woocommerce.test/mobilelogi
 const WOO_MOBILE_LOGIN_AUTH_MISSING_QUERY = 'wpcom_auth';
 const WOO_MOBILE_LOGIN_RETURN_TO_QUERY = 'return_to';
 const QR_LOGIN_PATH = '/me/security/qr-login';
+const CHATGPT_CONNECTOR_PATH = '/log-in/chatgpt/connector';
 
 let branchName;
 function getCurrentBranchName() {
@@ -218,6 +223,25 @@ function maybeRedirectWooMobileLoginCleanUrl( req, res ) {
 	return true;
 }
 
+/**
+ * Sends a signed-in visitor who is connecting ChatGPT on to the consent screen, without loading the
+ * page that would do the same. `context.user` is set only once the API has verified the session.
+ */
+function redirectChatGPTConnector( req, res, next ) {
+	const request =
+		req.context.user?.ID &&
+		req.originalUrl.startsWith( `${ CHATGPT_CONNECTOR_PATH }?` ) &&
+		getConnectorRequest( req.originalUrl.slice( CHATGPT_CONNECTOR_PATH.length ) );
+
+	if ( ! request ) {
+		return next();
+	}
+
+	res.set( 'Cache-Control', 'private, no-store' );
+	// Replace any login analytics fragment so a later redirect can't pass it to the provider.
+	res.redirect( 302, request.redirectTo + '#' );
+}
+
 function getDefaultContext( request, response, entrypoint = 'entry-main' ) {
 	performanceMark( request.context, 'getDefaultContext' );
 
@@ -233,7 +257,9 @@ function getDefaultContext( request, response, entrypoint = 'entry-main' ) {
 
 	const showGdprBanner = shouldSeeCookieBanner(
 		validCountryCodeCookie || geoIPCountryCode,
-		trackingPrefs
+		trackingPrefs,
+		getOAuth2RedirectUri( request.query ),
+		request.path
 	);
 
 	if ( ! validCountryCodeCookie && geoIPCountryCode ) {
@@ -508,7 +534,8 @@ function setUpLoggedInRoute( req, res, next ) {
 		const protocol = req.get( 'X-Forwarded-Proto' ) === 'https' ? 'https' : 'http';
 
 		redirectUrl = login( {
-			redirectTo: protocol + '://' + config( 'hostname' ) + req.originalUrl,
+			redirectTo:
+				protocol + '://' + config( 'hostname' ) + stripChatGPTSettingsCallback( req.originalUrl ),
 		} );
 
 		if ( ! req.context.isLoggedIn ) {
@@ -933,14 +960,14 @@ const DASHBOARD_VARIANTS = [
 		definition: DOTCOM_DASHBOARD_SECTION_DEFINITION,
 		paths: DOTCOM_DASHBOARD_SECTION_PATHS,
 		entrypoint: 'entry-dashboard-dotcom',
-		devEnv: 'development',
+		devEnvs: [ 'development' ],
 		isAllowedHostname: isAllowedDotcomDashboardHostname,
 	},
 	{
 		definition: A4A_DASHBOARD_SECTION_DEFINITION,
 		paths: A4A_DASHBOARD_SECTION_PATHS,
 		entrypoint: 'entry-dashboard-a4a',
-		devEnv: 'a8c-for-agencies-development',
+		devEnvs: [ 'development', 'a8c-for-agencies-development' ],
 		isAllowedHostname: isAllowedA4ADashboardHostname,
 	},
 ];
@@ -1526,7 +1553,11 @@ export default function pages() {
 	}
 
 	// Multi-site Dashboard (A4A) routing.
-	if ( isDashboardEnv() || calypsoEnv === 'a8c-for-agencies-development' ) {
+	if (
+		isDashboardEnv() ||
+		calypsoEnv === 'development' ||
+		calypsoEnv === 'a8c-for-agencies-development'
+	) {
 		// The raw query string is forwarded so encodings like `+` and repeated keys survive.
 		app.get( '/signup', ( req, res, next ) => {
 			if ( ! isAllowedA4ADashboardHostname( req.hostname ) ) {
@@ -1540,16 +1571,18 @@ export default function pages() {
 		const a4aSignupSectionDefinition = sections.find(
 			( s ) => s.name === 'a8c-for-agencies-signup'
 		);
-		A4A_SIGNUP_PATHS.forEach( ( a4aSignupPath ) => {
-			handleSectionPath( a4aSignupSectionDefinition, a4aSignupPath, undefined, ( req ) =>
-				isAllowedA4ADashboardHostname( req.hostname )
-			);
-		} );
+		if ( a4aSignupSectionDefinition ) {
+			A4A_SIGNUP_PATHS.forEach( ( a4aSignupPath ) => {
+				handleSectionPath( a4aSignupSectionDefinition, a4aSignupPath, undefined, ( req ) =>
+					isAllowedA4ADashboardHostname( req.hostname )
+				);
+			} );
+		}
 	}
 
 	// Register each dashboard variant's explicit section paths.
 	DASHBOARD_VARIANTS.forEach( ( variant ) => {
-		if ( ! ( isDashboardEnv() || calypsoEnv === variant.devEnv ) ) {
+		if ( ! ( isDashboardEnv() || variant.devEnvs.includes( calypsoEnv ) ) ) {
 			return;
 		}
 		variant.paths.forEach( ( route ) =>
@@ -1586,11 +1619,19 @@ export default function pages() {
 	}
 
 	// Set up login routing.
-	handleSectionPath( LOGIN_SECTION_DEFINITION, '/log-in', 'entry-login' );
+	handleSectionPath(
+		LOGIN_SECTION_DEFINITION,
+		'/log-in',
+		'entry-login',
+		undefined,
+		redirectChatGPTConnector
+	);
 	loginRouter( serverRouter( app, setUpRoute, null ) );
 
 	// Register CSP report route
 	registerCspReportRoute( app );
+
+	registerStarterHandoffRoute( app );
 
 	// Multi-site Dashboard routing.
 	if ( isDashboardEnv() ) {

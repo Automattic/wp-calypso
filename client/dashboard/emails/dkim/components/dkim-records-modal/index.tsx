@@ -44,7 +44,7 @@ const DkimRecordsModal = ( { entries, onClose }: DkimRecordsModalProps ) => (
 		size="large"
 		onRequestClose={ onClose }
 	>
-		<Text as="p">
+		<Text render={ <p /> }>
 			{ 1 === entries.length
 				? __( 'Add this TXT record at your DNS host.' )
 				: __( 'Add these TXT records at your DNS host.' ) }

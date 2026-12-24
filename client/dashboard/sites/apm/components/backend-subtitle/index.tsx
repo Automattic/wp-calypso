@@ -1,5 +1,6 @@
-import { __experimentalText as Text, __experimentalHStack as HStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
+import { Text } from '../../../../components/text';
 
 function CaptureStatusIndicator( { capturing }: { capturing: boolean } ) {
 	return (
@@ -21,13 +22,13 @@ function CaptureStatusIndicator( { capturing }: { capturing: boolean } ) {
 
 export default function BackendSubtitle( { capturing }: { capturing: boolean } ) {
 	return (
-		<HStack spacing={ 2 } justify="flex-start" expanded={ false }>
+		<Stack gap="sm" align="center" justify="flex-start">
 			<CaptureStatusIndicator capturing={ capturing } />
-			<Text variant="muted">
+			<Text tone="muted">
 				{ capturing
 					? __( 'Capturing performance data.' )
 					: __( 'Capturing is off. Start capturing to collect performance data for your site.' ) }
 			</Text>
-		</HStack>
+		</Stack>
 	);
 }

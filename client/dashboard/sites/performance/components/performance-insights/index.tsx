@@ -1,15 +1,11 @@
 import { Metrics } from '@automattic/api-core';
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-	CustomSelectControl,
-	Panel,
-	PanelBody,
-} from '@wordpress/components';
+import { CustomSelectControl, Panel, PanelBody } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __, _n, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useCallback, useMemo } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
+import { Heading } from '../../../../components/heading';
 import { Text } from '../../../../components/text';
 import { VIEWPORT_BREAKPOINTS } from '../../constants';
 import { metricsNames } from '../../utils';
@@ -151,19 +147,19 @@ export default function PerformanceInsights( {
 	};
 
 	return (
-		<VStack spacing={ 4 }>
-			<HStack
-				spacing={ 4 }
+		<Stack direction="column" gap="lg">
+			<Stack
+				gap="lg"
+				align="flex-start"
 				justify={ isDesktop ? 'space-between' : 'flex-start' }
-				alignment="flex-start"
-				wrap
+				wrap="wrap"
 			>
-				<VStack>
-					<Text size={ 15 } weight={ 500 } as="h2">
+				<Stack direction="column" gap="sm">
+					<Heading level={ 2 } variant="heading-lg">
 						{ __( 'Personalized recommendations' ) }
-					</Text>
-					<Text variant="muted">{ getSubtitleText( selectedFilter, filteredAudits.length ) }</Text>
-				</VStack>
+					</Heading>
+					<Text tone="muted">{ getSubtitleText( selectedFilter, filteredAudits.length ) }</Text>
+				</Stack>
 				<div style={ { width: isDesktop ? '250px' : '100%' } }>
 					<CustomSelectControl
 						label={ __( 'Recommendations' ) }
@@ -174,7 +170,7 @@ export default function PerformanceInsights( {
 						__next40pxDefaultSize
 					/>
 				</div>
-			</HStack>
+			</Stack>
 			<Panel>
 				{ filteredAudits.map( ( key, i ) => (
 					<PanelBody
@@ -201,6 +197,6 @@ export default function PerformanceInsights( {
 					</PanelBody>
 				) ) }
 			</Panel>
-		</VStack>
+		</Stack>
 	);
 }

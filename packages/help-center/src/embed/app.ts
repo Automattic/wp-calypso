@@ -38,6 +38,11 @@ export type HelpCenterEmbedApp = {
 	 */
 	setDragHandle( rect: HelpCenterEmbedRect | undefined ): void;
 	/**
+	 * Tells the host what to call its tab while a frame's own title is out of sight. Nothing gives
+	 * the tab its title back.
+	 */
+	setTitle( title: string | undefined ): void;
+	/**
 	 * Tells the host that the person closed the Help Center.
 	 */
 	close(): void;
@@ -86,6 +91,22 @@ export function isOriginOf( origin: string, urls: ( string | undefined )[] ): bo
 	} );
 }
 
+/**
+ * Calls back with the title a screen gives the page, and with nothing once its own is back.
+ */
+export function watchPageTitle(
+	ownTitle: string,
+	onChange: ( title: string | undefined ) => void
+): () => void {
+	const titles = new MutationObserver( () =>
+		onChange( document.title !== ownTitle ? document.title : undefined )
+	);
+
+	titles.observe( document.head, { childList: true, subtree: true, characterData: true } );
+
+	return () => titles.disconnect();
+}
+
 export function connectHelpCenterEmbedApp(
 	options: HelpCenterEmbedAppOptions
 ): HelpCenterEmbedApp {
@@ -93,6 +114,7 @@ export function connectHelpCenterEmbedApp(
 	let hostOrigin: string | undefined;
 	let state: HelpCenterEmbedAppState | undefined;
 	let dragHandle: HelpCenterEmbedRect | undefined;
+	let title: string | undefined;
 
 	function post( message: HelpCenterEmbedAppMessage, targetOrigin: string | undefined ): void {
 		if ( targetOrigin ) {
@@ -134,6 +156,9 @@ export function connectHelpCenterEmbedApp(
 			if ( dragHandle ) {
 				post( { type: 'handle', rect: dragHandle }, hostOrigin );
 			}
+			if ( title ) {
+				post( { type: 'title', title }, hostOrigin );
+			}
 		}
 
 		if ( hostOrigin && event.origin === hostOrigin ) {
@@ -160,6 +185,12 @@ export function connectHelpCenterEmbedApp(
 			if ( JSON.stringify( rect ) !== JSON.stringify( dragHandle ) ) {
 				dragHandle = rect;
 				post( { type: 'handle', rect }, hostOrigin );
+			}
+		},
+		setTitle( nextTitle ) {
+			if ( nextTitle !== title ) {
+				title = nextTitle;
+				post( { type: 'title', title }, hostOrigin );
 			}
 		},
 		close() {

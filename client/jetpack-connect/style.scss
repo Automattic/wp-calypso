@@ -353,7 +353,7 @@ body:not( .is-jetpack-sso-partner-branded--woo ) {
 	.connect-screen-permissions-list__item,
 	.connect-screen-user-card__name,
 	.connect-screen-user-card__details,
-	.connect-screen-features-section__card-bullet {
+	.connect-screen-features-section {
 		font-family: $sans;
 	}
 
@@ -1729,21 +1729,6 @@ body:not( .is-jetpack-sso-partner-branded--woo ) {
 		span {
 			font-size: 0.75rem;
 			color: #1e1e1e;
-		}
-	}
-
-	.jetpack-connect__logged-in-bottom {
-		.spinner__outer,
-		.spinner__inner {
-			border-top-color: #fff;
-			border-right-color: transparent;
-		}
-
-		@include breakpoint-deprecated( '<660px' ) {
-			position: absolute;
-			bottom: 24px;
-			padding-right: 20px;
-			width: fill-available;
 		}
 	}
 

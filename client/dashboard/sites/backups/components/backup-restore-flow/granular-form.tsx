@@ -1,9 +1,10 @@
 import { getRefusedKnownThreats } from '@automattic/api-core';
 import { siteBackupGranularRestoreMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import { Button, Panel, __experimentalVStack as VStack } from '@wordpress/components';
+import { Button, Panel } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, _n } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useFileBrowserContext } from '../../../../../my-sites/backup/backup-contents-page/file-browser/file-browser-context';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
@@ -139,7 +140,7 @@ function SiteBackupGranularRestoreForm( {
 
 	return (
 		<form onSubmit={ handleSubmit }>
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				<Text>
 					{ createInterpolateElement(
 						_n(
@@ -192,12 +193,12 @@ function SiteBackupGranularRestoreForm( {
 						{ _n( 'Restore selected file', 'Restore selected files', browserCheckList.totalItems ) }
 					</Button>
 					{ awaitingAcknowledgement && (
-						<Text variant="muted" id={ acknowledgementHintId }>
+						<Text tone="muted" id={ acknowledgementHintId }>
 							{ acknowledgementHint }
 						</Text>
 					) }
 				</ButtonStack>
-			</VStack>
+			</Stack>
 		</form>
 	);
 }

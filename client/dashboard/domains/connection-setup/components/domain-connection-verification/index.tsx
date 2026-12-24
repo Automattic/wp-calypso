@@ -1,15 +1,9 @@
 import { Domain, DomainConnectionSetupMode } from '@automattic/api-core';
-import {
-	Icon,
-	Button,
-	__experimentalText as Text,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Icon, Button, __experimentalVStack as VStack } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { layout, swatch, atSymbol, published } from '@wordpress/icons';
-import { Badge, Link } from '@wordpress/ui';
+import { Badge, Link, Stack } from '@wordpress/ui';
 import { useAppContext } from '../../../../app/context';
 import { siteDomainsRoute } from '../../../../app-dotcom/routes/sites/site/domains/route';
 import { siteOverviewRoute } from '../../../../app-dotcom/routes/sites/site/route';
@@ -17,6 +11,7 @@ import { Card, CardBody } from '../../../../components/card';
 import InlineSupportLink from '../../../../components/inline-support-link';
 import Notice from '../../../../components/notice';
 import RouterLinkSummaryButton from '../../../../components/router-link-summary-button';
+import { Text } from '../../../../components/text';
 import { isMappingVerificationSuccess } from '../../utils/mapping-verification';
 import DnsRecordsTable from '../dns-records-table';
 import DomainPropagationStatus from '../domain-propagation-status';
@@ -68,18 +63,18 @@ export default function DomainConnectionVerification( {
 		>
 			<CardBody>
 				<VStack spacing={ 7 }>
-					<HStack justify="flex-start">
+					<Stack gap="sm" align="center" justify="flex-start">
 						<Icon
 							className="dashboard-domain-connection-verification__icon"
 							icon={ status === 'verifying' ? swatch : published }
 						/>
-						<Text className="dashboard-domain-connection-verification__title" size={ 15 }>
+						<Text variant="body-lg" className="dashboard-domain-connection-verification__title">
 							{ domainName }
 						</Text>
 						<Badge intent={ status === 'connected' ? 'stable' : 'low' }>
 							{ status === 'connected' ? __( 'Active' ) : __( 'Verifying' ) }
 						</Badge>
-					</HStack>
+					</Stack>
 
 					{ status === 'verifying' && (
 						<Notice variant="info">
@@ -105,9 +100,9 @@ export default function DomainConnectionVerification( {
 					) }
 
 					{ ( ! hasCloudflareIpAddresses || domainMappingStatus.resolves_to_wpcom ) && (
-						<VStack spacing={ 4 }>
+						<Stack direction="column" gap="lg">
 							{ ! hasCloudflareIpAddresses && (
-								<Text size="medium" weight={ 500 }>
+								<Text variant="heading-md">
 									{ domainMappingStatus.mode === DomainConnectionSetupMode.SUGGESTED
 										? __( 'Name server verification' )
 										: __( 'DNS record verification' ) }
@@ -134,17 +129,15 @@ export default function DomainConnectionVerification( {
 									) }
 								</Notice>
 							) }
-						</VStack>
+						</Stack>
 					) }
 
 					<DomainPropagationStatus domainName={ domainName } />
 
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						{ connectedAndCanBeSetAsPrimary && (
 							<>
-								<Text size="medium" weight={ 500 }>
-									{ __( 'Recommended' ) }
-								</Text>
+								<Text variant="heading-md">{ __( 'Recommended' ) }</Text>
 								<RouterLinkSummaryButton
 									to={ siteDomainsRoute.fullPath }
 									params={ { siteSlug } }
@@ -164,15 +157,17 @@ export default function DomainConnectionVerification( {
 							) }
 							decoration={ <Icon icon={ layout } /> }
 						/>
-					</VStack>
+					</Stack>
 					{ status === 'verifying' && <VerificationInProgressNextSteps /> }
 
-					<VStack spacing={ 4 }>
-						<Text size="medium" weight={ 500 }>
-							{ __( 'Need help?' ) }
-						</Text>
-						<VStack className="dashboard-domain-connection-verification__help-links" spacing={ 2 }>
-							<HStack>
+					<Stack direction="column" gap="lg">
+						<Text variant="heading-md">{ __( 'Need help?' ) }</Text>
+						<Stack
+							direction="column"
+							gap="sm"
+							className="dashboard-domain-connection-verification__help-links"
+						>
+							<Stack gap="sm" align="center" justify="space-between">
 								<Button
 									variant="link"
 									onClick={ onRestartConnection }
@@ -182,7 +177,7 @@ export default function DomainConnectionVerification( {
 								>
 									{ __( 'Restart connection' ) }
 								</Button>
-							</HStack>
+							</Stack>
 							<InlineSupportLink supportContext="map-domain-setup-instructions">
 								{ __( 'Domain connection guide' ) }
 							</InlineSupportLink>
@@ -192,8 +187,8 @@ export default function DomainConnectionVerification( {
 							<InlineSupportLink supportContext="transfer-domain-registrar-login">
 								{ __( 'Registrar instructions' ) }
 							</InlineSupportLink>
-						</VStack>
-					</VStack>
+						</Stack>
+					</Stack>
 				</VStack>
 			</CardBody>
 		</Card>

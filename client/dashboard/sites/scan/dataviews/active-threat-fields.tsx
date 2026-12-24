@@ -1,12 +1,9 @@
-import {
-	Icon,
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { Icon } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { check } from '@wordpress/icons';
-import { Tooltip } from '@wordpress/ui';
+import { Tooltip, Stack } from '@wordpress/ui';
 import { FormattedTime } from '../../../components/formatted-time';
+import { Text } from '../../../components/text';
 import { formatYmd } from '../../../utils/datetime';
 import { SeverityBadge, getSeverityLabel } from '../components/severity-badge';
 import { getThreatIcon, sortSeverity } from '../utils';
@@ -35,14 +32,14 @@ export function getFields( timezoneString?: string, gmtOffset?: number ): Field<
 			label: __( 'Threat' ),
 			getValue: ( { item } ) => item.title,
 			render: ( { item } ) => (
-				<HStack spacing={ 2 } justify="flex-start">
+				<Stack gap="sm" align="center" justify="flex-start">
 					<Icon
 						className="site-scan-threats__type-icon"
 						icon={ getThreatIcon( item ) }
 						size={ 24 }
 					/>
 					<Text>{ item.title }</Text>
-				</HStack>
+				</Stack>
 			),
 			enableGlobalSearch: true,
 		},

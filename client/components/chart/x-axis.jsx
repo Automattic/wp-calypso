@@ -1,5 +1,4 @@
 import { formatNumber } from '@automattic/number-formatters';
-import PropTypes from 'prop-types';
 import { useLayoutEffect, useState } from 'react';
 import Label from './label';
 
@@ -46,12 +45,6 @@ const ModuleChartXAxis = ( { data, isRtl, labelWidth, chartWidth } ) => {
 			<div className="chart__x-axis-label chart__x-axis-width-spacer">{ formatNumber( 1e5 ) }</div>
 		</div>
 	);
-};
-
-ModuleChartXAxis.propTypes = {
-	data: PropTypes.array.isRequired,
-	isRtl: PropTypes.bool,
-	labelWidth: PropTypes.number.isRequired,
 };
 
 export default ModuleChartXAxis;

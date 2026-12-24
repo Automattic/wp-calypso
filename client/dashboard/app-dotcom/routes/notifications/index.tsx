@@ -6,7 +6,6 @@ import { __ } from '@wordpress/i18n';
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import wpcom from 'calypso/lib/wp';
 import NotificationsFallbackNotice from '../../../account/components/notifications-fallback-notice';
-import NotificationsFeedbackNotice from '../../../account/components/notifications-feedback-notice';
 import { useAnalytics } from '../../../app/analytics';
 import { useConsumeSearchParams } from '../../../app/hooks/use-consume-search-params';
 import { useLocale } from '../../../app/locale';
@@ -22,7 +21,7 @@ const FALLBACK_PARAM = 'notifications_fallback';
 
 const NotificationsInbox = lazy( () => import( '@automattic/notifications/src/inbox' ) );
 
-export default function Notifications() {
+export default function NotificationsScreen() {
 	const navigate = useNavigate();
 	const { recordTracksEvent } = useAnalytics();
 	const locale = useLocale();
@@ -83,9 +82,6 @@ export default function Notifications() {
 		<PageLayout size="large">
 			<div className="dashboard-notifications-page">
 				{ isFallbackArrival && <NotificationsFallbackNotice /> }
-				{ config.isEnabled( 'dashboard/notifications-feedback-notice' ) && (
-					<NotificationsFeedbackNotice />
-				) }
 				<div className="dashboard-notifications-page__inbox">
 					<Suspense fallback={ null }>
 						<NotificationsInbox
@@ -96,7 +92,7 @@ export default function Notifications() {
 							selectedNoteId={ noteId }
 							setSelectedNoteId={ setSelectedNoteId }
 							onViewSettings={ () => navigate( { to: '/me/notifications' } ) }
-							isMarkAsUnreadEnabled={ config.isEnabled( 'notifications/mark-as-unread' ) }
+							features={ { markAsUnread: config.isEnabled( 'notifications/mark-as-unread' ) } }
 							tracksSurface="dashboard_page"
 							onFirstLoad={ ( result ) => {
 								if ( ! isFallbackArrival ) {

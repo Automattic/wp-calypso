@@ -63,7 +63,6 @@ import {
 	isUserLoggedIn,
 	getCurrentUserSiteCount,
 } from 'calypso/state/current-user/selectors';
-import { hasDashboardOptIn } from 'calypso/state/dashboard/selectors';
 import { successNotice, warningNotice, errorNotice } from 'calypso/state/notices/actions';
 import { savePreference } from 'calypso/state/preferences/actions';
 import { hasReceivedRemotePreferences, getPreference } from 'calypso/state/preferences/selectors';
@@ -384,10 +383,6 @@ function onSelectedSiteAvailable( context ) {
 		! wasUpgradedFromTrialSite( state, selectedSite.ID ) &&
 		[ PLAN_FREE, PLAN_JETPACK_FREE ].includes( currentPlanSlug )
 	) {
-		const isDeleteSitePath = /^\/sites\/settings\/site\/[^/]+\/delete-site\?options=noCrumbs$/.test(
-			context.path
-		);
-
 		const permittedPathPrefixes = [
 			'/checkout/',
 			'/domains/',
@@ -402,7 +397,7 @@ function onSelectedSiteAvailable( context ) {
 			context.pathname.startsWith( prefix )
 		);
 
-		if ( ! isDeleteSitePath && ! isPermittedPath ) {
+		if ( ! isPermittedPath ) {
 			page.redirect( `/plans/my-plan/trial-expired/${ selectedSite.slug }` );
 			return false;
 		}
@@ -1106,11 +1101,9 @@ export function hideNavigationIfLoggedInWithNoSites( context, next ) {
 export function addNavigationIfLoggedIn( context, next ) {
 	const state = context.store.getState();
 	const selectedSite = getSelectedSite( state );
-	const dashboardOptIn = hasDashboardOptIn( state );
-	const shouldShowNavigation =
-		config.isEnabled( 'themes/universal-header' ) && dashboardOptIn
-			? selectedSite
-			: isUserLoggedIn( state );
+	const shouldShowNavigation = config.isEnabled( 'themes/universal-header' )
+		? selectedSite
+		: isUserLoggedIn( state );
 	if ( shouldShowNavigation ) {
 		navigation( context, next );
 	}

@@ -1,12 +1,9 @@
-import {
-	Icon,
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Icon, __experimentalHStack as HStack } from '@wordpress/components';
+import { Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { Card } from '../../../components/card';
 import { SectionHeader } from '../../../components/section-header';
+import { Text } from '../../../components/text';
 import { RowArrows, useRowScroll } from './row-arrows';
 import type { RowArrowLabels } from './row-arrows';
 import type { ReactNode } from 'react';
@@ -42,7 +39,7 @@ export default function Showcase( {
 	const { rowRef, canScroll, isInset, page } = useRowScroll< HTMLUListElement >();
 
 	return (
-		<VStack spacing={ 4 }>
+		<Stack direction="column" gap="lg">
 			<SectionHeader
 				level={ 2 }
 				title={ title }
@@ -63,24 +60,24 @@ export default function Showcase( {
 							data-accent={ item.accent }
 						>
 							<div className="dashboard-showcase__body">
-								<VStack spacing={ 2 } alignment="topLeft" className="dashboard-showcase__text">
-									<HStack
-										spacing={ 2 }
+								<Stack
+									direction="column"
+									gap="sm"
+									align="flex-start"
+									justify="flex-start"
+									className="dashboard-showcase__text"
+								>
+									<Stack
+										gap="sm"
+										align="center"
 										justify="flex-start"
-										expanded={ false }
 										className="dashboard-showcase__eyebrow"
 									>
 										<Icon className="dashboard-showcase__glyph" icon={ item.glyph } size={ 16 } />
-										<Text
-											size={ 11 }
-											weight={ index === 0 ? 600 : 500 }
-											lineHeight="16px"
-											upperCase
-											className="dashboard-showcase__eyebrow-label"
-										>
+										<Text variant="heading-sm" className="dashboard-showcase__eyebrow-label">
 											{ item.eyebrow }
 										</Text>
-									</HStack>
+									</Stack>
 									{ item.lockup && (
 										<img
 											className="dashboard-showcase__lockup"
@@ -88,37 +85,16 @@ export default function Showcase( {
 											alt={ item.lockup.alt }
 										/>
 									) }
-									<Text
-										size={ index === 0 ? 24 : 20 }
-										weight={ 600 }
-										lineHeight={ 1.25 }
-										className="dashboard-showcase__title"
-									>
+									<Text variant="heading-xl" className="dashboard-showcase__title">
 										{ item.title }
 									</Text>
 									{ item.description && (
-										<Text
-											size={ 15 }
-											lineHeight="22px"
-											truncate
-											numberOfLines={ index === 0 ? 4 : 3 }
-											className="dashboard-showcase__description"
-										>
+										<Text variant="body-lg" className="dashboard-showcase__description">
 											{ item.description }
 										</Text>
 									) }
-									{ item.meta && (
-										<Text
-											size={ 14 }
-											lineHeight="20px"
-											truncate
-											numberOfLines={ 3 }
-											className="dashboard-showcase__meta"
-										>
-											{ item.meta }
-										</Text>
-									) }
-								</VStack>
+									{ item.meta && <Text className="dashboard-showcase__meta">{ item.meta }</Text> }
+								</Stack>
 								<div className="dashboard-showcase__art" aria-hidden="true">
 									<div className="dashboard-showcase__object">{ item.art }</div>
 								</div>
@@ -139,6 +115,6 @@ export default function Showcase( {
 					</li>
 				) ) }
 			</ul>
-		</VStack>
+		</Stack>
 	);
 }

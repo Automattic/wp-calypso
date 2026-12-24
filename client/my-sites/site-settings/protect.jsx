@@ -1,6 +1,5 @@
 import { Card } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import FormFieldset from 'calypso/components/forms/form-fieldset';
@@ -11,15 +10,6 @@ import isJetpackSiteInDevelopmentMode from 'calypso/state/selectors/is-jetpack-s
 import { getSelectedSiteId } from 'calypso/state/ui/selectors';
 
 class Protect extends Component {
-	static propTypes = {
-		onChangeField: PropTypes.func.isRequired,
-		setFieldValue: PropTypes.func.isRequired,
-		isSavingSettings: PropTypes.bool,
-		isRequestingSettings: PropTypes.bool,
-		fields: PropTypes.object,
-		disableProtect: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		isSavingSettings: false,
 		isRequestingSettings: true,
@@ -41,7 +31,7 @@ class Protect extends Component {
 					<JetpackModuleToggle
 						siteId={ selectedSiteId }
 						moduleSlug="protect"
-						label={ translate( 'Enable brute force login protection' ) }
+						label={ translate( 'Enable login protection' ) }
 						disabled={ isRequestingSettings || isSavingSettings || protectModuleUnavailable }
 					/>
 					<FormSettingExplanation isIndented>

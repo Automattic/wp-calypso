@@ -1,4 +1,5 @@
-import { __experimentalHStack as HStack, __experimentalText as Text } from '@wordpress/components';
+import { Stack } from '@wordpress/ui';
+import { Text } from '../../../../components/text';
 
 interface TargetDirDisplayProps {
 	targetDir: string;
@@ -15,7 +16,7 @@ export const TargetDirDisplay = ( {
 	}
 
 	return (
-		<HStack spacing={ 1 } alignment="left" style={ { color } }>
+		<Stack gap="xs" align="center" justify="flex-start" style={ { color } }>
 			<svg
 				width="16"
 				height="16"
@@ -30,9 +31,9 @@ export const TargetDirDisplay = ( {
 					fill="currentColor"
 				/>
 			</svg>
-			<Text size="small" style={ { color: 'currentColor' } } title={ targetDir }>
+			<Text variant="body-sm" style={ { color: 'currentColor' } } title={ targetDir }>
 				{ path }
 			</Text>
-		</HStack>
+		</Stack>
 	);
 };

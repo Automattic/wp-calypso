@@ -1,9 +1,10 @@
 import { JetpackModule, JetpackModules, Site } from '@automattic/api-core';
 import { siteJetpackModulesMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import { __experimentalVStack as VStack, Button } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { NavigationBlocker } from '../../../../app/navigation-blocker';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
@@ -15,7 +16,7 @@ import { isJetpackModuleActivated } from '../../../utils/jetpack-modules';
 const fields = [
 	{
 		id: 'protect',
-		label: __( 'Enable brute force login protection' ),
+		label: __( 'Enable login protection' ),
 		Edit: 'checkbox',
 	},
 ];
@@ -35,13 +36,11 @@ export default function ProtectForm( {
 	const mutation = useMutation(
 		withSnackbar( siteJetpackModulesMutation( site.ID ), {
 			success: ( _data, { value } ) =>
-				value
-					? __( 'Brute force login protection enabled.' )
-					: __( 'Brute force login protection disabled.' ),
+				value ? __( 'Login protection enabled.' ) : __( 'Login protection disabled.' ),
 			error: ( _error, { value } ) =>
 				value
-					? __( 'Failed to enable brute force login protection.' )
-					: __( 'Failed to disable brute force login protection.' ),
+					? __( 'Failed to enable login protection.' )
+					: __( 'Failed to disable login protection.' ),
 		} )
 	);
 
@@ -63,9 +62,9 @@ export default function ProtectForm( {
 		<Card>
 			<CardBody>
 				<form onSubmit={ handleSubmit }>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						<SectionHeader
-							title={ __( 'Brute force login protection' ) }
+							title={ __( 'Login protection' ) }
 							description={ __(
 								'Prevent and block unwanted login attempts from bots and hackers attempting to log in to your website with common username and password combinations.'
 							) }
@@ -90,7 +89,7 @@ export default function ProtectForm( {
 								{ __( 'Save' ) }
 							</Button>
 						</ButtonStack>
-					</VStack>
+					</Stack>
 				</form>
 			</CardBody>
 		</Card>

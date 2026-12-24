@@ -7,6 +7,7 @@ import {
 	PLAN_ECOMMERCE,
 	PLAN_ECOMMERCE_MONTHLY,
 	PLAN_PERSONAL,
+	PLAN_PERSONAL_MONTHLY,
 	PLAN_PREMIUM_MONTHLY,
 } from '@automattic/calypso-products';
 import { vi } from 'vitest';
@@ -46,6 +47,12 @@ describe( 'isGridPlanVisible', () => {
 			[ PLAN_PERSONAL, PLAN_BUSINESS_MONTHLY, PLAN_ECOMMERCE_MONTHLY ],
 		],
 		[ 'the plan definitions without a list', 'republicize', undefined, GRID_PLANS ],
+		[
+			"the plan definitions without a list, for Social's paid features",
+			'social-enhanced-publishing',
+			undefined,
+			[ PLAN_PERSONAL, PLAN_BUSINESS_MONTHLY, PLAN_ECOMMERCE_MONTHLY ],
+		],
 	] )(
 		'shows the current plan and the plans with the feature, from %s',
 		( _, selectedFeature, plansWithSelectedFeature, expected ) => {
@@ -61,6 +68,25 @@ describe( 'isGridPlanVisible', () => {
 			);
 
 			expect( visible ).toEqual( expected );
+		}
+	);
+
+	it.each( [
+		[ 'hides', 'lacks', [ PLAN_BUSINESS ], false ],
+		[ 'shows', 'has', [ PLAN_PERSONAL, PLAN_BUSINESS ], true ],
+	] )(
+		'%s the current plan on another billing term when it %s the feature',
+		( _verb, _has, plansWithSelectedFeature, expected ) => {
+			expect(
+				isGridPlanVisible( {
+					gridPlanSlug: PLAN_PERSONAL,
+					planSlugsForIntent: [ PLAN_PERSONAL ],
+					isDisplayingPlansNeededForFeature: true,
+					selectedFeature: 'videopress',
+					plansWithSelectedFeature,
+					currentPlanSlug: PLAN_PERSONAL_MONTHLY,
+				} )
+			).toBe( expected );
 		}
 	);
 } );

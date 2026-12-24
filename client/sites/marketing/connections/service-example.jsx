@@ -1,5 +1,4 @@
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 
 const SharingServiceExample = ( { image, label, single = false } ) => (
 	<div className={ clsx( 'sharing-service-example', { 'is-single': single } ) }>
@@ -11,14 +10,5 @@ const SharingServiceExample = ( { image, label, single = false } ) => (
 		<div className="service-example__screenshot-label">{ label }</div>
 	</div>
 );
-
-SharingServiceExample.propTypes = {
-	image: PropTypes.shape( {
-		src: PropTypes.string,
-		alt: PropTypes.string,
-	} ),
-	label: PropTypes.node,
-	single: PropTypes.bool,
-};
 
 export default SharingServiceExample;

@@ -39,11 +39,8 @@ yarn test-dashboard <file>                  # Run specific Dashboard test (Vites
 
 ### UI
 
-- Prefer `@wordpress/components` primitives (Button, Modal, Card, etc.).
 - Pass `__next40pxDefaultSize` to every new `Button` (including `size="compact"` ones) and other controls that accept it, so they're ready for when 40px becomes the default upstream. `DropdownMenu` renders its own toggle button, so pass it via `toggleProps={ { __next40pxDefaultSize: true } }`; otherwise the toggle stays 36px and misaligns next to 40px buttons.
 - Avoid `__experimental*` components unless already used in the codebase.
-- Prefer `VStack`, `HStack` over `Flex` components.
-- Use the `Heading` component for headings, not `Text` (or raw elements) styled with heading mixins.
 - Minimize custom CSS, inline `style={}` included; rely on the design system first. Before writing any CSS, check the component's prop types for a prop that already does it, and don't treat existing `style={}` overrides as precedent.
 - When adding a state or variant to an existing component, structure it like its siblings. For example, if each screen state is its own component, add a new component rather than inline markup in the parent.
 

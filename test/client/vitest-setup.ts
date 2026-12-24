@@ -27,19 +27,6 @@ testGlobals.CSS = { ...globalThis.CSS, supports: vi.fn() };
 if ( isJsdom ) {
 	// jsdom's DOMException comes from another realm, so `instanceof Error` is false under Vitest.
 	Object.setPrototypeOf( globalThis.DOMException.prototype, Error.prototype );
-
-	// jsdom 20 has no `PointerEvent`, which Base UI constructs when a checkbox is clicked.
-	if ( typeof window.PointerEvent === 'undefined' ) {
-		testGlobals.PointerEvent = class PointerEvent extends window.MouseEvent {
-			pointerId: number;
-			pointerType: string;
-			constructor( type: string, init: PointerEventInit = {} ) {
-				super( type, init );
-				this.pointerId = init.pointerId ?? 0;
-				this.pointerType = init.pointerType ?? '';
-			}
-		};
-	}
 }
 
 // nock patches `http` and `fetch` on import. Vitest runs no `beforeAll` or `afterAll` in a file

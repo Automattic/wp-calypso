@@ -1,5 +1,5 @@
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useEffect, useState } from 'react';
 import { Text } from '../../../components/text';
 
@@ -78,15 +78,15 @@ export default function SiteScreenshot( {
 	}, [ baseSrc, src, attempt, ready ] );
 	const statusText = failed ? __( 'Preview unavailable' ) : __( 'Preparing preview…' );
 	const placeholder = decorative ? null : (
-		<Text size={ 11 } variant="muted">
+		<Text variant="body-sm" tone="muted">
 			{ statusText }
 		</Text>
 	);
 
 	return (
-		<VStack
-			spacing={ 0 }
-			alignment="center"
+		<Stack
+			direction="column"
+			align="center"
 			justify="center"
 			className="agency-site-screenshot"
 			data-fill={ fill || undefined }
@@ -108,6 +108,6 @@ export default function SiteScreenshot( {
 			) : (
 				placeholder
 			) }
-		</VStack>
+		</Stack>
 	);
 }

@@ -4,19 +4,15 @@ import {
 	userPreferenceQuery,
 } from '@automattic/api-queries';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import {
-	Modal,
-	Button,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-	__experimentalInputControl as InputControl,
-} from '@wordpress/components';
+import { Modal, Button, __experimentalInputControl as InputControl } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useMemo, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
+import { Text } from '../../../../components/text';
 import { getSecurityKeyHostname } from '../../utils/webauthn';
 import type { Field } from '@wordpress/dataviews';
 
@@ -118,14 +114,14 @@ export default function RegisterKey( { onClose }: { onClose: () => void } ) {
 			size="medium"
 		>
 			{ isRegisteringSecurityKey ? (
-				<Text as="p" style={ { maxWidth: '500px' } }>
+				<Text render={ <p /> } style={ { maxWidth: '500px' } }>
 					{ __(
 						'Connect and touch your security key to register it, or follow the directions in your browser or pop-up.'
 					) }
 				</Text>
 			) : (
 				<form onSubmit={ handleSubmit }>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						<DataForm< SecurityKeyFormData >
 							data={ formData }
 							fields={ fields }
@@ -156,7 +152,7 @@ export default function RegisterKey( { onClose }: { onClose: () => void } ) {
 								{ __( 'Add key' ) }
 							</Button>
 						</ButtonStack>
-					</VStack>
+					</Stack>
 				</form>
 			) }
 		</Modal>

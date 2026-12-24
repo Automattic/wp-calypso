@@ -8,6 +8,7 @@ export const getAgentsManagerState = ( state: State ) => ( {
 	isChatVisible: state.isOpen && ! state.isMinimized,
 	isLoading: state.isLoading,
 	hasLoaded: state.hasLoaded,
+	isWebMcpDisabled: state.isWebMcpDisabled,
 	floatingPosition: state.floatingPosition,
 	freeDragPosition: state.freeDragPosition,
 	floatingSize: state.floatingSize,

@@ -1,16 +1,12 @@
 import { TZDate } from '@date-fns/tz';
-import {
-	__experimentalText as Text,
-	Button,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
-import { RangeCalendar } from '@wordpress/ui';
+import { RangeCalendar, Stack } from '@wordpress/ui';
 import { startOfMonth, subMonths } from 'date-fns';
 import { useState } from 'react';
 import { formatSiteYmd, parseYmdLocal } from '../../utils/datetime';
 import { ButtonStack } from '../button-stack';
+import { Text } from '../text';
 import { DateInputs } from './date-inputs';
 import { PresetsListbox } from './presets-listbox';
 import { computePresetRange, getActivePresetId, PresetId, presetDefs } from './utils';
@@ -171,13 +167,13 @@ export function DateRangeContent( props: DateRangeContentProps ) {
 	};
 
 	return (
-		<VStack as="div" spacing={ 3 } style={ { padding: 12 } }>
-			<Text as="div" weight={ 600 } align="center" size="smallTitle">
+		<Stack direction="column" gap="md" render={ <div /> } style={ { padding: 12 } }>
+			<Text variant="heading-md" render={ <div /> } className="daterange-title">
 				{ __( 'Date Range' ) }
 			</Text>
 
 			{ isSmall ? (
-				<VStack as="div" spacing={ 2 }>
+				<Stack direction="column" gap="sm" render={ <div /> }>
 					<PresetsListbox
 						labelId={ mobileLabelId }
 						activePresetId={ activePresetId }
@@ -223,14 +219,14 @@ export function DateRangeContent( props: DateRangeContentProps ) {
 						fromStyle={ { minWidth: 140 } }
 						toStyle={ { minWidth: 140 } }
 					/>
-				</VStack>
+				</Stack>
 			) : (
-				<HStack
-					as="div"
-					spacing={ 4 }
+				<Stack
+					gap="lg"
+					align="center"
 					justify="flex-end"
+					render={ <div /> }
 					className="daterange-inputs"
-					wrap={ false }
 				>
 					<DateInputs
 						key={ `inputs-${ inputsVersion }-desktop` }
@@ -269,16 +265,15 @@ export function DateRangeContent( props: DateRangeContentProps ) {
 						toStyle={ { minWidth: 220, flex: '0 0 auto' } }
 						justify="flex-end"
 					/>
-				</HStack>
+				</Stack>
 			) }
 
-			<HStack
-				as="div"
-				spacing={ 4 }
+			<Stack
+				gap="lg"
+				align="flex-start"
 				justify="flex-start"
-				alignment="top"
+				render={ <div /> }
 				className="daterange-body"
-				wrap={ false }
 			>
 				{ ! isSmall && (
 					<PresetsListbox
@@ -317,7 +312,7 @@ export function DateRangeContent( props: DateRangeContentProps ) {
 						} }
 					/>
 				</div>
-			</HStack>
+			</Stack>
 
 			<ButtonStack as="div" justify="flex-end">
 				<Button variant="secondary" onClick={ clear }>
@@ -338,6 +333,6 @@ export function DateRangeContent( props: DateRangeContentProps ) {
 					}
 				</Button>
 			</ButtonStack>
-		</VStack>
+		</Stack>
 	);
 }

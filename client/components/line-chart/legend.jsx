@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import LegendItem from 'calypso/components/legend-item';
 
@@ -6,11 +5,6 @@ const NUM_SERIES = 3;
 const noop = () => {};
 
 class LineChartLegend extends Component {
-	static propTypes = {
-		data: PropTypes.array.isRequired,
-		onDataSeriesSelected: PropTypes.func,
-	};
-
 	static defaultProps = {
 		fillArea: false,
 		onDataSeriesSelected: noop,

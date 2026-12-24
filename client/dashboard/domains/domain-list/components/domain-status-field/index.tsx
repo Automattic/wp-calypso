@@ -1,15 +1,12 @@
 import { DomainStatus, DomainStatusCta } from '@automattic/api-core';
-import {
-	Tooltip,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Tooltip } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Icon, info } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { domainConnectionSetupRoute } from '../../../../app-dotcom/routes/domains/domain/domain-connection-setup/route';
 import { domainTransferSetupRoute } from '../../../../app-dotcom/routes/domains/domain/domain-transfer-setup/route';
 import { domainOverviewRoute } from '../../../../app-dotcom/routes/domains/domain/route';
-import { purchaseSettingsRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
+import { billingPurchaseRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
 import RouterLink from '../../../../components/router-link';
 import { Text } from '../../../../components/text';
 import { useDomainSslDetails } from '../../hooks/use-domain-ssl-details';
@@ -30,7 +27,7 @@ const getCtaLink = ( domain: DomainSummary ) => {
 			}
 			return (
 				<RouterLink
-					to={ purchaseSettingsRoute.fullPath }
+					to={ billingPurchaseRoute.fullPath }
 					params={ { purchaseId: domain.subscription_id } }
 				>
 					{ __( 'Needs attention' ) }
@@ -79,23 +76,20 @@ export const DomainStatusField = ( {
 	const activationTime = __( 'Can take up to 15 minutes' );
 
 	return (
-		<VStack spacing={ 0 }>
+		<Stack direction="column">
 			<Tooltip text={ isActivating ? activationTime : undefined }>
-				<HStack
-					spacing={ 1 }
+				<Stack
+					gap="xs"
+					align="center"
 					justify="flex-start"
-					expanded={ false }
 					style={ isActivating ? { cursor: 'pointer' } : undefined }
 				>
-					<Text
-						intent={ isActivating ? undefined : domain.domain_status.type }
-						variant={ isActivating ? 'muted' : undefined }
-					>
+					<Text tone={ isActivating ? 'muted' : domain.domain_status.type }>
 						{ isActivating ? __( 'Activating' ) : label }
 					</Text>
 					{ isActivating && (
 						<Text
-							variant="muted"
+							tone="muted"
 							role="img"
 							aria-label={ activationTime }
 							tabIndex={ 0 }
@@ -104,9 +98,9 @@ export const DomainStatusField = ( {
 							<Icon icon={ info } />
 						</Text>
 					) }
-				</HStack>
+				</Stack>
 			</Tooltip>
 			{ ! isActivating && domain.domain_status?.cta && getCtaLink( domain ) }
-		</VStack>
+		</Stack>
 	);
 };

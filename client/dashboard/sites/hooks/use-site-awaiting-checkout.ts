@@ -1,6 +1,7 @@
 import { wowFunnelPendingQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import { canResumeFromEntryUrl, couldBeUnpaidFunnelSite } from '../utils/wow-funnel';
+import { couldBeUnpaidFunnelSite } from '../../utils/site-types';
+import { canResumeFromEntryUrl } from '../utils/wow-funnel';
 import type { Site, WowFunnelPendingSite } from '@automattic/api-core';
 
 /**

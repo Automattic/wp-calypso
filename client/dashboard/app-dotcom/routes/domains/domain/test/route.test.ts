@@ -6,32 +6,34 @@ import { screen } from '@testing-library/react';
 import nock from 'nock';
 import {
 	mockDomain,
-	mockPreferences,
+	mockMailboxAccounts,
 	mockSite,
 	renderRoute,
-	testSite,
+	testDomain,
 } from '../../../../../test-utils/render-route';
 import '..';
 import '../error';
 
 describe( '/domains/$domainName', () => {
 	beforeEach( () => {
-		mockPreferences();
 		mockDomain();
 		mockSite();
+		mockMailboxAccounts();
 		nock( 'https://public-api.wordpress.com' )
-			.get( `/wpcom/v2/sites/${ testSite.ID }/emails/accounts/example.com/mailboxes` )
-			.query( true )
-			.reply( 200, { accounts: [] } );
-		nock( 'https://public-api.wordpress.com' )
-			.get( '/wpcom/v2/domains/diagnostics/example.com/' )
+			.get( `/wpcom/v2/domains/diagnostics/${ testDomain.domain }/` )
 			.query( true )
 			.reply( 200, {} );
+		nock( 'https://public-api.wordpress.com' )
+			.get( `/rest/v1.1/sites/all/domain/${ testDomain.domain }/redirects` )
+			.query( true )
+			.reply( 200, [] );
 	} );
 
 	test( 'renders', async () => {
-		renderRoute( '/domains/example.com' );
+		renderRoute( `/domains/${ testDomain.domain }` );
 
-		expect( await screen.findByRole( 'heading', { level: 1 } ) ).toHaveTextContent( 'example.com' );
+		expect( await screen.findByRole( 'heading', { level: 1 } ) ).toHaveTextContent(
+			testDomain.domain
+		);
 	} );
 } );

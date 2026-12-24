@@ -1,7 +1,7 @@
-import { __experimentalVStack as VStack, Button } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { Progress } from '@wordpress/ui';
+import { Progress, Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { useState } from 'react';
 import { useHelpCenter } from '../../../../app/help-center';
@@ -53,7 +53,7 @@ export function Running( {
 			}
 			note={
 				// Keyed, so losing the email swaps the whole element; avoids a Google Translate DOM crash (react/react#11538).
-				<Text key={ email ? 'email' : 'background' } variant="muted">
+				<Text tone="muted" key={ email ? 'email' : 'background' }>
 					{ email
 						? createInterpolateElement(
 								/* translators: <email /> is the address we notify when the migration is ready, e.g. a@example.com. */
@@ -70,7 +70,7 @@ export function Running( {
 				{ MIGRATION_STEPS.map( ( { label }, index ) => {
 					const settledValue = index < currentStep ? 100 : 0;
 					return (
-						<VStack key={ label } spacing={ 2 }>
+						<Stack direction="column" gap="sm" key={ label }>
 							<Progress.Root
 								className="wordpress-migration__progress-bar"
 								aria-label={ label }
@@ -81,8 +81,8 @@ export function Running( {
 									<Progress.Indicator />
 								</Progress.Track>
 							</Progress.Root>
-							<Text variant="muted">{ label }</Text>
-						</VStack>
+							<Text tone="muted">{ label }</Text>
+						</Stack>
 					);
 				} ) }
 			</Grid>
@@ -107,9 +107,9 @@ function ProgressMessage( { message }: { message: string } ) {
 				( line ) =>
 					line && (
 						<Text
+							tone="muted"
 							key={ line }
 							aria-hidden={ line === leaving || undefined }
-							variant="muted"
 							className={ clsx( 'wordpress-migration__progress-message-line', {
 								'is-leaving': line === leaving,
 								// Only a message replacing another rolls in; the first one is just there.

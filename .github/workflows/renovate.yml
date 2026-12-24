@@ -61,7 +61,7 @@ jobs:
     name: Renovate
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
       # The dry run reads the repository config from trunk, so check this pull request's copy here.
       - name: Validate the Renovate config
         if: github.event_name == 'pull_request'
@@ -73,7 +73,8 @@ jobs:
           validate --no-global renovate.json5
           validate .github/renovate-global.json5
 
-      - uses: dawidd6/action-download-artifact@bf251b5aa9c2f7eeb574a96ee720e24f801b7c11 # v6
+      - uses: dawidd6/action-download-artifact@a92c7ae74cf1df8810783758581e485ac3aaa309 # v28
+        id: cache
         if: github.event.inputs.repoCache != 'disabled'
         continue-on-error: true
         with:
@@ -83,14 +84,10 @@ jobs:
           search_artifacts: true
 
       - name: Extract renovate cache
+        # Skip if no cache was restored, such as the first time it runs or when the download fails.
+        if: steps.cache.outputs.found_artifact == 'true'
         run: |
           set -x
-          # Skip if no cache is set, such as the first time it runs.
-          if [ ! -d cache-download ] ; then
-            echo "No cache found."
-            exit 0
-          fi
-
           # Handle nested archive issue:
           mv "cache-download/$cache_archive" $cache_archive
 
@@ -126,7 +123,7 @@ jobs:
           # To solve *that*, we'd have to extract to root (/), which isn't safe.
           tar -czvf $cache_archive -C $cache_dir .
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: github.event_name != 'pull_request' && github.event.inputs.repoCache != 'disabled'
         with:
           name: ${{ env.cache_key }}

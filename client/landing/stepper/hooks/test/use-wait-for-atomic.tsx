@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { fetchSiteAutomatedTransfersEligibility } from '@automattic/api-core';
 import { renderHook } from '@testing-library/react';
 import { vi } from 'vitest';
 import { fetchSiteFeatures } from 'calypso/state/sites/features/actions';
@@ -13,6 +14,9 @@ const mockRequestLatestAtomicTransfer = vi.fn();
 const mockGetSiteLatestAtomicTransfer = vi.fn();
 const mockGetSiteLatestAtomicTransferError = vi.fn();
 
+vi.mock( '@automattic/api-core', () => ( {
+	fetchSiteAutomatedTransfersEligibility: vi.fn(),
+} ) );
 vi.mock( 'calypso/state', () => ( {
 	useDispatch: () => mockReduxDispatch,
 } ) );
@@ -63,6 +67,14 @@ describe( 'useWaitForAtomic', () => {
 		mockRequestLatestAtomicTransfer.mockReset();
 		mockGetSiteLatestAtomicTransfer.mockReset();
 		mockGetSiteLatestAtomicTransferError.mockReset();
+		vi.mocked( initiateThemeTransfer ).mockClear();
+		vi.mocked( fetchSiteAutomatedTransfersEligibility )
+			.mockReset()
+			.mockResolvedValue( {
+				is_eligible: true,
+				errors: [],
+				warnings: { subdomains: [] },
+			} );
 	} );
 
 	afterEach( () => {
@@ -106,6 +118,54 @@ describe( 'useWaitForAtomic', () => {
 
 			const { result } = renderWaitForAtomic();
 			await result.current.waitForInitiateTransfer();
+
+			expect( initiateThemeTransfer ).toHaveBeenCalled();
+		} );
+
+		const refuse = ( code: string ) =>
+			vi.mocked( fetchSiteAutomatedTransfersEligibility ).mockResolvedValue( {
+				is_eligible: false,
+				errors: [ { code, message: '' } ],
+				warnings: { subdomains: [] },
+			} );
+
+		it( 'stops before the transfer when the plan is not eligible', async () => {
+			mockSearchParams = 'initiate_transfer_context=ai';
+			refuse( 'no_business_plan' );
+
+			const { result } = renderWaitForAtomic();
+
+			await expect( result.current.waitForInitiateTransfer() ).rejects.toMatchObject( {
+				code: 'plan_not_eligible',
+			} );
+			expect( initiateThemeTransfer ).not.toHaveBeenCalled();
+		} );
+
+		it( 'leaves other holds to the transfer request', async () => {
+			mockSearchParams = 'initiate_transfer_context=ai';
+			refuse( 'transfer_already_exists' );
+
+			const { result } = renderWaitForAtomic();
+			await result.current.waitForInitiateTransfer();
+
+			expect( initiateThemeTransfer ).toHaveBeenCalled();
+		} );
+
+		it( 'initiates when the eligibility lookup fails', async () => {
+			mockSearchParams = 'initiate_transfer_context=ai';
+			vi.mocked( fetchSiteAutomatedTransfersEligibility ).mockRejectedValue( new Error() );
+
+			const { result } = renderWaitForAtomic();
+			await result.current.waitForInitiateTransfer();
+
+			expect( initiateThemeTransfer ).toHaveBeenCalled();
+		} );
+
+		it( 'initiates for a plugin whose purchase has not reached the site yet', async () => {
+			refuse( 'no_business_plan' );
+
+			const { result } = renderWaitForAtomic();
+			await result.current.waitForInitiateTransfer( 'woocommerce' );
 
 			expect( initiateThemeTransfer ).toHaveBeenCalled();
 		} );

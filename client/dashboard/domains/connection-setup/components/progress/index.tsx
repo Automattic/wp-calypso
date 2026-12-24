@@ -1,10 +1,8 @@
-import {
-	__experimentalHStack as HStack,
-	Icon,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { Icon } from '@wordpress/components';
 import { check } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import clsx from 'clsx';
+import { Text } from '../../../../components/text';
 import type { ProgressStepList, StepNameValue } from '../../types';
 
 import './style.scss';
@@ -23,18 +21,18 @@ export default function Progress( { steps, currentStepName }: ProgressProps ) {
 	}
 
 	return (
-		<HStack spacing={ 4 } justify="flex-start" alignment="left" expanded={ false }>
+		<Stack gap="lg" align="center" justify="flex-start">
 			{ stepEntries.map( ( [ slug, name ], index ) => {
 				const isCompleted = index < currentStepIndex;
 				const isCurrent = index === currentStepIndex;
 
 				return (
-					<HStack
+					<Stack
+						gap="sm"
+						align="center"
+						justify="flex-start"
 						className="progress-step"
 						key={ slug }
-						spacing={ 2 }
-						justify="flex-start"
-						expanded={ false }
 					>
 						<div
 							className={ clsx( 'progress-step__circle', {
@@ -51,9 +49,9 @@ export default function Progress( { steps, currentStepName }: ProgressProps ) {
 						>
 							{ name }
 						</Text>
-					</HStack>
+					</Stack>
 				);
 			} ) }
-		</HStack>
+		</Stack>
 	);
 }

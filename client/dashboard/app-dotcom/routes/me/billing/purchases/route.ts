@@ -1,4 +1,5 @@
 import {
+	domainsQuery,
 	queryClient,
 	sitesQuery,
 	userPaymentMethodsQuery,
@@ -9,7 +10,7 @@ import { createRoute, createLazyRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
 import { billingRoute } from '../route';
 
-export const purchasesRoute = createRoute( {
+export const billingPurchasesRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{
@@ -21,14 +22,15 @@ export const purchasesRoute = createRoute( {
 	path: '/purchases',
 } );
 
-export const purchasesIndexRoute = createRoute( {
-	getParentRoute: () => purchasesRoute,
+export const billingPurchasesIndexRoute = createRoute( {
+	getParentRoute: () => billingPurchasesRoute,
 	path: '/',
 	loader: () => {
 		queryClient.prefetchQuery( userPurchasesQuery() );
 		queryClient.prefetchQuery( userTransferredPurchasesQuery() );
 		queryClient.prefetchQuery( userPaymentMethodsQuery( {} ) );
 		queryClient.prefetchQuery( sitesQuery() );
+		queryClient.prefetchQuery( domainsQuery() );
 	},
 	validateSearch: (
 		search
@@ -53,7 +55,7 @@ export const purchasesIndexRoute = createRoute( {
 	},
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'purchases' )( {
+		createLazyRoute( 'billing-purchases-index' )( {
 			component: d.default,
 		} )
 	)

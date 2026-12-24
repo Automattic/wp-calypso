@@ -9,6 +9,7 @@ import {
 	mockSites,
 	mockUserSettings,
 	renderRoute,
+	testPurchase,
 } from '../../../../../../../../test-utils/render-route';
 import '..';
 
@@ -25,7 +26,7 @@ describe( '/me/billing/purchases/$purchaseId/move', () => {
 	} );
 
 	test( 'renders', async () => {
-		renderRoute( '/me/billing/purchases/123/move' );
+		renderRoute( `/me/billing/purchases/${ testPurchase.ID }/move` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Move to another site' } ) ).toBeVisible();
 	} );

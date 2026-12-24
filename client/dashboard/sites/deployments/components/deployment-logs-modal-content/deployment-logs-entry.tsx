@@ -1,15 +1,11 @@
 import { deploymentRunLogDetailQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import {
-	Button,
-	Spinner,
-	__experimentalText as Text,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, Spinner } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState, useMemo } from 'react';
 import { useLocale } from '../../../../app/locale';
+import { Text } from '../../../../components/text';
 import { formatDate } from '../../../../utils/datetime';
 import type { DeploymentRunWithDeploymentInfo, LogEntry } from '@automattic/api-core';
 
@@ -70,9 +66,9 @@ export const DeploymentLogsEntry = ( {
 
 		if ( isLoading ) {
 			return (
-				<HStack alignment="center">
+				<Stack gap="sm" align="center" justify="center">
 					<Spinner />
-				</HStack>
+				</Stack>
 			);
 		}
 
@@ -84,12 +80,12 @@ export const DeploymentLogsEntry = ( {
 	};
 
 	return (
-		<HStack spacing={ 3 }>
-			<VStack spacing={ 2 }>
+		<Stack gap="md" align="center" justify="space-between">
+			<Stack direction="column" gap="sm">
 				<Text
+					render={ <code /> }
 					className="deployment-logs-entry__text"
 					style={ { whiteSpace: 'pre-wrap' } }
-					as="code"
 				>
 					<Text className="deployment-logs-entry__timestamp">
 						{ formatDate( new Date( entry.timestamp ), locale, { timeStyle: 'medium' } ) }
@@ -109,14 +105,14 @@ export const DeploymentLogsEntry = ( {
 				</Text>
 				{ detailExpanded && (
 					<Text
+						render={ <code /> }
 						className="deployment-logs-entry__text"
 						style={ { whiteSpace: 'pre-wrap' } }
-						as="code"
 					>
 						{ getDetail() }
 					</Text>
 				) }
-			</VStack>
-		</HStack>
+			</Stack>
+		</Stack>
 	);
 };

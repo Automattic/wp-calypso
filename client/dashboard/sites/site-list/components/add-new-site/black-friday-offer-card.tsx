@@ -1,4 +1,3 @@
-import { __experimentalText as Text } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { addQueryArgs } from '@wordpress/url';
 import { useEffect } from 'react';
@@ -10,6 +9,7 @@ import {
 import { useAnalytics } from '../../../../app/analytics';
 import BlackFriday2026Artwork from '../../../../components/black-friday-2026-artwork';
 import OfferCard from '../../../../components/offer-card';
+import { Text } from '../../../../components/text';
 import { wpcomLink } from '../../../../utils/link';
 
 export default function BlackFridayOfferCard( { onClick }: { onClick?: () => void } ) {
@@ -28,7 +28,7 @@ export default function BlackFridayOfferCard( { onClick }: { onClick?: () => voi
 			className="offer-card--bf2026"
 			image={ <BlackFriday2026Artwork /> }
 			title={
-				<Text size={ 14 } weight={ 600 } lineHeight="20px">
+				<Text variant="heading-md">
 					{ sprintf(
 						/* translators: %(percent)d is the discount percentage, e.g. 25 */
 						__( '%(percent)d%% off annual and multi-year plans' ),

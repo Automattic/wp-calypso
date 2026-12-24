@@ -1,4 +1,5 @@
-import { __experimentalText as Text, __experimentalHStack as HStack } from '@wordpress/components';
+import { Stack } from '@wordpress/ui';
+import { Text } from '../../../../components/text';
 import BranchIcon from '../branch-icon';
 
 interface BranchDisplayProps {
@@ -11,19 +12,18 @@ export function BranchDisplay( {
 	color = 'var( --dashboard-subtle__color, #3b3b3b )',
 }: BranchDisplayProps ) {
 	return (
-		<HStack spacing={ 1 } alignment="left" expanded={ false } style={ { color } }>
+		<Stack gap="xs" align="center" justify="flex-start" style={ { color } }>
 			<BranchIcon width={ 16 } height={ 16 } style={ { flexShrink: 0 } } />
 			<Text
-				as="code"
-				size="small"
+				variant="body-sm"
 				truncate
-				numberOfLines={ 1 }
+				render={ <code /> }
 				style={ {
 					color: 'currentColor',
 				} }
 			>
 				{ branchName }
 			</Text>
-		</HStack>
+		</Stack>
 	);
 }

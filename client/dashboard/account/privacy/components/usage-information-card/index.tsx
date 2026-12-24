@@ -1,11 +1,11 @@
 import { userSettingsMutation, userSettingsQuery } from '@automattic/api-queries';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { __experimentalVStack as VStack, ToggleControl } from '@wordpress/components';
+import { ToggleControl } from '@wordpress/components';
 import { DataForm, Field } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { Card, CardBody } from '../../../../components/card';
 import { SectionHeader } from '../../../../components/section-header';
@@ -59,15 +59,15 @@ export default function UsageInformationCard() {
 	return (
 		<Card>
 			<CardBody>
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<SectionHeader
 						title={ __( 'Usage information' ) }
 						description={
-							<VStack spacing={ 4 }>
-								<Text variant="muted" lineHeight="20px">
+							<Stack direction="column" gap="lg">
+								<Text tone="muted">
 									{ __( 'We collect usage information to improve your experience.' ) }
 								</Text>
-								<Text variant="muted" lineHeight="20px">
+								<Text tone="muted">
 									{ createInterpolateElement(
 										__(
 											'The information you choose to share helps us improve our products, make marketing to you more relevant, personalize your WordPress.com experience, and more as detailed in our <privacyLink>privacy policy</privacyLink>'
@@ -84,7 +84,7 @@ export default function UsageInformationCard() {
 										}
 									) }
 								</Text>
-								<Text variant="muted" lineHeight="20px">
+								<Text tone="muted">
 									{ createInterpolateElement(
 										__(
 											'In addition to our own analytics tool, we use other tracking tools, including some from third parties. <cookiesLink>Read about these</cookiesLink> and how to control them.'
@@ -101,7 +101,7 @@ export default function UsageInformationCard() {
 										}
 									) }
 								</Text>
-								<Text variant="muted" lineHeight="20px">
+								<Text tone="muted">
 									{ createInterpolateElement(
 										__(
 											'This setting also covers how you use Jetpack on sites connected to your WordPress.com account. The <jetpackPrivacyLink>Jetpack Privacy Center</jetpackPrivacyLink> explains how specific Jetpack features use data.'
@@ -117,7 +117,7 @@ export default function UsageInformationCard() {
 										}
 									) }
 								</Text>
-							</VStack>
+							</Stack>
 						}
 						level={ 3 }
 					/>
@@ -127,7 +127,7 @@ export default function UsageInformationCard() {
 						form={ form }
 						onChange={ handleChange }
 					/>
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

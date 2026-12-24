@@ -68,11 +68,22 @@ function getBuildWowDestination( {
 	return specId ? addQueryArgs( specUrl, { spec_id: specId } ) : specUrl;
 }
 
+async function isProxiedAutomattician(): Promise< boolean > {
+	// The internal endpoint returns 403 for customers.
+	if ( ! ( await fetchIsAutomattician() ) ) {
+		return false;
+	}
+
+	const { is_proxied } = await wpcom.req.get< { is_proxied: boolean } >( {
+		path: '/internal/automattician',
+		apiVersion: '1.2',
+	} );
+	return is_proxied;
+}
+
 /**
- * Whether this visit builds on a preview first and pays later: everyone with the flag, and only
- * Automatticians without it. Without the flag, only a logged-in visitor waits for the check, and
- * no longer than the deadline. A logged-out Automattician is asked to log in by the paid funnel,
- * and the login returns here.
+ * Until preview builds launch, the server only accepts requests through the proxy.
+ * Keep the paid flow if the check fails or takes too long.
  */
 async function shouldStartWithPreviewBuild( reduxStore: Store ): Promise< boolean > {
 	if ( ! config.isEnabled( 'site-spec' ) ) {
@@ -88,7 +99,7 @@ async function shouldStartWithPreviewBuild( reduxStore: Store ): Promise< boolea
 	let timer: ReturnType< typeof setTimeout > | undefined;
 	try {
 		return await Promise.race( [
-			fetchIsAutomattician(),
+			isProxiedAutomattician(),
 			new Promise< boolean >( ( resolve ) => {
 				timer = setTimeout( () => resolve( false ), AUTOMATTICIAN_CHECK_DEADLINE_MS );
 			} ),
@@ -107,7 +118,7 @@ async function initialize( reduxStore: Store ) {
 	// spec step starts a new interview rather than confirming one.
 	if ( await shouldStartWithPreviewBuild( reduxStore ) ) {
 		const query = new URLSearchParams( window.location.search );
-		window.location.replace(
+		browserLocation.replace(
 			getBuildWowDestination( {
 				siteSlug: '',
 				siteId: '',

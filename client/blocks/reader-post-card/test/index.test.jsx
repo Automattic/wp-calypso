@@ -46,6 +46,18 @@ describe( 'ReaderPostCard clickouts', () => {
 		analyticsEvents.off( 'record-event', recordPermalinkClick );
 	} );
 
+	it( 'records a single permalink click when following a Recent title to the original site', async () => {
+		const user = userEvent.setup();
+		renderWithProvider( <ReaderPostCard post={ post } streamKey="following" />, {
+			reducers: { preferences, route },
+			initialState: { route: { path: { current: '/reader' } } },
+		} );
+
+		await user.click( screen.getByRole( 'link', { name: post.title } ) );
+
+		expect( permalinkClicks ).toStrictEqual( [ { source: 'card_title', click_type: 'click' } ] );
+	} );
+
 	// Middle-clicks reach React as `auxclick`. A right-click fires `contextmenu` and a
 	// right-button `auxclick`, but opening the menu doesn't follow the link.
 	it.each( [

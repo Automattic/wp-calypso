@@ -1,3 +1,6 @@
+/**
+ * @vitest-environment jsdom
+ */
 import fs from 'fs';
 import path from 'path';
 import { isEmpty } from '@automattic/js-utils';
@@ -35,6 +38,77 @@ vi.mock( '@automattic/calypso-config', () =>
 );
 
 describe( 'index', () => {
+	const resume = 'https://public-api.wordpress.com/oauth2-1/authorize?siwc_resume=abc&siwc_sig=def';
+	const claude = { social_service: 'claude' };
+
+	test.each( [
+		[ 'sends a Claude signup with no redirect to /', [ [ 'account', claude, '/' ] ] ],
+		[
+			'keeps the redirect after a Claude signup',
+			[
+				[ 'account', { ...claude, redirect: '/read' }, '/read' ],
+				[ 'account', { ...claude, oauth2_redirect: resume }, resume ],
+			],
+		],
+		[
+			'follows a redirect to WordPress.com and first-party sites',
+			[
+				[ 'account', { redirect: 'https://wordpress.com/home' }, 'https://wordpress.com/home' ],
+				[
+					'account',
+					{ redirect: 'https://example.wordpress.com/wp-admin/' },
+					'https://example.wordpress.com/wp-admin/',
+				],
+				[ 'account', { redirect: 'https://gravatar.com/profile' }, 'https://gravatar.com/profile' ],
+			],
+		],
+		[
+			'sends a redirect to another host or scheme to /',
+			[
+				[ 'account', { redirect: 'https://evil.com/' }, '/' ],
+				[ 'account', { redirect: 'https://wordpress.com.evil.com/' }, '/' ],
+				[ 'account', { redirect: '//evil.com/' }, '/' ],
+				[ 'account', { redirect: '/\\evil.com/' }, '/' ],
+				[ 'account', { redirect: 'javascript:alert(1)' }, '/' ],
+				[ 'account', { oauth2_redirect: 'https://evil.com/oauth2/authorize' }, '/' ],
+			],
+		],
+		[
+			'follows a redirect the login endpoint approved, even to a custom domain',
+			[
+				[
+					'account',
+					{ redirect: 'https://example.com/', sanitizedRedirect: 'https://example.com/' },
+					'https://example.com/',
+				],
+				[ 'account', { sanitizedRedirect: '/read' }, '/read' ],
+				[ 'account', { sanitizedRedirect: 'javascript:alert(1)' }, '/' ],
+				[ 'account', { sanitizedRedirect: '//evil.com/' }, '/' ],
+			],
+		],
+		[
+			'resumes WordPress.com Connect and Crowdsignal signups only on public-api.wordpress.com',
+			[
+				[ 'wpcc', { oauth2_redirect: resume }, resume ],
+				[ 'crowdsignal', { oauth2_redirect: resume }, resume ],
+				[ 'wpcc', { oauth2_redirect: 'https://evil.com/oauth2/authorize' }, '/' ],
+				[ 'crowdsignal', { oauth2_redirect: 'http://public-api.wordpress.com/oauth2/' }, '/' ],
+			],
+		],
+	] )( '%s', ( name, cases ) => {
+		for ( const [ flowName, dependencies, expected ] of cases ) {
+			const destination = flows.getFlow( flowName ).destination( {
+				flowName,
+				username: 'newuser',
+				bearer_token: 'token',
+				is_new_account: true,
+				...dependencies,
+			} );
+
+			expect( destination ).toBe( expected );
+		}
+	} );
+
 	// eslint-disable-next-line vitest/expect-expect
 	test( 'should not have overlapping step/flow names', () => {
 		const flowNames = Object.keys( flows.getFlows() );

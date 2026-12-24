@@ -186,6 +186,11 @@ export interface DomainSearchConfig {
 	vendor: DomainSuggestionQueryVendor;
 	skippable: boolean;
 	/**
+	 * Keep the skip card in skippable flows when the search is a full domain. Off by default, since
+	 * a full domain suggests that the user wants to buy it.
+	 */
+	showSkipSuggestionForFqdn: boolean;
+	/**
 	 * Optional copy overrides for the free-subdomain skip card. When omitted, the
 	 * card keeps its default "Start free with %(domain)s" title, "Upgrade to a custom
 	 * domain name anytime." subtitle and "Start Free" CTA. `title` may include the
@@ -215,6 +220,11 @@ export interface DomainSearchConfig {
 	 */
 	showContinueCtaInCart?: boolean;
 	/**
+	 * Leave the "View cart" button out of the mini cart, for flows whose next step is the cart. The
+	 * domain count and total still open it.
+	 */
+	hideViewCartButton?: boolean;
+	/**
 	 * Hide the free *.wordpress.com subdomain skip card and offer only a plain "skip / set up a
 	 * domain later" control. Used by flows whose site never keeps a free subdomain (e.g. the
 	 * atomic funnel, which always transfers to Atomic).
@@ -237,6 +247,11 @@ export interface DomainSearchConfig {
 	showNamePulseSearch: boolean;
 	/** Name Pulse only. Type example searches into the empty search input. */
 	showNamePulseTypedExamples: boolean;
+	/**
+	 * Name Pulse only. Leave premium names out of every list, for flows whose free domain credit
+	 * does not cover them. A typed premium domain still gets its card.
+	 */
+	hidePremiumSuggestions: boolean;
 	/**
 	 * Name Pulse only. Where to manage a domain the user already owns. Without it, the notice
 	 * about such a domain has no link.

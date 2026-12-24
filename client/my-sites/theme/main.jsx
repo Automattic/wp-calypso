@@ -34,7 +34,6 @@ import { addQueryArgs, getQueryArg } from '@wordpress/url';
 import clsx from 'clsx';
 import { localize, getLocaleSlug, useTranslate } from 'i18n-calypso';
 import photon from 'photon';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import titlecase from 'to-title-case';
@@ -61,8 +60,10 @@ import PageViewTracker from 'calypso/lib/analytics/page-view-tracker';
 import { ClassicColorSchemeProvider, withColorScheme } from 'calypso/lib/color-scheme';
 import { decodeEntities } from 'calypso/lib/formatting';
 import { PerformanceTrackerStop } from 'calypso/lib/performance-tracking';
+import { sanitizeSectionContent } from 'calypso/lib/plugins/sanitize-section-content';
 import ActivationModal from 'calypso/my-sites/themes/activation-modal';
 import {
+	canTryTheme,
 	localizeThemesPath,
 	shouldEnableThemesColorScheme,
 	shouldSelectSite,
@@ -73,7 +74,6 @@ import ThemePreview from 'calypso/my-sites/themes/theme-preview';
 import { useSelector } from 'calypso/state';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import { getCurrentUserSiteCount, isUserLoggedIn } from 'calypso/state/current-user/selectors';
-import { hasDashboardOptIn } from 'calypso/state/dashboard/selectors';
 import { successNotice, errorNotice } from 'calypso/state/notices/actions';
 import { getProductsList } from 'calypso/state/products-list/selectors';
 import { canCurrentUser } from 'calypso/state/selectors/can-current-user';
@@ -132,6 +132,7 @@ import ThemeActiveBadge from './theme-active-badge';
 import ThemeDownloadCard from './theme-download-card';
 import ThemeFeaturesCard from './theme-features-card';
 import ThemeNotFoundError from './theme-not-found-error';
+import ThemeOpenInMenu from './theme-open-in-menu';
 import ThemeStyleVariations from './theme-style-variations';
 import ThemeSupportTab from './theme-support-tab';
 
@@ -221,62 +222,6 @@ function BlueprintCtaButton( {
 
 class ThemeSheet extends Component {
 	static displayName = 'ThemeSheet';
-
-	static propTypes = {
-		themeId: PropTypes.string,
-		name: PropTypes.string,
-		author: PropTypes.string,
-		screenshot: PropTypes.string,
-		screenshots: PropTypes.array,
-		description: PropTypes.string,
-		descriptionLong: PropTypes.oneOfType( [
-			PropTypes.string,
-			PropTypes.bool, // happens if no content: false
-		] ),
-		supportDocumentation: PropTypes.oneOfType( [
-			PropTypes.string,
-			PropTypes.bool, // happens if no content: false
-		] ),
-		download: PropTypes.string,
-		taxonomies: PropTypes.object,
-		stylesheet: PropTypes.string,
-		retired: PropTypes.bool,
-		// Connected props
-		isLoggedIn: PropTypes.bool,
-		isThemesColorSchemeEnabled: PropTypes.bool,
-		siteCount: PropTypes.number,
-		isActive: PropTypes.bool,
-		isThemePurchased: PropTypes.bool,
-		isAtomic: PropTypes.bool,
-		isStandaloneJetpack: PropTypes.bool,
-		isSiteRoute: PropTypes.bool,
-		siteId: PropTypes.number,
-		siteSlug: PropTypes.string,
-		backPath: PropTypes.string,
-		isWpcomTheme: PropTypes.bool,
-		softLaunched: PropTypes.bool,
-		// eslint-disable-next-line camelcase -- passed through from the wpcom theme API.
-		has_blueprint: PropTypes.bool,
-		// A dotcomblueprints post slug (string); numeric blueprint-library ids are also tolerated.
-		// eslint-disable-next-line camelcase -- passed through from the wpcom theme API.
-		blueprint_id: PropTypes.oneOfType( [ PropTypes.string, PropTypes.number ] ),
-		defaultOption: PropTypes.shape( {
-			label: PropTypes.string,
-			action: PropTypes.func,
-			getUrl: PropTypes.func,
-		} ),
-		secondaryOption: PropTypes.shape( {
-			label: PropTypes.string,
-			action: PropTypes.func,
-			getUrl: PropTypes.func,
-		} ),
-		isExternallyManagedTheme: PropTypes.bool,
-		isSiteEligibleForManagedExternalThemes: PropTypes.bool,
-		installTheme: PropTypes.func,
-		canUserEditThemeOptions: PropTypes.bool,
-		siteEditorUrl: PropTypes.string,
-		themeInstallId: PropTypes.string,
-	};
 
 	static defaultProps = {
 		section: '',
@@ -736,6 +681,40 @@ class ThemeSheet extends Component {
 		);
 	};
 
+	renderOpenInMenu = ( inPreview = false ) => {
+		const {
+			name,
+			isWpcomTheme,
+			retired,
+			softLaunched,
+			canonicalUrl,
+			themeId,
+			themeType,
+			themeTier,
+			recordTracksEvent: track,
+		} = this.props;
+		if (
+			! config.isEnabled( 'themes/start-with-ai' ) ||
+			! name ||
+			! isWpcomTheme ||
+			retired ||
+			softLaunched
+		) {
+			return null;
+		}
+		return (
+			<ThemeOpenInMenu
+				inPreview={ inPreview }
+				name={ name }
+				canonicalUrl={ canonicalUrl }
+				themeId={ themeId }
+				themeType={ themeType }
+				themeTier={ themeTier }
+				recordTracksEvent={ track }
+			/>
+		);
+	};
+
 	renderHeader = () => {
 		const {
 			author,
@@ -782,6 +761,7 @@ class ThemeSheet extends Component {
 					</div>
 					<div className="theme__sheet-main-actions">
 						{ this.renderPreviewButton() }
+						{ this.renderOpenInMenu() }
 						{ shouldRenderButton &&
 							( this.shouldRenderUnlockStyleButton()
 								? this.renderUnlockStyleButton()
@@ -842,8 +822,9 @@ class ThemeSheet extends Component {
 
 	renderDescription = () => {
 		if ( this.props.descriptionLong ) {
+			const html = sanitizeSectionContent( this.props.descriptionLong );
 			// eslint-disable-next-line react/no-danger
-			return <div dangerouslySetInnerHTML={ { __html: this.props.descriptionLong } } />;
+			return <div dangerouslySetInnerHTML={ { __html: html } } />;
 		}
 		// description doesn't contain any formatting, so we don't need to dangerouslySetInnerHTML
 		return <div>{ this.props.description }</div>;
@@ -961,7 +942,11 @@ class ThemeSheet extends Component {
 		return (
 			<div>
 				<Card className="theme__sheet-content">
-					<div dangerouslySetInnerHTML={ { __html: this.props.supportDocumentation } } />
+					<div
+						dangerouslySetInnerHTML={ {
+							__html: sanitizeSectionContent( this.props.supportDocumentation ),
+						} }
+					/>
 				</Card>
 			</div>
 		);
@@ -1334,6 +1319,14 @@ class ThemeSheet extends Component {
 				}
 				<ThemeSiteSelectorModal
 					isOpen={ this.state.isSiteSelectorModalVisible }
+					newSiteTheme={
+						! this.props.retired && canTryTheme( this.props.stylesheet, this.props.themeTier?.slug )
+							? this.props.themeId
+							: undefined
+					}
+					newSiteThemeName={ this.props.name }
+					newSiteStyleVariation={ this.getSelectedStyleVariation()?.slug }
+					onTrack={ this.props.recordTracksEvent }
 					onClose={ ( args ) => {
 						this.setState( { isSiteSelectorModalVisible: false } );
 
@@ -1374,7 +1367,7 @@ class ThemeSheet extends Component {
 						</div>
 					) }
 				</div>
-				<ThemePreview />
+				<ThemePreview toolbarActions={ this.renderOpenInMenu( true ) } />
 				<PremiumGlobalStylesUpgradeModal
 					checkout={ this.onPremiumGlobalStylesUpgradeModalCheckout }
 					tryStyle={ this.onPremiumGlobalStylesUpgradeModalTryStyle }
@@ -1583,7 +1576,6 @@ export default connect(
 			isThemesColorSchemeEnabled: shouldEnableThemesColorScheme( {
 				isSiteRoute,
 				isLoggedIn,
-				dashboardOptIn: hasDashboardOptIn( state ),
 			} ),
 			siteCount: getCurrentUserSiteCount( state ),
 			isActive: isThemeActive( state, themeId, siteId ),

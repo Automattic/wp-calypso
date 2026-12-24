@@ -31,11 +31,12 @@
 	"bugs": "https://github.com/Automattic/wp-calypso/issues",
 	"files": [
 		"dist",
-		"src"
+		"src",
+		"!**/*.tsbuildinfo"
 	],
 	"scripts": {
 		"clean": "rm -rf dist",
-		"build": "transpile",
+		"build": "tsc --build ./tsconfig.json ./tsconfig-cjs.json",
 		"prepack": "yarn run clean && yarn run build"
 	},
 	"dependencies": {
@@ -43,8 +44,10 @@
 	},
 	"devDependencies": {
 		"@automattic/calypso-typescript-config": "workspace:^",
-		"jsdom": "^20.0.3",
-		"vite": "^8.3.8",
+		"@typescript/native": "npm:typescript@^7.1.2",
+		"jsdom": "^31.3.0",
+		"typescript": "npm:@typescript/typescript6@^6.0.2",
+		"vite": "^8.4.4",
 		"vitest": "^5.1.2"
 	}
 }

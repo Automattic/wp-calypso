@@ -7,6 +7,7 @@ import {
 	connectHelpCenterEmbedApp,
 	isMemberSite,
 	isOriginOf,
+	watchPageTitle,
 	type HelpCenterEmbedApp,
 } from '../app';
 import { EMBED_MESSAGE_SOURCE } from '../protocol';
@@ -90,6 +91,41 @@ describe( 'the embedded Help Center app', () => {
 		post.mockClear();
 		app.setDragHandle( { ...rect } );
 		expect( post ).not.toHaveBeenCalled();
+	} );
+
+	it( 'tells its host alone what to call the tab, and only when that changes', () => {
+		receive( { type: 'hello' } );
+		post.mockClear();
+
+		app.setTitle( 'Chat with support' );
+		app.setTitle( 'Chat with support' );
+		expect( post ).toHaveBeenCalledTimes( 1 );
+		expect( post ).toHaveBeenLastCalledWith(
+			expect.objectContaining( { type: 'title', title: 'Chat with support' } ),
+			SITE_ORIGIN
+		);
+
+		app.setTitle( undefined );
+		expect( post ).toHaveBeenLastCalledWith(
+			expect.objectContaining( { type: 'title', title: undefined } ),
+			SITE_ORIGIN
+		);
+	} );
+
+	it( "reports the title a screen gives the page, and nothing once the page's own is back", async () => {
+		const onChange = vi.fn();
+		const nextTick = () => new Promise( ( resolve ) => setTimeout( resolve ) );
+		document.title = 'Help Center';
+		const stop = watchPageTitle( 'Help Center', onChange );
+
+		document.title = 'Chat with support';
+		await nextTick();
+		expect( onChange ).toHaveBeenLastCalledWith( 'Chat with support' );
+
+		document.title = 'Help Center';
+		await nextTick();
+		expect( onChange ).toHaveBeenLastCalledWith( undefined );
+		stop();
 	} );
 
 	it( 'only tells another host that it will not run, and takes nothing from it', () => {

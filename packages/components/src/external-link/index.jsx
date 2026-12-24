@@ -1,7 +1,6 @@
 import { localizeUrl } from '@automattic/i18n-utils';
 import clsx from 'clsx';
 import { useTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { ScreenReaderText, Gridicon } from '..';
 
 import './style.scss';
@@ -77,16 +76,4 @@ function ExternalLink( {
 	);
 }
 
-ExternalLink.propTypes = {
-	className: PropTypes.string,
-	href: PropTypes.string,
-	onClick: PropTypes.func,
-	icon: PropTypes.bool,
-	iconSize: PropTypes.number,
-	target: PropTypes.string,
-	showIconFirst: PropTypes.bool,
-	iconClassName: PropTypes.string,
-	iconComponent: PropTypes.object,
-	localizeUrl: PropTypes.bool,
-};
 export default ExternalLink;

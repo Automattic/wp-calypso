@@ -1,19 +1,13 @@
 import { speak } from '@wordpress/a11y';
-import {
-	Button,
-	TextareaControl,
-	SelectControl,
-	__experimentalVStack as VStack,
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { Button, TextareaControl, SelectControl } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { copy, check } from '@wordpress/icons';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { Card, CardBody } from '../../../../components/card';
 import { SectionHeader } from '../../../../components/section-header';
+import { Text } from '../../../../components/text';
 import {
 	CHATGPT_PLUGIN_URL,
 	CLAUDE_CODE_COMMAND,
@@ -96,7 +90,7 @@ export default function McpSetupInstructions() {
 		<>
 			<Card>
 				<CardBody>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						<SectionHeader level={ 3 } title={ __( 'Choose your AI agent' ) } />
 						<SelectControl
 							__next40pxDefaultSize
@@ -106,20 +100,20 @@ export default function McpSetupInstructions() {
 							options={ mcpClientOptions }
 							onChange={ setSelectedMcpClient }
 						/>
-					</VStack>
+					</Stack>
 				</CardBody>
 			</Card>
 
 			{ QUICK_SETUP_CLIENTS.includes( selectedMcpClient ) && (
 				<Card>
 					<CardBody>
-						<VStack spacing={ 4 }>
+						<Stack direction="column" gap="lg">
 							<SectionHeader level={ 3 } title={ __( 'Quick setup' ) } />
 
 							{ selectedMcpClient === 'claude' && (
 								<ol className="mcp-setup__steps">
 									<li>
-										<Text as="p" variant="muted">
+										<Text tone="muted" render={ <p /> }>
 											{ createInterpolateElement(
 												/* translators: <ClaudeConnector/> is a link to the WordPress.com connector in Claude */
 												__( 'Open the <ClaudeConnector/> page in Claude.' ),
@@ -134,7 +128,7 @@ export default function McpSetupInstructions() {
 										</Text>
 									</li>
 									<li>
-										<Text as="p" variant="muted">
+										<Text tone="muted" render={ <p /> }>
 											{ __( 'Click “Connect” and follow the prompts.' ) }
 										</Text>
 									</li>
@@ -142,15 +136,15 @@ export default function McpSetupInstructions() {
 							) }
 
 							{ selectedMcpClient === 'claude-code' && (
-								<VStack spacing={ 4 }>
-									<Text as="p" variant="muted">
+								<Stack direction="column" gap="lg">
+									<Text tone="muted" render={ <p /> }>
 										{ __(
 											'Claude Code uses a different config format with type: "http". Use the CLI or copy the configuration below.'
 										) }
 									</Text>
 									<ol className="mcp-setup__steps">
 										<li>
-											<Text as="p" variant="muted">
+											<Text tone="muted" render={ <p /> }>
 												{ createInterpolateElement(
 													/* translators: <code/> is replaced with the CLI command to add the MCP server */
 													__( 'Run this command in your terminal: <code/>' ),
@@ -161,7 +155,7 @@ export default function McpSetupInstructions() {
 											</Text>
 										</li>
 										<li>
-											<Text as="p" variant="muted">
+											<Text tone="muted" render={ <p /> }>
 												{ createInterpolateElement(
 													__(
 														'Or copy the configuration below and add it to your <mcpJson/> or <claudeJson/> file.'
@@ -174,7 +168,7 @@ export default function McpSetupInstructions() {
 											</Text>
 										</li>
 										<li>
-											<Text as="p" variant="muted">
+											<Text tone="muted" render={ <p /> }>
 												{ createInterpolateElement(
 													__(
 														'In Claude Code, run <code/> to authenticate with your WordPress.com account.'
@@ -186,13 +180,13 @@ export default function McpSetupInstructions() {
 											</Text>
 										</li>
 									</ol>
-								</VStack>
+								</Stack>
 							) }
 
 							{ selectedMcpClient === 'chatgpt' && (
 								<ol className="mcp-setup__steps">
 									<li>
-										<Text as="p" variant="muted">
+										<Text tone="muted" render={ <p /> }>
 											{ createInterpolateElement(
 												/* translators: <ChatGptPlugin/> is a link to the WordPress plugin in ChatGPT */
 												__( 'Open the <ChatGptPlugin/> page in ChatGPT.' ),
@@ -207,7 +201,7 @@ export default function McpSetupInstructions() {
 										</Text>
 									</li>
 									<li>
-										<Text as="p" variant="muted">
+										<Text tone="muted" render={ <p /> }>
 											{ __( 'Click “Install” and follow the prompts.' ) }
 										</Text>
 									</li>
@@ -215,10 +209,10 @@ export default function McpSetupInstructions() {
 							) }
 
 							{ selectedMcpClient === 'cursor' && (
-								<VStack spacing={ 4 }>
+								<Stack direction="column" gap="lg">
 									<ol className="mcp-setup__steps">
 										<li>
-											<Text as="p" variant="muted">
+											<Text tone="muted" render={ <p /> }>
 												{ createInterpolateElement(
 													/* translators: <CursorPlugin/> is a link to the WordPress plugin on the Cursor Marketplace */
 													__( 'Open the <CursorPlugin/> page on the Cursor Marketplace.' ),
@@ -233,12 +227,12 @@ export default function McpSetupInstructions() {
 											</Text>
 										</li>
 										<li>
-											<Text as="p" variant="muted">
+											<Text tone="muted" render={ <p /> }>
 												{ __( 'Click “Add to Cursor” and follow the prompts.' ) }
 											</Text>
 										</li>
 									</ol>
-									<Text as="p" variant="muted">
+									<Text tone="muted" render={ <p /> }>
 										{ createInterpolateElement(
 											/* translators: <code/> is replaced with a Cursor chat command */
 											__( 'Or run <code/> in the Cursor chat.' ),
@@ -247,9 +241,9 @@ export default function McpSetupInstructions() {
 											}
 										) }
 									</Text>
-								</VStack>
+								</Stack>
 							) }
-						</VStack>
+						</Stack>
 					</CardBody>
 				</Card>
 			) }
@@ -258,8 +252,8 @@ export default function McpSetupInstructions() {
 			{ selectedMcpClient !== 'chatgpt' && (
 				<Card>
 					<CardBody>
-						<VStack spacing={ 2 }>
-							<HStack justify="space-between" alignment="center">
+						<Stack direction="column" gap="sm">
+							<Stack gap="sm" align="center" justify="space-between">
 								<SectionHeader level={ 3 } title={ __( 'Manual setup' ) } />
 								<Button
 									__next40pxDefaultSize
@@ -269,8 +263,8 @@ export default function McpSetupInstructions() {
 									onClick={ copyToClipboard }
 									aria-label={ __( 'Copy configuration to clipboard' ) }
 								/>
-							</HStack>
-							<Text as="p" variant="muted">
+							</Stack>
+							<Text tone="muted" render={ <p /> }>
 								{ __( 'Copy this configuration into your client’s MCP settings.' ) }
 							</Text>
 							<TextareaControl
@@ -285,7 +279,7 @@ export default function McpSetupInstructions() {
 							<Link openInNewTab href={ CLIENT_DOCUMENTATION[ selectedMcpClient ] }>
 								{ clientDocumentationLabels[ selectedMcpClient ] }
 							</Link>
-						</VStack>
+						</Stack>
 					</CardBody>
 				</Card>
 			) }

@@ -1,39 +1,29 @@
 import { Button, FoldableCard } from '@automattic/components';
 import { ToggleControl } from '@wordpress/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
-import { connect } from 'react-redux';
+import { connect, useSelector } from 'react-redux';
 import QueryJetpackConnection from 'calypso/components/data/query-jetpack-connection';
 import FormFieldset from 'calypso/components/forms/form-fieldset';
 import FormLegend from 'calypso/components/forms/form-legend';
 import FormSettingExplanation from 'calypso/components/forms/form-setting-explanation';
 import { PanelCard, PanelCardHeading } from 'calypso/components/panel';
 import SupportInfo from 'calypso/components/support-info';
+import { useStatsAdminUrl } from 'calypso/dashboard/sites/hooks/use-stats-admin-url';
 import withSiteRoles from 'calypso/data/site-roles/with-site-roles';
-import { getStatsPathForTab } from 'calypso/lib/route';
 import JetpackModuleToggle from 'calypso/my-sites/site-settings/jetpack-module-toggle';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import getCurrentRouteParameterized from 'calypso/state/selectors/get-current-route-parameterized';
 import isJetpackModuleActive from 'calypso/state/selectors/is-jetpack-module-active';
 import isJetpackModuleUnavailableInDevelopmentMode from 'calypso/state/selectors/is-jetpack-module-unavailable-in-development-mode';
 import isJetpackSiteInDevelopmentMode from 'calypso/state/selectors/is-jetpack-site-in-development-mode';
-import { getSelectedSiteId, getSelectedSiteSlug } from 'calypso/state/ui/selectors';
+import { getSelectedSite, getSelectedSiteId } from 'calypso/state/ui/selectors';
 
 class JetpackSiteStats extends Component {
 	static defaultProps = {
 		isSavingSettings: false,
 		isRequestingSettings: true,
 		fields: {},
-	};
-
-	static propTypes = {
-		handleAutosavingToggle: PropTypes.func.isRequired,
-		setFieldValue: PropTypes.func.isRequired,
-		isSavingSettings: PropTypes.bool,
-		isRequestingSettings: PropTypes.bool,
-		fields: PropTypes.object,
-		path: PropTypes.string,
 	};
 
 	onChangeToggleGroup = ( groupName, fieldName ) => {
@@ -106,7 +96,8 @@ class JetpackSiteStats extends Component {
 	}
 
 	render() {
-		const { moduleUnavailable, siteId, siteRoles, siteSlug, translate } = this.props;
+		const { moduleUnavailable, siteId, siteRoles, statsModuleActive, statsUrl, translate } =
+			this.props;
 
 		const header = (
 			<JetpackModuleToggle
@@ -138,7 +129,7 @@ class JetpackSiteStats extends Component {
 						/>
 						{ this.renderToggle(
 							'admin_bar',
-							translate( 'Put a chart showing 48 hours of views in the admin bar' )
+							translate( 'Put a chart of your recent views in the admin bar' )
 						) }
 						{ this.renderToggle( 'hide_smile', translate( 'Hide the stats smiley face image' ) ) }
 						<FormSettingExplanation isIndented>
@@ -172,15 +163,15 @@ class JetpackSiteStats extends Component {
 							) }
 					</FormFieldset>
 				</FoldableCard>
-				<Button href={ getStatsPathForTab( 'day', siteSlug ) }>
-					{ translate( 'View your site stats' ) }
-				</Button>
+				{ statsModuleActive && (
+					<Button href={ statsUrl }>{ translate( 'View your site stats' ) }</Button>
+				) }
 			</PanelCard>
 		);
 	}
 }
 
-export default connect(
+const ConnectedJetpackSiteStats = connect(
 	( state ) => {
 		const siteId = getSelectedSiteId( state );
 		const siteInDevMode = isJetpackSiteInDevelopmentMode( state, siteId );
@@ -193,7 +184,6 @@ export default connect(
 
 		return {
 			siteId,
-			siteSlug: getSelectedSiteSlug( state, siteId ),
 			statsModuleActive: isJetpackModuleActive( state, siteId, 'stats' ),
 			moduleUnavailable: siteInDevMode && moduleUnavailableInDevMode,
 			path,
@@ -203,3 +193,10 @@ export default connect(
 		recordTracksEvent,
 	}
 )( localize( withSiteRoles( JetpackSiteStats ) ) );
+
+export default function JetpackSiteStatsWithStatsUrl( props ) {
+	const site = useSelector( getSelectedSite );
+	const statsUrl = useStatsAdminUrl( site );
+
+	return <ConnectedJetpackSiteStats { ...props } statsUrl={ statsUrl } />;
+}

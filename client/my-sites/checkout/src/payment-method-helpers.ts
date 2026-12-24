@@ -8,6 +8,7 @@ import { getLocaleSlug } from 'calypso/lib/i18n-utils';
 import getToSAcceptancePayload from 'calypso/lib/tos-acceptance-tracking';
 import wp from 'calypso/lib/wp';
 import { stringifyBody } from 'calypso/state/login/utils';
+import type { NewSiteParams } from './types/payment-processors';
 import type { NewUserResponse } from '@automattic/api-core';
 
 function isBlackboxUserlessCheckoutEnabled() {
@@ -52,18 +53,29 @@ export async function createAccount( {
 	signupFlowName,
 	email,
 	siteId,
+	defaultSiteParams,
+	shouldCreateSite = true,
 	recaptchaClientId,
 }: {
 	signupFlowName: string;
 	email: string | undefined;
 	siteId: number | undefined;
+	/** Used when the flow before checkout saved no `siteParams`. */
+	defaultSiteParams?: NewSiteParams;
+	/** Off when the buyer gets no site with the account, whatever `siteParams` say. */
+	shouldCreateSite?: boolean;
 	recaptchaClientId: number | undefined;
 } ): Promise< NewUserResponse > {
 	let newSiteParams;
-	try {
-		newSiteParams = JSON.parse( window.localStorage.getItem( 'siteParams' ) || '{}' );
-	} catch ( err ) {
-		newSiteParams = {};
+	if ( shouldCreateSite ) {
+		try {
+			newSiteParams = JSON.parse( window.localStorage.getItem( 'siteParams' ) || '{}' );
+		} catch ( err ) {
+			newSiteParams = {};
+		}
+		if ( defaultSiteParams && ! Object.keys( newSiteParams ?? {} ).length ) {
+			newSiteParams = defaultSiteParams;
+		}
 	}
 
 	const isRecaptchaLoaded = typeof recaptchaClientId === 'number';
@@ -108,7 +120,7 @@ export async function createAccount( {
 			signup_flow_name: signupFlowName,
 			validate: false,
 			new_site_params: newSiteParams,
-			should_create_site: ! siteId,
+			should_create_site: shouldCreateSite && ! siteId,
 			locale: getLocaleSlug(),
 			client_id: config( 'wpcom_signup_id' ),
 			client_secret: config( 'wpcom_signup_key' ),

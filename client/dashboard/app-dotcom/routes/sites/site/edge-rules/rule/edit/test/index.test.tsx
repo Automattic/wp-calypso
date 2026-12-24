@@ -5,7 +5,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
-import EditEdgeRule from '..';
+import SiteEdgeRulesEditScreen from '..';
 import { render, queryClient } from '../../../../../../../../test-utils';
 import type { EdgeRule, EdgeRuleCatalog, Site } from '@automattic/api-core';
 
@@ -126,12 +126,12 @@ function mockPage( rules: EdgeRule[] = [ rule ] ) {
 		.reply( 200, true );
 }
 
-describe( '<EditEdgeRule>', () => {
+describe( '<SiteEdgeRulesEditScreen>', () => {
 	afterEach( () => {
 		delete window.app;
 	} );
 
-	test( 'keeps a block rule’s status code, and drops it when the rule only challenges', async () => {
+	test( 'keeps a block rule’s status code, drops it when the rule only challenges, and saves it to run after the allowlist', async () => {
 		const user = userEvent.setup();
 		const conditions = [ { field: 'ip.src', op: 'in_cidr', values: [ '192.0.2.0/24' ] } ];
 		mockPage( [
@@ -149,13 +149,9 @@ describe( '<EditEdgeRule>', () => {
 			.query( true )
 			.reply( 200, { country_short: 'PL', country_long: 'Poland' } );
 
-		render( <EditEdgeRule siteSlug={ site.slug } ruleId={ 21 } />, { queryClient } );
+		render( <SiteEdgeRulesEditScreen siteSlug={ site.slug } ruleId={ 21 } />, { queryClient } );
 
-		await user.click(
-			await screen.findByRole( 'radio', {
-				name: 'Challenge: make the visitor pass a browser check first',
-			} )
-		);
+		await user.click( await screen.findByRole( 'radio', { name: 'Challenge' } ) );
 		const challenge = { version: 1, input: { action: 'challenge', conditions } };
 		const validateChallenge = api()
 			.post( `/wpcom/v2/sites/${ site.ID }/hosting/edge-rules/validate`, {
@@ -169,7 +165,7 @@ describe( '<EditEdgeRule>', () => {
 		expect( validateChallenge.isDone() ).toBe( true );
 
 		await user.click( screen.getByRole( 'button', { name: 'Back' } ) );
-		await user.click( screen.getByRole( 'radio', { name: 'Block: refuse the request' } ) );
+		await user.click( screen.getByRole( 'radio', { name: 'Block' } ) );
 		const block = { version: 1, input: { action: 'block', status_code: 451, conditions } };
 		const validateBlock = api()
 			.post( `/wpcom/v2/sites/${ site.ID }/hosting/edge-rules/validate`, {
@@ -181,6 +177,21 @@ describe( '<EditEdgeRule>', () => {
 		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
 		await screen.findByRole( 'heading', { name: 'Review' } );
 		expect( validateBlock.isDone() ).toBe( true );
+
+		const update = api()
+			.post( `/wpcom/v2/sites/${ site.ID }/hosting/edge-rules/21`, {
+				rule_definition: block,
+				description: 'Ads traffic',
+				rule_order: 100,
+			} )
+			.reply( 202, { response_ticket: 't1', rule } );
+		await user.click(
+			await screen.findByRole( 'checkbox', { name: 'I understand this rule could block me' } )
+		);
+		const save = screen.getByRole( 'button', { name: 'Save changes' } );
+		await waitFor( () => expect( save ).toBeEnabled() );
+		await user.click( save );
+		await waitFor( () => expect( update.isDone() ).toBe( true ) );
 	} );
 
 	test( 'doesn’t offer your IP address when the allowlist already has it', async () => {
@@ -199,26 +210,62 @@ describe( '<EditEdgeRule>', () => {
 			},
 		] );
 
-		render( <EditEdgeRule siteSlug={ site.slug } ruleId={ 21 } />, { queryClient } );
+		render( <SiteEdgeRulesEditScreen siteSlug={ site.slug } ruleId={ 21 } />, { queryClient } );
 
-		expect( await screen.findByLabelText( 'IP addresses' ) ).toHaveValue( '203.0.113.10/32' );
+		expect( await screen.findByText( '203.0.113.10/32' ) ).toBeVisible();
 		expect(
 			screen.getByRole( 'button', { name: 'Add my IP address (203.0.113.10)' } )
 		).toBeDisabled();
+	} );
+
+	test( 'keeps a country code that isn’t in the list', async () => {
+		const user = userEvent.setup();
+		const input = ( values: string[] ) => ( {
+			action: 'challenge',
+			conditions: [ { field: 'geo.country', op: 'in', values, negate: true } ],
+		} );
+		mockPage( [
+			{
+				...rule,
+				rule_key: 'managed.security_fence',
+				scope: 'site',
+				phase: 'security',
+				rule_definition: { version: 1, input: input( [ 'PL', 'T1' ] ) },
+			},
+		] );
+		api().get( '/geo/' ).query( true ).reply( 200, { country_short: 'PL' } );
+
+		render( <SiteEdgeRulesEditScreen siteSlug={ site.slug } ruleId={ 21 } />, { queryClient } );
+
+		expect( await screen.findByText( 'Poland' ) ).toBeVisible();
+		expect( screen.getByText( 'T1' ) ).toBeVisible();
+		await user.type( screen.getByLabelText( 'Countries' ), 'Iran' );
+
+		const definition = { version: 1, input: input( [ 'PL', 'T1', 'IR' ] ) };
+		const validate = api()
+			.post( `/wpcom/v2/sites/${ site.ID }/hosting/edge-rules/validate`, {
+				rule_key: 'managed.security_fence',
+				rule_definition: definition,
+				scope: 'site',
+			} )
+			.reply( 200, { valid: true, normalized_rule_definition: definition, warnings: [] } );
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+		await screen.findByRole( 'heading', { name: 'Review' } );
+		expect( validate.isDone() ).toBe( true );
 	} );
 
 	test( 'opens at step 2 with the rule filled in, and saves the changes', async () => {
 		const user = userEvent.setup();
 		mockPage();
 
-		render( <EditEdgeRule siteSlug={ site.slug } ruleId={ 21 } />, { queryClient } );
+		render( <SiteEdgeRulesEditScreen siteSlug={ site.slug } ruleId={ 21 } />, { queryClient } );
 
 		expect( await screen.findByRole( 'heading', { name: 'Set it up' } ) ).toBeVisible();
 		expect( screen.getByText( 'This rule applies to example.com.' ) ).toBeVisible();
 		expect( screen.queryByRole( 'radio', { name: 'One domain' } ) ).not.toBeInTheDocument();
-		expect( screen.getByLabelText( 'Query parameters' ) ).toHaveValue( 'utm_source' );
+		expect( screen.getByText( 'utm_source' ) ).toBeVisible();
 
-		await user.type( screen.getByLabelText( 'Query parameters' ), ', gclid' );
+		await user.type( screen.getByLabelText( 'Query parameters' ), 'gclid' );
 
 		const definition = {
 			version: 1,
@@ -259,7 +306,7 @@ describe( '<EditEdgeRule>', () => {
 	test( 'explains when the rule is gone', async () => {
 		mockPage( [] );
 
-		render( <EditEdgeRule siteSlug={ site.slug } ruleId={ 21 } />, { queryClient } );
+		render( <SiteEdgeRulesEditScreen siteSlug={ site.slug } ruleId={ 21 } />, { queryClient } );
 
 		expect(
 			await screen.findByText( 'We couldn’t find this rule. It may have been deleted.' )
@@ -277,7 +324,7 @@ describe( '<EditEdgeRule>', () => {
 			},
 		] );
 
-		render( <EditEdgeRule siteSlug={ site.slug } ruleId={ 21 } />, { queryClient } );
+		render( <SiteEdgeRulesEditScreen siteSlug={ site.slug } ruleId={ 21 } />, { queryClient } );
 
 		expect( await screen.findByText( 'This rule can’t be edited here yet.' ) ).toBeVisible();
 	} );
@@ -285,7 +332,7 @@ describe( '<EditEdgeRule>', () => {
 	test( 'refuses to edit a rule the site doesn’t own', async () => {
 		mockPage( [ { ...rule, editable: false, scope: 'platform' } ] );
 
-		render( <EditEdgeRule siteSlug={ site.slug } ruleId={ 21 } />, { queryClient } );
+		render( <SiteEdgeRulesEditScreen siteSlug={ site.slug } ruleId={ 21 } />, { queryClient } );
 
 		expect(
 			await screen.findByText( 'This rule is managed by WordPress.com and can’t be edited.' )

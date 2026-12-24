@@ -1,13 +1,14 @@
 import { difmOfferBuildRequestMutation } from '@automattic/api-queries';
 import { browserLocation } from '@automattic/calypso-url';
 import { useMutation } from '@tanstack/react-query';
-import { Button, TextareaControl, __experimentalVStack as VStack } from '@wordpress/components';
+import { Button, TextareaControl } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { addQueryArgs } from '@wordpress/url';
 import { useEffect, useState } from 'react';
 import { getCurrentDashboard } from '../../../../app/routing';
+import { Heading } from '../../../../components/heading';
 import Notice from '../../../../components/notice';
 import { Text } from '../../../../components/text';
 import { dashboardLink, redirectToDashboardLink, wpcomLink } from '../../../../utils/link';
@@ -146,13 +147,13 @@ export function RequestStep( {
 
 	return (
 		<form className="difm-offer-modal__body is-request-step" onSubmit={ handleSubmit }>
-			<VStack spacing={ 4 }>
-				<VStack spacing={ 3 }>
-					<Text id={ titleId } as="h1" size={ 20 } weight={ 600 } lineHeight="24px">
+			<Stack direction="column" gap="lg">
+				<Stack direction="column" gap="md">
+					<Heading level={ 1 } variant="heading-xl" id={ titleId }>
 						{ __( 'Tell us about your site' ) }
-					</Text>
+					</Heading>
 					<Text>{ __( 'We’ll be in touch within 24 hours to go over your needs.' ) }</Text>
-				</VStack>
+				</Stack>
 				{ errorMessage && <Notice variant="error">{ errorMessage }</Notice> }
 				<div className="difm-offer-modal__site-summary">
 					<Text>
@@ -179,7 +180,7 @@ export function RequestStep( {
 					rows={ 5 }
 					onChange={ setDescription }
 				/>
-			</VStack>
+			</Stack>
 			<div className="difm-offer-modal__footer">
 				<Link openInNewTab href={ DIFM_OFFER_FAQ_URL }>
 					{ __( 'How it works' ) }

@@ -1,12 +1,8 @@
 import './style.scss';
 
 import { formatNumber } from '@automattic/number-formatters';
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import { useMemo } from 'react';
 import { Text } from '../../../../components/text';
 import { formatMs } from '../../utils/format';
@@ -111,13 +107,13 @@ function SpanRowContent( { node, rootMaxMs }: { node: SpanNode; rootMaxMs: numbe
 	const showCalls = callsPerTx > 1;
 
 	return (
-		<HStack spacing={ 3 } alignment="flex-start" justify="flex-start">
+		<Stack gap="md" align="flex-start" justify="flex-start">
 			<div style={ { flex: 1, minWidth: 0 } }>
-				<VStack spacing={ 1 }>
-					<HStack spacing={ 2 } justify="flex-start" alignment="center" wrap>
+				<Stack direction="column" gap="xs">
+					<Stack gap="sm" align="center" justify="flex-start" wrap="wrap">
 						<Badge intent={ intent }>{ node.category }</Badge>
 						<Text
-							weight={ 500 }
+							variant="heading-md"
 							style={ {
 								overflow: 'hidden',
 								textOverflow: 'ellipsis',
@@ -126,19 +122,19 @@ function SpanRowContent( { node, rootMaxMs }: { node: SpanNode; rootMaxMs: numbe
 						>
 							{ node.name }
 						</Text>
-					</HStack>
+					</Stack>
 					<SpanBar fraction={ fraction } />
 					{ subtitleParts.length > 0 && (
-						<Text variant="muted" size={ 12 }>
+						<Text variant="body-sm" tone="muted">
 							{ subtitleParts.join( ' · ' ) }
 						</Text>
 					) }
-				</VStack>
+				</Stack>
 			</div>
-			<VStack spacing={ 0 } alignment="flex-end" style={ { minWidth: 110 } }>
-				<Text weight={ 500 }>{ formatMs( totalMs ) }</Text>
+			<Stack direction="column" align="flex-end" style={ { minWidth: 110 } }>
+				<Text variant="heading-md">{ formatMs( totalMs ) }</Text>
 				{ showSelf && (
-					<Text variant="muted" size={ 12 }>
+					<Text variant="body-sm" tone="muted">
 						{ sprintf(
 							/* translators: %s is a duration like "20 ms". */
 							__( 'self %s' ),
@@ -147,7 +143,7 @@ function SpanRowContent( { node, rootMaxMs }: { node: SpanNode; rootMaxMs: numbe
 					</Text>
 				) }
 				{ showCalls && (
-					<Text variant="muted" size={ 12 }>
+					<Text variant="body-sm" tone="muted">
 						{ sprintf(
 							/* translators: %s is a count, possibly fractional (an average across transactions in the bucket). */
 							__( '%s calls/tx' ),
@@ -155,14 +151,14 @@ function SpanRowContent( { node, rootMaxMs }: { node: SpanNode; rootMaxMs: numbe
 						) }
 					</Text>
 				) }
-			</VStack>
-		</HStack>
+			</Stack>
+		</Stack>
 	);
 }
 
 function PrunedChildrenContent( { pruned }: { pruned: ApmDetailSpanPrunedChildren } ) {
 	return (
-		<Text variant="muted" size={ 12 }>
+		<Text variant="body-sm" tone="muted">
 			{ sprintf(
 				/* translators: 1: number of child spans hidden, 2: total time those spans took. */
 				__( '+ %1$s more child spans (%2$s total)' ),
@@ -210,7 +206,7 @@ export default function SpanTree( {
 	const rootMaxMs = tree.reduce( ( max, n ) => Math.max( max, avgTotalMsPerTx( n ) ), 0 );
 
 	if ( tree.length === 0 ) {
-		return <Text variant="muted">{ __( 'No spans were captured for this minute.' ) }</Text>;
+		return <Text tone="muted">{ __( 'No spans were captured for this minute.' ) }</Text>;
 	}
 
 	return (
@@ -222,7 +218,7 @@ export default function SpanTree( {
 			</ul>
 			{ pruned && pruned.node_count > 0 && (
 				<div style={ { paddingBlockStart: 12 } }>
-					<Text variant="muted" size={ 12 }>
+					<Text variant="body-sm" tone="muted">
 						{ sprintf(
 							/* translators: 1: number of additional spans not shown, 2: total self time. */
 							__( '+ %1$s additional spans pruned from the tree (%2$s self time)' ),

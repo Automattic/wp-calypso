@@ -58,8 +58,10 @@ $lead-side-by-side: $pad-x * 2 + $words-min + $gap + $lead-object;
 	--showcase-glyph-bg: var( --dashboard-accent );
 	--showcase-glyph-fg: var( --dashboard-accent-on );
 	--showcase-object: #{$object};
+	/* stylelint-disable plugin-wpds/no-setting-wpds-custom-properties -- TODO: Migrate away from overriding design system tokens. */
 	--wpds-color-background-surface-neutral-strong: var( --showcase-field );
 	--wpds-color-foreground-content-neutral: var( --showcase-text );
+	/* stylelint-enable plugin-wpds/no-setting-wpds-custom-properties */
 
 	container-type: inline-size;
 	box-sizing: border-box;
@@ -151,9 +153,19 @@ $lead-side-by-side: $pad-x * 2 + $words-min + $gap + $lead-object;
 
 .dashboard-showcase__description,
 .dashboard-showcase__meta {
+	display: -webkit-box;
+	overflow: hidden;
 	max-inline-size: 440px;
 	color: var( --showcase-muted );
 	text-wrap: pretty;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 3;
+}
+
+.dashboard-showcase__description {
+	.is-lead & {
+		-webkit-line-clamp: 4;
+	}
 }
 
 .dashboard-showcase__meta {

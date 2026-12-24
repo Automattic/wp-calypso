@@ -1,13 +1,10 @@
 import { countryListQuery } from '@automattic/api-queries';
 import { formatCurrency } from '@automattic/number-formatters';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import {
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-	__experimentalHStack as HStack,
-} from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import Divider from '../../../../components/divider';
+import { Text } from '../../../../components/text';
 import { getTaxName } from '../../../tax-details/utils';
 import {
 	formatReceiptAmount,
@@ -30,31 +27,29 @@ export default function ReceiptLineItems( { receipt }: { receipt: Receipt } ) {
 	const businessTaxSuffixLabel = getBusinessTaxSuffixLabel( receipt );
 
 	return (
-		<VStack spacing={ 4 } alignment="flex-start">
-			<Text weight={ 500 } size={ 15 }>
-				{ __( 'Order summary' ) }
-			</Text>
-			<VStack className="receipt-table">
-				<HStack justify="space-between" className="receipt-table-header">
-					<Text upperCase variant="muted" size={ 11 }>
+		<Stack direction="column" gap="lg" align="flex-start">
+			<Text variant="heading-lg">{ __( 'Order summary' ) }</Text>
+			<Stack direction="column" gap="sm" className="receipt-table">
+				<Stack gap="sm" align="center" justify="space-between" className="receipt-table-header">
+					<Text variant="heading-sm" tone="muted">
 						{ __( 'Description' ) }
 					</Text>
-					<Text upperCase variant="muted" size={ 11 }>
+					<Text variant="heading-sm" tone="muted">
 						{ __( 'Amount' ) }
 					</Text>
-				</HStack>
+				</Stack>
 				<Divider />
-				<VStack className="receipt-table-body">
-					<VStack spacing={ 4 }>
+				<Stack direction="column" gap="sm" className="receipt-table-body">
+					<Stack direction="column" gap="lg">
 						{ groupedItems.map( ( item ) => (
 							<ReceiptLineItem key={ item.id } item={ item } receipt={ receipt } />
 						) ) }
-					</VStack>
+					</Stack>
 					{ ( transactionIncludesTax( receipt ) || hasBusinessUseTaxDetails( receipt ) ) && (
-						<VStack className="receipt-tax-row">
+						<Stack direction="column" gap="sm" className="receipt-tax-row">
 							{ receipt.tax_breakdown && receipt.tax_breakdown.length > 0 ? (
 								receipt.tax_breakdown.map( ( entry ) => (
-									<HStack key={ entry.label } justify="space-between">
+									<Stack gap="sm" align="center" justify="space-between" key={ entry.label }>
 										<Text>{ `${ entry.label } ${ entry.rate_display }` }</Text>
 										<Text>
 											{ formatCurrency( entry.local_tax_collected_integer, receipt.currency, {
@@ -62,10 +57,10 @@ export default function ReceiptLineItems( { receipt }: { receipt: Receipt } ) {
 												stripZeros: true,
 											} ) }
 										</Text>
-									</HStack>
+									</Stack>
 								) )
 							) : (
-								<HStack justify="space-between">
+								<Stack gap="sm" align="center" justify="space-between">
 									<Text>
 										{ taxLabel }
 										{ businessTaxSuffixLabel && (
@@ -76,19 +71,19 @@ export default function ReceiptLineItems( { receipt }: { receipt: Receipt } ) {
 										) }
 									</Text>
 									<Text>{ formatReceiptTaxAmount( receipt ) }</Text>
-								</HStack>
+								</Stack>
 							) }
-						</VStack>
+						</Stack>
 					) }
-				</VStack>
+				</Stack>
 				<Divider />
-				<VStack className="receipt-total-row">
-					<HStack justify="space-between">
-						<Text weight={ 500 }>{ __( 'Total paid:' ) }</Text>
-						<Text weight={ 500 }>{ formatReceiptAmount( receipt ) }</Text>
-					</HStack>
-				</VStack>
-			</VStack>
-		</VStack>
+				<Stack direction="column" gap="sm" className="receipt-total-row">
+					<Stack gap="sm" align="center" justify="space-between">
+						<Text variant="heading-md">{ __( 'Total paid:' ) }</Text>
+						<Text variant="heading-md">{ formatReceiptAmount( receipt ) }</Text>
+					</Stack>
+				</Stack>
+			</Stack>
+		</Stack>
 	);
 }

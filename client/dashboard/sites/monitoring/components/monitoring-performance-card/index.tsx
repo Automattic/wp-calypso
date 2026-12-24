@@ -4,9 +4,9 @@ import { formatNumber } from '@automattic/number-formatters';
 import '@automattic/charts/style.css';
 import { useQuery } from '@tanstack/react-query';
 import { GlyphDiamond, GlyphCircle } from '@visx/glyph';
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useMemo } from 'react';
 import { useIntlLocale } from '../../../../app/locale';
 import { Text } from '../../../../components/text';
@@ -178,10 +178,10 @@ export default function MonitoringPerformanceCard( {
 						);
 						return (
 							<div className="dashboard-monitoring-card__line-chart--tooltip">
-								<Text isBlock weight="bold" size="larger">
+								<Text variant="heading-lg" render={ <div /> }>
 									{ dateStr }
 								</Text>
-								<Text weight="normal">{ timeStr }</Text>
+								<Text>{ timeStr }</Text>
 
 								<div className="dashboard-monitoring-card__line-chart--tooltip-lines">
 									{ Object.values( tooltipProps.tooltipData.datumByKey ).map( ( series ) => (
@@ -189,13 +189,13 @@ export default function MonitoringPerformanceCard( {
 											key={ 'tooltip-line-' + series.key }
 											className="dashboard-monitoring-card__line-chart--tooltip-lines--line"
 										>
-											<Text weight="normal">
+											<Text>
 												<svg width="5" height="5">
 													{ getLegendIcon( series.key ) }
 												</svg>
 												{ series.key }
 											</Text>
-											<Text weight="normal">
+											<Text>
 												{ series.datum.value !== null &&
 													formatNumber( series.datum.value, {
 														numberFormatOptions: { maximumFractionDigits: 2 },
@@ -215,9 +215,9 @@ export default function MonitoringPerformanceCard( {
 					legend={ { position: 'top' } }
 				/>
 			) : (
-				<VStack alignment="center">
+				<Stack direction="column" gap="sm" align="center" justify="center">
 					<Text>{ __( 'No data available for this site.' ) }</Text>
-				</VStack>
+				</Stack>
 			) }
 		</MonitoringCard>
 	);

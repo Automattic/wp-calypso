@@ -6,6 +6,7 @@ import { screen } from '@testing-library/react';
 import nock from 'nock';
 import {
 	mockSites,
+	mockSupportedCountries,
 	mockUserSettings,
 	renderRoute,
 } from '../../../../../../../test-utils/render-route';
@@ -14,7 +15,17 @@ import '..';
 describe( '/me/billing/history/$receiptId', () => {
 	beforeEach( () => {
 		mockUserSettings();
+		mockSupportedCountries();
 		nock( 'https://public-api.wordpress.com' )
+			.persist()
+			.get( '/rest/v1.3/me/billing-history/past' )
+			.query( true )
+			.reply( 200, { billing_history: [] } );
+	} );
+
+	test( 'renders', async () => {
+		nock( 'https://public-api.wordpress.com' )
+			.persist()
 			.get( '/rest/v1.2/me/billing-history/receipt/123' )
 			.query( true )
 			.reply( 200, {
@@ -29,20 +40,10 @@ describe( '/me/billing/history/$receiptId', () => {
 			} );
 		nock( 'https://public-api.wordpress.com' )
 			.persist()
-			.get( '/rest/v1.3/me/billing-history/past' )
-			.query( true )
-			.reply( 200, { billing_history: [] } );
-		nock( 'https://public-api.wordpress.com' )
 			.get( '/rest/v1.1/me/vat-info' )
 			.query( true )
 			.reply( 200, {} );
-		nock( 'https://public-api.wordpress.com' )
-			.get( '/rest/v1.1/domains/supported-countries' )
-			.query( true )
-			.reply( 200, [] );
-	} );
 
-	test( 'renders', async () => {
 		renderRoute( '/me/billing/history/123' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Receipt' } ) ).toBeVisible();
@@ -62,6 +63,10 @@ describe( '/me/billing/history/$receiptId', () => {
 			.get( '/rest/v1.2/me/billing-history/receipt/456' )
 			.query( true )
 			.reply( 404, { error: 'unknown_receipt', message: 'Receipt not found.' } );
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/rest/v1.1/me/vat-info' )
+			.query( true )
+			.reply( 200, {} );
 
 		renderRoute( '/me/billing/history/456' );
 

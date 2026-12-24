@@ -2,21 +2,16 @@
  * WARNING: No ES6 modules here. Not transpiled! *
  */
 
+const fs = require( 'fs' );
 const path = require( 'path' );
 const FileConfig = require( '@automattic/calypso-build/webpack/file-loader' );
 const Minify = require( '@automattic/calypso-build/webpack/minify' );
 const SassConfig = require( '@automattic/calypso-build/webpack/sass' );
 const TranspileConfig = require( '@automattic/calypso-build/webpack/transpile' );
-const {
-	cssNameFromFilename,
-	shouldTranspileDependency,
-} = require( '@automattic/calypso-build/webpack/util' );
+const { cssNameFromFilename } = require( '@automattic/calypso-build/webpack/util' );
 const ReactRefreshWebpackPlugin = require( '@pmmmwh/react-refresh-webpack-plugin' );
 const autoprefixerPlugin = require( 'autoprefixer' );
-const CircularDependencyPlugin = require( 'circular-dependency-plugin' );
-const Dotenv = require( 'dotenv-webpack' );
 const MomentTimezoneDataPlugin = require( 'moment-timezone-data-webpack-plugin' );
-const pkgDir = require( 'pkg-dir' );
 const webpack = require( 'webpack' );
 const { BundleAnalyzerPlugin } = require( 'webpack-bundle-analyzer' );
 const cacheIdentifier = require( '../build-tools/babel/babel-loader-cache-identifier' );
@@ -35,7 +30,6 @@ const shouldMinify =
 	process.env.MINIFY_JS === 'true' ||
 	( process.env.MINIFY_JS !== 'false' && bundleEnv === 'production' );
 const shouldEmitStats = process.env.EMIT_STATS && process.env.EMIT_STATS !== 'false';
-const shouldCheckForCycles = process.env.CHECK_CYCLES === 'true';
 const shouldBuildChunksMap =
 	process.env.BUILD_TRANSLATION_CHUNKS === 'true' ||
 	process.env.ENABLE_FEATURES === 'use-translation-chunks';
@@ -158,9 +152,11 @@ function filterEntrypoints( entrypoints ) {
  * @param {string} pkgName Name of the package to search for.
  */
 function findPackage( pkgName ) {
-	const fullPath = require.resolve( pkgName );
-	const packagePath = pkgDir.sync( fullPath );
-	return packagePath;
+	let dir = path.dirname( require.resolve( pkgName ) );
+	while ( ! fs.existsSync( path.join( dir, 'package.json' ) ) ) {
+		dir = path.dirname( dir );
+	}
+	return dir;
 }
 
 if ( ! process.env.BROWSERSLIST_ENV ) {
@@ -227,6 +223,7 @@ const webpackConfig = {
 	devtool: sourceMapType,
 	output: {
 		...filePaths,
+		allowOutside: [ path.join( outputDir, 'public', 'images' ) ],
 		pathinfo: false,
 		filename: outputFilename,
 		chunkFilename: outputChunkFilename,
@@ -275,14 +272,6 @@ const webpackConfig = {
 				exclude: /node_modules\//,
 				plugins: shouldHotReload ? [ require.resolve( 'react-refresh/babel' ) ] : [],
 			} ),
-			TranspileConfig.loader( {
-				workerCount,
-				presets: [ require.resolve( '@automattic/calypso-babel-config/presets/dependencies' ) ],
-				cacheDirectory: path.resolve( cachePath, 'babel-client' ),
-				cacheIdentifier,
-				cacheCompression: false,
-				include: shouldTranspileDependency,
-			} ),
 			SassConfig.loader( {
 				postCssOptions: {
 					// Do not use postcss.config.js. This ensure we have the final say on how PostCSS is used in calypso.
@@ -318,18 +307,13 @@ const webpackConfig = {
 			// and use `mainFields` to decide what is the main file.
 			'@wordpress/data': findPackage( '@wordpress/data' ),
 			'@wordpress/i18n': findPackage( '@wordpress/i18n' ),
-			// Resolve fast-deep-equal/es6 to fast-deep-equal/es6/index.js.
-			'fast-deep-equal/es6': 'fast-deep-equal/es6/index.js',
 			// Alias calypso to ./client. This allows for smaller bundles, as it ensures that
 			// importing `./client/file.js` is the same thing than importing `calypso/file.js`
 			calypso: __dirname,
-
-			util: findPackage( 'util/' ), //Trailing `/` stops node from resolving it to the built-in module
 		} ),
 	},
 	node: false,
 	plugins: [
-		new Dotenv(),
 		new webpack.DefinePlugin( {
 			'typeof window': JSON.stringify( 'object' ),
 			'process.env.NODE_ENV': JSON.stringify( bundleEnv ),
@@ -355,13 +339,6 @@ const webpackConfig = {
 			filename: `assets.json`,
 			path: path.join( outputDir, 'build' ),
 		} ),
-		shouldCheckForCycles &&
-			new CircularDependencyPlugin( {
-				exclude: /node_modules/,
-				failOnError: false,
-				allowAsyncCycles: false,
-				cwd: process.cwd(),
-			} ),
 		shouldEmitStats &&
 			new BundleAnalyzerPlugin( {
 				analyzerMode: 'disabled', // just write the stats.json file
@@ -393,14 +370,6 @@ const webpackConfig = {
 			/^calypso\/server\/lib\/logger$/,
 			'calypso/lib/explat/internals/logger-browser-replacement'
 		),
-		/*
-		 * Forcibly remove dashicon while we wait for better tree-shaking in `@wordpress/*`.
-		 */
-		new webpack.NormalModuleReplacementPlugin( /dashicon/, ( res ) => {
-			if ( res.context.includes( '@wordpress/components/' ) ) {
-				res.request = 'calypso/components/empty-component';
-			}
-		} ),
 
 		// Equivalent to the CLI flag --progress=profile
 		shouldProfile && new webpack.ProgressPlugin( { profile: true } ),

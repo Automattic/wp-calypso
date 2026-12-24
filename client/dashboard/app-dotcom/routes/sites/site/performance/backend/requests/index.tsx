@@ -2,12 +2,9 @@ import { siteApmDetailQuery, siteBySlugQuery } from '@automattic/api-queries';
 import { formatNumber } from '@automattic/number-formatters';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-	SelectControl,
-} from '@wordpress/components';
+import { SelectControl } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useMemo } from 'react';
 import Breadcrumbs from '../../../../../../../app/breadcrumbs';
 import { Card, CardBody, CardHeader } from '../../../../../../../components/card';
@@ -33,7 +30,7 @@ function formatBucketLabel( entry: ApmDetailEntry ): string {
 	);
 }
 
-export default function RequestDetail( {
+export default function SitePerformanceBackendRequestsScreen( {
 	siteSlug,
 	method,
 	route,
@@ -71,7 +68,7 @@ export default function RequestDetail( {
 			<PageLayout header={ <PageHeader prefix={ <Breadcrumbs length={ 3 } /> } title={ title } /> }>
 				<Card>
 					<CardBody>
-						<Text variant="muted">
+						<Text tone="muted">
 							{ __( 'No detailed data was captured for this request in the selected timeframe.' ) }
 						</Text>
 					</CardBody>
@@ -87,23 +84,23 @@ export default function RequestDetail( {
 
 	return (
 		<PageLayout header={ <PageHeader prefix={ <Breadcrumbs length={ 3 } /> } title={ title } /> }>
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				<Card>
 					<CardHeader>
-						<HStack justify="space-between" alignment="flex-start" wrap spacing={ 4 }>
-							<VStack spacing={ 1 } alignment="flex-start">
-								<Text weight={ 600 }>{ title }</Text>
+						<Stack gap="lg" align="flex-start" justify="space-between" wrap="wrap">
+							<Stack direction="column" gap="xs" align="flex-start">
+								<Text variant="heading-md">{ title }</Text>
 								{ selected.extra.request.hostname && (
-									<Text variant="muted">{ selected.extra.request.hostname }</Text>
+									<Text tone="muted">{ selected.extra.request.hostname }</Text>
 								) }
-								<Text variant="muted" size={ 12 }>
+								<Text variant="body-sm" tone="muted">
 									{ sprintf(
 										/* translators: %s is a formatted number of transactions. */
 										__( '%s transactions in this minute.' ),
 										formatNumber( selected.extra.transactions_in_bucket )
 									) }
 								</Text>
-							</VStack>
+							</Stack>
 							<div style={ { minWidth: 240 } }>
 								<SelectControl
 									label={ __( 'Minute' ) }
@@ -122,13 +119,13 @@ export default function RequestDetail( {
 									__nextHasNoMarginBottom
 								/>
 							</div>
-						</HStack>
+						</Stack>
 					</CardHeader>
 					<CardBody>
 						<SpanTree spans={ selected.extra.spans } pruned={ selected.extra.pruned } />
 					</CardBody>
 				</Card>
-			</VStack>
+			</Stack>
 		</PageLayout>
 	);
 }

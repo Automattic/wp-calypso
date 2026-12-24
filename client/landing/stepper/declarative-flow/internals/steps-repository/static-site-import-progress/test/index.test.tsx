@@ -181,7 +181,6 @@ describe( 'StaticSiteImportProgressStep', () => {
 	it( 'submits a finished move with the preview’s share link', () => {
 		const submit = renderFinishing( {
 			status: 'finished',
-			isPreview: true,
 			previewUrl: 'https://preview.wpcomstaging.com/?share=abc',
 		} );
 
@@ -195,7 +194,7 @@ describe( 'StaticSiteImportProgressStep', () => {
 	it( 'submits a finished move without a share link once waiting for one ends', () => {
 		vi.useFakeTimers();
 		try {
-			const submit = renderFinishing( { status: 'finished', isPreview: true } );
+			const submit = renderFinishing( { status: 'finished' } );
 			expect( submit ).not.toHaveBeenCalled();
 
 			act( () => vi.advanceTimersByTime( 30000 ) );
@@ -209,7 +208,7 @@ describe( 'StaticSiteImportProgressStep', () => {
 
 	it( 'waits on a move that had finished before the step opened, until the customer continues', async () => {
 		const previewUrl = 'https://preview.wpcomstaging.com/?share=abc';
-		const submit = render( { status: 'finished', isPreview: true, previewUrl } );
+		const submit = render( { status: 'finished', previewUrl } );
 
 		expect( submit ).not.toHaveBeenCalled();
 
@@ -274,17 +273,6 @@ describe( 'StaticSiteImportProgressStep', () => {
 			const submit = render( null, { from: 'source.example.com' } );
 
 			await waitFor( () => expect( submit ).toHaveBeenCalledWith( { action: 'preview_failed' } ) );
-		} );
-
-		it( 'submits a WordPress source to migrate', async () => {
-			mockApi()
-				.post( '/wpcom/v2/static-site-import-session' )
-				.query( true )
-				.reply( 400, { code: 'static_site_import_source_is_wordpress' } );
-			const submit = render( null, { from: 'source.example.com' } );
-
-			await waitFor( () => expect( submit ).toHaveBeenCalledWith( { action: 'migrate' } ) );
-			expect( startWowFunnelSite ).not.toHaveBeenCalled();
 		} );
 
 		it( 'says a refused source can’t be imported', async () => {

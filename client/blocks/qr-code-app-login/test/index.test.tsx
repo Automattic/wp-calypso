@@ -145,6 +145,23 @@ describe( 'QRCodeAppLogin', () => {
 		expect( screen.getByText( /Open the WooCommerce app/ ) ).toBeVisible();
 	} );
 
+	it( 'disables Generate code and does not request a token when disabled', async () => {
+		const mutate = vi.fn();
+		mockedUseCreateToken.mockReturnValue( {
+			...idleCreateToken(),
+			mutate,
+		} as unknown as CreateTokenReturn );
+
+		render( <QRCodeAppLogin disabled /> );
+
+		const button = screen.getByRole( 'button', { name: 'Generate code' } );
+		expect( button ).toBeDisabled();
+		await userEvent.click( button );
+
+		expect( mutate ).not.toHaveBeenCalled();
+		expect( screen.getByRole( 'button', { name: 'Generate code' } ) ).toBeVisible();
+	} );
+
 	it( 'renders the token-error state with a primary Start over', async () => {
 		mockedUseCreateToken.mockReturnValue( {
 			...idleCreateToken(),

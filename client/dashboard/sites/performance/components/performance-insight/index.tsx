@@ -2,7 +2,6 @@ import { odieAssistantPerformanceProfilerQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import {
 	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
 	__experimentalSpacer as Spacer,
 	Button,
 	Modal,
@@ -11,7 +10,7 @@ import { useViewportMatch } from '@wordpress/compose';
 import { DataForm } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
 import { thumbsUp, thumbsDown } from '@wordpress/icons';
-import { Badge, Link } from '@wordpress/ui';
+import { Badge, Link, Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import Markdown from 'react-markdown';
 import { useAnalytics } from '../../../../app/analytics';
@@ -53,7 +52,7 @@ export const PerformanceInsightTitle = ( {
 			} }
 		>
 			<HStack justify="flex-start" alignment={ isMediumScreen ? 'flex-start' : 'center' }>
-				<Text intent={ intent } size={ 15 } weight={ 500 } style={ { flexShrink: 0 } }>
+				<Text variant="heading-lg" tone={ intent } style={ { flexShrink: 0 } }>
 					{ index }
 				</Text>
 				<HStack
@@ -61,11 +60,13 @@ export const PerformanceInsightTitle = ( {
 					alignment={ isMediumScreen ? 'flex-start' : 'center' }
 					direction={ isMediumScreen ? 'column' : 'row' }
 				>
-					<Text lineHeight={ isMediumScreen ? '17px' : 'unset' }>{ insight.title }</Text>
+					<Text variant="heading-md">{ insight.title }</Text>
 					{ insight.displayValue && (
 						<>
-							{ ! isMediumScreen && <Text>&nbsp;&minus;&nbsp;</Text> }
-							<Text intent={ intent }>{ insight.displayValue }</Text>
+							{ ! isMediumScreen && <Text variant="heading-md">&nbsp;&minus;&nbsp;</Text> }
+							<Text variant="heading-md" tone={ intent }>
+								{ insight.displayValue }
+							</Text>
 						</>
 					) }
 				</HStack>
@@ -143,7 +144,7 @@ const PerformanceInsightFeedback = ( { chatId, hash }: { chatId: string; hash: s
 		}
 
 		return (
-			<HStack wrap>
+			<Stack gap="sm" align="center" justify="space-between" wrap="wrap">
 				<Text>{ __( 'How did we do?' ) }</Text>
 				<Button
 					icon={ thumbsUp }
@@ -170,7 +171,7 @@ const PerformanceInsightFeedback = ( { chatId, hash }: { chatId: string; hash: s
 						onRequestClose={ handleCloseFeedbackModal }
 					>
 						<form onSubmit={ () => handleSubmit( 'bad', formData.userFeedback ) }>
-							<VStack spacing={ 6 }>
+							<Stack direction="column" gap="xl">
 								<DataForm< { userFeedback: string } >
 									data={ formData }
 									fields={ [
@@ -198,11 +199,11 @@ const PerformanceInsightFeedback = ( { chatId, hash }: { chatId: string; hash: s
 										{ __( 'Submit' ) }
 									</Button>
 								</ButtonStack>
-							</VStack>
+							</Stack>
 						</form>
 					</Modal>
 				) }
-			</HStack>
+			</Stack>
 		);
 	};
 
@@ -279,12 +280,12 @@ export const PerformanceInsight = ( {
 	}
 
 	return (
-		<VStack spacing={ 4 } style={ { padding: '0 16px' } }>
+		<Stack direction="column" gap="lg" style={ { padding: '0 16px' } }>
 			{ llmAnswer ? (
 				<>
-					<HStack
-						alignment="flex-start"
-						spacing={ 4 }
+					<Stack
+						gap="lg"
+						align="flex-start"
 						style={ { flexWrap: isDesktop ? 'nowrap' : 'wrap-reverse' } }
 					>
 						<div className="performance-insight__markdown">
@@ -299,7 +300,7 @@ export const PerformanceInsight = ( {
 							</Markdown>
 						</div>
 						{ showTip && <PerformanceInsightTip /> }
-					</HStack>
+					</Stack>
 					<PerformanceInsightFeedback chatId={ llmAnswer.chatId } hash={ hash } />
 					{ insight.details?.type && (
 						<>
@@ -314,6 +315,6 @@ export const PerformanceInsight = ( {
 			) : (
 				<PerformanceInsightLoading />
 			) }
-		</VStack>
+		</Stack>
 	);
 };

@@ -196,7 +196,6 @@ export function serverOverlay( { isSectionEnabled } ) {
 				'he',
 				'react-router-dom',
 				'redux-dynamic-middlewares',
-				'prop-types',
 			],
 			resolve: {
 				conditions: [ CALYPSO_SRC, 'node', 'import', 'module', 'require' ],

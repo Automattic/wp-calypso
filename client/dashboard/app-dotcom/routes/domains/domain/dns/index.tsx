@@ -9,10 +9,11 @@ import {
 } from '@automattic/api-queries';
 import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
-import { __experimentalVStack as VStack, Button } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { DataViews, filterSortAndPaginate } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useEffect, useState } from 'react';
 import { useAnalytics } from '../../../../../app/analytics';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
@@ -21,7 +22,7 @@ import { withSnackbar } from '../../../../../app/snackbars/with-snackbar';
 import { DataViewsCard } from '../../../../../components/dataviews-card';
 import { DataViewsEmptyStateLayout } from '../../../../../components/dataviews-empty-state-layout';
 import InlineSupportLink from '../../../../../components/inline-support-link';
-import Notice from '../../../../../components/notice';
+import Notice, { NoticeActionButton } from '../../../../../components/notice';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import DnsActionsMenu from '../../../../../domains/dns/components/dns-actions-menu';
@@ -103,7 +104,7 @@ const DEFAULT_LAYOUTS = {
 	table: {},
 };
 
-export default function DomainDns() {
+export default function DomainDnsScreen() {
 	const { domainName } = domainRoute.useParams();
 	const router = useRouter();
 	const { recordTracksEvent } = useAnalytics();
@@ -294,34 +295,34 @@ export default function DomainDns() {
 			aRecordsNoticeDismissal.dismiss();
 		};
 
-		if ( domain.is_gravatar_domain ) {
-			return (
-				<Notice
-					variant="warning"
-					title={ __( 'Your domain is not using default A records' ) }
-					onClose={ onClose }
-				>
-					{ createInterpolateElement(
-						__(
-							'This means it may not be pointing to your Gravatar profile correctly. To restore default A records, click on the three dots menu and select “Restore default A records”. <learnMoreLink />'
-						),
-						{
-							learnMoreLink: <InlineSupportLink supportContext="dns_default_records" />,
-						}
-					) }
-				</Notice>
-			);
-		}
 		return (
 			<Notice
 				variant="warning"
 				title={ __( 'Your domain is not using default A records' ) }
 				onClose={ onClose }
+				actions={
+					<NoticeActionButton
+						variant="solid"
+						onClick={ () => {
+							recordTracksEvent(
+								'calypso_dashboard_domain_dns_default_a_records_notice_restore_click',
+								{ domain: domainName }
+							);
+							setIsRestoreDefaultARecordsDialogOpen( true );
+						} }
+					>
+						{ __( 'Restore default A records' ) }
+					</NoticeActionButton>
+				}
 			>
 				{ createInterpolateElement(
-					__(
-						'This means it may not be pointing to your WordPress.com site correctly. To restore default A records, click on the three dots menu and select “Restore default A records”. <learnMoreLink />'
-					),
+					domain.is_gravatar_domain
+						? __(
+								'This means it may not be pointing to your Gravatar profile correctly. <learnMoreLink />'
+							)
+						: __(
+								'This means it may not be pointing to your WordPress.com site correctly. <learnMoreLink />'
+							),
 					{
 						learnMoreLink: <InlineSupportLink supportContext="dns_default_records" />,
 					}
@@ -382,7 +383,7 @@ export default function DomainDns() {
 		<PageLayout
 			size="small"
 			header={
-				<VStack>
+				<Stack direction="column" gap="sm">
 					<PageHeader
 						prefix={ <Breadcrumbs length={ 2 } /> }
 						actions={
@@ -422,7 +423,7 @@ export default function DomainDns() {
 						}
 						description={ <DnsDescription /> }
 					/>
-				</VStack>
+				</Stack>
 			}
 		>
 			{ renderDnsRecordsExplanationNotice() }

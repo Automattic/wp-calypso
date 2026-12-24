@@ -36,11 +36,6 @@ Object.defineProperty( global, 'localStorage', {
 	writable: true,
 } );
 
-Object.defineProperty( global, 'window', {
-	value: global,
-	writable: true,
-} );
-
 describe( 'Jetpack Auth Provider', () => {
 	beforeEach( () => {
 		vi.clearAllMocks();

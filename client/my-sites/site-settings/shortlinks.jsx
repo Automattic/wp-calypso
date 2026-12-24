@@ -1,5 +1,4 @@
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import FormFieldset from 'calypso/components/forms/form-fieldset';
@@ -13,15 +12,6 @@ class Shortlinks extends Component {
 		isSavingSettings: false,
 		isRequestingSettings: true,
 		fields: {},
-	};
-
-	static propTypes = {
-		onSubmitForm: PropTypes.func.isRequired,
-		handleAutosavingToggle: PropTypes.func.isRequired,
-		handleAutosavingRadio: PropTypes.func.isRequired,
-		isSavingSettings: PropTypes.bool,
-		isRequestingSettings: PropTypes.bool,
-		fields: PropTypes.object,
 	};
 
 	isFormPending = () => this.props.isRequestingSettings || this.props.isSavingSettings;

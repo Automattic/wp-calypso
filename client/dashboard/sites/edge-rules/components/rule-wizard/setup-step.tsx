@@ -4,23 +4,28 @@ import {
 	RadioControl,
 	SelectControl,
 	TextControl,
-	TextareaControl,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { Notice } from '../../../../components/notice';
 import { SectionHeader } from '../../../../components/section-header';
 import { Text } from '../../../../components/text';
 import { isIpInRange } from '../../utils/ip';
 import {
+	getListValueError,
+	getQueryParameterError,
+	joinList,
+	splitList,
+} from '../../utils/list-values';
+import {
 	MAX_ALLOWLIST_IPS,
 	getMinConditions,
-	splitList,
+	takesConditionGroups,
 	takesConditions,
 } from '../../utils/rule-form';
 import ConditionBuilder from '../condition-builder';
 import FieldError from '../field-error';
+import ListField from '../list-field';
 import type { RuleFormData } from '../../utils/rule-form';
 import type { EdgeRuleCatalogEntry, EdgeRuleMatchers } from '@automattic/api-core';
 
@@ -35,6 +40,10 @@ interface SetupStepProps {
 	 * The visitor's IP address, offered for an allowlist.
 	 */
 	visitorIp?: string;
+	/**
+	 * Rule types the visitor can switch between, when the preset they chose has several.
+	 */
+	ruleKeyOptions?: string[];
 	errors: Record< string, string >;
 	disabled?: boolean;
 	onChange: ( edits: Partial< RuleFormData > ) => void;
@@ -63,8 +72,8 @@ function getStatusCodeLabel( code: number ) {
 function RedirectSettings( { data, entry, errors, disabled, onChange }: SetupStepProps ) {
 	const statusCodes = getSchemaEnum< number >( entry, 'status_code' ) ?? [ 301, 302, 307, 308 ];
 	return (
-		<VStack spacing={ 4 }>
-			<VStack spacing={ 1 }>
+		<Stack direction="column" gap="lg">
+			<Stack direction="column" gap="xs">
 				<TextControl
 					label={ __( 'Redirect to' ) }
 					help={ __(
@@ -79,8 +88,8 @@ function RedirectSettings( { data, entry, errors, disabled, onChange }: SetupSte
 					__nextHasNoMarginBottom
 				/>
 				<FieldError id="edge-rule-target-url-error" message={ errors.target_url } />
-			</VStack>
-			<VStack spacing={ 1 }>
+			</Stack>
+			<Stack direction="column" gap="xs">
 				<SelectControl
 					label={ __( 'Redirect type' ) }
 					value={ String( data.statusCode ) }
@@ -94,8 +103,8 @@ function RedirectSettings( { data, entry, errors, disabled, onChange }: SetupSte
 					__nextHasNoMarginBottom
 				/>
 				<FieldError message={ errors.status_code } />
-			</VStack>
-			<VStack spacing={ 1 }>
+			</Stack>
+			<Stack direction="column" gap="xs">
 				<CheckboxControl
 					label={ __( 'Keep the query string' ) }
 					help={ __( 'Add the original request’s query string to the new URL.' ) }
@@ -105,69 +114,77 @@ function RedirectSettings( { data, entry, errors, disabled, onChange }: SetupSte
 					__nextHasNoMarginBottom
 				/>
 				<FieldError message={ errors.preserve_query } />
-			</VStack>
-		</VStack>
+			</Stack>
+		</Stack>
 	);
 }
 
-function getIgnoreLabel( value: string ) {
+function getIgnoreOption( value: string ) {
 	switch ( value ) {
 		case 'arg':
-			return __( 'The whole parameter: pages with and without it share one cached copy' );
+			return {
+				value,
+				label: __( 'The whole parameter' ),
+				description: __( 'Pages with and without it share one cached copy.' ),
+			};
 		case 'value':
-			return __(
-				'Only its value: pages with the parameter share one copy, pages without it keep their own'
-			);
+			return {
+				value,
+				label: __( 'Only its value' ),
+				description: __(
+					'Pages with the parameter share one copy. Pages without it keep their own.'
+				),
+			};
 		default:
-			return value;
+			return { value, label: value };
 	}
 }
 
 function IgnoreArgsSettings( { data, entry, errors, disabled, onChange }: SetupStepProps ) {
 	const ignoreOptions = getSchemaEnum< string >( entry, 'ignore' ) ?? [ 'arg', 'value' ];
 	return (
-		<VStack spacing={ 4 }>
-			<VStack spacing={ 1 }>
-				<TextControl
-					label={ __( 'Query parameters' ) }
-					help={ __(
-						'Separate names with commas, such as utm_source, utm_campaign, gclid. Only ignore parameters your pages don’t use.'
-					) }
-					value={ data.args }
-					disabled={ disabled }
-					aria-invalid={ !! errors.args }
-					aria-describedby={ errors.args ? 'edge-rule-args-error' : undefined }
-					onChange={ ( args ) => onChange( { args } ) }
-					__next40pxDefaultSize
-					__nextHasNoMarginBottom
-				/>
-				<FieldError id="edge-rule-args-error" message={ errors.args } />
-			</VStack>
-			<VStack spacing={ 1 }>
+		<Stack direction="column" gap="lg">
+			<ListField
+				label={ __( 'Query parameters' ) }
+				help={ __(
+					'Names such as utm_source, utm_campaign or gclid. Only ignore parameters your pages don’t use.'
+				) }
+				value={ data.args }
+				error={ errors.args }
+				disabled={ disabled }
+				getValueError={ getQueryParameterError }
+				onChange={ ( args ) => onChange( { args } ) }
+			/>
+			<Stack direction="column" gap="xs">
 				<RadioControl
 					label={ __( 'What to ignore' ) }
 					selected={ data.ignore }
-					options={ ignoreOptions.map( ( value ) => ( {
-						value,
-						label: getIgnoreLabel( value ),
-					} ) ) }
+					options={ ignoreOptions.map( getIgnoreOption ) }
 					disabled={ disabled }
 					onChange={ ( ignore ) => onChange( { ignore } ) }
 				/>
 				<FieldError message={ errors.ignore } />
-			</VStack>
-		</VStack>
+			</Stack>
+		</Stack>
 	);
 }
 
-function getAllowlistActionLabel( value: string ) {
+function getAllowlistActionOption( value: string ) {
 	switch ( value ) {
 		case 'allow':
-			return __( 'All your other security rules, including block rules' );
+			return {
+				value,
+				label: __( 'Browser checks and your block rules' ),
+				description: __( 'For addresses that should always get through.' ),
+			};
 		case 'skip_challenge':
-			return __( 'Only browser checks; block rules still apply' );
+			return {
+				value,
+				label: __( 'Only browser checks' ),
+				description: __( 'Your block rules still apply.' ),
+			};
 		default:
-			return value;
+			return { value, label: value };
 	}
 }
 
@@ -187,33 +204,26 @@ function AllowlistSettings( {
 		! ips.some( ( range ) => isIpInRange( visitorIp, range ) );
 
 	return (
-		<VStack spacing={ 4 }>
-			<VStack spacing={ 1 }>
-				<TextareaControl
-					label={ __( 'IP addresses' ) }
-					help={ sprintf(
-						/* translators: %d: the most IP addresses a rule takes, e.g. 100 */
-						__(
-							'Addresses or ranges, such as 203.0.113.10 or 198.51.100.0/24, separated by commas. Up to %d.'
-						),
-						MAX_ALLOWLIST_IPS
-					) }
-					value={ data.ips }
-					rows={ 3 }
-					disabled={ disabled }
-					aria-invalid={ !! errors.ips }
-					aria-describedby={ errors.ips ? 'edge-rule-ips-error' : undefined }
-					onChange={ ( value ) => onChange( { ips: value } ) }
-					__nextHasNoMarginBottom
-				/>
-				<FieldError id="edge-rule-ips-error" message={ errors.ips } />
-			</VStack>
+		<Stack direction="column" gap="lg">
+			<ListField
+				label={ __( 'IP addresses' ) }
+				help={ sprintf(
+					/* translators: %d: the most IP addresses a rule takes, e.g. 100 */
+					__( 'Addresses or ranges, such as 203.0.113.10 or 198.51.100.0/24. Up to %d.' ),
+					MAX_ALLOWLIST_IPS
+				) }
+				value={ data.ips }
+				error={ errors.ips }
+				disabled={ disabled }
+				getValueError={ ( value ) => getListValueError( 'ip.src', 'in_cidr', value ) }
+				onChange={ ( value ) => onChange( { ips: value } ) }
+			/>
 			{ visitorIp && (
-				<HStack justify="flex-start" wrap>
+				<Stack gap="sm" align="center" justify="flex-start" wrap="wrap">
 					<Button
 						variant="secondary"
 						disabled={ disabled || ! canAddVisitorIp }
-						onClick={ () => onChange( { ips: [ ...ips, visitorIp ].join( ', ' ) } ) }
+						onClick={ () => onChange( { ips: joinList( [ ...ips, visitorIp ] ) } ) }
 						__next40pxDefaultSize
 					>
 						{ sprintf(
@@ -222,53 +232,76 @@ function AllowlistSettings( {
 							visitorIp
 						) }
 					</Button>
-				</HStack>
+				</Stack>
 			) }
-			<VStack spacing={ 1 }>
+			<Stack direction="column" gap="xs">
 				<RadioControl
 					label={ __( 'What these addresses skip' ) }
+					help={
+						data.scope === 'site'
+							? __(
+									'Rules for one domain run first, so this rule doesn’t affect them. To skip those, add an allowlist rule for that domain.'
+								)
+							: undefined
+					}
 					selected={ data.action }
-					options={ actions.map( ( value ) => ( {
-						value,
-						label: getAllowlistActionLabel( value ),
-					} ) ) }
+					options={ actions.map( getAllowlistActionOption ) }
 					disabled={ disabled }
 					onChange={ ( action ) => onChange( { action } ) }
 				/>
 				<FieldError message={ errors.action } />
-			</VStack>
-		</VStack>
+			</Stack>
+		</Stack>
 	);
 }
 
-function getFenceActionLabel( value: string ) {
+function getFenceActionOption( value: string ) {
 	switch ( value ) {
 		case 'block':
-			return __( 'Block: refuse the request' );
+			return { value, label: __( 'Block' ), description: __( 'Refuse the request.' ) };
 		case 'challenge':
-			return __( 'Challenge: make the visitor pass a browser check first' );
+			return {
+				value,
+				label: __( 'Challenge' ),
+				description: __( 'Make the visitor pass a browser check first.' ),
+			};
 		default:
-			return value;
+			return { value, label: value };
 	}
 }
 
 function FenceSettings( { data, entry, errors, disabled, onChange }: SetupStepProps ) {
 	const actions = getSchemaEnum< string >( entry, 'action' ) ?? [ 'block', 'challenge' ];
 	return (
-		<VStack spacing={ 1 }>
+		<Stack direction="column" gap="xs">
 			<RadioControl
 				label={ __( 'What to do with matching requests' ) }
 				hideLabelFromVision
 				selected={ data.action }
-				options={ actions.map( ( value ) => ( {
-					value,
-					label: getFenceActionLabel( value ),
-				} ) ) }
+				options={ actions.map( getFenceActionOption ) }
 				disabled={ disabled }
 				onChange={ ( action ) => onChange( { action } ) }
 			/>
 			<FieldError message={ errors.action ?? errors.status_code } />
-		</VStack>
+		</Stack>
+	);
+}
+
+function CrawlerSettings( { data, ruleKeyOptions = [], disabled, onChange }: SetupStepProps ) {
+	return (
+		<RadioControl
+			label={ __( 'What to do with AI crawlers' ) }
+			hideLabelFromVision
+			selected={ data.ruleKey }
+			options={ ruleKeyOptions.map( ( value ) => ( {
+				...getFenceActionOption(
+					value === 'managed.challenge_ai_crawlers' ? 'challenge' : 'block'
+				),
+				value,
+			} ) ) }
+			disabled={ disabled }
+			onChange={ ( ruleKey ) => onChange( { ruleKey } ) }
+		/>
 	);
 }
 
@@ -283,7 +316,7 @@ function ApplyTo( {
 }: SetupStepProps ) {
 	if ( isEditing || ! entry.scopes.includes( 'domain' ) ) {
 		return (
-			<VStack spacing={ 1 }>
+			<Stack direction="column" gap="xs">
 				<Text>
 					{ data.scope === 'domain'
 						? sprintf(
@@ -294,19 +327,27 @@ function ApplyTo( {
 						: __( 'This rule applies to all of your site’s domains.' ) }
 				</Text>
 				<FieldError message={ errors.domain_name } />
-			</VStack>
+			</Stack>
 		);
 	}
 
 	return (
-		<VStack spacing={ 4 }>
+		<Stack direction="column" gap="lg">
 			<RadioControl
 				label={ __( 'Apply to' ) }
 				hideLabelFromVision
 				selected={ data.scope }
 				options={ [
-					{ value: 'site', label: __( 'All domains' ) },
-					{ value: 'domain', label: __( 'One domain' ) },
+					{
+						value: 'site',
+						label: __( 'All domains' ),
+						description: __( 'Every domain your site uses.' ),
+					},
+					{
+						value: 'domain',
+						label: __( 'One domain' ),
+						description: __( 'Only the domain you choose.' ),
+					},
 				] }
 				disabled={ disabled }
 				onChange={ ( scope ) =>
@@ -318,7 +359,7 @@ function ApplyTo( {
 			/>
 			{ data.scope === 'domain' && (
 				<>
-					<VStack spacing={ 1 }>
+					<Stack direction="column" gap="xs">
 						<SelectControl
 							label={ __( 'Domain' ) }
 							value={ data.domainName }
@@ -334,22 +375,24 @@ function ApplyTo( {
 							__nextHasNoMarginBottom
 						/>
 						<FieldError id="edge-rule-domain-error" message={ errors.domain_name } />
-					</VStack>
+					</Stack>
 					<Notice variant="warning">
 						{ __( 'If you remove this domain from your site, this rule is deleted with it.' ) }
 					</Notice>
 				</>
 			) }
-		</VStack>
+		</Stack>
 	);
 }
 
 export default function SetupStep( props: SetupStepProps ) {
-	const { data, entry, matchers, errors, disabled, isEdgeCacheOff, onChange } = props;
+	const { data, entry, matchers, errors, disabled, isEdgeCacheOff, ruleKeyOptions, onChange } =
+		props;
 	const minConditions = getMinConditions( data.ruleKey );
+	const canSwitchRuleKey = !! ruleKeyOptions && ruleKeyOptions.length > 1;
 
 	return (
-		<VStack spacing={ 6 }>
+		<Stack direction="column" gap="xl">
 			{ entry.phase === 'cache' && isEdgeCacheOff && (
 				<Notice variant="warning" title={ __( 'Edge cache is off' ) }>
 					{ __(
@@ -358,31 +401,41 @@ export default function SetupStep( props: SetupStepProps ) {
 				</Notice>
 			) }
 			{ data.ruleKey === 'managed.redirect' && (
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<SectionHeader title={ __( 'Where to send visitors' ) } level={ 3 } />
 					<RedirectSettings { ...props } />
-				</VStack>
+				</Stack>
 			) }
 			{ data.ruleKey === 'managed.cache_ignore_args' && (
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<SectionHeader title={ __( 'Parameters to ignore' ) } level={ 3 } />
 					<IgnoreArgsSettings { ...props } />
-				</VStack>
+				</Stack>
 			) }
 			{ data.ruleKey === 'managed.ip_allowlist' && (
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<SectionHeader title={ __( 'Addresses to trust' ) } level={ 3 } />
 					<AllowlistSettings { ...props } />
-				</VStack>
+				</Stack>
 			) }
 			{ data.ruleKey === 'managed.security_fence' && (
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<SectionHeader title={ __( 'What to do' ) } level={ 3 } />
 					<FenceSettings { ...props } />
-				</VStack>
+				</Stack>
 			) }
-			{ takesConditions( data.ruleKey ) ? (
-				<VStack spacing={ 4 }>
+			{ canSwitchRuleKey && (
+				<Stack direction="column" gap="lg">
+					<SectionHeader
+						title={ __( 'What to do' ) }
+						description={ __( 'The list of known AI crawlers is kept up to date for you.' ) }
+						level={ 3 }
+					/>
+					<CrawlerSettings { ...props } />
+				</Stack>
+			) }
+			{ takesConditions( data.ruleKey ) && (
+				<Stack direction="column" gap="lg">
 					<SectionHeader
 						title={ __( 'When it applies' ) }
 						description={
@@ -400,20 +453,22 @@ export default function SetupStep( props: SetupStepProps ) {
 						errors={ errors }
 						disabled={ disabled }
 						minConditions={ minConditions }
+						allowGroups={ takesConditionGroups( data.ruleKey ) }
 						onChange={ ( conditions ) => onChange( { conditions } ) }
 					/>
-				</VStack>
-			) : (
+				</Stack>
+			) }
+			{ ! takesConditions( data.ruleKey ) && ! canSwitchRuleKey && (
 				<Text>
 					{ __(
 						'There’s nothing to set up. The list of known AI crawlers is kept up to date for you.'
 					) }
 				</Text>
 			) }
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				<SectionHeader title={ __( 'Apply to' ) } level={ 3 } />
 				<ApplyTo { ...props } />
-			</VStack>
-		</VStack>
+			</Stack>
+		</Stack>
 	);
 }

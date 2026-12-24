@@ -8,6 +8,7 @@ import {
 	getInteractiveUiRendererCapabilities,
 } from '@automattic/ai-ui-renderer/capabilities';
 import OpenHelpCenterButton from '../components/open-help-center-button';
+import { SavedChanges } from '../components/saved-changes/lazy';
 import { ButtonPicker, ColorPicker, FontPicker } from '../components/style-pickers';
 import { withChatResponseTracking } from './with-chat-response-tracking';
 import type {
@@ -48,16 +49,43 @@ const AGENTS_MANAGER_CATALOG: InteractiveUiCatalogDefinition = {
 				type: 'object',
 				properties: { message: { type: 'string' } },
 			},
+			AgentsManagerSavedChanges: {
+				type: 'object',
+				properties: {
+					changes: {
+						type: 'array',
+						minItems: 1,
+						items: {
+							type: 'object',
+							properties: {
+								summary: { type: 'string' },
+								links: {
+									type: 'array',
+									items: {
+										type: 'object',
+										properties: { label: { type: 'string' }, url: { type: 'string' } },
+										required: [ 'label', 'url' ],
+									},
+								},
+							},
+							required: [ 'summary' ],
+						},
+					},
+				},
+				required: [ 'changes' ],
+			},
 		},
 	},
-	// Its pickers need style variations that only the color, font and button abilities fill in, and
-	// the Help Center button shows only once the support workflow approves a hand-off.
+	// Its pickers need style variations that only the color, font and button abilities fill in, the
+	// Help Center button shows only once the support workflow approves a hand-off, and the saved
+	// changes card lists only the writes wpcom ran.
 	agentComposable: false,
 	components: {
 		AgentsManagerColorPicker: ColorPicker,
 		AgentsManagerFontPicker: FontPicker,
 		AgentsManagerButtonPicker: ButtonPicker,
 		AgentsManagerOpenHelpCenterButton: OpenHelpCenterButton,
+		AgentsManagerSavedChanges: SavedChanges,
 	},
 };
 

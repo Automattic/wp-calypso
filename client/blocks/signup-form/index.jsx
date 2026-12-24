@@ -5,7 +5,6 @@ import { Spinner } from '@wordpress/components';
 import clsx from 'clsx';
 import debugModule from 'debug';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { FormDivider } from 'calypso/blocks/authentication';
@@ -34,6 +33,7 @@ import isWooJPCFlow from 'calypso/state/selectors/is-woo-jpc-flow';
 import { resetSignup } from 'calypso/state/signup/actions';
 import { getSectionName } from 'calypso/state/ui/selectors';
 import { EmailTrackingConsentField } from './email-tracking-consent';
+import { McpSignupView, recordMcpAccountCreation } from './mcp-oauth';
 import PasswordlessSignupForm from './passwordless';
 import SocialSignupForm from './social';
 
@@ -55,48 +55,6 @@ const resetAnalyticsData = () => {
 };
 
 class SignupForm extends Component {
-	static propTypes = {
-		className: PropTypes.string,
-		disableBlurValidation: PropTypes.bool,
-		disableContinueAsUser: PropTypes.bool,
-		disabled: PropTypes.bool,
-		disableSubmitButton: PropTypes.bool,
-		displayNameInput: PropTypes.bool,
-		displayUsernameInput: PropTypes.bool,
-		email: PropTypes.string,
-		flowName: PropTypes.string,
-		goToNextStep: PropTypes.func,
-		handleCreateAccountError: PropTypes.func,
-		handleCreateAccountSuccess: PropTypes.func,
-		handleLogin: PropTypes.func,
-		handleSocialResponse: PropTypes.func,
-		horizontal: PropTypes.bool,
-		isPasswordless: PropTypes.bool,
-		isSocialFirst: PropTypes.bool,
-		askEmailTrackingConsent: PropTypes.bool,
-		isSocialSignupEnabled: PropTypes.bool,
-		locale: PropTypes.string,
-		positionInFlow: PropTypes.number,
-		redirectToAfterLoginUrl: PropTypes.string,
-		save: PropTypes.func,
-		shouldDisplayUserExistsError: PropTypes.bool,
-		signupDependencies: PropTypes.object,
-		step: PropTypes.object,
-		submitButtonLabel: PropTypes.string,
-		submitButtonLoadingLabel: PropTypes.string,
-		submitForm: PropTypes.func,
-		submitting: PropTypes.bool,
-		suggestedUsername: PropTypes.string.isRequired,
-		translate: PropTypes.func.isRequired,
-		useConnectScreenActions: PropTypes.bool,
-		disableTosText: PropTypes.bool,
-		allowedSocialServices: PropTypes.arrayOf( PropTypes.string ),
-
-		// Connected props
-		oauth2Client: PropTypes.object,
-		sectionName: PropTypes.string,
-	};
-
 	static defaultProps = {
 		displayNameInput: false,
 		displayUsernameInput: true,
@@ -213,6 +171,7 @@ class SignupForm extends Component {
 			this.props.resetSignup();
 
 			storeSocialConnectHandoff( { email: userExistsError.email, ...socialInfo } );
+			this.recordMcpSwitch();
 			page( this.getLoginLink( { emailAddress: userExistsError.email } ) );
 		}
 	}
@@ -457,6 +416,10 @@ class SignupForm extends Component {
 		} );
 	}
 
+	recordMcpSwitch() {
+		recordMcpAccountCreation( this.props.mcpSocialAttempt, this.props.step?.service, 'switch' );
+	}
+
 	getNoticeMessageWithLogin( notice ) {
 		if ( notice.error === '2FA_enabled' ) {
 			return (
@@ -466,7 +429,15 @@ class SignupForm extends Component {
 						&nbsp;
 						{ this.props.translate( '{{a}}Log in now{{/a}} to finish signing up.', {
 							components: {
-								a: <a href={ this.getLoginLink() } onClick={ this.props.trackLoginMidFlow } />,
+								a: (
+									<a
+										href={ this.getLoginLink() }
+										onClick={ ( event ) => {
+											this.recordMcpSwitch();
+											this.props.trackLoginMidFlow( event );
+										} }
+									/>
+								),
 							},
 						} ) }
 					</p>
@@ -653,6 +624,7 @@ class SignupForm extends Component {
 												access_token: this.props.step?.access_token,
 												id_token: this.props.step?.id_token,
 											} );
+											this.recordMcpSwitch();
 											page( loginLink );
 										} }
 									/>
@@ -724,6 +696,9 @@ class SignupForm extends Component {
 		}
 
 		const logInUrl = this.getLoginLink();
+		const { mcpOAuthAttempt, queryArgs, step } = this.props;
+		const isProviderReturn =
+			queryArgs?.code || queryArgs?.error || this.props.socialService === 'apple';
 		const isGravatar = this.props.isGravatar;
 		const emailErrorMessage = this.getErrorMessagesWithLogin( 'email' );
 
@@ -745,9 +720,13 @@ class SignupForm extends Component {
 					'is-horizontal': this.isHorizontal(),
 				} ) }
 			>
+				{ ! this.props.disabled && ( ! isProviderReturn || step?.status === 'invalid' ) && (
+					<McpSignupView attempt={ mcpOAuthAttempt } />
+				) }
 				{ this.getNotice() }
 				{ isGravatar && (
 					<PasswordlessSignupForm
+						mcpOAuthAttempt={ mcpOAuthAttempt }
 						stepName={ this.props.stepName }
 						flowName={ this.props.flowName }
 						goToNextStep={ this.props.goToNextStep }
@@ -777,6 +756,7 @@ class SignupForm extends Component {
 						{ /* One answer for the email and the social options below. */ }
 						{ this.props.askEmailTrackingConsent && <EmailTrackingConsentField /> }
 						<PasswordlessSignupForm
+							mcpOAuthAttempt={ mcpOAuthAttempt }
 							stepName={ this.props.stepName }
 							flowName={ this.props.flowName }
 							goToNextStep={ this.props.goToNextStep }
@@ -801,12 +781,20 @@ class SignupForm extends Component {
 						</PasswordlessSignupForm>
 						<FormDivider />
 						<SocialSignupForm
+							mcpOAuthAttempt={ mcpOAuthAttempt }
+							mcpSignupHidden={ this.props.disabled }
 							handleResponse={ this.props.handleSocialResponse }
 							socialServiceResponse={ this.props.socialServiceResponse }
 							redirectToAfterLoginUrl={ this.props.redirectToAfterLoginUrl }
 							compact
 							disableTosText
 							allowedSocialServices={ this.props.allowedSocialServices }
+							hideClaude={ [ 'jetpack-connect', 'accept-invite' ].includes(
+								this.props.sectionName
+							) }
+							hideChatGPT={ [ 'jetpack-connect', 'accept-invite' ].includes(
+								this.props.sectionName
+							) }
 						/>
 					</>
 				) }

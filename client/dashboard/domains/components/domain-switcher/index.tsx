@@ -14,7 +14,7 @@ import './style.scss';
 const searchableFields = [
 	{
 		id: 'name',
-		getValue: ( { item }: { item: DomainSummary } ) => item.domain,
+		getValue: ( { item }: { item: DomainSummary | Domain } ) => item.domain,
 		enableGlobalSearch: true,
 	},
 ];
@@ -24,7 +24,7 @@ export default function DomainSwitcher( {
 	renderToggle,
 }: {
 	domain: Domain;
-	renderToggle?: SwitcherProps< DomainSummary >[ 'renderToggle' ];
+	renderToggle?: SwitcherProps< DomainSummary | Domain >[ 'renderToggle' ];
 } ) {
 	const domains = useQuery( {
 		...domainsQuery(),
@@ -36,7 +36,7 @@ export default function DomainSwitcher( {
 	const buildCurrentRouteLink = useBuildCurrentRouteLink();
 
 	return (
-		<Switcher
+		<Switcher< DomainSummary | Domain >
 			items={ domains }
 			value={ domain }
 			searchableFields={ searchableFields }

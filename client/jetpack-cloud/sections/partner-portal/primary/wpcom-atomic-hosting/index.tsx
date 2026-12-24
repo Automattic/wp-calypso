@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import CardHeading from 'calypso/components/card-heading';
 import { useDispatch } from 'calypso/state';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
+import { usePendingLicenseProducts } from 'calypso/state/partner-portal/licenses/hooks/use-issue-license-mutation';
 import Layout from '../../layout';
 import LayoutHeader from '../../layout/header';
 import CardContent from './card-content';
@@ -15,7 +16,10 @@ export default function WPCOMAtomicHosting() {
 	const translate = useTranslate();
 	const dispatch = useDispatch();
 	const title = translate( 'Create a new WordPress.com site' );
-	const [ isRequesting, setIsRequesting ] = useState( false );
+	const [ clickedProduct, setClickedProduct ] = useState< string | null >( null );
+	const pendingProduct = usePendingLicenseProducts().find( ( product ) =>
+		product.startsWith( 'wpcom-hosting-' )
+	);
 
 	const plansToBeDisplayed = [ PLAN_BUSINESS, PLAN_ECOMMERCE ];
 
@@ -37,8 +41,8 @@ export default function WPCOMAtomicHosting() {
 					<Card key={ plan } className="wpcom-atomic-hosting__card" compact>
 						<CardContent
 							planSlug={ plan }
-							isRequesting={ isRequesting }
-							setIsRequesting={ setIsRequesting }
+							requestedProduct={ clickedProduct ?? pendingProduct ?? null }
+							setRequestedProduct={ setClickedProduct }
 						/>
 					</Card>
 				) ) }

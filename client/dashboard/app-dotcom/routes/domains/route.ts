@@ -1,9 +1,4 @@
-import {
-	domainsQuery,
-	sitesQuery,
-	queryClient,
-	rawUserPreferencesQuery,
-} from '@automattic/api-queries';
+import { domainsQuery, queryClient, rawUserPreferencesQuery } from '@automattic/api-queries';
 import { createRoute, createLazyRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
 import { rootRoute } from '../../../app/router/root';
@@ -27,13 +22,12 @@ export const domainsIndexRoute = createRoute( {
 	loader: async () => {
 		await Promise.all( [
 			queryClient.ensureQueryData( domainsQuery() ),
-			queryClient.ensureQueryData( sitesQuery() ),
 			queryClient.ensureQueryData( rawUserPreferencesQuery() ),
 		] );
 	},
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'domains' )( {
+		createLazyRoute( 'domains-index' )( {
 			component: d.default,
 		} )
 	)

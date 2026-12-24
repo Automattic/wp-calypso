@@ -1,7 +1,6 @@
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { __, sprintf } from '@wordpress/i18n';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import { useLocale } from '../../../../app/locale';
 import { getUtcOffsetDisplay } from '../../../../utils/datetime';
 import { formatLogDateTimeForDisplay, formatLogDetailValue, toSeverityIntent } from '../../utils';
@@ -91,7 +90,7 @@ export default function DetailsModalPHP( {
 	];
 
 	return (
-		<VStack spacing={ 3 } className="site-logs-details-modal-php">
+		<Stack direction="column" gap="md" className="site-logs-details-modal-php">
 			<DataForm
 				data={ data }
 				fields={ fields }
@@ -105,6 +104,6 @@ export default function DetailsModalPHP( {
 				} }
 				onChange={ () => {} }
 			/>
-		</VStack>
+		</Stack>
 	);
 }

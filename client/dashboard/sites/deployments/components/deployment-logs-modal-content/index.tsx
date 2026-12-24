@@ -3,14 +3,13 @@ import { useQuery } from '@tanstack/react-query';
 import {
 	Button,
 	__experimentalHeading as Heading,
-	__experimentalText as Text,
 	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
 	Spinner,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { Badge, Link } from '@wordpress/ui';
+import { Badge, Link, Stack } from '@wordpress/ui';
 import { useLocale } from '../../../../app/locale';
+import { Text } from '../../../../components/text';
 import { formatDate } from '../../../../utils/datetime';
 import { BranchDisplay } from '../branch-display';
 import { DeploymentLogsEntry } from './deployment-logs-entry';
@@ -49,8 +48,8 @@ export function DeploymentLogsModalContent( {
 	const shortSha = commit_sha?.substring( 0, 7 ) || '';
 	const [ , repositoryName ] = deployment.repository_name.split( '/' );
 	return (
-		<VStack spacing={ 4 }>
-			<VStack spacing={ 1 }>
+		<Stack direction="column" gap="lg">
+			<Stack direction="column" gap="xs">
 				<Heading
 					upperCase
 					size={ 11 }
@@ -60,11 +59,11 @@ export function DeploymentLogsModalContent( {
 					{ repositoryName }
 				</Heading>
 
-				<Text size={ 15 } truncate numberOfLines={ 1 } weight={ 500 }>
+				<Text variant="heading-lg" truncate>
 					{ commit_message }
 				</Text>
 
-				<HStack spacing={ 3 } alignment="left">
+				<Stack gap="md" align="center" justify="flex-start">
 					{ deployment.is_active_deployment && (
 						<Badge intent="draft" style={ { flexShrink: 0 } }>
 							{ __( 'Active deployment' ) }
@@ -76,7 +75,7 @@ export function DeploymentLogsModalContent( {
 						style={ { flexShrink: 0 } }
 						href={ `https://github.com/${ deployment.repository_name }/commit/${ commit_sha }` }
 					>
-						<Text as="code" size="small" style={ { color: 'inherit' } }>
+						<Text variant="body-sm" render={ <code /> } style={ { color: 'inherit' } }>
 							{ shortSha }
 						</Text>
 					</Link>
@@ -93,7 +92,7 @@ export function DeploymentLogsModalContent( {
 							height={ 16 }
 							style={ { borderRadius: '50%' } }
 						/>
-						<Text size="small" style={ { color: 'var(--dashboard__text-muted-color)' } }>
+						<Text variant="body-sm" style={ { color: 'var(--dashboard__text-muted-color)' } }>
 							{ author.name }
 						</Text>
 					</HStack>
@@ -103,8 +102,8 @@ export function DeploymentLogsModalContent( {
 						startedOn={ deployment.started_on }
 						completedOn={ deployment.completed_on }
 					/>
-				</HStack>
-			</VStack>
+				</Stack>
+			</Stack>
 
 			{ isError && <Text>{ __( 'Failed to load deployment logs. Please try again.' ) }</Text> }
 			{ ! isLoading && isDeploymentInFinalState( deployment.status ) && logEntries.length === 0 && (
@@ -112,15 +111,15 @@ export function DeploymentLogsModalContent( {
 			) }
 
 			{ isLoading && (
-				<HStack alignment="center">
+				<Stack gap="sm" align="center" justify="center">
 					<Spinner />
-				</HStack>
+				</Stack>
 			) }
 
-			<VStack spacing={ 6 }>
+			<Stack direction="column" gap="xl">
 				{ ! isLoading &&
 					( logEntries.length > 0 || ! isDeploymentInFinalState( deployment.status ) ) && (
-						<VStack spacing={ 2 }>
+						<Stack direction="column" gap="sm">
 							<div
 								className="deployment-logs-modal__log-output"
 								style={ {
@@ -129,7 +128,9 @@ export function DeploymentLogsModalContent( {
 									borderRadius: '4px',
 								} }
 							>
-								<VStack
+								<Stack
+									direction="column"
+									gap="sm"
 									style={ {
 										width: '100%',
 										padding: '16px',
@@ -143,15 +144,15 @@ export function DeploymentLogsModalContent( {
 											siteId={ siteId }
 										/>
 									) ) }
-								</VStack>
+								</Stack>
 							</div>
-							<Text align="right">
+							<Text className="deployment-logs-modal__created-on">
 								{ formatDate( new Date( deployment.created_on ), locale, {
 									dateStyle: 'medium',
 									timeStyle: 'long',
 								} ) }
 							</Text>
-						</VStack>
+						</Stack>
 					) }
 
 				<HStack alignment="right" spacing={ 5 }>
@@ -167,7 +168,7 @@ export function DeploymentLogsModalContent( {
 						{ __( 'Close' ) }
 					</Button>
 				</HStack>
-			</VStack>
-		</VStack>
+			</Stack>
+		</Stack>
 	);
 }

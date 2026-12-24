@@ -32,24 +32,8 @@ type InboxProps = {
 	renderLayout: ( panes: { list: ReactNode; detail: ReactNode } ) => ReactNode;
 };
 
-const feedbackNotice = vi.hoisted( () => ( { isEnabled: true } ) );
 // A first load the mock inbox reports as soon as it renders, before the page consumes its params.
 const firstLoad = vi.hoisted( () => ( { result: undefined as 'loaded' | 'failed' | undefined } ) );
-
-vi.mock( '@automattic/calypso-config', async ( importOriginal ) => {
-	const actual = await importOriginal< typeof import( '@automattic/calypso-config' ) >();
-	const isEnabled = ( flag: string ) =>
-		flag === 'dashboard/notifications-feedback-notice'
-			? feedbackNotice.isEnabled
-			: actual.isEnabled( flag );
-	return {
-		...actual,
-		default: Object.assign( ( key: string ) => actual.default( key ), actual.default, {
-			isEnabled,
-		} ),
-		isEnabled,
-	};
-} );
 
 // The inbox starts a notifications client that polls the API and opens a websocket.
 // Like the real one, it leaves closing the open note on a tab change to the page.
@@ -162,14 +146,13 @@ function renderHandedOffNote( noteId: string ) {
 	return renderRouter( history );
 }
 
-describe( '<Notifications>', () => {
+describe( '<NotificationsScreen>', () => {
 	beforeAll( trackMediaQueryLists );
 
 	afterEach( () => {
 		recordTracksEvent.mockClear();
 		firstLoad.result = undefined;
 		setNarrowScreen( false );
-		feedbackNotice.isEnabled = true;
 	} );
 
 	test( 'shows every notification by default', async () => {
@@ -370,39 +353,6 @@ describe( '<Notifications>', () => {
 			await screen.findByRole( 'heading', { name: 'No notification selected' } )
 		).toBeVisible();
 		expect( screen.queryByRole( 'button', { name: /Close note/ } ) ).not.toBeInTheDocument();
-	} );
-
-	test( 'says that the page is a work in progress', async () => {
-		renderNotifications( '/notifications' );
-
-		expect( await screen.findByText( 'This page is a work in progress' ) ).toBeVisible();
-	} );
-
-	test( 'leaves out the work in progress notice where its flag is off', async () => {
-		feedbackNotice.isEnabled = false;
-		await renderNotifications( '/notifications' );
-
-		expect( await screen.findByRole( 'button', { name: 'Show all' } ) ).toBeVisible();
-		expect( screen.queryByText( 'This page is a work in progress' ) ).not.toBeInTheDocument();
-		expect( screen.queryByRole( 'link', { name: /Leave feedback/ } ) ).not.toBeInTheDocument();
-	} );
-
-	test( 'links to the feedback post in a new tab and records the click', async () => {
-		const user = userEvent.setup();
-		renderNotifications( '/notifications' );
-
-		const feedbackLink = await screen.findByRole( 'link', { name: /Leave feedback/ } );
-		expect( feedbackLink ).toHaveAttribute(
-			'href',
-			expect.stringMatching( /^https:\/\/wp\.me\// )
-		);
-		expect( feedbackLink ).toHaveAttribute( 'target', '_blank' );
-
-		await user.click( feedbackLink );
-
-		expect( recordTracksEvent ).toHaveBeenCalledWith(
-			'calypso_dashboard_notifications_inbox_feedback_click'
-		);
 	} );
 
 	test( 'explains why the bell sent the user here, and records the arrival once', async () => {

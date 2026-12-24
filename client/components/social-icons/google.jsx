@@ -1,16 +1,9 @@
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 
 import './style.scss';
 
 export default class GoogleIcon extends PureComponent {
-	static propTypes = {
-		isDisabled: PropTypes.bool,
-		width: PropTypes.number,
-		height: PropTypes.number,
-	};
-
 	static defaultProps = {
 		isDisabled: false,
 		width: 20,

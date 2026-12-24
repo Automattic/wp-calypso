@@ -2,14 +2,10 @@ import { isWpError } from '@automattic/api-core';
 import { domainQuery, titanDkimRecordQuery } from '@automattic/api-queries';
 import { ADDING_TITAN_TO_YOUR_SITE } from '@automattic/urls';
 import { useQuery } from '@tanstack/react-query';
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-	Spinner,
-} from '@wordpress/components';
+import { Spinner } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import ClipboardInputControl from '../../../../components/clipboard-input-control';
 import { Text } from '../../../../components/text';
 
@@ -24,16 +20,16 @@ interface DnsRecordProps {
 }
 
 const DnsRecord = ( { type, note, name, value, help }: DnsRecordProps ) => (
-	<VStack spacing={ 2 }>
-		<HStack spacing={ 2 } justify="flex-start">
-			<Text weight={ 500 }>{ type }</Text>
-			<Text variant="muted">{ note }</Text>
-		</HStack>
+	<Stack direction="column" gap="sm">
+		<Stack gap="sm" align="center" justify="flex-start">
+			<Text variant="heading-md">{ type }</Text>
+			<Text tone="muted">{ note }</Text>
+		</Stack>
 		<div className="titan-dns-records__fields">
 			<ClipboardInputControl label={ __( 'Name' ) } value={ name } readOnly />
 			<ClipboardInputControl label={ __( 'Value' ) } value={ value } help={ help } readOnly />
 		</div>
-	</VStack>
+	</Stack>
 );
 
 const DkimRecord = ( { domain }: { domain: string } ) => {
@@ -70,7 +66,7 @@ export default function TitanDnsRecords( { domain }: { domain: string } ) {
 
 	if ( domainData?.has_wpcom_nameservers ) {
 		return (
-			<Text as="p">
+			<Text render={ <p /> }>
 				{ __(
 					'Your domain uses WordPress.com name servers, so the email DNS records are already set up for you.'
 				) }
@@ -82,8 +78,8 @@ export default function TitanDnsRecords( { domain }: { domain: string } ) {
 	const priorityNote = __( 'Priority %d' );
 
 	return (
-		<VStack spacing={ 6 }>
-			<Text as="p">
+		<Stack direction="column" gap="xl">
+			<Text render={ <p /> }>
 				{ createInterpolateElement(
 					__(
 						'Your domain uses external name servers. To send and receive Professional Email, add these MX, SPF and DKIM records at your DNS provider. <learnMoreLink>Learn more</learnMoreLink>'
@@ -114,6 +110,6 @@ export default function TitanDnsRecords( { domain }: { domain: string } ) {
 				value="v=spf1 include:spf.titan.email ~all"
 			/>
 			<DkimRecord domain={ domain } />
-		</VStack>
+		</Stack>
 	);
 }

@@ -69,6 +69,11 @@ import {
 	type BuildWowGraph,
 } from '../../../utils/build-wow';
 import { goToCheckout } from '../../../utils/checkout';
+import {
+	isExampleRunsEnabled,
+	isValidExampleKey,
+	parsePositiveSiteId,
+} from '../../../utils/example-run-entry';
 import { getCurrentQueryParams } from '../../../utils/get-current-query-params';
 import { isPlaygroundStoreRun, isPlaygroundStoreVisit } from '../../../utils/playground-woo-intent';
 import {
@@ -100,11 +105,13 @@ import {
 } from '../../../utils/wow-funnel-site';
 import { getOnboardingPostCheckoutDestination } from '../../helpers/get-onboarding-post-checkout-destination';
 import { getUseMyDomainModeDestination } from '../../helpers/get-use-my-domain-mode-destination';
+import { useSkipPlansStep } from '../../helpers/skip-plans-step';
 import { withLocale } from '../../helpers/with-locale';
 import { usePurchasePlanNotification } from '../../internals/hooks/use-purchase-plan-notification';
 import { useFlowState } from '../../internals/state-manager/store';
 import { STEPS } from '../../internals/steps';
 import { getRequestedSiteName } from '../../internals/steps-repository/create-site/requested-site-name';
+import { markLaunchBigSkyHandoff } from '../../internals/steps-repository/launch-big-sky/handoff';
 import {
 	getProcessingErrorReason,
 	ProcessingResult,
@@ -508,6 +515,7 @@ const onboarding: FlowV2< typeof initialize > = {
 	},
 	useStepNavigation( currentStepSlug, navigate ) {
 		const flowName = this.name;
+		const skipPlansStep = useSkipPlansStep( navigate, flowName, currentStepSlug );
 		const {
 			setDomain,
 			setDomainCartItem,
@@ -751,8 +759,7 @@ const onboarding: FlowV2< typeof initialize > = {
 			}
 
 			setSignupCompleteFlowName( flowName );
-
-			return navigate( 'create-site', undefined, false );
+			return skipPlansStep( planCartItem?.product_slug ?? PLAN_FREE );
 		};
 
 		const submit: SubmitHandler< typeof initialize > = async ( submittedStep ) => {
@@ -793,8 +800,7 @@ const onboarding: FlowV2< typeof initialize > = {
 					if ( pickedPlan !== undefined ) {
 						setPlanCartItem( pickedPlan );
 						setSignupCompleteFlowName( flowName );
-
-						return navigate( 'create-site', undefined, false );
+						return skipPlansStep( pickedPlan?.product_slug ?? PLAN_FREE );
 					}
 
 					return navigateAfterDomain( {
@@ -879,7 +885,8 @@ const onboarding: FlowV2< typeof initialize > = {
 					const prompt = providedDependencies?.prompt as string | undefined;
 					const graph = providedDependencies?.graph as BuildWowGraph | undefined;
 
-					const openLegacyBuilder = () =>
+					const openLegacyBuilder = () => {
+						markLaunchBigSkyHandoff( siteSlug );
 						browserLocation.assign(
 							addQueryArgs( `/setup/${ SITE_SETUP_FLOW }/${ STEPS.LAUNCH_BIG_SKY.slug }`, {
 								siteSlug,
@@ -892,12 +899,56 @@ const onboarding: FlowV2< typeof initialize > = {
 								...( prompt ? { prompt } : {} ),
 							} )
 						);
+					};
 
 					switch ( setupChoice ) {
 						case 'build-with-ai':
 							openLegacyBuilder();
 							return;
 						case 'generate-theme': {
+							const exampleSearchParams = queryParams.has( 'starter' )
+								? queryParams
+								: new URLSearchParams( window.location.search );
+
+							if ( isExampleRunsEnabled() && exampleSearchParams.has( 'starter' ) ) {
+								const exampleKeys = exampleSearchParams.getAll( 'starter' );
+								const exampleKey =
+									exampleKeys.length === 1 && isValidExampleKey( exampleKeys[ 0 ] )
+										? exampleKeys[ 0 ]
+										: null;
+
+								if ( ! exampleKey ) {
+									return navigate( 'error' as typeof currentStepSlug, {
+										errorReason: 'example_run_invalid_example',
+									} );
+								}
+
+								let exampleSiteId = parsePositiveSiteId( siteId );
+								if ( ! exampleSiteId && siteSlug ) {
+									try {
+										const site = await resolveSelect( SITE_STORE ).getSite( siteSlug );
+										exampleSiteId = parsePositiveSiteId( site?.ID );
+									} catch {
+										exampleSiteId = null;
+									}
+								}
+
+								if ( ! exampleSiteId ) {
+									return navigate( 'error' as typeof currentStepSlug, {
+										errorReason: 'example_run_missing_site',
+									} );
+								}
+
+								browserLocation.assign(
+									addQueryArgs( '/setup/ai-site-builder-spec/site-spec', {
+										starter: exampleKey,
+										site_id: exampleSiteId,
+										...( refParameter ? { ref: refParameter } : {} ),
+									} )
+								);
+								return;
+							}
+
 							// Provision an Atomic (WP Cloud) site up front so the custom
 							// AI-generated theme can be installed, then hand off to the build-wow
 							// site-spec step.
@@ -1311,6 +1362,9 @@ const onboarding: FlowV2< typeof initialize > = {
 				return;
 			}
 			const queryParams = new URLSearchParams( window.location.search );
+			if ( isExampleRunsEnabled() && queryParams.has( 'starter' ) ) {
+				return;
+			}
 			const funnelSlug = getWowFunnelSlug( queryParams );
 			const funnelArgs = getWowFunnelArgs( queryParams );
 			const fromWfm = getWowFunnelFromWfm( queryParams );

@@ -1,17 +1,13 @@
 import { domainDnsMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import {
-	Modal,
-	Button,
-	__experimentalVStack as VStack,
-	__experimentalText as Text,
-	CheckboxControl,
-} from '@wordpress/components';
+import { Modal, Button, CheckboxControl } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState, useEffect } from 'react';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
 import Divider from '../../../../components/divider';
+import { Text } from '../../../../components/text';
 import type { DnsRecord } from '@automattic/api-core';
 
 interface DnsImportDialogProps {
@@ -151,7 +147,7 @@ export default function DnsImportDialog( {
 
 	return (
 		<Modal title={ __( 'Import DNS records' ) } onRequestClose={ onCancel }>
-			<VStack spacing={ 6 }>
+			<Stack direction="column" gap="xl">
 				{ records.length > 0 ? (
 					<>
 						<Text>
@@ -159,11 +155,11 @@ export default function DnsImportDialog( {
 								'Select the DNS records you want to import. Please review them before confirming.'
 							) }
 						</Text>
-						<VStack spacing={ 2 }>
+						<Stack direction="column" gap="sm">
 							{ renderHeader() }
 							<Divider />
 							{ records.map( ( record, index ) => renderRecordRow( record, index ) ) }
-						</VStack>
+						</Stack>
 					</>
 				) : (
 					<Text>{ __( 'We couldn’t find valid DNS records in the selected BIND file.' ) }</Text>
@@ -196,7 +192,7 @@ export default function DnsImportDialog( {
 						</Button>
 					) }
 				</ButtonStack>
-			</VStack>
+			</Stack>
 		</Modal>
 	);
 }

@@ -6,8 +6,8 @@ import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
 import Snackbars from '../../../../../../app/snackbars';
-import { render as dashboardRender } from '../../../../../../test-utils';
-import NotificationsExtras from '../index';
+import { renderLoaded } from '../../../../../../test-utils';
+import MeNotificationsExtrasScreen from '../index';
 import type { UserNotificationSettings, WpcomNotificationSettings } from '@automattic/api-core';
 
 vi.mock( '@automattic/calypso-config', async () => {
@@ -87,15 +87,15 @@ const notificationSnackBar = () => {
 	return document.getElementById( 'a11y-speak-polite' );
 };
 
-describe( 'NotificationsExtras', () => {
+describe( '<MeNotificationsExtrasScreen>', () => {
 	test( 'renders the page header and sections correctly', async () => {
 		mockGetNotificationSettingsApi();
 		mockGetPreferencesApi();
 
-		dashboardRender(
+		await renderLoaded(
 			<>
 				<Snackbars />
-				<NotificationsExtras />
+				<MeNotificationsExtrasScreen />
 			</>
 		);
 
@@ -121,10 +121,10 @@ describe( 'NotificationsExtras', () => {
 		mockGetNotificationSettingsApi();
 		mockGetPreferencesApi();
 
-		dashboardRender(
+		await renderLoaded(
 			<>
 				<Snackbars />
-				<NotificationsExtras />
+				<MeNotificationsExtrasScreen />
 			</>
 		);
 
@@ -156,10 +156,10 @@ describe( 'NotificationsExtras', () => {
 		mockGetNotificationSettingsApi();
 		mockGetPreferencesApi();
 
-		dashboardRender(
+		await renderLoaded(
 			<>
 				<Snackbars />
-				<NotificationsExtras />
+				<MeNotificationsExtrasScreen />
 			</>
 		);
 
@@ -197,10 +197,10 @@ describe( 'NotificationsExtras', () => {
 		mockGetNotificationSettingsApi( customSettings );
 		mockGetPreferencesApi();
 
-		dashboardRender(
+		await renderLoaded(
 			<>
 				<Snackbars />
-				<NotificationsExtras />
+				<MeNotificationsExtrasScreen />
 			</>
 		);
 
@@ -242,10 +242,10 @@ describe( 'NotificationsExtras', () => {
 		mockGetNotificationSettingsApi();
 		mockGetPreferencesApi();
 
-		dashboardRender(
+		await renderLoaded(
 			<>
 				<Snackbars />
-				<NotificationsExtras />
+				<MeNotificationsExtrasScreen />
 			</>
 		);
 
@@ -270,10 +270,10 @@ describe( 'NotificationsExtras', () => {
 			} )
 			.reply( 200, { other: { timeline: { on_this_day: true } } } );
 
-		dashboardRender(
+		await renderLoaded(
 			<>
 				<Snackbars />
-				<NotificationsExtras />
+				<MeNotificationsExtrasScreen />
 			</>
 		);
 
@@ -293,10 +293,10 @@ describe( 'NotificationsExtras', () => {
 		mockGetNotificationSettingsApi();
 		mockGetPreferencesApi( { 'achievements-global-notifications': 'disabled' } );
 
-		dashboardRender(
+		await renderLoaded(
 			<>
 				<Snackbars />
-				<NotificationsExtras />
+				<MeNotificationsExtrasScreen />
 			</>
 		);
 
@@ -315,10 +315,10 @@ describe( 'NotificationsExtras', () => {
 				calypso_preferences: { 'achievements-global-notifications': 'disabled' },
 			} );
 
-		dashboardRender(
+		await renderLoaded(
 			<>
 				<Snackbars />
-				<NotificationsExtras />
+				<MeNotificationsExtrasScreen />
 			</>
 		);
 
@@ -339,10 +339,10 @@ describe( 'NotificationsExtras', () => {
 		mockGetPreferencesApi();
 		mockSaveNotificationSettingsApi( { marketing: true } );
 
-		dashboardRender(
+		await renderLoaded(
 			<>
 				<Snackbars />
-				<NotificationsExtras />
+				<MeNotificationsExtrasScreen />
 			</>
 		);
 
@@ -379,10 +379,10 @@ describe( 'NotificationsExtras', () => {
 			scheduled_updates: true,
 		} );
 
-		dashboardRender(
+		await renderLoaded(
 			<>
 				<Snackbars />
-				<NotificationsExtras />
+				<MeNotificationsExtrasScreen />
 			</>
 		);
 
@@ -408,10 +408,10 @@ describe( 'NotificationsExtras', () => {
 			.delay( 1000 ) // Simulate slow response
 			.reply( 200, { wpcom: { marketing: true } } );
 
-		dashboardRender(
+		await renderLoaded(
 			<>
 				<Snackbars />
-				<NotificationsExtras />
+				<MeNotificationsExtrasScreen />
 			</>
 		);
 
@@ -438,10 +438,10 @@ describe( 'NotificationsExtras', () => {
 			.post( '/rest/v1.1/me/notifications/settings' )
 			.reply( 500, { error: 'Internal server error' } );
 
-		dashboardRender(
+		await renderLoaded(
 			<>
 				<Snackbars />
-				<NotificationsExtras />
+				<MeNotificationsExtrasScreen />
 			</>
 		);
 
@@ -471,7 +471,7 @@ describe( 'NotificationsExtras', () => {
 			mockGetNotificationSettingsApi();
 			mockGetPreferencesApi();
 
-			dashboardRender( <NotificationsExtras /> );
+			await renderLoaded( <MeNotificationsExtrasScreen /> );
 
 			await screen.findByText( 'Email from WordPress.com' );
 			expect( screen.queryByLabelText( /^Track email opens and clicks/ ) ).not.toBeInTheDocument();
@@ -482,10 +482,10 @@ describe( 'NotificationsExtras', () => {
 			mockGetPreferencesApi();
 			mockSaveNotificationSettingsApi( { email_tracking: false } );
 
-			const { recordTracksEvent } = dashboardRender(
+			const { recordTracksEvent } = await renderLoaded(
 				<>
 					<Snackbars />
-					<NotificationsExtras />
+					<MeNotificationsExtrasScreen />
 				</>
 			);
 
@@ -510,10 +510,10 @@ describe( 'NotificationsExtras', () => {
 				.post( '/rest/v1.1/me/notifications/settings' )
 				.reply( 500, { error: 'Internal server error' } );
 
-			const { recordTracksEvent } = dashboardRender(
+			const { recordTracksEvent } = await renderLoaded(
 				<>
 					<Snackbars />
-					<NotificationsExtras />
+					<MeNotificationsExtrasScreen />
 				</>
 			);
 
@@ -539,10 +539,10 @@ describe( 'NotificationsExtras', () => {
 			// nock matches the body exactly, so an email_tracking key would fail the request.
 			mockSaveNotificationSettingsApi( { marketing: false } );
 
-			dashboardRender(
+			await renderLoaded(
 				<>
 					<Snackbars />
-					<NotificationsExtras />
+					<MeNotificationsExtrasScreen />
 				</>
 			);
 

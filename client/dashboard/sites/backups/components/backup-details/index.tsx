@@ -1,13 +1,9 @@
 import { siteGranularBackupDownloadInitiateMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-	Button,
-	VisuallyHidden,
-} from '@wordpress/components';
+import { Button, VisuallyHidden } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __, _n, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useCallback, useId, useState } from 'react';
 import FileBrowser from '../../../../../my-sites/backup/backup-contents-page/file-browser';
 import { useFileBrowserContext } from '../../../../../my-sites/backup/backup-contents-page/file-browser/file-browser-context';
@@ -155,21 +151,19 @@ export function BackupDetails( {
 				{ isSmallViewport ? actions : null }
 			</CardHeader>
 			<CardBody style={ { minHeight: '300px' } }>
-				<VStack>
-					<Text size={ 14 } weight={ 500 }>
-						{ backup.content.text }
-					</Text>
-					<HStack alignment="left" spacing={ 1 }>
-						<Text variant="muted">{ formattedTime }</Text>
+				<Stack direction="column" gap="sm">
+					<Text variant="heading-md">{ backup.content.text }</Text>
+					<Stack gap="xs" align="center" justify="flex-start">
+						<Text tone="muted">{ formattedTime }</Text>
 						{ backup.actor?.name && (
-							<Text variant="muted">
+							<Text tone="muted">
 								{
 									/* translators: %s is the name of the person/system who performed the backup */
 									sprintf( __( 'by %s' ), backup.actor.name )
 								}
 							</Text>
 						) }
-					</HStack>
+					</Stack>
 					<KnownThreatsNotice
 						site={ site }
 						rewindId={ backup.rewind_id }
@@ -215,7 +209,7 @@ export function BackupDetails( {
 							/>
 						</div>
 					) }
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

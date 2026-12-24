@@ -1,4 +1,10 @@
-import { getSiteUrl, getSiteName, getPostIcon, getReaderSidebarSiteName } from '../get-helpers';
+import {
+	getBylineNames,
+	getSiteUrl,
+	getSiteName,
+	getPostIcon,
+	getReaderSidebarSiteName,
+} from '../get-helpers';
 
 describe( 'getSiteUrl', () => {
 	const siteWithUrl = { URL: 'siteWithUrl.com' };
@@ -211,5 +217,38 @@ describe( 'getReaderSidebarSiteName', () => {
 				URL: 'https://fakereddit.com/r/simracing/',
 			} )
 		).toBe( 'fakereddit.com' );
+	} );
+} );
+
+describe( 'getBylineNames', () => {
+	const author = { name: 'Jane Doe', wpcom_login: 'janedoe' };
+	const siteUrl = 'https://janedoe.blog';
+
+	test.each( [
+		[ 'names differ', author, 'Travel notes', true, 'Travel notes' ],
+		[ 'names match', author, 'Jane Doe', true, 'janedoe.blog' ],
+		[ 'names match except for case and spaces', author, ' JANE  doe ', true, 'janedoe.blog' ],
+		[ 'there is no Reader profile', { name: 'Jane Doe' }, 'Jane Doe', false, 'Jane Doe' ],
+		[ 'the name is blocked', { ...author, name: 'admin' }, 'admin', false, 'admin' ],
+		[
+			'the name is the domain',
+			{ ...author, name: 'janedoe.blog' },
+			'janedoe.blog',
+			false,
+			'janedoe.blog',
+		],
+		[ 'there is no author', undefined, 'Jane Doe', false, 'Jane Doe' ],
+	] )( 'when %s', ( _case, bylineAuthor, siteName, showAuthor, siteLabel ) => {
+		expect( getBylineNames( { author: bylineAuthor, siteName, siteUrl } ) ).toEqual( {
+			showAuthor,
+			siteLabel,
+		} );
+	} );
+
+	test( 'keeps the site name when the site has no URL', () => {
+		expect( getBylineNames( { author, siteName: 'Jane Doe' } ) ).toEqual( {
+			showAuthor: false,
+			siteLabel: 'Jane Doe',
+		} );
 	} );
 } );

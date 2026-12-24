@@ -2,42 +2,34 @@ import { Metrics } from '@automattic/api-core';
 import { Text } from '../../../../components/text';
 import { getColorForStatus, getDisplayValue, Valuation } from '../../utils';
 
+type MetricScoreVariant = 'heading-lg' | 'heading-xl' | 'heading-2xl';
+
 const getValueText = ( {
 	metric,
 	status,
 	value,
-	size,
-	lineHeight,
+	variant,
 }: {
 	metric: Metrics;
 	status: Valuation;
 	value: number;
-	size: number;
-	lineHeight: string;
+	variant: MetricScoreVariant;
 } ) => (
-	<Text
-		align="end"
-		color={ getColorForStatus( status ) }
-		size={ size }
-		weight={ 500 }
-		lineHeight={ lineHeight }
-	>
+	<Text variant={ variant } style={ { color: getColorForStatus( status ), textAlign: 'end' } }>
 		{ getDisplayValue( metric, value ) }
 	</Text>
 );
 
 export function MetricScore( {
-	lineHeight = 'inherit',
 	metric,
 	status,
-	size = 20,
+	variant = 'heading-xl',
 	value,
 }: {
-	lineHeight?: string;
 	metric: Metrics;
 	status: Valuation;
-	size?: number;
+	variant?: MetricScoreVariant;
 	value: number;
 } ) {
-	return getValueText( { metric, status, value, size, lineHeight } );
+	return getValueText( { metric, status, value, variant } );
 }

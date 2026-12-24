@@ -3,7 +3,6 @@ import { Card, ExternalLink } from '@automattic/components';
 import { formatNumber } from '@automattic/number-formatters';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import BlogStickers from 'calypso/blocks/blog-stickers';
 import { ReaderAddSiteIconLink } from 'calypso/blocks/reader-add-site-icon-link';
@@ -23,12 +22,6 @@ import ReaderFeedHeaderFollow from './follow';
 import './style.scss';
 
 class ReaderFeedHeader extends Component {
-	static propTypes = {
-		site: PropTypes.object,
-		feed: PropTypes.object,
-		streamKey: PropTypes.string,
-	};
-
 	render() {
 		const { site, feed, streamKey, translate, width } = this.props;
 		const followerCount = getFollowerCount( feed, site );

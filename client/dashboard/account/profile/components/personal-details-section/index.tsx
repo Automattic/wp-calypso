@@ -6,17 +6,11 @@ import {
 	userSettingsQuery,
 } from '@automattic/api-queries';
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
-import {
-	BaseControl,
-	Button,
-	TextareaControl,
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { BaseControl, Button, TextareaControl } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { DataForm, Field, Form, useFormValidity } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState, useMemo, useCallback } from 'react';
 import { isValidUrl } from '../../../../../lib/importer/url-validation';
 import { useAuth } from '../../../../app/auth';
@@ -24,6 +18,7 @@ import { NavigationBlocker } from '../../../../app/navigation-blocker';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { Card, CardBody } from '../../../../components/card';
 import FlashMessage from '../../../../components/flash-message';
+import { Text } from '../../../../components/text';
 import EditGravatar from '../edit-gravatar';
 import EmailSection from '../email-section';
 import EmailVerificationBanner from '../email-verification-banner';
@@ -223,7 +218,7 @@ export default function PersonalDetailsSection() {
 			<FlashMessage id="username" message={ __( 'Username saved.' ) } />
 			<Card>
 				<CardBody>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						{ /* Email verification banner */ }
 						<EmailVerificationBanner
 							userSettings={ userSettings }
@@ -242,7 +237,7 @@ export default function PersonalDetailsSection() {
 						</BaseControl>
 
 						{ /* First & last name */ }
-						<VStack spacing={ 2 }>
+						<Stack direction="column" gap="sm">
 							<DataForm< UserSettings >
 								data={ data }
 								fields={ fields }
@@ -250,12 +245,12 @@ export default function PersonalDetailsSection() {
 								form={ nameForm }
 								onChange={ handleFieldChange }
 							/>
-							<Text variant="muted">
+							<Text tone="muted">
 								{ __(
 									'Used to fill in forms, such as domain contact details, or whenever we need your official name.'
 								) }
 							</Text>
-						</VStack>
+						</Stack>
 
 						{ /* Username & display name */ }
 						<UsernameSection
@@ -298,7 +293,7 @@ export default function PersonalDetailsSection() {
 							onChange={ handleFieldChange }
 						/>
 
-						<HStack justify="flex-start">
+						<Stack gap="sm" align="center" justify="flex-start">
 							<Button
 								variant="primary"
 								type="submit"
@@ -307,8 +302,8 @@ export default function PersonalDetailsSection() {
 							>
 								{ __( 'Save' ) }
 							</Button>
-						</HStack>
-					</VStack>
+						</Stack>
+					</Stack>
 				</CardBody>
 			</Card>
 		</form>

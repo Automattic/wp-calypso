@@ -180,7 +180,7 @@ function RepositoriesList( { siteSlug }: { siteSlug: string } ) {
 	);
 }
 
-function SiteRepositories( { siteSlug }: { siteSlug: string } ) {
+export default function SiteSettingsRepositoriesScreen( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const navigate = useNavigate();
 	const canConnect = hasHostingFeature( site, HostingFeatures.DEPLOYMENT );
@@ -226,5 +226,3 @@ function SiteRepositories( { siteSlug }: { siteSlug: string } ) {
 		</PageLayout>
 	);
 }
-
-export default SiteRepositories;

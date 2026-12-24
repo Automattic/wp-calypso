@@ -1,11 +1,9 @@
 import { AreaChart, type SeriesData } from '@automattic/charts';
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useIntlLocale } from '../../../../app/locale';
 import { Card, CardBody, CardHeader } from '../../../../components/card';
+import { Heading } from '../../../../components/heading';
 import { Text } from '../../../../components/text';
 import { formatMs } from '../../utils/format';
 import type { ApmSummary, ApmTimePoint } from '@automattic/api-core';
@@ -74,21 +72,19 @@ export default function ChartSlot( {
 	return (
 		<Card>
 			<CardHeader>
-				<HStack wrap spacing={ 4 } justify="space-between" alignment="flex-start">
-					<VStack spacing={ 2 } alignment="flex-start">
-						<Text size="title" weight={ 500 } as="h2">
+				<Stack gap="lg" align="flex-start" justify="space-between" wrap="wrap">
+					<Stack direction="column" gap="sm" align="flex-start">
+						<Heading level={ 2 } variant="heading-xl">
 							{ __( 'Response time breakdown' ) }
-						</Text>
-						<Text size={ 32 } weight={ 500 } lineHeight="40px">
-							{ formatMs( summary.avg_response_ms ) }
-						</Text>
-						<Text variant="muted">
+						</Heading>
+						<Text variant="heading-2xl">{ formatMs( summary.avg_response_ms ) }</Text>
+						<Text tone="muted">
 							{ __(
 								'Average time spent across the database, WordPress core, plugins, external requests, and cache.'
 							) }
 						</Text>
-					</VStack>
-				</HStack>
+					</Stack>
+				</Stack>
 			</CardHeader>
 			<CardBody>
 				<AreaChart
@@ -108,9 +104,9 @@ export default function ChartSlot( {
 						}
 						const series = Object.values( tooltipData?.datumByKey ?? {} );
 						return (
-							<VStack spacing={ 3 } style={ { padding: '4px 2px', minWidth: 240 } }>
-								<HStack spacing={ 2 } expanded={ false } justify="flex-start">
-									<Text weight={ 600 }>{ formatTooltipDate( date, locale ) }</Text>
+							<Stack direction="column" gap="md" style={ { padding: '4px 2px', minWidth: 240 } }>
+								<Stack gap="sm" align="center" justify="flex-start">
+									<Text variant="heading-md">{ formatTooltipDate( date, locale ) }</Text>
 									<span
 										aria-hidden
 										style={ {
@@ -122,14 +118,14 @@ export default function ChartSlot( {
 											opacity: 0.4,
 										} }
 									/>
-									<Text variant="muted">{ formatTooltipTime( date, locale ) }</Text>
-								</HStack>
-								<VStack spacing={ 1 }>
+									<Text tone="muted">{ formatTooltipTime( date, locale ) }</Text>
+								</Stack>
+								<Stack direction="column" gap="xs">
 									{ series.map( ( entry ) => {
 										const value = ( entry.datum as { value?: number } ).value ?? 0;
 										return (
-											<HStack key={ entry.key } justify="space-between" spacing={ 3 }>
-												<HStack spacing={ 2 } justify="flex-start" expanded={ false }>
+											<Stack gap="md" align="center" justify="space-between" key={ entry.key }>
+												<Stack gap="sm" align="center" justify="flex-start">
 													<span
 														aria-hidden
 														style={ {
@@ -142,15 +138,15 @@ export default function ChartSlot( {
 														} }
 													/>
 													<Text style={ { whiteSpace: 'nowrap' } }>{ entry.key }</Text>
-												</HStack>
-												<Text weight={ 500 } style={ { whiteSpace: 'nowrap' } }>
+												</Stack>
+												<Text variant="heading-md" style={ { whiteSpace: 'nowrap' } }>
 													{ formatMsValue( value, locale ) }
 												</Text>
-											</HStack>
+											</Stack>
 										);
 									} ) }
-								</VStack>
-							</VStack>
+								</Stack>
+							</Stack>
 						);
 					} }
 					options={ {

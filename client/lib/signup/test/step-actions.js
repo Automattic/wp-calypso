@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 
+import config from '@automattic/calypso-config';
 import {
 	PLAN_PERSONAL,
 	PLAN_PERSONAL_MONTHLY,
@@ -11,11 +12,16 @@ import {
 import { DIFM_FLOW, DIFM_FLOW_STORE } from '@automattic/onboarding';
 import nock from 'nock';
 import { vi } from 'vitest';
+import * as signupAnalytics from 'calypso/lib/analytics/signup';
+import { getLocaleSlug } from 'calypso/lib/i18n-utils';
 import { logToLogstash } from 'calypso/lib/logstash';
+import { assertValidDependencies } from 'calypso/lib/signup/asserts';
+import getToSAcceptancePayload from 'calypso/lib/tos-acceptance-tracking';
 import { cartManagerClient } from 'calypso/my-sites/checkout/cart-manager-client';
 import flows from 'calypso/signup/config/flows';
 import {
 	addPlanToCart,
+	createAccount,
 	createSiteAndAddDIFMToCart,
 	createSiteWithCart,
 	getPluginBillingPeriodForPlan,
@@ -91,6 +97,102 @@ describe( 'createSiteWithCart()', () => {
 			{ siteUrl: 'mysite' },
 			fakeStore
 		);
+	} );
+} );
+
+describe( 'createAccount()', () => {
+	test( 'provides the social service as a dependency that every account step accepts', async () => {
+		nock( 'https://public-api.wordpress.com' )
+			.post( '/rest/v1.1/users/social/new' )
+			.reply( 200, { bearer_token: 'token', username: 'newuser', created_account: true } );
+
+		const provided = await new Promise( ( resolve, reject ) =>
+			createAccount(
+				( errors, dependencies ) => ( errors ? reject( errors ) : resolve( dependencies ) ),
+				{},
+				{ userData: {}, flowName: 'account', queryArgs: {}, service: 'claude', access_token: 'G' }
+			)
+		);
+
+		expect( provided.social_service ).toBe( 'claude' );
+		for ( const stepName of [ 'user', 'user-social', 'oauth2-user', 'oauth2-name' ] ) {
+			expect( () => assertValidDependencies( stepName, provided ) ).not.toThrow();
+		}
+	} );
+
+	test( 'sends the expected /users/social/new payload and records registration for existing social signup', async () => {
+		let capturedBody;
+		const recordRegistrationSpy = vi
+			.spyOn( signupAnalytics, 'recordRegistration' )
+			.mockImplementation( () => {} );
+		document.cookie = 'tk_ai=test-anon-id';
+		window.sessionStorage.setItem( 'signup_email_tracking_consent', 'false' );
+
+		nock( 'https://public-api.wordpress.com' )
+			.post( '/rest/v1.1/users/social/new', ( body ) => {
+				capturedBody = body;
+				return true;
+			} )
+			.reply( 200, {
+				bearer_token: 'google-bearer',
+				username: 'googleuser',
+				user_id: 555,
+				email: 'google@example.com',
+				created_account: true,
+			} );
+
+		try {
+			const provided = await new Promise( ( resolve, reject ) =>
+				createAccount(
+					( errors, dependencies ) => ( errors ? reject( errors ) : resolve( dependencies ) ),
+					{},
+					{
+						userData: { extra_field: 'kept' },
+						flowName: 'onboarding',
+						queryArgs: {},
+						service: 'google',
+						access_token: 'google-access-token',
+						id_token: 'google-id-token',
+					}
+				)
+			);
+
+			expect( capturedBody ).toEqual( {
+				service: 'google',
+				access_token: 'google-access-token',
+				id_token: 'google-id-token',
+				signup_flow_name: 'onboarding',
+				locale: getLocaleSlug(),
+				client_id: config( 'wpcom_signup_id' ),
+				client_secret: config( 'wpcom_signup_key' ),
+				extra_field: 'kept',
+				tos: getToSAcceptancePayload(),
+				anon_id: 'test-anon-id',
+				email_tracking: false,
+			} );
+			expect( window.sessionStorage.getItem( 'signup_email_tracking_consent' ) ).toBeNull();
+			expect( recordRegistrationSpy ).toHaveBeenCalledTimes( 1 );
+			expect( recordRegistrationSpy ).toHaveBeenCalledWith( {
+				userData: {
+					ID: 555,
+					username: 'googleuser',
+					email: 'google@example.com',
+				},
+				flow: 'onboarding',
+				type: 'social',
+			} );
+			expect( provided ).toEqual( {
+				username: 'googleuser',
+				marketing_price_group: '',
+				is_new_account: true,
+				bearer_token: 'google-bearer',
+				social_service: 'google',
+			} );
+		} finally {
+			recordRegistrationSpy.mockRestore();
+			document.cookie = 'tk_ai=; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+			window.sessionStorage.clear();
+		}
 	} );
 } );
 

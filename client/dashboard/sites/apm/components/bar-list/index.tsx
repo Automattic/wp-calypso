@@ -1,10 +1,7 @@
 import './style.scss';
 
 import { Link } from '@tanstack/react-router';
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Stack } from '@wordpress/ui';
 import { Text } from '../../../../components/text';
 
 export type BarListRow = { id: string; label: string; value: number; href?: string };
@@ -19,7 +16,7 @@ export default function BarList( {
 	const max = Math.max( 1, ...rows.map( ( r ) => r.value ) );
 
 	return (
-		<VStack spacing={ 3 }>
+		<Stack direction="column" gap="md">
 			{ rows.map( ( row ) => {
 				const fillPercent = ( row.value / max ) * 100;
 				const bar = (
@@ -77,14 +74,14 @@ export default function BarList( {
 					bar
 				);
 				return (
-					<HStack key={ row.id } spacing={ 4 } alignment="center">
+					<Stack gap="lg" align="center" justify="center" key={ row.id }>
 						{ linkedBar }
-						<Text variant="muted" style={ { minWidth: 80, textAlign: 'end' } }>
+						<Text tone="muted" style={ { minWidth: 80, textAlign: 'end' } }>
 							{ valueFormatter( row.value ) }
 						</Text>
-					</HStack>
+					</Stack>
 				);
 			} ) }
-		</VStack>
+		</Stack>
 	);
 }

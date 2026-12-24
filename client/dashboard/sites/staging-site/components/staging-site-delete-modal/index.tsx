@@ -5,18 +5,14 @@ import {
 } from '@automattic/api-queries';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import {
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-	Button,
-	Modal,
-} from '@wordpress/components';
+import { Button, Modal } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
 import Notice from '../../../../components/notice';
-import { isDashboardBackport } from '../../../../utils/is-dashboard-backport';
+import { Text } from '../../../../components/text';
 import { getProductionSiteId, isStagingSiteSyncing } from '../../utils';
 import type { Site } from '@automattic/api-core';
 
@@ -45,9 +41,7 @@ export default function StagingSiteDeleteModal( {
 
 	const mutation = useMutation(
 		withSnackbar( stagingSiteDeleteMutation( site.ID, productionSiteId ?? 0 ), {
-			success: isDashboardBackport()
-				? undefined
-				: __( 'We are deleting your staging site. We will notify you when it is done.' ),
+			success: __( 'We are deleting your staging site. We will notify you when it is done.' ),
 			error: { source: 'server' },
 		} )
 	);
@@ -65,14 +59,12 @@ export default function StagingSiteDeleteModal( {
 			},
 			onSuccess: () => {
 				recordTracksEvent( 'calypso_hosting_configuration_staging_site_delete_success' );
-				if ( ! isDashboardBackport() ) {
-					onClose();
-					if ( productionSiteSlug ) {
-						navigate( {
-							to: '/sites/$siteSlug',
-							params: { siteSlug: productionSiteSlug },
-						} );
-					}
+				onClose();
+				if ( productionSiteSlug ) {
+					navigate( {
+						to: '/sites/$siteSlug',
+						params: { siteSlug: productionSiteSlug },
+					} );
 				}
 			},
 		} );
@@ -80,7 +72,7 @@ export default function StagingSiteDeleteModal( {
 
 	return (
 		<Modal title={ __( 'Delete staging site' ) } size="medium" onRequestClose={ onClose }>
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				{ isSyncing && (
 					<Notice variant="warning">
 						<Text>
@@ -90,7 +82,7 @@ export default function StagingSiteDeleteModal( {
 						</Text>
 					</Notice>
 				) }
-				<Text as="p">
+				<Text render={ <p /> }>
 					{ __(
 						'Are you sure you want to delete this staging site? This action cannot be undone and will permanently remove all staging site content.'
 					) }
@@ -115,7 +107,7 @@ export default function StagingSiteDeleteModal( {
 						{ __( 'Delete staging site' ) }
 					</Button>
 				</ButtonStack>
-			</VStack>
+			</Stack>
 		</Modal>
 	);
 }

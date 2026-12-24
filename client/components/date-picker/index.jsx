@@ -1,6 +1,5 @@
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 import DayPicker from 'react-day-picker-7';
 import { withLocalizedMoment } from 'calypso/components/localized-moment';
@@ -12,49 +11,6 @@ import './style.scss';
 const noop = () => {};
 
 class DatePicker extends PureComponent {
-	static propTypes = {
-		calendarViewDate: PropTypes.object,
-		calendarInitialDate: PropTypes.object,
-		showOutsideDays: PropTypes.bool,
-		numberOfMonths: PropTypes.number,
-		events: PropTypes.array,
-		selectedDays: PropTypes.oneOfType( [
-			PropTypes.instanceOf( Date ),
-			PropTypes.shape( {
-				from: PropTypes.instanceOf( Date ),
-				to: PropTypes.instanceOf( Date ),
-			} ),
-			PropTypes.array,
-			PropTypes.func,
-		] ),
-		disabledDays: PropTypes.array,
-		locale: PropTypes.string,
-		localeUtils: PropTypes.shape( {
-			// http://react-day-picker.js.org/api/LocaleUtils
-			formatDay: PropTypes.func,
-			formatMonthTitle: PropTypes.func,
-			formatWeekdayLong: PropTypes.func,
-			formatWeekdayShort: PropTypes.func,
-			getFirstDayOfWeek: PropTypes.func,
-			getMonths: PropTypes.func,
-		} ),
-		modifiers: PropTypes.object,
-		moment: PropTypes.func.isRequired,
-		selectedDay: PropTypes.object,
-		timeReference: PropTypes.object,
-		onMonthChange: PropTypes.func,
-		onSelectDay: PropTypes.func,
-		onDayMouseEnter: PropTypes.func,
-		onDayMouseLeave: PropTypes.func,
-		toMonth: PropTypes.object,
-		fromMonth: PropTypes.object,
-		onDayTouchStart: PropTypes.func,
-		onDayTouchEnd: PropTypes.func,
-		onDayTouchMove: PropTypes.func,
-		rootClassNames: PropTypes.object,
-		useArrowNavigation: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		showOutsideDays: true,
 		calendarViewDate: new Date(),

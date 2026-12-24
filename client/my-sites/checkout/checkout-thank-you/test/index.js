@@ -77,7 +77,6 @@ const defaultProps = {
 	loadTrackingTool: () => {},
 	siteHomeUrl: '',
 	domainOnlySiteFlow: false,
-	hasReceivedRemotePreferences: true,
 };
 
 const initialState = {

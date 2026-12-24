@@ -1,12 +1,12 @@
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
 import UserTaxForm from '../../../../../billing/tax-details/components/user-tax-form';
 import { Card, CardBody } from '../../../../../components/card';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 
-export default function UserTaxInfoPage() {
+export default function BillingTaxDetailsScreen() {
 	return (
 		<PageLayout
 			size="small"
@@ -18,13 +18,13 @@ export default function UserTaxInfoPage() {
 				/>
 			}
 		>
-			<VStack className="user-tax-info__form">
+			<Stack direction="column" gap="sm" className="user-tax-info__form">
 				<Card>
 					<CardBody>
 						<UserTaxForm />
 					</CardBody>
 				</Card>
-			</VStack>
+			</Stack>
 		</PageLayout>
 	);
 }

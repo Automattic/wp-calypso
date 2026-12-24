@@ -1,15 +1,12 @@
 import { githubWorkflowTemplatesQuery } from '@automattic/api-queries';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { useQuery } from '@tanstack/react-query';
-import {
-	SelectControl,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { SelectControl } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useMemo } from 'react';
+import { Text } from '../../../../components/text';
 import { NewWorkflowWizard } from '../new-workflow-wizard';
 import { WorkflowValidationList } from '../workflow-validation-list';
 import type { GithubRepository, GithubWorkflow } from '@automattic/api-core';
@@ -85,8 +82,8 @@ export const AdvancedWorkflowStyle = ( {
 	};
 
 	return (
-		<VStack spacing={ 6 }>
-			<VStack spacing={ 2 }>
+		<Stack direction="column" gap="xl">
+			<Stack direction="column" gap="sm">
 				<SelectControl
 					label={ __( 'Deployment workflow' ) }
 					value={ workflowPath ?? '' }
@@ -97,7 +94,7 @@ export const AdvancedWorkflowStyle = ( {
 					__nextHasNoMarginBottom
 				/>
 
-				<Text variant="muted">
+				<Text tone="muted">
 					{ createInterpolateElement(
 						__(
 							'You can start with our basic workflow file and extend it. Looking for inspiration? Check out our <a>workflow recipes</a>.'
@@ -115,9 +112,9 @@ export const AdvancedWorkflowStyle = ( {
 						}
 					) }
 				</Text>
-			</VStack>
+			</Stack>
 
 			{ isLoading ? null : getContent() }
-		</VStack>
+		</Stack>
 	);
 };

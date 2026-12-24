@@ -6,7 +6,7 @@ import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
-import { render } from '../../../../../test-utils';
+import { render, renderLoaded } from '../../../../../test-utils';
 import AiToolView from '../ai-tool-view';
 import type { McpConnections } from '@automattic/api-core';
 
@@ -34,10 +34,23 @@ async function returnToTab() {
 	} );
 }
 
+// The test environment isn't production, so its events are test ones.
+const AUDIENCE_PROPS = { is_a11n: 'false', is_test: 'true' };
+
+// The current user's teams, as the mocked request returns them.
+let teams: { slug: string }[] = [];
+
 const INTRO =
 	'Connect your AI tool to WordPress.com and allow full access. Then build your site by chatting.';
 
 describe( '<AiToolView>', () => {
+	beforeEach( () => {
+		teams = [];
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/rest/v1.2/read/teams' )
+			.reply( 200, () => ( { number: teams.length, teams } ) );
+	} );
+
 	afterEach( () => {
 		vi.useRealTimers();
 	} );
@@ -75,6 +88,7 @@ describe( '<AiToolView>', () => {
 			expect( recordTracksEvent ).toHaveBeenCalledWith(
 				'calypso_dashboard_sites_new_site_ai_tool_connected',
 				{
+					...AUDIENCE_PROPS,
 					integration: 'chatgpt',
 					already_connected: true,
 					after_connect_click: false,
@@ -102,7 +116,7 @@ describe( '<AiToolView>', () => {
 		expect( screen.getByText( INTRO ) ).toHaveFocus();
 		expect( recordTracksEvent ).toHaveBeenCalledWith(
 			'calypso_dashboard_sites_new_site_ai_tool_connect_click',
-			{ integration: 'claude', try_again: false }
+			{ ...AUDIENCE_PROPS, integration: 'claude', try_again: false }
 		);
 
 		mockConnections( { connections: [ 'claude' ], access_level: 'full' }, { persist: true } );
@@ -120,6 +134,7 @@ describe( '<AiToolView>', () => {
 			expect( recordTracksEvent ).toHaveBeenCalledWith(
 				'calypso_dashboard_sites_new_site_ai_tool_connected',
 				{
+					...AUDIENCE_PROPS,
 					integration: 'claude',
 					already_connected: false,
 					after_connect_click: true,
@@ -142,6 +157,7 @@ describe( '<AiToolView>', () => {
 			expect( recordTracksEvent ).toHaveBeenCalledWith(
 				'calypso_dashboard_sites_new_site_ai_tool_connected',
 				{
+					...AUDIENCE_PROPS,
 					integration: 'claude',
 					already_connected: false,
 					after_connect_click: false,
@@ -227,7 +243,7 @@ describe( '<AiToolView>', () => {
 		await vi.waitFor( () =>
 			expect( recordTracksEvent ).toHaveBeenCalledWith(
 				'calypso_dashboard_sites_new_site_ai_tool_read_only_view',
-				{ integration: 'chatgpt' }
+				{ ...AUDIENCE_PROPS, integration: 'chatgpt' }
 			)
 		);
 
@@ -252,7 +268,8 @@ describe( '<AiToolView>', () => {
 		);
 		expect( screen.getByRole( 'button', { name: 'Copied' } ) ).toBeVisible();
 		expect( recordTracksEvent ).toHaveBeenCalledWith(
-			'calypso_dashboard_sites_new_site_ai_tool_prompt_copy'
+			'calypso_dashboard_sites_new_site_ai_tool_prompt_copy',
+			AUDIENCE_PROPS
 		);
 
 		mockConnections( { other_connections: 2 }, { persist: true } );
@@ -264,12 +281,29 @@ describe( '<AiToolView>', () => {
 			expect( recordTracksEvent ).toHaveBeenCalledWith(
 				'calypso_dashboard_sites_new_site_ai_tool_connected',
 				{
+					...AUDIENCE_PROPS,
 					integration: 'other',
 					already_connected: false,
 					after_connect_click: true,
 					read_only: false,
 				}
 			)
+		);
+	} );
+
+	test( 'flags a click from an Automattician', async () => {
+		const user = userEvent.setup();
+		teams = [ { slug: 'a8c' } ];
+		mockConnections();
+		const { recordTracksEvent } = await renderLoaded( <AiToolView onBack={ vi.fn() } /> );
+
+		await user.click(
+			screen.getByRole( 'link', { name: 'Connect (opens in a new tab)', description: 'Claude' } )
+		);
+
+		expect( recordTracksEvent ).toHaveBeenCalledWith(
+			'calypso_dashboard_sites_new_site_ai_tool_connect_click',
+			{ is_a11n: 'true', is_test: 'true', integration: 'claude', try_again: false }
 		);
 	} );
 

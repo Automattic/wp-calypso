@@ -1,12 +1,10 @@
 import { createGithubWorkflowMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import {
-	Button,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { CodeHighlighter } from '../../../../components/code-highlighter';
+import { Text } from '../../../../components/text';
 import type { GithubRepository, GithubWorkflow } from '@automattic/api-core';
 
 interface NewWorkflowWizardProps {
@@ -44,12 +42,12 @@ export const NewWorkflowWizard = ( {
 		: undefined;
 
 	return (
-		<VStack spacing={ 4 } alignment="left">
-			<Text as="pre">{ RECOMMENDED_WORKFLOW_PATH }</Text>
+		<Stack direction="column" gap="lg" align="flex-start" justify="center">
+			<Text render={ <pre /> }>{ RECOMMENDED_WORKFLOW_PATH }</Text>
 			<CodeHighlighter content={ exampleTemplate } />
 
 			{ errorMessage && <Text>{ errorMessage }</Text> }
-			<Text variant="muted">
+			<Text tone="muted">
 				{ __(
 					'Proceeding will commit a new workflow configuration file to your repository‘s default branch. No other files will be affected.'
 				) }
@@ -81,6 +79,6 @@ export const NewWorkflowWizard = ( {
 			>
 				{ __( 'Install workflow for me' ) }
 			</Button>
-		</VStack>
+		</Stack>
 	);
 };

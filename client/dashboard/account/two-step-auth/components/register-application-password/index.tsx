@@ -1,22 +1,18 @@
 import { createTwoStepAuthApplicationPasswordMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import {
-	Modal,
-	Button,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-	__experimentalInputControl as InputControl,
-} from '@wordpress/components';
+import { Modal, Button, __experimentalInputControl as InputControl } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import { useMemo, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
 import ClipboardInputControl from '../../../../components/clipboard-input-control';
+import { Text } from '../../../../components/text';
 import type { Field } from '@wordpress/dataviews';
 
 type ApplicationPasswordFormData = {
@@ -101,8 +97,8 @@ export default function RegisterApplicationPassword( { onClose }: { onClose: () 
 			size="medium"
 		>
 			{ applicationPassword ? (
-				<VStack spacing={ 4 }>
-					<Text as="p" style={ { maxWidth: '500px' } }>
+				<Stack direction="column" gap="lg">
+					<Text render={ <p /> } style={ { maxWidth: '500px' } }>
 						{ createInterpolateElement(
 							/* translators: %s is the application name */
 							__(
@@ -123,10 +119,10 @@ export default function RegisterApplicationPassword( { onClose }: { onClose: () 
 							{ __( 'Done' ) }
 						</Button>
 					</ButtonStack>
-				</VStack>
+				</Stack>
 			) : (
 				<form onSubmit={ handleSubmit }>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						<DataForm< ApplicationPasswordFormData >
 							data={ formData }
 							fields={ fields }
@@ -157,7 +153,7 @@ export default function RegisterApplicationPassword( { onClose }: { onClose: () 
 								{ __( 'Generate password' ) }
 							</Button>
 						</ButtonStack>
-					</VStack>
+					</Stack>
 				</form>
 			) }
 		</Modal>

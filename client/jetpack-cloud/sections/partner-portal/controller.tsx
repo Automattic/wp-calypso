@@ -7,6 +7,7 @@ import {
 	ensurePartnerPortalReturnUrl,
 } from 'calypso/jetpack-cloud/sections/partner-portal/lib';
 import LicenseSelectPartnerKey from 'calypso/jetpack-cloud/sections/partner-portal/license-select-partner-key';
+import A4AAgreement from 'calypso/jetpack-cloud/sections/partner-portal/primary/a4a-agreement';
 import AssignLicense from 'calypso/jetpack-cloud/sections/partner-portal/primary/assign-license';
 import BillingDashboard from 'calypso/jetpack-cloud/sections/partner-portal/primary/billing-dashboard';
 import CompanyDetailsDashboard from 'calypso/jetpack-cloud/sections/partner-portal/primary/company-details-dashboard';
@@ -75,6 +76,12 @@ export const partnerContext: Callback = ( context, next ) => {
 export const termsOfServiceContext: Callback = ( context, next ) => {
 	context.header = <Header />;
 	context.primary = <TermsOfServiceConsent />;
+	next();
+};
+
+export const a4aAgreementContext: Callback = ( context, next ) => {
+	context.header = <Header />;
+	context.primary = <A4AAgreement />;
 	next();
 };
 

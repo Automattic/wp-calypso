@@ -1,9 +1,8 @@
 import { formatNumber } from '@automattic/number-formatters';
 import { ADDING_TITAN_TO_YOUR_SITE } from '@automattic/urls';
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { Notice, NoticeActionButton } from '../../../../components/notice';
 import { Text } from '../../../../components/text';
@@ -75,8 +74,8 @@ const DkimMissingNotice = ( {
 				</>
 			}
 		>
-			<VStack spacing={ 3 }>
-				<Text as="p">
+			<Stack direction="column" gap="md">
+				<Text render={ <p /> }>
 					{ createInterpolateElement( description, {
 						learnMoreLink: (
 							<Link openInNewTab href={ ADDING_TITAN_TO_YOUR_SITE } children={ null } />
@@ -84,7 +83,7 @@ const DkimMissingNotice = ( {
 					} ) }
 				</Text>
 				{ showTryLater && (
-					<Text as="p">
+					<Text render={ <p /> }>
 						{ isSingleDomain
 							? __(
 									'We have not found the record yet. DNS changes can take a few hours to show, so try again later.'
@@ -94,7 +93,7 @@ const DkimMissingNotice = ( {
 								) }
 					</Text>
 				) }
-			</VStack>
+			</Stack>
 			{ isModalOpen && (
 				<DkimRecordsModal entries={ entries } onClose={ () => setIsModalOpen( false ) } />
 			) }

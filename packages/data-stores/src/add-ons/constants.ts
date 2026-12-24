@@ -38,13 +38,16 @@ export const WOO_BUNDLE_EXTENSIONS_FEATURE = 'woo-bundle-extensions';
 
 export const ADD_ON_WOOCOMMERCE_BOOKINGS = 'woocommerce-bookings-add-on';
 export const ADD_ON_WOOCOMMERCE_SUBSCRIPTIONS = 'woocommerce-subscriptions-add-on';
+export const ADD_ON_WOOCOMMERCE_BOX_OFFICE = 'woocommerce-box-office-add-on';
 
 export const PLUGIN_ADD_ONS = < const >[
 	ADD_ON_WOOCOMMERCE_BOOKINGS,
 	ADD_ON_WOOCOMMERCE_SUBSCRIPTIONS,
+	ADD_ON_WOOCOMMERCE_BOX_OFFICE,
 ];
 
 export const WOO_BUNDLE_PLUGIN_SLUGS = < const >[
 	'woocommerce-bookings',
 	'woocommerce-subscriptions',
+	'woocommerce-box-office',
 ];

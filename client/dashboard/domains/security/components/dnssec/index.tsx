@@ -1,18 +1,16 @@
 import { domainDnssecMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import {
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-	ToggleControl,
-} from '@wordpress/components';
+import { ToggleControl } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { Card, CardBody } from '../../../../components/card';
 import InlineSupportLink from '../../../../components/inline-support-link';
 import { SectionHeader } from '../../../../components/section-header';
+import { Text } from '../../../../components/text';
+import { DnsSecCustomKeyForm } from '../dnssec-custom-key-form';
 import { DnsSecRecordTextarea } from '../dnssec-record-textarea';
 import type { Domain } from '@automattic/api-core';
 
@@ -34,10 +32,6 @@ export default function DnsSec( { domainName, domain }: DnsSecProps ) {
 	const { isPending } = mutation;
 
 	const isDnssecEnabled = domain.is_dnssec_enabled ?? false;
-	// DNSSEC can only be enabled when the domain uses WordPress.com name servers.
-	// Prevent enabling it otherwise, since the request would fail server-side with
-	// `domain_does_not_use_wpcom_ns`. Disabling an already-enabled record stays allowed.
-	const isEnablingDisabled = ! domain.has_wpcom_nameservers && ! isDnssecEnabled;
 
 	const handleToggleChange = ( enabled: boolean ) => {
 		// Track the toggle action
@@ -69,7 +63,7 @@ export default function DnsSec( { domainName, domain }: DnsSecProps ) {
 	return (
 		<Card>
 			<CardBody>
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<SectionHeader
 						title={ __( 'DNSSEC' ) }
 						description={ createInterpolateElement(
@@ -80,21 +74,25 @@ export default function DnsSec( { domainName, domain }: DnsSecProps ) {
 						) }
 						level={ 3 }
 					/>
-					{ ! domain.is_dnssec_supported ? (
+					{ ! domain.is_dnssec_supported && (
 						<Text>{ __( 'DNSSEC is not supported for this domain.' ) }</Text>
-					) : (
-						<VStack spacing={ 4 }>
-							<HStack alignment="left">
+					) }
+					{ domain.is_dnssec_supported && ! domain.has_wpcom_nameservers && (
+						<DnsSecCustomKeyForm domainName={ domainName } domain={ domain } />
+					) }
+					{ domain.is_dnssec_supported && domain.has_wpcom_nameservers && (
+						<Stack direction="column" gap="lg">
+							<Stack gap="sm" align="center" justify="flex-start">
 								<ToggleControl
 									__nextHasNoMarginBottom
 									checked={ isDnssecEnabled }
 									onChange={ ( checked ) => handleToggleChange( checked ) }
-									disabled={ isPending || isEnablingDisabled }
+									disabled={ isPending }
 									label={ isDnssecEnabled ? __( 'Disable DNSSEC' ) : __( 'Enable DNSSEC' ) }
 								/>
-							</HStack>
+							</Stack>
 							{ isDnssecEnabled && (
-								<VStack spacing={ 3 }>
+								<Stack direction="column" gap="md">
 									{ domain.dnssec_records?.dnskey?.map( ( dnskey, index ) => (
 										<DnsSecRecordTextarea
 											key={ `dnskey-${ index }` }
@@ -109,11 +107,11 @@ export default function DnsSec( { domainName, domain }: DnsSecProps ) {
 											label={ __( 'Delegation Signer (DS) record' ) }
 										/>
 									) ) }
-								</VStack>
+								</Stack>
 							) }
-						</VStack>
+						</Stack>
 					) }
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

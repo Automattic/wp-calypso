@@ -3,8 +3,9 @@ import {
 	siteWordPressMigrationStatusQuery,
 } from '@automattic/api-queries';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { __experimentalVStack as VStack, Button } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import RouterLinkButton from '../../../../components/router-link-button';
 import { Text } from '../../../../components/text';
@@ -141,8 +142,8 @@ function StoppedBy( {
 	const step = MIGRATION_STEPS.find( ( { phases } ) => phases.includes( phase ) );
 
 	return (
-		<VStack spacing={ 1 } className="wordpress-migration__details">
-			<Text weight={ 500 }>
+		<Stack direction="column" gap="xs" className="wordpress-migration__details">
+			<Text variant="heading-md">
 				{ sprintf(
 					/* translators: %s: what stopped the migration, e.g. "The migration plugin isn’t active on your site". */
 					__( 'What stopped the migration: %s' ),
@@ -151,13 +152,13 @@ function StoppedBy( {
 			</Text>
 			<Text>{ finding.message }</Text>
 			{ step && (
-				<Text variant="muted">
+				<Text tone="muted">
 					{
 						/* translators: %s: the step the migration was on, e.g. Copying. */
 						sprintf( __( 'Step: %s' ), step.label )
 					}
 				</Text>
 			) }
-		</VStack>
+		</Stack>
 	);
 }

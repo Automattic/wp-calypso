@@ -5,13 +5,15 @@
 import { omnibarAgentsManagerEnabledQuery, omnibarSiteIdQuery } from '@automattic/api-queries';
 import { getEmptyResponseCart, getEmptyResponseCartProduct } from '@automattic/shopping-cart';
 import { QueryClient } from '@tanstack/react-query';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
+import { onTestFinished, vi } from 'vitest';
 import { render } from '../../../test-utils';
 import { dashboardLink } from '../../../utils/link';
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../context';
 import { shoppingCartManagerClient } from '../../shopping-cart';
+import { omnibarEvents } from '../events';
 import OmnibarContainer from '../omnibar';
 import type { AppConfig } from '../../context';
 
@@ -31,7 +33,6 @@ const config: AppConfig = {
 	...APP_CONTEXT_DEFAULT_CONFIG,
 	supports: {
 		...APP_CONTEXT_DEFAULT_CONFIG.supports,
-		reader: true,
 		help: true,
 		notifications: true,
 		commandPalette: true,
@@ -592,5 +593,83 @@ describe( '<Omnibar>', () => {
 			'href',
 			dashboardLink( '/me/account' )
 		);
+	} );
+
+	test( 'hands link clicks over so they can be routed in the app', async () => {
+		const user = userEvent.setup();
+		mockAdminBar( '/dashboard/admin-bar', dashboardAdminBarNodes );
+		const onLinkClick = vi.fn( ( { event }: { event: React.MouseEvent } ) =>
+			event.preventDefault()
+		);
+		onTestFinished( omnibarEvents.linkClick.subscribe( onLinkClick ) );
+		const onClick = vi.fn( ( event: MouseEvent ) => event.defaultPrevented );
+		window.addEventListener( 'click', onClick );
+		onTestFinished( () => window.removeEventListener( 'click', onClick ) );
+		renderOmnibar();
+
+		await user.hover( await screen.findByRole( 'button', { name: 'WordPress.com' } ) );
+		await user.click( await screen.findByRole( 'menuitem', { name: 'Sites' } ) );
+
+		expect( onLinkClick ).toHaveBeenCalledWith(
+			expect.objectContaining( {
+				node: expect.objectContaining( { id: 'wpcom-sites', href: dashboardLink( '/sites' ) } ),
+			} )
+		);
+		expect( onClick ).toHaveReturnedWith( true );
+	} );
+
+	test( 'opens a menu with the keyboard instead of following its link', async () => {
+		const user = userEvent.setup();
+		mockAdminBar( '/dashboard/admin-bar', dashboardAdminBarNodes );
+		renderOmnibar();
+		const trigger = await screen.findByRole( 'button', { name: 'Howdy, Test User' } );
+		const onClick = vi.fn( ( event: MouseEvent ) => event.defaultPrevented );
+		window.addEventListener( 'click', onClick );
+		onTestFinished( () => window.removeEventListener( 'click', onClick ) );
+
+		act( () => trigger.focus() );
+		await user.keyboard( '{Enter}' );
+
+		await waitFor( () =>
+			expect( screen.getByRole( 'menuitem', { name: /Edit Profile/ } ) ).toHaveFocus()
+		);
+		expect( onClick ).toHaveReturnedWith( true );
+
+		await user.keyboard( '{Escape}' );
+		await waitFor( () => expect( trigger ).toHaveFocus() );
+	} );
+
+	test( 'gives the focus back when the pointer leaves a menu', async () => {
+		const user = userEvent.setup();
+		mockAdminBar( '/dashboard/admin-bar', dashboardAdminBarNodes );
+		const field = document.body.appendChild( document.createElement( 'input' ) );
+		onTestFinished( () => field.remove() );
+		renderOmnibar();
+		const trigger = await screen.findByRole( 'button', { name: 'Howdy, Test User' } );
+		act( () => field.focus() );
+
+		await user.hover( trigger );
+		expect( await screen.findByRole( 'menu' ) ).toBeVisible();
+		await user.unhover( trigger );
+
+		await waitFor( () => expect( screen.queryByRole( 'menu' ) ).not.toBeInTheDocument() );
+		expect( field ).toHaveFocus();
+	} );
+
+	test( 'leaves the page clickable while the pointer rests on a menu', async () => {
+		// Some clicks don't move the pointer first, such as those of E2E tests and voice control.
+		const user = userEvent.setup( { skipHover: true } );
+		mockAdminBar( '/dashboard/admin-bar', dashboardAdminBarNodes );
+		const pageButton = document.body.appendChild( document.createElement( 'button' ) );
+		const onClick = vi.fn();
+		pageButton.addEventListener( 'click', onClick );
+		onTestFinished( () => pageButton.remove() );
+		renderOmnibar();
+
+		await user.hover( await screen.findByRole( 'button', { name: 'Howdy, Test User' } ) );
+		expect( await screen.findByRole( 'menu' ) ).toBeVisible();
+		await user.click( pageButton );
+
+		expect( onClick ).toHaveBeenCalledTimes( 1 );
 	} );
 } );

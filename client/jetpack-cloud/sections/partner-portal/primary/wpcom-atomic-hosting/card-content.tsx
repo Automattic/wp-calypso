@@ -10,14 +10,16 @@ import { Button, JetpackLogo, WooLogo, CloudLogo, Tooltip } from '@automattic/co
 import { formatCurrency } from '@automattic/number-formatters';
 import { useTranslate } from 'i18n-calypso';
 import { useCallback, useRef, useState, type JSX } from 'react';
+import { flushSync } from 'react-dom';
 import useIssueLicenses from 'calypso/jetpack-cloud/sections/partner-portal/hooks/use-issue-licenses';
 import { partnerPortalBasePath } from 'calypso/lib/jetpack/paths';
 import { addQueryArgs } from 'calypso/lib/url';
 import { useDispatch, useSelector } from 'calypso/state';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
-import { infoNotice } from 'calypso/state/notices/actions';
+import { errorNotice, infoNotice } from 'calypso/state/notices/actions';
 import useProductsQuery from 'calypso/state/partner-portal/licenses/hooks/use-products-query';
 import { doesPartnerRequireAPaymentMethod } from 'calypso/state/partner-portal/partner/selectors';
+import { type APIError } from 'calypso/state/partner-portal/types';
 import FeatureItem from './feature-item';
 import './style.scss';
 
@@ -34,12 +36,12 @@ interface PlanInfo {
 
 export default function CardContent( {
 	planSlug,
-	isRequesting,
-	setIsRequesting,
+	requestedProduct,
+	setRequestedProduct,
 }: {
 	planSlug: string;
-	isRequesting: boolean;
-	setIsRequesting: any;
+	requestedProduct: string | null;
+	setRequestedProduct: ( product: string | null ) => void;
 } ) {
 	const dispatch = useDispatch();
 	const translate = useTranslate();
@@ -144,12 +146,17 @@ export default function CardContent( {
 
 	const plan = getPlanInfo( planSlug );
 
-	const { issueLicenses } = useIssueLicenses();
+	const { issueLicenses } = useIssueLicenses( {
+		onError: ( error: APIError ) =>
+			dispatch(
+				errorNotice( error.message || translate( 'Something went wrong. Please try again.' ) )
+			),
+	} );
 
-	const onCTAClick = useCallback( () => {
-		const productSlug =
-			planSlug === PLAN_BUSINESS ? 'wpcom-hosting-business' : 'wpcom-hosting-ecommerce';
+	const productSlug =
+		planSlug === PLAN_BUSINESS ? 'wpcom-hosting-business' : 'wpcom-hosting-ecommerce';
 
+	const onCTAClick = useCallback( async () => {
 		if ( paymentMethodRequired ) {
 			const nextStep = addQueryArgs(
 				{
@@ -163,16 +170,30 @@ export default function CardContent( {
 			return;
 		}
 
-		setIsRequesting( true );
+		// Disable both buttons before a second click in the same tick can issue another license.
+		flushSync( () => setRequestedProduct( productSlug ) );
 
-		dispatch( infoNotice( translate( 'A new WordPress.com site is on the way!' ) ) );
 		dispatch( recordTracksEvent( getCTAEventName( planSlug ) ) );
 
-		issueLicenses( [ { slug: productSlug, quantity: 1 } ] );
+		const [ license ] = await issueLicenses( [ { slug: productSlug, quantity: 1 } ] );
 
-		setIsRequesting( false );
+		if ( license.status === 'rejected' ) {
+			setRequestedProduct( null );
+			return;
+		}
+
+		// The buttons stay disabled, as the dashboard can take a moment to load.
+		dispatch( infoNotice( translate( 'A new WordPress.com site is on the way!' ) ) );
 		page.redirect( '/dashboard?provisioning=true' );
-	}, [ planSlug, paymentMethodRequired, setIsRequesting, dispatch, translate, issueLicenses ] );
+	}, [
+		planSlug,
+		productSlug,
+		paymentMethodRequired,
+		setRequestedProduct,
+		dispatch,
+		translate,
+		issueLicenses,
+	] );
 
 	if ( ! plan ) {
 		return null;
@@ -193,7 +214,8 @@ export default function CardContent( {
 					className="wpcom-atomic-hosting__card-button"
 					primary
 					onClick={ onCTAClick }
-					disabled={ isRequesting }
+					busy={ requestedProduct === productSlug }
+					disabled={ requestedProduct !== null }
 				>
 					{ translate( 'Get %(title)s', {
 						args: {

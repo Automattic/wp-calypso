@@ -1,14 +1,11 @@
-import {
-	Button,
-	Modal,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, Modal } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { purchasesRoute } from '../../../../app-dotcom/routes/me/billing/purchases/route';
+import { Stack } from '@wordpress/ui';
+import { billingPurchasesRoute } from '../../../../app-dotcom/routes/me/billing/purchases/route';
 import { ButtonStack } from '../../../../components/button-stack';
 import RouterLinkButton from '../../../../components/router-link-button';
+import { Text } from '../../../../components/text';
 
 interface PurchasesModalProps {
 	onClose: () => void;
@@ -17,7 +14,7 @@ interface PurchasesModalProps {
 export default function PurchasesModal( { onClose }: PurchasesModalProps ) {
 	return (
 		<Modal title={ __( 'Delete account' ) } onRequestClose={ onClose }>
-			<VStack spacing={ 6 }>
+			<Stack direction="column" gap="xl">
 				<Text>{ __( 'You still have active purchases on your account.' ) }</Text>
 				<Text>
 					{ createInterpolateElement(
@@ -25,7 +22,7 @@ export default function PurchasesModal( { onClose }: PurchasesModalProps ) {
 							'To delete your account, you‘ll need to <a>cancel any active purchases</a> before proceeding.'
 						),
 						{
-							a: <RouterLinkButton variant="link" to={ purchasesRoute.fullPath } />,
+							a: <RouterLinkButton variant="link" to={ billingPurchasesRoute.fullPath } />,
 						}
 					) }
 				</Text>
@@ -33,11 +30,15 @@ export default function PurchasesModal( { onClose }: PurchasesModalProps ) {
 					<Button __next40pxDefaultSize variant="tertiary" onClick={ onClose }>
 						{ __( 'Back' ) }
 					</Button>
-					<RouterLinkButton __next40pxDefaultSize variant="primary" to={ purchasesRoute.fullPath }>
+					<RouterLinkButton
+						__next40pxDefaultSize
+						variant="primary"
+						to={ billingPurchasesRoute.fullPath }
+					>
 						{ __( 'Manage purchases' ) }
 					</RouterLinkButton>
 				</ButtonStack>
-			</VStack>
+			</Stack>
 		</Modal>
 	);
 }

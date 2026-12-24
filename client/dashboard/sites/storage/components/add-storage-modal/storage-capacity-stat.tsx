@@ -1,6 +1,7 @@
-import { __experimentalHStack as HStack, __experimentalText as Text } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useIntlLocale } from '../../../../app/locale';
+import { Text } from '../../../../components/text';
 import { formatStorage } from '../../utils';
 import './storage-capacity-stat.scss';
 
@@ -41,10 +42,10 @@ export function StorageCapacityStat( {
 
 	return (
 		<div className="dashboard-storage-capacity-stat">
-			<HStack alignment="baseline" spacing={ 2 } justify="space-between">
+			<Stack gap="sm" align="baseline" justify="space-between">
 				<div className="dashboard-storage-capacity-stat__metric">{ totalCapacity }</div>
 				<div className="dashboard-storage-capacity-stat__description">{ description }</div>
-			</HStack>
+			</Stack>
 			<div
 				className="dashboard-storage-capacity-stat__progress-bar"
 				role="progressbar"
@@ -59,10 +60,10 @@ export function StorageCapacityStat( {
 					style={ { width: `${ addOnWidth }%` } }
 				/>
 			</div>
-			<HStack spacing={ 2 } alignment="left">
+			<Stack gap="sm" align="center" justify="flex-start">
 				<Text
-					variant="muted"
-					size={ 12 }
+					variant="body-sm"
+					tone="muted"
 					className="dashboard-storage-capacity-stat__legend-item dashboard-storage-capacity-stat__legend-item--current"
 				>
 					{ sprintf(
@@ -72,8 +73,8 @@ export function StorageCapacityStat( {
 					) }
 				</Text>
 				<Text
-					variant="muted"
-					size={ 12 }
+					variant="body-sm"
+					tone="muted"
 					className="dashboard-storage-capacity-stat__legend-item dashboard-storage-capacity-stat__legend-item--addon"
 				>
 					{ sprintf(
@@ -82,7 +83,7 @@ export function StorageCapacityStat( {
 						formatStorage( addOnCapacityBytes, locale )
 					) }
 				</Text>
-			</HStack>
+			</Stack>
 		</div>
 	);
 }

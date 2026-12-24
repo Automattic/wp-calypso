@@ -5,8 +5,6 @@ import {
 import { useMutation } from '@tanstack/react-query';
 import {
 	__experimentalConfirmDialog as ConfirmDialog,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
 	BaseControl,
 	Button,
 } from '@wordpress/components';
@@ -15,6 +13,7 @@ import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { sprintf, __ } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import React, { useEffect, useState } from 'react';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
@@ -22,6 +21,7 @@ import { Card, CardBody } from '../../../../components/card';
 import ClipboardInputControl from '../../../../components/clipboard-input-control';
 import InlineSupportLink from '../../../../components/inline-support-link';
 import { SectionHeader } from '../../../../components/section-header';
+import { Text } from '../../../../components/text';
 import type { SftpUser } from '@automattic/api-core';
 import type { DataFormControlProps, Field } from '@wordpress/dataviews';
 
@@ -208,7 +208,7 @@ export default function SftpCard( {
 	return (
 		<Card>
 			<CardBody>
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<SectionHeader
 						title={ __( 'SFTP' ) }
 						description={ createInterpolateElement(
@@ -241,7 +241,7 @@ export default function SftpCard( {
 							{ __( 'Delete credentials' ) }
 						</Button>
 					</ButtonStack>
-				</VStack>
+				</Stack>
 			</CardBody>
 			<ConfirmDialog
 				isOpen={ showResetPasswordConfirmDialog }
@@ -261,7 +261,7 @@ export default function SftpCard( {
 				onConfirm={ () => handleConfirmDelete() }
 				onCancel={ () => setShowDeleteConfirmDialog( false ) }
 			>
-				<VStack spacing={ 3 }>
+				<Stack direction="column" gap="md">
 					<Text>
 						{ __(
 							'This deletes the SFTP credentials for this site, so SFTP clients, deployment tools, and scripts that use them will stop connecting. You can create new credentials at any time, with a new password.'
@@ -278,7 +278,7 @@ export default function SftpCard( {
 									) }
 						</Text>
 					) }
-				</VStack>
+				</Stack>
 			</ConfirmDialog>
 		</Card>
 	);

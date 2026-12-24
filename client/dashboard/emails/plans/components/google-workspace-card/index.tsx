@@ -1,14 +1,12 @@
 import { formatCurrency } from '@automattic/number-formatters';
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-	Button,
-} from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { useInstanceId } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
 import { chevronDown, chevronUp } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { Card, CardBody } from '../../../../components/card';
+import { Heading } from '../../../../components/heading';
 import { Text } from '../../../../components/text';
 import GoogleLogo from '../../../../images/google-logo.svg';
 import { IntervalLength } from '../../../types';
@@ -51,19 +49,19 @@ export function GoogleWorkspaceCard( {
 	return (
 		<Card>
 			<CardBody>
-				<HStack alignment="topLeft" justify="flex-start" spacing={ 4 } style={ { minWidth: 0 } }>
+				<Stack gap="lg" align="flex-start" justify="flex-start" style={ { minWidth: 0 } }>
 					<img src={ GoogleLogo } alt="" width={ 30 } height={ 30 } />
-					<VStack spacing={ 2 } justify="flex-start" style={ { minWidth: 0, flex: 1 } }>
-						<Text as="h2" size={ 16 } weight={ 600 }>
+					<Stack
+						direction="column"
+						gap="sm"
+						justify="flex-start"
+						style={ { minWidth: 0, flex: 1 } }
+					>
+						<Heading level={ 2 } variant="heading-lg">
 							{ name }
-						</Text>
-						<HStack alignment="center" justify="space-between" spacing={ 4 }>
-							<HStack
-								justify="flex-start"
-								spacing={ 1 }
-								expanded={ false }
-								style={ { minWidth: 0 } }
-							>
+						</Heading>
+						<Stack gap="lg" align="center" justify="space-between">
+							<Stack gap="xs" align="center" justify="flex-start" style={ { minWidth: 0 } }>
 								<Text>
 									{ __(
 										'Business email with Gmail. Includes other collaboration and productivity tools from Google.'
@@ -77,7 +75,7 @@ export function GoogleWorkspaceCard( {
 									aria-controls={ featuresId }
 									onClick={ () => setShowFeatures( ! showFeatures ) }
 								/>
-							</HStack>
+							</Stack>
 							<Button
 								__next40pxDefaultSize
 								className="google-workspace-card-action"
@@ -88,7 +86,7 @@ export function GoogleWorkspaceCard( {
 							>
 								{ __( 'Get Google Workspace' ) }
 							</Button>
-						</HStack>
+						</Stack>
 						{ showFeatures && (
 							<ul id={ featuresId } className="google-workspace-card-features">
 								{ features.map( ( feature, featureIndex ) => (
@@ -96,22 +94,20 @@ export function GoogleWorkspaceCard( {
 								) ) }
 							</ul>
 						) }
-						<HStack justify="flex-start" spacing={ 1 } expanded={ false }>
-							<Text size={ 16 } weight={ 600 }>
-								{ price }
-							</Text>
-							<Text variant="muted">
+						<Stack gap="xs" align="center" justify="flex-start">
+							<Text variant="heading-lg">{ price }</Text>
+							<Text tone="muted">
 								{ interval === IntervalLength.Annually ? __( '/year' ) : __( '/month' ) }
 							</Text>
-						</HStack>
+						</Stack>
 						{ ! available && (
-							<Text variant="muted">{ __( 'Not available for this domain name.' ) }</Text>
+							<Text tone="muted">{ __( 'Not available for this domain name.' ) }</Text>
 						) }
 						{ available && hasFreeTrial && (
 							<div className="google-workspace-card-trial">{ __( '3 month free trial' ) }</div>
 						) }
-					</VStack>
-				</HStack>
+					</Stack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

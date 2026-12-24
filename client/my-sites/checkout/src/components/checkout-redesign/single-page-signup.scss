@@ -1,0 +1,393 @@
+@import '@wordpress/base-styles/breakpoints';
+@import '@wordpress/base-styles/colors';
+@import '@wordpress/base-styles/variables';
+
+// Single-page signup's own styles, on top of Variant 1's. Every rule stays
+// inside `is-single-page-signup`, so the experiment's arms never get them.
+// `:not( .is-step-container-v2 )` matches Variant 1's page rules, so these
+// still win over them. Signup never runs in the onboarding layout.
+.checkout-wrapper.checkout-redesign.is-single-page-signup:not( .is-step-container-v2 ) {
+	// The summary's first card starts level with the top of the letters of the
+	// form's first heading.
+	@media (min-width: #{ $break-large }) {
+		.checkout-sidebar-content {
+			padding-block-start: calc( var( --masterbar-checkout-height, 72px ) + 52px );
+		}
+	}
+
+	// No title over the summary; screen readers still get it.
+	.checkout-redesign-summary-rows__title {
+		clip-path: inset( 50% );
+		height: 1px;
+		overflow: hidden;
+		position: absolute;
+		white-space: nowrap;
+		width: 1px;
+	}
+
+	// The cart cards above the form, as wide as it. Every section is 32px from
+	// the next one: the steps bring that space, so nothing else adds to it.
+	.checkout-redesign-form-cards {
+		padding-block-start: 23px;
+		width: 100%;
+
+		.checkout-redesign-cart-cards {
+			margin-block-end: 0;
+		}
+	}
+
+	.checkout-contact-form-step .checkout-steps__step-content > :last-child {
+		margin-block-end: 0;
+	}
+
+	// The domains as a section: the steps' heading, then the domains and the
+	// search with no box around them.
+	.checkout-redesign-cart-cards__section-title {
+		color: $gray-900;
+		font-size: $font-size-x-large;
+		font-weight: 500;
+		line-height: 24px;
+		margin: 0 0 16px;
+
+		&:has( + .is-empty ) {
+			margin-block-end: 8px;
+		}
+	}
+
+	.checkout-redesign-cart-cards__card.is-bare {
+		background: none;
+		border-radius: 0;
+		box-shadow: none;
+		padding: 0;
+
+		.checkout-redesign-cart-cards__domain-search {
+			background: none;
+			border: 0;
+			border-radius: 0;
+			margin: 0;
+			padding: 0;
+		}
+
+		.checkout-redesign-cart-cards__item-text {
+			min-height: 0;
+		}
+	}
+
+	.checkout-redesign-cart-cards__card.is-empty {
+		.checkout-redesign-cart-cards__item-text {
+			margin-block-end: 16px;
+		}
+
+		.checkout-redesign-cart-cards__item-line {
+			color: var( --studio-gray-60 );
+			font-size: 0.875rem;
+		}
+	}
+
+	// Phones: the steps' 18px headings, and 32px under the plan's card too.
+	@media (max-width: #{ $break-large - 1 }) {
+		.checkout-redesign-cart-cards__section {
+			margin-block-start: 16px;
+
+			&:first-child {
+				margin-block-start: 0;
+			}
+		}
+
+		.checkout-redesign-cart-cards__section-title {
+			font-size: 1.125rem; /* stylelint-disable-line scales/font-sizes */
+		}
+	}
+
+	// The plan's row in the summary, where it's changed and removed: the size of
+	// the rows under it, without the cart cards' box.
+	.checkout-redesign-cart-cards__card.is-in-summary {
+		background: none;
+		border-radius: 0;
+		box-shadow: none;
+		padding: 0;
+
+		.checkout-redesign-cart-cards__item-text {
+			gap: 0;
+			min-height: 0;
+		}
+
+		.checkout-redesign-cart-cards__item-name,
+		.checkout-redesign-cart-cards__item-price {
+			font-size: 0.875rem;
+		}
+
+		.checkout-redesign-cart-cards__item-price {
+			gap: 8px;
+		}
+
+		.checkout-redesign-cart-cards__item-line,
+		.checkout-redesign-cart-cards__remove {
+			font-size: $font-size-small;
+			line-height: 16px;
+		}
+	}
+
+	// What the plan includes, under its term: a row for each, with what
+	// it would cost on its own. The card's 16px gap above it, as above the nudge.
+	.checkout-redesign-plan-extras {
+		font-size: $font-size-small;
+		line-height: 20px;
+	}
+
+	.checkout-redesign-plan-extras__title {
+		color: $gray-900;
+		font-size: $font-size-small;
+		font-weight: 500;
+		line-height: 20px;
+		margin: 0 0 4px;
+
+		[role='tooltip'] {
+			font-weight: 400;
+		}
+	}
+
+	.checkout-redesign-plan-extras__list {
+		list-style: none;
+		margin: 0;
+
+		li {
+			color: var( --studio-gray-60 );
+			display: flex;
+			gap: 12px;
+			justify-content: space-between;
+			margin: 0 0 4px;
+		}
+	}
+
+	.checkout-redesign-plan-extras__price {
+		color: $gray-900;
+		display: flex;
+		gap: 8px;
+		white-space: nowrap;
+
+		s {
+			color: var( --studio-gray-50 );
+		}
+	}
+
+	// Pay at the end of the summary (SummaryPay). In its tray at the window's
+	// foot it has the pane's colour behind it and a rule over it; in its own
+	// place, 24px under the totals, neither. Its size is the same in both, so
+	// nothing moves as the tray comes and goes.
+	.checkout-redesign-summary-pay {
+		bottom: 0;
+		margin-block-start: 8px;
+		padding-block: 16px;
+		position: sticky;
+		z-index: 3;
+
+		&::before {
+			backdrop-filter: blur( 12px );
+			background: color-mix( in srgb, var( --checkout-redesign-pane ) 82%, transparent );
+			border-block-start: 1px solid rgba( $black, 0.08 );
+			content: '';
+			inset-block: 0;
+			inset-inline: -16px;
+			opacity: 0;
+			pointer-events: none;
+			position: absolute;
+			transition: opacity 150ms ease-out;
+			z-index: -1;
+		}
+
+		&[data-in-tray]::before {
+			opacity: 1;
+		}
+
+		.checkout-steps__submit-button-wrapper {
+			padding: 0;
+		}
+
+		> .components-notice {
+			margin: 0 0 12px;
+		}
+	}
+
+	.checkout__summary-body > .checkout-pay-button-footer {
+		margin-block-start: 8px;
+	}
+
+	// Phones: Pay in a bar fixed to the window's foot all the way down, as in
+	// checkout's own phone layout; Variant 1's summary card puts it back in the
+	// page. The last step keeps the bar's measured height free under it.
+	@media (max-width: #{ $break-large - 1 }) {
+		&:has( .checkout-redesign-phone-summary ) {
+			.checkout-steps__submit-button-wrapper {
+				background: var( --studio-white );
+				border-block-start: 1px solid rgba( $black, 0.08 );
+				box-shadow: none;
+				inset-block-end: 0;
+				inset-inline: 0;
+				padding: 12px 16px calc( 16px + env( safe-area-inset-bottom ) );
+				position: fixed;
+				width: auto;
+				z-index: 10;
+			}
+
+			.checkout__step-wrapper--last-step {
+				margin-block-end: var( --submit-button-height, 100px );
+			}
+		}
+	}
+
+	// The loading screen (SignupLoadingForm and SignupLoadingSummary): grey bars
+	// where the sections, the plan and the totals will be, with their spacing.
+	.checkout-redesign-loading.is-form {
+		display: flex;
+		flex-direction: column;
+		gap: 32px;
+		width: 100%;
+
+		@media (min-width: #{ $break-large }) {
+			padding-block-start: 23px;
+		}
+
+		@media (max-width: #{ $break-large - 1 }) {
+			box-sizing: border-box;
+			padding-inline: 16px;
+		}
+	}
+
+	.checkout-redesign-loading__section,
+	.checkout-redesign-loading__plan {
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+	}
+
+	.checkout-redesign-loading__lines {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+
+	.checkout-redesign-loading__row {
+		align-items: center;
+		display: flex;
+		justify-content: space-between;
+	}
+
+	.checkout-redesign-loading__tiles {
+		display: flex;
+		gap: 12px;
+	}
+
+	.checkout-redesign-loading__terms {
+		border: 1px solid rgba( $black, 0.08 );
+		border-radius: 4px;
+
+		.checkout-redesign-loading__row {
+			height: 40px;
+			padding-inline: 16px;
+
+			& + .checkout-redesign-loading__row {
+				border-block-start: 1px solid rgba( $black, 0.08 );
+			}
+		}
+	}
+
+	.checkout-redesign-loading__due {
+		border-block-start: 1px solid $gray-200;
+		padding-block-start: 16px;
+	}
+
+	.checkout-redesign-loading__phone-summary {
+		padding: 16px;
+	}
+
+	.checkout-redesign-loading__bar {
+		animation: checkout-redesign-loading-pulse 1.5s ease-in-out infinite;
+		background: rgba( $black, 0.08 );
+		border-radius: 4px;
+		display: block;
+		max-width: 100%;
+	}
+
+	// The summary stays put 32px from the window's top, or, when it's taller than
+	// the window, once its end is 32px from the bottom.
+	@media (min-width: #{ $break-large }) {
+		.checkout__summary-area {
+			top: min( 32px, calc( 100vh - var( --checkout-redesign-summary-height, 0px ) - 32px ) );
+		}
+	}
+
+	// The totals, Pay's line and the coupon sit on the pane, not in a card, as
+	// in Variant 1: level with the plan card's edges and 24px under it.
+	.checkout-redesign-summary-rows__card.is-totals {
+		background: none;
+		border: 0;
+		border-radius: 0;
+		padding: 0;
+	}
+
+	// The lines under an item's name, spaced as the renewals' are.
+	.checkout-redesign-order-items
+		:is( .checkout-redesign-receipt__line, .checkout-redesign-receipt__note ) {
+		line-height: 18px;
+	}
+
+	// The rule between the plan and the first row under it, as between rows.
+	.checkout-redesign-summary-rows__plan:not( :empty )
+		+ .checkout-redesign-order-items
+		.checkout-redesign-order-items__item {
+		padding-block-start: 25px;
+
+		&::before {
+			border-block-start: 1px solid rgba( $black, 0.08 );
+			content: '';
+			inset-block-start: 12px;
+			inset-inline: 0;
+			position: absolute;
+		}
+	}
+
+	// The domains' length menus at one width, so their edges line up.
+	.checkout-redesign-cart-cards__select.form-select {
+		min-width: 200px;
+	}
+
+	// The card brands centred on the 40px card number field, not on the field
+	// and the error under it, which shares their box.
+	.checkout-redesign-card-brands {
+		block-size: 40px;
+		inset-block-end: auto;
+	}
+
+	// Checkout drops the space between the form and the grey pane at this width;
+	// the cards' edges need some.
+	@media (min-width: #{ $break-large }) and (max-width: 1024px) {
+		.checkout-main-content {
+			padding-inline-end: 24px;
+		}
+	}
+
+	@media ( prefers-reduced-motion: reduce ) {
+		.checkout-redesign-summary-pay::before {
+			transition: none;
+		}
+
+		.checkout-redesign-loading__bar {
+			animation: none;
+		}
+	}
+}
+
+@keyframes checkout-redesign-loading-pulse {
+	50% {
+		opacity: 0.4;
+	}
+}
+
+// Phones, single-page signup: the help button sits 16px above the Pay bar
+// (help-center-fab reads --bottom-bar-height; checkout measures the bar).
+@media (max-width: #{ $break-large - 1 }) {
+	body:has( .checkout-wrapper.is-single-page-signup .checkout-redesign-phone-summary ) {
+		--bottom-bar-height: var( --submit-button-height, 0px );
+	}
+}

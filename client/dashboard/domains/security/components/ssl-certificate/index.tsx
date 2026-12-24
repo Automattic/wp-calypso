@@ -1,15 +1,10 @@
 import { provisionSslCertificateMutation } from '@automattic/api-queries';
 import { CONTACT } from '@automattic/urls';
 import { useMutation } from '@tanstack/react-query';
-import {
-	Button,
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import { ReactElement } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { useIntlLocale } from '../../../../app/locale';
@@ -20,6 +15,7 @@ import { Card, CardBody } from '../../../../components/card';
 import InlineSupportLink from '../../../../components/inline-support-link';
 import RouterLink from '../../../../components/router-link';
 import { SectionHeader } from '../../../../components/section-header';
+import { Text } from '../../../../components/text';
 import { parseDateAsUTC } from '../../../../utils/datetime';
 import { useSslStatusLabels } from '../../hooks/use-ssl-status-labels';
 import type { Domain, SslDetails } from '@automattic/api-core';
@@ -220,7 +216,7 @@ export default function SslCertificate( { domainName, domain, sslDetails }: SslC
 		const timeUntilNextAttempt = nextAttempt ? getTimeUntil( nextAttempt, locale ) : null;
 
 		return (
-			<VStack spacing={ 1 }>
+			<Stack direction="column" gap="xs">
 				{ lastError && (
 					<Text>
 						{ createInterpolateElement(
@@ -244,7 +240,7 @@ export default function SslCertificate( { domainName, domain, sslDetails }: SslC
 						) }
 					</Text>
 				) }
-			</VStack>
+			</Stack>
 		);
 	};
 
@@ -342,10 +338,12 @@ export default function SslCertificate( { domainName, domain, sslDetails }: SslC
 	return (
 		<Card>
 			<CardBody>
-				<VStack spacing={ 2 }>
+				<Stack direction="column" gap="sm">
 					<SectionHeader title={ __( 'SSL certificate' ) } level={ 3 } />
-					<VStack spacing={ 6 }>
-						<HStack justify="flex-start">{ renderBadge() }</HStack>
+					<Stack direction="column" gap="xl">
+						<Stack gap="sm" align="center" justify="flex-start">
+							{ renderBadge() }
+						</Stack>
 						<Text>{ getSslStatusMessage( sslDetails ) }</Text>
 						{ renderAttemptDetails() }
 						{ showFailureReasons && renderFailureReasons( sslDetails.failure_reasons ?? [] ) }
@@ -369,8 +367,8 @@ export default function SslCertificate( { domainName, domain, sslDetails }: SslC
 								</Button>
 							</ButtonStack>
 						) }
-					</VStack>
-				</VStack>
+					</Stack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

@@ -55,6 +55,7 @@ import {
 	hasDisabledCheckpointAction,
 	withComputedActions,
 } from '../../utils/message-actions';
+import { broadcastTaskUpdateSiteChanges } from '../../utils/site-changes-broadcast';
 import AgentChat from '../agent-chat';
 import { type Options as ChatHeaderOptions } from '../chat-header';
 import SiteSetupChecklist from '../site-setup-checklist';
@@ -179,6 +180,7 @@ export default function OrchestratorChat( {
 				if ( isCurrentStreamGeneration( streamGeneration ) ) {
 					recordRetriedToolCall( update );
 					recordTaskUpdate( update );
+					broadcastTaskUpdateSiteChanges( update );
 				}
 
 				trackResponseOutcome( update );

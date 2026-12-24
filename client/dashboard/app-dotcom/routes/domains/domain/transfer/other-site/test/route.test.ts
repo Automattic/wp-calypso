@@ -3,27 +3,22 @@
  */
 
 import { screen } from '@testing-library/react';
-import nock from 'nock';
 import {
-	mockPreferences,
 	mockDomain,
+	mockSites,
 	renderRoute,
+	testDomain,
 } from '../../../../../../../test-utils/render-route';
 import '..';
 
 describe( '/domains/$domainName/transfer/other-site', () => {
 	beforeEach( () => {
-		mockPreferences();
 		mockDomain();
-		nock( 'https://public-api.wordpress.com' )
-			.persist()
-			.get( '/rest/v1.2/me/sites' )
-			.query( true )
-			.reply( 200, { sites: [] } );
+		mockSites( [] );
 	} );
 
 	test( 'renders', async () => {
-		renderRoute( '/domains/example.com/transfer/other-site' );
+		renderRoute( `/domains/${ testDomain.domain }/transfer/other-site` );
 
 		expect(
 			await screen.findByRole( 'heading', { name: 'Attach to another site' } )

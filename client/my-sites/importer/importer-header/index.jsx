@@ -1,6 +1,5 @@
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 import { connect } from 'react-redux';
 import ImporterLogo from 'calypso/my-sites/importer/importer-logo';
@@ -16,16 +15,6 @@ const startStates = [ appStates.DISABLED, appStates.INACTIVE ];
 
 class ImporterHeader extends PureComponent {
 	static displayName = 'ImporterHeader';
-
-	static propTypes = {
-		importerStatus: PropTypes.shape( {
-			importerState: PropTypes.string.isRequired,
-			type: PropTypes.string.isRequired,
-		} ),
-		description: PropTypes.node.isRequired,
-		icon: PropTypes.string.isRequired,
-		title: PropTypes.string.isRequired,
-	};
 
 	render() {
 		const { importerStatus, icon, title, description } = this.props;

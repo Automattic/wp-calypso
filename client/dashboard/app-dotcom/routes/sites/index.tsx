@@ -22,6 +22,7 @@ import { DataViewsEmptyStateLayout } from '../../../components/dataviews-empty-s
 import { PageHeader } from '../../../components/page-header';
 import PageLayout from '../../../components/page-layout';
 import { SitesNoticeArbiter } from '../../../sites/components/notice-arbiter';
+import GiftPromoBar from '../../../sites/gift-promo-bar';
 import AddNewSite from '../../../sites/site-list/components/add-new-site';
 import {
 	EmptyDeletedSitesStateContent,
@@ -57,7 +58,7 @@ function filterSortAndPaginateSites( sites: Site[], view: View, totalItems: numb
 	};
 }
 
-export default function Sites( { search = {} }: { search?: SitesSearch } ) {
+export default function SitesScreen( { search = {} }: { search?: SitesSearch } ) {
 	const { recordTracksEvent } = useAnalytics();
 	const isRestoringAccount = !! search.restored;
 
@@ -91,7 +92,6 @@ export default function Sites( { search = {} }: { search?: SitesSearch } ) {
 	} );
 
 	const { sites, isLoadingSites, totalItems } = useSiteListQuery( view, {
-		isDefaultView: ! resetView && ! view.search && view.page === 1,
 		isRestoringAccount,
 		isAutomattician,
 	} );
@@ -202,6 +202,7 @@ export default function Sites( { search = {} }: { search?: SitesSearch } ) {
 					emptySitesState
 				) }
 			</PageLayout>
+			<GiftPromoBar />
 			{ /* ExPlat's Evergreen A/A Test Experiment:
 			 *
 			 * This continually starts a new experiment every week that doesn't render anything and

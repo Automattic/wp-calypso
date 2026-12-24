@@ -2,7 +2,6 @@ import config from '@automattic/calypso-config';
 import { isWithinBreakpoint, subscribeIsWithinBreakpoint } from '@automattic/viewport';
 import { useBreakpoint } from '@automattic/viewport-react';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { Component, useEffect } from 'react';
 import { connect } from 'react-redux';
 import QueryAgencies from 'calypso/a8c-for-agencies/data/agencies/query-agencies';
@@ -39,7 +38,6 @@ import UserVerificationChecker from 'calypso/lib/user/verification-checker';
 import { isFetchingAdminColor } from 'calypso/state/admin-color/selectors';
 import { loadTrackingTool } from 'calypso/state/analytics/actions';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
-import { hasDashboardOptIn } from 'calypso/state/dashboard/selectors';
 import { getSidebarType, SidebarType } from 'calypso/state/global-sidebar/selectors';
 import { isUserNewerThan, WEEK_IN_MILLISECONDS } from 'calypso/state/guided-tours/contexts';
 import { getCurrentOAuth2Client } from 'calypso/state/oauth2-clients/ui/selectors';
@@ -264,19 +262,6 @@ function SidebarOverflowDelay( { layoutFocus } ) {
 }
 
 class Layout extends Component {
-	static propTypes = {
-		primary: PropTypes.element,
-		secondary: PropTypes.element,
-		focus: PropTypes.object,
-		// connected props
-		masterbarIsHidden: PropTypes.bool,
-		isSupportSession: PropTypes.bool,
-		sectionGroup: PropTypes.string,
-		sectionName: PropTypes.string,
-		colorScheme: PropTypes.string,
-		isGravatarDomain: PropTypes.bool,
-	};
-
 	constructor( props ) {
 		super( props );
 		this.state = {
@@ -629,8 +614,6 @@ export default withCurrentRoute(
 			currentRoute.startsWith( '/start/domain-for-gravatar' ) ||
 			( isCheckoutSection && hasGravatarDomainQueryParam( state ) );
 
-		const dashboardOptIn = hasDashboardOptIn( state );
-
 		const isEnabledThemeUniversalHeader =
 			config.isEnabled( 'themes/universal-header' ) &&
 			[ 'themes', 'theme' ].includes( sectionName );
@@ -648,9 +631,7 @@ export default withCurrentRoute(
 			( ! config.isEnabled( 'marketplace-redesign' ) || ! isLoggedIn );
 
 		const hasUniversalHeader =
-			dashboardOptIn &&
-			! siteId &&
-			( isEnabledThemeUniversalHeader || isEnabledPluginsUniversalHeader );
+			! siteId && ( isEnabledThemeUniversalHeader || isEnabledPluginsUniversalHeader );
 
 		return {
 			masterbarIsHidden,

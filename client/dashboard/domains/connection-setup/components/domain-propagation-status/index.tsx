@@ -1,13 +1,10 @@
 import { domainPropagationStatusQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import {
-	__experimentalText as Text,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { Card, CardBody } from '../../../../components/card';
+import { Text } from '../../../../components/text';
 import { useTimeSince } from '../../../../components/time-since';
 
 function PropagationStatusIndicator( { propagated }: { propagated: boolean } ) {
@@ -42,35 +39,28 @@ export default function DomainPropagationStatus( { domainName }: { domainName: s
 	}
 
 	return (
-		<VStack spacing={ 4 }>
-			<Text size="medium" weight={ 500 }>
-				{ __( 'Global propagation status' ) }
-			</Text>
+		<Stack direction="column" gap="lg">
+			<Text variant="heading-md">{ __( 'Global propagation status' ) }</Text>
 			<Card>
 				<CardBody>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						{ rows.map( ( row ) => (
-							<HStack key={ row[ 0 ].area_code } spacing={ 4 } justify="space-between">
+							<Stack gap="lg" align="center" justify="space-between" key={ row[ 0 ].area_code }>
 								{ row.map( ( area ) => (
-									<HStack
-										key={ area.area_code }
-										spacing={ 2 }
-										justify="flex-start"
-										expanded={ false }
-									>
+									<Stack gap="sm" align="center" justify="flex-start" key={ area.area_code }>
 										<PropagationStatusIndicator propagated={ area.propagated } />
 										<Text>{ area.area_name }</Text>
-									</HStack>
+									</Stack>
 								) ) }
-							</HStack>
+							</Stack>
 						) ) }
-					</VStack>
+					</Stack>
 				</CardBody>
 			</Card>
-			<Text variant="muted" size={ 12 }>
+			<Text variant="body-sm" tone="muted">
 				{ /* translators: %s is the time the status was last checked */ }
 				{ __( 'Last checked' ) } { lastChecked }
 			</Text>
-		</VStack>
+		</Stack>
 	);
 }

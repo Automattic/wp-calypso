@@ -138,6 +138,13 @@ export interface Purchase {
 
 export type AllPurchasesResponse = Array< Purchase >;
 
+// wpcom/v2 `/sites/{id}/atomic/transfers/latest`, trimmed to what teardown reads.
+export interface AtomicTransfer {
+	atomic_transfer_id: number;
+	blog_id: number;
+	status: string;
+}
+
 // helpers read and post it back.
 // helpers read it. Products keep their untyped fields when posted back.
 export interface CartProduct {
@@ -182,8 +189,9 @@ export interface Invite {
 	invite_key: string;
 	role: string;
 	is_pending: boolean;
+	invite_date: string;
 	user: {
-		email: string; // Email address for the invited user.
+		email: string | false; // Email address for the invited user, `false` once they have an account.
 	};
 	invited_by: {
 		ID: number;

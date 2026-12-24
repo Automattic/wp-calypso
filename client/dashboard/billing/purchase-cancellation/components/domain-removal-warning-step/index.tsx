@@ -1,12 +1,9 @@
 import { domainQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import {
-	__experimentalVStack as VStack,
-	Button,
-	__experimentalHeading as Heading,
-} from '@wordpress/components';
+import { Button, __experimentalHeading as Heading } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, _x, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { ButtonStack } from '../../../../components/button-stack';
 import RouterLinkButton from '../../../../components/router-link-button';
 import { Text } from '../../../../components/text';
@@ -34,8 +31,8 @@ export default function DomainRemovalWarningStep( {
 	const canTransfer = domain?.can_transfer_to_any_user || domain?.can_transfer_to_other_site;
 
 	return (
-		<VStack spacing={ 8 }>
-			<VStack spacing={ 3 }>
+		<Stack direction="column" gap="2xl">
+			<Stack direction="column" gap="md">
 				<Heading level={ 3 }>
 					{ sprintf(
 						/* translators: %(domainName)s is the domain name */
@@ -104,7 +101,7 @@ export default function DomainRemovalWarningStep( {
 				</Text>
 
 				<Text>{ __( 'Do you still want to continue with deleting your domain?' ) }</Text>
-			</VStack>
+			</Stack>
 
 			<ButtonStack justify="flex-start">
 				<Button
@@ -124,6 +121,6 @@ export default function DomainRemovalWarningStep( {
 					{ _x( 'Continue', 'Accept this change and continue with this action' ) }
 				</Button>
 			</ButtonStack>
-		</VStack>
+		</Stack>
 	);
 }

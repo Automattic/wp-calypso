@@ -1,12 +1,13 @@
-import { __experimentalVStack as VStack, __experimentalText as Text } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Icon, inbox } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { SectionHeader } from '../../../../components/section-header';
+import { Text } from '../../../../components/text';
 
 export function EmailConfirmation( { userEmail }: { userEmail: string } ) {
 	return (
-		<VStack spacing={ 4 }>
+		<Stack direction="column" gap="lg">
 			<SectionHeader
 				title={ __( 'Check your inbox' ) }
 				decoration={ <Icon icon={ inbox } /> }
@@ -22,6 +23,6 @@ export function EmailConfirmation( { userEmail }: { userEmail: string } ) {
 					}
 				) }
 			</Text>
-		</VStack>
+		</Stack>
 	);
 }

@@ -1,8 +1,8 @@
 import { siteBySlugQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { __experimentalHStack as HStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { domainTransferToOtherSiteRoute } from '../../../../app-dotcom/routes/domains/domain/transfer/other-site/route';
 import { siteRoute } from '../../../../app-dotcom/routes/sites/site/route';
 import RouterLink from '../../../../components/router-link';
@@ -28,23 +28,20 @@ export const DomainSiteField = ( { domain, value }: { domain: DomainSummary; val
 	}
 
 	return (
-		<HStack spacing={ 2 } alignment="left">
+		<Stack gap="sm" align="center" justify="flex-start">
 			{ site && <SiteIcon size={ 16 } site={ site } /> }
 			<Link
 				to={ siteRoute.fullPath }
 				params={ { siteSlug: domain?.site_slug } }
-				style={ { textDecoration: 'none' } }
+				style={ {
+					textDecoration: 'none',
+					color: 'var( --wpds-color-foreground-content-neutral )',
+				} }
 			>
-				<Text
-					title={ value }
-					ellipsizeMode="tail"
-					limit={ 32 }
-					truncate
-					style={ { whiteSpace: 'nowrap' } }
-				>
-					{ value }
+				<Text title={ value } style={ { whiteSpace: 'nowrap' } }>
+					{ value.length > 32 ? `${ value.slice( 0, 32 ) }…` : value }
 				</Text>
 			</Link>
-		</HStack>
+		</Stack>
 	);
 };

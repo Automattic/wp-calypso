@@ -4,22 +4,18 @@ import {
 	resendTwoStepAuthSMSCodeMutation,
 } from '@automattic/api-queries';
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
-import {
-	Modal,
-	Button,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-	__experimentalInputControl as InputControl,
-} from '@wordpress/components';
+import { Modal, Button, __experimentalInputControl as InputControl } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useMemo, useState, useEffect, useCallback } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { updateCurrentUser } from '../../../../app/auth';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
 import { Notice } from '../../../../components/notice';
+import { Text } from '../../../../components/text';
 import type { Field } from '@wordpress/dataviews';
 
 type TwoStepAuthAppFormData = {
@@ -148,8 +144,8 @@ export default function DisableTwoStepDialog( { onClose }: { onClose: () => void
 	return (
 		<Modal onRequestClose={ onClose } title={ __( 'Disable two-step authentication' ) }>
 			<form onSubmit={ handleSubmit }>
-				<VStack spacing={ 4 } style={ { maxWidth: '450px' } }>
-					<Text as="p">
+				<Stack direction="column" gap="lg" style={ { maxWidth: '450px' } }>
+					<Text render={ <p /> }>
 						{ createInterpolateElement(
 							/* translators: username is the username of the account */
 							__(
@@ -160,12 +156,12 @@ export default function DisableTwoStepDialog( { onClose }: { onClose: () => void
 							}
 						) }
 					</Text>
-					<Text as="p">
+					<Text render={ <p /> }>
 						{ __(
 							'This will also disable your application passwords, though you can access them again if you ever re-enable two-step authentication. If you decide to re-enable two-step authentication, keep in mind you’ll need to generate new backup codes.'
 						) }
 					</Text>
-					<Text as="p">
+					<Text render={ <p /> }>
 						{ __(
 							'To verify that you wish to disable two-step authentication, enter the verification code from your device.'
 						) }
@@ -211,7 +207,7 @@ export default function DisableTwoStepDialog( { onClose }: { onClose: () => void
 							{ __( 'Disable' ) }
 						</Button>
 					</ButtonStack>
-				</VStack>
+				</Stack>
 			</form>
 		</Modal>
 	);

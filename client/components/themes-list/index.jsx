@@ -3,7 +3,6 @@ import { Button } from '@automattic/components';
 import { times, isEmpty } from '@automattic/js-utils';
 import { Icon, brush, cloudUpload } from '@wordpress/icons';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { connect, useSelector } from 'react-redux';
 import InfiniteScroll from 'calypso/components/infinite-scroll';
@@ -236,39 +235,8 @@ export const ThemesList = ( {
 	);
 };
 
-ThemesList.propTypes = {
-	themes: PropTypes.array.isRequired,
-	loading: PropTypes.bool.isRequired,
-	recordTracksEvent: PropTypes.func.isRequired,
-	fetchNextPage: PropTypes.func.isRequired,
-	getButtonOptions: PropTypes.func,
-	getScreenshotUrl: PropTypes.func,
-	onScreenshotClick: PropTypes.func.isRequired,
-	onStyleVariationClick: PropTypes.func,
-	onMoreButtonClick: PropTypes.func,
-	onMoreButtonItemClick: PropTypes.func,
-	getActionLabel: PropTypes.func,
-	isActive: PropTypes.func,
-	getPrice: PropTypes.func,
-	isInstalling: PropTypes.func,
-	isLivePreviewStarted: PropTypes.func,
-	// i18n function provided by localize()
-	translate: PropTypes.func,
-	placeholderCount: PropTypes.number,
-	bookmarkRef: PropTypes.oneOfType( [
-		PropTypes.func,
-		PropTypes.shape( { current: PropTypes.any } ),
-	] ),
-	siteId: PropTypes.number,
-	searchTerm: PropTypes.string,
-	tier: PropTypes.string,
-	upsellCardDisplayed: PropTypes.func,
-	children: PropTypes.node,
-};
-
 export function ThemeBlock( props ) {
 	const { theme, index, tabFilter, tier } = props;
-	const [ selectedStyleVariation, setSelectedStyleVariation ] = useState( null );
 
 	if ( isEmpty( theme ) ) {
 		return null;
@@ -283,20 +251,13 @@ export function ThemeBlock( props ) {
 			key={ `theme-${ theme.id }` }
 			buttonContents={
 				// Allow theme to override button options.
-				theme.buttonOptions
-					? theme.buttonOptions
-					: props.getButtonOptions( theme.id, selectedStyleVariation )
+				theme.buttonOptions ? theme.buttonOptions : props.getButtonOptions( theme.id )
 			}
 			screenshotClickUrl={ props.getScreenshotUrl?.( theme.id, {
 				tabFilter,
 				tierFilter: tier,
-				styleVariationSlug: selectedStyleVariation?.slug,
 			} ) }
 			onScreenshotClick={ props.onScreenshotClick }
-			onStyleVariationClick={ ( themeId, themeIndex, variation ) => {
-				setSelectedStyleVariation( variation );
-				props.onStyleVariationClick?.( themeId, themeIndex, variation );
-			} }
 			onMoreButtonClick={ props.onMoreButtonClick }
 			onMoreButtonItemClick={ props.onMoreButtonItemClick }
 			actionLabel={ props.getActionLabel( theme.id ) }
@@ -309,7 +270,6 @@ export function ThemeBlock( props ) {
 			bookmarkRef={ bookmarkRef }
 			siteId={ siteId }
 			softLaunched={ theme.soft_launched }
-			selectedStyleVariation={ selectedStyleVariation }
 		/>
 	);
 }

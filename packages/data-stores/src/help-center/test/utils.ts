@@ -63,6 +63,22 @@ describe( 'help-center utils — localStorage persistence (logged out)', () => {
 		expect( utils.retrieveValueSafely( 'help_center_open' ) ).toBe( true );
 	} );
 
+	// The panel's last screen is the one a window opens on, and the other way round.
+	it.each( [
+		[ undefined, 'help_center_open_window', 'help_center_router_history' ],
+		[ 'a4a', 'help_center_open_a4a_window', 'help_center_router_history_a4a' ],
+	] )(
+		'keeps apart whether a window of app %s is open, and shares its last screen',
+		( appId, openKey, historyKey ) => {
+			utils.setHelpCenterAppId( appId, 'window' );
+			utils.persistValueSafely( 'help_center_open', true );
+			utils.persistValueSafely( 'help_center_router_history', { entries: [], index: 0 } );
+
+			expect( window.localStorage.getItem( PREFERENCES_KEY + openKey ) ).toBe( 'true' );
+			expect( window.localStorage.getItem( PREFERENCES_KEY + historyKey ) ).not.toBeNull();
+		}
+	);
+
 	it( 'deletes the shared values along with the scoped ones', () => {
 		window.localStorage.setItem( PREFERENCES_KEY + 'help_center_open', 'true' );
 		window.localStorage.setItem( PREFERENCES_KEY + 'help_center_open_a4a', 'true' );

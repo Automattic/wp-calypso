@@ -1,12 +1,7 @@
-import {
-	__experimentalHStack as HStack,
-	MenuGroup,
-	NavigableMenu,
-	SearchControl,
-	VisuallyHidden,
-} from '@wordpress/components';
+import { MenuGroup, NavigableMenu, SearchControl, VisuallyHidden } from '@wordpress/components';
 import { filterSortAndPaginate } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useMemo, type JSX, type PropsWithChildren } from 'react';
 import RouterLinkMenuItem from '../router-link-menu-item';
 import { Text } from '../text';
@@ -136,7 +131,7 @@ export default function SwitcherContent< T >( {
 
 		if ( filteredData.length === 0 ) {
 			return (
-				<Text variant="muted" className="switcher-content__no-results">
+				<Text tone="muted" className="switcher-content__no-results">
 					{ noResultsText }
 				</Text>
 			);
@@ -166,10 +161,10 @@ export default function SwitcherContent< T >( {
 	return (
 		<NavigableMenu style={ { width } }>
 			{ filter ? (
-				<HStack justify="flex-start">
+				<Stack gap="sm" align="center" justify="flex-start">
 					{ search }
 					{ filter }
-				</HStack>
+				</Stack>
 			) : (
 				search
 			) }

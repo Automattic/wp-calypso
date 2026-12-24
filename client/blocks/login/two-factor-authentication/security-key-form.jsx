@@ -2,29 +2,19 @@ import { Card, Spinner } from '@automattic/components';
 import { Button } from '@wordpress/components';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
+import { recordMcpOAuthStep } from 'calypso/lib/login/mcp-oauth-step';
+import { getMcpOAuthLoginAttempt } from 'calypso/login/mcp-oauth-context';
 import { recordTracksEventWithClientId as recordTracksEvent } from 'calypso/state/analytics/actions';
 import { formUpdate, loginUserWithSecurityKey } from 'calypso/state/login/actions';
 import { isTwoFactorEnhancedSecurityEnabled } from 'calypso/state/login/selectors';
+import getCurrentQueryArguments from 'calypso/state/selectors/get-current-query-arguments';
 import TwoFactorActions from './two-factor-actions';
 import './verification-code-form.scss';
 import './security-key-form.scss';
 
 class SecurityKeyForm extends Component {
-	static propTypes = {
-		formUpdate: PropTypes.func.isRequired,
-		isEnhancedSecurityEnabled: PropTypes.bool,
-		loginUserWithSecurityKey: PropTypes.func.isRequired,
-		onSuccess: PropTypes.func.isRequired,
-		recordTracksEvent: PropTypes.func.isRequired,
-		switchTwoFactorAuthType: PropTypes.func.isRequired,
-		translate: PropTypes.func.isRequired,
-		showOrDivider: PropTypes.bool,
-		isWoo: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		isWoo: false,
 	};
@@ -34,25 +24,47 @@ class SecurityKeyForm extends Component {
 		isDisabled: false,
 	};
 
+	isActive = false;
+
 	componentDidMount() {
-		this.initiateSecurityKeyAuthentication();
+		this.isActive = true;
+		this.initiateSecurityKeyAuthentication( 'auto' );
 	}
 
-	initiateSecurityKeyAuthentication = () => {
+	componentWillUnmount() {
+		this.isActive = false;
+	}
+
+	// Keep the login and path that this check started with. A late answer must not label a newer one.
+	captureStep( attempt ) {
+		const { currentQuery, mcpOAuthPath: path } = this.props;
+		return ( event ) => {
+			if ( this.isActive && currentQuery === this.props.currentQuery ) {
+				recordMcpOAuthStep( attempt, { step: 'two_factor', method: 'other', path, ...event } );
+			}
+		};
+	}
+
+	initiateSecurityKeyAuthentication = ( entry ) => {
 		const { onSuccess } = this.props;
+		const attempt = getMcpOAuthLoginAttempt( this.props.currentQuery );
+		const recordStep = this.captureStep( attempt );
+		recordStep( { result: 'started', entry } );
 		this.setState( { isAuthenticating: true } );
 		this.props
 			.loginUserWithSecurityKey()
-			.then( () => onSuccess() )
-			.catch( ( error ) =>
+			.then( () => onSuccess( attempt ) )
+			.catch( ( error ) => {
+				// Dismissing the browser prompt fails the same way as a key that doesn't match.
+				recordStep( { result: 'failure', reason: 'other' } );
 				// Retrying would resend the same stale nonce and fail the same way. The
 				// page-level notice shows the server message and the login footer links
 				// back to /log-in, so stop offering a retry that cannot work.
 				this.setState( {
 					isAuthenticating: false,
 					isDisabled: error?.code === 'invalid_two_step_nonce',
-				} )
-			);
+				} );
+			} );
 	};
 
 	render() {
@@ -74,7 +86,7 @@ class SecurityKeyForm extends Component {
 				} ) }
 				onSubmit={ ( event ) => {
 					event.preventDefault();
-					this.initiateSecurityKeyAuthentication();
+					this.initiateSecurityKeyAuthentication( 'manual' );
 				} }
 			>
 				<Card className="two-factor-authentication__verification-code-form">
@@ -133,6 +145,7 @@ class SecurityKeyForm extends Component {
 
 export default connect(
 	( state ) => ( {
+		currentQuery: getCurrentQueryArguments( state ),
 		isEnhancedSecurityEnabled: isTwoFactorEnhancedSecurityEnabled( state ),
 	} ),
 	{

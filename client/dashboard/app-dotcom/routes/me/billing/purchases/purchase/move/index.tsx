@@ -1,33 +1,26 @@
 import { purchaseQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { __, _x, sprintf } from '@wordpress/i18n';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { useAuth } from '../../../../../../../app/auth';
 import Breadcrumbs from '../../../../../../../app/breadcrumbs';
+import { SelectTargetSite } from '../../../../../../../billing/move-purchase/components/select-target-site';
 import { SiteTransferReview } from '../../../../../../../billing/move-purchase/components/site-transfer-review';
-import {
-	canSiteReceivePurchase,
-	isPurchaseMovableToAnotherSite,
-} from '../../../../../../../billing/move-purchase/utils/eligibility';
+import { isPurchaseMovableToAnotherSite } from '../../../../../../../billing/move-purchase/utils/eligibility';
 import Notice from '../../../../../../../components/notice';
 import { PageHeader } from '../../../../../../../components/page-header';
 import PageLayout from '../../../../../../../components/page-layout';
-import { SelectSite } from '../../../../../../../domains/transfer/components/select-site';
-import { getTitleForDisplay, isDotcomPlan } from '../../../../../../../utils/purchase';
-import { movePurchaseRoute } from './route';
+import { getTitleForDisplay } from '../../../../../../../utils/purchase';
+import { billingPurchaseMoveRoute } from './route';
 import type { Site } from '@automattic/api-core';
 
 import './style.scss';
 
-export default function MovePurchase() {
-	const { purchaseId } = movePurchaseRoute.useParams();
+export default function BillingPurchaseMoveScreen() {
+	const { purchaseId } = billingPurchaseMoveRoute.useParams();
 	const { data: purchase } = useSuspenseQuery( purchaseQuery( parseInt( purchaseId ) ) );
 	const { user } = useAuth();
 	const [ targetSite, setTargetSite ] = useState< Site >();
-	const siteFilter = useCallback(
-		( site: Site ) => canSiteReceivePurchase( purchase, site ),
-		[ purchase ]
-	);
 
 	const isOwner = String( user.ID ) === String( purchase.user_id );
 	const canMove = isOwner && isPurchaseMovableToAnotherSite( purchase );
@@ -55,13 +48,7 @@ export default function MovePurchase() {
 			);
 		}
 
-		return (
-			<SelectSite
-				attachedSiteId={ purchase.blog_id }
-				filter={ siteFilter }
-				onSiteSelect={ setTargetSite }
-			/>
-		);
+		return <SelectTargetSite purchase={ purchase } onSiteSelect={ setTargetSite } />;
 	};
 
 	return (
@@ -74,23 +61,12 @@ export default function MovePurchase() {
 						// translators: Moving a subscription, such as a plan or domain, to a different site.
 						_x( 'Move to another site', 'subscription site transfer' )
 					}
-					description={
-						isDotcomPlan( purchase )
-							? sprintf(
-									// translators: %1$s is a plan name, e.g. "Business plan"; %2$s is a site address.
-									__(
-										'Move %1$s from %2$s to another site you own. Only sites without a paid plan are listed.'
-									),
-									productTitle,
-									sourceName
-								)
-							: sprintf(
-									// translators: %1$s is a product name, e.g. "example.com Domain Registration"; %2$s is a site address.
-									__( 'Move %1$s from %2$s to another site you own.' ),
-									productTitle,
-									sourceName
-								)
-					}
+					description={ sprintf(
+						// translators: %1$s is a product name, e.g. "Business plan" or "example.com Domain Registration"; %2$s is a site address.
+						__( 'Move %1$s from %2$s to another site you own.' ),
+						productTitle,
+						sourceName
+					) }
 				/>
 			}
 		>

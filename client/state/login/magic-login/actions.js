@@ -1,4 +1,6 @@
 import config from '@automattic/calypso-config';
+import { recordMcpOAuthStep } from 'calypso/lib/login/mcp-oauth-step';
+import { getMcpOAuthLoginAttempt } from 'calypso/login/mcp-oauth-context';
 import {
 	LOGIN_REQUEST_SUCCESS,
 	MAGIC_LOGIN_HIDE_REQUEST_FORM,
@@ -10,6 +12,7 @@ import {
 	MAGIC_LOGIN_SHOW_LINK_EXPIRED,
 } from 'calypso/state/action-types';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
+import getCurrentQueryArguments from 'calypso/state/selectors/get-current-query-arguments';
 import { HTTPError, stringifyBody } from '../utils';
 import { AUTHENTICATE_URL } from './constants';
 
@@ -59,12 +62,31 @@ async function postMagicLoginRequest( url, bodyObj ) {
  * @param	{string}	redirectTo	Url to redirect the user to upon successful login
  * @param	{string | null}	flow	The client's login flow
  * @param	{boolean}	isMagicCode	Whether this is a magic code (true) or magic link (false)
- * @param	{string}	[blackboxSessionId]	Blackbox session from the code form, when collect succeeded
+ * @param	{string | null}	[blackboxSessionId]	Blackbox session from the code form, when collect succeeded
+ * @param	{string | null}	[email]	Email address the magic link was sent to, when known
+ * @param	{string}	[mcpOAuthPath]	Known MCP OAuth path when the check starts, for analytics only
  * @returns	{Function}	A thunk that can be dispatched
  */
 export const fetchMagicLoginAuthenticate =
-	( token, redirectTo, flow = null, isMagicCode = false, blackboxSessionId = null ) =>
-	( dispatch ) => {
+	(
+		token,
+		redirectTo,
+		flow = null,
+		isMagicCode = false,
+		blackboxSessionId = null,
+		email = null,
+		mcpOAuthPath
+	) =>
+	( dispatch, getState ) => {
+		const mcpOAuthAttempt = getMcpOAuthLoginAttempt( getCurrentQueryArguments( getState() ) );
+		const recordVerification = ( event ) =>
+			recordMcpOAuthStep( mcpOAuthAttempt, {
+				step: 'email_verify',
+				method: isMagicCode ? 'email_code' : 'email_link',
+				path: mcpOAuthPath,
+				...event,
+			} );
+
 		dispatch( { type: MAGIC_LOGIN_REQUEST_AUTH_FETCH } );
 
 		// Track authentication attempt
@@ -74,6 +96,7 @@ export const fetchMagicLoginAuthenticate =
 				token_type: isMagicCode ? 'code' : 'link',
 			} )
 		);
+		recordVerification( { result: 'started' } );
 
 		postMagicLoginRequest( AUTHENTICATE_URL, {
 			client_id: config( 'wpcom_signup_id' ),
@@ -82,6 +105,7 @@ export const fetchMagicLoginAuthenticate =
 			redirect_to: redirectTo,
 			flow,
 			...( blackboxSessionId ? { blackbox_session_id: blackboxSessionId } : {} ),
+			...( email ? { email } : {} ),
 		} )
 			.then( ( json ) => {
 				// Track successful authentication
@@ -91,6 +115,7 @@ export const fetchMagicLoginAuthenticate =
 						token_type: isMagicCode ? 'code' : 'link',
 					} )
 				);
+				recordVerification( { result: 'success' } );
 
 				dispatch( {
 					type: LOGIN_REQUEST_SUCCESS,
@@ -114,6 +139,11 @@ export const fetchMagicLoginAuthenticate =
 						error_message: response?.body?.data?.errors?.[ 0 ]?.code || 'unknown',
 					} )
 				);
+				recordVerification( {
+					result: 'failure',
+					// Without an answer, or with a server error or a rate limit, nobody judged the link or code.
+					reason: status >= 400 && status < 500 && status !== 429 ? 'verification_failed' : 'other',
+				} );
 
 				dispatch( {
 					type: MAGIC_LOGIN_REQUEST_AUTH_ERROR,

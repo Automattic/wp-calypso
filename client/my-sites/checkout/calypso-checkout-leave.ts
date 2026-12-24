@@ -1,11 +1,5 @@
 import { browserLocation } from '@automattic/calypso-url';
-import {
-	isNewSiteMigrationFlow,
-	isTailoredSignupFlow,
-	SITE_MIGRATION_FLOW,
-	STATIC_SITE_IMPORT_FLOW,
-	STATIC_SITE_IMPORT_PREVIEW_FLOW,
-} from '@automattic/onboarding';
+import { isNewSiteMigrationFlow, isTailoredSignupFlow } from '@automattic/onboarding';
 import { useShoppingCart } from '@automattic/shopping-cart';
 import { addQueryArgs, getQueryArg } from '@wordpress/url';
 import debugFactory from 'debug';
@@ -19,6 +13,8 @@ import {
 import { useSelector } from 'calypso/state';
 import getPreviousRoute from 'calypso/state/selectors/get-previous-route';
 import { getGiftCheckoutBackUrl } from './get-gift-checkout-back-url';
+// Not from the folder's index: the masterbar loads this file, and would load all of the redesign with it.
+import { useSignupLeaveUrl } from './src/components/checkout-redesign/use-signup-leave';
 import { sendMessageToOpener } from './src/lib/popup';
 import useValidCheckoutBackUrl, { getAllowedCancelToUrl } from './use-valid-checkout-back-url';
 import type { CheckoutLeaveRequest } from './src/hooks/use-checkout-host';
@@ -60,8 +56,11 @@ export const leaveCheckout = ( {
 	previousPath,
 	createUserAndSiteBeforeTransaction,
 	userHasClearedCart = false,
+	signupLeaveUrl,
 }: {
 	siteSlug?: string;
+	/** Single-page signup's way out, the pricing page: it wins over everything else. */
+	signupLeaveUrl?: string;
 	forceCheckoutBackUrl?: string;
 	previousPath?: string;
 	createUserAndSiteBeforeTransaction?: boolean;
@@ -74,19 +73,27 @@ export const leaveCheckout = ( {
 		createUserAndSiteBeforeTransaction,
 	} );
 
+	// Single-page signup starts on the pricing page and never falls back to onboarding.
+	if ( signupLeaveUrl ) {
+		if ( createUserAndSiteBeforeTransaction ) {
+			try {
+				window.localStorage.removeItem( 'shoppingCart' );
+				window.localStorage.removeItem( 'siteParams' );
+			} catch ( err ) {}
+		}
+		browserLocation.assign( signupLeaveUrl );
+		return;
+	}
+
 	const signupFlowName = getSignupCompleteFlowName();
 	const redirectToParam = getQueryArg( window.location.href, 'redirect_to' );
 	const launchpadURLRegex = /^\/setup\/[a-z][a-z\-_]*[a-z]\/launchpad\b/g;
 	const launchpadURLRegexMatch = redirectToParam?.toString().match( launchpadURLRegex );
 
-	if (
-		siteSlug &&
-		sendMessageToOpener( siteSlug, 'checkoutCancelled' ) &&
-		! [ SITE_MIGRATION_FLOW, STATIC_SITE_IMPORT_FLOW, STATIC_SITE_IMPORT_PREVIEW_FLOW ].includes(
-			signupFlowName
-		)
-	) {
-		return;
+	// Live Preview opens checkout in another tab and closes that tab on this message. Any other
+	// opener ignores it, and we can't tell which one we have, so leave as usual either way.
+	if ( siteSlug ) {
+		sendMessageToOpener( siteSlug, 'checkoutCancelled' );
 	}
 
 	if ( isTailoredSignupFlow( signupFlowName ) ) {
@@ -203,6 +210,7 @@ export function useCalypsoCheckoutLeave( {
 	// its account and site are created. Forget it only once the buyer empties
 	// the cart.
 	const isLoggedOutSitelessCheckout = Boolean( sitelessCheckoutType ) && cartKey === 'no-user';
+	const getSignupLeaveUrl = useSignupLeaveUrl();
 
 	return useCallback(
 		( { step, hasClearedCart }: CheckoutLeaveRequest ) => {
@@ -218,9 +226,11 @@ export function useCalypsoCheckoutLeave( {
 				previousPath: previousPathFromHost || previousRoute,
 				createUserAndSiteBeforeTransaction: isLoggedOutSitelessCheckout && hasClearedCart,
 				userHasClearedCart: hasClearedCart,
+				signupLeaveUrl: getSignupLeaveUrl(),
 			} );
 		},
 		[
+			getSignupLeaveUrl,
 			siteSlug,
 			checkoutBackUrl,
 			checkoutBackUrlDomains,

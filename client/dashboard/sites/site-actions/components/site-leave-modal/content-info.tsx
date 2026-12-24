@@ -5,25 +5,22 @@ import {
 } from '@automattic/api-queries';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
-import {
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-	Button,
-} from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useRef, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { useAuth } from '../../../../app/auth';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
-import { purchaseSettingsRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
-import { purchasesRoute } from '../../../../app-dotcom/routes/me/billing/purchases/route';
+import { billingPurchaseRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
+import { billingPurchasesRoute } from '../../../../app-dotcom/routes/me/billing/purchases/route';
 import { ButtonStack } from '../../../../components/button-stack';
 import InlineSupportLink from '../../../../components/inline-support-link';
 import Notice from '../../../../components/notice';
 import RouterLinkButton from '../../../../components/router-link-button';
-import { isDashboardBackport } from '../../../../utils/is-dashboard-backport';
+import { Text } from '../../../../components/text';
 import type { Purchase, Site, User } from '@automattic/api-core';
 
 interface ContentInfoProps {
@@ -61,24 +58,11 @@ function ContentHasPurchasesCancelable( {
 	};
 
 	const renderManagePurchasesButton = () => {
-		if ( isDashboardBackport() ) {
-			return (
-				<Button
-					{ ...managePurchasesButtonProps }
-					href={
-						purchase
-							? `/purchases/subscriptions/${ site.slug }/${ purchase.ID }`
-							: `/purchases/subscriptions/${ site.slug }`
-					}
-				/>
-			);
-		}
-
 		if ( purchase ) {
 			return (
 				<RouterLinkButton
 					{ ...managePurchasesButtonProps }
-					to={ purchaseSettingsRoute.fullPath }
+					to={ billingPurchaseRoute.fullPath }
 					params={ { purchaseId: purchase.ID } }
 				/>
 			);
@@ -87,7 +71,7 @@ function ContentHasPurchasesCancelable( {
 		return (
 			<RouterLinkButton
 				{ ...managePurchasesButtonProps }
-				to={ purchasesRoute.fullPath }
+				to={ billingPurchasesRoute.fullPath }
 				search={ { site: site.ID } }
 			/>
 		);
@@ -95,13 +79,13 @@ function ContentHasPurchasesCancelable( {
 
 	return (
 		<>
-			<VStack spacing={ 0 }>
+			<Stack direction="column">
 				<Text>
 					{ __(
 						'You have active subscriptions associated with this site. These must be cancelled before you can leave the site.'
 					) }
 				</Text>
-			</VStack>
+			</Stack>
 			<ButtonStack justify="flex-end" expanded={ false }>
 				<Button __next40pxDefaultSize variant="tertiary" onClick={ onClose }>
 					{ __( 'Cancel' ) }
@@ -117,13 +101,13 @@ function ContentSiteOwner( { site, onClose }: ContentInfoProps ) {
 
 	return (
 		<>
-			<VStack spacing={ 0 }>
+			<Stack direction="column">
 				<Text>
 					{ __(
 						'You are the owner of this site. To leave you must first transfer ownership to another account.'
 					) }
 				</Text>
-			</VStack>
+			</Stack>
 			<ButtonStack justify="flex-end" expanded={ false }>
 				<Button __next40pxDefaultSize variant="tertiary" onClick={ onClose }>
 					{ __( 'Cancel' ) }
@@ -201,8 +185,8 @@ function ContentLeaveSite( { site, onClose }: ContentInfoProps ) {
 
 	return (
 		<form onSubmit={ handleSubmit }>
-			<VStack spacing={ 6 }>
-				<Text as="p">
+			<Stack direction="column" gap="xl">
+				<Text render={ <p /> }>
 					{ createInterpolateElement(
 						/* translators: <siteDomain />: site domain */
 						__( 'Are you sure to leave the site <siteDomain />?' ),
@@ -211,19 +195,19 @@ function ContentLeaveSite( { site, onClose }: ContentInfoProps ) {
 						}
 					) }
 				</Text>
-				<Text as="p">
+				<Text render={ <p /> }>
 					{ __(
 						'Leaving will remove your access to the site, including all content, users, domains, upgrades, and anything else you have access to.'
 					) }
 				</Text>
 				{ site.is_wpcom_atomic && (
-					<Text as="p">
+					<Text render={ <p /> }>
 						{ __(
 							'Any content you authored will stay on the site and be reassigned to the site owner.'
 						) }
 					</Text>
 				) }
-				<Text as="p">
+				<Text render={ <p /> }>
 					{ __(
 						'To regain access, a current administrator must re-invite you. Please confirm this is your intent before proceeding.'
 					) }
@@ -274,7 +258,7 @@ function ContentLeaveSite( { site, onClose }: ContentInfoProps ) {
 						{ __( 'Leave site' ) }
 					</Button>
 				</ButtonStack>
-			</VStack>
+			</Stack>
 		</form>
 	);
 }
@@ -313,5 +297,9 @@ export default function ContentInfo( { site, onClose }: ContentInfoProps ) {
 		return <ContentLeaveSite site={ site } onClose={ onClose } />;
 	};
 
-	return <VStack spacing={ 6 }>{ renderContent() }</VStack>;
+	return (
+		<Stack direction="column" gap="xl">
+			{ renderContent() }
+		</Stack>
+	);
 }

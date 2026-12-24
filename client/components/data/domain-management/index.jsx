@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { createElement, Component } from 'react';
 import { connect } from 'react-redux';
 import QueryDomainDetails from 'calypso/components/data/query-domain-details';
@@ -18,23 +17,6 @@ import { getPlansBySite } from 'calypso/state/sites/plans/selectors';
 import { getSelectedSite } from 'calypso/state/ui/selectors';
 
 class DomainManagementData extends Component {
-	static propTypes = {
-		analyticsPath: PropTypes.string,
-		analyticsTitle: PropTypes.string,
-		context: PropTypes.object.isRequired,
-		domains: PropTypes.array,
-		isRequestingSiteDomains: PropTypes.bool,
-		needsDns: PropTypes.bool,
-		needsDomains: PropTypes.bool,
-		needsIndividualDomain: PropTypes.bool,
-		needsPlans: PropTypes.bool,
-		needsProductsList: PropTypes.bool,
-		productsList: PropTypes.object,
-		selectedDomainName: PropTypes.string,
-		selectedSite: PropTypes.object,
-		sitePlans: PropTypes.object,
-	};
-
 	render() {
 		const {
 			needsDomains,

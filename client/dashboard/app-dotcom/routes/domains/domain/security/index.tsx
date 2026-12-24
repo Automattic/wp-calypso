@@ -3,6 +3,7 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { __ } from '@wordpress/i18n';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
 import { PerformanceTrackerStop } from '../../../../../app/performance-tracking';
+import { Notice, NoticeActionButton } from '../../../../../components/notice';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import { TLDMaintenanceNotice } from '../../../../../domains/components/maintenance-notice';
@@ -19,9 +20,15 @@ const NO_SSL_DETAILS: SslDetails = {
 	is_expired: false,
 };
 
-export default function DomainSecurity() {
+export default function DomainSecurityScreen() {
 	const { domainName } = domainRoute.useParams();
-	const { data: domain } = useSuspenseQuery( domainQuery( domainName ) );
+	const {
+		data: domain,
+		isRefetchError,
+		isPaused,
+		isFetching,
+		refetch,
+	} = useSuspenseQuery( domainQuery( domainName ) );
 	const { data: sslDetails } = useSuspenseQuery( sslDetailsOrNullQuery( domainName ) );
 
 	const isInMaintenance = isTldInMaintenance( domain );
@@ -52,7 +59,24 @@ export default function DomainSecurity() {
 							}
 						}
 					/>
-					<DnsSec domainName={ domainName } domain={ domain } />
+					{ isRefetchError || isPaused ? (
+						<Notice
+							variant="warning"
+							actions={
+								<NoticeActionButton
+									variant="solid"
+									disabled={ isFetching }
+									onClick={ () => refetch() }
+								>
+									{ __( 'Retry' ) }
+								</NoticeActionButton>
+							}
+						>
+							{ __( 'We couldn’t refresh your DNSSEC records. Try again before making changes.' ) }
+						</Notice>
+					) : (
+						<DnsSec domainName={ domainName } domain={ domain } />
+					) }
 				</>
 			) }
 			<PerformanceTrackerStop />

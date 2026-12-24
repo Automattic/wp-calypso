@@ -1,7 +1,6 @@
 import { isEnabled } from '@automattic/calypso-config';
 import { category, Icon, brush, globe } from '@wordpress/icons';
 import { translate } from 'i18n-calypso';
-import { addTransientViewPropertiesToQueryParams } from 'calypso/dashboard/components/site-link/dashboard-v1-sync';
 
 export const SidebarIconPlugins = () => (
 	<svg
@@ -23,7 +22,7 @@ export const SidebarIconPlugins = () => (
 /**
  * Menu items that support all sites screen.
  */
-export default function globalSidebarMenu( { hasOptIn = false } = {} ) {
+export default function globalSidebarMenu() {
 	return [
 		{
 			icon: <Icon icon={ category } className="sidebar__menu-icon svg_all-sites" size={ 24 } />,
@@ -31,7 +30,7 @@ export default function globalSidebarMenu( { hasOptIn = false } = {} ) {
 			title: translate( 'Sites' ),
 			navigationLabel: translate( 'Manage all my sites' ),
 			type: 'menu-item',
-			url: addTransientViewPropertiesToQueryParams( '/sites' ),
+			url: '/sites',
 		},
 		{
 			icon: <Icon icon={ globe } size={ 24 } className="sidebar__menu-icon svg_all-domains" />,
@@ -48,7 +47,7 @@ export default function globalSidebarMenu( { hasOptIn = false } = {} ) {
 			navigationLabel: translate( 'Themes' ),
 			type: 'menu-item',
 			url: '/themes',
-			forceExternalLink: isEnabled( 'themes/universal-header' ) && hasOptIn,
+			forceExternalLink: isEnabled( 'themes/universal-header' ),
 		},
 		{
 			icon: <SidebarIconPlugins />,
@@ -56,8 +55,7 @@ export default function globalSidebarMenu( { hasOptIn = false } = {} ) {
 			title: translate( 'Plugins' ),
 			navigationLabel: translate( 'Plugins' ),
 			type: 'menu-item',
-			url:
-				isEnabled( 'plugins/universal-header' ) && hasOptIn ? '/plugins/manage/sites' : '/plugins',
+			url: isEnabled( 'plugins/universal-header' ) ? '/plugins/manage/sites' : '/plugins',
 			forceChevronIcon: true,
 		},
 	];

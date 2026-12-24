@@ -4,8 +4,8 @@ import {
 } from '@automattic/api-queries';
 import { isEnabled } from '@automattic/calypso-config';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { AchievementsCard } from '../../../../../account/extra-notifications/components/achievements-card';
 import { ExtrasToggleCard } from '../../../../../account/extra-notifications/components/extras-toggle-card';
 import { OnThisDayCard } from '../../../../../account/extra-notifications/components/on-this-day-card';
@@ -27,7 +27,7 @@ import PageLayout from '../../../../../components/page-layout';
 import { Text } from '../../../../../components/text';
 import type { WpcomNotificationSettings } from '@automattic/api-core';
 
-export default function NotificationsExtras() {
+export default function MeNotificationsExtrasScreen() {
 	const { data } = useSuspenseQuery( userNotificationsSettingsQuery() );
 	const { recordTracksEvent } = useAnalytics();
 
@@ -93,7 +93,7 @@ export default function NotificationsExtras() {
 				/>
 			}
 		>
-			<VStack spacing={ 8 }>
+			<Stack direction="column" gap="2xl">
 				<OnThisDayCard />
 
 				<AchievementsCard />
@@ -119,14 +119,14 @@ export default function NotificationsExtras() {
 					descriptions={ JETPACK_DESCRIPTIONS }
 					sectionTitle={ __( 'Email from Jetpack' ) }
 					sectionDescription={
-						<Text variant="muted" lineHeight="20px">
+						<Text tone="muted">
 							{ __(
 								'Jetpack is a suite of tools connected to your WordPress site, like backups, security, and performance reports.'
 							) }
 						</Text>
 					}
 				/>
-			</VStack>
+			</Stack>
 		</PageLayout>
 	);
 }

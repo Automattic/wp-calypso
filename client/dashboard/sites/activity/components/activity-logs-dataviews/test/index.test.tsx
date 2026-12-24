@@ -183,12 +183,9 @@ test( 'links a backup row to its backup detail page', async () => {
 	const user = userEvent.setup();
 	const { recordTracksEvent } = renderActivityLogsDataViews();
 
-	await waitFor(
-		() => {
-			expect( screen.getByText( 'Backup completed' ) ).toBeInTheDocument();
-		},
-		{ timeout: 5000 }
-	);
+	await waitFor( () => {
+		expect( screen.getByText( 'Backup completed' ) ).toBeInTheDocument();
+	} );
 
 	const backupLink = screen.getByRole( 'link', { name: /Manage backup/i } );
 	expect( backupLink ).toHaveAttribute( 'href', '/sites/test-site/backups/rewind-123' );
@@ -211,12 +208,9 @@ test( 'shows the empty state describing the date range when there are no activit
 test( 'data is properly displayed', async () => {
 	renderActivityLogsDataViews();
 
-	await waitFor(
-		() => {
-			expect( screen.getByText( 'Backup completed' ) ).toBeInTheDocument();
-		},
-		{ timeout: 5000 }
-	);
+	await waitFor( () => {
+		expect( screen.getByText( 'Backup completed' ) ).toBeInTheDocument();
+	} );
 
 	expect( screen.getByText( 'Plugin updated' ) ).toBeInTheDocument();
 
@@ -233,7 +227,7 @@ test( 'data is properly displayed', async () => {
 
 	// check the link
 	expect(
-		screen.getByRole( 'link', { name: 'Jetpack 15.1 (opens in a new tab)' } )
+		screen.getByRole( 'link', { name: 'Jetpack 15.1(opens in a new tab)' } )
 	).toHaveAttribute( 'href', 'https://testsite-slug/wp-admin/plugins.php?s=jetpack' );
 } );
 
@@ -253,7 +247,7 @@ test( 'links a published post to its wp-admin editor', async () => {
 	} );
 
 	expect(
-		await screen.findByRole( 'link', { name: 'Hello world (opens in a new tab)' } )
+		await screen.findByRole( 'link', { name: 'Hello world(opens in a new tab)' } )
 	).toHaveAttribute( 'href', 'https://testsite-slug/wp-admin/post.php?post=10&action=edit' );
 } );
 
