@@ -83,7 +83,7 @@ const ATOMIC_TRANSFER_IN_PROGRESS_STATUSES = [
 ];
 // Cleanup waits for a running site transfer to end before it cancels the plan, so
 // teardown steps run in order. Capped to fit in the specs' `afterAll` timeouts.
-const ATOMIC_TRANSFER_WAIT_MS = 90 * 1000;
+export const ATOMIC_TRANSFER_WAIT_MS = 90 * 1000;
 const ATOMIC_TRANSFER_POLL_MS = 5 * 1000;
 
 export interface AtomicTransferWaitOptions {
@@ -797,8 +797,8 @@ export class RestAPIClient {
 	 * Waits for the site's latest Atomic transfer to end, so teardown steps run
 	 * in order. Returns at once when there is no transfer or it has already ended.
 	 *
-	 * Never throws: when the wait runs out or the status check fails it warns and
-	 * returns, leaving the caller to go ahead.
+	 * Never throws: when the wait runs out or the first status check fails it warns
+	 * and returns, leaving the caller to go ahead.
 	 *
 	 * @param {number|string} siteId ID of the site.
 	 * @param {AtomicTransferWaitOptions} [options] Wait timeout and poll interval.
@@ -811,29 +811,33 @@ export class RestAPIClient {
 		}: AtomicTransferWaitOptions = {}
 	): Promise< void > {
 		const deadline = Date.now() + timeoutMs;
-		try {
-			for (;;) {
+		let status: string | undefined;
+		for (;;) {
+			try {
 				const transfer = await this.getLatestAtomicTransfer( siteId );
 				if ( ! transfer || ! ATOMIC_TRANSFER_IN_PROGRESS_STATUSES.includes( transfer.status ) ) {
 					return;
 				}
-
-				const remaining = deadline - Date.now();
-				if ( remaining <= 0 ) {
-					console.warn(
-						`Atomic transfer for site ${ siteId } still "${ transfer.status }" after ${ timeoutMs }ms; continuing anyway.`
-					);
+				status = transfer.status;
+			} catch ( error ) {
+				console.warn( `Error checking Atomic transfer for site ${ siteId }: ${ error }` );
+				// Once a transfer is known to be running, one failed check doesn't end the wait.
+				if ( ! status ) {
 					return;
 				}
-				console.log(
-					`Waiting for Atomic transfer for site ${ siteId } to end (status "${ transfer.status }").`
-				);
-				await delay( Math.min( pollMs, remaining ) );
 			}
-		} catch ( error ) {
-			console.warn(
-				`Error checking Atomic transfer for site ${ siteId } (continuing anyway): ${ error }`
+
+			const remaining = deadline - Date.now();
+			if ( remaining <= 0 ) {
+				console.warn(
+					`Atomic transfer for site ${ siteId } still "${ status }" after ${ timeoutMs }ms; continuing anyway.`
+				);
+				return;
+			}
+			console.log(
+				`Waiting for Atomic transfer for site ${ siteId } to end (status "${ status }").`
 			);
+			await delay( Math.min( pollMs, remaining ) );
 		}
 	}
 

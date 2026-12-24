@@ -248,13 +248,32 @@ describe( 'RestAPIClient: purchases', function () {
 				expect( events ).toEqual( [ 'active', 'provisioned', 'completed', 'cancel' ] );
 			} );
 
-			test( 'cancels at once when the site has no transfer', async function () {
+			test( 'keeps waiting when a later status check fails', async function () {
+				const warn = vi.spyOn( console, 'warn' ).mockImplementation( () => {} );
+				transferStatus( 'active' );
+				const url = transferURL( 5 );
+				nock( url.origin ).get( url.pathname ).reply( 502, '<html>502 Bad Gateway</html>' );
+				transferStatus( 'completed' );
+
+				await restAPIClient.cancelAtomicPlan( 5, { ...fastWait, timeoutMs: 5000 } );
+
+				expect( events ).toEqual( [ 'active', 'completed', 'cancel' ] );
+				expect( warn ).toHaveBeenCalledTimes( 1 );
+				expect( warn ).toHaveBeenCalledWith( expect.stringMatching( /502 Bad Gateway/ ) );
+				warn.mockRestore();
+			} );
+
+			test( "checks the plan's own site and cancels at once when it has no transfer", async function () {
+				const warn = vi.spyOn( console, 'warn' ).mockImplementation( () => {} );
+				mockPurchases( [ businessPlan ] );
 				mockNoTransfer( 5 );
 
-				const response = await restAPIClient.cancelAtomicPlan( 5, fastWait );
+				const response = await restAPIClient.cancelAtomicPlan( undefined, fastWait );
 
 				expect( response.status ).toBe( 'completed' );
 				expect( events ).toEqual( [ 'cancel' ] );
+				expect( warn ).not.toHaveBeenCalled();
+				warn.mockRestore();
 			} );
 
 			test( 'warns and still cancels when the wait runs out', async function () {
@@ -268,7 +287,7 @@ describe( 'RestAPIClient: purchases', function () {
 				warn.mockRestore();
 			} );
 
-			test( 'warns and still cancels when the status check fails', async function () {
+			test( 'warns and cancels at once when the first status check fails', async function () {
 				const warn = vi.spyOn( console, 'warn' ).mockImplementation( () => {} );
 				const url = transferURL( 5 );
 				nock( url.origin )
@@ -278,6 +297,7 @@ describe( 'RestAPIClient: purchases', function () {
 				const response = await restAPIClient.cancelAtomicPlan( 5, fastWait );
 
 				expect( response.status ).toBe( 'completed' );
+				expect( warn ).toHaveBeenCalledTimes( 1 );
 				expect( warn ).toHaveBeenCalledWith( expect.stringMatching( /internal_error: boom/ ) );
 				warn.mockRestore();
 			} );
