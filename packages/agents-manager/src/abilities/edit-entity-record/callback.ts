@@ -812,7 +812,7 @@ async function applyDeletes(
 }
 
 const DELETION_DECLINED_ERROR =
-	'The user did not confirm the deletion, so nothing was changed. Do not call this again for it — ask the user what they want instead.';
+	'The user did not confirm the move to the trash, so nothing was changed. Do not call this again for it — ask the user what they want instead.';
 
 /**
  * The titles as saved, so an unsaved rename by the agent cannot disguise what

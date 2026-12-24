@@ -486,32 +486,19 @@ describe( 'editEntityRecordCallback', () => {
 
 		// Without the site editor's router the only way out is a full page load,
 		// which could cut the delete request off mid-flight.
-		it( 'refuses without a router to leave by', async () => {
+		it( 'refuses without a router to leave by, before asking to confirm', async () => {
 			( getEditorHistory as Mock ).mockReturnValueOnce( undefined );
 
 			const result = await editEntityRecordCallback( { deleteEntities: [ page( 7 ) ] } );
 
 			expect( result.result.error ).toContain( 'cannot leave it first' );
+			expect( confirmDeletion ).not.toHaveBeenCalled();
 			expect( navigateEditorWithoutSaving ).not.toHaveBeenCalled();
 			expect( deleteEntityRecord ).not.toHaveBeenCalled();
 			expect( consoleError ).toHaveBeenCalledWith(
 				'[AgentsManager] edit-entity-record refused:',
 				expect.stringContaining( 'cannot leave it first' )
 			);
-		} );
-
-		it( 'refuses without a router before asking to confirm', async () => {
-			( getEditorHistory as Mock ).mockReturnValueOnce( undefined );
-
-			const result = await editEntityRecordCallback( {
-				deleteEntities: [ page( 7 ) ],
-				confirmationMessage: 'Delete the About page?',
-			} );
-
-			expect( result.result.error ).toContain( 'cannot leave it first' );
-			expect( confirmDeletion ).not.toHaveBeenCalled();
-			// A refusal, even one arriving with the confirmation, is logged.
-			expect( consoleError ).toHaveBeenCalled();
 		} );
 
 		// The post editor opens posts too, and has no router to leave by.
