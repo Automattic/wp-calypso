@@ -1,6 +1,6 @@
 # Credits
 
-This project makes use of Open Source components. Below is a list of these components included in this project's source code, and their license information. This project also uses js packages released by NPM, see [package.json](/package.json). Source code and license information for each of these packages is available at <https://npmjs.org>. Some directories keep the notices for the code they contain in their own `CREDITS.md`, `LICENSE.md` or `THIRD_PARTY_NOTICES.md`, or in the file itself. Many thanks to all of the original authors!
+This project makes use of Open Source components. Below is a list of these components included in this project's source code, and their license information. This project also uses js packages released by NPM, see [package.json](/package.json). Source code and license information for each of these packages is available at <https://npmjs.org>. Some directories keep the notices for the code they contain in their own `CREDITS.md`, `LICENSE.md` or `THIRD_PARTY_NOTICES.md`, or in the file itself. Many thanks to all of the original authors! If we missed a notice, please [open an issue](https://github.com/Automattic/wp-calypso/issues).
 
 ## <https://github.com/facebook/react>
 
