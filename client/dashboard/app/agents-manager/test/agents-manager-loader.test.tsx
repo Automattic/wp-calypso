@@ -15,13 +15,22 @@ import AgentsManagerLoader from '../agents-manager-loader';
 import useShouldLoadAgentsManager from '../use-should-load-agents-manager';
 import type { Site } from '@automattic/api-core';
 
-const { AgentsManager } = vi.hoisted( () => ( { AgentsManager: vi.fn() } ) );
+const { AgentsManager, importAttempts } = vi.hoisted( () => ( {
+	AgentsManager: vi.fn(),
+	importAttempts: { count: 0 },
+} ) );
 
 vi.mock( '../use-should-load-agents-manager' );
-vi.mock( '@automattic/agents-manager', () => ( {
-	__esModule: true,
-	default: AgentsManager,
-} ) );
+// Only the first import fails.
+vi.mock( '@automattic/agents-manager', () => {
+	importAttempts.count++;
+
+	if ( importAttempts.count === 1 ) {
+		throw new Error( 'Loading chunk failed.' );
+	}
+
+	return { __esModule: true, default: AgentsManager };
+} );
 
 const mockedUseShouldLoadAgentsManager = vi.mocked( useShouldLoadAgentsManager );
 const siteId = 123;
@@ -47,6 +56,19 @@ describe( '<AgentsManagerLoader />', () => {
 			.reply( 200, site );
 	} );
 	afterEach( () => vi.restoreAllMocks() );
+
+	test( 'shows the chat when its first import fails', async () => {
+		mockedUseShouldLoadAgentsManager.mockReturnValue( {
+			routeIsEnabled: true,
+			isInternalOnly: false,
+		} );
+
+		render( <AgentsManagerLoader pathname="/sites/example.wordpress.com" />, { queryClient } );
+
+		expect(
+			await screen.findByRole( 'region', { name: 'Agents Manager' }, { timeout: 3000 } )
+		).toBeVisible();
+	} );
 
 	test( 'publishes enabled eligibility for the independently mounted omnibar', async () => {
 		const cancelQueries = vi.spyOn( queryClient, 'cancelQueries' );

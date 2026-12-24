@@ -19,8 +19,7 @@ const importAgentsManager = () =>
 		/* webpackChunkName: "async-load-automattic-agents-manager" */ '@automattic/agents-manager'
 	);
 
-// `lazy()` caches a failed import, so without a retry one network blip would
-// remove the chat until the page reloads.
+// `lazy()` caches a failed import until the page reloads, so retry it once.
 const AgentsManager = lazy( () =>
 	importAgentsManager().catch( async () => {
 		await new Promise( ( resolve ) => setTimeout( resolve, RETRY_DELAY_MS ) );
