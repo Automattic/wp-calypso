@@ -33,7 +33,10 @@ export const DomainSiteField = ( { domain, value }: { domain: DomainSummary; val
 			<Link
 				to={ siteRoute.fullPath }
 				params={ { siteSlug: domain?.site_slug } }
-				style={ { textDecoration: 'none' } }
+				style={ {
+					textDecoration: 'none',
+					color: 'var( --wpds-color-foreground-content-neutral )',
+				} }
 			>
 				<Text title={ value } style={ { whiteSpace: 'nowrap' } }>
 					{ value.length > 32 ? `${ value.slice( 0, 32 ) }…` : value }
