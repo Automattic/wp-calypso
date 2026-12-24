@@ -2,14 +2,23 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 import { vi } from 'vitest';
+import { reportRequestError } from '../../../panel/helpers/log-error';
 import { recordTracksEvent } from '../../../panel/helpers/stats';
-import { init as initWpcom } from '../../../panel/rest-client/wpcom';
+import { init as initWpcom, wpcom } from '../../../panel/rest-client/wpcom';
 import { store, init as initState } from '../../../panel/state';
 import actions from '../../../panel/state/actions';
 import { AppProvider } from '../../context';
 import MarkAllAsRead, { CONFIRM_ABOVE, UNREAD_IDS_LIMIT } from '../mark-all-read';
 import type { Client } from '../../types';
 import type { Mock } from 'vitest';
+
+vi.mock( 'calypso/lib/wp', () => ( {
+	default: {
+		get req() {
+			return wpcom().req;
+		},
+	},
+} ) );
 
 vi.mock( '../../../panel/helpers/log-error', () => ( {
 	reportError: vi.fn(),
@@ -85,6 +94,27 @@ describe( 'MarkAllAsRead', () => {
 				query: { unread: 1, fields: 'id', number: UNREAD_IDS_LIMIT },
 			},
 		] );
+	} );
+
+	it( 'keeps unloaded unread notes in the count when a newer note triggers a failed recount', async () => {
+		const error = new Error( 'Offline' );
+		const get = vi
+			.fn()
+			.mockResolvedValueOnce( { notes: [ { id: 1 } ] } )
+			.mockRejectedValue( error );
+		initWpcom( { req: { get } } );
+		store.dispatch( actions.notes.addNotes( [ makeNote( 2, 1 ) ] ) );
+		renderLink();
+		await findLink( 'Mark 1 as read' );
+
+		act( () => {
+			store.dispatch( actions.notes.addNotes( [ makeNote( 3, 1 ) ] ) );
+		} );
+
+		await waitFor( () =>
+			expect( reportRequestError ).toHaveBeenCalledWith( 'load-unread-count', error )
+		);
+		expect( screen.getByRole( 'button', { name: 'Mark 1+ as read' } ) ).toBeVisible();
 	} );
 
 	it( 'says "or more" when the account has more unread notes than one request lists', async () => {
@@ -225,7 +255,7 @@ describe( 'MarkAllAsRead', () => {
 		await act( async () => answer( { notes: range( 22 ).map( ( id ) => ( { id } ) ) } ) );
 
 		expect(
-			within( dialog ).getByRole( 'heading', { name: 'Mark all 22 notifications as read?' } )
+			await within( dialog ).findByRole( 'heading', { name: 'Mark all 22 notifications as read?' } )
 		).toBeVisible();
 	} );
 
@@ -251,7 +281,7 @@ describe( 'MarkAllAsRead', () => {
 		await act( async () => answer( { notes: [ { id: 22 } ] } ) );
 
 		expect(
-			within( screen.getByRole( 'dialog' ) ).getByRole( 'heading', {
+			await within( screen.getByRole( 'dialog' ) ).findByRole( 'heading', {
 				name: 'Mark 1 notification as read?',
 			} )
 		).toBeVisible();
@@ -297,28 +327,70 @@ describe( 'MarkAllAsRead', () => {
 		await waitFor( () => expect( screen.queryByRole( 'button' ) ).not.toBeInTheDocument() );
 	} );
 
+	// Hold the second count until after the write. Only some unread IDs are loaded locally.
+	const delaySecondCount = () => {
+		const count = { notes: range( 12 ).map( ( id ) => ( { id } ) ) };
+		let finish!: () => void;
+		const pending = new Promise< typeof count >( ( resolve ) => {
+			finish = () => resolve( count );
+		} );
+		const get = vi
+			.fn()
+			.mockResolvedValueOnce( count )
+			.mockReturnValueOnce( pending )
+			.mockResolvedValue( { notes: [] } );
+		initWpcom( {
+			req: {
+				get,
+				post: ( _params: unknown, _query: unknown, body: unknown ) => markAll( body ),
+			},
+		} );
+		return { get, finish };
+	};
+
+	it( 'ignores the bell’s pending first count after the page marks everything as read', async () => {
+		const user = userEvent.setup();
+		const { get, finish } = delaySecondCount();
+		store.dispatch( actions.notes.addNotes( [ makeNote( 12 ) ] ) );
+		renderLink();
+		const pageLink = await findLink( 'Mark 12 as read' );
+		renderLink();
+		expect( get ).toHaveBeenCalledTimes( 2 );
+
+		await user.click( pageLink );
+		await waitFor( () => expect( pageLink ).not.toBeInTheDocument() );
+		await act( async () => finish() );
+
+		await waitFor( () => expect( get ).toHaveBeenCalledTimes( 4 ) );
+		expect( screen.queryByRole( 'button' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'ignores a pending recount for a newer note after marking everything as read', async () => {
+		const user = userEvent.setup();
+		const { get, finish } = delaySecondCount();
+		store.dispatch( actions.notes.addNotes( [ makeNote( 12 ) ] ) );
+		renderLink();
+		await findLink( 'Mark 12 as read' );
+		act( () => {
+			store.dispatch( actions.notes.addNotes( [ makeNote( 13 ) ] ) );
+		} );
+		await user.click( await findLink( 'Mark 13+ as read' ) );
+		expect( get ).toHaveBeenCalledTimes( 2 );
+		await user.click(
+			within( screen.getByRole( 'dialog' ) ).getByRole( 'button', { name: 'Mark all as read' } )
+		);
+		await waitFor( () => expect( markAll ).toHaveBeenCalledTimes( 1 ) );
+		await act( async () => finish() );
+
+		await waitFor( () => expect( get ).toHaveBeenCalledTimes( 3 ) );
+		await waitFor( () => expect( screen.queryByRole( 'button' ) ).not.toBeInTheDocument() );
+	} );
+
 	it( 'goes away without waiting for the other links to count again', async () => {
 		const user = userEvent.setup();
 		const onFocusLost = vi.fn();
 		serverUnreadIds = range( 12 );
 		store.dispatch( actions.notes.addNotes( [ makeNote( 1 ), makeNote( 2 ) ] ) );
-		render(
-			<Provider store={ store }>
-				<AppProvider client={ client } locale="en">
-					<div>
-						<MarkAllAsRead onFocusLost={ onFocusLost } />
-					</div>
-					<div>
-						<MarkAllAsRead />
-					</div>
-				</AppProvider>
-			</Provider>
-		);
-		const [ link, otherLink ] = await waitFor( () => {
-			const links = screen.getAllByRole( 'button', { name: 'Mark 12 as read' } );
-			expect( links ).toHaveLength( 2 );
-			return links;
-		} );
 		// After marking, the other link asks first, and its answer never comes.
 		let hasMarked = false;
 		markAll.mockImplementation( async () => {
@@ -337,6 +409,23 @@ describe( 'MarkAllAsRead', () => {
 			},
 		} );
 
+		render(
+			<Provider store={ store }>
+				<AppProvider client={ client } locale="en">
+					<div>
+						<MarkAllAsRead onFocusLost={ onFocusLost } />
+					</div>
+					<div>
+						<MarkAllAsRead />
+					</div>
+				</AppProvider>
+			</Provider>
+		);
+		const [ link, otherLink ] = await waitFor( () => {
+			const links = screen.getAllByRole( 'button', { name: 'Mark 12 as read' } );
+			expect( links ).toHaveLength( 2 );
+			return links;
+		} );
 		await user.click( link );
 
 		await waitFor( () => expect( link ).not.toBeInTheDocument() );

@@ -21,6 +21,7 @@ vi.mock( '../../panel/rest-client', () => ( {
 } ) );
 // Each comment request the note's actions make, by what it does.
 const { commentRequests } = vi.hoisted( () => ( { commentRequests: [] as string[] } ) );
+vi.mock( 'calypso/lib/wp', () => ( { default: { req: { get: () => listNotes() } } } ) );
 vi.mock( '../../panel/rest-client/wpcom', () => ( {
 	init: vi.fn(),
 	fetchSuggestions: vi.fn(),

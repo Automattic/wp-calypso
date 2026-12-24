@@ -34,11 +34,15 @@ const pageMeta = {
  * @param  {string}  options.entry        entry point
  * @param  {string}  options.outputPath   output path
  * @param  {string}  options.publicPath   public path used in the generated HTML
+ * @param  {string}  [options.wpcomClient] module supplying API Core's wpcom client
  * @param  {boolean} [options.rtlDocument] whether the RTL entry uses logical layout properties
  * @param  {boolean} options.withStats    whether to emit bundle stats for this entry
  * @returns {Object}                      webpack config
  */
-function buildConfig( env, { entry, outputPath, publicPath, rtlDocument = false, withStats } ) {
+function buildConfig(
+	env,
+	{ entry, outputPath, publicPath, wpcomClient, rtlDocument = false, withStats }
+) {
 	const webpackConfig = getBaseWebpackConfig( env, {
 		entry,
 		'output-filename': 'build.min.js',
@@ -47,6 +51,12 @@ function buildConfig( env, { entry, outputPath, publicPath, rtlDocument = false,
 
 	return {
 		...webpackConfig,
+		...( wpcomClient && {
+			resolve: {
+				...webpackConfig.resolve,
+				alias: { ...webpackConfig.resolve?.alias, 'calypso/lib/wp$': wpcomClient },
+			},
+		} ),
 		optimization: {
 			...webpackConfig.optimization,
 			concatenateModules: ! shouldEmitStats,
@@ -119,6 +129,7 @@ function getWebpackConfig( env = {} ) {
 		} ),
 		buildConfig( env, {
 			entry: path.join( __dirname, 'src', 'standalone-app' ),
+			wpcomClient: path.join( __dirname, 'src/standalone-app/client.js' ),
 			rtlDocument: true,
 			outputPath: path.join( __dirname, 'dist', 'app' ),
 			publicPath: 'https://widgets.wp.com/notifications/app/',

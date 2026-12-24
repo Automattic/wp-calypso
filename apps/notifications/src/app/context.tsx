@@ -1,5 +1,7 @@
+import { QueryClientProvider } from '@tanstack/react-query';
 import { createContext, useContext, useMemo, type RefObject } from 'react';
 import { recordTracksEvent } from '../panel/helpers/stats';
+import { queryClient } from './query-client';
 import type { Client, FilterName } from './types';
 
 export type FullView = {
@@ -68,7 +70,11 @@ export const AppProvider = ( {
 		[ client, locale, features, shortcutScope, onOpenFullView ]
 	);
 
-	return <AppContext.Provider value={ value }>{ children }</AppContext.Provider>;
+	return (
+		<QueryClientProvider client={ queryClient }>
+			<AppContext.Provider value={ value }>{ children }</AppContext.Provider>
+		</QueryClientProvider>
+	);
 };
 
 export const useAppContext = () => useContext( AppContext );

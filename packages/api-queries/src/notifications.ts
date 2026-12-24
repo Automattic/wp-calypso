@@ -97,8 +97,10 @@ export const markAllNotificationsReadMutation = ( queryClient: QueryClient, link
 	mutationOptions( {
 		mutationFn: ( time: number ) => markAllNotificationsRead( time ),
 		meta: { statId: 'notifications-all-read' },
-		onSuccess: ( response ) => {
+		onSuccess: async ( response ) => {
 			if ( response.success ) {
+				// A first fetch with no cached data would otherwise be reused after the write.
+				await queryClient.cancelQueries( { queryKey: NOTIFICATIONS_UNREAD_IDS_QUERY_KEY } );
 				// A slow recount in the other surface must not hold the clicked link open.
 				void queryClient.invalidateQueries( {
 					queryKey: NOTIFICATIONS_UNREAD_IDS_QUERY_KEY,
@@ -146,11 +148,22 @@ export const notificationReplyUrlQuery = ( siteId?: number, commentId?: number )
 		meta: { persist: false },
 	} );
 
-export const replyToNotificationMutation = () =>
+export const replyToNotificationMutation = ( noteId: number | string ) =>
 	mutationOptions( {
-		mutationFn: ( { target, content }: { target: NotificationTarget; content: string } ) =>
-			replyToNotification( target, content ),
-		retry: 3,
+		mutationKey: [ 'notifications', 'reply', String( noteId ) ],
+		mutationFn: ( {
+			target,
+			content,
+			signal,
+		}: {
+			target: NotificationTarget;
+			content: string;
+			signal?: AbortSignal;
+		} ) => {
+			signal?.throwIfAborted();
+			return replyToNotification( target, content );
+		},
+		retry: ( attempt, error ) => error?.name !== 'AbortError' && attempt < 3,
 		retryDelay: ( attempt ) => 2000 * ( attempt + 1 ),
 		meta: { statId: 'notification-reply-create' },
 	} );
