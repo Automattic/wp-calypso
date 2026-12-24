@@ -42,6 +42,7 @@ export interface BackupContentsResponse {
 			label?: string;
 			row_count?: number;
 			extension_version?: string;
+			extension_symlink?: string | null;
 			total_items?: number;
 		};
 	};
