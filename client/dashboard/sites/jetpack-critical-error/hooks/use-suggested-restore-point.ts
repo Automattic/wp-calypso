@@ -13,12 +13,20 @@ const MAX_BACKUPS_TO_CHECK = 3;
 
 const toISOString = ( time: number ) => new Date( time * 1000 ).toISOString();
 
-const getUniqueRewindIds = ( entries: ActivityLogEntry[] ) => [
-	...new Set( entries.map( ( { rewind_id } ) => rewind_id ) ),
-];
+/**
+ * When a full backup started, or null when that is unknown or before `earliest`. Its rewind ID is
+ * when it finished: restoring that also brings back a plugin update from while the backup ran, which
+ * the backup does not list.
+ */
+const getStartTime = ( { object, rewind_id }: ActivityLogEntry, earliest: number ) => {
+	const startTime = Number( object?.backup_period );
+	return Number.isInteger( startTime ) && startTime >= earliest && startTime <= Number( rewind_id )
+		? startTime
+		: null;
+};
 
 /**
- * The rewind ID of the newest full backup from the day before the error that has another version of
+ * The start time of the newest full backup from the day before the error that has another version of
  * the broken plugin, or null when it is not certain which one that is. Reads only data that
  * WordPress.com has without reaching the site. The activity log is no help: a site that is down
  * can't send the update that broke it.
@@ -26,7 +34,7 @@ const getUniqueRewindIds = ( entries: ActivityLogEntry[] ) => [
 export function useSuggestedRestorePoint(
 	site: Site,
 	{ enabled }: { enabled: boolean }
-): string | null {
+): number | null {
 	const errors = getJetpackRecoverySessionErrors( site );
 	const plugin = errors.length === 1 && errors[ 0 ].kind === 'plugin' ? errors[ 0 ] : null;
 	// The name in the plugins folder: a folder, or a file such as `hello.php`.
@@ -50,28 +58,37 @@ export function useSuggestedRestorePoint(
 	const restorePoints =
 		// Data from an earlier visit can miss a newer backup, so wait for new data.
 		isEligible && backups.isSuccess && backups.isFetchedAfterMount
-			? backups.data.filter(
-					( { is_rewindable, rewind_id } ) =>
-						// The API ignores fractions of a second.
-						is_rewindable && Number( rewind_id ) >= errorTime - DAY
-				)
+			? backups.data.filter( ( { is_rewindable } ) => is_rewindable )
 			: [];
-	const laterIds = getUniqueRewindIds(
-		restorePoints.filter( ( { rewind_id } ) => Number( rewind_id ) >= errorTime )
-	);
+	const laterIds = [
+		...new Set(
+			restorePoints
+				.map( ( { rewind_id } ) => Number( rewind_id ) )
+				.filter( ( rewindId ) => rewindId >= errorTime )
+		),
+	];
 	// The restore point of an event, such as a new post, lists the plugins of the last full backup,
 	// but restoring it also brings back later plugin updates.
-	const earlierIds = getUniqueRewindIds(
-		restorePoints.filter(
-			( { name: activity, rewind_id } ) =>
-				SUCCESSFUL_BACKUP_ACTIVITIES.includes( activity ) && Number( rewind_id ) < errorTime
-		)
-	).slice( 0, MAX_BACKUPS_TO_CHECK );
+	const startTimes = [
+		...new Set(
+			restorePoints
+				.filter(
+					( { name: activity, rewind_id } ) =>
+						SUCCESSFUL_BACKUP_ACTIVITIES.includes( activity ) && Number( rewind_id ) < errorTime
+				)
+				.map( ( entry ) => getStartTime( entry, errorTime - DAY ) )
+		),
+	].slice( 0, MAX_BACKUPS_TO_CHECK );
+	// Stop at a backup with an unknown start: it can be the right one.
+	const unknownIndex = startTimes.indexOf( null );
+	const earlierIds = (
+		unknownIndex === -1 ? startTimes : startTimes.slice( 0, unknownIndex )
+	) as number[];
 	const canCheckAllLater = laterIds.length <= MAX_BACKUPS_TO_CHECK;
 
 	const contents = useQueries( {
-		queries: ( canCheckAllLater ? [ ...earlierIds, ...laterIds ] : [] ).map( ( rewindId ) => ( {
-			...siteBackupContentsQuery( site.ID, Number( rewindId ), BACKUP_PLUGINS_PATH ),
+		queries: ( canCheckAllLater ? [ ...earlierIds, ...laterIds ] : [] ).map( ( time ) => ( {
+			...siteBackupContentsQuery( site.ID, time, BACKUP_PLUGINS_PATH ),
 			// The API replies with an empty list when it can't read the backup.
 			staleTime: ( query: { state: { data?: { ok?: boolean } } } ) =>
 				query.state.data?.ok ? Infinity : 0,

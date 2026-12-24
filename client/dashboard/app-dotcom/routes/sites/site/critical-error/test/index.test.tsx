@@ -9,7 +9,9 @@ import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import SiteCriticalErrorScreen from '..';
+import { SUCCESSFUL_BACKUP_ACTIVITIES } from '../../../../../../sites/backups/utils';
 import { render } from '../../../../../../test-utils';
+import { formatDate } from '../../../../../../utils/datetime';
 import type { JetpackRecoverySessionError, Site } from '@automattic/api-core';
 
 const siteSlug = 'broken.wpcomstaging.com';
@@ -69,17 +71,25 @@ function createSiteWithErrors( errors: Partial< JetpackRecoverySessionError >[] 
 	} as Partial< Site > );
 }
 
-const backup = ( time: number, isRewindable = true ) => ( {
+// A full backup finishes at its rewind ID and started a bit earlier.
+const startOf = ( finish: number ) => Math.floor( finish ) - 30;
+
+const backup = ( time: number, isRewindable = true, period = startOf( time ) ) => ( {
 	name: 'rewind__backup_complete_full',
 	rewind_id: String( time ),
 	is_rewindable: isRewindable,
 	content: { text: '' },
+	object: { type: 'Backup', backup_period: period as unknown },
 } );
 
-const event = ( time: number, name = 'post__published' ) => ( { ...backup( time ), name } );
+const event = ( time: number, name = 'post__published' ) => ( {
+	...backup( time ),
+	name,
+	object: undefined,
+} );
 
 // Like the API, includes the limit and ignores fractions of a second.
-const mockBackups = ( backups: ReturnType< typeof backup >[] ) =>
+const mockBackups = ( backups: ReturnType< typeof backup | typeof event >[] ) =>
 	nock( API_BASE )
 		.get( '/wpcom/v2/sites/1/activity/rewindable' )
 		.query( true )
@@ -107,10 +117,14 @@ const pluginList = ( versions: Record< string, string | undefined > ) => ( {
 	),
 } );
 
-// The version of the broken plugin in each backup, by the time of the backup.
+// The version of the broken plugin in each backup, by the time the backup finished. The page asks
+// for one from before the error by its start.
 const mockVersions = ( versions: [ number, string ][] ) =>
 	versions.forEach( ( [ time, version ] ) =>
-		mockPlugins( time, pluginList( { 'broken-plugin': version } ) )
+		mockPlugins(
+			time < errorTime ? startOf( time ) : time,
+			pluginList( { 'broken-plugin': version } )
+		)
 	);
 
 const getStatuses = ( queryClient: QueryClient, key: string ) =>
@@ -120,7 +134,8 @@ const getStatuses = ( queryClient: QueryClient, key: string ) =>
 		.map( ( query ) => query.state.status );
 
 const getRestoreLink = () => screen.findByRole( 'link', { name: 'Restore from a backup' } );
-const restoreUrl = ( time: number ) => `/sites/${ siteSlug }/backups/${ time }/restore`;
+const restoreUrl = ( finish: number ) =>
+	`/sites/${ siteSlug }/backups/${ startOf( finish ) }/restore`;
 
 describe( '<SiteCriticalErrorScreen>', () => {
 	test( 'links to the SFTP/SSH settings when the plan includes SFTP', async () => {
@@ -332,6 +347,100 @@ describe( '<SiteCriticalErrorScreen>', () => {
 			expect( await findSuggestedUrl() ).toBe( restoreUrl( errorTime - 180 ) );
 		} );
 
+		// The plugin list is from the start of a backup, but restoring its finish time also brings back
+		// updates from while it ran.
+		test( 'is restored to its start when the plugin was updated while it ran', async () => {
+			const finish = errorTime - 600.25;
+			const start = errorTime - 1800;
+			mockBackups( [
+				backup( finish, true, start ),
+				event( errorTime - 1200.5, 'plugin__updated' ),
+			] );
+			const finishRequest = mockPlugins( finish, pluginList( { 'broken-plugin': '1.0' } ) );
+			mockPlugins( start, pluginList( { 'broken-plugin': '1.0' } ) );
+			renderCriticalError( createSiteWithErrors( [ {} ] ) );
+
+			expect( await findSuggestedUrl() ).toBe( `/sites/${ siteSlug }/backups/${ start }/restore` );
+			expect( finishRequest.isDone() ).toBe( false );
+			const date = formatDate( new Date( start * 1000 ), 'en', {
+				dateStyle: 'medium',
+				timeStyle: 'short',
+				timeZone: 'UTC',
+				timeZoneName: 'short',
+			} ).replace( /\s+/g, ' ' );
+			expect(
+				screen.getByText( ( text ) => text.includes( `version of the plugin: ${ date }.` ) )
+			).toBeVisible();
+		} );
+
+		test.each( SUCCESSFUL_BACKUP_ACTIVITIES )( 'can be a %s entry', async ( name ) => {
+			mockBackups( [ { ...backup( errorTime - 60 ), name } ] );
+			mockVersions( [ [ errorTime - 60, '1.0' ] ] );
+			renderCriticalError( createSiteWithErrors( [ {} ] ) );
+
+			expect( await findSuggestedUrl() ).toBe( restoreUrl( errorTime - 60 ) );
+		} );
+
+		test.each( [
+			[ 'has no start', undefined ],
+			[ 'has false as its start', false ],
+			[ 'has a start that is not a number', 'unknown' ],
+			[ 'has a start with a fraction', errorTime - 90.5 ],
+			[ 'has a start in hours', Math.floor( ( errorTime - 90 ) / HOUR ) ],
+			[ 'started more than a day before the error', errorTime - 24 * HOUR - 1 ],
+			[ 'started after it finished', errorTime - 59 ],
+		] )( 'is not an older one when the newest one %s', async ( _, period ) => {
+			const newest = backup( errorTime - 60 );
+			mockBackups( [
+				{ ...newest, object: { ...newest.object, backup_period: period } },
+				backup( errorTime - 120 ),
+			] );
+			const requests = [ period, errorTime - 60, startOf( errorTime - 120 ) ].map( ( time ) =>
+				mockPlugins( Number( time ), pluginList( { 'broken-plugin': '1.0' } ) )
+			);
+			const { queryClient } = renderCriticalError( createSiteWithErrors( [ {} ] ) );
+
+			expect( await getUrlAfterLoading( queryClient, 'backup-activity-log' ) ).toBe( backupsUrl );
+			expect( requests.some( ( request ) => request.isDone() ) ).toBe( false );
+		} );
+
+		test( 'can be newer than one without a start', async () => {
+			const older = backup( errorTime - 120 );
+			mockBackups( [
+				backup( errorTime - 60 ),
+				{ ...older, object: { ...older.object, backup_period: false } },
+			] );
+			mockVersions( [ [ errorTime - 60, '1.0' ] ] );
+			renderCriticalError( createSiteWithErrors( [ {} ] ) );
+
+			expect( await findSuggestedUrl() ).toBe( restoreUrl( errorTime - 60 ) );
+		} );
+
+		test( 'counts backups with the same start once', async () => {
+			const start = errorTime - 100;
+			mockBackups( [
+				...[ 20, 30, 40 ].map( ( age ) => backup( errorTime - age, true, start ) ),
+				backup( errorTime - 200 ),
+			] );
+			mockPlugins( start, pluginList( { 'broken-plugin': '2.0' } ) );
+			mockVersions( [ [ errorTime - 200, '1.0' ] ] );
+			renderCriticalError( createSiteWithErrors( [ {} ] ) );
+
+			expect( await findSuggestedUrl() ).toBe( restoreUrl( errorTime - 200 ) );
+		} );
+
+		test( 'is not one that started before the error and finished after it', async () => {
+			mockBackups( [ backup( errorTime + 10 ), backup( errorTime - 60 ) ] );
+			mockVersions( [
+				[ errorTime + 10, '1.0' ],
+				[ errorTime - 60, '1.0' ],
+			] );
+			mockPlugins( startOf( errorTime + 10 ), pluginList( { 'broken-plugin': '1.0' } ) );
+			const { queryClient } = renderCriticalError( createSiteWithErrors( [ {} ] ) );
+
+			expect( await getUrlAfterLoading( queryClient, 'backup' ) ).toBe( backupsUrl );
+		} );
+
 		test( 'is the third full backup, not counting events', async () => {
 			mockBackups( [
 				event( errorTime - 10 ),
@@ -484,9 +593,9 @@ describe( '<SiteCriticalErrorScreen>', () => {
 		} );
 
 		test.each( [
-			[ 'exactly a day older than the error', errorTime - 24 * HOUR ],
-			[ 'a fraction of a second older than the error', errorTime - 0.25 ],
-		] )( 'can be %s', async ( _, time ) => {
+			[ 'started exactly a day before the error', errorTime - 24 * HOUR + 30 ],
+			[ 'finished a fraction of a second before the error', errorTime - 0.25 ],
+		] )( 'can be one that %s', async ( _, time ) => {
 			mockBackups( [ backup( time ) ] );
 			mockVersions( [ [ time, '1.0' ] ] );
 			renderCriticalError( createSiteWithErrors( [ {} ] ) );
@@ -495,11 +604,11 @@ describe( '<SiteCriticalErrorScreen>', () => {
 		} );
 
 		test.each( [
-			[ 'at the same moment as the error', errorTime ],
-			[ 'in the same second, but after the error', errorTime + 0.25 ],
-			[ 'a day and a second older than the error', errorTime - 24 * HOUR - 1 ],
-			[ 'a day and a fraction of a second older', errorTime - 24 * HOUR - 0.25 ],
-		] )( 'is not one %s', async ( _, time ) => {
+			[ 'finished at the same moment as the error', errorTime ],
+			[ 'finished in the same second, but after the error', errorTime + 0.25 ],
+			[ 'started a day and a second before the error', errorTime - 24 * HOUR + 29 ],
+			[ 'finished more than a day before the error', errorTime - 24 * HOUR - 0.25 ],
+		] )( 'is not one that %s', async ( _, time ) => {
 			// The limits must hold even if the API ignores its own.
 			nock( API_BASE )
 				.get( '/wpcom/v2/sites/1/activity/rewindable' )
@@ -518,7 +627,7 @@ describe( '<SiteCriticalErrorScreen>', () => {
 			[ 'the list does not say its version', pluginList( { 'broken-plugin': undefined } ) ],
 		] )( 'is not an older one when %s for a newer one', async ( _, response ) => {
 			mockBackups( [ backup( errorTime - 60 ), backup( errorTime - 120 ) ] );
-			mockPlugins( errorTime - 60, response );
+			mockPlugins( startOf( errorTime - 60 ), response );
 			mockVersions( [ [ errorTime - 120, '1.0' ] ] );
 			const { queryClient } = renderCriticalError( createSiteWithErrors( [ {} ] ) );
 
@@ -528,7 +637,7 @@ describe( '<SiteCriticalErrorScreen>', () => {
 		test( 'is not an older one while a newer one that could not be read loads again', async () => {
 			const backups = [ backup( errorTime - 60 ), backup( errorTime - 120 ) ];
 			mockBackups( backups );
-			mockPlugins( errorTime - 60, [] );
+			mockPlugins( startOf( errorTime - 60 ), [] );
 			mockVersions( [ [ errorTime - 120, '1.0' ] ] );
 			const queryClient = createQueryClient();
 			const { unmount } = renderCriticalError( createSiteWithErrors( [ {} ] ), queryClient );
@@ -557,8 +666,14 @@ describe( '<SiteCriticalErrorScreen>', () => {
 			const slug = 'hello.php';
 			const otherPlugin = 'hello';
 			mockBackups( [ backup( errorTime - 60 ), backup( errorTime - 120 ) ] );
-			mockPlugins( errorTime - 60, pluginList( { [ slug ]: '2.0', [ otherPlugin ]: '1.0' } ) );
-			mockPlugins( errorTime - 120, pluginList( { [ slug ]: '1.0', [ otherPlugin ]: '1.0' } ) );
+			mockPlugins(
+				startOf( errorTime - 60 ),
+				pluginList( { [ slug ]: '2.0', [ otherPlugin ]: '1.0' } )
+			);
+			mockPlugins(
+				startOf( errorTime - 120 ),
+				pluginList( { [ slug ]: '1.0', [ otherPlugin ]: '1.0' } )
+			);
 			renderCriticalError( createSiteWithErrors( [ { slug } ] ) );
 
 			expect( await findSuggestedUrl() ).toBe( restoreUrl( errorTime - 120 ) );
@@ -572,7 +687,7 @@ describe( '<SiteCriticalErrorScreen>', () => {
 			nock( API_BASE )
 				.post(
 					'/wpcom/v2/sites/1/rewind/backup/ls',
-					( body ) => body.backup_id === errorTime - 120
+					( body ) => body.backup_id === startOf( errorTime - 120 )
 				)
 				.reply( 200, async () => {
 					await replied;
