@@ -2,12 +2,12 @@ import {
 	BaseControl,
 	CheckboxControl,
 	__experimentalSpacer as Spacer,
-	__experimentalText as Text,
 } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { DataViews, filterSortAndPaginate } from '@wordpress/dataviews';
 import { __, sprintf } from '@wordpress/i18n';
 import { useCallback, useMemo, useState } from 'react';
+import { Text } from '../../../../components/text';
 import { formatDate } from '../../../../utils/datetime';
 import {
 	useFetchAllManagedSitesForCommission,
@@ -150,7 +150,7 @@ export default function MigrationsAddSitesTable( {
 		<BaseControl label={ __( 'Select sites to tag' ) }>
 			{ migrationSourceHost && (
 				<Spacer marginY={ 4 }>
-					<Text variant="muted">
+					<Text tone="muted">
 						{ sprintf(
 							/* translators: %s: the hosting provider name */
 							__( 'Make sure you only select sites previously hosted on %s' ),

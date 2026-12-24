@@ -1,7 +1,6 @@
 import { useHasEnTranslation } from '@automattic/i18n-utils';
 import {
 	Button,
-	__experimentalText as Text,
 	__experimentalInputControl as InputControl,
 	RadioControl,
 } from '@wordpress/components';
@@ -14,6 +13,7 @@ import { useAnalytics } from '../../../../app/analytics';
 import { Card, CardBody, CardDivider, CardFooter } from '../../../../components/card';
 import InlineSupportLink from '../../../../components/inline-support-link';
 import Notice from '../../../../components/notice';
+import { Text } from '../../../../components/text';
 import {
 	MIN_NAME_SERVERS_LENGTH,
 	MAX_NAME_SERVERS_LENGTH,
@@ -281,7 +281,7 @@ export default function NameServersForm( {
 								validity={ validity }
 								onChange={ onChange }
 							/>
-							<Text variant="muted">
+							<Text tone="muted">
 								{ createInterpolateElement(
 									/* translators: <link> will be replaced with an anchor tag to open the support article in a new tab */
 									hasEnTranslation(

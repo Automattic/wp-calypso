@@ -4,7 +4,7 @@ import {
 	siteResetStatusQuery,
 } from '@automattic/api-queries';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { __experimentalText as Text, Button, Modal } from '@wordpress/components';
+import { Button, Modal } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
@@ -15,6 +15,7 @@ import { useEffect, useState, useId } from 'react';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
 import Notice from '../../../../components/notice';
+import { Text } from '../../../../components/text';
 import { wpcomLink } from '../../../../utils/link';
 import ContentInfo from './content-info';
 import type { Site, SiteResetContentSummary, SiteResetStatus } from '@automattic/api-core';
@@ -109,7 +110,7 @@ function SiteResetContent( {
 					) }
 				</Text>
 			</Notice>
-			<Text as="p">
+			<Text render={ <p /> }>
 				{ createInterpolateElement(
 					/* translators: <siteDomain />: site domain */
 					__(

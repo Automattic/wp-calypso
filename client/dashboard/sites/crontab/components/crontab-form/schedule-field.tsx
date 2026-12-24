@@ -1,7 +1,8 @@
-import { SelectControl, TextControl, __experimentalText as Text } from '@wordpress/components';
+import { SelectControl, TextControl } from '@wordpress/components';
 import { __, _n } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useMemo } from 'react';
+import { Text } from '../../../../components/text';
 import { ScheduleType, CustomFrequency } from '../../types';
 import { parseSchedule, PREDEFINED_SCHEDULES } from '../../utils/schedules';
 
@@ -95,7 +96,7 @@ export function ScheduleField( { value, onChange, disabled }: ScheduleFieldProps
 					/>
 				</Stack>
 			) }
-			<Text variant="muted" size={ 12 }>
+			<Text variant="body-sm" tone="muted">
 				{ __( 'The specific execution time is randomized to prevent system overload.' ) }
 			</Text>
 		</Stack>

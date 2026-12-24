@@ -1,8 +1,9 @@
-import { Button, SelectControl, __experimentalText as Text } from '@wordpress/components';
+import { Button, SelectControl } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { check } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
+import { Text } from '../../../../components/text';
 import BodyCard from '../../../components/showcase/body-card';
 import {
 	getPressableMemoryTarget,
@@ -116,7 +117,7 @@ export default function ProductStoreCard( {
 							currency={ product.currency }
 						/>
 						{ termNote && (
-							<Text variant="muted" size={ 12 }>
+							<Text variant="body-sm" tone="muted">
 								{ termNote }
 							</Text>
 						) }

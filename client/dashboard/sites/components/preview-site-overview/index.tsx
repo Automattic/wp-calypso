@@ -1,6 +1,6 @@
 import { productsQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import { __experimentalText as Text, Button, Dropdown } from '@wordpress/components';
+import { Button, Dropdown } from '@wordpress/components';
 import { useReducedMotion, useResizeObserver, useViewportMatch } from '@wordpress/compose';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
@@ -13,6 +13,7 @@ import { useLocale } from '../../../app/locale';
 import { Callout } from '../../../components/callout';
 import ClipboardInputControl from '../../../components/clipboard-input-control';
 import Grid from '../../../components/grid';
+import { Text } from '../../../components/text';
 import UpsellCTAButton from '../../../components/upsell-cta-button';
 import { DomainUpsellIllustraction } from '../../../domains/domain-list/components/domain-upsell-card/upsell-illustration';
 import { formatDate } from '../../../utils/datetime';
@@ -49,8 +50,8 @@ function ShareDropdown( { shareUrl, onCopy }: { shareUrl: string; onCopy: () => 
 			) }
 			renderContent={ () => (
 				<Stack direction="column" gap="md" className="preview-site-overview__share">
-					<Text weight={ 500 }>{ __( 'Get feedback before you launch' ) }</Text>
-					<Text variant="muted">
+					<Text variant="heading-md">{ __( 'Get feedback before you launch' ) }</Text>
+					<Text tone="muted">
 						{ __( 'Anyone with this link can see your site. Everyone else sees Coming Soon.' ) }
 					</Text>
 					<ClipboardInputControl
@@ -126,7 +127,7 @@ function PreviewDomainCard( {
 			title={ __( 'The perfect domain awaits' ) }
 			titleAs="h2"
 			description={
-				<Text variant="muted">
+				<Text tone="muted">
 					{ __( 'Get a domain of your own, free for the first year with any annual plan.' ) }{ ' ' }
 					{ /* Always mounted, so the text around it never changes shape when the price loads. */ }
 					<span>
@@ -244,7 +245,7 @@ export default function PreviewSiteOverview( {
 					title={ __( 'Your site is ready to launch' ) }
 					titleAs="h2"
 					description={
-						<Text variant="muted" className="preview-site-overview__description">
+						<Text tone="muted" className="preview-site-overview__description">
 							<span>
 								{ shareUrl
 									? __(
@@ -330,7 +331,7 @@ export default function PreviewSiteOverview( {
 					title={ __( 'Work on it with AI' ) }
 					titleAs="h2"
 					description={
-						<Text variant="muted">
+						<Text tone="muted">
 							{ __(
 								'Ask ChatGPT, Claude or another AI tool to make changes to your site for you.'
 							) }

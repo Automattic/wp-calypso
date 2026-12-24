@@ -1,8 +1,9 @@
-import { Modal, __experimentalText as Text } from '@wordpress/components';
+import { Modal } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Badge, Link, Stack } from '@wordpress/ui';
 import { useIntlLocale } from '../../../../app/locale';
+import { Text } from '../../../../components/text';
 import type { ConnectedApplication } from '@automattic/api-core';
 
 interface ApplicationDetailsModalProps {
@@ -50,12 +51,8 @@ const getAccessScopeDetails = ( scope: string, site?: { site_name: string; site_
 const DetailItem = ( { label, value }: { label: string; value: React.ReactNode } ) => {
 	return (
 		<Stack direction="column" gap="sm">
-			<Text upperCase lineHeight="16px" size={ 11 } weight={ 500 }>
-				{ label }
-			</Text>
-			<Text lineHeight="16px" size={ 13 } weight={ 400 }>
-				{ value }
-			</Text>
+			<Text variant="heading-sm">{ label }</Text>
+			<Text>{ value }</Text>
 		</Stack>
 	);
 };
@@ -104,9 +101,7 @@ export default function ApplicationDetailsModal( {
 								>
 									{ accessScopeDetails.label }
 								</Badge>
-								<Text lineHeight="16px" size={ 13 } weight={ 400 }>
-									{ accessScopeDetails.value }
-								</Text>
+								<Text>{ accessScopeDetails.value }</Text>
 							</Stack>
 						}
 					/>
@@ -116,7 +111,7 @@ export default function ApplicationDetailsModal( {
 					value={
 						<ul style={ { paddingInlineStart: '20px', margin: 0 } }>
 							{ application.permissions.map( ( permission ) => (
-								<Text as="li" lineHeight="20px" size={ 13 } weight={ 400 } key={ permission.name }>
+								<Text render={ <li /> } key={ permission.name }>
 									{ permission.description }
 								</Text>
 							) ) }

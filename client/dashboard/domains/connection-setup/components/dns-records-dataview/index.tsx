@@ -3,12 +3,12 @@ import {
 	DomainMappingSetupInfo,
 	DomainMappingStatus,
 } from '@automattic/api-core';
-import { __experimentalText as Text } from '@wordpress/components';
 import { DataViews, type Field, type ViewTable } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
 import { Icon, arrowRight } from '@wordpress/icons';
 import { useMemo } from 'react';
 import { DataViewsCard } from '../../../../components/dataviews-card';
+import { Text } from '../../../../components/text';
 import { useDnsRecordNames } from '../../hooks/use-dns-record-names';
 import { matchCurrentToTargetValues } from '../../utils/match-records';
 
@@ -128,7 +128,7 @@ export default function DNSRecordsDataView( {
 				enableHiding: false,
 				enableSorting: false,
 				render: ( { item } ) => {
-					return <Text weight={ 500 }>{ item.type }</Text>;
+					return <Text variant="heading-md">{ item.type }</Text>;
 				},
 			},
 			{
@@ -137,7 +137,7 @@ export default function DNSRecordsDataView( {
 				enableHiding: false,
 				enableSorting: false,
 				render: ( { item } ) => {
-					return <Text variant="muted">{ item.name }</Text>;
+					return <Text tone="muted">{ item.name }</Text>;
 				},
 			},
 			{
@@ -146,7 +146,7 @@ export default function DNSRecordsDataView( {
 				enableHiding: false,
 				enableSorting: false,
 				render: ( { item } ) => {
-					return <Text variant="muted">{ item.currentValue }</Text>;
+					return <Text tone="muted">{ item.currentValue }</Text>;
 				},
 			},
 			{

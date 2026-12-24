@@ -1,12 +1,7 @@
 import { generateTwoStepAuthBackupCodesMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
-import {
-	__experimentalText as Text,
-	CheckboxControl,
-	Button,
-	VisuallyHidden,
-} from '@wordpress/components';
+import { CheckboxControl, Button, VisuallyHidden } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { page, cloudDownload, copy } from '@wordpress/icons';
@@ -19,8 +14,10 @@ import { Card, CardBody, CardFooter } from '../../../../components/card';
 import Grid from '../../../../components/grid';
 import { Notice, NoticeActionButton } from '../../../../components/notice';
 import { SectionHeader } from '../../../../components/section-header';
+import { Text } from '../../../../components/text';
 import { TextBlur } from '../../../../components/text-blur';
 import VerifyCodeForm from '../verify-code-form';
+import './style.scss';
 
 export default function PrintBackupCodes( {
 	username,
@@ -206,7 +203,11 @@ export default function PrintBackupCodes( {
 									) }
 									<Grid columns={ 2 } gap="md">
 										{ codes.map( ( code, index ) => (
-											<Text key={ index } align="center" size="15px">
+											<Text
+												key={ index }
+												variant="body-lg"
+												className="dashboard-print-backup-codes__code"
+											>
 												<TextBlur isBlurred={ isLoading } length={ 8 }>
 													{ code }
 												</TextBlur>

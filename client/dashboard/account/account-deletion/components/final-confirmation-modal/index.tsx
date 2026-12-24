@@ -1,9 +1,10 @@
-import { Button, Modal, __experimentalText as Text } from '@wordpress/components';
+import { Button, Modal } from '@wordpress/components';
 import { DataForm, Field, useFormValidity } from '@wordpress/dataviews';
 import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { ButtonStack } from '../../../../components/button-stack';
+import { Text } from '../../../../components/text';
 
 interface ConfirmationFormData {
 	confirmText: string;

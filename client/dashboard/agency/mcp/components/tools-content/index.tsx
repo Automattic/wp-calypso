@@ -1,15 +1,12 @@
-import {
-	Button,
-	ToggleControl,
-	__experimentalText as Text,
-	__experimentalHStack as HStack,
-} from '@wordpress/components';
+import { Button, ToggleControl, __experimentalHStack as HStack } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
 import { chevronDown, chevronUp } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
 import { useCallback, useMemo, useState } from 'react';
 import { Card, CardBody, CardDivider } from '../../../../components/card';
+import { Heading } from '../../../../components/heading';
+import { Text } from '../../../../components/text';
 import { getAbilitiesForToolType } from '../../utils';
 import type { RecordTracksEvent } from '../../types';
 import type { McpToolType } from '../../utils';
@@ -190,7 +187,7 @@ export default function McpTools( {
 		return (
 			<Card>
 				<CardBody>
-					<Text variant="muted">
+					<Text tone="muted">
 						{ toolType === 'write'
 							? __( 'No write tools are available for your account.' )
 							: __( 'No read tools are available for your account.' ) }
@@ -208,7 +205,7 @@ export default function McpTools( {
 						__nextHasNoMarginBottom
 						checked={ allEnabled }
 						disabled={ isSaving }
-						label={ <Text weight={ 600 }>{ __( 'Enable all' ) }</Text> }
+						label={ <Text variant="heading-md">{ __( 'Enable all' ) }</Text> }
 						onChange={ onToggleAll }
 					/>
 				</CardBody>
@@ -229,11 +226,11 @@ export default function McpTools( {
 									direction={ isDesktop ? 'row' : 'column' }
 								>
 									<Stack direction="column" gap="xs" style={ { flex: 1, minWidth: 0 } }>
-										<Text truncate as="h3" weight={ 600 } size={ 14 }>
+										<Heading level={ 3 } variant="heading-md" truncate>
 											{ group.label }
-										</Text>
+										</Heading>
 										{ group.description && (
-											<Text variant="muted" size={ 12 }>
+											<Text variant="body-sm" tone="muted">
 												{ group.description }
 											</Text>
 										) }

@@ -1,11 +1,6 @@
 import { receiptQuery, userReceiptsQuery } from '@automattic/api-queries';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import {
-	Button,
-	Flex,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, Flex, __experimentalVStack as VStack } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
@@ -16,6 +11,7 @@ import { mergeTaxIsForBusiness } from '../../../../../../billing/receipts/utils'
 import { Card, CardBody } from '../../../../../../components/card';
 import { PageHeader } from '../../../../../../components/page-header';
 import PageLayout from '../../../../../../components/page-layout';
+import { Text } from '../../../../../../components/text';
 import { billingHistoryReceiptRoute } from './route';
 import type { Receipt } from '@automattic/api-core';
 
@@ -65,10 +61,8 @@ export default function BillingHistoryReceiptScreen() {
 									className="receipt-icon"
 								/>
 								<VStack spacing={ 0.5 } alignment="flex-start">
-									<Text size={ 15 } weight={ 500 }>
-										{ displayReceipt.service }
-									</Text>
-									<Text variant="muted" size={ 11 }>
+									<Text variant="heading-lg">{ displayReceipt.service }</Text>
+									<Text variant="body-sm" tone="muted">
 										{ displayReceipt.service_slug === 'memberships'
 											? sprintf(
 													/* translators: %s: organization name */
@@ -82,13 +76,13 @@ export default function BillingHistoryReceiptScreen() {
 												) }
 									</Text>
 									{ displayReceipt.address && (
-										<Text variant="muted" size={ 11 }>
+										<Text variant="body-sm" tone="muted">
 											{ displayReceipt.address }
 										</Text>
 									) }
 								</VStack>
 							</Stack>
-							<Text variant="muted" size={ 11 } className="receipt-date">
+							<Text variant="body-sm" tone="muted" className="receipt-date">
 								{ formattedDate }
 							</Text>
 						</Stack>

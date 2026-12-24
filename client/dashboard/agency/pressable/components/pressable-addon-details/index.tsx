@@ -1,8 +1,9 @@
-import { Icon, __experimentalText as Text } from '@wordpress/components';
+import { Icon } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { check } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
 import { Notice } from '../../../../components/notice';
+import { Text } from '../../../../components/text';
 import { getPressableAddonCopy } from '../../utils/addon-copy';
 import type { AgencyProduct } from '@automattic/api-core';
 
@@ -30,12 +31,12 @@ export default function PressableAddonDetails( { product }: { product: AgencyPro
 		<>
 			<Notice>{ callout }</Notice>
 			<Stack direction="column" gap="sm">
-				<Text weight={ 500 }>{ __( 'Details' ) }</Text>
+				<Text variant="heading-md">{ __( 'Details' ) }</Text>
 				<ul className="dashboard-marketplace-products__list">
 					{ details.map( ( detail ) => (
 						<li key={ detail }>
 							<Icon icon={ check } size={ 20 } />
-							<Text variant="muted">{ detail }</Text>
+							<Text tone="muted">{ detail }</Text>
 						</li>
 					) ) }
 				</ul>

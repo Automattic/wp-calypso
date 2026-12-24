@@ -2,13 +2,14 @@ import {
 	DomainConnectionSetupMode,
 	type DomainConnectionSetupModeValue,
 } from '@automattic/api-core';
-import { Button, RadioControl, __experimentalText as Text } from '@wordpress/components';
+import { Button, RadioControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useCallback, useState } from 'react';
 import { ButtonStack } from '../../../../components/button-stack';
 import { Card, CardBody, CardDivider } from '../../../../components/card';
 import Notice from '../../../../components/notice';
+import { Text } from '../../../../components/text';
 import SetupStep from '../setup-step';
 
 interface ConnectionModeStep {
@@ -114,10 +115,8 @@ export default function ConnectionModeCard( {
 							}
 						/>
 						<Stack direction="column" gap="xs">
-							<Text size="medium" weight={ 500 }>
-								{ title }
-							</Text>
-							<Text variant="muted" size={ 12 }>
+							<Text variant="heading-md">{ title }</Text>
+							<Text variant="body-sm" tone="muted">
 								{ description }
 							</Text>
 						</Stack>

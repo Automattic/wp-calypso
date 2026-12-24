@@ -1,6 +1,7 @@
 import { formatNumber } from '@automattic/number-formatters';
-import { Button, __experimentalText as Text } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Text } from '../../../../components/text';
 
 type PluginsHeaderActionsProps = {
 	updateCount: number;

@@ -9,7 +9,7 @@ import {
 	sitePluginUpdateMutation,
 } from '@automattic/api-queries';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { __experimentalText as Text, Button, Icon } from '@wordpress/components';
+import { Button, Icon } from '@wordpress/components';
 import {
 	DataViews,
 	filterSortAndPaginate,
@@ -23,6 +23,7 @@ import { Dispatch, SetStateAction, useCallback, useMemo, useState } from 'react'
 import { SiteLink } from '../../../../components/site-link';
 import { Name } from '../../../../components/site-name';
 import { URL } from '../../../../components/site-url';
+import { Text } from '../../../../components/text';
 import { getSiteDisplayName } from '../../../../utils/site-name';
 import { getSiteDisplayUrl } from '../../../../utils/site-url';
 import { SiteWithPluginData } from '../../../hooks/use-plugin';
