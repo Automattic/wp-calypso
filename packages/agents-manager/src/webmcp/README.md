@@ -98,7 +98,7 @@ What the code doesn't make obvious:
   change is their only undo.
 - **Annotations**: they follow the WebMCP draft, not MCP. Every tool sets `untrustedContentHint`.
 - **Failures**: a refused call, or one whose ability throws, returns `success: false` with the reason in
-  `result.error`. Chrome 159 hides a thrown error's reason from the agent.
+  `result.error`.
 - **Cancelling**: an aborted call is rejected before it runs, but a running one can't be cancelled,
   because `ToolProvider.executeAbility()` has no signal.
 - **Save tracking**: a `calypso_agents_manager_webmcp_edits_saved` Tracks event is recorded for each
@@ -181,21 +181,20 @@ is no other.
    `untrustedContentHint: true` and `consequentialHint: false`.
 2. Run `core__get_site_info` through `document.modelContext.executeTool()`, with no input and with
    `fields: [ 'name', 'admin_email' ]`. Confirm `admin_email` is in neither the tool's `fields` options
-   nor either result.
-3. Run `big_sky__edit_entity_record` with `{ status: 'publish' }`. Confirm it returns `success: false` and
-   an `error` that names the field.
-4. Register a flagged ability, for example with `wp.abilities.registerAbility()` and
+   nor either result. Then run it with `fields: [ 'nope' ]`, and confirm it returns `success: false` and the
+   reason in `error`.
+3. Register a flagged ability, for example with `wp.abilities.registerAbility()` and
    `meta: { webmcp: { public: true } }` (register its category first). Confirm the tool appears
    without a reload, and disappears when you unregister the ability.
-5. Register one without a callback, and two that share a tool name, such as `webmcp-demo/a--b` and
+4. Register one without a callback, and two that share a tool name, such as `webmcp-demo/a--b` and
    `webmcp-demo/a/b`. Confirm none appears, and one warning explains each case. A warning shows once per
    name until a reload.
-6. Read the block tree, open another page in the editor, then insert a block and rename the page. Confirm
+5. Read the block tree, open another page in the editor, then insert a block and rename the page. Confirm
    both are refused, and work once you read the block tree again, which returns the new page's blocks.
    Confirm a site rename or a menu edit isn't refused before that read.
-7. On another wp-admin screen where Agents Manager loads, such as Plugins on a WordPress.com site,
+6. On another wp-admin screen where Agents Manager loads, such as Plugins on a WordPress.com site,
    register a flagged ability with that screen in `meta.webmcp.screens`. Confirm it appears and the twelve
    editor tools don't. Register another without `screens`, and confirm it doesn't appear.
-8. Confirm in the Network panel that no call makes an Agenttic, orchestrator or model request.
-9. Turn off **Enable site tools for AI agents** under **Me → Preferences → AI and MCP**, and reload the
+7. Confirm in the Network panel that no call makes an Agenttic, orchestrator or model request.
+8. Turn off **Enable site tools for AI agents** under **Me → Preferences → AI and MCP**, and reload the
    editor. Confirm there are no tools. Turn it back on afterwards.

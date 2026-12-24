@@ -195,8 +195,7 @@ function createTool(
 					throw error;
 				}
 
-				// Chrome replaces a rejection with "Tool execution failed.", so the agent would never see
-				// the reason.
+				// Chrome hides a rejection's reason from the agent.
 				return toErrorResult( error );
 			} );
 

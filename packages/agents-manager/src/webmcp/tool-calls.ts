@@ -208,8 +208,8 @@ export function prepareToolInput(
 }
 
 /**
- * Takes any thrown value, because a failed REST request rejects with a plain object. The reason is
- * the `message` too: the default one says to try again, which could repeat an action that already ran.
+ * Failed REST requests throw plain objects, not `Error`s. The reason replaces the default `message`,
+ * whose "try again" could repeat an action that already ran.
  */
 export function toErrorResult( error: unknown ): AbilityResult {
 	const reason =
