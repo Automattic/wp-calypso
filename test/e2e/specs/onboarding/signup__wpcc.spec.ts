@@ -3,10 +3,9 @@ import {
 	EmailClient,
 	NewUserResponse,
 	RestAPIClient,
-	SecretsManager,
 	UserSignupPage,
 } from '@automattic/calypso-e2e';
-import { tags, test } from '../../lib/pw-base';
+import { expect, tags, test } from '../../lib/pw-base';
 import { apiCloseAccount } from '../shared';
 
 test.describe(
@@ -47,9 +46,13 @@ test.describe(
 			let activationLink: string;
 
 			await test.step( 'Navigate to CrowdSignal WPCC endpoint', async () => {
-				const calypsoBaseURL = DataHelper.getCalypsoURL();
-				const wpccAuthPath = SecretsManager.secrets.wpccAuthPath;
-				await page.goto( calypsoBaseURL + wpccAuthPath );
+				// Crowdsignal validates the OAuth state against the session that started signup.
+				const response = await page.request.get( 'https://app.crowdsignal.com/signup', {
+					timeout: 30 * 1000,
+				} );
+				const signupURL = response.url();
+				expect( new URL( signupURL ).pathname ).toBe( '/start/crowdsignal' );
+				await page.goto( DataHelper.toCalypsoURL( signupURL ) );
 			} );
 
 			await test.step( 'Create a new WordPress.com account', async () => {
@@ -57,9 +60,13 @@ test.describe(
 				newUserDetails = await userSignupPage.signupWPCC( testUser.email );
 			} );
 
+			await test.step( 'Approve Crowdsignal access', async () => {
+				await page.getByRole( 'button', { name: 'Approve', exact: true } ).click();
+			} );
+
 			await test.step( 'User lands in CrowdSignal dashboard', async () => {
 				// This will be a production site instead of staging or wpcalypso.
-				await page.waitForSelector( 'div.welcome-main', { timeout: 30 * 1000 } );
+				await expect( page.locator( 'div.welcome-main' ) ).toBeVisible( { timeout: 30 * 1000 } );
 			} );
 
 			await test.step( 'Get activation link', async () => {
