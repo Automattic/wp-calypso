@@ -6,7 +6,7 @@ import { TextSkeleton } from '../../../../components/text-skeleton';
 export function BackupDetailsSkeleton() {
 	return (
 		<Card>
-			<CardHeader direction="column" expanded={ false }>
+			<CardHeader>
 				<SectionHeader title={ <TextSkeleton length={ 20 } /> } />
 			</CardHeader>
 			<CardBody style={ { minHeight: '300px' } }>

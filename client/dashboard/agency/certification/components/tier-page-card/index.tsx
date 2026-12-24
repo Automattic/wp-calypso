@@ -64,7 +64,7 @@ export default function CertificationTierPageCard( {
 					scrollMarginTop: '64px',
 				} }
 			>
-				<CardHeader isBorderless>
+				<CardHeader>
 					<SectionHeader title={ __( 'Your developer certification discount' ) } level={ 3 } />
 				</CardHeader>
 				<CardBody>

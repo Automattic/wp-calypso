@@ -52,12 +52,12 @@
 		}
 
 		// Flatten the card into a plain document — no shadow or border.
-		.components-card {
+		.dashboard-card {
 			box-shadow: none;
 			border: none;
 		}
 
-		.components-card-body {
+		.dashboard-card__body {
 			padding: 0;
 		}
 

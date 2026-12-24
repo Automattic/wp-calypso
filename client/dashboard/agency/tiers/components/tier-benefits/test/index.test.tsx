@@ -11,7 +11,7 @@ import { render } from '../../../../../test-utils';
 function essentialBenefits() {
 	return screen
 		.getByRole( 'heading', { name: 'Your essential benefits' } )
-		.closest( '.components-card' ) as HTMLElement;
+		.closest( '.dashboard-card' ) as HTMLElement;
 }
 
 describe( '<TierBenefits>', () => {

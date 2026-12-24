@@ -1,7 +1,7 @@
 import { createInterpolateElement } from '@wordpress/element';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __, sprintf } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { Card, CardBody, CardHeader } from '../../../../components/card';
 import { Notice } from '../../../../components/notice';
 import { SectionHeader } from '../../../../components/section-header';
@@ -78,30 +78,28 @@ export const PluginSites = ( { selectedPluginSlug }: { selectedPluginSlug: strin
 		<Card className="plugin-sites-card">
 			<CardHeader
 				className="plugin-sites-card-header"
-				isBorderless
 				size={ {
 					blockStart: 'medium',
 					blockEnd: 'none',
 					inlineStart: 'medium',
 					inlineEnd: 'medium',
 				} }
-				direction="column"
-				expanded={ false }
-				gap={ 4 }
 			>
-				<SectionHeader
-					decoration={ decoration() }
-					level={ 2 }
-					title={ title() }
-					description={ description() }
-				/>
-				{ isCoreManagedPlugin && (
-					<Notice variant="info">
-						{ __(
-							'This plugin is managed by WordPress.com and is required for your site to work properly, so it can’t be removed.'
-						) }
-					</Notice>
-				) }
+				<Stack direction="column" gap="lg">
+					<SectionHeader
+						decoration={ decoration() }
+						level={ 2 }
+						title={ title() }
+						description={ description() }
+					/>
+					{ isCoreManagedPlugin && (
+						<Notice variant="info">
+							{ __(
+								'This plugin is managed by WordPress.com and is required for your site to work properly, so it can’t be removed.'
+							) }
+						</Notice>
+					) }
+				</Stack>
 			</CardHeader>
 			<CardBody className="plugin-sites-card-body" size="none">
 				<PluginTabs

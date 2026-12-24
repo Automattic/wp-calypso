@@ -148,7 +148,7 @@ function DomainCard( {
 			{ footerActions.length > 0 && (
 				<CardFooter
 					justify="flex-start"
-					gap={ 4 }
+					gap="lg"
 					size={ {
 						blockStart: 'none',
 						blockEnd: 'small',

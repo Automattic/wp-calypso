@@ -1,0 +1,85 @@
+@import "@wordpress/base-styles/breakpoints";
+@import "@wordpress/base-styles/mixins";
+
+$section-paddings: (
+	"none": 0px,
+	"x-small": var( --wpds-dimension-padding-sm ),
+	"small": var( --wpds-dimension-padding-lg ),
+	"medium": var( --wpds-dimension-padding-2xl ),
+	"large": var( --wpds-dimension-padding-3xl ),
+);
+
+.dashboard-card {
+	--wp-ui-card-padding: var( --wpds-dimension-padding-lg );
+
+	@include break-medium {
+		--wp-ui-card-padding: var( --wpds-dimension-padding-2xl );
+	}
+}
+
+.dashboard-card--x-small {
+	--wp-ui-card-padding: var( --wpds-dimension-padding-sm );
+}
+
+.dashboard-card--small {
+	--wp-ui-card-padding: var( --wpds-dimension-padding-lg );
+}
+
+.dashboard-card--large {
+	@include break-medium {
+		--wp-ui-card-padding: var( --wpds-dimension-padding-3xl );
+	}
+}
+
+.dashboard-card--borderless {
+	border: none;
+}
+
+.dashboard-card__body:where( :has( + .dashboard-card__footer, + .dashboard-card__divider ) ) {
+	padding-block-end: var( --wp-ui-card-padding );
+}
+
+.dashboard-card__footer {
+	padding: var( --wp-ui-card-padding );
+	border-block-start: var( --wpds-border-width-xs ) solid var( --wpds-color-stroke-surface-neutral );
+}
+
+.dashboard-card__footer--borderless,
+.dashboard-card--borderless > .dashboard-card__footer {
+	border-block-start: none;
+}
+
+.dashboard-card__divider {
+	flex-shrink: 0;
+	width: 100%;
+	height: 0;
+	margin: 0;
+	border: none;
+	border-block-start: var( --wpds-border-width-xs ) solid var( --wpds-color-stroke-surface-neutral );
+	background: none;
+}
+
+.dashboard-card__media {
+	flex-shrink: 0;
+	overflow: hidden;
+
+	> img,
+	> iframe {
+		display: block;
+		width: 100%;
+		max-width: 100%;
+		height: auto;
+	}
+}
+
+@each $name, $padding in $section-paddings {
+	.dashboard-card__section--#{$name} {
+		--wp-ui-card-padding: #{$padding};
+	}
+
+	@each $side in ( block-start, block-end, inline-start, inline-end ) {
+		.dashboard-card__section--#{$side}-#{$name} {
+			padding-#{$side}: #{$padding};
+		}
+	}
+}
