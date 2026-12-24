@@ -1,9 +1,5 @@
 import { formatNumber } from '@automattic/number-formatters';
-import {
-	Button,
-	__experimentalHeading as Heading,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, __experimentalVStack as VStack } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { Link, Stack } from '@wordpress/ui';
@@ -17,6 +13,7 @@ import { useAnalytics } from '../../../../app/analytics';
 import { ButtonStack } from '../../../../components/button-stack';
 import { Card, CardBody, CardDivider, CardHeader } from '../../../../components/card';
 import Divider from '../../../../components/divider';
+import { Heading } from '../../../../components/heading';
 import RouterLinkButton from '../../../../components/router-link-button';
 import { SectionHeader } from '../../../../components/section-header';
 import { Text } from '../../../../components/text';
@@ -100,7 +97,7 @@ export default function VipSection( { isReferralMode }: { isReferralMode: boolea
 					<CardBody>
 						<VStack spacing={ 5 }>
 							<Stack direction="column" gap="md">
-								<Heading level={ 4 } size={ 16 }>
+								<Heading level={ 4 } variant="heading-lg">
 									{ __( 'The platform the biggest brands trust.' ) }
 								</Heading>
 								<CheckList

@@ -1,9 +1,9 @@
-import { __experimentalHeading as Heading } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { Badge, Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { Card, CardBody } from '../../../../components/card';
 import Divider from '../../../../components/divider';
+import { Heading } from '../../../../components/heading';
 import RouterLinkButton from '../../../../components/router-link-button';
 import { Text } from '../../../../components/text';
 import { getMarketplaceHostingSectionRoute } from '../../../utils/marketplace-paths';
@@ -97,7 +97,7 @@ export default function HostCards( { owned, isReferralMode, onPick }: HostCardsP
 								</Stack>
 								<Divider style={ { color: 'var(--dashboard-overview__divider-color)' } } />
 								<Stack direction="column" gap="md">
-									<Heading level={ 2 } size={ 13 } weight={ 500 }>
+									<Heading level={ 2 } variant="heading-md">
 										{ __( 'What’s included' ) }
 									</Heading>
 									<CheckList items={ host.includes } />

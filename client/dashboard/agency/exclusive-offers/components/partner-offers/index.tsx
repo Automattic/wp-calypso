@@ -1,7 +1,6 @@
 import {
 	Button,
 	SelectControl,
-	__experimentalHeading as Heading,
 	__experimentalToggleGroupControl as ToggleGroupControl,
 	__experimentalToggleGroupControlOption as ToggleGroupControlOption,
 	__experimentalVStack as VStack,
@@ -14,6 +13,7 @@ import { useId, useState, useMemo } from 'react';
 import { ButtonStack } from '../../../../components/button-stack';
 import { Card, CardBody } from '../../../../components/card';
 import Grid from '../../../../components/grid';
+import { Heading } from '../../../../components/heading';
 import RouterLinkButton from '../../../../components/router-link-button';
 import { SectionHeader } from '../../../../components/section-header';
 import { Text } from '../../../../components/text';
@@ -80,7 +80,7 @@ function PartnerOfferCard( {
 						{ item.badge && <Badge intent="draft">{ item.badge }</Badge> }
 					</Stack>
 					<Stack direction="column" gap="sm">
-						<Heading id={ titleId } level={ 3 } size={ isPartner ? 15 : 20 } weight={ 500 }>
+						<Heading id={ titleId } level={ 3 } variant={ isPartner ? 'heading-lg' : 'heading-xl' }>
 							{ item.title }
 						</Heading>
 						<Text tone="muted">{ item.description }</Text>

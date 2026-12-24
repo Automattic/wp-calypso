@@ -5,7 +5,7 @@ import {
 	siteUpdateRetentionDaysMutation,
 } from '@automattic/api-queries';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { __experimentalHeading as Heading, Button } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { Link } from '@wordpress/ui';
@@ -13,6 +13,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { ButtonStack } from '../../../../components/button-stack';
 import { Card, CardBody } from '../../../../components/card';
+import { Heading } from '../../../../components/heading';
 import { settingsPath } from '../../../../utils/jetpack';
 import { hasQueryableSite } from '../../../../utils/purchase';
 import RetentionConfirmationDialog from '../retention-confirmation-dialog';
@@ -133,7 +134,7 @@ const BackupRetentionOptionOnCancelPurchase: React.FC<
 		return (
 			<Card>
 				<CardBody style={ { padding: '24px' } }>
-					<Heading level={ 5 }>
+					<Heading level={ 5 } variant="heading-md">
 						{ __( 'Out of storage space? Store only two days of backups' ) }
 					</Heading>
 					<p>

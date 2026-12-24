@@ -1,12 +1,10 @@
 import { userPurchasesQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import {
-	__experimentalConfirmDialog as ConfirmDialog,
-	__experimentalHeading as Heading,
-} from '@wordpress/components';
+import { __experimentalConfirmDialog as ConfirmDialog } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useLocale } from '../../../../app/locale';
+import { Heading } from '../../../../components/heading';
 import { Notice } from '../../../../components/notice';
 import { Text } from '../../../../components/text';
 import { formatDate } from '../../../../utils/datetime';
@@ -49,7 +47,7 @@ export const PaymentMethodDeleteDialog = ( {
 			onCancel={ onCancel }
 		>
 			<Stack direction="column" gap="xl">
-				<Heading level={ 2 } size={ 20 } weight={ 500 }>
+				<Heading level={ 2 } variant="heading-xl">
 					{ __( 'Remove payment method' ) }
 				</Heading>
 				<Text>
@@ -67,7 +65,7 @@ export const PaymentMethodDeleteDialog = ( {
 
 				{ associatedSubscriptions.length > 0 && (
 					<Stack direction="column" gap="xl">
-						<Heading level={ 3 } size={ 18 } weight={ 500 }>
+						<Heading level={ 3 } variant="heading-xl">
 							{ __( 'Associated subscriptions' ) }
 						</Heading>
 						<Stack

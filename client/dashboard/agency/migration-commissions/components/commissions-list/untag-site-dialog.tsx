@@ -4,13 +4,11 @@ import {
 	agencySiteTagsMutation,
 } from '@automattic/api-queries';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-	__experimentalConfirmDialog as ConfirmDialog,
-	__experimentalHeading as Heading,
-} from '@wordpress/components';
+import { __experimentalConfirmDialog as ConfirmDialog } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
+import { Heading } from '../../../../components/heading';
 import { Text } from '../../../../components/text';
 import type { ShowSuccessNotice, TaggedSite } from '../../types';
 
@@ -74,7 +72,7 @@ export default function UntagSiteDialog( {
 			onConfirm={ onConfirm }
 		>
 			<Stack direction="column" gap="md">
-				<Heading level={ 2 } size={ 20 }>
+				<Heading level={ 2 } variant="heading-xl">
 					{ __( 'Untag site' ) }
 				</Heading>
 				<Text>

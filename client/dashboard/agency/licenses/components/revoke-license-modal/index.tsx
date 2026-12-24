@@ -5,12 +5,7 @@ import {
 } from '@automattic/api-queries';
 import { formatNumber } from '@automattic/number-formatters';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import {
-	Button,
-	CheckboxControl,
-	TextareaControl,
-	__experimentalHeading as Heading,
-} from '@wordpress/components';
+import { Button, CheckboxControl, TextareaControl } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
@@ -19,6 +14,7 @@ import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
 import { Card, CardBody } from '../../../../components/card';
+import { Heading } from '../../../../components/heading';
 import { Text } from '../../../../components/text';
 import { useScheduleCall } from '../../../tiers/hooks/use-schedule-call';
 import { getChurnReasons } from '../../utils/churn-reasons';
@@ -145,7 +141,7 @@ export default function RevokeLicenseModal( { license, closeModal }: RevokeLicen
 	if ( isPressableConfirmStep ) {
 		return (
 			<Stack direction="column" gap="xl">
-				<Heading level={ 2 } size={ 15 } weight={ 500 }>
+				<Heading level={ 2 } variant="heading-lg">
 					{ __( 'Are you sure you want to revoke your Pressable plan?' ) }
 				</Heading>
 				<Text>

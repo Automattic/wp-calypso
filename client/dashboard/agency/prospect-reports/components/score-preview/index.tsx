@@ -1,6 +1,7 @@
-import { Tooltip, __experimentalHeading as Heading } from '@wordpress/components';
+import { Tooltip } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { useLayoutEffect, useRef, useState } from 'react';
+import { Heading } from '../../../../components/heading';
 import { severityFor } from '../../utils/score-severity';
 import type { AmplifyMode } from '@automattic/api-core';
 
@@ -258,9 +259,7 @@ function ScoreCard( {
 				<div className="dashboard-amplify-score-preview__card-title">
 					<Heading
 						level={ 4 }
-						size={ 14 }
-						weight={ 600 }
-						lineHeight="1.2"
+						variant="heading-lg"
 						className="dashboard-amplify-score-preview__heading"
 					>
 						{ perspective.label }

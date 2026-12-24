@@ -1,12 +1,7 @@
 import { DomainSubtype } from '@automattic/api-core';
 import { setWwwPrimaryDomainMutation, siteSetPrimaryDomainMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import {
-	Button,
-	Modal,
-	SelectControl,
-	__experimentalHeading as Heading,
-} from '@wordpress/components';
+import { Button, Modal, SelectControl } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { close } from '@wordpress/icons';
@@ -15,6 +10,7 @@ import { useId, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
+import { Heading } from '../../../../components/heading';
 import { Notice } from '../../../../components/notice';
 import { Text } from '../../../../components/text';
 import { isSubdomain } from '../../../../utils/domain';
@@ -153,7 +149,7 @@ export default function ChangePrimaryDomainModal( {
 			<form className="change-primary-domain-modal__body" onSubmit={ handleSubmit }>
 				<Stack direction="column" gap="xl">
 					<Stack direction="column" gap="sm">
-						<Heading id={ titleId } level={ 1 } size={ 20 } weight={ 700 }>
+						<Heading level={ 1 } variant="heading-xl" id={ titleId }>
 							{ __( 'Primary site address' ) }
 						</Heading>
 						{ currentAddress && (

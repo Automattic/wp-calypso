@@ -5,7 +5,7 @@ import {
 } from '@automattic/api-queries';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { speak } from '@wordpress/a11y';
-import { Button, RadioControl, __experimentalHeading as Heading } from '@wordpress/components';
+import { Button, RadioControl } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
@@ -17,6 +17,7 @@ import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
 import { DataViews } from '../../../../components/dataviews';
 import { DataViewsCard } from '../../../../components/dataviews-card';
+import { Heading } from '../../../../components/heading';
 import InlineSupportLink from '../../../../components/inline-support-link';
 import Notice, { NoticeActionLinkButton } from '../../../../components/notice';
 import RouterLink from '../../../../components/router-link';
@@ -226,7 +227,7 @@ export default function AssignLicenseModal( {
 	return (
 		<Stack direction="column" gap="xl">
 			<Stack direction="column" gap="xs">
-				<Heading level={ 2 } size={ 15 } weight={ 500 }>
+				<Heading level={ 2 } variant="heading-lg">
 					{ productName }
 				</Heading>
 				{ issuedDate && (
@@ -343,7 +344,7 @@ export default function AssignLicenseModal( {
 			) }
 			<Stack direction="column" gap="md">
 				<Stack direction="column" gap="xs">
-					<Heading level={ 2 } size={ 15 } weight={ 500 }>
+					<Heading level={ 2 } variant="heading-lg">
 						{ __( 'Select a site' ) }
 					</Heading>
 					<Text tone="muted">
