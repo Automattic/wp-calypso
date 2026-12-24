@@ -1,0 +1,162 @@
+@import '@wordpress/base-styles/breakpoints';
+@import '@wordpress/base-styles/mixins';
+
+.site-launch-celebration-modal {
+	// Above the masterbar, also in Calypso's customer home, which shows this modal too.
+	--wp-ui-dialog-z-index: 100000;
+
+	// Lets the foil edge out. The content and the footer round their own corners instead.
+	&.site-launch-celebration-modal {
+		overflow: visible;
+	}
+
+	p {
+		margin: 0;
+	}
+}
+
+.site-launch-celebration-modal__close.site-launch-celebration-modal__close {
+	position: absolute;
+	inset-block-start: var( --wpds-dimension-padding-lg );
+	inset-inline-end: var( --wpds-dimension-padding-lg );
+	z-index: 1;
+}
+
+.site-launch-celebration-modal__content.site-launch-celebration-modal__content {
+	padding: 0;
+	border-start-start-radius: var( --wpds-border-radius-lg );
+	border-start-end-radius: var( --wpds-border-radius-lg );
+}
+
+// Pale blues and a violet, close to the surface color so they sit behind a site of any color.
+// WPDS has no violet, so it's the brand blue with its hue turned.
+.site-launch-celebration-modal__stage {
+	--site-launch-stage-surface: var( --wpds-color-background-surface-neutral-strong );
+	--site-launch-stage-brand: var( --wpds-color-background-interactive-brand-strong );
+	--site-launch-stage-violet: oklch( from var( --site-launch-stage-brand ) l c calc( h + 20 ) );
+
+	padding: var( --wpds-dimension-padding-3xl );
+	background:
+		radial-gradient(
+			80% 90% at 0% 0%,
+			color-mix(
+				in oklab,
+				var( --site-launch-stage-brand ) 11%,
+				var( --site-launch-stage-surface )
+			),
+			transparent 70%
+		),
+		radial-gradient(
+			80% 100% at 100% 20%,
+			color-mix(
+				in oklab,
+				var( --site-launch-stage-violet ) 13%,
+				var( --site-launch-stage-surface )
+			),
+			transparent 70%
+		),
+		radial-gradient(
+			100% 80% at 60% 100%,
+			color-mix(
+				in oklab,
+				var( --site-launch-stage-brand ) 9%,
+				var( --site-launch-stage-surface )
+			),
+			transparent 70%
+		),
+		var( --site-launch-stage-surface );
+	text-align: center;
+}
+
+.site-launch-celebration-modal__title.site-launch-celebration-modal__title {
+	margin: 0;
+	font-family: var( --dashboard-h1__font-family, Recoleta, Georgia, serif );
+	font-size: var( --wpds-typography-font-size-2xl );
+	font-weight: var( --dashboard-h1__font-weight, 400 );
+	line-height: var( --wpds-typography-line-height-xl );
+	text-wrap: balance;
+}
+
+.site-launch-celebration-modal__card {
+	align-self: center;
+	inline-size: 100%;
+	max-inline-size: var( --wpds-dimension-surface-width-md );
+	overflow: hidden;
+	border-radius: var( --wpds-border-radius-lg );
+	background-color: var( --wpds-color-background-surface-neutral-strong );
+	box-shadow: var( --wpds-shadow-outer-lg );
+	text-align: start;
+}
+
+.site-launch-celebration-modal__details {
+	padding: var( --wpds-dimension-padding-md ) var( --wpds-dimension-padding-lg );
+	overflow-wrap: anywhere;
+}
+
+.site-launch-celebration-modal__address {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var( --wpds-dimension-gap-xs );
+	color: var( --wpds-color-foreground-content-neutral-weak );
+}
+
+.site-launch-celebration-modal__domain-link {
+	font: inherit;
+}
+
+.site-launch-celebration-modal__footer.site-launch-celebration-modal__footer {
+	justify-content: space-between;
+	align-items: center;
+	padding: var( --wpds-dimension-padding-lg ) var( --wpds-dimension-padding-2xl );
+	border-block-start: var( --wpds-border-width-xs ) solid
+		var( --wpds-color-stroke-surface-neutral-weak );
+	border-end-start-radius: var( --wpds-border-radius-lg );
+	border-end-end-radius: var( --wpds-border-radius-lg );
+	background-color: var( --wpds-color-background-surface-neutral-strong );
+}
+
+.site-launch-celebration-modal__share {
+	// Lines the first logo up with the edge: the button's own padding hangs outside.
+	margin-inline: calc( ( var( --wpds-dimension-size-xs ) - var( --wpds-dimension-size-md ) ) / 2 );
+}
+
+// Without a site URL there are no share links, and the actions stay at the end.
+.site-launch-celebration-modal__actions {
+	margin-inline-start: auto;
+}
+
+// Square, like an icon button.
+.site-launch-celebration-modal__share-link {
+	--wp-ui-button-aspect-ratio: 1;
+	--wp-ui-button-padding-inline: 0;
+	--wp-ui-button-min-width: unset;
+
+	svg {
+		fill: currentColor;
+	}
+}
+
+@media ( max-width: #{ $break-mobile } ) {
+	.site-launch-celebration-modal__stage {
+		padding-inline: var( --wpds-dimension-padding-2xl );
+	}
+
+	.site-launch-celebration-modal__footer.site-launch-celebration-modal__footer {
+		flex-direction: column-reverse;
+		align-items: stretch;
+	}
+
+	.site-launch-celebration-modal__share {
+		justify-content: space-between;
+	}
+
+	.site-launch-celebration-modal__actions {
+		margin-inline-start: 0;
+
+		> * {
+			flex: 1;
+		}
+	}
+}

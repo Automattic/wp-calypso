@@ -1,0 +1,17 @@
+// Sits behind the modal's content and reaches outside it: 6px for the edge, 60px more for the glow.
+.site-launch-foil-edge {
+	position: absolute;
+	inset: -6px;
+	z-index: -1;
+	inline-size: calc( 100% + 12px );
+	block-size: calc( 100% + 12px );
+	max-inline-size: none;
+	pointer-events: none;
+
+	&.is-glow {
+		inset: -66px;
+		inline-size: calc( 100% + 132px );
+		block-size: calc( 100% + 132px );
+		filter: blur( 14px ) saturate( 1.8 );
+	}
+}

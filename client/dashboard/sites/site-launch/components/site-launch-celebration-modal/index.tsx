@@ -6,9 +6,10 @@ import SiteLaunchModal from '../site-launch-modal';
 import type { Site } from '@automattic/api-core';
 
 interface SiteLaunchCelebrationModalProps {
-	site: Pick< Site, 'ID' | 'slug' | 'URL' | 'launch_status' > & {
-		plan?: Pick< Required< Site >[ 'plan' ], 'is_free' | 'product_slug' >;
-	};
+	site: Pick< Site, 'ID' | 'slug' | 'URL' | 'launch_status' > &
+		Partial< Pick< Site, 'name' > > & {
+			plan?: Pick< Required< Site >[ 'plan' ], 'is_free' | 'product_slug' >;
+		};
 	onOpen?(): void;
 	onClose?(): void;
 }

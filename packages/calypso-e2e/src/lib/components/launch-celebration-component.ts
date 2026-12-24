@@ -3,8 +3,8 @@ import { Locator, Page } from 'playwright';
 /**
  * Component representing the site launch celebration modal.
  *
- * This modal appears on the site's wp-admin Dashboard after a site is successfully launched,
- * triggered by the `celebrate-launch` URL parameter.
+ * This modal appears in the Dashboard or in the site's wp-admin after a site is launched. The two
+ * have different headings: "Your site is live!" and "Congrats, your site is live!".
  */
 export class LaunchCelebrationComponent {
 	private page: Page;
@@ -17,13 +17,13 @@ export class LaunchCelebrationComponent {
 	 */
 	constructor( page: Page ) {
 		this.page = page;
-		this.heading = this.page.getByRole( 'heading', { name: 'Congrats, your site is live!' } );
+		this.heading = this.page.getByRole( 'heading', { name: /your site is live!/i } );
 	}
 
 	/**
 	 * Validates that the launch celebration modal is visible.
 	 *
-	 * Waits for the "Congrats, your site is live!" heading to appear on the page.
+	 * Waits for its heading to appear on the page.
 	 */
 	async validateVisible(): Promise< void > {
 		await this.heading.waitFor( { timeout: 30 * 1000 } );
