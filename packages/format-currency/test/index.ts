@@ -530,5 +530,17 @@ describe( 'getCurrencyObject()', () => {
 				hasNonZeroFraction: true,
 			} );
 		} );
+
+		test( 'XNO', () => {
+			const money = formatter.getCurrencyObject( 9800900.32, 'XNO' );
+			expect( money ).toEqual( {
+				symbol: 'Ӿ',
+				symbolPosition: 'before',
+				integer: '9,800,900',
+				fraction: '.32',
+				sign: '',
+				hasNonZeroFraction: true,
+			} );
+		} );
 	} );
 } );
