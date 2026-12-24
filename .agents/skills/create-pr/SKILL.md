@@ -68,11 +68,6 @@ On top of the template:
     - It would make a change, and the user didn't offer an account to make it on.
 
     Any other reason, such as "it needs a signed-in browser", isn't one: run the step.
-- **Self-improvement report**, after the Agent Report: a collapsed `<details>` block whose `<summary>` is `<strong>Self-improvement report</strong>`, formatted like the one under Details, with a `#### 🤯 Inconsistent patterns` heading.
-  - Under it, list places where the code you touched showed more than one way to do the same thing, used a deprecated pattern, or disagreed with the docs: at most the two that cost you the most time or would most likely mislead the next change.
-  - Name the files, and say which way you followed and why.
-  - When you found none, write "No inconsistent patterns found." instead of the list.
-  - Leave out the block only when you wrote no code that could follow a pattern, such as a dependency bump, a docs-only change, a config value or feature flag toggle, a revert, or regenerated files.
 
 A finished description:
 
@@ -120,15 +115,6 @@ This was because the version was only fetched for sites with the PHP hosting fea
 🤖☑️ Tested by the agent on a local dev server at commit 4c0c0bb.
 
 ⚠️ The agent didn't run testing step 4: it would make a change, and the user didn't offer an account to make it on.
-
-<details>
-<summary><strong>Self-improvement report</strong></summary>
-
-#### 🤯 Inconsistent patterns
-
-- Some Sites list fields check access through helpers such as `canViewPHPVersion` in `client/dashboard/sites/php-version/utils.ts`, while others check it inline in their field definitions. Followed the helper, which the site overview also uses.
-
-</details>
 ```
 
 What and Why for a change of approach:
