@@ -39,7 +39,6 @@
 		"@babel/compat-data": "^8.1.7",
 		"@babel/core": "^8.1.8",
 		"@swc/core": "^1.11.24",
-		"@types/webpack-env": "^1.18.8",
 		"@typescript/native": "npm:typescript@^7.1.2",
 		"@wordpress/browserslist-config": "catalog:",
 		"@wordpress/dependency-extraction-webpack-plugin": "catalog:",
