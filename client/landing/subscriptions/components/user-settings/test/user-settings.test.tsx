@@ -38,7 +38,11 @@ const renderSettings = (
 			const { switch_current_subscriptions, block_all_emails, ...changes } =
 				body as Reader.SubscriptionManagerUserSettingsUpdate;
 			saves.push( body as object );
-			current = { ...current, ...changes, blocked: block_all_emails ?? current.blocked };
+			current = {
+				...current,
+				...changes,
+				blocked: block_all_emails ?? changes.blocked ?? current.blocked,
+			};
 			if ( switch_current_subscriptions ) {
 				current.current_subscriptions_off = switch_current_subscriptions === 'off';
 			}
@@ -54,7 +58,7 @@ const renderSettings = (
 };
 
 describe( 'UserSettings', () => {
-	it( 'keeps unsaved edits when emails are turned off, and sends the block only when the reader changes it', async () => {
+	it( 'keeps unsaved edits when emails are turned off, and leaves the block out of the save', async () => {
 		const user = userEvent.setup();
 		const saves = renderSettings( { ...savedSettings, current_subscriptions_off: false } );
 		const { blocked, ...otherSettings } = savedSettings;
@@ -67,16 +71,36 @@ describe( 'UserSettings', () => {
 		await user.click( screen.getByRole( 'button', { name: 'Save changes' } ) );
 		await screen.findByText( 'Settings saved' );
 
-		await user.click( screen.getByRole( 'checkbox', { name: /Block all emails/ } ) );
-		await user.click( screen.getByRole( 'button', { name: 'Save changes' } ) );
+		expect( saves ).toEqual( [
+			{ switch_current_subscriptions: 'off' },
+			{ ...otherSettings, mail_option: 'text' },
+		] );
+	} );
 
-		await vi.waitFor( () =>
-			expect( saves ).toEqual( [
-				{ switch_current_subscriptions: 'off' },
-				{ ...otherSettings, mail_option: 'text' },
-				{ ...otherSettings, mail_option: 'text', block_all_emails: true },
-			] )
-		);
+	it( 'ends the block when a blocked reader unticks it and saves', async () => {
+		const user = userEvent.setup();
+		const saves = renderSettings( {
+			...savedSettings,
+			blocked: true,
+			current_subscriptions_off: false,
+		} );
+
+		await user.click( await screen.findByRole( 'checkbox', { name: /Block all emails/ } ) );
+		await user.click( screen.getByRole( 'button', { name: 'Save changes' } ) );
+		await screen.findByText( 'Settings saved' );
+
+		expect( saves ).toHaveLength( 1 );
+		expect( saves[ 0 ] ).toHaveProperty( 'block_all_emails', false );
+	} );
+
+	it( 'turns emails back on for a reader who turned them off earlier', async () => {
+		const user = userEvent.setup();
+		const saves = renderSettings( { ...savedSettings, current_subscriptions_off: true } );
+
+		await user.click( await screen.findByRole( 'button', { name: 'Turn them back on' } ) );
+		await screen.findByText( 'Your subscription emails are back on.' );
+
+		expect( saves ).toEqual( [ { switch_current_subscriptions: 'on' } ] );
 	} );
 
 	it( 'sends the block again when a failed save had already set it', async () => {
@@ -100,11 +124,12 @@ describe( 'UserSettings', () => {
 		const user = userEvent.setup();
 		const saves = renderSettings( { ...savedSettings, current_subscriptions_off: null } );
 
-		await user.click( await screen.findByRole( 'checkbox', { name: /Pause/ } ) );
+		const pause = await screen.findByRole( 'checkbox', { name: /Pause/ } );
+		expect( screen.queryByRole( 'button', { name: /Turn off emails/ } ) ).not.toBeInTheDocument();
+		await user.click( pause );
 		await user.click( screen.getByRole( 'button', { name: 'Save changes' } ) );
 		await screen.findByText( 'Settings saved' );
 
 		expect( saves ).toEqual( [ { ...savedSettings, blocked: true } ] );
-		expect( screen.queryByRole( 'button', { name: /Turn off emails/ } ) ).not.toBeInTheDocument();
 	} );
 } );
