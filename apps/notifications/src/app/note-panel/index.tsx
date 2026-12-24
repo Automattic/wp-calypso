@@ -8,7 +8,7 @@ import {
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Tabs } from '@wordpress/ui';
-import { useEffect, useCallback, useRef, type ReactNode } from 'react';
+import { useEffect, useCallback, useRef, useState, type ReactNode } from 'react';
 import { useSelector } from 'react-redux';
 import { isTyping, modifierKeyIsActive } from '../../panel/helpers/input';
 import { recordTracksEvent } from '../../panel/helpers/stats';
@@ -51,6 +51,7 @@ const NotePanel = ( {
 	setSelectedNoteId,
 }: NotePanelProps ) => {
 	const notificationTabs = getNotificationTabs();
+	const [ noticeContainer, setNoticeContainer ] = useState< HTMLDivElement | null >( null );
 	const tabRefs = useRef< Record< string, HTMLButtonElement > >( {} );
 	const { features } = useAppContext();
 	const keyboardShortcutsAreEnabled =
@@ -136,6 +137,12 @@ const NotePanel = ( {
 							</Heading>
 						</HStack>
 						<HStack justify="flex-end">
+							{ features.markAllAsRead && ( filterName === 'all' || filterName === 'unread' ) && (
+								<MarkAllAsRead
+									noticeContainer={ noticeContainer }
+									onFocusLost={ () => tabRefs.current[ filterName ]?.focus() }
+								/>
+							) }
 							{ actions }
 							{ isDismissible && <CloseButton /> }
 						</HStack>
@@ -155,9 +162,7 @@ const NotePanel = ( {
 					</Tabs.List>
 				</VStack>
 			</CardHeader>
-			{ features.markAllAsRead && ( filterName === 'all' || filterName === 'unread' ) && (
-				<MarkAllAsRead onFocusLost={ () => tabRefs.current[ filterName ]?.focus() } />
-			) }
+			<div ref={ setNoticeContainer } />
 			{ notificationTabs.map( ( { name } ) => (
 				// The list inside is focusable, so the panel needn't be a tab stop of its own.
 				<Tabs.Panel key={ name } value={ name } className="wpnc-app__tab-panel" tabIndex={ -1 }>
