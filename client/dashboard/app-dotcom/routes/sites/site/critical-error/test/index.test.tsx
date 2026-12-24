@@ -76,6 +76,8 @@ const backup = ( time: number, isRewindable = true ) => ( {
 	content: { text: '' },
 } );
 
+const event = ( time: number, name = 'post__published' ) => ( { ...backup( time ), name } );
+
 // Like the API, includes the limit and ignores fractions of a second.
 const mockBackups = ( backups: ReturnType< typeof backup >[] ) =>
 	nock( API_BASE )
@@ -306,6 +308,65 @@ describe( '<SiteCriticalErrorScreen>', () => {
 				[ errorTime - 120, '2.0' ],
 				[ errorTime - 180, '2.0' ],
 				[ errorTime - 240, '1.0' ],
+			] );
+			const { queryClient } = renderCriticalError( createSiteWithErrors( [ {} ] ) );
+
+			expect( await getUrlAfterLoading( queryClient, 'backup' ) ).toBe( backupsUrl );
+		} );
+
+		// The restore point of an event lists the plugins of the last full backup, but restores later
+		// plugin updates too.
+		test( 'is a full backup and not a newer event from after the update', async () => {
+			mockBackups( [
+				event( errorTime - 60 ),
+				event( errorTime - 120, 'plugin__updated' ),
+				backup( errorTime - 180 ),
+			] );
+			mockVersions( [
+				[ errorTime - 60, '1.0' ],
+				[ errorTime - 120, '1.0' ],
+				[ errorTime - 180, '1.0' ],
+			] );
+			renderCriticalError( createSiteWithErrors( [ {} ] ) );
+
+			expect( await findSuggestedUrl() ).toBe( restoreUrl( errorTime - 180 ) );
+		} );
+
+		test( 'is the third full backup, not counting events', async () => {
+			mockBackups( [
+				event( errorTime - 10 ),
+				backup( errorTime - 20 ),
+				event( errorTime - 30 ),
+				backup( errorTime - 40 ),
+				event( errorTime - 50 ),
+				backup( errorTime - 60 ),
+			] );
+			mockVersions( [
+				[ errorTime - 20, '2.0' ],
+				[ errorTime - 40, '2.0' ],
+				[ errorTime - 60, '1.0' ],
+			] );
+			renderCriticalError( createSiteWithErrors( [ {} ] ) );
+
+			expect( await findSuggestedUrl() ).toBe( restoreUrl( errorTime - 60 ) );
+		} );
+
+		test( 'is not offered without a full backup in the day before the error', async () => {
+			mockBackups( [ event( errorTime - 60 ), backup( errorTime - 25 * HOUR ) ] );
+			mockVersions( [
+				[ errorTime - 60, '1.0' ],
+				[ errorTime - 25 * HOUR, '1.0' ],
+			] );
+			const { queryClient } = renderCriticalError( createSiteWithErrors( [ {} ] ) );
+
+			expect( await getUrlAfterLoading( queryClient, 'backup-activity-log' ) ).toBe( backupsUrl );
+		} );
+
+		test( 'is not offered when an event from after the error has another version', async () => {
+			mockBackups( [ event( errorTime + 60 ), backup( errorTime - 60 ) ] );
+			mockVersions( [
+				[ errorTime + 60, '1.0' ],
+				[ errorTime - 60, '1.0' ],
 			] );
 			const { queryClient } = renderCriticalError( createSiteWithErrors( [ {} ] ) );
 

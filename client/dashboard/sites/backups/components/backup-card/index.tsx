@@ -11,7 +11,7 @@ import { getSiteTimeZone } from '../../../../utils/datetime';
 import { isSimple } from '../../../../utils/site-types';
 import JetpackConnectionWarningCard from '../../../components/jetpack-connection-warning-card';
 import HostingFeatureGatedWithOverviewCard from '../../../hosting-features/components/hosting-feature-gated-with-overview-card';
-import { getBackupUrl } from '../../utils';
+import { getBackupUrl, SUCCESSFUL_BACKUP_ACTIVITIES } from '../../utils';
 import type { Site, SiteActivityLog, SiteSettings } from '@automattic/api-core';
 
 const CARD_PROPS = {
@@ -19,13 +19,6 @@ const CARD_PROPS = {
 	title: __( 'Last backup' ),
 	tracksId: 'site-overview-backups',
 };
-
-const SUCCESSFUL_BACKUP_ACTIVITIES = [
-	'rewind__backup_complete_full',
-	'rewind__backup_complete_initial',
-	'rewind__backup_only_complete_full',
-	'rewind__backup_only_complete_initial',
-];
 
 const FAILED_BACKUP_ACTIVITIES = [ 'rewind__backup_error', 'rewind__backup_only_error' ];
 

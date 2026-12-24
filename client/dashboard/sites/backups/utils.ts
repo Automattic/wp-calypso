@@ -2,6 +2,14 @@ import { isSelfHostedJetpackConnected } from '../../utils/site-types';
 import { buildTimeRangeInSeconds } from '../logs/utils';
 import type { Site } from '@automattic/api-core';
 
+// The Activity Log entries a successful backup ends with.
+export const SUCCESSFUL_BACKUP_ACTIVITIES = [
+	'rewind__backup_complete_full',
+	'rewind__backup_complete_initial',
+	'rewind__backup_only_complete_full',
+	'rewind__backup_only_complete_initial',
+];
+
 export function getBackupUrl( site: Site ) {
 	if ( isSelfHostedJetpackConnected( site ) ) {
 		return `https://cloud.jetpack.com/backup/${ site.slug }`;
