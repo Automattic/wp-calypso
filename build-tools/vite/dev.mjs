@@ -152,6 +152,8 @@ function emptyDashicon() {
 	const emptyComponent = path.join( client, 'components/empty-component/index.jsx' );
 	return {
 		name: 'calypso-empty-dashicon',
+		// Vite's own resolver would otherwise resolve the import first.
+		enforce: 'pre',
 		resolveId( source, importer ) {
 			if ( source.includes( 'dashicon' ) && importer?.includes( '/@wordpress/components/' ) ) {
 				return emptyComponent;
