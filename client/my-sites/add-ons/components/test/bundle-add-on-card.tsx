@@ -1,4 +1,5 @@
 /** @vitest-environment jsdom */
+import { focusManager } from '@tanstack/react-query';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type Mock, vi } from 'vitest';
@@ -114,6 +115,16 @@ const elapse = async ( ms: number ) => {
 	} );
 };
 
+const mockStuckTransfer = () => {
+	isTransferStuck = true;
+};
+
+const focusWindow = async () => {
+	focusManager.setFocused( false );
+	focusManager.setFocused( true );
+	await elapse( 1000 );
+};
+
 const installRequests = () =>
 	( wpcomRequest as Mock ).mock.calls.filter( ( [ params ] ) => params.method === 'POST' );
 
@@ -134,6 +145,7 @@ describe( 'BundleAddOnCard', () => {
 
 	afterEach( () => {
 		vi.useRealTimers();
+		focusManager.setFocused( undefined );
 	} );
 
 	it( 'shows the plan inclusion in place of the price', async () => {
@@ -624,4 +636,86 @@ describe( 'BundleAddOnCard', () => {
 		expect( container.querySelector( '.spinner' ) ).toBeVisible();
 		expect( container.querySelector( '.components-notice' ) ).not.toBeInTheDocument();
 	} );
+
+	it.each( [ 'pending', 'active', 'provisioned', 'relocating_switcheroo' ] )(
+		'offers support for a stuck transfer in the `%s` status',
+		async ( status ) => {
+			transferStatus = status;
+			isTransferStuck = true;
+			mockRequests();
+
+			renderCard();
+
+			expect( await screen.findByRole( 'button', { name: 'Contact support' } ) ).toBeVisible();
+			expect( screen.queryByRole( 'button', { name: 'Install' } ) ).not.toBeInTheDocument();
+		}
+	);
+
+	it( 'sees a transfer become stuck and recover on window focus after the polling stops', async () => {
+		vi.useFakeTimers();
+		transferStatus = 'active';
+		mockRequests();
+
+		const { container } = renderCard();
+		await elapse( TRANSFER_TIMEOUT_MS + 1000 );
+		expect( screen.getByRole( 'button', { name: 'Install' } ) ).toBeVisible();
+
+		isTransferStuck = true;
+		await focusWindow();
+		expect( screen.getByRole( 'button', { name: 'Contact support' } ) ).toBeVisible();
+
+		transferStatus = 'completed';
+		isTransferStuck = false;
+		await focusWindow();
+		expect( screen.getByRole( 'button', { name: 'Install' } ) ).toBeVisible();
+		expect( container.querySelector( '.components-notice' ) ).not.toBeInTheDocument();
+	} );
+
+	// The status query has stopped polling by then, so only the install response can tell the card.
+	it.each( [
+		[ 'reports it as stuck', () => mockStuckTransfer() ],
+		[ 'does not report it as stuck', () => {} ],
+		[ 'fails', () => ( wpcom.req.get as Mock ).mockRejectedValue( { statusCode: 500 } ) ],
+	] )(
+		'offers support after a stalled transfer error when the status refresh %s, until it recovers',
+		async ( _, mockRefresh ) => {
+			vi.useFakeTimers();
+			transferStatus = 'active';
+			mockRequests( {
+				install: () =>
+					Promise.reject( {
+						statusCode: 409,
+						code: 'woo_bundle_transfer_stalled',
+						message: STUCK_NOTICE,
+					} ),
+			} );
+
+			const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
+			const { container } = renderCard();
+			await elapse( TRANSFER_TIMEOUT_MS + 1000 );
+
+			mockRefresh();
+			const readsBefore = ( wpcom.req.get as Mock ).mock.calls.length;
+			await user.click( screen.getByRole( 'button', { name: 'Install' } ) );
+			await elapse( TRANSFER_TIMEOUT_MS );
+
+			expect( screen.getByRole( 'button', { name: 'Contact support' } ) ).toBeVisible();
+			expect( screen.queryByRole( 'button', { name: 'Install' } ) ).not.toBeInTheDocument();
+			expect( container.querySelector( '.components-notice' ) ).toHaveTextContent( STUCK_NOTICE );
+			expect( wpcom.req.get ).toHaveBeenCalledTimes( readsBefore + 1 );
+
+			transferStatus = 'completed';
+			isTransferStuck = false;
+			mockTransferStatus();
+			await focusWindow();
+
+			expect( screen.getByRole( 'button', { name: 'Install' } ) ).toBeVisible();
+			expect( container.querySelector( '.components-notice' ) ).not.toBeInTheDocument();
+
+			// A later transfer is a new one, so the old error must not come back with it.
+			transferStatus = 'active';
+			await focusWindow();
+			expect( screen.queryByRole( 'button', { name: 'Contact support' } ) ).not.toBeInTheDocument();
+		}
+	);
 } );
