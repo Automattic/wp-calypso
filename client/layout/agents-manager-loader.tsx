@@ -57,6 +57,7 @@ export default function AgentsManagerLoader( {
 			key={ getSectionAgentProviderKey( sectionName ) }
 			require={ importAgentsManager }
 			placeholder={ null }
+			loadFailureFallback={ null }
 			currentUser={ user }
 			isA11n={ isAutomattician }
 			sectionName={ sectionName }
