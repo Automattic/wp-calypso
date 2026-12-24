@@ -1,10 +1,13 @@
 /** @vitest-environment jsdom */
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { select } from '@wordpress/data';
+import { store as noticesStore } from '@wordpress/notices';
 import nock from 'nock';
 import Snackbars from '../../../../../app/snackbars';
-import { render } from '../../../../../test-utils';
+import { queryClient, render } from '../../../../../test-utils';
 import { PauseAllEmails } from '../index';
+import type { ReadEmailSettings } from '@automattic/api-core';
 
 const notificationSnackBar = () => {
 	//Snackbar requires a custom matcher because it's aria-live is not supported by the testing library
@@ -28,7 +31,11 @@ const pauseCheckbox = () => {
 	return screen.findByRole( 'checkbox', { name: /Pause all emails/ } );
 };
 
-const renderWithSnackbars = ( ui: React.ReactElement, isAutomattician = false ) => {
+const renderWithSnackbars = (
+	ui: React.ReactElement,
+	isAutomattician = false,
+	emailSettings: Partial< ReadEmailSettings > = {}
+) => {
 	nock( 'https://public-api.wordpress.com:443' )
 		.get( '/rest/v1.2/read/teams' )
 		.reply( 200, {
@@ -36,11 +43,18 @@ const renderWithSnackbars = ( ui: React.ReactElement, isAutomattician = false ) 
 			teams: isAutomattician ? [ { slug: 'a8c', title: 'Automatticians' } ] : [],
 		} );
 
+	if ( ! isAutomattician ) {
+		nock( 'https://public-api.wordpress.com:443' )
+			.get( '/rest/v1.1/read/email-settings' )
+			.reply( 200, { settings: emailSettings } );
+	}
+
 	return render(
 		<>
 			<Snackbars />
 			{ ui }
-		</>
+		</>,
+		{ queryClient }
 	);
 };
 
@@ -161,4 +175,72 @@ describe( 'PauseAllEmails', () => {
 			} );
 		}
 	);
+
+	describe( 'when the reader can turn off their current emails separately', () => {
+		const renderSplitSettings = () => {
+			nock( 'https://public-api.wordpress.com:443' )
+				.get( '/rest/v1.1/me/settings' )
+				.reply( 200, { subscription_delivery_email_blocked: false } );
+
+			renderWithSnackbars( <PauseAllEmails />, false, { current_subscriptions_off: false } );
+		};
+
+		const mockUpdate = ( update: nock.DataMatcherMap, settings: object ) =>
+			nock( 'https://public-api.wordpress.com:443' )
+				.post( '/rest/v1.1/read/email-settings', update )
+				.reply( 200, { settings } );
+
+		const blockAllEmails = async () => {
+			await userEvent.click( await screen.findByRole( 'checkbox', { name: 'Block all emails' } ) );
+			await userEvent.click( await saveButton() );
+			await userEvent.click(
+				await screen.findByRole( 'button', { name: 'Yes, I want to block all emails' } )
+			);
+		};
+
+		test( 'turns current emails off and back on', async () => {
+			mockUpdate( { switch_current_subscriptions: 'off' }, { current_subscriptions_off: true } );
+			mockUpdate( { switch_current_subscriptions: 'on' }, { current_subscriptions_off: false } );
+			renderSplitSettings();
+
+			await userEvent.click(
+				await screen.findByRole( 'button', {
+					name: 'Turn off emails for all current subscriptions',
+				} )
+			);
+			await userEvent.click( await screen.findByRole( 'button', { name: 'Turn them back on' } ) );
+
+			await waitFor( () =>
+				expect( notificationSnackBar() ).toHaveTextContent(
+					'Your subscription emails are back on.'
+				)
+			);
+		} );
+
+		test( 'blocks all emails', async () => {
+			mockUpdate( { block_all_emails: true }, { blocked: true } );
+			renderSplitSettings();
+
+			await blockAllEmails();
+
+			await waitFor( () =>
+				expect( notificationSnackBar() ).toHaveTextContent( 'All emails blocked.' )
+			);
+			expect( await screen.findByRole( 'checkbox', { name: 'Block all emails' } ) ).toBeChecked();
+			expect( await saveButton() ).toBeDisabled();
+		} );
+
+		test( 'shows an error when the API answers 200 without blocking', async () => {
+			mockUpdate( { block_all_emails: true }, { errors: { update_failed: [ 'Failed.' ] } } );
+			renderSplitSettings();
+
+			await blockAllEmails();
+
+			await waitFor( () =>
+				expect( select( noticesStore ).getNotices() ).toContainEqual(
+					expect.objectContaining( { status: 'error', content: 'Failed to block all emails.' } )
+				)
+			);
+		} );
+	} );
 } );

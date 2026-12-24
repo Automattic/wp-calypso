@@ -1,10 +1,12 @@
 import { type UserSettings } from '@automattic/api-core';
 import {
 	isAutomatticianQuery,
+	readEmailSettingsMutation,
+	readEmailSettingsQuery,
 	userSettingsMutation,
 	userSettingsQuery,
 } from '@automattic/api-queries';
-import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { CheckboxControl, Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
@@ -12,6 +14,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { Card, CardBody } from '../../../../components/card';
+import { CurrentSubscriptions } from '../current-subscriptions';
 import { ConfirmationModal } from '../pause-all-emails-confirmation-modal';
 
 const isAllWpcomEmailsDisabled = ( settings: UserSettings ) => {
@@ -21,19 +24,34 @@ const isAllWpcomEmailsDisabled = ( settings: UserSettings ) => {
 export const PauseAllEmails = () => {
 	const { data: isAutomattician } = useSuspenseQuery( isAutomatticianQuery() );
 	const { data: settings } = useSuspenseQuery( userSettingsQuery() );
+	// Not suspended on, so that pausing keeps working when this fails.
+	const { data: emailSettings } = useQuery( {
+		...readEmailSettingsQuery(),
+		enabled: ! isAutomattician,
+	} );
 	const { recordTracksEvent } = useAnalytics();
 	const [ enabled, setEnabled ] = useState( isAllWpcomEmailsDisabled( settings ) );
 
-	const {
-		mutate: updateSettings,
-		isPending: isSaving,
-		isSuccess: isSettingsUpdated,
-	} = useMutation(
+	const areCurrentEmailsOff = emailSettings?.current_subscriptions_off;
+	// Readers who can turn off their current emails separately get a block that lasts instead of the pause.
+	const isLastingBlock = typeof areCurrentEmailsOff === 'boolean';
+
+	const pauseMutation = useMutation(
 		withSnackbar( userSettingsMutation(), {
 			success: enabled ? __( 'All emails paused.' ) : __( 'All emails unpaused.' ),
 			error: __( 'Failed to pause all emails.' ),
 		} )
 	);
+	const blockMutation = useMutation(
+		withSnackbar( readEmailSettingsMutation(), {
+			success: enabled ? __( 'All emails blocked.' ) : __( 'All emails unblocked.' ),
+			error: enabled ? __( 'Failed to block all emails.' ) : __( 'Failed to unblock all emails.' ),
+		} )
+	);
+	const { mutate: updateSettings } = pauseMutation;
+	const { mutate: updateBlock } = blockMutation;
+	const isSaving = pauseMutation.isPending || blockMutation.isPending;
+	const isSettingsUpdated = pauseMutation.isSuccess || blockMutation.isSuccess;
 
 	const originalState = isAllWpcomEmailsDisabled( settings );
 	const isPauseDisallowed = isAutomattician && enabled;
@@ -57,10 +75,15 @@ export const PauseAllEmails = () => {
 			return;
 		}
 
+		if ( isLastingBlock ) {
+			updateBlock( { block_all_emails: enabled } );
+			return;
+		}
+
 		updateSettings( {
 			subscription_delivery_email_blocked: enabled,
 		} );
-	}, [ enabled, isPauseDisallowed, updateSettings ] );
+	}, [ enabled, isLastingBlock, isPauseDisallowed, updateBlock, updateSettings ] );
 
 	const askForConfirmation = useCallback( () => {
 		setIsConfirmDialogOpen( true );
@@ -88,9 +111,29 @@ export const PauseAllEmails = () => {
 		[ enabled, isPauseDisallowed, askForConfirmation, handleConfirmation ]
 	);
 
+	const getHelp = () => {
+		if ( isAutomattician ) {
+			return __( 'Automatticians can resume email updates, but cannot pause all emails.' );
+		}
+
+		if ( isLastingBlock ) {
+			return __(
+				'No site can send you subscription emails, and no one can sign up this address, including you. Use this if someone else keeps signing you up. You’ll still get emails about your account and your own sites.'
+			);
+		}
+
+		return __(
+			'Pause all email updates from sites you’re subscribed to on WordPress.com. This includes newsletters from the sites you follow. You can turn them back on anytime.'
+		);
+	};
+
 	return (
 		<>
+			{ isLastingBlock && ! originalState && (
+				<CurrentSubscriptions isTurnedOff={ areCurrentEmailsOff } />
+			) }
 			<ConfirmationModal
+				isLastingBlock={ isLastingBlock }
 				onCancel={ handleCancel }
 				onConfirm={ handleConfirmation }
 				isBusy={ isSaving }
@@ -102,14 +145,8 @@ export const PauseAllEmails = () => {
 						<Stack direction="column" gap="lg" align="start">
 							<CheckboxControl
 								__nextHasNoMarginBottom
-								help={
-									isAutomattician
-										? __( 'Automatticians can resume email updates, but cannot pause all emails.' )
-										: __(
-												'Pause all email updates from sites you’re subscribed to on WordPress.com. This includes newsletters from the sites you follow. You can turn them back on anytime.'
-											)
-								}
-								label={ __( 'Pause all emails' ) }
+								help={ getHelp() }
+								label={ isLastingBlock ? __( 'Block all emails' ) : __( 'Pause all emails' ) }
 								checked={ enabled }
 								onChange={ handleChange }
 								disabled={ isSaving || ( isAutomattician && ! originalState ) }
