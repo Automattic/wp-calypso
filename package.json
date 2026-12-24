@@ -297,7 +297,7 @@
 		"vite": "^8.4.4",
 		"vitest": "^5.1.2",
 		"vitest-canvas-mock": "^1.2.0",
-		"webpack": "^5.113.0",
+		"webpack": "^5.114.3",
 		"webpack-bundle-analyzer": "^5.4.3",
 		"webpack-cli": "^7.3.3",
 		"yargs": "^17.7.3"
@@ -310,7 +310,7 @@
 		"@tanstack/store": "0.11.3",
 		"react": "19.3.1",
 		"react-dom": "19.3.1",
-		"webpack": "^5.113.0",
+		"webpack": "^5.114.3",
 		"@types/react": "19.3.4",
 		"@types/react-dom": "19.3.0",
 		"css-what": "^8.1.0",

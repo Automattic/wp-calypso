@@ -223,6 +223,7 @@ const webpackConfig = {
 	devtool: sourceMapType,
 	output: {
 		...filePaths,
+		allowOutside: [ path.join( outputDir, 'public', 'images' ) ],
 		pathinfo: false,
 		filename: outputFilename,
 		chunkFilename: outputChunkFilename,
