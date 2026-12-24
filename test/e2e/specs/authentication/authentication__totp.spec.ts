@@ -117,6 +117,19 @@ test.describe(
 				await pageLogin.submitVerificationCode( code );
 			} );
 
+			await test.step( 'And I approve the WooCommerce.com connection if asked', async function () {
+				// WordPress.com either redirects straight back to WooCommerce.com or first renders
+				// its OAuth consent screen, which waits for the user to approve the connection.
+				const approveButton = page.getByRole( 'button', { name: 'Approve', exact: true } );
+				const accountMenu = page.getByRole( 'button', { name: 'Open account menu' } );
+				await expect( accountMenu.or( approveButton ) ).toBeVisible( {
+					timeout: WOO_LOGIN_TIMEOUT,
+				} );
+				if ( await approveButton.isVisible() ) {
+					await approveButton.click( { noWaitAfter: true } );
+				}
+			} );
+
 			await test.step( 'Then I am logged in on WooCommerce.com', async function () {
 				// The landing path is picked per user by a WooCommerce.com experiment, so only
 				// the origin is a stable contract for a completed OAuth round trip.
