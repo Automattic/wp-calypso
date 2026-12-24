@@ -151,13 +151,22 @@ describe( 'PostComments polling for new comments', () => {
 		);
 	} );
 
+	const day = ( n ) => new Date( Date.UTC( 2026, 0, 1, n ) ).toISOString();
+	const comments = ( from, to ) =>
+		Array.from( { length: to - from + 1 }, ( _, i ) => ( {
+			...makeComment( to - i, 1 ),
+			date: day( to - i ),
+		} ) );
+
+	it( "shows the post's total under a moderation filter", async () => {
+		mockThread( comments( 101, 150 ), 70 );
+
+		renderComments( { commentCount: 200, commentsFilter: 'all' } );
+
+		expect( await screen.findByText( '200 comments' ) ).toBeVisible();
+	} );
+
 	it( 'shows the total a check finds while earlier comments are still to load', async () => {
-		const day = ( n ) => new Date( Date.UTC( 2026, 0, 1, n ) ).toISOString();
-		const comments = ( from, to ) =>
-			Array.from( { length: to - from + 1 }, ( _, i ) => ( {
-				...makeComment( to - i, 1 ),
-				date: day( to - i ),
-			} ) );
 		mockThread( comments( 101, 150 ), 200 );
 		nock( BASE )
 			.get( '/rest/v1.1/sites/123/posts/456/replies' )
