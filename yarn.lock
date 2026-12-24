@@ -309,7 +309,7 @@ __metadata:
     sass: "npm:1.77.8"
     vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
-    webpack: "npm:^5.113.0"
+    webpack: "npm:^5.114.1"
   languageName: unknown
   linkType: soft
 
@@ -610,7 +610,7 @@ __metadata:
     react-redux: "npm:^9.3.1"
     redux: "npm:^5.0.1"
     redux-thunk: "npm:^3.1.0"
-    webpack: "npm:^5.113.0"
+    webpack: "npm:^5.114.1"
     webpack-bundle-analyzer: "npm:^5.4.3"
     wpcom: "workspace:^"
     wpcom-proxy-request: "workspace:^"
@@ -685,7 +685,7 @@ __metadata:
     chokidar: "npm:^3.6.0"
     npm-run-all2: "npm:^9.1.0"
     tree-kill: "npm:^1.2.2"
-    webpack: "npm:^5.113.0"
+    webpack: "npm:^5.114.1"
     yargs: "npm:^17.7.3"
   bin:
     calypso-apps-builder: ./index.js
@@ -743,7 +743,7 @@ __metadata:
     typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
-    webpack: "npm:^5.113.0"
+    webpack: "npm:^5.114.1"
     webpack-cli: "npm:^7.3.3"
     yargs: "npm:^17.7.3"
   peerDependencies:
@@ -1143,7 +1143,7 @@ __metadata:
     utility-types: "npm:^3.11.0"
     vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
-    webpack: "npm:^5.113.0"
+    webpack: "npm:^5.114.1"
   peerDependencies:
     "@wordpress/data": ^11.4.1
     react: ^18.3.1 || ^19.0.0
@@ -1292,7 +1292,7 @@ __metadata:
     utility-types: "npm:^3.11.0"
     vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
-    webpack: "npm:^5.113.0"
+    webpack: "npm:^5.114.1"
   peerDependencies:
     debug: ^4.4.3
     react: ^18.3.1 || ^19.0.0
@@ -1592,7 +1592,7 @@ __metadata:
     typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
-    webpack: "npm:^5.113.0"
+    webpack: "npm:^5.114.1"
   peerDependencies:
     react: ^18.0.0 || ^19.0.0
     react-dom: ^18.0.0 || ^19.0.0
@@ -1642,7 +1642,7 @@ __metadata:
     typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
-    webpack: "npm:^5.113.0"
+    webpack: "npm:^5.114.1"
     wpcom-proxy-request: "workspace:^"
   languageName: unknown
   linkType: soft
@@ -1845,7 +1845,7 @@ __metadata:
     typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
-    webpack: "npm:^5.113.0"
+    webpack: "npm:^5.114.1"
     wpcom-proxy-request: "workspace:^"
   peerDependencies:
     "@wordpress/data": ^11.4.1
@@ -1983,7 +1983,7 @@ __metadata:
     typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
-    webpack: "npm:^5.113.0"
+    webpack: "npm:^5.114.1"
     wpcom-proxy-request: "workspace:^"
   peerDependencies:
     "@wordpress/i18n": ^7.4.1
@@ -2100,7 +2100,7 @@ __metadata:
     redux-thunk: "npm:^3.1.0"
     vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
-    webpack: "npm:^5.113.0"
+    webpack: "npm:^5.114.1"
     webpack-bundle-analyzer: "npm:^5.4.3"
     wpcom: "workspace:^"
     wpcom-proxy-request: "workspace:^"
@@ -2144,7 +2144,7 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     redux: "npm:^5.0.1"
-    webpack: "npm:^5.113.0"
+    webpack: "npm:^5.114.1"
   languageName: unknown
   linkType: soft
 
@@ -2264,7 +2264,7 @@ __metadata:
     size-limit: "npm:^14.3.0"
     vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
-    webpack: "npm:^5.113.0"
+    webpack: "npm:^5.114.1"
     webpack-bundle-analyzer: "npm:^5.4.3"
     wpcom: "workspace:^"
   languageName: unknown
@@ -2440,7 +2440,7 @@ __metadata:
     typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
-    webpack: "npm:^5.113.0"
+    webpack: "npm:^5.114.1"
   peerDependencies:
     react: ^18.3.1 || ^19.0.0
     react-dom: ^18.3.1 || ^19.0.0
@@ -2552,7 +2552,7 @@ __metadata:
     typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
-    webpack: "npm:^5.113.0"
+    webpack: "npm:^5.114.1"
   peerDependencies:
     react: ^18.3.1 || ^19.0.0
     react-dom: ^18.3.1 || ^19.0.0
@@ -2718,7 +2718,7 @@ __metadata:
     react-dom: "npm:^18.3.1"
     vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
-    webpack: "npm:^5.113.0"
+    webpack: "npm:^5.114.1"
   languageName: unknown
   linkType: soft
 
@@ -2854,7 +2854,7 @@ __metadata:
     typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
-    webpack: "npm:^5.113.0"
+    webpack: "npm:^5.114.1"
     wpcom-proxy-request: "workspace:^"
   peerDependencies:
     debug: ^4.4.3
@@ -2916,7 +2916,7 @@ __metadata:
     rtlcss: "npm:^3.1.2"
     vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
-    webpack: "npm:^5.113.0"
+    webpack: "npm:^5.114.1"
   peerDependencies:
     webpack: ^5.99.8
   languageName: unknown
@@ -2981,7 +2981,7 @@ __metadata:
     redux: "npm:^5.0.1"
     vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
-    webpack: "npm:^5.113.0"
+    webpack: "npm:^5.114.1"
     webpack-bundle-analyzer: "npm:^5.4.3"
   languageName: unknown
   linkType: soft
@@ -3025,7 +3025,7 @@ __metadata:
     typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
-    webpack: "npm:^5.113.0"
+    webpack: "npm:^5.114.1"
   peerDependencies:
     "@emotion/react": ^11.14.0
     react: ^18.3.1 || ^19.0.0
@@ -11432,7 +11432,7 @@ __metadata:
     semver: "npm:^7.8.6"
     vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
-    webpack: "npm:^5.113.0"
+    webpack: "npm:^5.114.1"
     webpack-cli: "npm:^7.3.3"
     winston: "npm:^3.19.0"
     ws: "npm:^8.23.3"
@@ -12635,9 +12635,9 @@ __metadata:
     valid-url: "npm:^1.0.9"
     vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
-    webpack: "npm:^5.113.0"
+    webpack: "npm:^5.114.1"
     webpack-bundle-analyzer: "npm:^5.4.3"
-    webpack-dev-middleware: "npm:^8.8.0"
+    webpack-dev-middleware: "npm:^8.9.1"
     webpack-hot-middleware: "npm:^2.26.1"
     webpack-node-externals: "npm:^3.0.0"
     wpcom: "workspace:^"
@@ -14460,7 +14460,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"enhanced-resolve@npm:^5.27.0, enhanced-resolve@npm:^5.27.3":
+"enhanced-resolve@npm:^5.27.2, enhanced-resolve@npm:^5.27.3":
   version: 5.27.3
   resolution: "enhanced-resolve@npm:5.27.3"
   dependencies:
@@ -16412,7 +16412,7 @@ __metadata:
     postcss: "npm:^8.5.35"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
-    webpack: "npm:^5.113.0"
+    webpack: "npm:^5.114.1"
     wpcom-proxy-request: "workspace:^"
   languageName: unknown
   linkType: soft
@@ -19467,9 +19467,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"minimizer-webpack-plugin@npm:^5.14.0":
-  version: 5.15.0
-  resolution: "minimizer-webpack-plugin@npm:5.15.0"
+"minimizer-webpack-plugin@npm:^5.16.1":
+  version: 5.16.2
+  resolution: "minimizer-webpack-plugin@npm:5.16.2"
   dependencies:
     jest-worker: "npm:^27.4.5"
     schema-utils: "npm:^4.8.5"
@@ -19509,7 +19509,7 @@ __metadata:
       optional: true
     uglify-js:
       optional: true
-  checksum: 10c0/c275e3c2a84ea661011b863622fb9802f58423b4cf1651c4e07478b7619e4a0ec813a5e709dd76cfcd21574c14d05b57e2237cd52caa5dcb478ec7a90b2acd05
+  checksum: 10c0/bfa90a55ab47a206a86a1f80c606c71d7f7a55b54b3ea2c303a2ea80089a3e828a9000b93ba02c3c1aa37940477d6a4e1df293899b31ac8adcf12bb16021044c
   languageName: node
   linkType: hard
 
@@ -23026,9 +23026,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"schema-utils@npm:^4.0.0, schema-utils@npm:^4.2.0, schema-utils@npm:^4.3.0, schema-utils@npm:^4.8.2, schema-utils@npm:^4.8.5, schema-utils@npm:^4.8.6":
-  version: 4.8.6
-  resolution: "schema-utils@npm:4.8.6"
+"schema-utils@npm:^4.0.0, schema-utils@npm:^4.2.0, schema-utils@npm:^4.3.0, schema-utils@npm:^4.8.5, schema-utils@npm:^4.8.6, schema-utils@npm:^4.8.7":
+  version: 4.8.7
+  resolution: "schema-utils@npm:4.8.7"
   dependencies:
     "@types/json-schema": "npm:^7.0.15"
     ajv: "npm:^8.20.0"
@@ -23041,7 +23041,7 @@ __metadata:
       optional: true
   bin:
     schema-utils: bin/schema-utils.js
-  checksum: 10c0/ec6a7d22cd16e66ba1d8944856c1edb2eb4494b5502c8bfc8717f7f4b1ad7de9703ae03bc47e750787214b08f42941711979b28f12ab0f13b59d9729bd379d04
+  checksum: 10c0/99cc0692636d4266ffa040fd0e3e5000744c8024322c81ed7738122b2b06c0373f776c26e69caaba0234e5dfb0b2439b8ab06c0201a28f759cce4956d461103c
   languageName: node
   linkType: hard
 
@@ -24048,7 +24048,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tapable@npm:^2.0.0, tapable@npm:^2.2.1, tapable@npm:^2.3.3, tapable@npm:^2.3.4":
+"tapable@npm:^2.0.0, tapable@npm:^2.2.1, tapable@npm:^2.3.3, tapable@npm:^2.3.5":
   version: 2.3.6
   resolution: "tapable@npm:2.3.6"
   checksum: 10c0/68452c4d7aa5c43d7fca2e6ae6e34681f6a82aa6f3aaf1ce3d61d56aa1450ee3bd1c3d5d6abb515b498ab1bcb5edc7ef433d016373b55ea6f8f34dabab34064a
@@ -25558,9 +25558,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"webpack-dev-middleware@npm:^8.8.0":
-  version: 8.8.0
-  resolution: "webpack-dev-middleware@npm:8.8.0"
+"webpack-dev-middleware@npm:^8.9.1":
+  version: 8.9.1
+  resolution: "webpack-dev-middleware@npm:8.9.1"
   dependencies:
     memfs: "npm:^4.68.2"
     mime-db: "npm:^1.54.0"
@@ -25574,7 +25574,7 @@ __metadata:
   peerDependenciesMeta:
     webpack:
       optional: true
-  checksum: 10c0/b342e408eb54f9c62a94d330c98b19c6cdd553df3444aa2fd800b5120dd048337766f98378feb2638fb0119d06932b5c4019aa6d98c89b326a3eac83bedae4c2
+  checksum: 10c0/2d21dc4f46074d60f19717b81121c3036faf15b324844e1fdcb1854bbdfaf91e48485bac1b5fa97b1723fe819f7715541542766eff342821f35b166b3c5276b1
   languageName: node
   linkType: hard
 
@@ -25607,10 +25607,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"webpack-sources@npm:^3.7.1":
-  version: 3.7.1
-  resolution: "webpack-sources@npm:3.7.1"
-  checksum: 10c0/5d47cfa230e28ecb4d67f618d6e30e3b8ad0aa0ca8bec7515540f371e740a54505f1807689c9041150dd0dd637425102c92e308c00f8d3c17d5f3e3d26cb56c2
+"webpack-sources@npm:^3.8.0":
+  version: 3.8.1
+  resolution: "webpack-sources@npm:3.8.1"
+  checksum: 10c0/824f586656285656a83565a788016dba76c66c1cf4bc4e20370449905b5d2fbf60e52a85585ee527df5b909612fa6eb7592b193f2212ffae76768e1716acb8f4
   languageName: node
   linkType: hard
 
@@ -25621,9 +25621,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"webpack@npm:^5.113.0":
-  version: 5.113.0
-  resolution: "webpack@npm:5.113.0"
+"webpack@npm:^5.114.1":
+  version: 5.114.2
+  resolution: "webpack@npm:5.114.2"
   dependencies:
     "@types/estree": "npm:^1.0.8"
     "@types/json-schema": "npm:^7.0.15"
@@ -25632,21 +25632,21 @@ __metadata:
     "@webassemblyjs/wasm-parser": "npm:^1.14.1"
     browserslist: "npm:^4.28.1"
     chrome-trace-event: "npm:^1.0.2"
-    enhanced-resolve: "npm:^5.27.0"
+    enhanced-resolve: "npm:^5.27.2"
     events: "npm:^3.2.0"
     graceful-fs: "npm:^4.2.11"
     mime-db: "npm:^1.54.0"
-    minimizer-webpack-plugin: "npm:^5.14.0"
-    schema-utils: "npm:^4.8.2"
-    tapable: "npm:^2.3.4"
+    minimizer-webpack-plugin: "npm:^5.16.1"
+    schema-utils: "npm:^4.8.7"
+    tapable: "npm:^2.3.5"
     watchpack: "npm:^2.6.4"
-    webpack-sources: "npm:^3.7.1"
+    webpack-sources: "npm:^3.8.0"
   peerDependenciesMeta:
     webpack-cli:
       optional: true
   bin:
     webpack: bin/webpack.js
-  checksum: 10c0/dfd4ec1b3098b6718e95b58ac68c9aa344c9ff66de30b13fafd6e35fecb7e0b6ceb8ed183da8e0a79c73b15747d64548aa34f4dd1e71b3be80672bd4300c9b85
+  checksum: 10c0/702f458181a78a3bde67e2bb47cfef144b304b97a7bda745cc7427edc35b368f681faf4d7a655d04187569fc87192e41ecd0fce637b8373c96e50a9cf5d303e2
   languageName: node
   linkType: hard
 
@@ -25985,7 +25985,7 @@ __metadata:
     vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
     vitest-canvas-mock: "npm:^1.2.0"
-    webpack: "npm:^5.113.0"
+    webpack: "npm:^5.114.1"
     webpack-bundle-analyzer: "npm:^5.4.3"
     webpack-cli: "npm:^7.3.3"
     wpcom: "workspace:^"
@@ -26084,7 +26084,7 @@ __metadata:
     npm-run-all2: "npm:^9.1.0"
     qs: "npm:^6.17.2"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    webpack: "npm:^5.113.0"
+    webpack: "npm:^5.114.1"
     webpack-cli: "npm:^7.3.3"
     wpcom-proxy-request: "workspace:^"
   languageName: unknown

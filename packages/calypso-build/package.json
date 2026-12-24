@@ -67,7 +67,7 @@
 		"postcss": "^8.5.35",
 		"vite": "^8.4.4",
 		"vitest": "^5.1.2",
-		"webpack": "^5.113.0"
+		"webpack": "^5.114.1"
 	},
 	"peerDependencies": {
 		"postcss": "^8.5.35",
