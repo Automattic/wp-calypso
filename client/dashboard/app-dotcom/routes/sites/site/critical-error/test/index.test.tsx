@@ -460,6 +460,48 @@ describe( '<SiteCriticalErrorScreen>', () => {
 			expect( await getUrlAfterLoading( queryClient, 'backup' ) ).toBe( backupsUrl );
 		} );
 
+		test.each( [
+			[ 'omitted', {} ],
+			[ 'empty', { extension_symlink: '' } ],
+		] )( 'can be one with an %s symlink, next to a symlinked plugin', async ( _, symlink ) => {
+			mockBackups( [ backup( errorTime - 60 ) ] );
+			mockPlugins( startOf( errorTime - 60 ), {
+				ok: true,
+				contents: {
+					'broken-plugin': { type: 'plugin', extension_version: '1.0', ...symlink },
+					'other-plugin': {
+						type: 'plugin',
+						extension_version: '1.0',
+						extension_symlink: '/wordpress/plugins/other-plugin/latest',
+					},
+				},
+			} );
+			renderCriticalError( createSiteWithErrors( [ {} ] ) );
+
+			expect( await findSuggestedUrl() ).toBe( restoreUrl( errorTime - 60 ) );
+		} );
+
+		test( 'can be newer than one where the plugin is a symlink', async () => {
+			mockBackups( [ backup( errorTime - 60 ), backup( errorTime - 120 ) ] );
+			mockVersions( [ [ errorTime - 60, '1.0' ] ] );
+			const older = mockPlugins( startOf( errorTime - 120 ), {
+				ok: true,
+				contents: {
+					'broken-plugin': {
+						type: 'plugin',
+						extension_version: '0.9',
+						extension_symlink: '/wordpress/plugins/broken-plugin/latest',
+					},
+				},
+			} );
+			const { queryClient } = renderCriticalError( createSiteWithErrors( [ {} ] ) );
+
+			expect( await getUrlAfterLoading( queryClient, 'backup' ) ).toBe(
+				restoreUrl( errorTime - 60 )
+			);
+			expect( older.isDone() ).toBe( true );
+		} );
+
 		test( 'counts backups with the same start once', async () => {
 			const start = errorTime - 100;
 			mockBackups( [
