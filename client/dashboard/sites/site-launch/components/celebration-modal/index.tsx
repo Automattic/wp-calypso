@@ -1,9 +1,9 @@
+import { ConfettiAnimation } from '@automattic/site-launch-modals';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
 import { Button, ButtonLink, Dialog, Icon, Link, Stack, Text, Tooltip } from '@wordpress/ui';
 import { useEffect, useRef, useState } from 'react';
 import { SocialLogoData } from 'social-logos';
-import FoilEdge from './foil-edge';
 import type { ComponentProps, ReactElement, ReactNode } from 'react';
 
 import './style.scss';
@@ -93,11 +93,11 @@ export default function CelebrationModal( {
 	return (
 		<Dialog.Root open onOpenChange={ ( isOpen ) => ! isOpen && onClose() }>
 			<Dialog.Popup className="site-launch-celebration-modal" initialFocus={ viewSiteRef }>
-				<FoilEdge />
+				<ConfettiAnimation />
 				<Dialog.CloseIconButton className="site-launch-celebration-modal__close" />
 				<Dialog.Content className="site-launch-celebration-modal__content">
 					<Stack direction="column" gap="2xl" className="site-launch-celebration-modal__stage">
-						<Stack direction="column" align="center">
+						<Stack direction="column" align="center" gap="xs">
 							<Dialog.Title className="site-launch-celebration-modal__title">
 								{ __( 'Your site is live!' ) }
 							</Dialog.Title>

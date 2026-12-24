@@ -5,11 +5,6 @@
 	// Above the masterbar, also in Calypso's customer home, which shows this modal too.
 	--wp-ui-dialog-z-index: 100000;
 
-	// Lets the foil edge out. The content and the footer round their own corners instead.
-	&.site-launch-celebration-modal {
-		overflow: visible;
-	}
-
 	p {
 		margin: 0;
 	}
@@ -24,8 +19,6 @@
 
 .site-launch-celebration-modal__content.site-launch-celebration-modal__content {
 	padding: 0;
-	border-start-start-radius: var( --wpds-border-radius-lg );
-	border-start-end-radius: var( --wpds-border-radius-lg );
 }
 
 // Pale blues and a violet, close to the surface color so they sit behind a site of any color.
@@ -112,9 +105,6 @@
 	padding: var( --wpds-dimension-padding-lg ) var( --wpds-dimension-padding-2xl );
 	border-block-start: var( --wpds-border-width-xs ) solid
 		var( --wpds-color-stroke-surface-neutral-weak );
-	border-end-start-radius: var( --wpds-border-radius-lg );
-	border-end-end-radius: var( --wpds-border-radius-lg );
-	background-color: var( --wpds-color-background-surface-neutral-strong );
 }
 
 .site-launch-celebration-modal__share {
