@@ -134,7 +134,7 @@ export default function SiteCriticalErrorScreen( { siteSlug }: { siteSlug: strin
 		isAdmin &&
 		siteTypeSupportsFeature( site, 'backups' ) &&
 		hasHostingFeature( site, HostingFeatures.BACKUPS_SELF_SERVE );
-	const suggestedRewindId = useSuggestedRestorePoint( site, { enabled: canRestoreFromBackup } );
+	const suggestedRestorePoint = useSuggestedRestorePoint( site, { enabled: canRestoreFromBackup } );
 	const hasRecovered = ! isInJetpackCriticalErrorState( site );
 
 	useEffect( () => {
@@ -175,9 +175,9 @@ export default function SiteCriticalErrorScreen( { siteSlug }: { siteSlug: strin
 	let restoreDescription: string = __(
 		'Roll your site back to before the error. Changes made since that backup will be lost.'
 	);
-	if ( suggestedRewindId ) {
+	if ( suggestedRestorePoint ) {
 		// The site's own time zone can't be read while the site is down.
-		const date = formatDate( new Date( Number( suggestedRewindId ) * 1000 ), locale, {
+		const date = formatDate( new Date( suggestedRestorePoint * 1000 ), locale, {
 			dateStyle: 'medium',
 			timeStyle: 'short',
 			timeZone: 'UTC',
@@ -217,8 +217,8 @@ export default function SiteCriticalErrorScreen( { siteSlug }: { siteSlug: strin
 								actions={
 									<RouterLinkButton
 										to={
-											suggestedRewindId
-												? `/sites/${ siteSlug }/backups/${ suggestedRewindId }/restore`
+											suggestedRestorePoint
+												? `/sites/${ siteSlug }/backups/${ suggestedRestorePoint }/restore`
 												: `/sites/${ siteSlug }/backups`
 										}
 										variant="primary"
