@@ -1,18 +1,19 @@
 import { productsQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import { __experimentalText as Text, Button, Dropdown } from '@wordpress/components';
-import { useReducedMotion, useResizeObserver, useViewportMatch } from '@wordpress/compose';
+import { useResizeObserver, useViewportMatch } from '@wordpress/compose';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { share } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
-import { useEffect, useState } from 'react';
-import { getConnectAgents } from '../../../account/mcp/utils/connect-agents';
 import { useAnalytics } from '../../../app/analytics';
 import { useLocale } from '../../../app/locale';
+import { ButtonStack } from '../../../components/button-stack';
 import { Callout } from '../../../components/callout';
+import { Card } from '../../../components/card';
 import ClipboardInputControl from '../../../components/clipboard-input-control';
 import Grid from '../../../components/grid';
+import { SectionHeader } from '../../../components/section-header';
 import UpsellCTAButton from '../../../components/upsell-cta-button';
 import { DomainUpsellIllustraction } from '../../../domains/domain-list/components/domain-upsell-card/upsell-illustration';
 import { formatDate } from '../../../utils/datetime';
@@ -20,13 +21,13 @@ import { dashboardLink } from '../../../utils/link';
 import { useSiteLaunch } from '../../site-launch/hooks/use-site-launch';
 import { withJetpackSso } from '../../static-site-import/utils';
 import SitePreview from '../site-preview';
+import AiIllustration from './ai-illustration';
 import AskAiButton from './ask-ai-button';
 import type { Site } from '@automattic/api-core';
 
 import './style.scss';
 
 const PREVIEW_WIDTH = 1200;
-const PREVIEW_HEIGHT = 750;
 const DAY_IN_MS = 24 * 60 * 60 * 1000;
 
 type PreviewClickAction = 'view_site' | 'copy_share_link' | 'find_domain';
@@ -76,19 +77,19 @@ function PreviewSiteWindow( {
 	viewUrl: string;
 	onView: () => void;
 } ) {
-	const [ resizeListener, { width } ] = useResizeObserver();
+	const [ resizeListener, { width, height } ] = useResizeObserver();
 	const scale = width ? width / PREVIEW_WIDTH : 0;
 
 	return (
 		<div className="preview-site-overview__window">
 			<div className="preview-site-overview__window-viewport">
 				{ resizeListener }
-				{ !! scale && (
+				{ !! scale && !! height && (
 					<SitePreview
 						url={ url }
 						scale={ scale }
 						width={ PREVIEW_WIDTH }
-						height={ PREVIEW_HEIGHT }
+						height={ height / scale }
 					/>
 				) }
 				<a
@@ -99,7 +100,11 @@ function PreviewSiteWindow( {
 					aria-hidden="true"
 					tabIndex={ -1 }
 					onClick={ onView }
-				/>
+				>
+					<span className="preview-site-overview__window-label components-button is-secondary is-next-40px-default-size">
+						{ __( 'View site' ) }
+					</span>
+				</a>
 			</div>
 		</div>
 	);
@@ -163,43 +168,6 @@ function PreviewDomainCard( {
 	);
 }
 
-const AGENT_SWAP_MS = 2500;
-
-/** What working on the site with an AI tool looks like: one request and its answer, from each tool in turn. */
-function AiChatExample( { siteName }: { siteName: string } ) {
-	const agents = getConnectAgents().filter( ( agent ) => agent.key !== 'mcp' );
-	const [ index, setIndex ] = useState( 0 );
-	const isReducedMotion = useReducedMotion();
-	const agent = agents[ index % agents.length ];
-
-	useEffect( () => {
-		if ( isReducedMotion ) {
-			return;
-		}
-		const timer = window.setInterval( () => setIndex( ( i ) => i + 1 ), AGENT_SWAP_MS );
-		return () => window.clearInterval( timer );
-	}, [ isReducedMotion ] );
-
-	return (
-		<div className="preview-site-overview__chat" aria-hidden="true">
-			<p className="preview-site-overview__bubble">
-				{ __( 'Add an About page that tells my story, and link it in the menu.' ) }
-			</p>
-			<div className="preview-site-overview__reply">
-				<span className="preview-site-overview__avatar" key={ agent.key }>
-					<img src={ agent.logo } alt="" />
-				</span>
-				<p className="preview-site-overview__reply-text">
-					{ createInterpolateElement(
-						__( 'Done. <site /> has a new About page, and it’s in your menu.' ),
-						{ site: <strong>{ siteName }</strong> }
-					) }
-				</p>
-			</div>
-		</div>
-	);
-}
-
 /** The Overview of a preview site: launching it, when it is deleted, and what its owner can do until then. */
 export default function PreviewSiteOverview( {
 	site,
@@ -214,6 +182,8 @@ export default function PreviewSiteOverview( {
 	const locale = useLocale();
 	const isSmallViewport = useViewportMatch( 'medium', '<' );
 	const isSingleColumn = useViewportMatch( 'large', '<' );
+	const isTwoColumn = useViewportMatch( 'wide' );
+	const gap = isSmallViewport ? 'lg' : 'xl';
 	const viewUrl = shareUrl ?? withJetpackSso( site.URL );
 	const daysLeft = Math.max( 1, Math.ceil( ( expiresAt.getTime() - Date.now() ) / DAY_IN_MS ) );
 
@@ -238,121 +208,120 @@ export default function PreviewSiteOverview( {
 	};
 
 	return (
-		<Stack direction="column" align="stretch" gap={ isSmallViewport ? 'lg' : 'xl' }>
-			<div className="preview-site-overview">
-				<Callout
-					title={ __( 'Your site is ready to launch' ) }
-					titleAs="h2"
-					description={
-						<Text variant="muted" className="preview-site-overview__description">
-							<span>
-								{ shareUrl
-									? __(
-											'This is a private preview: only you and people with the share link can see it.'
-										)
-									: __( 'This is a private preview: only you can see it for now.' ) }
-							</span>{ ' ' }
-							<span>
-								{ createInterpolateElement(
-									sprintf(
-										/* translators: 1: days left before the preview site is deleted, 2: the date it is deleted, e.g. "January 16, 2027". Keep <date></date> around the date. */
-										_n(
-											'You have %1$d day, until <date>%2$s</date>, to pick a plan before it’s deleted.',
-											'You have %1$d days, until <date>%2$s</date>, to pick a plan before it’s deleted.',
-											daysLeft
-										),
-										daysLeft,
-										formatDate( expiresAt, locale, { dateStyle: 'long' } )
-									),
-									{ date: <strong className="preview-site-overview__date" /> }
-								) }
-							</span>
-						</Text>
-					}
-					actions={
-						<Stack gap="md" align="center" wrap="wrap">
-							<UpsellCTAButton
-								__next40pxDefaultSize
-								size="default"
-								variant="primary"
-								href={ launch.href }
-								disabled={ isLaunchDisabled }
-								accessibleWhenDisabled
-								isBusy={ launch.isBusy }
-								onClick={ launch.onClick }
-								upsellId="site-overview-preview-launch"
-								upsellFeatureId="plan"
-							>
-								{ __( 'Pick a plan & launch' ) }
-							</UpsellCTAButton>
-							<Button
-								__next40pxDefaultSize
-								variant="secondary"
-								href={ viewUrl }
-								target="_blank"
-								rel="noopener noreferrer"
-								onClick={ () => recordClick( 'view_site' ) }
-							>
-								{ __( 'View site' ) }
-							</Button>
-							{ shareUrl && <ShareDropdown shareUrl={ shareUrl } onCopy={ onCopyShareLink } /> }
+		<>
+			<Grid columns={ isTwoColumn ? 2 : 1 } gap={ gap }>
+				<Card>
+					<div className="preview-site-overview__launch">
+						<Stack direction="column" gap="lg" className="preview-site-overview__intro">
+							<SectionHeader
+								title={ __( 'Your site is ready to launch' ) }
+								description={
+									<span className="preview-site-overview__description">
+										<span>
+											{ shareUrl
+												? __(
+														'This is a private preview: only you and people with the share link can see it.'
+													)
+												: __( 'This is a private preview: only you can see it for now.' ) }
+										</span>{ ' ' }
+										<span>
+											{ createInterpolateElement(
+												sprintf(
+													/* translators: 1: days left before the preview site is deleted, 2: the date it is deleted, e.g. "January 16, 2027". Keep <date></date> around the date. */
+													_n(
+														'You have %1$d day, until <date>%2$s</date>, to pick a plan before it’s deleted.',
+														'You have %1$d days, until <date>%2$s</date>, to pick a plan before it’s deleted.',
+														daysLeft
+													),
+													daysLeft,
+													formatDate( expiresAt, locale, { dateStyle: 'long' } )
+												),
+												{ date: <strong className="preview-site-overview__date" /> }
+											) }
+										</span>
+									</span>
+								}
+							/>
+							<ButtonStack justify="flex-start" wrap>
+								<UpsellCTAButton
+									__next40pxDefaultSize
+									size="default"
+									variant="primary"
+									href={ launch.href }
+									disabled={ isLaunchDisabled }
+									accessibleWhenDisabled
+									isBusy={ launch.isBusy }
+									onClick={ launch.onClick }
+									upsellId="site-overview-preview-launch"
+									upsellFeatureId="plan"
+								>
+									{ __( 'Pick a plan & launch' ) }
+								</UpsellCTAButton>
+								<Button
+									__next40pxDefaultSize
+									variant="secondary"
+									href={ viewUrl }
+									target="_blank"
+									rel="noopener noreferrer"
+									onClick={ () => recordClick( 'view_site' ) }
+								>
+									{ __( 'View site' ) }
+								</Button>
+								{ shareUrl && <ShareDropdown shareUrl={ shareUrl } onCopy={ onCopyShareLink } /> }
+							</ButtonStack>
 						</Stack>
-					}
-					image={
-						! isSmallViewport && (
-							<Stack direction="column" justify="center" className="preview-site-overview__media">
-								<PreviewSiteWindow
-									url={ shareUrl ?? site.URL }
-									viewUrl={ viewUrl }
-									onView={ () => recordClick( 'view_site' ) }
-								/>
-							</Stack>
-						)
-					}
-					imageVariant="full-bleed"
-				/>
-			</div>
-			<Grid
-				className="preview-site-overview__cards"
-				columns={ isSingleColumn ? 1 : 2 }
-				gap={ isSmallViewport ? 'lg' : 'xl' }
-			>
-				<PreviewDomainCard
-					launchHref={ launch.href }
-					disabled={ isLaunchDisabled }
-					isBusy={ launch.isBusy }
-					onChoose={ () => {
-						recordClick( 'find_domain' );
-						launch.onClick();
-					} }
-				/>
-				<Callout
-					title={ __( 'Work on it with AI' ) }
-					titleAs="h2"
-					description={
-						<Text variant="muted">
-							{ __(
-								'Ask ChatGPT, Claude or another AI tool to make changes to your site for you.'
-							) }
-						</Text>
-					}
-					actions={
-						<AskAiButton
-							siteUrl={ site.URL }
-							onChoose={ ( tool ) =>
-								recordTracksEvent( 'calypso_dashboard_site_overview_preview_click', {
-									site_id: site.ID,
-									action: 'ask_ai',
-									tool,
-								} )
-							}
-						/>
-					}
-					image={ <AiChatExample siteName={ site.name || new URL( site.URL ).host } /> }
-					imageVariant="full-bleed"
-				/>
+						<div className="preview-site-overview__media">
+							<PreviewSiteWindow
+								url={ shareUrl ?? site.URL }
+								viewUrl={ viewUrl }
+								onView={ () => recordClick( 'view_site' ) }
+							/>
+						</div>
+					</div>
+				</Card>
+				<Grid
+					className="preview-site-overview__cards"
+					columns={ isTwoColumn || isSingleColumn ? 1 : 2 }
+					rows={ isTwoColumn ? 2 : undefined }
+					gap={ gap }
+				>
+					<PreviewDomainCard
+						launchHref={ launch.href }
+						disabled={ isLaunchDisabled }
+						isBusy={ launch.isBusy }
+						onChoose={ () => {
+							recordClick( 'find_domain' );
+							launch.onClick();
+						} }
+					/>
+					<Callout
+						title={ __( 'Work on it with AI' ) }
+						titleAs="h2"
+						description={
+							<Text variant="muted">
+								{ __(
+									'Ask ChatGPT, Claude or another AI tool to make changes to your site for you.'
+								) }
+							</Text>
+						}
+						actions={
+							<AskAiButton
+								siteUrl={ site.URL }
+								onChoose={ ( tool ) =>
+									recordTracksEvent( 'calypso_dashboard_site_overview_preview_click', {
+										site_id: site.ID,
+										action: 'ask_ai',
+										tool,
+									} )
+								}
+							/>
+						}
+						image={ <AiIllustration /> }
+						imageVariant="full-bleed"
+					/>
+				</Grid>
 			</Grid>
 			{ launch.modal }
-		</Stack>
+		</>
 	);
 }
