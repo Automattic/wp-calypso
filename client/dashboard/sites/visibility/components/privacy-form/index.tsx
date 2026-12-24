@@ -4,7 +4,7 @@ import { useQuery, useMutation } from '@tanstack/react-query';
 import { Button, CheckboxControl } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useLayoutEffect, useMemo, useState } from 'react';
 import { useAppContext } from '../../../../app/context';
@@ -19,6 +19,7 @@ import Notice, {
 	RouterNoticeActionLinkButton,
 } from '../../../../components/notice';
 import { getAddSiteDomainUrl } from '../../../../utils/domain-url';
+import { getVisibilityLabels } from '../../utils';
 import { ShareSiteForm } from '../share-site-form';
 import type { Site, SiteSettings } from '@automattic/api-core';
 import type { Field, Form } from '@wordpress/dataviews';
@@ -131,13 +132,6 @@ export function PrivacyForm( { site, settings }: { site: Site; settings: SiteSet
 		},
 	} );
 
-	const mutation = useMutation(
-		withSnackbar( siteSettingsMutation( site.ID ), {
-			success: __( 'Site visibility settings saved.' ),
-			error: __( 'Failed to save site visibility settings.' ),
-		} )
-	);
-
 	const primaryDomain = domains.find( ( domain ) => domain.primary_domain );
 	const isPrimaryDomainStaging = Boolean(
 		primaryDomain?.subtype.id === DomainSubtype.DEFAULT_ADDRESS &&
@@ -164,6 +158,29 @@ export function PrivacyForm( { site, settings }: { site: Site; settings: SiteSet
 
 	const isDirty = Object.entries( initialData ).some(
 		( [ key, value ] ) => formData[ key as keyof PrivacyFormData ] !== value
+	);
+
+	const mutation = useMutation(
+		withSnackbar( siteSettingsMutation( site.ID ), {
+			success: () => {
+				if ( formData.visibility === initialData.visibility ) {
+					return __( 'Site visibility settings saved.' );
+				}
+				const labels = getVisibilityLabels();
+				const visibilityLabels = {
+					'coming-soon': labels.coming_soon,
+					public: labels.public,
+					private: labels.private,
+				};
+				return sprintf(
+					/* translators: %1$s: previous site visibility, %2$s: new site visibility, e.g. "Coming soon", "Public" or "Private" */
+					__( 'Site visibility changed from %1$s to %2$s.' ),
+					visibilityLabels[ initialData.visibility ],
+					visibilityLabels[ formData.visibility ]
+				);
+			},
+			error: __( 'Failed to save site visibility settings.' ),
+		} )
 	);
 	const { isPending } = mutation;
 
