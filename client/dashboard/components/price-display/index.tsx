@@ -34,6 +34,7 @@ export function PriceDisplay( {
 			) : null }
 			<Text
 				tone={ discounted ? 'muted' : undefined }
+				render={ discounted ? <s /> : undefined }
 				className={ clsx( 'dashboard-price-display__amount', { 'is-discounted': discounted } ) }
 			>
 				{ priceObj.integer }
