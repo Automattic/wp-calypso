@@ -144,6 +144,23 @@ function sectionsPlugin( sections ) {
 }
 
 /**
+ * Like the dashicon replacement in `client/webpack.config.js`: `@wordpress/components` renders an
+ * icon given by name with Dashicon, which Calypso replaces with an empty component.
+ * @returns {import('vite').Plugin}
+ */
+function emptyDashicon() {
+	const emptyComponent = path.join( client, 'components/empty-component/index.jsx' );
+	return {
+		name: 'calypso-empty-dashicon',
+		resolveId( source, importer ) {
+			if ( source.includes( 'dashicon' ) && importer?.includes( '/@wordpress/components/' ) ) {
+				return emptyComponent;
+			}
+		},
+	};
+}
+
+/**
  * The browser side of `client/webpack.config.js`, for Vite in middleware mode inside Express.
  * @param {Object}   options
  * @param {string[]} options.entries      Entry files, relative to the repo root, for the deps scan.
@@ -168,6 +185,7 @@ export function devOverlay( { entries, sections = [], httpServer } ) {
 			react( { jsxImportSource: '@emotion/react', include: /\.(m?[jt]sx?)$/ } ),
 			reactPreamble(),
 			sectionsPlugin( sections ),
+			emptyDashicon(),
 		],
 		// Classic Calypso has JSX in .js files.
 		oxc: { include: /\.(m?[jt]sx?)$/, exclude: /node_modules/ },
@@ -211,6 +229,8 @@ export function devOverlay( { entries, sections = [], httpServer } ) {
 		optimizeDeps: {
 			entries: [ ...entries, ...sectionEntries ],
 			rolldownOptions: {
+				// Pre-bundling resolves `@wordpress/components`' own imports without Vite's plugins.
+				plugins: [ emptyDashicon() ],
 				transform: {
 					define: { global: 'globalThis', 'process.env.NODE_DEBUG': nodeDebug },
 				},
