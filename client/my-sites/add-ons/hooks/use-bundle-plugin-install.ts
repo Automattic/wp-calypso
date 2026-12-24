@@ -102,6 +102,7 @@ export function useBundlePluginInstall( siteId: SiteId, pluginSlug: string ) {
 	const [ awaitedTransferId, setAwaitedTransferId ] = useState< number | null >( null );
 	const [ hasTransferFailed, setHasTransferFailed ] = useState( false );
 	const [ hasTransferTimedOut, setHasTransferTimedOut ] = useState( false );
+	const [ stalledErrorAt, setStalledErrorAt ] = useState( 0 );
 	const isWaitingForTransfer = transferWaitStartedAt !== null;
 
 	const mutation = useMutation< InstallResponse, InstallError >( {
@@ -131,9 +132,13 @@ export function useBundlePluginInstall( siteId: SiteId, pluginSlug: string ) {
 		onError: ( error ) => {
 			// The status query can have stopped polling before the transfer got stuck.
 			if ( error.code === TRANSFER_STALLED_ERROR_CODE ) {
-				queryClient.invalidateQueries( {
-					queryKey: getSiteTransferStatusQueryKey( siteId ),
-				} );
+				setStalledErrorAt( Date.now() );
+				// A read already in flight can be older than the error. Without the cancel, a first read
+				// would be joined, not replaced.
+				const queryKey = getSiteTransferStatusQueryKey( siteId );
+				queryClient
+					.cancelQueries( { queryKey } )
+					.then( () => queryClient.invalidateQueries( { queryKey } ) );
 			}
 		},
 		onSettled: () => {
@@ -278,15 +283,15 @@ export function useBundlePluginInstall( siteId: SiteId, pluginSlug: string ) {
 		return () => clearTimeout( timeout );
 	}, [ isTimingTransfer ] );
 
-	const { mutate, reset, submittedAt } = mutation;
+	const { mutate, reset } = mutation;
 	const isTransferring = !! transfer.data?.isTransferring;
-	// Only a status read after the install request that shows no running transfer clears the error.
+	// Only a status read started after the error that shows no running transfer clears the error.
 	// A failed read, or one that does not report the transfer as stuck, does not.
 	useEffect( () => {
-		if ( hasStalledError && ! isTransferring && transferStatusReadAt > submittedAt ) {
+		if ( hasStalledError && ! isTransferring && transferStatusReadAt > stalledErrorAt ) {
 			reset();
 		}
-	}, [ hasStalledError, isTransferring, transferStatusReadAt, submittedAt, reset ] );
+	}, [ hasStalledError, isTransferring, transferStatusReadAt, stalledErrorAt, reset ] );
 
 	// The timeout notice is out of date once a stuck transfer recovers.
 	useEffect( () => {

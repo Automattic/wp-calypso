@@ -1,9 +1,10 @@
 /** @vitest-environment jsdom */
-import { focusManager } from '@tanstack/react-query';
+import { focusManager, QueryClient } from '@tanstack/react-query';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type Mock, vi } from 'vitest';
 import wpcomRequest from 'wpcom-proxy-request';
+import { getSiteTransferStatusQueryKey } from 'calypso/landing/stepper/hooks/use-site-transfer-status-query';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import wpcom from 'calypso/lib/wp';
 import { requestSite } from 'calypso/state/sites/actions';
@@ -128,10 +129,17 @@ const focusWindow = async () => {
 const installRequests = () =>
 	( wpcomRequest as Mock ).mock.calls.filter( ( [ params ] ) => params.method === 'POST' );
 
-const renderCard = () =>
+const renderCard = ( queryClient = new QueryClient() ) =>
 	renderWithProvider(
-		<BundleAddOnCard addOnMeta={ addOnMeta } siteId={ SITE_ID } highlightFeatured />
+		<BundleAddOnCard addOnMeta={ addOnMeta } siteId={ SITE_ID } highlightFeatured />,
+		{ queryClient }
 	);
+
+const stalledError = {
+	statusCode: 409,
+	code: 'woo_bundle_transfer_stalled',
+	message: STUCK_NOTICE,
+};
 
 describe( 'BundleAddOnCard', () => {
 	beforeEach( () => {
@@ -682,16 +690,12 @@ describe( 'BundleAddOnCard', () => {
 			vi.useFakeTimers();
 			transferStatus = 'active';
 			mockRequests( {
-				install: () =>
-					Promise.reject( {
-						statusCode: 409,
-						code: 'woo_bundle_transfer_stalled',
-						message: STUCK_NOTICE,
-					} ),
+				install: () => Promise.reject( stalledError ),
 			} );
 
 			const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
-			const { container } = renderCard();
+			const queryClient = new QueryClient();
+			const { container } = renderCard( queryClient );
 			await elapse( TRANSFER_TIMEOUT_MS + 1000 );
 
 			mockRefresh();
@@ -714,8 +718,104 @@ describe( 'BundleAddOnCard', () => {
 
 			// A later transfer is a new one, so the old error must not come back with it.
 			transferStatus = 'active';
-			await focusWindow();
+			await act( () =>
+				queryClient.invalidateQueries( { queryKey: getSiteTransferStatusQueryKey( SITE_ID ) } )
+			);
+			await elapse( 0 );
+			expect( container.querySelector( '.spinner' ) ).toBeVisible();
 			expect( screen.queryByRole( 'button', { name: 'Contact support' } ) ).not.toBeInTheDocument();
 		}
 	);
+
+	it.each( [ 'is slow', 'fails' ] )(
+		'keeps support for a finished status read before the stalled transfer error when the refresh %s',
+		async ( refresh ) => {
+			vi.useFakeTimers();
+			transferStatus = 'active';
+			let rejectInstall: ( error: unknown ) => void = () => {};
+			mockRequests( {
+				install: () => new Promise( ( _, reject ) => ( rejectInstall = reject ) ),
+			} );
+
+			const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
+			const queryClient = new QueryClient();
+			renderCard( queryClient );
+			await elapse( TRANSFER_TIMEOUT_MS + 1000 );
+			await user.click( screen.getByRole( 'button', { name: 'Install' } ) );
+			await elapse( 1000 );
+
+			transferStatus = 'completed';
+			await focusWindow();
+			expect( queryClient.getQueryData( getSiteTransferStatusQueryKey( SITE_ID ) ) ).toMatchObject(
+				{
+					status: 'completed',
+				}
+			);
+
+			let resolveRefresh: ( response: unknown ) => void = () => {};
+			( wpcom.req.get as Mock ).mockImplementation( () =>
+				refresh === 'fails'
+					? Promise.reject( { statusCode: 500 } )
+					: new Promise( ( resolve ) => ( resolveRefresh = resolve ) )
+			);
+			rejectInstall( stalledError );
+			await elapse( 10_000 );
+
+			expect( screen.getByRole( 'button', { name: 'Contact support' } ) ).toBeVisible();
+			expect( screen.queryByRole( 'button', { name: 'Install' } ) ).not.toBeInTheDocument();
+
+			mockTransferStatus();
+			resolveRefresh( { status: 'completed', atomic_transfer_id: TRANSFER_ID } );
+			await elapse( 30_000 );
+
+			expect( screen.getByRole( 'button', { name: 'Install' } ) ).toBeVisible();
+		}
+	);
+
+	// React Query joins a first read that is still in flight instead of starting a new one.
+	it( 'ignores a first status read that started before the stalled transfer error', async () => {
+		vi.useFakeTimers();
+		transferStatus = 'active';
+		let resolveFirstRead: ( response: unknown ) => void = () => {};
+		( wpcom.req.get as Mock ).mockImplementationOnce(
+			() => new Promise( ( resolve ) => ( resolveFirstRead = resolve ) )
+		);
+		mockRequests( { install: () => Promise.reject( stalledError ) } );
+
+		const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
+		renderCard();
+		await elapse( 1000 );
+		await user.click( screen.getByRole( 'button', { name: 'Install' } ) );
+		await elapse( 100 );
+		resolveFirstRead( { status: 'completed', atomic_transfer_id: TRANSFER_ID } );
+		await elapse( 1000 );
+
+		expect( screen.getByRole( 'button', { name: 'Contact support' } ) ).toBeVisible();
+		expect( screen.queryByRole( 'button', { name: 'Install' } ) ).not.toBeInTheDocument();
+	} );
+
+	// The error does not name its transfer, so the card cannot tell a new one from the stuck one.
+	it( 'keeps support while a new transfer runs, until it ends', async () => {
+		vi.useFakeTimers();
+		transferStatus = 'active';
+		mockRequests( { install: () => Promise.reject( stalledError ) } );
+
+		const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
+		const queryClient = new QueryClient();
+		renderCard( queryClient );
+		await elapse( TRANSFER_TIMEOUT_MS + 1000 );
+		await user.click( screen.getByRole( 'button', { name: 'Install' } ) );
+		await elapse( 1000 );
+
+		latestTransferId = TRANSFER_ID + 1;
+		await focusWindow();
+		expect( queryClient.getQueryData( getSiteTransferStatusQueryKey( SITE_ID ) ) ).toMatchObject( {
+			atomic_transfer_id: TRANSFER_ID + 1,
+		} );
+		expect( screen.getByRole( 'button', { name: 'Contact support' } ) ).toBeVisible();
+
+		transferStatus = 'completed';
+		await focusWindow();
+		expect( screen.getByRole( 'button', { name: 'Install' } ) ).toBeVisible();
+	} );
 } );
