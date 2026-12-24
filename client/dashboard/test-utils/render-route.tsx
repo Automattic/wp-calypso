@@ -48,7 +48,7 @@ queryClient.setDefaultOptions( {
 	queries: {
 		...queryClient.getDefaultOptions().queries,
 		retry: false,
-		// A page that renders over a second after its loader's data arrives would request it again.
+		// A page that mounts late would request its data again, but most tests mock each request once.
 		refetchOnMount: false,
 	},
 } );
