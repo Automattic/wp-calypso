@@ -26,7 +26,7 @@ interface InstallError {
 }
 
 export type BundlePluginInstallState =
-	'loading' | 'unknown' | 'not-installed' | 'installing' | 'installed' | 'blocked';
+	'loading' | 'unknown' | 'not-installed' | 'installing' | 'installed' | 'blocked' | 'stuck';
 
 // The answer of the plugins endpoint for a site that is not Atomic. Such a site has no plugins.
 const NO_PLUGINS_ERROR_CODE = 'rest_cannot_view_plugins';
@@ -229,9 +229,15 @@ export function useBundlePluginInstall( siteId: SiteId, pluginSlug: string ) {
 		siteId,
 	] );
 
+	// The endpoint measures the age of the transfer, so a revert of an older transfer always reads
+	// as stuck.
+	const isTransferStuck =
+		!! transfer.data?.isStuck && transferStatus !== transferStates.RELOCATING_REVERT;
+
 	// After its own transfer timed out, the card offers Install again, even if the status still
 	// reads as a transfer in progress.
-	const isSiteTransferring = !! transfer.data?.isTransferring && ! hasTransferTimedOut;
+	const isSiteTransferring =
+		!! transfer.data?.isTransferring && ! isTransferStuck && ! hasTransferTimedOut;
 
 	// Only the card that gets the `transferring` response resets its own timer. When another card
 	// starts an install, this card must wait for that transfer again, also after its own timer fired.
@@ -241,7 +247,7 @@ export function useBundlePluginInstall( siteId: SiteId, pluginSlug: string ) {
 		}
 	}, [ installStartedAt, installStarterSlug, pluginSlug ] );
 
-	// A stuck transfer seen at page load would otherwise keep every card busy with no end.
+	// A transfer that never ends would otherwise keep every card busy.
 	// The two conditions overlap from the response to the end of the transfer, so the timer
 	// does not restart between them.
 	const isTimingTransfer = isWaitingForTransfer || isSiteTransferring;
@@ -283,6 +289,8 @@ export function useBundlePluginInstall( siteId: SiteId, pluginSlug: string ) {
 	let state: BundlePluginInstallState = 'not-installed';
 	if ( isPluginInstalled || mutation.data?.status === 'installed' ) {
 		state = 'installed';
+	} else if ( isTransferStuck && ! plugins.isLoading ) {
+		state = 'stuck';
 	} else if ( isBlockedByOtherCard ) {
 		state = 'blocked';
 	} else if ( isOwnInstallRunning || isSiteTransferring ) {

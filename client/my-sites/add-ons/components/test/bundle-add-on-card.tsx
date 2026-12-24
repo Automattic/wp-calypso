@@ -78,16 +78,24 @@ const mockRequests = ( {
 
 const TRANSFER_ID = 456;
 
+const STUCK_NOTICE =
+	'Your site is taking longer than expected to get ready for this extension. Please contact support for help.';
+
 let transferStatus = 'none';
 let latestTransferId = TRANSFER_ID;
+let isTransferStuck = false;
 
 /**
- * Answers each transfer status request with the current values of `transferStatus` and
- * `latestTransferId`.
+ * Answers each transfer status request with the current values of `transferStatus`,
+ * `latestTransferId` and `isTransferStuck`.
  */
 const mockTransferStatus = () => {
 	( wpcom.req.get as Mock ).mockImplementation( () =>
-		Promise.resolve( { status: transferStatus, atomic_transfer_id: latestTransferId } )
+		Promise.resolve( {
+			status: transferStatus,
+			atomic_transfer_id: latestTransferId,
+			is_stuck: isTransferStuck,
+		} )
 	);
 };
 
@@ -120,6 +128,7 @@ describe( 'BundleAddOnCard', () => {
 		sitePlugins = [];
 		transferStatus = 'none';
 		latestTransferId = TRANSFER_ID;
+		isTransferStuck = false;
 		mockTransferStatus();
 	} );
 
@@ -542,5 +551,77 @@ describe( 'BundleAddOnCard', () => {
 		await elapse( POLL_INTERVAL_MS );
 
 		expect( await screen.findByText( 'Installed' ) ).toBeVisible();
+	} );
+
+	it( 'offers support at once for a transfer that is stuck at page load', async () => {
+		vi.useFakeTimers();
+		transferStatus = 'active';
+		isTransferStuck = true;
+		mockRequests( {
+			plugins: () => Promise.reject( { statusCode: 401, code: 'rest_cannot_view_plugins' } ),
+		} );
+
+		const { container } = renderCard();
+		await elapse( 1000 );
+
+		expect( container.querySelector( '.components-notice' ) ).toHaveTextContent( STUCK_NOTICE );
+		expect( screen.getByRole( 'button', { name: 'Contact support' } ) ).toBeVisible();
+		expect( container.querySelector( '.spinner' ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'button', { name: 'Install' } ) ).not.toBeInTheDocument();
+
+		await elapse( TRANSFER_TIMEOUT_MS );
+
+		expect( container.querySelector( '.components-notice' ) ).toHaveTextContent( STUCK_NOTICE );
+		expect( screen.queryByRole( 'button', { name: 'Install' } ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'offers support when a transfer becomes stuck, then Install once it recovers', async () => {
+		vi.useFakeTimers();
+		transferStatus = 'active';
+		mockRequests();
+
+		const { container } = renderCard();
+		await elapse( 1000 );
+		expect( container.querySelector( '.spinner' ) ).toBeVisible();
+
+		isTransferStuck = true;
+		await elapse( 1000 );
+
+		expect( container.querySelector( '.components-notice' ) ).toHaveTextContent( STUCK_NOTICE );
+		expect( container.querySelector( '.spinner' ) ).not.toBeInTheDocument();
+
+		transferStatus = 'completed';
+		isTransferStuck = false;
+		await elapse( 1000 );
+
+		expect( screen.getByRole( 'button', { name: 'Install' } ) ).toBeVisible();
+		expect( container.querySelector( '.components-notice' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'shows "Installed" for an installed plugin while the transfer is stuck', async () => {
+		transferStatus = 'relocating_switcheroo';
+		isTransferStuck = true;
+		sitePlugins = [ corePlugin( 'active' ) ];
+		mockRequests();
+
+		const { container } = renderCard();
+
+		expect( await screen.findByText( 'Installed' ) ).toBeVisible();
+		expect( container.querySelector( '.components-notice' ) ).not.toBeInTheDocument();
+	} );
+
+	// The endpoint counts from the creation of the transfer, so it reports every revert of an
+	// older transfer as stuck.
+	it( 'keeps the spinner while the site moves back from Atomic', async () => {
+		vi.useFakeTimers();
+		transferStatus = 'relocating_revert';
+		isTransferStuck = true;
+		mockRequests();
+
+		const { container } = renderCard();
+		await elapse( 1000 );
+
+		expect( container.querySelector( '.spinner' ) ).toBeVisible();
+		expect( container.querySelector( '.components-notice' ) ).not.toBeInTheDocument();
 	} );
 } );
