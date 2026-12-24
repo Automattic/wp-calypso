@@ -24,6 +24,7 @@ import { getSiteRecord } from '../../../utils/site-record';
 import { setSiteTitle } from '../../../utils/site-title';
 import { navigateEditorWithoutSaving } from '../../editor-navigate/callback';
 import { editEntityRecordCallback, getCheckpointKeys } from '../callback';
+import { confirmDeletion } from '../confirm-deletion';
 import { buildNavigationItems, checkMenuRecord } from '../navigation-items';
 
 vi.mock( '@wordpress/core-data', () => ( { store: 'core' } ) );
@@ -68,6 +69,7 @@ vi.mock( '../../../utils/site-title', () => ( {
 	getSiteTitle: vi.fn( () => 'Old Site' ),
 	setSiteTitle: vi.fn(),
 } ) );
+vi.mock( '../confirm-deletion', () => ( { confirmDeletion: vi.fn( async () => true ) } ) );
 vi.mock( '../navigation-items', () => ( {
 	buildNavigationItems: vi.fn( async ( _id, record ) => record ),
 	checkMenuRecord: vi.fn(),
@@ -124,6 +126,7 @@ beforeEach( () => {
 	} );
 	( resolveSelect as Mock ).mockReturnValue( {
 		getEditedEntityRecord: vi.fn().mockResolvedValue( {} ),
+		getEntityRecord: vi.fn().mockResolvedValue( { title: { raw: 'About' } } ),
 	} );
 } );
 
@@ -193,20 +196,89 @@ describe( 'editEntityRecordCallback', () => {
 		expect( editEntityRecord ).not.toHaveBeenCalled();
 	} );
 
-	// The guard the backend asks for before anything destructive.
 	it( 'writes nothing while a confirmation is outstanding', async () => {
 		const result = await editEntityRecordCallback( {
-			deleteEntities: [ page( 7 ) ],
-			confirmationMessage: 'Delete the About page?',
+			editEntities: [ { ...menu( 9 ), record: { navigationItems: [] } } ],
+			confirmationMessage: 'Empty the menu?',
 		} );
 
 		expect( result.result.success ).toBe( false );
-		expect( result.result.message ).toBe( 'Delete the About page?' );
+		expect( result.result.message ).toBe( 'Empty the menu?' );
 		expect( result.result.error ).toContain( 'no confirmationMessage' );
-		expect( deleteEntityRecord ).not.toHaveBeenCalled();
-		expect( removeNavigationItem ).not.toHaveBeenCalled();
+		expect( editEntityRecord ).not.toHaveBeenCalled();
 		// Asking is the ability's own step, so nothing is logged as refused.
 		expect( consoleError ).not.toHaveBeenCalled();
+	} );
+
+	describe( 'asking the user before a deletion', () => {
+		it.each( [
+			{ case: 'without a confirmationMessage', confirmationMessage: undefined },
+			{ case: 'with a confirmationMessage', confirmationMessage: 'Tidy up?' },
+		] )( 'asks once, by saved title, $case', async ( { confirmationMessage } ) => {
+			( resolveSelect as Mock ).mockReturnValue( {
+				getEditedEntityRecord: vi.fn().mockResolvedValue( { title: 'Junk' } ),
+				getEntityRecord: vi.fn().mockResolvedValue( { title: { raw: 'Fish &amp; Chips' } } ),
+			} );
+
+			const result = await editEntityRecordCallback( {
+				deleteEntities: [ page( 7 ) ],
+				confirmationMessage,
+			} );
+
+			expect( confirmDeletion ).toHaveBeenCalledTimes( 1 );
+			expect( confirmDeletion ).toHaveBeenCalledWith( [ 'Fish & Chips' ] );
+			expect( result.result.success ).toBe( true );
+			expect( deleteEntityRecord ).toHaveBeenCalledTimes( 1 );
+		} );
+
+		it( 'asks about the other changes in the chat first', async () => {
+			const result = await editEntityRecordCallback( {
+				editEntities: [ { ...menu( 9 ), record: { navigationItems: [] } } ],
+				deleteEntities: [ page( 7 ) ],
+				confirmationMessage: 'Empty the menu?',
+			} );
+
+			expect( result.result.message ).toBe( 'Empty the menu?' );
+			expect( confirmDeletion ).not.toHaveBeenCalled();
+			expect( deleteEntityRecord ).not.toHaveBeenCalled();
+		} );
+
+		it( 'writes nothing in the batch when the user declines', async () => {
+			( confirmDeletion as Mock ).mockResolvedValueOnce( false );
+
+			const result = await editEntityRecordCallback( {
+				addEntities: [ { ...page(), record: { title: 'New' } } ],
+				editEntities: [ { ...page( 8 ), record: { content: 'Hello' } } ],
+				deleteEntities: [ page( 7 ) ],
+			} );
+
+			expect( result.result.success ).toBe( false );
+			expect( result.result.error ).toContain( 'The user did not confirm' );
+			expect( saveEntityRecord ).not.toHaveBeenCalled();
+			expect( editEntityRecord ).not.toHaveBeenCalled();
+			expect( deleteEntityRecord ).not.toHaveBeenCalled();
+			expect( consoleError ).not.toHaveBeenCalled();
+		} );
+
+		it( 'refuses a record it cannot read, without asking', async () => {
+			( resolveSelect as Mock ).mockReturnValue( {
+				getEditedEntityRecord: vi.fn().mockResolvedValue( undefined ),
+			} );
+
+			const result = await editEntityRecordCallback( { deleteEntities: [ page( 7 ) ] } );
+
+			expect( result.result.error ).toContain( 'Cannot delete page 7' );
+			expect( confirmDeletion ).not.toHaveBeenCalled();
+			expect( deleteEntityRecord ).not.toHaveBeenCalled();
+		} );
+
+		it( 'does not ask when nothing is deleted', async () => {
+			await editEntityRecordCallback( {
+				editEntities: [ { ...page( 8 ), record: { content: 'Hello' } } ],
+			} );
+
+			expect( confirmDeletion ).not.toHaveBeenCalled();
+		} );
 	} );
 
 	it( 'creates a page and puts it in the menu', async () => {
@@ -437,7 +509,7 @@ describe( 'editEntityRecordCallback', () => {
 			} );
 
 			expect( result.result.error ).toContain( 'cannot leave it first' );
-			expect( result.result.error ).not.toContain( 'confirm' );
+			expect( confirmDeletion ).not.toHaveBeenCalled();
 			// A refusal, even one arriving with the confirmation, is logged.
 			expect( consoleError ).toHaveBeenCalled();
 		} );

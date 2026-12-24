@@ -26,7 +26,7 @@ export const editEntityRecordAbility: Ability = {
 	label: __( 'Manage Entity Records', __i18n_text_domain__ ),
 	category: BIG_SKY_ABILITY_CATEGORY,
 	description:
-		'Create, edit, or delete WordPress data entity records using the data layer, as far as the input schema allows. Edits remain unsaved and reviewable in the editor, and renaming a page also relabels the navigation menu items that point to it. Creating or deleting a record takes effect at once.',
+		'Create, edit, or delete WordPress data entity records using the data layer, as far as the input schema allows. Edits remain unsaved and reviewable in the editor, and renaming a page also relabels the navigation menu items that point to it. Creating a record takes effect at once, and so does deleting one after the user confirms it in a dialog.',
 	meta: {
 		webmcp: { public: true },
 		instructions: `
@@ -72,7 +72,7 @@ export const editEntityRecordAbility: Ability = {
 				- Add pages with publish status.
 				You can edit and delete pages using the entityType: postType, entityName: page, recordId: page_id.
 				- Rename pages setting new title field.
-				- You can also delete pages, but it is very important to pass the 'confirmationMessage' to the tool call since this is a destructive action. Once the user confirms the deletion, do not pass a 'confirmationMessage'.
+				- You can also delete pages. Pass all the pages in one call and do not ask first: the tool shows the user a dialog listing them, and deletes nothing unless they confirm there.
 			</page>
 			<site_title>
 				Change the site title by calling 'edit_entity_record' with: entityType: root, entityName: site, record: { title: "<new title>" }, recordId: site_title.
@@ -175,7 +175,7 @@ export const editEntityRecordAbility: Ability = {
 			confirmationMessage: {
 				type: [ 'string', 'null' ],
 				description:
-					'Brief message to confirm destructive actions. ALWAYS use for deletions and other destructive actions. DO NOT use it for other actions. Form this as a question.',
+					'Brief message to confirm destructive actions other than deletions, which the tool asks the user to confirm itself. DO NOT use it for other actions. Form this as a question.',
 			},
 			summary: {
 				type: 'string',

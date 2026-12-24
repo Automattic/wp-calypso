@@ -1,5 +1,6 @@
 import { store as coreStore } from '@wordpress/core-data';
 import { dispatch, resolveSelect, select } from '@wordpress/data';
+import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
 import { bindToEditorPath } from '../../utils/canvas-guard';
 import { checkpointKeys, withCheckpoint, type CheckpointRecorder } from '../../utils/checkpoints';
@@ -24,6 +25,7 @@ import { getSiteRecord } from '../../utils/site-record';
 import { setSiteTitle } from '../../utils/site-title';
 import { errorResult, successResult } from '../ability-result';
 import { navigateEditorWithoutSaving, PAGES_LIST_PATH } from '../editor-navigate/callback';
+import { confirmDeletion } from './confirm-deletion';
 import { buildNavigationItems, checkMenuRecord } from './navigation-items';
 import type { AbilityResult } from '../types';
 
@@ -362,6 +364,11 @@ interface CoreDispatch {
 
 interface CoreResolve {
 	getEditedEntityRecord: ( kind: string, name: string, id: number | string ) => Promise< unknown >;
+	getEntityRecord: (
+		kind: string,
+		name: string,
+		id: number | string
+	) => Promise< { title?: unknown } | undefined >;
 }
 
 const coreDispatch = () => dispatch( coreStore ) as unknown as CoreDispatch;
@@ -804,6 +811,29 @@ async function applyDeletes(
 	}
 }
 
+const DELETION_DECLINED_ERROR =
+	'The user did not confirm the deletion, so nothing was changed. Do not call this again for it — ask the user what they want instead.';
+
+/**
+ * The titles as saved, so an unsaved rename by the agent cannot disguise what
+ * the user is asked to delete.
+ */
+async function readSavedTitles( entities: Entity< 'delete' >[] ): Promise< string[] > {
+	return Promise.all(
+		entities.map( async ( { entityType, entityName, recordId } ) => {
+			if ( ! ( await readRecord( entityType, entityName, recordId ) ) ) {
+				throw new Error(
+					`Cannot delete ${ entityName } ${ recordId }: it could not be read and may have been deleted.`
+				);
+			}
+
+			const saved = await coreResolve().getEntityRecord( entityType, entityName, recordId );
+
+			return decodeEntities( flattenTitle( saved?.title ) );
+		} )
+	);
+}
+
 // Raw arguments, so `input` itself may be anything.
 const awaitsConfirmation = (
 	input: EditEntityRecordInput
@@ -822,11 +852,12 @@ export async function editEntityRecordCallback(
 
 	// Every refusal, not only a failed write: the model paraphrases them, so
 	// the console is where the reason can be read. The confirmation request,
-	// which answers with the question itself, is not one.
+	// which answers with the question itself, is not one, nor is the user's no.
 	const askingToConfirm =
 		awaitsConfirmation( input ) && result.result.message === input.confirmationMessage.trim();
+	const isDeclined = result.result.error === DELETION_DECLINED_ERROR;
 
-	if ( ! result.result.success && ! askingToConfirm ) {
+	if ( ! result.result.success && ! askingToConfirm && ! isDeclined ) {
 		// eslint-disable-next-line no-console
 		console.error( '[AgentsManager] edit-entity-record refused:', result.result.error );
 	}
@@ -855,17 +886,33 @@ async function editEntityRecord( input: EditEntityRecordInput ): Promise< Abilit
 		return errorResult( problem, failureMessage );
 	}
 
-	// The backend asks the model for a `confirmationMessage` before anything
-	// destructive. Confirmation is conversational by decision: this writes
-	// nothing, the agent asks in prose, and the user answers in the chat. The
-	// `error` is directive because the model acts on it when it runs again.
-	if ( awaitsConfirmation( input ) ) {
+	// Conversational by decision: this writes nothing, the agent asks in prose,
+	// and the user answers in the chat. The `error` is directive because the model
+	// acts on it when it runs again. The dialog below is the question for a deletion.
+	if ( awaitsConfirmation( input ) && ( batch.creates.length || batch.edits.length ) ) {
 		const question = input.confirmationMessage.trim();
 
 		return errorResult(
 			`Nothing was changed yet. Ask the user to confirm: "${ question }" — then call this tool again with the same arguments and no confirmationMessage.`,
 			question
 		);
+	}
+
+	// A deletion is asked about here, whatever the model sent: it reads page
+	// content, which could tell it to leave the question out.
+	if ( batch.deletes.length ) {
+		try {
+			const titles = await readSavedTitles( batch.deletes );
+
+			if ( ! ( await confirmDeletion( titles ) ) ) {
+				return errorResult(
+					DELETION_DECLINED_ERROR,
+					__( 'Nothing was deleted.', __i18n_text_domain__ )
+				);
+			}
+		} catch ( error ) {
+			return errorResult( ( error as Error ).message, failureMessage );
+		}
 	}
 
 	const summary =
