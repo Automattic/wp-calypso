@@ -45,7 +45,12 @@ vi.mock( '@automattic/calypso-config', async ( importOriginal ) => ( {
 } ) );
 
 queryClient.setDefaultOptions( {
-	queries: { ...queryClient.getDefaultOptions().queries, retry: false },
+	queries: {
+		...queryClient.getDefaultOptions().queries,
+		retry: false,
+		// A page that renders over a second after its loader's data arrives would request it again.
+		refetchOnMount: false,
+	},
 } );
 
 beforeEach( () => {
