@@ -10,7 +10,12 @@ import {
 import { isAbilityOnCurrentScreen } from './eligibility';
 import { getErrorType, withErrorType } from './error-type';
 import { runWithSaveTracking } from './save-tracking';
-import { adaptToolResult, prepareToolInput, rememberBlockClientIds } from './tool-calls';
+import {
+	adaptToolResult,
+	prepareToolInput,
+	rememberBlockClientIds,
+	toErrorResult,
+} from './tool-calls';
 import type { ToolProvider } from '../extension-types';
 import type { ToolCallContext } from './tool-calls';
 import type { WebMcpAdapter, WebMcpModelContext, WebMcpTool } from './types';
@@ -185,7 +190,15 @@ function createTool(
 			const result = await runAndReportOutcome(
 				() => runAbility( input ?? {}, options ),
 				( succeeded, answer ) => recordToolCall( ability.name, succeeded, answer )
-			);
+			).catch( ( error ) => {
+				if ( options?.signal?.aborted ) {
+					throw error;
+				}
+
+				// Chrome replaces a rejection with "Tool execution failed.", so the agent would never see
+				// the reason.
+				return toErrorResult( error );
+			} );
 
 			return adaptToolResult( ability.name, result );
 		},

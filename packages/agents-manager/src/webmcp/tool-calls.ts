@@ -1,5 +1,6 @@
 import { parse } from '@wordpress/blocks';
 import { select } from '@wordpress/data';
+import { errorResult } from '../abilities/ability-result';
 import { isRecord } from '../utils/is-record';
 import {
 	APPLY_BLOCK_EDITS_ABILITY_NAME,
@@ -10,6 +11,7 @@ import {
 	WEBMCP_PRIVATE_FIELDS,
 } from './contracts';
 import { withErrorType } from './error-type';
+import type { AbilityResult } from '../abilities/types';
 import type { Block } from '@wordpress/blocks';
 
 const EDITABLE_POST_TYPES = [ 'post', 'page' ];
@@ -203,6 +205,17 @@ export function prepareToolInput(
 	}
 
 	return input;
+}
+
+/**
+ * Takes any thrown value, because a failed REST request rejects with a plain object. The reason is
+ * the `message` too: the default one says to try again, which could repeat an action that already ran.
+ */
+export function toErrorResult( error: unknown ): AbilityResult {
+	const reason =
+		isRecord( error ) && typeof error.message === 'string' ? error.message : String( error );
+
+	return errorResult( reason, reason );
 }
 
 /**
