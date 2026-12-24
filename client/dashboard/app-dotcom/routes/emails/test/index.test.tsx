@@ -380,10 +380,9 @@ describe( '<EmailsScreen>', () => {
 			} );
 			await renderLoaded( <EmailsScreen /> );
 
-			const status = await screen.findByText( 'Action required' );
-			expect( status ).toBeVisible();
+			expect( await screen.findByText( 'Action required' ) ).toBeVisible();
 
-			await userEvent.hover( status );
+			await userEvent.hover( screen.getByRole( 'button', { name: 'More information' } ) );
 			expect( await screen.findByText( refusedMessage ) ).toBeVisible();
 
 			await userEvent.click( screen.getByRole( 'button', { name: 'Actions' } ) );

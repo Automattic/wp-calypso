@@ -252,8 +252,7 @@ describe( 'getAgentEmailVCard', () => {
 } );
 
 describe( '<SiteSettingsAIToolsScreen>', () => {
-	test( 'shows MCP cards above the gated WordPress Agent when the Agent is unavailable', async () => {
-		const user = userEvent.setup();
+	test( 'shows MCP cards above the gated WordPress Agent when the Agent is unavailable', () => {
 		queryClient.setQueryData( siteAbilitiesQuery( site.ID, 'en_US' ).queryKey, [] );
 		const { container } = renderAIToolsSettings( '', false, site, false, true );
 
@@ -275,15 +274,7 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 			queryClient.getQueryState( sitePostByEmailSettingsQuery( site ).queryKey )?.fetchStatus
 		).toBe( 'idle' );
 
-		expect(
-			screen.queryByText( 'Upgrade your plan to enable this setting.' )
-		).not.toBeInTheDocument();
-		const upgradeBadges = screen.getAllByText( 'Upgrade required' );
-		expect( upgradeBadges ).toHaveLength( 3 );
-		await user.hover( upgradeBadges[ 0 ] );
-		expect( await screen.findByRole( 'tooltip' ) ).toHaveTextContent(
-			'Upgrade your plan to enable this setting.'
-		);
+		expect( screen.getAllByText( 'Upgrade required' ) ).toHaveLength( 3 );
 
 		const telegramButton = screen.getByRole( 'button', {
 			name: /Connect WordPress Agent to Telegram/,

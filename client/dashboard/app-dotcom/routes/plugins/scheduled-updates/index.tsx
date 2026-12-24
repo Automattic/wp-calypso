@@ -1,11 +1,12 @@
 import { useLocale } from '@automattic/i18n-utils';
 import { useNavigate } from '@tanstack/react-router';
-import { FormToggle, Icon, Tooltip } from '@wordpress/components';
+import { FormToggle, Icon } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { DataViews, type Field, filterSortAndPaginate, Operator, View } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
 import { info, plugins, scheduled } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import { useMemo, useState, useCallback } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { PerformanceTrackerStop } from '../../../../app/performance-tracking';
@@ -13,6 +14,7 @@ import ConfirmModal from '../../../../components/confirm-modal';
 import { DataViewsCard } from '../../../../components/dataviews-card';
 import { DataViewsEmptyStateLayout } from '../../../../components/dataviews-empty-state-layout';
 import EmptyState from '../../../../components/empty-state';
+import { Infotip } from '../../../../components/infotip';
 import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
 import RouterLinkButton from '../../../../components/router-link-button';
@@ -24,6 +26,7 @@ import { useToggleScheduleActive } from '../../../../plugins/scheduled-updates/h
 import { ScheduledUpdateRow } from '../../../../plugins/scheduled-updates/types';
 import { prepareScheduleName } from '../../../../plugins/scheduled-updates/utils';
 import { formatDate } from '../../../../utils/datetime';
+import { getIntlLocale } from '../../../../utils/locale';
 import { pluginsManageRoute } from '../manage/route';
 import { pluginsScheduledUpdatesEditRoute } from './edit/schedule/route';
 import { pluginsScheduledUpdatesNewRoute } from './new/route';
@@ -98,24 +101,15 @@ const getFields = (
 			label: __( 'Plugins' ),
 			getValue: ( { item } ) => item.plugins.length,
 			render: ( { item } ) => (
-				<span
-					style={ {
-						alignItems: 'center',
-						display: 'flex',
-					} }
-				>
-					{ item.plugins.length }&nbsp;
-					<Tooltip text={ item.plugins.join( ', ' ) }>
-						<span
-							style={ {
-								alignItems: 'center',
-								display: 'flex',
-							} }
-						>
-							<Icon icon={ info } size={ 16 } />
-						</span>
-					</Tooltip>
-				</span>
+				<Stack gap="xs" align="center">
+					{ item.plugins.length }
+					<Infotip icon={ info } label={ __( 'Plugins in this schedule' ) }>
+						{ new Intl.ListFormat( getIntlLocale( locale ), {
+							style: 'long',
+							type: 'conjunction',
+						} ).format( item.plugins ) }
+					</Infotip>
+				</Stack>
 			),
 			filterBy: { operators: [] },
 		},
