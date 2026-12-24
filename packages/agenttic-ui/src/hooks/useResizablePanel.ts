@@ -1,4 +1,9 @@
-import { animate, type MotionValue, useMotionValue } from 'motion/react';
+import {
+	animate,
+	type AnimationPlaybackControls,
+	type MotionValue,
+	useMotionValue,
+} from 'motion/react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { morphSpring } from '../components/animations';
 import { DEFAULT_BOUNDARY_INSETS, STYLE_CONSTANTS } from '../utils/constants';
@@ -175,6 +180,22 @@ export function useResizablePanel( {
 		startPosY: number;
 	} | null >( null );
 
+	// The size springs in flight. Stopped through these controls rather than
+	// width/height.stop(): motion clears a value's tracked animation when an
+	// earlier one settles, so a spring started while the mount morph is still
+	// pending is no longer reachable from the motion value.
+	const sizeAnimationsRef = useRef< AnimationPlaybackControls[] >( [] );
+	const animateSize = useCallback(
+		( target: ChatSize ) => {
+			sizeAnimationsRef.current = [
+				animate( width, target.width, morphSpring ),
+				animate( height, target.height, morphSpring ),
+			];
+			return sizeAnimationsRef.current;
+		},
+		[ width, height ]
+	);
+
 	// Mid-gesture flag: the inner content `layout` stays off until pointer-up
 	// (layout fights the manual width/height writes).
 	const [ isResizing, setIsResizing ] = useState( false );
@@ -252,12 +273,11 @@ export function useResizablePanel( {
 		expandedSizeRef.current = target;
 
 		if ( chatState === 'expanded' ) {
-			animate( width, target.width, morphSpring );
-			animate( height, target.height, morphSpring );
+			animateSize( target );
 		}
 
 		return target;
-	}, [ resizable, clampSize, chatState, width, height ] );
+	}, [ resizable, clampSize, chatState, animateSize ] );
 
 	// The pointer loop attaches its listeners once per gesture, so anything they
 	// close over is frozen at pointerdown. Read the render-dependent pieces
@@ -379,8 +399,7 @@ export function useResizablePanel( {
 			// A size-morph spring still in flight would keep writing its target over
 			// the gesture's width/height on every frame. Commit where it stopped, so a
 			// press-and-release without a move doesn't leave the ref at the old target.
-			width.stop();
-			height.stop();
+			sizeAnimationsRef.current.forEach( ( controls ) => controls.stop() );
 			const startSize = { width: width.get(), height: height.get() };
 			expandedSizeRef.current = startSize;
 
@@ -415,8 +434,7 @@ export function useResizablePanel( {
 
 		const target = footprintForState( chatState, expandedSizeRef.current, compactHeight, true );
 
-		const wControls = animate( width, target.width, morphSpring );
-		const hControls = animate( height, target.height, morphSpring );
+		const [ wControls, hControls ] = animateSize( target );
 
 		// The x-frame is COMPACT_WIDTH outside expanded and the resized width
 		// inside it, so crossing that boundary changes the footprint x was docked
@@ -482,8 +500,7 @@ export function useResizablePanel( {
 		// the springs start driving width away from the old value.
 		const deltaWidth = target.width - width.get();
 
-		const wControls = animate( width, target.width, morphSpring );
-		const hControls = animate( height, target.height, morphSpring );
+		const [ wControls, hControls ] = animateSize( target );
 
 		// Reposition AFTER the ref commit (so getPanelSize reads the new size),
 		// started alongside the size springs so the pinned edge stays fixed as the
