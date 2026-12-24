@@ -76,7 +76,6 @@
 	},
 	"devDependencies": {
 		"@automattic/api-core": "workspace:^",
-		"@automattic/calypso-build": "workspace:^",
 		"@automattic/calypso-typescript-config": "workspace:^",
 		"@storybook/react": "^11.0.7",
 		"@testing-library/dom": "^10.4.2",
@@ -92,8 +91,7 @@
 		"storybook": "^11.0.7",
 		"typescript": "npm:@typescript/typescript6@^6.0.2",
 		"vite": "^8.4.4",
-		"vitest": "^5.1.2",
-		"webpack": "^5.113.0"
+		"vitest": "^5.1.2"
 	},
 	"peerDependencies": {
 		"@automattic/calypso-router": "workspace:^",

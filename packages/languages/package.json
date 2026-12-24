@@ -39,7 +39,6 @@
 		"tslib": "^2.9.1"
 	},
 	"devDependencies": {
-		"@automattic/calypso-build": "workspace:^",
 		"@automattic/calypso-typescript-config": "workspace:^",
 		"@typescript/native": "npm:typescript@^7.1.2",
 		"postcss": "^8.5.35",
@@ -48,7 +47,6 @@
 		"redux": "^5.0.1",
 		"typescript": "npm:@typescript/typescript6@^6.0.2",
 		"vite": "^8.4.4",
-		"vitest": "^5.1.2",
-		"webpack": "^5.113.0"
+		"vitest": "^5.1.2"
 	}
 }
