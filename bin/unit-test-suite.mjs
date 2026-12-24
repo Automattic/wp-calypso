@@ -105,19 +105,13 @@ const viteCheck = {
 	testId: 'vite_check',
 };
 
-// A Vite smoke test passes without compiling anything, so these Storybooks are built instead.
-const viteStorybooks =
-	"'@automattic/{grid,privacy-toolset,launchpad,onboarding,domain-search,ui,components,composite-checkout,plans-grid-next,search}'";
-
-const testWorkspaces = {
-	name: 'yarn',
-	args: `workspaces foreach -A -vv --parallel --exclude ${ viteStorybooks } run storybook:start --ci --smoke-test`,
-	testId: 'check_storybook',
-};
+// A Vite smoke test passes without compiling anything, so the Storybooks are built instead.
+const storybooks =
+	"'{wp-calypso,@automattic/{grid,privacy-toolset,launchpad,onboarding,domain-search,ui,components,composite-checkout,plans-grid-next,search}}'";
 
 const buildViteStorybooks = {
 	name: 'yarn',
-	args: `workspaces foreach -A -vv --parallel --include ${ viteStorybooks } exec storybook build --quiet`,
+	args: `workspaces foreach -A -vv --parallel --include ${ storybooks } exec storybook build --quiet`,
 	testId: 'build_vite_storybooks',
 };
 
@@ -152,7 +146,6 @@ try {
 		await runVitestTask( testBuildTools );
 		await runTask( viteCheck );
 		await runVitestTask( testPackagesVitest );
-		await runTask( testWorkspaces );
 		await runTask( buildViteStorybooks );
 		await runVitestTask( testApps );
 	} )();
