@@ -466,6 +466,9 @@ export const defaultCurrencyOverrides: Record< string, CurrencyOverride > = {
 	XCD: {
 		symbol: '$',
 	},
+	XNO: {
+		symbol: 'Ӿ',
+	},
 	XOF: {
 		symbol: 'F',
 	},
