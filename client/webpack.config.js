@@ -11,7 +11,6 @@ const TranspileConfig = require( '@automattic/calypso-build/webpack/transpile' )
 const { cssNameFromFilename } = require( '@automattic/calypso-build/webpack/util' );
 const ReactRefreshWebpackPlugin = require( '@pmmmwh/react-refresh-webpack-plugin' );
 const autoprefixerPlugin = require( 'autoprefixer' );
-const CircularDependencyPlugin = require( 'circular-dependency-plugin' );
 const MomentTimezoneDataPlugin = require( 'moment-timezone-data-webpack-plugin' );
 const webpack = require( 'webpack' );
 const { BundleAnalyzerPlugin } = require( 'webpack-bundle-analyzer' );
@@ -31,7 +30,6 @@ const shouldMinify =
 	process.env.MINIFY_JS === 'true' ||
 	( process.env.MINIFY_JS !== 'false' && bundleEnv === 'production' );
 const shouldEmitStats = process.env.EMIT_STATS && process.env.EMIT_STATS !== 'false';
-const shouldCheckForCycles = process.env.CHECK_CYCLES === 'true';
 const shouldBuildChunksMap =
 	process.env.BUILD_TRANSLATION_CHUNKS === 'true' ||
 	process.env.ENABLE_FEATURES === 'use-translation-chunks';
@@ -308,13 +306,9 @@ const webpackConfig = {
 			// and use `mainFields` to decide what is the main file.
 			'@wordpress/data': findPackage( '@wordpress/data' ),
 			'@wordpress/i18n': findPackage( '@wordpress/i18n' ),
-			// Resolve fast-deep-equal/es6 to fast-deep-equal/es6/index.js.
-			'fast-deep-equal/es6': 'fast-deep-equal/es6/index.js',
 			// Alias calypso to ./client. This allows for smaller bundles, as it ensures that
 			// importing `./client/file.js` is the same thing than importing `calypso/file.js`
 			calypso: __dirname,
-
-			util: findPackage( 'util/' ), //Trailing `/` stops node from resolving it to the built-in module
 		} ),
 	},
 	node: false,
@@ -344,13 +338,6 @@ const webpackConfig = {
 			filename: `assets.json`,
 			path: path.join( outputDir, 'build' ),
 		} ),
-		shouldCheckForCycles &&
-			new CircularDependencyPlugin( {
-				exclude: /node_modules/,
-				failOnError: false,
-				allowAsyncCycles: false,
-				cwd: process.cwd(),
-			} ),
 		shouldEmitStats &&
 			new BundleAnalyzerPlugin( {
 				analyzerMode: 'disabled', // just write the stats.json file
