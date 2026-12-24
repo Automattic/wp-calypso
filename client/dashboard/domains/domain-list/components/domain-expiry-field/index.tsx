@@ -87,7 +87,12 @@ export const DomainExpiryField = ( {
 			);
 
 	return (
-		<Stack direction="column" align="flex-start" justify="flex-start">
+		<Stack
+			direction="column"
+			align="flex-start"
+			justify="flex-start"
+			style={ { color: 'var( --wpds-color-foreground-content-neutral )' } }
+		>
 			<Text tone={ domain.expired ? 'error' : undefined }>
 				{ domain.expired
 					? sprintf(
