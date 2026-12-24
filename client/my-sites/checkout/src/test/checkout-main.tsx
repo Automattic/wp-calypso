@@ -5,7 +5,7 @@
 import { GOOGLE_WORKSPACE_BUSINESS_STARTER_YEARLY } from '@automattic/calypso-products';
 import { useFormStatus } from '@automattic/composite-checkout';
 import { ResponseCart } from '@automattic/shopping-cart';
-import { render, screen, within, waitFor, act, configure } from '@testing-library/react';
+import { render, screen, within, waitFor, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useViewportMatch } from '@wordpress/compose';
 import React from 'react';
@@ -53,10 +53,6 @@ vi.mock( 'calypso/blocks/login/blackbox-challenge', async () => {
 		},
 	};
 } );
-
-// Most waits here cover loading and rendering the whole checkout, which takes about 200ms on an
-// idle machine but more than RTL's default 1000ms when the CPU is shared with other test workers.
-configure( { asyncUtilTimeout: 3000 } );
 
 // Every keystroke re-renders the whole checkout, so enter each value in one input event.
 async function enterText(

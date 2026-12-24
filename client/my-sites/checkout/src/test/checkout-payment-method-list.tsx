@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 // @ts-nocheck - TODO: Fix TypeScript issues
-import { configure, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 import { isMarketplaceProduct } from 'calypso/state/products-list/selectors';
 import { getPlansBySiteId } from 'calypso/state/sites/plans/selectors/get-plans-by-site';
@@ -28,10 +28,6 @@ vi.mock( 'calypso/state/sites/plans/selectors/get-plans-by-site' );
 vi.mock( 'calypso/lib/analytics/utils/refresh-country-code-cookie-gdpr' );
 vi.mock( 'calypso/state/products-list/selectors/is-marketplace-product' );
 vi.mock( 'calypso/lib/navigate' );
-
-// Each wait covers loading and rendering the whole checkout, which takes about 100ms on an idle
-// machine but more than RTL's default 1000ms when the CPU is shared with other test workers.
-configure( { asyncUtilTimeout: 3000 } );
 
 describe( 'Checkout payment methods list', () => {
 	const initialCart = getBasicCart();
