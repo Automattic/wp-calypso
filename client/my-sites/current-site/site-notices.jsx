@@ -27,7 +27,12 @@ function SiteNotices() {
 				<AsyncLoad require={ loadDomainWarnings } placeholder={ null } />
 			) }
 			{ isEnabled( 'current-site/notice' ) && (
-				<AsyncLoad require={ loadNotice } placeholder={ null } site={ selectedSite } />
+				<AsyncLoad
+					require={ loadNotice }
+					placeholder={ null }
+					loadFailureFallback={ null }
+					site={ selectedSite }
+				/>
 			) }
 		</>
 	);

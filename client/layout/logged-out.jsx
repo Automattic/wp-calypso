@@ -356,7 +356,11 @@ const LayoutLoggedOut = ( {
 				{ [ 'plugins' ].includes( sectionName ) && (
 					<>
 						{ config.isEnabled( 'layout/support-article-dialog' ) && (
-							<AsyncLoad require={ loadSupportArticleDialog } placeholder={ null } />
+							<AsyncLoad
+								require={ loadSupportArticleDialog }
+								placeholder={ null }
+								loadFailureFallback={ null }
+							/>
 						) }
 					</>
 				) }

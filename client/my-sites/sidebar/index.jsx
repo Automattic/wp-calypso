@@ -52,7 +52,12 @@ export const MySitesSidebarUnified = ( { path, isUnifiedSiteSidebarVisible } ) =
 			<Sidebar>
 				{ isUnifiedSiteSidebarVisible && selectedSite && ! isAllDomainsView && (
 					<SidebarRegion>
-						<AsyncLoad require={ loadNotice } placeholder={ null } site={ selectedSite } />
+						<AsyncLoad
+							require={ loadNotice }
+							placeholder={ null }
+							loadFailureFallback={ null }
+							site={ selectedSite }
+						/>
 					</SidebarRegion>
 				) }
 				{ ! isUnifiedSiteSidebarVisible && (

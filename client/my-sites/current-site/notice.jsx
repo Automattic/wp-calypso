@@ -116,6 +116,7 @@ export class SiteNotice extends Component {
 					<AsyncLoad
 						require={ loadJitm }
 						placeholder={ null }
+						loadFailureFallback={ null }
 						messagePath="calypso:sites:sidebar_notice"
 						template="sidebar-banner"
 					/>

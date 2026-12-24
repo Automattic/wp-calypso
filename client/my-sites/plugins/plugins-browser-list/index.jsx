@@ -222,6 +222,7 @@ const PluginsBrowserList = ( {
 					require={ loadJitm }
 					template="spotlight"
 					placeholder={ null }
+					loadFailureFallback={ null }
 					messagePath="calypso:plugins:spotlight"
 				/>
 			) }
@@ -229,6 +230,7 @@ const PluginsBrowserList = ( {
 				<AsyncLoad
 					require={ loadJitm }
 					template="spotlight"
+					loadFailureFallback={ null }
 					jitmPlaceholder={ SpotlightPlaceholder }
 					messagePath="calypso:plugins:search"
 					searchQuery={ search }
@@ -238,6 +240,7 @@ const PluginsBrowserList = ( {
 				<AsyncLoad
 					require={ loadJitm }
 					template="spotlight"
+					loadFailureFallback={ null }
 					jitmPlaceholder={ SpotlightPlaceholder }
 					messagePath={ `calypso:${ sectionJitmPath }:spotlight` }
 				/>

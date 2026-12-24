@@ -496,6 +496,7 @@ class ThemeShowcase extends Component {
 				<AsyncLoad
 					require={ loadJitm }
 					placeholder={ null }
+					loadFailureFallback={ null }
 					messagePath="calypso:themes:showcase-website-design"
 				/>
 			);

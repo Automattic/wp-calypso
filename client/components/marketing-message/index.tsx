@@ -97,6 +97,7 @@ const limitedTimeOfferDiscountNudge = () => {
 		<AsyncLoad
 			require={ loadJitm }
 			placeholder={ null }
+			loadFailureFallback={ null }
 			messagePath="calypso:plans:lto_notices"
 			onClick={ ( jitm: JITMTProps ) => {
 				jitm.message =

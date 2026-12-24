@@ -475,6 +475,7 @@ class Layout extends Component {
 						<AsyncLoad
 							require={ loadJitm }
 							placeholder={ null }
+							loadFailureFallback={ null }
 							messagePath={ `calypso:${ this.props.sectionJitmPath }:admin_notices` }
 						/>
 					) }
@@ -502,7 +503,11 @@ class Layout extends Component {
 					hasSidebar={ Boolean( this.props.secondary ) }
 					hasSelectedSite={ Boolean( this.props.siteId ) }
 				/>
-				<AsyncLoad require={ loadCommunityTranslator } placeholder={ null } />
+				<AsyncLoad
+					require={ loadCommunityTranslator }
+					placeholder={ null }
+					loadFailureFallback={ null }
+				/>
 				{ 'development' === process.env.NODE_ENV && (
 					<>
 						<SympathyDevWarning />
@@ -510,7 +515,11 @@ class Layout extends Component {
 					</>
 				) }
 				{ config.isEnabled( 'layout/support-article-dialog' ) && (
-					<AsyncLoad require={ loadSupportArticleDialog } placeholder={ null } />
+					<AsyncLoad
+						require={ loadSupportArticleDialog }
+						placeholder={ null }
+						loadFailureFallback={ null }
+					/>
 				) }
 				{ config.isEnabled( 'cookie-banner' ) && (
 					<AsyncLoad
@@ -520,13 +529,17 @@ class Layout extends Component {
 					/>
 				) }
 				{ config.isEnabled( 'layout/app-banner' ) && (
-					<AsyncLoad require={ loadAppBanner } placeholder={ null } />
+					<AsyncLoad require={ loadAppBanner } placeholder={ null } loadFailureFallback={ null } />
 				) }
 				{ config.isEnabled( 'legal-updates-banner' ) && (
 					<AsyncLoad require={ loadLegalUpdatesBanner } placeholder={ null } />
 				) }
 
-				<AsyncLoad require={ loadGlobalNotifications } placeholder={ null } />
+				<AsyncLoad
+					require={ loadGlobalNotifications }
+					placeholder={ null }
+					loadFailureFallback={ null }
+				/>
 				{ this.renderCelebrateSiteLaunchModal() }
 			</div>
 		);

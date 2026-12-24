@@ -46,7 +46,14 @@ function renderTemplate( template, props ) {
 		case 'notice':
 			return <AsyncLoad { ...props } require={ loadNotice } placeholder={ null } />;
 		case 'sidebar-banner':
-			return <AsyncLoad { ...props } require={ loadSidebarBanner } placeholder={ null } />;
+			return (
+				<AsyncLoad
+					{ ...props }
+					require={ loadSidebarBanner }
+					placeholder={ null }
+					loadFailureFallback={ null }
+				/>
+			);
 		case 'home-task':
 			return <AsyncLoad { ...props } require={ loadHomeTask } placeholder={ null } />;
 		case 'spotlight':

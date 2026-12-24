@@ -23,6 +23,7 @@ const JITMWrapper: React.FC< StatsNoticeProps > = ( { isOdysseyStats } ) => {
 			<AsyncLoad
 				require={ loadJitm }
 				placeholder={ null }
+				loadFailureFallback={ null }
 				messagePath={ messagePath }
 				searchQuery="page%3Dstats"
 			/>

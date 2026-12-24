@@ -77,6 +77,7 @@ export default function HelpCenterLoader( { sectionName, loadHelpCenter, current
 		<AsyncLoad
 			require={ importHelpCenter }
 			placeholder={ null }
+			loadFailureFallback={ null }
 			handleClose={ handleClose }
 			currentRoute={ currentRoute }
 			locale={ locale }

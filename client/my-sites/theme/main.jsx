@@ -667,6 +667,7 @@ class ThemeSheet extends Component {
 					<AsyncLoad
 						require={ loadJitm }
 						placeholder={ null }
+						loadFailureFallback={ null }
 						messagePath="calypso:theme:admin_notices"
 					/>
 				) }
