@@ -48,7 +48,7 @@ queryClient.setDefaultOptions( {
 	queries: {
 		...queryClient.getDefaultOptions().queries,
 		retry: false,
-		// A page that mounts late would request stale data again, but most tests mock each request once.
+		// Most tests mock each request only once, so don't refetch unless the data is invalidated.
 		refetchOnMount: ( query ) => query.state.isInvalidated,
 	},
 } );
