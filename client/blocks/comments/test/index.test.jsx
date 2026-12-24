@@ -512,6 +512,39 @@ describe( 'PostComments', () => {
 		);
 	} );
 
+	it( 'requests later comments after loading earlier ones when the latest one is missing', async () => {
+		const comments = ( from, to ) =>
+			Array.from( { length: to - from + 1 }, ( _, i ) =>
+				comment( to - i, new Date( Date.UTC( 2026, 0, 1, to - i ) ).toISOString() )
+			);
+		const newest = ( query ) => query.order === 'DESC' && ! query.before;
+		nock( BASE )
+			.get( '/rest/v1.1/sites/123/posts/456/replies' )
+			.query( newest )
+			.reply( 200, { comments: comments( 3, 52 ), found: 60 } );
+		nock( BASE )
+			.get( '/rest/v1.1/sites/123/posts/456/replies' )
+			.query( ( query ) => !! query.before )
+			.times( 2 )
+			.reply( 200, { comments: comments( 1, 3 ), found: 60 } );
+		nock( BASE )
+			.get( '/rest/v1.1/sites/123/posts/456/replies' )
+			.query( ( query ) => query.order === 'ASC' )
+			.reply( 200, { comments: comments( 53, 53 ), found: 2 } );
+		nock( BASE )
+			.get( '/rest/v1.1/sites/123/posts/456/replies' )
+			.query( newest )
+			.reply( 200, { comments: comments( 4, 53 ), found: 61 } );
+
+		renderComments( { commentCount: 60, startingCommentId: 10, latestCommentId: 53 } );
+
+		await waitFor( () =>
+			expect(
+				screen.getAllByTestId( 'post-comment' ).map( ( item ) => item.textContent )
+			).toContain( '53' )
+		);
+	} );
+
 	it( 'requests later comments once when the latest one never loads', async () => {
 		replyWithNewestPage();
 		const laterRequests = nock( BASE )
