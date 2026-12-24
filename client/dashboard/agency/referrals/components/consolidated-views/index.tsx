@@ -1,10 +1,11 @@
 import { formatCurrency } from '@automattic/number-formatters';
-import { Button, __experimentalText as Text } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import ConsolidatedStatCard from '../../../../components/consolidated-stat-card';
 import Grid from '../../../../components/grid';
 import InlineSupportLink from '../../../../components/inline-support-link';
+import { Text } from '../../../../components/text';
 import PayoutCards from '../../../payouts/components/payout-cards';
 import useConsolidatedPayoutData from '../../../payouts/hooks/use-consolidated-payout-data';
 import { downloadCommissionsCsv } from '../../utils/download-commissions-csv';

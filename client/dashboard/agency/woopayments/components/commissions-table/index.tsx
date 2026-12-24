@@ -1,5 +1,5 @@
 import { isWpError } from '@automattic/api-core';
-import { __experimentalText as Text, Modal, Spinner } from '@wordpress/components';
+import { Modal, Spinner } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { DataViews as WPDataViews, filterSortAndPaginate } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
@@ -8,6 +8,7 @@ import { store as noticesStore } from '@wordpress/notices';
 import { Stack } from '@wordpress/ui';
 import { useCallback, useMemo, useState } from 'react';
 import { DataViews } from '../../../../components/dataviews';
+import { Text } from '../../../../components/text';
 import { TextBlur } from '../../../../components/text-blur';
 import { getSiteData } from '../../utils/site-data';
 import {

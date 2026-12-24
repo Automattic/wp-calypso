@@ -1,5 +1,5 @@
-import { Button, Gridicon, FormLabel, SelectDropdown } from '@automattic/components';
-import { chevronRight, Icon, search } from '@wordpress/icons';
+import { Button, FormLabel, SelectDropdown } from '@automattic/components';
+import { chevronRight, Icon } from '@wordpress/icons';
 import { useI18n } from '@wordpress/react-i18n';
 import { useQuery } from 'calypso/landing/stepper/hooks/use-query';
 import {
@@ -19,8 +19,6 @@ export interface ImporterOption {
 
 interface Props {
 	siteSlug: string | null;
-	title?: string;
-	subTitle?: string;
 	submit?: ( dependencies: { platform: ImporterPlatform; url: string } ) => void;
 	getFinalImporterUrl: (
 		siteSlug: string,
@@ -28,14 +26,12 @@ interface Props {
 		platform: ImporterPlatform,
 		backToFlow?: string
 	) => string;
-	onNavBack?: () => void;
-	onDetectAutomatically?: () => void;
 }
 
 export default function ListStep( props: Props ) {
 	const { __ } = useI18n();
 	const urlQueryParams = useQuery();
-	const { siteSlug, submit, getFinalImporterUrl, onNavBack, onDetectAutomatically } = props;
+	const { siteSlug, submit, getFinalImporterUrl } = props;
 	const backToFlow = urlQueryParams.get( 'backToFlow' );
 	const fromSite = urlQueryParams.get( 'from' );
 
@@ -59,46 +55,29 @@ export default function ListStep( props: Props ) {
 	};
 
 	return (
-		<>
-			{ onNavBack && (
-				<div className="import__navigation">
-					<Button onClick={ onNavBack } borderless type="button">
-						<Gridicon icon="chevron-left" size={ 18 } />
-						Back
+		<div className="list__wrapper">
+			<div className="list__importers list__importers-primary">
+				{ primaryListOptions.map( ( x ) => (
+					<Button
+						key={ x.value }
+						className="list__importers-item-card"
+						onClick={ () => onImporterSelect( x.value ) }
+					>
+						<ImporterLogo icon={ x.icon } />
+						<h2>{ x.label }</h2>
+						<Icon icon={ chevronRight } />
 					</Button>
-				</div>
-			) }
-			<div className="list__wrapper">
-				<div className="list__importers list__importers-primary">
-					{ primaryListOptions.map( ( x ) => (
-						<Button
-							key={ x.value }
-							className="list__importers-item-card"
-							onClick={ () => onImporterSelect( x.value ) }
-						>
-							<ImporterLogo icon={ x.icon } />
-							<h2>{ x.label }</h2>
-							<Icon icon={ chevronRight } />
-						</Button>
-					) ) }
-					{ onDetectAutomatically && (
-						<Button className="list__importers-item-card" onClick={ onDetectAutomatically }>
-							<Icon icon={ search } size={ 32 } className="importer__service-icon" />
-							<h2>{ __( 'Detect automatically' ) }</h2>
-							<Icon icon={ chevronRight } />
-						</Button>
-					) }
-				</div>
-
-				<div className="list__importers list__importers-secondary">
-					<FormLabel>{ __( 'Other platforms' ) }</FormLabel>
-					<SelectDropdown
-						selectedText={ __( 'Select other platform' ) }
-						options={ secondaryListOptions }
-						onSelect={ ( x: ImporterOption ) => onImporterSelect( x.value ) }
-					/>
-				</div>
+				) ) }
 			</div>
-		</>
+
+			<div className="list__importers list__importers-secondary">
+				<FormLabel>{ __( 'Other platforms' ) }</FormLabel>
+				<SelectDropdown
+					selectedText={ __( 'Select other platform' ) }
+					options={ secondaryListOptions }
+					onSelect={ ( x: ImporterOption ) => onImporterSelect( x.value ) }
+				/>
+			</div>
+		</div>
 	);
 }

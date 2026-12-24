@@ -50,6 +50,8 @@ declare const agentsManagerData:
 			bigSkyEnabled?: boolean;
 			/** Set by Jetpack where the Jetpack AI sidebar loads; it then offers its own text and image actions. */
 			jetpackAiSidebar?: { enabled?: boolean };
+			/** Set where the site cannot use the agent yet and loads the teaser bundle instead of the chat. */
+			teaser?: import( './components/teaser-dock/types' ).AgentTeaserData;
 	  }
 	| undefined;
 
@@ -181,6 +183,10 @@ interface Window {
 		};
 	};
 	__agentsManagerActions?: AgentsManagerActions;
+	/** WordPress's visual editor, on wp-admin screens that have one. */
+	tinymce?: { editors?: Array< { isDirty: () => boolean } > };
+	/** WordPress's media uploader, on wp-admin screens that have one: the files still uploading. */
+	wp?: { Uploader?: { queue?: { length: number } } };
 	/** Build commit injected by Calypso's server-rendered document; absent on widgets.wp.com bundles. */
 	COMMIT_SHA?: string;
 	/** WordPress's current admin screen id, e.g. `woocommerce_page_wc-admin`; set on wp-admin pages. */

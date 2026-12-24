@@ -102,7 +102,7 @@ export default function ReferralEmailPreviewModal( {
 				>
 					{ isLoading && <Spinner /> }
 					{ isError && (
-						<Text intent="error">{ __( 'Failed to load email preview. Please try again.' ) }</Text>
+						<Text tone="error">{ __( 'Failed to load email preview. Please try again.' ) }</Text>
 					) }
 					{ srcDoc && (
 						<iframe

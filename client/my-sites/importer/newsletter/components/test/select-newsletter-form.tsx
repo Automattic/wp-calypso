@@ -32,6 +32,7 @@ async function submit( value: string, onChange?: () => void ) {
 describe( '<SelectNewsletterForm>', () => {
 	it.each( [
 		[ 'name@gmail.com', EMAIL_ERROR ],
+		[ 'john.doe@substack.com', EMAIL_ERROR ],
 		[ 'https://user:pass@example.com', INVALID_URL_ERROR ],
 		[ '12345', INVALID_URL_ERROR ],
 	] )( 'rejects %s without calling onContinue', async ( badInput, expectedError ) => {
@@ -56,6 +57,16 @@ describe( '<SelectNewsletterForm>', () => {
 		const { onContinue } = await submit( '  substack.com/@john.doe  ' );
 
 		expect( onContinue ).toHaveBeenCalledWith( 'substack.com/@john.doe' );
+		expect( screen.queryByRole( 'alert' ) ).not.toBeInTheDocument();
+	} );
+
+	it.each( [
+		[ 'example@substack.com', 'https://example.substack.com' ],
+		[ 'My-Letter+weekly@Substack.com', 'https://my-letter.substack.com' ],
+	] )( 'submits the publication URL for %s', async ( email, expectedUrl ) => {
+		const { onContinue } = await submit( email );
+
+		expect( onContinue ).toHaveBeenCalledWith( expectedUrl );
 		expect( screen.queryByRole( 'alert' ) ).not.toBeInTheDocument();
 	} );
 

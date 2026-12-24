@@ -197,8 +197,11 @@ export default function EmailsAddMailboxScreen() {
 						<div dangerouslySetInnerHTML={ { __html: mailboxCost.message } } />
 					</Notice>
 				) : (
-					// @ts-expect-error: Can only set one of `children` or `props.dangerouslySetInnerHTML`.
-					<Text size={ 16 } as="p" dangerouslySetInnerHTML={ { __html: mailboxCost.message } } />
+					<Text
+						variant="body-lg"
+						render={ <p /> }
+						dangerouslySetInnerHTML={ { __html: mailboxCost.message } }
+					/>
 				) ) }
 
 			<form onSubmit={ handleSubmit }>

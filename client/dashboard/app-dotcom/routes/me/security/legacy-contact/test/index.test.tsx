@@ -2,7 +2,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
-import { render, queryClient } from '../../../../../../test-utils';
+import { queryClient, renderLoaded } from '../../../../../../test-utils';
 import SecurityLegacyContactScreen from '../index';
 import type { LegacyContact } from '@automattic/api-core';
 
@@ -24,13 +24,13 @@ const cancelButton = () => screen.findByRole( 'button', { name: 'Cancel' } );
 // The remove mutation reads/writes the shared api-queries query client, so the
 // component must render against that same client (rather than a throwaway one)
 // for the cache updates to be reflected in the UI.
-const renderScreen = () => render( <SecurityLegacyContactScreen />, { queryClient } );
+const renderScreen = () => renderLoaded( <SecurityLegacyContactScreen />, { queryClient } );
 
 describe( '<SecurityLegacyContactScreen>', () => {
 	test( 'shows the existing contact and a remove button', async () => {
 		interceptContacts( [ CONTACT ] );
 
-		renderScreen();
+		await renderScreen();
 
 		expect( await screen.findByText( CONTACT.contact_email ) ).toBeVisible();
 		expect( await removeButton() ).toBeVisible();
@@ -39,7 +39,7 @@ describe( '<SecurityLegacyContactScreen>', () => {
 	test( 'shows the contact notes when present', async () => {
 		interceptContacts( [ { ...CONTACT, notes: 'Please transfer my-blog.com to my sister.' } ] );
 
-		renderScreen();
+		await renderScreen();
 
 		expect( await screen.findByText( 'Please transfer my-blog.com to my sister.' ) ).toBeVisible();
 	} );
@@ -56,7 +56,7 @@ describe( '<SecurityLegacyContactScreen>', () => {
 			.reply( 200, CONTACT );
 		interceptContacts( [ CONTACT ] );
 
-		renderScreen();
+		await renderScreen();
 
 		await userEvent.type(
 			await screen.findByRole( 'textbox', { name: /Email address/ } ),
@@ -87,7 +87,7 @@ describe( '<SecurityLegacyContactScreen>', () => {
 			.reply( 200, CONTACT );
 		interceptContacts( [ CONTACT ] );
 
-		renderScreen();
+		await renderScreen();
 
 		await userEvent.type(
 			await screen.findByRole( 'textbox', { name: /Email address/ } ),
@@ -103,7 +103,7 @@ describe( '<SecurityLegacyContactScreen>', () => {
 	test( 'counts down the remaining characters as notes are typed', async () => {
 		interceptContacts( [] );
 
-		renderScreen();
+		await renderScreen();
 
 		expect( await screen.findByText( '500 characters remaining' ) ).toBeVisible();
 
@@ -115,7 +115,7 @@ describe( '<SecurityLegacyContactScreen>', () => {
 	test( 'opens a confirmation dialog when removing', async () => {
 		interceptContacts( [ CONTACT ] );
 
-		renderScreen();
+		await renderScreen();
 
 		await userEvent.click( await removeButton() );
 
@@ -135,7 +135,7 @@ describe( '<SecurityLegacyContactScreen>', () => {
 		// no contacts.
 		interceptContacts( [] );
 
-		renderScreen();
+		await renderScreen();
 
 		await userEvent.click( await removeButton() );
 		await userEvent.click( await confirmRemoveButton() );
@@ -153,7 +153,7 @@ describe( '<SecurityLegacyContactScreen>', () => {
 			.query( true )
 			.reply( 200, {} );
 
-		renderScreen();
+		await renderScreen();
 
 		await userEvent.click( await removeButton() );
 		await userEvent.click( await cancelButton() );

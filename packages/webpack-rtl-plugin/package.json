@@ -20,7 +20,8 @@
 		"rtl"
 	],
 	"files": [
-		"src"
+		"src",
+		"!**/*.tsbuildinfo"
 	],
 	"license": "GPL-2.0-or-later",
 	"devDependencies": {
@@ -30,7 +31,7 @@
 		"mini-css-extract-plugin": "^2.10.2",
 		"vite": "^8.4.4",
 		"vitest": "^5.1.2",
-		"webpack": "^5.113.0"
+		"webpack": "^5.114.3"
 	},
 	"peerDependencies": {
 		"webpack": "^5.99.8"

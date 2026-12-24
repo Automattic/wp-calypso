@@ -6,7 +6,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
-import { render } from '../../../../../../test-utils';
+import { renderLoaded } from '../../../../../../test-utils';
 import PreferencesDefaultsScreen from '../index';
 import type { Site, User, UserPreferences } from '@automattic/api-core';
 
@@ -80,7 +80,7 @@ function saveButtonFor( formName: string ) {
 }
 
 function renderPage() {
-	return render( <PreferencesDefaultsScreen />, { user } );
+	return renderLoaded( <PreferencesDefaultsScreen />, { user } );
 }
 
 describe( '<PreferencesDefaultsScreen>', () => {
@@ -92,7 +92,7 @@ describe( '<PreferencesDefaultsScreen>', () => {
 			mockSites( [ primarySite, otherSite ] );
 			mockSite( primarySite );
 
-			renderPage();
+			await renderPage();
 
 			await screen.findByRole( 'form', { name: 'Landing page' } );
 			const saveButton = saveButtonFor( 'Landing page' );
@@ -110,7 +110,7 @@ describe( '<PreferencesDefaultsScreen>', () => {
 			mockSite( primarySite );
 			const saveRequest = mockPreferencesSaved();
 
-			renderPage();
+			await renderPage();
 
 			await currentUser.click(
 				await screen.findByLabelText( 'View posts from sites you follow.' )
@@ -130,7 +130,7 @@ describe( '<PreferencesDefaultsScreen>', () => {
 				.post( '/rest/v1.1/me/preferences' )
 				.reply( 500 );
 
-			renderPage();
+			await renderPage();
 
 			await currentUser.click( await screen.findByLabelText( 'See a list of all your sites.' ) );
 			await currentUser.click( saveButtonFor( 'Landing page' ) );
@@ -148,7 +148,7 @@ describe( '<PreferencesDefaultsScreen>', () => {
 			mockSites( [ primarySite, otherSite ] );
 			mockSite( primarySite );
 
-			renderPage();
+			await renderPage();
 
 			await expect(
 				screen.findByLabelText( 'View posts from sites you follow.' )
@@ -165,7 +165,7 @@ describe( '<PreferencesDefaultsScreen>', () => {
 			mockSites( [ primarySite, otherSite ] );
 			mockSite( primarySite );
 
-			renderPage();
+			await renderPage();
 
 			await screen.findByRole( 'form', { name: 'Landing page' } );
 			expect( screen.queryByLabelText( homepageLabel ) ).not.toBeInTheDocument();
@@ -179,7 +179,7 @@ describe( '<PreferencesDefaultsScreen>', () => {
 			mockSites( [ primarySite, otherSite ] );
 			mockSite( primarySite );
 
-			renderPage();
+			await renderPage();
 
 			await expect( screen.findByLabelText( homepageLabel ) ).resolves.toBeChecked();
 		} );
@@ -192,7 +192,7 @@ describe( '<PreferencesDefaultsScreen>', () => {
 			mockSites( [ primarySite, otherSite ] );
 			mockSite( primarySite );
 
-			renderPage();
+			await renderPage();
 
 			await expect( screen.findByLabelText( homepageLabel ) ).resolves.not.toBeChecked();
 		} );
@@ -213,7 +213,7 @@ describe( '<PreferencesDefaultsScreen>', () => {
 				} )
 				.reply( 200, { calypso_preferences: {} } );
 
-			renderPage();
+			await renderPage();
 
 			await currentUser.click( await screen.findByLabelText( homepageLabel ) );
 			await currentUser.click( saveButtonFor( 'Landing page' ) );
@@ -242,7 +242,7 @@ describe( '<PreferencesDefaultsScreen>', () => {
 				} )
 				.reply( 200, { calypso_preferences: {} } );
 
-			renderPage();
+			await renderPage();
 
 			await currentUser.click( await screen.findByLabelText( 'See a list of all your sites.' ) );
 			await currentUser.click( saveButtonFor( 'Landing page' ) );
@@ -262,7 +262,7 @@ describe( '<PreferencesDefaultsScreen>', () => {
 			mockSite( primarySite );
 			const saveRequest = mockPreferencesSaved();
 
-			const { recordTracksEvent } = renderPage();
+			const { recordTracksEvent } = await renderPage();
 
 			await currentUser.click( await screen.findByLabelText( homepageLabel ) );
 			await currentUser.click( saveButtonFor( 'Landing page' ) );
@@ -284,7 +284,7 @@ describe( '<PreferencesDefaultsScreen>', () => {
 			mockSite( primarySite );
 			const saveRequest = mockPreferencesSaved();
 
-			const { recordTracksEvent } = renderPage();
+			const { recordTracksEvent } = await renderPage();
 
 			await currentUser.click( await screen.findByLabelText( 'See a list of all your sites.' ) );
 			await currentUser.click( saveButtonFor( 'Landing page' ) );
@@ -304,7 +304,7 @@ describe( '<PreferencesDefaultsScreen>', () => {
 			mockSites( [ otherSite ] );
 			mockSite( primarySite );
 
-			renderPage();
+			await renderPage();
 
 			await expect(
 				screen.findByDisplayValue( 'Primary Site — primary.example.com' )
@@ -319,7 +319,7 @@ describe( '<PreferencesDefaultsScreen>', () => {
 			mockSite( primarySite );
 			const saveRequest = mockPrimarySiteSaved( otherSite.ID );
 
-			renderPage();
+			await renderPage();
 
 			await currentUser.click(
 				await screen.findByDisplayValue( 'Primary Site — primary.example.com' )
@@ -335,7 +335,9 @@ describe( '<PreferencesDefaultsScreen>', () => {
 			mockUserSettings( null );
 			mockSites( [] );
 
-			render( <PreferencesDefaultsScreen />, { user: { ID: 1, visible_site_count: 0 } as User } );
+			await renderLoaded( <PreferencesDefaultsScreen />, {
+				user: { ID: 1, visible_site_count: 0 } as User,
+			} );
 
 			await screen.findByRole( 'form', { name: 'Primary site' } );
 			expect( screen.queryByLabelText( 'Site' ) ).not.toBeInTheDocument();

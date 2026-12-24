@@ -1,7 +1,7 @@
 import { PaymentPartners } from '@automattic/api-core';
-import { __experimentalText as Text } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
+import { Text } from '../../../../components/text';
 import BillingDetailsField from '../billing-details-field';
 import ReceiptTaxDetails from '../receipt-tax-details';
 import UserVatDetails from '../user-vat-details';
@@ -16,7 +16,7 @@ export default function ReceiptDetails( { receipt }: { receipt: Receipt } ) {
 	return (
 		<Stack direction="column" gap="md" align="flex-start">
 			<Stack direction="column" gap="xs" align="flex-start">
-				<Text upperCase variant="muted" size={ 11 }>
+				<Text variant="heading-sm" tone="muted">
 					{ __( 'Receipt ID' ) }
 				</Text>
 				<span className="receipt-monospace">{ receipt.id }</span>
@@ -24,7 +24,7 @@ export default function ReceiptDetails( { receipt }: { receipt: Receipt } ) {
 
 			{ receipt.pay_ref && (
 				<Stack direction="column" gap="xs" align="flex-start">
-					<Text upperCase variant="muted" size={ 11 }>
+					<Text variant="heading-sm" tone="muted">
 						{ __( 'Transaction ID' ) }
 					</Text>
 					<span className="receipt-monospace">{ receipt.pay_ref }</span>
@@ -33,7 +33,7 @@ export default function ReceiptDetails( { receipt }: { receipt: Receipt } ) {
 
 			{ paymentMethodText && (
 				<Stack direction="column" gap="xs" align="flex-start">
-					<Text upperCase variant="muted" size={ 11 }>
+					<Text variant="heading-sm" tone="muted">
 						{ __( 'Payment Method' ) }
 					</Text>
 					<span>{ paymentMethodText }</span>

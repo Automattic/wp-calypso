@@ -2,23 +2,27 @@ import { HostingFeatures } from '@automattic/api-core';
 import { siteBySlugQuery, siteEdgeRulesQuery } from '@automattic/api-queries';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { Button, __experimentalHeading as Heading, Spinner } from '@wordpress/components';
+import { Button, __experimentalHeading as Heading } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { cloud } from '@wordpress/icons';
-import { Stack } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import { Fragment } from 'react';
 import { PerformanceTrackerStop } from '../../../../../app/performance-tracking';
 import { Card, CardBody, CardDivider, CardHeader } from '../../../../../components/card';
+import EmptyState from '../../../../../components/empty-state';
 import { Notice } from '../../../../../components/notice';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import { Text } from '../../../../../components/text';
 import { UnreleasedBadge } from '../../../../../components/unreleased-badge';
 import RuleItem from '../../../../../sites/edge-rules/components/rule-item';
+import RulesSkeleton from '../../../../../sites/edge-rules/components/rules-skeleton';
 import EdgeRulesTroubleshooting from '../../../../../sites/edge-rules/components/troubleshooting';
 import {
 	getPhaseDescription,
+	getRunOrderLabel,
 	groupRulesByPhase,
+	hasRunningRule,
 } from '../../../../../sites/edge-rules/utils/phases';
 import HostingFeatureGatedWithCallout from '../../../../../sites/hosting-features/components/hosting-feature-gated-with-callout';
 import { toError } from '../../../../../utils/to-error';
@@ -38,17 +42,25 @@ function EdgeRulesList( { site }: { site: Site } ) {
 	const quota = data?.quota?.site;
 	const isQuotaFull = !! quota && quota.used >= quota.limit;
 	const groups = groupRulesByPhase( rules );
+	const runningPhases = groups.filter( hasRunningRule ).map( ( group ) => group.phase );
 	const navigate = useNavigate();
+
+	const addRuleButton = (
+		<Button
+			variant="primary"
+			disabled={ isLoading || !! error || isQuotaFull }
+			accessibleWhenDisabled
+			aria-describedby={ isQuotaFull ? 'edge-rules-quota' : undefined }
+			onClick={ () => navigate( { to: `/sites/${ site.slug }/edge-rules/add` } ) }
+			__next40pxDefaultSize
+		>
+			{ __( 'Add rule' ) }
+		</Button>
+	);
 
 	const renderRules = () => {
 		if ( isLoading ) {
-			return (
-				<Card>
-					<CardBody>
-						<Spinner />
-					</CardBody>
-				</Card>
-			);
+			return <RulesSkeleton />;
 		}
 
 		if ( error ) {
@@ -61,11 +73,15 @@ function EdgeRulesList( { site }: { site: Site } ) {
 
 		if ( groups.length === 0 ) {
 			return (
-				<Card>
-					<CardBody>
-						<Text variant="muted">{ __( 'Your site has no edge rules yet.' ) }</Text>
-					</CardBody>
-				</Card>
+				<EmptyState.Wrapper isCompact>
+					<EmptyState.Header>
+						<EmptyState.Title>{ __( 'Your site has no edge rules yet.' ) }</EmptyState.Title>
+						<EmptyState.Description>
+							{ __( 'Start from a popular rule, or build your own.' ) }
+						</EmptyState.Description>
+					</EmptyState.Header>
+					{ addRuleButton }
+				</EmptyState.Wrapper>
 			);
 		}
 
@@ -73,10 +89,17 @@ function EdgeRulesList( { site }: { site: Site } ) {
 			<Card key={ group.phase }>
 				<CardHeader>
 					<Stack direction="column" gap="xs">
-						<Heading level={ 2 } size={ 15 } weight={ 500 }>
-							{ group.label }
-						</Heading>
-						<Text variant="muted">{ getPhaseDescription( group.phase ) }</Text>
+						<Stack gap="sm" align="center" justify="flex-start">
+							<Heading level={ 2 } size={ 15 } weight={ 500 }>
+								{ group.label }
+							</Heading>
+							{ runningPhases.includes( group.phase ) && (
+								<Badge intent="none">
+									{ getRunOrderLabel( runningPhases.indexOf( group.phase ) + 1 ) }
+								</Badge>
+							) }
+						</Stack>
+						<Text tone="muted">{ getPhaseDescription( group.phase ) }</Text>
 					</Stack>
 				</CardHeader>
 				<CardBody>
@@ -107,7 +130,7 @@ function EdgeRulesList( { site }: { site: Site } ) {
 					actions={
 						<Stack gap="lg" align="center" justify="flex-end">
 							{ quota && (
-								<Text id="edge-rules-quota" variant="muted">
+								<Text id="edge-rules-quota" tone="muted">
 									{ sprintf(
 										/* translators: %1$d: number of rules the site has, %2$d: the most rules it can have */
 										__( 'Rules used: %1$d of %2$d' ),
@@ -116,16 +139,7 @@ function EdgeRulesList( { site }: { site: Site } ) {
 									) }
 								</Text>
 							) }
-							<Button
-								variant="primary"
-								disabled={ isLoading || !! error || isQuotaFull }
-								accessibleWhenDisabled
-								aria-describedby={ isQuotaFull ? 'edge-rules-quota' : undefined }
-								onClick={ () => navigate( { to: `/sites/${ site.slug }/edge-rules/add` } ) }
-								__next40pxDefaultSize
-							>
-								{ __( 'Add rule' ) }
-							</Button>
+							{ addRuleButton }
 						</Stack>
 					}
 				/>

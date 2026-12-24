@@ -44,7 +44,8 @@
 	"files": [
 		"dist",
 		"src",
-		"styles"
+		"styles",
+		"!**/*.tsbuildinfo"
 	],
 	"types": "dist/types",
 	"dependencies": {
@@ -117,7 +118,7 @@
 		"typescript": "npm:@typescript/typescript6@^6.0.2",
 		"vite": "^8.4.4",
 		"vitest": "^5.1.2",
-		"webpack": "^5.113.0"
+		"webpack": "^5.114.3"
 	},
 	"scripts": {
 		"clean": "tsc --build ./tsconfig.json ./tsconfig-cjs.json --clean && rm -rf dist",

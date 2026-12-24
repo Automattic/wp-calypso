@@ -199,7 +199,11 @@ $resource-brands: (
 }
 
 .dashboard-resources-learn__recommendation-description {
+	display: -webkit-box;
 	grid-area: 3 / 1;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 3;
 }
 
 @media ( prefers-reduced-motion: no-preference ) {

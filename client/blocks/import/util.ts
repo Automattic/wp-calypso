@@ -26,24 +26,16 @@ const platformMap: { [ key in ImporterPlatform ]: string } = {
 	ghost: 'Ghost',
 	livejournal: 'LiveJournal',
 	movabletype: 'Movable Type & TypePad',
-	xanga: 'Xanga',
 	substack: 'Substack',
 	unknown: 'Unknown',
 };
 
 export const platformImporterNameMap: { [ key: string ]: string } = {
-	xanga: 'xanga-wxr',
 	ghost: 'ghost_import',
 	movabletype: 'mt',
 };
 
-export const orgImporters: ImporterPlatform[] = [
-	'xanga',
-	'tumblr',
-	'movabletype',
-	'livejournal',
-	'ghost',
-];
+export const orgImporters: ImporterPlatform[] = [ 'tumblr', 'movabletype', 'livejournal', 'ghost' ];
 
 /**
  * Platform name helpers

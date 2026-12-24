@@ -6,7 +6,7 @@ import { deepClone } from '../utils/deep-clone';
 import { isRecord } from '../utils/is-record';
 import { APPLY_BLOCK_EDITS_ABILITY_NAME, GET_BLOCK_TREE_ABILITY_NAME } from './contracts';
 import { withErrorType } from './error-type';
-import { getBlockTreeBlocks } from './tool-calls';
+import { getBlockTreeBlocks, toErrorResult } from './tool-calls';
 import type { AbilityResult } from '../abilities/types';
 import type { ToolProvider } from '../extension-types';
 
@@ -55,16 +55,12 @@ export function withBlockEditCorrections( toolProvider: ToolProvider ): ToolProv
 				} );
 			} catch ( error ) {
 				if ( ! isRecord( error ) || error.code !== 'rest_ability_not_found' ) {
-					const message =
-						isRecord( error ) && typeof error.message === 'string'
-							? error.message
-							: String( error );
 					const isInputRejected =
 						isRecord( error ) && isRecord( error.data ) && error.data.status === 400;
 
 					return withErrorType(
 						isInputRejected ? 'invalid_input' : 'correction_failed',
-						errorResult( message )
+						toErrorResult( error )
 					);
 				}
 			}

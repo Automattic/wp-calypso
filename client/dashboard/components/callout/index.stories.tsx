@@ -1,5 +1,6 @@
 import { Meta, StoryObj } from '@storybook/react';
-import { Button, __experimentalText as Text } from '@wordpress/components';
+import { Button } from '@wordpress/components';
+import { Text } from '../text';
 import { Callout } from './';
 
 const meta: Meta< typeof Callout > = {
@@ -15,7 +16,7 @@ export const Default: Story = {
 	args: {
 		title: 'Let our WordPress.com experts build your site!',
 		description: (
-			<Text as="p" variant="muted">
+			<Text tone="muted" render={ <p /> }>
 				Hire our dedicated experts to build a handcrafted, personalized website. Share some details
 				about what you’re looking for, and we’ll make it happen.
 			</Text>

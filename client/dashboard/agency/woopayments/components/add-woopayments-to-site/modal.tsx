@@ -1,10 +1,11 @@
-import { __experimentalText as Text, Button, Modal } from '@wordpress/components';
+import { Button, Modal } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Link, Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { ButtonStack } from '../../../../components/button-stack';
 import RouterLink from '../../../../components/router-link';
+import { Text } from '../../../../components/text';
 import ModalStickyFooter from '../../../components/modal-sticky-footer';
 import AddWooPaymentsToSiteTable, { type WooPaymentsSiteItem } from './add-site-table';
 import type { RecordTracksEvent } from '../../types';

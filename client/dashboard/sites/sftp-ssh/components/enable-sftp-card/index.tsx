@@ -1,6 +1,6 @@
 import { siteSftpUsersCreateMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import { __experimentalText as Text, Button, Panel, PanelBody } from '@wordpress/components';
+import { Button, Panel, PanelBody } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Link, Stack } from '@wordpress/ui';
@@ -9,6 +9,7 @@ import { ButtonStack } from '../../../../components/button-stack';
 import { Card, CardBody } from '../../../../components/card';
 import InlineSupportLink from '../../../../components/inline-support-link';
 import { SectionHeader } from '../../../../components/section-header';
+import { Text } from '../../../../components/text';
 
 const FILEZILLA_URL = 'https://filezilla-project.org/';
 
@@ -74,7 +75,7 @@ export default function EnableSftpCard( {
 							</PanelBody>
 						) }
 					</Panel>
-					<Text variant="muted" size="12px" lineHeight="16px" as="p">
+					<Text variant="body-sm" tone="muted" render={ <p /> }>
 						{ createInterpolateElement(
 							__(
 								'<strong>Ready to access your website files?</strong> Keep in mind, if mistakes happen you can restore your last backup, but will lose changes made after the backup date.'

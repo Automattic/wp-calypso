@@ -1,16 +1,12 @@
 import { fetchDomainInboundTransferStatus } from '@automattic/api-core';
-import {
-	Button,
-	__experimentalHeading as Heading,
-	__experimentalText as Text,
-	Icon,
-} from '@wordpress/components';
+import { Button, __experimentalHeading as Heading, Icon } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { lock } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { Card, CardBody } from '../../../../components/card';
 import Notice from '../../../../components/notice';
+import { Text } from '../../../../components/text';
 import { TransferStepComponentProps } from '../../types';
 
 export function TransferUnlock( {
@@ -86,7 +82,7 @@ export function TransferUnlock( {
 								<Heading level="3">{ getHeadingText() }</Heading>
 							</Stack>
 						) }
-						<Text as="p">
+						<Text render={ <p /> }>
 							{ ( isInitiallyUnknown || allowSkip ) && (
 								<>{ __( 'Please check that your domain is unlocked.' ) } </>
 							) }
@@ -97,7 +93,7 @@ export function TransferUnlock( {
 								) }
 							</span>
 						</Text>
-						<Text as="p">
+						<Text render={ <p /> }>
 							{ __( 'It might take a few minutes for any changes to take effect.' ) }
 							<br />
 							{ __( 'Once you have unlocked your domain click on the button below to proceed.' ) }

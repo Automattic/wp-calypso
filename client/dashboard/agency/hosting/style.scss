@@ -121,6 +121,10 @@
 	color: var( --wp-components-color-accent-inverted, $white );
 }
 
+.dashboard-marketplace-hosting__step-number-label {
+	font-weight: var( --wpds-typography-font-weight-emphasis );
+}
+
 // Phones: the selected plan and its button stay in a bar at the bottom of the
 // screen until the order summary scrolls into view.
 .dashboard-marketplace-hosting__buy-bar {

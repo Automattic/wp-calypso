@@ -1,4 +1,4 @@
-import { __experimentalText as Text, Button, Popover } from '@wordpress/components';
+import { Button, Popover } from '@wordpress/components';
 import { sprintf, __ } from '@wordpress/i18n';
 import { closeSmall } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
@@ -6,6 +6,7 @@ import { useState, useContext, useEffect } from 'react';
 import { CardBody } from '../card';
 import { SectionHeader } from '../section-header';
 import { SilentErrorBoundary } from '../silent-error-boundary';
+import { Text } from '../text';
 import { GuidedTourContext } from './context';
 import type { ComponentProps, CSSProperties } from 'react';
 
@@ -133,13 +134,11 @@ function GuidedTourStepContents( {
 								/>
 							) }
 						</Stack>
-						<Text as="p" lineHeight="20px">
-							{ currentTour.description }
-						</Text>
+						<Text render={ <p /> }>{ currentTour.description }</Text>
 					</Stack>
 					<Stack gap="sm" align="center" justify="space-between">
 						{ totalSteps > 1 && (
-							<Text variant="muted" size={ 12 } style={ { flexShrink: 0 } }>
+							<Text variant="body-sm" tone="muted" style={ { flexShrink: 0 } }>
 								{ sprintf(
 									// translators: %(currentStep)s is the number of the current step and %(totalSteps)s is the number of total steps.
 									__( '%(currentStep)s of %(totalSteps)s' ),

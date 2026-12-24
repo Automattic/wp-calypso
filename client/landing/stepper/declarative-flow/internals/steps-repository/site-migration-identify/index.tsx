@@ -1,38 +1,38 @@
-import { getUrlParts } from '@automattic/calypso-url';
 import { localizeUrl, useLocale } from '@automattic/i18n-utils';
 import { Step } from '@automattic/onboarding';
 import { useQueryClient } from '@tanstack/react-query';
-import { Notice, VisuallyHidden } from '@wordpress/components';
+import { VisuallyHidden } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
-import clsx from 'clsx';
+import { Notice } from '@wordpress/ui';
 import { useTranslate } from 'i18n-calypso';
 import { type FC, useEffect, useState, useCallback, useRef } from 'react';
 import CaptureInput from 'calypso/blocks/import/capture/capture-input';
 import { getUrlValidationError } from 'calypso/blocks/import/capture/url-validation-message-helper';
-import { convertPlatformName } from 'calypso/blocks/import/util';
 import DocumentHead from 'calypso/components/data/document-head';
 import {
 	seedAnalyzeUrlQuery,
 	useAnalyzeUrlQuery,
 } from 'calypso/data/site-profiler/use-analyze-url-query';
 import { useHostingProviderQuery } from 'calypso/data/site-profiler/use-hosting-provider-query';
+import {
+	MANUAL_PLATFORMS,
+	type ManualPlatform,
+} from 'calypso/landing/stepper/declarative-flow/migration/static-import';
 import { useQuery } from 'calypso/landing/stepper/hooks/use-query';
 import { isSiteAddress } from 'calypso/landing/stepper/utils/site-address';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { urlToDomain } from 'calypso/lib/url';
-import { BrandPanel } from '../../components/brand-panel';
+import { withLocale } from '../../../helpers/with-locale';
+import { MigrationStepLayout } from '../../components/brand-panel/migration';
 import { useFlowState, type AnyFlowInitialize } from '../../state-manager/store';
 import { createSitePreviewScreenshot } from '../components/site-preview/mshot';
-import { isSourceUnreachable } from './is-source-unreachable';
-import warningIcon from './warning.svg';
+import { getSourceProblem } from './get-source-problem';
 import type { Step as StepType } from '../../types';
 import type { UrlData } from 'calypso/blocks/import/types';
 
 import 'calypso/components/account-template/style.scss';
 import './style.scss';
-
-type ConnectionIssue = 'unreachable';
 
 // How long checking a site stays on screen at least, so a quick answer doesn't flash past.
 const MINIMUM_CHECK_DURATION_MS = 1500;
@@ -44,28 +44,26 @@ interface Props {
 	onComplete: ( siteInfo: Omit< UrlData, 'meta' >, hostingProviderSlug?: string ) => void;
 	onSkip: ( from?: string ) => void;
 	hideImporterListLink: boolean;
-	onVisibilityChange: ( isVisible: boolean, issue?: ConnectionIssue ) => void;
-	isManualWordPress: boolean;
+	onCheckingChange: ( isChecking: boolean ) => void;
+	manualPlatform?: ManualPlatform;
 	siteURL: string;
 	onSiteURLChange: ( url: string ) => void;
 	destinationSiteUrls?: string[];
-	renderV2?: boolean;
 }
 
-export const Analyzer: FC< Props > = ( {
+const Analyzer: FC< Props > = ( {
 	onComplete,
 	onSkip,
-	onVisibilityChange,
-	hideImporterListLink = false,
-	isManualWordPress,
+	onCheckingChange,
+	hideImporterListLink,
+	manualPlatform,
 	siteURL,
 	onSiteURLChange,
 	destinationSiteUrls = [],
-	renderV2 = false,
 } ) => {
 	const translate = useTranslate();
+	const locale = useLocale();
 	const { get, set } = useFlowState< AnyFlowInitialize >();
-	const enteredURL = /^https?:\/\//i.test( siteURL ) ? siteURL : `https://${ siteURL }`;
 	const isDestinationUrl = ( sourceUrl: string ) => isSiteAddress( sourceUrl, destinationSiteUrls );
 	const isDestinationSite = isDestinationUrl( siteURL );
 	const queryClient = useQueryClient();
@@ -80,16 +78,16 @@ export const Analyzer: FC< Props > = ( {
 		error,
 	} = useAnalyzeUrlQuery( siteURL, siteURL !== '' && ! isDestinationSite );
 
-	let connectionIssue: ConnectionIssue | undefined;
-	if ( ! isManualWordPress && ! isDestinationSite && siteURL && ! isFetching ) {
-		if ( isSourceUnreachable( siteInfo, error ) ) {
-			connectionIssue = 'unreachable';
-		}
-	}
+	const problem =
+		siteURL && ! isDestinationSite && ! isFetching
+			? getSourceProblem( siteInfo, error, manualPlatform )
+			: undefined;
+	// The migration doesn't reach a WordPress site the way we just did, so being blocked here doesn't
+	// rule it out. The confirmation warns about it.
+	const isStopped = !! problem && ! ( manualPlatform === 'wordpress' && problem === 'blocked' );
 
 	// Fetch hosting provider after we get site info
-	const domain =
-		siteInfo && ! connectionIssue && ! isDestinationSite ? urlToDomain( siteInfo.url ) : '';
+	const domain = siteInfo && ! isStopped && ! isDestinationSite ? urlToDomain( siteInfo.url ) : '';
 	const {
 		data: hostingProviderData,
 		isFetching: isFetchingHosting,
@@ -113,68 +111,76 @@ export const Analyzer: FC< Props > = ( {
 		const timeout = setTimeout( () => setIsHeld( false ), MINIMUM_CHECK_DURATION_MS );
 		return () => clearTimeout( timeout );
 	}, [ isHeld ] );
-	const shownIssue = isHeld ? undefined : connectionIssue;
 
 	// Update loading state to include hosting check
 	const isScanning =
 		! isDestinationSite &&
-		! shownIssue &&
-		( isHeld || isFetching || isFetchingHosting || ( isFetched && ! hasError ) );
-	const isFormHidden = !! shownIssue;
+		( isHeld || isFetching || isFetchingHosting || ( isFetched && ! hasError && ! isStopped ) );
 
 	useEffect( () => {
 		if (
 			siteURL &&
 			! isDestinationSite &&
-			( siteInfo || ( isManualWordPress && hasError ) ) &&
+			siteInfo &&
 			! isHeld &&
-			! connectionIssue &&
-			( ! hasError || isManualWordPress ) &&
+			! isStopped &&
+			! hasError &&
 			! isFetching &&
 			! isFetchingHosting &&
-			( hostingProviderData || hasHostingError || ( isManualWordPress && hasError ) )
+			( hostingProviderData || hasHostingError )
 		) {
 			// The next step looks the source up by the address the analyzer settled on.
-			if ( siteInfo ) {
-				seedAnalyzeUrlQuery( queryClient, siteInfo );
-			}
-			onCompleteRef.current(
-				siteInfo ?? { url: enteredURL, platform: 'wordpress' },
-				hostingProviderData?.hosting_provider?.slug
-			);
+			seedAnalyzeUrlQuery( queryClient, siteInfo );
+			onCompleteRef.current( siteInfo, hostingProviderData?.hosting_provider?.slug );
 		}
 	}, [
 		siteURL,
 		isDestinationSite,
 		siteInfo,
-		isManualWordPress,
-		enteredURL,
 		isHeld,
 		hostingProviderData,
 		hasHostingError,
 		hasError,
 		isFetching,
 		isFetchingHosting,
-		connectionIssue,
+		isStopped,
 		queryClient,
 	] );
 
 	useEffect( () => {
-		onVisibilityChange?.( ! isScanning, shownIssue );
-	}, [ isScanning, shownIssue, onVisibilityChange ] );
+		onCheckingChange( isScanning );
+	}, [ isScanning, onCheckingChange ] );
 
-	const sourceURL = ! hasError && siteInfo ? siteInfo.url : enteredURL;
-	const { hostname } = getUrlParts( sourceURL );
-	const platformName =
-		siteInfo?.platform && siteInfo.platform !== 'unknown'
-			? convertPlatformName( siteInfo.platform )
-			: undefined;
-
-	let platformListLabel = translate( 'Or <button>pick your current platform from a list</button>' );
-	if ( isManualWordPress ) {
-		platformListLabel = translate( 'Or <button>select another platform from the list</button>' );
-	} else if ( renderV2 ) {
-		platformListLabel = translate( '<button>See other ways to move</button>' );
+	let notice: { title?: string; description: string } | undefined;
+	if ( isDestinationSite ) {
+		notice = {
+			description: __(
+				'This is your destination site. Enter the address of the site you want to copy.'
+			),
+		};
+	} else if ( isScanning || ! siteURL ) {
+		notice = undefined;
+	} else if ( problem === 'blocked' ) {
+		notice = {
+			title: translate( 'Your site is blocking us' ),
+			description: translate(
+				'Something on your site, like a firewall or a password, is stopping us from loading it. Try temporarily turning off any bot protections or extra security plugins, then try again.'
+			),
+		};
+	} else if ( problem === 'parked' ) {
+		notice = {
+			title: translate( 'There’s no website at this address yet' ),
+			description: translate( 'Check the address, or enter a different one.' ),
+		};
+	} else if ( problem ) {
+		notice = {
+			title: translate( 'We couldn’t reach your site' ),
+			description: translate(
+				'Check that the address is correct and that the site loads in your browser.'
+			),
+		};
+	} else if ( hasError ) {
+		notice = { description: translate( 'We couldn’t check your site. Try again.' ) };
 	}
 
 	return (
@@ -182,59 +188,16 @@ export const Analyzer: FC< Props > = ( {
 			<VisuallyHidden role="status">
 				{ isScanning ? translate( 'Checking your site' ) : '' }
 			</VisuallyHidden>
-			{ isFormHidden && (
-				<div className="site-migration-identify__checking">
-					<div className="site-migration-identify__summary">
-						<span>{ hostname }</span>
-						<Step.LinkButton href={ sourceURL } target="_blank" rel="noopener noreferrer">
-							{ platformName
-								? translate( '%(platform)s site ↗', { args: { platform: platformName } } )
-								: translate( 'View site ↗' ) }
-						</Step.LinkButton>
-					</div>
-					<div className="site-migration-identify__status site-migration-identify__connection-issue">
-						<Notice status="warning" isDismissible={ false }>
-							<img src={ warningIcon } alt="" width={ 24 } height={ 24 } />
-							<span>{ translate( 'Couldn’t connect' ) }</span>
-						</Notice>
-						<p>
-							{ translate(
-								'Check the address and try again. If your site is down, our team can take a look and help you move it once it’s back.'
-							) }
-						</p>
-						<div className="site-migration-identify__actions">
-							<Step.PrimaryButton onClick={ () => refetch() }>
-								{ translate( 'Try again' ) }
-							</Step.PrimaryButton>
-						</div>
-						<Step.LinkButton onClick={ () => onSkip( sourceURL ) }>
-							{ translate( 'pick your current platform from a list' ) }
-						</Step.LinkButton>
-					</div>
-				</div>
-			) }
-			<div className="import__capture-container" hidden={ isFormHidden }>
-				{ isDestinationSite && (
-					<Notice
-						status="error"
-						isDismissible={ false }
+			<div className="import__capture-container">
+				{ notice && (
+					<Notice.Root
+						intent="error"
+						role="alert"
 						className="site-migration-identify__analysis-error"
 					>
-						<span role="alert">
-							{ __(
-								'This is your destination site. Enter the address of the site you want to copy.'
-							) }
-						</span>
-					</Notice>
-				) }
-				{ siteURL && hasError && ! isDestinationSite && ! isScanning && ! shownIssue && (
-					<Notice
-						status="error"
-						isDismissible={ false }
-						className="site-migration-identify__analysis-error"
-					>
-						<span role="alert">{ translate( 'We couldn’t check your site. Try again.' ) }</span>
-					</Notice>
+						{ notice.title && <Notice.Title>{ notice.title }</Notice.Title> }
+						<Notice.Description>{ notice.description }</Notice.Description>
+					</Notice.Root>
 				) }
 				<CaptureInput
 					onInputEnter={ ( url ) => {
@@ -263,22 +226,28 @@ export const Analyzer: FC< Props > = ( {
 					} }
 					placeholder={ translate( 'your-existing-site.com' ) }
 					label={ translate( 'Site address' ) }
-					dontHaveSiteAddressLabel={ platformListLabel }
-					hideImporterListLink={ hideImporterListLink && ! ( siteURL && hasError ) }
-					nextLabelText={ renderV2 ? translate( 'Check my site' ) : translate( 'Continue' ) }
+					dontHaveSiteAddressLabel={ translate( '<button>See other ways to move</button>' ) }
+					hideImporterListLink={ hideImporterListLink && ! ( siteURL && ( hasError || problem ) ) }
+					secondaryLink={
+						! isScanning &&
+						problem === 'parked' && (
+							<a href={ withLocale( '/setup/onboarding', locale ) }>
+								{ translate( 'Create a new WordPress.com site' ) }
+							</a>
+						)
+					}
+					nextLabelText={ translate( 'Check my site' ) }
 				/>
 			</div>
 		</>
 	);
 };
 
-export type SiteMigrationIdentifyAction = 'continue' | 'skip_platform_identification';
-
 const SiteMigrationIdentify: StepType< {
-	accepts: { checkOnArrival?: boolean; destinationSiteUrls?: string[]; renderV2?: boolean };
+	accepts: { checkOnArrival?: boolean; destinationSiteUrls?: string[] };
 	submits:
 		| {
-				action: SiteMigrationIdentifyAction;
+				action: 'continue' | 'skip_platform_identification';
 				platform?: string;
 				from?: string;
 				host?: string;
@@ -288,52 +257,44 @@ const SiteMigrationIdentify: StepType< {
 				identifiedBy?: 'link';
 		  }
 		| undefined;
-} > = function ( {
-	navigation,
-	flow,
-	stepName,
-	checkOnArrival = false,
-	destinationSiteUrls,
-	renderV2 = false,
-} ) {
+} > = function ( { navigation, flow, stepName, checkOnArrival = false, destinationSiteUrls } ) {
 	const translate = useTranslate();
 	const locale = useLocale();
 	const isLargeViewport = useViewportMatch( 'large' );
-	const isTwoColumn = renderV2 && isLargeViewport;
 
 	const handleSubmit = useCallback(
-		async (
-			action: SiteMigrationIdentifyAction,
-			data?: {
-				platform: string;
-				from: string;
-				host?: string;
-				isWpcom?: boolean;
-				staticSiteImportable?: boolean;
-				identifiedBy?: 'link';
-			}
-		) => {
-			// If we have a URL of the source, we send requests to the mShots API to create screenshots
-			// early in the flow to avoid long loading times in the site check step.
-			// Because mShots API can often take a long time to generate screenshots.
-			if ( data?.from ) {
-				createSitePreviewScreenshot( data.from );
-			}
-
-			navigation?.submit?.( { action, ...data } );
+		async ( source: {
+			platform: string;
+			from: string;
+			host?: string;
+			isWpcom?: boolean;
+			staticSiteImportable?: boolean;
+			identifiedBy?: 'link';
+		} ) => {
+			// mShots can take a long time to generate a screenshot, so ask for the site check step's early.
+			createSitePreviewScreenshot( source.from );
+			navigation?.submit?.( { action: 'continue', ...source } );
 		},
 		[ navigation ]
 	);
 
 	const urlQueryParams = useQuery();
 
-	const isManualWordPress = urlQueryParams.get( 'manualPlatform' ) === 'wordpress';
+	const manualPlatform = MANUAL_PLATFORMS.find(
+		( choice ) => choice === urlQueryParams.get( 'manualPlatform' )
+	);
+	const isManualWordPress = manualPlatform === 'wordpress';
 
 	// A landing page that already looked the source up hands over what it found, so it goes straight on.
 	const [ handedOver ] = useState( () => {
 		const from = urlQueryParams.get( 'from' ) || '';
 		const platform = urlQueryParams.get( 'platform' );
-		if ( ! checkOnArrival || isManualWordPress || ! platform || getUrlValidationError( from ) ) {
+		const staticSiteImportable = urlQueryParams.get( 'staticSiteImportable' ) === 'true';
+		if ( ! checkOnArrival || manualPlatform || ! platform || getUrlValidationError( from ) ) {
+			return undefined;
+		}
+		// It doesn't say whether we can copy the site, so look it up.
+		if ( platform !== 'wordpress' && ! staticSiteImportable ) {
 			return undefined;
 		}
 		return {
@@ -341,7 +302,7 @@ const SiteMigrationIdentify: StepType< {
 			platform,
 			host: urlQueryParams.get( 'host' ) || undefined,
 			isWpcom: urlQueryParams.get( 'isWpcom' ) === 'true',
-			staticSiteImportable: urlQueryParams.get( 'staticSiteImportable' ) === 'true',
+			staticSiteImportable,
 			identifiedBy: 'link' as const,
 		};
 	} );
@@ -349,16 +310,15 @@ const SiteMigrationIdentify: StepType< {
 	useEffect( () => {
 		if ( handedOver && ! hasHandedOver.current ) {
 			hasHandedOver.current = true;
-			handleSubmit( 'continue', handedOver );
+			handleSubmit( handedOver );
 		}
 	}, [ handedOver, handleSubmit ] );
 
 	const [ siteURL, setSiteURL ] = useState( () => {
 		const from = urlQueryParams.get( 'from' ) || '';
-		return checkOnArrival && ! isManualWordPress && ! getUrlValidationError( from ) ? from : '';
+		return checkOnArrival && ! manualPlatform && ! getUrlValidationError( from ) ? from : '';
 	} );
-	const [ isVisible, setIsVisible ] = useState( ! siteURL );
-	const [ connectionIssue, setConnectionIssue ] = useState< ConnectionIssue >();
+	const [ isChecking, setIsChecking ] = useState( !! siteURL );
 
 	useEffect( () => {
 		const onPageShow = ( event: PageTransitionEvent ) => {
@@ -370,7 +330,6 @@ const SiteMigrationIdentify: StepType< {
 		return () => window.removeEventListener( 'pageshow', onPageShow );
 	}, [] );
 
-	const isChecking = ! isVisible;
 	// A check usually takes a second or two, so the way out of one only shows once it's slow.
 	const [ isCheckSlow, setIsCheckSlow ] = useState( false );
 	useEffect( () => {
@@ -384,7 +343,7 @@ const SiteMigrationIdentify: StepType< {
 	const contentRef = useRef< HTMLDivElement >( null );
 	const [ isReturningToAddress, setIsReturningToAddress ] = useState( false );
 	const changeAddress =
-		( isChecking && isCheckSlow ) || connectionIssue
+		isChecking && isCheckSlow
 			? () => {
 					setSiteURL( '' );
 					setIsReturningToAddress( true );
@@ -402,20 +361,16 @@ const SiteMigrationIdentify: StepType< {
 			input.focus();
 			setIsReturningToAddress( false );
 		}
-	}, [ isReturningToAddress, siteURL, isVisible, connectionIssue ] );
-	let title = isManualWordPress
+	}, [ isReturningToAddress, siteURL, isChecking ] );
+	const title = isManualWordPress
 		? translate( "Let's find your WordPress site" )
 		: translate( "Let's find your site" );
-	let subTitle = renderV2
-		? undefined
-		: translate( 'Enter your current site address below to get started.' );
-	if ( connectionIssue === 'unreachable' ) {
-		title = translate( 'We couldn’t reach your site' );
-		subTitle = translate(
-			'It may be offline, behind a login, or blocking automated visitors. Nothing has changed on your site.'
-		);
+	let subTitle;
+	if ( isManualWordPress ) {
+		subTitle = translate( 'We’ll move everything, including its content, themes and plugins.' );
+	} else if ( manualPlatform === 'static' ) {
+		subTitle = translate( 'We can copy your pages, images, and design to WordPress.com.' );
 	}
-
 	if ( handedOver ) {
 		return <Step.Loading />;
 	}
@@ -423,19 +378,16 @@ const SiteMigrationIdentify: StepType< {
 	const stepContent = (
 		<Analyzer
 			destinationSiteUrls={ destinationSiteUrls }
-			renderV2={ renderV2 }
 			onComplete={ (
 				{ platform, url, platform_data, static_site_importable },
 				hostingProviderSlug
 			) =>
-				handleSubmit( 'continue', {
+				handleSubmit( {
 					platform: isManualWordPress ? 'wordpress' : platform,
 					from: url,
 					host: hostingProviderSlug,
 					...( platform_data?.is_wpcom ? { isWpcom: true } : {} ),
-					...( ! isManualWordPress && static_site_importable
-						? { staticSiteImportable: true }
-						: {} ),
+					...( ! manualPlatform && static_site_importable ? { staticSiteImportable: true } : {} ),
 				} ).catch( () => setSiteURL( '' ) )
 			}
 			hideImporterListLink={ urlQueryParams.get( 'hide_importer_link' ) === 'true' }
@@ -445,18 +397,20 @@ const SiteMigrationIdentify: StepType< {
 					...( from ? { from } : {} ),
 				} )
 			}
-			isManualWordPress={ isManualWordPress }
+			manualPlatform={ manualPlatform }
 			siteURL={ siteURL }
 			onSiteURLChange={ setSiteURL }
-			onVisibilityChange={ ( isVisible, issue ) => {
-				setIsVisible( isVisible );
-				setConnectionIssue( issue );
-			} }
+			onCheckingChange={ setIsChecking }
 		/>
 	);
 
 	const topBar = (
 		<Step.TopBar
+			leftElement={
+				manualPlatform && navigation.goBack ? (
+					<Step.BackButton onClick={ navigation.goBack } />
+				) : undefined
+			}
 			logoHref={ localizeUrl( 'https://wordpress.com/', locale ) }
 			onLogoClick={ () =>
 				recordTracksEvent( 'calypso_signup_logo_click', { flow, step: stepName } )
@@ -464,66 +418,26 @@ const SiteMigrationIdentify: StepType< {
 		/>
 	);
 
-	const className = clsx( 'step-container-v2--site-migration-identify', {
-		'site-migration-identify--connection-issue': !! connectionIssue,
-		'site-migration-identify--v2': renderV2,
-	} );
-
-	const content = (
-		<div className="account-template" ref={ contentRef }>
-			<Step.Heading
-				text={ title }
-				subText={ subTitle }
-				align={ isTwoColumn ? 'left' : undefined }
-			/>
-			{ stepContent }
-			{ changeAddress && (
-				<div className="account-template__secondary-actions">
-					<Step.LinkButton onClick={ changeAddress }>
-						{ translate( 'Change address' ) }
-					</Step.LinkButton>
-				</div>
-			) }
-		</div>
-	);
-
-	if ( isTwoColumn ) {
-		return (
-			<>
-				<DocumentHead title={ title } />
-				<Step.TwoColumnLayout
-					className="site-migration-identify--two-column"
-					firstColumnWidth={ 6 }
-					secondColumnWidth={ 6 }
-					columns={ 12 }
-					noInlinePadding
-					isFullWidth
-				>
-					<Step.CenteredColumnLayout
-						className={ className }
-						verticalAlign="center"
-						columnWidth={ 4 }
-						topBar={ topBar }
-					>
-						{ content }
-					</Step.CenteredColumnLayout>
-					<BrandPanel
-						className="brand-panel--migration"
-						description={ translate(
-							'From Barbara’s business to Sam’s blog, your site will be in good company.'
-						) }
-					/>
-				</Step.TwoColumnLayout>
-			</>
-		);
-	}
-
 	return (
 		<>
 			<DocumentHead title={ title } />
-			<Step.CenteredColumnLayout className={ className } columnWidth={ 4 } topBar={ topBar }>
-				{ content }
-			</Step.CenteredColumnLayout>
+			<MigrationStepLayout className="step-container-v2--site-migration-identify" topBar={ topBar }>
+				<div className="account-template" ref={ contentRef }>
+					<Step.Heading
+						text={ title }
+						subText={ subTitle }
+						align={ isLargeViewport ? 'left' : undefined }
+					/>
+					{ stepContent }
+					{ changeAddress && (
+						<div className="account-template__secondary-actions">
+							<Step.LinkButton onClick={ changeAddress }>
+								{ translate( 'Change address' ) }
+							</Step.LinkButton>
+						</div>
+					) }
+				</div>
+			</MigrationStepLayout>
 		</>
 	);
 };

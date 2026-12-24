@@ -1,4 +1,5 @@
 import {
+	cleanUpInvites,
 	DataHelper,
 	EmailClient,
 	RestAPIClient,
@@ -30,15 +31,17 @@ test.describe( 'Signup: Blackbox invite accept', { tag: [ tags.AUTHENTICATION ] 
 	skipIfMailosaurLimitReached();
 	const credentials = SecretsManager.secrets.testAccounts.defaultUser;
 	const siteID = credentials.testSites?.primary?.id as number;
+	const ownerRestAPIClient = new RestAPIClient( credentials );
 	const inviteRole = 'Editor';
 
 	const accountsToCleanup: { user: NewUserResponse[ 'body' ]; password: string; email: string }[] =
 		[];
-	// Emails this suite has invited; only their pending invites are deleted in
-	// teardown so concurrent runs' invites are never touched.
+	// Emails this suite has invited, whose pending invites teardown deletes.
 	const createdInviteEmails: string[] = [];
 
 	test.afterAll( async function () {
+		await cleanUpInvites( ownerRestAPIClient, siteID, createdInviteEmails );
+
 		for ( const account of accountsToCleanup ) {
 			const restAPIClient = new RestAPIClient(
 				{ username: account.user.username, password: account.password },
@@ -49,25 +52,6 @@ test.describe( 'Signup: Blackbox invite accept', { tag: [ tags.AUTHENTICATION ] 
 				username: account.user.username,
 				email: account.email,
 			} );
-		}
-
-		if ( ! createdInviteEmails.length ) {
-			return;
-		}
-		// Best-effort cleanup: a failure here must not fail an otherwise-passing
-		// run, so swallow errors and log them instead.
-		try {
-			const restAPIClient = new RestAPIClient( credentials );
-			const staleKeys = ( await restAPIClient.getInvites( siteID, 100 ) )
-				.filter(
-					( invite ) => invite.is_pending && createdInviteEmails.includes( invite.user.email )
-				)
-				.map( ( invite ) => invite.invite_key );
-			if ( staleKeys.length ) {
-				await restAPIClient.deleteInvites( siteID, staleKeys );
-			}
-		} catch ( error ) {
-			process.stderr.write( `[blackbox-signup-invite] invite teardown failed: ${ error }\n` );
 		}
 	} );
 
@@ -80,12 +64,13 @@ test.describe( 'Signup: Blackbox invite accept', { tag: [ tags.AUTHENTICATION ] 
 		clientEmail: EmailClient,
 		testUser: NewTestUserDetails
 	): Promise< string > => {
-		const restAPIClient = new RestAPIClient( credentials );
-
 		// Track before the call: createInvite can create the invite server-side
 		// and still throw, so the email must be queued for teardown regardless.
 		createdInviteEmails.push( testUser.email );
-		await restAPIClient.createInvite( siteID, { email: [ testUser.email ], role: inviteRole } );
+		await ownerRestAPIClient.createInvite( siteID, {
+			email: [ testUser.email ],
+			role: inviteRole,
+		} );
 
 		const message = await clientEmail.getLastMatchingMessage( {
 			inboxId: testUser.inboxId,

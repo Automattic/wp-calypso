@@ -22,7 +22,8 @@
 	},
 	"files": [
 		"dist",
-		"src"
+		"src",
+		"!**/*.tsbuildinfo"
 	],
 	"author": "Automattic Inc.",
 	"license": "GPL-2.0-or-later",

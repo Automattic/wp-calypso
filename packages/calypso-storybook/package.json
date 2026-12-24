@@ -9,7 +9,9 @@
 	"author": "Automattic Inc.",
 	"homepage": "https://github.com/Automattic/wp-calypso",
 	"license": "GPL-2.0-or-later",
-	"main": "./src/index.js",
+	"exports": {
+		"./vite": "./src/vite.mjs"
+	},
 	"repository": {
 		"type": "git",
 		"url": "git+https://github.com/Automattic/wp-calypso.git",
@@ -24,8 +26,7 @@
 		"@automattic/calypso-typescript-config": "workspace:^",
 		"@storybook/addon-docs": "^11.0.7",
 		"@storybook/addon-themes": "^11.0.7",
-		"@storybook/addon-webpack5-compiler-babel": "^4.0.1",
-		"@storybook/react-webpack5": "^11.0.7",
+		"@storybook/react-vite": "^11.0.7",
 		"@types/react": "^19.3.4",
 		"@typescript/native": "npm:typescript@^7.1.2",
 		"react": "^18.3.1",
@@ -34,9 +35,7 @@
 		"typescript": "npm:@typescript/typescript6@^6.0.2"
 	},
 	"dependencies": {
-		"@automattic/calypso-babel-config": "workspace:^",
-		"sass-loader": "^16.0.8",
-		"webpack": "^5.113.0"
+		"vite": "^8.4.4"
 	},
 	"peerDependencies": {
 		"react": "^18.3.1 || ^19.0.0",

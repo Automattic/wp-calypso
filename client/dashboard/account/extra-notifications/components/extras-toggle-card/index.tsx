@@ -74,7 +74,7 @@ export function ExtrasToggleCard< Key extends keyof WpcomNotificationSettings & 
 						__nextHasNoMarginBottom
 						checked={ topToggleChecked }
 						label={
-							<Text weight="bold">
+							<Text variant="heading-md">
 								{ topToggleChecked ? __( 'Unsubscribe from all' ) : __( 'Subscribe to all' ) }
 							</Text>
 						}

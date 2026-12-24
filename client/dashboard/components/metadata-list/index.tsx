@@ -1,5 +1,5 @@
-import { __experimentalText as Text } from '@wordpress/components';
 import { Stack } from '@wordpress/ui';
+import { Text } from '../text';
 import './style.scss';
 
 interface MetadataListProps {
@@ -41,7 +41,7 @@ const MetadataItem = ( { children, title }: MetadataItemProps ) => {
 			className="dashboard-metadata-list-item"
 			style={ { flexShrink: 0 } }
 		>
-			{ title && <Text variant="muted">{ title }</Text> }
+			{ title && <Text tone="muted">{ title }</Text> }
 			{ children && <div className="dashboard-metadata-list-item-children">{ children }</div> }
 		</Stack>
 	);

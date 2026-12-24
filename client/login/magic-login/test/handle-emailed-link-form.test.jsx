@@ -1,17 +1,25 @@
 /** @vitest-environment jsdom */
+import { recordTracksEvent as sendToTracks } from '@automattic/calypso-analytics';
 import page from '@automattic/calypso-router';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { translate } from 'i18n-calypso';
 import { vi } from 'vitest';
+import { getMcpOAuthLoginAttempt } from 'calypso/login/mcp-oauth-context';
 import {
 	rememberRequestedLink,
 	wasLinkRequested,
 } from 'calypso/state/login/magic-login/requested-links';
 import { HandleEmailedLinkForm } from '../handle-emailed-link-form';
+import { getMcpOAuthQuery, getRecordedSteps } from './fixtures/mcp-oauth-query';
 
 const mockIsWebAuthnSupported = vi.fn();
 
+vi.mock( '@automattic/calypso-analytics', async ( importOriginal ) => ( {
+	...( await importOriginal() ),
+	getTrackingPrefs: () => ( { buckets: { analytics: true } } ),
+	recordTracksEvent: vi.fn(),
+} ) );
 vi.mock( '@automattic/calypso-router', () => ( { default: vi.fn() } ) );
 vi.mock( '../emailed-login-link-expired', () => ( { default: () => null } ) );
 vi.mock( 'calypso/lib/webauthn', async () => ( {
@@ -367,5 +375,76 @@ describe( 'HandleEmailedLinkForm confirm-subscription account mismatch', () => {
 			null,
 			'bob@example.com'
 		);
+	} );
+} );
+
+describe( 'HandleEmailedLinkForm MCP OAuth steps', () => {
+	const props = {
+		clientId: '39911',
+		emailAddress: 'user@example.com',
+		token: 'a-token',
+		oauth2Client: {},
+		initialQuery: {},
+		translate: ( text ) => text,
+		fetchMagicLoginAuthenticate: vi.fn(),
+		showMagicLoginLinkExpiredPage: vi.fn(),
+		rebootAfterLogin: vi.fn(),
+		recordTracksEvent: vi.fn(),
+	};
+	const steps = () => getRecordedSteps( vi.mocked( sendToTracks ) );
+	const common = { result: 'required', entry: 'unknown', path: 'unknown' };
+
+	beforeEach( () => {
+		vi.clearAllMocks();
+		window.localStorage.clear();
+	} );
+
+	it( 'records a link that waits for a click once', () => {
+		const query = getMcpOAuthQuery();
+		const { rerender } = render( <HandleEmailedLinkForm { ...props } currentQuery={ query } /> );
+		rerender( <HandleEmailedLinkForm { ...props } currentQuery={ query } isFetching /> );
+
+		expect( steps() ).toEqual( [ { ...common, step: 'email_verify', method: 'email_link' } ] );
+	} );
+
+	it.each( [
+		[ 'that logs in on its own', {}, true ],
+		[ 'that has expired', { isExpired: true }, false ],
+		[ 'outside MCP', { currentQuery: {} }, false ],
+	] )( 'records nothing for a link %s', ( _, overrides, isRequestedHere ) => {
+		if ( isRequestedHere ) {
+			rememberRequestedLink( props.emailAddress );
+		}
+		render(
+			<HandleEmailedLinkForm { ...props } currentQuery={ getMcpOAuthQuery() } { ...overrides } />
+		);
+
+		expect( props.fetchMagicLoginAuthenticate ).toHaveBeenCalledTimes( isRequestedHere ? 1 : 0 );
+		expect( steps() ).toEqual( [] );
+	} );
+
+	it( 'records the second factor a link leads to', () => {
+		const instance = buildInstance( { ...props, currentQuery: getMcpOAuthQuery() } );
+
+		instance.handleSubmit();
+		instance.handleValidToken( { ...instance.props, ...TWO_FACTOR_PROPS } );
+
+		expect( page ).toHaveBeenCalledWith( '/log-in/authenticator' );
+		expect( steps() ).toEqual( [ { ...common, step: 'two_factor', method: 'other' } ] );
+	} );
+
+	it( 'records no second factor for an account without one', () => {
+		const currentQuery = getMcpOAuthQuery();
+		const instance = buildInstance( { ...props, currentQuery } );
+
+		instance.handleSubmit();
+		instance.handleValidToken();
+
+		expect( props.rebootAfterLogin ).toHaveBeenCalledWith(
+			{ magic_login: 1 },
+			undefined,
+			getMcpOAuthLoginAttempt( currentQuery )
+		);
+		expect( steps() ).toEqual( [] );
 	} );
 } );

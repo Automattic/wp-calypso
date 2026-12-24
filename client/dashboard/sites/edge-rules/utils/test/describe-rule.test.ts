@@ -27,7 +27,7 @@ describe( 'describeRule', () => {
 				action: 'challenge',
 				conditions: [ { field: 'geo.country', op: 'in', values: [ 'CN', 'RU' ] } ],
 			} )
-		).toBe( 'Challenge requests where the country is CN or RU' );
+		).toBe( 'Challenge requests where the country is China or Russia' );
 	} );
 
 	test( 'joins conditions with "or" when any of them may match, and groups nested ones', () => {
@@ -49,6 +49,23 @@ describe( 'describeRule', () => {
 		).toBe(
 			'Block requests where the user agent contains BadBot or (the path starts with /wp-admin and the IP address is not in 203.0.113.0/24)'
 		);
+	} );
+
+	test( 'describes a group of starts_with conditions as one condition', () => {
+		expect(
+			describe_( 'managed.security_fence', {
+				action: 'block',
+				conditions: [
+					{
+						logic: 'any',
+						conditions: [
+							{ field: 'http.path', op: 'starts_with', value: '/wp-admin' },
+							{ field: 'http.path', op: 'starts_with', value: '/wp-login.php' },
+						],
+					},
+				],
+			} )
+		).toBe( 'Block requests where the path starts with /wp-admin or /wp-login.php' );
 	} );
 
 	test( 'describes keyed fields and the exists operator', () => {
@@ -105,7 +122,7 @@ describe( 'describeRule', () => {
 				action: 'block',
 				conditions: [ { field: 'geo.country', op: 'in', values: [ 'CN', 'RU' ], negate: true } ],
 			} )
-		).toBe( 'Block requests where the country is none of CN and RU' );
+		).toBe( 'Block requests where the country is none of China and Russia' );
 		expect(
 			describe_( 'managed.security_fence', {
 				action: 'block',

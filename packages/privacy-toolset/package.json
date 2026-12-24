@@ -27,7 +27,8 @@
 	},
 	"files": [
 		"dist",
-		"src"
+		"src",
+		"!**/*.tsbuildinfo"
 	],
 	"types": "dist/types",
 	"publishConfig": {
@@ -69,6 +70,6 @@
 		"typescript": "npm:@typescript/typescript6@^6.0.2",
 		"vite": "^8.4.4",
 		"vitest": "^5.1.2",
-		"webpack": "^5.113.0"
+		"webpack": "^5.114.3"
 	}
 }

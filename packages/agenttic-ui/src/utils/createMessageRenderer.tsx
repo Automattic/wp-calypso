@@ -16,36 +16,6 @@ import type { PluggableList } from 'unified';
 export type MarkdownComponents = Components;
 export type { MarkdownExtensions } from '../markdown-extensions/types';
 
-type StreamingUtils = {
-	parseIncompleteMarkdown: ( text: string ) => string;
-	parseMarkdownIntoBlocks: ( markdown: string ) => Promise< string[] >;
-};
-
-let streamingUtils: StreamingUtils | null = null;
-let streamingPromise: Promise< StreamingUtils > | null = null;
-
-async function loadStreamingUtils(): Promise< StreamingUtils > {
-	if ( streamingUtils ) {
-		return streamingUtils;
-	}
-	if ( streamingPromise ) {
-		return streamingPromise;
-	}
-
-	streamingPromise = Promise.all( [
-		import( './streaming/parseIncompleteMarkdown' ),
-		import( './streaming/parseBlocks' ),
-	] ).then( ( [ incomplete, blocks ] ) => {
-		streamingUtils = {
-			parseIncompleteMarkdown: incomplete.parseIncompleteMarkdown,
-			parseMarkdownIntoBlocks: blocks.parseMarkdownIntoBlocks,
-		};
-		return streamingUtils;
-	} );
-
-	return streamingPromise;
-}
-
 interface CreateMessageRendererOptions {
 	components?: Components;
 	extensions?: MarkdownExtensions;
@@ -91,15 +61,9 @@ export function createMessageRenderer(
 
 		React.useEffect( () => {
 			if ( enableStreaming ) {
-				loadStreamingUtils()
-					.then( async ( utils ) => {
-						const blocks = await utils.parseMarkdownIntoBlocks( children );
-						const processedContent = blocks
-							.map( ( block ) => {
-								return utils.parseIncompleteMarkdown( block.trim() );
-							} )
-							.join( '\n\n' );
-						setProcessedText( processedContent );
+				import( './streaming/closeUnfinishedMarkdown' )
+					.then( ( { closeUnfinishedMarkdown } ) => {
+						setProcessedText( closeUnfinishedMarkdown( children ) );
 					} )
 					.catch( () => {
 						setProcessedText( children );

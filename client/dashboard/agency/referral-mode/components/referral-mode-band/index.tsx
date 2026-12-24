@@ -1,10 +1,6 @@
 import { userPreferenceOptimisticMutation, userPreferenceQuery } from '@automattic/api-queries';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import {
-	__experimentalHeading as Heading,
-	__experimentalText as Text,
-	Button,
-} from '@wordpress/components';
+import { __experimentalHeading as Heading, Button } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
@@ -12,6 +8,7 @@ import { useEffect, useRef } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { Card, CardBody } from '../../../../components/card';
 import InlineSupportLink from '../../../../components/inline-support-link';
+import { Text } from '../../../../components/text';
 import {
 	HOSTING_REFERRAL_COMMISSION_PERCENTAGE,
 	PRODUCTS_REFERRAL_COMMISSION_PERCENTAGE,
@@ -138,12 +135,7 @@ export default function ReferralModeBand( { kind }: { kind: ReferralModeBandKind
 					justify="flex-start"
 					className="referral-mode-band__intro"
 				>
-					<Text
-						className="referral-mode-band__status"
-						size={ 12 }
-						weight={ 500 }
-						color="var( --referral-mode-band-theme )"
-					>
+					<Text variant="body-sm" className="referral-mode-band__status">
 						{ __( 'Referral mode is on' ) }
 					</Text>
 					<Heading level={ 2 } size={ 15 } weight={ 500 } className="referral-mode-band__headline">

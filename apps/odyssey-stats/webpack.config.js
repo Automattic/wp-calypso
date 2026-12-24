@@ -115,8 +115,6 @@ module.exports = {
 		// `import` lets `require()` share a package's ES module build.
 		conditionNames: [ 'calypso:src', '...', 'import' ],
 		alias: {
-			// Resolve fast-deep-equal/es6 to fast-deep-equal/es6/index.js.
-			'fast-deep-equal/es6': 'fast-deep-equal/es6/index.js',
 			// Keep @wordpress/components' base CSS out of the main bundle. wp-admin normally serves
 			// that stylesheet already (see src/lib/load-wp-components-style.ts), and a second,
 			// independently-versioned copy of these unnamespaced class names collides with
