@@ -11,7 +11,8 @@ const POLL_INTERVAL_MS = 5000;
 // 10 min covers worst-case load spikes without leaving users stuck indefinitely.
 const MAX_POLL_ATTEMPTS = 120;
 // The import can't be read for a moment while the Atomic transfer switches the
-// site's database tables, so allow 6 × 5 s = 30 s of failed polls in a row.
+// site's database tables, so only the sixth failed poll in a row, about 25 s
+// after the first, fails the import.
 const MAX_CONSECUTIVE_POLL_ERRORS = 6;
 const EXPORT_EXCLUDE_PATTERNS = [
 	'/*',

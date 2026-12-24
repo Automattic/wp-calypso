@@ -255,10 +255,12 @@ describe( 'importPlaygroundSite', () => {
 				.mockRejectedValueOnce( httpError( 404 ) )
 				.mockResolvedValueOnce( { ...importing, importStatus: 'importSuccess' } );
 
+			const startedAt = Date.now();
 			const result = importPlaygroundSite( 'slug', siteId );
 			await vi.runAllTimersAsync();
 
 			await expect( result ).resolves.toBe( 'import-id' );
+			expect( Date.now() - startedAt ).toBe( 10000 );
 		} );
 
 		it( 'fails once six polls in a row have failed', async () => {
