@@ -51,15 +51,22 @@ describe( 'useStaticSiteImport', () => {
 			.get( `/wpcom/v2/static-site-import-session/${ SESSION_ID }` )
 			.query( true )
 			.reply( 200, session( 'finished', { site_url: 'https://busybears.wordpress.com' } ) );
+		// The refreshed list stays pending until the test has seen the lookup still running.
+		const { promise: listReleased, resolve: releaseList } = Promise.withResolvers< void >();
 		nock( 'https://public-api.wordpress.com' )
 			.get( '/wpcom/v2/wow-funnel/pending' )
 			.query( true )
-			.delay( 100 )
-			.reply( 200, {
-				pending: false,
-				preview_sites: [
-					{ blog_id: SITE_ID, site_slug: 'busybears.wordpress.com', share_url: shareUrl },
-				],
+			.reply( async () => {
+				await listReleased;
+				return [
+					200,
+					{
+						pending: false,
+						preview_sites: [
+							{ blog_id: SITE_ID, site_slug: 'busybears.wordpress.com', share_url: shareUrl },
+						],
+					},
+				];
 			} );
 		const queryClient = new QueryClient( {
 			defaultOptions: { queries: { retry: false } },
@@ -70,6 +77,7 @@ describe( 'useStaticSiteImport', () => {
 
 		await waitFor( () => expect( result.current?.status ).toBe( 'finished' ) );
 		expect( result.current ).toMatchObject( { isLookingUpPreview: true } );
+		releaseList();
 		await waitFor( () =>
 			expect( result.current ).toMatchObject( {
 				previewUrl: shareUrl,
