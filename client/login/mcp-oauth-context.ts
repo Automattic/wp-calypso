@@ -112,7 +112,7 @@ function forDestination(
 // for the same provider and attempt confirms it. That page has already checked the signup URL that
 // a relative Stepper destination needs.
 function matchHandoff( saved: McpOAuthAttempt | null, service: string ) {
-	return matchAttempts( readMcpOAuthHandoff( service === 'paypal' ? 'other' : service ), saved );
+	return readMcpOAuthHandoff( service === 'paypal' ? 'other' : service, saved );
 }
 
 function isProviderReturn( search: URLSearchParams, service: string ) {
