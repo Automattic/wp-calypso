@@ -94,14 +94,14 @@ describe( '<SiteLaunchCelebrationModal>', () => {
 	} );
 
 	describe( 'Modal Display', () => {
-		test( 'shows the copy-link and share actions when launched and celebrateLaunch is present', async () => {
+		test( 'shows the copy-url and view-site actions when launched and celebrateLaunch is present', async () => {
 			setupCelebrateLaunchUrl();
 			const mockSite = createMockSite();
 			render( <SiteLaunchCelebrationModal site={ mockSite } /> );
 
 			expect( await screen.findByRole( 'dialog' ) ).toBeVisible();
-			expect( screen.getByRole( 'button', { name: 'Copy link' } ) ).toBeVisible();
-			expect( screen.getByRole( 'link', { name: 'Share on X' } ) ).toBeVisible();
+			expect( screen.getByRole( 'button', { name: 'Copy URL' } ) ).toBeVisible();
+			expect( screen.getByRole( 'link', { name: 'View site' } ) ).toBeVisible();
 		} );
 
 		test( 'does not render modal when celebrateLaunch param is missing', () => {
@@ -142,7 +142,7 @@ describe( '<SiteLaunchCelebrationModal>', () => {
 			render( <SiteLaunchCelebrationModal site={ mockSite } /> );
 
 			await screen.findByText( 'example.com' );
-			await user.click( screen.getByRole( 'button', { name: 'Copy link' } ) );
+			await user.click( screen.getByRole( 'button', { name: 'Copy URL' } ) );
 
 			expect( await navigator.clipboard.readText() ).toBe( 'example.com' );
 		} );
@@ -159,7 +159,7 @@ describe( '<SiteLaunchCelebrationModal>', () => {
 			render( <SiteLaunchCelebrationModal site={ mockSite } /> );
 
 			await screen.findByText( 'first.com' );
-			await user.click( screen.getByRole( 'button', { name: 'Copy link' } ) );
+			await user.click( screen.getByRole( 'button', { name: 'Copy URL' } ) );
 
 			// Should copy first domain, not second
 			expect( await navigator.clipboard.readText() ).toBe( 'first.com' );
@@ -177,7 +177,7 @@ describe( '<SiteLaunchCelebrationModal>', () => {
 			render( <SiteLaunchCelebrationModal site={ mockSite } /> );
 
 			await screen.findByText( 'active.com' );
-			await user.click( screen.getByRole( 'button', { name: 'Copy link' } ) );
+			await user.click( screen.getByRole( 'button', { name: 'Copy URL' } ) );
 
 			// Should skip unsubscribed domain and use the active one
 			expect( await navigator.clipboard.readText() ).toBe( 'active.com' );
@@ -212,35 +212,36 @@ describe( '<SiteLaunchCelebrationModal>', () => {
 
 			render( <SiteLaunchCelebrationModal site={ mockSite } /> );
 
-			await user.click( await screen.findByRole( 'button', { name: 'Copy link' } ) );
+			await user.click( await screen.findByRole( 'button', { name: 'Copy URL' } ) );
 
 			expect( await navigator.clipboard.readText() ).toBe( mockSite.slug );
 		} );
 	} );
 
-	describe( 'Share links', () => {
-		test( 'share the site URL in a new tab', async () => {
+	describe( 'View Site Navigation', () => {
+		test( 'view site link uses site URL and opens in new tab', async () => {
 			setupCelebrateLaunchUrl();
 			const mockSite = createMockSite( { URL: 'https://mysite.wordpress.com' } );
 			render( <SiteLaunchCelebrationModal site={ mockSite } /> );
 
+			// Wait for modal to render
 			await screen.findByRole( 'dialog' );
 
-			const shareOnX = screen.getByRole( 'link', { name: 'Share on X' } );
-			expect( shareOnX ).toHaveAttribute(
-				'href',
-				'https://x.com/intent/post?url=https%3A%2F%2Fmysite.wordpress.com'
-			);
-			expect( shareOnX ).toHaveAttribute( 'target', '_blank' );
+			const viewLink = screen.getByRole( 'link', { name: 'View site' } );
+			expect( viewLink ).toHaveAttribute( 'href', 'https://mysite.wordpress.com' );
+			expect( viewLink ).toHaveAttribute( 'target', '_blank' );
 		} );
 
-		test( 'are left out when the site URL is missing', async () => {
+		test( 'renders button instead of link when URL is missing', async () => {
 			setupCelebrateLaunchUrl();
 			const mockSite = createMockSite( { URL: undefined } );
 			render( <SiteLaunchCelebrationModal site={ mockSite } /> );
 
+			// When href is undefined, WordPress Button renders as a button element, not a link
+			// Wait for the dialog to be sure the component rendered
 			await screen.findByRole( 'dialog' );
-			expect( screen.queryByRole( 'link', { name: 'Share on X' } ) ).not.toBeInTheDocument();
+			const viewButton = screen.getByRole( 'button', { name: 'View site' } );
+			expect( viewButton ).toBeVisible();
 		} );
 	} );
 
