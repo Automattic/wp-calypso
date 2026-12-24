@@ -10,6 +10,7 @@ import { useMatch } from 'react-router';
 import { dashboardLink } from 'calypso/dashboard/utils/link';
 import { useQuery } from 'calypso/landing/stepper/hooks/use-query';
 import { ONBOARD_STORE, SITE_STORE } from 'calypso/landing/stepper/stores';
+import { getCopySiteDataCenter } from 'calypso/landing/stepper/utils/copy-site-data-center';
 import { SIGNUP_DOMAIN_ORIGIN } from 'calypso/lib/analytics/signup';
 import wpcom from 'calypso/lib/wp';
 import {
@@ -123,6 +124,7 @@ const copySite: Flow = {
 
 					return navigate( 'create-site', {
 						sourceSlug: sourceSiteSlug,
+						dataCenter: getCopySiteDataCenter( urlQueryParams ),
 					} );
 				}
 
@@ -147,6 +149,7 @@ const copySite: Flow = {
 
 					return navigate( 'create-site', {
 						sourceSlug: sourceSiteSlug,
+						dataCenter: getCopySiteDataCenter( urlQueryParams ),
 					} );
 				}
 

@@ -495,7 +495,11 @@ const CreateSite: StepType = function CreateSite( { navigation, flow, data } ) {
 						urlQueryParams.get( 'spec_id' ),
 						isPlaygroundStoreRun( urlQueryParams ) ? 'playground-publish' : undefined,
 						undefined, // provisionTarget
-						aiLaunchpadEnabled
+						aiLaunchpadEnabled,
+						undefined, // wowFunnel
+						undefined, // wowFunnelArgs
+						undefined, // wowFunnelFromWfm
+						data?.dataCenter as string | undefined
 					);
 
 			if ( ! site ) {

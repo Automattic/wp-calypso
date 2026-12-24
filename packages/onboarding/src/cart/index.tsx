@@ -48,6 +48,7 @@ interface GetNewSiteParams {
 	wowFunnel?: string;
 	wowFunnelArgs?: Record< string, string | string[] >;
 	wowFunnelFromWfm?: boolean;
+	dataCenter?: string;
 }
 
 type NewSiteParams = {
@@ -73,6 +74,7 @@ type NewSiteParams = {
 		wow_funnel?: string;
 		wow_funnel_args?: Record< string, string | string[] >;
 		from_wfm?: 1;
+		site_copy_geo_affinity?: string;
 	};
 	validate: boolean;
 };
@@ -118,6 +120,7 @@ export const getNewSiteParams = ( params: GetNewSiteParams ) => {
 		wowFunnel,
 		wowFunnelArgs,
 		wowFunnelFromWfm,
+		dataCenter,
 	} = params;
 
 	// We will use the default annotation instead of theme annotation as fallback,
@@ -138,6 +141,7 @@ export const getNewSiteParams = ( params: GetNewSiteParams ) => {
 			timezone_string: guessTimezone(),
 			wpcom_public_coming_soon: siteVisibility === 0 ? 1 : 0,
 			...( sourceSlug && { site_source_slug: sourceSlug } ),
+			...( dataCenter && { site_copy_geo_affinity: dataCenter } ),
 			...( siteAccentColor && { site_accent_color: siteAccentColor } ),
 			...( themeSlugWithRepo && { theme: themeSlugWithRepo } ),
 			...( siteIntent && { site_intent: siteIntent } ),
@@ -180,7 +184,8 @@ export const createSite = async (
 	aiLaunchpadEnabled?: boolean,
 	wowFunnel?: string,
 	wowFunnelArgs?: Record< string, string | string[] >,
-	wowFunnelFromWfm?: boolean
+	wowFunnelFromWfm?: boolean,
+	dataCenter?: string
 ) => {
 	const siteUrl = storedSiteUrl || domainItem?.domain_name;
 
@@ -199,6 +204,7 @@ export const createSite = async (
 		wowFunnel,
 		wowFunnelArgs,
 		wowFunnelFromWfm,
+		dataCenter,
 	} );
 
 	// if ( isEmpty( bearerToken ) && 'onboarding-registrationless' === flowToCheck ) {

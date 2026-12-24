@@ -28,9 +28,9 @@ const registeredMove = {
 	extra: { move_source_site_id: 555 },
 };
 
-// The step passes createSite's aiLaunchpadEnabled parameter last (see its call in ../index.tsx).
-const getAiLaunchpadEnabledArg = () => ( createSite as Mock ).mock.calls[ 0 ].at( -1 );
-const getSignupRefArg = () => ( createSite as Mock ).mock.calls[ 0 ].at( -3 );
+const getSignupRefArg = () => ( createSite as Mock ).mock.calls[ 0 ][ 15 ];
+const getAiLaunchpadEnabledArg = () => ( createSite as Mock ).mock.calls[ 0 ][ 17 ];
+const getDataCenterArg = () => ( createSite as Mock ).mock.calls[ 0 ][ 21 ];
 
 vi.mock( '@automattic/calypso-products', () => ( {
 	isEcommerce: () => false,
@@ -153,9 +153,12 @@ vi.mock( '../early-provisioning', () => ( {
 } ) );
 
 // Mounts the step and hands back the action it registered, which is what the processing step runs.
-const runStep = async ( { flow = 'onboarding' }: { flow?: string } = {} ) => {
+const runStep = async ( {
+	flow = 'onboarding',
+	data,
+}: { flow?: string; data?: Record< string, unknown > } = {} ) => {
 	const StepComponent = CreateSite as unknown as React.ComponentType< Record< string, unknown > >;
-	render( <StepComponent navigation={ { submit: vi.fn() } } flow={ flow } /> );
+	render( <StepComponent navigation={ { submit: vi.fn() } } flow={ flow } data={ data } /> );
 
 	await waitFor( () => expect( pendingAction ).toBeDefined() );
 
@@ -193,6 +196,15 @@ describe( 'create-site', () => {
 			siteSlug: 'brand-new.wordpress.com',
 			requestedName: 'my-site.wordpress.com',
 		} );
+	} );
+
+	it( 'creates a copy with the data center chosen for it', async () => {
+		await runStep( {
+			flow: 'copy-site',
+			data: { sourceSlug: 'source.wordpress.com', dataCenter: 'ams' },
+		} );
+
+		expect( getDataCenterArg() ).toBe( 'ams' );
 	} );
 
 	// The whole point of the record: /sites/new is not idempotent, and the free-subdomain path asks
