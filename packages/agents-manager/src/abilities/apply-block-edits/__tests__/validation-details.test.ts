@@ -1,3 +1,4 @@
+import { createBlock, registerBlockType } from '@wordpress/blocks';
 import { vi } from 'vitest';
 import { getBlock } from '../../../utils/editor-blocks';
 import {
@@ -8,13 +9,8 @@ import {
 } from '../validation-details';
 import type { EditorBlock, PageBlocks } from '../../../utils/editor-blocks';
 import type { BlockEdits, BlockUpdate } from '../types';
+import type { BlockAttribute } from '@wordpress/blocks';
 
-vi.mock( '@wordpress/blocks', () => ( {
-	getBlockTypes: vi.fn( () => [
-		{ name: 'core/paragraph', attributes: { content: {} } },
-		{ name: 'core/button', attributes: { url: {}, text: {} } },
-	] ),
-} ) );
 vi.mock( '../../../utils/editor-blocks', () => ( { getBlock: vi.fn() } ) );
 
 const block = (
@@ -88,6 +84,21 @@ function validate(
 		recoveredTargetIds: new Set( recoveredTargetIds ),
 	} );
 }
+
+beforeAll( () => {
+	const richText: BlockAttribute = { type: 'rich-text' };
+	const attributesByName: Record< string, Record< string, BlockAttribute > > = {
+		'core/paragraph': { content: richText },
+		'core/heading': { content: richText, level: { type: 'number', default: 2 } },
+		'core/button': { url: { type: 'string' }, text: richText },
+		// `createBlock` falls back to it for a type that is not registered.
+		'core/missing': {},
+	};
+
+	Object.entries( attributesByName ).forEach( ( [ name, attributes ] ) =>
+		registerBlockType( name, { apiVersion: 3, title: name, category: 'text', attributes } )
+	);
+} );
 
 beforeEach( () => {
 	vi.clearAllMocks();
@@ -182,6 +193,42 @@ describe( 'getValidationDetails', () => {
 			expect( details.attributeResults ).toEqual( [ expect.objectContaining( { status } ) ] );
 		}
 	);
+
+	it.each( [
+		[ 'changed', { content: 'Tom & Jerry' }, 'Tom & Jerry' ],
+		[ 'changed', { level: null }, 'Tom & Jerry' ],
+		[ 'mismatch', { content: 'Tom & Jerry' }, 'Tom & Spike' ],
+		[ 'mismatch', { align: 'wide' }, 'Tom & Jerry' ],
+	] )(
+		'marks an attribute `%s` when a type change requested %o and created a heading with %o',
+		( status, attributes, content ) => {
+			const heading = createBlock( 'core/heading', { content } );
+
+			const details = validate(
+				edits( { updates: [ { clientId: 'para', name: 'core/heading', attributes } ] } ),
+				page( [ block( 'paragraph', 'core/paragraph', { content: 'Old', align: 'left' } ) ] ),
+				page( [ heading ] ),
+				{ resolveAfter: () => heading.clientId }
+			);
+
+			expect( details.attributeResults ).toEqual( [ expect.objectContaining( { status } ) ] );
+		}
+	);
+
+	it( 'reports only the last of two requests for the same attribute, and every other attribute', () => {
+		const first = { ...contentUpdate( 'First' ), attributes: { content: 'First', align: 'wide' } };
+
+		const details = validate(
+			edits( { updates: [ first, contentUpdate( 'Last' ) ] } ),
+			page( [ paragraph( 'Old' ) ] ),
+			page( [ paragraph( 'Last' ) ] )
+		);
+
+		expect( details.attributeResults ).toEqual( [
+			expect.objectContaining( { path: 'align', status: 'unchanged' } ),
+			expect.objectContaining( { path: 'content', requested: 'Last', status: 'changed' } ),
+		] );
+	} );
 
 	it( 'counts an edit deep in a tree once, not once per ancestor', () => {
 		const tree = ( content: string ) =>
