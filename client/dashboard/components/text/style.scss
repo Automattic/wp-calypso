@@ -1,16 +1,16 @@
-.dashboard-text--success {
+.dashboard-text.dashboard-text--success {
 	color: var( --dashboard__foreground-color-success );
 }
 
-.dashboard-text--warning {
+.dashboard-text.dashboard-text--warning {
 	color: var( --dashboard__foreground-color-warning );
 }
 
-.dashboard-text--error {
+.dashboard-text.dashboard-text--error {
 	color: var( --dashboard__foreground-color-error );
 }
 
-.dashboard-text--muted {
+.dashboard-text.dashboard-text--muted {
 	color: var( --wpds-color-foreground-content-neutral-weak );
 }
 

@@ -571,7 +571,7 @@ export function WooPaymentsLandingIntro( {
 				{ heroTitle && (
 					<Heading
 						level={ 1 }
-						variant="heading-2xl"
+						variant="heading-xl"
 						className="dashboard-woopayments-landing__hero-title"
 					>
 						{ heroTitle }
