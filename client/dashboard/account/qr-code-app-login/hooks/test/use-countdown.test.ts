@@ -30,12 +30,12 @@ describe( 'useCountdown', () => {
 		} );
 	};
 
-	it( 'returns null when no expiry is provided', () => {
+	test( 'returns null when no expiry is provided', () => {
 		const { result } = renderHook( () => useCountdown( undefined ) );
 		expect( result.current ).toBeNull();
 	} );
 
-	it( 'starts the bar full and not expired', () => {
+	test( 'starts the bar full and not expired', () => {
 		const expires = ( dateNow + 60_000 ) / 1000;
 		const { result } = renderHook( () => useCountdown( expires ) );
 
@@ -46,7 +46,7 @@ describe( 'useCountdown', () => {
 		} );
 	} );
 
-	it( 'counts remaining time down as the perf-clock advances', () => {
+	test( 'counts remaining time down as the perf-clock advances', () => {
 		const expires = ( dateNow + 60_000 ) / 1000;
 		const { result } = renderHook( () => useCountdown( expires ) );
 
@@ -57,7 +57,7 @@ describe( 'useCountdown', () => {
 		expect( result.current?.hasExpired ).toBe( false );
 	} );
 
-	it( 'flips to expired once the total elapses', () => {
+	test( 'flips to expired once the total elapses', () => {
 		const expires = ( dateNow + 30_000 ) / 1000;
 		const { result } = renderHook( () => useCountdown( expires ) );
 
@@ -67,7 +67,7 @@ describe( 'useCountdown', () => {
 		expect( result.current?.hasExpired ).toBe( true );
 	} );
 
-	it( 're-baselines when the expiry changes (e.g. a new token is issued)', () => {
+	test( 're-baselines when the expiry changes (e.g. a new token is issued)', () => {
 		const firstExpires = ( dateNow + 30_000 ) / 1000;
 		const { result, rerender } = renderHook(
 			( { expires }: { expires: number } ) => useCountdown( expires ),
@@ -87,7 +87,7 @@ describe( 'useCountdown', () => {
 		} );
 	} );
 
-	it( 'is immune to wall-clock jumps (uses the perf-clock for elapsed)', () => {
+	test( 'is immune to wall-clock jumps (uses the perf-clock for elapsed)', () => {
 		const expires = ( dateNow + 60_000 ) / 1000;
 		const { result } = renderHook( () => useCountdown( expires ) );
 
