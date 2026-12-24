@@ -15,12 +15,12 @@ import AgentsManagerLoader from '../agents-manager-loader';
 import useShouldLoadAgentsManager from '../use-should-load-agents-manager';
 import type { Site } from '@automattic/api-core';
 
+const { AgentsManager } = vi.hoisted( () => ( { AgentsManager: vi.fn() } ) );
+
 vi.mock( '../use-should-load-agents-manager' );
 vi.mock( '@automattic/agents-manager', () => ( {
 	__esModule: true,
-	default: ( { isA11n }: { isA11n?: boolean } ) => (
-		<div role="region" aria-label="Agents Manager" data-is-a11n={ String( isA11n ) } />
-	),
+	default: AgentsManager,
 } ) );
 
 const mockedUseShouldLoadAgentsManager = vi.mocked( useShouldLoadAgentsManager );
@@ -33,6 +33,9 @@ const site = {
 
 describe( '<AgentsManagerLoader />', () => {
 	beforeEach( () => {
+		AgentsManager.mockImplementation( ( { isA11n }: { isA11n?: boolean } ) => (
+			<div role="region" aria-label="Agents Manager" data-is-a11n={ String( isA11n ) } />
+		) );
 		queryClient.setQueryData( omnibarSiteIdQuery().queryKey, siteId );
 		queryClient.setQueryData( siteByIdQuery( siteId ).queryKey, site );
 		queryClient.setQueryData( readTeamsQuery().queryKey, {
@@ -77,6 +80,28 @@ describe( '<AgentsManagerLoader />', () => {
 			'data-is-a11n',
 			'true'
 		);
+	} );
+
+	test( 'keeps the page when the chat fails to load', async () => {
+		vi.spyOn( console, 'error' ).mockImplementation( () => {} );
+		AgentsManager.mockImplementation( () => {
+			throw new Error( 'Loading chunk failed.' );
+		} );
+		mockedUseShouldLoadAgentsManager.mockReturnValue( {
+			routeIsEnabled: true,
+			isInternalOnly: false,
+		} );
+
+		render(
+			<>
+				<main>Site overview</main>
+				<AgentsManagerLoader pathname="/sites/example.wordpress.com" />
+			</>,
+			{ queryClient }
+		);
+
+		await waitFor( () => expect( AgentsManager ).toHaveBeenCalled() );
+		expect( screen.getByText( 'Site overview' ) ).toBeVisible();
 	} );
 
 	test( 'publishes disabled eligibility outside the allowlist', async () => {
