@@ -26,7 +26,10 @@ export default function MeSidebar() {
 							<img src={ userSettings.avatar_URL } alt={ __( 'Profile photo' ) } />
 						</div>
 					</div>
-					<Stack direction="column" style={ { minWidth: 0 } }>
+					<Stack
+						direction="column"
+						style={ { minWidth: 0, color: 'var( --wpds-color-foreground-content-neutral )' } }
+					>
 						<Text variant="heading-md" truncate>
 							{ userSettings.display_name }
 						</Text>
