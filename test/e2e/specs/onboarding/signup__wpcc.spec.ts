@@ -57,6 +57,10 @@ test.describe(
 				newUserDetails = await userSignupPage.signupWPCC( testUser.email );
 			} );
 
+			await test.step( 'Approve Crowdsignal access', async () => {
+				await page.getByRole( 'button', { name: 'Approve', exact: true } ).click();
+			} );
+
 			await test.step( 'User lands in CrowdSignal dashboard', async () => {
 				// This will be a production site instead of staging or wpcalypso.
 				await page.waitForSelector( 'div.welcome-main', { timeout: 30 * 1000 } );
