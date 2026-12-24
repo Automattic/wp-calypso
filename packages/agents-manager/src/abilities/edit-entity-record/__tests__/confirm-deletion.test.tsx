@@ -86,6 +86,16 @@ describe( 'confirmDeletion', () => {
 		expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
 	} );
 
+	// The dialog hears of a move only on the editor's next change.
+	it( 'does not take a yes given after the user left the page', async () => {
+		const { answer } = await openDialog( [ 'About' ] );
+
+		( getBlockingMove as Mock ).mockReturnValueOnce( MOVE );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Move to trash' } ) );
+
+		await expect( answer ).resolves.toBe( false );
+	} );
+
 	it( 'does not open once the user has left the page', async () => {
 		( getBlockingMove as Mock ).mockReturnValueOnce( MOVE );
 

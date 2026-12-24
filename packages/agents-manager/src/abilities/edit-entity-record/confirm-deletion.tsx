@@ -71,7 +71,7 @@ export function confirmDeletion( titles: string[] ): Promise< boolean > {
 		const handleAnswer = ( isConfirmed: boolean ) => {
 			root.unmount();
 			container.remove();
-			resolve( isConfirmed );
+			resolve( isConfirmed && ! getBlockingMove() );
 		};
 
 		root.render( <DeletionDialog titles={ titles } onAnswer={ handleAnswer } /> );
