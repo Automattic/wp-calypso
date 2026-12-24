@@ -20,6 +20,7 @@ import { Collapsible, Stack } from '@wordpress/ui';
 import { useEffect, useState } from 'react';
 import { useAnalytics } from '../../../../../app/analytics';
 import { useHelpCenter } from '../../../../../app/help-center';
+import { useIntlLocale } from '../../../../../app/locale';
 import { ActionList } from '../../../../../components/action-list';
 import { Notice } from '../../../../../components/notice';
 import { PageHeader } from '../../../../../components/page-header';
@@ -27,12 +28,14 @@ import PageLayout from '../../../../../components/page-layout';
 import RouterLinkButton from '../../../../../components/router-link-button';
 import { SectionHeader } from '../../../../../components/section-header';
 import { Text } from '../../../../../components/text';
+import { useSuggestedRestorePoint } from '../../../../../sites/jetpack-critical-error/hooks/use-suggested-restore-point';
 import {
 	getJetpackCriticalErrorMessage,
 	getJetpackRecoverySessionErrors,
 	isInJetpackCriticalErrorState,
 } from '../../../../../sites/jetpack-critical-error/utils';
 import { siteTypeSupportsFeature } from '../../../../../sites/utils/type-feature-support';
+import { formatDate } from '../../../../../utils/datetime';
 import { hasHostingFeature } from '../../../../../utils/site-features';
 import type { JetpackRecoverySessionError } from '@automattic/api-core';
 import type { ReactNode } from 'react';
@@ -118,6 +121,7 @@ export default function SiteCriticalErrorScreen( { siteSlug }: { siteSlug: strin
 	const { setShowHelpCenter } = useHelpCenter();
 	const { recordTracksEvent } = useAnalytics();
 	const navigate = useNavigate();
+	const locale = useIntlLocale();
 
 	const isAdmin = !! site.capabilities?.manage_options;
 	const canAccessPhpLogs =
@@ -130,6 +134,7 @@ export default function SiteCriticalErrorScreen( { siteSlug }: { siteSlug: strin
 		isAdmin &&
 		siteTypeSupportsFeature( site, 'backups' ) &&
 		hasHostingFeature( site, HostingFeatures.BACKUPS_SELF_SERVE );
+	const suggestedRewindId = useSuggestedRestorePoint( site, { enabled: canRestoreFromBackup } );
 	const hasRecovered = ! isInJetpackCriticalErrorState( site );
 
 	useEffect( () => {
@@ -167,6 +172,24 @@ export default function SiteCriticalErrorScreen( { siteSlug }: { siteSlug: strin
 		);
 	}
 
+	let restoreDescription: string = __(
+		'Roll your site back to before the error. Changes made since that backup will be lost.'
+	);
+	if ( suggestedRewindId ) {
+		// The site's own time zone can't be read while the site is down.
+		const date = formatDate( new Date( Number( suggestedRewindId ) * 1000 ), locale, {
+			dateStyle: 'medium',
+			timeStyle: 'short',
+			timeZone: 'UTC',
+			timeZoneName: 'short',
+		} );
+		restoreDescription = sprintf(
+			/* translators: %s: date and time of a backup, e.g. "Dec 24, 2026, 1:00 AM UTC" */
+			__( 'Before the plugin version changed: %s. Changes made since that backup will be lost.' ),
+			date
+		);
+	}
+
 	const showDevelopers =
 		recoveryErrors.length > 0 || canAccessPhpLogs || canViewSftpSshSettingsRoute;
 
@@ -188,12 +211,14 @@ export default function SiteCriticalErrorScreen( { siteSlug }: { siteSlug: strin
 							<ActionList.ActionItem
 								decoration={ <Icon icon={ backup } size={ 24 } /> }
 								title={ __( 'Restore from a backup' ) }
-								description={ __(
-									'Roll your site back to before the error. Changes made since that backup will be lost.'
-								) }
+								description={ restoreDescription }
 								actions={
 									<RouterLinkButton
-										to={ `/sites/${ siteSlug }/backups` }
+										to={
+											suggestedRewindId
+												? `/sites/${ siteSlug }/backups/${ suggestedRewindId }/restore`
+												: `/sites/${ siteSlug }/backups`
+										}
 										variant="primary"
 										size="compact"
 										onClick={ () =>
