@@ -150,4 +150,4 @@ This was because the header chose its brand from the URL alone. The cart knows t
    - If the browser check waits for the Calypso Live preview, do this after it instead.
 4. Commit, push, and open the PR as a draft, with `--body-file "$BODY"`. If the browser check waited for the preview, run it once the preview is built, then add the screenshots, mark the steps you ran and fill in the Agent Report before marking the PR ready.
 
-End each commit message with a `Co-Authored-By` trailer for the model that wrote it, such as `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`; the squash merge keeps it in trunk's history. Leave tool attribution such as a "Generated with Claude Code" footer out of the PR description.
+When a model helped write a commit's changes, end its message with a `Co-Authored-By` trailer naming that model, such as `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`; the squash merge keeps it in trunk's history. Omit any other tool attribution, such as a "Generated with Claude Code" footer or a link to the agent's session, from commit messages and the PR description.
