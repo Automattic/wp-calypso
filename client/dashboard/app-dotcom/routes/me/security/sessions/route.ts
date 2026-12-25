@@ -1,5 +1,10 @@
 import { fetchTwoStep } from '@automattic/api-core';
-import { fetchIsAutomattician, queryClient, userSettingsQuery } from '@automattic/api-queries';
+import {
+	fetchIsAutomattician,
+	queryClient,
+	userSettingsQuery,
+	webSessionsInfiniteQuery,
+} from '@automattic/api-queries';
 import { isEnabled } from '@automattic/calypso-config';
 import { isSupportSession } from '@automattic/calypso-support-session';
 import { createLazyRoute, createRoute } from '@tanstack/react-router';
@@ -26,6 +31,7 @@ export const securitySessionsRoute = createRoute( {
 			if ( two_step_reauthorization_required ) {
 				throw dashboardRedirect( { href: reauthRequiredLink(), reloadDocument: true } );
 			}
+			await queryClient.ensureInfiniteQueryData( webSessionsInfiniteQuery() );
 		}
 		return { twoStepEnabled: two_step_enabled };
 	},
