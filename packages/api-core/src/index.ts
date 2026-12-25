@@ -2,6 +2,7 @@
 export * from './constants';
 export * from './error';
 
+export * from './account-email-notifications';
 export * from './account-signup';
 export * from './admin-bar';
 export * from './admin-menu';
@@ -106,7 +107,6 @@ export * from './plugins';
 export * from './products';
 export * from './purchase-site-transfer';
 export * from './plans';
-export * from './read-email-settings';
 export * from './reader-achievements';
 export * from './reader-achievements-settings';
 export * from './reader-atmosphere';

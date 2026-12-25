@@ -1,5 +1,6 @@
 export * from './query-client';
 
+export * from './account-email-notifications';
 export * from './agency';
 export * from './agency-amplify';
 export * from './agency-announcements';
@@ -91,7 +92,6 @@ export * from './payment-methods';
 export * from './plans';
 export * from './plugin';
 export * from './products';
-export * from './read-email-settings';
 export * from './reader-achievements';
 export * from './reader-achievements-settings';
 export * from './reader-atmosphere';
