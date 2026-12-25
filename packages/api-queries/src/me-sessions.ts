@@ -1,14 +1,12 @@
 import { fetchWebSessions } from '@automattic/api-core';
-import { infiniteQueryOptions } from '@tanstack/react-query';
+import { queryOptions } from '@tanstack/react-query';
 
-const PER_PAGE = 20;
+export const WEB_SESSIONS_PER_PAGE = 20;
 
-export const webSessionsInfiniteQuery = () =>
-	infiniteQueryOptions( {
-		queryKey: [ 'me', 'sessions' ],
-		queryFn: ( { pageParam } ) => fetchWebSessions( pageParam, PER_PAGE ),
-		initialPageParam: 1,
-		getNextPageParam: ( lastPage, pages ) => ( lastPage.hasMore ? pages.length + 1 : undefined ),
+export const webSessionsQuery = ( page: number ) =>
+	queryOptions( {
+		queryKey: [ 'me', 'sessions', page ],
+		queryFn: () => fetchWebSessions( page, WEB_SESSIONS_PER_PAGE ),
 		// Keep the loader result available until the lazy screen subscribes.
 		staleTime: 5_000,
 		gcTime: 5_000,

@@ -1,6 +1,6 @@
-import { webSessionsInfiniteQuery } from '@automattic/api-queries';
-import { useSuspenseInfiniteQuery } from '@tanstack/react-query';
-import { Button, Icon } from '@wordpress/components';
+import { WEB_SESSIONS_PER_PAGE, webSessionsQuery } from '@automattic/api-queries';
+import { useSuspenseQuery } from '@tanstack/react-query';
+import { Icon } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { DataViews } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
@@ -8,7 +8,7 @@ import { desktop, globe, mobile, tablet } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
 import { useIntlLocale } from '../../../../../app/locale';
-import { Card, CardBody, CardFooter } from '../../../../../components/card';
+import { Card, CardBody } from '../../../../../components/card';
 import { DataViewsCard } from '../../../../../components/dataviews-card';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
@@ -53,13 +53,13 @@ const fields = [
 
 function ActiveSessions() {
 	const isNarrow = useViewportMatch( 'xlarge', '<' );
-	const { data, hasNextPage, fetchNextPage, isFetchingNextPage, isFetchNextPageError } =
-		useSuspenseInfiniteQuery( webSessionsInfiniteQuery() );
+	const { page } = securitySessionsRoute.useLoaderDeps();
+	const navigate = securitySessionsRoute.useNavigate();
+	const { data } = useSuspenseQuery( webSessionsQuery( page ) );
 	const locale = useIntlLocale();
 	const dateFormat = new Intl.DateTimeFormat( locale, { dateStyle: 'medium', timeStyle: 'short' } );
 	const countries = new Intl.DisplayNames( locale, { type: 'region' } );
-	const sessions = data.pages
-		.flatMap( ( page ) => page.sessions )
+	const sessions = data.sessions
 		.filter( ( session ) => session.active && Date.parse( session.expires_at ) > Date.now() )
 		.map( ( { device, country_code, region, login_at }, index ) => {
 			const country =
@@ -95,6 +95,8 @@ function ActiveSessions() {
 					},
 				] }
 				view={ {
+					page,
+					perPage: WEB_SESSIONS_PER_PAGE,
 					titleField: 'device',
 					descriptionField: 'browser',
 					showDescription: true,
@@ -113,24 +115,15 @@ function ActiveSessions() {
 							} ),
 				} }
 				defaultLayouts={ { table: {}, list: {} } }
-				onChangeView={ () => {} }
-				paginationInfo={ { totalItems: sessions.length, totalPages: 1 } }
+				onChangeView={ ( { page: nextPage } ) =>
+					navigate( { search: { page: nextPage === 1 ? undefined : nextPage } } )
+				}
+				paginationInfo={ { totalItems: data.totalItems, totalPages: data.totalPages } }
 				empty={ __( 'No active web sessions found.' ) }
 			>
 				<DataViews.Layout />
+				<DataViews.Pagination className="dataviews-footer" />
 			</DataViews>
-			{ hasNextPage && (
-				<CardFooter>
-					<Button
-						variant="secondary"
-						onClick={ () => fetchNextPage() }
-						isBusy={ isFetchingNextPage }
-						disabled={ isFetchingNextPage }
-					>
-						{ isFetchNextPageError ? __( 'Retry loading sessions' ) : __( 'Load more sessions' ) }
-					</Button>
-				</CardFooter>
-			) }
 		</DataViewsCard>
 	);
 }
