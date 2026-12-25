@@ -1,5 +1,5 @@
 import { wpcom } from './wpcom-fetcher';
-import type { TaxVendorInfo } from './me-billing-history';
+import type { TaxVendorInfo } from './billing-receipts';
 import type { RequestCart } from '@automattic/shopping-cart';
 
 type PurchaseSiteId = number;

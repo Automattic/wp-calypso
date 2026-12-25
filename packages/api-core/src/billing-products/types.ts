@@ -1,5 +1,5 @@
-import type { PlanProductDowngrade } from '../plans';
-import type { PriceTierEntry } from '../upgrades';
+import type { PlanProductDowngrade } from '../billing-plans';
+import type { PriceTierEntry } from '../billing-purchases';
 
 export type IntroductoryOfferTimeUnit = 'day' | 'week' | 'month' | 'year';
 

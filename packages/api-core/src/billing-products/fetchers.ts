@@ -1,7 +1,7 @@
 import { toNumber } from '../normalize-utils';
 import { wpcom } from '../wpcom-fetcher';
 import type { Product } from './types';
-import type { PriceTierEntry } from '../upgrades';
+import type { PriceTierEntry } from '../billing-purchases';
 
 /**
  * Normalizes a PriceTierEntry object to ensure all number fields are actual numbers.
