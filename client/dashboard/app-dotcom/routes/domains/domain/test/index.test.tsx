@@ -56,6 +56,10 @@ function renderOverview(
 		.query( true )
 		.reply( 200, { accounts: [] } );
 	nock( 'https://public-api.wordpress.com' )
+		.get( '/rest/v1.1/domains/example.com/email' )
+		.query( true )
+		.reply( 200, { forwards: [], max_forwards: 100 } );
+	nock( 'https://public-api.wordpress.com' )
 		.get( '/wpcom/v2/domains/diagnostics/example.com/' )
 		.query( true )
 		.reply( 200, {} );

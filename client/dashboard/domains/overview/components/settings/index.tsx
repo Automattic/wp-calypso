@@ -14,6 +14,7 @@ import { useState } from 'react';
 import { getCurrentDashboard } from '../../../../app/routing';
 import SummaryButton from '../../../../components/summary-button';
 import { SummaryButtonList } from '../../../../components/summary-button-list';
+import { hasEmailForwards, hasGSuiteWithUs, hasTitanMailWithUs } from '../../../../utils/domain';
 import { redirectToDashboardLink, wpcomLink } from '../../../../utils/link';
 import DomainConnectionSetupSummary from '../../../connection-setup/components/domain-connection-setup-summary';
 import DomainDiagnosticsSettingsSummary from '../../../diagnostics/components/domain-diagnostics-summary';
@@ -24,6 +25,7 @@ import NameServersSettingsSummary from '../../../name-servers/components/domain-
 import DomainSecuritySettingsSummary from '../../../security/components/domain-security-summary';
 import { useTrackOverviewItem } from '../../hooks/use-track-overview-item';
 import { shouldShowTransferInAction } from '../../utils/domain-actions';
+import DomainEmailForwardingSettingsSummary from '../domain-email-forwarding-summary';
 import DomainEmailsSettingsSummary from '../domain-emails-summary';
 import DomainPrimaryAddressSummary from '../domain-primary-address-summary';
 import DomainSiteSettingsSummary from '../domain-site-summary';
@@ -99,6 +101,21 @@ export default function DomainOverviewSettings( {
 		/>,
 	];
 	const advancedButtonListItems = [];
+
+	// Forwarding would conflict with the MX records of a paid mailbox, but keep the row
+	// while the domain still has forwarders so they stay reachable.
+	if (
+		( ! hasTitanMailWithUs( domain ) && ! hasGSuiteWithUs( domain ) ) ||
+		hasEmailForwards( domain )
+	) {
+		buttonListItems.push(
+			<DomainEmailForwardingSettingsSummary
+				key="email-forwarding"
+				domain={ domain }
+				onClick={ () => trackItem( 'email-forwarding' ) }
+			/>
+		);
+	}
 
 	const isManageable =
 		( domain.subtype.id === DomainSubtype.DOMAIN_CONNECTION ||
