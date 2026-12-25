@@ -5,9 +5,12 @@ import {
 	type NotificationsDeviceResponse,
 } from '@automattic/api-core';
 import { mutationOptions, queryOptions } from '@tanstack/react-query';
-import { queryClient } from '../query-client';
-import { startBrowserSubscription, getPushNotificationState } from './browser';
-export * from './type';
+import {
+	startBrowserSubscription,
+	getPushNotificationState,
+} from './account-notification-devices-browser';
+import { queryClient } from './query-client';
+export type { PushNotificationStatus } from './account-notification-devices-browser';
 
 const deviceQueryKey = [ 'notifications', 'device' ];
 

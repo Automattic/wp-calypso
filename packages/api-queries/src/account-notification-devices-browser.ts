@@ -1,5 +1,6 @@
 import config from '@automattic/calypso-config';
-import { type PushNotificationStatus } from './type';
+
+export type PushNotificationStatus = 'denied' | 'granted' | 'not-supported' | 'prompt';
 
 const isServiceWorkerSupported = () => {
 	return window && 'serviceWorker' in window.navigator && 'ServiceWorkerRegistration' in window;
