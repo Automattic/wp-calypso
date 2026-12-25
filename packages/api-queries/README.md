@@ -6,7 +6,7 @@ It exports a `queryClient` instance, which can be used by a React application to
 
 ## Queries and mutations
 
-Each file represents a resource from `@automattic/api-core`, and exports a query or mutation builder, which accepts the same arguments as the corresponding function from `@automattic/api-core`.
+Each file represents a feature from `@automattic/api-core`, and exports a query or mutation builder, which accepts the same arguments as the corresponding function from `@automattic/api-core`.
 
 ## Contributing
 
@@ -16,9 +16,9 @@ These guidelines should be followed to ensure reusability of the queries and mut
 
 - Add related queries and mutations in the same file inside `src/`.
   - In most cases, you don't need to group these files into subdirectories.
-- The filename should generally match the directory name of the corresponding resource in `@automattic/api-core`.
-- If a file calls multiple `@automattic/api-core` endpoints, name it according to the feature rather than a single endpoint.
+- Name the file `<area>-<feature>.ts`, after the screens that use it rather than the endpoint's path. See the [naming rules in `@automattic/api-core`](../api-core/README.md#file-structure).
   - For example, the `site-backup-restore.ts` file calls endpoints under `/sites/${ siteId }/rewind` and `/activity-log/${ siteId }/rewind`.
+- Use the same name as the feature's directory in `@automattic/api-core`.
 
 ### Adding queries
 
