@@ -44,6 +44,39 @@ test( 'shows hosting eligibility in the standalone Desktop Dashboard without Red
 	).toBeDisabled();
 } );
 
+test( 'opens the upgrade without requesting a transfer when the plan does not include hosting', async () => {
+	vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+	nock( 'https://public-api.wordpress.com' )
+		.get( '/rest/v1/sites/1/automated-transfers/eligibility' )
+		.reply( 200, {
+			is_eligible: false,
+			errors: [ { code: 'no_business_plan' } ],
+			warnings: {},
+		} );
+	const initiate = nock( 'https://public-api.wordpress.com' )
+		.post( '/rest/v1.1/sites/1/automated-transfers/initiate' )
+		.reply( 403, { error: 'no_business_plan', message: 'Plan required' } );
+	render(
+		<ActivationCallout
+			site={ { ID: 1, slug: 'example.wordpress.com' } as Site }
+			feature={ HostingFeatures.LOGS }
+			tracksFeatureId="logs"
+		/>
+	);
+
+	await userEvent.click( await screen.findByRole( 'button', { name: 'Activate' } ) );
+	await userEvent.click( await screen.findByRole( 'button', { name: 'Upgrade and continue' } ) );
+
+	await waitFor( () => expect( browserLocation.assign ).toHaveBeenCalled() );
+	expect( initiate.isDone() ).toBe( false );
+	const destination = new URL( vi.mocked( browserLocation.assign ).mock.calls[ 0 ][ 0 ] );
+	expect( destination.pathname ).toBe( '/setup/plan-upgrade' );
+	expect( destination.searchParams.get( 'siteSlug' ) ).toBe( 'example.wordpress.com' );
+	const returnUrl = new URL( destination.searchParams.get( 'redirect_to' )! );
+	expect( returnUrl.searchParams.get( 'activate-hosting' ) ).toBe( 'true' );
+	vi.restoreAllMocks();
+} );
+
 describe( 'activating an eligible site', () => {
 	beforeEach( () => {
 		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );

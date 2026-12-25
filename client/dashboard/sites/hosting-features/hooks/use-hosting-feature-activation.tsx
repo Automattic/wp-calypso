@@ -13,6 +13,11 @@ import { getCurrentDashboard } from '../../../app/routing';
 import { withSnackbar } from '../../../app/snackbars/with-snackbar';
 import { redirectToDashboardLink, wpcomLink } from '../../../utils/link';
 import HostingFeatureActivationModal from '../components/hosting-feature-activation-modal';
+import {
+	EligibilityErrors,
+	hasHoldingError,
+} from '../components/hosting-feature-activation-modal/error-content-info';
+import { getHostingUpgradeUrl } from '../utils';
 import type { HostingFeatureSlug, Site } from '@automattic/api-core';
 
 interface UseHostingFeatureActivationOptions {
@@ -93,6 +98,14 @@ export function useHostingFeatureActivation( {
 		recordTracksEvent( 'calypso_dashboard_hosting_feature_activation_confirm', {
 			feature_id: tracksFeatureId,
 		} );
+
+		// The modal offers an upgrade in this case, and the server would refuse the transfer.
+		if ( hasHoldingError( eligibility?.errors ?? [], EligibilityErrors.NO_BUSINESS_PLAN ) ) {
+			browserLocation.assign(
+				getHostingUpgradeUrl( site, redirectTo ?? redirectToDashboardLink() )
+			);
+			return;
+		}
 
 		// The transfer starts here, from the customer's click, because the page that waits for it
 		// doesn't start one that a link asks for without confirming first.
