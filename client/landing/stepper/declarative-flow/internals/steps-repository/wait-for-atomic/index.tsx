@@ -71,6 +71,7 @@ const WaitForAtomic: StepType = function WaitForAtomic( { navigation, data, flow
 
 	const {
 		needsTransferConfirmation,
+		requireEligiblePlan,
 		waitForInitiateTransfer,
 		waitForTransfer,
 		waitForFeature,
@@ -144,7 +145,19 @@ const WaitForAtomic: StepType = function WaitForAtomic( { navigation, data, flow
 				return;
 			}
 			if ( needsConfirmation ) {
-				setIsAwaitingConfirmation( true );
+				try {
+					await requireEligiblePlan();
+				} catch ( error ) {
+					if ( ! isCancelled ) {
+						// The processing step sends a failed action to the error step, which offers an upgrade.
+						setPendingAction( () => Promise.reject( error ) );
+						submit?.();
+					}
+					return;
+				}
+				if ( ! isCancelled ) {
+					setIsAwaitingConfirmation( true );
+				}
 				return;
 			}
 			startWaiting();
