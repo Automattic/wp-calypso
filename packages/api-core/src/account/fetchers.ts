@@ -1,5 +1,5 @@
 import { wpcom } from '../wpcom-fetcher';
-import type { User, TwoStep } from './types';
+import type { User, TwoStep, WebSession } from './types';
 
 let decode: Promise< typeof import( 'he' ).decode > | undefined;
 
@@ -43,4 +43,28 @@ export async function fetchUser(): Promise< User > {
 
 export async function fetchTwoStep(): Promise< TwoStep > {
 	return wpcom.req.get( '/me/two-step' );
+}
+
+export function fetchWebSessions(
+	page: number,
+	perPage: number
+): Promise< { sessions: WebSession[]; hasMore: boolean } > {
+	return new Promise( ( resolve, reject ) => {
+		wpcom.req.get< WebSession[] >(
+			{ path: '/me/sessions', apiNamespace: 'wpcom/v2' },
+			{ page, per_page: perPage },
+			( error: Error | null, sessions: WebSession[], headers: Record< string, string > ) => {
+				if ( error ) {
+					reject( error );
+					return;
+				}
+				const totalPages = headers?.[ 'X-WP-TotalPages' ] ?? headers?.[ 'x-wp-totalpages' ];
+				resolve( {
+					sessions,
+					hasMore:
+						totalPages === undefined ? sessions.length === perPage : page < Number( totalPages ),
+				} );
+			}
+		);
+	} );
 }

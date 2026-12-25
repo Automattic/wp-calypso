@@ -38,6 +38,7 @@
 		"marketplace-redesign": true,
 		"mcp-settings": true,
 		"me/email-tracking-consent": true,
+		"me/sessions": true,
 		"notifications/full-view": true,
 		"notifications/mark-all-as-read": true,
 		"notifications/mark-as-unread": true,
