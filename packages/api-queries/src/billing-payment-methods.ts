@@ -7,10 +7,12 @@ import {
 	fetchAllowedPaymentMethods,
 	saveCreditCard,
 	updateCreditCard,
+	createPayPalAgreement,
 } from '@automattic/api-core';
 import { queryOptions, mutationOptions } from '@tanstack/react-query';
 import { queryClient } from './query-client';
 import type {
+	CreatePayPalAgreementParams,
 	PaymentMethodRequestType,
 	StoredPaymentMethod,
 	SaveCreditCardParams,
@@ -127,4 +129,10 @@ export const updateCreditCardMutation = () =>
 				queryKey: userPaymentMethodsQueryKey,
 			} );
 		},
+	} );
+
+export const createPayPalAgreementMutation = () =>
+	mutationOptions( {
+		meta: { statId: 'paypal-agreement-create' },
+		mutationFn: ( params: CreatePayPalAgreementParams ) => createPayPalAgreement( params ),
 	} );
