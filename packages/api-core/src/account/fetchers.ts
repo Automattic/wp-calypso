@@ -48,7 +48,7 @@ export async function fetchTwoStep(): Promise< TwoStep > {
 export function fetchWebSessions(
 	page: number,
 	perPage: number
-): Promise< { sessions: WebSession[]; hasMore: boolean } > {
+): Promise< { sessions: WebSession[]; totalItems: number; totalPages: number } > {
 	return new Promise( ( resolve, reject ) => {
 		wpcom.req.get< WebSession[] >(
 			{ path: '/me/sessions', apiNamespace: 'wpcom/v2' },
@@ -58,12 +58,17 @@ export function fetchWebSessions(
 					reject( error );
 					return;
 				}
-				const totalPages = headers?.[ 'X-WP-TotalPages' ] ?? headers?.[ 'x-wp-totalpages' ];
-				resolve( {
-					sessions,
-					hasMore:
-						totalPages === undefined ? sessions.length === perPage : page < Number( totalPages ),
-				} );
+				const count = headers?.[ 'X-WP-Total' ] ?? headers?.[ 'x-wp-total' ];
+				const pages = headers?.[ 'X-WP-TotalPages' ] ?? headers?.[ 'x-wp-totalpages' ];
+				const loaded = sessions.length ? ( page - 1 ) * perPage + sessions.length : 0;
+				const totalItems = Number( count ?? loaded );
+				const totalPages = Number(
+					pages ??
+						( count === undefined && sessions.length === perPage
+							? page + 1
+							: Math.ceil( totalItems / perPage ) )
+				);
+				resolve( { sessions, totalItems, totalPages } );
 			}
 		);
 	} );

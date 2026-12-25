@@ -3,7 +3,7 @@ import {
 	fetchIsAutomattician,
 	queryClient,
 	userSettingsQuery,
-	webSessionsInfiniteQuery,
+	webSessionsQuery,
 } from '@automattic/api-queries';
 import { isEnabled } from '@automattic/calypso-config';
 import { isSupportSession } from '@automattic/calypso-support-session';
@@ -24,14 +24,25 @@ export const securitySessionsRoute = createRoute( {
 			throw dashboardRedirect( { to: '/me/security', replace: true } );
 		}
 	},
-	loader: async () => {
+	validateSearch: ( { page } ): { page?: number } => ( {
+		page: typeof page === 'number' && Number.isSafeInteger( page ) && page > 1 ? page : undefined,
+	} ),
+	loaderDeps: ( { search } ) => ( { page: search.page ?? 1 } ),
+	loader: async ( { deps: { page } } ) => {
 		const { two_step_enabled } = await queryClient.ensureQueryData( userSettingsQuery() );
 		if ( two_step_enabled ) {
 			const { two_step_reauthorization_required } = await fetchTwoStep();
 			if ( two_step_reauthorization_required ) {
 				throw dashboardRedirect( { href: reauthRequiredLink(), reloadDocument: true } );
 			}
-			await queryClient.ensureInfiniteQueryData( webSessionsInfiniteQuery() );
+			const { totalPages } = await queryClient.ensureQueryData( webSessionsQuery( page ) );
+			if ( page > 1 && page > totalPages ) {
+				throw dashboardRedirect( {
+					to: '/me/security/sessions',
+					search: { page: totalPages > 1 ? totalPages : undefined },
+					replace: true,
+				} );
+			}
 		}
 		return { twoStepEnabled: two_step_enabled };
 	},
