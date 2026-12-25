@@ -59,7 +59,7 @@ export const CurrentSubscriptions = ( { isTurnedOff }: CurrentSubscriptionsProps
 						>
 							{ __( 'Turn off emails for all current subscriptions' ) }
 						</Button>
-						<Text variant="muted" id={ descriptionId }>
+						<Text tone="muted" id={ descriptionId }>
 							{ __(
 								'Stops post and comment emails from the sites you’re subscribed to now. You’ll still see their posts in the Reader, and new subscriptions aren’t affected.'
 							) }
