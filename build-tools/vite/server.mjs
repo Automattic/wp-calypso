@@ -80,31 +80,6 @@ function isomorphicSections( isEnabled ) {
 }
 
 /**
- * Replaces `require.context( 'calypso/document', true, /\.jsx$/ )` in `server/render`.
- * @returns {import('vite').Plugin}
- */
-function documentContext() {
-	const renderFile = path.join( client, 'server/render/index.js' );
-	return {
-		name: 'calypso-server-document-context',
-		enforce: 'pre',
-		transform( code, id ) {
-			if ( id !== renderFile ) {
-				return;
-			}
-			const replaced = code.replace(
-				/require\.context\(\s*'calypso\/document',\s*true,\s*\/\\\.jsx\$\/\s*\)/,
-				"( ( docs ) => ( p ) => docs[ p ] )( import.meta.glob( '/client/document/**/*.jsx', { eager: true, base: '/client/document/' } ) )"
-			);
-			if ( replaced === code ) {
-				this.error( 'the require.context() call for client/document has changed' );
-			}
-			return { code: replaced, map: null };
-		},
-	};
-}
-
-/**
  * Like webpack's `node.__dirname: true`: the source file's folder, relative to the repo root.
  * @returns {import('vite').Plugin}
  */
@@ -169,7 +144,6 @@ export function serverOverlay( { isSectionEnabled } ) {
 			ignoreCss(),
 			fileUrls(),
 			isomorphicSections( isSectionEnabled ),
-			documentContext(),
 			dirnameAsSource(),
 			ignoreDynamicImports(),
 		],

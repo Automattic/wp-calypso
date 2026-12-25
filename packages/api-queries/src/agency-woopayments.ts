@@ -5,7 +5,7 @@ import {
 	JetpackLicenseSortField,
 } from '@automattic/api-core';
 import { queryOptions } from '@tanstack/react-query';
-import { jetpackAgencyLicensesQuery } from './jetpack-agency-licenses';
+import { jetpackAgencyLicensesQuery } from './agency-licenses';
 
 export const WOOPAYMENTS_PLUGIN = 'woocommerce-payments/woocommerce-payments';
 
