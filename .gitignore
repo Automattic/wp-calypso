@@ -113,8 +113,6 @@ desktop/.yarn/*
 .pnp.*
 yarn-json-output.json
 
-# Profile results:
-
 # Storybook
 storybook-static
 **/.storybook/storybook.lock
