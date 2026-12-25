@@ -1,10 +1,13 @@
 /** @vitest-environment jsdom */
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { select } from '@wordpress/data';
+import { store as noticesStore } from '@wordpress/notices';
 import nock from 'nock';
 import Snackbars from '../../../../../app/snackbars';
-import { render } from '../../../../../test-utils';
+import { queryClient, render, renderLoaded } from '../../../../../test-utils';
 import { PauseAllEmails } from '../index';
+import type { ReadEmailSettings } from '@automattic/api-core';
 
 const notificationSnackBar = () => {
 	//Snackbar requires a custom matcher because it's aria-live is not supported by the testing library
@@ -28,7 +31,14 @@ const pauseCheckbox = () => {
 	return screen.findByRole( 'checkbox', { name: /Pause all emails/ } );
 };
 
-const renderWithSnackbars = ( ui: React.ReactElement, isAutomattician = false ) => {
+const renderWithSnackbars = (
+	ui: React.ReactElement,
+	isAutomattician = false,
+	emailSettings: Partial< ReadEmailSettings > | Promise< Partial< ReadEmailSettings > > = {
+		current_subscriptions_off: null,
+	},
+	renderUi: typeof render | typeof renderLoaded = render
+) => {
 	nock( 'https://public-api.wordpress.com:443' )
 		.get( '/rest/v1.2/read/teams' )
 		.reply( 200, {
@@ -36,11 +46,18 @@ const renderWithSnackbars = ( ui: React.ReactElement, isAutomattician = false ) 
 			teams: isAutomattician ? [ { slug: 'a8c', title: 'Automatticians' } ] : [],
 		} );
 
-	return render(
+	if ( ! isAutomattician ) {
+		nock( 'https://public-api.wordpress.com:443' )
+			.get( '/rest/v1.1/read/email-settings' )
+			.reply( 200, async () => ( { settings: await emailSettings } ) );
+	}
+
+	return renderUi(
 		<>
 			<Snackbars />
 			{ ui }
-		</>
+		</>,
+		{ queryClient }
 	);
 };
 
@@ -161,4 +178,114 @@ describe( 'PauseAllEmails', () => {
 			} );
 		}
 	);
+
+	describe( 'when the reader can turn off their current emails separately', () => {
+		const renderSplitSettings = async () => {
+			nock( 'https://public-api.wordpress.com:443' )
+				.get( '/rest/v1.1/me/settings' )
+				.reply( 200, { subscription_delivery_email_blocked: false } );
+
+			await renderWithSnackbars(
+				<PauseAllEmails />,
+				false,
+				{ current_subscriptions_off: false },
+				renderLoaded
+			);
+		};
+
+		const expectNotice = ( status: string, content: string ) =>
+			waitFor( () =>
+				expect( select( noticesStore ).getNotices() ).toContainEqual(
+					expect.objectContaining( { status, content } )
+				)
+			);
+
+		const mockUpdate = ( update: nock.DataMatcherMap, settings: object ) =>
+			nock( 'https://public-api.wordpress.com:443' )
+				.post( '/rest/v1.1/read/email-settings', update )
+				.reply( 200, { settings } );
+
+		const blockAllEmails = async () => {
+			await userEvent.click( await screen.findByRole( 'checkbox', { name: 'Block all emails' } ) );
+			await userEvent.click( await saveButton() );
+			await userEvent.click( await screen.findByRole( 'button', { name: 'Block all emails' } ) );
+		};
+
+		test( 'turns current emails off and back on', async () => {
+			mockUpdate( { switch_current_subscriptions: 'off' }, { current_subscriptions_off: true } );
+			mockUpdate( { switch_current_subscriptions: 'on' }, { current_subscriptions_off: false } );
+			await renderSplitSettings();
+
+			await userEvent.click(
+				await screen.findByRole( 'button', {
+					name: 'Turn off emails for all current subscriptions',
+				} )
+			);
+			await userEvent.click( await screen.findByRole( 'button', { name: 'Turn them back on' } ) );
+
+			await expectNotice( 'success', 'Your subscription emails are back on.' );
+			expect(
+				await screen.findByRole( 'button', {
+					name: 'Turn off emails for all current subscriptions',
+				} )
+			).toBeVisible();
+		} );
+
+		test( 'blocks and unblocks all emails', async () => {
+			mockUpdate( { block_all_emails: true }, { blocked: true } );
+			mockUpdate( { block_all_emails: false }, { blocked: false } );
+			await renderSplitSettings();
+
+			await blockAllEmails();
+
+			await expectNotice( 'success', 'All emails blocked.' );
+			const checkbox = await screen.findByRole( 'checkbox', { name: 'Block all emails' } );
+			expect( checkbox ).toBeChecked();
+			expect( await saveButton() ).toBeDisabled();
+
+			await userEvent.click( checkbox );
+			await userEvent.click( await saveButton() );
+
+			await expectNotice( 'success', 'All emails unblocked.' );
+			expect( checkbox ).not.toBeChecked();
+		} );
+
+		test( 'keeps a pause the reader chose before the setting loaded', async () => {
+			nock( 'https://public-api.wordpress.com:443' )
+				.get( '/rest/v1.1/me/settings' )
+				.reply( 200, { subscription_delivery_email_blocked: false } )
+				.post( '/rest/v1.1/me/settings', { subscription_delivery_email_blocked: true } )
+				.reply( 200, { subscription_delivery_email_blocked: true } );
+			let sendEmailSettings: ( settings: Partial< ReadEmailSettings > ) => void = () => {};
+			renderWithSnackbars(
+				<PauseAllEmails />,
+				false,
+				new Promise( ( resolve ) => ( sendEmailSettings = resolve ) )
+			);
+
+			await userEvent.click( await pauseCheckbox() );
+			sendEmailSettings( { current_subscriptions_off: false } );
+			await waitFor( () => expect( queryClient.isFetching() ).toBe( 0 ) );
+			await userEvent.click( await saveButton() );
+			await userEvent.click( await confirmButton() );
+
+			expect( await screen.findByRole( 'checkbox', { name: 'Block all emails' } ) ).toBeChecked();
+		} );
+
+		test( 'shows what was saved when the API answers 200 with an error', async () => {
+			mockUpdate( { block_all_emails: true }, { errors: { update_failed: [ 'Failed.' ] } } );
+			await renderSplitSettings();
+
+			nock( 'https://public-api.wordpress.com:443' )
+				.get( '/rest/v1.1/me/settings' )
+				.reply( 200, { subscription_delivery_email_blocked: true } )
+				.get( '/rest/v1.1/read/email-settings' )
+				.reply( 200, { settings: { blocked: true, current_subscriptions_off: false } } );
+			await blockAllEmails();
+
+			await expectNotice( 'error', 'Failed to block all emails.' );
+			await userEvent.click( await cancelButton() );
+			expect( await screen.findByRole( 'checkbox', { name: 'Block all emails' } ) ).toBeChecked();
+		} );
+	} );
 } );

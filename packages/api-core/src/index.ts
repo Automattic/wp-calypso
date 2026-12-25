@@ -7,6 +7,7 @@ export * from './account-achievements';
 export * from './account-blocked-sites';
 export * from './account-connected-apps';
 export * from './account-deletion';
+export * from './account-email-notifications';
 export * from './account-legacy-contact';
 export * from './account-mcp';
 export * from './account-notification-devices';
