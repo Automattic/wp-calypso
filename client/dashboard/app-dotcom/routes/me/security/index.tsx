@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Icon } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { desktop } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import SecurityAccountRecoverySummary from '../../../../account/account-recovery/components/account-recovery-summary';
 import RecoveryNudgeNotice from '../../../../account/account-recovery/components/recovery-nudge-notice';
 import SecurityConnectedAppsSummary from '../../../../account/connected-apps/components/connected-apps-summary';
@@ -17,6 +18,7 @@ import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
 import RouterLinkSummaryButton from '../../../../components/router-link-summary-button';
 import { SummaryButtonList } from '../../../../components/summary-button-list';
+import { UnreleasedBadge } from '../../../../components/unreleased-badge';
 import { isSessionsEnabled } from './sessions/route';
 
 export default function SecurityScreen() {
@@ -46,7 +48,12 @@ export default function SecurityScreen() {
 				{ enabled && isAutomattician ? (
 					<RouterLinkSummaryButton
 						to="/me/security/sessions"
-						title={ __( 'Active sessions' ) }
+						title={
+							<Stack gap="sm" align="center" justify="flex-start" render={ <span /> }>
+								<span>{ __( 'Active sessions' ) }</span>
+								<UnreleasedBadge />
+							</Stack>
+						}
 						description={ __( 'Review the browsers signed in to your account.' ) }
 						decoration={ <Icon icon={ desktop } /> }
 					/>
