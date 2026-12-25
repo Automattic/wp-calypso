@@ -1,5 +1,5 @@
 import { wpcom } from '../wpcom-fetcher';
-import type { SitePluginsResponse, CorePlugin, SitePlugin } from './types';
+import type { CorePlugin, PluginsResponse, SitePlugin, SitePluginsResponse } from './types';
 
 export async function fetchSitePlugin( siteId: number, pluginSlug: string ): Promise< SitePlugin > {
 	return await wpcom.req.get( {
@@ -17,4 +17,8 @@ export async function fetchSiteCorePlugins( siteId: number ): Promise< CorePlugi
 		path: `/sites/${ siteId }/plugins`,
 		apiNamespace: 'wp/v2',
 	} );
+}
+
+export async function fetchUserSitesPlugins(): Promise< PluginsResponse > {
+	return await wpcom.req.get( { path: '/me/sites/plugins', apiVersion: '1.1' } );
 }

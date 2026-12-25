@@ -1,13 +1,13 @@
 import {
-	fetchWordPressVersion,
 	fetchPendingWordPressVersion,
 	fetchWordPressPrerelease,
 	fetchWordPressTrackVersions,
+	fetchWordPressVersion,
 	fetchWpOrgCoreVersion,
 	updateWordPressPrerelease,
 	updateWordPressVersion,
 } from '@automattic/api-core';
-import { queryOptions, mutationOptions } from '@tanstack/react-query';
+import { mutationOptions, queryOptions } from '@tanstack/react-query';
 import { queryClient } from './query-client';
 
 export const siteWordPressVersionQuery = ( siteId: number ) =>
@@ -65,4 +65,11 @@ export const siteWordPressVersionMutation = (
 			queryClient.invalidateQueries( siteWordPressVersionQuery( siteId ) );
 			queryClient.invalidateQueries( sitePendingWordPressVersionQuery( siteId ) );
 		},
+	} );
+
+export const wpOrgCoreVersionQuery = ( channel: string = 'latest' ) =>
+	queryOptions( {
+		queryKey: [ 'wp-org-core-version', channel ],
+		queryFn: () => fetchWpOrgCoreVersion( channel ),
+		staleTime: 1000 * 60 * 60 * 24,
 	} );

@@ -66,7 +66,7 @@ export const clearPurchases = () => ( dispatch, getState ) => {
  * NOTE: temporary bridge for the legacy `client/me/purchases` surface, which
  * still reads purchases from Redux. The dashboard surface uses React Query
  * directly (see `removePurchaseMutation` in
- * `packages/api-queries/src/upgrades.ts`). Once `client/me/purchases/**`
+ * `packages/api-queries/src/billing-purchases.ts`). Once `client/me/purchases/**`
  * migrates to `useQuery`, this helper can be removed.
  */
 export const removePurchaseFromState = ( purchaseId ) => ( dispatch, getState ) => {
