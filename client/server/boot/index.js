@@ -37,14 +37,6 @@ export default function setup() {
 	app.use( userAgentMiddleware() );
 	app.use( loggerMiddleware() );
 
-	if ( process.env.USE_SERVER_PROFILER === 'true' ) {
-		// TODO: Re-enable this middleware once `v8-profiler-next` adds support for Node.js 22
-		// app.use( require( 'calypso/server/middleware/profiler' )() );
-		console.warn(
-			'Server profiling is temporarily disabled until `v8-profiler-next` adds support for Node.js 22.'
-		);
-	}
-
 	if ( 'development' === process.env.NODE_ENV ) {
 		if ( process.env.CALYPSO_BUNDLER === 'vite' ) {
 			require( 'calypso/server/bundler/vite' )( app );
@@ -109,7 +101,7 @@ export default function setup() {
 	app.use( pwa() );
 
 	// attach the static file server to serve the `public` dir
-	const publicDir = path.resolve( __dirname, '..', '..', '..', 'public' );
+	const publicDir = path.resolve( 'public' );
 	app.use( '/calypso', express.static( publicDir ) );
 	app.use( '/calypso/languages', translationChunkScripts( path.join( publicDir, 'languages' ) ) );
 

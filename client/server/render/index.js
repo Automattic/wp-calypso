@@ -19,6 +19,7 @@ import DomainsLanding from 'calypso/document/domains-landing';
 import Document from 'calypso/document/index';
 import SupportUser from 'calypso/document/support-user';
 import { logServerEvent } from 'calypso/lib/analytics/statsd-utils';
+import getAssetFilePath from 'calypso/lib/get-asset-file-path';
 import {
 	getLanguageFileUrl,
 	getLanguageManifestFileUrl,
@@ -255,14 +256,8 @@ const getLanguageManifest = ( langSlug ) => {
 	const key = `${ langSlug }`;
 
 	if ( ! cachedLanguageManifest[ key ] ) {
-		const languageManifestFilepath = path.join(
-			__dirname,
-			'..',
-			'..',
-			'..',
-			'public',
-			'languages',
-			`${ langSlug }-language-manifest.json`
+		const languageManifestFilepath = getAssetFilePath(
+			`languages/${ langSlug }-language-manifest.json`
 		);
 		cachedLanguageManifest[ key ] = fs.existsSync( languageManifestFilepath )
 			? JSON.parse( fs.readFileSync( languageManifestFilepath, 'utf8' ) )
