@@ -107,6 +107,8 @@ const Container = styled.div`
 
 		.add-ons-card__bundle-footer {
 			width: 100%;
+			display: grid;
+			gap: 1em;
 		}
 
 		.add-ons-card__bundle-footer-row {

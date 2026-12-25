@@ -1,8 +1,10 @@
 /** @vitest-environment jsdom */
+import { focusManager, QueryClient } from '@tanstack/react-query';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type Mock, vi } from 'vitest';
 import wpcomRequest from 'wpcom-proxy-request';
+import { getSiteTransferStatusQueryKey } from 'calypso/landing/stepper/hooks/use-site-transfer-status-query';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import wpcom from 'calypso/lib/wp';
 import { requestSite } from 'calypso/state/sites/actions';
@@ -78,16 +80,24 @@ const mockRequests = ( {
 
 const TRANSFER_ID = 456;
 
+const STUCK_NOTICE =
+	'Your site is taking longer than expected to get ready for this extension. Please contact support for help.';
+
 let transferStatus = 'none';
 let latestTransferId = TRANSFER_ID;
+let isTransferStuck = false;
 
 /**
- * Answers each transfer status request with the current values of `transferStatus` and
- * `latestTransferId`.
+ * Answers each transfer status request with the current values of `transferStatus`,
+ * `latestTransferId` and `isTransferStuck`.
  */
 const mockTransferStatus = () => {
 	( wpcom.req.get as Mock ).mockImplementation( () =>
-		Promise.resolve( { status: transferStatus, atomic_transfer_id: latestTransferId } )
+		Promise.resolve( {
+			status: transferStatus,
+			atomic_transfer_id: latestTransferId,
+			is_stuck: isTransferStuck,
+		} )
 	);
 };
 
@@ -106,13 +116,30 @@ const elapse = async ( ms: number ) => {
 	} );
 };
 
+const mockStuckTransfer = () => {
+	isTransferStuck = true;
+};
+
+const focusWindow = async () => {
+	focusManager.setFocused( false );
+	focusManager.setFocused( true );
+	await elapse( 1000 );
+};
+
 const installRequests = () =>
 	( wpcomRequest as Mock ).mock.calls.filter( ( [ params ] ) => params.method === 'POST' );
 
-const renderCard = () =>
+const renderCard = ( queryClient = new QueryClient() ) =>
 	renderWithProvider(
-		<BundleAddOnCard addOnMeta={ addOnMeta } siteId={ SITE_ID } highlightFeatured />
+		<BundleAddOnCard addOnMeta={ addOnMeta } siteId={ SITE_ID } highlightFeatured />,
+		{ queryClient }
 	);
+
+const stalledError = {
+	statusCode: 409,
+	code: 'woo_bundle_transfer_stalled',
+	message: STUCK_NOTICE,
+};
 
 describe( 'BundleAddOnCard', () => {
 	beforeEach( () => {
@@ -120,11 +147,13 @@ describe( 'BundleAddOnCard', () => {
 		sitePlugins = [];
 		transferStatus = 'none';
 		latestTransferId = TRANSFER_ID;
+		isTransferStuck = false;
 		mockTransferStatus();
 	} );
 
 	afterEach( () => {
 		vi.useRealTimers();
+		focusManager.setFocused( undefined );
 	} );
 
 	it( 'shows the plan inclusion in place of the price', async () => {
@@ -542,5 +571,251 @@ describe( 'BundleAddOnCard', () => {
 		await elapse( POLL_INTERVAL_MS );
 
 		expect( await screen.findByText( 'Installed' ) ).toBeVisible();
+	} );
+
+	it( 'offers support at once for a transfer that is stuck at page load', async () => {
+		vi.useFakeTimers();
+		transferStatus = 'active';
+		isTransferStuck = true;
+		mockRequests( {
+			plugins: () => Promise.reject( { statusCode: 401, code: 'rest_cannot_view_plugins' } ),
+		} );
+
+		const { container } = renderCard();
+		await elapse( 1000 );
+
+		expect( container.querySelector( '.components-notice' ) ).toHaveTextContent( STUCK_NOTICE );
+		expect( screen.getByRole( 'button', { name: 'Contact support' } ) ).toBeVisible();
+		expect( container.querySelector( '.spinner' ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'button', { name: 'Install' } ) ).not.toBeInTheDocument();
+
+		await elapse( TRANSFER_TIMEOUT_MS );
+
+		expect( container.querySelector( '.components-notice' ) ).toHaveTextContent( STUCK_NOTICE );
+		expect( screen.queryByRole( 'button', { name: 'Install' } ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'offers support when a transfer becomes stuck, then Install once it recovers', async () => {
+		vi.useFakeTimers();
+		transferStatus = 'active';
+		mockRequests();
+
+		const { container } = renderCard();
+		await elapse( 1000 );
+		expect( container.querySelector( '.spinner' ) ).toBeVisible();
+
+		isTransferStuck = true;
+		await elapse( 1000 );
+
+		expect( container.querySelector( '.components-notice' ) ).toHaveTextContent( STUCK_NOTICE );
+		expect( container.querySelector( '.spinner' ) ).not.toBeInTheDocument();
+
+		transferStatus = 'completed';
+		isTransferStuck = false;
+		await elapse( 1000 );
+
+		expect( screen.getByRole( 'button', { name: 'Install' } ) ).toBeVisible();
+		expect( container.querySelector( '.components-notice' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'shows "Installed" for an installed plugin while the transfer is stuck', async () => {
+		transferStatus = 'relocating_switcheroo';
+		isTransferStuck = true;
+		sitePlugins = [ corePlugin( 'active' ) ];
+		mockRequests();
+
+		const { container } = renderCard();
+
+		expect( await screen.findByText( 'Installed' ) ).toBeVisible();
+		expect( container.querySelector( '.components-notice' ) ).not.toBeInTheDocument();
+	} );
+
+	// The endpoint counts from the creation of the transfer, so it reports every revert of an
+	// older transfer as stuck.
+	it( 'keeps the spinner while the site moves back from Atomic', async () => {
+		vi.useFakeTimers();
+		transferStatus = 'relocating_revert';
+		isTransferStuck = true;
+		mockRequests();
+
+		const { container } = renderCard();
+		await elapse( 1000 );
+
+		expect( container.querySelector( '.spinner' ) ).toBeVisible();
+		expect( container.querySelector( '.components-notice' ) ).not.toBeInTheDocument();
+	} );
+
+	it.each( [ 'pending', 'active', 'provisioned', 'relocating_switcheroo' ] )(
+		'offers support for a stuck transfer in the `%s` status',
+		async ( status ) => {
+			transferStatus = status;
+			isTransferStuck = true;
+			mockRequests();
+
+			renderCard();
+
+			expect( await screen.findByRole( 'button', { name: 'Contact support' } ) ).toBeVisible();
+			expect( screen.queryByRole( 'button', { name: 'Install' } ) ).not.toBeInTheDocument();
+		}
+	);
+
+	it( 'sees a transfer become stuck and recover on window focus after the polling stops', async () => {
+		vi.useFakeTimers();
+		transferStatus = 'active';
+		mockRequests();
+
+		const { container } = renderCard();
+		await elapse( TRANSFER_TIMEOUT_MS + 1000 );
+		expect( screen.getByRole( 'button', { name: 'Install' } ) ).toBeVisible();
+
+		isTransferStuck = true;
+		await focusWindow();
+		expect( screen.getByRole( 'button', { name: 'Contact support' } ) ).toBeVisible();
+
+		transferStatus = 'completed';
+		isTransferStuck = false;
+		await focusWindow();
+		expect( screen.getByRole( 'button', { name: 'Install' } ) ).toBeVisible();
+		expect( container.querySelector( '.components-notice' ) ).not.toBeInTheDocument();
+	} );
+
+	// The status query has stopped polling by then, so only the install response can tell the card.
+	it.each( [
+		[ 'reports it as stuck', () => mockStuckTransfer() ],
+		[ 'does not report it as stuck', () => {} ],
+		[ 'fails', () => ( wpcom.req.get as Mock ).mockRejectedValue( { statusCode: 500 } ) ],
+	] )(
+		'offers support after a stalled transfer error when the status refresh %s, until it recovers',
+		async ( _, mockRefresh ) => {
+			vi.useFakeTimers();
+			transferStatus = 'active';
+			mockRequests( {
+				install: () => Promise.reject( stalledError ),
+			} );
+
+			const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
+			const queryClient = new QueryClient();
+			const { container } = renderCard( queryClient );
+			await elapse( TRANSFER_TIMEOUT_MS + 1000 );
+
+			mockRefresh();
+			const readsBefore = ( wpcom.req.get as Mock ).mock.calls.length;
+			await user.click( screen.getByRole( 'button', { name: 'Install' } ) );
+			await elapse( TRANSFER_TIMEOUT_MS );
+
+			expect( screen.getByRole( 'button', { name: 'Contact support' } ) ).toBeVisible();
+			expect( screen.queryByRole( 'button', { name: 'Install' } ) ).not.toBeInTheDocument();
+			expect( container.querySelector( '.components-notice' ) ).toHaveTextContent( STUCK_NOTICE );
+			expect( wpcom.req.get ).toHaveBeenCalledTimes( readsBefore + 1 );
+
+			transferStatus = 'completed';
+			isTransferStuck = false;
+			mockTransferStatus();
+			await focusWindow();
+
+			expect( screen.getByRole( 'button', { name: 'Install' } ) ).toBeVisible();
+			expect( container.querySelector( '.components-notice' ) ).not.toBeInTheDocument();
+
+			// A later transfer is a new one, so the old error must not come back with it.
+			transferStatus = 'active';
+			await act( () =>
+				queryClient.invalidateQueries( { queryKey: getSiteTransferStatusQueryKey( SITE_ID ) } )
+			);
+			await elapse( 0 );
+			expect( container.querySelector( '.spinner' ) ).toBeVisible();
+			expect( screen.queryByRole( 'button', { name: 'Contact support' } ) ).not.toBeInTheDocument();
+		}
+	);
+
+	it.each( [ 'is slow', 'fails' ] )(
+		'keeps support for a finished status read before the stalled transfer error when the refresh %s',
+		async ( refresh ) => {
+			vi.useFakeTimers();
+			transferStatus = 'active';
+			let rejectInstall: ( error: unknown ) => void = () => {};
+			mockRequests( {
+				install: () => new Promise( ( _, reject ) => ( rejectInstall = reject ) ),
+			} );
+
+			const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
+			const queryClient = new QueryClient();
+			renderCard( queryClient );
+			await elapse( TRANSFER_TIMEOUT_MS + 1000 );
+			await user.click( screen.getByRole( 'button', { name: 'Install' } ) );
+			await elapse( 1000 );
+
+			transferStatus = 'completed';
+			await focusWindow();
+			expect( queryClient.getQueryData( getSiteTransferStatusQueryKey( SITE_ID ) ) ).toMatchObject(
+				{
+					status: 'completed',
+				}
+			);
+
+			let resolveRefresh: ( response: unknown ) => void = () => {};
+			( wpcom.req.get as Mock ).mockImplementation( () =>
+				refresh === 'fails'
+					? Promise.reject( { statusCode: 500 } )
+					: new Promise( ( resolve ) => ( resolveRefresh = resolve ) )
+			);
+			rejectInstall( stalledError );
+			await elapse( 10_000 );
+
+			expect( screen.getByRole( 'button', { name: 'Contact support' } ) ).toBeVisible();
+			expect( screen.queryByRole( 'button', { name: 'Install' } ) ).not.toBeInTheDocument();
+
+			mockTransferStatus();
+			resolveRefresh( { status: 'completed', atomic_transfer_id: TRANSFER_ID } );
+			await elapse( 30_000 );
+
+			expect( screen.getByRole( 'button', { name: 'Install' } ) ).toBeVisible();
+		}
+	);
+
+	// React Query joins a first read that is still in flight instead of starting a new one.
+	it( 'ignores a first status read that started before the stalled transfer error', async () => {
+		vi.useFakeTimers();
+		transferStatus = 'active';
+		let resolveFirstRead: ( response: unknown ) => void = () => {};
+		( wpcom.req.get as Mock ).mockImplementationOnce(
+			() => new Promise( ( resolve ) => ( resolveFirstRead = resolve ) )
+		);
+		mockRequests( { install: () => Promise.reject( stalledError ) } );
+
+		const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
+		renderCard();
+		await elapse( 1000 );
+		await user.click( screen.getByRole( 'button', { name: 'Install' } ) );
+		await elapse( 100 );
+		resolveFirstRead( { status: 'completed', atomic_transfer_id: TRANSFER_ID } );
+		await elapse( 1000 );
+
+		expect( screen.getByRole( 'button', { name: 'Contact support' } ) ).toBeVisible();
+		expect( screen.queryByRole( 'button', { name: 'Install' } ) ).not.toBeInTheDocument();
+	} );
+
+	// The error does not name its transfer, so the card cannot tell a new one from the stuck one.
+	it( 'keeps support while a new transfer runs, until it ends', async () => {
+		vi.useFakeTimers();
+		transferStatus = 'active';
+		mockRequests( { install: () => Promise.reject( stalledError ) } );
+
+		const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
+		const queryClient = new QueryClient();
+		renderCard( queryClient );
+		await elapse( TRANSFER_TIMEOUT_MS + 1000 );
+		await user.click( screen.getByRole( 'button', { name: 'Install' } ) );
+		await elapse( 1000 );
+
+		latestTransferId = TRANSFER_ID + 1;
+		await focusWindow();
+		expect( queryClient.getQueryData( getSiteTransferStatusQueryKey( SITE_ID ) ) ).toMatchObject( {
+			atomic_transfer_id: TRANSFER_ID + 1,
+		} );
+		expect( screen.getByRole( 'button', { name: 'Contact support' } ) ).toBeVisible();
+
+		transferStatus = 'completed';
+		await focusWindow();
+		expect( screen.getByRole( 'button', { name: 'Install' } ) ).toBeVisible();
 	} );
 } );

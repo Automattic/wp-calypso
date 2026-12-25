@@ -22,14 +22,18 @@ interface InstallResponse {
 }
 
 interface InstallError {
+	code?: string;
 	message?: string;
 }
 
 export type BundlePluginInstallState =
-	'loading' | 'unknown' | 'not-installed' | 'installing' | 'installed' | 'blocked';
+	'loading' | 'unknown' | 'not-installed' | 'installing' | 'installed' | 'blocked' | 'stuck';
 
 // The answer of the plugins endpoint for a site that is not Atomic. Such a site has no plugins.
 const NO_PLUGINS_ERROR_CODE = 'rest_cannot_view_plugins';
+
+// The answer of the install endpoint while the site's transfer is stuck.
+const TRANSFER_STALLED_ERROR_CODE = 'woo_bundle_transfer_stalled';
 
 const getInstallStarterQueryKey = ( siteId: SiteId ) => [ 'woo-bundle-install-starter', siteId ];
 const getInstallMutationKey = ( siteId: SiteId ) => [ 'woo-bundle-install', siteId ];
@@ -98,6 +102,7 @@ export function useBundlePluginInstall( siteId: SiteId, pluginSlug: string ) {
 	const [ awaitedTransferId, setAwaitedTransferId ] = useState< number | null >( null );
 	const [ hasTransferFailed, setHasTransferFailed ] = useState( false );
 	const [ hasTransferTimedOut, setHasTransferTimedOut ] = useState( false );
+	const [ stalledErrorAt, setStalledErrorAt ] = useState( 0 );
 	const isWaitingForTransfer = transferWaitStartedAt !== null;
 
 	const mutation = useMutation< InstallResponse, InstallError >( {
@@ -122,6 +127,18 @@ export function useBundlePluginInstall( siteId: SiteId, pluginSlug: string ) {
 				queryClient.invalidateQueries( {
 					queryKey: getSiteTransferStatusQueryKey( siteId ),
 				} );
+			}
+		},
+		onError: ( error ) => {
+			// The status query can have stopped polling before the transfer got stuck.
+			if ( error.code === TRANSFER_STALLED_ERROR_CODE ) {
+				setStalledErrorAt( Date.now() );
+				// A read already in flight can be older than the error. Without the cancel, a first read
+				// would be joined, not replaced.
+				const queryKey = getSiteTransferStatusQueryKey( siteId );
+				queryClient
+					.cancelQueries( { queryKey } )
+					.then( () => queryClient.invalidateQueries( { queryKey } ) );
 			}
 		},
 		onSettled: () => {
@@ -229,9 +246,17 @@ export function useBundlePluginInstall( siteId: SiteId, pluginSlug: string ) {
 		siteId,
 	] );
 
+	const hasStalledError = mutation.error?.code === TRANSFER_STALLED_ERROR_CODE;
+	// The endpoint measures the age of the transfer, so a revert of an older transfer always reads
+	// as stuck.
+	const isTransferStuck =
+		hasStalledError ||
+		( !! transfer.data?.isStuck && transferStatus !== transferStates.RELOCATING_REVERT );
+
 	// After its own transfer timed out, the card offers Install again, even if the status still
 	// reads as a transfer in progress.
-	const isSiteTransferring = !! transfer.data?.isTransferring && ! hasTransferTimedOut;
+	const isSiteTransferring =
+		!! transfer.data?.isTransferring && ! isTransferStuck && ! hasTransferTimedOut;
 
 	// Only the card that gets the `transferring` response resets its own timer. When another card
 	// starts an install, this card must wait for that transfer again, also after its own timer fired.
@@ -241,7 +266,7 @@ export function useBundlePluginInstall( siteId: SiteId, pluginSlug: string ) {
 		}
 	}, [ installStartedAt, installStarterSlug, pluginSlug ] );
 
-	// A stuck transfer seen at page load would otherwise keep every card busy with no end.
+	// A transfer that never ends would otherwise keep every card busy.
 	// The two conditions overlap from the response to the end of the transfer, so the timer
 	// does not restart between them.
 	const isTimingTransfer = isWaitingForTransfer || isSiteTransferring;
@@ -259,6 +284,24 @@ export function useBundlePluginInstall( siteId: SiteId, pluginSlug: string ) {
 	}, [ isTimingTransfer ] );
 
 	const { mutate, reset } = mutation;
+	const isTransferring = !! transfer.data?.isTransferring;
+	// Only a status read started after the error that shows no running transfer clears the error.
+	// A failed read, or one that does not report the transfer as stuck, does not.
+	useEffect( () => {
+		if ( hasStalledError && ! isTransferring && transferStatusReadAt > stalledErrorAt ) {
+			reset();
+		}
+	}, [ hasStalledError, isTransferring, transferStatusReadAt, stalledErrorAt, reset ] );
+
+	// The timeout notice is out of date once a stuck transfer recovers.
+	useEffect( () => {
+		if ( ! isTransferStuck ) {
+			return;
+		}
+
+		return () => setHasTransferTimedOut( false );
+	}, [ isTransferStuck ] );
+
 	const install = useCallback( () => {
 		setHasTimedOut( false );
 		setHasTransferFailed( false );
@@ -283,6 +326,8 @@ export function useBundlePluginInstall( siteId: SiteId, pluginSlug: string ) {
 	let state: BundlePluginInstallState = 'not-installed';
 	if ( isPluginInstalled || mutation.data?.status === 'installed' ) {
 		state = 'installed';
+	} else if ( isTransferStuck && ! plugins.isLoading ) {
+		state = 'stuck';
 	} else if ( isBlockedByOtherCard ) {
 		state = 'blocked';
 	} else if ( isOwnInstallRunning || isSiteTransferring ) {
