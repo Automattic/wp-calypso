@@ -9,6 +9,8 @@ export const webSessionsInfiniteQuery = () =>
 		queryFn: ( { pageParam } ) => fetchWebSessions( pageParam, PER_PAGE ),
 		initialPageParam: 1,
 		getNextPageParam: ( lastPage, pages ) => ( lastPage.hasMore ? pages.length + 1 : undefined ),
-		gcTime: 0,
+		// Keep the loader result available until the lazy screen subscribes.
+		staleTime: 5_000,
+		gcTime: 5_000,
 		meta: { persist: false },
 	} );
