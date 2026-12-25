@@ -30,7 +30,7 @@ import {
 	updateSitePostEmailSubscriptionMutation,
 	updateSitePostNotificationSubscriptionMutation,
 	type SiteSubscriptionsInfiniteData,
-} from '../read-follows';
+} from '../reader-follows';
 import type { SiteSubscriptionItem, FollowDeliveryParams } from '@automattic/api-core';
 import type { ReactNode } from 'react';
 

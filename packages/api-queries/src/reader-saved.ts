@@ -9,7 +9,7 @@ import {
 	type ReadSavedPostResponse,
 } from '@automattic/api-core';
 import { mutationOptions, queryOptions, type QueryClient } from '@tanstack/react-query';
-import { getStreamType, parseStreamInfiniteQueryKey } from './read-streams';
+import { getStreamType, parseStreamInfiniteQueryKey } from './reader-streams';
 
 export const readSavedKeysQuery = () =>
 	queryOptions( {

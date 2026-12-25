@@ -1,5 +1,5 @@
 import { wpcom } from '../wpcom-fetcher';
-import type { SiteComment } from '../sites-comments';
+import type { SiteComment } from '../reader-comments';
 import type { CreateSiteCommentReplyParams } from './types';
 
 const commentPath = ( siteId: number, commentId: number | string ) =>

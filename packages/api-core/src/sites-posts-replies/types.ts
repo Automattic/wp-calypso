@@ -1,4 +1,4 @@
-import type { SiteComment } from '../sites-comments';
+import type { SiteComment } from '../reader-comments';
 
 export interface SitePostRepliesQueryParams {
 	siteId: number;

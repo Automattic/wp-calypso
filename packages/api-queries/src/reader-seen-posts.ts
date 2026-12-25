@@ -10,8 +10,8 @@ import {
 	type ReadSeenPostsResponse,
 } from '@automattic/api-core';
 import { mutationOptions, type Query, type QueryClient } from '@tanstack/react-query';
-import { patchSubscriptionSeenCount } from './read-follows';
-import { patchListsSeenCount } from './read-lists';
+import { patchSubscriptionSeenCount } from './reader-follows';
+import { patchListsSeenCount } from './reader-lists';
 
 /**
  * Query options for fetching unseen counts, including a stale time and a refetch strategy on window focus.

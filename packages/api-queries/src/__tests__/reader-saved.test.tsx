@@ -8,8 +8,8 @@ import {
 	readSavedKeysQuery,
 	saveReadPostMutation,
 	unsaveReadPostMutation,
-} from '../read-saved';
-import { getStreamInfiniteQueryKey } from '../read-streams';
+} from '../reader-saved';
+import { getStreamInfiniteQueryKey } from '../reader-streams';
 import type {
 	ReadSavedKey,
 	ReadSavedKeyEntry,
