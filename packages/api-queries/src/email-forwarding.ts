@@ -1,6 +1,6 @@
 import { addEmailForwarder, fetchEmailForwarders } from '@automattic/api-core';
 import { mutationOptions, queryOptions } from '@tanstack/react-query';
-import { userMailboxesQuery } from './me-mailboxes';
+import { userMailboxesQuery } from './email-list';
 import { queryClient } from './query-client';
 
 type ResponseError = {

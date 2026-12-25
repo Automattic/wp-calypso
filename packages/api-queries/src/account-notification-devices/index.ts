@@ -1,6 +1,7 @@
 import {
 	createNotificationsDevice,
 	deleteNotificationsDevice,
+	fetchUserNotificationDevices,
 	type NotificationsDeviceResponse,
 } from '@automattic/api-core';
 import { mutationOptions, queryOptions } from '@tanstack/react-query';
@@ -84,4 +85,11 @@ export const notificationDeviceRegistrationMutation = () =>
 				queryKey: notificationPushPermissionStateQuery().queryKey,
 			} );
 		},
+	} );
+
+export const userNotificationsDevicesQuery = () =>
+	queryOptions( {
+		queryKey: [ 'me', 'notifications', 'devices' ],
+		queryFn: fetchUserNotificationDevices,
+		staleTime: 1000 * 60 * 5,
 	} );

@@ -1,14 +1,9 @@
-import { wpcom } from './wpcom-fetcher';
+import { wpcom } from '../wpcom-fetcher';
 import type {
 	ContactValidationRequestContactInformation,
 	DomainContactValidationRequest,
-	RawCachedDomainContactDetails,
 	RawDomainContactValidationResponse,
-} from './domain-whois/types';
-
-export async function fetchDomainContactInformation(): Promise< RawCachedDomainContactDetails > {
-	return await wpcom.req.get( '/me/domain-contact-information' );
-}
+} from '../domain-whois/types';
 
 export async function updateDomainContactInformation(
 	request: DomainContactValidationRequest

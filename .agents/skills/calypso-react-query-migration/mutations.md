@@ -120,7 +120,7 @@ export const updateXxxOptimisticMutation = () =>
 	} );
 ```
 
-**Reference implementation:** `userPreferenceOptimisticMutation` in `packages/api-queries/src/me-preferences.ts`.
+**Reference implementation:** `userPreferenceOptimisticMutation` in `packages/api-queries/src/account-preferences.ts`.
 
 **Optimistic patterns by mutation type:**
 
