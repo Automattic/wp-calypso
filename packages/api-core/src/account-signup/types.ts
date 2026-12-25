@@ -1,37 +1,3 @@
-export interface UserResponse {
-	ID: number;
-	user_login: string;
-	first_name: string;
-	last_name: string;
-	nice_name: string;
-	display_name: string;
-	description: string;
-	avatar_URL: string;
-	profile_URL: string;
-	primary_blog: {
-		ID: number;
-		feed_ID: number;
-		URL: string;
-		title: string;
-		description: string;
-		avatar_URL: string | null;
-	} | null;
-	recommended_blogs_count?: number;
-}
-
-export type ReaderUser = Pick<
-	UserResponse,
-	| 'ID'
-	| 'user_login'
-	| 'first_name'
-	| 'last_name'
-	| 'nice_name'
-	| 'display_name'
-	| 'description'
-	| 'avatar_URL'
-	| 'profile_URL'
->;
-
 /**
  * The body for `/users/new`. Each signup flow (checkout, signup, invites,
  * Jetpack Connect) sends a different subset of the optional fields.
@@ -70,4 +36,22 @@ export interface NewUserResponse {
 	blog_details?: {
 		blogid?: string;
 	};
+}
+
+export type SignupValidationResponse = {
+	success: boolean;
+	messages?: {
+		first_name?: string[];
+		last_name?: string[];
+		/** Keyed by error code, for example `taken`. */
+		email?: Record< string, string >;
+		username?: string[];
+		password?: string[];
+	};
+};
+
+export interface ValidateSignupUserParams {
+	email: string;
+	locale?: string;
+	is_from_registrationless_checkout?: boolean;
 }

@@ -21,7 +21,7 @@ import {
 	type InfiniteData,
 	type QueryClient,
 } from '@tanstack/react-query';
-import { seenCountQueryOptions } from './read-seen-posts';
+import { seenCountQueryOptions } from './reader-seen-posts';
 
 // The /read/following/mine endpoint paginates by walking raw subscription rows
 // with offset = (page - 1) * limit, and caps `limit` at 100 server-side

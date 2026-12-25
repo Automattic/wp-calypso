@@ -143,7 +143,7 @@ export const fetchReadTagPopular = (
 /**
  * Fetch a Reader list's posts — `/read/list/{owner}/{slug}/posts`. Named with
  * the `Posts` suffix to avoid colliding with `fetchReadList` in
- * `packages/api-core/src/read-lists/fetchers.ts`, which fetches the list's
+ * `packages/api-core/src/reader-lists/fetchers.ts`, which fetches the list's
  * metadata.
  */
 export const fetchReadListPosts = (

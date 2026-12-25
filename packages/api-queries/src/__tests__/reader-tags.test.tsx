@@ -7,7 +7,7 @@ import {
 	readTagQuery,
 	readTagsQuery,
 	unfollowReadTagMutation,
-} from '../read-tags';
+} from '../reader-tags';
 
 const BASE = 'https://public-api.wordpress.com';
 

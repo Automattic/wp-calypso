@@ -10,7 +10,7 @@ import {
 	type ReadSubscribedListsResponse,
 } from '@automattic/api-core';
 import { mutationOptions, queryOptions, type QueryClient } from '@tanstack/react-query';
-import { seenCountQueryOptions } from './read-seen-posts';
+import { seenCountQueryOptions } from './reader-seen-posts';
 
 export const readSubscribedListsQuery = () =>
 	queryOptions( {

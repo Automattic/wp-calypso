@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider, useMutation, useQuery } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import nock from 'nock';
-import { likePostMutation, postLikesQuery, unlikePostMutation } from '../post-likes';
+import { likePostMutation, postLikesQuery, unlikePostMutation } from '../reader-post-likes';
 import type { ReactNode } from 'react';
 
 const BASE = 'https://public-api.wordpress.com';
