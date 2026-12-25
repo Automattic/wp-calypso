@@ -538,22 +538,24 @@ describe( 'WebMCP adapter', () => {
 	);
 
 	it.each( [
-		[ 'an ability', 'ability_error', new Error( 'Failed' ) ],
-		[ "the abilities API's schema check", 'invalid_input', { code: 'ability_invalid_input' } ],
-	] )(
-		'records an error %s throws as %s, and still rejects with it',
-		async ( _case, errorType, error ) => {
-			const harness = createHarness();
-			( harness.toolProvider.executeAbility as Mock ).mockRejectedValue( error );
-			await harness.adapter.sync();
+		[ "an ability's error", 'ability_error', new Error( 'Failed' ) ],
+		[ 'a thrown string', 'ability_error', 'Failed' ],
+		[
+			"the abilities API's schema error",
+			'invalid_input',
+			{ code: 'ability_invalid_input', message: 'Failed' },
+		],
+	] )( 'records %s as %s, and returns its reason', async ( _case, errorType, error ) => {
+		const harness = createHarness();
+		( harness.toolProvider.executeAbility as Mock ).mockRejectedValue( error );
+		await harness.adapter.sync();
 
-			await expect( harness.tools.get( 'big_sky__apply_block_edits' )?.execute( {} ) ).rejects.toBe(
-				error
-			);
+		await expect(
+			harness.tools.get( 'big_sky__apply_block_edits' )?.execute( {} )
+		).resolves.toMatchObject( { result: { success: false, message: 'Failed', error: 'Failed' } } );
 
-			expectRecordedError( errorType );
-		}
-	);
+		expectRecordedError( errorType );
+	} );
 
 	describe( 'when recording throws', () => {
 		let consoleError: MockInstance;
@@ -579,14 +581,14 @@ describe( 'WebMCP adapter', () => {
 			expect( consoleError ).toHaveBeenCalledOnce();
 		} );
 
-		it( 'still rejects with the error', async () => {
+		it( 'still returns the reason for a failure', async () => {
 			const harness = createHarness();
 			( harness.toolProvider.executeAbility as Mock ).mockRejectedValue( new Error( 'Failed' ) );
 			await harness.adapter.sync();
 
 			await expect(
 				harness.tools.get( 'big_sky__apply_block_edits' )?.execute( {} )
-			).rejects.toThrow( 'Failed' );
+			).resolves.toMatchObject( { result: { success: false, error: 'Failed' } } );
 
 			expect( consoleError ).toHaveBeenCalledOnce();
 		} );
@@ -798,7 +800,7 @@ describe( 'WebMCP adapter', () => {
 		);
 	} );
 
-	it( 'rejects empty pattern markup before dispatching the edit', async () => {
+	it( 'refuses empty pattern markup before dispatching the edit', async () => {
 		const harness = createHarness();
 		await harness.adapter.sync();
 
@@ -806,7 +808,12 @@ describe( 'WebMCP adapter', () => {
 			harness.tools.get( 'big_sky__apply_block_edits' )?.execute( {
 				inserts: [ { blockMarkup: '' } ],
 			} )
-		).rejects.toThrow( 'did not contain any Gutenberg blocks' );
+		).resolves.toMatchObject( {
+			result: {
+				success: false,
+				error: expect.stringContaining( 'did not contain any Gutenberg blocks' ),
+			},
+		} );
 		expect( harness.toolProvider.executeAbility ).not.toHaveBeenCalled();
 		expectRecordedError( 'invalid_input' );
 	} );
@@ -967,7 +974,9 @@ describe( 'WebMCP adapter', () => {
 
 			await expect(
 				harness.tools.get( 'big_sky__edit_entity_record' )?.execute( input )
-			).rejects.toThrow( message );
+			).resolves.toMatchObject( {
+				result: { success: false, error: expect.stringContaining( message ) },
+			} );
 			expect( harness.toolProvider.executeAbility ).not.toHaveBeenCalled();
 			expectRecordedError( errorType, 'big-sky/edit-entity-record' );
 		}
@@ -1059,9 +1068,9 @@ describe( 'WebMCP adapter', () => {
 			await harness.adapter.sync();
 			harness.setAbilities( next );
 
-			await expect( harness.tools.get( toolName )?.execute( {} ) ).rejects.toThrow(
-				'no longer available'
-			);
+			await expect( harness.tools.get( toolName )?.execute( {} ) ).resolves.toMatchObject( {
+				result: { success: false, error: expect.stringContaining( 'no longer available' ) },
+			} );
 
 			expect( harness.toolProvider.executeAbility ).not.toHaveBeenCalled();
 			expectRecordedError( 'tool_unavailable', ability.name );

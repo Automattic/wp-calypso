@@ -45,6 +45,11 @@ describe( '<PaymentMethodEditDialog>', () => {
 				{ code: 'US', name: 'United States', has_postal_codes: true },
 				{ code: 'FR', name: 'France', has_postal_codes: true },
 			] )
+			.get( ( uri ) => uri.startsWith( '/rest/v1.1/domains/supported-states/us' ) )
+			.reply( 200, [
+				{ code: 'NY', name: 'New York' },
+				{ code: 'VT', name: 'Vermont' },
+			] )
 			.get( ( uri ) => uri.startsWith( '/rest/v1.1/domains/supported-states/' ) )
 			.reply( 200, [] );
 	} );
@@ -88,6 +93,52 @@ describe( '<PaymentMethodEditDialog>', () => {
 		expect( onConfirm ).toHaveBeenCalledWith(
 			expect.objectContaining( {
 				tax_location: expect.objectContaining( { is_for_business: true } ),
+			} )
+		);
+	} );
+
+	test( 'does not ask for a state when the payment method has none saved', async () => {
+		renderDialog( { taxLocation: { country_code: 'US', postal_code: '05401' } } );
+
+		await waitFor( () => expect( screen.getByLabelText( 'Postal code' ) ).toBeVisible() );
+		expect( screen.queryByRole( 'combobox', { name: 'State/Province' } ) ).not.toBeInTheDocument();
+	} );
+
+	test( 'saves a corrected state for a US billing address', async () => {
+		const onConfirm = vi.fn();
+		renderDialog( {
+			taxLocation: { country_code: 'US', postal_code: '05401', subdivision_code: 'NY' },
+			onConfirm,
+		} );
+
+		await screen.findByRole( 'option', { name: 'Vermont' } );
+		const stateSelect = screen.getByRole( 'combobox', { name: 'State/Province' } );
+		expect( stateSelect ).toHaveValue( 'NY' );
+		await userEvent.selectOptions( stateSelect, 'Vermont' );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Save' } ) );
+
+		expect( onConfirm ).toHaveBeenCalledWith(
+			expect.objectContaining( {
+				tax_location: expect.objectContaining( { postal_code: '05401', subdivision_code: 'VT' } ),
+			} )
+		);
+	} );
+
+	test( 'clears a saved US state when the postal code changes', async () => {
+		const onConfirm = vi.fn();
+		renderDialog( {
+			taxLocation: { country_code: 'US', postal_code: '94709', subdivision_code: 'CA' },
+			onConfirm,
+		} );
+
+		const postalCode = await screen.findByLabelText( 'Postal code' );
+		await userEvent.clear( postalCode );
+		await userEvent.type( postalCode, '75207' );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Save' } ) );
+
+		expect( onConfirm ).toHaveBeenCalledWith(
+			expect.objectContaining( {
+				tax_location: expect.objectContaining( { postal_code: '75207', subdivision_code: '' } ),
 			} )
 		);
 	} );

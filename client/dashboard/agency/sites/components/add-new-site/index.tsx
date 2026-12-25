@@ -11,7 +11,6 @@ import { useLinkProps } from '@tanstack/react-router';
 import {
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
-	__experimentalText as Text,
 } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __, _n, sprintf } from '@wordpress/i18n';
@@ -19,6 +18,7 @@ import { Icon, globe } from '@wordpress/icons';
 import { useState } from 'react';
 import pressableIcon from 'calypso/assets/images/pressable/pressable-icon.svg';
 import { useAnalytics } from '../../../../app/analytics';
+import { Text } from '../../../../components/text';
 import Column from '../../../../sites/site-list/components/add-new-site/column';
 import MenuItem from '../../../../sites/site-list/components/add-new-site/menu-item';
 import { ApprovalGate, useIsApprovalGated } from '../../../approval/components/approval-gate';
@@ -171,7 +171,7 @@ function AddNewSite( { onSelectAction }: AddNewSiteProps ) {
 				>
 					{ /* Stays mounted with nothing waiting: inserting a sibling once the
 					     count arrives is what crashes translated pages. */ }
-					<Text variant="muted" hidden={ ! hasPendingSites }>
+					<Text tone="muted" hidden={ ! hasPendingSites }>
 						{ hasPendingSites
 							? sprintf(
 									/* translators: %d is the number of paid-for sites waiting to be set up. */

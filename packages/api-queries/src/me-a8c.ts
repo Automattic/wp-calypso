@@ -1,6 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
 import { queryClient } from './query-client';
-import { readTeamsQuery } from './read-teams';
+import { readTeamsQuery } from './reader-teams';
 import type { fetchReaderTeams } from '@automattic/api-core';
 
 type ReaderTeams = Awaited< ReturnType< typeof fetchReaderTeams > >;

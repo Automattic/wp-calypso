@@ -76,6 +76,8 @@ describe( 'RecommendedBlogs', () => {
 			isLoading: true,
 			data: [],
 			isFetched: false,
+			isError: false,
+			refetch: vi.fn(),
 		} );
 
 		renderWithProvider( <RecommendedBlogs userLogin="testuser" /> );
@@ -89,6 +91,8 @@ describe( 'RecommendedBlogs', () => {
 			isLoading: false,
 			data: [ createBlog() ],
 			isFetched: true,
+			isError: false,
+			refetch: vi.fn(),
 		} );
 
 		renderWithProvider( <RecommendedBlogs userLogin="testuser" /> );
@@ -97,11 +101,31 @@ describe( 'RecommendedBlogs', () => {
 		expect( document.querySelector( '.wp-spinner-wrapper' ) ).not.toBeInTheDocument();
 	} );
 
+	test( 'offers a retry when the recommendations fail to load', async () => {
+		const refetch = vi.fn();
+		mockUseFeedRecommendationsQuery.mockReturnValue( {
+			isLoading: false,
+			data: [],
+			isFetched: true,
+			isError: true,
+			refetch,
+		} );
+		const user = userEvent.setup();
+
+		renderWithProvider( <RecommendedBlogs userLogin="testuser" /> );
+
+		expect( screen.getByText( 'Couldn’t load recommendations.' ) ).toBeVisible();
+		await user.click( screen.getByRole( 'button', { name: 'Retry' } ) );
+		expect( refetch ).toHaveBeenCalled();
+	} );
+
 	test( 'passes compact variant and siteIconSize 30 to ReaderSitesList', () => {
 		mockUseFeedRecommendationsQuery.mockReturnValue( {
 			isLoading: false,
 			data: [ createBlog() ],
 			isFetched: true,
+			isError: false,
+			refetch: vi.fn(),
 		} );
 
 		renderWithProvider( <RecommendedBlogs userLogin="testuser" /> );
@@ -121,6 +145,8 @@ describe( 'RecommendedBlogs', () => {
 			isLoading: false,
 			data: blogs,
 			isFetched: true,
+			isError: false,
+			refetch: vi.fn(),
 		} );
 
 		renderWithProvider( <RecommendedBlogs userLogin="testuser" /> );
@@ -139,6 +165,8 @@ describe( 'RecommendedBlogs', () => {
 			isLoading: false,
 			data: blogs,
 			isFetched: true,
+			isError: false,
+			refetch: vi.fn(),
 		} );
 
 		renderWithProvider( <RecommendedBlogs userLogin="testuser" /> );
@@ -154,6 +182,8 @@ describe( 'RecommendedBlogs', () => {
 			isLoading: false,
 			data: [ createBlog() ],
 			isFetched: true,
+			isError: false,
+			refetch: vi.fn(),
 		} );
 		const user = userEvent.setup();
 

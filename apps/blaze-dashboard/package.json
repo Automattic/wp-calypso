@@ -65,7 +65,7 @@
 		"gettext-parser": "^6.0.0",
 		"path-browserify": "^1.0.1",
 		"postcss": "^8.5.35",
-		"webpack": "^5.113.0",
+		"webpack": "^5.114.3",
 		"webpack-bundle-analyzer": "^5.4.3"
 	}
 }

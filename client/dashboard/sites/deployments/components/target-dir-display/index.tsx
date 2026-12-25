@@ -1,5 +1,5 @@
-import { __experimentalText as Text } from '@wordpress/components';
 import { Stack } from '@wordpress/ui';
+import { Text } from '../../../../components/text';
 
 interface TargetDirDisplayProps {
 	targetDir: string;
@@ -31,7 +31,7 @@ export const TargetDirDisplay = ( {
 					fill="currentColor"
 				/>
 			</svg>
-			<Text size="small" style={ { color: 'currentColor' } } title={ targetDir }>
+			<Text variant="body-sm" style={ { color: 'currentColor' } } title={ targetDir }>
 				{ path }
 			</Text>
 		</Stack>

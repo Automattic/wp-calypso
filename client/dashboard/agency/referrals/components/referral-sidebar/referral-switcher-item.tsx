@@ -41,7 +41,7 @@ export default function ReferralSwitcherItem( {
 			}
 		>
 			<Stack gap="sm" align="center" justify="flex-start">
-				<Text weight={ 500 } truncate numberOfLines={ 1 }>
+				<Text variant="heading-md" truncate>
 					{ referral.client.email }
 				</Text>
 			</Stack>

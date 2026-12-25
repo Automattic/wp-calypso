@@ -3,9 +3,22 @@
  */
 import { QueryClient } from '@tanstack/react-query';
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { vi } from 'vitest';
 import { syncPostCache } from 'calypso/reader/data/post/cache';
+import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import { FeedSidebarAuthors } from '../authors';
+
+vi.mock( 'calypso/state/analytics/actions', async () => {
+	const actual = await vi.importActual< typeof import( 'calypso/state/analytics/actions' ) >(
+		'calypso/state/analytics/actions'
+	);
+	return {
+		...actual,
+		recordTracksEvent: vi.fn( actual.recordTracksEvent ),
+	};
+} );
 
 const alice = {
 	ID: 11,
@@ -85,5 +98,20 @@ describe( 'FeedSidebarAuthors', () => {
 
 		expect( screen.getByText( 'Alice' ) ).toBeVisible();
 		expect( screen.queryByText( 'Bob' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'records a click on an author name as coming from the list', async () => {
+		const user = userEvent.setup();
+		renderAuthors( [ blogPost( 1, alice ) ], [ keyFor( 1 ) ] );
+
+		const nameLink = screen.getByText( 'Alice' );
+		nameLink.addEventListener( 'click', ( event ) => event.preventDefault() );
+		await user.click( nameLink );
+
+		expect( recordTracksEvent ).toHaveBeenCalledTimes( 1 );
+		expect( recordTracksEvent ).toHaveBeenCalledWith(
+			'calypso_reader_author_link_clicked',
+			expect.objectContaining( { source: 'sidebar_authors' } )
+		);
 	} );
 } );

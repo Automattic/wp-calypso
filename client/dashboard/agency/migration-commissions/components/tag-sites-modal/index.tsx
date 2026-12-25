@@ -4,18 +4,13 @@ import {
 	tagAgencySitesForCommissionMutation,
 } from '@automattic/api-queries';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-	Button,
-	Modal,
-	SelectControl,
-	TextControl,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { Button, Modal, SelectControl, TextControl } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { Icon, info } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { ButtonStack } from '../../../../components/button-stack';
+import { Text } from '../../../../components/text';
 import ModalStickyFooter from '../../../components/modal-sticky-footer';
 import MigrationsAddSitesTable from './add-sites-table';
 import type { SiteItem } from './use-fetch-all-managed-sites-for-commission';
@@ -153,7 +148,7 @@ export default function MigrationsTagSitesModal( {
 					className="migrations-tag-sites-modal__instruction"
 				>
 					<Icon size={ 18 } icon={ info } />
-					<Text variant="muted">
+					<Text tone="muted">
 						{ __(
 							'Can’t find a site you moved? Ensure the Automattic for Agencies plugin is connected in WP-Admin to display the site here.'
 						) }

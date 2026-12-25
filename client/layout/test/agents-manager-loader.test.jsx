@@ -122,6 +122,12 @@ it( 'declares the masterbar AI chat button only while the masterbar is visible',
 	expect( loadedProps().hasMasterbarAiChatButton ).toBe( false );
 } );
 
+it( 'renders nothing instead of breaking the page when the chat fails to load', () => {
+	render( <AgentsManagerLoader sectionName="hosting" /> );
+
+	expect( loadedProps().loadFailureFallback ).toBeNull();
+} );
+
 it( 'tells the chat whether the user is an Automattician', () => {
 	const { rerender } = render( <AgentsManagerLoader sectionName="hosting" /> );
 	expect( loadedProps().isA11n ).toBe( true );

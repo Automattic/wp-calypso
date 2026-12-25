@@ -1,7 +1,8 @@
-import { Modal, Button, __experimentalText as Text } from '@wordpress/components';
+import { Modal, Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { ButtonStack } from '../../../../components/button-stack';
+import { Text } from '../../../../components/text';
 
 interface RestoreDefaultCnameRecordProps {
 	onConfirm: () => void;

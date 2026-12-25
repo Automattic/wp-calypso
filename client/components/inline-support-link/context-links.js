@@ -63,10 +63,6 @@ const contextLinks = {
 		link: 'https://wordpress.com/support/com-vs-org/',
 		post_id: 38,
 	},
-	'connect-to-ssh-on-wordpress-com': {
-		link: 'https://wordpress.com/support/hosting-configuration/',
-		post_id: 160841,
-	},
 	dashboard: {
 		link: 'https://wordpress.com/support/dashboard/',
 		post_id: 137,
@@ -138,10 +134,6 @@ const contextLinks = {
 	'hosting-sftp': {
 		link: 'https://wordpress.com/support/sftp/',
 		post_id: 159771,
-	},
-	'hosting-staging-site': {
-		link: 'https://wordpress.com/support/how-to-create-a-staging-site/',
-		post_id: 239448,
 	},
 	'hosting-staging-site-sync': {
 		link: 'https://wordpress.com/support/how-to-create-a-staging-site/sync-staging-site/',
@@ -224,10 +216,6 @@ const contextLinks = {
 	'jabber-subscription-updates': {
 		link: 'https://wordpress.com/support/jabber',
 		post_id: 3228,
-	},
-	'jetpack-scan': {
-		link: 'https://wordpress.com/support/jetpack-scan/',
-		post_id: 421186,
 	},
 	'manage-profile': {
 		link: 'https://wordpress.com/support/manage-my-profile/',
@@ -347,10 +335,6 @@ const contextLinks = {
 	purchases: {
 		link: 'https://wordpress.com/support/manage-purchases/',
 		post_id: 111349,
-	},
-	'real-time-backups': {
-		link: 'https://wordpress.com/support/restore/',
-		post_id: 159843,
 	},
 	'restore-site': {
 		link: 'https://wordpress.com/support/delete-site/#restore-a-deleted-site',
@@ -569,10 +553,6 @@ const contextLinks = {
 	'webmaster-tools': {
 		link: 'https://wordpress.com/support/webmaster-tools/',
 		post_id: 5022,
-	},
-	'site-monitoring': {
-		link: 'https://wordpress.com/support/site-monitoring/',
-		post_id: 259521,
 	},
 	'site-monitoring-metrics': {
 		link: 'https://developer.wordpress.com/docs/troubleshooting/site-monitoring/#metrics',

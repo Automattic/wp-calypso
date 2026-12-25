@@ -4,22 +4,22 @@ The API core definition for the Automattic ecosystem.
 
 This package is the bridge between consumers and the REST APIs used throughout Automattic products, providing its data fetching functions, as well as their arguments and return types. It exists as a way to centralize data fetching logic and type definitions, and to avoid duplicating code across clients.
 
-Each resource is mapped to a folder, and each folder follows the following structure:
+Each feature is mapped to a folder, and each folder follows the following structure:
 
 ```
 src/
-  - <resource-name>/
+  - <area>-<feature>/
     - fetchers.ts
     - mutators.ts
     - types.ts
     - index.ts
 ```
 
-Each resource folder contains:
+Each feature folder contains:
 
 - `fetchers.ts`: Functions that fetch data from the WordPress.com REST API.
 - `mutators.ts`: Functions that modify data via the WordPress.com REST API.
-- `types.ts`: Type definitions for the resource.
+- `types.ts`: Type definitions for the feature.
 - `index.ts`: A barrel file to better control what entities get exported. This is to avoid having to import from multiple files.
 
 ## Consuming
@@ -55,13 +55,19 @@ These guidelines should be followed to ensure consistency across the package.
 
 ### File structure
 
-- To add a new resource, create a new directory in the `src` directory and follow the structure described above. Don't forget to add the resource barrel file to the `src/index.ts` file.
-- The directory name should match the actual endpoint path as closely as possible.
-  - For example, `/sites/${ siteId }/domains` would go in a directory called `site-domains`.
-- We can group related endpoints that share the same path prefix in the same directory.
-  - For example, both `/sites/${ siteId }/domains` and `/sites/${ siteId }/domains/primary` could belong in the same `site-domains` directory.
-- Please follow the above rules as strictly as possible.
-  - Try to only add exceptions if you think it's justified. For example, endpoints under `/devices/*` are currently placed in a directory called `notification-devices` because otherwise it's not clear that they are related to notifications.
+- To add a new feature, create a new directory in the `src` directory and follow the structure described above. Don't forget to add the feature's barrel file to the `src/index.ts` file.
+- Name the directory `<area>-<feature>`, after the screens that use it rather than the endpoint's path.
+  - For example, `/read/sites/${ siteId }` is used by the Reader, so it goes in a directory called `reader-sites`.
+- `<area>` is one of:
+  - The Dashboard's areas, in the singular: `site`, `domain`, `email`, `account`, `billing`, `plugin`, `agency`.
+  - `reader`, and `checkout` for what mostly checkout uses.
+- `<feature>` uses the name of the Dashboard's feature folder where one clearly matches. See `client/dashboard/docs/directory-structure.md`.
+- An area's main resource uses the area's name alone, such as `site` or `domain`.
+- Leave out the area only for what the app shell uses and no area owns, such as `notifications` or `geo`.
+- Group the endpoints of a feature in the same directory, even when their paths differ.
+  - For example, `reader-comments` calls endpoints under both `/sites/${ siteId }/comments` and `/sites/${ siteId }/posts/${ postId }/replies`.
+- Use the same name for the same feature in `@automattic/api-queries`.
+- Some older directories don't follow these rules yet. Don't use them as a model for new ones.
 
 ### Adding new fetchers or mutators
 

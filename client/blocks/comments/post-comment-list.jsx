@@ -97,8 +97,9 @@ class PostCommentList extends Component {
 	// the caller knows of a newer comment than a cached thread has.
 	loadInitialPages = () => {
 		const { commentsFetchingStatus, latestCommentId, loadedComments } = this.props;
+		let loadingEarlierComments;
 		if ( commentsFetchingStatus.haveEarlierCommentsToFetch ) {
-			this.loadMoreCommentsHandler( 'before' );
+			loadingEarlierComments = this.loadMoreCommentsHandler( 'before' );
 		} else {
 			this.setState( ( { amountOfCommentsToTake } ) => ( {
 				amountOfCommentsToTake: amountOfCommentsToTake + this.props.pageSize,
@@ -112,7 +113,8 @@ class PostCommentList extends Component {
 			this.requestedLatestCommentId !== latestCommentId
 		) {
 			this.requestedLatestCommentId = latestCommentId;
-			this.props.fetchLaterComments();
+			// The check skips a thread that is loading pages, so it waits for the earlier ones.
+			Promise.resolve( loadingEarlierComments ).then( () => this.props.fetchLaterComments() );
 		}
 	};
 
@@ -491,11 +493,9 @@ class PostCommentList extends Component {
 		const amountOfCommentsToTake = this.state.amountOfCommentsToTake + this.props.pageSize;
 
 		this.setState( { amountOfCommentsToTake } );
-		if ( direction === 'after' ) {
-			this.props.fetchLaterComments();
-		} else {
-			this.props.fetchEarlierComments();
-		}
+		return direction === 'after'
+			? this.props.fetchLaterComments()
+			: this.props.fetchEarlierComments();
 	};
 
 	handleFilterClick = ( commentsFilter ) => () => this.props.onFilterChange( commentsFilter );

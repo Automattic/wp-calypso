@@ -38,7 +38,7 @@ export default function AgencySiteSwitcherItem( { site }: { site: AgencySite } )
 			<Stack gap="sm" align="center" justify="flex-start">
 				<AgencySiteIcon site={ site } size={ 36 } />
 				<Stack direction="column" style={ { flex: 1, minWidth: 0 } }>
-					<Text weight={ 500 } truncate numberOfLines={ 1 }>
+					<Text variant="heading-md" truncate>
 						{ getSiteName( site ) }
 					</Text>
 					<Link

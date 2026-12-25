@@ -40,3 +40,13 @@
 .dashboard-amplify-scans-left {
 	margin-block-start: 6px;
 }
+
+.dashboard-amplify-usage__current-tier {
+	color: var( --color-primary );
+	font-weight: var( --wpds-typography-font-weight-emphasis );
+}
+
+.dashboard-amplify-usage__message-title {
+	color: var( --wpds-color-foreground-content-neutral );
+	font-weight: var( --wpds-typography-font-weight-emphasis );
+}

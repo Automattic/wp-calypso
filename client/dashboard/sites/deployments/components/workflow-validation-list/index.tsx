@@ -1,6 +1,6 @@
 import { githubWorkflowChecksQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import { Button, __experimentalText as Text, Icon, Notice, Spinner } from '@wordpress/components';
+import { Button, Icon, Notice, Spinner } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { check, closeSmall } from '@wordpress/icons';
@@ -9,6 +9,7 @@ import { useState, useMemo } from 'react';
 import { Card, CardBody } from '../../../../components/card';
 import { CodeHighlighter } from '../../../../components/code-highlighter';
 import { SectionHeader } from '../../../../components/section-header';
+import { Text } from '../../../../components/text';
 import {
 	DEFAULT_WORKFLOW_TEMPLATE,
 	codePushExample,
@@ -175,7 +176,7 @@ export const WorkflowValidationList = ( {
 							>
 								<Stack gap="sm" align="center" justify="flex-start">
 									{ getStatusIcon( isFetchingWorkflowChecks ? 'loading' : item.status ) }
-									<Text weight={ 500 }>{ validation.label }</Text>
+									<Text variant="heading-md">{ validation.label }</Text>
 								</Stack>
 							</Stack>
 

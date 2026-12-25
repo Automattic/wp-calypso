@@ -138,6 +138,13 @@ export interface Purchase {
 
 export type AllPurchasesResponse = Array< Purchase >;
 
+// wpcom/v2 `/sites/{id}/atomic/transfers/latest`, trimmed to what teardown reads.
+export interface AtomicTransfer {
+	atomic_transfer_id: number;
+	blog_id: number;
+	status: string;
+}
+
 // helpers read and post it back.
 // helpers read it. Products keep their untyped fields when posted back.
 export interface CartProduct {

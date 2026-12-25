@@ -4,7 +4,6 @@ import {
 	Modal,
 	Button,
 	TextareaControl,
-	__experimentalText as Text,
 	__experimentalInputControl as InputControl,
 } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
@@ -15,6 +14,7 @@ import { useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
+import { Text } from '../../../../components/text';
 import {
 	getInvalidSshKeyMessage,
 	getSshKeyHelpText,
@@ -88,8 +88,8 @@ export default function EditSshKeyModal( {
 						disabled={ isPending }
 					/>
 					<Stack direction="column" gap="xs">
-						<Text weight={ 500 }>{ __( 'Current key fingerprint' ) }</Text>
-						<Text variant="muted" size="13px" style={ { wordBreak: 'break-all' } }>
+						<Text variant="heading-md">{ __( 'Current key fingerprint' ) }</Text>
+						<Text tone="muted" style={ { wordBreak: 'break-all' } }>
 							{ sshKey.sha256 }
 						</Text>
 					</Stack>

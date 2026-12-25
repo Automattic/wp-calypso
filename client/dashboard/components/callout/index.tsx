@@ -1,8 +1,9 @@
-import { __experimentalText as Text, Icon } from '@wordpress/components';
+import { Icon } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { Stack } from '@wordpress/ui';
 import { forwardRef } from 'react';
 import { Card } from '../card';
+import { Text } from '../text';
 import type { CalloutProps } from './types';
 import './styles.scss';
 

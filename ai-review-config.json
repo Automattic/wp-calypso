@@ -220,6 +220,11 @@
 			"file": "packages/ai-ui-renderer/AGENTS.md"
 		},
 		{
+			"name": "packages-api-core",
+			"path": "packages/api-core/**",
+			"file": "packages/api-core/AGENTS.md"
+		},
+		{
 			"name": "packages-api-queries",
 			"path": "packages/api-queries/**",
 			"file": "packages/api-queries/AGENTS.md"

@@ -1,10 +1,10 @@
 import { countryListQuery } from '@automattic/api-queries';
 import { formatCurrency } from '@automattic/number-formatters';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { __experimentalText as Text } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import Divider from '../../../../components/divider';
+import { Text } from '../../../../components/text';
 import { getTaxName } from '../../../tax-details/utils';
 import {
 	formatReceiptAmount,
@@ -28,15 +28,13 @@ export default function ReceiptLineItems( { receipt }: { receipt: Receipt } ) {
 
 	return (
 		<Stack direction="column" gap="lg" align="flex-start">
-			<Text weight={ 500 } size={ 15 }>
-				{ __( 'Order summary' ) }
-			</Text>
+			<Text variant="heading-lg">{ __( 'Order summary' ) }</Text>
 			<Stack direction="column" gap="sm" className="receipt-table">
 				<Stack gap="sm" align="center" justify="space-between" className="receipt-table-header">
-					<Text upperCase variant="muted" size={ 11 }>
+					<Text variant="heading-sm" tone="muted">
 						{ __( 'Description' ) }
 					</Text>
-					<Text upperCase variant="muted" size={ 11 }>
+					<Text variant="heading-sm" tone="muted">
 						{ __( 'Amount' ) }
 					</Text>
 				</Stack>
@@ -81,8 +79,8 @@ export default function ReceiptLineItems( { receipt }: { receipt: Receipt } ) {
 				<Divider />
 				<Stack direction="column" gap="sm" className="receipt-total-row">
 					<Stack gap="sm" align="center" justify="space-between">
-						<Text weight={ 500 }>{ __( 'Total paid:' ) }</Text>
-						<Text weight={ 500 }>{ formatReceiptAmount( receipt ) }</Text>
+						<Text variant="heading-md">{ __( 'Total paid:' ) }</Text>
+						<Text variant="heading-md">{ formatReceiptAmount( receipt ) }</Text>
 					</Stack>
 				</Stack>
 			</Stack>

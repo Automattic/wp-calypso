@@ -1,11 +1,11 @@
 import { userSettingsQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import { __experimentalText as Text } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { bell, comment, commentAuthorAvatar, lock, payment, settings } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
 import { useAppContext } from '../../../app/context';
 import { SidebarBackButton, SidebarMenu, SidebarMenuItem } from '../../../components/sidebar-menu';
+import { Text } from '../../../components/text';
 
 import './style.scss';
 
@@ -26,11 +26,14 @@ export default function MeSidebar() {
 							<img src={ userSettings.avatar_URL } alt={ __( 'Profile photo' ) } />
 						</div>
 					</div>
-					<Stack direction="column" style={ { minWidth: 0 } }>
-						<Text weight={ 500 } size="13px" truncate numberOfLines={ 1 }>
+					<Stack
+						direction="column"
+						style={ { minWidth: 0, color: 'var( --wpds-color-foreground-content-neutral )' } }
+					>
+						<Text variant="heading-md" truncate>
 							{ userSettings.display_name }
 						</Text>
-						<Text variant="muted" size="12px" truncate numberOfLines={ 1 }>
+						<Text variant="body-sm" tone="muted" truncate>
 							{ `@${ userSettings.user_login }` }
 						</Text>
 					</Stack>

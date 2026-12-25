@@ -323,7 +323,7 @@ function FileInfoCard( {
 	const FileDetail = ( { label, value }: { label: string; value: string | number } ) => {
 		return (
 			<HStack className="file-card__detail" justify="flex-start" spacing={ 1 }>
-				<Text weight={ 700 }>{ label }</Text>
+				<Text variant="heading-md">{ label }</Text>
 				<Text>{ value }</Text>
 			</HStack>
 		);

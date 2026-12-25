@@ -1,9 +1,5 @@
 import { formatNumber } from '@automattic/number-formatters';
-import {
-	Button,
-	__experimentalSpacer as Spacer,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { Button, __experimentalSpacer as Spacer } from '@wordpress/components';
 import { DataViews as WPDataViews, filterSortAndPaginate } from '@wordpress/dataviews';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
@@ -11,6 +7,7 @@ import { useMemo } from 'react';
 import { Card } from '../../../../components/card';
 import { DataViews } from '../../../../components/dataviews';
 import { DataViewsEmptyStateLayout } from '../../../../components/dataviews-empty-state-layout';
+import { Text } from '../../../../components/text';
 import { useResourceFields } from '../../dataviews/fields';
 import { DEFAULT_LAYOUTS } from '../../dataviews/views';
 import ResourceGrid from '../resource-grid';
@@ -142,7 +139,7 @@ export default function ResourceLibrary( {
 				{ filteredData.length > 0 && (
 					<Spacer marginTop={ 8 }>
 						<Stack direction="column" gap="md" align="center" justify="center">
-							<Text variant="muted" role="status">
+							<Text tone="muted" role="status">
 								{ sprintf(
 									/* translators: 1: Number of resources shown. 2: Number of matching resources. */
 									_n(

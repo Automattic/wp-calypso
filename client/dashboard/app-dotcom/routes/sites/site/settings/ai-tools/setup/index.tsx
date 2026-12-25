@@ -1,6 +1,5 @@
 import { userSettingsQuery, siteBySlugQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { __experimentalText as Text } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { getSiteLevelEnabled } from '../../../../../../../../me/mcp/utils';
@@ -12,6 +11,7 @@ import { PageHeader } from '../../../../../../../components/page-header';
 import PageLayout from '../../../../../../../components/page-layout';
 import RouterLinkButton from '../../../../../../../components/router-link-button';
 import { SectionHeader } from '../../../../../../../components/section-header';
+import { Text } from '../../../../../../../components/text';
 
 export default function SiteSettingsAIToolsSetupScreen( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
@@ -37,10 +37,10 @@ export default function SiteSettingsAIToolsSetupScreen( { siteSlug }: { siteSlug
 						<Stack direction="column" gap="lg">
 							<SectionHeader level={ 3 } title={ __( 'Setup Required' ) } />
 							<Stack direction="column" gap="lg">
-								<Text as="p" variant="muted">
+								<Text tone="muted" render={ <p /> }>
 									{ __( 'MCP access is not enabled for this site.' ) }
 								</Text>
-								<Text as="p" variant="muted">
+								<Text tone="muted" render={ <p /> }>
 									{ __( 'Enable MCP access for this site before connecting your AI agent.' ) }
 								</Text>
 								<RouterLinkButton

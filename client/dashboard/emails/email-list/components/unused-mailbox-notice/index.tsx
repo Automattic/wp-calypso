@@ -1,8 +1,8 @@
-import { __experimentalText as Text } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { Notice } from '../../../../components/notice';
 import RouterLink from '../../../../components/router-link';
+import { Text } from '../../../../components/text';
 
 export interface DomainWithUnusedMailboxes {
 	domain: string;
@@ -32,7 +32,7 @@ const UnusedMailboxNotice = ( { domains }: UnusedMailboxNoticeProps ) => {
 	return (
 		<Notice variant="info" title={ title }>
 			<Stack direction="column" gap="lg">
-				<Text as="p">
+				<Text render={ <p /> }>
 					{ __( 'Create your mailbox now and start using your custom email address.' ) }
 				</Text>
 				<Stack direction="column" gap="sm">

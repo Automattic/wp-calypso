@@ -1,6 +1,5 @@
 import { resendIcannVerificationEmailMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import { __experimentalText as Text } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { useAnalytics } from '../../../../app/analytics';
@@ -11,6 +10,7 @@ import Notice, {
 	NoticeActionButton,
 	RouterNoticeActionLinkButton,
 } from '../../../../components/notice';
+import { Text } from '../../../../components/text';
 import { formatDate } from '../../../../utils/datetime';
 import type { Domain } from '@automattic/api-core';
 import type { ReactNode } from 'react';

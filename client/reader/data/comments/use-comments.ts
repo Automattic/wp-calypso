@@ -1,6 +1,10 @@
 import { useMemo } from 'react';
 import { buildCommentsTree, filterComments, mergeComments } from './normalization';
-import { usePostCommentsQuery, type UseCommentsOptions } from './use-post-comments-query';
+import {
+	useFetchNewerPostComments,
+	usePostCommentsQuery,
+	type UseCommentsOptions,
+} from './use-post-comments-query';
 
 type UseCommentsParams = {
 	siteId?: number;
@@ -32,6 +36,7 @@ export const useComments = (
 	options: UseCommentsOptions = {}
 ) => {
 	const query = usePostCommentsQuery( { siteId, postId, status, number }, options );
+	const fetchLaterComments = useFetchNewerPostComments( { siteId, postId, status, number } );
 
 	const comments = useMemo(
 		() => mergeComments( query.data?.pages.map( ( page ) => page.comments ) ?? [] ),
@@ -51,7 +56,6 @@ export const useComments = (
 	const hasReceivedBefore = pageParams.some(
 		( pageParam ) => ! pageParam || pageParam.direction === 'before'
 	);
-	const hasReceivedAfter = pageParams.some( ( pageParam ) => pageParam?.direction === 'after' );
 
 	return {
 		...query,
@@ -60,13 +64,13 @@ export const useComments = (
 		commentsFetchingStatus: {
 			haveEarlierCommentsToFetch:
 				query.hasNextPage && hasMoreComments && ! query.isFetchingNextPage,
-			haveLaterCommentsToFetch:
-				query.hasPreviousPage && hasMoreComments && ! query.isFetchingPreviousPage,
+			// The first page is always the newest, so later comments can only be new ones, which
+			// polling fetches.
+			haveLaterCommentsToFetch: false,
 			hasReceivedBefore,
-			hasReceivedAfter,
 		},
 		found,
 		fetchEarlierComments: query.fetchNextPage,
-		fetchLaterComments: query.fetchPreviousPage,
+		fetchLaterComments,
 	};
 };

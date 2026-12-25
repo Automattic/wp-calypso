@@ -1,4 +1,5 @@
 import fs from 'fs';
+import { setTimeout as delay } from 'node:timers/promises';
 import { handleActiveThrottles, recordThrottle } from './lib/throttle-flags';
 import { SecretsManager } from './secrets';
 import {
@@ -48,6 +49,7 @@ import type {
 	Subscriber,
 	SitePostState,
 	AllPurchasesResponse,
+	AtomicTransfer,
 	PurchaseCancelParams,
 	ShoppingCartResponse,
 } from './types';
@@ -70,6 +72,24 @@ type RequestParams = Pick< RequestInit, 'method' | 'headers' | 'body' >;
 
 export const BEARER_TOKEN_URL = 'https://wordpress.com/wp-login.php?action=login-endpoint';
 const REST_API_BASE_URL = 'https://public-api.wordpress.com';
+
+// Statuses of a transfer that has not finished turning the site Atomic, matching
+// the Dashboard's `isAtomicTransferInProgress`.
+const ATOMIC_TRANSFER_IN_PROGRESS_STATUSES = [
+	'pending',
+	'active',
+	'provisioned',
+	'relocating_switcheroo',
+];
+// Cleanup waits for a running site transfer to end before it cancels the plan, so
+// teardown steps run in order. Capped to fit in the specs' `afterAll` timeouts.
+export const ATOMIC_TRANSFER_WAIT_MS = 90 * 1000;
+const ATOMIC_TRANSFER_POLL_MS = 5 * 1000;
+
+export interface AtomicTransferWaitOptions {
+	timeoutMs?: number;
+	pollMs?: number;
+}
 
 /**
  * Client to interact with the WordPress.com REST API.
@@ -743,6 +763,85 @@ export class RestAPIClient {
 	}
 
 	/**
+	 * Returns the site's latest Atomic transfer.
+	 *
+	 * @param {number|string} siteId ID of the site.
+	 * @returns {Promise<AtomicTransfer | null>} The transfer, or null if the site was never transferred.
+	 * @throws {Error} If the API responded with any other error.
+	 */
+	async getLatestAtomicTransfer( siteId: number | string ): Promise< AtomicTransfer | null > {
+		const params: RequestParams = {
+			method: 'get',
+			headers: {
+				Authorization: await this.getAuthorizationHeader( 'bearer' ),
+				'Content-Type': this.getContentTypeHeader( 'json' ),
+			},
+		};
+
+		const response = await this.sendRequest(
+			this.getRequestURL( '2', `/sites/${ siteId }/atomic/transfers/latest`, 'wpcom' ),
+			params
+		);
+
+		if ( response?.code === 'no_transfer_record' ) {
+			return null;
+		}
+		if ( response?.hasOwnProperty( 'code' ) ) {
+			throw new Error( `${ response.code }: ${ response.message }` );
+		}
+
+		return response;
+	}
+
+	/**
+	 * Waits for the site's latest Atomic transfer to end, so teardown steps run
+	 * in order. Returns at once when there is no transfer or it has already ended.
+	 *
+	 * Never throws: when the wait runs out or the first status check fails it warns
+	 * and returns, leaving the caller to go ahead.
+	 *
+	 * @param {number|string} siteId ID of the site.
+	 * @param {AtomicTransferWaitOptions} [options] Wait timeout and poll interval.
+	 */
+	async waitForAtomicTransferToEnd(
+		siteId: number | string,
+		{
+			timeoutMs = ATOMIC_TRANSFER_WAIT_MS,
+			pollMs = ATOMIC_TRANSFER_POLL_MS,
+		}: AtomicTransferWaitOptions = {}
+	): Promise< void > {
+		const deadline = Date.now() + timeoutMs;
+		let status: string | undefined;
+		for (;;) {
+			try {
+				const transfer = await this.getLatestAtomicTransfer( siteId );
+				if ( ! transfer || ! ATOMIC_TRANSFER_IN_PROGRESS_STATUSES.includes( transfer.status ) ) {
+					return;
+				}
+				status = transfer.status;
+			} catch ( error ) {
+				console.warn( `Error checking Atomic transfer for site ${ siteId }: ${ error }` );
+				// Once a transfer is known to be running, one failed check doesn't end the wait.
+				if ( ! status ) {
+					return;
+				}
+			}
+
+			const remaining = deadline - Date.now();
+			if ( remaining <= 0 ) {
+				console.warn(
+					`Atomic transfer for site ${ siteId } still "${ status }" after ${ timeoutMs }ms; continuing anyway.`
+				);
+				return;
+			}
+			console.log(
+				`Waiting for Atomic transfer for site ${ siteId } to end (status "${ status }").`
+			);
+			await delay( Math.min( pollMs, remaining ) );
+		}
+	}
+
+	/**
 	 * Cancels the Business-plan purchase, triggering asynchronous Atomic-site
 	 * deprovision (the only lever that later allows the account to be closed).
 	 *
@@ -750,11 +849,18 @@ export class RestAPIClient {
 	 * slug/ID is required. When `siteId` is omitted the first Business plan found
 	 * is cancelled; pass `siteId` to restrict to that site's Business plan.
 	 *
+	 * The cancel first waits for the plan's site to finish any Atomic transfer
+	 * (see `waitForAtomicTransferToEnd`), so teardown steps run in order.
+	 *
 	 * @param {number|string} [siteId] Restrict cancellation to this site's Business plan.
+	 * @param {AtomicTransferWaitOptions} [transferWait] Options for the transfer wait.
 	 * @returns {Promise<any | null>} The cancel response, or null if no Business plan was found.
 	 * @throws {Error} If listing the purchases or cancelling the plan failed.
 	 */
-	async cancelAtomicPlan( siteId?: number | string ): Promise< any | null > {
+	async cancelAtomicPlan(
+		siteId?: number | string,
+		transferWait?: AtomicTransferWaitOptions
+	): Promise< any | null > {
 		const purchases = await this.getAllPurchases( siteId );
 
 		const plan = purchases.find(
@@ -771,6 +877,8 @@ export class RestAPIClient {
 			);
 			return null;
 		}
+
+		await this.waitForAtomicTransferToEnd( plan.blog_id, transferWait );
 
 		console.log( `Cancelling Business plan purchase ${ plan.ID } to deprovision Atomic site.` );
 

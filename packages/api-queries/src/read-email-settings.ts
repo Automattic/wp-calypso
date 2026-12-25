@@ -2,7 +2,7 @@ import { fetchReadEmailSettings, updateReadEmailSettings } from '@automattic/api
 import { mutationOptions, queryOptions } from '@tanstack/react-query';
 import { userSettingsQuery } from './me-settings';
 import { queryClient } from './query-client';
-import { getSiteSubscriptionsQueryKey } from './read-follows';
+import { getSiteSubscriptionsQueryKey } from './reader-follows';
 
 export const readEmailSettingsQuery = () =>
 	queryOptions( {

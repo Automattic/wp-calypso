@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import nock from 'nock';
 import { describe, expect, test, beforeEach, afterEach, vi } from 'vitest';
+import { RestAPIClient } from '../rest-api-client';
 import { SecretsManager } from '../secrets';
 import {
 	clearAccountLeak,
@@ -20,8 +21,24 @@ import {
 	recordAccountLeak,
 	recordPendingClose,
 } from '../teardown-markers';
-import type { RestAPIClient } from '../rest-api-client';
 import type { Secrets } from '../secrets';
+import type {
+	AccountClosureResponse,
+	AllPurchasesResponse,
+	MyAccountInformationResponse,
+} from '../types';
+
+// Vitest's fake timers leave `node:timers/promises` alone, so route it through the
+// global `setTimeout`, which they do replace.
+vi.mock( 'node:timers/promises', () => ( {
+	setTimeout: ( ms: number, value?: unknown, options?: { ref?: boolean } ) =>
+		new Promise( ( resolve ) => {
+			const timer = setTimeout( () => resolve( value ), ms );
+			if ( options?.ref === false ) {
+				timer.unref();
+			}
+		} ),
+} ) );
 
 // The reap tests drive a real RestAPIClient, whose closeAccount reads secrets.
 // `SecretsManager.secrets` throws when decrypted-secrets.json is absent, and the
@@ -450,6 +467,10 @@ describe( 'teardown-markers: deferred Atomic closes', () => {
 			.persist()
 			.get( '/rest/v1.2/me/purchases' )
 			.reply( 200, purchases as nock.Body );
+		nock( 'https://public-api.wordpress.com' )
+			.persist()
+			.get( '/wpcom/v2/sites/5/atomic/transfers/latest' )
+			.reply( 404, { code: 'no_transfer_record' } );
 		return nock( 'https://public-api.wordpress.com' )
 			.persist()
 			.post( '/rest/v1.1/me/account/close' )
@@ -547,6 +568,44 @@ describe( 'teardown-markers: deferred Atomic closes', () => {
 
 		const marker = JSON.parse( readFileSync( markerFile( details.userID ), 'utf8' ) );
 		expect( marker.cancelError ).toContain( 'cannot_cancel' );
+	} );
+
+	test( 'reap still records a leak when both the transfer and the site removal use up their waits', async () => {
+		vi.useFakeTimers();
+		recordPendingClose( pendingDir, { ...details, bearerToken: 'token-2001' } );
+		const plan = { ID: '111', product_id: '1008', product_slug: 'business-bundle', blog_id: '5' };
+		const spies = [
+			vi
+				.spyOn( RestAPIClient.prototype, 'getAllPurchases' )
+				.mockResolvedValue( [ plan ] as unknown as AllPurchasesResponse ),
+			vi
+				.spyOn( RestAPIClient.prototype, 'getLatestAtomicTransfer' )
+				.mockResolvedValue( { atomic_transfer_id: 1, blog_id: 5, status: 'active' } ),
+			vi
+				.spyOn( RestAPIClient.prototype, 'cancelPurchase' )
+				.mockResolvedValue( { status: 'completed' } ),
+			vi
+				.spyOn( RestAPIClient.prototype, 'closeAccount' )
+				.mockResolvedValue( atomicRefusal as unknown as AccountClosureResponse ),
+			vi
+				.spyOn( RestAPIClient.prototype, 'getMyAccountInformation' )
+				.mockResolvedValue( me as unknown as MyAccountInformationResponse ),
+		];
+
+		try {
+			// Read the files as the reap returns: that is when the CI leak check runs.
+			const reap = reapPendingCloses( pendingDir, leakDir ).then( () => ( {
+				marker: existsSync( markerFile( details.userID ) ),
+				pending: existsSync( pendingFile( details.userID ) ),
+			} ) );
+			await vi.advanceTimersByTimeAsync( 10 * 60 * 1000 );
+
+			// The marker only warns in CI, while a leftover pending record fails the build.
+			expect( await reap ).toEqual( { marker: true, pending: false } );
+		} finally {
+			spies.forEach( ( spy ) => spy.mockRestore() );
+			vi.useRealTimers();
+		}
 	} );
 
 	test( 'reap is a no-op when nothing was deferred', async () => {
