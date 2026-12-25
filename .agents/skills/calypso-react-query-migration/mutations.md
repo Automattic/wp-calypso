@@ -4,45 +4,46 @@ Mutations follow the same package layout as queries but use `mutationOptions` + 
 
 ## 1. Add the mutator in `api-core`
 
-`packages/api-core/src/read-{name}/mutators.ts`:
+`packages/api-core/src/reader-{name}/mutators.ts`:
 
 ```typescript
 import { wpcom } from '../wpcom-fetcher';
 import type { CreateXxxParams, XxxResponse } from './types';
 
 export const createXxx = ( params: CreateXxxParams ): Promise< XxxResponse > => {
-  return wpcom.req.post( {
-    path: '/read/xxx/new',
-    apiVersion: '1.2',
-    body: params,
-  } );
+	return wpcom.req.post( {
+		path: '/read/xxx/new',
+		apiVersion: '1.2',
+		body: params,
+	} );
 };
 
 export const updateXxx = ( params: UpdateXxxParams ): Promise< XxxResponse > => {
-  return wpcom.req.post( {
-    path: `/read/xxx/${ params.owner }/${ params.slug }/update`,
-    apiVersion: '1.2',
-    body: params,
-  } );
+	return wpcom.req.post( {
+		path: `/read/xxx/${ params.owner }/${ params.slug }/update`,
+		apiVersion: '1.2',
+		body: params,
+	} );
 };
 
 export const deleteXxx = ( owner: string, slug: string ): Promise< void > => {
-  return wpcom.req.post( {
-    path: `/read/xxx/${ owner }/${ slug }/delete`,
-    apiVersion: '1.2',
-    body: {},
-  } );
+	return wpcom.req.post( {
+		path: `/read/xxx/${ owner }/${ slug }/delete`,
+		apiVersion: '1.2',
+		body: {},
+	} );
 };
 ```
 
-Export from `packages/api-core/src/read-{name}/index.ts`:
+Export from `packages/api-core/src/reader-{name}/index.ts`:
+
 ```typescript
 export * from './mutators';
 ```
 
 ## 2. Add the mutation in `api-queries`
 
-`packages/api-queries/src/read-{name}.ts`:
+`packages/api-queries/src/reader-{name}.ts`:
 
 ```typescript
 import { createXxx, deleteXxx, updateXxx } from '@automattic/api-core';
@@ -50,33 +51,34 @@ import { mutationOptions } from '@tanstack/react-query';
 import { queryClient } from './query-client';
 
 export const createXxxMutation = () =>
-  mutationOptions( {
-    mutationFn: createXxx,
-    onSuccess: () => {
-      queryClient.invalidateQueries( { queryKey: readXxxListQuery().queryKey } );
-    },
-  } );
+	mutationOptions( {
+		mutationFn: createXxx,
+		onSuccess: () => {
+			queryClient.invalidateQueries( { queryKey: readXxxListQuery().queryKey } );
+		},
+	} );
 
 export const updateXxxMutation = () =>
-  mutationOptions( {
-    mutationFn: updateXxx,
-    onSuccess: ( data ) => {
-      queryClient.invalidateQueries( { queryKey: readXxxQuery( data.owner, data.slug ).queryKey } );
-      queryClient.invalidateQueries( { queryKey: readXxxListQuery().queryKey } );
-    },
-  } );
+	mutationOptions( {
+		mutationFn: updateXxx,
+		onSuccess: ( data ) => {
+			queryClient.invalidateQueries( { queryKey: readXxxQuery( data.owner, data.slug ).queryKey } );
+			queryClient.invalidateQueries( { queryKey: readXxxListQuery().queryKey } );
+		},
+	} );
 
 export const deleteXxxMutation = () =>
-  mutationOptions( {
-    mutationFn: ( { owner, slug }: { owner: string; slug: string } ) => deleteXxx( owner, slug ),
-    onSuccess: ( _data, { owner, slug } ) => {
-      queryClient.removeQueries( { queryKey: readXxxQuery( owner, slug ).queryKey } );
-      queryClient.invalidateQueries( { queryKey: readXxxListQuery().queryKey } );
-    },
-  } );
+	mutationOptions( {
+		mutationFn: ( { owner, slug }: { owner: string; slug: string } ) => deleteXxx( owner, slug ),
+		onSuccess: ( _data, { owner, slug } ) => {
+			queryClient.removeQueries( { queryKey: readXxxQuery( owner, slug ).queryKey } );
+			queryClient.invalidateQueries( { queryKey: readXxxListQuery().queryKey } );
+		},
+	} );
 ```
 
 **Cache invalidation rules:**
+
 - **Create**: invalidate the list query so the new item appears
 - **Update**: invalidate the item query AND the list query
 - **Delete**: `removeQueries` for the item query (it no longer exists), `invalidateQueries` for the list query
@@ -92,41 +94,43 @@ The Redux + data-layer flow felt instant because Redux dispatched `RECEIVE` acti
 
 ```typescript
 export const updateXxxOptimisticMutation = () =>
-  mutationOptions( {
-    mutationFn: updateXxx,
-    onMutate: async ( newValue ) => {
-      // Cancel in-flight refetches so they don't overwrite our optimistic write
-      await queryClient.cancelQueries( { queryKey: readXxxQuery( newValue.id ).queryKey } );
+	mutationOptions( {
+		mutationFn: updateXxx,
+		onMutate: async ( newValue ) => {
+			// Cancel in-flight refetches so they don't overwrite our optimistic write
+			await queryClient.cancelQueries( { queryKey: readXxxQuery( newValue.id ).queryKey } );
 
-      // Snapshot the previous value for rollback
-      const previous = queryClient.getQueryData( readXxxQuery( newValue.id ).queryKey );
+			// Snapshot the previous value for rollback
+			const previous = queryClient.getQueryData( readXxxQuery( newValue.id ).queryKey );
 
-      // Optimistically write the new value
-      queryClient.setQueryData( readXxxQuery( newValue.id ).queryKey, newValue );
+			// Optimistically write the new value
+			queryClient.setQueryData( readXxxQuery( newValue.id ).queryKey, newValue );
 
-      return { previous };
-    },
-    onError: ( _err, variables, context ) => {
-      if ( context?.previous ) {
-        queryClient.setQueryData( readXxxQuery( variables.id ).queryKey, context.previous );
-      }
-    },
-    onSettled: ( _data, _err, variables ) => {
-      // Refetch to reconcile with server state, regardless of success/error
-      queryClient.invalidateQueries( { queryKey: readXxxQuery( variables.id ).queryKey } );
-    },
-  } );
+			return { previous };
+		},
+		onError: ( _err, variables, context ) => {
+			if ( context?.previous ) {
+				queryClient.setQueryData( readXxxQuery( variables.id ).queryKey, context.previous );
+			}
+		},
+		onSettled: ( _data, _err, variables ) => {
+			// Refetch to reconcile with server state, regardless of success/error
+			queryClient.invalidateQueries( { queryKey: readXxxQuery( variables.id ).queryKey } );
+		},
+	} );
 ```
 
 **Reference implementation:** `userPreferenceOptimisticMutation` in `packages/api-queries/src/me-preferences.ts`.
 
 **Optimistic patterns by mutation type:**
+
 - **Create**: optimistically push the new item into the list cache; replace temp ID with real one in `onSuccess`
 - **Update**: snapshot the item, write the new value, rollback on error
 - **Delete**: optimistically remove the item from the list cache; restore on error
 - **Follow/Unfollow**: optimistically flip the boolean in the cache; rollback on error
 
 **When NOT to use optimistic updates:**
+
 - Mutation result depends on server-computed data the client cannot predict (generated slug, server-assigned ID, derived count). Use a placeholder + reconcile in `onSuccess`, or skip optimistic and accept the delay.
 - Rare/non-interactive mutations (background sync, admin actions) where extra complexity isn't justified.
 
@@ -165,6 +169,7 @@ function MyComponent( { item } ) {
 ```
 
 **Where side effects live:**
+
 - **Notices, navigation, Redux receive actions**: in the **consumer**'s `onSuccess`/`onError` callbacks
 - **Cache invalidation**: in the **mutation**'s `onSuccess` (in api-queries)
 
@@ -185,11 +190,12 @@ Mutations don't need the bridge pattern — nothing else reads "isCreating/isUpd
 
 ```typescript
 nock( 'https://public-api.wordpress.com' )
-  .post( '/rest/v1.2/read/xxx/owner/slug/delete' )
-  .reply( 200 );
+	.post( '/rest/v1.2/read/xxx/owner/slug/delete' )
+	.reply( 200 );
 ```
 
 Test checklist:
+
 - [ ] Mock with correct method (`nock.post()` for POST, etc.)
 - [ ] Verify success path: notice fires, navigation happens, queries invalidate
 - [ ] Verify error path: error notice fires
