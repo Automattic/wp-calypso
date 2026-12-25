@@ -2,6 +2,7 @@
 export * from './constants';
 export * from './error';
 
+export * from './account-signup';
 export * from './admin-bar';
 export * from './admin-menu';
 export * from './agency';
@@ -135,7 +136,6 @@ export * from './reader-teams';
 export * from './reader-thumbnails';
 export * from './reader-user';
 export * from './reader-user-sites';
-export * from './signups-validation-user';
 export * from './site';
 export * from './site-abilities';
 export * from './site-activity-log';
@@ -196,9 +196,6 @@ export * from './site-themes';
 export * from './site-update-schedules';
 export * from './site-users';
 export * from './site-wordpress-migration';
-export * from './sites-comments-likes';
-export * from './sites-comments-replies';
-export * from './sites-posts-replies';
 export * from './static-site-import-session';
 export * from './transact-vgs';
 export * from './upgrades';
