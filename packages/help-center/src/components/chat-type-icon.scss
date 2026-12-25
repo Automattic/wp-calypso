@@ -1,0 +1,12 @@
+@import 'variables';
+
+.help-center-chat-type-icon {
+	align-items: center;
+	background-color: $help-center-woo-purple-light;
+	border-radius: 50%;
+	color: $help-center-woo-purple;
+	display: flex;
+	height: 38px;
+	justify-content: center;
+	width: 38px;
+}

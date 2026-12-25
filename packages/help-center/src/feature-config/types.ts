@@ -29,6 +29,8 @@ export type HelpCenterFeatureConfig = {
 		zendeskConversationTags: string[];
 		/** Asks questions and routes requests for a human with this product's table. Null starts a chat. */
 		humanSupportRouting: 'woo' | null;
+		/** Show an icon for the kind of chat (AI or Happiness) in Support history. False shows who wrote first. */
+		historyChatTypeIcons: boolean;
 	};
 	home: {
 		/** Show the recent conversations section on the home screen. */
