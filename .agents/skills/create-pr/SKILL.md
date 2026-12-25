@@ -151,3 +151,8 @@ This was because the header chose its brand from the URL alone. The cart knows t
 4. Commit, push, and open the PR as a draft, with `--body-file "$BODY"`. If the browser check waited for the preview, run it once the preview is built, then add the screenshots, mark the steps you ran and fill in the Agent Report before marking the PR ready.
 
 Omit tool attribution such as a "Generated with Claude Code" footer or a `Co-Authored-By` trailer.
+
+## 5. Update or take over a PR
+
+- After each later push, rerun the How to Test steps it affects, and update the description and Agent Report to match the code.
+- When taking over a PR, check whether it depends on companion PRs, and flag any you can't verify.
