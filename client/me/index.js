@@ -30,6 +30,7 @@ export default function () {
 	}
 
 	page( '/me/get-apps', controller.appsRedirect );
+	page( '/me/developer', controller.developerRedirect );
 
 	if ( config.isEnabled( 'sign-in-with-claude' ) ) {
 		page(
