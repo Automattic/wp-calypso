@@ -1,7 +1,7 @@
 import { pullFromStaging, pushToStaging, type StagingSyncOptions } from '@automattic/api-core';
 import { mutationOptions } from '@tanstack/react-query';
 import { queryClient } from './query-client';
-import { stagingSiteSyncStateQuery } from './site-staging-sites';
+import { stagingSiteSyncStateQuery } from './site-staging-site';
 
 export const PUSH_TO_STAGING = 'push-to-staging-site-mutation-key';
 export const PULL_FROM_STAGING = 'pull-from-staging-site-mutation-key';

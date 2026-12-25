@@ -1,5 +1,5 @@
 import { wpcom } from '../wpcom-fetcher';
-import type { FetchSiteTypes } from '../me-sites';
+import type { FetchSiteTypes } from '../site-list';
 import type { FetchDashboardSiteFiltersParams, DashboardFilters } from './types';
 
 export async function fetchDashboardSiteFilters(

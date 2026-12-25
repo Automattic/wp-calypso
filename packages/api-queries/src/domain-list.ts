@@ -13,7 +13,7 @@ import { mutationOptions, queryOptions } from '@tanstack/react-query';
 import { queryClient } from './query-client';
 import { siteQueryFilter } from './site';
 import { siteDomainsQuery } from './site-domains';
-import { sitesQueryKey } from './sites';
+import { sitesQueryKey } from './site-list';
 
 export const domainsQuery = () =>
 	queryOptions( {

@@ -1,5 +1,5 @@
 import { __ } from '@wordpress/i18n';
-import { DataCenterOption } from './site-hosting/types';
+import { DataCenterOption } from './site-wordpress-version/types';
 
 export const DotcomPlans = {
 	BUSINESS: 'business-bundle',

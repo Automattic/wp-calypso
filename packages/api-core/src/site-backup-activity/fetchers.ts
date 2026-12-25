@@ -1,8 +1,5 @@
 import { wpcom } from '../wpcom-fetcher';
-import type {
-	ActivityLogResponse,
-	ActivityLogGroupCountResponse,
-} from '../site-activity-log/types';
+import type { ActivityLogResponse, ActivityLogGroupCountResponse } from '../site-activity/types';
 
 export async function fetchSiteBackupActivityLog(
 	siteId: number,

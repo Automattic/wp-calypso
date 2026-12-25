@@ -10,8 +10,8 @@ import {
 	isPermanentStaticSiteImportError,
 	pollStaticSiteImportSessionUntil,
 	staticSiteImportSessionQuery,
-} from './static-site-import-session';
-import { wowFunnelPendingQuery } from './wow-funnel-pending';
+} from './site-static-import';
+import { wowFunnelPendingQuery } from './site-wow-funnel';
 import type { StaticSiteImportSession } from '@automattic/api-core';
 
 export interface StaticSiteImport {

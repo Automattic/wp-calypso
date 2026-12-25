@@ -1,4 +1,4 @@
-import type { SiteUpdateSchedulesResponse } from '../site-update-schedules/types';
+import type { SiteUpdateSchedulesResponse } from '../plugin-scheduled-updates/types';
 
 /**
  * Hosting (Mutli-site) Update Schedules types

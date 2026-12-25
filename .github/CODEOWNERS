@@ -27,7 +27,7 @@
 
 # Staging sites - new dashboard
 /packages/api-queries/src/site-staging-sync.ts @Automattic/yolo
-/packages/api-queries/src/site-staging-sites.ts @Automattic/yolo
+/packages/api-queries/src/site-staging-site.ts @Automattic/yolo
 /packages/api-core/src/site-staging-site @Automattic/yolo
 /client/dashboard/sites/staging-site @Automattic/yolo @Automattic/lego
 
@@ -35,11 +35,11 @@
 /client/sites/staging-site @Automattic/yolo
 
 # Hosting: deployments, GitHub, crontab, SFTP and SSH
-/packages/api-core/src/site-hosting-code-deployments @Automattic/yolo
+/packages/api-core/src/site-deployments @Automattic/yolo
 /packages/api-queries/src/site-deployments.ts @Automattic/yolo
-/packages/api-core/src/hosting-github @Automattic/yolo
-/packages/api-queries/src/github.ts @Automattic/yolo
-/packages/api-core/src/site-hosting-crontab @Automattic/yolo
+/packages/api-core/src/site-github @Automattic/yolo
+/packages/api-queries/src/site-github.ts @Automattic/yolo
+/packages/api-core/src/site-crontab @Automattic/yolo
 /packages/api-queries/src/site-crontab.ts @Automattic/yolo
 /packages/api-core/src/account-ssh-keys @Automattic/yolo
 /packages/api-queries/src/account-ssh-keys.ts @Automattic/yolo
