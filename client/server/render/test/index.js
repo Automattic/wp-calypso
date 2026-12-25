@@ -40,6 +40,9 @@ vi.mock( '@automattic/calypso-config', () => {
 	return { ...fn, default: fn };
 } );
 
+// Its imports reach `smooch`, which needs `window`. Bundled builds tree-shake that import away.
+vi.mock( 'calypso/document/index', () => ( { default: () => null } ) );
+
 const ssrCompatibleContext = {
 	section: {
 		isomorphic: true,
