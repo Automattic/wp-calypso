@@ -56,15 +56,16 @@ These guidelines should be followed to ensure consistency across the package.
 ### File structure
 
 - To add a new feature, create a new directory in the `src` directory and follow the structure described above. Don't forget to add the feature's barrel file to the `src/index.ts` file.
-- Name the directory `<area>-<feature>`, after the screens that use it rather than the endpoint's path.
+- Name the directory `<area>-<feature>`, after what the data is about rather than the endpoint's path or the one screen that uses it.
   - For example, `/read/sites/${ siteId }` is used by the Reader, so it goes in a directory called `reader-sites`.
 - `<area>` is one of:
   - The Dashboard's areas, in the singular: `site`, `domain`, `email`, `account`, `billing`, `plugin`, `agency`.
   - `reader`, and `checkout` for what mostly checkout uses.
-- `<feature>` uses the name of the Dashboard's feature folder where one clearly matches. See `client/dashboard/docs/directory-structure.md`.
+- `<feature>` is a single concept. Use the name of the Dashboard's feature folder when the data is about that feature. See `client/dashboard/docs/directory-structure.md`.
+  - A feature folder can use several directories, such as `site-sftp` and `site-ssh` for `sites/sftp-ssh/`, but don't mix several concepts in one directory.
 - An area's main resource uses the area's name alone, such as `site` or `domain`.
 - Leave out the area only for what the app shell uses and no area owns, such as `notifications` or `geo`.
-- Group the endpoints of a feature in the same directory, even when their paths differ.
+- Group the endpoints of a concept in the same directory, even when their paths differ.
   - For example, `reader-comments` calls endpoints under both `/sites/${ siteId }/comments` and `/sites/${ siteId }/posts/${ postId }/replies`.
 - Use the same name for the same feature in `@automattic/api-queries`.
 - Some older directories don't follow these rules yet. Don't use them as a model for new ones.

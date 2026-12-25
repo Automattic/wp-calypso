@@ -1,23 +1,8 @@
-import { fetchWpOrgPlugin, installPlugin } from '@automattic/api-core';
-import { mutationOptions, queryOptions } from '@tanstack/react-query';
-import { invalidatePlugins, invalidateSitePlugins } from './site-plugins';
+import { fetchWpOrgPlugin } from '@automattic/api-core';
+import { queryOptions } from '@tanstack/react-query';
 
 export const wpOrgPluginQuery = ( slug: string, locale: string ) =>
 	queryOptions( {
 		queryKey: [ 'wp-org-plugin', slug, locale ],
 		queryFn: () => fetchWpOrgPlugin( slug, locale ),
-	} );
-
-export const installPluginMutation = () =>
-	mutationOptions( {
-		meta: { statId: 'plugin-install' },
-		mutationFn: ( vars: { siteId: number; slug: string } ) =>
-			installPlugin( vars.siteId, vars.slug ),
-		onSuccess: ( _data, vars ) => {
-			// Refresh the plugin data so usePlugin sees the newly installed plugin.
-			// We invalidate both the per-site plugins list and the aggregated plugins
-			// query that `usePlugin` relies on to compute sitesWith/WithoutThisPlugin.
-			invalidateSitePlugins( vars.siteId );
-			invalidatePlugins();
-		},
 	} );

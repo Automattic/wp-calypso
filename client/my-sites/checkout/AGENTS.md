@@ -171,7 +171,7 @@ Two surfaces with opposite fates:
 
 **Keep — historic display.** Saved and past payment methods must still render:
 
-- The `payment_type` union member in `packages/api-core/src/billing-purchases/types.ts` (e.g. `'netbanking'`, `'razorpay'`) — historic purchase rows still carry it.
+- The `payment_type` union member in `packages/api-core/src/billing-purchase/types.ts` (e.g. `'netbanking'`, `'razorpay'`) — historic purchase rows still carry it.
 - For processors that stored partner-specific method meta (e.g. Razorpay's UPI: `razorpay_vpa`): the partner constant + identifier types in `api-core` and `packages/wpcom-checkout/src/stored-payment-method-util.tsx`, plus the stored-method logo. This is the JSON-contract surface documented in the backend readme. A processor that was never recurring and carried no partner-specific stored meta (e.g. dLocal/netbanking) has nothing here to keep beyond the `payment_type` union member.
 
 **Why removing the class↔slug mapping is safe.** `translateWpcomPaymentMethodToCheckoutPaymentMethod` `throw`s on an unknown class, but it only ever runs over the cart's `allowed_payment_methods` (`src/lib/translate-cart.ts`) — i.e. methods currently on offer. Once the backend drops the retired class from `allowed_payment_methods`, the `default: throw` is unreachable. Historic purchase display reads the `payment_type` string, never the class translator — which is why the union member above must stay.

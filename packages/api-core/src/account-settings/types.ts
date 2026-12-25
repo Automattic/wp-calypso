@@ -113,18 +113,3 @@ export interface UserSettings {
 	user_email_change_pending?: boolean;
 	new_user_email?: string;
 }
-
-export interface PasswordValidationResponse {
-	passed: boolean;
-	test_results: {
-		failed: {
-			explanation: string;
-		}[];
-	};
-}
-
-export interface SendVerificationEmailResponse {
-	success: boolean;
-	// Seconds until another verification email may be requested.
-	retry_after?: number;
-}

@@ -10,3 +10,9 @@ export function domainContactVerification(
 		formData,
 	} );
 }
+
+export function resendIcannVerificationEmail( domainName: string ): Promise< void > {
+	return wpcom.req.post( {
+		path: `/domains/${ encodeURIComponent( domainName ) }/resend-icann`,
+	} );
+}
