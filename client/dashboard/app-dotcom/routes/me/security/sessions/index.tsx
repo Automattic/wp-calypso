@@ -8,12 +8,10 @@ import { desktop, globe, mobile, tablet } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
 import { useIntlLocale } from '../../../../../app/locale';
-import { Card, CardBody } from '../../../../../components/card';
 import { DataViewsCard } from '../../../../../components/dataviews-card';
+import Notice, { RouterNoticeActionLink } from '../../../../../components/notice';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
-import RouterLinkButton from '../../../../../components/router-link-button';
-import { Text } from '../../../../../components/text';
 import { securitySessionsRoute } from './route';
 
 function getDeviceIcon( platform: string ) {
@@ -146,18 +144,15 @@ export default function SecuritySessionsScreen() {
 			{ twoStepEnabled ? (
 				<ActiveSessions />
 			) : (
-				<Card>
-					<CardBody>
-						<Stack direction="column" gap="md" align="flex-start">
-							<Text>
-								{ __( 'Enable two-step authentication to review your active sessions.' ) }
-							</Text>
-							<RouterLinkButton variant="primary" to="/me/security/two-step-auth">
-								{ __( 'Set up two-step authentication' ) }
-							</RouterLinkButton>
-						</Stack>
-					</CardBody>
-				</Card>
+				<Notice
+					actions={
+						<RouterNoticeActionLink to="/me/security/two-step-auth">
+							{ __( 'Set up two-step authentication' ) }
+						</RouterNoticeActionLink>
+					}
+				>
+					{ __( 'Enable two-step authentication to review your active sessions.' ) }
+				</Notice>
 			) }
 		</PageLayout>
 	);
