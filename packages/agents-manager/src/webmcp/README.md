@@ -97,7 +97,9 @@ What the code doesn't make obvious:
   undo stack. Page renames and site title, logo, style and menu edits don't, so discarding the unsaved
   change is their only undo.
 - **Annotations**: they follow the WebMCP draft, not MCP. Every tool sets `untrustedContentHint`.
-- **Cancelling**: an aborted call is refused before it runs, but a running one can't be cancelled,
+- **Failures**: a refused call, or one whose ability throws, returns `success: false` with the reason in
+  `result.error`.
+- **Cancelling**: an aborted call is rejected before it runs, but a running one can't be cancelled,
   because `ToolProvider.executeAbility()` has no signal.
 - **Save tracking**: a `calypso_agents_manager_webmcp_edits_saved` Tracks event is recorded for each
   record the user saves after a successful call changed it. Autosaves, previews, discarded edits and
@@ -179,7 +181,8 @@ is no other.
    `untrustedContentHint: true` and `consequentialHint: false`.
 2. Run `core__get_site_info` through `document.modelContext.executeTool()`, with no input and with
    `fields: [ 'name', 'admin_email' ]`. Confirm `admin_email` is in neither the tool's `fields` options
-   nor either result.
+   nor either result. Then run it with `fields: [ 'nope' ]`, and confirm it returns `success: false` and the
+   reason in `error`.
 3. Register a flagged ability, for example with `wp.abilities.registerAbility()` and
    `meta: { webmcp: { public: true } }` (register its category first). Confirm the tool appears
    without a reload, and disappears when you unregister the ability.

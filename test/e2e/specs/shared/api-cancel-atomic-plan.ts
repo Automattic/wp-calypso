@@ -3,7 +3,9 @@ import type { RestAPIClient } from '@automattic/calypso-e2e';
 /**
  * Cancels the Business-plan purchase for the authenticated test user (see
  * `RestAPIClient.cancelAtomicPlan`), triggering Atomic-site deprovision so
- * `apiCloseAccount` can later close the account.
+ * `apiCloseAccount` can later close the account. Waits up to 90s first for
+ * the site's Atomic transfer to end, so callers' `afterAll` timeouts must
+ * leave room for it.
  *
  * Runs in `afterAll`, so it never throws: on any failure it warns and returns,
  * degrading to the prior leak-marker behavior.

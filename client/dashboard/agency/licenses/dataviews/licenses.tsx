@@ -4,11 +4,10 @@ import {
 	JetpackLicenseSortField,
 } from '@automattic/api-core';
 import { formatCurrency, formatNumber } from '@automattic/number-formatters';
-import { __experimentalText as Text } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { Badge, Link, Stack } from '@wordpress/ui';
-import { Text as DashboardText } from '../../../components/text';
+import { Text } from '../../../components/text';
 import { TextBlur } from '../../../components/text-blur';
 import { DEFAULT_PER_PAGE } from '../../../sites/site-list/dataviews/views';
 import { formatDate, parseDateAsUTC } from '../../../utils/datetime';
@@ -155,7 +154,7 @@ export function SiteCell( {
 } ) {
 	if ( isPressableTitanLicense( license ) ) {
 		const titanDomain = license.meta?.pressable_titan_domain;
-		return <Text variant={ titanDomain ? undefined : 'muted' }>{ titanDomain || '—' }</Text>;
+		return <Text tone={ ! titanDomain ? 'muted' : undefined }>{ titanDomain || '—' }</Text>;
 	}
 	if ( isPressableLicense( license ) && ! license.revoked_at ) {
 		return isAgencyOwner ? (
@@ -163,11 +162,11 @@ export function SiteCell( {
 				{ __( 'Manage in Pressable' ) }
 			</Link>
 		) : (
-			<Text variant="muted">{ __( 'Managed by agency owner' ) }</Text>
+			<Text tone="muted">{ __( 'Managed by agency owner' ) }</Text>
 		);
 	}
 	if ( isBundleParent( license ) ) {
-		return <Text variant="muted">—</Text>;
+		return <Text tone="muted">—</Text>;
 	}
 	return (
 		<TextBlur isBlurred={ isResolvingSite } length={ SITE_PLACEHOLDER_LENGTH }>
@@ -176,9 +175,7 @@ export function SiteCell( {
 					{ getSiteHostname( license.siteurl ) }
 				</Link>
 			) : (
-				<Text variant="muted">
-					{ isProvisioning ? __( 'Being created…' ) : __( 'Not assigned' ) }
-				</Text>
+				<Text tone="muted">{ isProvisioning ? __( 'Being created…' ) : __( 'Not assigned' ) }</Text>
 			) }
 		</TextBlur>
 	);
@@ -188,7 +185,7 @@ function CostCell( { license }: { license: JetpackLicense } ) {
 	const subscription = license.subscription;
 	const amount = Number( subscription?.purchase_price );
 	if ( ! subscription || ! amount ) {
-		return <Text variant="muted">—</Text>;
+		return <Text tone="muted">—</Text>;
 	}
 
 	const formatted = formatCurrency( amount, subscription.purchase_currency );
@@ -212,7 +209,7 @@ const RENEWAL_BADGE_INTENT: Record< RenewalBadge, ComponentProps< typeof Badge >
 export function RenewalCell( { license, locale }: { license: JetpackLicense; locale: string } ) {
 	const expiry = getLicenseRenewalDate( license );
 	if ( ! expiry ) {
-		return <Text variant="muted">—</Text>;
+		return <Text tone="muted">—</Text>;
 	}
 
 	const badges = getRenewalBadges( license );
@@ -220,15 +217,15 @@ export function RenewalCell( { license, locale }: { license: JetpackLicense; loc
 	return (
 		<Stack direction="column">
 			<Stack gap="sm" align="center" justify="flex-start" wrap="wrap">
-				<DashboardText
-					intent={ badges.includes( 'expired' ) ? 'error' : undefined }
+				<Text
+					tone={ badges.includes( 'expired' ) ? 'error' : undefined }
 					style={ { whiteSpace: 'nowrap' } }
 				>
 					{ formatDate( parseDateAsUTC( expiry ), locale, {
 						dateStyle: 'medium',
 						timeZone: 'UTC',
 					} ) }
-				</DashboardText>
+				</Text>
 				{ badges.length > 0 && (
 					<Stack gap="sm" align="center" justify="flex-start">
 						{ badges.map( ( badge ) => (
@@ -247,10 +244,10 @@ export function RenewalCell( { license, locale }: { license: JetpackLicense; loc
 function BillingTermLine( { license }: { license: JetpackLicense } ) {
 	const unit = license.subscription?.billing_interval_unit;
 	if ( unit === 'year' ) {
-		return <Text variant="muted">{ __( 'Yearly' ) }</Text>;
+		return <Text tone="muted">{ __( 'Yearly' ) }</Text>;
 	}
 	if ( unit === 'month' ) {
-		return <Text variant="muted">{ __( 'Monthly' ) }</Text>;
+		return <Text tone="muted">{ __( 'Monthly' ) }</Text>;
 	}
 	return null;
 }
@@ -266,7 +263,7 @@ function TitanTrialLine( { license, locale }: { license: JetpackLicense; locale:
 		timeZone: 'UTC',
 	} );
 	return (
-		<Text variant="muted">
+		<Text tone="muted">
 			{ license.subscription?.is_active_trial
 				? /* translators: %s is the date the trial ends, e.g. Oct 22, 2026. */
 					sprintf( __( '90-day trial ends %s' ), date )
@@ -284,12 +281,12 @@ export function ProductCell( { license, locale }: { license: JetpackLicense; loc
 	return (
 		<Stack direction="column">
 			<Stack gap="sm" align="center" justify="flex-start" wrap="wrap">
-				<Text weight={ 500 }>{ getLicenseProductName( license ) }</Text>
+				<Text variant="heading-md">{ getLicenseProductName( license ) }</Text>
 				{ isBundleParent( license ) && (
-					<Text variant="muted">×{ formatNumber( license.quantity ?? 0 ) }</Text>
+					<Text tone="muted">×{ formatNumber( license.quantity ?? 0 ) }</Text>
 				) }
 				{ isTitan && inboxes > 0 && (
-					<Text variant="muted">
+					<Text tone="muted">
 						{ sprintf(
 							/* translators: %s is the formatted number of email inboxes. */
 							_n( '%s inbox', '%s inboxes', inboxes ),
@@ -306,7 +303,7 @@ export function ProductCell( { license, locale }: { license: JetpackLicense; loc
 			</Stack>
 			{ isTitan && <TitanTrialLine license={ license } locale={ locale } /> }
 			{ clientEmail && (
-				<Text variant="muted" title={ clientEmail }>
+				<Text tone="muted" title={ clientEmail }>
 					{ createInterpolateElement( __( '<email /> owns this' ), {
 						email: <strong>{ clientEmail }</strong>,
 					} ) }
@@ -360,7 +357,7 @@ export function getLicenseFields( {
 			getValue: ( { item } ) => getLicenseStatus( item ),
 			render: ( { item } ) => {
 				const status = getLicenseDisplayStatus( item );
-				return status ? <LicenseStatusBadge status={ status } /> : <Text variant="muted">—</Text>;
+				return status ? <LicenseStatusBadge status={ status } /> : <Text tone="muted">—</Text>;
 			},
 		},
 		{

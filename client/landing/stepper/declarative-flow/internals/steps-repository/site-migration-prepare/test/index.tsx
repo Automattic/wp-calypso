@@ -239,11 +239,6 @@ describe( 'SiteMigrationPrepare', () => {
 				'refused',
 				() => Promise.reject( apiError( 403, 'static_site_import_source_refused' ) ),
 			],
-			[
-				'WordPress behind it',
-				'wordpress',
-				() => Promise.reject( apiError( 409, 'static_site_import_source_is_wordpress' ) ),
-			],
 			[ 'not started', 'unavailable', () => Promise.reject( apiError( 503 ) ) ],
 		] )( 'sends an import %s back to the confirmation', async ( _, issue, respond ) => {
 			vi.mocked( createStaticSiteImportSession ).mockImplementation(

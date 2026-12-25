@@ -1,6 +1,6 @@
 import { FormStatus, useFormStatus } from '@automattic/composite-checkout';
 import { CardNumberElement, useElements } from '@stripe/react-stripe-js';
-import { Button, __experimentalText as Text } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
@@ -8,6 +8,7 @@ import { Stack } from '@wordpress/ui';
 import { Fragment, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { CheckboxWithSupportLink } from '../../../../components/checkbox-with-support-link';
+import { Text } from '../../../../components/text';
 import { CreditCardFields } from '../credit-card-fields';
 import { PaymentMethodImage } from '../payment-method-image';
 import {

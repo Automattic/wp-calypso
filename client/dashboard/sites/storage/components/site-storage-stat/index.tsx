@@ -1,12 +1,13 @@
 import { siteMediaStorageQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { Button, __experimentalText as Text } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { sprintf, __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { useIntlLocale } from '../../../../app/locale';
 import { ErrorBoundary } from '../../../../components/error-boundary';
 import { Stat } from '../../../../components/stat';
+import { Text } from '../../../../components/text';
 import { isStagingSite } from '../../../../utils/site-types';
 import { hasStagingSite } from '../../../staging-site/utils';
 import {
@@ -62,7 +63,7 @@ function SiteStorageStatInner( { site }: { site: Site } ) {
 				progressLabel={ `${ storageUsagePercent }%` }
 			/>
 			{ isSharedQuota && (
-				<Text variant="muted" lineHeight="16px" size={ 12 }>
+				<Text variant="body-sm" tone="muted">
 					{ sprintf(
 						// translators: %s is the total storage quota (e.g., "53 GB")
 						__( 'Production and staging share a total storage quota of %s.' ),

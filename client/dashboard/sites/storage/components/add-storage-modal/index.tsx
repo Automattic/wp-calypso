@@ -6,7 +6,6 @@ import {
 	Button,
 	Spinner,
 	__experimentalVStack as VStack,
-	__experimentalText as Text,
 	CustomSelectControl,
 } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
@@ -15,6 +14,7 @@ import { addQueryArgs } from '@wordpress/url';
 import { useState } from 'react';
 import { useIntlLocale } from '../../../../app/locale';
 import { getCurrentDashboard } from '../../../../app/routing';
+import { Text } from '../../../../components/text';
 import { redirectToDashboardLink, wpcomLink } from '../../../../utils/link';
 import { formatStorage } from '../../utils';
 import {
@@ -145,7 +145,7 @@ export function AddStorageModal( { site, isOpen, onClose }: AddStorageModalProps
 				<Text>{ __( 'Make more space for high-quality photos, videos, and other media.' ) }</Text>
 
 				<Stack direction="column" gap="sm">
-					<Text weight={ 600 }>{ __( 'Storage add-on' ) }</Text>
+					<Text variant="heading-md">{ __( 'Storage add-on' ) }</Text>
 					<CustomSelectControl
 						__next40pxDefaultSize
 						hideLabelFromVision
@@ -157,7 +157,7 @@ export function AddStorageModal( { site, isOpen, onClose }: AddStorageModalProps
 				</Stack>
 
 				<Stack direction="column" gap="sm">
-					<Text weight={ 600 }>{ __( 'New storage capacity' ) }</Text>
+					<Text variant="heading-md">{ __( 'New storage capacity' ) }</Text>
 					<StorageCapacityStat
 						description={ sprintf(
 							// translators: %s is the amount of storage used, e.g. "546.6 MB"

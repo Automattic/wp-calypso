@@ -1,7 +1,8 @@
-import { __experimentalText as Text, Icon } from '@wordpress/components';
+import { Icon } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { check } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
+import { Text } from '../../../../components/text';
 import type { CancellationFeature } from '@automattic/api-core';
 
 import './style.scss';
@@ -9,7 +10,7 @@ import './style.scss';
 export default function PurchaseFeatureItems( { features }: { features: CancellationFeature[] } ) {
 	return (
 		<Stack direction="column" gap="lg">
-			<Text weight="bold">{ __( 'Included with your purchase' ) }</Text>
+			<Text variant="heading-md">{ __( 'Included with your purchase' ) }</Text>
 			<Stack
 				direction="column"
 				gap="xs"

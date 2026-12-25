@@ -61,7 +61,7 @@ const MetricLabel = ( {
 	return (
 		<Stack gap="sm" align="center" justify="flex-start">
 			<StatusIndicator valuation={ indicator } />
-			<Text size="small">{ label }</Text>
+			<Text variant="body-sm">{ label }</Text>
 			<Text>{ value }</Text>
 		</Stack>
 	);

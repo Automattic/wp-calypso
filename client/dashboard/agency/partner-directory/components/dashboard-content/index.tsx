@@ -1,6 +1,6 @@
 import { agencyPartnerDirectoryApplicationMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import { Button, __experimentalText as Text } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { sprintf, __ } from '@wordpress/i18n';
 import { Link, Stack } from '@wordpress/ui';
@@ -9,6 +9,7 @@ import ActionList from '../../../../components/action-list';
 import { Card, CardBody } from '../../../../components/card';
 import IconList from '../../../../components/icon-list';
 import { SectionHeader } from '../../../../components/section-header';
+import { Text } from '../../../../components/text';
 import { getBrandMeta } from '../../utils/brand-meta';
 import {
 	DIRECTORY_NAMES,

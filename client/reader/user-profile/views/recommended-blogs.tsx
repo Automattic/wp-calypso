@@ -1,4 +1,5 @@
 import { LoadingPlaceholder } from '@automattic/components';
+import { Button } from '@wordpress/components';
 import { siteLogo, Icon } from '@wordpress/icons';
 import { useTranslate } from 'i18n-calypso';
 import EmptyContent from 'calypso/components/empty-content';
@@ -17,7 +18,12 @@ const UserRecommendedBlogs = ( { user }: UserRecommendedBlogsProps ): JSX.Elemen
 	const { user_login: userLogin } = user;
 	const translate = useTranslate();
 
-	const { data: recommendedBlogs, isLoading } = useFeedRecommendationsQuery( userLogin, {
+	const {
+		data: recommendedBlogs,
+		isLoading,
+		isError,
+		refetch,
+	} = useFeedRecommendationsQuery( userLogin, {
 		enabled: !! userLogin,
 	} );
 
@@ -25,6 +31,23 @@ const UserRecommendedBlogs = ( { user }: UserRecommendedBlogsProps ): JSX.Elemen
 
 	if ( isLoading ) {
 		return <LoadingPlaceholder />;
+	}
+
+	if ( isError ) {
+		return (
+			<div role="alert">
+				<EmptyContent
+					illustration={ null }
+					title={ null }
+					line={ translate( 'Couldn’t load recommendations.' ) }
+					action={
+						<Button variant="link" onClick={ () => refetch() }>
+							{ translate( 'Retry' ) }
+						</Button>
+					}
+				/>
+			</div>
+		);
 	}
 
 	if ( ! recommendedBlogs?.length ) {

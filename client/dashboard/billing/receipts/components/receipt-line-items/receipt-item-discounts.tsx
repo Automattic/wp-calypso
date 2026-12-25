@@ -1,6 +1,7 @@
 import { formatCurrency } from '@automattic/number-formatters';
-import { Flex, __experimentalText as Text } from '@wordpress/components';
+import { Flex } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Text } from '../../../../components/text';
 import { doesIntroductoryOfferHaveDifferentTermLengthThanProduct } from '../../utils';
 import {
 	areReceiptItemDiscountsAccurate,

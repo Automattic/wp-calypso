@@ -109,16 +109,22 @@ export function calculateTaxLocationFields( {
 	selectedCountryItem,
 	taxLocation,
 	allowIsForBusinessCheckbox,
+	savedSubdivisionCountryCode,
 }: {
 	selectedCountryItem?: CountryListItem;
 	taxLocation?: StoredPaymentMethodTaxLocation;
 	allowIsForBusinessCheckbox?: boolean;
+	savedSubdivisionCountryCode?: string;
 } ): string[] {
 	const fields = [ 'country_code' ];
 	if ( selectedCountryItem?.has_postal_codes ) {
 		fields.push( 'postal_code' );
 	}
-	if ( selectedCountryItem?.tax_needs_subdivision ) {
+	if (
+		selectedCountryItem?.tax_needs_subdivision ||
+		( savedSubdivisionCountryCode &&
+			selectedCountryItem?.code.toUpperCase() === savedSubdivisionCountryCode.toUpperCase() )
+	) {
 		fields.push( 'subdivision_code' );
 	}
 	if ( selectedCountryItem?.tax_needs_city ) {
@@ -151,10 +157,17 @@ export function TaxLocationForm( {
 	data,
 	onChange,
 	allowIsForBusinessCheckbox,
+	savedSubdivisionCountryCode,
 }: {
 	data: StoredPaymentMethodTaxLocation;
 	onChange: ( updated: Partial< StoredPaymentMethodTaxLocation > ) => void;
 	allowIsForBusinessCheckbox?: boolean;
+	/**
+	 * The country of a state already saved on the location. While that country is
+	 * selected, the state stays editable even when tax calculation doesn't need one,
+	 * so a state that no longer matches the postal code can be corrected.
+	 */
+	savedSubdivisionCountryCode?: string;
 } ) {
 	const { data: countryList } = useQuery( countryListQuery() );
 
@@ -186,9 +199,10 @@ export function TaxLocationForm( {
 				selectedCountryItem,
 				taxLocation: data,
 				allowIsForBusinessCheckbox,
+				savedSubdivisionCountryCode,
 			} ),
 		} ),
-		[ selectedCountryItem, data, allowIsForBusinessCheckbox ]
+		[ selectedCountryItem, data, allowIsForBusinessCheckbox, savedSubdivisionCountryCode ]
 	);
 
 	const fields = useMemo(
@@ -204,6 +218,15 @@ export function TaxLocationForm( {
 		const updated = { ...changed };
 		// Subdivision codes are only meaningful for the country they belong to.
 		if ( updated.country_code !== undefined && updated.country_code !== data.country_code ) {
+			updated.subdivision_code = '';
+		}
+		// Where tax calculation doesn't need a state, clear it so the server derives it
+		// from the new postal code instead of keeping one that may no longer match.
+		if (
+			updated.postal_code !== undefined &&
+			updated.postal_code !== data.postal_code &&
+			! selectedCountryItem?.tax_needs_subdivision
+		) {
 			updated.subdivision_code = '';
 		}
 		// The checkbox is hidden once the location stops being eligible, so drop

@@ -39,7 +39,6 @@
 		"@babel/compat-data": "^8.1.7",
 		"@babel/core": "^8.1.8",
 		"@swc/core": "^1.11.24",
-		"@types/webpack-env": "^1.18.8",
 		"@typescript/native": "npm:typescript@^7.1.2",
 		"@wordpress/browserslist-config": "catalog:",
 		"@wordpress/dependency-extraction-webpack-plugin": "catalog:",
@@ -68,7 +67,7 @@
 		"postcss": "^8.5.35",
 		"vite": "^8.4.4",
 		"vitest": "^5.1.2",
-		"webpack": "^5.113.0"
+		"webpack": "^5.114.3"
 	},
 	"peerDependencies": {
 		"postcss": "^8.5.35",

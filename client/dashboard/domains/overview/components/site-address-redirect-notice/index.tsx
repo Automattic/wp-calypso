@@ -1,11 +1,11 @@
 import { siteSetPrimaryDomainMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import { __experimentalText as Text } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { useAuth } from '../../../../app/auth';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import Notice, { NoticeActionButton, NoticeActionLinkButton } from '../../../../components/notice';
+import { Text } from '../../../../components/text';
 import { canUserSetPrimaryDomain, isPendingPrimaryDomain } from '../../../../utils/domain';
 import { getSitePlanUpgradeUrl } from '../../../../utils/site-url';
 import { useSiteAddressRedirect } from '../../hooks/use-site-address-redirect';
@@ -67,7 +67,7 @@ export default function SiteAddressRedirectNotice( {
 					</NoticeActionLinkButton>
 				}
 			>
-				<Text as="p">
+				<Text render={ <p /> }>
 					{ createInterpolateElement(
 						/* translators: <siteAddress /> is the site's free address, e.g. example.wordpress.com. */
 						__(
@@ -99,7 +99,7 @@ export default function SiteAddressRedirectNotice( {
 				</NoticeActionButton>
 			}
 		>
-			<Text as="p">
+			<Text render={ <p /> }>
 				{ createInterpolateElement(
 					/* translators: <siteAddress /> is the site's free address, e.g. example.wordpress.com. */
 					__(

@@ -1,15 +1,10 @@
 import ExperienceControl from '@automattic/components/src/experience-control';
-import {
-	Button,
-	CheckboxControl,
-	Modal,
-	TextareaControl,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { Button, CheckboxControl, Modal, TextareaControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useId, useState } from 'react';
 import { ButtonStack } from '../../../../components/button-stack';
+import { Text } from '../../../../components/text';
 import { useMilestoneFeedback } from '../../hooks/use-milestone-feedback';
 import { getFeedbackCopy, type FeedbackCopyArgs } from '../../utils';
 import type { FeedbackRating, FeedbackType } from '../../types';

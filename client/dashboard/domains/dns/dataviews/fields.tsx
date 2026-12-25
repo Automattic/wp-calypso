@@ -21,7 +21,7 @@ export function useDnsFields( domainName: string ): Field< DnsRecord >[] {
 				operators: [ 'isAny' as Operator ],
 			},
 			getValue: ( { item } ) => item.type,
-			render: ( { item } ) => <Text weight={ 500 }>{ item.type }</Text>,
+			render: ( { item } ) => <Text variant="heading-md">{ item.type }</Text>,
 		},
 		{
 			id: 'name',

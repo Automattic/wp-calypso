@@ -1,13 +1,14 @@
 import { checkSiteOwnerTransferEligibility } from '@automattic/api-core';
 import { siteOwnerTransferEligibilityCheckMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import { __experimentalText as Text, Button } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { DataForm, useFormValidity } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { sprintf, __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { ButtonStack } from '../../../../components/button-stack';
 import { SectionHeader } from '../../../../components/section-header';
+import { Text } from '../../../../components/text';
 import useDebouncedState from '../../../../hooks/use-debounced-state';
 import type { Site } from '@automattic/api-core';
 import type { Field } from '@wordpress/dataviews';
@@ -87,7 +88,7 @@ export function ConfirmNewOwnerForm( {
 				<Stack direction="column" gap="sm">
 					<SectionHeader title={ __( 'Confirm new owner' ) } level={ 3 } />
 					{ /* The description in SectionHeader appears in gray-700, so we need to use the Text component to apply that color explicitly. */ }
-					<Text lineHeight="20px">
+					<Text>
 						{ createInterpolateElement(
 							__(
 								'Ready to transfer <siteSlug /> and its associated purchases? Simply enter the new owner’s email below, or choose an existing user to start the transfer process.'

@@ -31,6 +31,7 @@ import { ONBOARD_STORE } from '../../../stores';
 import { getCurrentQueryParams } from '../../../utils/get-current-query-params';
 import { shouldSkipPlansStep } from '../../../utils/preselected-plan';
 import { stepsWithRequiredLogin } from '../../../utils/steps-with-required-login';
+import { recordPreselectedPlan, useSkipPlansStep } from '../../helpers/skip-plans-step';
 import { withLocale } from '../../helpers/with-locale';
 import { STEPS } from '../../internals/steps';
 import { hasPurchaseStepsParameter } from '../../internals/steps-repository/components/onboarding-progress/use-show-onboarding-progress';
@@ -135,6 +136,7 @@ const hosting: FlowV2< typeof initialize > = {
 		const autoOpenPush = query.get( 'autoOpenPush' );
 
 		const flowName = this.name;
+		const skipPlansStep = useSkipPlansStep( navigate, flowName, _currentStepSlug );
 		const showPurchaseSteps = hasPurchaseStepsParameter( query );
 		const showDomainStep = query.has( 'showDomainStep' );
 		const shouldSkipPlans = shouldSkipPlansStep( query, planCartItem, NEW_HOSTED_SITE_FLOW );
@@ -169,7 +171,11 @@ const hosting: FlowV2< typeof initialize > = {
 					setDomainCartItems( providedDependencies.domainCart as MinimalRequestCartProduct[] );
 					setSignupDomainOrigin( providedDependencies.signupDomainOrigin as string );
 
-					if ( showPurchaseSteps ? shouldSkipPlans : planCartItem ) {
+					if ( shouldSkipPlans && planCartItem ) {
+						return skipPlansStep( planCartItem.product_slug );
+					}
+
+					if ( ! showPurchaseSteps && planCartItem ) {
 						return navigate( STEPS.SITE_CREATION_STEP.slug );
 					}
 
@@ -208,6 +214,9 @@ const hosting: FlowV2< typeof initialize > = {
 				}
 
 				case STEPS.SITE_CREATION_STEP.slug:
+					if ( ! showDomainStep && shouldSkipPlans && planCartItem ) {
+						recordPreselectedPlan( flowName, planCartItem.product_slug );
+					}
 					return navigate( STEPS.PROCESSING.slug, undefined, showPurchaseSteps );
 
 				case STEPS.PROCESSING.slug: {

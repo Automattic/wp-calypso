@@ -6,7 +6,7 @@ import {
 	sitesQuery,
 } from '@automattic/api-queries';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Button, Modal, __experimentalText as Text } from '@wordpress/components';
+import { Button, Modal } from '@wordpress/components';
 import { DataViewsPicker, filterSortAndPaginate } from '@wordpress/dataviews';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
@@ -21,6 +21,7 @@ import Notice from '../../../../components/notice';
 import SiteIcon from '../../../../components/site-icon';
 import { Name } from '../../../../components/site-name';
 import { URL } from '../../../../components/site-url';
+import { Text } from '../../../../components/text';
 import { formatDate } from '../../../../utils/datetime';
 import { getSiteDisplayName } from '../../../../utils/site-name';
 import { getSiteDisplayUrl } from '../../../../utils/site-url';
@@ -227,7 +228,7 @@ export default function ImportFromWPCOMModal( { onClose }: ImportFromWPCOMModalP
 			shouldCloseOnClickOutside={ ! isImporting }
 		>
 			<Stack direction="column" gap="lg">
-				<Text variant="muted" as="p">
+				<Text tone="muted" render={ <p /> }>
 					{ __(
 						'Add one or more sites you previously created on WordPress.com or connected with Jetpack.'
 					) }

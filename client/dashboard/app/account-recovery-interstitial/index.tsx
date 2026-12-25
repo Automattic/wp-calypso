@@ -14,6 +14,7 @@ import { useId, useState } from 'react';
 import { useExperiment } from 'calypso/lib/explat';
 import { recoveryEmailMatchesAccountEmail } from '../../account/account-recovery/utils';
 import ComponentViewTracker from '../../components/component-view-tracker';
+import { Heading } from '../../components/heading';
 import { Text } from '../../components/text';
 import { useAnalytics } from '../analytics';
 import { getInterstitialCopy } from './copy';
@@ -228,9 +229,9 @@ export default function AccountRecoveryInterstitial() {
 			<img className="account-recovery-interstitial__hero" src={ heroIllustration } alt="" />
 			<Stack direction="column" gap="xl" className="account-recovery-interstitial__body">
 				<Stack direction="column" gap="sm">
-					<Text id={ titleId } as="h1" size={ 20 } weight={ 500 }>
+					<Heading level={ 1 } variant="heading-xl" id={ titleId }>
 						{ copy.title }
-					</Text>
+					</Heading>
 					<Text>{ copy.description }</Text>
 				</Stack>
 				<Stack direction="column" gap="sm" className="account-recovery-interstitial__actions">

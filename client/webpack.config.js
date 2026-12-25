@@ -11,7 +11,6 @@ const TranspileConfig = require( '@automattic/calypso-build/webpack/transpile' )
 const { cssNameFromFilename } = require( '@automattic/calypso-build/webpack/util' );
 const ReactRefreshWebpackPlugin = require( '@pmmmwh/react-refresh-webpack-plugin' );
 const autoprefixerPlugin = require( 'autoprefixer' );
-const CircularDependencyPlugin = require( 'circular-dependency-plugin' );
 const MomentTimezoneDataPlugin = require( 'moment-timezone-data-webpack-plugin' );
 const webpack = require( 'webpack' );
 const { BundleAnalyzerPlugin } = require( 'webpack-bundle-analyzer' );
@@ -31,7 +30,6 @@ const shouldMinify =
 	process.env.MINIFY_JS === 'true' ||
 	( process.env.MINIFY_JS !== 'false' && bundleEnv === 'production' );
 const shouldEmitStats = process.env.EMIT_STATS && process.env.EMIT_STATS !== 'false';
-const shouldCheckForCycles = process.env.CHECK_CYCLES === 'true';
 const shouldBuildChunksMap =
 	process.env.BUILD_TRANSLATION_CHUNKS === 'true' ||
 	process.env.ENABLE_FEATURES === 'use-translation-chunks';
@@ -225,6 +223,7 @@ const webpackConfig = {
 	devtool: sourceMapType,
 	output: {
 		...filePaths,
+		allowOutside: [ path.join( outputDir, 'public', 'images' ) ],
 		pathinfo: false,
 		filename: outputFilename,
 		chunkFilename: outputChunkFilename,
@@ -302,19 +301,10 @@ const webpackConfig = {
 		// `import` lets `require()` share a package's ES module build.
 		conditionNames: [ 'calypso:src', '...', 'import' ],
 		alias: Object.assign( {
-			debug: path.resolve( __dirname, '../node_modules/debug' ),
 			store: 'store/dist/store.modern',
-			// By using the path of the package we let Webpack parse the package's `package.json`
-			// and use `mainFields` to decide what is the main file.
-			'@wordpress/data': findPackage( '@wordpress/data' ),
-			'@wordpress/i18n': findPackage( '@wordpress/i18n' ),
-			// Resolve fast-deep-equal/es6 to fast-deep-equal/es6/index.js.
-			'fast-deep-equal/es6': 'fast-deep-equal/es6/index.js',
 			// Alias calypso to ./client. This allows for smaller bundles, as it ensures that
 			// importing `./client/file.js` is the same thing than importing `calypso/file.js`
 			calypso: __dirname,
-
-			util: findPackage( 'util/' ), //Trailing `/` stops node from resolving it to the built-in module
 		} ),
 	},
 	node: false,
@@ -344,13 +334,6 @@ const webpackConfig = {
 			filename: `assets.json`,
 			path: path.join( outputDir, 'build' ),
 		} ),
-		shouldCheckForCycles &&
-			new CircularDependencyPlugin( {
-				exclude: /node_modules/,
-				failOnError: false,
-				allowAsyncCycles: false,
-				cwd: process.cwd(),
-			} ),
 		shouldEmitStats &&
 			new BundleAnalyzerPlugin( {
 				analyzerMode: 'disabled', // just write the stats.json file
@@ -382,14 +365,6 @@ const webpackConfig = {
 			/^calypso\/server\/lib\/logger$/,
 			'calypso/lib/explat/internals/logger-browser-replacement'
 		),
-		/*
-		 * Forcibly remove dashicon while we wait for better tree-shaking in `@wordpress/*`.
-		 */
-		new webpack.NormalModuleReplacementPlugin( /dashicon/, ( res ) => {
-			if ( res.context.includes( '@wordpress/components/' ) ) {
-				res.request = 'calypso/components/empty-component';
-			}
-		} ),
 
 		// Equivalent to the CLI flag --progress=profile
 		shouldProfile && new webpack.ProgressPlugin( { profile: true } ),

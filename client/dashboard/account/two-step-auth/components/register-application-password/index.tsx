@@ -1,11 +1,6 @@
 import { createTwoStepAuthApplicationPasswordMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import {
-	Modal,
-	Button,
-	__experimentalText as Text,
-	__experimentalInputControl as InputControl,
-} from '@wordpress/components';
+import { Modal, Button, __experimentalInputControl as InputControl } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
@@ -17,6 +12,7 @@ import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
 import ClipboardInputControl from '../../../../components/clipboard-input-control';
+import { Text } from '../../../../components/text';
 import type { Field } from '@wordpress/dataviews';
 
 type ApplicationPasswordFormData = {
@@ -102,7 +98,7 @@ export default function RegisterApplicationPassword( { onClose }: { onClose: () 
 		>
 			{ applicationPassword ? (
 				<Stack direction="column" gap="lg">
-					<Text as="p" style={ { maxWidth: '500px' } }>
+					<Text render={ <p /> } style={ { maxWidth: '500px' } }>
 						{ createInterpolateElement(
 							/* translators: %s is the application name */
 							__(
