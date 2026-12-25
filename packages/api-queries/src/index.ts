@@ -13,7 +13,7 @@ export * from './account-posts';
 export * from './account-preferences';
 export * from './account-privacy';
 export * from './account-recovery';
-export * from './me-sessions';
+export * from './account-sessions';
 export * from './account-settings';
 export * from './account-sms-country-codes';
 export * from './account-social-logins';

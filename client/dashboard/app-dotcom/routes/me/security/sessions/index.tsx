@@ -1,13 +1,21 @@
-import { WEB_SESSIONS_PER_PAGE, webSessionsQuery } from '@automattic/api-queries';
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { isWpError } from '@automattic/api-core';
+import {
+	revokeWebSessionMutation,
+	WEB_SESSIONS_PER_PAGE,
+	webSessionsQuery,
+} from '@automattic/api-queries';
+import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { Icon } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { DataViews } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
 import { desktop, globe, mobile, tablet } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
+import { useEffect, useState } from 'react';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
 import { useIntlLocale } from '../../../../../app/locale';
+import { withSnackbar } from '../../../../../app/snackbars/with-snackbar';
+import ConfirmModal from '../../../../../components/confirm-modal';
 import { DataViewsCard } from '../../../../../components/dataviews-card';
 import Notice, { RouterNoticeActionLink } from '../../../../../components/notice';
 import { PageHeader } from '../../../../../components/page-header';
@@ -49,6 +57,18 @@ const fields = [
 	{ id: 'login', label: __( 'Signed in' ) },
 ].map( ( field ) => ( { ...field, enableSorting: false, enableHiding: false } ) );
 
+function getLogoutMessage( isCurrent: boolean | null ) {
+	if ( isCurrent ) {
+		return __( 'You’ll be logged out of this browser and will need to sign in again.' );
+	}
+	if ( isCurrent === false ) {
+		return __( 'The selected browser will need to sign in again. You’ll stay signed in here.' );
+	}
+	return __(
+		'The selected browser will need to sign in again. If this is your current session, you’ll be logged out here too.'
+	);
+}
+
 function ActiveSessions() {
 	const isNarrow = useViewportMatch( 'xlarge', '<' );
 	const { page } = securitySessionsRoute.useLoaderDeps();
@@ -59,7 +79,7 @@ function ActiveSessions() {
 	const countries = new Intl.DisplayNames( locale, { type: 'region' } );
 	const sessions = data.sessions
 		.filter( ( session ) => session.active && Date.parse( session.expires_at ) > Date.now() )
-		.map( ( { device, country_code, region, login_at }, index ) => {
+		.map( ( { device, country_code, region, login_at, session_id, is_current }, index ) => {
 			const country =
 				country_code && /^[a-z]{2}$/i.test( country_code ) ? countries.of( country_code ) : null;
 			const platform = device.platform === 'Macintosh' ? 'macOS' : device.platform;
@@ -67,9 +87,13 @@ function ActiveSessions() {
 				device.browser &&
 				[ device.browser, device.version?.split( '.' )[ 0 ] ].filter( Boolean ).join( ' ' );
 			return {
-				id: String( index ),
+				id: session_id || String( index ),
+				sessionId: session_id,
+				isCurrent: is_current,
 				device: platform || browser || __( 'Unknown device' ),
-				browser: platform ? browser : null,
+				browser: [ platform && browser, is_current && __( 'Current session' ) ]
+					.filter( Boolean )
+					.join( ' · ' ),
 				location:
 					[ region, country ].filter( Boolean ).join( ', ' ) || __( 'Location unavailable' ),
 				login: login_at
@@ -78,51 +102,113 @@ function ActiveSessions() {
 			};
 		} );
 
+	const [ selected, setSelected ] = useState< ( typeof sessions )[ number ] >();
+	const { mutate, isPending } = useMutation(
+		withSnackbar( revokeWebSessionMutation(), {
+			success: ( _, { isCurrent } ) => ( isCurrent ? undefined : __( 'Session logged out.' ) ),
+			error: ( error ) =>
+				isWpError( error ) && error.statusCode === 404
+					? __( 'This session has already ended.' )
+					: __( 'Could not log out this session. Please try again.' ),
+		} )
+	);
+
+	useEffect( () => {
+		if ( page > 1 && page > data.totalPages ) {
+			navigate( {
+				search: { page: data.totalPages > 1 ? data.totalPages : undefined },
+				replace: true,
+			} );
+		}
+	}, [ page, data.totalPages, navigate ] );
+
+	const confirmLogout = () => {
+		if ( ! selected?.sessionId || isPending ) {
+			return;
+		}
+		mutate(
+			{ id: selected.sessionId, isCurrent: selected.isCurrent },
+			{
+				onSuccess: () => {
+					if ( selected.isCurrent ) {
+						window.location.reload();
+					}
+				},
+				onSettled: () => setSelected( undefined ),
+			}
+		);
+	};
+
 	return (
-		<DataViewsCard>
-			<DataViews
-				data={ sessions }
-				fields={ fields }
-				actions={ [
-					{
-						id: 'logout',
+		<>
+			<DataViewsCard>
+				<DataViews
+					data={ sessions }
+					fields={ fields }
+					actions={ [
+						{
+							id: 'logout',
+							label: __( 'Log out' ),
+							isEligible: ( item ) => Boolean( item.sessionId ),
+							isPrimary: true,
+							callback: ( [ item ] ) => setSelected( item ),
+						},
+					] }
+					view={ {
+						page,
+						perPage: WEB_SESSIONS_PER_PAGE,
+						titleField: 'device',
+						descriptionField: 'browser',
+						showDescription: true,
+						mediaField: 'icon',
+						showMedia: true,
+						fields: [ 'location', 'login' ],
+						...( isNarrow
+							? { type: 'list' as const }
+							: {
+									type: 'table' as const,
+									layout: {
+										enableMoving: false,
+										aspectRatio: '1/1',
+										styles: { location: { width: '28%' }, login: { width: '25%' } },
+									},
+								} ),
+					} }
+					defaultLayouts={ { table: {}, list: {} } }
+					onChangeView={ ( { page: nextPage } ) =>
+						navigate( { search: { page: nextPage === 1 ? undefined : nextPage } } )
+					}
+					paginationInfo={ { totalItems: data.totalItems, totalPages: data.totalPages } }
+					empty={ __( 'No active web sessions found.' ) }
+				>
+					<DataViews.Layout />
+					<DataViews.Pagination className="dataviews-footer" />
+				</DataViews>
+			</DataViewsCard>
+			{ selected && (
+				<ConfirmModal
+					isOpen
+					title={ __( 'Log out this session?' ) }
+					__experimentalHideHeader={ false }
+					isDismissible={ ! isPending }
+					onCancel={ () => ! isPending && setSelected( undefined ) }
+					onConfirm={ confirmLogout }
+					confirmButtonProps={ {
 						label: __( 'Log out' ),
-						disabled: true,
-						isPrimary: true,
-						callback: () => {},
-					},
-				] }
-				view={ {
-					page,
-					perPage: WEB_SESSIONS_PER_PAGE,
-					titleField: 'device',
-					descriptionField: 'browser',
-					showDescription: true,
-					mediaField: 'icon',
-					showMedia: true,
-					fields: [ 'location', 'login' ],
-					...( isNarrow
-						? { type: 'list' as const }
-						: {
-								type: 'table' as const,
-								layout: {
-									enableMoving: false,
-									aspectRatio: '1/1',
-									styles: { location: { width: '28%' }, login: { width: '25%' } },
-								},
-							} ),
-				} }
-				defaultLayouts={ { table: {}, list: {} } }
-				onChangeView={ ( { page: nextPage } ) =>
-					navigate( { search: { page: nextPage === 1 ? undefined : nextPage } } )
-				}
-				paginationInfo={ { totalItems: data.totalItems, totalPages: data.totalPages } }
-				empty={ __( 'No active web sessions found.' ) }
-			>
-				<DataViews.Layout />
-				<DataViews.Pagination className="dataviews-footer" />
-			</DataViews>
-		</DataViewsCard>
+						isBusy: isPending,
+						disabled: isPending,
+						isDestructive: true,
+					} }
+				>
+					{ [ selected.device, selected.browser, selected.location, selected.login ]
+						.filter( Boolean )
+						.join( ' · ' ) }
+					<br />
+					<br />
+					<span>{ getLogoutMessage( selected.isCurrent ) }</span>
+				</ConfirmModal>
+			) }
+		</>
 	);
 }
 
