@@ -22,3 +22,7 @@ afterAll( () => {
 vi.mock( 'wpcom-proxy-request', () => ( {
 	__esModule: true,
 } ) );
+
+// Accesses `window` when loaded. The Document templates' imports reach it, and server bundles
+// tree-shake it away, but tests run unbundled.
+vi.mock( 'smooch', () => ( { default: {} } ) );
