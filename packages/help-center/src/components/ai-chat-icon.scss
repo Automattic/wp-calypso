@@ -1,33 +1,12 @@
+@import 'variables';
+
 .help-center-ai-chat-icon {
 	align-items: center;
+	background-color: $help-center-woo-purple-light;
 	border-radius: 50%;
+	color: $help-center-woo-purple;
 	display: flex;
 	height: 38px;
 	justify-content: center;
 	width: 38px;
-
-	&.is-purple {
-		background-color: #e1d7ff;
-		color: #720eec;
-	}
-
-	&.is-pink {
-		background-color: #f4c2fb;
-		color: #430b58;
-	}
-
-	&.is-blue {
-		background-color: #b2ecfd;
-		color: #030c64;
-	}
-
-	&.is-yellow {
-		background-color: #fefba7;
-		color: #ed742e;
-	}
-
-	&.is-green {
-		background-color: #a7fbcc;
-		color: #1d4638;
-	}
 }

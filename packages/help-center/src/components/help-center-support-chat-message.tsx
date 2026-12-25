@@ -62,11 +62,7 @@ export const HelpCenterSupportChatMessage = ( {
 
 	const renderAvatar = () => {
 		if ( historyChatTypeIcons ) {
-			return isHappinessChat ? (
-				<WordPressLogo size={ 20 } />
-			) : (
-				<AiChatIcon chatId={ conversation.id } />
-			);
+			return isHappinessChat ? <WordPressLogo size={ 20 } /> : <AiChatIcon />;
 		}
 
 		if ( role === 'bot' ) {
