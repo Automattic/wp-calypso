@@ -126,6 +126,11 @@ $blueberry-color: #3858e9;
 
 	ul {
 		list-style: initial;
+
+		// WooCommerce.com's theme sets `list-style-type: none` on `ul li`, which hides the bullets.
+		li {
+			list-style: inherit;
+		}
 	}
 
 	img {
