@@ -1,9 +1,10 @@
 import { webSessionsInfiniteQuery } from '@automattic/api-queries';
 import { useSuspenseInfiniteQuery } from '@tanstack/react-query';
-import { Button } from '@wordpress/components';
+import { Button, Icon } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { DataViews } from '@wordpress/dataviews';
-import { __, sprintf } from '@wordpress/i18n';
+import { __ } from '@wordpress/i18n';
+import { desktop, globe, mobile, tablet } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
 import { useIntlLocale } from '../../../../../app/locale';
@@ -15,14 +16,43 @@ import RouterLinkButton from '../../../../../components/router-link-button';
 import { Text } from '../../../../../components/text';
 import { securitySessionsRoute } from './route';
 
+function getDeviceIcon( platform: string ) {
+	switch ( platform ) {
+		case 'iPhone':
+		case 'iPod':
+		case 'Android':
+		case 'Windows Phone':
+			return mobile;
+		case 'iPad':
+		case 'Kindle Fire':
+			return tablet;
+		case 'macOS':
+		case 'Windows':
+		case 'Linux':
+		case 'Chrome OS':
+			return desktop;
+		default:
+			return globe;
+	}
+}
+
 const fields = [
-	{ id: 'device', label: __( 'Browser and device' ) },
-	{ id: 'location', label: __( 'Approximate location' ) },
+	{
+		id: 'icon',
+		render: ( { item }: { item: { device: string } } ) => (
+			<Stack align="center" justify="center" style={ { width: '100%', height: '100%' } }>
+				<Icon icon={ getDeviceIcon( item.device ) } size={ 24 } />
+			</Stack>
+		),
+	},
+	{ id: 'browser', label: __( 'Browser' ) },
+	{ id: 'device', label: __( 'Devices' ) },
+	{ id: 'location', label: __( 'Locations' ) },
 	{ id: 'login', label: __( 'Signed in' ) },
 ].map( ( field ) => ( { ...field, enableSorting: false, enableHiding: false } ) );
 
 function ActiveSessions() {
-	const isMobile = useViewportMatch( 'medium', '<' );
+	const isNarrow = useViewportMatch( 'xlarge', '<' );
 	const { data, hasNextPage, fetchNextPage, isFetchingNextPage, isFetchNextPageError } =
 		useSuspenseInfiniteQuery( webSessionsInfiniteQuery() );
 	const locale = useIntlLocale();
@@ -34,16 +64,14 @@ function ActiveSessions() {
 		.map( ( { device, country_code, region, login_at }, index ) => {
 			const country =
 				country_code && /^[a-z]{2}$/i.test( country_code ) ? countries.of( country_code ) : null;
+			const platform = device.platform === 'Macintosh' ? 'macOS' : device.platform;
+			const browser =
+				device.browser &&
+				[ device.browser, device.version?.split( '.' )[ 0 ] ].filter( Boolean ).join( ' ' );
 			return {
 				id: String( index ),
-				device: sprintf(
-					/* translators: 1: browser name and version, 2: operating system. */
-					__( '%1$s on %2$s' ),
-					device.browser
-						? [ device.browser, device.version ].filter( Boolean ).join( ' ' )
-						: __( 'Unknown browser' ),
-					device.platform || __( 'Unknown device' )
-				),
+				device: platform || browser || __( 'Unknown device' ),
+				browser: platform ? browser : null,
 				location:
 					[ region, country ].filter( Boolean ).join( ', ' ) || __( 'Location unavailable' ),
 				login: login_at
@@ -57,21 +85,33 @@ function ActiveSessions() {
 			<DataViews
 				data={ sessions }
 				fields={ fields }
-				view={
-					isMobile
-						? {
-								type: 'list',
-								titleField: 'device',
-								descriptionField: 'location',
-								fields: [ 'login' ],
-							}
+				actions={ [
+					{
+						id: 'logout',
+						label: __( 'Log out' ),
+						disabled: true,
+						isPrimary: true,
+						callback: () => {},
+					},
+				] }
+				view={ {
+					titleField: 'device',
+					descriptionField: 'browser',
+					showDescription: true,
+					mediaField: 'icon',
+					showMedia: true,
+					fields: [ 'location', 'login' ],
+					...( isNarrow
+						? { type: 'list' as const }
 						: {
-								type: 'table',
-								titleField: 'device',
-								fields: [ 'location', 'login' ],
-								layout: { enableMoving: false },
-							}
-				}
+								type: 'table' as const,
+								layout: {
+									enableMoving: false,
+									aspectRatio: '1/1',
+									styles: { location: { width: '28%' }, login: { width: '25%' } },
+								},
+							} ),
+				} }
 				defaultLayouts={ { table: {}, list: {} } }
 				onChangeView={ () => {} }
 				paginationInfo={ { totalItems: sessions.length, totalPages: 1 } }
@@ -99,7 +139,7 @@ export default function SecuritySessionsScreen() {
 	const { twoStepEnabled } = securitySessionsRoute.useLoaderData();
 	return (
 		<PageLayout
-			size="small"
+			size={ twoStepEnabled ? 'large' : 'small' }
 			header={
 				<PageHeader
 					prefix={ <Breadcrumbs length={ 2 } /> }
