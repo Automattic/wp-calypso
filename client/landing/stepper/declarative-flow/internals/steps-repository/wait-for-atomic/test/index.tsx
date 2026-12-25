@@ -10,6 +10,7 @@ import WaitForAtomic from '../index';
 
 const mockSetPendingAction = vi.fn();
 const mockNeedsTransferConfirmation = vi.fn();
+const mockRequireEligiblePlan = vi.fn();
 const mockWaitForInitiateTransfer = vi.fn();
 
 vi.mock( '@wordpress/data', async () => ( {
@@ -33,6 +34,7 @@ vi.mock( 'calypso/landing/stepper/hooks/use-site', () => ( {
 vi.mock( '../../../../../hooks/use-wait-for-atomic', () => ( {
 	useWaitForAtomic: () => ( {
 		needsTransferConfirmation: mockNeedsTransferConfirmation,
+		requireEligiblePlan: mockRequireEligiblePlan,
 		waitForInitiateTransfer: mockWaitForInitiateTransfer,
 		waitForTransfer: vi.fn(),
 		waitForFeature: vi.fn(),
@@ -72,6 +74,18 @@ describe( 'WaitForAtomic', () => {
 		expect( navigation.submit ).toHaveBeenCalled();
 		await mockSetPendingAction.mock.calls[ 0 ][ 0 ]().catch( () => {} );
 		expect( mockWaitForInitiateTransfer ).toHaveBeenCalled();
+	} );
+
+	it( 'fails without asking or starting a transfer when the plan is not eligible', async () => {
+		const planError = Object.assign( new Error(), { code: 'plan_not_eligible' } );
+		mockNeedsTransferConfirmation.mockResolvedValue( true );
+		mockRequireEligiblePlan.mockRejectedValueOnce( planError );
+		const { navigation } = renderWaitForAtomic();
+
+		await waitFor( () => expect( navigation.submit ).toHaveBeenCalled() );
+		expect( screen.queryByRole( 'button', { name: 'Start transfer' } ) ).not.toBeInTheDocument();
+		await expect( mockSetPendingAction.mock.calls[ 0 ][ 0 ]() ).rejects.toBe( planError );
+		expect( mockWaitForInitiateTransfer ).not.toHaveBeenCalled();
 	} );
 
 	it( 'goes straight to waiting when there is nothing to confirm', async () => {
