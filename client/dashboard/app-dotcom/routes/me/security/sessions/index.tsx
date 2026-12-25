@@ -145,6 +145,7 @@ export default function SecuritySessionsScreen() {
 				<ActiveSessions />
 			) : (
 				<Notice
+					variant="warning"
 					actions={
 						<RouterNoticeActionLink to="/me/security/two-step-auth">
 							{ __( 'Set up two-step authentication' ) }
