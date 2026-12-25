@@ -16,7 +16,7 @@ These guidelines should be followed to ensure reusability of the queries and mut
 
 - Add related queries and mutations in the same file inside `src/`.
   - In most cases, you don't need to group these files into subdirectories.
-- Name the file `<area>-<feature>.ts`, after the screens that use it rather than the endpoint's path. See the [naming rules in `@automattic/api-core`](../api-core/README.md#file-structure).
+- Name the file `<area>-<feature>.ts`, after what the data is about rather than the endpoint's path or the one screen that uses it. See the [naming rules in `@automattic/api-core`](../api-core/README.md#file-structure).
   - For example, the `site-backup-restore.ts` file calls endpoints under `/sites/${ siteId }/rewind` and `/activity-log/${ siteId }/rewind`.
 - Use the same name as the feature's directory in `@automattic/api-core`.
 

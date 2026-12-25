@@ -34,11 +34,6 @@ export interface TitanEmailSubscription extends EmailSubscription {
 	maximum_mailbox_count: number;
 }
 
-export interface UpdateEmailForwardResponse {
-	updated: boolean;
-	verified: boolean;
-}
-
 export interface DomainLegalAgreement {
 	url: string;
 	title: string;

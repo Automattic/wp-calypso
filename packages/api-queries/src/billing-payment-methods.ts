@@ -1,21 +1,24 @@
 import {
+	assignPaymentMethod,
+	createPayPalAgreement,
+	fetchAllowedPaymentMethods,
 	fetchPaymentMethodTaxInfo,
 	fetchUserPaymentMethods,
-	setPaymentMethodBackup,
 	requestPaymentMethodDeletion,
-	setPaymentMethodTaxInfo,
-	fetchAllowedPaymentMethods,
 	saveCreditCard,
+	setPaymentMethodBackup,
+	setPaymentMethodTaxInfo,
 	updateCreditCard,
-	createPayPalAgreement,
 } from '@automattic/api-core';
-import { queryOptions, mutationOptions } from '@tanstack/react-query';
+import { mutationOptions, queryOptions } from '@tanstack/react-query';
+import { userPurchasesQuery } from './billing-purchase-list';
 import { queryClient } from './query-client';
 import type {
+	AssignPaymentMethodParams,
 	CreatePayPalAgreementParams,
 	PaymentMethodRequestType,
-	StoredPaymentMethod,
 	SaveCreditCardParams,
+	StoredPaymentMethod,
 	UpdateCreditCardParams,
 } from '@automattic/api-core';
 
@@ -135,4 +138,13 @@ export const createPayPalAgreementMutation = () =>
 	mutationOptions( {
 		meta: { statId: 'paypal-agreement-create' },
 		mutationFn: ( params: CreatePayPalAgreementParams ) => createPayPalAgreement( params ),
+	} );
+
+export const assignPaymentMethodMutation = () =>
+	mutationOptions( {
+		meta: { statId: 'payment-method-assign' },
+		mutationFn: ( params: AssignPaymentMethodParams ) => assignPaymentMethod( params ),
+		onSuccess: () => {
+			queryClient.invalidateQueries( userPurchasesQuery() );
+		},
 	} );

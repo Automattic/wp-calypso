@@ -1,3 +1,3 @@
 export * from './fetchers';
-export * from './types';
 export * from './mutators';
+export * from './types';
