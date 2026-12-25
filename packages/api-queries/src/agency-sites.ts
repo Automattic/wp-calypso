@@ -10,7 +10,7 @@ import {
 	validateAgencySiteAddress,
 } from '@automattic/api-core';
 import { mutationOptions, queryOptions } from '@tanstack/react-query';
-import { invalidateAgencyLicenses } from './jetpack-agency-licenses';
+import { invalidateAgencyLicenses } from './agency-licenses';
 import { queryClient } from './query-client';
 import type { ProvisionAgencyDevSiteParams, ProvisionAgencySiteParams } from '@automattic/api-core';
 

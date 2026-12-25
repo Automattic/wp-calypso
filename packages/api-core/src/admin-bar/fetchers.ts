@@ -1,5 +1,5 @@
-import { AdminBarResponse } from '../admin-bar/types';
 import { wpcom } from '../wpcom-fetcher';
+import { AdminBarResponse } from './types';
 
 export async function fetchDashboardAdminBar(): Promise< AdminBarResponse > {
 	return wpcom.req.get(
