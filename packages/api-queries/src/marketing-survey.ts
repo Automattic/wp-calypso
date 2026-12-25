@@ -5,7 +5,7 @@ import {
 	updatePreferences,
 } from '@automattic/api-core';
 import { mutationOptions } from '@tanstack/react-query';
-import { rawUserPreferencesQuery } from './me-preferences';
+import { rawUserPreferencesQuery } from './account-preferences';
 import { queryClient } from './query-client';
 
 export const marketingSurveyMutation = () =>

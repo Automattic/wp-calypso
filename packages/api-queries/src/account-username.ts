@@ -1,6 +1,6 @@
 import { updateUsername } from '@automattic/api-core';
 import { mutationOptions } from '@tanstack/react-query';
-import { userSettingsQuery } from './me-settings';
+import { userSettingsQuery } from './account-settings';
 import { queryClient } from './query-client';
 
 export const updateUsernameMutation = () =>

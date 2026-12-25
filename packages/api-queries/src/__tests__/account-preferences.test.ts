@@ -2,7 +2,7 @@ import {
 	userPreferenceMutation,
 	userPreferenceOptimisticMutation,
 	userPreferenceQuery,
-} from '../me-preferences';
+} from '../account-preferences';
 import type { UserPreferences } from '@automattic/api-core';
 
 function getPreferenceMutationStatId( preferenceKey: keyof UserPreferences ) {

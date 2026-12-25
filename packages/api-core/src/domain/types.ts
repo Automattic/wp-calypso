@@ -1,4 +1,4 @@
-import { DomainSummary, DomainTransferStatus, DomainTypes } from '../domains';
+import { DomainSummary, DomainTransferStatus, DomainTypes } from '../domain-list';
 
 export const EmailSubscriptionStatus = {
 	NO_SUBSCRIPTION: 'no_subscription',

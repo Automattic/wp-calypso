@@ -1,4 +1,4 @@
-import { EmailAccount } from '../emails';
+import { EmailAccount } from '../email';
 import { wpcom } from '../wpcom-fetcher';
 
 export async function fetchUserMailboxes(): Promise< EmailAccount[] > {

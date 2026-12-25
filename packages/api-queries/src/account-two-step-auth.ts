@@ -14,7 +14,7 @@ import {
 } from '@automattic/api-core';
 import { create } from '@github/webauthn-json';
 import { queryOptions, mutationOptions } from '@tanstack/react-query';
-import { userSettingsQuery } from './me-settings';
+import { userSettingsQuery } from './account-settings';
 import { queryClient } from './query-client';
 import type { UserSettings } from '@automattic/api-core';
 

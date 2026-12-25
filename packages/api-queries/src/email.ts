@@ -8,7 +8,7 @@ import {
 	fetchTitanDkimStatus,
 } from '@automattic/api-core';
 import { mutationOptions, queryOptions } from '@tanstack/react-query';
-import { userMailboxesQuery } from './me-mailboxes';
+import { userMailboxesQuery } from './email-list';
 import { queryClient } from './query-client';
 import type { TitanControlPanelContext } from '@automattic/api-core';
 
