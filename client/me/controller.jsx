@@ -21,6 +21,10 @@ export function appsRedirect() {
 	window.location.replace( localizeUrl( 'https://apps.wordpress.com/' ) );
 }
 
+export function developerRedirect() {
+	window.location.replace( localizeUrl( 'https://developer.wordpress.com/' ) );
+}
+
 export function profileRedirect() {
 	page.redirect( '/me' );
 }
