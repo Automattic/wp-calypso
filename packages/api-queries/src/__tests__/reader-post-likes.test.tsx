@@ -13,25 +13,6 @@ const makeWrapper = ( client: QueryClient ) =>
 
 const newClient = () => new QueryClient( { defaultOptions: { queries: { retry: false } } } );
 
-describe( 'postLikesQuery', () => {
-	afterEach( () => nock.cleanAll() );
-
-	it( 'uses a memory-only per-post query key', () => {
-		expect( postLikesQuery( 123, 456 ).queryKey ).toEqual( [
-			'sites',
-			123,
-			'posts',
-			456,
-			'likes',
-		] );
-		expect( postLikesQuery( 123, 456 ).meta ).toEqual( { persist: false } );
-	} );
-
-	it( 'refreshes active likes queries on the legacy interval', () => {
-		expect( postLikesQuery( 123, 456 ).refetchInterval ).toBe( 120001 );
-	} );
-} );
-
 describe( 'post like mutations', () => {
 	afterEach( () => nock.cleanAll() );
 

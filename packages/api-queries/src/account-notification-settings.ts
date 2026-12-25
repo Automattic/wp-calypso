@@ -5,8 +5,8 @@ import {
 	UserNotificationSettings,
 } from '@automattic/api-core';
 import { queryOptions, mutationOptions } from '@tanstack/react-query';
-import { queryClient } from '../query-client';
-import { mergeSettings } from './helper';
+import { mergeSettings } from './account-notification-settings-helper';
+import { queryClient } from './query-client';
 
 export const userNotificationsSettingsQuery = () =>
 	queryOptions( {

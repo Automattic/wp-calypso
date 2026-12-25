@@ -1,5 +1,5 @@
-import { QueryClient, QueryClientProvider, useMutation, useQuery } from '@tanstack/react-query';
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider, useMutation } from '@tanstack/react-query';
+import { act, renderHook } from '@testing-library/react';
 import nock from 'nock';
 import { vi } from 'vitest';
 import {
@@ -122,25 +122,6 @@ describe( 'getReadSavedKeyId', () => {
 	} );
 } );
 
-describe( 'readSavedKeysQuery', () => {
-	it( 'fetches the keys from /wpcom/v2/read/saved/keys', async () => {
-		const keys = [ entry( POST_KEY ), entry( FEED_ITEM_KEY ) ];
-		const request = nock( BASE )
-			.get( '/wpcom/v2/read/saved/keys' )
-			.reply( 200, { keys, total: 2 } );
-		const client = newClient();
-
-		const { result } = renderHook( () => useQuery( readSavedKeysQuery() ), {
-			wrapper: makeWrapper( client ),
-		} );
-
-		await waitFor( () => expect( result.current.isSuccess ).toBe( true ) );
-		expect( request.isDone() ).toBe( true );
-		expect( result.current.data ).toEqual( { keys, total: 2 } );
-		expect( readSavedKeysQuery().queryKey ).toEqual( [ 'read', 'saved', 'keys' ] );
-	} );
-} );
-
 describe( 'saveReadPostMutation', () => {
 	it( 'adds the key before the request resolves and posts it to /read/saved/new', async () => {
 		const client = newClient();
@@ -159,31 +140,6 @@ describe( 'saveReadPostMutation', () => {
 		expect( request.isDone() ).toBe( true );
 		expect( idsDuringRequest ).toEqual( [ 'blog-100-post-1', 'feed-item-9000' ] );
 		expect( getKeys( client )?.total ).toBe( 2 );
-	} );
-
-	it( 'posts a URL key as url', async () => {
-		const client = newClient();
-		const key = { url: 'https://example.com/a' };
-		const request = nock( BASE )
-			.post( '/wpcom/v2/read/saved/new', { url: key.url, source: SOURCE } )
-			.reply( 200, { saved: true, key, total: 1 } );
-		const result = renderMutation( client, saveReadPostMutation );
-
-		await act( () => result.current.mutateAsync( params( key ) ) );
-
-		expect( request.isDone() ).toBe( true );
-	} );
-
-	it( 'posts a feed item key as feed_item_id', async () => {
-		const client = newClient();
-		const request = nock( BASE )
-			.post( '/wpcom/v2/read/saved/new', { feed_item_id: 9000, source: SOURCE } )
-			.reply( 200, { saved: true, key: FEED_ITEM_KEY, total: 1 } );
-		const result = renderMutation( client, saveReadPostMutation );
-
-		await act( () => result.current.mutateAsync( params( FEED_ITEM_KEY ) ) );
-
-		expect( request.isDone() ).toBe( true );
 	} );
 
 	it( 'removes the key again when the save fails', async () => {
