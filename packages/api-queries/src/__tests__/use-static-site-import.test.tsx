@@ -47,6 +47,7 @@ describe( 'useStaticSiteImport', () => {
 
 	it( 'keeps looking up the preview while a list read before the build refreshes', async () => {
 		const shareUrl = 'https://busybears.wpcomstaging.com/?share=code';
+		const { promise: released, resolve: release } = Promise.withResolvers< void >();
 		nock( 'https://public-api.wordpress.com' )
 			.get( `/wpcom/v2/static-site-import-session/${ SESSION_ID }` )
 			.query( true )
@@ -54,12 +55,14 @@ describe( 'useStaticSiteImport', () => {
 		nock( 'https://public-api.wordpress.com' )
 			.get( '/wpcom/v2/wow-funnel/pending' )
 			.query( true )
-			.delay( 100 )
-			.reply( 200, {
-				pending: false,
-				preview_sites: [
-					{ blog_id: SITE_ID, site_slug: 'busybears.wordpress.com', share_url: shareUrl },
-				],
+			.reply( 200, async () => {
+				await released;
+				return {
+					pending: false,
+					preview_sites: [
+						{ blog_id: SITE_ID, site_slug: 'busybears.wordpress.com', share_url: shareUrl },
+					],
+				};
 			} );
 		const queryClient = new QueryClient( {
 			defaultOptions: { queries: { retry: false } },
@@ -70,6 +73,7 @@ describe( 'useStaticSiteImport', () => {
 
 		await waitFor( () => expect( result.current?.status ).toBe( 'finished' ) );
 		expect( result.current ).toMatchObject( { isLookingUpPreview: true } );
+		release();
 		await waitFor( () =>
 			expect( result.current ).toMatchObject( {
 				previewUrl: shareUrl,
