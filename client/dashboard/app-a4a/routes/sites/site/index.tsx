@@ -14,8 +14,8 @@ import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
 import SiteOverviewFields from '../../../../sites/components/site-overview-fields';
 import PerformanceCard from '../../../../sites/performance/components/performance-card';
-import { siteTypeSupportsFeature } from '../../../../sites/utils/type-feature-support';
 import VisibilityCard from '../../../../sites/visibility/components/visibility-card';
+import { siteTypeSupportsFeature } from '../../../../utils/site-type-feature-support';
 import { agencySiteRoute } from './route';
 
 // Mirrors the WordPress.com site overview: the tall plan card sits beside

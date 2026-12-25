@@ -168,6 +168,7 @@ export function PurchaseNotice( { purchase }: { purchase: Purchase } ) {
 		return (
 			<PurchaseCancelledNotice
 				purchase={ purchase }
+				site={ site }
 				intent={ cancelledIntent }
 				onClose={ () => setShowCancelledNotice( false ) }
 			/>

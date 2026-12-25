@@ -2,14 +2,14 @@
  * @vitest-environment jsdom
  */
 
-import { purchaseQuery } from '@automattic/api-queries';
+import { purchaseQuery, siteBySlugQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
 import { PurchaseNotice } from '..';
-import { queryClient, render } from '../../../../../test-utils';
+import { queryClient, render, renderLoaded } from '../../../../../test-utils';
 import { getRenewUrlForPurchases } from '../../../../../utils/purchase';
 import type { Purchase } from '@automattic/api-core';
 
@@ -117,27 +117,98 @@ describe( '<PurchaseNotice />', () => {
 		await waitFor( () => expect( window.location.search ).toBe( '' ) );
 	} );
 
-	test( 'shows the backup link in the cancelled notice for an Atomic site', async () => {
+	test( 'shows the Backups page link in the cancelled notice for an Atomic site with self-serve backups', async () => {
 		setSearch( '?cancelled=true' );
-		render(
-			<PurchaseNotice purchase={ makePurchase( { will_atomic_revert_after_removal: true } ) } />
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/rest/v1.1/sites/example.wordpress.com' )
+			.query( true )
+			.reply( 200, {
+				slug: 'example.blog',
+				is_wpcom_atomic: true,
+				plan: { features: { active: [ 'atomic', 'backups-self-serve' ] } },
+			} );
+		await renderLoaded(
+			<PurchaseNotice
+				purchase={ makePurchase( {
+					will_atomic_revert_after_removal: true,
+					domain: 'example.com',
+					site_slug: 'example.wordpress.com',
+				} ) }
+			/>
 		);
 
+		const link = screen.getByRole( 'link', { name: /^Download backup/ } );
+		expect( link ).toHaveAttribute(
+			'href',
+			'https://my.wordpress.com/sites/example.wordpress.com/backups'
+		);
+		expect( link ).toHaveAttribute( 'target', '_blank' );
 		expect(
-			await screen.findByText(
+			screen.getByText(
 				'Your subscription is cancelled and you won’t be billed again. Your site stays live until April 6, 2027. Download a backup to save your content, themes, and plugins.'
 			)
 		).toBeVisible();
-		expect( screen.getByRole( 'link', { name: /^Download backup/ } ) ).toHaveAttribute(
-			'href',
-			'https://example.wordpress.com/wp-admin/export.php'
-		);
-		expect( screen.getByRole( 'link', { name: /^Download backup/ } ) ).toHaveAttribute(
-			'target',
-			'_blank'
-		);
-		await waitFor( () => expect( window.location.search ).toBe( '' ) );
 	} );
+
+	test.each( [
+		{
+			site: 'on a Personal plan',
+			statusCode: 200,
+			reply: {
+				is_wpcom_atomic: true,
+				plan: { features: { active: [ 'atomic', 'backups' ] } },
+			},
+			queryStatus: 'success',
+		},
+		{
+			site: 'that is a multisite',
+			statusCode: 200,
+			reply: {
+				is_wpcom_atomic: true,
+				is_multisite: true,
+				plan: { features: { active: [ 'atomic', 'backups-self-serve' ] } },
+			},
+			queryStatus: 'success',
+		},
+		{
+			site: 'that fails to load',
+			statusCode: 403,
+			reply: { error: 'unauthorized' },
+			queryStatus: 'error',
+		},
+	] )(
+		'shows the export link in the cancelled notice for an Atomic site $site',
+		async ( { statusCode, reply, queryStatus } ) => {
+			setSearch( '?cancelled=true' );
+			const siteRequest = nock( 'https://public-api.wordpress.com' )
+				.get( '/rest/v1.1/sites/example.com' )
+				.query( true )
+				.reply( statusCode, reply );
+
+			// The export link also shows while the site loads, so check that the request has settled.
+			const { queryClient: client } = await renderLoaded(
+				<PurchaseNotice
+					purchase={ makePurchase( {
+						will_atomic_revert_after_removal: true,
+						site_slug: 'example.com',
+					} ) }
+				/>
+			);
+			expect( siteRequest.isDone() ).toBe( true );
+			expect( client.getQueryState( siteBySlugQuery( 'example.com' ).queryKey )?.status ).toBe(
+				queryStatus
+			);
+
+			expect(
+				screen.getByText(
+					'Your subscription is cancelled and you won’t be billed again. Your site stays live until April 6, 2027. Export your content before then.'
+				)
+			).toBeVisible();
+			const link = screen.getByRole( 'link', { name: /^Export your content/ } );
+			expect( link ).toHaveAttribute( 'href', 'https://example.wordpress.com/wp-admin/export.php' );
+			expect( link ).toHaveAttribute( 'target', '_blank' );
+		}
+	);
 
 	test( 'shows the cancelled notice after the param is cleared from the URL', async () => {
 		setSearch( '?cancelled=true' );

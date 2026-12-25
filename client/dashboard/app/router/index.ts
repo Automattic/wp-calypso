@@ -18,7 +18,7 @@ import { initDeadClickMonitor } from '../logger/dead-click';
 import { normalizeRouteId, startPerformanceTracking } from '../performance-tracking';
 import { dashboardRedirect } from './redirect';
 import { rootRoute } from './root';
-import type { SiteTypeFeature } from '../../sites/utils/type-feature-support';
+import type { SiteTypeFeature } from '../../utils/site-type-feature-support';
 import type { AppConfig } from '../context';
 import type { AgencyCapability } from '@automattic/api-core';
 import type { ErrorInfo } from 'react';

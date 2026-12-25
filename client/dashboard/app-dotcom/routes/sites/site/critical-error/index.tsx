@@ -32,8 +32,8 @@ import {
 	getJetpackRecoverySessionErrors,
 	isInJetpackCriticalErrorState,
 } from '../../../../../sites/jetpack-critical-error/utils';
-import { siteTypeSupportsFeature } from '../../../../../sites/utils/type-feature-support';
 import { hasHostingFeature } from '../../../../../utils/site-features';
+import { siteTypeSupportsFeature } from '../../../../../utils/site-type-feature-support';
 import type { JetpackRecoverySessionError } from '@automattic/api-core';
 import type { ReactNode } from 'react';
 
