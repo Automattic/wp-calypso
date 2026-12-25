@@ -6,7 +6,7 @@ import {
 import { mutationOptions, queryOptions } from '@tanstack/react-query';
 import { userPurchasesQuery } from './billing-purchases';
 import { queryClient } from './query-client';
-import { sitesQueryKey } from './sites';
+import { sitesQueryKey } from './site-list';
 import type { SiteTransferRequest } from '@automattic/api-core';
 
 /**
