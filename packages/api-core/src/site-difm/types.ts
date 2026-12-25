@@ -17,3 +17,7 @@ export interface DifmOfferBuildRequest {
 export interface DifmOfferBuildRequestResponse {
 	success: boolean;
 }
+
+export interface DifmWebsiteContentResponse {
+	is_website_content_submitted: boolean;
+}

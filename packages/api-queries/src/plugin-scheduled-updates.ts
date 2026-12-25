@@ -1,16 +1,25 @@
 import {
-	type CreateSiteUpdateScheduleBody,
-	type EditSiteUpdateScheduleBody,
-	type UpdateSchedule,
 	createSiteUpdateSchedule,
-	editSiteUpdateSchedule,
 	deleteSiteUpdateSchedule,
-	setSiteUpdateScheduleActive,
+	editSiteUpdateSchedule,
+	fetchHostingUpdateSchedules,
 	fetchSiteUpdateSchedules,
+	setSiteUpdateScheduleActive,
 } from '@automattic/api-core';
 import { mutationOptions, queryOptions } from '@tanstack/react-query';
-import { hostingUpdateSchedulesQuery } from './hosting-update-schedules';
 import { queryClient } from './query-client';
+import type {
+	CreateSiteUpdateScheduleBody,
+	EditSiteUpdateScheduleBody,
+	UpdateSchedule,
+} from '@automattic/api-core';
+
+// Query: hosting (multi-site) schedules
+export const hostingUpdateSchedulesQuery = () =>
+	queryOptions( {
+		queryKey: [ 'hosting', 'update-schedules' ],
+		queryFn: () => fetchHostingUpdateSchedules(),
+	} );
 
 // Query: single-site schedules
 export const siteUpdateSchedulesQuery = ( siteId: number ) =>

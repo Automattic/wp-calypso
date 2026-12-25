@@ -1,5 +1,4 @@
 import { wpcom } from '../wpcom-fetcher';
-import type { DefensiveModeSettings, DefensiveModeSettingsUpdate } from './types';
 
 export async function updateEdgeCacheStatus( siteId: number, active: boolean ): Promise< boolean > {
 	return wpcom.req.post(
@@ -18,15 +17,12 @@ export async function clearEdgeCache( siteId: number ) {
 	} );
 }
 
-export async function updateEdgeCacheDefensiveModeSettings(
-	siteId: number,
-	data: DefensiveModeSettingsUpdate
-): Promise< DefensiveModeSettings > {
+export async function clearObjectCache( siteId: number, reason: string ) {
 	return wpcom.req.post(
 		{
-			path: `/sites/${ siteId }/hosting/edge-cache/defensive-mode`,
+			path: `/sites/${ siteId }/hosting/clear-cache`,
 			apiNamespace: 'wpcom/v2',
 		},
-		data
+		{ reason }
 	);
 }

@@ -1,5 +1,5 @@
-import { AdminMenuItem, AdminMenuResponse } from '../admin-menu/types';
 import { wpcom } from '../wpcom-fetcher';
+import { AdminMenuItem, AdminMenuResponse } from './types';
 
 export async function fetchSiteAdminMenu( siteId: number ): Promise< AdminMenuItem[] > {
 	const response: AdminMenuResponse = await wpcom.req.get(

@@ -2,36 +2,14 @@ import { JOINED_SITE_FIELDS, JOINED_SITE_OPTIONS } from '../site';
 import { withSafeAdminUrl } from '../site/safe-admin-url';
 import { wpcom } from '../wpcom-fetcher';
 import type { Site } from '../site';
-
-export type FetchSiteType = 'atomic' | 'jetpack' | 'wpcom' | 'jetpack-full';
-
-/**
- * This option is required to ensure consumers explicitly specify which types of sites they want.
- * The `all` option means fetching all types of sites.
- */
-export type FetchSiteTypes = 'all' | FetchSiteType[];
-
-export interface FetchSitesOptions {
-	source?: string;
-	site_visibility: 'all' | 'visible' | 'hidden' | 'deleted';
-	include_a8c_owned: boolean;
-	include_staging?: boolean;
-}
-
-export interface FetchPaginatedSitesOptions extends FetchSitesOptions {
-	search?: string;
-	plan?: string[];
-	visibility?: string[];
-	sort_field?: string;
-	sort_direction?: string;
-	page?: number;
-	per_page?: number;
-}
-
-export interface FetchPaginatedSitesResponse {
-	sites: Site[];
-	total: number;
-}
+import type {
+	DashboardFilters,
+	FetchDashboardSiteFiltersParams,
+	FetchPaginatedSitesOptions,
+	FetchPaginatedSitesResponse,
+	FetchSiteTypes,
+	FetchSitesOptions,
+} from './types';
 
 export async function fetchSites(
 	site_types: FetchSiteTypes,
@@ -116,4 +94,17 @@ export async function fetchJetpackSiteUrls(): Promise< string[] > {
 	return ( sites as Pick< Site, 'jetpack' | 'URL' >[] )
 		.filter( ( site ) => site.jetpack )
 		.map( ( site ) => site.URL );
+}
+
+export async function fetchDashboardSiteFilters(
+	site_types: FetchSiteTypes,
+	fields: FetchDashboardSiteFiltersParams[ 'fields' ]
+): Promise< DashboardFilters > {
+	return wpcom.req.get(
+		{ path: '/dashboard/site-filters', apiNamespace: 'wpcom/v2' },
+		{
+			fields,
+			site_types: site_types !== 'all' ? site_types : undefined,
+		}
+	);
 }

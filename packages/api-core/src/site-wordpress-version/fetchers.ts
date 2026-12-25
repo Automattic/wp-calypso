@@ -1,5 +1,5 @@
 import { wpcom } from '../wpcom-fetcher';
-import type { DataCenterOption, WordPressPrerelease, WordPressTrackVersions } from './types';
+import type { WordPressPrerelease, WordPressTrackVersions, WpOrgCoreVersionCheck } from './types';
 
 export async function fetchWordPressVersion( siteId: number ): Promise< string > {
 	return wpcom.req.get( {
@@ -31,31 +31,21 @@ export async function fetchWordPressTrackVersions(
 	return data;
 }
 
-export async function fetchPHPVersion( siteId: number ): Promise< string > {
-	return wpcom.req.get( {
-		path: `/sites/${ siteId }/hosting/php-version`,
-		apiNamespace: 'wpcom/v2',
-	} );
-}
+export async function fetchWpOrgCoreVersion(
+	channel: string = 'latest'
+): Promise< string | undefined > {
+	const response = await fetch(
+		`https://api.wordpress.org/core/version-check/1.7/?channel=${ channel }`,
+		{
+			method: 'GET',
+			headers: { Accept: 'application/json' },
+		}
+	);
 
-export async function fetchPhpMyAdminToken( siteId: number ): Promise< string > {
-	const { token } = await wpcom.req.post( {
-		path: `/sites/${ siteId }/hosting/pma/token`,
-		apiNamespace: 'wpcom/v2',
-	} );
-	return token;
-}
+	if ( ! response.ok ) {
+		throw new Error( `Failed to fetch WordPress core version check: ${ response.status }` );
+	}
 
-export async function fetchPrimaryDataCenter( siteId: number ): Promise< DataCenterOption | null > {
-	return wpcom.req.get( {
-		path: `/sites/${ siteId }/hosting/geo-affinity`,
-		apiNamespace: 'wpcom/v2',
-	} );
-}
-
-export async function fetchStaticFile404Setting( siteId: number ): Promise< string > {
-	return wpcom.req.get( {
-		path: `/sites/${ siteId }/hosting/static-file-404`,
-		apiNamespace: 'wpcom/v2',
-	} );
+	const data: WpOrgCoreVersionCheck = await response.json();
+	return data.offers?.[ 0 ]?.version;
 }

@@ -1,23 +1,6 @@
-import {
-	fetchWpOrgPlugin,
-	fetchMarketplacePlugin,
-	fetchMarketplacePlugins,
-	installPlugin,
-} from '@automattic/api-core';
+import { fetchWpOrgPlugin, installPlugin } from '@automattic/api-core';
 import { mutationOptions, queryOptions } from '@tanstack/react-query';
 import { invalidatePlugins, invalidateSitePlugins } from './site-plugins';
-
-export const marketplacePluginQuery = ( slug: string ) =>
-	queryOptions( {
-		queryKey: [ 'marketplace-plugin', slug ],
-		queryFn: () => fetchMarketplacePlugin( slug ),
-	} );
-
-export const marketplacePluginsQuery = () =>
-	queryOptions( {
-		queryKey: [ 'marketplace-plugins' ],
-		queryFn: () => fetchMarketplacePlugins(),
-	} );
 
 export const wpOrgPluginQuery = ( slug: string, locale: string ) =>
 	queryOptions( {
