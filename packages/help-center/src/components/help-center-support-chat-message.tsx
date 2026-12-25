@@ -29,7 +29,7 @@ export const HelpCenterSupportChatMessage = ( {
 } ) => {
 	const { __ } = useI18n();
 	const { currentUser } = useHelpCenterContext();
-	const { historyAiChatIcon } = useFeatureConfig().chat;
+	const { historyChatTypeIcons } = useFeatureConfig().chat;
 	const recordTracksEvent = useHelpCenterTracksEvent();
 	const { received, role, text, altText } = message;
 	const surveyRating = getZendeskSurveyRating( conversation );
@@ -61,8 +61,8 @@ export const HelpCenterSupportChatMessage = ( {
 		: __( 'Support assistant chat', __i18n_text_domain__ );
 
 	const renderAvatar = () => {
-		if ( historyAiChatIcon && ! isHappinessChat ) {
-			return <AiChatIcon />;
+		if ( historyChatTypeIcons ) {
+			return isHappinessChat ? <WordPressLogo size={ 20 } /> : <AiChatIcon />;
 		}
 
 		if ( role === 'bot' ) {

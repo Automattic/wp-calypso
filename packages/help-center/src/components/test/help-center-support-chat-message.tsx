@@ -71,16 +71,13 @@ describe( 'HelpCenterSupportChatMessage', () => {
 	it.each( [
 		[ 'ai', 'user', 'ai-icon' ],
 		[ 'ai', 'bot', 'ai-icon' ],
-		[ 'happiness', 'user', 'gravatar' ],
+		[ 'happiness', 'user', 'wordpress-logo' ],
 		[ 'happiness', 'business', 'wordpress-logo' ],
-	] as const )(
-		'shows the AI icon on Woo AI chats only: %s chat started by %s',
-		( kind, role, picture ) => {
-			renderChat( 'woo', kind, role );
+	] as const )( 'shows the chat type on Woo: %s chat started by %s', ( kind, role, picture ) => {
+		renderChat( 'woo', kind, role );
 
-			expect( screen.getAllByTestId( PICTURES ) ).toEqual( [ screen.getByTestId( picture ) ] );
-		}
-	);
+		expect( screen.getAllByTestId( PICTURES ) ).toEqual( [ screen.getByTestId( picture ) ] );
+	} );
 
 	it.each( [
 		[ 'ai', 'user', 'gravatar' ],
