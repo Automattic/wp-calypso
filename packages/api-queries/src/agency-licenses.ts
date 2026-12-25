@@ -11,7 +11,7 @@ import {
 } from '@automattic/api-core';
 import { mutationOptions, queryOptions } from '@tanstack/react-query';
 import { referralsQuery } from './agency-referrals';
-import { agencySitesQueryKey } from './jetpack-agency-sites';
+import { agencySitesQueryKey } from './agency-site-list';
 import { queryClient } from './query-client';
 import type {
 	FetchJetpackLicensesOptions,

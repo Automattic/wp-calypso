@@ -1,7 +1,7 @@
 import { fetchAgencySites } from '@automattic/api-core';
 import { vi } from 'vitest';
 import { agencyQuery } from '../agency';
-import { agencySiteQuery } from '../jetpack-agency-sites';
+import { agencySiteQuery } from '../agency-site-list';
 import { queryClient } from '../query-client';
 import { siteBySlugQuery } from '../site';
 import type { AgencySite, FetchAgencySitesOptions, Site } from '@automattic/api-core';
