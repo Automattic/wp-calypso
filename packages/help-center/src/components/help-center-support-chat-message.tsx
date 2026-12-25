@@ -8,7 +8,7 @@ import { Link } from 'react-router-dom';
 import { useFeatureConfig, useHelpCenterContext } from '../contexts/HelpCenterContext';
 import { useGetHistoryChats } from '../hooks';
 import { useHelpCenterTracksEvent } from '../hooks/use-help-center-tracks-event';
-import { ChatTypeIcon } from './chat-type-icon';
+import { AiChatIcon } from './ai-chat-icon';
 import { getChatLinkFromConversation, getZendeskSurveyRating } from './utils';
 import type { OdieConversation, OdieMessage } from '@automattic/odie-client';
 import type { ZendeskConversation, ZendeskMessage } from '@automattic/zendesk-client';
@@ -29,7 +29,7 @@ export const HelpCenterSupportChatMessage = ( {
 } ) => {
 	const { __ } = useI18n();
 	const { currentUser } = useHelpCenterContext();
-	const { historyChatTypeIcons } = useFeatureConfig().chat;
+	const { historyAiChatIcon } = useFeatureConfig().chat;
 	const recordTracksEvent = useHelpCenterTracksEvent();
 	const { received, role, text, altText } = message;
 	const surveyRating = getZendeskSurveyRating( conversation );
@@ -61,8 +61,8 @@ export const HelpCenterSupportChatMessage = ( {
 		: __( 'Support assistant chat', __i18n_text_domain__ );
 
 	const renderAvatar = () => {
-		if ( historyChatTypeIcons ) {
-			return <ChatTypeIcon type={ isHappinessChat ? 'happiness' : 'ai' } />;
+		if ( historyAiChatIcon && ! isHappinessChat ) {
+			return <AiChatIcon />;
 		}
 
 		if ( role === 'bot' ) {
