@@ -796,8 +796,9 @@ describe( 'MCP provider departures from the login form', () => {
 	it.each( [ false, true ] )(
 		'uses only the captured login for Claude auto-start with a mixed redirect: %s',
 		( mixed ) => {
+			const destination = getMcpOAuthQuery();
 			const redirectTo =
-				target() + '&idp_hint=claude&redirect_uri=https%3A%2F%2Fclaude.ai%2Ffixture';
+				destination.redirect_to + '&idp_hint=claude&redirect_uri=https%3A%2F%2Fclaude.ai%2Ffixture';
 			const query = { redirect_to: redirectTo, ...( mixed && { oauth2_redirect: 'x' } ) };
 			captureMcpOAuthLogin( {
 				query,
@@ -807,12 +808,16 @@ describe( 'MCP provider departures from the login form', () => {
 			} );
 			const attempt = getMcpOAuthLoginAttempt( query );
 			expect( Boolean( attempt ) ).toBe( ! mixed );
-			saveMcpOAuthHandoff( getMcpOAuthLoginAttempt( getMcpOAuthQuery() ), 'claude' );
+			const live = getMcpOAuthLoginAttempt( destination );
+			const earlier = { ...live, attempt_id: 'b'.repeat( 32 ) };
+			saveMcpOAuthHandoff( earlier, 'claude' );
+			expect( readMcpOAuthHandoff( 'claude', earlier ) ).toEqual( earlier );
 			renderLogin( { currentQuery: query, redirectTo, claudeStartUrl: '/provider' } );
 			expect( browserLocation.replace ).toHaveBeenCalledExactlyOnceWith( '/provider' );
 			expect( sessionStorage.getItem( 'login_redirect_to' ) ).toBe( redirectTo );
 			expect( sequence() ).toEqual( mixed ? [] : [ 'provider_handoff.started' ] );
-			expect( readMcpOAuthHandoff( 'claude' ) ).toEqual( attempt );
+			expect( readMcpOAuthHandoff( 'claude', earlier ) ).toBeNull();
+			expect( readMcpOAuthHandoff( 'claude', live ) ).toEqual( attempt );
 		}
 	);
 

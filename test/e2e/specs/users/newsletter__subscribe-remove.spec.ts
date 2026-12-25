@@ -99,9 +99,6 @@ test.describe(
 
 				const pageForConfirming = await page.context().newPage();
 				await pageForConfirming.goto( confirmationURL as string );
-				await pageForConfirming
-					.getByRole( 'button', { name: 'Continue to WordPress.com' } )
-					.click();
 				await pageForConfirming.waitForURL( ( url ) => url.href.includes( newPostDetails.URL ), {
 					timeout: 45 * 1000,
 				} );

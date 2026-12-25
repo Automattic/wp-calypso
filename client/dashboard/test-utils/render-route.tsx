@@ -45,7 +45,12 @@ vi.mock( '@automattic/calypso-config', async ( importOriginal ) => ( {
 } ) );
 
 queryClient.setDefaultOptions( {
-	queries: { ...queryClient.getDefaultOptions().queries, retry: false },
+	queries: {
+		...queryClient.getDefaultOptions().queries,
+		retry: false,
+		// Most tests mock each request only once, so don't refetch unless the data is invalidated.
+		refetchOnMount: ( query ) => query.state.isInvalidated,
+	},
 } );
 
 beforeEach( () => {

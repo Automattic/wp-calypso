@@ -80,7 +80,8 @@ This document outlines all the analytics events tracked during the login process
 
 **Properties**:
 
-- `needs_confirmation` (boolean): Whether the user has to click to log in. `false` means the page logs in on its own, which needs a link requested from this browser in the last 15 minutes (`client/state/login/magic-login/requested-links.ts`)
+- `needs_confirmation` (boolean): Whether the user has to click to proceed. `false` means either the page logs in on its own (needs a link requested from this browser in the last 15 minutes, `client/state/login/magic-login/requested-links.ts`) or a logged-out non-paywall subscription confirmation redirects directly to `subscribe.wordpress.com` without logging in
+- `bypassed_login` (boolean, optional): Set to `true` when a logged-out non-paywall subscription confirmation redirects straight to `subscribe.wordpress.com` without authenticating on WordPress.com
 
 ## General Login Events
 
@@ -162,7 +163,7 @@ Use this event to follow one connection through login or signup. A person can st
 
 - Match `integration` and `attempt_id` to a validated server start within its 15-minute window. A browser hint alone cannot establish a start. The ID can link activity before and after sign-in.
 - When signup sends someone to login, Stepper can send the current page or the next step. Match its signup URL and the live attempt in the destination. An ordinary signup from `/start/account` can leave a previous destination in the tab. The Stepper signup form saves its full user URL, which can include a locale.
-- On a provider return that uses `login_redirect_to` or `signup_redirect_to`, require the departure from the same tab. With analytics enabled, `mcp_oauth_handoff` keeps the provider, connector, attempt ID and expiry in session storage. Each departure replaces or clears it. The earlier expiry applies. Without a match, leave the callback unattributed.
+- On a provider return that uses `login_redirect_to` or `signup_redirect_to`, require a matching departure from the same tab. With analytics enabled, `mcp_oauth_handoff` stores only the departure expiry and a SHA-256 digest of the provider, connector, attempt ID and expiry. Each departure replaces or clears it. Check the digest against the saved destination and use the earlier expiry. Without a match, leave the callback unattributed.
 - When the browser reports a reload or a history traversal, skip attribution from a saved login or signup destination. An earlier callback can reopen after a different connection has left for the same provider. A callback pasted into the address bar looks like a fresh navigation.
 - Count `login_visible` and `signup_visible` when the form appears. A form mounted behind a spinner adds no view. An automatic `provider_handoff` needs no `method_selected` event.
 - A provider return, a successful code exchange and a completed sign-in are separate steps. A successful `social_login` can still require a second factor. Check the server events for a signed-in return, consent and token redemption.
