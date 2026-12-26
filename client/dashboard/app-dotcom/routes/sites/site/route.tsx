@@ -26,6 +26,7 @@ import { ensureFreePlanTrialOfferData } from '../../../../sites/free-plan-trial/
 import { isInJetpackCriticalErrorState } from '../../../../sites/jetpack-critical-error/utils';
 import { ensureSiteCopyCompletedNoticeData } from '../../../../sites/site-copy/utils';
 import { ensureSiteExpiryNoticeData } from '../../../../sites/site-expiry-notice/utils/ensure-site-expiry-notice-data';
+import { ensureSiteOverviewUpsells } from '../../../../sites/site-overview-upsells/utils/site-overview-upsell-query';
 import {
 	isAwaitingAtomicTransfer,
 	mayBeAwaitingAtomicTransfer,
@@ -245,6 +246,10 @@ export const siteOverviewRoute = createRoute( {
 
 			// Settles the trial offer's experiment so the offer never pops in.
 			ensureFreePlanTrialOfferData( site ),
+
+			// The experiments decide what the page shows, so settle them before the first paint.
+			// A preload (hovering a link) would count the user as exposed without a visit.
+			! preload && ensureSiteOverviewUpsells( site ),
 
 			// Ensure storage specifically is loaded because the warning notice can cause a layout shift
 			queryClient.ensureQueryData( siteMediaStorageQuery( site.ID ) ).catch( () => {

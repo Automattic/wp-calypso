@@ -47,6 +47,12 @@ export interface OverviewCardProps {
 
 	upsellFeatureId?: string;
 
+	/**
+	 * Extra properties for the card's impression and click events, for example an experiment
+	 * variation. They cannot replace the card's own IDs.
+	 */
+	tracksProperties?: Record< string, string | number | boolean >;
+
 	/** Set to false in apps outside the dashboard's TanStack Router, so relative links render as plain anchors. */
 	shouldUseRouterLink?: boolean;
 
@@ -67,6 +73,7 @@ export default function OverviewCard( {
 	externalLink: externalLinkProp,
 	tracksId,
 	upsellFeatureId,
+	tracksProperties,
 	shouldUseRouterLink = true,
 	bottom,
 	onClick,
@@ -191,11 +198,13 @@ export default function OverviewCard( {
 		if ( tracksId ) {
 			if ( intent === 'upsell' ) {
 				recordTracksEvent( 'calypso_dashboard_upsell_click', {
+					...tracksProperties,
 					upsell_id: tracksId,
 					upsell_feature_id: upsellFeatureId,
 				} );
 			} else {
 				recordTracksEvent( 'calypso_dashboard_overview_card_click', {
+					...tracksProperties,
 					card_id: tracksId,
 					intent,
 				} );
@@ -268,6 +277,7 @@ export default function OverviewCard( {
 						<ComponentViewTracker
 							eventName="calypso_dashboard_upsell_impression"
 							properties={ {
+								...tracksProperties,
 								upsell_id: tracksId,
 								upsell_feature_id: upsellFeatureId,
 							} }
@@ -275,7 +285,7 @@ export default function OverviewCard( {
 					) : (
 						<ComponentViewTracker
 							eventName="calypso_dashboard_overview_card_impression"
-							properties={ { card_id: tracksId, intent } }
+							properties={ { ...tracksProperties, card_id: tracksId, intent } }
 						/>
 					) ) }
 				{ renderContent() }
