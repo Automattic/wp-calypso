@@ -40,6 +40,7 @@ export function ConnectView( {
 	sourceUrl,
 	sourceAddress,
 	connection,
+	canInstallViaJetpack = false,
 	failure,
 	start,
 	handOff,
@@ -48,6 +49,7 @@ export function ConnectView( {
 	sourceUrl: string;
 	sourceAddress: string;
 	connection: WordPressMigrationSourceConnectionOption;
+	canInstallViaJetpack?: boolean;
 	failure?: WordPressMigrationFinding;
 	start: StartCopying;
 	handOff: HandOff;
@@ -59,6 +61,8 @@ export function ConnectView( {
 	// The plugin's own connecting is what didn't work, so a failed run comes back to the key.
 	const [ hasChosenKey, setHasChosenKey ] = useState( false );
 	const isUsingKey = hasChosenKey || failure?.suggested_action === 'connect_source';
+	// One click installs the plugin and starts copying, so there are no steps to follow.
+	const isUsingJetpack = canInstallViaJetpack && ! isUsingKey;
 	const [ isHelpOpen, setIsHelpOpen ] = useState( false );
 	// On first view it shows each step in turn, then settles back on the first; anything they choose ends it.
 	const shouldReduceMotion = useReducedMotion();
@@ -188,6 +192,24 @@ export function ConnectView( {
 		// Switching to the key starts the clock again, even on the same step number.
 	}, [ tour, isUsingKey, selected, steps.length, tourDuration ] );
 
+	const installButton = isUsingJetpack ? (
+		<Step.PrimaryButton
+			isBusy={ start.isStarting }
+			disabled={ start.isStarting }
+			onClick={ start.installViaJetpack }
+		>
+			{ __( 'Install and start copying' ) }
+		</Step.PrimaryButton>
+	) : (
+		<Step.PrimaryButton
+			href={ connection.install_url }
+			target="_blank"
+			onClick={ () => selectStep( 0 ) }
+		>
+			{ __( 'Install the plugin ↗' ) }
+		</Step.PrimaryButton>
+	);
+
 	return (
 		<MigrationLayout
 			title={ __( 'Connect your site' ) }
@@ -195,7 +217,7 @@ export function ConnectView( {
 			sourceUrl={ sourceUrl }
 			sourceAddress={ sourceAddress }
 			panel={
-				media && (
+				! isUsingJetpack && media ? (
 					<StepMedia
 						// New steps, even on the same number, so it plays from the start.
 						key={ isUsingKey ? 'key' : 'plugin' }
@@ -203,12 +225,26 @@ export function ConnectView( {
 						selected={ selected }
 						isStill={ tour === 'done' }
 					/>
-				)
+				) : undefined
 			}
 		>
 			{ /* Nothing else to do here while the copy starts, which moves on from this view. */ }
 			<div className="wordpress-migration-step__intro" inert={ start.isStarting }>
-				<Step.Heading align="left" text={ __( 'Connect your site' ) } />
+				<Step.Heading
+					align="left"
+					text={ __( 'Connect your site' ) }
+					subText={
+						isUsingJetpack
+							? sprintf(
+									/* translators: %s: the address of the site being migrated, e.g. example.com. */
+									__(
+										'We’ll use Jetpack to install our plugin on %s, then start copying. Your current site stays live while we copy it.'
+									),
+									siteAddress
+								)
+							: undefined
+					}
+				/>
 				{ failure && <FailureNotice failure={ failure } /> }
 				{ connection.installed_on_destination && ! connection.connected && ! isUsingKey && (
 					<Notice.Root intent="warning">
@@ -226,9 +262,11 @@ export function ConnectView( {
 						</Notice.Description>
 					</Notice.Root>
 				) }
-				<ConnectSteps steps={ steps } selected={ selected } onSelect={ selectStep } />
+				{ ! isUsingJetpack && (
+					<ConnectSteps steps={ steps } selected={ selected } onSelect={ selectStep } />
+				) }
 			</div>
-			{ isUsingKey && start.hasFailed && <StartError /> }
+			{ ( isUsingKey || isUsingJetpack ) && start.hasFailed && <StartError /> }
 			<div className="wordpress-migration-step__actions">
 				{ isUsingKey ? (
 					<Step.PrimaryButton
@@ -239,13 +277,7 @@ export function ConnectView( {
 						{ __( 'The key is added, start copying' ) }
 					</Step.PrimaryButton>
 				) : (
-					<Step.PrimaryButton
-						href={ connection.install_url }
-						target="_blank"
-						onClick={ () => selectStep( 0 ) }
-					>
-						{ __( 'Install the plugin ↗' ) }
-					</Step.PrimaryButton>
+					installButton
 				) }
 				<Step.LinkButton
 					disabled={ start.isStarting }
