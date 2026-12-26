@@ -9,6 +9,7 @@ import type { ReactNode } from 'react';
 
 const mockNavigate = vi.fn();
 const mockTrackEvent = vi.fn();
+let mockShowSourcesCount = false;
 
 const SUPPORT_ARTICLE_URL = 'https://wordpress.com/support/domains/';
 const WOO_DOC_URL = 'https://woocommerce.com/document/managing-orders/';
@@ -16,7 +17,23 @@ const PAGE_URL = window.location.href;
 const onWooCommerceCom = () => jsdom.reconfigure( { url: 'https://woocommerce.com/my-account/' } );
 
 vi.mock( '@automattic/components', () => ( {
-	FoldableCard: ( { children }: { children: ReactNode } ) => <div>{ children }</div>,
+	FoldableCard: ( {
+		header,
+		summary,
+		hideSummary,
+		children,
+	}: {
+		header?: ReactNode;
+		summary?: ReactNode;
+		hideSummary?: boolean;
+		children: ReactNode;
+	} ) => (
+		<div>
+			{ header }
+			{ ! hideSummary && summary }
+			<div>{ children }</div>
+		</div>
+	),
 } ) );
 
 vi.mock( 'react-router-dom', () => ( {
@@ -24,10 +41,13 @@ vi.mock( 'react-router-dom', () => ( {
 } ) );
 
 vi.mock( '../../../context', () => ( {
-	useOdieAssistantContext: () => ( { trackEvent: mockTrackEvent } ),
+	useOdieAssistantContext: () => ( {
+		trackEvent: mockTrackEvent,
+		showSourcesCount: mockShowSourcesCount,
+	} ),
 } ) );
 
-const renderSources = ( url: string ) => {
+const renderSources = ( ...urls: string[] ) => {
 	const message: Message = {
 		content: 'You can manage orders from the Orders screen.',
 		role: 'bot',
@@ -35,9 +55,14 @@ const renderSources = ( url: string ) => {
 		message_id: 1,
 		context: {
 			site_id: null,
-			sources: [
-				{ title: 'Managing Orders', url, heading: '', blog_id: 1, post_id: 95, content: '' },
-			],
+			sources: urls.map( ( url ) => ( {
+				title: 'Managing Orders',
+				url,
+				heading: '',
+				blog_id: 1,
+				post_id: 95,
+				content: '',
+			} ) ),
 		},
 	};
 
@@ -48,6 +73,7 @@ describe( 'Sources', () => {
 	beforeEach( () => {
 		mockNavigate.mockClear();
 		mockTrackEvent.mockClear();
+		mockShowSourcesCount = false;
 	} );
 
 	afterEach( () => {
@@ -100,5 +126,28 @@ describe( 'Sources', () => {
 			in_chat_view: true,
 			href: WOO_DOC_URL,
 		} );
+	} );
+
+	it( 'labels the list "Sources" by default', () => {
+		renderSources( SUPPORT_ARTICLE_URL, WOO_DOC_URL );
+
+		expect( screen.getByText( 'Sources' ) ).toBeVisible();
+		expect( screen.queryByText( '2 sources' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'counts the listed sources, leaving out repeated ones', () => {
+		mockShowSourcesCount = true;
+		renderSources( SUPPORT_ARTICLE_URL, WOO_DOC_URL, WOO_DOC_URL );
+
+		expect( screen.getAllByRole( 'link' ) ).toHaveLength( 2 );
+		expect( screen.getByText( '2 sources' ) ).toBeVisible();
+		expect( screen.queryByText( 'Sources' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'uses the singular for one source', () => {
+		mockShowSourcesCount = true;
+		renderSources( WOO_DOC_URL );
+
+		expect( screen.getByText( '1 source' ) ).toBeVisible();
 	} );
 } );

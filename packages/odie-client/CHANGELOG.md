@@ -8,6 +8,7 @@
 - Remove the unused `autosize` and `@types/autosize` dependencies.
 - Depend on `motion`, `framer-motion`'s new name, and import it from `motion/react`.
 - Choose the failed-upload notice by whether one file or several failed, so languages with several plural forms no longer show the singular for counts like 21.
+- Add a `showSourcesCount` prop to `OdieAssistantProvider`, which shows the number of sources, with an icon, next to an AI answer's actions.
 
 ## 1.0.1
 
