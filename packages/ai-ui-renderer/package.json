@@ -57,9 +57,9 @@
 		"watch": "tsc --build ./tsconfig.json --watch"
 	},
 	"dependencies": {
-		"@a2ui/markdown-it": "0.2.6",
-		"@a2ui/react": "0.17.1",
-		"@a2ui/web_core": "0.18.0",
+		"@a2ui/markdown-it": "0.2.7",
+		"@a2ui/react": "0.17.2",
+		"@a2ui/web_core": "0.19.0",
 		"@automattic/charts": "^4.15.2",
 		"@automattic/number-formatters": "^1.4.2",
 		"@wordpress/base-styles": "catalog:",
