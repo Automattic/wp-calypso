@@ -59,7 +59,7 @@
 	"devDependencies": {
 		"@automattic/calypso-storybook": "workspace:^",
 		"@automattic/calypso-typescript-config": "workspace:^",
-		"@storybook/react": "^11.0.7",
+		"@storybook/react": "^11.1.0",
 		"@testing-library/dom": "^10.4.2",
 		"@testing-library/jest-dom": "^8.0.0",
 		"@testing-library/react": "^16.3.3",
@@ -72,7 +72,7 @@
 		"react": "^18.3.1 || ^19.0.0",
 		"react-dom": "^18.3.1 || ^19.0.0",
 		"sass-embedded": "^1.109.0",
-		"storybook": "^11.0.7",
+		"storybook": "^11.1.0",
 		"stylelint": "^18.2.0",
 		"stylelint-plugin-logical-css": "^2.1.1",
 		"tsdown": "^0.23.10",
