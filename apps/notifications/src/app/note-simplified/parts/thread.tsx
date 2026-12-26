@@ -159,7 +159,11 @@ const ThreadItem = ( {
 	);
 
 	return (
-		<VStack as="li" className={ className } spacing={ compact ? 2 : 3 }>
+		<VStack
+			as="li"
+			className={ clsx( className, { 'is-linked': url } ) }
+			spacing={ compact ? 2 : 3 }
+		>
 			{ label && <VisuallyHidden>{ label }</VisuallyHidden> }
 			<HStack
 				alignment={ compact ? 'center' : 'top' }
@@ -249,20 +253,24 @@ export function ThreadParent( {
 export function ThreadReply( {
 	commenter,
 	meta,
+	url,
 	status,
 	children,
 }: {
 	commenter: NoteActor;
 	meta?: ReactNode;
+	url?: string;
 	status?: ReactNode;
 	children: ReactNode;
 } ) {
 	return (
 		<ThreadItem
+			className="wpnc-simplified__thread-reply"
 			avatar={ commenter.avatar }
 			author={ commenter.name }
 			authorUrl={ commenter.url }
 			meta={ meta }
+			url={ url }
 			status={ status }
 		>
 			{ children }
