@@ -1,3 +1,4 @@
+import { isEnabled } from '@automattic/calypso-config';
 import {
 	isYearly,
 	isJetpackPurchasableItem,
@@ -5,6 +6,7 @@ import {
 	isBiennially,
 	isTriennially,
 } from '@automattic/calypso-products';
+import { useStripe } from '@automattic/calypso-stripe';
 import colorStudio from '@automattic/color-studio';
 import { Gridicon, MaterialIcon } from '@automattic/components';
 import {
@@ -165,6 +167,7 @@ import { NonRenewableDomain, SearchForNewDomainButton } from './non-renewable-do
 import BeforeSubmitCheckoutHeader from './payment-method-step';
 import { PaymentMethodFilter } from './payment-methods-filter';
 import SecondaryCartPromotions from './secondary-cart-promotions';
+import WalletFirst from './wallet-first';
 import WPCheckoutOrderReview, { CouponFieldArea } from './wp-checkout-order-review';
 import {
 	LoadingCheckoutSummaryFeaturesList,
@@ -651,6 +654,7 @@ export default function CheckoutMainContent( {
 			: undefined;
 
 	const contactDetailsType = getContactDetailsType( responseCart );
+	const { stripe, stripeConfiguration } = useStripe();
 
 	const contactInfo = useContactDetails();
 
@@ -1192,6 +1196,21 @@ export default function CheckoutMainContent( {
 				>
 					<PerformanceTrackerStop />
 					{ infoMessage }
+
+					{ isEnabled( 'checkout/wallet-first' ) &&
+						contactDetailsType === 'tax' &&
+						! isLoggedOutCart &&
+						! isWpcomGiftCheckout &&
+						! hasMarketplaceProduct &&
+						! has100YearPlan &&
+						stripe &&
+						stripeConfiguration && (
+							<WalletFirst
+								stripe={ stripe }
+								stripeConfiguration={ stripeConfiguration }
+								countriesList={ countriesList }
+							/>
+						) }
 
 					{ preview && isWideSignup && (
 						<CartCards

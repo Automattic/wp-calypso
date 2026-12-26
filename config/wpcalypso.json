@@ -34,6 +34,7 @@
 		"calypso/write-on-flow": true,
 		"catch-js-errors": false,
 		"checkout/apple-pay-all-browsers": true,
+		"checkout/wallet-first": true,
 		"checkout/claim-preview": true,
 		"checkout/redesign-2026": true,
 		"checkout/redesign-2026-qa": true,

@@ -33,6 +33,7 @@
 		"calypso/domains-dataviews": true,
 		"catch-js-errors": false,
 		"checkout/apple-pay-all-browsers": false,
+		"checkout/wallet-first": true,
 		"checkout/redesign-2026": false,
 		"checkout/redesign-2026-qa": false,
 		"checkout/single-page-signup": false,
