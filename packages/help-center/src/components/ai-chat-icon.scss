@@ -2,8 +2,10 @@
 
 .help-center-ai-chat-icon {
 	align-items: center;
-	background-color: $help-center-woo-purple-light;
+	background-color: $help-center-ai-icon-background;
+	border: 1px solid $help-center-ai-icon-border;
 	border-radius: 50%;
+	box-sizing: border-box;
 	color: $help-center-woo-purple;
 	display: flex;
 	height: 38px;
