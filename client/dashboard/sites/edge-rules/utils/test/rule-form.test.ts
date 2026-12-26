@@ -5,6 +5,7 @@ import {
 	createCondition,
 	generateRuleName,
 	getDefaultFormData,
+	getErrorsAfterEdit,
 	getFormDataFromRule,
 	getFormFieldKey,
 	getRequiredFieldErrors,
@@ -569,5 +570,93 @@ describe( 'getRuleOrderToSave', () => {
 
 	test( 'keeps an order that was set on purpose', () => {
 		expect( getRuleOrderToSave( 'managed.security_fence', 50 ) ).toBeUndefined();
+	} );
+} );
+
+describe( 'rewrite and header rules', () => {
+	const conditions = [ { field: 'http.path', op: 'starts_with', value: '/' } ];
+	const getRule = ( rule_key: string, input: Record< string, unknown > ) =>
+		( {
+			rule_key,
+			scope: 'site',
+			rule_definition: { version: 1, input: { conditions, ...input } },
+		} ) as unknown as EdgeRule;
+
+	test.each( [
+		[ 'managed.rewrite', { path: '/new' } ],
+		[ 'managed.rewrite', { query: 'lang=en&page=2' } ],
+		[ 'managed.rewrite', { path: '/new', query: 'lang=en' } ],
+		[
+			'managed.request_header',
+			{ operation: 'set', header: 'X-Country', value: '{{geo.country}}' },
+		],
+		[ 'managed.request_header', { operation: 'remove', header: [ 'X-A', 'X-B' ] } ],
+		[ 'managed.response_header', { operation: 'set', header: 'Link', value: '</a>, </b>' } ],
+		[ 'managed.response_header', { operation: 'remove', header: 'X-Powered-By' } ],
+	] )( 'opens and saves a %s rule without changes: %j', ( ruleKey, input ) => {
+		const rule = getRule( ruleKey, input );
+
+		expect( canEditInWizard( rule ) ).toBe( true );
+		const data = getFormDataFromRule( rule );
+		expect( getRequiredFieldErrors( data ).fields ).toEqual( {} );
+		expect( buildRuleDefinition( data, { version: 1 } ) ).toEqual( rule.rule_definition );
+	} );
+
+	test.each( [
+		[ 'an empty query string', 'managed.rewrite', { path: '/new', query: '' } ],
+		[ 'an empty value', 'managed.response_header', { operation: 'set', header: 'X-A', value: '' } ],
+		[ 'outer spaces', 'managed.response_header', { operation: 'set', header: 'X-A', value: ' a' } ],
+		[ 'an unknown operation', 'managed.request_header', { operation: 'append', header: 'X-A' } ],
+		[ 'an unknown setting', 'managed.rewrite', { path: '/new', keep: true } ],
+		[
+			'a header it blocks',
+			'managed.request_header',
+			{ operation: 'set', header: 'Host', value: 'a' },
+		],
+	] )( 'doesn’t edit a rule with %s', ( _, ruleKey, input ) => {
+		expect( canEditInWizard( getRule( ruleKey, input ) ) ).toBe( false );
+	} );
+
+	const request = { ruleKey: 'managed.request_header', header: 'X-A', value: 'a' };
+	const response = { ruleKey: 'managed.response_header', header: 'X-A', value: 'a' };
+	const manyHeaders = Array.from( { length: 33 }, ( _, i ) => `X-${ i }` ).join( ', ' );
+
+	test.each( [
+		[ [ 'path' ], { ruleKey: 'managed.rewrite' } ],
+		[ [ 'path' ], { ruleKey: 'managed.rewrite', path: 'https://example.com/new' } ],
+		[ [ 'path' ], { ruleKey: 'managed.rewrite', path: '/new?lang=en' } ],
+		[ [ 'query' ], { ruleKey: 'managed.rewrite', query: '?lang=en' } ],
+		[ [ 'header', 'value' ], { ...request, header: '', value: '' } ],
+		[ [ 'header' ], { ...request, header: 'X-A, X-B' } ],
+		[ [ 'header' ], { ...request, header: 'authorization' } ],
+		[ [ 'header' ], { ...response, header: 'Set-Cookie' } ],
+		[ [ 'header' ], { ...request, operation: 'remove', header: '' } ],
+		[ [ 'header' ], { ...request, operation: 'remove', header: manyHeaders } ],
+		[ [ 'header' ], { ...request, operation: 'remove', header: 'X-A, X-Real-IP' } ],
+		[ [ 'header' ], { ...response, operation: 'remove', header: 'content-type' } ],
+		[ [ 'value' ], { ...request, value: 'v={{geo.country}}' } ],
+		[ [ 'value' ], { ...request, value: '{{geo.country}}{{geo.asn}}' } ],
+		[ [ 'value' ], { ...response, value: '{{geo.country}}' } ],
+		[ [], { ...response, value: '\\{\\{geo.country}}' } ],
+		[ [], { ...response, operation: 'remove', header: 'Set-Cookie, Content-Security-Policy' } ],
+	] )( 'finds errors in %j for %j', ( fields, edits ) => {
+		const data = {
+			...getDefaultFormData( edits.ruleKey ),
+			conditions: [ createCondition( { value: '/' } ) ],
+			...edits,
+		};
+
+		expect( Object.keys( getRequiredFieldErrors( data ).fields ) ).toEqual( fields );
+	} );
+
+	test( 'shows a server error on the header list, until the operation changes', () => {
+		const errors = getRuleFormErrors(
+			wpError( 'No.', { field: 'rule_definition.input.header[1]' } )
+		);
+		const data = getDefaultFormData( 'managed.request_header' );
+
+		expect( errors.fields ).toEqual( { header: 'No.' } );
+		expect( getErrorsAfterEdit( errors, data, { value: 'a' } ).fields ).toEqual( errors.fields );
+		expect( getErrorsAfterEdit( errors, data, { operation: 'remove' } ).fields ).toEqual( {} );
 	} );
 } );

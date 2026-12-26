@@ -1,6 +1,12 @@
 import { isWpError } from '@automattic/api-core';
 import { __, sprintf } from '@wordpress/i18n';
 import { isRecord, readStartsWithGroup } from './condition-groups';
+import {
+	MAX_REMOVED_HEADERS,
+	getHeaderNameError,
+	getHeaderValueError,
+	isHeaderRule,
+} from './headers';
 import { parseIp } from './ip';
 import {
 	fitsInList,
@@ -22,8 +28,11 @@ import type {
  */
 export const WIZARD_RULE_KEYS = [
 	'managed.redirect',
+	'managed.rewrite',
 	'managed.cache_bypass',
 	'managed.cache_ignore_args',
+	'managed.request_header',
+	'managed.response_header',
 	'managed.ip_allowlist',
 	'managed.security_fence',
 	'managed.block_ai_crawlers',
@@ -120,12 +129,21 @@ export interface RuleFormData {
 	action: string;
 	ips: string;
 	blockStatusCode: number | null;
+	path: string;
+	query: string;
+	operation: string;
+	/**
+	 * One name to set, or a list of names to remove.
+	 */
+	header: string;
+	value: string;
 	description: string;
 }
 
 /**
- * Errors keyed by form field: `target_url`, `args`, `ignore`, `action`, `ips`, `conditions`, `domain_name`,
- * or `conditions.<index>.<field|op|key|value>`. `general` holds what no field owns.
+ * Errors keyed by form field: `target_url`, `args`, `ignore`, `action`, `ips`, `path`, `query`,
+ * `operation`, `header`, `value`, `conditions`, `domain_name`, or
+ * `conditions.<index>.<field|op|key|value>`. `general` holds what no field owns.
  */
 export interface RuleFormErrors {
 	fields: Record< string, string >;
@@ -191,6 +209,11 @@ export function getDefaultFormData( ruleKey = '' ): RuleFormData {
 		action: getDefaultAction( ruleKey ),
 		ips: '',
 		blockStatusCode: null,
+		path: '',
+		query: '',
+		operation: 'set',
+		header: '',
+		value: '',
 		description: '',
 	};
 }
@@ -221,10 +244,105 @@ function getConditionFromGroup( group: unknown ): Partial< ConditionDraft > | nu
 		: null;
 }
 
+function isRewriteOrHeaderRule( ruleKey: string ) {
+	return ruleKey === 'managed.rewrite' || isHeaderRule( ruleKey );
+}
+
+function getRewriteAndHeaderFormData( input: Record< string, unknown > ) {
+	return {
+		path: toText( input.path ),
+		query: toText( input.query ),
+		operation: typeof input.operation === 'string' ? input.operation : 'set',
+		header: toText( input.header ),
+		value: toText( input.value ),
+	};
+}
+
+function buildRewriteOrHeaderInput( data: RuleFormData ): Record< string, unknown > {
+	if ( data.ruleKey === 'managed.rewrite' ) {
+		const path = data.path.trim();
+		const query = data.query.trim();
+		return { ...( path && { path } ), ...( query && { query } ) };
+	}
+	if ( data.operation === 'remove' ) {
+		const names = splitList( data.header );
+		return { operation: data.operation, header: names.length === 1 ? names[ 0 ] : names };
+	}
+	return { operation: data.operation, header: data.header.trim(), value: data.value.trim() };
+}
+
+function getRewriteAndHeaderErrors( data: RuleFormData ): Record< string, string > {
+	const errors: Record< string, string | undefined > = {};
+
+	if ( data.ruleKey === 'managed.rewrite' ) {
+		const path = data.path.trim();
+		const query = data.query.trim();
+		if ( ! path && ! query ) {
+			errors.path = __( 'Enter a path, a query string or both.' );
+		} else if ( path && ! path.startsWith( '/' ) ) {
+			errors.path = __( 'Enter a path on this site that starts with a slash, such as /new-page.' );
+		} else if ( /[?#]/.test( path ) ) {
+			errors.path = __( 'Enter only the path. The query string has its own field.' );
+		}
+		if ( /^\?|[\s#]/.test( query ) ) {
+			errors.query = __(
+				'Enter the query string without a question mark, spaces or #, such as lang=en.'
+			);
+		}
+	} else if ( isHeaderRule( data.ruleKey ) ) {
+		const isRemoving = data.operation === 'remove';
+		const names = isRemoving ? splitList( data.header ) : [ data.header.trim() ].filter( Boolean );
+		if ( ! names.length ) {
+			errors.header = isRemoving
+				? __( 'Enter at least one header name.' )
+				: __( 'Enter a header name.' );
+		} else if ( names.length > MAX_REMOVED_HEADERS ) {
+			errors.header = sprintf(
+				/* translators: %d: the most headers a rule removes, e.g. 32 */
+				__( 'Enter at most %d header names.' ),
+				MAX_REMOVED_HEADERS
+			);
+		} else {
+			errors.header = getListError( names, ( name ) =>
+				getHeaderNameError( data.ruleKey, data.operation, name )
+			);
+		}
+		if ( ! isRemoving ) {
+			const value = data.value.trim();
+			errors.value = value ? getHeaderValueError( data.ruleKey, value ) : __( 'Enter a value.' );
+		}
+	}
+
+	return Object.fromEntries(
+		Object.entries( errors ).filter( ( entry ): entry is [ string, string ] => !! entry[ 1 ] )
+	);
+}
+
+/**
+ * Whether the form saves a rewrite or header rule's settings just as they are. Settings it
+ * has no way to show, such as an empty query string, or that it doesn't accept fail this.
+ */
+function keepsRewriteOrHeaderSettings( ruleKey: string, input: Record< string, unknown > ) {
+	const data = { ...getDefaultFormData( ruleKey ), ...getRewriteAndHeaderFormData( input ) };
+	const built = buildRewriteOrHeaderInput( data );
+	const toList = ( value: unknown ) => ( Array.isArray( value ) ? value : [ value ] );
+	return (
+		Object.keys( getRewriteAndHeaderErrors( data ) ).length === 0 &&
+		Object.entries( input ).every( ( [ key, value ] ) => {
+			if ( key === 'conditions' || key === 'condition_logic' ) {
+				return true;
+			}
+			const saved = toList( value );
+			const kept = toList( built[ key ] );
+			return saved.length === kept.length && saved.every( ( item, i ) => item === kept[ i ] );
+		} )
+	);
+}
+
 /**
  * Whether the wizard can edit a rule without losing anything: one of its rule types,
- * with one list of conditions that must all match, only groups that fit in a row, and
- * no value that the form's comma-separated lists would split.
+ * with one list of conditions that must all match, only groups that fit in a row, no
+ * value that the form's comma-separated lists would split, and settings the form keeps.
  */
 export function canEditInWizard( rule: Pick< EdgeRule, 'rule_key' | 'rule_definition' > ) {
 	const input = rule.rule_definition?.input ?? {};
@@ -239,7 +357,9 @@ export function canEditInWizard( rule: Pick< EdgeRule, 'rule_key' | 'rule_defini
 					? takesConditionGroups( rule.rule_key ) && getConditionFromGroup( condition )
 					: condition.field && fitsInList( toArray( condition.values ) ) )
 		) &&
-		fitsInList( toArray( input.args ) )
+		fitsInList( toArray( input.args ) ) &&
+		( ! isRewriteOrHeaderRule( rule.rule_key ) ||
+			keepsRewriteOrHeaderSettings( rule.rule_key, input ) )
 	);
 }
 
@@ -292,6 +412,7 @@ export function getFormDataFromRule( rule: EdgeRule ): RuleFormData {
 			rule.rule_key === 'managed.security_fence' && typeof input.status_code === 'number'
 				? input.status_code
 				: null,
+		...getRewriteAndHeaderFormData( input ),
 		description: rule.description ?? '',
 	};
 }
@@ -380,6 +501,11 @@ export function buildRuleDefinition(
 				input.status_code = data.blockStatusCode;
 			}
 			break;
+		case 'managed.rewrite':
+		case 'managed.request_header':
+		case 'managed.response_header':
+			Object.assign( input, buildRewriteOrHeaderInput( data ) );
+			break;
 	}
 
 	return { version: entry.version, input };
@@ -408,7 +534,7 @@ export function getFormFieldKey( path: string ): string | null {
 		.replace( /\[(\d+)\]/g, '.$1' )
 		// A group is one row in the form, so its errors belong to that row.
 		.replace( /^(conditions\.\d+)\.(?:logic|conditions(?:\.\d+)?)(?=\.|$)/, '$1' )
-		.replace( /^(args|ips|conditions\.\d+\.values)\.\d+$/, '$1' );
+		.replace( /^(args|ips|header|conditions\.\d+\.values)\.\d+$/, '$1' );
 
 	if ( key === 'domain_name' || key === 'scope' ) {
 		return 'domain_name';
@@ -417,9 +543,20 @@ export function getFormFieldKey( path: string ): string | null {
 		return key.replace( /\.values$/, '.value' ).replace( /\.negate$/, '.op' );
 	}
 	if (
-		[ 'target_url', 'status_code', 'preserve_query', 'args', 'ignore', 'action', 'ips' ].includes(
-			key
-		)
+		[
+			'target_url',
+			'status_code',
+			'preserve_query',
+			'args',
+			'ignore',
+			'action',
+			'ips',
+			'path',
+			'query',
+			'operation',
+			'header',
+			'value',
+		].includes( key )
 	) {
 		return key;
 	}
@@ -456,6 +593,18 @@ export function getRuleFormErrors( error: unknown ): RuleFormErrors {
 }
 
 /**
+ * For errors of these fields, the form fields whose edits make them out of date.
+ */
+const FIELDS_THAT_CLEAR_ERRORS: Record< string, ( keyof RuleFormData )[] > = {
+	args: [ 'args' ],
+	ips: [ 'ips' ],
+	path: [ 'path', 'query' ],
+	query: [ 'query' ],
+	header: [ 'header', 'operation' ],
+	value: [ 'value', 'operation' ],
+};
+
+/**
  * The errors that still hold after an edit: those of a field that changed are dropped.
  */
 export function getErrorsAfterEdit(
@@ -473,7 +622,7 @@ export function getErrorsAfterEdit(
 				conditions[ Number( index ) ] !== data.conditions[ Number( index ) ]
 			);
 		}
-		return ( field === 'ips' || field === 'args' ) && edits[ field ] !== undefined;
+		return !! FIELDS_THAT_CLEAR_ERRORS[ field ]?.some( ( name ) => edits[ name ] !== undefined );
 	};
 	return {
 		...errors,
@@ -547,6 +696,7 @@ export function getRequiredFieldErrors(
 			addListError( 'ips', data.ips, ( value ) => getListValueError( 'ip.src', 'in_cidr', value ) );
 		}
 	}
+	Object.assign( fields, getRewriteAndHeaderErrors( data ) );
 	if ( data.scope === 'domain' && ! data.domainName ) {
 		fields.domain_name = __( 'Choose a domain.' );
 	}
