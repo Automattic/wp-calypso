@@ -1,14 +1,19 @@
-import { useHasEnTranslation } from '@automattic/i18n-utils';
+import { localizeUrl, useHasEnTranslation } from '@automattic/i18n-utils';
 import { formatCurrency, formatNumber } from '@automattic/number-formatters';
+import { TZDate } from '@date-fns/tz';
 import { Button } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { Stack } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
+import { addMonths } from 'date-fns';
 import * as React from 'react';
 import { useEffect } from 'react';
 import { useHelpCenter } from '../../../../app/help-center';
+import { useIntlLocale } from '../../../../app/locale';
 import { ButtonStack } from '../../../../components/button-stack';
+import InlineSupportLink from '../../../../components/inline-support-link';
 import { SectionHeader } from '../../../../components/section-header';
+import { formatDate } from '../../../../utils/datetime';
 import { redirectToDashboardLink, wpcomLink } from '../../../../utils/link';
 import { getCancelFlowPlanChangeUrl } from '../../utils/get-cancel-flow-plan-change-url';
 import type { PlanProduct, Purchase } from '@automattic/api-core';
@@ -73,6 +78,43 @@ export function getFreeMonthOfferText( planName: string ): string {
 	);
 }
 
+export function FreeMonthConsent( { purchase, ctaText }: { purchase: Purchase; ctaText: string } ) {
+	const locale = useIntlLocale();
+	const price = formatCurrency( purchase.price_integer, purchase.currency_code, {
+		isSmallestUnit: true,
+	} );
+	// Add the month in UTC, like the server, so Jan 31 becomes Feb 28 in every time zone.
+	const date = formatDate( addMonths( new TZDate( purchase.expiry_date, 'UTC' ), 1 ), locale, {
+		dateStyle: 'long',
+		timeZone: 'UTC',
+	} );
+
+	return (
+		<p>
+			{ createInterpolateElement(
+				sprintf(
+					/* translators: %(cta)s is the text of the button that accepts the offer, %(price)s is the monthly price, %(date)s is the date of the first charge */
+					__(
+						'By clicking “%(cta)s”, you agree to our <tosLink>Terms of Service</tosLink> and authorize us to charge your payment method %(price)s per month, starting %(date)s, until you cancel. <autoRenewalSupportPage>How your subscription works</autoRenewalSupportPage>.'
+					),
+					{ cta: ctaText, price, date }
+				),
+				{
+					tosLink: (
+						<Link
+							openInNewTab
+							href={ localizeUrl( 'https://automattic.com/tos/' ) }
+							rel="noopener noreferrer"
+							children={ undefined }
+						/>
+					),
+					autoRenewalSupportPage: <InlineSupportLink supportContext="autorenewal" />,
+				}
+			) }
+		</p>
+	);
+}
+
 function getLiveChatUrl( type: string, purchase: Purchase ) {
 	switch ( type ) {
 		case 'live-chat:plans':
@@ -105,6 +147,7 @@ type UpsellStepProps = {
 	recordEvent?: ( name: string, properties?: Record< string, unknown > ) => void;
 	refundAmount?: number;
 	upsell: string;
+	willReenableAutoRenew?: boolean;
 };
 
 export default function UpsellStep( {
@@ -378,6 +421,9 @@ export default function UpsellStep( {
 					isBusy={ cancellationInProgress }
 				>
 					{ getFreeMonthOfferText( planName ) }
+					{ props.willReenableAutoRenew && (
+						<FreeMonthConsent purchase={ purchase } ctaText={ __( 'Get a free month' ) } />
+					) }
 				</Upsell>
 			);
 	}

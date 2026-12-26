@@ -367,6 +367,45 @@ describe( '<SolutionsCardsUpsellStep />', () => {
 		} );
 	} );
 
+	test( 'opens the free month consent before adding the month', async () => {
+		const user = userEvent.setup();
+		const onClickFreeMonthOffer = vi.fn();
+
+		render(
+			<SolutionsCardsUpsellStep
+				cancellationReason="tooMuchTimeToLearn"
+				purchase={
+					{
+						...purchase,
+						bill_period_days: 31,
+						price_integer: 900,
+						expiry_date: '2027-01-31T00:00:00+00:00',
+					} as Purchase
+				}
+				onClickFreeMonthOffer={ onClickFreeMonthOffer }
+				onDeclineUpsell={ vi.fn() }
+				showFreeMonthOffer
+				willReenableAutoRenew
+			/>
+		);
+
+		const card = screen.getByRole( 'button', { name: /How about a free month\?/ } );
+		await user.click( card );
+
+		expect( onClickFreeMonthOffer ).not.toHaveBeenCalled();
+		expect( card ).toHaveAttribute( 'aria-expanded', 'true' );
+		const consent = screen.getByText( /^By clicking “Get a free month”/ );
+		expect( consent ).toBeVisible();
+		expect( consent ).toHaveTextContent(
+			'authorize us to charge your payment method $9.00 per month, starting February 28, 2027, until you cancel.'
+		);
+		expect(
+			document.getElementById( card.getAttribute( 'aria-controls' ) ?? '' )
+		).toContainElement( consent );
+		await user.click( screen.getByRole( 'button', { name: 'Get a free month' } ) );
+		expect( onClickFreeMonthOffer ).toHaveBeenCalledTimes( 1 );
+	} );
+
 	test( 'the 1:1 session card opens the booking page in a new tab and records the click', async () => {
 		const user = userEvent.setup();
 		const recordEvent = vi.fn();
