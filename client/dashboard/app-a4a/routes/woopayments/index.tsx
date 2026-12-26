@@ -24,6 +24,8 @@ import { PageHeader } from '../../../components/page-header';
 import PageLayout from '../../../components/page-layout';
 import { wooPaymentsSetupRoute } from './setup/site/route';
 
+import './style.scss';
+
 // Agencies with sites only need the landing content once they open “Learn more”.
 const WooPaymentsLanding = lazy(
 	() =>

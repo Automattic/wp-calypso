@@ -172,18 +172,29 @@ $lead-side-by-side: $pad-x * 2 + $words-min + $gap + $lead-object;
 	margin-block-start: 2px;
 }
 
-// Core buttons read these accent variables, so nothing on the button itself
-// is overridden.
 .dashboard-showcase__action {
-	--wp-components-color-accent: var( --showcase-action );
-	--wp-components-color-accent-darker-10: var( --showcase-action );
-	--wp-components-color-accent-darker-20: var( --showcase-action );
-
 	grid-area: action;
 	align-self: start;
 	justify-self: start;
 	row-gap: 8px;
 	margin-block-start: 16px;
+}
+
+// Core buttons take their color from the brand tokens, which follow the page, not
+// the tile, so the tile's action color goes on its enabled buttons directly.
+.dashboard-showcase__tile
+	.dashboard-showcase__action
+	.components-button:is( .is-secondary, .is-link ):not( :disabled, [aria-disabled='true'] ) {
+	color: var( --showcase-action );
+	border-color: var( --showcase-action );
+
+	&.is-secondary:hover {
+		background-color: color-mix( in srgb, var( --showcase-action ) 4%, transparent );
+	}
+
+	&.is-secondary:active {
+		border-color: transparent;
+	}
 }
 
 .dashboard-showcase__art {

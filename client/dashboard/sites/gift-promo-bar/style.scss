@@ -10,7 +10,6 @@
 	padding-block-start: $grid-unit-05;
 	padding-inline: $grid-unit-15 $grid-unit-05;
 	padding-block-end: calc( $grid-unit-05 + env( safe-area-inset-bottom, 0px ) );
-	--wp-components-color-accent: #fff;
 	color: #fff;
 	background: linear-gradient( to bottom, #a38aa8 0%, #253071 24px );
 
@@ -26,7 +25,8 @@
 	}
 
 	a,
-	.components-button {
+	.components-button,
+	.components-button:hover:not( :disabled, [aria-disabled='true'] ) {
 		color: inherit;
 	}
 
