@@ -446,7 +446,7 @@ describe( 'Cart cards when the plan’s free year moves to another domain', () =
 			vi.fn()
 		);
 		expect( optionNames( await menuFor( 'first-example.com' ) ) ).toEqual( [
-			'One year, free',
+			'One year, $0',
 			'Two years, $13',
 			'Hundred years, $2,000',
 		] );
@@ -471,7 +471,7 @@ describe( 'Cart cards when the plan’s free year moves to another domain', () =
 	// Recorded from the cart, with a $13 domain and a $21 one on a first-year
 	// sale: two years of the second makes it the dearest, so the free year moves
 	// to it and the first domain is charged in full.
-	it( 'prices lengths at the cart’s own prices when the free year could move, then shows where it went', async () => {
+	it( 'prices lengths at the cart’s own prices when the free year could move, the one in the cart at today’s, then shows where it went', async () => {
 		renderCards(
 			[
 				plan( 'first-example.com' ),
@@ -481,8 +481,9 @@ describe( 'Cart cards when the plan’s free year moves to another domain', () =
 			undefined,
 			vi.fn()
 		);
+		// The length in the cart says what the cart charges for it today.
 		expect( optionNames( await menuFor( 'first-example.com' ) ) ).toEqual( [
-			'One year, $13',
+			'One year, $0',
 			'Two years, $26',
 			'Hundred years, $2,000',
 		] );
@@ -516,7 +517,7 @@ describe( 'Cart cards when the plan’s free year moves to another domain', () =
 		expect( within( first ).queryByText( 'Free for the first year' ) ).not.toBeInTheDocument();
 		expect( optionNames( await menuFor( 'second-example.blog' ) ) ).toEqual( [
 			'One year, $21',
-			'Two years, $42',
+			'Two years, $21',
 			'Hundred years, $2,000',
 		] );
 	} );
