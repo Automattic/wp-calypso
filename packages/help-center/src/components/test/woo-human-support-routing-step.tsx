@@ -317,7 +317,7 @@ describe( 'WooHumanSupportRoutingStep', () => {
 		}
 	);
 
-	/** The tag counts the chats a closure turned into tickets, so tickets anyway stay untagged. */
+	/** The tag counts the chats a closure turned into tickets, so non-emergency tickets stay untagged. */
 	it( "doesn't tag a request that would have been a ticket anyway while chat is off", async () => {
 		mockHandoff = loaded( merchant( { isChatOff: true } ) );
 		renderStep();
@@ -331,6 +331,38 @@ describe( 'WooHumanSupportRoutingStep', () => {
 			expect.objectContaining( { tags: [ 'woo_support_flow_help_center' ] } ),
 		] );
 	} );
+
+	it.each( [
+		[ 'chat is off', { isChatOff: true }, true, [ 'woo_chat_off' ] ],
+		[ 'chat is on', {}, true, [] ],
+		[ 'only no HE is online', {}, false, [] ],
+	] )(
+		"tags a non-paying merchant's emergency ticket when %s",
+		async ( _name, overrides, isHeOnline, fallbackTags ) => {
+			mockHandoff = loaded( merchant( { ...overrides, isPaying: false } ) );
+			mockMessagingAvailability = { data: { is_available: isHeOnline } };
+			renderStep( {
+				...request,
+				flags: { ...request.flags, isEmergency: true, emergencyType: 'site_down' },
+			} );
+
+			await userEvent.selectOptions( question(), 'account' );
+			await userEvent.click( continueButton() );
+
+			expect( await screen.findByText( 'Request sent' ) ).toBeInTheDocument();
+			expect( lastDecision() ).toMatchObject( { route: 'ticket', row_id: 4 } );
+			expect( ticketRequests() ).toEqual( [
+				expect.objectContaining( {
+					tags: [
+						'woo_support_flow_help_center',
+						'woo_emergency',
+						'woo_emergency_site_down',
+						...fallbackTags,
+					],
+				} ),
+			] );
+		}
+	);
 
 	it( 'starts only one chat on a double click', async () => {
 		renderStep();

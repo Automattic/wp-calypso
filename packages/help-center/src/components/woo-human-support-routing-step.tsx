@@ -206,6 +206,12 @@ export function WooHumanSupportRoutingStep( {
 		// online, including an externally supported product without a support link, or when the chat
 		// can't start, for example with third-party cookies blocked.
 		if ( route === 'ticket' || route === 'vendor-ticket' || chatFallback || ! isChatLoaded ) {
+			const isTicketRoute = route === 'ticket' || route === 'vendor-ticket';
+			let ticketChatFallback = chatFallback;
+			if ( isTicketRoute ) {
+				// Emergencies are tagged too, so HEs find them among the closure's tickets.
+				ticketChatFallback = isChatOff && request.flags.isEmergency ? 'chat-off' : null;
+			}
 			const plan = getWooTicketPlan( {
 				question: answers.question,
 				product: showProduct ? product : null,
@@ -214,7 +220,7 @@ export function WooHumanSupportRoutingStep( {
 				flags: request.flags,
 				chat,
 				hasMerchantData: !! wooHandoff,
-				chatFallback: route !== 'ticket' && route !== 'vendor-ticket' ? chatFallback : null,
+				chatFallback: ticketChatFallback,
 			} );
 			const vendorName = route === 'vendor-ticket' ? ( product?.name ?? null ) : null;
 
