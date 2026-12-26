@@ -2,7 +2,7 @@ import { open } from 'fs/promises';
 import path from 'path';
 import { defaults, groupBy } from '@automattic/js-utils';
 
-const ASSETS_PATH = path.resolve( __dirname, '../../../build' );
+const ASSETS_PATH = path.resolve( 'build' );
 const ASSETS_FILE = path.join( ASSETS_PATH, `assets.json` );
 const EMPTY_ASSETS = { js: [], 'css.ltr': [], 'css.rtl': [] };
 

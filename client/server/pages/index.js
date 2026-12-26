@@ -1,7 +1,6 @@
 import { execSync } from 'child_process';
 import crypto from 'crypto';
 import fs from 'fs';
-import path from 'path';
 import { parseTrackingPrefs } from '@automattic/calypso-analytics';
 import config from '@automattic/calypso-config';
 import { isCalypsoLiveHostname } from '@automattic/calypso-url';
@@ -39,6 +38,7 @@ import { SUBSCRIPTIONS_SECTION_DEFINITION } from 'calypso/landing/subscriptions/
 import { isInStepContainerV2FlowContext, isPlaygroundWooIntentRequest } from 'calypso/layout/utils';
 import isA8CForAgencies from 'calypso/lib/a8c-for-agencies/is-a8c-for-agencies';
 import { shouldSeeCookieBanner } from 'calypso/lib/analytics/utils';
+import getAssetFilePath from 'calypso/lib/get-asset-file-path';
 import isJetpackCloud from 'calypso/lib/jetpack/is-jetpack-cloud';
 import { getOAuth2RedirectUri } from 'calypso/lib/oauth2-clients';
 import { login } from 'calypso/lib/paths';
@@ -442,8 +442,7 @@ const setupDefaultContext = ( entrypoint, sectionName ) => ( req, res, next ) =>
 
 function setUpLocalLanguageRevisions( req ) {
 	performanceMark( req.context, 'setup_local_lang_revs', true );
-	const rootPath = path.join( __dirname, '..', '..', '..' );
-	const langRevisionsPath = path.join( rootPath, 'public', 'languages', 'lang-revisions.json' );
+	const langRevisionsPath = getAssetFilePath( 'languages/lang-revisions.json' );
 
 	performanceMark( req.context, 'read language file', true );
 	const langPromise = fs.promises
@@ -1380,8 +1379,6 @@ function jetpackCloudPages( app ) {
 
 export default function pages() {
 	const app = express();
-
-	app.set( 'views', __dirname );
 
 	app.use( logSectionResponse );
 	app.use( cookieParser() );

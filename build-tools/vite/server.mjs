@@ -80,29 +80,6 @@ function isomorphicSections( isEnabled ) {
 }
 
 /**
- * Like webpack's `node.__dirname: true`: the source file's folder, relative to the repo root.
- * @returns {import('vite').Plugin}
- */
-function dirnameAsSource() {
-	return {
-		name: 'calypso-server-dirname',
-		enforce: 'pre',
-		transform( code, id ) {
-			if ( id.includes( '/node_modules/' ) || ! /\b__(dirname|filename)\b/.test( code ) ) {
-				return;
-			}
-			const relative = path.relative( root, id );
-			return {
-				code: code
-					.replace( /\b__dirname\b/g, JSON.stringify( path.dirname( relative ) ) )
-					.replace( /\b__filename\b/g, JSON.stringify( relative ) ),
-				map: null,
-			};
-		},
-	};
-}
-
-/**
  * Like the webpack server build's `IgnoreDynamicImportsPlugin` (the server never follows `import()`)
  * and its `calypso/webpack.config` external.
  * @returns {import('vite').Plugin}
@@ -144,7 +121,6 @@ export function serverOverlay( { isSectionEnabled } ) {
 			ignoreCss(),
 			fileUrls(),
 			isomorphicSections( isSectionEnabled ),
-			dirnameAsSource(),
 			ignoreDynamicImports(),
 		],
 		define: {
