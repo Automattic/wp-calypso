@@ -129,11 +129,11 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@ariakit/test@npm:0.8.3":
-  version: 0.8.3
-  resolution: "@ariakit/test@npm:0.8.3"
+"@ariakit/test@npm:0.8.4":
+  version: 0.8.4
+  resolution: "@ariakit/test@npm:0.8.4"
   dependencies:
-    "@ariakit/utils": "npm:0.2.3"
+    "@ariakit/utils": "npm:^0.2.3"
     "@testing-library/dom": "npm:^8.0.0 || ^9.0.0 || ^10.0.0"
   peerDependencies:
     "@playwright/test": ^1.27.0
@@ -146,7 +146,7 @@ __metadata:
       optional: true
     react:
       optional: true
-  checksum: 10c0/e0a254de4525e96eb7b3c9ce09f44806780ad5d54ffe13aa3e4f9676d8ba4ade6204a2602770966ce0d1123095c5246607aeac645ad5ebb6604356d117df5a56
+  checksum: 10c0/a28714544eb36c18efead00662649cdcfe7bc77169556bbb81d469bd034929544146e40fbb94d7a5d9015f69c1f2d640fbf45d0ef0bfbcf0eee5dc6d345e571c
   languageName: node
   linkType: hard
 
@@ -154,6 +154,13 @@ __metadata:
   version: 0.2.3
   resolution: "@ariakit/utils@npm:0.2.3"
   checksum: 10c0/14c3c6c44d7538d88f6d1b15642b4b3e83b3686c93b04f197f9aa6f06265ad4f70bdc865ff38309b5ed7147d61762dda57f8098e3bb7f33c56d69e8d52bd3d8d
+  languageName: node
+  linkType: hard
+
+"@ariakit/utils@npm:^0.2.3":
+  version: 0.2.4
+  resolution: "@ariakit/utils@npm:0.2.4"
+  checksum: 10c0/c1a67a24c3665203e65f0e49045b7df47ba67e78e55fffc1d342544208386336adef1b4fbb3464a2c0c4a8c34821a6fec821660f371d7bd0f10b38060fa594a0
   languageName: node
   linkType: hard
 
@@ -1082,7 +1089,7 @@ __metadata:
   resolution: "@automattic/components@workspace:packages/components"
   dependencies:
     "@ariakit/react": "npm:^0.4.44"
-    "@ariakit/test": "npm:0.8.3"
+    "@ariakit/test": "npm:0.8.4"
     "@automattic/api-core": "workspace:^"
     "@automattic/calypso-build": "workspace:^"
     "@automattic/calypso-color-schemes": "workspace:^"
