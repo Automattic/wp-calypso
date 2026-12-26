@@ -221,7 +221,8 @@ const prependPendingPage = (
 
 /**
  * Drives the "X new posts" pill. A separate `useQuery` polls the head of the
- * stream every minute (`refetchInterval`); the diff between the polled head
+ * stream every minute (`refetchInterval`) and checks again on tab focus once
+ * the 1-minute `staleTime` has elapsed; the diff between the polled head
  * and the currently visible items is exposed as `pendingCount`. The polled
  * payload carries full post bodies (see `getQueryStringForPoll`), and is
  * written into the canonical Reader post cache on every tick so
@@ -272,9 +273,10 @@ export function useStreamPendingPosts( {
 		},
 		enabled,
 		refetchInterval: enabled ? EVERY_MINUTE : false,
-		// Skip ticking while the tab is hidden — wakes back up when focused.
+		// Skip ticking while the tab is hidden, then check right away when the
+		// tab regains focus once the 1-minute staleTime has elapsed.
 		refetchIntervalInBackground: false,
-		refetchOnWindowFocus: false,
+		refetchOnWindowFocus: true,
 		staleTime: EVERY_MINUTE,
 		// Drop the polled head from cache the moment the consumer unmounts or
 		// the queryKey rotates (locale/feed change). Without this, a stale

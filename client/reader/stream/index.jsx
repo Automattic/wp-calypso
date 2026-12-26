@@ -533,6 +533,11 @@ class ReaderStream extends Component {
 		this.props.onUpdatesShown();
 		this.props.consumePending();
 		this.scrollFeedListToTop();
+		const listNode = this.listRef.current?.getDOMNode?.();
+		if ( listNode ) {
+			listNode.tabIndex = -1;
+			listNode.focus( { preventScroll: true } );
+		}
 	};
 
 	scrollFeedListToTop = () => {
