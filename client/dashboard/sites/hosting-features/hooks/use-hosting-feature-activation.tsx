@@ -45,7 +45,7 @@ export function useHostingFeatureActivation( {
 
 	// The modal only has something to show when there are blocking errors or
 	// warnings to surface. A cleanly eligible site can start the transfer
-	// directly, using the optimal (default) data center.
+	// directly.
 	const canStartTransferDirectly =
 		!! eligibility &&
 		eligibility.is_eligible &&
