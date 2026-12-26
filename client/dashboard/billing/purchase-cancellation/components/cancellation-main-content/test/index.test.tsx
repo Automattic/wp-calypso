@@ -21,6 +21,12 @@ vi.mock( '@automattic/calypso-config', () => {
 	};
 } );
 
+const mockHasEnTranslation = vi.fn< ( text: string ) => boolean >();
+vi.mock( '@automattic/i18n-utils', async ( importOriginal ) => ( {
+	...( await importOriginal< typeof import( '@automattic/i18n-utils' ) >() ),
+	useHasEnTranslation: () => mockHasEnTranslation,
+} ) );
+
 const mockedIsEnabled = config.isEnabled as MockedFunction< typeof config.isEnabled >;
 
 function makePurchase( overrides: Partial< Purchase > = {} ): Purchase {
@@ -81,6 +87,7 @@ const defaultProps = {
 describe( '<CancellationMainContent />', () => {
 	beforeEach( () => {
 		mockedIsEnabled.mockImplementation( () => false );
+		mockHasEnTranslation.mockReturnValue( true );
 		nock( 'https://public-api.wordpress.com' )
 			.persist()
 			.get( '/rest/v1.1/sites/1' )
@@ -406,5 +413,66 @@ describe( '<CancellationMainContent />', () => {
 		expect(
 			screen.getByText( /Remove your installed themes, plugins, and their data/ )
 		).toBeVisible();
+	} );
+
+	test( 'Atomic sites show the date they revert to', () => {
+		render(
+			<CancellationMainContent
+				{ ...defaultProps }
+				purchase={ makePurchase() }
+				atomicTransfer={ { created_at: '2024-01-15T12:00:00Z' } as AtomicTransfer }
+			/>
+		);
+
+		expect(
+			screen.getByText( 'On Jan 15, 2024, we will also make these changes to your site:' )
+		).toBeVisible();
+	} );
+
+	test( 'the dated heading falls back to the undated one until it is translated', () => {
+		mockHasEnTranslation.mockReturnValue( false );
+
+		render(
+			<CancellationMainContent
+				{ ...defaultProps }
+				purchase={ makePurchase() }
+				atomicTransfer={ { created_at: '2024-01-15T12:00:00Z' } as AtomicTransfer }
+			/>
+		);
+
+		expect( screen.getByText( 'We will also make these changes to your site:' ) ).toBeVisible();
+		expect( screen.queryByText( /Jan 15, 2024/ ) ).not.toBeInTheDocument();
+	} );
+
+	test( 'Atomic sites with backups link to the Backups page', async () => {
+		render(
+			<CancellationMainContent
+				{ ...defaultProps }
+				purchase={ makePurchase() }
+				atomicTransfer={ { created_at: '2024-01-15T12:00:00Z' } as AtomicTransfer }
+				site={ makeSite( {
+					is_wpcom_atomic: true,
+					plan: { features: { active: [ 'backups-self-serve' ] } },
+				} as Partial< Site > ) }
+			/>
+		);
+
+		expect( await screen.findByRole( 'link', { name: 'download a backup' } ) ).toHaveAttribute(
+			'href',
+			'/sites/example.com/backups'
+		);
+	} );
+
+	test( 'no backup link when the site has no backups', () => {
+		render(
+			<CancellationMainContent
+				{ ...defaultProps }
+				purchase={ makePurchase() }
+				atomicTransfer={ { created_at: '2024-01-15T12:00:00Z' } as AtomicTransfer }
+				site={ makeSite( { is_wpcom_atomic: true } ) }
+			/>
+		);
+
+		expect( screen.queryByText( /download a backup/ ) ).not.toBeInTheDocument();
 	} );
 } );
