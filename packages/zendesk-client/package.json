@@ -51,7 +51,7 @@
 		"@wordpress/react-i18n": "catalog:",
 		"@wordpress/url": "catalog:",
 		"clsx": "^2.1.1",
-		"dompurify": "3.5.1",
+		"dompurify": "3.5.2",
 		"react-router-dom": "7.18.8",
 		"smooch": "^5.7.20",
 		"tslib": "^2.9.1",

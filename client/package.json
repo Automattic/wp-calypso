@@ -151,7 +151,7 @@
 		"deep-freeze": "^0.0.1",
 		"deepmerge": "^4.3.1",
 		"diff": "^4.0.4",
-		"dompurify": "3.5.1",
+		"dompurify": "3.5.2",
 		"dotenv": "^16.6.1",
 		"draft-js": "patch:draft-js@npm%3A0.11.7#~/.yarn/patches/draft-js-npm-0.11.7-ea66f83002.patch",
 		"email-validator": "^2.0.4",
