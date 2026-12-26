@@ -4,6 +4,7 @@ export const SEARCH_TAB = 'search';
 export const FRESHLY_PRESSED_TAB = 'freshly-pressed';
 export const LATEST_TAB = 'latest';
 export const TAGS_TAB = 'tags';
+export const NETWORK_TAB = 'network';
 
 /**
  * Filters tags data and returns the tags intended to be loaded by the discover pages recommended

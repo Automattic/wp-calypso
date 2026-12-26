@@ -6,6 +6,7 @@ import NavTabs from 'calypso/components/section-nav/tabs';
 import {
 	FRESHLY_PRESSED_TAB,
 	LATEST_TAB,
+	NETWORK_TAB,
 	RECOMMENDED_TAB,
 	SEARCH_TAB,
 	TAGS_TAB,
@@ -67,12 +68,17 @@ const DiscoverNavigation = ( { selectedTab }: Props ) => {
 			} ),
 			path: '/discover/latest',
 		},
+		{
+			slug: NETWORK_TAB,
+			title: translate( 'Network' ),
+			path: '/discover-our-network',
+		},
 	];
 
 	// Add localization to paths if needed.
 	const tabs = baseTabs.map( ( tab ) => ( {
 		...tab,
-		path: getLocalizedPath( tab.path ),
+		path: tab.slug === NETWORK_TAB ? tab.path : getLocalizedPath( tab.path ),
 	} ) );
 
 	const selectedTabData = tabs.find( ( tab ) => tab.slug === selectedTab );
