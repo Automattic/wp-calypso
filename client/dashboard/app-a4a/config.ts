@@ -36,6 +36,7 @@ export const a4aConfig: AppConfig = {
 		help: true,
 		notifications: false,
 		resurrectedWelcomeModal: false,
+		agentDiscovery: false,
 		me: false,
 		plugins: false,
 		commandPalette: false,

@@ -1,0 +1,54 @@
+@import '@wordpress/base-styles/variables';
+
+// The agent's own blue, as on its button in the editor. The Callout colors its content's first
+// child, so the selector repeats that rule to outrank it.
+.dashboard-callout__content > .agent-discovery-callout__icon:first-child {
+	color: var( --wpds-color-foreground-interactive-brand );
+}
+
+// A 16:9 still in the middle of the image column, which is as tall as the text beside it.
+.agent-discovery-callout__video {
+	position: relative;
+	margin-block: auto;
+	aspect-ratio: 16 / 9;
+	border-radius: $radius-medium;
+	overflow: hidden;
+}
+
+// Full class name so the selector out-specifies `.components-button`.
+.agent-discovery-callout__video .agent-discovery-callout__play {
+	position: absolute;
+	inset: 0;
+	width: 40px;
+	margin: auto;
+	border-radius: 50%;
+
+	// The callout stretches an image's `svg` over its column.
+	svg {
+		position: static;
+		width: 24px;
+		height: 24px;
+	}
+}
+
+.agent-discovery-callout__player {
+	position: relative;
+
+	video {
+		display: block;
+		width: 100%;
+	}
+}
+
+.agent-discovery-callout__player .agent-discovery-callout__playback {
+	position: absolute;
+	inset-block-end: $grid-unit-15;
+	inset-inline-end: $grid-unit-15;
+}
+
+// The Dashboard's focus outline sits on the button's edge in the button's own blue, where it
+// can't be seen over a dark frame. A white ring inside the button shows on any frame.
+.agent-discovery-callout__video .agent-discovery-callout__play:focus-visible,
+.agent-discovery-callout__player .agent-discovery-callout__playback:focus-visible {
+	box-shadow: inset 0 0 0 2px #fff;
+}

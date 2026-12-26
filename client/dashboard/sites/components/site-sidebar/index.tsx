@@ -2,7 +2,9 @@ import { HostingFeatures } from '@automattic/api-core';
 import { siteBySlugQuery } from '@automattic/api-queries';
 import { isEnabled } from '@automattic/calypso-config';
 import { isSupportSession } from '@automattic/calypso-support-session';
+import { BigSkyLogo } from '@automattic/components/src/logos/big-sky-logo';
 import { useQuery } from '@tanstack/react-query';
+import { useRouterState } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
 import {
 	backup,
@@ -39,6 +41,7 @@ import { hasHostingFeature } from '../../../utils/site-features';
 import { hasSiteTrialEnded } from '../../../utils/site-plan';
 import { isSiteMigrationInProgress } from '../../../utils/site-status';
 import { isSelfHostedJetpackConnected } from '../../../utils/site-types';
+import { useIsAgentDiscoveryTreatment } from '../../ai-tools/hooks/use-is-agent-discovery-treatment';
 import SidebarEnvironmentSwitcher from '../../staging-site/components/sidebar-environment-switcher';
 import { canSwitchEnvironment } from '../../staging-site/utils';
 import { getSiteTypeFeatureSupports } from '../../utils/type-feature-support';
@@ -117,9 +120,23 @@ function SiteMenuSidebar( { site }: { site: Site } ) {
 		);
 	}
 
+	return <SiteMenu site={ site } />;
+}
+
+function SiteMenu( { site }: { site: Site } ) {
+	const siteSlug = site.slug;
+	const siteTypeSupports = getSiteTypeFeatureSupports( site );
+	const isAgentDiscoveryTreatment = useIsAgentDiscoveryTreatment( site );
+	const aiToolsPath = `/sites/${ siteSlug }/settings/ai-tools`;
+	const isOnAITools = useRouterState( {
+		select: ( { location } ) => location.pathname.startsWith( aiToolsPath ),
+	} );
+
 	const isAvailable = ( route: AnyRoute ) =>
 		! site.__inaccessible_jetpack_error ||
 		route.options.staticData?.availableToInaccessibleJetpackSites;
+
+	const showAITools = isAgentDiscoveryTreatment && isEnabled( 'wordpress-ai-tools' );
 
 	return (
 		<SidebarMenu>
@@ -130,6 +147,14 @@ function SiteMenuSidebar( { site }: { site: Site } ) {
 					activeOptions={ { exact: true } }
 				>
 					{ __( 'Overview' ) }
+				</SidebarMenuItem>
+			) }
+			{ showAITools && (
+				<SidebarMenuItem
+					icon={ <BigSkyLogo.CentralLogo size={ 20 } heartless fill="currentColor" /> }
+					to={ aiToolsPath }
+				>
+					{ __( 'AI tools' ) }
 				</SidebarMenuItem>
 			) }
 			{ isAvailable( siteDomainsRoute ) && siteTypeSupports.domains && (
@@ -208,7 +233,12 @@ function SiteMenuSidebar( { site }: { site: Site } ) {
 				siteTypeSupports.settings &&
 				site.capabilities?.manage_options &&
 				! isSelfHostedJetpackConnected( site ) && (
-					<SidebarMenuItem icon={ settings } to={ `/sites/${ siteSlug }/settings` }>
+					<SidebarMenuItem
+						icon={ settings }
+						to={ `/sites/${ siteSlug }/settings` }
+						// Settings would otherwise highlight together with the AI tools item.
+						activeOptions={ showAITools && isOnAITools ? { exact: true } : undefined }
+					>
 						{ __( 'Settings' ) }
 					</SidebarMenuItem>
 				) }

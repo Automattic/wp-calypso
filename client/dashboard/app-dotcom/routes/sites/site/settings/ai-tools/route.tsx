@@ -13,6 +13,7 @@ import {
 	redirectAsNotAllowed,
 	redirectIfTwoStepReauthRequired,
 } from '../../../../../../app/router/redirect';
+import { ensureAgentDiscoveryData } from '../../../../../../sites/ai-tools/utils';
 import { ensureFreePlanTrialOfferData } from '../../../../../../sites/free-plan-trial/utils/ensure-free-plan-trial-offer-data';
 import { siteRoute } from '../../route';
 import { siteSettingsRoute } from '../route';
@@ -28,7 +29,7 @@ export const siteSettingsAIToolsRoute = createRoute( {
 	} ),
 	getParentRoute: () => siteSettingsRoute,
 	path: 'ai-tools',
-	beforeLoad: async ( { cause, params: { siteSlug } } ) => {
+	beforeLoad: async ( { cause, params: { siteSlug }, context } ) => {
 		if ( cause === 'preload' ) {
 			return;
 		}
@@ -40,6 +41,12 @@ export const siteSettingsAIToolsRoute = createRoute( {
 		if ( cause === 'enter' ) {
 			await redirectIfTwoStepReauthRequired();
 		}
+
+		// Settles the agent discovery experiment so the agent's callout never replaces the upgrade one.
+		// Here, not in the loader, which also runs for a preload: that would assign a user who only
+		// hovered a link to this page.
+		const site = await queryClient.ensureQueryData( siteBySlugQuery( siteSlug ) );
+		await ensureAgentDiscoveryData( site, context.config.supports.agentDiscovery );
 	},
 	loader: async ( { params: { siteSlug } } ) => {
 		const site = await queryClient.ensureQueryData( siteBySlugQuery( siteSlug ) );
