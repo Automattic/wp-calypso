@@ -111,8 +111,8 @@ Separating state into sub-reducers, whether legacy or modularized, allows us to 
 
 ```text
 client/state/
-├── index.js
-├── action-types.js
+├── index.ts
+├── action-types.ts
 └── { subject }/
     ├── actions/
     |   ├── index.js
@@ -140,9 +140,9 @@ Do bear in mind that state is always modularized at the top level, though. Even 
 
 An action describes an intent to change the state of the application. When an action object is [dispatched](https://redux.js.org/api/store#dispatchaction) to an instance of a Redux store, the reducer function for that store is called with the action. Given the structure of our application state, specific subtrees can maintain their own state in response to any actions for which they are concerned.
 
-An action object should contain a `type` key describing the action. All action types are defined in [`state/action-types.js`](https://github.com/Automattic/wp-calypso/blob/HEAD/client/state/action-types.js). For example, to describe the intent of changing the state to include a few new post objects, you might create an action with the type `POSTS_RECEIVE`. Any other relevant properties can be included in this object if they are needed by the reducer function handler.
+An action object should contain a `type` key describing the action. All action types are defined in [`state/action-types.ts`](https://github.com/Automattic/wp-calypso/blob/HEAD/client/state/action-types.ts). For example, to describe the intent of changing the state to include a few new post objects, you might create an action with the type `POSTS_RECEIVE`. Any other relevant properties can be included in this object if they are needed by the reducer function handler.
 
-As mentioned above, new actions should be added to `action-types.js`. Action types are considered global such that any state subtree's reducer can react to any action types dispatched through the system. The file should remain alphabetized, and we recommend suffixing the verb so that all actions within the same domain scope are in relative proximity. For example, rather than naming your actions `FETCH_POSTS` AND `RECEIVE_POSTS`, you should name them `POSTS_FETCH` AND `POSTS_RECEIVE`.
+As mentioned above, new actions should be added to `action-types.ts`. Action types are considered global such that any state subtree's reducer can react to any action types dispatched through the system. The file should remain alphabetized, and we recommend suffixing the verb so that all actions within the same domain scope are in relative proximity. For example, rather than naming your actions `FETCH_POSTS` AND `RECEIVE_POSTS`, you should name them `POSTS_FETCH` AND `POSTS_RECEIVE`.
 
 ### Data Normalization
 
