@@ -1807,7 +1807,7 @@ __metadata:
     vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
   peerDependencies:
-    "@types/react": ">=16.14.65"
+    "@types/react": ">=16.14.72"
     react: ">=16.2.0"
   peerDependenciesMeta:
     "@types/react":
