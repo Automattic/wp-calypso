@@ -1,0 +1,246 @@
+import { isWpError } from '@automattic/api-core';
+import {
+	revokeWebSessionMutation,
+	WEB_SESSIONS_PER_PAGE,
+	webSessionsQuery,
+} from '@automattic/api-queries';
+import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
+import { Icon } from '@wordpress/components';
+import { useViewportMatch } from '@wordpress/compose';
+import { DataViews } from '@wordpress/dataviews';
+import { __ } from '@wordpress/i18n';
+import { desktop, globe, mobile, tablet } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
+import { useEffect, useState } from 'react';
+import Breadcrumbs from '../../../../../app/breadcrumbs';
+import { useIntlLocale } from '../../../../../app/locale';
+import { withSnackbar } from '../../../../../app/snackbars/with-snackbar';
+import ConfirmModal from '../../../../../components/confirm-modal';
+import { DataViewsCard } from '../../../../../components/dataviews-card';
+import Notice, { RouterNoticeActionLink } from '../../../../../components/notice';
+import { PageHeader } from '../../../../../components/page-header';
+import PageLayout from '../../../../../components/page-layout';
+import { securitySessionsRoute } from './route';
+
+function getDeviceIcon( platform: string ) {
+	switch ( platform ) {
+		case 'iPhone':
+		case 'iPod':
+		case 'Android':
+		case 'Windows Phone':
+			return mobile;
+		case 'iPad':
+		case 'Kindle Fire':
+			return tablet;
+		case 'macOS':
+		case 'Windows':
+		case 'Linux':
+		case 'Chrome OS':
+			return desktop;
+		default:
+			return globe;
+	}
+}
+
+const fields = [
+	{
+		id: 'icon',
+		render: ( { item }: { item: { device: string } } ) => (
+			<Stack align="center" justify="center" style={ { width: '100%', height: '100%' } }>
+				<Icon icon={ getDeviceIcon( item.device ) } size={ 24 } />
+			</Stack>
+		),
+	},
+	{ id: 'browser', label: __( 'Browser' ) },
+	{ id: 'device', label: __( 'Devices' ) },
+	{ id: 'location', label: __( 'Locations' ) },
+	{ id: 'login', label: __( 'Signed in' ) },
+].map( ( field ) => ( { ...field, enableSorting: false, enableHiding: false } ) );
+
+function getLogoutMessage( isCurrent: boolean | null ) {
+	if ( isCurrent ) {
+		return __( 'You’ll be logged out of this browser and will need to sign in again.' );
+	}
+	if ( isCurrent === false ) {
+		return __( 'The selected browser will need to sign in again. You’ll stay signed in here.' );
+	}
+	return __(
+		'The selected browser will need to sign in again. If this is your current session, you’ll be logged out here too.'
+	);
+}
+
+function ActiveSessions() {
+	const isNarrow = useViewportMatch( 'xlarge', '<' );
+	const { page } = securitySessionsRoute.useLoaderDeps();
+	const navigate = securitySessionsRoute.useNavigate();
+	const { data } = useSuspenseQuery( webSessionsQuery( page ) );
+	const locale = useIntlLocale();
+	const dateFormat = new Intl.DateTimeFormat( locale, { dateStyle: 'medium', timeStyle: 'short' } );
+	const countries = new Intl.DisplayNames( locale, { type: 'region' } );
+	const sessions = data.sessions
+		.filter( ( session ) => session.active && Date.parse( session.expires_at ) > Date.now() )
+		.map( ( { device, country_code, region, login_at, session_id, is_current }, index ) => {
+			const country =
+				country_code && /^[a-z]{2}$/i.test( country_code ) ? countries.of( country_code ) : null;
+			const platform = device.platform === 'Macintosh' ? 'macOS' : device.platform;
+			const browser =
+				device.browser &&
+				[ device.browser, device.version?.split( '.' )[ 0 ] ].filter( Boolean ).join( ' ' );
+			return {
+				id: session_id || String( index ),
+				sessionId: session_id,
+				isCurrent: is_current,
+				device: platform || browser || __( 'Unknown device' ),
+				browser: [ platform && browser, is_current && __( 'Current session' ) ]
+					.filter( Boolean )
+					.join( ' · ' ),
+				location:
+					[ region, country ].filter( Boolean ).join( ', ' ) || __( 'Location unavailable' ),
+				login: login_at
+					? dateFormat.format( new Date( login_at ) )
+					: __( 'Sign-in time unavailable' ),
+			};
+		} );
+
+	const [ selected, setSelected ] = useState< ( typeof sessions )[ number ] >();
+	const { mutate, isPending } = useMutation(
+		withSnackbar( revokeWebSessionMutation(), {
+			success: ( _, { isCurrent } ) => ( isCurrent ? undefined : __( 'Session logged out.' ) ),
+			error: ( error ) =>
+				isWpError( error ) && error.statusCode === 404
+					? __( 'This session has already ended.' )
+					: __( 'Could not log out this session. Please try again.' ),
+		} )
+	);
+
+	useEffect( () => {
+		if ( page > 1 && page > data.totalPages ) {
+			navigate( {
+				search: { page: data.totalPages > 1 ? data.totalPages : undefined },
+				replace: true,
+			} );
+		}
+	}, [ page, data.totalPages, navigate ] );
+
+	const confirmLogout = () => {
+		if ( ! selected?.sessionId || isPending ) {
+			return;
+		}
+		mutate(
+			{ id: selected.sessionId, isCurrent: selected.isCurrent },
+			{
+				onSuccess: () => {
+					if ( selected.isCurrent ) {
+						window.location.reload();
+					}
+				},
+				onSettled: () => setSelected( undefined ),
+			}
+		);
+	};
+
+	return (
+		<>
+			<DataViewsCard>
+				<DataViews
+					data={ sessions }
+					fields={ fields }
+					actions={ [
+						{
+							id: 'logout',
+							label: __( 'Log out' ),
+							isEligible: ( item ) => Boolean( item.sessionId ),
+							isPrimary: true,
+							callback: ( [ item ] ) => setSelected( item ),
+						},
+					] }
+					view={ {
+						page,
+						perPage: WEB_SESSIONS_PER_PAGE,
+						titleField: 'device',
+						descriptionField: 'browser',
+						showDescription: true,
+						mediaField: 'icon',
+						showMedia: true,
+						fields: [ 'location', 'login' ],
+						...( isNarrow
+							? { type: 'list' as const }
+							: {
+									type: 'table' as const,
+									layout: {
+										enableMoving: false,
+										aspectRatio: '1/1',
+										styles: { location: { width: '28%' }, login: { width: '25%' } },
+									},
+								} ),
+					} }
+					defaultLayouts={ { table: {}, list: {} } }
+					onChangeView={ ( { page: nextPage } ) =>
+						navigate( { search: { page: nextPage === 1 ? undefined : nextPage } } )
+					}
+					paginationInfo={ { totalItems: data.totalItems, totalPages: data.totalPages } }
+					empty={ __( 'No active web sessions found.' ) }
+				>
+					<DataViews.Layout />
+					<DataViews.Pagination className="dataviews-footer" />
+				</DataViews>
+			</DataViewsCard>
+			{ selected && (
+				<ConfirmModal
+					isOpen
+					title={ __( 'Log out this session?' ) }
+					__experimentalHideHeader={ false }
+					isDismissible={ ! isPending }
+					onCancel={ () => ! isPending && setSelected( undefined ) }
+					onConfirm={ confirmLogout }
+					confirmButtonProps={ {
+						label: __( 'Log out' ),
+						isBusy: isPending,
+						disabled: isPending,
+						isDestructive: true,
+					} }
+				>
+					{ [ selected.device, selected.browser, selected.location, selected.login ]
+						.filter( Boolean )
+						.join( ' · ' ) }
+					<br />
+					<br />
+					<span>{ getLogoutMessage( selected.isCurrent ) }</span>
+				</ConfirmModal>
+			) }
+		</>
+	);
+}
+
+export default function SecuritySessionsScreen() {
+	const { twoStepEnabled } = securitySessionsRoute.useLoaderData();
+	return (
+		<PageLayout
+			size={ twoStepEnabled ? 'large' : 'small' }
+			header={
+				<PageHeader
+					prefix={ <Breadcrumbs length={ 2 } /> }
+					title={ __( 'Active sessions' ) }
+					description={ __(
+						'Review the browsers signed in to your account. Locations are approximate and may be affected by a VPN.'
+					) }
+				/>
+			}
+		>
+			{ twoStepEnabled ? (
+				<ActiveSessions />
+			) : (
+				<Notice
+					variant="warning"
+					actions={
+						<RouterNoticeActionLink to="/me/security/two-step-auth">
+							{ __( 'Set up two-step authentication' ) }
+						</RouterNoticeActionLink>
+					}
+				>
+					{ __( 'Enable two-step authentication to review your active sessions.' ) }
+				</Notice>
+			) }
+		</PageLayout>
+	);
+}
