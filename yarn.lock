@@ -5,38 +5,52 @@ __metadata:
   version: 10
   cacheKey: 10c0
 
-"@a2ui/markdown-it@npm:0.2.6, @a2ui/markdown-it@npm:^0.2.6":
-  version: 0.2.6
-  resolution: "@a2ui/markdown-it@npm:0.2.6"
+"@a2ui/markdown-it@npm:0.2.7, @a2ui/markdown-it@npm:^0.2.7":
+  version: 0.2.7
+  resolution: "@a2ui/markdown-it@npm:0.2.7"
   dependencies:
-    dompurify: "npm:^3.4.17"
+    dompurify: "npm:^3.5.0"
     markdown-it: "npm:^14.2.0"
   peerDependencies:
-    "@a2ui/web_core": ^0.18.0
-  checksum: 10c0/f344bd9bedd97577c023db9167117f52f2edf7935dce08f10c2e2ed91e253a6bc06ab094a567c653a541fbe12bccc9c2ab5deef6eb4b2d107fdaee2a340d2f65
+    "@a2ui/web_core": ^0.19.0
+  checksum: 10c0/abef20789cd9f13524ddbaac37a6cd00b4faef1c8e2446e79a7d1860c8e13a44b37c58268783c27362d96cde767cdf51ba370426c00b8278d3a14bed23d0f5fb
   languageName: node
   linkType: hard
 
-"@a2ui/react@npm:0.17.1":
-  version: 0.17.1
-  resolution: "@a2ui/react@npm:0.17.1"
+"@a2ui/react@npm:0.17.2":
+  version: 0.17.2
+  resolution: "@a2ui/react@npm:0.17.2"
   dependencies:
-    "@a2ui/markdown-it": "npm:^0.2.6"
-    "@a2ui/web_core": "npm:^0.18.0"
+    "@a2ui/markdown-it": "npm:^0.2.7"
+    "@a2ui/web_core": "npm:^0.19.0"
     clsx: "npm:^2.1.1"
     markdown-it: "npm:^14.2.0"
-    zod: "npm:^3.25.76"
+    zod: "npm:^4.6.6"
   peerDependencies:
     react: ^17.0.0 || ^18.0.0 || ^19.0.0
     react-dom: ^17.0.0 || ^18.0.0 || ^19.0.0
-    zod: ^3.25.76
-  checksum: 10c0/5c8e0e5426d4e6a1cae93bc0e265a2d52743ba691d797bd4196bebc5961e8f4eded6e18a3daea4b1df05738d87ea893a6dc2f898f632978a28b4e54238ee6d4e
+    zod: ^4.6.6
+  checksum: 10c0/dad86fed1c0cccdc4f1feec45a1bb864e2909b6ea3aa59c6b5f8d974ac479b4847eadb4fda020c71da0145b438970b7a49450f57826a3894df88f3f2bc1fffbc
   languageName: node
   linkType: hard
 
-"@a2ui/web_core@npm:0.18.0, @a2ui/web_core@npm:^0.18.0":
-  version: 0.18.0
-  resolution: "@a2ui/web_core@npm:0.18.0"
+"@a2ui/web_core@npm:0.19.0":
+  version: 0.19.0
+  resolution: "@a2ui/web_core@npm:0.19.0"
+  dependencies:
+    "@lit/context": "npm:^1.1.6"
+    "@preact/signals-core": "npm:^1.14.2"
+    lit: "npm:^3.3.3"
+    validate-color: "npm:^2.2.4"
+    zod: "npm:^4.6.6"
+    zod-to-json-schema: "npm:^3.25.2"
+  checksum: 10c0/a05669a64aa762f8d5ef6f952f1d192f477e37dca48968db6b88f029ce793b820deea2c5341eebd1c1170fb7cd1bcaa95ade30197a002d27c80984213ab2c0f2
+  languageName: node
+  linkType: hard
+
+"@a2ui/web_core@npm:^0.19.0":
+  version: 0.19.1
+  resolution: "@a2ui/web_core@npm:0.19.1"
   dependencies:
     "@lit/context": "npm:^1.1.6"
     "@preact/signals-core": "npm:^1.14.2"
@@ -44,7 +58,7 @@ __metadata:
     validate-color: "npm:^2.2.4"
     zod: "npm:^3.25.76"
     zod-to-json-schema: "npm:^3.25.2"
-  checksum: 10c0/0dc39a6e073781c61a61977f6d66fff9ae3d845b27217afc2f1f00d906d87a6cdd8a938be8235ff6ecd891b6aebce5f4e31f92f85769308dd38f6bda003b133b
+  checksum: 10c0/1f15636fe152070d7d0976ccebea822f022a1a7e20165d07c79dcf5f5b945e46400a650172ed953d7657ea1f1968592222daaeece599139ed90835b60e78ed20
   languageName: node
   linkType: hard
 
@@ -469,9 +483,9 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@automattic/ai-ui-renderer@workspace:packages/ai-ui-renderer"
   dependencies:
-    "@a2ui/markdown-it": "npm:0.2.6"
-    "@a2ui/react": "npm:0.17.1"
-    "@a2ui/web_core": "npm:0.18.0"
+    "@a2ui/markdown-it": "npm:0.2.7"
+    "@a2ui/react": "npm:0.17.2"
+    "@a2ui/web_core": "npm:0.19.0"
     "@automattic/calypso-typescript-config": "workspace:^"
     "@automattic/charts": "npm:^4.15.2"
     "@automattic/number-formatters": "npm:^1.4.2"
@@ -14192,7 +14206,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"dompurify@npm:3.5.1, dompurify@npm:^3.3.3, dompurify@npm:^3.4.17":
+"dompurify@npm:3.5.1":
   version: 3.5.1
   resolution: "dompurify@npm:3.5.1"
   dependencies:
@@ -14201,6 +14215,18 @@ __metadata:
     "@types/trusted-types":
       optional: true
   checksum: 10c0/5c61504ed2f7ecb45b5f095926dcc0df1fd1115874269707b7c1adf72a12d30a94b6a8a3d5696822b7e0aa8e85e1da1322b0d86d1f7f7050ad486403cd5a1d81
+  languageName: node
+  linkType: hard
+
+"dompurify@npm:^3.3.3, dompurify@npm:^3.5.0":
+  version: 3.5.2
+  resolution: "dompurify@npm:3.5.2"
+  dependencies:
+    "@types/trusted-types": "npm:^2.0.7"
+  dependenciesMeta:
+    "@types/trusted-types":
+      optional: true
+  checksum: 10c0/58f591f15cda318f66917d35844ec119b99e00d03b0f3d1de28caf9f36baa36462fdc70199e1bdad321b7a6cce91db6197f7ea50d58292f9cf76de0ecc0c816c
   languageName: node
   linkType: hard
 
@@ -26316,7 +26342,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"zod@npm:^3.25 || ^4.0, zod@npm:^3.25.0 || ^4.0.0, zod@npm:^4.3":
+"zod@npm:^3.25 || ^4.0, zod@npm:^3.25.0 || ^4.0.0, zod@npm:^4.3, zod@npm:^4.6.6":
   version: 4.6.7
   resolution: "zod@npm:4.6.7"
   checksum: 10c0/4ce2eb14034317b7254e347ca37b5ad591cf8333147030cf05b9b5d31692d45073f7f2747aa50cf8c6b29012194d2b22978cecc89969cf34a0d18e89d0ee7d7b
