@@ -9,9 +9,12 @@ import {
 import { SiteIntent } from '@automattic/data-stores/src/onboard';
 import { ONBOARDING_FLOW, Step } from '@automattic/onboarding';
 import { useQuery } from '@tanstack/react-query';
+import { Button, __experimentalHStack as HStack } from '@wordpress/components';
 import { useSelect, useDispatch } from '@wordpress/data';
+import { sprintf } from '@wordpress/i18n';
 import { useI18n } from '@wordpress/react-i18n';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import DocumentHead from 'calypso/components/data/document-head';
 import Loading from 'calypso/components/loading';
 import { WOO_HOSTING_SOLUTIONS_REF } from 'calypso/landing/stepper/constants';
 import { useQuery as useUrlParams } from 'calypso/landing/stepper/hooks/use-query';
@@ -23,6 +26,7 @@ import { useSiteSlugParam } from '../../../../hooks/use-site-slug-param';
 import { useSiteTransferStatusQuery } from '../../../../hooks/use-site-transfer-status-query';
 import { useWaitForAtomic } from '../../../../hooks/use-wait-for-atomic';
 import { shouldUseStepContainerV2 } from '../../../helpers/should-use-step-container-v2';
+import { consumeTransferIntent, hasTransferIntent } from './transfer-intent';
 import type { Step as StepType } from '../../types';
 import type { OnboardSelect } from '@automattic/data-stores';
 
@@ -129,7 +133,11 @@ const PostCheckoutOnboarding: StepType< {
 	const goalPlugin = usePluginByGoal();
 	const hasPluginByGoal = !! goalPlugin;
 
-	const refParameter = useUrlParams().get( 'ref' );
+	const urlParams = useUrlParams();
+	const refParameter = urlParams.get( 'ref' );
+	const transferIntent = urlParams.get( 'transfer_intent' );
+	const [ isTransferConfirmed, setIsTransferConfirmed ] = useState( false );
+	const [ isAwaitingTransferConfirmation, setIsAwaitingTransferConfirmation ] = useState( false );
 	const isWooHostingSolutions = refParameter === WOO_HOSTING_SOLUTIONS_REF;
 
 	// Prefer the cart item (what the user just bought — freshest signal during
@@ -193,6 +201,19 @@ const PostCheckoutOnboarding: StepType< {
 			return;
 		}
 
+		// Starting a transfer changes the site's hosting, and what asks for one here can come from
+		// the URL or from an earlier run left in the store. Without proof that this tab came from
+		// our own checkout, the customer confirms it first.
+		const needsNewTransfer =
+			! isJetpackOrAtomic &&
+			! siteTransferStatusData?.isTransferring &&
+			( hasExternalTheme || shouldInstallPlugin );
+		if ( needsNewTransfer && ! isTransferConfirmed && ! hasTransferIntent( transferIntent ) ) {
+			setIsAwaitingTransferConfirmation( true );
+			return;
+		}
+		setIsAwaitingTransferConfirmation( false );
+
 		setPendingAction( async () => {
 			const providedDependencies = {
 				siteSlug,
@@ -204,6 +225,7 @@ const PostCheckoutOnboarding: StepType< {
 				if ( siteTransferStatusData?.isTransferring ) {
 					await waitForAtomic();
 				} else if ( hasExternalTheme || shouldInstallPlugin ) {
+					consumeTransferIntent( transferIntent );
 					await waitForInitiateTransfer( pluginToInstall );
 					await waitForAtomic();
 				}
@@ -260,6 +282,8 @@ const PostCheckoutOnboarding: StepType< {
 		isExternallyManagedThemeAvailable,
 		shouldInstallPlugin,
 		enableAiLaunchpad,
+		transferIntent,
+		isTransferConfirmed,
 	] );
 
 	if ( hasError ) {
@@ -281,6 +305,43 @@ const PostCheckoutOnboarding: StepType< {
 		}
 
 		return <Loading className="wpcom-loading__boot" title={ heading } subtitle={ body } />;
+	}
+
+	if ( isAwaitingTransferConfirmation ) {
+		const heading = __( 'Finish setting up your site?' );
+		const siteName = site?.name || siteSlug;
+		const subText = siteName
+			? sprintf(
+					/* translators: %s is the name of the site, e.g. "My Blog" */
+					__(
+						'This moves %s to our hosting infrastructure so we can install what it needs. It takes a few minutes.'
+					),
+					siteName
+				)
+			: __(
+					'This moves your site to our hosting infrastructure so we can install what it needs. It takes a few minutes.'
+				);
+
+		return (
+			<>
+				<DocumentHead title={ heading } />
+				<Step.CenteredColumnLayout
+					columnWidth={ 6 }
+					topBar={ <Step.TopBar /> }
+					heading={ <Step.Heading text={ heading } subText={ subText } /> }
+				>
+					<HStack justify="center">
+						<Button
+							__next40pxDefaultSize
+							variant="primary"
+							onClick={ () => setIsTransferConfirmed( true ) }
+						>
+							{ __( 'Continue' ) }
+						</Button>
+					</HStack>
+				</Step.CenteredColumnLayout>
+			</>
+		);
 	}
 
 	if ( shouldUseStepContainerV2( flow ) ) {
