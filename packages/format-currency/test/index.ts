@@ -312,6 +312,11 @@ describe( 'formatCurrency', () => {
 			} );
 			expect( money ).toBe( '1.072.800,00 kr.' );
 		} );
+		test( 'XNO', () => {
+			// Same layout as BTC: the symbol, a no-break space, then the amount.
+			const money = formatter.formatCurrency( 9800900.32, 'XNO' );
+			expect( money ).toBe( 'Ӿ 9,800,900.32' );
+		} );
 	} );
 } );
 
@@ -521,6 +526,18 @@ describe( 'getCurrencyObject()', () => {
 				symbolPosition: 'before',
 				integer: '9.800.900',
 				fraction: ',32',
+				sign: '',
+				hasNonZeroFraction: true,
+			} );
+		} );
+
+		test( 'XNO', () => {
+			const money = formatter.getCurrencyObject( 9800900.32, 'XNO' );
+			expect( money ).toEqual( {
+				symbol: 'Ӿ',
+				symbolPosition: 'before',
+				integer: '9,800,900',
+				fraction: '.32',
 				sign: '',
 				hasNonZeroFraction: true,
 			} );
