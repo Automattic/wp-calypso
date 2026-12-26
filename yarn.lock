@@ -23621,19 +23621,19 @@ __metadata:
   languageName: node
   linkType: hard
 
-"stream-chain@npm:^4.4.2":
-  version: 4.4.2
-  resolution: "stream-chain@npm:4.4.2"
-  checksum: 10c0/171d4f0ee4f4b697a22fed9734ad5e39a1190cb3dc9ffbae5682fd6036dddf3aefd3685a00a935c72b8478c34c800c031c078c2ec382356127df537fad6c30c9
+"stream-chain@npm:^4.4.3":
+  version: 4.4.3
+  resolution: "stream-chain@npm:4.4.3"
+  checksum: 10c0/4e05b99055e3de63c99a378f2723f876a38e2cf21d072deb8ae88466fa542305ef040438f8af6261ea9f41988724419f8135dd5a6408348370a58ee79439f547
   languageName: node
   linkType: hard
 
-"stream-json@npm:^3.9.0":
-  version: 3.9.0
-  resolution: "stream-json@npm:3.9.0"
+"stream-json@npm:^3.9.1":
+  version: 3.9.1
+  resolution: "stream-json@npm:3.9.1"
   dependencies:
-    stream-chain: "npm:^4.4.2"
-  checksum: 10c0/07c2691057d874f78bb9dd1453666dbdd4e66819125def54140665677fd344f1156b756c9529aec212e6145bcb9a0c4ff3f5fc794fc607c58aa3881d596febb4
+    stream-chain: "npm:^4.4.3"
+  checksum: 10c0/86a141d8ed597133d7d71972cc465521d24b85658c6b0861c98b9453cd1dbc46beefc838731a65a40d24c396fee63ad2b7af136ce2e4ec6d83c57f5de02bf5c7
   languageName: node
   linkType: hard
 
@@ -25976,7 +25976,7 @@ __metadata:
     sass-loader: "npm:^16.0.8"
     semver: "npm:^7.8.6"
     storybook: "npm:^11.0.7"
-    stream-json: "npm:^3.9.0"
+    stream-json: "npm:^3.9.1"
     stylelint: "npm:^18.2.0"
     stylelint-scss: "npm:^7.5.0"
     swiper: "npm:^12.2.0"
