@@ -9,6 +9,7 @@ import { useFeatureConfig, useHelpCenterContext } from '../contexts/HelpCenterCo
 import { useGetHistoryChats } from '../hooks';
 import { useHelpCenterTracksEvent } from '../hooks/use-help-center-tracks-event';
 import { AiChatIcon } from './ai-chat-icon';
+import { HappinessChatIcon } from './happiness-chat-icon';
 import { getChatLinkFromConversation, getZendeskSurveyRating } from './utils';
 import type { OdieConversation, OdieMessage } from '@automattic/odie-client';
 import type { ZendeskConversation, ZendeskMessage } from '@automattic/zendesk-client';
@@ -62,7 +63,7 @@ export const HelpCenterSupportChatMessage = ( {
 
 	const renderAvatar = () => {
 		if ( historyChatTypeIcons ) {
-			return isHappinessChat ? <WordPressLogo size={ 20 } /> : <AiChatIcon />;
+			return isHappinessChat ? <HappinessChatIcon /> : <AiChatIcon />;
 		}
 
 		if ( role === 'bot' ) {

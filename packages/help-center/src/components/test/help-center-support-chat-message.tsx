@@ -24,6 +24,10 @@ vi.mock( '../ai-chat-icon', () => ( {
 	AiChatIcon: () => <span data-testid="ai-icon" />,
 } ) );
 
+vi.mock( '../happiness-chat-icon', () => ( {
+	HappinessChatIcon: () => <span data-testid="woo-logo" />,
+} ) );
+
 vi.mock( '../../hooks', () => ( {
 	useGetHistoryChats: () => ( { supportInteractions: [] } ),
 } ) );
@@ -65,14 +69,14 @@ const renderChat = (
 	);
 };
 
-const PICTURES = /^(gravatar|wordpress-logo|wapuu|ai-icon)$/;
+const PICTURES = /^(gravatar|wordpress-logo|wapuu|ai-icon|woo-logo)$/;
 
 describe( 'HelpCenterSupportChatMessage', () => {
 	it.each( [
 		[ 'ai', 'user', 'ai-icon' ],
 		[ 'ai', 'bot', 'ai-icon' ],
-		[ 'happiness', 'user', 'wordpress-logo' ],
-		[ 'happiness', 'business', 'wordpress-logo' ],
+		[ 'happiness', 'user', 'woo-logo' ],
+		[ 'happiness', 'business', 'woo-logo' ],
 	] as const )( 'shows the chat type on Woo: %s chat started by %s', ( kind, role, picture ) => {
 		renderChat( 'woo', kind, role );
 
