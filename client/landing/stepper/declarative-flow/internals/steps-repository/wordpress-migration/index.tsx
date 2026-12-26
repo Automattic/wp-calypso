@@ -77,8 +77,13 @@ const getConnectFailure = ( status?: WordPressMigrationStatus ) =>
 			)
 		: undefined;
 
-// The server stops offering this once an install has failed.
-const canInstallViaJetpack = ( configuration?: WordPressMigrationConfiguration ) =>
+// The server stops offering this once an install has failed, but the configuration is only read again every so often,
+// so a failed install in the status ends it right away.
+const canInstallViaJetpack = (
+	configuration?: WordPressMigrationConfiguration,
+	status?: WordPressMigrationStatus
+) =>
+	! status?.findings.some( ( { code } ) => code === 'source_plugin_install_failed' ) &&
 	!! configuration?.available_source_connections.some(
 		( { method } ) => method === JETPACK_INSTALL
 	);
@@ -316,7 +321,7 @@ const WordPressMigration: StepType< { submits: Submit } > = function WordPressMi
 			<ConnectView
 				{ ...layout }
 				connection={ connection }
-				canInstallViaJetpack={ canInstallViaJetpack( configurationData ) }
+				canInstallViaJetpack={ canInstallViaJetpack( configurationData, migration ) }
 				failure={ failure }
 				start={ start }
 				handOff={ handOff }
