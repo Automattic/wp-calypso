@@ -219,6 +219,8 @@ export type OdieChat = {
 };
 
 export type Chat = OdieChat & {
+	/** A saved question with no reply has no Odie interaction to load, but can still be handed off. */
+	handoffChat?: { odieId: number; locationKey: string };
 	conversationId: string | null;
 	clientId?: string;
 	provider: SupportProvider;
