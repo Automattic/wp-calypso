@@ -27,6 +27,8 @@ import {
 	FEATURE_UPLOAD_VIDEO,
 	FEATURE_VIDEO_UPLOADS,
 	FEATURE_WOOCOMMERCE_HOSTING,
+	FEATURE_WOO_BUNDLE_BOOKINGS,
+	FEATURE_WOO_BUNDLE_PAYMENTS,
 	WPCOM_FEATURES_PREMIUM_THEMES_UNLIMITED,
 } from '@automattic/calypso-products';
 import { useMemo } from '@wordpress/element';
@@ -54,6 +56,9 @@ function getPricingDifferentiationFeatureBadgeText(
 		return hideFreeDomainBadge ? undefined : translate( 'Free' );
 	}
 	if ( isPremiumPlan( planSlug ) && featureSlug === FEATURE_SIMPLE_PAYMENTS ) {
+		return translate( 'New' );
+	}
+	if ( isBusinessPlan( planSlug ) && featureSlug === FEATURE_WOO_BUNDLE_BOOKINGS ) {
 		return translate( 'New' );
 	}
 	if (
@@ -151,6 +156,21 @@ function isBusinessOrEcommercePlan( planSlug: string ): boolean {
 	return isBusinessPlan( planSlug ) || isEcommercePlan( planSlug );
 }
 
+function replacePaymentButtonsWithWooBundle(
+	planSlug: string,
+	featureSlugs: Feature[]
+): Feature[] {
+	if ( ! isBusinessOrEcommercePlan( planSlug ) ) {
+		return featureSlugs;
+	}
+
+	return featureSlugs.flatMap( ( featureSlug ) =>
+		featureSlug === FEATURE_SIMPLE_PAYMENTS
+			? [ FEATURE_WOO_BUNDLE_PAYMENTS, FEATURE_WOO_BUNDLE_BOOKINGS ]
+			: featureSlug
+	);
+}
+
 function getPlansGridRedesignFeatureTitleOverride(
 	planSlug: string,
 	featureSlug: string,
@@ -225,6 +245,7 @@ export type UsePlanFeaturesForGridPlans = ( {
 	isInSignup,
 	usePlansGridRedesignFeatures,
 	useMcpFeature,
+	showWooBundle,
 	hideFreeDomainBadge,
 	showAiCredits,
 }: {
@@ -237,6 +258,7 @@ export type UsePlanFeaturesForGridPlans = ( {
 	isInSignup?: boolean;
 	usePlansGridRedesignFeatures?: boolean;
 	useMcpFeature?: boolean;
+	showWooBundle?: boolean;
 	hideFreeDomainBadge?: boolean;
 	showAiCredits?: boolean;
 } ) => { [ planSlug: string ]: PlanFeaturesForGridPlan };
@@ -256,6 +278,7 @@ const usePlanFeaturesForGridPlans: UsePlanFeaturesForGridPlans = ( {
 	isInSignup,
 	usePlansGridRedesignFeatures,
 	useMcpFeature,
+	showWooBundle,
 	hideFreeDomainBadge,
 	showAiCredits,
 } ) => {
@@ -283,18 +306,21 @@ const usePlanFeaturesForGridPlans: UsePlanFeaturesForGridPlans = ( {
 						planConstantObj?.getVar42NoAiSignupWpcomFeatures?.() ??
 						planConstantObj?.get2023PricingGridSignupWpcomFeatures?.() ??
 						[];
-					const redesignFeatureSlugs = getPlansGridRedesignFeatureSlugsForPlan(
+					let redesignFeatureSlugs = getPlansGridRedesignFeatureSlugsForPlan(
 						planSlug,
 						featureSlugs
 					);
+					if ( useMcpFeature ) {
+						redesignFeatureSlugs = replacePremiumThemesWithAiAgents( redesignFeatureSlugs );
+					}
+					if ( showWooBundle ) {
+						redesignFeatureSlugs = replacePaymentButtonsWithWooBundle(
+							planSlug,
+							redesignFeatureSlugs
+						);
+					}
 
-					wpcomFeatures = getPlanFeaturesObject(
-						allFeaturesList,
-						useMcpFeature
-							? replacePremiumThemesWithAiAgents( redesignFeatureSlugs )
-							: redesignFeatureSlugs,
-						true
-					);
+					wpcomFeatures = getPlanFeaturesObject( allFeaturesList, redesignFeatureSlugs, true );
 
 					jetpackFeatures = getPlanFeaturesObject(
 						allFeaturesList,
@@ -527,6 +553,7 @@ const usePlanFeaturesForGridPlans: UsePlanFeaturesForGridPlans = ( {
 		hasRedeemedDomainCredit,
 		usePlansGridRedesignFeatures,
 		useMcpFeature,
+		showWooBundle,
 		hideFreeDomainBadge,
 		showAiCredits,
 		translate,
