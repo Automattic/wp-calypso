@@ -73,8 +73,8 @@ Find tools that will help you bring accessibility into your workflow.
 - [NVDA](http://www.nvda-project.org/): A screenreader for Windows (open source).
 - [JAWS](http://www.freedomscientific.com/products/fs/jaws-product-page.asp): The most popular screenreader. Available for Windows; costs money.
 - [VoiceOver](http://www.apple.com/accessibility/voiceover/): Built-in screenreader for Mac.
-- [VoiceOver for iOS](http://www.apple.com/accessibility/iphone/vision.html): Built-in screenreader for iOS.
+- [VoiceOver for iOS](https://www.apple.com/accessibility/vision/): Built-in screenreader for iOS.
 - [Chrome Vox](http://www.chromevox.com/): A screenreader for ChromeOS.
 - [WCAG 2.0 Cheat Sheet](http://www.w3.org/2009/cheatsheet/#wcag2) A simplified look at WCAG 2.0.
-- [An Alt Text Decision Tree](http://dev.w3.org/html5/alt-techniques/developer.html#tree): A decision tree for deciding when and how to implement alt text in your work on the web. This is a work in progress by the editors of the HTML5 spec, but it's extremely useful in its current form.
+- [An Alt Text Decision Tree](https://www.w3.org/WAI/tutorials/images/decision-tree/): A decision tree for deciding when and how to implement alt text in your work on the web, from the W3C Web Accessibility Initiative.
 
