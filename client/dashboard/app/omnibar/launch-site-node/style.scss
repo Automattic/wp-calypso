@@ -20,6 +20,12 @@
 		height: 15px;
 	}
 
+	// The spinner's ring fills its box, so at the rocket's size it reads larger than the rocket.
+	svg.omnibar__launch-site-spinner {
+		width: 12px;
+		height: 12px;
+	}
+
 	@media ( max-width: 781px ) {
 		display: none;
 	}

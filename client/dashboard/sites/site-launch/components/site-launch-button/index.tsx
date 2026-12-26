@@ -39,12 +39,13 @@ export function SiteLaunchButton( {
 			<Button
 				size="compact"
 				variant="primary"
-				disabled={ isDisabled || isExperimentLoading }
+				disabled={ isDisabled || isExperimentLoading || isBusy }
+				accessibleWhenDisabled
 				isBusy={ isBusy }
 				href={ href }
 				onClick={ onClick }
 			>
-				{ __( 'Launch your site' ) }
+				{ isBusy ? __( 'Launching…' ) : __( 'Launch your site' ) }
 			</Button>
 			{ modal }
 		</>

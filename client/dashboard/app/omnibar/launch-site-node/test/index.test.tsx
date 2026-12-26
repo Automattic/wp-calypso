@@ -72,12 +72,15 @@ describe( '<Omnibar> launch site node', () => {
 		expect( within( toolbar ).queryByRole( 'button', { name: 'Launch site' } ) ).toBeNull();
 	} );
 
-	test( 'opens the pre-launch modal when clicking the node for a paid site with a custom domain', async () => {
+	test( 'launches a paid site with a custom domain in place when clicking the node', async () => {
 		const user = userEvent.setup();
 		mockDomains( [
 			{ domain: 'test-site.wordpress.com', blog_id: site.ID, subscription_id: null },
 			{ domain: 'test-site.com', blog_id: site.ID, subscription_id: 123 },
 		] );
+		const launchScope = nock( 'https://public-api.wordpress.com' )
+			.post( /\/sites\/1\/launch$/ )
+			.reply( 200, {} );
 
 		render( <LaunchSiteNodeOmnibar /> );
 
@@ -86,12 +89,11 @@ describe( '<Omnibar> launch site node', () => {
 			name: 'Launch site',
 		} );
 		// The button stays disabled until the domains query settles, which is what
-		// tells the launch flow the site has a custom domain and needs the modal.
+		// tells the launch flow the site has a custom domain and can launch in place.
 		await waitFor( () => expect( launchButton ).toBeEnabled() );
 		await user.click( launchButton );
 
-		expect(
-			await screen.findByRole( 'dialog', { name: 'Launching makes your site public' } )
-		).toBeVisible();
+		await waitFor( () => expect( launchScope.isDone() ).toBe( true ) );
+		expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
 	} );
 } );

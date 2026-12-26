@@ -14,7 +14,7 @@ import {
 	isSitePlanBigSkyTrial,
 	isSitePlanPaid,
 } from '../../../utils/site-plan';
-import SiteLaunchModal from '../components/site-launch-modal';
+import { requestLaunchCelebration } from '../celebration-request';
 import type { Site } from '@automattic/api-core';
 
 export type A4aLaunchModalComponent = ComponentType< {
@@ -73,21 +73,27 @@ export function useSiteLaunch(
 		select: ( data ) => data.filter( ( d ) => d.blog_id === site.ID ),
 	} );
 
+	const isSitePlanHostingTrial = site.plan?.product_slug === DotcomPlans.HOSTING_TRIAL_MONTHLY;
+	const hasCustomDomain = domains.some( ( domain ) => domain.subscription_id !== null );
+	const isSitePlanPaidWithCustomDomain = isSitePlanPaid( site ) && hasCustomDomain;
+	const isDisabled = ! getIsSitePlanLaunchable( site );
+	const shouldImmediatelyLaunch = isSitePlanHostingTrial || site.is_wpcom_staging_site;
+	const launchesInPlace =
+		! site.is_a4a_dev_site && ! shouldImmediatelyLaunch && isSitePlanPaidWithCustomDomain;
+
 	const launchMutation = useMutation(
 		withSnackbar( siteLaunchMutation( site.ID ), {
-			success: __( 'Your site has been launched; now you can share it with the world!' ),
+			// The celebration modal confirms a launch in place.
+			success: () =>
+				launchesInPlace
+					? undefined
+					: __( 'Your site has been launched; now you can share it with the world!' ),
 			error: __( 'Failed to launch site.' ),
 		} )
 	);
 
 	const [ isModalOpen, setIsModalOpen ] = useState( false );
 	const [ isExperimentLoading, variant ] = useSiteLaunchGatingVariant();
-
-	const isSitePlanHostingTrial = site.plan?.product_slug === DotcomPlans.HOSTING_TRIAL_MONTHLY;
-	const hasCustomDomain = domains.some( ( domain ) => domain.subscription_id !== null );
-	const isSitePlanPaidWithCustomDomain = isSitePlanPaid( site ) && hasCustomDomain;
-	const isDisabled = ! getIsSitePlanLaunchable( site );
-	const shouldImmediatelyLaunch = isSitePlanHostingTrial || site.is_wpcom_staging_site;
 
 	const launchUrl = useMemo( () => {
 		if ( isSitePlanBigSkyTrial( site ) ) {
@@ -125,15 +131,6 @@ export function useSiteLaunch(
 	const launchForModal = () => {
 		track();
 		launchMutation.mutate( undefined, {
-			onError: onLaunchError,
-			onSettled: () => setIsModalOpen( false ),
-		} );
-	};
-
-	const confirmPreLaunch = () => {
-		track();
-		launchMutation.mutate( undefined, {
-			onSuccess: () => redirectAfterLaunch(),
 			onError: onLaunchError,
 			onSettled: () => setIsModalOpen( false ),
 		} );
@@ -189,21 +186,22 @@ export function useSiteLaunch(
 		};
 	}
 
-	if ( isSitePlanPaidWithCustomDomain ) {
+	// Nothing is left to pick, so the site launches where the user is, and the site layout's
+	// celebration modal opens as soon as the launch succeeds.
+	if ( launchesInPlace ) {
 		return {
 			...baseResult,
 			isHidden: false,
-			onClick: () => setIsModalOpen( true ),
-			modal: isModalOpen ? (
-				<SiteLaunchModal
-					variant="pre-launch"
-					isOpen
-					site={ site }
-					isLaunching={ launchMutation.isPending }
-					onClose={ () => setIsModalOpen( false ) }
-					onLaunch={ confirmPreLaunch }
-				/>
-			) : null,
+			onClick: () => {
+				if ( launchMutation.isPending ) {
+					return;
+				}
+				track();
+				launchMutation.mutate( undefined, {
+					onSuccess: () => requestLaunchCelebration( site.ID ),
+					onError: onLaunchError,
+				} );
+			},
 		};
 	}
 
