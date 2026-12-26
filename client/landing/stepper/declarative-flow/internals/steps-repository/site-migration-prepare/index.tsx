@@ -6,6 +6,7 @@ import {
 import { HelpCenter, Onboard, Visibility } from '@automattic/data-stores';
 import { SITE_MIGRATION_FLOW, STATIC_SITE_IMPORT_FLOW, Step } from '@automattic/onboarding';
 import { useMutation } from '@tanstack/react-query';
+import { __experimentalHStack as HStack } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { useI18n } from '@wordpress/react-i18n';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
@@ -279,12 +280,14 @@ const SiteMigrationPrepare: StepType< {
 						/>
 					}
 				>
-					<Step.PrimaryButton onClick={ () => configure( lastAttempt, leaveTo( target ) ) }>
-						{ __( 'Try again' ) }
-					</Step.PrimaryButton>
-					<Step.SecondaryButton onClick={ () => setShowHelpCenter( true ) }>
-						{ __( 'Get help' ) }
-					</Step.SecondaryButton>
+					<HStack justify="center" spacing={ 3 } wrap>
+						<Step.PrimaryButton onClick={ () => configure( lastAttempt, leaveTo( target ) ) }>
+							{ __( 'Try again' ) }
+						</Step.PrimaryButton>
+						<Step.SecondaryButton onClick={ () => setShowHelpCenter( true ) }>
+							{ __( 'Get help' ) }
+						</Step.SecondaryButton>
+					</HStack>
 				</Step.CenteredColumnLayout>
 			</>
 		);
