@@ -109,7 +109,7 @@ export default function ReportsDashboard() {
 		>
 			<LayoutColumn wide className="reports-dashboard__column" scrollable>
 				<LayoutTop isFullWidth={ isFullWidth }>
-					<NewDashboardNote product="reports" />
+					<NewDashboardNote />
 					<LayoutHeader>
 						<Title>{ title }</Title>
 						<Actions>

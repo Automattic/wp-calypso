@@ -12,31 +12,11 @@ import { useDispatch, useSelector } from 'calypso/state';
 import { getActiveAgency } from 'calypso/state/a8c-for-agencies/agency/selectors';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
 
-type NoteProduct = 'amplify' | 'reports';
-
-const TRACKS_EVENTS: Record< NoteProduct, { click: string; dismiss: string } > = {
-	amplify: {
-		click: 'calypso_a4a_amplify_new_dashboard_note_click',
-		dismiss: 'calypso_a4a_amplify_new_dashboard_note_dismiss',
-	},
-	reports: {
-		click: 'calypso_a4a_reports_new_dashboard_note_click',
-		dismiss: 'calypso_a4a_reports_new_dashboard_note_dismiss',
-	},
-};
-
-// Full sentences per product, so each translates on its own.
-function getNoteTitle( product: NoteProduct ) {
-	return product === 'reports'
-		? __( 'Reports is still in the classic dashboard' )
-		: __( 'Amplify is still in the classic dashboard' );
-}
-
 /**
- * Amplify and Reports stay here while the agency uses the new dashboard for everything
- * else, so this leads back there.
+ * Reports stays here while the agency uses the new dashboard for everything else, so this
+ * leads back there.
  */
-export default function NewDashboardNote( { product = 'amplify' }: { product?: NoteProduct } ) {
+export default function NewDashboardNote() {
 	const dispatch = useDispatch();
 	const agency = useSelector( getActiveAgency );
 	const [ isClosed, setIsClosed ] = useState( false );
@@ -49,9 +29,9 @@ export default function NewDashboardNote( { product = 'amplify' }: { product?: N
 		<LayoutBanner
 			isFullWidth
 			level="info"
-			title={ getNoteTitle( product ) }
+			title={ __( 'Reports is still in the classic dashboard' ) }
 			onClose={ () => {
-				dispatch( recordTracksEvent( TRACKS_EVENTS[ product ].dismiss ) );
+				dispatch( recordTracksEvent( 'calypso_a4a_reports_new_dashboard_note_dismiss' ) );
 				setIsClosed( true );
 			} }
 		>
@@ -60,7 +40,9 @@ export default function NewDashboardNote( { product = 'amplify' }: { product?: N
 				<Button
 					variant="primary"
 					href={ buildDashboardLink( 'a4a', '/overview' ) }
-					onClick={ () => dispatch( recordTracksEvent( TRACKS_EVENTS[ product ].click ) ) }
+					onClick={ () =>
+						dispatch( recordTracksEvent( 'calypso_a4a_reports_new_dashboard_note_click' ) )
+					}
 					__next40pxDefaultSize
 				>
 					{ __( 'Back to the new dashboard' ) }
