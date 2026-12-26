@@ -3,7 +3,7 @@ import {
 	formatNumberCompact,
 	getCurrencyObject,
 } from '@automattic/number-formatters';
-import { Button, __experimentalHeading as Heading } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { useCopyToClipboard } from '@wordpress/compose';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
@@ -19,6 +19,7 @@ import iconStore from 'calypso/assets/images/a8c-for-agencies/woopayments/icon-s
 import wooPaymentsLogo from 'calypso/assets/images/a8c-for-agencies/woopayments/logo.svg';
 import { useAnalytics } from '../../../../app/analytics';
 import { ButtonStack } from '../../../../components/button-stack';
+import { Heading } from '../../../../components/heading';
 import InlineSupportLink from '../../../../components/inline-support-link';
 import { Text } from '../../../../components/text';
 import { parseHtmlMessage } from '../../../../utils/html-message';
@@ -220,7 +221,7 @@ function StorySection( {
 				/>
 			</div>
 			<div className="dashboard-woopayments-landing__copy">
-				<Heading id={ headingId } level={ 2 }>
+				<Heading level={ 2 } variant="heading-xl" id={ headingId }>
 					{ title }
 				</Heading>
 				{ children }
@@ -263,13 +264,15 @@ function RevenueShare() {
 			className="dashboard-woopayments-landing__block"
 			aria-labelledby="woopayments-landing-revenue-share"
 		>
-			<Heading id="woopayments-landing-revenue-share" level={ 2 }>
+			<Heading level={ 2 } variant="heading-xl" id="woopayments-landing-revenue-share">
 				{ __( 'How Revenue Share works' ) }
 			</Heading>
 			<div className="dashboard-woopayments-landing__columns">
 				<div className="dashboard-woopayments-landing__panel">
 					<PanelIcon src={ iconStorePlus } />
-					<Heading level={ 3 }>{ __( 'For new WooPayments clients you help launch' ) }</Heading>
+					<Heading level={ 3 } variant="heading-xl">
+						{ __( 'For new WooPayments clients you help launch' ) }
+					</Heading>
 					<p>
 						{ __(
 							'Earn a generous 5 basis points (bps) revenue share on all Total Payments Volume (TPV) processed on client sites you onboard after joining Automattic for Agencies.'
@@ -279,7 +282,7 @@ function RevenueShare() {
 				</div>
 				<div className="dashboard-woopayments-landing__panel">
 					<PanelIcon src={ iconStore } />
-					<Heading level={ 3 }>
+					<Heading level={ 3 } variant="heading-xl">
 						{ __( 'For existing WooPayments clients you already manage' ) }
 					</Heading>
 					<p>
@@ -345,7 +348,7 @@ function CommissionsAtAGlance() {
 			className="dashboard-woopayments-landing__block"
 			aria-labelledby="woopayments-landing-commissions"
 		>
-			<Heading id="woopayments-landing-commissions" level={ 2 }>
+			<Heading level={ 2 } variant="heading-xl" id="woopayments-landing-commissions">
 				{ __( 'Commissions at a glance' ) }
 			</Heading>
 			<div className="dashboard-woopayments-landing__table-wrapper">
@@ -436,7 +439,7 @@ function Benefits() {
 			aria-labelledby="woopayments-landing-benefits"
 		>
 			<div className="dashboard-woopayments-landing__block-header">
-				<Heading id="woopayments-landing-benefits" level={ 2 }>
+				<Heading level={ 2 } variant="heading-xl" id="woopayments-landing-benefits">
 					{ __( 'Benefits to share with your client' ) }
 				</Heading>
 				<Button
@@ -566,7 +569,11 @@ export function WooPaymentsLandingIntro( {
 		<>
 			<div className="dashboard-woopayments-landing__hero">
 				{ heroTitle && (
-					<Heading className="dashboard-woopayments-landing__hero-title" level={ 1 }>
+					<Heading
+						level={ 1 }
+						variant="heading-xl"
+						className="dashboard-woopayments-landing__hero-title"
+					>
 						{ heroTitle }
 					</Heading>
 				) }
@@ -584,7 +591,7 @@ export function WooPaymentsLandingIntro( {
 					src={ wooPaymentsLogo }
 					alt="WooPayments"
 				/>
-				<Heading id="woopayments-landing-title" level={ 2 }>
+				<Heading level={ 2 } variant="heading-xl" id="woopayments-landing-title">
 					{ __( 'Transform your clients’ success into real agency revenue' ) }
 				</Heading>
 				<Text render={ <p /> } className="dashboard-woopayments-landing__summary">

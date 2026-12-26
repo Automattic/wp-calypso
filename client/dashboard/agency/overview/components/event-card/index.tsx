@@ -1,10 +1,11 @@
-import { Button, __experimentalHeading as Heading } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { createInterpolateElement } from '@wordpress/element';
 import { Stack } from '@wordpress/ui';
 import { Fragment } from 'react';
 import { ButtonStack } from '../../../../components/button-stack';
 import { Card, CardBody } from '../../../../components/card';
+import { Heading } from '../../../../components/heading';
 import RouterLinkButton from '../../../../components/router-link-button';
 import { Text } from '../../../../components/text';
 import { isDashboardPath } from '../../../../utils/link';
@@ -38,7 +39,7 @@ export function SingleEventCard( {
 									{ when }
 								</Text>
 							) }
-							<Heading level={ 2 } size={ 15 } weight={ 500 } lineHeight="20px">
+							<Heading level={ 2 } variant="heading-lg">
 								{ title }
 							</Heading>
 							{ subtitle && (

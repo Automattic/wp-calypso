@@ -1,5 +1,5 @@
-import { __experimentalHeading as Heading } from '@wordpress/components';
 import { Stack } from '@wordpress/ui';
+import { Heading } from '../../../../components/heading';
 import { Text } from '../../../../components/text';
 import type { ReactNode } from 'react';
 
@@ -17,7 +17,7 @@ export default function StepHeading( { step, children }: { step: number; childre
 					{ step }
 				</Text>
 			</Stack>
-			<Heading level={ 3 } size={ 15 } weight={ 500 }>
+			<Heading level={ 3 } variant="heading-lg">
 				{ children }
 			</Heading>
 		</Stack>

@@ -3,13 +3,13 @@ import { formatCurrency } from '@automattic/number-formatters';
 import {
 	CheckboxControl,
 	__experimentalConfirmDialog as ConfirmDialog,
-	__experimentalHeading as Heading,
 } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useState, useEffect, useMemo, Fragment } from 'react';
 import { useLocale } from '../../../../app/locale';
 import { CardDivider } from '../../../../components/card';
+import { Heading } from '../../../../components/heading';
 import { Text } from '../../../../components/text';
 import { formatDate } from '../../../../utils/datetime';
 import {
@@ -125,7 +125,9 @@ export function UpcomingRenewalsDialog( {
 		>
 			<Stack direction="column" gap="lg">
 				<Stack direction="column" gap="sm">
-					<Heading>{ __( 'Upcoming renewals' ) }</Heading>
+					<Heading level={ 2 } variant="heading-xl">
+						{ __( 'Upcoming renewals' ) }
+					</Heading>
 					<Text tone="muted" className="upcoming-renewals-dialog__site-label">
 						{
 							// translators: %(siteName)s: the URL of the site

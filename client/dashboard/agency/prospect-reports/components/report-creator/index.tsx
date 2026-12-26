@@ -1,12 +1,6 @@
 import { startAmplifyReportMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import {
-	BaseControl,
-	Button,
-	Icon,
-	__experimentalSpacer as Spacer,
-	__experimentalHeading as Heading,
-} from '@wordpress/components';
+import { BaseControl, Button, Icon, __experimentalSpacer as Spacer } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __, isRTL, sprintf } from '@wordpress/i18n';
 import { error as errorIcon } from '@wordpress/icons';
@@ -16,6 +10,7 @@ import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { Card, CardBody } from '../../../../components/card';
 import Grid from '../../../../components/grid';
+import { Heading } from '../../../../components/heading';
 import { Text } from '../../../../components/text';
 import { getReportTiming } from '../../constants';
 import { normalizeAmplifyUrl } from '../../utils/url';
@@ -179,7 +174,7 @@ export function AmplifyOverviewIntro( { mode }: { mode: AmplifyMode } ) {
 				<AmplifyScorePreview mode={ mode } />
 			</div>
 			<div className="dashboard-amplify-overview__intro">
-				<Heading id="dashboard-amplify-title" level={ 2 }>
+				<Heading level={ 2 } variant="heading-xl" id="dashboard-amplify-title">
 					{ __( 'Turn a prospect’s homepage into your next winning pitch' ) }
 				</Heading>
 				<div className="dashboard-amplify-overview__summary">

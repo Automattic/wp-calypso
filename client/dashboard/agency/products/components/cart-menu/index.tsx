@@ -2,7 +2,6 @@ import { formatCurrency } from '@automattic/number-formatters';
 import {
 	Button,
 	Dropdown,
-	__experimentalHeading as Heading,
 	__experimentalNumberControl as NumberControl,
 } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
@@ -11,6 +10,7 @@ import { Stack } from '@wordpress/ui';
 import { Fragment, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import Divider from '../../../../components/divider';
+import { Heading } from '../../../../components/heading';
 import RouterLinkButton from '../../../../components/router-link-button';
 import { Text } from '../../../../components/text';
 import { TextBlur } from '../../../../components/text-blur';
@@ -171,7 +171,7 @@ export default function CartMenu( {
 				) }
 				renderContent={ () => (
 					<Stack direction="column" gap="md" className="dashboard-marketplace-products__cart">
-						<Heading level={ 3 } size={ 13 }>
+						<Heading level={ 3 } variant="heading-md">
 							{ __( 'Your cart' ) }
 						</Heading>
 						{ lines.length === 0 && <Text tone="muted">{ __( 'Your cart is empty.' ) }</Text> }

@@ -1,6 +1,6 @@
 import CircularProgressBar from '@automattic/components/src/circular-progress-bar';
 import { Link } from '@tanstack/react-router';
-import { Button, __experimentalHeading as Heading, Icon } from '@wordpress/components';
+import { Button, Icon } from '@wordpress/components';
 import { isRTL, __ } from '@wordpress/i18n';
 import { chevronLeft, chevronRight } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
@@ -11,6 +11,7 @@ import { Card, CardBody } from '../../components/card';
 import { isOnboardingUrl, isRelativeUrl } from '../../utils/url';
 import ComponentViewTracker from '../component-view-tracker';
 import Divider from '../divider';
+import { Heading } from '../heading';
 import { Text } from '../text';
 import { TextBlur } from '../text-blur';
 import { Truncate } from '../truncate';
@@ -147,12 +148,7 @@ export default function OverviewCard( {
 				</Stack>
 				<Stack gap="sm" align="baseline" justify="flex-start">
 					<Stack direction="column" gap="sm">
-						<Heading
-							level={ 2 }
-							size={ 20 }
-							variant={ disabled ? 'muted' : undefined }
-							weight={ 500 }
-						>
+						<Heading level={ 2 } variant="heading-xl" tone={ disabled ? 'muted' : undefined }>
 							<TextBlur isBlurred={ !! isLoading } length={ 10 }>
 								{ renderHeading() }
 							</TextBlur>

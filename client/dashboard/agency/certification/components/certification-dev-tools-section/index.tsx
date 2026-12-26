@@ -1,10 +1,11 @@
-import { Button, Icon, __experimentalHeading as Heading } from '@wordpress/components';
+import { Button, Icon } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
 import { check } from '@wordpress/icons';
 import { Badge, Stack } from '@wordpress/ui';
 import { Card, CardBody } from '../../../../components/card';
 import Grid from '../../../../components/grid';
+import { Heading } from '../../../../components/heading';
 import RouterLinkButton from '../../../../components/router-link-button';
 import { Text } from '../../../../components/text';
 import NewTabLabel from '../../../components/new-tab-label';
@@ -65,7 +66,7 @@ export default function CertificationDevToolsSection( {
 					<Stack direction="column" gap="lg" align="flex-start" justify="flex-start">
 						<Stack direction="column" gap="sm">
 							<Stack gap="sm" align="center" justify="flex-start" wrap="wrap">
-								<Heading level={ 2 } size={ 20 } weight={ 500 }>
+								<Heading level={ 2 } variant="heading-xl">
 									{ __( 'Advanced Professional WordPress Developer' ) }
 								</Heading>
 							</Stack>
@@ -107,7 +108,7 @@ export default function CertificationDevToolsSection( {
 								{ __( 'Your agency’s discount' ) }
 							</Text>
 							<Stack gap="md" align="center" justify="flex-start" wrap="wrap">
-								<Heading level={ 3 } size={ 32 } weight={ 500 } lineHeight="40px">
+								<Heading level={ 3 } variant="heading-2xl">
 									{ sprintf(
 										/* translators: %d is a percentage discount */
 										__( '%d%% off' ),

@@ -1,17 +1,13 @@
 import { userPreferenceOptimisticMutation, userPreferenceQuery } from '@automattic/api-queries';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import {
-	Button,
-	CheckboxControl,
-	Modal,
-	__experimentalHeading as Heading,
-} from '@wordpress/components';
+import { Button, CheckboxControl, Modal } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { Icon, close, external } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
 import { useEffect, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { ButtonStack } from '../../../../components/button-stack';
+import { Heading } from '../../../../components/heading';
 import { Text } from '../../../../components/text';
 import NewTabLabel from '../../../components/new-tab-label';
 import glow from '../../../images/glow.jpg';
@@ -138,7 +134,7 @@ function CrossoverModal( {
 					</Stack>
 				</Stack>
 				<Stack direction="column" gap="xl" className="a4a-crossover-content">
-					<Heading level={ 2 } size={ 20 } weight={ 500 } lineHeight="28px">
+					<Heading level={ 2 } variant="heading-xl">
 						{ destination.title }
 					</Heading>
 					<Stack direction="column" gap="lg" render={ <ul /> } className="a4a-crossover-rows">

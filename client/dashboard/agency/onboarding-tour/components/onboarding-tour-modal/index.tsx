@@ -1,5 +1,5 @@
 import { useRouter } from '@tanstack/react-router';
-import { Button, __experimentalHeading as Heading, Modal } from '@wordpress/components';
+import { Button, Modal } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { getScrollContainer } from '@wordpress/dom';
 import { __ } from '@wordpress/i18n';
@@ -8,6 +8,7 @@ import { Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { useEffect, useMemo, useRef } from 'react';
 import { ButtonStack } from '../../../../components/button-stack';
+import { Heading } from '../../../../components/heading';
 import { Notice } from '../../../../components/notice';
 import PageDots from '../../../../components/page-dots';
 import { Text } from '../../../../components/text';
@@ -236,7 +237,7 @@ export default function OnboardingTourModal( {
 											aria-hidden={ section.id !== currentSectionId }
 										>
 											<Stack direction="column" gap="lg" justify="flex-start">
-												<Heading level={ 2 } size={ 20 } weight={ 500 }>
+												<Heading level={ 2 } variant="heading-xl">
 													{ section.heading }
 												</Heading>
 												<Stack direction="column" gap="sm">

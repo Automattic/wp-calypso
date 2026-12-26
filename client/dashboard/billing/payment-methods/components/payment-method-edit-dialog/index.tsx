@@ -1,10 +1,8 @@
-import {
-	__experimentalConfirmDialog as ConfirmDialog,
-	__experimentalHeading as Heading,
-} from '@wordpress/components';
+import { __experimentalConfirmDialog as ConfirmDialog } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
+import { Heading } from '../../../../components/heading';
 import { Text } from '../../../../components/text';
 import { PaymentMethodDetails } from '../payment-method-details';
 import { TaxLocationForm, defaultTaxLocation } from '../tax-location-form';
@@ -36,7 +34,7 @@ export function PaymentMethodEditDialog( {
 			onCancel={ onCancel }
 		>
 			<Stack direction="column" gap="xl">
-				<Heading level={ 2 } size={ 20 } weight={ 500 }>
+				<Heading level={ 2 } variant="heading-xl">
 					{ __( 'Edit billing address' ) }
 				</Heading>
 				<Text>{ __( 'Set the billing address for the following payment method.' ) }</Text>

@@ -1,14 +1,11 @@
 import { checkDomainAuthCode, startDomainInboundTransfer } from '@automattic/api-core';
 import { useNavigate } from '@tanstack/react-router';
-import {
-	Button,
-	__experimentalHeading as Heading,
-	__experimentalInputControl as InputControl,
-} from '@wordpress/components';
+import { Button, __experimentalInputControl as InputControl } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { Card, CardBody } from '../../../../components/card';
+import { Heading } from '../../../../components/heading';
 import Notice from '../../../../components/notice';
 import { Text } from '../../../../components/text';
 import { TransferStepComponentProps } from '../../types';
@@ -68,7 +65,7 @@ export function TransferAuthCode( { domainName, siteId }: TransferStepComponentP
 			<Card>
 				<CardBody>
 					<Stack direction="column" gap="lg">
-						<Heading level="3">
+						<Heading level={ 3 } variant="heading-xl">
 							{ sprintf(
 								/* translators: %s: the domain name that is being transferred (ex.: example.com) */
 								__( 'Enter the authorization code for %s.' ),

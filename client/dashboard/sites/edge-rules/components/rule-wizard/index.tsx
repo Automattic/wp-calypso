@@ -13,7 +13,6 @@ import { speak } from '@wordpress/a11y';
 import {
 	Button,
 	__experimentalHStack as HStack,
-	__experimentalHeading as Heading,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
@@ -25,6 +24,7 @@ import { useIntlLocale, useLocale } from '../../../../app/locale';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
 import { Card, CardBody } from '../../../../components/card';
+import { Heading } from '../../../../components/heading';
 import { Notice } from '../../../../components/notice';
 import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
@@ -434,12 +434,11 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 										) }
 									</Text>
 									<Heading
+										level={ 2 }
+										variant="heading-xl"
 										ref={ stepHeadingRef }
 										className="edge-rule-wizard__step-heading"
 										tabIndex={ -1 }
-										level={ 2 }
-										size={ 20 }
-										weight={ 500 }
 									>
 										{ getStepTitle( step ) }
 									</Heading>

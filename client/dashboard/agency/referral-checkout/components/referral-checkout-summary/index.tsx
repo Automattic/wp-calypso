@@ -1,10 +1,11 @@
 import { formatCurrency } from '@automattic/number-formatters';
-import { Button, Tooltip, __experimentalHeading as Heading } from '@wordpress/components';
+import { Button, Tooltip } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { check, Icon } from '@wordpress/icons';
 import { Link, Stack } from '@wordpress/ui';
 import { Card, CardBody, CardDivider, CardHeader } from '../../../../components/card';
+import { Heading } from '../../../../components/heading';
 import { SectionHeader } from '../../../../components/section-header';
 import { Text } from '../../../../components/text';
 import { TextBlur } from '../../../../components/text-blur';
@@ -192,7 +193,7 @@ export default function ReferralSummary( {
 						<>
 							<Stack gap="sm" align="baseline" justify="space-between">
 								<Text variant="heading-md">{ __( 'Total your client will pay' ) }</Text>
-								<Heading level={ 3 } size={ 20 }>
+								<Heading level={ 3 } variant="heading-xl">
 									<TextBlur isBlurred={ ! isTotalReady }>
 										{ formatCurrency( total, currency ) + suffix }
 									</TextBlur>

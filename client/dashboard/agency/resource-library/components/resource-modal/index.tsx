@@ -1,9 +1,10 @@
 import { speak } from '@wordpress/a11y';
-import { Button, Modal, __experimentalHeading as Heading } from '@wordpress/components';
+import { Button, Modal } from '@wordpress/components';
 import { __, isRTL } from '@wordpress/i18n';
 import { check, chevronLeft, chevronRight, closeSmall } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
 import { useEffect, useRef, useState } from 'react';
+import { Heading } from '../../../../components/heading';
 import { Text } from '../../../../components/text';
 import ResourceBadges from '../resource-badges';
 import ResourcePreview from '../resource-preview';
@@ -151,9 +152,7 @@ export default function ResourceModal( {
 					<Stack direction="column" gap="md">
 						<Heading
 							level={ 2 }
-							size={ 32 }
-							weight={ 600 }
-							lineHeight={ 1.15 }
+							variant="heading-2xl"
 							className="dashboard-resources-learn__modal-title"
 						>
 							{ resource.name }
