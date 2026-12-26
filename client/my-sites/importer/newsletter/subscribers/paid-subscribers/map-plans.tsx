@@ -1,5 +1,6 @@
 import { formatCurrency } from '@automattic/number-formatters';
-import { useIsMutating, useQueryClient } from '@tanstack/react-query';
+import { useIsFetching, useIsMutating, useQueryClient } from '@tanstack/react-query';
+import { Notice } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { useI18n } from '@wordpress/react-i18n';
 import { useEffect, useState, useRef } from 'react';
@@ -12,6 +13,8 @@ import {
 	TYPE_TIER,
 } from 'calypso/my-sites/earn/memberships/constants';
 import { Product } from 'calypso/my-sites/earn/types';
+import ImporterActionButton from 'calypso/my-sites/importer/importer-action-buttons/action-button';
+import ImporterActionButtonContainer from 'calypso/my-sites/importer/importer-action-buttons/container';
 import { useSelector } from 'calypso/state';
 import { getProductsForSiteId } from 'calypso/state/memberships/product-list/selectors';
 import { SubscribersStepProps } from '../../types';
@@ -75,6 +78,8 @@ export default function MapPlans( {
 	const currentStep = 'subscribers';
 
 	const queryClient = useQueryClient();
+	const importerQueryKey = [ 'paid-newsletter-importer', selectedSite.ID, engine ];
+	const isRefetchingPlans = useIsFetching( { queryKey: importerQueryKey } ) > 0;
 	const isSavingCompPlan = useIsMutating( { mutationKey: setCompPlanMutationKey } ) > 0;
 
 	const newsletterTiers = useSelector( ( state ) =>
@@ -101,7 +106,7 @@ export default function MapPlans( {
 		newsletterTiersRef.current = newsletterTiers;
 
 		if ( newlyAddedNewsletterTier ) {
-			const stripePlan = cardData.plans.find(
+			const stripePlan = cardData.plans?.find(
 				( plan: any ) => plan.product_id === stripePlanRef.current
 			);
 
@@ -129,6 +134,31 @@ export default function MapPlans( {
 		mapStripePlanToProduct,
 		cardData,
 	] );
+
+	if ( ! Array.isArray( cardData.plans ) ) {
+		return (
+			<>
+				<h2>{ __( 'Paid subscribers' ) }</h2>
+				<Notice isDismissible={ false } status="error">
+					{ __( 'We couldn’t load your Stripe plans. Please try again.' ) }
+				</Notice>
+				<ImporterActionButtonContainer>
+					<ImporterActionButton
+						primary
+						busy={ isRefetchingPlans }
+						disabled={ isRefetchingPlans }
+						onClick={ () =>
+							queryClient.invalidateQueries( {
+								queryKey: importerQueryKey,
+							} )
+						}
+					>
+						{ __( 'Try again' ) }
+					</ImporterActionButton>
+				</ImporterActionButtonContainer>
+			</>
+		);
+	}
 
 	const monthyPlan = cardData.plans.find( ( plan: any ) => plan.plan_interval === 'month' );
 	const annualPlan = cardData.plans.find( ( plan: any ) => plan.plan_interval === 'year' );
