@@ -1,4 +1,5 @@
 import { localizeUrl } from '@automattic/i18n-utils';
+import { isForumDraftMockEnabled } from '@automattic/odie-client/src/utils/forum-draft-mock';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useEffect } from '@wordpress/element';
 import { HELP_CENTER_STORE } from '../stores';
@@ -70,6 +71,17 @@ export const useActionHooks = () => {
 					setNavigateToRoute( '/odie' );
 					setShowHelpCenter( true );
 				}
+			},
+		},
+
+		/**
+		 * Open to a new chat with a mocked forum draft.
+		 */
+		{
+			condition: isForumDraftMockEnabled,
+			action() {
+				setNavigateToRoute( '/odie' );
+				setShowHelpCenter( true );
 			},
 		},
 

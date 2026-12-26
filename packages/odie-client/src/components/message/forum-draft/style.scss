@@ -1,0 +1,151 @@
+@import '@wordpress/base-styles/colors';
+
+.odie-chatbox-message .odie-forum-draft {
+	--odie-forum-draft-accent: var(
+		--wp-components-color-accent,
+		var( --wp-admin-theme-color, #3858e9 )
+	);
+
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	box-sizing: border-box;
+	width: 100%;
+	margin-top: 16px;
+	padding: 16px;
+	border: 1px solid $gray-300;
+	border-radius: 16px;
+	font-size: 0.875rem;
+	line-height: 1.4;
+
+	p {
+		margin: 0;
+		padding: 0;
+	}
+
+	.components-base-control,
+	.components-base-control__field {
+		margin-bottom: 0;
+	}
+
+	textarea {
+		resize: vertical;
+	}
+
+	.odie-forum-draft__badge {
+		align-self: flex-start;
+		padding: 2px 8px;
+		border-radius: 4px;
+		background: color-mix( in srgb, var( --odie-forum-draft-accent ) 10%, transparent );
+		color: var( --odie-forum-draft-accent );
+		font-size: 0.75rem;
+		font-weight: 500;
+	}
+
+	.odie-forum-draft__heading {
+		margin: 0;
+		outline: none;
+		font-size: 1.25rem;
+		font-weight: 600;
+		line-height: 1.3;
+	}
+
+	.odie-forum-draft__badge + .odie-forum-draft__heading {
+		margin-top: -8px;
+	}
+
+	.odie-forum-draft__privacy {
+		display: flex;
+		gap: 12px;
+		padding: 12px;
+		border-radius: 8px;
+		background: color-mix( in srgb, var( --odie-forum-draft-accent ) 8%, transparent );
+		font-size: 0.875rem;
+
+		> div {
+			flex: 1;
+			min-width: 0;
+		}
+	}
+
+	.odie-forum-draft__privacy-icon,
+	.odie-forum-draft__posted-icon {
+		flex-shrink: 0;
+	}
+
+	.odie-forum-draft__findings {
+		margin: 8px 0 0;
+		padding: 0;
+		list-style: none;
+
+		li {
+			display: flex;
+			align-items: baseline;
+			justify-content: space-between;
+			gap: 8px;
+			margin: 0;
+			padding: 6px 0;
+			border-top: 1px solid color-mix( in srgb, currentcolor 15%, transparent );
+		}
+
+		span {
+			min-width: 0;
+			font-size: inherit;
+			overflow-wrap: anywhere;
+		}
+
+		button {
+			flex-shrink: 0;
+			font-size: inherit;
+		}
+	}
+
+	.odie-forum-draft__error {
+		color: $alert-red;
+	}
+
+	.odie-forum-draft__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+
+	&.is-posted {
+		flex-direction: row;
+		gap: 12px;
+	}
+
+	.odie-forum-draft__posted-icon {
+		color: $alert-green;
+	}
+
+	.odie-forum-draft__posted-title {
+		margin: 4px 0 8px;
+	}
+
+	&.is-collapsed {
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+
+		button {
+			flex-shrink: 0;
+		}
+	}
+
+	.odie-forum-draft__collapsed-text {
+		min-width: 0;
+	}
+
+	.odie-forum-draft__collapsed-heading {
+		margin: 0;
+		font-size: 0.875rem;
+		font-weight: 600;
+	}
+
+	.odie-forum-draft__collapsed-title {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+}

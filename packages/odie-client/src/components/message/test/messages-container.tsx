@@ -20,13 +20,15 @@ const mockTrackEvent = vi.fn();
 
 // Changed by each test.
 let mockSearchParams = new URLSearchParams();
+let mockIsTestMode = false;
 
 vi.mock( '@automattic/i18n-utils', () => ( {
 	useHasEnTranslation: () => () => true,
+	localizeUrl: ( url: string ) => url,
 } ) );
 
 vi.mock( '@automattic/zendesk-client', () => ( {
-	isTestModeEnvironment: () => false,
+	isTestModeEnvironment: () => mockIsTestMode,
 } ) );
 
 vi.mock( '@wordpress/components', () => ( {
@@ -494,5 +496,53 @@ describe( 'MessagesContainer routing step', () => {
 		rerender( container() );
 
 		expect( mockCreateZendeskConversation ).toHaveBeenCalledWith( { createdFrom: 'direct_url' } );
+	} );
+} );
+
+describe( 'MessagesContainer forum draft mock', () => {
+	const mockedReply = () => screen.queryByText( /I drafted a question/ );
+	const firstMessage = [ { content: 'Hello', role: 'user', type: 'message' } ] as Message[];
+
+	beforeEach( () => {
+		window.history.replaceState( {}, '', '/?help-center=forum-draft' );
+		mockSearchParams = new URLSearchParams();
+		mockIsTestMode = true;
+	} );
+
+	afterEach( () => {
+		window.history.replaceState( {}, '', '/' );
+		mockIsTestMode = false;
+	} );
+
+	it( 'stays off outside test environments', () => {
+		mockIsTestMode = false;
+		mockContext();
+		render( container() );
+
+		expect( mockedReply() ).toBeNull();
+	} );
+
+	it( 'stays when the first message gives the chat an ID, and goes in another chat', () => {
+		mockContext();
+		const { rerender } = render( container() );
+		expect( mockedReply() ).not.toBeNull();
+
+		mockContext( { messages: firstMessage } );
+		mockSearchParams = new URLSearchParams( 'id=new-chat' );
+		rerender( container() );
+		expect( mockedReply() ).not.toBeNull();
+
+		mockSearchParams = new URLSearchParams( 'id=other-chat' );
+		rerender( container() );
+		expect( mockedReply() ).toBeNull();
+	} );
+
+	it( 'goes when an existing chat is opened before the first message', () => {
+		mockContext();
+		const { rerender } = render( container() );
+		mockSearchParams = new URLSearchParams( 'id=other-chat' );
+		rerender( container() );
+
+		expect( mockedReply() ).toBeNull();
 	} );
 } );
