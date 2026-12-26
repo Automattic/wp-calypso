@@ -614,10 +614,9 @@ const navigateToSite =
 		}
 	};
 
-const mapState = ( state ) => {
+const mapState = ( state, ownProps ) => {
 	const user = getCurrentUser( state );
-
-	return {
+	const reduxProps = {
 		hasLoadedSites: hasLoadedSites( state ),
 		sites: getSites( state, false ),
 		siteCount: getUserSiteCountForPlatform( user ),
@@ -627,6 +626,20 @@ const mapState = ( state ) => {
 		allSitesSingleUser: areAllSitesSingleUser( state ),
 		hasAllSitesList: hasAllSitesList( state ),
 		hasSiteWithPlugins: canAnySiteHavePlugins( state ),
+	};
+
+	if ( ! Array.isArray( ownProps.sites ) ) {
+		return reduxProps;
+	}
+
+	return {
+		...reduxProps,
+		hasLoadedSites: true,
+		sites: ownProps.sites,
+		siteCount: ownProps.sites.length,
+		visibleSiteCount: ownProps.sites.length,
+		visibleSites: ownProps.sites,
+		hasAllSitesList: true,
 	};
 };
 
