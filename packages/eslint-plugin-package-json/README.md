@@ -51,7 +51,7 @@ Using that config, ESLint won't allow comments in `.json` files, except for `tsc
 
 ## Linting package.json
 
-We have an adapter to use all rules from [`npm-package-json-lint`](https://npmpackagejsonlint.org/docs/en/rules) as ESLint rules. For example, the rule [`require-author`](https://npmpackagejsonlint.org/docs/en/rules/required-node/require-author) is exposed as the ESLint rule `@automattic/json/require-author`. You can use this mapping to enable, disable and configure rules as needed. Example:
+We have an adapter to use all rules from [`npm-package-json-lint`](https://npmpackagejsonlint.org/docs/rules) as ESLint rules. For example, the rule [`require-author`](https://npmpackagejsonlint.org/docs/rules/required-node/require-author) is exposed as the ESLint rule `@automattic/json/require-author`. You can use this mapping to enable, disable and configure rules as needed. Example:
 
 ```js
 export default defineConfig( [

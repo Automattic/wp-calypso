@@ -686,10 +686,10 @@ These important statements are part of the abstraction. As for the side effects:
 
 ## React components
 
-- Use [stateless function components or the `React.Component` class](https://facebook.github.io/react/docs/components-and-props.html#functional-and-class-components) instead of `React.createClass`
+- Use [stateless function components or the `React.Component` class](https://legacy.reactjs.org/docs/components-and-props.html#function-and-class-components) instead of `React.createClass`
   - Unlike `React.createClass`, methods of components extending `React.Component` are not automatically bound to the instance. Instead, you will need to bind the functions in your component's constructor or use [class instance property initializers](https://github.com/tc39/proposal-class-public-fields)
 - Use TypeScript to describe a component's props. Don't add `propTypes`: React 19 ignores them.
-- Use [JSX](https://facebook.github.io/jsx/) for creating React elements, like those returned from a component's `render` function
+- Use [JSX](https://github.com/facebook/jsx) for creating React elements, like those returned from a component's `render` function
 - Methods that are bound to event handlers should have descriptive names.
   - Avoid naming methods after event handlers like `onClick`, `onSubmit`, etc.
   - You can use fat arrow functions if it makes handling the event cleaner.
