@@ -33,7 +33,7 @@ function EmptyStateWrapper( {
 	isCompact?: boolean;
 	children: ReactNode;
 } ) {
-	const cardRef = useRef< HTMLElement >( null );
+	const cardRef = useRef< HTMLDivElement >( null );
 
 	// Calculate the vertical offset once on mount to set a consistent min-height.
 	// This keeps the visual layout stable between view transitions. It's fine if

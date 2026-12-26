@@ -46,7 +46,7 @@ const SiteDomainDataViews = ( { site, domains }: { site: Site; domains: DomainSu
 
 	return (
 		<Card>
-			<CardHeader direction="column" expanded={ false }>
+			<CardHeader>
 				<SectionHeader
 					title={ __( 'Domain names' ) }
 					level={ 3 }

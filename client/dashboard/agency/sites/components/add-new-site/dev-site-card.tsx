@@ -27,7 +27,10 @@ export default function DevSiteCard( {
 	const [ isGateOpen, setIsGateOpen ] = useState( false );
 
 	return (
-		<Card isBorderless variant="secondary">
+		<Card
+			isBorderless
+			style={ { backgroundColor: 'var( --wpds-color-background-surface-neutral-weak )' } }
+		>
 			{ isGateOpen && <ApprovalGate kind="dev-site" onClose={ () => setIsGateOpen( false ) } /> }
 			<CardBody>
 				<Stack direction="column" gap="lg">
