@@ -16,6 +16,7 @@
 		{ "path": "../wpcom-checkout" },
 		{ "path": "../zendesk-client" },
 		{ "path": "../agents-manager" },
+		{ "path": "../agenttic-ui" },
 		{ "path": "../support-articles" },
 		{ "path": "../launchpad" },
 		{ "path": "../calypso-analytics" },
