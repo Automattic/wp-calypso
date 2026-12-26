@@ -440,8 +440,19 @@ describe( 'actions', () => {
 			} );
 		} );
 
+		test( 'should not report a site as inaccessible when only Jetpack is missing', async () => {
+			const site = await requestSite( 123456789 )( spy, () => {} );
+
+			expect( site ).not.toHaveProperty( '__inaccessible_jetpack_error' );
+		} );
+
 		test( 'should retry with force wpcom when the Jetpack site is inaccessible', async () => {
-			await requestSite( 987654321 )( spy, () => {} );
+			const site = await requestSite( 987654321 )( spy, () => {} );
+
+			expect( site.__inaccessible_jetpack_error.message ).toMatch(
+				'The Jetpack site is inaccessible'
+			);
+			// The error must stay out of the persisted sites state.
 
 			expect( spy ).toHaveBeenCalledWith(
 				receiveSite( {

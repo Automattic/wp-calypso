@@ -10,8 +10,10 @@ import { QueryClient } from '@tanstack/react-query';
 import configureStore from 'redux-mock-store';
 import { thunk } from 'redux-thunk';
 import { vi } from 'vitest';
+import { dashboardLink } from 'calypso/dashboard/utils/link';
 import { prefetchHomeLayout } from 'calypso/data/home/use-home-layout-query';
 import { getLoggedInLandingPage } from 'calypso/lib/landing-page';
+import { requestSite } from 'calypso/state/sites/actions';
 import isSiteBigSkyTrial from 'calypso/state/sites/plans/selectors/is-site-big-sky-trial';
 import { canCurrentUserUseCustomerHome } from 'calypso/state/sites/selectors';
 import { getSelectedSite } from 'calypso/state/ui/selectors';
@@ -209,6 +211,27 @@ describe( 'maybeRedirect', () => {
 	afterEach( () => {
 		vi.restoreAllMocks();
 		window.history.replaceState( null, '', '/' );
+	} );
+
+	it( 'sends an unreachable site to the Dashboard instead of wp-admin', async () => {
+		const site = {
+			ID: 1,
+			slug: 'example.com',
+			capabilities: { manage_options: true },
+			options: { wpcom_ai_launchpad_no_guidance: true },
+		};
+		getSelectedSite.mockReturnValueOnce( site );
+		requestSite.mockReturnValueOnce( async () => ( {
+			...site,
+			__inaccessible_jetpack_error: new Error( 'The Jetpack site is inaccessible' ),
+		} ) );
+		const next = vi.fn();
+
+		await maybeRedirect( buildSiteContext(), next );
+
+		expect( browserLocation.replace ).toHaveBeenCalledTimes( 1 );
+		expect( browserLocation.replace ).toHaveBeenCalledWith( dashboardLink( '/sites/example.com' ) );
+		expect( next ).not.toHaveBeenCalled();
 	} );
 
 	it( 'sends no-guidance sites to the wp-admin dashboard', async () => {
