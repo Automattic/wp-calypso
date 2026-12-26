@@ -16,6 +16,14 @@ type EmailNonDomainOwnerNoticeProps = {
 export const EmailNonDomainOwnerNotice = ( props: EmailNonDomainOwnerNoticeProps ) => {
 	const { domain } = props;
 
+	if ( domain?.expired ) {
+		return (
+			<Notice status="warning" isDismissible={ false }>
+				{ __( 'Your domain has expired. Renew your domain to add email.' ) }
+			</Notice>
+		);
+	}
+
 	const ownerUserName = domain?.owner;
 
 	const isPrivacyAvailable = domain?.privacy_available;
