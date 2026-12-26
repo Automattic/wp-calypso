@@ -76,6 +76,10 @@
 
 	.value {
 		flex-basis: $metric-column-width;
+		min-width: 0;
+		white-space: normal;
+		overflow-wrap: break-word;
+		hyphens: auto;
 	}
 
 	/* Grid, not flex: Firefox sizes an auto-basis flex wrapper from the cells' text,

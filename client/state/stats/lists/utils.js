@@ -1256,6 +1256,7 @@ export const normalizers = {
 				unique_opens,
 				unique_clicks,
 				total_sends,
+				tracking_disabled,
 			} ) => {
 				const detailPage = site ? `/stats/email/opens/day/${ id }/${ site.slug }` : null;
 				return {
@@ -1272,6 +1273,7 @@ export const normalizers = {
 					unique_opens: unique_opens || '0',
 					unique_clicks: unique_clicks || '0',
 					total_sends: total_sends || '0',
+					tracking_disabled: Boolean( tracking_disabled ),
 					page: detailPage,
 					actions: [
 						{
