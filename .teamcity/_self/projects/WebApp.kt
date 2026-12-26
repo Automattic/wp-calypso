@@ -1117,6 +1117,7 @@ object PlaywrightTestDashboardPRMatrix : BuildType({
 			triggerRules = """
 				-:**.md
 				+:client/dashboard/**
+				+:client/lib/color-scheme/**
 				+:packages/**
 				+:test/e2e/specs/dashboard/**
 				+:.yarnrc.yml
