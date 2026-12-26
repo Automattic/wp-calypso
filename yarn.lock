@@ -696,7 +696,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@automattic/calypso-babel-config@workspace:packages/calypso-babel-config"
   dependencies:
-    "@babel/core": "npm:^8.1.8"
+    "@babel/core": "npm:^8.1.9"
     "@babel/helpers": "npm:^8.1.8"
     "@babel/plugin-transform-duplicate-named-capturing-groups-regex": "npm:^8.1.5"
     "@babel/plugin-transform-explicit-resource-management": "npm:^8.1.5"
@@ -719,7 +719,7 @@ __metadata:
     "@automattic/languages": "workspace:^"
     "@automattic/webpack-rtl-plugin": "workspace:^"
     "@babel/compat-data": "npm:^8.1.7"
-    "@babel/core": "npm:^8.1.8"
+    "@babel/core": "npm:^8.1.9"
     "@swc/core": "npm:^1.11.24"
     "@typescript/native": "npm:typescript@^7.1.2"
     "@wordpress/browserslist-config": "catalog:"
@@ -3163,7 +3163,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@babel/core@npm:^8.1.8":
+"@babel/core@npm:^8.1.9":
   version: 8.1.9
   resolution: "@babel/core@npm:8.1.9"
   dependencies:
@@ -12478,7 +12478,7 @@ __metadata:
     "@automattic/wpcom-checkout": "workspace:^"
     "@automattic/wpcom-template-parts": "workspace:^"
     "@automattic/zendesk-client": "workspace:^"
-    "@babel/core": "npm:^8.1.8"
+    "@babel/core": "npm:^8.1.9"
     "@date-fns/tz": "npm:^1.5.0"
     "@emotion/cache": "npm:^11.14.0"
     "@emotion/css": "npm:^11.13.5"
@@ -25872,11 +25872,11 @@ __metadata:
     "@automattic/wpcom-template-parts": "workspace:^"
     "@automattic/zendesk-client": "workspace:^"
     "@babel/code-frame": "npm:^8.1.8"
-    "@babel/core": "npm:^8.1.8"
-    "@babel/generator": "npm:^8.1.8"
+    "@babel/core": "npm:^8.1.9"
+    "@babel/generator": "npm:^8.1.9"
     "@babel/helper-module-imports": "npm:^8.1.5"
     "@babel/helper-plugin-utils": "npm:^8.1.5"
-    "@babel/parser": "npm:^8.1.8"
+    "@babel/parser": "npm:^8.1.9"
     "@babel/runtime": "npm:^8.1.8"
     "@babel/template": "npm:^8.1.5"
     "@babel/traverse": "npm:^8.1.8"
