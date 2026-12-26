@@ -43,6 +43,7 @@
 		"ciab/allow-domain-features": true,
 		"ciab/custom-branding": true,
 		"cookie-banner": true,
+		"copy-site/data-center": false,
 		"current-site/domain-warning": false,
 		"current-site/notice": true,
 		"dark-mode": false,

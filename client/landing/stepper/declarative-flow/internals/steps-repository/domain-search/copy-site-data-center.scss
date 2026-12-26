@@ -1,0 +1,40 @@
+@import '@wordpress/base-styles/breakpoints';
+@import '@wordpress/base-styles/mixins';
+
+.copy-site-data-center {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	box-sizing: border-box;
+	inline-size: fit-content;
+	max-inline-size: 100%;
+	// The step header leaves more space below it than this line needs.
+	margin: -48px auto 24px;
+	padding: 12px 16px;
+	border: 1px solid var( --color-border-subtle );
+	border-radius: 4px;
+	background: var( --color-surface );
+	font-size: 0.875rem;
+
+	@include break-small {
+		margin-block-start: -24px;
+	}
+
+	svg {
+		margin-inline-end: 4px;
+		fill: currentColor;
+		vertical-align: middle;
+	}
+}
+
+.copy-site-data-center__value {
+	min-inline-size: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.copy-site-data-center__popover .components-popover__content {
+	inline-size: 320px;
+	padding: 16px;
+}

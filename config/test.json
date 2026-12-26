@@ -39,6 +39,7 @@
 		"checkout/single-page-signup-domains": false,
 		"checkout/stripe-upi": true,
 		"cookie-banner": false,
+		"copy-site/data-center": false,
 		"current-site/domain-warning": false,
 		"current-site/notice": true,
 		"dark-mode": true,

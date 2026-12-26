@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { disable, enable } from '@automattic/calypso-config';
 import { WPCOM_FEATURES_COPY_SITE } from '@automattic/calypso-products';
 import { browserLocation } from '@automattic/calypso-url';
 import wpcomRequest from '@automattic/data-stores/src/wpcom-request';
@@ -156,40 +157,70 @@ beforeEach( () => {
 	vi.mocked( wpcom.req.post ).mockResolvedValue( undefined );
 } );
 
+async function submitStep( step: 'domains' | 'use-my-domain', search = '' ) {
+	vi.mocked( wpcomRequest ).mockResolvedValue( source );
+	vi.mocked( wpcom.req.get ).mockResolvedValue( { active: [ WPCOM_FEATURES_COPY_SITE ] } );
+	const queryClient = new QueryClient();
+	queryClient.setQueryData( [ 'purchases' ], [] );
+	const { result } = renderHookWithProvider(
+		() => ( {
+			site: useSite( sourceSlug ),
+			navigation: copySite.useStepNavigation( step, navigate ),
+		} ),
+		{
+			queryClient,
+			wrapper: ( { children }: { children: React.ReactNode } ) => (
+				<MemoryRouter
+					initialEntries={ [
+						`/?sourceSlug=${ sourceSlug }&plan=business-bundle-monthly${ search }`,
+					] }
+				>
+					{ children }
+				</MemoryRouter>
+			),
+			initialState: { currentUser: { id: 123 } },
+		}
+	);
+	await waitFor( () => expect( result.current.site?.ID ).toBe( source.ID ) );
+	await act( async () => {
+		await result.current.navigation.submit( {} );
+	} );
+}
+
 it.each( [ 'domains', 'use-my-domain' ] as const )(
 	'prepares the selected plan for site creation when entering directly through %s',
 	async ( step ) => {
-		vi.mocked( wpcomRequest ).mockResolvedValue( source );
-		vi.mocked( wpcom.req.get ).mockResolvedValue( { active: [ WPCOM_FEATURES_COPY_SITE ] } );
-		const queryClient = new QueryClient();
-		queryClient.setQueryData( [ 'purchases' ], [] );
-		const { result } = renderHookWithProvider(
-			() => ( {
-				site: useSite( sourceSlug ),
-				navigation: copySite.useStepNavigation( step, navigate ),
-			} ),
-			{
-				queryClient,
-				wrapper: ( { children }: { children: React.ReactNode } ) => (
-					<MemoryRouter
-						initialEntries={ [ `/?sourceSlug=${ sourceSlug }&plan=business-bundle-monthly` ] }
-					>
-						{ children }
-					</MemoryRouter>
-				),
-				initialState: { currentUser: { id: 123 } },
-			}
-		);
-		await waitFor( () => expect( result.current.site?.ID ).toBe( source.ID ) );
-		await act( async () => {
-			await result.current.navigation.submit( {} );
-		} );
+		await submitStep( step );
 		expect( select( ONBOARD_STORE ).getPlanCartItem() ).toEqual( {
 			product_slug: 'business-bundle-monthly',
 		} );
 		expect( navigate ).toHaveBeenCalledWith( 'create-site', { sourceSlug } );
 	}
 );
+
+describe( 'data center choice', () => {
+	beforeEach( () => enable( 'copy-site/data-center' ) );
+	afterEach( () => disable( 'copy-site/data-center' ) );
+
+	it.each( [ 'domains', 'use-my-domain' ] as const )(
+		'creates the site with the chosen data center after %s',
+		async ( step ) => {
+			await submitStep( step, '&dataCenter=ams' );
+			expect( navigate ).toHaveBeenCalledWith( 'create-site', { sourceSlug, dataCenter: 'ams' } );
+		}
+	);
+
+	it( 'ignores an unknown data center', async () => {
+		await submitStep( 'domains', '&dataCenter=lhr' );
+		expect( navigate ).toHaveBeenCalledWith( 'create-site', { sourceSlug } );
+	} );
+
+	it( 'ignores the choice while the feature is off', async () => {
+		disable( 'copy-site/data-center' );
+		await submitStep( 'domains', '&dataCenter=ams' );
+		expect( navigate ).toHaveBeenCalledWith( 'create-site', { sourceSlug } );
+	} );
+} );
 
 it.each( [ true, false ] )(
 	'opens checkout only when the saved plan is tagged (%s)',
