@@ -46,7 +46,6 @@ describe( '<Omnibar> help center node', () => {
 
 		const toolbar = screen.getByRole( 'navigation', { name: 'Toolbar' } );
 		const node = await within( toolbar ).findByRole( 'button', { name: 'Help Center' } );
-		// Without a menu title the node is icon only.
 		expect( within( node ).queryByText( 'Help Center' ) ).not.toBeInTheDocument();
 		expect( recordTracksEvent ).toHaveBeenCalledWith(
 			'calypso_inlinehelp_impression',
@@ -54,12 +53,15 @@ describe( '<Omnibar> help center node', () => {
 		);
 	} );
 
-	test( 'shows the menu title the backend sends', async () => {
-		renderNode( { ...helpCenterNode, meta: { ...helpCenterNode.meta, menu_title: 'Get Help' } } );
+	test( 'shows only the icon when the admin bar title holds icon markup', async () => {
+		renderNode( {
+			...helpCenterNode,
+			title: '<svg class="ab-icon svg-icon" aria-hidden="true"></svg>',
+		} );
 
 		const toolbar = screen.getByRole( 'navigation', { name: 'Toolbar' } );
-		const node = await within( toolbar ).findByRole( 'button', { name: 'Get Help' } );
-		expect( within( node ).getByText( 'Get Help' ) ).toBeVisible();
+		const node = await within( toolbar ).findByRole( 'button', { name: 'Help Center' } );
+		expect( node ).not.toHaveTextContent( 'svg' );
 	} );
 
 	test( 'opens the Help Center when clicking the node', async () => {

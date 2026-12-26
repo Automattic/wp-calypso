@@ -53,12 +53,13 @@ export function useHelpCenterNodeBuilder( { sectionName }: { sectionName?: strin
 	const nodeBuilder = useCallback(
 		( adminBarNode: AdminBarNode ): Partial< OmnibarNode > => {
 			const { text, tooltip } = parseAdminBarNodeTitle( adminBarNode );
-			const menuTitle = adminBarNode.meta?.menu_title || undefined;
 
 			return {
-				label: menuTitle ?? tooltip ?? text,
-				title: menuTitle,
-				tooltip: menuTitle ?? tooltip,
+				label: tooltip ?? text,
+				// The admin bar title is the icon's markup, which the shared builder copies
+				// into `title`, and the omnibar would show it as text beside the icon.
+				title: undefined,
+				tooltip,
 				href: undefined,
 				icon: <HelpCenterIcon sectionName={ sectionName } hasUnread={ hasUnread } />,
 				onClick: () => setShowHelpCenter( ! isHelpCenterShown ),
