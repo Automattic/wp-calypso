@@ -8,7 +8,7 @@ import {
 	type Site,
 	type User,
 } from '@automattic/api-core';
-import { domainForwardingQuery, siteByIdQuery } from '@automattic/api-queries';
+import { domainForwardingQuery, siteByIdQuery, siteDomainsQuery } from '@automattic/api-queries';
 import { QueryClient } from '@tanstack/react-query';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -32,12 +32,14 @@ function renderNotice( {
 	planFeatures = [],
 	isFreePlan = true,
 	forwards = [],
+	siteDomains = [ { domain: 'example.wordpress.com', wpcom_domain: true } ],
 }: {
 	domain?: Partial< Domain >;
 	siteUrl?: string;
 	planFeatures?: string[];
 	isFreePlan?: boolean;
 	forwards?: Partial< DomainForwarding >[];
+	siteDomains?: Partial< Domain >[];
 } = {} ) {
 	const domain = {
 		domain: 'example.com',
@@ -65,6 +67,7 @@ function renderNotice( {
 		domainForwardingQuery( domain.domain ).queryKey,
 		forwards as DomainForwarding[]
 	);
+	queryClient.setQueryData( siteDomainsQuery( domain.blog_id ).queryKey, siteDomains as Domain[] );
 
 	return render( <SiteAddressRedirectNotice domain={ domain } />, {
 		queryClient,
@@ -116,5 +119,14 @@ describe( 'SiteAddressRedirectNotice', () => {
 		renderNotice( { domain: { primary_domain: true } } );
 
 		expect( screen.queryByText( TITLE ) ).not.toBeInTheDocument();
+	} );
+
+	test( 'warns on a .home.blog site whose domain redirects to its free address', () => {
+		renderNotice( {
+			siteUrl: 'https://example.home.blog',
+			siteDomains: [ { domain: 'example.home.blog', wpcom_domain: true } ],
+		} );
+
+		expect( screen.getByText( TITLE ) ).toBeVisible();
 	} );
 } );

@@ -8,7 +8,7 @@ import {
 	type DomainForwarding,
 	type Site,
 } from '@automattic/api-core';
-import { domainForwardingQuery, siteByIdQuery } from '@automattic/api-queries';
+import { domainForwardingQuery, siteByIdQuery, siteDomainsQuery } from '@automattic/api-queries';
 import { QueryClient } from '@tanstack/react-query';
 import { screen } from '@testing-library/react';
 import DomainPrimaryAddressSummary from '..';
@@ -49,6 +49,9 @@ function renderSummary( {
 		domainForwardingQuery( domain.domain ).queryKey,
 		forwards as DomainForwarding[]
 	);
+	queryClient.setQueryData( siteDomainsQuery( domain.blog_id ).queryKey, [
+		{ domain: 'example.wordpress.com', wpcom_domain: true },
+	] as Domain[] );
 
 	return render( <DomainPrimaryAddressSummary domain={ domain } />, { queryClient } );
 }

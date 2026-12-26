@@ -1,5 +1,5 @@
 import { DomainSubtype } from '@automattic/api-core';
-import { domainForwardingQuery, siteByIdQuery } from '@automattic/api-queries';
+import { domainForwardingQuery, siteByIdQuery, siteDomainsQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import { isPrimaryDomainCandidate } from '../../../utils/domain';
 import { canManageSite } from '../../../utils/site-permissions';
@@ -42,6 +42,17 @@ export function useSiteAddressRedirect( domain: Domain ): SiteAddressRedirect | 
 		...domainForwardingQuery( domain.domain ),
 		enabled: canBeSiteAddress && ! domain.primary_domain,
 	} );
+	const { data: siteDomains } = useQuery( {
+		...siteDomainsQuery( domain.blog_id ),
+		enabled:
+			canBeSiteAddress &&
+			! domain.primary_domain &&
+			!! isPrimaryDomainCandidate( domain ) &&
+			!! domain.points_to_wpcom &&
+			!! site &&
+			! site.options?.is_redirect &&
+			canManageSite( site ),
+	} );
 
 	if ( ! canBeSiteAddress || ! site || ! canManageSite( site ) ) {
 		return null;
@@ -67,8 +78,14 @@ export function useSiteAddressRedirect( domain: Domain ): SiteAddressRedirect | 
 	}
 
 	const siteAddress = getSiteDisplayUrl( site );
-	const isDefaultAddressPrimary =
-		!! site.options?.unmapped_url && getHost( site.options.unmapped_url ) === siteAddress;
+	// site.options.unmapped_url is wrong for .home.blog sites, so read the free domain from the
+	// site's domain list instead.
+	const freeDomain = siteDomains?.find(
+		( siteDomain ) => siteDomain.wpcom_domain || siteDomain.is_wpcom_staging_domain
+	)?.domain;
+	const isDefaultAddressPrimary = freeDomain
+		? getHost( freeDomain ) === siteAddress
+		: !! site.options?.unmapped_url && getHost( site.options.unmapped_url ) === siteAddress;
 
 	// A forward of the whole domain takes priority over the redirect to the site address.
 	const rootForward = forwards?.find(
