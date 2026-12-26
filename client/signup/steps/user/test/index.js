@@ -161,7 +161,7 @@ describe( '#signupStep User', () => {
 			vi.restoreAllMocks();
 		} );
 
-		test( 'renders gift banner, subheading, relative login redirect, and email prefill', async () => {
+		test( 'renders gift two-column signup layout, relative login redirect, and email prefill', async () => {
 			nock( 'https://public-api.wordpress.com' )
 				.get( '/wpcom/v2/gifts/123/claim' )
 				.query( { key: 'a1B2c3' } )
@@ -170,22 +170,56 @@ describe( '#signupStep User', () => {
 					product_name: 'WordPress.com Premium',
 					is_claimed: false,
 				} );
-			const { container, getByRole, findByText } = renderGiftStep(
+			const { container, getByRole, getAllByRole, findByRole } = renderGiftStep(
 				`${ window.location.origin }/checkout/gift/claim/123/a1B2c3`,
 				{ query: { email_address: 'ada+gift@example.com' } }
 			);
 
-			expect( getSubHeaderEl( container ) ).toHaveTextContent(
-				'You need a WordPress.com account to claim your gift. It’s free.'
-			);
-			expect( await findByText( /WordPress\.com Premium, 1 year from Grace/ ) ).toBeVisible();
+			expect( getByRole( 'progressbar' ) ).toBeInTheDocument();
+			expect( SignupForm ).not.toHaveBeenCalled();
 
-			const login = new URL( getByRole( 'link', { name: 'Log in' } ).href );
-			expect( login.searchParams.get( 'redirect_to' ) ).toBe( '/checkout/gift/claim/123/a1B2c3' );
-			expect( login.searchParams.get( 'email_address' ) ).toBe( 'ada+gift@example.com' );
+			expect( await findByRole( 'heading', { name: 'Grace gifted you a website' } ) ).toBeVisible();
+			expect( SignupForm ).toHaveBeenCalledTimes( 1 );
+			expect( getSubHeaderEl( container ) ).toHaveTextContent(
+				'Create your free account to unwrap a year of WordPress.com Premium.'
+			);
+			expect(
+				container.querySelector( '.wp-login__one-login-layout-heading-subtext.is-secondary' )
+			).toHaveTextContent( 'By continuing with any of the options below' );
+			expect( container.querySelector( '.gift-claim__signup-panel-image' ) ).toBeInTheDocument();
+			expect( container.querySelector( '.gift-claim__signup-mobile-image' ) ).toBeInTheDocument();
+
+			const loginLinks = getAllByRole( 'link', { name: 'Log in' } );
+			expect( loginLinks ).toHaveLength( 2 );
+			for ( const link of loginLinks ) {
+				const login = new URL( link.href );
+				expect( login.searchParams.get( 'redirect_to' ) ).toBe( '/checkout/gift/claim/123/a1B2c3' );
+				expect( login.searchParams.get( 'email_address' ) ).toBe( 'ada+gift@example.com' );
+			}
 			expect( vi.mocked( SignupForm ).mock.calls[ 0 ][ 0 ] ).toEqual(
 				expect.objectContaining( { redirectToAfterLoginUrl: '/checkout/gift/claim/123/a1B2c3' } )
 			);
+		} );
+
+		test( 'falls back to default account heading when the gift is already claimed', async () => {
+			nock( 'https://public-api.wordpress.com' )
+				.get( '/wpcom/v2/gifts/123/claim' )
+				.query( { key: 'a1B2c3' } )
+				.reply( 200, {
+					buyer_name: 'Grace',
+					product_name: 'WordPress.com Premium',
+					is_claimed: true,
+				} );
+			const { container } = renderGiftStep( '/checkout/gift/claim/123/a1B2c3' );
+
+			await waitFor( () =>
+				expect( getSubHeaderEl( container ) ).toHaveTextContent(
+					'By continuing with any of the options below'
+				)
+			);
+			expect(
+				container.querySelector( '.gift-claim__signup-panel-image' )
+			).not.toBeInTheDocument();
 		} );
 
 		test( 'redirects a logged-in user to /checkout/gift/claim/:blogId/:key and ignores disabled flag', () => {

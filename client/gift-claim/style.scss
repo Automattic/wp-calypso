@@ -1,3 +1,6 @@
+@import '@wordpress/base-styles/breakpoints';
+@import '@wordpress/base-styles/mixins';
+
 .layout.is-section-gift-claim .layout__content {
 	--step-container-v2-top-bar-padding: 1rem;
 	--step-container-v2-top-bar-content-height: 24px;
@@ -14,6 +17,26 @@
 	border: 1px dashed var( --color-neutral-20 );
 	border-radius: 4px;
 	background: var( --color-neutral-0 );
+}
+
+.gift-claim__signup-mobile-image {
+	display: block;
+	inline-size: 100%;
+	aspect-ratio: 6 / 5;
+	border-radius: 16px;
+	object-fit: cover;
+
+	@include break-large {
+		display: none;
+	}
+}
+
+.gift-claim__signup-panel-image {
+	display: block;
+	inline-size: 100%;
+	block-size: 100%;
+	border-radius: 16px;
+	object-fit: cover;
 }
 
 .gift-claim__status {
