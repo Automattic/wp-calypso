@@ -2,7 +2,7 @@
 
 .help-center-happiness-chat-icon {
 	align-items: center;
-	background-color: var( --wp-admin-theme-color, $help-center-woo-purple );
+	background-color: $help-center-woo-purple;
 	border-radius: 50%;
 	color: #fff;
 	display: flex;
