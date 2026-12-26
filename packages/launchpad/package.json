@@ -55,7 +55,7 @@
 		"@wordpress/ui": "catalog:",
 		"@wordpress/url": "catalog:",
 		"clsx": "^2.1.1",
-		"social-logos": "^3.4.4",
+		"social-logos": "^3.4.5",
 		"tslib": "^2.9.1",
 		"wpcom-proxy-request": "workspace:^"
 	},
