@@ -17,6 +17,7 @@ import {
 } from '../constants';
 import { useOdieAssistantContext } from '../context';
 import { useRequestHumanSupport } from '../hooks';
+import { useCanUseAgent } from '../hooks/use-can-use-agent';
 import { useLoggedOutSession } from '../hooks/use-logged-out-session';
 import { useOpenInteractionStatusMap } from '../hooks/use-open-interaction-status-map';
 import {
@@ -31,6 +32,8 @@ import { hasRecentEscalationAttempt } from '../utils/chat-utils';
 import { getBotSlug } from '../utils/get-bot-slug';
 import { getOpenLiveInteractions } from '../utils/get-open-live-interactions';
 import { getIsAgentsManagerAvailable } from '../utils/is-agents-manager-available';
+import { withStreamingMessage, withoutStreamingMessage } from '../utils/streaming-message';
+import { canLoadAgentClient, getAgentToken, sendAgentMessage } from './odie-agent';
 import { requestLoggedOutWpcomOdie } from './request-logged-out-wpcom-odie';
 import { useCurrentSupportInteraction } from './use-current-support-interaction';
 import { useManageSupportInteraction } from '.';
@@ -86,6 +89,7 @@ export const useSendOdieMessage = ( signal: AbortSignal ) => {
 
 	const { addEventToInteraction, startNewInteraction } = useManageSupportInteraction();
 	const requestHumanSupport = useRequestHumanSupport();
+	const isAgentAvailable = useCanUseAgent();
 
 	const internal_message_id = generateUUID();
 	const queryClient = useQueryClient();
@@ -175,6 +179,15 @@ export const useSendOdieMessage = ( signal: AbortSignal ) => {
 
 	const interactionStatusByUuid = useOpenInteractionStatusMap();
 
+	// Whatever is added takes the place of the partial reply.
+	const appendMessages = ( props: Partial< Chat >, message: Message | Message[] ) =>
+		setChat( ( prevChat ) => ( {
+			...prevChat,
+			...props,
+			messages: withoutStreamingMessage( prevChat.messages ).concat( message ),
+			status: 'loaded',
+		} ) );
+
 	/*
 		Adds a message to the chat.
 		If the message is a request for human support, it will escalate the chat to human support, if eligible.
@@ -197,20 +210,10 @@ export const useSendOdieMessage = ( signal: AbortSignal ) => {
 		if ( ! Array.isArray( message ) ) {
 			if ( getIsRequestingHumanSupport( message ) ) {
 				if ( hasReachedLimit ) {
-					setChat( ( prevChat ) => ( {
-						...prevChat,
-						...props,
-						messages: [ ...prevChat.messages, getConversationLimitReachedMessage() ],
-						status: 'loaded',
-					} ) );
+					appendMessages( props, getConversationLimitReachedMessage() );
 					return;
 				} else if ( forceEmailSupport ) {
-					setChat( ( prevChat ) => ( {
-						...prevChat,
-						...props,
-						messages: [ ...prevChat.messages, getOdieEmailFallbackMessage() ],
-						status: 'loaded',
-					} ) );
+					appendMessages( props, getOdieEmailFallbackMessage() );
 					return;
 				} else if (
 					warnAboutExistingConversation &&
@@ -218,16 +221,11 @@ export const useSendOdieMessage = ( signal: AbortSignal ) => {
 					! hasTriedToEscalateToSupport
 				) {
 					trackEvent( 'chat_existing_conversation_prompt' );
-					setChat( ( prevChat ) => ( {
-						...prevChat,
-						...props,
-						// Its "connect me with someone new" button needs the bot's flags.
-						messages: [
-							...prevChat.messages,
-							withHumanSupportFlags( getExistingConversationMessage(), message ),
-						],
-						status: 'loaded',
-					} ) );
+					// Its "connect me with someone new" button needs the bot's flags.
+					appendMessages(
+						props,
+						withHumanSupportFlags( getExistingConversationMessage(), message )
+					);
 					return;
 				} else if (
 					! chat.conversationId &&
@@ -238,6 +236,7 @@ export const useSendOdieMessage = ( signal: AbortSignal ) => {
 					setChat( ( prevChat ) => ( {
 						...prevChat,
 						...props,
+						messages: withoutStreamingMessage( prevChat.messages ),
 					} ) );
 
 					// Trigger the `newConversation` mutation to be run inside `useEffect`, so the latest `chat` state is used.
@@ -262,12 +261,7 @@ export const useSendOdieMessage = ( signal: AbortSignal ) => {
 			}
 		}
 
-		setChat( ( prevChat ) => ( {
-			...prevChat,
-			...props,
-			messages: [ ...prevChat.messages, ...( Array.isArray( message ) ? message : [ message ] ) ],
-			status: 'loaded',
-		} ) );
+		appendMessages( props, message );
 	};
 
 	return useMutation< ReturnedChat, Error, Message >( {
@@ -294,6 +288,34 @@ export const useSendOdieMessage = ( signal: AbortSignal ) => {
 				isAgentsManagerAvailable,
 				...( checkoutSupportVariation && { checkoutSupportVariation } ),
 			};
+
+			const files = message.context?.file_parts;
+			const token =
+				isAgentAvailable && currentUser?.ID ? await getAgentToken( currentUser.ID ) : null;
+
+			// Only fall back to `/odie/chat` before anything is sent: after that, the agent may have
+			// stored the message and acted on it, so sending it again could repeat both.
+			if ( token && ( await canLoadAgentClient() ) ) {
+				const streamingMessageId = generateUUID();
+				return sendAgentMessage( {
+					token,
+					botSlug,
+					text: String( message.content ),
+					files,
+					odieId: odieId ? Number( odieId ) : null,
+					sessionId: chat.sessionId,
+					version,
+					context,
+					signal,
+					onText: ( text ) =>
+						setChat( ( prevChat ) => withStreamingMessage( prevChat, text, streamingMessageId ) ),
+				} );
+			}
+
+			// `/odie/chat` would drop the files and answer without them.
+			if ( files?.length ) {
+				throw new Error( 'Files can only be sent through the agent endpoint.' );
+			}
 
 			if ( canAccessWpcomApis() ) {
 				if ( isLoggedOutSession ) {
@@ -354,6 +376,10 @@ export const useSendOdieMessage = ( signal: AbortSignal ) => {
 				returnedChat.messages.length === 0 ||
 				! returnedChat.messages[ 0 ].content
 			) {
+				setChat( ( prevChat ) => ( {
+					...prevChat,
+					messages: withoutStreamingMessage( prevChat.messages ),
+				} ) );
 				// Handle empty/error response based on user eligibility
 				if ( ( isUserEligibleForPaidSupport || !! humanSupportRouting ) && canConnectToZendesk ) {
 					// User is eligible for premium support - transfer to Zendesk
@@ -382,7 +408,7 @@ export const useSendOdieMessage = ( signal: AbortSignal ) => {
 			let supportInteraction = currentSupportInteraction;
 
 			try {
-				if ( isLoggedOutSession ) {
+				if ( isLoggedOutSession && chatId ) {
 					// If the user is not logged in, we don't need to create a new support interaction.
 					updateLoggedOutSession( chatId, returnedChat.session_id, botSlug );
 				} else if ( ! supportInteraction && chatId ) {
@@ -426,7 +452,10 @@ export const useSendOdieMessage = ( signal: AbortSignal ) => {
 			setExperimentVariationName( returnedChat.experiment_name );
 			addMessage( {
 				message: botMessage,
-				props: { odieId: returnedChat.chat_id },
+				props: {
+					...( chatId && { odieId: chatId } ),
+					sessionId: returnedChat.session_id,
+				},
 				isFromError: false,
 			} );
 		},
@@ -439,7 +468,7 @@ export const useSendOdieMessage = ( signal: AbortSignal ) => {
 			} );
 		},
 		onError: ( error ) => {
-			if ( error instanceof Event && error.type === 'abort' ) {
+			if ( signal.aborted || ( error instanceof Event && error.type === 'abort' ) ) {
 				return;
 			}
 

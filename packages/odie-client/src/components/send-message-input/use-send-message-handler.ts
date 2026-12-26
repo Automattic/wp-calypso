@@ -1,16 +1,17 @@
-import { useCallback } from '@wordpress/element';
+import { useCallback, useRef } from '@wordpress/element';
 import Smooch from 'smooch';
-import { Message, Chat } from '../../types';
+import { AgentFile, Message, Chat } from '../../types';
 import { trackConversationStart } from '../../utils/track-conversation-start';
 import { MAX_MESSAGE_LENGTH } from '../notices/use-message-size-error-notice';
 
 interface UseSendMessageHandlerProps {
 	inputValue: string;
-	setInputValue: ( value: string ) => void;
+	setInputValue: ( value: string | ( ( current: string ) => string ) ) => void;
 	hasAttachments: boolean;
 	isChatBusy: boolean;
 	chat: Chat;
 	sendAttachments: () => void;
+	uploadFilesToAgent: () => Promise< AgentFile[] | null >;
 	textareaRef: React.RefObject< HTMLTextAreaElement | null >;
 	trackEvent: ( event: string, props?: Record< string, unknown > ) => void;
 	sendMessage: ( message: Message ) => Promise< unknown >;
@@ -23,10 +24,14 @@ export function useSendMessageHandler( {
 	isChatBusy,
 	chat,
 	sendAttachments,
+	uploadFilesToAgent,
 	textareaRef,
 	trackEvent,
 	sendMessage,
 }: UseSendMessageHandlerProps ) {
+	const chatOnShowRef = useRef( chat );
+	chatOnShowRef.current = chat;
+
 	return useCallback( async () => {
 		const message = inputValue.trim().substring( 0, MAX_MESSAGE_LENGTH );
 
@@ -35,9 +40,28 @@ export function useSendMessageHandler( {
 			return;
 		}
 
-		// Immediately clear the input field
+		let files: AgentFile[] = [];
+
 		if ( chat?.provider === 'odie' ) {
-			setInputValue( '' );
+			// The AI needs a question to go with the files.
+			if ( hasAttachments && message ) {
+				const uploadedFiles = await uploadFilesToAgent();
+				if ( ! uploadedFiles ) {
+					return;
+				}
+				// The message and its files belong to the chat they were written in.
+				if (
+					chatOnShowRef.current.odieId !== chat.odieId ||
+					chatOnShowRef.current.provider !== chat.provider
+				) {
+					return;
+				}
+				files = uploadedFiles;
+				// Keep what the user wrote during the upload.
+				setInputValue( ( current ) => ( current === inputValue ? '' : current ) );
+			} else {
+				setInputValue( '' );
+			}
 		} else if ( chat.conversationId ) {
 			Smooch?.stopTyping?.();
 			sendAttachments();
@@ -61,6 +85,10 @@ export function useSendMessageHandler( {
 				role: 'user',
 				type: 'message',
 			} as Message;
+
+			if ( files.length ) {
+				messageObj.context = { site_id: null, file_parts: files };
+			}
 
 			if ( chat?.provider === 'zendesk' ) {
 				messageObj.metadata = {
@@ -96,11 +124,13 @@ export function useSendMessageHandler( {
 		inputValue,
 		isChatBusy,
 		chat?.provider,
+		chat.odieId,
 		chat.messages,
 		sendMessage,
 		trackEvent,
 		chat.conversationId,
 		sendAttachments,
+		uploadFilesToAgent,
 		hasAttachments,
 		setInputValue,
 		textareaRef,

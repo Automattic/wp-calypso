@@ -43,6 +43,10 @@ export type OdieAssistantContextInterface = {
 	launcherContext?: string;
 	// The product's AI disclosure line, already translated.
 	aiDisclosureLine?: string;
+	// Whether chats can use the streaming agent endpoint.
+	isAgentEnabled?: boolean;
+	// Whether files can be sent to the AI.
+	areAgentFilesEnabled?: boolean;
 	// Set while the Help Center is open from checkout as part of the checkout support experiment.
 	checkoutSupportVariation?: CheckoutSupportVariation;
 	setExperimentVariationName: ( variationName: string | null | undefined ) => void;
@@ -79,6 +83,8 @@ export type OdieAssistantProviderProps = {
 	isChatRestricted?: boolean;
 	launcherContext?: string;
 	aiDisclosureLine?: string;
+	isAgentEnabled?: boolean;
+	areAgentFilesEnabled?: boolean;
 	children?: ReactNode;
 	setChatStatus?: ( status: ChatStatus ) => void;
 } & PropsWithChildren;
@@ -126,6 +132,13 @@ type ClassificationResults = {
 	inquiry_type?: InquiryType;
 };
 
+/** A file sent to the AI, as a reference to the uploaded file. */
+export type AgentFile = {
+	name: string;
+	mimeType?: string;
+	uri: string;
+};
+
 export type Context = {
 	nudge_id?: string | undefined;
 	section_name?: string;
@@ -133,6 +146,7 @@ export type Context = {
 	site_id: number | null;
 	// Replies the bot suggests. Not validated: use `getSuggestedReplies`.
 	suggestions?: unknown;
+	file_parts?: AgentFile[];
 	sources?: Source[];
 	classification_results?: ClassificationResults;
 	question_tags?: ClassificationResults;
@@ -189,6 +203,8 @@ export type Message = {
 	liked?: boolean | null;
 	rating_value?: number;
 	role: MessageRole;
+	/** Set on a reply that is still arriving. */
+	isStreaming?: boolean;
 	type: MessageType;
 	directEscalationSupport?: boolean;
 	created_at?: string;
@@ -205,16 +221,19 @@ export type Message = {
 export type ChatStatus = 'loading' | 'loaded' | 'sending' | 'dislike' | 'transfer' | 'closed';
 
 export type ReturnedChat = {
-	chat_id: number;
+	/** Null when the reply arrived but the chat's ID couldn't be looked up. */
+	chat_id: number | null;
 	session_id: string;
 	messages: Message[];
-	wpcom_user_id: number;
+	wpcom_user_id?: number;
 	experiment_name: string | undefined | null;
 };
 
 export type OdieChat = {
 	messages: Message[];
 	odieId?: number | null;
+	/** What the agent endpoint continues a chat by. */
+	sessionId?: string | null;
 	wpcomUserId?: number | null;
 };
 

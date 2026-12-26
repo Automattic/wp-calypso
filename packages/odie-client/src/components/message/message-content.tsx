@@ -39,6 +39,7 @@ export const MessageContent = ( {
 
 	const isMessageWithEscalationOption =
 		message.role === 'bot' &&
+		! message.isStreaming &&
 		! (
 			message.context?.flags?.hide_disclaimer_content ||
 			message.context?.question_tags?.inquiry_type === 'user-is-greeting'
@@ -51,7 +52,7 @@ export const MessageContent = ( {
 			text: message.content,
 			role: message.role,
 		} as ZendeskMessage;
-		return zendeskMessageConverter( zendeskMessage );
+		return { ...zendeskMessageConverter( zendeskMessage ), context: message.context } as Message;
 	};
 
 	const shouldParseMessage = () => {
