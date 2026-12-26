@@ -20,7 +20,7 @@ import { ContactUs, useHandOff } from './help-modal';
 import { MigrationLayout } from './layout';
 import { MigrationProgress } from './migration-progress';
 import { getStoppedBy, OurTeamView } from './our-team-view';
-import { MANUAL_INSTALL, StartError, useStartCopying } from './use-start-copying';
+import { JETPACK_INSTALL, MANUAL_INSTALL, StartError, useStartCopying } from './use-start-copying';
 import type { Step as StepType } from '../../types';
 import type {
 	WordPressMigrationConfiguration,
@@ -67,11 +67,21 @@ const isRefused = ( error: unknown ) => {
 const isStopped = ( status?: WordPressMigrationStatus ) =>
 	status?.status === 'paused' || status?.status === 'failed';
 
-// A failed run that connecting the source again would fix. The migration page reads it the same way.
+// A failed run that connecting the source again would fix, which includes the plugin failing to install on it. The
+// migration page reads it the same way.
 const getConnectFailure = ( status?: WordPressMigrationStatus ) =>
 	status?.status === 'failed'
-		? status.findings.find( ( { suggested_action } ) => suggested_action === 'connect_source' )
+		? status.findings.find(
+				( { suggested_action, code } ) =>
+					suggested_action === 'connect_source' || code === 'source_plugin_install_failed'
+			)
 		: undefined;
+
+// The server stops offering this once an install has failed.
+const canInstallViaJetpack = ( configuration?: WordPressMigrationConfiguration ) =>
+	!! configuration?.available_source_connections.some(
+		( { method } ) => method === JETPACK_INSTALL
+	);
 
 const getConnection = ( configuration?: WordPressMigrationConfiguration ) =>
 	configuration?.available_source_connections.find( ( { method } ) => method === MANUAL_INSTALL );
@@ -306,6 +316,7 @@ const WordPressMigration: StepType< { submits: Submit } > = function WordPressMi
 			<ConnectView
 				{ ...layout }
 				connection={ connection }
+				canInstallViaJetpack={ canInstallViaJetpack( configurationData ) }
 				failure={ failure }
 				start={ start }
 				handOff={ handOff }

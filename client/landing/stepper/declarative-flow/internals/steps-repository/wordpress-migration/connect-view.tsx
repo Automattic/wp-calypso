@@ -40,6 +40,7 @@ export function ConnectView( {
 	sourceUrl,
 	sourceAddress,
 	connection,
+	canInstallViaJetpack = false,
 	failure,
 	start,
 	handOff,
@@ -48,6 +49,7 @@ export function ConnectView( {
 	sourceUrl: string;
 	sourceAddress: string;
 	connection: WordPressMigrationSourceConnectionOption;
+	canInstallViaJetpack?: boolean;
 	failure?: WordPressMigrationFinding;
 	start: StartCopying;
 	handOff: HandOff;
@@ -188,6 +190,24 @@ export function ConnectView( {
 		// Switching to the key starts the clock again, even on the same step number.
 	}, [ tour, isUsingKey, selected, steps.length, tourDuration ] );
 
+	const installButton = canInstallViaJetpack ? (
+		<Step.PrimaryButton
+			isBusy={ start.isStarting }
+			disabled={ start.isStarting }
+			onClick={ start.installViaJetpack }
+		>
+			{ start.isStarting ? __( 'Installing the plugin…' ) : __( 'Install the plugin' ) }
+		</Step.PrimaryButton>
+	) : (
+		<Step.PrimaryButton
+			href={ connection.install_url }
+			target="_blank"
+			onClick={ () => selectStep( 0 ) }
+		>
+			{ __( 'Install the plugin ↗' ) }
+		</Step.PrimaryButton>
+	);
+
 	return (
 		<MigrationLayout
 			title={ __( 'Connect your site' ) }
@@ -228,7 +248,7 @@ export function ConnectView( {
 				) }
 				<ConnectSteps steps={ steps } selected={ selected } onSelect={ selectStep } />
 			</div>
-			{ isUsingKey && start.hasFailed && <StartError /> }
+			{ ( isUsingKey || canInstallViaJetpack ) && start.hasFailed && <StartError /> }
 			<div className="wordpress-migration-step__actions">
 				{ isUsingKey ? (
 					<Step.PrimaryButton
@@ -239,13 +259,7 @@ export function ConnectView( {
 						{ __( 'The key is added, start copying' ) }
 					</Step.PrimaryButton>
 				) : (
-					<Step.PrimaryButton
-						href={ connection.install_url }
-						target="_blank"
-						onClick={ () => selectStep( 0 ) }
-					>
-						{ __( 'Install the plugin ↗' ) }
-					</Step.PrimaryButton>
+					installButton
 				) }
 				<Step.LinkButton
 					disabled={ start.isStarting }
