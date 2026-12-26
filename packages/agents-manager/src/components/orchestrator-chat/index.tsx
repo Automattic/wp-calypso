@@ -12,6 +12,7 @@ import { LOCAL_TOOL_RUNNING_MESSAGE } from '../../constants';
 import { useAgentsManagerContext } from '../../contexts';
 import { useRegisterCustomActions } from '../../hooks/custom-actions';
 import useAbilitiesRegistration from '../../hooks/use-abilities-registration';
+import { useAgentIntro } from '../../hooks/use-agent-intro';
 import useAgentTraceIds from '../../hooks/use-agent-trace-ids';
 import { useBroadcastConversationActivity } from '../../hooks/use-broadcast-conversation-activity';
 import { useBroadcastTurnActivity } from '../../hooks/use-broadcast-turn-activity';
@@ -57,6 +58,7 @@ import {
 } from '../../utils/message-actions';
 import { broadcastTaskUpdateSiteChanges } from '../../utils/site-changes-broadcast';
 import AgentChat from '../agent-chat';
+import { AgentIntro, AgentIntroStart, AgentIntroUpgrade } from '../agent-intro';
 import { type Options as ChatHeaderOptions } from '../chat-header';
 import SiteSetupChecklist from '../site-setup-checklist';
 import type { BigSkyMessage } from '../../types';
@@ -70,6 +72,7 @@ import type {
 	UseCheckpointHook,
 	ProviderCapabilities,
 } from '../../utils/load-external-providers';
+import type { ReactNode } from 'react';
 
 interface Props {
 	/** Suggestions displayed when the chat is empty. */
@@ -536,6 +539,31 @@ export default function OrchestratorChat( {
 
 	const messageCount = displayedMessages.length;
 	const hasMessages = messageCount > 0;
+	const { requestedIntro, intro, isStarting, startIntro } = useAgentIntro( {
+		enabled: ! isReaderChat,
+		isChatEmpty: ! isPreparingConversation && ! hasMessages,
+		submitMessage: submitChatMessage,
+	} );
+	// The introduction comes first: the checklist's tasks mean little before it.
+	const siteSetupChecklistEmptyNode =
+		siteSetupChecklist.variant === 'empty' ? siteSetupChecklistNode : null;
+	const emptyViewContent = intro ? <AgentIntro intro={ intro } /> : siteSetupChecklistEmptyNode;
+	// The button takes the input's place on the empty chat. Where the introduction is all the
+	// site gets (the host sent an upgrade link), the input stays away afterwards too: nothing
+	// while the chat loads or the agent replies, then the upgrade.
+	let introFooter: ReactNode;
+	if ( intro ) {
+		introFooter = (
+			<AgentIntroStart intro={ intro } busy={ isStarting || isProcessing } onStart={ startIntro } />
+		);
+	} else if ( requestedIntro?.upgradeUrl ) {
+		introFooter =
+			hasMessages && ! isProcessing ? (
+				<AgentIntroUpgrade intro={ requestedIntro } upgradeUrl={ requestedIntro.upgradeUrl } />
+			) : (
+				<div className="agents-manager-agent-intro-footer" />
+			);
+	}
 	useEffect( () => {
 		onHasMessagesChange( hasMessages );
 	}, [ hasMessages, onHasMessagesChange ] );
@@ -611,7 +639,9 @@ export default function OrchestratorChat( {
 				onAbort={ stopResponse }
 				isLoadingConversation={ isPreparingConversation }
 				pinnedContent={ siteSetupChecklist.variant === 'pinned' ? siteSetupChecklistNode : null }
-				emptyViewContent={ siteSetupChecklist.variant === 'empty' ? siteSetupChecklistNode : null }
+				emptyViewContent={ emptyViewContent }
+				emptyViewHeading={ intro?.heading }
+				alternativeFooter={ introFooter }
 				isDocked={ isDocked }
 				isOpen={ isOpen }
 				onClose={ onClose }
