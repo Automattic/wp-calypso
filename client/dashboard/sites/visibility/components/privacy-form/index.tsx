@@ -4,7 +4,7 @@ import { useQuery, useMutation } from '@tanstack/react-query';
 import { Button, CheckboxControl } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useLayoutEffect, useMemo, useState } from 'react';
 import { useAppContext } from '../../../../app/context';
@@ -31,25 +31,31 @@ interface PrivacyFormData {
 	preventThirdPartySharing: boolean;
 }
 
+const visibilityLabels: Record< PrivacyFormData[ 'visibility' ], string > = {
+	'coming-soon': __( 'Coming soon' ),
+	public: __( 'Public' ),
+	private: __( 'Private' ),
+};
+
 const visibilityFields: Field< PrivacyFormData >[] = [
 	{
 		id: 'visibility',
 		Edit: 'toggleGroup',
 		elements: [
 			{
-				label: __( 'Coming soon' ),
+				label: visibilityLabels[ 'coming-soon' ],
 				value: 'coming-soon',
 				description: __(
 					'Your site is hidden from visitors behind a “Coming Soon” notice until it is ready for viewing.'
 				),
 			},
 			{
-				label: __( 'Public' ),
+				label: visibilityLabels.public,
 				value: 'public',
 				description: __( 'Your site is visible to everyone.' ),
 			},
 			{
-				label: __( 'Private' ),
+				label: visibilityLabels.private,
 				value: 'private',
 				description: __(
 					'Your site is only visible to you and to logged-in members you approve. Everyone else will see a login screen.'
@@ -131,13 +137,6 @@ export function PrivacyForm( { site, settings }: { site: Site; settings: SiteSet
 		},
 	} );
 
-	const mutation = useMutation(
-		withSnackbar( siteSettingsMutation( site.ID ), {
-			success: __( 'Site visibility settings saved.' ),
-			error: __( 'Failed to save site visibility settings.' ),
-		} )
-	);
-
 	const primaryDomain = domains.find( ( domain ) => domain.primary_domain );
 	const isPrimaryDomainStaging = Boolean(
 		primaryDomain?.subtype.id === DomainSubtype.DEFAULT_ADDRESS &&
@@ -161,6 +160,25 @@ export function PrivacyForm( { site, settings }: { site: Site; settings: SiteSet
 				initialData.discourageSearchEngines || initialData.preventThirdPartySharing,
 		} );
 	}, [ initialData ] );
+
+	const mutation = useMutation(
+		withSnackbar( siteSettingsMutation( site.ID ), {
+			success: () => {
+				const oldVisibility = initialData.visibility;
+				const newVisibility = formData.visibility;
+				if ( oldVisibility === newVisibility ) {
+					return __( 'Site visibility settings saved.' );
+				}
+				return sprintf(
+					/* translators: %1$s: previous site visibility, e.g. "Coming soon". %2$s: new site visibility, e.g. "Public". */
+					__( 'Site visibility changed from %1$s to %2$s.' ),
+					visibilityLabels[ oldVisibility ],
+					visibilityLabels[ newVisibility ]
+				);
+			},
+			error: __( 'Failed to save site visibility settings.' ),
+		} )
+	);
 
 	const isDirty = Object.entries( initialData ).some(
 		( [ key, value ] ) => formData[ key as keyof PrivacyFormData ] !== value
