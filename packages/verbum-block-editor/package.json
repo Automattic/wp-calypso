@@ -78,7 +78,7 @@
 		"stylelint": "^18.2.0",
 		"stylelint-scss": "^7.5.0",
 		"typescript": "npm:@typescript/typescript6@^6.0.2",
-		"vite": "^8.4.4",
+		"vite": "^8.4.5",
 		"vitest": "^5.1.2",
 		"webpack": "^5.114.3"
 	},

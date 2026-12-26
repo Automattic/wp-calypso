@@ -51,7 +51,7 @@
 		"eslint": "^10.17.0",
 		"espree": "^11.2.0",
 		"typescript": "npm:@typescript/typescript6@^6.0.2",
-		"vite": "^8.4.4",
+		"vite": "^8.4.5",
 		"vitest": "^5.1.2"
 	}
 }

@@ -83,7 +83,7 @@
 		"postcss-prefix-selector": "^1.16.1",
 		"postcss-selector-parser": "^7.2.1",
 		"size-limit": "^14.3.0",
-		"vite": "^8.4.4",
+		"vite": "^8.4.5",
 		"vitest": "^5.1.2",
 		"webpack": "^5.114.3",
 		"webpack-bundle-analyzer": "^5.4.3"
