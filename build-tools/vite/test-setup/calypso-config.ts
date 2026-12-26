@@ -27,3 +27,5 @@ export default config;
 export const { isEnabled, enabledFeatures, enable, disable } = config;
 export const clientData = config.clientData;
 export const serverEnvId = clientData.env_id;
+export const optionalConfig = < T >( key: string ): T | undefined =>
+	key in serverData ? config< T >( key ) : undefined;
