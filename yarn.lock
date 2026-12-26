@@ -813,8 +813,8 @@ __metadata:
     "@automattic/calypso-typescript-config": "workspace:^"
     "@automattic/languages": "workspace:^"
     "@automattic/zendesk-client": "workspace:^"
-    "@playwright/browser-chromium": "npm:1.66.0"
-    "@playwright/browser-firefox": "npm:1.66.0"
+    "@playwright/browser-chromium": "npm:1.66.1"
+    "@playwright/browser-firefox": "npm:1.66.1"
     "@types/node": "npm:^24.19.5"
     "@types/react": "npm:^19.3.4"
     "@types/totp-generator": "npm:^0.0.8"
@@ -824,7 +824,7 @@ __metadata:
     chalk: "npm:^4.1.2"
     mailosaur: "npm:^8.8.1"
     nock: "npm:^15.0.7"
-    playwright: "npm:1.66.0"
+    playwright: "npm:1.66.1"
     totp-generator: "npm:^0.0.14"
     tslib: "npm:^2.9.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
@@ -6147,12 +6147,21 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@playwright/browser-firefox@npm:1.66.0":
-  version: 1.66.0
-  resolution: "@playwright/browser-firefox@npm:1.66.0"
+"@playwright/browser-chromium@npm:1.66.1":
+  version: 1.66.1
+  resolution: "@playwright/browser-chromium@npm:1.66.1"
   dependencies:
-    playwright-core: "npm:1.66.0"
-  checksum: 10c0/5e2d83ba297cc25a0d490ef4d21f7bce3b773a83c4bbfd75e6decc1d8d4c8a0d108006fc99182d5993e1883cfda78bc8914414f255ab187e7767587c45266d3d
+    playwright-core: "npm:1.66.1"
+  checksum: 10c0/ab777c355101556fccb5867fc5c393976f05d890f42432337c97e472506aa28c7f1b7aac59a46fd5ed22042c61262300351d21dae1816b7e49ccc79f24b89a18
+  languageName: node
+  linkType: hard
+
+"@playwright/browser-firefox@npm:1.66.1":
+  version: 1.66.1
+  resolution: "@playwright/browser-firefox@npm:1.66.1"
+  dependencies:
+    playwright-core: "npm:1.66.1"
+  checksum: 10c0/7bcdc612b71a6d398c15a460a85887caf771286a0b37202277e92b435442a33ec686c7e5f14e0bff02f24926f0635bab941dd6f3e5c4c299e1e0e2ae6485d598
   languageName: node
   linkType: hard
 
@@ -11428,7 +11437,7 @@ __metadata:
     electron-builder: "npm:26.18.0"
     electron-updater: "npm:6.8.11"
     js-yaml: "npm:5.6.0"
-    playwright: "npm:1.66.0"
+    playwright: "npm:1.66.1"
     semver: "npm:^7.8.6"
     vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
@@ -20714,6 +20723,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"playwright-core@npm:1.66.1":
+  version: 1.66.1
+  resolution: "playwright-core@npm:1.66.1"
+  bin:
+    playwright-core: cli.js
+  checksum: 10c0/756f1267b1f2d280dce04b21779852c4f39654f42da74270fa3123145a732c44077574f204f7bbc979e54fac8a75ebbf884372b5e1885f07fc2f763b66d55d9b
+  languageName: node
+  linkType: hard
+
 "playwright-ctrf-json-reporter@npm:^0.0.27":
   version: 0.0.27
   resolution: "playwright-ctrf-json-reporter@npm:0.0.27"
@@ -20729,6 +20747,17 @@ __metadata:
   bin:
     playwright: cli.js
   checksum: 10c0/5d1747bb6f1a51cd0b684ee2f9cdd78c4146e166a9e2619066c66b14fbfc76d15faa4bd744c02ca16a3a9d4e4c39c1541e1d6cc84c37116dbaf25d6c68678932
+  languageName: node
+  linkType: hard
+
+"playwright@npm:1.66.1":
+  version: 1.66.1
+  resolution: "playwright@npm:1.66.1"
+  dependencies:
+    playwright-core: "npm:1.66.1"
+  bin:
+    playwright: cli.js
+  checksum: 10c0/e1083bd9909303333a81b134ed51b11d0f8c8784cc3a5625103b0f7c0eb182bdd67802367c8270680de857e63dc52b809016d4a998f480c1ca8f1334bf112456
   languageName: node
   linkType: hard
 
