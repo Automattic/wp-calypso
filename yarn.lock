@@ -817,7 +817,6 @@ __metadata:
     "@playwright/browser-firefox": "npm:1.66.0"
     "@types/node": "npm:^24.19.5"
     "@types/react": "npm:^19.3.4"
-    "@types/totp-generator": "npm:^0.0.8"
     "@typescript/native": "npm:typescript@^7.1.2"
     "@wordpress/i18n": "catalog:"
     asana-phrase: "npm:^0.0.8"
@@ -825,7 +824,6 @@ __metadata:
     mailosaur: "npm:^8.8.1"
     nock: "npm:^15.0.7"
     playwright: "npm:1.66.0"
-    totp-generator: "npm:^0.0.14"
     tslib: "npm:^2.9.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.4.4"
@@ -8484,13 +8482,6 @@ __metadata:
   version: 2.0.5
   resolution: "@types/store@npm:2.0.5"
   checksum: 10c0/5d5f2ba08a4eed97ac5269f672f1a012bf5f7a3c0458357070aa2d0f893e6090d8eec774fe3f4636f5a94df28d0f42f9fcd8873dc2d3110ed8f57cfdac491439
-  languageName: node
-  linkType: hard
-
-"@types/totp-generator@npm:^0.0.8":
-  version: 0.0.8
-  resolution: "@types/totp-generator@npm:0.0.8"
-  checksum: 10c0/7051ac7f991ca0f93737276d6595bd51ffe2fd9d1c309e0eef745cb57976514612afa52bc455268f4cdcc101d11e3728f473d9364eb0b9dc644381d624293402
   languageName: node
   linkType: hard
 
@@ -17924,13 +17915,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"jssha@npm:^3.1.2":
-  version: 3.2.0
-  resolution: "jssha@npm:3.2.0"
-  checksum: 10c0/eba7fb986a6ed12238d57b959c522fae90ff25a9e427d70aeffaf698d4ffadc7a994af7cb28e121139b1a54e38e0bd9b08f2da4ea7979c72653ccba2fb558924
-  languageName: node
-  linkType: hard
-
 "jsx-ast-utils@npm:^2.4.1 || ^3.0.0, jsx-ast-utils@npm:^3.3.5":
   version: 3.3.5
   resolution: "jsx-ast-utils@npm:3.3.5"
@@ -24349,15 +24333,6 @@ __metadata:
   version: 3.0.1
   resolution: "totalist@npm:3.0.1"
   checksum: 10c0/4bb1fadb69c3edbef91c73ebef9d25b33bbf69afe1e37ce544d5f7d13854cda15e47132f3e0dc4cafe300ddb8578c77c50a65004d8b6e97e77934a69aa924863
-  languageName: node
-  linkType: hard
-
-"totp-generator@npm:^0.0.14":
-  version: 0.0.14
-  resolution: "totp-generator@npm:0.0.14"
-  dependencies:
-    jssha: "npm:^3.1.2"
-  checksum: 10c0/8a265f75bfabd3cbd5b37de42fbc275f4752b86d50ed8f8b8d4c26f03fa65e2230ee725f21df833be73898a92f7284cb01ebb33f61a4efbfad2381ce8acc9543
   languageName: node
   linkType: hard
 
