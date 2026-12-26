@@ -29,6 +29,8 @@ export type HelpCenterFeatureConfig = {
 		zendeskConversationTags: string[];
 		/** Asks questions and routes requests for a human with this product's table. Null starts a chat. */
 		humanSupportRouting: 'woo' | null;
+		/** Under AI answers, show how many sources there are, with an icon, next to the message actions. False shows "Sources" on the right. */
+		sourcesCount: boolean;
 	};
 	home: {
 		/** Show the recent conversations section on the home screen. */

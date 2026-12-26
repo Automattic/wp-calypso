@@ -43,6 +43,8 @@ export type OdieAssistantContextInterface = {
 	launcherContext?: string;
 	// The product's AI disclosure line, already translated.
 	aiDisclosureLine?: string;
+	// Shows the number of sources, with an icon, next to the message actions.
+	showSourcesCount?: boolean;
 	// Set while the Help Center is open from checkout as part of the checkout support experiment.
 	checkoutSupportVariation?: CheckoutSupportVariation;
 	setExperimentVariationName: ( variationName: string | null | undefined ) => void;
@@ -79,6 +81,8 @@ export type OdieAssistantProviderProps = {
 	isChatRestricted?: boolean;
 	launcherContext?: string;
 	aiDisclosureLine?: string;
+	// Shows the number of sources, with an icon, next to the message actions.
+	showSourcesCount?: boolean;
 	children?: ReactNode;
 	setChatStatus?: ( status: ChatStatus ) => void;
 } & PropsWithChildren;

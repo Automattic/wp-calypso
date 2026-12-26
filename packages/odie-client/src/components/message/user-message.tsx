@@ -77,6 +77,7 @@ export const UserMessage = ( {
 		isChatLoaded,
 		chat,
 		humanSupportRouting,
+		showSourcesCount,
 	} = useOdieAssistantContext();
 
 	const { data: currentSupportInteraction } = useCurrentSupportInteraction();
@@ -125,6 +126,19 @@ export const UserMessage = ( {
 		);
 	};
 
+	const actionButtons = (
+		<>
+			{ ! interactionHasZendeskEvent( currentSupportInteraction ) && (
+				<BotMessageActions message={ message } />
+			) }
+			{ !! message.context?.sources?.length && (
+				<div className="chat-feedback-wrapper">
+					<Sources message={ message } isMessageShowingDisclaimer={ isMessageShowingDisclaimer } />
+				</div>
+			) }
+		</>
+	);
+
 	return (
 		<>
 			<div className="odie-chatbox-message__content">
@@ -152,21 +166,12 @@ export const UserMessage = ( {
 							} }
 						/>
 					) }{ ' ' }
-					{ showActionButtons && (
-						<>
-							{ ! interactionHasZendeskEvent( currentSupportInteraction ) && (
-								<BotMessageActions message={ message } />
-							) }
-							{ !! message.context?.sources?.length && (
-								<div className="chat-feedback-wrapper">
-									<Sources
-										message={ message }
-										isMessageShowingDisclaimer={ isMessageShowingDisclaimer }
-									/>
-								</div>
-							) }
-						</>
-					) }
+					{ showActionButtons &&
+						( showSourcesCount ? (
+							<div className="odie-message-actions-row">{ actionButtons }</div>
+						) : (
+							actionButtons
+						) ) }
 				</>
 			) }
 		</>

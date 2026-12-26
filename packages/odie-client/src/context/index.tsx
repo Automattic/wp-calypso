@@ -92,6 +92,7 @@ export const OdieAssistantProvider: React.FC< OdieAssistantProviderProps > = ( {
 	isChatRestricted = false,
 	launcherContext,
 	aiDisclosureLine,
+	showSourcesCount = false,
 	children,
 } ) => {
 	const { dynamicNewInteractionsBotSlug, isMinimized, isChatLoaded, checkoutSupportVariation } =
@@ -254,6 +255,7 @@ export const OdieAssistantProvider: React.FC< OdieAssistantProviderProps > = ( {
 				isChatRestricted,
 				launcherContext,
 				aiDisclosureLine,
+				showSourcesCount,
 				checkoutSupportVariation,
 			} }
 		>
