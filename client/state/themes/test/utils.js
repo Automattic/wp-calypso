@@ -1,4 +1,5 @@
 import {
+	isDelisted,
 	isPremium,
 	normalizeJetpackTheme,
 	normalizeWpcomTheme,
@@ -38,6 +39,22 @@ describe( 'utils', () => {
 			} );
 			expect( premium ).toBe( true );
 		} );
+	} );
+
+	describe( '#isDelisted()', () => {
+		test.each( [ 'shopline', 'store-shopline', 'storefront' ] )(
+			'should return true for the delisted WP.org theme %s',
+			( id ) => {
+				expect( isDelisted( { id } ) ).toBe( true );
+			}
+		);
+
+		test.each( [ 'twentytwentyfive', 'purple', 'futurio-storefront' ] )(
+			'should return false for the WP.org theme %s',
+			( id ) => {
+				expect( isDelisted( { id } ) ).toBe( false );
+			}
+		);
 	} );
 
 	describe( '#normalizeJetpackTheme()', () => {
