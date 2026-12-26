@@ -11,15 +11,8 @@ import { cloneElement, useCallback } from 'react';
 import { useIntlLocale } from '../../../../app/locale';
 import RouterLink from '../../../../components/router-link';
 import { formatDate, formatDateWithOffset, getSiteTimeZone } from '../../../../utils/datetime';
+import { SUCCESSFUL_BACKUP_ACTIVITIES } from '../../utils';
 import type { ReactElement, ReactNode } from 'react';
-
-// The Activity Log entries a successful backup ends with.
-const BACKUP_COMPLETE_ACTIVITIES = [
-	'rewind__backup_complete_full',
-	'rewind__backup_complete_initial',
-	'rewind__backup_only_complete_full',
-	'rewind__backup_only_complete_initial',
-];
 
 // The rewind id the link last opened, until the page for it takes focus.
 let rewindIdAwaitingFocus: string | null = null;
@@ -66,7 +59,7 @@ function useBackupCompletedAt( siteId: number, period: number | null ): Date | n
 	const before = period ? Math.min( nextPeriod ?? Infinity, period + 24 * 60 * 60 ) : 0;
 	const { data, isError } = useQuery( {
 		...siteActivityLogQuery( siteId, {
-			name: BACKUP_COMPLETE_ACTIVITIES,
+			name: SUCCESSFUL_BACKUP_ACTIVITIES,
 			aggregate: false,
 			after: period ? new Date( period * 1000 ).toISOString() : undefined,
 			before: period ? new Date( before * 1000 ).toISOString() : undefined,
