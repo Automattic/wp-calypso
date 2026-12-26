@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ActionList } from '../../../../components/action-list';
 import ConfirmModal from '../../../../components/confirm-modal';
+import { useRecordEdgeRulesEvent } from '../../hooks/use-record-edge-rules-event';
 
 export default function EdgeRulesTroubleshooting( {
 	siteId,
@@ -21,32 +22,43 @@ export default function EdgeRulesTroubleshooting( {
 } ) {
 	const [ confirming, setConfirming ] = useState< 'suspend' | 'restore' | null >( null );
 
-	const suspendAll = useMutation(
-		withSnackbar( siteEdgeRulesSuspendAllMutation( siteId ), {
-			success: ( { suspended } ) =>
-				suspended === 0
-					? __( 'There were no active rules to suspend.' )
-					: sprintf(
-							/* translators: %d: number of rules */
-							_n( '%d rule suspended.', '%d rules suspended.', suspended ),
-							suspended
-						),
-			error: { source: 'server' },
-		} )
-	);
-	const restoreAll = useMutation(
-		withSnackbar( siteEdgeRulesRestoreAllMutation( siteId ), {
-			success: ( { restored } ) =>
-				restored === 0
-					? __( 'There were no suspended rules to restore.' )
-					: sprintf(
-							/* translators: %d: number of rules */
-							_n( '%d rule restored.', '%d rules restored.', restored ),
-							restored
-						),
-			error: { source: 'server' },
-		} )
-	);
+	const recordEvent = useRecordEdgeRulesEvent( siteId );
+	const suspendAllOptions = withSnackbar( siteEdgeRulesSuspendAllMutation( siteId ), {
+		success: ( { suspended } ) =>
+			suspended === 0
+				? __( 'There were no active rules to suspend.' )
+				: sprintf(
+						/* translators: %d: number of rules */
+						_n( '%d rule suspended.', '%d rules suspended.', suspended ),
+						suspended
+					),
+		error: { source: 'server' },
+	} );
+	const suspendAll = useMutation( {
+		...suspendAllOptions,
+		onSuccess: ( ...args ) => {
+			recordEvent( 'calypso_dashboard_edge_rules_all_suspended' );
+			return suspendAllOptions.onSuccess?.( ...args );
+		},
+	} );
+	const restoreAllOptions = withSnackbar( siteEdgeRulesRestoreAllMutation( siteId ), {
+		success: ( { restored } ) =>
+			restored === 0
+				? __( 'There were no suspended rules to restore.' )
+				: sprintf(
+						/* translators: %d: number of rules */
+						_n( '%d rule restored.', '%d rules restored.', restored ),
+						restored
+					),
+		error: { source: 'server' },
+	} );
+	const restoreAll = useMutation( {
+		...restoreAllOptions,
+		onSuccess: ( ...args ) => {
+			recordEvent( 'calypso_dashboard_edge_rules_all_restored' );
+			return restoreAllOptions.onSuccess?.( ...args );
+		},
+	} );
 
 	const isBusy = suspendAll.isPending || restoreAll.isPending;
 	const onSettled = () => setConfirming( null );

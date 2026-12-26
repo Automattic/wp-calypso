@@ -29,6 +29,8 @@ import { Notice } from '../../../../components/notice';
 import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
 import { Text } from '../../../../components/text';
+import { useRecordEdgeRulesEvent } from '../../hooks/use-record-edge-rules-event';
+import { useRuleWizardEvents } from '../../hooks/use-rule-wizard-events';
 import { getCountryName } from '../../utils/countries';
 import { describeRule, getRuleTypeLabel } from '../../utils/describe-rule';
 import { getLockoutRisk, getVisitorIp } from '../../utils/lockout';
@@ -148,13 +150,44 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 	}, [ step ] );
 
 	const validateMutation = useMutation( siteEdgeRuleValidateMutation( site.ID ) );
-	const createMutation = useMutation(
-		withSnackbar( siteEdgeRuleCreateMutation( site.ID ), { success: __( 'Rule added.' ) } )
-	);
-	const updateMutation = useMutation(
-		withSnackbar( siteEdgeRuleUpdateMutation( site.ID ), { success: __( 'Rule updated.' ) } )
-	);
+	const recordEvent = useRecordEdgeRulesEvent( site.ID );
+	const createOptions = withSnackbar( siteEdgeRuleCreateMutation( site.ID ), {
+		success: __( 'Rule added.' ),
+	} );
+	const createMutation = useMutation( {
+		...createOptions,
+		onSuccess: ( ...args ) => {
+			recordEvent( 'calypso_dashboard_edge_rules_rule_created', {
+				rule_key: args[ 1 ].rule_key,
+				preset: presetId ?? undefined,
+			} );
+			return createOptions.onSuccess?.( ...args );
+		},
+	} );
+	const updateOptions = withSnackbar( siteEdgeRuleUpdateMutation( site.ID ), {
+		success: __( 'Rule updated.' ),
+	} );
+	const updateMutation = useMutation( {
+		...updateOptions,
+		onSuccess: ( ...args ) => {
+			recordEvent( 'calypso_dashboard_edge_rules_rule_edited', { rule_key: rule?.rule_key } );
+			return updateOptions.onSuccess?.( ...args );
+		},
+	} );
 	const isBusy = validateMutation.isPending || createMutation.isPending || updateMutation.isPending;
+
+	useRuleWizardEvents( {
+		siteId: site.ID,
+		isEditing,
+		step,
+		ruleKey: data.ruleKey,
+		presetId,
+		isSavingOrSaved:
+			createMutation.isPending ||
+			createMutation.isSuccess ||
+			updateMutation.isPending ||
+			updateMutation.isSuccess,
+	} );
 
 	const listPath = `/sites/${ site.slug }/edge-rules`;
 
