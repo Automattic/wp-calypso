@@ -162,9 +162,6 @@ function getPlansGridRedesignFeatureTitleOverride(
 	if ( featureSlug === FEATURE_ADVANCED_SEO_TOOLS ) {
 		return translate( 'Advanced SEO tools' );
 	}
-	if ( isPremiumPlan( planSlug ) && featureSlug === FEATURE_UPLOAD_VIDEO ) {
-		return translate( 'Ad-free video hosting' );
-	}
 	if ( isBusinessOrEcommercePlan( planSlug ) && featureSlug === FEATURE_PRIORITY_24_7_SUPPORT ) {
 		return translate( 'Free 24/7 priority support' );
 	}
