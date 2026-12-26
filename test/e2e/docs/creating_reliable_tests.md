@@ -10,7 +10,7 @@
 
 ## Using `repeat-each` to test your tests
 
-[Playwright Test](https://playwright.dev/docs/test-intro) is a popular end-to-end testing framework for web applications. You can utilise Playwright Test's built-in `repeat-each` parameter to ensure that a new or updated test runs consistently in parallel and numerous times.
+[Playwright Test](https://playwright.dev/docs/intro) is a popular end-to-end testing framework for web applications. You can utilise Playwright Test's built-in `repeat-each` parameter to ensure that a new or updated test runs consistently in parallel and numerous times.
 
 For example, running this test 100 times should result in 100 passes if the test is reliable, which is a good indication that the test is repeatable and reliable.
 

@@ -132,7 +132,7 @@ async function openModal() {
 
 ## Selectors
 
-Selectors are the core of automated e2e testing. The Playwright project has an excellent documentation page on [selectors](https://playwright.dev/docs/selectors) and [best practices](https://playwright.dev/docs/selectors#best-practices).
+Selectors are the core of automated e2e testing. The Playwright project has an excellent documentation page on [selectors](https://playwright.dev/docs/locators) and [best practices](https://playwright.dev/docs/best-practices).
 
 Ideally, a selector satisfies all of the following:
 
@@ -227,7 +227,7 @@ await locator = page.locator( 'button' ); // or 'button[type="submit"]' or liter
 
 Where possible, prefer user-facing attributes such as ARIA, user-facing text, role selectors. Use CSS selectors as last resort if no other suitable selectors can be found.
 
-See also: [the Playwright maintainers' definitive guide](https://playwright.dev/docs/selectors#best-practices).
+See also: [the Playwright maintainers' definitive guide](https://playwright.dev/docs/best-practices).
 
 **Avoid**:
 
