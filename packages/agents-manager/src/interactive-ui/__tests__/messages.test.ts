@@ -31,6 +31,23 @@ describe( 'interactive UI response messages', () => {
 		} );
 	} );
 
+	it( 'normalizes the canonical version before passing messages to the installed runtime', () => {
+		const canonicalContent = {
+			...surfaceContent,
+			data: {
+				a2ui: {
+					...surfacePart,
+					data: operations.map( ( operation ) => ( {
+						...operation,
+						version: '1.0' as const,
+					} ) ),
+				},
+			},
+		};
+
+		expect( readInteractiveUiPart( canonicalContent ) ).toEqual( { operations } );
+	} );
+
 	it.each( [
 		[
 			'the old text envelope',
@@ -93,7 +110,7 @@ describe( 'readInteractiveUiActionMessage', () => {
 		[ 'no `userMessage`', { name: 'greet' } ],
 		[ 'a blank `userMessage`', { name: 'greet', userMessage: '  ' } ],
 	] )( 'reads an action with %s as one without a note', ( _description, action ) => {
-		const message = createContextMessage( JSON.stringify( { version: 'v1.0', action } ) );
+		const message = createContextMessage( JSON.stringify( { version: '1.0', action } ) );
 
 		expect( readInteractiveUiActionMessage( message ) ).toEqual( {} );
 	} );
