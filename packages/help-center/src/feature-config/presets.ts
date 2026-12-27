@@ -33,6 +33,11 @@ const wpcomPreset: HelpCenterFeatureConfig = {
 	contactForm: {
 		variant: 'standard',
 	},
+	article: {
+		expandable: false,
+		openPageInHeader: false,
+		contactButton: true,
+	},
 };
 
 /** A4A: chat disabled, no more resources, A4A contact form. */
@@ -64,6 +69,11 @@ const a4aPreset: HelpCenterFeatureConfig = {
 	},
 	contactForm: {
 		variant: 'a4a',
+	},
+	article: {
+		expandable: false,
+		openPageInHeader: false,
+		contactButton: true,
 	},
 };
 
@@ -102,6 +112,11 @@ const wooPreset: HelpCenterFeatureConfig = {
 	},
 	contactForm: {
 		variant: 'standard',
+	},
+	article: {
+		expandable: true,
+		openPageInHeader: true,
+		contactButton: false,
 	},
 };
 

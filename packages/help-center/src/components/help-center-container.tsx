@@ -18,7 +18,7 @@ import Draggable, { DraggableProps } from 'react-draggable';
 /**
  * Internal Dependencies
  */
-import { useHelpCenterContext } from '../contexts/HelpCenterContext';
+import { useFeatureConfig, useHelpCenterContext } from '../contexts/HelpCenterContext';
 import { DRAG_HANDLE_SELECTOR } from '../embed/protocol';
 import { useActionHooks } from '../hooks';
 import { useHelpCenterTracksEvent } from '../hooks/use-help-center-tracks-event';
@@ -45,6 +45,24 @@ const OptionalDraggable: FC< OptionalDraggableProps > = ( { draggable, ...props 
 		// Reset drag position when window dimensions change
 		setPosition( DEFAULT_POSITION );
 	}, [ dims.width, dims.height ] );
+
+	const { nodeRef } = props;
+
+	useEffect( () => {
+		const node = nodeRef?.current;
+		if ( ! draggable || ! node || typeof ResizeObserver === 'undefined' ) {
+			return;
+		}
+
+		// The panel grows to the left, so one dragged that way could grow off the screen.
+		const observer = new ResizeObserver( () => {
+			const minX = -node.offsetLeft;
+			setPosition( ( current ) => ( current.x < minX ? { ...current, x: minX } : current ) );
+		} );
+		observer.observe( node );
+
+		return () => observer.disconnect();
+	}, [ draggable, nodeRef ] );
 
 	return (
 		<Draggable
@@ -88,8 +106,11 @@ const HelpCenterContainer: React.FC< Container > = ( {
 	// The full-screen layout is the mobile sheet at any width.
 	const isMobile = useMobileBreakpoint() || fullScreen;
 	const [ node, setNode ] = useState< HTMLElement | null >( null );
+	const { article } = useFeatureConfig();
+	const [ isGuideExpanded, setIsGuideExpanded ] = useState( true );
 	const classNames = clsx( 'help-center__container', isMobile ? 'is-mobile' : 'is-desktop', {
 		'is-minimized': isMinimized,
+		'is-guide-expanded': article.expandable && isGuideExpanded,
 		'is-full-screen': fullScreen,
 		'is-window': fullScreen && ! hasPanelControls,
 	} );
@@ -163,7 +184,14 @@ const HelpCenterContainer: React.FC< Container > = ( {
 					aria-labelledby="header-text"
 					tabIndex={ -1 }
 				>
-					<HelpCenterHeader onDismiss={ onDismiss } hasPanelControls={ hasPanelControls } />
+					<HelpCenterHeader
+						onDismiss={ onDismiss }
+						hasPanelControls={ hasPanelControls }
+						isGuideExpanded={ isGuideExpanded }
+						onToggleGuideExpanded={
+							isMobile ? undefined : () => setIsGuideExpanded( ( expanded ) => ! expanded )
+						}
+					/>
 					{ ! isMinimized && <ZendeskStagingNotice /> }
 					<HelpCenterContent currentRoute={ currentRoute } fullScreen={ fullScreen } />
 					{ ! isMinimized && <HelpCenterFooter /> }

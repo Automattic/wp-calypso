@@ -85,7 +85,7 @@ const HelpCenterContent: React.FC< {
 	const containerRef = useRef< HTMLDivElement >( null );
 	const navigate = useNavigate();
 	const { setNavigateToRoute } = useDispatch( HELP_CENTER_STORE );
-	const { sectionName, site, launcherContext, newLoggedOutInteractionsBotSlug } =
+	const { sectionName, site, launcherContext, newLoggedOutInteractionsBotSlug, product } =
 		useHelpCenterContext();
 	const recordTracksEvent = useHelpCenterTracksEvent();
 	const featureConfig = useFeatureConfig();
@@ -208,7 +208,9 @@ const HelpCenterContent: React.FC< {
 									forceEmailSupport={ !! forceEmailSupport || ! featureConfig.chat.enabled }
 									siteId={ site?.ID }
 									// A page that is only the Help Center has nowhere else to load a link.
-									openLinksInNewTab={ fullScreen }
+									// On WooCommerce.com a link would replace the page the Help Center is on.
+									openLinksInNewTab={ fullScreen || product === 'woo' }
+									showOpenPageLink={ ! featureConfig.article.openPageInHeader }
 								/>
 							}
 						/>

@@ -16,7 +16,7 @@ a[href^='https://smooch.io/live-web-chat'] {
 }
 
 .help-center > div.help-center__container {
-	background-color: var(--color-surface);
+	background-color: var( --color-surface );
 	z-index: $help-center-z-index;
 	cursor: default;
 
@@ -42,7 +42,8 @@ a[href^='https://smooch.io/live-web-chat'] {
 	 * regardless of host page html font-size. Use em for child font-sizes.
 	 */
 	font-size: 16px;
-	font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen-Sans, Ubuntu, Cantarell,
+	font-family:
+		-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen-Sans, Ubuntu, Cantarell,
 		'Helvetica Neue', sans-serif;
 	font-weight: inherit;
 	color: var( --studio-gray-100 );
@@ -121,7 +122,9 @@ a[href^='https://smooch.io/live-web-chat'] {
 		max-height: 800px;
 		border-radius: 16px;
 		// Keeps Card's 1px border shadow alongside the elevation shadow.
-		box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.1), 0 4px 8px 0 rgba(0, 0, 0, 0.2);
+		box-shadow:
+			0 0 0 1px rgba( 0, 0, 0, 0.1 ),
+			0 4px 8px 0 rgba( 0, 0, 0, 0.2 );
 		right: 50px;
 		bottom: 50px;
 
@@ -131,6 +134,16 @@ a[href^='https://smooch.io/live-web-chat'] {
 
 		.help-center__container-content {
 			visibility: visible;
+		}
+
+		// Only guides have an expanded size.
+		&.is-guide-expanded:not( .is-minimized ):has( .help-center-article ) {
+			width: 688px;
+			max-width: calc( 100vw - 100px );
+
+			.help-center-article-content {
+				padding: 32px 48px;
+			}
 		}
 
 		&.is-minimized {

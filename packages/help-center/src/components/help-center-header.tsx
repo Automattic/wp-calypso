@@ -23,10 +23,13 @@ import {
 	comment,
 	bell,
 	backup,
+	external,
+	fullscreen,
+	fullscreenExit,
 } from '@wordpress/icons';
 import { useI18n } from '@wordpress/react-i18n';
 import clsx from 'clsx';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useFeatureConfig, useHelpCenterContext } from '../contexts/HelpCenterContext';
 import { useHelpCenterTracksEvent } from '../hooks/use-help-center-tracks-event';
 import { HELP_CENTER_STORE } from '../stores';
@@ -223,7 +226,47 @@ const HeaderText = () => {
 	);
 };
 
-const HelpCenterHeader = ( { onDismiss, hasPanelControls = true }: Header ) => {
+const GuideControls = ( {
+	isGuideExpanded,
+	onToggleGuideExpanded,
+}: Pick< Header, 'isGuideExpanded' | 'onToggleGuideExpanded' > ) => {
+	const { __ } = useI18n();
+	const [ searchParams ] = useSearchParams();
+	const { article } = useFeatureConfig();
+	const link = searchParams.get( 'link' );
+
+	return (
+		<>
+			{ article.openPageInHeader && link && (
+				<Button
+					label={ __( 'Open support page in a new tab', __i18n_text_domain__ ) }
+					icon={ external }
+					href={ link }
+					target="_blank"
+					rel="noopener noreferrer"
+				/>
+			) }
+			{ article.expandable && onToggleGuideExpanded && (
+				<Button
+					label={
+						isGuideExpanded
+							? __( 'Shrink window', __i18n_text_domain__ )
+							: __( 'Expand window', __i18n_text_domain__ )
+					}
+					icon={ isGuideExpanded ? fullscreenExit : fullscreen }
+					onClick={ onToggleGuideExpanded }
+				/>
+			) }
+		</>
+	);
+};
+
+const HelpCenterHeader = ( {
+	onDismiss,
+	hasPanelControls = true,
+	isGuideExpanded,
+	onToggleGuideExpanded,
+}: Header ) => {
 	const { __ } = useI18n();
 	const location = useLocation();
 	const { setIsMinimized } = useDispatch( HELP_CENTER_STORE );
@@ -287,6 +330,12 @@ const HelpCenterHeader = ( { onDismiss, hasPanelControls = true }: Header ) => {
 				{ shouldShowBackButton ? <BackButton /> : null }
 				<HeaderText />
 				{ isOdieRoute && <ZendeskStagingBadge /> }
+				{ /^\/post\/?$/.test( pathname ) && (
+					<GuideControls
+						isGuideExpanded={ isGuideExpanded }
+						onToggleGuideExpanded={ onToggleGuideExpanded }
+					/>
+				) }
 				{ featureConfig.header.ellipsisMenu && <EllipsisMenu canMinimize={ hasPanelControls } /> }
 				{ ! featureConfig.header.ellipsisMenu && hasPanelControls && (
 					<Button

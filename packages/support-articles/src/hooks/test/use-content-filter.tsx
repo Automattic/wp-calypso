@@ -6,11 +6,12 @@ import { renderHook } from '@testing-library/react';
 import { vi } from 'vitest';
 import { useContentFilter } from '../use-content-filter';
 
+const mockNavigate = vi.fn();
+let mockLink = 'https://wordpress.com/support/plugins/';
+
 vi.mock( 'react-router-dom', () => ( {
-	useNavigate: () => vi.fn(),
-	useSearchParams: () => [
-		new URLSearchParams( { link: 'https://wordpress.com/support/plugins/' } ),
-	],
+	useNavigate: () => mockNavigate,
+	useSearchParams: () => [ new URLSearchParams( { link: mockLink } ) ],
 } ) );
 
 vi.mock( '@wordpress/compose', async ( importOriginal ) => ( {
@@ -56,5 +57,31 @@ describe( 'useContentFilter', () => {
 		expect( node.querySelectorAll( '.help-center-external-link-icon' ) ).toHaveLength( 2 );
 		expect( target( node, 'guide' ) ).toBeNull();
 		expect( target( node, 'email' ) ).toBeNull();
+	} );
+
+	it( 'keeps links between WooCommerce.com docs in the Help Center', () => {
+		const pageUrl = window.location.href;
+		jsdom.reconfigure( { url: 'https://woocommerce.com/my-account/' } );
+		mockLink = 'https://woocommerce.com/document/woopayments/payouts/';
+		const node = document.createElement( 'div' );
+		node.innerHTML =
+			'<a id="doc" target="_blank" href="/document/woopayments/managing-money/#payouts">Money</a>' +
+			`<a id="section" href="${ mockLink }#schedule">Schedule</a>` +
+			'<a id="product" href="https://woocommerce.com/products/woopayments/">WooPayments</a>' +
+			'<a id="image" href="https://woocommerce.com/wp-content/uploads/a.png"><img src="a.png"></a>';
+		renderHook( () => useContentFilter( node, '', true ) );
+		node.querySelector< HTMLElement >( '#doc' )?.click();
+
+		expect( mockNavigate ).toHaveBeenCalledWith(
+			`/post?link=${ encodeURIComponent(
+				'https://woocommerce.com/document/woopayments/managing-money/#payouts'
+			) }`
+		);
+		expect( target( node, 'doc' ) ).toBeNull();
+		expect( target( node, 'section' ) ).toBeNull();
+		expect( target( node, 'product' ) ).toBe( '_blank' );
+		expect( node.querySelector( '#image' ) ).toBeNull();
+		expect( node.querySelector( 'img' ) ).not.toBeNull();
+		jsdom.reconfigure( { url: pageUrl } );
 	} );
 } );

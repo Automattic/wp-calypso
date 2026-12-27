@@ -1,5 +1,6 @@
 import { isSameOrigin } from '@automattic/calypso-url';
 import { HelpCenter } from '@automattic/data-stores';
+import { isWooDocForArticleView } from '@automattic/odie-client';
 import { isThisASupportArticleLink } from '@automattic/urls';
 import { useViewportMatch } from '@wordpress/compose';
 import { useDispatch } from '@wordpress/data';
@@ -45,6 +46,43 @@ export const useContentFilter = (
 
 	const filters = useMemo(
 		() => [
+			/**
+			 * In a WooCommerce.com doc, make links to other docs open within the Help Center.
+			 */
+			{
+				pattern: 'a[href]',
+				action: ( element: HTMLAnchorElement ) => {
+					const page = isWooDocForArticleView( link ) && canParse( link );
+					const target = page && canParse( element.getAttribute( 'href' ) as string, link );
+					if ( ! target ) {
+						return;
+					}
+
+					// A linked image opens its full-size file, which would replace the page.
+					const image = element.querySelector( 'img' );
+					if ( image ) {
+						element.replaceWith( image );
+						return;
+					}
+
+					// The jump-to filter below handles links to a section of this doc.
+					if ( target.hash && target.origin + target.pathname === page.origin + page.pathname ) {
+						element.setAttribute( 'href', target.hash );
+						element.removeAttribute( 'target' );
+						return;
+					}
+
+					element.setAttribute( 'href', target.href );
+					if ( isWooDocForArticleView( target.href ) ) {
+						element.removeAttribute( 'target' );
+						element.onclick = ( event: Event ) => {
+							event.preventDefault();
+							navigate( `/post?link=${ encodeURIComponent( target.href ) }` );
+						};
+					}
+				},
+			},
+
 			/**
 			 * Make support article links open within the Help Center.
 			 */

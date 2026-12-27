@@ -26,8 +26,56 @@ function renderPostByUrl( url: string ) {
 	return renderHook( () => usePostByUrl( url, 'dashboard' ), { wrapper } );
 }
 
+const PAGE_URL = window.location.href;
+
+const wooDoc = ( path: string, id: number ) => ( {
+	id,
+	slug: 'settings',
+	link: `https://woocommerce.com/document/${ path }/`,
+	title: { rendered: 'Settings' },
+	content: { rendered: '<p>Doc</p>' },
+} );
+
 describe( 'usePostByUrl', () => {
 	beforeEach( () => vi.clearAllMocks() );
+
+	afterEach( () => {
+		vi.unstubAllGlobals();
+		jsdom.reconfigure( { url: PAGE_URL } );
+	} );
+
+	it( 'loads a doc from WooCommerce.com there, telling apart docs with the same slug', async () => {
+		jsdom.reconfigure( { url: 'https://woocommerce.com/my-account/' } );
+		vi.stubGlobal(
+			'fetch',
+			vi.fn().mockResolvedValue( {
+				ok: true,
+				json: async () => [
+					wooDoc( 'name-your-price/settings', 1 ),
+					wooDoc( 'groups/settings', 2 ),
+				],
+			} )
+		);
+		const { result } = renderPostByUrl( 'https://woocommerce.com/document/groups/settings/#roles' );
+
+		await waitFor( () => expect( result.current.data?.ID ).toBe( 2 ) );
+
+		expect( mockedRequest ).not.toHaveBeenCalled();
+	} );
+
+	it( 'fails when WooCommerce.com has no doc at that address', async () => {
+		jsdom.reconfigure( { url: 'https://woocommerce.com/my-account/' } );
+		vi.stubGlobal(
+			'fetch',
+			vi.fn().mockResolvedValue( {
+				ok: true,
+				json: async () => [ wooDoc( 'name-your-price/settings', 1 ) ],
+			} )
+		);
+		const { result } = renderPostByUrl( 'https://woocommerce.com/document/settings/' );
+
+		await waitFor( () => expect( result.current.isError ).toBe( true ) );
+	} );
 
 	it( 'records the error once no matter how often the component re-renders', async () => {
 		mockedRequest.mockRejectedValue( {

@@ -1,4 +1,4 @@
-@use "calypso/assets/stylesheets/shared/mixins/dark-theme" as ui-mixins;
+@use 'calypso/assets/stylesheets/shared/mixins/dark-theme' as ui-mixins;
 
 @import '@automattic/typography/styles/variables';
 @import '@wordpress/base-styles/mixins';
@@ -30,7 +30,7 @@
 		.help-center-article-content__header {
 			.help-center-article-content__header-link {
 				@include body-medium;
-				color: var(--studio-gray-60);
+				color: var( --studio-gray-60 );
 				margin: 8px 0;
 				display: block;
 				text-decoration: none;
@@ -165,6 +165,41 @@
 				color: var( --help-center-article-content-text-color );
 			}
 
+			// WooCommerce.com docs. The doc page that styles and runs these blocks isn't there.
+			&.is-woo-doc {
+				// The site hides the markers on the items themselves.
+				li {
+					list-style-type: inherit;
+				}
+
+				.lightbox-trigger {
+					display: none;
+				}
+
+				.wp-block-wccom-alert {
+					background-color: var( --color-neutral-0 );
+					border-radius: 4px;
+					padding: 16px;
+
+					&.is-style-warning {
+						background-color: var( --studio-yellow-0 );
+					}
+
+					svg {
+						display: none;
+					}
+				}
+
+				.wp-block-wccom-alert__title {
+					font-weight: 600;
+				}
+
+				.wp-block-table {
+					margin: 0 0 1em;
+					overflow-x: auto;
+				}
+			}
+
 			.wp-block-separator {
 				margin: auto;
 				border-bottom: 1px solid var( --color-neutral-10 );
@@ -218,8 +253,8 @@
 			}
 
 			.callout .wp-block-column {
-				$callout-border: var(--studio-gray-5);
-				$callout-background: var(--color-surface);
+				$callout-border: var( --studio-gray-5 );
+				$callout-background: var( --color-surface );
 				$callout-large-font-size: 40px;
 
 				padding: 0.5em;

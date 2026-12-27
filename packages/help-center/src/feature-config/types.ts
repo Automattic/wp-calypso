@@ -54,6 +54,14 @@ export type HelpCenterFeatureConfig = {
 		/** Which contact form variant to use. */
 		variant: 'standard' | 'a4a';
 	};
+	article: {
+		/** Open guides in a wider panel, with a button in the header to shrink and expand it. */
+		expandable: boolean;
+		/** Link to the guide's own page from an icon in the header instead of under its title. */
+		openPageInHeader: boolean;
+		/** Show the footer with "Get help" under guides. */
+		contactButton: boolean;
+	};
 };
 
 /**
