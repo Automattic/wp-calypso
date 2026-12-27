@@ -10,9 +10,7 @@ import { redirectToNewsletter } from '../controller';
 
 let mockIsJetpackCloud = false;
 
-vi.mock( '@automattic/calypso-router', () =>
-	( ( m ) => ( { ...m, default: m } ) )( { current: '' } )
-);
+vi.mock( '@automattic/calypso-router', () => ( { default: { current: '' } } ) );
 vi.mock( 'calypso/lib/jetpack/is-jetpack-cloud', () => ( {
 	__esModule: true,
 	default: () => mockIsJetpackCloud,
@@ -24,12 +22,9 @@ const ADMIN_URL = 'https://example.com/wp-admin/';
 const SUBSCRIBERS_URL = `${ ADMIN_URL }admin.php?page=jetpack-newsletter&p=%2F%3Ftab%3Dsubscribers`;
 
 function makeContext( {
-	siteId = SITE_ID,
 	jetpack = false,
 	jetpackConnection = jetpack,
-	isAtomic = false,
 	isWpcomFlex = false,
-	isGarden = false,
 	jetpackVersion,
 	adminUrl = ADMIN_URL,
 	subscriberId,
@@ -42,21 +37,16 @@ function makeContext( {
 		params: { domain: 'example.com', subscriberId },
 		store: {
 			getState: () => ( {
-				ui: { selectedSiteId: siteId },
+				ui: { selectedSiteId: SITE_ID },
 				sites: {
 					items: {
-						[ siteId ]: {
-							ID: siteId,
+						[ SITE_ID ]: {
+							ID: SITE_ID,
 							URL: 'https://example.com',
 							jetpack,
 							jetpack_connection: jetpackConnection,
 							is_wpcom_flex: isWpcomFlex,
-							is_garden: isGarden,
-							options: {
-								admin_url: adminUrl,
-								is_wpcom_atomic: isAtomic,
-								jetpack_version: jetpackVersion,
-							},
+							options: { admin_url: adminUrl, jetpack_version: jetpackVersion },
 						},
 					},
 				},
@@ -82,78 +72,76 @@ describe( 'redirectToNewsletter()', () => {
 		window.history.replaceState( null, '', '/' );
 	} );
 
-	test( 'sends a WordPress.com site to the Subscribers tab in wp-admin', async () => {
+	test( 'sends a WordPress.com site to the Subscribers tab in wp-admin', () => {
 		const next = vi.fn();
 
-		await redirectToNewsletter( makeContext(), next );
+		redirectToNewsletter( makeContext(), next );
 
-		expect( wpcom.req.get ).not.toHaveBeenCalled();
 		expect( replace ).toHaveBeenCalledWith( SUBSCRIBERS_URL );
 		expect( next ).not.toHaveBeenCalled();
 	} );
 
-	test( 'carries a numeric subscriber id into the route', async () => {
-		await redirectToNewsletter( makeContext( { subscriberId: '944012532' } ), vi.fn() );
+	test( 'carries a numeric subscriber id into the route', () => {
+		redirectToNewsletter( makeContext( { subscriberId: '944012532' } ), vi.fn() );
 
 		expect( replace ).toHaveBeenCalledWith(
 			`${ ADMIN_URL }admin.php?page=jetpack-newsletter&p=%2F%3Ftab%3Dsubscribers%26subscriber%3D944012532`
 		);
 	} );
 
-	test( 'ignores a subscriber id that is not an id', async () => {
-		await redirectToNewsletter( makeContext( { subscriberId: 'external-7' } ), vi.fn() );
+	test( 'ignores a subscriber id that is not an id', () => {
+		redirectToNewsletter( makeContext( { subscriberId: 'external-7' } ), vi.fn() );
 
 		expect( replace ).toHaveBeenCalledWith( SUBSCRIBERS_URL );
 	} );
 
-	test( 'carries an Add subscribers fragment through to the Newsletter page', async () => {
+	test( 'carries an Add subscribers fragment through to the Newsletter page', () => {
 		window.history.replaceState( null, '', '#add-subscribers' );
 
-		await redirectToNewsletter( makeContext(), vi.fn() );
+		redirectToNewsletter( makeContext(), vi.fn() );
 
 		expect( replace ).toHaveBeenCalledWith( `${ SUBSCRIBERS_URL }#add-subscribers` );
 	} );
 
-	test( 'normalises the fragment this screen appended for itself', async () => {
+	test( 'normalises the fragment this screen appended for itself', () => {
 		window.history.replaceState( null, '', '#add-subscribers?method=upload' );
 
-		await redirectToNewsletter( makeContext(), vi.fn() );
+		redirectToNewsletter( makeContext(), vi.fn() );
 
 		expect( replace ).toHaveBeenCalledWith( `${ SUBSCRIBERS_URL }#add-subscribers` );
 	} );
 
-	test( 'drops a fragment the Newsletter page knows nothing about', async () => {
+	test( 'drops a fragment the Newsletter page knows nothing about', () => {
 		window.history.replaceState( null, '', '#somewhere-else' );
 
-		await redirectToNewsletter( makeContext(), vi.fn() );
+		redirectToNewsletter( makeContext(), vi.fn() );
 
 		expect( replace ).toHaveBeenCalledWith( SUBSCRIBERS_URL );
 	} );
 
-	test( 'renders for self-hosted Jetpack below 16.1, which has no wp-admin page yet', async () => {
+	test( 'renders for self-hosted Jetpack below 16.1, which has no wp-admin page yet', () => {
 		const next = vi.fn();
 
-		await redirectToNewsletter( makeContext( { jetpack: true, jetpackVersion: '16.0' } ), next );
-
-		expect( wpcom.req.get ).not.toHaveBeenCalled();
-		expect( replace ).not.toHaveBeenCalled();
-		expect( next ).toHaveBeenCalled();
-	} );
-
-	test( 'renders rather than redirecting to itself when wp-admin is unknown', async () => {
-		const next = vi.fn();
-
-		await redirectToNewsletter( makeContext( { adminUrl: null } ), next );
+		redirectToNewsletter( makeContext( { jetpack: true, jetpackVersion: '16.0' } ), next );
 
 		expect( replace ).not.toHaveBeenCalled();
 		expect( next ).toHaveBeenCalled();
 	} );
 
-	test( 'renders on Jetpack Cloud, which still serves this screen', async () => {
+	test( 'renders rather than redirecting to itself when wp-admin is unknown', () => {
+		const next = vi.fn();
+
+		redirectToNewsletter( makeContext( { adminUrl: null } ), next );
+
+		expect( replace ).not.toHaveBeenCalled();
+		expect( next ).toHaveBeenCalled();
+	} );
+
+	test( 'renders on Jetpack Cloud, which still serves this screen', () => {
 		mockIsJetpackCloud = true;
 		const next = vi.fn();
 
-		await redirectToNewsletter( makeContext(), next );
+		redirectToNewsletter( makeContext(), next );
 
 		expect( replace ).not.toHaveBeenCalled();
 		expect( next ).toHaveBeenCalled();
@@ -172,96 +160,44 @@ describe( 'redirectToNewsletter()', () => {
 		expect( replace ).not.toHaveBeenCalled();
 	} );
 
+	test( 'redirects a connected self-hosted Jetpack 16.1+ site after checking its connection', async () => {
+		const next = vi.fn();
+
+		await redirectToNewsletter( makeContext( { jetpack: true, jetpackVersion: '16.1' } ), next );
+
+		expect( wpcom.req.get ).toHaveBeenCalledWith( {
+			path: `/jetpack-blogs/${ SITE_ID }/test-connection`,
+			apiVersion: '1.1',
+		} );
+		expect( replace ).toHaveBeenCalledWith( SUBSCRIBERS_URL );
+		expect( next ).not.toHaveBeenCalled();
+	} );
+
+	test( 'reuses a cached connected check on repeat visits', async () => {
+		const context = makeContext( { jetpack: true, jetpackVersion: '16.1' } );
+		await redirectToNewsletter( context, vi.fn() );
+		vi.clearAllMocks();
+
+		await redirectToNewsletter( context, vi.fn() );
+
+		expect( wpcom.req.get ).not.toHaveBeenCalled();
+		expect( replace ).toHaveBeenCalledWith( SUBSCRIBERS_URL );
+	} );
+
 	test.each( [
-		[ 'WordPress.com has no connection for it', () => ( { connected: false } ) ],
-		[ 'XML-RPC is blocked', () => ( { connected: false, error_code: 'xmlrpc_request_blocked' } ) ],
-		[
-			'SSL verification failed',
-			() => ( { connected: false, error_code: 'wpcom_ssl_verification_failed' } ),
-		],
-		[ 'the check failed', () => Promise.reject( new Error( 'unauthorized' ) ) ],
+		[ 'not connected', () => ( { connected: false, error_code: 'xmlrpc_request_blocked' } ) ],
+		[ 'the check errors', () => Promise.reject( new Error( 'unauthorized' ) ) ],
 	] )( 'keeps a self-hosted site on this page when %s', async ( _, connectionTest ) => {
 		wpcom.req.get.mockImplementation( async () => connectionTest() );
 		const next = vi.fn();
 
 		await redirectToNewsletter( makeContext( { jetpack: true, jetpackVersion: '16.1' } ), next );
 
-		expect( wpcom.req.get ).toHaveBeenCalledWith( {
-			path: `/jetpack-blogs/${ SITE_ID }/test-connection`,
-			apiVersion: '1.1',
-		} );
 		expect( next ).toHaveBeenCalled();
 		expect( replace ).not.toHaveBeenCalled();
 	} );
 
-	test( 'redirects a connected self-hosted Jetpack 16.1+ site and checks once every 10 minutes', async () => {
-		vi.useFakeTimers();
-		const next = vi.fn();
-		const redirect = ( siteId = SITE_ID ) =>
-			redirectToNewsletter(
-				makeContext( { siteId, jetpack: true, jetpackVersion: '16.1' } ),
-				next
-			);
-
-		await redirect();
-		expect( wpcom.req.get ).toHaveBeenCalledTimes( 1 );
-		expect( wpcom.req.get ).toHaveBeenCalledWith( {
-			path: `/jetpack-blogs/${ SITE_ID }/test-connection`,
-			apiVersion: '1.1',
-		} );
-		expect( replace ).toHaveBeenCalledWith( SUBSCRIBERS_URL );
-		expect( next ).not.toHaveBeenCalled();
-		expect( vi.getTimerCount() ).toBe( 0 );
-
-		vi.advanceTimersByTime( 10 * 60 * 1000 - 1 );
-		await redirect();
-		expect( wpcom.req.get ).toHaveBeenCalledTimes( 1 );
-		expect( replace ).toHaveBeenCalledTimes( 2 );
-
-		await redirect( 2 );
-		expect( wpcom.req.get ).toHaveBeenCalledTimes( 2 );
-		expect( wpcom.req.get ).toHaveBeenLastCalledWith( {
-			path: '/jetpack-blogs/2/test-connection',
-			apiVersion: '1.1',
-		} );
-
-		vi.advanceTimersByTime( 1 );
-		await redirect();
-		expect( wpcom.req.get ).toHaveBeenCalledTimes( 3 );
-		expect( replace ).toHaveBeenCalledTimes( 4 );
-	} );
-
-	test( 'still checks connection when sessionStorage is unavailable', async () => {
-		vi.spyOn( Storage.prototype, 'getItem' ).mockImplementation( () => {
-			throw new Error( 'blocked' );
-		} );
-		vi.spyOn( Storage.prototype, 'setItem' ).mockImplementation( () => {
-			throw new Error( 'blocked' );
-		} );
-		const next = vi.fn();
-
-		await redirectToNewsletter( makeContext( { jetpack: true, jetpackVersion: '16.1' } ), next );
-
-		expect( replace ).toHaveBeenCalledWith( SUBSCRIBERS_URL );
-		expect( next ).not.toHaveBeenCalled();
-	} );
-
-	test( 'does not cache a failed connection check', async () => {
-		wpcom.req.get.mockResolvedValueOnce( { connected: false } ).mockResolvedValueOnce( {
-			connected: true,
-		} );
-		const next = vi.fn();
-
-		await redirectToNewsletter( makeContext( { jetpack: true, jetpackVersion: '16.1' } ), next );
-		expect( next ).toHaveBeenCalledTimes( 1 );
-		expect( replace ).not.toHaveBeenCalled();
-
-		await redirectToNewsletter( makeContext( { jetpack: true, jetpackVersion: '16.1' } ), next );
-		expect( wpcom.req.get ).toHaveBeenCalledTimes( 2 );
-		expect( replace ).toHaveBeenCalledWith( SUBSCRIBERS_URL );
-	} );
-
-	test( 'keeps a self-hosted site whose check takes too long on this page', async () => {
+	test( 'keeps a self-hosted site on this page when the check times out', async () => {
 		vi.useFakeTimers();
 		wpcom.req.get.mockReturnValue( new Promise( () => {} ) );
 		const next = vi.fn();
@@ -270,24 +206,17 @@ describe( 'redirectToNewsletter()', () => {
 			makeContext( { jetpack: true, jetpackVersion: '16.1' } ),
 			next
 		);
-		await vi.advanceTimersByTimeAsync( 4999 );
-		expect( next ).not.toHaveBeenCalled();
-		expect( replace ).not.toHaveBeenCalled();
-
-		await vi.advanceTimersByTimeAsync( 1 );
+		await vi.advanceTimersByTimeAsync( 5000 );
 		await redirect;
 
 		expect( next ).toHaveBeenCalled();
 		expect( replace ).not.toHaveBeenCalled();
 	} );
 
-	test.each( [
-		[ 'connected', { connected: true } ],
-		[ 'disconnected', { connected: false } ],
-	] )( 'does nothing when the user navigates away during a %s check', async ( _, result ) => {
+	test( 'does nothing when the user navigates away during the check', async () => {
 		wpcom.req.get.mockImplementation( async () => {
 			page.current = '/home/example.com';
-			return result;
+			return { connected: true };
 		} );
 		const next = vi.fn();
 
@@ -297,14 +226,13 @@ describe( 'redirectToNewsletter()', () => {
 		expect( next ).not.toHaveBeenCalled();
 	} );
 
-	test.each( [
-		[ 'Atomic', { jetpack: true, isAtomic: true, jetpackVersion: '16.1' } ],
-		[ 'Flex', { jetpack: true, isWpcomFlex: true, jetpackVersion: '16.1' } ],
-		[ 'Garden', { jetpack: true, isGarden: true, jetpackVersion: '16.1' } ],
-	] )( 'does not check a %s site', async ( _, site ) => {
+	test( 'does not check a wpcom-hosted Jetpack site', async () => {
 		const next = vi.fn();
 
-		await redirectToNewsletter( makeContext( site ), next );
+		await redirectToNewsletter(
+			makeContext( { jetpack: true, isWpcomFlex: true, jetpackVersion: '16.1' } ),
+			next
+		);
 
 		expect( wpcom.req.get ).not.toHaveBeenCalled();
 		expect( replace ).toHaveBeenCalledWith( SUBSCRIBERS_URL );

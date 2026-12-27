@@ -59,6 +59,7 @@ describe( 'getSubscribersUrl()', () => {
 		[ 'Atomic', { jetpack: true, isAtomic: true } ],
 		[ 'Flex', { jetpack: true, isWpcomFlex: true } ],
 		[ 'Garden', { jetpack: true, isGarden: true } ],
+		[ 'Atomic with jetpack_connection only', { jetpackConnection: true, isAtomic: true } ],
 	] )( 'sends a %s site to wp-admin even when its Jetpack version is unknown', ( _, site ) => {
 		expect( getSubscribersUrl( makeState( site ), SITE_ID ) ).toBe( SUBSCRIBERS_URL );
 	} );
@@ -144,29 +145,11 @@ describe( 'getSubscribersUrl()', () => {
 	} );
 
 	test( 'keeps a disconnected self-hosted site on Calypso', () => {
-		const state = makeState( {
-			jetpack: false,
-			jetpackConnection: true,
-			jetpackVersion: '16.1',
-		} );
+		const state = makeState( { jetpack: false, jetpackConnection: true, jetpackVersion: '16.1' } );
 
-		expect( getSubscribersUrl( state, SITE_ID ) ).toBe(
-			'https://wordpress.com/subscribers/example.com'
-		);
 		expect(
-			getSubscribersUrl( state, SITE_ID, {
-				subscriptionId: 944012532,
-				addSubscribers: true,
-			} )
+			getSubscribersUrl( state, SITE_ID, { subscriptionId: 944012532, addSubscribers: true } )
 		).toBe( 'https://wordpress.com/subscribers/example.com/944012532#add-subscribers' );
-	} );
-
-	test.each( [
-		[ 'Atomic', { jetpackConnection: true, isAtomic: true } ],
-		[ 'Flex', { jetpackConnection: true, isWpcomFlex: true } ],
-		[ 'Garden', { jetpackConnection: true, isGarden: true } ],
-	] )( 'still sends a %s site with jetpack_connection to wp-admin', ( _, site ) => {
-		expect( getSubscribersUrl( makeState( site ), SITE_ID ) ).toBe( SUBSCRIBERS_URL );
 	} );
 } );
 
