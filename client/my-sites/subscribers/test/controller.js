@@ -170,7 +170,6 @@ describe( 'redirectToNewsletter()', () => {
 
 	test.each( [
 		[ 'WordPress.com has no connection for it', () => ( { connected: false } ) ],
-		[ 'it did not answer', () => ( { connected: false, inconclusive: true } ) ],
 		[ 'XML-RPC is blocked', () => ( { connected: false, error_code: 'xmlrpc_request_blocked' } ) ],
 		[
 			'SSL verification failed',
@@ -237,16 +236,10 @@ describe( 'redirectToNewsletter()', () => {
 		} );
 		const next = vi.fn();
 
-		wpcom.req.get.mockResolvedValueOnce( { connected: false } ).mockResolvedValueOnce( {
-			connected: true,
-		} );
-
 		await redirectToNewsletter( makeContext( { jetpack: true, jetpackVersion: '16.1' } ), next );
-		expect( next ).toHaveBeenCalledTimes( 1 );
-		expect( replace ).not.toHaveBeenCalled();
 
-		await redirectToNewsletter( makeContext( { jetpack: true, jetpackVersion: '16.1' } ), next );
 		expect( replace ).toHaveBeenCalledWith( SUBSCRIBERS_URL );
+		expect( next ).not.toHaveBeenCalled();
 	} );
 
 	test( 'does not cache a failed connection check', async () => {

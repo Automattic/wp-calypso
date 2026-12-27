@@ -14,27 +14,15 @@ import SubscribersPage from './main';
 const CONNECTION_TIMEOUT_MS = 5000;
 const CONNECTED_CACHE_MS = 10 * 60 * 1000;
 
-const connectedCacheKey = ( siteId ) => `subscribers-redirect-connected-${ siteId }`;
-
-function wasRecentlyConnected( siteId ) {
-	try {
-		const checkedAt = Number( window.sessionStorage.getItem( connectedCacheKey( siteId ) ) );
-		return Date.now() - checkedAt < CONNECTED_CACHE_MS;
-	} catch {
-		return false;
-	}
-}
-
-function rememberConnected( siteId ) {
-	try {
-		window.sessionStorage.setItem( connectedCacheKey( siteId ), String( Date.now() ) );
-	} catch {}
-}
-
 async function isJetpackConnected( siteId ) {
-	if ( wasRecentlyConnected( siteId ) ) {
-		return true;
-	}
+	const cacheKey = `subscribers-redirect-connected-${ siteId }`;
+
+	try {
+		const checkedAt = Number( window.sessionStorage.getItem( cacheKey ) );
+		if ( Date.now() - checkedAt < CONNECTED_CACHE_MS ) {
+			return true;
+		}
+	} catch {}
 
 	let timeoutId;
 	const timeout = new Promise( ( resolve ) => {
@@ -47,13 +35,15 @@ async function isJetpackConnected( siteId ) {
 	const result = await Promise.race( [ check, timeout ] );
 	clearTimeout( timeoutId );
 
-	const isConnected = Boolean( result?.connected );
-
-	if ( isConnected ) {
-		rememberConnected( siteId );
+	if ( ! result?.connected ) {
+		return false;
 	}
 
-	return isConnected;
+	try {
+		window.sessionStorage.setItem( cacheKey, String( Date.now() ) );
+	} catch {}
+
+	return true;
 }
 
 export function subscribers( context, next ) {

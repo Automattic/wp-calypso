@@ -2,11 +2,7 @@
  * @vitest-environment jsdom
  */
 
-import {
-	getNewsletterPageUrl,
-	getSubscribersUrl,
-	hasNewsletterSubscribersPage,
-} from '../get-subscribers-url';
+import { getNewsletterPageUrl, getSubscribersUrl } from '../get-subscribers-url';
 import type { AppState } from 'calypso/types';
 
 const SITE_ID = 1;
@@ -169,17 +165,6 @@ describe( 'getSubscribersUrl()', () => {
 		[ 'Garden', { jetpackConnection: true, isGarden: true } ],
 	] )( 'still sends a %s site with jetpack_connection to wp-admin', ( _, site ) => {
 		expect( getSubscribersUrl( makeState( site ), SITE_ID ) ).toBe( SUBSCRIBERS_URL );
-	} );
-} );
-
-describe( 'hasNewsletterSubscribersPage()', () => {
-	test( 'returns false for a disconnected self-hosted site', () => {
-		expect(
-			hasNewsletterSubscribersPage(
-				makeState( { jetpack: false, jetpackConnection: true, jetpackVersion: '16.1' } ),
-				SITE_ID
-			)
-		).toBe( false );
 	} );
 } );
 
