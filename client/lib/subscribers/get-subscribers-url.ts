@@ -3,6 +3,7 @@ import {
 	hasNewsletterSubscribersPage as siteHasNewsletterSubscribersPage,
 	newsletterAdminUrl,
 } from '@automattic/newsletter-urls';
+import getRawSite from 'calypso/state/selectors/get-raw-site';
 import {
 	getSiteAdminUrl,
 	getSiteOption,
@@ -30,13 +31,28 @@ interface SubscribersUrlOptions extends SiteFallback {
 	addSubscribers?: boolean;
 }
 
+function isDisconnectedSelfHostedSite( state: AppState, siteId: number | null ): boolean {
+	const site = getRawSite( state, siteId );
+	return Boolean(
+		site?.jetpack_connection &&
+		! site.jetpack &&
+		! site.options?.is_wpcom_atomic &&
+		! site.is_wpcom_flex &&
+		! site.is_garden
+	);
+}
+
 /**
  * Whether the site manages subscribers on the wp-admin Newsletter page rather than on
- * Jetpack Cloud.
+ * Calypso or Jetpack Cloud.
  */
 export function hasNewsletterSubscribersPage( state: AppState, siteId: number | null ): boolean {
 	if ( ! siteId ) {
 		return true;
+	}
+
+	if ( isDisconnectedSelfHostedSite( state, siteId ) ) {
+		return false;
 	}
 
 	return siteHasNewsletterSubscribersPage( {
@@ -95,8 +111,11 @@ export function getSubscribersUrl(
 	}
 
 	const slug = getSiteSlug( state, siteId ) ?? '';
+	const path = `/subscribers/${ slug }${ subscriptionId ? `/${ subscriptionId }` : '' }`;
 
-	return `https://cloud.jetpack.com/subscribers/${ slug }${
-		subscriptionId ? `/${ subscriptionId }` : ''
-	}${ hash }`;
+	if ( isDisconnectedSelfHostedSite( state, siteId ) ) {
+		return `${ getCalypsoUrl( path ) }${ hash }`;
+	}
+
+	return `https://cloud.jetpack.com${ path }${ hash }`;
 }

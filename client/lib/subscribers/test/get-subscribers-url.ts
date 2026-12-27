@@ -2,7 +2,11 @@
  * @vitest-environment jsdom
  */
 
-import { getNewsletterPageUrl, getSubscribersUrl } from '../get-subscribers-url';
+import {
+	getNewsletterPageUrl,
+	getSubscribersUrl,
+	hasNewsletterSubscribersPage,
+} from '../get-subscribers-url';
 import type { AppState } from 'calypso/types';
 
 const SITE_ID = 1;
@@ -13,12 +17,18 @@ const SUBSCRIBERS_URL = `${ NEWSLETTER_URL }&p=%2F%3Ftab%3Dsubscribers`;
 
 function makeState( {
 	jetpack = false,
+	jetpackConnection = jetpack,
 	isAtomic = false,
+	isWpcomFlex = false,
+	isGarden = false,
 	jetpackVersion,
 	adminUrl = ADMIN_URL,
 }: {
 	jetpack?: boolean;
+	jetpackConnection?: boolean;
 	isAtomic?: boolean;
+	isWpcomFlex?: boolean;
+	isGarden?: boolean;
 	jetpackVersion?: string;
 	adminUrl?: string | null;
 } = {} ) {
@@ -30,6 +40,9 @@ function makeState( {
 					URL: SITE_URL,
 					slug: 'example.com',
 					jetpack,
+					jetpack_connection: jetpackConnection,
+					is_wpcom_flex: isWpcomFlex,
+					is_garden: isGarden,
 					options: {
 						admin_url: adminUrl,
 						is_wpcom_atomic: isAtomic,
@@ -130,6 +143,43 @@ describe( 'getSubscribersUrl()', () => {
 				subscriptionId: 944012532,
 			} )
 		).toBe( 'https://wordpress.com/subscribers/example.com/944012532' );
+	} );
+
+	test( 'keeps a disconnected self-hosted site on Calypso', () => {
+		const state = makeState( {
+			jetpack: false,
+			jetpackConnection: true,
+			jetpackVersion: '16.1',
+		} );
+
+		expect( getSubscribersUrl( state, SITE_ID ) ).toBe(
+			'https://wordpress.com/subscribers/example.com'
+		);
+		expect(
+			getSubscribersUrl( state, SITE_ID, {
+				subscriptionId: 944012532,
+				addSubscribers: true,
+			} )
+		).toBe( 'https://wordpress.com/subscribers/example.com/944012532#add-subscribers' );
+	} );
+
+	test.each( [
+		[ 'Atomic', { jetpackConnection: true, isAtomic: true } ],
+		[ 'Flex', { jetpackConnection: true, isWpcomFlex: true } ],
+		[ 'Garden', { jetpackConnection: true, isGarden: true } ],
+	] )( 'still sends a %s site with jetpack_connection to wp-admin', ( _, site ) => {
+		expect( getSubscribersUrl( makeState( site ), SITE_ID ) ).toBe( SUBSCRIBERS_URL );
+	} );
+} );
+
+describe( 'hasNewsletterSubscribersPage()', () => {
+	test( 'returns false for a disconnected self-hosted site', () => {
+		expect(
+			hasNewsletterSubscribersPage(
+				makeState( { jetpack: false, jetpackConnection: true, jetpackVersion: '16.1' } ),
+				SITE_ID
+			)
+		).toBe( false );
 	} );
 } );
 
