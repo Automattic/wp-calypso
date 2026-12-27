@@ -11,6 +11,7 @@ import {
 	DropdownMenu,
 	MenuGroup,
 	MenuItem,
+	VisuallyHidden,
 } from '@wordpress/components';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { useMemo } from '@wordpress/element';
@@ -205,7 +206,7 @@ const useHeaderText = () => {
 	}, [ __, isConversationWithZendesk, isDirectChat, isPlansPresales, pathname ] );
 };
 
-const HeaderText = () => {
+const HeaderText = ( { isHidden = false }: { isHidden?: boolean } ) => {
 	const headerText = useHeaderText();
 	const { unreadCount, isMinimized } = useSelect( ( select ) => {
 		return {
@@ -218,7 +219,7 @@ const HeaderText = () => {
 
 	return (
 		<span id="header-text" role="presentation" className="help-center-header__text">
-			{ headerText }
+			{ isHidden ? <VisuallyHidden as="span">{ headerText }</VisuallyHidden> : headerText }
 			{ unreadCount > 0 && isMinimized && (
 				<span className="help-center-header__unread-count">{ formattedUnreadCount }</span>
 			) }
@@ -298,6 +299,7 @@ const HelpCenterHeader = ( {
 	const isOdieRoute = pathname.startsWith( '/odie' );
 	const userAskingSupport = isOdieRoute || pathname.startsWith( '/contact-form' );
 	const isHelpCenterHome = pathname === '/';
+	const isGuide = /^\/post\/?$/.test( pathname );
 	// Show the back button if it's not the help center home page and:
 	// - it's a chat and the hideBackButton option is not set
 	// - it's not a chat
@@ -328,9 +330,9 @@ const HelpCenterHeader = ( {
 		<CardHeader className={ classNames }>
 			<Flex>
 				{ shouldShowBackButton ? <BackButton /> : null }
-				<HeaderText />
+				<HeaderText isHidden={ isGuide && ! featureConfig.article.headerTitle } />
 				{ isOdieRoute && <ZendeskStagingBadge /> }
-				{ /^\/post\/?$/.test( pathname ) && (
+				{ isGuide && (
 					<GuideControls
 						isGuideExpanded={ isGuideExpanded }
 						onToggleGuideExpanded={ onToggleGuideExpanded }

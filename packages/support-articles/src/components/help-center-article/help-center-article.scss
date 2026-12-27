@@ -172,6 +172,11 @@
 					list-style-type: inherit;
 				}
 
+				video {
+					height: auto;
+					max-width: 100%;
+				}
+
 				.lightbox-trigger {
 					display: none;
 				}

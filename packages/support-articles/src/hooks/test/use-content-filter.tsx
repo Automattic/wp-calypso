@@ -84,4 +84,36 @@ describe( 'useContentFilter', () => {
 		expect( node.querySelector( 'img' ) ).not.toBeNull();
 		jsdom.reconfigure( { url: pageUrl } );
 	} );
+
+	it.each( [
+		[
+			'an older Wistia embed',
+			'<figure><div class="wp-block-embed__wrapper"><div class="wistia_responsive_padding"><div class="wistia_embed wistia_async_abc123 dnt=1" style="width:788px"></div></div></div></figure>',
+			'https://fast.wistia.net/embed/iframe/abc123?dnt=1',
+		],
+		[
+			'a Wistia player outside an embed block',
+			'<wistia-player media-id="abc123"></wistia-player>',
+			'https://fast.wistia.net/embed/iframe/abc123?dnt=1',
+		],
+		[
+			'a YouTube video outside an embed block',
+			'<span><iframe class="youtube-player" width="980" src="https://www.youtube.com/embed/xyz"></iframe></span>',
+			'https://www.youtube.com/embed/xyz',
+		],
+	] )( 'shows %s in a frame that fits a WooCommerce.com doc', ( _, html, src ) => {
+		const pageUrl = window.location.href;
+		jsdom.reconfigure( { url: 'https://woocommerce.com/my-account/' } );
+		mockLink = 'https://woocommerce.com/document/how-to-get-help/';
+		const node = document.createElement( 'div' );
+		node.innerHTML = html;
+		renderHook( () => useContentFilter( node, '', true ) );
+
+		expect( node.querySelectorAll( 'iframe' ) ).toHaveLength( 1 );
+		expect( node.querySelector( '.wp-block-embed__wrapper > iframe' )?.getAttribute( 'src' ) ).toBe(
+			src
+		);
+		expect( node.querySelector( '.wistia_embed, wistia-player' ) ).toBeNull();
+		jsdom.reconfigure( { url: pageUrl } );
+	} );
 } );

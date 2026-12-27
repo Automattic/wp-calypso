@@ -84,6 +84,53 @@ export const useContentFilter = (
 			},
 
 			/**
+			 * In a WooCommerce.com doc, make videos play and fit the page. Wistia's need its script,
+			 * which doesn't run here, so show the same video in Wistia's own frame.
+			 */
+			{
+				pattern: '.wistia_embed, wistia-player, iframe.youtube-player',
+				action: ( element: HTMLElement ) => {
+					if (
+						! isWooDocForArticleView( link ) ||
+						element.matches( '.wp-block-embed__wrapper > iframe' )
+					) {
+						return;
+					}
+
+					let frame = element;
+					if ( element.tagName !== 'IFRAME' ) {
+						const id =
+							element.getAttribute( 'media-id' ) ??
+							element.className.match( /\bwistia_async_(\w+)/ )?.[ 1 ];
+						if ( ! id ) {
+							return;
+						}
+						frame = document.createElement( 'iframe' );
+						frame.setAttribute(
+							'src',
+							`https://fast.wistia.net/embed/iframe/${ encodeURIComponent( id ) }?dnt=1`
+						);
+						frame.setAttribute( 'title', __( 'Video', 'help-center' ) );
+						frame.setAttribute( 'allow', 'autoplay; fullscreen' );
+						frame.setAttribute( 'allowfullscreen', '' );
+						frame.setAttribute( 'loading', 'lazy' );
+						frame.style.border = '0';
+					}
+
+					// The wrapper's styles size the frame. Boxes of the video's own would add to its height.
+					const embed = element.closest( '.wp-block-embed__wrapper' );
+					if ( embed ) {
+						embed.replaceChildren( frame );
+						return;
+					}
+					const wrapper = document.createElement( 'div' );
+					wrapper.className = 'wp-block-embed__wrapper';
+					( element.closest( '.wistia_responsive_padding' ) ?? element ).replaceWith( wrapper );
+					wrapper.append( frame );
+				},
+			},
+
+			/**
 			 * Make support article links open within the Help Center.
 			 */
 			{

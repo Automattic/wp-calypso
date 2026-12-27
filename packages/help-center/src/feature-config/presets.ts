@@ -35,6 +35,7 @@ const wpcomPreset: HelpCenterFeatureConfig = {
 	},
 	article: {
 		expandable: false,
+		headerTitle: true,
 		openPageInHeader: false,
 		contactButton: true,
 	},
@@ -72,6 +73,7 @@ const a4aPreset: HelpCenterFeatureConfig = {
 	},
 	article: {
 		expandable: false,
+		headerTitle: true,
 		openPageInHeader: false,
 		contactButton: true,
 	},
@@ -115,6 +117,7 @@ const wooPreset: HelpCenterFeatureConfig = {
 	},
 	article: {
 		expandable: true,
+		headerTitle: false,
 		openPageInHeader: true,
 		contactButton: false,
 	},

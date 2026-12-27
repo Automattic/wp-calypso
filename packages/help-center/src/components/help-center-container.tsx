@@ -54,10 +54,15 @@ const OptionalDraggable: FC< OptionalDraggableProps > = ( { draggable, ...props 
 			return;
 		}
 
-		// The panel grows to the left, so one dragged that way could grow off the screen.
+		// The panel grows up and to the left, so one dragged that way could grow off the screen.
 		const observer = new ResizeObserver( () => {
 			const minX = -node.offsetLeft;
-			setPosition( ( current ) => ( current.x < minX ? { ...current, x: minX } : current ) );
+			const minY = -node.offsetTop;
+			setPosition( ( current ) =>
+				current.x < minX || current.y < minY
+					? { x: Math.max( current.x, minX ), y: Math.max( current.y, minY ) }
+					: current
+			);
 		} );
 		observer.observe( node );
 

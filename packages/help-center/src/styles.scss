@@ -135,8 +135,16 @@ a[href^='https://smooch.io/live-web-chat'] {
 
 		// Only guides have an expanded size.
 		&.is-guide-expanded:not( .is-minimized ):has( .help-center-article ) {
+			// Both sides grow by the same amount, until the height meets the window's edges.
+			$expanded-height: min(
+				calc( min( 80vh, 800px ) * 688 / 410 ),
+				max( 80vh, calc( 100vh - 100px ) )
+			);
+
 			width: 688px;
 			max-width: calc( 100vw - 100px );
+			height: $expanded-height;
+			max-height: $expanded-height;
 
 			.help-center-article-content {
 				padding: 32px 48px;

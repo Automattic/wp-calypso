@@ -57,6 +57,8 @@ export type HelpCenterFeatureConfig = {
 	article: {
 		/** Open guides in a wider panel, with a button in the header to shrink and expand it. */
 		expandable: boolean;
+		/** Show "Support guide" in the header. Screen readers get it either way. */
+		headerTitle: boolean;
 		/** Link to the guide's own page from an icon in the header instead of under its title. */
 		openPageInHeader: boolean;
 		/** Show the footer with "Get help" under guides. */
