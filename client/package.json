@@ -128,7 +128,7 @@
 		"@wordpress/ui": "catalog:",
 		"@wordpress/url": "catalog:",
 		"@wordpress/warning": "catalog:",
-		"@wp-playground/mcp": "3.1.71",
+		"@wp-playground/mcp": "3.1.72",
 		"@zip.js/zip.js": "2.8.17",
 		"autosize": "^4.0.4",
 		"body-parser": "^1.20.9",
