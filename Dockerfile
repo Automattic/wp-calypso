@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1.20
+# syntax=docker/dockerfile:1.29
 
 ARG cache_mode=seed
 ARG node_version=24.24.0
