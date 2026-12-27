@@ -71,7 +71,7 @@
 		"moment": "^2.31.0",
 		"qs": "^6.17.2",
 		"react-intersection-observer": "^9.16.0",
-		"use-debounce": "^10.1.1",
+		"use-debounce": "^10.1.3",
 		"wpcom-proxy-request": "workspace:^"
 	},
 	"devDependencies": {
