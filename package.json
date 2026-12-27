@@ -303,10 +303,10 @@
 		"yargs": "^17.7.3"
 	},
 	"resolutions": {
-		"@tanstack/history": "1.162.5",
-		"@tanstack/react-router": "1.170.46",
+		"@tanstack/history": "1.162.6",
+		"@tanstack/react-router": "1.172.1",
 		"@tanstack/react-store": "0.11.4",
-		"@tanstack/router-core": "1.171.39",
+		"@tanstack/router-core": "1.173.1",
 		"@tanstack/store": "0.11.3",
 		"react": "19.3.1",
 		"react-dom": "19.3.1",
