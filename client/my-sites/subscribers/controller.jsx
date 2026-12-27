@@ -5,9 +5,9 @@ import {
 	ADD_SUBSCRIBERS_HASH,
 	getNewsletterPageUrl,
 	hasNewsletterSubscribersPage,
+	isSelfHostedJetpackSite,
 } from 'calypso/lib/subscribers/get-subscribers-url';
 import wpcom from 'calypso/lib/wp';
-import { isJetpackSite } from 'calypso/state/sites/selectors';
 import { getSelectedSiteId } from 'calypso/state/ui/selectors';
 import SubscribersPage from './main';
 
@@ -80,7 +80,7 @@ export async function redirectToNewsletter( context, next ) {
 		return;
 	}
 
-	if ( isJetpackSite( state, siteId, { treatAtomicAsJetpackSite: false } ) ) {
+	if ( isSelfHostedJetpackSite( state, siteId ) ) {
 		const isConnected = await isJetpackConnected( siteId );
 
 		if ( page.current !== context.path ) {

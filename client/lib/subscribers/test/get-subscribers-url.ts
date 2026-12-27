@@ -55,10 +55,12 @@ describe( 'getSubscribersUrl()', () => {
 		expect( getSubscribersUrl( makeState(), SITE_ID ) ).toBe( SUBSCRIBERS_URL );
 	} );
 
-	test( 'sends an Atomic site to wp-admin even when its Jetpack version is unknown', () => {
-		expect( getSubscribersUrl( makeState( { jetpack: true, isAtomic: true } ), SITE_ID ) ).toBe(
-			SUBSCRIBERS_URL
-		);
+	test.each( [
+		[ 'Atomic', { jetpack: true, isAtomic: true } ],
+		[ 'Flex', { jetpack: true, isWpcomFlex: true } ],
+		[ 'Garden', { jetpack: true, isGarden: true } ],
+	] )( 'sends a %s site to wp-admin even when its Jetpack version is unknown', ( _, site ) => {
+		expect( getSubscribersUrl( makeState( site ), SITE_ID ) ).toBe( SUBSCRIBERS_URL );
 	} );
 
 	test( 'sends self-hosted Jetpack 16.1 and above to wp-admin', () => {

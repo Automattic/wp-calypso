@@ -31,15 +31,32 @@ interface SubscribersUrlOptions extends SiteFallback {
 	addSubscribers?: boolean;
 }
 
+function isWpcomHostedSite( site: ReturnType< typeof getRawSite > ): boolean {
+	return Boolean(
+		site?.options?.is_wpcom_simple ||
+		site?.is_wpcom_atomic ||
+		site?.options?.is_wpcom_atomic ||
+		site?.is_wpcom_flex ||
+		site?.is_garden
+	);
+}
+
+/**
+ * Whether the site is a self-hosted Jetpack site rather than hosted on WordPress.com
+ * (Simple, Atomic, Flex, or Garden).
+ */
+export function isSelfHostedJetpackSite( state: AppState, siteId: number | null ): boolean {
+	const site = getRawSite( state, siteId );
+	if ( ! site || isWpcomHostedSite( site ) ) {
+		return false;
+	}
+
+	return Boolean( isJetpackSite( state, siteId, { treatAtomicAsJetpackSite: false } ) );
+}
+
 function isDisconnectedSelfHostedSite( state: AppState, siteId: number | null ): boolean {
 	const site = getRawSite( state, siteId );
-	return Boolean(
-		site?.jetpack_connection &&
-		! site.jetpack &&
-		! site.options?.is_wpcom_atomic &&
-		! site.is_wpcom_flex &&
-		! site.is_garden
-	);
+	return Boolean( site?.jetpack_connection && ! site.jetpack && ! isWpcomHostedSite( site ) );
 }
 
 /**
@@ -56,7 +73,7 @@ export function hasNewsletterSubscribersPage( state: AppState, siteId: number | 
 	}
 
 	return siteHasNewsletterSubscribersPage( {
-		isSelfHostedJetpack: !! isJetpackSite( state, siteId, { treatAtomicAsJetpackSite: false } ),
+		isSelfHostedJetpack: isSelfHostedJetpackSite( state, siteId ),
 		jetpackVersion: getSiteOption( state, siteId, 'jetpack_version' ) as string | undefined,
 	} );
 }

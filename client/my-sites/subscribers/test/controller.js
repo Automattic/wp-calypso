@@ -28,6 +28,8 @@ function makeContext( {
 	jetpack = false,
 	jetpackConnection = jetpack,
 	isAtomic = false,
+	isWpcomFlex = false,
+	isGarden = false,
 	jetpackVersion,
 	adminUrl = ADMIN_URL,
 	subscriberId,
@@ -48,6 +50,8 @@ function makeContext( {
 							URL: 'https://example.com',
 							jetpack,
 							jetpack_connection: jetpackConnection,
+							is_wpcom_flex: isWpcomFlex,
+							is_garden: isGarden,
 							options: {
 								admin_url: adminUrl,
 								is_wpcom_atomic: isAtomic,
@@ -293,13 +297,14 @@ describe( 'redirectToNewsletter()', () => {
 		expect( next ).not.toHaveBeenCalled();
 	} );
 
-	test( 'does not check an Atomic site', async () => {
+	test.each( [
+		[ 'Atomic', { jetpack: true, isAtomic: true, jetpackVersion: '16.1' } ],
+		[ 'Flex', { jetpack: true, isWpcomFlex: true, jetpackVersion: '16.1' } ],
+		[ 'Garden', { jetpack: true, isGarden: true, jetpackVersion: '16.1' } ],
+	] )( 'does not check a %s site', async ( _, site ) => {
 		const next = vi.fn();
 
-		await redirectToNewsletter(
-			makeContext( { jetpack: true, isAtomic: true, jetpackVersion: '16.1' } ),
-			next
-		);
+		await redirectToNewsletter( makeContext( site ), next );
 
 		expect( wpcom.req.get ).not.toHaveBeenCalled();
 		expect( replace ).toHaveBeenCalledWith( SUBSCRIBERS_URL );
