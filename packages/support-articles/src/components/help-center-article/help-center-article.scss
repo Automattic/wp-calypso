@@ -1,4 +1,4 @@
-@use 'calypso/assets/stylesheets/shared/mixins/dark-theme' as ui-mixins;
+@use "calypso/assets/stylesheets/shared/mixins/dark-theme" as ui-mixins;
 
 @import '@automattic/typography/styles/variables';
 @import '@wordpress/base-styles/mixins';
@@ -30,7 +30,7 @@
 		.help-center-article-content__header {
 			.help-center-article-content__header-link {
 				@include body-medium;
-				color: var( --studio-gray-60 );
+				color: var(--studio-gray-60);
 				margin: 8px 0;
 				display: block;
 				text-decoration: none;
@@ -253,8 +253,8 @@
 			}
 
 			.callout .wp-block-column {
-				$callout-border: var( --studio-gray-5 );
-				$callout-background: var( --color-surface );
+				$callout-border: var(--studio-gray-5);
+				$callout-background: var(--color-surface);
 				$callout-large-font-size: 40px;
 
 				padding: 0.5em;
