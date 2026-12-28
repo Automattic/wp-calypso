@@ -87,7 +87,7 @@ describe( 'describeRule', () => {
 				action: 'skip_challenge',
 				ips: [ '1.1.1.1', '2.2.2.2', '3.3.3.3', '4.4.4.4', '5.5.5.5', '6.6.6.6' ],
 			} )
-		).toBe( 'Let 1.1.1.1, 2.2.2.2, 3.3.3.3, 4.4.4.4, and 2 more skip challenges' );
+		).toBe( 'Let 1.1.1.1, 2.2.2.2, 3.3.3.3, 4.4.4.4, and 2 more skip your challenge rules' );
 	} );
 
 	test.each( [

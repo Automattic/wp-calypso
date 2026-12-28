@@ -24,19 +24,19 @@ import type {
 } from '@automattic/api-core';
 
 /**
- * The rule types the wizard offers. The catalog may list more.
+ * The rule types the wizard offers, most requested first. The catalog may list more.
  */
 export const WIZARD_RULE_KEYS = [
-	'managed.redirect',
-	'managed.rewrite',
-	'managed.cache_bypass',
-	'managed.cache_ignore_args',
-	'managed.request_header',
-	'managed.response_header',
-	'managed.ip_allowlist',
 	'managed.security_fence',
 	'managed.block_ai_crawlers',
 	'managed.challenge_ai_crawlers',
+	'managed.redirect',
+	'managed.response_header',
+	'managed.ip_allowlist',
+	'managed.request_header',
+	'managed.rewrite',
+	'managed.cache_bypass',
+	'managed.cache_ignore_args',
 ];
 
 /**

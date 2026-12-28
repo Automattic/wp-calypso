@@ -149,6 +149,7 @@ function EdgeRulesList( { site }: { site: Site } ) {
 			{ renderRules() }
 			<EdgeRulesTroubleshooting
 				siteId={ site.ID }
+				siteSlug={ site.slug }
 				canPause={ ! data || hasEditableRule( rules, 'enabled' ) }
 				canResume={ ! data || hasEditableRule( rules, 'suspended' ) }
 			/>
@@ -169,7 +170,7 @@ export default function SiteEdgeRulesScreen( { siteSlug }: { siteSlug: string } 
 			upsellIcon={ cloud }
 			upsellTitle={ __( 'Control traffic at the edge' ) }
 			upsellDescription={ __(
-				'Redirect old links, keep bots and countries out, let trusted services in and fine-tune caching, before requests reach your site.'
+				'Redirect old links, keep bots and countries out and fine-tune caching, before requests reach your site.'
 			) }
 		>
 			<EdgeRulesList site={ site } />

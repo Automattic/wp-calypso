@@ -24,13 +24,15 @@ const TRACKING_PARAMETERS = [
 ];
 
 export type RulePresetId =
-	| 'admin_ip_lock'
-	| 'tools_past_checks'
+	| 'block_bot'
 	| 'countries'
+	| 'keep_ai_crawlers_off'
 	| 'redirect_old_url'
+	| 'block_ips'
+	| 'trusted_ips'
 	| 'never_cache'
-	| 'ignore_tracking_args'
-	| 'keep_ai_crawlers_off';
+	| 'admin_ip_lock'
+	| 'ignore_tracking_args';
 
 export interface RulePreset {
 	/**
@@ -47,8 +49,82 @@ export interface RulePreset {
 	getFormData: ( visitorIp?: string ) => RuleFormData;
 }
 
+/**
+ * Ordered roughly by how often customers ask support for each one.
+ */
 function getPresets(): RulePreset[] {
 	return [
+		{
+			id: 'block_bot',
+			ruleKey: 'managed.security_fence',
+			title: __( 'Block a bot or scraper' ),
+			description: __(
+				'Turn away requests by their user agent. Each rule takes one name: enter one that only the bot uses, such as AhrefsBot.'
+			),
+			getFormData: () => ( {
+				...getDefaultFormData( 'managed.security_fence' ),
+				conditions: [ createCondition( { field: 'http.user_agent', op: 'contains' } ) ],
+			} ),
+		},
+		{
+			id: 'countries',
+			ruleKey: 'managed.security_fence',
+			title: __( 'Block or challenge visitors from countries' ),
+			description: __( 'Turn them away, or make them pass a browser check first.' ),
+			getFormData: () => ( {
+				...getDefaultFormData( 'managed.security_fence' ),
+				conditions: [ createCondition( { field: 'geo.country', op: 'in' } ) ],
+			} ),
+		},
+		{
+			id: 'keep_ai_crawlers_off',
+			ruleKey: 'managed.block_ai_crawlers',
+			ruleKeyOptions: [ 'managed.block_ai_crawlers', 'managed.challenge_ai_crawlers' ],
+			title: __( 'Keep AI crawlers off my site' ),
+			description: __( 'Block known AI crawlers, or make them pass a browser check first.' ),
+			getFormData: () => getDefaultFormData( 'managed.block_ai_crawlers' ),
+		},
+		{
+			id: 'redirect_old_url',
+			ruleKey: 'managed.redirect',
+			title: __( 'Redirect an old URL' ),
+			description: __( 'Send visitors from a page that moved to its new address.' ),
+			getFormData: () => ( {
+				...getDefaultFormData( 'managed.redirect' ),
+				conditions: [ createCondition( { field: 'http.path', op: 'eq' } ) ],
+			} ),
+		},
+		{
+			id: 'block_ips',
+			ruleKey: 'managed.security_fence',
+			title: __( 'Block IP addresses' ),
+			description: __( 'Turn away requests from addresses or ranges you choose.' ),
+			getFormData: () => ( {
+				...getDefaultFormData( 'managed.security_fence' ),
+				conditions: [ createCondition( { field: 'ip.src', op: 'in_cidr' } ) ],
+			} ),
+		},
+		{
+			id: 'trusted_ips',
+			ruleKey: 'managed.ip_allowlist',
+			title: __( 'Let trusted IP addresses skip my security rules' ),
+			description: __(
+				'Keep your security rules from stopping your office, monitoring or other services you trust.'
+			),
+			getFormData: () => getDefaultFormData( 'managed.ip_allowlist' ),
+		},
+		{
+			id: 'never_cache',
+			ruleKey: 'managed.cache_bypass',
+			title: __( 'Never cache a page' ),
+			description: __(
+				'Always serve one page fresh from your site. Enter its exact path, such as /my-account/, with the slash at the end.'
+			),
+			getFormData: () => ( {
+				...getDefaultFormData( 'managed.cache_bypass' ),
+				conditions: [ createCondition( { field: 'http.path', op: 'eq' } ) ],
+			} ),
+		},
 		{
 			id: 'admin_ip_lock',
 			ruleKey: 'managed.security_fence',
@@ -77,48 +153,6 @@ function getPresets(): RulePreset[] {
 			} ),
 		},
 		{
-			id: 'tools_past_checks',
-			ruleKey: 'managed.ip_allowlist',
-			title: __( 'Let my tools past browser checks' ),
-			description: __( 'Let your monitoring and other services you trust skip browser checks.' ),
-			getFormData: () => ( {
-				...getDefaultFormData( 'managed.ip_allowlist' ),
-				action: 'skip_challenge',
-			} ),
-		},
-		{
-			id: 'countries',
-			ruleKey: 'managed.security_fence',
-			title: __( 'Block or challenge visitors from countries' ),
-			description: __( 'Turn them away, or make them pass a browser check first.' ),
-			getFormData: () => ( {
-				...getDefaultFormData( 'managed.security_fence' ),
-				conditions: [ createCondition( { field: 'geo.country', op: 'in' } ) ],
-			} ),
-		},
-		{
-			id: 'redirect_old_url',
-			ruleKey: 'managed.redirect',
-			title: __( 'Redirect an old URL' ),
-			description: __( 'Send visitors from a page that moved to its new address.' ),
-			getFormData: () => ( {
-				...getDefaultFormData( 'managed.redirect' ),
-				conditions: [ createCondition( { field: 'http.path', op: 'eq' } ) ],
-			} ),
-		},
-		{
-			id: 'never_cache',
-			ruleKey: 'managed.cache_bypass',
-			title: __( 'Never cache a page' ),
-			description: __(
-				'Always serve one page fresh from your site. Enter its exact path, such as /my-account/, with the slash at the end.'
-			),
-			getFormData: () => ( {
-				...getDefaultFormData( 'managed.cache_bypass' ),
-				conditions: [ createCondition( { field: 'http.path', op: 'eq' } ) ],
-			} ),
-		},
-		{
 			id: 'ignore_tracking_args',
 			ruleKey: 'managed.cache_ignore_args',
 			title: __( 'Cache links from ads and newsletters' ),
@@ -131,14 +165,6 @@ function getPresets(): RulePreset[] {
 				ignore: 'arg',
 				conditions: [ createCondition( { field: 'http.path', op: 'starts_with', value: '/' } ) ],
 			} ),
-		},
-		{
-			id: 'keep_ai_crawlers_off',
-			ruleKey: 'managed.block_ai_crawlers',
-			ruleKeyOptions: [ 'managed.block_ai_crawlers', 'managed.challenge_ai_crawlers' ],
-			title: __( 'Keep AI crawlers off my site' ),
-			description: __( 'Block known AI crawlers, or make them pass a browser check first.' ),
-			getFormData: () => getDefaultFormData( 'managed.block_ai_crawlers' ),
 		},
 	];
 }

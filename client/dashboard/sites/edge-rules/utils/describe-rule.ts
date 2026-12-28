@@ -211,9 +211,9 @@ export function describeRule(
 			return withConditions(
 				input.action === 'allow'
 					? /* translators: %s: list of IP addresses or ranges */
-						sprintf( __( 'Let %s skip the other security rules' ), list( input.ips ) )
+						sprintf( __( 'Let %s skip your other security rules' ), list( input.ips ) )
 					: /* translators: %s: list of IP addresses or ranges */
-						sprintf( __( 'Let %s skip challenges' ), list( input.ips ) ),
+						sprintf( __( 'Let %s skip your challenge rules' ), list( input.ips ) ),
 				conditions
 			);
 		case 'managed.redirect': {
@@ -339,7 +339,7 @@ export function getRuleTypeDescription( ruleKey: string, fallback = '' ): string
 			);
 		case 'managed.ip_allowlist':
 			return __(
-				'Let IP addresses you trust, such as your office or your tools, skip browser checks or your other security rules.'
+				'Let IP addresses you trust, such as your office or your tools, skip your other security rules.'
 			);
 		case 'managed.security_fence':
 			return __(
