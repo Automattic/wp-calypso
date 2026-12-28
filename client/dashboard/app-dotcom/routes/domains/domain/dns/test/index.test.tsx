@@ -278,6 +278,34 @@ describe( '<DomainDnsScreen>', () => {
 		);
 	} );
 
+	test( 'restores the default WWW CNAME record from the warning', async () => {
+		mockDomainApiRequest( getDefaultDomainData( { has_wpcom_nameservers: true } ) );
+		mockDnsApiRequest( [ { id: '1', type: 'CNAME', name: 'www', data: 'elsewhere.example.' } ] );
+		mockPreferencesApiRequest();
+		let restoreRequestBody: unknown;
+		const restoreRequest = nock( 'https://public-api.wordpress.com' )
+			.post( `/rest/v1.1/domains/${ domainName }/dns` )
+			.reply( 200, async ( request: Request ) => {
+				restoreRequestBody = JSON.parse( ( await request.json() ).dns );
+				return {};
+			} );
+		mockDnsApiRequest( [ { ...defaultCnameRecord, id: '2' } ] );
+		const user = userEvent.setup();
+
+		await renderLoaded( <DomainDnsScreen />, { queryClient: appQueryClient } );
+
+		expect( await screen.findByText( CNAME_WARNING ) ).toBeVisible();
+		await user.click( screen.getByRole( 'button', { name: 'Restore default CNAME record' } ) );
+		await user.click( await screen.findByRole( 'button', { name: 'Restore' } ) );
+
+		await waitFor( () => expect( restoreRequest.isDone() ).toBe( true ) );
+		expect( restoreRequestBody ).toMatchObject( {
+			records_to_add: [ { type: 'CNAME', name: 'www', data: `${ domainName }.` } ],
+			records_to_remove: [ { id: '1', type: 'CNAME', name: 'www' } ],
+		} );
+		await waitFor( () => expect( screen.queryByText( CNAME_WARNING ) ).not.toBeInTheDocument() );
+	} );
+
 	test( 'forgets the WWW CNAME warning dismissal when the default record is back', async () => {
 		mockDomainApiRequest( getDefaultDomainData( { has_wpcom_nameservers: true } ) );
 		// The user added the default record back by hand, without the restore action.
