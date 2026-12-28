@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import chalk from 'chalk';
+import { styleText } from 'node:util';
 
 // This is technically an import side-effect for the callee, but any TeamCity
 // suite using it will need the behavior.
@@ -36,13 +36,12 @@ export default async function runTask( { name = 'yarn', args, env = {}, testId }
 		task.on( 'close', ( exitCode ) => {
 			const duration = Date.now() - startTime;
 
-			const color = exitCode === 0 ? chalk.green : chalk.red;
+			const color = exitCode === 0 ? 'green' : 'red';
 
 			console.log(
-				chalk.bold(
-					color(
-						`Task ${ testId } ${ exitCode === 0 ? 'succeeded' : 'failed' } after ${ duration }ms.`
-					)
+				styleText(
+					[ 'bold', color ],
+					`Task ${ testId } ${ exitCode === 0 ? 'succeeded' : 'failed' } after ${ duration }ms.`
 				)
 			);
 
@@ -63,7 +62,10 @@ export default async function runTask( { name = 'yarn', args, env = {}, testId }
 				// below. If everything in stdout was a service message, it will
 				// appear empty here. So we add a message to indicate that.
 				console.log(
-					chalk.italic( 'If no output is shown, look for it under the test section for this task.' )
+					styleText(
+						'italic',
+						'If no output is shown, look for it under the test section for this task.'
+					)
 				);
 				console.log( '....STDOUT....' );
 				console.log( stdout );

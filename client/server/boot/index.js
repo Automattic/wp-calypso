@@ -1,5 +1,5 @@
 import path from 'path';
-import chalk from 'chalk';
+import { styleText } from 'util';
 import cookieParser from 'cookie-parser';
 import express from 'express';
 import { express as userAgentMiddleware } from 'express-useragent';
@@ -65,7 +65,7 @@ export default function setup() {
 		if ( config.isEnabled( 'wpcom-user-bootstrap' ) ) {
 			if ( config( 'wordpress_logged_in_cookie' ) ) {
 				const username = config( 'wordpress_logged_in_cookie' ).split( '%7C' )[ 0 ];
-				console.info( chalk.cyan( '\nYour logged in cookie set to user: ' + username ) );
+				console.info( styleText( 'cyan', '\nYour logged in cookie set to user: ' + username ) );
 
 				app.use( function ( req, res, next ) {
 					if ( ! req.cookies.wordpress_logged_in ) {
@@ -75,7 +75,8 @@ export default function setup() {
 				} );
 			} else {
 				console.info(
-					chalk.red(
+					styleText(
+						'red',
 						'\nYou need to set `wordpress_logged_in_cookie` in secrets.json' +
 							' for wpcom-user-bootstrap to work in development.'
 					)

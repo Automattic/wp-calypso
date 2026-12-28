@@ -27,7 +27,6 @@
 		"@playwright/browser-firefox": "1.66.0",
 		"@wordpress/i18n": "catalog:",
 		"asana-phrase": "^0.0.8",
-		"chalk": "^4.1.2",
 		"mailosaur": "^8.8.1",
 		"playwright": "1.66.0",
 		"tslib": "^2.9.1"
