@@ -217,7 +217,6 @@ const webpackConfig = {
 		'entry-subscriptions': [ path.join( __dirname, 'landing', 'subscriptions' ) ],
 		'entry-dashboard-dotcom': [ path.join( __dirname, 'dashboard', 'app-dotcom' ) ],
 		'entry-dashboard-a4a': [ path.join( __dirname, 'dashboard', 'app-a4a' ) ],
-		'entry-reauth-required': [ path.join( __dirname, 'reauth-required', 'bundle' ) ],
 	} ),
 	mode: isDevelopment ? 'development' : 'production',
 	devtool: sourceMapType,
@@ -301,12 +300,7 @@ const webpackConfig = {
 		// `import` lets `require()` share a package's ES module build.
 		conditionNames: [ 'calypso:src', '...', 'import' ],
 		alias: Object.assign( {
-			debug: path.resolve( __dirname, '../node_modules/debug' ),
 			store: 'store/dist/store.modern',
-			// By using the path of the package we let Webpack parse the package's `package.json`
-			// and use `mainFields` to decide what is the main file.
-			'@wordpress/data': findPackage( '@wordpress/data' ),
-			'@wordpress/i18n': findPackage( '@wordpress/i18n' ),
 			// Alias calypso to ./client. This allows for smaller bundles, as it ensures that
 			// importing `./client/file.js` is the same thing than importing `calypso/file.js`
 			calypso: __dirname,

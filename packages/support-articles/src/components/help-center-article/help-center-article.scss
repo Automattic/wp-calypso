@@ -165,6 +165,46 @@
 				color: var( --help-center-article-content-text-color );
 			}
 
+			// WooCommerce.com docs. The doc page that styles and runs these blocks isn't there.
+			&.is-woo-doc {
+				// The site hides the markers on the items themselves.
+				li {
+					list-style-type: inherit;
+				}
+
+				video {
+					height: auto;
+					max-width: 100%;
+				}
+
+				.lightbox-trigger {
+					display: none;
+				}
+
+				.wp-block-wccom-alert {
+					background-color: var( --color-neutral-0 );
+					border-radius: 4px;
+					padding: 16px;
+
+					&.is-style-warning {
+						background-color: var( --studio-yellow-0 );
+					}
+
+					svg {
+						display: none;
+					}
+				}
+
+				.wp-block-wccom-alert__title {
+					font-weight: 600;
+				}
+
+				.wp-block-table {
+					margin: 0 0 1em;
+					overflow-x: auto;
+				}
+			}
+
 			.wp-block-separator {
 				margin: auto;
 				border-bottom: 1px solid var( --color-neutral-10 );

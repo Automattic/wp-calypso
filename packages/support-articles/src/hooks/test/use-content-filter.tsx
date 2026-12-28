@@ -6,11 +6,12 @@ import { renderHook } from '@testing-library/react';
 import { vi } from 'vitest';
 import { useContentFilter } from '../use-content-filter';
 
+const mockNavigate = vi.fn();
+let mockLink = 'https://wordpress.com/support/plugins/';
+
 vi.mock( 'react-router-dom', () => ( {
-	useNavigate: () => vi.fn(),
-	useSearchParams: () => [
-		new URLSearchParams( { link: 'https://wordpress.com/support/plugins/' } ),
-	],
+	useNavigate: () => mockNavigate,
+	useSearchParams: () => [ new URLSearchParams( { link: mockLink } ) ],
 } ) );
 
 vi.mock( '@wordpress/compose', async ( importOriginal ) => ( {
@@ -39,7 +40,11 @@ function filter( openLinksInNewTab: boolean ): HTMLDivElement {
 const target = ( node: HTMLElement, id: string ) =>
 	node.querySelector( `#${ id }` )?.getAttribute( 'target' );
 
+const PAGE_URL = window.location.href;
+
 describe( 'useContentFilter', () => {
+	afterEach( () => jsdom.reconfigure( { url: PAGE_URL } ) );
+
 	it( 'lets a link to the app the Help Center runs in load in place', () => {
 		const node = filter( false );
 
@@ -56,5 +61,59 @@ describe( 'useContentFilter', () => {
 		expect( node.querySelectorAll( '.help-center-external-link-icon' ) ).toHaveLength( 2 );
 		expect( target( node, 'guide' ) ).toBeNull();
 		expect( target( node, 'email' ) ).toBeNull();
+	} );
+
+	it( 'keeps links between WooCommerce.com docs in the Help Center', () => {
+		jsdom.reconfigure( { url: 'https://woocommerce.com/my-account/' } );
+		mockLink = 'https://woocommerce.com/document/woopayments/payouts/';
+		const node = document.createElement( 'div' );
+		node.innerHTML =
+			'<a id="doc" target="_blank" href="/document/woopayments/managing-money/#payouts">Money</a>' +
+			`<a id="section" href="${ mockLink }#schedule">Schedule</a>` +
+			'<a id="product" href="https://woocommerce.com/products/woopayments/">WooPayments</a>' +
+			'<a id="image" href="https://woocommerce.com/wp-content/uploads/a.png"><img src="a.png"></a>';
+		renderHook( () => useContentFilter( node, '', true ) );
+		node.querySelector< HTMLElement >( '#doc' )?.click();
+
+		expect( mockNavigate ).toHaveBeenCalledWith(
+			`/post?link=${ encodeURIComponent(
+				'https://woocommerce.com/document/woopayments/managing-money/#payouts'
+			) }`
+		);
+		expect( target( node, 'doc' ) ).toBeNull();
+		expect( target( node, 'section' ) ).toBeNull();
+		expect( target( node, 'product' ) ).toBe( '_blank' );
+		expect( node.querySelector( '#image' ) ).toBeNull();
+		expect( node.querySelector( 'img' ) ).not.toBeNull();
+	} );
+
+	it.each( [
+		[
+			'an older Wistia embed',
+			'<figure><div class="wp-block-embed__wrapper"><div class="wistia_responsive_padding"><div class="wistia_embed wistia_async_abc123 dnt=1" style="width:788px"></div></div></div></figure>',
+			'https://fast.wistia.net/embed/iframe/abc123?dnt=1',
+		],
+		[
+			'a Wistia player outside an embed block',
+			'<wistia-player media-id="abc123"></wistia-player>',
+			'https://fast.wistia.net/embed/iframe/abc123?dnt=1',
+		],
+		[
+			'a YouTube video outside an embed block',
+			'<span><iframe class="youtube-player" width="980" src="https://www.youtube.com/embed/xyz"></iframe></span>',
+			'https://www.youtube.com/embed/xyz',
+		],
+	] )( 'shows %s in a frame that fits a WooCommerce.com doc', ( _, html, src ) => {
+		jsdom.reconfigure( { url: 'https://woocommerce.com/my-account/' } );
+		mockLink = 'https://woocommerce.com/document/how-to-get-help/';
+		const node = document.createElement( 'div' );
+		node.innerHTML = html;
+		renderHook( () => useContentFilter( node, '', true ) );
+
+		expect( node.querySelectorAll( 'iframe' ) ).toHaveLength( 1 );
+		expect( node.querySelector( '.wp-block-embed__wrapper > iframe' )?.getAttribute( 'src' ) ).toBe(
+			src
+		);
+		expect( node.querySelector( '.wistia_embed, wistia-player' ) ).toBeNull();
 	} );
 } );

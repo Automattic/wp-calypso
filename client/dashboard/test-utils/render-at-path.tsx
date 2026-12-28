@@ -8,7 +8,8 @@ import { AppProvider, APP_CONTEXT_DEFAULT_CONFIG } from '../app/context';
 import { rootRoute } from '../app/router/root';
 import { createAgencyRoutes } from '../app-a4a/routes/tree';
 import { createSitesRoutes } from '../app-dotcom/routes/tree';
-import type { User } from '@automattic/api-core';
+import { defaultUser } from '.';
+import type { AppConfig } from '../app/context';
 import type { AnyRoute } from '@tanstack/react-router';
 
 /**
@@ -32,7 +33,11 @@ export function buildRealRoutes( section: 'sites' | 'agency' ) {
  * route objects' once `buildRealRoutes()` has run. Unlike the app's routes, they don't load data
  * before rendering: the components fetch what they need, which tests mock with nock.
  */
-export function renderAtPath( routeTree: AnyRoute, path: string ) {
+export function renderAtPath(
+	routeTree: AnyRoute,
+	path: string,
+	{ config = APP_CONTEXT_DEFAULT_CONFIG }: { config?: AppConfig } = {}
+) {
 	const queryClient = new QueryClient( {
 		defaultOptions: { queries: { retry: false, staleTime: Infinity } },
 	} );
@@ -44,9 +49,9 @@ export function renderAtPath( routeTree: AnyRoute, path: string ) {
 
 	const result = render(
 		<QueryClientProvider client={ queryClient }>
-			<AppProvider config={ APP_CONTEXT_DEFAULT_CONFIG }>
+			<AppProvider config={ config }>
 				<AnalyticsProvider client={ { recordTracksEvent: vi.fn(), recordPageView: vi.fn() } }>
-					<AuthContext.Provider value={ { user: { ID: 1 } as User, logout: vi.fn() } }>
+					<AuthContext.Provider value={ { user: defaultUser, logout: vi.fn() } }>
 						<RouterProvider router={ router } context={ { config: { basePath: '/' } } } />
 					</AuthContext.Provider>
 				</AnalyticsProvider>

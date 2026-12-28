@@ -87,7 +87,16 @@ describe( 'describeRule', () => {
 				action: 'skip_challenge',
 				ips: [ '1.1.1.1', '2.2.2.2', '3.3.3.3', '4.4.4.4', '5.5.5.5', '6.6.6.6' ],
 			} )
-		).toBe( 'Let 1.1.1.1, 2.2.2.2, 3.3.3.3, 4.4.4.4, and 2 more skip challenges' );
+		).toBe( 'Let 1.1.1.1, 2.2.2.2, 3.3.3.3, 4.4.4.4, and 2 more skip your challenge rules' );
+	} );
+
+	test.each( [
+		[ { path: '/new' }, 'Serve /new where the path is /old' ],
+		[ { path: '/new', query: 'lang=en' }, 'Serve /new?lang=en where the path is /old' ],
+		[ { query: 'lang=en' }, 'Change the query string to lang=en where the path is /old' ],
+	] )( 'describes a rewrite to %j', ( input, sentence ) => {
+		const conditions = [ { field: 'http.path', op: 'eq', value: '/old' } ];
+		expect( describe_( 'managed.rewrite', { ...input, conditions } ) ).toBe( sentence );
 	} );
 
 	test( 'describes headers, ignored query parameters and crawler rules', () => {
