@@ -105,9 +105,14 @@ vi.mock( '@automattic/agenttic-ui', () => ( {
 
 globalThis.crypto.randomUUID = () => nodeCrypto.randomUUID();
 
-// jsdom's mouse events lack `movementX`, and Ariakit opens a tooltip on hover only when the mouse moves.
+// user-event's mouse moves report no movement, and Ariakit opens a tooltip on hover only when the mouse moves.
 if ( typeof MouseEvent !== 'undefined' ) {
-	Object.defineProperty( MouseEvent.prototype, 'movementX', { value: 1, configurable: true } );
+	Object.defineProperty( MouseEvent.prototype, 'movementX', {
+		configurable: true,
+		get( this: MouseEvent ) {
+			return this.type === 'mousemove' ? 1 : 0;
+		},
+	} );
 }
 
 testGlobals.matchMedia = vi.fn( ( query: string ) => ( {
