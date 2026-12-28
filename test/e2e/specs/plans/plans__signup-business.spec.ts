@@ -101,6 +101,8 @@ test.describe(
 			// closed. Cancel this site's plan first (scoped by blog ID so a concurrent
 			// test's plan is untouched) to stop billing and trigger deprovision. The
 			// delete below is best-effort until that async deprovision completes.
+			// The cancel can first wait up to 90s for the Atomic transfer to end.
+			test.setTimeout( 180 * 1000 );
 			await apiCancelAtomicPlan( restAPIClient, newSiteDetails.blog_details.blogid );
 
 			await apiDeleteSite( restAPIClient, {

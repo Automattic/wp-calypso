@@ -8,6 +8,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { Icon, published } from '@wordpress/icons';
 import { Badge, Link, Stack } from '@wordpress/ui';
 import ComponentViewTracker from '../../../../components/component-view-tracker';
+import { Heading } from '../../../../components/heading';
 import { Text } from '../../../../components/text';
 
 export const DIFM_OFFER_FAQ_URL = 'https://difmrequest.com/faq/';
@@ -79,9 +80,9 @@ export function OfferStep( {
 					</Badge>
 				</div>
 				<Stack direction="column" gap="md">
-					<Text id={ titleId } as="h1" size={ 20 } weight={ 600 } lineHeight="24px">
+					<Heading level={ 1 } variant="heading-xl" id={ titleId }>
 						{ __( 'We’ll build your site for free' ) }
-					</Text>
+					</Heading>
 					<Text>
 						{ __(
 							'Upgrade to an annual Business plan and our human WordPress.com design experts will build your site for free. Once we have your content, your design will be ready within 4 business days.'

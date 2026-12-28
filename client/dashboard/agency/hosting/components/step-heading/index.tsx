@@ -1,8 +1,6 @@
-import {
-	__experimentalHeading as Heading,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { __experimentalHeading as Heading } from '@wordpress/components';
 import { Stack } from '@wordpress/ui';
+import { Text } from '../../../../components/text';
 import type { ReactNode } from 'react';
 
 export default function StepHeading( { step, children }: { step: number; children: ReactNode } ) {
@@ -15,7 +13,7 @@ export default function StepHeading( { step, children }: { step: number; childre
 				className="dashboard-marketplace-hosting__step-number"
 				aria-hidden="true"
 			>
-				<Text size={ 12 } weight={ 500 } color="inherit">
+				<Text variant="body-sm" className="dashboard-marketplace-hosting__step-number-label">
 					{ step }
 				</Text>
 			</Stack>

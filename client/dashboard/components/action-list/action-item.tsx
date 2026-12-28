@@ -34,14 +34,16 @@ function UnforwardedActionItem(
 			suffixAlignment={ suffixAlignment }
 			suffixSpacing={ layout === 'inline' ? 6 : undefined }
 			suffix={
-				<ButtonStack
-					className="action-item__actions"
-					justify={ buttonConfig.justify }
-					expanded={ buttonConfig.expanded }
-					as="span"
-				>
-					{ actions }
-				</ButtonStack>
+				actions && (
+					<ButtonStack
+						className="action-item__actions"
+						justify={ buttonConfig.justify }
+						expanded={ buttonConfig.expanded }
+						as="span"
+					>
+						{ actions }
+					</ButtonStack>
+				)
 			}
 			ref={ ref }
 		/>

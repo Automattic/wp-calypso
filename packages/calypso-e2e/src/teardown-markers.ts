@@ -1,7 +1,7 @@
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { RestAPIClient } from './rest-api-client';
+import { ATOMIC_TRANSFER_WAIT_MS, RestAPIClient } from './rest-api-client';
 import type { AccountClosureResponse, AccountDetails } from './types';
 
 const MAX_ERROR_LENGTH = 300;
@@ -20,8 +20,9 @@ const TOKEN_PROPAGATION_POLL_MS = 5 * 1000;
 // The reap runs in `globalTeardown`, which no Playwright timeout bounds, and
 // `sendRequest` issues bare `fetch` calls that can stall far longer than a poll
 // interval. Cap the whole thing so it cannot consume the build's remaining time
-// and starve the leak-check step that reports the outcome.
-const REAP_TOTAL_TIMEOUT_MS = ATOMIC_DEPROVISION_TIMEOUT_MS + 60 * 1000;
+// and starve the leak-check step that reports the outcome. It covers the re-cancel's
+// transfer wait too, so a reap that uses both waits can still write its marker.
+const REAP_TOTAL_TIMEOUT_MS = ATOMIC_TRANSFER_WAIT_MS + ATOMIC_DEPROVISION_TIMEOUT_MS + 60 * 1000;
 
 export interface PendingClose {
 	userID: number;

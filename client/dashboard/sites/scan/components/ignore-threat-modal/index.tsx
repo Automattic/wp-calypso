@@ -1,6 +1,6 @@
 import { ignoreThreatMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import { Button, __experimentalText as Text } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Link, Stack } from '@wordpress/ui';
@@ -9,6 +9,7 @@ import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
 import { Notice } from '../../../../components/notice';
+import { Text } from '../../../../components/text';
 import { CODEABLE_JETPACK_SCAN_URL } from '../../constants';
 import { ThreatDescription } from '../threat-description';
 import { ThreatsDetailCard } from '../threats-detail-card';
@@ -54,7 +55,7 @@ export function IgnoreThreatModal( { items, closeModal, site }: IgnoreThreatModa
 
 	return (
 		<Stack direction="column" gap="lg">
-			<Text variant="muted">{ __( 'Jetpack will be ignoring the following threat:' ) }</Text>
+			<Text tone="muted">{ __( 'Jetpack will be ignoring the following threat:' ) }</Text>
 			<ThreatsDetailCard threats={ [ threat ] } />
 			<ThreatDescription threat={ threat } site={ site } />
 			<Notice variant="error">

@@ -1,10 +1,10 @@
 import { domainPropagationStatusQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import { __experimentalText as Text } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { Card, CardBody } from '../../../../components/card';
+import { Text } from '../../../../components/text';
 import { useTimeSince } from '../../../../components/time-since';
 
 function PropagationStatusIndicator( { propagated }: { propagated: boolean } ) {
@@ -40,9 +40,7 @@ export default function DomainPropagationStatus( { domainName }: { domainName: s
 
 	return (
 		<Stack direction="column" gap="lg">
-			<Text size="medium" weight={ 500 }>
-				{ __( 'Global propagation status' ) }
-			</Text>
+			<Text variant="heading-md">{ __( 'Global propagation status' ) }</Text>
 			<Card>
 				<CardBody>
 					<Stack direction="column" gap="lg">
@@ -59,7 +57,7 @@ export default function DomainPropagationStatus( { domainName }: { domainName: s
 					</Stack>
 				</CardBody>
 			</Card>
-			<Text variant="muted" size={ 12 }>
+			<Text variant="body-sm" tone="muted">
 				{ /* translators: %s is the time the status was last checked */ }
 				{ __( 'Last checked' ) } { lastChecked }
 			</Text>

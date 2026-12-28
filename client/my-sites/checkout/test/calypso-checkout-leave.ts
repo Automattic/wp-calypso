@@ -306,6 +306,31 @@ describe( 'leaveCheckout', () => {
 		} );
 	} );
 
+	describe( 'leaving a tab another tab opened', () => {
+		const postMessage = vi.fn();
+
+		beforeEach( () => {
+			window.opener = { postMessage };
+		} );
+
+		afterEach( () => {
+			window.opener = null;
+		} );
+
+		it( 'tells the opener and still leaves checkout', () => {
+			const siteSlug = 'mywpsite.wordpress.com';
+
+			leaveCheckout( { siteSlug, userHasClearedCart: true } );
+
+			// Live Preview closes the tab on this message; other openers ignore it.
+			expect( postMessage ).toHaveBeenCalledWith(
+				{ action: 'checkoutCancelled' },
+				`https://${ siteSlug }`
+			);
+			expect( navigate ).toHaveBeenCalledWith( `/plans/${ siteSlug }` );
+		} );
+	} );
+
 	describe( 'getCloseURL handling', () => {
 		it( 'returns to plans page when previous path is empty', () => {
 			const siteSlug = 'mywpsite.wordpress.com';

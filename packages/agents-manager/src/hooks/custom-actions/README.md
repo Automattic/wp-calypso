@@ -97,13 +97,14 @@ Dispatched by `useChatOpenCloseEvents`, which also records `calypso_agents_manag
 
 ## Agent activity
 
-Three more window events say what the agent is _doing_, for hosts that render their own editing surface around the chat: whether a turn is in flight, and when an ability has finished, so anything it wrote has landed. Big Sky's easy mode, for example, holds its own navigation while the agent works, shows what changed once the turn ends, and follows an ability that moves the editor.
+Four more window events say what the agent is _doing_, for code outside the chat, such as a host with its own editing surface or a wp-admin screen: whether a turn is in flight, when an ability has finished, so anything it wrote has landed, and when the agent saved changes from the backend. Big Sky's easy mode, for example, holds its own navigation while the agent works, shows what changed once the turn ends, and follows an ability that moves the editor.
 
 | Event                              | `detail`                        | Fires when                                                                                                                                            |
 | ---------------------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `agents-manager-turn-started`      | —                               | A turn began — a message was sent and the agent is working on it.                                                                                     |
 | `agents-manager-turn-ended`        | —                               | The turn finished or was aborted.                                                                                                                     |
 | `agents-manager-ability-completed` | `{ name: string, ok: boolean }` | An ability ran to completion, after it resolved or threw so anything it wrote has landed. `ok` is `false` when it threw or answered `success: false`. |
+| `agents-manager-site-changed`      | `{ surfaceId: string }`         | A reply arrived with wpcom's card of the changes a server tool saved, so a page that shows them may be out of date. Once per card, never for history. |
 
 The turn events are edges, not state: they fire on the change, so a listener that arrives mid-turn hears nothing until that turn ends. The turn is taken from the agent manager rather than from the chat, which is one route in the dock and can unmount while the stream carries on — a turn that ends while the chat is away has its end announced when the chat comes back, and until then a listener is told the agent is still working.
 
@@ -119,6 +120,14 @@ window.addEventListener( 'agents-manager-ability-completed', ( event ) => {
 ```
 
 Defined in `utils/agent-activity-events.ts`.
+
+`agents-manager-site-changed` lets a wp-admin screen catch up with changes the agent saved from the backend, which never pass through the browser. wpcom lists them in a card under the turn's reply (`components/saved-changes`), and `utils/site-changes-broadcast.ts` announces it. On screens outside the editors, `utils/wp-admin-screen-sync.ts` then acts once the turn has ended:
+
+- **Nothing to lose**: it reloads the screen, and the card says so until the new one shows. If the screen is gone, as after deleting the item it edits, it stays open and the card says so. A user already on the way to another page isn't held back.
+- **Unsaved edits**: it refreshes the fields the user hasn't edited in place (`utils/wp-admin-screen-fields.ts`), so that saving doesn't send old values back over the agent's change. Where the user edited the same field, their edit stays, and the card lets them switch to the agent's change and back.
+- **Anything else**, such as a message the user is still writing or a lost connection: the card offers the reload, unless its links show that the changes belong to other pages.
+
+Tracks gets `calypso_agents_manager_wp_admin_screen_synced` with the `outcome`, and `calypso_agents_manager_saved_changes_clicked` with the `card_action` the user took. Both carry the card's `surface_id`, as its `calypso_agents_manager_interactive_ui_rendered` does. A `stale` outcome with a `refreshed_count` of 0 and no stale field is mostly a change that belongs to another page.
 
 ## Initial values
 

@@ -85,7 +85,7 @@
 		"react-router-dom": "7.18.8",
 		"smooch": "^5.7.20",
 		"striptags": "^3.2.0",
-		"use-debounce": "^10.1.1",
+		"use-debounce": "^10.1.3",
 		"wpcom-proxy-request": "workspace:^"
 	},
 	"devDependencies": {

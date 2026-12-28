@@ -1,10 +1,11 @@
-import { Button, Modal, __experimentalText as Text } from '@wordpress/components';
+import { Button, Modal } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { billingPurchasesRoute } from '../../../../app-dotcom/routes/me/billing/purchases/route';
 import { ButtonStack } from '../../../../components/button-stack';
 import RouterLinkButton from '../../../../components/router-link-button';
+import { Text } from '../../../../components/text';
 
 interface PurchasesModalProps {
 	onClose: () => void;

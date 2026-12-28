@@ -24,6 +24,11 @@
 	padding: 24px;
 }
 
+.referral-mode-band__intro .referral-mode-band__status {
+	color: var( --referral-mode-band-theme );
+	font-weight: var( --wpds-typography-font-weight-emphasis );
+}
+
 .referral-mode-band__status::before {
 	content: '';
 	display: inline-block;

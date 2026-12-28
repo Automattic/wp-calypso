@@ -149,7 +149,9 @@ export function useUnsavedChangesConfirmation( {
 				// This allows dropdowns to close naturally with Escape without triggering the exit flow
 				const target = e.target;
 				if ( target instanceof Element ) {
-					const isInsidePopover = target.closest( '.components-popover' );
+					const isInsidePopover = target.closest(
+						'.components-popover, [data-radix-popper-content-wrapper]'
+					);
 					if ( isInsidePopover ) {
 						return;
 					}

@@ -2,12 +2,12 @@ import {
 	__experimentalDropdownContentWrapper as DropdownContentWrapper,
 	Button,
 	Dropdown,
-	__experimentalText as Text,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { info } from '@wordpress/icons';
 import { Badge, Stack } from '@wordpress/ui';
 import { ComponentProps } from 'react';
+import { Text } from '../../../../components/text';
 import { formatDate } from '../../../../utils/datetime';
 import { urlToSlug } from '../../../../utils/url';
 
@@ -91,7 +91,7 @@ export const ReviewStatusColumn = ( {
 					renderContent={ () => (
 						<DropdownContentWrapper paddingSize="none">
 							<Stack direction="column" gap="xs" className="migrations-commission-status-popover">
-								<Text weight={ 600 }>{ __( 'Ineligibility reason' ) }</Text>
+								<Text variant="heading-md">{ __( 'Ineligibility reason' ) }</Text>
 								<Text>{ rejectionReason }</Text>
 							</Stack>
 						</DropdownContentWrapper>

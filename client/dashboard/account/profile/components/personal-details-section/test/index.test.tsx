@@ -11,7 +11,7 @@ import { store as noticesStore } from '@wordpress/notices';
 import nock from 'nock';
 import { vi } from 'vitest';
 import Snackbars from '../../../../../app/snackbars';
-import { render as testUtilsRender } from '../../../../../test-utils';
+import { renderLoaded as testUtilsRender } from '../../../../../test-utils';
 import PersonalDetailsSection from '../index';
 import type { User, UserSettings } from '@automattic/api-core';
 
@@ -101,7 +101,7 @@ describe( '<PersonalDetailsSection>', () => {
 		mockUserSettings( settings );
 		mockIsAutomattician( false );
 
-		render( <PersonalDetailsSection /> );
+		await render( <PersonalDetailsSection /> );
 		await screen.findByRole( 'textbox', { name: 'Email address' } );
 
 		expect( screen.getByRole( 'textbox', { name: 'First name' } ) ).toHaveValue( 'John' );
@@ -130,7 +130,7 @@ describe( '<PersonalDetailsSection>', () => {
 		mockUserSettings( settings );
 		mockIsAutomattician( false );
 
-		render( <PersonalDetailsSection /> );
+		await render( <PersonalDetailsSection /> );
 		await screen.findByRole( 'textbox', { name: 'Email address' } );
 
 		const changes = [
@@ -173,7 +173,7 @@ describe( '<PersonalDetailsSection>', () => {
 		mockUserSettings( settings );
 		mockIsAutomattician( false );
 
-		render( <PersonalDetailsSection /> );
+		await render( <PersonalDetailsSection /> );
 		await screen.findByRole( 'textbox', { name: 'Email address' } );
 
 		expect( screen.getByText( 'Avatar' ) ).toBeVisible();
@@ -199,7 +199,7 @@ describe( '<PersonalDetailsSection>', () => {
 			mockUserSettings( settings );
 			mockIsAutomattician( true );
 
-			render( <PersonalDetailsSection /> );
+			await render( <PersonalDetailsSection /> );
 
 			await waitFor( () => {
 				expect( screen.getByRole( 'textbox', { name: 'Username' } ) ).toBeDisabled();
@@ -211,7 +211,7 @@ describe( '<PersonalDetailsSection>', () => {
 			mockUserSettings( settings );
 			mockIsAutomattician( false );
 
-			render( <PersonalDetailsSection />, { user: unverifiedUser } );
+			await render( <PersonalDetailsSection />, { user: unverifiedUser } );
 
 			await waitFor( () => {
 				expect( screen.getByRole( 'textbox', { name: 'Username' } ) ).toBeDisabled();
@@ -227,7 +227,7 @@ describe( '<PersonalDetailsSection>', () => {
 			mockIsAutomattician( false );
 			mockValidateUsername( 'newusername' );
 
-			render( <PersonalDetailsSection /> );
+			await render( <PersonalDetailsSection /> );
 
 			const usernameInput = await screen.findByRole( 'textbox', { name: 'Username' } );
 			await user.clear( usernameInput );
@@ -253,7 +253,7 @@ describe( '<PersonalDetailsSection>', () => {
 			mockIsAutomattician( false );
 			mockValidateUsername( 'newusername' );
 
-			render( <PersonalDetailsSection /> );
+			await render( <PersonalDetailsSection /> );
 
 			const usernameInput = await screen.findByRole( 'textbox', { name: 'Username' } );
 			await user.clear( usernameInput );
@@ -268,7 +268,7 @@ describe( '<PersonalDetailsSection>', () => {
 			mockUserSettings( settings );
 			mockIsAutomattician( false );
 
-			render( <PersonalDetailsSection /> );
+			await render( <PersonalDetailsSection /> );
 
 			const usernameInput = await screen.findByRole( 'textbox', { name: 'Username' } );
 			await user.clear( usernameInput );
@@ -285,7 +285,7 @@ describe( '<PersonalDetailsSection>', () => {
 			mockIsAutomattician( false );
 			mockValidateUsername( 'newusername' );
 
-			render( <PersonalDetailsSection /> );
+			await render( <PersonalDetailsSection /> );
 
 			const usernameInput = await screen.findByRole( 'textbox', { name: 'Username' } );
 			await user.clear( usernameInput );
@@ -315,7 +315,7 @@ describe( '<PersonalDetailsSection>', () => {
 			mockIsAutomattician( false );
 			mockValidateUsername( 'newusername', allowedActions );
 
-			const { recordTracksEvent } = render( <PersonalDetailsSection /> );
+			const { recordTracksEvent } = await render( <PersonalDetailsSection /> );
 
 			await waitFor( () => {
 				expect( screen.getByRole( 'textbox', { name: 'Username' } ) ).toHaveValue( 'johndoe' );
@@ -475,7 +475,7 @@ describe( '<PersonalDetailsSection>', () => {
 			} as unknown as UserSettings );
 			mockIsAutomattician( false );
 
-			render( <PersonalDetailsSection /> );
+			await render( <PersonalDetailsSection /> );
 
 			await waitFor( () => {
 				expect( screen.getByRole( 'textbox', { name: 'Email address' } ) ).toBeDisabled();
@@ -487,7 +487,7 @@ describe( '<PersonalDetailsSection>', () => {
 			mockUserSettings( settings );
 			mockIsAutomattician( false );
 
-			render( <PersonalDetailsSection />, { user: unverifiedUser } );
+			await render( <PersonalDetailsSection />, { user: unverifiedUser } );
 
 			await screen.findByRole( 'textbox', { name: 'Email address' } );
 
@@ -504,7 +504,7 @@ describe( '<PersonalDetailsSection>', () => {
 			} as unknown as UserSettings );
 			mockIsAutomattician( false );
 
-			render( <PersonalDetailsSection /> );
+			await render( <PersonalDetailsSection /> );
 
 			const scope = nock( 'https://public-api.wordpress.com' )
 				.post( '/rest/v1.1/me/settings', { user_email_change_pending: false } )
@@ -533,7 +533,7 @@ describe( '<PersonalDetailsSection>', () => {
 			mockUserSettings( pending );
 			mockIsAutomattician( false );
 
-			render( <PersonalDetailsSection /> );
+			await render( <PersonalDetailsSection /> );
 
 			// Held open so the resend is still running while the cancellation is checked.
 			let deliverResend: () => void;
@@ -567,7 +567,7 @@ describe( '<PersonalDetailsSection>', () => {
 			mockIsAutomattician( false );
 			mockAccountRecovery();
 
-			render( <PersonalDetailsSection /> );
+			await render( <PersonalDetailsSection /> );
 
 			expect( await screen.findByText( /protect access to your account/i ) ).toBeVisible();
 		} );
@@ -580,7 +580,7 @@ describe( '<PersonalDetailsSection>', () => {
 			mockIsAutomattician( false );
 			mockAccountRecovery();
 
-			render( <PersonalDetailsSection /> );
+			await render( <PersonalDetailsSection /> );
 
 			expect(
 				await screen.findByRole( 'link', { name: /set up account recovery/i } )
@@ -595,7 +595,7 @@ describe( '<PersonalDetailsSection>', () => {
 			mockIsAutomattician( false );
 			mockAccountRecovery( { email: 'backup@gmail.com' } );
 
-			render( <PersonalDetailsSection /> );
+			await render( <PersonalDetailsSection /> );
 
 			expect( await screen.findByText( /protect access to your account/i ) ).toBeVisible();
 		} );
@@ -615,7 +615,7 @@ describe( '<PersonalDetailsSection>', () => {
 				},
 			} );
 
-			render( <PersonalDetailsSection /> );
+			await render( <PersonalDetailsSection /> );
 
 			expect( await screen.findByText( /protect access to your account/i ) ).toBeVisible();
 		} );
@@ -628,7 +628,7 @@ describe( '<PersonalDetailsSection>', () => {
 			mockIsAutomattician( false );
 			mockAccountRecovery();
 
-			render( <PersonalDetailsSection /> );
+			await render( <PersonalDetailsSection /> );
 
 			await screen.findByRole( 'textbox', { name: 'Email address' } );
 			expect( screen.queryByText( /protect access to your account/i ) ).not.toBeInTheDocument();
@@ -642,7 +642,7 @@ describe( '<PersonalDetailsSection>', () => {
 			mockIsAutomattician( false );
 			mockAccountRecovery();
 
-			render( <PersonalDetailsSection /> );
+			await render( <PersonalDetailsSection /> );
 
 			expect( await screen.findByText( /protect access to your account/i ) ).toBeVisible();
 		} );
@@ -660,7 +660,7 @@ describe( '<PersonalDetailsSection>', () => {
 				.post( '/rest/v1.1/me/settings', { user_email: draft } )
 				.reply( 200, { ...saved, user_email_change_pending: true, new_user_email: draft } );
 
-			render( <PersonalDetailsSection /> );
+			await render( <PersonalDetailsSection /> );
 			const input = await screen.findByRole( 'textbox', { name: 'Email address' } );
 			await user.clear( input );
 			await user.type( input, draft );
@@ -682,7 +682,7 @@ describe( '<PersonalDetailsSection>', () => {
 					data: { 'form-field': 'email' },
 				} );
 
-			render(
+			await render(
 				<>
 					<PersonalDetailsSection />
 					<Snackbars />
@@ -725,7 +725,7 @@ describe( '<PersonalDetailsSection>', () => {
 				.post( '/rest/v1.1/me/settings' )
 				.reply( 500, { error: 'server_error', message: 'Something went wrong.' } );
 
-			render(
+			await render(
 				<>
 					<PersonalDetailsSection />
 					<Snackbars />
@@ -755,7 +755,7 @@ describe( '<PersonalDetailsSection>', () => {
 					data: { 'form-field': 'email' },
 				} );
 
-			render( <PersonalDetailsSection /> );
+			await render( <PersonalDetailsSection /> );
 
 			const emailInput = await screen.findByRole( 'textbox', { name: 'Email address' } );
 			mockUserSettings( settings );
@@ -774,7 +774,7 @@ describe( '<PersonalDetailsSection>', () => {
 			mockUserSettings( settings );
 			mockIsAutomattician( false );
 
-			render( <PersonalDetailsSection /> );
+			await render( <PersonalDetailsSection /> );
 
 			await waitFor( () => {
 				expect( screen.getByRole( 'textbox', { name: 'Email address' } ) ).toBeVisible();
@@ -797,7 +797,7 @@ describe( '<PersonalDetailsSection>', () => {
 			} as unknown as UserSettings );
 			mockIsAutomattician( false );
 
-			render( <PersonalDetailsSection /> );
+			await render( <PersonalDetailsSection /> );
 			await screen.findByRole( 'textbox', { name: 'Email address' } );
 
 			const avatarImg = screen.getByAltText( 'Gravatar' );
@@ -813,7 +813,7 @@ describe( '<PersonalDetailsSection>', () => {
 			mockUserSettings( settings );
 			mockIsAutomattician( false );
 
-			render( <PersonalDetailsSection /> );
+			await render( <PersonalDetailsSection /> );
 			await screen.findByRole( 'textbox', { name: 'Email address' } );
 
 			const srcBefore = screen.getByAltText( 'Gravatar' ).getAttribute( 'src' );
@@ -830,7 +830,7 @@ describe( '<PersonalDetailsSection>', () => {
 			mockUserSettings( settings );
 			mockIsAutomattician( false );
 
-			render( <PersonalDetailsSection /> );
+			await render( <PersonalDetailsSection /> );
 			await screen.findByRole( 'textbox', { name: 'Email address' } );
 
 			const displayNameInput = screen.getByRole( 'textbox', { name: 'Display name' } );
@@ -851,7 +851,7 @@ describe( '<PersonalDetailsSection>', () => {
 			mockUserSettings( settings );
 			mockIsAutomattician( false );
 
-			render( <PersonalDetailsSection /> );
+			await render( <PersonalDetailsSection /> );
 			await screen.findByRole( 'textbox', { name: 'Email address' } );
 
 			const urlInput = screen.getByRole( 'textbox', { name: 'Web address' } );

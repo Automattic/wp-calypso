@@ -4,8 +4,8 @@
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
-import { onTestFinished, vi } from 'vitest';
-import { render } from '../../../test-utils';
+import { vi } from 'vitest';
+import { render, renderLoaded } from '../../../test-utils';
 import ContactForm from '../contact-form';
 import type { DomainContactDetails } from '@automattic/api-core';
 
@@ -88,6 +88,19 @@ function validateWith(
 	} ) as unknown as ContactFormProps[ 'validate' ];
 }
 
+// The form waits 800 ms before it validates, starting when it mounts, so it has to mount with fake
+// timers to skip that. Loading its data needs real ones, so load that first.
+async function renderWithFakeTimers( ui: React.ReactElement ) {
+	const { queryClient, unmount } = await renderLoaded( ui );
+	unmount();
+	vi.useFakeTimers();
+	// Testing Library only advances fake timers while it waits if it finds a global `jest`.
+	vi.stubGlobal( 'jest', { advanceTimersByTime: vi.advanceTimersByTime } );
+	await act( async () => {
+		render( ui, { queryClient } );
+	} );
+}
+
 describe( '<ContactForm>', () => {
 	beforeEach( () => {
 		nock( 'https://public-api.wordpress.com:443' )
@@ -112,9 +125,14 @@ describe( '<ContactForm>', () => {
 			] );
 	} );
 
+	afterEach( () => {
+		vi.useRealTimers();
+		vi.unstubAllGlobals();
+	} );
+
 	test( 'clears a state that does not belong to the selected country instead of substituting one', async () => {
 		const user = userEvent.setup();
-		render(
+		await renderLoaded(
 			<ContactForm
 				initialData={ {
 					...frIndividualContact,
@@ -140,10 +158,10 @@ describe( '<ContactForm>', () => {
 	} );
 
 	test( 'does not submit a stored state for a country whose form hides the state field', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
 		const onSubmit = vi.fn();
 
-		render(
+		await renderWithFakeTimers(
 			<ContactForm
 				initialData={ {
 					...frIndividualContact,
@@ -173,7 +191,7 @@ describe( '<ContactForm>', () => {
 	} );
 
 	test( 'shows the legal owner notice below the organization field', async () => {
-		render(
+		await renderLoaded(
 			<ContactForm
 				initialData={ frIndividualContact }
 				domainNames={ [ 'example.fr' ] }
@@ -195,7 +213,7 @@ describe( '<ContactForm>', () => {
 	} );
 
 	test( 'shows the verification notice below the email field', async () => {
-		render(
+		await renderLoaded(
 			<ContactForm
 				initialData={ frIndividualContact }
 				domainNames={ [ 'example.com' ] }
@@ -217,9 +235,6 @@ describe( '<ContactForm>', () => {
 
 	test( 'does not validate the contact details after it unmounts', async () => {
 		vi.useFakeTimers( { shouldAdvanceTime: true } );
-		onTestFinished( () => {
-			vi.useRealTimers();
-		} );
 		const validate = vi.fn( () =>
 			Promise.resolve( { success: true } )
 		) as unknown as ContactFormProps[ 'validate' ];
@@ -242,7 +257,7 @@ describe( '<ContactForm>', () => {
 	} );
 
 	test( 'shows the section title above the form when given', async () => {
-		render(
+		await renderLoaded(
 			<ContactForm
 				title="Contact details"
 				initialData={ frIndividualContact }
@@ -258,9 +273,9 @@ describe( '<ContactForm>', () => {
 	} );
 
 	test( 'lifts the .fr individual organization error once the registrant becomes an organization', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
 
-		render(
+		await renderWithFakeTimers(
 			<ContactForm
 				initialData={ frIndividualContact }
 				domainNames={ [ 'example.fr' ] }
@@ -300,9 +315,9 @@ describe( '<ContactForm>', () => {
 	} );
 
 	test( 'requires an organization name once the .fr registrant becomes an organization', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
 
-		render(
+		await renderWithFakeTimers(
 			<ContactForm
 				initialData={ frIndividualContact }
 				domainNames={ [ 'example.fr' ] }
@@ -338,9 +353,9 @@ describe( '<ContactForm>', () => {
 	} );
 
 	test( 'lifts the .fr organization requirement once the registrant becomes an individual', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
 
-		render(
+		await renderWithFakeTimers(
 			<ContactForm
 				initialData={ frIndividualContact }
 				domainNames={ [ 'example.fr' ] }
@@ -381,9 +396,9 @@ describe( '<ContactForm>', () => {
 	// Regression test for DOMENG-1172: the registry rejects address lines shorter
 	// than two characters, so the form must catch them before submission.
 	test( 'blocks saving when a required address line is a single character', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
 
-		render(
+		await renderWithFakeTimers(
 			<ContactForm
 				initialData={ frIndividualContact }
 				domainNames={ [ 'example.fr' ] }
@@ -417,9 +432,9 @@ describe( '<ContactForm>', () => {
 	// a single character is still rejected. Start from a non-empty line 2 so that
 	// clearing it is still an edit (Save is gated on the form being dirty).
 	test( 'keeps an empty second address line valid but rejects a single character', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
 
-		render(
+		await renderWithFakeTimers(
 			<ContactForm
 				initialData={ { ...frIndividualContact, address2: 'Second floor' } }
 				domainNames={ [ 'example.fr' ] }
@@ -452,7 +467,7 @@ describe( '<ContactForm>', () => {
 	} );
 
 	test( 'links the single agreement it is given by its title from the consent paragraph', async () => {
-		render(
+		await renderLoaded(
 			<ContactForm
 				initialData={ frIndividualContact }
 				domainNames={ [ 'example.de' ] }
@@ -492,7 +507,7 @@ describe( '<ContactForm>', () => {
 			},
 		];
 
-		render(
+		await renderLoaded(
 			<ContactForm
 				initialData={ frIndividualContact }
 				domainNames={ [ 'example.de' ] }
@@ -517,12 +532,12 @@ describe( '<ContactForm>', () => {
 	// for a field inside a row must reach that field's control, even when the
 	// user changed a different field.
 	test( 'shows a server error for the State field after another field changes', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
 		const validate = validateWith( ( item ) =>
 			item.address1 === caContact.address1 ? null : { state: [ 'Bad state' ] }
 		);
 
-		render(
+		await renderWithFakeTimers(
 			<ContactForm
 				initialData={ caContact }
 				domainNames={ [ 'example.com' ] }
@@ -544,12 +559,12 @@ describe( '<ContactForm>', () => {
 	} );
 
 	test( 'shows a server error for the first name after another field changes', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
 		const validate = validateWith( ( item ) =>
 			item.address1 === caContact.address1 ? null : { first_name: [ 'Bad name' ] }
 		);
 
-		render(
+		await renderWithFakeTimers(
 			<ContactForm
 				initialData={ caContact }
 				domainNames={ [ 'example.com' ] }
@@ -568,12 +583,12 @@ describe( '<ContactForm>', () => {
 	} );
 
 	test( 'shows a server error for the State field after the State changes', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
 		const validate = validateWith( ( item ) =>
 			item.state === 'BC' ? { state: [ 'Bad state' ] } : null
 		);
 
-		render(
+		await renderWithFakeTimers(
 			<ContactForm
 				initialData={ caContact }
 				domainNames={ [ 'example.com' ] }
@@ -592,10 +607,10 @@ describe( '<ContactForm>', () => {
 	} );
 
 	test( 'requires a State when the country has a states list', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
 		const validate = validateWith( () => null );
 
-		render(
+		await renderWithFakeTimers(
 			<ContactForm
 				initialData={ { ...caContact, state: '' } }
 				domainNames={ [ 'example.com' ] }
@@ -622,9 +637,9 @@ describe( '<ContactForm>', () => {
 	} );
 
 	test( 'lifts the State requirement once the country has no states list', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
 
-		render(
+		await renderWithFakeTimers(
 			<ContactForm
 				initialData={ { ...caContact, state: '' } }
 				domainNames={ [ 'example.com' ] }
@@ -653,10 +668,10 @@ describe( '<ContactForm>', () => {
 	} );
 
 	test( 'shows a server error for a free-text State', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
 		const validate = validateWith( ( item ) => ( item.state ? { state: [ 'Bad state' ] } : null ) );
 
-		render(
+		await renderWithFakeTimers(
 			<ContactForm
 				initialData={ {
 					...frIndividualContact,
@@ -682,7 +697,7 @@ describe( '<ContactForm>', () => {
 	} );
 
 	test( 'shows no state as selected for a short states list and an empty state', async () => {
-		render(
+		await renderLoaded(
 			<ContactForm
 				initialData={ {
 					...frIndividualContact,
@@ -706,7 +721,7 @@ describe( '<ContactForm>', () => {
 		expect( stateControl ).toHaveValue( '' );
 	} );
 	test( 'recovers from a rejected .fr organization name that was cleared before the endpoint answered', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
 		const validate = vi.fn( ( item: DomainContactDetails ) =>
 			Promise.resolve(
 				item.organization === 'A.'
@@ -715,7 +730,7 @@ describe( '<ContactForm>', () => {
 			)
 		) as unknown as ContactFormProps[ 'validate' ];
 
-		render(
+		await renderWithFakeTimers(
 			<ContactForm
 				initialData={ frIndividualContact }
 				domainNames={ [ 'example.fr' ] }
@@ -751,9 +766,9 @@ describe( '<ContactForm>', () => {
 		);
 	} );
 	test( 'keeps focus in the field being edited when a .fr organization name is missing', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
 
-		render(
+		await renderWithFakeTimers(
 			<ContactForm
 				initialData={ {
 					...frIndividualContact,
@@ -778,7 +793,7 @@ describe( '<ContactForm>', () => {
 		expect( screen.getByRole( 'textbox', { name: 'Organization' } ) ).toHaveValue( '' );
 	} );
 	test( 'drops the endpoint’s missing .fr organization error once the registrant becomes an individual', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
 		const validate = vi.fn( ( item: DomainContactDetails ) =>
 			Promise.resolve(
 				item.extra?.fr?.registrantType === 'organization' && ! item.organization
@@ -787,7 +802,7 @@ describe( '<ContactForm>', () => {
 			)
 		) as unknown as ContactFormProps[ 'validate' ];
 
-		render(
+		await renderWithFakeTimers(
 			<ContactForm
 				initialData={ frIndividualContact }
 				domainNames={ [ 'example.fr' ] }
@@ -815,7 +830,7 @@ describe( '<ContactForm>', () => {
 		);
 	} );
 	test( 'keeps the endpoint’s rejection of a .fr organization name once the registrant type changes', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
 		const validate = vi.fn( ( item: DomainContactDetails ) =>
 			Promise.resolve(
 				item.organization === 'A.'
@@ -824,7 +839,7 @@ describe( '<ContactForm>', () => {
 			)
 		) as unknown as ContactFormProps[ 'validate' ];
 
-		render(
+		await renderWithFakeTimers(
 			<ContactForm
 				initialData={ { ...frIndividualContact, extra: {} } }
 				domainNames={ [ 'example.fr' ] }
@@ -846,7 +861,7 @@ describe( '<ContactForm>', () => {
 		expect( save ).toBeDisabled();
 	} );
 	test( 'keeps the endpoint’s missing organization error for a domain that is not .fr', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
 		const validate = vi.fn( ( item: DomainContactDetails ) =>
 			Promise.resolve(
 				item.organization
@@ -855,7 +870,7 @@ describe( '<ContactForm>', () => {
 			)
 		) as unknown as ContactFormProps[ 'validate' ];
 
-		render(
+		await renderWithFakeTimers(
 			<ContactForm
 				initialData={ { ...frIndividualContact, extra: { ca: { lang: 'EN', legalType: 'CCO' } } } }
 				domainNames={ [ 'example.ca' ] }
@@ -873,12 +888,13 @@ describe( '<ContactForm>', () => {
 		expect( save ).toBeDisabled();
 	} );
 	test( 'keeps focus in the .fr organization field when clearing it while another field has an endpoint error', async () => {
-		const user = userEvent.setup();
+		// Typing has to take time, or the frame that can move focus never runs between keystrokes.
+		const user = userEvent.setup( { delay: 20, advanceTimers: vi.advanceTimersByTime } );
 		const validate = vi.fn( () =>
 			Promise.resolve( { success: false, messages: { first_name: [ 'Invalid first name.' ] } } )
 		) as unknown as ContactFormProps[ 'validate' ];
 
-		render(
+		await renderWithFakeTimers(
 			<ContactForm
 				initialData={ {
 					...frIndividualContact,
@@ -904,7 +920,7 @@ describe( '<ContactForm>', () => {
 			await screen.findByText( /Enter the name of the company or organization/ )
 		).toBeVisible();
 		await act( async () => {
-			await new Promise( ( resolve ) => setTimeout( resolve, 100 ) );
+			await vi.advanceTimersByTimeAsync( 100 );
 		} );
 		await user.keyboard( 'Beta' );
 
@@ -912,7 +928,7 @@ describe( '<ContactForm>', () => {
 		expect( firstName ).toHaveValue( 'Marie' );
 	} );
 	test( 'keeps the endpoint’s missing organization error when a .fr domain is edited with another TLD', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
 		const validate = vi.fn( ( item: DomainContactDetails ) =>
 			Promise.resolve(
 				item.organization
@@ -921,7 +937,7 @@ describe( '<ContactForm>', () => {
 			)
 		) as unknown as ContactFormProps[ 'validate' ];
 
-		render(
+		await renderWithFakeTimers(
 			<ContactForm
 				initialData={ {
 					...frIndividualContact,
@@ -952,7 +968,7 @@ describe( '<ContactForm>', () => {
 		expect( save ).toBeDisabled();
 	} );
 	test( 'drops the endpoint’s missing .fr organization error once the registrant becomes an individual alongside another TLD', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
 		const validate = vi.fn( ( item: DomainContactDetails ) =>
 			Promise.resolve(
 				item.extra?.fr?.registrantType === 'organization' && ! item.organization
@@ -961,7 +977,7 @@ describe( '<ContactForm>', () => {
 			)
 		) as unknown as ContactFormProps[ 'validate' ];
 
-		render(
+		await renderWithFakeTimers(
 			<ContactForm
 				initialData={ frIndividualContact }
 				domainNames={ [ 'example.fr', 'example.com' ] }
@@ -992,7 +1008,7 @@ describe( '<ContactForm>', () => {
 		);
 	} );
 	test( 'keeps focus in the .fr organization field when the endpoint rejects the name again', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
 		const validate = vi.fn( ( item: DomainContactDetails ) =>
 			Promise.resolve(
 				item.organization?.startsWith( 'A.' )
@@ -1007,7 +1023,7 @@ describe( '<ContactForm>', () => {
 			)
 		) as unknown as ContactFormProps[ 'validate' ];
 
-		render(
+		await renderWithFakeTimers(
 			<ContactForm
 				initialData={ {
 					...frIndividualContact,
@@ -1031,7 +1047,7 @@ describe( '<ContactForm>', () => {
 		await waitFor( () => expect( validate ).toHaveBeenCalledTimes( 2 ), { timeout: 3000 } );
 		expect( await screen.findByText( 'Invalid organization.' ) ).toBeVisible();
 		await act( async () => {
-			await new Promise( ( resolve ) => setTimeout( resolve, 100 ) );
+			await vi.advanceTimersByTimeAsync( 100 );
 		} );
 		await user.keyboard( 'c' );
 

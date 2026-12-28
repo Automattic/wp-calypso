@@ -12,6 +12,8 @@ import { useSiteDomains } from '../../../../hooks/use-site-domains';
 import { useSiteSetupError } from '../../../../hooks/use-site-setup-error';
 import { isOnlyStepMounted } from '../../step-mount-registry';
 import SupportCard from '../store-address/support-card';
+import PlanNotEligible from './plan-not-eligible';
+import { useIsPlanNotEligible } from './use-is-plan-not-eligible';
 import type { Step as StepType } from '../../types';
 import './style.scss';
 
@@ -71,6 +73,7 @@ const ErrorStep: StepType< {
 	const locale = useSelector( getCurrentUserLocale ) || 'en';
 	const siteDomains = useSiteDomains();
 	const { error, message } = useSiteSetupError();
+	const { isChecking, isPlanNotEligible } = useIsPlanNotEligible( flow );
 	const errorReason = data?.errorReason;
 	const previousStep = data?.previousStep;
 	const navigationType = useNavigationType();
@@ -111,6 +114,14 @@ const ErrorStep: StepType< {
 			},
 		} );
 	}, [ error, errorReason, flow, locale, message, navigationType, previousStep, variantSlug ] );
+
+	if ( isChecking ) {
+		return <Step.Loading />;
+	}
+
+	if ( isPlanNotEligible ) {
+		return <PlanNotEligible />;
+	}
 
 	const getContent = () => {
 		const errorMessage = [ error, message ].filter( Boolean ).join( ': ' );

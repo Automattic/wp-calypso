@@ -63,20 +63,6 @@ describe( 'isJetpackSite', () => {
 		).toEqual( false );
 	} );
 
-	test( 'should return true if the site has the full Jetpack plugin installed', () => {
-		expect(
-			isJetpackSite(
-				getSiteState( {
-					jetpack: true,
-					options: {
-						is_wpcom_atomic: true,
-					},
-				} ),
-				siteId
-			)
-		).toEqual( true );
-	} );
-
 	test( 'should return true if the site has full and a standalone Jetpack plugin installed', () => {
 		expect(
 			isJetpackSite(

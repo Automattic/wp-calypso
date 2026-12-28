@@ -112,7 +112,8 @@ describe( 'getWooTicketPlan', () => {
 
 	/**
 	 * Without the store's System Status Report, or a flag saying why it's missing, `create-ticket`
-	 * rejects a technical ticket. A vendor must never get the report, and a down site can't send one.
+	 * rejects a technical ticket. WooCommerce.com never pulls the report for a vendor, and a down site
+	 * can't send one.
 	 */
 	it.each( [
 		[
@@ -135,7 +136,7 @@ describe( 'getWooTicketPlan', () => {
 			null,
 		],
 		[
-			"never sends a vendor the store's report",
+			"never pulls the store's report for a vendor",
 			{ product: vendorProduct },
 			{ websiteOption: 'manual-site', websiteURL: 'https://one.example', isSsrUnavailable: true },
 			null,

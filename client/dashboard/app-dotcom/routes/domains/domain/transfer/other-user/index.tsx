@@ -6,7 +6,7 @@ import {
 } from '@automattic/api-queries';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
-import { __experimentalText as Text, Button, Modal } from '@wordpress/components';
+import { Button, Modal } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
@@ -22,6 +22,7 @@ import Notice from '../../../../../../components/notice';
 import { PageHeader } from '../../../../../../components/page-header';
 import PageLayout from '../../../../../../components/page-layout';
 import { SectionHeader } from '../../../../../../components/section-header';
+import { Text } from '../../../../../../components/text';
 import { wpcomLink } from '../../../../../../utils/link';
 import { domainsIndexRoute } from '../../../route';
 import { domainRoute } from '../../route';
@@ -156,7 +157,7 @@ export default function DomainTransferToOtherUserScreen() {
 	const renderTransferRegistrationMessage = () => {
 		return (
 			<Stack direction="column" gap="lg">
-				<Text as="p">
+				<Text render={ <p /> }>
 					{ createInterpolateElement(
 						/* Translators: <domain/> is the domain name */
 						__(
@@ -165,7 +166,7 @@ export default function DomainTransferToOtherUserScreen() {
 						{ domain: <strong>{ domainName }</strong> }
 					) }
 				</Text>
-				<Text as="p">
+				<Text render={ <p /> }>
 					{ createInterpolateElement(
 						__(
 							'You can transfer this domain to any administrator on this site. If the user you want to transfer is not currently an administrator, please <link>add them to the site first</link>.'
@@ -182,14 +183,14 @@ export default function DomainTransferToOtherUserScreen() {
 	const renderTransferConnectionMessage = () => {
 		return (
 			<Stack direction="column" gap="lg">
-				<Text as="p">
+				<Text render={ <p /> }>
 					{ createInterpolateElement(
 						/* Translators: domain is the domain name */
 						__( 'Please choose an administrator to transfer domain connection of <domain/> to.' ),
 						{ domain: <strong>{ domainName }</strong> }
 					) }
 				</Text>
-				<Text as="p">
+				<Text render={ <p /> }>
 					{ createInterpolateElement(
 						__(
 							'You can transfer this domain connection to any administrator on this site. If the user you want to transfer is not currently an administrator, please <link>add them to the site first</link>.'

@@ -5,7 +5,7 @@
 import { GOOGLE_WORKSPACE_BUSINESS_STARTER_YEARLY } from '@automattic/calypso-products';
 import { useFormStatus } from '@automattic/composite-checkout';
 import { ResponseCart } from '@automattic/shopping-cart';
-import { render, screen, within, waitFor, act, configure } from '@testing-library/react';
+import { render, screen, within, waitFor, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useViewportMatch } from '@wordpress/compose';
 import React from 'react';
@@ -53,10 +53,6 @@ vi.mock( 'calypso/blocks/login/blackbox-challenge', async () => {
 		},
 	};
 } );
-
-// Most waits here cover loading and rendering the whole checkout, which takes about 200ms on an
-// idle machine but more than RTL's default 1000ms when the CPU is shared with other test workers.
-configure( { asyncUtilTimeout: 3000 } );
 
 // Every keystroke re-renders the whole checkout, so enter each value in one input event.
 async function enterText(
@@ -1096,6 +1092,37 @@ describe( 'CheckoutMain', () => {
 			expect( screen.getAllByText( 'Domain Registration: billed annually' ) ).toHaveLength( 1 );
 			expect( screen.getAllByText( 'bar.com' ) ).toHaveLength( 4 );
 		} );
+	} );
+
+	it( 'replaces a renewal left in the cart when the url has a different renewal', async () => {
+		const leftoverRenewal = {
+			...domainProduct,
+			extra: { purchaseType: 'renewal', purchaseId: 99999 },
+		};
+		const cartChanges = { products: [ leftoverRenewal ] };
+		const additionalProps = { productAliasFromUrl: 'personal-bundle', purchaseId: '12345' };
+		const setCart = vi.fn( mockSetCartEndpoint );
+		render(
+			<MockCheckout
+				initialCart={ initialCart }
+				setCart={ setCart }
+				cartChanges={ cartChanges }
+				additionalProps={ additionalProps }
+			/>
+		);
+		await waitFor( () => {
+			expect( setCart ).toHaveBeenCalled();
+			expect( setCart.mock.lastCall[ 1 ].products ).toEqual( [
+				expect.objectContaining( {
+					product_slug: 'personal-bundle',
+					extra: expect.objectContaining( { purchaseId: '12345', purchaseType: 'renewal' } ),
+				} ),
+			] );
+		} );
+		expect( ( await screen.findAllByText( 'WordPress.com Personal' ) ).length ).toBeGreaterThan(
+			0
+		);
+		expect( screen.queryByText( 'foo.cash' ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'adds the product to the cart for a gift renewal', async () => {

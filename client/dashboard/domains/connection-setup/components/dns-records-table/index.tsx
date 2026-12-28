@@ -3,12 +3,12 @@ import {
 	DomainMappingSetupInfo,
 	DomainMappingStatus,
 } from '@automattic/api-core';
-import { __experimentalText as Text } from '@wordpress/components';
 import { DataViews } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
 import { Badge } from '@wordpress/ui';
 import { useMemo } from 'react';
 import { DataViewsCard } from '../../../../components/dataviews-card';
+import { Text } from '../../../../components/text';
 import { useDnsRecordNames } from '../../hooks/use-dns-record-names';
 import type { Field, ViewTable } from '@wordpress/dataviews';
 

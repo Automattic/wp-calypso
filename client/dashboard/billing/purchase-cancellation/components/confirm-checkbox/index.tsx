@@ -65,7 +65,7 @@ export default function ConfirmCheckbox( {
 	return (
 		<Stack direction="column" gap="lg">
 			<Stack direction="column" gap="xs">
-				<Text weight="bold">{ supportHeadingText }</Text>
+				<Text variant="heading-md">{ supportHeadingText }</Text>
 				<Text>
 					{ createInterpolateElement(
 						__( 'Our support team is here for you. <contactLink>Contact us</contactLink>' ),

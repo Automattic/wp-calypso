@@ -333,6 +333,9 @@ describe( 'useResizablePanel', () => {
 		await harness.render();
 
 		const { result } = harness.captured.current!;
+		// If the mount animation finishes as the reset replaces it, Motion loses track of the new one and can't stop it.
+		await vi.waitFor( () => expect( result.width.isAnimating() ).toBe( false ) );
+		await vi.waitFor( () => expect( result.height.isAnimating() ).toBe( false ) );
 		const target = result.resetToDefaultSize()!;
 		await act( async () => {
 			await new Promise< void >( ( resolve ) => frame.postRender( () => resolve() ) );

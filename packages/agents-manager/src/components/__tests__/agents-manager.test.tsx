@@ -1,5 +1,6 @@
 import { render } from '@testing-library/react';
 import { vi } from 'vitest';
+import { getHostIsA11n } from '../../utils/host-is-a11n';
 import AgentsManager from '../agents-manager';
 import type { AgentsManagerContextType } from '../../contexts';
 
@@ -77,5 +78,13 @@ describe( 'AgentsManager', () => {
 				zendeskTicketProductFieldValue: 'woocommerce_core_product',
 			} )
 		);
+	} );
+
+	it( 'publishes the Automattician flag for tracking, and its later value', () => {
+		const { rerender } = render( <AgentsManager sectionName="dashboard" /> );
+		expect( getHostIsA11n() ).toBeUndefined();
+
+		rerender( <AgentsManager sectionName="dashboard" isA11n /> );
+		expect( getHostIsA11n() ).toBe( true );
 	} );
 } );
