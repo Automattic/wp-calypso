@@ -16,7 +16,10 @@ import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { type Mock, vi } from 'vitest';
 import SiteSettingsAIToolsScreen, { getAgentEmailAddress, getAgentEmailVCard } from '..';
+import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../../../app/context';
+import { assignAgentDiscovery } from '../../../../../../../sites/ai-tools/test/assign-agent-discovery';
 import { render, queryClient } from '../../../../../../../test-utils';
+import { dashboardLink } from '../../../../../../../utils/link';
 import type { Site, UserSettings } from '@automattic/api-core';
 
 const site = {
@@ -45,6 +48,13 @@ const jetpackSite = {
 	slug: 'jetpack-email-assistant.example.com',
 	is_wpcom_atomic: false,
 	jetpack: true,
+} as Site;
+
+const freeSimpleSite = {
+	...simpleSite,
+	plan: { product_slug: 'free_plan' },
+	capabilities: { manage_options: true },
+	big_sky_enabled: false,
 } as Site;
 
 let clipboardWriteText: Mock;
@@ -815,5 +825,99 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 				name: 'Enable WordPress Agent email address',
 			} )
 		).not.toBeChecked();
+	} );
+
+	describe( 'in the agent discovery experiment', () => {
+		beforeEach( () => {
+			window.localStorage.clear();
+		} );
+
+		afterEach( () => {
+			vi.restoreAllMocks();
+		} );
+
+		function renderUpgrade( variationName: string | null ) {
+			assignAgentDiscovery( variationName );
+			seedQueries( '', false, freeSimpleSite, false );
+			return render( <SiteSettingsAIToolsScreen siteSlug={ freeSimpleSite.slug } />, {
+				queryClient,
+				config: {
+					...APP_CONTEXT_DEFAULT_CONFIG,
+					supports: { ...APP_CONTEXT_DEFAULT_CONFIG.supports, agentDiscovery: true },
+				},
+			} );
+		}
+
+		test( 'introduces the agent to a Free Simple site in the treatment, in place of the upgrade callout and the locked settings', async () => {
+			renderUpgrade( 'wp_agent_promotion' );
+
+			expect(
+				await screen.findByRole( 'heading', { name: 'Meet the WordPress Agent' } )
+			).toBeVisible();
+			expect( screen.queryByRole( 'button', { name: 'Upgrade plan' } ) ).not.toBeInTheDocument();
+			expect( screen.queryByText( 'Upgrade required' ) ).not.toBeInTheDocument();
+			expect( screen.getByRole( 'heading', { name: 'External AI agent access' } ) ).toBeVisible();
+		} );
+
+		test( 'plays the demo video in a dialog', async () => {
+			// jsdom does not play media.
+			const play = vi.spyOn( HTMLMediaElement.prototype, 'play' ).mockResolvedValue();
+			renderUpgrade( 'wp_agent_promotion' );
+
+			await userEvent.click(
+				await screen.findByRole( 'button', {
+					name: 'Play the demo video: See the WordPress Agent in action',
+				} )
+			);
+
+			expect(
+				screen.getByRole( 'dialog', { name: 'See the WordPress Agent in action' } )
+			).toBeVisible();
+			expect( play ).toHaveBeenCalledTimes( 1 );
+		} );
+
+		test( 'sends an upgrade in the treatment through checkout to the Site Editor, with the source and the variation', async () => {
+			window.history.replaceState( null, '', `/sites/${ freeSimpleSite.slug }/settings/ai-tools` );
+			const { recordTracksEvent } = renderUpgrade( 'wp_agent_promotion' );
+			const upgrade = await screen.findByRole( 'link', {
+				name: 'Upgrade to use the WordPress Agent',
+			} );
+
+			await userEvent.click( upgrade );
+
+			const url = new URL( upgrade.getAttribute( 'href' ) as string );
+			expect( url.pathname ).toBe( '/setup/plan-upgrade' );
+			expect( Object.fromEntries( url.searchParams ) ).toEqual( {
+				siteSlug: freeSimpleSite.slug,
+				feature: 'big-sky',
+				source: 'agent-discovery-dashboard',
+				cancel_to: dashboardLink( `/sites/${ freeSimpleSite.slug }/settings/ai-tools` ),
+				redirect_to:
+					'https://email-assistant.wordpress.com/wp-admin/site-editor.php?canvas=edit&easy-mode=true&ai-open=true&agent-ready=true',
+				dashboard: 'dotcom',
+			} );
+			for ( const eventName of [
+				'calypso_dashboard_upsell_impression',
+				'calypso_dashboard_upsell_click',
+			] ) {
+				expect( recordTracksEvent ).toHaveBeenCalledWith( eventName, {
+					variation: 'wp_agent_promotion',
+					upsell_id: 'ai-tools',
+					upsell_feature_id: 'ai-tools',
+				} );
+			}
+		} );
+
+		test( 'leaves the page of a Free Simple site in control unchanged', () => {
+			const { recordTracksEvent } = renderUpgrade( null );
+
+			expect( screen.getByText( 'Your dream site is just a prompt away' ) ).toBeVisible();
+			expect( screen.getByRole( 'button', { name: 'Upgrade plan' } ) ).toBeVisible();
+			expect( screen.getAllByText( 'Upgrade required' ) ).toHaveLength( 3 );
+			expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_dashboard_upsell_impression', {
+				upsell_id: 'ai-tools',
+				upsell_feature_id: 'ai-tools',
+			} );
+		} );
 	} );
 } );
