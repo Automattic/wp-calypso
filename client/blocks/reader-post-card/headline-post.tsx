@@ -61,7 +61,7 @@ export function HeadlinePost( { post, site, feed, title, isUnread, options }: He
 			{ isUnread && <UnreadIndicator /> }
 			<HeadlineTime date={ post.date } />
 			<div className="headline-post__text" dir="auto">
-				<span className="headline-post__source ignore-click">
+				<span className="headline-post__source">
 					{ showAuthor && author?.name && ! isAuthorNameBlocked( author.name ) && (
 						<span className="headline-post__author">
 							<ReaderAuthorLink
@@ -93,7 +93,7 @@ export function HeadlinePost( { post, site, feed, title, isUnread, options }: He
 					) }
 				</h3>
 			</div>
-			<div className="headline-post__options ignore-click">{ options }</div>
+			<div className="headline-post__options">{ options }</div>
 		</div>
 	);
 }

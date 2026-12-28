@@ -43,8 +43,7 @@ const CLICKOUT_SOURCES = [
 
 // The parts of a feed's post that open it in the Reader. In most views, titles and images only do when
 // the post has no address, since they link to it otherwise.
-const OPEN_IN_READER_SELECTOR =
-	'.reader-post-card__title-link, .stream-post__title, .stream-post__image, .headline-post__title';
+const OPEN_IN_READER_SELECTOR = '.stream-post__title, .stream-post__image, .headline-post__title';
 
 class ReaderPostCard extends Component {
 	static defaultProps = {
@@ -105,16 +104,19 @@ class ReaderPostCard extends Component {
 		}
 	};
 
-	handleExpand = () => {
+	requestPageView = () => {
 		this.needsPageView = true;
 		this.recordPageView();
+	};
+
+	handleExpand = () => {
+		this.requestPageView();
 		this.recordOpen();
 	};
 
 	// Reading to the end isn't an action on the post, so it doesn't count as opening it.
 	handleReadToEnd = () => {
-		this.needsPageView = true;
-		this.recordPageView();
+		this.requestPageView();
 		this.props.markAsSeen();
 	};
 

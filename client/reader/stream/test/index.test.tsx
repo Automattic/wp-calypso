@@ -10,6 +10,7 @@ import page from '@automattic/calypso-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import i18n from 'i18n-calypso';
 import nock from 'nock';
 import { Provider } from 'react-redux';
 import { applyMiddleware, createStore } from 'redux';
@@ -27,6 +28,7 @@ vi.mock( 'calypso/reader/stream/post-lifecycle', async () => {
 		default: class PostLifecycle extends ReactLib.Component< {
 			postKey: { postId: number };
 			isSelected: boolean;
+			view: string;
 			handleClick: ( args: Record< string, unknown > ) => void;
 		} > {
 			render() {
@@ -40,14 +42,22 @@ vi.mock( 'calypso/reader/stream/post-lifecycle', async () => {
 					// eslint-disable-next-line jsx-a11y/click-events-have-key-events
 					<div
 						data-testid={ `post-${ this.props.postKey.postId }` }
-						className={ `card is-stream-post${ this.props.isSelected ? ' is-selected' : '' }` }
+						className={ `card ${
+							this.props.view === 'compact' ? 'reader-post-card is-headline' : 'is-stream-post'
+						}${ this.props.isSelected ? ' is-selected' : '' }` }
 						onClick={ () => this.props.handleClick( {} ) }
 						role="button"
 						tabIndex={ 0 }
 					>
 						<a href="#site">Site</a>
 						<span className={ this.props.postKey.postId === 20 ? undefined : 'stream-post__title' }>
-							<a href="#post" data-testid={ `post-${ this.props.postKey.postId }-link` }>
+							<a
+								href="#post"
+								className={
+									this.props.postKey.postId === 20 ? undefined : 'reader-post-card__title-link'
+								}
+								data-testid={ `post-${ this.props.postKey.postId }-link` }
+							>
 								link
 							</a>
 						</span>
@@ -344,6 +354,14 @@ describe( 'Stream — render states', () => {
 		expect( screen.queryByRole( 'heading', { level: 2 } ) ).not.toBeInTheDocument();
 	} );
 
+	it( 'shows the day headings in the selected language', async () => {
+		const getLocaleSlug = vi.spyOn( i18n, 'getLocaleSlug' ).mockReturnValue( 'de' );
+		mockLikesEndpoint( [ apiPost( 10, { date_liked: '2026-04-10T12:00:00' } ) ] );
+		renderStream( { view: 'compact' } );
+		expect( await screen.findByRole( 'heading', { name: '10. April 2026' } ) ).toBeVisible();
+		getLocaleSlug.mockRestore();
+	} );
+
 	it( 'renders the default empty content when emptyContent is not provided', async () => {
 		mockLikesEndpoint( [] );
 		renderStream();
@@ -467,9 +485,9 @@ describe( 'Stream — render states', () => {
 } );
 
 describe( 'Stream — keyboard navigation', () => {
-	async function setupAndSelectFirst() {
+	async function setupAndSelectFirst( props = {} ) {
 		mockLikesEndpoint( [ apiPost( 10 ), apiPost( 20 ), apiPost( 30 ) ] );
-		const utils = renderStream();
+		const utils = renderStream( props );
 		await waitFor( () => expect( utils.getByTestId( 'post-10' ) ).toBeVisible() );
 		fireEvent.click( utils.getByTestId( 'post-10' ) );
 		await waitFor( () => expect( utils.getByTestId( 'post-10' ) ).toHaveClass( 'is-selected' ) );
@@ -486,14 +504,17 @@ describe( 'Stream — keyboard navigation', () => {
 		expect( page ).not.toHaveBeenCalled();
 	} );
 
-	it( 'focuses a keyboard-selected titleless card and opens its post with Enter', async () => {
-		await setupAndSelectFirst();
-		fireEvent.keyDown( document, { key: 'j' } );
-		await waitFor( () => expect( screen.getByTestId( 'post-20' ) ).toHaveFocus() );
-		vi.mocked( page ).mockClear();
-		fireEvent.keyDown( screen.getByTestId( 'post-20' ), { key: 'Enter' } );
-		expect( page ).toHaveBeenCalled();
-	} );
+	it.each( [ 'summary', 'compact' ] )(
+		'focuses a keyboard-selected titleless card and opens its post with Enter in the %s view',
+		async ( view ) => {
+			await setupAndSelectFirst( { view } );
+			fireEvent.keyDown( document, { key: 'j' } );
+			await waitFor( () => expect( screen.getByTestId( 'post-20' ) ).toHaveFocus() );
+			vi.mocked( page ).mockClear();
+			fireEvent.keyDown( screen.getByTestId( 'post-20' ), { key: 'Enter' } );
+			expect( page ).toHaveBeenCalled();
+		}
+	);
 
 	it( 'preserves a deliberately focused byline link on a titleless card', async () => {
 		const user = userEvent.setup();

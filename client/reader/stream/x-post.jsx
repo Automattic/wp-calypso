@@ -148,6 +148,7 @@ export class CrossPost extends PureComponent {
 		const articleClasses = clsx( {
 			reader__card: true,
 			'is-x-post': true,
+			'is-headline': this.props.view === 'compact',
 			'is-selected': this.props.isSelected,
 			'is-unread': this.props.isUnread,
 		} );

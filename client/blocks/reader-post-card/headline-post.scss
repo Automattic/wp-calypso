@@ -14,6 +14,26 @@
 	}
 }
 
+.reader__card.card.is-x-post.is-headline {
+	align-items: baseline;
+	gap: 8px;
+	padding: 6px 0;
+	border: 0;
+
+	.reader__x-post-avatar {
+		position: static;
+	}
+
+	.reader-post-card__unread-indicator {
+		top: 17px;
+	}
+
+	.reader__post-title {
+		font-size: rem( 15px );
+		line-height: 1.4;
+	}
+}
+
 .headline-post {
 	position: relative;
 	display: flex;
@@ -91,7 +111,6 @@
 		justify-content: center;
 		width: 28px;
 		height: 28px;
-		padding: 0;
 		margin-block: -4px;
 		border-radius: 50%;
 

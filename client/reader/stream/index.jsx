@@ -169,12 +169,7 @@ class ReaderStream extends Component {
 		this.setState( { selectedTab: 'sites' } );
 	};
 
-	componentDidUpdate( { selectedPostKey, streamKey, selectedFeedId, view } ) {
-		// Item heights differ between views. Remounting the list instead could restore an old scroll position.
-		if ( view !== this.props.view ) {
-			this.listRef.current?.reset();
-		}
-
+	componentDidUpdate( { selectedPostKey, streamKey, selectedFeedId } ) {
 		// Fetch new page if selected feed or stream is changed.
 		if ( selectedFeedId !== this.props.selectedFeedId ) {
 			// `useInfiniteStream` is keyed by `feedId`, so the cache rotates
@@ -212,8 +207,8 @@ class ReaderStream extends Component {
 		const node = listNode?.querySelector( '.card.is-selected' );
 
 		if ( node ) {
-			const titleLink = node.querySelector( '.stream-post__title a, .headline-post__title a' );
-			if ( node.classList.contains( 'is-stream-post' ) && ! titleLink ) {
+			const titleLink = node.querySelector( '.reader-post-card__title-link' );
+			if ( ! titleLink && node.matches( '.is-stream-post, .reader-post-card.is-headline' ) ) {
 				node.tabIndex = -1;
 				node.focus();
 			} else {
@@ -579,14 +574,14 @@ class ReaderStream extends Component {
 	};
 
 	renderDayHeading = ( index ) => {
-		const { items, translate } = this.props;
+		const { items, locale } = this.props;
 		if ( ! startsNewDay( items, index ) ) {
 			return null;
 		}
 
 		return (
 			<h2 className="reader-stream__day">
-				{ new Intl.DateTimeFormat( translate.localeSlug, { dateStyle: 'long' } ).format(
+				{ new Intl.DateTimeFormat( locale, { dateStyle: 'long' } ).format(
 					new Date( items[ index ].date )
 				) }
 			</h2>
@@ -751,6 +746,7 @@ class ReaderStream extends Component {
 					<InfiniteList
 						key={ this.props.streamKey }
 						ref={ this.setListContext }
+						layoutKey={ this.props.view }
 						items={ items }
 						// Avoid re-requests if the last page was already reached or if there was an error.
 						lastPage={ lastPage || !! this.props.error }

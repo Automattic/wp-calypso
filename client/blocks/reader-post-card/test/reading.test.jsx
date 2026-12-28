@@ -230,9 +230,18 @@ describe( 'Reading a post from a stream card', () => {
 				'IntersectionObserver',
 				class {
 					constructor( callback ) {
-						showEnd = ( isIntersecting ) => act( () => callback( [ { isIntersecting } ] ) );
+						this.callback = callback;
+						this.thresholds = [ 0 ];
 					}
-					observe = vi.fn();
+					observe = ( target ) => {
+						showEnd = ( isIntersecting ) =>
+							act( () =>
+								this.callback( [
+									{ target, isIntersecting, intersectionRatio: isIntersecting ? 1 : 0 },
+								] )
+							);
+					};
+					unobserve = vi.fn();
 					disconnect = vi.fn();
 				}
 			);
@@ -269,6 +278,18 @@ describe( 'Reading a post from a stream card', () => {
 			showEnd( false );
 			await wait( 5000 );
 			expect( markReaderPostsAsSeen ).not.toHaveBeenCalled();
+		} );
+
+		it( 'keeps links in a short post whose excerpt has all its text', () => {
+			renderCard(
+				{
+					excerpt: 'See the map.',
+					content: '<p>See <a href="https://example.org/map">the map</a>.</p>',
+					content_no_html: 'See the map.',
+				},
+				{ view: 'full-post' }
+			);
+			expect( screen.getByRole( 'link', { name: 'the map' } ) ).toBeVisible();
 		} );
 
 		it( 'keeps the link to the site on excerpt-only posts', () => {

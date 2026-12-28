@@ -13,6 +13,7 @@ import {
 	type ComponentProps,
 	type ReactNode,
 } from 'react';
+import { useInView } from 'react-intersection-observer';
 import ReaderFeaturedVideo from 'calypso/blocks/reader-featured-video';
 import StoryContent from 'calypso/blocks/reader-full-post/story-content';
 import { SiteIcon } from 'calypso/blocks/site-icon';
@@ -66,11 +67,11 @@ export function StreamPost( {
 }: StreamPostProps ) {
 	const translate = useTranslate();
 	const [ isToggledOpen, setIsToggledOpen ] = useState( false );
+	// Once per card, so a post that's marked as unread again stays that way.
+	const [ hasReadToEnd, setHasReadToEnd ] = useState( false );
 	const [ failedImage, setFailedImage ] = useState< string >();
 	const contentRef = useRef< HTMLDivElement >( null );
 	const buttonRef = useRef< HTMLButtonElement >( null );
-	const endRef = useRef< HTMLDivElement >( null );
-	const onReadToEndRef = useRef( onReadToEnd );
 	const initialTop = useRef< number | undefined >( undefined );
 	const media = post.canonical_media;
 	const summary = ( post.excerpt || decodeEntities( post.short_excerpt || '' ) )
@@ -81,15 +82,14 @@ export function StreamPost( {
 		summary !== excerpt ||
 		excerpt.endsWith( '…' ) ||
 		( post.content_no_html?.length ?? 0 ) > excerpt.length;
+	const hasFullContent = ! post.use_excerpt && !! post.content && post._state !== 'minimal';
 	const canExpand = useMemo(
-		() =>
-			! post.use_excerpt &&
-			!! post.content &&
-			post._state !== 'minimal' &&
-			( isTextCut || hasContentMissingFromCard( post ) ),
-		[ isTextCut, post ]
+		() => hasFullContent && ( isTextCut || hasContentMissingFromCard( post ) ),
+		[ hasFullContent, isTextCut, post ]
 	);
-	const expanded = showFullPost ? canExpand : isToggledOpen;
+	const isFullPost = showFullPost && hasFullContent;
+	const expanded = isFullPost || isToggledOpen;
+	const { ref: endRef, inView: isEndInView } = useInView( { skip: ! isFullPost || hasReadToEnd } );
 	const showImage = ! expanded || ! isCardImageInContent( post );
 	const imageUrl =
 		showImage && media?.mediaType === 'image' && media.src && media.src !== failedImage
@@ -132,31 +132,15 @@ export function StreamPost( {
 	}
 
 	useEffect( () => {
-		onReadToEndRef.current = onReadToEnd;
-	}, [ onReadToEnd ] );
-
-	const canReadToEnd = showFullPost && ! post.use_excerpt && !! post.content;
-	useEffect( () => {
-		if ( ! canReadToEnd || ! endRef.current ) {
+		if ( ! isEndInView || hasReadToEnd ) {
 			return;
 		}
-		let timer: ReturnType< typeof setTimeout > | undefined;
-		const observer = new IntersectionObserver( ( entries ) => {
-			clearTimeout( timer );
-			if ( entries[ entries.length - 1 ].isIntersecting ) {
-				timer = setTimeout( () => {
-					// Once per card, so a post that's marked as unread again stays that way.
-					observer.disconnect();
-					onReadToEndRef.current?.();
-				}, READ_DELAY );
-			}
-		} );
-		observer.observe( endRef.current );
-		return () => {
-			clearTimeout( timer );
-			observer.disconnect();
-		};
-	}, [ canReadToEnd ] );
+		const timer = setTimeout( () => {
+			setHasReadToEnd( true );
+			onReadToEnd?.();
+		}, READ_DELAY );
+		return () => clearTimeout( timer );
+	}, [ isEndInView, hasReadToEnd, onReadToEnd ] );
 
 	const featuredImage =
 		image &&
@@ -172,7 +156,6 @@ export function StreamPost( {
 		) : (
 			<div className="stream-post__image">{ image }</div>
 		) );
-	const showImageFirst = showFullPost && expanded;
 	const hasToggle = canExpand && ! showFullPost;
 
 	return (
@@ -194,7 +177,7 @@ export function StreamPost( {
 					) }
 				</Heading>
 			) }
-			{ showImageFirst && featuredImage }
+			{ isFullPost && featuredImage }
 			<div ref={ contentRef } tabIndex={ expanded ? -1 : undefined } dir="auto">
 				{ expanded && (
 					<div
@@ -237,7 +220,7 @@ export function StreamPost( {
 					</p>
 				) }
 			</div>
-			{ ! showImageFirst && featuredImage }
+			{ ! isFullPost && featuredImage }
 			{ ! expanded && media?.mediaType === 'video' && (
 				<ReaderFeaturedVideo
 					{ ...media }
@@ -247,7 +230,7 @@ export function StreamPost( {
 					isExpanded={ isPlaying }
 				/>
 			) }
-			{ canReadToEnd && <div ref={ endRef } /> }
+			{ isFullPost && <div ref={ endRef } /> }
 			{ children }
 		</div>
 	);
