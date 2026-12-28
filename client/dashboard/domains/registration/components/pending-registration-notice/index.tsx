@@ -1,6 +1,6 @@
-import { __experimentalText as Text } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import Notice, { NoticeActionLink } from '../../../../components/notice';
+import { Text } from '../../../../components/text';
 import type { Domain } from '@automattic/api-core';
 
 export default function PendingRegistrationNotice( { domain }: { domain: Domain } ) {

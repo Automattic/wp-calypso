@@ -2,7 +2,6 @@ import { safeImageUrl } from '@automattic/calypso-url';
 import { CompactCard } from '@automattic/components';
 import { Icon, globe } from '@wordpress/icons';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import Site from 'calypso/blocks/site';
@@ -14,21 +13,8 @@ import versionCompare from 'calypso/lib/version-compare';
 import { getCurrentUser } from 'calypso/state/current-user/selectors';
 import { getAuthorizationData } from 'calypso/state/jetpack-connect/selectors';
 import getPartnerSlugFromQuery from 'calypso/state/selectors/get-partner-slug-from-query';
-import { authQueryPropTypes } from './utils';
 
 export class AuthFormHeader extends Component {
-	static propTypes = {
-		authQuery: authQueryPropTypes.isRequired,
-		isWooJPC: PropTypes.bool,
-		wooDnaConfig: PropTypes.object,
-		isFromAutomatticForAgenciesPlugin: PropTypes.bool,
-
-		// Connected props
-		translate: PropTypes.func.isRequired,
-		user: PropTypes.object,
-		disableSiteCard: PropTypes.bool,
-	};
-
 	getState() {
 		const { user, authorize, partnerSlug } = this.props;
 
@@ -237,7 +223,13 @@ export class AuthFormHeader extends Component {
 		const safeIconUrl = siteIcon ? safeImageUrl( siteIcon ) : false;
 		const icon = safeIconUrl ? { img: safeIconUrl } : false;
 		const url = decodeEntities( homeUrl );
-		const parsedUrl = new URL( url );
+		let parsedUrl;
+		try {
+			parsedUrl = new URL( url );
+		} catch {
+			// The schema only checks the scheme, so a value like `https://` can still fail to parse.
+			return null;
+		}
 		const path = parsedUrl.pathname === '/' ? '' : parsedUrl.pathname;
 		const site = {
 			admin_url: decodeEntities( siteUrl + '/wp-admin' ),

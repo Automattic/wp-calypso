@@ -11,7 +11,6 @@ import {
 	Button,
 	__experimentalInputControl as InputControl,
 	__experimentalInputControlPrefixWrapper as InputControlPrefixWrapper,
-	__experimentalText as Text,
 	SelectControl,
 } from '@wordpress/components';
 import { DataForm, type DataFormControlProps, type Field } from '@wordpress/dataviews';
@@ -25,6 +24,7 @@ import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { billingHistoryRoute } from '../../../../app-dotcom/routes/me/billing/history/route';
 import InlineSupportLink from '../../../../components/inline-support-link';
 import RouterLink from '../../../../components/router-link';
+import { Text } from '../../../../components/text';
 import { wpcomLink } from '../../../../utils/link';
 import {
 	getTaxName,
@@ -311,7 +311,7 @@ export default function UserTaxForm() {
 					{ ! selectedCountryIsVatSupportedOrNoCountryIsSelected &&
 						selectedCountry &&
 						! isManualTaxVerificationCountry( selectedCountry.code ) && (
-							<Text variant="muted">
+							<Text tone="muted">
 								{ createInterpolateElement(
 									/* translators: <nameOfTax></nameOfTax> is the name of taxes in the country (eg: "VAT" or "GST") or a generic fallback string of tax names, <countryName></countryName> is the name of the country. */
 									__(
@@ -328,7 +328,7 @@ export default function UserTaxForm() {
 					{ ! selectedCountryIsVatSupportedOrNoCountryIsSelected &&
 						selectedCountry &&
 						isManualTaxVerificationCountry( selectedCountry.code ) && (
-							<Text variant="muted">
+							<Text tone="muted">
 								{ createInterpolateElement(
 									/* translators: This tells the customer that they will need to contact support to add their tax details, <nameOfTax></nameOfTax> is the name of taxes in the country (eg: "VAT" or "GST") or a generic fallback string of tax names, <countryName></countryName> is the name of the country, contactSupportLink links to a document asking the customer to contact support. */
 									__(
@@ -350,7 +350,7 @@ export default function UserTaxForm() {
 						) }
 				</UserTaxFieldContext.Provider>
 				{ selectedCountryIsVatSupportedOrNoCountryIsSelected && (
-					<Text variant="muted">
+					<Text tone="muted">
 						{ createInterpolateElement(
 							sprintf(
 								/* translators: This is a list of tax-related reasons a customer might need to contact support, %(taxName)s is the name of taxes in the country (eg: "VAT" or "GST") or a generic fallback string of tax names */
@@ -371,7 +371,7 @@ export default function UserTaxForm() {
 						) }
 					</Text>
 				) }
-				<Text variant="muted">
+				<Text tone="muted">
 					{ createInterpolateElement(
 						__( 'For more information about taxes, <learnMoreLink>click here</learnMoreLink>.' ),
 						{

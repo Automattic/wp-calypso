@@ -50,6 +50,51 @@ describe( 'index', () => {
 				[ 'account', { ...claude, oauth2_redirect: resume }, resume ],
 			],
 		],
+		[
+			'follows a redirect to WordPress.com and first-party sites',
+			[
+				[ 'account', { redirect: 'https://wordpress.com/home' }, 'https://wordpress.com/home' ],
+				[
+					'account',
+					{ redirect: 'https://example.wordpress.com/wp-admin/' },
+					'https://example.wordpress.com/wp-admin/',
+				],
+				[ 'account', { redirect: 'https://gravatar.com/profile' }, 'https://gravatar.com/profile' ],
+			],
+		],
+		[
+			'sends a redirect to another host or scheme to /',
+			[
+				[ 'account', { redirect: 'https://evil.com/' }, '/' ],
+				[ 'account', { redirect: 'https://wordpress.com.evil.com/' }, '/' ],
+				[ 'account', { redirect: '//evil.com/' }, '/' ],
+				[ 'account', { redirect: '/\\evil.com/' }, '/' ],
+				[ 'account', { redirect: 'javascript:alert(1)' }, '/' ],
+				[ 'account', { oauth2_redirect: 'https://evil.com/oauth2/authorize' }, '/' ],
+			],
+		],
+		[
+			'follows a redirect the login endpoint approved, even to a custom domain',
+			[
+				[
+					'account',
+					{ redirect: 'https://example.com/', sanitizedRedirect: 'https://example.com/' },
+					'https://example.com/',
+				],
+				[ 'account', { sanitizedRedirect: '/read' }, '/read' ],
+				[ 'account', { sanitizedRedirect: 'javascript:alert(1)' }, '/' ],
+				[ 'account', { sanitizedRedirect: '//evil.com/' }, '/' ],
+			],
+		],
+		[
+			'resumes WordPress.com Connect and Crowdsignal signups only on public-api.wordpress.com',
+			[
+				[ 'wpcc', { oauth2_redirect: resume }, resume ],
+				[ 'crowdsignal', { oauth2_redirect: resume }, resume ],
+				[ 'wpcc', { oauth2_redirect: 'https://evil.com/oauth2/authorize' }, '/' ],
+				[ 'crowdsignal', { oauth2_redirect: 'http://public-api.wordpress.com/oauth2/' }, '/' ],
+			],
+		],
 	] )( '%s', ( name, cases ) => {
 		for ( const [ flowName, dependencies, expected ] of cases ) {
 			const destination = flows.getFlow( flowName ).destination( {

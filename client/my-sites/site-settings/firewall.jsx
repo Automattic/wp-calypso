@@ -170,7 +170,7 @@ class Firewall extends Component {
 					/>
 				) }
 
-				{ /* Brute Force Login Protection */ }
+				{ /* Login Protection */ }
 				<Protect
 					disableProtect={ disableProtect }
 					fields={ fields }

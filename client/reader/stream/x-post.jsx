@@ -3,7 +3,6 @@ import { Card } from '@automattic/components';
 import { uniqBy } from '@automattic/js-utils';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 import UnreadIndicator from 'calypso/blocks/reader-post-card/unread-indicator';
 import UserAvatar from 'calypso/blocks/user-avatar';
@@ -18,21 +17,6 @@ import { useSite } from 'calypso/reader/data/site';
 
 /* eslint-disable wpcalypso/jsx-classname-namespace */
 export class CrossPost extends PureComponent {
-	static propTypes = {
-		post: PropTypes.object.isRequired,
-		isSelected: PropTypes.bool.isRequired,
-		xMetadata: PropTypes.object.isRequired,
-		xPostedTo: PropTypes.array,
-		handleClick: PropTypes.func.isRequired,
-		translate: PropTypes.func.isRequired,
-		postKey: PropTypes.object,
-		site: PropTypes.object,
-		feed: PropTypes.object,
-		canMarkSeen: PropTypes.bool,
-		isUnread: PropTypes.bool,
-		requestMarkAsSeen: PropTypes.func.isRequired,
-	};
-
 	handleCardClick = ( event ) => {
 		if ( event.target.closest( '.should-scroll' ) ) {
 			setTimeout( function () {

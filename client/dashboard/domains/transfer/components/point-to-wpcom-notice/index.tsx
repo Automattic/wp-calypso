@@ -1,10 +1,7 @@
 import { DomainSubtype, DomainTransferStatus, type Domain } from '@automattic/api-core';
 import { domainPointToWpcomMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import {
-	__experimentalConfirmDialog as ConfirmDialog,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { __experimentalConfirmDialog as ConfirmDialog } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
@@ -13,6 +10,7 @@ import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import Notice, { NoticeActionButton } from '../../../../components/notice';
 import { SectionHeader } from '../../../../components/section-header';
+import { Text } from '../../../../components/text';
 
 export function isCompletedTransferNotPointingToWpcom( domain: Domain ) {
 	return (
@@ -82,13 +80,13 @@ export default function PointToWpcomNotice( {
 					) : undefined
 				}
 			>
-				<Text as="p">
+				<Text render={ <p /> }>
 					{ __(
 						'Your domain transfer is complete, but the domain is not pointing to WordPress.com yet. Point it to WordPress.com to make it work with your site.'
 					) }
 				</Text>
 				{ ! current_user_is_owner && (
-					<Text as="p">
+					<Text render={ <p /> }>
 						{ createInterpolateElement(
 							/* translators: <owner/> is the domain owner */
 							__( 'Please contact the domain owner, <owner/>, to point it to WordPress.com.' ),
@@ -117,7 +115,7 @@ export default function PointToWpcomNotice( {
 						<li>{ __( 'Reset to default A records.' ) }</li>
 						<li>{ __( 'Set the default ‘www’ CNAME records.' ) }</li>
 					</ul>
-					<Text as="p">
+					<Text render={ <p /> }>
 						{ __( 'Please note that these changes may take some time to apply.' ) }
 					</Text>
 				</Stack>

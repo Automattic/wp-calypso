@@ -1,6 +1,5 @@
 import { Card, CompactCard } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import Security2faEnable from 'calypso/me/security-2fa-enable';
@@ -16,11 +15,6 @@ export const DISPLAY_BACKUP_CODES_STEP = 'backup-codes';
 export const INITIAL_SETUP_STEP = 'initial-setup';
 
 class Security2faSetup extends Component {
-	static propTypes = {
-		onFinished: PropTypes.func.isRequired,
-		translate: PropTypes.func,
-	};
-
 	state = {
 		step: INITIAL_SETUP_STEP,
 		authMethod: APP_BASED_2FA_VALIDATE_STEP,

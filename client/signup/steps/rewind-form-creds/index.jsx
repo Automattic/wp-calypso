@@ -1,6 +1,5 @@
 import { Card } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component, Fragment } from 'react';
 import { connect } from 'react-redux';
 import FormattedHeader from 'calypso/components/formatted-header';
@@ -11,17 +10,6 @@ import { submitSignupStep } from 'calypso/state/signup/progress/actions';
 import './style.scss';
 
 class RewindFormCreds extends Component {
-	static propTypes = {
-		flowName: PropTypes.string,
-		goToNextStep: PropTypes.func.isRequired,
-		positionInFlow: PropTypes.number,
-		stepName: PropTypes.string,
-
-		// Connected props
-		siteId: PropTypes.number.isRequired,
-		rewindIsNowActive: PropTypes.bool.isRequired,
-	};
-
 	/**
 	 * Before component updates, check if credentials were correctly saved and go to next step.
 	 */

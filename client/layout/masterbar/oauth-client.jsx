@@ -1,6 +1,5 @@
 import { Gridicon } from '@automattic/components';
 import { localizeUrl } from '@automattic/i18n-utils';
-import PropTypes from 'prop-types';
 import A4ALogo from 'calypso/a8c-for-agencies/components/a4a-logo';
 import JetpackLogo from 'calypso/components/jetpack-logo';
 import {
@@ -69,8 +68,5 @@ const OauthClientMasterbar = ( { oauth2Client } ) => {
 };
 
 OauthClientMasterbar.displayName = 'OauthClientMasterbar';
-OauthClientMasterbar.propTypes = {
-	oauth2Client: PropTypes.object,
-};
 
 export default OauthClientMasterbar;

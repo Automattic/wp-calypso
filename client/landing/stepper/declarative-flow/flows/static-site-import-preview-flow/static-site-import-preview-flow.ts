@@ -78,9 +78,6 @@ const staticSiteImportPreview: FlowV2< typeof initialize > = {
 		const { from } = useSource();
 		const started = get( STEPS.STATIC_SITE_IMPORT_PROGRESS.slug );
 		return {
-			[ STEPS.SITE_MIGRATION_IDENTIFY.slug ]: {
-				renderV2: true,
-			},
 			// The default grid, without Free: the move needs a paid plan.
 			[ STEPS.UNIFIED_PLANS.slug ]: {
 				isInSignup: true,
@@ -205,7 +202,12 @@ const staticSiteImportPreview: FlowV2< typeof initialize > = {
 
 					// Parked, unhealthy and unrecognized sources take the regular migration paths.
 					return exitFlow(
-						siteMigrationUrl( STEPS.SITE_MIGRATION_IDENTIFY.slug, { from: source || undefined } )
+						siteMigrationUrl(
+							action === 'skip_platform_identification'
+								? STEPS.IMPORT_LIST.slug
+								: STEPS.SITE_MIGRATION_IDENTIFY.slug,
+							{ from: source || undefined }
+						)
 					);
 				}
 
@@ -245,8 +247,6 @@ const staticSiteImportPreview: FlowV2< typeof initialize > = {
 						// The step goes on showing the move, which the flow keeps for going back to it.
 						case 'started':
 							return set( STEPS.STATIC_SITE_IMPORT_PROGRESS.slug, providedDependencies );
-						case 'migrate':
-							return goToWordPressMigration( from );
 						case 'unavailable':
 							return navigate( STEPS.ERROR.slug );
 						// The server won't build a preview, so the customer can still move the site by

@@ -1,7 +1,6 @@
 import { followReadTagMutation, unfollowReadTagMutation } from '@automattic/api-queries';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { localize, translate as i18nTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect, useDispatch } from 'react-redux';
 import titleCase from 'to-title-case';
@@ -18,11 +17,6 @@ import TagStreamHeader from './header';
 import './style.scss';
 
 class TagStream extends Component {
-	static propTypes = {
-		encodedTagSlug: PropTypes.string,
-		decodedTagSlug: PropTypes.string,
-	};
-
 	isSubscribed = () => {
 		const tag = this.props.tags?.find( ( t ) => t.slug === this.props.encodedTagSlug );
 		return !! ( tag && tag.isFollowing );

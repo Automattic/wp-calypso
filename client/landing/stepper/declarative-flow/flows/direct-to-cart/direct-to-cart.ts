@@ -16,6 +16,7 @@ import {
 import { useQuery } from '../../../hooks/use-query';
 import { ONBOARD_STORE, SITE_STORE } from '../../../stores';
 import { stepsWithRequiredLogin } from '../../../utils/steps-with-required-login';
+import { recordPreselectedPlan } from '../../helpers/skip-plans-step';
 import { STEPS } from '../../internals/steps';
 import {
 	getProcessingErrorReason,
@@ -169,6 +170,7 @@ const flow: FlowV2< typeof initialize > = {
 			const { slug, providedDependencies } = submittedStep;
 			switch ( slug ) {
 				case STEPS.SITE_CREATION_STEP.slug:
+					recordPreselectedPlan( DIRECT_TO_CART_FLOW, planSlug );
 					return navigate( STEPS.PROCESSING.slug );
 
 				case STEPS.PROCESSING.slug: {

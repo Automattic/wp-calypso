@@ -1,5 +1,4 @@
 import { debounce } from '@wordpress/compose';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import afterLayoutFlush from 'calypso/lib/after-layout-flush';
 
@@ -31,7 +30,6 @@ export default ( EnhancedComponent ) =>
 		static displayName = `WithDimensions( ${
 			EnhancedComponent.displayName || EnhancedComponent.name
 		} )`;
-		static propTypes = { domTarget: PropTypes.object };
 
 		state = {
 			width: 0,

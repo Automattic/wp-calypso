@@ -22,7 +22,7 @@ import { withSnackbar } from '../../../../../app/snackbars/with-snackbar';
 import { DataViewsCard } from '../../../../../components/dataviews-card';
 import { DataViewsEmptyStateLayout } from '../../../../../components/dataviews-empty-state-layout';
 import InlineSupportLink from '../../../../../components/inline-support-link';
-import Notice from '../../../../../components/notice';
+import Notice, { NoticeActionButton } from '../../../../../components/notice';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import DnsActionsMenu from '../../../../../domains/dns/components/dns-actions-menu';
@@ -295,34 +295,34 @@ export default function DomainDnsScreen() {
 			aRecordsNoticeDismissal.dismiss();
 		};
 
-		if ( domain.is_gravatar_domain ) {
-			return (
-				<Notice
-					variant="warning"
-					title={ __( 'Your domain is not using default A records' ) }
-					onClose={ onClose }
-				>
-					{ createInterpolateElement(
-						__(
-							'This means it may not be pointing to your Gravatar profile correctly. To restore default A records, click on the three dots menu and select “Restore default A records”. <learnMoreLink />'
-						),
-						{
-							learnMoreLink: <InlineSupportLink supportContext="dns_default_records" />,
-						}
-					) }
-				</Notice>
-			);
-		}
 		return (
 			<Notice
 				variant="warning"
 				title={ __( 'Your domain is not using default A records' ) }
 				onClose={ onClose }
+				actions={
+					<NoticeActionButton
+						variant="solid"
+						onClick={ () => {
+							recordTracksEvent(
+								'calypso_dashboard_domain_dns_default_a_records_notice_restore_click',
+								{ domain: domainName }
+							);
+							setIsRestoreDefaultARecordsDialogOpen( true );
+						} }
+					>
+						{ __( 'Restore default A records' ) }
+					</NoticeActionButton>
+				}
 			>
 				{ createInterpolateElement(
-					__(
-						'This means it may not be pointing to your WordPress.com site correctly. To restore default A records, click on the three dots menu and select “Restore default A records”. <learnMoreLink />'
-					),
+					domain.is_gravatar_domain
+						? __(
+								'This means it may not be pointing to your Gravatar profile correctly. <learnMoreLink />'
+							)
+						: __(
+								'This means it may not be pointing to your WordPress.com site correctly. <learnMoreLink />'
+							),
 					{
 						learnMoreLink: <InlineSupportLink supportContext="dns_default_records" />,
 					}

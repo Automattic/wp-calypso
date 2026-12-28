@@ -120,29 +120,29 @@ describe( 'useDaysOfBackupsSavedText', () => {
 		}
 	);
 
-	test( 'renders `1 day of backup saved` when passed daysOfBackupsSaved as 1', () => {
+	test( 'renders `1 day of backups counted toward storage` when passed daysOfBackupsSaved as 1', () => {
 		const text = renderDaysOfBackupsSavedText( 1, 'site-slug' );
-		expect( text ).toHaveTextContent( '1 day of backups saved' );
+		expect( text ).toHaveTextContent( '1 day of backups counted toward storage' );
 	} );
 
-	test( 'renders `7 days of backups` saved when passed daysOfBackupsSaved as 7', () => {
+	test( 'renders `7 days of backups counted toward storage` when passed daysOfBackupsSaved as 7', () => {
 		const text = renderDaysOfBackupsSavedText( 7, 'site-slug' );
-		expect( text ).toHaveTextContent( '7 days of backups saved' );
+		expect( text ).toHaveTextContent( '7 days of backups counted toward storage' );
 	} );
 
-	test( 'renders `7 days of backups saved` with link to settings page with site-slug in Calypso Blue', () => {
+	test( 'renders `7 days of backups counted toward storage` with link to settings page with site-slug in Calypso Blue', () => {
 		const text = renderDaysOfBackupsSavedText( 7, 'site-slug' );
 		const link = text.childNodes[ 0 ];
 		expect( link ).toHaveAttribute( 'href', '/settings/jetpack/site-slug' );
-		expect( link ).toHaveTextContent( '7 days of backups saved' );
+		expect( link ).toHaveTextContent( '7 days of backups counted toward storage' );
 	} );
 
-	test( 'renders `7 days of backups saved` with link to settings page with site-slug in Jetpack Cloud', () => {
+	test( 'renders `7 days of backups counted toward storage` with link to settings page with site-slug in Jetpack Cloud', () => {
 		isJetpackCloud.mockImplementation( () => true );
 		const text = renderDaysOfBackupsSavedText( 7, 'site-slug' );
 		const link = text.childNodes[ 0 ];
 		expect( link ).toHaveAttribute( 'href', '/settings/site-slug' );
-		expect( link ).toHaveTextContent( '7 days of backups saved' );
+		expect( link ).toHaveTextContent( '7 days of backups counted toward storage' );
 	} );
 } );
 

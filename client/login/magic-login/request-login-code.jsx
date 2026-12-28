@@ -1,7 +1,6 @@
 import { FormLabel } from '@automattic/components';
 import { Spinner, Button } from '@wordpress/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { useRef, useState, useEffect } from 'react';
 import { connect } from 'react-redux';
 import FormFieldset from 'calypso/components/forms/form-fieldset';
@@ -171,25 +170,6 @@ const RequestLoginCode = ( {
 			</LoggedOutForm>
 		</div>
 	);
-};
-
-RequestLoginCode.propTypes = {
-	// mapped to state
-	currentUser: PropTypes.object,
-	emailRequested: PropTypes.bool,
-	isFetching: PropTypes.bool,
-	redirectTo: PropTypes.string,
-	requestError: PropTypes.object,
-	isNewAccount: PropTypes.bool,
-	userEmail: PropTypes.string,
-	flow: PropTypes.string,
-
-	// mapped to dispatch
-	sendEmailLogin: PropTypes.func.isRequired,
-	hideMagicLoginRequestNotice: PropTypes.func.isRequired,
-
-	onReady: PropTypes.func,
-	onPublicTokenReceived: PropTypes.func,
 };
 
 export const mapState = ( state ) => ( {

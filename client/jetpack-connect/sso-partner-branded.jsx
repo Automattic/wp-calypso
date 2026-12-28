@@ -1,7 +1,6 @@
 import { Step } from '@automattic/onboarding';
 import { Notice } from '@wordpress/ui';
 import { useTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { useState } from 'react';
 import { ActionButtons } from 'calypso/components/connect-screen/action-buttons';
 import { BrandHeader } from 'calypso/components/connect-screen/brand-header';
@@ -155,38 +154,3 @@ export default function SsoPartnerBranded( {
 		</Step.CenteredColumnLayout>
 	);
 }
-
-SsoPartnerBranded.propTypes = {
-	partnerConfig: PropTypes.shape( {
-		id: PropTypes.string.isRequired,
-		logo: PropTypes.shape( {
-			src: PropTypes.string,
-			alt: PropTypes.string,
-			width: PropTypes.number,
-			height: PropTypes.number,
-		} ),
-		compactLogo: PropTypes.shape( {
-			src: PropTypes.string,
-			alt: PropTypes.string,
-			width: PropTypes.number,
-			height: PropTypes.number,
-		} ),
-	} ).isRequired,
-	title: PropTypes.node.isRequired,
-	subtitle: PropTypes.node,
-	currentUser: PropTypes.shape( {
-		display_name: PropTypes.string,
-		email: PropTypes.string,
-		avatar_URL: PropTypes.string,
-		email_verified: PropTypes.bool,
-	} ).isRequired,
-	errorNotice: PropTypes.node,
-	isPrimaryDisabled: PropTypes.bool,
-	isPrimaryLoading: PropTypes.bool,
-	onApproveClick: PropTypes.func.isRequired,
-	onReturnToSiteClick: PropTypes.func.isRequired,
-	onSignInDifferentUserClick: PropTypes.func.isRequired,
-	approveLabel: PropTypes.node.isRequired,
-	returnToSiteLabel: PropTypes.node.isRequired,
-	signInDifferentUserLabel: PropTypes.node.isRequired,
-};

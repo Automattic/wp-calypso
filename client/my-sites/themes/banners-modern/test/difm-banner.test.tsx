@@ -31,6 +31,7 @@ describe( 'DIFMBanner', () => {
 		const button = screen.getByRole( 'link', { name: 'Hire an expert' } );
 		expect( button ).toBeVisible();
 		expect( button ).toHaveAttribute( 'href', 'https://wordpress.com/website-design-service/' );
+		expect( button ).toHaveAttribute( 'rel', 'external' );
 	} );
 
 	test( 'tracks click event when CTA is clicked', async () => {

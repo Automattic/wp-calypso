@@ -23,7 +23,8 @@
 	},
 	"files": [
 		"dist",
-		"src"
+		"src",
+		"!**/*.tsbuildinfo"
 	],
 	"keywords": [
 		"checkout",

@@ -1,5 +1,4 @@
 import { times } from '@automattic/js-utils';
-import PropTypes from 'prop-types';
 import { Fragment, useEffect } from 'react';
 import { connect } from 'react-redux';
 import Notice from 'calypso/components/notice';
@@ -105,14 +104,6 @@ const SharingServicesGroup = ( {
 		</PanelCard>
 	);
 	/* eslint-enable wpcalypso/jsx-classname-namespace */
-};
-
-SharingServicesGroup.propTypes = {
-	isFetching: PropTypes.bool,
-	services: PropTypes.array,
-	title: PropTypes.node.isRequired,
-	type: PropTypes.string.isRequired,
-	expandedService: PropTypes.string,
 };
 
 const mapStateToProps = ( state, { type } ) => {

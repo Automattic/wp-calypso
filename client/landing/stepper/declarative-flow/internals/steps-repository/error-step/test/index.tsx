@@ -2,11 +2,14 @@
  * @vitest-environment jsdom
  */
 // @ts-nocheck - TODO: Fix TypeScript issues
+import { fetchSiteAutomatedTransfersEligibility } from '@automattic/api-core';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { NavigationType, useNavigationType } from 'react-router';
 import { type Mock, vi } from 'vitest';
+import { useSiteQuery } from 'calypso/landing/stepper/hooks/use-site';
+import { useSiteData } from 'calypso/landing/stepper/hooks/use-site-data';
 import { useSiteDomains } from 'calypso/landing/stepper/hooks/use-site-domains';
 import { useSiteSetupError } from 'calypso/landing/stepper/hooks/use-site-setup-error';
 import { bumpStat } from 'calypso/lib/analytics/mc';
@@ -16,8 +19,16 @@ import { isOnlyStepMounted } from '../../../step-mount-registry';
 import { StepProps } from '../../../types';
 import { mockStepProps, renderStep, RenderStepOptions } from '../../test/helpers/index';
 
+vi.mock( '@automattic/api-core', async () => ( {
+	...( await vi.importActual< typeof import( '@automattic/api-core' ) >( '@automattic/api-core' ) ),
+	fetchSiteAutomatedTransfersEligibility: vi.fn(),
+} ) );
+vi.mock( 'calypso/landing/stepper/hooks/use-site' );
 vi.mock( 'calypso/landing/stepper/hooks/use-site-domains' );
 vi.mock( 'calypso/landing/stepper/hooks/use-site-setup-error' );
+vi.mock( 'calypso/landing/stepper/hooks/use-site-data', () => ( {
+	useSiteData: vi.fn(),
+} ) );
 vi.mock( 'calypso/lib/analytics/mc', () => ( {
 	bumpStat: vi.fn(),
 } ) );
@@ -50,6 +61,8 @@ describe( 'ErrorStep', () => {
 	beforeEach( () => {
 		vi.clearAllMocks();
 		( useSiteDomains as Mock ).mockReturnValue( null );
+		( useSiteData as Mock ).mockReturnValue( { siteSlug: 'example.wordpress.com' } );
+		( useSiteQuery as Mock ).mockReturnValue( { data: { ID: 1 }, isLoading: false } );
 		( isOnlyStepMounted as Mock ).mockReturnValue( false );
 		// `MemoryRouter` starts on a POP, but a flow reaches the error step with a push.
 		( useNavigationType as Mock ).mockReturnValue( NavigationType.Push );
@@ -65,6 +78,65 @@ describe( 'ErrorStep', () => {
 		expect( submit ).not.toHaveBeenCalled();
 		await userEvent.click( screen.getByRole( 'button', { name: 'Try again' } ) );
 		expect( submit ).toHaveBeenCalledWith( { action: 'retry' } );
+	} );
+
+	it( 'offers an upgrade instead of support when the plan is not eligible for hosting', () => {
+		( useSiteSetupError as Mock ).mockReturnValue( { error: 'plan_not_eligible', message: '' } );
+
+		render();
+
+		expect( screen.queryByText( "We've hit a snag" ) ).not.toBeInTheDocument();
+		const href = screen.getByRole( 'link', { name: 'Upgrade plan' } ).getAttribute( 'href' );
+		expect( href ).toContain( '/setup/plan-upgrade?siteSlug=example.wordpress.com&feature=sftp' );
+		expect( decodeURIComponent( href ) ).toContain( 'activate-hosting=true' );
+	} );
+
+	it.each( [
+		[ 'free_plan', 'Personal' ],
+		[ 'starter-plan', 'Premium' ],
+	] )( 'names the first plan that %s can upgrade to', ( product_slug, planName ) => {
+		( useSiteSetupError as Mock ).mockReturnValue( { error: 'plan_not_eligible', message: '' } );
+		( useSiteData as Mock ).mockReturnValue( {
+			site: { plan: { product_slug } },
+			siteSlug: 'example.wordpress.com',
+		} );
+
+		render();
+
+		expect( screen.getByText( new RegExp( `the ${ planName } plan or higher` ) ) ).toBeVisible();
+	} );
+
+	describe( 'when a hosting transfer has no stored error, as after coming back from the plans page', () => {
+		beforeEach( () => {
+			( useSiteSetupError as Mock ).mockReturnValue( { error: undefined, message: undefined } );
+		} );
+
+		it( 'still offers the upgrade when the plan is not eligible', async () => {
+			( fetchSiteAutomatedTransfersEligibility as Mock ).mockResolvedValue( {
+				errors: [ { code: 'no_business_plan', message: '' } ],
+			} );
+
+			render( { flow: 'transferring-hosted-site' } );
+
+			expect( await screen.findByRole( 'link', { name: 'Upgrade plan' } ) ).toBeVisible();
+			expect( screen.queryByText( "We've hit a snag" ) ).not.toBeInTheDocument();
+		} );
+
+		it( 'shows the snag when the plan is eligible', async () => {
+			( fetchSiteAutomatedTransfersEligibility as Mock ).mockResolvedValue( { errors: [] } );
+
+			render( { flow: 'transferring-hosted-site' } );
+
+			expect( await screen.findByText( "We've hit a snag" ) ).toBeVisible();
+		} );
+
+		it( 'shows the snag when the eligibility lookup fails', async () => {
+			( fetchSiteAutomatedTransfersEligibility as Mock ).mockRejectedValue( new Error() );
+
+			render( { flow: 'transferring-hosted-site' } );
+
+			expect( await screen.findByText( "We've hit a snag" ) ).toBeVisible();
+		} );
 	} );
 
 	it( 'bumps the non-English bin of the MC stat for a non-English account locale', () => {

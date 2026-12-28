@@ -1,4 +1,4 @@
-import type { ProductIntroductoryOffer } from '../products/types.ts';
+import type { ProductIntroductoryOffer } from '../billing-products/types.ts';
 
 /**
  * Price tier information

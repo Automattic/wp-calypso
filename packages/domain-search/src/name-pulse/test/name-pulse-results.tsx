@@ -64,6 +64,7 @@ const NamePulseTestSearch = ( {
 	bundleForDomain = async ( fqdn ) => buildNamePulseBundle( fqdn ),
 	bundleSuggestion,
 	skippable = false,
+	showSkipSuggestionForFqdn = false,
 	skipSuggestionPlacement,
 	allowedTlds,
 	freeSuggestion = async ( freeSuggestionQuery ) =>
@@ -88,6 +89,7 @@ const NamePulseTestSearch = ( {
 	bundleForDomain?: ( fqdn: string ) => Promise< BundleSuggestion | null >;
 	bundleSuggestion?: ( query: string ) => Promise< BundleSuggestion | null >;
 	skippable?: boolean;
+	showSkipSuggestionForFqdn?: boolean;
 	skipSuggestionPlacement?: 'results' | 'top';
 	allowedTlds?: string[];
 	freeSuggestion?: ( freeSuggestionQuery: string ) => Promise< FreeDomainSuggestion >;
@@ -106,6 +108,7 @@ const NamePulseTestSearch = ( {
 			allowsUsingOwnDomain: true,
 			showBundleSuggestions,
 			skippable,
+			showSkipSuggestionForFqdn,
 			skipSuggestionPlacement,
 			allowedTlds,
 			showContinueCtaInCart,
@@ -804,12 +807,33 @@ describe( 'NamePulseResults', () => {
 		expect( screen.queryByRole( 'button', { name: /^Skip purchase/ } ) ).not.toBeInTheDocument();
 	} );
 
-	it( 'has no skip card for a search with an ending, as on the classic page', async () => {
+	it( 'has no skip card for a search with an ending by default', async () => {
 		render( <NamePulseTestSearch query="icecream.com" skippable /> );
 
 		await findExactMatchCard();
 
 		expect( screen.queryByRole( 'button', { name: /^Skip purchase/ } ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'offers to skip for a search with an ending when showSkipSuggestionForFqdn is set', async () => {
+		render(
+			<NamePulseTestSearch
+				query="icecream.com"
+				skippable
+				showSkipSuggestionForFqdn
+				freeSuggestion={ async () =>
+					buildFreeSuggestion( { domain_name: 'icecream.wordpress.com' } )
+				}
+			/>
+		);
+
+		await findExactMatchCard();
+
+		expect(
+			await screen.findByRole( 'button', {
+				name: 'Skip purchase and continue with icecream.wordpress.com',
+			} )
+		).toBeInTheDocument();
 	} );
 
 	it( 'offers to skip with the free subdomain, between the BeforeResults slot and the results', async () => {

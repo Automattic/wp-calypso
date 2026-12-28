@@ -29,7 +29,7 @@ import SiteLogsScreen from '..';
 import { AnalyticsProvider } from '../../../../../../app/analytics';
 import { AuthContext } from '../../../../../../app/auth';
 import { AppProvider, APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../../app/context';
-import { render } from '../../../../../../test-utils';
+import { renderLoaded } from '../../../../../../test-utils';
 import type { User } from '@automattic/api-core';
 
 const API_BASE = 'https://public-api.wordpress.com';
@@ -138,7 +138,7 @@ describe( '<SiteLogsScreen>', () => {
 			.query( true )
 			.reply( 200, { groups: {} } );
 		window.history.replaceState( { key: 'logs-test', __TSR_index: 3 }, '', '/?keep=present' );
-		const { router } = render(
+		const { router } = await renderLoaded(
 			<SiteLogsScreen logType={ LogType.ACTIVITY } siteSlug="test-site" />
 		);
 		// Production registers an async navigation blocker, even when it allows the move.
@@ -178,7 +178,7 @@ describe( '<SiteLogsScreen>', () => {
 
 	test( 'shows the custom error log notice when the PHP errors log is empty', async () => {
 		mockPhpLogs( [] );
-		render( <SiteLogsScreen logType={ LogType.PHP } siteSlug="test-site" /> );
+		await renderLoaded( <SiteLogsScreen logType={ LogType.PHP } siteSlug="test-site" /> );
 
 		expect( await screen.findByText( /paths aren’t shown here/ ) ).toBeVisible();
 	} );
@@ -196,7 +196,7 @@ describe( '<SiteLogsScreen>', () => {
 				atomic_site_id: mockSiteId,
 			},
 		] );
-		render( <SiteLogsScreen logType={ LogType.PHP } siteSlug="test-site" /> );
+		await renderLoaded( <SiteLogsScreen logType={ LogType.PHP } siteSlug="test-site" /> );
 
 		// Wait for the log row to render before asserting the notice is absent.
 		expect( await screen.findByText( 'Something happened' ) ).toBeVisible();
@@ -208,7 +208,7 @@ describe( '<SiteLogsScreen>', () => {
 			.get( `/wpcom/v2/sites/${ mockSiteId }/hosting/logs` )
 			.query( true )
 			.reply( 200, { data: { total_results: 0, logs: [], scroll_id: null } } );
-		render( <SiteLogsScreen logType={ LogType.SERVER } siteSlug="test-site" /> );
+		await renderLoaded( <SiteLogsScreen logType={ LogType.SERVER } siteSlug="test-site" /> );
 
 		// Wait for the page to settle on a stable element before asserting absence.
 		await screen.findByRole( 'button', { name: /^Date range:/ } );
@@ -218,7 +218,7 @@ describe( '<SiteLogsScreen>', () => {
 
 	test( 'auto-refresh is blocked for non-last-7 range and shows warning notice', async () => {
 		mockPhpLogs( [] );
-		render( <SiteLogsScreen logType={ LogType.PHP } siteSlug="test-site" /> );
+		await renderLoaded( <SiteLogsScreen logType={ LogType.PHP } siteSlug="test-site" /> );
 
 		// Open the picker and choose a preset which isn't auto-refresh compatible
 		await userEvent.click( await screen.findByRole( 'button', { name: /^Date range:/ } ) );
@@ -236,7 +236,9 @@ describe( '<SiteLogsScreen>', () => {
 
 	test( 'auto-refresh is allowed for last-7 range and does not show warning notice', async () => {
 		mockPhpLogs( [] );
-		const { router } = render( <SiteLogsScreen logType={ LogType.PHP } siteSlug="test-site" /> );
+		const { router } = await renderLoaded(
+			<SiteLogsScreen logType={ LogType.PHP } siteSlug="test-site" />
+		);
 
 		// Open the picker and explicitly choose preset which is auto-refresh compatible
 		await userEvent.click( await screen.findByRole( 'button', { name: /^Date range:/ } ) );
@@ -263,7 +265,9 @@ describe( '<SiteLogsScreen>', () => {
 
 	test( 'clears the auto-refresh warning when history restores the Last 7 days range', async () => {
 		mockPhpLogs( [] );
-		const { router } = render( <SiteLogsScreen logType={ LogType.PHP } siteSlug="test-site" /> );
+		const { router } = await renderLoaded(
+			<SiteLogsScreen logType={ LogType.PHP } siteSlug="test-site" />
+		);
 		const warning = 'Auto-refresh only works with "Last 7 days" preset';
 		const picker = () => screen.getByRole( 'button', { name: /^Date range:/ } );
 		const checkbox = await screen.findByRole( 'checkbox', { name: 'Auto-refresh' } );
@@ -308,7 +312,9 @@ describe( '<SiteLogsScreen> feature callouts', () => {
 		nock( API_BASE )
 			.get( `/rest/v1/sites/${ mockSiteId }/automated-transfers/eligibility` )
 			.reply( 200, { is_eligible: false, errors: [], warnings: {} } );
-		const { router } = render( <SiteLogsScreen logType={ LogType.PHP } siteSlug="test-site" /> );
+		const { router } = await renderLoaded(
+			<SiteLogsScreen logType={ LogType.PHP } siteSlug="test-site" />
+		);
 
 		expect( within( await screen.findByRole( 'article' ) ).getByText( title ) ).toBeVisible();
 		expect( router.state.location.search ).toEqual( {} );
@@ -381,7 +387,9 @@ describe( '<SiteLogsScreen> live site calendar ranges', () => {
 			mockSiteAndSettings( settings );
 			const requests = mockPhpLogs( [] );
 			window.history.replaceState( { __TSR_index: 3 }, '', '/?keep=present' );
-			const { router } = render( <SiteLogsScreen logType={ LogType.PHP } siteSlug="test-site" /> );
+			const { router } = await renderLoaded(
+				<SiteLogsScreen logType={ LogType.PHP } siteSlug="test-site" />
+			);
 			const search = () => new URLSearchParams( router.state.location.searchStr );
 			const checkbox = await screen.findByRole( 'checkbox', { name: 'Auto-refresh' } );
 			await waitFor( () => expect( search().has( 'to' ) ).toBe( true ) );
@@ -482,7 +490,7 @@ describe( '<SiteLogsScreen> site calendar request bounds', () => {
 			.get( `/wpcom/v2/sites/${ mockSiteId }/activity/count/group` )
 			.query( true )
 			.reply( 200, { groups: {} } );
-		const { router } = render(
+		const { router } = await renderLoaded(
 			<SiteLogsScreen logType={ LogType.ACTIVITY } siteSlug="test-site" />
 		);
 		await waitFor( () =>

@@ -12,6 +12,7 @@ import {
 	trackImageStudioClosed,
 	trackImageStudioOpened,
 	trackImageStudioRevisionNavigated,
+	trackImageStudioTransformApplied,
 	trackImageStudioCreditsMeterOpened,
 	trackImageStudioUpgradeNoticeShown,
 	trackImageStudioUpgradeNoticeClick,
@@ -619,6 +620,44 @@ describe( 'trackImageStudioRevisionNavigated', () => {
 				source,
 				placement: ImageStudioEntryPoint.MediaLibrary,
 				sessionid: 'test-session-id',
+			} )
+		);
+	} );
+} );
+
+describe( 'trackImageStudioTransformApplied', () => {
+	beforeEach( () => {
+		vi.clearAllMocks();
+	} );
+
+	it( 'sends what the applied edit changed', () => {
+		trackImageStudioTransformApplied( [
+			{ type: 'flip', args: { flip: { horizontal: false, vertical: true } } },
+			{ type: 'rotate', args: { angle: 270 } },
+			{ type: 'crop', args: { left: 10, top: 20, width: 50, height: 40 } },
+		] );
+
+		expect( recordTracksEventMock ).toHaveBeenCalledWith(
+			'jetpack_big_sky_image_studio_transform_applied',
+			expect.objectContaining( {
+				rotate_angle: 270,
+				flip_horizontal: false,
+				flip_vertical: true,
+				crop: true,
+			} )
+		);
+	} );
+
+	it( 'sends the defaults for an edit that only rotates', () => {
+		trackImageStudioTransformApplied( [ { type: 'rotate', args: { angle: 90 } } ] );
+
+		expect( recordTracksEventMock ).toHaveBeenCalledWith(
+			'jetpack_big_sky_image_studio_transform_applied',
+			expect.objectContaining( {
+				rotate_angle: 90,
+				flip_horizontal: false,
+				flip_vertical: false,
+				crop: false,
 			} )
 		);
 	} );

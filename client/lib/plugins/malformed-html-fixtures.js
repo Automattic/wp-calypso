@@ -767,7 +767,7 @@ export default [
 		payload:
 			'<div id="108"><!-- IE 5-8 standards mode -->\n<a href=http://foo.bar/#x=`y></a><img alt="`><img src=xx onerror=alert(108)></a>">\n<!-- IE 5-9 standards mode -->\n<!a foo=x=`y><img alt="`><img src=xx onerror=alert(2)//">\n<?a foo=x=`y><img alt="`><img src=xx onerror=alert(3)//">//["\'`-->]]>]</div>',
 		expected:
-			'<div>\n<a></a><img alt="`><img src=xx onerror=alert(108)></a>">\n\n<img alt="`><img src=xx onerror=alert(2)//">\n<img alt="`><img src=xx onerror=alert(3)//">//["\'`--&gt;]]&gt;]</div>',
+			'<div>\n<a></a><img alt="`&gt;&lt;img src=xx onerror=alert(108)&gt;&lt;/a&gt;">\n\n<img alt="`&gt;&lt;img src=xx onerror=alert(2)//">\n<img alt="`&gt;&lt;img src=xx onerror=alert(3)//">//["\'`--&gt;]]&gt;]</div>',
 	},
 	{
 		payload:
@@ -901,7 +901,7 @@ export default [
 		payload:
 			"<div id=\"134\"><xmp>\n<%\n</xmp>\n<img alt='%></xmp><img src=xx onerror=alert(134)//'>\n\n<script>\nx='<%'\n</script> %>/\nalert(2)\n</script>\n\nXXX\n<style>\n*['<!--']{}\n</style>\n-->{}\n*{color:red}</style>//[\"'`-->]]>]</div>",
 		expected:
-			"<div>\n&lt;%\n\n<img alt=\"%></xmp><img src=xx onerror=alert(134)//\">\n\n\nx='&lt;%'\n %&gt;/\nalert(2)\n\n\nXXX\n\n*['&lt;!--']{}\n\n--&gt;{}\n*{color:red}//[\"'`--&gt;]]&gt;]</div>",
+			"<div>\n&lt;%\n\n<img alt=\"%&gt;&lt;/xmp&gt;&lt;img src=xx onerror=alert(134)//\">\n\n\nx='&lt;%'\n %&gt;/\nalert(2)\n\n\nXXX\n\n*['&lt;!--']{}\n\n--&gt;{}\n*{color:red}//[\"'`--&gt;]]&gt;]</div>",
 	},
 	{
 		title: 'SVG',

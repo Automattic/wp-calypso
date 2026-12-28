@@ -1,4 +1,3 @@
-import { __experimentalText as Text } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
 import { useEffect } from 'react';
@@ -9,6 +8,7 @@ import EmptyState from '../../../../components/empty-state';
 import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
 import RouterLinkButton from '../../../../components/router-link-button';
+import { Text } from '../../../../components/text';
 
 const TRACKS_SECTION = 'a8c-for-agencies-partner-directory';
 
@@ -29,7 +29,7 @@ export default function PartnerDirectoryTierUpsell() {
 			}
 			title={ __( 'Access this benefit when you become an Agency Partner.' ) }
 			description={
-				<Text variant="muted">
+				<Text tone="muted">
 					{ __(
 						'Agency Partners and Pro Agency Partners can apply to be included in Automattic’s directory listings.'
 					) }

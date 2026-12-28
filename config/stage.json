@@ -20,6 +20,7 @@
 	"features": {
 		"100-year-plan/vip": true,
 		"ad-tracking": false,
+		"agent-discovery/force-treatment": false,
 		"akismet/checkout-quantity-dropdown": true,
 		"blackbox": true,
 		"blackbox-login": true,
@@ -36,7 +37,7 @@
 		"catch-js-errors": true,
 		"checkout/apple-pay-all-browsers": true,
 		"checkout/claim-preview": true,
-		"checkout/redesign-2026": false,
+		"checkout/redesign-2026": true,
 		"checkout/redesign-2026-qa": false,
 		"checkout/single-page-signup": true,
 		"checkout/single-page-signup-domains": true,

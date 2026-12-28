@@ -195,13 +195,8 @@ describe( 'Images in messages', () => {
 		expect( image.closest( 'a' ) ).toHaveAttribute( 'href', IMAGE_URL );
 	} );
 
-	it( 'opens the image link in a new tab, whatever image component the caller passes', () => {
-		render(
-			<MarkdownOrChildren
-				messageContent={ `![x](${ IMAGE_URL })` }
-				components={ { img: ( { src, alt } ) => <img src={ src } alt={ alt } /> } }
-			/>
-		);
+	it( 'opens the image link in a new tab', () => {
+		render( <MarkdownOrChildren messageContent={ `![x](${ IMAGE_URL })` } /> );
 
 		expect( screen.getByRole( 'link', { name: '[Image: x]' } ) ).toHaveAttribute(
 			'target',

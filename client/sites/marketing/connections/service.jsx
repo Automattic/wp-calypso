@@ -5,7 +5,6 @@ import requestExternalAccess from '@automattic/request-external-access';
 import clsx from 'clsx';
 import isEqual from 'fast-deep-equal/es6';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component, cloneElement } from 'react';
 import { connect } from 'react-redux';
 import Notice from 'calypso/components/notice';
@@ -58,29 +57,6 @@ const isConnectionInvalidOrMustReauth = ( connection ) =>
 	[ 'must_reauth', 'invalid' ].includes( connection.status );
 
 export class SharingService extends Component {
-	static propTypes = {
-		availableExternalAccounts: PropTypes.arrayOf( PropTypes.object ),
-		brokenConnections: PropTypes.arrayOf( PropTypes.object ),
-		createSiteConnection: PropTypes.func,
-		deleteSiteConnection: PropTypes.func,
-		errorNotice: PropTypes.func,
-		fetchConnection: PropTypes.func,
-		keyringConnections: PropTypes.arrayOf( PropTypes.object ),
-		recordGoogleEvent: PropTypes.func,
-		recordTracksEvent: PropTypes.func,
-		removableConnections: PropTypes.arrayOf( PropTypes.object ),
-		service: PropTypes.object.isRequired, // The single service object
-		siteId: PropTypes.number, // The site ID for which connections are created
-		siteUserConnections: PropTypes.arrayOf( PropTypes.object ),
-		translate: PropTypes.func,
-		updateSiteConnection: PropTypes.func,
-		warningNotice: PropTypes.func,
-		isP2HubSite: PropTypes.bool,
-		isJetpack: PropTypes.bool,
-		hasMultiConnections: PropTypes.bool,
-		isNew: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		availableExternalAccounts: [],
 		brokenConnections: [],

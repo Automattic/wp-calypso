@@ -18,6 +18,7 @@ import { useAppContext } from '../context';
 import AgencySidebar, { AgencySidebarPromo } from './agency';
 import AgencyClientSidebar from './agency-client';
 import { BlackFridaySidebarPromo } from './black-friday-sidebar-promo';
+import { GiftSidebarPromo } from './gift-sidebar-promo';
 
 import './sidebar.scss';
 
@@ -62,6 +63,7 @@ export default function Sidebar() {
 			</SidebarNavigator>
 			<AgencySidebarPromo />
 			<BlackFridaySidebarPromo />
+			<GiftSidebarPromo />
 		</div>
 	);
 }

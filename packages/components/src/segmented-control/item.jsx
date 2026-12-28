@@ -1,20 +1,8 @@
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 
 /** @augments {Component<any>} */
 class SegmentedControlItem extends Component {
-	static propTypes = {
-		children: PropTypes.node.isRequired,
-		path: PropTypes.string,
-		selected: PropTypes.bool,
-		title: PropTypes.string,
-		value: PropTypes.string,
-		onClick: PropTypes.func,
-		index: PropTypes.number,
-		disabled: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		selected: false,
 		disabled: false,

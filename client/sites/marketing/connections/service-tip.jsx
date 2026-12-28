@@ -1,7 +1,6 @@
 import { Gridicon } from '@automattic/components';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import isJetpackCloud from 'calypso/lib/jetpack/is-jetpack-cloud';
@@ -26,12 +25,6 @@ const SERVICES_WITH_TIPS = [ 'instagram', 'google_plus' ];
 const JETPACK_SERVICES_WITH_TIPS = SERVICES_WITH_TIPS.concat( [ 'twitter' ] );
 
 class SharingServiceTip extends Component {
-	static propTypes = {
-		service: PropTypes.object.isRequired,
-		translate: PropTypes.func,
-		hasJetpack: PropTypes.bool,
-	};
-
 	twitter() {
 		return this.props.translate(
 			'You can also add a {{widgetLink}}Twitter Timeline Widget{{/widgetLink}} to display any public timeline on your site.',

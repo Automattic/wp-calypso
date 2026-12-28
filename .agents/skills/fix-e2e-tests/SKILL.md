@@ -426,7 +426,7 @@ Start the body at **What** and include only these sections:
 - **Why** — the Healer's root-cause paragraph, with a link to the TeamCity build URL as evidence of the failure.
 - **How to Test** — `Run \`yarn playwright test <spec> --reporter=list --repeat-each=10\` locally; all runs should pass.` Don't claim you verified unless you actually did.
 
-Do not mention individuals by name. Do not link to wordpress.com URLs (AGENTS.md).
+Do not mention individuals by name. Do not link to internal URLs (see Confidentiality in AGENTS.md).
 
 ### 5.5: Clean up and report
 

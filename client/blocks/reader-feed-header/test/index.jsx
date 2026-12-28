@@ -66,7 +66,7 @@ describe( 'ReaderFeedHeader site title', () => {
 			/>
 		);
 
-		const link = screen.getByRole( 'link', { name: 'Example Blog (opens in a new tab)' } );
+		const link = screen.getByRole( 'link', { name: 'Example Blog(opens in a new tab)' } );
 		expect( link ).toBeVisible();
 		expect( link ).toHaveAttribute( 'href', 'https://example.com' );
 		expect( link ).toHaveAttribute( 'target', '_blank' );

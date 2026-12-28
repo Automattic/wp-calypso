@@ -1,6 +1,6 @@
 import { sitePurchasesQuery, siteJetpackDisconnectMutation } from '@automattic/api-queries';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { __experimentalText as Text, Button } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
@@ -13,6 +13,7 @@ import { billingPurchasesRoute } from '../../../../app-dotcom/routes/me/billing/
 import { ButtonStack } from '../../../../components/button-stack';
 import Notice from '../../../../components/notice';
 import RouterLinkButton from '../../../../components/router-link-button';
+import { Text } from '../../../../components/text';
 import { isRemoved } from '../../../../utils/purchase';
 import type { Site } from '@automattic/api-core';
 
@@ -125,7 +126,7 @@ function ContentConfirmDisconnect( {
 				{ activePurchaseIds.length > 0 && (
 					<PurchasesWarning site={ site } activePurchaseIds={ activePurchaseIds } />
 				) }
-				<Text as="p">
+				<Text render={ <p /> }>
 					{ createInterpolateElement(
 						/* translators: <siteDomain />: site domain */
 						__(

@@ -16,7 +16,9 @@ describe( '<HelpfulLinksCard>', () => {
 			/>
 		);
 
-		expect( screen.getByRole( 'link', { name: 'Enable the new dashboard Beta' } ) ).toBeVisible();
+		expect(
+			screen.getByRole( 'link', { name: /^Enable the new dashboard.*Beta$/ } )
+		).toBeVisible();
 		expect( screen.getByRole( 'link', { name: /Knowledge base/ } ) ).toBeVisible();
 		expect( screen.queryByRole( 'link', { name: /Knowledge base.*Beta/ } ) ).toBeNull();
 	} );

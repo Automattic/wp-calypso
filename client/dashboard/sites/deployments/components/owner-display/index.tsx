@@ -1,5 +1,5 @@
-import { __experimentalText as Text } from '@wordpress/components';
 import { Stack } from '@wordpress/ui';
+import { Text } from '../../../../components/text';
 
 interface OwnerDisplayProps {
 	owner: string;
@@ -26,7 +26,7 @@ export const OwnerDisplay = ( {
 					fill="var( --dashboard-subtle__color, #2C2A29 )"
 				/>
 			</svg>
-			<Text size="small" style={ { color: 'currentColor' } }>
+			<Text variant="body-sm" style={ { color: 'currentColor' } }>
 				{ owner }
 			</Text>
 		</Stack>

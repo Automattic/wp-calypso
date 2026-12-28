@@ -15,7 +15,6 @@ export default ( WrappedComponent ) => {
 		static displayName = `withPasteToLink( ${
 			WrappedComponent.displayName || WrappedComponent.name
 		} )`;
-		static propTypes = {};
 
 		constructor( props ) {
 			super( props );
@@ -80,7 +79,7 @@ export default ( WrappedComponent ) => {
 		}
 	}
 
-	return forwardRef( ( props, ref ) => {
+	return forwardRef( function PasteToLink( props, ref ) {
 		return <WithPasteToLink { ...props } forwardedRef={ ref } />;
 	} );
 };

@@ -11,13 +11,13 @@ export function getRuleStatus(
 		case 'invalid':
 			return 'invalid';
 		case 'pending':
-			return rule.desired_state === 'disabled' ? 'pausing' : 'activating';
+			return rule.desired_state === 'enabled' ? 'activating' : 'pausing';
 		case 'live':
 			return 'active';
 		case 'disabled':
 			return 'paused';
 		default:
-			return rule.desired_state === 'disabled' ? 'paused' : 'active';
+			return rule.desired_state === 'enabled' ? 'active' : 'paused';
 	}
 }
 

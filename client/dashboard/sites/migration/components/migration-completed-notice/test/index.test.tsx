@@ -11,7 +11,7 @@ import { MigrationCompletedNotice, useShouldShowMigrationCompletedNotice } from 
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../app/context';
 import { rootRoute } from '../../../../../app/router/root';
 import { createDomainsRoutes } from '../../../../../app-dotcom/routes/tree';
-import { render, queryClient } from '../../../../../test-utils';
+import { queryClient, renderLoaded } from '../../../../../test-utils';
 import type { Site } from '@automattic/api-core';
 import type { QueryClient } from '@tanstack/react-query';
 
@@ -96,7 +96,9 @@ afterEach( () => {
 
 test( 'confirms a migration that just finished, with a link to connect its domain', async () => {
 	mockPreferences();
-	const { queryClient: client } = render( <Harness site={ completedSite( { hoursAgo: 1 } ) } /> );
+	const { queryClient: client } = await renderLoaded(
+		<Harness site={ completedSite( { hoursAgo: 1 } ) } />
+	);
 
 	await waitFor( () => expect( screen.getByText( 'Your site is ready' ) ).toBeInTheDocument() );
 	expect(
@@ -130,7 +132,7 @@ test( 'confirms the copy on a preview, leaving the next steps to its Overview, u
 		is_wpcom_atomic: true,
 		plan: { is_free: true },
 	} as Site;
-	render( <Harness site={ site } /> );
+	await renderLoaded( <Harness site={ site } /> );
 
 	expect( await screen.findByText( 'Copy complete' ) ).toBeVisible();
 	expect( screen.getByText( 'We’ve copied example.com to this new preview site.' ) ).toBeVisible();
@@ -145,7 +147,7 @@ test( 'confirms the copy on a preview, leaving the next steps to its Overview, u
 test( 'links to the connection setup once the domain is on the site', async () => {
 	mockPreferences();
 	mockDomains( [ { domain: 'example.com', blog_id: siteId } ] );
-	render( <Harness site={ completedSite( { hoursAgo: 1 } ) } /> );
+	await renderLoaded( <Harness site={ completedSite( { hoursAgo: 1 } ) } /> );
 
 	await waitFor( () =>
 		expect( getConnectLink() ).toMatch( /\/domains\/example\.com\/domain-connection-setup$/ )
@@ -155,7 +157,9 @@ test( 'links to the connection setup once the domain is on the site', async () =
 test( 'keeps the use-my-domain link when the domain is on another site', async () => {
 	mockPreferences();
 	mockDomains( [ { domain: 'example.com', blog_id: 456 } ] );
-	const { queryClient: client } = render( <Harness site={ completedSite( { hoursAgo: 1 } ) } /> );
+	const { queryClient: client } = await renderLoaded(
+		<Harness site={ completedSite( { hoursAgo: 1 } ) } />
+	);
 
 	await waitForDomains( client );
 	expect( getConnectLink() ).toContain( '/setup/domain/use-my-domain' );
@@ -164,7 +168,9 @@ test( 'keeps the use-my-domain link when the domain is on another site', async (
 test( 'keeps the use-my-domain link when the domains fail to load', async () => {
 	mockPreferences();
 	mockDomainsResponse = [ 500, { error: 'unknown' } ];
-	const { queryClient: client } = render( <Harness site={ completedSite( { hoursAgo: 1 } ) } /> );
+	const { queryClient: client } = await renderLoaded(
+		<Harness site={ completedSite( { hoursAgo: 1 } ) } />
+	);
 
 	await waitForDomains( client, 'error' );
 	expect( getConnectLink() ).toContain( '/setup/domain/use-my-domain' );
@@ -172,7 +178,9 @@ test( 'keeps the use-my-domain link when the domains fail to load', async () => 
 
 test( 'confirms a migration that just finished even when its domain is already primary', async () => {
 	mockPreferences();
-	render( <Harness site={ completedSite( { hoursAgo: 1, url: 'https://example.com' } ) } /> );
+	await renderLoaded(
+		<Harness site={ completedSite( { hoursAgo: 1, url: 'https://example.com' } ) } />
+	);
 
 	await waitFor( () => expect( screen.getByText( 'Your site is ready' ) ).toBeInTheDocument() );
 	expect( screen.getByText( 'We’ve copied over example.com.' ) ).toBeVisible();
@@ -181,19 +189,19 @@ test( 'confirms a migration that just finished even when its domain is already p
 
 test( 'after the first day, shows only while the source domain is not primary, for 30 days', async () => {
 	mockPreferences();
-	const { unmount } = render( <Harness site={ completedSite( { hoursAgo: 48 } ) } /> );
+	const { unmount } = await renderLoaded( <Harness site={ completedSite( { hoursAgo: 48 } ) } /> );
 	await waitFor( () => expect( screen.getByText( 'Your site is ready' ) ).toBeInTheDocument() );
 	unmount();
 
 	mockPreferences();
-	const { unmount: unmountPrimary } = render(
+	const { unmount: unmountPrimary } = await renderLoaded(
 		<Harness site={ completedSite( { hoursAgo: 48, url: 'https://example.com' } ) } />
 	);
 	await waitFor( () => expect( screen.getByText( 'No notice' ) ).toBeInTheDocument() );
 	unmountPrimary();
 
 	mockPreferences();
-	render( <Harness site={ completedSite( { hoursAgo: 31 * 24 } ) } /> );
+	await renderLoaded( <Harness site={ completedSite( { hoursAgo: 31 * 24 } ) } /> );
 	await waitFor( () => expect( screen.getByText( 'No notice' ) ).toBeInTheDocument() );
 } );
 
@@ -212,7 +220,7 @@ test( 'a dismissal is saved for that site only', async () => {
 	const user = userEvent.setup();
 	const scope = mockPreferences();
 	// The app-wide client, which the preference mutation writes the dismissal to.
-	render( <SiteSwitcher />, { queryClient } );
+	await renderLoaded( <SiteSwitcher />, { queryClient } );
 
 	await waitFor( () => expect( screen.getByText( 'Your site is ready' ) ).toBeInTheDocument() );
 	await user.click( screen.getByRole( 'button', { name: 'Dismiss' } ) );
@@ -231,21 +239,23 @@ test( 'asks for the migration survey once per migration, even on a later visit',
 	Object.assign( window, { _sva: { invokeEvent } } );
 
 	mockPreferences();
-	const { unmount } = render( <Harness site={ completedSite( { hoursAgo: 1 } ) } /> );
+	const { unmount } = await renderLoaded( <Harness site={ completedSite( { hoursAgo: 1 } ) } /> );
 	await waitFor( () => expect( screen.getByText( 'Your site is ready' ) ).toBeVisible() );
 	expect( invokeEvent ).toHaveBeenCalledTimes( 1 );
 	expect( invokeEvent ).toHaveBeenCalledWith( 'migrationCompleted' );
 	unmount();
 
 	mockPreferences();
-	const { unmount: unmountAgain } = render( <Harness site={ completedSite( { hoursAgo: 1 } ) } /> );
+	const { unmount: unmountAgain } = await renderLoaded(
+		<Harness site={ completedSite( { hoursAgo: 1 } ) } />
+	);
 	await waitFor( () => expect( screen.getByText( 'Your site is ready' ) ).toBeVisible() );
 	expect( invokeEvent ).toHaveBeenCalledTimes( 1 );
 	unmountAgain();
 
 	// A later migration into the same site asks again.
 	mockPreferences();
-	render( <Harness site={ completedSite( { hoursAgo: 0.5 } ) } /> );
+	await renderLoaded( <Harness site={ completedSite( { hoursAgo: 0.5 } ) } /> );
 	await waitFor( () => expect( screen.getByText( 'Your site is ready' ) ).toBeVisible() );
 	expect( invokeEvent ).toHaveBeenCalledTimes( 2 );
 } );
@@ -256,7 +266,7 @@ test( 'confirms a static site import, offering a domain when its source has none
 
 	mockPreferences();
 	const site = completedSite( { hoursAgo: 1 } );
-	render(
+	await renderLoaded(
 		<Harness
 			site={
 				{

@@ -5,7 +5,7 @@ import {
 } from '@automattic/api-queries';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
-import { __experimentalText as Text, Button } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
@@ -20,6 +20,7 @@ import { ButtonStack } from '../../../../components/button-stack';
 import InlineSupportLink from '../../../../components/inline-support-link';
 import Notice from '../../../../components/notice';
 import RouterLinkButton from '../../../../components/router-link-button';
+import { Text } from '../../../../components/text';
 import type { Purchase, Site, User } from '@automattic/api-core';
 
 interface ContentInfoProps {
@@ -185,7 +186,7 @@ function ContentLeaveSite( { site, onClose }: ContentInfoProps ) {
 	return (
 		<form onSubmit={ handleSubmit }>
 			<Stack direction="column" gap="xl">
-				<Text as="p">
+				<Text render={ <p /> }>
 					{ createInterpolateElement(
 						/* translators: <siteDomain />: site domain */
 						__( 'Are you sure to leave the site <siteDomain />?' ),
@@ -194,19 +195,19 @@ function ContentLeaveSite( { site, onClose }: ContentInfoProps ) {
 						}
 					) }
 				</Text>
-				<Text as="p">
+				<Text render={ <p /> }>
 					{ __(
 						'Leaving will remove your access to the site, including all content, users, domains, upgrades, and anything else you have access to.'
 					) }
 				</Text>
 				{ site.is_wpcom_atomic && (
-					<Text as="p">
+					<Text render={ <p /> }>
 						{ __(
 							'Any content you authored will stay on the site and be reassigned to the site owner.'
 						) }
 					</Text>
 				) }
-				<Text as="p">
+				<Text render={ <p /> }>
 					{ __(
 						'To regain access, a current administrator must re-invite you. Please confirm this is your intent before proceeding.'
 					) }

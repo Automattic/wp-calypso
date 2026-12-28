@@ -2,7 +2,7 @@ import { purchaseQuery, userPurchasesQuery } from '@automattic/api-queries';
 import { formatCurrency } from '@automattic/number-formatters';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { Button, Spinner, __experimentalText as Text } from '@wordpress/components';
+import { Button, Spinner } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
@@ -19,6 +19,7 @@ import { Card, CardBody, CardFooter, CardHeader } from '../../../../../../../../
 import { PageHeader } from '../../../../../../../../components/page-header';
 import PageLayout from '../../../../../../../../components/page-layout';
 import { SectionHeader } from '../../../../../../../../components/section-header';
+import { Text } from '../../../../../../../../components/text';
 import { formatDate } from '../../../../../../../../utils/datetime';
 import {
 	getRenewUrlForPurchases,

@@ -24,6 +24,7 @@ function renderOverview(
 	const domain = {
 		domain: 'example.com',
 		blog_id: 123,
+		primary_domain: true,
 		registration_date: '2020-01-15T12:00:00+00:00',
 		auto_renewing: true,
 		auto_renewal_date: '2030-07-15T12:00:00+00:00',

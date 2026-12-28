@@ -1,5 +1,5 @@
 import { useWindowDimensions } from '@automattic/viewport';
-import { Button, Modal, Spinner } from '@wordpress/components';
+import { Button, Modal, Notice, Spinner } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { arrowLeft } from '@wordpress/icons';
 import { useState } from 'react';
@@ -27,6 +27,11 @@ type StarterPreviewModalProps = {
 	onDeviceChange: ( device: PreviewDevice ) => void;
 	onClose: () => void;
 	onCustomize?: () => void;
+	/**
+	 * A store's address to open in its own tab. Browsers keep the store's cart cookies out of a
+	 * frame on another site, so once the visitor browses the store, the preview points there.
+	 */
+	storeUrl?: string;
 };
 
 /**
@@ -43,9 +48,13 @@ export function StarterPreviewModal( {
 	onDeviceChange,
 	onClose,
 	onCustomize,
+	storeUrl,
 }: StarterPreviewModalProps ) {
 	const { width } = useWindowDimensions();
 	const [ isLoading, setIsLoading ] = useState( true );
+	// Adding to the cart or opening it loads another page in the frame.
+	const [ hasBrowsed, setHasBrowsed ] = useState( false );
+	const [ isStoreNoticeDismissed, setIsStoreNoticeDismissed ] = useState( false );
 	// On a narrow screen a full-width iframe would still render the mobile layout.
 	const minWidth = 1024;
 	const scale = device === 'desktop' && width > 0 ? Math.min( 1, width / minWidth ) : 1;
@@ -70,7 +79,13 @@ export function StarterPreviewModal( {
 				{ isLoading && <Spinner className="site-starter-preview-modal__spinner" /> }
 				<iframe
 					sandbox={ PREVIEW_SANDBOX }
-					onLoad={ () => setIsLoading( false ) }
+					onLoad={ () => {
+						if ( isLoading ) {
+							setIsLoading( false );
+						} else {
+							setHasBrowsed( true );
+						}
+					} }
 					className="site-starter-preview-modal__frame"
 					style={
 						scale < 1
@@ -85,6 +100,24 @@ export function StarterPreviewModal( {
 					) }
 				/>
 			</div>
+
+			{ storeUrl && hasBrowsed && ! isStoreNoticeDismissed && (
+				<Notice
+					className="site-starter-preview-modal__store-notice"
+					status="info"
+					onRemove={ () => setIsStoreNoticeDismissed( true ) }
+					actions={ [
+						{
+							label: __( 'Open in a new tab' ),
+							onClick: () => window.open( storeUrl, '_blank', 'noopener,noreferrer' ),
+						},
+					] }
+				>
+					{ __(
+						'The cart isn’t available in this preview yet. To try it, open the store in a new tab.'
+					) }
+				</Notice>
+			) }
 
 			<StarterPreviewDock className="site-starter-preview-modal__dock">
 				<div className="site-starter-preview-modal__bar">

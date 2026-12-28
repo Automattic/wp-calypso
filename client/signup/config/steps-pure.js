@@ -50,6 +50,7 @@ export function generateSteps( {
 				'username',
 				'marketing_price_group',
 				'redirect',
+				'sanitizedRedirect',
 				'is_new_account',
 				'oauth2_client_id',
 				'oauth2_redirect',
@@ -57,6 +58,7 @@ export function generateSteps( {
 			],
 			optionalDependencies: [
 				'redirect',
+				'sanitizedRedirect',
 				'is_new_account',
 				'oauth2_client_id',
 				'oauth2_redirect',
@@ -76,6 +78,7 @@ export function generateSteps( {
 				'username',
 				'marketing_price_group',
 				'redirect',
+				'sanitizedRedirect',
 				'is_new_account',
 				'oauth2_client_id',
 				'oauth2_redirect',
@@ -83,6 +86,7 @@ export function generateSteps( {
 			],
 			optionalDependencies: [
 				'redirect',
+				'sanitizedRedirect',
 				'is_new_account',
 				'oauth2_client_id',
 				'oauth2_redirect',
@@ -306,9 +310,10 @@ export function generateSteps( {
 				'marketing_price_group',
 				'is_new_account',
 				'redirect',
+				'sanitizedRedirect',
 				'social_service',
 			],
-			optionalDependencies: [ 'redirect', 'is_new_account', 'social_service' ],
+			optionalDependencies: [ 'redirect', 'sanitizedRedirect', 'is_new_account', 'social_service' ],
 		},
 
 		'oauth2-name': {
@@ -323,9 +328,10 @@ export function generateSteps( {
 				'marketing_price_group',
 				'is_new_account',
 				'redirect',
+				'sanitizedRedirect',
 				'social_service',
 			],
-			optionalDependencies: [ 'redirect', 'is_new_account', 'social_service' ],
+			optionalDependencies: [ 'redirect', 'sanitizedRedirect', 'is_new_account', 'social_service' ],
 			props: {
 				isSocialSignupEnabled: config.isEnabled( 'signup/social' ),
 				oauth2Signup: true,

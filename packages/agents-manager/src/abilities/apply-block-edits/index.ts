@@ -121,7 +121,8 @@ export const applyBlockEditsAbility: Ability = {
 					},
 					details: {
 						type: 'object',
-						description: 'Optional details about the applied changes.',
+						description:
+							'Optional details about the applied changes. `attributeResults` lists every updated attribute that failed. `moreAppliedAttributes` counts, for each block, the attributes that applied or were already set but are not listed there.',
 					},
 				},
 				required: [ 'success', 'message' ],

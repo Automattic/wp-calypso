@@ -5,7 +5,6 @@ import {
 	addLocaleToPathLocaleInFront,
 } from '@automattic/i18n-utils';
 import { getLocaleSlug, localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import AsyncLoad from 'calypso/components/async-load';
 import { withCurrentRoute } from 'calypso/components/route';
@@ -19,20 +18,6 @@ const loadCheckout = () =>
 	import( /* webpackChunkName: "async-load-calypso-layout-masterbar-checkout" */ './checkout.tsx' );
 
 class MasterbarLoggedOut extends Component {
-	static propTypes = {
-		redirectUri: PropTypes.string,
-		sectionName: PropTypes.string,
-		title: PropTypes.string,
-		isCheckout: PropTypes.bool,
-		isCheckoutPending: PropTypes.bool,
-		isCheckoutFailed: PropTypes.bool,
-
-		// Connected props
-		currentQuery: PropTypes.oneOfType( [ PropTypes.bool, PropTypes.object ] ),
-		currentRoute: PropTypes.string,
-		userSiteCount: PropTypes.number,
-	};
-
 	static defaultProps = {
 		sectionName: '',
 		title: '',

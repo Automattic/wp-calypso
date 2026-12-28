@@ -1,5 +1,4 @@
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { compose } from 'redux';
@@ -17,15 +16,6 @@ import { saveTwoStepSMSSettings } from 'calypso/state/user-settings/thunks';
 import './style.scss';
 
 class Security2faSMSSettings extends Component {
-	static propTypes = {
-		countriesList: PropTypes.array.isRequired,
-		onCancel: PropTypes.func.isRequired,
-		onVerifyByApp: PropTypes.func.isRequired,
-		onVerifyBySMS: PropTypes.func.isRequired,
-		markChanged: PropTypes.func.isRequired,
-		markSaved: PropTypes.func.isRequired,
-	};
-
 	constructor( props ) {
 		super( props );
 

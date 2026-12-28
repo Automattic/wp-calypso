@@ -9,15 +9,7 @@ import {
 } from '@automattic/api-queries';
 import { useQuery, useSuspenseQuery, UseMutationResult } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import {
-	Button,
-	ComboboxControl,
-	RadioControl,
-	SelectControl,
-	ToggleControl,
-	__experimentalText as Text,
-	Spinner,
-} from '@wordpress/components';
+import { Button, RadioControl, SelectControl, ToggleControl, Spinner } from '@wordpress/components';
 import { DataForm, Field, type DataFormControlProps } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
@@ -32,7 +24,9 @@ import {
 	useCallback,
 	useRef,
 } from 'react';
+import ComboboxControl from '../../../../components/combobox-control';
 import { SectionHeader } from '../../../../components/section-header';
+import { Text } from '../../../../components/text';
 import { useInstallGithub } from '../../hooks/use-install-github';
 import { AdvancedWorkflowStyle } from '../advanced-workflow-style';
 import type {
@@ -118,39 +112,27 @@ const RepositorySelector = ( {
 
 	return (
 		<Stack direction="column" gap="sm">
-			<Text weight={ 500 } size="11" style={ { textTransform: 'uppercase' } }>
-				{ __( 'Repository' ) }
-			</Text>
+			<Text variant="heading-sm">{ __( 'Repository' ) }</Text>
 			<div ref={ comboboxRef }>
 				<ComboboxControl
-					__next40pxDefaultSize
-					__nextHasNoMarginBottom
 					allowReset
 					label={ __( 'Repository' ) }
 					hideLabelFromVision
-					expandOnFocus={ false }
-					value={ currentValue === '' ? '' : currentValue?.toString() || '' }
-					onChange={ ( value ) => {
-						if ( ! value ) {
-							onChange( { [ id ]: '' } );
-							return;
-						}
-						onChange( { [ id ]: Number( value ) } );
-					} }
-					options={ field.elements || [] }
+					value={ currentValue?.toString() ?? '' }
+					onChange={ ( value ) => onChange( { [ id ]: value ? Number( value ) : '' } ) }
+					options={ field.elements ?? [] }
 					placeholder={ __( 'Select a repository' ) }
 					help={ description }
-					__experimentalRenderItem={ ( { item } ) => {
-						if ( item.private ) {
-							return (
-								<Stack gap="xs" align="center" justify="flex-start">
-									<Text style={ { color: 'currentColor' } }>{ item.label }</Text>
-									<Icon icon={ lock } size={ 16 } />
-								</Stack>
-							);
-						}
-						return <Text style={ { color: 'currentColor' } }>{ item.label }</Text>;
-					} }
+					renderOption={ ( item ) =>
+						'private' in item && item.private ? (
+							<Stack gap="xs" align="center" justify="flex-start">
+								{ item.label }
+								<Icon icon={ lock } size={ 16 } />
+							</Stack>
+						) : (
+							item.label
+						)
+					}
 				/>
 			</div>
 		</Stack>
@@ -168,9 +150,7 @@ const GithubAccountSelector = ( {
 	return (
 		<Stack direction="column" gap="sm">
 			<Stack gap="sm" align="center" justify="space-between">
-				<Text weight={ 500 } size="11" style={ { textTransform: 'uppercase' } }>
-					{ __( 'GitHub account' ) }
-				</Text>
+				<Text variant="heading-sm">{ __( 'GitHub account' ) }</Text>
 				<Button variant="link" onClick={ onAddGithubAccount }>
 					{ __( 'Add GitHub account' ) }
 				</Button>

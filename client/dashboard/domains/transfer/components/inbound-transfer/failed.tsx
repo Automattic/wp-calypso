@@ -38,9 +38,7 @@ export const InboundTransferFailed = ( { domain }: { domain: Domain } ) => {
 		>
 			<Stack direction="column" gap="2xl">
 				<Stack direction="column" gap="lg">
-					<Text size="large" weight={ 500 }>
-						{ __( 'Transfer failed' ) }
-					</Text>
+					<Text variant="heading-xl">{ __( 'Transfer failed' ) }</Text>
 					<Text>
 						{ sprintf(
 							// translators: %(appName)s is the app name

@@ -51,7 +51,7 @@
 		"@wordpress/react-i18n": "catalog:",
 		"@wordpress/url": "catalog:",
 		"clsx": "^2.1.1",
-		"dompurify": "3.5.1",
+		"dompurify": "3.5.2",
 		"react-router-dom": "7.18.8",
 		"smooch": "^5.7.20",
 		"tslib": "^2.9.1",
@@ -67,11 +67,11 @@
 		"@testing-library/jest-dom": "^8.0.0",
 		"@testing-library/react": "^16.3.3",
 		"@typescript/native": "npm:typescript@^7.1.2",
-		"jsdom": "^26.1.0",
+		"jsdom": "^31.3.0",
 		"react": "^18.3.1",
 		"react-dom": "^18.3.1",
 		"typescript": "npm:@typescript/typescript6@^6.0.2",
-		"vite": "^8.4.4",
+		"vite": "^8.4.6",
 		"vitest": "^5.1.2"
 	},
 	"license": "GPL-2.0-or-later"

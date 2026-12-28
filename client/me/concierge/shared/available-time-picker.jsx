@@ -1,6 +1,5 @@
 import { isDefaultLocale } from '@automattic/i18n-utils';
 import moment from 'moment-timezone';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import AvailableTimeCard from './available-time-card';
 
@@ -38,15 +37,6 @@ const groupAvailableTimesByDate = ( availableTimes, timezone ) => {
 };
 
 class AvailableTimePicker extends Component {
-	static propTypes = {
-		actionText: PropTypes.string.isRequired,
-		availableTimes: PropTypes.array.isRequired,
-		appointmentTimespan: PropTypes.number.isRequired,
-		onSubmit: PropTypes.func.isRequired,
-		site: PropTypes.object.isRequired,
-		timezone: PropTypes.string.isRequired,
-	};
-
 	render() {
 		const {
 			actionText,

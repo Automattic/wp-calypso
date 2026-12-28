@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Breaking: Require `@wordpress/api-fetch` ^8.4.1, `@wordpress/components` ^45.1.0, `@wordpress/data` ^11.4.1, `@wordpress/element` ^10.4.1, `@wordpress/i18n` ^7.4.1, `@wordpress/react-i18n` ^5.4.1 and `@wordpress/url` ^5.4.1.
+- Breaking: Require `@wordpress/api-fetch` ^8.4.1, `@wordpress/components` ^45.2.1, `@wordpress/data` ^11.4.1, `@wordpress/element` ^10.4.1, `@wordpress/i18n` ^7.4.1, `@wordpress/react-i18n` ^5.4.1 and `@wordpress/url` ^5.4.1.
 - Strip trailing punctuation from links without a regular expression that slows down on long runs of punctuation.
 - Require `@wordpress/icons` ^21.2.1, whose icons are drawn with strokes that take their color from `color` rather than `fill`.
 

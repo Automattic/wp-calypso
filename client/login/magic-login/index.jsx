@@ -1,6 +1,5 @@
 import { localizeUrl } from '@automattic/i18n-utils';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import AppPromo from 'calypso/blocks/app-promo';
@@ -95,27 +94,6 @@ export const buildEnterPasswordLoginParameters = (
 };
 
 export class MagicLogin extends Component {
-	static propTypes = {
-		path: PropTypes.string.isRequired,
-
-		// mapped to dispatch
-		recordPageView: PropTypes.func.isRequired,
-		recordTracksEvent: PropTypes.func.isRequired,
-
-		// mapped to state
-		locale: PropTypes.string.isRequired,
-		query: PropTypes.object,
-		showCheckYourEmail: PropTypes.bool.isRequired,
-		emailRequested: PropTypes.bool.isRequired,
-		twoFactorNotificationSent: PropTypes.string,
-		redirectToSanitized: PropTypes.string,
-
-		// From `localize`
-		translate: PropTypes.func.isRequired,
-		isWooJPC: PropTypes.bool,
-		partnerConfig: PropTypes.object,
-	};
-
 	state = {
 		usernameOrEmail: this.props.userEmail || '',
 		publicToken: this.props.publicToken,

@@ -1,5 +1,4 @@
 import { retrieveLocaleFromPathLocaleInFront } from '@automattic/i18n-utils';
-import PropTypes from 'prop-types';
 import { stringify } from 'qs';
 import { Component } from 'react';
 import { connect } from 'react-redux';
@@ -8,13 +7,6 @@ import { recordTracksRailcarInteract } from 'calypso/reader/stats';
 import { recordReaderTracksEvent } from 'calypso/state/reader/analytics/actions';
 
 export class Suggestion extends Component {
-	static propTypes = {
-		suggestion: PropTypes.string.isRequired,
-		source: PropTypes.string,
-		sort: PropTypes.string,
-		railcar: PropTypes.object,
-	};
-
 	componentDidMount() {
 		const { railcar } = this.props;
 		recordTracksEvent( 'calypso_traintracks_render', railcar );

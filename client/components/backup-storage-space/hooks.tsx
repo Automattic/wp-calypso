@@ -115,8 +115,8 @@ export const useDaysOfBackupsSavedText = (
 		const daysOfBackupsSavedLinkTarget = settingsPath( siteSlug );
 
 		return translate(
-			'{{a}}%(daysOfBackupsSaved)d day of backups saved {{icon/}}{{/a}}',
-			'{{a}}%(daysOfBackupsSaved)d days of backups saved {{icon/}}{{/a}}',
+			'{{a}}%(daysOfBackupsSaved)d day of backups counted toward storage {{icon/}}{{/a}}',
+			'{{a}}%(daysOfBackupsSaved)d days of backups counted toward storage {{icon/}}{{/a}}',
 			{
 				count: daysOfBackupsSaved,
 				args: { daysOfBackupsSaved },

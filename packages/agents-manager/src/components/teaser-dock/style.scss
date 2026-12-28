@@ -1,0 +1,133 @@
+@use '../../styles/variables' as *;
+
+// The design's values with no agenttic token: the accent and the note on the dark docked panel,
+// and the dark behind the video, in the frame and the dialog, in both themes.
+$accent-on-dark: #8eb0ff;
+$note-on-dark: #ccc;
+$video-background: #161616;
+
+.agents-manager-teaser {
+	// Fill the panel below the header, so the header sits at the top instead of
+	// above a bottom-aligned block, where the chat's composer would be.
+	// `min-height: 0` lets it scroll instead of growing past the panel.
+	flex: 1;
+	min-height: 0;
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	// The panel around it is already padded. A little of that padding comes back inside
+	// the scroll box, so it doesn't clip the focus rings at the column's edges.
+	margin: 0 calc( -1 * var( --spacing-1 ) ) calc( -1 * var( --spacing-1 ) );
+	padding: var( --spacing-2 ) var( --spacing-1 ) var( --spacing-1 );
+	overflow-y: auto;
+	color: var( --color-foreground );
+
+	&__icon {
+		flex-shrink: 0;
+		color: var( --wp-admin-theme-color, #3858e9 );
+
+		.agenttic.dark & {
+			color: $accent-on-dark;
+		}
+	}
+
+	&__title {
+		margin: var( --spacing-3 ) 0 0;
+		font-size: var( --text-base );
+		font-weight: var( --font-weight-bold );
+		line-height: 20px;
+		color: var( --color-foreground );
+	}
+
+	&__description {
+		margin: var( --spacing-3 ) 0 0;
+		font-size: var( --text-xs );
+		line-height: 20px;
+		color: var( --color-foreground );
+	}
+
+	&__video-frame {
+		position: relative;
+		box-sizing: border-box;
+		// Its hidden overflow would let the column squash it; the column scrolls instead.
+		flex-shrink: 0;
+		margin-top: var( --spacing-6 );
+		// The design's frame, a little taller than the still, which is cropped to it.
+		aspect-ratio: 286 / 180;
+		border: 1px solid var( --color-input-border );
+		border-radius: var( --radius-sm );
+		overflow: hidden;
+		background: $video-background;
+	}
+
+	&__video {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	// Full class names (not `&__`) so the selectors out-specify `.components-button`.
+	.agents-manager-teaser__play {
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		transform: translate( -50%, -50% );
+		border-radius: 50%;
+	}
+
+	.agents-manager-teaser__upgrade {
+		// A short floating panel scrolls, and would otherwise squash the button.
+		flex-shrink: 0;
+		margin-top: var( --spacing-6 );
+		// The button is as wide as the column, where its text would start at the edge.
+		justify-content: center;
+		line-height: 20px;
+	}
+
+	&__note {
+		margin: var( --spacing-8 ) 0 0;
+		font-size: $font-size-small;
+		line-height: 16px;
+		color: var( --color-muted-foreground );
+
+		.agenttic.dark & {
+			color: $note-on-dark;
+		}
+	}
+
+	// Full class name too, so every link state keeps the panel's text color: the link's own
+	// hover color and wp-admin's `a:focus` color are too dark to read on the docked panel.
+	.agents-manager-teaser__tour {
+		align-self: flex-start;
+		margin-top: var( --spacing-2 );
+		font-size: var( --text-xs );
+		line-height: 20px;
+
+		&,
+		&:visited,
+		&:hover,
+		&:focus,
+		&:active {
+			color: var( --color-foreground );
+		}
+	}
+}
+
+// The dialog renders outside the panel, so its rules sit outside the panel's block.
+// wp-admin's modals sit under the floating panel; this one opens from it, so it goes above.
+// Both classes, so it out-specifies the overlay's own z-index whichever stylesheet loads last.
+.components-modal__screen-overlay.agents-manager-teaser__dialog-overlay {
+	z-index: $agents-manager-z-index-focused + 1;
+}
+
+.agents-manager-teaser__dialog-video {
+	display: block;
+	width: 100%;
+	height: auto;
+	// In a short window a large dialog stops growing (at 70% of the window's height on wide
+	// screens) and scrolls; the cap keeps the whole video in view. 108px is about its header
+	// and padding (newer components use 100px). Capped, the video shrinks rather than crops.
+	max-height: calc( 70vh - 108px );
+	background: $video-background;
+}

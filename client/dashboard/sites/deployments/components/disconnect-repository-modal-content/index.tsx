@@ -1,7 +1,7 @@
 import { CodeDeploymentData } from '@automattic/api-core';
 import { codeDeploymentDeleteMutation, codeDeploymentsQuery } from '@automattic/api-queries';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Button, __experimentalText as Text, ToggleControl } from '@wordpress/components';
+import { Button, ToggleControl } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
@@ -9,6 +9,7 @@ import { Link, Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
+import { Text } from '../../../../components/text';
 import type { Field } from '@wordpress/dataviews';
 
 interface DisconnectRepositoryModalContentProps {

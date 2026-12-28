@@ -80,7 +80,8 @@ This document outlines all the analytics events tracked during the login process
 
 **Properties**:
 
-- `needs_confirmation` (boolean): Whether the user has to click to log in. `false` means the page logs in on its own, which needs a link requested from this browser in the last 15 minutes (`client/state/login/magic-login/requested-links.ts`)
+- `needs_confirmation` (boolean): Whether the user has to click to proceed. `false` means either the page logs in on its own (needs a link requested from this browser in the last 15 minutes, `client/state/login/magic-login/requested-links.ts`) or a logged-out non-paywall subscription confirmation redirects directly to `subscribe.wordpress.com` without logging in
+- `bypassed_login` (boolean, optional): Set to `true` when a logged-out non-paywall subscription confirmation redirects straight to `subscribe.wordpress.com` without authenticating on WordPress.com
 
 ## General Login Events
 
@@ -153,6 +154,22 @@ When the social login is connected to the account:
 - `calypso_login_social_connect_retry_click`: "Try again" after a failure, or after a cancel at the service, which records no failure event
 - `calypso_login_social_connect_skip_click`: "Continue without connecting" after a failure or a cancel
 - `calypso_login_social_connect_error_continue_click`: "Continue" in the notice for a connection the server no longer accepts. `error_code` (string) is the server's error
+
+## ChatGPT and Claude connections
+
+### `calypso_mcp_oauth_login_step`
+
+Use this event to follow one connection through login or signup. A person can start in ChatGPT and sign in with Google. In that case, `integration` stays `chatgpt` and `method` changes to `google`.
+
+- Match `integration` and `attempt_id` to a validated server start within its 15-minute window. A browser hint alone cannot establish a start. The ID can link activity before and after sign-in.
+- When signup sends someone to login, Stepper can send the current page or the next step. Match its signup URL and the live attempt in the destination. An ordinary signup from `/start/account` can leave a previous destination in the tab. The Stepper signup form saves its full user URL, which can include a locale.
+- On a provider return that uses `login_redirect_to` or `signup_redirect_to`, require a matching departure from the same tab. With analytics enabled, `mcp_oauth_handoff` stores only the departure expiry and a SHA-256 digest of the provider, connector, attempt ID and expiry. Each departure replaces or clears it. Check the digest against the saved destination and use the earlier expiry. Without a match, leave the callback unattributed.
+- When the browser reports a reload or a history traversal, skip attribution from a saved login or signup destination. An earlier callback can reopen after a different connection has left for the same provider. A callback pasted into the address bar looks like a fresh navigation.
+- Count `login_visible` and `signup_visible` when the form appears. A form mounted behind a spinner adds no view. An automatic `provider_handoff` needs no `method_selected` event.
+- A provider return, a successful code exchange and a completed sign-in are separate steps. A successful `social_login` can still require a second factor. Check the server events for a signed-in return, consent and token redemption.
+- Count a retry on the same attempt once per transition. Keep a switch to another method separate from a failure. A missing event can reflect consent preferences, expiry, a new tab or a redirect. It cannot establish a cancellation.
+
+Use [the step recorder](../lib/login/mcp-oauth-step.ts) for the allowed `step` and `result` pairs and the optional `reason`. Use `unknown` when the method, entry or path is unclear. Keep URLs, credentials, provider responses and free-form error messages out of the event.
 
 ## Event Flow
 

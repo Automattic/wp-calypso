@@ -67,6 +67,10 @@ describe( '/domains/$domainName/contact-info', () => {
 			.get( `/wpcom/v2/domains/diagnostics/${ testDomain.domain }/` )
 			.query( true )
 			.reply( 200, {} );
+		nock( 'https://public-api.wordpress.com' )
+			.get( `/rest/v1.1/sites/all/domain/${ testDomain.domain }/redirects` )
+			.query( true )
+			.reply( 200, [] );
 
 		const { router } = renderRoute( `/domains/${ testDomain.domain }`, {
 			onCaughtError: vi.fn(),

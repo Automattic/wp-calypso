@@ -1,7 +1,7 @@
 import { smsCountryCodesQuery } from '@automattic/api-queries';
 import { useHasEnTranslation } from '@automattic/i18n-utils';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { CheckboxControl, __experimentalText as Text } from '@wordpress/components';
+import { CheckboxControl } from '@wordpress/components';
 import { type Field, type DataFormControlProps } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
@@ -10,6 +10,7 @@ import { useEffect, useState } from 'react';
 import InlineSupportLink from '../inline-support-link';
 import Notice from '../notice';
 import PhoneNumberInput from '../phone-number-input';
+import { Text } from '../text';
 import {
 	createFieldAsyncValidator,
 	type AsyncValidator,

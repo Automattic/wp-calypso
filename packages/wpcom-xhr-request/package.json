@@ -36,7 +36,8 @@
 	"files": [
 		"dist",
 		"History.md",
-		"README.md"
+		"README.md",
+		"!**/*.tsbuildinfo"
 	],
 	"scripts": {
 		"clean": "rm -rf dist",
@@ -53,7 +54,7 @@
 		"@typescript/native": "npm:typescript@^7.1.2",
 		"nock": "^15.0.7",
 		"typescript": "npm:@typescript/typescript6@^6.0.2",
-		"vite": "^8.4.4",
+		"vite": "^8.4.6",
 		"vitest": "^5.1.2"
 	}
 }

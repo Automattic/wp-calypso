@@ -14,7 +14,7 @@ Decide once, without asking the user unless the change leaves it unclear:
 
 Save every shot in one directory outside the repository (`browse.cjs` refuses paths inside it), e.g. your scratchpad directory or `OUT=$(mktemp -d -t calypso-shots.XXXXXX)`. Name them `before-<slug>.png` and `after-<slug>.png`, with one short `<slug>` per page or state, e.g. `sites-list`, `php-column-mobile`.
 
-Unless the user already asked for screenshots, ask whether they want them, naming the shots you planned. When no one is there to answer, take them without asking.
+Unless the user already asked for screenshots, ask whether they want them, naming the shots you planned, and wait for the answer. When no one is there to answer, take them without asking.
 
 ## 2. Capture the after shots
 
@@ -55,7 +55,7 @@ Then switch the tree to the baseline:
 
 1. Check `git status`. With uncommitted changes, set them aside in a temporary commit: `git add -A && git commit --no-verify -m 'WIP: before shots'`. Don't use `git stash`: every worktree shares its stack, so another session can pop your entry.
 2. Run `git switch --detach $(git merge-base HEAD origin/trunk)`.
-3. Wait a few seconds for webpack to notice. The dev server holds requests until the rebuild is done, so the next `browse.cjs` run sees the old code.
+3. Wait a few seconds for the dev server to notice the switch. With webpack, it then holds requests until the rebuild is done.
 4. Capture the before shots.
 5. Restore right away, even if a capture failed: `git switch -` back to the branch, then `git reset HEAD~` if you made the temporary commit. Check with `git status` and `git branch --show-current` that the tree is as you found it.
 
@@ -72,7 +72,7 @@ Open each PNG (the Read tool shows images) before using it, and retake any that:
 
 Before and after should match in viewport, crop, account and scroll position, so the only difference is the change.
 
-Then preview them for the user before uploading anything. When no one is there to see it, skip this:
+Then preview them for the user before committing or uploading anything, ask whether they want to adjust anything, and wait for the answer. When no one is there to see it, skip this:
 
 ```bash
 node .agents/skills/verify/scripts/preview.cjs "$OUT" # writes a throwaway $OUT/preview.html
@@ -81,15 +81,7 @@ open "$OUT/preview.html"
 
 ## 5. Put them in the PR
 
-The table goes under `## What`, after its paragraph, as in [create-pr](../create-pr/SKILL.md). Reference each image by its path relative to `$OUT`. With one pair, use just the two columns:
-
-```markdown
-| Before                             | After                            |
-| ---------------------------------- | -------------------------------- |
-| ![before](./before-sites-list.png) | ![after](./after-sites-list.png) |
-```
-
-With several pairs, add a first column naming each page or state:
+The table goes under `## What`, after its paragraph, as in [create-pr](../create-pr/SKILL.md). Reference each image by its path relative to `$OUT`. With one pair, leave out the first column:
 
 ```markdown
 |              | Before                               | After                              |
@@ -103,7 +95,7 @@ With after shots only, list them without a table.
 Uploads are public and permanent. Shots from an E2E test account that passed step 4 are pre-approved, so upload them without asking; ask first for any other shot. Use the first route that works:
 
 1. **`gh --attach`**, if `gh pr create --help | grep -q -- '--attach'`. Pass one `--attach ./<file>.png` per image to `gh pr create` or `gh pr edit`, run from `$OUT` so the paths resolve; `gh` uploads each file and rewrites its `./` reference to the uploaded URL. Afterwards, `gh pr view --json body --jq .body` must not contain `](./`.
-2. **Minted URLs**, for an older `gh`, or for a review comment, which has no `--attach`. Upload each image without posting anything, then put the returned URL in the table:
+2. **Minted URLs**, for an older `gh`, or for an inline review comment, which goes through `gh api` and has no `--attach`. Upload each image without posting anything, then put the returned URL in the table:
 
    ```bash
    ID=$(gh api repos/Automattic/wp-calypso --jq .id)

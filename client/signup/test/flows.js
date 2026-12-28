@@ -142,9 +142,10 @@ describe( 'Signup Flows Configuration', () => {
 		const getDestination = ( dependencies ) => flows.getFlows().account.destination( dependencies );
 
 		test.each( [
+			[ 'a custom domain in redirect', { redirect: 'https://example.com/post/' }, '/' ],
 			[
-				'a custom domain in redirect',
-				{ redirect: 'https://example.com/post/' },
+				'a custom domain in sanitizedRedirect',
+				{ sanitizedRedirect: 'https://example.com/post/' },
 				'https://example.com/post/',
 			],
 			[ 'a javascript: redirect', { redirect: 'javascript:alert(document.domain)' }, '/' ],

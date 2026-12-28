@@ -8,6 +8,7 @@ import { useI18n } from '@wordpress/react-i18n';
 import { Notice } from '@wordpress/ui';
 
 export const MANUAL_INSTALL = 'manual-wpcom-install';
+export const JETPACK_INSTALL = 'jetpack-plugin-install';
 
 export type StartCopying = ReturnType< typeof useStartCopying >;
 
@@ -56,6 +57,14 @@ export function useStartCopying( {
 			}
 			configure.mutate(
 				{ source_connection: { method: MANUAL_INSTALL } },
+				{ onSuccess: () => run.mutate( {} ) }
+			);
+		},
+		// The run installs the plugin on the source itself, through its Jetpack connection.
+		installViaJetpack: () => {
+			run.reset();
+			configure.mutate(
+				{ source_connection: { method: JETPACK_INSTALL } },
 				{ onSuccess: () => run.mutate( {} ) }
 			);
 		},

@@ -11,7 +11,7 @@ import { vi } from 'vitest';
 import { loadExperimentAssignment } from 'calypso/lib/explat';
 import SiteOverviewScreen from '..';
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../app/context';
-import { render } from '../../../../../test-utils';
+import { renderLoaded } from '../../../../../test-utils';
 import { mockMediaStorage, mockSiteOverview } from '../../../../../test-utils/render-route';
 import type { AppConfig } from '../../../../../app/context';
 import type { Site, User } from '@automattic/api-core';
@@ -148,7 +148,7 @@ describe( '<SiteOverviewScreen>', () => {
 		test( 'shows a link to the site’s WP Admin', async () => {
 			mockSite( site );
 
-			render( <SiteOverviewScreen siteSlug={ site.slug } /> );
+			await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } /> );
 			await screen.findByRole( 'heading', { name: 'Test Site' } );
 
 			const wpAdminLink = screen.getByRole( 'link', { name: /WP Admin/ } );
@@ -174,7 +174,7 @@ describe( '<SiteOverviewScreen>', () => {
 				options: { ...site.options, jetpack_sso_require_two_step: true },
 			} as Site );
 
-			render( <SiteOverviewScreen siteSlug={ site.slug } />, {
+			await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } />, {
 				config: configWithMeSupport,
 				user: { two_step_enabled: false } as User,
 			} );
@@ -200,13 +200,15 @@ describe( '<SiteOverviewScreen>', () => {
 			} as unknown as Site;
 
 			mockSite( migratedSite );
-			const { unmount } = render( <SiteOverviewScreen siteSlug={ site.slug } /> );
+			const { unmount } = await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } /> );
 			expect( await screen.findByText( 'Your site is out of storage' ) ).toBeVisible();
 			expect( screen.queryByText( 'Your site is ready' ) ).not.toBeInTheDocument();
 			unmount();
 
 			mockSite( migratedSite );
-			render( <SiteOverviewScreen siteSlug={ site.slug } search={ { migration: 'completed' } } /> );
+			await renderLoaded(
+				<SiteOverviewScreen siteSlug={ site.slug } search={ { migration: 'completed' } } />
+			);
 			expect( await screen.findByText( 'Your site is out of storage' ) ).toBeVisible();
 			expect( screen.getByText( 'Your site is ready' ) ).toBeVisible();
 		} );
@@ -226,7 +228,7 @@ describe( '<SiteOverviewScreen>', () => {
 				},
 			} as unknown as Site );
 
-			render( <SiteOverviewScreen siteSlug={ site.slug } /> );
+			await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } /> );
 
 			await screen.findByRole( 'heading', { name: 'Test Site' } );
 			await waitForPlanName( 'Free' );
@@ -245,7 +247,7 @@ describe( '<SiteOverviewScreen>', () => {
 		test( 'shows cards for a site with a paid plan on Atomic', async () => {
 			mockSite( { ...site, is_wpcom_atomic: true } as Site );
 
-			render( <SiteOverviewScreen siteSlug={ site.slug } /> );
+			await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } /> );
 
 			await screen.findByRole( 'heading', { name: 'Test Site' } );
 			await waitForPlanName( 'Business' );
@@ -262,7 +264,7 @@ describe( '<SiteOverviewScreen>', () => {
 		test( 'shows cards for a site with a paid plan pending Atomic activation', async () => {
 			mockSite( site );
 
-			render( <SiteOverviewScreen siteSlug={ site.slug } /> );
+			await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } /> );
 
 			await screen.findByRole( 'heading', { name: 'Test Site' } );
 			await waitForPlanName( 'Business' );
@@ -281,7 +283,7 @@ describe( '<SiteOverviewScreen>', () => {
 		test( 'shows cards for an unlaunched site', async () => {
 			mockSite( { ...site, launch_status: 'unlaunched' } as Site );
 
-			render( <SiteOverviewScreen siteSlug={ site.slug } /> );
+			await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } /> );
 
 			await screen.findByRole( 'heading', { name: 'Test Site' } );
 			await waitForPlanName( 'Business' );
@@ -299,7 +301,7 @@ describe( '<SiteOverviewScreen>', () => {
 				options: { ...site.options, wpcom_ai_launchpad_no_guidance: true },
 			} as Site );
 
-			render( <SiteOverviewScreen siteSlug={ site.slug } /> );
+			await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } /> );
 
 			await screen.findByRole( 'heading', { name: 'Test Site' } );
 			await waitForPlanName( 'Business' );
@@ -318,7 +320,7 @@ describe( '<SiteOverviewScreen>', () => {
 				},
 			} as unknown as Site );
 
-			render( <SiteOverviewScreen siteSlug={ site.slug } /> );
+			await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } /> );
 
 			await screen.findByRole( 'heading', { name: 'Test Site' } );
 
@@ -335,7 +337,7 @@ describe( '<SiteOverviewScreen>', () => {
 		test( 'shows cards for an A4A dev site', async () => {
 			mockSite( { ...site, is_wpcom_atomic: true, is_a4a_dev_site: true } as Site );
 
-			render( <SiteOverviewScreen siteSlug={ site.slug } /> );
+			await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } /> );
 
 			await screen.findByRole( 'heading', { name: 'Test Site' } );
 			await waitForPlanName( 'Business' );
@@ -351,7 +353,7 @@ describe( '<SiteOverviewScreen>', () => {
 		test( 'shows cards for an unlaunched A4A dev site', async () => {
 			mockSite( { ...site, launch_status: 'unlaunched', is_a4a_dev_site: true } as Site );
 
-			render( <SiteOverviewScreen siteSlug={ site.slug } /> );
+			await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } /> );
 
 			await screen.findByRole( 'heading', { name: 'Test Site' } );
 			await waitForPlanName( 'Business' );
@@ -373,7 +375,7 @@ describe( '<SiteOverviewScreen>', () => {
 				__inaccessible_jetpack_error: new Error( 'Connection failed' ),
 			} as Site );
 
-			render( <SiteOverviewScreen siteSlug={ site.slug } /> );
+			await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } /> );
 
 			await screen.findByRole( 'heading', { name: 'Test Site' } );
 
@@ -447,7 +449,7 @@ describe( '<SiteOverviewScreen>', () => {
 				.reply( 200, session( 'queued' ) );
 
 			mockSiteOverview( site );
-			render( <SiteOverviewScreen siteSlug={ site.slug } search={ search } /> );
+			await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } search={ search } /> );
 
 			expect( await screen.findByRole( 'heading', { name: 'Copying your site' } ) ).toBeVisible();
 			await waitFor( () => expect( approve.isDone() ).toBe( true ) );
@@ -463,7 +465,7 @@ describe( '<SiteOverviewScreen>', () => {
 				.reply( 200, session( 'queued' ) );
 
 			mockSiteOverview( site );
-			render( <SiteOverviewScreen siteSlug={ site.slug } search={ search } /> );
+			await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } search={ search } /> );
 
 			await waitFor( () => expect( sessionRequest.isDone() ).toBe( true ) );
 			expect( screen.getByRole( 'heading', { name: 'Copying your site' } ) ).toBeVisible();
@@ -484,7 +486,7 @@ describe( '<SiteOverviewScreen>', () => {
 				} );
 
 			mockSiteOverview( site );
-			render( <SiteOverviewScreen siteSlug={ site.slug } search={ search } /> );
+			await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } search={ search } /> );
 
 			await waitFor( () => expect( approve.isDone() ).toBe( true ) );
 			expect( screen.getByRole( 'heading', { name: 'Copying your site' } ) ).toBeVisible();
@@ -502,7 +504,7 @@ describe( '<SiteOverviewScreen>', () => {
 			currentSite = completedImport;
 
 			mockSiteOverview( site );
-			render( <SiteOverviewScreen siteSlug={ site.slug } search={ search } /> );
+			await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } search={ search } /> );
 
 			expect( await screen.findByText( 'Your site is ready' ) ).toBeVisible();
 			expect(
@@ -523,7 +525,7 @@ describe( '<SiteOverviewScreen>', () => {
 				.reply( 200, session( 'failed' ) );
 
 			mockSiteOverview( site );
-			render( <SiteOverviewScreen siteSlug={ site.slug } search={ search } /> );
+			await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } search={ search } /> );
 
 			expect( await screen.findByText( 'Your move stopped' ) ).toBeVisible();
 			expect( screen.getByRole( 'button', { name: 'Let our team move it' } ) ).toBeVisible();
@@ -568,7 +570,9 @@ describe( '<SiteOverviewScreen>', () => {
 
 				mockSite( previewSite );
 				mockSiteOverview( previewSite );
-				render( <SiteOverviewScreen siteSlug={ previewSite.slug } search={ search } /> );
+				await renderLoaded(
+					<SiteOverviewScreen siteSlug={ previewSite.slug } search={ search } />
+				);
 
 				await waitFor( () => {
 					expect(
@@ -578,6 +582,7 @@ describe( '<SiteOverviewScreen>', () => {
 						'href',
 						shareUrl
 					);
+					expect( screen.getByRole( 'button', { name: 'Share preview' } ) ).toBeVisible();
 					expect( screen.getByRole( 'link', { name: 'Pick a plan & launch' } ) ).toHaveAttribute(
 						'href',
 						expect.stringMatching(
@@ -598,7 +603,7 @@ describe( '<SiteOverviewScreen>', () => {
 				.reply( 404, { code: 'static_site_import_session_not_found', message: 'Not found' } );
 
 			mockSiteOverview( site );
-			render( <SiteOverviewScreen siteSlug={ site.slug } search={ search } /> );
+			await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } search={ search } /> );
 
 			expect( await screen.findByText( 'We can’t show this move' ) ).toBeVisible();
 			expect(
@@ -618,7 +623,7 @@ describe( '<SiteOverviewScreen>', () => {
 				.reply( 500, { code: 'internal_error', message: 'Something went wrong' } );
 
 			mockSiteOverview( site );
-			render( <SiteOverviewScreen siteSlug={ site.slug } search={ search } /> );
+			await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } search={ search } /> );
 
 			expect( await screen.findByText( 'Your move hasn’t started yet' ) ).toBeVisible();
 			expect( screen.getByRole( 'button', { name: 'Try again' } ) ).toBeVisible();
@@ -647,7 +652,7 @@ describe( '<SiteOverviewScreen>', () => {
 				.reply( 200, session( 'queued' ) );
 
 			mockSiteOverview( site );
-			render( <SiteOverviewScreen siteSlug={ site.slug } search={ search } /> );
+			await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } search={ search } /> );
 
 			await user.click( await screen.findByRole( 'button', { name: 'Try again' } ) );
 
@@ -671,7 +676,7 @@ describe( '<SiteOverviewScreen>', () => {
 			currentSite = completedImport;
 
 			mockSiteOverview( site );
-			render( <SiteOverviewScreen siteSlug={ site.slug } search={ search } /> );
+			await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } search={ search } /> );
 
 			expect( await screen.findByText( 'Your site is ready' ) ).toBeVisible();
 			expect( screen.queryByText( 'Your move hasn’t started yet' ) ).not.toBeInTheDocument();
@@ -687,7 +692,7 @@ describe( '<SiteOverviewScreen>', () => {
 				);
 
 			mockSiteOverview( site );
-			render( <SiteOverviewScreen siteSlug={ site.slug } search={ search } /> );
+			await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } search={ search } /> );
 
 			expect( await screen.findByText( 'We can’t import this site' ) ).toBeVisible();
 			expect( screen.queryByText( 'Your move stopped' ) ).not.toBeInTheDocument();

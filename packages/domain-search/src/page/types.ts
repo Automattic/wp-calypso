@@ -186,6 +186,11 @@ export interface DomainSearchConfig {
 	vendor: DomainSuggestionQueryVendor;
 	skippable: boolean;
 	/**
+	 * Keep the skip card in skippable flows when the search is a full domain. Off by default, since
+	 * a full domain suggests that the user wants to buy it.
+	 */
+	showSkipSuggestionForFqdn: boolean;
+	/**
 	 * Optional copy overrides for the free-subdomain skip card. When omitted, the
 	 * card keeps its default "Start free with %(domain)s" title, "Upgrade to a custom
 	 * domain name anytime." subtitle and "Start Free" CTA. `title` may include the

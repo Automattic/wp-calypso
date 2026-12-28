@@ -1,7 +1,6 @@
 import { Button, Gridicon } from '@automattic/components';
 import clsx from 'clsx';
 import { localize, getLocaleSlug } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { getStepUrl, isFirstStepInFlow } from 'calypso/signup/utils';
@@ -14,27 +13,6 @@ import { getFilteredSteps } from '../utils';
 import './style.scss';
 
 export class NavigationLink extends Component {
-	static propTypes = {
-		goToPreviousStep: PropTypes.func,
-		goToNextStep: PropTypes.func,
-		direction: PropTypes.oneOf( [ 'back', 'forward' ] ),
-		flowName: PropTypes.string.isRequired,
-		labelText: PropTypes.string,
-		cssClass: PropTypes.string,
-		positionInFlow: PropTypes.number,
-		signupProgress: PropTypes.object,
-		stepName: PropTypes.string.isRequired,
-		// Allows to force a back button in the first step for example.
-		allowBackFirstStep: PropTypes.bool,
-		rel: PropTypes.string,
-		borderless: PropTypes.bool,
-		primary: PropTypes.bool,
-		backIcon: PropTypes.string,
-		forwardIcon: PropTypes.string,
-		queryParams: PropTypes.object,
-		disabledTracksOnClick: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		labelText: '',
 		allowBackFirstStep: false,

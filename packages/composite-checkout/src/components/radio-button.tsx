@@ -1,5 +1,4 @@
 import styled from '@emotion/styled';
-import PropTypes from 'prop-types';
 import { useState } from 'react';
 import * as React from 'react';
 import { Theme } from '../lib/theme';
@@ -269,19 +268,6 @@ interface RadioButtonProps {
 	highlighted?: boolean;
 	compact?: boolean;
 }
-
-RadioButton.propTypes = {
-	name: PropTypes.string.isRequired,
-	id: PropTypes.string.isRequired,
-	label: PropTypes.node.isRequired,
-	disabled: PropTypes.bool,
-	checked: PropTypes.bool,
-	value: PropTypes.string.isRequired,
-	onChange: PropTypes.func,
-	ariaLabel: PropTypes.string,
-	highlighted: PropTypes.bool,
-	compact: PropTypes.bool,
-};
 
 function handleWrapperDisabled( { disabled, checked }: { disabled?: boolean; checked?: boolean } ) {
 	if ( ! disabled ) {

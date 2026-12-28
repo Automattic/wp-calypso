@@ -1,5 +1,5 @@
 import config from '@automattic/calypso-config';
-import bodyParser from 'body-parser';
+import express from 'express';
 import qs from 'qs';
 import { getLocaleSlug } from 'calypso/lib/i18n-utils';
 import wpcom from 'calypso/lib/wp';
@@ -107,7 +107,7 @@ function redirectToCalypso( request, response, next ) {
 export default function ( app ) {
 	return app.post(
 		[ '/log-in/apple/callback', '/start/user', '/me/security/social-login' ],
-		bodyParser.urlencoded( { extended: true } ),
+		express.urlencoded( { extended: true } ),
 		loginWithApple,
 		redirectToCalypso
 	);

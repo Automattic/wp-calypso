@@ -1,7 +1,6 @@
 import styled from '@emotion/styled';
 import { useI18n } from '@wordpress/react-i18n';
 import debugFactory from 'debug';
-import PropTypes from 'prop-types';
 import {
 	cloneElement,
 	Children,
@@ -1215,30 +1214,6 @@ interface CheckoutStepBodyProps {
 	validatingButtonAriaLabel?: string;
 }
 
-CheckoutStepBody.propTypes = {
-	errorMessage: PropTypes.string,
-	onError: PropTypes.func,
-	editButtonAriaLabel: PropTypes.string,
-	editButtonText: PropTypes.string,
-	editButtonElement: PropTypes.node,
-	nextStepButtonText: PropTypes.string,
-	nextStepButtonAriaLabel: PropTypes.string,
-	isStepActive: PropTypes.bool.isRequired,
-	isStepComplete: PropTypes.bool.isRequired,
-	canEditStep: PropTypes.bool,
-	className: PropTypes.string,
-	stepNumber: PropTypes.number,
-	stepId: PropTypes.string.isRequired,
-	titleContent: PropTypes.node.isRequired,
-	goToThisStep: PropTypes.func,
-	goToNextStep: PropTypes.func,
-	activeStepContent: PropTypes.node,
-	formStatus: PropTypes.string,
-	completeStepContent: PropTypes.node,
-	validatingButtonText: PropTypes.string,
-	validatingButtonAriaLabel: PropTypes.string,
-};
-
 export function useIsStepActive(): boolean {
 	const { state } = useContext( CheckoutStepGroupContext );
 	const { stepNumber } = useContext( CheckoutSingleStepDataContext );
@@ -1482,19 +1457,6 @@ const StepNumberCompleted = styled( StepNumber )`
 	}
 `;
 
-CheckoutStepHeader.propTypes = {
-	id: PropTypes.string,
-	className: PropTypes.string,
-	stepNumber: PropTypes.number,
-	title: PropTypes.node.isRequired,
-	isActive: PropTypes.bool,
-	isComplete: PropTypes.bool,
-	editButtonText: PropTypes.string,
-	editButtonElement: PropTypes.node,
-	editButtonAriaLabel: PropTypes.string,
-	onEdit: PropTypes.func,
-};
-
 function Stepper( {
 	isComplete,
 	isActive,
@@ -1523,13 +1485,6 @@ function Stepper( {
 		</StepNumberOuterWrapper>
 	);
 }
-
-Stepper.propTypes = {
-	id: PropTypes.string,
-	className: PropTypes.string,
-	isComplete: PropTypes.bool,
-	isActive: PropTypes.bool,
-};
 
 export function CheckoutStepGroup( {
 	children,

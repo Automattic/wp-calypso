@@ -1,5 +1,15 @@
 import { isWpError } from '@automattic/api-core';
 import { __, sprintf } from '@wordpress/i18n';
+import { isRecord, readStartsWithGroup } from './condition-groups';
+import { parseIp } from './ip';
+import {
+	fitsInList,
+	getListError,
+	getListValueError,
+	getQueryParameterError,
+	joinList,
+	splitList,
+} from './list-values';
 import type {
 	EdgeRule,
 	EdgeRuleCatalogEntry,
@@ -50,6 +60,43 @@ export function getMinConditions( ruleKey: string ) {
  * Operators that take a list of values.
  */
 const LIST_OPS = [ 'in', 'in_cidr' ];
+
+/**
+ * The wizard's own operator, saved as a condition group: see `readStartsWithGroup`.
+ */
+export const STARTS_WITH_ANY_OP = 'starts_with_any';
+
+/**
+ * Rule types whose conditions can be groups.
+ */
+const GROUP_RULE_KEYS = [ 'managed.ip_allowlist', 'managed.security_fence' ];
+
+export function takesConditionGroups( ruleKey: string ) {
+	return GROUP_RULE_KEYS.includes( ruleKey );
+}
+
+/**
+ * Rule types that block or challenge. An IP allowlist rule affects only the rules that run
+ * after it, and rules run from the lowest `rule_order`. The allowlist stays at 0, the default
+ * and the lowest, so these need a higher one.
+ */
+const RUN_AFTER_ALLOWLIST_RULE_KEYS = [
+	'managed.security_fence',
+	'managed.block_ai_crawlers',
+	'managed.challenge_ai_crawlers',
+];
+
+const AFTER_ALLOWLIST_RULE_ORDER = 100;
+
+/**
+ * The `rule_order` to save a rule with, or `undefined` to leave it as it is. A rule saved
+ * with the default order moves after the allowlist; any other order was set on purpose.
+ */
+export function getRuleOrderToSave( ruleKey: string, currentOrder = 0 ): number | undefined {
+	return RUN_AFTER_ALLOWLIST_RULE_KEYS.includes( ruleKey ) && currentOrder === 0
+		? AFTER_ALLOWLIST_RULE_ORDER
+		: undefined;
+}
 
 export interface ConditionDraft {
 	id: string;
@@ -148,23 +195,36 @@ export function getDefaultFormData( ruleKey = '' ): RuleFormData {
 	};
 }
 
+function toArray( value: unknown ): unknown[] {
+	return Array.isArray( value ) ? value : [];
+}
+
 function toText( value: unknown ): string {
 	if ( Array.isArray( value ) ) {
-		return value.map( String ).join( ', ' );
+		return joinList( value.map( String ) );
 	}
 	return value === undefined || value === null ? '' : String( value );
 }
 
-export function splitList( value: string ): string[] {
-	return value
-		.split( /[\n,]/ )
-		.map( ( item ) => item.trim() )
-		.filter( Boolean );
+/**
+ * The condition row for a group, or `null` when one row can't hold it: another kind of
+ * group, or a value that the row's comma-separated list would change.
+ */
+function getConditionFromGroup( group: unknown ): Partial< ConditionDraft > | null {
+	const startsWith = readStartsWithGroup( group );
+	if ( ! startsWith ) {
+		return null;
+	}
+	const { field, key = '', values, negate } = startsWith;
+	return fitsInList( values )
+		? { field, op: STARTS_WITH_ANY_OP, key, value: joinList( values ), negate }
+		: null;
 }
 
 /**
  * Whether the wizard can edit a rule without losing anything: one of its rule types,
- * with one flat list of conditions that must all match.
+ * with one list of conditions that must all match, only groups that fit in a row, and
+ * no value that the form's comma-separated lists would split.
  */
 export function canEditInWizard( rule: Pick< EdgeRule, 'rule_key' | 'rule_definition' > ) {
 	const input = rule.rule_definition?.input ?? {};
@@ -174,14 +234,26 @@ export function canEditInWizard( rule: Pick< EdgeRule, 'rule_key' | 'rule_defini
 		( input.condition_logic === undefined || input.condition_logic === 'all' ) &&
 		conditions.every(
 			( condition ) =>
-				isRecord( condition ) && ! Array.isArray( condition.conditions ) && condition.field
-		)
+				isRecord( condition ) &&
+				( Array.isArray( condition.conditions )
+					? takesConditionGroups( rule.rule_key ) && getConditionFromGroup( condition )
+					: condition.field && fitsInList( toArray( condition.values ) ) )
+		) &&
+		fitsInList( toArray( input.args ) )
 	);
 }
 
 /**
- * Form data for an existing rule. `neq` becomes `eq` with Not ticked, which is what the
- * wizard offers.
+ * The form's operator for a saved one. `neq` is `eq` negated, and a country is always
+ * picked from a list, where one value matches the same requests as `eq`.
+ */
+function getFormOp( field: string, op: string ) {
+	const formOp = op === 'neq' ? 'eq' : op;
+	return field === 'geo.country' && formOp === 'eq' ? 'in' : formOp;
+}
+
+/**
+ * Form data for an existing rule.
  */
 export function getFormDataFromRule( rule: EdgeRule ): RuleFormData {
 	const input = rule.rule_definition?.input ?? {};
@@ -192,10 +264,14 @@ export function getFormDataFromRule( rule: EdgeRule ): RuleFormData {
 		...defaults,
 		conditions: conditions.length
 			? conditions.map( ( condition: Record< string, unknown > ) => {
+					const fromGroup = getConditionFromGroup( condition );
+					if ( fromGroup ) {
+						return createCondition( fromGroup );
+					}
 					const isNeq = condition.op === 'neq';
 					return createCondition( {
 						field: toText( condition.field ),
-						op: isNeq ? 'eq' : toText( condition.op ),
+						op: getFormOp( toText( condition.field ), toText( condition.op ) ),
 						negate: Boolean( condition.negate ) !== isNeq,
 						key: toText( condition.key ),
 						value: toText( condition.values ?? condition.value ),
@@ -220,13 +296,35 @@ export function getFormDataFromRule( rule: EdgeRule ): RuleFormData {
 	};
 }
 
-function buildCondition( condition: ConditionDraft, isKeyed: boolean ) {
+/**
+ * `in_cidr` takes ranges only, so a single address becomes a range of one. An IPv4-mapped
+ * IPv6 address, such as `::ffff:203.0.113.10`, is saved as the IPv4 address.
+ */
+function toIpRange( value: string ) {
+	if ( value.includes( '/' ) || ! parseIp( value ) ) {
+		return value;
+	}
+	const address = value.replace( /^::ffff:(?=[\d.]+$)/i, '' );
+	return `${ address }/${ address.includes( ':' ) ? 128 : 32 }`;
+}
+
+function buildCondition( condition: ConditionDraft, isKeyed: boolean ): Record< string, unknown > {
+	if ( condition.op === STARTS_WITH_ANY_OP ) {
+		const conditions = splitList( condition.value ).map( ( value ) =>
+			buildCondition( { ...condition, op: 'starts_with', value }, isKeyed )
+		);
+		return conditions.length === 1
+			? conditions[ 0 ]
+			: { logic: condition.negate ? 'all' : 'any', conditions };
+	}
+
 	const built: Record< string, unknown > = { field: condition.field, op: condition.op };
 	if ( isKeyed ) {
 		built.key = condition.key.trim();
 	}
 	if ( LIST_OPS.includes( condition.op ) ) {
-		built.values = splitList( condition.value );
+		const values = splitList( condition.value );
+		built.values = condition.op === 'in_cidr' ? values.map( toIpRange ) : values;
 	} else if ( condition.op !== 'exists' ) {
 		built.value = condition.value.trim();
 	}
@@ -237,7 +335,7 @@ function buildCondition( condition: ConditionDraft, isKeyed: boolean ) {
 }
 
 export function isListOp( op: string ) {
-	return LIST_OPS.includes( op );
+	return LIST_OPS.includes( op ) || op === STARTS_WITH_ANY_OP;
 }
 
 /**
@@ -308,6 +406,8 @@ export function getFormFieldKey( path: string ): string | null {
 		.replace( /^rule_definition\./, '' )
 		.replace( /^input\.?/, '' )
 		.replace( /\[(\d+)\]/g, '.$1' )
+		// A group is one row in the form, so its errors belong to that row.
+		.replace( /^(conditions\.\d+)\.(?:logic|conditions(?:\.\d+)?)(?=\.|$)/, '$1' )
 		.replace( /^(args|ips|conditions\.\d+\.values)\.\d+$/, '$1' );
 
 	if ( key === 'domain_name' || key === 'scope' ) {
@@ -324,10 +424,6 @@ export function getFormFieldKey( path: string ): string | null {
 		return key;
 	}
 	return null;
-}
-
-function isRecord( value: unknown ): value is Record< string, unknown > {
-	return typeof value === 'object' && value !== null && ! Array.isArray( value );
 }
 
 /**
@@ -359,18 +455,57 @@ export function getRuleFormErrors( error: unknown ): RuleFormErrors {
 	return result;
 }
 
+/**
+ * The errors that still hold after an edit: those of a field that changed are dropped.
+ */
+export function getErrorsAfterEdit(
+	errors: RuleFormErrors,
+	data: RuleFormData,
+	edits: Partial< RuleFormData >
+): RuleFormErrors {
+	const { conditions } = edits;
+	const isStale = ( key: string ) => {
+		const [ field, index ] = key.split( '.' );
+		if ( field === 'conditions' && conditions ) {
+			return (
+				index === undefined ||
+				conditions.length < data.conditions.length ||
+				conditions[ Number( index ) ] !== data.conditions[ Number( index ) ]
+			);
+		}
+		return ( field === 'ips' || field === 'args' ) && edits[ field ] !== undefined;
+	};
+	return {
+		...errors,
+		fields: Object.fromEntries(
+			Object.entries( errors.fields ).filter( ( [ key ] ) => ! isStale( key ) )
+		),
+	};
+}
+
 export function hasErrors( errors: RuleFormErrors ) {
 	return Object.keys( errors.fields ).length > 0 || errors.general.length > 0;
 }
 
 /**
- * The checks the form makes before asking the server: required values only.
+ * The checks the form makes before asking the server: required values, and values in lists
+ * that can't be right.
  */
 export function getRequiredFieldErrors(
 	data: RuleFormData,
 	keyedFields: string[] = []
 ): RuleFormErrors {
 	const fields: Record< string, string > = {};
+	const addListError = (
+		key: string,
+		list: string,
+		getError: ( value: string ) => string | undefined
+	) => {
+		const error = getListError( splitList( list ), getError );
+		if ( error ) {
+			fields[ key ] = error;
+		}
+	};
 
 	if ( data.conditions.length < getMinConditions( data.ruleKey ) ) {
 		fields.conditions = __( 'Add at least one condition.' );
@@ -381,14 +516,22 @@ export function getRequiredFieldErrors(
 		}
 		if ( condition.op !== 'exists' && ! splitList( condition.value ).length ) {
 			fields[ `conditions.${ index }.value` ] = __( 'Enter a value.' );
+		} else if ( isListOp( condition.op ) ) {
+			addListError( `conditions.${ index }.value`, condition.value, ( value ) =>
+				getListValueError( condition.field, condition.op, value )
+			);
 		}
 	} );
 
 	if ( data.ruleKey === 'managed.redirect' && ! data.targetUrl.trim() ) {
 		fields.target_url = __( 'Enter the URL or path to redirect to.' );
 	}
-	if ( data.ruleKey === 'managed.cache_ignore_args' && ! splitList( data.args ).length ) {
-		fields.args = __( 'Enter at least one query parameter.' );
+	if ( data.ruleKey === 'managed.cache_ignore_args' ) {
+		if ( splitList( data.args ).length ) {
+			addListError( 'args', data.args, getQueryParameterError );
+		} else {
+			fields.args = __( 'Enter at least one query parameter.' );
+		}
 	}
 	if ( data.ruleKey === 'managed.ip_allowlist' ) {
 		const ipCount = splitList( data.ips ).length;
@@ -400,6 +543,8 @@ export function getRequiredFieldErrors(
 				__( 'Enter at most %d IP addresses.' ),
 				MAX_ALLOWLIST_IPS
 			);
+		} else {
+			addListError( 'ips', data.ips, ( value ) => getListValueError( 'ip.src', 'in_cidr', value ) );
 		}
 	}
 	if ( data.scope === 'domain' && ! data.domainName ) {

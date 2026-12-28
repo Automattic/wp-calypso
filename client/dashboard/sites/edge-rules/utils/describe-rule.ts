@@ -1,5 +1,7 @@
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { getIntlLocale } from '../../../utils/locale';
+import { isRecord, readStartsWithGroup } from './condition-groups';
+import { getCountryName } from './countries';
 import type { EdgeRule } from '@automattic/api-core';
 
 interface Condition {
@@ -14,10 +16,6 @@ interface Condition {
 }
 
 const MAX_LISTED_VALUES = 5;
-
-function isRecord( value: unknown ): value is Record< string, unknown > {
-	return typeof value === 'object' && value !== null && ! Array.isArray( value );
-}
 
 function asStrings( value: unknown ): string[] {
 	if ( Array.isArray( value ) ) {
@@ -83,11 +81,18 @@ function describeField( field: string, key?: string ): string {
 
 function describeCondition( condition: Condition, locale: string ): string {
 	if ( Array.isArray( condition.conditions ) ) {
+		const startsWith = readStartsWithGroup( condition );
+		if ( startsWith ) {
+			return describeCondition( { ...startsWith, op: 'starts_with' }, locale );
+		}
 		return describeConditions( condition.conditions, condition.logic, locale, true );
 	}
 
 	const field = describeField( condition.field ?? '', condition.key );
-	const values = asStrings( condition.values ?? condition.value );
+	let values = asStrings( condition.values ?? condition.value );
+	if ( condition.field === 'geo.country' ) {
+		values = values.map( ( code ) => getCountryName( code, getIntlLocale( locale ) ) ?? code );
+	}
 	const negate = !! condition.negate;
 	const anyOf = formatList( values, locale, 'disjunction' );
 	const isNot = () =>

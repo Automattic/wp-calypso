@@ -1,6 +1,5 @@
 import { Card } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { preventWidows } from 'calypso/lib/formatting';
 import JetpackExampleActivate from './example-components/jetpack-activate';
@@ -10,12 +9,6 @@ import JetpackExampleInstall from './example-components/jetpack-install';
 const noop = () => {};
 
 class JetpackInstallStep extends Component {
-	static propTypes = {
-		confirmJetpackInstallStatus: PropTypes.func.isRequired,
-		currentUrl: PropTypes.string,
-		onClick: PropTypes.func,
-	};
-
 	static defaultProps = {
 		currentUrl: '',
 		onClick: noop,

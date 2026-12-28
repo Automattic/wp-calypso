@@ -37,8 +37,6 @@ module.exports = {
 	},
 	externals: [ 'ws' ],
 	mode: DEVELOPMENT ? 'development' : 'production',
-	optimization: {
-		// Minify only JavaScript, leaving the copied HTML and CSS as they are.
-		minimizeOptions: { html: false, css: false },
-	},
+	// This runs from disk, so minifying it only adds the risk of minifier bugs.
+	optimization: { minimize: false },
 };

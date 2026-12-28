@@ -1,1 +1,1 @@
-export type ChoiceType = 'new-site' | 'existing-site' | 'domain';
+export type ChoiceType = 'new-site' | 'existing-site' | 'domain' | 'extend-plan';

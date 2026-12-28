@@ -49,6 +49,11 @@ export const STEPS = {
 		asyncComponent: () => import( './steps-repository/education-site-picker' ),
 	},
 
+	EDUCATION_EXTEND_PLAN: {
+		slug: 'education-extend-plan',
+		asyncComponent: () => import( './steps-repository/education-extend-plan' ),
+	},
+
 	STUDENT_PLAN_ELIGIBILITY: {
 		slug: 'student-plan-eligibility',
 		asyncComponent: () => import( './steps-repository/student-plan-eligibility' ),

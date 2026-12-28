@@ -1,6 +1,5 @@
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import FormTextInput from 'calypso/components/forms/form-text-input';
 import { decodeEntities } from 'calypso/lib/formatting';
@@ -12,14 +11,6 @@ const closeKeyCodes = [
 
 class SharingButtonsLabelEditor extends Component {
 	static displayName = 'SharingButtonsLabelEditor';
-
-	static propTypes = {
-		active: PropTypes.bool,
-		value: PropTypes.string,
-		onChange: PropTypes.func,
-		onClose: PropTypes.func,
-		hasEnabledButtons: PropTypes.bool,
-	};
 
 	static defaultProps = {
 		active: false,

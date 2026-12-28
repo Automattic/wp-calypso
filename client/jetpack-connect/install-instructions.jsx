@@ -1,6 +1,5 @@
 import { Button } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import FormattedHeader from 'calypso/components/formatted-header';
@@ -16,10 +15,6 @@ import MainWrapper from './main-wrapper';
 import { addCalypsoEnvQueryArg } from './utils';
 
 class InstallInstructions extends Component {
-	static propTypes = {
-		remoteSiteUrl: PropTypes.string.isRequired,
-	};
-
 	getInstructionsData() {
 		const { notJetpack, translate } = this.props;
 

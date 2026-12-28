@@ -1,8 +1,8 @@
 import { smsCountryCodesQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { ComboboxControl, Disabled } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { ValidatedInputControl, Stack } from '@wordpress/ui';
+import ComboboxControl from '../combobox-control';
 import type { ClipboardEventHandler } from 'react';
 
 import './style.scss';
@@ -42,7 +42,7 @@ export default function PhoneNumberInput( {
 			value: countryCode.code,
 		} ) ) ?? [];
 
-	const onChangeCountryCode = ( value: string | null | undefined ) => {
+	const onChangeCountryCode = ( value: string ) => {
 		const countryCode = smsCountryCodes?.find( ( countryCode ) => countryCode.code === value );
 		if ( ! countryCode ) {
 			return;
@@ -58,16 +58,13 @@ export default function PhoneNumberInput( {
 	return (
 		<Stack gap="lg" align="center" justify="space-between" className="phone-number-input">
 			<div className="phone-number-input__country-code-input">
-				<Disabled isDisabled={ isDisabled }>
-					<ComboboxControl
-						label={ __( 'Country code' ) }
-						value={ data.countryCode ?? '' }
-						options={ countryCodes }
-						onChange={ onChangeCountryCode }
-						__next40pxDefaultSize
-						__nextHasNoMarginBottom
-					/>
-				</Disabled>
+				<ComboboxControl
+					label={ __( 'Country code' ) }
+					value={ data.countryCode ?? '' }
+					options={ countryCodes }
+					onChange={ onChangeCountryCode }
+					disabled={ isDisabled }
+				/>
 			</div>
 			<div className="phone-number-input__phone-number-input">
 				<ValidatedInputControl

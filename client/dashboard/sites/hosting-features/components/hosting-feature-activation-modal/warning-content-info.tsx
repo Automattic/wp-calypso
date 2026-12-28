@@ -41,7 +41,6 @@ function DomainNames( { names }: { names: AutomatedTransferEligibilityWarningDom
 				>
 					<Stack align="center" justify="flex-start">
 						<Text
-							as="span"
 							style={ {
 								overflow: 'hidden',
 								textOverflow: 'ellipsis',
@@ -50,9 +49,7 @@ function DomainNames( { names }: { names: AutomatedTransferEligibilityWarningDom
 						>
 							{ item.label.first }
 						</Text>
-						<Text as="span" style={ { flexShrink: 0 } }>
-							{ item.label.rest }
-						</Text>
+						<Text style={ { flexShrink: 0 } }>{ item.label.rest }</Text>
 					</Stack>
 					<Badge intent={ item.intent } style={ { flexShrink: 0 } }>
 						{ item.badgeLabel }
