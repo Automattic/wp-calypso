@@ -28,12 +28,9 @@
 		}
 	}
 
+	// The 40px avatar overflows the byline, so center the dot on the avatar instead.
 	.reader-post-card__unread-indicator {
-		inset-inline-start: 30px;
-		inset-block-start: 30px;
-		transform: none;
-		box-shadow: 0 0 0 2px var(--color-surface);
-		z-index: 1;
+		top: 20px;
 	}
 
 	.reader-post-card__byline-details {
