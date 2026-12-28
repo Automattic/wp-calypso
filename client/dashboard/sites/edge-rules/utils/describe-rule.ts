@@ -317,6 +317,18 @@ export function getRuleTypeDescription( ruleKey: string, fallback = '' ): string
 	switch ( ruleKey ) {
 		case 'managed.redirect':
 			return __( 'Send visitors from one URL to another, such as an old page to its new address.' );
+		case 'managed.rewrite':
+			return __(
+				'Show visitors a different page or query string, while the address in their browser stays the same.'
+			);
+		case 'managed.request_header':
+			return __(
+				'Set or remove a header on requests before they reach your site, for example to tell your code which country a visitor is in.'
+			);
+		case 'managed.response_header':
+			return __(
+				'Set or remove a header on what your site sends back, for example to keep some pages out of search results.'
+			);
 		case 'managed.cache_bypass':
 			return __(
 				'Never cache matching pages at the edge, so every visitor gets a fresh copy from your site.'

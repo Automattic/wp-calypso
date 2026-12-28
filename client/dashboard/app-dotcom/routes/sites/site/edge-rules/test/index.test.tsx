@@ -200,7 +200,7 @@ describe( '<SiteEdgeRulesScreen>', () => {
 		);
 	} );
 
-	test( 'doesn’t offer Edit for rule types the wizard doesn’t cover yet', async () => {
+	test( 'doesn’t offer Edit for a rule the wizard can’t show in full', async () => {
 		const user = userEvent.setup();
 		const rewriteRule = {
 			...baseRule,
@@ -213,6 +213,7 @@ describe( '<SiteEdgeRulesScreen>', () => {
 				version: 1,
 				input: {
 					path: '/new',
+					query: '',
 					conditions: [ { field: 'http.path', op: 'eq', value: '/old' } ],
 				},
 			},

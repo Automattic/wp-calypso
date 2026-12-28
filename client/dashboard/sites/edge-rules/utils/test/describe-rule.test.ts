@@ -90,6 +90,15 @@ describe( 'describeRule', () => {
 		).toBe( 'Let 1.1.1.1, 2.2.2.2, 3.3.3.3, 4.4.4.4, and 2 more skip challenges' );
 	} );
 
+	test.each( [
+		[ { path: '/new' }, 'Serve /new where the path is /old' ],
+		[ { path: '/new', query: 'lang=en' }, 'Serve /new?lang=en where the path is /old' ],
+		[ { query: 'lang=en' }, 'Change the query string to lang=en where the path is /old' ],
+	] )( 'describes a rewrite to %j', ( input, sentence ) => {
+		const conditions = [ { field: 'http.path', op: 'eq', value: '/old' } ];
+		expect( describe_( 'managed.rewrite', { ...input, conditions } ) ).toBe( sentence );
+	} );
+
 	test( 'describes headers, ignored query parameters and crawler rules', () => {
 		expect(
 			describe_( 'managed.response_header', {
