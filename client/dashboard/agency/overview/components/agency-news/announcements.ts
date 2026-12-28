@@ -2,6 +2,7 @@ import { __ } from '@wordpress/i18n';
 import A4ALogo from 'calypso/assets/images/a8c-for-agencies/events/a4a-logo.svg';
 import JetpackLogo from 'calypso/assets/images/a8c-for-agencies/events/jetpack-logo.svg';
 import PressableLogo from 'calypso/assets/images/a8c-for-agencies/events/pressable-logo.svg';
+import SpacefastLogo from 'calypso/assets/images/a8c-for-agencies/events/spacefast-logo.svg';
 import VipLogo from 'calypso/assets/images/a8c-for-agencies/events/vip-logo.svg';
 import WooLogo from 'calypso/assets/images/a8c-for-agencies/events/woo-logo.svg';
 import WordPressLogo from 'calypso/assets/images/a8c-for-agencies/events/wporg-logo-green.svg';
@@ -26,4 +27,5 @@ export const ANNOUNCEMENT_LOGOS: Record< AgencyAnnouncementLogo, { src: string; 
 	wordpress_com: { src: WordPressLogo, alt: __( 'WordPress.com' ) },
 	wordpress: { src: WordPressLogo, alt: __( 'WordPress' ) },
 	vip: { src: VipLogo, alt: __( 'WordPress VIP' ) },
+	spacefast: { src: SpacefastLogo, alt: __( 'Spacefast' ) },
 };
