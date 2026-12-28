@@ -267,7 +267,10 @@ describe( '<SiteEdgeRulesScreen>', () => {
 		mockSite();
 		mockRules( rulesResponse );
 
-		await renderLoaded( <SiteEdgeRulesScreen siteSlug={ site.slug } />, { queryClient } );
+		const { recordTracksEvent } = await renderLoaded(
+			<SiteEdgeRulesScreen siteSlug={ site.slug } />,
+			{ queryClient }
+		);
 		await screen.findByText( 'Rules used: 2 of 20' );
 
 		const suspend = api()
@@ -285,6 +288,15 @@ describe( '<SiteEdgeRulesScreen>', () => {
 		await user.click( within( dialog ).getByRole( 'button', { name: 'Suspend all' } ) );
 
 		await waitFor( () => expect( suspend.isDone() ).toBe( true ) );
+		await waitFor( () =>
+			expect( recordTracksEvent ).toHaveBeenCalledWith(
+				'calypso_dashboard_edge_rules_all_suspended',
+				{
+					source: 'ui',
+					blog_id: site.ID,
+				}
+			)
+		);
 	} );
 
 	test( 'restores all rules after confirmation', async () => {
@@ -296,7 +308,10 @@ describe( '<SiteEdgeRulesScreen>', () => {
 		mockSite();
 		mockRules( suspendedResponse );
 
-		await renderLoaded( <SiteEdgeRulesScreen siteSlug={ site.slug } />, { queryClient } );
+		const { recordTracksEvent } = await renderLoaded(
+			<SiteEdgeRulesScreen siteSlug={ site.slug } />,
+			{ queryClient }
+		);
 		await screen.findByText( 'Rules used: 2 of 20' );
 
 		expect( await screen.findByText( 'Paused' ) ).toBeVisible();
@@ -310,6 +325,74 @@ describe( '<SiteEdgeRulesScreen>', () => {
 		await user.click( within( dialog ).getByRole( 'button', { name: 'Restore all' } ) );
 
 		await waitFor( () => expect( restore.isDone() ).toBe( true ) );
+		await waitFor( () =>
+			expect( recordTracksEvent ).toHaveBeenCalledWith(
+				'calypso_dashboard_edge_rules_all_restored',
+				{
+					source: 'ui',
+					blog_id: site.ID,
+				}
+			)
+		);
+	} );
+
+	test( 'records each action on a rule once it succeeds', async () => {
+		const user = userEvent.setup();
+		const disabledRule = { ...cacheRule, desired_state: 'disabled', edge_state: 'disabled' };
+		const openMenu = async () => {
+			await waitFor( () =>
+				expect( screen.getByRole( 'button', { name: /^Actions for/ } ) ).toBeEnabled()
+			);
+			await user.click( screen.getByRole( 'button', { name: /^Actions for/ } ) );
+		};
+		const rulePath = `/wpcom/v2/sites/${ site.ID }/hosting/edge-rules/12`;
+		const properties = { rule_key: 'managed.cache_bypass', source: 'ui', blog_id: site.ID };
+		mockSite();
+		mockRules( { ...rulesResponse, rules: [ cacheRule ] } );
+
+		const { recordTracksEvent } = await renderLoaded(
+			<SiteEdgeRulesScreen siteSlug={ site.slug } />,
+			{ queryClient }
+		);
+
+		api().post( `${ rulePath }/disable` ).reply( 500, { message: 'Something broke' } );
+		await openMenu();
+		await user.click( screen.getByRole( 'menuitem', { name: 'Disable' } ) );
+		await openMenu();
+		expect( recordTracksEvent ).not.toHaveBeenCalled();
+
+		api().post( `${ rulePath }/disable` ).reply( 200, { rule: disabledRule } );
+		mockRules( { ...rulesResponse, rules: [ disabledRule as EdgeRule ] } );
+		await user.click( screen.getByRole( 'menuitem', { name: 'Disable' } ) );
+		await screen.findByText( 'Paused' );
+		expect( recordTracksEvent ).toHaveBeenLastCalledWith(
+			'calypso_dashboard_edge_rules_rule_disabled',
+			properties
+		);
+
+		api().post( `${ rulePath }/enable` ).reply( 200, { rule: cacheRule } );
+		mockRules( { ...rulesResponse, rules: [ cacheRule ] } );
+		await openMenu();
+		await user.click( screen.getByRole( 'menuitem', { name: 'Enable' } ) );
+		await screen.findByText( 'Active' );
+		expect( recordTracksEvent ).toHaveBeenLastCalledWith(
+			'calypso_dashboard_edge_rules_rule_enabled',
+			properties
+		);
+
+		api().delete( rulePath ).reply( 202, { response_ticket: 't1' } );
+		mockRules( { ...rulesResponse, rules: [] } );
+		await openMenu();
+		await user.click( screen.getByRole( 'menuitem', { name: 'Delete' } ) );
+		await user.click(
+			within( screen.getByRole( 'dialog' ) ).getByRole( 'button', { name: 'Delete' } )
+		);
+		await screen.findByText( 'Your site has no edge rules yet.' );
+		expect( recordTracksEvent ).toHaveBeenLastCalledWith(
+			'calypso_dashboard_edge_rules_rule_deleted',
+			properties
+		);
+		expect( recordTracksEvent ).toHaveBeenCalledTimes( 3 );
 	} );
 
 	test( 'disables Restore all when no rule is suspended', async () => {
