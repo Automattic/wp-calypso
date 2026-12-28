@@ -187,6 +187,7 @@ export function useResizablePanel( {
 	const sizeAnimationsRef = useRef< AnimationPlaybackControls[] >( [] );
 	const animateSize = useCallback(
 		( target: ChatSize ) => {
+			sizeAnimationsRef.current.forEach( ( controls ) => controls.stop() );
 			sizeAnimationsRef.current = [
 				animate( width, target.width, morphSpring ),
 				animate( height, target.height, morphSpring ),

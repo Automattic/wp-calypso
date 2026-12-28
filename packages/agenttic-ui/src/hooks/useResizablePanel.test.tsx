@@ -341,12 +341,11 @@ describe( 'useResizablePanel', () => {
 		// Reset while the mount size-morph has not had a frame to settle yet: its
 		// late completion must not leave the reset spring running past pointerdown.
 		harness.renderSync();
+		// Motion caches its clock until a microtask runs. Without this, the reset
+		// doesn't complete the mount morph and the race never happens.
 		await Promise.resolve();
 
 		const { result } = harness.captured.current!;
-		// If the mount animation finishes as the reset replaces it, Motion loses track of the new one and can't stop it.
-		await vi.waitFor( () => expect( result.width.isAnimating() ).toBe( false ) );
-		await vi.waitFor( () => expect( result.height.isAnimating() ).toBe( false ) );
 		const target = result.resetToDefaultSize()!;
 		await act( async () => {
 			await new Promise< void >( ( resolve ) => frame.postRender( () => resolve() ) );
@@ -372,6 +371,39 @@ describe( 'useResizablePanel', () => {
 
 		result.clampToViewport();
 		expect( { width: result.width.get(), height: result.height.get() } ).toEqual( stopped );
+	} );
+
+	it( 'stops every size spring at pointerdown when a second reset replaced the first', async () => {
+		harness = renderHook( {
+			resizable: true,
+			defaultSize: DEFAULT_SIZE,
+			minSize: MIN_SIZE,
+			maxSize: MAX_SIZE,
+			chatState: 'expanded',
+			compactHeight: 56,
+		} );
+		// Same race as above: motion loses track of the first reset's spring.
+		harness.renderSync();
+		await Promise.resolve();
+
+		const { result } = harness.captured.current!;
+		const nextFrame = () =>
+			act( async () => {
+				await new Promise< void >( ( resolve ) => frame.postRender( () => resolve() ) );
+			} );
+		result.resetToDefaultSize();
+		await nextFrame();
+		result.resetToDefaultSize();
+		await nextFrame();
+
+		await act( async () => {
+			startResize( makeHandle( 'top-right' ), 0, 0 );
+		} );
+		const pressed = { width: result.width.get(), height: result.height.get() };
+		expect( pressed ).not.toEqual( DEFAULT_SIZE );
+		await nextFrame();
+
+		expect( { width: result.width.get(), height: result.height.get() } ).toEqual( pressed );
 	} );
 
 	it( 'does not grow past the bottom dock when dragging the bottom edge of a docked panel', async () => {
