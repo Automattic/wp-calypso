@@ -49,16 +49,16 @@ A4A and Classic render dotcom's site screens, the ones under `app-dotcom/routes/
 - **Hooks and components below the screen** get path params as props, and read search params with `useSearch( { strict: false } )`. They change search params with `router.navigate`, and read and remove one-shot params with `useConsumeSearchParams`.
 
 ```tsx
-export const sitePlansRoute = createRoute( {
+export const siteDomainsRoute = createRoute( {
 	getParentRoute: () => siteRoute,
-	path: 'plans',
+	path: 'domains',
 } ).lazy( () =>
-	import( '../../app-dotcom/routes/sites/site/plans' ).then( ( d ) =>
-		createLazyRoute( 'site-plans' )( {
+	import( '.' ).then( ( d ) =>
+		createLazyRoute( 'site-domains' )( {
 			component: () => (
 				<d.default
 					siteSlug={ siteRoute.useParams().siteSlug }
-					search={ sitePlansRoute.useSearch() }
+					search={ siteDomainsRoute.useSearch() }
 				/>
 			),
 		} )
