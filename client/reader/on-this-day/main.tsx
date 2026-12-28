@@ -9,7 +9,7 @@ import ReaderStream from 'calypso/reader/stream';
 import { useDispatch, useSelector } from 'calypso/state';
 import { selectSidebarRecentSite } from 'calypso/state/reader-ui/sidebar/actions';
 import getCurrentQueryArguments from 'calypso/state/selectors/get-current-query-arguments';
-import { useFollowingView } from '../following/view-preference';
+import { useFollowingView, useReaderView } from '../following/view-preference';
 import ViewToggle from '../following/view-toggle';
 import { WriteButton } from '../following/write-button';
 import { getOnThisDayStreamKey } from './get-stream-key';
@@ -23,6 +23,7 @@ const loadTrackResurrections = () =>
 
 function OnThisDayStream() {
 	const { currentView } = useFollowingView();
+	const { view } = useReaderView();
 	const query = useSelector( getCurrentQueryArguments );
 	const onThisDayStreamKey = useMemo( () => getOnThisDayStreamKey( query ), [ query ] );
 	const dispatch = useDispatch();
@@ -69,7 +70,12 @@ function OnThisDayStream() {
 					streamKey={ onThisDayStreamKey }
 				/>
 			) : (
-				<ReaderStream streamKey={ onThisDayStreamKey } trackScrollPage className="following">
+				<ReaderStream
+					streamKey={ onThisDayStreamKey }
+					trackScrollPage
+					className="following"
+					view={ view }
+				>
 					<NavigationHeader
 						title={ translate( 'On This Day' ) }
 						subtitle={ translate( 'Posts from this day in previous years.' ) }

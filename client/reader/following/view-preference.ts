@@ -28,13 +28,15 @@ export const useFollowingView = () => {
 
 // Separate from the preference above, which production still uses for the old views.
 export const READER_VIEW_PREFERENCE = 'reader_view';
-export type ReaderView = 'compact' | 'normal' | 'full-post';
+export type ReaderView = 'compact' | 'summary' | 'full-post';
 
 export const useReaderView = () => {
 	const dispatch = useDispatch();
-	const view: ReaderView = useSelector(
-		( state ) => getPreference( state, READER_VIEW_PREFERENCE ) ?? 'normal'
-	);
+	const savedView = useSelector( ( state ) => getPreference( state, READER_VIEW_PREFERENCE ) );
+	const view: ReaderView =
+		isEnabled( 'reader/views' ) && ( savedView === 'compact' || savedView === 'full-post' )
+			? savedView
+			: 'summary';
 
 	const setView = ( newView: ReaderView ) => {
 		dispatch( savePreference( READER_VIEW_PREFERENCE, newView ) );

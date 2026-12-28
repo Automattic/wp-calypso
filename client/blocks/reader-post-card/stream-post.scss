@@ -302,6 +302,11 @@
 			max-width: 100%;
 		}
 
+		// Keep the video's proportions when it's narrower than its `width` attribute.
+		video {
+			height: auto;
+		}
+
 		> :first-child {
 			margin-block-start: 0;
 		}

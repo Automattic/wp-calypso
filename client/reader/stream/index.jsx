@@ -57,11 +57,13 @@ import {
 	injectCustomBlock,
 	injectPrompts,
 	injectRecommendations,
+	startsNewDay,
 } from './utils';
 // minimal size for the two-column layout to show without cut off
 // 64 is padding, 8 is margin
 export const WIDE_DISPLAY_CUTOFF = 950 + 64 * 2 + 8 * 2;
 const GUESSED_POST_HEIGHT = 360;
+const GUESSED_HEADLINE_HEIGHT = 48;
 const noop = () => {};
 const pagesByKey = new Map();
 const inputTags = [ 'INPUT', 'SELECT', 'TEXTAREA' ];
@@ -138,6 +140,7 @@ class ReaderStream extends Component {
 		isLoggedIn: false,
 		wideLayout: false,
 		showBylineSecondarySiteLink: true,
+		view: 'summary',
 	};
 
 	state = {
@@ -204,7 +207,7 @@ class ReaderStream extends Component {
 		const node = listNode?.querySelector( '.card.is-selected' );
 
 		if ( node ) {
-			const titleLink = node.querySelector( '.stream-post__title a' );
+			const titleLink = node.querySelector( '.stream-post__title a, .headline-post__title a' );
 			if ( node.classList.contains( 'is-stream-post' ) && ! titleLink ) {
 				node.tabIndex = -1;
 				node.focus();
@@ -570,6 +573,21 @@ class ReaderStream extends Component {
 		);
 	};
 
+	renderDayHeading = ( index ) => {
+		const { items, translate } = this.props;
+		if ( ! startsNewDay( items, index ) ) {
+			return null;
+		}
+
+		return (
+			<h2 className="reader-stream__day">
+				{ new Intl.DateTimeFormat( translate.localeSlug, { dateStyle: 'long' } ).format(
+					new Date( items[ index ].date )
+				) }
+			</h2>
+		);
+	};
+
 	getPostRef = ( postKey ) => {
 		return keyToString( postKey );
 	};
@@ -596,11 +614,11 @@ class ReaderStream extends Component {
 			} );
 		};
 
-		return (
-			<Fragment key={ itemKey }>
-				{ this.renderAppPromo( index ) }
+		const isCompactView = this.props.view === 'compact';
+		const post = (
+			<>
 				<PostLifecycle
-					itemRef={ registerItemRef }
+					itemRef={ isCompactView ? undefined : registerItemRef }
 					isSelected={ isSelected }
 					handleClick={ showPost }
 					postKey={ postKey }
@@ -616,12 +634,30 @@ class ReaderStream extends Component {
 					showBylineSecondarySiteLink={ this.props.showBylineSecondarySiteLink }
 					index={ index }
 					compact={ this.props.useCompactCards }
+					view={ this.props.view }
 					siteId={ primarySiteId }
 					showFollowButton={ this.props.showFollowButton }
 					fixedHeaderHeight={ this.props.fixedHeaderHeight }
 					inStreamBlock={ postKey.isCustomBlock ? this.props.inStreamBlock : undefined }
 				/>
 				{ index === 0 && <ReaderPerformanceTrackerStop /> }
+			</>
+		);
+
+		if ( isCompactView ) {
+			// The list measures one element per item, so the day's heading has to be inside it.
+			return (
+				<div key={ itemKey } ref={ registerItemRef }>
+					{ this.renderDayHeading( index ) }
+					{ post }
+				</div>
+			);
+		}
+
+		return (
+			<Fragment key={ itemKey }>
+				{ this.renderAppPromo( index ) }
+				{ post }
 			</Fragment>
 		);
 	};
@@ -676,6 +712,7 @@ class ReaderStream extends Component {
 		// to be updated before we can remove it.
 		let baseClassnames = clsx( 'following', this.props.className, {
 			'reader-stream': ! this.props.useCompactCards,
+			'is-view-compact': this.props.view === 'compact',
 		} );
 		const SidebarContent =
 			typeof this.props.streamSidebar === 'function'
@@ -707,13 +744,16 @@ class ReaderStream extends Component {
 			const bodyContent = (
 				<>
 					<InfiniteList
-						key={ this.props.streamKey }
+						// Item heights differ between views, so start over when the view changes.
+						key={ `${ this.props.streamKey }-${ this.props.view }` }
 						ref={ this.setListContext }
 						items={ items }
 						// Avoid re-requests if the last page was already reached or if there was an error.
 						lastPage={ lastPage || !! this.props.error }
 						fetchingNextPage={ isRequesting }
-						guessedItemHeight={ GUESSED_POST_HEIGHT }
+						guessedItemHeight={
+							this.props.view === 'compact' ? GUESSED_HEADLINE_HEIGHT : GUESSED_POST_HEIGHT
+						}
 						fetchNextPage={ this.fetchNextPage }
 						getItemRef={ this.getPostRef }
 						renderItem={ this.renderPost }

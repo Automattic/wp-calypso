@@ -324,6 +324,26 @@ describe( 'Stream — render states', () => {
 		expect( emptyContent ).toHaveBeenCalled();
 	} );
 
+	it( 'groups posts under a heading per day in the Compact view only', async () => {
+		const posts = [
+			apiPost( 12, { date_liked: '2026-04-12T12:00:00' } ),
+			apiPost( 11, { date_liked: '2026-04-12T10:00:00' } ),
+			apiPost( 10, { date_liked: '2026-04-10T12:00:00' } ),
+		];
+		mockLikesEndpoint( posts );
+		const { unmount } = renderStream( { view: 'compact' } );
+		await waitFor( () => expect( screen.getByTestId( 'post-10' ) ).toBeVisible() );
+		expect(
+			screen.getAllByRole( 'heading', { level: 2 } ).map( ( heading ) => heading.textContent )
+		).toEqual( [ 'April 12, 2026', 'April 10, 2026' ] );
+		unmount();
+
+		mockLikesEndpoint( posts );
+		renderStream();
+		await waitFor( () => expect( screen.getByTestId( 'post-10' ) ).toBeVisible() );
+		expect( screen.queryByRole( 'heading', { level: 2 } ) ).not.toBeInTheDocument();
+	} );
+
 	it( 'renders the default empty content when emptyContent is not provided', async () => {
 		mockLikesEndpoint( [] );
 		renderStream();

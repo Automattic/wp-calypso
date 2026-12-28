@@ -4,6 +4,7 @@ import { uniqBy } from '@automattic/js-utils';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
 import { PureComponent } from 'react';
+import { HeadlineTime } from 'calypso/blocks/reader-post-card/headline-post';
 import UnreadIndicator from 'calypso/blocks/reader-post-card/unread-indicator';
 import UserAvatar from 'calypso/blocks/user-avatar';
 import { useFeedQuery } from 'calypso/reader/data/feed';
@@ -169,7 +170,11 @@ export class CrossPost extends PureComponent {
 			>
 				<div className="reader__x-post-avatar">
 					{ this.props.isUnread && <UnreadIndicator /> }
-					<UserAvatar user={ post.author } size={ 40 } />
+					{ this.props.view === 'compact' ? (
+						<HeadlineTime date={ post.date } />
+					) : (
+						<UserAvatar user={ post.author } size={ 40 } />
+					) }
 				</div>
 
 				<div className="reader__x-post">

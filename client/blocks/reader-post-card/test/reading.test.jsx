@@ -9,7 +9,7 @@ import {
 } from '@automattic/api-queries';
 import { analyticsEvents } from '@automattic/calypso-analytics';
 import { QueryClient } from '@tanstack/react-query';
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import { bumpStatWithPageView } from 'calypso/lib/analytics/mc';
@@ -219,6 +219,81 @@ describe( 'Reading a post from a stream card', () => {
 				expect( bumpStatWithPageView ).toHaveBeenCalledOnce();
 			}
 		);
+	} );
+
+	describe( 'in the Full post view', () => {
+		let showEnd;
+
+		beforeEach( () => {
+			vi.useFakeTimers();
+			vi.stubGlobal(
+				'IntersectionObserver',
+				class {
+					constructor( callback ) {
+						showEnd = ( isIntersecting ) => act( () => callback( [ { isIntersecting } ] ) );
+					}
+					observe = vi.fn();
+					disconnect = vi.fn();
+				}
+			);
+		} );
+		afterEach( () => {
+			vi.useRealTimers();
+			vi.unstubAllGlobals();
+		} );
+
+		const wait = ( ms ) => act( () => vi.advanceTimersByTimeAsync( ms ) );
+
+		it( 'shows the entire post without a toggle, and leaves it unread', async () => {
+			renderCard( {}, { view: 'full-post' } );
+			await wait( 5000 );
+			expect( screen.getByText( 'We made it to the lake.' ) ).toBeVisible();
+			expect( screen.queryByRole( 'button', { name: 'Read more' } ) ).not.toBeInTheDocument();
+			expect( screen.queryByRole( 'button', { name: 'Show less' } ) ).not.toBeInTheDocument();
+			expect( markReaderPostsAsSeen ).not.toHaveBeenCalled();
+		} );
+
+		it( 'marks the post as read once its end stays on screen, without counting an open', async () => {
+			renderCard( {}, { view: 'full-post' } );
+			showEnd( true );
+			await wait( 2000 );
+			expect( markReaderPostsAsSeen ).toHaveBeenCalledExactlyOnceWith( isRead );
+			expect( bumpStatWithPageView ).toHaveBeenCalledOnce();
+			expect( opens() ).toHaveLength( 0 );
+		} );
+
+		it( 'leaves the post unread when its end is only scrolled past', async () => {
+			renderCard( {}, { view: 'full-post' } );
+			showEnd( true );
+			await wait( 1000 );
+			showEnd( false );
+			await wait( 5000 );
+			expect( markReaderPostsAsSeen ).not.toHaveBeenCalled();
+		} );
+
+		it( 'keeps the link to the site on excerpt-only posts', () => {
+			renderCard( { use_excerpt: true }, { view: 'full-post' } );
+			expect( screen.getByRole( 'link', { name: 'Read on site' } ) ).toBeVisible();
+			expect( screen.queryByText( 'We made it to the lake.' ) ).not.toBeInTheDocument();
+		} );
+	} );
+
+	describe( 'in the Compact view', () => {
+		it( 'shows only the headline, and opens the post in the Reader', async () => {
+			const { user, onClick } = renderCard( {}, { view: 'compact' } );
+			expect( screen.queryByText( /We headed north/ ) ).not.toBeInTheDocument();
+			expect( screen.queryByRole( 'button', { name: /comment/i } ) ).not.toBeInTheDocument();
+			expect( screen.getByRole( 'img', { name: 'Unread' } ) ).toBeVisible();
+
+			await user.click( screen.getByRole( 'link', { name: post.title } ) );
+			expect( onClick ).toHaveBeenCalledOnce();
+			expect( clickouts() ).toStrictEqual( [] );
+		} );
+
+		it( 'uses the excerpt as the headline of an untitled post', () => {
+			renderCard( { title: '' }, { view: 'compact' } );
+			expect( screen.getByRole( 'link', { name: post.excerpt } ) ).toBeVisible();
+		} );
 	} );
 
 	describe( 'on its own site', () => {

@@ -32,7 +32,7 @@ describe( 'ViewMenu', () => {
 		nock.cleanAll();
 	} );
 
-	it( 'offers the three views, with Normal selected by default', async () => {
+	it( 'offers the three views, with Summary selected by default', async () => {
 		const user = userEvent.setup();
 		renderMenu();
 		await openMenu( user );
@@ -40,10 +40,10 @@ describe( 'ViewMenu', () => {
 		expect( screen.getByRole( 'group', { name: 'View' } ) ).toBeVisible();
 		expect( screen.getAllByRole( 'menuitemradio' ).map( ( item ) => item.textContent ) ).toEqual( [
 			'Compact',
-			'Normal',
+			'Summary',
 			'Full post',
 		] );
-		expect( screen.getByRole( 'menuitemradio', { checked: true } ) ).toHaveTextContent( 'Normal' );
+		expect( screen.getByRole( 'menuitemradio', { checked: true } ) ).toHaveTextContent( 'Summary' );
 	} );
 
 	it( 'selects the saved view', async () => {
