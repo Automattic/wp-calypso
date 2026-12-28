@@ -1,11 +1,11 @@
-const fs = require( 'fs' );
 const path = require( 'path' );
 // The server and the build tools run from the repo root, which holds `config/`, `public/` and `build/`.
 const repoRoot = process.cwd();
 const configPath = path.resolve( repoRoot, 'config' );
-const envFile = path.resolve( repoRoot, '.env' );
-if ( fs.existsSync( envFile ) ) {
-	process.loadEnvFile( envFile );
+try {
+	process.loadEnvFile( path.resolve( repoRoot, '.env' ) );
+} catch {
+	// `.env` is optional, and a sandbox can block reading it.
 }
 const { default: createConfig, resolveTemplates } = require( '@automattic/create-calypso-config' );
 const { getWorktreePort } = require( './default-port' );
