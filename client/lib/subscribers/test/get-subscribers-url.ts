@@ -16,7 +16,7 @@ function makeState( {
 	jetpackConnection = jetpack,
 	isAtomic = false,
 	isWpcomFlex = false,
-	isGarden = false,
+	activePlugins,
 	jetpackVersion,
 	adminUrl = ADMIN_URL,
 }: {
@@ -24,7 +24,7 @@ function makeState( {
 	jetpackConnection?: boolean;
 	isAtomic?: boolean;
 	isWpcomFlex?: boolean;
-	isGarden?: boolean;
+	activePlugins?: string[];
 	jetpackVersion?: string;
 	adminUrl?: string | null;
 } = {} ) {
@@ -38,10 +38,10 @@ function makeState( {
 					jetpack,
 					jetpack_connection: jetpackConnection,
 					is_wpcom_flex: isWpcomFlex,
-					is_garden: isGarden,
 					options: {
 						admin_url: adminUrl,
 						is_wpcom_atomic: isAtomic,
+						jetpack_connection_active_plugins: activePlugins,
 						jetpack_version: jetpackVersion,
 					},
 				},
@@ -57,8 +57,6 @@ describe( 'getSubscribersUrl()', () => {
 
 	test.each( [
 		[ 'Atomic', { jetpack: true, isAtomic: true } ],
-		[ 'Flex', { jetpack: true, isWpcomFlex: true } ],
-		[ 'Garden', { jetpack: true, isGarden: true } ],
 		[ 'Atomic with jetpack_connection only', { jetpackConnection: true, isAtomic: true } ],
 	] )( 'sends a %s site to wp-admin even when its Jetpack version is unknown', ( _, site ) => {
 		expect( getSubscribersUrl( makeState( site ), SITE_ID ) ).toBe( SUBSCRIBERS_URL );
@@ -150,6 +148,23 @@ describe( 'getSubscribersUrl()', () => {
 		expect(
 			getSubscribersUrl( state, SITE_ID, { subscriptionId: 944012532, addSubscribers: true } )
 		).toBe( 'https://wordpress.com/subscribers/example.com/944012532#add-subscribers' );
+	} );
+
+	test.each( [
+		[ 'Flex site with unknown version', { jetpack: true, isWpcomFlex: true } ],
+		[
+			'standalone Jetpack plugin site',
+			{
+				jetpack: false,
+				jetpackConnection: true,
+				activePlugins: [ 'jetpack-boost' ],
+				jetpackVersion: '16.1',
+			},
+		],
+	] )( 'keeps a %s on Jetpack Cloud', ( _, site ) => {
+		expect( getSubscribersUrl( makeState( site ), SITE_ID ) ).toBe(
+			'https://cloud.jetpack.com/subscribers/example.com'
+		);
 	} );
 } );
 

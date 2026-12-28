@@ -8,6 +8,7 @@ import {
 	getSiteAdminUrl,
 	getSiteOption,
 	getSiteSlug,
+	hasJetpackActivePlugins,
 	isJetpackSite,
 } from 'calypso/state/sites/selectors';
 import type { NewsletterAdminUrlOptions } from '@automattic/newsletter-urls';
@@ -54,9 +55,13 @@ export function isSelfHostedJetpackSite( state: AppState, siteId: number | null 
 	return Boolean( isJetpackSite( state, siteId, { treatAtomicAsJetpackSite: false } ) );
 }
 
+function isSelfHostedWithoutJetpackPlugin( site: ReturnType< typeof getRawSite > ): boolean {
+	return Boolean( site?.jetpack_connection && ! site.jetpack && ! isWpcomHostedSite( site ) );
+}
+
 function isDisconnectedSelfHostedSite( state: AppState, siteId: number | null ): boolean {
 	const site = getRawSite( state, siteId );
-	return Boolean( site?.jetpack_connection && ! site.jetpack && ! isWpcomHostedSite( site ) );
+	return isSelfHostedWithoutJetpackPlugin( site ) && ! hasJetpackActivePlugins( site );
 }
 
 /**
@@ -68,12 +73,12 @@ export function hasNewsletterSubscribersPage( state: AppState, siteId: number | 
 		return true;
 	}
 
-	if ( isDisconnectedSelfHostedSite( state, siteId ) ) {
+	if ( isSelfHostedWithoutJetpackPlugin( getRawSite( state, siteId ) ) ) {
 		return false;
 	}
 
 	return siteHasNewsletterSubscribersPage( {
-		isSelfHostedJetpack: isSelfHostedJetpackSite( state, siteId ),
+		isSelfHostedJetpack: !! isJetpackSite( state, siteId, { treatAtomicAsJetpackSite: false } ),
 		jetpackVersion: getSiteOption( state, siteId, 'jetpack_version' ) as string | undefined,
 	} );
 }
