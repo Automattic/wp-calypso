@@ -1,6 +1,5 @@
-import { useHasEnTranslation } from '@automattic/i18n-utils';
 import { Icon } from '@wordpress/components';
-import { __, sprintf } from '@wordpress/i18n';
+import { __ } from '@wordpress/i18n';
 import { close, info } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
 import { intlFormat } from 'date-fns';
@@ -25,16 +24,12 @@ const CancelPurchaseFeatureList = ( {
 	displayVariant,
 	cancellationFeatures,
 	cancellationChanges,
-	atomicTransferDate,
 }: {
 	purchase: Purchase;
 	displayVariant: DisplayVariant;
 	cancellationFeatures: CancellationFeature[];
 	cancellationChanges: FeatureObject[];
-	atomicTransferDate?: string;
 } ) => {
-	const hasEnTranslation = useHasEnTranslation();
-
 	// Use the server-provided cancellation feature list, falling back to a
 	// per-product-type item so every confirmation screen shows at least one
 	// concrete thing the user is giving up.
@@ -74,20 +69,6 @@ const CancelPurchaseFeatureList = ( {
 		displayVariant === 'remove'
 			? getRemoveLossIntro( purchase )
 			: getCancelLossIntro( purchase, fullExpiryDate, inGracePeriod );
-
-	let changesIntro: string = purchase.is_plan
-		? __( 'We will also make these changes to your site:' )
-		: __( "Here's what will happen:" );
-	if (
-		atomicTransferDate &&
-		hasEnTranslation( 'On %(atomicTransferDate)s, we will also make these changes to your site:' )
-	) {
-		changesIntro = sprintf(
-			/* translators: %(atomicTransferDate)s is a date */
-			__( 'On %(atomicTransferDate)s, we will also make these changes to your site:' ),
-			{ atomicTransferDate }
-		);
-	}
 
 	return (
 		<Stack direction="column" gap="xl">
@@ -131,7 +112,11 @@ const CancelPurchaseFeatureList = ( {
 			) }
 			{ cancellationChanges.length > 0 && (
 				<Stack direction="column" gap="sm">
-					<Text render={ <p /> }>{ changesIntro }</Text>
+					<Text render={ <p /> }>
+						{ purchase.is_plan
+							? __( 'We will also make these changes to your site:' )
+							: __( "Here's what will happen:" ) }
+					</Text>
 					<Stack
 						direction="column"
 						gap="xs"

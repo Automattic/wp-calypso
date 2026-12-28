@@ -1,4 +1,5 @@
 import { HostingFeatures } from '@automattic/api-core';
+import { useHasEnTranslation } from '@automattic/i18n-utils';
 import { createInterpolateElement } from '@wordpress/element';
 import { sprintf, __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
@@ -72,6 +73,10 @@ export default function CancellationMainContent( {
 	const isGSuite = isGSuiteOrGoogleWorkspaceProductSlug( purchase.product_slug );
 	const isSplitCancelRemoveEnabled = useIsSplitCancelRemoveEnabled();
 	const locale = useIntlLocale();
+	const hasEnTranslation = useHasEnTranslation();
+	const atomicTransferDate = atomicTransfer?.created_at
+		? formatDate( new Date( atomicTransfer.created_at ), locale )
+		: undefined;
 
 	const atomicRevertChanges = [
 		{
@@ -92,7 +97,19 @@ export default function CancellationMainContent( {
 		},
 		{
 			getSlug: () => 'revertThemesAndSettings',
-			getTitle: () => __( 'Switch to the settings and theme you had before you upgraded.' ),
+			getTitle: () =>
+				atomicTransferDate &&
+				hasEnTranslation(
+					'Switch back to the settings and theme your site had on %(atomicTransferDate)s, before plugins, custom themes, or hosting features were enabled.'
+				)
+					? sprintf(
+							/* translators: %(atomicTransferDate)s is a date */
+							__(
+								'Switch back to the settings and theme your site had on %(atomicTransferDate)s, before plugins, custom themes, or hosting features were enabled.'
+							),
+							{ atomicTransferDate }
+						)
+					: __( 'Switch to the settings and theme you had before you upgraded.' ),
 		},
 	];
 
@@ -102,11 +119,6 @@ export default function CancellationMainContent( {
 		! isDomainRegistrationPurchase &&
 		purchase.is_plan &&
 		Boolean( atomicTransfer?.created_at );
-	const atomicTransferDate =
-		isAtomicRevert && atomicTransfer
-			? formatDate( new Date( atomicTransfer.created_at ), locale )
-			: undefined;
-
 	const defaultChanges = [];
 	if ( isAtomicRevert ) {
 		defaultChanges.push( ...atomicRevertChanges );
@@ -254,7 +266,6 @@ export default function CancellationMainContent( {
 				displayVariant={ displayVariant }
 				cancellationFeatures={ cancellationFeatures }
 				cancellationChanges={ cancellationChanges }
-				atomicTransferDate={ atomicTransferDate }
 			/>
 
 			{ isAtomicRevert && site && hasHostingFeature( site, HostingFeatures.BACKUPS_SELF_SERVE ) && (

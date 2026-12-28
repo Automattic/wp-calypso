@@ -424,12 +424,11 @@ describe( '<CancellationMainContent />', () => {
 			/>
 		);
 
-		expect(
-			screen.getByText( 'On Jan 15, 2024, we will also make these changes to your site:' )
-		).toBeVisible();
+		expect( screen.getByText( 'We will also make these changes to your site:' ) ).toBeVisible();
+		expect( screen.getByText( /settings and theme your site had on Jan 15, 2024/ ) ).toBeVisible();
 	} );
 
-	test( 'the dated heading falls back to the undated one until it is translated', () => {
+	test( 'the dated list item falls back to the undated one until it is translated', () => {
 		mockHasEnTranslation.mockReturnValue( false );
 
 		render(
@@ -440,7 +439,9 @@ describe( '<CancellationMainContent />', () => {
 			/>
 		);
 
-		expect( screen.getByText( 'We will also make these changes to your site:' ) ).toBeVisible();
+		expect(
+			screen.getByText( 'Switch to the settings and theme you had before you upgraded.' )
+		).toBeVisible();
 		expect( screen.queryByText( /Jan 15, 2024/ ) ).not.toBeInTheDocument();
 	} );
 
