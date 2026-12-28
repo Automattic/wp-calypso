@@ -1,11 +1,14 @@
 import { isWpError } from '@automattic/api-core';
 import {
+	queryClient,
 	revokeWebSessionMutation,
 	userSettingsQuery,
 	WEB_SESSIONS_PER_PAGE,
 	webSessionsQuery,
+	webSessionsQueryKey,
 } from '@automattic/api-queries';
 import config from '@automattic/calypso-config';
+import { browserLocation } from '@automattic/calypso-url';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { Icon } from '@wordpress/components';
@@ -15,6 +18,7 @@ import { __ } from '@wordpress/i18n';
 import { desktop, globe, mobile, tablet } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
 import { useEffect, useState } from 'react';
+import UnknownError from '../../../../../app/500';
 import { redirectAfterSessionEnd } from '../../../../../app/auth';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
 import { useIntlLocale } from '../../../../../app/locale';
@@ -24,7 +28,7 @@ import { DataViewsCard } from '../../../../../components/dataviews-card';
 import Notice, { RouterNoticeActionLink } from '../../../../../components/notice';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
-import { wpcomLink } from '../../../../../utils/link';
+import { reauthRequiredLink, wpcomLink } from '../../../../../utils/link';
 import { securitySessionsRoute } from './route';
 
 function getDeviceIcon( platform: string ) {
@@ -74,11 +78,21 @@ function getLogoutMessage( isCurrent: boolean | null ) {
 	);
 }
 
+function sessionAccessError( error: unknown ) {
+	if ( ! isWpError( error ) ) {
+		return;
+	}
+	const code = error.code ?? error.error;
+	if ( code === 'reauthorization_required' || code === 'two_step_required' ) {
+		return code;
+	}
+}
+
 function ActiveSessions() {
 	const isNarrow = useViewportMatch( 'xlarge', '<' );
 	const { page } = securitySessionsRoute.useLoaderDeps();
 	const navigate = securitySessionsRoute.useNavigate();
-	const { data } = useSuspenseQuery( webSessionsQuery( page ) );
+	const { data, error } = useSuspenseQuery( webSessionsQuery( page ) );
 	const locale = useIntlLocale();
 	const dateFormat = new Intl.DateTimeFormat( locale, { dateStyle: 'medium', timeStyle: 'short' } );
 	const countries = new Intl.DisplayNames( locale, { type: 'region' } );
@@ -111,12 +125,17 @@ function ActiveSessions() {
 	const { mutate, isPending } = useMutation( {
 		...withSnackbar( revokeWebSessionMutation(), {
 			success: ( _, { isCurrent } ) => ( isCurrent ? undefined : __( 'Session logged out.' ) ),
-			error: ( error ) =>
-				isWpError( error ) && error.statusCode === 404
+			error: ( error ) => {
+				if ( sessionAccessError( error ) ) {
+					return;
+				}
+				return isWpError( error ) && error.statusCode === 404
 					? __( 'This session has already ended.' )
-					: __( 'Could not log out this session. Please try again.' ),
+					: __( 'Could not log out this session. Please try again.' );
+			},
 		} ),
 		networkMode: 'always',
+		throwOnError: ( error ) => Boolean( sessionAccessError( error ) ),
 		onSuccess: ( _, { isCurrent } ) => {
 			if ( isCurrent ) {
 				return redirectAfterSessionEnd( config( 'wpcom_login_url' ) || wpcomLink( '/log-in' ) );
@@ -132,6 +151,10 @@ function ActiveSessions() {
 			} );
 		}
 	}, [ page, data.totalPages, navigate ] );
+
+	if ( isWpError( error ) && ( error.statusCode === 401 || error.statusCode === 403 ) ) {
+		throw error;
+	}
 
 	const confirmLogout = () => {
 		if ( ! selected?.sessionId || isPending ) {
@@ -234,6 +257,10 @@ export default function SecuritySessionsScreen() {
 		return null;
 	}
 
+	return <SessionsPage twoStepEnabled={ twoStepEnabled } />;
+}
+
+function SessionsPage( { twoStepEnabled }: { twoStepEnabled: boolean } ) {
 	return (
 		<PageLayout
 			size={ twoStepEnabled ? 'large' : 'small' }
@@ -263,4 +290,22 @@ export default function SecuritySessionsScreen() {
 			) }
 		</PageLayout>
 	);
+}
+
+export function SessionsError( { error }: { error: unknown } ) {
+	const code = sessionAccessError( error );
+	useEffect( () => {
+		queryClient.removeQueries( { queryKey: webSessionsQueryKey } );
+		if ( code === 'reauthorization_required' ) {
+			browserLocation.assign( reauthRequiredLink() );
+		}
+	}, [ code ] );
+
+	if ( code === 'reauthorization_required' ) {
+		return null;
+	}
+	if ( code === 'two_step_required' ) {
+		return <SessionsPage twoStepEnabled={ false } />;
+	}
+	return <UnknownError error={ error } />;
 }

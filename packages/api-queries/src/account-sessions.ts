@@ -24,8 +24,7 @@ export const revokeWebSessionMutation = () =>
 				return;
 			}
 			if ( ! error || ( isWpError( error ) && error.statusCode === 404 ) ) {
-				queryClient.removeQueries( { queryKey: webSessionsQueryKey, type: 'inactive' } );
-				return queryClient.invalidateQueries( { queryKey: webSessionsQueryKey } );
+				return queryClient.resetQueries( { queryKey: webSessionsQueryKey } );
 			}
 		},
 	} );

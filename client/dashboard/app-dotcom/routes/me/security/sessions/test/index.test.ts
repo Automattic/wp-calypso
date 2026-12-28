@@ -4,9 +4,11 @@
 
 import { userSettingsQuery } from '@automattic/api-queries';
 import config from '@automattic/calypso-config';
+import { browserLocation } from '@automattic/calypso-url';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
+import { vi } from 'vitest';
 import {
 	mockTeams,
 	mockUserSettings,
@@ -16,7 +18,10 @@ import {
 import '..';
 
 describe( '<SecuritySessionsScreen>', () => {
-	afterEach( () => config.disable( 'me/sessions' ) );
+	afterEach( () => {
+		config.disable( 'me/sessions' );
+		vi.restoreAllMocks();
+	} );
 
 	const session = {
 		session_id: 'current',
@@ -117,6 +122,97 @@ describe( '<SecuritySessionsScreen>', () => {
 		enabled = true;
 		await act( () => queryClient.refetchQueries( userSettingsQuery() ) );
 		expect( await screen.findByText( 'Linux' ) ).toBeVisible();
+	} );
+
+	async function openLogout( isCurrent: boolean | null ) {
+		config.enable( 'me/sessions' );
+		mockUserSettings( { two_step_enabled: true } );
+		mockTeams( [ { slug: 'a8c' } ] );
+		const assign = vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+		const api = nock( 'https://public-api.wordpress.com' );
+		api
+			.get( '/wpcom/v2/me/sessions' )
+			.query( true )
+			.reply( 200, [ { ...session, is_current: isCurrent } ] );
+		const user = userEvent.setup();
+		const { unmount } = renderRoute( '/me/security/sessions' );
+		await user.click( await screen.findByRole( 'button', { name: 'Log out' } ) );
+		const dialog = await screen.findByRole( 'dialog' );
+		const confirm = () => user.click( within( dialog ).getByRole( 'button', { name: 'Log out' } ) );
+		const logout = api.delete( '/wpcom/v2/me/sessions/current' ).query( true );
+		return { api, assign, confirm, dialog, logout, unmount };
+	}
+
+	test.each( [ false, true ] )(
+		'clears account data and redirects after current logout (unmounted: %s)',
+		async ( leave ) => {
+			const { api, assign, confirm, dialog, logout, unmount } = await openLogout( true );
+			expect( dialog ).toHaveTextContent( 'logged out of this browser' );
+			const response = Promise.withResolvers< [ number, string ] >();
+			logout.reply( () => response.promise );
+			const refresh = nock( 'https://public-api.wordpress.com' )
+				.get( '/wpcom/v2/me/sessions' )
+				.query( true )
+				.reply( 200, [] );
+			localStorage.setItem( 'REACT_QUERY_OFFLINE_CACHE', 'cached' );
+			await confirm();
+			await waitFor( () => expect( api.isDone() ).toBe( true ) );
+			if ( leave ) {
+				unmount();
+			}
+			response.resolve( [ 204, '' ] );
+			await waitFor( () =>
+				expect( assign ).toHaveBeenCalledWith( expect.stringContaining( '/log-in' ) )
+			);
+			expect( localStorage.getItem( 'REACT_QUERY_OFFLINE_CACHE' ) ).toBeNull();
+			expect( refresh.isDone() ).toBe( false );
+		}
+	);
+
+	test( 'warns and refreshes without redirecting when the current session is unknown', async () => {
+		const { api, assign, confirm, dialog, logout } = await openLogout( null );
+		expect( dialog ).toHaveTextContent( 'If this is your current session' );
+		logout.reply( 204 );
+		api.get( '/wpcom/v2/me/sessions' ).query( true ).reply( 200, [] );
+		await confirm();
+		expect( await screen.findByText( 'No active web sessions found.' ) ).toBeVisible();
+		expect( assign ).not.toHaveBeenCalled();
+	} );
+
+	test( 'sends the user to reauthorize when verification expires before logout', async () => {
+		const { assign, confirm, logout } = await openLogout( false );
+		logout.reply( 401, { code: 'reauthorization_required', message: 'Verification expired' } );
+		await confirm();
+		await waitFor( () =>
+			expect( assign ).toHaveBeenCalledWith( expect.stringContaining( '/me/reauth-required' ) )
+		);
+		expect( screen.queryByText( 'Windows' ) ).not.toBeInTheDocument();
+	} );
+
+	test( 'does not restore a revoked session when the list fails to refresh', async () => {
+		const { api, confirm, logout } = await openLogout( false );
+		logout.reply( 204 );
+		api
+			.get( '/wpcom/v2/me/sessions' )
+			.query( true )
+			.reply( 503, { code: 'unavailable', message: 'Session list unavailable.' } );
+		await confirm();
+		expect( await screen.findByText( 'Session list unavailable.' ) ).toBeVisible();
+		expect( screen.queryByText( 'Windows' ) ).not.toBeInTheDocument();
+	} );
+
+	test( 'hides revoked sessions if the refresh requires two-step setup', async () => {
+		const { api, confirm, logout } = await openLogout( false );
+		logout.reply( 204 );
+		api
+			.get( '/wpcom/v2/me/sessions' )
+			.query( true )
+			.reply( 403, { code: 'two_step_required', message: 'Enable two-step authentication.' } );
+		await confirm();
+		expect(
+			await screen.findByRole( 'link', { name: 'Set up two-step authentication' } )
+		).toBeVisible();
+		expect( screen.queryByText( 'Windows' ) ).not.toBeInTheDocument();
 	} );
 
 	async function confirmSessionLogout( status: number ) {

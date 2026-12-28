@@ -51,5 +51,10 @@ export const securitySessionsRoute = createRoute( {
 		return { twoStepEnabled: true };
 	},
 } ).lazy( () =>
-	import( '.' ).then( ( d ) => createLazyRoute( 'security-sessions' )( { component: d.default } ) )
+	import( '.' ).then( ( d ) =>
+		createLazyRoute( 'security-sessions' )( {
+			component: d.default,
+			errorComponent: d.SessionsError,
+		} )
+	)
 );
