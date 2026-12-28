@@ -358,4 +358,90 @@ describe( 'LostPasswordForm', () => {
 		expect( submitButton ).not.toHaveClass( 'is-busy' );
 		expect( submitButton ).toBeDisabled();
 	} );
+
+	describe( 'Woo Jetpack Connect account lookup', () => {
+		const lookupResponse = ( data, status = 200 ) => ( {
+			ok: status >= 200 && status < 300,
+			status,
+			json: vi.fn().mockResolvedValue( data ),
+		} );
+		const resetResponse = () => ( {
+			ok: true,
+			status: 200,
+			text: vi.fn().mockResolvedValue( '<html></html>' ),
+		} );
+		const submit = async ( userLogin = 'user@example.com' ) => {
+			render(
+				<LostPasswordForm redirectToAfterLoginUrl="" oauth2ClientId="" locale="" isWooJPC />
+			);
+			await userEvent.type(
+				screen.getByRole( 'textbox', { name: 'Email address or username' } ),
+				userLogin
+			);
+			await userEvent.click( screen.getByRole( 'button', { name: /Reset my password/i } ) );
+		};
+
+		test( 'sends a fresh login session with the lookup and a new session with the reset request', async () => {
+			getBlackboxSessionId
+				.mockResolvedValueOnce( 'lookup-session' )
+				.mockResolvedValueOnce( 'reset-session' );
+			mockFetch
+				.mockResolvedValueOnce( lookupResponse( { passwordless: false } ) )
+				.mockResolvedValueOnce( resetResponse() );
+
+			await submit( 'user+jpc@example.com' );
+
+			await waitFor( () => expect( mockFetch ).toHaveBeenCalledTimes( 2 ) );
+			expect( mockFetch.mock.calls[ 0 ][ 0 ] ).toBe(
+				'https://public-api.wordpress.com/rest/v1.1/users/user%2Bjpc%40example.com/auth-options?blackbox_session_id=lookup-session'
+			);
+			const [ resetUrl, resetOptions ] = mockFetch.mock.calls[ 1 ];
+			expect( resetUrl ).toBe( 'https://example.com/wp-login.php?action=lostpassword' );
+			expect( resetOptions.body.get( 'blackbox_session_id' ) ).toBe( 'reset-session' );
+			expect( getBlackboxSessionId.mock.calls ).toEqual( [
+				[ expect.any( String ), expect.anything(), 'login', { fresh: true } ],
+				[ expect.any( String ), expect.anything(), 'password_reset', { fresh: true } ],
+			] );
+		} );
+
+		test( 'falls back to the reset request when the lookup fails', async () => {
+			mockFetch
+				.mockResolvedValueOnce( lookupResponse( { error: 'unknown_user' }, 404 ) )
+				.mockResolvedValueOnce( resetResponse() );
+
+			await submit();
+
+			await waitFor( () => expect( mockFetch ).toHaveBeenCalledTimes( 2 ) );
+			expect( mockFetch.mock.calls[ 1 ][ 0 ] ).toBe(
+				'https://example.com/wp-login.php?action=lostpassword'
+			);
+		} );
+
+		test( 'sends nothing when the form becomes inactive while collecting', async () => {
+			getBlackboxSessionId.mockResolvedValueOnce( null );
+
+			await submit();
+
+			await waitFor( () => expect( getBlackboxSessionId ).toHaveBeenCalledTimes( 1 ) );
+			expect( mockFetch ).not.toHaveBeenCalled();
+			expect( screen.getByRole( 'button', { name: /Reset my password/i } ) ).not.toHaveClass(
+				'is-busy'
+			);
+		} );
+
+		test( 'looks up without a session when the lost-password feature flag is off', async () => {
+			config.disable( 'blackbox-lost-password' );
+			mockFetch
+				.mockResolvedValueOnce( lookupResponse( { passwordless: false } ) )
+				.mockResolvedValueOnce( resetResponse() );
+
+			await submit();
+
+			await waitFor( () => expect( mockFetch ).toHaveBeenCalledTimes( 2 ) );
+			expect( mockFetch.mock.calls[ 0 ][ 0 ] ).toBe(
+				'https://public-api.wordpress.com/rest/v1.1/users/user%40example.com/auth-options'
+			);
+			expect( getBlackboxSessionId ).not.toHaveBeenCalled();
+		} );
+	} );
 } );

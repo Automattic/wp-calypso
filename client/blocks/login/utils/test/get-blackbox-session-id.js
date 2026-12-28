@@ -4,6 +4,7 @@
 import { vi } from 'vitest';
 import { createBlackboxInstance } from '../__mocks__/blackbox-instance';
 import { loadBlackboxSdk } from '../blackbox-sdk';
+import { activateBlackboxSurface } from '../blackbox-surface';
 import { getBlackboxSessionId } from '../get-blackbox-session-id';
 
 vi.mock( '../blackbox-sdk', () => ( {
@@ -49,6 +50,42 @@ describe( 'getBlackboxSessionId', () => {
 			);
 		}
 	);
+
+	test( 'with fresh, retires the session after switching the flow and returns its replacement', async () => {
+		sdk.api.reset.mockImplementation( () =>
+			sdk.setState( { status: 'ready', sessionId: 'fresh' } )
+		);
+		await expect(
+			getBlackboxSessionId( 'login-key', undefined, 'login', { fresh: true } )
+		).resolves.toBe( 'fresh' );
+		expect( sdk.api.configure ).toHaveBeenCalledWith(
+			expect.objectContaining( { apiKey: 'login-key', flow: 'login' } )
+		);
+		expect( sdk.api.reset ).toHaveBeenCalledTimes( 1 );
+		expect( sdk.api.configure.mock.invocationCallOrder[ 0 ] ).toBeLessThan(
+			sdk.api.reset.mock.invocationCallOrder[ 0 ]
+		);
+	} );
+
+	test( 'with fresh, cancels without a reset when another surface is active', async () => {
+		const inactive = activateBlackboxSurface( 'login-key' );
+		const active = activateBlackboxSurface( 'login-key' );
+		try {
+			await expect(
+				getBlackboxSessionId( 'login-key', inactive.signal, 'login', { fresh: true } )
+			).resolves.toBeNull();
+			expect( sdk.api.reset ).not.toHaveBeenCalled();
+			expect( sdk.listeners.size ).toBe( 0 );
+		} finally {
+			active.deactivate();
+			inactive.deactivate();
+		}
+	} );
+
+	test( 'does not retire the session without fresh', async () => {
+		await getBlackboxSessionId( 'login-key', undefined, 'login' );
+		expect( sdk.api.reset ).not.toHaveBeenCalled();
+	} );
 
 	test.each( [ 'timeout', 'error' ] )( 'retains a valid ID after %s', async ( outcome ) => {
 		sdk.api.flush.mockResolvedValue( { sessionId: 'sid', challengePending: false, outcome } );

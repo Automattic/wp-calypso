@@ -7,12 +7,16 @@ import { configureBlackbox, getBlackboxSignal } from 'calypso/blocks/login/utils
  * @param {string} apiKey Public key for this surface.
  * @param {AbortSignal} [signal] Lifetime of the submitting form.
  * @param {'login'|'signup'|'password_reset'} collectFlow Collect flow sent as `X-Blackbox-Flow`.
+ * @param {{ fresh?: boolean }} [options] With `fresh`, retire the current session first, so the
+ *   ID returned has never been verified and is collected on `collectFlow`. Only the active
+ *   surface may do this; any other is cancelled.
  * @returns {Promise<string|undefined|null>} Current ID, no session, or cancellation.
  */
 export async function getBlackboxSessionId(
 	apiKey,
 	signal = getBlackboxSignal( apiKey ),
-	collectFlow
+	collectFlow,
+	{ fresh = false } = {}
 ) {
 	let loadTimer;
 	let unsubscribe;
@@ -51,6 +55,13 @@ export async function getBlackboxSessionId(
 			notify?.();
 		} );
 		configureBlackbox( api, { apiKey, flow: collectFlow } );
+		if ( fresh ) {
+			if ( getBlackboxSignal( apiKey ) !== signal ) {
+				return null;
+			}
+			// After configure, so the replacement session is collected on the new flow.
+			api.reset?.();
+		}
 
 		while ( ! signal?.aborted ) {
 			await Promise.race( [ api.flush( { deadlineMs: 5000 } ), cancelled ] );
