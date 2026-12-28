@@ -796,7 +796,6 @@ __metadata:
   dependencies:
     "@automattic/calypso-eslint-config": "workspace:^"
     "@automattic/calypso-typescript-config": "workspace:^"
-    chalk: "npm:^4.1.2"
     yargs: "npm:^17.7.3"
   bin:
     calypso-doctor: ./cli.js
@@ -818,7 +817,6 @@ __metadata:
     "@typescript/native": "npm:typescript@^7.1.2"
     "@wordpress/i18n": "catalog:"
     asana-phrase: "npm:^0.0.8"
-    chalk: "npm:^4.1.2"
     mailosaur: "npm:^8.8.1"
     nock: "npm:^15.0.7"
     playwright: "npm:1.66.0"
@@ -12782,7 +12780,6 @@ __metadata:
     autoprefixer: "npm:^10.4.21"
     autosize: "npm:^4.0.4"
     browser-filesaver: "npm:^1.1.1"
-    chalk: "npm:^4.1.2"
     clipboard: "npm:^2.0.11"
     clsx: "npm:^2.1.1"
     colord: "npm:^2.14.1"
@@ -26167,7 +26164,6 @@ __metadata:
     autoprefixer: "npm:^10.4.21"
     babel-loader: "npm:^10.1.1"
     calypso: "workspace:^"
-    chalk: "npm:^4.1.2"
     d3-time-format: "npm:^4.1.1"
     debug: "npm:^4.4.3"
     dotenv: "npm:^16.6.1"
