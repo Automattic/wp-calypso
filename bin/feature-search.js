@@ -1,7 +1,7 @@
 #! /usr/env/bin node
 
 const fs = require( 'fs' );
-const chalk = require( 'chalk' );
+const { styleText } = require( 'util' );
 
 async function getConfigFeatures( config ) {
 	const file = `${ __dirname }/../config/${ config }.json`;
@@ -41,18 +41,18 @@ function sortResult( result ) {
 
 function getFormattedFeatureString( set ) {
 	if ( set === true ) {
-		return chalk.green( set );
+		return styleText( 'green', String( set ) );
 	}
 
 	if ( set === false ) {
-		return chalk.red( set );
+		return styleText( 'red', String( set ) );
 	}
 
 	if ( set === null ) {
-		return chalk.yellow( '(not set)' );
+		return styleText( 'yellow', '(not set)' );
 	}
 
-	return chalk.yellow( set );
+	return styleText( 'yellow', String( set ) );
 }
 
 function outputResults( results ) {
@@ -69,10 +69,10 @@ function outputResults( results ) {
 
 		sortResult( result );
 
-		console.log( chalk.white.bgBlue.bold( key ) );
+		console.log( styleText( [ 'white', 'bgBlue', 'bold' ], key ) );
 		for ( const item of result ) {
 			const { config, set } = item;
-			const configStr = chalk.cyan( `\t${ config }:` );
+			const configStr = styleText( 'cyan', `\t${ config }:` );
 			const setStr = getFormattedFeatureString( set );
 
 			console.log( `${ configStr }${ getPadding( maxLength - config.length + 5 ) }${ setStr }` );
@@ -104,13 +104,14 @@ const configs = [
 
 if ( process.argv.length !== 3 ) {
 	const helpText = `
-${ chalk.yellow.bold( 'Usage: yarn feature-search {flag-search}' ) }
-${ chalk.cyan(
+${ styleText( [ 'yellow', 'bold' ], 'Usage: yarn feature-search {flag-search}' ) }
+${ styleText(
+	'cyan',
 	'\nThis script makes it easy to search for particular feature flags across config environments. It lists every flag whose name contains {flag-search}.'
 ) }
 
-${ chalk.cyan( 'Example' ) }
-${ chalk.bgBlue( '\tyarn feature-search plugin' ) }
+${ styleText( 'cyan', 'Example' ) }
+${ styleText( 'bgBlue', '\tyarn feature-search plugin' ) }
 	`;
 
 	console.log( helpText );

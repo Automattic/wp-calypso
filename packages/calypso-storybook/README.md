@@ -19,3 +19,5 @@ export default storybookDefaultConfig();
 ```
 
 It takes `stories`, and `aliases`, a list of Vite `resolve.alias` entries, e.g. `[ { find: /^wpcom-proxy-request$/, replacement: join( import.meta.dirname, 'mock.js' ) } ]`.
+
+CI builds every Storybook that uses this config in one go, with `.storybook/ci`. It finds them by itself, so a new one needs no extra setup. To run the same check: `yarn storybook build -c .storybook/ci`.
