@@ -82,7 +82,20 @@
 	min-width: 36px;
 	height: 36px;
 	padding: 6px;
-	color: var( --color-text );
+	color: var( --color-text-subtle );
+
+	// Matches the icons in the post actions.
+	svg {
+		opacity: 0.85;
+	}
+
+	&:is( :hover, :focus, [aria-expanded='true'] ):not( :disabled ) {
+		color: var( --color-text );
+
+		svg {
+			opacity: 1;
+		}
+	}
 }
 
 .following__view-menu {

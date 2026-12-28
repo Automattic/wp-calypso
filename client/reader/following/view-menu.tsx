@@ -1,6 +1,6 @@
 import { DropdownMenu, MenuGroup, MenuItem } from '@wordpress/components';
-import { cog } from '@wordpress/icons';
 import { useTranslate } from 'i18n-calypso';
+import { CogIcon } from 'calypso/reader/components/icons/cog-icon';
 import { useRecordReaderTracksEvent } from 'calypso/state/reader/analytics/useRecordReaderTracksEvent';
 import { useReaderView, type ReaderView } from './view-preference';
 
@@ -34,7 +34,7 @@ export function ViewMenu() {
 
 	return (
 		<DropdownMenu
-			icon={ cog }
+			icon={ <CogIcon /> }
 			label={ translate( 'View options' ) }
 			toggleProps={ { className: 'following__view-menu-toggle' } }
 			popoverProps={ { placement: 'bottom-end', className: 'following__view-menu' } }
