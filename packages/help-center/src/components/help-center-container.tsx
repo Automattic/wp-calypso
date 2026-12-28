@@ -40,9 +40,12 @@ const DEFAULT_POSITION = { x: 0, y: 0 };
 const OptionalDraggable: FC< OptionalDraggableProps > = ( { draggable, ...props } ) => {
 	const dims = useWindowDimensions();
 	const [ position, setPosition ] = useState( { x: 0, y: 0 } );
+	// Where the panel was dragged to. `position` can differ while a larger panel is kept on the screen.
+	const draggedTo = useRef( DEFAULT_POSITION );
 
 	useEffect( () => {
 		// Reset drag position when window dimensions change
+		draggedTo.current = DEFAULT_POSITION;
 		setPosition( DEFAULT_POSITION );
 	}, [ dims.width, dims.height ] );
 
@@ -54,15 +57,12 @@ const OptionalDraggable: FC< OptionalDraggableProps > = ( { draggable, ...props 
 			return;
 		}
 
-		// The panel grows up and to the left, so one dragged that way could grow off the screen.
+		// The panel grows up and to the left, so one dragged that way could grow off the screen. Keep
+		// it on the screen, and return it to where it was dragged once it fits there again.
 		const observer = new ResizeObserver( () => {
-			const minX = -node.offsetLeft;
-			const minY = -node.offsetTop;
-			setPosition( ( current ) =>
-				current.x < minX || current.y < minY
-					? { x: Math.max( current.x, minX ), y: Math.max( current.y, minY ) }
-					: current
-			);
+			const x = Math.max( draggedTo.current.x, -node.offsetLeft );
+			const y = Math.max( draggedTo.current.y, -node.offsetTop );
+			setPosition( ( current ) => ( current.x === x && current.y === y ? current : { x, y } ) );
 		} );
 		observer.observe( node );
 
@@ -72,7 +72,12 @@ const OptionalDraggable: FC< OptionalDraggableProps > = ( { draggable, ...props 
 	return (
 		<Draggable
 			position={ draggable ? position : DEFAULT_POSITION }
-			onDrag={ ( _, p ) => draggable && setPosition( p ) }
+			onDrag={ ( _, { x, y } ) => {
+				if ( draggable ) {
+					draggedTo.current = { x, y };
+					setPosition( { x, y } );
+				}
+			} }
 			bounds="body"
 			{ ...props }
 		/>

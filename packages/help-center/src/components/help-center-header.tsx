@@ -3,6 +3,7 @@ import { useGetHistoryChats } from '@automattic/help-center/src/hooks/use-get-hi
 import { useHasEnTranslation } from '@automattic/i18n-utils';
 import { isPlansPresalesExperience } from '@automattic/odie-client/src/constants';
 import { useCurrentSupportInteraction } from '@automattic/odie-client/src/data/use-current-support-interaction';
+import { useLoadedPost } from '@automattic/support-articles';
 import {
 	CardHeader,
 	Button,
@@ -234,15 +235,16 @@ const GuideControls = ( {
 	const { __ } = useI18n();
 	const [ searchParams ] = useSearchParams();
 	const { article } = useFeatureConfig();
-	const link = searchParams.get( 'link' );
+	// The loaded guide's own address, not the route's `link`, which can hold anything.
+	const pageUrl = useLoadedPost( searchParams.get( 'link' ) ?? '' )?.URL;
 
 	return (
 		<>
-			{ article.openPageInHeader && link && (
+			{ article.openPageInHeader && pageUrl && (
 				<Button
 					label={ __( 'Open support page in a new tab', __i18n_text_domain__ ) }
 					icon={ external }
-					href={ link }
+					href={ pageUrl }
 					target="_blank"
 					rel="noopener noreferrer"
 				/>

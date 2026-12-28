@@ -38,6 +38,7 @@ const wpcomPreset: HelpCenterFeatureConfig = {
 		headerTitle: true,
 		openPageInHeader: false,
 		contactButton: true,
+		linksInNewTab: false,
 	},
 };
 
@@ -76,6 +77,7 @@ const a4aPreset: HelpCenterFeatureConfig = {
 		headerTitle: true,
 		openPageInHeader: false,
 		contactButton: true,
+		linksInNewTab: false,
 	},
 };
 
@@ -120,6 +122,7 @@ const wooPreset: HelpCenterFeatureConfig = {
 		headerTitle: false,
 		openPageInHeader: true,
 		contactButton: false,
+		linksInNewTab: true,
 	},
 };
 

@@ -63,6 +63,8 @@ export type HelpCenterFeatureConfig = {
 		openPageInHeader: boolean;
 		/** Show the footer with "Get help" under guides. */
 		contactButton: boolean;
+		/** Open a guide's links to other pages in a new tab, so they don't replace the page the Help Center is on. */
+		linksInNewTab: boolean;
 	};
 };
 
