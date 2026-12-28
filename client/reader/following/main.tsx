@@ -15,7 +15,7 @@ import ReaderStream from 'calypso/reader/stream';
 import { useDispatch } from 'calypso/state';
 import { selectSidebarRecentSite } from 'calypso/state/reader-ui/sidebar/actions';
 import Recent from '../recent';
-import { useFollowingView, useReaderView } from './view-preference';
+import { useFollowingView } from './view-preference';
 import ViewToggle from './view-toggle';
 import { WriteButton } from './write-button';
 import './style.scss';
@@ -30,7 +30,6 @@ function FollowingStream( {
 	...props
 } ) {
 	const { currentView } = useFollowingView();
-	const { view } = useReaderView();
 	const dispatch = useDispatch();
 	const [ isResurrectedModalVisible, setIsResurrectedModalVisible ] = useState( false );
 	const [ shouldDelayReaderOnboarding, setShouldDelayReaderOnboarding ] = useState( false );
@@ -106,7 +105,6 @@ function FollowingStream( {
 				<ReaderStream
 					{ ...props }
 					className="following-stream"
-					view={ view }
 					inStreamBlock={ newBlogsBlock }
 					inStreamBlockPosition={ 2 }
 				>

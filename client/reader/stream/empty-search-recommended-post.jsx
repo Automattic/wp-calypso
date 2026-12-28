@@ -9,6 +9,7 @@ export default function EmptySearchRecommendedPost( {
 	streamKey,
 	fixedHeaderHeight,
 	itemRef,
+	view,
 } ) {
 	const dispatch = useDispatch();
 
@@ -36,6 +37,7 @@ export default function EmptySearchRecommendedPost( {
 			fixedHeaderHeight={ fixedHeaderHeight }
 			streamKey={ streamKey }
 			itemRef={ itemRef }
+			view={ view }
 		/>
 	);
 }

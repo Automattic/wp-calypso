@@ -8,6 +8,7 @@ import { useTranslate } from 'i18n-calypso';
 import BloganuaryHeader from 'calypso/components/bloganuary-header';
 import NavigationHeader from 'calypso/components/navigation-header';
 import { addQueryArgs } from 'calypso/lib/url';
+import { ViewMenu } from 'calypso/reader/components/view-menu';
 import { recordAction } from 'calypso/reader/stats';
 import { useRecordReaderTracksEvent } from 'calypso/state/reader/analytics/useRecordReaderTracksEvent';
 import { TagFollowButton } from './follow-tag-button';
@@ -83,7 +84,9 @@ export default function TagStreamHeader( props: TagStreamHeaderProps ): JSX.Elem
 			} ) }
 		>
 			<BloganuaryHeader />
-			<NavigationHeader title={ titleText } subtitle={ subtitleText } />
+			<NavigationHeader title={ titleText } subtitle={ subtitleText }>
+				{ showSort && <ViewMenu /> }
+			</NavigationHeader>
 			{ ( showSort || showFollow ) && (
 				<div className="tag-stream__header-controls">
 					<div className="tag-stream__header-sort-picker">

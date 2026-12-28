@@ -9,7 +9,10 @@ import { useFollowingView } from '../view-preference';
 import ViewToggle from '../view-toggle';
 
 const options = {
-	initialState: { preferences: { remoteValues: { reader_following_view: 'recent' } } },
+	initialState: {
+		currentUser: { id: 1 },
+		preferences: { remoteValues: { reader_following_view: 'recent' } },
+	},
 	reducers: { preferences },
 };
 

@@ -1,8 +1,10 @@
+import { isEnabled } from '@automattic/calypso-config';
 import { useTranslate } from 'i18n-calypso';
 import { useState } from 'react';
 import DocumentHead from 'calypso/components/data/document-head';
 import NavigationHeader from 'calypso/components/navigation-header';
 import { SortControls } from 'calypso/landing/subscriptions/components/sort-controls';
+import { ViewMenu } from 'calypso/reader/components/view-menu';
 import {
 	SAVED_OLDEST_PUBLISHED_STREAM_KEY,
 	SAVED_OLDEST_STREAM_KEY,
@@ -62,17 +64,13 @@ export default function SavedPostsStream( props: SavedPostsStreamProps ) {
 		storeStreamKey( value );
 	};
 
+	const sort = { options: sortOptions, value: streamKey, onChange: handleSortChange };
+
 	return (
-		<Stream
-			{ ...props }
-			key={ streamKey }
-			streamKey={ streamKey }
-			emptyContent={ emptyContent }
-			showFollowInHeader
-		>
+		<Stream { ...props } streamKey={ streamKey } emptyContent={ emptyContent } showFollowInHeader>
 			<DocumentHead title={ documentTitle } />
 			<NavigationHeader title={ title } subtitle={ translate( 'Your reading list for later.' ) }>
-				<SortControls options={ sortOptions } value={ streamKey } onChange={ handleSortChange } />
+				{ isEnabled( 'reader/views' ) ? <ViewMenu sort={ sort } /> : <SortControls { ...sort } /> }
 			</NavigationHeader>
 		</Stream>
 	);

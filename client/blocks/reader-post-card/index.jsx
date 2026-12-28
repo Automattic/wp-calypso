@@ -247,7 +247,7 @@ class ReaderPostCard extends Component {
 
 		const postOptions = (
 			<>
-				{ isDiscoverPage && ! compact && (
+				{ isDiscoverPage && ! compact && ! isHeadline && (
 					<ReaderFollowButton
 						siteId={ post.site_ID ? Number( post.site_ID ) : undefined }
 						siteUrl={ post.feed_URL || post.site_URL }
@@ -269,6 +269,8 @@ class ReaderPostCard extends Component {
 					post={ post }
 					showFollow
 					openSuggestedFollows={ this.openSuggestedFollowsModal }
+					// Headlines have no save button.
+					showSave={ isHeadline }
 				/>
 			</>
 		);
@@ -298,6 +300,7 @@ class ReaderPostCard extends Component {
 					site={ site }
 					feed={ feed }
 					title={ title }
+					streamKey={ this.props.streamKey }
 					isUnread={ this.props.isUnread }
 					options={ postOptions }
 				/>

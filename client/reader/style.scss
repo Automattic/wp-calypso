@@ -114,6 +114,15 @@ body.is-section-reader {
 			@media ( max-width: 1300px ) {
 				padding-top: 12px;
 			}
+
+			.section-header__actions:has( .reader-view-menu ) {
+				display: flex;
+				align-items: center;
+			}
+
+			.reader-view-menu:not( :last-child ) {
+				margin-inline-end: 16px;
+			}
 		}
 
 		.layout__primary:not( :has( > * ) ),

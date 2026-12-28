@@ -118,6 +118,7 @@ class PostLifecycle extends Component {
 					streamKey={ streamKey }
 					fixedHeaderHeight={ this.props.fixedHeaderHeight }
 					itemRef={ this.props.itemRef }
+					view={ this.props.view }
 				/>
 			);
 		} else if ( ! post ) {
@@ -131,6 +132,8 @@ class PostLifecycle extends Component {
 					isSelected={ this.props.isSelected }
 					itemRef={ this.props.itemRef }
 					handleClick={ this.props.handleClick }
+					streamKey={ streamKey }
+					view={ this.props.view }
 				/>
 			);
 		} else if (

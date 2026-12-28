@@ -10,6 +10,7 @@ import NavTabs from 'calypso/components/section-nav/tabs';
 import { decodeEntities } from 'calypso/lib/formatting';
 import useAchievementsVisibility from 'calypso/reader/components/achievements/use-achievements-visibility';
 import GravatarIcon from 'calypso/reader/components/icons/gravatar-icon';
+import { ViewMenu } from 'calypso/reader/components/view-menu';
 import { useProfileTabVisibility } from 'calypso/reader/data/user-profile';
 import { getUserProfileUrl } from 'calypso/reader/user-profile/user-profile.utils';
 import UserTopSites from '../top-sites';
@@ -120,6 +121,7 @@ const UserProfileHeader = ( { user, view }: UserProfileHeaderProps ): JSX.Elemen
 							<span dir="ltr">@{ user.user_login }</span>
 						</p>
 					</div>
+					{ view === 'posts' && <ViewMenu /> }
 				</div>
 
 				{ user.description && (

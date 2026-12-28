@@ -10,6 +10,7 @@ import SiteIcon from 'calypso/blocks/site-icon';
 import AutoDirection from 'calypso/components/auto-direction';
 import QueryUserSettings from 'calypso/components/data/query-user-settings';
 import withDimensions from 'calypso/lib/with-dimensions';
+import { ViewMenu } from 'calypso/reader/components/view-menu';
 import {
 	getFollowerCount,
 	getSiteDescription,
@@ -118,6 +119,7 @@ class ReaderFeedHeader extends Component {
 								</div>
 							) }
 						</div>
+						<ViewMenu />
 					</Card>
 				</AutoDirection>
 				<ReaderFeedHeaderFollow feed={ feed } site={ site } streamKey={ streamKey } />

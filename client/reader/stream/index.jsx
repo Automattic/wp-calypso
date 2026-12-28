@@ -17,6 +17,7 @@ import NavTabs from 'calypso/components/section-nav/tabs';
 import scrollTo from 'calypso/lib/scroll-to';
 import withDimensions from 'calypso/lib/with-dimensions';
 import ReaderMain from 'calypso/reader/components/reader-main';
+import { useReaderView } from 'calypso/reader/components/view-menu/use-reader-view';
 import { useCachedPost } from 'calypso/reader/data/post/cache';
 import { withPostLikeActions } from 'calypso/reader/data/post/likes';
 import { useSiteSubscriptions } from 'calypso/reader/data/site-subscriptions';
@@ -27,6 +28,7 @@ import {
 	PER_FETCH,
 	useInfiniteStream,
 } from 'calypso/reader/data/stream';
+import { isOrderedByPublishDate } from 'calypso/reader/data/stream/build-query-params';
 import { isLikeable } from 'calypso/reader/post/capabilities';
 import { keysAreEqual, keyToString } from 'calypso/reader/post-key';
 import { MAX_POSTS_FOR_LOGGED_OUT_USERS } from 'calypso/reader/reader.const';
@@ -140,7 +142,6 @@ class ReaderStream extends Component {
 		isLoggedIn: false,
 		wideLayout: false,
 		showBylineSecondarySiteLink: true,
-		view: 'summary',
 	};
 
 	state = {
@@ -178,7 +179,7 @@ class ReaderStream extends Component {
 			this.scrollFeedListToTop();
 		} else if ( streamKey !== this.props.streamKey ) {
 			this.props.resetCardExpansions();
-			this.props.viewStream( streamKey, window.location.pathname );
+			this.props.viewStream( this.props.streamKey, window.location.pathname );
 		}
 
 		if ( ! keysAreEqual( selectedPostKey, this.props.selectedPostKey ) ) {
@@ -574,8 +575,8 @@ class ReaderStream extends Component {
 	};
 
 	renderDayHeading = ( index ) => {
-		const { items, locale } = this.props;
-		if ( ! startsNewDay( items, index ) ) {
+		const { items, locale, streamKey } = this.props;
+		if ( ! isOrderedByPublishDate( streamKey ) || ! startsNewDay( items, index ) ) {
 			return null;
 		}
 
@@ -876,6 +877,7 @@ function getStreamKey( state, streamKey ) {
 
 const withStreamPosts = ( WrappedComponent ) =>
 	function StreamPostsContainer( props ) {
+		const { view } = useReaderView();
 		const { count: followsCount } = useSiteSubscriptions();
 		const streamPostsQuery = useInfiniteStream( {
 			streamKey: props.streamKey,
@@ -997,6 +999,8 @@ const withStreamPosts = ( WrappedComponent ) =>
 		return (
 			<WrappedComponent
 				{ ...props }
+				// Previews of a feed keep their own small cards.
+				view={ props.useCompactCards ? 'summary' : view }
 				items={ items }
 				lastPage={ streamPostsQuery.lastPage }
 				followsCount={ followsCount }
