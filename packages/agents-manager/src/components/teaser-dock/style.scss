@@ -1,8 +1,7 @@
 @use '../../styles/variables' as *;
 
-// The design's values with no agenttic token: the accent and the note on the dark docked panel,
-// and the dark behind the video, in the frame and the dialog, in both themes.
-$accent-on-dark: #8eb0ff;
+// The design's values with no agenttic token: the note on the dark docked panel, and the
+// dark behind the video, in the frame and the dialog, in both themes.
 $note-on-dark: #ccc;
 $video-background: #161616;
 
@@ -25,10 +24,6 @@ $video-background: #161616;
 	&__icon {
 		flex-shrink: 0;
 		color: var( --wp-admin-theme-color, #3858e9 );
-
-		.agenttic.dark & {
-			color: $accent-on-dark;
-		}
 	}
 
 	&__title {
