@@ -120,6 +120,8 @@ export interface AgencyDevLicenses {
 	licenses: JetpackLicense[];
 	/** How many free development licenses are still unused. */
 	available: number;
+	/** How many free development licenses an agency can have in use at once. */
+	limit: number;
 }
 
 /**

@@ -24,6 +24,7 @@ export default function useFetchDevLicenses() {
 			return {
 				licenses: data?.licenses,
 				available: data?.available,
+				limit: data?.limit,
 			};
 		},
 		enabled: !! agencyId,

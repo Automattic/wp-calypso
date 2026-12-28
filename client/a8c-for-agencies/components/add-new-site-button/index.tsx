@@ -206,7 +206,7 @@ export default function AddNewSiteButton( {
 					icon: <img src={ devSiteBanner } alt={ translate( 'Start building for free' ) } />,
 					heading: translate( 'Start building for free' ),
 					description: translate(
-						'Develop up to 5 WordPress.com sites at{{nbsp/}}once with free development licenses.{{br/}}Only pay when you launch!',
+						'Develop up to 10 WordPress.com sites at{{nbsp/}}once with free development licenses.{{br/}}Only pay when you launch!',
 						{
 							components: { br: <br />, nbsp: <>&nbsp;</> },
 							comment: 'br is a line break, nbsp is a non-breaking space character',
@@ -233,11 +233,13 @@ export default function AddNewSiteButton( {
 					extraContent: (
 						<div>
 							<div className="site-selector-and-importer__popover-site-count">
-								{ translate( '%(pendingSites)d of 5 free licenses available', {
+								{ translate( '%(pendingSites)d of %(limit)d free licenses available', {
 									args: {
 										pendingSites: availableDevSites,
+										limit: devLicenses?.limit,
 									},
-									comment: '%(pendingSites)s is the number of free licenses available.',
+									comment:
+										'%(pendingSites)d is the number of free licenses left, %(limit)d the total allowance.',
 								} ) }
 							</div>
 							<div

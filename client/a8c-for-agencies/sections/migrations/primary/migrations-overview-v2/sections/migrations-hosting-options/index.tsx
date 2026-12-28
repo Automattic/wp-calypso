@@ -101,13 +101,15 @@ export default function MigrationsHostingOptions() {
 					banner={ WPCOMBanner }
 					title={ translate( 'Start building for free' ) }
 					description={ translate(
-						'Included in your membership to Automattic for Agencies. Develop up to 5 WordPress.com sites at once with free development licenses. Only pay when you launch!'
+						'Included in your membership to Automattic for Agencies. Develop up to 10 WordPress.com sites at once with free development licenses. Only pay when you launch!'
 					) }
-					footnote={ translate( '%(pendingSites)d of 5 free licenses available', {
+					footnote={ translate( '%(pendingSites)d of %(limit)d free licenses available', {
 						args: {
 							pendingSites: availableDevSites,
+							limit: devLicenses?.limit,
 						},
-						comment: '%(pendingSites)s is the number of free licenses available.',
+						comment:
+							'%(pendingSites)d is the number of free licenses left, %(limit)d the total allowance.',
 					} ) }
 					buttons={ [
 						<Tooltip

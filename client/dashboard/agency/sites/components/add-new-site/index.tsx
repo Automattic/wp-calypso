@@ -185,6 +185,7 @@ function AddNewSite( { onSelectAction }: AddNewSiteProps ) {
 			<Column>
 				<DevSiteCard
 					availableDevSites={ devLicenses?.available }
+					devSiteLimit={ devLicenses?.limit }
 					isAgencyApproved={ isAgencyApproved( agency ) }
 					onClick={ () => selectAction( 'dev-site-configurations' ) }
 				/>

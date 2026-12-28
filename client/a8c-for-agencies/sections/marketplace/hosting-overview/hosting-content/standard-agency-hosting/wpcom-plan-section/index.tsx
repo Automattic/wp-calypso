@@ -173,16 +173,18 @@ export default function WPCOMPlanSection( { onSelect }: Props ) {
 				>
 					<p>
 						{ translate(
-							'Included in your membership to Automattic for Agencies. Develop up to 5 WordPress.com sites with free development licenses. Only pay when you launch.'
+							'Included in your membership to Automattic for Agencies. Develop up to 10 WordPress.com sites with free development licenses. Only pay when you launch.'
 						) }
 					</p>
 
 					<i>
-						{ translate( '%(pendingSites)d of 5 free licenses available', {
+						{ translate( '%(pendingSites)d of %(limit)d free licenses available', {
 							args: {
 								pendingSites: availableDevSites,
+								limit: devLicenses?.limit,
 							},
-							comment: '%(pendingSites)s is the number of free licenses available.',
+							comment:
+								'%(pendingSites)d is the number of free licenses left, %(limit)d the total allowance.',
 						} ) }
 					</i>
 				</HostingPlanSection.Aside>

@@ -41,7 +41,7 @@ function mockAgencyEndpoints( {
 	nock( BASE )
 		.get( '/wpcom/v2/jetpack-licensing/dev-licenses' )
 		.query( true )
-		.reply( 200, { licenses: [], available: availableDevLicenses } );
+		.reply( 200, { licenses: [], available: availableDevLicenses, limit: 10 } );
 
 	const onSelectAction = vi.fn();
 	render( <AddNewSite onSelectAction={ onSelectAction } /> );
@@ -57,7 +57,7 @@ function mockAgencyEndpoints( {
 async function renderMenu( options: Options = {} ) {
 	const { onSelectAction, availableDevLicenses } = mockAgencyEndpoints( options );
 
-	await screen.findByText( `${ availableDevLicenses } of 5 free licenses available` );
+	await screen.findByText( `${ availableDevLicenses } of 10 free licenses available` );
 
 	return { onSelectAction };
 }

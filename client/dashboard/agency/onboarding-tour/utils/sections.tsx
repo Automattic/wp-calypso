@@ -149,7 +149,7 @@ export function getOnboardingTourSections( links: OnboardingTourLinks ): Onboard
 					'Tired of subpar hosting? Migrate your sites to WordPress.com or Pressable and tap into WP Cloud—the only cloud platform built just for WordPress.'
 				),
 				__(
-					'We offer 5 free development licenses on WordPress.com (only pay when you launch) and a free Pressable demo. See the difference for yourself.'
+					'We offer 10 free development licenses on WordPress.com (only pay when you launch) and a free Pressable demo. See the difference for yourself.'
 				),
 			],
 			drawing: migrationsDrawing,
