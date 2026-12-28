@@ -20,8 +20,6 @@ $video-background: #161616;
 	padding: var( --spacing-2 ) var( --spacing-1 ) var( --spacing-1 );
 	overflow-y: auto;
 	color: var( --color-foreground );
-	// No word alone on a paragraph's last line.
-	text-wrap: balance;
 
 	&__icon {
 		flex-shrink: 0;
