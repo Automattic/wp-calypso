@@ -12798,7 +12798,6 @@ __metadata:
     deepmerge: "npm:^4.3.1"
     diff: "npm:^4.0.4"
     dompurify: "npm:3.5.2"
-    dotenv: "npm:^16.6.1"
     draft-js: "patch:draft-js@npm%3A0.11.7#~/.yarn/patches/draft-js-npm-0.11.7-ea66f83002.patch"
     email-validator: "npm:^2.0.4"
     eslint: "npm:^10.17.0"
@@ -14467,7 +14466,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"dotenv@npm:^16.4.5, dotenv@npm:^16.6.1":
+"dotenv@npm:^16.4.5":
   version: 16.6.1
   resolution: "dotenv@npm:16.6.1"
   checksum: 10c0/15ce56608326ea0d1d9414a5c8ee6dcf0fffc79d2c16422b4ac2268e7e2d76ff5a572d37ffe747c377de12005f14b3cc22361e79fc7f1061cce81f77d2c973dc
@@ -26158,7 +26157,6 @@ __metadata:
     calypso: "workspace:^"
     d3-time-format: "npm:^4.1.1"
     debug: "npm:^4.4.3"
-    dotenv: "npm:^16.6.1"
     enhanced-resolve: "npm:^5.27.3"
     eslint: "npm:^10.17.0"
     eslint-config-prettier: "npm:^10.2.0"
@@ -26250,7 +26248,6 @@ __metadata:
     "@playwright/browser-chromium": "npm:1.66.1"
     "@playwright/test": "npm:1.66.1"
     "@zip.js/zip.js": "npm:2.8.17"
-    dotenv: "npm:^16.6.1"
     eslint: "npm:^10.14.0"
     eslint-plugin-playwright: "npm:^2.10.1"
     mailosaur: "npm:^8.8.1"
