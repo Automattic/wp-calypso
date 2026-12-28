@@ -115,7 +115,7 @@ yarn-json-output.json
 
 # Storybook
 storybook-static
-**/.storybook/storybook.lock
+**/.storybook/**/storybook.lock
 packages/plans-grid-next/static/mockServiceWorker.js
 
 # Playwright
