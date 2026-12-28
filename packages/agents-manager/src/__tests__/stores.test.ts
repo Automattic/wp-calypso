@@ -1,12 +1,10 @@
-import { AgentsManager } from '@automattic/data-stores';
+import { register } from '@automattic/data-stores/src/agents-manager';
 import { type MockedFunction, vi } from 'vitest';
 import { isAgentTeaserHost } from '../utils/is-agent-teaser-host';
 import { isReaderChatHost } from '../utils/is-reader-chat-agent';
 
-vi.mock( '@automattic/data-stores', () => ( {
-	AgentsManager: {
-		register: vi.fn( () => 'automattic/agents-manager' ),
-	},
+vi.mock( '@automattic/data-stores/src/agents-manager', () => ( {
+	register: vi.fn( () => 'automattic/agents-manager' ),
 } ) );
 
 vi.mock( '../utils/is-agent-teaser-host', () => ( {
@@ -17,7 +15,7 @@ vi.mock( '../utils/is-reader-chat-agent', () => ( {
 	isReaderChatHost: vi.fn(),
 } ) );
 
-const mockRegister = AgentsManager.register as MockedFunction< typeof AgentsManager.register >;
+const mockRegister = register as MockedFunction< typeof register >;
 const mockIsAgentTeaserHost = isAgentTeaserHost as MockedFunction< typeof isAgentTeaserHost >;
 const mockIsReaderChatHost = isReaderChatHost as MockedFunction< typeof isReaderChatHost >;
 

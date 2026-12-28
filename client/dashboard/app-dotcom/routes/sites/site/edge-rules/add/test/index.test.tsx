@@ -6,7 +6,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import SiteEdgeRulesAddScreen from '..';
-import { render, queryClient } from '../../../../../../../test-utils';
+import { queryClient, renderLoaded } from '../../../../../../../test-utils';
 import type { EdgeRuleCatalog, Site } from '@automattic/api-core';
 
 const site = {
@@ -223,7 +223,7 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 		const user = userEvent.setup();
 		mockPage();
 
-		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
+		await renderLoaded( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
 
 		expect( await screen.findByRole( 'heading', { name: 'Choose a rule' } ) ).toBeVisible();
 		expect( screen.queryByRole( 'list', { name: 'Build your own' } ) ).not.toBeInTheDocument();
@@ -249,7 +249,7 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 		mockPage();
 		mockGeo();
 
-		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
+		await renderLoaded( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
 
 		await user.click(
 			await screen.findByRole( 'button', {
@@ -304,7 +304,7 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 		const user = userEvent.setup();
 		mockPage();
 
-		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
+		await renderLoaded( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
 
 		await user.click(
 			await screen.findByRole( 'button', { name: /^Keep AI crawlers off my site/ } )
@@ -323,7 +323,7 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 		const user = userEvent.setup();
 		mockPage();
 
-		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
+		await renderLoaded( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
 
 		const neverCache = { name: /^Never cache a page/ };
 		await user.click( await screen.findByRole( 'button', neverCache ) );
@@ -342,7 +342,7 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 		mockPage();
 		mockGeo();
 
-		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
+		await renderLoaded( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
 
 		await user.click( await findRuleType( /^Block or challenge/ ) );
 		expect( screen.getByRole( 'radio', { name: 'Block' } ) ).toBeChecked();
@@ -377,7 +377,7 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 		mockPage();
 		mockGeo();
 
-		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
+		await renderLoaded( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
 
 		await user.click( await findRuleType( /^Block or challenge/ ) );
 		await user.type( screen.getByLabelText( 'Countries' ), 'Poland' );
@@ -413,7 +413,7 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 		mockPage();
 		api().get( '/geo/' ).query( true ).reply( 500 );
 
-		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
+		await renderLoaded( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
 
 		await user.click( await findRuleType( /^Block or challenge/ ) );
 		await user.type( screen.getByLabelText( 'Countries' ), 'China' );
@@ -437,7 +437,7 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 		mockPage();
 		mockGeo();
 
-		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
+		await renderLoaded( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
 
 		await user.click( await findRuleType( /^Block or challenge/ ) );
 		await user.type( screen.getByLabelText( 'Countries' ), 'Poland' );
@@ -479,7 +479,7 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 		mockPage();
 		mockGeo();
 
-		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
+		await renderLoaded( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
 
 		await user.click( await findRuleType( /^Block or challenge/ ) );
 		await user.click( screen.getByRole( 'radio', { name: 'Challenge' } ) );
@@ -504,7 +504,7 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 		const user = userEvent.setup();
 		mockPage();
 
-		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
+		await renderLoaded( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
 
 		await user.click( await findRuleType( /^IP allowlist/ ) );
 		expect( screen.queryByLabelText( 'Matches on' ) ).not.toBeInTheDocument();
@@ -535,7 +535,7 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 		const user = userEvent.setup();
 		mockPage();
 
-		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
+		await renderLoaded( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
 
 		await user.click( await findRuleType( /^IP allowlist/ ) );
 		await user.type( screen.getByLabelText( 'IP addresses' ), '203.0.113' );
@@ -560,7 +560,7 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 		const user = userEvent.setup();
 		mockPage();
 
-		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
+		await renderLoaded( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
 
 		await user.click( await findRuleType( /^Cache bypass/ ) );
 		await user.selectOptions( screen.getByLabelText( 'How' ), 'doesn’t start with' );
@@ -584,7 +584,7 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 		const user = userEvent.setup();
 		mockPage();
 
-		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
+		await renderLoaded( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
 
 		await user.click( await findRuleType( /^Block AI crawlers/ ) );
 		expect( screen.queryByLabelText( 'Matches on' ) ).not.toBeInTheDocument();
@@ -606,7 +606,7 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 		vi.spyOn( Date, 'now' ).mockReturnValue( 1_700_000_000_000 );
 		mockPage();
 
-		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
+		await renderLoaded( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
 
 		await user.click( await findRuleType( /^Redirect/ ) );
 		expect( screen.getByRole( 'heading', { name: 'Set it up' } ) ).toBeVisible();
@@ -676,7 +676,7 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 		const user = userEvent.setup();
 		mockPage();
 
-		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
+		await renderLoaded( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
 
 		await user.click( await findRuleType( name ) );
 		if ( ruleKey === 'managed.ip_allowlist' ) {
@@ -713,7 +713,7 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 		const user = userEvent.setup();
 		mockPage();
 
-		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
+		await renderLoaded( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
 
 		await user.click( await findRuleType( /^IP allowlist/ ) );
 		expect( screen.getByText( /Rules for one domain run first/ ) ).toBeVisible();
@@ -726,7 +726,7 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 		const user = userEvent.setup();
 		mockPage();
 
-		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
+		await renderLoaded( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
 
 		await user.click( await findRuleType( /^Cache bypass/ ) );
 		await user.type( screen.getByLabelText( 'Value' ), '/cart' );
@@ -762,7 +762,7 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 		const user = userEvent.setup();
 		mockPage();
 
-		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
+		await renderLoaded( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
 
 		await user.click( await findRuleType( /^Redirect/ ) );
 		await user.type( screen.getByLabelText( 'Redirect to' ), 'ftp://nope' );
@@ -797,7 +797,7 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 		const user = userEvent.setup();
 		mockPage();
 
-		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
+		await renderLoaded( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
 
 		await user.click( await findRuleType( /^Cache bypass/ ) );
 		await user.selectOptions( screen.getByLabelText( 'Matches on' ), 'http.cookie' );
@@ -822,7 +822,7 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 		const user = userEvent.setup();
 		mockPage( { edgeCacheActive: false } );
 
-		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
+		await renderLoaded( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
 
 		await user.click( await findRuleType( /^Cache bypass/ ) );
 
@@ -833,7 +833,7 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 		const user = userEvent.setup();
 		mockPage();
 
-		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
+		await renderLoaded( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
 
 		await user.click( await findRuleType( /^Cache bypass/ ) );
 		await user.click( screen.getByRole( 'radio', { name: 'One domain' } ) );
@@ -850,7 +850,7 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 		const user = userEvent.setup();
 		mockPage();
 
-		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
+		await renderLoaded( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
 
 		await user.click( await findRuleType( /^Cache bypass/ ) );
 		await user.click(
@@ -858,5 +858,113 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 		);
 
 		expect( screen.getByRole( 'heading', { name: 'Choose a rule' } ) ).toBeVisible();
+	} );
+
+	describe( 'Tracks events', () => {
+		const typed = '/secret-page';
+		const definition = {
+			version: 1,
+			input: { conditions: [ { field: 'http.path', op: 'eq', value: typed } ] },
+		};
+		const wizard = { mode: 'add', source: 'ui', blog_id: site.ID };
+		const chosen = { ...wizard, rule_key: 'managed.cache_bypass', preset: 'never_cache' };
+
+		async function setUpPreset( user: ReturnType< typeof userEvent.setup > ) {
+			await user.click( await screen.findByRole( 'button', { name: /^Never cache a page/ } ) );
+			await user.type( screen.getByLabelText( 'Value' ), typed );
+			mockValidate( 'managed.cache_bypass', definition );
+			await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+			await screen.findByRole( 'heading', { name: 'Review' } );
+		}
+
+		test( 'records the funnel and the added rule, without what you typed', async () => {
+			const user = userEvent.setup();
+			mockPage();
+			const { recordTracksEvent, unmount } = await renderLoaded(
+				<SiteEdgeRulesAddScreen siteSlug={ site.slug } />,
+				{ queryClient }
+			);
+
+			await setUpPreset( user );
+			await user.click( screen.getByRole( 'button', { name: 'Back' } ) );
+			mockValidate( 'managed.cache_bypass', definition );
+			await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+			await user.type(
+				await screen.findByLabelText( 'Why are you adding this rule? (optional)' ),
+				'My reason'
+			);
+			api()
+				.post( `/wpcom/v2/sites/${ site.ID }/hosting/edge-rules` )
+				.reply( 202, { response_ticket: 't1', rule: null } );
+			await user.click( screen.getByRole( 'button', { name: 'Add rule' } ) );
+			await waitFor( () =>
+				expect( recordTracksEvent ).toHaveBeenCalledWith(
+					'calypso_dashboard_edge_rules_rule_created',
+					expect.anything()
+				)
+			);
+			unmount();
+
+			expect( vi.mocked( recordTracksEvent ).mock.calls ).toEqual( [
+				[ 'calypso_dashboard_edge_rules_wizard_started', wizard ],
+				[ 'calypso_dashboard_edge_rules_wizard_step_reached', { ...wizard, step: 'choose' } ],
+				[ 'calypso_dashboard_edge_rules_wizard_step_reached', { ...chosen, step: 'setup' } ],
+				[ 'calypso_dashboard_edge_rules_wizard_step_reached', { ...chosen, step: 'review' } ],
+				[
+					'calypso_dashboard_edge_rules_rule_created',
+					{
+						rule_key: 'managed.cache_bypass',
+						preset: 'never_cache',
+						source: 'ui',
+						blog_id: site.ID,
+					},
+				],
+			] );
+		} );
+
+		test( 'records leaving without saving as abandoned, even after a failed save', async () => {
+			const user = userEvent.setup();
+			mockPage();
+			const { recordTracksEvent, unmount } = await renderLoaded(
+				<SiteEdgeRulesAddScreen siteSlug={ site.slug } />,
+				{ queryClient }
+			);
+
+			await setUpPreset( user );
+			api()
+				.post( `/wpcom/v2/sites/${ site.ID }/hosting/edge-rules` )
+				.reply( 409, { code: 'quota_exceeded', message: 'Too many rules.' } );
+			await user.click( screen.getByRole( 'button', { name: 'Add rule' } ) );
+			await screen.findByText( 'Too many rules.' );
+			unmount();
+
+			expect( recordTracksEvent ).toHaveBeenLastCalledWith(
+				'calypso_dashboard_edge_rules_wizard_abandoned',
+				{ ...chosen, step: 'review' }
+			);
+			expect( recordTracksEvent ).not.toHaveBeenCalledWith(
+				'calypso_dashboard_edge_rules_rule_created',
+				expect.anything()
+			);
+		} );
+
+		test( 'records closing the tab as abandoned once', async () => {
+			mockPage();
+			const { recordTracksEvent, unmount } = await renderLoaded(
+				<SiteEdgeRulesAddScreen siteSlug={ site.slug } />,
+				{ queryClient }
+			);
+			await screen.findByRole( 'heading', { name: 'Choose a rule' } );
+
+			window.dispatchEvent( new Event( 'pagehide' ) );
+			unmount();
+
+			const abandoned = vi
+				.mocked( recordTracksEvent )
+				.mock.calls.filter( ( [ name ] ) => name.endsWith( '_abandoned' ) );
+			expect( abandoned ).toEqual( [
+				[ 'calypso_dashboard_edge_rules_wizard_abandoned', { ...wizard, step: 'choose' } ],
+			] );
+		} );
 	} );
 } );

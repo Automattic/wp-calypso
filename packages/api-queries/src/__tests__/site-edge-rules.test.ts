@@ -9,8 +9,8 @@ import {
 	siteEdgeRuleEnableMutation,
 	siteEdgeRuleQuery,
 	siteEdgeRulesQuery,
-	siteEdgeRulesRestoreAllMutation,
-	siteEdgeRulesSuspendAllMutation,
+	siteEdgeRulesPauseAllMutation,
+	siteEdgeRulesResumeAllMutation,
 	siteEdgeRuleUpdateMutation,
 } from '../site-edge-rules';
 import type { EdgeRule, EdgeRulesResponse } from '@automattic/api-core';
@@ -239,7 +239,7 @@ describe( 'site edge rules queries', () => {
 			expect( queryClient.getQueryData( listKey ) ).toBeUndefined();
 		} );
 
-		it( 'enables a rule and refetches the list after restoring all rules', async () => {
+		it( 'enables a rule and refetches the list after resuming all rules', async () => {
 			queryClient.setQueryData(
 				listKey,
 				listResponse( [ rule( { desired_state: 'disabled' } ) ] )
@@ -255,12 +255,12 @@ describe( 'site edge rules queries', () => {
 			await runMutation( siteEdgeRuleEnableMutation( SITE_ID ), 'block-crawlers' );
 			expect( queryClient.getQueryData( listKey )?.rules[ 0 ].desired_state ).toBe( 'enabled' );
 
-			await runMutation( siteEdgeRulesRestoreAllMutation( SITE_ID ), undefined );
+			await runMutation( siteEdgeRulesResumeAllMutation( SITE_ID ), undefined );
 			expect( queryClient.getQueryState( listKey )?.isInvalidated ).toBe( true );
 			expect( nock.isDone() ).toBe( true );
 		} );
 
-		it( 'refetches the list after suspending all rules', async () => {
+		it( 'refetches the list after pausing all rules', async () => {
 			queryClient.setQueryData( listKey, listResponse( [ rule() ] ) );
 
 			nock( BASE ).post( `${ RULES_PATH }/suspend-all` ).reply( 202, {
@@ -270,7 +270,7 @@ describe( 'site edge rules queries', () => {
 				skipped_wpcloud: 0,
 			} );
 
-			await runMutation( siteEdgeRulesSuspendAllMutation( SITE_ID ), undefined );
+			await runMutation( siteEdgeRulesPauseAllMutation( SITE_ID ), undefined );
 
 			expect( queryClient.getQueryState( listKey )?.isInvalidated ).toBe( true );
 		} );

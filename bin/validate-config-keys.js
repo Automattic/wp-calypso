@@ -1,6 +1,6 @@
 const fs = require( 'fs' );
 const path = require( 'path' );
-const chalk = require( 'chalk' );
+const { styleText } = require( 'util' );
 
 /** @type {string} path to configuration file directory */
 const configRoot = path.resolve( __dirname, '../config' );
@@ -46,10 +46,10 @@ environmentKeys.forEach( ( [ filename, keys ] ) => {
 	keys.forEach( ( key ) => {
 		if ( ! sharedConfig.hasOwnProperty( key ) ) {
 			console.error(
-				`${ chalk.red( 'Configuration Error' ) }\n` +
-					`Key ${ chalk.blue( key ) } defined in ${ chalk.blue( filename ) } ` +
-					`but not in ${ chalk.blue( '_shared.json' ) }\n` +
-					`Please add a default value in ${ chalk.blue( '_shared.json' ) } ` +
+				`${ styleText( 'red', 'Configuration Error' ) }\n` +
+					`Key ${ styleText( 'blue', key ) } defined in ${ styleText( 'blue', filename ) } ` +
+					`but not in ${ styleText( 'blue', '_shared.json' ) }\n` +
+					`Please add a default value in ${ styleText( 'blue', '_shared.json' ) } ` +
 					'before adding overrides in the environment-specific config files.'
 			);
 

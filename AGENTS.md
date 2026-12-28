@@ -35,6 +35,11 @@ Use shortlinks instead:
   - Rest of `client`: `yarn test-client <path>`
   - `packages`: `yarn test-packages <path>`
   - `apps`: `yarn test-apps <path>` (not included in `yarn test`)
+- Add a new test only if the area's `AGENTS.md` or testing docs call for one.
+- Type-check the code you touched. With less than 8 GB of memory, follow the low-memory steps in the [`verify` skill](.agents/skills/verify/SKILL.md) first:
+  - `client`: `yarn typecheck-client`
+  - `packages`: `yarn typecheck` (also rebuilds the package types that `client` reads)
+  - `apps`: `yarn tsc --noEmit --composite false --declaration --project apps/<name>/tsconfig.json`
 - Lint and format only the files you changed: `yarn eslint <files>`, `yarn stylelint <files>`, `yarn prettier --write <files>`.
 - E2E tests: see `test/e2e/AGENTS.md`.
 
