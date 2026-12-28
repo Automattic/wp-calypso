@@ -280,6 +280,16 @@ describe( 'Reading a post from a stream card', () => {
 			expect( markReaderPostsAsSeen ).not.toHaveBeenCalled();
 		} );
 
+		it( 'leaves the post unread when the view changes before the delay is over', async () => {
+			const { update } = renderCard( {}, { view: 'full-post' } );
+			showEnd( true );
+			await wait( 1000 );
+			update( { view: 'summary' } );
+			await wait( 5000 );
+			expect( markReaderPostsAsSeen ).not.toHaveBeenCalled();
+			expect( bumpStatWithPageView ).not.toHaveBeenCalled();
+		} );
+
 		it( 'keeps links in a short post whose excerpt has all its text', () => {
 			renderCard(
 				{

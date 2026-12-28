@@ -132,7 +132,7 @@ export function StreamPost( {
 	}
 
 	useEffect( () => {
-		if ( ! isEndInView || hasReadToEnd ) {
+		if ( ! isFullPost || ! isEndInView || hasReadToEnd ) {
 			return;
 		}
 		const timer = setTimeout( () => {
@@ -140,7 +140,7 @@ export function StreamPost( {
 			onReadToEnd?.();
 		}, READ_DELAY );
 		return () => clearTimeout( timer );
-	}, [ isEndInView, hasReadToEnd, onReadToEnd ] );
+	}, [ isFullPost, isEndInView, hasReadToEnd, onReadToEnd ] );
 
 	const featuredImage =
 		image &&
