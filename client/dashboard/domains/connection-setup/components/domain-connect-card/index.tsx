@@ -1,4 +1,4 @@
-import { Button, __experimentalText as Text } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Link, Stack } from '@wordpress/ui';
@@ -6,6 +6,7 @@ import { ButtonStack } from '../../../../components/button-stack';
 import { Card, CardBody } from '../../../../components/card';
 import InlineSupportLink from '../../../../components/inline-support-link';
 import Notice from '../../../../components/notice';
+import { Text } from '../../../../components/text';
 
 interface DomainConnectCardProps {
 	onChangeSetupMode: () => void;
@@ -35,9 +36,7 @@ export default function DomainConnectCard( {
 		return (
 			<>
 				<Notice variant="error">{ noticeText }</Notice>
-				<Text size="medium" weight={ 500 }>
-					{ __( 'Something went wrong' ) }
-				</Text>
+				<Text variant="heading-md">{ __( 'Something went wrong' ) }</Text>
 				<Text>
 					{ createInterpolateElement(
 						__(
@@ -60,9 +59,7 @@ export default function DomainConnectCard( {
 						'Most updates happen quickly, but some providers cache old settings for up to 72 hours.'
 					) }
 				</Notice>
-				<Text size="medium" weight={ 500 }>
-					{ __( 'Domain Connect available' ) }
-				</Text>
+				<Text variant="heading-md">{ __( 'Domain Connect available' ) }</Text>
 				<Text>
 					{ createInterpolateElement(
 						// translators: <registrar/> is the domain name provider
@@ -102,9 +99,7 @@ export default function DomainConnectCard( {
 							{ __( 'Start setup' ) }
 						</Button>
 					</ButtonStack>
-					<Text size="medium" weight={ 500 }>
-						{ __( 'Need help?' ) }
-					</Text>
+					<Text variant="heading-md">{ __( 'Need help?' ) }</Text>
 					<Stack direction="column" gap="sm">
 						<InlineSupportLink supportContext="map-domain-setup-instructions">
 							{ __( 'Domain connection guide' ) }

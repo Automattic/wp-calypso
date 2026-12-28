@@ -1,9 +1,9 @@
-import { __experimentalText as Text } from '@wordpress/components';
 import { sprintf, __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useMemo } from 'react';
 import ComboboxControl from '../../../components/combobox-control';
 import SiteIcon from '../../../components/site-icon';
+import { Text } from '../../../components/text';
 import { getSiteDisplayName } from '../../../utils/site-name';
 import { getSiteDisplayUrl } from '../../../utils/site-url';
 import type { Site } from '@automattic/api-core';
@@ -70,10 +70,10 @@ export default function PreferencesLoginSiteDropdown( {
 				<Stack gap="md" align="center" justify="flex-start">
 					<SiteIcon site={ site } size={ 32 } />
 					<Stack direction="column">
-						<Text as="div" weight={ 500 } size={ 14 } lineHeight={ 1.5 } color="inherit">
+						<Text variant="heading-md" render={ <div /> }>
 							{ getSiteDisplayName( site ) }
 						</Text>
-						<Text as="div" size={ 12 } weight={ 300 } lineHeight={ 1.2 } color="inherit">
+						<Text variant="body-sm" render={ <div /> }>
 							{ getSiteDisplayUrl( site ) }
 						</Text>
 					</Stack>

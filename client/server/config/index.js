@@ -1,5 +1,6 @@
 const path = require( 'path' );
-const repoRoot = path.resolve( __dirname, '..', '..', '..' );
+// The server and the build tools run from the repo root, which holds `config/`, `public/` and `build/`.
+const repoRoot = process.cwd();
 const configPath = path.resolve( repoRoot, 'config' );
 require( 'dotenv' ).config( {
 	path: path.resolve( repoRoot, '.env' ),

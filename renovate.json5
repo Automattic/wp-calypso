@@ -148,7 +148,6 @@
 			matchFileNames: [ 'desktop/**' ],
 			matchPackageNames: [
 				'@electron/notarize',
-				'cross-env',
 				'electron',
 				'electron-builder',
 				'electron-updater',
@@ -188,6 +187,8 @@
 			reviewers: [ 'team:agent' ],
 		},
 	],
+	// Replaces the list from `config:recommended`, which also ignores `**/test/**`, and so `test/e2e`.
+	ignorePaths: [ '**/node_modules/**' ],
 	ignoreDeps: [
 		// The current latest version of TraceKit (0.4.7) creates a lot of noise due to mishandling
 		// of nullish unhandled rejected promise values.

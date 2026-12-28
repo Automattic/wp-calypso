@@ -1,8 +1,9 @@
-import { Popover, __experimentalText as Text } from '@wordpress/components';
+import { Popover } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useEffect, useRef, useState } from 'react';
 import { CardBody } from '../../../../components/card';
+import { Text } from '../../../../components/text';
 import LinkButton from '../link-button';
 import type { ReactNode } from 'react';
 
@@ -75,7 +76,7 @@ export default function NotApprovedPopover( {
 						onBlur={ closeOnHoverOut }
 					>
 						<Stack direction="column" gap="lg">
-							<Text as="p">
+							<Text render={ <p /> }>
 								{ __(
 									'Your agency wasn’t approved. Please check your email for feedback from our review team.'
 								) }

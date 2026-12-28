@@ -1,6 +1,5 @@
 import { updateSiteRedirectMutation, userPurchasesQuery } from '@automattic/api-queries';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { __experimentalText as Text } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
@@ -9,6 +8,7 @@ import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { billingPurchaseRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
 import { Card, CardBody } from '../../../../components/card';
 import RouterLink from '../../../../components/router-link';
+import { Text } from '../../../../components/text';
 import SiteRedirectForm, { SiteRedirectFormData } from '../site-redirect-form';
 
 interface ManageSiteRedirectProps {

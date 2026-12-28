@@ -1,9 +1,10 @@
-import { Button, __experimentalText as Text } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { check, copy } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
 import { useCallback, useState } from 'react';
 import { CollapsibleCard } from '../../../../components/collapsible-card';
+import { Text } from '../../../../components/text';
 import type { RecordTracksEvent } from '../../types';
 
 import '../../style.scss';
@@ -69,10 +70,8 @@ function StarterPromptItem( {
 			toggleLabel={ prompt.title }
 			header={
 				<Stack direction="column" gap="xs">
-					<Text weight={ 600 } size={ 15 }>
-						{ prompt.title }
-					</Text>
-					<Text variant="muted">{ prompt.description }</Text>
+					<Text variant="heading-lg">{ prompt.title }</Text>
+					<Text tone="muted">{ prompt.description }</Text>
 				</Stack>
 			}
 		>

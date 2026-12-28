@@ -1,12 +1,13 @@
 import { ipsTagListQuery, ipsTagMutation } from '@automattic/api-queries';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
-import { Button, FormTokenField, Modal, __experimentalText as Text } from '@wordpress/components';
+import { Button, FormTokenField, Modal } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Link, Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { ButtonStack } from '../../../../components/button-stack';
 import Notice from '../../../../components/notice';
+import { Text } from '../../../../components/text';
 
 interface SelectIpsTagProps {
 	domain: string;

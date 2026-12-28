@@ -7,19 +7,14 @@ import {
 	staticSiteImportSessionQuery,
 } from '@automattic/api-queries';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import {
-	Button,
-	Modal,
-	Spinner,
-	TextControl,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { Button, Modal, Spinner, TextControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { ButtonStack } from '../../../../components/button-stack';
 import Notice from '../../../../components/notice';
+import { Text } from '../../../../components/text';
 import { SiteConfigurationForm } from '../../../licenses/components/site-configuration-modal';
 import './style.scss';
 
@@ -60,7 +55,7 @@ function ImportProgress( {
 					<Spinner />
 					{ __( 'Moving your site…' ) }
 				</Text>
-				<Text variant="muted">
+				<Text tone="muted">
 					{ __(
 						'Moving a site can take up to an hour. You don’t need to wait here. We’ll email you when it’s ready.'
 					) }

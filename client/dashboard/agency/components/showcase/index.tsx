@@ -1,12 +1,9 @@
-import {
-	Icon,
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { Icon, __experimentalHStack as HStack } from '@wordpress/components';
 import { Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { Card } from '../../../components/card';
 import { SectionHeader } from '../../../components/section-header';
+import { Text } from '../../../components/text';
 import { RowArrows, useRowScroll } from './row-arrows';
 import type { RowArrowLabels } from './row-arrows';
 import type { ReactNode } from 'react';
@@ -77,13 +74,7 @@ export default function Showcase( {
 										className="dashboard-showcase__eyebrow"
 									>
 										<Icon className="dashboard-showcase__glyph" icon={ item.glyph } size={ 16 } />
-										<Text
-											size={ 11 }
-											weight={ index === 0 ? 600 : 500 }
-											lineHeight="16px"
-											upperCase
-											className="dashboard-showcase__eyebrow-label"
-										>
+										<Text variant="heading-sm" className="dashboard-showcase__eyebrow-label">
 											{ item.eyebrow }
 										</Text>
 									</Stack>
@@ -94,36 +85,15 @@ export default function Showcase( {
 											alt={ item.lockup.alt }
 										/>
 									) }
-									<Text
-										size={ index === 0 ? 24 : 20 }
-										weight={ 600 }
-										lineHeight={ 1.25 }
-										className="dashboard-showcase__title"
-									>
+									<Text variant="heading-xl" className="dashboard-showcase__title">
 										{ item.title }
 									</Text>
 									{ item.description && (
-										<Text
-											size={ 15 }
-											lineHeight="22px"
-											truncate
-											numberOfLines={ index === 0 ? 4 : 3 }
-											className="dashboard-showcase__description"
-										>
+										<Text variant="body-lg" className="dashboard-showcase__description">
 											{ item.description }
 										</Text>
 									) }
-									{ item.meta && (
-										<Text
-											size={ 14 }
-											lineHeight="20px"
-											truncate
-											numberOfLines={ 3 }
-											className="dashboard-showcase__meta"
-										>
-											{ item.meta }
-										</Text>
-									) }
+									{ item.meta && <Text className="dashboard-showcase__meta">{ item.meta }</Text> }
 								</Stack>
 								<div className="dashboard-showcase__art" aria-hidden="true">
 									<div className="dashboard-showcase__object">{ item.art }</div>

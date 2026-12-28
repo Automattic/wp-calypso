@@ -1,8 +1,8 @@
 /**
  * @vitest-environment jsdom
  */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import nock from 'nock';
 import { createElement, type ReactNode } from 'react';
 import { useFeedRecommendationsQuery } from '..';
@@ -27,7 +27,10 @@ function stubItems( body: object ) {
 
 describe( 'useFeedRecommendationsQuery', () => {
 	beforeAll( () => nock.disableNetConnect() );
-	afterEach( () => nock.cleanAll() );
+	afterEach( () => {
+		nock.cleanAll();
+		onlineManager.setOnline( true );
+	} );
 
 	it( 'returns an empty array while loading', async () => {
 		const scope = stubItems( {
@@ -163,5 +166,36 @@ describe( 'useFeedRecommendationsQuery', () => {
 		await waitFor( () => expect( result.current.isLoading ).toBe( false ) );
 		expect( scope.isDone() ).toBe( true );
 		expect( result.current.data ).toEqual( [] );
+		expect( result.current.isError ).toBe( false );
+	} );
+
+	it( 'reports a failed request, then loads the list on refetch', async () => {
+		const path = '/rest/v1.2/read/lists/test/recommended-blogs/items';
+		// The query retries three times before it gives up.
+		nock( BASE ).get( path ).query( true ).times( 4 ).reply( 500, { error: 'server_error' } );
+		const client = new QueryClient( { defaultOptions: { queries: { retryDelay: 0 } } } );
+
+		const { result } = renderHook( () => useFeedRecommendationsQuery( 'test' ), {
+			wrapper: makeWrapper( client ),
+		} );
+
+		await waitFor( () => expect( result.current.isError ).toBe( true ) );
+
+		stubItems( { list_ID: 1, items: [ { feed_ID: '7' } ], success: true } );
+		await act( () => result.current.refetch() );
+
+		await waitFor( () => expect( result.current.data ).toHaveLength( 1 ) );
+		expect( result.current.isError ).toBe( false );
+	} );
+
+	it( 'reports a failure instead of an empty list while offline', () => {
+		onlineManager.setOnline( false );
+
+		const { result } = renderHook( () => useFeedRecommendationsQuery( 'test' ), {
+			wrapper: makeWrapper( newClient() ),
+		} );
+
+		expect( result.current.isLoading ).toBe( false );
+		expect( result.current.isError ).toBe( true );
 	} );
 } );

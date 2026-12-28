@@ -1,6 +1,6 @@
 import { Metrics } from '@automattic/api-core';
 import { Stack } from '@wordpress/ui';
-import { Text } from '../../../../components/text';
+import { Heading } from '../../../../components/heading';
 import { metricsNames, mapThresholdsToStatus, metricsThresholds } from '../../utils';
 import { MetricScore } from '../core-metrics-score';
 import { filterRecommendations } from '../performance-insights';
@@ -34,14 +34,14 @@ export default function CoreMetricsContent( {
 			<Stack gap="lg" align="flex-start" justify="space-between" wrap="wrap">
 				<Stack direction="column" gap="lg" align="flex-start">
 					<Stack gap="sm" align="center" justify="flex-start">
-						<Text size="title" weight={ 500 } as="h2">
+						<Heading level={ 2 } variant="heading-xl">
 							{ displayName }
-						</Text>
+						</Heading>
 						<CoreMetricsStatusBadge value={ status } />
 					</Stack>
 
 					<MetricScore
-						size={ 32 }
+						variant="heading-2xl"
 						metric={ activeTab as Metrics }
 						status={ status }
 						value={ value }

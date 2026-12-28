@@ -49,7 +49,7 @@
 	],
 	"types": "dist/types",
 	"dependencies": {
-		"@ariakit/react": "^0.4.44",
+		"@ariakit/react": "^0.4.45",
 		"@automattic/api-core": "workspace:^",
 		"@automattic/calypso-color-schemes": "workspace:^",
 		"@automattic/calypso-url": "workspace:^",
@@ -95,12 +95,12 @@
 		"react-dom": "^18.3.1 || ^19.0.0"
 	},
 	"devDependencies": {
-		"@ariakit/test": "0.8.3",
+		"@ariakit/test": "0.8.5",
 		"@automattic/calypso-build": "workspace:^",
 		"@automattic/calypso-eslint-config": "workspace:^",
 		"@automattic/calypso-storybook": "workspace:^",
 		"@automattic/calypso-typescript-config": "workspace:^",
-		"@storybook/react": "^11.0.7",
+		"@storybook/react": "^11.1.0",
 		"@testing-library/dom": "^10.4.2",
 		"@testing-library/jest-dom": "^8.0.0",
 		"@testing-library/react": "^16.3.3",
@@ -113,12 +113,11 @@
 		"postcss": "^8.5.35",
 		"react": "^18.3.1 || ^19.0.0",
 		"react-dom": "^18.3.1 || ^19.0.0",
-		"resize-observer-polyfill": "^1.5.1",
-		"storybook": "^11.0.7",
+		"storybook": "^11.1.0",
 		"typescript": "npm:@typescript/typescript6@^6.0.2",
-		"vite": "^8.4.4",
+		"vite": "^8.4.6",
 		"vitest": "^5.1.2",
-		"webpack": "^5.113.0"
+		"webpack": "^5.114.3"
 	},
 	"scripts": {
 		"clean": "tsc --build ./tsconfig.json ./tsconfig-cjs.json --clean && rm -rf dist",

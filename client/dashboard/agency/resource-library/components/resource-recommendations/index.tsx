@@ -1,10 +1,8 @@
-import {
-	__experimentalHeading as Heading,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { __experimentalHeading as Heading } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useId } from 'react';
+import { Text } from '../../../../components/text';
 import { RowArrows, useRowScroll } from '../../../components/showcase/row-arrows';
 import ResourceCardHeader from '../resource-card-header';
 import ResourceLink from '../resource-link';
@@ -29,14 +27,7 @@ function RecommendedResource( {
 					/>
 				}
 			>
-				<Text
-					color="inherit"
-					size={ 14 }
-					lineHeight={ 1.5 }
-					truncate
-					numberOfLines={ 3 }
-					className="dashboard-resources-learn__recommendation-description"
-				>
+				<Text className="dashboard-resources-learn__recommendation-description">
 					{ resource.description }
 				</Text>
 			</ResourceCardHeader>

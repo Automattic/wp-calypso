@@ -19,6 +19,8 @@ vi.mock( '@wordpress/blocks', () => ( {
 } ) );
 vi.mock( '@wordpress/core-data', () => ( { store: 'core' } ) );
 vi.mock( '@automattic/agenttic-client', () => ( { getAgentManager: vi.fn() } ) );
+// Its dialog brings in `@wordpress/components`, which registers stores on import too.
+vi.mock( '../edit-entity-record/confirm-deletion', () => ( { confirmDeletion: vi.fn() } ) );
 
 const mockShowComponentCallback = vi.fn();
 vi.mock( '../show-component', () => ( {

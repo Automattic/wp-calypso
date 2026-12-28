@@ -6,12 +6,6 @@ export async function deleteSite( siteId: number ) {
 	} );
 }
 
-export async function launchSite( siteId: number ) {
-	return wpcom.req.post( {
-		path: `/sites/${ siteId }/launch`,
-	} );
-}
-
 export async function restoreSite( siteId: number ) {
 	return wpcom.req.post(
 		{

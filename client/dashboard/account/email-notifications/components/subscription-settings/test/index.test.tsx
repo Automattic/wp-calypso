@@ -13,7 +13,7 @@ import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { type Mock, vi } from 'vitest';
 import Snackbars from '../../../../../app/snackbars';
-import { render } from '../../../../../test-utils';
+import { renderLoaded } from '../../../../../test-utils';
 import { SubscriptionSettings } from '../index';
 
 // Mock only the timezone hook so we can drive the UTC↔local delivery-window
@@ -92,7 +92,7 @@ const automatticiansOnlyCheckbox = () => {
 };
 
 const renderWithSnackbars = ( ui: React.ReactElement ) =>
-	render(
+	renderLoaded(
 		<>
 			<Snackbars />
 			{ ui }
@@ -113,7 +113,7 @@ describe( 'SubscriptionSettings', () => {
 		mockGetIsAutomatticianApi( false );
 		mockGetSettingsApi();
 
-		renderWithSnackbars( <SubscriptionSettings /> );
+		await renderWithSnackbars( <SubscriptionSettings /> );
 
 		expect( await saveButton() ).toBeVisible();
 
@@ -128,7 +128,7 @@ describe( 'SubscriptionSettings', () => {
 		mockGetIsAutomatticianApi( false );
 		mockGetSettingsApi();
 
-		renderWithSnackbars( <SubscriptionSettings /> );
+		await renderWithSnackbars( <SubscriptionSettings /> );
 
 		expect( await saveButton() ).toBeDisabled();
 	} );
@@ -137,7 +137,7 @@ describe( 'SubscriptionSettings', () => {
 		mockGetIsAutomatticianApi( false );
 		mockGetSettingsApi();
 
-		renderWithSnackbars( <SubscriptionSettings /> );
+		await renderWithSnackbars( <SubscriptionSettings /> );
 
 		await userEvent.selectOptions( await defaultEmailDeliverySelect(), 'weekly' );
 
@@ -150,7 +150,7 @@ describe( 'SubscriptionSettings', () => {
 		mockGetIsAutomatticianApi( true );
 		mockGetSettingsApi();
 
-		renderWithSnackbars( <SubscriptionSettings /> );
+		await renderWithSnackbars( <SubscriptionSettings /> );
 
 		await waitFor( () => {
 			expect( automatticiansOnlyCheckbox() ).toBeVisible();
@@ -167,7 +167,7 @@ describe( 'SubscriptionSettings', () => {
 			subscription_delivery_hour: 10,
 		} );
 
-		renderWithSnackbars( <SubscriptionSettings /> );
+		await renderWithSnackbars( <SubscriptionSettings /> );
 
 		expect( await defaultEmailDeliverySelect() ).toHaveValue( 'weekly' );
 		expect( await emailDeliveryFormatSelect() ).toHaveValue( 'html' );
@@ -195,7 +195,7 @@ describe( 'SubscriptionSettings', () => {
 		mockGetSettingsApi( currentValues );
 		mockSaveSettingsApi( newValues );
 
-		renderWithSnackbars( <SubscriptionSettings /> );
+		await renderWithSnackbars( <SubscriptionSettings /> );
 
 		await userEvent.selectOptions( await defaultEmailDeliverySelect(), 'daily' );
 		await userEvent.selectOptions( await emailDeliveryFormatSelect(), 'text' );
@@ -229,7 +229,7 @@ describe( 'SubscriptionSettings', () => {
 			subscription_delivery_hour: 0,
 		} );
 
-		renderWithSnackbars( <SubscriptionSettings /> );
+		await renderWithSnackbars( <SubscriptionSettings /> );
 
 		// UTC Monday 00:00 should show as the previous-day local bucket in PT.
 		expect( await daySelect() ).toHaveValue( String( expectedLocal.day ) );
@@ -275,7 +275,7 @@ describe( 'SubscriptionSettings', () => {
 			subscription_delivery_hour: 8,
 		} );
 
-		renderWithSnackbars( <SubscriptionSettings /> );
+		await renderWithSnackbars( <SubscriptionSettings /> );
 
 		// With no time zone, values are shown unchanged (raw UTC).
 		expect( await hourSelect() ).toHaveValue( '8' );
@@ -307,7 +307,7 @@ describe( 'SubscriptionSettings', () => {
 			)
 			.reply( 200, {} );
 
-		renderWithSnackbars( <SubscriptionSettings /> );
+		await renderWithSnackbars( <SubscriptionSettings /> );
 
 		expect( await hourSelect() ).toHaveValue( '5' );
 		expect( screen.getByRole( 'option', { name: '05:00 - 07:00 UTC' } ) ).toBeInTheDocument();

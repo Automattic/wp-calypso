@@ -25,8 +25,12 @@
 }
 
 .dashboard-body-card__description {
+	display: -webkit-box;
+	overflow: hidden;
 	color: $studio-gray-70;
 	text-wrap: pretty;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
 }
 
 .dashboard-body-card__foot {

@@ -105,19 +105,11 @@ const viteCheck = {
 	testId: 'vite_check',
 };
 
-// A Vite smoke test passes without compiling anything, so these Storybooks are built instead.
-const viteStorybooks =
-	"'@automattic/{grid,privacy-toolset,launchpad,onboarding,domain-search,ui,components,composite-checkout,plans-grid-next,search}'";
-
-const testWorkspaces = {
-	name: 'yarn',
-	args: `workspaces foreach -A -vv --parallel --exclude ${ viteStorybooks } run storybook:start --ci --smoke-test`,
-	testId: 'check_storybook',
-};
-
+// A Vite smoke test passes without compiling anything, so the Storybooks are built instead, in one
+// build: separate ones compile the same modules many times and slow down the tests running alongside.
 const buildViteStorybooks = {
 	name: 'yarn',
-	args: `workspaces foreach -A -vv --parallel --include ${ viteStorybooks } exec storybook build --quiet`,
+	args: 'storybook build -c .storybook/ci --quiet',
 	testId: 'build_vite_storybooks',
 };
 
@@ -146,29 +138,17 @@ try {
 		await completeTasks( tscCommands.map( runTask ) );
 	} )();
 
-	// The tsc tasks finish long before the rest, so these use the CPU they free up.
-	const bundlerTasks = ( async () => {
-		await Promise.allSettled( [ tscTasks ] );
-		await runTask( viteCheck );
-		await runTask( testWorkspaces );
-		await runTask( buildViteStorybooks );
-	} )();
-
 	// Run these smaller tasks in serial to keep a healthy amount of CPU available for the other tasks.
 	const otherTestTasks = ( async () => {
 		await runVitestTask( testServer );
 		await runVitestTask( testBuildTools );
+		await runTask( viteCheck );
 		await runVitestTask( testPackagesVitest );
+		await runTask( buildViteStorybooks );
 		await runVitestTask( testApps );
 	} )();
 
-	await completeTasks( [
-		testClientTask,
-		testDashboardTask,
-		tscTasks,
-		bundlerTasks,
-		otherTestTasks,
-	] );
+	await completeTasks( [ testClientTask, testDashboardTask, tscTasks, otherTestTasks ] );
 } catch ( exitCode ) {
 	console.error( 'One or more tasks failed.' );
 	process.exit( exitCode );

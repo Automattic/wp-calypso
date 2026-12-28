@@ -117,7 +117,16 @@ test.describe(
 				await pageLogin.submitVerificationCode( code );
 			} );
 
-			await test.step( 'Then I am logged in on WooCommerce.com', async function () {
+			await test.step( 'Approve access if prompted and verify I am logged in on WooCommerce.com', async function () {
+				const approve = page.getByRole( 'button', { name: 'Approve', exact: true } );
+				await page.addLocatorHandler( approve, () => approve.click(), { times: 1 } );
+
+				// The account menu replaces the Log in link once WooCommerce.com recognises the session.
+				await expect( page.getByRole( 'button', { name: 'Open account menu' } ) ).toBeVisible( {
+					timeout: WOO_LOGIN_TIMEOUT,
+				} );
+				await page.removeLocatorHandler( approve );
+
 				// The landing path is picked per user by a WooCommerce.com experiment, so only
 				// the origin is a stable contract for a completed OAuth round trip.
 				await expect( page ).toHaveURL(
@@ -125,10 +134,6 @@ test.describe(
 					{ timeout: WOO_LOGIN_TIMEOUT }
 				);
 
-				// The account menu replaces the Log in link once WooCommerce.com recognises the session.
-				await expect( page.getByRole( 'button', { name: 'Open account menu' } ) ).toBeVisible( {
-					timeout: WOO_LOGIN_TIMEOUT,
-				} );
 				await expect( page.getByRole( 'link', { name: 'Log in', exact: true } ) ).toBeHidden();
 			} );
 		} );

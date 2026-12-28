@@ -587,7 +587,7 @@ export function WooPaymentsLandingIntro( {
 				<Heading id="woopayments-landing-title" level={ 2 }>
 					{ __( 'Transform your clients’ success into real agency revenue' ) }
 				</Heading>
-				<Text as="p" className="dashboard-woopayments-landing__summary">
+				<Text render={ <p /> } className="dashboard-woopayments-landing__summary">
 					{ __(
 						'As an Automattic for Agencies partner, every WooPayments transaction creates new earning potential for your business. Unlock exclusive, built-in commissions just for helping your clients grow — whether you’re onboarding new stores or deepening relationships with those you already support.'
 					) }
