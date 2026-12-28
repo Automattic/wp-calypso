@@ -141,6 +141,11 @@ testGlobals.IntersectionObserver = class IntersectionObserver {
 	}
 };
 
+// jsdom's mouse events lack `movementX`, and Ariakit opens a tooltip on hover only when the mouse moves.
+if ( typeof MouseEvent !== 'undefined' ) {
+	Object.defineProperty( MouseEvent.prototype, 'movementX', { value: 1, configurable: true } );
+}
+
 testGlobals.matchMedia = vi.fn( ( query: string ) => ( {
 	matches: false,
 	media: query,

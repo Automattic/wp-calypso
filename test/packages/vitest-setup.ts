@@ -12,6 +12,21 @@ if ( globalThis.crypto && typeof globalThis.crypto.randomUUID !== 'function' ) {
 	} );
 }
 
+// jsdom's mouse events lack `movementX`, and Ariakit opens a tooltip on hover only when the mouse moves.
+if ( typeof MouseEvent !== 'undefined' ) {
+	Object.defineProperty( MouseEvent.prototype, 'movementX', { value: 1, configurable: true } );
+}
+
+// Ariakit watches the focused element with IntersectionObserver, which jsdom lacks.
+( globalThis as unknown as Record< string, unknown > ).IntersectionObserver ??= class {
+	observe() {}
+	unobserve() {}
+	disconnect() {}
+	takeRecords() {
+		return [];
+	}
+};
+
 // nock patches `http` and `fetch` on import. Vitest runs no `beforeAll` or `afterAll` in a file
 // whose tests are all skipped, so activate nock in `beforeAll`, or that file's nock stays in `http`.
 // By then the test file has loaded, and if it mocked `fetch` itself, it keeps its mock.
