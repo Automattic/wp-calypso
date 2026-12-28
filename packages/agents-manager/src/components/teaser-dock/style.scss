@@ -91,6 +91,13 @@ $video-background: #161616;
 		}
 	}
 
+	// The words in a span stay together, so no word is alone on a last line. They still wrap in
+	// a column narrower than them.
+	&__description span,
+	&__note span {
+		display: inline-block;
+	}
+
 	// Full class name too, so every link state keeps the panel's text color: the link's own
 	// hover color and wp-admin's `a:focus` color are too dark to read on the docked panel.
 	.agents-manager-teaser__tour {
