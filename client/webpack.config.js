@@ -7,14 +7,12 @@ const path = require( 'path' );
 const FileConfig = require( '@automattic/calypso-build/webpack/file-loader' );
 const Minify = require( '@automattic/calypso-build/webpack/minify' );
 const SassConfig = require( '@automattic/calypso-build/webpack/sass' );
-const TranspileConfig = require( '@automattic/calypso-build/webpack/transpile' );
 const { cssNameFromFilename } = require( '@automattic/calypso-build/webpack/util' );
 const ReactRefreshWebpackPlugin = require( '@pmmmwh/react-refresh-webpack-plugin' );
 const autoprefixerPlugin = require( 'autoprefixer' );
 const MomentTimezoneDataPlugin = require( 'moment-timezone-data-webpack-plugin' );
 const webpack = require( 'webpack' );
 const { BundleAnalyzerPlugin } = require( 'webpack-bundle-analyzer' );
-const cacheIdentifier = require( '../build-tools/babel/babel-loader-cache-identifier' );
 const AssetsWriter = require( '../build-tools/webpack/assets-writer-plugin.js' );
 const GenerateChunksMapPlugin = require( '../build-tools/webpack/generate-chunks-map-plugin' );
 const OrderDependentRedirectPlugin = require( '../build-tools/webpack/order-dependent-redirect-plugin' );
@@ -65,12 +63,12 @@ const webpackCacheBuildDependencies = [
 	__filename,
 	// Top-level config inputs that change compilation behavior
 	path.resolve( __dirname, '../package.json' ),
-	path.resolve( __dirname, '../babel.config.js' ),
 	// Config modules used by this webpack config
 	require.resolve( './webpack.common' ),
 	require.resolve( './server/config' ),
 	// Local build tools that influence compilation
-	require.resolve( '../build-tools/babel/babel-loader-cache-identifier' ),
+	require.resolve( '../build-tools/webpack/oxc-loader' ),
+	require.resolve( '../build-tools/vite/base.mjs' ),
 	require.resolve( '../build-tools/webpack/assets-writer-plugin.js' ),
 	require.resolve( '../build-tools/webpack/generate-chunks-map-plugin' ),
 	require.resolve( '../build-tools/webpack/require-chunk-callback-plugin' ),
@@ -81,7 +79,6 @@ const webpackCacheBuildDependencies = [
 	require.resolve( '@automattic/calypso-build/webpack/mini-css-with-rtl' ),
 	require.resolve( '@automattic/calypso-build/webpack/minify' ),
 	require.resolve( '@automattic/calypso-build/webpack/sass' ),
-	require.resolve( '@automattic/calypso-build/webpack/transpile' ),
 	require.resolve( '@automattic/calypso-build/webpack/util' ),
 	// Dependency graph changes
 	path.resolve( __dirname, '../yarn.lock' ),
@@ -262,15 +259,12 @@ const webpackConfig = {
 				include: findPackage( '@automattic/number-formatters' ),
 				resolve: { alias: { '@wordpress/date': false } },
 			},
-			TranspileConfig.loader( {
-				workerCount,
-				configFile: path.resolve( 'babel.config.js' ),
-				cacheDirectory: path.resolve( cachePath, 'babel-client' ),
-				cacheIdentifier,
-				cacheCompression: false,
+			{
+				test: /\.[jt]sx?$/,
 				exclude: /node_modules\//,
-				plugins: shouldHotReload ? [ require.resolve( 'react-refresh/babel' ) ] : [],
-			} ),
+				loader: require.resolve( '../build-tools/webpack/oxc-loader' ),
+				options: { refresh: shouldHotReload },
+			},
 			SassConfig.loader( {
 				postCssOptions: {
 					// Do not use postcss.config.js. This ensure we have the final say on how PostCSS is used in calypso.
