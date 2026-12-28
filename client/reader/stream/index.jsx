@@ -169,7 +169,12 @@ class ReaderStream extends Component {
 		this.setState( { selectedTab: 'sites' } );
 	};
 
-	componentDidUpdate( { selectedPostKey, streamKey, selectedFeedId } ) {
+	componentDidUpdate( { selectedPostKey, streamKey, selectedFeedId, view } ) {
+		// Item heights differ between views. Remounting the list instead could restore an old scroll position.
+		if ( view !== this.props.view ) {
+			this.listRef.current?.reset();
+		}
+
 		// Fetch new page if selected feed or stream is changed.
 		if ( selectedFeedId !== this.props.selectedFeedId ) {
 			// `useInfiniteStream` is keyed by `feedId`, so the cache rotates
@@ -744,8 +749,7 @@ class ReaderStream extends Component {
 			const bodyContent = (
 				<>
 					<InfiniteList
-						// Item heights differ between views, so start over when the view changes.
-						key={ `${ this.props.streamKey }-${ this.props.view }` }
+						key={ this.props.streamKey }
 						ref={ this.setListContext }
 						items={ items }
 						// Avoid re-requests if the last page was already reached or if there was an error.
