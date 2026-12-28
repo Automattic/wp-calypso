@@ -1,4 +1,3 @@
-import { ConfettiAnimation } from '@automattic/site-launch-modals';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
 import { Button, ButtonLink, Dialog, Icon, Link, Stack, Text, Tooltip } from '@wordpress/ui';
@@ -93,7 +92,6 @@ export default function CelebrationModal( {
 	return (
 		<Dialog.Root open onOpenChange={ ( isOpen ) => ! isOpen && onClose() }>
 			<Dialog.Popup className="site-launch-celebration-modal" initialFocus={ viewSiteRef }>
-				<ConfettiAnimation />
 				<Dialog.CloseIconButton className="site-launch-celebration-modal__close" />
 				<Dialog.Content className="site-launch-celebration-modal__content">
 					<Stack direction="column" gap="2xl" className="site-launch-celebration-modal__stage">
