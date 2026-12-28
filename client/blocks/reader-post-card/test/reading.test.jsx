@@ -300,15 +300,25 @@ describe( 'Reading a post from a stream card', () => {
 	} );
 
 	describe( 'in the Compact view', () => {
-		it( 'shows only the headline, and opens the post in the Reader', async () => {
+		it( 'shows only the headline, which opens the post on its own site and marks it as read', async () => {
 			const { user, onClick } = renderCard( {}, { view: 'compact' } );
 			expect( screen.queryByText( /We headed north/ ) ).not.toBeInTheDocument();
 			expect( screen.queryByRole( 'button', { name: /comment/i } ) ).not.toBeInTheDocument();
 			expect( screen.getByRole( 'img', { name: 'Unread' } ) ).toBeVisible();
 
-			await user.click( screen.getByRole( 'link', { name: post.title } ) );
+			const headline = screen.getByRole( 'link', { name: post.title } );
+			expect( headline ).toHaveAttribute( 'href', post.URL );
+			expect( headline ).toHaveAttribute( 'target', '_blank' );
+			await user.click( headline );
+			expect( onClick ).not.toHaveBeenCalled();
+			expect( clickouts() ).toStrictEqual( [ [ 'card_title', 'click' ] ] );
+			expect( markReaderPostsAsSeen ).toHaveBeenCalledExactlyOnceWith( isRead );
+		} );
+
+		it( 'opens a post with no address in the Reader', async () => {
+			const { user, onClick } = renderCard( { URL: '' }, { view: 'compact' } );
+			await user.click( screen.getByText( post.title ) );
 			expect( onClick ).toHaveBeenCalledOnce();
-			expect( clickouts() ).toStrictEqual( [] );
 		} );
 
 		it( 'uses the excerpt as the headline of an untitled post', () => {

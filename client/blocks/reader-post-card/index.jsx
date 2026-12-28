@@ -41,8 +41,8 @@ const CLICKOUT_SOURCES = [
 	[ 'a.stream-post__image', 'card_image' ],
 ];
 
-// The parts of a feed's post that open it in the Reader. In most views, titles and images only do when
-// the post has no address, since they link to it otherwise.
+// The parts of a feed's post that open it in the Reader when it has no address. Otherwise they're links
+// to the post on its own site.
 const OPEN_IN_READER_SELECTOR = '.stream-post__title, .stream-post__image, .headline-post__title';
 
 class ReaderPostCard extends Component {

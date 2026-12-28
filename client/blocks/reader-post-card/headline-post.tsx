@@ -85,7 +85,12 @@ export function HeadlinePost( { post, site, feed, title, isUnread, options }: He
 				</span>
 				<h3 className="headline-post__title">
 					{ post.URL ? (
-						<a className="reader-post-card__title-link" href={ post.URL }>
+						<a
+							className="reader-post-card__title-link"
+							href={ post.URL }
+							target="_blank"
+							rel="external noopener noreferrer"
+						>
 							{ headline }
 						</a>
 					) : (
