@@ -1,5 +1,6 @@
 import { __, sprintf } from '@wordpress/i18n';
-import { STARTS_WITH_ANY_OP } from './rule-form';
+import { takesContainsAny } from './condition-groups';
+import { CONTAINS_ANY_OP, STARTS_WITH_ANY_OP } from './rule-form';
 
 export function getFieldLabel( field: string ): string {
 	switch ( field ) {
@@ -63,6 +64,8 @@ export function getOperatorLabel( op: string, negate = false ): string {
 			return negate ? __( 'is not in the range' ) : __( 'is in the range' );
 		case 'contains':
 			return negate ? __( 'doesn’t contain' ) : __( 'contains' );
+		case CONTAINS_ANY_OP:
+			return negate ? __( 'contains none of' ) : __( 'contains one of' );
 		case 'starts_with':
 			return negate ? __( 'doesn’t start with' ) : __( 'starts with' );
 		case STARTS_WITH_ANY_OP:
@@ -84,7 +87,8 @@ export function getOperatorLabel( op: string, negate = false ): string {
 /**
  * Operators the condition builder offers for a field, each of them also negated. `neq` is
  * left out: `eq` negated says the same. So is `eq` for a country, which is picked from a
- * list. `starts with one of` is added where a rule takes condition groups.
+ * list. Where a rule takes condition groups, `starts with one of` is added, and for the
+ * user agent also `contains one of`.
  */
 export function getOperatorsForField(
 	field: string,
@@ -93,9 +97,15 @@ export function getOperatorsForField(
 ): string[] {
 	return ops
 		.filter( ( op ) => op !== 'neq' && ! ( op === 'eq' && field === 'geo.country' ) )
-		.flatMap( ( op ) =>
-			allowGroups && op === 'starts_with' ? [ op, STARTS_WITH_ANY_OP ] : [ op ]
-		);
+		.flatMap( ( op ) => {
+			if ( allowGroups && op === 'starts_with' ) {
+				return [ op, STARTS_WITH_ANY_OP ];
+			}
+			if ( allowGroups && op === 'contains' && takesContainsAny( field ) ) {
+				return [ op, CONTAINS_ANY_OP ];
+			}
+			return [ op ];
+		} );
 }
 
 /**

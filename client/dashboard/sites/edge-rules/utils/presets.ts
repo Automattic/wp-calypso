@@ -1,5 +1,10 @@
 import { __ } from '@wordpress/i18n';
-import { STARTS_WITH_ANY_OP, createCondition, getDefaultFormData } from './rule-form';
+import {
+	CONTAINS_ANY_OP,
+	STARTS_WITH_ANY_OP,
+	createCondition,
+	getDefaultFormData,
+} from './rule-form';
 import type { RuleFormData } from './rule-form';
 import type { EdgeRuleCatalogEntry } from '@automattic/api-core';
 
@@ -59,11 +64,11 @@ function getPresets(): RulePreset[] {
 			ruleKey: 'managed.security_fence',
 			title: __( 'Block a bot or scraper' ),
 			description: __(
-				'Turn away requests by their user agent. Each rule takes one name: enter one that only the bot uses, such as AhrefsBot.'
+				'Turn away requests by their user agent. Enter names that only the bots use, such as AhrefsBot or SemrushBot.'
 			),
 			getFormData: () => ( {
 				...getDefaultFormData( 'managed.security_fence' ),
-				conditions: [ createCondition( { field: 'http.user_agent', op: 'contains' } ) ],
+				conditions: [ createCondition( { field: 'http.user_agent', op: CONTAINS_ANY_OP } ) ],
 			} ),
 		},
 		{
