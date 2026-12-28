@@ -185,7 +185,7 @@ describe( 'redirectToNewsletter()', () => {
 	} );
 
 	test.each( [
-		[ 'not connected', () => ( { connected: false, error_code: 'xmlrpc_request_blocked' } ) ],
+		[ 'XML-RPC is blocked', () => ( { connected: false, error_code: 'xmlrpc_request_blocked' } ) ],
 		[ 'the check errors', () => Promise.reject( new Error( 'unauthorized' ) ) ],
 	] )( 'keeps a self-hosted site on this page when %s', async ( _, connectionTest ) => {
 		wpcom.req.get.mockImplementation( async () => connectionTest() );

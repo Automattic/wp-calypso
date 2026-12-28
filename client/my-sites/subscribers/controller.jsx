@@ -35,6 +35,8 @@ async function isJetpackConnected( siteId ) {
 	const result = await Promise.race( [ check, timeout ] );
 	clearTimeout( timeoutId );
 
+	// Unlike Stats, require connected: true: a live site with Jetpack removed can still return
+	// xmlrpc_request_blocked or wpcom_ssl_verification_failed, while Calypso still works.
 	if ( ! result?.connected ) {
 		return false;
 	}
