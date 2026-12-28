@@ -148,7 +148,6 @@
 			matchFileNames: [ 'desktop/**' ],
 			matchPackageNames: [
 				'@electron/notarize',
-				'cross-env',
 				'electron',
 				'electron-builder',
 				'electron-updater',
