@@ -205,6 +205,7 @@
 		"reader/four-for-four": true,
 		"reader/msd-enabled": true,
 		"reader/saved-posts": true,
+		"reader/views": true,
 		"redirect-fallback-browsers": false,
 		"rum-tracking/logstash": true,
 		"safari-idb-mitigation": true,
