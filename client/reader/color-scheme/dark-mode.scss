@@ -44,9 +44,9 @@
 	}
 
 	:where( a, button, [role='button'] ) {
-		> svg:not( .reader-facebook, .reader-x, .sidebar_svg-a8c ),
+		> svg:not( .reader-facebook, .reader-x, .sidebar_svg-a8c, .reader-gravatar-icon ),
 		> .components-button__icon
-			> svg:not( .reader-facebook, .reader-x, .sidebar_svg-a8c ) {
+			> svg:not( .reader-facebook, .reader-x, .sidebar_svg-a8c, .reader-gravatar-icon ) {
 			fill: currentColor;
 		}
 	}
