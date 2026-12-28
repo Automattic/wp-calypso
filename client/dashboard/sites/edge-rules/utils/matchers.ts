@@ -109,6 +109,16 @@ export function getOperatorsForField(
 }
 
 /**
+ * The operator to use when a condition changes to another field: the current one where the
+ * field takes it. A user agent is rarely matched whole, so it starts with a `contains`.
+ */
+export function getOperatorForNewField( field: string, ops: string[], currentOp: string ): string {
+	const preferred =
+		field === 'http.user_agent' ? [ CONTAINS_ANY_OP, 'contains', currentOp ] : [ currentOp ];
+	return preferred.find( ( op ) => ops.includes( op ) ) ?? ops[ 0 ] ?? '';
+}
+
+/**
  * An example value for a condition, or `undefined` where none fits the operator.
  */
 export function getValuePlaceholder( field: string, op: string ): string | undefined {

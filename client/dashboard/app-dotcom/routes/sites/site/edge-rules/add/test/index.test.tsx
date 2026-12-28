@@ -194,6 +194,11 @@ const catalog: EdgeRuleCatalog = {
 			'http.cookie': { ops: [ 'eq', 'exists' ], keyed: true, description: 'Cookie' },
 			'ip.src': { ops: [ 'eq', 'neq', 'in', 'in_cidr' ], keyed: false, description: 'IP' },
 			'geo.country': { ops: [ 'eq', 'neq', 'in' ], keyed: false, description: 'Country' },
+			'http.user_agent': {
+				ops: [ 'eq', 'neq', 'in', 'starts_with', 'contains' ],
+				keyed: false,
+				description: 'User agent',
+			},
 		},
 		operators: {},
 		condition_logic: [ 'all', 'any' ],
@@ -974,6 +979,23 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 
 		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
 		expect( screen.getByText( 'Enter a name.' ) ).toBeVisible();
+	} );
+
+	test.each( [
+		[ /^Block or challenge/, 'contains_any', 'Values' ],
+		[ /^Cache bypass/, 'contains', 'Value' ],
+	] )( 'matches part of a user agent by default (%s)', async ( ruleType, op, label ) => {
+		const user = userEvent.setup();
+		mockPage();
+		mockGeo();
+
+		await renderLoaded( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
+
+		await user.click( await findRuleType( ruleType ) );
+		await user.selectOptions( screen.getByLabelText( 'Matches on' ), 'http.user_agent' );
+
+		expect( screen.getByLabelText( 'How' ) ).toHaveValue( op );
+		expect( screen.getByLabelText( label ) ).toHaveAttribute( 'placeholder', 'AhrefsBot' );
 	} );
 
 	test( 'explains that cache rules do nothing while edge cache is off', async () => {

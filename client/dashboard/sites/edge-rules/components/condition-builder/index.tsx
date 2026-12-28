@@ -10,6 +10,7 @@ import {
 	getFieldLabel,
 	getKeyLabel,
 	getKeyPlaceholder,
+	getOperatorForNewField,
 	getOperatorLabel,
 	getOperatorsForField,
 	getValuePlaceholder,
@@ -142,7 +143,7 @@ function ConditionRow( {
 			...condition,
 			field,
 			key: matchers[ field ]?.keyed ? condition.key : '',
-			op: fieldOps.includes( condition.op ) ? condition.op : ( fieldOps[ 0 ] ?? '' ),
+			op: getOperatorForNewField( field, fieldOps, condition.op ),
 			value: isCountryChange ? '' : condition.value,
 		} );
 	};
