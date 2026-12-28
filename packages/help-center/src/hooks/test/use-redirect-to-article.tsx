@@ -117,8 +117,7 @@ describe( 'useRedirectToArticle', () => {
 		expect( mockNavigate ).toHaveBeenCalledWith( expect.stringContaining( 'blogId=9619154' ) );
 	} );
 
-	/** On WooCommerce.com, its docs opened an empty article view, which can't load them yet. */
-	it( 'opens a WooCommerce.com doc in a new tab on WooCommerce.com', () => {
+	it( 'opens WooCommerce.com docs in the Help Center, and its other pages in a new tab', () => {
 		jsdom.reconfigure( { url: 'https://woocommerce.com/my-account/' } );
 		const { result } = renderHook( () => useRedirectToArticle( { searchQuery: '' } ), {
 			wrapper,
@@ -130,10 +129,19 @@ describe( 'useRedirectToArticle', () => {
 			post_id: 8736487,
 		} as SearchResult );
 
+		expect( window.open ).not.toHaveBeenCalled();
+		expect( mockNavigate ).toHaveBeenCalledTimes( 1 );
+
+		result.current( clickEvent(), {
+			link: 'https://woocommerce.com/products/table-rate-shipping/',
+			title: 'Table Rate Shipping',
+			post_id: 18716,
+		} as SearchResult );
+
 		expect( window.open ).toHaveBeenCalledWith(
-			'https://woocommerce.com/document/managing-orders/',
+			'https://woocommerce.com/products/table-rate-shipping/',
 			'_blank'
 		);
-		expect( mockNavigate ).not.toHaveBeenCalled();
+		expect( mockNavigate ).toHaveBeenCalledTimes( 1 );
 	} );
 } );

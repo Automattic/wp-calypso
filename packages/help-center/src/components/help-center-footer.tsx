@@ -4,7 +4,7 @@ import { useDispatch, useSelect } from '@wordpress/data';
 import { useI18n } from '@wordpress/react-i18n';
 import clsx from 'clsx';
 import { Route, Routes, useNavigate } from 'react-router-dom';
-import { useHelpCenterContext } from '../contexts/HelpCenterContext';
+import { useFeatureConfig, useHelpCenterContext } from '../contexts/HelpCenterContext';
 import { useSiteConnectionHealth } from '../data/use-site-connection-health';
 import { useSupportStatus } from '../data/use-support-status';
 import { useChatStatus, useGetHistoryChats, useStillNeedHelpURL } from '../hooks';
@@ -127,11 +127,15 @@ export const HelpCenterContactButton = () => {
 };
 
 const HelpCenterFooter: React.FC = () => {
+	const featureConfig = useFeatureConfig();
+
 	return (
 		<>
 			<Routes>
 				<Route path="/" element={ <HelpCenterContactButton /> } />
-				<Route path="/post" element={ <HelpCenterContactButton /> } />
+				{ featureConfig.article.contactButton && (
+					<Route path="/post" element={ <HelpCenterContactButton /> } />
+				) }
 				<Route path="/chat-history" element={ <HelpCenterContactButton /> } />
 				<Route path="/support-guides" element={ <HelpCenterContactButton /> } />
 				<Route path="*" element={ null } />
