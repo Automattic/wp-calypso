@@ -341,6 +341,11 @@ test( 'links to the latest backup without known threats', async () => {
 		'href',
 		expect.stringContaining( '/backups/1792240000/restore' )
 	);
+	// The backup's date and time are in a tooltip, not the sentence, once the backup's time loads.
+	await userEvent.hover( link );
+	expect( await screen.findByRole( 'tooltip' ) ).toHaveTextContent(
+		'Backup from October 17, 2026 at 12:28 PM GMT'
+	);
 	// One sentence with the warning: the link finishes it.
 	expect( link.parentElement ).toHaveTextContent(
 		'This backup contains 3 known security threats and may restore malware on your site. Instead, restore the latest backup without known threats.'
