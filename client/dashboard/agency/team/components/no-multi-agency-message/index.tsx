@@ -1,4 +1,4 @@
-import { Button, __experimentalText as Text } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useAnalytics } from '../../../../app/analytics';
@@ -7,6 +7,7 @@ import InlineSupportLink from '../../../../components/inline-support-link';
 import Notice from '../../../../components/notice';
 import RouterLinkButton from '../../../../components/router-link-button';
 import { SectionHeader } from '../../../../components/section-header';
+import { Text } from '../../../../components/text';
 import { useContactSupport } from '../../../hooks/use-contact-support';
 import { TEAM_ROUTE } from '../../paths';
 import type { AgencyTeamInviteAgency } from '@automattic/api-core';

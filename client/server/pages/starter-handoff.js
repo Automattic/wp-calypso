@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import bodyParser from 'body-parser';
+import express from 'express';
 import {
 	isExampleRunsEnabled,
 	isValidExampleKey,
@@ -39,7 +39,7 @@ export function registerStarterHandoffRoute( app ) {
 	app.post(
 		'/setup/ai-site-builder-spec/site-spec/:locale?',
 		( request, response, next ) => next( isExampleRunsEnabled() ? undefined : 'route' ),
-		bodyParser.urlencoded( { extended: true } ),
+		express.urlencoded( { extended: true } ),
 		( request, response ) => {
 			const { starter } = request.body;
 			const redirectUrl = getRedirectUrl( request, starter );

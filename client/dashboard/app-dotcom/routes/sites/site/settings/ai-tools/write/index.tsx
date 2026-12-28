@@ -7,7 +7,7 @@ import {
 import languages from '@automattic/languages';
 import { useFuzzySearch } from '@automattic/search';
 import { useSuspenseQuery, useMutation, useQuery } from '@tanstack/react-query';
-import { __experimentalText as Text, ToggleControl, SearchControl } from '@wordpress/components';
+import { ToggleControl, SearchControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { Fragment, useDeferredValue, useMemo, useState } from 'react';
@@ -43,6 +43,7 @@ import { Card, CardBody } from '../../../../../../../components/card';
 import ComponentViewTracker from '../../../../../../../components/component-view-tracker';
 import { PageHeader } from '../../../../../../../components/page-header';
 import PageLayout from '../../../../../../../components/page-layout';
+import { Text } from '../../../../../../../components/text';
 import McpGroupCard from '../../../../../../../sites/ai-tools/components/mcp-group-card';
 import RemoteAbilitiesSection, {
 	collectNamespaces,
@@ -293,7 +294,7 @@ export default function SiteSettingsAIToolsWriteScreen( { siteSlug }: { siteSlug
 									__nextHasNoMarginBottom
 									checked={ pageAllEnabled }
 									disabled={ mutation.isPending }
-									label={ <Text weight="600">{ __( 'Enable all' ) }</Text> }
+									label={ <Text variant="heading-md">{ __( 'Enable all' ) }</Text> }
 									help={ getMcpBulkHelp(
 										allTools.length - ordinaryTools.length + remoteOptInCount
 									) }
@@ -305,9 +306,7 @@ export default function SiteSettingsAIToolsWriteScreen( { siteSlug }: { siteSlug
 					{ allTools.length === 0 && (
 						<Card>
 							<CardBody>
-								<Text variant="muted">
-									{ __( 'No write tools are available for your account.' ) }
-								</Text>
+								<Text tone="muted">{ __( 'No write tools are available for your account.' ) }</Text>
 							</CardBody>
 						</Card>
 					) }

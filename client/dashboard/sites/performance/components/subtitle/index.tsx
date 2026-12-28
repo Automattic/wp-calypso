@@ -1,6 +1,7 @@
-import { __experimentalText as Text, Button } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { Text } from '../../../../components/text';
 import { getRelativeTimeString } from '../../../../utils/datetime';
 
 const REPORT_REFRESH_THRESHOLD_HOURS = 48;
@@ -24,7 +25,7 @@ export default function Subtitle( {
 	onClick: () => void;
 } ) {
 	if ( ! timestamp ) {
-		return <Text variant="muted">{ __( 'Testing your site may take around 30 seconds.' ) }</Text>;
+		return <Text tone="muted">{ __( 'Testing your site may take around 30 seconds.' ) }</Text>;
 	}
 
 	const timeSince = getRelativeTimeString( new Date( timestamp ?? '' ) );

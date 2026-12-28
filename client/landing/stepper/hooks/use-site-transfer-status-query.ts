@@ -10,6 +10,7 @@ export type TransferStatusResponse = {
 	status: TransferState;
 	code?: string;
 	atomic_transfer_id?: number | string;
+	is_stuck?: boolean;
 };
 
 const fetchStatus = ( siteId: number ): Promise< TransferStatusResponse > => {
@@ -100,6 +101,7 @@ export const useSiteTransferStatusQuery = ( siteId: number | undefined, options?
 				isReadyToTransfer: data?.status
 					? isReadyToTransfer( data.status as TransferStates )
 					: false,
+				isStuck: !! data?.is_stuck,
 				completed: data?.status === transferStates.COMPLETED,
 				status: data.status,
 				transferId: data.atomic_transfer_id ? Number( data.atomic_transfer_id ) : null,

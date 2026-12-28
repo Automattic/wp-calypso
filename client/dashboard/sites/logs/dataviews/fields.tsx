@@ -159,9 +159,6 @@ export function useFields( {
 					label: __( 'Source' ),
 					enableSorting: false,
 					getValue: ( { item }: { item: PHPLog } ) => item.name,
-					render: ( { item }: DataViewRenderFieldProps< PHPLog > ) => (
-						<span className="site-logs-wrap">{ String( item.name ) }</span>
-					),
 					filterBy: { operators: [] as Operator[] },
 				},
 				{
@@ -170,9 +167,6 @@ export function useFields( {
 					label: __( 'File' ),
 					enableSorting: false,
 					getValue: ( { item }: { item: PHPLog } ) => item.file,
-					render: ( { item }: DataViewRenderFieldProps< PHPLog > ) => (
-						<span className="site-logs-wrap">{ String( item.file ) }</span>
-					),
 					filterBy: { operators: [] as Operator[] },
 				},
 				{
@@ -230,9 +224,6 @@ export function useFields( {
 				label: __( 'Request URL' ),
 				enableSorting: false,
 				getValue: ( { item }: { item: ServerLog } ) => item.request_url,
-				render: ( { item }: DataViewRenderFieldProps< ServerLog > ) => (
-					<span className="site-logs-wrap">{ String( item.request_url ) }</span>
-				),
 				filterBy: { operators: [ 'is' as Operator ] },
 			},
 			{
@@ -275,9 +266,6 @@ export function useFields( {
 				label: __( 'HTTP referrer' ),
 				enableSorting: false,
 				getValue: ( { item }: { item: ServerLog } ) => item.http_referer,
-				render: ( { item }: DataViewRenderFieldProps< ServerLog > ) => (
-					<span className="site-logs-wrap">{ String( item.http_referer ) }</span>
-				),
 				filterBy: { operators: [] as Operator[] },
 			},
 			{
@@ -294,9 +282,6 @@ export function useFields( {
 				label: __( 'User agent' ),
 				enableSorting: false,
 				getValue: ( { item }: { item: ServerLog } ) => item.http_user_agent,
-				render: ( { item }: DataViewRenderFieldProps< ServerLog > ) => (
-					<span className="site-logs-wrap">{ String( item.http_user_agent ) }</span>
-				),
 				filterBy: { operators: [] as Operator[] },
 			},
 			{

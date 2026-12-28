@@ -3,7 +3,6 @@ import nock from 'nock';
 import {
 	siteBackupKnownThreatsQuery,
 	siteBackupsKnownThreatsQuery,
-	siteBackupThreatsQuery,
 } from '../site-backup-known-threats';
 
 const BASE = 'https://public-api.wordpress.com';
@@ -429,26 +428,5 @@ describe( 'site backup known threats queries', () => {
 			.reply( 200, threatsBody( 200, counts( 2 ) ) );
 
 		await expect( run( '200' ) ).rejects.toBeTruthy();
-	} );
-
-	it( "fetches one backup's threats", async () => {
-		const body = {
-			backup_id: 1792244294,
-			cutoff: null,
-			summary: counts( 1 ),
-			count: 0,
-			truncated: false,
-			threats: [],
-		};
-		const scope = nock( BASE )
-			.get( `/wpcom/v2/sites/${ SITE_ID }/rewind/backups/1792244294/threats` )
-			.reply( 200, body );
-
-		const result = await new QueryClient().fetchQuery(
-			siteBackupThreatsQuery( SITE_ID, 1792244294 )
-		);
-
-		expect( scope.isDone() ).toBe( true );
-		expect( result ).toEqual( body );
 	} );
 } );

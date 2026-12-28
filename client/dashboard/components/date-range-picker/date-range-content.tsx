@@ -1,11 +1,12 @@
 import { TZDate } from '@date-fns/tz';
-import { __experimentalText as Text, Button } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { RangeCalendar, Stack } from '@wordpress/ui';
 import { startOfMonth, subMonths } from 'date-fns';
 import { useState } from 'react';
 import { formatSiteYmd, parseYmdLocal } from '../../utils/datetime';
 import { ButtonStack } from '../button-stack';
+import { Text } from '../text';
 import { DateInputs } from './date-inputs';
 import { PresetsListbox } from './presets-listbox';
 import { computePresetRange, getActivePresetId, PresetId, presetDefs } from './utils';
@@ -167,7 +168,7 @@ export function DateRangeContent( props: DateRangeContentProps ) {
 
 	return (
 		<Stack direction="column" gap="md" render={ <div /> } style={ { padding: 12 } }>
-			<Text as="div" weight={ 600 } align="center" size="smallTitle">
+			<Text variant="heading-md" render={ <div /> } className="daterange-title">
 				{ __( 'Date Range' ) }
 			</Text>
 

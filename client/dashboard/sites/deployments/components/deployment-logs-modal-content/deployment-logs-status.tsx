@@ -1,7 +1,8 @@
 import { DeploymentRunStatus } from '@automattic/api-core';
-import { __experimentalText as Text, __experimentalHStack as HStack } from '@wordpress/components';
+import { __experimentalHStack as HStack } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { Icon, published, scheduled, error, caution as warning, info } from '@wordpress/icons';
+import { Text } from '../../../../components/text';
 
 function formatDuration( startedOn: string, completedOn: string | number | null ) {
 	if ( ! startedOn ) {
@@ -112,7 +113,7 @@ export function DeploymentLogsStatus( {
 					} }
 				/>
 			) }
-			<Text size="small" style={ { color: 'var(--dashboard__text-muted-color)' } }>
+			<Text variant="body-sm" style={ { color: 'var(--dashboard__text-muted-color)' } }>
 				{ getStatusText( status, startedOn, completedOn ) }
 			</Text>
 		</HStack>

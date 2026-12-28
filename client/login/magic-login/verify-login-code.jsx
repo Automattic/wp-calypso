@@ -2,16 +2,18 @@ import page from '@automattic/calypso-router';
 import { Button } from '@wordpress/components';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import { useState, useEffect, useRef, createRef } from 'react';
+import { useState, useEffect, useEffectEvent, useRef, createRef } from 'react';
 import { connect } from 'react-redux';
 import { getDefaultTwoFactorAuthType } from 'calypso/blocks/login/two-factor-authentication/get-default-two-factor-auth-type';
 import { useBlackboxProtection } from 'calypso/blocks/login/use-blackbox-protection';
 import FormTextInput from 'calypso/components/forms/form-text-input';
 import LoggedOutForm from 'calypso/components/logged-out-form';
 import { keepRedirectInBrowser } from 'calypso/lib/login/keep-redirect-in-browser';
+import { recordMcpOAuthStep } from 'calypso/lib/login/mcp-oauth-step';
 import { navigate } from 'calypso/lib/navigate';
 import { login } from 'calypso/lib/paths';
 import { isWebAuthnSupported } from 'calypso/lib/webauthn';
+import { getMcpOAuthLoginAttempt } from 'calypso/login/mcp-oauth-context';
 import OneLoginFooter from 'calypso/login/wp-login/components/one-login-footer';
 import { useDispatch } from 'calypso/state';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
@@ -20,10 +22,12 @@ import { fetchMagicLoginAuthenticate } from 'calypso/state/login/magic-login/act
 import {
 	getRedirectToOriginal,
 	getRedirectToSanitized,
+	getSocialAccountIsLinking,
 	getTwoFactorNotificationSent,
 	getTwoFactorSupportedAuthTypes,
 	isTwoFactorEnabled,
 } from 'calypso/state/login/selectors';
+import getCurrentQueryArguments from 'calypso/state/selectors/get-current-query-arguments';
 import getMagicLoginAuthSuccessData from 'calypso/state/selectors/get-magic-login-auth-success-data';
 import getMagicLoginRequestAuthError from 'calypso/state/selectors/get-magic-login-request-auth-error';
 import getMagicLoginRequestedAuthSuccessfully from 'calypso/state/selectors/get-magic-login-requested-auth-successfully';
@@ -51,6 +55,9 @@ const VerifyLoginCode = ( {
 	isNewAccount,
 	onAuthenticated,
 	onUseDifferentAccount,
+	currentQuery,
+	isLinking,
+	mcpOAuthPath = isLinking ? 'linking' : undefined,
 } ) => {
 	const { challenge, getSessionId, isSubmitBlocked } = useBlackboxProtection( {
 		feature: 'blackbox-signup',
@@ -67,6 +74,8 @@ const VerifyLoginCode = ( {
 	const dispatch = useDispatch();
 	const { setHeaders } = useLoginContext();
 	const hasHandledAuthenticationRef = useRef( false );
+	// The login that the code was checked for, which the page may leave before the answer.
+	const mcpOAuthAttemptRef = useRef( null );
 
 	// Create refs for each input field to manage focus
 	const inputRefs = useRef( Array.from( { length: CODE_LENGTH }, () => createRef() ) );
@@ -81,7 +90,7 @@ const VerifyLoginCode = ( {
 			if ( onAuthenticated ) {
 				if ( ! hasHandledAuthenticationRef.current ) {
 					hasHandledAuthenticationRef.current = true;
-					onAuthenticated();
+					onAuthenticated( mcpOAuthAttemptRef.current );
 				}
 				return;
 			}
@@ -142,6 +151,20 @@ const VerifyLoginCode = ( {
 	useEffect( () => {
 		inputRefs?.current[ 0 ]?.current?.focus();
 	}, [] );
+
+	// Reads the path without depending on it, so a link that ends doesn't count the form again.
+	const recordCodeRequired = useEffectEvent( ( query ) =>
+		recordMcpOAuthStep( getMcpOAuthLoginAttempt( query ), {
+			step: 'email_verify',
+			result: 'required',
+			method: 'email_code',
+			path: mcpOAuthPath,
+		} )
+	);
+
+	useEffect( () => {
+		recordCodeRequired( currentQuery );
+	}, [ currentQuery ] );
 
 	// Update local error state when authError changes
 	useEffect( () => {
@@ -260,7 +283,8 @@ const VerifyLoginCode = ( {
 			if ( blackboxSessionId === null ) {
 				return;
 			}
-			authenticate( loginToken, redirectTo, null, true, blackboxSessionId );
+			mcpOAuthAttemptRef.current = getMcpOAuthLoginAttempt( currentQuery );
+			authenticate( loginToken, redirectTo, null, true, blackboxSessionId, null, mcpOAuthPath );
 		} finally {
 			if ( shouldCollect ) {
 				isCollectingSessionRef.current = false;
@@ -389,6 +413,8 @@ const mapState = ( state, ownProps ) => ( {
 	twoFactorNotificationSent: getTwoFactorNotificationSent( state ),
 	twoFactorSupportedAuthTypes: getTwoFactorSupportedAuthTypes( state ),
 	authSuccessData: getMagicLoginAuthSuccessData( state ),
+	currentQuery: getCurrentQueryArguments( state ),
+	isLinking: getSocialAccountIsLinking( state ),
 } );
 
 const mapDispatch = {

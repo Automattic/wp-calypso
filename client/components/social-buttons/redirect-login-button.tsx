@@ -8,6 +8,7 @@ import ChatGPTIcon from 'calypso/components/social-icons/chatgpt';
 import ClaudeIcon from 'calypso/components/social-icons/claude';
 import GitHubIcon from 'calypso/components/social-icons/github';
 import PayPalIcon from 'calypso/components/social-icons/paypal';
+import { recordMcpOAuthStep } from 'calypso/lib/login/mcp-oauth-step';
 import {
 	getChatGPTConnectorRedirect,
 	withChatGPTConnector,
@@ -79,7 +80,7 @@ export const createRedirectLoginButton = ( service: RedirectService ) => {
 				label={ label }
 				icon={ ( { isDisabled } ) => <Icon isDisabled={ isDisabled } /> }
 				serverMessageErrorCodes={ serverMessageErrorCodes }
-				onClick={ ( e, redirectUri ) => {
+				onClick={ ( e, redirectUri, attempt ) => {
 					onClick?.( e );
 
 					if ( service === 'claude' && ! rest.isLogin ) {
@@ -87,6 +88,12 @@ export const createRedirectLoginButton = ( service: RedirectService ) => {
 					}
 
 					const start = getRedirectLoginStartUrl( service, redirectUri );
+					recordMcpOAuthStep( attempt, {
+						step: 'provider_handoff',
+						result: 'started',
+						method: service === 'paypal' ? 'other' : service,
+						entry: 'manual',
+					} );
 					browserLocation.assign(
 						service === 'chatgpt' && rest.isLogin
 							? withChatGPTConnector( start, getChatGPTConnectorRedirect() )

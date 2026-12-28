@@ -368,10 +368,6 @@ describe( 'selected domain', () => {
 } );
 
 describe( 'site linking ctas', () => {
-	beforeAll( async () => {
-		vi.stubGlobal( 'ResizeObserver', ( await import( 'resize-observer-polyfill' ) ).default );
-	} );
-
 	test( 'when a site is not associated with a domain and the user has no connectable sites, display the site linking ctas targeting site creation', async () => {
 		const [ primaryPartial, primaryFull ] = testDomain( {
 			domain: 'primary-domain.blog',

@@ -112,13 +112,7 @@ function ScoreCategories() {
 				<Heading id="amplify-rubric-title" level={ 2 }>
 					{ __( 'What each score looks for' ) }
 				</Heading>
-				<Text
-					as="p"
-					className="dashboard-amplify-story__rubric-intro"
-					size={ 16 }
-					lineHeight="1.6"
-					color="var( --color-text-subtle )"
-				>
+				<Text variant="body-lg" render={ <p /> } className="dashboard-amplify-story__rubric-intro">
 					{ __(
 						'Each lens looks at eight categories. Together, they show where a homepage is doing well and where it needs improvements.'
 					) }
@@ -135,13 +129,7 @@ function ScoreCategories() {
 							<Heading id={ `amplify-rubric-${ type }` } level={ 3 } size={ 20 } lineHeight="27px">
 								{ perspectives[ type ].title }
 							</Heading>
-							<Text
-								as="p"
-								className="dashboard-amplify-story__rubric-perspective-text"
-								size={ 14 }
-								lineHeight="1.5"
-								color="var( --color-text-subtle )"
-							>
+							<Text render={ <p /> } className="dashboard-amplify-story__rubric-perspective-text">
 								<span>
 									{ type === 'human'
 										? __(
@@ -192,13 +180,7 @@ export default function AmplifyOverviewStory() {
 						{ __( 'What’s in the report' ) }
 					</Heading>
 					<Stack direction="column" gap="md">
-						<Text
-							as="p"
-							className="dashboard-amplify-story__copy-text"
-							size={ 16 }
-							lineHeight="1.6"
-							color="var( --color-text-subtle )"
-						>
+						<Text variant="body-lg" render={ <p /> } className="dashboard-amplify-story__copy-text">
 							{ __(
 								'A detailed PDF of everything holding the site back. Bring prospects proof of the problems, and a clear plan for how you’ll fix them once they hire you.'
 							) }
@@ -228,13 +210,7 @@ export default function AmplifyOverviewStory() {
 					<Heading id="amplify-perspectives-title" level={ 2 }>
 						{ __( 'Specific findings you can pitch' ) }
 					</Heading>
-					<Text
-						as="p"
-						className="dashboard-amplify-story__copy-text"
-						size={ 16 }
-						lineHeight="1.6"
-						color="var( --color-text-subtle )"
-					>
+					<Text variant="body-lg" render={ <p /> } className="dashboard-amplify-story__copy-text">
 						{ __(
 							'Each finding names the problem, explains why it costs the business customers, and shows how to fix it. You walk into the pitch with specifics, not opinions.'
 						) }
@@ -250,13 +226,7 @@ export default function AmplifyOverviewStory() {
 					<Heading id="amplify-prompts-title" level={ 2 }>
 						{ __( 'Turn it into your pitch' ) }
 					</Heading>
-					<Text
-						as="p"
-						className="dashboard-amplify-story__copy-text"
-						size={ 16 }
-						lineHeight="1.6"
-						color="var( --color-text-subtle )"
-					>
+					<Text variant="body-lg" render={ <p /> } className="dashboard-amplify-story__copy-text">
 						{ __(
 							'Feed the PDF into your AI tool of choice to turn it into a branded report or pitch deck in your agency’s voice.'
 						) }
@@ -275,13 +245,7 @@ export default function AmplifyOverviewStory() {
 					<Heading id="amplify-audiences-title" level={ 2 }>
 						{ __( 'Not just for new clients' ) }
 					</Heading>
-					<Text
-						as="p"
-						className="dashboard-amplify-story__copy-text"
-						size={ 16 }
-						lineHeight="1.6"
-						color="var( --color-text-subtle )"
-					>
+					<Text variant="body-lg" render={ <p /> } className="dashboard-amplify-story__copy-text">
 						{ __(
 							'Run one on a current client’s site to plan their next round of work, or on your own homepage to see it the way prospects do.'
 						) }
@@ -296,13 +260,7 @@ export default function AmplifyOverviewStory() {
 					<Heading id="amplify-faq-title" level={ 2 }>
 						{ __( 'Frequently asked questions' ) }
 					</Heading>
-					<Text
-						as="p"
-						className="dashboard-amplify-story__faq-intro"
-						size={ 16 }
-						lineHeight="1.6"
-						color="var( --color-text-subtle )"
-					>
+					<Text variant="body-lg" render={ <p /> } className="dashboard-amplify-story__faq-intro">
 						{ __( 'A few things to know before you create or share a report.' ) }
 					</Text>
 				</Stack>
@@ -318,11 +276,9 @@ export default function AmplifyOverviewStory() {
 								{ faq.question }
 							</Heading>
 							<Text
-								as="p"
+								variant="body-lg"
+								render={ <p /> }
 								className="dashboard-amplify-story__faq-answer"
-								size={ 16 }
-								lineHeight="1.6"
-								color="var( --color-text-subtle )"
 							>
 								{ faq.answer }
 							</Text>

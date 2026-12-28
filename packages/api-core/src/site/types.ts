@@ -58,6 +58,7 @@ export interface SiteOptions {
 		recovery_mode_email_last_sent?: number;
 		recovery_session_entered_at?: number;
 		recovery_session_exited_at?: number;
+		recovery_mode_resolved_at?: number;
 		recovery_session_errors?: JetpackRecoverySessionError[];
 	} | null;
 	jetpack_sso_require_two_step?: boolean;

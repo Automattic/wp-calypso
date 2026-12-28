@@ -22,6 +22,8 @@ describe( 'useRecommendOrRelatedSitesQuery', () => {
 			data: [],
 			isLoading: false,
 			isFetched: false,
+			isError: false,
+			refetch: vi.fn(),
 		} );
 
 		( useRelatedSites as Mock ).mockReturnValue( {

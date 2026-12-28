@@ -4,6 +4,7 @@ import { Gridicon } from '@automattic/components';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { ExternalLink } from '@wordpress/components';
 import isShallowEqual from '@wordpress/is-shallow-equal';
+import { removeQueryArgs } from '@wordpress/url';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
 import { Component } from 'react';
@@ -11,6 +12,7 @@ import { connect } from 'react-redux';
 import LoginBlock from 'calypso/blocks/login';
 import PasswordResetSuccessNotice from 'calypso/blocks/login/password-reset-success-notice';
 import SignupExistingAccountNotice from 'calypso/blocks/login/signup-existing-account-notice';
+import { isChatGPTLoginReturn } from 'calypso/blocks/login/utils/chatgpt-login-return';
 import {
 	getClaudeConnectorAutoStartRedirect,
 	isClaudeLoginReturn,
@@ -85,7 +87,9 @@ export class Login extends Component {
 
 	state = {
 		usernameOrEmail: '',
-		isClaudeReturnSettled: false,
+		isSocialReturnSettled: false,
+		// Whether the account just created with ChatGPT is logging in, which leaves this page.
+		isChatGPTSignupLogin: false,
 	};
 
 	constructor( props ) {
@@ -175,20 +179,40 @@ export class Login extends Component {
 		this.setState( { usernameOrEmail } );
 	}
 
-	handleClaudeReturnSettled = () => this.setState( { isClaudeReturnSettled: true } );
+	handleSocialReturnSettled = () => this.setState( { isSocialReturnSettled: true } );
+
+	handleChatGPTSignupLogin = () => this.setState( { isChatGPTSignupLogin: true } );
 
 	isPassingThrough() {
-		return this.props.isClaudeTransition && ! this.state.isClaudeReturnSettled;
+		const { isChatGPTReturn, isClaudeTransition } = this.props;
+		const { isChatGPTSignupLogin, isSocialReturnSettled } = this.state;
+
+		return (
+			isChatGPTSignupLogin ||
+			( ! isSocialReturnSettled && ( isClaudeTransition || isChatGPTReturn ) )
+		);
 	}
 
 	renderI18nSuggestions() {
-		const { locale, path, isLoginView } = this.props;
+		const { isClaudeTransition, isLoginView, locale, path, socialService } = this.props;
 
 		if ( ! isLoginView ) {
 			return null;
 		}
 
-		return <LocaleSuggestions locale={ locale } path={ path } />;
+		// The code works once. A link that keeps it adds a page that waits for the button forever.
+		const suggestionsPath =
+			socialService === 'chatgpt'
+				? removeQueryArgs( path, 'code', 'state', 'error', 'error_description' )
+				: path;
+
+		// Hidden rather than left out: it sets the locale when it mounts, which makes this page
+		// replace the heading of a screen that set its own.
+		return (
+			<div hidden={ ! isClaudeTransition && this.isPassingThrough() }>
+				<LocaleSuggestions locale={ locale } path={ suggestionsPath } />
+			</div>
+		);
 	}
 
 	handleLostPasswordClick = ( event ) => {
@@ -381,7 +405,8 @@ export class Login extends Component {
 				lostPasswordLink={ lostPasswordFormLink }
 				isSocialAboveForm={ isStackedLogin }
 				footer={ this.isPassingThrough() ? null : footer }
-				onClaudeReturnSettled={ this.handleClaudeReturnSettled }
+				onChatGPTSignupLogin={ this.handleChatGPTSignupLogin }
+				onSocialReturnSettled={ this.handleSocialReturnSettled }
 				locale={ locale }
 				handleUsernameChange={ this.handleUsernameChange.bind( this ) }
 				signupUrl={ signupUrl }
@@ -690,7 +715,25 @@ export default connect(
 				socialService: props.socialService,
 			} );
 
+		const partnerConfig = detectPartnerConfig( oauth2Client );
+
+		// A link already under way shows its own screen, and the ChatGPT button isn't on it.
+		const isChatGPTReturn =
+			isLoginView &&
+			! isUserLoggedIn( state ) &&
+			! hasFocusedLink &&
+			isChatGPTLoginReturn( {
+				allowedSocialServices: partnerConfig?.ssoProviders,
+				currentQuery,
+				currentRoute,
+				initialQuery: getInitialQueryArguments( state ),
+				isJetpack: props.isJetpack,
+				isWoo: getIsWoo( state ),
+				oauth2Client,
+			} );
+
 		return {
+			isChatGPTReturn,
 			isClaudeTransition,
 			focusedLinkingService: hasFocusedLink ? linkService : null,
 			focusedLinkingEmail: hasFocusedLink ? getSocialAccountLinkEmail( state ) : null,
@@ -728,7 +771,7 @@ export default connect(
 					new URLSearchParams( getRedirectToOriginal( state )?.split( '?' )[ 1 ] ).get( 'from' ),
 			isUnifiedConnectionFlow,
 			connectorPlugins,
-			partnerConfig: detectPartnerConfig( oauth2Client ),
+			partnerConfig,
 			isManualRenewalImmediateLoginAttempt: wasManualRenewalImmediateLoginAttempted( state ),
 			isUserLoggedIn: isUserLoggedIn( state ),
 			hasTwoFactorEmailNonce: !! getTwoFactorAuthNonce( state, 'email' ),

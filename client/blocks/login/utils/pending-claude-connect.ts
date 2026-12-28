@@ -38,7 +38,7 @@ function save( stage: Stage, redirectTo: string | null = null ): void {
 	getStorage()?.setItem( PENDING_CLAUDE_CONNECT_KEY, JSON.stringify( record ) );
 }
 
-function read( stage: Stage ): PendingClaudeConnect | null {
+function read( stage: Stage, clearInvalid = true ): PendingClaudeConnect | null {
 	const raw = getStorage()?.getItem( PENDING_CLAUDE_CONNECT_KEY );
 	if ( ! raw ) {
 		return null;
@@ -53,7 +53,9 @@ function read( stage: Stage ): PendingClaudeConnect | null {
 
 	const age = Date.now() - Number( record?.savedAt );
 	if ( ! record || ! ( age >= 0 && age < PENDING_CLAUDE_CONNECT_TTL_MS ) ) {
-		clearPendingClaudeConnect();
+		if ( clearInvalid ) {
+			clearPendingClaudeConnect();
+		}
 		return null;
 	}
 
@@ -75,7 +77,9 @@ export function awaitClaudeConnectReturn( redirectTo: string | null ): void {
 	save( 'return', redirectTo );
 }
 
-export function getClaudeConnectReturn(): { redirectTo: string | null } | null {
-	const record = read( 'return' );
+export function getClaudeConnectReturn( { clearInvalid = true } = {} ): {
+	redirectTo: string | null;
+} | null {
+	const record = read( 'return', clearInvalid );
 	return record && { redirectTo: record.redirectTo };
 }

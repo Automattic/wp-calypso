@@ -18,6 +18,7 @@ import { EmailTrackingConsent, useEmailTrackingConsent } from './email-tracking-
 import PasswordlessSignupForm from './passwordless';
 import SocialSignupForm from './social';
 import type { SignupAllowedService } from 'calypso/components/social-buttons/utils';
+import type { McpOAuthAttempt } from 'calypso/lib/login/mcp-oauth-attempt';
 import type { JSX } from 'react';
 import './style.scss';
 
@@ -26,6 +27,8 @@ interface QueryArgs {
 }
 
 interface SignupFormSocialFirst {
+	mcpOAuthAttempt?: McpOAuthAttempt | null;
+	mcpSignupHidden?: boolean;
 	goToNextStep: ( data: AccountCreateReturn ) => void;
 	stepName: string;
 	flowName: string;
@@ -41,7 +44,8 @@ interface SignupFormSocialFirst {
 			password: string;
 			email: string;
 			extra: { first_name: string; last_name: string; username_hint: string };
-		} | null
+		} | null,
+		attempt?: McpOAuthAttempt | null
 	) => void;
 	onCreateAccountSuccess?: ( data: AccountCreateReturn ) => void;
 	queryArgs: QueryArgs;
@@ -107,6 +111,8 @@ export const MobileCompactTosNotice = () => {
 };
 
 const SignupFormSocialFirst = ( {
+	mcpOAuthAttempt,
+	mcpSignupHidden,
 	goToNextStep,
 	stepName,
 	flowName,
@@ -132,7 +138,11 @@ const SignupFormSocialFirst = ( {
 	customTosElement,
 	activationEmailFrom,
 }: SignupFormSocialFirst ) => {
-	const [ currentStep, setCurrentStep ] = useState< Screen >( userEmail ? 'email' : 'initial' );
+	// A prefilled address opens the email panel without a method selection.
+	const [ selectedStep, setCurrentStep ] = useState< Screen | 'prefilled' >(
+		userEmail ? 'prefilled' : 'initial'
+	);
+	const currentStep = selectedStep === 'prefilled' ? 'email' : selectedStep;
 	const { __ } = useI18n();
 	const oauth2Client = useSelector( getCurrentOAuth2Client );
 	const isWoo = useSelector( getIsWoo );
@@ -210,6 +220,7 @@ const SignupFormSocialFirst = ( {
 	// Shared by every branch that renders the email form, so the conversion-critical
 	// existing-account redirect lives in one place.
 	const passwordlessFormProps = {
+		mcpOAuthAttempt,
 		stepName,
 		flowName,
 		activationEmailFrom,
@@ -264,6 +275,7 @@ const SignupFormSocialFirst = ( {
 			{ emailTrackingConsentCheckbox }
 			<PasswordlessSignupForm
 				{ ...passwordlessFormProps }
+				mcpEmailSelected={ selectedStep === 'email' }
 				blackboxSuspended={ currentStep !== 'email' }
 				renderTerms={ renderEmailStepTermsOfService }
 				termsAfterActions
@@ -298,6 +310,8 @@ const SignupFormSocialFirst = ( {
 				{ notice }
 				{ emailTrackingConsentCheckbox }
 				<SocialSignupForm
+					mcpOAuthAttempt={ mcpOAuthAttempt }
+					mcpSignupHidden={ mcpSignupHidden }
 					handleResponse={ handleSocialResponse }
 					setCurrentStep={ setCurrentStep }
 					socialServiceResponse={ socialServiceResponse }
@@ -330,6 +344,8 @@ const SignupFormSocialFirst = ( {
 					</>
 				) }
 				<SocialSignupForm
+					mcpOAuthAttempt={ mcpOAuthAttempt }
+					mcpSignupHidden={ mcpSignupHidden }
 					handleResponse={ handleSocialResponse }
 					setCurrentStep={ setCurrentStep }
 					socialServiceResponse={ socialServiceResponse }

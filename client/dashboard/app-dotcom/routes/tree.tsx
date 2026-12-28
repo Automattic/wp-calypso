@@ -98,6 +98,7 @@ import {
 } from './me/security/legacy-contact/route';
 import { securityPasswordRoute } from './me/security/password/route';
 import { securityRoute, securityIndexRoute } from './me/security/route';
+import { securitySessionsRoute } from './me/security/sessions/route';
 import { securitySocialLoginsRoute } from './me/security/social-logins/route';
 import { securitySshKeyRoute } from './me/security/ssh-key/route';
 import { securityTwoStepAuthAppRoute } from './me/security/two-step-auth/app/route';
@@ -333,6 +334,7 @@ export const createMeRoutes = () => {
 				securityTwoStepAuthSmsRoute,
 				securityTwoStepAuthBackupCodesRoute,
 			] ),
+			securitySessionsRoute,
 			securitySshKeyRoute,
 			securityConnectedAppsRoute,
 			securitySocialLoginsRoute,

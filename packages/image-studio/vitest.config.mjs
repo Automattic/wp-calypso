@@ -27,6 +27,6 @@ export default mergeConfig( base, {
 	test: {
 		environment: 'jsdom',
 		include: [ 'src/**/*.test.{js,ts,tsx}' ],
-		setupFiles: [ './src/__mocks__/setup.ts' ],
+		setupFiles: [ '../../test/packages/resize-observer.mjs', './src/__mocks__/setup.ts' ],
 	},
 } );

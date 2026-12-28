@@ -1,7 +1,7 @@
 import { formatCurrency, formatNumber } from '@automattic/number-formatters';
-import { __experimentalText as Text } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
+import { Text } from '../../../../components/text';
 import { isAkismetPro500Plan } from '../../../../utils/akismet';
 import {
 	doesIntroductoryOfferHaveDifferentTermLengthThanProduct,
@@ -46,12 +46,12 @@ export default function ReceiptLineItem( {
 			<Stack gap="sm" align="flex-start" justify="space-between">
 				<Stack direction="column" gap="sm" className="receipt-line-item-cell">
 					<Stack direction="column" gap="xs" align="flex-start">
-						<Text weight={ 500 }>
+						<Text variant="heading-md">
 							{ variationDisplay } ({ item.type_localized.toLowerCase() })
 						</Text>
 						<Stack direction="column">
 							{ termLabel && <Text>{ termLabel }</Text> }
-							{ item.domain && <Text variant="muted">{ item.domain }</Text> }
+							{ item.domain && <Text tone="muted">{ item.domain }</Text> }
 							{ !! item.licensed_quantity && (
 								<Text>{ renderTransactionQuantitySummary( item ) }</Text>
 							) }

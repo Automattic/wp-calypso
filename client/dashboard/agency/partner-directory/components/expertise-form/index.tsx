@@ -147,10 +147,8 @@ export default function PartnerDirectoryExpertiseContent( {
 									updateValidationError( { services: undefined } );
 								} }
 							/>
-							{ validationError.services && (
-								<Text intent="error">{ validationError.services }</Text>
-							) }
-							<Text variant="muted">
+							{ validationError.services && <Text tone="error">{ validationError.services }</Text> }
+							<Text tone="muted">
 								{ __(
 									'We allow each agency to offer up to five services to help you focus on what you do best.'
 								) }
@@ -167,9 +165,7 @@ export default function PartnerDirectoryExpertiseContent( {
 									updateValidationError( { products: undefined } );
 								} }
 							/>
-							{ validationError.products && (
-								<Text intent="error">{ validationError.products }</Text>
-							) }
+							{ validationError.products && <Text tone="error">{ validationError.products }</Text> }
 						</Stack>
 					</Stack>
 				</CardBody>
@@ -185,7 +181,7 @@ export default function PartnerDirectoryExpertiseContent( {
 								<BaseControl.VisualLabel style={ { marginBottom: 0 } }>
 									{ __( 'Automattic Partner Directories' ) }
 								</BaseControl.VisualLabel>
-								<Text variant="muted">
+								<Text tone="muted">
 									{ __( 'Select the Automattic directories you would like to appear on.' ) }
 								</Text>
 							</Stack>
@@ -209,7 +205,7 @@ export default function PartnerDirectoryExpertiseContent( {
 								) ) }
 							</Stack>
 							{ validationError.directories && (
-								<Text intent="error">{ validationError.directories }</Text>
+								<Text tone="error">{ validationError.directories }</Text>
 							) }
 						</Stack>
 
@@ -219,7 +215,7 @@ export default function PartnerDirectoryExpertiseContent( {
 									<BaseControl.VisualLabel style={ { marginBottom: 0 } }>
 										{ __( 'Client sites' ) }
 									</BaseControl.VisualLabel>
-									<Text variant="muted">
+									<Text tone="muted">
 										{ __(
 											'For each directory you selected, provide URLs of 5 client sites you’ve worked on. This helps us gauge your expertise.'
 										) }
@@ -231,7 +227,7 @@ export default function PartnerDirectoryExpertiseContent( {
 
 										return (
 											<Stack direction="column" gap="sm" key={ directory }>
-												<Text weight={ 500 }>
+												<Text variant="heading-md">
 													{ sprintf(
 														/* translators: %s is the directory name, e.g. "WordPress.com" */
 														__( 'Relevant examples for %s' ),
@@ -266,7 +262,7 @@ export default function PartnerDirectoryExpertiseContent( {
 									} ) }
 								</div>
 								{ validationError.clientSites && (
-									<Text intent="error">{ validationError.clientSites }</Text>
+									<Text tone="error">{ validationError.clientSites }</Text>
 								) }
 							</Stack>
 						) }
@@ -285,9 +281,9 @@ export default function PartnerDirectoryExpertiseContent( {
 								} }
 							/>
 							{ validationError.feedbackUrl && (
-								<Text intent="error">{ validationError.feedbackUrl }</Text>
+								<Text tone="error">{ validationError.feedbackUrl }</Text>
 							) }
-							<Text variant="muted">
+							<Text tone="muted">
 								{ __(
 									'Share a link to your customer feedback from Google, Clutch, Facebook, etc., or testimonials featured on your website. If you don’t have online reviews, provide a link to client references or case studies.'
 								) }

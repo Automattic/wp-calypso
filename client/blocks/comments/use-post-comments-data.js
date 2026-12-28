@@ -92,20 +92,13 @@ export const usePostCommentsData = ( props ) => {
 			return fetchLaterComments();
 		}
 
-		const knownIds = new Set( loadedComments.map( ( comment ) => comment.ID ) );
-		const { data: polled } = await fetchLaterComments();
-		const newIds = ( polled?.pages ?? [] )
-			.flatMap( ( page ) => page.comments )
-			.filter(
-				( comment ) =>
-					! knownIds.has( comment.ID ) &&
-					! comment.isPlaceholder &&
-					comment.author?.ID !== currentUserId
-			)
+		const { newComments } = await fetchLaterComments();
+		const newIds = newComments
+			.filter( ( comment ) => ! comment.isPlaceholder && comment.author?.ID !== currentUserId )
 			.map( ( comment ) => comment.ID );
 
 		setPendingCommentIds( ( current ) => [ ...new Set( [ ...current, ...newIds ] ) ] );
-	}, [ currentUserId, deferNewComments, fetchLaterComments, loadedComments ] );
+	}, [ currentUserId, deferNewComments, fetchLaterComments ] );
 
 	const initialCommentFromList = props.startingCommentId
 		? loadedComments.find(
@@ -187,6 +180,12 @@ export const usePostCommentsData = ( props ) => {
 		canUserModerateComments,
 		comments: commentsForDisplay,
 		loadedComments,
+		// The thread's own total, which goes up when a check finds new comments. A moderation
+		// filter's total isn't the post's, so it keeps the post's count.
+		commentCount:
+			( props.commentsFilter ?? 'approved' ) === 'approved'
+				? ( data?.pages[ 0 ]?.found ?? props.commentCount )
+				: props.commentCount,
 		commentsTree: visibleCommentsTree,
 		// `isLoading` turns true again when a failed first page refetches, which would remount the list.
 		isCommentsLoading: isLoading && ! isFetched,

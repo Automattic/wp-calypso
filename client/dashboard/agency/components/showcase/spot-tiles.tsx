@@ -1,10 +1,10 @@
-import { __experimentalText as Text } from '@wordpress/components';
 import { Icon } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { Card, CardBody } from '../../../components/card';
 import Divider from '../../../components/divider';
 import { SectionHeader } from '../../../components/section-header';
+import { Text } from '../../../components/text';
 import { RowArrows, useRowScroll } from './row-arrows';
 import type { RowArrowLabels } from './row-arrows';
 
@@ -132,12 +132,7 @@ function Tile( {
 			<CardBody className="dashboard-spot-tiles__body">
 				<Stack direction="column" gap="sm" align="center" justify="center">
 					{ media }
-					<Text
-						size={ 13 }
-						weight={ 500 }
-						lineHeight="16px"
-						className="dashboard-spot-tiles__label"
-					>
+					<Text variant="heading-md" className="dashboard-spot-tiles__label">
 						{ label }
 					</Text>
 				</Stack>

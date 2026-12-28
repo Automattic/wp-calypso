@@ -5,7 +5,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { SiteCopyCompletedNotice, useShouldShowSiteCopyCompletedNotice } from '..';
-import { render } from '../../../../../test-utils';
+import { renderLoaded } from '../../../../../test-utils';
 import type { Site, SiteCopyInitialization } from '@automattic/api-core';
 
 const siteId = 123;
@@ -50,7 +50,7 @@ function Harness( { site }: { site: Site } ) {
 test( 'confirms a copy that has completed, with a link to the site', async () => {
 	mockPreferences();
 	mockCopy();
-	render( <Harness site={ recentSite() } /> );
+	await renderLoaded( <Harness site={ recentSite() } /> );
 
 	await waitFor( () => expect( screen.getByText( 'Your copied site is ready!' ) ).toBeVisible() );
 	expect( screen.getByRole( 'link', { name: /View site/ } ) ).toHaveAttribute(
@@ -66,7 +66,7 @@ test.each( [
 ] )( 'stays hidden %s', async ( _, status ) => {
 	mockPreferences();
 	const copy = mockCopy( status );
-	render( <Harness site={ recentSite() } /> );
+	await renderLoaded( <Harness site={ recentSite() } /> );
 
 	await waitFor( () => expect( copy.isDone() ).toBe( true ) );
 	expect( screen.getByText( 'No notice' ) ).toBeVisible();
@@ -79,7 +79,7 @@ test.each( [
 ] )( 'doesn’t fetch the copy of %s', async ( _, site, preferences ) => {
 	mockPreferences( preferences );
 	const copy = mockCopy();
-	render( <Harness site={ site } /> );
+	await renderLoaded( <Harness site={ site } /> );
 
 	await waitFor( () => expect( screen.getByText( 'No notice' ) ).toBeVisible() );
 	expect( copy.isDone() ).toBe( false );
@@ -95,7 +95,7 @@ test( 'saves the dismissal', async () => {
 		} )
 		.reply( 200, { calypso_preferences: {} } );
 	mockCopy();
-	render( <Harness site={ recentSite() } /> );
+	await renderLoaded( <Harness site={ recentSite() } /> );
 
 	await waitFor( () => expect( screen.getByText( 'Your copied site is ready!' ) ).toBeVisible() );
 	await user.click( screen.getByRole( 'button', { name: /Close|Dismiss/ } ) );

@@ -3,7 +3,6 @@ import {
 	Button,
 	__experimentalHeading as Heading,
 	__experimentalNumberControl as NumberControl,
-	__experimentalText as Text,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
@@ -16,6 +15,7 @@ import { useLocale } from '../../../../app/locale';
 import { Callout } from '../../../../components/callout';
 import { Card, CardBody, CardDivider } from '../../../../components/card';
 import Divider from '../../../../components/divider';
+import { Text } from '../../../../components/text';
 import { TextBlur } from '../../../../components/text-blur';
 import { DomainUpsellIllustraction } from '../../../../domains/domain-list/components/domain-upsell-card/upsell-illustration';
 import { formatDate } from '../../../../utils/datetime';
@@ -91,7 +91,7 @@ function PromotionFootnote( {
 		)
 	);
 	return (
-		<Text variant="muted" size={ 12 }>
+		<Text variant="body-sm" tone="muted">
 			{ sprintf(
 				/* translators: %1$d is the promotion's discount percentage, %2$s the day it ends, e.g. "Dec 4". */
 				__( '*Includes %1$d%% off for a limited time. Ends %2$s.' ),
@@ -121,7 +121,7 @@ function DevSitesCallout( {
 				title={ __( 'Not ready to launch yet? Start building for free' ) }
 				titleAs="h3"
 				description={
-					<Text variant="muted">
+					<Text tone="muted">
 						{ sprintf(
 							/* translators: %1$d is the number of free development licenses, %2$d how many are still available. */
 							__(
@@ -323,7 +323,7 @@ export default function WpcomSection( {
 									) }
 								</Stack>
 								{ isReferralMode && (
-									<Text variant="muted">
+									<Text tone="muted">
 										{ __(
 											'Refer a single site to your client. They’re billed directly at the standard rate, and you earn commission on every payment, paid out quarterly.'
 										) }
@@ -352,15 +352,13 @@ export default function WpcomSection( {
 												/>
 											</div>
 											<Stack direction="column" gap="xs" align="flex-start">
-												<Text weight={ 600 }>
+												<Text variant="heading-md">
 													<span>{ getMonthlyUnitPrice( pricing.pricePerUnit ) }</span>
-													<Text as="span" variant="muted">
-														{ __( '/site per month' ) }
-													</Text>
+													<Text tone="muted">{ __( '/site per month' ) }</Text>
 												</Text>
 												{ pricing.discountPercentage > 0 && (
 													<Stack gap="sm" align="center" justify="flex-start">
-														<Text variant="muted">
+														<Text tone="muted">
 															<s>{ getMonthlyUnitPrice( pricing.basePricePerUnit ) }</s>
 														</Text>
 														<Badge intent="stable">
@@ -374,7 +372,7 @@ export default function WpcomSection( {
 												) }
 											</Stack>
 										</Stack>
-										{ nudge && <Text variant="muted">{ nudge }</Text> }
+										{ nudge && <Text tone="muted">{ nudge }</Text> }
 										{ showTierPicker && tiers.length > 0 && (
 											<Stack
 												direction="column"
@@ -413,14 +411,14 @@ export default function WpcomSection( {
 															>
 																<CardBody>
 																	<Stack direction="column" gap="xs">
-																		<Text weight={ 600 }>
+																		<Text variant="heading-md">
 																			{ sprintf(
 																				/* translators: %d is the number of sites. */
 																				_n( '%d site', '%d sites', tier.units ),
 																				tier.units
 																			) }
 																		</Text>
-																		<Text variant="muted" size={ 12 }>
+																		<Text variant="body-sm" tone="muted">
 																			<span>{ getMonthlyUnitPrice( tier.pricePerUnit ) }</span>
 																			{ tier.pricePerUnit < tier.regularPricePerUnit && (
 																				<span>
@@ -430,7 +428,7 @@ export default function WpcomSection( {
 																			) }
 																		</Text>
 																		<Text
-																			size={ 12 }
+																			variant="body-sm"
 																			className="dashboard-marketplace-hosting__tier-discount"
 																		>
 																			{ tier.discountPercentage > 0
@@ -486,28 +484,26 @@ export default function WpcomSection( {
 				<SelectedPlanCard
 					label={ siteCountLabel }
 					price={
-						<Text size={ 24 } weight={ 600 } className="dashboard-marketplace-hosting__rail-price">
+						<Text variant="heading-xl" className="dashboard-marketplace-hosting__rail-price">
 							<TextBlur isBlurred={ ! isOwnedSitesReady } length={ 9 }>
 								{ termPrice.price }
 							</TextBlur>
-							<Text as="span" variant="muted" size={ 13 } weight={ 400 }>
-								{ __( '/month' ) }
-							</Text>
+							<Text tone="muted">{ __( '/month' ) }</Text>
 						</Text>
 					}
 					compactPrice={ isOwnedSitesReady ? termPrice.price : undefined }
 					notes={
 						isOwnedSitesReady && (
 							<Stack direction="column" gap="xs">
-								{ termPrice.billed && <Text variant="muted">{ termPrice.billed }</Text> }
+								{ termPrice.billed && <Text tone="muted">{ termPrice.billed }</Text> }
 								{ pricing.discountPercentage > 0 && (
-									<Text variant="muted">
+									<Text tone="muted">
 										<s>{ formatCurrency( pricing.actualCost, plan.currency ) }</s>
 										<span>{ ' · ' + saveNote }</span>
 									</Text>
 								) }
 								{ pricing.discountPercentage > 0 && ownedSites > 0 && (
-									<Text variant="muted">
+									<Text tone="muted">
 										{ sprintf(
 											/* translators: %1$d is the discount percentage, %2$s the total number of sites. */
 											_n(

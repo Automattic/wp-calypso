@@ -22,6 +22,7 @@ import ConfirmModal from '../../../../components/confirm-modal';
 import RouterLinkMenuItem from '../../../../components/router-link-menu-item';
 import { Text } from '../../../../components/text';
 import { formatDate } from '../../../../utils/datetime';
+import { useRecordEdgeRulesEvent } from '../../hooks/use-record-edge-rules-event';
 import { describeRule, getRuleTypeLabel } from '../../utils/describe-rule';
 import { canEditInWizard } from '../../utils/rule-form';
 import { getRuleTypeIcon } from '../../utils/rule-type-icon';
@@ -52,24 +53,40 @@ export default function RuleItem( {
 	const [ isConfirmingDelete, setIsConfirmingDelete ] = useState( false );
 	const isDesktop = useViewportMatch( 'medium' );
 
-	const enableMutation = useMutation(
-		withSnackbar( siteEdgeRuleEnableMutation( siteId ), {
-			success: __( 'Rule enabled.' ),
-			error: { source: 'server' },
-		} )
-	);
-	const disableMutation = useMutation(
-		withSnackbar( siteEdgeRuleDisableMutation( siteId ), {
-			success: __( 'Rule disabled.' ),
-			error: { source: 'server' },
-		} )
-	);
-	const deleteMutation = useMutation(
-		withSnackbar( siteEdgeRuleDeleteMutation( siteId ), {
-			success: __( 'Rule deleted.' ),
-			error: { source: 'server' },
-		} )
-	);
+	const recordEvent = useRecordEdgeRulesEvent( siteId );
+	const enableOptions = withSnackbar( siteEdgeRuleEnableMutation( siteId ), {
+		success: __( 'Rule enabled.' ),
+		error: { source: 'server' },
+	} );
+	const enableMutation = useMutation( {
+		...enableOptions,
+		onSuccess: ( ...args ) => {
+			recordEvent( 'calypso_dashboard_edge_rules_rule_enabled', { rule_key: rule.rule_key } );
+			return enableOptions.onSuccess?.( ...args );
+		},
+	} );
+	const disableOptions = withSnackbar( siteEdgeRuleDisableMutation( siteId ), {
+		success: __( 'Rule disabled.' ),
+		error: { source: 'server' },
+	} );
+	const disableMutation = useMutation( {
+		...disableOptions,
+		onSuccess: ( ...args ) => {
+			recordEvent( 'calypso_dashboard_edge_rules_rule_disabled', { rule_key: rule.rule_key } );
+			return disableOptions.onSuccess?.( ...args );
+		},
+	} );
+	const deleteOptions = withSnackbar( siteEdgeRuleDeleteMutation( siteId ), {
+		success: __( 'Rule deleted.' ),
+		error: { source: 'server' },
+	} );
+	const deleteMutation = useMutation( {
+		...deleteOptions,
+		onSuccess: ( ...args ) => {
+			recordEvent( 'calypso_dashboard_edge_rules_rule_deleted', { rule_key: rule.rule_key } );
+			return deleteOptions.onSuccess?.( ...args );
+		},
+	} );
 
 	const sentence = describeRule( rule, locale );
 	const isSuspended = rule.desired_state === 'suspended' && rule.edge_state !== 'invalid';
@@ -95,12 +112,12 @@ export default function RuleItem( {
 			<Stack gap="sm" align="flex-start" justify="flex-start">
 				<Icon icon={ getRuleTypeIcon( rule.rule_key ) } style={ { flexShrink: 0 } } />
 				<Stack direction="column" gap="xs">
-					<Text weight={ 500 }>{ sentence }</Text>
-					<Text variant="muted" size={ 12 }>
+					<Text variant="heading-md">{ sentence }</Text>
+					<Text variant="body-sm" tone="muted">
 						{ meta.join( ' · ' ) }
 					</Text>
 					{ rule.description && (
-						<Text variant="muted">
+						<Text tone="muted">
 							{ sprintf(
 								/* translators: %s: the reason the rule was added, written by the site owner */
 								__( 'Why: %s' ),
@@ -109,7 +126,7 @@ export default function RuleItem( {
 						</Text>
 					) }
 					{ isSuspended && (
-						<Text variant="muted">
+						<Text tone="muted">
 							{ __( 'Paused by Suspend all. Restore all will turn this rule back on.' ) }
 						</Text>
 					) }

@@ -1,6 +1,6 @@
-import { __experimentalText as Text } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
+import { Text } from '../../../../components/text';
 
 function CaptureStatusIndicator( { capturing }: { capturing: boolean } ) {
 	return (
@@ -24,7 +24,7 @@ export default function BackendSubtitle( { capturing }: { capturing: boolean } )
 	return (
 		<Stack gap="sm" align="center" justify="flex-start">
 			<CaptureStatusIndicator capturing={ capturing } />
-			<Text variant="muted">
+			<Text tone="muted">
 				{ capturing
 					? __( 'Capturing performance data.' )
 					: __( 'Capturing is off. Start capturing to collect performance data for your site.' ) }

@@ -1,6 +1,6 @@
 import { DomainProductSlugs, WPCOM_DIFM_LITE } from '@automattic/api-core';
-import { __experimentalText as Text } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
+import { Text } from '../../../../components/text';
 import { isGoogleWorkspace, isTitanMail } from '../../../../utils/purchase';
 import BBEPurchaseDescription from './bbe-purchase-description';
 import type { Purchase } from '@automattic/api-core';
@@ -12,7 +12,7 @@ export function PurchaseSecondSubtitle( { purchase }: { purchase: Purchase } ) {
 
 	if ( purchase.product_slug === DomainProductSlugs.TRANSFER_IN ) {
 		return (
-			<Text variant="muted">
+			<Text tone="muted">
 				{ __(
 					'Transfers an existing domain from another provider to WordPress.com, helping you manage your site and domain in one place.'
 				) }
@@ -31,7 +31,7 @@ export function PurchaseSecondSubtitle( { purchase }: { purchase: Purchase } ) {
 
 		if ( purchase.renewal_price_tier_usage_quantity ) {
 			return (
-				<Text variant="muted">
+				<Text tone="muted">
 					{ description }{ ' ' }
 					{ sprintf(
 						// translators: %(numberOfMailboxes)d is a number of mailboxes and %(domain)s is a domain name

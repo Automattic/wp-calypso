@@ -25,7 +25,7 @@ const GUIDE_LIST = [
 export function WhatToExpect() {
 	return (
 		<Stack direction="column" gap="md">
-			<Text weight={ 500 }>{ __( 'Here’s what you can expect next:' ) }</Text>
+			<Text variant="heading-md">{ __( 'Here’s what you can expect next:' ) }</Text>
 			<IconList items={ GUIDE_LIST } />
 		</Stack>
 	);

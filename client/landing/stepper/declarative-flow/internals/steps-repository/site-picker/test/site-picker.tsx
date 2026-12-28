@@ -141,10 +141,7 @@ describe( 'SitePicker', () => {
 		expect( allLinks[ 0 ] ).toHaveAttribute( 'href', initialState.sites.items[ 1 ].URL );
 	} );
 
-	const renderTrackedPicker = (
-		initialEntry = '/site-migration/sitePicker',
-		skipConfirmation?: boolean
-	) => {
+	const renderTrackedPicker = ( initialEntry = '/site-migration/sitePicker' ) => {
 		const submit = vi.fn();
 		const flow: Flow = {
 			name: 'site-migration',
@@ -158,13 +155,7 @@ describe( 'SitePicker', () => {
 				currentStepRoute: 'sitePicker',
 				navigate: noop,
 			} );
-			return (
-				<SitePickerStep
-					{ ...mockStepProps() }
-					navigation={ navigation }
-					skipConfirmation={ skipConfirmation }
-				/>
-			);
+			return <SitePickerStep { ...mockStepProps() } navigation={ navigation } />;
 		};
 		renderStep( <TrackedPicker />, {
 			initialEntry,
@@ -222,37 +213,13 @@ describe( 'SitePicker', () => {
 		);
 	};
 
-	test( 'records the select-site submit after confirming the destination', async () => {
-		const submit = renderTrackedPicker( '/site-migration/sitePicker' );
+	test( 'records one select-site submit when a site is double-clicked', async () => {
+		const submit = renderTrackedPicker();
 
-		await userEvent.click( screen.getAllByRole( 'button', { name: 'Select this site' } )[ 0 ] );
-		expect( screen.getByRole( 'dialog' ) ).toBeVisible();
-		expect( submit ).not.toHaveBeenCalled();
-
-		await userEvent.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+		await userEvent.dblClick( screen.getAllByRole( 'button', { name: 'Select this site' } )[ 0 ] );
 
 		await expectSelectSiteSubmitTracked( submit );
-	} );
-
-	test( 'records one select-site submit when Continue is double-clicked', async () => {
-		const submit = renderTrackedPicker( '/site-migration/sitePicker' );
-		await userEvent.click( screen.getAllByRole( 'button', { name: 'Select this site' } )[ 0 ] );
-
-		await userEvent.dblClick( screen.getByRole( 'button', { name: 'Continue' } ) );
-		await waitFor( () => expect( submit ).toHaveBeenCalled() );
-		await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
-
 		expect( submit ).toHaveBeenCalledTimes( 1 );
-		expect( recordStepNavigation ).toHaveBeenCalledTimes( 1 );
-	} );
-
-	test( 'records the select-site submit immediately when confirmation is skipped', async () => {
-		const submit = renderTrackedPicker( '/site-migration/sitePicker', true );
-
-		await userEvent.click( screen.getAllByRole( 'button', { name: 'Select this site' } )[ 0 ] );
-
-		expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
-		await expectSelectSiteSubmitTracked( submit );
 	} );
 
 	test( 'renders with correctly sorted list of sites', () => {

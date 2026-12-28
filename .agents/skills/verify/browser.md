@@ -11,16 +11,58 @@ Use the first that can show what you need to check:
 3. **[Calypso Live](#calypso-live)**, when a PR is open or you were asked to open one, and `browse.cjs` reported that no dev server serves this checkout. Being asked to open a draft doesn't defer a check you can run now. Run the static checks and unit tests before opening the PR, and the browser check once the draft's preview is built, before marking it ready. Never open a PR, or ask for one, just to get a preview.
 4. **A new dev server**, e.g. when there is no PR, or the check needs a flag only the local config turns on. **Don't start one without asking**: it takes several GB of memory and can crash the user's machine. Ask whether they want to start it, have you start it, or skip the browser check. Only when [no one can answer](#running-unattended), start it yourself.
 
-**When nothing can reach WordPress.com**, e.g. in a sandbox with no network access, none of these can log in: check the Dashboard [offline](#offline) instead.
+**When nothing can reach WordPress.com**, e.g. in a sandbox with no network access, none of these can log in: check the Dashboard [offline](offline.md) instead.
+
+## Browsing
+
+```bash
+node .agents/skills/verify/scripts/browse.cjs <url> [options]
+```
+
+- **`<url>`** is a path on the local Dashboard (such as `/sites`) or an absolute URL: use one for Calypso Live, production, or Classic on the local dev server (such as `http://calypso.localhost/read`; leave the port out and the script adds it).
+- **`{site}`** becomes the test account's site, e.g. `/sites/{site}`. Open it directly, since the first site in the Sites list may be another one.
+- **Run the script from the checkout you're verifying**: it uses that checkout's port. It reads `PORT` from the environment or `.env` itself, so don't open `.env`. It accepts whatever server answers, so if you set `PORT` by hand, make sure it's this checkout's server.
+- **Don't pipe the output** (e.g. through `tail`): you'd lose the exit code.
+
+| Option                                 | Purpose                                                                                                                                                   |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--as <accounts>`                      | E2E account names separated by commas, or `me`. Default `defaultUser`, or `automatticForAgenciesUser` on A4A URLs.                                        |
+| `--wait-for <selector>`                | Wait for a Playwright selector, e.g. `'text=Latest activity'`.                                                                                            |
+| `--eval <code>` / `--eval-file <path>` | Async Playwright code with `page`, `context`, `screenshot( path, { selector, fullPage, arrow } )` and `loaded()` in scope; its `return` value is printed. |
+| `--screenshot <path>`                  | Save a screenshot outside the repo; add `--full-page` for the whole page.                                                                                 |
+| `--clip <selector>`                    | Crop the screenshot to the first element matching the selector.                                                                                           |
+| `--arrow <selector>`                   | Point a red arrow at the first element matching the selector in the screenshot.                                                                           |
+| `--no-snapshot`                        | Skip the ARIA snapshot of `<main>`, printed by default.                                                                                                   |
+| `--viewport <WxH>`                     | Default `1440x1000`; e.g. `390x844` for mobile.                                                                                                           |
+| `--settle <ms>`                        | Extra wait before reporting. Default `2000`.                                                                                                              |
+| `--log-requests <regex>`               | List matching responses with their status and envelope code. Match an API path, e.g. `/rest/v1\.\d/me/`: a bare word also matches script files.           |
+| `--stub <code>` / `--stub-file <path>` | Change responses before the page loads; see [Stubbing responses](#stubbing-responses).                                                                    |
+| `--offline`                            | Sign in as a made-up account and answer the API from fixtures, with no network; see [Offline](offline.md).                                                |
+
+With several accounts, the script reports on each in turn and adds `-<account>` to screenshot names.
+
+The report lists **problems**: console and page errors, failed requests, and API errors inside `http_envelope` and `_envelope` responses. Before blaming your change, compare with `trunk`, or, for a check with no code change, with a plain load of the same page: a problem that shows there too comes from the environment, e.g. the test account's data. In `requests`, `(stubbed)` marks a response that a stub gave.
+
+The script waits up to 60s for spinners and placeholders in `<main>` to go away. If the report says **STILL LOADING**, the snapshot and screenshot are incomplete; use `--wait-for` or a higher `--settle`.
+
+Each run starts a fresh browser, so chain interactions in one `--eval`. If it throws, the script still prints the report, then the error, and exits with 1. After a click that navigates, `await loaded()` before reading the page, or you may read loading placeholders:
+
+```bash
+node .agents/skills/verify/scripts/browse.cjs '/sites/{site}' --screenshot /tmp/settings.png --eval '
+  await page.getByRole( "navigation" ).getByRole( "link", { name: "Settings" } ).click();
+  await page.waitForURL( /\/settings$/ );
+  await loaded();
+  return page.getByRole( "heading", { level: 1 } ).first().innerText();
+'
+```
 
 ## Accounts
 
 - **E2E test accounts (default).** Shared accounts from the E2E secrets: the ones in the tables below, or `automatticForAgenciesUser` for [A4A](#automattic-for-agencies). Pick one with `--as <name>`.
 - **The user's own account** (`--as me`, or their Chrome). Only when the user asks for it, or for a check that changes anything (below). Never take PR screenshots with it.
-- **A made-up account** (`--offline`). Only when nothing can reach WordPress.com: see [Offline](#offline).
 
 > [!CAUTION]
-> **CRITICAL: the E2E test accounts are shared with CI and other developers. Use them for read-only checks only, even when the user asks. The only exception is the [A4A sign-in](#automattic-for-agencies) that `browse.cjs` does itself.** Don't save, publish, install, delete or buy anything, submit a form, or send a `POST`, `PUT` or `DELETE` request, in any browser or `--eval`. The exception is a write that [`stub.write()`](#stubbing-responses) answers: it never leaves the browser.
+> The E2E test accounts are shared with CI and other developers. Use them for read-only checks only, even when the user asks. Don't save, publish, install, delete or buy anything, submit a form, or send a `POST`, `PUT` or `DELETE` request, in any browser or `--eval`. There are two exceptions: the [A4A sign-in](#automattic-for-agencies) that `browse.cjs` does itself, and a write that [`stub.write()`](#stubbing-responses) answers, which never leaves the browser.
 >
 > `browse.cjs` blocks every request but `GET`, `HEAD` and `OPTIONS` for a test account, and lists them under `blocked writes`. Some pages send writes on their own, e.g. saving preferences: that's expected. A blocked write from your own `--eval` means the check needs a change: use one of the options below instead of working around the block. When the page needs a blocked request, e.g. a `POST` that only validates, it may show an error state: say so in the report.
 
@@ -30,7 +72,7 @@ Use the first that can show what you need to check:
 - **A change to the account**, e.g. profile, notification or privacy settings: test on the account itself.
 - Note each setting's value before you change it and set it back afterwards, and ask before anything you can't undo, such as a purchase or a deletion.
 
-**When no test account is in the state a check needs**, e.g. a site with a domain, ask whether to use the user's own account or stubbed responses. Use stubbed responses for PR screenshots, which never use the user's own account.
+**When no test account is in the state a check needs**, e.g. a site with a domain, ask whether to use the user's own account or stubbed responses. Use stubbed responses for PR screenshots.
 
 **Check each site type the change affects**, e.g. when the code branches on `isAtomic`, `isJetpack`, hosting features or plans: `--as defaultUser,atomicUser,jetpackRemoteSiteUser`.
 
@@ -81,30 +123,11 @@ await stub.write( endpoint, ( body ) => {
 - **The report lists each `stubbed write` with its body**: that's the evidence of what the app would send.
 - **Report which checks used stubs** and what that leaves unverified, such as how the backend really responds.
 
-## Offline
-
-`--offline` checks the local WordPress.com Dashboard without any network access, e.g. in a sandbox that can reach only `localhost`. It signs in as a made-up user, answers API reads from `scripts/offline-fixtures.mts`, and aborts every other request that isn't to the dev server. Use it only when nothing can reach WordPress.com: everything it shows comes from fixtures and stubs, so it says nothing about how the backend responds.
-
-```bash
-yarn start-dashboard:vite
-node .agents/skills/verify/scripts/browse.cjs /sites/offlinesimple.wordpress.com --offline
-```
-
-- **Only the WordPress.com Dashboard** (`my.localhost`) works offline. If the check needs Classic, A4A or a hosted build, skip it and report it as not done, with the reason.
-- **Start the dev server with `yarn start-dashboard:vite`**: it needs no network, and uses less memory than `yarn start`.
-- **The made-up account** has a Simple site on the Free plan, `offlinesimple.wordpress.com`, and an Atomic one on Business, `offlineatomic.wpcomstaging.com`. Their capabilities and plan features are the ones the API reports for those plans. `{site}` and `--as` don't work offline.
-- **The fixtures cover what every screen reads**, the Sites list and each site's overview. Reads a site type isn't allowed fail as they do on WordPress.com, e.g. a 403 for a Simple site's staging sync state. Every experiment is in control.
-- **Stub the rest of what your screen reads** with `--stub`, as in [Stubbing responses](#stubbing-responses). Offline, `edit` gets the fixture's data, or `undefined` when no fixture matches, so return the whole response. Answer writes with `stub.write()`; the others are blocked.
-- **The report adds `unstubbed reads`**, which got a 404, and **`blocked hosts`**. Stub the reads the screen needs. The Help Center's `/wp-admin/rest-proxy/` read can't be answered offline: ignore it.
-- **A stub in the wrong shape fails silently**: a part of the screen that stays loading, with no unstubbed read, usually means a query threw on the data. Take the shape from `packages/api-core/src`, as for any stub.
-- **Add a fixture** only for a read that most screens make, and keep the rest in your `--stub`. Type it as the response its `@automattic/api-core` fetcher reads, take its values from the same read on a test account (`--log-requests`, read-only), and type-check it with `yarn tsc --build .agents/skills/verify/scripts`. Some `api-core` types require fields the API doesn't send, such as `feed_ID` on a site: keep them, or leave a field out with `Omit<>` when sending it would change what the screen shows.
-- **Report the check as offline**, and what that leaves unverified.
-
 ## Automattic for Agencies
 
 The A4A Dashboard (`client/dashboard/app-a4a`) needs an account with an agency, so on A4A URLs `browse.cjs` uses `automatticForAgenciesUser` unless you pass `--as`. Other test accounts get sent to signup or stopped at an approval screen.
 
-- **Locally**, pass the full URL, since a bare path opens the WordPress.com Dashboard.
+- **Locally**, pass the full URL, since a bare path opens the WordPress.com Dashboard. A4A sign-in works only on port 3000, so not on a linked worktree's default port.
 
   ```bash
   node .agents/skills/verify/scripts/browse.cjs 'http://my.a4a.localhost/sites/{site}'
@@ -113,7 +136,7 @@ The A4A Dashboard (`client/dashboard/app-a4a`) needs an account with an agency, 
 - **On Calypso Live**, use the bot's “Automattic for Agencies Dashboard” link.
 - **In production**, use `https://agencies-beta.automattic.com`: `https://agencies.automattic.com` serves the older A4A app (`client/a8c-for-agencies`), not the Dashboard.
 - **Check A4A too when you change something it shares with the WordPress.com Dashboard**, such as a site screen, `client/dashboard/components` or the app shell.
-- **WordPress.com asks to approve A4A in every new browser.** `browse.cjs` approves it for `automatticForAgenciesUser` and saves the token with the session. This sign-in step is the only exception to the read-only rule: never approve an app yourself, or for another account. `--as me` can't get past this screen locally, so use Claude in Chrome for the user's own account.
+- **WordPress.com asks to approve A4A in every new browser.** `browse.cjs` approves it for `automatticForAgenciesUser` and saves the token with the session. This sign-in step is an exception to the read-only rule: never approve an app yourself, or for another account. `--as me` can't get past this screen locally, so use Claude in Chrome for the user's own account.
 - **For a state the account isn't in**, such as an agency that is in review or was rejected, [stub the response](#stubbing-responses).
 
 ## Setup
@@ -123,7 +146,7 @@ The A4A Dashboard (`client/dashboard/app-a4a`) needs an account with an agency, 
 `browse.cjs` finds this checkout's dev server, or stops if none is running. Then go back to [Choosing where to test](#choosing-where-to-test) instead of starting one.
 
 - **To start one**, once the user agrees, run `yarn start`, in the background with the Node version in `.nvmrc`. The first build takes several minutes; rerun the script until it gets past it.
-- **When `browse.cjs` says to start `yarn start-dashboard:vite`**, on a machine with too little memory for `yarn start` or no network, start that instead, and check only the WordPress.com Dashboard. If the check needs another app, skip it and report it as not done, with the reason.
+- **When `browse.cjs` says to start `yarn start-dashboard:vite`**, on a machine with too little memory for `yarn start`, start that instead. It serves the WordPress.com and A4A Dashboards, Stepper, signup and checkout. If the check needs another app, such as the Reader, skip it and report it as not done, with the reason.
 - **Never use another checkout's server**: it runs that checkout's code. If one is running, say so when you ask, since a second one adds to its memory use.
 - **On `EADDRINUSE`**, put the same free port in front of both commands, e.g. `PORT=3100 yarn start`.
 - **Stop a server you started** once your checks are done. Never stop, restart or take the port of one you didn't start.
@@ -166,52 +189,8 @@ If you're a subagent that can't ask the user, report back to the agent that star
 - If you need a [dev server](#dev-server), start it, even when another checkout's is running.
 - If the E2E test accounts aren't set up and `E2E_SECRETS_KEY` is set, or you're in a git worktree, run `.agents/skills/verify/scripts/setup-test-accounts.sh`.
 - If Chromium is missing, run `(cd test/e2e && npx playwright install --with-deps chromium)`.
-- If a check needs a state no test account is in, or would change something, [stub it](#stubbing-responses): stub the write too, and report the backend as unverified.
-- If nothing can reach WordPress.com, which `browse.cjs` checks first, check the Dashboard [offline](#offline).
+- If a check needs a state no test account is in, or would change something, [stub it](#stubbing-responses) without asking, including the write.
 - If you still can't log in, or a check can't be stubbed, skip it and report it as not done, with the reason.
-
-## Browsing
-
-```bash
-node .agents/skills/verify/scripts/browse.cjs <url> [options]
-```
-
-- **`<url>`** is a path on the local Dashboard (such as `/sites`) or an absolute URL: use one for Calypso Live, production, or Classic on the local dev server (such as `http://calypso.localhost/read`; leave the port out and the script adds it).
-- **`{site}`** becomes the test account's site, e.g. `/sites/{site}`. Open it directly, since the first site in the Sites list may be another one.
-- **Run the script from the checkout you're verifying**: it uses that checkout's port. It reads `PORT` from the environment or `.env` itself, so don't open `.env`. It accepts whatever server answers, so if you set `PORT` by hand, make sure it's this checkout's server.
-- **Don't pipe the output** (e.g. through `tail`): you'd lose the exit code.
-
-| Option                                 | Purpose                                                                                                                                                   |
-| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--as <accounts>`                      | E2E account names separated by commas, or `me`. Default `defaultUser`, or `automatticForAgenciesUser` on A4A URLs.                                        |
-| `--wait-for <selector>`                | Wait for a Playwright selector, e.g. `'text=Latest activity'`.                                                                                            |
-| `--eval <code>` / `--eval-file <path>` | Async Playwright code with `page`, `context`, `screenshot( path, { selector, fullPage, arrow } )` and `loaded()` in scope; its `return` value is printed. |
-| `--screenshot <path>`                  | Save a screenshot outside the repo; add `--full-page` for the whole page.                                                                                 |
-| `--clip <selector>`                    | Crop the screenshot to the first element matching the selector.                                                                                           |
-| `--arrow <selector>`                   | Point a red arrow at the first element matching the selector in the screenshot.                                                                           |
-| `--no-snapshot`                        | Skip the ARIA snapshot of `<main>`, printed by default.                                                                                                   |
-| `--viewport <WxH>`                     | Default `1440x1000`; e.g. `390x844` for mobile.                                                                                                           |
-| `--settle <ms>`                        | Extra wait before reporting. Default `2000`.                                                                                                              |
-| `--log-requests <regex>`               | List matching responses with their status and envelope code. Match an API path, e.g. `/rest/v1\.\d/me/`: a bare word also matches script files.           |
-| `--stub <code>` / `--stub-file <path>` | Change responses before the page loads; see [Stubbing responses](#stubbing-responses).                                                                    |
-| `--offline`                            | Sign in as a made-up account and answer the API from fixtures, with no network; see [Offline](#offline).                                                  |
-
-With several accounts, the script reports on each in turn and adds `-<account>` to screenshot names.
-
-The report lists **problems**: console and page errors, failed requests, and API errors inside `http_envelope` and `_envelope` responses. Before blaming your change, compare with `trunk`, or, for a check with no code change, with a plain load of the same page: a problem that shows there too comes from the environment, e.g. the test account's data. In `requests`, `(stubbed)` marks a response that a stub gave.
-
-The script waits up to 60s for spinners and placeholders in `<main>` to go away. If the report says **STILL LOADING**, the snapshot and screenshot are incomplete; use `--wait-for` or a higher `--settle`.
-
-Each run starts a fresh browser, so chain interactions in one `--eval`. If it throws, the script still prints the report, then the error, and exits with 1. After a click that navigates, `await loaded()` before reading the page, or you may read loading placeholders:
-
-```bash
-node .agents/skills/verify/scripts/browse.cjs '/sites/{site}' --screenshot /tmp/settings.png --eval '
-  await page.getByRole( "navigation" ).getByRole( "link", { name: "Settings" } ).click();
-  await page.waitForURL( /\/settings$/ );
-  await loaded();
-  return page.getByRole( "heading", { level: 1 } ).first().innerText();
-'
-```
 
 ## Gotchas
 
@@ -224,7 +203,6 @@ node .agents/skills/verify/scripts/browse.cjs '/sites/{site}' --screenshot /tmp/
   } );
   ```
 
-- **The local Dashboard (`my.localhost`) keeps returning to the wordpress.com “Continue as …” login screen after you sign in** when the browser blocks third-party cookies for the local origin, as incognito windows and automated Chrome profiles do by default. Allow them for the origin, e.g. `http://my.localhost:3000`, or for `https://public-api.wordpress.com` (see `docs/install.md`).
 - **Don't wait for `networkidle`.** The dashboard keeps polling. Wait for a visible element.
 - **Scope locators to the region you mean.** The site sidebar repeats names used in the page, e.g. a PHP link under Logs, so an unscoped `getByRole` can match the wrong one or one that is covered. Use `page.locator( "main" )` or `page.getByRole( "navigation" )` first.
 - **After saving a Dashboard form, wait for its Save button to disable again before you leave the page.** Until the refetch settles, the form still counts as changed, and leaving opens the unsaved-changes prompt.
@@ -244,7 +222,7 @@ node .agents/skills/verify/scripts/browse.cjs '/sites/{site}' --screenshot /tmp/
 When you drive a browser yourself (Claude in Chrome, Playwright MCP, an automated Chrome profile), sign in by hand:
 
 - Sign in on `wordpress.com/log-in`, then open `calypso.localhost:<port>/read?flags=oauth` once, with the port the dev server printed when it started (3000 in the main checkout). Signing in on the calypso.localhost form doesn't stick: the cookie is refused as cross-site.
-- An automated Chrome profile or an incognito window blocks third-party cookies by default; allow them, or the login loops (see [Gotchas](#gotchas)).
+- **The local Dashboard (`my.localhost`) keeps returning to the wordpress.com “Continue as …” login screen after you sign in** when the browser blocks third-party cookies for the local origin, as incognito windows and automated Chrome profiles do by default. Allow them for the origin, e.g. `http://my.localhost:3000`, or for `https://public-api.wordpress.com` (see `docs/install.md`).
 - Playwright MCP's browser starts logged out, so it doesn't help when `browse.cjs` can't log in.
 
 On Calypso Live, make the checks in [Calypso Live](#calypso-live) by hand. Read the preview commit from `window.COMMIT_SHA` while the tab is still on the preview host. If the container answers `502` or `504 Gateway Time-out` while it starts, reload after a few seconds.

@@ -1,5 +1,5 @@
 import { wpcom } from '../wpcom-fetcher';
-import type { SitePluginsResponse, CorePlugin, SitePlugin } from './types';
+import type { CorePlugin, SitePlugin, SitePluginsResponse } from './types';
 
 export async function fetchSitePlugin( siteId: number, pluginSlug: string ): Promise< SitePlugin > {
 	return await wpcom.req.get( {

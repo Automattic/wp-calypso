@@ -178,10 +178,10 @@ export default function MonitoringPerformanceCard( {
 						);
 						return (
 							<div className="dashboard-monitoring-card__line-chart--tooltip">
-								<Text isBlock weight="bold" size="larger">
+								<Text variant="heading-lg" render={ <div /> }>
 									{ dateStr }
 								</Text>
-								<Text weight="normal">{ timeStr }</Text>
+								<Text>{ timeStr }</Text>
 
 								<div className="dashboard-monitoring-card__line-chart--tooltip-lines">
 									{ Object.values( tooltipProps.tooltipData.datumByKey ).map( ( series ) => (
@@ -189,13 +189,13 @@ export default function MonitoringPerformanceCard( {
 											key={ 'tooltip-line-' + series.key }
 											className="dashboard-monitoring-card__line-chart--tooltip-lines--line"
 										>
-											<Text weight="normal">
+											<Text>
 												<svg width="5" height="5">
 													{ getLegendIcon( series.key ) }
 												</svg>
 												{ series.key }
 											</Text>
-											<Text weight="normal">
+											<Text>
 												{ series.datum.value !== null &&
 													formatNumber( series.datum.value, {
 														numberFormatOptions: { maximumFractionDigits: 2 },

@@ -1,9 +1,13 @@
 /**
  * @vitest-environment jsdom
  */
-import { render } from '@testing-library/react';
+import { render, renderHook } from '@testing-library/react';
 import { vi } from 'vitest';
+import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
+import { useSkipPlansStep } from '../../../../helpers/skip-plans-step';
 import UseMyDomain from '../index';
+
+vi.mock( 'calypso/lib/analytics/tracks', () => ( { recordTracksEvent: vi.fn() } ) );
 
 let mockUseMyDomainProps: Record< string, ( ...args: unknown[] ) => void > = {};
 vi.mock( 'calypso/components/domains/use-my-domain', () => ( {
@@ -75,3 +79,27 @@ test.each( [ true, false, undefined ] )(
 		} );
 	}
 );
+
+test( 'resubmitting a domain connection records the preselected plan only once', async () => {
+	const navigate = vi.fn();
+	const load = () =>
+		renderHook( () => useSkipPlansStep( navigate, 'onboarding', 'use-my-domain' ) );
+	let { result } = load();
+	const submit = () => result.current( 'personal-bundle' );
+	render(
+		<UseMyDomain
+			flow="onboarding"
+			stepName="use-my-domain"
+			navigation={ { submit, goBack: vi.fn(), goNext: vi.fn() } }
+		/>
+	);
+
+	await mockUseMyDomainProps.onConnect( { domain: 'example.com' } );
+	// Back from checkout reloads the domain input. Continuing pushes a new entry.
+	result = load().result;
+	window.history.pushState( null, '' );
+	await mockUseMyDomainProps.onConnect( { domain: 'example.com' } );
+
+	expect( navigate ).toHaveBeenCalledTimes( 2 );
+	expect( recordTracksEvent ).toHaveBeenCalledTimes( 1 );
+} );

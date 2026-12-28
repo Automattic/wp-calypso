@@ -1,7 +1,7 @@
-import { __experimentalText as Text } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { addQueryArgs } from '@wordpress/url';
+import { Text } from '../../components/text';
 import JetpackLogo from '../images/jetpack-descriptor.svg';
 import PressableLogo from '../images/pressable-descriptor.svg';
 import VIPLogo from '../images/vip-descriptor.svg';
@@ -63,9 +63,7 @@ export const getPartnerOffers = ( links: PartnerOfferLinks ): PartnerOffer[] => 
 		logo: (
 			<Stack gap="xs" align="center" justify="flex-start" style={ { width: 'fit-content' } }>
 				<img src={ PressableLogo } alt="Pressable" />
-				<Text weight={ 500 } size={ 13 }>
-					{ __( 'Premium' ) }
-				</Text>
+				<Text variant="heading-md">{ __( 'Premium' ) }</Text>
 			</Stack>
 		),
 		title: __( '20% recurring commission' ),
