@@ -73,6 +73,7 @@ const webpackCacheBuildDependencies = [
 	path.resolve( __dirname, '../packages/calypso-typescript-config/ts-package.json' ),
 	path.resolve( __dirname, '../packages/calypso-typescript-config/js-package.json' ),
 	path.resolve( __dirname, '../packages/calypso-typescript-config/mixed-package.json' ),
+	path.resolve( __dirname, '../packages/calypso-build/tsconfig.json' ),
 	require.resolve( '../build-tools/webpack/assets-writer-plugin.js' ),
 	require.resolve( '../build-tools/webpack/generate-chunks-map-plugin' ),
 	require.resolve( '../build-tools/webpack/require-chunk-callback-plugin' ),
