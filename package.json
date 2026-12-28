@@ -254,7 +254,6 @@
 		"@wordpress/stylelint-config": "catalog:",
 		"autoprefixer": "^10.4.21",
 		"babel-loader": "^10.1.1",
-		"dotenv": "^16.6.1",
 		"eslint": "^10.17.0",
 		"eslint-config-prettier": "^10.2.0",
 		"eslint-formatter-checkstyle": "^9.0.1",
