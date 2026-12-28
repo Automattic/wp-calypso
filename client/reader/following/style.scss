@@ -85,6 +85,28 @@
 	color: var( --color-text );
 }
 
+.following__view-menu {
+	.components-menu-group__label,
+	.components-menu-item__button.components-button {
+		padding-inline-start: 20px;
+	}
+
+	.components-menu-item__button.components-button {
+		position: relative;
+
+		&[aria-checked='true']::before {
+			content: '';
+			position: absolute;
+			inset-block-start: calc( 50% - 2px );
+			inset-inline-start: 8px;
+			// A border still shows in forced-colors mode, unlike a background.
+			border: 2px solid currentColor;
+			border-radius: 50%;
+			opacity: 0.7;
+		}
+	}
+}
+
 .following-stream .reader-discover-new-blogs {
 	margin: 0;
 	padding-block: 18px;

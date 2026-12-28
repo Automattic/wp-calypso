@@ -37,7 +37,7 @@ export function ViewMenu() {
 			icon={ cog }
 			label={ translate( 'View options' ) }
 			toggleProps={ { className: 'following__view-menu-toggle' } }
-			popoverProps={ { placement: 'bottom-end' } }
+			popoverProps={ { placement: 'bottom-end', className: 'following__view-menu' } }
 		>
 			{ ( { onClose } ) => (
 				<MenuGroup label={ translate( 'View', { context: 'noun', textOnly: true } ) }>
@@ -46,13 +46,6 @@ export function ViewMenu() {
 							key={ value }
 							role="menuitemradio"
 							isSelected={ value === view }
-							iconPosition="left"
-							// An empty icon keeps the labels aligned.
-							icon={
-								<svg viewBox="0 0 24 24">
-									{ value === view && <circle cx="12" cy="12" r="4" /> }
-								</svg>
-							}
 							onClick={ () => {
 								selectView( value );
 								onClose();
