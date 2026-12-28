@@ -138,11 +138,11 @@
 	font-size: 14px;
 }
 
-.site-plans__card.components-card {
+.site-plans__card.dashboard-card {
 	height: 100%;
 }
 
-.site-plans__card .components-card__body {
+.site-plans__card .dashboard-card__body {
 	display: flex;
 	flex-direction: column;
 	height: 100%;
@@ -194,7 +194,7 @@
 	display: block;
 }
 
-.site-plans__comparison-card.components-card {
+.site-plans__comparison-card.dashboard-card {
 	overflow: hidden;
 	padding: 0;
 }

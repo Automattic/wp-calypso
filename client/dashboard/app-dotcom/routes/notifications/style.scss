@@ -53,7 +53,7 @@ $pane-height: calc( 100vh - var( --masterbar-height ) - 2 * var( --page-layout-b
 	// switch them back and forth.
 	scrollbar-gutter: stable;
 
-	.components-card__body:not( .components-card__body * ) {
+	.dashboard-card__body:not( .dashboard-card__body * ) {
 		padding-block: $grid-unit-30;
 	}
 
@@ -64,8 +64,8 @@ $pane-height: calc( 100vh - var( --masterbar-height ) - 2 * var( --page-layout-b
 		translate: 0 1px;
 	}
 
-	.components-card__body:not( .components-card__body * ) > *,
-	.components-card__footer > * {
+	.dashboard-card__body:not( .dashboard-card__body * ) > *,
+	.dashboard-card__footer > * {
 		width: 100%;
 		max-width: 640px;
 		margin-inline: auto;

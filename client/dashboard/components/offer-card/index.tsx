@@ -111,7 +111,6 @@ export default function OfferCard( {
 	return (
 		<Card
 			isBorderless
-			variant="secondary"
 			className={ clsx( 'offer-card', className, { 'offer-card--stacked': isStacked } ) }
 		>
 			<CardBody>{ content }</CardBody>

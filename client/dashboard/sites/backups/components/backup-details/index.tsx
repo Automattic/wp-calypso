@@ -146,9 +146,11 @@ export function BackupDetails( {
 
 	return (
 		<Card>
-			<CardHeader direction="column" expanded={ false }>
-				<SectionHeader title={ backup.summary } actions={ ! isSmallViewport ? actions : null } />
-				{ isSmallViewport ? actions : null }
+			<CardHeader>
+				<Stack direction="column" gap="sm">
+					<SectionHeader title={ backup.summary } actions={ ! isSmallViewport ? actions : null } />
+					{ isSmallViewport ? actions : null }
+				</Stack>
 			</CardHeader>
 			<CardBody style={ { minHeight: '300px' } }>
 				<Stack direction="column" gap="sm">

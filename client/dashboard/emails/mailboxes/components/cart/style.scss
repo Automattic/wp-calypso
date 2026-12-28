@@ -1,3 +1,5 @@
+@import "@wordpress/base-styles/variables";
+
 .cart__cushion {
 	margin-top: 36px;
 	height: 80px;
@@ -9,6 +11,12 @@
 	inset-inline-end: 0;
 	bottom: 0;
 	height: 80px;
+}
+
+.cart__card {
+	width: 100%;
+	border-radius: 0;
+	box-shadow: $elevation-small;
 }
 
 .cart {

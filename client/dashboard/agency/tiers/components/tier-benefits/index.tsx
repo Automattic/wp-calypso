@@ -331,7 +331,7 @@ export default function TierBenefits( {
 							minWidth: isMediumViewport ? 'unset' : '600px',
 						} }
 					>
-						<CardHeader isBorderless>
+						<CardHeader>
 							<SectionHeader title={ tierHeading } level={ 3 } />
 						</CardHeader>
 						{ benefits.map( ( benefit, index ) => (

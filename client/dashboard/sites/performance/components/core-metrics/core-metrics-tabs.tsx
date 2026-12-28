@@ -18,7 +18,7 @@ const Tab = ( { children, tabId }: { children: React.ReactNode; tabId: string } 
 	const isDesktop = useViewportMatch( VIEWPORT_BREAKPOINTS.desktop );
 
 	return (
-		<Tabs.Tab tabId={ tabId } style={ { height: '100%' } }>
+		<Tabs.Tab tabId={ tabId } style={ isDesktop ? undefined : { height: '100%' } }>
 			<VStack alignment={ isDesktop ? 'flex-start' : 'center' } spacing={ 0 }>
 				{ children }
 			</VStack>

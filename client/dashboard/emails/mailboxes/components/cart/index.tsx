@@ -52,7 +52,7 @@ export const Cart = ( {
 				animate={ animation.animateIn }
 				transition={ { type: 'tween', duration: 0.25 } }
 			>
-				<Card isRounded={ false } elevation={ 2 } style={ { width: '100%' } }>
+				<Card className="cart__card">
 					<div className="cart">
 						<Stack gap="sm" align="center" justify="space-between" className="cart__content">
 							<Stack direction="column" gap="sm" align="flex-start" justify="center">

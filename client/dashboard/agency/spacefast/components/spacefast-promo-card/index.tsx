@@ -42,7 +42,7 @@ export default function SpacefastPromoCard( {
 	secondaryActions,
 	onClose,
 }: SpacefastPromoCardProps ) {
-	const cardRef = useRef< HTMLElement >( null );
+	const cardRef = useRef< HTMLDivElement >( null );
 	const [ isTermsOpen, setIsTermsOpen ] = useState( false );
 	const [ isPaused, setIsPaused ] = useState( false );
 
