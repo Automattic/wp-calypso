@@ -2,12 +2,12 @@ import { fetchWebSessions, isWpError, revokeWebSession } from '@automattic/api-c
 import { mutationOptions, queryOptions } from '@tanstack/react-query';
 import { queryClient } from './query-client';
 
-const sessionsKey = [ 'me', 'sessions' ];
+export const webSessionsQueryKey = [ 'me', 'sessions' ];
 export const WEB_SESSIONS_PER_PAGE = 20;
 
 export const webSessionsQuery = ( page: number ) =>
 	queryOptions( {
-		queryKey: [ ...sessionsKey, page ],
+		queryKey: [ ...webSessionsQueryKey, page ],
 		queryFn: () => fetchWebSessions( page, WEB_SESSIONS_PER_PAGE ),
 		// Keep the loader result available until the lazy screen subscribes.
 		staleTime: 5_000,
@@ -24,8 +24,8 @@ export const revokeWebSessionMutation = () =>
 				return;
 			}
 			if ( ! error || ( isWpError( error ) && error.statusCode === 404 ) ) {
-				queryClient.removeQueries( { queryKey: sessionsKey, type: 'inactive' } );
-				return queryClient.invalidateQueries( { queryKey: sessionsKey } );
+				queryClient.removeQueries( { queryKey: webSessionsQueryKey, type: 'inactive' } );
+				return queryClient.invalidateQueries( { queryKey: webSessionsQueryKey } );
 			}
 		},
 	} );

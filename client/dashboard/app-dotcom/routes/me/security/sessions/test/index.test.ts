@@ -2,13 +2,15 @@
  * @vitest-environment jsdom
  */
 
+import { userSettingsQuery } from '@automattic/api-queries';
 import config from '@automattic/calypso-config';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import {
 	mockTeams,
 	mockUserSettings,
+	queryClient,
 	renderRoute,
 } from '../../../../../../test-utils/render-route';
 import '..';
@@ -16,32 +18,126 @@ import '..';
 describe( '<SecuritySessionsScreen>', () => {
 	afterEach( () => config.disable( 'me/sessions' ) );
 
+	const session = {
+		session_id: 'current',
+		is_current: true,
+		active: true,
+		expires_at: '2099-01-01T00:00:00Z',
+		device: { platform: 'Windows' },
+	};
+
+	test( 'shows only active sessions with browser major versions and fallbacks', async () => {
+		config.enable( 'me/sessions' );
+		mockUserSettings( { two_step_enabled: true } );
+		mockTeams( [ { slug: 'a8c' } ] );
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/wpcom/v2/me/sessions' )
+			.query( true )
+			.reply( 200, [
+				{
+					...session,
+					device: { platform: 'Macintosh', browser: 'Chrome', version: '145.0.12' },
+					region: 'California',
+					login_at: '2025-01-01T00:00:00Z',
+				},
+				{ ...session, session_id: 'unknown', is_current: null, device: {} },
+				{ ...session, session_id: 'expired', expires_at: '2000-01-01T00:00:00Z' },
+				{ ...session, session_id: 'inactive', active: false },
+			] );
+
+		renderRoute( '/me/security/sessions' );
+		expect( await screen.findByText( 'macOS' ) ).toBeVisible();
+		expect( screen.getByText( 'Chrome 145 · Current session' ) ).toBeVisible();
+		expect( screen.getByText( 'Unknown device' ) ).toBeVisible();
+		expect( screen.getByText( 'Location unavailable' ) ).toBeVisible();
+		expect( screen.getByText( 'Sign-in time unavailable' ) ).toBeVisible();
+		expect( screen.getAllByRole( 'button', { name: 'Log out' } ) ).toHaveLength( 2 );
+	} );
+
+	test( 'pages through 21 sessions using the URL and response totals', async () => {
+		const user = userEvent.setup();
+		config.enable( 'me/sessions' );
+		mockUserSettings( { two_step_enabled: true } );
+		mockTeams( [ { slug: 'a8c' } ] );
+		const sessions = Array.from( { length: 21 }, ( _, index ) => ( {
+			...session,
+			session_id: String( index ),
+			is_current: false,
+			device: { platform: 'Device ' + ( index + 1 ) },
+		} ) );
+		for ( const page of [ 1, 2 ] ) {
+			nock( 'https://public-api.wordpress.com' )
+				.get( '/wpcom/v2/me/sessions' )
+				.query( ( query ) => query.page === String( page ) && query.per_page === '20' )
+				.reply( 200, sessions.slice( ( page - 1 ) * 20, page * 20 ), {
+					'X-WP-Total': '21',
+					'X-WP-TotalPages': '2',
+				} );
+		}
+		const { router } = renderRoute( '/me/security/sessions' );
+		expect( await screen.findByText( 'Device 20' ) ).toBeVisible();
+		await user.click( screen.getByRole( 'button', { name: 'Next page' } ) );
+		expect( await screen.findByText( 'Device 21' ) ).toBeVisible();
+		expect( router.history.location.search ).toBe( '?page=2' );
+		expect( screen.queryByText( 'Device 20' ) ).not.toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'Next page' } ) ).toHaveAttribute(
+			'aria-disabled',
+			'true'
+		);
+		await user.click( screen.getByRole( 'button', { name: 'Previous page' } ) );
+		expect( await screen.findByText( 'Device 1' ) ).toBeVisible();
+		expect( router.history.location.search ).toBe( '' );
+	} );
+
+	test( 'hides sessions when two-step is disabled and checks access again when enabled', async () => {
+		config.enable( 'me/sessions' );
+		let enabled = true;
+		nock( 'https://public-api.wordpress.com' )
+			.persist()
+			.get( '/rest/v1.1/me/settings' )
+			.query( true )
+			.reply( 200, () => ( { two_step_enabled: enabled } ) );
+		mockTeams( [ { slug: 'a8c' } ] );
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/wpcom/v2/me/sessions' )
+			.query( true )
+			.reply( 200, [ session ] );
+		renderRoute( '/me/security/sessions' );
+		expect( await screen.findByText( 'Windows' ) ).toBeVisible();
+		enabled = false;
+		await act( () => queryClient.refetchQueries( userSettingsQuery() ) );
+		expect(
+			await screen.findByRole( 'link', { name: 'Set up two-step authentication' } )
+		).toBeVisible();
+		expect( screen.queryByText( 'Windows' ) ).not.toBeInTheDocument();
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/wpcom/v2/me/sessions' )
+			.query( true )
+			.reply( 200, [ { ...session, device: { platform: 'Linux' } } ] );
+		enabled = true;
+		await act( () => queryClient.refetchQueries( userSettingsQuery() ) );
+		expect( await screen.findByText( 'Linux' ) ).toBeVisible();
+	} );
+
 	async function confirmSessionLogout( status: number ) {
 		const user = userEvent.setup();
 		config.enable( 'me/sessions' );
 		mockUserSettings( { two_step_enabled: true } );
 		mockTeams( [ { slug: 'a8c' } ] );
-		const current = {
-			session_id: 'current',
-			is_current: true,
-			active: true,
-			expires_at: '2099-01-01T00:00:00Z',
-			device: { platform: 'Windows' },
-		};
 		const other = {
-			...current,
+			...session,
 			session_id: 'other',
 			is_current: false,
 			device: { platform: 'Linux' },
 		};
 		const api = nock( 'https://public-api.wordpress.com' );
-		api.get( '/wpcom/v2/me/sessions' ).query( true ).reply( 200, [ current, other ] );
+		api.get( '/wpcom/v2/me/sessions' ).query( true ).reply( 200, [ session, other ] );
 		const logout = nock( 'https://public-api.wordpress.com' )
 			.delete( '/wpcom/v2/me/sessions/other' )
 			.query( true )
 			.reply( status, status === 204 ? undefined : { code: 'error', message: 'Request failed.' } );
 		if ( status !== 500 ) {
-			api.get( '/wpcom/v2/me/sessions' ).query( true ).reply( 200, [ current ] );
+			api.get( '/wpcom/v2/me/sessions' ).query( true ).reply( 200, [ session ] );
 		}
 
 		renderRoute( '/me/security/sessions' );

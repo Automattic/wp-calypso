@@ -1,10 +1,13 @@
 import { isWpError } from '@automattic/api-core';
 import {
 	revokeWebSessionMutation,
+	userSettingsQuery,
 	WEB_SESSIONS_PER_PAGE,
 	webSessionsQuery,
 } from '@automattic/api-queries';
+import config from '@automattic/calypso-config';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
+import { useRouter } from '@tanstack/react-router';
 import { Icon } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { DataViews } from '@wordpress/dataviews';
@@ -12,6 +15,7 @@ import { __ } from '@wordpress/i18n';
 import { desktop, globe, mobile, tablet } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
 import { useEffect, useState } from 'react';
+import { redirectAfterSessionEnd } from '../../../../../app/auth';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
 import { useIntlLocale } from '../../../../../app/locale';
 import { withSnackbar } from '../../../../../app/snackbars/with-snackbar';
@@ -20,6 +24,7 @@ import { DataViewsCard } from '../../../../../components/dataviews-card';
 import Notice, { RouterNoticeActionLink } from '../../../../../components/notice';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
+import { wpcomLink } from '../../../../../utils/link';
 import { securitySessionsRoute } from './route';
 
 function getDeviceIcon( platform: string ) {
@@ -103,15 +108,21 @@ function ActiveSessions() {
 		} );
 
 	const [ selected, setSelected ] = useState< ( typeof sessions )[ number ] >();
-	const { mutate, isPending } = useMutation(
-		withSnackbar( revokeWebSessionMutation(), {
+	const { mutate, isPending } = useMutation( {
+		...withSnackbar( revokeWebSessionMutation(), {
 			success: ( _, { isCurrent } ) => ( isCurrent ? undefined : __( 'Session logged out.' ) ),
 			error: ( error ) =>
 				isWpError( error ) && error.statusCode === 404
 					? __( 'This session has already ended.' )
 					: __( 'Could not log out this session. Please try again.' ),
-		} )
-	);
+		} ),
+		networkMode: 'always',
+		onSuccess: ( _, { isCurrent } ) => {
+			if ( isCurrent ) {
+				return redirectAfterSessionEnd( config( 'wpcom_login_url' ) || wpcomLink( '/log-in' ) );
+			}
+		},
+	} );
 
 	useEffect( () => {
 		if ( page > 1 && page > data.totalPages ) {
@@ -129,11 +140,6 @@ function ActiveSessions() {
 		mutate(
 			{ id: selected.sessionId, isCurrent: selected.isCurrent },
 			{
-				onSuccess: () => {
-					if ( selected.isCurrent ) {
-						window.location.reload();
-					}
-				},
 				onSettled: () => setSelected( undefined ),
 			}
 		);
@@ -213,7 +219,21 @@ function ActiveSessions() {
 }
 
 export default function SecuritySessionsScreen() {
-	const { twoStepEnabled } = securitySessionsRoute.useLoaderData();
+	const router = useRouter();
+	const { twoStepEnabled: loaderEnabled } = securitySessionsRoute.useLoaderData();
+	const { data: settings } = useSuspenseQuery( userSettingsQuery() );
+	const twoStepEnabled = Boolean( settings.two_step_enabled );
+
+	useEffect( () => {
+		if ( twoStepEnabled !== loaderEnabled ) {
+			router.invalidate();
+		}
+	}, [ twoStepEnabled, loaderEnabled, router ] );
+
+	if ( twoStepEnabled && ! loaderEnabled ) {
+		return null;
+	}
+
 	return (
 		<PageLayout
 			size={ twoStepEnabled ? 'large' : 'small' }

@@ -40,6 +40,21 @@ describe( '/me/security/sessions', () => {
 		expect( await screen.findByRole( 'heading', { name: 'Active sessions' } ) ).toBeVisible();
 	} );
 
+	test( 'redirects an out-of-range page to the last page', async () => {
+		config.enable( 'me/sessions' );
+		mockUserSettings( { two_step_enabled: true } );
+		mockTeams( [ { slug: 'a8c' } ] );
+		for ( const page of [ 9, 2 ] ) {
+			nock( 'https://public-api.wordpress.com' )
+				.get( '/wpcom/v2/me/sessions' )
+				.query( ( query ) => query.page === String( page ) && query.per_page === '20' )
+				.reply( 200, [], { 'X-WP-Total': '21', 'X-WP-TotalPages': '2' } );
+		}
+		const { router } = renderRoute( '/me/security/sessions?page=9' );
+		expect( await screen.findByRole( 'heading', { name: 'Active sessions' } ) ).toBeVisible();
+		expect( router.history.location.search ).toBe( '?page=2' );
+	} );
+
 	test( 'offers two-step setup without requesting sessions when two-step is off', async () => {
 		config.enable( 'me/sessions' );
 		mockUserSettings( { two_step_enabled: false } );
@@ -58,6 +73,7 @@ describe( '/me/security/sessions', () => {
 	test.each( [
 		{ reason: 'impersonating a user', enabled: true, teams: [ { slug: 'a8c' } ], support: true },
 		{ reason: 'the feature is disabled', enabled: false, teams: [ { slug: 'a8c' } ] },
+		{ reason: 'the staff lookup fails', enabled: true, teams: null },
 		{ reason: 'the user is not staff', enabled: true, teams: [] },
 	] )( 'redirects to Security when $reason', async ( { enabled, teams, support = false } ) => {
 		vi.mocked( isSupportSession ).mockReturnValue( support );
@@ -65,7 +81,15 @@ describe( '/me/security/sessions', () => {
 			config.enable( 'me/sessions' );
 		}
 		mockUserSettings();
-		mockTeams( teams );
+		if ( teams ) {
+			mockTeams( teams );
+		} else {
+			nock( 'https://public-api.wordpress.com' )
+				.persist()
+				.get( '/rest/v1.2/read/teams' )
+				.query( true )
+				.reply( 500, {} );
+		}
 		nock( 'https://public-api.wordpress.com' )
 			.get( '/rest/v1.1/me/account-recovery' )
 			.query( true )
