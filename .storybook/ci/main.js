@@ -40,5 +40,8 @@ export default {
 		storybooks.map( ( { configDir } ) => path.join( configDir, 'preview.{js,jsx,ts,tsx}' ) )
 	),
 	viteFinal: ( config ) =>
-		storybooks.reduce( ( merged, storybook ) => storybook.config.viteFinal( merged ), config ),
+		storybooks.reduce(
+			async ( merged, storybook ) => storybook.config.viteFinal( await merged ),
+			config
+		),
 };
