@@ -2,15 +2,22 @@ import { domainsQuery } from '@automattic/api-queries';
 import { PreLaunchModal } from '@automattic/site-launch-modals';
 import { useQuery } from '@tanstack/react-query';
 import { useResizeObserver } from '@wordpress/compose';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { getAddSiteDomainUrl } from '../../../../utils/domain-url';
 import { getSitePlanDisplayName } from '../../../../utils/site-plan';
+import { getSiteDisplayUrl } from '../../../../utils/site-url';
 import SitePreview from '../../../components/site-preview';
-import CelebrationModal from '../celebration-modal';
 import type { Site } from '@automattic/api-core';
 
 import './style.scss';
+
+const CelebrationModal = lazy(
+	() =>
+		import(
+			/* webpackChunkName: "async-load-site-launch-celebration-modal" */ '../celebration-modal'
+		)
+);
 
 const PREVIEW_BASE_WIDTH = 1200;
 
@@ -63,7 +70,6 @@ export default function SiteLaunchModal( props: SiteLaunchModalProps ) {
 
 	const customDomains = domains.filter( ( domain ) => domain.subscription_id !== null );
 	const hasCustomDomain = customDomains.length > 0;
-	const siteDomain = hasCustomDomain ? customDomains[ 0 ].domain : props.site.slug;
 
 	const preview = props.site.URL ? (
 		<div
@@ -84,6 +90,7 @@ export default function SiteLaunchModal( props: SiteLaunchModalProps ) {
 
 	if ( props.variant === 'pre-launch' ) {
 		const { site, isLaunching, onLaunch } = props;
+		const siteDomain = hasCustomDomain ? customDomains[ 0 ].domain : site.slug;
 		const planName = site.plan?.product_name ?? getSitePlanDisplayName( site );
 
 		return (
@@ -103,20 +110,24 @@ export default function SiteLaunchModal( props: SiteLaunchModalProps ) {
 	const isBilledMonthly = !! site.plan?.product_slug?.includes( 'monthly' );
 
 	return (
-		<CelebrationModal
-			siteName={ site.name }
-			siteDomain={ siteDomain }
-			siteUrl={ site.URL }
-			preview={ preview }
-			hasCustomDomain={ hasCustomDomain }
-			hasFreeDomainOffer={ ! site.plan?.is_free && ! isBilledMonthly }
-			upsellHref={ getAddSiteDomainUrl( site.slug ) }
-			onUpsellClick={ () =>
-				recordTracksEvent( 'calypso_launchpad_celebration_modal_upsell_clicked', {
-					product_slug: site?.plan?.product_slug,
-				} )
-			}
-			onClose={ onClose }
-		/>
+		<Suspense fallback={ null }>
+			<CelebrationModal
+				siteName={ site.name }
+				// The site's current address, not a custom domain that isn't primary yet, so that
+				// everything the modal shows, copies and shares is the same.
+				siteDomain={ site.URL ? getSiteDisplayUrl( site ) : site.slug }
+				siteUrl={ site.URL }
+				preview={ preview }
+				hasCustomDomain={ hasCustomDomain }
+				hasFreeDomainOffer={ ! site.plan?.is_free && ! isBilledMonthly }
+				upsellHref={ getAddSiteDomainUrl( site.slug ) }
+				onUpsellClick={ () =>
+					recordTracksEvent( 'calypso_launchpad_celebration_modal_upsell_clicked', {
+						product_slug: site?.plan?.product_slug,
+					} )
+				}
+				onClose={ onClose }
+			/>
+		</Suspense>
 	);
 }

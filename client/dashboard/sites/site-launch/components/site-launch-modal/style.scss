@@ -17,7 +17,16 @@
 		aspect-ratio: 16 / 9;
 	}
 
-	// Static placeholder that covers the preview until the iframe has finished
+	// At this size a still placeholder looks like a broken image. It pulses in color,
+	// not opacity, so the half-loaded site never shows through.
+	&.is-celebration::before {
+		@media ( prefers-reduced-motion: no-preference ) {
+			animation: site-launch-modal-preview-pulse 1s var( --wpds-motion-easing-balanced ) infinite
+				alternate;
+		}
+	}
+
+	// Placeholder that covers the preview until the iframe has finished
 	// loading. A loading iframe paints an opaque viewport, so the placeholder
 	// must sit on top rather than behind it.
 	&::before {
@@ -30,5 +39,11 @@
 
 	&[data-preview-loaded='true']::before {
 		display: none;
+	}
+}
+
+@keyframes site-launch-modal-preview-pulse {
+	to {
+		background-color: var( --wpds-color-background-track-neutral );
 	}
 }

@@ -32,7 +32,7 @@ import type { Purchase, Site } from '@automattic/api-core';
  * also deals with the case of Jetpack multi-sites using subdirectory
  * installations.
  */
-export function getSiteDisplayUrl( site: Site ) {
+export function getSiteDisplayUrl( site: Pick< Site, 'URL' > ) {
 	return site.URL.replace( 'https://', '' ).replace( 'http://', '' );
 }
 

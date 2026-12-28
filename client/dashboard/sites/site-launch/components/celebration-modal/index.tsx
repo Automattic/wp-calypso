@@ -85,7 +85,7 @@ export default function CelebrationModal( {
 	}, [ isCopied ] );
 
 	const handleCopy = () => {
-		navigator.clipboard.writeText( siteDomain );
+		navigator.clipboard.writeText( siteUrl ?? siteDomain );
 		setIsCopied( true );
 	};
 
