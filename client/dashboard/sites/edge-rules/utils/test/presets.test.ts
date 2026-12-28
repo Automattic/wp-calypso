@@ -26,7 +26,20 @@ describe( 'getAvailablePresets', () => {
 				],
 			},
 		],
-		[ 'tools_past_checks', 'managed.ip_allowlist', { action: 'skip_challenge', ips: [] } ],
+		[
+			'block_bot',
+			'managed.security_fence',
+			{
+				action: 'block',
+				conditions: [ { field: 'http.user_agent', op: 'contains', value: '' } ],
+			},
+		],
+		[
+			'block_ips',
+			'managed.security_fence',
+			{ action: 'block', conditions: [ { field: 'ip.src', op: 'in_cidr', values: [] } ] },
+		],
+		[ 'trusted_ips', 'managed.ip_allowlist', { action: 'allow', ips: [] } ],
 		[
 			'countries',
 			'managed.security_fence',
@@ -85,9 +98,9 @@ describe( 'getAvailablePresets', () => {
 		);
 
 		expect( available.map( ( preset ) => preset.id ) ).toEqual( [
-			'redirect_old_url',
 			'keep_ai_crawlers_off',
+			'redirect_old_url',
 		] );
-		expect( available[ 1 ].ruleKeyOptions ).toEqual( [ 'managed.block_ai_crawlers' ] );
+		expect( available[ 0 ].ruleKeyOptions ).toEqual( [ 'managed.block_ai_crawlers' ] );
 	} );
 } );

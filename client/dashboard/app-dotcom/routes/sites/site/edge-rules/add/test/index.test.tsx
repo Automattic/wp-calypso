@@ -793,7 +793,7 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 		await user.click( await findRuleType( name ) );
 		if ( ruleKey === 'managed.ip_allowlist' ) {
 			await user.type( screen.getByLabelText( 'IP addresses' ), visitorIp );
-			await user.click( screen.getByRole( 'radio', { name: 'Only browser checks' } ) );
+			await user.click( screen.getByRole( 'radio', { name: 'Only your challenge rules' } ) );
 		}
 		const definition = { version: 1, input };
 		api()

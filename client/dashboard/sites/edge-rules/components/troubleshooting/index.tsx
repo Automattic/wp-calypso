@@ -4,19 +4,25 @@ import {
 } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
 import { Button } from '@wordpress/components';
+import { createInterpolateElement } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
+import { Link } from '@wordpress/ui';
 import { useState } from 'react';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ActionList } from '../../../../components/action-list';
 import ConfirmModal from '../../../../components/confirm-modal';
+import RouterLinkButton from '../../../../components/router-link-button';
+import { wpcomLink } from '../../../../utils/link';
 import { useRecordEdgeRulesEvent } from '../../hooks/use-record-edge-rules-event';
 
 export default function EdgeRulesTroubleshooting( {
 	siteId,
+	siteSlug,
 	canPause,
 	canResume,
 }: {
 	siteId: number;
+	siteSlug: string;
 	canPause: boolean;
 	canResume: boolean;
 } ) {
@@ -92,6 +98,24 @@ export default function EdgeRulesTroubleshooting( {
 								{ __( 'Resume all' ) }
 							</Button>
 						</>
+					}
+				/>
+				<ActionList.ActionItem
+					title={ __( 'A service or crawler can’t reach your site' ) }
+					description={ createInterpolateElement(
+						__(
+							'Pause your rules to check whether one of them stops it. If that doesn’t help, WordPress.com’s own protection might be stopping it, and edge rules can’t change that. Check defensive mode, or <link>contact support</link>.'
+						),
+						{ link: <Link openInNewTab href={ wpcomLink( '/support/contact' ) } /> }
+					) }
+					actions={
+						<RouterLinkButton
+							variant="secondary"
+							size="compact"
+							to={ `/sites/${ siteSlug }/settings/defensive-mode` }
+						>
+							{ __( 'Defensive mode' ) }
+						</RouterLinkButton>
 					}
 				/>
 				<ActionList.ActionItem

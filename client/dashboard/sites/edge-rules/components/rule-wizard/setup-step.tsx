@@ -335,13 +335,13 @@ function getAllowlistActionOption( value: string ) {
 		case 'allow':
 			return {
 				value,
-				label: __( 'Browser checks and your block rules' ),
-				description: __( 'For addresses that should always get through.' ),
+				label: __( 'Your block and challenge rules' ),
+				description: __( 'For addresses you fully trust.' ),
 			};
 		case 'skip_challenge':
 			return {
 				value,
-				label: __( 'Only browser checks' ),
+				label: __( 'Only your challenge rules' ),
 				description: __( 'Your block rules still apply.' ),
 			};
 		default:
@@ -412,6 +412,11 @@ function AllowlistSettings( {
 				/>
 				<FieldError message={ errors.action } />
 			</Stack>
+			<Notice title={ __( 'This doesn’t turn off WordPress.com’s protection' ) }>
+				{ __(
+					'WordPress.com’s own protection, such as defensive mode, can still challenge or block these addresses.'
+				) }
+			</Notice>
 		</Stack>
 	);
 }

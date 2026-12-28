@@ -36,9 +36,9 @@ describe( 'getWizardCatalogEntries', () => {
 		];
 
 		expect( getWizardCatalogEntries( catalog ).map( ( e ) => e.rule_key ) ).toEqual( [
+			'managed.security_fence',
 			'managed.redirect',
 			'managed.cache_bypass',
-			'managed.security_fence',
 		] );
 	} );
 } );
