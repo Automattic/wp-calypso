@@ -13,12 +13,18 @@ const SUBSCRIBERS_URL = `${ NEWSLETTER_URL }&p=%2F%3Ftab%3Dsubscribers`;
 
 function makeState( {
 	jetpack = false,
+	jetpackConnection = jetpack,
 	isAtomic = false,
+	isWpcomFlex = false,
+	activePlugins,
 	jetpackVersion,
 	adminUrl = ADMIN_URL,
 }: {
 	jetpack?: boolean;
+	jetpackConnection?: boolean;
 	isAtomic?: boolean;
+	isWpcomFlex?: boolean;
+	activePlugins?: string[];
 	jetpackVersion?: string;
 	adminUrl?: string | null;
 } = {} ) {
@@ -30,9 +36,12 @@ function makeState( {
 					URL: SITE_URL,
 					slug: 'example.com',
 					jetpack,
+					jetpack_connection: jetpackConnection,
+					is_wpcom_flex: isWpcomFlex,
 					options: {
 						admin_url: adminUrl,
 						is_wpcom_atomic: isAtomic,
+						jetpack_connection_active_plugins: activePlugins,
 						jetpack_version: jetpackVersion,
 					},
 				},
@@ -46,10 +55,11 @@ describe( 'getSubscribersUrl()', () => {
 		expect( getSubscribersUrl( makeState(), SITE_ID ) ).toBe( SUBSCRIBERS_URL );
 	} );
 
-	test( 'sends an Atomic site to wp-admin even when its Jetpack version is unknown', () => {
-		expect( getSubscribersUrl( makeState( { jetpack: true, isAtomic: true } ), SITE_ID ) ).toBe(
-			SUBSCRIBERS_URL
-		);
+	test.each( [
+		[ 'Atomic', { jetpack: true, isAtomic: true } ],
+		[ 'Atomic with jetpack_connection only', { jetpackConnection: true, isAtomic: true } ],
+	] )( 'sends a %s site to wp-admin even when its Jetpack version is unknown', ( _, site ) => {
+		expect( getSubscribersUrl( makeState( site ), SITE_ID ) ).toBe( SUBSCRIBERS_URL );
 	} );
 
 	test( 'sends self-hosted Jetpack 16.1 and above to wp-admin', () => {
@@ -130,6 +140,31 @@ describe( 'getSubscribersUrl()', () => {
 				subscriptionId: 944012532,
 			} )
 		).toBe( 'https://wordpress.com/subscribers/example.com/944012532' );
+	} );
+
+	test( 'keeps a disconnected self-hosted site on Calypso', () => {
+		const state = makeState( { jetpack: false, jetpackConnection: true, jetpackVersion: '16.1' } );
+
+		expect(
+			getSubscribersUrl( state, SITE_ID, { subscriptionId: 944012532, addSubscribers: true } )
+		).toBe( 'https://wordpress.com/subscribers/example.com/944012532#add-subscribers' );
+	} );
+
+	test.each( [
+		[ 'Flex site with unknown version', { jetpack: true, isWpcomFlex: true } ],
+		[
+			'standalone Jetpack plugin site',
+			{
+				jetpack: false,
+				jetpackConnection: true,
+				activePlugins: [ 'jetpack-boost' ],
+				jetpackVersion: '16.1',
+			},
+		],
+	] )( 'keeps a %s on Jetpack Cloud', ( _, site ) => {
+		expect( getSubscribersUrl( makeState( site ), SITE_ID ) ).toBe(
+			'https://cloud.jetpack.com/subscribers/example.com'
+		);
 	} );
 } );
 
