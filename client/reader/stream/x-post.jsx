@@ -172,7 +172,7 @@ export class CrossPost extends PureComponent {
 				<div className="reader__x-post-avatar">
 					{ this.props.isUnread && <UnreadIndicator /> }
 					{ this.props.view === 'compact' ? (
-						<HeadlineTime date={ post.date } />
+						<HeadlineTime date={ post.date } streamKey={ this.props.streamKey } />
 					) : (
 						<UserAvatar user={ post.author } size={ 40 } />
 					) }

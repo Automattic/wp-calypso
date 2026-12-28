@@ -5,6 +5,7 @@ import ReaderSiteStreamLink from 'calypso/blocks/reader-site-stream-link';
 import { getBylineNames, getSiteName } from 'calypso/reader/get-helpers';
 import { isAuthorNameBlocked } from 'calypso/reader/lib/author-name-blocklist';
 import { getStreamUrl } from 'calypso/reader/route';
+import { isOrderedByPublishDate } from 'calypso/reader/stream/utils';
 import UnreadIndicator from './unread-indicator';
 import type { CardPost } from './card-content';
 import type { ReaderFeed, ReaderPost, ReaderSite } from 'calypso/reader/get-helpers';
@@ -13,7 +14,17 @@ import type { ReactNode } from 'react';
 
 import './headline-post.scss';
 
-export function HeadlineTime( { date }: { date?: string } ) {
+function getTimeFormat( time: Date, streamKey?: string ): Intl.DateTimeFormatOptions {
+	// These streams have a heading for each day.
+	if ( isOrderedByPublishDate( streamKey ) ) {
+		return { timeStyle: 'short' };
+	}
+	return time.getFullYear() === new Date().getFullYear()
+		? { month: 'short', day: 'numeric' }
+		: { month: 'short', year: 'numeric' };
+}
+
+export function HeadlineTime( { date, streamKey }: { date?: string; streamKey?: string } ) {
 	const translate = useTranslate();
 	const time = date ? new Date( date ) : undefined;
 	const isValid = time && ! Number.isNaN( time.getTime() );
@@ -22,7 +33,10 @@ export function HeadlineTime( { date }: { date?: string } ) {
 		<span className="headline-post__time">
 			{ isValid && (
 				<time dateTime={ date }>
-					{ new Intl.DateTimeFormat( translate.localeSlug, { timeStyle: 'short' } ).format( time ) }
+					{ new Intl.DateTimeFormat(
+						translate.localeSlug,
+						getTimeFormat( time, streamKey )
+					).format( time ) }
 				</time>
 			) }
 		</span>
@@ -34,14 +48,23 @@ interface HeadlinePostProps {
 	site?: Partial< ReaderSite > & { ID?: number };
 	feed?: Partial< ReaderFeed > & { feed_ID?: number };
 	title?: string;
+	streamKey?: string;
 	isUnread?: boolean;
 	options: ReactNode;
 }
 
 /**
- * A post as a single line of text: its time, author, site and title.
+ * A post as a single line of text: its time or date, author, site and title.
  */
-export function HeadlinePost( { post, site, feed, title, isUnread, options }: HeadlinePostProps ) {
+export function HeadlinePost( {
+	post,
+	site,
+	feed,
+	title,
+	streamKey,
+	isUnread,
+	options,
+}: HeadlinePostProps ) {
 	const translate = useTranslate();
 	const feedId = feed?.feed_ID ?? post.feed_ID;
 	const siteId = site?.ID;
@@ -59,7 +82,7 @@ export function HeadlinePost( { post, site, feed, title, isUnread, options }: He
 	return (
 		<div className="headline-post">
 			{ isUnread && <UnreadIndicator /> }
-			<HeadlineTime date={ post.date } />
+			<HeadlineTime date={ post.date } streamKey={ streamKey } />
 			<div className="headline-post__text" dir="auto">
 				<span className="headline-post__source">
 					{ showAuthor && author?.name && ! isAuthorNameBlocked( author.name ) && (

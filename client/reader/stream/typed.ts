@@ -1,6 +1,5 @@
 import Stream from 'calypso/reader/stream';
 import type { trackScrollPage } from 'calypso/reader/controller-helper';
-import type { ReaderView } from 'calypso/reader/following/view-preference';
 import type { ComponentType } from 'react';
 
 /**
@@ -12,7 +11,6 @@ export interface StreamProps {
 	className?: string;
 	followSource?: string;
 	useCompactCards?: boolean;
-	view?: ReaderView;
 	wideLayout?: boolean;
 	showBylineSecondarySiteLink?: boolean;
 	trackScrollPage?: typeof trackScrollPage;

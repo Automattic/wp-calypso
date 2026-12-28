@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { disable, enable } from '@automattic/calypso-config';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -100,11 +101,11 @@ function mockSavedEndpoint(
 		.reply( 200, { posts, number: posts.length, found: posts.length, date_range: {} } );
 }
 
-function renderSavedStream() {
+function renderSavedStream( stateOverride = {} ) {
 	const queryClient = new QueryClient( { defaultOptions: { queries: { retry: false } } } );
 	const store = createStore(
-		( s = state ) => s,
-		state,
+		( s ) => s,
+		{ ...state, ...stateOverride },
 		applyMiddleware(
 			thunkMiddleware,
 			createPostCacheMiddleware( () => queryClient )
@@ -137,6 +138,9 @@ afterEach( () => {
 } );
 
 describe( 'SavedPostsStream', () => {
+	beforeEach( () => disable( 'reader/views' ) );
+	afterEach( () => enable( 'reader/views' ) );
+
 	it( 'renders the saved posts under the Saved header', async () => {
 		mockSavedEndpoint( [ savedPost( 2 ), savedPost( 1 ) ] );
 
@@ -266,5 +270,31 @@ describe( 'SavedPostsStream', () => {
 		expect( updateNotice ).not.toHaveClass( 'is-active' );
 		await userEvent.setup().click( updateNotice );
 		expect( screen.queryByTestId( 'post-2' ) ).not.toBeInTheDocument();
+	} );
+} );
+
+describe( 'SavedPostsStream with the new views', () => {
+	it( 'sorts from the view menu, which keeps the focus and the selected view', async () => {
+		const user = userEvent.setup();
+		mockSavedEndpoint( [ savedPost( 2 ), savedPost( 1 ) ] );
+		renderSavedStream( { preferences: { remoteValues: { reader_view: 'full-post' } } } );
+		await waitFor( () => expect( screen.getByTestId( 'post-2' ) ).toBeVisible() );
+		expect( screen.queryByRole( 'button', { name: /^Sort/ } ) ).not.toBeInTheDocument();
+
+		const checked = () =>
+			screen.getAllByRole( 'menuitemradio', { checked: true } ).map( ( item ) => item.textContent );
+		await user.click( screen.getByRole( 'button', { name: 'View options' } ) );
+		expect( screen.getByRole( 'group', { name: 'View' } ) ).toBeInTheDocument();
+		expect( screen.getByRole( 'group', { name: 'Sort' } ) ).toBeInTheDocument();
+		expect( checked() ).toEqual( [ 'Full post', 'Recently saved' ] );
+
+		mockSavedEndpoint( [ savedPost( 1 ), savedPost( 3 ) ], INITIAL_FETCH, 'ASC' );
+		await user.click( screen.getByRole( 'menuitemradio', { name: 'Oldest saved' } ) );
+		await waitFor( () => expect( screen.getByTestId( 'post-3' ) ).toBeVisible() );
+		expect( screen.queryByTestId( 'post-2' ) ).not.toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'View options' } ) ).toHaveFocus();
+
+		await user.click( screen.getByRole( 'button', { name: 'View options' } ) );
+		expect( checked() ).toEqual( [ 'Full post', 'Oldest saved' ] );
 	} );
 } );

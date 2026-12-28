@@ -4,6 +4,7 @@ import {
 	sameSite,
 	injectRecommendations,
 	injectCustomBlock,
+	isOrderedByPublishDate,
 	startsNewDay,
 } from '../utils';
 
@@ -174,5 +175,31 @@ describe( 'startsNewDay', () => {
 			false,
 			true,
 		] );
+	} );
+} );
+
+describe( 'isOrderedByPublishDate', () => {
+	test.each( [
+		'following',
+		'feed:1',
+		'tag:recipes',
+		'discover:latest--art',
+		'discover:dailyprompt',
+		'search:{"sort":"date","q":"cats"}',
+	] )( 'is true for %s', ( streamKey ) => {
+		expect( isOrderedByPublishDate( streamKey ) ).toBe( true );
+	} );
+
+	test.each( [
+		'likes',
+		'saved',
+		'saved:published',
+		'tag_popular:recipes',
+		'custom_recs_sites_with_images',
+		'discover:recommended--art',
+		'discover:freshly-pressed',
+		'search:{"sort":"relevance","q":"cats"}',
+	] )( 'is false for %s', ( streamKey ) => {
+		expect( isOrderedByPublishDate( streamKey ) ).toBe( false );
 	} );
 } );

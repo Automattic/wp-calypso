@@ -11,6 +11,7 @@ import { analyticsEvents } from '@automattic/calypso-analytics';
 import { QueryClient } from '@tanstack/react-query';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import nock from 'nock';
 import { vi } from 'vitest';
 import { bumpStatWithPageView } from 'calypso/lib/analytics/mc';
 import { runFastRules } from 'calypso/reader/data/post/normalization';
@@ -55,7 +56,7 @@ const site = { ID: 2, URL: 'https://example.com', is_private: false };
 
 const isRead = { feedId: 3, feedItemIds: [ 4 ], source: 'reader-web' };
 
-function renderCard( overrides = {}, { showReadStatus = true, ...props } = {} ) {
+function renderCard( overrides = {}, { showReadStatus = true, currentUser, ...props } = {} ) {
 	const queryClient = new QueryClient( { defaultOptions: { queries: { retry: false } } } );
 	const subscriptions = [ { feed_ID: 3, blog_ID: 2, is_following: true } ];
 	queryClient.setQueryData( getSiteSubscriptionsQueryKey(), {
@@ -84,6 +85,7 @@ function renderCard( overrides = {}, { showReadStatus = true, ...props } = {} ) 
 		initialState: {
 			preferences: { remoteValues: { 'reader-seen-posts': showReadStatus } },
 			route: { path: { current: '/reader' } },
+			...( currentUser && { currentUser } ),
 		},
 	} );
 	return {
@@ -325,6 +327,14 @@ describe( 'Reading a post from a stream card', () => {
 			expect( markReaderPostsAsSeen ).toHaveBeenCalledExactlyOnceWith( isRead );
 		} );
 
+		it( 'shows the date instead of the time in a stream without day headings', () => {
+			const date = '2019-04-12T12:00:00';
+			const { update } = renderCard( { date }, { view: 'compact' } );
+			expect( screen.getByRole( 'time' ) ).toHaveTextContent( '12:00' );
+			update( { view: 'compact', streamKey: 'likes' } );
+			expect( screen.getByRole( 'time' ) ).toHaveTextContent( 'Apr 2019' );
+		} );
+
 		it( 'opens a post with no address in the Reader', async () => {
 			const { user, onClick } = renderCard( { URL: '' }, { view: 'compact' } );
 			await user.click( screen.getByText( post.title ) );
@@ -483,5 +493,39 @@ describe( 'Reading a post from a stream card', () => {
 			expect( screen.getByRole( 'img', { name: 'Lake' } ) ).toBeVisible();
 			expect( screen.getByRole( 'img', { name: 'Featured image' } ) ).toBeVisible();
 		} );
+	} );
+} );
+
+describe( 'Saving a post from the Compact view', () => {
+	const currentUser = { id: 1, user: { ID: 1 } };
+
+	afterEach( () => nock.cleanAll() );
+
+	it.each( [
+		{ item: 'Save', endpoint: 'new', keys: [] },
+		{ item: 'Unsave', endpoint: 'delete', keys: [ { feed_id: 3, feed_item_id: 4 } ] },
+	] )( 'offers $item in the post’s menu', async ( { item, endpoint, keys } ) => {
+		const api = nock( 'https://public-api.wordpress.com' );
+		api.get( '/wpcom/v2/read/saved/keys' ).times( 2 ).reply( 200, { keys, total: keys.length } );
+		const write = api
+			.post( `/wpcom/v2/read/saved/${ endpoint }` )
+			.reply( 200, { saved: endpoint === 'new', key: { feed_item_id: 4 }, total: 1 } );
+		const { user } = renderCard( { is_external: true }, { view: 'compact', currentUser } );
+
+		await user.click( screen.getByRole( 'button', { name: 'Toggle menu' } ) );
+		const menuItem = await screen.findByRole( 'menuitem', { name: item } );
+		await waitFor( () => expect( menuItem ).toBeEnabled() );
+		await user.click( menuItem );
+
+		await waitFor( () => expect( write.isDone() ).toBe( true ) );
+	} );
+
+	it( 'leaves saving to the action bar in the Summary view', async () => {
+		const { user } = renderCard( {}, { view: 'summary', currentUser } );
+
+		await user.click( screen.getByRole( 'button', { name: 'Toggle menu' } ) );
+
+		expect( await screen.findByRole( 'menuitem', { name: 'Visit post' } ) ).toBeVisible();
+		expect( screen.queryByRole( 'menuitem', { name: 'Save' } ) ).not.toBeInTheDocument();
 	} );
 } );

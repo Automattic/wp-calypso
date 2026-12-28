@@ -2,7 +2,7 @@ import { isEnabled } from '@automattic/calypso-config';
 import { Button, Tooltip } from '@wordpress/components';
 import { pullquote, drawerLeft } from '@wordpress/icons';
 import { translate } from 'i18n-calypso';
-import { ViewMenu } from './view-menu';
+import { ViewMenu } from 'calypso/reader/components/view-menu';
 import { useFollowingView } from './view-preference';
 
 export default function ViewToggle() {

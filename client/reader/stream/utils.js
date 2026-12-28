@@ -1,4 +1,5 @@
 import moment from 'moment';
+import { getStreamType } from 'calypso/reader/utils';
 
 export const RECS_PER_BLOCK = 2;
 
@@ -40,6 +41,30 @@ export function startsNewDay( items, index ) {
 		previous--;
 	}
 	return previous < 0 || ! sameDay( items[ previous ], item );
+}
+
+/**
+ * Whether a stream lists its posts by the date they were published. Others go by popularity, or by when
+ * the reader liked or saved a post, so grouping them by day would be misleading.
+ * @param {string} streamKey The stream's key.
+ * @returns {boolean} True if the stream is in order of publish date.
+ */
+export function isOrderedByPublishDate( streamKey = '' ) {
+	switch ( getStreamType( streamKey ) ) {
+		case 'likes':
+		case 'saved':
+		case 'tag_popular':
+		case 'recommendations_posts':
+		case 'custom_recs_posts_with_images':
+		case 'custom_recs_sites_with_images':
+			return false;
+		case 'discover':
+			return ! /^discover:(recommended|freshly-pressed)/.test( streamKey );
+		case 'search':
+			return streamKey.startsWith( 'search:{"sort":"date"' );
+		default:
+			return true;
+	}
 }
 
 export function sameXPost( postKey1, postKey2 ) {

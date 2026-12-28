@@ -4,9 +4,12 @@ import { fixMe, localize } from 'i18n-calypso';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import ConversationFollowButton from 'calypso/blocks/conversation-follow-button';
+import { SaveMenuItem } from 'calypso/blocks/reader-save-button/save-menu-item';
+import { useToggleSaved } from 'calypso/blocks/reader-save-button/use-toggle-saved';
 import EllipsisMenu from 'calypso/components/ellipsis-menu';
 import PopoverMenuItem from 'calypso/components/popover-menu/item';
 import ReaderFollowConversationIcon from 'calypso/reader/components/icons/follow-conversation-icon';
+import { useCanSavePost } from 'calypso/reader/data/saved-posts';
 import { useCanMarkSeen, withSeenPostsMutations } from 'calypso/reader/data/seen-posts';
 import { READER_POST_OPTIONS_MENU } from 'calypso/reader/follow-sources';
 import { isAutomatticTeamMember } from 'calypso/reader/lib/teams';
@@ -31,6 +34,7 @@ class ReaderPostEllipsisMenu extends Component {
 		showConversationFollow: true,
 		showReportPost: true,
 		showReportSite: false,
+		showSave: false,
 	};
 
 	openSuggestedFollowsModal = ( shouldOpen ) => {
@@ -232,6 +236,14 @@ class ReaderPostEllipsisMenu extends Component {
 				position="top left"
 				onClick={ this.stopPropagation }
 			>
+				{ this.props.showSave && (
+					<SaveMenuItem
+						saved={ this.props.isSaved }
+						onClick={ this.props.toggleSaved }
+						disabled={ this.props.isSaveDisabled }
+					/>
+				) }
+
 				{ this.props.showFollow && (
 					<FollowButtonWithUndo
 						tagName={ PopoverMenuItem }
@@ -339,5 +351,20 @@ export default function PostEllipsisMenuContainer( props ) {
 	const blogId = isExternal ? null : siteId;
 	const canMarkSeen = useCanMarkSeen( { feedId, blogId, post: props.post } );
 
-	return <ConnectedPostEllipsisMenu { ...props } canMarkSeen={ canMarkSeen } />;
+	const canSave = useCanSavePost( props.post );
+	const showSave = !! props.showSave && canSave;
+	const { saved, isDisabled, toggle } = useToggleSaved( props.post, {
+		enabled: showSave,
+	} );
+
+	return (
+		<ConnectedPostEllipsisMenu
+			{ ...props }
+			canMarkSeen={ canMarkSeen }
+			showSave={ showSave }
+			isSaved={ !! saved }
+			isSaveDisabled={ isDisabled }
+			toggleSaved={ toggle }
+		/>
+	);
 }

@@ -2,6 +2,7 @@ import { translate, fixMe } from 'i18n-calypso';
 import { Component } from 'react';
 import DocumentHead from 'calypso/components/data/document-head';
 import NavigationHeader from 'calypso/components/navigation-header';
+import { ViewMenu } from 'calypso/reader/components/view-menu';
 import Stream from 'calypso/reader/stream';
 import EmptyContent from './empty';
 
@@ -32,7 +33,9 @@ class LikedStream extends Component {
 							oldCopy: translate( 'Rediscover content that you liked.' ),
 						} ) }
 						className="liked-stream-header"
-					/>
+					>
+						<ViewMenu />
+					</NavigationHeader>
 				</Stream>
 			</>
 		);

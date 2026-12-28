@@ -1,11 +1,16 @@
 import clsx from 'clsx';
 import { useTranslate } from 'i18n-calypso';
 import { BylineLayout } from 'calypso/blocks/reader-post-card/byline-layout';
+import { HeadlinePost } from 'calypso/blocks/reader-post-card/headline-post';
 import { StreamPost } from 'calypso/blocks/reader-post-card/stream-post';
 import ReaderSaveButton from 'calypso/blocks/reader-save-button';
+import { SaveMenuItem } from 'calypso/blocks/reader-save-button/save-menu-item';
+import { useToggleSaved } from 'calypso/blocks/reader-save-button/use-toggle-saved';
 import { SiteIcon } from 'calypso/blocks/site-icon';
+import EllipsisMenu from 'calypso/components/ellipsis-menu';
 import getEmbedMetadata from 'calypso/lib/get-video-id';
 import { safeLink } from 'calypso/lib/post-normalizer/utils';
+import type { ReaderView } from 'calypso/reader/components/view-menu/use-reader-view';
 import type { Post } from 'calypso/reader/data/post';
 import type { MouseEvent, Ref } from 'react';
 
@@ -16,6 +21,8 @@ interface SavedSnapshotCardProps {
 	isSelected?: boolean;
 	itemRef?: Ref< HTMLElement >;
 	handleClick?: () => void;
+	streamKey?: string;
+	view?: ReaderView;
 }
 
 const YOUTUBE_VIDEO_ID = /^[\w-]{11}$/;
@@ -66,6 +73,19 @@ function useSavedDate( dateSaved: unknown ) {
 	} );
 }
 
+function SnapshotMenu( { post }: { post: Post } ) {
+	const { saved, isDisabled, toggle } = useToggleSaved( post );
+	return (
+		<EllipsisMenu
+			className="reader-post-options-menu__ellipsis-menu"
+			popoverClassName="reader-post-options-menu__popover"
+			position="top left"
+		>
+			<SaveMenuItem saved={ !! saved } onClick={ toggle } disabled={ isDisabled } />
+		</EllipsisMenu>
+	);
+}
+
 /**
  * A card for a saved snapshot: a page saved by URL, or a feed item that's since
  * been deleted. There's no Reader post or site behind it, so it only shows the
@@ -76,6 +96,8 @@ export function SavedSnapshotCard( {
 	isSelected,
 	itemRef,
 	handleClick,
+	streamKey,
+	view,
 }: SavedSnapshotCardProps ) {
 	const savedDate = useSavedDate( post.date_saved );
 	const url = post.URL ? safeLink( post.URL ) : undefined;
@@ -85,6 +107,23 @@ export function SavedSnapshotCard( {
 	const image = ! youTubeVideoId && typeof post.featured_image === 'string' && post.featured_image;
 	const authorName = post.author?.name !== post.site_name ? post.author?.name : undefined;
 	const title = post.title || url;
+
+	if ( view === 'compact' ) {
+		return (
+			<article
+				ref={ itemRef }
+				className={ clsx( 'card reader-post-card is-headline', { 'is-selected': isSelected } ) }
+			>
+				<HeadlinePost
+					// Pages saved by URL often have no publish date.
+					post={ { ...post, URL: url, date: String( post.date || post.date_saved || '' ) } }
+					title={ title }
+					streamKey={ streamKey }
+					options={ <SnapshotMenu post={ post } /> }
+				/>
+			</article>
+		);
+	}
 
 	const openPage = ( event: MouseEvent< HTMLElement > ) => {
 		const target = event.target as HTMLElement;

@@ -185,6 +185,7 @@ interface ApiPost {
 	ID: number;
 	site_ID: number;
 	URL?: string;
+	date?: string;
 	date_liked?: string;
 	i_like?: boolean;
 	like_count?: number;
@@ -235,6 +236,8 @@ const baseState = {
 		streams: {},
 	},
 };
+
+const compactState = { preferences: { remoteValues: { reader_view: 'compact' } } };
 
 const subscribedSites = [ { feed_ID: 1, is_following: true } ];
 
@@ -289,6 +292,13 @@ function renderStream(
 	return { ...utils, store, queryClient, actions };
 }
 
+function mockFeedEndpoint( posts: ApiPost[] ) {
+	return nock( BASE )
+		.get( '/rest/v1.2/read/feed/1/posts' )
+		.query( true )
+		.reply( 200, { posts, date_range: { after: null, before: null } } );
+}
+
 function mockLikesEndpoint( posts: ApiPost[], dateAfter: string | null = null ) {
 	return nock( BASE )
 		.get( LIKES_PATH )
@@ -334,30 +344,46 @@ describe( 'Stream — render states', () => {
 		expect( emptyContent ).toHaveBeenCalled();
 	} );
 
+	const dayHeadings = () =>
+		screen.queryAllByRole( 'heading', { level: 2 } ).map( ( heading ) => heading.textContent );
+
 	it( 'groups posts under a heading per day in the Compact view only', async () => {
 		const posts = [
-			apiPost( 12, { date_liked: '2026-04-12T12:00:00' } ),
-			apiPost( 11, { date_liked: '2026-04-12T10:00:00' } ),
-			apiPost( 10, { date_liked: '2026-04-10T12:00:00' } ),
+			apiPost( 12, { date: '2026-04-12T12:00:00' } ),
+			apiPost( 11, { date: '2026-04-12T10:00:00' } ),
+			apiPost( 10, { date: '2026-04-10T12:00:00' } ),
 		];
-		mockLikesEndpoint( posts );
-		const { unmount } = renderStream( { view: 'compact' } );
+		mockFeedEndpoint( posts );
+		const { unmount } = renderStream( { streamKey: 'feed:1' }, compactState );
 		await waitFor( () => expect( screen.getByTestId( 'post-10' ) ).toBeVisible() );
-		expect(
-			screen.getAllByRole( 'heading', { level: 2 } ).map( ( heading ) => heading.textContent )
-		).toEqual( [ 'April 12, 2026', 'April 10, 2026' ] );
+		expect( dayHeadings() ).toEqual( [ 'April 12, 2026', 'April 10, 2026' ] );
 		unmount();
 
-		mockLikesEndpoint( posts );
-		renderStream();
+		mockFeedEndpoint( posts );
+		renderStream( { streamKey: 'feed:1' } );
 		await waitFor( () => expect( screen.getByTestId( 'post-10' ) ).toBeVisible() );
-		expect( screen.queryByRole( 'heading', { level: 2 } ) ).not.toBeInTheDocument();
+		expect( dayHeadings() ).toEqual( [] );
+	} );
+
+	it( 'has no day headings in a stream that is not in order of publish date', async () => {
+		mockLikesEndpoint( [ apiPost( 12 ), apiPost( 10 ) ] );
+		renderStream( {}, compactState );
+		await waitFor( () => expect( screen.getByTestId( 'post-10' ) ).toBeVisible() );
+		expect( screen.getByTestId( 'post-10' ) ).toHaveClass( 'is-headline' );
+		expect( dayHeadings() ).toEqual( [] );
+	} );
+
+	it( 'keeps the cards of a preview when another view is selected', async () => {
+		mockLikesEndpoint( [ apiPost( 10 ) ] );
+		renderStream( { useCompactCards: true }, compactState );
+		await waitFor( () => expect( screen.getByTestId( 'post-10' ) ).toBeVisible() );
+		expect( screen.getByTestId( 'post-10' ) ).not.toHaveClass( 'is-headline' );
 	} );
 
 	it( 'shows the day headings in the selected language', async () => {
 		const getLocaleSlug = vi.spyOn( i18n, 'getLocaleSlug' ).mockReturnValue( 'de' );
-		mockLikesEndpoint( [ apiPost( 10, { date_liked: '2026-04-10T12:00:00' } ) ] );
-		renderStream( { view: 'compact' } );
+		mockFeedEndpoint( [ apiPost( 10, { date: '2026-04-10T12:00:00' } ) ] );
+		renderStream( { streamKey: 'feed:1' }, compactState );
 		expect( await screen.findByRole( 'heading', { name: '10. April 2026' } ) ).toBeVisible();
 		getLocaleSlug.mockRestore();
 	} );
@@ -485,9 +511,9 @@ describe( 'Stream — render states', () => {
 } );
 
 describe( 'Stream — keyboard navigation', () => {
-	async function setupAndSelectFirst( props = {} ) {
+	async function setupAndSelectFirst( state = {} ) {
 		mockLikesEndpoint( [ apiPost( 10 ), apiPost( 20 ), apiPost( 30 ) ] );
-		const utils = renderStream( props );
+		const utils = renderStream( {}, state );
 		await waitFor( () => expect( utils.getByTestId( 'post-10' ) ).toBeVisible() );
 		fireEvent.click( utils.getByTestId( 'post-10' ) );
 		await waitFor( () => expect( utils.getByTestId( 'post-10' ) ).toHaveClass( 'is-selected' ) );
@@ -507,7 +533,7 @@ describe( 'Stream — keyboard navigation', () => {
 	it.each( [ 'summary', 'compact' ] )(
 		'focuses a keyboard-selected titleless card and opens its post with Enter in the %s view',
 		async ( view ) => {
-			await setupAndSelectFirst( { view } );
+			await setupAndSelectFirst( { preferences: { remoteValues: { reader_view: view } } } );
 			fireEvent.keyDown( document, { key: 'j' } );
 			await waitFor( () => expect( screen.getByTestId( 'post-20' ) ).toHaveFocus() );
 			vi.mocked( page ).mockClear();

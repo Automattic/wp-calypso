@@ -1,22 +1,23 @@
 /**
  * @vitest-environment jsdom
  */
+import { disable, enable } from '@automattic/calypso-config';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
 import preferences from 'calypso/state/preferences/reducer';
 import { renderWithProvider as render } from 'calypso/test-helpers/testing-library';
-import { ViewMenu } from '../view-menu';
+import { ViewMenu } from '..';
 
 const mockRecordReaderTracksEvent = vi.fn();
 vi.mock( 'calypso/state/reader/analytics/useRecordReaderTracksEvent', () => ( {
 	useRecordReaderTracksEvent: () => mockRecordReaderTracksEvent,
 } ) );
 
-const renderMenu = ( remoteValues = {} ) =>
+const renderMenu = ( remoteValues = {}, userId: number | null = 1 ) =>
 	render( <ViewMenu />, {
-		initialState: { preferences: { remoteValues } },
+		initialState: { currentUser: { id: userId }, preferences: { remoteValues } },
 		reducers: { preferences },
 	} );
 
@@ -37,7 +38,8 @@ describe( 'ViewMenu', () => {
 		renderMenu();
 		await openMenu( user );
 
-		expect( screen.getByRole( 'group', { name: 'View' } ) ).toBeVisible();
+		// The menu fades in.
+		await waitFor( () => expect( screen.getByRole( 'group', { name: 'View' } ) ).toBeVisible() );
 		expect( screen.getAllByRole( 'menuitemradio' ).map( ( item ) => item.textContent ) ).toEqual( [
 			'Compact',
 			'Summary',
@@ -75,5 +77,16 @@ describe( 'ViewMenu', () => {
 
 		await openMenu( user );
 		expect( screen.getByRole( 'menuitemradio', { checked: true } ) ).toHaveTextContent( 'Compact' );
+	} );
+
+	it( 'is hidden from logged-out visitors, and when the new views are off', () => {
+		const { unmount } = renderMenu( {}, null );
+		expect( screen.queryByRole( 'button', { name: 'View options' } ) ).not.toBeInTheDocument();
+		unmount();
+
+		disable( 'reader/views' );
+		renderMenu();
+		expect( screen.queryByRole( 'button', { name: 'View options' } ) ).not.toBeInTheDocument();
+		enable( 'reader/views' );
 	} );
 } );
