@@ -55,77 +55,77 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@ariakit/components@npm:0.1.16":
-  version: 0.1.16
-  resolution: "@ariakit/components@npm:0.1.16"
+"@ariakit/components@npm:0.1.18":
+  version: 0.1.18
+  resolution: "@ariakit/components@npm:0.1.18"
   dependencies:
-    "@ariakit/store": "npm:0.1.12"
-    "@ariakit/utils": "npm:0.2.3"
-  checksum: 10c0/9ccf6053e06d5383255d2bdc56828d1861cebe0ddd674ad5750811350c302abdc2908bcc6fe47012b08b6871b0f8aa4b915cc7580d3a8162c026b56e6bbff406
+    "@ariakit/store": "npm:0.1.14"
+    "@ariakit/utils": "npm:0.2.5"
+  checksum: 10c0/4dace0c23fd07f3f7e4e017aee147532c556aaa299f42e77299a48606008ee7d03ae49b3866226afdad2ca19f0788e19c5584d7a399d51db9f836787f63486ca
   languageName: node
   linkType: hard
 
-"@ariakit/react-components@npm:0.7.3":
-  version: 0.7.3
-  resolution: "@ariakit/react-components@npm:0.7.3"
+"@ariakit/react-components@npm:0.8.1":
+  version: 0.8.1
+  resolution: "@ariakit/react-components@npm:0.8.1"
   dependencies:
-    "@ariakit/components": "npm:0.1.16"
-    "@ariakit/react-store": "npm:0.1.14"
-    "@ariakit/react-utils": "npm:0.2.9"
-    "@ariakit/store": "npm:0.1.12"
-    "@ariakit/utils": "npm:0.2.3"
-    "@floating-ui/dom": "npm:^1.3.0"
-  peerDependencies:
-    react: ^17.0.0 || ^18.0.0 || ^19.0.0
-    react-dom: ^17.0.0 || ^18.0.0 || ^19.0.0
-  checksum: 10c0/d1e7a0a617f9749a62e01c2850473ad4b32820753adeec1b444f1ca4bd1906a91631f6547df9b5b790d02d76898c693f3985d16f7b310213b3bcbad855da0a59
-  languageName: node
-  linkType: hard
-
-"@ariakit/react-store@npm:0.1.14":
-  version: 0.1.14
-  resolution: "@ariakit/react-store@npm:0.1.14"
-  dependencies:
-    "@ariakit/react-utils": "npm:0.2.9"
-    "@ariakit/store": "npm:0.1.12"
-    "@ariakit/utils": "npm:0.2.3"
+    "@ariakit/components": "npm:0.1.18"
+    "@ariakit/react-store": "npm:0.1.16"
+    "@ariakit/react-utils": "npm:0.2.11"
+    "@ariakit/store": "npm:0.1.14"
+    "@ariakit/utils": "npm:0.2.5"
     use-sync-external-store: "npm:^1.6.0"
   peerDependencies:
     react: ^17.0.0 || ^18.0.0 || ^19.0.0
-  checksum: 10c0/a46f9f64def286ff032604b6d635cf848c3f50230103ae221cf5e75e97acdac78c82981995fb36ee4fd79d320bfcd7cac11eaedadbe13df1f65844ef03f704d4
+    react-dom: ^17.0.0 || ^18.0.0 || ^19.0.0
+  checksum: 10c0/968d09992a7b2b4fcfd77d579791e8c5e2a80e7abec12af6a18093269f4ed70fe514292872dc52dfd1b673c81578cd3e0ec318f25691f65b7c377e0e105f4efd
   languageName: node
   linkType: hard
 
-"@ariakit/react-utils@npm:0.2.9":
-  version: 0.2.9
-  resolution: "@ariakit/react-utils@npm:0.2.9"
+"@ariakit/react-store@npm:0.1.16":
+  version: 0.1.16
+  resolution: "@ariakit/react-store@npm:0.1.16"
   dependencies:
-    "@ariakit/store": "npm:0.1.12"
-    "@ariakit/utils": "npm:0.2.3"
+    "@ariakit/react-utils": "npm:0.2.11"
+    "@ariakit/store": "npm:0.1.14"
+    "@ariakit/utils": "npm:0.2.5"
+    use-sync-external-store: "npm:^1.6.0"
   peerDependencies:
     react: ^17.0.0 || ^18.0.0 || ^19.0.0
-  checksum: 10c0/e11c9f99d179286b399a0339e34cfffe14d1d0f597df48fc9c038f4249927890a2b0275b9f9c02afc5e3fec52c3d2016a1082474ee39af56b20a19b490660470
+  checksum: 10c0/7ecebd2bd8d8d6b466cdf35f969fbc3fd185d8185cf9485ff892c77224e7825463fefcd2a8b771264e18b3cb9ea145655b2cd8ff0e9fa7251226237051d4df12
   languageName: node
   linkType: hard
 
-"@ariakit/react@npm:^0.4.44":
-  version: 0.4.44
-  resolution: "@ariakit/react@npm:0.4.44"
+"@ariakit/react-utils@npm:0.2.11":
+  version: 0.2.11
+  resolution: "@ariakit/react-utils@npm:0.2.11"
   dependencies:
-    "@ariakit/react-components": "npm:0.7.3"
+    "@ariakit/store": "npm:0.1.14"
+    "@ariakit/utils": "npm:0.2.5"
+  peerDependencies:
+    react: ^17.0.0 || ^18.0.0 || ^19.0.0
+  checksum: 10c0/34b2f6f0dd80080069daabc0a0884103332b06482d24e6fb4a89d6ffbbf55fae950da22d3e226da6b2def7d2a11dc4a632f25f2c5b08d994d2921f905fe16d98
+  languageName: node
+  linkType: hard
+
+"@ariakit/react@npm:^0.4.44, @ariakit/react@npm:^0.4.45":
+  version: 0.4.46
+  resolution: "@ariakit/react@npm:0.4.46"
+  dependencies:
+    "@ariakit/react-components": "npm:0.8.1"
   peerDependencies:
     react: ^17.0.0 || ^18.0.0 || ^19.0.0
     react-dom: ^17.0.0 || ^18.0.0 || ^19.0.0
-  checksum: 10c0/79fab1a2d6ff77c15642ebc126f145f292422eeb9d4dda74fbb9e1520d78b8b98331ef35b20f3ba3313aa13549cf9f685a9558d62459d20152b76115fe3f1be2
+  checksum: 10c0/e1a46622d4560f1079303aecae732e72bc7ce6ac15c524d8f29fe7a57bcc3941065e194d617658ea6b0cb8f4aac7bd3ed30107afc21940167a9f81c92a102574
   languageName: node
   linkType: hard
 
-"@ariakit/store@npm:0.1.12":
-  version: 0.1.12
-  resolution: "@ariakit/store@npm:0.1.12"
+"@ariakit/store@npm:0.1.14":
+  version: 0.1.14
+  resolution: "@ariakit/store@npm:0.1.14"
   dependencies:
-    "@ariakit/utils": "npm:0.2.3"
-  checksum: 10c0/8fae5713d83df411479dff67173519089dc505652759d907aca437311e445173474017d709b1b824c8e81f13b9e8cfe4f5f82afaedbac4bf5529375b6e8d0611
+    "@ariakit/utils": "npm:0.2.5"
+  checksum: 10c0/455b54248138f976ca4953cee0f7b9d11bd62c00e0912e22afb528d2500997d8cf7a5c06fc19d9ebd117e1b2f5c606eb8064dac63cb4df55be8d6d7c397f960d
   languageName: node
   linkType: hard
 
@@ -150,17 +150,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@ariakit/utils@npm:0.2.3":
-  version: 0.2.3
-  resolution: "@ariakit/utils@npm:0.2.3"
-  checksum: 10c0/14c3c6c44d7538d88f6d1b15642b4b3e83b3686c93b04f197f9aa6f06265ad4f70bdc865ff38309b5ed7147d61762dda57f8098e3bb7f33c56d69e8d52bd3d8d
-  languageName: node
-  linkType: hard
-
-"@ariakit/utils@npm:^0.2.3":
-  version: 0.2.4
-  resolution: "@ariakit/utils@npm:0.2.4"
-  checksum: 10c0/c1a67a24c3665203e65f0e49045b7df47ba67e78e55fffc1d342544208386336adef1b4fbb3464a2c0c4a8c34821a6fec821660f371d7bd0f10b38060fa594a0
+"@ariakit/utils@npm:0.2.5, @ariakit/utils@npm:^0.2.3":
+  version: 0.2.5
+  resolution: "@ariakit/utils@npm:0.2.5"
+  checksum: 10c0/c23836859ab46b5300ee505f941efb62004b15b2d0b678d690cf106823eb067530170cffd594a28466af61773c38e293a6334c781e93e026f247ee6af93428ed
   languageName: node
   linkType: hard
 
@@ -1084,7 +1077,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@automattic/components@workspace:packages/components"
   dependencies:
-    "@ariakit/react": "npm:^0.4.44"
+    "@ariakit/react": "npm:^0.4.45"
     "@ariakit/test": "npm:0.8.5"
     "@automattic/api-core": "workspace:^"
     "@automattic/calypso-build": "workspace:^"
@@ -4759,7 +4752,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@floating-ui/dom@npm:^1.3.0, @floating-ui/dom@npm:^1.8.0":
+"@floating-ui/dom@npm:^1.8.0":
   version: 1.8.0
   resolution: "@floating-ui/dom@npm:1.8.0"
   dependencies:
