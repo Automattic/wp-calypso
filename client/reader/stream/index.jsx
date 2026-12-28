@@ -28,6 +28,7 @@ import {
 	PER_FETCH,
 	useInfiniteStream,
 } from 'calypso/reader/data/stream';
+import { isOrderedByPublishDate } from 'calypso/reader/data/stream/build-query-params';
 import { isLikeable } from 'calypso/reader/post/capabilities';
 import { keysAreEqual, keyToString } from 'calypso/reader/post-key';
 import { MAX_POSTS_FOR_LOGGED_OUT_USERS } from 'calypso/reader/reader.const';
@@ -58,7 +59,6 @@ import {
 	injectCustomBlock,
 	injectPrompts,
 	injectRecommendations,
-	isOrderedByPublishDate,
 	startsNewDay,
 } from './utils';
 // minimal size for the two-column layout to show without cut off

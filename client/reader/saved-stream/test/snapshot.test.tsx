@@ -80,6 +80,8 @@ const state = {
 	},
 };
 
+const compactState = { preferences: { remoteValues: { reader_view: 'compact' } } };
+
 // What `/read/saved` returns for a page saved from the Chrome extension: its
 // `ID` is the save's row ID, and there's no site, feed or feed item.
 const URL_SAVE = {
@@ -255,9 +257,7 @@ describe( 'SavedPostsStream with saved snapshots', () => {
 	} );
 
 	it( 'shows only a headline that can be unsaved in the Compact view', async () => {
-		const title = await renderSnapshots( [ URL_SAVE, PRUNED_FEED_ITEM ], {
-			preferences: { remoteValues: { reader_view: 'compact' } },
-		} );
+		const title = await renderSnapshots( [ URL_SAVE, PRUNED_FEED_ITEM ], compactState );
 
 		expect( title ).toHaveAttribute( 'href', URL_SAVE.URL );
 		expect( title ).toHaveAttribute( 'target', '_blank' );
@@ -268,9 +268,7 @@ describe( 'SavedPostsStream with saved snapshots', () => {
 	} );
 
 	it( 'unsaves from the menu in the Compact view, and says so if that fails', async () => {
-		await renderSnapshots( [ URL_SAVE, PRUNED_FEED_ITEM ], {
-			preferences: { remoteValues: { reader_view: 'compact' } },
-		} );
+		await renderSnapshots( [ URL_SAVE, PRUNED_FEED_ITEM ], compactState );
 		const user = userEvent.setup();
 		const unsaveFromMenu = async () => {
 			await user.click(

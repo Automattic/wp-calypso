@@ -1,6 +1,4 @@
-import './style.scss';
-
-export function SaveIcon( { iconSize = 24, saved }: { iconSize: number; saved: boolean } ) {
+export function SaveIcon( { iconSize = 24, saved }: { iconSize?: number; saved?: boolean } ) {
 	return (
 		<svg
 			className="reader-save-button__icon"

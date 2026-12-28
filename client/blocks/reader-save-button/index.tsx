@@ -24,7 +24,7 @@ export default function ReaderSaveButton( { post, iconSize = 24 }: ReaderSaveBut
 			aria-disabled={ isDisabled }
 			data-tooltip={ tooltip }
 		>
-			<SaveIcon iconSize={ iconSize } saved={ !! saved } />
+			<SaveIcon iconSize={ iconSize } saved={ saved } />
 		</button>
 	);
 }

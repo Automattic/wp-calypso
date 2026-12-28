@@ -34,7 +34,6 @@ class ReaderPostEllipsisMenu extends Component {
 		showConversationFollow: true,
 		showReportPost: true,
 		showReportSite: false,
-		showSave: false,
 	};
 
 	openSuggestedFollowsModal = ( shouldOpen ) => {
@@ -236,13 +235,7 @@ class ReaderPostEllipsisMenu extends Component {
 				position="top left"
 				onClick={ this.stopPropagation }
 			>
-				{ this.props.showSave && (
-					<SaveMenuItem
-						saved={ this.props.isSaved }
-						onClick={ this.props.toggleSaved }
-						disabled={ this.props.isSaveDisabled }
-					/>
-				) }
+				{ this.props.saveItem && <SaveMenuItem { ...this.props.saveItem } /> }
 
 				{ this.props.showFollow && (
 					<FollowButtonWithUndo
@@ -346,25 +339,23 @@ const ConnectedPostEllipsisMenu = connect(
 	}
 )( localize( withSeenPostsMutations( ReaderPostEllipsisMenu ) ) );
 
-export default function PostEllipsisMenuContainer( props ) {
-	const { feed_ID: feedId, is_external: isExternal, site_ID: siteId } = props.post ?? {};
-	const blogId = isExternal ? null : siteId;
-	const canMarkSeen = useCanMarkSeen( { feedId, blogId, post: props.post } );
-
+function SavablePostEllipsisMenu( props ) {
 	const canSave = useCanSavePost( props.post );
-	const showSave = !! props.showSave && canSave;
-	const { saved, isDisabled, toggle } = useToggleSaved( props.post, {
-		enabled: showSave,
-	} );
+	const { saved, isDisabled, toggle } = useToggleSaved( props.post, { enabled: canSave } );
 
 	return (
 		<ConnectedPostEllipsisMenu
 			{ ...props }
-			canMarkSeen={ canMarkSeen }
-			showSave={ showSave }
-			isSaved={ !! saved }
-			isSaveDisabled={ isDisabled }
-			toggleSaved={ toggle }
+			saveItem={ canSave && { saved, disabled: isDisabled, onClick: toggle } }
 		/>
 	);
+}
+
+export default function PostEllipsisMenuContainer( { showSave, ...props } ) {
+	const { feed_ID: feedId, is_external: isExternal, site_ID: siteId } = props.post ?? {};
+	const blogId = isExternal ? null : siteId;
+	const canMarkSeen = useCanMarkSeen( { feedId, blogId, post: props.post } );
+	const Menu = showSave ? SavablePostEllipsisMenu : ConnectedPostEllipsisMenu;
+
+	return <Menu { ...props } canMarkSeen={ canMarkSeen } />;
 }

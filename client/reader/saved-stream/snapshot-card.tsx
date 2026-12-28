@@ -81,7 +81,7 @@ function SnapshotMenu( { post }: { post: Post } ) {
 			popoverClassName="reader-post-options-menu__popover"
 			position="top left"
 		>
-			<SaveMenuItem saved={ !! saved } onClick={ toggle } disabled={ isDisabled } />
+			<SaveMenuItem saved={ saved } onClick={ toggle } disabled={ isDisabled } />
 		</EllipsisMenu>
 	);
 }
