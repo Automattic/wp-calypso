@@ -12,16 +12,6 @@ if ( globalThis.crypto && typeof globalThis.crypto.randomUUID !== 'function' ) {
 	} );
 }
 
-// user-event's mouse moves report no movement, and Ariakit opens a tooltip on hover only when the mouse moves.
-if ( typeof MouseEvent !== 'undefined' ) {
-	Object.defineProperty( MouseEvent.prototype, 'movementX', {
-		configurable: true,
-		get( this: MouseEvent ) {
-			return this.type === 'mousemove' ? 1 : 0;
-		},
-	} );
-}
-
 // Ariakit watches the focused element with IntersectionObserver, which jsdom lacks.
 ( globalThis as unknown as Record< string, unknown > ).IntersectionObserver ??= class {
 	observe() {}
