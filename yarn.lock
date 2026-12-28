@@ -6143,15 +6143,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@playwright/browser-chromium@npm:1.66.0":
-  version: 1.66.0
-  resolution: "@playwright/browser-chromium@npm:1.66.0"
-  dependencies:
-    playwright-core: "npm:1.66.0"
-  checksum: 10c0/6bab397da1765bbf10cb3e8da6bee1b35739d51a3f7ae31230f85f6af800c3b19ded06a2d3b38662b5dd6caeab521b1be477ccff04856d84f1b82534622539d5
-  languageName: node
-  linkType: hard
-
 "@playwright/browser-chromium@npm:1.66.1":
   version: 1.66.1
   resolution: "@playwright/browser-chromium@npm:1.66.1"
@@ -6170,14 +6161,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@playwright/test@npm:1.66.0":
-  version: 1.66.0
-  resolution: "@playwright/test@npm:1.66.0"
+"@playwright/test@npm:1.66.1":
+  version: 1.66.1
+  resolution: "@playwright/test@npm:1.66.1"
   dependencies:
-    playwright: "npm:1.66.0"
+    playwright: "npm:1.66.1"
   bin:
     playwright: cli.js
-  checksum: 10c0/506a1a4d4edced164783399aa92238cd71bca78ad8d420f29c2cdb4708ca670709e87f3ba31902fb9fc018060170d3fb0afc3e809531295cbdb92812ad853433
+  checksum: 10c0/4b1f0bb01762a97bd96c1d83e425a90537dd116ce0322439d1ba005525733cee1a05ab54f8a68f76b00a264ec5177e46b276028a6a002f7e2c31154afd61cb95
   languageName: node
   linkType: hard
 
@@ -20677,15 +20668,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"playwright-core@npm:1.66.0":
-  version: 1.66.0
-  resolution: "playwright-core@npm:1.66.0"
-  bin:
-    playwright-core: cli.js
-  checksum: 10c0/10db7b6261ce140aed0be988c7d461e7c07b3d280f3a1c8b2c08c9fc8adb95ac3b4a211c6a43be1b84f2f373c9fff6a7d43c7df90dd08ae60dc2bdef99a1af5d
-  languageName: node
-  linkType: hard
-
 "playwright-core@npm:1.66.1":
   version: 1.66.1
   resolution: "playwright-core@npm:1.66.1"
@@ -20699,17 +20681,6 @@ __metadata:
   version: 0.0.27
   resolution: "playwright-ctrf-json-reporter@npm:0.0.27"
   checksum: 10c0/4aadb2c278bf5c2d9ebe1f457d76decbcff0f65b92e234af66b121a8f81093ebc416013ac1fd2e06bde089be1f3094388127f52738e55e7bd4d35cbcff5bebff
-  languageName: node
-  linkType: hard
-
-"playwright@npm:1.66.0":
-  version: 1.66.0
-  resolution: "playwright@npm:1.66.0"
-  dependencies:
-    playwright-core: "npm:1.66.0"
-  bin:
-    playwright: cli.js
-  checksum: 10c0/5d1747bb6f1a51cd0b684ee2f9cdd78c4146e166a9e2619066c66b14fbfc76d15faa4bd744c02ca16a3a9d4e4c39c1541e1d6cc84c37116dbaf25d6c68678932
   languageName: node
   linkType: hard
 
@@ -26000,14 +25971,14 @@ __metadata:
     "@automattic/calypso-eslint-config": "workspace:^"
     "@automattic/calypso-typescript-config": "workspace:^"
     "@ghostery/adblocker-playwright": "npm:2.20.1"
-    "@playwright/browser-chromium": "npm:1.66.0"
-    "@playwright/test": "npm:1.66.0"
+    "@playwright/browser-chromium": "npm:1.66.1"
+    "@playwright/test": "npm:1.66.1"
     "@zip.js/zip.js": "npm:2.8.17"
     dotenv: "npm:^16.6.1"
     eslint: "npm:^10.14.0"
     eslint-plugin-playwright: "npm:^2.10.1"
     mailosaur: "npm:^8.8.1"
-    playwright: "npm:1.66.0"
+    playwright: "npm:1.66.1"
     playwright-ctrf-json-reporter: "npm:^0.0.27"
   languageName: unknown
   linkType: soft
