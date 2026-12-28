@@ -1,6 +1,6 @@
 import { isWpError } from '@automattic/api-core';
 import { __, sprintf } from '@wordpress/i18n';
-import { isRecord, readStartsWithGroup } from './condition-groups';
+import { isRecord, readValuesGroup } from './condition-groups';
 import {
 	MAX_REMOVED_HEADERS,
 	getHeaderNameError,
@@ -71,9 +71,23 @@ export function getMinConditions( ruleKey: string ) {
 const LIST_OPS = [ 'in', 'in_cidr' ];
 
 /**
- * The wizard's own operator, saved as a condition group: see `readStartsWithGroup`.
+ * The wizard's own operators, saved as a condition group: see `readValuesGroup`.
  */
 export const STARTS_WITH_ANY_OP = 'starts_with_any';
+export const CONTAINS_ANY_OP = 'contains_any';
+
+/**
+ * The saved operator of each condition in the group.
+ */
+const GROUP_OPS: Record< string, string > = {
+	[ STARTS_WITH_ANY_OP ]: 'starts_with',
+	[ CONTAINS_ANY_OP ]: 'contains',
+};
+
+/**
+ * The most conditions a group takes, so the most values for these operators.
+ */
+const MAX_GROUP_CONDITIONS = 20;
 
 /**
  * Rule types whose conditions can be groups.
@@ -234,13 +248,14 @@ function toText( value: unknown ): string {
  * group, or a value that the row's comma-separated list would change.
  */
 function getConditionFromGroup( group: unknown ): Partial< ConditionDraft > | null {
-	const startsWith = readStartsWithGroup( group );
-	if ( ! startsWith ) {
+	const valuesGroup = readValuesGroup( group );
+	if ( ! valuesGroup ) {
 		return null;
 	}
-	const { field, key = '', values, negate } = startsWith;
+	const { field, op, key = '', values, negate } = valuesGroup;
+	const formOp = op === 'contains' ? CONTAINS_ANY_OP : STARTS_WITH_ANY_OP;
 	return fitsInList( values )
-		? { field, op: STARTS_WITH_ANY_OP, key, value: joinList( values ), negate }
+		? { field, op: formOp, key, value: joinList( values ), negate }
 		: null;
 }
 
@@ -430,9 +445,10 @@ function toIpRange( value: string ) {
 }
 
 function buildCondition( condition: ConditionDraft, isKeyed: boolean ): Record< string, unknown > {
-	if ( condition.op === STARTS_WITH_ANY_OP ) {
+	const groupOp = GROUP_OPS[ condition.op ];
+	if ( groupOp ) {
 		const conditions = splitList( condition.value ).map( ( value ) =>
-			buildCondition( { ...condition, op: 'starts_with', value }, isKeyed )
+			buildCondition( { ...condition, op: groupOp, value }, isKeyed )
 		);
 		return conditions.length === 1
 			? conditions[ 0 ]
@@ -456,7 +472,7 @@ function buildCondition( condition: ConditionDraft, isKeyed: boolean ): Record< 
 }
 
 export function isListOp( op: string ) {
-	return LIST_OPS.includes( op ) || op === STARTS_WITH_ANY_OP;
+	return LIST_OPS.includes( op ) || op in GROUP_OPS;
 }
 
 /**
@@ -663,8 +679,15 @@ export function getRequiredFieldErrors(
 		if ( keyedFields.includes( condition.field ) && ! condition.key.trim() ) {
 			fields[ `conditions.${ index }.key` ] = __( 'Enter a name.' );
 		}
-		if ( condition.op !== 'exists' && ! splitList( condition.value ).length ) {
+		const valueCount = splitList( condition.value ).length;
+		if ( condition.op !== 'exists' && ! valueCount ) {
 			fields[ `conditions.${ index }.value` ] = __( 'Enter a value.' );
+		} else if ( condition.op in GROUP_OPS && valueCount > MAX_GROUP_CONDITIONS ) {
+			fields[ `conditions.${ index }.value` ] = sprintf(
+				/* translators: %d: the most values a condition takes, e.g. 20 */
+				__( 'Enter at most %d values.' ),
+				MAX_GROUP_CONDITIONS
+			);
 		} else if ( isListOp( condition.op ) ) {
 			addListError( `conditions.${ index }.value`, condition.value, ( value ) =>
 				getListValueError( condition.field, condition.op, value )

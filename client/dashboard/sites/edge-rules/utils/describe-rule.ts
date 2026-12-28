@@ -1,6 +1,6 @@
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { getIntlLocale } from '../../../utils/locale';
-import { isRecord, readStartsWithGroup } from './condition-groups';
+import { isRecord, readValuesGroup } from './condition-groups';
 import { getCountryName } from './countries';
 import type { EdgeRule } from '@automattic/api-core';
 
@@ -81,9 +81,9 @@ function describeField( field: string, key?: string ): string {
 
 function describeCondition( condition: Condition, locale: string ): string {
 	if ( Array.isArray( condition.conditions ) ) {
-		const startsWith = readStartsWithGroup( condition );
-		if ( startsWith ) {
-			return describeCondition( { ...startsWith, op: 'starts_with' }, locale );
+		const valuesGroup = readValuesGroup( condition );
+		if ( valuesGroup ) {
+			return describeCondition( valuesGroup, locale );
 		}
 		return describeConditions( condition.conditions, condition.logic, locale, true );
 	}

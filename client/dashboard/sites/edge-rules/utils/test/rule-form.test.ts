@@ -1,5 +1,6 @@
 import {
 	buildRuleDefinition,
+	CONTAINS_ANY_OP,
 	STARTS_WITH_ANY_OP,
 	canEditInWizard,
 	createCondition,
@@ -280,7 +281,7 @@ describe( 'buildRuleDefinition with a key the matchers don’t list', () => {
 	} );
 } );
 
-describe( '“starts with one of” conditions', () => {
+describe( '“starts with one of” and “contains one of” conditions', () => {
 	const starts = ( value: string, negate = false ) => ( {
 		field: 'http.path',
 		op: 'starts_with',
@@ -318,6 +319,60 @@ describe( '“starts with one of” conditions', () => {
 		} as unknown as EdgeRule;
 		expect( canEditInWizard( rule ) ).toBe( true );
 		expect( getFormDataFromRule( rule ).conditions ).toMatchObject( [ row ] );
+	} );
+
+	test.each( [
+		[ 'any', false ],
+		[ 'all', true ],
+	] )( 'saves several user agents as an “%s” group, and reads it back', ( logic, negate ) => {
+		const row = {
+			field: 'http.user_agent',
+			op: CONTAINS_ANY_OP,
+			negate,
+			value: 'AhrefsBot, SemrushBot',
+		};
+		const definition = buildRuleDefinition(
+			{
+				...getDefaultFormData( 'managed.security_fence' ),
+				conditions: [ createCondition( row ) ],
+			},
+			{ version: 1 }
+		);
+		const contains = { field: 'http.user_agent', op: 'contains', ...( negate && { negate } ) };
+		expect( definition.input.conditions ).toEqual( [
+			{
+				logic,
+				conditions: [
+					{ ...contains, value: 'AhrefsBot' },
+					{ ...contains, value: 'SemrushBot' },
+				],
+			},
+		] );
+
+		const rule = {
+			rule_key: 'managed.security_fence',
+			scope: 'site',
+			rule_definition: definition,
+		} as unknown as EdgeRule;
+		expect( canEditInWizard( rule ) ).toBe( true );
+		expect( getFormDataFromRule( rule ).conditions ).toMatchObject( [ row ] );
+	} );
+
+	test( 'takes no more than 20 values', () => {
+		const getErrors = ( length: number ) =>
+			getRequiredFieldErrors( {
+				...getDefaultFormData( 'managed.security_fence' ),
+				conditions: [
+					createCondition( {
+						field: 'http.user_agent',
+						op: CONTAINS_ANY_OP,
+						value: Array.from( { length }, ( _, i ) => `Bot${ i }` ).join( ', ' ),
+					} ),
+				],
+			} ).fields;
+
+		expect( getErrors( 20 ) ).toEqual( {} );
+		expect( getErrors( 21 ) ).toEqual( { 'conditions.0.value': 'Enter at most 20 values.' } );
 	} );
 
 	test( 'saves a single value without a group', () => {

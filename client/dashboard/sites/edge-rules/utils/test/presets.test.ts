@@ -31,7 +31,7 @@ describe( 'getAvailablePresets', () => {
 			'managed.security_fence',
 			{
 				action: 'block',
-				conditions: [ { field: 'http.user_agent', op: 'contains', value: '' } ],
+				conditions: [ { logic: 'any', conditions: [] } ],
 			},
 		],
 		[
