@@ -380,14 +380,56 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 
 		const neverCache = { name: /^Never cache a page/ };
 		await user.click( await screen.findByRole( 'button', neverCache ) );
-		await user.type( screen.getByLabelText( 'Value' ), '/cart' );
+		await user.type( screen.getByLabelText( 'Path' ), '/cart' );
 		await user.click( screen.getByRole( 'button', { name: 'Back' } ) );
 		await user.click( screen.getByRole( 'button', neverCache ) );
-		expect( screen.getByLabelText( 'Value' ) ).toHaveValue( '/cart' );
+		expect( screen.getByLabelText( 'Path' ) ).toHaveValue( '/cart' );
+
+		await user.click( screen.getByRole( 'radio', { name: 'This page and everything under it' } ) );
+		const validate = mockValidate( 'managed.cache_bypass', {
+			version: 1,
+			input: { conditions: [ { field: 'http.path', op: 'starts_with', value: '/cart' } ] },
+		} );
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+		await screen.findByRole( 'heading', { name: 'Review' } );
+		expect( validate.isDone() ).toBe( true );
+		await user.click( screen.getByRole( 'button', { name: 'Back' } ) );
 
 		await user.click( screen.getByRole( 'button', { name: 'Back' } ) );
 		await user.click( await findRuleType( /^Cache bypass/ ) );
 		expect( screen.getByLabelText( 'Value' ) ).toHaveValue( '' );
+	} );
+
+	test( 'asks for a path that starts with a slash, and keeps the values when you add conditions', async () => {
+		const user = userEvent.setup();
+		mockPage();
+
+		await renderLoaded( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
+
+		await user.click( await screen.findByRole( 'button', { name: /^Redirect an old URL/ } ) );
+		await user.type( screen.getByLabelText( 'Old path' ), 'old' );
+		await user.type( screen.getByLabelText( 'New address' ), '/new' );
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+		expect( screen.getByLabelText( 'Old path' ) ).toHaveAccessibleDescription(
+			expect.stringContaining( '“old” isn’t a path. Paths start with a slash.' )
+		);
+
+		await user.clear( screen.getByLabelText( 'Old path' ) );
+		await user.type( screen.getByLabelText( 'Old path' ), '/old?a=1' );
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+		expect( screen.getByText( /^“\/old\?a=1” can’t match any requests/ ) ).toBeVisible();
+
+		await user.clear( screen.getByLabelText( 'Old path' ) );
+		await user.type( screen.getByLabelText( 'Old path' ), '/old' );
+		await user.click( screen.getByRole( 'button', { name: 'Add more conditions' } ) );
+		expect( screen.getByRole( 'button', { name: 'Add condition' } ) ).toHaveFocus();
+		expect( screen.getByLabelText( 'Value' ) ).toHaveValue( '/old' );
+		expect( screen.getByLabelText( 'Redirect to' ) ).toHaveValue( '/new' );
+
+		const validate = mockValidate( 'managed.redirect', redirectDefinition );
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+		await screen.findByRole( 'heading', { name: 'Review' } );
+		expect( validate.isDone() ).toBe( true );
 	} );
 
 	test( 'asks for confirmation before adding a rule that could block you', async () => {
@@ -876,9 +918,9 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 
 		await renderLoaded( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
 
-		await user.click( await findRuleType( /^Redirect/ ) );
-		await user.type( screen.getByLabelText( 'Redirect to' ), 'ftp://nope' );
-		await user.type( screen.getByLabelText( 'Value' ), '/old' );
+		await user.click( await screen.findByRole( 'button', { name: /^Redirect an old URL/ } ) );
+		await user.type( screen.getByLabelText( 'New address' ), 'ftp://nope' );
+		await user.type( screen.getByLabelText( 'Old path' ), '/old' );
 
 		const validate = api()
 			.post( `/wpcom/v2/sites/${ site.ID }/hosting/edge-rules/validate` )
@@ -892,6 +934,7 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 							field: 'input.target_url',
 							message: 'target_url must be an absolute http(s) URL or a path.',
 						},
+						{ field: 'input.conditions[0].value', message: 'This path is too long.' },
 					],
 				},
 			} );
@@ -901,6 +944,9 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 		expect(
 			await screen.findByText( 'target_url must be an absolute http(s) URL or a path.' )
 		).toBeVisible();
+		expect( screen.getByLabelText( 'Old path' ) ).toHaveAccessibleDescription(
+			expect.stringContaining( 'This path is too long.' )
+		);
 		expect( validate.isDone() ).toBe( true );
 		expect( screen.getByRole( 'heading', { name: 'Set it up' } ) ).toBeVisible();
 	} );
@@ -983,7 +1029,7 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 
 		async function setUpPreset( user: ReturnType< typeof userEvent.setup > ) {
 			await user.click( await screen.findByRole( 'button', { name: /^Never cache a page/ } ) );
-			await user.type( screen.getByLabelText( 'Value' ), typed );
+			await user.type( screen.getByLabelText( 'Path' ), typed );
 			mockValidate( 'managed.cache_bypass', definition );
 			await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
 			await screen.findByRole( 'heading', { name: 'Review' } );

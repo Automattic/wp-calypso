@@ -295,7 +295,7 @@ function getRewriteAndHeaderErrors( data: RuleFormData ): Record< string, string
 		if ( ! path && ! query ) {
 			errors.path = __( 'Enter a path, a query string or both.' );
 		} else if ( path && ! path.startsWith( '/' ) ) {
-			errors.path = __( 'Enter a path on this site that starts with a slash, such as /new-page.' );
+			errors.path = __( 'Enter a path on this site that starts with a slash, such as /new-page/.' );
 		} else if ( /[?#]/.test( path ) ) {
 			errors.path = __( 'Enter only the path. The query string has its own field.' );
 		}
@@ -692,6 +692,14 @@ export function getRequiredFieldErrors(
 			addListError( `conditions.${ index }.value`, condition.value, ( value ) =>
 				getListValueError( condition.field, condition.op, value )
 			);
+		} else if (
+			condition.field === 'http.path' &&
+			[ 'eq', 'starts_with' ].includes( condition.op )
+		) {
+			const error = getListValueError( condition.field, condition.op, condition.value.trim() );
+			if ( error ) {
+				fields[ `conditions.${ index }.value` ] = error;
+			}
 		}
 	} );
 

@@ -109,6 +109,59 @@ export function getOperatorsForField(
 }
 
 /**
+ * An example value for a condition, or `undefined` where none fits the operator.
+ */
+export function getValuePlaceholder( field: string, op: string ): string | undefined {
+	const isExact = op === 'eq' || op === 'in';
+	const isStart = op === 'starts_with' || op === STARTS_WITH_ANY_OP;
+	const isPart = op === 'contains' || op === CONTAINS_ANY_OP;
+
+	switch ( field ) {
+		case 'ip.src':
+			return op === 'in_cidr' ? '203.0.113.0/24' : '203.0.113.10';
+		case 'geo.asn':
+			return '64496';
+		case 'http.method':
+			return 'POST';
+		case 'http.host':
+			return isExact || isPart ? 'example.com' : undefined;
+		case 'http.path':
+			if ( op === 'wildcard' ) {
+				return '/shop/*/reviews/';
+			}
+			return isExact || isStart || isPart ? '/my-account/' : undefined;
+		case 'http.path.extension':
+			return 'pdf';
+		case 'http.query':
+			return isExact || isStart || isPart ? 'lang=en' : undefined;
+		case 'http.uri':
+			return isExact || isStart || isPart ? '/shop/?color=blue' : undefined;
+		case 'http.user_agent':
+			return isPart ? 'AhrefsBot' : undefined;
+		case 'http.referer':
+			return isExact || isStart || isPart ? 'https://example.com/' : undefined;
+		default:
+			return undefined;
+	}
+}
+
+/**
+ * An example name for a header, cookie or query parameter.
+ */
+export function getKeyPlaceholder( field: string ): string | undefined {
+	switch ( field ) {
+		case 'http.header':
+			return 'Accept-Language';
+		case 'http.cookie':
+			return 'session_id';
+		case 'http.query.param':
+			return 'utm_source';
+		default:
+			return undefined;
+	}
+}
+
+/**
  * Labels for the impact badge, from the catalog's `risk`.
  */
 export function getImpactBadge( risk: string ): {
