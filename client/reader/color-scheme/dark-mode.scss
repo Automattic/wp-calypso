@@ -254,6 +254,17 @@
 		fill: var( --color-text );
 	}
 
+	.reader-gravatar-icon {
+		fill: color-mix( in srgb, #1d4fc4 65%, #fff );
+	}
+
+	.streak-badge.is-inactive {
+		--streak-badge-background: url( calypso/assets/images/achievements/streak-badge-inactive-dark.svg )
+			no-repeat center / cover;
+		--streak-badge-color: #4a4a4a;
+		--streak-badge-shadow: transparent;
+	}
+
 	.social-post-card.components-surface.components-card {
 		background: transparent;
 	}
