@@ -310,6 +310,20 @@ describe( 'EmbedContainer', () => {
 			);
 		} );
 
+		it.each( [ 'buttonFollow', 'embedBoard', 'EmbedPin' ] )(
+			'drops a Pinterest widget type other than a single pin: %j',
+			( type ) => {
+				// Only single pins are embedded; other widget types stay plain links.
+				const container = renderContent(
+					`<a data-pin-do="${ type }" href="https://www.pinterest.com/example/">&lt;b&gt;Follow&lt;/b&gt;</a>`
+				);
+				const link = container.querySelector( 'a' );
+
+				expect( link.hasAttribute( 'data-pin-do' ) ).toBe( false );
+				expect( link.textContent ).toBe( '<b>Follow</b>' );
+			}
+		);
+
 		it( 'reaches data attributes on descendants of the embed', () => {
 			const container = renderContent(
 				`<div class="embed-reddit"><blockquote data-card-created="${ ATTRIBUTE_BREAKOUT }"></blockquote></div>`

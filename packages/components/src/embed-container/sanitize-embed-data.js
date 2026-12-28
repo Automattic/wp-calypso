@@ -226,6 +226,14 @@ function sanitizeAttribute( node, name, value ) {
 		return;
 	}
 
+	// Single pins are the only Pinterest widget the Reader embeds. The others build their own markup
+	// from the post's, so they are left as plain links.
+	if ( name === 'data-pin-do' && value !== 'embedPin' ) {
+		debug( 'removing unsupported data-pin-do %s from', value, node );
+		node.removeAttribute( name );
+		return;
+	}
+
 	if ( isScriptScheme( value ) ) {
 		debug( 'removing script-scheme attribute %s from', name, node );
 		node.removeAttribute( name );
