@@ -1,6 +1,6 @@
 import {
-	siteEdgeRulesRestoreAllMutation,
-	siteEdgeRulesSuspendAllMutation,
+	siteEdgeRulesPauseAllMutation,
+	siteEdgeRulesResumeAllMutation,
 } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
 import { Button } from '@wordpress/components';
@@ -13,83 +13,83 @@ import { useRecordEdgeRulesEvent } from '../../hooks/use-record-edge-rules-event
 
 export default function EdgeRulesTroubleshooting( {
 	siteId,
-	canSuspend,
-	canRestore,
+	canPause,
+	canResume,
 }: {
 	siteId: number;
-	canSuspend: boolean;
-	canRestore: boolean;
+	canPause: boolean;
+	canResume: boolean;
 } ) {
-	const [ confirming, setConfirming ] = useState< 'suspend' | 'restore' | null >( null );
+	const [ confirming, setConfirming ] = useState< 'pause' | 'resume' | null >( null );
 
 	const recordEvent = useRecordEdgeRulesEvent( siteId );
-	const suspendAllOptions = withSnackbar( siteEdgeRulesSuspendAllMutation( siteId ), {
-		success: ( { suspended } ) =>
-			suspended === 0
-				? __( 'There were no active rules to suspend.' )
+	const pauseAllOptions = withSnackbar( siteEdgeRulesPauseAllMutation( siteId ), {
+		success: ( { suspended: paused } ) =>
+			paused === 0
+				? __( 'There were no enabled rules to pause.' )
 				: sprintf(
 						/* translators: %d: number of rules */
-						_n( '%d rule suspended.', '%d rules suspended.', suspended ),
-						suspended
+						_n( '%d rule paused.', '%d rules paused.', paused ),
+						paused
 					),
 		error: { source: 'server' },
 	} );
-	const suspendAll = useMutation( {
-		...suspendAllOptions,
+	const pauseAll = useMutation( {
+		...pauseAllOptions,
 		onSuccess: ( ...args ) => {
-			recordEvent( 'calypso_dashboard_edge_rules_all_suspended' );
-			return suspendAllOptions.onSuccess?.( ...args );
+			recordEvent( 'calypso_dashboard_edge_rules_all_paused' );
+			return pauseAllOptions.onSuccess?.( ...args );
 		},
 	} );
-	const restoreAllOptions = withSnackbar( siteEdgeRulesRestoreAllMutation( siteId ), {
-		success: ( { restored } ) =>
-			restored === 0
-				? __( 'There were no suspended rules to restore.' )
+	const resumeAllOptions = withSnackbar( siteEdgeRulesResumeAllMutation( siteId ), {
+		success: ( { restored: resumed } ) =>
+			resumed === 0
+				? __( 'There were no paused rules to resume.' )
 				: sprintf(
 						/* translators: %d: number of rules */
-						_n( '%d rule restored.', '%d rules restored.', restored ),
-						restored
+						_n( '%d rule resumed.', '%d rules resumed.', resumed ),
+						resumed
 					),
 		error: { source: 'server' },
 	} );
-	const restoreAll = useMutation( {
-		...restoreAllOptions,
+	const resumeAll = useMutation( {
+		...resumeAllOptions,
 		onSuccess: ( ...args ) => {
-			recordEvent( 'calypso_dashboard_edge_rules_all_restored' );
-			return restoreAllOptions.onSuccess?.( ...args );
+			recordEvent( 'calypso_dashboard_edge_rules_all_resumed' );
+			return resumeAllOptions.onSuccess?.( ...args );
 		},
 	} );
 
-	const isBusy = suspendAll.isPending || restoreAll.isPending;
+	const isBusy = pauseAll.isPending || resumeAll.isPending;
 	const onSettled = () => setConfirming( null );
 
 	return (
 		<>
 			<ActionList title={ __( 'Troubleshooting' ) }>
 				<ActionList.ActionItem
-					title={ __( 'Suspend or restore all rules' ) }
+					title={ __( 'Pause or resume all rules' ) }
 					description={ __(
-						'Pause all of your rules at once, for example if one blocks you from your site, and turn them back on later. Rules managed by WordPress.com stay on.'
+						'Pause all of your rules at once, for example if one blocks you from your site, and resume them later. Rules managed by WordPress.com stay on.'
 					) }
 					actions={
 						<>
 							<Button
 								variant="secondary"
 								size="compact"
-								disabled={ ! canSuspend || isBusy }
+								disabled={ ! canPause || isBusy }
 								accessibleWhenDisabled
-								onClick={ () => setConfirming( 'suspend' ) }
+								onClick={ () => setConfirming( 'pause' ) }
 							>
-								{ __( 'Suspend all' ) }
+								{ __( 'Pause all' ) }
 							</Button>
 							<Button
 								variant="secondary"
 								size="compact"
-								disabled={ ! canRestore || isBusy }
+								disabled={ ! canResume || isBusy }
 								accessibleWhenDisabled
-								onClick={ () => setConfirming( 'restore' ) }
+								onClick={ () => setConfirming( 'resume' ) }
 							>
-								{ __( 'Restore all' ) }
+								{ __( 'Resume all' ) }
 							</Button>
 						</>
 					}
@@ -103,34 +103,34 @@ export default function EdgeRulesTroubleshooting( {
 				<ActionList.ActionItem
 					title={ __( 'Changes take a few minutes to go live' ) }
 					description={ __(
-						'A rule you add or change shows “Activating…” until it’s live everywhere. Wait for “Active” before you test it.'
+						'A rule you add or change shows “Enabling…” until it’s live everywhere. Wait for “Enabled” before you test it.'
 					) }
 				/>
 			</ActionList>
 			<ConfirmModal
-				isOpen={ confirming === 'suspend' }
+				isOpen={ confirming === 'pause' }
 				confirmButtonProps={ {
-					label: __( 'Suspend all' ),
-					isBusy: suspendAll.isPending,
+					label: __( 'Pause all' ),
+					isBusy: pauseAll.isPending,
 					disabled: isBusy,
 					isDestructive: true,
 				} }
 				onCancel={ () => setConfirming( null ) }
-				onConfirm={ () => suspendAll.mutate( undefined, { onSettled } ) }
+				onConfirm={ () => pauseAll.mutate( undefined, { onSettled } ) }
 			>
-				{ __( 'Suspend all rules? Your site will run without them until you restore them.' ) }
+				{ __( 'Pause all rules? Your site will run without them until you resume them.' ) }
 			</ConfirmModal>
 			<ConfirmModal
-				isOpen={ confirming === 'restore' }
+				isOpen={ confirming === 'resume' }
 				confirmButtonProps={ {
-					label: __( 'Restore all' ),
-					isBusy: restoreAll.isPending,
+					label: __( 'Resume all' ),
+					isBusy: resumeAll.isPending,
 					disabled: isBusy,
 				} }
 				onCancel={ () => setConfirming( null ) }
-				onConfirm={ () => restoreAll.mutate( undefined, { onSettled } ) }
+				onConfirm={ () => resumeAll.mutate( undefined, { onSettled } ) }
 			>
-				{ __( 'Restore all suspended rules? They will apply to your site again.' ) }
+				{ __( 'Resume all paused rules? They will apply to your site again.' ) }
 			</ConfirmModal>
 		</>
 	);
