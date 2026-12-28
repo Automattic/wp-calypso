@@ -268,8 +268,15 @@ describe( '<SecuritySessionsScreen>', () => {
 			.delete( '/wpcom/v2/me/sessions/other' )
 			.query( true )
 			.reply( status, status === 204 ? undefined : { code: 'error', message: 'Request failed.' } );
+		const refresh =
+			Promise.withResolvers<
+				[ number, ( typeof session )[] | { code: string; message: string } ]
+			>();
 		if ( status !== 500 ) {
-			api.get( '/wpcom/v2/me/sessions' ).query( true ).reply( 200, [ session ] );
+			api
+				.get( '/wpcom/v2/me/sessions' )
+				.query( true )
+				.reply( () => refresh.promise );
 		}
 
 		renderRoute( '/me/security/sessions' );
@@ -286,20 +293,32 @@ describe( '<SecuritySessionsScreen>', () => {
 		);
 		await waitFor( () => expect( logout.isDone() ).toBe( true ) );
 		await waitFor( () => expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument() );
-		return user;
+		return { user, refresh, api };
 	}
 
 	test.each( [
 		{ status: 204, outcome: 'logs out only the selected browser after confirmation' },
 		{ status: 404, outcome: 'refreshes the list when the selected session has already ended' },
 	] )( '$outcome', async ( { status } ) => {
-		await confirmSessionLogout( status );
-		await waitFor( () => expect( screen.queryByText( 'Linux' ) ).not.toBeInTheDocument() );
+		const { refresh, api } = await confirmSessionLogout( status );
+		await waitFor( () => expect( api.isDone() ).toBe( true ) );
+		expect( screen.queryByText( 'Linux' ) ).not.toBeInTheDocument();
 		expect( screen.getByText( 'Windows' ) ).toBeVisible();
+
+		refresh.resolve( [ 200, [ { ...session, device: { platform: 'macOS' } } ] ] );
+		expect( await screen.findByText( 'macOS' ) ).toBeVisible();
+	} );
+
+	test( 'keeps other sessions visible if the refresh fails', async () => {
+		const { refresh } = await confirmSessionLogout( 204 );
+		refresh.resolve( [ 503, { code: 'unavailable', message: 'Session list unavailable.' } ] );
+		await waitFor( () => expect( queryClient.isFetching() ).toBe( 0 ) );
+		expect( screen.getByText( 'Windows' ) ).toBeVisible();
+		expect( screen.queryByText( 'Linux' ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'keeps the selected session available for retry if logout fails', async () => {
-		const user = await confirmSessionLogout( 500 );
+		const { user } = await confirmSessionLogout( 500 );
 		expect( screen.getByText( 'Linux' ) ).toBeVisible();
 		await user.click( screen.getAllByRole( 'button', { name: 'Log out' } )[ 1 ] );
 		expect( await screen.findByRole( 'dialog' ) ).toHaveTextContent( 'Linux' );
