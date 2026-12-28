@@ -8,11 +8,18 @@ import wpcomRequest, { canAccessWpcomApis } from 'wpcom-proxy-request';
 import { fetchWooDoc } from './fetch-woo-doc';
 import type { PostObject } from '../types';
 
+const getQueryKey = ( url: string ) => [ 'support-status', url ];
+
+/** The post `usePostByUrl` loaded for this URL, for components outside the article view. Requests nothing. */
+export function useLoadedPost( url: string ) {
+	return useQuery< PostObject >( { queryKey: getQueryKey( url ), enabled: false } ).data;
+}
+
 export function usePostByUrl( url: string, sectionName: string ) {
 	const postUrl = encodeURIComponent( localizeUrl( url ) );
 
 	const query = useQuery< PostObject >( {
-		queryKey: [ 'support-status', url ],
+		queryKey: getQueryKey( url ),
 		queryFn: () => {
 			if ( isWooDocForArticleView( url ) ) {
 				return fetchWooDoc( url );

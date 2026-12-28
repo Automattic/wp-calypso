@@ -4,7 +4,7 @@ import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { vi } from 'vitest';
 import wpcomRequest from 'wpcom-proxy-request';
-import { usePostByUrl } from '../use-post-by-url';
+import { useLoadedPost, usePostByUrl } from '../use-post-by-url';
 
 vi.mock( 'wpcom-proxy-request', () => ( {
 	default: vi.fn(),
@@ -23,7 +23,10 @@ function renderPostByUrl( url: string ) {
 	const wrapper = ( { children }: { children: React.ReactNode } ) =>
 		React.createElement( QueryClientProvider, { client: queryClient }, children );
 
-	return renderHook( () => usePostByUrl( url, 'dashboard' ), { wrapper } );
+	return renderHook(
+		() => ( { ...usePostByUrl( url, 'dashboard' ), loadedPost: useLoadedPost( url ) } ),
+		{ wrapper }
+	);
 }
 
 const PAGE_URL = window.location.href;
@@ -44,23 +47,37 @@ describe( 'usePostByUrl', () => {
 		jsdom.reconfigure( { url: PAGE_URL } );
 	} );
 
-	it( 'loads a doc from WooCommerce.com there, telling apart docs with the same slug', async () => {
+	it.each( [
+		[ 'the only doc with its slug', 'name-your-price/settings', 1, [ 'per_page=1&' ] ],
+		[
+			'a doc that shares its slug',
+			'groups/settings',
+			2,
+			[ 'per_page=1&', 'per_page=100&_fields=id,link', '/2?' ],
+		],
+	] )( 'loads %s from WooCommerce.com there', async ( _, path, id, requests ) => {
 		jsdom.reconfigure( { url: 'https://woocommerce.com/my-account/' } );
-		vi.stubGlobal(
-			'fetch',
-			vi.fn().mockResolvedValue( {
+		const docs = [ wooDoc( 'name-your-price/settings', 1 ), wooDoc( 'groups/settings', 2 ) ];
+		const fetchMock = vi.fn( async ( url: string ) => {
+			const byId = url.match( /documentation\/(\d+)\?/ );
+			const found = byId ? docs.find( ( doc ) => doc.id === Number( byId[ 1 ] ) ) : docs;
+			return {
 				ok: true,
-				json: async () => [
-					wooDoc( 'name-your-price/settings', 1 ),
-					wooDoc( 'groups/settings', 2 ),
-				],
-			} )
-		);
-		const { result } = renderPostByUrl( 'https://woocommerce.com/document/groups/settings/#roles' );
+				json: async () => ( url.includes( 'per_page=1&' ) ? [ docs[ 0 ] ] : found ),
+			};
+		} );
+		vi.stubGlobal( 'fetch', fetchMock );
+		const { result } = renderPostByUrl( `https://woocommerce.com/document/${ path }/#roles` );
 
-		await waitFor( () => expect( result.current.data?.ID ).toBe( 2 ) );
+		await waitFor( () => expect( result.current.data?.ID ).toBe( id ) );
 
 		expect( mockedRequest ).not.toHaveBeenCalled();
+		// One doc with its content, then the others without it, then the one at this address.
+		expect( fetchMock.mock.calls.map( ( [ url ] ) => url ) ).toEqual(
+			requests.map( ( part ) => expect.stringContaining( part ) )
+		);
+		expect( fetchMock.mock.calls[ 0 ][ 0 ] ).toContain( '?slug=settings&' );
+		expect( result.current.loadedPost?.URL ).toBe( `https://woocommerce.com/document/${ path }/` );
 	} );
 
 	it( 'fails when WooCommerce.com has no doc at that address', async () => {
@@ -75,6 +92,13 @@ describe( 'usePostByUrl', () => {
 		const { result } = renderPostByUrl( 'https://woocommerce.com/document/settings/' );
 
 		await waitFor( () => expect( result.current.isError ).toBe( true ) );
+
+		expect( result.current.error ).toMatchObject( { code: 'woo_doc_not_found', status: 404 } );
+		expect( result.current.loadedPost ).toBeUndefined();
+		expect( mockedRecordTracksEvent ).toHaveBeenCalledWith(
+			'calypso_helpcenter_post_by_url_error',
+			expect.objectContaining( { error_code: 'woo_doc_not_found', error_status: 404 } )
+		);
 	} );
 
 	it( 'records the error once no matter how often the component re-renders', async () => {

@@ -40,7 +40,11 @@ function filter( openLinksInNewTab: boolean ): HTMLDivElement {
 const target = ( node: HTMLElement, id: string ) =>
 	node.querySelector( `#${ id }` )?.getAttribute( 'target' );
 
+const PAGE_URL = window.location.href;
+
 describe( 'useContentFilter', () => {
+	afterEach( () => jsdom.reconfigure( { url: PAGE_URL } ) );
+
 	it( 'lets a link to the app the Help Center runs in load in place', () => {
 		const node = filter( false );
 
@@ -60,7 +64,6 @@ describe( 'useContentFilter', () => {
 	} );
 
 	it( 'keeps links between WooCommerce.com docs in the Help Center', () => {
-		const pageUrl = window.location.href;
 		jsdom.reconfigure( { url: 'https://woocommerce.com/my-account/' } );
 		mockLink = 'https://woocommerce.com/document/woopayments/payouts/';
 		const node = document.createElement( 'div' );
@@ -82,7 +85,6 @@ describe( 'useContentFilter', () => {
 		expect( target( node, 'product' ) ).toBe( '_blank' );
 		expect( node.querySelector( '#image' ) ).toBeNull();
 		expect( node.querySelector( 'img' ) ).not.toBeNull();
-		jsdom.reconfigure( { url: pageUrl } );
 	} );
 
 	it.each( [
@@ -102,7 +104,6 @@ describe( 'useContentFilter', () => {
 			'https://www.youtube.com/embed/xyz',
 		],
 	] )( 'shows %s in a frame that fits a WooCommerce.com doc', ( _, html, src ) => {
-		const pageUrl = window.location.href;
 		jsdom.reconfigure( { url: 'https://woocommerce.com/my-account/' } );
 		mockLink = 'https://woocommerce.com/document/how-to-get-help/';
 		const node = document.createElement( 'div' );
@@ -114,6 +115,5 @@ describe( 'useContentFilter', () => {
 			src
 		);
 		expect( node.querySelector( '.wistia_embed, wistia-player' ) ).toBeNull();
-		jsdom.reconfigure( { url: pageUrl } );
 	} );
 } );
