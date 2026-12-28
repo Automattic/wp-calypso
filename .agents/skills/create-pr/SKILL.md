@@ -63,7 +63,7 @@ On top of the template:
   - "🤖☑️ Tested by the agent on <where> at commit <hash>." Leave it out when you ran no step.
   - If any step is unmarked: "⚠️ The agent didn't run testing <steps>: <why>.", with <steps> such as `step 3` or `steps 2 and 3`. <why> must be one of these, with its details:
     - No dev server serves this checkout, as `browse.cjs` reported, and the Calypso Live preview isn't built yet.
-    - `browse.cjs` couldn't log in, and none of the other ways in [Logging in](../verify/browser.md#logging-in) worked. With no internet, a WordPress.com Dashboard step must be run [offline](../verify/browser.md#offline) instead.
+    - `browse.cjs` couldn't log in, and none of the other ways in [Logging in](../verify/browser.md#logging-in) worked. With no internet, a WordPress.com Dashboard step must be run [offline](../verify/offline.md) instead.
     - It needs a state that no test account is in and no [stub](../verify/browser.md#stubbing-responses) can show.
     - It would make a change, and the user didn't offer an account to make it on.
 
@@ -144,10 +144,7 @@ This was because the header chose its brand from the URL alone. The cart knows t
    - Run at least the CI type-check for the code you touched.
    - Run the browser check whenever `verify` calls for one: for a change users can see (UI, or new or changed translatable strings), and for a refactor of code that renders screens. In it, run each How to Test step and mark it as in [How to Test](#3-write-the-pr-description).
    - First run `browse.cjs` on one affected path. Only if it reports that no dev server serves this checkout can the browser check wait for the draft's Calypso Live preview (see [Choosing where to test](../verify/browser.md#choosing-where-to-test)). Being asked to open a draft doesn't defer a check you can run now. If it can't log in, follow [Logging in](../verify/browser.md#logging-in): the preview uses the same login.
-3. For a change users can see, handle screenshots:
-   - Ask the user whether they want before/after screenshots, or take them without asking if no one is there.
-   - Preview them with `node .agents/skills/verify/scripts/preview.cjs "$OUT"` and `open` the page it writes. If the user is there, ask whether they want to adjust anything, and wait for both answers before committing.
-   - If the browser check waits for the Calypso Live preview, do this after it instead.
+3. For a change users can see, follow [verify/screenshots.md](../verify/screenshots.md) up to its preview step before you commit, including its questions to the user. If the browser check waits for the Calypso Live preview, do this after it instead.
 4. Commit, push, and open the PR as a draft, with `--body-file "$BODY"`. If the browser check waited for the preview, run it once the preview is built, then add the screenshots, mark the steps you ran and fill in the Agent Report before marking the PR ready.
 
 Omit tool attribution such as a "Generated with Claude Code" footer or a `Co-Authored-By` trailer.
