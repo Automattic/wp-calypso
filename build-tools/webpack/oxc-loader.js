@@ -15,6 +15,9 @@ module.exports = function oxcLoader( source, map ) {
 				map || undefined
 			)
 		)
-		.then( ( { code, map: outputMap } ) => callback( null, code, outputMap ) )
+		.then( ( { code, map: outputMap, tsconfigFilePaths = [] } ) => {
+			tsconfigFilePaths.forEach( ( file ) => this.addDependency( file ) );
+			callback( null, code, outputMap );
+		} )
 		.catch( callback );
 };

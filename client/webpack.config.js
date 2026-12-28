@@ -69,6 +69,10 @@ const webpackCacheBuildDependencies = [
 	// Local build tools that influence compilation
 	require.resolve( '../build-tools/webpack/oxc-loader' ),
 	require.resolve( '../build-tools/vite/base.mjs' ),
+	// The oxc loader registers each file's nearest tsconfig, but not the shared ones it extends
+	path.resolve( __dirname, '../packages/calypso-typescript-config/ts-package.json' ),
+	path.resolve( __dirname, '../packages/calypso-typescript-config/js-package.json' ),
+	path.resolve( __dirname, '../packages/calypso-typescript-config/mixed-package.json' ),
 	require.resolve( '../build-tools/webpack/assets-writer-plugin.js' ),
 	require.resolve( '../build-tools/webpack/generate-chunks-map-plugin' ),
 	require.resolve( '../build-tools/webpack/require-chunk-callback-plugin' ),
