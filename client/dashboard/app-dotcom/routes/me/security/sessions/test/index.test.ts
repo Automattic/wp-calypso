@@ -60,6 +60,63 @@ describe( '<SecuritySessionsScreen>', () => {
 		expect( screen.getAllByRole( 'button', { name: 'Log out' } ) ).toHaveLength( 2 );
 	} );
 
+	const app = {
+		type: 'mobile_app',
+		app: 'WordPress / Jetpack',
+		authorized_at: '2025-02-15T12:00:00Z',
+		session_id: null,
+		is_current: null,
+		can_revoke: false,
+		active: null,
+		expires_at: null,
+		login_at: null,
+		device: { platform: 'Android', browser: null, version: null },
+	};
+
+	test( 'shows authorizations without offering logout and revokes only the selected service', async () => {
+		const user = userEvent.setup();
+		config.enable( 'me/sessions' );
+		mockUserSettings( { two_step_enabled: true } );
+		mockTeams( [ { slug: 'a8c' } ] );
+		const service = {
+			...session,
+			type: 'service',
+			session_id: 'service',
+			is_current: false,
+			can_revoke: true,
+			device: { browser: 'WordPress.com service (XML-RPC)' },
+		};
+		const readOnly = { ...session, type: 'web', can_revoke: false };
+		const api = nock( 'https://public-api.wordpress.com' );
+		api
+			.get( '/wpcom/v2/me/sessions' )
+			.query( true )
+			.reply( 200, [
+				app,
+				service,
+				readOnly,
+				{ ...app, app: 'Expired app', expires_at: '2020-01-01T00:00:00Z' },
+			] );
+		api.delete( '/wpcom/v2/me/sessions/service' ).query( true ).reply( 204 );
+		api.get( '/wpcom/v2/me/sessions' ).query( true ).reply( 200, [ app, readOnly ] );
+		renderRoute( '/me/security/sessions' );
+		expect( await screen.findByText( 'WordPress / Jetpack' ) ).toBeVisible();
+		expect( screen.getByText( /Authorized app.*Android/ ) ).toBeVisible();
+		expect( screen.getByText( /Authorized .*2025/ ) ).toBeVisible();
+		expect( screen.queryByText( 'Expired app' ) ).not.toBeInTheDocument();
+		expect( screen.getByText( 'Windows' ) ).toBeVisible();
+		await user.click( screen.getByRole( 'button', { name: 'Log out' } ) );
+		const dialog = await screen.findByRole( 'dialog' );
+		expect( dialog ).toHaveTextContent( 'WordPress.com service (XML-RPC)' );
+		expect( dialog ).toHaveTextContent( /mobile app access/ );
+		await user.click( within( dialog ).getByRole( 'button', { name: 'Log out' } ) );
+		await waitFor( () => expect( api.isDone() ).toBe( true ) );
+		await waitFor( () =>
+			expect( screen.queryByText( 'WordPress.com service (XML-RPC)' ) ).not.toBeInTheDocument()
+		);
+		expect( screen.getByText( 'WordPress / Jetpack' ) ).toBeVisible();
+	} );
+
 	test( 'removes an expiring session and closes its confirmation while refreshing the list', async () => {
 		vi.useFakeTimers( { shouldAdvanceTime: true } );
 		const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
@@ -74,8 +131,8 @@ describe( '<SecuritySessionsScreen>', () => {
 			device: { platform: 'Linux' },
 		};
 		const api = nock( 'https://public-api.wordpress.com' );
-		api.get( '/wpcom/v2/me/sessions' ).query( true ).reply( 200, [ expiring, other ] );
-		api.get( '/wpcom/v2/me/sessions' ).query( true ).reply( 200, [ other ] );
+		api.get( '/wpcom/v2/me/sessions' ).query( true ).reply( 200, [ expiring, other, app ] );
+		api.get( '/wpcom/v2/me/sessions' ).query( true ).reply( 200, [ other, app ] );
 		renderRoute( '/me/security/sessions' );
 		const buttons = await screen.findAllByRole( 'button', { name: 'Log out' } );
 		await user.click( buttons[ 0 ] );
@@ -86,6 +143,7 @@ describe( '<SecuritySessionsScreen>', () => {
 		expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
 		expect( screen.queryByText( 'Windows' ) ).not.toBeInTheDocument();
 		expect( screen.getByText( 'Linux' ) ).toBeVisible();
+		expect( screen.getByText( 'WordPress / Jetpack' ) ).toBeVisible();
 	} );
 
 	test( 'pages through 21 sessions using the URL and response totals', async () => {
@@ -93,17 +151,21 @@ describe( '<SecuritySessionsScreen>', () => {
 		config.enable( 'me/sessions' );
 		mockUserSettings( { two_step_enabled: true } );
 		mockTeams( [ { slug: 'a8c' } ] );
-		const sessions = Array.from( { length: 21 }, ( _, index ) => ( {
+		const sessions = Array.from( { length: 20 }, ( _, index ) => ( {
 			...session,
 			session_id: String( index ),
 			is_current: false,
 			device: { platform: 'Device ' + ( index + 1 ) },
 		} ) );
+		const items = [
+			...sessions,
+			{ ...app, app: 'WooCommerce', device: { platform: 'iOS' }, expires_at: session.expires_at },
+		];
 		for ( const page of [ 1, 2 ] ) {
 			nock( 'https://public-api.wordpress.com' )
 				.get( '/wpcom/v2/me/sessions' )
 				.query( ( query ) => query.page === String( page ) && query.per_page === '20' )
-				.reply( 200, sessions.slice( ( page - 1 ) * 20, page * 20 ), {
+				.reply( 200, items.slice( ( page - 1 ) * 20, page * 20 ), {
 					'X-WP-Total': '21',
 					'X-WP-TotalPages': '2',
 				} );
@@ -111,7 +173,9 @@ describe( '<SecuritySessionsScreen>', () => {
 		const { router } = renderRoute( '/me/security/sessions' );
 		expect( await screen.findByText( 'Device 20' ) ).toBeVisible();
 		await user.click( screen.getByRole( 'button', { name: 'Next page' } ) );
-		expect( await screen.findByText( 'Device 21' ) ).toBeVisible();
+		expect( await screen.findByText( 'WooCommerce' ) ).toBeVisible();
+		expect( screen.getByText( /Authorized app.*iOS/ ) ).toBeVisible();
+		expect( screen.queryByRole( 'button', { name: 'Log out' } ) ).not.toBeInTheDocument();
 		expect( router.history.location.search ).toBe( '?page=2' );
 		expect( screen.queryByText( 'Device 20' ) ).not.toBeInTheDocument();
 		expect( screen.getByRole( 'button', { name: 'Next page' } ) ).toHaveAttribute(
@@ -204,7 +268,9 @@ describe( '<SecuritySessionsScreen>', () => {
 		logout.reply( 204 );
 		api.get( '/wpcom/v2/me/sessions' ).query( true ).reply( 200, [] );
 		await confirm();
-		expect( await screen.findByText( 'No active web sessions found.' ) ).toBeVisible();
+		expect(
+			await screen.findByText( 'No active sessions or authorized apps found.' )
+		).toBeVisible();
 		expect( assign ).not.toHaveBeenCalled();
 	} );
 

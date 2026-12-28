@@ -2,8 +2,8 @@ import {
 	fetchIsAutomattician,
 	queryClient,
 	userSettingsQuery,
-	webSessionsQuery,
-	webSessionsQueryKey,
+	accountSessionsQuery,
+	accountSessionsQueryKey,
 } from '@automattic/api-queries';
 import { isEnabled } from '@automattic/calypso-config';
 import { isSupportSession } from '@automattic/calypso-support-session';
@@ -36,11 +36,11 @@ export const securitySessionsRoute = createRoute( {
 	loader: async ( { deps: { page } } ) => {
 		const { two_step_enabled } = await queryClient.ensureQueryData( userSettingsQuery() );
 		if ( ! two_step_enabled ) {
-			queryClient.removeQueries( { queryKey: webSessionsQueryKey } );
+			queryClient.removeQueries( { queryKey: accountSessionsQueryKey } );
 			return { twoStepEnabled: false };
 		}
 
-		const { totalPages } = await queryClient.ensureQueryData( webSessionsQuery( page ) );
+		const { totalPages } = await queryClient.ensureQueryData( accountSessionsQuery( page ) );
 		if ( page > 1 && page > totalPages ) {
 			throw dashboardRedirect( {
 				to: '/me/security/sessions',

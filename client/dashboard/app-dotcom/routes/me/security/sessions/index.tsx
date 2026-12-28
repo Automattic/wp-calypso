@@ -1,11 +1,11 @@
 import { isWpError } from '@automattic/api-core';
 import {
 	queryClient,
-	revokeWebSessionMutation,
+	revokeAccountSessionMutation,
 	userSettingsQuery,
-	WEB_SESSIONS_PER_PAGE,
-	webSessionsQuery,
-	webSessionsQueryKey,
+	ACCOUNT_SESSIONS_PER_PAGE,
+	accountSessionsQuery,
+	accountSessionsQueryKey,
 } from '@automattic/api-queries';
 import config from '@automattic/calypso-config';
 import { browserLocation } from '@automattic/calypso-url';
@@ -14,7 +14,7 @@ import { useRouter } from '@tanstack/react-router';
 import { Icon } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { DataViews } from '@wordpress/dataviews';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import { desktop, globe, mobile, tablet } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
 import { useEffect, useState } from 'react';
@@ -30,9 +30,11 @@ import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import { reauthRequiredLink, wpcomLink } from '../../../../../utils/link';
 import { securitySessionsRoute } from './route';
+import type { AccountSession } from '@automattic/api-core';
 
 function getDeviceIcon( platform: string ) {
 	switch ( platform ) {
+		case 'iOS':
 		case 'iPhone':
 		case 'iPod':
 		case 'Android':
@@ -54,19 +56,22 @@ function getDeviceIcon( platform: string ) {
 const fields = [
 	{
 		id: 'icon',
-		render: ( { item }: { item: { device: string } } ) => (
+		render: ( { item }: { item: { platform: string } } ) => (
 			<Stack align="center" justify="center" style={ { width: '100%', height: '100%' } }>
-				<Icon icon={ getDeviceIcon( item.device ) } size={ 24 } />
+				<Icon icon={ getDeviceIcon( item.platform ) } size={ 24 } />
 			</Stack>
 		),
 	},
-	{ id: 'browser', label: __( 'Browser' ) },
-	{ id: 'device', label: __( 'Devices' ) },
+	{ id: 'description', label: __( 'Details' ) },
+	{ id: 'device', label: __( 'Devices and apps' ) },
 	{ id: 'location', label: __( 'Locations' ) },
-	{ id: 'login', label: __( 'Signed in' ) },
+	{ id: 'date', label: __( 'Date' ) },
 ].map( ( field ) => ( { ...field, enableSorting: false, enableHiding: false } ) );
 
-function getLogoutMessage( isCurrent: boolean | null ) {
+function getLogoutMessage( isCurrent: boolean | null, isService: boolean ) {
+	if ( isService ) {
+		return __( 'Logging out this service session won’t revoke mobile app access.' );
+	}
 	if ( isCurrent ) {
 		return __( 'You’ll be logged out of this browser and will need to sign in again.' );
 	}
@@ -88,20 +93,23 @@ function sessionAccessError( error: unknown ) {
 	}
 }
 
+function getExpiry( session: AccountSession ) {
+	return session.expires_at === null ? Infinity : Date.parse( session.expires_at );
+}
+
 function ActiveSessions() {
 	const isNarrow = useViewportMatch( 'xlarge', '<' );
 	const { page } = securitySessionsRoute.useLoaderDeps();
 	const navigate = securitySessionsRoute.useNavigate();
-	const { data, error } = useSuspenseQuery( webSessionsQuery( page ) );
+	const { data, error } = useSuspenseQuery( accountSessionsQuery( page ) );
 	const locale = useIntlLocale();
 	const dateFormat = new Intl.DateTimeFormat( locale, { dateStyle: 'medium', timeStyle: 'short' } );
 	const countries = new Intl.DisplayNames( locale, { type: 'region' } );
 	const activeSessions = data.sessions.filter(
-		( session ) => session.active && Date.parse( session.expires_at ) > Date.now()
+		( session ) =>
+			( session.type === 'mobile_app' || session.active ) && getExpiry( session ) > Date.now()
 	);
-	const nextExpiry = Math.min(
-		...activeSessions.map( ( session ) => Date.parse( session.expires_at ) )
-	);
+	const nextExpiry = Math.min( ...activeSessions.map( getExpiry ) );
 
 	useEffect( () => {
 		if ( ! Number.isFinite( nextExpiry ) ) {
@@ -116,50 +124,75 @@ function ActiveSessions() {
 				return;
 			}
 			queryClient.setQueryData< typeof data >(
-				webSessionsQuery( page ).queryKey,
+				accountSessionsQuery( page ).queryKey,
 				( current ) =>
 					current && {
 						...current,
-						sessions: current.sessions.filter(
-							( session ) => Date.parse( session.expires_at ) > Date.now()
-						),
+						sessions: current.sessions.filter( ( session ) => getExpiry( session ) > Date.now() ),
 					}
 			);
-			queryClient.invalidateQueries( { queryKey: webSessionsQueryKey } );
+			queryClient.invalidateQueries( { queryKey: accountSessionsQueryKey } );
 		};
 		expire();
 		return () => clearTimeout( timer );
 	}, [ nextExpiry, page ] );
 
-	const sessions = activeSessions.map(
-		( { device, country_code, region, login_at, session_id, is_current }, index ) => {
-			const country =
-				country_code && /^[a-z]{2}$/i.test( country_code ) ? countries.of( country_code ) : null;
-			const platform = device.platform === 'Macintosh' ? 'macOS' : device.platform;
-			const browser =
-				device.browser &&
-				[ device.browser, device.version?.split( '.' )[ 0 ] ].filter( Boolean ).join( ' ' );
+	const noLocation = isNarrow ? '' : '—';
+	const sessions = activeSessions.map( ( session, index ) => {
+		const { device, country_code, region, login_at, session_id, is_current } = session;
+		const platform = device.platform === 'Macintosh' ? 'macOS' : device.platform || '';
+		if ( session.type === 'mobile_app' ) {
 			return {
-				id: session_id || String( index ),
-				sessionId: session_id,
-				isCurrent: is_current,
-				device: platform || browser || __( 'Unknown device' ),
-				browser: [ platform && browser, is_current && __( 'Current session' ) ]
-					.filter( Boolean )
-					.join( ' · ' ),
-				location:
-					[ region, country ].filter( Boolean ).join( ', ' ) || __( 'Location unavailable' ),
-				login: login_at
-					? dateFormat.format( new Date( login_at ) )
-					: __( 'Sign-in time unavailable' ),
+				id: `app-${ page }-${ index }`,
+				sessionId: null,
+				isCurrent: null,
+				isService: false,
+				platform,
+				device: session.app,
+				description: [ __( 'Authorized app' ), platform ].filter( Boolean ).join( ' · ' ),
+				location: noLocation,
+				date: sprintf(
+					/* translators: %s is the date and time the app was authorized. */
+					__( 'Authorized %s' ),
+					dateFormat.format( new Date( session.authorized_at ) )
+				),
 			};
 		}
-	);
+
+		const isService = session.type === 'service';
+		const canRevoke = session.can_revoke ?? session.type === undefined;
+		const country =
+			country_code && /^[a-z]{2}$/i.test( country_code ) ? countries.of( country_code ) : null;
+		const browser =
+			device.browser &&
+			[ device.browser, device.version?.split( '.' )[ 0 ] ].filter( Boolean ).join( ' ' );
+		return {
+			id: session_id || String( index ),
+			sessionId: canRevoke ? session_id : null,
+			isCurrent: is_current,
+			isService,
+			platform,
+			device: isService ? __( 'Service session' ) : platform || browser || __( 'Unknown device' ),
+			description: [ ( isService || platform ) && browser, is_current && __( 'Current session' ) ]
+				.filter( Boolean )
+				.join( ' · ' ),
+			location: isService
+				? noLocation
+				: [ region, country ].filter( Boolean ).join( ', ' ) || __( 'Location unavailable' ),
+			date: login_at
+				? sprintf(
+						/* translators: %s is the date and time the session started. */
+						__( 'Signed in %s' ),
+						dateFormat.format( new Date( login_at ) )
+					)
+				: __( 'Sign-in time unavailable' ),
+		};
+	} );
 
 	const [ selectedId, setSelectedId ] = useState< string >();
-	const selected = sessions.find( ( session ) => session.id === selectedId );
+	const selected = sessions.find( ( session ) => session.sessionId && session.id === selectedId );
 	const { mutate, isPending } = useMutation( {
-		...withSnackbar( revokeWebSessionMutation(), {
+		...withSnackbar( revokeAccountSessionMutation(), {
 			success: ( _, { isCurrent } ) => ( isCurrent ? undefined : __( 'Session logged out.' ) ),
 			error: ( error ) => {
 				if ( sessionAccessError( error ) ) {
@@ -221,13 +254,13 @@ function ActiveSessions() {
 					] }
 					view={ {
 						page,
-						perPage: WEB_SESSIONS_PER_PAGE,
+						perPage: ACCOUNT_SESSIONS_PER_PAGE,
 						titleField: 'device',
-						descriptionField: 'browser',
+						descriptionField: 'description',
 						showDescription: true,
 						mediaField: 'icon',
 						showMedia: true,
-						fields: [ 'location', 'login' ],
+						fields: [ 'location', 'date' ],
 						...( isNarrow
 							? { type: 'list' as const }
 							: {
@@ -235,7 +268,7 @@ function ActiveSessions() {
 									layout: {
 										enableMoving: false,
 										aspectRatio: '1/1',
-										styles: { location: { width: '28%' }, login: { width: '25%' } },
+										styles: { location: { width: '28%' }, date: { width: '28%' } },
 									},
 								} ),
 					} }
@@ -244,7 +277,7 @@ function ActiveSessions() {
 						navigate( { search: { page: nextPage === 1 ? undefined : nextPage } } )
 					}
 					paginationInfo={ { totalItems: data.totalItems, totalPages: data.totalPages } }
-					empty={ __( 'No active web sessions found.' ) }
+					empty={ __( 'No active sessions or authorized apps found.' ) }
 				>
 					<DataViews.Layout />
 					<DataViews.Pagination className="dataviews-footer" />
@@ -265,12 +298,17 @@ function ActiveSessions() {
 						isDestructive: true,
 					} }
 				>
-					{ [ selected.device, selected.browser, selected.location, selected.login ]
+					{ [
+						selected.device,
+						selected.description,
+						! selected.isService && selected.location,
+						selected.date,
+					]
 						.filter( Boolean )
 						.join( ' · ' ) }
 					<br />
 					<br />
-					<span>{ getLogoutMessage( selected.isCurrent ) }</span>
+					<span>{ getLogoutMessage( selected.isCurrent, selected.isService ) }</span>
 				</ConfirmModal>
 			) }
 		</>
@@ -305,7 +343,7 @@ function SessionsPage( { twoStepEnabled }: { twoStepEnabled: boolean } ) {
 					prefix={ <Breadcrumbs length={ 2 } /> }
 					title={ __( 'Active sessions' ) }
 					description={ __(
-						'Review the browsers signed in to your account. Locations are approximate and may be affected by a VPN.'
+						'Review signed-in browsers, services, and authorized mobile apps. Locations are approximate. An app authorization can cover multiple devices and doesn’t indicate recent use.'
 					) }
 				/>
 			}
@@ -347,7 +385,7 @@ function TwoStepRequired() {
 export function SessionsError( { error }: { error: unknown } ) {
 	const code = sessionAccessError( error );
 	useEffect( () => {
-		queryClient.removeQueries( { queryKey: webSessionsQueryKey } );
+		queryClient.removeQueries( { queryKey: accountSessionsQueryKey } );
 		if ( code === 'reauthorization_required' ) {
 			browserLocation.assign( reauthRequiredLink() );
 		}
