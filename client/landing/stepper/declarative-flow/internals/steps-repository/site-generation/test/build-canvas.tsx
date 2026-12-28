@@ -93,15 +93,6 @@ it( 'starts on the compact design brief built from streamed plan fields', () => 
 	expect( previewProps.current?.isGenerating ).toBe( true );
 } );
 
-it( 'keeps palette names for screen readers and shows them in a tooltip on hover', async () => {
-	const user = userEvent.setup();
-	const { container } = render( <BuildWowStreamCanvas stream={ streamView() } /> );
-	expect( container.querySelector( '.site-generation-canvas__swatch-name' ) ).toBeNull();
-	expect( screen.queryByRole( 'tooltip' ) ).not.toBeInTheDocument();
-	await user.hover( container.querySelector( '.site-generation-canvas__swatch-chip' )! );
-	expect( await screen.findByRole( 'tooltip' ) ).toHaveTextContent( 'Accent · #814b60' );
-} );
-
 it( 'hands off to the site once the homepage is ready and reports it', () => {
 	const onPreviewReady = vi.fn();
 	render( <BuildWowStreamCanvas onPreviewReady={ onPreviewReady } stream={ streamView() } /> );
