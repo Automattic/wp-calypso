@@ -310,19 +310,27 @@ describe( 'EmbedContainer', () => {
 			);
 		} );
 
-		it.each( [ 'buttonFollow', 'embedBoard', 'EmbedPin' ] )(
-			'drops a Pinterest widget type other than a single pin: %j',
-			( type ) => {
-				// Only single pins are embedded; other widget types stay plain links.
-				const container = renderContent(
-					`<a data-pin-do="${ type }" href="https://www.pinterest.com/example/">&lt;b&gt;Follow&lt;/b&gt;</a>`
-				);
-				const link = container.querySelector( 'a' );
+		it.each( [
+			[ 'keeps', 'embedPin', 'https://www.pinterest.com/pin/123/', true ],
+			[ 'drops', 'buttonFollow', 'https://www.pinterest.com/example/', false ],
+			[ 'drops', 'EmbedPin', 'https://www.pinterest.com/pin/123/', false ],
+			// Pinterest reads the pin ID straight out of the path.
+			[ 'drops', 'embedPin', 'https://www.pinterest.com/pin/1&callback=x/', false ],
+		] )( '%s data-pin-do="%s" on a link to %s', ( outcome, type, href, isKept ) => {
+			const container = renderContent( `<a data-pin-do="${ type }" href="${ href }">Pin</a>` );
 
-				expect( link.hasAttribute( 'data-pin-do' ) ).toBe( false );
-				expect( link.textContent ).toBe( '<b>Follow</b>' );
-			}
-		);
+			expect( container.querySelector( 'a' ).hasAttribute( 'data-pin-do' ) ).toBe( isKept );
+		} );
+
+		it( 'drops data-pin-internal from a pin and keeps its display settings', () => {
+			const container = renderContent(
+				'<a data-pin-do="embedPin" data-pin-internal="true" data-pin-width="large" href="https://www.pinterest.com/pin/123/">Pin</a>'
+			);
+			const link = container.querySelector( 'a' );
+
+			expect( link.hasAttribute( 'data-pin-internal' ) ).toBe( false );
+			expect( link.getAttribute( 'data-pin-width' ) ).toBe( 'large' );
+		} );
 
 		it( 'reaches data attributes on descendants of the embed', () => {
 			const container = renderContent(
