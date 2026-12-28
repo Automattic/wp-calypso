@@ -40,6 +40,7 @@ jobs:
 
             <p>If this PR is still useful, please do a trunk merge or rebase
             and otherwise make sure it's up to date and has clear testing instructions.
+            Then leave a comment: pushing commits alone doesn't remove the stale label.
             You may also want to ping possible reviewers in case they've forgotten about it.
             Please close this PR if you think it's not valid anymore — if you
             do, please add a brief explanation.</p>
