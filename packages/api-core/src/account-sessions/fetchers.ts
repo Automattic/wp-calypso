@@ -1,15 +1,15 @@
 import { wpcom } from '../wpcom-fetcher';
-import type { AccountSession } from './types';
+import type { WebSession } from './types';
 
-export function fetchAccountSessions(
+export function fetchWebSessions(
 	page: number,
 	perPage: number
-): Promise< { sessions: AccountSession[]; totalItems: number; totalPages: number } > {
+): Promise< { sessions: WebSession[]; totalItems: number; totalPages: number } > {
 	return new Promise( ( resolve, reject ) => {
-		wpcom.req.get< AccountSession[] >(
+		wpcom.req.get< WebSession[] >(
 			{ path: '/me/sessions', apiNamespace: 'wpcom/v2' },
 			{ page, per_page: perPage },
-			( error: Error | null, sessions: AccountSession[], headers: Record< string, string > ) => {
+			( error: Error | null, sessions: WebSession[], headers: Record< string, string > ) => {
 				if ( error ) {
 					reject( error );
 					return;

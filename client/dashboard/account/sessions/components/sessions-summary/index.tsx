@@ -17,7 +17,7 @@ export default function SecuritySessionsSummary( { density }: { density?: Densit
 					<UnreleasedBadge />
 				</Stack>
 			}
-			description={ __( 'Review signed-in browsers, services, and authorized mobile apps.' ) }
+			description={ __( 'Review the browsers signed in to your account.' ) }
 			decoration={ <Icon icon={ desktop } /> }
 		/>
 	);
