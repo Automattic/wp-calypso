@@ -59,6 +59,11 @@ export interface UseGridPlansParams {
 	 */
 	useMcpFeature?: boolean;
 	/**
+	 * When true, promote the Woo extensions bundled with the Business plan in its tagline, its
+	 * payments and bookings feature lines, and the Commerce plan's matching lines.
+	 */
+	showWooBundle?: boolean;
+	/**
 	 * When true, hide the "Free" badge on the Personal plan's custom domain feature.
 	 */
 	hideFreeDomainBadge?: boolean;
