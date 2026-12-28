@@ -77,6 +77,14 @@
 	height: 36px;
 }
 
+.following__view-menu-toggle.components-button {
+	width: 36px;
+	min-width: 36px;
+	height: 36px;
+	padding: 6px;
+	color: var( --color-text );
+}
+
 .following-stream .reader-discover-new-blogs {
 	margin: 0;
 	padding-block: 18px;

@@ -28,11 +28,13 @@ describe( 'ViewToggle', () => {
 		enable( 'reader/views' );
 	} );
 
-	it( 'hides the buttons and ignores a saved split view when the new views are on', () => {
+	it( 'replaces the buttons with the view menu and ignores a saved split view when the new views are on', () => {
 		enable( 'reader/views' );
 		render( <Header />, options );
 		expect( screen.getByRole( 'heading', { name: 'stream' } ) ).toBeVisible();
-		expect( screen.queryByRole( 'button' ) ).not.toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'View options' } ) ).toBeVisible();
+		expect( screen.queryByRole( 'button', { name: 'Full post' } ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'button', { name: 'Scrolling feed' } ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'shows the buttons and keeps a saved split view when the new views are off', () => {
