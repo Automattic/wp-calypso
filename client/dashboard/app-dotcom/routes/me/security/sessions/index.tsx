@@ -188,7 +188,11 @@ function ActiveSessions() {
 		}
 	}, [ page, data.totalPages, navigate ] );
 
-	if ( isWpError( error ) && ( error.statusCode === 401 || error.statusCode === 403 ) ) {
+	if (
+		error &&
+		( ! activeSessions.length ||
+			( isWpError( error ) && ( error.statusCode === 401 || error.statusCode === 403 ) ) )
+	) {
 		throw error;
 	}
 
