@@ -263,7 +263,11 @@ describe( 'SavedPostsStream with saved snapshots', () => {
 		expect( title ).toHaveAttribute( 'target', '_blank' );
 		expect( screen.queryByText( URL_SAVE.excerpt ) ).not.toBeInTheDocument();
 		expect( screen.queryByRole( 'img', { name: 'Featured image' } ) ).not.toBeInTheDocument();
-		expect( getCard( URL_SAVE.title ) ).toHaveTextContent( 'Oct 30' );
+		// It has no publish date, so it shows when it was saved.
+		expect( within( getCard( URL_SAVE.title ) ).getByRole( 'time' ) ).toHaveAttribute(
+			'datetime',
+			URL_SAVE.date_saved
+		);
 		expect( getCard( PRUNED_FEED_ITEM.title ) ).toHaveTextContent( 'Jane Writer / Example Blog:' );
 	} );
 

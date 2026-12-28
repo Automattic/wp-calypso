@@ -179,7 +179,7 @@ class ReaderStream extends Component {
 			this.scrollFeedListToTop();
 		} else if ( streamKey !== this.props.streamKey ) {
 			this.props.resetCardExpansions();
-			this.props.viewStream( streamKey, window.location.pathname );
+			this.props.viewStream( this.props.streamKey, window.location.pathname );
 		}
 
 		if ( ! keysAreEqual( selectedPostKey, this.props.selectedPostKey ) ) {

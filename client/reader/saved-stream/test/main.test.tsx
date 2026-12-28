@@ -7,12 +7,13 @@ import { act, render, renderHook, screen, waitFor } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { Provider } from 'react-redux';
-import { applyMiddleware, createStore } from 'redux';
+import { type Action, applyMiddleware, createStore } from 'redux';
 import { thunk as thunkMiddleware } from 'redux-thunk';
 import { type Mock, vi } from 'vitest';
 import { createPostCacheMiddleware } from 'calypso/reader/data/post/middleware';
 import { useSavePost } from 'calypso/reader/data/saved-posts';
 import { INITIAL_FETCH, PER_POLL } from 'calypso/reader/data/stream';
+import { READER_VIEW_STREAM } from 'calypso/state/reader-ui/action-types';
 import SavedPostsStream from '../main';
 import type { ReactNode } from 'react';
 
@@ -103,8 +104,12 @@ function mockSavedEndpoint(
 
 function renderSavedStream( stateOverride = {} ) {
 	const queryClient = new QueryClient( { defaultOptions: { queries: { retry: false } } } );
+	const dispatched: unknown[] = [];
 	const store = createStore(
-		( s ) => s,
+		( s, action ) => {
+			dispatched.push( action );
+			return s;
+		},
 		{ ...state, ...stateOverride },
 		applyMiddleware(
 			thunkMiddleware,
@@ -119,7 +124,7 @@ function renderSavedStream( stateOverride = {} ) {
 	const { unmount } = render( <SavedPostsStream streamKey="saved" trackScrollPage={ vi.fn() } />, {
 		wrapper,
 	} );
-	return { wrapper, unmount };
+	return { wrapper, unmount, dispatched };
 }
 
 const originalScrollTo = window.scrollTo;
@@ -154,7 +159,7 @@ describe( 'SavedPostsStream', () => {
 	it( 'lists the oldest save first when sorted that way', async () => {
 		const user = userEvent.setup();
 		mockSavedEndpoint( [ savedPost( 2 ), savedPost( 1 ) ] );
-		renderSavedStream();
+		const { dispatched } = renderSavedStream();
 		await waitFor( () => expect( screen.getByTestId( 'post-2' ) ).toBeVisible() );
 
 		const oldestFirst = mockSavedEndpoint(
@@ -169,6 +174,10 @@ describe( 'SavedPostsStream', () => {
 		expect( oldestFirst.isDone() ).toBe( true );
 		expect( screen.queryByTestId( 'post-2' ) ).not.toBeInTheDocument();
 		expect( screen.getByRole( 'button', { name: 'Sort: Oldest saved' } ) ).toBeVisible();
+		// Full post navigation follows the last viewed stream.
+		expect(
+			dispatched.findLast( ( action ) => ( action as Action ).type === READER_VIEW_STREAM )
+		).toMatchObject( { streamKey: 'saved:oldest' } );
 	} );
 
 	it( 'lists the most recently published post first when sorted that way', async () => {
