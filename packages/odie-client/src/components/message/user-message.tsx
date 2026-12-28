@@ -85,8 +85,6 @@ export const UserMessage = ( {
 	const { mostRecentSupportInteractionId: hasRecentOpenConversation, hasReachedLimit } =
 		useOpenLiveInteractions();
 	const isErrorMessage = getIsErrorMessage( message );
-	const isMessageShowingDisclaimer =
-		message.context?.question_tags?.inquiry_type !== 'request-for-human-support';
 
 	// A stale chat can't be replied to, so escalating out of it would open a live conversation
 	// hanging off an abandoned interaction. The closed footer is the only way forward.
@@ -159,10 +157,7 @@ export const UserMessage = ( {
 							) }
 							{ !! message.context?.sources?.length && (
 								<div className="chat-feedback-wrapper">
-									<Sources
-										message={ message }
-										isMessageShowingDisclaimer={ isMessageShowingDisclaimer }
-									/>
+									<Sources message={ message } />
 								</div>
 							) }
 						</>

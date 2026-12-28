@@ -41,7 +41,7 @@ const renderSources = ( url: string ) => {
 		},
 	};
 
-	return render( <Sources message={ message } isMessageShowingDisclaimer={ false } /> );
+	return render( <Sources message={ message } /> );
 };
 
 describe( 'Sources', () => {
