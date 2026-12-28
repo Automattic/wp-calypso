@@ -23,12 +23,12 @@
 	],
 	"license": "GPL-2.0-or-later",
 	"dependencies": {
-		"@playwright/browser-chromium": "1.66.0",
-		"@playwright/browser-firefox": "1.66.0",
+		"@playwright/browser-chromium": "1.66.1",
+		"@playwright/browser-firefox": "1.66.1",
 		"@wordpress/i18n": "catalog:",
 		"asana-phrase": "^0.0.8",
 		"mailosaur": "^8.8.1",
-		"playwright": "1.66.0",
+		"playwright": "1.66.1",
 		"tslib": "^2.9.1"
 	},
 	"devDependencies": {
