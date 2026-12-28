@@ -3,6 +3,7 @@
  */
 
 import {
+	FEATURE_BLAZE_AD_CREDITS,
 	FEATURE_CONNECT_AI_AGENTS,
 	FEATURE_DEV_TOOLS,
 	FEATURE_GUIDED_WEBSITE_BUILDER,
@@ -18,7 +19,9 @@ import {
 	getFeaturesList,
 	getPlanFeaturesGroupedForComparisonGrid,
 } from '@automattic/calypso-products';
+import { setGeoLocation } from '@automattic/number-formatters';
 import { renderHook } from '@testing-library/react';
+import { withAdCreditCurrency } from '../../../lib/get-plan-features-object';
 import usePlanFeaturesForGridPlans from '../use-plan-features-for-grid-plans';
 import useRestructuredPlanFeaturesForComparisonGrid from '../use-restructured-plan-features-for-comparison-grid';
 import type { GridPlan } from '../../../types';
@@ -28,10 +31,16 @@ const PAID_PLANS = [ PLAN_PERSONAL, PLAN_PREMIUM, PLAN_BUSINESS, PLAN_ECOMMERCE 
 const toGridPlans = ( planSlugs: string[] ) =>
 	planSlugs.map( ( planSlug ) => ( { planSlug } ) ) as Omit< GridPlan, 'features' >[];
 
-function cardFeatures( planSlug: string, useMcpFeature: boolean ) {
+function cardFeatures(
+	planSlug: string,
+	useMcpFeature: boolean,
+	currencyCode = 'USD',
+	selectedFeature?: string
+) {
 	const { result } = renderHook( () =>
 		usePlanFeaturesForGridPlans( {
-			gridPlans: toGridPlans( [ planSlug ] ),
+			selectedFeature,
+			gridPlans: [ { planSlug, pricing: { currencyCode } } ] as Omit< GridPlan, 'features' >[],
 			allFeaturesList: getFeaturesList(),
 			usePlansGridRedesignFeatures: true,
 			useMcpFeature,
@@ -137,5 +146,43 @@ describe( 'staging site now that dev tools are on all paid plans', () => {
 		);
 
 		expect( stagingFeature?.getTitle() ).toBe( 'Free staging site' );
+	} );
+} );
+
+describe( 'Blaze ad credits', () => {
+	afterEach( () => setGeoLocation( '' ) );
+
+	it( 'identifies US dollars beside euro prices even in the US', () => {
+		setGeoLocation( 'US' );
+		const feature = cardFeatures( PLAN_BUSINESS, false, 'EUR', FEATURE_BLAZE_AD_CREDITS ).find(
+			( item ) => item.getSlug() === FEATURE_BLAZE_AD_CREDITS
+		);
+		expect( feature?.getTitle() ).toBe( 'US$200 in ad credits' );
+	} );
+
+	it( 'uses the country available when a cached title is displayed', () => {
+		setGeoLocation( 'US' );
+		const feature = withAdCreditCurrency( getFeaturesList()[ FEATURE_BLAZE_AD_CREDITS ], [] );
+		expect( feature.getTitle() ).toContain( '($200)' );
+		setGeoLocation( 'AU' );
+		expect( feature.getTitle() ).toContain( '(US$200)' );
+	} );
+
+	it.each( [
+		[ 'US', '$200' ],
+		[ 'AU', 'US$200' ],
+	] )( 'shows the fixed US dollar amount in %s', ( country, amount ) => {
+		setGeoLocation( country );
+		const feature = withAdCreditCurrency( getFeaturesList()[ FEATURE_BLAZE_AD_CREDITS ], [] );
+		const card = cardFeatures( PLAN_BUSINESS, false ).find(
+			( item ) => item.getSlug() === FEATURE_BLAZE_AD_CREDITS
+		);
+
+		expect( card?.getTitle() ).toBe( `${ amount } in ad credits` );
+		expect( feature.getTitle( { isExperimentVariant: true } ) ).toBe(
+			`Free advertising credits worth ${ amount }`
+		);
+		expect( feature.getTitle() ).toBe( `Blaze - Free ad credits (${ amount })` );
+		expect( feature.getDescription?.() ).toContain( `with ${ amount } in free Blaze ad credits` );
 	} );
 } );

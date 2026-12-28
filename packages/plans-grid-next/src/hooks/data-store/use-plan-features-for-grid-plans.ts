@@ -33,7 +33,7 @@ import { useMemo } from '@wordpress/element';
 import { useTranslate } from 'i18n-calypso';
 import { hasTailoredFeatureList } from '../../constants';
 import { withAiCreditsForPlanCard } from '../../lib/ai-credits';
-import getPlanFeaturesObject from '../../lib/get-plan-features-object';
+import getPlanFeaturesObject, { withAdCreditCurrency } from '../../lib/get-plan-features-object';
 import useHighlightedFeatures from './use-highlighted-features';
 import type {
 	TransformedFeatureObject,
@@ -407,6 +407,9 @@ const usePlanFeaturesForGridPlans: UsePlanFeaturesForGridPlans = ( {
 				if ( showAiCredits ) {
 					wpcomFeatures = withAiCreditsForPlanCard( wpcomFeatures, planSlug, translate );
 				}
+				wpcomFeatures = wpcomFeatures.map( ( feature ) =>
+					withAdCreditCurrency( feature, [ gridPlan ] )
+				);
 
 				const annualPlansOnlyFeatures = planConstantObj.getAnnualPlansOnlyFeatures?.() || [];
 				const wpcomFeaturesTransformed: TransformedFeatureObject[] = [];
