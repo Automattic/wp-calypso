@@ -9,7 +9,7 @@ type ErrorType =
 	| 'page_opening'
 	| 'tool_unavailable';
 
-// Kept beside the failure rather than in it, so agents get the same errors and results.
+// Kept beside the failure rather than in it, so agents never see it.
 const errorTypes = new WeakMap< object, ErrorType >();
 
 /**

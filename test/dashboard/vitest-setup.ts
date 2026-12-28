@@ -2,8 +2,8 @@ import '@testing-library/jest-dom/vitest';
 import { TextDecoder, TextEncoder } from 'node:util';
 import { configure } from '@testing-library/dom';
 import nock from 'nock';
-import ResizeObserver from 'resize-observer-polyfill';
 import { afterAll, afterEach, beforeAll, vi } from 'vitest';
+import '../packages/resize-observer.mjs';
 
 configure( { asyncUtilTimeout: 2000 } );
 
@@ -78,8 +78,6 @@ afterEach( async () => {
 // For ReactDOMServer.
 testGlobals.TextEncoder = TextEncoder;
 testGlobals.TextDecoder = TextDecoder;
-
-globalThis.ResizeObserver = ResizeObserver;
 
 // jsdom doesn't implement scrollIntoView, which @wordpress/components' ComboboxControl calls when
 // navigating its suggestion list with the arrow keys.

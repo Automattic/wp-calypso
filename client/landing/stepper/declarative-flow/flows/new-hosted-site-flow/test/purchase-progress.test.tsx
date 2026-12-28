@@ -4,10 +4,13 @@
 import { browserLocation } from '@automattic/calypso-url';
 import { renderHook, act } from '@testing-library/react';
 import { vi } from 'vitest';
+import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { STEPS } from '../../../internals/steps';
 import { ProcessingResult } from '../../../internals/steps-repository/processing-step/constants';
 import hosting from '../new-hosted-site-flow';
 import type { BaseNavigationControls } from '../../../internals/types';
+
+vi.mock( 'calypso/lib/analytics/tracks', () => ( { recordTracksEvent: vi.fn() } ) );
 
 vi.mock( '@automattic/onboarding', () => ( {
 	NEW_HOSTED_SITE_FLOW: 'new-hosted-site',
@@ -29,6 +32,7 @@ const mockReduxDispatch = vi.fn();
 const mockSite = { siteSlug: 'example.wordpress.com', siteId: '123' };
 
 vi.mock( '@automattic/calypso-products', () => ( {
+	PLAN_FREE: 'free_plan',
 	isDotComPlan: () => mockValidPlan,
 	isFreeHostingTrial: () => mockTrialPlan,
 } ) );
@@ -222,6 +226,16 @@ it( 'keeps the plan step when a visit chooses its plan from the grid', () => {
 	}
 } );
 
+it( 'records Commerce when the link goes straight to site creation', () => {
+	mockQuery.delete( 'showDomainStep' );
+	const nav = navigation( 'create-site' );
+	nav.submit( { slug: 'create-site', providedDependencies: {} } as never );
+	expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_signup_plan_select', {
+		product_slug: 'ecommerce-bundle-2y',
+		from_section: 'preselected',
+	} );
+} );
+
 it.each( [ true, false ] )(
 	'uses the existing site-creation path with progress=%s',
 	( enabled ) => {
@@ -231,9 +245,11 @@ it.each( [ true, false ] )(
 		act( () =>
 			nav.submit( { slug: 'domains', providedDependencies: { domainCart: [] } } as never )
 		);
-		expect( navigate ).toHaveBeenLastCalledWith( STEPS.SITE_CREATION_STEP.slug );
+		expect( navigate ).toHaveBeenLastCalledWith( STEPS.SITE_CREATION_STEP.slug, undefined, false );
 		act( () => nav.submit( { slug: 'create-site', providedDependencies: {} } as never ) );
 		expect( navigate ).toHaveBeenLastCalledWith( STEPS.PROCESSING.slug, undefined, enabled );
+		expect( recordTracksEvent ).toHaveBeenCalledTimes( 1 );
+		expect( recordTracksEvent ).toHaveBeenCalledBefore( navigate );
 	}
 );
 

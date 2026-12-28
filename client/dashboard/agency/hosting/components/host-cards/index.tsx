@@ -1,13 +1,11 @@
-import {
-	__experimentalHeading as Heading,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { __experimentalHeading as Heading } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { Badge, Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { Card, CardBody } from '../../../../components/card';
 import Divider from '../../../../components/divider';
 import RouterLinkButton from '../../../../components/router-link-button';
+import { Text } from '../../../../components/text';
 import { getMarketplaceHostingSectionRoute } from '../../../utils/marketplace-paths';
 import { HOST_ORDER, getHosts } from '../../utils/hosts';
 import { CheckList } from '../content-sections';
@@ -65,7 +63,7 @@ export default function HostCards( { owned, isReferralMode, onPick }: HostCardsP
 										'has-badge': hasBadge,
 									} ) }
 								>
-									<Text variant="muted">{ host.tier }</Text>
+									<Text tone="muted">{ host.tier }</Text>
 									<img
 										src={ host.logo }
 										alt={ host.name }
@@ -73,11 +71,7 @@ export default function HostCards( { owned, isReferralMode, onPick }: HostCardsP
 									/>
 									{ ownedLabel && <Badge intent="stable">{ ownedLabel }</Badge> }
 								</Stack>
-								<Text
-									size={ 15 }
-									lineHeight="22px"
-									className="dashboard-marketplace-hosting__host-lead"
-								>
+								<Text variant="body-lg" className="dashboard-marketplace-hosting__host-lead">
 									{ host.bestFor }
 								</Text>
 								<Stack

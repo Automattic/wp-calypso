@@ -5,7 +5,6 @@ import {
 import { useMutation } from '@tanstack/react-query';
 import {
 	__experimentalConfirmDialog as ConfirmDialog,
-	__experimentalText as Text,
 	BaseControl,
 	Button,
 } from '@wordpress/components';
@@ -22,6 +21,7 @@ import { Card, CardBody } from '../../../../components/card';
 import ClipboardInputControl from '../../../../components/clipboard-input-control';
 import InlineSupportLink from '../../../../components/inline-support-link';
 import { SectionHeader } from '../../../../components/section-header';
+import { Text } from '../../../../components/text';
 import type { SftpUser } from '@automattic/api-core';
 import type { DataFormControlProps, Field } from '@wordpress/dataviews';
 

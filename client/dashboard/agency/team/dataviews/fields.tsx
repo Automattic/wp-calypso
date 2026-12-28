@@ -1,7 +1,7 @@
 import { useLocale } from '@automattic/i18n-utils';
-import { __experimentalText as Text } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Badge, Stack } from '@wordpress/ui';
+import { Text } from '../../../components/text';
 import { formatDate } from '../../../utils/datetime';
 import { getIntlLocale } from '../../../utils/locale';
 import { OWNER_ROLE } from '../constants';
@@ -54,7 +54,7 @@ function MemberCell( { member }: { member: TeamMember } ) {
 			) }
 			<Stack direction="column">
 				<Text>{ member.displayName ?? member.email }</Text>
-				{ member.displayName && <Text variant="muted">{ member.email }</Text> }
+				{ member.displayName && <Text tone="muted">{ member.email }</Text> }
 			</Stack>
 		</Stack>
 	);

@@ -2,7 +2,6 @@ import { useHasEnTranslation } from '@automattic/i18n-utils';
 import { formatCurrency } from '@automattic/number-formatters';
 import {
 	CheckboxControl,
-	__experimentalText as Text,
 	__experimentalConfirmDialog as ConfirmDialog,
 	__experimentalHeading as Heading,
 } from '@wordpress/components';
@@ -11,6 +10,7 @@ import { Stack } from '@wordpress/ui';
 import { useState, useEffect, useMemo, Fragment } from 'react';
 import { useLocale } from '../../../../app/locale';
 import { CardDivider } from '../../../../components/card';
+import { Text } from '../../../../components/text';
 import { formatDate } from '../../../../utils/datetime';
 import {
 	getSubtitleForDisplay,
@@ -126,7 +126,7 @@ export function UpcomingRenewalsDialog( {
 			<Stack direction="column" gap="lg">
 				<Stack direction="column" gap="sm">
 					<Heading>{ __( 'Upcoming renewals' ) }</Heading>
-					<Text variant="muted" className="upcoming-renewals-dialog__site-label">
+					<Text tone="muted" className="upcoming-renewals-dialog__site-label">
 						{
 							// translators: %(siteName)s: the URL of the site
 							sprintf( __( 'Site: %(siteName)s' ), { siteName: siteDomain } )

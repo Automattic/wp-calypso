@@ -28,10 +28,9 @@ build-wow site spec with no site. Confirming the spec creates a preview site and
 The build ends on the preview's share link. The preview's badge leads to the launch flow, where the
 user picks a domain and a plan and pays to keep the site.
 
-The flag is off in production. There, only an Automattician takes this path: the flow checks that
-a logged-in visitor is an Automattician and sends everyone else to the paid funnel. A logged-out
-Automattician starts in the paid funnel, so log in first, or use the "Log in" link on its account
-step, which reloads the flow.
+The flag is off in production. Only logged-in Automatticians using AutoProxxy start with a
+preview. Everyone else starts with the paid flow. If the check fails or takes more than three
+seconds, the flow also starts with domain selection.
 
 1. With AutoProxxy on and logged in as an Automattician, open
    `/setup/ai-site-builder-onboarding?prompt=a+bakery`.
@@ -41,11 +40,8 @@ step, which reloads the flow.
    the build is live.
 4. On the preview, the badge's launch button opens `/setup/launch-site` with the free plan hidden.
    Do not buy.
-5. Logged in as a user who is not an Automattician, open the same URL and confirm it starts at the
-   domain step.
-
-Until the server switch `big_sky_preview_build_enabled` is set, the preview build route works only
-for Automatticians on the proxy. Without AutoProxxy, step 3 ends on the error screen.
+5. Turn off AutoProxxy and reopen the onboarding URL. Confirm it starts at the domain step.
+6. Confirm a non-Automattician also starts at the domain step.
 
 ## Owned by
 

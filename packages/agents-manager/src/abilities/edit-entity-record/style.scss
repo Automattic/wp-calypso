@@ -1,0 +1,20 @@
+@use '../../styles/variables' as *;
+
+// Both classes, so it out-specifies the overlay's own z-index whichever stylesheet loads last.
+// wp-admin's modals sit under the floating chat, which would cover this one.
+.components-modal__screen-overlay.agents-manager-confirm-deletion {
+	z-index: $agents-manager-z-index-focused + 1;
+}
+
+.agents-manager-confirm-deletion__titles {
+	margin-block: 0 24px;
+	padding-inline-start: 20px;
+	list-style: disc;
+	overflow-wrap: anywhere;
+}
+
+.agents-manager-confirm-deletion__actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 8px;
+}

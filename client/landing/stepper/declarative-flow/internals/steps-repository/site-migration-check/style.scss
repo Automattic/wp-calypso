@@ -21,10 +21,23 @@
 		}
 	}
 
-	.step-container-v2__heading h1 {
-		letter-spacing: 0.2px;
-		line-height: 1.18;
-		text-wrap: wrap;
+	.step-container-v2__heading {
+		width: 100%;
+		max-width: 660px;
+
+		h1 {
+			letter-spacing: 0.2px;
+			line-height: 1.18;
+			text-wrap: wrap;
+		}
+
+		p {
+			max-width: 432px;
+			margin: 24px auto 0;
+			font-size: 0.875rem;
+			line-height: 1.43;
+			color: var( --color-neutral-60 );
+		}
 	}
 
 	.site-migration-check {
@@ -135,22 +148,5 @@
 		background: var( --color-surface );
 		font-size: $font-size-medium;
 		line-height: 1.54;
-	}
-}
-
-.step-container-v2:has( .site-migration-check--choices ) .step-container-v2__heading {
-	width: 100%;
-	max-width: 660px;
-
-	h1 {
-		text-wrap: wrap;
-	}
-
-	p {
-		max-width: 432px;
-		margin: 24px auto 0;
-		font-size: 0.875rem;
-		line-height: 1.43;
-		color: var( --color-neutral-60 );
 	}
 }

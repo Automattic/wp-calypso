@@ -1,9 +1,10 @@
-import { __experimentalText as Text, Button } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import devSiteBanner from 'calypso/assets/images/a8c-for-agencies/dev-site-banner.svg';
 import { Card, CardBody } from '../../../../components/card';
+import { Text } from '../../../../components/text';
 import { TextBlur } from '../../../../components/text-blur';
 import { ApprovalGate, useIsApprovalGated } from '../../../approval/components/approval-gate';
 
@@ -32,15 +33,15 @@ export default function DevSiteCard( {
 				<Stack direction="column" gap="lg">
 					<img src={ devSiteBanner } alt="" />
 					<Stack direction="column" gap="xs">
-						<Text size="title">{ __( 'Start building for free' ) }</Text>
-						<Text variant="muted" as="p">
+						<Text variant="body-xl">{ __( 'Start building for free' ) }</Text>
+						<Text tone="muted" render={ <p /> }>
 							{ __(
 								'Develop WordPress.com sites for as long as you need, with free development sites. Only pay when you launch!'
 							) }
 						</Text>
 					</Stack>
 					<Stack direction="column" gap="xs" align="flex-start" justify="center">
-						<Text variant="muted">
+						<Text tone="muted">
 							<TextBlur isBlurred={ ! isCountKnown } length={ 20 }>
 								{ sprintf(
 									/* translators: %1$d is the number of free licenses left, %2$d the total allowance. */

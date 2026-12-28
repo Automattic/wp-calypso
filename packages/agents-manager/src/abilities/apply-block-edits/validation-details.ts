@@ -5,15 +5,16 @@
  * without the page's block JSON.
  */
 
-import { getBlockTypes } from '@wordpress/blocks';
+import { createBlock, getBlockTypes } from '@wordpress/blocks';
 import { deepClone } from '../../utils/deep-clone';
 import { getBlock } from '../../utils/editor-blocks';
 import { isRecord } from '../../utils/is-record';
 import { sameJson } from '../../utils/same-json';
+import { mergeAttributes } from './merge-blocks';
 import type { BlockEdits, ResolveClientId } from './types';
-import type { EditorBlock, PageBlocks } from '../../utils/editor-blocks';
+import type { BlockAttributes, EditorBlock, PageBlocks } from '../../utils/editor-blocks';
 
-const MAX_ITEMS = 10;
+const MAX_LISTED_APPLIED = 10;
 const MAX_STRING_LENGTH = 300;
 
 type BlockSnapshot = Pick< EditorBlock, 'clientId' | 'name' | 'attributes' >;
@@ -61,6 +62,12 @@ interface AttributeResult {
 		| 'changed';
 }
 
+/** How many of a block's attributes applied, or were already set, beyond those in `attributeResults`. */
+interface MoreAppliedAttributes {
+	requestedClientId: string;
+	count: number;
+}
+
 interface UnsupportedAttribute {
 	blockName: string;
 	requestedClientId: string;
@@ -73,6 +80,7 @@ type ValidationDetails = {
 	unresolvedTargets?: UnresolvedTarget[];
 	deleteResults?: DeleteResult[];
 	attributeResults?: AttributeResult[];
+	moreAppliedAttributes?: MoreAppliedAttributes[];
 	unsupportedAttributes?: UnsupportedAttribute[];
 	contentTextSnapshot?: string;
 };
@@ -212,34 +220,30 @@ function getUnresolvedTargets(
 	recoveredTargetIds: Set< string >
 ): UnresolvedTarget[] {
 	const requested: [ UnresolvedTarget[ 'operation' ], string ][] = [
-		...edits.updates
-			.slice( 0, MAX_ITEMS )
-			.map( ( update ): [ 'update', string ] => [ 'update', update.clientId ] ),
-		...edits.deletes.slice( 0, MAX_ITEMS ).map( ( id ): [ 'delete', string ] => [ 'delete', id ] ),
+		...edits.updates.map( ( update ): [ 'update', string ] => [ 'update', update.clientId ] ),
+		...edits.deletes.map( ( id ): [ 'delete', string ] => [ 'delete', id ] ),
 	];
 
-	return requested
-		.flatMap( ( [ operation, requestedClientId ] ): UnresolvedTarget[] => {
-			const target = capturedTargets.get( requestedClientId );
-			// An unmapped-parent reorder recovery applied this update without
-			// its target: reporting it unresolved would contradict the success
-			// and invite a pointless retry. A delete of the same id keeps its entry.
-			const recovered = operation === 'update' && recoveredTargetIds.has( requestedClientId );
+	return requested.flatMap( ( [ operation, requestedClientId ] ): UnresolvedTarget[] => {
+		const target = capturedTargets.get( requestedClientId );
+		// An unmapped-parent reorder recovery applied this update without
+		// its target: reporting it unresolved would contradict the success
+		// and invite a pointless retry. A delete of the same id keeps its entry.
+		const recovered = operation === 'update' && recoveredTargetIds.has( requestedClientId );
 
-			if ( target?.beforeBlock || recovered ) {
-				return [];
-			}
+		if ( target?.beforeBlock || recovered ) {
+			return [];
+		}
 
-			return [
-				{
-					operation,
-					requestedClientId,
-					resolvedClientId: target?.resolvedClientId,
-					reason: 'not-found',
-				},
-			];
-		} )
-		.slice( 0, MAX_ITEMS );
+		return [
+			{
+				operation,
+				requestedClientId,
+				resolvedClientId: target?.resolvedClientId,
+				reason: 'not-found',
+			},
+		];
+	} );
 }
 
 function getDeleteStatus(
@@ -259,7 +263,7 @@ const getDeleteResults = (
 	previous: BlocksByClientId,
 	current: BlocksByClientId
 ): DeleteResult[] =>
-	edits.deletes.slice( 0, MAX_ITEMS ).map( ( requestedClientId ) => {
+	edits.deletes.map( ( requestedClientId ) => {
 		const resolvedClientId = resolve( requestedClientId );
 		const before = previous.get( resolvedClientId );
 		const after = current.get( resolvedClientId );
@@ -293,64 +297,129 @@ function getAttributeStatus(
 	return unchanged ? 'unchanged' : 'mismatch';
 }
 
+// An edit can recreate a block, as a type change does. `createBlock` then normalizes rich text,
+// such as `&` to `&amp;`, and gives an unset attribute its default: neither is a mismatch.
+function isRequestedValue(
+	after: BlockSnapshot,
+	attributes: BlockAttributes,
+	path: string[]
+): boolean {
+	const afterValue = getNestedValue( after.attributes, path );
+
+	if ( sameJson( getNestedValue( attributes, path ), afterValue ) ) {
+		return true;
+	}
+
+	const created = createBlock( after.name, mergeAttributes( {}, attributes ) );
+	const createdValue = getNestedValue( created.attributes, path );
+
+	return createdValue !== undefined && sameJson( createdValue, afterValue );
+}
+
+// When a call sets an attribute twice, the last request wins, so only that one can fail.
+const isLastRequest = (
+	{ resolvedClientId, path }: AttributeResult,
+	index: number,
+	results: AttributeResult[]
+): boolean =>
+	! results
+		.slice( index + 1 )
+		.some( ( later ) => later.resolvedClientId === resolvedClientId && later.path === path );
+
 const getAttributeResults = (
 	edits: BlockEdits,
 	resolve: ResolveClientId,
 	previous: BlocksByClientId,
 	current: BlocksByClientId
 ): AttributeResult[] =>
-	edits.updates
-		.flatMap( ( update ) => {
-			const resolvedClientId = resolve( update.clientId );
-			const before = previous.get( resolvedClientId );
-			const after = current.get( resolvedClientId );
+	edits.updates.flatMap( ( update ) => {
+		const resolvedClientId = resolve( update.clientId );
+		const before = previous.get( resolvedClientId );
+		const after = current.get( resolvedClientId );
+		const attributes = update.attributes || {};
 
-			return collectAttributePaths( update.attributes || {} ).map( ( { path, requested } ) => {
-				const beforeValue = getNestedValue( before?.attributes, path );
-				const afterValue = getNestedValue( after?.attributes, path );
+		return collectAttributePaths( attributes ).map( ( { path, requested } ) => {
+			const beforeValue = getNestedValue( before?.attributes, path );
+			const afterValue = getNestedValue( after?.attributes, path );
 
-				return {
-					blockName: update.name,
-					requestedClientId: update.clientId,
-					resolvedClientId,
-					path: path.join( '.' ),
-					requested: normalizeValue( requested ),
-					before: normalizeValue( beforeValue ),
-					after: normalizeValue( afterValue ),
-					status: getAttributeStatus(
-						before,
-						after,
-						sameJson( requested, afterValue ),
-						sameJson( beforeValue, afterValue )
-					),
-				};
-			} );
-		} )
-		.slice( 0, MAX_ITEMS );
+			return {
+				blockName: update.name,
+				requestedClientId: update.clientId,
+				resolvedClientId,
+				path: path.join( '.' ),
+				requested: normalizeValue( requested ),
+				before: normalizeValue( beforeValue ),
+				after: normalizeValue( afterValue ),
+				status: getAttributeStatus(
+					before,
+					after,
+					!! after && isRequestedValue( after, attributes, path ),
+					sameJson( beforeValue, afterValue )
+				),
+			};
+		} );
+	} );
+
+const isApplied = ( { status }: AttributeResult ): boolean =>
+	status === 'changed' || status === 'already-satisfied';
+
+// Past the cap, only failures are listed: applied attributes are counted for each block.
+function capAppliedAttributes( results: AttributeResult[] ): {
+	attributeResults: AttributeResult[];
+	moreAppliedAttributes: MoreAppliedAttributes[];
+} {
+	const failedClientIds = new Set(
+		results
+			.filter( ( result ) => ! isApplied( result ) )
+			.map( ( { resolvedClientId } ) => resolvedClientId )
+	);
+	// wpcom's `attribute_result_is_recomputed_overlay()` excuses a cover's failed overlay
+	// color only when the block's changed `url` is listed too.
+	const isFailedBlockUrl = ( { path, resolvedClientId }: AttributeResult ): boolean =>
+		path === 'url' && failedClientIds.has( resolvedClientId );
+	const attributeResults: AttributeResult[] = [];
+	const unlistedCounts = new Map< string, number >();
+
+	results.forEach( ( result, index ) => {
+		if ( index < MAX_LISTED_APPLIED || ! isApplied( result ) || isFailedBlockUrl( result ) ) {
+			attributeResults.push( result );
+			return;
+		}
+
+		const { requestedClientId } = result;
+		unlistedCounts.set( requestedClientId, ( unlistedCounts.get( requestedClientId ) ?? 0 ) + 1 );
+	} );
+
+	return {
+		attributeResults,
+		moreAppliedAttributes: Array.from( unlistedCounts, ( [ requestedClientId, count ] ) => ( {
+			requestedClientId,
+			count,
+		} ) ),
+	};
+}
 
 function getUnsupportedAttributes( edits: BlockEdits ): UnsupportedAttribute[] {
 	const schemaByName = new Map(
 		getBlockTypes().map( ( blockType ) => [ blockType.name, blockType.attributes ] )
 	);
 
-	return edits.updates
-		.flatMap( ( update ) => {
-			const schema = schemaByName.get( update.name );
+	return edits.updates.flatMap( ( update ) => {
+		const schema = schemaByName.get( update.name );
 
-			if ( ! schema || ! update.attributes ) {
-				return [];
-			}
+		if ( ! schema || ! update.attributes ) {
+			return [];
+		}
 
-			return Object.keys( update.attributes )
-				.filter( ( path ) => ! Object.hasOwn( schema, path ) )
-				.map( ( path ): UnsupportedAttribute => ( {
-					blockName: update.name,
-					requestedClientId: update.clientId,
-					path,
-					reason: 'not-registered-attribute',
-				} ) );
-		} )
-		.slice( 0, MAX_ITEMS );
+		return Object.keys( update.attributes )
+			.filter( ( path ) => ! Object.hasOwn( schema, path ) )
+			.map( ( path ): UnsupportedAttribute => ( {
+				blockName: update.name,
+				requestedClientId: update.clientId,
+				path,
+				reason: 'not-registered-attribute',
+			} ) );
+	} );
 }
 
 // The page's text after a content edit or an insert, tags stripped, for the
@@ -403,7 +472,7 @@ export function captureTargets(
 export const haveBlocksChanged = ( before: PageBlocks, after: PageBlocks ): boolean =>
 	! sameJson( before, after );
 
-/** The post-apply summary for the agent: lists capped at 10 entries, strings at 300 characters. */
+/** The post-apply summary for the agent, kept compact: see `capAppliedAttributes()` and `MAX_STRING_LENGTH`. */
 export function getValidationDetails( {
 	edits,
 	resolve,
@@ -427,7 +496,9 @@ export function getValidationDetails( {
 
 	const unresolvedTargets = getUnresolvedTargets( edits, capturedTargets, recoveredTargetIds );
 	const deleteResults = getDeleteResults( edits, resolve, previous, current );
-	const attributeResults = getAttributeResults( edits, resolve, previous, current );
+	const { attributeResults, moreAppliedAttributes } = capAppliedAttributes(
+		getAttributeResults( edits, resolve, previous, current ).filter( isLastRequest )
+	);
 	const unsupportedAttributes = getUnsupportedAttributes( edits );
 	const contentTextSnapshot = getContentTextSnapshot( edits, current );
 
@@ -436,6 +507,7 @@ export function getValidationDetails( {
 		...( unresolvedTargets.length && { unresolvedTargets } ),
 		...( deleteResults.length && { deleteResults } ),
 		...( attributeResults.length && { attributeResults } ),
+		...( moreAppliedAttributes.length && { moreAppliedAttributes } ),
 		...( unsupportedAttributes.length && { unsupportedAttributes } ),
 		...( contentTextSnapshot && { contentTextSnapshot } ),
 	};

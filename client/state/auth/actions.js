@@ -17,6 +17,7 @@ import 'calypso/state/data-layer/wpcom/auth/send-login-email';
  * @param {boolean} options.createAccount - if true, instructs the API to create a WPCOM account associated with email
  * @param {'link'|'code'} options.tokenType - type of token to send in the email
  * @param {boolean} options.source - source of the login request (optional)
+ * @param {Object} [options.mcpOAuth] - MCP OAuth attempt, entry mode and known path, for analytics only
  * @returns {Object} action object
  */
 export const sendEmailLogin = (
@@ -32,6 +33,7 @@ export const sendEmailLogin = (
 		createAccount = false,
 		tokenType = 'link',
 		source = '',
+		mcpOAuth,
 	}
 ) => {
 	const locale = getLocaleSlug();
@@ -52,5 +54,6 @@ export const sendEmailLogin = (
 		createAccount,
 		tokenType,
 		source,
+		...( mcpOAuth && { mcpOAuth } ),
 	};
 };

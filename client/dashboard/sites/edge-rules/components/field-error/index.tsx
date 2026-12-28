@@ -1,3 +1,4 @@
+import { createElement } from 'react';
 import { Text } from '../../../../components/text';
 
 /**
@@ -19,7 +20,7 @@ export default function FieldError( {
 		return null;
 	}
 	return (
-		<Text id={ id } as={ as } intent="error" size={ 12 }>
+		<Text variant="body-sm" render={ createElement( as ) } id={ id } tone="error">
 			{ message }
 		</Text>
 	);

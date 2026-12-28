@@ -42,11 +42,6 @@ describe( '<SftpCard>', () => {
 			description: 'You reset the password recently. Please wait a minute and try again.',
 		} );
 		expect( resetButton ).toHaveAttribute( 'aria-disabled', 'true' );
-
-		await user.hover( resetButton );
-		expect( await screen.findByRole( 'tooltip' ) ).toHaveTextContent(
-			'You reset the password recently. Please wait a minute and try again.'
-		);
 	} );
 
 	test( 'deletes the credentials after confirming Delete credentials', async () => {

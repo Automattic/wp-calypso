@@ -4,6 +4,6 @@ import base from '../../test/packages/vitest.config.mjs';
 export default mergeConfig( base, {
 	test: {
 		environment: 'jsdom',
-		setupFiles: [ './src/test-helpers/setup.ts' ],
+		setupFiles: [ '../../test/packages/resize-observer.mjs', './src/test-helpers/setup.ts' ],
 	},
 } );

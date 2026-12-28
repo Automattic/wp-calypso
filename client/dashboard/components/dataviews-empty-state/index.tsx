@@ -28,9 +28,7 @@ export function DataViewsEmptyState( {
 			{ illustration }
 			<Stack direction="column" gap="sm" align="center" justify="center">
 				<div className="dashboard-dataviews-empty-state__heading">{ title }</div>
-				<Text align="center" className="dashboard-dataviews-empty-state__sub-heading">
-					{ description }
-				</Text>
+				<Text className="dashboard-dataviews-empty-state__sub-heading">{ description }</Text>
 			</Stack>
 			{ actions && (
 				<ButtonStack justify="center" wrap>

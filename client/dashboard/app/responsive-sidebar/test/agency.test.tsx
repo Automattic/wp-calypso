@@ -6,7 +6,7 @@ import { createRouter } from '@tanstack/react-router';
 import { screen } from '@testing-library/react';
 import nock from 'nock';
 import { getFeatureName } from '../../../agency/prospect-reports/constants';
-import { render } from '../../../test-utils';
+import { renderLoaded } from '../../../test-utils';
 import { AppProvider, APP_CONTEXT_DEFAULT_CONFIG } from '../../context';
 import { createRouteTree } from '../../router';
 import AgencySidebar from '../agency';
@@ -68,7 +68,7 @@ async function renderSidebar(
 	approvalStatus = 'approved'
 ) {
 	mockAgency( capabilities, amplifyAllowed, partnerDirectoryAllowed, approvalStatus );
-	render(
+	await renderLoaded(
 		<AppProvider config={ config }>
 			<AgencySidebar />
 		</AppProvider>

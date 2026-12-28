@@ -16,6 +16,7 @@ export const dotcomConfig: AppConfig = {
 		help: true,
 		notifications: true,
 		resurrectedWelcomeModal: true,
+		agentDiscovery: true,
 		me: true,
 		plugins: true,
 		commandPalette: true,

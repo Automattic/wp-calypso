@@ -99,7 +99,7 @@ function EdgeRulesList( { site }: { site: Site } ) {
 								</Badge>
 							) }
 						</Stack>
-						<Text variant="muted">{ getPhaseDescription( group.phase ) }</Text>
+						<Text tone="muted">{ getPhaseDescription( group.phase ) }</Text>
 					</Stack>
 				</CardHeader>
 				<CardBody>
@@ -130,7 +130,7 @@ function EdgeRulesList( { site }: { site: Site } ) {
 					actions={
 						<Stack gap="lg" align="center" justify="flex-end">
 							{ quota && (
-								<Text id="edge-rules-quota" variant="muted">
+								<Text id="edge-rules-quota" tone="muted">
 									{ sprintf(
 										/* translators: %1$d: number of rules the site has, %2$d: the most rules it can have */
 										__( 'Rules used: %1$d of %2$d' ),

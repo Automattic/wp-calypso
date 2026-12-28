@@ -1,6 +1,6 @@
 const { execSync } = require( 'child_process' );
+const { styleText } = require( 'util' );
 const config = require( '@automattic/calypso-config' );
-const chalk = require( 'chalk' );
 const webpack = require( 'webpack' );
 const webpackMiddleware = require( 'webpack-dev-middleware' );
 const hotMiddleware = require( 'webpack-hot-middleware' );
@@ -52,12 +52,13 @@ function middleware( app ) {
 				if ( beforeFirstCompile ) {
 					beforeFirstCompile = false;
 					console.info(
-						chalk.cyan(
+						styleText(
+							'cyan',
 							`\nReady! You can load ${ protocol }://${ host }:${ port }/ now. Have fun!`
 						)
 					);
 				} else {
-					console.info( chalk.cyan( '\nReady! All assets are re-compiled. Have fun!' ) );
+					console.info( styleText( 'cyan', '\nReady! All assets are re-compiled. Have fun!' ) );
 				}
 			} );
 		} );

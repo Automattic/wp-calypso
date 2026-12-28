@@ -6,7 +6,7 @@ import {
 } from '@automattic/api-queries';
 import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
-import { Icon, Button, __experimentalText as Text } from '@wordpress/components';
+import { Icon, Button } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { DataViews, filterSortAndPaginate } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
@@ -24,6 +24,7 @@ import { DataViewsEmptyStateLayout } from '../../../../../../components/dataview
 import InlineSupportLink from '../../../../../../components/inline-support-link';
 import { PageHeader } from '../../../../../../components/page-header';
 import PageLayout from '../../../../../../components/page-layout';
+import { Text } from '../../../../../../components/text';
 import TimeSince, { useTimeSince } from '../../../../../../components/time-since';
 import { parseRequestedScheduleForBackwardCompatibility } from '../../../../../../sites/crontab/utils/parse-requested-schedule-for-backward-compatibility';
 import {
@@ -60,7 +61,7 @@ function CrontabCreatedInfo( { item }: { item: Crontab } ) {
 					) }
 				>
 					<Icon icon={ people } size={ 18 } style={ metaIconStyle } aria-hidden />
-					<Text variant="muted" size={ 12 } aria-hidden>
+					<Text variant="body-sm" tone="muted" aria-hidden>
 						{ item.created_by }
 					</Text>
 				</Stack>
@@ -78,7 +79,7 @@ function CrontabCreatedInfo( { item }: { item: Crontab } ) {
 					) }
 				>
 					<Icon icon={ calendar } size={ 18 } style={ metaIconStyle } aria-hidden />
-					<Text variant="muted" size={ 12 } aria-hidden>
+					<Text variant="body-sm" tone="muted" aria-hidden>
 						<TimeSince timestamp={ item.created_at } />
 					</Text>
 				</Stack>
@@ -170,8 +171,8 @@ export default function SiteSettingsCrontabScreen( { siteSlug }: { siteSlug: str
 
 				return (
 					<div style={ scheduleStyle }>
-						<Text>{ label }</Text>{ ' ' }
-						<Text variant="muted" size={ 12 }>
+						<Text variant="heading-md">{ label }</Text>{ ' ' }
+						<Text variant="body-sm" tone="muted">
 							({ description })
 						</Text>
 					</div>

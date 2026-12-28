@@ -3,7 +3,7 @@ import { vi } from 'vitest';
 import { queryClient } from '../query-client';
 import { siteBySlugQuery, siteByIdQuery } from '../site';
 import { startSiteCollisionListener } from '../site-collision-listener';
-import { sitesQuery, paginatedSitesQuery } from '../sites';
+import { sitesQuery, paginatedSitesQuery } from '../site-list';
 import type { Site } from '@automattic/api-core';
 
 // Mock so that the same client is used in siteBySlugQuery/siteByIdQuery
