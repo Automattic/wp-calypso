@@ -51,6 +51,38 @@ body.is-section-reader div.layout.is-global-sidebar-visible .reader-stream .navi
 	margin-block: 16px 0;
 }
 
+.reader-stream__day {
+	margin-block: 20px 6px;
+	padding-block-end: 6px;
+	border-block-end: 1px solid var( --color-border-subtle );
+	font-family: $sans;
+	font-size: $font-body-small;
+	font-weight: 600;
+	color: var( --color-text );
+}
+
+.is-view-compact .reader__card.card.is-placeholder {
+	grid-template-columns: 60px minmax( 0, 1fr );
+	gap: 8px;
+	padding-block: 10px;
+	border: 0;
+
+	.reader__placeholder-icon {
+		grid-row: auto;
+		height: 12px;
+		border-radius: 4px;
+	}
+
+	.reader__placeholder-byline {
+		width: 80%;
+	}
+
+	.reader__placeholder-title,
+	.reader__placeholder-text {
+		display: none;
+	}
+}
+
 .following {
 
 	@include breakpoint-deprecated( '<660px' ) {

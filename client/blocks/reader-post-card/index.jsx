@@ -25,6 +25,7 @@ import isReaderCardExpanded from 'calypso/state/selectors/is-reader-card-expande
 import PostByline from './byline';
 import { getFreshlyPressedOn } from './freshly-pressed-badge';
 import GalleryPost from './gallery';
+import { HeadlinePost } from './headline-post';
 import PostPhoto from './photo';
 import PostCardComments from './post-card-comments';
 import StandardPost from './standard';
@@ -39,6 +40,10 @@ const CLICKOUT_SOURCES = [
 	[ 'a.stream-post__more', 'card_read_on_site' ],
 	[ 'a.stream-post__image', 'card_image' ],
 ];
+
+// The parts of a feed's post that open it in the Reader when it has no address. Otherwise they're links
+// to the post on its own site.
+const OPEN_IN_READER_SELECTOR = '.stream-post__title, .stream-post__image, .headline-post__title';
 
 class ReaderPostCard extends Component {
 	static defaultProps = {
@@ -99,10 +104,20 @@ class ReaderPostCard extends Component {
 		}
 	};
 
-	handleExpand = () => {
+	requestPageView = () => {
 		this.needsPageView = true;
 		this.recordPageView();
+	};
+
+	handleExpand = () => {
+		this.requestPageView();
 		this.recordOpen();
+	};
+
+	// Reading to the end isn't an action on the post, so it doesn't count as opening it.
+	handleReadToEnd = () => {
+		this.requestPageView();
+		this.props.markAsSeen();
 	};
 
 	recordClickout = ( event, suffix = '_with_modifier' ) => {
@@ -136,6 +151,10 @@ class ReaderPostCard extends Component {
 		// declarative ignore
 		if ( event.target.closest( '.ignore-click, [rel~=external]' ) ) {
 			this.recordClickout( event, '' );
+			return;
+		}
+
+		if ( this.isStreamPost() && ! event.target.closest( OPEN_IN_READER_SELECTOR ) ) {
 			return;
 		}
 
@@ -186,9 +205,11 @@ class ReaderPostCard extends Component {
 			expandCard,
 			compact,
 			teams,
+			view,
 		} = this.props;
 
 		const isStreamPost = this.isStreamPost();
+		const isHeadline = isStreamPost && view === 'compact';
 		const standalone = ! compact && ! isStreamPost;
 		const isPostPhoto = standalone && !! ( post.display_type & DisplayTypes.PHOTO_ONLY );
 		const isGalleryPost = standalone && !! ( post.display_type & DisplayTypes.GALLERY );
@@ -205,7 +226,8 @@ class ReaderPostCard extends Component {
 			'is-unread': this.props.isUnread,
 			'is-expanded-video': isVideo && isExpanded,
 			'is-compact': compact,
-			'is-stream-post': isStreamPost,
+			'is-stream-post': isStreamPost && ! isHeadline,
+			'is-headline': isHeadline,
 		} );
 
 		/* eslint-disable wpcalypso/jsx-classname-namespace */
@@ -269,12 +291,25 @@ class ReaderPostCard extends Component {
 
 		// Set up post card
 		let readerPostCard;
-		if ( isStreamPost ) {
+		if ( isHeadline ) {
+			readerPostCard = (
+				<HeadlinePost
+					post={ post }
+					site={ site }
+					feed={ feed }
+					title={ title }
+					isUnread={ this.props.isUnread }
+					options={ postOptions }
+				/>
+			);
+		} else if ( isStreamPost ) {
 			readerPostCard = (
 				<StreamPost
 					post={ post }
 					freshlyPressedOn={ freshlyPressedOn }
 					onExpand={ this.handleExpand }
+					showFullPost={ view === 'full-post' }
+					onReadToEnd={ this.handleReadToEnd }
 					onPlay={ () => expandCard( { postKey, post, site } ) }
 					isPlaying={ isExpanded }
 				>
@@ -344,7 +379,7 @@ class ReaderPostCard extends Component {
 				onAuxClick={ ( event ) => event.button === 1 && this.recordClickout( event ) }
 				tagName="article"
 			>
-				{ ! compact && postByline }
+				{ ! compact && ! isHeadline && postByline }
 				{ readerPostCard }
 				{ this.props.children }
 				{ isDiscoverPage && post.site_ID && (
@@ -356,14 +391,16 @@ class ReaderPostCard extends Component {
 						author={ feed?.blog_owner }
 					/>
 				) }
-				<PostCardComments
-					post={ post }
-					handleClick={ this.props.handleClick }
-					fixedHeaderHeight={ this.props.fixedHeaderHeight }
-					streamKey={ this.props.streamKey }
-					preview={ isStreamPost }
-					commentsApiDisabled={ this.props.commentsApiDisabled }
-				/>
+				{ ! isHeadline && (
+					<PostCardComments
+						post={ post }
+						handleClick={ this.props.handleClick }
+						fixedHeaderHeight={ this.props.fixedHeaderHeight }
+						streamKey={ this.props.streamKey }
+						preview={ isStreamPost }
+						commentsApiDisabled={ this.props.commentsApiDisabled }
+					/>
+				) }
 			</Card>
 		);
 	}

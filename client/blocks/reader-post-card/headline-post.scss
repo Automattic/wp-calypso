@@ -1,0 +1,135 @@
+@use '@automattic/typography/styles/variables' as *;
+@use '@wordpress/base-styles/breakpoints' as *;
+
+.reader-post-card.card.is-headline {
+	margin: 0;
+	padding: 0;
+	border-radius: 0;
+	box-shadow: none;
+	background: transparent;
+	cursor: auto;
+
+	&[tabindex='-1']:focus {
+		outline: none;
+	}
+}
+
+.reader__card.card.is-x-post.is-headline {
+	align-items: baseline;
+	gap: 8px;
+	padding: 6px 0;
+	border: 0;
+
+	.reader__x-post-avatar {
+		position: static;
+	}
+
+	.reader-post-card__unread-indicator {
+		top: 17px;
+	}
+
+	.reader__post-title {
+		font-size: rem( 15px );
+		line-height: 1.4;
+	}
+}
+
+.headline-post {
+	position: relative;
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+	padding-block: 6px;
+	font-family: $sans;
+	font-size: rem( 15px );
+	line-height: 1.4;
+
+	.reader-post-card__unread-indicator {
+		top: 17px;
+	}
+}
+
+.headline-post__time {
+	flex: 0 0 60px;
+	font-size: rem( 13px );
+	font-variant-numeric: tabular-nums;
+	color: var( --color-text-subtle );
+	white-space: nowrap;
+}
+
+.headline-post__text {
+	flex: 1;
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}
+
+.headline-post__source {
+	color: var( --color-text-subtle );
+
+	a {
+		color: inherit;
+
+		&:hover {
+			text-decoration: underline;
+		}
+	}
+}
+
+.headline-post__author {
+	@media ( max-width: $break-small ) {
+		display: none;
+	}
+}
+
+.headline-post__title {
+	margin: 0;
+	font: inherit;
+	font-weight: 600;
+}
+
+// Needs to override the larger `.reader__content .reader-post-card__title-link:visited`.
+.reader-post-card.card .headline-post__title .reader-post-card__title-link {
+	display: block;
+	font: inherit;
+	color: var( --color-text );
+
+	&:hover {
+		color: var( --color-link );
+	}
+}
+
+.headline-post__options {
+	align-self: flex-start;
+
+	.reader-post-options-menu__ellipsis-menu {
+		margin: 0;
+	}
+
+	.ellipsis-menu__toggle {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 28px;
+		height: 28px;
+		margin-block: -4px;
+		border-radius: 50%;
+
+		&:hover {
+			background-color: var( --reader-stream-button-hover, var( --color-neutral-0 ) );
+		}
+
+		svg {
+			transform: rotate( 90deg );
+		}
+	}
+
+	// Touch screens have no hover, so the menu always shows there.
+	@media ( hover: hover ) {
+		opacity: 0;
+
+		.reader-post-card:is( :hover, :focus-within, .is-selected ) &,
+		&:has( [aria-expanded='true'] ) {
+			opacity: 1;
+		}
+	}
+}

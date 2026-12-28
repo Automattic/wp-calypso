@@ -15,8 +15,8 @@ export function ViewMenu() {
 			label: translate( 'Compact', { context: 'Reader feed view', textOnly: true } ),
 		},
 		{
-			value: 'normal',
-			label: translate( 'Normal', { context: 'Reader feed view', textOnly: true } ),
+			value: 'summary',
+			label: translate( 'Summary', { context: 'Reader feed view', textOnly: true } ),
 		},
 		{
 			value: 'full-post',
