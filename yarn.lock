@@ -11442,7 +11442,7 @@ __metadata:
     webpack: "npm:^5.114.3"
     webpack-cli: "npm:^7.3.3"
     winston: "npm:^3.19.0"
-    ws: "npm:^8.23.3"
+    ws: "npm:^8.23.4"
   languageName: unknown
   linkType: soft
 
@@ -26128,7 +26128,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ws@npm:^8.18.3, ws@npm:^8.19.0, ws@npm:^8.23.3":
+"ws@npm:^8.18.3, ws@npm:^8.19.0, ws@npm:^8.23.4":
   version: 8.23.4
   resolution: "ws@npm:8.23.4"
   peerDependencies:
