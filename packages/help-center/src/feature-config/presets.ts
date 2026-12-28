@@ -16,6 +16,7 @@ const wpcomPreset: HelpCenterFeatureConfig = {
 		zendeskIntegrationKey: null,
 		zendeskConversationTags: [],
 		humanSupportRouting: null,
+		historyChatTypeIcons: false,
 	},
 	home: {
 		recentConversations: true,
@@ -48,6 +49,7 @@ const a4aPreset: HelpCenterFeatureConfig = {
 		zendeskIntegrationKey: null,
 		zendeskConversationTags: [],
 		humanSupportRouting: null,
+		historyChatTypeIcons: false,
 	},
 	home: {
 		recentConversations: false,
@@ -86,6 +88,7 @@ const wooPreset: HelpCenterFeatureConfig = {
 		zendeskConversationTags: [ 'woo_support_flow_help_center' ],
 		// Decides between chat, a ticket, the email form and the forums when a merchant asks for a person.
 		humanSupportRouting: 'woo',
+		historyChatTypeIcons: true,
 	},
 	home: {
 		recentConversations: true,
