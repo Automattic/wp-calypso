@@ -21,6 +21,12 @@ body.is-reader-page .main.reader-stream {
 	&:not(.no-padding) {
 		max-width: $stream-width;
 		padding-inline: 16px;
+
+		@at-root body.is-reader-page .user-profile .main.reader-stream:not(.no-padding) {
+			@media (max-width: $break-small) {
+				padding-inline: 12px;
+			}
+		}
 	}
 
 	&.no-padding {
