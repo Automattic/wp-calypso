@@ -1,7 +1,7 @@
 /**
  * External Dependencies
  */
-import { AgentsManager } from '@automattic/data-stores';
+import * as AgentsManager from '@automattic/data-stores/src/agents-manager';
 import { isAgentTeaserHost } from './utils/is-agent-teaser-host';
 import { isReaderChatHost } from './utils/is-reader-chat-agent';
 

@@ -13,6 +13,7 @@ let mockShowSourcesCount = false;
 
 const SUPPORT_ARTICLE_URL = 'https://wordpress.com/support/domains/';
 const WOO_DOC_URL = 'https://woocommerce.com/document/managing-orders/';
+const WOO_PRODUCT_URL = 'https://woocommerce.com/products/table-rate-shipping/';
 const PAGE_URL = window.location.href;
 const onWooCommerceCom = () => jsdom.reconfigure( { url: 'https://woocommerce.com/my-account/' } );
 
@@ -90,15 +91,27 @@ describe( 'Sources', () => {
 		expect( mockNavigate ).toHaveBeenCalledWith( `/post?link=${ SUPPORT_ARTICLE_URL }` );
 	} );
 
-	/** The article view can't load WooCommerce.com docs, so it showed an empty Support guide. */
-	it( 'opens a WooCommerce.com source in a new tab on WooCommerce.com', async () => {
+	it( 'opens a WooCommerce.com doc in the article view on WooCommerce.com, at its section', async () => {
 		onWooCommerceCom();
-		renderSources( WOO_DOC_URL );
+		renderSources( `${ WOO_DOC_URL }#refunds` );
+
+		const link = screen.getByRole( 'link', { name: 'Managing Orders' } );
+		await userEvent.click( link );
+
+		expect( link ).not.toHaveAttribute( 'target' );
+		expect( mockNavigate ).toHaveBeenCalledWith(
+			`/post?link=${ encodeURIComponent( `${ WOO_DOC_URL }#refunds` ) }`
+		);
+	} );
+
+	it( 'opens another WooCommerce.com page in a new tab on WooCommerce.com', async () => {
+		onWooCommerceCom();
+		renderSources( WOO_PRODUCT_URL );
 
 		const link = screen.getByRole( 'link', { name: 'Managing Orders (opens in a new tab)' } );
 		await userEvent.click( link );
 
-		expect( link ).toHaveAttribute( 'href', WOO_DOC_URL );
+		expect( link ).toHaveAttribute( 'href', WOO_PRODUCT_URL );
 		expect( link ).toHaveAttribute( 'target', '_blank' );
 		expect( link ).toHaveAttribute( 'rel', 'noopener noreferrer' );
 		expect( mockNavigate ).not.toHaveBeenCalled();
@@ -115,7 +128,7 @@ describe( 'Sources', () => {
 		expect( mockNavigate ).toHaveBeenCalledWith( `/post?link=${ WOO_DOC_URL }` );
 	} );
 
-	it( 'records the click on a source that opens in a new tab', async () => {
+	it( 'records the click on a source', async () => {
 		onWooCommerceCom();
 		renderSources( WOO_DOC_URL );
 

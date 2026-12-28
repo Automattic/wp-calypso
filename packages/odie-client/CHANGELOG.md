@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Breaking: Require `@wordpress/api-fetch` 8.4.1, `@wordpress/components` ^45.2.1, `@wordpress/data` ^11.4.1, `@wordpress/element` ^10.4.1, `@wordpress/html-entities` ^5.4.1, `@wordpress/i18n` ^7.4.1, `@wordpress/react-i18n` ^5.4.1 and `@wordpress/url` ^5.4.1.
+- On WooCommerce.com, open links to its docs in the article view instead of a new tab. `isWooDocForArticleView` and `isWooPageForNewTab` replace the `isOnWooCommerceCom` and `isWooCommerceComLink` exports.
 - Draw the attachment preview's remove control as a round badge around `closeSmall`, since `@wordpress/icons` 21 removes `cancelCircleFilled`.
 - Require `@wordpress/icons` ^21.2.1, whose icons are drawn with strokes that take their color from `color` rather than `fill`.
 - Remove the unused `autosize` and `@types/autosize` dependencies.

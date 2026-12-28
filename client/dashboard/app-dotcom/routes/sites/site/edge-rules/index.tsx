@@ -149,8 +149,8 @@ function EdgeRulesList( { site }: { site: Site } ) {
 			{ renderRules() }
 			<EdgeRulesTroubleshooting
 				siteId={ site.ID }
-				canSuspend={ ! data || hasEditableRule( rules, 'enabled' ) }
-				canRestore={ ! data || hasEditableRule( rules, 'suspended' ) }
+				canPause={ ! data || hasEditableRule( rules, 'enabled' ) }
+				canResume={ ! data || hasEditableRule( rules, 'suspended' ) }
 			/>
 		</PageLayout>
 	);
