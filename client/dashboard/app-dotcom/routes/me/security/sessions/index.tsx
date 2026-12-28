@@ -9,7 +9,7 @@ import {
 } from '@automattic/api-queries';
 import config from '@automattic/calypso-config';
 import { browserLocation } from '@automattic/calypso-url';
-import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { Icon } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
@@ -96,9 +96,43 @@ function ActiveSessions() {
 	const locale = useIntlLocale();
 	const dateFormat = new Intl.DateTimeFormat( locale, { dateStyle: 'medium', timeStyle: 'short' } );
 	const countries = new Intl.DisplayNames( locale, { type: 'region' } );
-	const sessions = data.sessions
-		.filter( ( session ) => session.active && Date.parse( session.expires_at ) > Date.now() )
-		.map( ( { device, country_code, region, login_at, session_id, is_current }, index ) => {
+	const activeSessions = data.sessions.filter(
+		( session ) => session.active && Date.parse( session.expires_at ) > Date.now()
+	);
+	const nextExpiry = Math.min(
+		...activeSessions.map( ( session ) => Date.parse( session.expires_at ) )
+	);
+
+	useEffect( () => {
+		if ( ! Number.isFinite( nextExpiry ) ) {
+			return;
+		}
+
+		let timer: ReturnType< typeof setTimeout >;
+		const expire = () => {
+			const delay = nextExpiry - Date.now();
+			if ( delay > 0 ) {
+				timer = setTimeout( expire, Math.min( delay, 2_147_483_647 ) );
+				return;
+			}
+			queryClient.setQueryData< typeof data >(
+				webSessionsQuery( page ).queryKey,
+				( current ) =>
+					current && {
+						...current,
+						sessions: current.sessions.filter(
+							( session ) => Date.parse( session.expires_at ) > Date.now()
+						),
+					}
+			);
+			queryClient.invalidateQueries( { queryKey: webSessionsQueryKey } );
+		};
+		expire();
+		return () => clearTimeout( timer );
+	}, [ nextExpiry, page ] );
+
+	const sessions = activeSessions.map(
+		( { device, country_code, region, login_at, session_id, is_current }, index ) => {
 			const country =
 				country_code && /^[a-z]{2}$/i.test( country_code ) ? countries.of( country_code ) : null;
 			const platform = device.platform === 'Macintosh' ? 'macOS' : device.platform;
@@ -119,9 +153,11 @@ function ActiveSessions() {
 					? dateFormat.format( new Date( login_at ) )
 					: __( 'Sign-in time unavailable' ),
 			};
-		} );
+		}
+	);
 
-	const [ selected, setSelected ] = useState< ( typeof sessions )[ number ] >();
+	const [ selectedId, setSelectedId ] = useState< string >();
+	const selected = sessions.find( ( session ) => session.id === selectedId );
 	const { mutate, isPending } = useMutation( {
 		...withSnackbar( revokeWebSessionMutation(), {
 			success: ( _, { isCurrent } ) => ( isCurrent ? undefined : __( 'Session logged out.' ) ),
@@ -163,7 +199,7 @@ function ActiveSessions() {
 		mutate(
 			{ id: selected.sessionId, isCurrent: selected.isCurrent },
 			{
-				onSettled: () => setSelected( undefined ),
+				onSettled: () => setSelectedId( undefined ),
 			}
 		);
 	};
@@ -180,7 +216,7 @@ function ActiveSessions() {
 							label: __( 'Log out' ),
 							isEligible: ( item ) => Boolean( item.sessionId ),
 							isPrimary: true,
-							callback: ( [ item ] ) => setSelected( item ),
+							callback: ( [ item ] ) => setSelectedId( item.id ),
 						},
 					] }
 					view={ {
@@ -220,7 +256,7 @@ function ActiveSessions() {
 					title={ __( 'Log out this session?' ) }
 					__experimentalHideHeader={ false }
 					isDismissible={ ! isPending }
-					onCancel={ () => ! isPending && setSelected( undefined ) }
+					onCancel={ () => ! isPending && setSelectedId( undefined ) }
 					onConfirm={ confirmLogout }
 					confirmButtonProps={ {
 						label: __( 'Log out' ),
@@ -292,6 +328,22 @@ function SessionsPage( { twoStepEnabled }: { twoStepEnabled: boolean } ) {
 	);
 }
 
+function TwoStepRequired() {
+	const router = useRouter();
+	const { data, isFetchedAfterMount, isSuccess } = useQuery( {
+		...userSettingsQuery(),
+		refetchOnMount: false,
+	} );
+
+	useEffect( () => {
+		if ( isFetchedAfterMount && isSuccess && data.two_step_enabled ) {
+			router.invalidate();
+		}
+	}, [ isFetchedAfterMount, isSuccess, data, router ] );
+
+	return <SessionsPage twoStepEnabled={ false } />;
+}
+
 export function SessionsError( { error }: { error: unknown } ) {
 	const code = sessionAccessError( error );
 	useEffect( () => {
@@ -305,7 +357,7 @@ export function SessionsError( { error }: { error: unknown } ) {
 		return null;
 	}
 	if ( code === 'two_step_required' ) {
-		return <SessionsPage twoStepEnabled={ false } />;
+		return <TwoStepRequired />;
 	}
 	return <UnknownError error={ error } />;
 }

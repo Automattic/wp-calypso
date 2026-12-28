@@ -20,6 +20,7 @@ import '..';
 describe( '<SecuritySessionsScreen>', () => {
 	afterEach( () => {
 		config.disable( 'me/sessions' );
+		vi.useRealTimers();
 		vi.restoreAllMocks();
 	} );
 
@@ -57,6 +58,34 @@ describe( '<SecuritySessionsScreen>', () => {
 		expect( screen.getByText( 'Location unavailable' ) ).toBeVisible();
 		expect( screen.getByText( 'Sign-in time unavailable' ) ).toBeVisible();
 		expect( screen.getAllByRole( 'button', { name: 'Log out' } ) ).toHaveLength( 2 );
+	} );
+
+	test( 'removes an expiring session and closes its confirmation while refreshing the list', async () => {
+		vi.useFakeTimers( { shouldAdvanceTime: true } );
+		const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
+		config.enable( 'me/sessions' );
+		mockUserSettings( { two_step_enabled: true } );
+		mockTeams( [ { slug: 'a8c' } ] );
+		const expiring = { ...session, expires_at: new Date( Date.now() + 60_000 ).toISOString() };
+		const other = {
+			...session,
+			session_id: 'other',
+			is_current: false,
+			device: { platform: 'Linux' },
+		};
+		const api = nock( 'https://public-api.wordpress.com' );
+		api.get( '/wpcom/v2/me/sessions' ).query( true ).reply( 200, [ expiring, other ] );
+		api.get( '/wpcom/v2/me/sessions' ).query( true ).reply( 200, [ other ] );
+		renderRoute( '/me/security/sessions' );
+		const buttons = await screen.findAllByRole( 'button', { name: 'Log out' } );
+		await user.click( buttons[ 0 ] );
+		expect( await screen.findByRole( 'dialog' ) ).toHaveTextContent( 'Windows' );
+
+		await act( () => vi.advanceTimersByTimeAsync( 60_000 ) );
+		await waitFor( () => expect( api.isDone() ).toBe( true ) );
+		expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( 'Windows' ) ).not.toBeInTheDocument();
+		expect( screen.getByText( 'Linux' ) ).toBeVisible();
 	} );
 
 	test( 'pages through 21 sessions using the URL and response totals', async () => {
@@ -201,7 +230,7 @@ describe( '<SecuritySessionsScreen>', () => {
 		expect( screen.queryByText( 'Windows' ) ).not.toBeInTheDocument();
 	} );
 
-	test( 'hides revoked sessions if the refresh requires two-step setup', async () => {
+	test( 'recovers from a two-step setup error after settings refresh', async () => {
 		const { api, confirm, logout } = await openLogout( false );
 		logout.reply( 204 );
 		api
@@ -213,6 +242,13 @@ describe( '<SecuritySessionsScreen>', () => {
 			await screen.findByRole( 'link', { name: 'Set up two-step authentication' } )
 		).toBeVisible();
 		expect( screen.queryByText( 'Windows' ) ).not.toBeInTheDocument();
+
+		api
+			.get( '/wpcom/v2/me/sessions' )
+			.query( true )
+			.reply( 200, [ { ...session, session_id: 'new', device: { platform: 'Linux' } } ] );
+		await act( () => queryClient.refetchQueries( userSettingsQuery() ) );
+		expect( await screen.findByText( 'Linux' ) ).toBeVisible();
 	} );
 
 	async function confirmSessionLogout( status: number ) {
