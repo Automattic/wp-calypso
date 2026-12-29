@@ -53,6 +53,12 @@ const unusedMailboxes = {
 	message: 'Unused mailboxes',
 };
 
+const googlePendingTos = {
+	warning_type: 'warning',
+	warning_slug: 'google_pending_tos_acceptance',
+	message: 'Pending terms of service',
+};
+
 describe( 'mapMailboxToEmail', () => {
 	test( 'uses the status of a warning', () => {
 		const email = mapMailboxToEmail( box, { ...account, warnings: [ domainNotConnected ] } );
@@ -121,6 +127,8 @@ describe( 'mapMailboxToEmail', () => {
 		[ 'expired', true, [] ],
 		[ 'suspended', false, [ unusedMailboxes ] ],
 		[ 'expired', true, [ unusedMailboxes ] ],
+		[ 'suspended', false, [ domainNotConnected, mxRecordsMissing ] ],
+		[ 'expired', true, [ domainNotConnected, mxRecordsMissing ] ],
 	] )(
 		'shows a suspended mailbox as %s when subscription_expired is %s and the warnings are %j',
 		( status, subscriptionExpired, warnings ) => {
@@ -134,6 +142,27 @@ describe( 'mapMailboxToEmail', () => {
 			expect( email.status ).toBe( status );
 		}
 	);
+
+	test( 'tells that the domain of a suspended mailbox is removed', () => {
+		const email = mapMailboxToEmail( box, {
+			...account,
+			status: 'suspended',
+			warnings: [ domainNotConnected ],
+		} );
+
+		expect( email.isDomainRemoved ).toBe( true );
+	} );
+
+	test( 'uses the pending terms status of a suspended Google account', () => {
+		const email = mapMailboxToEmail( box, {
+			...account,
+			account_type: EmailProvider.Google,
+			status: 'suspended',
+			warnings: [ googlePendingTos ],
+		} );
+
+		expect( email.status ).toBe( 'google_pending_tos_acceptance' );
+	} );
 
 	test( 'keeps the unused mailboxes status when the account is active', () => {
 		const email = mapMailboxToEmail( box, { ...account, warnings: [ unusedMailboxes ] } );

@@ -7,6 +7,7 @@ export interface Email {
 	provider: EmailProvider;
 	providerDisplayName: string;
 	domainName: string;
+	isDomainRemoved?: boolean;
 	subscriptionId?: string;
 	productSlug?: string;
 	siteId?: string;
