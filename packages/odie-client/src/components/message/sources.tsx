@@ -6,7 +6,7 @@ import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useOdieAssistantContext } from '../../context';
 import SupportDocLink from '../support-link';
-import { isOnWooCommerceCom, isWooCommerceComLink } from './utils/is-woocommerce-com-link';
+import { isWooDocForArticleView, isWooPageForNewTab } from './utils/is-woocommerce-com-link';
 import type { Message, Source } from '../../types';
 
 export const Sources = ( {
@@ -98,8 +98,11 @@ export const Sources = ( {
 			<div className="odie-chatbox-message-sources">
 				{ sources.length > 0 &&
 					sources.map( ( source, index ) => {
-						// On WooCommerce.com, its docs open in a new tab: the article view can't load them yet.
-						const openInNewTab = isOnWooCommerceCom() && isWooCommerceComLink( source.url );
+						const openInNewTab = isWooPageForNewTab( source.url );
+						// Encoded, so the article view gets the section a Woo doc link points to.
+						const articleLink = isWooDocForArticleView( source.url )
+							? encodeURIComponent( source.url )
+							: source.url;
 
 						return (
 							<SupportDocLink
@@ -118,7 +121,7 @@ export const Sources = ( {
 										href: source.url,
 									} );
 									if ( ! openInNewTab ) {
-										navigate( `/post?link=${ source.url }` );
+										navigate( `/post?link=${ articleLink }` );
 									}
 								} }
 								title={ source.title }

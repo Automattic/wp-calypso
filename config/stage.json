@@ -20,6 +20,7 @@
 	"features": {
 		"100-year-plan/vip": true,
 		"ad-tracking": false,
+		"agent-discovery/force-treatment": false,
 		"akismet/checkout-quantity-dropdown": true,
 		"blackbox": true,
 		"blackbox-login": true,
@@ -50,6 +51,7 @@
 		"current-site/notice": true,
 		"dark-mode": false,
 		"dashboard/wp-beta-program": true,
+		"dev/blackbox-helper": true,
 		"dev/preferences-helper": true,
 		"dev/store-sandbox-helper": true,
 		"difm-offer/force-treatment": false,
@@ -145,6 +147,7 @@
 		"reader/four-for-four": true,
 		"reader/msd-enabled": true,
 		"reader/saved-posts": true,
+		"reader/views": true,
 		"redirect-fallback-browsers": true,
 		"rum-tracking/logstash": true,
 		"safari-idb-mitigation": true,

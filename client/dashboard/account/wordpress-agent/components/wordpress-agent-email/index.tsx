@@ -4,7 +4,6 @@ import {
 	sitePostByEmailSettingsQuery,
 	sitesQuery,
 } from '@automattic/api-queries';
-import { isEnabled } from '@automattic/calypso-config';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button, Notice, Spinner } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
@@ -14,10 +13,8 @@ import { useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { useAuth } from '../../../../app/auth';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
-import { sitePlansRoute } from '../../../../app-dotcom/routes/sites/site/plans/route';
 import { Card, CardBody, CardDivider } from '../../../../components/card';
 import ClipboardInputControl from '../../../../components/clipboard-input-control';
-import RouterLinkButton from '../../../../components/router-link-button';
 import { SectionHeader } from '../../../../components/section-header';
 import { Text } from '../../../../components/text';
 import { isSelfHostedJetpackConnected } from '../../../../utils/site-types';
@@ -35,23 +32,10 @@ function getErrorMessage( error: unknown, fallback: string ): string {
 }
 
 function ViewPlansButton( { site }: { site: Site } ) {
-	if ( ! isEnabled( 'dashboard/plans' ) ) {
-		return (
-			<Button __next40pxDefaultSize variant="primary" href={ getSitePlanUpgradeUrl( site ) }>
-				{ __( 'View plans' ) }
-			</Button>
-		);
-	}
-
 	return (
-		<RouterLinkButton
-			__next40pxDefaultSize
-			variant="primary"
-			to={ sitePlansRoute.fullPath }
-			params={ { siteSlug: site.slug } }
-		>
+		<Button __next40pxDefaultSize variant="primary" href={ getSitePlanUpgradeUrl( site ) }>
 			{ __( 'View plans' ) }
-		</RouterLinkButton>
+		</Button>
 	);
 }
 

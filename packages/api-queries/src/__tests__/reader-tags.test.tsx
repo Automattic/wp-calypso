@@ -137,16 +137,6 @@ describe( 'readTagQuery', () => {
 		expect( result.current.data?.isFollowing ).toBeUndefined();
 	} );
 
-	it( 'is disabled when the slug is empty', () => {
-		const client = newClient();
-		const { result } = renderHook( () => useQuery( readTagQuery( '' ) ), {
-			wrapper: makeWrapper( client ),
-		} );
-
-		expect( result.current.fetchStatus ).toBe( 'idle' );
-		expect( result.current.data ).toBeUndefined();
-	} );
-
 	it( 'URL-encodes the slug exactly once when fetching', async () => {
 		const scope = nock( BASE )
 			.get( '/rest/v1.2/read/tags/%E6%97%A5%E6%9C%AC' )

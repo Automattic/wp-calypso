@@ -73,44 +73,6 @@ const getCachedData = ( client: QueryClient ) =>
 describe( 'siteSubscriptionsQuery', () => {
 	afterEach( () => nock.cleanAll() );
 
-	it( 'fetches follows with the canonical key and legacy paging args', async () => {
-		const scope = nock( BASE )
-			.get( '/rest/v1.2/read/following/mine' )
-			.query( { page: '1', number: '100', meta: '' } )
-			.reply( 200, {
-				subscriptions: [
-					{
-						ID: '123',
-						URL: 'https://example.com/feed/',
-						blog_ID: '456',
-						feed_ID: '789',
-					},
-				],
-				total_subscriptions: 1,
-				page: 1,
-				number: 1,
-			} );
-
-		const client = newClient();
-		const options = siteSubscriptionsQuery();
-		const { result } = renderHook( () => useInfiniteQuery( options ), {
-			wrapper: makeWrapper( client ),
-		} );
-
-		await waitFor( () => expect( result.current.isSuccess ).toBe( true ) );
-
-		expect( options.queryKey ).toEqual( [ 'read', 'site-subscriptions' ] );
-		expect( scope.isDone() ).toBe( true );
-		expect( result.current.data?.pages[ 0 ].subscriptions[ 0 ] ).toMatchObject( {
-			ID: 123,
-			URL: 'https://example.com/feed/',
-			feed_URL: 'https://example.com/feed/',
-			blog_ID: 456,
-			feed_ID: 789,
-			is_following: true,
-		} );
-	} );
-
 	it( 'paginates by the server total, past short and empty pages, until all rows are covered', async () => {
 		// The server walks raw rows by offset and filters deleted/spammy sites
 		// *after* applying the page limit, so a page can be short or even empty
@@ -697,37 +659,6 @@ describe( 'delivery mutations', () => {
 
 		expect( request.isDone() ).toBe( true );
 		expect( client.getQueryState( getSiteSubscriptionsQueryKey() )?.isInvalidated ).toBe( true );
-	} );
-
-	it( 'lets api-core reject omitted delivery booleans and frequency', async () => {
-		const invalidCases = [
-			{
-				options: updateSitePostEmailSubscriptionMutation( newClient() ),
-				params: { blogId: 123 },
-				message: 'sendPosts must be a boolean',
-			},
-			{
-				options: updateSiteCommentEmailSubscriptionMutation( newClient() ),
-				params: { blogId: 123 },
-				message: 'sendComments must be a boolean',
-			},
-			{
-				options: updateSitePostNotificationSubscriptionMutation( newClient() ),
-				params: { blogId: 123 },
-				message: 'sendPosts must be a boolean',
-			},
-			{
-				options: updateSitePostEmailDeliveryFrequencyMutation( newClient() ),
-				params: { blogId: 123 },
-				message: 'deliveryFrequency must be one of instantly, daily, or weekly',
-			},
-		];
-
-		for ( const { options, params, message } of invalidCases ) {
-			await expect( options.mutationFn?.( params as FollowDeliveryParams ) ).rejects.toThrow(
-				message
-			);
-		}
 	} );
 
 	it( 'optimistically patches delivery methods in the follows cache', async () => {

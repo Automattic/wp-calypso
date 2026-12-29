@@ -10,7 +10,10 @@
 	overflow: hidden;
 }
 
-// We manually compose the UI of the dataview without including the view actions, which results in extra padding and a border.
+// When a list starts the card body, the card edge or header already separates the first row.
+.components-card__body:has(
+	> .dataviews-wrapper:first-child > .dataviews-layout__container:first-child > .dataviews-view-list
+),
 .components-card__header
 	+ .components-card__body:has( > .dataviews-wrapper ):not( :has( .dataviews__view-actions ) ) {
 	padding-top: 0;

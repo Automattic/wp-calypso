@@ -10,6 +10,9 @@ const CONFIG: Config & { RETURN_DOM_FRAGMENT: true } = {
 	FORBID_TAGS: [ 'style', 'form', 'input', 'button', 'select', 'textarea' ],
 	// Comments are styled by the Reader, not by themselves, and don't name globals on the page.
 	FORBID_ATTR: [ 'style', 'id', 'name' ],
+	// Embed scripts loaded for the post scan the whole page, comments included, and read their
+	// configuration from data attributes. Comments are never processed as embeds, so they need none.
+	ALLOW_DATA_ATTR: false,
 	RETURN_DOM_FRAGMENT: true,
 };
 

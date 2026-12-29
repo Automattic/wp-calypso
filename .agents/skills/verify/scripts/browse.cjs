@@ -187,7 +187,7 @@ function devServerDownMessage() {
 		'See "Choosing where to test" in .agents/skills/verify/browser.md for what to use instead.' +
 		( os.totalmem() < SMALL_MACHINE_MEMORY
 			? ' This machine has less than 8 GB of memory, so if you start one, start ' +
-				'`yarn start-dashboard:vite`, not `yarn start`, and check only the WordPress.com Dashboard.'
+				'`yarn start-dashboard:vite`, not `yarn start`. It serves the Dashboards, Stepper, signup and checkout only.'
 			: '' );
 	const checkouts = devServerCheckouts();
 	if ( ! checkouts ) {
@@ -933,10 +933,8 @@ async function check( browser, account, target ) {
 		await settled();
 		if ( await isBlank( page ) ) {
 			problems.push(
-				'blank page: it rendered no heading and no main content.' +
-					( isA4ATarget( url ) && isLocalTarget( url )
-						? " A4A needs a dev server started with `yarn start-dashboard`: `yarn start` doesn't serve it."
-						: ' Check the screenshot, and whether the dev server serves this app.' )
+				'blank page: it rendered no heading and no main content. ' +
+					'Check the screenshot, and whether the dev server serves this app.'
 			);
 		}
 
@@ -1022,7 +1020,7 @@ async function main() {
 				( isLocalDashboard
 					? 'Check the Dashboard offline instead: start the dev server with `yarn start-dashboard:vite`, ' +
 						'not `yarn start`, then run this again with --offline. ' +
-						'See "Offline" in .agents/skills/verify/browser.md.'
+						'See .agents/skills/verify/offline.md.'
 					: 'Only the local WordPress.com Dashboard can be checked offline, so skip the browser check ' +
 						'and report it as not done, with this reason.' )
 		);

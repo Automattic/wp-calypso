@@ -10,6 +10,12 @@ import { Stack } from '@wordpress/ui';
 import { Notice } from '../../../../components/notice';
 import { SectionHeader } from '../../../../components/section-header';
 import { Text } from '../../../../components/text';
+import {
+	MAX_REMOVED_HEADERS,
+	getHeaderNameError,
+	getHeaderRisks,
+	isHeaderRule,
+} from '../../utils/headers';
 import { isIpInRange } from '../../utils/ip';
 import {
 	getListValueError,
@@ -119,6 +125,161 @@ function RedirectSettings( { data, entry, errors, disabled, onChange }: SetupSte
 	);
 }
 
+function RewriteSettings( { data, errors, disabled, onChange }: SetupStepProps ) {
+	return (
+		<Stack direction="column" gap="lg">
+			<Stack direction="column" gap="xs">
+				<TextControl
+					label={ __( 'Path' ) }
+					help={ __(
+						'A path on this site, such as /new-page. Leave it empty to keep the original path.'
+					) }
+					value={ data.path }
+					disabled={ disabled }
+					aria-invalid={ !! errors.path }
+					aria-describedby={ errors.path ? 'edge-rule-path-error' : undefined }
+					onChange={ ( path ) => onChange( { path } ) }
+					__next40pxDefaultSize
+					__nextHasNoMarginBottom
+				/>
+				<FieldError id="edge-rule-path-error" message={ errors.path } />
+			</Stack>
+			<Stack direction="column" gap="xs">
+				<TextControl
+					label={ __( 'Query string' ) }
+					help={ __(
+						'Without the question mark, such as lang=en. Leave it empty to keep the original query string.'
+					) }
+					value={ data.query }
+					disabled={ disabled }
+					aria-invalid={ !! errors.query }
+					aria-describedby={ errors.query ? 'edge-rule-query-error' : undefined }
+					onChange={ ( query ) => onChange( { query } ) }
+					__next40pxDefaultSize
+					__nextHasNoMarginBottom
+				/>
+				<FieldError id="edge-rule-query-error" message={ errors.query } />
+			</Stack>
+			<Notice variant="warning" title={ __( 'A wrong path can break pages' ) }>
+				{ __(
+					'Visitors see an error if the new path doesn’t exist. If your site redirects the new path back to the original address, they get stuck in a loop.'
+				) }
+			</Notice>
+		</Stack>
+	);
+}
+
+function getHeaderOperationOption( value: string, isRequest: boolean ) {
+	switch ( value ) {
+		case 'set':
+			return {
+				value,
+				label: __( 'Set a header' ),
+				description: __( 'Add the header, or replace its value.' ),
+			};
+		case 'remove':
+			return {
+				value,
+				label: __( 'Remove headers' ),
+				description: isRequest
+					? __( 'Your site won’t receive them.' )
+					: __( 'Visitors’ browsers won’t receive them.' ),
+			};
+		default:
+			return { value, label: value };
+	}
+}
+
+function HeaderSettings( { data, entry, errors, disabled, onChange }: SetupStepProps ) {
+	const operations = getSchemaEnum< string >( entry, 'operation' ) ?? [ 'set', 'remove' ];
+	const isRequest = data.ruleKey === 'managed.request_header';
+
+	return (
+		<Stack direction="column" gap="lg">
+			<Stack direction="column" gap="xs">
+				<RadioControl
+					label={ __( 'What to do with the header' ) }
+					hideLabelFromVision
+					selected={ data.operation }
+					options={ operations.map( ( value ) => getHeaderOperationOption( value, isRequest ) ) }
+					disabled={ disabled }
+					onChange={ ( operation ) => onChange( { operation } ) }
+				/>
+				<FieldError message={ errors.operation } />
+			</Stack>
+			{ data.operation === 'remove' ? (
+				<ListField
+					label={ __( 'Header names' ) }
+					help={ sprintf(
+						/* translators: %d: the most headers a rule removes, e.g. 32 */
+						__( 'Names such as X-Powered-By. Up to %d.' ),
+						MAX_REMOVED_HEADERS
+					) }
+					value={ data.header }
+					error={ errors.header }
+					disabled={ disabled }
+					getValueError={ ( name ) => getHeaderNameError( data.ruleKey, data.operation, name ) }
+					onChange={ ( header ) => onChange( { header } ) }
+				/>
+			) : (
+				<>
+					<Stack direction="column" gap="xs">
+						<TextControl
+							label={ __( 'Header name' ) }
+							help={
+								isRequest
+									? __( 'A name such as X-Visitor-Country.' )
+									: __( 'A name such as X-Robots-Tag.' )
+							}
+							value={ data.header }
+							disabled={ disabled }
+							aria-invalid={ !! errors.header }
+							aria-describedby={ errors.header ? 'edge-rule-header-error' : undefined }
+							onChange={ ( header ) => onChange( { header } ) }
+							__next40pxDefaultSize
+							__nextHasNoMarginBottom
+						/>
+						<FieldError id="edge-rule-header-error" message={ errors.header } />
+					</Stack>
+					<Stack direction="column" gap="xs">
+						<TextControl
+							label={ __( 'Header value' ) }
+							help={
+								isRequest
+									? __(
+											'Text, or one placeholder on its own that is filled in for each request, such as {{geo.country}}.'
+										)
+									: __( 'Text such as noindex.' )
+							}
+							value={ data.value }
+							disabled={ disabled }
+							aria-invalid={ !! errors.value }
+							aria-describedby={ errors.value ? 'edge-rule-header-value-error' : undefined }
+							onChange={ ( value ) => onChange( { value } ) }
+							__next40pxDefaultSize
+							__nextHasNoMarginBottom
+						/>
+						<FieldError id="edge-rule-header-value-error" message={ errors.value } />
+					</Stack>
+				</>
+			) }
+			{ getHeaderRisks( data ).map( ( { headers, warning } ) => (
+				<Notice
+					key={ warning }
+					variant="warning"
+					title={ sprintf(
+						/* translators: %s: one or more HTTP header names, e.g. "ETag, Cache-Control" */
+						__( 'Be careful with %s' ),
+						joinList( headers )
+					) }
+				>
+					{ warning }
+				</Notice>
+			) ) }
+		</Stack>
+	);
+}
+
 function getIgnoreOption( value: string ) {
 	switch ( value ) {
 		case 'arg':
@@ -174,13 +335,13 @@ function getAllowlistActionOption( value: string ) {
 		case 'allow':
 			return {
 				value,
-				label: __( 'Browser checks and your block rules' ),
-				description: __( 'For addresses that should always get through.' ),
+				label: __( 'Your block and challenge rules' ),
+				description: __( 'For addresses you fully trust.' ),
 			};
 		case 'skip_challenge':
 			return {
 				value,
-				label: __( 'Only browser checks' ),
+				label: __( 'Only your challenge rules' ),
 				description: __( 'Your block rules still apply.' ),
 			};
 		default:
@@ -251,6 +412,11 @@ function AllowlistSettings( {
 				/>
 				<FieldError message={ errors.action } />
 			</Stack>
+			<Notice title={ __( 'This doesn’t turn off WordPress.com’s protection' ) }>
+				{ __(
+					'WordPress.com’s own protection, such as defensive mode, can still challenge or block these addresses.'
+				) }
+			</Notice>
 		</Stack>
 	);
 }
@@ -404,6 +570,18 @@ export default function SetupStep( props: SetupStepProps ) {
 				<Stack direction="column" gap="lg">
 					<SectionHeader title={ __( 'Where to send visitors' ) } level={ 3 } />
 					<RedirectSettings { ...props } />
+				</Stack>
+			) }
+			{ data.ruleKey === 'managed.rewrite' && (
+				<Stack direction="column" gap="lg">
+					<SectionHeader title={ __( 'What to show instead' ) } level={ 3 } />
+					<RewriteSettings { ...props } />
+				</Stack>
+			) }
+			{ isHeaderRule( data.ruleKey ) && (
+				<Stack direction="column" gap="lg">
+					<SectionHeader title={ __( 'What to do' ) } level={ 3 } />
+					<HeaderSettings { ...props } />
 				</Stack>
 			) }
 			{ data.ruleKey === 'managed.cache_ignore_args' && (

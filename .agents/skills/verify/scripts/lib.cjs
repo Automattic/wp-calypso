@@ -7,7 +7,11 @@ const path = require( 'node:path' );
 const REPO_ROOT = path.resolve( __dirname, '../../../..' );
 const e2eRequire = createRequire( path.join( REPO_ROOT, 'test/e2e/package.json' ) );
 
-e2eRequire( 'dotenv' ).config( { path: path.join( REPO_ROOT, '.env' ), quiet: true } );
+try {
+	process.loadEnvFile( path.join( REPO_ROOT, '.env' ) );
+} catch {
+	// `.env` is optional, and a sandbox can block reading it.
+}
 
 const { getDefaultPort } = require(
 	path.join( REPO_ROOT, 'client/server/config/default-port.js' )

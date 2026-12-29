@@ -37,6 +37,7 @@ const TEST_SUPPORTS: Partial< AppConfig[ 'supports' ] > = {
 	notifications: false,
 	commandPalette: false,
 	resurrectedWelcomeModal: false,
+	agentDiscovery: false,
 };
 
 vi.mock( '@automattic/calypso-config', async ( importOriginal ) => ( {

@@ -49,17 +49,15 @@ describe( 'TeaserPanel', () => {
 		renderTeaserPanel();
 
 		expect( screen.getByRole( 'heading', { name: 'Meet the WordPress Agent' } ) ).toBeVisible();
-		expect(
-			screen.getByText(
-				'An AI agent, built right into your site. Ask it to refine your copy, update your design, or handle day-to-day tasks.'
-			)
-		).toBeVisible();
+		expect( screen.getByText( 'day-to-day tasks.' ).parentElement ).toHaveTextContent(
+			'An AI agent, built right into your site. Ask it to refine your copy, update your design, or handle day-to-day tasks.'
+		);
 		expect(
 			screen.getByRole( 'link', { name: 'Upgrade to use the WordPress Agent' } )
 		).toHaveAttribute( 'href', UPGRADE_URL );
-		expect(
-			screen.getByText( 'Included in every paid plan, with a money-back guarantee.' )
-		).toBeVisible();
+		expect( screen.getByText( 'money-back guarantee.' ).parentElement ).toHaveTextContent(
+			'Included in every paid plan, with a money-back guarantee.'
+		);
 		expect( screen.queryByRole( 'textbox' ) ).not.toBeInTheDocument();
 	} );
 

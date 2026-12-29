@@ -1,7 +1,7 @@
 const { execFileSync, spawnSync } = require( 'child_process' );
 const existsSync = require( 'fs' ).existsSync;
 const path = require( 'path' );
-const chalk = require( 'chalk' );
+const { styleText } = require( 'util' );
 
 const phpcsPath = getPathForCommand( 'phpcs' );
 const phpcbfPath = getPathForCommand( 'phpcbf' );
@@ -55,7 +55,7 @@ function getPathForCommand( command ) {
 }
 function linterFailure() {
 	console.log(
-		chalk.red( 'COMMIT ABORTED:' ),
+		styleText( 'red', 'COMMIT ABORTED:' ),
 		'The linter reported some problems. ' +
 			'If you are aware of them and it is OK, ' +
 			'repeat the commit command with --no-verify to avoid this check.'
@@ -76,7 +76,7 @@ function runLinter( command, args ) {
 
 function printPhpcsDocs() {
 	console.log(
-		chalk.red( 'COMMIT ABORTED:' ),
+		styleText( 'red', 'COMMIT ABORTED:' ),
 		'Working with PHP files in this repository requires the PHP Code Sniffer and its dependencies to be installed. Make sure you have composer installed on your machine and from the root of this repository, run `composer install`.'
 	);
 	process.exit( 1 );
@@ -103,7 +103,7 @@ const dirtyFiles = new Set( parseGitDiffToPathArray( [ '--name-only', '--diff-fi
 // we don't want to format any files that are partially staged or unstaged
 dirtyFiles.forEach( ( file ) =>
 	console.log(
-		chalk.red( `${ file } will not be auto-formatted because it has unstaged changes.` )
+		styleText( 'red', `${ file } will not be auto-formatted because it has unstaged changes.` )
 	)
 );
 
