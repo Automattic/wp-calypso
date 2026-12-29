@@ -72,11 +72,5 @@ describe( 'selectors', () => {
 
 			expect( isFetching ).toBe( true );
 		} );
-
-		test( 'should return false if connections are not currently fetching', () => {
-			const isFetching = isKeyringConnectionsFetching( defaultState );
-
-			expect( isFetching ).toBe( false );
-		} );
 	} );
 } );

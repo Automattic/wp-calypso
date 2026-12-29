@@ -3,7 +3,7 @@ import { siteCurrentPlanQuery, siteByIdQuery, sitePurchasesQuery } from '@automa
 import { JetpackLogo } from '@automattic/components/src/logos/jetpack-logo';
 import { useHasEnTranslation } from '@automattic/i18n-utils';
 import { useQuery } from '@tanstack/react-query';
-import { __experimentalText as Text, Icon } from '@wordpress/components';
+import { Icon } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { wordpress } from '@wordpress/icons';
 import { Link, Tooltip, Stack } from '@wordpress/ui';
@@ -15,6 +15,7 @@ import { getPurchaseExpiryStatusText } from '../../../../billing/purchase-status
 import Grid from '../../../../components/grid';
 import OverviewCard from '../../../../components/overview-card';
 import RouterLinkButton from '../../../../components/router-link-button';
+import { Text } from '../../../../components/text';
 import { useSiteIsPreview } from '../../../../hooks/use-site-is-preview';
 import { formatDate } from '../../../../utils/datetime';
 import { wpcomLink } from '../../../../utils/link';
@@ -51,7 +52,7 @@ function SitePlanStats( { site }: { site: Site } ) {
 	return (
 		<Stack direction="column" gap="lg">
 			<SiteStorageStat site={ site } />
-			<SiteBandwidthStat site={ site } />
+			<SiteBandwidthStat key={ site.ID } site={ site } />
 		</Stack>
 	);
 }
@@ -145,7 +146,7 @@ function JetpackPlanCard( {
 							</Tooltip.Root>
 						) ) }
 					</Grid>
-					<Text variant="muted" lineHeight="16px" size={ 12 }>
+					<Text variant="body-sm" tone="muted">
 						{ getJetpackProductsDescription( products ) }
 					</Text>
 				</Stack>

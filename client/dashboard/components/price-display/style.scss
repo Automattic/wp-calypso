@@ -1,0 +1,19 @@
+.dashboard-price-display__currency {
+	font-size: 14px;
+	line-height: 24px;
+}
+
+.dashboard-price-display__currency.is-discounted {
+	font-size: 8px;
+	line-height: 20px;
+}
+
+.dashboard-price-display__amount {
+	font-size: 40px;
+	line-height: 40px;
+}
+
+.dashboard-price-display__amount.is-discounted {
+	font-size: 20px;
+	line-height: 26px;
+}

@@ -8,7 +8,7 @@ import {
 import config from '@automattic/calypso-config';
 import { useSuspenseQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { __experimentalText as Text, Button, TextControl } from '@wordpress/components';
+import { Button, TextControl } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { Link, Stack } from '@wordpress/ui';
@@ -21,6 +21,7 @@ import Notice from '../../../../../components/notice';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import RouterLink from '../../../../../components/router-link';
+import { Text } from '../../../../../components/text';
 import DomainRegistrarBanner from '../../../../../domains/connection-setup/components/domain-registrar-banner';
 import LegacyDomainTransferSetup from '../../../../../domains/connection-setup/components/legacy-domain-transfer-setup';
 import SetupStep from '../../../../../domains/connection-setup/components/setup-step';
@@ -205,7 +206,7 @@ function DomainTransferSetup( { domainName }: { domainName: string } ) {
 				<Card>
 					<CardBody>
 						<Stack direction="column" gap="xl">
-							<Text size="medium" weight={ 500 }>
+							<Text variant="heading-md">
 								{ sprintf(
 									// translators: %s is a domain name
 									__( 'Transferring %s' ),
@@ -261,9 +262,7 @@ function DomainTransferSetup( { domainName }: { domainName: string } ) {
 								</Button>
 							</ButtonStack>
 
-							<Text size="medium" weight={ 500 }>
-								{ __( 'Need help?' ) }
-							</Text>
+							<Text variant="heading-md">{ __( 'Need help?' ) }</Text>
 							<Stack direction="column" gap="sm">
 								<InlineSupportLink supportContext="transfer-domain-name-to-wordpress-com">
 									{ __( 'Domain name transfer guide' ) }

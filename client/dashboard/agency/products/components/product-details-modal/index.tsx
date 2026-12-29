@@ -1,9 +1,10 @@
-import { Button, Icon, Modal, __experimentalText as Text } from '@wordpress/components';
+import { Button, Icon, Modal } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { check, closeSmall, store } from '@wordpress/icons';
 import { Link, Stack } from '@wordpress/ui';
 import { Card, CardBody } from '../../../../components/card';
+import { Text } from '../../../../components/text';
 import PressableAddonDetails from '../../../pressable/components/pressable-addon-details';
 import { isPressableAddon, isWooCommerceProduct } from '../../utils/product-categories';
 import { getWooPaymentsCardCopy } from '../../utils/product-copy';
@@ -79,11 +80,9 @@ export default function ProductDetailsModal( {
 						<Stack gap="md" align="flex-start" justify="flex-start">
 							<ProductTile product={ product } />
 							<Stack direction="column" gap="xs">
-								<Text size={ 20 } weight={ 600 }>
-									{ getProductTitle( product.name ) }
-								</Text>
+								<Text variant="heading-xl">{ getProductTitle( product.name ) }</Text>
 								{ vendor && (
-									<Text variant="muted">
+									<Text tone="muted">
 										{ createInterpolateElement(
 											/* translators: <a /> is the vendor name, linked to their site. */
 											__( 'By <a />' ),
@@ -111,11 +110,11 @@ export default function ProductDetailsModal( {
 						<Card>
 							<CardBody>
 								<Stack gap="md" align="center" justify="flex-start" wrap="wrap">
-									<Text weight={ 500 }>{ __( 'Great for:' ) }</Text>
+									<Text variant="heading-md">{ __( 'Great for:' ) }</Text>
 									{ recommendedFor.map( ( tag ) => (
 										<Stack gap="xs" align="center" justify="flex-start" key={ tag }>
 											<Icon icon={ store } size={ 18 } />
-											<Text variant="muted">{ tag }</Text>
+											<Text tone="muted">{ tag }</Text>
 										</Stack>
 									) ) }
 								</Stack>
@@ -125,12 +124,12 @@ export default function ProductDetailsModal( {
 
 					{ features.length > 0 && (
 						<Stack direction="column" gap="sm">
-							<Text weight={ 500 }>{ __( 'Includes' ) }</Text>
+							<Text variant="heading-md">{ __( 'Includes' ) }</Text>
 							<ul className="dashboard-marketplace-products__list">
 								{ features.map( ( feature ) => (
 									<li key={ feature }>
 										<Icon icon={ check } size={ 20 } />
-										<Text variant="muted">{ feature }</Text>
+										<Text tone="muted">{ feature }</Text>
 									</li>
 								) ) }
 							</ul>
@@ -139,12 +138,12 @@ export default function ProductDetailsModal( {
 
 					{ benefits.length > 0 && (
 						<Stack direction="column" gap="sm">
-							<Text weight={ 500 }>{ __( 'Benefits' ) }</Text>
+							<Text variant="heading-md">{ __( 'Benefits' ) }</Text>
 							<ul className="dashboard-marketplace-products__list">
 								{ benefits.map( ( benefit, index ) => (
 									<li key={ index }>
 										<Icon icon={ check } size={ 20 } />
-										<Text variant="muted">{ benefit }</Text>
+										<Text tone="muted">{ benefit }</Text>
 									</li>
 								) ) }
 							</ul>
@@ -152,7 +151,7 @@ export default function ProductDetailsModal( {
 					) }
 
 					{ isWooPayments && (
-						<Text variant="muted">
+						<Text tone="muted">
 							{ createInterpolateElement(
 								__(
 									'Only sites that have the <a>Automattic for Agencies</a> plugin installed and connected are eligible for revenue share with WooPayments.'
@@ -188,7 +187,7 @@ export default function ProductDetailsModal( {
 							<Stack direction="column" gap="xs">
 								<ProductPrice priceInfo={ priceInfo } currency={ product.currency } size="large" />
 								{ termNote && (
-									<Text variant="muted" size={ 12 }>
+									<Text variant="body-sm" tone="muted">
 										{ termNote }
 									</Text>
 								) }

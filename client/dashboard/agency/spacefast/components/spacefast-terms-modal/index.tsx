@@ -1,6 +1,7 @@
-import { Modal, __experimentalText as Text } from '@wordpress/components';
+import { Modal } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
+import { Text } from '../../../../components/text';
 
 import './style.scss';
 
@@ -30,7 +31,7 @@ export default function SpacefastTermsModal( { onClose }: { onClose: () => void 
 		<Modal title={ __( 'Spacefast offer terms' ) } size="medium" onRequestClose={ onClose }>
 			<Stack direction="column" gap="md" render={ <ul /> } className="a4a-spacefast-terms">
 				{ terms.map( ( term ) => (
-					<Text as="li" key={ term } size={ 15 } lineHeight="24px">
+					<Text variant="body-lg" render={ <li /> } key={ term }>
 						{ term }
 					</Text>
 				) ) }

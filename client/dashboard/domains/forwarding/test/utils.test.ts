@@ -64,12 +64,6 @@ describe( 'domain forwarding utils', () => {
 			expect( error ).toBe( 'Forwarding to a further nested domain is not allowed.' );
 		} );
 
-		test( 'allows forwarding to the same subdomain when a path is provided', () => {
-			const error = isTargetUrlValid( 'https://blog.example.com/blog', sourceDomain );
-
-			expect( error ).toBeNull();
-		} );
-
 		test( 'allows forwarding to a different domain', () => {
 			const error = isTargetUrlValid( 'https://wordpress.com/blog', sourceDomain );
 

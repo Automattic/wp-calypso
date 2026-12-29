@@ -1,14 +1,10 @@
 import { speak } from '@wordpress/a11y';
-import {
-	Button,
-	Modal,
-	__experimentalHeading as Heading,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { Button, Modal, __experimentalHeading as Heading } from '@wordpress/components';
 import { __, isRTL } from '@wordpress/i18n';
 import { check, chevronLeft, chevronRight, closeSmall } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
 import { useEffect, useRef, useState } from 'react';
+import { Text } from '../../../../components/text';
 import ResourceBadges from '../resource-badges';
 import ResourcePreview from '../resource-preview';
 import type { AgencyEnablementResource } from '@automattic/api-core';
@@ -162,9 +158,7 @@ export default function ResourceModal( {
 						>
 							{ resource.name }
 						</Heading>
-						<Text size={ 15 } lineHeight={ 1.45 }>
-							{ resource.description }
-						</Text>
+						<Text variant="body-lg">{ resource.description }</Text>
 					</Stack>
 					<ResourceBadges resource={ resource } showFeatured />
 				</Stack>

@@ -20,10 +20,6 @@
 
 ### Style Conventions
 
-- Prefer `@wordpress/components` for UI primitives (e.g., `Button`, input controls, modals) and the existing design system primitives over writing new custom components or custom CSS wherever possible.
-- Prefer `VStack` and `HStack` from `@wordpress/components` over raw `Flex`, `Grid`, `div`-based layouts, or custom CSS-based layouts unless there is a strong reason not to.
-- Use `Spacer` from `@wordpress/components` when you need to introduce spacing instead of adding custom margins or padding via CSS.
-- Use `Text` from `@wordpress/components` when you need to render text content instead of raw HTML elements like `p`.
 - When you need custom CSS:
   - Use @client/a8c-for-agencies/style.scss as an example.
   - Don't use `&--` & `&__` selectors and write full name when defining styles.

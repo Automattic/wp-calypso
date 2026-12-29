@@ -25,6 +25,11 @@ export interface Header {
 	onMaximize?: () => void;
 	onDismiss: () => void;
 	hasPanelControls?: boolean;
+	isGuideExpanded?: boolean;
+	/**
+	 * Shrinks or expands the panel while it shows a guide. Omit it where the panel has one size.
+	 */
+	onToggleGuideExpanded?: () => void;
 }
 
 export interface SitePicker {

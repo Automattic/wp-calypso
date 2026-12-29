@@ -34,6 +34,8 @@ import type { OmnibarNode, OmnibarNodeBuilders } from '@automattic/omnibar';
 import type { ShoppingCartManagerClient } from '@automattic/shopping-cart';
 
 const onClickResponsiveMenu = () => omnibarEvents.mobileMenu.emit();
+const onClickLink = ( event: React.MouseEvent, node: OmnibarNode ) =>
+	omnibarEvents.linkClick.emit( { event, node } );
 
 export default function OmnibarContainer( {
 	user,
@@ -209,6 +211,7 @@ function ConnectedOmnibar( {
 			<Omnibar
 				nodes={ omnibarNodes }
 				onClickResponsiveMenu={ handleClickResponsiveMenu }
+				onClickLink={ onClickLink }
 				className={ isSupportSession() ? 'is-support-session' : undefined }
 			/>
 			{ shoppingCartPanel }

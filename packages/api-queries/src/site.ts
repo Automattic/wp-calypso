@@ -1,11 +1,10 @@
 import {
-	isInaccessibleJetpackError,
-	fetchSite,
-	deleteSite,
-	launchSite,
-	restoreSite,
 	SITE_FIELDS,
 	SITE_OPTIONS,
+	deleteSite,
+	fetchSite,
+	isInaccessibleJetpackError,
+	restoreSite,
 } from '@automattic/api-core';
 import { mutationOptions, queryOptions } from '@tanstack/react-query';
 import { notFound } from '@tanstack/react-router';
@@ -150,15 +149,6 @@ export const siteDeleteMutation = ( siteId: number ) =>
 				queryClient.invalidateQueries( { queryKey: [ 'site', siteId ] } );
 				queryClient.invalidateQueries( { queryKey: [ 'sites' ] } );
 			}, 1000 );
-		},
-	} );
-
-export const siteLaunchMutation = ( siteId: number ) =>
-	mutationOptions( {
-		meta: { statId: 'site-launch' },
-		mutationFn: () => launchSite( siteId ),
-		onSuccess: () => {
-			queryClient.invalidateQueries( siteQueryFilter( siteId ) );
 		},
 	} );
 

@@ -1,8 +1,8 @@
-import { __experimentalText as Text } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { addQueryArgs } from '@wordpress/url';
 import { getCurrentDashboard } from '../../../../app/routing';
 import { Callout } from '../../../../components/callout';
+import { Text } from '../../../../components/text';
 import { ThemedIllustration } from '../../../../components/themed-illustration';
 import UpsellCTAButton from '../../../../components/upsell-cta-button';
 import { wpcomLink } from '../../../../utils/link';
@@ -15,7 +15,7 @@ export default function DomainTransferUpsellCard() {
 			title={ __( 'Transfer your domain' ) }
 			titleAs="h2"
 			description={
-				<Text variant="muted">
+				<Text tone="muted">
 					{ __(
 						'Transfer your domain and benefit from some of the lowest prices in the business.'
 					) }

@@ -35,7 +35,7 @@ export const MonetizeSubscriptionTerms = ( {
 			timeSinceExpiry: getRelativeTimeString( endDate ),
 		} );
 
-		return <Text intent="error">{ isExpiredToday ? expiredTodayText : expiredFromNowText }</Text>;
+		return <Text tone="error">{ isExpiredToday ? expiredTodayText : expiredFromNowText }</Text>;
 	}
 
 	// Show renewal or expiry for future dates

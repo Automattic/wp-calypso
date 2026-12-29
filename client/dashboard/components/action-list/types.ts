@@ -6,9 +6,10 @@ export interface ActionItemProps extends Omit<
 	'suffix' | 'density' | 'suffixSpacing'
 > {
 	/**
-	 * Renders a button that invokes the related action.
+	 * Renders a button that invokes the related action. Leave it out for an item that
+	 * only gives information.
 	 */
-	actions: React.ReactNode;
+	actions?: React.ReactNode;
 
 	/**
 	 * Controls the layout of the actions relative to content.

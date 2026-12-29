@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import storybookDefaultConfig from '@automattic/calypso-storybook';
+import storybookDefaultConfig from '@automattic/calypso-storybook/vite';
 
 const require = createRequire( import.meta.url );
 const sharedConfig = require( '../config/_shared.json' );
@@ -18,14 +18,17 @@ const storybookConfig = storybookDefaultConfig( {
 		'../packages/help-center/src/**/*.stories.{js,jsx,ts,tsx}',
 		'../packages/site-launch-modals/src/**/*.stories.{ts,tsx}',
 	],
-	webpackAliases: { calypso: path.join( import.meta.dirname, '../client' ) },
-	sassPrelude: `@use 'calypso/assets/stylesheets/shared/_utils.scss' as *;`,
+	aliases: [ { find: /^calypso\//, replacement: path.join( import.meta.dirname, '../client/' ) } ],
 } );
 
 const configData = { ...sharedConfig, ...devConfig };
 
 export default {
 	...storybookConfig,
+
+	// Storybook's Vite builder would copy Calypso's build output into its own.
+	staticDirs: ( dirs ) =>
+		dirs.filter( ( { from } ) => from !== path.join( import.meta.dirname, '../public' ) ),
 
 	previewHead: ( head ) => `
 		${ head }

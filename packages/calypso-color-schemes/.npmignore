@@ -1,3 +1,4 @@
 eslint.config.mjs
 bin
 screenshot@2x.png
+*.tsbuildinfo

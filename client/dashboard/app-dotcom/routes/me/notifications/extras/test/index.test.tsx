@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
 import Snackbars from '../../../../../../app/snackbars';
-import { render as dashboardRender } from '../../../../../../test-utils';
+import { renderLoaded } from '../../../../../../test-utils';
 import MeNotificationsExtrasScreen from '../index';
 import type { UserNotificationSettings, WpcomNotificationSettings } from '@automattic/api-core';
 
@@ -92,7 +92,7 @@ describe( '<MeNotificationsExtrasScreen>', () => {
 		mockGetNotificationSettingsApi();
 		mockGetPreferencesApi();
 
-		dashboardRender(
+		await renderLoaded(
 			<>
 				<Snackbars />
 				<MeNotificationsExtrasScreen />
@@ -121,7 +121,7 @@ describe( '<MeNotificationsExtrasScreen>', () => {
 		mockGetNotificationSettingsApi();
 		mockGetPreferencesApi();
 
-		dashboardRender(
+		await renderLoaded(
 			<>
 				<Snackbars />
 				<MeNotificationsExtrasScreen />
@@ -156,7 +156,7 @@ describe( '<MeNotificationsExtrasScreen>', () => {
 		mockGetNotificationSettingsApi();
 		mockGetPreferencesApi();
 
-		dashboardRender(
+		await renderLoaded(
 			<>
 				<Snackbars />
 				<MeNotificationsExtrasScreen />
@@ -197,7 +197,7 @@ describe( '<MeNotificationsExtrasScreen>', () => {
 		mockGetNotificationSettingsApi( customSettings );
 		mockGetPreferencesApi();
 
-		dashboardRender(
+		await renderLoaded(
 			<>
 				<Snackbars />
 				<MeNotificationsExtrasScreen />
@@ -242,7 +242,7 @@ describe( '<MeNotificationsExtrasScreen>', () => {
 		mockGetNotificationSettingsApi();
 		mockGetPreferencesApi();
 
-		dashboardRender(
+		await renderLoaded(
 			<>
 				<Snackbars />
 				<MeNotificationsExtrasScreen />
@@ -270,7 +270,7 @@ describe( '<MeNotificationsExtrasScreen>', () => {
 			} )
 			.reply( 200, { other: { timeline: { on_this_day: true } } } );
 
-		dashboardRender(
+		await renderLoaded(
 			<>
 				<Snackbars />
 				<MeNotificationsExtrasScreen />
@@ -293,7 +293,7 @@ describe( '<MeNotificationsExtrasScreen>', () => {
 		mockGetNotificationSettingsApi();
 		mockGetPreferencesApi( { 'achievements-global-notifications': 'disabled' } );
 
-		dashboardRender(
+		await renderLoaded(
 			<>
 				<Snackbars />
 				<MeNotificationsExtrasScreen />
@@ -315,7 +315,7 @@ describe( '<MeNotificationsExtrasScreen>', () => {
 				calypso_preferences: { 'achievements-global-notifications': 'disabled' },
 			} );
 
-		dashboardRender(
+		await renderLoaded(
 			<>
 				<Snackbars />
 				<MeNotificationsExtrasScreen />
@@ -339,7 +339,7 @@ describe( '<MeNotificationsExtrasScreen>', () => {
 		mockGetPreferencesApi();
 		mockSaveNotificationSettingsApi( { marketing: true } );
 
-		dashboardRender(
+		await renderLoaded(
 			<>
 				<Snackbars />
 				<MeNotificationsExtrasScreen />
@@ -379,7 +379,7 @@ describe( '<MeNotificationsExtrasScreen>', () => {
 			scheduled_updates: true,
 		} );
 
-		dashboardRender(
+		await renderLoaded(
 			<>
 				<Snackbars />
 				<MeNotificationsExtrasScreen />
@@ -408,7 +408,7 @@ describe( '<MeNotificationsExtrasScreen>', () => {
 			.delay( 1000 ) // Simulate slow response
 			.reply( 200, { wpcom: { marketing: true } } );
 
-		dashboardRender(
+		await renderLoaded(
 			<>
 				<Snackbars />
 				<MeNotificationsExtrasScreen />
@@ -438,7 +438,7 @@ describe( '<MeNotificationsExtrasScreen>', () => {
 			.post( '/rest/v1.1/me/notifications/settings' )
 			.reply( 500, { error: 'Internal server error' } );
 
-		dashboardRender(
+		await renderLoaded(
 			<>
 				<Snackbars />
 				<MeNotificationsExtrasScreen />
@@ -471,7 +471,7 @@ describe( '<MeNotificationsExtrasScreen>', () => {
 			mockGetNotificationSettingsApi();
 			mockGetPreferencesApi();
 
-			dashboardRender( <MeNotificationsExtrasScreen /> );
+			await renderLoaded( <MeNotificationsExtrasScreen /> );
 
 			await screen.findByText( 'Email from WordPress.com' );
 			expect( screen.queryByLabelText( /^Track email opens and clicks/ ) ).not.toBeInTheDocument();
@@ -482,7 +482,7 @@ describe( '<MeNotificationsExtrasScreen>', () => {
 			mockGetPreferencesApi();
 			mockSaveNotificationSettingsApi( { email_tracking: false } );
 
-			const { recordTracksEvent } = dashboardRender(
+			const { recordTracksEvent } = await renderLoaded(
 				<>
 					<Snackbars />
 					<MeNotificationsExtrasScreen />
@@ -510,7 +510,7 @@ describe( '<MeNotificationsExtrasScreen>', () => {
 				.post( '/rest/v1.1/me/notifications/settings' )
 				.reply( 500, { error: 'Internal server error' } );
 
-			const { recordTracksEvent } = dashboardRender(
+			const { recordTracksEvent } = await renderLoaded(
 				<>
 					<Snackbars />
 					<MeNotificationsExtrasScreen />
@@ -539,7 +539,7 @@ describe( '<MeNotificationsExtrasScreen>', () => {
 			// nock matches the body exactly, so an email_tracking key would fail the request.
 			mockSaveNotificationSettingsApi( { marketing: false } );
 
-			dashboardRender(
+			await renderLoaded(
 				<>
 					<Snackbars />
 					<MeNotificationsExtrasScreen />

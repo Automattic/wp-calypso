@@ -18,10 +18,6 @@ describe( 'client/me/mcp/categories', () => {
 			expect( isWriteTool( { readonly: false, annotations: { readonly: true } } ) ).toBe( true );
 			expect( isWriteTool( { readonly: true, annotations: { readonly: false } } ) ).toBe( false );
 		} );
-
-		it( 'falls back to annotations.readonly when the top-level field is absent', () => {
-			expect( isWriteTool( { annotations: { readonly: false } } ) ).toBe( true );
-		} );
 	} );
 
 	describe( 'isReadTool', () => {

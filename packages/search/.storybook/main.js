@@ -1,10 +1,3 @@
-import storybookDefaultConfig from '@automattic/calypso-storybook';
-import webpack from 'webpack';
+import storybookDefaultConfig from '@automattic/calypso-storybook/vite';
 
-export default storybookDefaultConfig( {
-	plugins: [
-		new webpack.ProvidePlugin( {
-			process: 'process/browser.js',
-		} ),
-	],
-} );
+export default storybookDefaultConfig();

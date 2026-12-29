@@ -8,9 +8,11 @@ import {
 	ReactNode,
 	useCallback,
 	useEffect,
+	useEffectEvent,
 	useRef,
 } from 'react';
 import { useChatGPTSettingsCallback } from 'calypso/dashboard/account/social-logins/callback';
+import { recordMcpOAuthStep } from 'calypso/lib/login/mcp-oauth-step';
 import { useSelector, useDispatch } from 'calypso/state';
 import { recordTracksEvent } from 'calypso/state/analytics/actions/record';
 import { isFormDisabled as isFormDisabledSelector } from 'calypso/state/login/selectors';
@@ -20,7 +22,9 @@ import {
 	exchangeSocialAuthCode,
 	type ExchangeCodeForTokenResponse,
 } from './exchange-social-auth-code';
+import { getProviderAttempt, observeRedirectReturn } from './mcp-oauth';
 import { getRedirectUri, SocialService } from './utils';
+import type { McpOAuthAttempt } from 'calypso/lib/login/mcp-oauth-attempt';
 import type { AppState } from 'calypso/types';
 
 import '@automattic/components/styles/wp-button-override.scss';
@@ -32,7 +36,12 @@ export type SocialLoginButtonProps = {
 	label: string;
 	icon: ( props: { isDisabled: boolean } ) => ReactNode;
 	responseHandler: ( response: ExchangeCodeForTokenResponse ) => void;
-	onClick?: ( event: MouseEvent< HTMLButtonElement >, redirectUri: string ) => void;
+	onClick?: (
+		event: MouseEvent< HTMLButtonElement >,
+		redirectUri: string,
+		attempt?: McpOAuthAttempt | null
+	) => void;
+	mcpOAuthAttempt?: McpOAuthAttempt | null;
 	onError?: () => boolean | void;
 	userHasDisconnected?: boolean;
 	isLogin: boolean;
@@ -97,6 +106,7 @@ export const SocialLoginButton = ( {
 	onError,
 	userHasDisconnected,
 	isLogin,
+	mcpOAuthAttempt,
 	overrideRedirectUri,
 	serverMessageErrorCodes,
 }: SocialLoginButtonProps ) => {
@@ -108,6 +118,23 @@ export const SocialLoginButton = ( {
 		service === 'chatgpt' && !! overrideRedirectUri
 	);
 	const initialQuery = useSelector( ( state: AppState ) => state.route?.query?.initial );
+	const currentQuery = useSelector( ( state: AppState ) => state.route?.query?.current );
+	const attempt = getProviderAttempt( currentQuery, {
+		isLogin,
+		mcpOAuthAttempt,
+		overrideRedirectUri,
+	} );
+	// The signup router can replace the initial URL before the button mounts.
+	// A later login route, by contrast, must never inherit an old callback.
+	const observeReturn = useEffectEvent( ( result: 'returned' | 'failure' ) =>
+		observeRedirectReturn(
+			initialQuery,
+			isLogin && currentQuery !== initialQuery ? null : attempt,
+			service,
+			result,
+			isLogin
+		)
+	);
 	const {
 		code,
 		service: requestService,
@@ -152,11 +179,18 @@ export const SocialLoginButton = ( {
 	}, [ dispatch, translate, label ] );
 
 	const exchangeCodeForToken = useCallback(
-		async ( auth_code: string, auth_state: string ) => {
+		async ( auth_code: string, auth_state: string, callbackAttempt: McpOAuthAttempt | null ) => {
+			const method = service === 'paypal' ? 'other' : service;
 			let socialInfo;
 			try {
 				socialInfo = await exchangeSocialAuthCode( service, auth_code, auth_state );
 			} catch ( httpError ) {
+				recordMcpOAuthStep( callbackAttempt, {
+					step: 'exchange',
+					result: 'failure',
+					method,
+					reason: 'exchange_failed',
+				} );
 				const { code: error_code, message } = getErrorFromHTTPError( httpError as object );
 
 				if ( error_code ) {
@@ -187,6 +221,7 @@ export const SocialLoginButton = ( {
 				return;
 			}
 
+			recordMcpOAuthStep( callbackAttempt, { step: 'exchange', result: 'success', method } );
 			dispatch(
 				recordTracksEvent( 'calypso_social_button_auth_code_exchange_success', {
 					social_account_type: service,
@@ -229,6 +264,7 @@ export const SocialLoginButton = ( {
 			}
 
 			if ( ! requestState ) {
+				observeReturn( 'failure' );
 				if ( ! callback.onError?.() ) {
 					callback.handleError();
 				}
@@ -236,7 +272,7 @@ export const SocialLoginButton = ( {
 			}
 		}
 
-		exchangeCodeForToken( code, requestState );
+		exchangeCodeForToken( code, requestState, observeReturn( 'returned' ) );
 	}, [ code, requestState, requestService, service, userHasDisconnected, exchangeCodeForToken ] );
 
 	useEffect( () => {
@@ -244,6 +280,7 @@ export const SocialLoginButton = ( {
 			if ( service === 'chatgpt' ) {
 				scrubChatGPTCallback();
 			}
+			observeReturn( 'failure' );
 			if ( onError?.() ) {
 				return;
 			}
@@ -254,7 +291,7 @@ export const SocialLoginButton = ( {
 	const handleClick = ( e: MouseEvent< HTMLButtonElement > ) => {
 		errorRef.current = e.currentTarget;
 		e.preventDefault();
-		onClick?.( e, stripQueryString( redirectUri ) );
+		onClick?.( e, stripQueryString( redirectUri ), attempt );
 	};
 
 	const eventHandlers = {

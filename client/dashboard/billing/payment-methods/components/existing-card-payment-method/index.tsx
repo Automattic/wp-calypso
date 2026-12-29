@@ -1,7 +1,8 @@
 import { FormStatus, useFormStatus } from '@automattic/composite-checkout';
-import { Button, __experimentalText as Text } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { __, _x, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
+import { Text } from '../../../../components/text';
 import { formatCreditCardExpiry } from '../../../../utils/datetime';
 import { PaymentMethodImage } from '../payment-method-image';
 import type { PaymentMethod, ProcessPayment } from '@automattic/composite-checkout';

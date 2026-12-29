@@ -16,7 +16,8 @@ export interface PostObject {
 	title: string;
 	URL: string;
 	ID: number;
-	site_ID: number;
+	/** Blog the article is on. Missing for WooCommerce.com docs, which can't be rated here. */
+	site_ID?: number;
 	slug: string;
 	source?: string;
 	lesson_navigation?: LessonNavigation;
@@ -31,4 +32,5 @@ export interface ArticleContentProps {
 	isEligibleForChat: boolean;
 	forceEmailSupport: boolean;
 	openLinksInNewTab?: boolean;
+	showOpenPageLink?: boolean;
 }

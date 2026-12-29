@@ -31,7 +31,8 @@
 	"bugs": "https://github.com/Automattic/wp-calypso/issues",
 	"files": [
 		"dist",
-		"src"
+		"src",
+		"!**/*.tsbuildinfo"
 	],
 	"types": "dist/types",
 	"dependencies": {
@@ -67,11 +68,10 @@
 		"postcss": "^8.5.35",
 		"react": "^18.3.1",
 		"react-dom": "^18.3.1",
-		"storybook": "^11.0.7",
+		"storybook": "^11.1.0",
 		"typescript": "npm:@typescript/typescript6@^6.0.2",
-		"vite": "^8.4.4",
-		"vitest": "^5.1.2",
-		"webpack": "^5.113.0"
+		"vite": "^8.4.6",
+		"vitest": "^5.1.2"
 	},
 	"scripts": {
 		"clean": "tsc --build ./tsconfig.json ./tsconfig-cjs.json --clean && rm -rf dist",

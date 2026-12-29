@@ -69,7 +69,7 @@ function UrgentExpiryText( {
 	const locale = useLocale();
 	return (
 		<Text
-			intent={ copy.intent }
+			tone={ copy.intent }
 			title={ formatDate( new Date( purchase.expiry_date ), locale, { dateStyle: 'long' } ) }
 		>
 			{ copy.text ?? untranslatedFallbackText }
@@ -152,7 +152,7 @@ function UrgentExpiryStatus( {
 		: getExpiringSoonRenewalTitle( expiryDateTitle );
 
 	return (
-		<Text intent={ copy.intent }>
+		<Text tone={ copy.intent }>
 			<a
 				className="purchase-expiry-status__renew-link"
 				// On the link rather than the wrapper, so that it describes the link
@@ -334,7 +334,7 @@ export function PurchaseNextRenewal( {
 	return (
 		<Stack direction="column" className="purchase-next-renewal">
 			{ date && (
-				<Text weight={ 500 } intent={ intent } className="purchase-next-renewal__date">
+				<Text variant="heading-md" tone={ intent } className="purchase-next-renewal__date">
 					{ formatDate( new Date( date ), intlLocale, { dateStyle: 'long' } ) }
 					{ intent && <Icon icon={ error } size={ 16 } /> }
 				</Text>

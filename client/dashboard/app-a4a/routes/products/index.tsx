@@ -1,6 +1,5 @@
 import { activeAgencyQuery, agencyProductsQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import { __experimentalText as Text } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { DataViews, filterSortAndPaginate } from '@wordpress/dataviews';
 import { __, _n, sprintf } from '@wordpress/i18n';
@@ -60,6 +59,7 @@ import Grid from '../../../components/grid';
 import { PageHeader } from '../../../components/page-header';
 import PageLayout from '../../../components/page-layout';
 import { SectionHeader } from '../../../components/section-header';
+import { Text } from '../../../components/text';
 import { productsRoute } from './route';
 import type { TileValue } from '../../../agency/products/components/category-tiles';
 import type {
@@ -386,7 +386,12 @@ export default function ProductsScreen() {
 	);
 
 	const isLegacyBilling = agency?.billing_system === 'legacy';
-	const openCart = useCallback( () => setIsCartOpen( true ), [ setIsCartOpen ] );
+	// The cart hangs off the page header, so "View in cart" further down the
+	// page scrolls back up to it.
+	const openCart = useCallback( () => {
+		setIsCartOpen( true );
+		window.scrollTo( { top: 0, behavior: 'smooth' } );
+	}, [ setIsCartOpen ] );
 	// Only a Billing Dragon purchase sets counts in the cart, so only then does a
 	// product in the cart open it.
 	const opensCart = ! isReferralMode && ! isLegacyBilling;
@@ -543,9 +548,8 @@ export default function ProductsScreen() {
 								<>
 									{ getSectionTitle( pickedCategory ) }
 									<Text
-										variant="muted"
-										size={ 15 }
-										weight={ 400 }
+										variant="body-lg"
+										tone="muted"
 										className="dashboard-marketplace-products__job-count"
 									>
 										{ resultCount }
@@ -559,8 +563,8 @@ export default function ProductsScreen() {
 					) }
 					{ filteredItems.length === 0 ? (
 						<Stack direction="column" gap="xs">
-							<Text weight={ 500 }>{ __( 'Sorry, no results found.' ) }</Text>
-							<Text variant="muted">
+							<Text variant="heading-md">{ __( 'Sorry, no results found.' ) }</Text>
+							<Text tone="muted">
 								{ __(
 									'Please try refining your search and filtering to find what you’re looking for.'
 								) }

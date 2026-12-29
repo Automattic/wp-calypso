@@ -2,7 +2,6 @@ import './style.scss';
 import clsx from 'clsx';
 import { useTranslate } from 'i18n-calypso';
 import { useLayoutEffect, useRef, useState, type JSX } from 'react';
-import GravatarIcon from 'calypso/assets/images/icons/gravatar.svg';
 import UserAvatar from 'calypso/blocks/user-avatar';
 import AutoDirection from 'calypso/components/auto-direction';
 import SectionNav from 'calypso/components/section-nav';
@@ -10,6 +9,8 @@ import NavItem from 'calypso/components/section-nav/item';
 import NavTabs from 'calypso/components/section-nav/tabs';
 import { decodeEntities } from 'calypso/lib/formatting';
 import useAchievementsVisibility from 'calypso/reader/components/achievements/use-achievements-visibility';
+import GravatarIcon from 'calypso/reader/components/icons/gravatar-icon';
+import { ViewMenu } from 'calypso/reader/components/view-menu';
 import { useProfileTabVisibility } from 'calypso/reader/data/user-profile';
 import { getUserProfileUrl } from 'calypso/reader/user-profile/user-profile.utils';
 import UserTopSites from '../top-sites';
@@ -112,12 +113,7 @@ const UserProfileHeader = ( { user, view }: UserProfileHeaderProps ): JSX.Elemen
 									rel="noopener noreferrer"
 									aria-label={ translate( 'Go to Gravatar profile' ) }
 								>
-									<img
-										src={ GravatarIcon }
-										alt={ translate( 'Gravatar badge.' ) }
-										width={ 18 }
-										height={ 18 }
-									/>
+									<GravatarIcon label={ translate( 'Gravatar badge.' ) } size={ 18 } />
 								</a>
 							) }
 						</h1>
@@ -125,6 +121,7 @@ const UserProfileHeader = ( { user, view }: UserProfileHeaderProps ): JSX.Elemen
 							<span dir="ltr">@{ user.user_login }</span>
 						</p>
 					</div>
+					{ view === 'posts' && <ViewMenu /> }
 				</div>
 
 				{ user.description && (

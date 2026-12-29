@@ -119,10 +119,6 @@ export function useStepNavigator(
 		navigation.submit?.( { action: 'verify-email' } );
 	}
 
-	function goToSitePickerPage() {
-		navigation.goToStep?.( `sitePicker?from=${ fromSite }` );
-	}
-
 	return {
 		flow,
 		supportLinkModal: false,
@@ -134,7 +130,6 @@ export function useStepNavigator(
 		goToWpAdminImportPage,
 		goToWpAdminWordPressPluginPage,
 		goToAddDomainPage,
-		goToSitePickerPage,
 		goToVerifyEmailPage,
 		navigate: ( path ) => navigator( path ),
 	};

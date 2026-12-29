@@ -6,12 +6,7 @@ import {
 	userSettingsQuery,
 } from '@automattic/api-queries';
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
-import {
-	BaseControl,
-	Button,
-	TextareaControl,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { BaseControl, Button, TextareaControl } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { DataForm, Field, Form, useFormValidity } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
@@ -23,6 +18,7 @@ import { NavigationBlocker } from '../../../../app/navigation-blocker';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { Card, CardBody } from '../../../../components/card';
 import FlashMessage from '../../../../components/flash-message';
+import { Text } from '../../../../components/text';
 import EditGravatar from '../edit-gravatar';
 import EmailSection from '../email-section';
 import EmailVerificationBanner from '../email-verification-banner';
@@ -249,7 +245,7 @@ export default function PersonalDetailsSection() {
 								form={ nameForm }
 								onChange={ handleFieldChange }
 							/>
-							<Text variant="muted">
+							<Text tone="muted">
 								{ __(
 									'Used to fill in forms, such as domain contact details, or whenever we need your official name.'
 								) }

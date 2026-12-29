@@ -8,7 +8,7 @@ import {
 /**
  * A move intent records, for this tab, that the customer committed to moving a source onto a
  * destination: they confirmed it, picked a plan for it, are about to get one from checkout, or
- * skipped plans for a preview site.
+ * chose a preview site.
  *
  * Setting a move up replaces what the destination holds, so the step that does it consumes an
  * intent first. A link, reload or history entry carries no intent (a URL can't write

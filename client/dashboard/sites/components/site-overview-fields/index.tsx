@@ -1,11 +1,11 @@
 import { siteAgencyBlogQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import { __experimentalText as Text } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { Link } from '@wordpress/ui';
 import { MetadataList, MetadataItem } from '../../../components/metadata-list';
 import RouterLink from '../../../components/router-link';
+import { Text } from '../../../components/text';
 import { isSelfHostedJetpackConnected } from '../../../utils/site-types';
 import { getSiteDisplayUrl } from '../../../utils/site-url';
 import { PHPVersion } from '../../php-version/components/php-version-field';
@@ -25,16 +25,16 @@ const HostingProvider = ( { site }: { site: Site } ) => {
 	}
 
 	if ( agencyBlog ) {
-		return <Text variant="muted">{ __( 'Managed by Automattic for Agencies' ) }</Text>;
+		return <Text tone="muted">{ __( 'Managed by Automattic for Agencies' ) }</Text>;
 	}
 
 	const providerName = getSiteProviderName( site );
 	if ( ! providerName && isSelfHostedJetpackConnected( site ) ) {
-		return <Text variant="muted">{ __( 'Connected via Jetpack' ) }</Text>;
+		return <Text tone="muted">{ __( 'Connected via Jetpack' ) }</Text>;
 	}
 
 	return (
-		<Text variant="muted">
+		<Text tone="muted">
 			{ sprintf(
 				/* translators: %s: the hosting provider, e.g.: WordPress.com */
 				__( 'Hosted on %s' ),
@@ -53,7 +53,7 @@ const SiteOverviewFields = ( { site }: { site: Site } ) => {
 	if ( hasSiteRedirect ) {
 		fields.push(
 			<MetadataItem key="redirect">
-				<Text variant="muted">
+				<Text tone="muted">
 					{ createInterpolateElement(
 						/* translators: link: the URL this site is redirected to, e.g.: http://example.com */
 						__( 'Redirects to <link />' ),
@@ -74,7 +74,7 @@ const SiteOverviewFields = ( { site }: { site: Site } ) => {
 		fields.push(
 			<MetadataItem key="wp-version" title={ __( 'WordPress' ) }>
 				{ isSelfHostedJetpackConnected( site ) ? (
-					<Text variant="muted">{ wpVersion }</Text>
+					<Text tone="muted">{ wpVersion }</Text>
 				) : (
 					<RouterLink to={ `/sites/${ site.slug }/settings/wordpress` }>{ wpVersion }</RouterLink>
 				) }

@@ -29,6 +29,8 @@ export type HelpCenterFeatureConfig = {
 		zendeskConversationTags: string[];
 		/** Asks questions and routes requests for a human with this product's table. Null starts a chat. */
 		humanSupportRouting: 'woo' | null;
+		/** In Support history, show the AI icon on AI chats and the Woo logo on Happiness chats. False shows who wrote first. */
+		historyChatTypeIcons: boolean;
 	};
 	home: {
 		/** Show the recent conversations section on the home screen. */
@@ -53,6 +55,18 @@ export type HelpCenterFeatureConfig = {
 	contactForm: {
 		/** Which contact form variant to use. */
 		variant: 'standard' | 'a4a';
+	};
+	article: {
+		/** Open guides in a wider panel, with a button in the header to shrink and expand it. */
+		expandable: boolean;
+		/** Show "Support guide" in the header. Screen readers get it either way. */
+		headerTitle: boolean;
+		/** Link to the guide's own page from an icon in the header instead of under its title. */
+		openPageInHeader: boolean;
+		/** Show the footer with "Get help" under guides. */
+		contactButton: boolean;
+		/** Open a guide's links to other pages in a new tab, so they don't replace the page the Help Center is on. */
+		linksInNewTab: boolean;
 	};
 };
 

@@ -1,9 +1,10 @@
-import { Popover, __experimentalText as Text } from '@wordpress/components';
+import { Popover } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Badge, Link, Stack } from '@wordpress/ui';
 import { useEffect, useRef, useState } from 'react';
 import { CardBody } from '../../../../components/card';
+import { Text } from '../../../../components/text';
 import { formatDate, parseDateAsUTC } from '../../../../utils/datetime';
 
 const BILLING_GUIDE_URL =
@@ -66,7 +67,7 @@ export default function TransferredBadge( { billedFrom, locale }: TransferredBad
 						onFocus={ open }
 						onBlur={ closeSoon }
 					>
-						<Text as="p">
+						<Text render={ <p /> }>
 							{ createInterpolateElement(
 								__(
 									'Your plan is now with Automattic for Agencies. You won’t be billed until <date />.'

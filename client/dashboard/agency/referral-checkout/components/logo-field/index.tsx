@@ -107,9 +107,7 @@ export default function ReferralLogoField( {
 
 	return (
 		<Stack direction="column" gap="sm" className="referral-checkout__logo-field">
-			<Text as="label" weight={ 600 } size={ 11 } upperCase>
-				{ __( 'Your logo (optional)' ) }
-			</Text>
+			<Text variant="heading-sm">{ __( 'Your logo (optional)' ) }</Text>
 			{ value.type === 'none' ? (
 				<>
 					<div className="referral-checkout__logo-drop-area">
@@ -133,7 +131,7 @@ export default function ReferralLogoField( {
 									) }
 								</Text>
 							) ) }
-							<Text variant="muted" size={ 12 }>
+							<Text variant="body-sm" tone="muted">
 								{ __( 'Upload your logo sized at 800px by 320px. JPG or PNG. Max 10 MB.' ) }
 							</Text>
 						</Stack>
@@ -151,7 +149,7 @@ export default function ReferralLogoField( {
 						/>
 					</div>
 					<Stack direction="column" gap="sm" align="flex-start">
-						<Text variant="muted">{ getLabel() }</Text>
+						<Text tone="muted">{ getLabel() }</Text>
 						{ withFilePicker( ( openFileDialog ) => (
 							<Button variant="link" onClick={ openFileDialog }>
 								{ __( 'Use a different logo' ) }
@@ -164,8 +162,8 @@ export default function ReferralLogoField( {
 					</Stack>
 				</Stack>
 			) }
-			{ error && <Text intent="error">{ error }</Text> }
-			<Text variant="muted" size={ 12 }>
+			{ error && <Text tone="error">{ error }</Text> }
+			<Text variant="body-sm" tone="muted">
 				{ __( 'Add a logo to build trust and show this referral comes from you.' ) }
 			</Text>
 		</Stack>

@@ -21,7 +21,6 @@ import type {
 	Site,
 	SiteActivityLog,
 	SiteContextualPlan,
-	SiteEnvironmentInfo,
 	SiteHostingMetrics,
 	SiteMediaStorage,
 	SiteScan,
@@ -340,6 +339,7 @@ function site( ID: number, slug: string, name: string, atomic: boolean ): Site {
 			admin_url: `https://${ slug }/wp-admin/`,
 			created_at: '2024-01-01T00:00:00+00:00',
 			software_version: '6.9',
+			...( ! atomic && { php_version: '8.3' } ),
 			unmapped_url: `https://${ slug }`,
 			is_domain_only: false,
 			is_mapped_domain: false,
@@ -581,23 +581,6 @@ const routes: Route[] = [
 				'activityLogs' | 'pages'
 			> &
 				Record< string, unknown >,
-	],
-	[
-		'GET',
-		/^\/wp\/v2\/sites\/(\d+)\/wp-abilities\/v1\/abilities\/core\/get-environment-info\/run$/,
-		( [ , siteId ] ) =>
-			findSite( siteId )?.is_wpcom_atomic
-				? ( {
-						environment: 'production',
-						php_version: '8.3',
-						db_server_info: '10.11',
-						wp_version: '6.9',
-					} satisfies SiteEnvironmentInfo )
-				: apiError(
-						403,
-						'rest_ability_cannot_execute',
-						'Sorry, you are not allowed to execute this ability.'
-					),
 	],
 	[
 		'GET',

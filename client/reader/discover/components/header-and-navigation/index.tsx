@@ -3,6 +3,7 @@ import { addLocaleToPathLocaleInFront, useLocale } from '@automattic/i18n-utils'
 import { useTranslate, fixMe } from 'i18n-calypso';
 import NavigationHeader from 'calypso/components/navigation-header';
 import { addQueryArgs } from 'calypso/lib/url';
+import { ViewMenu } from 'calypso/reader/components/view-menu';
 import DiscoverNavigation from 'calypso/reader/discover/components/navigation';
 import DiscoverTagsNavigation from 'calypso/reader/discover/components/tags-navigation';
 import ReaderOnboardingGate from 'calypso/reader/onboarding-rsm/gate';
@@ -20,6 +21,7 @@ import type { JSX } from 'react';
 export interface DiscoverHeaderAndNavigationProps {
 	selectedTab: string;
 	selectedTag?: string;
+	showViewMenu?: boolean;
 }
 
 function getSubtitle( selectedTab: string, translate: ReturnType< typeof useTranslate > ) {
@@ -48,7 +50,7 @@ function getSubtitle( selectedTab: string, translate: ReturnType< typeof useTran
 export default function DiscoverHeaderAndNavigation(
 	props: DiscoverHeaderAndNavigationProps
 ): JSX.Element {
-	const { selectedTab, selectedTag } = props;
+	const { selectedTab, selectedTag, showViewMenu = true } = props;
 	const isLoggedIn = useSelector( isUserLoggedIn );
 	const currentLocale = useLocale();
 	const translate = useTranslate();
@@ -66,7 +68,9 @@ export default function DiscoverHeaderAndNavigation(
 					title={ translate( 'Discover' ) }
 					subtitle={ getSubtitle( selectedTab, translate ) }
 					className="discover-stream-header"
-				/>
+				>
+					{ showViewMenu && <ViewMenu /> }
+				</NavigationHeader>
 			) }
 			<ReaderOnboardingGate />
 			<DiscoverNavigation selectedTab={ selectedTab } />

@@ -11,10 +11,7 @@ import { useI18n } from '@wordpress/react-i18n';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import DocumentHead from 'calypso/components/data/document-head';
 import { consumeMoveIntent } from 'calypso/landing/stepper/declarative-flow/migration/move-intent';
-import {
-	canUseStaticSiteImport,
-	type StaticImportIssue,
-} from 'calypso/landing/stepper/declarative-flow/migration/static-import';
+import { getMoveKind } from 'calypso/landing/stepper/declarative-flow/migration/move-kind';
 import { useQuery } from 'calypso/landing/stepper/hooks/use-query';
 import { useSiteQuery } from 'calypso/landing/stepper/hooks/use-site';
 import { getSiteAddresses, isSiteAddress } from 'calypso/landing/stepper/utils/site-address';
@@ -26,7 +23,7 @@ import { getSignupIsNewUserAndClear } from 'calypso/signup/storageUtils';
 import { useSelector } from 'calypso/state';
 import { getCurrentUserId } from 'calypso/state/current-user/selectors';
 import type { Step as StepType } from '../../types';
-import type { ImporterPlatform } from 'calypso/lib/importer/types';
+import type { StaticImportIssue } from 'calypso/landing/stepper/declarative-flow/migration/static-import';
 
 export type SiteMigrationPrepareSubmits =
 	/** A WordPress source's migration, set up on its site. */
@@ -46,7 +43,7 @@ export type SiteMigrationPrepareSubmits =
 	/** A static source's import couldn't start, which the confirmation explains. */
 	| {
 			action: 'import-issue';
-			issue: StaticImportIssue | 'wordpress';
+			issue: StaticImportIssue;
 			siteId?: number;
 			siteSlug?: string;
 	  }
@@ -60,21 +57,14 @@ const HELP_CENTER_STORE = HelpCenter.register();
 // A migration that's already running, or that our team took over, is on its page.
 const isConflict = ( error: unknown ) => isWpError( error ) && error.statusCode === 409;
 
-const getImportIssue = ( error: unknown ): StaticImportIssue | 'wordpress' => {
-	switch ( getStaticSiteImportErrorCode( error ) ) {
-		// The server found WordPress behind the source, which a site migration moves whole.
-		case 'static_site_import_source_is_wordpress':
-			return 'wordpress';
-		case 'static_site_import_source_refused':
-			return 'refused';
-		default:
-			return 'unavailable';
-	}
-};
+const getImportIssue = ( error: unknown ): StaticImportIssue =>
+	getStaticSiteImportErrorCode( error ) === 'static_site_import_source_refused'
+		? 'refused'
+		: 'unavailable';
 
 /**
  * Sets the migration up on its destination, whichever way the customer got here: a paid site they
- * confirmed, a return from checkout, or skipping plans for a preview site, which it builds. Setting
+ * confirmed, a return from checkout, or a preview site, which it builds. Setting
  * up resets a migration, so it takes this tab's move intent first (see `move-intent.ts`).
  *
  * A static source is imported rather than migrated: this starts its import session, which the next
@@ -89,10 +79,7 @@ const SiteMigrationPrepare: StepType< {
 	const siteId = Number( query.get( 'siteId' ) );
 	const { data: site, isError } = useSiteQuery( siteId || undefined );
 	const siteSlug = site?.slug;
-	const isStaticSource = canUseStaticSiteImport(
-		query.get( 'platform' ) as ImporterPlatform | null,
-		query.get( 'from' )
-	);
+	const isStaticSource = getMoveKind( query ) === 'static';
 	const userId = useSelector( getCurrentUserId );
 	const hasStarted = useRef( false );
 	const [ target, setTarget ] = useState< Target >();
@@ -121,7 +108,7 @@ const SiteMigrationPrepare: StepType< {
 	 * starting another, and one already going to another site keeps going there.
 	 */
 	const startImport = async ( from: string, slug?: string ) => {
-		let issue: StaticImportIssue | 'wordpress';
+		let issue: StaticImportIssue;
 		try {
 			const session = await createImportSession( addSchemeIfMissing( from.trim(), 'https' ) );
 			if (

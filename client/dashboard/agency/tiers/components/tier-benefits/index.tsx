@@ -1,4 +1,4 @@
-import { Button, Icon, Tooltip, __experimentalText as Text } from '@wordpress/components';
+import { Button, Icon, Tooltip } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { Badge, Stack } from '@wordpress/ui';
@@ -6,6 +6,7 @@ import { Fragment } from 'react';
 import { Card, CardBody, CardDivider, CardHeader } from '../../../../components/card';
 import RouterLinkButton from '../../../../components/router-link-button';
 import { SectionHeader } from '../../../../components/section-header';
+import { Text } from '../../../../components/text';
 import { getReportAllowance } from '../../../prospect-reports/constants';
 import { getUsageStatus } from '../../../prospect-reports/utils/usage';
 import { getAllTiers } from '../../constants';
@@ -19,6 +20,8 @@ import type {
 } from '../../types';
 import type { Button as ButtonComponent } from '@wordpress/components';
 import type { ComponentProps, ReactNode } from 'react';
+
+import '../../style.scss';
 
 /**
  * "3 of 5 reports used this month" once the agency has used some, otherwise
@@ -225,16 +228,16 @@ function BenefitRow( {
 			) }
 			<Stack direction="column" gap="sm" style={ { flexGrow: 1 } }>
 				<Stack gap="sm" align="center" justify="flex-start">
-					<Text weight={ 500 } variant={ isLocked ? 'muted' : undefined }>
+					<Text variant="heading-md" tone={ isLocked ? 'muted' : undefined }>
 						{ benefit.title }
 					</Text>
 					{ benefit.status && <Badge intent="draft" children={ benefit.status } /> }
 				</Stack>
-				<Text size={ 12 } variant="muted" style={ { textWrap: 'pretty' } }>
+				<Text variant="body-sm" tone="muted" style={ { textWrap: 'pretty' } }>
 					{ benefit.description }
 				</Text>
 				{ usageText && (
-					<Text size={ 12 } weight={ 500 }>
+					<Text variant="body-sm" className="agency-tiers-benefit-usage">
 						{ usageText }
 					</Text>
 				) }

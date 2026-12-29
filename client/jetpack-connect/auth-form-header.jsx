@@ -223,7 +223,13 @@ export class AuthFormHeader extends Component {
 		const safeIconUrl = siteIcon ? safeImageUrl( siteIcon ) : false;
 		const icon = safeIconUrl ? { img: safeIconUrl } : false;
 		const url = decodeEntities( homeUrl );
-		const parsedUrl = new URL( url );
+		let parsedUrl;
+		try {
+			parsedUrl = new URL( url );
+		} catch {
+			// The schema only checks the scheme, so a value like `https://` can still fail to parse.
+			return null;
+		}
 		const path = parsedUrl.pathname === '/' ? '' : parsedUrl.pathname;
 		const site = {
 			admin_url: decodeEntities( siteUrl + '/wp-admin' ),

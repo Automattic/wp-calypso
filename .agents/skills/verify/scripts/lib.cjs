@@ -7,7 +7,11 @@ const path = require( 'node:path' );
 const REPO_ROOT = path.resolve( __dirname, '../../../..' );
 const e2eRequire = createRequire( path.join( REPO_ROOT, 'test/e2e/package.json' ) );
 
-e2eRequire( 'dotenv' ).config( { path: path.join( REPO_ROOT, '.env' ), quiet: true } );
+try {
+	process.loadEnvFile( path.join( REPO_ROOT, '.env' ) );
+} catch {
+	// `.env` is optional, and a sandbox can block reading it.
+}
 
 const { getDefaultPort } = require(
 	path.join( REPO_ROOT, 'client/server/config/default-port.js' )
@@ -151,6 +155,28 @@ function watchForRefusedLogin( page ) {
 	return () => refused;
 }
 
+// Scripted logins look like bots to Blackbox, so use its public "always allow" key, as the E2E
+// specs do. Allowed only via a8c proxy.
+async function routeBlackboxAllowKey( context ) {
+	const allowKey = '1xAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+	await context.route( 'https://blackbox-api.wp.com/v1/collect**', async ( route ) => {
+		const request = route.request();
+		if ( request.method() === 'GET' ) {
+			const url = new URL( request.url() );
+			url.searchParams.set( 'apikey', allowKey );
+			await route.continue( { url: url.toString() } );
+			return;
+		}
+		if ( request.method() === 'POST' ) {
+			await route.continue( {
+				headers: { ...request.headers(), 'x-blackbox-api-key': allowKey },
+			} );
+			return;
+		}
+		await route.continue();
+	} );
+}
+
 async function logInTestAccount( account ) {
 	// Logging in on calypso.localhost can't set the wordpress.com session cookie (it would
 	// be a cross-site cookie), so log in on wordpress.com itself.
@@ -178,6 +204,7 @@ async function logInTestAccount( account ) {
 	const browser = await launchBrowser();
 	try {
 		const context = await browser.newContext();
+		await routeBlackboxAllowKey( context );
 		const page = await context.newPage();
 		// The same steps as TestAccount.authenticate() on a first login, without its login lock:
 		// a killed login leaves that lock behind, and every later login waits on it forever.

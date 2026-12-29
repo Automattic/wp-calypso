@@ -1,7 +1,8 @@
-import { CheckboxControl, Icon, __experimentalText as Text } from '@wordpress/components';
+import { CheckboxControl, Icon } from '@wordpress/components';
 import { published, swatch } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
 import { CollapsibleCard } from '../../../../components/collapsible-card';
+import { Text } from '../../../../components/text';
 
 interface SetupStepProps {
 	expanded: boolean;
@@ -38,9 +39,7 @@ export default function SetupStep( {
 								: 'var(--dashboard-menu-item__color)',
 						} }
 					/>
-					<Text size={ 15 } weight={ 500 }>
-						{ title }
-					</Text>
+					<Text variant="heading-lg">{ title }</Text>
 				</Stack>
 			}
 			expanded={ expanded }

@@ -55,13 +55,17 @@ function buildRecentQueryParams( extras, streamKey ) {
 	return getQueryString( queryParams );
 }
 
+function parseSearchStreamKey( streamKey ) {
+	return JSON.parse( streamKeySuffix( streamKey ) );
+}
+
 /**
  * `search` parses `{ sort, q }` out of the streamKey suffix and (in the
  * legacy data-layer) skipped `getQueryString`, so `meta`/`orderBy` are not
  * defaulted — only `content_width` is added explicitly.
  */
 function buildSearchQueryParams( extras, streamKey ) {
-	const { sort, q } = JSON.parse( streamKeySuffix( streamKey ) );
+	const { sort, q } = parseSearchStreamKey( streamKey );
 	return { sort, q, ...extras, content_width: 675 };
 }
 
@@ -121,6 +125,29 @@ function discoverSubTab( streamKey ) {
 		return 'freshly-pressed';
 	}
 	return 'tags';
+}
+
+/**
+ * Whether a stream lists its posts by the date they were published, so they can be grouped by day.
+ * Others go by popularity, or by when the reader liked or saved a post. All the Saved sorts count as
+ * one stream here, so its layout doesn't change with the sort.
+ */
+export function isOrderedByPublishDate( streamKey = '' ) {
+	switch ( getStreamType( streamKey ) ) {
+		case 'likes':
+		case 'saved':
+		case 'tag_popular':
+		case 'recommendations_posts':
+		case 'custom_recs_posts_with_images':
+		case 'custom_recs_sites_with_images':
+			return false;
+		case 'discover':
+			return [ 'latest', 'tags' ].includes( discoverSubTab( streamKey ) );
+		case 'search':
+			return parseSearchStreamKey( streamKey ).sort === 'date';
+		default:
+			return true;
+	}
 }
 
 /**

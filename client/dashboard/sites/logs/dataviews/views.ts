@@ -40,7 +40,7 @@ export const DEFAULT_SERVER_LOGS_VIEW: View = {
 		density: 'balanced',
 		styles: {
 			date: { maxWidth: '300px', minWidth: '140px' },
-			request_url: { minWidth: '300px' },
+			request_url: { minWidth: '300px', maxWidth: '30vw' },
 			http_referer: { minWidth: '300px' },
 		},
 	},

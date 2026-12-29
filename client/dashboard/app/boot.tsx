@@ -1,3 +1,4 @@
+import './wordpress.scss';
 import { getPersistQueryClientPromise, queryClient } from '@automattic/api-queries';
 import { captureException, initSentry } from '@automattic/calypso-sentry';
 import {
@@ -5,8 +6,6 @@ import {
 	maybeInitializeSupportSession,
 } from '@automattic/calypso-support-session';
 import { createRoot } from 'react-dom/client';
-import '@wordpress/components/build-style/style.css';
-import '@wordpress/commands/build-style/style.css';
 import { loadBilmurSpa } from 'calypso/lib/bilmur-spa/module';
 import loadDevHelpers from 'calypso/lib/load-dev-helpers';
 import wpcom from 'calypso/lib/wp';

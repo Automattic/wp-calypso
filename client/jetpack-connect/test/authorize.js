@@ -187,6 +187,36 @@ describe( 'JetpackAuthorize', () => {
 		).toBeInTheDocument();
 	} );
 
+	describe( 'Woo header site name', () => {
+		afterEach( () => {
+			window.history.replaceState( {}, '', '/' );
+		} );
+
+		test( 'names the site from authQuery, not from the page URL', () => {
+			window.history.replaceState(
+				{},
+				'',
+				'/jetpack/connect/authorize?site_url=https%3A%2F%2Fother.example'
+			);
+			renderWithRedux(
+				<JetpackAuthorize
+					{ ...DEFAULT_PROPS }
+					authQuery={ {
+						...DEFAULT_PROPS.authQuery,
+						from: 'woocommerce-core-profiler',
+						plugin_name: 'jetpack',
+						siteUrl: `https://${ SITE_SLUG }/`,
+					} }
+					translate={ translate }
+				/>
+			);
+
+			expect( screen.getByText( /first need to connect/ ) ).toHaveTextContent(
+				`connect ${ SITE_SLUG } to a WordPress.com account`
+			);
+		} );
+	} );
+
 	test( 'should render with the connector branding when from=jetpack-connector', () => {
 		const { container } = renderWithRedux(
 			<JetpackAuthorize
