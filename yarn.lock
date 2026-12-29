@@ -482,6 +482,8 @@ __metadata:
     "@wordpress/element": "catalog:"
     "@wordpress/i18n": "catalog:"
     "@wordpress/icons": "catalog:"
+    "@wordpress/theme": "catalog:"
+    "@wordpress/theme-build-tools": "catalog:"
     "@wordpress/ui": "catalog:"
     clsx: "npm:^2.1.1"
     react: "npm:^18.3.1 || ^19.0.0"

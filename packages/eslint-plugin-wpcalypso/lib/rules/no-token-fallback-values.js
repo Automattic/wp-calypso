@@ -26,6 +26,8 @@ module.exports = {
 		messages: {
 			noFallback:
 				"Do not add a fallback value for design token '{{ token }}'. The build adds the generated one.",
+			noDynamicFallback:
+				"Do not add a fallback value for design token '{{ token }}'. The build adds the generated one, but only to a complete token name, so write out the full name of each token instead of assembling it.",
 		},
 		schema: [],
 	},
@@ -33,7 +35,8 @@ module.exports = {
 		const report = ( node, text ) => {
 			for ( const [ , name ] of text.matchAll( TOKEN_WITH_FALLBACK ) ) {
 				const token = name.replaceAll( '${}', '${…}' );
-				context.report( { node, messageId: 'noFallback', data: { token } } );
+				const messageId = token === name ? 'noFallback' : 'noDynamicFallback';
+				context.report( { node, messageId, data: { token } } );
 			}
 		};
 

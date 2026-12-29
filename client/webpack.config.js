@@ -79,6 +79,7 @@ const webpackCacheBuildDependencies = [
 	require.resolve( '../build-tools/webpack/require-chunk-callback-plugin' ),
 	require.resolve( '../build-tools/webpack/sections-loader' ),
 	// Workspace config helper modules used to build rules/plugins
+	require.resolve( '@automattic/calypso-build/webpack/ds-token-fallbacks-css-loader' ),
 	require.resolve( '@automattic/calypso-build/webpack/ds-token-fallbacks-loader' ),
 	require.resolve( '@automattic/calypso-build/webpack/file-loader' ),
 	require.resolve( '@automattic/calypso-build/webpack/mini-css-runtime-full-hash' ),

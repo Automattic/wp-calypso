@@ -6,6 +6,8 @@ It is the JavaScript counterpart of the Stylelint rule `plugin-wpds/no-token-fal
 
 This rule is not part of the `recommended` preset, since it needs a build that adds the fallbacks.
 
+The build can't add a fallback to a token name assembled at runtime, so removing the fallback isn't enough there. Write out the full name of each token instead, for example in a map.
+
 ## Rule Details
 
 Examples of **incorrect** code for this rule:
@@ -19,5 +21,10 @@ Examples of **correct** code for this rule:
 
 ```js
 const color = 'var( --wpds-color-stroke-focus )';
+const gaps = {
+	sm: 'var( --wpds-dimension-gap-sm )',
+	md: 'var( --wpds-dimension-gap-md )',
+};
+const gap = gaps[ size ];
 const textColor = 'var( --color-text, #000 )';
 ```

@@ -58,7 +58,7 @@ ruleTester.run( 'no-token-fallback-values', plugin.rules[ 'no-token-fallback-val
 		},
 		{
 			code: 'const gap = `var( --wpds-dimension-gap-${ size }, ${ fallback } )`;',
-			errors: [ error( '--wpds-dimension-gap-${…}' ) ],
+			errors: [ { messageId: 'noDynamicFallback', data: { token: '--wpds-dimension-gap-${…}' } } ],
 		},
 		{
 			code: 'const Box = styled.div`\n\tcolor: var(\n\t\t--wpds-color-stroke-focus,\n\t\tred\n\t);\n`;',
