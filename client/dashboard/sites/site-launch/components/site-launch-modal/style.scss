@@ -40,6 +40,11 @@
 	&[data-preview-loaded='true']::before {
 		display: none;
 	}
+
+	// Calypso caps every iframe at its container's width, which squeezes the scaled-down site.
+	iframe {
+		max-width: none;
+	}
 }
 
 @keyframes site-launch-modal-preview-pulse {
