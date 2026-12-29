@@ -22,9 +22,7 @@ object CalypsoE2ETestsBuildTemplate : Template({
 	}
 
   	params {
-		param("env.NODE_CONFIG_ENV", "test")
 		param("env.PLAYWRIGHT_BROWSERS_PATH", "0")
-		param("env.LOCALE", "en")
 		throttleActionParams()
 		// required in the CTRF report
 		param("env.BRANCH_NAME", "%teamcity.build.branch%")
@@ -82,32 +80,22 @@ object CalypsoE2ETestsBuildTemplate : Template({
 		bashNodeScript {
 			name = "Determine Calypso URL"
 			id = "determine_calypso_url"
+			conditions {
+				matches("DOCKER_IMAGE_BUILD_NUMBER", ".+")
+			}
 			scriptContent = """
-				echo "Determining Calypso URL"
-				FINAL_URL=""
-
 				# Check if both DOCKER_IMAGE_BUILD_NUMBER and CALYPSO_BASE_URL are set
-				if [[ -n "%DOCKER_IMAGE_BUILD_NUMBER%" && -n "%CALYPSO_BASE_URL%" ]]; then
+				if [[ -n "%CALYPSO_BASE_URL%" ]]; then
 					echo "ERROR: Both DOCKER_IMAGE_BUILD_NUMBER and CALYPSO_BASE_URL are set. Please set only one of them."
 					exit 1
 				fi
 
-				# If DOCKER_IMAGE_BUILD_NUMBER is set, use it to get the Calypso URL
-				if [[ -n "%DOCKER_IMAGE_BUILD_NUMBER%" ]]; then
-					echo "Getting Calypso url for build %DOCKER_IMAGE_BUILD_NUMBER%"
-					chmod +x ./bin/get-calypso-live-url.sh
-					FINAL_URL=${'$'}(./bin/get-calypso-live-url.sh %DOCKER_IMAGE_BUILD_NUMBER%)
-					if [[ ${'$'}? -ne 0 ]]; then
-						# Command failed. script result contains stderr
-						echo ${'$'}FINAL_URL
-						exit 1
-					fi
-				elif [[ -n "%CALYPSO_BASE_URL%" ]]; then
-					# CALYPSO_BASE_URL is already set, use it directly
-					echo "Using provided CALYPSO_BASE_URL: %CALYPSO_BASE_URL%"
-					FINAL_URL="%CALYPSO_BASE_URL%"
-				else
-					echo "ERROR: Neither DOCKER_IMAGE_BUILD_NUMBER nor CALYPSO_BASE_URL is set. Please set one of them."
+				echo "Getting Calypso url for build %DOCKER_IMAGE_BUILD_NUMBER%"
+				chmod +x ./bin/get-calypso-live-url.sh
+				FINAL_URL=${'$'}(./bin/get-calypso-live-url.sh %DOCKER_IMAGE_BUILD_NUMBER%)
+				if [[ ${'$'}? -ne 0 ]]; then
+					# Command failed. script result contains stderr
+					echo ${'$'}FINAL_URL
 					exit 1
 				fi
 
@@ -121,36 +109,23 @@ object CalypsoE2ETestsBuildTemplate : Template({
 		bashNodeScript {
 			name = "Determine Dashboard URL"
 			id = "determine_dashboard_url"
+			conditions {
+				matches("DOCKER_IMAGE_BUILD_NUMBER", ".+")
+			}
 			scriptContent = """
-				# Only run if DASHBOARD_BASE_URL needs to be determined
-				if [[ -z "%DASHBOARD_BASE_URL%" && -z "%DOCKER_IMAGE_BUILD_NUMBER%" ]]; then
-					echo "DASHBOARD_BASE_URL not needed, skipping"
-					exit 0
-				fi
-
-				echo "Determining Dashboard URL"
-				FINAL_URL=""
-
 				# Check if both DOCKER_IMAGE_BUILD_NUMBER and DASHBOARD_BASE_URL are set
-				if [[ -n "%DOCKER_IMAGE_BUILD_NUMBER%" && -n "%DASHBOARD_BASE_URL%" ]]; then
+				if [[ -n "%DASHBOARD_BASE_URL%" ]]; then
 					echo "ERROR: Both DOCKER_IMAGE_BUILD_NUMBER and DASHBOARD_BASE_URL are set. Please set only one of them."
 					exit 1
 				fi
 
-				# If DOCKER_IMAGE_BUILD_NUMBER is set, use it to get the Dashboard URL
-				if [[ -n "%DOCKER_IMAGE_BUILD_NUMBER%" ]]; then
-					echo "Getting Dashboard url for build %DOCKER_IMAGE_BUILD_NUMBER%"
-					chmod +x ./bin/get-calypso-live-url.sh
-					FINAL_URL=${'$'}(./bin/get-calypso-live-url.sh %DOCKER_IMAGE_BUILD_NUMBER% dashboard)
-					if [[ ${'$'}? -ne 0 ]]; then
-						# Command failed. script result contains stderr
-						echo ${'$'}FINAL_URL
-						exit 1
-					fi
-				elif [[ -n "%DASHBOARD_BASE_URL%" ]]; then
-					# DASHBOARD_BASE_URL is already set, use it directly
-					echo "Using provided DASHBOARD_BASE_URL: %DASHBOARD_BASE_URL%"
-					FINAL_URL="%DASHBOARD_BASE_URL%"
+				echo "Getting Dashboard url for build %DOCKER_IMAGE_BUILD_NUMBER%"
+				chmod +x ./bin/get-calypso-live-url.sh
+				FINAL_URL=${'$'}(./bin/get-calypso-live-url.sh %DOCKER_IMAGE_BUILD_NUMBER% dashboard)
+				if [[ ${'$'}? -ne 0 ]]; then
+					# Command failed. script result contains stderr
+					echo ${'$'}FINAL_URL
+					exit 1
 				fi
 
 				# Set the DASHBOARD_BASE_URL parameter for other steps to use
@@ -164,6 +139,9 @@ object CalypsoE2ETestsBuildTemplate : Template({
 		bashNodeScript {
 			name = "Set extra environment variables"
 			id = "set_extra_env_vars"
+			conditions {
+				matches("EXTRA_ENV_VARS", ".+")
+			}
 			scriptContent = """
 				# Parse EXTRA_ENV_VARS param (KEY=value pairs) and set as TeamCity env params.
 				# Pairs are separated by semicolons. A value with no semicolon keeps the
@@ -279,8 +257,6 @@ object CalypsoE2ETestsBuildTemplate : Template({
 			name = "Upload CTRF report"
 			id = "upload_ctrf_report"
 			scriptContent = """
-				export E2E_SECRETS_KEY="%E2E_SECRETS_ENCRYPTION_KEY_CURRENT%"
-
 				# Find and upload CTRF report if it exists
 				CTRF_REPORT=${'$'}(find test/e2e/output -name "ctrf-report-*.json" -type f | head -n 1)
 
