@@ -202,7 +202,6 @@
 		"@wp-playground/mcp": "3.1.72",
 		"@zip.js/zip.js": "2.8.17",
 		"calypso": "workspace:^",
-		"d3-time-format": "^4.1.1",
 		"debug": "^4.4.3",
 		"enhanced-resolve": "^5.27.3",
 		"http-proxy-middleware": "^4.2.2",
