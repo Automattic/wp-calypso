@@ -23,8 +23,31 @@ export function ShareInviteControls( { onClick }: { onClick?: () => void } ) {
 	const primarySiteId = useSelector( getPrimarySiteId );
 	const blogName = useSelector( ( state ) => getSiteTitle( state, primarySiteId ) );
 	const { isActive, isLoaded, isSharingEnabled, isNoticeSeen } = useShareInviteSettings();
-	const mutation = useMutation( updateReadShareInviteSettingsMutation( queryClient ) );
-	const { mutate } = mutation;
+	const settingsMutation = updateReadShareInviteSettingsMutation( queryClient );
+	const { mutate } = useMutation( settingsMutation );
+	// Choosing the switch closes and unmounts the menu before the save finishes, and callbacks
+	// passed to `mutate()` don't run after unmount, so the notices live on the mutation itself.
+	const { mutate: saveSharing } = useMutation( {
+		...settingsMutation,
+		onSuccess: ( ...args ) => {
+			settingsMutation.onSuccess?.( ...args );
+			dispatch(
+				successNotice(
+					args[ 1 ].share_invite_enabled
+						? translate( 'Links you share will show your name again.' )
+						: translate(
+								'Your links won’t show your name. Links you shared before won’t identify you either.'
+							),
+					{ duration: 5000 }
+				)
+			);
+		},
+		onError: () => {
+			dispatch(
+				errorNotice( translate( 'Couldn’t change your sharing setting. Please try again.' ) )
+			);
+		},
+	} );
 
 	// People without a blog have nothing to invite readers to.
 	const isVisible = isActive && isLoaded && !! primarySiteId;
@@ -55,26 +78,7 @@ export function ShareInviteControls( { onClick }: { onClick?: () => void } ) {
 				source: 'share_menu',
 			} )
 		);
-		mutation.mutate(
-			{ share_invite_enabled: enabled },
-			{
-				onSuccess: () =>
-					dispatch(
-						successNotice(
-							enabled
-								? translate( 'Links you share will show your name again.' )
-								: translate(
-										'Your links won’t show your name. Links you shared before won’t identify you either.'
-									),
-							{ duration: 5000 }
-						)
-					),
-				onError: () =>
-					dispatch(
-						errorNotice( translate( 'Couldn’t change your sharing setting. Please try again.' ) )
-					),
-			}
-		);
+		saveSharing( { share_invite_enabled: enabled } );
 	};
 
 	const description = isSharingEnabled

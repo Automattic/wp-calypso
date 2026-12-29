@@ -62,10 +62,17 @@ export function useShareLink( post: ShareablePost, options: { enabled?: boolean 
 	const { isActive, isLoaded, isSharingEnabled } = useShareInviteSettings( { enabled } );
 	const wantsCode =
 		enabled && isActive && isLoaded && isSharingEnabled && canCarryShareCode( post );
-	const { data: code } = useQuery( {
+	const {
+		data: code,
+		isSuccess,
+		isFetchedAfterMount,
+	} = useQuery( {
 		...readShareCodeQuery( post.site_ID, post.ID ),
 		enabled: wantsCode,
 	} );
 
-	return wantsCode && code ? addShareCode( post.URL, code ) : post.URL;
+	// Only a code the server confirmed for this opening: an older one may have been revoked, and
+	// a refused request keeps the previous data.
+	const isConfirmed = isSuccess && isFetchedAfterMount;
+	return wantsCode && code && isConfirmed ? addShareCode( post.URL, code ) : post.URL;
 }

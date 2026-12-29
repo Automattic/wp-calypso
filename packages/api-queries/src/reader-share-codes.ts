@@ -14,7 +14,9 @@ export const readShareCodeQuery = ( blogId?: number, postId?: number ) =>
 		// returns the same code for the same user and post, so it's safe to read as a query.
 		queryFn: () => createReadShareCode( { blogId: blogId!, postId: postId! } ),
 		select: ( data ) => data.code,
-		staleTime: Infinity,
+		// Sharing can be turned off from another screen or tab, which revokes the code, so ask
+		// again on each opening instead of keeping one.
+		gcTime: 0,
 		// A refusal (sharing off, private or unsupported post) won't change on retry, and the
 		// share menu falls back to the plain link.
 		retry: false,

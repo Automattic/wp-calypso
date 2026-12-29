@@ -220,6 +220,7 @@
 	color: var(--color-text-subtle);
 	font-size: $font-body-extra-small;
 	line-height: 1.5;
+	text-align: start;
 	white-space: normal;
 }
 
@@ -243,5 +244,6 @@
 
 .popover__menu-item.reader-share__invite-toggle span {
 	margin-inline-start: 0;
+	text-align: start;
 	white-space: normal;
 }
