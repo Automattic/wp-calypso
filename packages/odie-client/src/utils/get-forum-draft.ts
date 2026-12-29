@@ -19,5 +19,9 @@ export const getForumDraft = ( message: Message ): ForumDraft | undefined => {
 		return undefined;
 	}
 
-	return { title: form.title, content: form.content };
+	return {
+		title: form.title,
+		content: form.content,
+		...( typeof form.locale === 'string' && form.locale && { locale: form.locale } ),
+	};
 };

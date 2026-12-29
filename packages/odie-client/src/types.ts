@@ -114,12 +114,16 @@ export type Source = {
 export type ForumDraft = {
 	title: string;
 	content: string;
+	/** The language of the forum the draft was written for. */
+	locale?: string;
 };
 
 export type ForumTopicResponse = {
 	success: boolean;
 	topic_ID: number;
 	topic_URL: string;
+	/** Whether the topic needs a moderator's approval before it's public. */
+	is_pending?: boolean;
 };
 
 type InquiryType =

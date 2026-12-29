@@ -7,6 +7,8 @@ type ForumDraftState = ForumDraft & {
 	isCollapsed: boolean;
 	status: 'editing' | 'posting' | 'failed' | 'posted';
 	topicUrl?: string;
+	/** Whether the posted question needs a moderator's approval before it's public. */
+	isAwaitingApproval?: boolean;
 };
 
 // Kept outside React, since the chat unmounts when the user visits another Help Center screen.
@@ -14,24 +16,35 @@ type ForumDraftState = ForumDraft & {
 const states = new Map< string, ForumDraftState >();
 const listeners = new Set< () => void >();
 
-// The bot's draft is stored with its message, so it comes back when the page reloads. Only what is
-// already public is saved: the edits may have private details.
+// The bot's draft is stored with its message, so it comes back when the page reloads. Only a
+// posted question's title and link are saved: unposted edits may have private details.
 const getStorageKey = ( id: string ) => `odie-posted-forum-draft-${ id }`;
 
 const getPostedState = ( id: string ): Partial< ForumDraftState > | undefined => {
 	try {
 		const posted = JSON.parse( window.localStorage.getItem( getStorageKey( id ) ) ?? 'null' );
 		return posted
-			? { title: posted.title, topicUrl: posted.topicUrl, status: 'posted' }
+			? {
+					title: posted.title,
+					topicUrl: posted.topicUrl,
+					isAwaitingApproval: posted.isAwaitingApproval,
+					status: 'posted',
+				}
 			: undefined;
 	} catch {
 		return undefined;
 	}
 };
 
-const savePostedState = ( id: string, { title, topicUrl }: ForumDraftState ) => {
+const savePostedState = (
+	id: string,
+	{ title, topicUrl, isAwaitingApproval }: ForumDraftState
+) => {
 	try {
-		window.localStorage.setItem( getStorageKey( id ), JSON.stringify( { title, topicUrl } ) );
+		window.localStorage.setItem(
+			getStorageKey( id ),
+			JSON.stringify( { title, topicUrl, isAwaitingApproval } )
+		);
 	} catch {
 		// Without storage, the draft shows again after a reload.
 	}

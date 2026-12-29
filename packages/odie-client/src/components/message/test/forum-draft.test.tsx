@@ -5,11 +5,15 @@ import { type Mock, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import wpcomRequest from 'wpcom-proxy-request';
 import { useOdieAssistantContext } from '../../../context';
+import { isForumTestEnvironment } from '../../../utils/is-forum-test-environment';
 import { ForumDraft } from '../forum-draft';
 
 vi.mock( 'wpcom-proxy-request', () => ( {
 	default: vi.fn(),
 	canAccessWpcomApis: () => true,
+} ) );
+vi.mock( '../../../utils/is-forum-test-environment', () => ( {
+	isForumTestEnvironment: vi.fn( () => false ),
 } ) );
 vi.mock( '../../../context', () => ( { useOdieAssistantContext: vi.fn() } ) );
 
@@ -18,11 +22,12 @@ const trackEvent = vi.fn();
 const renderDraft = ( {
 	isMock = false,
 	messageId,
-}: { isMock?: boolean; messageId?: number } = {} ) =>
+	locale,
+}: { isMock?: boolean; messageId?: number; locale?: string } = {} ) =>
 	render(
 		<QueryClientProvider client={ new QueryClient() }>
 			<ForumDraft
-				draft={ { title: 'Homepage', content: 'How do I get it back?' } }
+				draft={ { title: 'Homepage', content: 'How do I get it back?', locale } }
 				isMock={ isMock }
 				messageId={ messageId }
 			/>
@@ -48,7 +53,7 @@ beforeEach( () => {
 } );
 
 describe( 'ForumDraft', () => {
-	it( 'posts the edited question without the site, and links to it', async () => {
+	it( 'posts the edited question with the site hidden, and links to it', async () => {
 		renderDraft();
 		await userEvent.type( screen.getByLabelText( 'Question' ), ' Thanks!' );
 		await post();
@@ -62,15 +67,70 @@ describe( 'ForumDraft', () => {
 		expect( body ).toMatchObject( {
 			subject: 'Homepage',
 			message: 'How do I get it back? Thanks!',
+			locale: 'en',
 			hide_blog_info: true,
+			blog_id: 123,
+			blog_url: 'https://mysite.wordpress.com',
+			is_ai_drafted: true,
+			should_use_test_forums: false,
 		} );
-		expect( body ).not.toHaveProperty( 'blog_url' );
-		expect( body ).not.toHaveProperty( 'blog_id' );
 	} );
 
-	it( 'sends the site only when the user includes it', async () => {
+	it( 'sends an empty site address when no site is selected', async () => {
+		( useOdieAssistantContext as Mock ).mockReturnValue( { trackEvent } );
 		renderDraft();
+		expect( screen.queryByLabelText( 'Include my site address' ) ).toBeNull();
+		await post();
+
+		const { body } = ( wpcomRequest as Mock ).mock.calls[ 0 ][ 0 ];
+		expect( body ).toMatchObject( { hide_blog_info: true, blog_url: '' } );
+		expect( body.blog_id ).toBeUndefined();
+	} );
+
+	it( "posts to the forum in the draft's language", async () => {
+		renderDraft( { locale: 'es' } );
+		await post();
+
+		expect( ( wpcomRequest as Mock ).mock.calls[ 0 ][ 0 ].body.locale ).toBe( 'es' );
+	} );
+
+	it( 'posts to the test forums in test environments', async () => {
+		( isForumTestEnvironment as Mock ).mockReturnValueOnce( true );
+		renderDraft();
+		await post();
+
+		expect( ( wpcomRequest as Mock ).mock.calls[ 0 ][ 0 ].body.should_use_test_forums ).toBe(
+			true
+		);
+	} );
+
+	it( 'says when the question is waiting for approval, also after a reload', async () => {
+		( wpcomRequest as Mock ).mockResolvedValue( {
+			success: true,
+			topic_ID: 1,
+			topic_URL: 'https://wordpress.com/forums/topic/homepage/',
+			is_pending: true,
+		} );
+		renderDraft( { messageId: 5 } );
+		await post();
+
+		expect( await screen.findByText( 'Your question is waiting for approval' ) ).toBeVisible();
+		expect( screen.queryByText( 'Your question is on the forum' ) ).toBeNull();
+		expect( screen.queryByRole( 'link', { name: /View your post/ } ) ).toBeNull();
+
+		vi.resetModules();
+		const { useForumDraftState } = await import( '../../../hooks/use-forum-draft-state' );
+		const { result } = renderHook( () =>
+			useForumDraftState( { title: 'Homepage', content: 'How do I get it back?' }, 5 )
+		);
+		expect( result.current[ 0 ] ).toMatchObject( { status: 'posted', isAwaitingApproval: true } );
+	} );
+
+	it( 'shows the site in the post only when the user includes it', async () => {
+		renderDraft();
+		expect( screen.getByText( /moderators and staff can still see/ ) ).toBeVisible();
 		await userEvent.click( screen.getByLabelText( 'Include my site address' ) );
+		expect( screen.getByText( /Only logged-in users will see mysite/ ) ).toBeVisible();
 		await post();
 
 		expect( ( wpcomRequest as Mock ).mock.calls[ 0 ][ 0 ].body ).toMatchObject( {

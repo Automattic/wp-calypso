@@ -7,8 +7,9 @@ import {
 	TextControl,
 } from '@wordpress/components';
 import { sprintf } from '@wordpress/i18n';
-import { globe, Icon, published } from '@wordpress/icons';
+import { globe, Icon, pending, published } from '@wordpress/icons';
 import { useI18n } from '@wordpress/react-i18n';
+import clsx from 'clsx';
 import { useEffect, useId, useRef } from 'react';
 import { useOdieAssistantContext } from '../../../context';
 import { useSubmitForumTopic } from '../../../data/use-submit-forum-topic';
@@ -33,14 +34,16 @@ export const ForumDraft = ( {
 	isMock?: boolean;
 } ) => {
 	const { __ } = useI18n();
-	const locale = useLocale();
+	const userLocale = useLocale();
 	const headingId = useId();
 	const formRef = useRef< HTMLFormElement >( null );
 	const headingRef = useRef< HTMLHeadingElement >( null );
 	const { selectedSiteId, selectedSiteURL, trackEvent } = useOdieAssistantContext();
 	const selectedUrl = selectedSiteURL || ( isMock ? FORUM_DRAFT_MOCK_SITE_URL : null );
-	const [ { title, content, site, isCollapsed, status, topicUrl }, updateState ] =
-		useForumDraftState( draft, messageId, isMock );
+	const [
+		{ title, content, site, isCollapsed, status, topicUrl, isAwaitingApproval },
+		updateState,
+	] = useForumDraftState( draft, messageId, isMock );
 
 	const isPending = status === 'posting';
 	const isPosted = status === 'posted';
@@ -64,10 +67,14 @@ export const ForumDraft = ( {
 
 	const { mutate } = useSubmitForumTopic( {
 		isMock,
-		onSuccess: ( { topic_URL } ) => {
+		onSuccess: ( { topic_URL, is_pending } ) => {
 			// The user may be writing in the chat by now.
 			shouldFocusHeadingRef.current = !! formRef.current?.contains( document.activeElement );
-			updateState( { status: 'posted', topicUrl: topic_URL } );
+			updateState( {
+				status: 'posted',
+				topicUrl: topic_URL,
+				isAwaitingApproval: !! is_pending,
+			} );
 			track( 'forum_draft_posted', {
 				is_edited: title !== draft.title || content !== draft.content,
 				is_site_included: !! site,
@@ -98,15 +105,24 @@ export const ForumDraft = ( {
 		mutate( {
 			subject: title.trim(),
 			message: content.trim(),
-			locale,
-			site: site ?? undefined,
+			locale: draft.locale ?? userLocale,
+			site: site ?? ( selectedUrl ? { id: selectedSiteId, url: selectedUrl } : undefined ),
+			isSitePublic: !! site,
 		} );
 	};
 
 	if ( isPosted ) {
 		return (
-			<section className="odie-forum-draft is-posted" aria-labelledby={ headingId }>
-				<Icon icon={ published } className="odie-forum-draft__posted-icon" />
+			<section
+				className={ clsx( 'odie-forum-draft is-posted', {
+					'is-awaiting-approval': isAwaitingApproval,
+				} ) }
+				aria-labelledby={ headingId }
+			>
+				<Icon
+					icon={ isAwaitingApproval ? pending : published }
+					className="odie-forum-draft__posted-icon"
+				/>
 				<div>
 					<h3
 						id={ headingId }
@@ -114,10 +130,20 @@ export const ForumDraft = ( {
 						tabIndex={ -1 }
 						className="odie-forum-draft__heading"
 					>
-						{ __( 'Your question is on the forum', __i18n_text_domain__ ) }
+						{ isAwaitingApproval
+							? __( 'Your question is waiting for approval', __i18n_text_domain__ )
+							: __( 'Your question is on the forum', __i18n_text_domain__ ) }
 					</h3>
 					<p className="odie-forum-draft__posted-title">{ title.trim() }</p>
-					{ topicUrl && (
+					{ isAwaitingApproval && (
+						<p className="odie-forum-draft__posted-note">
+							{ __(
+								'It will show on the forum once a moderator approves it.',
+								__i18n_text_domain__
+							) }
+						</p>
+					) }
+					{ topicUrl && ! isAwaitingApproval && (
 						<ExternalLink href={ topicUrl }>
 							{ __( 'View your post', __i18n_text_domain__ ) }
 						</ExternalLink>
@@ -188,10 +214,13 @@ export const ForumDraft = ( {
 						site
 							? sprintf(
 									/* translators: %s is a site address, such as example.wordpress.com. */
-									__( 'Your post will show %s.', __i18n_text_domain__ ),
+									__( 'Only logged-in users will see %s in your post.', __i18n_text_domain__ ),
 									site.url.replace( /^https?:\/\//, '' ).replace( /\/$/, '' )
 								)
-							: undefined
+							: __(
+									'Forum moderators and staff can still see your site address.',
+									__i18n_text_domain__
+								)
 					}
 					checked={ !! site }
 					onChange={ ( isChecked ) =>

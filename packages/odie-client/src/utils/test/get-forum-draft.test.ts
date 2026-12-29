@@ -20,6 +20,17 @@ describe( 'getForumDraft', () => {
 		).toEqual( { title: 'Homepage', content: 'How do I get it back?' } );
 	} );
 
+	it( "keeps the draft's language", () => {
+		expect(
+			getForumDraft(
+				getMessage( {
+					flags: { show_forum_topic_form: true },
+					forum_topic_form: { ...form, locale: 'es' },
+				} )
+			)?.locale
+		).toBe( 'es' );
+	} );
+
 	it.each( [
 		[ 'no form', { flags: { show_forum_topic_form: true }, forum_topic_form: null } ],
 		[ 'no flag', { flags: {}, forum_topic_form: form } ],

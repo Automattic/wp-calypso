@@ -2,23 +2,30 @@ import { useMutation } from '@tanstack/react-query';
 import apiFetch, { type APIFetchOptions } from '@wordpress/api-fetch';
 import wpcomRequest, { canAccessWpcomApis } from 'wpcom-proxy-request';
 import { submitForumTopicMock } from '../utils/forum-draft-mock';
+import { isForumTestEnvironment } from '../utils/is-forum-test-environment';
 import type { ForumTopicResponse } from '../types';
 
 export type ForumTopic = {
 	subject: string;
 	message: string;
 	locale: string;
-	/** Only set when the user chose to share their site. */
+	/** The site the question is about. Moderators and staff see it even when it isn't public. */
 	site?: { id?: number | null; url: string };
+	/** Whether the user chose to show the site in the post. */
+	isSitePublic: boolean;
 };
 
-const submitForumTopic = ( { subject, message, locale, site }: ForumTopic ) => {
+const submitForumTopic = ( { subject, message, locale, site, isSitePublic }: ForumTopic ) => {
 	const data = {
 		subject,
 		message,
 		locale,
-		hide_blog_info: ! site,
-		...( site && { blog_id: site.id ?? undefined, blog_url: site.url } ),
+		hide_blog_info: ! isSitePublic,
+		blog_id: site?.id ?? undefined,
+		// Required on Atomic sites, even without a site.
+		blog_url: site?.url ?? '',
+		is_ai_drafted: true,
+		should_use_test_forums: isForumTestEnvironment(),
 	};
 
 	return canAccessWpcomApis()

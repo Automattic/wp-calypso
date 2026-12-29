@@ -119,6 +119,14 @@
 		color: $alert-green;
 	}
 
+	&.is-awaiting-approval .odie-forum-draft__posted-icon {
+		color: inherit;
+	}
+
+	.odie-forum-draft__posted-note {
+		margin: 0;
+	}
+
 	.odie-forum-draft__posted-title {
 		margin: 4px 0 8px;
 	}

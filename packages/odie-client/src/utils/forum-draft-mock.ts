@@ -1,6 +1,6 @@
 import { localizeUrl } from '@automattic/i18n-utils';
-import { isTestModeEnvironment } from '@automattic/zendesk-client';
 import { __ } from '@wordpress/i18n';
+import { isForumTestEnvironment } from './is-forum-test-environment';
 import type { ForumTopicResponse, Message } from '../types';
 
 /**
@@ -12,7 +12,7 @@ import type { ForumTopicResponse, Message } from '../types';
  */
 export const isForumDraftMockEnabled = () =>
 	new URLSearchParams( window.location.search ).get( 'help-center' ) === 'forum-draft' &&
-	( isTestModeEnvironment() || window.location.hostname.endsWith( '.calypso.live' ) );
+	isForumTestEnvironment();
 
 // The mock travels with the message, not the URL: the URL can change while the chat is open, and a
 // mocked draft must never be posted for real.
