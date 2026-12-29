@@ -1,9 +1,11 @@
 ---
 name: wp-package-theme
-description: 'Use when styling an interface with WordPress Design System design tokens (`--wpds-*` CSS custom properties), replacing legacy color variables, or using `ThemeProvider` from `@wordpress/theme`.'
+description: 'Use when styling an interface with WordPress Design System design tokens (`--wpds-*` CSS custom properties), replacing legacy color variables, or using `ThemeProvider` from `@wordpress/theme`. Applies to UIs that load the design tokens stylesheet.'
 ---
 
 # Style with `@wordpress/theme`
+
+This skill applies to UIs that load the design tokens stylesheet, `@wordpress/theme/design-tokens.css`. Without it, `--wpds-*` tokens have no value. Check that the UI you are styling loads it before you use tokens.
 
 The bundled token reference matches `@wordpress/theme` 5.2.1. If the installed version differs, check token names against `prebuilt/css/design-tokens.css` in the installed package. Use the `wp-package-ui` skill for components.
 
