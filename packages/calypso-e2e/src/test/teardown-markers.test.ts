@@ -405,6 +405,44 @@ describe( 'closeAccountAndRecordLeak', () => {
 
 			expect( existsSync( markerFile( details.userID ) ) ).toBe( true );
 		} );
+
+		test( 'retries while the close precheck rejects a token that /me then accepts, then clears once it succeeds', async () => {
+			let calls = 0;
+			const closeAccount = vi.fn( async () => {
+				calls += 1;
+				if ( calls < 3 ) {
+					throw new Error( 'invalid_token: The OAuth2 token is invalid.' );
+				}
+				return { success: true };
+			} );
+			const promise = closeAccountAndRecordLeak(
+				fakeClient( { closeAccount, getMyAccountInformation: vi.fn( async () => ( {} ) ) } ),
+				details,
+				leakDir
+			);
+			await vi.advanceTimersByTimeAsync( 30 * 1000 );
+			await promise;
+
+			expect( closeAccount ).toHaveBeenCalledTimes( 3 );
+			expect( existsSync( markerFile( details.userID ) ) ).toBe( false );
+		} );
+
+		test( 'records a leak when the close precheck still rejects a token /me accepts past the retry window', async () => {
+			const promise = closeAccountAndRecordLeak(
+				fakeClient( {
+					closeAccount: vi.fn( async () => {
+						throw new Error( 'invalid_token: The OAuth2 token is invalid.' );
+					} ),
+					getMyAccountInformation: vi.fn( async () => ( {} ) ),
+				} ),
+				details,
+				leakDir
+			);
+			await vi.advanceTimersByTimeAsync( 60 * 1000 );
+			await promise;
+
+			expect( existsSync( markerFile( details.userID ) ) ).toBe( true );
+		} );
 	} );
 
 	test( 'a thrown invalid_token error is not retried and resolves via the probe', async () => {
