@@ -1,24 +1,19 @@
-import { HostingFeatures } from '@automattic/api-core';
 import { JETPACK_SUPPORT_CONNECTION_ISSUES } from '@automattic/urls';
 import { __ } from '@wordpress/i18n';
 import { useEffect } from 'react';
 import { logToLogstash } from 'calypso/lib/logstash';
-import { useHelpCenter } from '../../../app/help-center';
 import {
 	Notice,
-	NoticeActionButton,
 	NoticeActionLink,
 	RouterNoticeActionLink,
 	RouterNoticeActionLinkButton,
 } from '../../../components/notice';
-import { hasHostingFeature } from '../../../utils/site-features';
 import { isInJetpackCriticalErrorState } from '../../jetpack-critical-error/utils';
 import { siteTypeSupportsFeature } from '../../utils/type-feature-support';
+import { SiteRecoveryAction } from '../site-recovery-action';
 import type { Site } from '@automattic/api-core';
 
 export function InaccessibleJetpackNotice( { error, site }: { error: Error; site?: Site } ) {
-	const { setShowHelpCenter } = useHelpCenter();
-
 	useEffect( () => {
 		logToLogstash( {
 			feature: 'calypso_client',
@@ -37,12 +32,6 @@ export function InaccessibleJetpackNotice( { error, site }: { error: Error; site
 		! hasCriticalError &&
 		!! site?.capabilities?.manage_options &&
 		siteTypeSupportsFeature( site, 'settingsServer' );
-	const isHostedWithoutCriticalError = ! hasCriticalError && !! site?.is_wpcom_atomic;
-	const canRestoreFromBackup =
-		isHostedWithoutCriticalError &&
-		!! site.capabilities?.manage_options &&
-		siteTypeSupportsFeature( site, 'backups' ) &&
-		hasHostingFeature( site, HostingFeatures.BACKUPS_SELF_SERVE );
 
 	return (
 		<Notice
@@ -58,16 +47,7 @@ export function InaccessibleJetpackNotice( { error, site }: { error: Error; site
 							{ __( 'See what happened' ) }
 						</RouterNoticeActionLinkButton>
 					) }
-					{ canRestoreFromBackup && (
-						<RouterNoticeActionLinkButton to={ `/sites/${ site.slug }/backups` } variant="solid">
-							{ __( 'Restore from a backup' ) }
-						</RouterNoticeActionLinkButton>
-					) }
-					{ isHostedWithoutCriticalError && ! canRestoreFromBackup && (
-						<NoticeActionButton variant="solid" onClick={ () => setShowHelpCenter( true ) }>
-							{ __( 'Contact support' ) }
-						</NoticeActionButton>
-					) }
+					{ site?.is_wpcom_atomic && ! hasCriticalError && <SiteRecoveryAction site={ site } /> }
 					<NoticeActionLink
 						href={ JETPACK_SUPPORT_CONNECTION_ISSUES }
 						openInNewTab

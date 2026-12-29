@@ -3,8 +3,8 @@
  */
 
 import { DotcomPlans } from '@automattic/api-core';
-import { sitePurchasesQuery } from '@automattic/api-queries';
-import { screen, waitFor, within } from '@testing-library/react';
+import { siteJetpackMonitorStatusQuery, sitePurchasesQuery } from '@automattic/api-queries';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
@@ -184,6 +184,139 @@ describe( '<SiteOverviewScreen>', () => {
 				await screen.findByText( 'Set up two-step authentication to access WP Admin' )
 			).toBeVisible();
 			expect( screen.getByText( /Test Site requires two-step authentication/ ) ).toBeVisible();
+		} );
+
+		describe( 'when Jetpack Monitor watches the site', () => {
+			const monitoredSite = {
+				...site,
+				jetpack: true,
+				is_wpcom_atomic: true,
+				jetpack_modules: [ 'monitor' ],
+				capabilities: { manage_options: true },
+			} as Site;
+			const downStatus = {
+				status: false,
+				monitor_url: 'https://test-site.wordpress.com',
+				last_status_change: '2026-01-05 10:30:00',
+			};
+			const downNotice = 'Your site appears to be down for visitors';
+
+			function mockMonitorStatus( statusCode: number, body: object ) {
+				const onRequest = vi.fn();
+				nock( 'https://public-api.wordpress.com' )
+					.persist()
+					.get( `/wpcom/v2/sites/${ site.ID }/jetpack-monitor-status` )
+					.query( true )
+					.reply( () => {
+						onRequest();
+						return [ statusCode, body ];
+					} );
+				return onRequest;
+			}
+
+			beforeEach( () => {
+				mockSiteOverview( site );
+			} );
+
+			test( 'shows that the site is down, since when, and how to fix it', async () => {
+				mockSite( monitoredSite );
+				mockMonitorStatus( 200, downStatus );
+
+				await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } /> );
+
+				expect( await screen.findByText( downNotice ) ).toBeVisible();
+				expect( screen.getByText( /Jetpack Monitor reported .*Jan 5, 2026/ ) ).toBeVisible();
+				expect( screen.getByRole( 'link', { name: 'Restore from a backup' } ) ).toHaveAttribute(
+					'href',
+					`/sites/${ site.slug }/backups`
+				);
+				expect( screen.getByRole( 'link', { name: 'Connect over SFTP/SSH' } ) ).toHaveAttribute(
+					'href',
+					`/sites/${ site.slug }/settings/sftp-ssh`
+				);
+			} );
+
+			test.each( [
+				[ 403, { code: 'unauthorized', message: 'Not authorized.' } ],
+				[ 500, { code: 'server_error', message: 'Server error.' } ],
+			] )(
+				'hides the notice when a later request for the status fails with %i',
+				async ( statusCode, body ) => {
+					mockSite( monitoredSite );
+					nock( 'https://public-api.wordpress.com' )
+						.get( `/wpcom/v2/sites/${ site.ID }/jetpack-monitor-status` )
+						.query( true )
+						.reply( 200, downStatus )
+						.get( `/wpcom/v2/sites/${ site.ID }/jetpack-monitor-status` )
+						.query( true )
+						.reply( statusCode, body );
+					const { queryClient } = await renderLoaded(
+						<SiteOverviewScreen siteSlug={ site.slug } />
+					);
+					expect( await screen.findByText( downNotice ) ).toBeVisible();
+
+					const { queryKey } = siteJetpackMonitorStatusQuery( site.ID );
+					await act( () => queryClient.refetchQueries( { queryKey } ) );
+
+					expect( queryClient.getQueryState( queryKey ) ).toMatchObject( {
+						status: 'error',
+						data: downStatus,
+					} );
+					await waitFor( () => expect( screen.queryByText( downNotice ) ).not.toBeInTheDocument() );
+				}
+			);
+
+			test.each( [
+				[ 'the site is up', 200, { ...downStatus, status: true } ],
+				[ 'the site was never checked', 200, { ...downStatus, last_status_change: null } ],
+				[
+					'the last status change is a zero date',
+					200,
+					{ ...downStatus, last_status_change: '0000-00-00 00:00:00' },
+				],
+				[ 'Monitor is off', 400, { code: 'monitor_not_active', message: 'Not active.' } ],
+				[ 'the request is refused', 403, { code: 'unauthorized', message: 'Not authorized.' } ],
+			] )( 'shows no down notice when %s', async ( _, statusCode, body ) => {
+				mockSite( monitoredSite );
+				const onRequest = mockMonitorStatus( statusCode, body );
+
+				await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } /> );
+
+				expect( await getCard( 'Visibility' ) ).toBeVisible();
+				expect( onRequest ).toHaveBeenCalledTimes( 1 );
+				expect( screen.queryByText( downNotice ) ).not.toBeInTheDocument();
+			} );
+
+			test( 'shows only the unreachable notice when Jetpack cannot reach the site', async () => {
+				nock( 'https://public-api.wordpress.com' ).post( '/rest/v1.1/logstash' ).reply( 200 );
+				mockSite( {
+					...monitoredSite,
+					__inaccessible_jetpack_error: new Error( 'Connection failed' ),
+				} as Site );
+				const onRequest = mockMonitorStatus( 200, downStatus );
+
+				await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } /> );
+
+				expect( await screen.findByText( 'Your site isn’t responding' ) ).toBeVisible();
+				expect( screen.queryByText( downNotice ) ).not.toBeInTheDocument();
+				expect( onRequest ).not.toHaveBeenCalled();
+			} );
+
+			test.each( [
+				[ 'a Simple site', { jetpack: false, is_wpcom_atomic: false } ],
+				[ 'a self-hosted site', { is_wpcom_atomic: false, jetpack_connection: true } ],
+				[ 'a user who cannot manage the site', { capabilities: { manage_options: false } } ],
+				[ 'a site with the Monitor module off', { jetpack_modules: [] } ],
+			] )( 'does not request the status for %s', async ( _, overrides ) => {
+				mockSite( { ...monitoredSite, ...overrides } as Site );
+				const onRequest = mockMonitorStatus( 200, downStatus );
+
+				await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } /> );
+
+				expect( await getCard( 'Visibility' ) ).toBeVisible();
+				expect( onRequest ).not.toHaveBeenCalled();
+				expect( screen.queryByText( downNotice ) ).not.toBeInTheDocument();
+			} );
 		} );
 
 		test( 'shows the migration-completed notice alongside the arbiter’s notice when arriving from a finished migration', async () => {

@@ -171,6 +171,7 @@ export * from './site-jetpack-connection';
 export * from './site-jetpack-keys';
 export * from './site-jetpack-modules';
 export * from './site-jetpack-monitor-settings';
+export * from './site-jetpack-monitor-status';
 export * from './site-jetpack-settings';
 export * from './site-launch';
 export * from './site-launchpad';
