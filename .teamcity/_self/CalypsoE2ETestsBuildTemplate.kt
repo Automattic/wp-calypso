@@ -127,6 +127,12 @@ object CalypsoE2ETestsBuildTemplate : Template({
 			name = "Run e2e tests"
 			id = "run_tests"
 			scriptContent = """
+				# Without its preview, the build would test localhost and most tests would fail.
+				# Needs a buildProblem, because exit codes are ignored (nonZeroExitCode = false).
+				if [[ -n "%DOCKER_IMAGE_BUILD_NUMBER%" && ( -z "%CALYPSO_BASE_URL%" || -z "%DASHBOARD_BASE_URL%" ) ]]; then
+					echo "##teamcity[buildProblem description='Tests not run: no Calypso Live preview. Usually the branch is more than a day behind trunk: merge trunk and push again. Otherwise, see the Prepare environment step.' identity='e2e_no_preview']"
+					exit 1
+				fi
 
 				# Resolve the Playwright grep flag. When IGNORE_TEST_GROUP_FOR_E2E_CHANGES is
 				# "true", adapt TEST_GROUP to the changed E2E files (union with changed specs,
