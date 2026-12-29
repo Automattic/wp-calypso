@@ -37,26 +37,13 @@ jobs:
             );
             if (openPrs.length === 0) return;
 
-            const buildBody = (prNumber) => [
+            const body = [
               watermark,
               `Looks like the E2E tests failed or could not run.`,
               ``,
               `If your branch is more than a day behind trunk, or TeamCity says there is no Calypso Live site for it, update it with the latest trunk, and the checks will run again.`,
               ``,
-              `Otherwise, you can fix the failing tests following these steps:`,
-              ``,
-              `1. Check out this branch locally:`,
-              `   \`\`\`bash`,
-              `   gh pr checkout ${prNumber}`,
-              `   \`\`\``,
-              `2. Start Claude Code in the repo:`,
-              `   \`\`\`bash`,
-              `   claude`,
-              `   \`\`\``,
-              `3. Run the \`/fix-e2e-tests\` skill, passing this PR number:`,
-              `   \`\`\``,
-              `   /fix-e2e-tests ${prNumber}`,
-              `   \`\`\``,
+              `Otherwise, open the failing E2E check to see what went wrong.`,
             ].join('\n');
 
             for (const pr of openPrs) {
@@ -73,6 +60,6 @@ jobs:
                 owner: context.repo.owner,
                 repo: context.repo.repo,
                 issue_number: pr.number,
-                body: buildBody(pr.number),
+                body,
               });
             }
