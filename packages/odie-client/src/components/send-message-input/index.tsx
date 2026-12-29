@@ -162,6 +162,7 @@ export const OdieSendMessageButton = ( {
 	const {
 		attachmentPreviews,
 		sendAttachments,
+		uploadFilesToAgent,
 		handleImagePaste,
 		attachmentAction,
 		isAttachingFile,
@@ -181,6 +182,7 @@ export const OdieSendMessageButton = ( {
 		// The first message of a chat that waited for it goes to a person, so it counts as one to a person.
 		chat: isWaitingForFirstMessage ? { ...chat, provider: 'zendesk' } : chat,
 		sendAttachments,
+		uploadFilesToAgent,
 		textareaRef,
 		trackEvent,
 		sendMessage,
@@ -258,8 +260,9 @@ export const OdieSendMessageButton = ( {
 
 	// Disable if:
 	// 1. Message is too long (messageSizeNotice)
-	// 2. Input is empty AND no attachments
-	const isDisabled = !! messageSizeNotice || ( isInputEmpty && ! hasAttachments );
+	// 2. Input is empty AND no attachments. The AI also needs a question to go with them.
+	const isDisabled =
+		!! messageSizeNotice || ( isInputEmpty && ( ! hasAttachments || chat.provider === 'odie' ) );
 	// When there is a reason to disable the input, we should not convey a processing state.
 	const isProcessing = ( isChatBusy || isAttachingFile || cantTransferToZendesk ) && ! isDisabled;
 

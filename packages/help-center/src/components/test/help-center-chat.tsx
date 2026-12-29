@@ -11,6 +11,9 @@ const mockProviderProps = vi.fn();
 let mockShouldUseWapuu = false;
 let mockOpenZendeskChat = { hasOpenZendeskChat: false, isLoading: false };
 
+// Override the global vitest-setup mock so `config.isEnabled` is callable.
+vi.mock( '@automattic/calypso-config', () => ( { default: { isEnabled: () => false } } ) );
+
 vi.mock( '@automattic/odie-client', () => ( {
 	__esModule: true,
 	default: ( { children, ...props }: { children: React.ReactNode } ) => {

@@ -29,6 +29,7 @@ function setup( chat: Chat ) {
 			isChatBusy: false,
 			chat,
 			sendAttachments: vi.fn(),
+			uploadFilesToAgent: vi.fn().mockResolvedValue( [] ),
 			textareaRef: textareaRef as unknown as React.RefObject< HTMLTextAreaElement >,
 			trackEvent,
 			sendMessage,
@@ -122,5 +123,80 @@ describe( 'useSendMessageHandler conversation start tracking', () => {
 			message_length: 'How do I add a domain?'.length,
 			provider: 'odie',
 		} );
+	} );
+} );
+
+describe( 'useSendMessageHandler – files for the AI', () => {
+	const files = [ { name: 'status.txt', uri: 'chat-attachment:1/status.txt' } ];
+
+	const setupWithFiles = ( uploaded: typeof files | null = files ) => {
+		let finishUpload = () => {};
+		const props = {
+			inputValue: 'Read my file',
+			setInputValue: vi.fn(),
+			hasAttachments: true,
+			isChatBusy: false,
+			chat: { ...makeChat(), odieId: 1 },
+			sendAttachments: vi.fn(),
+			uploadFilesToAgent: vi.fn(
+				() =>
+					new Promise< typeof files | null >( ( resolve ) => {
+						finishUpload = () => resolve( uploaded );
+					} )
+			),
+			textareaRef: { current: null },
+			trackEvent: vi.fn(),
+			sendMessage: vi.fn().mockResolvedValue( undefined ),
+		};
+		const hook = renderHook( ( hookProps ) => useSendMessageHandler( hookProps ), {
+			initialProps: props,
+		} );
+		return { ...hook, props, finishUpload: () => finishUpload() };
+	};
+
+	it( 'sends the message with its files, and keeps what was written during the upload', async () => {
+		const { result, props, finishUpload } = setupWithFiles();
+
+		await act( async () => {
+			const sent = result.current();
+			finishUpload();
+			await sent;
+		} );
+
+		expect( props.sendMessage ).toHaveBeenCalledWith(
+			expect.objectContaining( {
+				content: 'Read my file',
+				context: { site_id: null, file_parts: files },
+			} )
+		);
+		const updateInput = props.setInputValue.mock.calls[ 0 ][ 0 ];
+		expect( updateInput( 'Read my file' ) ).toBe( '' );
+		expect( updateInput( 'Something new' ) ).toBe( 'Something new' );
+	} );
+
+	it( 'sends nothing when the user opens another chat during the upload', async () => {
+		const { result, rerender, props, finishUpload } = setupWithFiles();
+
+		const sent = result.current();
+		rerender( { ...props, chat: { ...props.chat, odieId: 2 } } );
+		await act( async () => {
+			finishUpload();
+			await sent;
+		} );
+
+		expect( props.sendMessage ).not.toHaveBeenCalled();
+	} );
+
+	it( 'keeps the message when the upload fails', async () => {
+		const { result, props, finishUpload } = setupWithFiles( null );
+
+		await act( async () => {
+			const sent = result.current();
+			finishUpload();
+			await sent;
+		} );
+
+		expect( props.sendMessage ).not.toHaveBeenCalled();
+		expect( props.setInputValue ).not.toHaveBeenCalled();
 	} );
 } );

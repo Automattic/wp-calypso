@@ -2,6 +2,7 @@
 /**
  * External Dependencies
  */
+import config from '@automattic/calypso-config';
 import OdieAssistantProvider, { OdieAssistant } from '@automattic/odie-client';
 import { useCanConnectToZendeskMessaging } from '@automattic/zendesk-client';
 import { useEffect } from '@wordpress/element';
@@ -116,6 +117,8 @@ export function HelpCenterChat( {
 			isChatRestricted={ Boolean( isChatRestricted ) }
 			launcherContext={ launcherContext }
 			aiDisclosureLine={ featureConfig.aiDisclosureLine?.( __ ) }
+			isAgentEnabled={ config.isEnabled( 'help-center/agent-chat' ) }
+			areAgentFilesEnabled={ config.isEnabled( 'help-center/agent-chat-files' ) }
 		>
 			<div className="help-center__container-chat">
 				<OdieAssistant />
