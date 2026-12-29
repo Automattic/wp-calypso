@@ -10,13 +10,7 @@ let loadPromise = null;
  * @returns {string|undefined} Configured public key.
  */
 export function getBlackboxApiKey() {
-	const configApiKey = config( 'blackbox_api_key' );
-
-	if ( process.env.NODE_ENV === 'development' ) {
-		return resolveBlackboxApiKey( configApiKey );
-	}
-
-	return configApiKey;
+	return resolveBlackboxApiKey( config( 'blackbox_api_key' ) );
 }
 
 /**

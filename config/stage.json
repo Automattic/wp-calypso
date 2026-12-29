@@ -51,6 +51,7 @@
 		"current-site/notice": true,
 		"dark-mode": false,
 		"dashboard/wp-beta-program": true,
+		"dev/blackbox-helper": true,
 		"dev/preferences-helper": true,
 		"dev/store-sandbox-helper": true,
 		"difm-offer/force-treatment": false,
