@@ -31,10 +31,13 @@ describe( '/emails/choose-email-solution/$domain', () => {
 		).toBeVisible();
 	} );
 
-	test( 'redirects to the Emails page for a site redirect', async () => {
+	test.each( [
+		{ id: 'site_redirect', label: 'Site Redirect' },
+		{ id: 'default_address', label: 'Default Address' },
+	] )( 'redirects to the Emails page for a domain of type $id', async ( subtype ) => {
 		mockDomain( {
 			...testDomain,
-			subtype: { id: 'site_redirect', label: 'Site Redirect' },
+			subtype,
 		} );
 		nock( 'https://public-api.wordpress.com' )
 			.get( '/rest/v1/me/mailboxes' )
