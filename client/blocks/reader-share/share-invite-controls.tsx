@@ -26,20 +26,23 @@ export function ShareInviteControls( { onClick }: { onClick?: () => void } ) {
 	const mutation = useMutation( updateReadShareInviteSettingsMutation( queryClient ) );
 	const { mutate } = mutation;
 
-	// Captured on first load, so the notice stays up for this opening after it's marked seen.
+	// People without a blog have nothing to invite readers to.
+	const isVisible = isActive && isLoaded && !! primarySiteId;
+
+	// Captured when the controls first show, so the notice stays up for this opening after
+	// it's marked seen.
 	const showNotice = useRef< boolean | null >( null );
-	if ( showNotice.current === null && isLoaded ) {
+	if ( showNotice.current === null && isVisible ) {
 		showNotice.current = ! isNoticeSeen;
 	}
 
 	useEffect( () => {
-		if ( showNotice.current && ! isNoticeSeen ) {
+		if ( isVisible && showNotice.current && ! isNoticeSeen ) {
 			mutate( { share_invite_notice_seen: true } );
 		}
-	}, [ isLoaded, isNoticeSeen, mutate ] );
+	}, [ isVisible, isNoticeSeen, mutate ] );
 
-	// People without a blog have nothing to invite readers to.
-	if ( ! isActive || ! isLoaded || ! primarySiteId ) {
+	if ( ! isVisible ) {
 		return null;
 	}
 

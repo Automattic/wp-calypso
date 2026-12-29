@@ -19,11 +19,13 @@ export const readShareCodeQuery = ( blogId?: number, postId?: number ) =>
 		// share menu falls back to the plain link.
 		retry: false,
 		enabled: !! blogId && !! postId,
+		// The code names the user who shared, so keep it out of the persisted cache.
+		meta: { persist: false },
 	} );
 
 export const updateReadShareInviteSettingsMutation = ( queryClient: QueryClient ) =>
 	mutationOptions( {
-		meta: { statId: 'read-share-invite-settings' },
+		meta: { statId: 'read-share-invite-update' },
 		mutationFn: ( settings: ReadShareInviteSettings ) => updateUserSettings( settings ),
 		onSuccess: ( newData, variables ) => {
 			queryClient.setQueryData(

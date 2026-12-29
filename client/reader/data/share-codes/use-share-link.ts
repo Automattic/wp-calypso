@@ -46,7 +46,8 @@ export function useShareInviteSettings( options: { enabled?: boolean } = {} ) {
 
 	return {
 		isActive,
-		isLoaded: isSuccess,
+		// Settings cached by another screen count only while the feature is active.
+		isLoaded: isActive && isSuccess,
 		isSharingEnabled: data?.share_invite_enabled !== false,
 		isNoticeSeen: data?.share_invite_notice_seen === true,
 	};

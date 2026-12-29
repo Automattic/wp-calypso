@@ -2,6 +2,8 @@
  * @vitest-environment jsdom
  */
 
+import { userSettingsQuery } from '@automattic/api-queries';
+import { QueryClient } from '@tanstack/react-query';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
@@ -9,6 +11,7 @@ import { useRef } from 'react';
 import { vi } from 'vitest';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import ReaderSocialShareSelection from '../social';
+import type { UserSettings } from '@automattic/api-core';
 
 const { mockIsEnabled } = vi.hoisted( () => ( {
 	mockIsEnabled: vi.fn( ( flag: string ) => flag === 'reader/share-invite' ),
@@ -163,6 +166,25 @@ describe( 'ReaderSocialShareSelection with share codes', () => {
 		await userEvent.click( screen.getByRole( 'menuitem', { name: /X/ } ) );
 
 		expect( sharedUrl( open ) ).toBe( post.URL );
+		expect( mint.isDone() ).toBe( false );
+	} );
+
+	test( 'records nothing when the feature is off, even with settings already loaded', async () => {
+		mockIsEnabled.mockReturnValue( false );
+		const queryClient = new QueryClient();
+		queryClient.setQueryData( userSettingsQuery().queryKey, {
+			share_invite_enabled: true,
+			share_invite_notice_seen: false,
+		} as UserSettings );
+		const write = nock( API ).post( '/rest/v1.1/me/settings' ).reply( 200, {} );
+		const mint = nock( API ).post( '/rest/v1.1/me/share-codes/new' ).reply( 200, { code: 'x' } );
+		renderWithProvider( <Menu />, { initialState: signedInState, queryClient } );
+
+		await userEvent.click( screen.getByRole( 'menuitem', { name: /X/ } ) );
+
+		expect( sharedUrl( open ) ).toBe( post.URL );
+		expect( screen.queryByText( 'Your shares can help people find you' ) ).not.toBeInTheDocument();
+		expect( write.isDone() ).toBe( false );
 		expect( mint.isDone() ).toBe( false );
 	} );
 
