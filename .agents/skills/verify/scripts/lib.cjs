@@ -156,12 +156,8 @@ function watchForRefusedLogin( page ) {
 }
 
 // Scripted logins look like bots to Blackbox, so use its public "always allow" key, as the E2E
-// specs do. WordPress.com always honors the resulting test session for test accounts, but can
-// block other accounts that send it.
-async function routeBlackboxAllowKey( context, username ) {
-	if ( ! username.toLowerCase().startsWith( 'e2eflowtesting' ) ) {
-		return;
-	}
+// specs do. Allowed only via a8c proxy.
+async function routeBlackboxAllowKey( context ) {
 	const allowKey = '1xAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
 	await context.route( 'https://blackbox-api.wp.com/v1/collect**', async ( route ) => {
 		const request = route.request();
@@ -208,7 +204,7 @@ async function logInTestAccount( account ) {
 	const browser = await launchBrowser();
 	try {
 		const context = await browser.newContext();
-		await routeBlackboxAllowKey( context, testAccount.credentials.username );
+		await routeBlackboxAllowKey( context );
 		const page = await context.newPage();
 		// The same steps as TestAccount.authenticate() on a first login, without its login lock:
 		// a killed login leaves that lock behind, and every later login waits on it forever.
