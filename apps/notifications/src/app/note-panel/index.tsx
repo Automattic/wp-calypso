@@ -130,7 +130,7 @@ const NotePanel = ( {
 							<Heading
 								level={ headingLevel }
 								size={ 15 }
-								weight="var(--wpds-typography-font-weight-emphasis, 600)"
+								weight="var(--wpds-typography-font-weight-emphasis)"
 							>
 								{ __( 'Notifications' ) }
 							</Heading>

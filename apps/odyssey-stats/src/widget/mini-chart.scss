@@ -5,24 +5,24 @@
 	.stats-widget-metric__title {
 		display: flex;
 		align-items: center;
-		gap: var(--wpds-dimension-gap-sm, 8px);
+		gap: var(--wpds-dimension-gap-sm);
 	}
 
 	.stats-widget-metrics {
-		margin-block-end: var(--wpds-dimension-gap-lg, 16px);
+		margin-block-end: var(--wpds-dimension-gap-lg);
 	}
 
 	// The totals double as the chart's legend; the swatch is as thick as its lines, or a
 	// square beside bars.
 	.stats-widget-metric__swatch {
 		display: inline-block;
-		inline-size: var(--wpds-dimension-size-2xs, 16px);
+		inline-size: var(--wpds-dimension-size-2xs);
 		block-size: 2px;
-		border-radius: var(--wpds-border-radius-sm, 2px);
+		border-radius: var(--wpds-border-radius-sm);
 
 		&.is-bar {
-			inline-size: var(--wpds-dimension-size-4xs, 8px);
-			block-size: var(--wpds-dimension-size-4xs, 8px);
+			inline-size: var(--wpds-dimension-size-4xs);
+			block-size: var(--wpds-dimension-size-4xs);
 		}
 
 		&.is-views {
@@ -41,15 +41,15 @@
 		inline-size: fit-content;
 		max-inline-size: 100%;
 		margin-inline: auto;
-		margin-block: var(--wpds-dimension-gap-lg, 16px);
+		margin-block: var(--wpds-dimension-gap-lg);
 	}
 
 	// Styled as the lists' own "No data to show".
 	.stats-widget-minichart__error {
 		margin: 0;
 		text-align: center;
-		padding-block: var(--wpds-dimension-padding-lg, 16px);
-		color: var(--wpds-color-foreground-content-neutral-weak, #707070);
+		padding-block: var(--wpds-dimension-padding-lg);
+		color: var(--wpds-color-foreground-content-neutral-weak);
 	}
 
 	// A fixed box for the responsive chart to measure; without it the two grow unbounded.
@@ -74,12 +74,12 @@
 
 	.stats-widget-chart__skeleton {
 		block-size: 100%;
-		border-radius: var(--wpds-border-radius-lg, 8px);
+		border-radius: var(--wpds-border-radius-lg);
 	}
 
 	// Spaced as the other sections' closing links, such as "Anti-spam insights".
 	.stats-widget-minichart__footer {
-		margin-block-start: var(--wpds-dimension-gap-lg, 16px);
+		margin-block-start: var(--wpds-dimension-gap-lg);
 
 		// Keeps its place, and leaves the a11y tree, while the data loads.
 		&.is-loading {

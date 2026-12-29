@@ -121,7 +121,10 @@ const webpackConfig = {
 			{
 				test: /\.[jt]sx?$/,
 				exclude: /node_modules\//,
-				loader: require.resolve( '../build-tools/webpack/oxc-loader' ),
+				use: [
+					require.resolve( '../build-tools/webpack/oxc-loader' ),
+					require.resolve( '@automattic/calypso-build/webpack/ds-token-fallbacks-loader' ),
+				],
 			},
 			fileLoader,
 			{

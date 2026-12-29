@@ -37,7 +37,7 @@
 	:is(h1, h2, h3, h4, h5, h6, .wpnc__h1, .wpnc__h2, .wpnc__h3) {
 		margin: $grid-unit-10 0 $grid-unit-05;
 		font-size: $font-size-large;
-		font-weight: var(--wpds-typography-font-weight-emphasis, 600);
+		font-weight: var(--wpds-typography-font-weight-emphasis);
 		line-height: 24px;
 		text-wrap: balance;
 
@@ -372,7 +372,7 @@
 
 .wpnc__body-content .wpnc__user-meta {
 	// The token isn't remapped for the dark theme, so keep its gray there.
-	--wpnc-user-meta-color: var(--wpds-color-foreground-content-neutral-weak, #707070);
+	--wpnc-user-meta-color: var(--wpds-color-foreground-content-neutral-weak);
 	color: var(--wpnc-user-meta-color);
 	font-size: $default-font-size;
 	line-height: 20px;
@@ -513,13 +513,13 @@
 		--wp-ui-button-border-color: var(--wp-components-color-gray-300, #{$gray-300});
 		--wp-ui-button-border-color-active: var(--wp-components-color-gray-400, #{$gray-400});
 		--wp-ui-button-background-color-active: transparent;
-		border-radius: var(--wpds-border-radius-md, 4px);
+		border-radius: var(--wpds-border-radius-md);
 		font-weight: 500;
 
 		@media not (prefers-reduced-motion) {
 			transition:
-				color var(--wpds-motion-duration-md, 200ms) var(--wpds-motion-easing-balanced, ease),
-				border-color var(--wpds-motion-duration-md, 200ms) var(--wpds-motion-easing-balanced, ease);
+				color var(--wpds-motion-duration-md) var(--wpds-motion-easing-balanced),
+				border-color var(--wpds-motion-duration-md) var(--wpds-motion-easing-balanced);
 		}
 
 		// The Button rings any focus but a press, so a click flashes the ring between
@@ -602,20 +602,20 @@
 .wpnc-app .wpnc__note .wpnc__body .wpnc__pending-approval-section {
 	margin: 0 0 (-$grid-unit-10);
 	box-shadow: none;
-	border-inline-start: 3px solid var(--wpds-color-stroke-surface-warning, #e1bc7c);
+	border-inline-start: 3px solid var(--wpds-color-stroke-surface-warning);
 }
 
 .wpnc-app .wpnc__note.wpnc__comment-unapproved {
 	.wpnc__body .wpnc__body-content {
 		padding-block-start: $grid-unit-10;
-		box-shadow: inset 3px 0 0 var(--wpds-color-stroke-surface-warning, #e1bc7c);
+		box-shadow: inset 3px 0 0 var(--wpds-color-stroke-surface-warning);
 	}
 }
 
 // Scoped to the app root to outrank the legacy panel's `.wpnc__main div` reset.
 .wpnc-app .wpnc__pending-approval-strip {
 	padding: 12px;
-	background-color: var(--wpds-color-background-surface-warning, #fde6be);
+	background-color: var(--wpds-color-background-surface-warning);
 	font-size: 12px;
 	color: var(--color-text);
 
@@ -624,7 +624,7 @@
 	.wpnc__pending-approval-strip-text,
 	.wpnc__pending-approval-strip-link {
 		font-weight: 500;
-		color: var(--wpds-color-foreground-content-warning, #2e1900);
+		color: var(--wpds-color-foreground-content-warning);
 
 		// The WPDS warning foreground is near-black, unreadable on the dark
 		// surface; use the lighter warning foreground instead.
@@ -644,7 +644,7 @@
 // bar, and the gray-400 divider used across the dark overlays (Help Center).
 .wpnc-app {
 	// The note list's row line, so the detail's dividers match it.
-	--wpnc-divider__color: color-mix(in srgb, var(--wpds-color-foreground-content-neutral, #1e1e1e) 8%, transparent);
+	--wpnc-divider__color: color-mix(in srgb, var(--wpds-color-foreground-content-neutral) 8%, transparent);
 
 	.components-card__header,
 	.components-card__footer,
@@ -655,7 +655,7 @@
 	@include ui-mixins.when-dark-theme {
 		--wpnc-quote__border-color: var( --wp-components-color-gray-600, #758095 );
 		--wpnc-quote__text-color: var( --wp-components-color-gray-700, #9aa2b1 );
-		--wpnc-divider__color: var( --wpds-color-stroke-surface-neutral, #424855 );
+		--wpnc-divider__color: var( --wpds-color-stroke-surface-neutral );
 		--wpnc-action__color: var( --wp-components-color-gray-700, #9aa2b1 );
 		--wpnc-action__color-hover: var( --dashboard__text-color, #f0f0f1 );
 		// The dark theme maps the neutral tokens but not a disabled solid button's,
@@ -667,9 +667,9 @@
 
 		// Code blocks: a subtly raised surface against the dark panel, with a
 		// neutral border and light text that keeps AA contrast.
-		--wpnc-code__background-color: var( --wpds-color-background-surface-neutral-weak, #2c3338 );
-		--wpnc-code__border-color: var( --wpds-color-stroke-surface-neutral, #758095 );
-		--wpnc-code__text-color: var( --wpds-color-foreground-content-neutral, #f0f0f1 );
+		--wpnc-code__background-color: var( --wpds-color-background-surface-neutral-weak );
+		--wpnc-code__border-color: var( --wpds-color-stroke-surface-neutral );
+		--wpnc-code__text-color: var( --wpds-color-foreground-content-neutral );
 
 		// The list/detail pane separator ($wpnc-pane-border) misses the dashboard's
 		// border handling. Route it to the same gray-400 divider as the rest of the panel.
@@ -688,7 +688,7 @@
 .components-card__header .wpnc__note-back.components-button.has-text {
 	display: flex;
 	height: auto;
-	min-height: var(--wpds-dimension-size-sm, 24px);
+	min-height: var(--wpds-dimension-size-sm);
 	margin-inline-start: -1px;
 	padding-block: 0;
 	padding-inline-start: 0;

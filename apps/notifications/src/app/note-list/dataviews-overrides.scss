@@ -34,16 +34,16 @@
 .wpnc__note-list .dataviews-view-list__group-header {
 	margin: 0;
 	padding: $grid-unit-10 $grid-unit-20;
-	border-top: 1px solid color-mix(in srgb, var(--wpds-color-foreground-content-neutral, #1e1e1e) 8%, transparent);
+	border-top: 1px solid color-mix(in srgb, var(--wpds-color-foreground-content-neutral) 8%, transparent);
 	// Shrink the default 15px heading-sized label, keeping core weight and color.
-	font-size: var(--wpds-typography-font-size-sm, 13px);
+	font-size: var(--wpds-typography-font-size-sm);
 }
 
 // Persistent divider under the tabs, drawn by the list container so it's there
 // while a tab loads too; the first group header drops its border so they don't
 // stack. The dark text override below sits inside the list, so set it here too.
 .wpnc__note-list {
-	border-top: 1px solid color-mix(in srgb, var(--wpds-color-foreground-content-neutral, #1e1e1e) 8%, transparent);
+	border-top: 1px solid color-mix(in srgb, var(--wpds-color-foreground-content-neutral) 8%, transparent);
 
 	@include ui-mixins.when-dark-theme {
 		/* stylelint-disable plugin-wpds/no-setting-wpds-custom-properties -- TODO: Migrate away from overriding design system tokens. */
@@ -63,13 +63,13 @@
 // Nothing follows the final row to draw its line, so it closes itself.
 .wpnc__note-list .dataviews-view-list__group > .dataviews-view-list > :last-child > div[role="article"]:last-child {
 	margin-block-end: 0;
-	border-block-end-color: color-mix(in srgb, var(--wpds-color-foreground-content-neutral, #1e1e1e) 8%, transparent);
+	border-block-end-color: color-mix(in srgb, var(--wpds-color-foreground-content-neutral) 8%, transparent);
 }
 
 .wpnc__note-list .dataviews-view-list {
 	// DataViews paints the row hover with this token. Keep it neutral so blue only means unread.
 	/* stylelint-disable plugin-wpds/no-setting-wpds-custom-properties -- TODO: Migrate away from overriding design system tokens. */
-	--wpds-color-background-interactive-neutral-weak-active: color-mix(in srgb, var(--wpds-color-foreground-content-neutral, #1e1e1e) 2%, transparent);
+	--wpds-color-background-interactive-neutral-weak-active: color-mix(in srgb, var(--wpds-color-foreground-content-neutral) 2%, transparent);
 	/* stylelint-enable plugin-wpds/no-setting-wpds-custom-properties */
 
 	// One shared line between rows: each row's background reaches under its
@@ -77,8 +77,8 @@
 	div[role="article"] {
 		margin-block-end: -1px;
 		border-block: 1px solid transparent;
-		border-block-start-color: color-mix(in srgb, var(--wpds-color-foreground-content-neutral, #1e1e1e) 8%, transparent);
-		transition: background-color var(--wpds-motion-duration-sm, 100ms) var(--wpds-motion-easing-balanced, ease);
+		border-block-start-color: color-mix(in srgb, var(--wpds-color-foreground-content-neutral) 8%, transparent);
+		transition: background-color var(--wpds-motion-duration-sm) var(--wpds-motion-easing-balanced);
 
 		.dataviews-view-list__item-wrapper {
 			padding: 14px $grid-unit-20 $grid-unit-20;
@@ -94,7 +94,7 @@
 	.dataviews-view-list__title-field,
 	.dataviews-view-list__fields .dataviews-view-list__field-value {
 		min-height: 20px;
-		line-height: var(--wpds-typography-line-height-sm, 20px);
+		line-height: var(--wpds-typography-line-height-sm);
 	}
 
 	// Let the Pending badge's outside outline show past the cell's edges.
@@ -124,7 +124,7 @@
 	// It's opaque, so hover and the open row step its lightness down instead, with
 	// a little more chroma to keep the same blue.
 	div[role="article"]:has(.wpnc__subject.is-unread) {
-		--wpnc-unread-tint: color-mix(in oklch, var(--wp-admin-theme-color) 5%, var(--wpds-color-background-surface-neutral-strong, #fff));
+		--wpnc-unread-tint: color-mix(in oklch, var(--wp-admin-theme-color) 5%, var(--wpds-color-background-surface-neutral-strong));
 		/* stylelint-disable plugin-wpds/no-setting-wpds-custom-properties -- TODO: Migrate away from overriding design system tokens. */
 		--wpds-color-background-interactive-neutral-weak-active: oklch(from var(--wpnc-unread-tint) calc(l - 0.015) calc(c * 1.35) h);
 		/* stylelint-enable plugin-wpds/no-setting-wpds-custom-properties */

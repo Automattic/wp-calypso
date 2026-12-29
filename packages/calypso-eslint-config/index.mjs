@@ -230,6 +230,7 @@ function build( rootDir ) {
 
 				'no-restricted-imports': restrictedImports,
 				'wpcalypso/no-import-lodash': 'error',
+				'wpcalypso/no-token-fallback-values': 'error',
 				'no-restricted-modules': [
 					2,
 					{
@@ -540,6 +541,7 @@ function build( rootDir ) {
 				'wpcalypso/jsx-classname-namespace': 'off',
 				// Example snippets may show lodash for illustration.
 				'wpcalypso/no-import-lodash': 'off',
+				'wpcalypso/no-token-fallback-values': 'off',
 				'@typescript-eslint/no-unused-vars': 'off',
 				'jsdoc/require-param': 'off',
 				'jsdoc/check-param-names': 'off',

@@ -228,7 +228,7 @@ html:has( .name-pulse-search-input ) {
 	// attribute has to be matched to beat the gray disabled colors.
 	&__cart--error.components-button.is-primary[aria-disabled='true'] {
 		color: $white;
-		background: var( --wpds-color-background-interactive-error-strong, #{$alert-red} );
+		background: var( --wpds-color-background-interactive-error-strong );
 	}
 
 	&__skeleton {
@@ -434,29 +434,29 @@ html:has( .name-pulse-search-input ) {
 	display: flex;
 	align-items: flex-start;
 	gap: 4px;
-	padding: var( --wpds-dimension-padding-md, 12px );
+	padding: var( --wpds-dimension-padding-md );
 	border: 1px solid;
-	border-radius: var( --wpds-border-radius-lg, 8px );
+	border-radius: var( --wpds-border-radius-lg );
 	font-size: 13px;
 	line-height: 20px;
 	letter-spacing: -0.078px;
 
 	&--warning {
-		background: var( --wpds-color-background-surface-warning-weak, #fff7e1 );
-		border-color: var( --wpds-color-stroke-surface-warning, #e1bc7c );
-		color: var( --wpds-color-foreground-content-warning, #2e1900 );
+		background: var( --wpds-color-background-surface-warning-weak );
+		border-color: var( --wpds-color-stroke-surface-warning );
+		color: var( --wpds-color-foreground-content-warning );
 	}
 
 	&--neutral {
-		background: var( --wpds-color-background-surface-neutral-weak, #f4f4f4 );
-		border-color: var( --wpds-color-stroke-surface-neutral, #dbdbdb );
-		color: var( --wpds-color-foreground-content-neutral, #1e1e1e );
+		background: var( --wpds-color-background-surface-neutral-weak );
+		border-color: var( --wpds-color-stroke-surface-neutral );
+		color: var( --wpds-color-foreground-content-neutral );
 	}
 
 	&--error {
-		background: var( --wpds-color-background-surface-error-weak, #fff6f5 );
-		border-color: var( --wpds-color-stroke-surface-error, #dab1aa );
-		color: var( --wpds-color-foreground-content-error, #470000 );
+		background: var( --wpds-color-background-surface-error-weak );
+		border-color: var( --wpds-color-stroke-surface-error );
+		color: var( --wpds-color-foreground-content-error );
 	}
 
 	&__message {
@@ -533,7 +533,7 @@ html:has( .name-pulse-search-input ) {
 
 .name-pulse-premium-badge__popup {
 	max-width: min(
-		var( --wpds-dimension-surface-width-sm, 320px ),
+		var( --wpds-dimension-surface-width-sm ),
 		var( --available-width, 100vw )
 	);
 }

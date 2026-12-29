@@ -61,7 +61,7 @@
 
 				// TabPanel insets the hover background and focus ring from its default padding, which these tabs remove.
 				&::before {
-					inset-inline: calc(-1 * var(--wpds-dimension-padding-xs, 4px));
+					inset-inline: calc(-1 * var(--wpds-dimension-padding-xs));
 				}
 			}
 

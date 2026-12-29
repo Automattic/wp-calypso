@@ -7,7 +7,7 @@
 
 	&__metric {
 		font-size: $font-size-large;
-		font-weight: var(--wpds-typography-font-weight-emphasis, 600);
+		font-weight: var(--wpds-typography-font-weight-emphasis);
 		line-height: $font-line-height-small;
 		color: $gray-900;
 	}

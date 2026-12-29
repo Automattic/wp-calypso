@@ -1,6 +1,6 @@
 // The modal's own content padding and background. Classic A4A pages don't define the tokens,
 // so the fallbacks match the ones core uses.
-$modal-padding: var( --wpds-dimension-padding-2xl, 24px );
+$modal-padding: var( --wpds-dimension-padding-2xl );
 
 // The footer reaches the modal's edges and sticks over its bottom padding, so no scrolled
 // content (or a card's border) shows around it.
@@ -11,7 +11,7 @@ $modal-padding: var( --wpds-dimension-padding-2xl, 24px );
 	inline-size: calc( 100% + 2 * #{$modal-padding} );
 	margin-block-end: calc( -1 * #{$modal-padding} );
 	margin-inline: calc( -1 * #{$modal-padding} );
-	padding-block: var( --wpds-dimension-padding-lg, 16px ) $modal-padding;
+	padding-block: var( --wpds-dimension-padding-lg ) $modal-padding;
 	padding-inline: $modal-padding;
-	background-color: var( --wpds-color-background-surface-neutral-strong, var( --color-surface ) );
+	background-color: var( --wpds-color-background-surface-neutral-strong );
 }

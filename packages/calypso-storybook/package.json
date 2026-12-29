@@ -35,6 +35,7 @@
 		"typescript": "npm:@typescript/typescript6@^6.0.2"
 	},
 	"dependencies": {
+		"@wordpress/theme-build-tools": "catalog:",
 		"vite": "^8.4.6"
 	},
 	"peerDependencies": {

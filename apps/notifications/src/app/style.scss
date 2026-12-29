@@ -7,7 +7,7 @@
 $wpnc-pane-width: 448px;
 $wpnc-pane-border: 1px solid var(--color-border-subtle, #c3c4c7);
 $wpnc-pane-radius: 4px;
-$wpnc-pane-shadow: var(--wpds-shadow-outer-md, 0 0 16px rgba(0, 0, 0, 0.12));
+$wpnc-pane-shadow: var(--wpds-shadow-outer-md);
 $wpnc-slide-easing: cubic-bezier(0.33, 0, 0, 1);
 
 // Size the host popover's content area directly (instead of styling an
@@ -105,12 +105,12 @@ $wpnc-slide-easing: cubic-bezier(0.33, 0, 0, 1);
 	flex-shrink: 0;
 	padding-block: 2px;
 	padding-inline: 6px;
-	border-radius: var(--wpds-border-radius-md, 4px);
+	border-radius: var(--wpds-border-radius-md);
 	background-color: oklch(from var(--wpnc-pending) 0.94 calc(c * 0.55) h);
 	color: oklch(from var(--wpnc-pending) 0.44 c h);
-	font-size: var(--wpds-typography-font-size-xs, 11px);
+	font-size: var(--wpds-typography-font-size-xs);
 	font-weight: 500;
-	line-height: var(--wpds-typography-line-height-xs, 16px);
+	line-height: var(--wpds-typography-line-height-xs);
 
 	@include ui-mixins.when-dark-theme {
 		background-color: oklch(from var(--wpnc-pending) 0.34 calc(c * 0.6) h);
@@ -272,7 +272,7 @@ $wpnc-slide-easing: cubic-bezier(0.33, 0, 0, 1);
 	flex-shrink: 0;
 
 	&:has(> .components-button, .wpnc-app__mark-all-read-error) {
-		border-top: 1px solid color-mix(in srgb, var(--wpds-color-foreground-content-neutral, #1e1e1e) 8%, transparent);
+		border-top: 1px solid color-mix(in srgb, var(--wpds-color-foreground-content-neutral) 8%, transparent);
 
 		@include ui-mixins.when-dark-theme {
 			border-top-color: color-mix(in srgb, #f0f0f0 8%, transparent);

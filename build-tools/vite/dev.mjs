@@ -2,6 +2,8 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import react from '@vitejs/plugin-react';
+import dsTokenFallbacksCss from '@wordpress/theme-build-tools/postcss-plugins/postcss-ds-token-fallbacks';
+import dsTokenFallbacksJs from '@wordpress/theme-build-tools/vite-plugins/vite-ds-token-fallbacks';
 import postcssRtlCss from 'postcss-rtlcss';
 import { mergeConfig } from 'vite';
 import { CALYPSO_SRC, calypsoBase, client, root } from './base.mjs';
@@ -189,6 +191,7 @@ export function devOverlay( { entries, sections = [], httpServer } ) {
 			react( { jsxImportSource: '@emotion/react', include: /\.(m?[jt]sx?)$/ } ),
 			reactPreamble(),
 			sectionsPlugin( sections ),
+			dsTokenFallbacksJs(),
 		],
 		// Classic Calypso has JSX in .js files.
 		oxc: { include: /\.(m?[jt]sx?)$/, exclude: /node_modules/ },
@@ -221,7 +224,7 @@ export function devOverlay( { entries, sections = [], httpServer } ) {
 			],
 		},
 		css: {
-			postcss: { plugins: rtlCssPlugins() },
+			postcss: { plugins: [ dsTokenFallbacksCss, ...rtlCssPlugins() ] },
 			preprocessorOptions: {
 				scss: {
 					quietDeps: true,

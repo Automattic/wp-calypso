@@ -304,11 +304,11 @@
 
 .wordpress-migration-progress__label {
 	flex: none;
-	color: var( --wpds-color-foreground-content-neutral, var( --color-text ) );
+	color: var( --wpds-color-foreground-content-neutral );
 }
 
 .wordpress-migration-progress__stage:not( .is-done, .is-current ) .wordpress-migration-progress__label {
-	color: var( --wpds-color-foreground-content-neutral-weak, var( --color-text-subtle ) );
+	color: var( --wpds-color-foreground-content-neutral-weak );
 }
 
 .wordpress-migration-progress__detail {
@@ -319,7 +319,7 @@
 
 	svg {
 		flex: none;
-		color: var( --wpds-color-foreground-content-success-weak, var( --color-success ) );
+		color: var( --wpds-color-foreground-content-success-weak );
 	}
 }
 
@@ -374,7 +374,7 @@
 	flex-direction: column;
 	align-items: flex-end;
 	min-width: 0;
-	color: var( --wpds-color-foreground-content-neutral-weak, var( --color-text-subtle ) );
+	color: var( --wpds-color-foreground-content-neutral-weak );
 	font-size: $font-size-small;
 	line-height: 16px;
 	text-align: end;
@@ -406,7 +406,7 @@
 	}
 
 	& + & {
-		border-block-start: 1px solid var( --wpds-color-stroke-surface-neutral-weak, var( --color-neutral-0 ) );
+		border-block-start: 1px solid var( --wpds-color-stroke-surface-neutral-weak );
 	}
 
 	.components-button {
@@ -424,7 +424,7 @@
 
 .wordpress-migration-help__description {
 	margin: 4px 0 0;
-	color: var( --wpds-color-foreground-content-neutral-weak, var( --color-text-subtle ) );
+	color: var( --wpds-color-foreground-content-neutral-weak );
 	font-size: $font-size-medium;
 	line-height: 20px;
 	letter-spacing: -0.078px;
@@ -434,10 +434,10 @@
 .wordpress-migration-help__option,
 .wordpress-migration-step__step-content {
 	.components-button.is-secondary:not( :disabled, [aria-disabled="true"] ) {
-		box-shadow: inset 0 0 0 1px var( --wpds-color-stroke-interactive-brand, var( --wp-admin-theme-color ) );
+		box-shadow: inset 0 0 0 1px var( --wpds-color-stroke-interactive-brand );
 
 		&:hover {
-			box-shadow: inset 0 0 0 1px var( --wpds-color-stroke-interactive-brand-active, var( --wp-admin-theme-color-darker-10 ) );
+			box-shadow: inset 0 0 0 1px var( --wpds-color-stroke-interactive-brand-active );
 		}
 	}
 }

@@ -9,6 +9,7 @@
 - Breaking: `react` no longer turns on `react/jsx-curly-spacing` and `react/jsx-tag-spacing`, which crash on ESLint 10. Prettier covers `jsx-tag-spacing`; for the spaces inside JSX braces that `jsx-curly-spacing` enforced, use wp-prettier or `@stylistic/jsx-curly-spacing`.
 - The `i18n-ellipsis` and `jsx-async-load-require-top-level` rules use `context.sourceCode` instead of `context.getSourceCode()`, which ESLint 10 removed.
 - The presets give `eslint-plugin-inclusive-language`'s rule `context.getSourceCode()`, which ESLint 10 removed, so don't register that plugin yourself next to them. `new-cap` allows `new this.constructor()`, which ESLint 10 started reporting.
+- Added: Rule `wpcalypso/no-token-fallback-values`, which disallows hand-written fallbacks for `--wpds-*` design tokens. It isn't in the presets.
 
 #### v8.0.0 (2023-09-14)
 

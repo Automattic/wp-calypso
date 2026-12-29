@@ -3,6 +3,9 @@
 const fs = require( 'fs' );
 const path = require( 'path' );
 const { pathToFileURL } = require( 'url' );
+const {
+	default: dsTokenFallbacks,
+} = require( '@wordpress/theme-build-tools/postcss-plugins/postcss-ds-token-fallbacks' );
 const resolve = require( 'enhanced-resolve' );
 const postcss = require( 'postcss' );
 const sass = require( 'sass' );
@@ -70,11 +73,12 @@ async function render() {
 		quietDeps: true,
 	} );
 
-	const result = await postcss(
-		Object.entries( postcssConfig().plugins ).map( ( [ name, options ] ) =>
+	const result = await postcss( [
+		...Object.entries( postcssConfig().plugins ).map( ( [ name, options ] ) =>
 			require( name )( options )
-		)
-	).process( output.css, { from: args.out, to: args.out } );
+		),
+		dsTokenFallbacks,
+	] ).process( output.css, { from: args.out, to: args.out } );
 
 	result.warnings().forEach( ( warning ) => console.warn( warning.toString() ) );
 	fs.writeFileSync( args.out, result.css );

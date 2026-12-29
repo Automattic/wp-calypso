@@ -1,6 +1,6 @@
 // The height of the date range control. Pinning every heading to it keeps the section
 // headers the same height whether or not they hold a control.
-$section-header-content-height: var(--wpds-dimension-size-md, 32px);
+$section-header-content-height: var(--wpds-dimension-size-md);
 
 .stats-widget-section {
 
@@ -11,13 +11,13 @@ $section-header-content-height: var(--wpds-dimension-size-md, 32px);
 
 	// CardBody's `size` prop has no 12px step. Two classes outrank its emotion class.
 	.stats-widget-section__body {
-		padding: var(--wpds-dimension-padding-sm, 8px) var(--wpds-dimension-padding-md, 12px) var(--wpds-dimension-padding-md, 12px);
+		padding: var(--wpds-dimension-padding-sm) var(--wpds-dimension-padding-md) var(--wpds-dimension-padding-md);
 	}
 
 	.stats-widget-section__heading {
 		display: flex;
 		align-items: center;
-		gap: var(--wpds-dimension-gap-sm, 8px);
+		gap: var(--wpds-dimension-gap-sm);
 		min-block-size: $section-header-content-height;
 
 		// Block so the icon centres instead of sitting on the text baseline. The -1px is an
@@ -41,9 +41,9 @@ $section-header-content-height: var(--wpds-dimension-size-md, 32px);
 	margin: 0;
 	padding: 0;
 	font-family: inherit;
-	font-size: var(--wpds-typography-font-size-lg, 15px);
+	font-size: var(--wpds-typography-font-size-lg);
 	// The design's medium weight; the typography tokens stop at 400 and 600.
 	font-weight: 500;
-	line-height: var(--wpds-typography-line-height-sm, 20px);
-	color: var(--wpds-color-foreground-content-neutral, #1e1e1e);
+	line-height: var(--wpds-typography-line-height-sm);
+	color: var(--wpds-color-foreground-content-neutral);
 }

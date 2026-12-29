@@ -721,6 +721,7 @@ __metadata:
     "@typescript/native": "npm:typescript@^7.1.2"
     "@wordpress/browserslist-config": "catalog:"
     "@wordpress/dependency-extraction-webpack-plugin": "catalog:"
+    "@wordpress/theme-build-tools": "catalog:"
     autoprefixer: "npm:^10.4.21"
     babel-loader: "npm:^10.1.1"
     browserslist: "npm:^4.29.6"
@@ -731,6 +732,7 @@ __metadata:
     postcss: "npm:^8.5.35"
     postcss-custom-properties: "npm:^12.1.11"
     postcss-loader: "npm:^8.2.2"
+    postcss-scss: "npm:^4.0.9"
     sass: "npm:1.77.8"
     sass-embedded: "npm:^1.109.0"
     sass-loader: "npm:^16.0.8"
@@ -744,8 +746,12 @@ __metadata:
     webpack-cli: "npm:^7.3.3"
     yargs: "npm:^17.7.3"
   peerDependencies:
+    "@wordpress/theme": ^5.2.1
     postcss: ^8.5.35
     webpack: ^5.101.0
+  peerDependenciesMeta:
+    "@wordpress/theme":
+      optional: true
   bin:
     build-app-languages: ./bin/build-app-languages.js
     calypso-build: ./bin/calypso-build.js
@@ -956,6 +962,7 @@ __metadata:
     "@storybook/react-vite": "npm:^11.1.0"
     "@types/react": "npm:^19.3.4"
     "@typescript/native": "npm:typescript@^7.1.2"
+    "@wordpress/theme-build-tools": "catalog:"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     storybook: "npm:^11.1.0"
@@ -2768,6 +2775,8 @@ __metadata:
     "@wordpress/i18n": "catalog:"
     "@wordpress/icons": "catalog:"
     "@wordpress/primitives": "catalog:"
+    "@wordpress/theme": "catalog:"
+    "@wordpress/theme-build-tools": "catalog:"
     "@wordpress/ui": "catalog:"
     clsx: "npm:^2.1.1"
     date-fns: "npm:^4.4.0"
@@ -11193,7 +11202,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@wordpress/theme-build-tools@npm:^1.3.1":
+"@wordpress/theme-build-tools@npm:1.3.1":
   version: 1.3.1
   resolution: "@wordpress/theme-build-tools@npm:1.3.1"
   dependencies:
@@ -25916,6 +25925,8 @@ __metadata:
     "@wordpress/primitives": "catalog:"
     "@wordpress/rich-text": "catalog:"
     "@wordpress/stylelint-config": "catalog:"
+    "@wordpress/theme": "catalog:"
+    "@wordpress/theme-build-tools": "catalog:"
     "@wordpress/url": "catalog:"
     "@wp-playground/mcp": "npm:3.1.72"
     "@zip.js/zip.js": "npm:2.8.17"

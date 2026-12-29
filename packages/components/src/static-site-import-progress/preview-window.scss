@@ -35,13 +35,13 @@
 	padding: 4px 12px;
 	border-radius: 16px;
 	background: color-mix( in srgb, var( --color-text ) 5%, transparent );
-	color: var( --wpds-color-foreground-content-neutral-weak, var( --color-text-subtle ) );
+	color: var( --wpds-color-foreground-content-neutral-weak );
 	font-size: 12px;
 	white-space: nowrap;
 
 	.static-site-import-rolling {
 		min-width: 0;
-		color: var( --wpds-color-foreground-content-neutral, var( --color-text ) );
+		color: var( --wpds-color-foreground-content-neutral );
 	}
 }
 
@@ -84,7 +84,7 @@
 
 		svg {
 			flex: none;
-			color: var( --wpds-color-foreground-content-success-weak, var( --color-success ) );
+			color: var( --wpds-color-foreground-content-success-weak );
 		}
 
 		&:not( .is-captured ) {

@@ -2,7 +2,7 @@
 	display: flex;
 	flex-direction: column;
 	align-items: flex-start;
-	gap: var( --wpds-dimension-gap-md, 12px );
+	gap: var( --wpds-dimension-gap-md );
 	margin-block-start: 4px;
 
 	p {
@@ -14,7 +14,7 @@
 	display: flex;
 	flex-direction: column;
 	align-self: stretch;
-	gap: var( --wpds-dimension-gap-md, 12px );
+	gap: var( --wpds-dimension-gap-md );
 	margin: 0;
 	padding: 0;
 	list-style: none;
@@ -23,17 +23,17 @@
 .dashboard-backups__known-threat {
 	display: flex;
 	flex-direction: column;
-	gap: var( --wpds-dimension-gap-xs, 4px );
+	gap: var( --wpds-dimension-gap-xs );
 	margin: 0;
 }
 
 .dashboard-backups__known-threat-name {
-	font-weight: var( --wpds-typography-font-weight-emphasis, 500 );
+	font-weight: var( --wpds-typography-font-weight-emphasis );
 }
 
 .dashboard-backups__known-threat-where,
 .dashboard-backups__known-threat-details {
-	font-size: var( --wpds-typography-font-size-sm, 12px );
+	font-size: var( --wpds-typography-font-size-sm );
 }
 
 .dashboard-backups__known-threat-where {

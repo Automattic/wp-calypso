@@ -186,8 +186,8 @@
 
 	svg {
 		flex-shrink: 0;
-		fill: var( --wpds-color-foreground-content-neutral-weak, currentColor );
-		color: var( --wpds-color-foreground-content-neutral-weak, currentColor );
+		fill: var( --wpds-color-foreground-content-neutral-weak );
+		color: var( --wpds-color-foreground-content-neutral-weak );
 	}
 }
 
@@ -294,8 +294,8 @@
 }
 
 .dashboard-marketplace-hosting__rail-check {
-	fill: var( --wpds-color-foreground-content-neutral-weak, currentColor );
-	color: var( --wpds-color-foreground-content-neutral-weak, currentColor );
+	fill: var( --wpds-color-foreground-content-neutral-weak );
+	color: var( --wpds-color-foreground-content-neutral-weak );
 }
 
 // Plan types as selectable cards, all in one row from medium.

@@ -5,7 +5,7 @@
 // Equal shares however wide each figure is, so the row spans the card.
 .stats-widget-metrics {
 	display: flex;
-	gap: var(--wpds-dimension-gap-lg, 16px);
+	gap: var(--wpds-dimension-gap-lg);
 }
 
 .stats-widget-metric {
@@ -15,15 +15,15 @@
 
 .stats-widget-metric__title {
 	font-family: $font-sf-pro-text;
-	font-weight: var(--wpds-typography-font-weight-default, 400);
-	font-size: var(--wpds-typography-font-size-md, 13px);
-	line-height: var(--wpds-typography-line-height-sm, 20px);
+	font-weight: var(--wpds-typography-font-weight-default);
+	font-size: var(--wpds-typography-font-size-md);
+	line-height: var(--wpds-typography-line-height-sm);
 }
 
 .stats-widget-metric__value {
-	margin-top: var(--wpds-dimension-gap-xs, 4px);
+	margin-top: var(--wpds-dimension-gap-xs);
 	font-family: $font-sf-pro-display;
-	font-weight: var(--wpds-typography-font-weight-default, 400);
+	font-weight: var(--wpds-typography-font-weight-default);
 	font-size: $font-headline-small;
 	line-height: 1;
 	letter-spacing: -0.02em;
@@ -36,5 +36,5 @@
 .stats-widget-metric__value-skeleton {
 	block-size: 28px;
 	inline-size: 64px;
-	margin-block: var(--wpds-dimension-gap-sm, 8px) var(--wpds-dimension-gap-xs, 4px);
+	margin-block: var(--wpds-dimension-gap-sm) var(--wpds-dimension-gap-xs);
 }

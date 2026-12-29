@@ -3,6 +3,11 @@
 // find all the packages
 const fs = require( 'fs' );
 const path = require( 'path' );
+const {
+	default: dsTokenFallbacks,
+} = require( '@wordpress/theme-build-tools/postcss-plugins/postcss-ds-token-fallbacks' );
+const postcss = require( 'postcss' );
+const postcssScss = require( 'postcss-scss' );
 
 const dir = process.cwd();
 
@@ -33,9 +38,21 @@ const assets = listAssets();
 
 function copyAssets( outputDir ) {
 	for ( const asset of assets ) {
-		fs.cpSync( path.join( inputDir, asset ), path.join( outputDir, asset ), {
-			verbatimSymlinks: true,
-		} );
+		const from = path.join( inputDir, asset );
+		const to = path.join( outputDir, asset );
+		fs.cpSync( from, to, { verbatimSymlinks: true } );
+		if ( asset.endsWith( '.scss' ) ) {
+			addTokenFallbacks( to );
+		}
+	}
+}
+
+// Consumers compile these files with their own build, which may not add the fallbacks.
+function addTokenFallbacks( file ) {
+	const source = fs.readFileSync( file, 'utf8' );
+	if ( source.includes( '--wpds-' ) ) {
+		const options = { from: file, to: file, syntax: postcssScss };
+		fs.writeFileSync( file, postcss( [ dsTokenFallbacks ] ).process( source, options ).css );
 	}
 }
 

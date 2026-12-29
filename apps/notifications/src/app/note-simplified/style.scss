@@ -41,8 +41,8 @@
 		position: relative;
 		padding: 14px $grid-unit-20;
 		border-radius: $radius-large;
-		background: var(--wpds-color-background-surface-neutral-weak, #f4f4f4);
-		transition: background-color var(--wpds-motion-duration-md, 200ms) var(--wpds-motion-easing-balanced, ease);
+		background: var(--wpds-color-background-surface-neutral-weak);
+		transition: background-color var(--wpds-motion-duration-md) var(--wpds-motion-easing-balanced);
 
 		// The token isn't remapped for the dark theme, so recess the panel into the
 		// page's darker background, as the light theme does.
@@ -65,7 +65,7 @@
 		}
 
 		&:has(.wpnc-simplified__item-link:hover) {
-			background: color-mix(in srgb, var(--wpds-color-background-surface-neutral-weak, #f4f4f4), #000 2%);
+			background: color-mix(in srgb, var(--wpds-color-background-surface-neutral-weak), #000 2%);
 
 			@include ui-mixins.when-dark-theme {
 				background: color-mix(in srgb, var(--dashboard__background-color), #fff 4%);
@@ -105,7 +105,7 @@
 }
 
 .wpnc-simplified__people .wpnc__user-icon {
-	transition: opacity var(--wpds-motion-duration-md, 200ms) var(--wpds-motion-easing-balanced, ease);
+	transition: opacity var(--wpds-motion-duration-md) var(--wpds-motion-easing-balanced);
 
 	&:hover {
 		opacity: 0.88;
@@ -126,7 +126,7 @@
 // last row's bottom padding, it sits 24px below it.
 .wpnc-simplified__more-people {
 	margin: 0;
-	color: var(--wpds-color-foreground-content-neutral-weak, #707070);
+	color: var(--wpds-color-foreground-content-neutral-weak);
 	line-height: 20px;
 
 	@include ui-mixins.when-dark-theme {
@@ -192,14 +192,14 @@
 	overflow-wrap: anywhere;
 	// The design system's surface border, which Card doesn't take yet. The token
 	// isn't remapped for the dark theme, so the dashboard's border takes over there.
-	box-shadow: 0 0 0 1px var(--wpds-color-stroke-surface-neutral, #dbdbdb);
+	box-shadow: 0 0 0 1px var(--wpds-color-stroke-surface-neutral);
 
 	@include ui-mixins.when-dark-theme {
 		box-shadow: 0 0 0 1px var(--dashboard-surface__border-color, #4a4a4a);
 	}
 	transition:
-		background-color var(--wpds-motion-duration-md, 200ms) var(--wpds-motion-easing-balanced, ease),
-		box-shadow var(--wpds-motion-duration-md, 200ms) var(--wpds-motion-easing-balanced, ease);
+		background-color var(--wpds-motion-duration-md) var(--wpds-motion-easing-balanced),
+		box-shadow var(--wpds-motion-duration-md) var(--wpds-motion-easing-balanced);
 
 	&,
 	&:visited {
@@ -218,7 +218,7 @@
 	// takes the list's value.
 	&:hover {
 		background-color: color-mix(in srgb, #{$gray-900} 2%, transparent);
-		box-shadow: 0 0 0 1px color-mix(in srgb, var(--wpds-color-stroke-surface-neutral, #dbdbdb), #{$gray-900} 4%);
+		box-shadow: 0 0 0 1px color-mix(in srgb, var(--wpds-color-stroke-surface-neutral), #{$gray-900} 4%);
 
 		@include ui-mixins.when-dark-theme {
 			background-color: color-mix(in srgb, #f0f0f0 2%, transparent);
@@ -249,7 +249,7 @@
 	flex-shrink: 0;
 	fill: var(--wp-components-color-gray-600, #{$gray-600});
 	color: var(--wp-components-color-gray-600, #{$gray-600});
-	transition: fill var(--wpds-motion-duration-md, 200ms) var(--wpds-motion-easing-balanced, ease);
+	transition: fill var(--wpds-motion-duration-md) var(--wpds-motion-easing-balanced);
 }
 
 // A comment's time, followed by an arrow, opens the comment on its site, as the context
@@ -271,7 +271,7 @@
 .wpnc-simplified__comment-arrow {
 	flex-shrink: 0;
 	color: var(--wp-components-color-gray-600, #{$gray-600});
-	transition: color var(--wpds-motion-duration-md, 200ms) var(--wpds-motion-easing-balanced, ease);
+	transition: color var(--wpds-motion-duration-md) var(--wpds-motion-easing-balanced);
 }
 
 // The note list's hairline edge on every avatar, drawn inside so they keep their size.
@@ -348,7 +348,7 @@
 	:is(h5, h6) {
 		font-size: 13px;
 		line-height: 20px;
-		color: var(--wpds-color-foreground-content-neutral-weak, #{$gray-700});
+		color: var(--wpds-color-foreground-content-neutral-weak);
 
 		@include ui-mixins.when-dark-theme {
 			color: var(--wp-components-color-gray-700, #{$gray-700});
@@ -400,14 +400,14 @@
 	// button already mark it as an input.
 	.comment-reply-input__textarea textarea:not(:focus) {
 		border-color: $gray-400;
-		transition: border-color var(--wpds-motion-duration-md, 200ms) var(--wpds-motion-easing-balanced, ease);
+		transition: border-color var(--wpds-motion-duration-md) var(--wpds-motion-easing-balanced);
 
 		&:hover {
 			border-color: $gray-600;
 		}
 
 		@include ui-mixins.when-dark-theme {
-			border-color: var(--wpds-color-stroke-interactive-neutral, #8d8d8d);
+			border-color: var(--wpds-color-stroke-interactive-neutral);
 		}
 	}
 }

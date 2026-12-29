@@ -1,5 +1,5 @@
 .primary-domain-selector-notice__message {
-	max-inline-size: var( --wpds-dimension-surface-width-xl, 720px );
+	max-inline-size: var( --wpds-dimension-surface-width-xl );
 
 	// The 720px cap plus the notice's padding.
 	@container (width < 774px) {

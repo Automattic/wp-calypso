@@ -1,5 +1,6 @@
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import dsTokenFallbacksJs from '@wordpress/theme-build-tools/vite-plugins/vite-ds-token-fallbacks';
 import { mergeConfig } from 'vite';
 import { CALYPSO_SRC, calypsoBase, client, root } from './base.mjs';
 
@@ -122,6 +123,7 @@ export function serverOverlay( { isSectionEnabled } ) {
 			fileUrls(),
 			isomorphicSections( isSectionEnabled ),
 			ignoreDynamicImports(),
+			dsTokenFallbacksJs(),
 		],
 		define: {
 			BUILD_TIMESTAMP: JSON.stringify( new Date().toISOString() ),

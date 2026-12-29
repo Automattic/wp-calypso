@@ -1,4 +1,7 @@
 const WebpackRTLPlugin = require( '@automattic/webpack-rtl-plugin' );
+const {
+	default: dsTokenFallbacks,
+} = require( '@wordpress/theme-build-tools/postcss-plugins/postcss-ds-token-fallbacks' );
 const MiniCssExtractPlugin = require( 'mini-css-extract-plugin' );
 const MiniCSSRuntimeFullHashPlugin = require( './mini-css-runtime-full-hash' );
 const MiniCSSWithRTLPlugin = require( './mini-css-with-rtl' );
@@ -7,7 +10,7 @@ const MiniCSSWithRTLPlugin = require( './mini-css-with-rtl' );
  * Return a webpack loader object containing our styling (Sass -> CSS) stack.
  * @param  {Object}    _                              Options
  * @param  {string[]}  _.includePaths                 Sass files lookup paths
- * @param  {Object}    _.postCssOptions               PostCSS options
+ * @param  {Object}    _.postCssOptions               PostCSS options, with any `plugins` as an array
  * @returns {Object}                                  webpack loader object
  */
 module.exports.loader = ( { includePaths, postCssOptions } ) => ( {
@@ -32,7 +35,11 @@ module.exports.loader = ( { includePaths, postCssOptions } ) => ( {
 		{
 			loader: require.resolve( 'postcss-loader' ),
 			options: {
-				postcssOptions: postCssOptions || {},
+				postcssOptions: {
+					...postCssOptions,
+					// Added to the plugins of the consumer's PostCSS config file, if it has one.
+					plugins: [ ...( postCssOptions?.plugins ?? [] ), dsTokenFallbacks ],
+				},
 			},
 		},
 		{

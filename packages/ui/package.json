@@ -66,6 +66,8 @@
 		"@testing-library/user-event": "^14.6.15",
 		"@tsdown/css": "^0.23.13",
 		"@typescript/native": "npm:typescript@^7.1.2",
+		"@wordpress/theme": "catalog:",
+		"@wordpress/theme-build-tools": "catalog:",
 		"jsdom": "^31.3.0",
 		"postcss": "^8.5.35",
 		"postcss-modules": "^6.0.1",

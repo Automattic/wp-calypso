@@ -33,7 +33,7 @@
 .dashboard-resources-learn__card {
 	--resource-card-border: color-mix(
 		in srgb,
-		var( --wpds-color-foreground-content-neutral, #{$gray-900} ) 12%,
+		var( --wpds-color-foreground-content-neutral ) 12%,
 		transparent
 	);
 
@@ -78,7 +78,7 @@
 		&:hover {
 			--resource-card-border: color-mix(
 				in srgb,
-				var( --wpds-color-foreground-content-neutral, #{$gray-900} ) 20%,
+				var( --wpds-color-foreground-content-neutral ) 20%,
 				transparent
 			);
 

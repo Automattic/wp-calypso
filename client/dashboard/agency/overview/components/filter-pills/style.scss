@@ -9,7 +9,7 @@
 	border: 0;
 	border-radius: 16px;
 	background: var( --wpds-color-background-surface-neutral-strong );
-	box-shadow: 0 0 0 var( --wpds-border-width-xs, 1px ) var( --wpds-color-stroke-surface-neutral ) inset;
+	box-shadow: 0 0 0 var( --wpds-border-width-xs ) var( --wpds-color-stroke-surface-neutral ) inset;
 	color: var( --wpds-color-foreground-content-neutral );
 	font-family: inherit;
 	font-size: 13px;
@@ -18,7 +18,7 @@
 	cursor: pointer;
 
 	&:hover:not( .is-selected ) {
-		box-shadow: 0 0 0 var( --wpds-border-width-xs, 1px ) var( --a4a-filter-pill-accent ) inset;
+		box-shadow: 0 0 0 var( --wpds-border-width-xs ) var( --a4a-filter-pill-accent ) inset;
 	}
 
 	&:focus-visible {
@@ -27,7 +27,7 @@
 	}
 
 	&.is-selected {
-		box-shadow: 0 0 0 var( --wpds-border-width-xs, 1px ) var( --a4a-filter-pill-accent ) inset;
+		box-shadow: 0 0 0 var( --wpds-border-width-xs ) var( --a4a-filter-pill-accent ) inset;
 		color: var( --a4a-filter-pill-accent );
 	}
 }
