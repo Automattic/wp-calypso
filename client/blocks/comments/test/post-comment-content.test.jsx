@@ -45,6 +45,23 @@ describe( 'PostCommentContent', () => {
 		);
 	} );
 
+	it( 'removes data attributes and keeps classes', () => {
+		// Embed scripts the post loads scan the whole page and read their settings from data attributes.
+		const { container } = render(
+			<PostCommentContent
+				content={
+					'<p class="has-text-align-center" data-configid="1/2">Hi</p>' +
+					'<blockquote class="instagram-media" data-instgrm-permalink="https://www.instagram.com/p/a/">Post</blockquote>'
+				}
+			/>
+		);
+		const rendered = container.querySelector( '.comments__comment-content' );
+
+		expect( rendered.innerHTML ).toBe(
+			'<p class="has-text-align-center">Hi</p><blockquote class="instagram-media">Post</blockquote>'
+		);
+	} );
+
 	it( 'keeps an embed, sandboxed', () => {
 		const { container } = render( <PostCommentContent content={ content } /> );
 

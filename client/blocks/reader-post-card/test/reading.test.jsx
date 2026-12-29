@@ -9,8 +9,9 @@ import {
 } from '@automattic/api-queries';
 import { analyticsEvents } from '@automattic/calypso-analytics';
 import { QueryClient } from '@tanstack/react-query';
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import nock from 'nock';
 import { vi } from 'vitest';
 import { bumpStatWithPageView } from 'calypso/lib/analytics/mc';
 import { runFastRules } from 'calypso/reader/data/post/normalization';
@@ -55,7 +56,7 @@ const site = { ID: 2, URL: 'https://example.com', is_private: false };
 
 const isRead = { feedId: 3, feedItemIds: [ 4 ], source: 'reader-web' };
 
-function renderCard( overrides = {}, { showReadStatus = true, ...props } = {} ) {
+function renderCard( overrides = {}, { showReadStatus = true, currentUser, ...props } = {} ) {
 	const queryClient = new QueryClient( { defaultOptions: { queries: { retry: false } } } );
 	const subscriptions = [ { feed_ID: 3, blog_ID: 2, is_following: true } ];
 	queryClient.setQueryData( getSiteSubscriptionsQueryKey(), {
@@ -84,6 +85,7 @@ function renderCard( overrides = {}, { showReadStatus = true, ...props } = {} ) 
 		initialState: {
 			preferences: { remoteValues: { 'reader-seen-posts': showReadStatus } },
 			route: { path: { current: '/reader' } },
+			...( currentUser && { currentUser } ),
 		},
 	} );
 	return {
@@ -219,6 +221,130 @@ describe( 'Reading a post from a stream card', () => {
 				expect( bumpStatWithPageView ).toHaveBeenCalledOnce();
 			}
 		);
+	} );
+
+	describe( 'in the Full post view', () => {
+		let showEnd;
+
+		beforeEach( () => {
+			vi.useFakeTimers();
+			vi.stubGlobal(
+				'IntersectionObserver',
+				class {
+					constructor( callback ) {
+						this.callback = callback;
+						this.thresholds = [ 0 ];
+					}
+					observe = ( target ) => {
+						showEnd = ( isIntersecting ) =>
+							act( () =>
+								this.callback( [
+									{ target, isIntersecting, intersectionRatio: isIntersecting ? 1 : 0 },
+								] )
+							);
+					};
+					unobserve = vi.fn();
+					disconnect = vi.fn();
+				}
+			);
+		} );
+		afterEach( () => {
+			vi.useRealTimers();
+			vi.unstubAllGlobals();
+		} );
+
+		const wait = ( ms ) => act( () => vi.advanceTimersByTimeAsync( ms ) );
+
+		it( 'shows the entire post without a toggle, and leaves it unread', async () => {
+			renderCard( {}, { view: 'full-post' } );
+			await wait( 5000 );
+			expect( screen.getByText( 'We made it to the lake.' ) ).toBeVisible();
+			expect( screen.queryByRole( 'button', { name: 'Read more' } ) ).not.toBeInTheDocument();
+			expect( screen.queryByRole( 'button', { name: 'Show less' } ) ).not.toBeInTheDocument();
+			expect( markReaderPostsAsSeen ).not.toHaveBeenCalled();
+		} );
+
+		it( 'marks the post as read once its end stays on screen, without counting an open', async () => {
+			renderCard( {}, { view: 'full-post' } );
+			showEnd( true );
+			await wait( 2000 );
+			expect( markReaderPostsAsSeen ).toHaveBeenCalledExactlyOnceWith( isRead );
+			expect( bumpStatWithPageView ).toHaveBeenCalledOnce();
+			expect( opens() ).toHaveLength( 0 );
+		} );
+
+		it( 'leaves the post unread when its end is only scrolled past', async () => {
+			renderCard( {}, { view: 'full-post' } );
+			showEnd( true );
+			await wait( 1000 );
+			showEnd( false );
+			await wait( 5000 );
+			expect( markReaderPostsAsSeen ).not.toHaveBeenCalled();
+		} );
+
+		it( 'leaves the post unread when the view changes before the delay is over', async () => {
+			const { update } = renderCard( {}, { view: 'full-post' } );
+			showEnd( true );
+			await wait( 1000 );
+			update( { view: 'summary' } );
+			await wait( 5000 );
+			expect( markReaderPostsAsSeen ).not.toHaveBeenCalled();
+			expect( bumpStatWithPageView ).not.toHaveBeenCalled();
+		} );
+
+		it( 'keeps links in a short post whose excerpt has all its text', () => {
+			renderCard(
+				{
+					excerpt: 'See the map.',
+					content: '<p>See <a href="https://example.org/map">the map</a>.</p>',
+					content_no_html: 'See the map.',
+				},
+				{ view: 'full-post' }
+			);
+			expect( screen.getByRole( 'link', { name: 'the map' } ) ).toBeVisible();
+		} );
+
+		it( 'keeps the link to the site on excerpt-only posts', () => {
+			renderCard( { use_excerpt: true }, { view: 'full-post' } );
+			expect( screen.getByRole( 'link', { name: 'Read on site' } ) ).toBeVisible();
+			expect( screen.queryByText( 'We made it to the lake.' ) ).not.toBeInTheDocument();
+		} );
+	} );
+
+	describe( 'in the Compact view', () => {
+		it( 'shows only the headline, which opens the post on its own site and marks it as read', async () => {
+			const { user, onClick } = renderCard( {}, { view: 'compact' } );
+			expect( screen.queryByText( /We headed north/ ) ).not.toBeInTheDocument();
+			expect( screen.queryByRole( 'button', { name: /comment/i } ) ).not.toBeInTheDocument();
+			expect( screen.getByRole( 'img', { name: 'Unread' } ) ).toBeVisible();
+
+			const headline = screen.getByRole( 'link', { name: post.title } );
+			expect( headline ).toHaveAttribute( 'href', post.URL );
+			expect( headline ).toHaveAttribute( 'target', '_blank' );
+			await user.click( headline );
+			expect( onClick ).not.toHaveBeenCalled();
+			expect( clickouts() ).toStrictEqual( [ [ 'card_title', 'click' ] ] );
+			expect( markReaderPostsAsSeen ).toHaveBeenCalledExactlyOnceWith( isRead );
+		} );
+
+		it( 'shows the date instead of the time in a stream without day headings', () => {
+			const date = '2019-04-12T12:00:00';
+			const { update } = renderCard( { date }, { view: 'compact' } );
+			expect( screen.getByRole( 'time' ) ).toHaveTextContent( '12:00' );
+			update( { view: 'compact', streamKey: 'likes' } );
+			expect( screen.getByRole( 'time' ) ).toHaveTextContent( 'Apr 2019' );
+		} );
+
+		it( 'opens a post with no address in the Reader', async () => {
+			const { user, onClick } = renderCard( { URL: '' }, { view: 'compact' } );
+			await user.click( screen.getByText( post.title ) );
+			expect( onClick ).toHaveBeenCalledOnce();
+		} );
+
+		it( 'uses the excerpt as the headline of an untitled post', () => {
+			renderCard( { title: '' }, { view: 'compact' } );
+			expect( screen.getByRole( 'link', { name: post.excerpt } ) ).toBeVisible();
+		} );
 	} );
 
 	describe( 'on its own site', () => {
@@ -367,5 +493,39 @@ describe( 'Reading a post from a stream card', () => {
 			expect( screen.getByRole( 'img', { name: 'Lake' } ) ).toBeVisible();
 			expect( screen.getByRole( 'img', { name: 'Featured image' } ) ).toBeVisible();
 		} );
+	} );
+} );
+
+describe( 'Saving a post from the Compact view', () => {
+	const currentUser = { id: 1, user: { ID: 1 } };
+
+	afterEach( () => nock.cleanAll() );
+
+	it.each( [
+		{ item: 'Save', endpoint: 'new', keys: [] },
+		{ item: 'Unsave', endpoint: 'delete', keys: [ { feed_id: 3, feed_item_id: 4 } ] },
+	] )( 'offers $item in the post’s menu', async ( { item, endpoint, keys } ) => {
+		const api = nock( 'https://public-api.wordpress.com' );
+		api.get( '/wpcom/v2/read/saved/keys' ).times( 2 ).reply( 200, { keys, total: keys.length } );
+		const write = api
+			.post( `/wpcom/v2/read/saved/${ endpoint }` )
+			.reply( 200, { saved: endpoint === 'new', key: { feed_item_id: 4 }, total: 1 } );
+		const { user } = renderCard( { is_external: true }, { view: 'compact', currentUser } );
+
+		await user.click( screen.getByRole( 'button', { name: 'Toggle menu' } ) );
+		const menuItem = await screen.findByRole( 'menuitem', { name: item } );
+		await waitFor( () => expect( menuItem ).toBeEnabled() );
+		await user.click( menuItem );
+
+		await waitFor( () => expect( write.isDone() ).toBe( true ) );
+	} );
+
+	it( 'leaves saving to the action bar in the Summary view', async () => {
+		const { user } = renderCard( {}, { view: 'summary', currentUser } );
+
+		await user.click( screen.getByRole( 'button', { name: 'Toggle menu' } ) );
+
+		expect( await screen.findByRole( 'menuitem', { name: 'Visit post' } ) ).toBeVisible();
+		expect( screen.queryByRole( 'menuitem', { name: 'Save' } ) ).not.toBeInTheDocument();
 	} );
 } );

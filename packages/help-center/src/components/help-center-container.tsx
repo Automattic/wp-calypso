@@ -18,7 +18,7 @@ import Draggable, { DraggableProps } from 'react-draggable';
 /**
  * Internal Dependencies
  */
-import { useHelpCenterContext } from '../contexts/HelpCenterContext';
+import { useFeatureConfig, useHelpCenterContext } from '../contexts/HelpCenterContext';
 import { DRAG_HANDLE_SELECTOR } from '../embed/protocol';
 import { useActionHooks } from '../hooks';
 import { useHelpCenterTracksEvent } from '../hooks/use-help-center-tracks-event';
@@ -40,16 +40,44 @@ const DEFAULT_POSITION = { x: 0, y: 0 };
 const OptionalDraggable: FC< OptionalDraggableProps > = ( { draggable, ...props } ) => {
 	const dims = useWindowDimensions();
 	const [ position, setPosition ] = useState( { x: 0, y: 0 } );
+	// Where the panel was dragged to. `position` can differ while a larger panel is kept on the screen.
+	const draggedTo = useRef( DEFAULT_POSITION );
 
 	useEffect( () => {
 		// Reset drag position when window dimensions change
+		draggedTo.current = DEFAULT_POSITION;
 		setPosition( DEFAULT_POSITION );
 	}, [ dims.width, dims.height ] );
+
+	const { nodeRef } = props;
+
+	useEffect( () => {
+		const node = nodeRef?.current;
+		if ( ! draggable || ! node || typeof ResizeObserver === 'undefined' ) {
+			return;
+		}
+
+		// The panel grows up and to the left, so one dragged that way could grow off the screen. Keep
+		// it on the screen, and return it to where it was dragged once it fits there again.
+		const observer = new ResizeObserver( () => {
+			const x = Math.max( draggedTo.current.x, -node.offsetLeft );
+			const y = Math.max( draggedTo.current.y, -node.offsetTop );
+			setPosition( ( current ) => ( current.x === x && current.y === y ? current : { x, y } ) );
+		} );
+		observer.observe( node );
+
+		return () => observer.disconnect();
+	}, [ draggable, nodeRef ] );
 
 	return (
 		<Draggable
 			position={ draggable ? position : DEFAULT_POSITION }
-			onDrag={ ( _, p ) => draggable && setPosition( p ) }
+			onDrag={ ( _, { x, y } ) => {
+				if ( draggable ) {
+					draggedTo.current = { x, y };
+					setPosition( { x, y } );
+				}
+			} }
 			bounds="body"
 			{ ...props }
 		/>
@@ -88,8 +116,11 @@ const HelpCenterContainer: React.FC< Container > = ( {
 	// The full-screen layout is the mobile sheet at any width.
 	const isMobile = useMobileBreakpoint() || fullScreen;
 	const [ node, setNode ] = useState< HTMLElement | null >( null );
+	const { article } = useFeatureConfig();
+	const [ isGuideExpanded, setIsGuideExpanded ] = useState( true );
 	const classNames = clsx( 'help-center__container', isMobile ? 'is-mobile' : 'is-desktop', {
 		'is-minimized': isMinimized,
+		'is-guide-expanded': article.expandable && isGuideExpanded,
 		'is-full-screen': fullScreen,
 		'is-window': fullScreen && ! hasPanelControls,
 	} );
@@ -163,7 +194,14 @@ const HelpCenterContainer: React.FC< Container > = ( {
 					aria-labelledby="header-text"
 					tabIndex={ -1 }
 				>
-					<HelpCenterHeader onDismiss={ onDismiss } hasPanelControls={ hasPanelControls } />
+					<HelpCenterHeader
+						onDismiss={ onDismiss }
+						hasPanelControls={ hasPanelControls }
+						isGuideExpanded={ isGuideExpanded }
+						onToggleGuideExpanded={
+							isMobile ? undefined : () => setIsGuideExpanded( ( expanded ) => ! expanded )
+						}
+					/>
 					{ ! isMinimized && <ZendeskStagingNotice /> }
 					<HelpCenterContent currentRoute={ currentRoute } fullScreen={ fullScreen } />
 					{ ! isMinimized && <HelpCenterFooter /> }

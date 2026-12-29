@@ -1,11 +1,19 @@
+import { HostingFeatures } from '@automattic/api-core';
+import { useHasEnTranslation } from '@automattic/i18n-utils';
+import { createInterpolateElement } from '@wordpress/element';
 import { sprintf, __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
+import { useIntlLocale } from '../../../../app/locale';
+import RouterLink from '../../../../components/router-link';
+import { Text } from '../../../../components/text';
+import { formatDate } from '../../../../utils/datetime';
 import {
 	hasQueryableSite,
 	isAkismetProduct,
 	isGSuiteOrGoogleWorkspaceProductSlug,
 	DisplayVariant,
 } from '../../../../utils/purchase';
+import { hasHostingFeature } from '../../../../utils/site-features';
 import { useIsSplitCancelRemoveEnabled } from '../../../hooks/use-is-split-cancel-remove-enabled';
 import { willShowDomainOptionsRadioButtons } from '../../utils/will-show-domain-options-radio-buttons';
 import CancelPurchaseDomainOptions from '../domain-options';
@@ -64,6 +72,11 @@ export default function CancellationMainContent( {
 	const isDomainRegistrationPurchase = purchase && purchase.is_domain_registration;
 	const isGSuite = isGSuiteOrGoogleWorkspaceProductSlug( purchase.product_slug );
 	const isSplitCancelRemoveEnabled = useIsSplitCancelRemoveEnabled();
+	const locale = useIntlLocale();
+	const hasEnTranslation = useHasEnTranslation();
+	const atomicTransferDate = atomicTransfer?.created_at
+		? formatDate( new Date( atomicTransfer.created_at ), locale )
+		: undefined;
 
 	const atomicRevertChanges = [
 		{
@@ -84,18 +97,30 @@ export default function CancellationMainContent( {
 		},
 		{
 			getSlug: () => 'revertThemesAndSettings',
-			getTitle: () => __( 'Switch to the settings and theme you had before you upgraded.' ),
+			getTitle: () =>
+				atomicTransferDate &&
+				hasEnTranslation(
+					'Switch back to the settings and theme your site had on %(atomicTransferDate)s, before plugins, custom themes, or hosting features were enabled.'
+				)
+					? sprintf(
+							/* translators: %(atomicTransferDate)s is a date */
+							__(
+								'Switch back to the settings and theme your site had on %(atomicTransferDate)s, before plugins, custom themes, or hosting features were enabled.'
+							),
+							{ atomicTransferDate }
+						)
+					: __( 'Switch to the settings and theme you had before you upgraded.' ),
 		},
 	];
 
-	const defaultChanges = [];
-	if (
+	const isAtomicRevert =
 		! isJetpack &&
 		! isAkismet &&
 		! isDomainRegistrationPurchase &&
 		purchase.is_plan &&
-		Boolean( atomicTransfer?.created_at )
-	) {
+		Boolean( atomicTransfer?.created_at );
+	const defaultChanges = [];
+	if ( isAtomicRevert ) {
 		defaultChanges.push( ...atomicRevertChanges );
 	}
 
@@ -242,6 +267,22 @@ export default function CancellationMainContent( {
 				cancellationFeatures={ cancellationFeatures }
 				cancellationChanges={ cancellationChanges }
 			/>
+
+			{ isAtomicRevert && site && hasHostingFeature( site, HostingFeatures.BACKUPS_SELF_SERVE ) && (
+				<Stack direction="column" gap="sm">
+					<Text variant="heading-md">
+						{ __( 'Would you like to download the backup of your site?' ) }
+					</Text>
+					<Text render={ <p /> }>
+						{ createInterpolateElement(
+							__(
+								"To make sure you have everything after your plan is deactivated or if you'd like to migrate, you can <backupLink>download a backup</backupLink>."
+							),
+							{ backupLink: <RouterLink to={ `/sites/${ site.slug }/backups` } /> }
+						) }
+					</Text>
+				</Stack>
+			) }
 
 			<PlanProductRevertContent
 				purchase={ purchase }

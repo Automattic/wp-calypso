@@ -72,6 +72,21 @@ describe( 'ReaderFeaturedVideo', () => {
 		expect( player.style.minWidth ).toBe( '' );
 	} );
 
+	it( 'keeps only the attributes the player needs', () => {
+		// Embed scripts loaded for other posts scan the whole page for classes, ids and data attributes.
+		const marked =
+			'<iframe src="https://example.com/embed/first" title="Video player" class="issuuembed" id="player" data-configid="1/2" allow="autoplay" allowfullscreen="" sandbox="allow-scripts"></iframe>';
+		const { rerender } = renderVideo();
+
+		rerender( <ReaderFeaturedVideo { ...props } iframe={ marked } autoplayIframe={ marked } /> );
+
+		// Spread into a test-realm array, which `toStrictEqual` compares by prototype.
+		const names = [ ...screen.getByTitle( 'Video player' ).getAttributeNames() ]
+			.filter( ( name ) => name !== 'style' )
+			.sort();
+		expect( names ).toStrictEqual( [ 'allow', 'allowfullscreen', 'sandbox', 'src', 'title' ] );
+	} );
+
 	it( 'replaces the player when the embed HTML changes', () => {
 		const { rerender } = renderVideo();
 		const player = screen.getByTitle( 'Video player' );

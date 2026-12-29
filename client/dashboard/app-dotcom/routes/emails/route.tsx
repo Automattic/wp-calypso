@@ -1,4 +1,4 @@
-import { isWpError } from '@automattic/api-core';
+import { DomainSubtype, isWpError } from '@automattic/api-core';
 import {
 	domainQuery,
 	domainsQuery,
@@ -55,8 +55,9 @@ export const emailsIndexRoute = createRoute( {
 );
 
 export const redirectIfInvalidDomain = async ( domainName: string ) => {
+	let domain;
 	try {
-		await queryClient.ensureQueryData( domainQuery( domainName ) );
+		domain = await queryClient.ensureQueryData( domainQuery( domainName ) );
 	} catch ( error ) {
 		const supportedErrors = [
 			[ 400, 'invalid_domain' ],
@@ -75,5 +76,13 @@ export const redirectIfInvalidDomain = async ( domainName: string ) => {
 				},
 			} );
 		}
+	}
+
+	// These can't have email, so the API returns no email subscription data for them.
+	if (
+		domain?.subtype.id === DomainSubtype.SITE_REDIRECT ||
+		domain?.subtype.id === DomainSubtype.DEFAULT_ADDRESS
+	) {
+		throw dashboardRedirect( { to: emailsRoute.fullPath } );
 	}
 };

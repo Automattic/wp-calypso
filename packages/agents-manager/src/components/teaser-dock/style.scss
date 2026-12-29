@@ -1,8 +1,7 @@
 @use '../../styles/variables' as *;
 
-// The design's values with no agenttic token: the accent and the note on the dark docked panel,
-// and the dark behind the video, in the frame and the dialog, in both themes.
-$accent-on-dark: #8eb0ff;
+// The design's values with no agenttic token: the note on the dark docked panel, and the
+// dark behind the video, in the frame and the dialog, in both themes.
 $note-on-dark: #ccc;
 $video-background: #161616;
 
@@ -25,10 +24,6 @@ $video-background: #161616;
 	&__icon {
 		flex-shrink: 0;
 		color: var( --wp-admin-theme-color, #3858e9 );
-
-		.agenttic.dark & {
-			color: $accent-on-dark;
-		}
 	}
 
 	&__title {
@@ -94,6 +89,13 @@ $video-background: #161616;
 		.agenttic.dark & {
 			color: $note-on-dark;
 		}
+	}
+
+	// The words in a span stay together, so no word is alone on a last line. They still wrap in
+	// a column narrower than them.
+	&__description span,
+	&__note span {
+		display: inline-block;
 	}
 
 	// Full class name too, so every link state keeps the panel's text color: the link's own

@@ -17,6 +17,7 @@ import SectionNav from 'calypso/components/section-nav';
 import NavItem from 'calypso/components/section-nav/item';
 import NavTabs from 'calypso/components/section-nav/tabs';
 import { isExternal } from 'calypso/lib/url';
+import { ViewMenu } from 'calypso/reader/components/view-menu';
 import { ReaderList } from 'calypso/reader/list-manage/types';
 import { recordAction, recordGaEvent } from 'calypso/reader/stats';
 import { getCurrentUser } from 'calypso/state/current-user/selectors';
@@ -153,6 +154,8 @@ const ReaderListHeader = ( props: ReaderListHeaderProps ) => {
 							<Icon icon={ lock } size={ 24 } />
 						</div>
 					) }
+
+					{ view === 'posts' && <ViewMenu /> }
 
 					{ list && ! list?.is_owner && (
 						<div className="list-stream__header-follow">

@@ -1,3 +1,5 @@
+@use '@wordpress/base-styles/breakpoints' as *;
+
 .reader-post-card__unread-indicator {
 	position: absolute;
 	inset-inline-start: -14px;
@@ -7,6 +9,11 @@
 	height: 8px;
 	border-radius: 50%;
 	background: var(--color-primary);
+
+	// Keep the dot on screen where the page's side padding is only 12px.
+	@media (max-width: $break-small) {
+		inset-inline-start: -12px;
+	}
 }
 
 .reader-post-card.card.is-unread {

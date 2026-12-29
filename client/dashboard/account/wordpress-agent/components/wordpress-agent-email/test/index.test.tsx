@@ -4,23 +4,13 @@ import {
 	sitePostByEmailSettingsQuery,
 	sitesQuery,
 } from '@automattic/api-queries';
-import { isEnabled } from '@automattic/calypso-config';
-import { createRouter } from '@tanstack/react-router';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
 import WordPressAgentEmail from '..';
-import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../app/context';
-import { rootRoute } from '../../../../../app/router/root';
-import { createSitesRoutes } from '../../../../../app-dotcom/routes/tree';
 import { render, queryClient } from '../../../../../test-utils';
 import type { Site } from '@automattic/api-core';
-
-vi.mock( '@automattic/calypso-config', async ( importOriginal ) => {
-	const actual = await importOriginal< typeof import( '@automattic/calypso-config' ) >();
-	return { ...actual, isEnabled: vi.fn() };
-} );
 
 const API = 'https://public-api.wordpress.com';
 const SITE = {
@@ -74,16 +64,7 @@ function seedQueries( postByEmailAddress?: string, site = SITE ) {
 	} );
 }
 
-// `sitePlansRoute.fullPath` is only populated once a router builds the real route tree.
-beforeAll( () => {
-	createRouter( {
-		routeTree: rootRoute.addChildren( createSitesRoutes() ),
-		context: { config: APP_CONTEXT_DEFAULT_CONFIG },
-	} );
-} );
-
 beforeEach( () => {
-	vi.mocked( isEnabled ).mockReturnValue( false );
 	queryClient.setDefaultOptions( {
 		queries: {
 			retry: false,
@@ -140,8 +121,7 @@ describe( '<WordPressAgentEmail />', () => {
 		} );
 	}
 
-	test( 'explains when email is unavailable and links to the Dashboard plans page', () => {
-		vi.mocked( isEnabled ).mockImplementation( ( flag ) => flag === 'dashboard/plans' );
+	test( 'explains when email is unavailable and links to the WordPress.com plan upgrade', () => {
 		seedUnavailableSite();
 
 		render( <WordPressAgentEmail />, { queryClient } );
@@ -151,17 +131,6 @@ describe( '<WordPressAgentEmail />', () => {
 				name: 'Agent email isn’t available on this site’s current plan.',
 			} )
 		).toBeVisible();
-		expect( screen.getByRole( 'link', { name: 'View plans' } ) ).toHaveAttribute(
-			'href',
-			`/sites/${ SITE.slug }/plans`
-		);
-	} );
-
-	test( 'links to the WordPress.com plan upgrade when the Dashboard plans page is off', () => {
-		seedUnavailableSite();
-
-		render( <WordPressAgentEmail />, { queryClient } );
-
 		const viewPlans = screen.getByRole( 'link', { name: 'View plans' } );
 		const href = new URL( viewPlans.getAttribute( 'href' ) ?? '' );
 		expect( href.pathname ).toBe( '/setup/plan-upgrade' );
