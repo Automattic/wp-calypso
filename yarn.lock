@@ -298,7 +298,6 @@ __metadata:
     "@wordpress/plugins": "catalog:"
     "@wordpress/private-apis": "catalog:"
     "@wordpress/readable-js-assets-webpack-plugin": "catalog:"
-    copy-webpack-plugin: "npm:^14.0.0"
     lodash: "npm:^4.18.1"
     postcss: "npm:^8.5.35"
     postcss-loader: "npm:^8.2.2"
@@ -1623,7 +1622,6 @@ __metadata:
     "@wordpress/readable-js-assets-webpack-plugin": "catalog:"
     "@wordpress/router": "catalog:"
     "@wordpress/url": "catalog:"
-    copy-webpack-plugin: "npm:^14.0.0"
     html-webpack-plugin: "npm:^5.6.8"
     postcss: "npm:*"
     postcss-prefix-selector: "npm:^1.16.1"
@@ -11659,7 +11657,6 @@ __metadata:
     "@automattic/calypso-eslint-config": "workspace:^"
     "@electron/notarize": "npm:^2.5.0"
     "@zip.js/zip.js": "npm:2.8.17"
-    copy-webpack-plugin: "npm:^14.0.0"
     electron: "npm:42.11.18"
     electron-builder: "npm:26.18.0"
     electron-updater: "npm:6.8.11"
@@ -13447,21 +13444,6 @@ __metadata:
   version: 2.1.4
   resolution: "cookiejar@npm:2.1.4"
   checksum: 10c0/2dae55611c6e1678f34d93984cbd4bda58f4fe3e5247cc4993f4a305cd19c913bbaf325086ed952e892108115073a747596453d3dc1c34947f47f731818b8ad1
-  languageName: node
-  linkType: hard
-
-"copy-webpack-plugin@npm:^14.0.0":
-  version: 14.0.0
-  resolution: "copy-webpack-plugin@npm:14.0.0"
-  dependencies:
-    glob-parent: "npm:^6.0.1"
-    normalize-path: "npm:^3.0.0"
-    schema-utils: "npm:^4.2.0"
-    serialize-javascript: "npm:^7.0.3"
-    tinyglobby: "npm:^0.2.12"
-  peerDependencies:
-    webpack: ^5.1.0
-  checksum: 10c0/1296bec96c9b7bb603c11aac95bc9580810e3f6be062044d2d4442c54d11ac5a0cd535e118fee6d65a83709a7a440e231686c0a2755f36df73061f7e4a0024d6
   languageName: node
   linkType: hard
 
@@ -16420,7 +16402,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"glob-parent@npm:^6.0.1, glob-parent@npm:^6.0.2":
+"glob-parent@npm:^6.0.2":
   version: 6.0.2
   resolution: "glob-parent@npm:6.0.2"
   dependencies:
@@ -16628,7 +16610,6 @@ __metadata:
     "@wordpress/readable-js-assets-webpack-plugin": "catalog:"
     "@wordpress/url": "catalog:"
     clsx: "npm:^2.1.1"
-    copy-webpack-plugin: "npm:^14.0.0"
     i18n-calypso: "workspace:^"
     postcss: "npm:^8.5.35"
     react: "npm:^18.3.1"
