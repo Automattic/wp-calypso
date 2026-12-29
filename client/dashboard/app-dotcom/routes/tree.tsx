@@ -148,7 +148,6 @@ import { sitePerformanceBackendTransactionsRoute } from './sites/site/performanc
 import { sitePerformanceBackendWordPressRoute } from './sites/site/performance/backend/wordpress/route';
 import { sitePerformanceFrontendRoute } from './sites/site/performance/frontend/route';
 import { sitePerformanceRoute, sitePerformanceIndexRoute } from './sites/site/performance/route';
-import { sitePlansRoute } from './sites/site/plans/route';
 import { siteRoute, siteOverviewRoute } from './sites/site/route';
 import { siteScanActiveRoute } from './sites/site/scan/active/route';
 import { siteScanHistoryRoute } from './sites/site/scan/history/route';
@@ -416,7 +415,6 @@ export const createSitesRoutes = () => {
 		] ),
 		siteScanRoute.addChildren( [ siteScanIndexRoute, siteScanActiveRoute, siteScanHistoryRoute ] ),
 		siteDomainsRoute,
-		sitePlansRoute,
 	];
 
 	const settingsRoutes: AnyRoute[] = [
