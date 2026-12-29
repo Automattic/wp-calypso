@@ -189,7 +189,6 @@ export function devOverlay( { entries, sections = [], httpServer } ) {
 			react( { jsxImportSource: '@emotion/react', include: /\.(m?[jt]sx?)$/ } ),
 			reactPreamble(),
 			sectionsPlugin( sections ),
-			momentTimezoneData(),
 		],
 		// Classic Calypso has JSX in .js files.
 		oxc: { include: /\.(m?[jt]sx?)$/, exclude: /node_modules/ },
@@ -233,7 +232,7 @@ export function devOverlay( { entries, sections = [], httpServer } ) {
 		optimizeDeps: {
 			entries: [ ...entries, ...sectionEntries ],
 			rolldownOptions: {
-				// moment-timezone is pre-bundled, which skips the plugins above.
+				// Vite pre-bundles moment-timezone, so its data only passes through these plugins.
 				plugins: [ momentTimezoneData() ],
 				transform: {
 					define: { global: 'globalThis', 'process.env.NODE_DEBUG': nodeDebug },
