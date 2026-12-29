@@ -87,11 +87,14 @@ describe( 'ClaudeConnectReturn MCP OAuth steps', () => {
 
 		await screen.findByRole( 'button', { name: 'Try again' } );
 		expect( mockConnect ).not.toHaveBeenCalled();
-		expect( steps() ).toEqual( [
-			[ 'provider_return', 'returned', 'unknown' ],
-			[ 'exchange', 'failure', 'exchange_failed' ],
-			[ 'link_choice', 'shown', 'unknown' ],
-		] );
+		// `link_choice` is recorded by an effect that can run after the button appears.
+		await waitFor( () =>
+			expect( steps() ).toEqual( [
+				[ 'provider_return', 'returned', 'unknown' ],
+				[ 'exchange', 'failure', 'exchange_failed' ],
+				[ 'link_choice', 'shown', 'unknown' ],
+			] )
+		);
 	} );
 
 	test( 'records a failed connection and the choice to go on without it', async () => {

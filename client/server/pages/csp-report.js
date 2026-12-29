@@ -1,6 +1,6 @@
 import config from '@automattic/calypso-config';
 import { snakeCase } from '@automattic/js-utils';
-import bodyParser from 'body-parser';
+import express from 'express';
 import analytics from 'calypso/server/lib/analytics';
 
 /**
@@ -12,7 +12,7 @@ export function registerCspReportRoute( app ) {
 
 	app.post(
 		'/cspreport',
-		bodyParser.json( { type: [ 'json', 'application/csp-report' ] } ),
+		express.json( { type: [ 'json', 'application/csp-report' ] } ),
 		function ( req, res ) {
 			const cspReport = req.body[ 'csp-report' ] || {};
 			const cspReportSnakeCase = Object.keys( cspReport ).reduce( ( report, key ) => {

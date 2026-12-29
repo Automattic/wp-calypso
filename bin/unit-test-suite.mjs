@@ -105,13 +105,11 @@ const viteCheck = {
 	testId: 'vite_check',
 };
 
-// A Vite smoke test passes without compiling anything, so the Storybooks are built instead.
-const storybooks =
-	"'{wp-calypso,@automattic/{grid,privacy-toolset,launchpad,onboarding,domain-search,ui,components,composite-checkout,plans-grid-next,search}}'";
-
+// A Vite smoke test passes without compiling anything, so the Storybooks are built instead, in one
+// build: separate ones compile the same modules many times and slow down the tests running alongside.
 const buildViteStorybooks = {
 	name: 'yarn',
-	args: `workspaces foreach -A -vv --parallel --include ${ storybooks } exec storybook build --quiet`,
+	args: 'storybook build -c .storybook/ci --quiet',
 	testId: 'build_vite_storybooks',
 };
 

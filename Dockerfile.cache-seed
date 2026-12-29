@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1.20
+# syntax=docker/dockerfile:1.29
 
 ARG node_version=24.24.0
 ARG commit_sha="(unknown)"

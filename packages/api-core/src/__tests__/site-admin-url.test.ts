@@ -1,6 +1,6 @@
 import nock from 'nock';
-import { fetchPaginatedSites, fetchSites } from '../me-sites';
 import { fetchSite } from '../site';
+import { fetchPaginatedSites, fetchSites } from '../site-list';
 
 const BASE = 'https://public-api.wordpress.com';
 const NOT_HTTP = 'ftp://example.com/wp-admin/';

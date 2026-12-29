@@ -239,20 +239,67 @@ describe( 'provider departure evidence', () => {
 		return { storage, values };
 	};
 
-	it( 'keeps only the latest departure, without any other input', () => {
+	it( 'stores only a comparison digest and the departure deadline', () => {
 		const { storage, values } = stub();
 		recordMcpOAuthStep( { ...attempt, state: 'ignored' } as McpOAuthAttempt, left );
 		expect( storage.setItem ).toHaveBeenCalledOnce();
 		expect( [ ...values.keys() ] ).toEqual( [ key ] );
 		expect( JSON.parse( values.get( key ) ?? '' ) ).toStrictEqual( {
-			...attempt,
-			method: 'claude',
+			digest: expect.stringMatching( /^[a-f0-9]{64}$/ ),
+			expires: attempt.expires,
 		} );
-		expect( readMcpOAuthHandoff( 'claude' ) ).toEqual( attempt );
-		expect( readMcpOAuthHandoff( 'chatgpt' ) ).toBeNull();
+		expect( values.get( key ) ).not.toContain( attempt.attempt_id );
+		expect( readMcpOAuthHandoff( 'claude', attempt ) ).toEqual( attempt );
+		expect( readMcpOAuthHandoff( 'chatgpt', attempt ) ).toBeNull();
 		recordMcpOAuthStep( null, left );
 		expect( values.size ).toBe( 0 );
 		expect( storage.setItem ).toHaveBeenCalledOnce();
+	} );
+
+	it( 'can only confirm a live destination after navigation', async () => {
+		const { values } = stub();
+		recordMcpOAuthStep( attempt, left );
+		const saved = values.get( key );
+		vi.resetModules();
+		const { readMcpOAuthHandoff: read } = await import( '../mcp-oauth-attempt' );
+		expect( read( 'claude', null ) ).toBeNull();
+		expect( read( 'claude', { ...attempt, expires: now } ) ).toBeNull();
+		expect( read( 'claude', { ...attempt, attempt_id: 'b'.repeat( 32 ) } ) ).toBeNull();
+		expect( read( 'claude', { ...attempt, integration: 'claude' } ) ).toBeNull();
+		expect( read( 'claude', { ...attempt } ) ).toEqual( attempt );
+		expect( values.get( key ) ).toBe( saved );
+	} );
+
+	it( 'rejects a changed deadline or digest, even alongside matching legacy fields', () => {
+		const { values } = stub();
+		const origin = { ...attempt, expires: now + 60 };
+		recordMcpOAuthStep( origin, left );
+		expect( readMcpOAuthHandoff( 'claude', attempt ) ).toEqual( origin );
+		const saved = JSON.parse( values.get( key ) ?? '' );
+		for ( const record of [
+			{ ...saved, expires: now + 120 },
+			{ ...saved, expires: now + 30 },
+			{ ...saved, expires: String( origin.expires ) },
+			{ ...saved, digest: '0'.repeat( 64 ) },
+			{ ...origin, method: 'claude', digest: null },
+		] ) {
+			values.set( key, JSON.stringify( record ) );
+			expect( readMcpOAuthHandoff( 'claude', attempt ) ).toBeNull();
+		}
+	} );
+
+	it( 'binds the first local deadline even when the clock moves back on return', () => {
+		const { values } = stub();
+		const slow = { ...attempt, expires: now + 1200 };
+		saveMcpOAuthHandoff( slow, 'claude' );
+		expect( JSON.parse( values.get( key ) ?? '' ).expires ).toBe( now + 900 );
+		vi.mocked( Date.now ).mockReturnValue( ( now - 60 ) * 1000 );
+		expect( readMcpOAuthHandoff( 'claude', attempt ) ).toEqual( {
+			...attempt,
+			expires: now + 840,
+		} );
+		vi.mocked( Date.now ).mockReturnValue( ( now + 900 ) * 1000 );
+		expect( readMcpOAuthHandoff( 'claude', slow ) ).toBeNull();
 	} );
 
 	it( 'writes only known values, even when called directly', () => {
@@ -265,10 +312,13 @@ describe( 'provider departure evidence', () => {
 		for ( const field of [ 'attempt_id', 'integration', 'expires' ] ) {
 			save( { ...attempt, [ field ]: secret }, 'claude' );
 		}
+		for ( const expires of [ now, now + 1.5, now + 1201, String( attempt.expires ), null ] ) {
+			save( { ...attempt, expires }, 'claude' );
+		}
 		expect( storage.setItem ).not.toHaveBeenCalled();
 		save( { ...attempt, code: secret }, 'claude' );
 		expect( values.get( key ) ).not.toContain( 'secret' );
-		expect( readMcpOAuthHandoff( 'claude' ) ).toEqual( attempt );
+		expect( readMcpOAuthHandoff( 'claude', attempt ) ).toEqual( attempt );
 	} );
 
 	it( 'does not touch storage for any other step', () => {
@@ -324,32 +374,49 @@ describe( 'provider departure evidence', () => {
 
 	it( 'still records the step without usable storage', () => {
 		recordMcpOAuthStep( attempt, left );
-		expect( readMcpOAuthHandoff( 'claude' ) ).toBeNull();
+		expect( readMcpOAuthHandoff( 'claude', attempt ) ).toBeNull();
 		vi.stubGlobal( 'window', {
 			get sessionStorage() {
 				throw new Error( 'Denied' );
 			},
 		} );
 		recordMcpOAuthStep( attempt, left );
-		expect( readMcpOAuthHandoff( 'claude' ) ).toBeNull();
+		expect( readMcpOAuthHandoff( 'claude', attempt ) ).toBeNull();
+		expect( recordTracksEvent ).toHaveBeenCalledTimes( 2 );
+	} );
+
+	it( 'leaves no stale departure when the replacement write fails', () => {
+		const { storage } = stub();
+		recordMcpOAuthStep( attempt, left );
+		expect( readMcpOAuthHandoff( 'claude', attempt ) ).toEqual( attempt );
+		storage.setItem.mockImplementationOnce( () => {
+			throw new Error( 'Storage full' );
+		} );
+		recordMcpOAuthStep( attempt, left );
+		expect( readMcpOAuthHandoff( 'claude', attempt ) ).toBeNull();
 		expect( recordTracksEvent ).toHaveBeenCalledTimes( 2 );
 	} );
 
 	it( 'reads only a complete, live record', () => {
 		const { values } = stub();
+		recordMcpOAuthStep( attempt, left );
+		expect( readMcpOAuthHandoff( 'claude', attempt ) ).toEqual( attempt );
+		const { digest, expires } = JSON.parse( values.get( key ) ?? '' );
 		for ( const value of [
 			'',
 			'{',
 			'null',
 			'[]',
 			'"claude"',
+			JSON.stringify( { digest } ),
+			JSON.stringify( { expires } ),
 			JSON.stringify( { method: 'claude' } ),
 			JSON.stringify( { ...attempt, method: 'claude', attempt_id: 'other' } ),
 			JSON.stringify( { ...attempt, method: 'claude', expires: now } ),
 			JSON.stringify( { ...attempt, method: 'claude', expires: now + 86400 } ),
 		] ) {
 			values.set( key, value );
-			expect( readMcpOAuthHandoff( 'claude' ) ).toBeNull();
+			expect( readMcpOAuthHandoff( 'claude', attempt ) ).toBeNull();
 		}
 	} );
 } );

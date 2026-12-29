@@ -482,6 +482,8 @@ import {
 	FEATURE_PROFESSIONAL_EMAIL_FREE_YEAR,
 	FEATURE_BLAZE_AD_CREDITS,
 	FEATURE_UPLOAD_VIDEO,
+	FEATURE_PODCAST_FEED,
+	FEATURE_PODCASTING,
 	FEATURE_STATS_BASIC_20250206,
 	FEATURE_STATS_ADVANCED_20250206,
 	FEATURE_SUPPORT,
@@ -688,7 +690,6 @@ const getPlanFreeDetails = (): IncompleteWPcomPlan => ( {
 			FEATURE_PAGES,
 			FEATURE_USERS,
 			FEATURE_POST_EDITS_HISTORY,
-			FEATURE_NEWSLETTERS_RSS,
 			FEATURE_SECURITY_BRUTE_FORCE,
 			FEATURE_SMART_REDIRECTS,
 			FEATURE_ALWAYS_ONLINE,
@@ -716,7 +717,6 @@ const getPlanFreeDetails = (): IncompleteWPcomPlan => ( {
 			FEATURE_PAGES,
 			FEATURE_USERS,
 			FEATURE_POST_EDITS_HISTORY,
-			FEATURE_NEWSLETTERS_RSS,
 			FEATURE_SECURITY_BRUTE_FORCE,
 			FEATURE_SMART_REDIRECTS,
 			FEATURE_ALWAYS_ONLINE,
@@ -741,6 +741,7 @@ const getPlanFreeDetails = (): IncompleteWPcomPlan => ( {
 	},
 	get2023PlanComparisonJetpackFeatureOverride: () => {
 		return [
+			FEATURE_NEWSLETTERS_RSS,
 			FEATURE_PAID_SUBSCRIBERS_JP,
 			FEATURE_DONATIONS_AND_TIPS_JP,
 			FEATURE_PREMIUM_CONTENT_JP,
@@ -751,11 +752,13 @@ const getPlanFreeDetails = (): IncompleteWPcomPlan => ( {
 			FEATURE_SITE_ACTIVITY_LOG_JP,
 			FEATURE_UNLTD_SOCIAL_MEDIA_JP,
 			FEATURE_ES_SEARCH_JP,
+			FEATURE_PODCAST_FEED,
 		];
 	},
 	// Experimental: Exclude payment features for Free plan in experiment variants
 	get2023PlanComparisonJetpackFeatureOverrideForExperiment: () => {
 		return [
+			FEATURE_NEWSLETTERS_RSS,
 			FEATURE_PAID_SUBSCRIBERS_JP,
 			FEATURE_PREMIUM_CONTENT_JP,
 			FEATURE_STATS_JP,
@@ -764,6 +767,7 @@ const getPlanFreeDetails = (): IncompleteWPcomPlan => ( {
 			FEATURE_SITE_ACTIVITY_LOG_JP,
 			FEATURE_UNLTD_SOCIAL_MEDIA_JP,
 			FEATURE_ES_SEARCH_JP,
+			FEATURE_PODCAST_FEED,
 		];
 	},
 	getStorageFeature: () => FEATURE_1GB_STORAGE,
@@ -1243,7 +1247,6 @@ const getPlanEcommerceDetails = (): IncompleteWPcomPlan => ( {
 			FEATURE_STYLE_CUSTOMIZATION_FONTS_COLORS,
 			FEATURE_STYLE_CUSTOMIZATION,
 			FEATURE_GUIDED_WEBSITE_BUILDER,
-			FEATURE_VIDEO_UPLOADS,
 			FEATURE_AI_ASSISTANT,
 			FEATURE_BUILT_IN_SITE_ASSISTANT,
 			FEATURE_CONNECT_AI_AGENTS,
@@ -1268,6 +1271,7 @@ const getPlanEcommerceDetails = (): IncompleteWPcomPlan => ( {
 		FEATURE_DONATIONS_AND_TIPS_JP,
 		FEATURE_PAYMENT_BUTTONS_JP,
 		FEATURE_PAYPAL_JP,
+		FEATURE_VIDEO_UPLOADS,
 	],
 	getStorageFeature: ( showLegacyStorageFeature ) => {
 		if ( showLegacyStorageFeature ) {
@@ -1858,6 +1862,7 @@ const getPlanPremiumDetails = (): IncompleteWPcomPlan => ( {
 		return [
 			FEATURE_PAYPAL_JP,
 			FEATURE_UPLOAD_VIDEO,
+			FEATURE_PODCASTING,
 			isEnabled( 'stats/paid-wpcom-v3' ) ? FEATURE_STATS_COMMERCIAL : FEATURE_STATS_PAID,
 			FEATURE_ADVANCED_FORM_FEATURES_JP,
 		];
@@ -1868,6 +1873,7 @@ const getPlanPremiumDetails = (): IncompleteWPcomPlan => ( {
 		return [
 			FEATURE_PAYPAL_JP,
 			FEATURE_UPLOAD_VIDEO,
+			FEATURE_PODCASTING,
 			isEnabled( 'stats/paid-wpcom-v3' ) ? FEATURE_STATS_COMMERCIAL : FEATURE_STATS_PAID,
 			FEATURE_DONATIONS_AND_TIPS_JP,
 			FEATURE_PAYMENT_BUTTONS_JP,
@@ -2091,7 +2097,6 @@ const getPlanBusinessDetails = (): IncompleteWPcomPlan => ( {
 			FEATURE_STYLE_CUSTOMIZATION_FONTS_COLORS,
 			FEATURE_STYLE_CUSTOMIZATION,
 			FEATURE_GUIDED_WEBSITE_BUILDER,
-			FEATURE_VIDEO_UPLOADS,
 			FEATURE_AI_ASSISTANT,
 			FEATURE_BUILT_IN_SITE_ASSISTANT,
 			FEATURE_CONNECT_AI_AGENTS,
@@ -2136,6 +2141,7 @@ const getPlanBusinessDetails = (): IncompleteWPcomPlan => ( {
 			FEATURE_DONATIONS_AND_TIPS_JP,
 			FEATURE_PAYMENT_BUTTONS_JP,
 			FEATURE_PAYPAL_JP,
+			FEATURE_VIDEO_UPLOADS,
 		];
 	},
 	getPlanComparisonFeatureLabels: ( { isExperimentVariant } = {} ) => {

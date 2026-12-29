@@ -1,5 +1,11 @@
 import moment from 'moment';
-import { sameDay, sameSite, injectRecommendations, injectCustomBlock } from '../utils';
+import {
+	sameDay,
+	sameSite,
+	injectRecommendations,
+	injectCustomBlock,
+	startsNewDay,
+} from '../utils';
 
 describe( 'reader stream', () => {
 	const today = moment().toDate();
@@ -150,5 +156,23 @@ describe( 'injectCustomBlock', () => {
 		const copy = [ ...posts ];
 		injectCustomBlock( posts, 1 );
 		expect( posts ).toEqual( copy );
+	} );
+} );
+
+describe( 'startsNewDay', () => {
+	const items = [
+		{ postId: 1, date: '2026-12-28T12:00:00' },
+		{ isCustomBlock: true, index: 0 },
+		{ postId: 2, date: '2026-12-28T08:00:00' },
+		{ postId: 3, date: '2026-12-27T12:00:00' },
+	];
+
+	test( 'is true only for the first dated item of each day', () => {
+		expect( items.map( ( _, index ) => startsNewDay( items, index ) ) ).toEqual( [
+			true,
+			false,
+			false,
+			true,
+		] );
 	} );
 } );

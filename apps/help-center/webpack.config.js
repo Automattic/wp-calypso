@@ -2,7 +2,6 @@ const path = require( 'path' );
 const getBaseWebpackConfig = require( '@automattic/calypso-build/webpack.config.js' );
 const DependencyExtractionWebpackPlugin = require( '@wordpress/dependency-extraction-webpack-plugin' );
 const ReadableJsAssetsWebpackPlugin = require( '@wordpress/readable-js-assets-webpack-plugin' );
-const CopyPlugin = require( 'copy-webpack-plugin' );
 const HtmlWebpackPlugin = require( 'html-webpack-plugin' );
 const webpack = require( 'webpack' );
 const GenerateChunksMapPlugin = require( '../../build-tools/webpack/generate-chunks-map-plugin' );
@@ -78,13 +77,9 @@ function getIndividualConfig( options = {} ) {
 					scriptLoading: 'blocking',
 				} ),
 			new ReadableJsAssetsWebpackPlugin(),
-			new CopyPlugin( {
-				patterns: [
-					{
-						from: path.join( __dirname, 'help-icon.svg' ),
-						to: path.join( __dirname, 'dist' ),
-					},
-				],
+			new webpack.CopyPlugin( {
+				// CopyPlugin only warns about a missing file; `require.resolve` fails the build.
+				patterns: [ require.resolve( './help-icon.svg' ) ],
 			} ),
 		].filter( Boolean ),
 	};
