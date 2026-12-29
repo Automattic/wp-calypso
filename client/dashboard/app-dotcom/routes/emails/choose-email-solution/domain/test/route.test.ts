@@ -15,7 +15,7 @@ import '..';
 import '../../..';
 
 describe( '/emails/choose-email-solution/$domain', () => {
-	beforeEach( () => {
+	test( 'renders', async () => {
 		mockDomain();
 		mockSite();
 		nock( 'https://public-api.wordpress.com' )
@@ -23,9 +23,7 @@ describe( '/emails/choose-email-solution/$domain', () => {
 			.get( `/rest/v1.1/sites/${ testSite.ID }/products` )
 			.query( true )
 			.reply( 200, {} );
-	} );
 
-	test( 'renders', async () => {
 		renderRoute( `/emails/choose-email-solution/${ testDomain.domain }` );
 
 		expect(
@@ -34,7 +32,6 @@ describe( '/emails/choose-email-solution/$domain', () => {
 	} );
 
 	test( 'redirects to the Emails page for a site redirect', async () => {
-		nock.cleanAll();
 		mockDomain( {
 			...testDomain,
 			subtype: { id: 'site_redirect', label: 'Site Redirect' },
