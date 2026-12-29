@@ -208,7 +208,8 @@ const HelpCenterContent: React.FC< {
 									forceEmailSupport={ !! forceEmailSupport || ! featureConfig.chat.enabled }
 									siteId={ site?.ID }
 									// A page that is only the Help Center has nowhere else to load a link.
-									openLinksInNewTab={ fullScreen }
+									openLinksInNewTab={ fullScreen || featureConfig.article.linksInNewTab }
+									showOpenPageLink={ ! featureConfig.article.openPageInHeader }
 								/>
 							}
 						/>

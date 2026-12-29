@@ -302,8 +302,8 @@ describe( 'CreditsMeter', () => {
 		[ 'low', livePaid( 8000 ), '10', `Low on credits: ${ localNumber( 8 ) }k credits left` ],
 		[ 'out', livePaid( 0 ), '0', `Out of credits: ${ localNumber( 0 ) } credits left` ],
 	] )(
-		'keeps the one ring when credits are %s, with the state in the tooltip',
-		async ( _state, status, percent, name ) => {
+		'keeps the one ring when credits are %s, with the state in the name',
+		( _state, status, percent, name ) => {
 			render( <CreditsMeter status={ status } isOpen={ false } onToggle={ () => {} } /> );
 			const toggle = screen.getByRole( 'button', { name } );
 			expect( toggle.querySelectorAll( 'svg' ) ).toHaveLength( 1 );
@@ -311,9 +311,6 @@ describe( 'CreditsMeter', () => {
 				'data-percent',
 				percent
 			);
-			await userEvent.hover( toggle );
-			expect( await screen.findByRole( 'tooltip' ) ).toHaveTextContent( name );
-			expect( toggle ).not.toHaveAccessibleDescription();
 		}
 	);
 

@@ -11,7 +11,7 @@
 
 const fs = require( 'fs' );
 const path = require( 'path' );
-const chalk = require( 'chalk' );
+const { styleText } = require( 'util' );
 const yargs = require( 'yargs' );
 
 const settingsPath = path.resolve( __dirname, '../.vscode/settings.json' );
@@ -34,7 +34,8 @@ function link() {
 	}
 	if ( fileExists() ) {
 		console.log(
-			chalk.yellow(
+			styleText(
+				'yellow',
 				`Warning: Cannot create a symlink for .vscode/settings.json as the file already exists.\n`
 			)
 		);
@@ -45,16 +46,23 @@ function link() {
 	}
 	try {
 		fs.symlinkSync( settingsSamplePath, settingsPath, 'junction' );
-		console.log( chalk.green( `Successfully created a symlink for .vscode/settings.json ✅\n` ) );
+		console.log(
+			styleText( 'green', `Successfully created a symlink for .vscode/settings.json ✅\n` )
+		);
 	} catch ( error ) {
-		console.log( chalk.red( 'Error creating a symlink for .vscode/settings.json' ), error, `\n` );
+		console.log(
+			styleText( 'red', 'Error creating a symlink for .vscode/settings.json' ),
+			error,
+			`\n`
+		);
 	}
 }
 
 function unlink() {
 	if ( fileExists() ) {
 		console.log(
-			chalk.yellow(
+			styleText(
+				'yellow',
 				`Warning: Cannot remove symlink for .vscode/settings.json as it is a file and not a symlink.\n`
 			)
 		);
@@ -67,10 +75,10 @@ function unlink() {
 	if ( symlinkExists() ) {
 		try {
 			fs.unlinkSync( settingsPath );
-			console.log( chalk.green( `Removed symlink for .vscode/settings.json ✅\n` ) );
+			console.log( styleText( 'green', `Removed symlink for .vscode/settings.json ✅\n` ) );
 		} catch ( error ) {
 			console.error(
-				chalk.red( 'Failed to remove symlink for .vscode/settings.json' ),
+				styleText( 'red', 'Failed to remove symlink for .vscode/settings.json' ),
 				error,
 				`\n`
 			);

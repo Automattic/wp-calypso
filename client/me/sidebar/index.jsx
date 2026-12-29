@@ -5,7 +5,6 @@ import { localizeUrl } from '@automattic/i18n-utils';
 import {
 	bell,
 	category,
-	code,
 	cog,
 	commentAuthorAvatar,
 	lock,
@@ -173,15 +172,6 @@ class MeSidebar extends Component {
 						icon={ seen }
 						onNavigate={ this.onNavigate }
 						preloadSectionName="privacy"
-					/>
-
-					<SidebarItem
-						selected={ itemLinkMatches( '/developer', path ) }
-						link="/me/developer"
-						label={ translate( 'Developer Features' ) }
-						icon={ code }
-						onNavigate={ this.onNavigate }
-						preloadSectionName="developer"
 					/>
 
 					{ config.isEnabled( 'mcp-settings' ) && (

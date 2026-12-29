@@ -108,6 +108,7 @@ export function HelpCenterChat( {
 			humanSupportRouting={
 				featureConfig.chat.humanSupportRouting === 'woo' ? WOO_HUMAN_SUPPORT_ROUTING : null
 			}
+			showSourcesCount={ featureConfig.chat.sourcesCount }
 			externalChatProvider={ externalChatProvider }
 			externalChatId={ externalChatId }
 			isUserEligibleForPaidSupport={ isUserEligibleForPaidSupport }

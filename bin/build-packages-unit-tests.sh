@@ -16,8 +16,8 @@ set -e
 # - create-calypso-config: `yarn vite-check` loads `client/webpack.config.js`
 #   for its resolver, and that requires the server config in Node.
 #
-yarn workspace @automattic/agenttic-ui run prepare
 yarn workspace @automattic/calypso-color-schemes run prepare
 yarn workspace @automattic/create-calypso-config run build
-# Vite only bundles its JavaScript, so skip emitting type declarations.
+# Vite only bundles their JavaScript, so skip emitting type declarations: the type check does that.
 yarn workspace @automattic/agenttic-client run build:js
+yarn workspace @automattic/agenttic-ui run build:js

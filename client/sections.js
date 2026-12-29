@@ -68,13 +68,6 @@ const sections = [
 		meta: [ { name: 'robots', content: 'noindex' } ],
 	},
 	{
-		name: 'developer',
-		paths: [ '/me/developer' ],
-		module: 'calypso/me/developer',
-		group: 'me',
-		meta: [ { name: 'robots', content: 'noindex' } ],
-	},
-	{
 		name: 'telegram-connect',
 		paths: [ '/telegram-connect' ],
 		module: 'calypso/telegram-connect',

@@ -2,6 +2,7 @@ import { Button } from '@automattic/components';
 import { fixMe, useTranslate } from 'i18n-calypso';
 import { useDispatch } from 'react-redux';
 import SectionHeader from 'calypso/components/section-header';
+import { ViewMenu } from 'calypso/reader/components/view-menu';
 import {
 	useMarkAllAsSeenMutation,
 	useSeenPostsPreferenceEnabled,
@@ -29,6 +30,7 @@ export default function P2Following( props ) {
 	return (
 		<Stream { ...props }>
 			<SectionHeader label={ translate( 'Followed P2 Sites' ) }>
+				<ViewMenu />
 				{ isSeenPostsEnabled && (
 					<Button compact onClick={ handleMarkAllAsSeen } disabled={ ! feedsInfo.unseenCount }>
 						{ fixMe( {

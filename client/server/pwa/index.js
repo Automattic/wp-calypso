@@ -1,5 +1,5 @@
-import path from 'path';
 import express from 'express';
+import getAssetFilePath from 'calypso/lib/get-asset-file-path';
 import manifest from './manifest';
 
 export default () => {
@@ -9,10 +9,7 @@ export default () => {
 	app.get( '/calypso/manifest.json', manifest );
 
 	// service-worker needs to be served from root to avoid scope issues
-	app.use(
-		'/service-worker.js',
-		express.static( path.resolve( __dirname, '..', '..', '..', 'public', 'service-worker.js' ) )
-	);
+	app.use( '/service-worker.js', express.static( getAssetFilePath( 'service-worker.js' ) ) );
 
 	return app;
 };

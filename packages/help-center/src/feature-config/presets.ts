@@ -16,6 +16,8 @@ const wpcomPreset: HelpCenterFeatureConfig = {
 		zendeskIntegrationKey: null,
 		zendeskConversationTags: [],
 		humanSupportRouting: null,
+		sourcesCount: false,
+		historyChatTypeIcons: false,
 	},
 	home: {
 		recentConversations: true,
@@ -33,6 +35,13 @@ const wpcomPreset: HelpCenterFeatureConfig = {
 	contactForm: {
 		variant: 'standard',
 	},
+	article: {
+		expandable: false,
+		headerTitle: true,
+		openPageInHeader: false,
+		contactButton: true,
+		linksInNewTab: false,
+	},
 };
 
 /** A4A: chat disabled, no more resources, A4A contact form. */
@@ -48,6 +57,8 @@ const a4aPreset: HelpCenterFeatureConfig = {
 		zendeskIntegrationKey: null,
 		zendeskConversationTags: [],
 		humanSupportRouting: null,
+		sourcesCount: false,
+		historyChatTypeIcons: false,
 	},
 	home: {
 		recentConversations: false,
@@ -64,6 +75,13 @@ const a4aPreset: HelpCenterFeatureConfig = {
 	},
 	contactForm: {
 		variant: 'a4a',
+	},
+	article: {
+		expandable: false,
+		headerTitle: true,
+		openPageInHeader: false,
+		contactButton: true,
+		linksInNewTab: false,
 	},
 };
 
@@ -86,6 +104,8 @@ const wooPreset: HelpCenterFeatureConfig = {
 		zendeskConversationTags: [ 'woo_support_flow_help_center' ],
 		// Decides between chat, a ticket, the email form and the forums when a merchant asks for a person.
 		humanSupportRouting: 'woo',
+		sourcesCount: true,
+		historyChatTypeIcons: true,
 	},
 	home: {
 		recentConversations: true,
@@ -102,6 +122,13 @@ const wooPreset: HelpCenterFeatureConfig = {
 	},
 	contactForm: {
 		variant: 'standard',
+	},
+	article: {
+		expandable: true,
+		headerTitle: false,
+		openPageInHeader: true,
+		contactButton: false,
+		linksInNewTab: true,
 	},
 };
 

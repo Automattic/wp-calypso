@@ -1,4 +1,4 @@
-import { DomainSummary, DomainTransferStatus, DomainTypes } from '../domains';
+import { DomainSummary, DomainTransferStatus, DomainTypes } from '../domain-list';
 
 export const EmailSubscriptionStatus = {
 	NO_SUBSCRIPTION: 'no_subscription',
@@ -32,11 +32,6 @@ export interface GoogleEmailSubscription extends EmailSubscription {
 export interface TitanEmailSubscription extends EmailSubscription {
 	order_id: number;
 	maximum_mailbox_count: number;
-}
-
-export interface UpdateEmailForwardResponse {
-	updated: boolean;
-	verified: boolean;
 }
 
 export interface DomainLegalAgreement {

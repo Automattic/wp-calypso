@@ -12,7 +12,14 @@ import debugFactory from 'debug';
 import Lru from 'lru';
 import { createElement } from 'react';
 import ReactDomServer from 'react-dom/server';
+import NotFound from 'calypso/document/404';
+import ServerError from 'calypso/document/500';
+import Browsehappy from 'calypso/document/browsehappy';
+import DomainsLanding from 'calypso/document/domains-landing';
+import Document from 'calypso/document/index';
+import SupportUser from 'calypso/document/support-user';
 import { logServerEvent } from 'calypso/lib/analytics/statsd-utils';
+import getAssetFilePath from 'calypso/lib/get-asset-file-path';
 import {
 	getLanguageFileUrl,
 	getLanguageManifestFileUrl,
@@ -33,6 +40,15 @@ import { serialize } from 'calypso/state/utils';
 import { getCachedRuntimeStyles } from './runtime-styles';
 
 const debug = debugFactory( 'calypso:server-render' );
+
+const documents = {
+	404: NotFound,
+	500: ServerError,
+	browsehappy: Browsehappy,
+	'domains-landing': DomainsLanding,
+	index: Document,
+	'support-user': SupportUser,
+};
 
 const IMAGE_REF_PATTERN = /^registry\.a8c\.com\/calypso\/app:build-\d+$/;
 
@@ -137,8 +153,7 @@ export function bumpStat( group, name ) {
  * @returns {string} Rendered markup
  */
 export function renderJsx( view, props ) {
-	const requireComponent = require.context( 'calypso/document', true, /\.jsx$/ );
-	const component = requireComponent( './' + view + '.jsx' ).default;
+	const component = documents[ view ];
 	const doctype = `<!DOCTYPE html><!--
 	<3
 	             _
@@ -241,14 +256,8 @@ const getLanguageManifest = ( langSlug ) => {
 	const key = `${ langSlug }`;
 
 	if ( ! cachedLanguageManifest[ key ] ) {
-		const languageManifestFilepath = path.join(
-			__dirname,
-			'..',
-			'..',
-			'..',
-			'public',
-			'languages',
-			`${ langSlug }-language-manifest.json`
+		const languageManifestFilepath = getAssetFilePath(
+			`languages/${ langSlug }-language-manifest.json`
 		);
 		cachedLanguageManifest[ key ] = fs.existsSync( languageManifestFilepath )
 			? JSON.parse( fs.readFileSync( languageManifestFilepath, 'utf8' ) )

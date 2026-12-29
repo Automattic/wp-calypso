@@ -50,18 +50,22 @@ const makeComment = ( id, day ) => ( {
 	status: 'approved',
 } );
 
-const mockComments = () => {
+const mockThread = ( comments, found = comments.length ) =>
 	nock( BASE )
 		.get( '/rest/v1.1/sites/123/posts/456/replies' )
-		.query( ( query ) => query.order === 'DESC' )
-		.reply( 200, { comments: [ makeComment( 2, 2 ), makeComment( 1, 1 ) ], found: 2 } );
-};
+		.query( ( query ) => query.order === 'DESC' && ! query.before )
+		.reply( 200, { comments, found } );
 
-const mockNewComments = ( comments ) =>
+const mockComments = () => mockThread( [ makeComment( 2, 2 ), makeComment( 1, 1 ) ] );
+
+// The check asks for one comment after the newest loaded one; `found` counts that one too.
+const mockNewComments = ( comments ) => {
 	nock( BASE )
 		.get( '/rest/v1.1/sites/123/posts/456/replies' )
-		.query( ( query ) => !! query.after )
-		.reply( 200, { comments, found: 2 + comments.length } );
+		.query( ( query ) => query.order === 'ASC' && query.number === '1' )
+		.reply( 200, { comments: comments.slice( 0, 1 ), found: 1 + comments.length } );
+	mockThread( [ ...comments ].reverse().concat( [ makeComment( 2, 2 ), makeComment( 1, 1 ) ] ) );
+};
 
 const renderComments = ( props = {} ) => {
 	const queryClient = new QueryClient( { defaultOptions: { queries: { retry: false } } } );
@@ -145,5 +149,40 @@ describe( 'PostComments polling for new comments', () => {
 				Element.prototype.scrollIntoView.mock.contexts.map( ( element ) => element.id )
 			).toEqual( [ 'comment-2' ] )
 		);
+	} );
+
+	const day = ( n ) => new Date( Date.UTC( 2026, 0, 1, n ) ).toISOString();
+	const comments = ( from, to ) =>
+		Array.from( { length: to - from + 1 }, ( _, i ) => ( {
+			...makeComment( to - i, 1 ),
+			date: day( to - i ),
+		} ) );
+
+	it( "shows the post's total under a moderation filter", async () => {
+		mockThread( comments( 101, 150 ), 70 );
+
+		renderComments( { commentCount: 200, commentsFilter: 'all' } );
+
+		expect( await screen.findByText( '200 comments' ) ).toBeVisible();
+	} );
+
+	it( 'shows the total a check finds while earlier comments are still to load', async () => {
+		mockThread( comments( 101, 150 ), 200 );
+		nock( BASE )
+			.get( '/rest/v1.1/sites/123/posts/456/replies' )
+			.query( ( query ) => query.order === 'ASC' && query.number === '1' )
+			.reply( 200, { comments: comments( 151, 151 ), found: 2 } );
+		mockThread( comments( 102, 151 ), 201 );
+		nock( BASE )
+			.get( '/rest/v1.1/sites/123/posts/456/replies' )
+			.query( ( query ) => !! query.before )
+			.reply( 200, { comments: comments( 53, 102 ), found: 201 } );
+
+		renderComments( { commentCount: 200 } );
+		await screen.findByText( '200 comments' );
+
+		await act( () => pollForNewComments() );
+
+		expect( await screen.findByText( '201 comments' ) ).toBeVisible();
 	} );
 } );

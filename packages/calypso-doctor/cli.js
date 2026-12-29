@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 const { promises: fs } = require( 'fs' );
 const path = require( 'path' );
-const chalk = require( 'chalk' );
+const { styleText } = require( 'util' );
 const yargs = require( 'yargs' );
 const { runEvaluations } = require( './index.js' );
 
@@ -30,19 +30,19 @@ const main = async ( argv ) => {
 	if ( argv.once && ( await alreadyRan() ) ) {
 		return;
 	}
-	console.log( chalk.yellow( '-=- Calypso Doctor -=-' ) );
+	console.log( styleText( 'yellow', '-=- Calypso Doctor -=-' ) );
 	console.log( 'Checking the health of your system...' );
 	const results = await runEvaluations();
 
 	console.log( '' );
-	console.log( chalk.yellow( 'Tests' ) );
+	console.log( styleText( 'yellow', 'Tests' ) );
 	results.forEach( ( { title, group, result, ignored, evaluationMessage } ) => {
 		if ( ignored ) {
-			console.log( `* ${ chalk.gray( '?' ) } ${ group } > ${ title }` );
+			console.log( `* ${ styleText( 'gray', '?' ) } ${ group } > ${ title }` );
 		} else if ( result ) {
-			console.log( `* ${ chalk.green( '✓' ) } ${ group } > ${ title }` );
+			console.log( `* ${ styleText( 'green', '✓' ) } ${ group } > ${ title }` );
 		} else {
-			console.log( `* ${ chalk.red( '✗' ) } ${ group } > ${ title }` );
+			console.log( `* ${ styleText( 'red', '✗' ) } ${ group } > ${ title }` );
 		}
 		if ( evaluationMessage ) {
 			console.log( `    ${ evaluationMessage }` );
@@ -50,7 +50,7 @@ const main = async ( argv ) => {
 	} );
 
 	console.log( '' );
-	console.log( chalk.yellow( 'Fixes' ) );
+	console.log( styleText( 'yellow', 'Fixes' ) );
 	if ( results.some( ( r ) => r.fixMessage ) ) {
 		results.forEach( ( { fixMessage } ) => {
 			if ( fixMessage ) {
@@ -58,7 +58,7 @@ const main = async ( argv ) => {
 			}
 		} );
 	} else {
-		console.log( `Nothing to fix, your system is ${ chalk.greenBright( 'ready' ) }!` );
+		console.log( `Nothing to fix, your system is ${ styleText( 'greenBright', 'ready' ) }!` );
 	}
 
 	console.log( '' );
@@ -80,6 +80,6 @@ main(
 		.alias( 'h', 'help' ).argv
 ).catch( ( error ) => {
 	// Diagnostics must never block startup: report and exit clean.
-	console.error( chalk.red( 'Calypso Doctor failed, continuing:' ), error.message ?? error );
+	console.error( styleText( 'red', 'Calypso Doctor failed, continuing:' ), error.message ?? error );
 	process.exitCode = 0;
 } );

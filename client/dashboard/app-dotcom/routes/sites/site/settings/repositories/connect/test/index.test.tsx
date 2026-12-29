@@ -9,7 +9,7 @@ import nock from 'nock';
 import { type Mock, vi } from 'vitest';
 import SiteSettingsRepositoriesConnectScreen from '..';
 import Snackbars from '../../../../../../../../app/snackbars';
-import { render } from '../../../../../../../../test-utils';
+import { renderLoaded } from '../../../../../../../../test-utils';
 import type { AnalyticsClient } from '../../../../../../../../app/analytics';
 import type { Site } from '@automattic/api-core';
 
@@ -91,7 +91,7 @@ describe( '<SiteSettingsRepositoriesConnectScreen>', () => {
 
 	test( 'does not record the auth popup event on render', async () => {
 		mockApis();
-		const { recordTracksEvent } = render(
+		const { recordTracksEvent } = await renderLoaded(
 			<>
 				<SiteSettingsRepositoriesConnectScreen siteSlug={ site.slug } />
 				<Snackbars />
@@ -106,7 +106,7 @@ describe( '<SiteSettingsRepositoriesConnectScreen>', () => {
 	test( 'records the auth popup event once per install click', async () => {
 		mockApis();
 		const user = userEvent.setup();
-		const { recordTracksEvent } = render(
+		const { recordTracksEvent } = await renderLoaded(
 			<>
 				<SiteSettingsRepositoriesConnectScreen siteSlug={ site.slug } />
 				<Snackbars />
@@ -120,7 +120,7 @@ describe( '<SiteSettingsRepositoriesConnectScreen>', () => {
 
 	test( 'names the repository field for assistive technology', async () => {
 		mockApis();
-		render(
+		await renderLoaded(
 			<>
 				<SiteSettingsRepositoriesConnectScreen siteSlug={ site.slug } />
 				<Snackbars />
@@ -133,7 +133,7 @@ describe( '<SiteSettingsRepositoriesConnectScreen>', () => {
 	test( 'reports the install as failed when the popup is blocked', async () => {
 		mockApis();
 		const user = userEvent.setup();
-		const { recordTracksEvent } = render(
+		const { recordTracksEvent } = await renderLoaded(
 			<>
 				<SiteSettingsRepositoriesConnectScreen siteSlug={ site.slug } />
 				<Snackbars />
@@ -154,7 +154,7 @@ describe( '<SiteSettingsRepositoriesConnectScreen>', () => {
 		} );
 
 		const user = userEvent.setup();
-		const { recordTracksEvent } = render(
+		const { recordTracksEvent } = await renderLoaded(
 			<>
 				<SiteSettingsRepositoriesConnectScreen siteSlug={ site.slug } />
 				<Snackbars />
@@ -182,7 +182,7 @@ describe( '<SiteSettingsRepositoriesConnectScreen>', () => {
 			.reply( 400, { code: 'duplicate_deployment', message: 'Branch already connected.' } );
 
 		const user = userEvent.setup();
-		const { recordTracksEvent } = render(
+		const { recordTracksEvent } = await renderLoaded(
 			<>
 				<SiteSettingsRepositoriesConnectScreen siteSlug={ site.slug } />
 				<Snackbars />
@@ -210,7 +210,7 @@ describe( '<SiteSettingsRepositoriesConnectScreen>', () => {
 			.reply( 500, { message: 'Internal server error.' } );
 
 		const user = userEvent.setup();
-		const { recordTracksEvent } = render(
+		const { recordTracksEvent } = await renderLoaded(
 			<>
 				<SiteSettingsRepositoriesConnectScreen siteSlug={ site.slug } />
 				<Snackbars />

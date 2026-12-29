@@ -278,6 +278,52 @@ describe( 'login route context', () => {
 		expect( route().result ).toBeNull();
 		expect( route( { search: redirect( destination( attempt ) ) } ).result ).toEqual( attempt );
 	} );
+
+	it( 'rewrites only valid clock caps and retains a spent cap until its server expiry', () => {
+		const key = 'mcp_oauth_clock_caps';
+		const spent = { ...attempt, expires: now + 100 };
+		const next = { ...other, expires: now + 1200 };
+		sessionStorage.setItem(
+			key,
+			JSON.stringify( {
+				[ spent.expires ]: now - 200,
+				[ now ]: now - 1,
+				[ now + 10 ]: 'ignored',
+				[ now + 20 ]: { attempt_id: attempt.attempt_id },
+				[ now + 30 ]: now + 31,
+				[ now + 40 ]: 1,
+				[ now + 50 ]: now + 0.5,
+				[ now + 60.5 ]: now,
+				[ '0' + ( now + 70 ) ]: now,
+				[ now + 1201 ]: now + 901,
+			} )
+		);
+		const search = redirect( destination( next ) );
+		expect( signup( search ) ).toEqual( { ...next, expires: now + 900 } );
+		expect( JSON.parse( sessionStorage.getItem( key ) ) ).toEqual( {
+			[ spent.expires ]: now - 200,
+			[ next.expires ]: now + 900,
+		} );
+		expect( route( { search: redirect( destination( spent ) ) } ).result ).toBeNull();
+		vi.mocked( Date.now ).mockReturnValue( spent.expires * 1000 );
+		expect( route( { search } ).result.expires ).toBe( now + 900 );
+		signup( redirect( destination( { ...attempt, expires: now + 1300 } ) ) );
+		expect( JSON.parse( sessionStorage.getItem( key ) ) ).toEqual( {
+			[ next.expires ]: now + 900,
+			[ now + 1300 ]: now + 1000,
+		} );
+	} );
+
+	it.each( [ '{', 'null', '[]', '"invalid"' ] )(
+		'starts a fresh local window with malformed clock caps %s',
+		( value ) => {
+			sessionStorage.setItem( 'mcp_oauth_clock_caps', value );
+			const search = redirect( destination( { ...attempt, expires: now + 960 } ) );
+			expect( route( { search } ).result ).toEqual( attempt );
+			vi.mocked( Date.now ).mockReturnValue( attempt.expires * 1000 );
+			expect( signup( search ) ).toBeNull();
+		}
+	);
 } );
 
 describe( 'provider destinations', () => {
@@ -748,6 +794,22 @@ describe( 'provider departures', () => {
 	it.each( services )( 'returns from %s to a paired Stepper login', ( service ) => {
 		expect( depart( service, paired ) ).toEqual( attempt );
 		expect( callback( service ) ).toEqual( attempt );
+	} );
+
+	it( 'checks an in-flight legacy handoff against the saved destination without rewriting it', () => {
+		const origin = { ...attempt, expires: now + 60 };
+		const legacy = JSON.stringify( { ...origin, method: 'google' } );
+		sessionStorage.setItem( 'mcp_oauth_handoff', legacy );
+		sessionStorage.setItem( 'login_redirect_to', destination( attempt ) );
+		expect( callback( 'google' ) ).toEqual( origin );
+		expect( callback( 'github' ) ).toBeNull();
+		sessionStorage.setItem( 'signup_redirect_to', destination( other ) );
+		expect( signup( 'service=google&code=fixture' ) ).toBeNull();
+		sessionStorage.setItem( 'signup_redirect_to', destination( attempt ) );
+		expect( signup( 'service=google&code=fixture' ) ).toEqual( origin );
+		vi.mocked( Date.now ).mockReturnValue( origin.expires * 1000 );
+		expect( signup( 'service=google&code=fixture' ) ).toBeNull();
+		expect( sessionStorage.getItem( 'mcp_oauth_handoff' ) ).toBe( legacy );
 	} );
 
 	it.each( services )( 'keeps an ordinary %s login apart from an abandoned one', ( service ) => {

@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 
+import config from '@automattic/calypso-config';
 import { browserLocation } from '@automattic/calypso-url';
 import { vi } from 'vitest';
 import {
@@ -11,38 +12,35 @@ import {
 } from '../api-key';
 
 describe( 'blackbox-helper/api-key', () => {
-	const originalNodeEnv = process.env.NODE_ENV;
+	let isHelperEnabled;
 
 	beforeEach( () => {
+		isHelperEnabled = true;
 		window.sessionStorage.clear();
 		vi.spyOn( browserLocation, 'reload' ).mockImplementation( () => {} );
+		vi.spyOn( config, 'isEnabled' ).mockImplementation(
+			( flag ) => flag === 'dev/blackbox-helper' && isHelperEnabled
+		);
 	} );
 
 	afterEach( () => {
 		vi.restoreAllMocks();
 	} );
 
-	afterAll( () => {
-		process.env.NODE_ENV = originalNodeEnv;
-	} );
-
-	test( 'resolveBlackboxApiKey returns config key outside development', () => {
-		process.env.NODE_ENV = 'production';
-		setBlackboxDevApiKeyOverride( 'challenge' );
-
-		expect( resolveBlackboxApiKey( 'prod-key' ) ).toBe( 'prod-key' );
-	} );
-
-	test( 'resolveBlackboxApiKey returns the selected test key in development', () => {
-		process.env.NODE_ENV = 'development';
+	test( 'resolveBlackboxApiKey returns the selected test key where the helper is enabled', () => {
 		setBlackboxDevApiKeyOverride( 'challenge' );
 
 		expect( resolveBlackboxApiKey( 'prod-key' ) ).toBe( '3xAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' );
 	} );
 
-	test( 'resolveBlackboxApiKey falls back to config key when override is default', () => {
-		process.env.NODE_ENV = 'development';
+	test( 'resolveBlackboxApiKey ignores the override where the helper is disabled', () => {
+		isHelperEnabled = false;
+		setBlackboxDevApiKeyOverride( 'challenge' );
 
+		expect( resolveBlackboxApiKey( 'prod-key' ) ).toBe( 'prod-key' );
+	} );
+
+	test( 'resolveBlackboxApiKey falls back to config key when override is default', () => {
 		expect( resolveBlackboxApiKey( 'prod-key' ) ).toBe( 'prod-key' );
 	} );
 

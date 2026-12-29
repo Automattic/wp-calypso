@@ -60,6 +60,8 @@
 		.help-center-header__text {
 			display: flex;
 			align-items: center;
+			// The panel is dragged by this, also where its text is hidden.
+			align-self: stretch;
 			gap: 4px;
 			font-size: $root-font-size;
 			font-weight: 500;
