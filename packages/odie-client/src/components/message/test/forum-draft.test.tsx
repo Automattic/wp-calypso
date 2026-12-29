@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, renderHook, screen } from '@testing-library/react';
+import { act, render, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type Mock, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
@@ -123,7 +123,9 @@ describe( 'ForumDraft', () => {
 
 	it( 'shows the site in the post only when the user includes it', async () => {
 		renderDraft();
-		expect( screen.getByText( /moderators and staff can still see/ ) ).toBeVisible();
+		expect(
+			screen.getByText( /won’t show mysite\.wordpress\.com, but forum moderators and staff/ )
+		).toBeVisible();
 		await userEvent.click( screen.getByLabelText( 'Include my site address' ) );
 		expect( screen.getByText( /Only logged-in users will see mysite/ ) ).toBeVisible();
 		await post();
@@ -181,6 +183,68 @@ describe( 'ForumDraft', () => {
 		await post();
 
 		expect( ( wpcomRequest as Mock ).mock.calls[ 0 ][ 0 ].body.blog_id ).toBe( 123 );
+	} );
+
+	it( 'keeps the site of the draft when another one is selected before posting', async () => {
+		renderDraft( { messageId: 6 } ).unmount();
+		( useOdieAssistantContext as Mock ).mockReturnValue( {
+			selectedSiteId: 456,
+			selectedSiteURL: 'https://other.wordpress.com',
+			trackEvent,
+		} );
+		renderDraft( { messageId: 6 } );
+		await post();
+
+		expect( ( wpcomRequest as Mock ).mock.calls[ 0 ][ 0 ].body ).toMatchObject( {
+			hide_blog_info: true,
+			blog_id: 123,
+		} );
+	} );
+
+	it( 'shows that another tab posted the question', async () => {
+		renderDraft( { messageId: 7 } );
+		const key = 'odie-posted-forum-draft-7';
+		window.localStorage.setItem( key, JSON.stringify( { status: 'posted', title: 'Other tab' } ) );
+		act( () => {
+			window.dispatchEvent( new StorageEvent( 'storage', { key } ) );
+		} );
+
+		expect( screen.getByText( 'Your question is on the forum' ) ).toBeVisible();
+		expect( screen.getByText( 'Other tab' ) ).toBeVisible();
+	} );
+
+	it( 'warns before posting again when the page closed while posting', async () => {
+		window.localStorage.setItem(
+			'odie-posted-forum-draft-8',
+			JSON.stringify( { status: 'posting' } )
+		);
+		renderDraft( { messageId: 8 } );
+		expect( screen.getByRole( 'alert' ) ).toHaveTextContent( /may already be on the forum/ );
+		await post();
+
+		expect( wpcomRequest ).toHaveBeenCalledTimes( 1 );
+		expect( await screen.findByText( 'Your question is on the forum' ) ).toBeVisible();
+	} );
+
+	it( 'warns instead of posting while another tab is posting', async () => {
+		renderDraft( { messageId: 9 } );
+		window.localStorage.setItem(
+			'odie-posted-forum-draft-9',
+			JSON.stringify( { status: 'posting' } )
+		);
+		await post();
+
+		expect( wpcomRequest ).not.toHaveBeenCalled();
+		expect( screen.getByRole( 'alert' ) ).toHaveTextContent( /may already be on the forum/ );
+	} );
+
+	it( "doesn't warn after a reload when posting failed", async () => {
+		( wpcomRequest as Mock ).mockRejectedValue( new Error( 'Nope' ) );
+		renderDraft( { messageId: 10 } );
+		await post();
+		await screen.findByRole( 'alert' );
+
+		expect( window.localStorage ).toHaveLength( 0 );
 	} );
 
 	it( "doesn't post when the user presses Enter in the title", async () => {

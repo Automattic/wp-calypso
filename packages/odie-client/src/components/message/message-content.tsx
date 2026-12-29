@@ -37,8 +37,9 @@ export const MessageContent = ( {
 			'odie-chatbox-message-conversation-feedback': isFeedbackMessage || isSurveyMessage,
 		}
 	);
-	const { chat } = useOdieAssistantContext();
-	const forumDraft = getForumDraft( message );
+	const { chat, currentUser } = useOdieAssistantContext();
+	// Posting to the forums needs an account.
+	const forumDraft = currentUser?.ID ? getForumDraft( message ) : undefined;
 
 	const displayCSAT = ! hasSubmittedCSATRating( chat );
 

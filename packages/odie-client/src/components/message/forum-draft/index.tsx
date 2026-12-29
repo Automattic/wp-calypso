@@ -37,14 +37,22 @@ export const ForumDraft = ( {
 	const headingRef = useRef< HTMLHeadingElement >( null );
 	const { selectedSiteId, selectedSiteURL, trackEvent } = useOdieAssistantContext();
 	const [
-		{ title, content, site, isCollapsed, status, topicUrl, isAwaitingApproval },
+		{ title, content, site, isSitePublic, isCollapsed, status, topicUrl, isAwaitingApproval },
 		updateState,
+		applySavedState,
 	] = useForumDraftState( draft, messageId );
 
 	const isPending = status === 'posting';
 	const isPosted = status === 'posted';
 	const personalInfo = findPersonalInfo( title, content );
+	const siteAddress = ( site?.url ?? '' ).replace( /^https?:\/\//, '' ).replace( /\/$/, '' );
 	const canPost = !! title.trim() && !! content.trim();
+
+	useEffect( () => {
+		if ( ! site && selectedSiteURL ) {
+			updateState( { site: { id: selectedSiteId, url: selectedSiteURL } } );
+		}
+	}, [ site, selectedSiteId, selectedSiteURL, updateState ] );
 
 	const shouldFocusHeadingRef = useRef( false );
 	useEffect( () => {
@@ -66,7 +74,7 @@ export const ForumDraft = ( {
 			} );
 			trackEvent( 'forum_draft_posted', {
 				is_edited: title !== draft.title || content !== draft.content,
-				is_site_included: !! site,
+				is_site_included: !! site && isSitePublic,
 			} );
 		},
 		onError: () => {
@@ -90,13 +98,19 @@ export const ForumDraft = ( {
 			return;
 		}
 
+		// Another tab may have posted it.
+		if ( applySavedState() ) {
+			shouldFocusHeadingRef.current = true;
+			return;
+		}
+
 		updateState( { status: 'posting' } );
 		mutate( {
 			subject: title.trim(),
 			message: content.trim(),
 			locale: draft.locale ?? userLocale,
-			site: site ?? ( selectedSiteURL ? { id: selectedSiteId, url: selectedSiteURL } : undefined ),
-			isSitePublic: !! site,
+			site,
+			isSitePublic: !! site && isSitePublic,
 		} );
 	};
 
@@ -196,28 +210,27 @@ export const ForumDraft = ( {
 				rows={ 5 }
 				required
 			/>
-			{ ( site || selectedSiteURL ) && (
+			{ site && (
 				<CheckboxControl
 					label={ __( 'Include my site address', __i18n_text_domain__ ) }
 					help={
-						site
+						isSitePublic
 							? sprintf(
 									/* translators: %s is a site address, such as example.wordpress.com. */
 									__( 'Only logged-in users will see %s in your post.', __i18n_text_domain__ ),
-									site.url.replace( /^https?:\/\//, '' ).replace( /\/$/, '' )
+									siteAddress
 								)
-							: __(
-									'Forum moderators and staff can still see your site address.',
-									__i18n_text_domain__
+							: sprintf(
+									/* translators: %s is a site address, such as example.wordpress.com. */
+									__(
+										'Your post won’t show %s, but forum moderators and staff can still see it.',
+										__i18n_text_domain__
+									),
+									siteAddress
 								)
 					}
-					checked={ !! site }
-					onChange={ ( isChecked ) =>
-						updateState( {
-							site:
-								isChecked && selectedSiteURL ? { id: selectedSiteId, url: selectedSiteURL } : null,
-						} )
-					}
+					checked={ isSitePublic }
+					onChange={ ( isChecked ) => updateState( { isSitePublic: isChecked } ) }
 					disabled={ isPending }
 				/>
 			) }
@@ -261,6 +274,14 @@ export const ForumDraft = ( {
 					</div>
 				</div>
 			</div>
+			{ status === 'unconfirmed' && (
+				<p className="odie-forum-draft__error" role="alert">
+					{ __(
+						'Your question may already be on the forum. Check before you post it again.',
+						__i18n_text_domain__
+					) }
+				</p>
+			) }
 			{ status === 'failed' && (
 				<p className="odie-forum-draft__error" role="alert">
 					{ __(
