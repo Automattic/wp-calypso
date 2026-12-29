@@ -55,7 +55,9 @@ const initSmooch = async (
 				return authData.jwt;
 			},
 		},
-		embedded: true,
+		// Embedded, Smooch marks every reply as read as it comes in, seen or not: its own
+		// conversation view, which we never show, counts as open and scrolled to the end.
+		embedded: false,
 		soundNotificationEnabled: false,
 		externalId,
 		jwt,
@@ -108,7 +110,6 @@ const HelpCenterSmooch: React.FC< {
 	const queryClient = useQueryClient();
 	const { currentUser, site } = useHelpCenterContext();
 	const recordTracksEvent = useHelpCenterTracksEvent();
-	const smoochRef = useRef< HTMLDivElement >( null );
 	const { data: canConnectToZendesk } = useCanConnectToZendeskMessaging(
 		!! currentUser?.ID,
 		site?.ID
@@ -293,10 +294,6 @@ const HelpCenterSmooch: React.FC< {
 
 		initialize();
 
-		if ( smoochRef.current ) {
-			Smooch.render( smoochRef.current );
-		}
-
 		return () => {
 			isCancelled = true;
 			clearTimeout( retryTimeout );
@@ -360,7 +357,7 @@ const HelpCenterSmooch: React.FC< {
 		zendeskIntegrationKey,
 	] );
 
-	return <div ref={ smoochRef } style={ { display: 'none' } }></div>;
+	return null;
 };
 
 export default HelpCenterSmooch;

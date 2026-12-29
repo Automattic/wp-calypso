@@ -344,6 +344,19 @@ describe( 'HelpCenterSmooch – unread replies in the tab title', () => {
 	} );
 
 	/**
+	 * Embedded, Smooch reports every reply as read the moment it arrives, so the tab title lost
+	 * "(1) New message" a second later and agents saw replies as read that nobody had seen.
+	 */
+	it( 'starts Smooch without its embedded view, which marks every reply as read', async () => {
+		await act( async () => {
+			render( <HelpCenterSmooch enableAuth /> );
+			await new Promise( ( r ) => setTimeout( r, 0 ) );
+		} );
+
+		expect( mockSmooch.init.mock.calls[ 0 ][ 0 ].embedded ).toBe( false );
+	} );
+
+	/**
 	 * A chat read in another tab left "(1) New message" in this one, while an agent reading the chat
 	 * must not clear it.
 	 */
