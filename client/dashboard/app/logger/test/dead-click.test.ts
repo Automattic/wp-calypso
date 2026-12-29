@@ -171,6 +171,7 @@ describe( 'initDeadClickMonitor', () => {
 		[ 'a download link', { download: '' }, {} ],
 		[ 'an external link', { href: 'https://external.invalid/domains' }, {} ],
 		[ 'a link to the current page', { href: '/sites' }, {} ],
+		[ 'a tap that opens a link’s menu', { 'aria-haspopup': 'menu' }, {} ],
 	] )( 'ignores %s', ( _name, attributes, init ) => {
 		const { router } = createRouter();
 		cleanup = initDeadClickMonitor( router );

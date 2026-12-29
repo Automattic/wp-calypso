@@ -316,9 +316,17 @@ export function initDeadClickMonitor( router: AnyRouter ): () => void {
 	};
 
 	const handleClick = ( event: MouseEvent ) => {
-		const href = isPlainPrimaryClick( event )
-			? getInAppPath( getAnchor( event.target ), router )
-			: null;
+		const anchor = getAnchor( event.target );
+		// Only a mouse follows a link that has a menu. Touch, a pen and the keyboard open the menu.
+		if (
+			anchor?.hasAttribute( 'aria-haspopup' ) &&
+			( event as PointerEvent ).pointerType !== 'mouse'
+		) {
+			clearPending();
+			return;
+		}
+
+		const href = isPlainPrimaryClick( event ) ? getInAppPath( anchor, router ) : null;
 
 		if ( ! href ) {
 			if ( isPress( pending ) ) {
