@@ -88,9 +88,7 @@ function Feature( { children }: { children: React.ReactNode } ) {
 				size={ 20 }
 				style={ { flexShrink: 0, color: 'var( --dashboard__foreground-color-success )' } }
 			/>
-			<Text lineHeight="16px" size={ 12 }>
-				{ children }
-			</Text>
+			<Text variant="body-sm">{ children }</Text>
 		</HStack>
 	);
 }
@@ -152,14 +150,7 @@ export default function PlanOfferCard( {
 			bottom={
 				<VStack spacing={ 4 }>
 					<VStack spacing={ 1.5 }>
-						<Text
-							id={ featuresLabelId }
-							variant="muted"
-							lineHeight="16px"
-							size={ 11 }
-							weight={ 500 }
-							upperCase
-						>
+						<Text id={ featuresLabelId } variant="heading-sm" tone="muted">
 							{
 								/* translators: Personal is a plan name. Introduces the list of what the plan adds to a Free site. */
 								__( 'Personal adds' )
@@ -207,7 +198,7 @@ export default function PlanOfferCard( {
 							tracksProperties={ { variation } }
 							text={ __( 'Get Personal' ) }
 						/>
-						<Text variant="muted" lineHeight="20px" size={ 13 }>
+						<Text tone="muted">
 							<TextBlur isBlurred={ isLoadingPrice } length={ 18 }>
 								{ priceLabel }
 							</TextBlur>
