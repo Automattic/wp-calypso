@@ -34,23 +34,13 @@ export function useHostingFeatureActivation( {
 	const [ isModalOpen, setIsModalOpen ] = useState( false );
 	const openModal = useCallback( () => setIsModalOpen( true ), [] );
 
-	// Resolve eligibility up front so a click can skip the modal when there is
-	// nothing to surface. The modal reuses this cached query, so it also opens
+	// Resolve eligibility up front. The modal reuses this cached query, so it opens
 	// instantly when it is shown.
 	const { data: eligibility, isPending: isEligibilityPending } = useQuery(
 		siteAutomatedTransfersEligibilityQuery( site.ID )
 	);
 
 	const hasErrors = ( eligibility?.errors.length ?? 0 ) > 0;
-
-	// The modal only has something to show when there are blocking errors or
-	// warnings to surface. A cleanly eligible site can start the transfer
-	// directly.
-	const canStartTransferDirectly =
-		!! eligibility &&
-		eligibility.is_eligible &&
-		eligibility.errors.length === 0 &&
-		Object.values( eligibility.warnings ).flat().length === 0;
 
 	const startTransfer = ( options: { geo_affinity?: string } ) => {
 		recordTracksEvent( 'calypso_dashboard_hosting_feature_activation_confirm', {
@@ -87,7 +77,11 @@ export function useHostingFeatureActivation( {
 					onRequestClose={ closeModal }
 					size="medium"
 				>
-					<HostingFeatureActivationModal siteId={ site.ID } onProceed={ startTransfer } />
+					<HostingFeatureActivationModal
+						key={ site.ID }
+						siteId={ site.ID }
+						onProceed={ startTransfer }
+					/>
 				</Modal>
 			</Suspense>
 		);
@@ -95,8 +89,6 @@ export function useHostingFeatureActivation( {
 
 	return {
 		isEligibilityPending,
-		canStartTransferDirectly,
-		startTransfer,
 		openModal,
 		activationModal: renderActivationModal(),
 	};

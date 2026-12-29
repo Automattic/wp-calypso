@@ -1,6 +1,6 @@
 import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { Callout } from '../../../../components/callout';
 import { Text } from '../../../../components/text';
@@ -8,7 +8,6 @@ import { ThemedIllustration } from '../../../../components/themed-illustration';
 import { useHostingFeatureActivation } from '../../hooks/use-hosting-feature-activation';
 import illustrationDarkUrl from '../../images/upsell-illustration-dark.svg';
 import illustrationUrl from '../../images/upsell-illustration.svg';
-import { DataCenterForm } from '../hosting-feature-activation-modal/data-center-form';
 import HostingFeatureList from '../hosting-feature-list';
 import type { HostingFeatureSlug, Site } from '@automattic/api-core';
 
@@ -24,9 +23,11 @@ export default function ActivationCallout( {
 	tracksFeatureId,
 }: ActivationCalloutProps ) {
 	const { recordTracksEvent } = useAnalytics();
-	const { canStartTransferDirectly, startTransfer, openModal, activationModal } =
-		useHostingFeatureActivation( { site, feature, tracksFeatureId } );
-	const [ geoAffinity, setGeoAffinity ] = useState( '' );
+	const { openModal, activationModal } = useHostingFeatureActivation( {
+		site,
+		feature,
+		tracksFeatureId,
+	} );
 
 	useEffect( () => {
 		recordTracksEvent( 'calypso_dashboard_hosting_feature_activation_impression', {
@@ -37,13 +38,8 @@ export default function ActivationCallout( {
 	const handleClick = () => {
 		recordTracksEvent( 'calypso_dashboard_hosting_feature_activation_click', {
 			feature_id: tracksFeatureId,
-			show_modal: ! canStartTransferDirectly,
+			show_modal: true,
 		} );
-
-		if ( canStartTransferDirectly ) {
-			startTransfer( { geo_affinity: geoAffinity } );
-			return;
-		}
 
 		openModal();
 	};
@@ -61,15 +57,6 @@ export default function ActivationCallout( {
 					</Text>
 
 					<HostingFeatureList site={ site } />
-
-					{ /* Otherwise the button opens the modal, which has its own form. */ }
-					{ canStartTransferDirectly && (
-						<DataCenterForm
-							value={ geoAffinity }
-							onChange={ setGeoAffinity }
-							tracksLocation="callout"
-						/>
-					) }
 				</>
 			}
 			actions={

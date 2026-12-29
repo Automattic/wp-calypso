@@ -82,7 +82,6 @@ export default function HostingFeatureActivationModal( {
 					<DataCenterForm
 						value={ selectedGeoAffinity }
 						onChange={ ( value ) => setSelectedGeoAffinity( value ) }
-						tracksLocation="modal"
 					/>
 				) }
 				<ButtonStack justify="space-between">
