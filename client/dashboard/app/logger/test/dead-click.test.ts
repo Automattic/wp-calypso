@@ -66,11 +66,16 @@ function click( element: Element, init: MouseEventInit = {}, onClick?: ( e: Even
 	return event;
 }
 
-function pointer( type: 'pointerdown' | 'pointerup', element: Element, timeStamp: number ) {
+function pointer(
+	type: 'pointerdown' | 'pointerup',
+	element: Element,
+	timeStamp: number,
+	pointerType = 'mouse'
+) {
 	const event = new MouseEvent( type, { bubbles: true, cancelable: true, button: 0 } );
 	Object.defineProperties( event, {
 		isPrimary: { value: true },
-		pointerType: { value: 'mouse' },
+		pointerType: { value: pointerType },
 		timeStamp: { value: timeStamp },
 	} );
 	element.dispatchEvent( event );
@@ -171,7 +176,7 @@ describe( 'initDeadClickMonitor', () => {
 		[ 'a download link', { download: '' }, {} ],
 		[ 'an external link', { href: 'https://external.invalid/domains' }, {} ],
 		[ 'a link to the current page', { href: '/sites' }, {} ],
-		[ 'a tap that opens a link’s menu', { 'aria-haspopup': 'menu' }, {} ],
+		[ 'a key press that opens a link’s menu', { 'aria-haspopup': 'menu' }, {} ],
 	] )( 'ignores %s', ( _name, attributes, init ) => {
 		const { router } = createRouter();
 		cleanup = initDeadClickMonitor( router );
@@ -288,6 +293,22 @@ describe( 'initDeadClickMonitor, for presses whose click goes astray', () => {
 				properties: expect.objectContaining( { kind: 'no-navigation' } ),
 			} )
 		);
+	} );
+
+	test.each( [
+		[ 'touch', 0 ],
+		[ 'mouse', 1 ],
+	] )( 'on a link with a menu, reports a %s click %i times', ( pointerType, reports ) => {
+		const { router } = createRouter();
+		cleanup = initDeadClickMonitor( router );
+		const { link } = renderLink( { 'aria-haspopup': 'menu' } );
+
+		pointer( 'pointerdown', link, 0, pointerType );
+		pointer( 'pointerup', link, 100, pointerType );
+		click( link );
+		vi.advanceTimersByTime( DEAD_CLICK_TIMEOUT_MS );
+
+		expect( mockedLogToLogstash ).toHaveBeenCalledTimes( reports );
 	} );
 
 	test( 'ignores a press dragged off the link', () => {
