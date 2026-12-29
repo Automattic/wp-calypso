@@ -155,6 +155,32 @@ function watchForRefusedLogin( page ) {
 	return () => refused;
 }
 
+// Scripted logins look like bots to Blackbox, so use its public "always allow" key, as the E2E
+// specs do. WordPress.com always honors the resulting test session for test accounts, but can
+// block other accounts that send it.
+async function routeBlackboxAllowKey( context, username ) {
+	if ( ! username.toLowerCase().startsWith( 'e2eflowtesting' ) ) {
+		return;
+	}
+	const allowKey = '1xAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+	await context.route( 'https://blackbox-api.wp.com/v1/collect**', async ( route ) => {
+		const request = route.request();
+		if ( request.method() === 'GET' ) {
+			const url = new URL( request.url() );
+			url.searchParams.set( 'apikey', allowKey );
+			await route.continue( { url: url.toString() } );
+			return;
+		}
+		if ( request.method() === 'POST' ) {
+			await route.continue( {
+				headers: { ...request.headers(), 'x-blackbox-api-key': allowKey },
+			} );
+			return;
+		}
+		await route.continue();
+	} );
+}
+
 async function logInTestAccount( account ) {
 	// Logging in on calypso.localhost can't set the wordpress.com session cookie (it would
 	// be a cross-site cookie), so log in on wordpress.com itself.
@@ -182,6 +208,7 @@ async function logInTestAccount( account ) {
 	const browser = await launchBrowser();
 	try {
 		const context = await browser.newContext();
+		await routeBlackboxAllowKey( context, testAccount.credentials.username );
 		const page = await context.newPage();
 		// The same steps as TestAccount.authenticate() on a first login, without its login lock:
 		// a killed login leaves that lock behind, and every later login waits on it forever.
