@@ -3359,55 +3359,45 @@ const FEATURES_LIST: FeatureList = {
 		getTitle: ( params ) => {
 			const amount = params?.formattedPrice ?? formatCurrency( 200, 'USD', { stripZeros: true } );
 			if ( params?.isExperimentVariant ) {
-				if (
-					! i18n.hasTranslation( 'Free advertising credits worth %(amount)s' ) &&
-					i18n.hasTranslation( 'Free advertising credits worth $200' )
-				) {
-					return i18n.translate( 'Free advertising credits worth $200' );
-				}
-				return i18n.translate( 'Free advertising credits worth %(amount)s', {
+				return i18n.fixMe( {
+					text: 'Free advertising credits worth %(amount)s',
+					newCopy: i18n.translate( 'Free advertising credits worth %(amount)s', {
+						args: { amount },
+						comment:
+							'%(amount)s is the ad credit value in US dollars, including the currency symbol, e.g. US$200.',
+					} ),
+					oldCopy: i18n.translate( 'Free advertising credits worth $200' ),
+				} )!;
+			}
+			return i18n.fixMe( {
+				text: 'Blaze - Free ad credits (%(amount)s)',
+				newCopy: i18n.translate( 'Blaze - Free ad credits (%(amount)s)', {
 					args: { amount },
 					comment:
 						'%(amount)s is the ad credit value in US dollars, including the currency symbol, e.g. US$200.',
-				} );
-			}
-			if (
-				! i18n.hasTranslation( 'Blaze - Free ad credits (%(amount)s)' ) &&
-				i18n.hasTranslation( 'Blaze - Free ad credits ($200)' )
-			) {
-				return i18n.translate( 'Blaze - Free ad credits ($200)' );
-			}
-			return i18n.translate( 'Blaze - Free ad credits (%(amount)s)', {
-				args: { amount },
-				comment:
-					'%(amount)s is the ad credit value in US dollars, including the currency symbol, e.g. US$200.',
-			} );
+				} ),
+				oldCopy: i18n.translate( 'Blaze - Free ad credits ($200)' ),
+			} )!;
 		},
 		getDescription: ( params ) => {
 			if ( params?.isExperimentVariant ) {
 				return i18n.translate( 'Promote your content with Blaze ads.' );
 			}
-			if (
-				! i18n.hasTranslation(
-					'Promote your content across millions of sites with %(amount)s in free Blaze ad credits.'
-				) &&
-				i18n.hasTranslation(
-					'Promote your content across millions of sites with $200 in free Blaze ad credits.'
-				)
-			) {
-				return i18n.translate(
-					'Promote your content across millions of sites with $200 in free Blaze ad credits.'
-				);
-			}
 			const amount = params?.formattedPrice ?? formatCurrency( 200, 'USD', { stripZeros: true } );
-			return i18n.translate(
-				'Promote your content across millions of sites with %(amount)s in free Blaze ad credits.',
-				{
-					args: { amount },
-					comment:
-						'%(amount)s is the ad credit value in US dollars, including the currency symbol, e.g. US$200.',
-				}
-			);
+			return i18n.fixMe( {
+				text: 'Promote your content across millions of sites with %(amount)s in free Blaze ad credits.',
+				newCopy: i18n.translate(
+					'Promote your content across millions of sites with %(amount)s in free Blaze ad credits.',
+					{
+						args: { amount },
+						comment:
+							'%(amount)s is the ad credit value in US dollars, including the currency symbol, e.g. US$200.',
+					}
+				),
+				oldCopy: i18n.translate(
+					'Promote your content across millions of sites with $200 in free Blaze ad credits.'
+				),
+			} )!;
 		},
 	},
 

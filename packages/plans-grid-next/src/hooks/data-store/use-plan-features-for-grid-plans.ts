@@ -198,22 +198,21 @@ function applyPlansGridRedesignFeatureTitleOverrides(
 
 	return features.map( ( feature ) => {
 		if ( isBusinessOrEcommercePlan( planSlug ) && feature.getSlug() === FEATURE_BLAZE_AD_CREDITS ) {
-			if (
-				! i18n.hasTranslation( '%(amount)s in ad credits' ) &&
-				i18n.hasTranslation( '$200 in ad credits' )
-			) {
-				return { ...feature, getTitle: () => translate( '$200 in ad credits' ) };
-			}
 			return {
 				...feature,
 				getTitle: ( params ) =>
-					translate( '%(amount)s in ad credits', {
-						args: {
-							amount: params?.formattedPrice ?? formatCurrency( 200, 'USD', { stripZeros: true } ),
-						},
-						comment:
-							'%(amount)s is the ad credit value in US dollars, including the currency symbol, e.g. US$200.',
-					} ),
+					i18n.fixMe( {
+						text: '%(amount)s in ad credits',
+						newCopy: translate( '%(amount)s in ad credits', {
+							args: {
+								amount:
+									params?.formattedPrice ?? formatCurrency( 200, 'USD', { stripZeros: true } ),
+							},
+							comment:
+								'%(amount)s is the ad credit value in US dollars, including the currency symbol, e.g. US$200.',
+						} ),
+						oldCopy: translate( '$200 in ad credits' ),
+					} )!,
 			};
 		}
 		const titleOverride = getPlansGridRedesignFeatureTitleOverride(

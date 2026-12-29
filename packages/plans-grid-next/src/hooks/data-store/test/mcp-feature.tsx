@@ -170,6 +170,14 @@ describe( 'Blaze ad credits', () => {
 		expect(
 			getFeaturesList()[ FEATURE_BLAZE_AD_CREDITS ].getTitle( { isExperimentVariant: true } )
 		).toBe( '200 $ de crédits publicitaires inclus' );
+
+		setGeoLocation( 'AU' );
+		i18n.setLocale( {
+			'': { localeSlug: 'fr-ca' },
+			'$200 in ad credits': [ '200 $ de crédits publicitaires' ],
+			'%(amount)s in ad credits': [ 'Crédits publicitaires de %(amount)s' ],
+		} );
+		expect( card?.getTitle() ).toBe( 'Crédits publicitaires de US$200' );
 	} );
 
 	it( 'keeps the currency after the amount when the locale requires it', () => {
