@@ -78,7 +78,8 @@ function getIndividualConfig( options = {} ) {
 				} ),
 			new ReadableJsAssetsWebpackPlugin(),
 			new webpack.CopyPlugin( {
-				patterns: [ path.join( __dirname, 'help-icon.svg' ) ],
+				// CopyPlugin only warns about a missing file; `require.resolve` fails the build.
+				patterns: [ require.resolve( './help-icon.svg' ) ],
 			} ),
 		].filter( Boolean ),
 	};

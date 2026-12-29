@@ -1,3 +1,4 @@
+const fs = require( 'fs' );
 const path = require( 'path' );
 const webpack = require( 'webpack' );
 
@@ -14,7 +15,8 @@ module.exports = {
 		new webpack.CopyPlugin( {
 			patterns: [
 				{
-					from: path.join( __dirname, 'public_desktop' ),
+					// CopyPlugin only warns about a missing folder; `realpathSync` fails the build.
+					from: fs.realpathSync( path.join( __dirname, 'public_desktop' ) ),
 					to: 'public_desktop',
 				},
 			],

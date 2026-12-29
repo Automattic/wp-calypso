@@ -250,7 +250,8 @@ function getWebpackConfig( env = { source: '' }, argv = {} ) {
 	// This file is pure ESM and doesn't need webpack processing — AM
 	// loads it via dynamic import() at runtime.
 	const copyEsmProviders = new webpack.CopyPlugin( {
-		patterns: [ path.join( __dirname, 'jetpack-ai-sidebar.provider.mjs' ) ],
+		// CopyPlugin only warns about a missing file; `require.resolve` fails the build.
+		patterns: [ require.resolve( './jetpack-ai-sidebar.provider.mjs' ) ],
 	} );
 
 	const configs = [
