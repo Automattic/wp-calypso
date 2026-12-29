@@ -1,6 +1,5 @@
 import clsx from 'clsx';
 import * as React from 'react';
-import Confetti from '../confetti';
 
 import './style.scss';
 
@@ -25,7 +24,6 @@ const Hooray: React.FunctionComponent< Props > = ( {
 			) }
 			{ ...additionalProps }
 		>
-			<Confetti />
 			{ children }
 		</div>
 	);

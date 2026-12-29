@@ -63,8 +63,6 @@ function renderSummary( {
 				resetImporter={ () => {} }
 				fromSite="https://example.substack.com"
 				onImportExpired={ () => {} }
-				showConfetti={ false }
-				shouldShownConfetti={ () => {} }
 			/>
 		</Provider>
 	);

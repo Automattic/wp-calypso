@@ -7,7 +7,7 @@
 - Breaking: Require `@wordpress/base-styles` ^15.3.1, `@wordpress/components` ^45.2.1, `@wordpress/compose` ^9.4.1, `@wordpress/data` ^11.4.1, `@wordpress/date` 6.4.1, `@wordpress/element` ^10.4.1, `@wordpress/html-entities` 5.4.1, `@wordpress/i18n` ^7.4.1, `@wordpress/primitives` ^5.4.1, `@wordpress/react-i18n` ^5.4.1, `@wordpress/ui` ^0.29.1, `@wordpress/url` ^5.4.1 and `@wordpress/warning` 4.4.1.
 - `NoticeBanner`: show the stroke-drawn `caution` icon for a `level` it doesn't recognize, since `@wordpress/icons` 21 removes `cautionFilled`. Warnings keep the `info` icon.
 - `HorizontalBarList`: draw folder rows with the `folder` icon, the drawing `@wordpress/icons` 20 called `file`.
-- Require `canvas-confetti` ^1.9.4.
+- Breaking: Remove `ConfettiAnimation` and the `canvas-confetti` dependency.
 - Require `colord` 2.14.1.
 - Require `@wordpress/icons` ^21.2.1, whose icons are drawn with strokes that take their color from `color` rather than `fill`, and which adds `folder`.
 - `SummaryButton`: set `color` alongside `fill` on the navigation and decoration icons, so icons drawn with `currentColor` (such as stroke-drawn `@wordpress/icons`) take the same grey, and the accent color on hover.

@@ -49,7 +49,6 @@ export {
 	StatsCardTitleExtras,
 } from './horizontal-bar-list';
 export { default as NoticeBanner } from './notice-banner';
-export { default as ConfettiAnimation } from './confetti';
 export { default as ComponentSwapper } from './component-swapper';
 export { default as SubmenuPopover, useSubmenuPopoverProps } from './submenu-popover';
 export { default as Tooltip } from './tooltip';

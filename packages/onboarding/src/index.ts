@@ -12,7 +12,6 @@ export { setupSiteAfterCreation, base64ImageToBlob } from './setup-tailored-site
 export { uploadAndSetSiteLogo } from './upload-and-set-site-logo';
 export { default as Progress } from './progress';
 export { default as Hooray } from './hooray';
-export { default as Confetti } from './confetti';
 export { default as IntentScreen } from './intent-screen';
 export { default as SelectItems } from './select-items';
 export { default as SelectItemsAlt } from './select-items-alt';

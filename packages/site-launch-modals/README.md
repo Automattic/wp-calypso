@@ -6,7 +6,7 @@ Presentational modals for the WordPress.com site-launch flow:
 - **Celebration modal** — a post-launch celebration with a domain upsell.
 
 Both components are purely presentational: props in, callbacks out. They import
-only `react`, `@wordpress/*`, and `canvas-confetti`. They do **not** fetch data,
+only `react` and `@wordpress/*`. They do **not** fetch data,
 read routing/analytics, or depend on any Calypso code, so they are portable to any
 React runtime that ships `@wordpress/*` (including `wp-admin`). Each consumer wires
 its own data, URLs, and analytics through props.
@@ -63,8 +63,8 @@ to reuse the existing thumbnail layout.
 
 ## `CelebrationModal`
 
-Renders the post-launch celebration, fires confetti on mount, and conditionally
-shows a domain upsell based on the plan/domain flags.
+Renders the post-launch celebration, and conditionally shows a domain upsell
+based on the plan/domain flags.
 
 | Prop              | Type                | Description                                                                     |
 | ----------------- | ------------------- | ------------------------------------------------------------------------------- |

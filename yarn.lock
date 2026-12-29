@@ -1100,7 +1100,6 @@ __metadata:
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
     "@testing-library/user-event": "npm:^14.6.15"
-    "@types/canvas-confetti": "npm:^1.9.0"
     "@types/node": "npm:^24.19.5"
     "@types/react": "npm:^19.3.4"
     "@typescript/native": "npm:typescript@^7.1.2"
@@ -1117,7 +1116,6 @@ __metadata:
     "@wordpress/ui": "catalog:"
     "@wordpress/url": "catalog:"
     "@wordpress/warning": "npm:4.4.1"
-    canvas-confetti: "npm:^1.9.4"
     clsx: "npm:^2.1.1"
     colord: "npm:2.14.1"
     debug: "npm:^4.4.3"
@@ -2530,7 +2528,6 @@ __metadata:
     "@wordpress/html-entities": "catalog:"
     "@wordpress/i18n": "catalog:"
     "@wordpress/icons": "catalog:"
-    canvas-confetti: "npm:^1.9.4"
     jsdom: "npm:^31.3.0"
     postcss: "npm:^8.5.35"
     react: "npm:^18.3.1"
@@ -7917,13 +7914,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/canvas-confetti@npm:^1.9.0":
-  version: 1.9.0
-  resolution: "@types/canvas-confetti@npm:1.9.0"
-  checksum: 10c0/ffe2c674d466b8e13472c81ab2a97056f3433fd40a3513dbc1bb76764e4e7c3ff0a2a58d37b16ea6a245c831077c553db321b069dda6572eab59f2be61137b2e
-  languageName: node
-  linkType: hard
-
 "@types/chai@npm:^5.2.2":
   version: 5.2.3
   resolution: "@types/chai@npm:5.2.3"
@@ -12810,13 +12800,6 @@ __metadata:
   version: 1.0.30001829
   resolution: "caniuse-lite@npm:1.0.30001829"
   checksum: 10c0/b852b9481faa8688b38eb1dbf89369a7888d2d45b331826c94dc24ed0d460a07bff0c0f6c4f6155bf4c3888ad00469471d2d8f47fb32c6072e569167fe39d1b8
-  languageName: node
-  linkType: hard
-
-"canvas-confetti@npm:^1.9.4":
-  version: 1.9.4
-  resolution: "canvas-confetti@npm:1.9.4"
-  checksum: 10c0/08f11b5fa20b365922108828d7488f9b3eac2afdf39bc478339268c1250b5215df82682d7074520a3f0f72f4728f9703bbc937dcfe793f196b44e6e8ac0b1f7b
   languageName: node
   linkType: hard
 

@@ -2,7 +2,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { Progress } from '@wordpress/ui';
 import { addQueryArgs } from '@wordpress/url';
 import clsx from 'clsx';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { UrlData } from 'calypso/blocks/import/types';
 import FormattedHeader from 'calypso/components/formatted-header';
 import StepProgress from 'calypso/components/step-progress';
@@ -21,7 +21,6 @@ import Content from 'calypso/my-sites/importer/newsletter/content';
 import Subscribers from 'calypso/my-sites/importer/newsletter/subscribers';
 import Summary from 'calypso/my-sites/importer/newsletter/summary';
 import { EngineTypes } from 'calypso/my-sites/importer/newsletter/types';
-import { getImporterStatus } from 'calypso/my-sites/importer/newsletter/utils';
 import { useCompleteImportSubscribersTask } from 'calypso/my-sites/subscribers/hooks/use-complete-import-subscribers-task';
 import { Importer, ImporterBaseProps } from '../types';
 import { getStepsProgress } from './utils';
@@ -164,18 +163,6 @@ export const SubstackImporter: React.FunctionComponent<
 
 	const stepsProgress = getStepsProgress( setStep, paidNewsletterData );
 
-	// Helps only show the confetti once even if you navigate between the different steps.
-	const shouldShowConfettiRef = useRef( false );
-	const [ showConfetti, setShowConfetti ] = useState( false );
-	const importerStatus = getImporterStatus( paidNewsletterData?.steps );
-
-	useEffect( () => {
-		if ( importerStatus === 'done' && ! shouldShowConfettiRef.current ) {
-			shouldShowConfettiRef.current = true;
-			setShowConfetti( true );
-		}
-	}, [ importerStatus, showConfetti ] );
-
 	const resetImporter = () => {
 		setSubmittedUrl( '' );
 		resetSetOriginSite();
@@ -283,8 +270,6 @@ export const SubstackImporter: React.FunctionComponent<
 							onResetImporter={ resetImporter }
 							steps={ paidNewsletterData.steps }
 							fromSite={ fromSite }
-							showConfetti={ showConfetti }
-							shouldShownConfetti={ setShowConfetti }
 							resetImporter={ resetImporter }
 						/>
 					) }

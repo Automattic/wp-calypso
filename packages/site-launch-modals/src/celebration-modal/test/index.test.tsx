@@ -4,8 +4,6 @@ import { vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import CelebrationModal from '..';
 
-vi.mock( 'canvas-confetti', () => ( { default: vi.fn() } ) );
-
 describe( '<CelebrationModal>', () => {
 	const baseProps = {
 		siteDomain: 'example.com',

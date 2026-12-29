@@ -1,6 +1,4 @@
-import { ConfettiAnimation } from '@automattic/components';
 import { TranslateResult } from 'i18n-calypso';
-import { useEffect, useState } from 'react';
 import ThankYouFooter, { ThankYouFooterDetailProps } from './footer';
 import ThankYouHeader from './header';
 import ThankYouUpsell, { ThankYouUpsellProps } from './upsell';
@@ -15,33 +13,14 @@ interface ThankYouV2Props {
 	footerDetails?: ThankYouFooterDetailProps[];
 	upsellProps?: ThankYouUpsellProps;
 	isGravatarDomain?: boolean;
-	showSuccessAnimation?: boolean;
 }
 
 export default function ThankYouV2( props: ThankYouV2Props ) {
-	const {
-		title,
-		subtitle,
-		headerButtons,
-		products,
-		footerDetails,
-		upsellProps,
-		isGravatarDomain,
-		showSuccessAnimation = true,
-	} = props;
-
-	const [ shouldShowAnimation, setShouldShowAnimation ] = useState( false );
-
-	useEffect( () => {
-		if ( showSuccessAnimation ) {
-			setShouldShowAnimation( true );
-		}
-	}, [ showSuccessAnimation ] );
+	const { title, subtitle, headerButtons, products, footerDetails, upsellProps, isGravatarDomain } =
+		props;
 
 	return (
 		<div className="thank-you">
-			{ shouldShowAnimation && <ConfettiAnimation delay={ 1000 } /> }
-
 			<ThankYouHeader title={ title } subtitle={ subtitle } buttons={ headerButtons } />
 
 			{ products && <ul className="thank-you__products">{ products }</ul> }

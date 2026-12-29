@@ -64,7 +64,6 @@
 		"@wordpress/html-entities": "catalog:",
 		"@wordpress/i18n": "catalog:",
 		"@wordpress/icons": "catalog:",
-		"canvas-confetti": "^1.9.4",
 		"tslib": "^2.9.1"
 	},
 	"devDependencies": {
