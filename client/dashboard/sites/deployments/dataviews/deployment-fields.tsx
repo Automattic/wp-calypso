@@ -1,4 +1,4 @@
-import { __experimentalHStack as HStack, Tooltip } from '@wordpress/components';
+import { Tooltip } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Badge, Link, Stack } from '@wordpress/ui';
 import { useMemo } from 'react';
@@ -93,7 +93,11 @@ export function useFields( {
 									</Text>
 								</Link>
 								<BranchDisplay branchName={ item.branch_name } />
-								<HStack spacing={ 1.5 } alignment="left" expanded={ false }>
+								<Stack
+									align="center"
+									justify="flex-start"
+									render={ <div style={ { gap: '6px' } } /> }
+								>
 									<img
 										src={ author.avatar_url }
 										alt={ author.name }
@@ -104,7 +108,7 @@ export function useFields( {
 									<Text variant="body-sm" className="deployment-fields__author">
 										{ author.name }
 									</Text>
-								</HStack>
+								</Stack>
 								{ item.is_active_deployment && <Badge>{ __( 'Latest Deployment' ) }</Badge> }
 							</Stack>
 						</Stack>

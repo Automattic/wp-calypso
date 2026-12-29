@@ -2,10 +2,9 @@ import { siteAgencyBlogQuery } from '@automattic/api-queries';
 import { formatCurrency } from '@automattic/number-formatters';
 import { useQuery } from '@tanstack/react-query';
 import { useLocation } from '@tanstack/react-router';
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useAppContext } from '../../../../app/context';
 import Notice, {
 	NoticeActionLinkButton,
@@ -133,12 +132,17 @@ export function LaunchAgencyDevelopmentSiteForm( { site }: { site: Site } ) {
 				</>
 			}
 		>
-			<VStack spacing={ 5 } alignment="left">
+			<Stack
+				direction="column"
+				align="flex-start"
+				justify="center"
+				render={ <div style={ { gap: '20px' } } /> }
+			>
 				<Text render={ <p /> }>
 					{ __( 'It is hidden from visitors behind a “Coming Soon” notice until it is launched.' ) }
 				</Text>
 				{ shouldShowBillingMessage && <Text render={ <p /> }>{ billingMessage }</Text> }
-			</VStack>
+			</Stack>
 		</Notice>
 	);
 }

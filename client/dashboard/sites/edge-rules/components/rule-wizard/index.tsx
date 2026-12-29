@@ -10,12 +10,7 @@ import {
 import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { speak } from '@wordpress/a11y';
-import {
-	Button,
-	__experimentalHStack as HStack,
-	__experimentalHeading as Heading,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, __experimentalHeading as Heading } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
@@ -441,8 +436,6 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 		);
 	};
 
-	const Layout = isDesktop ? HStack : VStack;
-
 	return (
 		<PageLayout
 			header={
@@ -452,7 +445,12 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 				/>
 			}
 		>
-			<Layout alignment="topLeft" spacing={ 6 }>
+			<Stack
+				direction={ isDesktop ? 'row' : 'column' }
+				gap="xl"
+				align="flex-start"
+				justify="flex-start"
+			>
 				<Stack direction="column" gap="lg" style={ { flex: 2, minWidth: 0 } }>
 					<Card>
 						<CardBody>
@@ -543,7 +541,7 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 						onStepClick={ goToStep }
 					/>
 				</div>
-			</Layout>
+			</Stack>
 		</PageLayout>
 	);
 }

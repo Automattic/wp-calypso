@@ -8,7 +8,6 @@ import {
 	Button,
 	Modal,
 	Icon,
-	__experimentalVStack as VStack,
 	__experimentalHeading as Heading,
 	CheckboxControl,
 	SelectControl,
@@ -401,7 +400,7 @@ function StagingSiteSyncModalInner( {
 
 	return (
 		<Modal title={ syncConfig[ environment ].title } onRequestClose={ handleClose } size="large">
-			<VStack spacing={ 5 }>
+			<Stack direction="column" justify="center" render={ <div style={ { gap: '20px' } } /> }>
 				<Text>
 					{ createInterpolateElement( syncConfig[ environment ].description, {
 						a: (
@@ -432,7 +431,7 @@ function StagingSiteSyncModalInner( {
 					</>
 				) }
 				{ /* File selection and database controls */ }
-				<VStack spacing={ 5 }>
+				<Stack direction="column" justify="center" render={ <div style={ { gap: '20px' } } /> }>
 					{ shouldDisableGranularSync ? (
 						<Notice title={ __( 'All files, folders, and database will be synced' ) }>
 							<Stack direction="column" gap="sm">
@@ -628,8 +627,8 @@ function StagingSiteSyncModalInner( {
 							</Button>
 						</ButtonStack>
 					</Stack>
-				</VStack>
-			</VStack>
+				</Stack>
+			</Stack>
 		</Modal>
 	);
 }
