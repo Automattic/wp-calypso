@@ -11,7 +11,7 @@ import { vi } from 'vitest';
 import { loadExperimentAssignment } from 'calypso/lib/explat';
 import SiteOverviewScreen from '..';
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../app/context';
-import { renderLoaded } from '../../../../../test-utils';
+import { render, renderLoaded } from '../../../../../test-utils';
 import { mockMediaStorage, mockSiteOverview } from '../../../../../test-utils/render-route';
 import type { AppConfig } from '../../../../../app/context';
 import type { Site, User } from '@automattic/api-core';
@@ -756,7 +756,7 @@ describe( '<SiteOverviewScreen>', () => {
 			} );
 			mockFreeSite();
 
-			render( <SiteOverviewScreen siteSlug={ site.slug } /> );
+			await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } /> );
 
 			expect( await getCard( 'Plan' ) ).toBeVisible();
 			expect( screen.getByRole( 'link', { name: /WP Admin/ } ) ).toHaveClass( 'is-primary' );
@@ -790,7 +790,7 @@ describe( '<SiteOverviewScreen>', () => {
 			assignVariations( { [ PLAN_OFFER_EXPERIMENT ]: 'plan_offer' } );
 			mockFreeSite();
 
-			render( <SiteOverviewScreen siteSlug={ site.slug } /> );
+			await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } /> );
 
 			const planCard = await getCard( 'Personal adds' );
 			expect( planCard ).toHaveTextContent( 'Free forever' );
@@ -808,7 +808,7 @@ describe( '<SiteOverviewScreen>', () => {
 			assignVariations( { [ PLAN_OFFER_EXPERIMENT ]: 'plan_offer' } );
 			mockFreeSite();
 
-			render( <SiteOverviewScreen siteSlug={ site.slug } /> );
+			await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } /> );
 
 			const features = await screen.findByRole( 'list', { name: 'Personal adds' } );
 			expect( within( features ).getAllByRole( 'listitem' ) ).toHaveLength( 3 );
@@ -838,7 +838,7 @@ describe( '<SiteOverviewScreen>', () => {
 				],
 			} );
 
-			render( <SiteOverviewScreen siteSlug={ site.slug } /> );
+			await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } /> );
 
 			const features = await screen.findByRole( 'list', { name: 'Personal adds' } );
 			await waitFor( () => expect( features ).toHaveTextContent( domainLine ) );
@@ -855,7 +855,7 @@ describe( '<SiteOverviewScreen>', () => {
 			assignVariations( { [ PLAN_OFFER_EXPERIMENT ]: 'plan_offer' } );
 			mockFreeSite( { purchases } );
 
-			const { queryClient } = render( <SiteOverviewScreen siteSlug={ site.slug } /> );
+			const { queryClient } = await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } /> );
 
 			await getCard( 'Personal adds' );
 			await waitFor( () =>
@@ -875,7 +875,7 @@ describe( '<SiteOverviewScreen>', () => {
 			assignVariations( { [ PLAN_OFFER_EXPERIMENT ]: 'plan_offer' } );
 			mockFreeSite( { maxStorageBytes: maxStorageGb * 1024 ** 3 } );
 
-			render( <SiteOverviewScreen siteSlug={ site.slug } /> );
+			await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } /> );
 
 			const features = await screen.findByRole( 'list', { name: 'Personal adds' } );
 			await waitFor( () =>
@@ -901,7 +901,7 @@ describe( '<SiteOverviewScreen>', () => {
 				},
 			} );
 
-			render( <SiteOverviewScreen siteSlug={ site.slug } /> );
+			await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } /> );
 
 			expect( await screen.findByText( '$2/mo for the first year, billed yearly' ) ).toBeVisible();
 		} );
@@ -910,7 +910,7 @@ describe( '<SiteOverviewScreen>', () => {
 			assignVariations( { [ PLAN_OFFER_EXPERIMENT ]: 'plan_offer' } );
 			mockFreeSite( { plans: { 1: freeAndPersonalPlans[ 1 ] } } );
 
-			render( <SiteOverviewScreen siteSlug={ site.slug } /> );
+			await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } /> );
 
 			const planCard = await getCard( 'Personal adds' );
 			await waitFor( () =>
@@ -926,7 +926,7 @@ describe( '<SiteOverviewScreen>', () => {
 			assignVariations( { [ UPGRADE_BUTTON_EXPERIMENT ]: 'upgrade_button' } );
 			mockFreeSite();
 
-			render( <SiteOverviewScreen siteSlug={ site.slug } /> );
+			await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } /> );
 
 			const upgrade = await screen.findByRole( 'link', { name: 'Upgrade' } );
 			const wpAdmin = screen.getByRole( 'link', { name: /WP Admin/ } );
@@ -947,7 +947,7 @@ describe( '<SiteOverviewScreen>', () => {
 			} );
 			mockFreeSite();
 
-			render( <SiteOverviewScreen siteSlug={ site.slug } /> );
+			await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } /> );
 
 			expect( await getCard( 'Personal adds' ) ).toBeVisible();
 			expect( screen.getByRole( 'link', { name: 'Upgrade' } ) ).toBeVisible();
@@ -962,7 +962,9 @@ describe( '<SiteOverviewScreen>', () => {
 				assignVariations( { [ experimentName ]: variation } );
 				mockFreeSite();
 
-				const { recordTracksEvent } = render( <SiteOverviewScreen siteSlug={ site.slug } /> );
+				const { recordTracksEvent } = await renderLoaded(
+					<SiteOverviewScreen siteSlug={ site.slug } />
+				);
 
 				await waitFor( () =>
 					expect( recordTracksEvent ).toHaveBeenCalledWith(
@@ -977,7 +979,9 @@ describe( '<SiteOverviewScreen>', () => {
 			assignVariations( { [ PLAN_OFFER_EXPERIMENT ]: 'plan_offer' } );
 			mockFreeSite();
 
-			const { recordTracksEvent } = render( <SiteOverviewScreen siteSlug={ site.slug } /> );
+			const { recordTracksEvent } = await renderLoaded(
+				<SiteOverviewScreen siteSlug={ site.slug } />
+			);
 
 			await userEvent.click( await screen.findByRole( 'link', { name: /Plan.*Free forever/ } ) );
 
