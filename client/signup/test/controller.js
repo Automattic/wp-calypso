@@ -99,9 +99,7 @@ describe( 'redirectLegacyFlow', () => {
 			{ siteId: '123', siteSlug: 'example.wordpress.com' }
 		);
 
-		expect( browserLocation.replace ).toHaveBeenCalledWith(
-			'/settings/jetpack/example.wordpress.com'
-		);
+		expect( browserLocation.replace ).toHaveBeenCalledWith( '/settings/jetpack/123' );
 		expect( next ).not.toHaveBeenCalled();
 	} );
 

@@ -1513,7 +1513,7 @@ export default function pages() {
 		res.redirect( 302, getWooCommercePluginPage( req.params.site ) );
 	} );
 	app.get( [ '/start/rewind-setup', '/start/rewind-setup/*' ], ( req, res ) => {
-		res.redirect( 302, getRewindSetupRedirect( req.query.siteSlug ) );
+		res.redirect( 302, getRewindSetupRedirect( req.query ) );
 	} );
 
 	app.get(

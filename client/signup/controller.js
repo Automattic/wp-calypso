@@ -159,7 +159,7 @@ export default {
 		}
 
 		if ( flowName === LEGACY_REWIND_SETUP_FLOW ) {
-			browserLocation.replace( getRewindSetupRedirect( context.query?.siteSlug ) );
+			browserLocation.replace( getRewindSetupRedirect( context.query ) );
 			return;
 		}
 
