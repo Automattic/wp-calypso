@@ -19,13 +19,17 @@ function mockPreferences( preferences: Record< string, unknown > = {} ) {
 		.reply( 200, { calypso_preferences: preferences } );
 }
 
-function mockCopy( status: SiteCopyInitialization[ 'status' ] = 'completed' ) {
+function mockCopy(
+	status: SiteCopyInitialization[ 'status' ] = 'completed',
+	extra: Partial< SiteCopyInitialization > = {}
+) {
 	return nock( 'https://public-api.wordpress.com' )
 		.get( `/wpcom/v2/sites/${ siteId }/copy-from-site` )
 		.reply( 200, {
 			status,
 			transfer_id: status === 'not_started' ? null : 42,
 			error_code: null,
+			...extra,
 		} );
 }
 
@@ -57,6 +61,19 @@ test( 'confirms a copy that has completed, with a link to the site', async () =>
 		'href',
 		'https://copy.wpcomstaging.com'
 	);
+} );
+
+test.each( [
+	[ 'explains', 'the chosen data center was full', { data_center_fallback: true }, 1 ],
+	[ 'doesn’t mention', 'the copy runs where the user chose', { data_center_fallback: false }, 0 ],
+	[ 'doesn’t mention', 'the server doesn’t report a fallback', {}, 0 ],
+] )( '%s a different data center when %s', async ( _, __, extra, count ) => {
+	mockPreferences();
+	mockCopy( 'completed', extra );
+	await renderLoaded( <Harness site={ recentSite() } /> );
+
+	await waitFor( () => expect( screen.getByText( 'Your copied site is ready!' ) ).toBeVisible() );
+	expect( screen.queryAllByText( /The data center you chose became full/ ) ).toHaveLength( count );
 } );
 
 test.each( [

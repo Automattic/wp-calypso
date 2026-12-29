@@ -5,6 +5,7 @@ import {
 } from '@automattic/api-queries';
 import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { __ } from '@wordpress/i18n';
+import { Stack, Text } from '@wordpress/ui';
 import { useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import Notice, { NoticeActionLinkButton } from '../../../../components/notice';
@@ -32,6 +33,7 @@ export function useShouldShowSiteCopyCompletedNotice( site: Site ) {
 
 export function SiteCopyCompletedNotice( { site }: { site: Site } ) {
 	const { recordTracksEvent } = useAnalytics();
+	const { data: copy } = useQuery( siteCopyInitializationQuery( site.ID ) );
 	const { mutate: updateDismissed } = useMutation(
 		userPreferenceMutation( siteCopyCompletedNoticeDismissedPreference( site ) )
 	);
@@ -68,9 +70,20 @@ export function SiteCopyCompletedNotice( { site }: { site: Site } ) {
 				</NoticeActionLinkButton>
 			}
 		>
-			{ __(
-				'Your new site has the same content as the original. Changes you make here won’t affect the original site.'
-			) }
+			<Stack direction="column" gap="sm">
+				<Text render={ <p /> }>
+					{ __(
+						'Your new site has the same content as the original. Changes you make here won’t affect the original site.'
+					) }
+				</Text>
+				{ copy?.data_center_fallback && (
+					<Text render={ <p /> }>
+						{ __(
+							'The data center you chose became full before your copy started, so your site runs in a different one.'
+						) }
+					</Text>
+				) }
+			</Stack>
 		</Notice>
 	);
 }
