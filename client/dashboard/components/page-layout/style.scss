@@ -18,6 +18,7 @@
 		--page-layout-inline-padding: #{$grid-unit-30};
 	}
 
+	gap: var( --dashboard-page-header__content-gap );
 	margin: auto;
 	padding: var( --page-layout-block-padding ) var( --page-layout-inline-padding );
 	max-width: var( --page-layout-max-width );

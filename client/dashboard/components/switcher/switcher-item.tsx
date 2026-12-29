@@ -1,13 +1,15 @@
-import { __experimentalHStack as HStack } from '@wordpress/components';
 import { Stack } from '@wordpress/ui';
 import { Text } from '../text';
 import { TextSkeleton } from '../text-skeleton';
+import type { SwitcherLoadingState } from './types';
+
+import './switcher-content.scss';
 
 interface SwitcherItemProps {
 	media?: React.ReactNode;
 	title: React.ReactNode;
 	description?: React.ReactNode;
-	spacing?: number;
+	spacing?: SwitcherLoadingState[ 'spacing' ];
 }
 
 export default function SwitcherItem( { media, title, description, spacing }: SwitcherItemProps ) {
@@ -27,7 +29,7 @@ export default function SwitcherItem( { media, title, description, spacing }: Sw
 	}
 
 	return (
-		<HStack justify="flex-start" alignment="center" expanded spacing={ spacing }>
+		<Stack gap={ spacing ?? 'sm' } align="center" justify="flex-start" className="switcher-item">
 			{ media }
 			<Stack direction="column">
 				{ titleElement }
@@ -37,7 +39,7 @@ export default function SwitcherItem( { media, title, description, spacing }: Sw
 					</Text>
 				) }
 			</Stack>
-		</HStack>
+		</Stack>
 	);
 }
 
@@ -47,7 +49,7 @@ interface SwitcherItemSkeletonProps {
 	mediaSize?: number;
 	titleLength: number;
 	descriptionLength?: number;
-	spacing?: number;
+	spacing?: SwitcherLoadingState[ 'spacing' ];
 }
 
 export function SwitcherItemSkeleton( {

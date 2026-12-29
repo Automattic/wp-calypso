@@ -1,0 +1,11 @@
+.dashboard-button-stack--row {
+	> * {
+		min-width: 0;
+	}
+}
+
+.dashboard-button-stack--column {
+	> * {
+		min-height: 0;
+	}
+}
