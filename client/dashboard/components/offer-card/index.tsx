@@ -1,12 +1,8 @@
 import { formatNumber } from '@automattic/number-formatters';
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-	Button,
-} from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
-import { Stack as UIStack } from '@wordpress/ui';
+import { Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { wpcomLink } from '../../utils/link';
 import { Card, CardBody } from '../card';
@@ -59,18 +55,22 @@ export default function OfferCard( {
 		offerDiscountPercentage
 	);
 
-	const Stack = isStacked || isInlineCollapsed ? VStack : HStack;
 	const image = isStacked ? devSiteBanner : abstractDotsSvg;
 	const href = hrefOverride ?? wpcomLink( '/setup/onboarding' );
 
 	const getStackProps = () => {
 		if ( isStacked ) {
-			return {};
+			return { direction: 'column', gap: 'sm' } as const;
 		}
 		if ( isInlineCollapsed ) {
-			return { spacing: 2, alignment: 'flex-start' as const };
+			return { direction: 'column', gap: 'sm', align: 'flex-start' } as const;
 		}
-		return { spacing: 6, alignment: 'center' as const };
+		return {
+			gap: 'xl',
+			align: 'center',
+			justify: 'center',
+			className: 'offer-card__content--inline',
+		} as const;
 	};
 
 	const content = (
@@ -84,7 +84,7 @@ export default function OfferCard( {
 					aria-hidden="true"
 				/>
 			) }
-			<UIStack direction="column" gap="xs">
+			<Stack direction="column" gap="xs">
 				{ typeof title === 'string' || ! title ? (
 					<Text variant={ isStacked ? 'body-xl' : 'heading-md' }>{ title ?? offer }</Text>
 				) : (
@@ -93,7 +93,7 @@ export default function OfferCard( {
 				<Text tone="muted" render={ <p /> }>
 					{ descriptionOverride ?? description }
 				</Text>
-			</UIStack>
+			</Stack>
 			<div style={ { flexShrink: 0 } }>
 				<Button
 					variant="link"

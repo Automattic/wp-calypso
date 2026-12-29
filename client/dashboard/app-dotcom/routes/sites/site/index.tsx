@@ -8,6 +8,7 @@ import {
 import { useViewportMatch } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
 import { wordpress } from '@wordpress/icons';
+import { addQueryArgs } from '@wordpress/url';
 import clsx from 'clsx';
 import { useRef } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
@@ -17,8 +18,10 @@ import Divider from '../../../../components/divider';
 import FlashMessage from '../../../../components/flash-message';
 import Grid, { type GapSize } from '../../../../components/grid';
 import { GuidedTourContextProvider, GuidedTourStep } from '../../../../components/guided-tour';
+import OverviewCard from '../../../../components/overview-card';
 import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
+import UpsellCTAButton from '../../../../components/upsell-cta-button';
 import DomainsCard from '../../../../domains/domain-list/components/domains-card';
 import { useSiteIsPreview } from '../../../../hooks/use-site-is-preview';
 import LatestActivityCard from '../../../../sites/activity/components/latest-activity-card';
@@ -52,6 +55,8 @@ import {
 	SiteCopyCompletedNotice,
 	useShouldShowSiteCopyCompletedNotice,
 } from '../../../../sites/site-copy/components/site-copy-completed-notice';
+import PlanOfferCard from '../../../../sites/site-overview-upsells/components/plan-offer-card';
+import { useSiteOverviewUpsells } from '../../../../sites/site-overview-upsells/hooks/use-site-overview-upsells';
 import StagingSiteSyncDropdown from '../../../../sites/staging-site/components/staging-site-sync-dropdown';
 import { StagingSiteSyncNotice } from '../../../../sites/staging-site/components/staging-site-sync-notice';
 import { useStagingSiteSyncForNotice } from '../../../../sites/staging-site/hooks/use-staging-site-sync-for-notice';
@@ -65,13 +70,18 @@ import {
 } from '../../../../sites/storage/components/storage-warning-banner';
 import VisibilityCard from '../../../../sites/visibility/components/visibility-card';
 import { getSiteDisplayName } from '../../../../utils/site-name';
+import { getSitePlanDisplayName } from '../../../../utils/site-plan';
 import { isSelfHostedJetpackConnected } from '../../../../utils/site-types';
+import { getSitePlanUpgradeUrl } from '../../../../utils/site-url';
 import type { MigrationCompletedSearch } from '../../../../sites/migration/components/migration-completed-notice';
+import type { SiteOverviewUpsell } from '../../../../sites/site-overview-upsells/hooks/use-site-overview-upsells';
 import type { StaticSiteImportSearch } from '../../../../sites/static-site-import/types';
 import type { Site } from '@automattic/api-core';
 import './style.scss';
 
 export type SiteOverviewSearch = StaticSiteImportSearch & MigrationCompletedSearch;
+
+const HEADER_UPGRADE_UPSELL_ID = 'site-overview-header-upgrade';
 
 const SPACING = {
 	DEFAULT: 6,
@@ -107,10 +117,36 @@ function getGridLayout( {
 	};
 }
 
-function SiteOverviewPrimaryCards( { site, gap }: { site: Site; gap: GapSize } ) {
+function SiteOverviewPrimaryCards( {
+	site,
+	gap,
+	planOffer,
+}: {
+	site: Site;
+	gap: GapSize;
+	planOffer: SiteOverviewUpsell< 'planOffer' >;
+} ) {
+	const renderPlanCard = () => {
+		// Hold back only this card, so the rest of the page doesn't wait for the experiment.
+		if ( planOffer.isLoading ) {
+			return (
+				<OverviewCard
+					title={ __( 'Plan' ) }
+					icon={ wordpress }
+					heading={ getSitePlanDisplayName( site ) }
+					isLoading
+				/>
+			);
+		}
+		if ( planOffer.variation === 'plan_offer' ) {
+			return <PlanOfferCard site={ site } variation={ planOffer.variation } />;
+		}
+		return <PlanCard site={ site } />;
+	};
+
 	return (
 		<>
-			<PlanCard site={ site } />
+			{ renderPlanCard() }
 			<Grid columns={ 1 } rows={ 2 } gap={ gap }>
 				<VisibilityCard site={ site } />
 				<BackupCard site={ site } />
@@ -219,6 +255,7 @@ export default function SiteOverviewScreen( {
 		search.migration === 'completed' || siteImport?.status === 'finished';
 	const isSiteCopyCompletedNoticeVisible = useShouldShowSiteCopyCompletedNotice( site );
 	const showFreePlanTrialOffer = useShouldShowFreePlanTrialOffer( site );
+	const { planOffer, upgradeButton } = useSiteOverviewUpsells( site );
 
 	const renderActions = () => {
 		if ( ! site.options?.admin_url ) {
@@ -228,6 +265,20 @@ export default function SiteOverviewScreen( {
 		return (
 			<>
 				<StagingSiteSyncDropdown siteSlug={ siteSlug } />
+				{ upgradeButton.variation === 'upgrade_button' && (
+					<UpsellCTAButton
+						__next40pxDefaultSize
+						size="default"
+						variant="secondary"
+						href={ addQueryArgs( getSitePlanUpgradeUrl( site ), {
+							ref: HEADER_UPGRADE_UPSELL_ID,
+						} ) }
+						upsellId={ HEADER_UPGRADE_UPSELL_ID }
+						upsellFeatureId="plan"
+						tracksProperties={ { variation: upgradeButton.variation } }
+						text={ __( 'Upgrade' ) }
+					/>
+				) }
 				<Button
 					ref={ wpAdminButtonRef }
 					__next40pxDefaultSize
@@ -309,7 +360,7 @@ export default function SiteOverviewScreen( {
 				! preview.isPreview && (
 					<VStack alignment="stretch" spacing={ isSmallViewport ? 5 : 10 }>
 						<Grid { ...gridLayout } gap={ gap }>
-							<SiteOverviewPrimaryCards site={ site } gap={ gap } />
+							<SiteOverviewPrimaryCards site={ site } gap={ gap } planOffer={ planOffer } />
 						</Grid>
 						<SiteOverviewSecondaryCards
 							site={ site }

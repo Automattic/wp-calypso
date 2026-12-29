@@ -18,8 +18,22 @@
 		flex-shrink: 0;
 	}
 
+	.icon-list-item__row,
+	.icon-list-item__content--inline {
+		width: 100%;
+	}
+
 	.icon-list-item__content--wrap {
 		flex: 1;
 	}
+}
+
+.icon-list-item__row > *,
+.icon-list-item__content--inline > * {
+	min-width: 0;
+}
+
+.icon-list-item__content--wrap > * {
+	min-height: 0;
 }
 

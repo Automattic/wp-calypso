@@ -310,6 +310,82 @@ $blueberry-color: #3858e9;
 		}
 	}
 
+	// The message actions and the sources toggle share a row. The open list wraps below it.
+	.odie-message-actions-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		column-gap: 6px;
+		margin-top: 8px;
+		width: 100%;
+
+		.MessageActions-module_container {
+			gap: 6px;
+			margin-top: 0;
+			width: auto;
+
+			// Smaller icons in buttons that keep their size.
+			svg {
+				width: 20px;
+				height: 20px;
+			}
+		}
+
+		.chat-feedback-wrapper,
+		.odie-sources-foldable-card {
+			display: contents;
+
+			&::after {
+				content: none;
+			}
+		}
+
+		.odie-sources-foldable-card .foldable-card__header {
+			margin: 0;
+			width: auto;
+			// The gray of the other message actions.
+			color: var( --color-muted-foreground, #757575 );
+		}
+
+		.foldable-card__expand,
+		.foldable-card__expand:not( :disabled ) .gridicon {
+			color: inherit;
+			fill: currentColor;
+		}
+
+		// A chosen thumb is disabled, so it keeps its own look.
+		.MessageActions-module_container button:hover:not( :disabled ) svg,
+		.odie-sources-foldable-card .foldable-card__header:hover {
+			color: var( --studio-woocommerce-purple-40 );
+		}
+
+		.foldable-card__main {
+			max-width: none;
+			margin: 0;
+		}
+
+		.foldable-card__action {
+			position: static;
+		}
+
+		// No wider than the arrow, so it sits close to the label. The whole header is clickable.
+		.odie-sources-foldable-card .foldable-card__main .foldable-card__expand {
+			width: 16px;
+		}
+
+		.odie-sources-foldable-card .foldable-card__content {
+			flex: 0 0 100%;
+			min-width: 0;
+		}
+
+		.odie-sources-count {
+			display: flex;
+			align-items: center;
+			gap: 3px;
+			font-size: $font-body-extra-small;
+		}
+	}
+
 	.chat-feedback-wrapper-third-party-cookies {
 		margin-left: 0;
 		width: 80%;

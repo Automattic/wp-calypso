@@ -196,6 +196,9 @@ export function initDeadClickMonitor( router: AnyRouter ): () => void {
 	// or a page unload clears it.
 	let pending: PendingCheck | undefined;
 	let reportCount = 0;
+	// Safari on iOS reports taps as mouse clicks, so this comes from the press, not the click.
+	// https://bugs.webkit.org/show_bug.cgi?id=282988
+	let pressedWith: string | undefined;
 
 	const clearPending = () => {
 		clearTimeout( pending?.timeout );
@@ -246,6 +249,7 @@ export function initDeadClickMonitor( router: AnyRouter ): () => void {
 			return;
 		}
 
+		pressedWith = event.pointerType;
 		clearPending();
 		if ( reportCount >= MAX_REPORTS_PER_PAGE_LOAD ) {
 			return;
@@ -316,9 +320,16 @@ export function initDeadClickMonitor( router: AnyRouter ): () => void {
 	};
 
 	const handleClick = ( event: MouseEvent ) => {
-		const href = isPlainPrimaryClick( event )
-			? getInAppPath( getAnchor( event.target ), router )
-			: null;
+		const isMouse = pressedWith === 'mouse';
+		pressedWith = undefined;
+		const anchor = getAnchor( event.target );
+		// Only a mouse follows a link that has a menu. Touch, a pen and the keyboard open the menu.
+		if ( ! isMouse && anchor?.getAttribute( 'aria-haspopup' ) === 'menu' ) {
+			clearPending();
+			return;
+		}
+
+		const href = isPlainPrimaryClick( event ) ? getInAppPath( anchor, router ) : null;
 
 		if ( ! href ) {
 			if ( isPress( pending ) ) {

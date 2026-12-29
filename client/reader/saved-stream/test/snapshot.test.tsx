@@ -268,7 +268,9 @@ describe( 'SavedPostsStream with saved snapshots', () => {
 			'datetime',
 			URL_SAVE.date_saved
 		);
-		expect( getCard( PRUNED_FEED_ITEM.title ) ).toHaveTextContent( 'Jane Writer / Example Blog:' );
+		expect( getCard( PRUNED_FEED_ITEM.title ) ).toHaveTextContent(
+			'A deleted feed postJane Writer / Example Blog'
+		);
 	} );
 
 	it( 'unsaves from the menu in the Compact view, and says so if that fails', async () => {
