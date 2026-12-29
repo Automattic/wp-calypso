@@ -65,6 +65,20 @@ object CalypsoE2ETestsBuildTemplate : Template({
 			name = "Prepare environment"
       		id = "prepare_e2e_environment"
 			scriptContent = """
+				# Get the preview URLs while the dependencies install, because
+				# calypso.live needs about 30 seconds to load a new image.
+				if [[ -n "%DOCKER_IMAGE_BUILD_NUMBER%" ]]; then
+					if [[ -n "%CALYPSO_BASE_URL%" || -n "%DASHBOARD_BASE_URL%" ]]; then
+						echo "ERROR: DOCKER_IMAGE_BUILD_NUMBER can't be combined with CALYPSO_BASE_URL or DASHBOARD_BASE_URL."
+						exit 1
+					fi
+					URL_DIR=${'$'}(mktemp -d)
+					./bin/get-calypso-live-url.sh %DOCKER_IMAGE_BUILD_NUMBER% > "${'$'}URL_DIR/calypso" &
+					CALYPSO_PID=${'$'}!
+					./bin/get-calypso-live-url.sh %DOCKER_IMAGE_BUILD_NUMBER% dashboard > "${'$'}URL_DIR/dashboard" &
+					DASHBOARD_PID=${'$'}!
+				fi
+
 				# Install deps
 				yarn workspaces focus wp-e2e-tests @automattic/calypso-e2e
 
@@ -73,68 +87,17 @@ object CalypsoE2ETestsBuildTemplate : Template({
 
 				# Build packages
 				yarn workspace @automattic/calypso-e2e build
+
+				# Set the URL parameters for other steps to use. A failed lookup fails its `wait`, which stops the build here.
+				if [[ -n "%DOCKER_IMAGE_BUILD_NUMBER%" ]]; then
+					wait ${'$'}CALYPSO_PID
+					echo "##teamcity[setParameter name='CALYPSO_BASE_URL' value='${'$'}(cat "${'$'}URL_DIR/calypso")']"
+					wait ${'$'}DASHBOARD_PID
+					echo "##teamcity[setParameter name='DASHBOARD_BASE_URL' value='${'$'}(cat "${'$'}URL_DIR/dashboard")']"
+				fi
 			""".trimIndent()
 			dockerImage = "%docker_image_e2e%"
 		}
-
-		bashNodeScript {
-			name = "Determine Calypso URL"
-			id = "determine_calypso_url"
-			conditions {
-				matches("DOCKER_IMAGE_BUILD_NUMBER", ".+")
-			}
-			scriptContent = """
-				# Check if both DOCKER_IMAGE_BUILD_NUMBER and CALYPSO_BASE_URL are set
-				if [[ -n "%CALYPSO_BASE_URL%" ]]; then
-					echo "ERROR: Both DOCKER_IMAGE_BUILD_NUMBER and CALYPSO_BASE_URL are set. Please set only one of them."
-					exit 1
-				fi
-
-				echo "Getting Calypso url for build %DOCKER_IMAGE_BUILD_NUMBER%"
-				chmod +x ./bin/get-calypso-live-url.sh
-				FINAL_URL=${'$'}(./bin/get-calypso-live-url.sh %DOCKER_IMAGE_BUILD_NUMBER%)
-				if [[ ${'$'}? -ne 0 ]]; then
-					# Command failed. script result contains stderr
-					echo ${'$'}FINAL_URL
-					exit 1
-				fi
-
-				# Set the CALYPSO_BASE_URL parameter for other steps to use
-				echo "CALYPSO_BASE_URL: ${'$'}FINAL_URL"
-				echo "##teamcity[setParameter name='CALYPSO_BASE_URL' value='${'$'}FINAL_URL']"
-			""".trimIndent()
-			dockerImage = "%docker_image_e2e%"
-		}
-
-		bashNodeScript {
-			name = "Determine Dashboard URL"
-			id = "determine_dashboard_url"
-			conditions {
-				matches("DOCKER_IMAGE_BUILD_NUMBER", ".+")
-			}
-			scriptContent = """
-				# Check if both DOCKER_IMAGE_BUILD_NUMBER and DASHBOARD_BASE_URL are set
-				if [[ -n "%DASHBOARD_BASE_URL%" ]]; then
-					echo "ERROR: Both DOCKER_IMAGE_BUILD_NUMBER and DASHBOARD_BASE_URL are set. Please set only one of them."
-					exit 1
-				fi
-
-				echo "Getting Dashboard url for build %DOCKER_IMAGE_BUILD_NUMBER%"
-				chmod +x ./bin/get-calypso-live-url.sh
-				FINAL_URL=${'$'}(./bin/get-calypso-live-url.sh %DOCKER_IMAGE_BUILD_NUMBER% dashboard)
-				if [[ ${'$'}? -ne 0 ]]; then
-					# Command failed. script result contains stderr
-					echo ${'$'}FINAL_URL
-					exit 1
-				fi
-
-				# Set the DASHBOARD_BASE_URL parameter for other steps to use
-				echo "DASHBOARD_BASE_URL: ${'$'}FINAL_URL"
-				echo "##teamcity[setParameter name='DASHBOARD_BASE_URL' value='${'$'}FINAL_URL']"
-			""".trimIndent()
-			dockerImage = "%docker_image_e2e%"
-		}
-
 
 		bashNodeScript {
 			name = "Set extra environment variables"
