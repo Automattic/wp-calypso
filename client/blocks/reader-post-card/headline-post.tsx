@@ -54,7 +54,7 @@ interface HeadlinePostProps {
 }
 
 /**
- * A post as a single line of text: its time or date, author, site and title.
+ * A post as a short row of text: its time or date, title, author and site.
  */
 export function HeadlinePost( {
 	post,
@@ -84,28 +84,6 @@ export function HeadlinePost( {
 			{ isUnread && <UnreadIndicator /> }
 			<HeadlineTime date={ post.date } streamKey={ streamKey } />
 			<div className="headline-post__text" dir="auto">
-				<span className="headline-post__source">
-					{ showAuthor && author?.name && ! isAuthorNameBlocked( author.name ) && (
-						<span className="headline-post__author">
-							<ReaderAuthorLink
-								author={ author }
-								siteUrl={ getStreamUrl( feedId, siteId ) }
-								post={ post as Partial< TrackPostData > as TrackPostData }
-							>
-								{ author.name }
-							</ReaderAuthorLink>
-							{ ' / ' }
-						</span>
-					) }
-					{ siteLabel && (
-						<>
-							<ReaderSiteStreamLink feedId={ feedId } siteId={ siteId } post={ post }>
-								{ siteLabel }
-							</ReaderSiteStreamLink>
-							{ ': ' }
-						</>
-					) }
-				</span>
 				<h3 className="headline-post__title">
 					{ post.URL ? (
 						<a
@@ -120,6 +98,25 @@ export function HeadlinePost( {
 						headline
 					) }
 				</h3>
+				<span className="headline-post__source">
+					{ showAuthor && author?.name && ! isAuthorNameBlocked( author.name ) && (
+						<span className="headline-post__author">
+							<ReaderAuthorLink
+								author={ author }
+								siteUrl={ getStreamUrl( feedId, siteId ) }
+								post={ post as Partial< TrackPostData > as TrackPostData }
+							>
+								{ author.name }
+							</ReaderAuthorLink>
+							{ ' / ' }
+						</span>
+					) }
+					{ siteLabel && (
+						<ReaderSiteStreamLink feedId={ feedId } siteId={ siteId } post={ post }>
+							{ siteLabel }
+						</ReaderSiteStreamLink>
+					) }
+				</span>
 			</div>
 			<div className="headline-post__options">{ options }</div>
 		</div>
