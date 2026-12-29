@@ -8,13 +8,7 @@ import {
 	sshKeysQuery,
 } from '@automattic/api-queries';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-	__experimentalText as Text,
-	BaseControl,
-	Button,
-	SelectControl,
-	ToggleControl,
-} from '@wordpress/components';
+import { BaseControl, Button, SelectControl, ToggleControl } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
@@ -44,6 +38,7 @@ import ClipboardInputControl from '../../../../components/clipboard-input-contro
 import InlineSupportLink from '../../../../components/inline-support-link';
 import RouterLinkButton from '../../../../components/router-link-button';
 import { SectionHeader } from '../../../../components/section-header';
+import { Text } from '../../../../components/text';
 import { reauthRequiredLink } from '../../../../utils/link';
 import type { SftpUser, SiteSshKey, UserSshKey } from '@automattic/api-core';
 import type { DataFormControlProps, Field } from '@wordpress/dataviews';
@@ -87,7 +82,7 @@ const SshKeyCard = ( {
 					<Stack direction="column" gap="md" align="flex-start">
 						<Stack direction="column" gap="xs">
 							<Text>{ title }</Text>
-							<Text variant="muted">{ siteSshKey.sha256 }</Text>
+							<Text tone="muted">{ siteSshKey.sha256 }</Text>
 						</Stack>
 						<Stack gap="sm" align="center" justify="flex-start" wrap="wrap">
 							<SshKeyStudioBadge sshKey={ siteSshKey } />

@@ -2,6 +2,7 @@ import { recordTracksEvent } from '@automattic/calypso-analytics';
 import { select } from '@wordpress/data';
 import { type MockedFunction, vi } from 'vitest';
 import { getActiveSessionId } from '../agent-session';
+import { setHostIsA11n } from '../host-is-a11n';
 import { isReaderChatHost } from '../is-reader-chat-agent';
 import { setLoadedProviderIds } from '../loaded-provider-ids';
 import { setResolvedAgentId } from '../resolved-agent-id';
@@ -301,8 +302,8 @@ describe( 'tracks wrappers', () => {
 				provider_ids: 'none',
 				surface: 'editor',
 				is_test: true,
+				is_a11n: 'none',
 			} );
-			expect( props ).not.toHaveProperty( 'is_a11n' );
 		} );
 
 		it( 'sends the resolved agent id as agent_name when one is set', () => {
@@ -521,6 +522,10 @@ describe( 'tracks wrappers', () => {
 			[ 'Agents Manager', () => recordAgentsManagerTracksEvent( 'calypso_agents_manager_x' ) ],
 		] as const;
 
+		afterEach( () => {
+			setHostIsA11n( undefined );
+		} );
+
 		it.each( recorders )(
 			'%s recorder injects true when the server identifies Automattician traffic',
 			( _name, recordEvent ) => {
@@ -550,17 +555,34 @@ describe( 'tracks wrappers', () => {
 		);
 
 		it.each( recorders )(
-			'%s recorder omits the property when the server payload has no identity signal',
+			'%s recorder uses the host value when the payload has no identity signal',
 			( _name, recordEvent ) => {
+				// Calypso's plugin pages create a payload that only has `agentProviders`.
 				( globalThis as { agentsManagerData?: unknown } ).agentsManagerData = {
-					isDevMode: false,
+					agentProviders: [],
 				};
+				setHostIsA11n( true );
 
 				recordEvent();
 
-				expect( lastEventProps() ).not.toHaveProperty( 'is_a11n' );
+				expect( lastEventProps().is_a11n ).toBe( true );
 			}
 		);
+
+		it( 'prefers the server value over the host value', () => {
+			( globalThis as { agentsManagerData?: unknown } ).agentsManagerData = { isA11n: true };
+			setHostIsA11n( false );
+
+			recordAgentsManagerTracksEvent( 'calypso_agents_manager_x' );
+
+			expect( lastEventProps().is_a11n ).toBe( true );
+		} );
+
+		it( 'stays off Big Sky events when neither value is known', () => {
+			recordBigSkyTracksEvent( 'jetpack_big_sky_x' );
+
+			expect( lastEventProps() ).not.toHaveProperty( 'is_a11n' );
+		} );
 	} );
 
 	describe( "the site's tracking opt-in", () => {

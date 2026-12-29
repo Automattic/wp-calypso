@@ -1,11 +1,12 @@
 import { githubWorkflowTemplatesQuery } from '@automattic/api-queries';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { useQuery } from '@tanstack/react-query';
-import { SelectControl, __experimentalText as Text } from '@wordpress/components';
+import { SelectControl } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Link, Stack } from '@wordpress/ui';
 import { useMemo } from 'react';
+import { Text } from '../../../../components/text';
 import { NewWorkflowWizard } from '../new-workflow-wizard';
 import { WorkflowValidationList } from '../workflow-validation-list';
 import type { GithubRepository, GithubWorkflow } from '@automattic/api-core';
@@ -93,7 +94,7 @@ export const AdvancedWorkflowStyle = ( {
 					__nextHasNoMarginBottom
 				/>
 
-				<Text variant="muted">
+				<Text tone="muted">
 					{ createInterpolateElement(
 						__(
 							'You can start with our basic workflow file and extend it. Looking for inspiration? Check out our <a>workflow recipes</a>.'

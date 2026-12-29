@@ -1,10 +1,10 @@
+import AiChatEntryLabel from '@automattic/agents-manager/src/components/ai-chat-entry-label';
 import {
-	AiChatEntryLabel,
 	closeAgentsManagerChat,
 	isAgentsManagerChatVisible,
 	openAgentsManagerChat,
-	recordAgentsManagerTracksEvent,
-} from '@automattic/agents-manager';
+} from '@automattic/agents-manager/src/utils/chat-actions';
+import { recordAgentsManagerTracksEvent } from '@automattic/agents-manager/src/utils/tracks';
 import { omnibarAgentsManagerEnabledQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import { __ } from '@wordpress/i18n';

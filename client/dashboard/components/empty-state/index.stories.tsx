@@ -1,7 +1,8 @@
 import { Meta, StoryObj } from '@storybook/react';
-import { __experimentalText as Text, Button, Icon } from '@wordpress/components';
+import { Button, Icon } from '@wordpress/components';
 import { cog, layout, page, settings } from '@wordpress/icons';
 import { Callout } from '../callout';
+import { Text } from '../text';
 import EmptyState from './index';
 
 const meta: Meta< typeof EmptyState > = {
@@ -221,13 +222,11 @@ export const WithContainerAndCallout: Story = {
 					title="Fine-tune your WordPress site"
 					description={
 						<>
-							<Text variant="muted">
+							<Text tone="muted">
 								Get under the hood—choose your PHP version, control security, and test out upcoming
 								WordPress releases.
 							</Text>
-							<Text variant="muted">
-								Available on the WordPress.com Business and Commerce plans.
-							</Text>
+							<Text tone="muted">Available on the WordPress.com Business and Commerce plans.</Text>
 						</>
 					}
 					actions={

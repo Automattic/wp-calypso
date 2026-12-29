@@ -4,22 +4,34 @@ import {
 	RadioControl,
 	SelectControl,
 	TextControl,
-	TextareaControl,
 } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { Notice } from '../../../../components/notice';
 import { SectionHeader } from '../../../../components/section-header';
 import { Text } from '../../../../components/text';
+import {
+	MAX_REMOVED_HEADERS,
+	getHeaderNameError,
+	getHeaderRisks,
+	isHeaderRule,
+} from '../../utils/headers';
 import { isIpInRange } from '../../utils/ip';
+import {
+	getListValueError,
+	getQueryParameterError,
+	joinList,
+	splitList,
+} from '../../utils/list-values';
 import {
 	MAX_ALLOWLIST_IPS,
 	getMinConditions,
-	splitList,
+	takesConditionGroups,
 	takesConditions,
 } from '../../utils/rule-form';
 import ConditionBuilder from '../condition-builder';
 import FieldError from '../field-error';
+import ListField from '../list-field';
 import type { RuleFormData } from '../../utils/rule-form';
 import type { EdgeRuleCatalogEntry, EdgeRuleMatchers } from '@automattic/api-core';
 
@@ -34,6 +46,10 @@ interface SetupStepProps {
 	 * The visitor's IP address, offered for an allowlist.
 	 */
 	visitorIp?: string;
+	/**
+	 * Rule types the visitor can switch between, when the preset they chose has several.
+	 */
+	ruleKeyOptions?: string[];
 	errors: Record< string, string >;
 	disabled?: boolean;
 	onChange: ( edits: Partial< RuleFormData > ) => void;
@@ -109,16 +125,179 @@ function RedirectSettings( { data, entry, errors, disabled, onChange }: SetupSte
 	);
 }
 
-function getIgnoreLabel( value: string ) {
+function RewriteSettings( { data, errors, disabled, onChange }: SetupStepProps ) {
+	return (
+		<Stack direction="column" gap="lg">
+			<Stack direction="column" gap="xs">
+				<TextControl
+					label={ __( 'Path' ) }
+					help={ __(
+						'A path on this site, such as /new-page. Leave it empty to keep the original path.'
+					) }
+					value={ data.path }
+					disabled={ disabled }
+					aria-invalid={ !! errors.path }
+					aria-describedby={ errors.path ? 'edge-rule-path-error' : undefined }
+					onChange={ ( path ) => onChange( { path } ) }
+					__next40pxDefaultSize
+					__nextHasNoMarginBottom
+				/>
+				<FieldError id="edge-rule-path-error" message={ errors.path } />
+			</Stack>
+			<Stack direction="column" gap="xs">
+				<TextControl
+					label={ __( 'Query string' ) }
+					help={ __(
+						'Without the question mark, such as lang=en. Leave it empty to keep the original query string.'
+					) }
+					value={ data.query }
+					disabled={ disabled }
+					aria-invalid={ !! errors.query }
+					aria-describedby={ errors.query ? 'edge-rule-query-error' : undefined }
+					onChange={ ( query ) => onChange( { query } ) }
+					__next40pxDefaultSize
+					__nextHasNoMarginBottom
+				/>
+				<FieldError id="edge-rule-query-error" message={ errors.query } />
+			</Stack>
+			<Notice variant="warning" title={ __( 'A wrong path can break pages' ) }>
+				{ __(
+					'Visitors see an error if the new path doesn’t exist. If your site redirects the new path back to the original address, they get stuck in a loop.'
+				) }
+			</Notice>
+		</Stack>
+	);
+}
+
+function getHeaderOperationOption( value: string, isRequest: boolean ) {
+	switch ( value ) {
+		case 'set':
+			return {
+				value,
+				label: __( 'Set a header' ),
+				description: __( 'Add the header, or replace its value.' ),
+			};
+		case 'remove':
+			return {
+				value,
+				label: __( 'Remove headers' ),
+				description: isRequest
+					? __( 'Your site won’t receive them.' )
+					: __( 'Visitors’ browsers won’t receive them.' ),
+			};
+		default:
+			return { value, label: value };
+	}
+}
+
+function HeaderSettings( { data, entry, errors, disabled, onChange }: SetupStepProps ) {
+	const operations = getSchemaEnum< string >( entry, 'operation' ) ?? [ 'set', 'remove' ];
+	const isRequest = data.ruleKey === 'managed.request_header';
+
+	return (
+		<Stack direction="column" gap="lg">
+			<Stack direction="column" gap="xs">
+				<RadioControl
+					label={ __( 'What to do with the header' ) }
+					hideLabelFromVision
+					selected={ data.operation }
+					options={ operations.map( ( value ) => getHeaderOperationOption( value, isRequest ) ) }
+					disabled={ disabled }
+					onChange={ ( operation ) => onChange( { operation } ) }
+				/>
+				<FieldError message={ errors.operation } />
+			</Stack>
+			{ data.operation === 'remove' ? (
+				<ListField
+					label={ __( 'Header names' ) }
+					help={ sprintf(
+						/* translators: %d: the most headers a rule removes, e.g. 32 */
+						__( 'Names such as X-Powered-By. Up to %d.' ),
+						MAX_REMOVED_HEADERS
+					) }
+					value={ data.header }
+					error={ errors.header }
+					disabled={ disabled }
+					getValueError={ ( name ) => getHeaderNameError( data.ruleKey, data.operation, name ) }
+					onChange={ ( header ) => onChange( { header } ) }
+				/>
+			) : (
+				<>
+					<Stack direction="column" gap="xs">
+						<TextControl
+							label={ __( 'Header name' ) }
+							help={
+								isRequest
+									? __( 'A name such as X-Visitor-Country.' )
+									: __( 'A name such as X-Robots-Tag.' )
+							}
+							value={ data.header }
+							disabled={ disabled }
+							aria-invalid={ !! errors.header }
+							aria-describedby={ errors.header ? 'edge-rule-header-error' : undefined }
+							onChange={ ( header ) => onChange( { header } ) }
+							__next40pxDefaultSize
+							__nextHasNoMarginBottom
+						/>
+						<FieldError id="edge-rule-header-error" message={ errors.header } />
+					</Stack>
+					<Stack direction="column" gap="xs">
+						<TextControl
+							label={ __( 'Header value' ) }
+							help={
+								isRequest
+									? __(
+											'Text, or one placeholder on its own that is filled in for each request, such as {{geo.country}}.'
+										)
+									: __( 'Text such as noindex.' )
+							}
+							value={ data.value }
+							disabled={ disabled }
+							aria-invalid={ !! errors.value }
+							aria-describedby={ errors.value ? 'edge-rule-header-value-error' : undefined }
+							onChange={ ( value ) => onChange( { value } ) }
+							__next40pxDefaultSize
+							__nextHasNoMarginBottom
+						/>
+						<FieldError id="edge-rule-header-value-error" message={ errors.value } />
+					</Stack>
+				</>
+			) }
+			{ getHeaderRisks( data ).map( ( { headers, warning } ) => (
+				<Notice
+					key={ warning }
+					variant="warning"
+					title={ sprintf(
+						/* translators: %s: one or more HTTP header names, e.g. "ETag, Cache-Control" */
+						__( 'Be careful with %s' ),
+						joinList( headers )
+					) }
+				>
+					{ warning }
+				</Notice>
+			) ) }
+		</Stack>
+	);
+}
+
+function getIgnoreOption( value: string ) {
 	switch ( value ) {
 		case 'arg':
-			return __( 'The whole parameter: pages with and without it share one cached copy' );
+			return {
+				value,
+				label: __( 'The whole parameter' ),
+				description: __( 'Pages with and without it share one cached copy.' ),
+			};
 		case 'value':
-			return __(
-				'Only its value: pages with the parameter share one copy, pages without it keep their own'
-			);
+			return {
+				value,
+				label: __( 'Only its value' ),
+				description: __(
+					'Pages with the parameter share one copy. Pages without it keep their own.'
+				),
+			};
 		default:
-			return value;
+			return { value, label: value };
 	}
 }
 
@@ -126,30 +305,22 @@ function IgnoreArgsSettings( { data, entry, errors, disabled, onChange }: SetupS
 	const ignoreOptions = getSchemaEnum< string >( entry, 'ignore' ) ?? [ 'arg', 'value' ];
 	return (
 		<Stack direction="column" gap="lg">
-			<Stack direction="column" gap="xs">
-				<TextControl
-					label={ __( 'Query parameters' ) }
-					help={ __(
-						'Separate names with commas, such as utm_source, utm_campaign, gclid. Only ignore parameters your pages don’t use.'
-					) }
-					value={ data.args }
-					disabled={ disabled }
-					aria-invalid={ !! errors.args }
-					aria-describedby={ errors.args ? 'edge-rule-args-error' : undefined }
-					onChange={ ( args ) => onChange( { args } ) }
-					__next40pxDefaultSize
-					__nextHasNoMarginBottom
-				/>
-				<FieldError id="edge-rule-args-error" message={ errors.args } />
-			</Stack>
+			<ListField
+				label={ __( 'Query parameters' ) }
+				help={ __(
+					'Names such as utm_source, utm_campaign or gclid. Only ignore parameters your pages don’t use.'
+				) }
+				value={ data.args }
+				error={ errors.args }
+				disabled={ disabled }
+				getValueError={ getQueryParameterError }
+				onChange={ ( args ) => onChange( { args } ) }
+			/>
 			<Stack direction="column" gap="xs">
 				<RadioControl
 					label={ __( 'What to ignore' ) }
 					selected={ data.ignore }
-					options={ ignoreOptions.map( ( value ) => ( {
-						value,
-						label: getIgnoreLabel( value ),
-					} ) ) }
+					options={ ignoreOptions.map( getIgnoreOption ) }
 					disabled={ disabled }
 					onChange={ ( ignore ) => onChange( { ignore } ) }
 				/>
@@ -159,14 +330,22 @@ function IgnoreArgsSettings( { data, entry, errors, disabled, onChange }: SetupS
 	);
 }
 
-function getAllowlistActionLabel( value: string ) {
+function getAllowlistActionOption( value: string ) {
 	switch ( value ) {
 		case 'allow':
-			return __( 'All your other security rules, including block rules' );
+			return {
+				value,
+				label: __( 'Your block and challenge rules' ),
+				description: __( 'For addresses you fully trust.' ),
+			};
 		case 'skip_challenge':
-			return __( 'Only browser checks; block rules still apply' );
+			return {
+				value,
+				label: __( 'Only your challenge rules' ),
+				description: __( 'Your block rules still apply.' ),
+			};
 		default:
-			return value;
+			return { value, label: value };
 	}
 }
 
@@ -187,32 +366,25 @@ function AllowlistSettings( {
 
 	return (
 		<Stack direction="column" gap="lg">
-			<Stack direction="column" gap="xs">
-				<TextareaControl
-					label={ __( 'IP addresses' ) }
-					help={ sprintf(
-						/* translators: %d: the most IP addresses a rule takes, e.g. 100 */
-						__(
-							'Addresses or ranges, such as 203.0.113.10 or 198.51.100.0/24, separated by commas. Up to %d.'
-						),
-						MAX_ALLOWLIST_IPS
-					) }
-					value={ data.ips }
-					rows={ 3 }
-					disabled={ disabled }
-					aria-invalid={ !! errors.ips }
-					aria-describedby={ errors.ips ? 'edge-rule-ips-error' : undefined }
-					onChange={ ( value ) => onChange( { ips: value } ) }
-					__nextHasNoMarginBottom
-				/>
-				<FieldError id="edge-rule-ips-error" message={ errors.ips } />
-			</Stack>
+			<ListField
+				label={ __( 'IP addresses' ) }
+				help={ sprintf(
+					/* translators: %d: the most IP addresses a rule takes, e.g. 100 */
+					__( 'Addresses or ranges, such as 203.0.113.10 or 198.51.100.0/24. Up to %d.' ),
+					MAX_ALLOWLIST_IPS
+				) }
+				value={ data.ips }
+				error={ errors.ips }
+				disabled={ disabled }
+				getValueError={ ( value ) => getListValueError( 'ip.src', 'in_cidr', value ) }
+				onChange={ ( value ) => onChange( { ips: value } ) }
+			/>
 			{ visitorIp && (
 				<Stack gap="sm" align="center" justify="flex-start" wrap="wrap">
 					<Button
 						variant="secondary"
 						disabled={ disabled || ! canAddVisitorIp }
-						onClick={ () => onChange( { ips: [ ...ips, visitorIp ].join( ', ' ) } ) }
+						onClick={ () => onChange( { ips: joinList( [ ...ips, visitorIp ] ) } ) }
 						__next40pxDefaultSize
 					>
 						{ sprintf(
@@ -226,28 +398,41 @@ function AllowlistSettings( {
 			<Stack direction="column" gap="xs">
 				<RadioControl
 					label={ __( 'What these addresses skip' ) }
+					help={
+						data.scope === 'site'
+							? __(
+									'Rules for one domain run first, so this rule doesn’t affect them. To skip those, add an allowlist rule for that domain.'
+								)
+							: undefined
+					}
 					selected={ data.action }
-					options={ actions.map( ( value ) => ( {
-						value,
-						label: getAllowlistActionLabel( value ),
-					} ) ) }
+					options={ actions.map( getAllowlistActionOption ) }
 					disabled={ disabled }
 					onChange={ ( action ) => onChange( { action } ) }
 				/>
 				<FieldError message={ errors.action } />
 			</Stack>
+			<Notice title={ __( 'This doesn’t turn off WordPress.com’s protection' ) }>
+				{ __(
+					'WordPress.com’s own protection, such as defensive mode, can still challenge or block these addresses.'
+				) }
+			</Notice>
 		</Stack>
 	);
 }
 
-function getFenceActionLabel( value: string ) {
+function getFenceActionOption( value: string ) {
 	switch ( value ) {
 		case 'block':
-			return __( 'Block: refuse the request' );
+			return { value, label: __( 'Block' ), description: __( 'Refuse the request.' ) };
 		case 'challenge':
-			return __( 'Challenge: make the visitor pass a browser check first' );
+			return {
+				value,
+				label: __( 'Challenge' ),
+				description: __( 'Make the visitor pass a browser check first.' ),
+			};
 		default:
-			return value;
+			return { value, label: value };
 	}
 }
 
@@ -259,15 +444,30 @@ function FenceSettings( { data, entry, errors, disabled, onChange }: SetupStepPr
 				label={ __( 'What to do with matching requests' ) }
 				hideLabelFromVision
 				selected={ data.action }
-				options={ actions.map( ( value ) => ( {
-					value,
-					label: getFenceActionLabel( value ),
-				} ) ) }
+				options={ actions.map( getFenceActionOption ) }
 				disabled={ disabled }
 				onChange={ ( action ) => onChange( { action } ) }
 			/>
 			<FieldError message={ errors.action ?? errors.status_code } />
 		</Stack>
+	);
+}
+
+function CrawlerSettings( { data, ruleKeyOptions = [], disabled, onChange }: SetupStepProps ) {
+	return (
+		<RadioControl
+			label={ __( 'What to do with AI crawlers' ) }
+			hideLabelFromVision
+			selected={ data.ruleKey }
+			options={ ruleKeyOptions.map( ( value ) => ( {
+				...getFenceActionOption(
+					value === 'managed.challenge_ai_crawlers' ? 'challenge' : 'block'
+				),
+				value,
+			} ) ) }
+			disabled={ disabled }
+			onChange={ ( ruleKey ) => onChange( { ruleKey } ) }
+		/>
 	);
 }
 
@@ -304,8 +504,16 @@ function ApplyTo( {
 				hideLabelFromVision
 				selected={ data.scope }
 				options={ [
-					{ value: 'site', label: __( 'All domains' ) },
-					{ value: 'domain', label: __( 'One domain' ) },
+					{
+						value: 'site',
+						label: __( 'All domains' ),
+						description: __( 'Every domain your site uses.' ),
+					},
+					{
+						value: 'domain',
+						label: __( 'One domain' ),
+						description: __( 'Only the domain you choose.' ),
+					},
 				] }
 				disabled={ disabled }
 				onChange={ ( scope ) =>
@@ -344,8 +552,10 @@ function ApplyTo( {
 }
 
 export default function SetupStep( props: SetupStepProps ) {
-	const { data, entry, matchers, errors, disabled, isEdgeCacheOff, onChange } = props;
+	const { data, entry, matchers, errors, disabled, isEdgeCacheOff, ruleKeyOptions, onChange } =
+		props;
 	const minConditions = getMinConditions( data.ruleKey );
+	const canSwitchRuleKey = !! ruleKeyOptions && ruleKeyOptions.length > 1;
 
 	return (
 		<Stack direction="column" gap="xl">
@@ -360,6 +570,18 @@ export default function SetupStep( props: SetupStepProps ) {
 				<Stack direction="column" gap="lg">
 					<SectionHeader title={ __( 'Where to send visitors' ) } level={ 3 } />
 					<RedirectSettings { ...props } />
+				</Stack>
+			) }
+			{ data.ruleKey === 'managed.rewrite' && (
+				<Stack direction="column" gap="lg">
+					<SectionHeader title={ __( 'What to show instead' ) } level={ 3 } />
+					<RewriteSettings { ...props } />
+				</Stack>
+			) }
+			{ isHeaderRule( data.ruleKey ) && (
+				<Stack direction="column" gap="lg">
+					<SectionHeader title={ __( 'What to do' ) } level={ 3 } />
+					<HeaderSettings { ...props } />
 				</Stack>
 			) }
 			{ data.ruleKey === 'managed.cache_ignore_args' && (
@@ -380,7 +602,17 @@ export default function SetupStep( props: SetupStepProps ) {
 					<FenceSettings { ...props } />
 				</Stack>
 			) }
-			{ takesConditions( data.ruleKey ) ? (
+			{ canSwitchRuleKey && (
+				<Stack direction="column" gap="lg">
+					<SectionHeader
+						title={ __( 'What to do' ) }
+						description={ __( 'The list of known AI crawlers is kept up to date for you.' ) }
+						level={ 3 }
+					/>
+					<CrawlerSettings { ...props } />
+				</Stack>
+			) }
+			{ takesConditions( data.ruleKey ) && (
 				<Stack direction="column" gap="lg">
 					<SectionHeader
 						title={ __( 'When it applies' ) }
@@ -399,10 +631,12 @@ export default function SetupStep( props: SetupStepProps ) {
 						errors={ errors }
 						disabled={ disabled }
 						minConditions={ minConditions }
+						allowGroups={ takesConditionGroups( data.ruleKey ) }
 						onChange={ ( conditions ) => onChange( { conditions } ) }
 					/>
 				</Stack>
-			) : (
+			) }
+			{ ! takesConditions( data.ruleKey ) && ! canSwitchRuleKey && (
 				<Text>
 					{ __(
 						'There’s nothing to set up. The list of known AI crawlers is kept up to date for you.'

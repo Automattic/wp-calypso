@@ -1,12 +1,13 @@
 import { FoldableCard } from '@automattic/components';
-import { ExternalLink } from '@wordpress/components';
+import { ExternalLink, Icon } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
-import { __ } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
+import { page } from '@wordpress/icons';
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useOdieAssistantContext } from '../../context';
 import SupportDocLink from '../support-link';
-import { isOnWooCommerceCom, isWooCommerceComLink } from './utils/is-woocommerce-com-link';
+import { isWooDocForArticleView, isWooPageForNewTab } from './utils/is-woocommerce-com-link';
 import type { Message, Source } from '../../types';
 
 export const Sources = ( {
@@ -17,7 +18,7 @@ export const Sources = ( {
 	isMessageShowingDisclaimer: boolean;
 } ) => {
 	const navigate = useNavigate();
-	const { trackEvent } = useOdieAssistantContext();
+	const { trackEvent, showSourcesCount } = useOdieAssistantContext();
 	const sources = useMemo( () => {
 		const messageLength = message?.context?.sources?.length ?? 0;
 		if ( messageLength > 0 ) {
@@ -73,12 +74,30 @@ export const Sources = ( {
 		</div>
 	);
 
+	const label = showSourcesCount
+		? {
+				header: (
+					<span className="odie-sources-count">
+						<Icon icon={ page } size={ 20 } />
+						{ sprintf(
+							/* translators: %d is the number of help articles an AI answer is based on. */
+							_n( '%d source', '%d sources', sources.length, __i18n_text_domain__ ),
+							sources.length
+						) }
+					</span>
+				),
+				hideSummary: true,
+			}
+		: {
+				expandedSummary: __( 'Sources', __i18n_text_domain__ ),
+				summary: __( 'Sources', __i18n_text_domain__ ),
+			};
+
 	return (
 		<FoldableCard
+			{ ...label }
 			className="odie-sources-foldable-card"
 			clickableHeader
-			expandedSummary={ __( 'Sources', __i18n_text_domain__ ) }
-			summary={ __( 'Sources', __i18n_text_domain__ ) }
 			smooth
 			onClose={ () =>
 				trackEvent( 'chat_message_action_sources', {
@@ -98,8 +117,11 @@ export const Sources = ( {
 			<div className="odie-chatbox-message-sources">
 				{ sources.length > 0 &&
 					sources.map( ( source, index ) => {
-						// On WooCommerce.com, its docs open in a new tab: the article view can't load them yet.
-						const openInNewTab = isOnWooCommerceCom() && isWooCommerceComLink( source.url );
+						const openInNewTab = isWooPageForNewTab( source.url );
+						// Encoded, so the article view gets the section a Woo doc link points to.
+						const articleLink = isWooDocForArticleView( source.url )
+							? encodeURIComponent( source.url )
+							: source.url;
 
 						return (
 							<SupportDocLink
@@ -118,7 +140,7 @@ export const Sources = ( {
 										href: source.url,
 									} );
 									if ( ! openInNewTab ) {
-										navigate( `/post?link=${ source.url }` );
+										navigate( `/post?link=${ articleLink }` );
 									}
 								} }
 								title={ source.title }

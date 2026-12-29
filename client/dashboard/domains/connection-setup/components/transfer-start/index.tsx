@@ -1,8 +1,9 @@
-import { Button, __experimentalText as Text } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { Card, CardBody } from '../../../../components/card';
 import Notice from '../../../../components/notice';
+import { Text } from '../../../../components/text';
 import { TransferStepComponentProps } from '../../types';
 
 export function TransferStart( {
@@ -28,7 +29,7 @@ export function TransferStart( {
 			<Card>
 				<CardBody>
 					<Stack direction="column" gap="lg">
-						<Text as="p">
+						<Text render={ <p /> }>
 							{ __(
 								'For this setup you will need to log in to your current domain provider and go through a few steps.'
 							) }

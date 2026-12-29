@@ -10,6 +10,7 @@
 	border-block-end: 1px solid var(--color-border-subtle);
 	box-shadow: none;
 	background: transparent;
+	cursor: auto;
 
 	&[tabindex="-1"]:focus {
 		outline: none;
@@ -28,12 +29,9 @@
 		}
 	}
 
+	// The 40px avatar overflows the byline, so center the dot on the avatar instead.
 	.reader-post-card__unread-indicator {
-		inset-inline-start: 30px;
-		inset-block-start: 30px;
-		transform: none;
-		box-shadow: 0 0 0 2px var(--color-surface);
-		z-index: 1;
+		top: 20px;
 	}
 
 	.reader-post-card__byline-details {
@@ -293,7 +291,6 @@
 .stream-post__content {
 	margin-block: 6px 10px;
 	color: var(--color-text);
-	cursor: auto;
 	overflow-wrap: anywhere;
 
 	.reader-full-post__story-content {
@@ -303,6 +300,11 @@
 
 		img, iframe, video {
 			max-width: 100%;
+		}
+
+		// Keep the video's proportions when it's narrower than its `width` attribute.
+		video {
+			height: auto;
 		}
 
 		> :first-child {

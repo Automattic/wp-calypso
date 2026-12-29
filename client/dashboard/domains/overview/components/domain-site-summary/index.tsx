@@ -46,7 +46,7 @@ export default function DomainSiteSettingsSummary( {
 	const siteSummary = site ? (
 		<Stack gap="sm" align="center" justify="space-between" render={ <span /> }>
 			<SiteIcon site={ site } size={ 16 } />
-			<Text weight={ 400 }>{ getSiteDisplayName( site ) }</Text>
+			<Text>{ getSiteDisplayName( site ) }</Text>
 		</Stack>
 	) : undefined;
 

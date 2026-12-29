@@ -12,14 +12,12 @@ import { Page } from 'playwright';
 import { expect, tags, test } from '../../lib/pw-base';
 
 const features4SimpleSites = {
-	resharing: false,
 	manualSharing: true,
 	mediaSharing: false,
 	socialImageGenerator: false,
 };
 
 const features4BusinessPlan = {
-	resharing: true,
 	manualSharing: true,
 	mediaSharing: true,
 	socialImageGenerator: true,
@@ -49,10 +47,7 @@ const testCases: Array< {
 	plan: string;
 	platform: 'Simple' | 'Atomic';
 	testAccountName: TestAccountName;
-	features: Record<
-		'resharing' | 'manualSharing' | 'mediaSharing' | 'socialImageGenerator',
-		boolean
-	>;
+	features: Record< 'manualSharing' | 'mediaSharing' | 'socialImageGenerator', boolean >;
 	isPrivate?: boolean;
 } > = [];
 
@@ -146,9 +141,7 @@ test.describe(
 					await expect( mediaButton ).toBeVisible( { visible: features.mediaSharing } );
 				} );
 
-				test( `Should verify that resharing ${
-					features.resharing ? 'IS' : 'is NOT'
-				} available`, async ( { page } ) => {
+				test( 'Should verify that resharing is available', async ( { page } ) => {
 					test.skip( isPrivate ?? false, 'Skipped on private sites' );
 
 					const { editorPage, socialConnectionsManager } = await setupEditor( page, {
@@ -177,7 +170,7 @@ test.describe(
 
 					await expect( reshareButton ).toBeHidden();
 
-					let closeButton = shareModal.getByRole( 'button', { name: 'Close' } ).first();
+					const closeButton = shareModal.getByRole( 'button', { name: 'Close' } ).first();
 					await closeButton.click();
 
 					// Set a title for the post
@@ -206,49 +199,19 @@ test.describe(
 					const toggle = section.getByLabel( 'Auto-share post' );
 					await expect( toggle ).toBeHidden();
 
-					// Check if the "Preview and share" button is visible based on resharing feature
 					sharePostModalButton = section.getByRole( 'button', {
 						name: 'Preview and share',
 						exact: true,
 					} );
+					await sharePostModalButton.click();
 
-					await expect( sharePostModalButton ).toBeVisible( { visible: features.resharing } );
-
-					let isReshareButtonVisible = false;
-
-					if ( features.resharing ) {
-						await sharePostModalButton.click();
-
-						const reshareModal = ( await editorPage.getEditorParent() )
-							.getByRole( 'dialog' )
-							.filter( {
-								hasText: 'Customize and share to social media',
-							} );
-						await reshareModal.waitFor();
-
-						// Look for the Share button within the modal dialog
-						reshareButton = reshareModal.getByRole( 'button', { name: 'Share', exact: true } );
-						isReshareButtonVisible = await reshareButton.isVisible();
-
-						// Close the share post modal by clicking the Close button within the modal
-						closeButton = reshareModal.getByRole( 'button', { name: 'Close' } ).first();
-						await closeButton.click();
-					}
-					expect( isReshareButtonVisible ).toBe( features.resharing );
-
-					// Verify whether the upgrade nudge/link is visible.
-					if ( ! features.resharing ) {
-						const upgradeButton = section.getByRole( 'button', { name: 'Upgrade now' } );
-						// Wait for the upgrade button to appear.
-						await upgradeButton.waitFor();
-					}
-
-					const content = await section.textContent();
-
-					const message =
-						'To re-share a post, you need to upgrade to the WordPress.com Premium plan';
-
-					expect( content?.includes( message ) ).toBe( ! features.resharing );
+					const reshareModal = ( await editorPage.getEditorParent() )
+						.getByRole( 'dialog' )
+						.filter( {
+							hasText: 'Customize and share to social media',
+						} );
+					reshareButton = reshareModal.getByRole( 'button', { name: 'Share', exact: true } );
+					await expect( reshareButton ).toBeVisible();
 				} );
 
 				test( `Should verify that manual sharing ${

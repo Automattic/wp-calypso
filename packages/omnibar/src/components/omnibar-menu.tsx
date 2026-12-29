@@ -1,5 +1,6 @@
 import { Button, Menu } from '@wordpress/ui';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { useNodeClickHandler } from './omnibar-link-context';
 import { OmnibarNodeContent } from './omnibar-node';
 import type { OmnibarNode } from '../types';
 
@@ -25,6 +26,7 @@ let focusBeforeMenus: HTMLElement | null = null;
 
 function OmnibarMenuItem( { node }: { node: OmnibarNode } ) {
 	const tabIndex = useContext( AreItemsTabbableContext ) ? 0 : -1;
+	const onClick = useNodeClickHandler( node );
 
 	if ( node.children?.length ) {
 		return (
@@ -64,7 +66,7 @@ function OmnibarMenuItem( { node }: { node: OmnibarNode } ) {
 				target={ node.target }
 				rel={ node.rel }
 				title={ node.tooltip }
-				onClick={ node.onClick }
+				onClick={ onClick }
 			>
 				{ label }
 			</Menu.LinkItem>
@@ -128,6 +130,7 @@ export function OmnibarMenu( { node, className }: { node: OmnibarNode; className
 	const popupRef = useRef< HTMLDivElement >( null );
 	const [ isOpen, setIsOpen ] = useState( false );
 	const [ isOpenedByHover, setIsOpenedByHover ] = useState( false );
+	const onClick = useNodeClickHandler( node );
 
 	useEffect( () => () => clearTimeout( closeTimeoutRef.current ), [] );
 
@@ -142,7 +145,7 @@ export function OmnibarMenu( { node, className }: { node: OmnibarNode; className
 				}
 				nativeButton={ ! isLink }
 				disabled={ node.disabled }
-				onClick={ node.onClick }
+				onClick={ onClick }
 				aria-label={ label }
 				title={ node.tooltip }
 			>
@@ -163,7 +166,7 @@ export function OmnibarMenu( { node, className }: { node: OmnibarNode; className
 			event.preventDefault();
 			return;
 		}
-		node.onClick?.( event );
+		onClick?.( event );
 	};
 
 	const handleKeyDown = ( event: React.KeyboardEvent< HTMLElement > ) => {

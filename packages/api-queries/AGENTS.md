@@ -15,6 +15,16 @@ yarn typecheck-packages
 yarn eslint packages/api-queries/src/<file>
 ```
 
+## Tests
+
+Don't add tests for queries or mutations that only check the request, response, query key or options. Test behavior through the screens that use it, in the consumer's own tests.
+
+The exceptions are:
+
+- package infrastructure, such as `mutation-stat-ids.test.ts`
+- security checks, such as dropping unsafe URLs
+- logic that a screen test can't reasonably reach, such as overlapping optimistic updates
+
 ## Reuse existing query caches
 
 Reuse the existing query and mutation factories for a resource. When a component needs only part of a query's response, use `select` on the existing query. Use distinct keys for distinct cached results, such as lists with different server-side filters. When separate queries contain overlapping data, make sure mutations update or invalidate the affected entries.

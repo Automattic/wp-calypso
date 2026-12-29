@@ -1,6 +1,6 @@
-import { __experimentalText as Text } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { useMemo } from 'react';
+import { Text } from '../../../components/text';
 import { BranchDisplay } from '../components/branch-display';
 import { OwnerDisplay } from '../components/owner-display';
 import { TargetDirDisplay } from '../components/target-dir-display';
@@ -65,7 +65,7 @@ export function useRepositoryFields() {
 				label: __( 'Auto deploy' ),
 				getValue: ( { item } ) => ( item.is_automated ? 'On' : 'Off' ),
 				render: ( { item } ) => (
-					<Text size="small" style={ { color: 'var( --dashboard-subtle__color, #3b3b3b )' } }>
+					<Text variant="body-sm" style={ { color: 'var( --dashboard-subtle__color, #3b3b3b )' } }>
 						{ item.is_automated ? __( 'Auto Deploy: On' ) : __( 'Auto Deploy: Off' ) }
 					</Text>
 				),

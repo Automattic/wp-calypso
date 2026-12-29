@@ -4,16 +4,13 @@
 
 const path = require( 'path' );
 const FileConfig = require( '@automattic/calypso-build/webpack/file-loader' );
-const TranspileConfig = require( '@automattic/calypso-build/webpack/transpile' );
 const webpack = require( 'webpack' );
 const { BundleAnalyzerPlugin } = require( 'webpack-bundle-analyzer' );
 const nodeExternals = require( 'webpack-node-externals' );
-const cacheIdentifier = require( '../build-tools/babel/babel-loader-cache-identifier' );
 const { packagesInMonorepo } = require( '../build-tools/lib/monorepo' );
 const ExternalModulesWriter = require( './server/bundler/external-modules' );
 const config = require( './server/config' );
 const bundleEnv = config( 'env' );
-const { workerCount } = require( './webpack.common' );
 
 /**
  * Internal variables
@@ -21,7 +18,6 @@ const { workerCount } = require( './webpack.common' );
 const isDevelopment = bundleEnv === 'development';
 const devTarget = process.env.DEV_TARGET || 'evergreen';
 const shouldEmitStats = process.env.EMIT_STATS && process.env.EMIT_STATS !== 'false';
-const cacheDirectory = path.resolve( '.cache', 'babel-server' );
 
 const fileLoader = FileConfig.loader( {
 	// The final URL of the image is `${publicPath}${outputPath}/${fileName}` (note the slashes)
@@ -122,14 +118,11 @@ const webpackConfig = {
 					},
 				},
 			},
-			TranspileConfig.loader( {
-				workerCount,
-				configFile: path.resolve( 'babel.config.js' ),
-				cacheDirectory,
-				cacheIdentifier,
-				cacheCompression: false,
+			{
+				test: /\.[jt]sx?$/,
 				exclude: /node_modules\//,
-			} ),
+				loader: require.resolve( '../build-tools/webpack/oxc-loader' ),
+			},
 			fileLoader,
 			{
 				test: /\.(sc|sa|c)ss$/,
@@ -146,12 +139,6 @@ const webpackConfig = {
 		alias: {
 			'@automattic/calypso-config': 'calypso/server/config',
 		},
-	},
-	node: {
-		// Tell webpack we want to supply absolute paths for server code,
-		// specifically needed by the client code bundler.
-		__filename: true,
-		__dirname: true,
 	},
 	plugins: [
 		shouldEmitStats &&

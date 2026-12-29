@@ -8,6 +8,7 @@ import WaitingTwoFactorNotificationApproval from './waiting-notification-approva
 function TwoFactorContent( {
 	handleValid2FACode,
 	isBrowserSupported,
+	mcpOAuthPath,
 	switchTwoFactorAuthType,
 	twoFactorAuthType,
 	twoFactorNotificationSent,
@@ -19,6 +20,7 @@ function TwoFactorContent( {
 		return isBrowserSupported ? (
 			<div>
 				<SecurityKeyForm
+					mcpOAuthPath={ mcpOAuthPath }
 					onSuccess={ handleValid2FACode }
 					switchTwoFactorAuthType={ switchTwoFactorAuthType }
 				/>
@@ -49,6 +51,7 @@ function TwoFactorContent( {
 				<VerificationCodeForm
 					key={ twoFactorAuthType }
 					isGravPoweredClient={ isGravPoweredClient }
+					mcpOAuthPath={ mcpOAuthPath }
 					onSuccess={ handleValid2FACode }
 					twoFactorAuthType={ twoFactorAuthType }
 					switchTwoFactorAuthType={ switchTwoFactorAuthType }

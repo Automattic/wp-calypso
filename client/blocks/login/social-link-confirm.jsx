@@ -5,10 +5,13 @@ import { useEffect, useState } from 'react';
 import { connect } from 'react-redux';
 import FormPasswordInput from 'calypso/components/forms/form-password-input';
 import FormTextInput from 'calypso/components/forms/form-text-input';
+import { recordMcpOAuthStep } from 'calypso/lib/login/mcp-oauth-step';
 import VerifyLoginCode from 'calypso/login/magic-login/verify-login-code';
+import { getMcpOAuthLoginAttempt } from 'calypso/login/mcp-oauth-context';
 import { recordTracksEventWithClientId as recordTracksEvent } from 'calypso/state/analytics/actions';
 import { sendEmailLogin } from 'calypso/state/auth/actions';
 import { resetMagicLoginRequestForm } from 'calypso/state/login/magic-login/actions';
+import getCurrentQueryArguments from 'calypso/state/selectors/get-current-query-arguments';
 import getMagicLoginPublicToken from 'calypso/state/selectors/get-magic-login-public-token';
 import getMagicLoginRequestEmailError from 'calypso/state/selectors/get-magic-login-request-email-error';
 import isFetchingMagicLoginEmail from 'calypso/state/selectors/is-fetching-magic-login-email';
@@ -20,6 +23,7 @@ import { getSocialServiceLabel } from './utils/focused-social-linking';
  * explanation; see `getHeaderText` and `getHeadingSubText`.
  */
 export const SocialLinkConfirm = ( {
+	currentQuery,
 	service,
 	email,
 	redirectTo,
@@ -50,7 +54,33 @@ export const SocialLinkConfirm = ( {
 		resetMagicLoginRequest();
 	}, [ resetMagicLoginRequest ] );
 
+	useEffect( () => {
+		if ( isPasswordMode ) {
+			recordMcpOAuthStep( getMcpOAuthLoginAttempt( currentQuery ), {
+				step: 'password',
+				result: 'required',
+				method: 'password',
+				entry: 'manual',
+				path: 'linking',
+			} );
+		}
+	}, [ currentQuery, isPasswordMode ] );
+
+	const selectMethod = ( method, attempt ) => {
+		recordMcpOAuthStep( attempt, {
+			step: 'method_selected',
+			result: 'selected',
+			method,
+			entry: 'manual',
+			path: 'linking',
+		} );
+	};
+
 	const sendCode = ( { isResend = false } = {} ) => {
+		const attempt = getMcpOAuthLoginAttempt( currentQuery );
+		if ( ! isResend ) {
+			selectMethod( 'email_code', attempt );
+		}
 		recordEvent( 'calypso_login_social_link_send_code', {
 			social_account_type: service,
 			origin: 'social-link',
@@ -61,11 +91,13 @@ export const SocialLinkConfirm = ( {
 			redirectTo,
 			requestLoginEmailFormFlow: true,
 			tokenType: 'code',
+			...( attempt && { mcpOAuth: { attempt, entry: 'manual', path: 'linking' } } ),
 		} );
 	};
 
 	const showPasswordForm = ( event ) => {
 		event.preventDefault();
+		selectMethod( 'password', getMcpOAuthLoginAttempt( currentQuery ) );
 		recordEvent( 'calypso_login_social_link_use_password', { social_account_type: service } );
 		setIsPasswordMode( true );
 	};
@@ -232,6 +264,7 @@ export const SocialLinkConfirm = ( {
 
 export default connect(
 	( state ) => ( {
+		currentQuery: getCurrentQueryArguments( state ),
 		isSendingCode: isFetchingMagicLoginEmail( state ),
 		publicToken: getMagicLoginPublicToken( state ),
 		sendCodeError: getMagicLoginRequestEmailError( state ),

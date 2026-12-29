@@ -241,7 +241,7 @@ export default function OnboardingTourModal( {
 												</Heading>
 												<Stack direction="column" gap="sm">
 													{ section.descriptions.map( ( description, index ) => (
-														<Text key={ index } as="p" lineHeight="20px">
+														<Text render={ <p /> } key={ index }>
 															{ description }
 														</Text>
 													) ) }

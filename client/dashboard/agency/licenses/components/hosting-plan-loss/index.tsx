@@ -1,10 +1,10 @@
 import { activeAgencyQuery, agencyProductsQuery } from '@automattic/api-queries';
 import { formatNumberCompact } from '@automattic/number-formatters';
 import { useQuery } from '@tanstack/react-query';
-import { __experimentalText as Text } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { Icon, close } from '@wordpress/icons';
 import { Link, Stack } from '@wordpress/ui';
+import { Text } from '../../../../components/text';
 import { dashboardLink } from '../../../../utils/link';
 import { getPressablePlanInfo } from '../../../pressable/utils/plans';
 import { matchesProduct } from '../../../pressable/utils/products';
@@ -93,7 +93,9 @@ export default function HostingPlanLoss( { license }: { license: JetpackLicense 
 
 	return (
 		<Stack direction="column" gap="sm">
-			<Text weight={ 500 }>{ __( 'When you cancel you’ll immediately lose access to' ) }</Text>
+			<Text variant="heading-md">
+				{ __( 'When you cancel you’ll immediately lose access to' ) }
+			</Text>
 			{ isPressable ? <PressablePlanLoss license={ license } /> : <WpcomPlanLoss /> }
 			<Link
 				openInNewTab

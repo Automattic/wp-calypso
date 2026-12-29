@@ -9,7 +9,7 @@ import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
 import { PurchaseNotice } from '..';
-import { queryClient, render } from '../../../../../test-utils';
+import { queryClient, render, renderLoaded } from '../../../../../test-utils';
 import { getRenewUrlForPurchases } from '../../../../../utils/purchase';
 import type { Purchase } from '@automattic/api-core';
 
@@ -107,7 +107,7 @@ describe( '<PurchaseNotice />', () => {
 
 	test( 'shows the cancelled notice with the expiry date after a cancel', async () => {
 		setSearch( '?cancelled=true' );
-		render( <PurchaseNotice purchase={ makePurchase() } /> );
+		await renderLoaded( <PurchaseNotice purchase={ makePurchase() } /> );
 
 		expect(
 			await screen.findByText(
@@ -119,7 +119,7 @@ describe( '<PurchaseNotice />', () => {
 
 	test( 'shows the backup link in the cancelled notice for an Atomic site', async () => {
 		setSearch( '?cancelled=true' );
-		render(
+		await renderLoaded(
 			<PurchaseNotice purchase={ makePurchase( { will_atomic_revert_after_removal: true } ) } />
 		);
 
@@ -141,7 +141,7 @@ describe( '<PurchaseNotice />', () => {
 
 	test( 'shows the cancelled notice after the param is cleared from the URL', async () => {
 		setSearch( '?cancelled=true' );
-		render( <PurchaseNotice purchase={ makePurchase() } /> );
+		await renderLoaded( <PurchaseNotice purchase={ makePurchase() } /> );
 
 		await screen.findByText( /Your subscription is cancelled/ );
 		await waitFor( () => expect( window.location.search ).toBe( '' ) );
@@ -152,7 +152,7 @@ describe( '<PurchaseNotice />', () => {
 	test( 'hides the cancelled notice when it is dismissed', async () => {
 		const user = userEvent.setup();
 		setSearch( '?cancelled=true' );
-		render( <PurchaseNotice purchase={ makePurchase() } /> );
+		await renderLoaded( <PurchaseNotice purchase={ makePurchase() } /> );
 
 		await screen.findByText( /Your subscription is cancelled/ );
 		await user.click( screen.getByRole( 'button', { name: 'Dismiss' } ) );
@@ -179,7 +179,7 @@ describe( '<PurchaseNotice />', () => {
 			const { data } = useQuery( { ...purchaseQuery( purchase.ID ), staleTime: Infinity } );
 			return data ? <PurchaseNotice purchase={ data } /> : null;
 		}
-		render( <Page />, { queryClient } );
+		await renderLoaded( <Page />, { queryClient } );
 
 		await screen.findByText( /Your subscription is cancelled/ );
 		await user.click( screen.getByRole( 'button', { name: 'Turn on auto-renew' } ) );
@@ -192,7 +192,7 @@ describe( '<PurchaseNotice />', () => {
 
 	test( 'links a purchase without a chargeable payment method to adding one', async () => {
 		setSearch( '?cancelled=true&intent=auto-renew' );
-		render(
+		await renderLoaded(
 			<PurchaseNotice
 				purchase={ makePurchase( { subscription_status: 'active', is_rechargeable: false } ) }
 			/>
@@ -204,7 +204,7 @@ describe( '<PurchaseNotice />', () => {
 
 	test( 'shows the free month notice after a free month is added', async () => {
 		setSearch( '?free_month=true' );
-		render( <PurchaseNotice purchase={ makePurchase() } /> );
+		await renderLoaded( <PurchaseNotice purchase={ makePurchase() } /> );
 
 		expect(
 			await screen.findByText( 'Your free month is added to your account! Enjoy!' )
@@ -215,7 +215,7 @@ describe( '<PurchaseNotice />', () => {
 	test( 'hides the free month notice when it is dismissed', async () => {
 		const user = userEvent.setup();
 		setSearch( '?free_month=true' );
-		render( <PurchaseNotice purchase={ makePurchase() } /> );
+		await renderLoaded( <PurchaseNotice purchase={ makePurchase() } /> );
 
 		await screen.findByText( 'Your free month is added to your account! Enjoy!' );
 		await user.click( screen.getByRole( 'button', { name: 'Dismiss' } ) );
@@ -265,7 +265,7 @@ describe( '<PurchaseNotice />', () => {
 				.get( `/rest/v1.1/sites/${ currentPurchase.site_slug }` )
 				.query( true )
 				.reply( 200, { ID: currentPurchase.blog_id, slug: currentPurchase.site_slug } );
-			render( <PurchaseNotice purchase={ currentPurchase } /> );
+			await renderLoaded( <PurchaseNotice purchase={ currentPurchase } /> );
 
 			await user.click( await screen.findByRole( 'button', { name: 'Renew Now' } ) );
 

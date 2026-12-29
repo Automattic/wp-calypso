@@ -1,10 +1,11 @@
 import { formatCurrency, formatNumberCompact } from '@automattic/number-formatters';
-import { RadioControl, __experimentalText as Text } from '@wordpress/components';
+import { RadioControl } from '@wordpress/components';
 import { useEvent } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
 import { Badge, Stack } from '@wordpress/ui';
 import { useMemo } from 'react';
 import { DataViews } from '../../../../components/dataviews';
+import { Text } from '../../../../components/text';
 import { getPressablePlanName } from '../../../pressable/utils/plans';
 import type { PressablePlan } from '../../../pressable/utils/plans';
 import type { AgencyProduct } from '@automattic/api-core';
@@ -144,7 +145,7 @@ export default function PressablePlanTable( {
 			>
 				<DataViews.Layout />
 			</DataViews>
-			<Text variant="muted">
+			<Text tone="muted">
 				{ isPremium
 					? __(
 							'Every Premium plan is one site on dedicated resources, with 512MB for each PHP worker, geo-redundant HA cloud, enterprise-level caching, and hourly and daily backups.'

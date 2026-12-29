@@ -98,6 +98,7 @@ import {
 } from './me/security/legacy-contact/route';
 import { securityPasswordRoute } from './me/security/password/route';
 import { securityRoute, securityIndexRoute } from './me/security/route';
+import { securitySessionsRoute } from './me/security/sessions/route';
 import { securitySocialLoginsRoute } from './me/security/social-logins/route';
 import { securitySshKeyRoute } from './me/security/ssh-key/route';
 import { securityTwoStepAuthAppRoute } from './me/security/two-step-auth/app/route';
@@ -147,7 +148,6 @@ import { sitePerformanceBackendTransactionsRoute } from './sites/site/performanc
 import { sitePerformanceBackendWordPressRoute } from './sites/site/performance/backend/wordpress/route';
 import { sitePerformanceFrontendRoute } from './sites/site/performance/frontend/route';
 import { sitePerformanceRoute, sitePerformanceIndexRoute } from './sites/site/performance/route';
-import { sitePlansRoute } from './sites/site/plans/route';
 import { siteRoute, siteOverviewRoute } from './sites/site/route';
 import { siteScanActiveRoute } from './sites/site/scan/active/route';
 import { siteScanHistoryRoute } from './sites/site/scan/history/route';
@@ -333,6 +333,7 @@ export const createMeRoutes = () => {
 				securityTwoStepAuthSmsRoute,
 				securityTwoStepAuthBackupCodesRoute,
 			] ),
+			securitySessionsRoute,
 			securitySshKeyRoute,
 			securityConnectedAppsRoute,
 			securitySocialLoginsRoute,
@@ -414,7 +415,6 @@ export const createSitesRoutes = () => {
 		] ),
 		siteScanRoute.addChildren( [ siteScanIndexRoute, siteScanActiveRoute, siteScanHistoryRoute ] ),
 		siteDomainsRoute,
-		sitePlansRoute,
 	];
 
 	const settingsRoutes: AnyRoute[] = [

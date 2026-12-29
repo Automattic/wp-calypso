@@ -48,6 +48,43 @@ export default function storybookViteConfig( {
 						},
 					],
 				},
+				// Vite serves it in dev without the `server.fs` checks; the root's is Calypso's build output.
+				publicDir: false,
+				server: {
+					fs: {
+						// Vite would serve any file in the repo; stories load only from these.
+						allow: [ 'client', 'packages', 'node_modules', '.storybook' ].map( ( dir ) =>
+							path.join( root, dir )
+						),
+						// Replaces Vite's own list, which it repeats, to add the decrypted E2E secrets.
+						deny: [
+							'.env',
+							'.env.*',
+							'*.{crt,pem,key,p12,pfx,cer,der}',
+							'.npmrc',
+							'.yarnrc.yml',
+							'**/.git/**',
+							'**/*secret*.json',
+							'**/calypso-e2e/src/secrets/**',
+							'**/node_modules/{wp-e2e-tests,WordPressDesktop}/**',
+						],
+					},
+					// The root Storybook's Vite root is the repo, so skip caches, build output and worktrees.
+					watch: {
+						ignored: [
+							...[ '.cache', '.claude', 'build', 'public' ].map(
+								( dir ) => `${ root }/${ dir }/**`
+							),
+							'**/storybook-static/**',
+						],
+					},
+				},
+				optimizeDeps: {
+					rolldownOptions: {
+						// Node's `util` polyfill reads it, and Storybook defines `process.env` only in builds.
+						transform: { define: { 'process.env.NODE_DEBUG': 'false' } },
+					},
+				},
 				build: {
 					rolldownOptions: {
 						// Thousands of dependency files start with "use client", which only React Server Components read.

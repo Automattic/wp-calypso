@@ -1,5 +1,5 @@
 import { isIpInRange } from './ip';
-import { splitList } from './rule-form';
+import { splitList } from './list-values';
 import type { ConditionDraft, RuleFormData } from './rule-form';
 
 export interface Visitor {

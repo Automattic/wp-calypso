@@ -61,7 +61,7 @@
 		"@typescript/native": "npm:typescript@^7.1.2",
 		"npm-run-all2": "^9.1.0",
 		"typescript": "npm:@typescript/typescript6@^6.0.2",
-		"webpack": "^5.113.0",
+		"webpack": "^5.114.3",
 		"webpack-cli": "^7.3.3",
 		"wpcom-proxy-request": "workspace:^"
 	}

@@ -8,7 +8,7 @@ import {
 } from '@automattic/api-queries';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
-import { __experimentalText as Text, Button, Modal } from '@wordpress/components';
+import { Button, Modal } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
@@ -19,6 +19,7 @@ import { billingPurchasesRoute } from '../../../../app-dotcom/routes/me/billing/
 import { ButtonStack } from '../../../../components/button-stack';
 import Notice from '../../../../components/notice';
 import RouterLinkButton from '../../../../components/router-link-button';
+import { Text } from '../../../../components/text';
 import { useSiteIsPreview } from '../../../../hooks/use-site-is-preview';
 import { wpcomLink } from '../../../../utils/link';
 import {
@@ -113,7 +114,7 @@ function SiteDeleteWarningContent( { site, onClose }: { site: Site; onClose: () 
 
 	return (
 		<>
-			<Text as="p">{ renderWarningContent() }</Text>
+			<Text render={ <p /> }>{ renderWarningContent() }</Text>
 			<ButtonStack justify="flex-end">
 				{ ! isAtomicRemovalInProgress && (
 					<Button __next40pxDefaultSize variant="tertiary" onClick={ onClose }>
@@ -223,19 +224,19 @@ function SiteDeleteConfirmContent( {
 				</Text>
 			</Notice>
 			{ isPreview ? (
-				<Text as="p">
+				<Text render={ <p /> }>
 					{ __(
 						'This preview site and everything on it go offline within minutes. Deletion is irreversible.'
 					) }
 				</Text>
 			) : (
 				<>
-					<Text as="p">
+					<Text render={ <p /> }>
 						{ __(
 							'Deletion is irreversible and will permanently remove all site content — posts, pages, media, users, authors, domains, purchased upgrades, and premium themes.'
 						) }
 					</Text>
-					<Text as="p">
+					<Text render={ <p /> }>
 						{ sprintf(
 							/* translators: %s: site domain */
 							__( 'Once deleted, your domain %s will also become unavailable.' ),

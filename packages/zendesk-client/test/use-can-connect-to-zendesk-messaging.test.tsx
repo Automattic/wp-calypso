@@ -38,6 +38,9 @@ function getEventCalls( eventName: string ) {
 
 describe( 'useCanConnectToZendeskMessaging', () => {
 	beforeEach( () => {
+		// Skips the 1 second delay before each retry.
+		vi.useFakeTimers();
+		vi.setTimerTickMode( 'nextTimerAsync' );
 		vi.clearAllMocks();
 		fetchMock.mockReset();
 		fetchMock.mockResolvedValue( makeResponse( true ) );
@@ -45,6 +48,7 @@ describe( 'useCanConnectToZendeskMessaging', () => {
 	} );
 
 	afterEach( () => {
+		vi.useRealTimers();
 		vi.unstubAllGlobals();
 	} );
 
@@ -332,7 +336,7 @@ describe( 'useCanConnectToZendeskMessaging', () => {
 
 		await waitFor( () => expect( getEventCalls( REQUEST_EVENT ) ).toHaveLength( 2 ) );
 		expect( getEventCalls( ERROR_EVENT ) ).toHaveLength( 0 );
-	}, 15000 );
+	} );
 
 	it( 'reports again after the query is reset', async () => {
 		const queryClient = makeQueryClient();

@@ -19,6 +19,7 @@ export const HelpCenterArticle = ( {
 	forceEmailSupport,
 	siteId,
 	openLinksInNewTab,
+	showOpenPageLink,
 }: {
 	sectionName: string;
 	currentSiteDomain?: string;
@@ -28,6 +29,8 @@ export const HelpCenterArticle = ( {
 	siteId?: number | string;
 	/** Open the guide's links in a new tab. See `useContentFilter`. */
 	openLinksInNewTab?: boolean;
+	/** Show the "Open support page" link under the title. Defaults to true. */
+	showOpenPageLink?: boolean;
 } ) => {
 	const [ searchParams ] = useSearchParams();
 	const postUrl = searchParams.get( 'link' ) || '';
@@ -129,6 +132,7 @@ export const HelpCenterArticle = ( {
 					isEligibleForChat={ isEligibleForChat }
 					forceEmailSupport={ forceEmailSupport }
 					openLinksInNewTab={ openLinksInNewTab }
+					showOpenPageLink={ showOpenPageLink }
 				/>
 			) }
 			{ ! isLoading && error && (

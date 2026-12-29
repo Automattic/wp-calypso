@@ -105,6 +105,8 @@ describe( '<SiteEdgeRulesScreen>', () => {
 			.getAllByRole( 'heading', { level: 2 } )
 			.map( ( heading ) => heading.textContent );
 		expect( groupHeadings ).toEqual( [ 'Redirect', 'Cache' ] );
+		expect( screen.getByText( 'Runs 1st' ) ).toBeVisible();
+		expect( screen.getByText( 'Runs 2nd' ) ).toBeVisible();
 		expect(
 			screen.getByText( 'Rules run from the top. The first one that matches a request acts on it.' )
 		).toBeVisible();
@@ -115,13 +117,27 @@ describe( '<SiteEdgeRulesScreen>', () => {
 		).toBeVisible();
 		expect( screen.getByText( 'Why: The login page must never be cached.' ) ).toBeVisible();
 		expect( screen.getByText( 'Cache bypass · All domains · Added Nov 20, 2026' ) ).toBeVisible();
-		expect( screen.getByText( 'Active' ) ).toBeVisible();
+		expect( screen.getByText( 'Enabled' ) ).toBeVisible();
 
 		expect(
 			screen.getByText( 'Redirect requests where the path starts with /old-blog to /blog' )
 		).toBeVisible();
 		expect( screen.getByText( 'Redirect · example.com · Added Nov 20, 2026' ) ).toBeVisible();
-		expect( screen.getByText( 'Activating…' ) ).toBeVisible();
+		expect( screen.getByText( 'Enabling…' ) ).toBeVisible();
+	} );
+
+	test( 'numbers only the groups that have a rule turned on', async () => {
+		mockSite();
+		mockRules( {
+			...rulesResponse,
+			rules: [ cacheRule, { ...redirectRule, desired_state: 'disabled', edge_state: 'disabled' } ],
+		} );
+
+		await renderLoaded( <SiteEdgeRulesScreen siteSlug={ site.slug } />, { queryClient } );
+
+		expect( await screen.findByText( 'Runs 1st' ) ).toBeVisible();
+		expect( screen.getByRole( 'heading', { name: 'Redirect' } ) ).toBeVisible();
+		expect( screen.queryByText( 'Runs 2nd' ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'shows an empty state when the site has no rules', async () => {
@@ -131,7 +147,8 @@ describe( '<SiteEdgeRulesScreen>', () => {
 		await renderLoaded( <SiteEdgeRulesScreen siteSlug={ site.slug } />, { queryClient } );
 
 		expect( await screen.findByText( 'Your site has no edge rules yet.' ) ).toBeVisible();
-		expect( screen.getByRole( 'button', { name: 'Suspend all' } ) ).toHaveAttribute(
+		expect( screen.getAllByRole( 'button', { name: 'Add rule' } ) ).toHaveLength( 2 );
+		expect( screen.getByRole( 'button', { name: 'Pause all' } ) ).toHaveAttribute(
 			'aria-disabled',
 			'true'
 		);
@@ -160,7 +177,8 @@ describe( '<SiteEdgeRulesScreen>', () => {
 		await user.click( screen.getByRole( 'menuitem', { name: 'Disable' } ) );
 
 		await waitFor( () => expect( disable.isDone() ).toBe( true ) );
-		expect( await screen.findByText( 'Pausing…' ) ).toBeVisible();
+		expect( await screen.findByText( 'Disabling…' ) ).toBeVisible();
+		expect( screen.queryByText( 'Pausing…' ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'links to adding a rule and to editing one', async () => {
@@ -182,7 +200,7 @@ describe( '<SiteEdgeRulesScreen>', () => {
 		);
 	} );
 
-	test( 'doesn’t offer Edit for rule types the wizard doesn’t cover yet', async () => {
+	test( 'doesn’t offer Edit for a rule the wizard can’t show in full', async () => {
 		const user = userEvent.setup();
 		const rewriteRule = {
 			...baseRule,
@@ -195,6 +213,7 @@ describe( '<SiteEdgeRulesScreen>', () => {
 				version: 1,
 				input: {
 					path: '/new',
+					query: '',
 					conditions: [ { field: 'http.path', op: 'eq', value: '/old' } ],
 				},
 			},
@@ -245,15 +264,18 @@ describe( '<SiteEdgeRulesScreen>', () => {
 		expect( await screen.findByText( 'Your site has no edge rules yet.' ) ).toBeVisible();
 	} );
 
-	test( 'suspends all rules after confirmation', async () => {
+	test( 'pauses all rules after confirmation', async () => {
 		const user = userEvent.setup();
 		mockSite();
 		mockRules( rulesResponse );
 
-		await renderLoaded( <SiteEdgeRulesScreen siteSlug={ site.slug } />, { queryClient } );
+		const { recordTracksEvent } = await renderLoaded(
+			<SiteEdgeRulesScreen siteSlug={ site.slug } />,
+			{ queryClient }
+		);
 		await screen.findByText( 'Rules used: 2 of 20' );
 
-		const suspend = api()
+		const pause = api()
 			.post( `/wpcom/v2/sites/${ site.ID }/hosting/edge-rules/suspend-all` )
 			.reply( 200, {
 				response_ticket: 't3',
@@ -263,55 +285,132 @@ describe( '<SiteEdgeRulesScreen>', () => {
 			} );
 		mockRules( rulesResponse );
 
-		await user.click( screen.getByRole( 'button', { name: 'Suspend all' } ) );
+		await user.click( screen.getByRole( 'button', { name: 'Pause all' } ) );
 		const dialog = screen.getByRole( 'dialog' );
-		await user.click( within( dialog ).getByRole( 'button', { name: 'Suspend all' } ) );
+		await user.click( within( dialog ).getByRole( 'button', { name: 'Pause all' } ) );
 
-		await waitFor( () => expect( suspend.isDone() ).toBe( true ) );
+		await waitFor( () => expect( pause.isDone() ).toBe( true ) );
+		await waitFor( () =>
+			expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_dashboard_edge_rules_all_paused', {
+				source: 'ui',
+				blog_id: site.ID,
+			} )
+		);
 	} );
 
-	test( 'restores all rules after confirmation', async () => {
+	test( 'resumes all rules after confirmation', async () => {
 		const user = userEvent.setup();
-		const suspendedResponse = {
+		const pausedResponse = {
 			...rulesResponse,
 			rules: [ { ...cacheRule, desired_state: 'suspended', edge_state: 'disabled' } as EdgeRule ],
 		};
 		mockSite();
-		mockRules( suspendedResponse );
+		mockRules( pausedResponse );
 
-		await renderLoaded( <SiteEdgeRulesScreen siteSlug={ site.slug } />, { queryClient } );
+		const { recordTracksEvent } = await renderLoaded(
+			<SiteEdgeRulesScreen siteSlug={ site.slug } />,
+			{ queryClient }
+		);
 		await screen.findByText( 'Rules used: 2 of 20' );
 
 		expect( await screen.findByText( 'Paused' ) ).toBeVisible();
-		const restore = api()
+		const resume = api()
 			.post( `/wpcom/v2/sites/${ site.ID }/hosting/edge-rules/restore-all` )
 			.reply( 200, { response_ticket: 't4', restored: 1 } );
 		mockRules( rulesResponse );
 
-		await user.click( screen.getByRole( 'button', { name: 'Restore all' } ) );
+		await user.click( screen.getByRole( 'button', { name: 'Resume all' } ) );
 		const dialog = screen.getByRole( 'dialog' );
-		await user.click( within( dialog ).getByRole( 'button', { name: 'Restore all' } ) );
+		await user.click( within( dialog ).getByRole( 'button', { name: 'Resume all' } ) );
 
-		await waitFor( () => expect( restore.isDone() ).toBe( true ) );
+		await waitFor( () => expect( resume.isDone() ).toBe( true ) );
+		await waitFor( () =>
+			expect( recordTracksEvent ).toHaveBeenCalledWith(
+				'calypso_dashboard_edge_rules_all_resumed',
+				{
+					source: 'ui',
+					blog_id: site.ID,
+				}
+			)
+		);
 	} );
 
-	test( 'disables Restore all when no rule is suspended', async () => {
+	test( 'records each action on a rule once it succeeds', async () => {
+		const user = userEvent.setup();
+		const disabledRule = { ...cacheRule, desired_state: 'disabled', edge_state: 'disabled' };
+		const openMenu = async () => {
+			await waitFor( () =>
+				expect( screen.getByRole( 'button', { name: /^Actions for/ } ) ).toBeEnabled()
+			);
+			await user.click( screen.getByRole( 'button', { name: /^Actions for/ } ) );
+		};
+		const rulePath = `/wpcom/v2/sites/${ site.ID }/hosting/edge-rules/12`;
+		const properties = { rule_key: 'managed.cache_bypass', source: 'ui', blog_id: site.ID };
+		mockSite();
+		mockRules( { ...rulesResponse, rules: [ cacheRule ] } );
+
+		const { recordTracksEvent } = await renderLoaded(
+			<SiteEdgeRulesScreen siteSlug={ site.slug } />,
+			{ queryClient }
+		);
+
+		api().post( `${ rulePath }/disable` ).reply( 500, { message: 'Something broke' } );
+		await openMenu();
+		await user.click( screen.getByRole( 'menuitem', { name: 'Disable' } ) );
+		await openMenu();
+		expect( recordTracksEvent ).not.toHaveBeenCalled();
+
+		api().post( `${ rulePath }/disable` ).reply( 200, { rule: disabledRule } );
+		mockRules( { ...rulesResponse, rules: [ disabledRule as EdgeRule ] } );
+		await user.click( screen.getByRole( 'menuitem', { name: 'Disable' } ) );
+		await screen.findByText( 'Disabled' );
+		expect( recordTracksEvent ).toHaveBeenLastCalledWith(
+			'calypso_dashboard_edge_rules_rule_disabled',
+			properties
+		);
+
+		api().post( `${ rulePath }/enable` ).reply( 200, { rule: cacheRule } );
+		mockRules( { ...rulesResponse, rules: [ cacheRule ] } );
+		await openMenu();
+		await user.click( screen.getByRole( 'menuitem', { name: 'Enable' } ) );
+		await screen.findByText( 'Enabled' );
+		expect( recordTracksEvent ).toHaveBeenLastCalledWith(
+			'calypso_dashboard_edge_rules_rule_enabled',
+			properties
+		);
+
+		api().delete( rulePath ).reply( 202, { response_ticket: 't1' } );
+		mockRules( { ...rulesResponse, rules: [] } );
+		await openMenu();
+		await user.click( screen.getByRole( 'menuitem', { name: 'Delete' } ) );
+		await user.click(
+			within( screen.getByRole( 'dialog' ) ).getByRole( 'button', { name: 'Delete' } )
+		);
+		await screen.findByText( 'Your site has no edge rules yet.' );
+		expect( recordTracksEvent ).toHaveBeenLastCalledWith(
+			'calypso_dashboard_edge_rules_rule_deleted',
+			properties
+		);
+		expect( recordTracksEvent ).toHaveBeenCalledTimes( 3 );
+	} );
+
+	test( 'disables Resume all when no rule is paused', async () => {
 		mockSite();
 		mockRules( { ...rulesResponse, rules: [ cacheRule ] } );
 
 		await renderLoaded( <SiteEdgeRulesScreen siteSlug={ site.slug } />, { queryClient } );
-		await screen.findByText( 'Active' );
+		await screen.findByText( 'Enabled' );
 
-		expect( screen.getByRole( 'button', { name: 'Suspend all' } ) ).not.toHaveAttribute(
+		expect( screen.getByRole( 'button', { name: 'Pause all' } ) ).not.toHaveAttribute(
 			'aria-disabled'
 		);
-		expect( screen.getByRole( 'button', { name: 'Restore all' } ) ).toHaveAttribute(
+		expect( screen.getByRole( 'button', { name: 'Resume all' } ) ).toHaveAttribute(
 			'aria-disabled',
 			'true'
 		);
 	} );
 
-	test( 'disables Suspend all when no rule is on', async () => {
+	test( 'disables Pause all when no rule is on', async () => {
 		mockSite();
 		mockRules( {
 			...rulesResponse,
@@ -322,32 +421,33 @@ describe( '<SiteEdgeRulesScreen>', () => {
 		} );
 
 		await renderLoaded( <SiteEdgeRulesScreen siteSlug={ site.slug } />, { queryClient } );
-		expect( await screen.findAllByText( 'Paused' ) ).toHaveLength( 2 );
+		expect( await screen.findByText( 'Paused' ) ).toBeVisible();
+		expect( screen.getByText( 'Disabled' ) ).toBeVisible();
 
-		expect( screen.getByRole( 'button', { name: 'Suspend all' } ) ).toHaveAttribute(
+		expect( screen.getByRole( 'button', { name: 'Pause all' } ) ).toHaveAttribute(
 			'aria-disabled',
 			'true'
 		);
-		expect( screen.getByRole( 'button', { name: 'Restore all' } ) ).not.toHaveAttribute(
+		expect( screen.getByRole( 'button', { name: 'Resume all' } ) ).not.toHaveAttribute(
 			'aria-disabled'
 		);
 	} );
 
-	test( 'shows a suspended rule as paused and offers Enable and Disable', async () => {
+	test( 'shows a paused rule and offers Enable and Disable', async () => {
 		const user = userEvent.setup();
-		const suspendedRule = {
+		const pausedRule = {
 			...cacheRule,
 			desired_state: 'suspended',
 			edge_state: 'disabled',
 		} as EdgeRule;
 		mockSite();
-		mockRules( { ...rulesResponse, rules: [ suspendedRule ] } );
+		mockRules( { ...rulesResponse, rules: [ pausedRule ] } );
 
 		await renderLoaded( <SiteEdgeRulesScreen siteSlug={ site.slug } />, { queryClient } );
 
 		expect( await screen.findByText( 'Paused' ) ).toBeVisible();
 		expect(
-			screen.getByText( 'Paused by Suspend all. Restore all will turn this rule back on.' )
+			screen.getByText( 'Paused by Pause all. Resume all will turn this rule back on.' )
 		).toBeVisible();
 
 		const disable = api()
@@ -368,12 +468,14 @@ describe( '<SiteEdgeRulesScreen>', () => {
 		await waitFor( () => expect( disable.isDone() ).toBe( true ) );
 		await waitFor( () =>
 			expect(
-				screen.queryByText( 'Paused by Suspend all. Restore all will turn this rule back on.' )
+				screen.queryByText( 'Paused by Pause all. Resume all will turn this rule back on.' )
 			).not.toBeInTheDocument()
 		);
+		expect( screen.getByText( 'Disabled' ) ).toBeVisible();
+		expect( screen.queryByText( 'Paused' ) ).not.toBeInTheDocument();
 	} );
 
-	test( 'shows a rule being suspended as pausing', async () => {
+	test( 'shows a rule being paused as pausing', async () => {
 		mockSite();
 		mockRules( {
 			...rulesResponse,
@@ -383,7 +485,7 @@ describe( '<SiteEdgeRulesScreen>', () => {
 		await renderLoaded( <SiteEdgeRulesScreen siteSlug={ site.slug } />, { queryClient } );
 
 		expect( await screen.findByText( 'Pausing…' ) ).toBeVisible();
-		expect( screen.queryByText( 'Activating…' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( 'Enabling…' ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'offers only Disable and Delete for an invalid rule', async () => {
@@ -403,7 +505,7 @@ describe( '<SiteEdgeRulesScreen>', () => {
 		expect( screen.queryByRole( 'menuitem', { name: 'Enable' } ) ).not.toBeInTheDocument();
 	} );
 
-	test( 'offers only Disable and Delete for an invalid suspended rule', async () => {
+	test( 'offers only Disable and Delete for an invalid paused rule', async () => {
 		const user = userEvent.setup();
 		mockSite();
 		mockRules( {
@@ -414,7 +516,7 @@ describe( '<SiteEdgeRulesScreen>', () => {
 		await renderLoaded( <SiteEdgeRulesScreen siteSlug={ site.slug } />, { queryClient } );
 		expect( await screen.findByText( 'Invalid' ) ).toBeVisible();
 		expect(
-			screen.queryByText( 'Paused by Suspend all. Restore all will turn this rule back on.' )
+			screen.queryByText( 'Paused by Pause all. Resume all will turn this rule back on.' )
 		).not.toBeInTheDocument();
 
 		await user.click( screen.getByRole( 'button', { name: /^Actions for/ } ) );
@@ -435,13 +537,13 @@ describe( '<SiteEdgeRulesScreen>', () => {
 			await screen.findByText( 'Cache bypass · Managed by WordPress.com · Added Nov 20, 2026' )
 		).toBeVisible();
 		expect( screen.queryByRole( 'button', { name: /^Actions for/ } ) ).not.toBeInTheDocument();
-		expect( screen.getByRole( 'button', { name: 'Suspend all' } ) ).toHaveAttribute(
+		expect( screen.getByRole( 'button', { name: 'Pause all' } ) ).toHaveAttribute(
 			'aria-disabled',
 			'true'
 		);
 	} );
 
-	test( 'shows an error, keeps Suspend all and Restore all available and disables Add rule when the rules fail to load', async () => {
+	test( 'shows an error, keeps Pause all and Resume all available and disables Add rule when the rules fail to load', async () => {
 		mockSite();
 		api()
 			.get( `/wpcom/v2/sites/${ site.ID }/hosting/edge-rules` )
@@ -452,11 +554,11 @@ describe( '<SiteEdgeRulesScreen>', () => {
 		await renderLoaded( <SiteEdgeRulesScreen siteSlug={ site.slug } />, { queryClient } );
 
 		expect( await screen.findByText( 'We couldn’t load your edge rules.' ) ).toBeVisible();
-		expect( screen.getByRole( 'button', { name: 'Suspend all' } ) ).not.toHaveAttribute(
+		expect( screen.getByRole( 'button', { name: 'Pause all' } ) ).not.toHaveAttribute(
 			'aria-disabled',
 			'true'
 		);
-		expect( screen.getByRole( 'button', { name: 'Restore all' } ) ).not.toHaveAttribute(
+		expect( screen.getByRole( 'button', { name: 'Resume all' } ) ).not.toHaveAttribute(
 			'aria-disabled',
 			'true'
 		);

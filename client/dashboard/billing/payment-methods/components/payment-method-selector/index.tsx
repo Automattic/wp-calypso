@@ -14,7 +14,6 @@ import {
 	CheckoutFormSubmit,
 } from '@automattic/composite-checkout';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { __experimentalText as Text } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
@@ -24,6 +23,7 @@ import { useCallback } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { Card, CardBody } from '../../../../components/card';
 import { Notice } from '../../../../components/notice';
+import { Text } from '../../../../components/text';
 import { creditCardHasAlreadyExpired, isAkismetProduct } from '../../../../utils/purchase';
 import { assignNewCardProcessor } from '../../utils/assign-new-card-processor';
 import {

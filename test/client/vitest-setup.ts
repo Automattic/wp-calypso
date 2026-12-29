@@ -3,8 +3,8 @@ import nodeCrypto from 'node:crypto';
 import { TextDecoder, TextEncoder } from 'node:util';
 import { Worker } from 'node:worker_threads';
 import nock from 'nock';
-import ResizeObserver from 'resize-observer-polyfill';
 import { afterAll, beforeAll, vi } from 'vitest';
+import '../packages/resize-observer.mjs';
 
 const isJsdom = typeof window !== 'undefined';
 const testGlobals = globalThis as unknown as Record< string, unknown >;
@@ -57,8 +57,6 @@ afterAll( async () => {
 // For ReactDOMServer.
 testGlobals.TextEncoder = TextEncoder;
 testGlobals.TextDecoder = TextDecoder;
-
-globalThis.ResizeObserver = ResizeObserver;
 
 // @wordpress/dataviews' infinite-scroll hook needs IntersectionObserver, which jsdom lacks.
 testGlobals.IntersectionObserver = class IntersectionObserver {

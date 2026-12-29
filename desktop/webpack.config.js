@@ -1,5 +1,6 @@
+const fs = require( 'fs' );
 const path = require( 'path' );
-const CopyPlugin = require( 'copy-webpack-plugin' );
+const webpack = require( 'webpack' );
 
 const DEVELOPMENT = process.env.NODE_ENV === 'development';
 
@@ -11,10 +12,11 @@ module.exports = {
 		libraryTarget: 'commonjs2',
 	},
 	plugins: [
-		new CopyPlugin( {
+		new webpack.CopyPlugin( {
 			patterns: [
 				{
-					from: path.join( __dirname, 'public_desktop' ),
+					// CopyPlugin only warns about a missing folder; `realpathSync` fails the build.
+					from: fs.realpathSync( path.join( __dirname, 'public_desktop' ) ),
 					to: 'public_desktop',
 				},
 			],
@@ -37,8 +39,6 @@ module.exports = {
 	},
 	externals: [ 'ws' ],
 	mode: DEVELOPMENT ? 'development' : 'production',
-	optimization: {
-		// Minify only JavaScript, leaving the copied HTML and CSS as they are.
-		minimizeOptions: { html: false, css: false },
-	},
+	// This runs from disk, so minifying it only adds the risk of minifier bugs.
+	optimization: { minimize: false },
 };

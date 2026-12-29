@@ -9,7 +9,6 @@ import {
 	CheckboxControl,
 	__experimentalHeading as Heading,
 	Spinner,
-	__experimentalText as Text,
 } from '@wordpress/components';
 import { __, _x, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
@@ -22,6 +21,7 @@ import { Card, CardBody } from '../../../../components/card';
 import Notice, { NoticeActionButton } from '../../../../components/notice';
 import { SectionHeader } from '../../../../components/section-header';
 import SiteIcon from '../../../../components/site-icon';
+import { Text } from '../../../../components/text';
 import { getTitleForDisplay, isDotcomPlan } from '../../../../utils/purchase';
 import { getSiteDisplayUrl } from '../../../../utils/site-url';
 import {
@@ -53,7 +53,7 @@ interface SiteTransferReviewProps {
 
 function IssueList( { issues }: { issues: SiteTransferIssue[] } ) {
 	if ( issues.length === 1 ) {
-		return <Text as="p">{ issues[ 0 ].message }</Text>;
+		return <Text render={ <p /> }>{ issues[ 0 ].message }</Text>;
 	}
 
 	return (
@@ -99,7 +99,7 @@ function getErrorCode( error: Error ): string | undefined {
 function SiteSummary( { label, children }: { label: string; children: React.ReactNode } ) {
 	return (
 		<Stack direction="column" gap="xs">
-			<Text variant="muted">{ label }</Text>
+			<Text tone="muted">{ label }</Text>
 			{ children }
 		</Stack>
 	);
@@ -313,7 +313,7 @@ export function SiteTransferReview( {
 									_x( 'From', 'subscription site transfer' )
 								}
 							>
-								<Text weight={ 500 }>{ sourceName }</Text>
+								<Text variant="heading-md">{ sourceName }</Text>
 							</SiteSummary>
 							<SiteSummary
 								label={
@@ -324,8 +324,8 @@ export function SiteTransferReview( {
 								<Stack gap="sm" align="center" justify="flex-start">
 									<SiteIcon site={ targetSite } size={ 24 } />
 									<Stack direction="column">
-										<Text weight={ 500 }>{ targetSite.name }</Text>
-										<Text variant="muted">{ getSiteDisplayUrl( targetSite ) }</Text>
+										<Text variant="heading-md">{ targetSite.name }</Text>
+										<Text tone="muted">{ getSiteDisplayUrl( targetSite ) }</Text>
 									</Stack>
 								</Stack>
 							</SiteSummary>
@@ -342,7 +342,7 @@ export function SiteTransferReview( {
 									<li key={ name }>{ name }</li>
 								) ) }
 							</ul>
-							<Text variant="muted">{ getMoveDescription( purchase, preview ) }</Text>
+							<Text tone="muted">{ getMoveDescription( purchase, preview ) }</Text>
 						</Stack>
 						{ companions.length > 0 && (
 							<Stack direction="column" gap="md">
@@ -353,7 +353,7 @@ export function SiteTransferReview( {
 											__( 'Move domains too' )
 										}
 									</Heading>
-									<Text variant="muted">
+									<Text tone="muted">
 										{ __( 'Domains you don’t select stay on the current site.' ) }
 									</Text>
 								</Stack>
@@ -397,7 +397,7 @@ export function SiteTransferReview( {
 					<Stack direction="column" gap="sm">
 						<IssueList issues={ preview.blockers } />
 						{ helpText && shouldOfferSiteTransferHelp( preview.blockers ) && (
-							<Text as="p">{ helpText }</Text>
+							<Text render={ <p /> }>{ helpText }</Text>
 						) }
 					</Stack>
 				</Notice>

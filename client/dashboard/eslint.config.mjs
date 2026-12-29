@@ -166,6 +166,11 @@ export default defineConfig( [
 					],
 					paths: [
 						{
+							name: '@automattic/agents-manager',
+							message:
+								'Import the file you need from @automattic/agents-manager/src, or load the package with import().',
+						},
+						{
 							name: '@automattic/calypso-analytics',
 							importNames: [
 								'recordTracksEvent',

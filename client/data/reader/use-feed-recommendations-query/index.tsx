@@ -74,7 +74,7 @@ const normalizeFeedRecommendation = ( blog: APIFeedRecommendation ): FeedRecomme
 export const useFeedRecommendationsQuery = ( userLogin?: string, options?: QueryOptions ) => {
 	const { enabled = true } = options || {};
 
-	const { data, isLoading, isFetched } = useQuery( {
+	const { data, isLoading, isFetched, isPaused, error, refetch } = useQuery( {
 		...readListItemsAllQuery( userLogin, 'recommended-blogs' ),
 		enabled: !! userLogin && enabled,
 		select: ( response ): FeedRecommendation[] =>
@@ -85,5 +85,10 @@ export const useFeedRecommendationsQuery = ( userLogin?: string, options?: Query
 		isLoading,
 		data: data ?? ( [] as FeedRecommendation[] ),
 		isFetched,
+		// Offline requests pause without an error. A missing list isn't a failure: the person never recommended a blog.
+		isError:
+			! data &&
+			( isPaused || ( !! error && ( error as { error?: string } ).error !== 'list_not_found' ) ),
+		refetch,
 	};
 };
