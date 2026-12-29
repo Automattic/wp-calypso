@@ -317,13 +317,13 @@ class ActivityLogItem extends Component {
 		if ( this.props.rewindIsActive ) {
 			return null;
 		}
-		const { siteId, siteSlug, trackFixCreds, translate } = this.props;
+		const { siteSlug, trackFixCreds, translate } = this.props;
 		return (
 			<Button
 				className="activity-log-item__quick-action"
 				primary
 				compact
-				href={ `/start/rewind-setup/?siteId=${ siteId }&siteSlug=${ siteSlug }` }
+				href={ settingsPath( siteSlug ) }
 				onClick={ trackFixCreds }
 			>
 				{ translate( 'Fix credentials' ) }

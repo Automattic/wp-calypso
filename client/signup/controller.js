@@ -16,6 +16,10 @@ import {
 	shouldRedirectLegacyPlanFlow,
 } from 'calypso/lib/signup/legacy-plan-flows';
 import {
+	LEGACY_REWIND_SETUP_FLOW,
+	getRewindSetupRedirect,
+} from 'calypso/lib/signup/legacy-rewind-setup-flow';
+import {
 	LEGACY_WEBSITE_DESIGN_SERVICES_FLOW,
 	getWebsiteDesignServicesRedirect,
 } from 'calypso/lib/signup/legacy-website-design-services-flow';
@@ -151,6 +155,11 @@ export default {
 
 		if ( flowName === LEGACY_WOOCOMMERCE_INSTALL_FLOW ) {
 			browserLocation.replace( getWooCommercePluginPage( context.query?.siteSlug ) );
+			return;
+		}
+
+		if ( flowName === LEGACY_REWIND_SETUP_FLOW ) {
+			browserLocation.replace( getRewindSetupRedirect( context.query?.siteSlug ) );
 			return;
 		}
 

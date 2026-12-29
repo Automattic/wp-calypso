@@ -93,6 +93,18 @@ describe( 'redirectLegacyFlow', () => {
 		expect( next ).not.toHaveBeenCalled();
 	} );
 
+	it( 'sends the retired rewind-setup flow to Settings → Jetpack', () => {
+		const next = run(
+			{ flowName: 'rewind-setup', stepName: 'rewind-form-creds' },
+			{ siteId: '123', siteSlug: 'example.wordpress.com' }
+		);
+
+		expect( browserLocation.replace ).toHaveBeenCalledWith(
+			'/settings/jetpack/example.wordpress.com'
+		);
+		expect( next ).not.toHaveBeenCalled();
+	} );
+
 	it( 'sends the retired website-design-services flow to DIFM with its query and locale', () => {
 		const next = vi.fn();
 		controller.redirectLegacyFlow(

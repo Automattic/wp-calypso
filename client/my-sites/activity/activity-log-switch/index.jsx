@@ -2,6 +2,7 @@ import { Card, Button } from '@automattic/components';
 import { localize } from 'i18n-calypso';
 import { Component } from 'react';
 import { connect } from 'react-redux';
+import { settingsPath } from 'calypso/lib/jetpack/paths';
 import getRewindState from 'calypso/state/selectors/get-rewind-state';
 import { getSiteUrl } from 'calypso/state/sites/selectors';
 import { getSelectedSiteSlug } from 'calypso/state/ui/selectors';
@@ -14,7 +15,7 @@ class ActivityLogSwitch extends Component {
 	 * @returns {Object} Primary button.
 	 */
 	getMainButton() {
-		const { siteId, siteSlug, translate } = this.props;
+		const { siteSlug, translate } = this.props;
 		switch ( this.props.failureReason ) {
 			case 'missing_plan':
 				return (
@@ -26,7 +27,7 @@ class ActivityLogSwitch extends Component {
 			case 'awaitingCredentials':
 			default:
 				return (
-					<Button primary href={ `/start/rewind-setup/?siteId=${ siteId }&siteSlug=${ siteSlug }` }>
+					<Button primary href={ settingsPath( siteSlug ) }>
 						{ translate( 'Continue setup' ) }
 					</Button>
 				);
