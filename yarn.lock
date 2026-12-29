@@ -5,24 +5,24 @@ __metadata:
   version: 10
   cacheKey: 10c0
 
-"@a2ui/markdown-it@npm:0.2.6, @a2ui/markdown-it@npm:^0.2.6":
-  version: 0.2.6
-  resolution: "@a2ui/markdown-it@npm:0.2.6"
+"@a2ui/markdown-it@npm:0.2.7, @a2ui/markdown-it@npm:^0.2.7":
+  version: 0.2.7
+  resolution: "@a2ui/markdown-it@npm:0.2.7"
   dependencies:
-    dompurify: "npm:^3.4.17"
+    dompurify: "npm:^3.5.0"
     markdown-it: "npm:^14.2.0"
   peerDependencies:
-    "@a2ui/web_core": ^0.18.0
-  checksum: 10c0/f344bd9bedd97577c023db9167117f52f2edf7935dce08f10c2e2ed91e253a6bc06ab094a567c653a541fbe12bccc9c2ab5deef6eb4b2d107fdaee2a340d2f65
+    "@a2ui/web_core": ^0.19.0
+  checksum: 10c0/abef20789cd9f13524ddbaac37a6cd00b4faef1c8e2446e79a7d1860c8e13a44b37c58268783c27362d96cde767cdf51ba370426c00b8278d3a14bed23d0f5fb
   languageName: node
   linkType: hard
 
-"@a2ui/react@npm:0.17.1":
-  version: 0.17.1
-  resolution: "@a2ui/react@npm:0.17.1"
+"@a2ui/react@npm:0.17.3":
+  version: 0.17.3
+  resolution: "@a2ui/react@npm:0.17.3"
   dependencies:
-    "@a2ui/markdown-it": "npm:^0.2.6"
-    "@a2ui/web_core": "npm:^0.18.0"
+    "@a2ui/markdown-it": "npm:^0.2.7"
+    "@a2ui/web_core": "npm:^0.19.1"
     clsx: "npm:^2.1.1"
     markdown-it: "npm:^14.2.0"
     zod: "npm:^3.25.76"
@@ -30,13 +30,13 @@ __metadata:
     react: ^17.0.0 || ^18.0.0 || ^19.0.0
     react-dom: ^17.0.0 || ^18.0.0 || ^19.0.0
     zod: ^3.25.76
-  checksum: 10c0/5c8e0e5426d4e6a1cae93bc0e265a2d52743ba691d797bd4196bebc5961e8f4eded6e18a3daea4b1df05738d87ea893a6dc2f898f632978a28b4e54238ee6d4e
+  checksum: 10c0/c49ab73b204a38d1a850a5001ae08145af3e4e6b9edf7db95b0255a5f3f06156cf8d2cc7bc8d0a2a073ef0857dfe037d89b62ef52fa56c2b7314bde9f12d35c2
   languageName: node
   linkType: hard
 
-"@a2ui/web_core@npm:0.18.0, @a2ui/web_core@npm:^0.18.0":
-  version: 0.18.0
-  resolution: "@a2ui/web_core@npm:0.18.0"
+"@a2ui/web_core@npm:0.19.1, @a2ui/web_core@npm:^0.19.1":
+  version: 0.19.1
+  resolution: "@a2ui/web_core@npm:0.19.1"
   dependencies:
     "@lit/context": "npm:^1.1.6"
     "@preact/signals-core": "npm:^1.14.2"
@@ -44,7 +44,7 @@ __metadata:
     validate-color: "npm:^2.2.4"
     zod: "npm:^3.25.76"
     zod-to-json-schema: "npm:^3.25.2"
-  checksum: 10c0/0dc39a6e073781c61a61977f6d66fff9ae3d845b27217afc2f1f00d906d87a6cdd8a938be8235ff6ecd891b6aebce5f4e31f92f85769308dd38f6bda003b133b
+  checksum: 10c0/1f15636fe152070d7d0976ccebea822f022a1a7e20165d07c79dcf5f5b945e46400a650172ed953d7657ea1f1968592222daaeece599139ed90835b60e78ed20
   languageName: node
   linkType: hard
 
@@ -468,9 +468,9 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@automattic/ai-ui-renderer@workspace:packages/ai-ui-renderer"
   dependencies:
-    "@a2ui/markdown-it": "npm:0.2.6"
-    "@a2ui/react": "npm:0.17.1"
-    "@a2ui/web_core": "npm:0.18.0"
+    "@a2ui/markdown-it": "npm:0.2.7"
+    "@a2ui/react": "npm:0.17.3"
+    "@a2ui/web_core": "npm:0.19.1"
     "@automattic/calypso-typescript-config": "workspace:^"
     "@automattic/charts": "npm:^4.15.2"
     "@automattic/number-formatters": "npm:^1.4.2"
@@ -14413,7 +14413,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"dompurify@npm:3.5.2, dompurify@npm:^3.3.3, dompurify@npm:^3.4.17":
+"dompurify@npm:3.5.2, dompurify@npm:^3.3.3, dompurify@npm:^3.5.0":
   version: 3.5.2
   resolution: "dompurify@npm:3.5.2"
   dependencies:
