@@ -212,3 +212,36 @@
 		@include long-content-fade();
 	}
 }
+
+.reader-share__invite-notice,
+.reader-share__invite-description {
+	max-width: 280px;
+	padding: 4px 16px 8px;
+	color: var(--color-text-subtle);
+	font-size: $font-body-extra-small;
+	line-height: 1.5;
+	white-space: normal;
+}
+
+.reader-share__invite-notice {
+	padding-block-start: 8px;
+
+	strong {
+		display: block;
+		color: var(--color-text);
+		font-size: $font-body-small;
+	}
+
+	p {
+		margin: 4px 0 0;
+	}
+}
+
+.reader-share__invite-description {
+	margin: 0;
+}
+
+.popover__menu-item.reader-share__invite-toggle span {
+	margin-inline-start: 0;
+	white-space: normal;
+}
