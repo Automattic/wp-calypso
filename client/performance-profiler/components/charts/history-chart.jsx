@@ -1,248 +1,188 @@
 import { useResizeObserver } from '@wordpress/compose';
-import { extent as d3Extent, max as d3Max } from 'd3-array';
-import { axisBottom as d3AxisBottom, axisLeft as d3AxisLeft } from 'd3-axis';
-import {
-	scaleLinear as d3ScaleLinear,
-	scaleTime as d3TimeScale,
-	scaleThreshold as d3ScaleThreshold,
-} from 'd3-scale';
-import { select as d3Select, event as d3Event } from 'd3-selection';
-import { line as d3Line, curveMonotoneX as d3MonotoneXCurve } from 'd3-shape';
-import { timeFormat as d3TimeFormat } from 'd3-time-format';
+import { scaleLinear, scaleTime } from 'd3-scale';
 import { useTranslate } from 'i18n-calypso';
-import React, { createRef, useEffect } from 'react';
+import { useState } from 'react';
 import './style.scss';
 
 const MAX_TICKS = 4;
+const POINT_SIZE = 7;
 
-// Create scales for the chart
-const createScales = ( data, range, margin, width, height ) => {
-	const xScale = d3TimeScale()
-		.domain( d3Extent( data, ( item ) => new Date( item.date ) ) )
-		.range( [ margin.left + 20, width - margin.right - 20 ] );
-
-	const maxItemValue = d3Max( data, ( item ) => item.value );
-
-	const yScale = d3ScaleLinear()
-		.domain( [ 0, maxItemValue === 0 ? 1 : maxItemValue * 1.5 ] )
-		.nice()
-		.range( [ height - margin.bottom, margin.top ] );
-
-	const colorScale = d3ScaleThreshold()
-		.domain( range )
-		.range( [ 'var(--studio-green-30)', 'var(--studio-orange-40)', 'var(--studio-red-50)' ] );
-
-	return { xScale, yScale, colorScale };
+const COLORS = {
+	good: 'var(--studio-green-30)',
+	needsImprovement: 'var(--studio-orange-40)',
+	bad: 'var(--studio-red-50)',
 };
 
-// Initialize SVG and set dimensions
-const initializeSVG = ( svgRef, width, height ) => {
-	return d3Select( svgRef.current ).attr( 'width', width ).attr( 'height', height );
+const getStatus = ( value, [ good, needsImprovement ] ) => {
+	if ( value < good ) {
+		return 'good';
+	}
+	return value < needsImprovement ? 'needsImprovement' : 'bad';
 };
 
-// Create gradient definition
-const createGradient = ( svg, data, xScale, colorScale, margin, width ) => {
-	const defs = svg.append( 'defs' );
-	const gradient = defs
-		.append( 'linearGradient' )
-		.attr( 'id', 'line-gradient' )
-		.attr( 'gradientUnits', 'userSpaceOnUse' )
-		.attr( 'x1', margin.left )
-		.attr( 'y1', 0 )
-		.attr( 'x2', width - margin.right )
-		.attr( 'y2', 0 );
+const formatDate = ( date ) => date.toLocaleDateString( 'en', { month: 'short', day: '2-digit' } );
 
-	data.forEach( ( item ) => {
-		gradient
-			.append( 'stop' )
-			.attr(
-				'offset',
-				`${
-					( ( xScale( new Date( item.date ) ) - margin.left ) / ( width - margin.left ) ) * 100
-				}%`
-			)
-			.attr( 'stop-color', colorScale( item.value ) )
-			.attr( 'stop-opacity', 0.3 );
+// The last 8 weeks, only used to draw the axes behind the "No history available" message.
+const getPlaceholderPoints = ( value ) =>
+	Array.from( { length: 8 }, ( _, index ) => {
+		const date = new Date();
+		date.setDate( date.getDate() - ( 8 - index ) * 7 );
+		return { date, value };
 	} );
-};
 
-// Draw grid lines
-const drawGrid = ( svg, yScale, width, margin ) => {
-	svg
-		.selectAll( 'line.horizontal-grid' )
-		.data( yScale.ticks( MAX_TICKS ) )
-		.enter()
-		.append( 'line' )
-		.attr( 'class', 'horizontal-grid' )
-		.attr( 'x1', margin.left )
-		.attr( 'x2', width - margin.right )
-		.attr( 'y1', yScale )
-		.attr( 'y2', yScale )
-		.attr( 'stroke', '#F6F7F7' )
-		.attr( 'stroke-width', 1 );
-};
-
-// Draw line with gradient
-const drawLine = ( svg, data, xScale, yScale ) => {
-	const lineGenerator = d3Line()
-		.defined( ( d ) => ! isNaN( d.value ) )
-		.x( ( item ) => xScale( new Date( item.date ) ) )
-		.y( ( item ) => {
-			const value = item.value;
-			return isNaN( value ) ? null : yScale( item.value );
+const getLinePath = ( points ) =>
+	points
+		.map( ( { x, y, value }, index ) => {
+			if ( isNaN( value ) ) {
+				return '';
+			}
+			// Weeks without data leave a gap in the line.
+			const isStart = index === 0 || isNaN( points[ index - 1 ].value );
+			return `${ isStart ? 'M' : 'L' }${ x },${ y }`;
 		} )
-		.curve( d3MonotoneXCurve );
+		.join( '' );
 
-	svg
-		.append( 'path' )
-		.datum( data )
-		.attr( 'd', lineGenerator )
-		.attr( 'stroke', 'url(#line-gradient)' )
-		.attr( 'stroke-width', 2 )
-		.attr( 'fill', 'none' );
-};
+const Point = ( { x, y, status, ...props } ) => {
+	const shapeProps = {
+		...props,
+		fill: COLORS[ status ],
+		stroke: '#fff',
+		strokeWidth: 2.5,
+	};
 
-// Draw axes
-const drawAxes = ( svg, xScale, yScale, data, margin, width, height, d3Format, isMobile ) => {
-	const dates = data.map( ( item ) => new Date( item.date ) );
-
-	const axis = svg
-		.append( 'g' )
-		.attr( 'transform', `translate(0,${ height - margin.bottom })` )
-		.call(
-			d3AxisBottom( xScale )
-				.tickValues( dates )
-				.tickFormat( d3TimeFormat( d3Format ) )
-				.tickPadding( 10 )
-		)
-		.call( ( g ) => g.select( '.domain' ).remove() );
-
-	if ( isMobile ) {
-		axis.selectAll( 'text' ).attr( 'transform', 'rotate(-45)' ).style( 'text-anchor', 'end' );
+	if ( status === 'good' ) {
+		return <circle cx={ x } cy={ y } r={ POINT_SIZE } { ...shapeProps } />;
 	}
-
-	svg
-		.append( 'g' )
-		.attr( 'transform', `translate(${ margin.left },0)` )
-		.call( d3AxisLeft( yScale ).ticks( MAX_TICKS ) )
-		.select( '.domain' )
-		.remove();
-};
-
-// Create shape path for dots
-const createShapePath = ( item, xScale, yScale, range ) => {
-	const x = xScale( new Date( item.date ) );
-	const y = yScale( item.value );
-	const size = 7;
-
-	const cornerRadius = 3;
-	if ( item.value < range[ 0 ] ) {
-		return `M${ x },${ y }m-${ size },0a${ size },${ size } 0 1,0 ${
-			2 * size
-		},0a${ size },${ size } 0 1,0 ${ -2 * size },0Z`; // Circle
-	} else if ( item.value >= range[ 1 ] ) {
-		return `M${ x - size + cornerRadius },${ y - size }
-            h${ size * 2 - cornerRadius * 2 }
-            a${ cornerRadius },${ cornerRadius } 0 0 1 ${ cornerRadius },${ cornerRadius }
-            v${ size * 2 - cornerRadius * 2 }
-            a${ cornerRadius },${ cornerRadius } 0 0 1 -${ cornerRadius },${ cornerRadius }
-            h-${ size * 2 - cornerRadius * 2 }
-            a${ cornerRadius },${ cornerRadius } 0 0 1 -${ cornerRadius },-${ cornerRadius }
-            v-${ size * 2 - cornerRadius * 2 }
-            a${ cornerRadius },${ cornerRadius } 0 0 1 ${ cornerRadius },-${ cornerRadius }Z`; // Square
+	if ( status === 'needsImprovement' ) {
+		return (
+			<path
+				d={ `M${ x - POINT_SIZE - 2 },${ y + POINT_SIZE }h${ 2 * POINT_SIZE + 4 }L${ x },${
+					y - POINT_SIZE
+				}Z` }
+				{ ...shapeProps }
+			/>
+		);
 	}
-	return `M${ x - 2 - size },${ y + size }L${ x + 2 + size },${ y + size }L${ x },${ y - size }Z`; // Triangle
+	return (
+		<rect
+			x={ x - POINT_SIZE }
+			y={ y - POINT_SIZE }
+			width={ 2 * POINT_SIZE }
+			height={ 2 * POINT_SIZE }
+			rx={ 3 }
+			{ ...shapeProps }
+		/>
+	);
 };
 
-// Show tooltip on hover
-const showTooltip = ( tooltip, data, ev = null ) => {
-	const event = d3Event || ev;
-	tooltip.style( 'opacity', 1 );
-	tooltip
-		.html( data )
-		.style( 'left', event.layerX - 28 + 'px' )
-		.style( 'top', event.layerY - 50 + 'px' );
-};
-
-// Hide tooltip on mouse out
-const hideTooltip = ( tooltip ) => {
-	tooltip.style( 'opacity', 0 );
-};
-
-// Draw dots with tooltips
-const drawDots = ( svg, data, xScale, yScale, colorScale, range, tooltip ) => {
-	svg
-		.selectAll( 'path.shape' )
-		.data( data )
-		.enter()
-		.append( 'path' )
-		.attr( 'class', 'shape' )
-		.attr( 'd', ( item ) => createShapePath( item, xScale, yScale, range ) )
-		.attr( 'fill', ( item ) => colorScale( item.value ) )
-		.attr( 'stroke', '#fff' )
-		.attr( 'stroke-width', 2.5 )
-		.on( 'mouseover', ( item ) => showTooltip( tooltip, item.value ) )
-		.on( 'mouseout', () => hideTooltip( tooltip ) );
-};
-
-const generateSampleData = ( range ) => {
-	const data = [];
-	const currentDate = new Date();
-	for ( let i = 1; i <= 8; i++ ) {
-		const date = new Date( currentDate );
-		date.setDate( currentDate.getDate() - i * 7 );
-		const point = {
-			date: date.toISOString(),
-			value: range[ 0 ] + Math.random() * ( range[ 1 ] - range[ 0 ] ),
-		};
-		data.push( point );
-	}
-	return data;
-};
-
-const HistoryChart = ( { data, range, height, d3Format = '%-m/%d', isMobile } ) => {
+const HistoryChart = ( { data, range, height, isMobile } ) => {
 	const translate = useTranslate();
-	const svgRef = createRef();
-	const tooltipRef = createRef();
-	const dataAvailable = data && data.some( ( e ) => e.value !== null );
+	const [ resizeObserverRef, { width } ] = useResizeObserver();
+	const [ tooltip, setTooltip ] = useState( null );
+	const dataAvailable = data && data.some( ( { value } ) => ! isNaN( value ) );
 
-	if ( ! dataAvailable ) {
-		data = generateSampleData( range );
-	}
-
-	const [ resizeObserverRef, entry ] = useResizeObserver();
-
-	useEffect( () => {
-		if ( ! entry ) {
-			return;
-		}
-		// Clear previous chart
-		d3Select( svgRef.current ).selectAll( '*' ).remove();
-
-		const width = entry.width;
+	const renderChart = () => {
 		const margin = { top: 20, right: 20, bottom: isMobile ? 60 : 40, left: 50 };
+		const items = dataAvailable
+			? data.map( ( { date, value } ) => ( { date: new Date( date ), value } ) )
+			: getPlaceholderPoints( range[ 1 ] );
 
-		const { xScale, yScale, colorScale } = createScales( data, range, margin, width, height );
+		const times = items.map( ( { date } ) => date.getTime() );
+		const xScale = scaleTime()
+			.domain( [ Math.min( ...times ), Math.max( ...times ) ] )
+			.range( [ margin.left + 20, width - margin.right - 20 ] );
 
-		const svg = initializeSVG( svgRef, width, height );
+		const maxValue = Math.max(
+			...items.map( ( { value } ) => value ).filter( ( value ) => ! isNaN( value ) )
+		);
+		const yScale = scaleLinear()
+			.domain( [ 0, maxValue === 0 ? 1 : maxValue * 1.5 ] )
+			.nice()
+			.range( [ height - margin.bottom, margin.top ] );
+		const formatValue = yScale.tickFormat( MAX_TICKS );
 
-		dataAvailable && createGradient( svg, data, xScale, colorScale, margin, width );
+		const points = items.map( ( { date, value } ) => ( {
+			date,
+			value,
+			x: xScale( date ),
+			y: yScale( value ),
+		} ) );
+		const validPoints = points.filter( ( { value } ) => ! isNaN( value ) );
 
-		drawGrid( svg, yScale, width, margin );
-
-		dataAvailable && drawLine( svg, data, xScale, yScale );
-		drawAxes( svg, xScale, yScale, data, margin, width, height, d3Format, isMobile );
-
-		const tooltip = d3Select( tooltipRef.current ).attr( 'class', 'tooltip' );
-		dataAvailable && drawDots( svg, data, xScale, yScale, colorScale, range, tooltip );
-	}, [ dataAvailable, data, range, svgRef, tooltipRef, height, entry, d3Format ] );
+		return (
+			<svg width={ width } height={ height }>
+				{ yScale.ticks( MAX_TICKS ).map( ( value ) => (
+					<g key={ value } transform={ `translate(${ margin.left },${ yScale( value ) })` }>
+						<line x2={ width - margin.left - margin.right } stroke="#F6F7F7" />
+						<text className="tick-label" x={ -9 } dy="0.32em" textAnchor="end">
+							{ formatValue( value ) }
+						</text>
+					</g>
+				) ) }
+				{ points.map( ( { date, x } ) => (
+					<g key={ x } transform={ `translate(${ x },${ height - margin.bottom })` }>
+						<text
+							className="tick-label"
+							y={ 16 }
+							dy="0.71em"
+							textAnchor={ isMobile ? 'end' : 'middle' }
+							transform={ isMobile ? 'rotate(-45)' : undefined }
+						>
+							{ formatDate( date ) }
+						</text>
+					</g>
+				) ) }
+				{ dataAvailable && (
+					<>
+						<linearGradient
+							id="line-gradient"
+							gradientUnits="userSpaceOnUse"
+							x1={ 0 }
+							x2={ width }
+							y1={ 0 }
+							y2={ 0 }
+						>
+							{ validPoints.map( ( { x, value } ) => (
+								<stop
+									key={ x }
+									offset={ x / width }
+									stopColor={ COLORS[ getStatus( value, range ) ] }
+									stopOpacity={ 0.3 }
+								/>
+							) ) }
+						</linearGradient>
+						<path
+							d={ getLinePath( points ) }
+							stroke="url(#line-gradient)"
+							strokeWidth={ 2 }
+							fill="none"
+						/>
+						{ validPoints.map( ( point ) => (
+							<Point
+								key={ point.x }
+								x={ point.x }
+								y={ point.y }
+								status={ getStatus( point.value, range ) }
+								onMouseEnter={ () => setTooltip( point ) }
+								onMouseLeave={ () => setTooltip( null ) }
+							/>
+						) ) }
+					</>
+				) }
+			</svg>
+		);
+	};
 
 	return (
 		<div className="chart-container">
 			{ resizeObserverRef }
-			<div ref={ tooltipRef }></div>
 			<div className="chart">
-				<svg ref={ svgRef }></svg>
+				{ width > 0 && renderChart() }
+				{ tooltip && (
+					<div className="tooltip" style={ { left: tooltip.x, top: tooltip.y } }>
+						{ tooltip.value }
+					</div>
+				) }
 				{ ! dataAvailable && (
 					<div className="info">
 						<p className="heading">{ translate( 'No history available' ) }</p>
