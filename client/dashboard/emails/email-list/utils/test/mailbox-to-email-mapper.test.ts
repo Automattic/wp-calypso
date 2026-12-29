@@ -47,6 +47,12 @@ const domainActivating = {
 	message: 'Domain activating',
 };
 
+const unusedMailboxes = {
+	warning_type: 'notice',
+	warning_slug: 'unused_mailboxes',
+	message: 'Unused mailboxes',
+};
+
 describe( 'mapMailboxToEmail', () => {
 	test( 'uses the status of a warning', () => {
 		const email = mapMailboxToEmail( box, { ...account, warnings: [ domainNotConnected ] } );
@@ -130,5 +136,38 @@ describe( 'mapMailboxToEmail', () => {
 		const email = mapMailboxToEmail( box, { ...account, status: 'suspended' }, [ purchase ] );
 
 		expect( email.status ).toBe( 'expired' );
+	} );
+
+	test( 'shows a suspended mailbox as suspended when its purchase is not found', () => {
+		const email = mapMailboxToEmail( box, { ...account, status: 'suspended' }, [] );
+
+		expect( email.status ).toBe( 'suspended' );
+	} );
+
+	test.each( [
+		[ 'suspended', 'active' ],
+		[ 'expired', 'expired' ],
+	] as const )(
+		'shows a mailbox as %s when the account also has unused mailboxes',
+		( status, expiryStatus ) => {
+			const purchase = {
+				ID: 1,
+				expiry_status: expiryStatus,
+				subscription_status: 'active',
+			} as Purchase;
+			const email = mapMailboxToEmail(
+				box,
+				{ ...account, status: 'suspended', warnings: [ unusedMailboxes ] },
+				[ purchase ]
+			);
+
+			expect( email.status ).toBe( status );
+		}
+	);
+
+	test( 'keeps the unused mailboxes status when the account is active', () => {
+		const email = mapMailboxToEmail( box, { ...account, warnings: [ unusedMailboxes ] } );
+
+		expect( email.status ).toBe( 'unused_mailboxes' );
 	} );
 } );

@@ -27,13 +27,15 @@ export const mapMailboxToEmail = (
 	// Infer status from known subscriptions or warnings
 	let status: Email[ 'status' ] = emailAccount.status;
 
-	// Titan also suspends active orders, for example for abuse. Without the purchase, assume it expired.
+	// Titan also suspends active orders, for example for abuse.
+	// Site admins who don't own the subscription don't get its purchase, so they see "Suspended".
 	if ( status === 'suspended' ) {
 		const purchase = purchases.find( ( p ) => p.ID === emailAccount.subscription_id );
-		if ( ! purchase || isExpiredOrRemoved( purchase ) ) {
+		if ( purchase && isExpiredOrRemoved( purchase ) ) {
 			status = 'expired';
 		}
 	}
+	const accountStatus = status;
 
 	// Titan refused to delete this mailbox, so it still exists.
 	const deletionRefusedWarning =
@@ -64,7 +66,8 @@ export const mapMailboxToEmail = (
 		} else if ( boxHasWarningWithSlug( 'domain_activating' ) ) {
 			status = 'domain_activating';
 		} else if ( accountHasWarningWithSlug( 'unused_mailboxes', emailAccount ) ) {
-			status = 'unused_mailboxes';
+			// Unused mailboxes show as "Active", so they must not hide a suspension.
+			status = emailAccount.status === 'suspended' ? accountStatus : 'unused_mailboxes';
 		}
 	}
 
