@@ -271,9 +271,7 @@ export default function EmailsChooseEmailSolutionDomainScreen() {
 						available={ isTitanAvailable }
 						currentTier={ currentTier }
 						subscriptionInterval={
-							isMonthlyEmailProduct( titanEmailSubscription )
-								? IntervalLength.Monthly
-								: IntervalLength.Annually
+							isUpgradingFromMonthly ? IntervalLength.Monthly : IntervalLength.Annually
 						}
 						canDowngrade={ canDowngrade }
 						isDowngradePending={ isDowngradePending }
