@@ -110,66 +110,73 @@ const HistoryChart = ( { data, range, height, isMobile } ) => {
 		const validPoints = points.filter( ( { value } ) => ! isNaN( value ) );
 
 		return (
-			<svg width={ width } height={ height }>
-				{ yScale.ticks( MAX_TICKS ).map( ( value ) => (
-					<g key={ value } transform={ `translate(${ margin.left },${ yScale( value ) })` }>
-						<line x2={ width - margin.left - margin.right } stroke="#F6F7F7" />
-						<text className="tick-label" x={ -9 } dy="0.32em" textAnchor="end">
-							{ formatValue( value ) }
-						</text>
-					</g>
-				) ) }
-				{ points.map( ( { date, x } ) => (
-					<g key={ x } transform={ `translate(${ x },${ height - margin.bottom })` }>
-						<text
-							className="tick-label"
-							y={ 16 }
-							dy="0.71em"
-							textAnchor={ isMobile ? 'end' : 'middle' }
-							transform={ isMobile ? 'rotate(-45)' : undefined }
-						>
-							{ formatDate( date ) }
-						</text>
-					</g>
-				) ) }
-				{ dataAvailable && (
-					<>
-						<linearGradient
-							id="line-gradient"
-							gradientUnits="userSpaceOnUse"
-							x1={ 0 }
-							x2={ width }
-							y1={ 0 }
-							y2={ 0 }
-						>
-							{ validPoints.map( ( { x, value } ) => (
-								<stop
-									key={ x }
-									offset={ x / width }
-									stopColor={ COLORS[ getStatus( value, range ) ] }
-									stopOpacity={ 0.3 }
+			<div className="drawing" style={ { width } }>
+				<svg width={ width } height={ height }>
+					{ yScale.ticks( MAX_TICKS ).map( ( value ) => (
+						<g key={ value } transform={ `translate(${ margin.left },${ yScale( value ) })` }>
+							<line x2={ width - margin.left - margin.right } stroke="#F6F7F7" />
+							<text className="tick-label" x={ -9 } dy="0.32em" textAnchor="end">
+								{ formatValue( value ) }
+							</text>
+						</g>
+					) ) }
+					{ points.map( ( { date, x } ) => (
+						<g key={ x } transform={ `translate(${ x },${ height - margin.bottom })` }>
+							<text
+								className="tick-label"
+								y={ 16 }
+								dy="0.71em"
+								textAnchor={ isMobile ? 'end' : 'middle' }
+								transform={ isMobile ? 'rotate(-45)' : undefined }
+							>
+								{ formatDate( date ) }
+							</text>
+						</g>
+					) ) }
+					{ dataAvailable && (
+						<>
+							<linearGradient
+								id="line-gradient"
+								gradientUnits="userSpaceOnUse"
+								x1={ 0 }
+								x2={ width }
+								y1={ 0 }
+								y2={ 0 }
+							>
+								{ validPoints.map( ( { x, value } ) => (
+									<stop
+										key={ x }
+										offset={ x / width }
+										stopColor={ COLORS[ getStatus( value, range ) ] }
+										stopOpacity={ 0.3 }
+									/>
+								) ) }
+							</linearGradient>
+							<path
+								d={ getLinePath( points ) }
+								stroke="url(#line-gradient)"
+								strokeWidth={ 2 }
+								fill="none"
+							/>
+							{ validPoints.map( ( point ) => (
+								<Point
+									key={ point.x }
+									x={ point.x }
+									y={ point.y }
+									status={ getStatus( point.value, range ) }
+									onMouseEnter={ () => setTooltip( point ) }
+									onMouseLeave={ () => setTooltip( null ) }
 								/>
 							) ) }
-						</linearGradient>
-						<path
-							d={ getLinePath( points ) }
-							stroke="url(#line-gradient)"
-							strokeWidth={ 2 }
-							fill="none"
-						/>
-						{ validPoints.map( ( point ) => (
-							<Point
-								key={ point.x }
-								x={ point.x }
-								y={ point.y }
-								status={ getStatus( point.value, range ) }
-								onMouseEnter={ () => setTooltip( point ) }
-								onMouseLeave={ () => setTooltip( null ) }
-							/>
-						) ) }
-					</>
+						</>
+					) }
+				</svg>
+				{ tooltip && (
+					<div className="tooltip" style={ { left: tooltip.x, top: tooltip.y } }>
+						{ tooltip.value }
+					</div>
 				) }
-			</svg>
+			</div>
 		);
 	};
 
@@ -178,11 +185,6 @@ const HistoryChart = ( { data, range, height, isMobile } ) => {
 			{ resizeObserverRef }
 			<div className="chart">
 				{ width > 0 && renderChart() }
-				{ tooltip && (
-					<div className="tooltip" style={ { left: tooltip.x, top: tooltip.y } }>
-						{ tooltip.value }
-					</div>
-				) }
 				{ ! dataAvailable && (
 					<div className="info">
 						<p className="heading">{ translate( 'No history available' ) }</p>
