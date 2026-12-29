@@ -1,0 +1,19 @@
+.dashboard-button-stack--row {
+	> * {
+		min-width: 0;
+	}
+
+	&.is-expanded {
+		width: 100%;
+	}
+}
+
+.dashboard-button-stack--column {
+	> * {
+		min-height: 0;
+	}
+
+	&.is-expanded {
+		height: 100%;
+	}
+}

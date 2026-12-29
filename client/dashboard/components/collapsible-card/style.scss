@@ -26,6 +26,10 @@
 		}
 	}
 
+	.collapsible-card__header-row > * {
+		min-width: 0;
+	}
+
 	// Make header clickable with visual feedback
 	.collapsible-card__header {
 		cursor: pointer;

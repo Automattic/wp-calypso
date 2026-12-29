@@ -1,17 +1,64 @@
-import { __experimentalHStack as HStack } from '@wordpress/components';
-import type { ComponentProps, ReactNode } from 'react';
+import { Stack } from '@wordpress/ui';
+import clsx from 'clsx';
+import type { ComponentProps, CSSProperties, ReactNode } from 'react';
+import './style.scss';
 
-type ButtonStackProps = {
+type StackProps = ComponentProps< typeof Stack >;
+
+type ButtonStackProps = Omit<
+	StackProps,
+	'gap' | 'align' | 'justify' | 'direction' | 'wrap' | 'render'
+> & {
 	children: ReactNode;
+	alignment?: 'edge' | 'left' | 'right' | 'top' | 'center' | CSSProperties[ 'alignItems' ];
+	justify?: CSSProperties[ 'justifyContent' ];
+	direction?: CSSProperties[ 'flexDirection' ];
+	expanded?: boolean;
+	wrap?: boolean;
+	as?: 'div' | 'span';
+};
+
+const ALIGNMENT_KEYWORDS: Record<
+	string,
+	{ align: CSSProperties[ 'alignItems' ]; justify: CSSProperties[ 'justifyContent' ] }
+> = {
+	edge: { align: 'center', justify: 'space-between' },
+	left: { align: 'center', justify: 'flex-start' },
+	right: { align: 'center', justify: 'flex-end' },
+	top: { align: 'flex-start', justify: 'center' },
+	center: { align: 'center', justify: 'center' },
 };
 
 export function ButtonStack( {
 	children,
-	...hStackProps
-}: ButtonStackProps & Omit< ComponentProps< typeof HStack >, 'spacing' > ) {
+	alignment = 'edge',
+	justify,
+	direction,
+	expanded = true,
+	wrap = false,
+	as: Element = 'div',
+	className,
+	style,
+	...stackProps
+}: ButtonStackProps ) {
+	const keyword = ALIGNMENT_KEYWORDS[ alignment ];
+	const isColumn = !! direction?.includes( 'column' );
+
 	return (
-		<HStack { ...hStackProps } spacing={ 3 }>
+		<Stack
+			{ ...stackProps }
+			gap="md"
+			align={ keyword?.align ?? alignment }
+			justify={ justify ?? keyword?.justify ?? 'center' }
+			wrap={ wrap ? 'wrap' : undefined }
+			render={ <Element style={ { flexDirection: direction, ...style } } /> }
+			className={ clsx(
+				isColumn ? 'dashboard-button-stack--column' : 'dashboard-button-stack--row',
+				{ 'is-expanded': expanded },
+				className
+			) }
+		>
 			{ children }
-		</HStack>
+		</Stack>
 	);
 }

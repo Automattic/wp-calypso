@@ -18,8 +18,29 @@
 		flex-shrink: 0;
 	}
 
+	.icon-list-item__row,
+	.icon-list-item__content--inline {
+		width: 100%;
+
+		> * {
+			min-width: 0;
+		}
+	}
+
 	.icon-list-item__content--wrap {
 		flex: 1;
+
+		> * {
+			min-height: 0;
+		}
+	}
+
+	.icon-list-item__text.is-density-low {
+		gap: 6px;
+	}
+
+	.icon-list-item__text.is-density-high {
+		gap: 2px;
 	}
 }
 
