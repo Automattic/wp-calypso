@@ -38,11 +38,6 @@ const DENSITY_GAP = {
 	high: 'xs',
 } as const;
 
-const DENSITY_TEXT_GAP = {
-	low: '6px',
-	high: '2px',
-} as const;
-
 function UnforwardedIconListItem(
 	{
 		title,
@@ -91,15 +86,7 @@ function UnforwardedIconListItem(
 					render={ <span /> }
 					className={ layoutConfig.className }
 				>
-					<Stack
-						direction="column"
-						gap={ density === 'medium' ? 'xs' : undefined }
-						render={
-							<span
-								style={ density === 'medium' ? undefined : { gap: DENSITY_TEXT_GAP[ density ] } }
-							/>
-						}
-					>
+					<Stack direction="column" gap="xs" render={ <span /> }>
 						<Text variant={ titleVariant }>{ title }</Text>
 						{ description && <Text tone="muted">{ description }</Text> }
 					</Stack>
