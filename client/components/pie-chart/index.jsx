@@ -1,8 +1,5 @@
-import { throttle } from '@wordpress/compose';
-import { select as d3Select, mouse as d3Mouse } from 'd3-selection';
-import { pie as d3Pie, arc as d3Arc } from 'd3-shape';
-import { localize } from 'i18n-calypso';
-import { Component, createRef } from 'react';
+import { useTranslate } from 'i18n-calypso';
+import { useState } from 'react';
 import { sortData } from './legend';
 
 import './style.scss';
@@ -12,166 +9,113 @@ const SVG_SIZE = 300;
 // Bottom left position relative to the cursor for the tooltip,
 // which is the tooltip width offset the distance from the right edge to the arrow.
 const TOOLTIP_OFFSET_X = -207;
-const TOOLTIP_OFFSET_Y = 0;
 
-function transformData( data, { donut = false, startAngle = -Math.PI, svgSize = SVG_SIZE } ) {
-	const sortedData = sortData( data );
+function getSlicePath( startAngle, endAngle, outerRadius, innerRadius ) {
+	const point = ( angle, radius ) =>
+		`${ radius * Math.sin( angle ) },${ -radius * Math.cos( angle ) }`;
+	const arcTo = ( angle, radius, sweep ) =>
+		`A${ radius },${ radius } 0 0 ${ sweep } ${ point( angle, radius ) }`;
+	// SVG can't draw a full circle as one arc, so every slice is drawn as two halves.
+	const midAngle = ( startAngle + endAngle ) / 2;
 
-	const arcs = d3Pie()
-		.startAngle( startAngle )
-		.value( ( datum ) => datum.value )( sortedData );
-
-	const arcGen = d3Arc()
-		.innerRadius( donut ? svgSize / 4 : 0 )
-		.outerRadius( svgSize / 2 );
-
-	const paths = arcs.map( ( arc ) => arcGen( arc ) );
-
-	return sortedData.map( ( datum, index ) => ( {
-		...datum,
-		path: paths[ index ],
-	} ) );
+	return [
+		`M${ point( startAngle, outerRadius ) }`,
+		arcTo( midAngle, outerRadius, 1 ),
+		arcTo( endAngle, outerRadius, 1 ),
+		`L${ point( endAngle, innerRadius ) }`,
+		innerRadius > 0 && arcTo( midAngle, innerRadius, 0 ),
+		innerRadius > 0 && arcTo( startAngle, innerRadius, 0 ),
+		'Z',
+	]
+		.filter( Boolean )
+		.join( '' );
 }
 
-class PieChart extends Component {
-	state = {
-		data: null,
-		dataTotal: 0,
-	};
+function PieChart( {
+	data,
+	title = null,
+	donut = false,
+	startAngle = -Math.PI,
+	hasTooltip = false,
+	svgSize = SVG_SIZE,
+} ) {
+	const translate = useTranslate();
+	const [ tooltip, setTooltip ] = useState( null );
 
-	chartRef = createRef();
+	const dataTotal = data.reduce( ( sum, { value } ) => sum + value, 0 );
+	const radius = svgSize / 2;
 
-	// Listen to mousemove and mouseleave events on the chart to operate the tooltip.
-	bindEvents = ( svg, data, svgSize ) => {
-		const dataTotal = this.state.dataTotal;
-		const tooltip = d3Select( '.pie-chart__tooltip' );
-
-		const updateTooltipWhenMouseMove = throttle(
-			( coordinates, current ) => {
-				const percent =
-					dataTotal > 0 ? Math.round( ( current.value / dataTotal ) * 100 ).toString() : '0';
-
-				tooltip.style( 'left', coordinates[ 0 ] + svgSize / 2 + TOOLTIP_OFFSET_X + 'px' );
-				tooltip.style( 'top', coordinates[ 1 ] + svgSize / 2 + TOOLTIP_OFFSET_Y + 'px' );
-				tooltip.style( 'visibility', 'visible' );
-				tooltip.html(
-					`${ current.icon }<div class="pie-chart__tooltip-content"><div>${ current.name }</div><div>${ percent }%</div></div>`
-				);
-			},
-			30,
-			{
-				leading: true,
-				trailing: false,
-			}
-		);
-
-		svg.selectAll( 'path' ).on( 'mousemove', function () {
-			const coordinates = d3Mouse( this );
-			const current = data.find( ( datum ) => {
-				return datum.className === d3Select( this ).attr( 'data-key' );
-			} );
-
-			updateTooltipWhenMouseMove( coordinates, current );
-		} );
-
-		svg.selectAll( 'path' ).on( 'mouseleave', () => {
-			tooltip.style( 'visibility', 'hidden' );
+	const showTooltip = ( event, datum ) => {
+		const { left, top } = event.currentTarget.ownerSVGElement.getBoundingClientRect();
+		setTooltip( {
+			datum,
+			style: { left: event.clientX - left + TOOLTIP_OFFSET_X, top: event.clientY - top },
 		} );
 	};
 
-	static getDerivedStateFromProps( nextProps, prevState ) {
-		if ( nextProps.data !== prevState.data ) {
-			return {
-				data: nextProps.data,
-				dataTotal: nextProps.data.reduce( ( sum, { value } ) => sum + value, 0 ),
-				transformedData: transformData( nextProps.data, {
-					donut: nextProps.donut,
-					startAngle: nextProps.startAngle,
-					svgSize: nextProps.svgSize,
-				} ),
-			};
-		}
+	const renderSlices = () => {
+		let endAngle = startAngle;
 
-		return null;
-	}
+		return sortData( data ).map( ( datum ) => {
+			const sliceStart = endAngle;
+			endAngle += ( datum.value / dataTotal ) * 2 * Math.PI;
 
-	renderPieChart() {
-		const { transformedData } = this.state;
-
-		return transformedData.map( ( datum ) => {
 			return (
 				<path
-					className={ `pie-chart__chart-section-${ datum.sectionNum } pie-chart__chart-section-${ datum.className }` }
+					className={ `pie-chart__chart-section-${ datum.sectionNum }` }
 					key={ datum.name }
-					d={ datum.path }
-					data-key={ datum.className }
+					d={ getSlicePath( sliceStart, endAngle, radius, donut ? svgSize / 4 : 0 ) }
+					onMouseMove={ hasTooltip ? ( event ) => showTooltip( event, datum ) : undefined }
+					onMouseLeave={ hasTooltip ? () => setTooltip( null ) : undefined }
 				/>
 			);
 		} );
-	}
+	};
 
-	renderEmptyChart( svgSize ) {
-		return (
-			<circle cx={ 0 } cy={ 0 } r={ svgSize / 2 } className="pie-chart__chart-drawing-empty" />
-		);
-	}
-
-	componentDidMount() {
-		if ( this.props.hasTooltip ) {
-			this.bindEvents( d3Select( this.chartRef.current ), this.state.data, this.props.svgSize );
-		}
-	}
-
-	render() {
-		const { title, translate, hasTooltip, svgSize } = this.props;
-		const { dataTotal } = this.state;
-
-		return (
-			<div className="pie-chart">
-				{ hasTooltip ? (
-					<div className="pie-chart__chart-container">
-						<div className="pie-chart__tooltip"></div>
-
-						<svg
-							ref={ this.chartRef }
-							className="pie-chart__chart-drawing"
-							width={ svgSize }
-							height={ svgSize }
-							viewBox={ `0 0 ${ svgSize } ${ svgSize }` }
-							preserveAspectRatio="xMidYMid meet"
-						>
-							<g transform={ `translate(${ svgSize / 2 }, ${ svgSize / 2 })` }>
-								{ dataTotal > 0 ? this.renderPieChart() : this.renderEmptyChart( svgSize ) }
-							</g>
-						</svg>
-					</div>
+	const chart = (
+		<svg
+			className="pie-chart__chart-drawing"
+			width={ hasTooltip ? svgSize : undefined }
+			height={ hasTooltip ? svgSize : undefined }
+			viewBox={ `0 0 ${ svgSize } ${ svgSize }` }
+			preserveAspectRatio="xMidYMid meet"
+		>
+			<g transform={ `translate(${ radius }, ${ radius })` }>
+				{ dataTotal > 0 ? (
+					renderSlices()
 				) : (
-					<svg
-						className="pie-chart__chart-drawing"
-						viewBox={ `0 0 ${ svgSize } ${ svgSize }` }
-						preserveAspectRatio="xMidYMid meet"
-					>
-						<g transform={ `translate(${ svgSize / 2 }, ${ svgSize / 2 })` }>
-							{ dataTotal > 0 ? this.renderPieChart() : this.renderEmptyChart( svgSize ) }
-						</g>
-					</svg>
+					<circle cx={ 0 } cy={ 0 } r={ radius } className="pie-chart__chart-drawing-empty" />
 				) }
+			</g>
+		</svg>
+	);
 
-				{ title && (
-					<h2 className="pie-chart__title">
-						{ 'string' === typeof title ? title : title( translate, dataTotal ) }
-					</h2>
-				) }
-			</div>
-		);
-	}
+	return (
+		<div className="pie-chart">
+			{ hasTooltip ? (
+				<div className="pie-chart__chart-container">
+					{ tooltip && (
+						<div className="pie-chart__tooltip" style={ tooltip.style }>
+							{ tooltip.datum.icon }
+							<div className="pie-chart__tooltip-content">
+								<div>{ tooltip.datum.name }</div>
+								<div>{ Math.round( ( tooltip.datum.value / dataTotal ) * 100 ) }%</div>
+							</div>
+						</div>
+					) }
+					{ chart }
+				</div>
+			) : (
+				chart
+			) }
+
+			{ title && (
+				<h2 className="pie-chart__title">
+					{ 'string' === typeof title ? title : title( translate, dataTotal ) }
+				</h2>
+			) }
+		</div>
+	);
 }
 
-PieChart.defaultProps = {
-	donut: false,
-	startAngle: -Math.PI,
-	hasTooltip: false,
-	svgSize: SVG_SIZE,
-};
-
-export default localize( PieChart );
+export default PieChart;

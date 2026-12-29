@@ -9,7 +9,7 @@ import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
 import DomainDnsScreen from '..';
-import { render, queryClient as appQueryClient } from '../../../../../../test-utils';
+import { queryClient as appQueryClient, render, renderLoaded } from '../../../../../../test-utils';
 
 const domainName = 'example.com';
 
@@ -86,7 +86,7 @@ describe( '<DomainDnsScreen>', () => {
 		mockDnsApiRequest( [] );
 		mockPreferencesApiRequest();
 
-		render( <DomainDnsScreen /> );
+		await renderLoaded( <DomainDnsScreen /> );
 
 		expect( await screen.findByText( 'Email setup' ) ).toBeVisible();
 	} );
@@ -96,7 +96,7 @@ describe( '<DomainDnsScreen>', () => {
 		mockDnsApiRequest( [] );
 		mockPreferencesApiRequest();
 
-		render( <DomainDnsScreen /> );
+		await renderLoaded( <DomainDnsScreen /> );
 
 		expect( await screen.findByText( 'Add record' ) ).toBeVisible();
 		expect( screen.queryByText( 'Email setup' ) ).not.toBeInTheDocument();
@@ -155,7 +155,7 @@ describe( '<DomainDnsScreen>', () => {
 		mockDnsApiRequest( [ { type: 'A', name: domainName, data: '192.0.2.1' } ] );
 		mockPreferencesApiRequest();
 
-		render( <DomainDnsScreen /> );
+		await renderLoaded( <DomainDnsScreen /> );
 
 		expect( await screen.findByText( CNAME_WARNING ) ).toBeVisible();
 	} );
@@ -175,7 +175,7 @@ describe( '<DomainDnsScreen>', () => {
 		const user = userEvent.setup();
 
 		// The dismissal is saved optimistically into the app's query client.
-		render( <DomainDnsScreen />, { queryClient: appQueryClient } );
+		await renderLoaded( <DomainDnsScreen />, { queryClient: appQueryClient } );
 
 		expect( await screen.findByText( A_RECORDS_WARNING ) ).toBeVisible();
 		expect( screen.getByText( CNAME_WARNING ) ).toBeVisible();
@@ -203,7 +203,7 @@ describe( '<DomainDnsScreen>', () => {
 			.post( '/rest/v1.1/me/preferences' )
 			.reply( 200, { calypso_preferences: {} } );
 
-		render( <DomainDnsScreen /> );
+		await renderLoaded( <DomainDnsScreen /> );
 
 		expect( await screen.findByText( '192.0.2.1' ) ).toBeVisible();
 		expect( screen.queryByText( A_RECORDS_WARNING ) ).not.toBeInTheDocument();
@@ -234,7 +234,7 @@ describe( '<DomainDnsScreen>', () => {
 		const user = userEvent.setup();
 
 		// The restore refetches the DNS records through the app's query client.
-		render( <DomainDnsScreen />, { queryClient: appQueryClient } );
+		await renderLoaded( <DomainDnsScreen />, { queryClient: appQueryClient } );
 
 		expect( await screen.findByText( '192.0.2.1' ) ).toBeVisible();
 		expect( screen.queryByText( A_RECORDS_WARNING ) ).not.toBeInTheDocument();
@@ -265,7 +265,7 @@ describe( '<DomainDnsScreen>', () => {
 		] );
 		const user = userEvent.setup();
 
-		render( <DomainDnsScreen />, { queryClient: appQueryClient } );
+		await renderLoaded( <DomainDnsScreen />, { queryClient: appQueryClient } );
 
 		expect( await screen.findByText( A_RECORDS_WARNING ) ).toBeVisible();
 		await user.click( screen.getByRole( 'button', { name: 'Restore default A records' } ) );
@@ -293,7 +293,7 @@ describe( '<DomainDnsScreen>', () => {
 				return { calypso_preferences: {} };
 			} );
 
-		render( <DomainDnsScreen /> );
+		await renderLoaded( <DomainDnsScreen /> );
 
 		expect( await screen.findByText( 'www' ) ).toBeVisible();
 		await waitFor( () => expect( clearPreference.isDone() ).toBe( true ) );
@@ -310,7 +310,7 @@ describe( '<DomainDnsScreen>', () => {
 		] );
 		const user = userEvent.setup();
 
-		render( <DomainDnsScreen /> );
+		await renderLoaded( <DomainDnsScreen /> );
 
 		expect( await screen.findByText( '192.0.2.1' ) ).toBeVisible();
 		expect( screen.getByText( 'v=spf1 -all' ) ).toBeVisible();
@@ -329,7 +329,7 @@ describe( '<DomainDnsScreen>', () => {
 		mockDnsApiRequest( [ { id: '2', type: 'A', name: domainName, data: '192.0.2.1' } ] );
 		const user = userEvent.setup();
 
-		render( <DomainDnsScreen /> );
+		await renderLoaded( <DomainDnsScreen /> );
 
 		expect( await screen.findByText( '192.0.2.1' ) ).toBeVisible();
 
@@ -353,7 +353,7 @@ describe( '<DomainDnsScreen>', () => {
 		] );
 		const user = userEvent.setup();
 
-		render( <DomainDnsScreen /> );
+		await renderLoaded( <DomainDnsScreen /> );
 
 		expect( await screen.findByText( '192.0.2.1' ) ).toBeVisible();
 
@@ -387,7 +387,7 @@ describe( '<DomainDnsScreen>', () => {
 		mockDnsApiRequest( [] );
 		mockPreferencesApiRequest();
 
-		render( <DomainDnsScreen /> );
+		await renderLoaded( <DomainDnsScreen /> );
 
 		expect(
 			await screen.findByText(
@@ -408,7 +408,7 @@ describe( '<DomainDnsScreen>', () => {
 			.reply( 200, {} );
 		const user = userEvent.setup();
 
-		render( <DomainDnsScreen /> );
+		await renderLoaded( <DomainDnsScreen /> );
 
 		expect( await screen.findByText( 'v=spf1 -all' ) ).toBeVisible();
 

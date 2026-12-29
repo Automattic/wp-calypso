@@ -1,9 +1,8 @@
-/**
- * The Help Center article view can't load WooCommerce.com docs yet (WOOPUBR-2241), and on
- * WooCommerce.com a link that opens in the same tab replaces the page the chat is on.
- */
-export const isWooCommerceComLink = ( href: string ) =>
+const isWooCommerceComLink = ( href: string ) =>
 	/^https?:\/\/(?:[\w-]+\.)*woocommerce\.com(?:[/?#:]|$)/i.test( href );
+
+const isWooCommerceComDocLink = ( href: string ) =>
+	/^https?:\/\/(?:www\.)?woocommerce\.com\/document\/[^/?#]/i.test( href );
 
 /**
  * Whether the Help Center runs on WooCommerce.com, its staging site or a local copy
@@ -12,3 +11,17 @@ export const isWooCommerceComLink = ( href: string ) =>
  */
 export const isOnWooCommerceCom = () =>
 	/(?:^|\.)woocommerce\.(?:com|test)$/i.test( window.location.hostname );
+
+/**
+ * Whether a link is a WooCommerce.com doc that the article view can show. Only on WooCommerce.com,
+ * where the docs load from its own REST API.
+ */
+export const isWooDocForArticleView = ( href: string ) =>
+	isOnWooCommerceCom() && isWooCommerceComDocLink( href );
+
+/**
+ * Whether a link must open in a new tab because, on WooCommerce.com, it would otherwise replace the
+ * page the chat is on: its pages that aren't docs, such as product pages.
+ */
+export const isWooPageForNewTab = ( href: string ) =>
+	isOnWooCommerceCom() && isWooCommerceComLink( href ) && ! isWooCommerceComDocLink( href );

@@ -2,6 +2,7 @@ import { Spinner } from '@automattic/components';
 import { useAddOnPurchaseStatus } from '@automattic/data-stores/src/add-ons';
 import { Button, Notice } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import SupportButton from 'calypso/components/support-button';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { AddOnCardLayout, AddOnCardStatus } from 'calypso/sites/components/add-ons/add-ons-card';
 import { useBundlePluginInstall } from '../hooks/use-bundle-plugin-install';
@@ -28,7 +29,11 @@ const BundleAddOnCard = ( { addOnMeta, siteId, highlightFeatured }: Props ) => {
 	};
 
 	let notice: ReactNode = null;
-	if ( state === 'unknown' ) {
+	if ( state === 'stuck' ) {
+		notice = __(
+			'Your site is taking longer than expected to get ready for this extension. Please contact support for help.'
+		);
+	} else if ( state === 'unknown' ) {
 		notice = __( 'We could not load the plugins of your site. Reload the page to try again.' );
 	} else if ( error ) {
 		notice = error.message || __( 'The installation failed. Please try again.' );
@@ -47,7 +52,7 @@ const BundleAddOnCard = ( { addOnMeta, siteId, highlightFeatured }: Props ) => {
 			billing={ __( 'Powered by WooCommerce' ) }
 		>
 			<div className="add-ons-card__bundle-footer">
-				{ notice && ( state === 'not-installed' || state === 'unknown' ) && (
+				{ notice && [ 'not-installed', 'unknown', 'stuck' ].includes( state ) && (
 					<Notice status="error" isDismissible={ false }>
 						{ notice }
 					</Notice>
@@ -64,6 +69,7 @@ const BundleAddOnCard = ( { addOnMeta, siteId, highlightFeatured }: Props ) => {
 							{ __( 'Install' ) }
 						</Button>
 					) }
+					{ state === 'stuck' && <SupportButton isLink={ false } skipToContactOptions /> }
 				</div>
 			</div>
 		</AddOnCardLayout>

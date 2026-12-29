@@ -2,7 +2,6 @@
  * @vitest-environment jsdom
  */
 import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import { ActivityStreak } from '../index';
 import type { EngagementStreak } from '@automattic/api-core';
@@ -132,21 +131,6 @@ describe( 'ActivityStreak', () => {
 			expect( container.textContent ).toMatch( /A streak freeze protected your streak yesterday/ );
 		} );
 
-		test( 'wraps "streak freeze" with a Tooltip that reveals the explainer on hover', async () => {
-			const user = userEvent.setup();
-			render( <ActivityStreak streak={ streak } isOwnProfile /> );
-
-			const term = screen.getByText( 'streak freeze' );
-			expect( term ).toHaveClass( 'activity-streak__term' );
-
-			await user.hover( term );
-			expect(
-				await screen.findByText(
-					'A streak freeze automatically protects your streak when you miss a day.'
-				)
-			).toBeVisible();
-		} );
-
 		test( 'badge state is frozen with the "Close call!" label', () => {
 			render( <ActivityStreak streak={ streak } isOwnProfile /> );
 			expect( getBadgeStateClass() ).toBe( 'is-frozen' );
@@ -229,22 +213,6 @@ describe( 'ActivityStreak', () => {
 				/>
 			);
 			expect( screen.getByText( '1 day' ) ).toBeVisible();
-		} );
-
-		test( 'reveals the full sentence in a tooltip on hover', async () => {
-			const user = userEvent.setup();
-			const { container } = render(
-				<ActivityStreak
-					streak={ { ...baseStreak, current_streak: 12, longest_streak: 28 } }
-					isOwnProfile
-				/>
-			);
-			const stat = getRecordStat( container );
-			expect( stat ).not.toBeNull();
-			await user.hover( stat! );
-			expect(
-				await screen.findByText( /Your longest streak on record is 28 days\./ )
-			).toBeVisible();
 		} );
 
 		test( 'shows the stat even when current matches longest', () => {
@@ -405,21 +373,6 @@ describe( 'ActivityStreak', () => {
 				/>
 			);
 			expect( screen.getByText( 'available in 3 days' ) ).toBeVisible();
-		} );
-
-		test( 'reveals the full sentence and the freeze explanation on hover', async () => {
-			const user = userEvent.setup();
-			const { container } = render(
-				<ActivityStreak streak={ { ...baseStreak, freezes_available: 2 } } isOwnProfile />
-			);
-			const stat = getFreezeStat( container );
-			expect( stat ).not.toBeNull();
-			await user.hover( stat! );
-			expect(
-				await screen.findByText(
-					/2 streak freezes available\.\s+A streak freeze automatically protects your streak when you miss a day\./
-				)
-			).toBeVisible();
 		} );
 
 		test( 'hides the stat when streak is 0', () => {

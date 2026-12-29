@@ -22,9 +22,7 @@ object CalypsoE2ETestsBuildTemplate : Template({
 	}
 
   	params {
-		param("env.NODE_CONFIG_ENV", "test")
 		param("env.PLAYWRIGHT_BROWSERS_PATH", "0")
-		param("env.LOCALE", "en")
 		throttleActionParams()
 		// required in the CTRF report
 		param("env.BRANCH_NAME", "%teamcity.build.branch%")
@@ -67,6 +65,20 @@ object CalypsoE2ETestsBuildTemplate : Template({
 			name = "Prepare environment"
       		id = "prepare_e2e_environment"
 			scriptContent = """
+				# Get the preview URLs while the dependencies install, because
+				# calypso.live needs about 30 seconds to load a new image.
+				if [[ -n "%DOCKER_IMAGE_BUILD_NUMBER%" ]]; then
+					if [[ -n "%CALYPSO_BASE_URL%" || -n "%DASHBOARD_BASE_URL%" ]]; then
+						echo "ERROR: DOCKER_IMAGE_BUILD_NUMBER can't be combined with CALYPSO_BASE_URL or DASHBOARD_BASE_URL."
+						exit 1
+					fi
+					URL_DIR=${'$'}(mktemp -d)
+					./bin/get-calypso-live-url.sh %DOCKER_IMAGE_BUILD_NUMBER% > "${'$'}URL_DIR/calypso" &
+					CALYPSO_PID=${'$'}!
+					./bin/get-calypso-live-url.sh %DOCKER_IMAGE_BUILD_NUMBER% dashboard > "${'$'}URL_DIR/dashboard" &
+					DASHBOARD_PID=${'$'}!
+				fi
+
 				# Install deps
 				yarn workspaces focus wp-e2e-tests @automattic/calypso-e2e
 
@@ -75,95 +87,24 @@ object CalypsoE2ETestsBuildTemplate : Template({
 
 				# Build packages
 				yarn workspace @automattic/calypso-e2e build
-			""".trimIndent()
-			dockerImage = "%docker_image_e2e%"
-		}
 
-		bashNodeScript {
-			name = "Determine Calypso URL"
-			id = "determine_calypso_url"
-			scriptContent = """
-				echo "Determining Calypso URL"
-				FINAL_URL=""
-
-				# Check if both DOCKER_IMAGE_BUILD_NUMBER and CALYPSO_BASE_URL are set
-				if [[ -n "%DOCKER_IMAGE_BUILD_NUMBER%" && -n "%CALYPSO_BASE_URL%" ]]; then
-					echo "ERROR: Both DOCKER_IMAGE_BUILD_NUMBER and CALYPSO_BASE_URL are set. Please set only one of them."
-					exit 1
-				fi
-
-				# If DOCKER_IMAGE_BUILD_NUMBER is set, use it to get the Calypso URL
+				# Set the URL parameters for other steps to use.
 				if [[ -n "%DOCKER_IMAGE_BUILD_NUMBER%" ]]; then
-					echo "Getting Calypso url for build %DOCKER_IMAGE_BUILD_NUMBER%"
-					chmod +x ./bin/get-calypso-live-url.sh
-					FINAL_URL=${'$'}(./bin/get-calypso-live-url.sh %DOCKER_IMAGE_BUILD_NUMBER%)
-					if [[ ${'$'}? -ne 0 ]]; then
-						# Command failed. script result contains stderr
-						echo ${'$'}FINAL_URL
-						exit 1
-					fi
-				elif [[ -n "%CALYPSO_BASE_URL%" ]]; then
-					# CALYPSO_BASE_URL is already set, use it directly
-					echo "Using provided CALYPSO_BASE_URL: %CALYPSO_BASE_URL%"
-					FINAL_URL="%CALYPSO_BASE_URL%"
-				else
-					echo "ERROR: Neither DOCKER_IMAGE_BUILD_NUMBER nor CALYPSO_BASE_URL is set. Please set one of them."
-					exit 1
+					wait ${'$'}CALYPSO_PID
+					echo "##teamcity[setParameter name='CALYPSO_BASE_URL' value='${'$'}(cat "${'$'}URL_DIR/calypso")']"
+					wait ${'$'}DASHBOARD_PID
+					echo "##teamcity[setParameter name='DASHBOARD_BASE_URL' value='${'$'}(cat "${'$'}URL_DIR/dashboard")']"
 				fi
-
-				# Set the CALYPSO_BASE_URL parameter for other steps to use
-				echo "CALYPSO_BASE_URL: ${'$'}FINAL_URL"
-				echo "##teamcity[setParameter name='CALYPSO_BASE_URL' value='${'$'}FINAL_URL']"
 			""".trimIndent()
 			dockerImage = "%docker_image_e2e%"
 		}
-
-		bashNodeScript {
-			name = "Determine Dashboard URL"
-			id = "determine_dashboard_url"
-			scriptContent = """
-				# Only run if DASHBOARD_BASE_URL needs to be determined
-				if [[ -z "%DASHBOARD_BASE_URL%" && -z "%DOCKER_IMAGE_BUILD_NUMBER%" ]]; then
-					echo "DASHBOARD_BASE_URL not needed, skipping"
-					exit 0
-				fi
-
-				echo "Determining Dashboard URL"
-				FINAL_URL=""
-
-				# Check if both DOCKER_IMAGE_BUILD_NUMBER and DASHBOARD_BASE_URL are set
-				if [[ -n "%DOCKER_IMAGE_BUILD_NUMBER%" && -n "%DASHBOARD_BASE_URL%" ]]; then
-					echo "ERROR: Both DOCKER_IMAGE_BUILD_NUMBER and DASHBOARD_BASE_URL are set. Please set only one of them."
-					exit 1
-				fi
-
-				# If DOCKER_IMAGE_BUILD_NUMBER is set, use it to get the Dashboard URL
-				if [[ -n "%DOCKER_IMAGE_BUILD_NUMBER%" ]]; then
-					echo "Getting Dashboard url for build %DOCKER_IMAGE_BUILD_NUMBER%"
-					chmod +x ./bin/get-calypso-live-url.sh
-					FINAL_URL=${'$'}(./bin/get-calypso-live-url.sh %DOCKER_IMAGE_BUILD_NUMBER% dashboard)
-					if [[ ${'$'}? -ne 0 ]]; then
-						# Command failed. script result contains stderr
-						echo ${'$'}FINAL_URL
-						exit 1
-					fi
-				elif [[ -n "%DASHBOARD_BASE_URL%" ]]; then
-					# DASHBOARD_BASE_URL is already set, use it directly
-					echo "Using provided DASHBOARD_BASE_URL: %DASHBOARD_BASE_URL%"
-					FINAL_URL="%DASHBOARD_BASE_URL%"
-				fi
-
-				# Set the DASHBOARD_BASE_URL parameter for other steps to use
-				echo "DASHBOARD_BASE_URL: ${'$'}FINAL_URL"
-				echo "##teamcity[setParameter name='DASHBOARD_BASE_URL' value='${'$'}FINAL_URL']"
-			""".trimIndent()
-			dockerImage = "%docker_image_e2e%"
-		}
-
 
 		bashNodeScript {
 			name = "Set extra environment variables"
 			id = "set_extra_env_vars"
+			conditions {
+				matches("EXTRA_ENV_VARS", ".+")
+			}
 			scriptContent = """
 				# Parse EXTRA_ENV_VARS param (KEY=value pairs) and set as TeamCity env params.
 				# Pairs are separated by semicolons. A value with no semicolon keeps the
@@ -186,6 +127,12 @@ object CalypsoE2ETestsBuildTemplate : Template({
 			name = "Run e2e tests"
 			id = "run_tests"
 			scriptContent = """
+				# Without its preview, the build would test localhost and most tests would fail.
+				# Needs a buildProblem, because exit codes are ignored (nonZeroExitCode = false).
+				if [[ -n "%DOCKER_IMAGE_BUILD_NUMBER%" && ( -z "%CALYPSO_BASE_URL%" || -z "%DASHBOARD_BASE_URL%" ) ]]; then
+					echo "##teamcity[buildProblem description='The tests did not run because there is no Calypso Live site for your branch. The branch is probably out of date. Update it with the latest trunk, and the checks will run again. If that does not help, check the Prepare environment step.' identity='e2e_no_preview']"
+					exit 1
+				fi
 
 				# Resolve the Playwright grep flag. When IGNORE_TEST_GROUP_FOR_E2E_CHANGES is
 				# "true", adapt TEST_GROUP to the changed E2E files (union with changed specs,
@@ -279,8 +226,6 @@ object CalypsoE2ETestsBuildTemplate : Template({
 			name = "Upload CTRF report"
 			id = "upload_ctrf_report"
 			scriptContent = """
-				export E2E_SECRETS_KEY="%E2E_SECRETS_ENCRYPTION_KEY_CURRENT%"
-
 				# Find and upload CTRF report if it exists
 				CTRF_REPORT=${'$'}(find test/e2e/output -name "ctrf-report-*.json" -type f | head -n 1)
 

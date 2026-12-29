@@ -1,5 +1,6 @@
 import { isSameOrigin } from '@automattic/calypso-url';
 import { HelpCenter } from '@automattic/data-stores';
+import { isWooDocForArticleView } from '@automattic/odie-client';
 import { isThisASupportArticleLink } from '@automattic/urls';
 import { useViewportMatch } from '@wordpress/compose';
 import { useDispatch } from '@wordpress/data';
@@ -45,6 +46,90 @@ export const useContentFilter = (
 
 	const filters = useMemo(
 		() => [
+			/**
+			 * In a WooCommerce.com doc, make links to other docs open within the Help Center.
+			 */
+			{
+				pattern: 'a[href]',
+				action: ( element: HTMLAnchorElement ) => {
+					const page = isWooDocForArticleView( link ) && canParse( link );
+					const target = page && canParse( element.getAttribute( 'href' ) as string, link );
+					if ( ! target ) {
+						return;
+					}
+
+					// A linked image opens its full-size file, which would replace the page.
+					const image = element.querySelector( 'img' );
+					if ( image ) {
+						element.replaceWith( image );
+						return;
+					}
+
+					// The jump-to filter below handles links to a section of this doc.
+					if ( target.hash && target.origin + target.pathname === page.origin + page.pathname ) {
+						element.setAttribute( 'href', target.hash );
+						element.removeAttribute( 'target' );
+						return;
+					}
+
+					element.setAttribute( 'href', target.href );
+					if ( isWooDocForArticleView( target.href ) ) {
+						element.removeAttribute( 'target' );
+						element.onclick = ( event: Event ) => {
+							event.preventDefault();
+							navigate( `/post?link=${ encodeURIComponent( target.href ) }` );
+						};
+					}
+				},
+			},
+
+			/**
+			 * In a WooCommerce.com doc, make videos play and fit the page. Wistia's need its script,
+			 * which doesn't run here, so show the same video in Wistia's own frame.
+			 */
+			{
+				pattern: '.wistia_embed, wistia-player, iframe.youtube-player',
+				action: ( element: HTMLElement ) => {
+					if (
+						! isWooDocForArticleView( link ) ||
+						element.matches( '.wp-block-embed__wrapper > iframe' )
+					) {
+						return;
+					}
+
+					let frame = element;
+					if ( element.tagName !== 'IFRAME' ) {
+						const id =
+							element.getAttribute( 'media-id' ) ??
+							element.className.match( /\bwistia_async_(\w+)/ )?.[ 1 ];
+						if ( ! id ) {
+							return;
+						}
+						frame = document.createElement( 'iframe' );
+						frame.setAttribute(
+							'src',
+							`https://fast.wistia.net/embed/iframe/${ encodeURIComponent( id ) }?dnt=1`
+						);
+						frame.setAttribute( 'title', __( 'Video', 'help-center' ) );
+						frame.setAttribute( 'allow', 'autoplay; fullscreen' );
+						frame.setAttribute( 'allowfullscreen', '' );
+						frame.setAttribute( 'loading', 'lazy' );
+						frame.style.border = '0';
+					}
+
+					// The wrapper's styles size the frame. Boxes of the video's own would add to its height.
+					const embed = element.closest( '.wp-block-embed__wrapper' );
+					if ( embed ) {
+						embed.replaceChildren( frame );
+						return;
+					}
+					const wrapper = document.createElement( 'div' );
+					wrapper.className = 'wp-block-embed__wrapper';
+					( element.closest( '.wistia_responsive_padding' ) ?? element ).replaceWith( wrapper );
+					wrapper.append( frame );
+				},
+			},
+
 			/**
 			 * Make support article links open within the Help Center.
 			 */

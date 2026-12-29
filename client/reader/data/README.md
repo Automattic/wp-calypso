@@ -12,12 +12,12 @@ Dependencies flow one way: `api-queries` imports from `api-core`, and consumer h
 
 The examples below trace two real, correctly-located domains: **sites** (a simple read) and **lists** (mutations).
 
-## 1. Fetcher / mutator (`packages/api-core/src/read-<name>/`)
+## 1. Fetcher / mutator (`packages/api-core/src/reader-<name>/`)
 
 A pure function that performs the HTTP call. Always import `wpcom` from `../wpcom-fetcher` — never call `wpcom-proxy-request` or `fetch` directly. `encodeURIComponent` any value interpolated into the path.
 
 ```ts
-// packages/api-core/src/read-sites/fetchers.ts
+// packages/api-core/src/reader-sites/fetchers.ts
 import { addQueryArgs } from '@wordpress/url';
 import { wpcom } from '../wpcom-fetcher';
 import type { ReadSiteResponse } from './types';
@@ -33,16 +33,16 @@ export const fetchReadSite = ( siteId: number ): Promise< ReadSiteResponse > =>
 	} );
 ```
 
-Mutators (POST/DELETE) live in `mutators.ts` next to the fetchers — e.g. `followReadList` / `deleteReadList` in `packages/api-core/src/read-lists/mutators.ts`.
+Mutators (POST/DELETE) live in `mutators.ts` next to the fetchers — e.g. `followReadList` / `deleteReadList` in `packages/api-core/src/reader-lists/mutators.ts`.
 
 Files per module: `fetchers.ts`, `mutators.ts`, `types.ts`, `index.ts` (barrel). Then re-export the module from `packages/api-core/src/index.ts`.
 
-## 2. Query / mutation options (`packages/api-queries/src/read-<name>.ts`)
+## 2. Query / mutation options (`packages/api-queries/src/reader-<name>.ts`)
 
 Wrap the fetcher in `queryOptions()`. Response→domain normalization belongs in `select` (keeps components free of API shapes). Re-export from `packages/api-queries/src/index.ts`.
 
 ```ts
-// packages/api-queries/src/read-site.ts
+// packages/api-queries/src/reader-sites.ts
 export const readSiteQuery = ( siteId?: number | string ) => {
 	const coerced = typeof siteId === 'string' ? Number( siteId ) : siteId;
 	const id = typeof coerced === 'number' && Number.isFinite( coerced ) ? coerced : undefined;
@@ -60,12 +60,12 @@ export const readSiteQuery = ( siteId?: number | string ) => {
 - **Query key**: always prefixed `[ 'read', '<domain>', …params ]`. The prefix lets mutations invalidate a whole domain in one call.
 - **`staleTime`**: scale to the data's change-rate — slowly-changing entities like a site can sit at a day (`readSiteQuery` uses `ONE_DAY_MS`); data with external change events (payments, server-side mutations) wants ~1 min. Confirm with backend when unsure.
 - **`enabled`**: set it whenever a param can be null/empty so the query doesn't fire with `undefined`.
-- **Pagination**: use `useInfiniteQuery` with a `getNextPageParam` derived from the API's real contract (page caps, `total` counts) — not assumed page sizes. See `read-follows.ts`.
+- **Pagination**: use `useInfiniteQuery` with a `getNextPageParam` derived from the API's real contract (page caps, `total` counts) — not assumed page sizes. See `reader-follows.ts`.
 
 **Mutation factories must accept the consumer's `QueryClient`** — Calypso boots its own client, so a factory that closes over the singleton invalidates the wrong cache. See [the rule in AGENTS.md](../AGENTS.md#mutation-factories-must-accept-the-consumers-queryclient). Cache-touching side effects go in `onSuccess`; user-facing side effects (notices, navigation) stay in the _consumer_, not here.
 
 ```ts
-// packages/api-queries/src/read-lists.ts
+// packages/api-queries/src/reader-lists.ts
 export const followReadListMutation = ( queryClient: QueryClient ) =>
 	mutationOptions( {
 		mutationFn: ( { owner, slug }: { owner: string; slug: string } ) =>
@@ -124,9 +124,9 @@ For a real consumer that wraps a mutation factory and adds the success notice, s
 
 ## Reference implementations
 
-- **Simple read**: `read-sites` (`api-core/src/read-sites/`, `api-queries/src/read-site.ts`, consumer `client/reader/data/site/use-site.ts`).
-- **Mutations with the injected `QueryClient`**: `read-lists` (`api-queries/src/read-lists.ts`) — every mutation factory takes the caller's `QueryClient`.
-- **Infinite list + follow/unfollow + optimistic updates**: `read-follows` (`api-queries/src/read-follows.ts`, consumer `client/reader/data/site-subscriptions/`).
+- **Simple read**: `reader-sites` (`api-core/src/reader-sites/`, `api-queries/src/reader-sites.ts`, consumer `client/reader/data/site/use-site.ts`).
+- **Mutations with the injected `QueryClient`**: `reader-lists` (`api-queries/src/reader-lists.ts`) — every mutation factory takes the caller's `QueryClient`.
+- **Infinite list + follow/unfollow + optimistic updates**: `reader-follows` (`api-queries/src/reader-follows.ts`, consumer `client/reader/data/site-subscriptions/`).
 - **Optimistic cache surgery**: `client/reader/data/recommended-sites/` (`useDismissRecommendedSite`).
 
 ## Related docs

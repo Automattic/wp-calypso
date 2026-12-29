@@ -141,10 +141,10 @@ test( 'an unrelated signup or account link replaces an earlier login departure',
 			<ClaudeLoginButton responseHandler={ vi.fn() } { ...props } />,
 			getMcpOAuthQuery()
 		);
-		expect( readMcpOAuthHandoff( 'claude' ) ).toEqual( earlier );
+		expect( readMcpOAuthHandoff( 'claude', earlier ) ).toEqual( earlier );
 		fireEvent.click( screen.getByRole( 'button' ) );
 		expect( browserLocation.assign ).toHaveBeenCalled();
-		expect( readMcpOAuthHandoff( 'claude' ) ).toBeNull();
+		expect( readMcpOAuthHandoff( 'claude', earlier ) ).toBeNull();
 		unmount();
 	}
 } );

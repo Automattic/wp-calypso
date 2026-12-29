@@ -1,6 +1,6 @@
 import fs from 'fs/promises';
 import path from 'path';
-import chalk from 'chalk';
+import { styleText } from 'util';
 import { BrowserContext, Cookie, Page, errors } from 'playwright';
 import { TestAccountName } from '..';
 import { getAccountSiteURL, getCalypsoURL } from '../data-helper';
@@ -394,7 +394,7 @@ export class TestAccount {
 		const { DEBUG } = process.env;
 		if ( DEBUG && DEBUG !== 'false' ) {
 			console.log(
-				`${ chalk.bold( chalk.magenta( `TestAccount:${ this.accountName }` ) ) } => ${ message }`
+				`${ styleText( [ 'bold', 'magenta' ], `TestAccount:${ this.accountName }` ) } => ${ message }`
 			);
 		}
 	}
