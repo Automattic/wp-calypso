@@ -16,6 +16,7 @@ const mockSmooch = vi.hoisted( () => ( {
 vi.mock( 'smooch', () => ( { default: mockSmooch } ) );
 
 const mockRemoveUnreadReplies = vi.hoisted( () => vi.fn() );
+const mockGetUnreadConversations = vi.hoisted( () => vi.fn() );
 
 vi.mock( '@automattic/calypso-analytics', async () => ( {
 	...( await vi.importActual< typeof import( '@automattic/calypso-analytics' ) >(
@@ -25,7 +26,7 @@ vi.mock( '@automattic/calypso-analytics', async () => ( {
 } ) );
 
 vi.mock( '@automattic/odie-client/src/data', () => ( {
-	useGetUnreadConversations: () => vi.fn(),
+	useGetUnreadConversations: () => mockGetUnreadConversations,
 } ) );
 
 vi.mock( '../../embed/title', () => ( { blinkTitleWhileAway: vi.fn() } ) );
@@ -60,6 +61,9 @@ vi.mock( '@automattic/data-stores', () => ( {
 let mockIsEligibleForChat = true;
 // Changed by the tests of a message coming in: the chat only listens once it has loaded.
 let mockIsChatLoaded = false;
+// Changed by the unread count tests.
+let mockIsHelpCenterShown = false;
+let mockIsMinimized = false;
 // Changed by the integration tests.
 let mockZendeskIntegrationKey: string | null = null;
 
@@ -106,7 +110,8 @@ const mockSetIsChatLoaded = vi.fn();
 vi.mock( '@wordpress/data', () => ( {
 	useSelect: vi.fn( ( selector: ( s: unknown ) => unknown ) =>
 		selector( () => ( {
-			isHelpCenterShown: () => false,
+			isHelpCenterShown: () => mockIsHelpCenterShown,
+			getIsMinimized: () => mockIsMinimized,
 			getIsChatLoaded: () => mockIsChatLoaded,
 			getAreSoundNotificationsEnabled: () => false,
 			getHasPremiumSupport: () => false,
@@ -379,4 +384,42 @@ describe( 'HelpCenterSmooch – unread replies in the tab title', () => {
 			expect( mockRemoveUnreadReplies.mock.calls ).toEqual( expectedCalls );
 		}
 	);
+} );
+
+describe( 'HelpCenterSmooch – unread count for a reply', () => {
+	beforeEach( () => {
+		vi.clearAllMocks();
+		mockSmooch.init.mockResolvedValue( undefined );
+		mockSmooch.getConversationById.mockResolvedValue( {} );
+		mockIsChatLoaded = true;
+		mockIsHelpCenterShown = true;
+	} );
+
+	afterEach( () => {
+		mockIsChatLoaded = false;
+		mockIsHelpCenterShown = false;
+		mockIsMinimized = false;
+	} );
+
+	/**
+	 * A reply that came in while the Help Center was minimized stayed unread but didn't count on
+	 * the minimized Help Center, while an open Help Center leaves the count to the chat it shows.
+	 */
+	it.each( [
+		[ 'counts a reply while the Help Center is minimized', true, 1 ],
+		[ 'leaves the count to the chat while the Help Center is open', false, 0 ],
+	] )( '%s', async ( _name, isMinimized, times ) => {
+		mockIsMinimized = isMinimized;
+		render( <HelpCenterSmooch enableAuth /> );
+		const [ , hear ] =
+			mockSmooch.on.mock.calls.find( ( [ event ] ) => event === 'message:received' ) ?? [];
+		// The count is also read once when the chat loads.
+		mockGetUnreadConversations.mockClear();
+
+		await act( async () => {
+			hear( { role: 'business' }, { conversation: { id: 'conversation' } } );
+		} );
+
+		expect( mockGetUnreadConversations ).toHaveBeenCalledTimes( times );
+	} );
 } );

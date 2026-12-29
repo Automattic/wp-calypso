@@ -116,6 +116,7 @@ const HelpCenterSmooch: React.FC< {
 	);
 	const {
 		isHelpCenterShown,
+		isMinimized,
 		isChatLoaded,
 		areSoundNotificationsEnabled,
 		hasPremiumSupport,
@@ -124,6 +125,7 @@ const HelpCenterSmooch: React.FC< {
 		const helpCenterSelect: HelpCenterSelect = select( HELP_CENTER_STORE );
 		return {
 			isHelpCenterShown: helpCenterSelect.isHelpCenterShown(),
+			isMinimized: helpCenterSelect.getIsMinimized(),
 			isChatLoaded: helpCenterSelect.getIsChatLoaded(),
 			areSoundNotificationsEnabled: helpCenterSelect.getAreSoundNotificationsEnabled(),
 			hasPremiumSupport: helpCenterSelect.getHasPremiumSupport(),
@@ -181,13 +183,19 @@ const HelpCenterSmooch: React.FC< {
 				}
 			}
 
-			if ( isHelpCenterShown ) {
+			if ( isHelpCenterShown && ! isMinimized ) {
 				return;
 			}
 
 			Smooch.getConversationById( data?.conversation?.id ).then( () => getUnreadNotifications() );
 		},
-		[ isHelpCenterShown, areSoundNotificationsEnabled, blinksTitle, getUnreadNotifications ]
+		[
+			isHelpCenterShown,
+			isMinimized,
+			areSoundNotificationsEnabled,
+			blinksTitle,
+			getUnreadNotifications,
+		]
 	);
 
 	const disconnectedListener = useCallback( () => {
