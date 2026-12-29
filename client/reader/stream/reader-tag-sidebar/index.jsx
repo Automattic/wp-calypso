@@ -1,6 +1,6 @@
-import { Button } from '@automattic/components';
 import { addLocaleToPathLocaleInFront } from '@automattic/i18n-utils';
 import { formatNumberCompact } from '@automattic/number-formatters';
+import { Button } from '@wordpress/components';
 import { useTranslate } from 'i18n-calypso';
 import moment from 'moment';
 import { connect, useDispatch, useSelector } from 'react-redux';
@@ -122,7 +122,7 @@ const ReaderTagSidebar = ( {
 			) }
 			{ ! isLoggedIn && (
 				<div>
-					<Button primary onClick={ trackSignupClick }>
+					<Button variant="primary" __next40pxDefaultSize onClick={ trackSignupClick }>
 						{ translate( 'Join the WordPress.com community' ) }
 					</Button>
 				</div>

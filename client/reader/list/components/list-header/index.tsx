@@ -5,8 +5,8 @@ import {
 	readSubscribedListsQuery,
 	unfollowReadListMutation,
 } from '@automattic/api-queries';
-import { Button } from '@automattic/components';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Button } from '@wordpress/components';
 import { Icon, lock } from '@wordpress/icons';
 import { useTranslate } from 'i18n-calypso';
 import { useDispatch, useSelector } from 'react-redux';
@@ -166,7 +166,12 @@ const ReaderListHeader = ( props: ReaderListHeaderProps ) => {
 
 					{ list?.is_owner && editUrl && (
 						<div className="list-stream__header-edit">
-							<Button rel={ isExternal( editUrl ) ? 'external' : '' } href={ editUrl }>
+							<Button
+								variant="secondary"
+								__next40pxDefaultSize
+								rel={ isExternal( editUrl ) ? 'external' : '' }
+								href={ editUrl }
+							>
 								{ translate( 'Edit' ) }
 							</Button>
 						</div>

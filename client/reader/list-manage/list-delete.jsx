@@ -1,7 +1,8 @@
 import { deleteReadListMutation } from '@automattic/api-queries';
 import page from '@automattic/calypso-router';
-import { Button, Card, Dialog } from '@automattic/components';
+import { Card, Dialog } from '@automattic/components';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Button } from '@wordpress/components';
 import { useTranslate } from 'i18n-calypso';
 import { useState } from 'react';
 import { useDispatch } from 'react-redux';
@@ -38,7 +39,11 @@ function ListDelete( { list } ) {
 		<>
 			<Card>
 				<p>{ translate( 'Delete the list forever. Be careful - this is not reversible.' ) }</p>
-				<Button primary onClick={ () => setShowDeleteConfirmation( true ) }>
+				<Button
+					variant="primary"
+					__next40pxDefaultSize
+					onClick={ () => setShowDeleteConfirmation( true ) }
+				>
 					{ translate( 'Delete list' ) }
 				</Button>
 			</Card>

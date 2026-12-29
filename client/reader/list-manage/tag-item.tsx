@@ -3,8 +3,9 @@ import {
 	deleteReadListTagMutation,
 	readListItemsAllQuery,
 } from '@automattic/api-queries';
-import { Button, Card, Gridicon } from '@automattic/components';
+import { Card, Gridicon } from '@automattic/components';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Button } from '@wordpress/components';
 import { useTranslate } from 'i18n-calypso';
 import { useState } from 'react';
 import FollowButton from 'calypso/blocks/follow-button/button';
@@ -128,11 +129,15 @@ export default function TagItem( props: {
 			) }
 
 			{ ! isInList ? (
-				<Button primary onClick={ addItem }>
+				<Button variant="primary" __next40pxDefaultSize onClick={ addItem }>
 					{ translate( 'Add' ) }
 				</Button>
 			) : (
-				<Button primary onClick={ () => setShowDeleteConfirmation( true ) }>
+				<Button
+					variant="primary"
+					__next40pxDefaultSize
+					onClick={ () => setShowDeleteConfirmation( true ) }
+				>
 					{ translate( 'Remove' ) }
 				</Button>
 			) }

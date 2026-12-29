@@ -1,7 +1,7 @@
 import { Card, FormLabel } from '@automattic/components';
+import { Button } from '@wordpress/components';
 import { useTranslate } from 'i18n-calypso';
 import { useState } from 'react';
-import FormButton from 'calypso/components/forms/form-button';
 import FormButtonsBar from 'calypso/components/forms/form-buttons-bar';
 import FormFieldset from 'calypso/components/forms/form-fieldset';
 import FormLegend from 'calypso/components/forms/form-legend';
@@ -141,13 +141,15 @@ export default function ListForm( { isCreateForm, isSubmissionDisabled, list = {
 				/>
 			</FormFieldset>
 			<FormButtonsBar>
-				<FormButton
-					primary
+				<Button
+					className="form-button"
+					variant="primary"
+					__next40pxDefaultSize
 					disabled={ isSubmissionDisabled || ! isNameValid || ! isSlugValid }
 					onClick={ () => onSubmit( formList ) }
 				>
 					{ translate( 'Save' ) }
-				</FormButton>
+				</Button>
 			</FormButtonsBar>
 		</Card>
 	);
