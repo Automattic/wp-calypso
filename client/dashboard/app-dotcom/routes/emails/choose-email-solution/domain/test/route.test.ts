@@ -34,7 +34,7 @@ describe( '/emails/choose-email-solution/$domain', () => {
 	test.each( [
 		{ id: 'site_redirect', label: 'Site Redirect' },
 		{ id: 'default_address', label: 'Default Address' },
-	] )( 'redirects to the Emails page for a domain of type $id', async ( subtype ) => {
+	] as const )( 'redirects to the Emails page for a domain of type $id', async ( subtype ) => {
 		mockDomain( {
 			...testDomain,
 			subtype,
