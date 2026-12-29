@@ -38,7 +38,6 @@ export {
 export {
 	addUnreadReplyToDocumentTitle,
 	getDocumentTitleWithoutUnreadReplies,
-	removeUnreadRepliesFromDocumentTitle,
 } from './unread-document-title';
 
 export {

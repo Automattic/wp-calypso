@@ -15,7 +15,7 @@ const mockSmooch = vi.hoisted( () => ( {
 
 vi.mock( 'smooch', () => ( { default: mockSmooch } ) );
 
-const mockRemoveUnreadReplies = vi.hoisted( () => vi.fn() );
+const mockAddUnreadReply = vi.hoisted( () => vi.fn() );
 const mockGetUnreadConversations = vi.hoisted( () => vi.fn() );
 
 vi.mock( '@automattic/calypso-analytics', async () => ( {
@@ -46,8 +46,7 @@ vi.mock( '@automattic/zendesk-client', () => ( {
 	getSmoochIntegrationId: ( key?: string | null ) =>
 		key ? `integration-id-${ key }` : 'integration-id',
 	useCanConnectToZendeskMessaging: () => ( { data: true } ),
-	addUnreadReplyToDocumentTitle: vi.fn(),
-	removeUnreadRepliesFromDocumentTitle: mockRemoveUnreadReplies,
+	addUnreadReplyToDocumentTitle: mockAddUnreadReply,
 } ) );
 
 vi.mock( '@automattic/data-stores', () => ( {
@@ -323,20 +322,21 @@ describe( 'HelpCenterSmooch – a message from support', () => {
 	} );
 
 	it.each( [
-		[ 'blinks the title of a page that is only the Help Center', true, 1 ],
-		[ 'leaves alone the title of a page it is a panel on', false, 0 ],
-	] )( '%s', ( _name, blinksTitle, times ) => {
+		[ 'blinks the title of a page that is only the Help Center', true, 1, 0 ],
+		[ 'counts the reply in the title of a page it is a panel on', false, 0, 1 ],
+	] )( '%s', ( _name, blinksTitle, blinks, counts ) => {
 		render( <HelpCenterSmooch enableAuth blinksTitle={ blinksTitle } /> );
 		const [ , hear ] =
 			mockSmooch.on.mock.calls.find( ( [ event ] ) => event === 'message:received' ) ?? [];
 
 		hear( { role: 'business' }, { conversation: { id: 'conversation' } } );
 
-		expect( blinkTitleWhileAway ).toHaveBeenCalledTimes( times );
+		expect( blinkTitleWhileAway ).toHaveBeenCalledTimes( blinks );
+		expect( mockAddUnreadReply ).toHaveBeenCalledTimes( counts );
 	} );
 } );
 
-describe( 'HelpCenterSmooch – unread replies in the tab title', () => {
+describe( 'HelpCenterSmooch – read receipts', () => {
 	beforeEach( () => {
 		vi.clearAllMocks();
 		mockSmooch.render.mockImplementation( () => {} );
@@ -349,8 +349,8 @@ describe( 'HelpCenterSmooch – unread replies in the tab title', () => {
 	} );
 
 	/**
-	 * Embedded, Smooch reports every reply as read the moment it arrives, so the tab title lost
-	 * "(1) New message" a second later and agents saw replies as read that nobody had seen.
+	 * Embedded, Smooch reports every reply as read the moment it arrives, so agents saw replies as
+	 * read that nobody had seen and the unread badge never counted them.
 	 */
 	it( 'starts Smooch without its embedded view, which marks every reply as read', async () => {
 		await act( async () => {
@@ -360,30 +360,6 @@ describe( 'HelpCenterSmooch – unread replies in the tab title', () => {
 
 		expect( mockSmooch.init.mock.calls[ 0 ][ 0 ].embedded ).toBe( false );
 	} );
-
-	/**
-	 * A chat read in another tab left "(1) New message" in this one, while an agent reading the chat
-	 * must not clear it.
-	 */
-	it.each( [
-		[ 'customer', 'user', [ [ 'conversation-1' ] ] ],
-		[ 'agent', 'business', [] ],
-	] )(
-		'takes a chat out of the tab title only when the %s reads it',
-		async ( _, role, expectedCalls ) => {
-			await act( async () => {
-				render( <HelpCenterSmooch enableAuth /> );
-				await new Promise( ( r ) => setTimeout( r, 0 ) );
-			} );
-			const [ , onRead ] = mockSmooch.on.mock.calls.find(
-				( [ event ] ) => event === 'conversation:read'
-			);
-
-			onRead( { role, userId: 'user-1', lastRead: 1 }, { conversation: { id: 'conversation-1' } } );
-
-			expect( mockRemoveUnreadReplies.mock.calls ).toEqual( expectedCalls );
-		}
-	);
 } );
 
 describe( 'HelpCenterSmooch – unread count for a reply', () => {

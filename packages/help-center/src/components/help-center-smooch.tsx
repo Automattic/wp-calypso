@@ -8,7 +8,6 @@ import {
 	fetchMessagingAuth,
 	getSmoochIntegrationId,
 	isTestModeEnvironment,
-	removeUnreadRepliesFromDocumentTitle,
 	useCanConnectToZendeskMessaging,
 } from '@automattic/zendesk-client';
 import { useQueryClient, QueryClient } from '@tanstack/react-query';
@@ -85,16 +84,6 @@ const playNotificationSound = () => {
 	gainNode.connect( audioContext.destination );
 	oscillator.start();
 	oscillator.stop( audioContext.currentTime + duration );
-};
-
-const conversationReadListener = (
-	{ role }: ConversationReadEventPayload,
-	{ conversation }: ConversationData
-) => {
-	// The customer read the chat, in this tab or another one.
-	if ( role === 'user' ) {
-		removeUnreadRepliesFromDocumentTitle( conversation.id );
-	}
 };
 
 const HelpCenterSmooch: React.FC< {
@@ -179,7 +168,7 @@ const HelpCenterSmooch: React.FC< {
 						__( 'New message from support', __i18n_text_domain__ )
 					);
 				} else {
-					addUnreadReplyToDocumentTitle( data.conversation.id );
+					addUnreadReplyToDocumentTitle();
 				}
 			}
 
@@ -331,7 +320,6 @@ const HelpCenterSmooch: React.FC< {
 				getClientId( allConversations, getSmoochIntegrationId( zendeskIntegrationKey ) )
 			);
 			Smooch.on( 'message:received', getUnreadListener );
-			Smooch.on( 'conversation:read', conversationReadListener );
 			Smooch.on( 'message:sent', clientIdListener );
 			Smooch.on( 'disconnected', disconnectedListener );
 			Smooch.on( 'reconnecting', reconnectingListener );
@@ -342,7 +330,6 @@ const HelpCenterSmooch: React.FC< {
 
 		return () => {
 			Smooch?.off?.( 'message:received', getUnreadListener );
-			Smooch?.off?.( 'conversation:read', conversationReadListener );
 			Smooch?.off?.( 'message:sent', clientIdListener );
 			Smooch?.off?.( 'disconnected', disconnectedListener );
 			Smooch?.off?.( 'reconnecting', reconnectingListener );

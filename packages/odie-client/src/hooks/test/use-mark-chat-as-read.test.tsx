@@ -3,7 +3,6 @@ import { vi } from 'vitest';
 import { useMarkChatAsRead } from '../use-mark-chat-as-read';
 
 const mockSmooch = vi.hoisted( () => ( { markAllAsRead: vi.fn(), on: vi.fn(), off: vi.fn() } ) );
-const mockRemoveUnreadReplies = vi.hoisted( () => vi.fn() );
 const mockGetUnreadNotifications = vi.hoisted( () => vi.fn() );
 // Changed by the minimized test.
 let mockIsMinimized = false;
@@ -11,7 +10,6 @@ let mockIsMinimized = false;
 vi.mock( 'smooch', () => ( { default: mockSmooch } ) );
 
 vi.mock( '@automattic/zendesk-client', () => ( {
-	removeUnreadRepliesFromDocumentTitle: mockRemoveUnreadReplies,
 	useGetUnreadConversations: () => mockGetUnreadNotifications,
 } ) );
 
@@ -58,16 +56,15 @@ describe( 'useMarkChatAsRead', () => {
 	} );
 
 	/**
-	 * DOTSUP-600: the tab title shows "(1) New message" until the customer comes back to the chat.
+	 * A reply that came in while the customer was on another tab stays unread until they come back.
 	 */
-	test( 'marks the chat read and clears it from the tab title when the customer comes back', () => {
+	test( 'marks the chat read when the customer comes back', () => {
 		setVisibility( 'hidden' );
 		renderHook( () => useMarkChatAsRead() );
 
 		act( () => setVisibility( 'visible' ) );
 
 		expect( mockSmooch.markAllAsRead ).toHaveBeenCalledWith( 'conversation-1' );
-		expect( mockRemoveUnreadReplies ).toHaveBeenCalledWith( 'conversation-1' );
 	} );
 
 	/**

@@ -1,7 +1,4 @@
-import {
-	removeUnreadRepliesFromDocumentTitle,
-	useGetUnreadConversations,
-} from '@automattic/zendesk-client';
+import { useGetUnreadConversations } from '@automattic/zendesk-client';
 import { useSelect } from '@wordpress/data';
 import { useEffect, useSyncExternalStore } from '@wordpress/element';
 import Smooch from 'smooch';
@@ -18,7 +15,7 @@ const isTabVisible = () => document.visibilityState === 'visible';
 
 /**
  * Marks the open Zendesk chat as read while the customer can see it: the tab is in front and the
- * Help Center isn't minimized. Read receipts, the unread badge and the tab title all follow from it.
+ * Help Center isn't minimized. Read receipts and the unread badge follow from it.
  */
 export const useMarkChatAsRead = () => {
 	const { chat } = useOdieAssistantContext();
@@ -41,7 +38,6 @@ export const useMarkChatAsRead = () => {
 
 		const markAsRead = () => {
 			Smooch.markAllAsRead( conversationId );
-			removeUnreadRepliesFromDocumentTitle( conversationId );
 			getUnreadNotifications();
 		};
 
