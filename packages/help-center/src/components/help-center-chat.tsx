@@ -3,9 +3,8 @@
  * External Dependencies
  */
 import OdieAssistantProvider, { OdieAssistant } from '@automattic/odie-client';
-import { isForumDraftMockEnabled } from '@automattic/odie-client/src/utils/forum-draft-mock';
 import { useCanConnectToZendeskMessaging } from '@automattic/zendesk-client';
-import { useEffect, useState } from '@wordpress/element';
+import { useEffect } from '@wordpress/element';
 import { useI18n } from '@wordpress/react-i18n';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useFeatureConfig, useHelpCenterContext } from '../contexts/HelpCenterContext';
@@ -35,10 +34,7 @@ export function HelpCenterChat( {
 	const { hasOpenZendeskChat, isLoading: isLoadingOpenZendeskChat } = useHasOpenZendeskChat();
 	// Before issuing a redirect, make sure the status is loaded. An open human chat is always
 	// reachable, so wait for that check too.
-	// The forum draft mock is for people without paid support too.
-	const [ isForumDraftMock ] = useState( isForumDraftMockEnabled );
 	const preventOdieAccess =
-		! isForumDraftMock &&
 		! shouldUseWapuu &&
 		! isUserEligibleForPaidSupport &&
 		! hasOpenZendeskChat &&

@@ -3,7 +3,6 @@ import { zendeskMessageConverter } from '@automattic/zendesk-client';
 import clsx from 'clsx';
 import { useOdieAssistantContext } from '../../context';
 import { hasSubmittedCSATRating, isCSATMessage, isZendeskSurveyMessage } from '../../utils';
-import { isForumDraftMockMessage } from '../../utils/forum-draft-mock';
 import { getForumDraft } from '../../utils/get-forum-draft';
 import { FeedbackForm } from './feedback-form';
 import { ForumDraft } from './forum-draft';
@@ -83,11 +82,7 @@ export const MessageContent = ( {
 				/>
 			) }
 			{ forumDraft && (
-				<ForumDraft
-					draft={ forumDraft }
-					messageId={ getMessageUniqueIdentifier( message ) }
-					isMock={ isForumDraftMockMessage( message ) }
-				/>
+				<ForumDraft draft={ forumDraft } messageId={ getMessageUniqueIdentifier( message ) } />
 			) }
 			{ message.type === 'introduction' && (
 				<IntroductionMessage

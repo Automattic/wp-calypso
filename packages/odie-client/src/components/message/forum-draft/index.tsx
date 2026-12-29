@@ -15,7 +15,6 @@ import { useOdieAssistantContext } from '../../../context';
 import { useSubmitForumTopic } from '../../../data/use-submit-forum-topic';
 import { useForumDraftState } from '../../../hooks/use-forum-draft-state';
 import { findPersonalInfo } from '../../../utils/find-personal-info';
-import { FORUM_DRAFT_MOCK_SITE_URL } from '../../../utils/forum-draft-mock';
 import type { ForumDraft as ForumDraftType } from '../../../types';
 import './style.scss';
 
@@ -27,11 +26,9 @@ const focusMessageBox = () =>
 export const ForumDraft = ( {
 	draft,
 	messageId,
-	isMock = false,
 }: {
 	draft: ForumDraftType;
 	messageId?: string | number;
-	isMock?: boolean;
 } ) => {
 	const { __ } = useI18n();
 	const userLocale = useLocale();
@@ -39,22 +36,15 @@ export const ForumDraft = ( {
 	const formRef = useRef< HTMLFormElement >( null );
 	const headingRef = useRef< HTMLHeadingElement >( null );
 	const { selectedSiteId, selectedSiteURL, trackEvent } = useOdieAssistantContext();
-	const selectedUrl = selectedSiteURL || ( isMock ? FORUM_DRAFT_MOCK_SITE_URL : null );
 	const [
 		{ title, content, site, isCollapsed, status, topicUrl, isAwaitingApproval },
 		updateState,
-	] = useForumDraftState( draft, messageId, isMock );
+	] = useForumDraftState( draft, messageId );
 
 	const isPending = status === 'posting';
 	const isPosted = status === 'posted';
 	const personalInfo = findPersonalInfo( title, content );
 	const canPost = !! title.trim() && !! content.trim();
-
-	const track = ( event: string, properties?: Record< string, unknown > ) => {
-		if ( ! isMock ) {
-			trackEvent( event, properties );
-		}
-	};
 
 	const shouldFocusHeadingRef = useRef( false );
 	useEffect( () => {
@@ -66,7 +56,6 @@ export const ForumDraft = ( {
 	}, [ isPosted, isCollapsed ] );
 
 	const { mutate } = useSubmitForumTopic( {
-		isMock,
 		onSuccess: ( { topic_URL, is_pending } ) => {
 			// The user may be writing in the chat by now.
 			shouldFocusHeadingRef.current = !! formRef.current?.contains( document.activeElement );
@@ -75,14 +64,14 @@ export const ForumDraft = ( {
 				topicUrl: topic_URL,
 				isAwaitingApproval: !! is_pending,
 			} );
-			track( 'forum_draft_posted', {
+			trackEvent( 'forum_draft_posted', {
 				is_edited: title !== draft.title || content !== draft.content,
 				is_site_included: !! site,
 			} );
 		},
 		onError: () => {
 			updateState( { status: 'failed' } );
-			track( 'forum_draft_post_failed' );
+			trackEvent( 'forum_draft_post_failed' );
 		},
 	} );
 
@@ -106,7 +95,7 @@ export const ForumDraft = ( {
 			subject: title.trim(),
 			message: content.trim(),
 			locale: draft.locale ?? userLocale,
-			site: site ?? ( selectedUrl ? { id: selectedSiteId, url: selectedUrl } : undefined ),
+			site: site ?? ( selectedSiteURL ? { id: selectedSiteId, url: selectedSiteURL } : undefined ),
 			isSitePublic: !! site,
 		} );
 	};
@@ -207,7 +196,7 @@ export const ForumDraft = ( {
 				rows={ 5 }
 				required
 			/>
-			{ ( site || selectedUrl ) && (
+			{ ( site || selectedSiteURL ) && (
 				<CheckboxControl
 					label={ __( 'Include my site address', __i18n_text_domain__ ) }
 					help={
@@ -225,7 +214,8 @@ export const ForumDraft = ( {
 					checked={ !! site }
 					onChange={ ( isChecked ) =>
 						updateState( {
-							site: isChecked && selectedUrl ? { id: selectedSiteId, url: selectedUrl } : null,
+							site:
+								isChecked && selectedSiteURL ? { id: selectedSiteId, url: selectedSiteURL } : null,
 						} )
 					}
 					disabled={ isPending }
@@ -297,7 +287,7 @@ export const ForumDraft = ( {
 					variant="tertiary"
 					disabled={ isPending }
 					onClick={ () => {
-						track( 'forum_draft_dismissed' );
+						trackEvent( 'forum_draft_dismissed' );
 						updateState( { isCollapsed: true } );
 						focusMessageBox();
 					} }

@@ -19,16 +19,11 @@ vi.mock( '../../../context', () => ( { useOdieAssistantContext: vi.fn() } ) );
 
 const trackEvent = vi.fn();
 
-const renderDraft = ( {
-	isMock = false,
-	messageId,
-	locale,
-}: { isMock?: boolean; messageId?: number; locale?: string } = {} ) =>
+const renderDraft = ( { messageId, locale }: { messageId?: number; locale?: string } = {} ) =>
 	render(
 		<QueryClientProvider client={ new QueryClient() }>
 			<ForumDraft
 				draft={ { title: 'Homepage', content: 'How do I get it back?', locale } }
-				isMock={ isMock }
 				messageId={ messageId }
 			/>
 		</QueryClientProvider>
@@ -249,17 +244,5 @@ describe( 'ForumDraft', () => {
 			title: 'Homepage broke',
 			topicUrl: 'https://wordpress.com/forums/topic/homepage/',
 		} );
-	} );
-
-	it( 'never sends or records anything for the mock', async () => {
-		renderDraft( { isMock: true, messageId: 4 } );
-		await post();
-
-		expect(
-			await screen.findByRole( 'link', { name: /View your post/ }, { timeout: 3000 } )
-		).toBeVisible();
-		expect( wpcomRequest ).not.toHaveBeenCalled();
-		expect( trackEvent ).not.toHaveBeenCalled();
-		expect( window.localStorage ).toHaveLength( 0 );
 	} );
 } );

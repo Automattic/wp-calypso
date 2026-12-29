@@ -62,17 +62,12 @@ const subscribe = ( listener: () => void ) => {
  * stays posted in this browser.
  * @param draft - The draft as the bot sent it.
  * @param messageId - The bot message's ID. Without one, the state is lost on unmount.
- * @param isMock - Whether the draft is mocked. Then nothing is saved, so the demo can be repeated.
  * @returns The state, and a function to update part of it.
  */
-export const useForumDraftState = (
-	draft: ForumDraft,
-	messageId?: string | number,
-	isMock = false
-) => {
+export const useForumDraftState = ( draft: ForumDraft, messageId?: string | number ) => {
 	const fallbackId = useId();
 	const id = String( messageId ?? fallbackId );
-	const isSaved = messageId !== undefined && ! isMock;
+	const isSaved = messageId !== undefined;
 	const [ initialState ] = useState< ForumDraftState >( () => ( {
 		...draft,
 		site: null,

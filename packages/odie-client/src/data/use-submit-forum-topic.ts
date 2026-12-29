@@ -1,7 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import apiFetch, { type APIFetchOptions } from '@wordpress/api-fetch';
 import wpcomRequest, { canAccessWpcomApis } from 'wpcom-proxy-request';
-import { submitForumTopicMock } from '../utils/forum-draft-mock';
 import { isForumTestEnvironment } from '../utils/is-forum-test-environment';
 import type { ForumTopicResponse } from '../types';
 
@@ -46,17 +45,14 @@ const submitForumTopic = ( { subject, message, locale, site, isSitePublic }: For
 /**
  * Posts a topic to the public forums.
  * @param options - The options.
- * @param options.isMock - Whether to pretend to post, for demos.
  * @param options.onSuccess - Called once posted, even if the component is gone by then.
  * @param options.onError - Called when it can't be posted, even if the component is gone by then.
  * @returns useMutation return object.
  */
 export const useSubmitForumTopic = ( {
-	isMock = false,
 	onSuccess,
 	onError,
 }: {
-	isMock?: boolean;
 	onSuccess: ( response: ForumTopicResponse ) => void;
 	onError: () => void;
 } ) =>
@@ -64,7 +60,7 @@ export const useSubmitForumTopic = ( {
 		onSuccess,
 		onError,
 		mutationFn: async ( topic: ForumTopic ) => {
-			const response = await ( isMock ? submitForumTopicMock() : submitForumTopic( topic ) );
+			const response = await submitForumTopic( topic );
 			if ( ! response?.success ) {
 				throw new Error( 'The forum topic was not created.' );
 			}
