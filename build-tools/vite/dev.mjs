@@ -120,6 +120,27 @@ function toCodeString( value ) {
 }
 
 /**
+ * Like `MomentTimezoneDataPlugin` in `client/webpack.config.js`, with the same years: drops the
+ * time zone data outside them, about 24 KB gzipped.
+ * @returns {import('vite').Plugin}
+ */
+export function momentTimezoneData() {
+	const { filterData } = createRequire( path.join( client, 'package.json' ) )(
+		'moment-timezone-data-webpack-plugin'
+	);
+	return {
+		name: 'calypso-moment-timezone-data',
+		load( id ) {
+			if ( ! /[\\/]moment-timezone[\\/]data[\\/]packed[\\/]latest\.json$/.test( id ) ) {
+				return;
+			}
+			const data = JSON.parse( fs.readFileSync( id, 'utf8' ) );
+			return JSON.stringify( filterData( data, { startYear: 2000, endYear: 2030 } ) );
+		},
+	};
+}
+
+/**
  * Like `build-tools/webpack/sections-loader.js` for the browser: each section loads with `import()`.
  * @param {Object[]} sections
  * @returns {import('vite').Plugin}
@@ -168,6 +189,7 @@ export function devOverlay( { entries, sections = [], httpServer } ) {
 			react( { jsxImportSource: '@emotion/react', include: /\.(m?[jt]sx?)$/ } ),
 			reactPreamble(),
 			sectionsPlugin( sections ),
+			momentTimezoneData(),
 		],
 		// Classic Calypso has JSX in .js files.
 		oxc: { include: /\.(m?[jt]sx?)$/, exclude: /node_modules/ },
@@ -211,6 +233,8 @@ export function devOverlay( { entries, sections = [], httpServer } ) {
 		optimizeDeps: {
 			entries: [ ...entries, ...sectionEntries ],
 			rolldownOptions: {
+				// moment-timezone is pre-bundled, which skips the plugins above.
+				plugins: [ momentTimezoneData() ],
 				transform: {
 					define: { global: 'globalThis', 'process.env.NODE_DEBUG': nodeDebug },
 				},
