@@ -39,9 +39,11 @@ jobs:
 
             const buildBody = (prNumber) => [
               watermark,
-              `Looks like one of the E2E tests has failed.`,
+              `Looks like the E2E tests failed or could not run.`,
               ``,
-              `You can fix them following these steps:`,
+              `If your branch is more than a day behind trunk, or TeamCity says there is no Calypso Live site for it, update it with the latest trunk, and the checks will run again.`,
+              ``,
+              `Otherwise, you can fix the failing tests following these steps:`,
               ``,
               `1. Check out this branch locally:`,
               `   \`\`\`bash`,

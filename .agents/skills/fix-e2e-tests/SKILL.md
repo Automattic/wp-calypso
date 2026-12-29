@@ -226,7 +226,7 @@ Always render the full table to the user, **even if the list looks identical to 
 
 Then:
 
-- **Zero candidates** → tell the user all failing tests are muted. **End the skill here** — there's nothing for Step 5 to fix.
+- **Zero candidates** → tell the user that no unmuted test failed, and to open the failing check to see why the build failed. **End the skill here** — there's nothing for Step 5 to fix.
 - **One candidate** → state it as the test you're going to fix, then **proceed to Step 5** with that test selected.
 - **Multiple candidates** → ask in plain chat which to pursue, referencing the `#` column of the table you just printed (do not use `AskUserQuestion` — its picker header renders as dark-on-dark in some Claude Code themes, and since the candidates are already listed above, a free-form reply is clearer). Example: "Reply with the number of the test you want to pursue." **Wait for the reply before proceeding**, then carry the chosen test into Step 5.
 
