@@ -1,3 +1,4 @@
+import '@automattic/calypso-color-schemes/root-only/index.css';
 import '@wordpress/components/build-style/style.css';
 import { useViewportMatch } from '@wordpress/compose';
 import { setLocaleData } from '@wordpress/i18n';
@@ -257,11 +258,8 @@ const NotesWrapper = ( { wpcom } ) => {
 // The src/app components consume the wp-admin theme variables (directly and via
 // DataViews). WP-admin provides them globally, but this standalone iframe is the
 // host, so we must supply them — matching client/dashboard/app-dotcom (default
-// blue admin color). They're set on the document root via JS rather than in CSS
-// because this app's postcss runs `postcss-custom-properties` with
-// `preserve: false`, which strips `:root` custom-property declarations from the
-// built stylesheet. Setting them on `documentElement` keeps them on `:root`, so
-// they also cascade to popovers/dropdowns that portal to the iframe body.
+// blue admin color). Setting them on `documentElement` lets them also cascade to
+// popovers/dropdowns that portal to the iframe body.
 const WP_ADMIN_THEME_VARS = {
 	'--wp-admin-theme-color': '#3858e9',
 	'--wp-admin-theme-color--rgb': '56, 88, 233',
